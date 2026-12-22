@@ -90,6 +90,46 @@ fn store_new_key(path: &std::path::Path, key: &str) -> Result<()> {
     result
 }
 
+/// Runs `wg` with `private` on its stdin. `wg` never gets the path of a key file: a security
+/// profile may let it open keys only under `/etc/wireguard` (Ubuntu 26.04's AppArmor profile).
+/// An error says what failed and why in `wg`'s own words, unless those repeat the key.
+async fn wg_with_key(args: &[String], private: &str, failed: &str) -> Result<String> {
+    let key = private.trim();
+    run("wg", args, Some(format!("{key}\n").as_bytes()))
+        .await
+        .map_err(|e| {
+            // The start is enough: `run` may have cut a long message inside the key.
+            let shows_key = key.get(..8).is_some_and(|start| e.message.contains(start));
+            let reason = if shows_key {
+                "wg refused the key; its message is left out because it repeats the key"
+            } else {
+                e.message.as_str()
+            };
+            Error::unavailable(format!("{failed}: {reason}"))
+        })
+}
+
+/// Sets the private key and the listen port of the WireGuard device `dev`.
+async fn set_identity(dev: &str, private: &str, port: u16) -> Result<()> {
+    let args = argv(&[
+        "set",
+        dev,
+        "listen-port",
+        &port.to_string(),
+        "private-key",
+        "/dev/stdin",
+    ]);
+    let failed = format!("cannot set the WireGuard key and port of {dev}");
+    wg_with_key(&args, private, &failed).await.map(drop)
+}
+
+/// Sets a throwaway key on `dev` the way [`ensure_device`] sets this machine's (port 0: the
+/// kernel picks one).
+pub(super) async fn probe_identity(dev: &str) -> Result<()> {
+    let key = run("wg", &argv(&["genkey"]), None).await?;
+    set_identity(dev, &key, 0).await
+}
+
 #[cfg(unix)]
 pub(super) async fn local_identity(cfg: &NodeConfig) -> Result<OverlayIdentity> {
     check_config(cfg)?;
@@ -102,9 +142,8 @@ pub(super) async fn local_identity(cfg: &NodeConfig) -> Result<OverlayIdentity> 
             read_key(&path)?.ok_or_else(|| Error::unavailable("the WireGuard key disappeared"))?
         }
     };
-    let public = run("wg", &argv(&["pubkey"]), Some(private.as_bytes()))
-        .await
-        .map_err(|_| Error::unavailable("wg could not read the local WireGuard key"))?;
+    let failed = "cannot compute the public key of the local WireGuard key";
+    let public = wg_with_key(&argv(&["pubkey"]), &private, failed).await?;
     let identity = OverlayIdentity {
         public_key: public.trim().into(),
         port: cfg.wireguard_port,
@@ -158,21 +197,9 @@ pub(super) async fn ensure_device(cfg: &NodeConfig, identity: &OverlayIdentity) 
     let port = argv(&["show", dev, "listen-port"]);
     let (public, port) = tokio::try_join!(run("wg", &public, None), run("wg", &port, None))?;
     if public.trim() != identity.public_key || port.trim().parse::<u16>() != Ok(identity.port) {
-        let path = key_path(cfg);
-        let path = path
-            .to_str()
-            .ok_or_else(|| Error::invalid("WireGuard key path is not UTF-8"))?;
-        let args = argv(&[
-            "set",
-            dev,
-            "listen-port",
-            &identity.port.to_string(),
-            "private-key",
-            path,
-        ]);
-        run("wg", &args, None).await.map_err(|_| {
-            Error::unavailable("wg could not configure the local WireGuard identity and port")
-        })?;
+        let private = read_key(&key_path(cfg))?
+            .ok_or_else(|| Error::unavailable("the WireGuard key disappeared"))?;
+        set_identity(dev, &private, identity.port).await?;
     }
     let up = link.is_some_and(|l| {
         l["flags"]

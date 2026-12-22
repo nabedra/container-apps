@@ -1,0 +1,20 @@
+8b2b553cb7e915d3b6d5df4a591dd8459569a604e4fec89964f09f9a46e31edd  /home/dev/nca127/live-nca-o7/nca
+    1s networks nca-o7-net (172.31.168.0/24) and nca-o7-out (198.18.168.0/24), firewall, website
+    6s client and registry
+   13s machine m1
+   26s machine m2
+   47s machine m3
+   62s nca setup on m1
+nca setup on m1: exit 0 after 3.10 s (load 9.91); output:
+cluster         m1 (id 271715fa-6b5f-4914-8067-b36c00cc069b)
+machine         0000000000000001 at 172.31.168.11:7400
+ca fingerprint  b9f02028ab3cfa79671a25f185383519dbe981f44c224bd628aca1697c7fe37e
+api key         <admin key>
+   65s nca join on m2 (controller )
+joined as machine 0000000000000002
+   77s nca join on m3 (controller )
+joined as machine 0000000000000003
+m1	0000000000000001	controller	leader	ingress	active	172.31.168.11
+m2	0000000000000002	controller	follower	-	active	172.31.168.12
+m3	0000000000000003	controller	follower	-	active	172.31.168.13
+   84s ready;  13:21:10 up 2 days, 14:04,  1 user,  load average: 9.96, 8.61, 8.66

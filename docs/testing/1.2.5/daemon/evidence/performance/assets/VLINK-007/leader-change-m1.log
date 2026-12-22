@@ -1,0 +1,12 @@
+Dec 22 14:28:14.619159 m1 nca[1617]: 2026-12-22T14:28:14.619068Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+Dec 22 14:28:14.909405 m1 nca[1617]: 2026-12-22T14:28:14.909249Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+Dec 22 14:28:15.160611 m1 nca[1617]: 2026-12-22T14:28:15.160387Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+Dec 22 14:28:26.979498 m1 nca[1617]: 2026-12-22T14:28:26.975940Z  INFO openraft::engine::handler::vote_handler: vote is changing from <T2-N1:Q> to <T3-N2:->
+Dec 22 14:28:26.979498 m1 nca[1617]: 2026-12-22T14:28:26.975954Z  INFO openraft::engine::handler::server_state_handler: id=1 steps down from leader
+Dec 22 14:28:26.981386 m1 nca[1617]: 2026-12-22T14:28:26.981282Z  INFO openraft::raft::api::protocol: Raft::vote(): rpc: {vote:<T3-N3:->, last_log:T2-N1.111, leadership_transfer_from:None}
+Dec 22 14:28:26.983996 m1 nca[1617]: 2026-12-22T14:28:26.983482Z  INFO openraft::raft::api::protocol: Raft::vote(): rpc: {vote:<T3-N2:->, last_log:T2-N1.111, leadership_transfer_from:None}
+Dec 22 14:28:27.085553 m1 nca[1617]: 2026-12-22T14:28:27.083800Z  INFO openraft::core::raft_core: openraft::core::raft_core::RaftCore<_, _, _, _>::handle_vote_request: req: {vote:<T3-N3:->, last_log:T2-N1.111, leadership_transfer_from:None}
+Dec 22 14:28:27.085553 m1 nca[1617]: 2026-12-22T14:28:27.083806Z  INFO openraft::engine::engine_impl: handle vote request: req: {vote:<T3-N3:->, last_log:T2-N1.111, leadership_transfer_from:None}
+Dec 22 14:28:27.085553 m1 nca[1617]: 2026-12-22T14:28:27.083827Z  INFO openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) is shutdown.
+Dec 22 14:28:27.085553 m1 nca[1617]: 2026-12-22T14:28:27.083837Z  INFO openraft::core::heartbeat::worker: HeartbeatWorker finished with result: Err(ReceivedShutdown)
+Dec 22 14:28:27.085553 m1 nca[1617]: 2026-12-22T14:28:27.083846Z  INFO openraft::core::raft_core: openraft::core::raft_core::RaftCore<_, _, _, _>::handle_vote_request: req: {vote:<T3-N2:->, last_log:T2-N1.111, leadership_transfer_from:None}

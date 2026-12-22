@@ -1,0 +1,4 @@
+nca setup on m1: exit 0 after 2.69 s (load 41.42); output:
+website         platform.test, which calls this cluster "acme-prod"
+link            link_57e227245e79
+scope           billing (set quotas, and list, stop and start apps)

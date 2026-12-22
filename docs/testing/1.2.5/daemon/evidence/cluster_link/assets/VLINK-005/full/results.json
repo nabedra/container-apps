@@ -1,0 +1,1359 @@
+{
+ "scenarios": {
+  "1": {
+   "name": "kill -9 of the daemon that calls the platform",
+   "before": {
+    "machines": {
+     "m1": "active",
+     "m2": "active",
+     "m3": "active",
+     "m4": "active",
+     "m5": "active"
+    },
+    "voters": 3,
+    "ready_pods_on": [
+     "m4",
+     "m5"
+    ],
+    "pod_ids": [
+     "web:0:127",
+     "web:1:132"
+    ],
+    "link": [
+     {
+      "id": "link_f23baac24159",
+      "scope": "admin",
+      "state": "connected",
+      "reason": null
+     }
+    ],
+    "ok": true,
+    "after_s": 0.0
+   },
+   "gate": {
+    "waited_s": 1800.1,
+    "load1": 27.55,
+    "uptime": "16:56:26 up 2 days, 17:39,  2 users,  load average: 28.39, 30.06, 26.49",
+    "compile_processes": 27,
+    "own_build_running": false
+   },
+   "warmup": {
+    "answers_200": 536
+   },
+   "leader_before": "m1",
+   "caller_before": "m1",
+   "link_list_before": {
+    "t": 1797958607.308821,
+    "exit": 0,
+    "text": "ID                 URL                         SCOPE  STATE      LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  connected  2026-12-22T16:56:25Z"
+   },
+   "uptime_start": "16:56:47 up 2 days, 17:40,  2 users,  load average: 31.52, 30.69, 26.77",
+   "target": "m1",
+   "target_is_leader": true,
+   "command_output": "killed 1614",
+   "t0": 1797958608.323148,
+   "t0_iso": "16:56:48.323Z",
+   "command_s": 0.317,
+   "D_s": 3.856,
+   "D_machine": "m1",
+   "G": {
+    "gap_s": 3.577,
+    "from": "16:56:48.602Z",
+    "answers": 3087
+   },
+   "answering_machines_after": [
+    "m1"
+   ],
+   "leader_at_60s": "m1",
+   "link_list_at_60s": null,
+   "calls": {
+    "calls": 7933,
+    "key_sha256": [
+     "4837b1adb6d348991555789838d63ca5663310f14f5e6c803854f3f5ecd13683"
+    ],
+    "with_code": 0,
+    "checks": 0,
+    "refused_by_website": 0
+   },
+   "calls_since_setup": {
+    "calls": 9272,
+    "key_sha256": [
+     "4837b1adb6d348991555789838d63ca5663310f14f5e6c803854f3f5ecd13683"
+    ],
+    "with_code": 3,
+    "checks": 2,
+    "refused_by_website": 0
+   },
+   "answers_not_200": {
+    "count": 0,
+    "statuses": []
+   },
+   "uptime_end": "16:57:59 up 2 days, 17:41,  2 users,  load average: 29.85, 30.16, 26.86",
+   "app": {
+    "sent": 732,
+    "failed": 0,
+    "failures": []
+   },
+   "after": {
+    "machines": {
+     "m1": "active",
+     "m2": "active",
+     "m3": "active",
+     "m4": "active",
+     "m5": "active"
+    },
+    "voters": 3,
+    "ready_pods_on": [
+     "m4",
+     "m5"
+    ],
+    "pod_ids": [
+     "web:0:127",
+     "web:1:132"
+    ],
+    "link": [
+     {
+      "id": "link_f23baac24159",
+      "scope": "admin",
+      "state": "connected",
+      "reason": null
+     }
+    ],
+    "ok": true,
+    "after_s": 0.1
+   },
+   "link_list_after": {
+    "t": 1797958679.922892,
+    "exit": 0,
+    "text": "ID                 URL                         SCOPE  STATE      LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  connected  2026-12-22T16:57:52Z"
+   },
+   "leader_after": "m1",
+   "caller_after": "m1"
+  },
+  "2": {
+   "name": "the machine that calls loses its network",
+   "before": {
+    "machines": {
+     "m1": "active",
+     "m2": "active",
+     "m3": "active",
+     "m4": "active",
+     "m5": "active"
+    },
+    "voters": 3,
+    "ready_pods_on": [
+     "m4",
+     "m5"
+    ],
+    "pod_ids": [
+     "web:0:127",
+     "web:1:132"
+    ],
+    "link": [
+     {
+      "id": "link_f23baac24159",
+      "scope": "admin",
+      "state": "connected",
+      "reason": null
+     }
+    ],
+    "ok": true,
+    "after_s": 0.1
+   },
+   "gate": {
+    "waited_s": 1800.0,
+    "load1": 25.9,
+    "uptime": "17:28:06 up 2 days, 18:11,  2 users,  load average: 25.90, 23.41, 25.99",
+    "compile_processes": 5,
+    "own_build_running": false
+   },
+   "warmup": {
+    "answers_200": 742
+   },
+   "leader_before": "m1",
+   "caller_before": "m1",
+   "link_list_before": {
+    "t": 1797960501.2095516,
+    "exit": 0,
+    "text": "ID                 URL                         SCOPE  STATE      LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  connected  2026-12-22T17:27:55Z"
+   },
+   "uptime_start": "17:28:21 up 2 days, 18:11,  2 users,  load average: 24.59, 23.23, 25.89",
+   "target": "m1",
+   "target_is_leader": true,
+   "t0": 1797960502.2135754,
+   "t0_iso": "17:28:22.213Z",
+   "command_s": 0.113,
+   "D_s": 4.324,
+   "D_machine": "m3",
+   "G": {
+    "gap_s": 4.239,
+    "from": "17:28:22.299Z",
+    "answers": 3290
+   },
+   "answering_machines_after": [
+    "m3"
+   ],
+   "leader_at_60s": "m1",
+   "link_list_at_60s": null,
+   "app_until_rejoin": {
+    "sent": 757,
+    "failed": 0,
+    "failures": []
+   },
+   "rejoined_at": "17:29:36.881Z",
+   "calls": {
+    "calls": 9652,
+    "key_sha256": [
+     "4837b1adb6d348991555789838d63ca5663310f14f5e6c803854f3f5ecd13683"
+    ],
+    "with_code": 0,
+    "checks": 0,
+    "refused_by_website": 0
+   },
+   "calls_since_setup": {
+    "calls": 19829,
+    "key_sha256": [
+     "4837b1adb6d348991555789838d63ca5663310f14f5e6c803854f3f5ecd13683"
+    ],
+    "with_code": 3,
+    "checks": 2,
+    "refused_by_website": 0
+   },
+   "answers_not_200": {
+    "count": 0,
+    "statuses": []
+   },
+   "uptime_end": "17:29:40 up 2 days, 18:13,  2 users,  load average: 16.35, 21.27, 25.00",
+   "app": {
+    "sent": 803,
+    "failed": 0,
+    "failures": []
+   },
+   "after": {
+    "machines": {
+     "m1": "active",
+     "m2": "active",
+     "m3": "active",
+     "m4": "active",
+     "m5": "active"
+    },
+    "voters": 3,
+    "ready_pods_on": [
+     "m4",
+     "m5"
+    ],
+    "pod_ids": [
+     "web:0:127",
+     "web:1:132"
+    ],
+    "link": [
+     {
+      "id": "link_f23baac24159",
+      "scope": "admin",
+      "state": "connected",
+      "reason": null
+     }
+    ],
+    "ok": true,
+    "after_s": 0.0
+   },
+   "link_list_after": {
+    "t": 1797960580.7843182,
+    "exit": 0,
+    "text": "ID                 URL                         SCOPE  STATE      LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  connected  2026-12-22T17:29:26Z"
+   },
+   "leader_after": "m3",
+   "caller_after": "m3"
+  },
+  "3": {
+   "name": "the website is stopped for 10 minutes",
+   "before": {
+    "machines": {
+     "m1": "active",
+     "m2": "active",
+     "m3": "active",
+     "m4": "active",
+     "m5": "active"
+    },
+    "voters": 3,
+    "ready_pods_on": [
+     "m4",
+     "m5"
+    ],
+    "pod_ids": [
+     "web:0:127",
+     "web:1:132"
+    ],
+    "link": [
+     {
+      "id": "link_f23baac24159",
+      "scope": "admin",
+      "state": "connected",
+      "reason": null
+     }
+    ],
+    "ok": true,
+    "after_s": 0.0
+   },
+   "gate": {
+    "waited_s": 630.0,
+    "load1": 7.87,
+    "uptime": "17:40:11 up 2 days, 18:23,  2 users,  load average: 7.87, 10.68, 17.32",
+    "compile_processes": 1,
+    "own_build_running": false
+   },
+   "warmup": {
+    "answers_200": 571
+   },
+   "leader_before": "m2",
+   "caller_before": "m2",
+   "link_list_before": {
+    "t": 1797961225.904695,
+    "exit": 0,
+    "text": "ID                 URL                         SCOPE  STATE      LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  connected  2026-12-22T17:39:33Z"
+   },
+   "uptime_start": "17:40:25 up 2 days, 18:23,  2 users,  load average: 8.57, 10.68, 17.22",
+   "t0": 1797961229.0864224,
+   "t0_iso": "17:40:29.086Z",
+   "stopped_at": 1797961229.091365,
+   "listings": [
+    {
+     "t": 1797961259.1851919,
+     "exit": 0,
+     "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  failing  2026-12-22T17:40:29Z\nlink_f23baac24159: cannot call platform.test: connect to 172.31.195.10:443: Connection refused (os error 111)",
+     "after_stop_s": 30
+    },
+    {
+     "t": 1797961319.2161644,
+     "exit": 0,
+     "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  failing  2026-12-22T17:40:29Z\nlink_f23baac24159: cannot call platform.test: connect to 172.31.195.10:443: Connection refused (os error 111)",
+     "after_stop_s": 90
+    },
+    {
+     "t": 1797961379.3905196,
+     "exit": 0,
+     "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  failing  2026-12-22T17:40:29Z\nlink_f23baac24159: cannot call platform.test: connect to 172.31.195.10:443: Connection refused (os error 111)",
+     "after_stop_s": 150
+    },
+    {
+     "t": 1797961439.1894178,
+     "exit": 0,
+     "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  failing  2026-12-22T17:40:29Z\nlink_f23baac24159: cannot call platform.test: connect to 172.31.195.10:443: Connection refused (os error 111)",
+     "after_stop_s": 210
+    },
+    {
+     "t": 1797961499.2230263,
+     "exit": 0,
+     "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  failing  2026-12-22T17:40:29Z\nlink_f23baac24159: cannot call platform.test: connect to 172.31.195.10:443: Connection refused (os error 111)",
+     "after_stop_s": 270
+    },
+    {
+     "t": 1797961559.1917894,
+     "exit": 0,
+     "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  failing  2026-12-22T17:40:29Z\nlink_f23baac24159: cannot call platform.test: connect to 172.31.195.10:443: Connection refused (os error 111)",
+     "after_stop_s": 330
+    },
+    {
+     "t": 1797961619.200981,
+     "exit": 0,
+     "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  failing  2026-12-22T17:40:29Z\nlink_f23baac24159: cannot call platform.test: connect to 172.31.195.10:443: Connection refused (os error 111)",
+     "after_stop_s": 390
+    },
+    {
+     "t": 1797961679.1683517,
+     "exit": 0,
+     "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  failing  2026-12-22T17:40:29Z\nlink_f23baac24159: cannot call platform.test: connect to 172.31.195.10:443: Connection refused (os error 111)",
+     "after_stop_s": 450
+    },
+    {
+     "t": 1797961739.1846716,
+     "exit": 0,
+     "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  failing  2026-12-22T17:40:29Z\nlink_f23baac24159: cannot call platform.test: connect to 172.31.195.10:443: Connection refused (os error 111)",
+     "after_stop_s": 510
+    },
+    {
+     "t": 1797961799.2001882,
+     "exit": 0,
+     "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  failing  2026-12-22T17:40:29Z\nlink_f23baac24159: cannot call platform.test: connect to 172.31.195.10:443: Connection refused (os error 111)",
+     "after_stop_s": 570
+    }
+   ],
+   "started_at": 1797961829.0914774,
+   "down_s": 600.0,
+   "D_s": 6.054,
+   "D_machine": "m2",
+   "G": {
+    "gap_s": 606.071,
+    "from": "17:40:29.074Z",
+    "answers": 864
+   },
+   "link_list_after_return": {
+    "t": 1797961852.8413665,
+    "exit": 0,
+    "text": "ID                 URL                         SCOPE  STATE      LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  connected  2026-12-22T17:50:35Z"
+   },
+   "flows": 1,
+   "pauses": {
+    "refused_attempts_while_down": 27,
+    "accepted_while_down": [],
+    "first_attempt_after_stop_s": 1.002,
+    "last_attempt_before_start_s": 18.948,
+    "first_accepted_after_start_s": 6.054,
+    "between_s": [
+     2.002,
+     4.002,
+     8.002,
+     16.002,
+     25.002,
+     25.002,
+     25.002,
+     25.002,
+     25.002,
+     25.002,
+     25.001,
+     25.002,
+     25.002,
+     25.003,
+     25.002,
+     25.002,
+     25.001,
+     25.002,
+     25.002,
+     25.002,
+     25.001,
+     25.002,
+     25.001,
+     25.002,
+     25.001,
+     25.002,
+     25.002
+    ],
+    "min_s": 2.002,
+    "max_s": 25.003,
+    "outside_1_31": [],
+    "above_30": [],
+    "attempts": [
+     {
+      "at": "17:40:30.093Z",
+      "after_stop_s": 1.002,
+      "from": "m2"
+     },
+     {
+      "at": "17:40:32.095Z",
+      "after_stop_s": 3.004,
+      "from": "m2"
+     },
+     {
+      "at": "17:40:36.097Z",
+      "after_stop_s": 7.006,
+      "from": "m2"
+     },
+     {
+      "at": "17:40:44.099Z",
+      "after_stop_s": 15.008,
+      "from": "m2"
+     },
+     {
+      "at": "17:41:00.101Z",
+      "after_stop_s": 31.01,
+      "from": "m2"
+     },
+     {
+      "at": "17:41:25.103Z",
+      "after_stop_s": 56.012,
+      "from": "m2"
+     },
+     {
+      "at": "17:41:50.105Z",
+      "after_stop_s": 81.014,
+      "from": "m2"
+     },
+     {
+      "at": "17:42:15.107Z",
+      "after_stop_s": 106.016,
+      "from": "m2"
+     },
+     {
+      "at": "17:42:40.109Z",
+      "after_stop_s": 131.018,
+      "from": "m2"
+     },
+     {
+      "at": "17:43:05.111Z",
+      "after_stop_s": 156.02,
+      "from": "m2"
+     },
+     {
+      "at": "17:43:30.113Z",
+      "after_stop_s": 181.022,
+      "from": "m2"
+     },
+     {
+      "at": "17:43:55.114Z",
+      "after_stop_s": 206.023,
+      "from": "m2"
+     },
+     {
+      "at": "17:44:20.116Z",
+      "after_stop_s": 231.025,
+      "from": "m2"
+     },
+     {
+      "at": "17:44:45.119Z",
+      "after_stop_s": 256.028,
+      "from": "m2"
+     },
+     {
+      "at": "17:45:10.121Z",
+      "after_stop_s": 281.03,
+      "from": "m2"
+     },
+     {
+      "at": "17:45:35.123Z",
+      "after_stop_s": 306.032,
+      "from": "m2"
+     },
+     {
+      "at": "17:46:00.125Z",
+      "after_stop_s": 331.034,
+      "from": "m2"
+     },
+     {
+      "at": "17:46:25.126Z",
+      "after_stop_s": 356.035,
+      "from": "m2"
+     },
+     {
+      "at": "17:46:50.128Z",
+      "after_stop_s": 381.037,
+      "from": "m2"
+     },
+     {
+      "at": "17:47:15.130Z",
+      "after_stop_s": 406.039,
+      "from": "m2"
+     },
+     {
+      "at": "17:47:40.132Z",
+      "after_stop_s": 431.041,
+      "from": "m2"
+     },
+     {
+      "at": "17:48:05.133Z",
+      "after_stop_s": 456.042,
+      "from": "m2"
+     },
+     {
+      "at": "17:48:30.136Z",
+      "after_stop_s": 481.045,
+      "from": "m2"
+     },
+     {
+      "at": "17:48:55.137Z",
+      "after_stop_s": 506.046,
+      "from": "m2"
+     },
+     {
+      "at": "17:49:20.139Z",
+      "after_stop_s": 531.048,
+      "from": "m2"
+     },
+     {
+      "at": "17:49:45.140Z",
+      "after_stop_s": 556.049,
+      "from": "m2"
+     },
+     {
+      "at": "17:50:10.142Z",
+      "after_stop_s": 581.052,
+      "from": "m2"
+     }
+    ]
+   },
+   "calls": {
+    "calls": 3195,
+    "key_sha256": [
+     "4837b1adb6d348991555789838d63ca5663310f14f5e6c803854f3f5ecd13683"
+    ],
+    "with_code": 0,
+    "checks": 0,
+    "refused_by_website": 0
+   },
+   "calls_since_setup": {
+    "calls": 23342,
+    "key_sha256": [
+     "4837b1adb6d348991555789838d63ca5663310f14f5e6c803854f3f5ecd13683"
+    ],
+    "with_code": 3,
+    "checks": 2,
+    "refused_by_website": 0
+   },
+   "answers_not_200": {
+    "count": 0,
+    "statuses": []
+   },
+   "uptime_end": "17:50:59 up 2 days, 18:34,  2 users,  load average: 9.61, 8.88, 13.19",
+   "app": {
+    "sent": 6324,
+    "failed": 0,
+    "failures": []
+   },
+   "after": {
+    "machines": {
+     "m1": "active",
+     "m2": "active",
+     "m3": "active",
+     "m4": "active",
+     "m5": "active"
+    },
+    "voters": 3,
+    "ready_pods_on": [
+     "m4",
+     "m5"
+    ],
+    "pod_ids": [
+     "web:0:127",
+     "web:1:132"
+    ],
+    "link": [
+     {
+      "id": "link_f23baac24159",
+      "scope": "admin",
+      "state": "connected",
+      "reason": null
+     }
+    ],
+    "ok": true,
+    "after_s": 0.0
+   },
+   "link_list_after": {
+    "t": 1797961859.9159684,
+    "exit": 0,
+    "text": "ID                 URL                         SCOPE  STATE      LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  connected  2026-12-22T17:50:35Z"
+   },
+   "leader_after": "m2",
+   "caller_after": "m2"
+  },
+  "4": {
+   "name": "the website answers 500 for 2 minutes and then 401 for 2 minutes",
+   "before": {
+    "machines": {
+     "m1": "active",
+     "m2": "active",
+     "m3": "active",
+     "m4": "active",
+     "m5": "active"
+    },
+    "voters": 3,
+    "ready_pods_on": [
+     "m4",
+     "m5"
+    ],
+    "pod_ids": [
+     "web:0:127",
+     "web:1:132"
+    ],
+    "link": [
+     {
+      "id": "link_f23baac24159",
+      "scope": "admin",
+      "state": "connected",
+      "reason": null
+     }
+    ],
+    "ok": true,
+    "after_s": 0.0
+   },
+   "gate": {
+    "waited_s": 90.0,
+    "load1": 7.02,
+    "uptime": "17:52:30 up 2 days, 18:35,  2 users,  load average: 7.02, 8.38, 12.63",
+    "compile_processes": 1,
+    "own_build_running": false
+   },
+   "warmup": {
+    "answers_200": 513
+   },
+   "leader_before": "m2",
+   "caller_before": "m2",
+   "link_list_before": {
+    "t": 1797961964.5696673,
+    "exit": 0,
+    "text": "ID                 URL                         SCOPE  STATE      LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  connected  2026-12-22T17:52:35Z"
+   },
+   "uptime_start": "17:52:44 up 2 days, 18:36,  2 users,  load average: 8.26, 8.59, 12.63",
+   "t0": 1797961964.5724025,
+   "t0_iso": "17:52:44.572Z",
+   "periods": {
+    "500": {
+     "switched_at": "17:52:44.572Z",
+     "listings": [
+      {
+       "t": 1797961969.68079,
+       "exit": 0,
+       "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  failing  2026-12-22T17:52:44Z\nlink_f23baac24159: platform.test answered 500 Internal Server Error",
+       "after_switch_s": 5
+      },
+      {
+       "t": 1797961979.6771832,
+       "exit": 0,
+       "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  failing  2026-12-22T17:52:44Z\nlink_f23baac24159: platform.test answered 500 Internal Server Error",
+       "after_switch_s": 15
+      },
+      {
+       "t": 1797961989.6969225,
+       "exit": 0,
+       "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  failing  2026-12-22T17:52:44Z\nlink_f23baac24159: platform.test answered 500 Internal Server Error",
+       "after_switch_s": 25
+      },
+      {
+       "t": 1797961999.6878648,
+       "exit": 0,
+       "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  failing  2026-12-22T17:52:44Z\nlink_f23baac24159: platform.test answered 500 Internal Server Error",
+       "after_switch_s": 35
+      },
+      {
+       "t": 1797962009.7041209,
+       "exit": 0,
+       "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  failing  2026-12-22T17:52:44Z\nlink_f23baac24159: platform.test answered 500 Internal Server Error",
+       "after_switch_s": 45
+      },
+      {
+       "t": 1797962019.7393508,
+       "exit": 0,
+       "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  failing  2026-12-22T17:52:44Z\nlink_f23baac24159: platform.test answered 500 Internal Server Error",
+       "after_switch_s": 55
+      },
+      {
+       "t": 1797962029.8295012,
+       "exit": 0,
+       "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  failing  2026-12-22T17:52:44Z\nlink_f23baac24159: platform.test answered 500 Internal Server Error",
+       "after_switch_s": 65
+      },
+      {
+       "t": 1797962040.227958,
+       "exit": 0,
+       "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  failing  2026-12-22T17:52:44Z\nlink_f23baac24159: platform.test answered 500 Internal Server Error",
+       "after_switch_s": 75
+      },
+      {
+       "t": 1797962049.6806126,
+       "exit": 0,
+       "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  failing  2026-12-22T17:52:44Z\nlink_f23baac24159: platform.test answered 500 Internal Server Error",
+       "after_switch_s": 85
+      },
+      {
+       "t": 1797962059.7154346,
+       "exit": 0,
+       "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  failing  2026-12-22T17:52:44Z\nlink_f23baac24159: platform.test answered 500 Internal Server Error",
+       "after_switch_s": 95
+      },
+      {
+       "t": 1797962069.6932542,
+       "exit": 0,
+       "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  failing  2026-12-22T17:52:44Z\nlink_f23baac24159: platform.test answered 500 Internal Server Error",
+       "after_switch_s": 105
+      },
+      {
+       "t": 1797962079.6943283,
+       "exit": 0,
+       "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  failing  2026-12-22T17:52:44Z\nlink_f23baac24159: platform.test answered 500 Internal Server Error",
+       "after_switch_s": 115
+      }
+     ]
+    },
+    "401": {
+     "switched_at": "17:54:44.572Z",
+     "listings": [
+      {
+       "t": 1797962089.704485,
+       "exit": 0,
+       "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  failing  2026-12-22T17:52:44Z\nlink_f23baac24159: platform.test answered 500 Internal Server Error",
+       "after_switch_s": 5
+      },
+      {
+       "t": 1797962099.869111,
+       "exit": 0,
+       "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  failing  2026-12-22T17:52:44Z\nlink_f23baac24159: platform.test refused this cluster's key (401): the link was ended there. Remove it here (`nca link remove link_f23baac24159`), or link again with a new token",
+       "after_switch_s": 15
+      },
+      {
+       "t": 1797962109.6828578,
+       "exit": 0,
+       "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  failing  2026-12-22T17:52:44Z\nlink_f23baac24159: platform.test refused this cluster's key (401): the link was ended there. Remove it here (`nca link remove link_f23baac24159`), or link again with a new token",
+       "after_switch_s": 25
+      },
+      {
+       "t": 1797962119.6753678,
+       "exit": 0,
+       "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  failing  2026-12-22T17:52:44Z\nlink_f23baac24159: platform.test refused this cluster's key (401): the link was ended there. Remove it here (`nca link remove link_f23baac24159`), or link again with a new token",
+       "after_switch_s": 35
+      },
+      {
+       "t": 1797962129.6856241,
+       "exit": 0,
+       "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  failing  2026-12-22T17:52:44Z\nlink_f23baac24159: platform.test refused this cluster's key (401): the link was ended there. Remove it here (`nca link remove link_f23baac24159`), or link again with a new token",
+       "after_switch_s": 45
+      },
+      {
+       "t": 1797962139.683403,
+       "exit": 0,
+       "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  failing  2026-12-22T17:52:44Z\nlink_f23baac24159: platform.test refused this cluster's key (401): the link was ended there. Remove it here (`nca link remove link_f23baac24159`), or link again with a new token",
+       "after_switch_s": 55
+      },
+      {
+       "t": 1797962149.80018,
+       "exit": 0,
+       "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  failing  2026-12-22T17:52:44Z\nlink_f23baac24159: platform.test refused this cluster's key (401): the link was ended there. Remove it here (`nca link remove link_f23baac24159`), or link again with a new token",
+       "after_switch_s": 65
+      },
+      {
+       "t": 1797962159.703063,
+       "exit": 0,
+       "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  failing  2026-12-22T17:52:44Z\nlink_f23baac24159: platform.test refused this cluster's key (401): the link was ended there. Remove it here (`nca link remove link_f23baac24159`), or link again with a new token",
+       "after_switch_s": 75
+      },
+      {
+       "t": 1797962169.7046545,
+       "exit": 0,
+       "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  failing  2026-12-22T17:52:44Z\nlink_f23baac24159: platform.test refused this cluster's key (401): the link was ended there. Remove it here (`nca link remove link_f23baac24159`), or link again with a new token",
+       "after_switch_s": 85
+      },
+      {
+       "t": 1797962179.7034621,
+       "exit": 0,
+       "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  failing  2026-12-22T17:52:44Z\nlink_f23baac24159: platform.test refused this cluster's key (401): the link was ended there. Remove it here (`nca link remove link_f23baac24159`), or link again with a new token",
+       "after_switch_s": 95
+      },
+      {
+       "t": 1797962189.7502306,
+       "exit": 0,
+       "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  failing  2026-12-22T17:52:44Z\nlink_f23baac24159: platform.test refused this cluster's key (401): the link was ended there. Remove it here (`nca link remove link_f23baac24159`), or link again with a new token",
+       "after_switch_s": 105
+      },
+      {
+       "t": 1797962199.7430804,
+       "exit": 0,
+       "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  failing  2026-12-22T17:52:44Z\nlink_f23baac24159: platform.test refused this cluster's key (401): the link was ended there. Remove it here (`nca link remove link_f23baac24159`), or link again with a new token",
+       "after_switch_s": 115
+      }
+     ]
+    }
+   },
+   "failed_calls": {
+    "500": {
+     "count": 9,
+     "between_s": [
+      1.014,
+      2.004,
+      4.006,
+      8.005,
+      16.006,
+      25.006,
+      25.009,
+      25.007
+     ]
+    },
+    "401": {
+     "count": 5,
+     "between_s": [
+      25.005,
+      25.006,
+      25.009,
+      25.007
+     ]
+    }
+   },
+   "normal_at": "17:56:45.858Z",
+   "D_s": 14.807,
+   "D_machine": "m2",
+   "link_list_after_return": {
+    "t": 1797962236.8496947,
+    "exit": 0,
+    "text": "ID                 URL                         SCOPE  STATE      LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  connected  2026-12-22T17:57:00Z"
+   },
+   "calls": {
+    "calls": 2527,
+    "key_sha256": [
+     "4837b1adb6d348991555789838d63ca5663310f14f5e6c803854f3f5ecd13683"
+    ],
+    "with_code": 0,
+    "checks": 0,
+    "refused_by_website": 0
+   },
+   "calls_since_setup": {
+    "calls": 25918,
+    "key_sha256": [
+     "4837b1adb6d348991555789838d63ca5663310f14f5e6c803854f3f5ecd13683"
+    ],
+    "with_code": 3,
+    "checks": 2,
+    "refused_by_website": 0
+   },
+   "answers_not_200": {
+    "count": 0,
+    "statuses": []
+   },
+   "uptime_end": "17:57:21 up 2 days, 18:40,  2 users,  load average: 11.53, 10.18, 12.24",
+   "app": {
+    "sent": 2786,
+    "failed": 12,
+    "failures": [
+     {
+      "at": "17:53:42.869Z",
+      "ms": 2014.4,
+      "status": null,
+      "error": "TimeoutError: timed out"
+     },
+     {
+      "at": "17:53:43.269Z",
+      "ms": 2002.7,
+      "status": null,
+      "error": "TimeoutError: timed out"
+     },
+     {
+      "at": "17:53:43.469Z",
+      "ms": 2001.1,
+      "status": null,
+      "error": "TimeoutError: timed out"
+     },
+     {
+      "at": "17:53:43.669Z",
+      "ms": 2001.6,
+      "status": null,
+      "error": "TimeoutError: timed out"
+     },
+     {
+      "at": "17:53:43.869Z",
+      "ms": 2002.8,
+      "status": null,
+      "error": "TimeoutError: timed out"
+     },
+     {
+      "at": "17:53:44.069Z",
+      "ms": 2001.5,
+      "status": null,
+      "error": "TimeoutError: timed out"
+     },
+     {
+      "at": "17:53:44.270Z",
+      "ms": 2002.7,
+      "status": null,
+      "error": "TimeoutError: timed out"
+     },
+     {
+      "at": "17:53:44.469Z",
+      "ms": 2002.7,
+      "status": null,
+      "error": "TimeoutError: timed out"
+     },
+     {
+      "at": "17:53:44.669Z",
+      "ms": 2002.8,
+      "status": null,
+      "error": "TimeoutError: timed out"
+     },
+     {
+      "at": "17:53:44.869Z",
+      "ms": 2001.3,
+      "status": null,
+      "error": "TimeoutError: timed out"
+     },
+     {
+      "at": "17:53:45.069Z",
+      "ms": 2001.9,
+      "status": null,
+      "error": "TimeoutError: timed out"
+     },
+     {
+      "at": "17:53:45.270Z",
+      "ms": 2002.8,
+      "status": null,
+      "error": "TimeoutError: timed out"
+     }
+    ]
+   },
+   "after": {
+    "machines": {
+     "m1": "active",
+     "m2": "active",
+     "m3": "active",
+     "m4": "active",
+     "m5": "active"
+    },
+    "voters": 3,
+    "ready_pods_on": [
+     "m4",
+     "m5"
+    ],
+    "pod_ids": [
+     "web:0:127",
+     "web:1:132"
+    ],
+    "link": [
+     {
+      "id": "link_f23baac24159",
+      "scope": "admin",
+      "state": "connected",
+      "reason": null
+     }
+    ],
+    "ok": true,
+    "after_s": 0.0
+   },
+   "link_list_after": {
+    "t": 1797962241.6340082,
+    "exit": 0,
+    "text": "ID                 URL                         SCOPE  STATE      LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  connected  2026-12-22T17:57:00Z"
+   },
+   "leader_after": "m2",
+   "caller_after": "m2"
+  },
+  "5": {
+   "name": "the three controller machines are restarted at once",
+   "before": {
+    "machines": {
+     "m1": "active",
+     "m2": "active",
+     "m3": "active",
+     "m4": "active",
+     "m5": "active"
+    },
+    "voters": 3,
+    "ready_pods_on": [
+     "m4",
+     "m5"
+    ],
+    "pod_ids": [
+     "web:0:127",
+     "web:1:132"
+    ],
+    "link": [
+     {
+      "id": "link_f23baac24159",
+      "scope": "admin",
+      "state": "connected",
+      "reason": null
+     }
+    ],
+    "ok": true,
+    "after_s": 0.0
+   },
+   "gate": {
+    "waited_s": 600.0,
+    "load1": 7.74,
+    "uptime": "18:07:22 up 2 days, 18:50,  2 users,  load average: 7.74, 10.24, 11.56",
+    "compile_processes": 1,
+    "own_build_running": false
+   },
+   "warmup": {
+    "answers_200": 544
+   },
+   "leader_before": "m2",
+   "caller_before": "m2",
+   "link_list_before": {
+    "t": 1797962857.3362415,
+    "exit": 0,
+    "text": "ID                 URL                         SCOPE  STATE      LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  connected  2026-12-22T18:07:01Z"
+   },
+   "uptime_start": "18:07:37 up 2 days, 18:50,  2 users,  load average: 7.62, 10.10, 11.49",
+   "t0": 1797962857.340435,
+   "t0_iso": "18:07:37.340Z",
+   "restart": {
+    "m1": {
+     "exit": 0,
+     "returned_after_s": 2.151
+    },
+    "m2": {
+     "exit": 0,
+     "returned_after_s": 2.099
+    },
+    "m3": {
+     "exit": 0,
+     "returned_after_s": 2.061
+    }
+   },
+   "started_at": {
+    "m1": "18:07:39.119Z",
+    "m2": "18:07:39.107Z",
+    "m3": "18:07:38.765Z"
+   },
+   "T0": "18:07:39.119Z",
+   "D_s": 3.52,
+   "D_machine": "m2",
+   "D_from_command_s": 5.3,
+   "G": {
+    "gap_s": 5.151,
+    "from": "18:07:37.489Z",
+    "answers": 1407
+   },
+   "calls": {
+    "calls": 3898,
+    "key_sha256": [
+     "4837b1adb6d348991555789838d63ca5663310f14f5e6c803854f3f5ecd13683"
+    ],
+    "with_code": 0,
+    "checks": 0,
+    "refused_by_website": 0
+   },
+   "calls_since_setup": {
+    "calls": 30119,
+    "key_sha256": [
+     "4837b1adb6d348991555789838d63ca5663310f14f5e6c803854f3f5ecd13683"
+    ],
+    "with_code": 3,
+    "checks": 2,
+    "refused_by_website": 0
+   },
+   "answers_not_200": {
+    "count": 0,
+    "statuses": []
+   },
+   "uptime_end": "18:08:21 up 2 days, 18:51,  2 users,  load average: 9.98, 10.39, 11.52",
+   "app": {
+    "sent": 461,
+    "failed": 0,
+    "failures": []
+   },
+   "after": {
+    "machines": {
+     "m1": "active",
+     "m2": "active",
+     "m3": "active",
+     "m4": "active",
+     "m5": "active"
+    },
+    "voters": 3,
+    "ready_pods_on": [
+     "m4",
+     "m5"
+    ],
+    "pod_ids": [
+     "web:0:127",
+     "web:1:132"
+    ],
+    "link": [
+     {
+      "id": "link_f23baac24159",
+      "scope": "admin",
+      "state": "connected",
+      "reason": null
+     }
+    ],
+    "ok": true,
+    "after_s": 0.0
+   },
+   "link_list_after": {
+    "t": 1797962901.876108,
+    "exit": 0,
+    "text": "ID                 URL                         SCOPE  STATE      LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  connected  2026-12-22T18:07:42Z"
+   },
+   "leader_after": "m2",
+   "caller_after": "m2"
+  }
+ },
+ "formed_after_s": 0.0,
+ "deploys": [],
+ "nca_version": "nca 1.2.5 (admin API v3)",
+ "binary_sha256": "8b2b553cb7e915d3b6d5df4a591dd8459569a604e4fec89964f09f9a46e31edd",
+ "baseline": {
+  "health": {
+   "machines": {
+    "m1": "active",
+    "m2": "active",
+    "m3": "active",
+    "m4": "active",
+    "m5": "active"
+   },
+   "voters": 3,
+   "ready_pods_on": [
+    "m4",
+    "m5"
+   ],
+   "pod_ids": [
+    "web:0:127",
+    "web:1:132"
+   ],
+   "link": [
+    {
+     "id": "link_f23baac24159",
+     "scope": "admin",
+     "state": "connected",
+     "reason": null
+    }
+   ],
+   "ok": true,
+   "after_s": 0.1
+  },
+  "link_list": {
+   "t": 1797956786.6753159,
+   "exit": 0,
+   "text": "ID                 URL                         SCOPE  STATE      LAST ANSWER\nlink_f23baac24159  https://platform.test/link  admin  connected  2026-12-22T16:25:29Z"
+  },
+  "key_sha256": "4837b1adb6d348991555789838d63ca5663310f14f5e6c803854f3f5ecd13683",
+  "app_first_10s": {
+   "sent": 100,
+   "failed": 0,
+   "failures": []
+  }
+ },
+ "app_whole_run": {
+  "finished_wall": 1797962903.122,
+  "client": "requests",
+  "url": "http://172.31.185.14/",
+  "host": "web.test",
+  "rate": 10.0,
+  "started_wall": 1797956776.761,
+  "sent": 61262,
+  "ok": 61234,
+  "failed": 28,
+  "failures": {
+   "TimeoutError": 28
+  },
+  "max_ms": 2236.7,
+  "first_failure_wall": 1797956807.569,
+  "last_failure_wall": 1797962025.27,
+  "p99_ms": 51.0,
+  "longest_gap_between_successes_s": 1.262
+ },
+ "app_whole_run_failures": {
+  "sent": 61262,
+  "failed": 28,
+  "failures": [
+   {
+    "at": "16:26:47.569Z",
+    "ms": 2002.8,
+    "status": null,
+    "error": "TimeoutError: timed out"
+   },
+   {
+    "at": "16:26:47.977Z",
+    "ms": 2236.7,
+    "status": null,
+    "error": "TimeoutError: timed out"
+   },
+   {
+    "at": "16:27:56.294Z",
+    "ms": 2002.9,
+    "status": null,
+    "error": "TimeoutError: timed out"
+   },
+   {
+    "at": "16:27:56.562Z",
+    "ms": 2003.0,
+    "status": null,
+    "error": "TimeoutError: timed out"
+   },
+   {
+    "at": "16:27:56.716Z",
+    "ms": 2001.1,
+    "status": null,
+    "error": "TimeoutError: timed out"
+   },
+   {
+    "at": "16:27:56.873Z",
+    "ms": 2004.4,
+    "status": null,
+    "error": "TimeoutError: timed out"
+   },
+   {
+    "at": "16:27:59.869Z",
+    "ms": 2011.0,
+    "status": null,
+    "error": "TimeoutError: timed out"
+   },
+   {
+    "at": "16:28:00.223Z",
+    "ms": 2002.7,
+    "status": null,
+    "error": "TimeoutError: timed out"
+   },
+   {
+    "at": "16:28:01.645Z",
+    "ms": 2028.1,
+    "status": null,
+    "error": "TimeoutError: timed out"
+   },
+   {
+    "at": "16:28:01.674Z",
+    "ms": 2005.6,
+    "status": null,
+    "error": "TimeoutError: timed out"
+   },
+   {
+    "at": "16:28:01.677Z",
+    "ms": 2004.1,
+    "status": null,
+    "error": "TimeoutError: timed out"
+   },
+   {
+    "at": "16:28:01.773Z",
+    "ms": 2002.5,
+    "status": null,
+    "error": "TimeoutError: timed out"
+   },
+   {
+    "at": "16:28:01.969Z",
+    "ms": 2004.3,
+    "status": null,
+    "error": "TimeoutError: timed out"
+   },
+   {
+    "at": "16:28:02.079Z",
+    "ms": 2012.0,
+    "status": null,
+    "error": "TimeoutError: timed out"
+   },
+   {
+    "at": "16:28:02.169Z",
+    "ms": 2000.9,
+    "status": null,
+    "error": "TimeoutError: timed out"
+   },
+   {
+    "at": "16:28:02.673Z",
+    "ms": 2003.5,
+    "status": null,
+    "error": "TimeoutError: timed out"
+   },
+   {
+    "at": "17:53:42.869Z",
+    "ms": 2014.4,
+    "status": null,
+    "error": "TimeoutError: timed out"
+   },
+   {
+    "at": "17:53:43.269Z",
+    "ms": 2002.7,
+    "status": null,
+    "error": "TimeoutError: timed out"
+   },
+   {
+    "at": "17:53:43.469Z",
+    "ms": 2001.1,
+    "status": null,
+    "error": "TimeoutError: timed out"
+   },
+   {
+    "at": "17:53:43.669Z",
+    "ms": 2001.6,
+    "status": null,
+    "error": "TimeoutError: timed out"
+   }
+  ]
+ },
+ "website": {
+  "violations": [],
+  "key_sha256": "4837b1adb6d348991555789838d63ca5663310f14f5e6c803854f3f5ecd13683",
+  "hits": 0
+ },
+ "calls_whole_run": {
+  "calls": 30123,
+  "key_sha256": [
+   "4837b1adb6d348991555789838d63ca5663310f14f5e6c803854f3f5ecd13683"
+  ],
+  "with_code": 3,
+  "checks": 2,
+  "refused_by_website": 0
+ }
+}

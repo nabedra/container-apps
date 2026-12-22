@@ -867,6 +867,8 @@ pub struct ClusterStatus {
     pub revision: u64,
     pub leader_id: Option<String>,
     pub voter_ids: Vec<String>,
+    /// (1.2.5) Where each voter is reached (`host:port`), by its machine ID.
+    pub voter_addresses: BTreeMap<String, String>,
     pub quorum_available: bool,
     pub machine_count: u64,
     pub app_count: u64,

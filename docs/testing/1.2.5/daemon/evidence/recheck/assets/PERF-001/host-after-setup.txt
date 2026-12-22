@@ -1,0 +1,22 @@
+Netid State  Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess                             
+udp   UNCONN 0      0         100.64.0.1:53         0.0.0.0:*    users:(("nca",pid=1865,fd=24))     
+udp   UNCONN 0      0          127.0.0.1:2053       0.0.0.0:*    users:(("coredns",pid=2092,fd=6))  
+udp   UNCONN 0      0            0.0.0.0:51820      0.0.0.0:*                                       
+udp   UNCONN 0      0            0.0.0.0:7400       0.0.0.0:*    users:(("nca",pid=1865,fd=23))     
+udp   UNCONN 0      0         127.0.0.11:60690      0.0.0.0:*                                       
+udp   UNCONN 0      0               [::]:51820         [::]:*                                       
+tcp   LISTEN 0      128        127.0.0.1:2054       0.0.0.0:*    users:(("nca",pid=1865,fd=33))     
+tcp   LISTEN 0      4096       127.0.0.1:2053       0.0.0.0:*    users:(("coredns",pid=2092,fd=3))  
+tcp   LISTEN 0      4096       127.0.0.1:2019       0.0.0.0:*    users:(("caddy",pid=2204,fd=8))    
+tcp   LISTEN 0      4096      127.0.0.11:41665      0.0.0.0:*                                       
+tcp   LISTEN 0      128          0.0.0.0:7400       0.0.0.0:*    users:(("nca",pid=1865,fd=30))     
+tcp   LISTEN 0      4096       127.0.0.1:41769      0.0.0.0:*    users:(("containerd",pid=76,fd=13))
+tcp   LISTEN 0      128       100.64.0.1:53         0.0.0.0:*    users:(("nca",pid=1865,fd=25))     
+tcp   LISTEN 0      4096               *:80               *:*    users:(("caddy",pid=2204,fd=4))    
+table ip nat
+table ip filter
+table ip6 nat
+table ip6 filter
+table inet nca_meter
+table inet nca
+table inet nca_overlay_auth

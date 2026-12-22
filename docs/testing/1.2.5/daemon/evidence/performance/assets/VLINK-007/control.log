@@ -1,0 +1,19 @@
+start 2026-12-22T15:19:15Z
+7eb5f24042849f6606c3ad35af0a10c8923f315873e540522406a2a228a1a9d8  /home/dev/nca127/rel/t-l7/nca-control
+m1 running: 7eb5f24042849f6606c3ad35af0a10c8923f315873e540522406a2a228a1a9d8  /proc/7250/exe
+m2 running: 7eb5f24042849f6606c3ad35af0a10c8923f315873e540522406a2a228a1a9d8  /proc/7052/exe
+m3 running: 7eb5f24042849f6606c3ad35af0a10c8923f315873e540522406a2a228a1a9d8  /proc/2605/exe
+control: the link answers again, 4988.9 ms
+15:19:32 control: start, 15:19:32 up 2 days, 16:02,  2 users,  load average: 3.17, 2.96, 7.17
+15:21:07   10: latency 4030.1 ms, status 200, load 1.8
+15:22:47   20: latency 4049.1 ms, status 200, load 2.23
+15:24:27   30: latency 6681.3 ms, status 200, load 6.48
+15:26:10   40: latency 5742.8 ms, status 200, load 9.16
+15:27:51   50: latency 4292.9 ms, status 200, load 9.24
+15:29:31   60: latency 6683.0 ms, status 200, load 12.96
+15:31:11   70: latency 5216.0 ms, status 200, load 11.61
+15:32:51   80: latency 4413.1 ms, status 200, load 8.24
+15:34:28   90: latency 6175.5 ms, status 200, load 7.51
+15:36:08   100: latency 4315.6 ms, status 200, load 9.44
+15:36:08 control: end, 15:36:08 up 2 days, 16:19,  2 users,  load average: 8.76, 8.67, 7.95
+control.sh rc 0 2026-12-22T15:36:08Z

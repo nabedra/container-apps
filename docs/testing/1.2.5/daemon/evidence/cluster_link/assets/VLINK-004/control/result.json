@@ -1,0 +1,1106 @@
+{
+ "mode": "control",
+ "parts": [
+  "1"
+ ],
+ "scenarios": {
+  "1": {
+   "started": "17:51:23",
+   "uptime": "17:51:23 up 2 days, 18:34,  2 users,  load average: 10.29, 9.09, 13.17",
+   "load": {
+    "waited_s": 60,
+    "uptime_start": "17:52:23 up 2 days, 18:35,  2 users,  load average: 7.19, 8.46, 12.70",
+    "below_8": true
+   },
+   "before": {
+    "at": 1797961943098,
+    "revision": 1,
+    "leader_id": "0000000000000001",
+    "app_a": {
+     "command": [
+      "sh",
+      "-c",
+      "echo \"ok $STAMP\" > /tmp/index.html; exec httpd -f -p 8080 -h /tmp"
+     ],
+     "connects_to": [],
+     "env": {
+      "STAMP": "1"
+     },
+     "files": {},
+     "health": null,
+     "id": "a",
+     "image": "172.31.184.29:5000/live/busybox:stable",
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": 67108864,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": 8080,
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 33554432,
+     "routes": [
+      {
+       "domain": "a.test",
+       "https": false,
+       "path": "/"
+      }
+     ],
+     "scale": 1,
+     "stop_timeout": 1000,
+     "version": 1,
+     "volumes": {}
+    },
+    "pods_a": [
+     [
+      "a:0:58",
+      "0000000000000001",
+      "ready"
+     ]
+    ],
+    "app_b": {
+     "command": [
+      "sh",
+      "-c",
+      "echo \"ok $STAMP\" > /tmp/index.html; exec httpd -f -p 8080 -h /tmp"
+     ],
+     "connects_to": [],
+     "env": {
+      "STAMP": "1"
+     },
+     "files": {},
+     "health": null,
+     "id": "b",
+     "image": "172.31.184.29:5000/live/busybox:stable",
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": 67108864,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": 8080,
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 33554432,
+     "routes": [
+      {
+       "domain": "b.test",
+       "https": false,
+       "path": "/"
+      }
+     ],
+     "scale": 2,
+     "stop_timeout": 1000,
+     "version": 1,
+     "volumes": {}
+    },
+    "pods_b": [
+     [
+      "b:0:58",
+      "0000000000000001",
+      "ready"
+     ],
+     [
+      "b:1:58",
+      "0000000000000002",
+      "ready"
+     ]
+    ],
+    "jobs": [
+     {
+      "command": [
+       "sleep",
+       "3600"
+      ],
+      "connects_to": [],
+      "env": {},
+      "files": {},
+      "id": "j",
+      "image": "172.31.184.29:5000/live/busybox:stable",
+      "incarnation": 1,
+      "infrastructure": false,
+      "labels": {},
+      "max_cpu": null,
+      "max_memory": 67108864,
+      "paused": false,
+      "requires": {},
+      "reserved_cpu": 0.05,
+      "reserved_memory": 33554432,
+      "retries": 0,
+      "schedule": null,
+      "stop_timeout": 30000,
+      "timeout": 3600000,
+      "version": 1
+     }
+    ],
+    "runs": [
+     [
+      "r-9efe2999ad5c4f96",
+      "running"
+     ]
+    ],
+    "machines": [
+     [
+      "0000000000000001",
+      "controller",
+      "active"
+     ],
+     [
+      "0000000000000002",
+      "controller",
+      "active"
+     ],
+     [
+      "0000000000000003",
+      "controller",
+      "active"
+     ],
+     [
+      "0000000000000004",
+      "worker",
+      "active"
+     ],
+     [
+      "0000000000000005",
+      "worker",
+      "active"
+     ]
+    ],
+    "secrets": []
+   },
+   "link_list_before": {
+    "exit": 0,
+    "output": "ID                 URL                         SCOPE  STATE      LAST ANSWER\nlink_7901b505f770  https://platform.test/link  admin  connected  2026-12-22T17:51:59Z"
+   },
+   "feed_before_removal": {
+    "answered": 690,
+    "statuses": {
+     "200": 690
+    },
+    "seconds": 20
+   },
+   "removal": {
+    "on": "m1",
+    "exit": 0,
+    "seconds": 0.064,
+    "output": "link link_7901b505f770 removed",
+    "T_ms": 1797961964488,
+    "uptime": "17:52:44 up 2 days, 18:36,  2 users,  load average: 8.26, 8.59, 12.63"
+   },
+   "at_T5": {
+    "at": 1797961969988,
+    "revision": 694,
+    "leader_id": "0000000000000001",
+    "app_a": {
+     "command": [
+      "sh",
+      "-c",
+      "echo \"ok $STAMP\" > /tmp/index.html; exec httpd -f -p 8080 -h /tmp"
+     ],
+     "connects_to": [],
+     "env": {
+      "STAMP": "1"
+     },
+     "files": {},
+     "health": null,
+     "id": "a",
+     "image": "172.31.184.29:5000/live/busybox:stable",
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": 67108864,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": 8080,
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 33554432,
+     "routes": [
+      {
+       "domain": "a.test",
+       "https": false,
+       "path": "/"
+      }
+     ],
+     "scale": 2,
+     "stop_timeout": 1000,
+     "version": 694,
+     "volumes": {}
+    },
+    "pods_a": [
+     [
+      "a:0:58",
+      "0000000000000001",
+      "ready"
+     ],
+     [
+      "a:1:840",
+      "0000000000000002",
+      "ready"
+     ]
+    ],
+    "app_b": {
+     "command": [
+      "sh",
+      "-c",
+      "echo \"ok $STAMP\" > /tmp/index.html; exec httpd -f -p 8080 -h /tmp"
+     ],
+     "connects_to": [],
+     "env": {
+      "STAMP": "1"
+     },
+     "files": {},
+     "health": null,
+     "id": "b",
+     "image": "172.31.184.29:5000/live/busybox:stable",
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": 67108864,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": 8080,
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 33554432,
+     "routes": [
+      {
+       "domain": "b.test",
+       "https": false,
+       "path": "/"
+      }
+     ],
+     "scale": 2,
+     "stop_timeout": 1000,
+     "version": 1,
+     "volumes": {}
+    },
+    "pods_b": [
+     [
+      "b:0:58",
+      "0000000000000001",
+      "ready"
+     ],
+     [
+      "b:1:58",
+      "0000000000000002",
+      "ready"
+     ]
+    ],
+    "jobs": [
+     {
+      "command": [
+       "sleep",
+       "3600"
+      ],
+      "connects_to": [],
+      "env": {},
+      "files": {},
+      "id": "j",
+      "image": "172.31.184.29:5000/live/busybox:stable",
+      "incarnation": 1,
+      "infrastructure": false,
+      "labels": {},
+      "max_cpu": null,
+      "max_memory": 67108864,
+      "paused": false,
+      "requires": {},
+      "reserved_cpu": 0.05,
+      "reserved_memory": 33554432,
+      "retries": 0,
+      "schedule": null,
+      "stop_timeout": 30000,
+      "timeout": 3600000,
+      "version": 1
+     }
+    ],
+    "runs": [
+     [
+      "r-9efe2999ad5c4f96",
+      "running"
+     ]
+    ],
+    "machines": [
+     [
+      "0000000000000001",
+      "controller",
+      "active"
+     ],
+     [
+      "0000000000000002",
+      "controller",
+      "active"
+     ],
+     [
+      "0000000000000003",
+      "controller",
+      "active"
+     ],
+     [
+      "0000000000000004",
+      "worker",
+      "active"
+     ],
+     [
+      "0000000000000005",
+      "worker",
+      "active"
+     ]
+    ],
+    "secrets": []
+   },
+   "at_end": {
+    "at": 1797962084643,
+    "revision": 694,
+    "leader_id": "0000000000000001",
+    "app_a": {
+     "command": [
+      "sh",
+      "-c",
+      "echo \"ok $STAMP\" > /tmp/index.html; exec httpd -f -p 8080 -h /tmp"
+     ],
+     "connects_to": [],
+     "env": {
+      "STAMP": "1"
+     },
+     "files": {},
+     "health": null,
+     "id": "a",
+     "image": "172.31.184.29:5000/live/busybox:stable",
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": 67108864,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": 8080,
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 33554432,
+     "routes": [
+      {
+       "domain": "a.test",
+       "https": false,
+       "path": "/"
+      }
+     ],
+     "scale": 2,
+     "stop_timeout": 1000,
+     "version": 694,
+     "volumes": {}
+    },
+    "pods_a": [
+     [
+      "a:0:58",
+      "0000000000000001",
+      "ready"
+     ],
+     [
+      "a:1:840",
+      "0000000000000002",
+      "ready"
+     ]
+    ],
+    "app_b": {
+     "command": [
+      "sh",
+      "-c",
+      "echo \"ok $STAMP\" > /tmp/index.html; exec httpd -f -p 8080 -h /tmp"
+     ],
+     "connects_to": [],
+     "env": {
+      "STAMP": "1"
+     },
+     "files": {},
+     "health": null,
+     "id": "b",
+     "image": "172.31.184.29:5000/live/busybox:stable",
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": 67108864,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": 8080,
+     "requires": {},
+     "reserved_cpu": 0.05,
+     "reserved_memory": 33554432,
+     "routes": [
+      {
+       "domain": "b.test",
+       "https": false,
+       "path": "/"
+      }
+     ],
+     "scale": 2,
+     "stop_timeout": 1000,
+     "version": 1,
+     "volumes": {}
+    },
+    "pods_b": [
+     [
+      "b:0:58",
+      "0000000000000001",
+      "ready"
+     ],
+     [
+      "b:1:58",
+      "0000000000000002",
+      "ready"
+     ]
+    ],
+    "jobs": [
+     {
+      "command": [
+       "sleep",
+       "3600"
+      ],
+      "connects_to": [],
+      "env": {},
+      "files": {},
+      "id": "j",
+      "image": "172.31.184.29:5000/live/busybox:stable",
+      "incarnation": 1,
+      "infrastructure": false,
+      "labels": {},
+      "max_cpu": null,
+      "max_memory": 67108864,
+      "paused": false,
+      "requires": {},
+      "reserved_cpu": 0.05,
+      "reserved_memory": 33554432,
+      "retries": 0,
+      "schedule": null,
+      "stop_timeout": 30000,
+      "timeout": 3600000,
+      "version": 1
+     }
+    ],
+    "runs": [
+     [
+      "r-9efe2999ad5c4f96",
+      "running"
+     ]
+    ],
+    "machines": [
+     [
+      "0000000000000001",
+      "controller",
+      "active"
+     ],
+     [
+      "0000000000000002",
+      "controller",
+      "active"
+     ],
+     [
+      "0000000000000003",
+      "controller",
+      "active"
+     ],
+     [
+      "0000000000000004",
+      "worker",
+      "active"
+     ],
+     [
+      "0000000000000005",
+      "worker",
+      "active"
+     ]
+    ],
+    "secrets": []
+   },
+   "link_list_after": {
+    "exit": 0,
+    "output": "ID  URL  SCOPE  STATE  LAST ANSWER"
+   },
+   "uptime_end": "17:54:58 up 2 days, 18:38,  2 users,  load average: 11.75, 9.58, 12.44",
+   "receipts": {
+    "m1": {
+     "total": 694,
+     "before_T": 694,
+     "T_to_T5": 0,
+     "after_T5": 0,
+     "last_at_s": -0.02,
+     "link_rows": 0,
+     "link_token_rows": 0,
+     "applied_log_idx": 855
+    },
+    "m2": {
+     "total": 694,
+     "before_T": 694,
+     "T_to_T5": 0,
+     "after_T5": 0,
+     "last_at_s": -0.02,
+     "link_rows": 0,
+     "link_token_rows": 0,
+     "applied_log_idx": 855
+    },
+    "m3": {
+     "total": 694,
+     "before_T": 694,
+     "T_to_T5": 0,
+     "after_T5": 0,
+     "last_at_s": -0.02,
+     "link_rows": 0,
+     "link_token_rows": 0,
+     "applied_log_idx": 855
+    }
+   },
+   "audit_after_T5": {
+    "m1": [],
+    "m2": [],
+    "m3": []
+   },
+   "results": {
+    "requests": 9812,
+    "answered": 9812,
+    "statuses": {
+     "200": 693,
+     "401": 9119
+    },
+    "answers_after_T5": [
+     {
+      "status": 401,
+      "at_s": 5.002,
+      "method": "POST",
+      "path": "/v3/deploy"
+     },
+     {
+      "status": 401,
+      "at_s": 5.018,
+      "method": "POST",
+      "path": "/v3/deploy"
+     },
+     {
+      "status": 401,
+      "at_s": 5.024,
+      "method": "POST",
+      "path": "/v3/deploy"
+     },
+     {
+      "status": 401,
+      "at_s": 5.028,
+      "method": "POST",
+      "path": "/v3/deploy"
+     },
+     {
+      "status": 401,
+      "at_s": 5.033,
+      "method": "POST",
+      "path": "/v3/deploy"
+     },
+     {
+      "status": 401,
+      "at_s": 5.038,
+      "method": "POST",
+      "path": "/v3/deploy"
+     },
+     {
+      "status": 401,
+      "at_s": 5.049,
+      "method": "POST",
+      "path": "/v3/deploy"
+     },
+     {
+      "status": 401,
+      "at_s": 5.055,
+      "method": "POST",
+      "path": "/v3/deploy"
+     },
+     {
+      "status": 401,
+      "at_s": 5.062,
+      "method": "POST",
+      "path": "/v3/deploy"
+     },
+     {
+      "status": 401,
+      "at_s": 5.068,
+      "method": "POST",
+      "path": "/v3/deploy"
+     },
+     {
+      "status": 401,
+      "at_s": 5.074,
+      "method": "POST",
+      "path": "/v3/deploy"
+     },
+     {
+      "status": 401,
+      "at_s": 5.08,
+      "method": "POST",
+      "path": "/v3/deploy"
+     },
+     {
+      "status": 401,
+      "at_s": 5.085,
+      "method": "POST",
+      "path": "/v3/deploy"
+     },
+     {
+      "status": 401,
+      "at_s": 5.092,
+      "method": "POST",
+      "path": "/v3/deploy"
+     },
+     {
+      "status": 401,
+      "at_s": 5.099,
+      "method": "POST",
+      "path": "/v3/deploy"
+     },
+     {
+      "status": 401,
+      "at_s": 5.105,
+      "method": "POST",
+      "path": "/v3/deploy"
+     },
+     {
+      "status": 401,
+      "at_s": 5.112,
+      "method": "POST",
+      "path": "/v3/deploy"
+     },
+     {
+      "status": 401,
+      "at_s": 5.118,
+      "method": "POST",
+      "path": "/v3/deploy"
+     },
+     {
+      "status": 401,
+      "at_s": 5.126,
+      "method": "POST",
+      "path": "/v3/deploy"
+     },
+     {
+      "status": 401,
+      "at_s": 5.133,
+      "method": "POST",
+      "path": "/v3/deploy"
+     }
+    ],
+    "answers_after_T5_count": 8308,
+    "answers_after_T5_below_400": 0,
+    "last_answer_at_s": 121.665,
+    "unanswered": 0
+   },
+   "B": {
+    "sent": 707,
+    "failed": 0,
+    "per_s": 5.01,
+    "max_ms": 590.8,
+    "failures": []
+   },
+   "calls_T_to_T5": {
+    "count": 1565,
+    "first": [
+     {
+      "at_s": 0.029,
+      "kind": "link",
+      "link": "a",
+      "peer": "172.31.184.11",
+      "open": false
+     },
+     {
+      "at_s": 0.035,
+      "kind": "link",
+      "link": "a",
+      "peer": "172.31.184.11",
+      "open": false
+     },
+     {
+      "at_s": 0.036,
+      "kind": "link",
+      "link": "a",
+      "peer": "172.31.184.11",
+      "open": false
+     },
+     {
+      "at_s": 0.047,
+      "kind": "link",
+      "link": "a",
+      "peer": "172.31.184.11",
+      "open": false
+     },
+     {
+      "at_s": 0.052,
+      "kind": "link",
+      "link": "a",
+      "peer": "172.31.184.11",
+      "open": false
+     },
+     {
+      "at_s": 0.057,
+      "kind": "link",
+      "link": "a",
+      "peer": "172.31.184.11",
+      "open": false
+     },
+     {
+      "at_s": 0.058,
+      "kind": "link",
+      "link": "a",
+      "peer": "172.31.184.11",
+      "open": false
+     },
+     {
+      "at_s": 0.066,
+      "kind": "link",
+      "link": "a",
+      "peer": "172.31.184.11",
+      "open": false
+     }
+    ],
+    "last_at_s": 5.0,
+    "peers": [
+     "172.31.184.11"
+    ]
+   },
+   "calls_after_T5": {
+    "count": 15923,
+    "first": [
+     {
+      "at_s": 5.005,
+      "kind": "link",
+      "link": "a",
+      "peer": "172.31.184.11",
+      "open": false
+     },
+     {
+      "at_s": 5.006,
+      "kind": "link",
+      "link": "a",
+      "peer": "172.31.184.11",
+      "open": false
+     },
+     {
+      "at_s": 5.02,
+      "kind": "link",
+      "link": "a",
+      "peer": "172.31.184.11",
+      "open": false
+     },
+     {
+      "at_s": 5.021,
+      "kind": "link",
+      "link": "a",
+      "peer": "172.31.184.11",
+      "open": false
+     },
+     {
+      "at_s": 5.026,
+      "kind": "link",
+      "link": "a",
+      "peer": "172.31.184.11",
+      "open": false
+     },
+     {
+      "at_s": 5.026,
+      "kind": "link",
+      "link": "a",
+      "peer": "172.31.184.11",
+      "open": false
+     },
+     {
+      "at_s": 5.03,
+      "kind": "link",
+      "link": "a",
+      "peer": "172.31.184.11",
+      "open": false
+     },
+     {
+      "at_s": 5.031,
+      "kind": "link",
+      "link": "a",
+      "peer": "172.31.184.11",
+      "open": false
+     }
+    ],
+    "last_at_s": 120.29,
+    "peers": [
+     "172.31.184.11"
+    ]
+   },
+   "last_call_at_s": 120.29,
+   "syn_before_T": {
+    "count": 1389,
+    "sources": [
+     "172.31.184.11"
+    ],
+    "first_at_s": [
+     -21.079,
+     -19.077,
+     -19.074,
+     -19.059,
+     -19.054,
+     -18.965,
+     -18.961,
+     -18.879
+    ],
+    "last_at_s": -0.021
+   },
+   "syn_T_to_T5": {
+    "count": 1564,
+    "sources": [
+     "172.31.184.11"
+    ],
+    "first_at_s": [
+     0.029,
+     0.035,
+     0.036,
+     0.047,
+     0.051,
+     0.057,
+     0.058,
+     0.065
+    ],
+    "last_at_s": 4.999
+   },
+   "syn_after_T5": {
+    "count": 15924,
+    "sources": [
+     "172.31.184.11"
+    ],
+    "first_at_s": [
+     5.0,
+     5.005,
+     5.006,
+     5.021,
+     5.022,
+     5.026,
+     5.027,
+     5.03
+    ],
+    "last_at_s": 120.29
+   },
+   "data_after_T5": {
+    "count": 64055,
+    "first_at_s": [
+     5.0,
+     5.002,
+     5.002,
+     5.002,
+     5.002,
+     5.005,
+     5.005,
+     5.005
+    ]
+   },
+   "expectations": {
+    "removal_exit_0": {
+     "observed": true,
+     "value": 0.064
+    },
+    "website_receives_no_call_after_T5": {
+     "observed": false,
+     "value": {
+      "count": 15923,
+      "first": [
+       {
+        "at_s": 5.005,
+        "kind": "link",
+        "link": "a",
+        "peer": "172.31.184.11",
+        "open": false
+       },
+       {
+        "at_s": 5.006,
+        "kind": "link",
+        "link": "a",
+        "peer": "172.31.184.11",
+        "open": false
+       },
+       {
+        "at_s": 5.02,
+        "kind": "link",
+        "link": "a",
+        "peer": "172.31.184.11",
+        "open": false
+       },
+       {
+        "at_s": 5.021,
+        "kind": "link",
+        "link": "a",
+        "peer": "172.31.184.11",
+        "open": false
+       },
+       {
+        "at_s": 5.026,
+        "kind": "link",
+        "link": "a",
+        "peer": "172.31.184.11",
+        "open": false
+       },
+       {
+        "at_s": 5.026,
+        "kind": "link",
+        "link": "a",
+        "peer": "172.31.184.11",
+        "open": false
+       },
+       {
+        "at_s": 5.03,
+        "kind": "link",
+        "link": "a",
+        "peer": "172.31.184.11",
+        "open": false
+       },
+       {
+        "at_s": 5.031,
+        "kind": "link",
+        "link": "a",
+        "peer": "172.31.184.11",
+        "open": false
+       }
+      ],
+      "last_at_s": 120.29,
+      "peers": [
+       "172.31.184.11"
+      ]
+     }
+    },
+    "no_syn_after_T5": {
+     "observed": false,
+     "value": {
+      "count": 15924,
+      "sources": [
+       "172.31.184.11"
+      ],
+      "first_at_s": [
+       5.0,
+       5.005,
+       5.006,
+       5.021,
+       5.022,
+       5.026,
+       5.027,
+       5.03
+      ],
+      "last_at_s": 120.29
+     }
+    },
+    "no_receipt_of_the_link_after_T5": {
+     "observed": true,
+     "value": {
+      "m1": {
+       "total": 694,
+       "before_T": 694,
+       "T_to_T5": 0,
+       "after_T5": 0,
+       "last_at_s": -0.02,
+       "link_rows": 0,
+       "link_token_rows": 0,
+       "applied_log_idx": 855
+      },
+      "m2": {
+       "total": 694,
+       "before_T": 694,
+       "T_to_T5": 0,
+       "after_T5": 0,
+       "last_at_s": -0.02,
+       "link_rows": 0,
+       "link_token_rows": 0,
+       "applied_log_idx": 855
+      },
+      "m3": {
+       "total": 694,
+       "before_T": 694,
+       "T_to_T5": 0,
+       "after_T5": 0,
+       "last_at_s": -0.02,
+       "link_rows": 0,
+       "link_token_rows": 0,
+       "applied_log_idx": 855
+      }
+     }
+    },
+    "revision_same_T5_to_end": {
+     "observed": true,
+     "value": [
+      694,
+      694
+     ]
+    },
+    "app_a_same_T5_to_end": {
+     "observed": true,
+     "value": [
+      {
+       "id": "a",
+       "version": 694
+      },
+      {
+       "id": "a",
+       "version": 694
+      }
+     ]
+    },
+    "b_answers_every_request": {
+     "observed": true,
+     "value": {
+      "sent": 707,
+      "failed": 0,
+      "per_s": 5.01,
+      "max_ms": 590.8,
+      "failures": []
+     }
+    },
+    "b_pod_ids_same": {
+     "observed": true,
+     "value": [
+      [
+       [
+        "b:0:58",
+        "0000000000000001",
+        "ready"
+       ],
+       [
+        "b:1:58",
+        "0000000000000002",
+        "ready"
+       ]
+      ],
+      [
+       [
+        "b:0:58",
+        "0000000000000001",
+        "ready"
+       ],
+       [
+        "b:1:58",
+        "0000000000000002",
+        "ready"
+       ]
+      ]
+     ]
+    },
+    "left_machines_jobs_run_same": {
+     "observed": true,
+     "value": {
+      "machines_same": true,
+      "jobs_same": true,
+      "runs_same": true,
+      "pod_ids_b_same": true
+     }
+    },
+    "link_list_empty": {
+     "observed": true,
+     "value": {
+      "exit": 0,
+      "output": "ID  URL  SCOPE  STATE  LAST ANSWER"
+     }
+    }
+   }
+  }
+ },
+ "info": {
+  "version": null,
+  "cluster_id": "3facdb33-13e0-488b-b05e-ee60ebc94eed",
+  "api_version": 3
+ },
+ "endpoints": [
+  "m1\t0000000000000001\tcontroller\tleader\tingress\tactive\t172.31.184.11",
+  "m2\t0000000000000002\tcontroller\tfollower\t-\tactive\t172.31.184.12",
+  "m3\t0000000000000003\tcontroller\tfollower\t-\tactive\t172.31.184.13",
+  "m4\t0000000000000004\tworker\t-\tingress\tactive\t172.31.184.14",
+  "m5\t0000000000000005\tworker\t-\t-\tactive\t172.31.184.15"
+ ],
+ "website_violations": []
+}

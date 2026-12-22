@@ -1,0 +1,4 @@
+nca setup on m1: exit 0 after 0.49 s (load 41.42); output:
+website         platform.test, which calls this cluster "acme-prod"
+link            link_25fb53ea6fec
+scope           infrastructure (add, drain and remove workers, and answer for volumes)
