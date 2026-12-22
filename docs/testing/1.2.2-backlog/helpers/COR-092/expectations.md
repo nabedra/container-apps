@@ -81,3 +81,20 @@ reported as observed; the patch does not change how the leader numbers attempts.
 
 The counted part starts when the 1-minute load average is below 8 (checked every 30 s, at most 30 minutes). A `503`
 that names no leader is sent again for up to 30 s and counted.
+
+## Second attempt (written before its run)
+
+The product changed: every wait of the Python SDK now polls every half second (`f72e0cd5`), where it slept 1 s after
+each answer. The daemon's source is unchanged since `dffcb3e0`, so the binary is the same, `nca-dffcb3e0`; the SDK is
+the one of this branch after the merge of `backlog/1.2.2`.
+
+No change to `check.py`, `run.sh`, an expectation, a bound or the setup. Completion stays the run record's
+`finished_at`.
+
+The whole product run is made once: seeds 1 to 20 and the live part, on a fresh cluster of the same shape. The negative
+control is not run again: it failed as the record names in the first attempt and it rests on the daemon, which has not
+changed.
+
+Only the start differs: the run takes the shared lock `~/nca123/locks/timed.lock` and, holding it, waits for a 1-minute
+load below 8 for up to 60 minutes (30 minutes before `run.sh`, then the 30 minutes `run.sh` waits itself), after which
+it starts anyway.
