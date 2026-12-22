@@ -1,0 +1,431 @@
+{
+ "direct": {
+  "ms": {
+   "n": 100,
+   "min": 3.2,
+   "p50": 3.91,
+   "p95": 5.14,
+   "max": 7.17
+  },
+  "status": [
+   200
+  ],
+  "uptime": "14:27:40 up 2 days, 15:11,  2 users,  load average: 7.71, 15.81, 20.29",
+  "uptime_end": "14:27:45 up 2 days, 15:11,  2 users,  load average: 7.73, 15.68, 20.23"
+ },
+ "atonce": {
+  "gate": {
+   "forced": false,
+   "waited_s": 0,
+   "load1": 7.43,
+   "uptime": "14:27:50 up 2 days, 15:11,  2 users,  load average: 7.43, 15.49, 20.14"
+  },
+  "uptime_end": "14:36:58 up 2 days, 15:20,  2 users,  load average: 24.65, 17.89, 18.67",
+  "load1_max_in_part": 24.33,
+  "samples_with_compile": 0,
+  "samples": 55,
+  "link_before": [
+   "connected"
+  ],
+  "link_after": [
+   "connected"
+  ],
+  "leader_term": [
+   [
+    "0000000000000001",
+    null
+   ],
+   [
+    "0000000000000003",
+    null
+   ]
+  ],
+  "violations": [],
+  "calls": 465,
+  "calls_not_200": [],
+  "calls_client_gone": [],
+  "max_concurrent": 2,
+  "requests": 100,
+  "failed": 0,
+  "latency_ms": {
+   "n": 100,
+   "min": 185.1,
+   "p50": 879.5,
+   "p95": 1980.4,
+   "max": 3954.6
+  },
+  "bound_ms": 3000,
+  "over_bound": 1,
+  "given": [
+   1
+  ],
+  "count": [
+   1
+  ],
+  "first_given_ms": {
+   "n": 100,
+   "min": 29.1,
+   "p50": 722.0,
+   "p95": 1822.3,
+   "max": 3793.5
+  },
+  "pause_between_answer_and_next_s": {
+   "n": 99,
+   "min": 3.006,
+   "p50": 4.553,
+   "p95": 5.872,
+   "max": 5.971
+  },
+  "driver_minus_website_ms": {
+   "n": 100,
+   "min": 1.6,
+   "p50": 2.2,
+   "p95": 4.4,
+   "max": 13.1
+  },
+  "request_sent_to_answer_call_ms": {
+   "n": 100,
+   "min": 102,
+   "p50": 104,
+   "p95": 111,
+   "max": 159
+  },
+  "answer_sent_with_requests_to_next_asking_call_ms": {
+   "n": 99,
+   "min": 101,
+   "p50": 102,
+   "p95": 106,
+   "max": 127
+  },
+  "requests_given_on_an_answer_call": 1
+ },
+ "idle_atonce": {
+  "gate": {
+   "forced": true,
+   "waited_s": 902,
+   "load1": 11.68,
+   "uptime": "14:52:06 up 2 days, 15:35,  2 users,  load average: 11.68, 12.22, 14.47"
+  },
+  "uptime_end": "14:57:07 up 2 days, 15:40,  2 users,  load average: 18.83, 14.82, 14.95",
+  "load1_max_in_part": 21.67,
+  "samples_with_compile": 0,
+  "samples": 30,
+  "link_before": [
+   "connected"
+  ],
+  "link_after": [
+   "connected"
+  ],
+  "leader_term": [
+   [
+    "0000000000000003",
+    null
+   ],
+   [
+    "0000000000000003",
+    null
+   ]
+  ],
+  "violations": [],
+  "calls": 150,
+  "calls_not_200": [],
+  "calls_client_gone": [],
+  "max_concurrent": 1,
+  "window_s": 300.0,
+  "open_at_mark": [],
+  "calls_in_window": 150,
+  "per_minute": [
+   30,
+   30,
+   30,
+   30,
+   30
+  ],
+  "max_in_any_60s": 30,
+  "kinds": [
+   "link"
+  ],
+  "waits": [
+   30000
+  ],
+  "requests_in_answers": 0,
+  "held_ms": {
+   "n": 150,
+   "min": 0.1,
+   "p50": 0.1,
+   "p95": 0.3,
+   "max": 3.7
+  },
+  "arrival_to_next_arrival_ms": {
+   "n": 149,
+   "min": 1991,
+   "p50": 2001,
+   "p95": 2003,
+   "max": 2013
+  },
+  "answer_sent_to_next_arrival_ms": {
+   "n": 149,
+   "min": 1937,
+   "p50": 1948,
+   "p95": 1950,
+   "max": 1961
+  }
+ },
+ "hold": {
+  "gate": {
+   "forced": false,
+   "waited_s": 511,
+   "load1": 7.86,
+   "uptime": "15:05:49 up 2 days, 15:49,  2 users,  load average: 7.86, 11.76, 13.64"
+  },
+  "uptime_end": "15:13:34 up 2 days, 15:56,  2 users,  load average: 1.02, 4.93, 9.75",
+  "load1_max_in_part": 8.48,
+  "samples_with_compile": 0,
+  "samples": 47,
+  "link_before": [
+   "connected"
+  ],
+  "link_after": [
+   "connected"
+  ],
+  "leader_term": [
+   [
+    "0000000000000003",
+    null
+   ],
+   [
+    "0000000000000003",
+    null
+   ]
+  ],
+  "violations": [],
+  "calls": 200,
+  "calls_not_200": [],
+  "calls_client_gone": [],
+  "max_concurrent": 2,
+  "requests": 100,
+  "failed": 0,
+  "latency_ms": {
+   "n": 100,
+   "min": 154.8,
+   "p50": 156.6,
+   "p95": 159.9,
+   "max": 164.9
+  },
+  "bound_ms": 500,
+  "over_bound": 0,
+  "given": [
+   1
+  ],
+  "count": [
+   1
+  ],
+  "first_given_ms": {
+   "n": 100,
+   "min": 0.2,
+   "p50": 0.4,
+   "p95": 0.7,
+   "max": 1.1
+  },
+  "pause_between_answer_and_next_s": {
+   "n": 99,
+   "min": 3.005,
+   "p50": 4.553,
+   "p95": 5.872,
+   "max": 5.971
+  },
+  "driver_minus_website_ms": {
+   "n": 100,
+   "min": 1.7,
+   "p50": 2.4,
+   "p95": 3.7,
+   "max": 6.5
+  },
+  "request_sent_to_answer_call_ms": {
+   "n": 99,
+   "min": 102,
+   "p50": 104,
+   "p95": 107,
+   "max": 111
+  },
+  "answer_sent_with_requests_to_next_asking_call_ms": {
+   "n": 99,
+   "min": 101,
+   "p50": 102,
+   "p95": 105,
+   "max": 106
+  },
+  "requests_given_on_an_answer_call": 0
+ },
+ "idle_hold": {
+  "gate": {
+   "forced": false,
+   "waited_s": 0,
+   "load1": 0.94,
+   "uptime": "15:13:39 up 2 days, 15:57,  2 users,  load average: 0.94, 4.85, 9.70"
+  },
+  "uptime_end": "15:18:41 up 2 days, 16:02,  2 users,  load average: 3.29, 2.87, 7.40",
+  "load1_max_in_part": 3.29,
+  "samples_with_compile": 0,
+  "samples": 31,
+  "link_before": [
+   "connected"
+  ],
+  "link_after": [
+   "connected"
+  ],
+  "leader_term": [
+   [
+    "0000000000000003",
+    null
+   ],
+   [
+    "0000000000000003",
+    null
+   ]
+  ],
+  "violations": [],
+  "calls": 10,
+  "calls_not_200": [],
+  "calls_client_gone": [],
+  "max_concurrent": 1,
+  "window_s": 300.0,
+  "open_at_mark": [
+   {
+    "seq": 1650,
+    "t": 1797952414782,
+    "wait": 30000
+   }
+  ],
+  "calls_in_window": 10,
+  "per_minute": [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "max_in_any_60s": 2,
+  "kinds": [
+   "link"
+  ],
+  "waits": [
+   30000
+  ],
+  "requests_in_answers": 0,
+  "held_ms": {
+   "n": 9,
+   "min": 30000.4,
+   "p50": 30000.6,
+   "p95": 30000.8,
+   "max": 30000.8
+  },
+  "arrival_to_next_arrival_ms": {
+   "n": 9,
+   "min": 30155,
+   "p50": 30157,
+   "p95": 30159,
+   "max": 30159
+  },
+  "answer_sent_to_next_arrival_ms": {
+   "n": 9,
+   "min": 102,
+   "p50": 102,
+   "p95": 105,
+   "max": 105
+  }
+ },
+ "control": {
+  "gate": {
+   "forced": false,
+   "waited_s": 0,
+   "load1": 3.17,
+   "uptime": "15:19:32 up 2 days, 16:02,  2 users,  load average: 3.17, 2.96, 7.17"
+  },
+  "uptime_end": "15:36:08 up 2 days, 16:19,  2 users,  load average: 8.76, 8.67, 7.95",
+  "load1_max_in_part": 12.96,
+  "samples_with_compile": 30,
+  "samples": 100,
+  "link_before": [
+   "connected"
+  ],
+  "link_after": [
+   "connected"
+  ],
+  "leader_term": [
+   [
+    "0000000000000003",
+    null
+   ],
+   [
+    "0000000000000002",
+    null
+   ]
+  ],
+  "violations": [],
+  "calls": 200,
+  "calls_not_200": [],
+  "calls_client_gone": [],
+  "max_concurrent": 1,
+  "requests": 100,
+  "failed": 0,
+  "latency_ms": {
+   "n": 100,
+   "min": 225.7,
+   "p50": 5316.4,
+   "p95": 6952.2,
+   "max": 10973.3
+  },
+  "bound_ms": 3000,
+  "over_bound": 98,
+  "given": [
+   1
+  ],
+  "count": [
+   1
+  ],
+  "first_given_ms": {
+   "n": 100,
+   "min": 68.7,
+   "p50": 5160.3,
+   "p95": 6795.2,
+   "max": 9720.4
+  },
+  "pause_between_answer_and_next_s": {
+   "n": 99,
+   "min": 3.006,
+   "p50": 4.553,
+   "p95": 5.873,
+   "max": 5.971
+  },
+  "driver_minus_website_ms": {
+   "n": 100,
+   "min": 1.8,
+   "p50": 2.4,
+   "p95": 3.9,
+   "max": 6.6
+  },
+  "request_sent_to_answer_call_ms": {
+   "n": 100,
+   "min": 103,
+   "p50": 104,
+   "p95": 120,
+   "max": 1200
+  },
+  "answer_sent_with_requests_to_next_asking_call_ms": {
+   "n": 97,
+   "min": 9925,
+   "p50": 9947,
+   "p95": 9950,
+   "max": 22743
+  },
+  "requests_given_on_an_answer_call": 2,
+  "asking_arrival_to_next_ms": {
+   "n": 97,
+   "min": 9992,
+   "p50": 10001,
+   "p95": 10003,
+   "max": 22804
+  }
+ }
+}
