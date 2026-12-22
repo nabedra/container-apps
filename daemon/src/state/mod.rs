@@ -966,6 +966,11 @@ pub struct ClusterSnapshot {
     /// slot's pod runs only in that zone.
     #[serde(default)]
     pub volume_zones: Vec<(String, String, u32, String)>,
+    /// (app, slot, why) of every volume that waits for its handler or failed (slot `None`: a
+    /// shared volume): no machine makes its pods run, so they are no shortage
+    /// (`volumes_v2::volume_waits`).
+    #[serde(default)]
+    pub volume_waits: Vec<(String, Option<u32>, String)>,
     /// (instance, machine, bytes, unmounted bytes): the declared size of the local persistent
     /// volumes each instance stores on its home machine (retained volumes of removed apps
     /// included), and the part of it the instance's pod does not mount now. All of it is
