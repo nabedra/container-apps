@@ -1,0 +1,54 @@
+14:28:18 load 6.82 part seeds: seeds 1-50, 5 at a time, machines m1,m2,m3,m4,m5,m6
+14:28:18 load 6.82 leader 0000000000000001, voters ['0000000000000001', '0000000000000002', '0000000000000003']
+14:32:15 load 13.30 seed 3 done: c now, d retry, 6 containers
+14:32:32 load 14.16 seed 4 done: c retry, d now, 6 containers
+14:32:36 load 14.79 seed 5 done: c retry, d now, 6 containers
+14:32:54 load 16.52 seed 2 done: c now, d retry, 6 containers
+14:32:58 load 18.48 seed 1 done: c now, d retry, 6 containers
+14:35:46 load 16.30 seed 6 done: c retry, d now, 6 containers
+14:36:12 load 15.08 seed 8 done: c now, d now, 6 containers
+14:36:20 load 15.27 seed 7 done: c now, d retry, 6 containers
+14:36:40 load 15.40 seed 9 done: c retry, d retry, 6 containers
+14:36:42 load 15.40 seed 10 done: c retry, d retry, 6 containers
+14:39:10 load 15.67 seed 11 done: c retry, d now, 6 containers
+14:39:39 load 13.34 seed 12 done: c retry, d retry, 6 containers
+14:39:46 load 12.75 seed 13 done: c retry, d retry, 6 containers
+14:40:08 load 10.70 seed 14 done: c now, d now, 6 containers
+14:40:14 load 10.49 seed 15 done: c retry, d now, 6 containers
+14:42:25 load 12.43 seed 16 done: c now, d now, 6 containers
+14:43:07 load 13.52 seed 17 done: c now, d now, 6 containers
+14:43:22 load 14.94 seed 18 done: c retry, d now, 6 containers
+14:43:41 load 15.77 seed 19 done: c retry, d retry, 6 containers
+14:43:49 load 14.58 seed 20 done: c retry, d retry, 6 containers
+14:45:39 load 8.44 seed 21 done: c retry, d now, 6 containers
+14:46:25 load 6.68 seed 22 done: c now, d retry, 6 containers
+14:46:39 load 9.78 seed 23 done: c retry, d retry, 6 containers
+14:46:55 load 12.48 seed 24 done: c retry, d now, 6 containers
+14:47:18 load 11.22 seed 25 done: c retry, d retry, 6 containers
+14:48:58 load 12.15 seed 26 done: c now, d retry, 6 containers
+14:49:36 load 11.01 seed 27 done: c now, d retry, 6 containers
+14:49:53 load 12.82 seed 28 done: c retry, d retry, 6 containers
+14:50:09 load 11.87 seed 29 done: c now, d retry, 6 containers
+14:50:38 load 12.89 seed 30 done: c retry, d retry, 6 containers
+14:52:19 load 10.98 seed 31 done: c retry, d now, 6 containers
+14:52:59 load 18.06 seed 32 done: c retry, d retry, 6 containers
+14:53:04 load 19.90 seed 33 done: c retry, d retry, 6 containers
+14:53:21 load 19.06 seed 34 done: c now, d retry, 6 containers
+14:53:56 load 16.22 seed 35 done: c retry, d now, 6 containers
+14:55:41 load 12.39 seed 36 done: c retry, d now, 6 containers
+14:56:14 load 11.90 seed 37 done: c now, d retry, 6 containers
+14:56:33 load 10.97 seed 38 done: c retry, d retry, 6 containers
+14:56:41 load 15.25 seed 39 done: c retry, d retry, 6 containers
+14:57:22 load 17.92 seed 40 done: c retry, d retry, 6 containers
+14:59:00 load 13.31 seed 41 done: c retry, d now, 6 containers
+14:59:37 load 12.55 seed 42 done: c retry, d retry, 6 containers
+14:59:57 load 14.57 seed 43 done: c retry, d retry, 6 containers
+15:00:03 load 14.61 seed 44 done: c retry, d retry, 6 containers
+15:00:42 load 12.52 seed 45 done: c retry, d retry, 6 containers
+15:02:24 load 13.58 seed 46 done: c retry, d retry, 6 containers
+15:02:53 load 12.62 seed 47 done: c now, d retry, 6 containers
+15:03:17 load 14.85 seed 48 done: c now, d retry, 6 containers
+15:03:23 load 14.95 seed 49 done: c retry, d now, 6 containers
+15:04:13 load 11.83 seed 50 done: c retry, d retry, 6 containers
+15:04:27 load 10.12 seeds done in 2131 s
+15:04:27 load 10.12 5065 app and pod events, 0 API retries, 0 problems
