@@ -72,6 +72,11 @@ E
 resolver() {
     nsenter --net="/proc/$pid/ns/net" nft -f - <<E
 table ip nca_dns {
+    # What lets the answers in would let the pod's neighbours at its localhost.
+    chain in {
+        type filter hook prerouting priority raw;
+        iifname eth0 ip daddr 127.0.0.0/8 drop
+    }
     chain out {
         type nat hook output priority -100;
         ip daddr 127.0.0.11 meta l4proto { tcp, udp } th dport 53 dnat to $gateway
