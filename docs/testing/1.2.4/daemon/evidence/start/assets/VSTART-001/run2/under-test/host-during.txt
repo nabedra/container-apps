@@ -1,0 +1,72 @@
+== at counted start
+2026-12-22T00:31:20Z
+ 00:31:20 up 2 days,  1:14,  1 user,  load average: 3.86, 4.27, 4.19
+compile_processes 0
+docker_ps:
+nca-ts-a-registry
+nca-ts-a-m3
+nca-ts-a-m2
+nca-ts-a-m1
+nca-bl-edge022-registry
+nca-bl-edge022-client
+nca-bl-edge022-m3
+nca-bl-edge022-m2
+nca-bl-edge022-m1
+buildx_buildkit_nabedra-meter-arm-verify0
+== at counted end
+2026-12-22T00:33:32Z
+ 00:33:32 up 2 days,  1:16,  1 user,  load average: 8.99, 6.03, 4.84
+compile_processes 0
+docker_ps:
+nca-ts-a-registry
+nca-ts-a-m3
+nca-ts-a-m2
+nca-ts-a-m1
+nca-bl-edge022-registry
+nca-bl-edge022-client
+nca-bl-edge022-m3
+nca-bl-edge022-m2
+nca-bl-edge022-m1
+buildx_buildkit_nabedra-meter-arm-verify0
+== every 5 s: time, 1-minute load, compile processes
+00:30:19 load 4.51 compile 0
+00:30:24 load 4.39 compile 0
+00:30:29 load 4.04 compile 0
+00:30:34 load 3.71 compile 0
+00:30:39 load 3.58 compile 0
+00:30:44 load 3.61 compile 0
+00:30:49 load 3.76 compile 0
+00:30:54 load 3.78 compile 0
+00:30:59 load 3.87 compile 0
+00:31:04 load 3.80 compile 0
+00:31:09 load 3.90 compile 0
+00:31:14 load 3.67 compile 0
+00:31:19 load 3.86 compile 0
+00:31:25 load 5.55 compile 0
+00:31:30 load 5.91 compile 0
+00:31:35 load 5.67 compile 0
+00:31:40 load 5.38 compile 0
+00:31:45 load 5.99 compile 0
+00:31:50 load 5.75 compile 0
+00:31:55 load 5.77 compile 0
+00:32:00 load 5.63 compile 0
+00:32:05 load 5.90 compile 0
+00:32:11 load 5.83 compile 0
+00:32:16 load 6.00 compile 0
+00:32:21 load 5.60 compile 0
+00:32:26 load 5.23 compile 0
+00:32:31 load 6.01 compile 0
+00:32:36 load 6.65 compile 0
+00:32:41 load 6.84 compile 0
+00:32:46 load 6.37 compile 0
+00:32:51 load 6.10 compile 0
+00:32:56 load 5.85 compile 0
+00:33:01 load 9.87 compile 0
+00:33:07 load 9.64 compile 0
+00:33:12 load 9.83 compile 0
+00:33:17 load 9.92 compile 0
+00:33:22 load 9.37 compile 0
+00:33:27 load 9.42 compile 0
+00:33:32 load 8.99 compile 0
+00:33:37 load 8.51 compile 0
+00:33:42 load 7.82 compile 0

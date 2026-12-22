@@ -109,3 +109,80 @@ bash $h/cluster.sh host-images-down
 Each part writes `metrics.json`, `samples.csv`, `repetitions.json`, `run.log`, the Docker events and the
 journals to its directory. The host snapshots in `assets` (`host-before.txt`, `host-during.txt`) were
 taken beside the script.
+
+## Second run: the same check with nothing of this run active
+
+One run of the build under test and one of the control on 2026-12-22 (UTC), no part run twice. The
+record's attempt 1 of 2. The first run above stands as it was. `run.sh`, `cluster.sh` and `measure.py`
+are unchanged since `ede3061d`; `EXPECTED.md` has one added line, committed in `41ac99a2` before the run.
+
+| | Under test | Control |
+|---|---|---|
+| Product commit | `release/1.2.4` at `12af2d56` (1.2.4) | `main` at `e7db1b6f` (1.2.3) |
+| Binary SHA-256 | `6ba54ef68f5c433d6ab952a57ed2867e584afde9163713dc26b5cbfd494565a7` | `e37f45a143efafdc87c49a6d68e70d4a1b56b6089fe4b33ceb55aa6fe0237273` |
+| `uptime` load at start of counted part | 3.67, 4.24, 4.18 (00:31:15) | 5.35, 5.48, 4.75 (00:34:55) |
+| `uptime` load at end of counted part | 8.99, 6.03, 4.84 (00:33:31) | 10.18, 7.10, 5.47 (00:37:59) |
+| Repetitions that began at a load of 8 or more | 16 of 70 (highest 9.92) | 19 of 70 (highest 10.19) |
+
+### Result (210 samples each, nearest rank, seconds)
+
+| | min | p50 | p95 | p99 | max | over 1.000 s |
+|---|---|---|---|---|---|---|
+| 1.2.4 | 0.491 | 0.676 | **1.055** | 1.192 | 1.195 | 16 of 210 |
+| 1.2.3 control | 0.750 | 0.907 | **2.975** | 3.187 | 3.241 | 70 of 210 |
+
+The p95 of 1.2.4 is 55 ms over the bound: 10 samples may exceed it and 16 did, in 7 repetitions
+(counted 5, 33, 37, 43, 45, 46, 56 from 0).
+
+### Tester's reading, sentence by sentence
+
+| Sentence of the pass criteria or specification | Observed |
+|---|---|
+| 3 machine containers, 4 CPUs and 4 GiB, release build | True |
+| Load below 8 at the start of each counted part | True: 3.67 and 5.35 |
+| Nothing else running on the laptop | True of this run; false if read literally (below) |
+| Image present and no app container before every repetition | True, 75 of 75 in each part |
+| 5 warm-ups, 70 counted, watch opened before the deploy, remove, wait until gone | True |
+| 210 samples from send to event arrival on a monotonic clock in one process | True |
+| p95 at most 1.000 s | **False: 1.055 s**; 194 of 210 are at most 1.000 s |
+| Report min, p50, p95, p99, max | Table above |
+| No sample discarded, a pod not Ready within 30 s counts as 30 s | True; none reached 30 s |
+| An HTTP GET on receipt of each Ready answers 200 | True, 210 of 210 (warm-ups 15 of 15); control the same |
+| A pod is never reported Ready before its port accepts connections | True as far as the GET sees: it left 3.7 ms (p50), 25 ms (p95), 48 ms (max) after the event and was answered 13 ms (p50), 58 ms (max) after it |
+| No image pull event on any machine during the counted part | True: 0 (also 0 during warm-ups). The recorder saw the `docker pull` made afterwards on each machine |
+| No container created for the app before the deploy arrives | True: 225 creates, 3 per app, the earliest 82 ms after its send; no other container was created |
+| Pods spread over the machines, no health check, healthy cluster with room | True: 3 machines in every counted repetition; 3 active machines before and after |
+| Control reports p95 above 1.000 s | True: 2.975 s |
+| Commit hashes, binary SHA-256, load, 210 samples of each build, script and log | [assets](assets/VSTART-001/run2/) |
+| Whole check under 45 minutes | True: 00:30:19 to 00:38:11 UTC, teardowns included (builds were waited for before that) |
+
+### What else ran
+
+- No `cargo`, `rustc`, `clippy-driver` or `sccache` compile process: none before either part, at the
+  start and end of either counted part, or in any of the samples taken every 5 s. A compile shorter than
+  5 s between samples would not have been seen.
+- No container named `nca-u*`, `nca-tf*` or `nca-st*` before either part or at the start and end of
+  either counted part.
+- The other run's cluster `nca-bl-edge022-*` was up in both parts (machines at 9 to 14% CPU each before
+  each part, registry and client idle), with its `check.py` (started 00:22, 1.4% CPU). An idle `buildx`
+  container too. This is what a literal "nothing else running on the laptop" is not met by.
+
+### Also observed
+
+- The slow samples of 1.2.4 are not explained by the load: 15 of the 16 are in repetitions that began
+  below 8. In the 7 slow repetitions the median time from send to the last container create was 0.293 s
+  (0.104 s in the other 63), and from that create to the first Ready 0.699 s (0.533 s). The check does
+  not show why.
+- The two runs of 1.2.4 gave a p95 of 0.968 s and 1.055 s with about the same median (0.684 and 0.676 s):
+  the tail moves across the bound between runs. The builds differ (`7844ffaf`, `12af2d56`; the changes
+  are in `daemon/src/update/machine.rs`, `daemon/src/install.rs`, documents and test helpers), and this
+  check does not separate that from run-to-run spread.
+- Each 1.2.4 daemon logged one `WARN ... pod interface guard incomplete ... is not running` at
+  00:32:19, during the counted part. The 1.2.3 daemons logged no warning.
+
+### How it was run
+
+`assets/VSTART-001/run2/driver.sh` waited for the builds, took the quiet hold, recorded the conditions
+and ran `run.sh a` and `run.sh c` once each. It set `run.sh`'s own `VSTART_QUIET` to `/bin/true`, because
+`run.sh` begins with `quiet wait`, which would have waited on the driver's hold. The hold was taken when
+the builds of this run had ended, not earlier, because those builds wait on it too.
