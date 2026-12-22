@@ -1563,7 +1563,17 @@ impl ContainerRuntime for Docker {
 
     async fn limit_cpu(&self, id: &ContainerId, milli: u64) -> Result<()> {
         let id = check_name(&id.0)?;
-        let limit = json!({"NanoCpus": milli.saturating_mul(1_000_000)});
+        let info = self
+            .call_json("GET", &format!("/containers/{id}/json"), None)
+            .await?;
+        // With the memory limits it has: an update that does not name them lifts the one on swap.
+        let host = &info["HostConfig"];
+        let limit = json!({
+            "NanoCpus": milli.saturating_mul(1_000_000),
+            "Memory": host["Memory"],
+            "MemorySwap": host["MemorySwap"],
+            "MemoryReservation": host["MemoryReservation"],
+        });
         self.call(
             "POST",
             &format!("/containers/{id}/update"),
