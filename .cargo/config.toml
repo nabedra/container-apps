@@ -1,0 +1,6 @@
+# SQLite waits for its write-ahead logs with fdatasync, as its own configure script chooses on
+# Linux: the bundled source falls back to fsync unless told that the call exists. A write inside
+# a log file that already has its size then needs no commit of the file system's journal, which
+# Docker's own disk syncs wait for while it creates and starts a container.
+[env]
+LIBSQLITE3_FLAGS = "-DHAVE_FDATASYNC=1"

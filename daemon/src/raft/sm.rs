@@ -4,7 +4,8 @@
 //! in the same transaction as the entry, plan "Writes"). OpenRaft also needs the full log id
 //! of the last applied entry of any kind and the last applied membership; those are kept in
 //! `raft.db` meta (`sm_applied`, `sm_membership`) after every batch. On open, if `state.db` is
-//! ahead of that record (a crash between the two writes), the gap is read back from the log.
+//! ahead of that record (a crash between the two writes, or a power loss before the second
+//! reached the disk), the gap is read back from the log.
 //! Re-applying a blank or membership entry is harmless; a normal entry at or below
 //! `applied.log_idx` is never handed to `apply` twice.
 //!
@@ -116,21 +117,24 @@ impl StateMachine {
         self.dir.join("snapshot.db")
     }
 
-    /// Both records in one transaction: one disk sync per applied batch, not two.
-    async fn persist_position(&self, inner: &SmInner) -> io::Result<()> {
+    /// Both records in one transaction. `synced` waits for the disk. After an applied batch
+    /// nothing does: a record that a power loss set back is behind `state.db` and is folded
+    /// forward from the log ([`StateMachine::open`]). The log still holds that gap: its purge
+    /// is a later, synced write to the same file.
+    async fn persist_position(&self, inner: &SmInner, synced: bool) -> io::Result<()> {
         let applied = serde_json::to_vec(&inner.applied).map_err(io_err)?;
         let membership = serde_json::to_vec(&inner.membership).map_err(io_err)?;
+        let write = move |c: &mut rusqlite::Connection| {
+            let tx = c.transaction()?;
+            for (key, value) in [(META_SM_APPLIED, applied), (META_SM_MEMBERSHIP, membership)] {
+                LogStore::write_meta(&tx, key, &value)?;
+            }
+            tx.commit()
+        };
         self.log
-            .with(move |c| {
-                let tx = c.transaction()?;
-                for (key, value) in [(META_SM_APPLIED, applied), (META_SM_MEMBERSHIP, membership)] {
-                    tx.execute(
-                        "INSERT INTO meta (key, value) VALUES (?1, ?2)
-                         ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-                        rusqlite::params![key, value],
-                    )?;
-                }
-                tx.commit()
+            .with(move |c| match synced {
+                true => write(c),
+                false => crate::state::schema::unsynced(c, write),
             })
             .await
     }
@@ -274,7 +278,7 @@ impl RaftStateMachine<TypeConfig> for StateMachine {
             }
         }
         let t = std::time::Instant::now();
-        let r = self.persist_position(&inner).await;
+        let r = self.persist_position(&inner, false).await;
         crate::probe::PERSIST.since(t);
         r
     }
@@ -351,7 +355,7 @@ impl RaftStateMachine<TypeConfig> for StateMachine {
         inner.applied = meta.last_log_id.clone();
         inner.membership = meta.last_membership.clone();
         self.log.put_meta(META_SNAPSHOT, meta).await?;
-        self.persist_position(&inner).await
+        self.persist_position(&inner, true).await
     }
 
     async fn get_current_snapshot(&mut self) -> io::Result<Option<Snapshot>> {
