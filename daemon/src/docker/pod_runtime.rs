@@ -24,6 +24,7 @@ use crate::net::netlink::{self, PodCable};
 use crate::net::{overlay::MTU, ports};
 use crate::types::Ipv4Net;
 use std::net::IpAddr;
+use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 use std::process::Command;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -49,8 +50,9 @@ const LISTED_BY_THEN: Duration = Duration::from_secs(60);
 const NEVER: &str = "0001-01-01T00:00:00Z";
 /// What an error of the script starts with.
 const FAILED: &str = "nca: the pod";
-/// Where the script finds the network of a container, by its id: a file that names it, for one
-/// start. In memory, and systemd empties the directory when the daemon ends.
+/// Where the script finds the network of a container, by its id: a note for one start, with the
+/// path, the identity (device and inode), the index of the cable and the address. The path alone
+/// is not enough: after this daemon it can lead to another pod's network.
 const READY: &str = "/run/nca/network-";
 
 /// Whether pods get their network from us.
@@ -243,6 +245,7 @@ impl Docker {
         let path = script_path(cfg);
         let listed = info["Runtimes"][NAME]["path"].as_str() == path.to_str();
         let changed = blocking(move || {
+            forget_notes()?;
             std::fs::create_dir_all(path.parent().unwrap_or(Path::new("/")))?;
             crate::install::write_if_changed(&path, script.as_bytes(), 0o755)?;
             // Docker lists one that has left its file until it starts again.
@@ -341,9 +344,19 @@ impl Docker {
             Ok(())
         };
         let named = PathBuf::from(format!("{READY}{}", id.0));
-        let text = format!("{}\n", network.path());
         network.named = Some(named.clone());
-        match bound.and_then(|()| Ok(std::fs::write(named, text)?)) {
+        let noted = bound.and_then(|()| {
+            let is = network.namespace.metadata()?;
+            let (path, address) = (network.path(), network.cable.address);
+            let note = format!(
+                "{path} {}:{} {} {address}\n",
+                is.dev(),
+                is.ino(),
+                network.index
+            );
+            Ok(std::fs::write(named, note)?)
+        });
+        match noted {
             Ok(()) => drop(self.pods.networks().insert(id.0.clone(), network)),
             Err(e) => tracing::debug!(container = %id.0, "its network is made at its start: {e}"),
         }
@@ -432,6 +445,23 @@ pub(super) fn traffic(ip: Ipv4Addr) -> (u64, u64) {
     };
     // What the pod receives, its host's end sends.
     (read("tx"), read("rx"))
+}
+
+/// Removes the notes a daemon before this one left.
+fn forget_notes() -> Result<()> {
+    let (dir, prefix) = READY.rsplit_once('/').unwrap_or_default();
+    let entries = match std::fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(e.into()),
+    };
+    for entry in entries {
+        let entry = entry?;
+        if entry.file_name().to_string_lossy().starts_with(prefix) {
+            std::fs::remove_file(entry.path())?;
+        }
+    }
+    Ok(())
 }
 
 fn mac_text(mac: [u8; 6]) -> String {

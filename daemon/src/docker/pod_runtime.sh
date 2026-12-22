@@ -59,12 +59,17 @@ files() (
 )
 pid='' netns=''
 # The network the daemon made while Docker made the container, for one start. Without one, as
-# after a reboot, the pod gets it here.
-{ read -r netns <"@READY@$last" && rm "@READY@$last"; } 2>/dev/null
-[ -e "$netns" ] || netns=''
+# after a reboot, the pod gets it here. The path in an old note can lead to another pod's network:
+# it has to be the noted one, looked at once it is open, so it stays what it is, and with this
+# pod's cable still on it.
+if read -r path same cable ip <"@READY@$last" && rm "@READY@$last" && [ "$ip" = "$address" ] &&
+    command exec 9<"$path" && [ "$(stat -Lc %d:%i "/proc/$$/fd/9")" = "$same" ] &&
+    read -r index <"/sys/class/net/$device/ifindex" && [ "$index" = "$cable" ]; then
+    netns=/proc/$$/fd/9
+fi 2>/dev/null
 files 2>"$bundle/error" || fail 'cannot write its hosts and resolv.conf'
 
-@RUNTIME@ "$@" || {
+@RUNTIME@ "$@" 9<&- || {
     code=$?
     rm -rf "$files"
     exit $code
