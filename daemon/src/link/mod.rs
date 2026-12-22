@@ -16,6 +16,7 @@
 //! The code, the key and the bodies in either direction never reach a log line, an event or the
 //! reason a link shows.
 
+pub(crate) mod clock;
 mod request;
 pub mod token;
 
@@ -24,6 +25,7 @@ use crate::leader::{LeaderContext, LeaderTask};
 use crate::state::links::LinkRow;
 use crate::types::*;
 use base64::Engine;
+use clock::{WebsiteClock, boot_ms};
 use request::{Answer, Request};
 use serde_json::value::RawValue;
 use std::collections::{HashMap, VecDeque};
@@ -37,6 +39,10 @@ use tokio::task::{Id, JoinSet};
 const HOLD: Duration = Duration::from_secs(30);
 /// The longest a whole call may take, the hold included.
 const CALL_TIMEOUT: Duration = Duration::from_secs(40);
+/// How long the website's clock counts as known. After that, and until it is known, a call that
+/// waits for requests asks to be answered at once: at most [`CLOCK_CALLS`] in a row.
+const CLOCK_KNOWN: Duration = Duration::from_secs(3600);
+const CLOCK_CALLS: u32 = 3;
 /// From the start of a call that brought nothing new to the start of the next one that waits.
 const IDLE_PACE: Duration = Duration::from_secs(2);
 /// The pause after a failed call doubles from the first to the second.
@@ -170,7 +176,11 @@ enum Stage {
 struct Call {
     /// It waits for requests; the other kind only brings answers.
     waits: bool,
+    /// The website is asked to answer it at once.
+    at_once: bool,
     started: Instant,
+    /// The same moment for [`WebsiteClock`].
+    asked: Millis,
     /// The answers it brings.
     sent: Vec<Arc<Answer>>,
 }
@@ -210,6 +220,11 @@ struct Link {
     /// A call was answered in this term. Until then nothing is held, so that the answer to
     /// whether the link works does not wait for the first request.
     answered: bool,
+    /// The website's clock, until when it counts as known, and how many calls in a row that were
+    /// to be answered at once did not tell it.
+    clock: WebsiteClock,
+    clock_until: Instant,
+    clock_calls: u32,
     batch: usize,
 
     open: HashMap<String, Stage>,
@@ -268,6 +283,9 @@ impl Link {
             failed_at: None,
             paused_until: now,
             answered: false,
+            clock: WebsiteClock::default(),
+            clock_until: now,
+            clock_calls: 0,
             batch: BATCH_BYTES,
             open: HashMap::new(),
             queue: VecDeque::new(),
@@ -375,7 +393,7 @@ impl Link {
             return Some(now + QUORUM_CHECK);
         }
         if !waiting && now >= self.next_wait {
-            let hold = if self.answered && !trying {
+            let hold = if self.answered && !trying && now < self.clock_until {
                 HOLD
             } else {
                 Duration::ZERO
@@ -415,6 +433,7 @@ impl Link {
             running: Vec<&'a str>,
             answers: Vec<&'a RawValue>,
         }
+        let asked = boot_ms();
         let sent = self.take_answers();
         // Everything the website need not give again: also an answer that goes with the other
         // call, or that did not fit in this one.
@@ -444,7 +463,9 @@ impl Link {
             handle.id(),
             Call {
                 waits,
+                at_once: hold.is_zero(),
                 started: now,
+                asked,
                 sent,
             },
         );
@@ -498,8 +519,9 @@ impl Link {
     }
 
     /// The website answered as it should.
-    fn took(&mut self, call: Call, now: Instant, arrived: Instant, given: Given) {
+    fn took(&mut self, call: Call, now: Instant, arrived: Millis, given: Given) {
         self.answered = true;
+        self.learn_clock(&call, now, arrived, given.now);
         self.code = None;
         self.failures = 0;
         self.paused_until = now;
@@ -523,6 +545,28 @@ impl Link {
             self.next_wait = now;
         } else if call.waits {
             self.next_wait = call.started + IDLE_PACE;
+        }
+    }
+
+    /// Before the requests of the answer are read: their time is counted on this clock.
+    fn learn_clock(&mut self, call: &Call, now: Instant, arrived: Millis, said: Option<Millis>) {
+        let heard = said.map(|said| self.clock.heard(said, call.asked, arrived));
+        if heard.as_ref().is_some_and(|h| h.close) {
+            self.clock_until = now + CLOCK_KNOWN;
+            self.clock_calls = 0;
+            return;
+        }
+        if heard.is_some_and(|h| h.anew) {
+            self.clock_until = now;
+            self.clock_calls = 0;
+        }
+        if call.waits && call.at_once {
+            self.clock_calls += 1;
+            if self.clock_calls >= CLOCK_CALLS {
+                // This website answers slowly, or without `now`: it is not asked in vain.
+                self.clock_until = now + CLOCK_KNOWN;
+                self.clock_calls = 0;
+            }
         }
     }
 
@@ -600,7 +644,7 @@ impl Link {
         &mut self,
         value: serde_json::Value,
         website_now: Option<Millis>,
-        arrived: Instant,
+        arrived: Millis,
         asked: Instant,
         now: Instant,
     ) -> bool {
@@ -664,6 +708,7 @@ impl Link {
             let handle = self.work.spawn(request::carry_out(
                 self.ctx.clone(),
                 self.api.clone(),
+                self.clock.clone(),
                 self.id.clone(),
                 request,
             ));
