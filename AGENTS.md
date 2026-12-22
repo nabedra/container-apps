@@ -9,14 +9,16 @@ prompt can change one for that task. Nothing else does.
 
 ## Who does what
 
-| Work | Model |
+| Work | Model, always the newest version |
 | --- | --- |
-| Decides and orchestrates. Writes no product code | Fable 5.2 |
-| Product code and bug fixes | Opus 5.5 at high effort |
-| Writes and runs the checks | Sonnet 5.5 at high effort |
-| Waits on CI or a command, reads, researches | Haiku 5.5 |
+| Decides and orchestrates. Writes no product code | Fable |
+| Product code and bug fixes | Opus at high effort |
+| Writes and runs the checks | Sonnet at high effort |
+| Waits on CI or a command, reads, researches | Haiku |
 
-- A fresh agent for each work package or record. Put the rules of this file in its brief.
+- Explain things to the owner in plain words, snippets first, and define any new term.
+- A fresh agent for each work package or record. Agents get this file by themselves, so a brief holds
+  only the task.
 - A tester never edits product code and never works in an implementer's tree. Whoever fixed a defect
   does not write the check for it.
 - Records that do not need or disturb each other run at the same time.
@@ -27,12 +29,11 @@ prompt can change one for that task. Nothing else does.
   of them, whatever the defect and whichever agent. A tester's rerun of its own check counts too.
   Before a fix round, write down the records it touches and the attempts each has left. At two,
   record what was observed and go to the next record.
-- Run a check once. Rerun only what failed, once, to diagnose. No repeat runs, stress loops, parallel
-  copies of a suite or benchmarks beyond what the record asks for. Never raise a count in a brief.
+- Run a check once, with the counts its record names. If it fails, rerun only what failed, once, to
+  diagnose.
 - Do not change product code to hide a flake that appears only under load.
 - Commit at every green checkpoint. What turns up after the gates pass goes in the PR, not into
   another fix round.
-- More than about an hour without a commit: stop and say why.
 
 ## Rubrics and verdicts
 
@@ -48,7 +49,9 @@ prompt can change one for that task. Nothing else does.
 
 - Production grade. No small caps on machines or workloads.
 - Docker, SQLite and rustls are fine. Build in-house only where a dependency costs performance.
-- No backwards compatibility: no migrations, shims or fallbacks for old names or formats.
+- Updates are seamless and automatic: from 1.2.4 on, a running cluster moves to each new version by
+  itself, its apps and deploys never stop, and its owner has nothing to do. A change to a stored or wire
+  format brings what that takes. Break backwards compatibility only where the owner asks for it.
 - The core meters usage and reports it to a webhook. Prices and billing live outside it.
 - The SDK and the CLI keep what a user has to learn to the minimum: a small interface over a deep
   implementation.
