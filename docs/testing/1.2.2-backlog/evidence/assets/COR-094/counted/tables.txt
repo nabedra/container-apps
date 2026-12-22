@@ -1,0 +1,85 @@
+job a: seed att mach trig | term-start | kill-term | die-kill | exit | started_at-dockerStart | finished_at-started_at | run.created-start | load1/io@term
+94001 1 ['m3'] manua | 5.626 | 30.012 | 0.386 | 137 | report lag 0.032 | judged after 5.531 | term after commit 0.062 | 7.14/3.80
+94001 2 ['m1'] manua | 6.171 | 30.015 | 0.211 | 137 | report lag 0.036 | judged after 5.123 | term after commit 1.012 | 8.97/6.12
+94002 1 ['m3'] manua | 5.828 | 30.023 | 0.299 | 137 | report lag 0.044 | judged after 5.486 | term after commit 0.297 | 8.49/5.28
+94002 2 ['m1'] manua | 5.795 | 30.014 | 0.179 | 137 | report lag 0.033 | judged after 5.641 | term after commit 0.122 | 9.45/5.29
+94003 1 ['m2'] manua | 5.384 | 30.013 | 0.141 | 137 | report lag 0.037 | judged after 5.172 | term after commit 0.176 | 9.97/4.68
+94003 2 ['m2'] manua | 5.231 | 30.031 | 0.318 | 137 | report lag 0.032 | judged after 5.039 | term after commit 0.16 | 6.89/1.47
+94004 1 ['m1'] manua | 5.569 | 30.04 | 0.468 | 137 | report lag 0.035 | judged after 5.354 | term after commit 0.18 | 6.59/2.30
+94004 2 ['m2'] manua | 10.013 | 30.119 | 0.361 | 137 | report lag 0.059 | judged after 5.681 | term after commit 4.273 | 14.27/10.58
+94005 1 ['m1'] sched | 5.603 | 30.519 | 0.77 | 137 | report lag 0.122 | judged after 5.313 | term after commit 0.168 | 26.73/8.66
+94005 2 ['m1'] sched | 6.068 | 30.016 | 0.373 | 137 | report lag 0.063 | judged after 5.859 | term after commit 0.146 | 23.55/12.28
+94006 1 ['m2'] manua | 6.292 | 30.019 | 0.801 | 137 | report lag 0.095 | judged after 5.985 | term after commit 0.212 | 21.46/12.20
+94006 2 ['m1'] manua | 6.534 | 30.198 | 0.894 | 137 | report lag 0.05 | judged after 5.665 | term after commit 0.819 | 16.97/4.97
+94007 1 ['m2'] manua | 5.228 | 30.018 | 0.173 | 137 | report lag 0.049 | judged after 5.097 | term after commit 0.082 | 16.53/8.89
+94007 2 ['m1'] manua | 5.764 | 32.488 | 4.707 | 137 | report lag 0.044 | judged after 5.598 | term after commit 0.121 | 14.02/3.67
+94008 1 ['m2'] manua | 5.749 | 30.038 | 1.075 | 137 | report lag 0.101 | judged after 5.465 | term after commit 0.183 | 16.35/7.89
+94008 2 ['m3'] manua | 5.432 | 30.041 | 0.394 | 137 | report lag 0.062 | judged after 5.262 | term after commit 0.109 | 20.16/6.14
+94009 1 ['m2'] manua | 11.281 | 30.029 | 0.835 | 137 | report lag 0.042 | judged after 7.19 | term after commit 4.048 | 22.53/11.59
+94009 2 ['m2'] manua | 6.563 | 30.058 | 0.444 | 137 | report lag 0.061 | judged after 5.932 | term after commit 0.57 | 27.84/3.73
+94010 1 ['m1'] sched | 5.558 | 30.175 | 0.738 | 137 | report lag 0.078 | judged after 5.193 | term after commit 0.287 | 29.66/3.29
+94010 2 ['m1'] sched | 5.967 | 30.137 | 0.851 | 137 | report lag 0.073 | judged after 5.697 | term after commit 0.197 | 43.82/6.94
+94011 1 ['m1'] manua | 5.456 | 30.06 | 0.678 | 137 | report lag 0.07 | judged after 5.131 | term after commit 0.255 | 47.42/3.75
+94011 2 ['m1'] manua | 5.342 | 30.033 | 0.48 | 137 | report lag 0.062 | judged after 5.061 | term after commit 0.218 | 56.09/3.49
+94012 1 ['m2'] manua | 5.632 | 30.073 | 1.458 | 137 | report lag 0.084 | judged after 5.369 | term after commit 0.179 | 56.15/4.46
+94012 2 ['m1'] manua | 5.536 | 30.067 | 0.506 | 137 | report lag 0.079 | judged after 5.04 | term after commit 0.417 | 50.81/6.58
+94013 1 ['m2'] manua | 5.399 | 30.047 | 0.483 | 137 | report lag 0.063 | judged after 5.253 | term after commit 0.084 | 46.54/5.57
+94013 2 ['m1'] manua | 5.471 | 30.084 | 0.972 | 137 | report lag 0.075 | judged after 5.173 | term after commit 0.223 | 43.39/2.74
+94014 1 ['m2'] manua | 5.967 | 30.125 | 0.492 | 137 | report lag 0.158 | judged after 5.334 | term after commit 0.475 | 40.43/3.98
+94014 2 ['m1'] manua | 7.282 | 30.021 | 0.528 | 137 | report lag 0.862 | judged after 5.005 | term after commit 1.415 | 37.28/8.93
+94015 1 ['m1'] sched | 5.44 | 32.205 | 1.883 | 137 | report lag 0.055 | judged after 5.312 | term after commit 0.073 | 20.50/4.82
+94015 2 ['m1'] sched | 6.046 | 30.012 | 0.177 | 137 | report lag 0.035 | judged after 5.936 | term after commit 0.075 | 15.27/14.27
+94016 1 ['m4'] manua | 6.012 | 30.023 | 1.561 | 137 | report lag 0.042 | judged after 5.229 | term after commit 0.741 | 14.70/12.94
+94016 2 ['m3'] manua | 6.218 | 32.753 | 14.747 | 137 | report lag 0.038 | judged after 5.863 | term after commit 0.317 | 10.37/4.06
+94017 1 ['m4'] manua | 6.032 | 32.467 | 6.96 | 137 | report lag 0.051 | judged after 5.296 | term after commit 0.685 | 11.22/6.54
+94017 2 ['m2'] manua | 11.148 | 30.417 | 2.666 | 137 | report lag 0.067 | judged after 5.781 | term after commit 5.3 | 17.84/33.11
+94018 1 ['m2'] manua | 14.793 | 30.328 | 1.58 | 137 | report lag 0.489 | judged after 5.012 | term after commit 9.293 | 20.96/25.90
+94018 2 ['m2'] manua | 10.75 | 30.429 | 0.327 | 137 | report lag 0.045 | judged after 5.796 | term after commit 4.909 | 23.65/40.22
+94019 1 ['m1'] manua | 10.453 | 35.893 | 2.26 | 137 | report lag 0.088 | judged after 6.47 | term after commit 3.895 | 26.31/32.64
+94019 2 ['m2'] manua | 8.025 | 30.253 | 1.64 | 137 | report lag 0.068 | judged after 5.656 | term after commit 2.3 | 29.92/30.26
+94020 1 ['m2'] sched | 18.475 | 32.319 | 1.213 | 137 | report lag 3.077 | judged after 12.818 | term after commit 2.58 | 49.81/49.63
+94020 2 ['m1'] sched | 8.395 | 30.019 | 4.923 | 137 | report lag 0.85 | judged after 5.149 | term after commit 2.396 | 69.62/31.15
+job b: seed | state | lived | start->die | started_at - start | die - started_at | finished_at - started_at | exit | message | load1/io@die
+94001 | succeeded | 3.382 | report lag 0.038 | die after started_at 3.344 | finished after started 3.425 | 0 | None | 7.14/4.42
+94002 | succeeded | 3.353 | report lag 0.037 | die after started_at 3.316 | finished after started 4.046 | 0 | None | 8.49/6.22
+94003 | succeeded | 3.258 | report lag 0.041 | die after started_at 3.217 | finished after started 4.042 | 0 | None | 9.97/6.05
+94004 | succeeded | 3.369 | report lag 0.033 | die after started_at 3.336 | finished after started 4.08 | 0 | None | 6.59/1.26
+94005 | succeeded | 4.017 | report lag 0.097 | die after started_at 3.92 | finished after started 4.203 | 0 | None | 26.62/10.14
+94006 | succeeded | 4.002 | report lag 0.066 | die after started_at 3.937 | finished after started 4.115 | 0 | None | 21.46/11.98
+94007 | failed | 5.242 | report lag 0.049 | die after started_at 5.194 | finished after started 5.783 | None | the run timed out after 5000 ms | 16.53/8.89
+94008 | failed | 5.493 | report lag 0.621 | die after started_at 4.873 | finished after started 5.027 | None | the run timed out after 5000 ms | 15.42/10.98
+94009 | failed | 8.746 | report lag 0.043 | die after started_at 8.704 | finished after started 5.296 | None | the run timed out after 5000 ms | 22.53/10.68
+94010 | succeeded | 3.509 | report lag 0.172 | die after started_at 3.338 | finished after started 4.0 | 0 | None | 28.76/3.58
+94011 | succeeded | 3.84 | report lag 0.103 | die after started_at 3.737 | finished after started 4.108 | 0 | None | 45.55/3.48
+94012 | succeeded | 3.34 | report lag 0.083 | die after started_at 3.257 | finished after started 4.082 | 0 | None | 55.91/6.17
+94013 | succeeded | 3.932 | report lag 0.097 | die after started_at 3.835 | finished after started 4.078 | 0 | None | 49.28/4.81
+94014 | succeeded | 4.182 | report lag 0.054 | die after started_at 4.128 | finished after started 5.054 | 0 | None | 42.21/2.65
+94015 | succeeded | 3.444 | report lag 0.037 | die after started_at 3.407 | finished after started 4.056 | 0 | None | 21.68/5.67
+94016 | succeeded | 3.775 | report lag 0.042 | die after started_at 3.733 | finished after started 4.062 | 0 | None | 14.93/12.71
+94017 | succeeded | 2.896 | report lag 0.042 | die after started_at 2.853 | finished after started 3.035 | 0 | None | 11.22/6.22
+94018 | succeeded | 9.092 | report lag 0.509 | die after started_at 8.583 | finished after started 10.371 | 0 | None | 20.43/25.36
+94019 | failed | 5.197 | report lag 0.083 | die after started_at 5.114 | finished after started 5.914 | None | the run timed out after 5000 ms | 26.68/35.32
+94020 | failed | 13.16 | report lag 0.606 | die after started_at 12.554 | finished after started 5.658 | None | the run timed out after 5000 ms | 49.81/52.65
+job c: seed | state | lived | start->die | started_at - start | die - started_at | finished_at - started_at | exit | message | load1/io@die
+94001 | succeeded | 120.25 | report lag 0.034 | die after started_at 120.216 | finished after started 120.894 | 0 | None | 7.96/3.36
+94002 | succeeded | 120.552 | report lag 0.036 | die after started_at 120.516 | finished after started 122.109 | 0 | None | 5.45/1.30
+94003 | succeeded | 120.383 | report lag 0.034 | die after started_at 120.35 | finished after started 120.92 | 0 | None | 20.25/6.90
+94004 | succeeded | 121.759 | report lag 0.037 | die after started_at 121.722 | finished after started 122.894 | 0 | None | 25.19/10.17
+94005 | succeeded | 120.638 | report lag 0.092 | die after started_at 120.546 | finished after started 121.576 | 0 | None | 14.93/8.11
+94006 | succeeded | 126.096 | report lag 0.573 | die after started_at 125.523 | finished after started 126.619 | 0 | None | 18.01/9.91
+94007 | succeeded | 120.558 | report lag 0.046 | die after started_at 120.512 | finished after started 121.691 | 0 | None | 23.53/11.43
+94008 | succeeded | 119.73 | report lag 0.482 | die after started_at 119.249 | finished after started 120.164 | 0 | None | 28.15/5.31
+94009 | succeeded | 121.074 | report lag 0.041 | die after started_at 121.034 | finished after started 122.109 | 0 | None | 38.93/11.29
+94010 | succeeded | 120.698 | report lag 0.11 | die after started_at 120.588 | finished after started 121.342 | 0 | None | 52.87/2.68
+94011 | succeeded | 120.875 | report lag 0.1 | die after started_at 120.775 | finished after started 121.745 | 0 | None | 40.68/4.80
+94012 | succeeded | 120.473 | report lag 0.067 | die after started_at 120.406 | finished after started 120.957 | 0 | None | 39.87/3.59
+94013 | succeeded | 120.27 | report lag 0.081 | die after started_at 120.189 | finished after started 120.361 | 0 | None | 29.28/2.88
+94014 | succeeded | 120.363 | report lag 0.06 | die after started_at 120.303 | finished after started 121.369 | 0 | None | 18.58/3.56
+94015 | succeeded | 121.762 | report lag 0.036 | die after started_at 121.726 | finished after started 121.883 | 0 | None | 14.96/10.71
+94016 | succeeded | 122.401 | report lag 0.037 | die after started_at 122.364 | finished after started 122.906 | 0 | None | 19.54/29.06
+94017 | succeeded | 121.735 | report lag 0.043 | die after started_at 121.692 | finished after started 121.931 | 0 | None | 22.53/26.45
+94018 | succeeded | 133.732 | report lag 0.88 | die after started_at 132.852 | finished after started 133.732 | 0 | None | 31.19/46.22
+94019 | succeeded | 127.383 | report lag 0.088 | die after started_at 127.295 | finished after started 128.148 | 0 | None | 49.81/52.65
+94020 | succeeded | 121.078 | report lag 0.227 | die after started_at 120.851 | finished after started 121.538 | 0 | None | 37.24/7.59
+live {"seed": null, "case": "live", "job": "c94-live", "trigger": "manual", "docker": {"1": {"machine": ["m1"], "containers": 1, "creates": 1, "starts": 1, "dies": 1, "kills": ["15", "9"], "exit": "137", "start": 1797956788.261934, "term": 1797956800.74304, "kill": 1797956831.5303385, "die": 1797956832.2299984, "destroy": 1797956833.7305388, "term_after_start": 12.481, "kill_after_term": 30.787, "die_after_start": 43.968, "destroy_after_start": 45.469, "die_after_kill": 0.7, "load_at_start": "45.71 36.49 30.85, io 18.38%", "load_at_term": "41.40 35.98 30.77, io 14.98%"}}, "ps_at_bound": {"m1": [], "m2": [], "m3": [], "m4": []}, "ps_asked_after_start": 53.0, "ps_answered_after_start": 53.511}
+{"attempt": 1, "attempts": [{"attempt": 1, "created_at": 1797956784109, "exit_code": null, "finished_at": 1797956799136, "machine_id": "0000000000000001", "message": "the run timed out after 10000 ms", "pending_ms": 4234, "pod_id": "_crons:c94-live.r-7b83a82b1fef015c:1", "started_at": 1797956788343, "state": "failed"}], "created_at": 1797956784109, "event_id": null, "exit_code": null, "finished_at": 1797956799136, "id": "r-7b83a82b1fef015c", "image": "172.31.252.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f", "job_id": "c94-live", "job_incarnation": 21, "message": "the run timed out after 10000 ms", "reason": "the run timed out after 10000 ms", "revision": 21, "scheduled_at": null, "started_at": 1797956788343, "state": "failed", "trigger": "manual", "usage": null}
