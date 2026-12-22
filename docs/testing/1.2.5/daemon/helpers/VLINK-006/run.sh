@@ -29,10 +29,19 @@ if [ -n "$PATCH" ]; then
   sha256sum "$PATCH" | cut -d' ' -f1 >"$OUT/patch.sha256"
 fi
 cp "$HERE/vlink006.rs" "$TREE/daemon/tests/vlink006.rs"
+# The shared target directory holds artifacts of other trees under the same relative paths, and cargo
+# compares only times: without the next two settings it links another tree's library. `touch` makes
+# these sources newer than anything built before; a codegen-units value of its own gives this package
+# file names that no other tree has (no change of behaviour).
+find "$TREE" -type f -exec touch {} +
+units=240
+[ -z "$PATCH" ] || units=241
 
 "$QUIET" wait
 echo "build start: $(uptime)" | tee "$OUT/uptime.txt"
-(cd "$TREE/daemon" && "$CG" test --locked --features integration-faults --test vlink006 --no-run) >"$OUT/build.log" 2>&1
+: >"$OUT/marker"
+(cd "$TREE/daemon" && "$CG" test --config "profile.dev.package.nabedra-container-apps.codegen-units=$units" \
+  --locked --features integration-faults --test vlink006 --no-run) >"$OUT/build.log" 2>&1
 rc=$?
 BIN=$(sed -n 's/.*Executable tests\/vlink006.rs (\(.*\))$/\1/p' "$OUT/build.log" | tail -1)
 if [ "$rc" -ne 0 ] || [ -z "$BIN" ] || grep -q '^error' "$OUT/build.log"; then
@@ -42,6 +51,16 @@ if [ "$rc" -ne 0 ] || [ -z "$BIN" ] || grep -q '^error' "$OUT/build.log"; then
 fi
 case $BIN in /*) ;; *) BIN=$TREE/daemon/$BIN ;; esac
 sha256sum "$BIN" | cut -d' ' -f1 >"$OUT/harness.sha256"
+# Proof of which tree the linked library was compiled from: a library written by this build that
+# holds paths of this tree and none of the other one.
+lib=$(find "$CARGO_TARGET_DIR/debug/deps" -name 'libnabedra_container_apps-*.rlib' -newer "$OUT/marker")
+other=tree-control
+[ -z "$PATCH" ] || other=tree
+own_n=$(grep -a -o "/\.run/$name/" $lib /dev/null | wc -l)
+other_n=$(grep -a -o "/\.run/$other/" $lib /dev/null | wc -l)
+echo "library ${lib##*/}: paths of .run/$name $own_n, of .run/$other $other_n" | tee "$OUT/library.txt"
+rm "$OUT/marker"
+[ "$own_n" -gt 0 ] && [ "$other_n" -eq 0 ] || { echo "the linked library is not this tree's"; exit 2; }
 echo "build end: $(uptime)" | tee -a "$OUT/uptime.txt"
 [ -z "${BUILD_ONLY:-}" ] || exit 0
 

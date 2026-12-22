@@ -100,3 +100,15 @@ run; no expectation above was changed:
   compared it with `<id>`.
 - After `lose_ack` only the answers that were in the cut call come again. The harness had waited for a second
   answer to all 5 of the wave, so it sat out its 180 s. "After `lose_ack`: answered twice" above means those.
+
+A third fault of the harness, in the run started 2026-12-22T16:07:57Z, which was meant to be the check. The
+control had been built just before, in a second scratch tree with the same relative paths and the same
+target directory. `git archive` gives files the time of the commit, so cargo took the control's library for
+the check's: that run ran the control binary (same SHA-256 as the control build; the library holds paths of
+the control's tree only). It says nothing about the product.
+
+- Fixed in `run.sh` alone: the sources are touched, the package gets file names of its own per tree, and the
+  library that is linked must hold paths of this tree only.
+- The check is run again, once, for this fault of the harness. No expectation above was changed.
+- That run is the one run of the negative control: the same harness, seeds and patch. The control is not run
+  again.
