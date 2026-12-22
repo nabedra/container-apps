@@ -136,3 +136,13 @@ The SPEC says "With a valid zero-minimum policy ... a total back at zero returns
 - The exact phase of the autoscaler's tick against each push is not controlled, only jittered.
 - R1 to R5 on routed apps were not tried as a liveness case.
 - The return to zero with cpu, memory or a mean rule left non-zero was tried once each, on apps without a route.
+
+## Verdict
+
+PARTIAL_PASS, two attempts used, with one reading (see Readings settled later): the five policies with `min=0` are refused on an app with no route. Observed: the 10 rows of the rejection table answer `400 invalid` and `ValidationError` with the revision unchanged (20 of 20), and the 3 rows of the acceptance table are accepted and read back. After the push of 250 the app has 3 pods within 14 s in 20 of 20 repeats (5.21 s at most), and the mean rule beside it does not change that count in 10 of 10. After the push of 0 the wanted count is 0 within 24 s in 20 of 20. The build without the zero-minimum check accepts the cpu-only policy.
+
+Not observed, against the record's "a total back at zero returns the app to zero after scale_down_cooldown": with another rule beside the external total, the app goes back to zero only when that rule's metric falls too. Over 48 s after the queue's 0, 3 pods stayed with a mean rule whose sample stayed at its target, 3 with a mean rule that never had a sample, and 1 with a memory rule; with a cpu rule the app went to 0. The counted repeats pushed 0 for the mean metric together with the queue, which the record does not say. The API document says that only request activity and external total rules decide the step to zero (`daemon/src/scaling/mod.rs:581-592`).
+
+The two attempts: in the counted run 6 checks of "stays at 3 pods" failed because the check's own pods, at 8 MiB, were killed for memory while starting; both bounds in time were met in all 10 repeats of that run. The liveness part ran once more with 256 MiB pods: no failed start, and 1 of 10 returns to zero took 39.43 s to an empty pod list, the last pod `draining` until its 30 s stop timeout because its container did not act on SIGTERM.
+
+Named: a pod killed for memory while starting reads `docker: 500 cannot start a stopped process`, with no word of memory.
