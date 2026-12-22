@@ -1,0 +1,9 @@
+Checking patch daemon/src/link/mod.rs...
+Applied patch daemon/src/link/mod.rs cleanly.
+ daemon/src/link/mod.rs | 9 ++++-----
+ 1 file changed, 4 insertions(+), 5 deletions(-)
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+   Compiling nabedra-container-apps v1.2.5 (/home/dev/nca127/mut/daemon)
+    Finished `release` profile [optimized] target(s) in 8m 15s
+7eb5f24042849f6606c3ad35af0a10c8923f315873e540522406a2a228a1a9d8  /home/dev/nca127/rel/t-l7/nca-control
+nca 1.2.5 (admin API v3)
