@@ -247,7 +247,12 @@ struct Link {
     delivered_bytes: usize,
 
     shown: Shown,
-    saved: Shown,
+    /// What the cluster's state says. `None` when that is not certain: from the first call of a
+    /// term on, because this node may not have had all of the last term when it read the link,
+    /// and after a commit that failed, which may have been made all the same.
+    saved: Option<Shown>,
+    /// A call has ended in this term.
+    called_before: bool,
     saved_at: Option<Instant>,
     save_after: Instant,
     saving: Option<(Shown, Saving)>,
@@ -306,7 +311,8 @@ impl Link {
             delivered_order: VecDeque::new(),
             delivered_bytes: 0,
             shown: saved.clone(),
-            saved,
+            saved: Some(saved),
+            called_before: false,
             saved_at: None,
             save_after: now,
             saving: None,
@@ -515,6 +521,9 @@ impl Link {
 
     fn called(&mut self, mut call: Call, result: Result<crate::webhooks::JsonAnswer>) {
         let now = Instant::now();
+        if !std::mem::replace(&mut self.called_before, true) {
+            self.saved = None;
+        }
         let reason = match result {
             Ok(answer) if answer.status == 200 => match Given::read(&answer.body) {
                 Some(given) => return self.took(call, now, answer.at, given),
@@ -779,13 +788,16 @@ impl Link {
     /// minute. The leader refuses it while a machine may run a version without links, and without
     /// a quorum: nothing waits for it, and what is wanted then is tried again. When to look again.
     fn save(&mut self) -> Option<Instant> {
-        if self.saving.is_some() || self.shown == self.saved {
+        if self.saving.is_some() || self.saved.as_ref() == Some(&self.shown) {
             return None;
         }
-        let only_the_time = Shown {
-            last_answer_at: self.saved.last_answer_at,
-            ..self.shown.clone()
-        } == self.saved;
+        let only_the_time = self.saved.as_ref().is_some_and(|saved| {
+            *saved
+                == Shown {
+                    last_answer_at: saved.last_answer_at,
+                    ..self.shown.clone()
+                }
+        });
         let mut at = self.save_after;
         if only_the_time && let Some(saved_at) = self.saved_at {
             at = at.max(saved_at + SAVE_EVERY);
@@ -814,12 +826,13 @@ impl Link {
         let now = Instant::now();
         match done.and_then(|response| response) {
             Ok(_) => {
-                self.saved = shown;
+                self.saved = Some(shown);
                 self.saved_at = Some(now);
                 self.save_after = now + SAVE_PACE;
             }
             Err(e) => {
                 tracing::debug!(link = %self.id, error = %e.message, "a link's state was not saved yet");
+                self.saved = None;
                 self.save_after = now + SAVE_RETRY;
             }
         }
