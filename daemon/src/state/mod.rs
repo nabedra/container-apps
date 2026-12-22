@@ -95,15 +95,19 @@ fn apply_with_raft_position(
     entry: &Entry,
 ) -> Response {
     let response = apply::run(tx, log_idx, term, membership_idx, entry);
-    // SQLite ends a transaction by itself after some faults. What followed would then commit
-    // alone, and the position would name entries that are gone.
-    if tx.is_autocommit() {
-        return Err(Error::unavailable("state.db ended the transaction"));
-    }
-    if let Err(e) = write_applied(tx, log_idx) {
+    if let Err(e) = still_open(tx).and_then(|()| write_applied(tx, log_idx)) {
         return Err(e);
     }
     response
+}
+
+/// SQLite ends a transaction by itself after some faults, a failed read included. What followed
+/// would then commit alone, and the position would name entries that are gone.
+fn still_open(tx: &rusqlite::Transaction<'_>) -> Result<()> {
+    if tx.is_autocommit() {
+        return Err(Error::unavailable("state.db ended the transaction"));
+    }
+    Ok(())
 }
 
 /// A committed application entry and the Raft context at that index.
@@ -268,6 +272,8 @@ impl StateStore {
                 }
                 let response = apply_one(&tx, entry)?;
                 changes.include(&tx, entry.idx, &entry.entry.command, &response);
+                // `include` only logs a read that failed.
+                still_open(&tx)?;
                 out.push(response);
                 applied = entry.idx;
             }
