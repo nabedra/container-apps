@@ -29,7 +29,6 @@ Missing today
 | Restore a backup on a new machine | My apps start again and the old machines are locked out | Which pods wait for a lost disk |
 
 Missing today
-- NCA doesn't update itself. I stop it on every machine to put the new version in. My apps keep running, but I can't deploy meanwhile.
 - If the release changes the stored format, as 1.2.3 did, I must start a new cluster.
 
 ## 3. Ship a change and undo it
