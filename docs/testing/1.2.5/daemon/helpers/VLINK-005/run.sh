@@ -18,7 +18,8 @@ mkdir -p "$out"
 date -u +%FT%TZ
 uptime
 ~/nca127/bin/quiet wait
-python3 -I "$S/selftest.py" | tail -1
+python3 -I "$S/selftest.py" >"$out/selftest.log" 2>&1 || { grep BAD "$out/selftest.log"; exit 1; }
+tail -1 "$out/selftest.log"
 trap 'bash "$S/cluster.sh" down || true' EXIT
 # REUSE=1: the cluster is already up (by an earlier run of this script that injected no fault).
 if [ -z "${REUSE:-}" ]; then
