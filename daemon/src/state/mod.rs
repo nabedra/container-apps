@@ -337,6 +337,10 @@ impl StateStore {
                 self.cell_transitions
                     .store(cells::transitions_active(&conn)?, Ordering::Release);
             }
+            if !self.scoped_roles_active() {
+                self.scoped_roles
+                    .store(db::scoped_roles_active(&conn)?, Ordering::Release);
+            }
             read_applied(&conn)?
         };
         self.applied.send_replace(idx);
