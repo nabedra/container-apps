@@ -14,7 +14,8 @@
 //! - used CPU: the container's cgroup CPU time counter when the runtime has one
 //!   (`ContainerRuntime::usage_counters`), else its sampled CPU rate integrated over time;
 //! - used memory: sampled every 15 s and integrated (approximate);
-//! - burst: per settle interval, usage above the reservation;
+//! - burst: per settle interval, usage above the reservation, at most what the pod's limits
+//!   allow (a starting pod has no CPU limit yet);
 //! - (1.2.3) network bytes (`ingress_bytes`, `egress_bytes`, `private_bytes`): the pod
 //!   address's counters in the `inet nca_meter` table ([`super::netmeter`]), read once right
 //!   before every settle; the growth since the last read is added to the pod's meter and to
@@ -283,6 +284,8 @@ impl NetSeen {
 /// A meter in memory: its row and what this run of the daemon sampled since the last settle.
 struct Meter {
     row: MeterRow,
+    /// The most CPU its pod may use; 0 = no limit, or not known yet in this run.
+    cpu_limit_milli: u64,
     /// The instant that corresponds to `settled_ms` in this run of the daemon.
     last: Option<Instant>,
     /// Matched to a listed allocation in this run of the daemon.
@@ -305,6 +308,7 @@ impl Meter {
     fn new(row: MeterRow, last: Option<Instant>, fresh: bool) -> Meter {
         Meter {
             row,
+            cpu_limit_milli: 0,
             last,
             seen: fresh,
             fresh,
@@ -658,11 +662,15 @@ impl Recorder {
         let memory_used = if pod { m.memory_used as u64 } else { 0 };
         m.cpu_used = 0;
         m.memory_used = 0;
+        let cpu_allowed = match m.cpu_limit_milli {
+            0 => u64::MAX,
+            limit => (u128::from(limit) * u128::from(ms)) as u64,
+        };
         let interval = Fine {
             pod_ms: if pod { ms } else { 0 },
             cpu_reserved,
             cpu_used,
-            cpu_burst: cpu_used.saturating_sub(cpu_reserved),
+            cpu_burst: cpu_used.min(cpu_allowed).saturating_sub(cpu_reserved),
             memory_reserved,
             memory_used,
             memory_burst: memory_used.saturating_sub(memory_reserved),
@@ -804,6 +812,7 @@ impl Recorder {
         let machine_labels = view.record.info.labels.clone();
         // Meter id -> how long ago its pod was placed.
         let mut backdate: HashMap<String, i64> = HashMap::new();
+        let mut cpu_limits: HashMap<String, u64> = HashMap::new();
         let real_now = now_ms();
         // Meter ids the view attributes (an app removed while its pod stops is not).
         let mut attributed: std::collections::HashSet<String> = std::collections::HashSet::new();
@@ -835,6 +844,7 @@ impl Recorder {
                     real_now.saturating_sub(*placed).clamp(0, MAX_BACKDATE_MS),
                 );
             }
+            cpu_limits.insert(id.clone(), super::reconciler::cpu_limit(a));
             wanted.push(MeterRow {
                 id,
                 kind,
@@ -859,6 +869,7 @@ impl Recorder {
         let mut opened: Vec<String> = Vec::new();
         let mut relabeled = false;
         for mut w in wanted {
+            let cpu_limit = cpu_limits.get(&w.id).copied().unwrap_or(0);
             match self.meters.get(&w.id) {
                 Some(m) if m.row.closed => {}
                 Some(m) => {
@@ -885,6 +896,7 @@ impl Recorder {
                     }
                     if let Some(m) = self.meters.get_mut(&w.id) {
                         m.seen = true;
+                        m.cpu_limit_milli = cpu_limit;
                         if !same {
                             m.row.kind = w.kind;
                             m.row.resource_id = w.resource_id;
@@ -911,8 +923,9 @@ impl Recorder {
                         settled_ms: wall - back,
                         ..w
                     };
-                    self.meters
-                        .insert(id.clone(), Meter::new(row, Some(start), true));
+                    let mut meter = Meter::new(row, Some(start), true);
+                    meter.cpu_limit_milli = cpu_limit;
+                    self.meters.insert(id.clone(), meter);
                     opened.push(id);
                 }
             }

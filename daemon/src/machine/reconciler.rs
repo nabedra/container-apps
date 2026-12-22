@@ -595,10 +595,7 @@ fn container_spec_with(
     }
 
     let limits = pod.resources.as_ref();
-    let cpu = limits
-        .and_then(|r| r.limits.as_ref().and_then(|l| l.cpu).or(r.cpu))
-        .map(cpu_milli)
-        .unwrap_or(rec.cpu_milli);
+    let cpu = cpu_limit(alloc);
     // A job's run, which is never ready, and a pod without a reservation, whose weight is
     // Docker's default, have their limit from the start.
     if alloc.job.is_none() && cpu > 0 && rec.cpu_milli > 0 {
@@ -1832,6 +1829,15 @@ pub(crate) async fn prepull(
             _ = tokio::time::sleep(Duration::from_secs(5)) => {}
         }
     }
+}
+
+/// The most CPU the pod may use (`max_cpu`, else what it reserves); 0 = no limit.
+pub(super) fn cpu_limit(alloc: &ViewAllocation) -> u64 {
+    let resources = alloc.pod.resources.as_ref();
+    resources
+        .and_then(|r| r.limits.as_ref().and_then(|l| l.cpu).or(r.cpu))
+        .map(cpu_milli)
+        .unwrap_or(alloc.record.cpu_milli)
 }
 
 /// The CPU limit `c` was created without, once it is due: when its pod is ready, at the end of
