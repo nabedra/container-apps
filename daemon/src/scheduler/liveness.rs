@@ -7,8 +7,9 @@
 //! for a Raft member (controllers), its acknowledgement of this leader's replication; for any
 //! other machine, SWIM `alive` or a call to this leader. A join counts as heard: the machine just
 //! called a controller, but this leader refuses its calls and its gossip until it has fetched the
-//! roster that lists it, a second or more later. A machine never heard from since its join is
-//! suspected one period after it. A new leader starts from its own SWIM view (kept while it was a
+//! roster that lists it. A machine that SWIM has not seen since its join is suspected one period
+//! after the join, or after its last call when it called within that period: it died before the
+//! gossip knew it. A new leader starts from its own SWIM view (kept while it was a
 //! follower) and the replication progress of its own term: the old leader it replaced has not
 //! acknowledged it, so it gets nothing new until it answers.
 //!
@@ -64,13 +65,19 @@ pub(crate) fn register(ctx: &LeaderContext) {
             let last = contact.last(m.id);
             let acked = raft.acked_within(m.id, window);
             let heard = acked.unwrap_or_else(|| seen == Some(Swim::Alive) || recent(last));
-            // A Raft member that stopped answering, or a machine never heard from since it joined.
-            let missing = match acked {
-                Some(acked) => !acked,
-                None => joined.is_some() && seen.is_none() && last.is_none(),
+            let silent = match acked {
+                // A Raft member that stopped answering.
+                Some(acked) => {
+                    !acked && !recent(Some(joined.unwrap_or(term_start).max(term_start)))
+                }
+                // A machine that died before SWIM saw it: only its first calls were heard.
+                None => joined.is_some_and(|at| {
+                    let called = last.unwrap_or(at);
+                    seen.is_none()
+                        && called <= at.saturating_add(window_ms)
+                        && !recent(Some(at.max(called).max(term_start)))
+                }),
             };
-            let since = joined.map_or(term_start, |t| t.max(term_start));
-            let silent = missing && !recent(Some(since));
             if swim_down || silent {
                 out.suspected.insert(m.id);
             }
