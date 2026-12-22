@@ -21,31 +21,34 @@ It comes in two parts:
 This takes two Linux machines, `10.0.1.10` and `10.0.1.11` (replace them with yours), and a
 computer with Python 3.11. Check [Requirements](#requirements-and-limits) first.
 
-### 1. Install `nca` on both machines
+### 1. Put `nca` on both machines
 
-Build this checkout on Linux with Rust 1.94.1 and install the binary on each machine.
+Build this checkout on Linux with Rust 1.94.1 and copy the binary to each machine.
 
 ```sh
 cargo build --manifest-path daemon/Cargo.toml --release --locked
 sudo install -m 0755 daemon/target/release/nca /usr/local/bin/nca
-sudo nca install
 ```
 
 ### 2. Create the cluster on the first machine
 
 ```sh
-sudo nca init --name demo --advertise 10.0.1.10:7400
+sudo nca setup --name demo
 ```
 
 ```text
-initialised cluster 3f0c7a52-0d7e-4c1f-9b59-6a3c1a1e9d10
-machine         00000000000000a1
+cluster         demo (id 3f0c7a52-0d7e-4c1f-9b59-6a3c1a1e9d10)
+machine         0000000000000001 at 10.0.1.10:7400
 ca fingerprint  ...
 api key         nca_v1.eyJ2...
 ```
 
+This installs the daemon as the systemd unit `nca`, starts it and creates the cluster. Without
+`--name` the cluster is called by the machine's host name. The other machines reach this one at
+the address of its default route; `--advertise HOST:PORT` gives another one.
+
 The API key is printed once: store it now. It carries the cluster's CA certificate, so it is
-the only thing a client needs besides the address. `nca init` also saves it as the current CLI
+the only thing a client needs besides the address. `nca setup` also saves it as the current CLI
 context of `root` on this machine, so the `sudo nca ...` commands below work there. The first
 machine is a controller and serves the cluster's routes (ingress).
 
@@ -57,7 +60,7 @@ On the first machine, issue a join token (one use, valid 15 minutes):
 sudo nca machine invite > join-token
 ```
 
-Copy `join-token` to the second machine and join:
+Copy `join-token` to the second machine and join. This installs the daemon there too:
 
 ```sh
 sudo nca join --peer 10.0.1.10:7400 --token-stdin < join-token
@@ -120,7 +123,7 @@ sudo nca join --peer 10.0.1.10:7400 --token-stdin --reserve-memory 1Gi < join-to
 ```
 
 Each machine keeps a system reservation (by default 0.25 cores, 512Mi plus 5% of memory and
-10% of disk); `--reserve-cpu`, `--reserve-memory` and `--reserve-disk` on `nca init` and
+10% of disk); `--reserve-cpu`, `--reserve-memory` and `--reserve-disk` on `nca setup` and
 `nca join` change it. Workloads can select machines with `requires={"capacity_type": "spot"}`.
 
 ### Apps, jobs and resources
@@ -291,7 +294,7 @@ Keep `authority.json` and its SHA-256 apart from the backup. To restore, start a
 a fresh machine:
 
 ```sh
-sudo nca init --name demo --advertise 10.0.1.20:7400 --restore cluster.db \
+sudo nca setup --restore cluster.db \
   --restore-authority authority.json --restore-authority-sha256 "$AUTHORITY_SHA256"
 ```
 
@@ -320,8 +323,8 @@ nca quotas
 
 - **Machines**: Linux with systemd, Docker Engine 23.0 or later (API 1.42), a kernel with
   WireGuard, `br_netfilter` and the nftables `inet` family, and the programs `wg`
-  (`wireguard-tools`), `nft` (`nftables`) and `ip` (`iproute2`); x86_64 or arm64. `nca install`,
-  `nca init` and `nca join` check these first and refuse, naming what is missing. The release
+  (`wireguard-tools`), `nft` (`nftables`) and `ip` (`iproute2`); x86_64 or arm64. `nca setup`
+  and `nca join` check these first and refuse, naming what is missing. The release
   binaries need glibc 2.35 or later. Every machine runs the same `nca` version, and the cluster
   [updates itself](docs/api/v3.md#updates) once a day, one machine at a time. 1.2.5 reads no state
   written before 1.2.4: start a new cluster. Network bytes per pod are counted with nftables
@@ -330,7 +333,7 @@ nca quotas
   and UDP 51820 (WireGuard). Ingress machines take TCP 80 and, while a route uses HTTPS, TCP and
   UDP 443 ([all listening ports](docs/api/v3.md#listening-ports)). Clients reach a controller
   on TCP 7400; the admin certificate covers the advertised IP and the names given with
-  `--admin-san` at `nca init`.
+  `--admin-san` at `nca setup`.
 - **Ingress machines** need `caddy:2.10.2` and
   `coredns/coredns:1.13.1`. The daemon uses the local copies when available.
   On isolated networks, preload both trusted images in Docker before enrollment.
@@ -345,7 +348,7 @@ nca quotas
   `join-as-worker`, `join-as-controller`), prices or usage history in the cluster (a usage
   webhook receiver keeps them), quotas on disk or network bytes, refreshing short-lived registry tokens other than ECR (use `Login` with a
   long-lived token for ACR or GAR), several machine pools, changing the admin certificate names
-  after `nca init`, and managing external DNS or load balancers. ECR pulls were verified against
+  after `nca setup`, and managing external DNS or load balancers. ECR pulls were verified against
   a stand-in endpoint, not against AWS.
 
 ## More

@@ -4,7 +4,7 @@
   python3 scripts/live/vcert.py NCA_BIN OUTDIR [--bootstrap-only]
 
 NCA_BIN is the Linux `nca` binary installed on three Docker machines (scripts/live/vcert.sh, built on
-scripts/live/lib.sh): m1 (`nca init`: controller and ingress), m2 (worker, ingress), m3 (worker, no
+scripts/live/lib.sh): m1 (`nca setup`: controller and ingress), m2 (worker, ingress), m3 (worker, no
 ingress). OUTDIR gets `results.json` (one entry per observation: record, name, expected, observed,
 verdict), `transcript.txt` (commands and answers), `vcert003-requests.log` (every request of the load)
 and `pki.txt` (names, expiry and SHA-256 of each generated leaf). No private key, password or API key
@@ -788,7 +788,7 @@ def main():
         up = subprocess.run(["bash", os.path.join(HERE, "vcert.sh"), "up", nca_bin, work], capture_output=True, text=True)
         out.say(f"vcert.sh up -> rc {up.returncode} after {time.time() - started:.0f} s {up.stdout[-500:]} {up.stderr[-800:]}")
         if up.returncode != 0:
-            out.obs("SETUP", "three machines up and enrolled", "m1 init, m2 worker --ingress, m3 worker", f"vcert.sh up rc {up.returncode}: {up.stderr.strip()[-300:]}", "fail")
+            out.obs("SETUP", "three machines up and enrolled", "m1 setup, m2 worker --ingress, m3 worker", f"vcert.sh up rc {up.returncode}: {up.stderr.strip()[-300:]}", "fail")
             code = 2
             return
         cl = Cluster(out, nca_bin)
