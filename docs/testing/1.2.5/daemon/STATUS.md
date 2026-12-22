@@ -21,18 +21,20 @@ A cluster that can be reached from the internet uses the same link, so a platfor
 
 ## Records
 
-Thirteen records: [setup.csv](rubrics/setup.csv), [cluster_link.csv](rubrics/cluster_link.csv), [performance.csv](rubrics/performance.csv) and [speed.csv](rubrics/speed.csv). The five of speed.csv were added on 2026-12-22, when the owner made [faster pods and rollouts](../../../../plans/1.2.5/performance.md) part of 1.2.5, before their product code.
+Each record gets at most two attempts: a fix round that touches it, or a tester's rerun of its check, uses one. The verdicts below are those of 2026-12-22, before the speed work for 1.2.5 is merged; every record is checked once more on the commit that ships. The eight older records checked again have their verdicts in [../README.md](../README.md).
+
+Twelve records: [setup.csv](rubrics/setup.csv), [cluster_link.csv](rubrics/cluster_link.csv), [performance.csv](rubrics/performance.csv) and [speed.csv](rubrics/speed.csv). The four of speed.csv were added on 2026-12-22, when the owner made [faster pods and rollouts](../../../../plans/1.2.5/performance.md) part of 1.2.5, before their product code.
 
 | Record | Name | Kind | Status | Note |
 |---|---|---|---|---|
-| VSET-001 | Two commands build a cluster | use-case | PENDING | No check has run. |
-| VLINK-001 | One command sets up the first machine and links the cluster to a website | use-case | PENDING | No check has run. |
-| VLINK-002 | The website can use the whole API through the link | use-case | PENDING | No check has run. |
-| VLINK-003 | A link can do only what the owner allowed | invariant | PENDING | No check has run. |
-| VLINK-004 | The owner can cut a link off at any time | liveness | PENDING | No check has run. |
-| VLINK-005 | A broken link comes back by itself | liveness | PENDING | No check has run. |
-| VLINK-006 | A change is made at most once, and never late | invariant | PENDING | No check has run. |
-| VLINK-007 | The website gets an answer quickly | use-case | PENDING | No check has run. |
+| VSET-001 | Two commands build a cluster | use-case | PASS | Every sentence observed on `3b5e15ad`, the control included, on a GitHub runner. The first check found that `nca cluster status` showed no address; PR #623 added it and the second check saw it. One attempt used. [Evidence](evidence/setup/VSET-001.md), [readings](../READINGS.md) |
+| VLINK-001 | One command sets up the first machine and links the cluster to a website | use-case | PARTIAL_PASS | Every sentence observed on `8a44782f`, the control included, except one clause of (4): each daemon tries the cloud metadata address `169.254.169.254:80` once when it starts, with or without a link. The firewall let none through. Checked before PR #634. [Evidence](evidence/cluster_link/VLINK-001.md), [readings](../READINGS.md) |
+| VLINK-002 | The website can use the whole API through the link | use-case | PASS | Every sentence observed on `8a44782f`, the control included: 38 requests gave the same answers direct and through the link, and 19 requests were answered within 1.5 s while one took 20 s. [Evidence](evidence/cluster_link/VLINK-002.md), [readings](../READINGS.md) |
+| VLINK-003 | A link can do only what the owner allowed | invariant | PASS | Every sentence observed on `8a44782f`, the control included: 390 compared pairs with no unequal status, and 100 of 100 requests outside every link refused. For one of 202 refused writes the event cursor moved, by a timer event of an idle machine. [Evidence](evidence/cluster_link/VLINK-003.md), [readings](../READINGS.md) |
+| VLINK-004 | The owner can cut a link off at any time | liveness | PASS | Every sentence observed on `8a44782f` in four scenarios, the control included: no call and no change after the removal. [Evidence](evidence/cluster_link/VLINK-004.md) |
+| VLINK-005 | A broken link comes back by itself | liveness | PARTIAL_PASS | Every time bound held on `8a44782f` (3.9 s, 4.3 s, 6.1 s, 14.8 s, 3.5 s) and the control was caught. "No request to the app failed" was false in one scenario of five: 12 of 2,786 requests timed out on a busy laptop, and the same timeouts appeared with no fault injected. The cause is not established. [Evidence](evidence/cluster_link/VLINK-005.md), [readings](../READINGS.md) |
+| VLINK-006 | A change is made at most once, and never late | invariant | PASS | Every sentence observed on `3b5e15ad`, the control included, on a GitHub runner: 2,000 writes each made one change and 400 expired deploys were refused. The first check found a deploy carried out late when the website's answer travelled for 20 s; PR #634 fixed it and the second check saw it refused. One attempt used. [Evidence](evidence/cluster_link/VLINK-006.md), [readings](../READINGS.md) |
+| VLINK-007 | The website gets an answer quickly | use-case | PASS | Every sentence observed on `8a44782f`, the control included: 95% of the answers within 1.98 s (bound 3 s) and 0.16 s (bound 0.5 s), 150 and 11 calls in 5 idle minutes (bounds 150 and 12). One idle part began at a load of 11.7; the timed parts began below 8. [Evidence](evidence/performance/VLINK-007.md), [readings](../READINGS.md) |
 | VFAST-001 | A pod is ready in 200 ms when the image is on the machine | use-case | PENDING | No check has run. |
 | VFAST-002 | A rollout takes as long for 12 pods as for one | use-case | PENDING | No check has run. |
 | VFAST-003 | A thousand apps do not slow the cluster down | use-case | PENDING | No check has run. |

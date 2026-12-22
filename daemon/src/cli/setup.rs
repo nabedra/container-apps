@@ -8,7 +8,9 @@ use crate::NodeConfig;
 use crate::api::v2::local::{cluster_label, init_refused, join_refused};
 use crate::install;
 use crate::link::token::{self, LinkToken};
+use futures_util::FutureExt;
 use std::net::SocketAddr;
+use tokio::signal::unix::{Signal, SignalKind, signal};
 
 /// How long the daemon of a new installation has to open its socket.
 const FRESH_START: Duration = Duration::from_secs(20);
@@ -165,6 +167,42 @@ fn enrolled_on_disk(data_dir: &Path) -> Result<Option<String>> {
     Ok(Some(cluster_label(name.as_deref(), id)))
 }
 
+// ───────────────────────────── Ctrl-C ─────────────────────────────
+
+/// Ctrl-C from [`Interrupt::listen`] on: it no longer ends the process by itself, so everything
+/// that waits after that waits through [`Interrupt::or`]. One that comes in between is not lost.
+struct Interrupt(Signal);
+
+impl Interrupt {
+    fn listen() -> Result<Interrupt> {
+        Ok(Interrupt(signal(SignalKind::interrupt())?))
+    }
+
+    /// What `work` comes to; `None` as soon as Ctrl-C is pressed.
+    async fn or<T>(&mut self, work: impl Future<Output = T>) -> Option<T> {
+        tokio::select! {
+            biased;
+            _ = self.0.recv() => None,
+            done = work => Some(done),
+        }
+    }
+
+    /// [`Interrupt::or`] for work that runs other programs. Ctrl-C ends those too, so the error
+    /// they leave is the interruption.
+    async fn or_failed<T>(&mut self, work: impl Future<Output = Result<T>>) -> Option<Result<T>> {
+        let done = self.or(work).await?;
+        if done.is_err() && self.0.recv().now_or_never().is_some() {
+            return None;
+        }
+        Some(done)
+    }
+}
+
+/// The error of a command that Ctrl-C ended: what is true now, and what to run next.
+fn interrupted(what: impl std::fmt::Display) -> Error {
+    Error::unavailable(format!("interrupted: {what}"))
+}
+
 // ───────────────────────────── the daemon ─────────────────────────────
 
 /// Waits for the daemon that was just started to open its socket.
@@ -186,10 +224,18 @@ async fn wait_for_daemon(limit: Duration) -> Result<()> {
 
 /// Puts this machine in a cluster: `POST path` to its daemon, which is installed first when
 /// there is none. If that fails (or Ctrl-C ends it), the machine is left as it was.
-async fn enrol(found: &Found, path: &str, body: &Value) -> Result<Value> {
+async fn enrol(found: &Found, path: &str, body: &Value, stop: &mut Interrupt) -> Result<Value> {
     let client = local_client();
     if found.daemon {
-        return write(&client, "POST", path, Some(body), &[]).await;
+        return stop
+            .or(write(&client, "POST", path, Some(body), &[]))
+            .await
+            .unwrap_or_else(|| {
+                Err(interrupted(
+                    "the daemon may go on with it; `nca status` shows whether this machine is in \
+                     a cluster now",
+                ))
+            });
     }
     let cfg = install::node_config()?;
     let added = install::Added::ahead(&cfg);
@@ -198,10 +244,10 @@ async fn enrol(found: &Found, path: &str, body: &Value) -> Result<Value> {
         wait_for_daemon(FRESH_START).await?;
         write(&client, "POST", path, Some(body), &[]).await
     };
-    let result = tokio::select! {
-        r = work => r,
-        _ = tokio::signal::ctrl_c() => Err(Error::unavailable("interrupted")),
-    };
+    let result = stop
+        .or_failed(work)
+        .await
+        .unwrap_or_else(|| Err(Error::unavailable("interrupted")));
     result.map_err(|why| match added {
         Some(added) => undo(added, &cfg, why),
         None => why,
@@ -224,7 +270,10 @@ fn undo(added: install::Added, cfg: &NodeConfig, mut why: Error) -> Error {
         },
         // Only the answer was lost.
         Ok(Some(cluster)) => match install::start() {
-            Ok(()) => format!("this machine is in {cluster} all the same and its daemon runs"),
+            Ok(()) => format!(
+                "this machine is in {cluster} all the same and its daemon runs; `nca status` \
+                 shows it, and `nca token create --scope admin` makes an admin key on a controller"
+            ),
             Err(e) => format!("this machine is in {cluster} all the same: {}", e.message),
         },
         Err(e) => {
@@ -269,17 +318,28 @@ async fn wait_enrolled(leader: bool) -> Value {
 pub async fn setup(g: &Global, token: Option<String>, a: SetupArgs) -> Result<()> {
     let token = token.as_deref().map(Given::read).transpose()?;
     let found = Found::look().await?;
-    if found.cluster.is_some() && a == SetupArgs::default() {
-        let (cluster, status, did) = resume(&found).await?;
+    if let Some(cluster) = &found.cluster
+        && a == SetupArgs::default()
+    {
+        let mut stop = Interrupt::listen()?;
+        let resumed = stop.or_failed(resume(&found)).await;
+        let (cluster, status, did) = resumed.unwrap_or_else(|| {
+            Err(interrupted(format!(
+                "this machine is in {cluster}; the same command run again goes on"
+            )))
+        })?;
         let here = format!("this machine is in {cluster}{did}");
         let Some(token) = token else {
             done(g, here, &status);
             return Ok(());
         };
-        let link = token.link(!found.daemon).await.map_err(|mut why| {
-            why.message.push_str(did);
-            why
-        })?;
+        let link = token
+            .link(!found.daemon, &mut stop)
+            .await
+            .map_err(|mut why| {
+                why.message.push_str(did);
+                why
+            })?;
         show(g, &link, |link| {
             if !did.is_empty() {
                 println!("{here}");
@@ -288,7 +348,12 @@ pub async fn setup(g: &Global, token: Option<String>, a: SetupArgs) -> Result<()
         });
         return Ok(());
     }
-    found.refuse(init_refused)?;
+    found.refuse(init_refused).map_err(|mut why| {
+        if token.is_some() {
+            why.message.push_str(&format!("; to link it, run {FINISH}"));
+        }
+        why
+    })?;
     create(g, &found, a, token).await
 }
 
@@ -328,6 +393,9 @@ async fn resume(found: &Found) -> Result<(String, Value, &'static str)> {
 /// How long a new link has to connect.
 const CONNECT: Duration = Duration::from_secs(30);
 
+/// The command that links a machine that is in a cluster, whatever became of an earlier one.
+const FINISH: &str = "`nca setup` with the token and no other option";
+
 /// The token on the command line: as it was given, and what it says.
 struct Given<'a> {
     text: &'a str,
@@ -342,11 +410,35 @@ impl<'a> Given<'a> {
 
     /// Adds the link, or finds the one this token already made, and waits until the website has
     /// taken the cluster's own key. The cluster keeps trying when that takes longer. `started`:
-    /// the daemon has just started, and may not take a write yet.
-    async fn link(&self, started: bool) -> Result<Value> {
+    /// the daemon has just started, and may not take a write yet. An error says what became of
+    /// the link and which command goes on.
+    async fn link(&self, started: bool, stop: &mut Interrupt) -> Result<Value> {
+        let added = match stop.or(self.add(started)).await {
+            Some(added) => added?,
+            None => {
+                return Err(interrupted(format!(
+                    "this machine is in its cluster, and the link may not be there yet; {FINISH} \
+                     finishes it"
+                )));
+            }
+        };
+        let id = str_of(&added, "/id")
+            .ok_or_else(|| Error::unavailable("the daemon returned no link"))?
+            .to_string();
+        match stop.or(self.connected(&id, added)).await {
+            Some(link) => link,
+            None => Err(interrupted(format!(
+                "link {id} was added and the cluster goes on connecting it; `nca link list` shows \
+                 how it goes"
+            ))),
+        }
+    }
+
+    /// `POST /v3/links`.
+    async fn add(&self, started: bool) -> Result<Value> {
         let client = local_client();
         let body = json!({ "token": self.text });
-        let added = write_with_key(
+        write_with_key(
             &client,
             "POST",
             "/v3/links",
@@ -356,17 +448,30 @@ impl<'a> Given<'a> {
             started,
         )
         .await
-        .map_err(|e| match e.code {
+        .map_err(|mut e| match e.code {
             // The socket is the cluster's admin on every machine but a worker.
             ErrorCode::Forbidden => Error::forbidden(
                 "this machine is a worker, and a worker cannot link its cluster: run \
                      `nca setup` with this token on a controller",
             ),
-            _ => e,
-        })?;
-        let id = str_of(&added, "/id")
-            .ok_or_else(|| Error::unavailable("the daemon returned no link"))?
-            .to_string();
+            // The token: it expired, was revoked, or another cluster used it.
+            ErrorCode::Invalid => {
+                e.message.push_str(
+                    "; no link was added: run `nca setup` with a new token and no other option",
+                );
+                e
+            }
+            _ => {
+                let next = format!("; if `nca link list` shows no link, run {FINISH}");
+                e.message.push_str(&next);
+                e
+            }
+        })
+    }
+
+    /// Waits until the link `id` is connected.
+    async fn connected(&self, id: &str, added: Value) -> Result<Value> {
+        let client = local_client();
         let deadline = tokio::time::Instant::now() + CONNECT;
         let mut last = added;
         loop {
@@ -378,7 +483,8 @@ impl<'a> Given<'a> {
                 let why = str_of(&last, "/reason").unwrap_or("it has not answered yet");
                 return Err(Error::unavailable(format!(
                     "link {id} was added, but {host} has not taken this cluster's key within {} s: \
-                     {why}. The cluster keeps trying; `nca link list` shows how it goes",
+                     {why}. The cluster keeps trying: `nca link list` shows how it goes, and \
+                     {FINISH} waits for it again",
                     CONNECT.as_secs()
                 )));
             }
@@ -387,7 +493,7 @@ impl<'a> Given<'a> {
             if let Ok(links) = list(&client, "/v3/links").await {
                 last = links
                     .into_iter()
-                    .find(|link| str_of(link, "/id") == Some(&id))
+                    .find(|link| str_of(link, "/id") == Some(id))
                     .ok_or_else(|| Error::conflict(format!("link {id} was removed meanwhile")))?;
             }
         }
@@ -498,8 +604,12 @@ async fn create(
     if let Some(r) = reserve_json(&a.reserve)? {
         body["reserve"] = r;
     }
-    let mut v = enrol(found, "/v3/local/init", &body).await?;
-    let status = wait_enrolled(true).await;
+    let mut stop = Interrupt::listen()?;
+    let mut v = enrol(found, "/v3/local/init", &body, &mut stop).await?;
+    // The answer holds the only copy of the admin key: it is shown even when Ctrl-C ends the wait.
+    let status = stop.or(wait_enrolled(true)).await;
+    let ended = status.is_none();
+    let status = status.unwrap_or_default();
     // A restored cluster keeps the name it had.
     let name = str_of(&status, "/cluster_name").unwrap_or(&name);
     let context_name = a.save_context.as_deref().unwrap_or(name);
@@ -542,25 +652,30 @@ async fn create(
         ),
     }
     let Some(given) = link_with else {
-        return Ok(());
+        return if ended {
+            Err(interrupted(
+                "the cluster was created and its daemon goes on starting; `nca status` shows it",
+            ))
+        } else {
+            Ok(())
+        };
     };
     // The cluster stays whatever comes of the link, and its key was handed out.
-    let link = given.link(true).await;
+    let link = if ended {
+        Err(interrupted(format!(
+            "the cluster was created and has no link yet; {FINISH} adds it"
+        )))
+    } else {
+        given.link(true, &mut stop).await
+    };
     if !g.json {
-        return link.map(|link| given.print(&link)).map_err(unfinished);
+        return link.map(|link| given.print(&link));
     }
     if has_key {
         v["link"] = link.as_ref().ok().cloned().unwrap_or(Value::Null);
         print_json(&v);
     }
-    link.map(drop).map_err(unfinished)
-}
-
-/// The error of `nca setup TOKEN` once the cluster is there.
-fn unfinished(mut why: Error) -> Error {
-    why.message
-        .push_str("; the cluster was created, and the same command run again adds the link");
-    why
+    link.map(drop)
 }
 
 /// The machine's host name, which a cluster is called by default.
@@ -641,12 +756,19 @@ pub async fn join(g: &Global, a: JoinArgs) -> Result<()> {
     found.refuse(join_refused)?;
     // Text that is no join token is refused before anything is installed for it.
     crate::auth::JoinToken::decode(&token)?;
-    let v = enrol(&found, "/v3/local/join", &body).await?;
-    wait_enrolled(false).await;
+    let mut stop = Interrupt::listen()?;
+    let v = enrol(&found, "/v3/local/join", &body, &mut stop).await?;
+    let ended = stop.or(wait_enrolled(false)).await.is_none();
     let id = match &v {
         Value::String(s) => s.clone(),
         other => col(other, "/machine|/machine_id|/id"),
     };
+    if ended {
+        return Err(interrupted(format!(
+            "this machine joined as machine {id} and its daemon goes on starting; `nca status` \
+             shows it"
+        )));
+    }
     done(g, format!("joined as machine {id}"), &v);
     Ok(())
 }

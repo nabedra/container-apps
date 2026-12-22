@@ -1,0 +1,15 @@
+     24 wg --version
+     42 wg genkey
+     24 wg pubkey
+     12 wg set nca-wg listen-port 51820 private-key /dev/stdin
+     12 wg set nca-wg peer ...
+     24 wg set nca-wgprobe listen-port 0 private-key /dev/stdin
+      5 wg set vnet004p private-key /dev/stdin
+      6 wg set vnet004p private-key /root/vnet004-probe.key
+      6 wg show
+    239 wg show nca-wg allowed-ips
+    242 wg show nca-wg endpoints
+    370 wg show nca-wg latest-handshakes
+    190 wg show nca-wg listen-port
+    240 wg show nca-wg persistent-keepalive
+    194 wg show nca-wg public-key

@@ -1,0 +1,111 @@
+Dec 22 21:29:32 m3 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+Dec 22 21:29:32 m3 nca[1711]: 2026-12-22T21:29:32.705816Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.2.5"
+Dec 22 21:29:32 m3 nca[1711]: 2026-12-22T21:29:32.719017Z  INFO nabedra_container_apps: daemon started uninitialised
+Dec 22 21:29:32 m3 nca[1711]: 2026-12-22T21:29:32.719042Z  INFO nabedra_container_apps::cli: nca daemon started
+Dec 22 21:29:33 m3 nca[1711]: 2026-12-22T21:29:33.421694Z  INFO nabedra_container_apps::cluster: joined the cluster machine=0000000000000003
+Dec 22 21:29:33 m3 nca[1711]: 2026-12-22T21:29:33.622586Z  INFO nabedra_container_apps::cli: enrolled; restarting the node
+Dec 22 21:29:33 m3 nca[1711]: 2026-12-22T21:29:33.696006Z  INFO openraft::storage::helper: get_initial_state: vote: <T0-N3:->, last_purged_log_id: None, last_applied: None, committed: None, last_log_id: None
+Dec 22 21:29:33 m3 nca[1711]: 2026-12-22T21:29:33.696188Z  INFO openraft::storage::helper: load membership from log: [0..0)
+Dec 22 21:29:33 m3 nca[1711]: 2026-12-22T21:29:33.696199Z  INFO openraft::storage::helper: load key log ids from (None,None]
+Dec 22 21:29:33 m3 nca[1711]: 2026-12-22T21:29:33.713550Z  INFO openraft::engine::engine_impl: startup begin: state: RaftState { vote: Leased { data: Vote { leader_id: LeaderId { term: 0, node_id: 3 }, committed: false }, last_update: Some(TokioInstant(Instant { tv_sec: 380, tv_nsec: 458307664 })), lease: 0ns, lease_enabled: true }, log_ids: LogIdList { purged: None, key_log_ids: [] }, membership_state: MembershipState { committed: StoredMembership { log_id: None, membership: Membership { configs: [], nodes: {} } }, effective: StoredMembership { log_id: None, membership: Membership { configs: [], nodes: {} } } }, snapshot_meta: SnapshotMeta { last_log_id: None, last_membership: StoredMembership { log_id: None, membership: Membership { configs: [], nodes: {} } } }, last_inflight_id: 0, server_state: Learner, io_state: IOState { building_snapshot: false, log_progress: IOProgress { accepted: Some(Vote(UncommittedVote { leader_id: LeaderId { term: 0, node_id: 3 } })), submitted: Some(Vote(UncommittedVote { leader_id: LeaderId { term: 0, node_id: 3 } })), flushed: Some(Vote(UncommittedVote { leader_id: LeaderId { term: 0, node_id: 3 } })), id: "3", name: "LogIO" }, apply_progress: IOProgress { accepted: None, submitted: None, flushed: None, id: "3", name: "Apply" }, snapshot: IOProgress { accepted: None, submitted: None, flushed: None, id: "3", name: "Snapshot" }, cluster_committed: MonotonicIncrease { value: None }, purged: IOProgress { accepted: None, submitted: None, flushed: None, id: "3", name: "Purge" } }, purge_upto: None, progress_id_gen: SharedIdGenerator { next_id: 1 } }, is_leader: false, is_campaigner: false
+Dec 22 21:29:33 m3 nca[1711]: 2026-12-22T21:29:33.713620Z  INFO openraft::engine::engine_impl: startup done, id=3, target_state: Learner
+Dec 22 21:29:33 m3 nca[1711]: 2026-12-22T21:29:33.713648Z  INFO nabedra_container_apps::swim: swim: started listen=0.0.0.0:7400
+Dec 22 21:29:33 m3 nca[1711]: 2026-12-22T21:29:33.777134Z  INFO nabedra_container_apps::net::dns: pod DNS listening listen=100.64.2.1:53 upstreams=1
+Dec 22 21:29:33 m3 nca[1711]: 2026-12-22T21:29:33.777159Z  INFO nabedra_container_apps: DNS serving listen=100.64.2.1:53
+Dec 22 21:29:33 m3 nca[1711]: 2026-12-22T21:29:33.784920Z  INFO nabedra_container_apps: daemon started machine=0000000000000003
+Dec 22 21:29:33 m3 nca[1711]: 2026-12-22T21:29:33.785373Z  INFO nabedra_container_apps::cli: nca daemon started (enrolled)
+Dec 22 21:29:42 m3 systemd[1]: Stopping nca.service - Nabedra Container Apps daemon...
+Dec 22 21:29:42 m3 nca[1711]: 2026-12-22T21:29:42.576834Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+Dec 22 21:29:42 m3 nca[1711]: 2026-12-22T21:29:42.576935Z  INFO nabedra_container_apps::net::dns: pod DNS stopped
+Dec 22 21:29:42 m3 nca[1711]: 2026-12-22T21:29:42.578018Z  INFO nabedra_container_apps::swim: swim: stopped
+Dec 22 21:29:42 m3 nca[1711]: 2026-12-22T21:29:42.578196Z  INFO openraft::raft: sending shutdown signal to RaftCore, sending res: Ok(())
+Dec 22 21:29:42 m3 nca[1711]: 2026-12-22T21:29:42.578229Z  INFO openraft::core::raft_core: recv from rx_shutdown
+Dec 22 21:29:42 m3 nca[1711]: 2026-12-22T21:29:42.578242Z  INFO openraft::core::raft_core: RaftCore shutdown complete
+Dec 22 21:29:42 m3 nca[1711]: 2026-12-22T21:29:42.578347Z  INFO openraft::core::sm::worker: openraft::core::sm::worker::Worker<_, _, _>::worker_loop: rx closed, state machine worker quit
+Dec 22 21:29:42 m3 nca[1711]: 2026-12-22T21:29:42.578502Z  INFO openraft::core::step_down_watcher: RaftCore terminated, quit step_down_watcher
+Dec 22 21:29:42 m3 nca[1711]: 2026-12-22T21:29:42.578525Z  INFO openraft::raft::core_state: RaftCore exited: Ok(Err(Stopped))
+Dec 22 21:29:42 m3 nca[1711]: 2026-12-22T21:29:42.578551Z  INFO openraft::core::tick: TickLoop received cancel signal while disabled, quit
+Dec 22 21:29:42 m3 nca[1711]: 2026-12-22T21:29:42.578565Z  INFO openraft::core::tick: Timer shutdown signal sent: Ok(())
+Dec 22 21:29:42 m3 nca[1711]: 2026-12-22T21:29:42.578572Z  INFO openraft::core::tick: Raft tick exited: Ok(())
+Dec 22 21:29:42 m3 systemd[1]: nca.service: Deactivated successfully.
+Dec 22 21:29:42 m3 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+Dec 22 21:29:43 m3 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+Dec 22 21:29:43 m3 nca[2174]: 2026-12-22T21:29:43.416152Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.2.5"
+Dec 22 21:29:43 m3 nca[2174]: 2026-12-22T21:29:43.428834Z  INFO nabedra_container_apps: daemon started uninitialised
+Dec 22 21:29:43 m3 nca[2174]: 2026-12-22T21:29:43.428859Z  INFO nabedra_container_apps::cli: nca daemon started
+Dec 22 21:29:44 m3 nca[2174]: 2026-12-22T21:29:44.128435Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+Dec 22 21:29:44 m3 systemd[1]: Stopping nca.service - Nabedra Container Apps daemon...
+Dec 22 21:29:44 m3 systemd[1]: nca.service: Deactivated successfully.
+Dec 22 21:29:44 m3 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+Dec 22 21:29:45 m3 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+Dec 22 21:29:45 m3 nca[2440]: 2026-12-22T21:29:45.493521Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.2.5"
+Dec 22 21:29:45 m3 nca[2440]: 2026-12-22T21:29:45.506590Z  INFO nabedra_container_apps: daemon started uninitialised
+Dec 22 21:29:45 m3 nca[2440]: 2026-12-22T21:29:45.506616Z  INFO nabedra_container_apps::cli: nca daemon started
+Dec 22 21:29:45 m3 nca[2440]: 2026-12-22T21:29:45.865393Z  INFO openraft::storage::helper: get_initial_state: vote: <T0-N1:->, last_purged_log_id: None, last_applied: None, committed: None, last_log_id: None
+Dec 22 21:29:45 m3 nca[2440]: 2026-12-22T21:29:45.865620Z  INFO openraft::storage::helper: load membership from log: [0..0)
+Dec 22 21:29:45 m3 nca[2440]: 2026-12-22T21:29:45.865634Z  INFO openraft::storage::helper: load key log ids from (None,None]
+Dec 22 21:29:45 m3 nca[2440]: 2026-12-22T21:29:45.883101Z  INFO openraft::engine::engine_impl: startup begin: state: RaftState { vote: Leased { data: Vote { leader_id: LeaderId { term: 0, node_id: 1 }, committed: false }, last_update: Some(TokioInstant(Instant { tv_sec: 392, tv_nsec: 627756344 })), lease: 0ns, lease_enabled: true }, log_ids: LogIdList { purged: None, key_log_ids: [] }, membership_state: MembershipState { committed: StoredMembership { log_id: None, membership: Membership { configs: [], nodes: {} } }, effective: StoredMembership { log_id: None, membership: Membership { configs: [], nodes: {} } } }, snapshot_meta: SnapshotMeta { last_log_id: None, last_membership: StoredMembership { log_id: None, membership: Membership { configs: [], nodes: {} } } }, last_inflight_id: 0, server_state: Learner, io_state: IOState { building_snapshot: false, log_progress: IOProgress { accepted: Some(Vote(UncommittedVote { leader_id: LeaderId { term: 0, node_id: 1 } })), submitted: Some(Vote(UncommittedVote { leader_id: LeaderId { term: 0, node_id: 1 } })), flushed: Some(Vote(UncommittedVote { leader_id: LeaderId { term: 0, node_id: 1 } })), id: "1", name: "LogIO" }, apply_progress: IOProgress { accepted: None, submitted: None, flushed: None, id: "1", name: "Apply" }, snapshot: IOProgress { accepted: None, submitted: None, flushed: None, id: "1", name: "Snapshot" }, cluster_committed: MonotonicIncrease { value: None }, purged: IOProgress { accepted: None, submitted: None, flushed: None, id: "1", name: "Purge" } }, purge_upto: None, progress_id_gen: SharedIdGenerator { next_id: 1 } }, is_leader: false, is_campaigner: false
+Dec 22 21:29:45 m3 nca[2440]: 2026-12-22T21:29:45.883159Z  INFO openraft::engine::engine_impl: startup done, id=1, target_state: Learner
+Dec 22 21:29:45 m3 nca[2440]: 2026-12-22T21:29:45.883249Z  INFO openraft::core::raft_core: received RaftMsg::Initialize: openraft::core::raft_core::RaftCore<_, _, _, _>::handle_api_msg, members: Membership { configs: [{1}], nodes: {1: BasicNode { addr: "172.31.161.113:7400" }} }
+Dec 22 21:29:45 m3 nca[2440]: 2026-12-22T21:29:45.883267Z  INFO openraft::engine::handler::server_state_handler: id=1 becomes leader
+Dec 22 21:29:45 m3 nca[2440]: 2026-12-22T21:29:45.883279Z  INFO openraft::engine::engine_impl: openraft::engine::engine_impl::Engine<_, _>::do_elect: new candidate: {<T1-N1:->@21:29:45.883273, last_log_id:T0-N1.0 progress:{1: false}}
+Dec 22 21:29:45 m3 nca[2440]: 2026-12-22T21:29:45.883329Z  INFO openraft::engine::handler::vote_handler: vote is changing from <T0-N1:Q> to <T1-N1:->
+Dec 22 21:29:45 m3 nca[2440]: 2026-12-22T21:29:45.883333Z  INFO openraft::engine::handler::server_state_handler: id=1 steps down from leader
+Dec 22 21:29:45 m3 nca[2440]: 2026-12-22T21:29:45.884246Z  INFO openraft::core::raft_core: received Notification::VoteResponse: openraft::core::raft_core::RaftCore<_, _, _, _>::handle_notification_inner, now: 21:29:45.884244, resp: {<T1-N1:->, last_log:None}
+Dec 22 21:29:45 m3 nca[2440]: 2026-12-22T21:29:45.884293Z  INFO openraft::engine::engine_impl: openraft::engine::engine_impl::Engine<_, _>::handle_vote_resp: resp: {<T1-N1:->, last_log:None}, target: 1, my_vote: <T1-N1:->, my_last_log_id: T0-N1.0
+Dec 22 21:29:45 m3 nca[2440]: 2026-12-22T21:29:45.884299Z  INFO openraft::proposer::candidate: openraft::proposer::candidate::Candidate<_, _>::grant_by: voting: {<T1-N1:->@21:29:45.883273, last_log_id:T0-N1.0 progress:{1: true}}
+Dec 22 21:29:45 m3 nca[2440]: 2026-12-22T21:29:45.884306Z  INFO openraft::engine::engine_impl: a quorum granted my vote
+Dec 22 21:29:45 m3 nca[2440]: 2026-12-22T21:29:45.884309Z  INFO openraft::engine::engine_impl: openraft::engine::engine_impl::Engine<_, _>::establish_leader
+Dec 22 21:29:45 m3 nca[2440]: 2026-12-22T21:29:45.884317Z  INFO openraft::engine::handler::vote_handler: vote is changing from <T1-N1:-> to <T1-N1:Q>
+Dec 22 21:29:45 m3 nca[2440]: 2026-12-22T21:29:45.884324Z  INFO openraft::engine::handler::server_state_handler: id=1 becomes leader
+Dec 22 21:29:46 m3 nca[2440]: 2026-12-22T21:29:46.303613Z  INFO openraft::raft: sending shutdown signal to RaftCore, sending res: Ok(())
+Dec 22 21:29:46 m3 nca[2440]: 2026-12-22T21:29:46.303643Z  INFO openraft::core::raft_core: recv from rx_shutdown
+Dec 22 21:29:46 m3 nca[2440]: 2026-12-22T21:29:46.303655Z  INFO openraft::core::raft_core: RaftCore shutdown complete
+Dec 22 21:29:46 m3 nca[2440]: 2026-12-22T21:29:46.303750Z  INFO openraft::raft::core_state: RaftCore exited: Ok(Err(Stopped))
+Dec 22 21:29:46 m3 nca[2440]: 2026-12-22T21:29:46.303765Z  INFO openraft::core::tick: Timer shutdown signal sent: Ok(())
+Dec 22 21:29:46 m3 nca[2440]: 2026-12-22T21:29:46.303765Z  INFO openraft::core::step_down_watcher: RaftCore terminated, quit step_down_watcher
+Dec 22 21:29:46 m3 nca[2440]: 2026-12-22T21:29:46.303774Z  INFO openraft::core::tick: TickLoop received cancel signal, quit
+Dec 22 21:29:46 m3 nca[2440]: 2026-12-22T21:29:46.303784Z  INFO openraft::core::tick: Raft tick exited: Ok(())
+Dec 22 21:29:46 m3 nca[2440]: 2026-12-22T21:29:46.304325Z  INFO openraft::core::sm::worker: openraft::core::sm::worker::Worker<_, _, _>::worker_loop: rx closed, state machine worker quit
+Dec 22 21:29:46 m3 nca[2440]: 2026-12-22T21:29:46.309667Z  INFO nabedra_container_apps::cluster: cluster initialised machine=0000000000000001 cluster=3053ddc3-fa82-49f3-8a4f-231bee1ac7c8
+Dec 22 21:29:46 m3 nca[2440]: 2026-12-22T21:29:46.313566Z  INFO nca::audit: audit action="cluster.initialised" subject="cluster/3053ddc3-fa82-49f3-8a4f-231bee1ac7c8" actor="local" outcome="ok" request_id="req_5d2aba6359874d158eaa3b6988069e5d"
+Dec 22 21:29:46 m3 nca[2440]: 2026-12-22T21:29:46.515649Z  INFO nabedra_container_apps::cli: enrolled; restarting the node
+Dec 22 21:29:46 m3 nca[2440]: 2026-12-22T21:29:46.539845Z  INFO openraft::storage::helper: get_initial_state: vote: <T1-N1:Q>, last_purged_log_id: None, last_applied: T1-N1.9, committed: T1-N1.9, last_log_id: T1-N1.9
+Dec 22 21:29:46 m3 nca[2440]: 2026-12-22T21:29:46.540051Z  INFO openraft::storage::helper: load membership from log: [10..10)
+Dec 22 21:29:46 m3 nca[2440]: 2026-12-22T21:29:46.540060Z  INFO openraft::storage::helper: load key log ids from (None,T1-N1.9]
+Dec 22 21:29:46 m3 nca[2440]: 2026-12-22T21:29:46.540516Z  INFO openraft::engine::engine_impl: startup begin: state: RaftState { vote: Leased { data: Vote { leader_id: LeaderId { term: 1, node_id: 1 }, committed: true }, last_update: Some(TokioInstant(Instant { tv_sec: 393, tv_nsec: 302387952 })), lease: 0ns, lease_enabled: true }, log_ids: LogIdList { purged: None, key_log_ids: [LogId { leader_id: LeaderId { term: 0, node_id: 1 }, index: 0 }, LogId { leader_id: LeaderId { term: 1, node_id: 1 }, index: 9 }] }, membership_state: MembershipState { committed: StoredMembership { log_id: Some(LogId { leader_id: LeaderId { term: 0, node_id: 1 }, index: 0 }), membership: Membership { configs: [{1}], nodes: {1: BasicNode { addr: "172.31.161.113:7400" }} } }, effective: StoredMembership { log_id: Some(LogId { leader_id: LeaderId { term: 0, node_id: 1 }, index: 0 }), membership: Membership { configs: [{1}], nodes: {1: BasicNode { addr: "172.31.161.113:7400" }} } } }, snapshot_meta: SnapshotMeta { last_log_id: None, last_membership: StoredMembership { log_id: None, membership: Membership { configs: [], nodes: {} } } }, last_inflight_id: 0, server_state: Learner, io_state: IOState { building_snapshot: false, log_progress: IOProgress { accepted: Some(Log(LogIOId { committed_vote: CommittedVote { leader_id: LeaderId { term: 1, node_id: 1 } }, log_id: None })), submitted: Some(Log(LogIOId { committed_vote: CommittedVote { leader_id: LeaderId { term: 1, node_id: 1 } }, log_id: None })), flushed: Some(Log(LogIOId { committed_vote: CommittedVote { leader_id: LeaderId { term: 1, node_id: 1 } }, log_id: None })), id: "1", name: "LogIO" }, apply_progress: IOProgress { accepted: Some(LogId { leader_id: LeaderId { term: 1, node_id: 1 }, index: 9 }), submitted: Some(LogId { leader_id: LeaderId { term: 1, node_id: 1 }, index: 9 }), flushed: Some(LogId { leader_id: LeaderId { term: 1, node_id: 1 }, index: 9 }), id: "1", name: "Apply" }, snapshot: IOProgress { accepted: None, submitted: None, flushed: None, id: "1", name: "Snapshot" }, cluster_committed: MonotonicIncrease { value: None }, purged: IOProgress { accepted: None, submitted: None, flushed: None, id: "1", name: "Purge" } }, purge_upto: None, progress_id_gen: SharedIdGenerator { next_id: 1 } }, is_leader: true, is_campaigner: true
+Dec 22 21:29:46 m3 nca[2440]: 2026-12-22T21:29:46.540570Z  INFO openraft::engine::engine_impl: openraft::engine::engine_impl::Engine<_, _>::do_elect: new candidate: {<T2-N1:->@21:29:46.540565, last_log_id:T1-N1.9 progress:{1: false}}
+Dec 22 21:29:46 m3 nca[2440]: 2026-12-22T21:29:46.540582Z  INFO openraft::engine::handler::vote_handler: vote is changing from <T1-N1:-> to <T2-N1:->
+Dec 22 21:29:46 m3 nca[2440]: 2026-12-22T21:29:46.540590Z  INFO openraft::engine::engine_impl: startup done, id=1, target_state: Candidate
+Dec 22 21:29:46 m3 nca[2440]: 2026-12-22T21:29:46.541438Z  INFO openraft::core::raft_core: received Notification::VoteResponse: openraft::core::raft_core::RaftCore<_, _, _, _>::handle_notification_inner, now: 21:29:46.541436, resp: {<T2-N1:->, last_log:None}
+Dec 22 21:29:46 m3 nca[2440]: 2026-12-22T21:29:46.541460Z  INFO openraft::engine::engine_impl: openraft::engine::engine_impl::Engine<_, _>::handle_vote_resp: resp: {<T2-N1:->, last_log:None}, target: 1, my_vote: <T2-N1:->, my_last_log_id: T1-N1.9
+Dec 22 21:29:46 m3 nca[2440]: 2026-12-22T21:29:46.541468Z  INFO openraft::proposer::candidate: openraft::proposer::candidate::Candidate<_, _>::grant_by: voting: {<T2-N1:->@21:29:46.540565, last_log_id:T1-N1.9 progress:{1: true}}
+Dec 22 21:29:46 m3 nca[2440]: 2026-12-22T21:29:46.541476Z  INFO openraft::engine::engine_impl: a quorum granted my vote
+Dec 22 21:29:46 m3 nca[2440]: 2026-12-22T21:29:46.541480Z  INFO openraft::engine::engine_impl: openraft::engine::engine_impl::Engine<_, _>::establish_leader
+Dec 22 21:29:46 m3 nca[2440]: 2026-12-22T21:29:46.541492Z  INFO openraft::engine::handler::vote_handler: vote is changing from <T2-N1:-> to <T2-N1:Q>
+Dec 22 21:29:46 m3 nca[2440]: 2026-12-22T21:29:46.541498Z  INFO openraft::engine::handler::server_state_handler: id=1 becomes leader
+Dec 22 21:29:46 m3 nca[2440]: 2026-12-22T21:29:46.566539Z  INFO nabedra_container_apps::swim: swim: started listen=0.0.0.0:7400
+Dec 22 21:29:46 m3 nca[2440]: 2026-12-22T21:29:46.628798Z  INFO nabedra_container_apps::net::dns: pod DNS listening listen=100.64.0.1:53 upstreams=1
+Dec 22 21:29:46 m3 nca[2440]: 2026-12-22T21:29:46.628824Z  INFO nabedra_container_apps: DNS serving listen=100.64.0.1:53
+Dec 22 21:29:46 m3 nca[2440]: 2026-12-22T21:29:46.629758Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=2
+Dec 22 21:29:46 m3 nca[2440]: 2026-12-22T21:29:46.640518Z  INFO nabedra_container_apps: daemon started machine=0000000000000001
+Dec 22 21:29:46 m3 nca[2440]: 2026-12-22T21:29:46.640562Z  INFO nabedra_container_apps::cli: nca daemon started (enrolled)
+Dec 22 21:29:46 m3 nca[2440]: 2026-12-22T21:29:46.910238Z  INFO nabedra_container_apps::auth::admin_cert: issued the admin certificate machine=0000000000000001 names=[]
+Dec 22 21:29:47 m3 nca[2440]: 2026-12-22T21:29:47.141049Z  INFO nabedra_container_apps::machine::wake: wake listener started addr=127.0.0.1:2054
+Dec 22 21:29:47 m3 systemd[1]: Stopping nca.service - Nabedra Container Apps daemon...
+Dec 22 21:29:47 m3 nca[2440]: 2026-12-22T21:29:47.198930Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+Dec 22 21:29:47 m3 nca[2440]: 2026-12-22T21:29:47.199502Z  INFO nabedra_container_apps::net::dns: pod DNS stopped
+Dec 22 21:29:47 m3 nca[2440]: 2026-12-22T21:29:47.200621Z  INFO nabedra_container_apps::swim: swim: stopped
+Dec 22 21:29:47 m3 nca[2440]: 2026-12-22T21:29:47.200696Z  INFO openraft::raft: sending shutdown signal to RaftCore, sending res: Ok(())
+Dec 22 21:29:47 m3 nca[2440]: 2026-12-22T21:29:47.200708Z  INFO openraft::core::raft_core: recv from rx_shutdown
+Dec 22 21:29:47 m3 nca[2440]: 2026-12-22T21:29:47.200731Z  INFO openraft::core::raft_core: RaftCore shutdown complete
+Dec 22 21:29:47 m3 nca[2440]: 2026-12-22T21:29:47.200830Z  INFO openraft::core::step_down_watcher: RaftCore terminated, quit step_down_watcher
+Dec 22 21:29:47 m3 nca[2440]: 2026-12-22T21:29:47.200846Z  INFO openraft::core::sm::worker: openraft::core::sm::worker::Worker<_, _, _>::worker_loop: rx closed, state machine worker quit
+Dec 22 21:29:47 m3 nca[2440]: 2026-12-22T21:29:47.200847Z  INFO openraft::raft::core_state: RaftCore exited: Ok(Err(Stopped))
+Dec 22 21:29:47 m3 nca[2440]: 2026-12-22T21:29:47.200858Z  INFO openraft::core::tick: Timer shutdown signal sent: Ok(())
+Dec 22 21:29:47 m3 nca[2440]: 2026-12-22T21:29:47.201597Z  INFO openraft::core::tick: TickLoop received cancel signal, quit
+Dec 22 21:29:47 m3 nca[2440]: 2026-12-22T21:29:47.203046Z  INFO openraft::core::tick: Raft tick exited: Ok(())
+Dec 22 21:29:47 m3 nca[2440]: 2026-12-22T21:29:47.267752Z  INFO nabedra_container_apps::proxy: proxy container started name=nca-caddy-dns image=coredns/coredns:1.13.1
+Dec 22 21:29:47 m3 nca[2440]: 2026-12-22T21:29:47.376548Z  INFO nabedra_container_apps::proxy: proxy container started name=nca-caddy image=caddy:2.11.3
+Dec 22 21:29:48 m3 systemd[1]: nca.service: Deactivated successfully.
+Dec 22 21:29:48 m3 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.

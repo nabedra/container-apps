@@ -283,9 +283,29 @@ def run(web, url, connect, cafile, local_dir):
     web.set(stall_ms=1500)
     got, seconds = timed(lambda: c.call())
     check("stall_ms: answered late", got[:2] == ("answer", 200) and 1.4 < seconds < 3, seconds)
+    age = now_ms() - got[2]["now"] if got[:2] == ("answer", 200) else None
+    check("stall_ms: `now` is written after the wait", age is not None and age < 1000, age)
     got, seconds = timed(lambda: c.call(timeout=0.5))
     check("stall_ms past the caller's limit: no answer", got[0] == "error", got)
     web.set(stall_ms=0)
+    slow = web.queue(c.label, "GET", "/v3/apps")
+    web.set(transit_ms=1500)
+    got, seconds = timed(lambda: c.call())
+    age = now_ms() - got[2]["now"] if got[:2] == ("answer", 200) else None
+    check("transit_ms: `now` is written first, the answer arrives that much later",
+          age is not None and age >= 1400 and seconds > 1.4 and ids(got[2]["requests"]) == [slow]
+          and web.result(slow)["given"] == 1, (seconds, age, got[:2]))
+    gone = web.queue(c.label, "GET", "/v3/apps")
+    web.set(transit_ms=3000)
+    got = c.call(running=[slow], timeout=1)
+    time.sleep(1.5)
+    entry = web.calls(last=1)[-1]
+    check("transit_ms past the caller's limit: no answer, the request does not count as given",
+          got[0] == "error" and entry.get("client_gone") and entry.get("transit_ms") == 3000
+          and web.result(gone)["given"] == 0, (got[:2], entry, web.result(gone)))
+    web.set(transit_ms=0)
+    check("transit_ms off: given at once", ids(c.requests(running=[slow])) == [gone])
+    c.requests(answers=[answer(slow), answer(gone)])
     web.set(check_delay_ms=1200)
     fresh = FakeCluster(web, "s3-" + suffix, url, connect, cafile)
     got, seconds = timed(fresh.checking)

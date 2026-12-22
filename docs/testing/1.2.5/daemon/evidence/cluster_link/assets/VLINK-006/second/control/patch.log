@@ -1,0 +1,4 @@
+patching file daemon/src/link/mod.rs
+Hunk #1 succeeded at 687 (offset 79 lines).
+patching file daemon/src/link/request.rs
+Hunk #1 succeeded at 138 (offset 1 line).
