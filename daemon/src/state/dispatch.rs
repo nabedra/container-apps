@@ -305,12 +305,31 @@ impl DispatchChanges {
                 generation,
                 confirmed: false,
                 ..
-            } => match retiring_machine(c, instance, *generation, index) {
+            } => match stopping_machine(c, instance, *generation, index) {
                 Ok(Some(machine)) => {
                     self.wake_machine(machine, index, 1);
                 }
                 Ok(None) => {}
-                Err(error) => tracing::debug!(%error, "cannot prioritize rollout view build"),
+                Err(error) => tracing::debug!(%error, "cannot prioritize a stop's view build"),
+            },
+            // The commands that withdraw pods themselves.
+            Command::ApplyBlueprint { .. }
+            | Command::DeployResources { .. }
+            | Command::RollbackApp { .. }
+            | Command::RemoveDecl { .. }
+            | Command::Rollback { .. }
+            | Command::DeleteResource { .. }
+            | Command::DeleteResourceIfMatch { .. }
+            | Command::ScalePod { .. }
+            | Command::ScalePodBounded { .. }
+            | Command::SetStopped { .. }
+            | Command::ExpireApp { .. } => match stopping_machines(c, index) {
+                Ok(machines) => {
+                    for machine in machines {
+                        self.wake_machine(machine, index, 1);
+                    }
+                }
+                Err(error) => tracing::debug!(%error, "cannot prioritize the stops' view builds"),
             },
             Command::RecordStatus { instance, .. }
             | Command::PromoteRolloutPod { instance, .. } => {
@@ -409,9 +428,9 @@ pub(crate) struct ViewWake {
 /// The longest wait between two views expedited for a machine's own allocations or stop gates.
 const ALLOCATION_SPACING: Duration = Duration::from_millis(250);
 
-/// The machine of a copy that `index` began to stop while a newer generation of its slot is
-/// ready. No other stop is expedited.
-fn retiring_machine(
+/// The machine of a copy that `index` began to stop. It learns it at once, ready or not: a pod
+/// withdrawn before it started must not be started any more.
+fn stopping_machine(
     c: &Connection,
     instance: &InstanceId,
     generation: u64,
@@ -419,12 +438,8 @@ fn retiring_machine(
 ) -> rusqlite::Result<Option<MachineId>> {
     let machine: Option<String> = c
         .prepare_cached(
-            "SELECT a.machine FROM allocation AS a
-             WHERE a.instance = ?1 AND a.generation = ?2 AND a.changed_at = ?3
-             AND a.state = 'stopping'
-             AND EXISTS (SELECT 1 FROM allocation AS b
-                         WHERE b.instance = a.instance AND b.state = 'active' AND b.status = 'ready'
-                         AND b.generation > ?2)",
+            "SELECT machine FROM allocation
+             WHERE instance = ?1 AND generation = ?2 AND changed_at = ?3 AND state = 'stopping'",
         )?
         .query_row(
             params![
@@ -436,6 +451,19 @@ fn retiring_machine(
         )
         .optional()?;
     Ok(machine.and_then(|id| id.parse().ok()))
+}
+
+/// The machines of every copy that `index` began to stop: one index lookup per machine.
+fn stopping_machines(c: &Connection, index: LogIndex) -> rusqlite::Result<Vec<MachineId>> {
+    let ids = c
+        .prepare_cached(
+            "SELECT id FROM machine WHERE EXISTS (
+                 SELECT 1 FROM allocation a
+                 WHERE a.machine = machine.id AND a.changed_at = ?1 AND a.state = 'stopping')",
+        )?
+        .query_map([super::db::i(index)], |row| row.get::<_, String>(0))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    Ok(ids.iter().filter_map(|id| id.parse().ok()).collect())
 }
 
 impl ViewWake {
@@ -564,23 +592,25 @@ mod tests {
     }
 
     #[test]
-    fn a_stop_is_expedited_only_once_a_newer_generation_is_ready() {
+    fn a_stop_is_expedited_whether_or_not_the_pod_was_ready() {
         let c = Connection::open_in_memory().unwrap();
         c.execute_batch(
-            "CREATE TABLE allocation (
+            "CREATE TABLE machine (id TEXT);
+             INSERT INTO machine VALUES ('0000000000000001'), ('0000000000000002');
+             CREATE TABLE allocation (
                  instance TEXT, generation INTEGER, changed_at INTEGER,
                  machine TEXT, state TEXT, status TEXT);
-             INSERT INTO allocation VALUES ('app/web/0', 2, 10, '0000000000000002', 'active', 'scheduled');
-             INSERT INTO allocation VALUES ('app/web/0', 1, 15, '0000000000000001', 'stopping', 'ready');",
+             INSERT INTO allocation VALUES ('app/web/0', 2, 15, '0000000000000002', 'active', 'scheduled');
+             INSERT INTO allocation VALUES ('app/web/0', 1, 15, '0000000000000001', 'stopping', 'scheduled');",
         ).unwrap();
         let instance = InstanceId::new("app", "web", 0);
-        assert_eq!(retiring_machine(&c, &instance, 1, 15).unwrap(), None);
-        c.execute_batch("UPDATE allocation SET status = 'ready' WHERE generation = 2;")
-            .unwrap();
         assert_eq!(
-            retiring_machine(&c, &instance, 1, 15).unwrap(),
+            stopping_machine(&c, &instance, 1, 15).unwrap(),
             Some(MachineId(1))
         );
-        assert_eq!(retiring_machine(&c, &instance, 1, 14).unwrap(), None);
+        assert_eq!(stopping_machine(&c, &instance, 2, 15).unwrap(), None);
+        assert_eq!(stopping_machine(&c, &instance, 1, 14).unwrap(), None);
+        assert_eq!(stopping_machines(&c, 15).unwrap(), vec![MachineId(1)]);
+        assert_eq!(stopping_machines(&c, 14).unwrap(), vec![]);
     }
 }
