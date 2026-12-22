@@ -40,8 +40,12 @@ WORKERS = [m for m in MACHINES if m not in CONTROLLERS]
 
 
 def seed_list(text):
-    lo, _, hi = text.partition("-")
-    return list(range(int(lo), int(hi or lo) + 1))
+    """`1-50`, `1001`, or several of them with commas."""
+    seeds = []
+    for part in text.split(","):
+        lo, _, hi = part.partition("-")
+        seeds += range(int(lo), int(hi or lo) + 1)
+    return seeds
 
 
 SEEDS = seed_list(os.environ["C019_SEEDS"])
@@ -359,7 +363,7 @@ class Seed:
             say(f"seed {self.seed}: {len(out.get('sets', []))} sets in {out.get('burst_seconds')} s, "
                 f"versions {out.get('v0')}..{out.get('top')}, generation {out.get('g0')}..{out.get('final_generation')}, "
                 f"converged after {out.get('converged_after')} s, {len(out.get('errors', []))} errors, "
-                f"{len(self.retries)} retries, leader {out['leader_before'][-1]}->{out['leader_after'][-1]}")
+                f"{len(self.retries)} retries, leader {(out['leader_before'] or '?')[-1]}->{(out['leader_after'] or '?')[-1]}")
 
 
 def worker_probes():

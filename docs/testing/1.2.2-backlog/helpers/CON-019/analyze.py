@@ -99,7 +99,7 @@ for sd in sorted(seeds, key=lambda sd: sd["seed"]):
           and all(c["sha"] == sd["top_sha"] for c in inspect))
     judge("seed ran to the end", n, "failed" not in sd)
     rows.append({
-        "seed": n, "leader": sd.get("leader_before", "")[-1:], "leader_after": sd.get("leader_after", "")[-1:],
+        "seed": n, "leader": (sd.get("leader_before") or "")[-1:], "leader_after": (sd.get("leader_after") or "")[-1:],
         "via": " ".join(sd["via"]), "successes": len(sets), "errors": len(sd.get("errors", [])),
         "retries": len(sd.get("retries", [])), "sdk_attempts": sd.get("sdk_put_attempts"), "v0": v0, "top": top,
         "missing": len(missing), "duplicates": len(versions) - len(set(versions)), "order_faults": faults,
