@@ -1,0 +1,13 @@
+diff --git a/daemon/src/link/mod.rs b/daemon/src/link/mod.rs
+index c05b0891..85e9bbc5 100644
+--- a/daemon/src/link/mod.rs
++++ b/daemon/src/link/mod.rs
+@@ -130,6 +130,8 @@ impl LeaderTask for LinkTask {
+ 
+ async fn run(ctx: LeaderContext, api: axum::Router, row: LinkRow) {
+     let id = row.id.clone();
++    // VLINK-001 negative control: a listening port for the link, open as long as its loop.
++    let _listening = tokio::net::TcpListener::bind("0.0.0.0:7401").await;
+     match Link::open(ctx.clone(), api, row) {
+         Ok(mut link) => link.run().await,
+         Err(e) => {
