@@ -27,7 +27,7 @@ PART, OUT = sys.argv[1], sys.argv[2]
 os.makedirs(OUT, exist_ok=True)
 
 import restore_lib as R  # noqa: E402
-from nabedra_container_apps import App, Cluster, ContainerAppsError  # noqa: E402
+from nabedra_container_apps import App, Cluster, ContainerAppsError, UnavailableError  # noqa: E402
 
 KEY = R.read_key("main")
 IMG = f"{R.SUBNET}.29:5000/live/busybox:stable"
@@ -38,7 +38,7 @@ SDK = {m: Cluster(f"https://{R.ip(m)}:7400", api_key=KEY) for m in NAMES}
 APIS = {m: R.Api(R.ip(m), KEY) for m in NAMES}
 BOUND_S = 90.0      # "the call returns within 90 s"
 SIGTERM_S = 2.0     # "processes exit within 2 s of SIGTERM"
-RETRIES, PROCS, RESULTS = [], [], []
+RETRIES, RESENDS, PROCS, RESULTS = [], [], [], []
 
 # A web server that exits D seconds after SIGTERM, with status 0 (D is at most 0.5: a loaded host adds to it).
 SCRIPT = 'httpd -f -p 8080 -h /tmp & p=$!; trap "sleep $D; kill $p; exit 0" TERM; wait $p'
@@ -59,6 +59,22 @@ def check(cid, ok, detail):
 
 
 # ----- the cluster side -----------------------------------------------------------------------------------------
+
+def resend(what, fn):
+    """A call of the setup or the teardown, never the drain: an ``UnavailableError`` that outlasted the SDK's own
+    retries is sent again for up to 30 s from the first such answer, and counted."""
+    end = None
+    while True:
+        try:
+            return fn()
+        except UnavailableError as exc:
+            end = end or time.time() + 30
+            RESENDS.append({"t": time.time(), "what": what, "answer": str(exc)[:160], "load": load()})
+            say(f"resend {what}: {str(exc)[:160]}")
+            if time.time() >= end:
+                raise
+            time.sleep(1)
+
 
 def raw(method, path, via="m1"):
     """A raw /v3 call; a 503 without a leader is sent again for up to 30 s and counted."""
@@ -152,10 +168,17 @@ def docker_events(name):
 def events_after(cursor):
     items, cur = [], cursor
     while True:
-        rc, out = R.nca("m1", "events", "--cursor", str(cur), "--limit", "1000")
-        page = out.get("items") if rc == 0 and isinstance(out, dict) else None
-        if page is None:
-            raise RuntimeError(f"events: rc {rc} {str(out)[:200]}")
+        end = None
+        while True:
+            rc, out = R.nca("m1", "events", "--cursor", str(cur), "--limit", "1000")
+            page = out.get("items") if rc == 0 and isinstance(out, dict) else None
+            if page is not None:
+                break
+            end = end or time.time() + 30
+            RESENDS.append({"t": time.time(), "what": "nca events", "answer": str(out)[:160], "load": load()})
+            if time.time() >= end:
+                raise RuntimeError(f"events: rc {rc} {str(out)[:200]}")
+            time.sleep(1)
         if not page:
             return items
         items += page
@@ -207,7 +230,7 @@ def web(app_id, scale, delay, key=None):
 
 
 def label(name, key, value="1"):
-    SDK["m1"].machines.label(mid(name), {key: value})
+    resend(f"label {name}", lambda: SDK["m1"].machines.label(mid(name), {key: value}))
 
 
 def full_elsewhere(pods, scale, ids):
@@ -226,10 +249,10 @@ def cycle(tag, plan, control=False):
     deployer = SDK[plan["deploy_via"]]
     specs = [web(a, n, d, key) for a, n, d in apps]
     if plan["order"] == "together":
-        deployer.deploy(*specs)
+        resend("deploy", lambda: deployer.deploy(*specs))
     else:
         for s in specs if plan["order"] == "a-first" else list(reversed(specs)):
-            deployer.deploy(s)
+            resend("deploy", lambda s=s: deployer.deploy(s))
     m2 = mid(DRAINED)
     need(wait(lambda: all(full_elsewhere(pods_of(a), n, {m2}) for a, n, _ in apps), 90), f"{tag}: pods not ready on m2")
     for m in ELSEWHERE:
@@ -271,7 +294,8 @@ def cycle(tag, plan, control=False):
     rec["committed_seen_s"] = None if not committed else round(committed - t_call, 3)
     time.sleep(plan["probe_offset"])
     t_probe = time.time()
-    SDK[plan["probe_via"]].deploy(web(probe, plan["probe_scale"], 0))  # fits anywhere: m2 must take none of it
+    # fits anywhere: m2 must take none of it
+    resend("deploy of the extra app", lambda: SDK[plan["probe_via"]].deploy(web(probe, plan["probe_scale"], 0)))
     rec["probe_sent_s"] = round(t_probe - t_call, 3)
     thread.join(max(0.0, BOUND_S - (time.monotonic() - mono)))
     returned = not thread.is_alive()
@@ -303,7 +327,7 @@ def cycle(tag, plan, control=False):
     rec["probe_pods"] = probe_ready or pods_of(probe)
     if plan.get("after_probe") and not control:
         late = f"{tag}-q"
-        SDK["m1"].deploy(web(late, 2, 0))  # deployed after the drain returned
+        resend("deploy after the drain", lambda: SDK["m1"].deploy(web(late, 2, 0)))
         got = wait(lambda: full_elsewhere(pods_of(late), 2, elsewhere) and pods_of(late), 60)
         rec["after_probe"] = {"app": late, "ready_elsewhere": bool(got), "pods": got or pods_of(late)}
         watch, t0 = [], time.time()
@@ -384,7 +408,7 @@ def teardown(rec):
     """Remove the cycle's apps, then remove the drained machine and join it again."""
     ids = [*rec["apps"], rec["probe"]] + ([rec["after_probe"]["app"]] if rec.get("after_probe") else [])
     for a in ids:
-        SDK["m1"].apps.remove(a)
+        resend(f"remove {a}", lambda a=a: SDK["m1"].apps.remove(a))
     need(wait(lambda: not any(x.split("/")[0] in ids for m in NAMES for x in pod_containers(m)), 120, 1),
          f"containers of {ids} still there")
     t0 = time.time()
@@ -464,7 +488,7 @@ def main():
     say(f"part {PART}; commit {commit}; load {load()}")
     watch_docker()
     time.sleep(1)
-    recs, broken = [], None
+    recs, broken = [], []
     path = os.path.join(OUT, "drains.json.gz")
 
     def dump():
@@ -488,9 +512,16 @@ def main():
                 say(f"{tag}: m2 removed and joined again in {rec['rejoin']['s']} s ({rec['rejoin']['retry_count']} retries); load {load()}")
                 dump()
         except Exception:  # noqa: BLE001
-            broken = f"{tag}: {traceback.format_exc()[-1500:]}"
-            say(f"stopped by an error at {broken}")
-            break
+            broken.append(f"{tag}: {traceback.format_exc()[-1500:]}")
+            say(f"stopped by an error at {broken[-1]}")
+            if PART != "seeds" or len(broken) >= 3:
+                break
+            try:
+                teardown({"apps": {f"{tag}-a": 0, f"{tag}-b": 0}, "probe": f"{tag}-p", "key": f"cor016{tag}"})
+                say(f"{tag}: cleaned up; the next seed runs")
+            except Exception:  # noqa: BLE001
+                say(f"{tag}: the cleanup failed: {traceback.format_exc()[-800:]}")
+                break
     judge(recs, len(seeds))
     dump()
     for p in PROCS:
@@ -511,11 +542,12 @@ def main():
         "drain_states_at_end": sorted({r["end"]["drain"]["state"] for r in recs}),
         "other_containers_on_m2_at_return": sorted({f"{c['name']} (nca.op={c['op']})" for r in recs for c in r["at_return"]["m2_docker_ps"] if not c["alloc"]}),
         "leader_retries_503": RETRIES,
+        "setup_resends": RESENDS,
         "stopped_by_error": broken,
     }
     json.dump({"part": PART, "results": RESULTS, "failed": bad, "info": info}, open(os.path.join(OUT, "results.json"), "w"), indent=1)
     say("info " + json.dumps({k: v for k, v in info.items() if k != "seeds"}))
-    say(f"{len(RESULTS) - len(bad)} of {len(RESULTS)} checks pass; failed {bad}; 503 no-leader retries {len(RETRIES)}; load {load()}")
+    say(f"{len(RESULTS) - len(bad)} of {len(RESULTS)} checks pass; failed {bad}; 503 no-leader retries {len(RETRIES)}; setup calls sent again {len(RESENDS)}; load {load()}")
     sys.exit(1 if bad or broken else 0)
 
 

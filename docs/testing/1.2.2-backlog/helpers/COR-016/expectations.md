@@ -50,6 +50,16 @@ An error that is not one of the checks above stops the part; the drains not made
 Read but not part of the pass criteria: the voter set before and after, m2 still enrolled, m2's machine container not
 restarted, and whether by the committed events the ready pods of an app fell below its count.
 
+## Added after the first counted run stopped at seed 30
+
+The first counted run made the live case and seeds 0 to 29. The deploy that sets up seed 30, sent through m3, was
+answered `503 unavailable: read barrier: this node lags the leader` for as long as the SDK retried it (the leader's
+heartbeats to m3 were timing out; 1-minute load about 35). No drain was made for that seed. The check took that one
+setup error as the end of the part, which is a fault of the check. Changed: a call of the setup or the teardown
+(never the drain) that ends in `UnavailableError` is sent again for up to 30 s and counted; a seed stopped by an
+error is cleaned up after and the next one runs; `run.sh OUT_DIR seeds` runs the seeds alone. No expectation, seed,
+plan or bound changed. Seeds 30 to 49 are then run once on a fresh cluster: seed 30 again, 31 to 49 for the first time.
+
 ## Control
 
 `keep-pods.patch`: the drain still commits `draining` and places the move copies, but no pod of a draining machine is
