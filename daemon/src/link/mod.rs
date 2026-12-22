@@ -69,7 +69,7 @@ const BATCH_BYTES: usize = 8 << 20;
 /// The same for a call the website is to answer at once.
 const AT_ONCE_BYTES: usize = 1 << 20;
 /// After a `413` a call brings at most half as much for this long; then twice that is tried. So a
-/// website with a limit refuses at most one call in this time.
+/// website with a limit refuses at most one call in this time, once the size that fits is found.
 const BATCH_KEPT: Duration = Duration::from_secs(600);
 /// Delivered answers kept to repeat them.
 const KEPT_ANSWERS: usize = 10_000;
