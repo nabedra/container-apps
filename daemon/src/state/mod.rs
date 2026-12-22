@@ -41,6 +41,7 @@ pub(crate) mod webhook;
 pub(crate) mod worker_receipts;
 // 1.1.0 (change-map 2.3): one state file per owning package.
 pub mod cluster_config; // P0 (P6, P10 add keys)
+mod copy; // 1.2.5 the cluster in memory
 mod decl; // P2, P4, P5, P10 (one function each)
 mod decl_connection; // P5b
 mod decl_machine_scale; // 1.2.2
@@ -52,6 +53,7 @@ pub mod handlers; // P8
 pub mod links; // 1.2.5 cluster links
 pub mod quota; // 1.2.3 label quotas
 pub mod rollout; // P3
+mod rows; // 1.2.5
 pub mod shortage; // P6
 pub mod tokens; // P1
 pub(crate) mod update; // 1.2.4
@@ -60,10 +62,12 @@ pub mod volumes_v2; // P7
 
 pub(crate) use alloc::{STOP_GATE_MS, StopGateTask};
 pub(crate) use alloc::{SURGE_SINCE, quota_limits};
+pub(crate) use copy::Quiet;
 pub(crate) use decl_cron::NO_APP_SCOPE;
 pub use dispatch::DispatchWake;
 use dispatch::{AllocationViewWake, DispatchChanges, DispatchWatches};
 pub(crate) use jobs::LATE_OCCURRENCE_MS;
+pub use rows::Rows;
 
 use crate::Result;
 use crate::error::{Error, ErrorCode};
@@ -154,6 +158,7 @@ fn lock(m: &Mutex<rusqlite::Connection>) -> Result<MutexGuard<'_, rusqlite::Conn
 fn open_conn(path: &Path) -> Result<rusqlite::Connection> {
     let conn = rusqlite::Connection::open(path)?;
     conn.execute_batch(schema::PRAGMAS)?;
+    conn.set_prepared_statement_cache_capacity(128);
     Ok(conn)
 }
 
@@ -168,6 +173,8 @@ pub struct StateStore {
     read_conn: Arc<Mutex<rusqlite::Connection>>,
     /// Peer membership checks must not queue behind building member views or snapshots.
     membership_conn: Arc<Mutex<rusqlite::Connection>>,
+    /// The cluster in memory, and what changed since it was read.
+    memory: Arc<copy::Memory>,
     webhook_protocol: Arc<AtomicBool>,
     cron_replay: Arc<AtomicBool>,
     guarded_scale: Arc<AtomicBool>,
@@ -189,7 +196,7 @@ pub struct StateStore {
 
 impl StateStore {
     pub fn open(path: &Path) -> Result<StateStore> {
-        let conn = open_conn(path)?;
+        let mut conn = open_conn(path)?;
         if let Some(found) = foreign_state_format(&conn, "main")? {
             return Err(Error::invalid(state_format_refusal(
                 "state.db",
@@ -204,6 +211,7 @@ impl StateStore {
         // commit of a batch and not one command in it, which would look like a rejection.
         conn.pragma_update(None, "cache_spill", 65_536)?;
         mark_state_format(&conn)?;
+        let memory = copy::Memory::watch(&mut conn)?;
         let applied = read_applied(&conn)?;
         let webhook_protocol = webhook::protocol_active(&conn)?;
         let cron_replay = jobs::cron_protocol(&conn)?.is_some();
@@ -230,6 +238,7 @@ impl StateStore {
             dispatch: Arc::new(DispatchWatches::default()),
             read_conn: Arc::new(Mutex::new(read_conn)),
             membership_conn: Arc::new(Mutex::new(membership_conn)),
+            memory,
             webhook_protocol: Arc::new(AtomicBool::new(webhook_protocol)),
             cron_replay: Arc::new(AtomicBool::new(cron_replay)),
             guarded_scale: Arc::new(AtomicBool::new(guarded_scale)),
@@ -287,69 +296,76 @@ impl StateStore {
     fn publish(&self) -> Result<()> {
         let idx = {
             let conn = lock(&self.conn)?;
-            self.webhook_protocol
-                .store(webhook::protocol_active(&conn)?, Ordering::Release);
-            if !self.cron_replay_active() {
-                self.cron_replay
-                    .store(jobs::cron_protocol(&conn)?.is_some(), Ordering::Release);
-            }
-            if !self.guarded_scale_active() {
-                self.guarded_scale
-                    .store(guarded_scale_active(&conn)?, Ordering::Release);
-            }
-            if !self.conditional_delete_active() {
-                self.conditional_delete.store(
-                    db::meta_get(&conn, CONDITIONAL_DELETE)? == 1,
-                    Ordering::Release,
-                );
-            }
-            if !self.lifecycle_events_active() {
-                self.lifecycle_events
-                    .store(lifecycle::active(&conn)?, Ordering::Release);
-            }
-            if !self.machine_suspicion_active() {
-                self.machine_suspicion
-                    .store(suspicion::active(&conn)?, Ordering::Release);
-            }
-            if !self.worker_receipts_active() {
-                self.worker_receipts
-                    .store(worker_receipts::active(&conn)?, Ordering::Release);
-            }
-            if !self.route_receipts_active() {
-                self.route_receipts
-                    .store(route_receipts::active(&conn)?, Ordering::Release);
-            }
-            if !self.volume_receipts_active() {
-                self.volume_receipts
-                    .store(volume_receipts::active(&conn)?, Ordering::Release);
-            }
-            if !self.machine_idle_active() {
-                self.machine_idle
-                    .store(idle_episodes::active(&conn)?, Ordering::Release);
-            }
-            if !self.job_volume_receipts_active() {
-                self.job_volume_receipts
-                    .store(job_mounts::active(&conn)?, Ordering::Release);
-            }
-            if !self.pod_restarts_active() {
-                self.pod_restarts
-                    .store(restart_receipts::active(&conn)?, Ordering::Release);
-            }
-            if !self.cell_drain_active() {
-                self.cell_drain
-                    .store(cells::active(&conn)?, Ordering::Release);
-            }
-            if !self.cell_transitions_active() {
-                self.cell_transitions
-                    .store(cells::transitions_active(&conn)?, Ordering::Release);
-            }
-            if !self.scoped_roles_active() {
-                self.scoped_roles
-                    .store(db::scoped_roles_active(&conn)?, Ordering::Release);
+            if self.memory.settle() {
+                self.read_flags(&conn)?;
             }
             read_applied(&conn)?
         };
         self.applied.send_replace(idx);
+        Ok(())
+    }
+
+    fn read_flags(&self, conn: &rusqlite::Connection) -> Result<()> {
+        self.webhook_protocol
+            .store(webhook::protocol_active(conn)?, Ordering::Release);
+        if !self.cron_replay_active() {
+            self.cron_replay
+                .store(jobs::cron_protocol(conn)?.is_some(), Ordering::Release);
+        }
+        if !self.guarded_scale_active() {
+            self.guarded_scale
+                .store(guarded_scale_active(conn)?, Ordering::Release);
+        }
+        if !self.conditional_delete_active() {
+            self.conditional_delete.store(
+                db::meta_get(conn, CONDITIONAL_DELETE)? == 1,
+                Ordering::Release,
+            );
+        }
+        if !self.lifecycle_events_active() {
+            self.lifecycle_events
+                .store(lifecycle::active(conn)?, Ordering::Release);
+        }
+        if !self.machine_suspicion_active() {
+            self.machine_suspicion
+                .store(suspicion::active(conn)?, Ordering::Release);
+        }
+        if !self.worker_receipts_active() {
+            self.worker_receipts
+                .store(worker_receipts::active(conn)?, Ordering::Release);
+        }
+        if !self.route_receipts_active() {
+            self.route_receipts
+                .store(route_receipts::active(conn)?, Ordering::Release);
+        }
+        if !self.volume_receipts_active() {
+            self.volume_receipts
+                .store(volume_receipts::active(conn)?, Ordering::Release);
+        }
+        if !self.machine_idle_active() {
+            self.machine_idle
+                .store(idle_episodes::active(conn)?, Ordering::Release);
+        }
+        if !self.job_volume_receipts_active() {
+            self.job_volume_receipts
+                .store(job_mounts::active(conn)?, Ordering::Release);
+        }
+        if !self.pod_restarts_active() {
+            self.pod_restarts
+                .store(restart_receipts::active(conn)?, Ordering::Release);
+        }
+        if !self.cell_drain_active() {
+            self.cell_drain
+                .store(cells::active(conn)?, Ordering::Release);
+        }
+        if !self.cell_transitions_active() {
+            self.cell_transitions
+                .store(cells::transitions_active(conn)?, Ordering::Release);
+        }
+        if !self.scoped_roles_active() {
+            self.scoped_roles
+                .store(db::scoped_roles_active(conn)?, Ordering::Release);
+        }
         Ok(())
     }
 
@@ -460,7 +476,7 @@ impl StateStore {
         {
             let mut conn = lock(&self.conn)?;
             conn.execute("ATTACH DATABASE ?1 AS snap", [source])?;
-            let r = copy_from_snap(&mut conn);
+            let r = copy_from_snap(&mut conn, &self.memory);
             let detach = conn.execute_batch("DETACH DATABASE snap");
             r?;
             detach?;
@@ -481,6 +497,7 @@ impl StateStore {
         StateReader {
             conn: self.read_conn.clone(),
             membership_conn: self.membership_conn.clone(),
+            memory: self.memory.clone(),
             applied: self.applied.subscribe(),
             dispatch: self.dispatch.clone(),
         }
@@ -591,7 +608,7 @@ fn mark_state_format(conn: &rusqlite::Connection) -> Result<()> {
     Ok(())
 }
 
-fn copy_from_snap(conn: &mut rusqlite::Connection) -> Result<()> {
+fn copy_from_snap(conn: &mut rusqlite::Connection, memory: &copy::Memory) -> Result<()> {
     let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
     // Installation copies complete tables. Check worker-receipt allocation references at
     // commit, independent of sqlite_master enumeration order.
@@ -727,6 +744,7 @@ fn copy_from_snap(conn: &mut rusqlite::Connection) -> Result<()> {
         ))?;
     }
     mark_state_format(&tx)?;
+    memory.replaced();
     tx.commit()?;
     Ok(())
 }
@@ -737,6 +755,7 @@ fn copy_from_snap(conn: &mut rusqlite::Connection) -> Result<()> {
 pub struct StateReader {
     pub(crate) conn: Arc<Mutex<rusqlite::Connection>>,
     membership_conn: Arc<Mutex<rusqlite::Connection>>,
+    memory: Arc<copy::Memory>,
     applied: watch::Receiver<LogIndex>,
     dispatch: Arc<DispatchWatches>,
 }
@@ -823,70 +842,59 @@ impl StateReader {
     }
 }
 
-/// A consistent copy of the state the leader-side cores decide on. Plain data; built by
-/// [`StateReader::snapshot`], built by hand in tests.
-#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+/// A consistent copy of the state the leader-side cores decide on, every list in the order of
+/// its keys. Plain data; a clone shares its rows. Built by [`StateReader::snapshot`], built by
+/// hand in tests.
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct ClusterSnapshot {
     pub applied: LogIndex,
-    pub settings: Option<ClusterSettings>,
-    pub revision: u64,
-    pub machines: Vec<MachineRecord>,
-    pub allocations: Vec<AllocationRecord>,
-    pub cells: Vec<Cell>,
+    /// The same number means the same content, whatever `applied` says ([`copy`]).
+    pub content: u64,
+    pub machines: Rows<MachineRecord>,
+    pub allocations: Rows<AllocationRecord>,
     /// Apps without their children.
-    pub apps: Vec<App>,
+    pub apps: Rows<App>,
     /// (app, pod spec, generation).
-    pub pods: Vec<(String, Pod, u64)>,
-    pub volumes: Vec<(String, Volume)>,
-    pub connections: Vec<Connection>,
-    pub routes: Vec<(String, Route)>,
-    pub jobs: Vec<(String, Job)>,
-    pub crons: Vec<(String, Cron)>,
-    pub cron_state: Vec<CronRow>,
+    pub pods: Rows<(String, Pod, u64)>,
+    pub volumes: Rows<(String, Volume)>,
+    pub routes: Rows<(String, Route)>,
+    pub jobs: Rows<(String, Job)>,
+    pub crons: Rows<(String, Cron)>,
+    pub cron_state: Rows<CronRow>,
     /// Job runs not in a terminal state, with their latest attempt.
-    pub active_runs: Vec<ActiveRun>,
-    /// Secret name -> version.
-    pub secret_versions: BTreeMap<String, u64>,
+    pub active_runs: Rows<ActiveRun>,
     /// G14: (instance, machine) for every instance whose local persistent volume holds data
     /// on that machine; the instance is placed there only.
-    pub volume_homes: Vec<(InstanceId, MachineId)>,
+    pub volume_homes: Rows<(InstanceId, MachineId)>,
     // C: extend here
     // extend here: P6 (1.1.0) inputs of the scheduling rules (plan `cluster/app.md`).
     /// Machines that joined as controllers (they hold the handler reservation).
-    #[serde(default)]
     pub controllers: std::collections::BTreeSet<MachineId>,
     /// What every controller holds back for handler runs (`machines::handler_reserve`).
-    #[serde(default)]
     pub handler_reserve: Quantity,
     /// app -> image (as declared and as pinned) -> architectures the image supports
     /// (`[]`: any), from `app_decl.resolved_images` (`read::image_platforms_of`).
-    #[serde(default)]
-    pub image_platforms: BTreeMap<String, BTreeMap<String, Vec<String>>>,
+    pub image_platforms: Rows<(String, BTreeMap<String, Vec<String>>)>,
     // extend here: P7 (1.1.0) rule 3, data (`scheduler::volume_rule`).
     /// (app, volume, slot, zone) of every external persistent disk whose zone is known: the
     /// slot's pod runs only in that zone.
-    #[serde(default)]
-    pub volume_zones: Vec<(String, String, u32, String)>,
+    pub volume_zones: Rows<(String, String, u32, String)>,
     /// (instance, machine, bytes, unmounted bytes): the declared size of the local persistent
     /// volumes each instance stores on its home machine (retained volumes of removed apps
     /// included), and the part of it the instance's pod does not mount now. All of it is
     /// reserved there while the instance has no allocation on that machine, the unmounted
     /// part while it has one.
-    #[serde(default)]
-    pub volume_home_disk: Vec<(InstanceId, MachineId, u64, u64)>,
+    pub volume_home_disk: Rows<(InstanceId, MachineId, u64, u64)>,
     // extend here: decision 56 (1.1.0) the leader's liveness view (`machines::liveness`),
     // leader memory, never committed; empty on any other node.
     /// Machines the leader's failure detection suspects, or has not heard from within one
     /// failure-detection period: they get no new placement (what runs there stays).
-    #[serde(default)]
     pub not_alive: std::collections::BTreeSet<MachineId>,
     /// The part of `not_alive` failure detection suspects (SWIM suspect or dead, or a Raft
     /// member that stopped acknowledging the leader).
-    #[serde(default)]
     pub suspected: std::collections::BTreeSet<MachineId>,
     /// (1.2.3) Label quotas, the labels of the workloads they bound and what each group holds
     /// (`quota::QuotaBook`); empty when no quota exists.
-    #[serde(default)]
     pub quotas: quota::QuotaBook,
 }
 

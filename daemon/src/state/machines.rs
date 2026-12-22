@@ -933,7 +933,8 @@ pub(crate) struct Liveness {
 }
 
 /// The leader's liveness probe over the committed machines (`scheduler::liveness`).
-pub(crate) type LivenessProbe = std::sync::Arc<dyn Fn(&[MachineRecord]) -> Liveness + Send + Sync>;
+pub(crate) type LivenessProbe =
+    std::sync::Arc<dyn Fn(&super::Rows<MachineRecord>) -> Liveness + Send + Sync>;
 
 type NodeConn = std::sync::Mutex<rusqlite::Connection>;
 

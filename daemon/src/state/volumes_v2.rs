@@ -1120,15 +1120,20 @@ pub(crate) fn any_provisioned(c: &Connection) -> Result<bool> {
     )?)
 }
 
-/// Rule 3 input: (app, volume, slot, zone) of every declared external disk with a zone.
-pub(crate) fn volume_zones(c: &Connection) -> Result<Vec<(String, String, u32, String)>> {
-    let mut st = c.prepare_cached(
+/// Rule 3 input: (app, volume, slot, zone) of every declared external disk (of `app`) with a
+/// zone.
+pub(super) fn volume_zones(
+    c: &Connection,
+    app: Option<&str>,
+) -> Result<Vec<(String, String, u32, String)>> {
+    let which = app.map_or("", |_| "AND app = ?1");
+    let mut st = c.prepare_cached(&format!(
         "SELECT app, name, slot, zone FROM volume_v2
-         WHERE slot IS NOT NULL AND zone IS NOT NULL AND zone != '' AND removed = 0
-         ORDER BY app, name, slot",
-    )?;
+         WHERE slot IS NOT NULL AND zone IS NOT NULL AND zone != '' AND removed = 0 {which}
+         ORDER BY app, name, slot"
+    ))?;
     let rows = st
-        .query_map([], |r| {
+        .query_map(rusqlite::params_from_iter(app), |r| {
             Ok((
                 r.get::<_, String>(0)?,
                 r.get::<_, String>(1)?,
@@ -1143,17 +1148,21 @@ pub(crate) fn volume_zones(c: &Connection) -> Result<Vec<(String, String, u32, S
         .collect())
 }
 
-/// (instance, home machine, bytes, unmounted bytes) of the local persistent volumes held on
-/// their machines (`volume_home`), retained ones of removed apps included: the one source of
+/// (instance, home machine, bytes, unmounted bytes) of the local persistent volumes (of the
+/// instances of `app`) held on their machines (`volume_home`), retained ones of removed apps included: the one source of
 /// the disk a stored volume reserves, for the scheduler's fit (the apply-side check reads the
 /// same rows, `machines::homed_volume_disk`). `unmounted` is the part the instance's pod does
 /// not mount now (a dropped declaration, a removed pod): no request of the pod holds it.
-pub(crate) fn volume_home_disk(c: &Connection) -> Result<Vec<(InstanceId, MachineId, u64, u64)>> {
+pub(super) fn volume_home_disk(
+    c: &Connection,
+    app: Option<&str>,
+) -> Result<Vec<(InstanceId, MachineId, u64, u64)>> {
     let mut st = c.prepare_cached(
-        "SELECT instance, scope, volume, machine FROM volume_home ORDER BY instance, machine",
+        "SELECT instance, scope, volume, machine FROM volume_home
+         WHERE instance >= ?1 AND instance < ?2",
     )?;
     let rows = st
-        .query_map([], |r| {
+        .query_map(db::instances_of(app), |r| {
             Ok((
                 r.get::<_, String>(0)?,
                 r.get::<_, String>(1)?,

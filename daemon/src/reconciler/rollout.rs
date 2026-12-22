@@ -285,7 +285,7 @@ pub(crate) fn plan_stateful_update(
     inputs: &RolloutInputs,
     for_traffic: bool,
 ) -> Option<InstanceId> {
-    let none = BTreeMap::new();
+    let none = Default::default();
     let holds = if for_traffic {
         &inputs.traffic_holds
     } else {
