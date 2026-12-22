@@ -169,18 +169,19 @@ impl<'a> Model<'a> {
                 },
             );
         }
-        let mut rows: BTreeMap<&InstanceId, Vec<&AllocationRecord>> = BTreeMap::new();
+        // In the order of (instance, generation, allocated_at) already.
+        let mut rows: Vec<(&InstanceId, Vec<&AllocationRecord>)> = Vec::new();
         for r in &snap.allocations {
-            rows.entry(&r.instance).or_default().push(r);
-        }
-        for list in rows.values_mut() {
-            list.sort_by_key(|r| (r.generation, r.allocated_at));
+            match rows.last_mut() {
+                Some((instance, copies)) if **instance == r.instance => copies.push(r),
+                _ => rows.push((&r.instance, vec![r])),
+            }
         }
         let machines = snap.machines.iter().map(|m| (m.id, m)).collect();
         let homes = snap.volume_homes.iter().map(|(i, m)| (i, *m)).collect();
         Model {
             pods,
-            rows,
+            rows: rows.into_iter().collect(),
             machines,
             homes,
             failed: BTreeSet::new(),
@@ -288,6 +289,15 @@ impl<'a> Model<'a> {
     /// copy stops (surge, then retire). A stateful slot keeps stop-then-start.
     pub fn needs_alloc_ignoring_surge(&self, i: &InstanceId) -> bool {
         self.alloc_generation(i).is_some()
+    }
+
+    /// Whether some slot of `p` needs a copy ([`Self::needs_alloc_ignoring_surge`]).
+    pub fn waits(&self, p: &PodModel<'_>) -> bool {
+        let mut i = InstanceId::new(p.app, p.pod.name.as_str(), 0);
+        (0..p.replicas).any(|ordinal| {
+            i.ordinal = ordinal;
+            self.needs_alloc_ignoring_surge(&i)
+        })
     }
 
     /// The generation of the copy slot `i` needs now ([`Self::needs_alloc_ignoring_surge`]),

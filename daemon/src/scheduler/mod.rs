@@ -407,7 +407,7 @@ fn pass<'s>(
     // (G06). Ties keep app, pod order.
     let mut pods: Vec<((usize, bool), &PodModel<'_>)> = model
         .all_pods()
-        .filter(|p| p.replicas > 0)
+        .filter(|p| model.waits(p))
         .map(|p| {
             let admitted = index.slots.iter().filter(|s| s.admits(p)).count();
             let shared = p.placement.isolation == Isolation::Shared;
@@ -534,6 +534,9 @@ pub fn schedule_with(
     _now: Millis,
 ) -> Vec<Command> {
     let model = Model::build(snap).with_failed_rollouts(failed);
+    if !model.all_pods().any(|p| model.waits(p)) {
+        return Vec::new();
+    }
     // Decision 56: no new placement on a machine the leader does not know alive.
     let mut index = Index::build(snap, &model, |m| snap.placeable(m));
     let result = pass(snap, &model, &mut index, Some(digests));
@@ -615,6 +618,9 @@ pub fn lacks_room_reason(request: &Quantity, architectures: &[String]) -> String
 /// The same pass as [`schedule`], dry: every image counts as resolved.
 pub fn pending_for_room(snap: &ClusterSnapshot) -> Vec<PendingForRoom> {
     let model = Model::build(snap);
+    if !model.all_pods().any(|p| model.waits(p)) {
+        return Vec::new();
+    }
     let mut index = Index::build(snap, &model, MachineRecord::eligible);
     let result = pass(snap, &model, &mut index, None);
     result

@@ -681,7 +681,7 @@ impl StateReader {
                     &snap,
                     &app.app_id,
                     super::deploy::MAIN_POD,
-                    at_maximum.clone(),
+                    at_maximum,
                 );
                 if let Some(first) = unplaced.into_iter().next() {
                     app.message = Some(pending_reason(&first));
