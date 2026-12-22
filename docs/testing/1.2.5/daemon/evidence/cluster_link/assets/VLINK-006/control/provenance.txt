@@ -1,0 +1,15 @@
+# provenance of the binary that ran at .run/check, taken 2026-12-22T16:16:10Z
+## build log of the run meant as the check
+   Compiling nabedra-container-apps v1.2.5 (/home/dev/nca127/t-l6/.run/tree/daemon)
+    Finished `test` profile [optimized] target(s) in 1m 05s
+  Executable tests/vlink006.rs (/home/dev/nca127/target-125/debug/deps/vlink006-64053a28a44a784e)
+## sha256 of the run binary, then of the control build's binary
+23f53ec3b4c12793c582fc11fa102bea6f2da9e108b92f692b24ca877c844539
+23f53ec3b4c12793c582fc11fa102bea6f2da9e108b92f692b24ca877c844539
+## the binary in the shared target now
+23f53ec3b4c12793c582fc11fa102bea6f2da9e108b92f692b24ca877c844539  /home/dev/nca127/target-125/debug/deps/vlink006-64053a28a44a784e
+## library
+dba315858bc560a43bc973c3b249656fa9f1462879a7fc207bef1c62018fac59  /home/dev/nca127/target-125/debug/deps/libnabedra_container_apps-53e4d621e6ea9e11.rlib
+2026-12-22T16:01:04Z
+## times the path of a tree is found inside the library
+tree-control=348 tree=0
