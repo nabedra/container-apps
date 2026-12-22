@@ -17,9 +17,9 @@ python3 "$HERE/enroll.py" >"$OUT/enroll.log" 2>&1
 rc=$?
 echo "enroll exit $rc" >>"$OUT/uptime.txt"
 [ $rc -eq 0 ] || { tail -n 5 "$OUT/enroll.log"; exit $rc; }
-# A counted run starts below a 1-minute load of 12; after 30 minutes it starts anyway. A shake-out does not wait.
+# A counted run starts below a 1-minute load of 8; after 30 minutes it starts anyway. A shake-out does not wait.
 for _ in $([ -n "${SEEDS:-}" ] || seq 60); do
-    awk '{exit !($1 < 12)}' /proc/loadavg && break
+    awk '{exit !($1 < 8)}' /proc/loadavg && break
     sleep 30
 done
 echo "check start: $(uptime)" >>"$OUT/uptime.txt"

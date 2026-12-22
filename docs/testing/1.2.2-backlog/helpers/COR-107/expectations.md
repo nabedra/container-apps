@@ -54,12 +54,14 @@ not known in advance.
    - route: each `route.ready` has before it the `app.created` of its app (`w0`, `w1`) or the `app.updated` with the
      revision of the deploy that added the route (`w2`).
 6. Once at the end: the whole retained log read through all 5 nodes is identical, with strictly increasing ids.
+7. No pod has more than one `pod.started` in any of the 11 sequences (second attempt).
 
 ## Recorded, not required
 
 `app_id`, `machine_id` and `timestamp` equal in the 11 sequences; for each `scale=0` app the order created, first
 change, second change, deleted, with the revisions the deploys answered; `data.revision` of `app.*` events not
-decreasing along the log; how often each watch opened its stream.
+decreasing along the log; how often each watch opened its stream; how many pods have their `pod.ready` directly after
+their `pod.started` (the next id) with the same timestamp.
 
 ## Fixed rules of the harness
 
@@ -67,7 +69,25 @@ decreasing along the log; how often each watch opened its stream.
   redelivery (delivery is at least once) and is counted once; how many there were is reported.
 - The SDK watch never yields an id that is not above the last one it yielded. A repeated id therefore shows as a
   missing event in the watch.
-- A `503` that names no leader, a `504` or a broken connection: the request is sent again for up to 30 s, with the same
+- A `503`, a `504` or a broken connection: the request is sent again for up to 30 s, with the same
   `Idempotency-Key` for a write. Every such retry is counted and reported.
 - A wait that times out is written down and the seed goes on; row 2 then fails for that seed.
-- No bound in time is judged. A counted run starts when the 1-minute load is below 12, or after 30 minutes of waiting.
+- No bound in time is judged. A counted run starts when the 1-minute load is below 8, or after 30 minutes of waiting.
+
+## Second attempt: what changed in the check, fixed before its run
+
+The product of this run is `dffcb3e0`. A ready report that reaches the state before the pod's start receipt now commits
+`pod.started` itself, just before `pod.ready`, in the same entry, and the later receipt emits nothing
+(`daemon/src/state/worker_receipts.rs`, `first_start`). The two events of one pod may therefore carry the same timestamp
+and follow each other directly. Row 5 judges by position, so it assumed nothing else. No expectation is weaker.
+
+| Change | Reason |
+|---|---|
+| New required row 7: no pod has more than one `pod.started` | The fixed product documents exactly one `pod.started` for each start. Row 5 looks at the first `pod.started` of a pod only, so a second one, from the late receipt, would not have been seen |
+| New recorded row: `pod.ready` directly after `pod.started`, same timestamp | Shows how many pods were in the case the fix is about, or could have been |
+| Every `503` is sent again, not only one whose text names a leader | A `503 unavailable` means nothing was proposed, and the SDK sends such a request again. Other texts, such as a read barrier that timed out, come from the same elections |
+| The read of the event head and the two CLI status reads are sent again too | They were not, so one election would have ended the run with a traceback |
+| A counted run waits for a 1-minute load below 8, not 12 | The rule for this attempt |
+
+The node of a write and of the reads of pods and runs is fixed by the seed. The node of the log reads that the scenario
+polls while it waits is drawn without a seed, as in the first attempt.

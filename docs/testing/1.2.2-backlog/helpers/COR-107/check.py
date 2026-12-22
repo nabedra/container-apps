@@ -87,7 +87,7 @@ def docker(*args, **kw):
 
 # ------------------------------------------------------------------------------------------------ API
 def call(machine, method, path, body=None, idem=None):
-    """One request; sent again for up to 30 s after a 503 without a leader, a 504 or a broken connection."""
+    """One request; sent again for up to 30 s after a 503, a 504 or a broken connection, and every time counted."""
     end = time.monotonic() + 30
     while True:
         why = None
@@ -101,7 +101,7 @@ def call(machine, method, path, body=None, idem=None):
             data = r.read()
             c.close()
             js = json.loads(data) if data else None
-            if r.status == 504 or (r.status == 503 and "leader" in json.dumps(js).lower()):
+            if r.status in (503, 504):
                 why = f"{r.status} {json.dumps(js)[:160]}"
             else:
                 return r.status, js
@@ -114,14 +114,46 @@ def call(machine, method, path, body=None, idem=None):
         time.sleep(1)
 
 
+def again(machine, method, path, once):
+    """``once()`` until it gives ``(value, None)``; a ``(None, why)`` is counted and tried again for up to 30 s."""
+    end = time.monotonic() + 30
+    while True:
+        try:
+            value, why = once()
+        except (OSError, http.client.HTTPException, ValueError, RuntimeError, KeyError, TypeError) as e:
+            value, why = None, repr(e)[:160]
+        if why is None:
+            return value
+        with LOCK:
+            RETRIES.append(dict(machine=machine, method=method, path=path, why=why))
+        if time.monotonic() > end:
+            raise RuntimeError(f"{method} {path} through {machine}: {why} for 30 s")
+        time.sleep(1)
+
+
 def head(machine="m1"):
-    c = http.client.HTTPSConnection(live.ip_of(machine), live.ADMIN_PORT, context=CTX, timeout=30)
-    try:
-        c.request("GET", "/v3/events?follow=true", headers={"Authorization": "Bearer " + KEY, "X-NCA-API-Version": "3"})
-        r = c.getresponse()
-        return int(r.getheader("X-NCA-Event-Cursor"))
-    finally:
-        c.close()
+    def once():
+        c = http.client.HTTPSConnection(live.ip_of(machine), live.ADMIN_PORT, context=CTX, timeout=30)
+        try:
+            c.request("GET", "/v3/events?follow=true", headers={"Authorization": "Bearer " + KEY, "X-NCA-API-Version": "3"})
+            r = c.getresponse()
+            cursor = r.getheader("X-NCA-Event-Cursor")
+            if r.status != 200 or cursor is None:
+                return None, f"{r.status} {r.read()[:160]!r}"
+            return int(cursor), None
+        finally:
+            c.close()
+
+    return again(machine, "GET", "/v3/events?follow=true", once)
+
+
+def status(machine, *args, field):
+    """``nca <args>`` on the machine, once its answer holds ``field``."""
+    def once():
+        out = live.cli(machine, *args)
+        return (out, None) if isinstance(out, dict) and field in out else (None, str(out)[:160])
+
+    return again(machine, "CLI", "nca " + " ".join(args), once)
 
 
 def still_head():
@@ -442,6 +474,22 @@ def inversions(seq, seed):
     return found
 
 
+def pod_starts(seq):
+    """(pods with more than one pod.started, pods with exactly one, pods whose pod.ready directly follows their
+    pod.started with the same timestamp: the next id and the same millisecond)."""
+    starts, ready = collections.defaultdict(list), {}
+    for e in seq:
+        if e["type"] == "pod.started":
+            starts[e["data"].get("pod_id")].append(e)
+        elif e["type"] == "pod.ready":
+            ready.setdefault(e["data"].get("pod_id"), e)
+    more = sorted(p for p, v in starts.items() if len(v) > 1)
+    one = sum(1 for v in starts.values() if len(v) == 1)
+    together = sum(1 for p, v in starts.items() if p in ready and ready[p]["id"] == v[0]["id"] + 1
+                   and ready[p].get("timestamp") == v[0].get("timestamp"))
+    return more, one, together
+
+
 def client_order(seq, seed):
     bad = []
     for a in seed.fillers:
@@ -577,6 +625,12 @@ def run_seed(n, pool):
     inv = {name: inversions(seqs[name], seed) for name in READERS}
     expect(n, "0 cause-order inversions in each of the 11 sequences", not any(inv.values()),
            str({k: (len(v), v[:2]) for k, v in inv.items() if v} or "0 in all 11"))
+    starts = {name: pod_starts(seqs[name]) for name in READERS}
+    expect(n, "no pod has more than one pod.started in any of the 11 sequences", not any(v[0] for v in starts.values()),
+           str({k: (len(v[0]), v[0][:3]) for k, v in starts.items() if v[0]} or "none in all 11")
+           + f"; list-m1: {starts['list-m1'][1]} pods with exactly one, of {npods} scheduled")
+    expect(n, "INFO pods whose pod.ready directly follows their pod.started with the same timestamp", True,
+           f"list-m1: {starts['list-m1'][2]} of {npods}", info=True)
     full = {name: digest(seqs[name], full=True) for name in READERS}
     expect(n, "INFO app_id, machine_id and timestamp also equal in the 11 sequences", len(set(full.values())) == 1,
            str(sorted(k for k, v in full.items() if v != full["list-m1"])), info=True)
@@ -595,7 +649,9 @@ def run_seed(n, pool):
                types=dict(sorted(types.items())), requests=len(requests), redelivered=redelivered,
                signed=sum(1 for r in requests if r["signed"]), retries=RETRIES[retries0:],
                digests={k: digest(v) for k, v in seqs.items()}, counts={k: len(v) for k, v in seqs.items()},
-               monotonic=mono, inversions={k: len(v) for k, v in inv.items()}, differing=diffs, load_end=load())
+               monotonic=mono, inversions={k: len(v) for k, v in inv.items()}, differing=diffs, load_end=load(),
+               pods_started_twice=len(starts["list-m1"][0]), pods_started_once=starts["list-m1"][1],
+               ready_right_after_started=starts["list-m1"][2])
     say("SEED", seed=n, events=len(ref), pods=npods, runs=nruns, routes=nroutes, redelivered=redelivered,
         retries=len(raw["retries"]), differing=sorted(diffs), load=load(), seconds=raw["t"].get("read"))
     return raw, ref
@@ -603,16 +659,16 @@ def run_seed(n, pool):
 
 # ------------------------------------------------------------------------------------------------ main
 def role(m):
-    return live.cli(m, "status")["local"].get("role")
+    return status(m, "status", field="local")["local"].get("role")
 
 
 def main():
     seeds = [int(s) for s in ARGS.seed_list.split(",")] if ARGS.seed_list else list(range(1, ARGS.seeds + 1))
     started = time.time()
-    status = live.cli("m1", "cluster", "status")
+    cluster = status("m1", "cluster", "status", field="leader_id")
     roles = {m: role(m) for m in NODES}
-    leader0 = f"m{int(status['leader_id'], 16)}"
-    say("START", seeds=seeds, load=load(), roles=roles, leader_at_start=leader0, voter_ids=status["voter_ids"],
+    leader0 = f"m{int(cluster['leader_id'], 16)}"
+    say("START", seeds=seeds, load=load(), roles=roles, leader_at_start=leader0, voter_ids=cluster["voter_ids"],
         version=live.mx("m1", "nca", "--version").strip(),
         binary_sha256=live.mx("m1", "sha256sum", "/usr/local/bin/nca").split()[0])
     st, js = call("m1", "PUT", f"/v3/secrets/{SECRET}", {"value": secrets.token_hex(16)}, uuid.uuid4().hex)
@@ -640,8 +696,8 @@ def main():
            f"events={ {m: len(es) for m, es in whole.items()} } sha256={ {m: v[:16] for m, v in proj.items()} }")
     mono = {m: increasing(es) for m, es in whole.items()}
     expect(0, "the whole log has strictly increasing ids through each node", all(v == (0, 0, 0) for v in mono.values()), str(mono))
-    status = live.cli("m1", "cluster", "status")
-    leader1 = f"m{int(status['leader_id'], 16)}"
+    cluster = status("m1", "cluster", "status", field="leader_id")
+    leader1 = f"m{int(cluster['leader_id'], 16)}"
     with open(OUT / "digests.tsv", "w") as f:
         f.write("seed\treader\tevents\tsha256(id,type,data)\tnot_increasing\trepeated\tcursor_not_id\tinversions\n")
         for r in raws:
@@ -666,6 +722,9 @@ def main():
         retries=len(RETRIES), seeds_differing=[r["seed"] for r in raws if r["differing"]],
         seeds_not_increasing=[r["seed"] for r in raws if any(tuple(v) != (0, 0, 0) for v in r["monotonic"].values())],
         inversions_total=sum(sum(r["inversions"].values()) for r in raws), load_end=load(),
+        pods_started_twice=sum(r["pods_started_twice"] for r in raws),
+        pods_started_once=sum(r["pods_started_once"] for r in raws),
+        ready_right_after_started=sum(r["ready_right_after_started"] for r in raws),
         seconds=round(time.time() - started), required_rows=len(counted), failed_rows=len(bad))
     with open(OUT / "summary.json", "w") as f:
         json.dump(summary, f, indent=1, sort_keys=True)
