@@ -137,6 +137,7 @@ pki() {
     [ -f "$PKI/ca.crt" ] && return 0
     webpy pki "$PKI" --name "${WEB_HOST[web]}" --name "${WEB_HOST[web2]}" --name localhost \
         --ip "${WEB_IP[web]}" --ip "${WEB_IP[web2]}" --ip 127.0.0.1
+    chmod 644 "$PKI/ca.crt"
 }
 
 # ── machines ────────────────────────────────────────────────────────────────────────────────────
@@ -440,7 +441,11 @@ echo "links: $(ip -o link show | awk -F': ' '{print $2}' | sort | tr '\n' ' ')"
 MACHINE
 }
 
-listening() { mx "$1" ss -lntu </dev/null | awk 'NR > 1 { print $1, $5 }' | sort; }
+listening() { # protocol, address, process; the port of Docker's own resolver (127.0.0.11) is random
+    mx "$1" ss -lntup </dev/null | awk 'NR > 1 {
+        who = "-"; if (match($0, /"[^"]+"/)) who = substr($0, RSTART + 1, RLENGTH - 2)
+        sub(/^127\.0\.0\.11:.*/, "127.0.0.11:*", $5); print $1, $5, who }' | sort
+}
 
 databases() {
     mkdir -p "$2"

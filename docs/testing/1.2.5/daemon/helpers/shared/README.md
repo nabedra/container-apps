@@ -116,7 +116,7 @@ The log (`$FIX_WORK/web/web/calls.jsonl`, one line per call, written when it end
 | `stop()`, `start()` | VLINK-001 (1) "a stopped website"; VLINK-005 (3) "the website is stopped for 10 minutes" |
 | `cert("wrong_host")`, also `cert("untrusted")` | VLINK-001 (1) "a certificate for another host" |
 | `set(refuse_code=True)` | VLINK-001 (1) "a refused token" |
-| `set(check_delay_ms=20000)` | VLINK-001 (7) "`nca setup` is killed right after the cluster was created": the second check call (made by `POST /v3/links`) is held, which gives the time to kill the command once the cluster exists. The first check call, before the cluster, is late too |
+| `set(check_delay_ms=7000)` | VLINK-001 (7) "`nca setup` is killed right after the cluster was created": the check call of `POST /v3/links` is held, which gives the time to kill the command (`mx m1 pkill -f "nca setup"`) once the cluster exists. The first check call, before the cluster, is late too. Stay under 10 s: a check call gives up then |
 | `token()` twice on `web`, or `web2` | VLINK-001 (6) "`nca setup` with a token of a second website adds a second link" |
 | `probe_start` | VLINK-001 (4) "From the platform's host, connections to ports 80, 443 and 7400 of each machine fail throughout" |
 | `queue`, `queue_many` | VLINK-001 (2) "a `GET /v3/info` given to the cluster by the website"; VLINK-002 (1) to (5) |
@@ -138,6 +138,15 @@ The log (`$FIX_WORK/web/web/calls.jsonl`, one line per call, written when it end
 | `set(clock_offset_ms=600000)`, then `left_ms=30000` | VLINK-006 "with the cluster's clock 10 minutes behind the website's ... a deploy with 30 s left is carried out". Containers share the host's clock, so the website's clock is put ahead; only the difference is seen |
 | `set(clock_offset_ms=±3600000)` | VLINK-006 "The time is read against the platform's clock, not the cluster's" |
 | `result()["latency_ms"]`, `cluster.sh fw delay 25` | VLINK-007 "The time runs from the moment the website has the request to the arrival of its answer", "a delay of 25 ms each way" |
+
+Faults of machines, not of the website (VLINK-005):
+
+| Sentence | Command |
+|---|---|
+| (1) "`kill -9` of the daemon that calls the platform" | `cluster.sh daemon $(cluster.sh caller a) kill` |
+| (2) "that machine loses its network without closing a connection" | `cluster.sh isolate $(cluster.sh caller a)` |
+| (3) "the capture shows pauses between attempts of 1 s to 31 s" | `fw capture start`, `web.stop()`, ..., `fw flows`: `syn_times_to_platform` (SYNs to port 443, per machine) |
+| (5) "the three controllers are restarted at once" | `for m in m1 m2 m3; do bash $S/cluster.sh daemon $m restart & done; wait` |
 
 `arm` faults apply to the next `count` calls they fit, once each, in the order armed; `state()["hits"]` lists each with the ids of the requests or answers it hit, so "each of the three cut points was hit at least once" is counted there.
 
@@ -173,6 +182,23 @@ The cluster under test needs `allow_loopback_webhooks` and `extra_webhook_roots 
 
 `observe.sh OUTDIR [--since UNIX_SECONDS]`: per machine facts, listening sockets, containers, journal and audit lines; the events; the websites' logs. VLINK-001 (4) "the listening sockets of every machine are those of a cluster of the same build without a link": snapshot before the link and after, compare `mN.listening.txt`.
 
+## What was proven, and what the first tester after WP3 has to prove
+
+Proven on 2026-12-22 with the release build of `0b6d1b6d` (before WP3): the self-test on loopback and against the website in its container; `up` with 3 controllers and 1 worker; a deploy Ready and answering; `POST /v3/links` with a website token (`check` call in the log, `201`, listed) and with a refused code (`400`, nothing listed); five scopes; the firewall, probe, capture, delay (25 ms each way), the machine faults, the searches and a bare machine.
+
+Nothing calls the website with a key before WP3, so none of this has met the product: binding the key, `running` and `answers`, `via`, `feed`, hold mode, the armed faults, `caller` after a fail-over, and `cluster.sh setup --token`. The first tester after WP3 runs the worked example above before anything of its record and looks at these:
+
+1. `nca setup <token>` prints the admin key in the form `nca_v1.x.y` (`setup` takes it from the output into `api_key`) and the website's name and scope.
+2. `web.calls()`: two `check` calls (before the cluster, and in `POST /v3/links`), then `link` calls with a 43-character key; `has_code` true until the first `200` and false after it; `violations` empty (`web.state()`).
+3. `via(web, "a", "GET", "/v3/info")` answers `200` with the cluster's ID, and `GET /v3/links` says `connected`.
+4. One `web.feed` for a few seconds, then `feed_stop`: every fed id answered once (`count` 1).
+
+If the website refuses or misreads something the cluster sends, find out which side follows `plans/1.2.5` section 3 and `docs/api/v3.md`: `selftest.py` says what the website does, and a difference between the two texts and either side goes to the orchestrator.
+
+Choices made where section 3 says nothing: a `check` call is answered `{"name", "now", "requests": []}`; a check of a code that is already bound is `401`; `name` is in every answer; a request's `headers` is always there and `body` only when the request has one; a `body` given as text is sent as a JSON string. A call with the bound key may carry its code again (a lost answer).
+
+Do not run `selftest.py --control` against a website a cluster is linked to: the cluster's calls would take the armed faults. Use `web2` before anything is linked to it.
+
 ## Control builds
 
 A control is the build under test plus a patch, never an edit of an implementer's tree:
@@ -196,6 +222,10 @@ The ref must be pushed. `build` waits for `quiet` and queues behind one lock. Th
 - `up` moves an earlier run's `out`, `web` and `cap` to `$FIX_WORK/prev-*`, so token labels start new. Labels are unique per website until it is restarted.
 - A check call of a used code is `401`. So `setup` on a second bare machine with the same label fails at the check, as a real website would refuse it.
 - A link's code is bound to a key only once the loop's first call arrives. Before that, `check` calls of that code pass.
+- `listening` shows protocol, address and process. Containerd of each machine listens on a random loopback port (it differs after a restart), so compare two snapshots with that line's port left out. Docker's resolver shows as `127.0.0.11:*`.
+- The capture at the firewall sees only what passes between the two networks, not the traffic among the machines.
+- The daemon's calls carry `X-NCA-Daemon-Version` besides the headers of section 3 (seen on the `check` call).
+- `docker restart` of a website container loses its route to the cluster's network and its state. Use `web.stop()` / `web.start()` or `fw cut`.
 - `web.calls()` shows a held call only when it ends.
 - A stopped website refuses connections; `fw cut web` lets them time out. Which one a record means is yours to say in `EXPECTED.md`.
 - `isolate` of a controller also cuts it from the platform. `cut` does not.

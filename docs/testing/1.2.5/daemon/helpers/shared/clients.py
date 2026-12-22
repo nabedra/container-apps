@@ -238,7 +238,7 @@ def flows(lines, inside, platform):
         entry = out[side].setdefault(f"{src} > {dst}:{dport}", {"syn": 0, "accepted": 0})
         entry["syn"] += 1
         entry["accepted"] += flow in accepted
-        if side == "from_inside" and dst in platform:
+        if side == "from_inside" and dst in platform and dport == "443":
             times.setdefault(src, []).append(at)
     out["inside_to_other_than_platform"] = sorted(
         key for key in out["from_inside"]

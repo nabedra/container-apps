@@ -367,32 +367,34 @@ class Site:
         self.probe_stop()
         stop, seen = threading.Event(), {}
 
-        def run():
+        def run(target, entry):
+            host, port = target.rsplit(":", 1)
             while not stop.is_set():
-                for target in targets:
-                    host, port = target.rsplit(":", 1)
-                    entry = seen.setdefault(target, {"connected": 0, "refused": 0, "timeout": 0, "other": {}})
-                    try:
-                        socket.create_connection((host, int(port)), timeout=timeout).close()
-                        entry["connected"] += 1
-                    except ConnectionRefusedError:
-                        entry["refused"] += 1
-                    except TimeoutError:
-                        entry["timeout"] += 1
-                    except OSError as error:
-                        entry["other"][str(error)] = entry["other"].get(str(error), 0) + 1
+                try:
+                    socket.create_connection((host, int(port)), timeout=timeout).close()
+                    entry["connected"] += 1
+                except ConnectionRefusedError:
+                    entry["refused"] += 1
+                except TimeoutError:
+                    entry["timeout"] += 1
+                except OSError as error:
+                    entry["other"][str(error)] = entry["other"].get(str(error), 0) + 1
                 stop.wait(interval)
 
-        thread = threading.Thread(target=run, daemon=True)
-        thread.start()
-        self.probing = (stop, thread, seen, now_ms())
+        threads = []
+        for target in targets:      # one thread each: a dropped one must not slow the others
+            seen[target] = {"connected": 0, "refused": 0, "timeout": 0, "other": {}}
+            threads.append(threading.Thread(target=run, args=(target, seen[target]), daemon=True))
+            threads[-1].start()
+        self.probing = (stop, threads, seen, now_ms())
 
     def probe_stop(self):
         if not self.probing:
             return None
-        stop, thread, seen, started = self.probing
+        stop, threads, seen, started = self.probing
         stop.set()
-        thread.join(30)
+        for thread in threads:
+            thread.join(30)
         self.probing = None
         return {"from_ms": started, "to_ms": now_ms(), "targets": seen}
 
