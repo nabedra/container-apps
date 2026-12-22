@@ -1,0 +1,8 @@
+6.8.0-155-generic
+Ubuntu 24.04.5 LTS
+Docker 29.1.3 API 1.52
+wireguard: /lib/modules/6.8.0-155-generic/kernel/drivers/net/wireguard/wireguard.ko.zst
+br_netfilter: /lib/modules/6.8.0-155-generic/kernel/net/bridge/br_netfilter.ko.zst
+nf_tables: /lib/modules/6.8.0-155-generic/kernel/net/netfilter/nf_tables.ko.zst
+none of the three is built in
+no nca on the golden disk
