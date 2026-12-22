@@ -110,7 +110,8 @@ for entry in lines(R / "source-access.log"):
     if entry.get("phase") == "end" and entry.get("path", "").endswith("nca-linux-amd64"):
         m = "m%d" % (int(entry["client"].rsplit(".", 1)[1]) - 10)
         downloads.setdefault(m, []).append(
-            {"end_after_start_s": rel(entry["t"]), "bytes": entry["sent"], "complete": entry["complete"]})
+            {"end_after_start_s": rel(entry["t"]), "bytes": entry["sent"], "complete": entry["complete"],
+             "seconds": entry.get("seconds")})
 
 # ── status polls and events ─────────────────────────────────────────────────────────────────
 timeline = lines(R / "timeline.jsonl")
@@ -239,8 +240,32 @@ result["end_status"]["machines"] = {names.get(r["machine_id"]): [r["version"], r
                                     for r in last.get("machines", [])}
 result["downloads"] = downloads
 result["daemon_starts_after_start"] = {
-    m: sum("daemon started" in line and t > start for t, line in journal(m)) for m in machines}
+    m: sum("nca daemon started" in line and t > start for t, line in journal(m)) for m in machines}
 result["polls"] = {"sent": len(polls), "failed": len(polls) - len(ok)}
+sends = sorted(r["wall"] for r in lines(R / "route.jsonl"))
+result["requests"]["largest_gap_between_sends_s"] = round(max((b - a for a, b in zip(sends, sends[1:])), default=0), 3)
+result["requests"]["sent_from_to_after_start_s"] = [rel(sends[0]), rel(sends[-1])] if sends else None
+
+# ── records the sentences rest on ───────────────────────────────────────────────────────────
+points = {"a": ["after_kill", "back"], "b": ["after_kill", "back"], "c": ["after_kill", "back"],
+          "d": ["after_kill", "back"], "e": ["stopped", "back"], "f": ["after_kill", "back"],
+          "control": ["after_kill"]}[sc]
+missing = [f"{p}_installed_sha" for p in points if not kill.get(f"{p}_installed_sha")]
+missing += [f"sampler {m}" for m in machines if not history[m]]
+missing += [f"end {m}" for m in machines if not final[m].get("final_installed_sha")]
+result["missing_records"] = missing
+
+# ── runs one complete binary and rejoins ────────────────────────────────────────────────────
+end_exe = {m: label(final[m].get("final_exe_sha")) for m in machines}
+last_rows = ok[-1].get("machines", []) if ok else []
+killed_row = next((m for m in last_rows if names.get(m["id"]) == killed), {})
+result["rejoined"] = {"killed_machine_daemon_runs": label(kill.get("back_exe_sha")), "end_daemons_run": end_exe,
+                      "killed_machine_last_poll": {k: killed_row.get(k) for k in
+                                                   ("role", "raft_role", "state", "daemon_version")}}
+if sc == "f":
+    before = [p for p in ok if p["wall"] <= kill_t]
+    rows = before[-1]["update"]["machines"] if before else []
+    result["mover_state_at_kill"] = next((r["state"] for r in rows if names.get(r["machine_id"]) == mover), None)
 again = {m: [d for i, d in enumerate(ds) if any(x["complete"] for x in ds[:i])] for m, ds in downloads.items()}
 result["downloaded_again_after_whole"] = {m: v for m, v in again.items() if v}
 
@@ -259,6 +284,13 @@ if sc != "control":
     if sc == "f":
         s["8_new_leader_no_repeat"] = (result.get("new_leader") is not None and s["6_events"]
                                        and not result["downloaded_again_after_whole"])
+    s["9_runs_A_or_B_and_rejoined"] = (
+        kill.get("back_exe_sha") in allowed
+        and all(final[m].get("final_exe_sha") == b_sha for m in machines)
+        and killed_row.get("state") == "active"
+        and (killed_row.get("role") != "controller" or killed_row.get("raft_role") in ("leader", "follower")))
+    if missing:
+        s["1_one_complete_binary"] = None if s["1_one_complete_binary"] else False
     result["sentences"] = s
 else:
     result["sentences"] = {"1_one_complete_binary": not bad_seen and not bad_history, "2_nca_version_runs": version_ok}

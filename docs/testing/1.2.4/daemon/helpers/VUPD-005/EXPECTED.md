@@ -52,3 +52,13 @@ Reported beside these, not judged: `update.machine_failed` and `update.stopped` 
 ## The control
 
 Scenario (a) on `A-inplace` (release A plus `inplace.patch`). The check is the same code. Expected: after the kill the installed path holds a file whose SHA-256 is neither the plain A, nor `A-inplace`, nor B, and the check reports sentence 1 as false. The machine is watched for 150 s after the kill and the state at the end is recorded. If the installed file is A or B after the kill, the control failed: the check could not tell an in-place write from a swap.
+
+## Added at the take-over, before the counted run
+
+The first tester of this record was cut off. Its clone held outputs of (a), (d), (e) and (f); (b), (c) and the control had not run. None of those outputs is evidence: the check starts again from (a). The additions below were written after those outputs existed. They only add conditions; nothing above is changed.
+
+9. **Runs one complete binary and rejoins** (specification: "comes back running one complete binary, the old or the new one, never a partial file, and rejoins the cluster"), in every scenario: the executable of the killed machine's daemon process (`/proc/<pid>/exe`), read when it is back, has the SHA-256 of A or B; at the end the daemon on each of the 4 machines runs B; and the last status poll lists the killed machine `active`, with raft role `leader` or `follower` if it is a controller.
+
+A sentence is **not observed**, not true, when a record it rests on is missing: the installed-path SHA-256 at each point of the scenario, at least one sampler line for each of the 4 machines, and the end record of each of the 4 machines.
+
+Reported, not judged: seconds each download took (source log), the largest gap between two requests sent, the moving machine's state at the kill in (f). A daemon start is counted by its `nca daemon started` line (each start also logs `daemon started machine=...`).
