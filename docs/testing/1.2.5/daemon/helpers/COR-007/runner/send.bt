@@ -1,0 +1,58 @@
+// Every TCP connect and every UDP, raw and packet send on the host, with whether the process is
+// `nca` or a descendant of one (@fam). COR-007, S13.
+// E <ns> <tgid> <fam 0|1> <process> <thread> <proto> <address> <port>   (tab separated)
+BEGIN { printf("READY\n"); }
+
+tracepoint:sched:sched_process_exec /comm == "nca"/ { @fam[(uint64)pid] = 1; }
+tracepoint:sched:sched_process_fork /@fam[(uint64)pid]/ { @fam[(uint64)args->child_pid] = 1; }
+
+kprobe:tcp_connect
+{
+  $sk = (struct sock *)arg0;
+  $port = bswap($sk->__sk_common.skc_dport);
+  if ($sk->__sk_common.skc_family == 2) {
+    printf("E\t%lld\t%d\t%d\t%s\t%s\ttcp\t%s\t%d\n", nsecs, pid, @fam[(uint64)pid], curtask->group_leader->comm,
+           comm, ntop($sk->__sk_common.skc_daddr), $port);
+  } else {
+    printf("E\t%lld\t%d\t%d\t%s\t%s\ttcp\t%s\t%d\n", nsecs, pid, @fam[(uint64)pid], curtask->group_leader->comm,
+           comm, ntop(10, $sk->__sk_common.skc_v6_daddr.in6_u.u6_addr8), $port);
+  }
+}
+
+kprobe:udp_sendmsg,
+kprobe:raw_sendmsg,
+kprobe:ping_v4_sendmsg
+{
+  $sk = (struct sock *)arg0;
+  $msg = (struct msghdr *)arg1;
+  $to = (struct sockaddr_in *)$msg->msg_name;
+  if ((uint64)$msg->msg_name != 0) {
+    printf("E\t%lld\t%d\t%d\t%s\t%s\t%s\t%s\t%d\n", nsecs, pid, @fam[(uint64)pid], curtask->group_leader->comm,
+           comm, probe, ntop($to->sin_addr.s_addr), bswap($to->sin_port));
+  } else {
+    printf("E\t%lld\t%d\t%d\t%s\t%s\t%s\t%s\t%d\n", nsecs, pid, @fam[(uint64)pid], curtask->group_leader->comm,
+           comm, probe, ntop($sk->__sk_common.skc_daddr), bswap($sk->__sk_common.skc_dport));
+  }
+}
+
+kprobe:udpv6_sendmsg,
+kprobe:rawv6_sendmsg
+{
+  $sk = (struct sock *)arg0;
+  $msg = (struct msghdr *)arg1;
+  $to = (struct sockaddr_in6 *)$msg->msg_name;
+  if ((uint64)$msg->msg_name != 0) {
+    printf("E\t%lld\t%d\t%d\t%s\t%s\t%s\t%s\t%d\n", nsecs, pid, @fam[(uint64)pid], curtask->group_leader->comm,
+           comm, probe, ntop(10, $to->sin6_addr.in6_u.u6_addr8), bswap($to->sin6_port));
+  } else {
+    printf("E\t%lld\t%d\t%d\t%s\t%s\t%s\t%s\t%d\n", nsecs, pid, @fam[(uint64)pid], curtask->group_leader->comm,
+           comm, probe, ntop(10, $sk->__sk_common.skc_v6_daddr.in6_u.u6_addr8), bswap($sk->__sk_common.skc_dport));
+  }
+}
+
+kprobe:packet_sendmsg
+{
+  printf("E\t%lld\t%d\t%d\t%s\t%s\tpacket\t-\t0\n", nsecs, pid, @fam[(uint64)pid], curtask->group_leader->comm, comm);
+}
+
+END { clear(@fam); }
