@@ -138,6 +138,37 @@ def wait_formed(timeout=300):
     raise RuntimeError("the cluster did not form")
 
 
+def pods_on():
+    machines = direct.json("GET", "/v3/machines", timeout=10)["items"]
+    by_id = {m["id"]: machine_of_ip(m["address"].rsplit(":", 1)[0]) for m in machines}
+    answer = direct.request("GET", "/v3/apps/web/pods", timeout=10)
+    pods = (answer["json"] or {}).get("items") or [] if answer["status"] == 200 else []
+    return sorted(by_id.get(p["machine_id"]) for p in pods if p["ready"])
+
+
+def deploy_on_both_workers():
+    """The precondition of EXPECTED.md: one pod of `web` on each worker. A machine that has just joined takes
+    no pod until the leader knows it alive, so an app that landed on one worker is deleted and deployed again."""
+    deploys = []
+    for attempt in range(4):
+        where = pods_on()
+        if where == ["m4", "m5"]:
+            return deploys
+        if where:
+            direct.request("DELETE", "/v3/apps/web")
+            while direct.request("GET", "/v3/apps/web")["status"] != 404:
+                time.sleep(2)
+            time.sleep(30)
+        say("deploy web: 2 pods on the workers, attempt", attempt + 1)
+        done = direct.json("POST", "/v3/deploy", deploy(app("web", scale=2, domain="web.test",
+                                                            requires={"pool": "app"})))
+        ready = wait_ready(lambda m, p: direct.request(m, p), done["id"], timeout=180)
+        deploys.append({"state": ready["json"]["state"], "pods_on": pods_on()})
+    if pods_on() != ["m4", "m5"]:
+        raise RuntimeError(f"precondition: web is not on both workers: {deploys}")
+    return deploys
+
+
 def wait_healthy(timeout=300):
     began, last = now(), None
     while now() - began < timeout:
@@ -433,11 +464,7 @@ def main():
     BASE["full"] = len(only) > 1
 
     RESULTS["formed_after_s"] = wait_formed()
-    say("deploy web: 2 pods on the workers")
-    done = direct.json("POST", "/v3/deploy", deploy(app("web", scale=2, domain="web.test",
-                                                        requires={"pool": "app"})))
-    ready = wait_ready(lambda m, p: direct.request(m, p), done["id"], timeout=180)
-    RESULTS["deploy"] = ready["json"]["state"]
+    RESULTS["deploys"] = deploy_on_both_workers()
     RESULTS["nca_version"] = cluster("mx", "m1", "nca", "version").strip()
     with open(os.path.join(WORK, "candidate.sha256")) as f:
         RESULTS["binary_sha256"] = f.read().split()[0]

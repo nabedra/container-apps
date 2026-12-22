@@ -20,12 +20,17 @@ uptime
 ~/nca127/bin/quiet wait
 python3 -I "$S/selftest.py" | tail -1
 trap 'bash "$S/cluster.sh" down || true' EXIT
-bash "$S/cluster.sh" machines 5 --binary "$binary"
-bash "$S/cluster.sh" setup m1 --token a
-bash "$S/cluster.sh" join m2 --role controller
-bash "$S/cluster.sh" join m3 --role controller
-bash "$S/cluster.sh" join m4 --role worker --label pool=app -- --ingress
-bash "$S/cluster.sh" join m5 --role worker --label pool=app -- --ingress
+# REUSE=1: the cluster is already up (by an earlier run of this script that injected no fault).
+if [ -z "${REUSE:-}" ]; then
+    bash "$S/cluster.sh" machines 5 --binary "$binary"
+    bash "$S/cluster.sh" setup m1 --token a
+    bash "$S/cluster.sh" join m2 --role controller
+    bash "$S/cluster.sh" join m3 --role controller
+    bash "$S/cluster.sh" join m4 --role worker --label pool=app -- --ingress
+    bash "$S/cluster.sh" join m5 --role worker --label pool=app -- --ingress
+else
+    cmp "$binary" "$FIX_WORK/nca"
+fi
 eval "$(bash "$S/cluster.sh" env)"
 rc=0
 python3 "$HERE/check.py" --out "$out" --only "$only" || rc=$?
