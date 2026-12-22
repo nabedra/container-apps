@@ -72,7 +72,7 @@ fn not_root() -> Error {
     Error::forbidden("this command must run as root (sudo)")
 }
 
-fn require_root() -> Result<()> {
+pub(crate) fn require_root() -> Result<()> {
     // SAFETY: geteuid has no preconditions and cannot fail.
     if unsafe { libc::geteuid() } != 0 {
         return Err(not_root());
@@ -210,7 +210,6 @@ pub(crate) async fn install_async(enrolment: bool) -> Result<()> {
 }
 
 pub(crate) fn start() -> Result<()> {
-    require_root()?;
     systemctl(&["start", UNIT_NAME])
 }
 

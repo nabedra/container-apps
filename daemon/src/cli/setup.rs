@@ -33,6 +33,8 @@ impl Found {
                 cluster: status_cluster(&status),
             });
         }
+        // From here on the command reads and changes what only root may.
+        install::require_root()?;
         // When this can't be read, the daemon that is started next knows it.
         let cluster = install::node_config()
             .ok()
@@ -207,11 +209,14 @@ fn undo(added: install::Added, cfg: &NodeConfig, mut why: Error) -> Error {
             Ok(()) => format!("this machine is in {cluster} all the same and its daemon runs"),
             Err(e) => format!("this machine is in {cluster} all the same: {}", e.message),
         },
-        Err(e) => format!(
-            "what this command added stays, because it could not be read whether this machine \
+        Err(e) => {
+            let _ = install::start();
+            format!(
+                "what this command added stays, because it could not be read whether this machine \
              is in a cluster now ({})",
-            e.message
-        ),
+                e.message
+            )
+        }
     };
     why.message.push_str("; ");
     why.message.push_str(&kept);
