@@ -12,6 +12,7 @@
 
 pub mod dns;
 pub mod meter;
+pub mod netlink;
 pub mod overlay;
 pub mod policy;
 mod ports;
