@@ -525,6 +525,17 @@ impl RaftHandle {
                 {
                     return Err(Error::conflict("cluster webhook protocol is inactive"));
                 }
+                // 1.2.5: an older daemon can neither apply nor store these (`state::links`).
+                Command::PutLink { .. }
+                | Command::SetLinkState { .. }
+                | Command::RemoveLink { .. } => {
+                    if let Some(old) = self.inner.store.reader().links_unknown_to()? {
+                        return Err(Error::unavailable(format!(
+                            "a machine of this cluster runs nca {old}, which does not know \
+                             cluster links; try again when every machine is updated"
+                        )));
+                    }
+                }
                 _ => {}
             }
         }
@@ -2225,6 +2236,11 @@ impl RaftHandle {
                 }
                 Command::ScalePodBounded { .. } => {
                     return Err(Error::forbidden("guarded scale is selected by the leader"));
+                }
+                Command::SetLinkState { .. } => {
+                    return Err(Error::forbidden(
+                        "a link's state is set by the leader that calls its website",
+                    ));
                 }
                 Command::WebhookProtocol { action }
                     if !matches!(action, WebhookCommand::Activate { .. }) =>

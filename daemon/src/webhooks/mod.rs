@@ -146,7 +146,7 @@ async fn delivery_response(
             .map_err(|_| Error::unavailable("webhook host lookup timed out"))?
             .map_err(|e| Error::unavailable(format!("webhook host lookup: {e}")))?;
     let addr = match targets {
-        Some(targets) => target::pick(targets, &host, resolved)?,
+        Some(targets) => target::pick(targets, Receiver::Webhook, &host, resolved)?,
         None => resolved
             .next()
             .ok_or_else(|| Error::unavailable("webhook host has no address"))?,
@@ -285,17 +285,113 @@ pub(crate) async fn post_signed(
     body: Vec<u8>,
     headers: &[(&str, &str)],
 ) -> Result<u16> {
+    let request = Post {
+        to: Receiver::Webhook,
+        url,
+        secret,
+        body,
+        headers,
+        timeout: cfg.webhook_timeout,
+    };
+    Ok(post(cfg, targets, request).await?.status().as_u16())
+}
+
+/// The largest answer [`post_json`] reads.
+const JSON_ANSWER_LIMIT: usize = 8 << 20;
+
+/// (1.2.5) One HTTPS `POST` of `body` (JSON) to the website of a cluster link, under the same
+/// target policy, trust roots and connector as [`post_signed`]: the answer's status and body
+/// (at most 8 MiB). `bearer` is the link's key; without one no `Authorization` is sent.
+/// `timeout` bounds the whole exchange, so it includes the time the website holds the call.
+/// Redirects are not followed: a 3xx is just a status, and the key goes to no other host.
+/// Errors name the host or the address, never the path, the query, the key or the body.
+pub(crate) async fn post_json(
+    cfg: &crate::NodeConfig,
+    targets: &crate::v2::validate::webhook::TargetPolicy,
+    url: &str,
+    bearer: Option<&str>,
+    body: Vec<u8>,
+    timeout: Duration,
+) -> Result<(u16, Bytes)> {
+    use http_body_util::{BodyExt, Limited};
+    let started = Instant::now();
+    let authorization = bearer.map(|key| format!("Bearer {key}"));
+    let headers: Vec<(&str, &str)> = authorization
+        .iter()
+        .map(|value| ("authorization", value.as_str()))
+        .collect();
+    let request = Post {
+        to: Receiver::Website,
+        url,
+        secret: None,
+        body,
+        headers: &headers,
+        timeout,
+    };
+    let response = post(cfg, targets, request).await?;
+    let status = response.status().as_u16();
+    let answer = tokio::time::timeout(
+        timeout.saturating_sub(started.elapsed()),
+        Limited::new(response.into_body(), JSON_ANSWER_LIMIT).collect(),
+    )
+    .await
+    .map_err(|_| Error::unavailable(format!("the answer did not end within {timeout:?}")))?
+    .map_err(|e| Error::unavailable(format!("the answer could not be read: {e}")))?;
+    Ok((status, answer.to_bytes()))
+}
+
+/// Who a request goes to, as its errors name it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Receiver {
+    Webhook,
+    /// (1.2.5) The website of a cluster link.
+    Website,
+}
+
+impl std::fmt::Display for Receiver {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Receiver::Webhook => "webhook",
+            Receiver::Website => "website",
+        })
+    }
+}
+
+/// The request of [`post_signed`] and [`post_json`].
+struct Post<'a> {
+    to: Receiver,
+    url: &'a str,
+    secret: Option<&'a [u8]>,
+    body: Vec<u8>,
+    headers: &'a [(&'a str, &'a str)],
+    timeout: Duration,
+}
+
+/// Sends `request`: the response once its head arrived, within its timeout.
+async fn post(
+    cfg: &crate::NodeConfig,
+    targets: &crate::v2::validate::webhook::TargetPolicy,
+    request: Post<'_>,
+) -> Result<axum::http::Response<hyper::body::Incoming>> {
+    let Post {
+        to,
+        url,
+        secret,
+        body,
+        headers,
+        timeout,
+    } = request;
     let uri: axum::http::Uri = url
         .parse()
-        .map_err(|_| Error::invalid("webhook url is not a URL"))?;
+        .map_err(|_| Error::invalid(format!("{to} url is not a URL")))?;
     if uri.scheme_str() != Some("https") {
-        return Err(Error::invalid(
-            "cluster webhooks are HTTPS only; the url must start with https://",
-        ));
+        return Err(Error::invalid(format!(
+            "a cluster {to} is HTTPS only; the url must start with https://"
+        )));
     }
     let host = uri
         .host()
-        .ok_or_else(|| Error::invalid("webhook url has no host"))?
+        .ok_or_else(|| Error::invalid(format!("{to} url has no host")))?
         .trim_start_matches('[')
         .trim_end_matches(']')
         .to_string();
@@ -311,15 +407,14 @@ pub(crate) async fn post_signed(
         None => host.clone(),
     };
     let name = rustls::pki_types::ServerName::try_from(host.clone())
-        .map_err(|_| Error::invalid("webhook host is not a valid TLS name"))?;
+        .map_err(|_| Error::invalid(format!("{to} host is not a valid TLS name")))?;
     let tls = cluster_tls(&cfg.extra_webhook_roots)?;
-    let timeout = cfg.webhook_timeout;
     let started = Instant::now();
     let resolved = tokio::time::timeout(timeout, tokio::net::lookup_host((host.as_str(), port)))
         .await
-        .map_err(|_| Error::unavailable("webhook host lookup timed out"))?
-        .map_err(|e| Error::unavailable(format!("webhook host lookup failed: {e}")))?;
-    let addr = target::pick(targets, &host, resolved)?;
+        .map_err(|_| Error::unavailable(format!("{to} host lookup timed out")))?
+        .map_err(|e| Error::unavailable(format!("{to} host lookup failed: {e}")))?;
+    let addr = target::pick(targets, to, &host, resolved)?;
     let mut b = axum::http::Request::builder()
         .method("POST")
         .uri(path)
@@ -334,15 +429,14 @@ pub(crate) async fn post_signed(
     }
     let req = b
         .body(http_body_util::Full::new(Bytes::from(body)))
-        .map_err(|e| Error::invalid(format!("webhook request: {e}")))?;
+        .map_err(|e| Error::invalid(format!("{to} request: {e}")))?;
     let left = timeout.saturating_sub(started.elapsed());
-    let response = tokio::time::timeout(
+    tokio::time::timeout(
         left,
         crate::api::http::send(addr, Some((tls, name)), req, left),
     )
     .await
-    .map_err(|_| Error::unavailable(format!("{addr} did not answer within {timeout:?}")))??;
-    Ok(response.status().as_u16())
+    .map_err(|_| Error::unavailable(format!("{addr} did not answer within {timeout:?}")))?
 }
 
 /// The `webhook.test` event of `:test` (v2.md §12.2): never committed, so its `id` and

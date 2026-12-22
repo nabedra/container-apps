@@ -709,6 +709,47 @@ pub enum Command {
         key: String,
         value: String,
     },
+    // 1.2.5 cluster links (`state/links.rs`). A daemon before 1.2.5 cannot decode them, so
+    // `raft::write_entry_at` proposes none while one may be in the cluster.
+    /// Adds a link and its token row. Answers [`Outcome::Applied`]: `false` when a link of the
+    /// same `code_hash` exists, and then nothing changed.
+    PutLink {
+        /// `link_<12 hex>`.
+        id: String,
+        url: String,
+        name: Option<String>,
+        /// SHA-256 (`link::token::LinkToken::code_hash`).
+        #[serde(with = "hex_bytes")]
+        code_hash: Vec<u8>,
+        /// Sealed with the cluster data key.
+        #[serde(with = "hex_bytes")]
+        code: Vec<u8>,
+        /// Sealed with the cluster data key.
+        #[serde(with = "hex_bytes")]
+        key: Vec<u8>,
+        /// The hash of the token row: 32 random bytes that are the digest of nothing.
+        #[serde(with = "hex_bytes")]
+        token_hash: Vec<u8>,
+        scope: String,
+        /// The workloads of a `deploy` link.
+        workloads: Vec<String>,
+    },
+    /// What the leader learnt from a link's website; proposed by the leader only. Answers
+    /// [`Outcome::Applied`]: `false` when the link is gone.
+    SetLinkState {
+        id: String,
+        state: LinkState,
+        /// Why it is failing.
+        reason: Option<String>,
+        /// `None` keeps the time that is there.
+        last_answer_at: Option<Millis>,
+        /// The website accepted the link's key: the code is forgotten.
+        connected: bool,
+    },
+    /// Removes a link and its token row. Answers [`Outcome::Applied`]: whether there was one.
+    RemoveLink {
+        id: String,
+    },
     /// Several independent commands in one log entry (a scheduler pass's placements, one
     /// status report): `apply` runs and checks each exactly as if it were its own entry, in
     /// order, and a rejected one changes nothing while the others still apply. Answers
@@ -773,6 +814,34 @@ impl fmt::Debug for TokenV2 {
 pub enum TokenState {
     Active,
     Inactive,
+}
+
+/// (1.2.5) Where a cluster link stands.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LinkState {
+    /// The website has not accepted the link's key yet.
+    Connecting,
+    /// The last call was answered.
+    Connected,
+    /// The last call failed; the reason says how.
+    Failing,
+}
+
+impl LinkState {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            LinkState::Connecting => "connecting",
+            LinkState::Connected => "connected",
+            LinkState::Failing => "failing",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<LinkState> {
+        [Self::Connecting, Self::Connected, Self::Failing]
+            .into_iter()
+            .find(|state| state.as_str() == s)
+    }
 }
 
 // extend here: P5

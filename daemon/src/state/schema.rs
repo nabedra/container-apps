@@ -428,6 +428,16 @@ CREATE TABLE IF NOT EXISTS certificate (
     key BLOB NOT NULL,                                       -- PKCS#8 PEM sealed with the data key
     warned INTEGER                                           -- smallest day threshold already announced
 );
+-- (1.2.5) Cluster links (`state/links.rs`).
+CREATE TABLE IF NOT EXISTS link (
+    id TEXT PRIMARY KEY,                                     -- link_<12 hex>, also the id of its token row
+    url TEXT NOT NULL, name TEXT,                            -- the website, and its name for this cluster
+    code_hash BLOB NOT NULL UNIQUE,                          -- the same token again is the same link
+    code BLOB,                                               -- sealed with the data key; NULL once connected
+    key BLOB NOT NULL,                                       -- sealed; 32 random bytes made by the cluster
+    state TEXT NOT NULL,                                     -- connecting | connected | failing
+    reason TEXT, last_answer_at INTEGER, created_at INTEGER NOT NULL
+);
 ";
 
 /// Every machine, never replicated: identity, cached view, daemon-local events and
