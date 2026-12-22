@@ -146,3 +146,11 @@ Negative control (part L and seed 1):
 
     ~/nca123/bin/mutant docs/testing/1.2.2-backlog/helpers/EDGE-022/count-cpu-memory-only.patch ~/nca123/rel/mut-EDGE-022 be1fcf99
     NCA_BIN=~/nca123/rel/mut-EDGE-022 CHECK_ARGS="--seeds 1" bash docs/testing/1.2.2-backlog/helpers/EDGE-022/run.sh OUT_DIR
+
+## Verdict
+
+PASS, first attempt, with one reading (see Readings settled later): the app reserves 0.001 CPU and sets `max_cpu=0.01`. In 50 of 50 seeds the first pod that stays pending is the sixteenth: 15 are placed, five on each machine, on the five addresses of each /29 block that are not the network, broadcast or gateway address, all 15 distinct, and each machine still has 1.745 cores and 2.4 GB free. At a scale of 14 none is pending, and the rolling update becomes ready in 50 of 50 seeds with each of the 700 surge pods on an address that was free when it was committed. 24,658 samples show no address held twice and none of the three reserved addresses. The live part reads the same from Docker's network inspection; with the cluster full, the surge pod of an update and the runs of a scheduled and an event job stay pending and start once an address is free. The control that counts only CPU and memory places the sixteenth pod, the API lists two pods on one address and the start fails with `no available addresses on this pool`: 16 checks fail.
+
+The take-over: a login that expired stopped the first tester after seed 43, and the laptop's Linux system shut down later, so seeds 44 to 50 ran on a second cluster. Seed 44 was cut and ran again from its start; nothing with a complete result ran twice. For seeds 29 to 43 the note has each seed's observations and its "0 failing checks" line, not the list of checks.
+
+Named: a defect outside this record's guarantee. The API accepts `reserved_cpu=0.001` with no `max_cpu`, and the pod then fails to start with `cpu.max: invalid argument`, because the cap that defaults to the reservation is below the kernel's minimum (`daemon/src/docker.rs:1475`); the failed pod keeps its address. The machines are Docker machines, not VMs. The control passes the two job-run checks, which read the run's state and not its machine.
