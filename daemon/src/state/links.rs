@@ -11,7 +11,7 @@
 //! **Older daemons.** A daemon before [`SINCE`] can decode none of the three commands: as a
 //! follower it refuses the entry and everything after it, and with the entry in its own log it
 //! does not start again. So the leader proposes none of them while such a daemon may be in the
-//! cluster ([`StateReader::links_unknown_to`], asked in `raft::write_entry_at`, which every
+//! cluster ([`StateReader::older_daemon`], asked in `raft::write_entry_at`, which every
 //! proposal passes).
 
 use super::apply::Ctx;
@@ -20,12 +20,11 @@ use crate::error::{Error, Result};
 use crate::types::*;
 use crate::v2::wire::Scope;
 use rusqlite::{Connection, OptionalExtension, Row, params};
-use std::cmp::Ordering;
 
 /// What the id of a link, and of its token row, starts with.
 pub const ID_PREFIX: &str = "link_";
 /// The first version whose daemons know the link commands.
-const SINCE: &str = "1.2.5";
+pub const SINCE: &str = "1.2.5";
 
 /// One link, its secrets sealed with the cluster data key.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -229,20 +228,5 @@ impl StateReader {
                 next_page_token,
             })
         })
-    }
-
-    /// A version that a daemon of this cluster may run now and that does not know the link
-    /// commands; `None` when every daemon knows them. The versions are those the joined
-    /// machines reported and, until an update is over, those it started from (a machine that
-    /// moved may have gone back). Versions only go up, so a state read a moment ago can only
-    /// refuse too much.
-    pub fn links_unknown_to(&self) -> Result<Option<String>> {
-        Ok(self.daemon_versions()?.into_iter().find(|v| {
-            v != crate::VERSION
-                && !matches!(
-                    crate::update::release::compare(v, SINCE),
-                    Some(Ordering::Equal | Ordering::Greater)
-                )
-        }))
     }
 }

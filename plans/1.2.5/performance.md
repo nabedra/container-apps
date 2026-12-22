@@ -1,6 +1,6 @@
 # 1.2.5: pods in 200 ms, rollouts at once
 
-Asked for by the owner on 2026-12-22, to be part of 1.2.5 before its release. Records: VFAST-001 to VFAST-005 in [speed.csv](../../docs/testing/1.2.5/daemon/rubrics/speed.csv), and COR-210 as changed there. Integration branch: `perf/125`, cut from `release/1.2.5` at `5b6b96b6`. File names and lines are of that commit.
+Asked for by the owner on 2026-12-22, to be part of 1.2.5 before its release. Records: VFAST-001, 002, 003 and 005 in [speed.csv](../../docs/testing/1.2.5/daemon/rubrics/speed.csv), and COR-210 as changed there. Integration branch: `perf/125`, cut from `release/1.2.5` at `5b6b96b6`. File names and lines are of that commit.
 
 It serves "My app is ready within 1 second of the deploy when a machine has room and already holds the image" and "I deploy with one call and wait until the app is ready."
 
@@ -49,7 +49,9 @@ From "the machine knows about the pod" to the first HTTP answer, nginx, median o
 - An old pod leaves only when its own replacement is ready and has stayed healthy for 10 s. The holds overlap.
 - When nothing fits, one pod counts as missing, as today: a rollout never makes MachineScale ask for a machine per replica.
 - A failed rollout retires nothing more. The first new pod that crash-loops or misses the deadline fails it.
-- Apps with a persistent volume keep stop-then-start, one slot at a time.
+- Apps with a persistent volume keep stop-then-start, one slot at a time. The next slot waits until the new pod of the last one gets traffic. Before, it waited only until that pod was ready, which is 10 s earlier, and with 3 slots two of them served nothing for 20 s (found by the check of COR-210, PR #609). Such a rollout gets longer by about 10 s for each slot. The fix is written on `fix/stateful-rollout-waits-for-traffic`. It changes what `apply` stores, so it needs the same gate as `AllocateSurge`: with one machine on 1.2.4 left, both the stored rows and the order of the slots stay as they are today.
+- The limit of one extra pod is also part of how `Allocate` is applied (`state/alloc.rs:699`), on every voter. A new Raft command, `AllocateSurge`, places an extra pod without it. The leader uses it only when every machine runs 1.2.5 or newer, by the same gate as the link commands. Until then a rollout goes one pod at a time.
+- After a failed rollout the new pod that failed stays, so that its logs can be read. The other new pods that are not ready are removed.
 
 ### B. The leader keeps the cluster in memory
 
@@ -68,9 +70,9 @@ From "the machine knows about the pod" to the first HTTP answer, nginx, median o
 - `crun` runs the containers when the machine has it, else `runc`. `nca setup`, `nca join` and a self-update put it in place without restarting Docker or a running container. Without it everything works, only slower.
 - An app that is deployed has its next container created, not started, on a machine likely to get its next pod, when that costs no memory worth naming. It is removed with the app, and replaced when the app changes. It is no pod: it appears in no list, meter, quota or event.
 
-### D. A slow registry holds up only its own app
+### D. No registry lookup in the scheduler
 
-`scheduler/mod.rs` (`digests`). The lookup of a tag runs beside the scheduler and wakes it with the answer. Placement of every other app goes on.
+`scheduler/mod.rs` (`digests`), `api/v2/batch.rs` (`resolve`). The first reading of the code was wrong: a deploy turns every tag into a digest before it is stored, so a slow registry fails its own deploy call and reaches no other app. The lookup inside the scheduler serves only declarations from before 1.2.4 and is deleted. A deploy with several images asks for them at the same time.
 
 ### E. No waiting between two steps
 
@@ -83,6 +85,10 @@ From "the machine knows about the pod" to the first HTTP answer, nginx, median o
 ### G. Programs become function calls
 
 `net/`. `ip`, `nft` and `nsenter` on the path of a pod start and of a view change become netlink messages, the interface those programs use themselves. `wg` is left to [the plan for it](../wireguard-netlink.md), which can use the same module.
+
+### I. A container that dies is noticed at once
+
+`docker.rs`, `machine/reconciler.rs`. After C and E are in. A machine finds out that a container died when its view changes or at its 5 s look, so an app reads `ready` for up to 4 s after its pod was killed (found by the check of COR-211, PR #608). The machine follows Docker's event stream and looks at a container the moment it exits. The 5 s look stays, for events lost while the stream was down.
 
 ### H. Delete what is dead
 

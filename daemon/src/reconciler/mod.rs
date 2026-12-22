@@ -3,7 +3,7 @@
 //!
 //! The cluster reconciler: I/O-free, from a [`ClusterSnapshot`] and a clock to the commands
 //! that move committed allocations toward the desired state. Scale down and rolling update
-//! (stateful pods update in place one at a time, others surge by one, gated by readiness and
+//! (stateful pods update in place one at a time, others surge, gated by readiness and
 //! `depends_on`), drain (decision 24: a stateless copy on a draining or leaving machine goes
 //! once its move copy elsewhere is ready and held, [`rollout::retire_moved`]; a stateful one
 //! stops first), release (stop intent first), reallocation of stateless instances on machines
@@ -39,26 +39,37 @@ fn release(r: &AllocationRecord, confirmed: bool) -> Command {
 /// Commands for one pass: `Release` (a stop intent, or the confirmed delete of a stateless
 /// instance on a machine committed unreachable).
 pub fn reconcile(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
-    reconcile_with(snap, &RolloutInputs::default(), now)
+    reconcile_with(snap, &RolloutInputs::default(), now, &|| false)
 }
 
 /// [`reconcile`] with the rollout's committed inputs (failed rollouts, when new pods became
 /// ready): the release of outdated copies follows [`rollout::retire_outdated`] and
-/// [`rollout::plan_stateful_update`].
-pub fn reconcile_with(snap: &ClusterSnapshot, inputs: &RolloutInputs, now: Millis) -> Vec<Command> {
+/// [`rollout::plan_stateful_update`]. `replace_slot`: whether every daemon knows
+/// `Command::ReplaceSlot`; asked only when a slot with a persistent volume is outdated.
+pub fn reconcile_with(
+    snap: &ClusterSnapshot,
+    inputs: &RolloutInputs,
+    now: Millis,
+    replace_slot: &dyn Fn() -> bool,
+) -> Vec<Command> {
     let model = Model::build(snap);
     let ready_in_pod = rollout::ready_counts(&model);
     let mut out = Vec::new();
     // OneCopyPerStatefulOrdinal: per stateful pod, at most one ordinal is between its old
-    // and new copy. Pods with an instance already in transition release nothing more.
-    let mut in_place_busy: BTreeSet<(&str, &str)> = BTreeSet::new();
-    for p in model.all_pods() {
-        let (app, pod) = (p.app, p.pod.name.as_str());
-        if p.stateful && (0..p.replicas).any(|n| model.in_transition(&InstanceId::new(app, pod, n)))
-        {
-            in_place_busy.insert((app, pod));
-        }
-    }
+    // and new copy.
+    let updating: Vec<_> = model
+        .all_pods()
+        .filter(|p| {
+            let slot = |n| InstanceId::new(p.app, p.pod.name.as_str(), n);
+            let outdated = |r: &&AllocationRecord| r.generation < p.generation;
+            p.stateful && (0..p.replicas).any(|n| model.rows_of(&slot(n)).iter().any(outdated))
+        })
+        .collect();
+    let replace_slot = !updating.is_empty() && replace_slot();
+    let in_place: BTreeSet<InstanceId> = updating
+        .into_iter()
+        .filter_map(|p| rollout::plan_stateful_update(&model, p, inputs, replace_slot))
+        .collect();
     for (&instance, rows) in &model.rows {
         // A job attempt (`app/<job>.<run>/<attempt>`) is no pod instance, so it is never
         // "desired": its allocation is driven by the job pass (`jobs::job_pass`, `stop_pass`,
@@ -108,7 +119,7 @@ pub fn reconcile_with(snap: &ClusterSnapshot, inputs: &RolloutInputs, now: Milli
                 rollout::retire_moved(&model, rows, r, ready, inputs, now)
             } else if let (true, Some(g), false) = (outdated, current, stateful) {
                 // Surge (WorkloadRollout `RequestStop`), 1.1.0 rules (P3): a newer copy is
-                // ready and held healthy first (AtMostOneSurge is the scheduler's), or this
+                // ready and held healthy first, or this
                 // outdated copy serves nothing. A newer generation committed mid-surge (a
                 // secret rotation, CON-019) leaves the surge outdated too: without this,
                 // neither copy is ever released and the rollout stalls.
@@ -116,13 +127,23 @@ pub fn reconcile_with(snap: &ClusterSnapshot, inputs: &RolloutInputs, now: Milli
                 // drain that ended mid-move leaves two kept copies of it, and one goes.
                 rollout::retire_outdated(&model, rows, r, g, ready, inputs, now)
                     || rollout::retire_duplicate(&model, rows, r)
-            } else if let (true, Some(g)) = (outdated, current) {
+            } else if outdated {
                 // In place, one at a time: no other ordinal of the pod is in transition.
-                rollout::plan_stateful_update(&mut in_place_busy, instance, g, inputs)
+                if replace_slot && in_place.contains(instance) {
+                    out.push(Command::ReplaceSlot {
+                        instance: instance.clone(),
+                        generation: r.generation,
+                        allocated_at: r.allocated_at,
+                    });
+                    continue;
+                }
+                in_place.contains(instance)
             } else {
                 // Two kept copies of one generation (a drain that ended while it moved the
-                // slot; `drain::finish_drain` retires the extra one itself): one goes.
+                // slot; `drain::finish_drain` retires the extra one itself): one goes. Or what
+                // a failed rollout left beside an older copy.
                 rollout::retire_duplicate(&model, rows, r)
+                    || (!stateful && rollout::retire_failed(&model, rows, r, inputs))
             };
             if needs_release {
                 out.push(release(r, false));
@@ -355,7 +376,9 @@ impl LeaderTask for ReconcilerTask {
             let inputs = state.rollout_inputs()?;
             let now = now_ms();
             let (mut commands, promotion_due) = rollout::traffic_promotions(&snap, &inputs, now);
-            commands.extend(reconcile_with(&snap, &inputs, now));
+            commands.extend(reconcile_with(&snap, &inputs, now, &|| {
+                state.knows_rollout_commands()
+            }));
             // Decision 56: a pod its suspected machine never acknowledged is placed again now.
             let unacknowledged = unacknowledged_on_suspected(&snap);
             let started = state.started(&unacknowledged)?;

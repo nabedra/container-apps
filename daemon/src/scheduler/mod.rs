@@ -25,20 +25,18 @@ pub(crate) mod liveness;
 pub(crate) mod model;
 pub(crate) mod volume_rule;
 
-pub use digest::{DigestResolver, RuntimeResolver, pinned_digest};
+pub use digest::{RuntimeResolver, pinned_digest};
 
 use crate::leader::{LeaderContext, LeaderTask};
 use crate::state::ClusterSnapshot;
 use crate::types::*;
 use async_trait::async_trait;
-use futures_util::StreamExt;
 use model::{Model, PodModel};
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
-/// The digest each pending instance will run, resolved by the leader before scheduling
-/// (tag to digest via the registry). Keyed by (app, pod, generation).
-pub type DigestMap = std::collections::BTreeMap<(String, String, u64), ImageDigest>;
+/// The digest each pending instance will run ([`digests`]). Keyed by (app, pod, generation).
+pub type DigestMap = BTreeMap<(String, String, u64), ImageDigest>;
 
 /// A machine's pod addresses: the host addresses of its block minus the bridge gateway.
 fn address_capacity(block: &Ipv4Net) -> u64 {
@@ -384,21 +382,112 @@ impl<'a> Index<'a> {
     }
 }
 
+/// One placement of a pass.
+struct Placed {
+    instance: InstanceId,
+    machine: MachineId,
+    generation: u64,
+    /// A replacement beside others of its pod (`Command::AllocateSurge`).
+    surge: bool,
+}
+
 /// One pass over the pending instances: the placements it makes and the instances that fit
-/// on no machine. `digests: None` treats every image as resolved (a dry run).
+/// on no machine.
 struct Pass<'s> {
-    placed: Vec<(InstanceId, MachineId, u64)>,
+    placed: Vec<Placed>,
     unplaced: Vec<(InstanceId, &'s PodModel<'s>)>,
     /// (1.2.3) Instances a label quota holds back, with the reason (`state::quota`). Not a
     /// shortage: no machine would place them.
     over_quota: BTreeMap<InstanceId, String>,
 }
 
+/// What became of one instance.
+#[derive(PartialEq)]
+enum Try {
+    Placed,
+    NoRoom,
+    /// A quota or its volume's machine holds it back: no shortage.
+    Held,
+}
+
+/// What a pass reserves as it places.
+struct Placer<'s, 'i> {
+    model: &'s Model<'s>,
+    index: &'i mut Index<'s>,
+    /// RES-008: the limits and holdings of each app with a quota. An instance that would
+    /// exceed its app's quota stays Pending, and is no shortage (`apply` re-checks committed
+    /// rows).
+    quotas: BTreeMap<&'s str, ((Option<u64>, Option<u64>), (u64, u64))>,
+    /// 1.2.3: what each label group holds, plus the pods this pass places (`state::quota`).
+    book: crate::state::quota::QuotaBook,
+    out: Pass<'s>,
+}
+
+impl<'s> Placer<'s, '_> {
+    fn place(&mut self, i: &InstanceId, p: &'s PodModel<'s>, generation: u64, surge: bool) -> Try {
+        if let Some(((cpu, memory), held)) = self.quotas.get(p.app)
+            && (cpu.is_some_and(|l| held.0.saturating_add(p.request.cpu_milli) > l)
+                || memory.is_some_and(|l| held.1.saturating_add(p.request.memory_bytes) > l))
+        {
+            return Try::Held;
+        }
+        // 1.2.3: no placement takes a label group of the app over its quota; the pod
+        // stays pending, and it is no shortage.
+        let need =
+            (!self.book.is_empty()).then(|| crate::state::quota::need(p.pod.resources.as_ref()));
+        if let Some(why) = need.as_ref().and_then(|n| self.book.blocked(i, n)) {
+            self.out.over_quota.insert(i.clone(), why);
+            return Try::Held;
+        }
+        // G14 (rule 3, data): an ordinal whose local persistent volume holds data on a
+        // machine goes back to that machine only; while it cannot (not eligible, or
+        // full) it waits. That is not a shortage another machine could answer.
+        let chosen = match self.model.home(i) {
+            Some(home) => match self.index.slot_of(home) {
+                Some(n) if self.index.slots.get(n).is_some_and(|s| s.fits(i, p)) => Some(n),
+                _ => return Try::Held,
+            },
+            None => self.index.best(i, p),
+        };
+        let Some(n) = chosen else {
+            return Try::NoRoom;
+        };
+        self.out.placed.push(Placed {
+            instance: i.clone(),
+            machine: self.index.slots[n].m.id,
+            generation,
+            surge,
+        });
+        // Reserve in the index so later instances of this pass see it.
+        self.index.reserve(n, p, i.ordinal);
+        if let Some(n) = &need {
+            self.book.add(i, n);
+        }
+        if let Some((_, held)) = self.quotas.get_mut(p.app) {
+            held.0 = held.0.saturating_add(p.request.cpu_milli);
+            held.1 = held.1.saturating_add(p.request.memory_bytes);
+        }
+        Try::Placed
+    }
+}
+
+/// The slots of one pod that need a copy, with its generation.
+struct Wanted<'s> {
+    p: &'s PodModel<'s>,
+    /// Slots without any copy.
+    empty: Vec<(InstanceId, u64)>,
+    /// Slots whose copy is replaced: by a rollout, or by a drain that moves it.
+    replaced: Vec<(InstanceId, u64)>,
+}
+
+/// `digests: None` treats every image as resolved (a dry run). `at_once`: whether a rollout
+/// may replace several pods of an app at a time; asked only when one could.
 fn pass<'s>(
     snap: &'s ClusterSnapshot,
     model: &'s Model<'s>,
     index: &mut Index<'s>,
     digests: Option<&DigestMap>,
+    at_once: &dyn Fn() -> bool,
 ) -> Pass<'s> {
     // Most constrained first: a pod that only a few machines admit (architecture, and the
     // 1.0.0 selector and cells) is placed before pods that may go anywhere, so a pod free to
@@ -415,8 +504,6 @@ fn pass<'s>(
         })
         .collect();
     pods.sort_by_key(|(k, _)| *k);
-    // RES-008: what each app with a quota holds; an instance that would exceed its app's
-    // quota stays Pending, and is no shortage (`apply` re-checks committed rows).
     let mut quotas: BTreeMap<&str, ((Option<u64>, Option<u64>), (u64, u64))> = snap
         .apps
         .iter()
@@ -431,16 +518,9 @@ fn pass<'s>(
             held.1 = held.1.saturating_add(a.memory_bytes);
         }
     }
-    // 1.2.3: what each label group holds, plus the pods this pass places (`state::quota`).
-    let mut book = snap.quotas.clone();
-    let mut out = Pass {
-        placed: Vec::new(),
-        unplaced: Vec::new(),
-        over_quota: BTreeMap::new(),
-    };
+    let mut wanted = Vec::new();
     for (_, p) in pods {
         let (app, pod) = (p.app, p.pod.name.as_str());
-        let need = (!book.is_empty()).then(|| crate::state::quota::need(p.pod.resources.as_ref()));
         // DependsOnOrder: a dependent pod is placed only once its dependencies are ready.
         if !model.deps_ready(p) {
             continue;
@@ -448,132 +528,134 @@ fn pass<'s>(
         if digests
             .is_some_and(|d| !d.contains_key(&(app.to_string(), pod.to_string(), p.generation)))
         {
-            continue; // not resolved yet: not a shortage, try next pass
+            continue; // no digest to run: no shortage either
         }
-        // AtMostOneSurge: one instance of a stateless pod holds two generations at a time.
-        let mut surging = model.surging(app, pod);
-        // The first replacement that fits nowhere: the one surge pod the rollout waits for.
-        // Later ordinals are still tried (one may fit elsewhere and surge instead), but while
-        // no surge is placed only this one counts as unplaced, not one per replica.
-        let mut waiting_surge = None;
+        let (mut empty, mut replaced) = (Vec::new(), Vec::new());
         for ordinal in 0..p.replicas {
             let i = InstanceId::new(app, pod, ordinal);
             // The pod's generation, or an older one a drain moves under a halted rollout.
-            let Some(generation) = model.alloc_generation(&i) else {
-                continue;
-            };
-            let replaces = !model.rows_of(&i).is_empty();
-            if replaces && surging {
-                continue;
-            }
-            if let Some(((cpu, memory), held)) = quotas.get(app)
-                && (cpu.is_some_and(|l| held.0.saturating_add(p.request.cpu_milli) > l)
-                    || memory.is_some_and(|l| held.1.saturating_add(p.request.memory_bytes) > l))
-            {
-                continue;
-            }
-            // 1.2.3: no placement takes a label group of the app over its quota; the pod
-            // stays pending, and it is no shortage.
-            if let Some(why) = need.as_ref().and_then(|n| book.blocked(&i, n)) {
-                out.over_quota.insert(i, why);
-                continue;
-            }
-            // G14 (rule 3, data): an ordinal whose local persistent volume holds data on a
-            // machine goes back to that machine only; while it cannot (not eligible, or
-            // full) it waits. That is not a shortage another machine could answer.
-            let chosen = match model.home(&i) {
-                Some(home) => match index.slot_of(home) {
-                    Some(n) if index.slots.get(n).is_some_and(|s| s.fits(&i, p)) => Some(n),
-                    _ => continue,
-                },
-                None => index.best(&i, p),
-            };
-            match chosen {
-                Some(n) => {
-                    let machine = index.slots[n].m.id;
-                    // Reserve in the index so later instances of this pass see it.
-                    index.reserve(n, p, ordinal);
-                    if let Some(n) = &need {
-                        book.add(&i, n);
-                    }
-                    out.placed.push((i, machine, generation));
-                    if let Some((_, held)) = quotas.get_mut(app) {
-                        held.0 = held.0.saturating_add(p.request.cpu_milli);
-                        held.1 = held.1.saturating_add(p.request.memory_bytes);
-                    }
-                    surging |= replaces;
+            if let Some(generation) = model.alloc_generation(&i) {
+                if model.rows_of(&i).is_empty() {
+                    empty.push((i, generation));
+                } else {
+                    replaced.push((i, generation));
                 }
-                None if replaces => {
-                    waiting_surge.get_or_insert((i, p));
-                }
-                None => out.unplaced.push((i, p)),
             }
         }
-        if !surging {
-            out.unplaced.extend(waiting_surge);
+        if !(empty.is_empty() && replaced.is_empty()) {
+            wanted.push(Wanted { p, empty, replaced });
         }
     }
-    out
+    let mut to = Placer {
+        model,
+        index,
+        quotas,
+        book: snap.quotas.clone(),
+        out: Pass {
+            placed: Vec::new(),
+            unplaced: Vec::new(),
+            over_quota: BTreeMap::new(),
+        },
+    };
+    // A slot with no pod at all goes before every replacement of a pod that serves.
+    for w in &wanted {
+        for (i, generation) in &w.empty {
+            if to.place(i, w.p, *generation, false) == Try::NoRoom {
+                to.out.unplaced.push((i.clone(), w.p));
+            }
+        }
+    }
+    // Then one replacement for each pod that has none under way. When none of its slots
+    // finds room, only the first counts as unplaced, not one per replica.
+    let mut more = Vec::new();
+    for w in wanted {
+        let mut under_way = w.replaced.is_empty() || model.surging(w.p.app, w.p.pod.name.as_str());
+        let mut rest = Vec::new();
+        let mut no_room = None;
+        for (i, generation) in w.replaced {
+            if under_way {
+                rest.push((i, generation));
+                continue;
+            }
+            match to.place(&i, w.p, generation, false) {
+                Try::Placed => under_way = true,
+                Try::NoRoom => {
+                    no_room.get_or_insert(i);
+                }
+                Try::Held => {}
+            }
+        }
+        if !under_way {
+            to.out.unplaced.extend(no_room.map(|i| (i, w.p)));
+        }
+        // A rollout replaces the others beside it. A drain moves one at a time.
+        rest.retain(
+            |(i, generation)| matches!(model.rows_of(i), [old] if old.generation < *generation),
+        );
+        if !rest.is_empty() {
+            more.push((w.p, rest));
+        }
+    }
+    if more.is_empty() || !at_once() {
+        return to.out;
+    }
+    for (p, rest) in more {
+        for (i, generation) in rest {
+            // The slots of a pod differ in what fits only by `distinct_machines`.
+            if to.place(&i, p, generation, true) != Try::Placed && !p.placement.distinct_machines {
+                break;
+            }
+        }
+    }
+    to.out
 }
 
-/// The `Allocate` commands to propose. Instances that fit nowhere stay pending; the
-/// shortage episodes (`state::shortage`) report them. `pod.scheduled` is emitted by
-/// `apply(Allocate)` in the committing entry, so a rejected proposal never produces one.
-pub fn schedule(snap: &ClusterSnapshot, digests: &DigestMap, now: Millis) -> Vec<Command> {
-    schedule_with(snap, digests, BTreeSet::new(), now)
+/// The placements to propose, with a rollout's replacements one at a time. Instances that fit
+/// nowhere stay pending; the shortage episodes (`state::shortage`) report them. `pod.scheduled`
+/// is emitted by `apply(Allocate)` in the committing entry, so a rejected proposal never
+/// produces one.
+pub fn schedule(snap: &ClusterSnapshot, digests: &DigestMap, _now: Millis) -> Vec<Command> {
+    schedule_with(snap, &Model::build(snap), digests, &|| false)
 }
 
-/// [`schedule`] knowing the halted rollouts, (app, pod, generation) of `rollout_state`
-/// `failed` (the scheduler task's pass): a halted rollout places no more copies of its
-/// generation in slots an older copy serves, and a drain moves that older copy
-/// ([`Model::alloc_generation`]).
-pub fn schedule_with(
-    snap: &ClusterSnapshot,
+/// The scheduler task's pass. `model` knows the halted rollouts: a halted rollout places no
+/// more copies of its generation in slots an older copy serves, and a drain moves that older
+/// copy ([`Model::alloc_generation`]). `at_once`: see [`pass`].
+fn schedule_with<'s>(
+    snap: &'s ClusterSnapshot,
+    model: &'s Model<'s>,
     digests: &DigestMap,
-    failed: BTreeSet<(String, String, u64)>,
-    _now: Millis,
+    at_once: &dyn Fn() -> bool,
 ) -> Vec<Command> {
-    let model = Model::build(snap).with_failed_rollouts(failed);
-    if !model.all_pods().any(|p| model.waits(p)) {
-        return Vec::new();
-    }
     // Decision 56: no new placement on a machine the leader does not know alive.
-    let mut index = Index::build(snap, &model, |m| snap.placeable(m));
-    let result = pass(snap, &model, &mut index, Some(digests));
+    let mut index = Index::build(snap, model, |m| snap.placeable(m));
     let mut out = Vec::new();
-    for (i, machine, generation) in result.placed {
-        let Some(digest) = digests.get(&(i.app.clone(), i.pod.clone(), generation)) else {
-            continue;
-        };
-        out.push(Command::Allocate {
-            instance: i,
+    for placed in pass(snap, model, &mut index, Some(digests), at_once).placed {
+        let Placed {
+            instance,
             machine,
             generation,
-            digest: digest.clone(),
-        });
-    }
-    out
-}
-
-/// Instances that should exist (desired) but have no allocation at their current
-/// generation and may get one now (`NeedsAlloc`: a stateful instance waits for its old copy
-/// to be gone, a stateless one waits while another instance of its pod is surging).
-pub fn pending(snap: &ClusterSnapshot) -> Vec<InstanceId> {
-    let model = Model::build(snap);
-    pending_in(&model)
-}
-
-fn pending_in(model: &Model<'_>) -> Vec<InstanceId> {
-    let mut out = Vec::new();
-    for p in model.all_pods() {
-        let (app, pod) = (p.app, p.pod.name.as_str());
-        let surging = model.surging(app, pod);
-        for ordinal in 0..p.replicas {
-            let i = InstanceId::new(app, pod, ordinal);
-            if model.needs_alloc_ignoring_surge(&i) && !(surging && !model.rows_of(&i).is_empty()) {
-                out.push(i);
+            surge,
+        } = placed;
+        let key = (instance.app.clone(), instance.pod.clone(), generation);
+        let Some(digest) = digests.get(&key).cloned() else {
+            continue;
+        };
+        out.push(if surge {
+            Command::AllocateSurge {
+                instance,
+                machine,
+                generation,
+                digest,
             }
-        }
+        } else {
+            Command::Allocate {
+                instance,
+                machine,
+                generation,
+                digest,
+            }
+        });
     }
     out
 }
@@ -622,7 +704,7 @@ pub fn pending_for_room(snap: &ClusterSnapshot) -> Vec<PendingForRoom> {
         return Vec::new();
     }
     let mut index = Index::build(snap, &model, MachineRecord::eligible);
-    let result = pass(snap, &model, &mut index, None);
+    let result = pass(snap, &model, &mut index, None, &|| false);
     result
         .unplaced
         .into_iter()
@@ -661,8 +743,8 @@ pub struct Unplaced {
     pub reason: String,
 }
 
-/// The reason of a pod that fits and is simply not placed yet (the scheduler's next pass, an
-/// image digest still being resolved, a dependency or quota of a 1.0.0 declaration).
+/// The reason of a pod that fits and is simply not placed yet (the scheduler's next pass, a
+/// dependency or quota of a 1.0.0 declaration).
 const AWAITING_PLACEMENT: &str = "waiting to be placed on a machine";
 
 /// The pods of `pod` of `app` that should run and have no placement, by slot, with why each
@@ -706,7 +788,7 @@ pub fn unplaced(
     // scheduler, on the machines known alive (decision 56).
     let index = Index::build(snap, &model, MachineRecord::eligible);
     let mut dry = Index::build(snap, &model, |m| snap.placeable(m));
-    let dry = pass(snap, &model, &mut dry, None);
+    let dry = pass(snap, &model, &mut dry, None, &|| false);
     let short: BTreeSet<InstanceId> = dry.unplaced.into_iter().map(|(i, _)| i).collect();
     let over_quota = dry.over_quota;
     wanted
@@ -744,6 +826,18 @@ fn unplaced_reason(
     p: &PodModel<'_>,
     at_maximum: Option<u64>,
 ) -> String {
+    // No digest to run ([`digests`]).
+    if pinned_digest(&p.pod.image).is_none()
+        && !(0..p.replicas).any(|n| {
+            let rows = model.rows_of(&InstanceId::new(p.app, p.pod.name.as_str(), n));
+            rows.iter().any(|r| r.generation == p.generation)
+        })
+    {
+        return format!(
+            "its image {} is not pinned to a digest; deploy the app again",
+            p.pod.image
+        );
+    }
     let q = &p.request;
     let needs = format!(
         "needs {} CPU, {} memory, {} disk",
@@ -1029,11 +1123,6 @@ pub fn removable_set(snap: &ClusterSnapshot, candidates: &[MachineId]) -> BTreeS
     chosen
 }
 
-/// How long one tag resolution may take, and how long a failed one waits before a retry.
-const RESOLVE_TIMEOUT: Duration = Duration::from_secs(120);
-const RESOLVE_RETRY_MS: i64 = 30_000;
-const RESOLVE_CONCURRENCY: usize = 4;
-
 /// Bound the CPU work across leader terms. An old term may be cancelled while a
 /// blocking job is running. Keeping its permit with the job also bounds that overlap.
 pub(crate) async fn placement_work<T: Send + 'static>(
@@ -1052,104 +1141,43 @@ pub(crate) async fn placement_work<T: Send + 'static>(
     .map_err(crate::Error::internal)
 }
 
-/// Leader task wrapping [`schedule`]. Resolves digests through [`LeaderContext::resolver`]
-/// once per (app, pod, generation): the digest of an existing allocation of that generation
-/// first, then a pinned `@sha256:` reference, then the registry (G22).
-#[derive(Default)]
-pub struct SchedulerTask {
-    resolved: DigestMap,
-    /// (app, pod, generation) -> do not retry before.
-    failed: BTreeMap<(String, String, u64), Millis>,
-    /// Nothing to place.
-    quiet: crate::state::Quiet,
+/// The digest of every generation with a pod to place (G22): the one its committed
+/// allocations run, the one its image is pinned to (every deploy pins its tags before it
+/// commits), or the one stored when it was first placed. A generation without any is left out
+/// and is not placed ([`unplaced_reason`] says so); no API writes one.
+fn digests(
+    state: &crate::state::StateReader,
+    snap: &ClusterSnapshot,
+    model: &Model<'_>,
+) -> crate::Result<DigestMap> {
+    let mut map = DigestMap::new();
+    for r in &snap.allocations {
+        map.entry((r.instance.app.clone(), r.instance.pod.clone(), r.generation))
+            .or_insert_with(|| r.digest.clone());
+    }
+    for p in model.all_pods() {
+        let (app, pod) = (p.app, p.pod.name.as_str());
+        if !model.waits(p) {
+            continue;
+        }
+        let key = (app.to_string(), pod.to_string(), p.generation);
+        if map.contains_key(&key) {
+            continue;
+        }
+        let digest = match pinned_digest(&p.pod.image) {
+            Some(d) => Some(d),
+            None => state.generation_digest(app, pod, p.generation)?,
+        };
+        map.extend(digest.map(|d| (key, d)));
+    }
+    Ok(map)
 }
 
-impl SchedulerTask {
-    async fn digests(
-        &mut self,
-        ctx: &LeaderContext,
-    ) -> crate::Result<(ClusterSnapshot, DigestMap)> {
-        let state = ctx.state.clone();
-        let mut resolved = self.resolved.clone();
-        let failed = self.failed.clone();
-        let (snap, mut map, wanted, resolved, now) = placement_work(move || {
-            let snap = state.snapshot()?;
-            let now = now_ms();
-            let mut map = resolved.clone();
-            for r in &snap.allocations {
-                map.entry((r.instance.app.clone(), r.instance.pod.clone(), r.generation))
-                    .or_insert_with(|| r.digest.clone());
-            }
-            let model = Model::build(&snap);
-            let mut wanted = BTreeMap::new();
-            for i in pending_in(&model) {
-                let Some(p) = model.pod_of(&i) else {
-                    continue;
-                };
-                let key = (i.app.clone(), i.pod.clone(), p.generation);
-                // One lookup per (app, pod, generation), not one per pending instance.
-                if map.contains_key(&key)
-                    || wanted.contains_key(&key)
-                    || failed.get(&key).is_some_and(|t| *t > now)
-                {
-                    continue;
-                }
-                // G22: a committed digest wins over a fresh resolution even after its
-                // generation's allocation rows have all been deleted.
-                match state.generation_digest(&i.app, &i.pod, p.generation) {
-                    Ok(Some(d)) => {
-                        map.insert(key.clone(), d.clone());
-                        resolved.insert(key, d);
-                        continue;
-                    }
-                    Ok(None) => {}
-                    Err(e) => {
-                        tracing::debug!(app = %i.app, pod = %i.pod, "generation digest unreadable: {e}");
-                        continue;
-                    }
-                }
-                if let Some(d) = pinned_digest(&p.pod.image) {
-                    map.insert(key.clone(), d.clone());
-                    resolved.insert(key, d);
-                    continue;
-                }
-                wanted.insert(key, p.pod.image.clone());
-            }
-            Ok::<_, crate::Error>((snap, map, wanted, resolved, now))
-        })
-        .await??;
-        self.resolved = resolved;
-        let resolver = ctx.resolver.clone();
-        let results: Vec<_> = futures_util::stream::iter(wanted)
-            .map(|(key, image)| {
-                let resolver = resolver.clone();
-                async move {
-                    let r = tokio::time::timeout(RESOLVE_TIMEOUT, resolver.resolve(&key.0, &image))
-                        .await
-                        .unwrap_or_else(|_| {
-                            Err(crate::Error::unavailable("digest resolution timed out"))
-                        });
-                    (key, image, r)
-                }
-            })
-            .buffer_unordered(RESOLVE_CONCURRENCY)
-            .collect()
-            .await;
-        for (key, image, r) in results {
-            match r {
-                Ok(d) => {
-                    self.failed.remove(&key);
-                    map.insert(key.clone(), d.clone());
-                    self.resolved.insert(key, d);
-                }
-                Err(e) => {
-                    tracing::warn!(app = %key.0, pod = %key.1, image = %image, "cannot resolve image digest: {e}");
-                    self.failed.insert(key, now + RESOLVE_RETRY_MS);
-                }
-            }
-        }
-        Ok((snap, map))
-    }
+/// Leader task wrapping [`schedule`].
+#[derive(Default)]
+pub struct SchedulerTask {
+    /// Nothing to place.
+    quiet: crate::state::Quiet,
 }
 
 #[async_trait]
@@ -1164,33 +1192,34 @@ impl LeaderTask for SchedulerTask {
         Some(crate::state::DispatchWake::Placement)
     }
     async fn start_term(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
-        self.resolved.clear();
-        self.failed.clear();
         liveness::register(ctx);
         Ok(())
     }
     async fn tick(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
         let state = ctx.state.clone();
-        let snap = placement_work(move || state.snapshot()).await??;
-        if self.quiet.covers(&snap) {
-            return Ok(());
-        }
-        let (snap, digests) = self.digests(ctx).await?;
-        let now = now_ms();
-        let state = ctx.state.clone();
-        let seen = snap.clone();
-        let commands = placement_work(move || -> crate::Result<Vec<Command>> {
+        let quiet = self.quiet.clone();
+        let pass = placement_work(move || -> crate::Result<_> {
+            let snap = state.snapshot()?;
+            if quiet.covers(&snap) {
+                return Ok(None);
+            }
             // Halted rollouts: what a drain moves for them (`Model::alloc_generation`). A
             // rollout that halts after this read is re-checked by `apply(Allocate)`.
             let failed = state.failed_rollouts()?;
-            Ok(schedule_with(&snap, &digests, failed, now))
-        })
-        .await??;
+            let model = Model::build(&snap).with_failed_rollouts(failed);
+            let commands = if model.all_pods().any(|p| model.waits(p)) {
+                let digests = digests(&state, &snap, &model)?;
+                schedule_with(&snap, &model, &digests, &|| state.knows_rollout_commands())
+            } else {
+                Vec::new()
+            };
+            Ok(Some((snap, commands)))
+        });
+        let Some((snap, commands)) = pass.await?? else {
+            return Ok(());
+        };
         if commands.is_empty() {
-            // An image to resolve again in a while keeps the passes going.
-            if self.failed.values().all(|retry| *retry <= now) {
-                self.quiet.note(&seen);
-            }
+            self.quiet.note(&snap);
             return Ok(());
         }
         let results = ctx.propose_each(commands.clone()).await;
@@ -1201,8 +1230,13 @@ impl LeaderTask for SchedulerTask {
         let mut first_rejection: Option<String> = None;
         for (cmd, res) in commands.into_iter().zip(results) {
             match (&cmd, &res) {
-                (Command::Allocate { .. }, Ok(Ok(_))) => placed += 1,
-                (Command::Allocate { instance, .. }, Ok(Err(e))) => {
+                (Command::Allocate { .. } | Command::AllocateSurge { .. }, Ok(Ok(_))) => {
+                    placed += 1
+                }
+                (
+                    Command::Allocate { instance, .. } | Command::AllocateSurge { instance, .. },
+                    Ok(Err(e)),
+                ) => {
                     rejected += 1;
                     first_rejection.get_or_insert_with(|| format!("{instance}: {e}"));
                 }
@@ -1210,9 +1244,10 @@ impl LeaderTask for SchedulerTask {
                 _ => {}
             }
             match (cmd, res) {
-                // `pod.scheduled` is emitted by `apply(Allocate)` in the same entry.
-                (Command::Allocate { .. }, Ok(Ok(_))) => {}
-                (Command::Allocate { instance, .. }, Ok(Err(e))) => {
+                (
+                    Command::Allocate { instance, .. } | Command::AllocateSurge { instance, .. },
+                    Ok(Err(e)),
+                ) => {
                     // Stale snapshot or lost race: reconsidered next pass.
                     tracing::debug!(%instance, "allocate rejected: {e}");
                 }

@@ -541,8 +541,10 @@ impl Copy {
         }
         if t.any(Table::RolloutState) {
             let failed = rollout::failed_rollouts(c)?;
-            changed |= failed != self.rollout.failed;
+            let failed_pods = rollout::failed_pods(c)?;
+            changed |= failed != self.rollout.failed || failed_pods != self.rollout.failed_pods;
             self.rollout.failed = failed;
+            self.rollout.failed_pods = failed_pods;
         }
         for app in t.keys(Table::AppDecl) {
             let images = read::image_platforms_of(c, app)?;
