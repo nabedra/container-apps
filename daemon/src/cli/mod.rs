@@ -706,6 +706,9 @@ pub async fn status(g: &Global) -> Result<()> {
                 sock.display()
             )));
         }
+        if !crate::install::has_unit() {
+            return Err(setup::no_daemon());
+        }
         return Err(Error::unavailable(format!(
             "the daemon is not running (unit: {unit}); start it with `nca start`"
         )));
@@ -781,6 +784,9 @@ fn systemctl_action(g: &Global, action: &str) -> Result<()> {
         .output()
         .map_err(|e| Error::unavailable(format!("systemctl: {e}")))?;
     if !out.status.success() {
+        if action != "stop" && !crate::install::has_unit() {
+            return Err(setup::no_daemon());
+        }
         return Err(Error::unavailable(format!(
             "systemctl {action} nca: {}",
             String::from_utf8_lossy(&out.stderr).trim()
