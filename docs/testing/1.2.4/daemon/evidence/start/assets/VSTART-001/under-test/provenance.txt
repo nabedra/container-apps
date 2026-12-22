@@ -1,0 +1,34 @@
+part a started 2026-12-21T23:52:32Z
+check_commit ede3061d782d3fc9d0480a5fc237136eb83b94ad
+binary_sha256 bdbfed920e6858b33983b1a96d9071bd7e3fee92eddd47ea67e33db092c1ffaa
+nca 1.2.4 (admin API v3)
+6.18.58.1-microsoft-standard-WSL2
+outer_engine 29.1.3
+16
+running_at_start nca-bl-edge022-registry
+running_at_start nca-bl-edge022-client
+running_at_start nca-bl-edge022-m3
+running_at_start nca-bl-edge022-m2
+running_at_start nca-bl-edge022-m1
+running_at_start buildx_buildkit_nabedra-meter-arm-verify0
+ 23:52:32 up 2 days, 35 min,  1 user,  load average: 5.57, 4.58, 4.61
+image 172.31.236.29:5000/vstart/nginx@sha256:0616b208d25086f7a903e993626c56193787307fec4423bf7d3ce77194d2b1c5
+m1 nca 1.2.4 (admin API v3)
+bdbfed920e6858b33983b1a96d9071bd7e3fee92eddd47ea67e33db092c1ffaa  /usr/local/bin/nca
+m2 nca 1.2.4 (admin API v3)
+bdbfed920e6858b33983b1a96d9071bd7e3fee92eddd47ea67e33db092c1ffaa  /usr/local/bin/nca
+m3 nca 1.2.4 (admin API v3)
+bdbfed920e6858b33983b1a96d9071bd7e3fee92eddd47ea67e33db092c1ffaa  /usr/local/bin/nca
+measure_exit 0
+running_at_end nca-ts-a-registry
+running_at_end nca-ts-a-m3
+running_at_end nca-ts-a-m2
+running_at_end nca-ts-a-m1
+running_at_end nca-bl-edge022-registry
+running_at_end nca-bl-edge022-client
+running_at_end nca-bl-edge022-m3
+running_at_end nca-bl-edge022-m2
+running_at_end nca-bl-edge022-m1
+running_at_end buildx_buildkit_nabedra-meter-arm-verify0
+ 23:55:40 up 2 days, 39 min,  1 user,  load average: 7.80, 6.37, 5.33
+part ended 2026-12-21T23:55:40Z
