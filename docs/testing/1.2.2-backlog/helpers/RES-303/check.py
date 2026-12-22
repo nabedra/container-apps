@@ -412,12 +412,17 @@ def set_scale(low, high, machine, budget=30.0):
         time.sleep(0.5)
 
 
-def fire(cl, taps, via, ids, observe=60.0):
-    """Raise the machine floor and follow the handler's runs until one that this fire made has succeeded."""
+def seen_so_far(cl):
+    """What a fire is compared with: the handler's run ids and the last event id."""
+    events = fetch_events(cl)
+    return {r.id for r in runs_of(cl, "res303-a-big")}, events[-1]["id"] if events else 0
+
+
+def fire(cl, taps, via, ids, observe=60.0, before=None):
+    """Raise the machine floor and follow the handler's runs until one that this fire made has succeeded. ``before`` (from
+    ``seen_so_far``) is given when the request must leave at once, with no read in front of it."""
     job = "res303-a-big"
-    known = {r.id for r in runs_of(cl, job)}
-    last = fetch_events(cl)
-    last = last[-1]["id"] if last else 0
+    known, last = before or seen_so_far(cl)
     first, accepted, sends = set_scale(2, 2, via)
     seen: dict = {}
     done = None
@@ -604,11 +609,12 @@ def check(through):
     cl = client(via)
     leader = next((ids[m.id] for m in retry("machines", cl.machines.list) if m.raft_role == "leader"), None)
     wait_quiet("kill")
+    before_kill = seen_so_far(cl)  # read before the kill, so that the request leaves at once after it
     killed = time.time()
     st["killed_at"] = killed
     sh("docker", "kill", live.container(victim))
-    say(f"killed {victim} (leader was {leader}); firing through {via}")
-    f2 = fire(cl, taps, via, ids, observe=90.0)
+    f2 = fire(cl, taps, via, ids, observe=90.0, before=before_kill)
+    say(f"killed {victim} (leader was {leader}); fired through {via}")
     st.update(victim=victim, leader_at_kill=leader, fire2=f2, kill_to_send_s=round(f2["first_send"] - killed, 3))
     uptime("fire2 end")
     say("fire2", json.dumps(f2, default=str)[:2500])
@@ -627,6 +633,11 @@ def check(through):
            die_after_s=die2[1] if die2 else None, succeeded_seen_s=run2.get("succeeded_seen_s") if run2 else None, sends=f2["sends"],
            accepted_s=f2["accepted_s"], kill_to_send_s=st["kill_to_send_s"], runs={k: [v["run"]["state"], v["run"]["attempts"]] for k, v in f2["runs"].items()})
     close_scale(cl, via)
+    if through == "kill":
+        st["runs_after"] = [run_row(r, ids) for r in runs_of(cl, "res303-a-big")]
+        say("runs after the wait:", json.dumps(st["runs_after"], default=str))
+        finish(cl, taps, images, ids, st)
+        return
     wait_for("the killed controller is seen as down", lambda: any(ids[m.id] == victim and m.state != "active" for m in retry("machines", cl.machines.list)), 90, 2)
 
     # ---- C4: the full cluster, one millicore more -----------------------------------------------------------------------------
@@ -770,7 +781,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--label", default="product")
-    ap.add_argument("--through", default="all", choices=["all", "fire1"])
+    ap.add_argument("--through", default="all", choices=["all", "fire1", "kill"])
     ap.add_argument("--no-quiet", action="store_true")
     args = ap.parse_args()
     OUT = Path(args.out)
