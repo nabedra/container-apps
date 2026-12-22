@@ -69,7 +69,9 @@ if read -r path same cable ip <"@READY@$last" && rm "@READY@$last" && [ "$ip" = 
 fi 2>/dev/null
 files 2>"$bundle/error" || fail 'cannot write its hosts and resolv.conf'
 
-@RUNTIME@ "$@" 9<&- || {
+# The runtime finds the network under this script's number: closed in the runtime alone. A closing
+# redirection on the command would close it here too, for as long as the command runs.
+(exec 9<&- && exec @RUNTIME@ "$@") || {
     code=$?
     rm -rf "$files"
     exit $code
