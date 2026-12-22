@@ -6,6 +6,7 @@ import collections
 import glob
 import gzip
 import json
+import lzma
 import os
 import sys
 
@@ -15,7 +16,9 @@ FAILS = []
 
 def rows(name):
     path = os.path.join(OUT, name)
-    if os.path.exists(path + ".gz"):
+    if os.path.exists(path + ".xz"):
+        f = lzma.open(path + ".xz", "rt")
+    elif os.path.exists(path + ".gz"):
         f = gzip.open(path + ".gz", "rt")
     elif os.path.exists(path):
         f = open(path)
@@ -339,12 +342,12 @@ if "7" in PARTS:
     info("(7) restarts in seven and seventcp: "
          + str({r['pod']: r['restarts'] for r in BY['inspect'] if r['tag'] == 'p7-end'}))
 
-# container events: every start beyond a pod's first is a restart
-events = collections.Counter()
-for line in open(os.path.join(OUT, "events.txt")) if os.path.exists(os.path.join(OUT, "events.txt")) else []:
-    f = line.split()
-    if len(f) >= 4 and f[2] == "start":
-        events[f[3]] += 1
-info("containers started more than once (docker events): " + str({k: v for k, v in events.items() if v > 1}))
+# restarts: a restarted container runs a second process, which logs a second START line
+starts = {os.path.basename(p).split(".")[0]: 0 for p in glob.glob(os.path.join(OUT, "logs", "*.log*"))}
+for alloc in starts:
+    if not alloc.startswith("q-"):
+        starts[alloc] = sum(r["k"] == "START" for r in logs(alloc))
+info(f"pods whose logs hold other than one START line, of {sum(v > 0 for v in starts.values())}: "
+     + str({k: v for k, v in starts.items() if v > 1}))
 print(f"RESULT: {len(FAILS)} failed check(s)" if FAILS else "RESULT: every check ok")
 sys.exit(1 if FAILS else 0)
