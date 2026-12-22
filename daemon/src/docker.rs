@@ -928,6 +928,16 @@ impl Docker {
             .ok_or_else(|| Error::unavailable(format!("container {id} is not running")))
     }
 
+    /// Whether Docker knows the network `name`.
+    pub async fn has_network(&self, name: &str) -> Result<bool> {
+        let path = format!("/networks/{}", check_name(name)?);
+        match self.call_json("GET", &path, None).await {
+            Ok(_) => Ok(true),
+            Err(e) if e.code == crate::ErrorCode::NotFound => Ok(false),
+            Err(e) => Err(e),
+        }
+    }
+
     /// Creates the `nca` bridge network for this machine's block (bridge `nca0`, gateway
     /// `.1`, masquerade off) if missing. Called by `net` before `HostNet::ensure` routes.
     pub async fn ensure_network(&self, name: &str, bridge: &str, block: Ipv4Net) -> Result<()> {

@@ -411,8 +411,8 @@ pub(super) async fn guard(
     first_error.map_or(Ok(()), Err)
 }
 
-/// Our own pods' cables that are in no bridge. `docker network prune` removes the bridge under
-/// them, since for Docker nothing is on it.
+/// Our own pods' cables that are in no bridge. A bridge that Docker made itself, for a daemon up
+/// to 1.2.4, goes with its network in a `docker network prune`: for Docker nothing is on it.
 pub(super) async fn unplugged() -> Vec<String> {
     tokio::task::spawn_blocking(|| {
         let devices = std::fs::read_dir("/sys/class/net").into_iter().flatten();

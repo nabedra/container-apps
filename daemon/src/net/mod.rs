@@ -154,6 +154,9 @@ impl LinuxNet {
         }
         overlay::remove_legacy_device(cfg).await?;
         overlay::check_config(cfg)?;
+        // Docker's network is on a bridge that is ours: Docker leaves it alone when a
+        // `docker network prune` removes the network, on which it sees no pod.
+        ensure_bridge(cfg.bridge_device.clone(), block).await?;
         // The bridge network: Docker owns it (masquerading off, gateway `.1`).
         crate::docker::Docker::new(cfg.docker_socket.clone())
             .ensure_network(&cfg.bridge_network, &cfg.bridge_device, block)
@@ -165,19 +168,22 @@ impl LinuxNet {
         Ok(())
     }
 
-    /// Puts the bridge back when it is gone, and the pods on it.
+    /// Puts Docker's network and the bridge back when they are gone, and the pods on the
+    /// bridge. Without the network, Docker's firewall lets no pod reach another.
     async fn plug_in_again(&self) -> Result<()> {
-        let bridge = &self.cfg.bridge_device;
-        let there = tokio::fs::try_exists(format!("/sys/class/net/{bridge}")).await?;
+        let inputs = *self
+            .meter_inputs
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let Some((block, _)) = inputs else {
+            return Ok(());
+        };
+        let (network, bridge) = (&self.cfg.bridge_network, &self.cfg.bridge_device);
+        let docker = crate::docker::Docker::new(self.cfg.docker_socket.clone());
+        let there = tokio::fs::try_exists(format!("/sys/class/net/{bridge}")).await?
+            && docker.has_network(network).await?;
         if !there {
-            let inputs = *self
-                .meter_inputs
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            let Some((block, _)) = inputs else {
-                return Ok(());
-            };
-            tracing::warn!("the bridge {bridge} is gone; made again");
+            tracing::warn!("Docker's network {network} is gone; made again");
             self.prepare(block).await?;
         }
         for device in ports::unplugged().await {
@@ -1048,6 +1054,28 @@ fn first_line(message: &str) -> &str {
 
 pub(crate) fn argv(parts: &[&str]) -> Vec<String> {
     parts.iter().map(|s| s.to_string()).collect()
+}
+
+/// The bridge of the pods with the gateway's address, when there is none.
+async fn ensure_bridge(name: String, block: Ipv4Net) -> Result<()> {
+    let gateway = block
+        .hosts()
+        .next()
+        .ok_or_else(|| Error::invalid(format!("block {block} has no host address")))?;
+    netlink::blocking(move || {
+        let mut socket = netlink::Socket::route()?;
+        if socket.link(&name)?.is_some() {
+            return Ok(());
+        }
+        // The same for the same block, so pods that outlive a bridge find the next one.
+        let [a, b, c, d] = gateway.octets();
+        socket.create_bridge(&name, [0x02, 0x42, a, b, c, d], overlay::MTU)?;
+        let address = Ipv4Net::new(gateway, block.prefix_len()).map_err(Error::internal)?;
+        let link = socket.link(&name)?;
+        let link = link.ok_or_else(|| Error::unavailable(format!("bridge {name} is gone")))?;
+        socket.add_address(link.index, address)
+    })
+    .await
 }
 
 async fn set_sysctl(path: &str, value: &str) -> Result<()> {
