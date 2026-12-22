@@ -2,5 +2,8 @@
 # Linux: the bundled source falls back to fsync unless told that the call exists. A write inside
 # a log file that already has its size then needs no commit of the file system's journal, which
 # Docker's own disk syncs wait for while it creates and starts a container.
+# Only speed depends on it. Cargo reads this file when it runs inside the repository, so a
+# `cargo install` of the published crate keeps fsync unless the variable is in its environment: a
+# crate has no way to pass a flag to the build of a dependency.
 [env]
 LIBSQLITE3_FLAGS = "-DHAVE_FDATASYNC=1"

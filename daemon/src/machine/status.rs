@@ -121,6 +121,11 @@ fn key(r: &InstanceReport) -> Key {
     (r.instance.clone(), r.generation, r.allocated_at)
 }
 
+/// The report of a job attempt that exited 0.
+fn job_succeeded(r: &InstanceReport) -> bool {
+    r.status == InstanceStatus::Stopped && !r.removed && super::joblogs::is_job(&r.instance)
+}
+
 /// `pending_report.instance` is the table's primary key, so a row is stored under the full
 /// allocation key to keep two generations of one instance apart.
 fn row_key(r: &InstanceReport) -> String {
@@ -480,6 +485,20 @@ impl StatusSender {
             .and_then(|p| p.latest.get(&k).cloned())
     }
 
+    /// The job attempts that exited 0 and whose report no voter has acknowledged yet.
+    pub(super) fn succeeded_jobs(&self) -> BTreeSet<super::reconciler::AllocKey> {
+        let Ok(p) = self.inner.lock() else {
+            return BTreeSet::new();
+        };
+        let jobs = p.queue.values().filter(|r| job_succeeded(r));
+        jobs.map(|r| super::reconciler::AllocKey {
+            instance: r.instance.clone(),
+            generation: r.generation,
+            allocated_at: r.allocated_at,
+        })
+        .collect()
+    }
+
     /// Forgets allocations that are neither listed in `keep` nor waiting for an ack.
     pub fn retain(&self, keep: &dyn Fn(&InstanceId, u64, LogIndex) -> bool) {
         if let Ok(mut p) = self.inner.lock() {
@@ -490,10 +509,12 @@ impl StatusSender {
 
     /// Writes the queue to `local.db` and, in the same transaction, adds `starts` to the
     /// receipts it keeps or, once `acknowledged`, removes them. Only new receipts wait for the
-    /// disk. The rest survives a restart of the daemon without it, and after a power loss it
-    /// is not needed: every container is down by then and is reported anew, and what a voter
-    /// had acknowledged is sent once more, as after an acknowledgement that got lost. Nothing
-    /// is written when nothing changed.
+    /// disk, and the success of a job: Docker can lose an exit in a power loss and then calls
+    /// it a failure, which would run the job again ([`StatusSender::succeeded_jobs`]). The rest
+    /// survives a restart of the daemon without it, and after a power loss it is not needed:
+    /// every container is down by then and is reported anew, and what a voter had acknowledged
+    /// is sent once more, as after an acknowledgement that got lost. Nothing is written when
+    /// nothing changed.
     fn persist(
         &self,
         local: &crate::local::LocalHandle,
@@ -501,7 +522,7 @@ impl StatusSender {
         acknowledged: bool,
     ) -> Result<()> {
         let poisoned = || Error::internal("local state lock poisoned");
-        let (rows, unchanged) = {
+        let (rows, unchanged, succeeded) = {
             let p = self.inner.lock().map_err(|_| poisoned())?;
             let rows: Vec<ReportRow> = p
                 .queue
@@ -513,7 +534,7 @@ impl StatusSender {
                 })
                 .collect();
             let unchanged = p.stored.as_ref() == Some(&rows);
-            (rows, unchanged)
+            (rows, unchanged, p.queue.values().any(job_succeeded))
         };
         if unchanged && starts.is_empty() {
             return Ok(());
@@ -534,7 +555,7 @@ impl StatusSender {
                 write_starts(&tx, starts, acknowledged)?;
                 tx.commit()
             };
-            if acknowledged || starts.is_empty() {
+            if acknowledged || (starts.is_empty() && !succeeded) {
                 crate::state::schema::unsynced(&mut conn, write)?;
             } else {
                 write(&mut conn)?;

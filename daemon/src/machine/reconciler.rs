@@ -75,6 +75,9 @@ pub struct LocalMemory {
     /// Just-prepared images, consumed at the next start of their exact allocation.
     prepared: BTreeMap<AllocKey, ImageRef>,
     observed_starts: BTreeSet<AllocKey>,
+    /// Job attempts that `local.db` knew to have exited 0 when the daemon started. After a
+    /// power loss Docker may not know it: they are neither run again nor reported failed.
+    succeeded: BTreeSet<AllocKey>,
     /// (1.1.0, P3) Container exits reported per allocation: (count, start time of the
     /// container run whose exit was reported last).
     exits: BTreeMap<AllocKey, (u32, Millis)>,
@@ -362,6 +365,9 @@ pub fn plan(
 
     // 3. Start what is missing: each listed active allocation, independently.
     for (k, a) in &active {
+        if memory.succeeded.contains(k) {
+            continue;
+        }
         if let Some(c) = kept.get(k) {
             // Docker pause leaves the process alive. Starting it again returns
             // 409 and can strand a restart receipt waiting for a new start.
@@ -1815,7 +1821,10 @@ pub(crate) async fn prepull(
 
 /// The reconciler loop: on every view change and every `machine_reconcile_interval`.
 pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::Receiver<bool>) {
-    let mut memory = LocalMemory::default();
+    let mut memory = LocalMemory {
+        succeeded: ctx.status.succeeded_jobs(),
+        ..LocalMemory::default()
+    };
     let mut pulls = Pulls::default();
     let mut stops = Stops::default();
     let mut volumes = loop {
