@@ -1,0 +1,376 @@
+[18:16:20 +    1.2s load 5.50 6.76 9.31] info voters ['0000000000000001', '0000000000000002', '0000000000000004'] leader 0000000000000001 info {'api_version': 3, 'cluster_id': 'db289078-ee56-46af-a772-0d591ceead86', 'cluster_name': 'nca-bl-cor094', 'daemon_version': '1.2.3', 'machine_id': '0000000000000001', 'scope': 'admin'} machines [('0000000000000001', 'active'), ('0000000000000002', 'active'), ('0000000000000003', 'active'), ('0000000000000004', 'active')] seeds [94001, 94002, 94003, 94004, 94005, 94006, 94007, 94008, 94009, 94010, 94011, 94012, 94013, 94014, 94015, 94016, 94017, 94018, 94019, 94020]
+[18:16:20 +    1.2s load 5.50 6.76 9.31] ok   [G0] 3 voters and 4 active machines
+[18:16:23 +    4.7s load 5.06 6.65 9.26] info seed part: start, 1-minute load 5.06
+[18:16:23 +    4.7s load 5.06 6.65 9.26] info seed 94001: manual, order ['b', 'c', 'a'], deploy via m1
+[18:17:07 +   48.4s load 3.68 6.05 8.93] info seed 94002: manual, order ['a', 'c', 'b'], deploy via m4
+[18:17:51 +   92.5s load 2.75 5.46 8.60] info seed 94003: manual, order ['b', 'c', 'a'], deploy via m2
+[18:18:35 +  136.7s load 3.20 5.23 8.39] ok   [E9] seed 94001 a: the same through 3 controllers
+[18:18:35 +  136.7s load 3.20 5.23 8.39] ok   [E10] seed 94001 a: declaration  [timeout 5000 retries 1]
+[18:18:35 +  136.7s load 3.20 5.23 8.39] ok   [E1] seed 94001 a: attempts 1 and 2, one container each  [run attempts [1, 2], docker [1, 2]]
+[18:18:35 +  136.7s load 3.20 5.23 8.39] ok   [E2] seed 94001 a attempt 1 on ['m3']: SIGTERM after start  [6.078 s, load 4.28 6.43 9.16, io 0.44%]
+[18:18:35 +  136.7s load 3.20 5.23 8.39] ok   [E3] seed 94001 a attempt 1 on ['m3']: SIGKILL after SIGTERM  [30.014 s]
+[18:18:35 +  136.7s load 3.20 5.23 8.39] ok   [E4] seed 94001 a attempt 1 on ['m3']: died of SIGKILL  [status 137, die - kill9 0.138 s]
+[18:18:35 +  136.7s load 3.20 5.23 8.39] ok   [E2] seed 94001 a attempt 2 on ['m1']: SIGTERM after start  [5.233 s, load 3.68 6.05 8.93, io 0.01%]
+[18:18:35 +  136.7s load 3.20 5.23 8.39] ok   [E3] seed 94001 a attempt 2 on ['m1']: SIGKILL after SIGTERM  [30.014 s]
+[18:18:35 +  136.7s load 3.20 5.23 8.39] ok   [E4] seed 94001 a attempt 2 on ['m1']: died of SIGKILL  [status 137, die - kill9 0.162 s]
+[18:18:35 +  136.7s load 3.20 5.23 8.39] ok   [E5] seed 94001 a: recorded as failed  [run failed 'the run timed out after 5000 ms', attempts ['failed', 'failed']]
+[18:18:35 +  136.7s load 3.20 5.23 8.39] ok   [E6] seed 94001 a: attempt 2 starts after attempt 1 died  [0.612 s]
+[18:18:35 +  136.8s load 3.20 5.23 8.39] ok   [E9] seed 94001 b: the same through 3 controllers
+[18:18:35 +  136.8s load 3.20 5.23 8.39] ok   [E10] seed 94001 b: declaration  [timeout 5000 retries 0]
+[18:18:35 +  136.8s load 3.20 5.23 8.39] ok   [E7] seed 94001 b: succeeded, never signalled  [run succeeded attempt 1, lived 3.131 s, kills [], status 0]
+[18:18:35 +  136.8s load 3.20 5.23 8.39] ok   [E9] seed 94001 c: the same through 3 controllers
+[18:18:35 +  136.8s load 3.20 5.23 8.39] ok   [E10] seed 94001 c: declaration  [timeout 3600000 retries 0]
+[18:18:35 +  136.8s load 3.20 5.23 8.39] ok   [E8] seed 94001 c: succeeded, never signalled  [run succeeded attempt 1, lived 120.225 s, kills [], status 0]
+[18:18:35 +  136.8s load 3.20 5.23 8.39] info seed 94004: manual, order ['c', 'a', 'b'], deploy via m4
+[18:19:19 +  180.9s load 2.72 4.84 8.10] ok   [E9] seed 94002 a: the same through 3 controllers
+[18:19:19 +  180.9s load 2.72 4.84 8.10] ok   [E10] seed 94002 a: declaration  [timeout 5000 retries 1]
+[18:19:19 +  180.9s load 2.72 4.84 8.10] ok   [E1] seed 94002 a: attempts 1 and 2, one container each  [run attempts [1, 2], docker [1, 2]]
+[18:19:19 +  180.9s load 2.72 4.84 8.10] ok   [E2] seed 94002 a attempt 1 on ['m3']: SIGTERM after start  [5.762 s, load 3.55 5.98 8.90, io 1.51%]
+[18:19:19 +  180.9s load 2.72 4.84 8.10] ok   [E3] seed 94002 a attempt 1 on ['m3']: SIGKILL after SIGTERM  [30.017 s]
+[18:19:19 +  180.9s load 2.72 4.84 8.10] ok   [E4] seed 94002 a attempt 1 on ['m3']: died of SIGKILL  [status 137, die - kill9 0.161 s]
+[18:19:19 +  180.9s load 2.72 4.84 8.10] ok   [E2] seed 94002 a attempt 2 on ['m1']: SIGTERM after start  [5.536 s, load 2.75 5.46 8.60, io 0.06%]
+[18:19:19 +  180.9s load 2.72 4.84 8.10] ok   [E3] seed 94002 a attempt 2 on ['m1']: SIGKILL after SIGTERM  [30.012 s]
+[18:19:19 +  180.9s load 2.72 4.84 8.10] ok   [E4] seed 94002 a attempt 2 on ['m1']: died of SIGKILL  [status 137, die - kill9 0.145 s]
+[18:19:19 +  180.9s load 2.72 4.84 8.10] ok   [E5] seed 94002 a: recorded as failed  [run failed 'the run timed out after 5000 ms', attempts ['failed', 'failed']]
+[18:19:19 +  180.9s load 2.72 4.84 8.10] ok   [E6] seed 94002 a: attempt 2 starts after attempt 1 died  [0.811 s]
+[18:19:19 +  180.9s load 2.72 4.84 8.10] ok   [E9] seed 94002 b: the same through 3 controllers
+[18:19:19 +  180.9s load 2.72 4.84 8.10] ok   [E10] seed 94002 b: declaration  [timeout 5000 retries 0]
+[18:19:19 +  180.9s load 2.72 4.84 8.10] ok   [E7] seed 94002 b: succeeded, never signalled  [run succeeded attempt 1, lived 3.334 s, kills [], status 0]
+[18:19:19 +  181.0s load 2.72 4.84 8.10] ok   [E9] seed 94002 c: the same through 3 controllers
+[18:19:19 +  181.0s load 2.72 4.84 8.10] ok   [E10] seed 94002 c: declaration  [timeout 3600000 retries 0]
+[18:19:19 +  181.0s load 2.72 4.84 8.10] ok   [E8] seed 94002 c: succeeded, never signalled  [run succeeded attempt 1, lived 120.222 s, kills [], status 0]
+[18:19:19 +  181.0s load 2.72 4.84 8.10] info seed 94005: schedule, order ['b', 'c', 'a'], deploy via m4
+[18:19:19 +  181.0s load 2.72 4.84 8.10] info seed 94005: scheduled for 18:20:00
+[18:20:44 +  266.0s load 2.77 4.32 7.64] ok   [E9] seed 94003 a: the same through 3 controllers
+[18:20:44 +  266.1s load 2.77 4.32 7.64] ok   [E10] seed 94003 a: declaration  [timeout 5000 retries 1]
+[18:20:44 +  266.1s load 2.77 4.32 7.64] ok   [E1] seed 94003 a: attempts 1 and 2, one container each  [run attempts [1, 2], docker [1, 2]]
+[18:20:44 +  266.1s load 2.77 4.32 7.64] ok   [E2] seed 94003 a attempt 1 on ['m2']: SIGTERM after start  [5.119 s, load 2.69 5.41 8.56, io 0.21%]
+[18:20:44 +  266.1s load 2.77 4.32 7.64] ok   [E3] seed 94003 a attempt 1 on ['m2']: SIGKILL after SIGTERM  [30.017 s]
+[18:20:44 +  266.1s load 2.77 4.32 7.64] ok   [E4] seed 94003 a attempt 1 on ['m2']: died of SIGKILL  [status 137, die - kill9 0.165 s]
+[18:20:44 +  266.1s load 2.77 4.32 7.64] ok   [E2] seed 94003 a attempt 2 on ['m2']: SIGTERM after start  [6.101 s, load 3.20 5.23 8.39, io 1.45%]
+[18:20:44 +  266.1s load 2.77 4.32 7.64] ok   [E3] seed 94003 a attempt 2 on ['m2']: SIGKILL after SIGTERM  [30.011 s]
+[18:20:44 +  266.1s load 2.77 4.32 7.64] ok   [E4] seed 94003 a attempt 2 on ['m2']: died of SIGKILL  [status 137, die - kill9 0.239 s]
+[18:20:44 +  266.1s load 2.77 4.32 7.64] ok   [E5] seed 94003 a: recorded as failed  [run failed 'the run timed out after 5000 ms', attempts ['failed', 'failed']]
+[18:20:44 +  266.1s load 2.77 4.32 7.64] ok   [E6] seed 94003 a: attempt 2 starts after attempt 1 died  [0.718 s]
+[18:20:44 +  266.1s load 2.77 4.32 7.64] ok   [E9] seed 94003 b: the same through 3 controllers
+[18:20:44 +  266.1s load 2.77 4.32 7.64] ok   [E10] seed 94003 b: declaration  [timeout 5000 retries 0]
+[18:20:44 +  266.1s load 2.77 4.32 7.64] ok   [E7] seed 94003 b: succeeded, never signalled  [run succeeded attempt 1, lived 3.223 s, kills [], status 0]
+[18:20:44 +  266.1s load 2.77 4.32 7.64] ok   [E9] seed 94003 c: the same through 3 controllers
+[18:20:44 +  266.1s load 2.77 4.32 7.64] ok   [E10] seed 94003 c: declaration  [timeout 3600000 retries 0]
+[18:20:44 +  266.1s load 2.77 4.32 7.64] ok   [E8] seed 94003 c: succeeded, never signalled  [run succeeded attempt 1, lived 120.233 s, kills [], status 0]
+[18:20:45 +  266.6s load 2.77 4.32 7.64] ok   [E9] seed 94004 a: the same through 3 controllers
+[18:20:45 +  266.6s load 2.77 4.32 7.64] ok   [E10] seed 94004 a: declaration  [timeout 5000 retries 1]
+[18:20:45 +  266.6s load 2.77 4.32 7.64] ok   [E1] seed 94004 a: attempts 1 and 2, one container each  [run attempts [1, 2], docker [1, 2]]
+[18:20:45 +  266.6s load 2.77 4.32 7.64] ok   [E2] seed 94004 a attempt 1 on ['m1']: SIGTERM after start  [5.791 s, load 3.32 5.19 8.34, io 1.71%]
+[18:20:45 +  266.6s load 2.77 4.32 7.64] ok   [E3] seed 94004 a attempt 1 on ['m1']: SIGKILL after SIGTERM  [30.012 s]
+[18:20:45 +  266.6s load 2.77 4.32 7.64] ok   [E4] seed 94004 a attempt 1 on ['m1']: died of SIGKILL  [status 137, die - kill9 0.155 s]
+[18:20:45 +  266.6s load 2.77 4.32 7.64] ok   [E2] seed 94004 a attempt 2 on ['m2']: SIGTERM after start  [5.36 s, load 2.72 4.84 8.10, io 0.29%]
+[18:20:45 +  266.6s load 2.77 4.32 7.64] ok   [E3] seed 94004 a attempt 2 on ['m2']: SIGKILL after SIGTERM  [30.012 s]
+[18:20:45 +  266.6s load 2.77 4.32 7.64] ok   [E4] seed 94004 a attempt 2 on ['m2']: died of SIGKILL  [status 137, die - kill9 0.134 s]
+[18:20:45 +  266.6s load 2.77 4.32 7.64] ok   [E5] seed 94004 a: recorded as failed  [run failed 'the run timed out after 5000 ms', attempts ['failed', 'failed']]
+[18:20:45 +  266.6s load 2.77 4.32 7.64] ok   [E6] seed 94004 a: attempt 2 starts after attempt 1 died  [0.536 s]
+[18:20:45 +  266.6s load 2.77 4.32 7.64] ok   [E9] seed 94004 b: the same through 3 controllers
+[18:20:45 +  266.6s load 2.77 4.32 7.64] ok   [E10] seed 94004 b: declaration  [timeout 5000 retries 0]
+[18:20:45 +  266.6s load 2.77 4.32 7.64] ok   [E7] seed 94004 b: succeeded, never signalled  [run succeeded attempt 1, lived 3.229 s, kills [], status 0]
+[18:20:45 +  266.6s load 2.77 4.32 7.64] ok   [E9] seed 94004 c: the same through 3 controllers
+[18:20:45 +  266.6s load 2.77 4.32 7.64] ok   [E10] seed 94004 c: declaration  [timeout 3600000 retries 0]
+[18:20:45 +  266.6s load 2.77 4.32 7.64] ok   [E8] seed 94004 c: succeeded, never signalled  [run succeeded attempt 1, lived 120.244 s, kills [], status 0]
+[18:20:45 +  266.6s load 2.77 4.32 7.64] info seed 94006: manual, order ['a', 'c', 'b'], deploy via m2
+[18:21:29 +  310.5s load 3.38 4.28 7.46] info seed 94007: manual, order ['c', 'b', 'a'], deploy via m1
+[18:22:14 +  356.0s load 4.78 4.53 7.39] ok   [E9] seed 94005 a: the same through 3 controllers
+[18:22:14 +  356.0s load 4.78 4.53 7.39] ok   [E10] seed 94005 a: declaration  [timeout 5000 retries 1]
+[18:22:14 +  356.0s load 4.78 4.53 7.39] ok   [E1] seed 94005 a: attempts 1 and 2, one container each  [run attempts [1, 2], docker [1, 2]]
+[18:22:14 +  356.0s load 4.78 4.53 7.39] ok   [E2] seed 94005 a attempt 1 on ['m1']: SIGTERM after start  [6.075 s, load 2.69 4.49 7.81, io 0.52%]
+[18:22:14 +  356.0s load 4.78 4.53 7.39] ok   [E3] seed 94005 a attempt 1 on ['m1']: SIGKILL after SIGTERM  [30.013 s]
+[18:22:14 +  356.0s load 4.78 4.53 7.39] ok   [E4] seed 94005 a attempt 1 on ['m1']: died of SIGKILL  [status 137, die - kill9 0.148 s]
+[18:22:14 +  356.0s load 4.78 4.53 7.39] ok   [E2] seed 94005 a attempt 2 on ['m2']: SIGTERM after start  [5.688 s, load 2.77 4.32 7.64, io 0.19%]
+[18:22:14 +  356.0s load 4.78 4.53 7.39] ok   [E3] seed 94005 a attempt 2 on ['m2']: SIGKILL after SIGTERM  [30.013 s]
+[18:22:14 +  356.0s load 4.78 4.53 7.39] ok   [E4] seed 94005 a attempt 2 on ['m2']: died of SIGKILL  [status 137, die - kill9 0.193 s]
+[18:22:14 +  356.0s load 4.78 4.53 7.39] ok   [E5] seed 94005 a: recorded as failed  [run failed 'the run timed out after 5000 ms', attempts ['failed', 'failed']]
+[18:22:14 +  356.0s load 4.78 4.53 7.39] ok   [E6] seed 94005 a: attempt 2 starts after attempt 1 died  [0.53 s]
+[18:22:14 +  356.0s load 4.78 4.53 7.39] ok   [E9] seed 94005 b: the same through 3 controllers
+[18:22:14 +  356.0s load 4.78 4.53 7.39] ok   [E10] seed 94005 b: declaration  [timeout 5000 retries 0]
+[18:22:14 +  356.0s load 4.78 4.53 7.39] ok   [E7] seed 94005 b: succeeded, never signalled  [run succeeded attempt 1, lived 3.132 s, kills [], status 0]
+[18:22:14 +  356.0s load 4.78 4.53 7.39] ok   [E9] seed 94005 c: the same through 3 controllers
+[18:22:14 +  356.0s load 4.78 4.53 7.39] ok   [E10] seed 94005 c: declaration  [timeout 3600000 retries 0]
+[18:22:14 +  356.0s load 4.78 4.53 7.39] ok   [E8] seed 94005 c: succeeded, never signalled  [run succeeded attempt 1, lived 120.289 s, kills [], status 0]
+[18:22:14 +  356.0s load 4.78 4.53 7.39] info seed 94008: manual, order ['b', 'c', 'a'], deploy via m2
+[18:23:03 +  404.8s load 9.45 5.67 7.62] ok   [E9] seed 94006 a: the same through 3 controllers
+[18:23:03 +  404.8s load 9.45 5.67 7.62] ok   [E10] seed 94006 a: declaration  [timeout 5000 retries 1]
+[18:23:03 +  404.8s load 9.45 5.67 7.62] ok   [E1] seed 94006 a: attempts 1 and 2, one container each  [run attempts [1, 2], docker [1, 2]]
+[18:23:03 +  404.8s load 9.45 5.67 7.62] ok   [E2] seed 94006 a attempt 1 on ['m3']: SIGTERM after start  [6.124 s, load 3.20 4.36 7.61, io 2.28%]
+[18:23:03 +  404.8s load 9.45 5.67 7.62] ok   [E3] seed 94006 a attempt 1 on ['m3']: SIGKILL after SIGTERM  [30.019 s]
+[18:23:03 +  404.8s load 9.45 5.67 7.62] ok   [E4] seed 94006 a attempt 1 on ['m3']: died of SIGKILL  [status 137, die - kill9 0.166 s]
+[18:23:03 +  404.8s load 9.45 5.67 7.62] ok   [E2] seed 94006 a attempt 2 on ['m2']: SIGTERM after start  [5.244 s, load 3.38 4.28 7.46, io 0.09%]
+[18:23:03 +  404.8s load 9.45 5.67 7.62] ok   [E3] seed 94006 a attempt 2 on ['m2']: SIGKILL after SIGTERM  [30.025 s]
+[18:23:03 +  404.8s load 9.45 5.67 7.62] ok   [E4] seed 94006 a attempt 2 on ['m2']: died of SIGKILL  [status 137, die - kill9 0.156 s]
+[18:23:03 +  404.8s load 9.45 5.67 7.62] ok   [E5] seed 94006 a: recorded as failed  [run failed 'the run timed out after 5000 ms', attempts ['failed', 'failed']]
+[18:23:03 +  404.8s load 9.45 5.67 7.62] ok   [E6] seed 94006 a: attempt 2 starts after attempt 1 died  [0.595 s]
+[18:23:03 +  404.8s load 9.45 5.67 7.62] ok   [E9] seed 94006 b: the same through 3 controllers
+[18:23:03 +  404.8s load 9.45 5.67 7.62] ok   [E10] seed 94006 b: declaration  [timeout 5000 retries 0]
+[18:23:03 +  404.8s load 9.45 5.67 7.62] ok   [E7] seed 94006 b: succeeded, never signalled  [run succeeded attempt 1, lived 3.189 s, kills [], status 0]
+[18:23:03 +  404.8s load 9.45 5.67 7.62] ok   [E9] seed 94006 c: the same through 3 controllers
+[18:23:03 +  404.8s load 9.45 5.67 7.62] ok   [E10] seed 94006 c: declaration  [timeout 3600000 retries 0]
+[18:23:03 +  404.8s load 9.45 5.67 7.62] ok   [E8] seed 94006 c: succeeded, never signalled  [run succeeded attempt 1, lived 120.561 s, kills [], status 0]
+[18:23:03 +  404.8s load 9.45 5.67 7.62] info seed 94009: manual, order ['c', 'b', 'a'], deploy via m1
+[18:23:49 +  450.5s load 8.83 6.14 7.69] ok   [E9] seed 94007 a: the same through 3 controllers
+[18:23:49 +  450.5s load 8.83 6.14 7.69] ok   [E10] seed 94007 a: declaration  [timeout 5000 retries 1]
+[18:23:49 +  450.5s load 8.83 6.14 7.69] ok   [E1] seed 94007 a: attempts 1 and 2, one container each  [run attempts [1, 2], docker [1, 2]]
+[18:23:49 +  450.5s load 8.83 6.14 7.69] ok   [E2] seed 94007 a attempt 1 on ['m2']: SIGTERM after start  [5.697 s, load 3.94 4.37 7.45, io 0.65%]
+[18:23:49 +  450.5s load 8.83 6.14 7.69] ok   [E3] seed 94007 a attempt 1 on ['m2']: SIGKILL after SIGTERM  [30.032 s]
+[18:23:49 +  450.5s load 8.83 6.14 7.69] ok   [E4] seed 94007 a attempt 1 on ['m2']: died of SIGKILL  [status 137, die - kill9 0.261 s]
+[18:23:49 +  450.5s load 8.83 6.14 7.69] ok   [E2] seed 94007 a attempt 2 on ['m1']: SIGTERM after start  [5.665 s, load 4.78 4.53 7.39, io 0.37%]
+[18:23:49 +  450.5s load 8.83 6.14 7.69] ok   [E3] seed 94007 a attempt 2 on ['m1']: SIGKILL after SIGTERM  [30.051 s]
+[18:23:49 +  450.5s load 8.83 6.14 7.69] ok   [E4] seed 94007 a attempt 2 on ['m1']: died of SIGKILL  [status 137, die - kill9 0.375 s]
+[18:23:49 +  450.5s load 8.83 6.14 7.69] ok   [E5] seed 94007 a: recorded as failed  [run failed 'the run timed out after 5000 ms', attempts ['failed', 'failed']]
+[18:23:49 +  450.5s load 8.83 6.14 7.69] ok   [E6] seed 94007 a: attempt 2 starts after attempt 1 died  [1.01 s]
+[18:23:49 +  450.5s load 8.83 6.14 7.69] ok   [E9] seed 94007 b: the same through 3 controllers
+[18:23:49 +  450.5s load 8.83 6.14 7.69] ok   [E10] seed 94007 b: declaration  [timeout 5000 retries 0]
+[18:23:49 +  450.5s load 8.83 6.14 7.69] ok   [E7] seed 94007 b: succeeded, never signalled  [run succeeded attempt 1, lived 3.304 s, kills [], status 0]
+[18:23:49 +  450.5s load 8.83 6.14 7.69] ok   [E9] seed 94007 c: the same through 3 controllers
+[18:23:49 +  450.5s load 8.83 6.14 7.69] ok   [E10] seed 94007 c: declaration  [timeout 3600000 retries 0]
+[18:23:49 +  450.5s load 8.83 6.14 7.69] ok   [E8] seed 94007 c: succeeded, never signalled  [run succeeded attempt 1, lived 120.239 s, kills [], status 0]
+[18:23:49 +  450.5s load 8.83 6.14 7.69] info seed 94010: schedule, order ['b', 'a', 'c'], deploy via m1
+[18:23:49 +  450.6s load 8.83 6.14 7.69] info seed 94010: scheduled for 18:25:00
+[18:25:44 +  565.5s load 4.04 5.28 7.20] ok   [E9] seed 94008 a: the same through 3 controllers
+[18:25:44 +  565.5s load 4.04 5.28 7.20] ok   [E10] seed 94008 a: declaration  [timeout 5000 retries 1]
+[18:25:44 +  565.5s load 4.04 5.28 7.20] ok   [E1] seed 94008 a: attempts 1 and 2, one container each  [run attempts [1, 2], docker [1, 2]]
+[18:25:44 +  565.5s load 4.04 5.28 7.20] ok   [E2] seed 94008 a attempt 1 on ['m2']: SIGTERM after start  [7.011 s, load 5.05 4.60 7.38, io 3.67%]
+[18:25:44 +  565.5s load 4.04 5.28 7.20] ok   [E3] seed 94008 a attempt 1 on ['m2']: SIGKILL after SIGTERM  [30.061 s]
+[18:25:44 +  565.5s load 4.04 5.28 7.20] ok   [E4] seed 94008 a attempt 1 on ['m2']: died of SIGKILL  [status 137, die - kill9 0.72 s]
+[18:25:44 +  565.5s load 4.04 5.28 7.20] ok   [E2] seed 94008 a attempt 2 on ['m2']: SIGTERM after start  [6.098 s, load 9.45 5.67 7.62, io 1.64%]
+[18:25:44 +  565.5s load 4.04 5.28 7.20] ok   [E3] seed 94008 a attempt 2 on ['m2']: SIGKILL after SIGTERM  [30.041 s]
+[18:25:44 +  565.5s load 4.04 5.28 7.20] ok   [E4] seed 94008 a attempt 2 on ['m2']: died of SIGKILL  [status 137, die - kill9 0.152 s]
+[18:25:44 +  565.5s load 4.04 5.28 7.20] ok   [E5] seed 94008 a: recorded as failed  [run failed 'the run timed out after 5000 ms', attempts ['failed', 'failed']]
+[18:25:44 +  565.5s load 4.04 5.28 7.20] ok   [E6] seed 94008 a: attempt 2 starts after attempt 1 died  [2.129 s]
+[18:25:44 +  565.5s load 4.04 5.28 7.20] ok   [E9] seed 94008 b: the same through 3 controllers
+[18:25:44 +  565.5s load 4.04 5.28 7.20] ok   [E10] seed 94008 b: declaration  [timeout 5000 retries 0]
+[18:25:44 +  565.5s load 4.04 5.28 7.20] ok   [E7] seed 94008 b: succeeded, never signalled  [run succeeded attempt 1, lived 3.132 s, kills [], status 0]
+[18:25:44 +  565.5s load 4.04 5.28 7.20] ok   [E9] seed 94008 c: the same through 3 controllers
+[18:25:44 +  565.6s load 4.04 5.28 7.20] ok   [E10] seed 94008 c: declaration  [timeout 3600000 retries 0]
+[18:25:44 +  565.6s load 4.04 5.28 7.20] ok   [E8] seed 94008 c: succeeded, never signalled  [run succeeded attempt 1, lived 120.56 s, kills [], status 0]
+[18:25:44 +  566.1s load 4.04 5.28 7.20] ok   [E9] seed 94009 a: the same through 3 controllers
+[18:25:44 +  566.1s load 4.04 5.28 7.20] ok   [E10] seed 94009 a: declaration  [timeout 5000 retries 1]
+[18:25:44 +  566.1s load 4.04 5.28 7.20] ok   [E1] seed 94009 a: attempts 1 and 2, one container each  [run attempts [1, 2], docker [1, 2]]
+[18:25:44 +  566.1s load 4.04 5.28 7.20] ok   [E2] seed 94009 a attempt 1 on ['m2']: SIGTERM after start  [5.266 s, load 10.86 6.09 7.74, io 1.63%]
+[18:25:44 +  566.1s load 4.04 5.28 7.20] ok   [E3] seed 94009 a attempt 1 on ['m2']: SIGKILL after SIGTERM  [30.015 s]
+[18:25:44 +  566.1s load 4.04 5.28 7.20] ok   [E4] seed 94009 a attempt 1 on ['m2']: died of SIGKILL  [status 137, die - kill9 0.263 s]
+[18:25:44 +  566.1s load 4.04 5.28 7.20] ok   [E2] seed 94009 a attempt 2 on ['m2']: SIGTERM after start  [6.148 s, load 8.83 6.14 7.69, io 0.10%]
+[18:25:44 +  566.1s load 4.04 5.28 7.20] ok   [E3] seed 94009 a attempt 2 on ['m2']: SIGKILL after SIGTERM  [30.013 s]
+[18:25:44 +  566.1s load 4.04 5.28 7.20] ok   [E4] seed 94009 a attempt 2 on ['m2']: died of SIGKILL  [status 137, die - kill9 1.287 s]
+[18:25:44 +  566.1s load 4.04 5.28 7.20] ok   [E5] seed 94009 a: recorded as failed  [run failed 'the run timed out after 5000 ms', attempts ['failed', 'failed']]
+[18:25:44 +  566.1s load 4.04 5.28 7.20] ok   [E6] seed 94009 a: attempt 2 starts after attempt 1 died  [0.581 s]
+[18:25:44 +  566.1s load 4.04 5.28 7.20] ok   [E9] seed 94009 b: the same through 3 controllers
+[18:25:44 +  566.1s load 4.04 5.28 7.20] ok   [E10] seed 94009 b: declaration  [timeout 5000 retries 0]
+[18:25:44 +  566.1s load 4.04 5.28 7.20] ok   [E7] seed 94009 b: succeeded, never signalled  [run succeeded attempt 1, lived 3.427 s, kills [], status 0]
+[18:25:44 +  566.1s load 4.04 5.28 7.20] ok   [E9] seed 94009 c: the same through 3 controllers
+[18:25:44 +  566.1s load 4.04 5.28 7.20] ok   [E10] seed 94009 c: declaration  [timeout 3600000 retries 0]
+[18:25:44 +  566.1s load 4.04 5.28 7.20] ok   [E8] seed 94009 c: succeeded, never signalled  [run succeeded attempt 1, lived 120.148 s, kills [], status 0]
+[18:25:44 +  566.1s load 4.04 5.28 7.20] info seed 94011: manual, order ['b', 'c', 'a'], deploy via m1
+[18:26:28 +  610.0s load 3.86 5.04 7.03] info seed 94012: manual, order ['c', 'b', 'a'], deploy via m2
+[18:27:14 +  655.9s load 5.32 5.27 7.01] ok   [E9] seed 94010 a: the same through 3 controllers
+[18:27:14 +  655.9s load 5.32 5.27 7.01] ok   [E10] seed 94010 a: declaration  [timeout 5000 retries 1]
+[18:27:14 +  655.9s load 5.32 5.27 7.01] ok   [E1] seed 94010 a: attempts 1 and 2, one container each  [run attempts [1, 2], docker [1, 2]]
+[18:27:14 +  655.9s load 5.32 5.27 7.01] ok   [E2] seed 94010 a attempt 1 on ['m1']: SIGTERM after start  [5.988 s, load 5.16 5.59 7.37, io 6.13%]
+[18:27:14 +  655.9s load 5.32 5.27 7.01] ok   [E3] seed 94010 a attempt 1 on ['m1']: SIGKILL after SIGTERM  [30.013 s]
+[18:27:14 +  655.9s load 5.32 5.27 7.01] ok   [E4] seed 94010 a attempt 1 on ['m1']: died of SIGKILL  [status 137, die - kill9 0.158 s]
+[18:27:14 +  655.9s load 5.32 5.27 7.01] ok   [E2] seed 94010 a attempt 2 on ['m1']: SIGTERM after start  [5.283 s, load 4.04 5.28 7.20, io 0.55%]
+[18:27:14 +  655.9s load 5.32 5.27 7.01] ok   [E3] seed 94010 a attempt 2 on ['m1']: SIGKILL after SIGTERM  [30.016 s]
+[18:27:14 +  655.9s load 5.32 5.27 7.01] ok   [E4] seed 94010 a attempt 2 on ['m1']: died of SIGKILL  [status 137, die - kill9 0.569 s]
+[18:27:14 +  655.9s load 5.32 5.27 7.01] ok   [E5] seed 94010 a: recorded as failed  [run failed 'the run timed out after 5000 ms', attempts ['failed', 'failed']]
+[18:27:14 +  655.9s load 5.32 5.27 7.01] ok   [E6] seed 94010 a: attempt 2 starts after attempt 1 died  [0.559 s]
+[18:27:14 +  655.9s load 5.32 5.27 7.01] ok   [E9] seed 94010 b: the same through 3 controllers
+[18:27:14 +  655.9s load 5.32 5.27 7.01] ok   [E10] seed 94010 b: declaration  [timeout 5000 retries 0]
+[18:27:14 +  655.9s load 5.32 5.27 7.01] ok   [E7] seed 94010 b: succeeded, never signalled  [run succeeded attempt 1, lived 3.29 s, kills [], status 0]
+[18:27:14 +  655.9s load 5.32 5.27 7.01] ok   [E9] seed 94010 c: the same through 3 controllers
+[18:27:14 +  655.9s load 5.32 5.27 7.01] ok   [E10] seed 94010 c: declaration  [timeout 3600000 retries 0]
+[18:27:14 +  655.9s load 5.32 5.27 7.01] ok   [E8] seed 94010 c: succeeded, never signalled  [run succeeded attempt 1, lived 120.335 s, kills [], status 0]
+[18:27:14 +  655.9s load 5.32 5.27 7.01] info seed 94013: manual, order ['c', 'b', 'a'], deploy via m4
+[18:27:59 +  701.0s load 6.28 5.45 6.98] ok   [E9] seed 94011 a: the same through 3 controllers
+[18:27:59 +  701.0s load 6.28 5.45 6.98] ok   [E10] seed 94011 a: declaration  [timeout 5000 retries 1]
+[18:27:59 +  701.0s load 6.28 5.45 6.98] ok   [E1] seed 94011 a: attempts 1 and 2, one container each  [run attempts [1, 2], docker [1, 2]]
+[18:27:59 +  701.0s load 6.28 5.45 6.98] ok   [E2] seed 94011 a attempt 1 on ['m1']: SIGTERM after start  [5.604 s, load 4.21 5.27 7.18, io 0.79%]
+[18:27:59 +  701.0s load 6.28 5.45 6.98] ok   [E3] seed 94011 a attempt 1 on ['m1']: SIGKILL after SIGTERM  [30.012 s]
+[18:27:59 +  701.0s load 6.28 5.45 6.98] ok   [E4] seed 94011 a attempt 1 on ['m1']: died of SIGKILL  [status 137, die - kill9 0.156 s]
+[18:27:59 +  701.0s load 6.28 5.45 6.98] ok   [E2] seed 94011 a attempt 2 on ['m1']: SIGTERM after start  [5.207 s, load 3.86 5.04 7.03, io 0.98%]
+[18:27:59 +  701.0s load 6.28 5.45 6.98] ok   [E3] seed 94011 a attempt 2 on ['m1']: SIGKILL after SIGTERM  [30.017 s]
+[18:27:59 +  701.0s load 6.28 5.45 6.98] ok   [E4] seed 94011 a attempt 2 on ['m1']: died of SIGKILL  [status 137, die - kill9 0.168 s]
+[18:27:59 +  701.0s load 6.28 5.45 6.98] ok   [E5] seed 94011 a: recorded as failed  [run failed 'the run timed out after 5000 ms', attempts ['failed', 'failed']]
+[18:27:59 +  701.0s load 6.28 5.45 6.98] ok   [E6] seed 94011 a: attempt 2 starts after attempt 1 died  [0.632 s]
+[18:27:59 +  701.0s load 6.28 5.45 6.98] ok   [E9] seed 94011 b: the same through 3 controllers
+[18:27:59 +  701.0s load 6.28 5.45 6.98] ok   [E10] seed 94011 b: declaration  [timeout 5000 retries 0]
+[18:27:59 +  701.0s load 6.28 5.45 6.98] ok   [E7] seed 94011 b: succeeded, never signalled  [run succeeded attempt 1, lived 3.259 s, kills [], status 0]
+[18:27:59 +  701.0s load 6.28 5.45 6.98] ok   [E9] seed 94011 c: the same through 3 controllers
+[18:27:59 +  701.0s load 6.28 5.45 6.98] ok   [E10] seed 94011 c: declaration  [timeout 3600000 retries 0]
+[18:27:59 +  701.0s load 6.28 5.45 6.98] ok   [E8] seed 94011 c: succeeded, never signalled  [run succeeded attempt 1, lived 120.354 s, kills [], status 0]
+[18:27:59 +  701.0s load 6.28 5.45 6.98] info seed 94014: manual, order ['c', 'b', 'a'], deploy via m2
+[18:28:46 +  748.1s load 7.75 6.12 7.14] ok   [E9] seed 94012 a: the same through 3 controllers
+[18:28:46 +  748.1s load 7.75 6.12 7.14] ok   [E10] seed 94012 a: declaration  [timeout 5000 retries 1]
+[18:28:46 +  748.1s load 7.75 6.12 7.14] ok   [E1] seed 94012 a: attempts 1 and 2, one container each  [run attempts [1, 2], docker [1, 2]]
+[18:28:46 +  748.1s load 7.75 6.12 7.14] ok   [E2] seed 94012 a attempt 1 on ['m2']: SIGTERM after start  [5.954 s, load 4.03 5.04 7.00, io 0.44%]
+[18:28:46 +  748.1s load 7.75 6.12 7.14] ok   [E3] seed 94012 a attempt 1 on ['m2']: SIGKILL after SIGTERM  [30.017 s]
+[18:28:46 +  748.1s load 7.75 6.12 7.14] ok   [E4] seed 94012 a attempt 1 on ['m2']: died of SIGKILL  [status 137, die - kill9 0.144 s]
+[18:28:46 +  748.1s load 7.75 6.12 7.14] ok   [E2] seed 94012 a attempt 2 on ['m1']: SIGTERM after start  [5.975 s, load 5.32 5.27 7.01, io 0.54%]
+[18:28:46 +  748.1s load 7.75 6.12 7.14] ok   [E3] seed 94012 a attempt 2 on ['m1']: SIGKILL after SIGTERM  [30.015 s]
+[18:28:46 +  748.1s load 7.75 6.12 7.14] ok   [E4] seed 94012 a attempt 2 on ['m1']: died of SIGKILL  [status 137, die - kill9 0.168 s]
+[18:28:46 +  748.1s load 7.75 6.12 7.14] ok   [E5] seed 94012 a: recorded as failed  [run failed 'the run timed out after 5000 ms', attempts ['failed', 'failed']]
+[18:28:46 +  748.1s load 7.75 6.12 7.14] ok   [E6] seed 94012 a: attempt 2 starts after attempt 1 died  [0.845 s]
+[18:28:46 +  748.1s load 7.75 6.12 7.14] ok   [E9] seed 94012 b: the same through 3 controllers
+[18:28:46 +  748.1s load 7.75 6.12 7.14] ok   [E10] seed 94012 b: declaration  [timeout 5000 retries 0]
+[18:28:46 +  748.1s load 7.75 6.12 7.14] ok   [E7] seed 94012 b: succeeded, never signalled  [run succeeded attempt 1, lived 3.149 s, kills [], status 0]
+[18:28:46 +  748.1s load 7.75 6.12 7.14] ok   [E9] seed 94012 c: the same through 3 controllers
+[18:28:46 +  748.1s load 7.75 6.12 7.14] ok   [E10] seed 94012 c: declaration  [timeout 3600000 retries 0]
+[18:28:46 +  748.1s load 7.75 6.12 7.14] ok   [E8] seed 94012 c: succeeded, never signalled  [run succeeded attempt 1, lived 120.275 s, kills [], status 0]
+[18:28:46 +  748.1s load 7.75 6.12 7.14] info seed 94015: schedule, order ['a', 'b', 'c'], deploy via m4
+[18:28:47 +  748.2s load 7.75 6.12 7.14] info seed 94015: scheduled for 18:29:00
+[18:29:46 +  807.2s load 5.61 5.78 6.96] ok   [E9] seed 94013 a: the same through 3 controllers
+[18:29:46 +  807.2s load 5.61 5.78 6.96] ok   [E10] seed 94013 a: declaration  [timeout 5000 retries 1]
+[18:29:46 +  807.2s load 5.61 5.78 6.96] ok   [E1] seed 94013 a: attempts 1 and 2, one container each  [run attempts [1, 2], docker [1, 2]]
+[18:29:46 +  807.2s load 5.61 5.78 6.96] ok   [E2] seed 94013 a attempt 1 on ['m2']: SIGTERM after start  [5.279 s, load 5.03 5.21 6.97, io 0.39%]
+[18:29:46 +  807.2s load 5.61 5.78 6.96] ok   [E3] seed 94013 a attempt 1 on ['m2']: SIGKILL after SIGTERM  [30.016 s]
+[18:29:46 +  807.2s load 5.61 5.78 6.96] ok   [E4] seed 94013 a attempt 1 on ['m2']: died of SIGKILL  [status 137, die - kill9 0.224 s]
+[18:29:46 +  807.2s load 5.61 5.78 6.96] ok   [E2] seed 94013 a attempt 2 on ['m1']: SIGTERM after start  [5.173 s, load 6.28 5.45 6.98, io 1.88%]
+[18:29:46 +  807.2s load 5.61 5.78 6.96] ok   [E3] seed 94013 a attempt 2 on ['m1']: SIGKILL after SIGTERM  [30.013 s]
+[18:29:46 +  807.2s load 5.61 5.78 6.96] ok   [E4] seed 94013 a attempt 2 on ['m1']: died of SIGKILL  [status 137, die - kill9 0.776 s]
+[18:29:46 +  807.2s load 5.61 5.78 6.96] ok   [E5] seed 94013 a: recorded as failed  [run failed 'the run timed out after 5000 ms', attempts ['failed', 'failed']]
+[18:29:46 +  807.2s load 5.61 5.78 6.96] ok   [E6] seed 94013 a: attempt 2 starts after attempt 1 died  [0.655 s]
+[18:29:46 +  807.2s load 5.61 5.78 6.96] ok   [E9] seed 94013 b: the same through 3 controllers
+[18:29:46 +  807.2s load 5.61 5.78 6.96] ok   [E10] seed 94013 b: declaration  [timeout 5000 retries 0]
+[18:29:46 +  807.2s load 5.61 5.78 6.96] ok   [E7] seed 94013 b: succeeded, never signalled  [run succeeded attempt 1, lived 3.258 s, kills [], status 0]
+[18:29:46 +  807.2s load 5.61 5.78 6.96] ok   [E9] seed 94013 c: the same through 3 controllers
+[18:29:46 +  807.2s load 5.61 5.78 6.96] ok   [E10] seed 94013 c: declaration  [timeout 3600000 retries 0]
+[18:29:46 +  807.2s load 5.61 5.78 6.96] ok   [E8] seed 94013 c: succeeded, never signalled  [run succeeded attempt 1, lived 121.709 s, kills [], status 0]
+[18:29:46 +  807.2s load 5.61 5.78 6.96] info seed 94016: manual, order ['b', 'a', 'c'], deploy via m2
+[18:30:30 +  852.1s load 3.50 5.17 6.70] ok   [E9] seed 94014 a: the same through 3 controllers
+[18:30:30 +  852.1s load 3.50 5.17 6.70] ok   [E10] seed 94014 a: declaration  [timeout 5000 retries 1]
+[18:30:30 +  852.1s load 3.50 5.17 6.70] ok   [E1] seed 94014 a: attempts 1 and 2, one container each  [run attempts [1, 2], docker [1, 2]]
+[18:30:30 +  852.1s load 3.50 5.17 6.70] ok   [E2] seed 94014 a attempt 1 on ['m2']: SIGTERM after start  [5.256 s, load 8.77 6.01 7.15, io 2.22%]
+[18:30:30 +  852.1s load 3.50 5.17 6.70] ok   [E3] seed 94014 a attempt 1 on ['m2']: SIGKILL after SIGTERM  [30.025 s]
+[18:30:30 +  852.1s load 3.50 5.17 6.70] ok   [E4] seed 94014 a attempt 1 on ['m2']: died of SIGKILL  [status 137, die - kill9 0.128 s]
+[18:30:30 +  852.1s load 3.50 5.17 6.70] ok   [E2] seed 94014 a attempt 2 on ['m1']: SIGTERM after start  [5.387 s, load 7.46 6.03 7.12, io 1.52%]
+[18:30:30 +  852.1s load 3.50 5.17 6.70] FAIL [E3] seed 94014 a attempt 2 on ['m1']: SIGKILL after SIGTERM  [31.257 s]
+[18:30:30 +  852.1s load 3.50 5.17 6.70] ok   [E4] seed 94014 a attempt 2 on ['m1']: died of SIGKILL  [status 137, die - kill9 0.287 s]
+[18:30:30 +  852.1s load 3.50 5.17 6.70] ok   [E5] seed 94014 a: recorded as failed  [run failed 'the run timed out after 5000 ms', attempts ['failed', 'failed']]
+[18:30:30 +  852.1s load 3.50 5.17 6.70] ok   [E6] seed 94014 a: attempt 2 starts after attempt 1 died  [0.638 s]
+[18:30:30 +  852.1s load 3.50 5.17 6.70] ok   [E9] seed 94014 b: the same through 3 controllers
+[18:30:30 +  852.1s load 3.50 5.17 6.70] ok   [E10] seed 94014 b: declaration  [timeout 5000 retries 0]
+[18:30:30 +  852.1s load 3.50 5.17 6.70] ok   [E7] seed 94014 b: succeeded, never signalled  [run succeeded attempt 1, lived 4.021 s, kills [], status 0]
+[18:30:30 +  852.1s load 3.50 5.17 6.70] ok   [E9] seed 94014 c: the same through 3 controllers
+[18:30:30 +  852.1s load 3.50 5.17 6.70] ok   [E10] seed 94014 c: declaration  [timeout 3600000 retries 0]
+[18:30:30 +  852.1s load 3.50 5.17 6.70] ok   [E8] seed 94014 c: succeeded, never signalled  [run succeeded attempt 1, lived 120.269 s, kills [], status 0]
+[18:30:30 +  852.1s load 3.50 5.17 6.70] info seed 94017: manual, order ['a', 'c', 'b'], deploy via m2
+[18:31:15 +  896.3s load 3.84 5.01 6.57] ok   [E9] seed 94015 a: the same through 3 controllers
+[18:31:15 +  896.3s load 3.84 5.01 6.57] ok   [E10] seed 94015 a: declaration  [timeout 5000 retries 1]
+[18:31:15 +  896.3s load 3.84 5.01 6.57] ok   [E1] seed 94015 a: attempts 1 and 2, one container each  [run attempts [1, 2], docker [1, 2]]
+[18:31:15 +  896.3s load 3.84 5.01 6.57] ok   [E2] seed 94015 a attempt 1 on ['m3']: SIGTERM after start  [5.508 s, load 6.64 5.96 7.06, io 11.86%]
+[18:31:15 +  896.3s load 3.84 5.01 6.57] ok   [E3] seed 94015 a attempt 1 on ['m3']: SIGKILL after SIGTERM  [30.014 s]
+[18:31:15 +  896.3s load 3.84 5.01 6.57] ok   [E4] seed 94015 a attempt 1 on ['m3']: died of SIGKILL  [status 137, die - kill9 0.2 s]
+[18:31:15 +  896.3s load 3.84 5.01 6.57] ok   [E2] seed 94015 a attempt 2 on ['m1']: SIGTERM after start  [5.142 s, load 5.61 5.78 6.96, io 15.04%]
+[18:31:15 +  896.3s load 3.84 5.01 6.57] ok   [E3] seed 94015 a attempt 2 on ['m1']: SIGKILL after SIGTERM  [30.031 s]
+[18:31:15 +  896.3s load 3.84 5.01 6.57] ok   [E4] seed 94015 a attempt 2 on ['m1']: died of SIGKILL  [status 137, die - kill9 0.243 s]
+[18:31:15 +  896.3s load 3.84 5.01 6.57] ok   [E5] seed 94015 a: recorded as failed  [run failed 'the run timed out after 5000 ms', attempts ['failed', 'failed']]
+[18:31:15 +  896.3s load 3.84 5.01 6.57] ok   [E6] seed 94015 a: attempt 2 starts after attempt 1 died  [0.641 s]
+[18:31:15 +  896.3s load 3.84 5.01 6.57] ok   [E9] seed 94015 b: the same through 3 controllers
+[18:31:15 +  896.3s load 3.84 5.01 6.57] ok   [E10] seed 94015 b: declaration  [timeout 5000 retries 0]
+[18:31:15 +  896.3s load 3.84 5.01 6.57] ok   [E7] seed 94015 b: succeeded, never signalled  [run succeeded attempt 1, lived 3.791 s, kills [], status 0]
+[18:31:15 +  896.3s load 3.84 5.01 6.57] ok   [E9] seed 94015 c: the same through 3 controllers
+[18:31:15 +  896.3s load 3.84 5.01 6.57] ok   [E10] seed 94015 c: declaration  [timeout 3600000 retries 0]
+[18:31:15 +  896.3s load 3.84 5.01 6.57] ok   [E8] seed 94015 c: succeeded, never signalled  [run succeeded attempt 1, lived 120.287 s, kills [], status 0]
+[18:31:15 +  896.3s load 3.84 5.01 6.57] info seed 94018: manual, order ['c', 'b', 'a'], deploy via m1
+[18:31:58 +  939.8s load 4.60 5.03 6.50] ok   [E9] seed 94016 a: the same through 3 controllers
+[18:31:58 +  939.8s load 4.60 5.03 6.50] ok   [E10] seed 94016 a: declaration  [timeout 5000 retries 1]
+[18:31:58 +  939.8s load 4.60 5.03 6.50] ok   [E1] seed 94016 a: attempts 1 and 2, one container each  [run attempts [1, 2], docker [1, 2]]
+[18:31:58 +  939.8s load 4.60 5.03 6.50] ok   [E2] seed 94016 a attempt 1 on ['m1']: SIGTERM after start  [5.507 s, load 4.90 5.62 6.89, io 7.42%]
+[18:31:58 +  939.8s load 4.60 5.03 6.50] ok   [E3] seed 94016 a attempt 1 on ['m1']: SIGKILL after SIGTERM  [30.022 s]
+[18:31:58 +  939.8s load 4.60 5.03 6.50] ok   [E4] seed 94016 a attempt 1 on ['m1']: died of SIGKILL  [status 137, die - kill9 0.212 s]
+[18:31:58 +  939.8s load 4.60 5.03 6.50] ok   [E2] seed 94016 a attempt 2 on ['m1']: SIGTERM after start  [5.931 s, load 3.50 5.17 6.70, io 0.78%]
+[18:31:58 +  939.8s load 4.60 5.03 6.50] ok   [E3] seed 94016 a attempt 2 on ['m1']: SIGKILL after SIGTERM  [30.028 s]
+[18:31:58 +  939.8s load 4.60 5.03 6.50] ok   [E4] seed 94016 a attempt 2 on ['m1']: died of SIGKILL  [status 137, die - kill9 0.908 s]
+[18:31:58 +  939.8s load 4.60 5.03 6.50] ok   [E5] seed 94016 a: recorded as failed  [run failed 'the run timed out after 5000 ms', attempts ['failed', 'failed']]
+[18:31:58 +  939.8s load 4.60 5.03 6.50] ok   [E6] seed 94016 a: attempt 2 starts after attempt 1 died  [0.813 s]
+[18:31:58 +  939.8s load 4.60 5.03 6.50] ok   [E9] seed 94016 b: the same through 3 controllers
+[18:31:58 +  939.8s load 4.60 5.03 6.50] ok   [E10] seed 94016 b: declaration  [timeout 5000 retries 0]
+[18:31:58 +  939.8s load 4.60 5.03 6.50] ok   [E7] seed 94016 b: succeeded, never signalled  [run succeeded attempt 1, lived 3.121 s, kills [], status 0]
+[18:31:58 +  939.8s load 4.60 5.03 6.50] ok   [E9] seed 94016 c: the same through 3 controllers
+[18:31:58 +  939.8s load 4.60 5.03 6.50] ok   [E10] seed 94016 c: declaration  [timeout 3600000 retries 0]
+[18:31:58 +  939.8s load 4.60 5.03 6.50] ok   [E8] seed 94016 c: succeeded, never signalled  [run succeeded attempt 1, lived 120.277 s, kills [], status 0]
+[18:31:58 +  939.8s load 4.60 5.03 6.50] info seed 94019: manual, order ['a', 'b', 'c'], deploy via m2
+[18:32:45 +  986.9s load 4.79 4.98 6.41] ok   [E9] seed 94017 a: the same through 3 controllers
+[18:32:45 +  986.9s load 4.79 4.98 6.41] ok   [E10] seed 94017 a: declaration  [timeout 5000 retries 1]
+[18:32:45 +  986.9s load 4.79 4.98 6.41] ok   [E1] seed 94017 a: attempts 1 and 2, one container each  [run attempts [1, 2], docker [1, 2]]
+[18:32:45 +  986.9s load 4.79 4.98 6.41] ok   [E2] seed 94017 a attempt 1 on ['m3']: SIGTERM after start  [5.111 s, load 3.42 5.10 6.66, io 0.43%]
+[18:32:45 +  986.9s load 4.79 4.98 6.41] ok   [E3] seed 94017 a attempt 1 on ['m3']: SIGKILL after SIGTERM  [30.033 s]
+[18:32:45 +  986.9s load 4.79 4.98 6.41] ok   [E4] seed 94017 a attempt 1 on ['m3']: died of SIGKILL  [status 137, die - kill9 0.196 s]
+[18:32:45 +  986.9s load 4.79 4.98 6.41] ok   [E2] seed 94017 a attempt 2 on ['m1']: SIGTERM after start  [5.965 s, load 3.84 5.01 6.57, io 0.93%]
+[18:32:45 +  986.9s load 4.79 4.98 6.41] ok   [E3] seed 94017 a attempt 2 on ['m1']: SIGKILL after SIGTERM  [30.021 s]
+[18:32:45 +  986.9s load 4.79 4.98 6.41] ok   [E4] seed 94017 a attempt 2 on ['m1']: died of SIGKILL  [status 137, die - kill9 0.187 s]
+[18:32:45 +  986.9s load 4.79 4.98 6.41] ok   [E5] seed 94017 a: recorded as failed  [run failed 'the run timed out after 5000 ms', attempts ['failed', 'failed']]
+[18:32:45 +  986.9s load 4.79 4.98 6.41] ok   [E6] seed 94017 a: attempt 2 starts after attempt 1 died  [0.789 s]
+[18:32:45 +  986.9s load 4.79 4.98 6.41] ok   [E9] seed 94017 b: the same through 3 controllers
+[18:32:45 +  986.9s load 4.79 4.98 6.41] ok   [E10] seed 94017 b: declaration  [timeout 5000 retries 0]
+[18:32:45 +  986.9s load 4.79 4.98 6.41] ok   [E7] seed 94017 b: succeeded, never signalled  [run succeeded attempt 1, lived 3.191 s, kills [], status 0]
+[18:32:45 +  986.9s load 4.79 4.98 6.41] ok   [E9] seed 94017 c: the same through 3 controllers
+[18:32:45 +  986.9s load 4.79 4.98 6.41] ok   [E10] seed 94017 c: declaration  [timeout 3600000 retries 0]
+[18:32:45 +  986.9s load 4.79 4.98 6.41] ok   [E8] seed 94017 c: succeeded, never signalled  [run succeeded attempt 1, lived 120.393 s, kills [], status 0]
+[18:32:45 +  986.9s load 4.79 4.98 6.41] info seed 94020: schedule, order ['a', 'b', 'c'], deploy via m1
+[18:32:45 +  986.9s load 4.79 4.98 6.41] info seed 94020: scheduled for 18:33:00
+[18:33:45 + 1046.6s load 7.66 5.89 6.64] ok   [E9] seed 94018 a: the same through 3 controllers
+[18:33:45 + 1046.6s load 7.66 5.89 6.64] ok   [E10] seed 94018 a: declaration  [timeout 5000 retries 1]
+[18:33:45 + 1046.6s load 7.66 5.89 6.64] ok   [E1] seed 94018 a: attempts 1 and 2, one container each  [run attempts [1, 2], docker [1, 2]]
+[18:33:45 + 1046.6s load 7.66 5.89 6.64] ok   [E2] seed 94018 a attempt 1 on ['m2']: SIGTERM after start  [5.245 s, load 3.71 4.95 6.53, io 0.72%]
+[18:33:45 + 1046.6s load 7.66 5.89 6.64] ok   [E3] seed 94018 a attempt 1 on ['m2']: SIGKILL after SIGTERM  [30.02 s]
+[18:33:45 + 1046.6s load 7.66 5.89 6.64] ok   [E4] seed 94018 a attempt 1 on ['m2']: died of SIGKILL  [status 137, die - kill9 0.158 s]
+[18:33:45 + 1046.6s load 7.66 5.89 6.64] ok   [E2] seed 94018 a attempt 2 on ['m1']: SIGTERM after start  [5.31 s, load 4.60 5.03 6.50, io 1.91%]
+[18:33:45 + 1046.6s load 7.66 5.89 6.64] ok   [E3] seed 94018 a attempt 2 on ['m1']: SIGKILL after SIGTERM  [30.014 s]
+[18:33:45 + 1046.6s load 7.66 5.89 6.64] ok   [E4] seed 94018 a attempt 2 on ['m1']: died of SIGKILL  [status 137, die - kill9 0.171 s]
+[18:33:45 + 1046.6s load 7.66 5.89 6.64] ok   [E5] seed 94018 a: recorded as failed  [run failed 'the run timed out after 5000 ms', attempts ['failed', 'failed']]
+[18:33:45 + 1046.6s load 7.66 5.89 6.64] ok   [E6] seed 94018 a: attempt 2 starts after attempt 1 died  [0.625 s]
+[18:33:45 + 1046.6s load 7.66 5.89 6.64] ok   [E9] seed 94018 b: the same through 3 controllers
+[18:33:45 + 1046.6s load 7.66 5.89 6.64] ok   [E10] seed 94018 b: declaration  [timeout 5000 retries 0]
+[18:33:45 + 1046.6s load 7.66 5.89 6.64] ok   [E7] seed 94018 b: succeeded, never signalled  [run succeeded attempt 1, lived 3.255 s, kills [], status 0]
+[18:33:45 + 1046.6s load 7.66 5.89 6.64] ok   [E9] seed 94018 c: the same through 3 controllers
+[18:33:45 + 1046.7s load 7.66 5.89 6.64] ok   [E10] seed 94018 c: declaration  [timeout 3600000 retries 0]
+[18:33:45 + 1046.7s load 7.66 5.89 6.64] ok   [E8] seed 94018 c: succeeded, never signalled  [run succeeded attempt 1, lived 120.259 s, kills [], status 0]
+[18:34:04 + 1066.1s load 9.60 6.45 6.81] ok   [E9] seed 94019 a: the same through 3 controllers
+[18:34:04 + 1066.1s load 9.60 6.45 6.81] ok   [E10] seed 94019 a: declaration  [timeout 5000 retries 1]
+[18:34:04 + 1066.1s load 9.60 6.45 6.81] ok   [E1] seed 94019 a: attempts 1 and 2, one container each  [run attempts [1, 2], docker [1, 2]]
+[18:34:04 + 1066.1s load 9.60 6.45 6.81] ok   [E2] seed 94019 a attempt 1 on ['m2']: SIGTERM after start  [6.065 s, load 4.34 4.96 6.46, io 4.14%]
+[18:34:04 + 1066.1s load 9.60 6.45 6.81] ok   [E3] seed 94019 a attempt 1 on ['m2']: SIGKILL after SIGTERM  [30.015 s]
+[18:34:04 + 1066.1s load 9.60 6.45 6.81] ok   [E4] seed 94019 a attempt 1 on ['m2']: died of SIGKILL  [status 137, die - kill9 0.182 s]
+[18:34:04 + 1066.1s load 9.60 6.45 6.81] ok   [E2] seed 94019 a attempt 2 on ['m1']: SIGTERM after start  [6.101 s, load 4.79 4.98 6.41, io 2.20%]
+[18:34:04 + 1066.1s load 9.60 6.45 6.81] ok   [E3] seed 94019 a attempt 2 on ['m1']: SIGKILL after SIGTERM  [30.013 s]
+[18:34:04 + 1066.1s load 9.60 6.45 6.81] ok   [E4] seed 94019 a attempt 2 on ['m1']: died of SIGKILL  [status 137, die - kill9 0.17 s]
+[18:34:04 + 1066.1s load 9.60 6.45 6.81] ok   [E5] seed 94019 a: recorded as failed  [run failed 'the run timed out after 5000 ms', attempts ['failed', 'failed']]
+[18:34:04 + 1066.1s load 9.60 6.45 6.81] ok   [E6] seed 94019 a: attempt 2 starts after attempt 1 died  [0.704 s]
+[18:34:04 + 1066.1s load 9.60 6.45 6.81] ok   [E9] seed 94019 b: the same through 3 controllers
+[18:34:04 + 1066.1s load 9.60 6.45 6.81] ok   [E10] seed 94019 b: declaration  [timeout 5000 retries 0]
+[18:34:04 + 1066.1s load 9.60 6.45 6.81] ok   [E7] seed 94019 b: succeeded, never signalled  [run succeeded attempt 1, lived 3.35 s, kills [], status 0]
+[18:34:04 + 1066.1s load 9.60 6.45 6.81] ok   [E9] seed 94019 c: the same through 3 controllers
+[18:34:04 + 1066.1s load 9.60 6.45 6.81] ok   [E10] seed 94019 c: declaration  [timeout 3600000 retries 0]
+[18:34:04 + 1066.1s load 9.60 6.45 6.81] ok   [E8] seed 94019 c: succeeded, never signalled  [run succeeded attempt 1, lived 120.678 s, kills [], status 0]
+[18:35:03 + 1124.4s load 6.32 6.19 6.70] ok   [E9] seed 94020 a: the same through 3 controllers
+[18:35:03 + 1124.4s load 6.32 6.19 6.70] ok   [E10] seed 94020 a: declaration  [timeout 5000 retries 1]
+[18:35:03 + 1124.4s load 6.32 6.19 6.70] ok   [E1] seed 94020 a: attempts 1 and 2, one container each  [run attempts [1, 2], docker [1, 2]]
+[18:35:03 + 1124.4s load 6.32 6.19 6.70] ok   [E2] seed 94020 a attempt 1 on ['m4']: SIGTERM after start  [6.012 s, load 8.07 5.75 6.63, io 0.83%]
+[18:35:03 + 1124.4s load 6.32 6.19 6.70] ok   [E3] seed 94020 a attempt 1 on ['m4']: SIGKILL after SIGTERM  [30.017 s]
+[18:35:03 + 1124.4s load 6.32 6.19 6.70] ok   [E4] seed 94020 a attempt 1 on ['m4']: died of SIGKILL  [status 137, die - kill9 0.183 s]
+[18:35:03 + 1124.4s load 6.32 6.19 6.70] ok   [E2] seed 94020 a attempt 2 on ['m3']: SIGTERM after start  [5.948 s, load 7.66 5.89 6.64, io 2.09%]
+[18:35:03 + 1124.4s load 6.32 6.19 6.70] ok   [E3] seed 94020 a attempt 2 on ['m3']: SIGKILL after SIGTERM  [30.016 s]
+[18:35:03 + 1124.4s load 6.32 6.19 6.70] ok   [E4] seed 94020 a attempt 2 on ['m3']: died of SIGKILL  [status 137, die - kill9 0.307 s]
+[18:35:03 + 1124.4s load 6.32 6.19 6.70] ok   [E5] seed 94020 a: recorded as failed  [run failed 'the run timed out after 5000 ms', attempts ['failed', 'failed']]
+[18:35:03 + 1124.4s load 6.32 6.19 6.70] ok   [E6] seed 94020 a: attempt 2 starts after attempt 1 died  [0.873 s]
+[18:35:03 + 1124.5s load 6.32 6.19 6.70] ok   [E9] seed 94020 b: the same through 3 controllers
+[18:35:03 + 1124.5s load 6.32 6.19 6.70] ok   [E10] seed 94020 b: declaration  [timeout 5000 retries 0]
+[18:35:03 + 1124.5s load 6.32 6.19 6.70] ok   [E7] seed 94020 b: succeeded, never signalled  [run succeeded attempt 1, lived 3.222 s, kills [], status 0]
+[18:35:03 + 1124.5s load 6.32 6.19 6.70] ok   [E9] seed 94020 c: the same through 3 controllers
+[18:35:03 + 1124.5s load 6.32 6.19 6.70] ok   [E10] seed 94020 c: declaration  [timeout 3600000 retries 0]
+[18:35:03 + 1124.5s load 6.32 6.19 6.70] ok   [E8] seed 94020 c: succeeded, never signalled  [run succeeded attempt 1, lived 120.235 s, kills [], status 0]
+[18:35:03 + 1124.5s load 6.32 6.19 6.70] info seed part: end
+[18:35:03 + 1124.5s load 6.32 6.19 6.70] info live part: start, 1-minute load 6.32
+[18:35:04 + 1126.0s load 6.32 6.19 6.70] info live: container started, load 6.32 6.19 6.70; bound at start + 53 s
+[18:36:08 + 1189.3s load 3.27 5.33 6.37] ok   [L1] live: no container left 53 s after start  [ps -a asked 53.000 to 53.253 s after start: {'m1': [], 'm2': [], 'm3': [], 'm4': []}; SIGTERM at 10.353 s, SIGKILL 30.012 s later, destroyed at 40.611 s, load 5.65 6.05 6.65, io 0.03%]
+[18:36:08 + 1189.3s load 3.27 5.33 6.37] ok   [L2] live: one attempt, recorded as failed  [failed attempt 1 'the run timed out after 10000 ms', containers of attempts [1]]
+[18:36:08 + 1189.3s load 3.27 5.33 6.37] info live part: end
+[18:36:17 + 1199.0s load 3.32 5.27 6.34] ok   [G1] 61 runs for 61 jobs, no other container
+[18:36:17 + 1199.0s load 3.32 5.27 6.34] ok   [G2] each recorder saw the sentinel before and after  [{'m1': ['c94-sentinel-begin', 'c94-sentinel-end'], 'm2': ['c94-sentinel-begin', 'c94-sentinel-end'], 'm3': ['c94-sentinel-begin', 'c94-sentinel-end'], 'm4': ['c94-sentinel-begin', 'c94-sentinel-end']}]
+[18:36:18 + 1199.2s load 3.32 5.27 6.34] SUMMARY part all: 345 lines judged, 1 failed; by tag (held, failed): {'G0': [1, 0], 'E9': [60, 0], 'E10': [60, 0], 'E1': [20, 0], 'E2': [40, 0], 'E3': [39, 1], 'E4': [40, 0], 'E5': [20, 0], 'E6': [20, 0], 'E7': [20, 0], 'E8': [20, 0], 'L1': [1, 0], 'L2': [1, 0], 'G1': [1, 0], 'G2': [1, 0]}; calls sent again for no leader: 0; leader at end 0000000000000001
