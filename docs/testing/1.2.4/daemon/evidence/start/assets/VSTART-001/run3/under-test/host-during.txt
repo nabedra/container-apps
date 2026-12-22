@@ -1,0 +1,61 @@
+== at counted start
+2026-12-22T09:54:15Z
+ 09:54:15 up 2 days, 10:37,  1 user,  load average: 4.22, 2.36, 4.70
+compile_processes 0
+docker_ps:
+nca-ts-a-registry
+nca-ts-a-m3
+nca-ts-a-m2
+nca-ts-a-m1
+buildx_buildkit_nabedra-meter-arm-verify0
+== at counted end
+2026-12-22T09:56:42Z
+ 09:56:42 up 2 days, 10:40,  1 user,  load average: 6.81, 4.44, 5.15
+compile_processes 0
+docker_ps:
+nca-ts-a-m3
+nca-ts-a-m2
+buildx_buildkit_nabedra-meter-arm-verify0
+== every 5 s: time, 1-minute load, compile processes, containers of other sessions
+09:53:20 load 0.11 compile 0 foreign 0
+09:53:25 load 0.27 compile 0 foreign 0
+09:53:30 load 0.24 compile 0 foreign 0
+09:53:35 load 0.22 compile 0 foreign 0
+09:53:40 load 0.37 compile 0 foreign 0
+09:53:45 load 0.42 compile 0 foreign 0
+09:53:50 load 0.62 compile 0 foreign 0
+09:53:55 load 0.73 compile 0 foreign 0
+09:54:00 load 0.84 compile 0 foreign 0
+09:54:05 load 0.77 compile 0 foreign 0
+09:54:10 load 2.15 compile 0 foreign 0
+09:54:15 load 4.22 compile 0 foreign 0
+09:54:20 load 4.76 compile 0 foreign 0
+09:54:25 load 4.46 compile 0 foreign 0
+09:54:31 load 4.34 compile 0 foreign 0
+09:54:36 load 4.56 compile 0 foreign 0
+09:54:41 load 5.15 compile 0 foreign 0
+09:54:46 load 5.78 compile 0 foreign 0
+09:54:51 load 5.96 compile 0 foreign 0
+09:54:56 load 5.72 compile 0 foreign 0
+09:55:01 load 5.98 compile 0 foreign 0
+09:55:06 load 6.31 compile 0 foreign 0
+09:55:11 load 7.16 compile 0 foreign 0
+09:55:16 load 7.70 compile 0 foreign 0
+09:55:21 load 7.56 compile 0 foreign 0
+09:55:26 load 7.76 compile 0 foreign 0
+09:55:31 load 8.18 compile 0 foreign 0
+09:55:36 load 7.92 compile 0 foreign 0
+09:55:41 load 7.69 compile 0 foreign 0
+09:55:46 load 7.47 compile 0 foreign 0
+09:55:52 load 8.24 compile 0 foreign 0
+09:55:57 load 7.74 compile 0 foreign 0
+09:56:02 load 7.28 compile 0 foreign 0
+09:56:07 load 7.74 compile 0 foreign 0
+09:56:12 load 7.28 compile 0 foreign 0
+09:56:17 load 7.33 compile 0 foreign 0
+09:56:22 load 7.39 compile 0 foreign 0
+09:56:27 load 6.88 compile 0 foreign 0
+09:56:32 load 6.73 compile 0 foreign 0
+09:56:37 load 7.23 compile 0 foreign 0
+09:56:42 load 6.81 compile 0 foreign 0
+09:56:47 load 6.42 compile 0 foreign 0

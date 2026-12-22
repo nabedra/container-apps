@@ -186,3 +186,86 @@ The p95 of 1.2.4 is 55 ms over the bound: 10 samples may exceed it and 16 did, i
 and ran `run.sh a` and `run.sh c` once each. It set `run.sh`'s own `VSTART_QUIET` to `/bin/true`, because
 `run.sh` begins with `quiet wait`, which would have waited on the driver's hold. The hold was taken when
 the builds of this run had ended, not earlier, because those builds wait on it too.
+
+## Third run: `start/tail` at `da12b62c`
+
+One run of the build under test and one of the control on 2026-12-22 (UTC), no part run twice. It closes
+the record's attempt 2 of 2. The two runs above stand as they were. `run.sh`, `cluster.sh` and
+`measure.py` are unchanged since `ede3061d`; `EXPECTED.md` has one more line, committed in `473b1610`
+before the run.
+
+| | Under test | Control |
+|---|---|---|
+| Product commit | `start/tail` at `da12b62c` (1.2.4, not merged when run) | `main` at `e7db1b6f` (1.2.3) |
+| Binary SHA-256 | `e1584a275a36559166dee9e7caa0987926e0e37dd7447ce8848ffdc60715392c` | `e37f45a143efafdc87c49a6d68e70d4a1b56b6089fe4b33ceb55aa6fe0237273` |
+| `uptime` load at start of counted part | 4.22, 2.36, 4.70 (09:54:13) | 4.91, 4.40, 5.08 (09:57:57) |
+| `uptime` load at end of counted part | 7.23, 4.48, 5.17 (09:56:38) | 4.76, 4.70, 5.09 (10:01:01) |
+| Repetitions that began at a load of 8 or more | 5 of 70 (highest 8.24) | 0 of 70 (highest 7.28) |
+
+### Result (210 samples each, nearest rank, seconds)
+
+| | min | p50 | p95 | p99 | max | over 1.000 s |
+|---|---|---|---|---|---|---|
+| 1.2.4 (`da12b62c`) | 0.487 | 0.797 | **1.180** | 1.220 | 1.235 | 71 of 210 |
+| 1.2.3 control | 0.749 | 0.915 | **2.893** | 3.080 | 3.730 | 71 of 210 |
+
+The p95 of the build under test is 180 ms over the bound: 10 samples may exceed it and 71 did.
+
+### Tester's reading, sentence by sentence
+
+| Sentence of the pass criteria or specification | Observed |
+|---|---|
+| 3 machine containers, 4 CPUs and 4 GiB, release build | True |
+| Load below 8 at the start of each counted part | True: 4.22 and 4.91 |
+| Nothing else running on the laptop | No compile job and no container of another run or session in either part; other agents and sessions were editing files and running short scripts (below) |
+| Image present and no app container before every repetition | True, 75 of 75 in each part |
+| 5 warm-ups, 70 counted, watch opened before the deploy, remove, wait until gone | True |
+| 210 samples from send to event arrival on a monotonic clock in one process | True |
+| p95 at most 1.000 s | **False: 1.180 s**; 139 of 210 are at most 1.000 s |
+| Report min, p50, p95, p99, max | Table above |
+| No sample discarded, a pod not Ready within 30 s counts as 30 s | True; none reached 30 s |
+| An HTTP GET on receipt of each Ready answers 200 | True, 210 of 210 (warm-ups 15 of 15); control the same |
+| A pod is never reported Ready before its port accepts connections | True as far as the GET sees: it left 3.1 ms (p50), 20 ms (p95), 38 ms (max) after the event and was answered 13 ms (p50), 69 ms (max) after it. A shorter gap than that is not observed |
+| No image pull event on any machine during the counted part | True: 0 (also 0 during warm-ups). The recorder saw the `docker pull` made afterwards on each machine |
+| No container created for the app before the deploy arrives | True: 225 creates, 3 per app, the earliest 77 ms after its send; no other container was created |
+| Pods spread over the machines, no health check, healthy cluster with room | True: 3 machines in every counted repetition; 3 active machines and 3 voters before and after |
+| Control reports p95 above 1.000 s | True: 2.893 s |
+| Commit hashes, binary SHA-256, load, 210 samples of each build, script and log | [assets](assets/VSTART-001/run3/) |
+| Whole check under 45 minutes | True: 09:53:20 to 10:01:13 UTC, teardowns included (6 minutes of waiting before that) |
+
+### How the slow samples of 1.2.4 fall
+
+- 27 of the 70 counted repetitions hold the 71 samples over 1.000 s: 19 repetitions with 3, 6 with 2,
+  2 with 1. All 27 are between counted repetition 9 and 40 (from 0), sent 09:54:29 to 09:55:43. The
+  repetitions before and after that stretch have none over.
+- They fall on all 3 machines alike (22, 25, 24 samples on m1, m2, m3).
+- By tens of repetitions, median sample and samples over: 0.630 s and 3; 1.105 and 29; 1.040 and 17;
+  1.034 and 20; 0.620 and 2; 0.619 and 0; 0.761 and 0.
+- Load does not line up with it: the stretch began at a load of 4.34 and repetitions 41 to 69 ran at
+  6.7 to 8.2 without a sample over.
+- Medians of the 27 slow repetitions against the other 43: send to last container create 0.355 s against
+  0.103 s; that create to first Ready 0.680 s against 0.509 s; deploy call 0.033 s against 0.017 s. The
+  check does not show why.
+- The control's 71 are in 29 repetitions spread from the first to repetition 66.
+
+### What else ran
+
+- Before the first part: the cluster `nca-bl-cor107-*` of another session was up at 09:47:17 (7
+  containers) and gone by 09:49:18. Then only an idle `sccache` server, no compile job, which the driver
+  waited to see exit (it matches the `pgrep` pattern). The first part started at 09:53:20.
+- No `cargo`, `rustc`, `clippy-driver` or `sccache` process in the samples taken every 5 s from the start of
+  each part until the control's counted part had ended. At 10:01:04, 3 s after that end, a
+  `cargo-fmt fmt --check` appeared (a build of another session, script written at 10:01:01).
+- No container of another run or session in either part; one idle `buildx` container.
+- Other agents of this run were not idle: files of two of them were written during both parts
+  ([list](assets/VSTART-001/run3/other-activity.txt)), among them a short Python model and source-editing
+  scripts in the first part's slow stretch. No build, cluster or container of theirs was seen. The
+  samples record compile processes and containers, not every host process, so what CPU or disk those
+  scripts took is not known.
+
+### How it was run
+
+`assets/VSTART-001/run3/driver.sh`, the second run's driver with the new names: it took the quiet hold once
+the build was over (09:47:17), waited, recorded the conditions and ran `run.sh a` and `run.sh c` once each
+with `VSTART_QUIET=/bin/true`, and released the hold at 10:01:13. No daemon of either build logged a `WARN`
+or `ERROR`.
