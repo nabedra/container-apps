@@ -378,7 +378,7 @@ fn render_rules(rules: &PolicySet, devices: Option<(&str, &str)>) -> (String, Op
 /// The sets and the chain that decide established flows between pods. A rule that admits a
 /// new flow marks it with the id of its grant (conntrack mark). A later packet passes while
 /// that id is a current grant (`valid`) and each end is on the grant's side for its direction
-/// (`from`, `to`), unless the view no longer names that end (`known`): a withdrawn pod on
+/// (`from`, `into`), unless the view no longer names that end (`known`): a withdrawn pod on
 /// another machine keeps its flows until it stops. A removed grant cuts its flows in both
 /// directions; an address given to a pod of another app no longer matches the old grant.
 fn established_chain(out: &mut String, rules: &PolicySet, cidr: Ipv4Net) {
@@ -406,6 +406,7 @@ fn established_chain(out: &mut String, rules: &PolicySet, cidr: Ipv4Net) {
         .filter(|ip| cidr.contains(*ip))
         .map(Ipv4Addr::to_string)
         .collect();
+    // `into`, not `to`: nftables 1.0.2 (Ubuntu 22.04) refuses its own keyword as a name.
     let sets: [(&str, &str, Vec<String>); 4] = [
         ("valid", "mark", valid.iter().map(mark).collect()),
         (
@@ -413,7 +414,7 @@ fn established_chain(out: &mut String, rules: &PolicySet, cidr: Ipv4Net) {
             "ipv4_addr . mark",
             from.iter().map(member).collect(),
         ),
-        ("to", "ipv4_addr . mark", to.iter().map(member).collect()),
+        ("into", "ipv4_addr . mark", to.iter().map(member).collect()),
         ("known", "ipv4_addr", known),
     ];
     for (name, kind, items) in sets {
@@ -427,8 +428,8 @@ fn established_chain(out: &mut String, rules: &PolicySet, cidr: Ipv4Net) {
         out,
         "\tchain established {{\n\t\tct mark != @valid drop\n\
          \t\tct direction original ip saddr @known ip saddr . ct mark != @from drop\n\
-         \t\tct direction original ip daddr @known ip daddr . ct mark != @to drop\n\
-         \t\tct direction reply ip saddr @known ip saddr . ct mark != @to drop\n\
+         \t\tct direction original ip daddr @known ip daddr . ct mark != @into drop\n\
+         \t\tct direction reply ip saddr @known ip saddr . ct mark != @into drop\n\
          \t\tct direction reply ip daddr @known ip daddr . ct mark != @from drop\n\
          \t\taccept\n\t}}"
     );
