@@ -25,7 +25,7 @@ Each was fixed before the run it applies to, unless it says otherwise.
 | VUPD-001 | 1 of 2 | The first tester was cut off after a complete run that was never written up; the tester that took over ran the check again. Both runs showed every sentence true |
 | VUPD-002, VUPD-003, VUPD-004 | 0 of 2 | |
 | VUPD-005 | 2 of 2 | As VUPD-001 (1). The fix of the ingress, then its check (2) |
-| VNET-004 | 0 of 2 | Not checked yet |
+| VNET-004 | 0 of 2 | Checked once, on GitHub runners |
 
 ## VSTART-001 in numbers
 
