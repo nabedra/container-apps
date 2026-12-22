@@ -256,11 +256,12 @@ pub trait HostNet: Send + Sync + 'static {
     }
 }
 
-/// (1.2.2) The host check of `nca install`, `nca init` and `nca join`, before they change
+/// (1.2.2) The host check of `nca setup` and `nca join`, before they change
 /// anything: Docker Engine reachable and new enough, then the kernel's WireGuard,
 /// `br_netfilter` and nftables `inet` support, then the programs the daemon runs. `Err` is
-/// the refusal. A missing program refuses an `enrolment` (init, join); otherwise (install)
-/// it comes back as a note. The daemon's own start does not run it.
+/// the refusal. A missing program refuses an `enrolment`; otherwise (the daemon of a machine
+/// in a cluster is installed again) it comes back as a note. The daemon's own start does not
+/// run it.
 pub async fn check_host(
     rt: &dyn ContainerRuntime,
     net: &dyn HostNet,
@@ -311,7 +312,7 @@ pub struct NodeConfig {
     // addresses
     /// TLS admin API and peer RPC (TCP) and SWIM (UDP) bind address. `0.0.0.0:7400`.
     pub listen: SocketAddr,
-    /// What other machines dial. Set by `nca init --advertise` / derived at `nca join`.
+    /// What other machines dial. Set by `nca setup --advertise` / derived at `nca join`.
     pub advertise: Option<SocketAddr>,
     /// Caddy admin API, `127.0.0.1:2019`.
     pub caddy_admin: SocketAddr,
@@ -565,7 +566,7 @@ pub struct Node {
 pub enum Lifecycle {
     /// Keep running.
     Running,
-    /// `nca init` or `nca join` completed through the Unix socket: shut this node down and
+    /// `nca setup` or `nca join` completed through the Unix socket: shut this node down and
     /// start it again, now enrolled (same process).
     Enrolled,
     /// A voter answered `gone` (the machine left or was removed) and every `nca` container
@@ -676,7 +677,7 @@ impl api::Enrol for NodeEnrol {
 impl Node {
     /// Opens `local.db`, then, if enrolled, starts Raft (voters/standbys), SWIM, the peer
     /// and admin APIs, the leader tasks runner, view sync and the machine reconciler.
-    /// Uninitialised, it serves only the Unix socket for `nca init` / `nca join`; when one
+    /// Uninitialised, it serves only the Unix socket for `nca setup` / `nca join`; when one
     /// of them completes, [`Node::wait_lifecycle`] answers [`Lifecycle::Enrolled`] and the
     /// caller restarts the node (`shutdown` then `start`) in the same process.
     /// Owner: A (start order), I (final wiring).
@@ -732,7 +733,7 @@ impl Node {
         cluster::forget_left_cluster(&cfg, &local)?;
         refuse_foreign_data_dir(&cfg, &local)?;
         let Some(identity) = cluster::load_identity(&local)? else {
-            // Uninitialised: only the Unix socket matters (`nca init` / `nca join`).
+            // Uninitialised: only the Unix socket matters (`nca setup` / `nca join`).
             let enrol: Arc<dyn api::Enrol> = Arc::new(NodeEnrol {
                 cfg: cfg.clone(),
                 local: local.clone(),

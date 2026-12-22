@@ -2,10 +2,9 @@
 # The machines of the VCERT-002 / VCERT-003 live check (plans/1.2.1/implementation.md, "Evidence
 # required to ship"). vcert.py is the entry point and calls this script; it only reuses lib.sh:
 #
-#   vcert.sh up NCA_BIN WORK     three machines: m1 `nca init` (controller, ingress), m2 joins as a
-#                                worker with --ingress, m3 joins as a worker without it; installs
-#                                nca on each, enrolls them, saves the CLI context "vcert" under
-#                                WORK/home and the admin key in WORK/api_key (0600)
+#   vcert.sh up NCA_BIN WORK     three machines: m1 `nca setup` (controller, ingress), m2 joins as a
+#                                worker with --ingress, m3 joins as a worker without it; saves
+#                                the CLI context "vcert" under WORK/home and the admin key in WORK/api_key (0600)
 #   vcert.sh down WORK           removes the containers, volumes and network of the prefix
 #
 # WORK is private (never inside the evidence directory): it holds the API key and the images tar.
@@ -62,12 +61,8 @@ up() {
 	start_machines || return 1
 	prepare_machines || return 1
 	rm -f "$WORK/images.tar"
-	for m in "${MACHINES[@]}"; do
-		mx "$m" nca install >>"$LOG" 2>&1 || { echo "nca install on $m failed" >&2; return 1; }
-		wait_until 60 "socket on $m" mx "$m" test -S /run/nca/nca.sock || return 1
-	done
-	out=$(MX_TIMEOUT=180 nca_on m1 init --name vcert --advertise "$(ip_of m1):7400") || { echo "nca init failed" >&2; return 1; }
-	key=$(printf '%s' "$out" | python3 "$HERE/lj.py" get api_key) || { echo "no api_key in the init output" >&2; return 1; }
+	out=$(MX_TIMEOUT=180 nca_on m1 setup --name vcert --advertise "$(ip_of m1):7400") || { echo "nca setup failed" >&2; return 1; }
+	key=$(printf '%s' "$out" | python3 "$HERE/lj.py" get api_key) || { echo "no api_key in the setup output" >&2; return 1; }
 	(umask 077 && printf '%s\n' "$key" >"$WORK/api_key") || return 1
 	join_machine m2 worker --ingress || return 1
 	join_machine m3 worker || return 1

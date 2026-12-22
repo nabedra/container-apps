@@ -6,7 +6,7 @@
 //!
 //! - SANs: every IP of the machine certificate (the advertise IP and the machine's
 //!   addresses, so a peer dialling an IP verifies it exactly as before), plus
-//!   [`Identity::admin_sans`]: the cluster-wide list (`nca init --admin-san`, committed as
+//!   [`Identity::admin_sans`]: the cluster-wide list (`nca setup --admin-san`, committed as
 //!   `cluster_config.admin_sans` and copied to every controller that joins), the machine's own
 //!   `nca join --admin-san` names and the IP the listener is bound to (unless unspecified).
 //! - Subject `nca admin <machine>`, server authentication only: it can never authenticate a

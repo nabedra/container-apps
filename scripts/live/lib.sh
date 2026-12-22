@@ -12,7 +12,7 @@ LIVE_MEMORY=${LIVE_MEMORY:-3g}
 # Extra `docker run` words for the machine containers, word-split (REC-020's virtual machine passes
 # "--restart unless-stopped --stop-timeout 120": the machine starts again with its host).
 LIVE_RUN_EXTRA=${LIVE_RUN_EXTRA:-}
-# Four machines by default: m1 (init), m2 and m4 (controllers), m3 (worker). Three controllers
+# Four machines by default: m1 (`nca setup`), m2 and m4 (controllers), m3 (worker). Three controllers
 # give a Raft group of three voters, so the cluster survives the loss of one (LIVE_MACHINES=3
 # starts m1-m3 only; steps that need m4 then report FAIL).
 case ${LIVE_MACHINES:-4} in

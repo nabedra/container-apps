@@ -1,4 +1,4 @@
-//! The file `nca cluster backup` writes and `nca init --restore` reads (DECISIONS 37, rubric
+//! The file `nca cluster backup` writes and `nca setup --restore` reads (DECISIONS 37, rubric
 //! EDGE-031).
 //!
 //! A backup is one file: the cluster's state database (an SQLite file as `VACUUM INTO` writes

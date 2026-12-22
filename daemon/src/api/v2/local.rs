@@ -71,6 +71,7 @@ pub async fn status(r: Req) -> ApiResult {
                 "api_version": crate::v2::API_VERSION,
                 "machine": c.identity.machine,
                 "cluster_id": c.identity.cluster,
+                "cluster_name": cluster_name(c),
                 "voter": c.group_state().is_some(),
                 "role": role,
                 "leader": leader.as_ref().map(|l| l.id).or(known_id),
@@ -108,16 +109,18 @@ fn leader_at(
     (view.record.info.advertise == addr).then_some(view.record.id)
 }
 
-/// EDGE-003: the cluster this daemon is enrolled in, by name when known, always by id. The
-/// name comes from the replicated settings on a voter, else from the machine's view (a
-/// worker's view, cached in `local.db`, carries the settings).
+/// The name of the cluster this daemon is enrolled in, when known: from the machine's view
+/// (cached in `local.db`), else from the replicated settings a voter holds.
+fn cluster_name(c: &crate::NodeCluster) -> Option<String> {
+    c.view
+        .current()
+        .map(|v| v.settings.name.clone())
+        .or_else(|| Some(c.group_state()?.settings().ok()??.name))
+}
+
+/// EDGE-003: the cluster this daemon is enrolled in, by name when known, always by id.
 pub(crate) fn enrolled_cluster(c: &crate::NodeCluster) -> String {
-    let name = c
-        .group_state()
-        .and_then(|s| s.settings().ok().flatten())
-        .map(|s| s.name)
-        .or_else(|| c.view.current().map(|v| v.settings.name.clone()));
-    cluster_label(name.as_deref(), c.identity.cluster)
+    cluster_label(cluster_name(c).as_deref(), c.identity.cluster)
 }
 
 /// EDGE-003: a cluster as the refusals below name it.
@@ -128,12 +131,12 @@ pub(crate) fn cluster_label(name: Option<&str>, id: uuid::Uuid) -> String {
     }
 }
 
-/// EDGE-003, EDGE-030: the refusal of `nca init` (also with `--restore`) on a machine
+/// EDGE-003, EDGE-030: the refusal of `nca setup` with options (also `--restore`) on a machine
 /// enrolled in `cluster` (a [`cluster_label`]), from this daemon or, with the daemon
 /// stopped, from the CLI.
 pub(crate) fn init_refused(cluster: &str) -> Error {
     Error::conflict(format!(
-        "this machine already belongs to {cluster}; nca init does not start another cluster here"
+        "this machine already belongs to {cluster}; nca setup does not start another cluster here"
     ))
 }
 

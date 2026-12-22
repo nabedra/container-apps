@@ -12,7 +12,7 @@
 //! - Every call answers a [`Resp`]: status, headers, raw bytes and parsed JSON. It never
 //!   panics on an error status; [`Resp::ok`] and [`Resp::expect_error`] are the two usual ways
 //!   to consume it.
-//! - [`admin_credential`] is the credential `nca init` returned.
+//! - [`admin_credential`] is the credential `nca setup` returned.
 //! - [`app_json`] builds an `App` declaration with defaults.
 
 use super::api::tls;
@@ -499,7 +499,7 @@ pub fn is_request_id(s: &str) -> bool {
 
 // ───────────────────────────── credentials ─────────────────────────────
 
-/// The credential `nca init` returned: `api_key` (`nca_v1...`) when the init result has one,
+/// The credential `nca setup` returned: `api_key` (`nca_v1...`) when the init result has one,
 /// else the 1.0.0 `admin_token`. Read through serde so this compiles before and after the
 /// credentials package renamed the field.
 pub fn admin_credential(cluster: &Cluster) -> String {

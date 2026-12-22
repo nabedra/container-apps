@@ -4,7 +4,7 @@
 //! - **API keys** `nca_v1.<base64url(metadata_json)>.<base64url(secret)>` for the scopes
 //!   `admin`, `read` and `infrastructure` ([`issue_key`], [`ApiKey::decode`]). The server keeps
 //!   `SHA-256(secret)` and the token metadata, never the key or the secret. The complete key
-//!   leaves the daemon once: in the answer of `nca init`, of the issuing request, or (sealed) as
+//!   leaves the daemon once: in the answer of `nca setup`, of the issuing request, or (sealed) as
 //!   a handler run's `NCA_API_KEY`.
 //! - **Join tokens** for `join-as-worker` / `join-as-controller`: the 1.0.0 `ncaj_...` envelope
 //!   (v2.md §11.6, kept) around a bearer `nca_tok_<id>_<secret>`. A 1.1.0 join token's row id is

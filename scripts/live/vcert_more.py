@@ -689,21 +689,19 @@ class More:
             return
         for f in (bpath, rapath):
             sh(["docker", "cp", f, f"{PREFIX}-m4:/root/{os.path.basename(f)}"])
-        rc, so, se = dx("m4", "nca", "--json", "init", "--name", "restored", "--advertise", f"{IPS['m4']}:7400", "--restore", "/root/backup2.db",
+        rc, so, se = dx("m4", "nca", "--json", "setup", "--name", "restored", "--advertise", f"{IPS['m4']}:7400", "--restore", "/root/backup2.db",
                         "--restore-authority", "/root/restore-authority.json", "--restore-authority-sha256", sha, timeout=300)
         try:
             self.out.secrets.add(json.loads(so)["api_key"])
         except Exception:  # noqa: BLE001
             pass
-        self.out.obs(r, "restore into a fresh machine (new cluster)", "init --restore succeeds", f"rc {rc} {se[-200:]!r}", "pass" if rc == 0 else "fail")
+        self.out.obs(r, "restore into a fresh machine (new cluster)", "setup --restore succeeds", f"rc {rc} {se[-200:]!r}", "pass" if rc == 0 else "fail")
         if rc:
             return
         pre = wait_for(lambda: handshake(IPS["m4"], H_APP)["fp"] == fp, 240, 3)
         self.out.obs(r, "the restored controller serves the covered route with the same fingerprint", f"leaf {fp[:16]}", f"served: {bool(pre)}", "pass" if pre else "fail")
         # join m2 (wiped) as an ingress machine
         dx("m2", "nca", "uninstall", "--purge", timeout=300)
-        dx("m2", "nca", "install")
-        wait_for(lambda: dx("m2", "test", "-S", "/run/nca/nca.sock")[0] == 0, 60, 2)
         rc, so, _ = dx("m4", "nca", "--json", "machine", "invite", "--role", "worker")
         try:
             tok = json.loads(so)["value"]
@@ -779,7 +777,7 @@ def main():
         up = subprocess.run(["bash", os.path.join(HERE, "vcert.sh"), "up", nca_bin, work], capture_output=True, text=True)
         out.say(f"vcert.sh up -> rc {up.returncode} after {time.time() - started:.0f} s {up.stderr[-600:]}")
         if up.returncode != 0:
-            out.obs("SETUP", "three machines up and enrolled", "m1 init, m2 worker --ingress, m3 worker", f"vcert.sh up rc {up.returncode}: {up.stderr.strip()[-300:]}", "fail")
+            out.obs("SETUP", "three machines up and enrolled", "m1 setup, m2 worker --ingress, m3 worker", f"vcert.sh up rc {up.returncode}: {up.stderr.strip()[-300:]}", "fail")
             code = 2
             return
         mo = More(out, nca_bin, work, pki)

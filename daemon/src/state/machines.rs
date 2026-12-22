@@ -53,7 +53,7 @@ fn free_block(c: &Connection, s: &ClusterSettings) -> Result<Ipv4Net> {
     Err(Error::conflict("the pod CIDR has no free machine block"))
 }
 
-/// Rule "Join". The first machine ever registered is the `nca init` machine: it needs no
+/// Rule "Join". The first machine ever registered is the `nca setup` machine: it needs no
 /// token (none exists yet) and is joined at once.
 pub(crate) fn register(
     ctx: &Ctx<'_>,

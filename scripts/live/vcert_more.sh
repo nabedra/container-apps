@@ -2,7 +2,7 @@
 # Extra machine handling for vcert_more.py (VCERT-005 restore): a fresh fourth machine in the same
 # prefix as scripts/live/vcert.sh's three. vcert.sh stays the owner of m1, m2 and m3.
 #
-#   vcert_more.sh m4 NCA_BIN WORK     start m4 (fresh, nca installed, not initialised)
+#   vcert_more.sh m4 NCA_BIN WORK     start m4 (fresh, with the binary, no daemon yet)
 #   vcert_more.sh down WORK           remove m4, then everything vcert.sh down removes
 #
 # Environment: LIVE_PREFIX, LIVE_SUBNET_PREFIX (as vcert.sh).
@@ -32,8 +32,6 @@ m4)
 	start_machines || exit 1
 	prepare_machines || exit 1
 	rm -f "$WORK/images.tar"
-	mx m4 nca install >>"$LOG" 2>&1 || { echo "nca install on m4 failed" >&2; exit 1; }
-	wait_until 60 "socket on m4" mx m4 test -S /run/nca/nca.sock || exit 1
 	;;
 down)
 	docker rm -f "$(ctr m4)" >/dev/null 2>&1 || true

@@ -144,7 +144,7 @@ struct HostsInputs {
 /// Upstream name -> the addresses of its ready pods.
 type UpstreamPods = BTreeMap<String, BTreeSet<IpAddr>>;
 
-/// Whether a machine runs the ingress proxy: label `ingress=true` (set by `nca init` and
+/// Whether a machine runs the ingress proxy: label `ingress=true` (set by `nca setup` and
 /// `nca join --ingress`).
 pub fn is_ingress(record: &MachineRecord) -> bool {
     record.info.ingress || record.info.labels.get("ingress").map(String::as_str) == Some("true")

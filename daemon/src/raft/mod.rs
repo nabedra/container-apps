@@ -320,7 +320,7 @@ fn membership_from(m: &Metrics) -> Membership {
 
 impl RaftHandle {
     /// Opens `raft.db`, builds the state machine over `store` and starts OpenRaft.
-    /// `initialize` is true only for `nca init` (single voter, itself).
+    /// `initialize` is true only for `nca setup` (single voter, itself).
     pub async fn start(
         cfg: Arc<crate::NodeConfig>,
         id: MachineId,

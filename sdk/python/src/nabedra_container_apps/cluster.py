@@ -77,7 +77,7 @@ class Cluster:
 
     ``endpoint``: ``https://host``, ``https://host:port``, ``host:port`` or ``host`` (bare host
     means port 7400; an ``https://`` URL without a port means 443). ``api_key``: the
-    self-contained key from ``nca init`` or ``tokens.create()``. ``timeout``: the deadline of each
+    self-contained key from ``nca setup`` or ``tokens.create()``. ``timeout``: the deadline of each
     request attempt (a ``Duration`` or numeric seconds).
 
     Each collection is an attribute: ``apps``, ``machines``, ``machine_scale``, ``secrets``,

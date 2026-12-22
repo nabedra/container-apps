@@ -448,7 +448,7 @@ impl StateReader {
 
     /// `GET /v2/tokens`: active, unexpired tokens with a v2 scope, without handler-run keys,
     /// by id. `page_token` is the last id served. A token without a v2 scope was not created
-    /// by a user (the join token `nca init` enrols its own machine with): never listed.
+    /// by a user (the join token `nca setup` enrols its own machine with): never listed.
     pub fn api_tokens(&self, page: &PageRequest, now: Millis) -> Result<Page<TokenRecord>> {
         let limit = db::limit(page);
         let after = page.page_token.clone().unwrap_or_default();

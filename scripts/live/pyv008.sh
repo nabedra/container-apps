@@ -2,7 +2,7 @@
 # The machines and registries of the PYV-008 live check (sdk/python/tests/test_release_1_2_2.py). It reuses
 # lib.sh the way vzero.sh does:
 #
-#   pyv008.sh up NCA_BIN WORK   two machines: m1 `nca init` (controller, ingress), m2 joins as a worker with
+#   pyv008.sh up NCA_BIN WORK   two machines: m1 `nca setup` (controller, ingress), m2 joins as a worker with
 #                               --ingress. A registry:2.8.3 with basic auth (user and password made up here) and an
 #                               open registry:2.8.3, both on the machines' network and listed as insecure registries
 #                               by the machines' engines, each holding one small image. Saves the CLI context "live"
@@ -131,12 +131,8 @@ up() {
 	prepare_engines || return 1
 	push_images || { echo "pushing the images failed" >&2; return 1; }
 	rm -f "$WORK/images.tar"
-	for m in "${MACHINES[@]}"; do
-		mx "$m" nca install >>"$LOG" 2>&1 || { echo "nca install on $m failed" >&2; return 1; }
-		wait_until 60 "socket on $m" mx "$m" test -S /run/nca/nca.sock || return 1
-	done
-	out=$(MX_TIMEOUT=180 nca_on m1 init --name pyv008 --advertise "$(ip_of m1):7400") || { echo "nca init failed" >&2; return 1; }
-	key=$(printf '%s' "$out" | python3 "$HERE/lj.py" get api_key) || { echo "no api_key in the init output" >&2; return 1; }
+	out=$(MX_TIMEOUT=180 nca_on m1 setup --name pyv008 --advertise "$(ip_of m1):7400") || { echo "nca setup failed" >&2; return 1; }
+	key=$(printf '%s' "$out" | python3 "$HERE/lj.py" get api_key) || { echo "no api_key in the setup output" >&2; return 1; }
 	(umask 077 && printf '%s\n' "$key" >"$WORK/api_key") || return 1
 	join_worker m2 --ingress || return 1
 	wait_until 180 "2 machines active" machines_ready 2 || { echo "machines did not show 2 active in 180 s" >&2; return 1; }
