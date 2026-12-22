@@ -50,6 +50,8 @@ From "the machine knows about the pod" to the first HTTP answer, nginx, median o
 - When nothing fits, one pod counts as missing, as today: a rollout never makes MachineScale ask for a machine per replica.
 - A failed rollout retires nothing more. The first new pod that crash-loops or misses the deadline fails it.
 - Apps with a persistent volume keep stop-then-start, one slot at a time.
+- The limit of one extra pod is also part of how `Allocate` is applied (`state/alloc.rs:699`), on every voter. A new Raft command, `AllocateSurge`, places an extra pod without it. The leader uses it only when every machine runs 1.2.5 or newer, by the same gate as the link commands. Until then a rollout goes one pod at a time.
+- After a failed rollout the new pod that failed stays, so that its logs can be read. The other new pods that are not ready are removed.
 
 ### B. The leader keeps the cluster in memory
 
@@ -68,9 +70,9 @@ From "the machine knows about the pod" to the first HTTP answer, nginx, median o
 - `crun` runs the containers when the machine has it, else `runc`. `nca setup`, `nca join` and a self-update put it in place without restarting Docker or a running container. Without it everything works, only slower.
 - An app that is deployed has its next container created, not started, on a machine likely to get its next pod, when that costs no memory worth naming. It is removed with the app, and replaced when the app changes. It is no pod: it appears in no list, meter, quota or event.
 
-### D. A slow registry holds up only its own app
+### D. No registry lookup in the scheduler
 
-`scheduler/mod.rs` (`digests`). The lookup of a tag runs beside the scheduler and wakes it with the answer. Placement of every other app goes on.
+`scheduler/mod.rs` (`digests`), `api/v2/batch.rs` (`resolve`). The first reading of the code was wrong: a deploy turns every tag into a digest before it is stored, so a slow registry fails its own deploy call and reaches no other app. The lookup inside the scheduler serves only declarations from before 1.2.4 and is deleted. A deploy with several images asks for them at the same time.
 
 ### E. No waiting between two steps
 

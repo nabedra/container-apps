@@ -36,7 +36,7 @@ Thirteen records: [setup.csv](rubrics/setup.csv), [cluster_link.csv](rubrics/clu
 | VFAST-001 | A pod is ready in 200 ms when the image is on the machine | use-case | PENDING | No check has run. |
 | VFAST-002 | A rollout takes as long for 12 pods as for one | use-case | PENDING | No check has run. |
 | VFAST-003 | A thousand apps do not slow the cluster down | use-case | PENDING | No check has run. |
-| VFAST-004 | A slow registry delays only its own app | invariant | PENDING | No check has run. |
+| VFAST-004 | A slow registry delays only its own app | invariant | PENDING | Not to be checked as written: it rests on a wrong assumption. The record says an app deployed by tag waits for its registry and goes on by itself. The product resolves the tag before it stores the deploy, so the call fails after at most 60 s and no app exists that could wait. Proposed to the owner: withdraw it. |
 | VFAST-005 | A ready pod gets traffic at once, on every machine | use-case | PENDING | No check has run. |
 
 ## Decided by the owner on 2026-12-21
