@@ -37,6 +37,8 @@ const RETRY: Duration = Duration::from_secs(5);
 /// Pods in a row that started on Docker's network after they had failed on ours: then ours is
 /// not used again until the daemon starts.
 const MAX_FAILURES: u32 = 3;
+/// `StartedAt` of a container that was never started.
+const NEVER: &str = "0001-01-01T00:00:00Z";
 /// What an error of the script starts with.
 const FAILED: &str = "nca: the pod";
 
@@ -58,6 +60,14 @@ fn ours(e: &Error) -> bool {
     e.message.contains(FAILED) || e.message.contains("unknown or invalid runtime name")
 }
 
+/// Whether `e` is Docker's own answer. Without one, after a timeout or on a broken connection,
+/// Docker may still be starting the container.
+fn answered(e: &Error) -> bool {
+    e.message
+        .strip_prefix("docker: ")
+        .is_some_and(|answer| answer.starts_with(|c: char| c.is_ascii_digit()))
+}
+
 impl Docker {
     /// Has Docker know the runtime and uses it from then on. Once for each run of the daemon,
     /// so also after an update.
@@ -69,9 +79,47 @@ impl Docker {
             }
         };
         match self.provide(cfg, &info).await {
-            Ok(()) => self.pods.ready.store(true, Ordering::Release),
+            Ok(()) => {
+                self.pods.ready.store(true, Ordering::Release);
+                if let Err(e) = self.sweep_pod_files(pod_files(cfg)).await {
+                    tracing::debug!("files of pods that are gone: {e}");
+                }
+            }
             Err(e) => tracing::info!("pods use Docker's network, which starts slower: {e}"),
         }
+    }
+
+    /// Removes the files of the containers that ended without the runtime being told, as in a
+    /// power loss, and are gone since.
+    async fn sweep_pod_files(&self, dir: PathBuf) -> Result<()> {
+        let from = dir.clone();
+        // Read before the containers are: whatever starts meanwhile is not in it.
+        let kept: Vec<PathBuf> = blocking(move || match std::fs::read_dir(from) {
+            Ok(entries) => Ok(entries.filter_map(|e| Some(e.ok()?.path())).collect()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
+            Err(e) => Err(e.into()),
+        })
+        .await?;
+        if kept.is_empty() {
+            return Ok(());
+        }
+        let containers = self
+            .call_json("GET", "/containers/json?all=true", None)
+            .await?;
+        let containers = containers
+            .as_array()
+            .ok_or_else(|| Error::unavailable("docker: unexpected container list"))?;
+        let live: std::collections::HashSet<PathBuf> = containers
+            .iter()
+            .filter_map(|c| Some(dir.join(c["Id"].as_str()?)))
+            .collect();
+        blocking(move || {
+            for gone in kept.iter().filter(|path| !live.contains(*path)) {
+                std::fs::remove_dir_all(gone)?;
+            }
+            Ok(())
+        })
+        .await
     }
 
     async fn provide(&self, cfg: &NodeConfig, info: &Value) -> Result<()> {
@@ -96,13 +144,19 @@ impl Docker {
                 return Err(Error::unavailable(format!("Docker runs with {option}")));
             }
         }
+        let plain = |p: &&str| {
+            p.bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"/._-".contains(&b))
+        };
         let runc = info["Runtimes"]["runc"]["path"]
             .as_str()
-            .filter(|p| {
-                p.bytes()
-                    .all(|b| b.is_ascii_alphanumeric() || b"/._-".contains(&b))
-            })
+            .filter(plain)
             .ok_or_else(|| Error::unavailable("Docker does not name its runc"))?;
+        let files = pod_files(cfg);
+        let files = files
+            .to_str()
+            .filter(plain)
+            .ok_or_else(|| Error::unavailable("the data directory's name has odd characters"))?;
         crate::net::valid_ifname(&cfg.bridge_device)?;
         let guard = if ports::supported().await {
             ports::template()
@@ -111,6 +165,7 @@ impl Docker {
         };
         let script = SCRIPT
             .replace("@RUNTIME@", runc)
+            .replace("@PODS@", files)
             .replace("@ANNOTATION@", ANNOTATION)
             .replace("@FAILED@", FAILED)
             .replace("@BRIDGE@", &cfg.bridge_device)
@@ -165,8 +220,9 @@ impl Docker {
         ))
     }
 
-    /// Starts a container this daemon just created. One that fails on our network gets one try
-    /// on Docker's: if that starts it, ours was at fault; if not, the pod is, in Docker's words.
+    /// Starts a container this daemon just created. One that Docker refuses to start on our
+    /// network gets one try on Docker's: if that starts it, ours was at fault; if not, the pod
+    /// is, in Docker's words. Only one whose program never ran: a job runs once.
     pub(super) async fn start_pod(
         &self,
         spec: &ContainerSpec,
@@ -179,7 +235,9 @@ impl Docker {
         if !ours(&e) {
             let inspect = format!("/containers/{}/json", check_name(&id.0)?);
             let info = self.call_json("GET", &inspect, None).await?;
-            if info["HostConfig"]["Runtime"] != NAME {
+            let state = &info["State"];
+            let never_ran = state["Status"] == "created" && state["StartedAt"] == NEVER;
+            if info["HostConfig"]["Runtime"] != NAME || !answered(&e) || !never_ran {
                 return Err(e);
             }
         }
@@ -253,6 +311,11 @@ async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T> + Send + 'sta
 
 fn script_path(cfg: &NodeConfig) -> PathBuf {
     cfg.data_dir.join("runtime").join(NAME)
+}
+
+/// Each pod's `/etc/hosts`, `/etc/hostname` and `/etc/resolv.conf`, by container.
+fn pod_files(cfg: &NodeConfig) -> PathBuf {
+    cfg.data_dir.join("runtime").join("pods")
 }
 
 /// The configuration of Docker, `None` without a file.
