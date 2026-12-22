@@ -1,0 +1,100 @@
+ 16:37:20 up 2 days, 17:20,  2 users,  load average: 18.18, 27.52, 29.41
+C:\             927G  874G   53G  95% /mnt/c
+seeds: start 2026-12-22T16:47:51Z  16:47:51 up 2 days, 17:31,  2 users,  load average: 11.01, 15.76, 22.18
+cluster of 6: [('1', 'controller', 'active'), ('2', 'controller', 'active'), ('3', 'controller', 'active'), ('4', 'worker', 'active'), ('5', 'worker', 'active'), ('6', 'worker', 'active')]
+leader 0000000000000001
+load 16.01 16.72 21.49
+commit ff2a47e2b8469e8307e7b65ca4fb6b92e7722654
+binary 1634b1f4a24b1b24ae106b40d7e31ed963acc61711fefd9ca43a3bd2a7059389 nca 1.2.3
+kernel 6.18.58.1-microsoft-standard-WSL2, 16 CPUs, 23.5 GiB
+docker host 29.1.3, machine 26.1.5+dfsg1
+python Python 3.14.4
+drive start 2026-12-22T16:50:43Z  16:50:43 up 2 days, 17:34,  2 users,  load average: 16.01, 16.72, 21.49
+16:50:44 load 16.01 part seeds: seeds 1-50, 5 at a time, machines m1,m2,m3,m4,m5,m6
+16:50:44 load 16.01 leader 0000000000000001, voters ['0000000000000001', '0000000000000002', '0000000000000003']
+16:55:05 load 42.28 seed 4 done: retry commit first
+16:55:14 load 39.63 seed 5 done: commit retry first
+16:55:29 load 34.05 seed 1 done: retry first commit
+16:55:31 load 32.28 seed 2 done: first retry commit
+16:55:46 load 29.03 seed 3 done: retry commit first
+16:58:04 load 30.10 seed 6 done: first retry commit
+16:58:46 load 22.91 seed 9 done: first retry commit
+16:58:52 load 22.83 seed 8 done: first commit retry
+16:58:53 load 22.83 seed 7 done: first commit retry
+16:59:31 load 19.87 seed 10 done: first retry commit
+17:02:13 load 65.74 seed 11 done: commit first retry
+17:02:39 load 69.01 seed 13 done: commit retry first
+17:02:47 load 69.66 seed 12 done: retry first commit
+17:03:14 load 61.67 seed 14 done: commit retry first
+17:03:56 load 42.18 seed 15 done: retry commit first
+17:05:54 load 36.42 seed 16 done: commit first retry
+17:06:21 load 34.86 seed 17 done: first commit retry
+17:07:01 load 31.49 seed 19 done: retry first commit
+17:07:01 load 31.49 seed 18 done: first retry commit
+17:07:59 load 45.92 seed 20 done: first commit retry
+17:09:32 load 45.14 seed 21 done: retry first commit
+17:10:08 load 36.65 seed 22 done: commit first retry
+17:11:13 load 24.52 seed 24 done: retry first commit
+17:11:14 load 24.52 seed 23 done: first commit retry
+17:11:54 load 20.19 seed 25 done: retry first commit
+17:12:47 load 17.00 seed 26 done: first retry commit
+17:13:29 load 22.53 seed 27 done: retry commit first
+17:14:21 load 24.29 seed 28 done: first commit retry
+17:14:48 load 21.63 seed 29 done: retry commit first
+17:15:23 load 18.81 seed 30 done: retry first commit
+17:16:40 load 26.87 seed 31 done: retry commit first
+17:16:52 load 24.54 seed 32 done: retry first commit
+17:17:45 load 18.68 seed 33 done: retry commit first
+17:18:04 load 18.69 seed 34 done: commit first retry
+17:19:15 load 19.99 seed 35 done: first retry commit
+17:19:41 load 18.73 seed 36 done: retry commit first
+17:19:50 load 18.36 seed 37 done: first retry commit
+17:20:52 load 16.82 seed 38 done: first retry commit
+17:20:57 load 16.67 seed 39 done: commit first retry
+17:22:22 load 24.86 seed 40 done: commit first retry
+17:23:14 load 33.33 seed 42 done: retry commit first
+17:23:31 load 31.51 seed 41 done: retry commit first
+17:24:20 load 18.89 seed 43 done: commit first retry
+17:24:27 load 17.77 seed 44 done: retry first commit
+17:25:41 load 24.84 seed 45 done: first retry commit
+17:26:37 load 18.42 seed 47 done: first retry commit
+17:26:53 load 20.25 seed 46 done: retry first commit
+17:27:43 load 27.02 seed 48 done: first retry commit
+17:27:43 load 28.94 seed 49 done: commit retry first
+17:29:01 load 22.89 seed 50 done: first commit retry
+17:29:14 load 20.99 seeds done in 2290 s
+17:29:15 load 20.99 0 API retries, 0 problems, 200 values set, 0 occurrences of a value in the output files
+drive end 2026-12-22T17:29:15Z  17:29:15 up 2 days, 18:12,  2 users,  load average: 20.99, 22.48, 25.48
+ok   every seed ran to the end: 50 of 50 seeds, 150 of 150 rounds, 0 aborted
+ok   every set made the next version of a new value: 200 sets, 0 not previous+1, 200 distinct value hashes
+ok   each deploy and each rotation made the next app generation: 350 generations, 0 unexpected numbers, 50 of 50 apps end at generation 1 + 2 per round
+ok   every create request carries its generation's version: 862 of 862 create requests
+ok   every created container holds its generation's version (docker inspect): 756 of 756 containers
+ok   every read inside a running container gives its generation's version: 1654 of 1654 reads, of 601 containers; 206 reads found the container gone
+ok   within each generation every container carries the same version: 275 of 275 generations with containers hold one hash (350 generations committed, 75 never got a container)
+ok   hashes of the variable inside the containers agree per nca.generation label: 201 of 201 (app, label) pairs
+ok   Docker's create events are exactly the containers the proxy saw made: 756 events, 756 seen, 0 differ
+ok   every container Docker started or that was read is one of them, with that generation label: 796 start events, 0 unknown; 0 label differences
+info containers: 756 created, 731 ran, 601 of those read inside
+info containers created after a newer version had committed: 81, of them 0 whose allocation had not asked for a create before it; 81 hold the old version
+info successful starts after a newer version had committed: 145: 2 after failed attempts of the allocation, 143 restarts, 0 first attempts; 145 hold the old version
+info reads inside old containers after a newer version had committed: 454 of 450 containers, 454 give the old version
+info restarts of an old-generation pod after the rotation (kill): 68 containers killed; 65 of those allocations started again (0 in a new container), 65 with their generation's version
+info restarts of an old-generation pod after the rotation (rm): 82 containers removed; 78 of those allocations started again (78 in a new container), 78 with their generation's version
+info restarts not made: 0 rounds found no running old container, 0 commands failed
+ok   every rotation was sent at the moment its round names: 150 of 150 rounds
+info rotation 'commit': 50 rounds (22 with failing starts); containers of the deploy's generation: 0 in 0 rounds, 0 of them created after the rotation had answered, in 0 rounds; set sent 0 to 3 ms after the deploy answered; in 50 rounds it had answered before any pod of that generation was started
+info rotation 'first': 50 rounds (50 with failing starts); containers of the deploy's generation: 50 in 50 rounds, 0 of them created after the rotation had answered, in 0 rounds; set sent 25 to 307 ms after the first start had answered
+info rotation 'retry': 50 rounds (50 with failing starts); containers of the deploy's generation: 25 in 25 rounds, 0 of them created after the rotation had answered, in 0 rounds; set sent 55 to 1792 ms after the failed attempt was answered; in 50 rounds it was sent before the failed allocation's next create or start (after the 1st failure 25, after the 2nd 25)
+ok   the proxy had no error: 0 errors
+ok   no secret value is in any output file: 0 occurrences of 200 values
+info injected failures: {'pull': 366, 'create': 106, 'start': 441}
+info api retries: 0
+info driver problems: 0: []
+info leader: 0000000000000001 at the start, 0000000000000001 at the end
+info observers: longest interval between two sweeps 21.84 s
+RESULT seeds: 0 judged lines fail
+seeds check exit 0
+seeds analyze exit 0
+run exit 0
+ 17:29:22 up 2 days, 18:12,  2 users,  load average: 19.95, 22.24, 25.39
