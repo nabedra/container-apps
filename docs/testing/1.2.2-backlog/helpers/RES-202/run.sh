@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# RES-202. Usage: run.sh OUT_DIR [product|shake|control]   and   run.sh OUT_DIR clean
+# RES-202. Usage: run.sh OUT_DIR [product|shake|control|rerun]   and   run.sh OUT_DIR clean
+# `rerun` is the join of the 3-pod case alone, after a hold of 60 s: its check S2 (720 s) fails by construction.
 # Makes a fleet of six Docker machines (helpers/shared/fleet.sh), two clusters on it, runs check.py and analyze.py,
 # and leaves the fleet up (remove it with `run.sh OUT_DIR clean`). NCA_BIN chooses the daemon (the control passes
 # the mutant). Needs sudo without password (the container sampler reads each machine's Docker socket) and has a
@@ -18,6 +19,7 @@ clean) bash "$FLEET" clean; exit ;;
 product) ARGS=(--period 720 --quiet) ;;
 shake) ARGS=(--period 30) ;;
 control) ARGS=(--period 90 --no-join) ;;
+rerun) ARGS=(--only a --period 60 --quiet --quiet-deploy --quiet-cap 3600) ;;
 *) exit 2 ;;
 esac
 {

@@ -64,3 +64,12 @@ The sampling rate reached (median period, longest gap) is reported. It is not a 
 - A one-off call (init, deploy, invite, list) answered `503` that names no leader is sent again for up to 30 s, and counted. A 100 ms sample is never sent again: its error is written and counted.
 - The counted run starts at a 1-minute load below 12, and the join waits for a load below 8, each for up to 30 minutes; sampling goes on while it waits.
 - A shake-out with a period of 30 s runs first and is not counted.
+
+## The second run: the join of the 3-pod app alone
+
+Added after the first run, before the second. The first run observed every sentence except the bound of 60 s after the join, which the 3-pod rollout missed (60.56 s) at a high load. The second run (`run.sh OUT_DIR rerun`) repeats that step once, on cluster `a` alone, with the same machines, sizing, join, samples, checks and bounds. No expectation above changes. What differs:
+
+- Cluster `b` is not made (`--only a`). Its two machines are in the fleet and stay idle.
+- The hold before the join is 60 s, because the sentences over 12 minutes are already observed. S2 therefore fails by construction, and `run.sh` exits non-zero for it. P1 to P6 are read over these 60 s.
+- A 1-minute load below 8 is waited for before the v2 deploy (after the cluster is up) and again before the join, each for up to 60 minutes; then the run goes on. The start waits for a load below 12, as before.
+- No shake-out. The negative control is not run again.

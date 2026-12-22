@@ -6,7 +6,7 @@ controllers) with a 3-pod app, m4 joins it later. Cluster `b` is m5 alone with a
 Writes meta.json, api.jsonl.gz and docker.jsonl.gz into --out; analyze.py judges them. No key is printed or
 written outside the fixture's work folder.
 
-    python3 check.py --out DIR --period 720 [--quiet] [--no-join]
+    python3 check.py --out DIR --period 720 [--quiet] [--no-join] [--only a] [--quiet-deploy] [--quiet-cap S]
 """
 
 import argparse
@@ -61,10 +61,10 @@ def uptime(where):
     say("uptime", where, "|", line)
 
 
-def wait_load(limit, where):
-    """Wait for a 1-minute load below `limit`, up to 30 minutes."""
+def wait_load(limit, where, cap=1800):
+    """Wait for a 1-minute load below `limit`, up to `cap` seconds (30 minutes)."""
     start = time.time()
-    while os.getloadavg()[0] >= limit and time.time() - start < 1800:
+    while os.getloadavg()[0] >= limit and time.time() - start < cap:
         time.sleep(30)
     META["waits"][where] = {"limit": limit, "waited_s": round(time.time() - start, 1), "load": os.getloadavg()[0]}
     say(f"load wait before {where}: {META['waits'][where]}")
@@ -347,17 +347,22 @@ def main():
     ap.add_argument("--period", type=float, default=720)
     ap.add_argument("--quiet", action="store_true", help="wait for the load before the run and before the join")
     ap.add_argument("--no-join", action="store_true")
+    ap.add_argument("--only", choices=list(CLUSTERS), help="run this cluster alone")
+    ap.add_argument("--quiet-deploy", action="store_true", help="also wait for the load before the v2 deploy")
+    ap.add_argument("--quiet-cap", type=float, default=1800, help="longest wait before the v2 deploy and the join")
     args = ap.parse_args()
     OUT = Path(args.out)
+    run = [args.only] if args.only else list(CLUSTERS)
+    META["clusters"] = {n: {} for n in run}
     META["period_asked_s"] = args.period
     META["join_asked"] = not args.no_join
-    META["pods"] = {n: c["pods"] for n, c in CLUSTERS.items()}
+    META["pods"] = {n: CLUSTERS[n]["pods"] for n in run}
     API_FILE = open(OUT / "api.jsonl", "w")
 
     if args.quiet:
         wait_load(12, "start")
     uptime("start")
-    parallel(lambda: enroll("a"), lambda: enroll("b"))
+    parallel(*[lambda n=n: enroll(n) for n in run])
     say("enrolled")
     images = {}
     for tag in ("v1", "v2"):
@@ -366,8 +371,11 @@ def main():
             raise RuntimeError(f"push of res202:{tag} failed: {r.stderr[-300:]}")
         images[tag] = r.stdout.strip().splitlines()[-1]
     META["images"] = images
-    parallel(lambda: prepare_cluster("a", images), lambda: prepare_cluster("b", images))
-    for name in CLUSTERS:
+    parallel(*[lambda n=n: prepare_cluster(n, images) for n in run])
+    if args.quiet_deploy:
+        uptime("cluster up")
+        wait_load(8, "v2 deploy", args.quiet_cap)
+    for name in run:
         baseline(name)
 
     stop_file = OUT / "stop"
@@ -379,7 +387,7 @@ def main():
     threads = [threading.Thread(target=heartbeat, daemon=True)]
     threads[0].start()
     try:
-        for name in CLUSTERS:
+        for name in run:
             threads += samplers(name, deployment)
             thread = threading.Thread(target=watch_resources, args=(name,), daemon=True)
             thread.start()
@@ -399,7 +407,7 @@ def main():
             say(name, "v2 deployed", meta["v2"], "call took", round(meta["v2_returned"] - meta["v2_sent"], 3), "s")
 
         uptime("v2 deploy")
-        parallel(lambda: deploy_v2("a"), lambda: deploy_v2("b"))
+        parallel(*[lambda n=n: deploy_v2(n) for n in run])
         end = max(m["v2_returned"] for m in META["clusters"].values()) + args.period
         while time.time() < end:
             time.sleep(min(60, max(0.0, end - time.time())))
@@ -408,7 +416,7 @@ def main():
 
         if not args.no_join:
             if args.quiet:
-                wait_load(8, "join")
+                wait_load(8, "join", args.quiet_cap)
             uptime("join start")
 
             def add(name):
@@ -440,11 +448,11 @@ def main():
                     meta["join"]["not_done"] = str(error)[:400]
                     say(name, str(error)[:400])
 
-            parallel(lambda: add("a"), lambda: add("b"))
+            parallel(*[lambda n=n: add(n) for n in run])
             uptime("join end")
             time.sleep(25)
 
-        for name in CLUSTERS:
+        for name in run:
             cl = client(name)
             meta = META["clusters"][name]
             meta["events"] = [e for e in fetch_events(cl) if e["type"].startswith(("pod.", "app.", "deploy", "machine."))]
