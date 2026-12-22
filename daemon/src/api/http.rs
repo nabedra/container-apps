@@ -838,7 +838,13 @@ where
     tokio::spawn(async move {
         let _ = conn.await;
     });
-    Ok(sender.send_request(req).await?)
+    sender.send_request(req).await.map_err(|e| {
+        if e.is_parse() {
+            return e.into();
+        }
+        // The text of the error alone is "connection error".
+        Error::internal(format!("the connection ended before an answer came ({e})"))
+    })
 }
 
 /// Reads a whole response body with a limit and a timeout.
