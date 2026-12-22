@@ -123,6 +123,21 @@ def health():
                   and ready == ["m4", "m5"] and len(link) == 1 and link[0]["state"] == "connected"}
 
 
+def wait_formed(timeout=300):
+    """All 5 machines active and 3 voters: before that the app cannot be spread over both workers."""
+    began = now()
+    while now() - began < timeout:
+        try:
+            machines = direct.json("GET", "/v3/machines", timeout=10)["items"]
+            voters = direct.json("GET", "/v3/cluster/status", timeout=10)["voter_ids"]
+            if len(machines) == 5 and all(m["state"] == "active" for m in machines) and len(voters) == 3:
+                return round(now() - began, 1)
+        except Exception as error:
+            say("waiting for the cluster:", str(error)[:200])
+        time.sleep(3)
+    raise RuntimeError("the cluster did not form")
+
+
 def wait_healthy(timeout=300):
     began, last = now(), None
     while now() - began < timeout:
@@ -417,6 +432,7 @@ def main():
     BASE["mark"] = 0
     BASE["full"] = len(only) > 1
 
+    RESULTS["formed_after_s"] = wait_formed()
     say("deploy web: 2 pods on the workers")
     done = direct.json("POST", "/v3/deploy", deploy(app("web", scale=2, domain="web.test",
                                                         requires={"pool": "app"})))
