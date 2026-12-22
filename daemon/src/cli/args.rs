@@ -3,7 +3,8 @@
 //!
 //! Operator commands talk to the local daemon over its Unix socket; the admin commands map
 //! one to one onto the `/v3` collections. Secrets, passwords, tokens and API keys are only
-//! read from stdin, never from the command line.
+//! read from stdin, never from the command line. The one exception is the token of `nca setup`:
+//! a website shows the whole command to copy, and the token is worthless once it was used.
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use std::net::SocketAddr;
@@ -36,7 +37,16 @@ pub enum Command {
     ///
     /// Installs and starts the daemon if it isn't there. On a machine that is in a cluster,
     /// `nca setup` without options makes sure that its daemon runs and says which cluster it is.
-    Setup(SetupArgs),
+    ///
+    /// With a token from a platform's website it also links the cluster to that website, which can
+    /// then control it as far as the token says. On a controller of a cluster that already runs,
+    /// `nca setup TOKEN` only adds the link.
+    Setup {
+        /// Link the cluster to the website that gave out this token (ncal_...).
+        token: Option<String>,
+        #[command(flatten)]
+        new: SetupArgs,
+    },
     /// Join this machine to a cluster with a join token read from stdin.
     ///
     /// Installs and starts the daemon if it isn't there.
@@ -109,6 +119,9 @@ pub enum Command {
     // ── Credentials ──
     #[command(subcommand)]
     Token(TokenCmd),
+    /// Websites that control this cluster (added with `nca setup TOKEN`).
+    #[command(subcommand)]
+    Link(LinkCmd),
     #[command(subcommand)]
     Secret(SecretCmd),
     /// Certificates you already hold, served on the routes whose domains they cover.
@@ -205,6 +218,14 @@ pub struct JoinArgs {
     pub admin_san: Vec<String>,
     #[command(flatten)]
     pub reserve: ReserveArgs,
+}
+
+#[derive(Subcommand, Debug)]
+pub enum LinkCmd {
+    /// Each link's website, scope, state and last answer.
+    List,
+    /// End a website's access to this cluster.
+    Remove { id: String },
 }
 
 #[derive(Subcommand, Debug)]

@@ -295,7 +295,8 @@ fn col(v: &Value, pointers: &str) -> String {
                     return fmt_time(ms);
                 }
             }
-            short(x, 60)
+            // An address cut short is no address.
+            short(x, if last == "url" { usize::MAX } else { 60 })
         }
     }
 }
@@ -2508,6 +2509,49 @@ pub async fn token(g: &Global, c: TokenCmd) -> Result<()> {
                 format!("token {id} was not active")
             } else {
                 format!("token {id} revoked")
+            };
+            done(g, msg, &v);
+        }
+    }
+    Ok(())
+}
+
+pub async fn link(g: &Global, c: LinkCmd) -> Result<()> {
+    let cl = admin_client(g).await?;
+    match c {
+        LinkCmd::List => {
+            let rows = list(&cl, "/v3/links").await?;
+            let failing: Vec<String> = rows
+                .iter()
+                .filter_map(|l| Some(format!("{}: {}", col(l, "/id"), str_of(l, "/reason")?)))
+                .collect();
+            show_list(
+                g,
+                rows,
+                &[
+                    ("ID", "/id"),
+                    ("URL", "/url"),
+                    ("SCOPE", "/scope"),
+                    ("STATE", "/state"),
+                    ("LAST ANSWER", "/last_answer_at"),
+                ],
+                None,
+            );
+            // Whole, below the table: a reason is a sentence.
+            if !g.json {
+                for line in failing {
+                    println!("{line}");
+                }
+            }
+        }
+        LinkCmd::Remove { id } => {
+            nonempty(&id, "link id")?;
+            let path = format!("/v3/links/{}", encode(&id));
+            let v = write(&cl, "DELETE", &path, None, &[]).await?;
+            let msg = if v.get("removed") == Some(&json!(false)) {
+                format!("there is no link {id}")
+            } else {
+                format!("link {id} removed")
             };
             done(g, msg, &v);
         }

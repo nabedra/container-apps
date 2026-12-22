@@ -174,17 +174,24 @@ pub(crate) fn has_unit() -> bool {
     Path::new(UNIT_PATH).exists()
 }
 
+/// The host check of an installation. A missing program refuses an `enrolment` (the machine is in
+/// no cluster yet); otherwise it is a warning.
+pub(crate) async fn check_host(config: &NodeConfig, enrolment: bool) -> Result<()> {
+    let docker = crate::docker::Docker::new(config.docker_socket.clone());
+    let net = crate::net::LinuxNet::new(std::sync::Arc::new(config.clone()));
+    for note in crate::check_host(&docker, &net, enrolment).await? {
+        eprintln!("warning: {note}");
+    }
+    Ok(())
+}
+
 /// Checks the host, then writes the unit and what the daemon needs, and starts it. An
 /// `enrolment` (the machine is in no cluster yet) is refused when a program is missing;
 /// otherwise that is a warning. An existing node config is kept as it is.
 pub(crate) async fn install_async(enrolment: bool) -> Result<()> {
     require_root()?;
     let config = node_config()?;
-    let docker = crate::docker::Docker::new(config.docker_socket.clone());
-    let net = crate::net::LinuxNet::new(std::sync::Arc::new(config.clone()));
-    for note in crate::check_host(&docker, &net, enrolment).await? {
-        eprintln!("warning: {note}");
-    }
+    check_host(&config, enrolment).await?;
 
     ensure_dir(CONFIG_DIR, 0o700)?;
     ensure_dir(DATA_DIR, 0o700)?;

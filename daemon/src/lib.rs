@@ -991,6 +991,7 @@ impl Node {
             }
         };
 
+        let api_slot = leader::ApiSlot::default();
         if let Some(key) = &identity.keys.data_key {
             let resolver = Arc::new(scheduler::RuntimeResolver {
                 rt,
@@ -1015,6 +1016,7 @@ impl Node {
                 contact.clone(),
                 metrics.clone(),
                 resolver,
+                api_slot.clone(),
                 shutdown_rx.clone(),
             )));
         }
@@ -1034,6 +1036,7 @@ impl Node {
             metrics,
             enrol: None,
         };
+        let _ = api_slot.set(api::in_process(ctx.clone()));
         tasks.extend(api::serve(ctx, shutdown_rx).await?);
         {
             let stopping = shutdown.borrow();

@@ -658,40 +658,55 @@ const KEEPALIVE_INTERVAL: Duration = Duration::from_secs(5);
 /// probes on an idle connection, and [`SILENT_PEER_TIMEOUT`] on unacknowledged data (which
 /// also bounds the probes). Best effort: a socket option that fails leaves the default.
 fn bound_silent_peer(sock: &tokio::net::TcpStream) {
+    keepalive(sock, KEEPALIVE_IDLE);
+    #[cfg(target_os = "linux")]
+    set_socket_option(
+        sock,
+        libc::IPPROTO_TCP,
+        libc::TCP_USER_TIMEOUT,
+        SILENT_PEER_TIMEOUT.as_millis() as libc::c_int,
+    );
+}
+
+/// Ends a connection whose other side vanished: probes after `idle` without traffic, given up
+/// after three without an answer.
+fn keepalive(sock: &tokio::net::TcpStream, idle: Duration) {
     #[cfg(target_os = "linux")]
     {
-        use std::os::fd::AsRawFd;
-        let fd = sock.as_raw_fd();
-        let set = |level: libc::c_int, name: libc::c_int, value: libc::c_int| {
-            // SAFETY: `fd` is an open socket owned by `sock` for this call; the value is a
-            // plain int of the size passed.
-            unsafe {
-                libc::setsockopt(
-                    fd,
-                    level,
-                    name,
-                    (&value as *const libc::c_int).cast(),
-                    std::mem::size_of::<libc::c_int>() as libc::socklen_t,
-                )
-            }
-        };
+        let set = |level, name, value| set_socket_option(sock, level, name, value);
         let secs = |d: Duration| d.as_secs() as libc::c_int;
         set(libc::SOL_SOCKET, libc::SO_KEEPALIVE, 1);
-        set(libc::IPPROTO_TCP, libc::TCP_KEEPIDLE, secs(KEEPALIVE_IDLE));
+        set(libc::IPPROTO_TCP, libc::TCP_KEEPIDLE, secs(idle));
         set(
             libc::IPPROTO_TCP,
             libc::TCP_KEEPINTVL,
             secs(KEEPALIVE_INTERVAL),
         );
         set(libc::IPPROTO_TCP, libc::TCP_KEEPCNT, 3);
-        set(
-            libc::IPPROTO_TCP,
-            libc::TCP_USER_TIMEOUT,
-            SILENT_PEER_TIMEOUT.as_millis() as libc::c_int,
-        );
     }
     #[cfg(not(target_os = "linux"))]
-    let _ = sock;
+    let _ = (sock, idle);
+}
+
+#[cfg(target_os = "linux")]
+fn set_socket_option(
+    sock: &tokio::net::TcpStream,
+    level: libc::c_int,
+    name: libc::c_int,
+    value: libc::c_int,
+) {
+    use std::os::fd::AsRawFd;
+    // SAFETY: the descriptor is an open socket owned by `sock` for this call; the value is a
+    // plain int of the size passed.
+    unsafe {
+        libc::setsockopt(
+            sock.as_raw_fd(),
+            level,
+            name,
+            (&value as *const libc::c_int).cast(),
+            std::mem::size_of::<libc::c_int>() as libc::socklen_t,
+        );
+    }
 }
 
 impl axum::serve::Listener for TlsListener {
@@ -722,15 +737,43 @@ pub type ClientTls = (
     rustls::pki_types::ServerName<'static>,
 );
 
-/// One HTTP/1.1 request on a fresh connection; returns once the response head arrived.
-/// `timeout` bounds connect, handshake and the wait for the head; the body is the caller's.
+/// Why a TLS handshake failed, in words: a certificate that is not accepted is something a
+/// person can put right.
+fn tls_failure(e: &std::io::Error) -> String {
+    use rustls::CertificateError as C;
+    let inner = e.get_ref().and_then(|e| e.downcast_ref::<rustls::Error>());
+    let Some(rustls::Error::InvalidCertificate(why)) = inner else {
+        return e.to_string();
+    };
+    match why {
+        C::NotValidForName | C::NotValidForNameContext { .. } => {
+            "its certificate is for another host".into()
+        }
+        C::Expired | C::ExpiredContext { .. } => "its certificate has expired".into(),
+        C::NotValidYet | C::NotValidYetContext { .. } => {
+            "its certificate is not valid yet by this machine's clock".into()
+        }
+        C::UnknownIssuer => {
+            "its certificate is not signed by an authority this machine trusts".into()
+        }
+        C::Revoked => "its certificate was revoked".into(),
+        _ => format!("its certificate is not accepted ({e})"),
+    }
+}
+
+/// How long a call out of the cluster stays silent before the other side is probed.
+const SEND_KEEPALIVE_IDLE: Duration = Duration::from_secs(10);
+
+/// One HTTP/1.1 request on a fresh connection to a host outside the cluster; returns once the
+/// response head arrived. `timeout` bounds connect, handshake and the wait for the head; the body
+/// is the caller's. A host that vanishes while it holds the call ends it within about 25 s.
 pub async fn send(
     addr: SocketAddr,
     tls: Option<ClientTls>,
     req: Request<Full<Bytes>>,
     timeout: Duration,
 ) -> crate::Result<Response<hyper::body::Incoming>> {
-    send_from(None, addr, tls, req, timeout).await
+    connect_and_send(None, addr, tls, req, timeout, true).await
 }
 
 /// [`send`] with the source IP of the socket fixed (`cfg.listen`'s IP for peer calls).
@@ -738,8 +781,19 @@ pub async fn send_from(
     bind: Option<std::net::IpAddr>,
     addr: SocketAddr,
     tls: Option<ClientTls>,
+    req: Request<Full<Bytes>>,
+    timeout: Duration,
+) -> crate::Result<Response<hyper::body::Incoming>> {
+    connect_and_send(bind, addr, tls, req, timeout, false).await
+}
+
+async fn connect_and_send(
+    bind: Option<std::net::IpAddr>,
+    addr: SocketAddr,
+    tls: Option<ClientTls>,
     mut req: Request<Full<Bytes>>,
     timeout: Duration,
+    probe: bool,
 ) -> crate::Result<Response<hyper::body::Incoming>> {
     // (1.1.0) Every daemon-to-daemon call names this daemon's version (v2.md §16).
     req.headers_mut()
@@ -754,12 +808,17 @@ pub async fn send_from(
         .map_err(|_| Error::unavailable(format!("connect to {addr} timed out")))?
         .map_err(|e| Error::unavailable(format!("connect to {addr}: {e}")))?;
         let _ = tcp.set_nodelay(true);
+        if probe {
+            keepalive(&tcp, SEND_KEEPALIVE_IDLE);
+        }
         match tls {
             Some((cfg, name)) => {
                 let s = tokio_rustls::TlsConnector::from(cfg)
                     .connect(name, tcp)
                     .await
-                    .map_err(|e| Error::unavailable(format!("tls to {addr}: {e}")))?;
+                    .map_err(|e| {
+                        Error::unavailable(format!("tls to {addr}: {}", tls_failure(&e)))
+                    })?;
                 over(s, req).await
             }
             None => over(tcp, req).await,
@@ -779,7 +838,13 @@ where
     tokio::spawn(async move {
         let _ = conn.await;
     });
-    Ok(sender.send_request(req).await?)
+    sender.send_request(req).await.map_err(|e| {
+        if e.is_parse() {
+            return e.into();
+        }
+        // The text of the error alone is "connection error".
+        Error::internal(format!("the connection ended before an answer came ({e})"))
+    })
 }
 
 /// Reads a whole response body with a limit and a timeout.
