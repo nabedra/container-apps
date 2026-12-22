@@ -90,6 +90,9 @@ pub struct LocalMemory {
     unreleased: BTreeMap<AllocKey, super::volumes::UnmountFailure>,
     /// Containers whose stop runs in its own task ([`Stops`]): no pass acts on them again.
     stopping: BTreeSet<ContainerId>,
+    /// Containers this daemon stops itself, also to start them again after a failed health check:
+    /// that they exited is no news, and who stopped them starts them.
+    restarting: BTreeSet<ContainerId>,
     /// Stopping allocations whose stop gate holds their container (decision 55): no pass
     /// stops it yet.
     held: BTreeSet<AllocKey>,
@@ -373,7 +376,9 @@ pub fn plan(
         if let Some(c) = kept.get(k) {
             // Docker pause leaves the process alive. Starting it again returns
             // 409 and can strand a restart receipt waiting for a new start.
-            if matches!(c.state, ContainerState::Running | ContainerState::Paused) {
+            if matches!(c.state, ContainerState::Running | ContainerState::Paused)
+                || memory.restarting.contains(&c.id)
+            {
                 continue;
             }
             if a.job.is_some() && c.state == ContainerState::Exited {
@@ -1895,7 +1900,8 @@ fn limit_cpus(
     }
 }
 
-/// The reconciler loop: on every view change and every `machine_reconcile_interval`.
+/// The reconciler loop: on every view change, when a container ended or a network went, and every
+/// `machine_reconcile_interval`.
 pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::Receiver<bool>) {
     let mut memory = LocalMemory {
         succeeded: ctx.status.succeeded_jobs(),
@@ -1916,6 +1922,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
     };
     let mut views = ctx.view.subscribe();
     let mut loaded = ctx.status.subscribe_loaded();
+    let mut ended = ctx.ended.subscribe();
     // Committed volume names of the views seen so far (persistent data collection).
     let mut seen_volumes = std::collections::BTreeSet::new();
     loop {
@@ -1924,6 +1931,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
         }
         views.borrow_and_update();
         loaded.borrow_and_update();
+        ended.borrow_and_update();
         let mut gate_until: Option<Millis> = None;
         while let Some(outcome) = stops.tasks.try_join_next_with_id() {
             finish_stop(&ctx, &mut memory, &mut volumes, &mut stops, outcome).await;
@@ -1935,6 +1943,8 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
             while let Some(outcome) = pulls.workers.try_join_next_with_id() {
                 pulls.complete(&ctx, &mut memory, outcome);
             }
+            // Before the listing: one that is started again meanwhile is listed as it was.
+            memory.restarting = ctx.status.restarting();
             match ctx.runtime.list().await {
                 Ok(observed) => {
                     // (1.2.2) Guards for running pods that lack one (a daemon restart, an
@@ -1976,6 +1986,9 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
                         .iter()
                         .filter(|c| c.state == ContainerState::Exited)
                     {
+                        if memory.restarting.contains(&c.id) {
+                            continue;
+                        }
                         let Some(k) = AllocKey::of_container(c) else {
                             continue;
                         };
@@ -2063,6 +2076,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
         let gated = !memory.held.is_empty();
         tokio::select! {
             r = views.changed() => if r.is_err() { return },
+            r = ended.changed() => if r.is_err() { return },
             // A held container is stopped as soon as this machine loads its withdrawal.
             r = loaded.changed(), if gated => if r.is_err() { return },
             _ = tokio::time::sleep(wait) => {}

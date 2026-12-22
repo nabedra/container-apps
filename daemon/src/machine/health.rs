@@ -328,7 +328,9 @@ async fn restart(ctx: &super::MachineContext, alloc: &ViewAllocation, id: &Conta
         Ok(true) => {
             ctx.net
                 .guard_pods(&[(id.clone(), alloc.record.ip)], true)
-                .await
+                .await;
+            // Its watcher ended with the run that was stopped.
+            ctx.started.send_modify(|n| *n = n.wrapping_add(1));
         }
         Ok(false) => return,
         Err(e) => {
@@ -525,6 +527,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
     let last = |k: &AllocKey| ctx.status.last(&k.instance, k.generation, k.allocated_at);
     let restarts: Restarts = Arc::default();
     let mut started = ctx.started.subscribe();
+    let mut ended = ctx.ended.subscribe();
     let tick = ctx
         .cfg
         .machine_reconcile_interval
@@ -535,6 +538,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
         }
         // Marked seen before the listing: a start during it is looked at right after.
         started.borrow_and_update();
+        ended.borrow_and_update();
         if let (Some(view), Ok(observed)) = (ctx.view.current(), ctx.runtime.list().await) {
             let mut wanted = HashMap::new();
             let mut paused = Vec::new();
@@ -589,6 +593,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
             _ = tokio::time::sleep(tick) => {}
             // A container the reconciler just started is checked without waiting for the tick.
             r = started.changed() => if r.is_err() { break },
+            r = ended.changed() => if r.is_err() { break },
             _ = shutdown.changed() => {}
         }
     }

@@ -133,6 +133,11 @@ pub trait ContainerRuntime: Send + Sync + 'static {
     async fn remove(&self, id: &ContainerId) -> Result<()>;
     /// Only containers labelled `nca.*`.
     async fn list(&self) -> Result<Vec<ContainerStatus>>;
+    /// (1.2.5) Follows what happens in the runtime for as long as it can, and tells `news` when
+    /// it began to and whenever a workload ended or a network went. What happened, a look says.
+    async fn follow(&self, _news: &tokio::sync::Notify) -> Result<()> {
+        std::future::pending().await
+    }
     /// Recover a confirmed runtime start after the daemon lost its in-memory report.
     async fn container_started(&self, container: &ContainerStatus) -> Result<bool> {
         Ok(matches!(
@@ -946,6 +951,7 @@ impl Node {
                 cfg.metadata_url.clone(),
             )),
             started: Arc::new(tokio::sync::watch::channel(0).0),
+            ended: Arc::new(tokio::sync::watch::channel(()).0),
             images: Default::default(),
         };
         tasks.extend(machine::start(mctx.clone(), shutdown_rx.clone()).await?);

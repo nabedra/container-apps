@@ -4,7 +4,7 @@
 //! Docker Engine API over `/var/run/docker.sock`, spoken with `hyper` (HTTP/1.1 client
 //! connection over a `tokio::net::UnixStream`, `hyper_util::rt::TokioIo`). No `bollard`:
 //! the handful of endpoints used (images/create, containers create/start/stop/delete/json,
-//! exec, logs, stats, networks) are cheaper to call directly than to adapt.
+//! exec, logs, stats, networks, events) are cheaper to call directly than to adapt.
 //!
 //! Every name that reaches the API is validated ([`valid_name`], [`valid_image`]) and every
 //! query value is percent-encoded. Secret values (registry passwords, env) never reach a log
@@ -1226,6 +1226,20 @@ impl Docker {
     }
 }
 
+/// Whether one of Docker's events says that a workload ended or a network went.
+fn concerns_us(event: &[u8]) -> bool {
+    let Ok(event) = serde_json::from_slice::<Value>(event) else {
+        return false;
+    };
+    match event["Type"].as_str() {
+        Some("network") => true,
+        Some("container") => {
+            event["Action"] == "die" && event["Actor"]["Attributes"].get(labels::ALLOC).is_some()
+        }
+        _ => false,
+    }
+}
+
 fn container_state(s: &str) -> ContainerState {
     match s {
         "created" => ContainerState::Created,
@@ -1732,6 +1746,44 @@ impl ContainerRuntime for Docker {
             m.retain(|id, _| listed.contains(id));
         }
         Ok(out)
+    }
+
+    /// Docker lists a container as exited before it says `die`. It says `oom` while the container
+    /// still runs, and `die` after it if that ended it: there is nothing to look at before.
+    async fn follow(&self, news: &tokio::sync::Notify) -> Result<()> {
+        let filter = json!({"type": ["container", "network"], "event": ["die", "destroy"]});
+        // Docker answers a moment before it listens: `since` has it repeat that moment.
+        let now = now_ms();
+        let path = format!(
+            "/events?since={}.{:03}&filters={}",
+            now / 1000,
+            now % 1000,
+            encode(&filter.to_string())
+        );
+        let sent = self.send_with_connection("GET", &path, None, &[]);
+        let (resp, _connection) = tokio::time::timeout(CALL_TIMEOUT, sent)
+            .await
+            .map_err(|_| Error::unavailable("docker: events timed out"))??;
+        let status = resp.status();
+        if !status.is_success() {
+            let bytes = read_body(resp.into_body(), BODY_MAX).await?;
+            return Err(map_status(status, &bytes));
+        }
+        news.notify_one();
+        let mut event = Vec::new();
+        Self::drain(resp.into_body(), |chunk| {
+            for part in chunk.split_inclusive(|b| *b == b'\n') {
+                event.extend_from_slice(part);
+                if part.ends_with(b"\n") {
+                    if concerns_us(&event) {
+                        news.notify_one();
+                    }
+                    event.clear();
+                }
+            }
+            Ok(())
+        })
+        .await
     }
 
     async fn container_started(&self, container: &ContainerStatus) -> Result<bool> {
