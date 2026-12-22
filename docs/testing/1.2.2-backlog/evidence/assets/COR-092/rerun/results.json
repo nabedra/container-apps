@@ -1,0 +1,265 @@
+{
+ "summary": {
+  "S1": {
+   "held": 100,
+   "of": 100,
+   "bad": []
+  },
+  "S2": {
+   "held": 100,
+   "of": 100,
+   "bad": []
+  },
+  "S3": {
+   "held": 100,
+   "of": 100,
+   "bad": []
+  },
+  "S4": {
+   "held": 99,
+   "of": 100,
+   "bad": [
+    [
+     "s7r0",
+     "['pending', 'succeeded']"
+    ]
+   ]
+  },
+  "W1": {
+   "held": 99,
+   "of": 100,
+   "bad": [
+    [
+     "s15r0",
+     "wait returned 1.171 s after finished_at "
+    ]
+   ]
+  },
+  "W2": {
+   "held": 100,
+   "of": 100,
+   "bad": []
+  },
+  "T1": {
+   "held": 100,
+   "of": 100,
+   "bad": []
+  },
+  "R1": {
+   "held": 100,
+   "of": 100,
+   "bad": []
+  },
+  "P1": {
+   "held": 100,
+   "of": 100,
+   "bad": []
+  },
+  "X1": {
+   "held": 100,
+   "of": 100,
+   "bad": []
+  },
+  "E1": {
+   "held": 100,
+   "of": 100,
+   "bad": []
+  },
+  "I1": {
+   "held": 19,
+   "of": 19,
+   "bad": []
+  }
+ },
+ "measured": {
+  "wait_returned_after_finished_at_s": {
+   "n": 100,
+   "min": 0.033,
+   "median": 0.403,
+   "p95": 0.558,
+   "max": 1.171
+  },
+  "wait_returned_after_container_die_s": {
+   "n": 100,
+   "min": 0.382,
+   "median": 0.913,
+   "p95": 1.487,
+   "max": 2.549
+  },
+  "finished_at_after_container_die_s": {
+   "n": 100,
+   "min": 0.077,
+   "median": 0.506,
+   "p95": 1.079,
+   "max": 1.57
+  },
+  "finished_at_after_docker_start_s": {
+   "n": 100,
+   "min": 0.629,
+   "median": 2.719,
+   "p95": 3.649,
+   "max": 4.186
+  },
+  "finished_at_after_attempt_started_at_s": {
+   "n": 100,
+   "min": 0.0,
+   "median": 2.683,
+   "p95": 3.611,
+   "max": 4.134
+  },
+  "first_succeeded_poll_after_docker_start_s": {
+   "n": 100,
+   "min": 1.1,
+   "median": 2.813,
+   "p95": 3.97,
+   "max": 5.014
+  },
+  "poll_interval_s": {
+   "n": 5567,
+   "min": 0.076,
+   "median": 0.1,
+   "p95": 0.101,
+   "max": 5.837
+  },
+  "trigger_answer_s": {
+   "n": 100,
+   "min": 0.018,
+   "median": 0.044,
+   "p95": 0.717,
+   "max": 9.665
+  },
+  "polls": 5667,
+  "waits_over_1s": 1,
+  "placed": {
+   "m1": 41,
+   "m2": 39,
+   "m4": 20
+  },
+  "containers_inspected": 19
+ },
+ "tags": {
+  "P0": [
+   1,
+   0
+  ],
+  "S1": [
+   1,
+   0
+  ],
+  "S2": [
+   1,
+   0
+  ],
+  "S3": [
+   1,
+   0
+  ],
+  "S4": [
+   0,
+   1
+  ],
+  "W1": [
+   0,
+   1
+  ],
+  "W2": [
+   1,
+   0
+  ],
+  "T1": [
+   1,
+   0
+  ],
+  "R1": [
+   1,
+   0
+  ],
+  "P1": [
+   1,
+   0
+  ],
+  "X1": [
+   1,
+   0
+  ],
+  "E1": [
+   1,
+   0
+  ],
+  "I1": [
+   1,
+   0
+  ],
+  "G1": [
+   1,
+   0
+  ],
+  "G2": [
+   1,
+   0
+  ],
+  "G3": [
+   1,
+   0
+  ],
+  "L1": [
+   1,
+   0
+  ],
+  "L2": [
+   1,
+   0
+  ],
+  "L3": [
+   1,
+   0
+  ],
+  "L4": [
+   1,
+   0
+  ],
+  "L5": [
+   1,
+   0
+  ],
+  "L6": [
+   1,
+   0
+  ],
+  "L7": [
+   1,
+   0
+  ],
+  "G4": [
+   1,
+   0
+  ]
+ },
+ "fails": [
+  "S4 polled states are pending, running, succeeded, each seen: 99 of 100",
+  "W1 runs.wait returned within 1 s of completion (finished_at): 99 of 100"
+ ],
+ "retries_503": [],
+ "seeds": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20
+ ]
+}

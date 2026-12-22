@@ -1,0 +1,70 @@
+m1 Dec 22 18:15:37.362522 m1 nca[512]: 2026-12-22T18:15:37.362373Z  INFO openraft::engine::handler::server_state_handler: id=1 steps down from leader
+m1 Dec 22 18:15:38.879424 m1 nca[512]: 2026-12-22T18:15:38.879370Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=2
+m1 Dec 22 18:24:54.445010 m1 nca[512]: 2026-12-22T18:24:54.444884Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+m1 Dec 22 18:24:54.696197 m1 nca[512]: 2026-12-22T18:24:54.696040Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+m1 Dec 22 18:24:54.701568 m1 nca[512]: 2026-12-22T18:24:54.701505Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=4) failed to send a heartbeat: Err(Elapsed(()))
+m1 Dec 22 18:29:26.852581 m1 nca[512]: 2026-12-22T18:29:26.852499Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+m1 Dec 22 18:29:27.103873 m1 nca[512]: 2026-12-22T18:29:27.103715Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+m1 Dec 22 18:29:27.396253 m1 nca[512]: 2026-12-22T18:29:27.396113Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+m1 Dec 22 18:29:27.400880 m1 nca[512]: 2026-12-22T18:29:27.400788Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=4) failed to send a heartbeat: Err(Elapsed(()))
+m1 Dec 22 18:37:09.462570 m1 nca[512]: 2026-12-22T18:37:09.462463Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=4) failed to send a heartbeat: Err(Elapsed(()))
+m1 Dec 22 18:37:09.463144 m1 nca[512]: 2026-12-22T18:37:09.462825Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+m1 Dec 22 18:37:14.819595 m1 nca[512]: 2026-12-22T18:37:14.819551Z  INFO openraft::engine::handler::server_state_handler: id=1 steps down from leader
+m1 Dec 22 18:37:15.129036 m1 nca[512]: 2026-12-22T18:37:15.121560Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=4) failed to send a heartbeat: Err(Elapsed(()))
+m1 Dec 22 18:37:15.129036 m1 nca[512]: 2026-12-22T18:37:15.122937Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+m1 Dec 22 18:37:15.306342 m1 nca[512]: 2026-12-22T18:37:15.306217Z  WARN openraft::core::raft_core: A message will be ignored because this node is no longer Leader: msg sent by vote: <T2-N1:Q>; when (HigherVote)
+m1 Dec 22 18:37:15.306839 m1 nca[512]: 2026-12-22T18:37:15.306814Z  INFO nabedra_container_apps::leader: leader term ended; leader tasks stopped term=2
+m1 Dec 22 18:37:22.192829 m1 nca[512]: 2026-12-22T18:37:22.192715Z  WARN nabedra_container_apps::net::ports: pod interface guard incomplete; retried every pass error=unavailable: container 00caae399e4a2c839e6c05858ca3252295
+m1 Dec 22 18:37:26.130461 m1 nca[512]: 2026-12-22T18:37:26.130380Z  WARN nabedra_container_apps::net::ports: pod interface guard incomplete; retried every pass error=unavailable: container af4f43a99d691159c369f379a8a1f68d8d
+m1 Dec 22 18:37:46.220988 m1 nca[512]: 2026-12-22T18:37:46.217721Z  WARN nabedra_container_apps::net::ports: pod interface guard incomplete; retried every pass error=unavailable: container 718a57a3666dbb36c49ce727562a6eb20a
+m1 Dec 22 18:38:07.986836 m1 nca[512]: 2026-12-22T18:38:07.986724Z  WARN nabedra_container_apps::net::ports: pod interface guard incomplete; retried every pass error=unavailable: container eb74c22f4d716e4fd1cdcdc653ccf62344
+m1 Dec 22 18:38:38.606589 m1 nca[512]: 2026-12-22T18:38:38.606501Z  WARN nabedra_container_apps::net::ports: pod interface guard incomplete; retried every pass error=unavailable: container 4f63880572074e81286ca52f9cdcebbf3a
+m1 Dec 22 18:39:10.142397 m1 nca[512]: 2026-12-22T18:39:10.142230Z  WARN nabedra_container_apps::net::ports: pod interface guard incomplete; retried every pass error=unavailable: container 71557a565ba534fddd8fa02a0c42586c3d
+m1 Dec 22 18:39:12.658285 m1 nca[512]: 2026-12-22T18:39:12.658190Z  WARN nabedra_container_apps::net::ports: pod interface guard incomplete; retried every pass error=unavailable: container eed0f1541efb0a0a9e1529f89fc3fd58fb
+m1 Dec 22 18:39:45.248588 m1 nca[512]: 2026-12-22T18:39:45.248512Z  WARN nabedra_container_apps::net::ports: pod interface guard incomplete; retried every pass error=unavailable: container a979399bada99fd0773596f38cf13df986
+m2 Dec 22 18:37:13.614544 m2 nca[508]: 2026-12-22T18:37:13.614435Z  INFO openraft::core::raft_core: election timeout expired, triggering election
+m2 Dec 22 18:37:14.816027 m2 nca[508]: 2026-12-22T18:37:14.815947Z  INFO openraft::core::raft_core: election timeout expired, triggering election
+m2 Dec 22 18:37:14.816590 m2 nca[508]: 2026-12-22T18:37:14.816122Z  WARN openraft::core::raft_core: A message will be ignored because Candidate vote changed: msg sent by vote: <T3-N2:->; current my vote: <T4-N2:->; when (Vo
+m2 Dec 22 18:37:15.238580 m2 nca[508]: 2026-12-22T18:37:15.238545Z  WARN openraft::core::raft_core: A message will be ignored because Candidate vote changed: msg sent by vote: <T3-N2:->; current my vote: <T4-N2:->; when (Vo
+m2 Dec 22 18:38:39.438575 m2 nca[508]: 2026-12-22T18:38:39.438487Z  WARN nabedra_container_apps::net::ports: pod interface guard incomplete; retried every pass error=unavailable: container 5ac43d23aac0aa952f62aba9d138571097
+m2 Dec 22 18:39:12.762296 m2 nca[508]: 2026-12-22T18:39:12.762203Z  WARN nabedra_container_apps::net::ports: pod interface guard incomplete; retried every pass error=unavailable: container d3d341a246ea8e51423c3d47a445e949b3
+m2 Dec 22 18:39:20.242608 m2 nca[508]: 2026-12-22T18:39:20.242505Z  WARN nabedra_container_apps::net::ports: pod interface guard incomplete; retried every pass error=unavailable: container a2de27e0fd10e2015a1209e58fceec1ef5
+m4 Dec 22 18:37:13.318097 m4 nca[512]: 2026-12-22T18:37:13.317994Z  INFO openraft::core::raft_core: election timeout expired, triggering election
+m4 Dec 22 18:37:14.917664 m4 nca[512]: 2026-12-22T18:37:14.917577Z  INFO openraft::core::raft_core: election timeout expired, triggering election
+m4 Dec 22 18:37:15.260819 m4 nca[512]: 2026-12-22T18:37:15.239062Z  WARN openraft::core::raft_core: A message will be ignored because Candidate vote changed: msg sent by vote: <T3-N4:->; current my vote: <T4-N4:->; when (Vo
+m4 Dec 22 18:37:15.306883 m4 nca[512]: 2026-12-22T18:37:15.306901Z  WARN openraft::core::raft_core: A message will be ignored because Candidate vote changed: msg sent by vote: <T3-N4:->; current my vote: <T4-N4:->; when (Vo
+m4 Dec 22 18:37:15.327614 m4 nca[512]: 2026-12-22T18:37:15.327468Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=4
+m4 Dec 22 18:37:15.611698 m4 nca[512]: 2026-12-22T18:37:15.611495Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=4, target=1) failed to send a heartbeat: Err(Elapsed(()))
+m4 Dec 22 18:37:17.038508 m4 nca[512]: 2026-12-22T18:37:17.038429Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=4, target=2) failed to send a heartbeat: Err(Elapsed(()))
+m4 Dec 22 18:37:17.040836 m4 nca[512]: 2026-12-22T18:37:17.040771Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=4, target=1) failed to send a heartbeat: Err(Elapsed(()))
+m4 Dec 22 18:37:17.289763 m4 nca[512]: 2026-12-22T18:37:17.289612Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=4, target=2) failed to send a heartbeat: Err(Elapsed(()))
+m4 Dec 22 18:37:17.825449 m4 nca[512]: 2026-12-22T18:37:17.825363Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=4, target=2) failed to send a heartbeat: Err(Elapsed(()))
+m4 Dec 22 18:38:38.361993 m4 nca[512]: 2026-12-22T18:38:38.361830Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=4, target=2) failed to send a heartbeat: Err(Elapsed(()))
+m4 Dec 22 18:38:42.275897 m4 nca[512]: 2026-12-22T18:38:42.275795Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=4, target=2) failed to send a heartbeat: Err(Elapsed(()))
+m4 Dec 22 18:38:42.275897 m4 nca[512]: 2026-12-22T18:38:42.275807Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=4, target=1) failed to send a heartbeat: Err(Elapsed(()))
+m4 Dec 22 18:38:42.526999 m4 nca[512]: 2026-12-22T18:38:42.526817Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=4, target=1) failed to send a heartbeat: Err(Elapsed(()))
+m4 Dec 22 18:38:42.526999 m4 nca[512]: 2026-12-22T18:38:42.526832Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=4, target=2) failed to send a heartbeat: Err(Elapsed(()))
+m4 Dec 22 18:38:42.778302 m4 nca[512]: 2026-12-22T18:38:42.778111Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=4, target=2) failed to send a heartbeat: Err(Elapsed(()))
+m4 Dec 22 18:38:42.778302 m4 nca[512]: 2026-12-22T18:38:42.778119Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=4, target=1) failed to send a heartbeat: Err(Elapsed(()))
+m4 Dec 22 18:38:58.640678 m4 nca[512]: 2026-12-22T18:38:58.640595Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=4, target=1) failed to send a heartbeat: Err(Elapsed(()))
+m4 Dec 22 18:38:59.485331 m4 nca[512]: 2026-12-22T18:38:59.485251Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=4, target=1) failed to send a heartbeat: Err(Elapsed(()))
+m4 Dec 22 18:38:59.486939 m4 nca[512]: 2026-12-22T18:38:59.486879Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=4, target=2) failed to send a heartbeat: Err(Elapsed(()))
+m4 Dec 22 18:39:12.370474 m4 nca[512]: 2026-12-22T18:39:12.370384Z  WARN nabedra_container_apps::net::ports: pod interface guard incomplete; retried every pass error=unavailable: container 3c159817718230b204da5dd37c348e4b3c
+m4 Dec 22 18:39:32.569128 m4 nca[512]: 2026-12-22T18:39:32.569036Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=4, target=1) failed to send a heartbeat: Err(Elapsed(()))
+m4 Dec 22 18:39:32.869239 m4 nca[512]: 2026-12-22T18:39:32.869043Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=4, target=1) failed to send a heartbeat: Err(Elapsed(()))
+m4 Dec 22 18:39:33.120305 m4 nca[512]: 2026-12-22T18:39:33.120159Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=4, target=1) failed to send a heartbeat: Err(Elapsed(()))
+m4 Dec 22 18:39:33.495881 m4 nca[512]: 2026-12-22T18:39:33.495765Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=4, target=1) failed to send a heartbeat: Err(Elapsed(()))
+m4 Dec 22 18:39:42.669164 m4 nca[512]: 2026-12-22T18:39:42.669039Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=4, target=1) failed to send a heartbeat: Err(Elapsed(()))
+m4 Dec 22 18:39:42.669682 m4 nca[512]: 2026-12-22T18:39:42.669448Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=4, target=2) failed to send a heartbeat: Err(Elapsed(()))
+m4 Dec 22 18:39:42.919861 m4 nca[512]: 2026-12-22T18:39:42.919692Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=4, target=1) failed to send a heartbeat: Err(Elapsed(()))
+m4 Dec 22 18:39:42.920566 m4 nca[512]: 2026-12-22T18:39:42.920506Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=4, target=2) failed to send a heartbeat: Err(Elapsed(()))
+m4 Dec 22 18:39:43.170682 m4 nca[512]: 2026-12-22T18:39:43.170526Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=4, target=1) failed to send a heartbeat: Err(Elapsed(()))
+m4 Dec 22 18:39:43.172329 m4 nca[512]: 2026-12-22T18:39:43.172267Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=4, target=2) failed to send a heartbeat: Err(Elapsed(()))
+m4 Dec 22 18:39:43.421949 m4 nca[512]: 2026-12-22T18:39:43.421773Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=4, target=1) failed to send a heartbeat: Err(Elapsed(()))
+m4 Dec 22 18:39:43.422616 m4 nca[512]: 2026-12-22T18:39:43.422569Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=4, target=2) failed to send a heartbeat: Err(Elapsed(()))
+m4 Dec 22 18:39:43.673209 m4 nca[512]: 2026-12-22T18:39:43.673039Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=4, target=1) failed to send a heartbeat: Err(Elapsed(()))
+m4 Dec 22 18:39:43.673571 m4 nca[512]: 2026-12-22T18:39:43.673386Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=4, target=2) failed to send a heartbeat: Err(Elapsed(()))
+m4 Dec 22 18:39:43.924414 m4 nca[512]: 2026-12-22T18:39:43.924253Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=4, target=1) failed to send a heartbeat: Err(Elapsed(()))
+m4 Dec 22 18:39:43.924614 m4 nca[512]: 2026-12-22T18:39:43.924578Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=4, target=2) failed to send a heartbeat: Err(Elapsed(()))
+m1 Dec 22 18:37:18.887027 m1 systemd[1]: Started docker-00caae399e4a2c839e6c05858ca3252295734bedd9f9227918c51d35ad348e2b.scope - libcontainer container 00caae399e4a2c839e6c05858ca3252295734bedd9f9227918c
+m1 Dec 22 18:37:21.397188 m1 systemd[1]: docker-00caae399e4a2c839e6c05858ca3252295734bedd9f9227918c51d35ad348e2b.scope: Deactivated successfully.
