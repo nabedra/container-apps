@@ -292,7 +292,7 @@ def scenario3():
 
 
 def pauses(path, t_stop, t_back):
-    syns, accepted, kept, last = [], set(), [], {}
+    syns, acks, kept, last = [], {}, [], {}
     with open(path) as f:
         for line in f:
             m = PACKET.match(line.strip())
@@ -306,18 +306,23 @@ def pauses(path, t_stop, t_back):
                     last[(src, sport)] = at
                 kept.append(line)
             elif "Flags [S.]" in rest and src == PLATFORM and sport == "443":
-                accepted.add((dst, dport))
+                acks.setdefault((dst, dport), []).append(at)
                 kept.append(line)
             elif "Flags [R" in rest and src == PLATFORM:
                 kept.append(line)
     with gzip.open(os.path.join(OUT, "s3.syn-synack-rst.txt.gz"), "wt") as out:
         out.writelines(kept)
     syns.sort()
-    down = [(at, src, sport) for at, src, sport in syns if t_stop <= at < t_back and (src, sport) not in accepted]
-    back = [(at, src, sport) for at, src, sport in syns if at >= t_back and (src, sport) in accepted]
+
+    def accepted(at, src, sport):
+        # A SYN-ACK to this port right after this SYN; an earlier connection may have used the port.
+        return any(at <= ack <= at + 1.0 for ack in acks.get((src, sport), []))
+
+    down = [(at, src, sport) for at, src, sport in syns if t_stop <= at < t_back and not accepted(at, src, sport)]
+    back = [(at, src, sport) for at, src, sport in syns if at >= t_back and accepted(at, src, sport)]
     seq = [at for at, _, _ in down] + ([back[0][0]] if back else [])
     between = [round(b - a, 3) for a, b in zip(seq, seq[1:])]
-    accepted_down = [iso(at) for at, src, sport in syns if t_stop <= at < t_back and (src, sport) in accepted]
+    accepted_down = [iso(at) for at, src, sport in syns if t_stop <= at < t_back and accepted(at, src, sport)]
     return {"refused_attempts_while_down": len(down), "accepted_while_down": accepted_down,
             "first_attempt_after_stop_s": round(down[0][0] - t_stop, 3) if down else None,
             "last_attempt_before_start_s": round(t_back - down[-1][0], 3) if down else None,
