@@ -1,0 +1,16 @@
+PASS  every configured seed ran: 100 of 100
+PASS  at least 50 starts in every seed: min 50, median 52, max 58, total 5250
+PASS  all eight operations in every seed: 100 of 100
+FAIL  no start of an allocation the machine's view does not list as active: 1166 of 5484 starts (seeds 1161, live 5, after 0); of these, listed active at some moment of the start: 1166
+PASS  every start matched to the request dockerd logged for it: 5484 of 5484; from request to start: median 2.486 s, max 19.353 s
+PASS  (second reading) no start asked for while the view did not list its allocation as active: 0 of 5484 requests (seeds 0, live 0, after 0)
+PASS  never two containers of one allocation on a machine: 0
+PASS  never one allocation's containers on two machines: 0
+PASS  live: 20 steps run and answered: 20 steps, 0 not ok
+PASS  live: no listed container of an allocation absent from the view: 0 of 5712 container rows in 996 listings
+PASS  live: no allocation twice in one listing: 0
+PASS  idle passes with no change: no container event, same containers: 60.0 s, 0 events
+PASS  (beside the criteria) another allocation of the slot and generation is not adopted: 2 of 2 machines
+PASS  events add up to the containers there at the end: {'m1': '0 by events, 0 listed', 'm2': '8 by events, 8 listed', 'm4': '8 by events, 8 listed'}
+PASS  the view observers ran to the end without an error: {'m1': {'versions': 2674, 'end': 1797942086.802, 'polls': 851540, 'max_gap': 0.431, 'errors': 0}, 'm2': {'versions': 2707, 'end': 1797942086.866, 'polls': 852780, 'max_gap': 0.241, 'errors': 0}, 'm4': {'versions': 2741, 'end': 1797942086.872, 'polls': 852960, 'max_gap': 0.164, 'errors': 0}}
+1 of 15 required checks fail

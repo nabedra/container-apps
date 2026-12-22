@@ -1,0 +1,25 @@
+--- a/daemon/src/state/apply.rs
++++ b/daemon/src/state/apply.rs
+@@ -597,7 +597,21 @@
+             generation,
+             state,
+             message,
+-        } => super::rollout::set_state(ctx, app, pod, *generation, state, message.as_deref()),
++        } => {
++            let outcome =
++                super::rollout::set_state(ctx, app, pod, *generation, state, message.as_deref())?;
++            // MUTANT FT-202: a new `failed` rollout rolls the app back by itself.
++            if state == "failed" && matches!(outcome, Outcome::Done) {
++                let previous: i64 = ctx.c.query_row(
++                    "SELECT revision FROM revision_v2 WHERE kind = 'app' AND resource_id = ?1
++                     ORDER BY revision DESC LIMIT 1 OFFSET 1",
++                    [app],
++                    |r| r.get(0),
++                )?;
++                super::deploy::rollback_app(ctx, app, previous as u64, None)?;
++            }
++            Ok(outcome)
++        }
+         Command::RecordPodDetail {
+             instance,
+             generation,
