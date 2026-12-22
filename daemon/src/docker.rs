@@ -1508,7 +1508,7 @@ impl ContainerRuntime for Docker {
             "HostConfig": host,
         });
         if let Some(own) = &own_network {
-            pod_runtime::use_own_network(spec, own, &mut body);
+            pod_runtime::use_own_network(spec, &own.annotation, &mut body);
         } else if !host_network {
             let mut endpoint = json!({});
             if let Some(ip) = spec.ip {
@@ -1525,16 +1525,15 @@ impl ContainerRuntime for Docker {
         } else if !spec.args.is_empty() {
             body["Cmd"] = json!(spec.args);
         }
+        let on_own_network = own_network.is_some();
         let snapshot = self.prepare_files(spec, &mut body).await?;
-        let v = match self
-            .call_json(
-                "POST",
-                &format!("/containers/create?name={}", encode(name)),
-                Some(body),
-            )
-            .await
-        {
-            Err(e) if own_network.is_some() && self.runtime_is_gone(&e) => {
+        let path = format!("/containers/create?name={}", encode(name));
+        let (answer, ready) = tokio::join!(
+            self.call_json("POST", &path, Some(body)),
+            self.prepare_network(own_network),
+        );
+        let v = match answer {
+            Err(e) if on_own_network && self.runtime_is_gone(&e) => {
                 drop(snapshot);
                 return self.create(&pod_runtime::on_docker_network(spec)).await;
             }
@@ -1549,6 +1548,9 @@ impl ContainerRuntime for Docker {
         if let Some(snapshot) = snapshot {
             snapshot.commit(&id);
         }
+        if let Some(ready) = ready {
+            self.hand_over(&id, ready).await;
+        }
         Ok(id)
     }
 
@@ -1558,6 +1560,8 @@ impl ContainerRuntime for Docker {
         if let Ok(mut m) = self.inspected.lock() {
             m.remove(id);
         }
+        // Open until Docker answers: from then on the pod is in it, or never will be.
+        let _network = self.pods.take(id);
         let started = self
             .call("POST", &format!("/containers/{id}/start"), None, &[304])
             .await;
@@ -1627,6 +1631,7 @@ impl ContainerRuntime for Docker {
 
     async fn remove(&self, id: &ContainerId) -> Result<()> {
         let id = check_name(&id.0)?;
+        drop(self.pods.take(id));
         match self
             .call(
                 "DELETE",

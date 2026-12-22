@@ -8,6 +8,10 @@
 //! `/etc/hosts` and `/etc/resolv.conf` Docker would have given it, and its guard
 //! ([`crate::net::ports`]) is there before the program is.
 //!
+//! Most of that step does not need the container: the daemon makes the network while Docker makes
+//! the container ([`Docker::prepare_network`]), and the script only puts the container into it.
+//! The script does all of it itself where there is none, as in a start without the daemon.
+//!
 //! What the script needs to know of a pod is an annotation Docker keeps with the container, and
 //! the script does not need this program: a pod starts again after a reboot, and under a daemon
 //! of 1.2.4. A later version of the script has to read the annotations of this one.
@@ -16,7 +20,9 @@
 
 use super::*;
 use crate::NodeConfig;
+use crate::net::netlink::{self, PodCable};
 use crate::net::{overlay::MTU, ports};
+use crate::types::Ipv4Net;
 use std::net::IpAddr;
 use std::path::Path;
 use std::process::Command;
@@ -41,15 +47,65 @@ const MAX_FAILURES: u32 = 3;
 const NEVER: &str = "0001-01-01T00:00:00Z";
 /// What an error of the script starts with.
 const FAILED: &str = "nca: the pod";
+/// Where the script finds the network of a container, by its id: a file that names it, for one
+/// start. In memory, and systemd empties the directory when the daemon ends.
+const READY: &str = "/run/nca/network-";
 
 /// Whether pods get their network from us.
 #[derive(Default)]
 pub(super) struct PodRuntime {
     ready: std::sync::atomic::AtomicBool,
     failures: AtomicU32,
+    /// The bridge, and whether pods are bound to their addresses. Set before `ready`.
+    host: std::sync::OnceLock<(String, bool)>,
+    /// The networks of the containers that were made and not started yet, by container.
+    networks: std::sync::Mutex<std::collections::HashMap<String, Network>>,
+}
+
+/// A pod on our network.
+pub(super) struct OwnNetwork {
+    /// What the script has to know of it.
+    pub(super) annotation: String,
+    cable: PodCable,
+}
+
+/// The network of a pod whose container is not started yet. The kernel removes it when this
+/// goes, or the daemon does, unless a container is in it by then.
+pub(super) struct Network {
+    namespace: std::fs::File,
+    index: u32,
+    cable: PodCable,
+    /// The file the script finds it by.
+    named: Option<PathBuf>,
+}
+
+impl Network {
+    /// Its name for another process.
+    fn path(&self) -> String {
+        let fd = std::os::fd::AsRawFd::as_raw_fd(&self.namespace);
+        format!("/proc/{}/fd/{fd}", std::process::id())
+    }
+}
+
+impl Drop for Network {
+    fn drop(&mut self) {
+        if let Some(named) = &self.named {
+            let _ = std::fs::remove_file(named);
+        }
+    }
 }
 
 impl PodRuntime {
+    fn networks(&self) -> std::sync::MutexGuard<'_, std::collections::HashMap<String, Network>> {
+        self.networks
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    pub(super) fn take(&self, id: &str) -> Option<Network> {
+        self.networks().remove(id)
+    }
+
     fn ready(&self) -> bool {
         self.ready.load(Ordering::Acquire) && self.failures.load(Ordering::Relaxed) < MAX_FAILURES
     }
@@ -158,11 +214,13 @@ impl Docker {
             .filter(plain)
             .ok_or_else(|| Error::unavailable("the data directory's name has odd characters"))?;
         crate::net::valid_ifname(&cfg.bridge_device)?;
-        let guard = if ports::supported().await {
+        let guarded = ports::supported().await;
+        let guard = if guarded {
             ports::template()
         } else {
             String::new()
         };
+        let _ = self.pods.host.set((cfg.bridge_device.clone(), guarded));
         let script = SCRIPT
             .replace("@RUNTIME@", runc)
             .replace("@PODS@", files)
@@ -170,7 +228,9 @@ impl Docker {
             .replace("@FAILED@", FAILED)
             .replace("@BRIDGE@", &cfg.bridge_device)
             .replace("@MTU@", &MTU.to_string())
-            .replace("@GUARD@", guard.trim_end());
+            .replace("@GUARD@", guard.trim_end())
+            .replace("@RESOLVER@", &resolver("$gateway"))
+            .replace("@READY@", READY);
         let path = script_path(cfg);
         let listed = info["Runtimes"][NAME]["path"].as_str() == path.to_str();
         let changed = blocking(move || {
@@ -200,8 +260,8 @@ impl Docker {
         Err(Error::unavailable("Docker refused another runtime"))
     }
 
-    /// What our runtime has to know of this pod; `None` for a container on Docker's network.
-    pub(super) fn own_network(&self, spec: &ContainerSpec) -> Option<String> {
+    /// The pod's network, `None` for a container on Docker's.
+    pub(super) fn own_network(&self, spec: &ContainerSpec) -> Option<OwnNetwork> {
         let (ip, block) = (spec.ip?, spec.block?);
         let Some(IpAddr::V4(gateway)) = spec.dns.first() else {
             return None;
@@ -211,13 +271,72 @@ impl Docker {
         }
         let device = ports::device(ip);
         let [a, b, c, d] = ip.octets();
-        let mac = format!("02:42:{a:02x}:{b:02x}:{c:02x}:{d:02x}");
+        let cable = PodCable {
+            bridge: self.pods.host.get()?.0.clone(),
+            host_device: device.clone(),
+            pod_device: "eth0".into(),
+            mac: [0x02, 0x42, a, b, c, d],
+            address: Ipv4Net::new(ip, block.prefix_len()).ok()?,
+            gateway: *gateway,
+            mtu: MTU,
+        };
+        let mac = mac_text(cable.mac);
         let fingerprint = ports::fingerprint(&device, ip, &mac);
         let prefix = block.prefix_len();
         let host = &spec.hostname;
-        Some(format!(
-            "{device} {ip}/{prefix} {gateway} {mac} {fingerprint} {host}"
-        ))
+        Some(OwnNetwork {
+            annotation: format!("{device} {ip}/{prefix} {gateway} {mac} {fingerprint} {host}"),
+            cable,
+        })
+    }
+
+    /// Makes a pod's network ahead of its container's start. `None` leaves it to the script.
+    pub(super) async fn prepare_network(&self, own: Option<OwnNetwork>) -> Option<Network> {
+        let cable = own?.cable;
+        let device = &cable.host_device;
+        // Of a container with this address that was made and has gone without a start.
+        self.pods
+            .networks()
+            .retain(|_, network| network.cable.host_device != *device);
+        // The pod before this one may still run: its cable goes when the script says so.
+        if Path::new("/sys/class/net").join(device).exists() {
+            return None;
+        }
+        let made = async {
+            let (namespace, index) = netlink::pod_network(cable.clone()).await?;
+            let network = Network {
+                namespace,
+                index,
+                cable,
+                named: None,
+            };
+            let net = format!("--net={}", network.path());
+            let resolver = resolver(&network.cable.gateway.to_string());
+            let args = [&net, "nft", "-f", "-"].map(String::from);
+            crate::net::run("nsenter", &args, Some(resolver.as_bytes())).await?;
+            Ok::<_, Error>(network)
+        };
+        made.await
+            .inspect_err(|e| tracing::debug!("a pod's network is not made ahead: {e}"))
+            .ok()
+    }
+
+    /// Lets the script find the network of the container `id`, bound to its address by then.
+    pub(super) async fn hand_over(&self, id: &ContainerId, mut network: Network) {
+        let cable = &network.cable;
+        let (ip, mac) = (cable.address.addr(), mac_text(cable.mac));
+        let bound = if self.pods.host.get().is_some_and(|(_, guarded)| *guarded) {
+            ports::bind(&id.0, cable.host_device.clone(), network.index, ip, mac).await
+        } else {
+            Ok(())
+        };
+        let named = PathBuf::from(format!("{READY}{}", id.0));
+        let text = format!("{}\n", network.path());
+        network.named = Some(named.clone());
+        match bound.and_then(|()| Ok(std::fs::write(named, text)?)) {
+            Ok(()) => drop(self.pods.networks().insert(id.0.clone(), network)),
+            Err(e) => tracing::debug!(container = %id.0, "its network is made at its start: {e}"),
+        }
     }
 
     /// Starts a container this daemon just created. One that Docker refuses to start on our
@@ -303,6 +422,33 @@ pub(super) fn traffic(ip: Ipv4Addr) -> (u64, u64) {
     };
     // What the pod receives, its host's end sends.
     (read("tx"), read("rx"))
+}
+
+fn mac_text(mac: [u8; 6]) -> String {
+    mac.map(|byte| format!("{byte:02x}")).join(":")
+}
+
+/// The resolver Docker gives a container, in the pod's namespace: some programs have its
+/// address in their settings.
+fn resolver(gateway: &str) -> String {
+    format!(
+        "\
+table ip nca_dns {{
+    # What lets the answers in would let the pod's neighbours at its localhost.
+    chain in {{
+        type filter hook prerouting priority raw;
+        iifname eth0 ip daddr 127.0.0.0/8 drop
+    }}
+    chain out {{
+        type nat hook output priority -100;
+        ip daddr 127.0.0.11 meta l4proto {{ tcp, udp }} th dport 53 dnat to {gateway}
+    }}
+    chain post {{
+        type nat hook postrouting priority 100;
+        ip saddr 127.0.0.0/8 ip daddr {gateway} masquerade
+    }}
+}}"
+    )
 }
 
 async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> {

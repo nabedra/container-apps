@@ -3,7 +3,7 @@
 //!
 //! [`Socket`] speaks any netlink protocol ([`Message`] builds a request, [`attributes`] reads
 //! an answer). The rest is route netlink: links, addresses, routes and neighbours of the
-//! namespace the socket was opened in ([`Socket::route_in`] opens one in a pod's).
+//! namespace the socket was opened in ([`pod_network`] makes a pod's).
 //!
 //! Every call here blocks for as long as the kernel works on it: run it with [`blocking`].
 
@@ -13,7 +13,7 @@ use std::ffi::c_int;
 use std::io;
 use std::net::Ipv4Addr;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 /// Upper bound on the wait for one answer.
 const ANSWER_TIMEOUT_SECS: i64 = 15;
@@ -162,25 +162,6 @@ impl Socket {
     /// A route netlink socket in this process's network namespace.
     pub fn route() -> Result<Self> {
         Self::open(libc::NETLINK_ROUTE)
-    }
-
-    /// A route netlink socket in the network namespace at `netns` (`/proc/PID/ns/net`, or a
-    /// container's sandbox file). Only the thread that opens it enters the namespace, and it
-    /// ends here: no thread that runs anything else is ever in a pod's namespace.
-    pub fn route_in(netns: &Path) -> Result<Self> {
-        let file = std::fs::File::open(netns)
-            .map_err(|e| Error::unavailable(format!("open {}: {e}", netns.display())))?;
-        std::thread::Builder::new()
-            .name("nca-netns".into())
-            .spawn(move || {
-                // SAFETY: plain system call on an open descriptor; changes this thread only.
-                if unsafe { libc::setns(file.as_raw_fd(), libc::CLONE_NEWNET) } != 0 {
-                    return Err(Refused::last("enter the pod's network namespace").into());
-                }
-                Self::route()
-            })?
-            .join()
-            .map_err(|_| Error::internal("the network namespace thread panicked"))?
     }
 
     /// Sends one request and returns the payloads of its answer. `what` names the operation
@@ -569,11 +550,9 @@ impl Socket {
     }
 }
 
-/// A pod's cable: what [`plug_pod`] makes.
+/// A pod's cable: what [`pod_network`] makes.
 #[derive(Clone, Debug)]
 pub struct PodCable {
-    /// The pod's network namespace: `/proc/PID/ns/net`, or Docker's `SandboxKey`.
-    pub netns: PathBuf,
     /// The bridge the host end becomes a port of.
     pub bridge: String,
     /// The name of the host end: unique on the machine, at most 15 bytes.
@@ -587,24 +566,43 @@ pub struct PodCable {
     pub mtu: u32,
 }
 
-/// Connects a running network namespace to the bridge: a veth pair with one end in the pod
-/// (name, MAC, address, default route) and the other a port of the bridge, both up. Returns
-/// the index of the host end. On an error nothing is left behind. The caller stays
-/// responsible for the pod's guard (`HostNet::guard_pods`).
-pub async fn plug_pod(cable: PodCable) -> Result<u32> {
+/// Makes a network namespace that is connected to the bridge: a veth pair with one end in it
+/// (name, MAC, address, default route) and the other a port of the bridge, both up. Returns the
+/// namespace and the index of the host end. The namespace has no name: the kernel removes it,
+/// and the cable with it, once its file is closed and no process is in it, however that comes
+/// about. The caller stays responsible for the pod's guard (`net::ports`).
+pub async fn pod_network(cable: PodCable) -> Result<(std::fs::File, u32)> {
     super::valid_ifname(&cable.host_device)?;
     super::valid_ifname(&cable.pod_device)?;
-    blocking(move || plug(&cable)).await
+    blocking(move || {
+        let host = Socket::route()?;
+        // The thread leaves this process's namespace for the new one, and ends there.
+        std::thread::Builder::new()
+            .name("nca-netns".into())
+            .spawn(move || {
+                // SAFETY: plain system call; changes this thread only.
+                if unsafe { libc::unshare(libc::CLONE_NEWNET) } != 0 {
+                    return Err(Refused::last("make a network namespace").into());
+                }
+                let namespace = std::fs::File::open("/proc/thread-self/ns/net")?;
+                let index = plug(host, &namespace, &cable)?;
+                Ok((namespace, index))
+            })?
+            .join()
+            .map_err(|_| Error::internal("the network namespace thread panicked"))?
+    })
+    .await
 }
 
-fn plug(cable: &PodCable) -> Result<u32> {
-    let netns = std::fs::File::open(&cable.netns)
-        .map_err(|e| Error::unavailable(format!("open {}: {e}", cable.netns.display())))?;
-    let mut host = Socket::route()?;
-    let mut pod = Socket::route_in(&cable.netns)?;
+/// Connects `namespace`, in which this thread is, to the bridge in the namespace of `host`.
+fn plug(mut host: Socket, namespace: &std::fs::File, cable: &PodCable) -> Result<u32> {
+    let mut pod = Socket::route()?;
     let bridge = host
         .link(&cable.bridge)?
         .ok_or_else(|| Error::unavailable(format!("no bridge {}", cable.bridge)))?;
+    if let Some(lo) = pod.link("lo")? {
+        pod.set_link_up(lo.index, lo.mtu)?;
+    }
     let mtu = cable.mtu.to_ne_bytes();
     // The pod's end is born in the pod with its final name: it never shows on the host. The
     // kernel cannot bring it up in the same message.
@@ -612,7 +610,7 @@ fn plug(cable: &PodCable) -> Result<u32> {
         .string(libc::IFLA_IFNAME, &cable.pod_device)
         .attr(libc::IFLA_ADDRESS, &cable.mac)
         .attr(libc::IFLA_MTU, &mtu)
-        .attr(libc::IFLA_NET_NS_FD, &netns.as_raw_fd().to_ne_bytes());
+        .attr(libc::IFLA_NET_NS_FD, &namespace.as_raw_fd().to_ne_bytes());
     let info = Message::new(&[]).string(libc::IFLA_INFO_KIND, "veth").nest(
         libc::IFLA_INFO_DATA,
         Message::new(&[]).nest(VETH_INFO_PEER, pod_end),
@@ -623,22 +621,26 @@ fn plug(cable: &PodCable) -> Result<u32> {
         .attr(libc::IFLA_MASTER, &bridge.index.to_ne_bytes())
         .nest(libc::IFLA_LINKINFO, info);
     host.create("plug a pod", libc::RTM_NEWLINK, &host_end)?;
-    let address = |pod: &mut Socket| -> Result<()> {
-        let end = pod
-            .link(&cable.pod_device)?
-            .ok_or_else(|| Error::unavailable("the pod's end of its veth is gone"))?;
-        pod.add_address(end.index, cable.address)?;
-        pod.set_link_up(end.index, cable.mtu)?;
-        pod.add_default_route(end.index, cable.gateway)
-    };
-    let made = address(&mut pod).and_then(|()| {
-        host.link(&cable.host_device)?
-            .map(|end| end.index)
-            .ok_or_else(|| Error::unavailable("the host end of the pod's veth is gone"))
-    });
-    if made.is_err() {
-        // Takes the other end with it.
-        let _ = host.delete_link(&cable.host_device);
+    let end = pod
+        .link(&cable.pod_device)?
+        .ok_or_else(|| Error::unavailable("the pod's end of its veth is gone"))?;
+    // As `docker/pod_runtime.sh` has them, and before the interface says anything.
+    for setting in [
+        format!("ipv6/conf/{}/disable_ipv6", cable.pod_device),
+        format!("ipv4/conf/{}/route_localnet", cable.pod_device),
+        format!("ipv4/conf/{}/arp_notify", cable.pod_device),
+    ] {
+        let written = std::fs::write(Path::new("/proc/sys/net").join(&setting), "1");
+        // A kernel without IPv6 has nothing to switch off.
+        if let Err(e) = written
+            && !(setting.starts_with("ipv6") && e.kind() == io::ErrorKind::NotFound)
+        {
+            return Err(Error::unavailable(format!("{setting}: {e}")));
+        }
     }
-    made
+    pod.add_address(end.index, cable.address)?;
+    pod.set_link_up(end.index, cable.mtu)?;
+    pod.add_default_route(end.index, cable.gateway)?;
+    end.peer
+        .ok_or_else(|| Error::unavailable("the pod's end of its veth has no other end"))
 }

@@ -52,11 +52,16 @@ files() (
         printf '/"destination":"\\/etc\\/%s"/!s|],"annotations":{|,{"destination":"/etc/%s","type":"bind","source":"%s","options":["rbind","rprivate"]}&|\n' \
             "$file" "$file" "$files/$file"
     done >"$bundle/edit"
+    [ -z "$netns" ] || echo 's|{"type":"network"}|{"type":"network","path":"'"$netns"'"}|' >>"$bundle/edit"
     # `grep` copies the one line the file is, and fails where there was no such end.
     sed -f "$bundle/edit" "$bundle/config.json" >"$bundle/edited" &&
         grep '\],"annotations":{' "$bundle/edited" >"$bundle/config.json"
 )
-pid=''
+pid='' netns=''
+# The network the daemon made while Docker made the container, for one start. Without one, as
+# after a reboot, the pod gets it here.
+{ read -r netns <"@READY@$last" && rm "@READY@$last"; } 2>/dev/null
+[ -e "$netns" ] || netns=''
 files 2>"$bundle/error" || fail 'cannot write its hosts and resolv.conf'
 
 @RUNTIME@ "$@" || {
@@ -64,6 +69,7 @@ files 2>"$bundle/error" || fail 'cannot write its hosts and resolv.conf'
     rm -rf "$files"
     exit $code
 }
+[ -z "$netns" ] || ! grep -qF "$netns" "$bundle/config.json" || exit 0
 # The runtime gave the container our output: from here on it is the pod's.
 exec </dev/null >/dev/null 2>"$bundle/error"
 read -r pid <"$pidfile" || [ -n "$pid" ] || fail 'has no process'
@@ -83,21 +89,7 @@ E
 # The resolver Docker gives a container: some programs have its address in their settings.
 resolver() {
     nsenter --net="/proc/$pid/ns/net" nft -f - <<E
-table ip nca_dns {
-    # What lets the answers in would let the pod's neighbours at its localhost.
-    chain in {
-        type filter hook prerouting priority raw;
-        iifname eth0 ip daddr 127.0.0.0/8 drop
-    }
-    chain out {
-        type nat hook output priority -100;
-        ip daddr 127.0.0.11 meta l4proto { tcp, udp } th dport 53 dnat to $gateway
-    }
-    chain post {
-        type nat hook postrouting priority 100;
-        ip saddr 127.0.0.0/8 ip daddr $gateway masquerade
-    }
-}
+@RESOLVER@
 E
 }
 guard &

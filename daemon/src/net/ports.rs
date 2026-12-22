@@ -110,6 +110,26 @@ pub(crate) fn template() -> String {
     format!("add table netdev {TABLE}\n{chain}")
 }
 
+/// Binds the port of a pod whose container is not started yet.
+pub(crate) async fn bind(
+    container: &str,
+    device: String,
+    ifindex: u32,
+    ip: Ipv4Addr,
+    mac: String,
+) -> Result<()> {
+    let port = Port {
+        device,
+        ifindex,
+        ip,
+        mac,
+    };
+    let chain = render(container, &port);
+    nft::nft(&format!("add table netdev {TABLE}\n{chain}"))
+        .await
+        .map(drop)
+}
+
 /// `$fingerprint` of [`template`].
 pub(crate) fn fingerprint(device: &str, ip: Ipv4Addr, mac: &str) -> String {
     super::policy::fingerprint_of(&rules_of(device, &ip.to_string(), mac))
