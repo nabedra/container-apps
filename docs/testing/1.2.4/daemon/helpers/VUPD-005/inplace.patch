@@ -1,0 +1,26 @@
+diff --git a/daemon/src/update/machine.rs b/daemon/src/update/machine.rs
+index 06ea05b..abe484e 100644
+--- a/daemon/src/update/machine.rs
++++ b/daemon/src/update/machine.rs
+@@ -323,7 +323,9 @@ async fn move_to(
+     } else {
+         tracing::info!(version = %release.version, source = %signed.source, "downloading the update");
+         super::source::Source::new(&ctx.cfg, &signed.source)
+-            .download(&release.version, &asset, &new)
++            // CONTROL of VUPD-005: written straight to the installed path, which the
++            // download removes and creates anew; no file beside it, no rename.
++            .download(&release.version, &asset, &binary)
+             .await?;
+     }
+     if granted(ctx) != Some(attempt) {
+@@ -345,9 +347,8 @@ async fn move_to(
+     pause(&files, "before-swap").await;
+     hand_over(raft).await;
+     let swapped = {
+-        let (new, binary) = (new.clone(), binary.clone());
++        let binary = binary.clone();
+         blocking(move || {
+-            std::fs::rename(&new, &binary).map_err(cannot("replace", &binary))?;
+             sync_dir(&binary).map_err(cannot("replace", &binary))
+         })
+         .await
