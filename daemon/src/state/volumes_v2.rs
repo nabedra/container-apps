@@ -1143,6 +1143,42 @@ pub(crate) fn volume_zones(c: &Connection) -> Result<Vec<(String, String, u32, S
         .collect())
 }
 
+/// Rule 3 input: (app, slot, why) of every declared volume that keeps its pods from running on
+/// any machine: its handler has not answered a create, attach or resize, or it failed. `None`
+/// for the slot: a shared volume, which every pod of the app mounts. A volume nothing was asked
+/// for yet is not listed (its pod gets a machine first), nor is one being detached (its pod
+/// waits for a machine too).
+pub(crate) fn volume_waits(c: &Connection) -> Result<Vec<(String, Option<u32>, String)>> {
+    let rows = query(
+        c,
+        "WHERE removed = 0 AND state IN ('creating', 'attaching', 'resizing', 'failed')
+         ORDER BY app, name, slot",
+        &[],
+    )?;
+    Ok(rows
+        .into_iter()
+        .map(|row| {
+            let name = match row.slot {
+                Some(s) => format!("{}-{s}", row.name),
+                None => row.name.clone(),
+            };
+            let why = match row.in_flight() {
+                Some(op) => {
+                    let event = event_of(op);
+                    format!("waiting for volume {name}: {event} sent, no answer yet")
+                }
+                None => format!(
+                    "volume {name} failed: {}",
+                    row.message
+                        .as_deref()
+                        .unwrap_or("the volume handler reported a failure")
+                ),
+            };
+            (row.app, row.slot, why)
+        })
+        .collect())
+}
+
 /// (instance, home machine, bytes, unmounted bytes) of the local persistent volumes held on
 /// their machines (`volume_home`), retained ones of removed apps included: the one source of
 /// the disk a stored volume reserves, for the scheduler's fit (the apply-side check reads the

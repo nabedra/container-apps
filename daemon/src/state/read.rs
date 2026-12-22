@@ -205,6 +205,7 @@ impl StateReader {
             handler_reserve: super::machines::handler_reserve(c)?,
             image_platforms: image_platforms(c)?,
             volume_zones: super::volumes_v2::volume_zones(c)?,
+            volume_waits: super::volumes_v2::volume_waits(c)?,
             volume_home_disk: super::volumes_v2::volume_home_disk(c)?,
             quotas: super::quota::QuotaBook::read(c)?,
             ..Default::default()

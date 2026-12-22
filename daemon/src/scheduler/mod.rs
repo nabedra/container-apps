@@ -578,7 +578,8 @@ fn pending_in(model: &Model<'_>) -> Vec<InstanceId> {
 // ───────────────────────────── 1.1.0 (P6): room and fit for other packages ─────────────────────────────
 
 /// A pod that is pending because no machine has room for it (no other reason: a stopped
-/// app, a local volume on an unavailable machine or a quota are not counted).
+/// app, a local volume on an unavailable machine, a volume that waits for its handler or
+/// failed, or a quota are not counted).
 #[derive(Clone, Debug, PartialEq)]
 pub struct PendingForRoom {
     pub instance: InstanceId,
@@ -620,6 +621,7 @@ pub fn pending_for_room(snap: &ClusterSnapshot) -> Vec<PendingForRoom> {
     result
         .unplaced
         .into_iter()
+        .filter(|(i, p)| volume_rule::waits_for(i, p).is_none())
         .map(|(i, p)| {
             let architectures = p.platforms.map(<[String]>::to_vec).unwrap_or_default();
             PendingForRoom {
@@ -710,6 +712,10 @@ pub fn unplaced(
             reason: {
                 let mut reason =
                     unplaced_reason(&model, &index, &snap.not_alive, &short, &i, p, at_maximum);
+                if let Some(why) = volume_rule::waits_for(&i, p) {
+                    reason.push_str("; ");
+                    reason.push_str(why);
+                }
                 // 1.2.3: appended like the machine-maximum reason (`state::quota`).
                 if let Some(why) = over_quota.get(&i) {
                     reason.push_str("; ");
