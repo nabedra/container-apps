@@ -349,7 +349,11 @@ async fn create(g: &Global, found: &Found, a: SetupArgs) -> Result<()> {
         Some(k) if !g.json => {
             println!("cluster         {name} (id {})", col(&v, "/cluster_id"));
             println!("machine         {} at {advertise}", col(&v, "/machine"));
-            println!("ca fingerprint  {}", col(&v, "/ca_fingerprint"));
+            // Whole: a cut fingerprint can't be compared with anything.
+            println!(
+                "ca fingerprint  {}",
+                str_of(&v, "/ca_fingerprint").unwrap_or("-")
+            );
             println!("api key         {k}");
         }
         // Without an `api_key` (a daemon that answers another shape) the whole answer is the
