@@ -4,19 +4,29 @@
     python3 -I analyze.py <results>/<name> [...]
 
 It prints facts; EXPECTED.md says what they are held against. Times are seconds after the
-`update.started` event of the scenario unless marked otherwise.
+`update.started` event of the scenario unless marked otherwise. A file that is kept compressed
+(`name.gz`, as under evidence/) is read in place.
 """
+import gzip
 import json
 import pathlib
 import re
 import sys
 
 
+def text_of(path):
+    """The text of `path`, or of `path.gz`, or None when there is neither."""
+    if path.exists():
+        return path.read_text(errors="replace")
+    packed = path.with_name(path.name + ".gz")
+    if packed.exists():
+        return gzip.decompress(packed.read_bytes()).decode(errors="replace")
+    return None
+
+
 def lines(path):
-    if not path.exists():
-        return []
     out = []
-    for line in path.read_text(errors="replace").splitlines():
+    for line in (text_of(path) or "").splitlines():
         if line.startswith("{"):
             try:
                 out.append(json.loads(line))
@@ -26,9 +36,9 @@ def lines(path):
 
 
 def one_json(path):
-    if not path.exists():
+    text = text_of(path)
+    if text is None:
         return None
-    text = path.read_text(errors="replace")
     start = text.find("{")
     if start < 0:
         return None
@@ -41,14 +51,14 @@ def one_json(path):
 def report(d):
     d = pathlib.Path(d)
     print(f"\n######## {d.name}")
-    var = dict(l.split("=", 1) for l in (d / "vars").read_text().splitlines())
+    var = dict(l.split("=", 1) for l in text_of(d / "vars").splitlines())
     names = {}
-    for l in (d / "machines.tsv").read_text().splitlines():
+    for l in text_of(d / "machines.tsv").splitlines():
         p = l.split("\t")
         names[p[1]] = p[0]
     print("vars", var)
     print("marks:")
-    for l in (d / "marks.txt").read_text().splitlines():
+    for l in text_of(d / "marks.txt").splitlines():
         print("   ", l)
 
     timeline = lines(d / "timeline.jsonl")
@@ -97,15 +107,18 @@ def report(d):
             print(f"    {names.get(m['machine_id'])} {m['role']:10} {m['version']} {m['state']:8} {m['reason']}")
         ml = one_json(d / f"machines.{name}.json")
         if ml:
-            print("    nca machines:", [(names.get(m["id"]), m.get("state"), m.get("reachable"),
-                                         m.get("daemon_version")) for m in ml.get("items", [])])
+            items = ml.get("items", [])
+            newest = max((m["last_seen"] for m in items), default=0)
+            print("    nca machines (name, state, version, last seen behind the newest, s):",
+                  [(names.get(m["id"]), m.get("state"), m.get("daemon_version"),
+                    round((newest - m["last_seen"]) / 1000, 1)) for m in items])
 
     print("installed binary and unit (facts):")
     facts = {}
     for label in ("before", "stop", "both", "after"):
-        path = d / f"facts.{label}"
-        if path.exists():
-            facts[label] = {l.split(" ", 1)[0]: l.split(" ", 1)[1] for l in path.read_text().splitlines() if " " in l}
+        content = text_of(d / f"facts.{label}")
+        if content is not None:
+            facts[label] = {l.split(" ", 1)[0]: l.split(" ", 1)[1] for l in content.splitlines() if " " in l}
             for m, v in sorted(facts[label].items()):
                 print(f"    {label:6} {m} {v}")
     for m in sorted(facts.get("before", {})):
@@ -115,7 +128,7 @@ def report(d):
     print("1 s samples of the installed binary (inode mtime size) and main PID; one line per change:")
     for m in ("m1", "m2", "m3", "m4", "m5"):
         samples = []
-        for l in (d / f"{m}.sample.log").read_text(errors="replace").splitlines():
+        for l in text_of(d / f"{m}.sample.log").splitlines():
             g = re.match(r"S (\S+) (\d+) (\d+) (\d+) (.*)", l)
             if g:
                 pid = re.search(r"MainPID=(\d+)", g[5])
@@ -161,10 +174,10 @@ def report(d):
     fail = var["fail"]
     print(f"containers of the failing machine {fail} (sampled every 5 s): id alloc, first..last seen, states")
     seen = {}
-    for l in (d / f"{fail}.sample.log").read_text(errors="replace").splitlines():
-        p = l.split()
+    for l in text_of(d / f"{fail}.sample.log").splitlines():
+        p = l.split(" ")
         if len(p) >= 5 and p[0] == "C":
-            entry = seen.setdefault((p[2], p[3]), [float(p[1]), float(p[1]), []])
+            entry = seen.setdefault((p[2], p[3] or "(no nca.alloc label)"), [float(p[1]), float(p[1]), []])
             entry[1] = float(p[1])
             if p[4] not in entry[2]:
                 entry[2].append(p[4])
@@ -206,16 +219,17 @@ def report(d):
             print(f"        {rel(r['wall']):9} {r['app']} ok={r['deploy_ok']} {r['deploy_ms']} ms ready={r['ready']} "
                   f"{r.get('ready_state')} {r.get('error') or r.get('ready_error')}"[:260])
     stopped = next((e["event_time"] for e in events if e["type"] == "update.stopped"), None)
-    removed = next((float(l.split()[0]) for l in (d / "marks.txt").read_text().splitlines() if " rule removed " in l), None)
+    removed = next((float(l.split()[0]) for l in text_of(d / "marks.txt").splitlines() if " rule removed " in l), None)
     if stopped and removed:
         window = [r for r in rows if stopped <= r["wall"] <= removed]
         print(f"    window update.stopped -> rule removed: {removed - stopped:.1f} s; {len(window)} deploys, "
               f"ok {sum(r['deploy_ok'] for r in window)}, ready {sum(r['ready'] for r in window)}, "
               f"max call {max((r['deploy_ms'] for r in window), default=None)} ms")
     for name in ("fault.log", "failing.at-end.log"):
-        if (d / name).exists():
+        content = text_of(d / name)
+        if content is not None:
             print(f"{name}:")
-            for l in (d / name).read_text(errors="replace").splitlines():
+            for l in content.splitlines():
                 print("    ", l[:200])
 
 
