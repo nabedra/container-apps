@@ -1,0 +1,35 @@
+[    0.0s] load wait before start: {'limit': 12, 'waited_s': 0.0, 'load': 11.396484375}
+[    0.0s] uptime start | 15:31:11 up 2 days, 16:14,  2 users,  load average: 11.40, 8.99, 7.78
+[    8.9s] enrolled
+[   29.4s] b filled; available cpu {'m5': 1.0} filler cpu {'m5': 0.75}
+[   29.9s] a filled; available cpu {'m1': 1.0, 'm2': 1.0, 'm3': 1.0} filler cpu {'m1': 0.75, 'm2': 0.75, 'm3': 0.75}
+[   31.4s] b v1 ready; available cpu {'m5': 0.0}
+[   34.0s] a v1 ready; available cpu {'m1': 0.0, 'm2': 0.0, 'm3': 0.0}
+[   34.2s] a baseline pods [{'id': 'res202:0:56', 'slot': 0, 'generation': 1, 'ready': True, 'machine': 'm1'}, {'id': 'res202:1:56', 'slot': 1, 'generation': 1, 'ready': True, 'machine': 'm2'}, {'id': 'res202:2:56', 'slot': 2, 'generation': 1, 'ready': True, 'machine': 'm3'}]
+[   34.2s] a baseline containers {'m1': [{'id': '55cde164c2864ee7', 'alloc': 'res202/main/0', 'generation': '1'}], 'm2': [{'id': 'bfb37a91db4cabd6', 'alloc': 'res202/main/1', 'generation': '1'}], 'm3': [{'id': 'ed5348c9069ce87e', 'alloc': 'res202/main/2', 'generation': '1'}]}
+[   34.2s] b baseline pods [{'id': 'res202:0:34', 'slot': 0, 'generation': 1, 'ready': True, 'machine': 'm5'}]
+[   34.2s] b baseline containers {'m5': [{'id': '400aad8a2a64295e', 'alloc': 'res202/main/0', 'generation': '1'}]}
+[   49.2s] uptime v2 deploy | 15:32:00 up 2 days, 16:15,  2 users,  load average: 10.20, 9.04, 7.86
+[   49.3s] b v2 deployed {'id': 'd-3', 'revision': 3, 'action': 'updated'} call took 0.031 s
+[   49.3s] a v2 deployed {'id': 'd-3', 'revision': 3, 'action': 'updated'} call took 0.036 s
+[  109.3s] period: 660 s left; load 7.15625
+[  169.3s] period: 600 s left; load 8.59326171875
+[  229.3s] period: 540 s left; load 9.1396484375
+[  289.3s] period: 480 s left; load 9.65380859375
+[  349.3s] period: 420 s left; load 5.75537109375
+[  409.3s] period: 360 s left; load 21.80517578125
+[  469.3s] period: 300 s left; load 23.5546875
+[  529.3s] period: 240 s left; load 16.00732421875
+[  589.3s] period: 180 s left; load 18.36865234375
+[  649.3s] period: 120 s left; load 28.5927734375
+[  709.3s] period: 60 s left; load 28.73779296875
+[  769.3s] period: 0 s left; load 47.423828125
+[  769.5s] uptime period end | 15:44:00 up 2 days, 16:27,  2 users,  load average: 47.42, 26.51, 15.84
+[ 2569.6s] load wait before join: {'limit': 8, 'waited_s': 1800.0, 'load': 36.3154296875}
+[ 2569.6s] uptime join start | 16:14:00 up 2 days, 16:57,  2 users,  load average: 36.32, 30.85, 27.68
+[ 2574.3s] b m6 joined; nca join took 4.25 s
+[ 2574.4s] a m4 joined; nca join took 4.28 s
+[ 2595.4s] b rollout done 25.38 s after the join started
+[ 2630.6s] a rollout done 60.53 s after the join started
+[ 2630.7s] uptime join end | 16:15:01 up 2 days, 16:58,  2 users,  load average: 43.44, 33.78, 28.88
+[ 2659.6s] uptime end | 16:15:30 up 2 days, 16:58,  2 users,  load average: 37.05, 33.24, 28.86
