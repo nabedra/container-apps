@@ -489,8 +489,10 @@ impl StatusSender {
     }
 
     /// Writes the queue to `local.db` and, in the same transaction, adds `starts` to the
-    /// receipts it keeps or, once `acknowledged`, removes them. Each transaction waits for
-    /// the disk, so one that would change nothing is skipped.
+    /// receipts it keeps or, once `acknowledged`, removes them. What is still to be sent waits
+    /// for the disk; what a voter acknowledged does not: if a power loss brings it back it is
+    /// sent once more, as after an acknowledgement that got lost. Nothing is written when
+    /// nothing changed.
     fn persist(
         &self,
         local: &crate::local::LocalHandle,
@@ -517,18 +519,25 @@ impl StatusSender {
         }
         let written = (|| -> Result<()> {
             let mut conn = local.conn.lock().map_err(|_| poisoned())?;
-            let tx = conn.transaction()?;
-            if !unchanged {
-                tx.execute("DELETE FROM pending_report", [])?;
-                for (i, g, b) in &rows {
-                    tx.execute(
-                        "INSERT INTO pending_report (instance, generation, body) VALUES (?1, ?2, ?3)",
-                        rusqlite::params![i, *g as i64, b],
-                    )?;
+            let write = |conn: &mut rusqlite::Connection| {
+                let tx = conn.transaction()?;
+                if !unchanged {
+                    tx.execute("DELETE FROM pending_report", [])?;
+                    for (i, g, b) in &rows {
+                        tx.execute(
+                            "INSERT INTO pending_report (instance, generation, body) VALUES (?1, ?2, ?3)",
+                            rusqlite::params![i, *g as i64, b],
+                        )?;
+                    }
                 }
+                write_starts(&tx, starts, acknowledged)?;
+                tx.commit()
+            };
+            if acknowledged {
+                crate::state::schema::unsynced(&mut conn, write)?;
+            } else {
+                write(&mut conn)?;
             }
-            write_starts(&tx, starts, acknowledged)?;
-            tx.commit()?;
             Ok(())
         })();
         if let Ok(mut p) = self.inner.lock() {
@@ -573,7 +582,7 @@ fn write_starts(
     tx: &rusqlite::Transaction<'_>,
     starts: &[TimedStart],
     acknowledged: bool,
-) -> Result<()> {
+) -> rusqlite::Result<()> {
     if starts.is_empty() {
         return Ok(());
     }
@@ -588,10 +597,11 @@ fn write_starts(
         started_at,
     } in starts
     {
-        let generation = i64::try_from(start.generation)
-            .map_err(|_| Error::invalid("invalid receipt generation"))?;
-        let allocated = i64::try_from(start.allocated_at)
-            .map_err(|_| Error::invalid("invalid receipt allocation index"))?;
+        let number = |n: u64| {
+            i64::try_from(n).map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))
+        };
+        let generation = number(start.generation)?;
+        let allocated = number(start.allocated_at)?;
         let instance = start.instance.to_string();
         if acknowledged {
             statement.execute(rusqlite::params![instance, generation, allocated])?;
