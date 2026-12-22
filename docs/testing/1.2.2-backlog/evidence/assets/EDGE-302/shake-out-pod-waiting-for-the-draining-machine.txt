@@ -1,0 +1,16 @@
+08:17:13 PASS f1: 8 raw drains: statuses [202], states ['running'], deadlines [1797928033353] (first 1797928033353); the 5 overlap: True (last sent 1797927433.787, first answer 1797927433.796); drain still running after them
+08:17:17 drain m3 via m1 timeout default: ConflictError after 4.564 s: conflict: draining machine 0000000000000005 failed: evacuation is unsafe: pod main-0 is waiting for room that only this machine has; it is active again
+08:17:17 FAIL b1: drain(B) ConflictError after 4.564 s (load 26.03 19.47 12.26)
+08:17:28 FAIL b2: pods of b-slow, b-one, b-proc ready elsewhere: False; pods left on B 5
+08:17:48 FAIL b4: pod.scheduled events naming B since the call: 1; workload containers created on B: 1
+08:19:18 FAIL b5: b-new (label only B has) during and after: [('ready', '0000000000000005')]; b-after 4 pods ready elsewhere: False
+08:19:19 FAIL f2: pod.scheduled per app {'b-slow': 1, 'b-one': 1, 'b-proc': 1}; pod.stopped 3 of 4 old pods; machine.drained 0; B active
+08:19:32 drain m3 via m1 timeout default: ConflictError after 0.004 s: conflict: evacuation is unsafe: pod main-0 has no room on any other machine (request req_2854f7ab32544a6d9dd0dff49e99460b)
+08:19:32 drain m3 via m1 timeout default: ConflictError after 0.006 s: conflict: evacuation is unsafe: pod main-0 has no room on any other machine (request req_563453d4f2014578b5d3d3d7ee0ab06b)
+08:19:32 drain m3 via m1 timeout default: ConflictError after 0.006 s: conflict: evacuation is unsafe: pod main-0 has no room on any other machine (request req_855e657d82d849d1becec27068924643)
+08:19:32 drain m3 via m1 timeout default: ConflictError after 0.013 s: conflict: evacuation is unsafe: pod main-0 has no room on any other machine (request req_2a64ff9ca3f34a1793ebfd8c112bf59a)
+08:19:32 drain m3 via m1 timeout default: ConflictError after 0.01 s: conflict: evacuation is unsafe: pod main-0 has no room on any other machine (request req_215da010909f4ff2b15ca000a2f0fc60)
+08:19:32 drain m3 via m1 timeout default: ConflictError after 0.019 s: conflict: evacuation is unsafe: pod main-0 has no room on any other machine (request req_f50c490a9d004695b77d8683583b1b3d)
+08:19:32 drain m3 via m1 timeout default: ConflictError after 0.012 s: conflict: evacuation is unsafe: pod main-0 has no room on any other machine (request req_d612c85995ac428fa2a5aa84c0b3cb85)
+08:19:32 drain m3 via m1 timeout default: ConflictError after 0.015 s: conflict: evacuation is unsafe: pod main-0 has no room on any other machine (request req_87c3daaf29e74670abdbc1a2429d0807)
+08:19:32 FAIL f3: 3 + 5 SDK drains on the drained B: raised ['ConflictError'], longest 0.019 s, the 5 overlap: True; all 8 in 0.1 s
