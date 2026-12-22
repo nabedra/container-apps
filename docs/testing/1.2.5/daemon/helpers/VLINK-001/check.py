@@ -206,7 +206,7 @@ def setup(machine, label=None, web="web", extra=()):
 
 
 def clusters_wait():
-    for _ in range(30):
+    for _ in range(21):        # up to 20 minutes, then start and say so
         count = int(sh([os.path.join(NCA127, "bin/clusters")])[1].strip() or 0)
         if count < 10:
             break
