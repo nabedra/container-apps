@@ -1,0 +1,3 @@
+m1 nca 1.2.6 (admin API v3) 01e013e61993 pid 2514 started 1797902487.49 containers 2 away_s [1.267, 0.14]
+m2 nca 1.2.6 (admin API v3) 01e013e61993 pid 2474 started 1797902490.98 containers 2 away_s [0.297, 0.169]
+m3 nca 1.2.6 (admin API v3) 01e013e61993 pid 2392 started 1797902489.03 containers 0 away_s [0.297, 0.122]

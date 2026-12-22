@@ -1,0 +1,55 @@
+00:38:26 == part1-start ( 00:38:26 up 2 days,  1:21,  1 user,  load average: 7.93, 6.85, 5.44)
+00:38:26 == pair1-up ( 00:38:26 up 2 days,  1:21,  1 user,  load average: 7.93, 6.85, 5.44)
+version     1.2.4
+target      -
+state       idle
+automatic   true
+source      https://github.com/nabedra/container-apps/releases/latest/download
+last check  -
+next check  2026-12-22T12:02:27Z
+
+MACHINE           ROLE        VERSION  STATE
+0000000000000001  controller  1.2.4    updated
+0000000000000002  controller  1.2.4    updated
+0000000000000003  controller  1.2.4    updated
+version     1.2.4
+target      -
+state       idle
+automatic   true
+source      https://github.com/nabedra/container-apps/releases/latest/download
+last check  -
+next check  2026-12-23T00:38:42Z
+
+MACHINE           ROLE        VERSION  STATE
+0000000000000001  controller  1.2.4    updated
+removed every nca-u2-* object; outputs stay in /home/dev/nca127/live-nca-u2
+removed every nca-u2b-* object; outputs stay in /home/dev/nca127/live-nca-u2b
+00:41:23 == pair1-done ( 00:41:23 up 2 days,  1:24,  1 user,  load average: 14.12, 9.99, 6.88)
+pair nca-u2/nca-u2b: created 97.7 s apart, next checks 41026 s apart
+00:41:23 == pair2-up ( 00:41:23 up 2 days,  1:24,  1 user,  load average: 14.12, 9.99, 6.88)
+version     1.2.4
+target      -
+state       idle
+automatic   true
+source      https://github.com/nabedra/container-apps/releases/latest/download
+last check  -
+next check  2026-12-22T16:32:47Z
+
+MACHINE           ROLE        VERSION  STATE
+0000000000000001  controller  1.2.4    updated
+version     1.2.4
+target      -
+state       idle
+automatic   true
+source      https://github.com/nabedra/container-apps/releases/latest/download
+last check  -
+next check  2026-12-22T06:20:13Z
+
+MACHINE           ROLE        VERSION  STATE
+0000000000000001  controller  1.2.4    updated
+removed every nca-u2c-* object; outputs stay in /home/dev/nca127/live-nca-u2c
+removed every nca-u2d-* object; outputs stay in /home/dev/nca127/live-nca-u2d
+00:42:47 == pair2-done ( 00:42:47 up 2 days,  1:26,  1 user,  load average: 21.95, 13.69, 8.46)
+pair nca-u2c/nca-u2d: created 0.5 s apart, next checks 36754 s apart
+00:42:47 == part1-end ( 00:42:47 up 2 days,  1:26,  1 user,  load average: 21.95, 13.69, 8.46)
+exit 0
