@@ -442,6 +442,20 @@ impl Socket {
         Ok(())
     }
 
+    /// Makes a bridge that is up, with a MAC address of its own: without one it takes a port's,
+    /// and the pods' neighbour entries for it go stale when that port ends.
+    pub fn create_bridge(&mut self, name: &str, mac: [u8; 6], mtu: u32) -> Result<()> {
+        let bridge = Message::new(&link_header(0, UP, UP))
+            .string(libc::IFLA_IFNAME, name)
+            .attr(libc::IFLA_ADDRESS, &mac)
+            .attr(libc::IFLA_MTU, &mtu.to_ne_bytes())
+            .nest(
+                libc::IFLA_LINKINFO,
+                Message::new(&[]).string(libc::IFLA_INFO_KIND, "bridge"),
+            );
+        self.create(&format!("make bridge {name}"), libc::RTM_NEWLINK, &bridge)
+    }
+
     pub fn add_address(&mut self, link: u32, addr: Ipv4Net) -> Result<()> {
         // `struct ifaddrmsg`: family, prefix, flags, scope (universe), index.
         let mut header = vec![libc::AF_INET as u8, addr.prefix_len(), 0, 0];
