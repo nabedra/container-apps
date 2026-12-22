@@ -9,7 +9,7 @@ part run twice.
 | Control | the same commit with [control.patch](../../helpers/VSET-001/control.patch), SHA-256 `c6cf4a0c0fce1f82f60d6d197b1932e0b1e905c1ae3def74eb8bb6f26b6356af` |
 | Machines | 3 machine containers with systemd and their own Docker (4 CPUs, 4 GiB), plus m4 (the "other machine" of the key) and m5 (the clean machine of the restore) |
 | Expectations | [EXPECTED.md](../../helpers/VSET-001/EXPECTED.md), committed (`5e75a10b`) before the first run |
-| Output | [check.txt](../assets/VSET-001/check.txt), [control.txt](../assets/VSET-001/control.txt), credentials replaced |
+| Output | [check.txt](assets/VSET-001/check.txt), [control.txt](assets/VSET-001/control.txt), credentials replaced |
 
 The machines are not bare "Docker and the binary": the image also holds `wg`, `nft`, `ip`, `curl`,
 `sqlite3`, `openssl` and `tcpdump`, and the fixture adds a test CA and a unit that sets the default
