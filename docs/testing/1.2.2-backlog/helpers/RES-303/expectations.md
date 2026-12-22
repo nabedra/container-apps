@@ -12,7 +12,7 @@ only, and each such change is listed in the note.
 | handler `pod_spec` cpu 0.5, memory 256Mi | `reserved_cpu=0.5`, `reserved_memory="256Mi"` | ledger table |
 | removing the app | `jobs.remove` of the handler jobs | COR-318 row (a handler is a job outside the app) |
 | `machines.resources` | the `resources` member of each `Machine` of `machines.list()` | COR-304 row |
-| in-process cluster, fake registry | the live cluster; the fixture's `registry:2` with its access log, and `docker events` of each machine | `briefs/INPROCESS.md` |
+| in-process cluster, fake registry | the live cluster; the fixture's `registry:2` with its access log, and `docker events` of each machine | no table row; a live cluster is the stronger setting |
 
 Not covered by a table row. Both texts are written; the check measures both where both can be run.
 

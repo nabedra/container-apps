@@ -75,7 +75,7 @@ def sh(*cmd, timeout=600, **kw):
 
 
 def wait_quiet(where):
-    """The rule of the run: a timed step waits for a 1-minute load below 8, up to 30 minutes."""
+    """A timed step waits for a 1-minute load below 8, up to 30 minutes."""
     start = time.time()
     while QUIET and os.getloadavg()[0] >= 8 and time.time() - start < 1800:
         time.sleep(30)
