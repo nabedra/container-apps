@@ -31,14 +31,17 @@ use crate::leader::{LeaderContext, LeaderTask};
 use crate::state::ClusterSnapshot;
 use crate::types::*;
 use async_trait::async_trait;
-use futures_util::StreamExt;
 use model::{Model, PodModel};
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
+use tokio::sync::{oneshot, watch};
 
 /// The digest each pending instance will run, resolved by the leader before scheduling
 /// (tag to digest via the registry). Keyed by (app, pod, generation).
-pub type DigestMap = std::collections::BTreeMap<(String, String, u64), ImageDigest>;
+pub type DigestMap = BTreeMap<PodKey, ImageDigest>;
+
+/// (app, pod, generation).
+type PodKey = (String, String, u64);
 
 /// A machine's pod addresses: the host addresses of its block minus the bridge gateway.
 fn address_capacity(block: &Ipv4Net) -> u64 {
@@ -1026,7 +1029,8 @@ pub fn removable_set(snap: &ClusterSnapshot, candidates: &[MachineId]) -> BTreeS
 /// How long one tag resolution may take, and how long a failed one waits before a retry.
 const RESOLVE_TIMEOUT: Duration = Duration::from_secs(120);
 const RESOLVE_RETRY_MS: i64 = 30_000;
-const RESOLVE_CONCURRENCY: usize = 4;
+/// Lookups at once in one registry. A registry that is stuck fills only its own share.
+const RESOLVE_PER_REGISTRY: usize = 4;
 
 /// Bound the CPU work across leader terms. An old term may be cancelled while a
 /// blocking job is running. Keeping its permit with the job also bounds that overlap.
@@ -1046,25 +1050,122 @@ pub(crate) async fn placement_work<T: Send + 'static>(
     .map_err(crate::Error::internal)
 }
 
+/// A running registry lookup of one image. Dropping it ends it.
+struct Lookup {
+    /// The pods it answers for: those that wanted the image when it started. A later deploy
+    /// of the same tag asks again, so it never runs what the tag meant before it.
+    pods: BTreeSet<PodKey>,
+    answer: oneshot::Receiver<crate::Result<ImageDigest>>,
+    task: tokio::task::AbortHandle,
+}
+
+impl Drop for Lookup {
+    fn drop(&mut self) {
+        self.task.abort();
+    }
+}
+
 /// Leader task wrapping [`schedule`]. Resolves digests through [`LeaderContext::resolver`]
 /// once per (app, pod, generation): the digest of an existing allocation of that generation
-/// first, then a pinned `@sha256:` reference, then the registry (G22).
+/// first, then a pinned `@sha256:` reference, then the registry (G22). A registry lookup
+/// runs beside the passes and wakes the next one, so it delays only the pods that wait for it.
 #[derive(Default)]
 pub struct SchedulerTask {
     resolved: DigestMap,
-    /// (app, pod, generation) -> do not retry before.
-    failed: BTreeMap<(String, String, u64), Millis>,
+    /// Do not retry before.
+    failed: BTreeMap<PodKey, Millis>,
+    /// By image. They end with the term, which drops this task.
+    lookups: BTreeMap<String, Lookup>,
+    /// Starts a pass: a commit, or the answer of a lookup.
+    wake: watch::Sender<()>,
 }
 
 impl SchedulerTask {
+    /// Takes the answers of the lookups that ended.
+    fn collect_lookups(&mut self) {
+        let now = now_ms();
+        let (resolved, failed) = (&mut self.resolved, &mut self.failed);
+        self.lookups.retain(|image, lookup| {
+            let answer = match lookup.answer.try_recv() {
+                Ok(answer) => answer,
+                Err(oneshot::error::TryRecvError::Empty) => return true,
+                Err(oneshot::error::TryRecvError::Closed) => {
+                    Err(crate::Error::internal("digest resolution stopped"))
+                }
+            };
+            for key in std::mem::take(&mut lookup.pods) {
+                match &answer {
+                    Ok(d) => {
+                        failed.remove(&key);
+                        resolved.insert(key, d.clone());
+                    }
+                    Err(e) => {
+                        tracing::warn!(app = %key.0, pod = %key.1, image = %image, "cannot resolve image digest: {e}");
+                        failed.insert(key, now + RESOLVE_RETRY_MS);
+                    }
+                }
+            }
+            false
+        });
+    }
+
+    /// Starts the lookups `wanted` asks for, one per image at a time and at most
+    /// [`RESOLVE_PER_REGISTRY`] per registry. The rest start when one of those ends.
+    fn start_lookups(&mut self, ctx: &LeaderContext, wanted: BTreeMap<PodKey, String>) {
+        let mut busy: BTreeMap<String, usize> = BTreeMap::new();
+        for image in self.lookups.keys() {
+            *busy
+                .entry(digest::image_host(image).to_string())
+                .or_default() += 1;
+        }
+        let mut images: BTreeMap<String, BTreeSet<PodKey>> = BTreeMap::new();
+        for (key, image) in wanted {
+            images.entry(image).or_default().insert(key);
+        }
+        let mut images: Vec<_> = images.into_iter().collect();
+        // Never asked first, then the longest since it failed: every image gets its turn.
+        images.sort_by_key(|(_, pods)| pods.iter().map(|key| self.failed.get(key).copied()).min());
+        for (image, pods) in images {
+            let busy = busy
+                .entry(digest::image_host(&image).to_string())
+                .or_default();
+            if *busy >= RESOLVE_PER_REGISTRY || self.lookups.contains_key(&image) {
+                continue;
+            }
+            *busy += 1;
+            let (resolver, wake) = (ctx.resolver.clone(), self.wake.clone());
+            let app = pods.first().map(|key| key.0.clone()).unwrap_or_default();
+            let (tx, answer) = oneshot::channel();
+            let reference = image.clone();
+            let task = tokio::spawn(async move {
+                let answer =
+                    tokio::time::timeout(RESOLVE_TIMEOUT, resolver.resolve(&app, &reference))
+                        .await
+                        .unwrap_or_else(|_| {
+                            Err(crate::Error::unavailable("digest resolution timed out"))
+                        });
+                let _ = tx.send(answer);
+                wake.send_replace(());
+            })
+            .abort_handle();
+            self.lookups.insert(image, Lookup { pods, answer, task });
+        }
+    }
+
     async fn digests(
         &mut self,
         ctx: &LeaderContext,
     ) -> crate::Result<(ClusterSnapshot, DigestMap)> {
+        self.collect_lookups();
         let state = ctx.state.clone();
         let mut resolved = self.resolved.clone();
         let failed = self.failed.clone();
-        let (snap, mut map, wanted, resolved, now) = placement_work(move || {
+        let mut looking: BTreeSet<PodKey> = self
+            .lookups
+            .values()
+            .flat_map(|l| l.pods.iter().cloned())
+            .collect();
+        let (snap, map, wanted, resolved, looking) = placement_work(move || {
             let snap = state.snapshot()?;
             let now = now_ms();
             let mut map = resolved.clone();
@@ -1073,6 +1174,12 @@ impl SchedulerTask {
                     .or_insert_with(|| r.digest.clone());
             }
             let model = Model::build(&snap);
+            // A newer deploy, a stop or a removal ends the wait for the older one's image.
+            looking.retain(|(app, pod, generation)| {
+                model
+                    .pod(app, pod)
+                    .is_some_and(|p| p.generation == *generation && p.replicas > 0)
+            });
             let mut wanted = BTreeMap::new();
             for i in pending_in(&model) {
                 let Some(p) = model.pod_of(&i) else {
@@ -1082,6 +1189,7 @@ impl SchedulerTask {
                 // One lookup per (app, pod, generation), not one per pending instance.
                 if map.contains_key(&key)
                     || wanted.contains_key(&key)
+                    || looking.contains(&key)
                     || failed.get(&key).is_some_and(|t| *t > now)
                 {
                     continue;
@@ -1107,39 +1215,15 @@ impl SchedulerTask {
                 }
                 wanted.insert(key, p.pod.image.clone());
             }
-            Ok::<_, crate::Error>((snap, map, wanted, resolved, now))
+            Ok::<_, crate::Error>((snap, map, wanted, resolved, looking))
         })
         .await??;
         self.resolved = resolved;
-        let resolver = ctx.resolver.clone();
-        let results: Vec<_> = futures_util::stream::iter(wanted)
-            .map(|(key, image)| {
-                let resolver = resolver.clone();
-                async move {
-                    let r = tokio::time::timeout(RESOLVE_TIMEOUT, resolver.resolve(&key.0, &image))
-                        .await
-                        .unwrap_or_else(|_| {
-                            Err(crate::Error::unavailable("digest resolution timed out"))
-                        });
-                    (key, image, r)
-                }
-            })
-            .buffer_unordered(RESOLVE_CONCURRENCY)
-            .collect()
-            .await;
-        for (key, image, r) in results {
-            match r {
-                Ok(d) => {
-                    self.failed.remove(&key);
-                    map.insert(key.clone(), d.clone());
-                    self.resolved.insert(key, d);
-                }
-                Err(e) => {
-                    tracing::warn!(app = %key.0, pod = %key.1, image = %image, "cannot resolve image digest: {e}");
-                    self.failed.insert(key, now + RESOLVE_RETRY_MS);
-                }
-            }
-        }
+        self.lookups.retain(|_, lookup| {
+            lookup.pods.retain(|key| looking.contains(key));
+            !lookup.pods.is_empty()
+        });
+        self.start_lookups(ctx, wanted);
         Ok((snap, map))
     }
 }
@@ -1155,9 +1239,32 @@ impl LeaderTask for SchedulerTask {
     fn wake_on_commit(&self) -> Option<crate::state::DispatchWake> {
         Some(crate::state::DispatchWake::Placement)
     }
+    /// Commits, and the answers of the lookups. The forwarding task ends with the term (when
+    /// the task loop drops the receiver).
+    fn wake_updates(&self, ctx: &LeaderContext) -> Option<watch::Receiver<()>> {
+        let mut commits = self
+            .wake_on_commit()
+            .map(|wake| ctx.state.dispatch_changes(wake))?;
+        let (wake, updates) = (self.wake.clone(), self.wake.subscribe());
+        tokio::spawn(async move {
+            loop {
+                tokio::select! {
+                    _ = wake.closed() => return,
+                    r = commits.changed() => {
+                        if r.is_err() {
+                            return;
+                        }
+                        wake.send_replace(());
+                    }
+                }
+            }
+        });
+        Some(updates)
+    }
     async fn start_term(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
         self.resolved.clear();
         self.failed.clear();
+        self.lookups.clear();
         liveness::register(ctx);
         Ok(())
     }
