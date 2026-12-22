@@ -4,6 +4,7 @@ Expectations, order and what "equal" means: EXPECTED.md, fixed before the first 
 
     check.py product BINARY OUTDIR
     check.py control BINARY OUTDIR
+    check.py resume  BINARY OUTDIR      parts 3 to 5 again, after a harness fault only
 
 It records; each line `CHECK ... true|false` is one comparison. It gives no verdict.
 """
@@ -401,15 +402,25 @@ def product():
     instances("c1", "m1", ["web"], b)
     window("m1-run3", "m1", cluster_id=cid)
 
+    rest(cid, ["m2", "m3"])
+
+
+def rest(cid, joins):
+    """Parts 3 to 5 of EXPECTED.md."""
     say("PART 3:", uptime())
-    for m, role in (("m2", "worker"), ("m3", "controller")):
-        out = must(cluster("join", m, "--role", role, "--label", f"idm={m}", timeout=600), f"join {m}")
+    for m in joins:
+        role = {"m2": "worker", "m3": "controller"}[m]
+        # The product takes `--label` on a worker's invite only: the controller is labelled after its join.
+        label = ["--label", f"idm={m}"] if role == "worker" else []
+        out = must(cluster("join", m, "--role", role, *label, timeout=600), f"join {m}")
         say(f"JOIN {m} as {role}:", scrub(out.strip()))
     for _ in range(90):
         got = Direct.from_env().json("GET", "/v3/machines")["items"]
         if len(got) == 3 and all(x.get("state") == "active" for x in got):
             break
         time.sleep(2)
+    m3 = next(x["id"] for x in got if x.get("address", "").startswith(f"{SUBNET}.13:"))
+    must(mx("m1", "nca", "machine", "label", m3, "idm=m3"), "labelling m3")
     say("machines:", [(x.get("id"), x.get("role"), x.get("state"), x.get("address")) for x in got])
     for m in ("m2", "m3"):
         wait_socket(m)
@@ -454,6 +465,21 @@ def product():
     say("RECORDED daemon stopped on m2:", json.dumps(recorded))
 
 
+def resume():
+    """The one rerun after the harness fault of the first attempt (`--label` on the controller's invite):
+    parts 3 to 5 only, on the same cluster; parts 1 and 2 and their results are kept as they were."""
+    with open(os.path.join(OUT, "results.json")) as f:
+        old = json.load(f)
+    if old["binary_sha256"] != RESULTS["binary_sha256"]:
+        sys.exit("another binary than the first attempt's")
+    RESULTS.update(old)
+    first = old["snapshots"]["c0-before"]
+    FIRST_UNIT["m1"] = first["files"]["/etc/systemd/system/nca.service"]["sha256"]
+    EDITS["m1"] = {k: config_of("m1")[k] for k in ("housekeeping_interval", "resync_interval")}
+    assert all(v["secs"] == 61 for v in EDITS["m1"].values()), EDITS
+    rest(first["ident"]["cluster_id"], ["m3"])
+
+
 def control():
     must(cluster("machines", "1", "--binary", BINARY, timeout=900), "cluster.sh machines 1")
     say("residue m1 before:", must(cluster("residue", "m1"), "residue").replace("\n", "; "))
@@ -468,14 +494,14 @@ def control():
 def main():
     global LOG
     os.makedirs(OUT, exist_ok=True)
-    LOG = open(os.path.join(OUT, "run.log"), "w")
+    LOG = open(os.path.join(OUT, "run.log"), "a" if MODE == "resume" else "w")
     with open(BINARY, "rb") as f:
         RESULTS["binary_sha256"] = sha(f.read())
     version = subprocess.run([BINARY, "version"], capture_output=True, text=True).stdout.strip()
     say(f"IDM-001 {MODE}: binary {BINARY} sha256 {RESULTS['binary_sha256']}; `nca version`: {version!r}; W={W} s")
     say("START:", uptime())
     try:
-        {"product": product, "control": control}[MODE]()
+        {"product": product, "resume": resume, "control": control}[MODE]()
     except Exception:  # noqa: BLE001
         import traceback
         say("HARNESS ERROR:", traceback.format_exc())
