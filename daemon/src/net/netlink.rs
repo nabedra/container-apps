@@ -22,9 +22,12 @@ const DUMP_ATTEMPTS: usize = 10;
 /// Larger than any message the kernel puts in one answer.
 const RECEIVE_BUFFER: usize = 64 * 1024;
 const NLMSG_HEADER: usize = 16;
-/// Missing in `libc`: the text of an extended acknowledgement, and the peer of a new veth.
+/// Missing in `libc`: the text of an extended acknowledgement, the peer of a new veth, and
+/// how the kernel numbers the network namespaces a namespace knows.
 const NLMSGERR_ATTR_MSG: u16 = 1;
 const VETH_INFO_PEER: u16 = 1;
+const NETNSA_NSID: u16 = 1;
+const NETNSA_FD: u16 = 3;
 
 const UP: u32 = libc::IFF_UP as u32;
 
@@ -320,8 +323,10 @@ pub(crate) struct Link {
     pub mac: Option<[u8; 6]>,
     /// The bridge it is a port of.
     pub master: Option<u32>,
-    /// The index of its other end, when that is in another network namespace.
-    pub foreign_peer: Option<u32>,
+    /// The index of its other end, and the number of the network namespace that end is in
+    /// when it is another one.
+    pub peer: Option<u32>,
+    pub peer_namespace: Option<i32>,
 }
 
 /// A route of the main table.
@@ -355,15 +360,14 @@ fn parse_link(payload: &[u8]) -> Option<Link> {
         up: u32_at(payload, 8)? & UP != 0,
         ..Link::default()
     };
-    let (mut peer, mut foreign) = (None, false);
     for (kind, value) in attributes(payload.get(16..)?) {
         match kind {
             libc::IFLA_IFNAME => link.name = text(value),
             libc::IFLA_MTU => link.mtu = u32_at(value, 0)?,
             libc::IFLA_ADDRESS => link.mac = value.try_into().ok(),
             libc::IFLA_MASTER => link.master = u32_at(value, 0),
-            libc::IFLA_LINK => peer = u32_at(value, 0),
-            libc::IFLA_LINK_NETNSID => foreign = true,
+            libc::IFLA_LINK => link.peer = u32_at(value, 0),
+            libc::IFLA_LINK_NETNSID => link.peer_namespace = u32_at(value, 0).map(|id| id as i32),
             libc::IFLA_LINKINFO => {
                 link.kind = attributes(value)
                     .find(|(kind, _)| *kind == libc::IFLA_INFO_KIND)
@@ -372,33 +376,56 @@ fn parse_link(payload: &[u8]) -> Option<Link> {
             _ => {}
         }
     }
-    link.foreign_peer = peer.filter(|_| foreign);
     Some(link)
 }
 
 impl Socket {
-    pub fn links(&mut self) -> Result<Vec<Link>> {
-        let all = Message::new(&link_header(0, 0, 0));
-        let answer = self.call("list links", libc::RTM_GETLINK, libc::NLM_F_DUMP, &all)?;
+    /// The links of another network namespace, by its number ([`Socket::namespace`]).
+    pub fn links_of(&mut self, namespace: i32) -> Result<Vec<Link>> {
+        let all = Message::new(&link_header(0, 0, 0))
+            .attr(libc::IFLA_TARGET_NETNSID, &namespace.to_ne_bytes());
+        let answer = self.call(
+            "list a pod's links",
+            libc::RTM_GETLINK,
+            libc::NLM_F_DUMP,
+            &all,
+        )?;
         Ok(answer.iter().filter_map(|link| parse_link(link)).collect())
+    }
+
+    /// The number by which this namespace knows the one of `file` (`/proc/PID/ns/net`), as in
+    /// [`Link::peer_namespace`]. It has one once a veth pair connects the two.
+    pub fn namespace(&mut self, file: &std::fs::File) -> Result<i32> {
+        // `struct rtgenmsg`, padded.
+        let of = Message::new(&[0; 4]).attr(NETNSA_FD, &file.as_raw_fd().to_ne_bytes());
+        let answer = self.call("number a network namespace", libc::RTM_GETNSID, 0, &of)?;
+        answer
+            .first()
+            .and_then(|payload| {
+                attributes(payload.get(4..)?).find(|(kind, _)| *kind == NETNSA_NSID)
+            })
+            .and_then(|(_, value)| Some(u32_at(value, 0)? as i32))
+            .filter(|number| *number >= 0)
+            .ok_or_else(|| Error::unavailable("no veth pair leads to the network namespace"))
     }
 
     /// The link called `name`, `None` when there is none.
     pub fn link(&mut self, name: &str) -> Result<Option<Link>> {
         let named = Message::new(&link_header(0, 0, 0)).string(libc::IFLA_IFNAME, name);
-        match self.call(&format!("read link {name}"), libc::RTM_GETLINK, 0, &named) {
+        self.read_link(&format!("read link {name}"), &named)
+    }
+
+    pub fn link_at(&mut self, index: u32) -> Result<Option<Link>> {
+        let numbered = Message::new(&link_header(index, 0, 0));
+        self.read_link(&format!("read link {index}"), &numbered)
+    }
+
+    fn read_link(&mut self, what: &str, which: &Message) -> Result<Option<Link>> {
+        match self.call(what, libc::RTM_GETLINK, 0, which) {
             Ok(answer) => Ok(answer.first().and_then(|link| parse_link(link))),
             Err(refused) if refused.errno == libc::ENODEV => Ok(None),
             Err(refused) => Err(refused.into()),
         }
-    }
-
-    pub fn add_link(&mut self, name: &str, kind: &str) -> Result<()> {
-        let info = Message::new(&[]).string(libc::IFLA_INFO_KIND, kind);
-        let link = Message::new(&link_header(0, 0, 0))
-            .string(libc::IFLA_IFNAME, name)
-            .nest(libc::IFLA_LINKINFO, info);
-        self.create(&format!("add {kind} link {name}"), libc::RTM_NEWLINK, &link)
     }
 
     /// Deletes the link called `name`; whether there was one.
