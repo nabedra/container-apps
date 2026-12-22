@@ -118,16 +118,21 @@ impl Docker {
             .replace("@GUARD@", guard.trim_end());
         let path = script_path(cfg);
         let listed = info["Runtimes"][NAME]["path"].as_str() == path.to_str();
-        let path = blocking(move || {
+        let changed = blocking(move || {
             std::fs::create_dir_all(path.parent().unwrap_or(Path::new("/")))?;
             crate::install::write_if_changed(&path, script.as_bytes(), 0o755)?;
-            Ok(path)
+            // Docker lists one that has left its file until it starts again.
+            let (_, settings) = daemon_json()?;
+            let kept = settings.get("runtimes").and_then(|r| r.get(NAME)).is_some();
+            if listed && kept {
+                return Ok(None);
+            }
+            register(&path).map(Some)
         })
         .await?;
-        if listed {
+        let Some(before) = changed else {
             return Ok(());
-        }
-        let before = blocking(move || register(&path)).await?;
+        };
         let deadline = Instant::now() + RELOAD_TIMEOUT;
         while Instant::now() < deadline {
             let info = self.call_json("GET", "/info", None).await?;
