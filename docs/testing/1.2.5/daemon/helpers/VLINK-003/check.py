@@ -473,7 +473,7 @@ def writes():
     R("token-revoke", "DELETE", "/v3/tokens/{id}", "A",
       lambda s, v: (f"/v3/tokens/{W['victim'][v]}", None, None), outside=True, order=71)
     R("token-confirm-of-another", "POST", "/v3/tokens/{id}:confirm", "",
-      lambda s, v: (f"/v3/tokens/{W['unconfirmed']}:confirm", {}, None), order=72)
+      lambda s, v: (f"/v3/tokens/{unconfirmed()}:confirm", {}, None), order=72)
 
     def invite_confirm(send):
         first = send("POST", "/v3/machines:invite", {"role": "worker"})
@@ -638,10 +638,17 @@ def prepare():
     ship(usage_spec(), scale_spec())
 
 
+def unconfirmed():
+    """An API key another caller (the cluster's admin key) made and did not confirm. Such a key is
+    pending for 5 minutes, so it is made anew once it is older than 2."""
+    if time.monotonic() - W.get("unconfirmed_at", -1000) > 120:
+        W["unconfirmed"], W["unconfirmed_at"] = new_api_key("read", confirm=False)[0]["id"], time.monotonic()
+    return W["unconfirmed"]
+
+
 def late_objects():
     """Just before the refused writes: things that expire or that only they use."""
     W["victim"] = {side: new_api_key("read")[0]["id"] for side in ("direct", "link")}
-    W["unconfirmed"] = new_api_key("read", confirm=False)[0]["id"]
     W["read_token"] = open(os.path.join(WORK, "web/web/secrets/read.token")).read()
     W["spare_token"] = web.token("spare")
 
