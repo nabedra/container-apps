@@ -421,6 +421,9 @@ async fn purge_host_network(cfg: &NodeConfig, removed: &mut Vec<String>, failed:
         crate::net::run(program, &args, None).await
     };
     let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    for _ in 0..crate::net::remove_docker_user_rule(cfg).await {
+        removed.push("iptables DOCKER-USER overlay rule".into());
+    }
     match run("nft", s(&["list", "tables"])).await {
         Ok(out) => {
             for line in out.lines() {
@@ -455,23 +458,5 @@ async fn purge_host_network(cfg: &NodeConfig, removed: &mut Vec<String>, failed:
             Ok(_) => removed.push(format!("network device {dev}")),
             Err(e) => failed.push(format!("network device {dev}: {}", e.message)),
         }
-    }
-    let rule = s(&[
-        "-w",
-        "5",
-        "-D",
-        "DOCKER-USER",
-        "-i",
-        &cfg.wireguard_device,
-        "-o",
-        &cfg.bridge_device,
-        "-j",
-        "ACCEPT",
-    ]);
-    for _ in 0..16 {
-        if run("iptables", rule.clone()).await.is_err() {
-            break;
-        }
-        removed.push("iptables DOCKER-USER overlay rule".into());
     }
 }
