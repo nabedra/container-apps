@@ -6,11 +6,11 @@
 //! when suspected, or when nothing was heard from it within one failure-detection period:
 //! for a Raft member (controllers), its acknowledgement of this leader's replication; for any
 //! other machine, SWIM `alive` or a call to this leader. A join counts as heard: the machine just
-//! called a controller, while SWIM and this leader know it only once the leader has fetched the
-//! new roster, a second or more later. One that is still not heard from a period after its join
-//! is suspected. A new leader starts from its own SWIM
-//! view (kept while it was a follower) and the replication progress of its own term: the old
-//! leader it replaced has not acknowledged it, so it gets nothing new until it answers.
+//! called a controller, but this leader refuses its calls and its gossip until it has fetched the
+//! roster that lists it, a second or more later. A machine never heard from since its join is
+//! suspected one period after it. A new leader starts from its own SWIM view (kept while it was a
+//! follower) and the replication progress of its own term: the old leader it replaced has not
+//! acknowledged it, so it gets nothing new until it answers.
 //!
 //! Not alive: no new placement (app pods, drain move copies, run attempts, handler attempts),
 //! `ClusterSnapshot::placeable`. Suspected: a stateless app pod placed there that the machine
