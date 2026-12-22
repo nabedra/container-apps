@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
 """CON-008: judge what ``driver.py`` recorded against ``expectations.md``.
 
-    analyze.py DIR [--journals FILE ...]
+    analyze.py DIR [--journals FILE ...] [--attribute-unanswered]
 
-Writes ``summary.json`` and ``seeds.tsv`` into DIR. Exit 0 when every expectation holds."""
+Writes ``summary.json`` and ``seeds.tsv`` into DIR. Exit 0 when every expectation holds.
+
+``--attribute-unanswered`` is a second reading, added after the counted run (not part of the expectations): a deploy that was
+answered ``504 unknown_outcome`` is taken as committed at a history revision of its app that no answered deploy claims and that
+carries the value it sent, one to one. It writes ``summary-attributed.json`` and leaves the first reading alone. The check
+``1a every deploy answered 200`` is judged the same in both."""
 import argparse
 import bisect
 import collections
@@ -16,6 +21,7 @@ from pathlib import Path
 ap = argparse.ArgumentParser()
 ap.add_argument("dir")
 ap.add_argument("--journals", nargs="*", default=[])
+ap.add_argument("--attribute-unanswered", action="store_true")
 A = ap.parse_args()
 D = Path(A.dir)
 
@@ -47,11 +53,28 @@ def pct(values, q):
 
 apps = sorted({d["app"] for d in deploys})
 seed_of = {d["app"]: d["seed"] for d in deploys}
+attributed = []
+if A.attribute_unanswered:
+    seen = collections.defaultdict(dict)
+    for h in history:
+        for rev, scale in h["items"]:
+            seen[h["app"]][rev] = scale
+    unknown = [d for d in deploys if d["status"] == 504 and d["error"]["error"]["code"] == "unknown_outcome"]
+    for app in sorted({d["app"] for d in unknown}):
+        claimed = {d["revision"] for d in deploys if d["app"] == app and d["status"] == 200 and d["action"] != "unchanged"}
+        free = [d for d in unknown if d["app"] == app]
+        for rev in sorted(set(seen[app]) - claimed):
+            match = next((d for d in free if d["scale"] == seen[app][rev]), None)
+            check("0e every unclaimed history revision is an unanswered deploy with that value", match is not None, (app, rev))
+            if match:
+                free.remove(match)
+                match.update(revision=rev, action="updated")
+                attributed.append((app, match["burst"], match["client"], rev, match["scale"]))
 changed = collections.defaultdict(dict)  # app -> revision -> scale
 all_revs = []
 for d in deploys:
     check("1a every deploy answered 200", d["status"] == 200, (d["app"], d["burst"], d["client"], d["status"], str(d.get("error"))[:200]))
-    if d["status"] == 200 and d["action"] != "unchanged":
+    if d.get("action", "unchanged") != "unchanged":
         check("1b no two changed deploys of an app share a revision", d["revision"] not in changed[d["app"]], (d["app"], d["revision"]))
         changed[d["app"]][d["revision"]] = d["scale"]
         all_revs.append(d["revision"])
@@ -147,6 +170,10 @@ check("2c one such deploy for every seed", len(noops) == len(apps), (len(noops),
 
 # committed count
 for r in reads:
+    if A.attribute_unanswered:
+        r["want_revision"], r["want_desired"] = max(
+            (d["revision"], d["scale"]) for d in deploys
+            if d["app"] == r["app"] and d["burst"] <= r["burst"] and d.get("action", "unchanged") != "unchanged")
     check("3a the read after a burst shows the latest committed deploy", r["revision"] == r["want_revision"]
           and r["desired"] == r["want_desired"], r)
 for s in samples:
@@ -161,7 +188,7 @@ for s in settles:
     name = "5a after the last burst: slots 0..r-1, all running, r containers, within 60 s" if last else \
         "6a after a burst: r containers and slots 0..r-1 within 60 s"
     r_expected = None
-    ds = [d for d in deploys if d["app"] == s["app"] and d["burst"] <= s["burst"] and d["status"] == 200 and d["action"] != "unchanged"]
+    ds = [d for d in deploys if d["app"] == s["app"] and d["burst"] <= s["burst"] and d.get("action", "unchanged") != "unchanged"]
     r_expected = max(ds, key=lambda d: d["revision"])["scale"]
     check(name, s["r"] == r_expected and s["seconds"] is not None and s["seconds"] <= 60, (s["app"], s["burst"], s["r"], r_expected, s["seconds"]))
     secs.append(s["seconds"])
@@ -194,7 +221,8 @@ for a in apps:
     s = final.get(a)
     per_seed.append([seed_of[a], a, len({d["burst"] for d in ds}), len(ds), sum(d.get("action") == "unchanged" for d in ds),
                      len(revs[a]), len(hist[a]), len(decl[a]), len(placed[a]), s and s["r"], s and s["seconds"], s and s.get("later_ok")])
-with open(D / "seeds.tsv", "w") as f:
+suffix = "-attributed" if A.attribute_unanswered else ""
+with open(D / f"seeds{suffix}.tsv", "w") as f:
     f.write("seed\tapp\tbursts\tdeploys\tunchanged\tchanged_incl_create\thistory_revisions\tdecl_events\tplacements\tfinal_r\tsettle_s\tlater_ok\n")
     for r in sorted(per_seed):
         f.write("\t".join(str(x) for x in r) + "\n")
@@ -219,7 +247,9 @@ summary = dict(
     checks={n: dict(checked=checked[n], failed=len(fails[n]), first_failures=fails[n][:5]) for n in sorted(checked)},
     result="PASS" if not any(fails.values()) else "FAIL",
 )
-with open(D / "summary.json", "w") as f:
+if A.attribute_unanswered:
+    summary["attributed"] = attributed
+with open(D / f"summary{suffix}.json", "w") as f:
     json.dump(summary, f, indent=1, sort_keys=True, default=str)
 print(json.dumps({k: v for k, v in summary.items() if k != "checks"}, default=str))
 for n in sorted(checked):

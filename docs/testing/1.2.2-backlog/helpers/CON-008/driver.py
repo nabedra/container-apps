@@ -137,7 +137,8 @@ def conn(machine):
 
 
 def no_leader(st, js):
-    return st == 503 and "leader" in json.dumps(js).lower()
+    """A 503 of this API names no leader in its body, whatever its message says."""
+    return st == 503
 
 
 def api(machine, method, path, body=None, headers=None, what=""):
