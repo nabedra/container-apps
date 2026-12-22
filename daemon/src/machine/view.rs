@@ -40,10 +40,13 @@ use tokio::sync::watch;
 /// commits is served as one delta instead of one per commit. It is the staleness bound of a
 /// long-poll: a stop intent reaches its machine at most this long (plus one build and the
 /// book's refresh interval) after it commits. A delta costs what changed for the machine, not
-/// the size of its view, so the bound no longer grows with the cluster.
+/// the size of its view, so the bound no longer grows with the cluster. What a machine must
+/// learn sooner (its own allocations, the readiness of a pod it reaches, a stop gate) wakes
+/// its poll (`state::dispatch::ViewWake`).
 pub const VIEW_COALESCE: Duration = Duration::from_secs(1);
 /// Least time between two refreshes of a voter's endpoint book (one read of the active
-/// allocations, shared by every machine's poll).
+/// allocations, shared by every machine's poll): four times what the last one took, at most
+/// this.
 const BOOK_REFRESH: Duration = Duration::from_millis(250);
 /// Most endpoint changes a book remembers (a constant, not a function of the cluster); a
 /// machine whose base is older gets a full view.
@@ -216,10 +219,17 @@ struct Book {
     /// so its overlay route must outlive the withdrawal, not end with it.
     draining: HashMap<String, BTreeSet<MachineId>>,
     diffs: VecDeque<(LogIndex, Arc<HashMap<String, AppDiff>>)>,
-    refreshed: Option<std::time::Instant>,
+    refreshed: Option<tokio::time::Instant>,
+    refresh_took: Duration,
 }
 
 impl Book {
+    /// The earliest time of the next refresh that no machine is owed at once.
+    fn next_refresh(&self) -> Option<tokio::time::Instant> {
+        self.refreshed
+            .map(|at| at + (self.refresh_took * 4).min(BOOK_REFRESH))
+    }
+
     /// The endpoint changes after `base` (`None`: not remembered, the machine needs a full
     /// view). Computed once per base and shared.
     fn diff(&mut self, base: LogIndex) -> Option<Arc<HashMap<String, AppDiff>>> {
@@ -295,27 +305,31 @@ fn voter_of(state: &crate::state::StateReader) -> Arc<Voter> {
 
 impl Voter {
     /// Brings the book up to the voter's applied state: at most once per [`BOOK_REFRESH`],
-    /// or now when `force` (a machine holds a newer base than the book, or its last answer was
-    /// built from a book behind the applied state).
-    fn refresh(&self, state: &crate::state::StateReader, force: bool) -> Result<()> {
+    /// or now when the book is older than `need` (a machine holds a newer base than the book,
+    /// or waits for a change the book does not have). Polls that need the same change share
+    /// one refresh.
+    fn refresh(&self, state: &crate::state::StateReader, need: LogIndex) -> Result<()> {
         // One refresh at a time. A poll that can answer from the current book (it is loaded
         // and the poll's base is not newer) does not queue behind a running refresh.
         let _one = match self.refreshing.try_lock() {
             Ok(g) => g,
             Err(std::sync::TryLockError::Poisoned(e)) => e.into_inner(),
             Err(std::sync::TryLockError::WouldBlock) => {
-                if lock(&self.book).ready && !force {
+                let b = lock(&self.book);
+                if b.ready && need <= b.at {
                     return Ok(());
                 }
+                drop(b);
                 lock(&self.refreshing)
             }
         };
+        let began = tokio::time::Instant::now();
         let known: HashMap<(String, String), u64> = {
             let b = lock(&self.book);
             if b.ready && state.applied() <= b.at {
                 return Ok(());
             }
-            if b.ready && !force && b.refreshed.is_some_and(|t| t.elapsed() < BOOK_REFRESH) {
+            if b.ready && need <= b.at && b.next_refresh().is_some_and(|at| began < at) {
                 return Ok(());
             }
             b.ports
@@ -334,7 +348,8 @@ impl Voter {
 
         let mut guard = lock(&self.book);
         let b = &mut *guard;
-        b.refreshed = Some(std::time::Instant::now());
+        b.refreshed = Some(tokio::time::Instant::now());
+        b.refresh_took = began.elapsed();
         b.routes = Arc::new(routes);
         if b.ready && at == b.at {
             return Ok(());
@@ -346,7 +361,7 @@ impl Voter {
             *b = Book::default();
             b.ports = ports;
             b.routes = routes;
-            b.refreshed = Some(std::time::Instant::now());
+            b.refreshed = Some(tokio::time::Instant::now());
         }
         let mut ports: HashMap<String, HashMap<String, (u64, Vec<u16>)>> = HashMap::new();
         for (app, pod, version, spec) in pods {
@@ -552,13 +567,13 @@ fn reach_hash(reach: &BTreeSet<String>) -> u64 {
 /// One answer to `poll` for `machine`, or `None` when nothing changed for it, and whether the
 /// endpoint book it was built from was behind the applied state (the refresh was skipped:
 /// another poll's refresh was running, or the last one was less than [`BOOK_REFRESH`] ago).
-/// `catch_up` brings the book up to the applied state first, waiting for a running refresh.
+/// The book is brought up to `need` first, waiting for a running refresh.
 fn answer(
     state: &crate::state::StateReader,
     machine: MachineId,
     poll: Poll,
     extra: &BTreeMap<String, serde_json::Value>,
-    catch_up: bool,
+    need: LogIndex,
 ) -> Result<(Option<ViewDelta>, bool)> {
     let voter = voter_of(state);
     let applied = state.applied();
@@ -571,11 +586,10 @@ fn answer(
         .iter()
         .map(|g| g.withdrawn_at)
         .fold(stop_gate_at(&sec), LogIndex::max);
-    let force = {
-        let at = lock(&voter.book).at;
-        catch_up || poll.base > at || gate_at > at
-    };
-    voter.refresh(state, force)?;
+    let reach_hash = reach_hash(&reach);
+    // Before the book is read: a change after this wakes the machine's next poll.
+    state.view_reaches(machine, is_ingress(&sec.record), reach_hash, &reach);
+    voter.refresh(state, need.max(poll.base).max(gate_at))?;
     sec.extra.extend(extra.clone());
 
     let mut b = lock(&voter.book);
@@ -603,7 +617,6 @@ fn answer(
         .iter()
         .filter_map(|a| b.apps.get(a))
         .fold(0u64, |s, a| s.wrapping_add(a.digest));
-    let reach_hash = reach_hash(&reach);
 
     let all_endpoints = |b: &Book| -> Vec<Endpoint> {
         let mut eps = Vec::new();
@@ -701,33 +714,47 @@ pub(crate) async fn build_delta_with<T: Send + 'static>(
     let mut changes = state.changes();
     // Coalescing: a machine whose view was built waits out `VIEW_COALESCE` before it is
     // built again, so a voter builds at most one view per machine per interval while the
-    // cluster commits. A first poll (cursor 0) and a boot confirmation (no hold) are never
+    // cluster commits, unless a change the machine must learn sooner wakes it (`ViewWake`).
+    // A first poll (cursor 0) and a boot confirmation (no hold) are never
     // delayed.
     let coalesce_key = (Arc::as_ptr(&state.conn) as usize, machine);
-    let allocation_view =
-        (poll.cursor != 0 && !timeout.is_zero()).then(|| state.allocation_view_changes(machine));
-    if let Some(allocation_view) = &allocation_view {
+    let wake = (poll.cursor != 0 && !timeout.is_zero()).then(|| state.view_wake(machine));
+    let mut need = 0;
+    if let Some(wake) = &wake {
         let next = lock(last_answer()).get(&coalesce_key).copied();
-        if let Some(at) = next {
-            allocation_view.wait(poll.cursor, at.min(deadline)).await;
-        }
+        let at = next.map_or_else(tokio::time::Instant::now, |at| at.min(deadline));
+        need = wake.wait(poll.cursor, poll.base, at).await;
     }
     let extra = Arc::new(extra);
-    let mut catch_up = false;
     loop {
+        if need > 0 {
+            // However fast the pods of a large cluster change, reading its endpoints takes a
+            // fifth of the voter's time: the machines that wait share the next refresh.
+            let at = {
+                let voter = voter_of(state);
+                let b = lock(&voter.book);
+                b.next_refresh().filter(|_| b.at < need)
+            };
+            if let Some(at) = at {
+                tokio::time::sleep_until(at.min(deadline)).await;
+            }
+        }
         changes.borrow_and_update();
         // Built on the blocking pool (reads and a serialisation): a busy read connection
         // never stalls a runtime worker and its Raft heartbeats.
         let st = state.clone();
         let ex = extra.clone();
-        let (out, behind) =
+        let (out, behind, took) =
             crate::api::http::blocking_read(&crate::api::http::PEER_VIEW_READS, move || {
                 let t = std::time::Instant::now();
-                let out = answer(&st, machine, poll, &ex, catch_up);
+                let out = answer(&st, machine, poll, &ex, need);
                 crate::probe::VIEW_BUILD.since(t);
-                out.map(|(delta, behind)| (delta.map(respond), behind))
+                out.map(|(delta, behind)| (delta.map(respond), behind, t.elapsed()))
             })
             .await?;
+        if let Some(wake) = &wake {
+            wake.built(took);
+        }
         let next_build = tokio::time::Instant::now() + VIEW_COALESCE;
         lock(last_answer()).insert(coalesce_key, next_build);
         if let Some(d) = out {
@@ -739,7 +766,7 @@ pub(crate) async fn build_delta_with<T: Send + 'static>(
         // long poll's timeout. Such a poll is built again once its coalescing interval is
         // over, from a book brought up to the applied state, instead of waiting for the next
         // commit.
-        catch_up = behind;
+        need = if behind { state.applied() } else { 0 };
         let wait = if behind {
             next_build.min(deadline)
         } else {
@@ -753,8 +780,8 @@ pub(crate) async fn build_delta_with<T: Send + 'static>(
                 let next = lock(last_answer()).get(&coalesce_key).copied();
                 let soon = tokio::time::Instant::now() + Duration::from_millis(20);
                 let at = next.map_or(soon, |n| n.max(soon));
-                if let Some(allocation_view) = &allocation_view {
-                    allocation_view.wait(poll.cursor, at).await;
+                if let Some(wake) = &wake {
+                    need = need.max(wake.wait(poll.cursor, poll.base, at).await);
                 } else {
                     tokio::time::sleep_until(at).await;
                 }
@@ -768,7 +795,7 @@ pub(crate) async fn build_delta_with<T: Send + 'static>(
 
 /// The full view for `machine` (also used by tests).
 pub fn build_view(state: &crate::state::StateReader, machine: MachineId) -> Result<View> {
-    match answer(state, machine, Poll::default(), &BTreeMap::new(), false)?.0 {
+    match answer(state, machine, Poll::default(), &BTreeMap::new(), 0)?.0 {
         Some(ViewDelta {
             full: Some(view), ..
         }) => Ok(*view),
@@ -1976,8 +2003,10 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
                     } else {
                         return true;
                     };
+                    let (cursor, endpoints_at) = (view.cursor, view.endpoints_at);
                     cache.write(&local, view, patch);
                     crate::probe::VIEW_STORE.since(t);
+                    tracing::debug!(cursor, endpoints_at, took = ?t.elapsed(), "view stored");
                     cache.confirm();
                     true
                 })

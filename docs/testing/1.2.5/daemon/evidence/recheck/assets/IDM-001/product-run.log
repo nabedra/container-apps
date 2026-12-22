@@ -1,0 +1,197 @@
+IDM-001 product: binary ~/nca127/rel/nca-125-5b6b96b6 sha256 8b2b553cb7e915d3b6d5df4a591dd8459569a604e4fec89964f09f9a46e31edd; `nca version`: 'nca 1.2.5 (admin API v3)'; W=90 s
+START: 12:42:09 up 2 days, 13:25,  1 user,  load average: 12.59, 10.67, 7.77
+residue m1 before: units: ; /etc/nca: absent; /var/lib/nca: absent; /run/nca: absent; unit nca: inactive not-found; containers: ; docker networks: bridge host none ; nft tables: table ip nat;table ip filter;; links: docker0 eth0@if14688 lo ; 
+residue m2 before: units: ; /etc/nca: absent; /var/lib/nca: absent; /run/nca: absent; unit nca: inactive not-found; containers: ; docker networks: bridge host none ; nft tables: table ip nat;table ip filter;; links: docker0 eth0@if14695 lo ; 
+residue m3 before: units: ; /etc/nca: absent; /var/lib/nca: absent; /run/nca: absent; unit nca: inactive not-found; containers: ; docker networks: bridge host none ; nft tables: table ip nat;table ip filter;; links: docker0 eth0@if14700 lo ; 
+PART 1: 12:43:02 up 2 days, 13:26,  1 user,  load average: 10.36, 10.39, 7.83
+FIRST nca setup on m1: exit 0 after 7.18 s (load 10.24); output:
+cluster         m1 (id 9b6ff537-3d14-4644-bd23-428a7ff84378)
+machine         0000000000000001 at 172.31.166.11:7400
+ca fingerprint  da79050607271ec1f971fa014747a7fad475d55c218e04d550906d38124d5d97
+api key         <admin key> 
+settle 60 s
+the first setup printed cluster name m1 id 9b6ff537-3d14-4644-bd23-428a7ff84378; local.db cluster_id 9b6ff537-3d14-4644-bd23-428a7ff84378
+unit files after the first setup: ['nca.service enabled enabled'] ['/etc/systemd/system/multi-user.target.wants/nca.service', '/etc/systemd/system/nca.service']
+config.json sha256 as written: 50fc61b17f9054f5c8538321a6d764def201fdcfa5c3e12c6a021629b12f046f
+EDIT m1 config.json housekeeping_interval: {'secs': 60, 'nanos': 0} -> {'secs': 61, 'nanos': 0} (written in place by the operator)
+PID c0 before: MainPID=1664; unit sha256 7b5c195eec0a93e709b96d998cbb8df1d1dc17ea5fc1b322e6b4e304091fd7f3; config sha256 b49f06831bc2d84bf13ddf0303325a53c9f2962ee3051076515fb835e90037e5; 2 containers, 2 cluster events
+WINDOW c0: nothing is done for 90 s on m1 (12:44:11 up 2 days, 13:27,  1 user,  load average: 12.02, 10.83, 8.17)
+PID c0 after:  MainPID=1664; unit sha256 7b5c195eec0a93e709b96d998cbb8df1d1dc17ea5fc1b322e6b4e304091fd7f3; config sha256 b49f06831bc2d84bf13ddf0303325a53c9f2962ee3051076515fb835e90037e5; 2 containers, 2 cluster events
+WINDOW c0 (no setup): cluster events added []; daemon events added []; containers equal True
+PID m1-run2 before: MainPID=1664; unit sha256 7b5c195eec0a93e709b96d998cbb8df1d1dc17ea5fc1b322e6b4e304091fd7f3; config sha256 b49f06831bc2d84bf13ddf0303325a53c9f2962ee3051076515fb835e90037e5; 2 containers, 2 cluster events
+RUN m1-run2: `nca setup` on m1: exit 0 in 0.1 s (load 11.32); stdout="this machine is in cluster \"m1\" (id 9b6ff537-3d14-4644-bd23-428a7ff84378)\n" stderr=""
+PID m1-run2 after:  MainPID=1664; unit sha256 7b5c195eec0a93e709b96d998cbb8df1d1dc17ea5fc1b322e6b4e304091fd7f3; config sha256 b49f06831bc2d84bf13ddf0303325a53c9f2962ee3051076515fb835e90037e5; 2 containers, 2 cluster events
+CHECK m1-run2 E1 exit 0: true
+CHECK m1-run2 E2 stdout names the cluster (name "m1" and its id): true
+CHECK m1-run2 E3 list-unit-files 'nca*' lists one unit, nca.service, as before: true
+CHECK m1-run2 E4 nca.service byte-identical (before, and the first): true
+CHECK m1-run2 E4r nca.service inode and mtime unchanged (reported): true
+CHECK m1-run2 E5 config.json unchanged and holds the operator's edits: true
+CHECK m1-run2 E5r config.json inode, size, mtime unchanged (reported): true
+CHECK m1-run2 E6 daemon not restarted: same MainPID, start time, invocation: true
+CHECK m1-run2 E7 cluster id, machine id, address block (install id, advertise) unchanged: true
+CHECK m1-run2 E8 certificates and keys unchanged (tls/, pem files, local.db, the one on 7400): true
+CHECK m1-run2 E9 containers (id, name, status, StartedAt, Pid, RestartCount) unchanged: true
+CHECK m1-run2 E10 no machine record added: /v3/machines and state.db machine rows equal: true
+CHECK m1-run2 E10r state.db machine rows, changed_at too (reported): true
+CHECK m1-run2 E11 no cluster event added: 2 before, 2 after: true
+CHECK m1-run2 E11d no daemon event added on m1: 4 before, 4 after: true
+CHECK m1-run2 E13 binary at /usr/local/bin/nca is the build's: true
+PART 2: 12:47:13 up 2 days, 13:30,  1 user,  load average: 8.23, 9.62, 8.18
+POST /v3/deploy web scale 2 {}: 200
+deployment of web: ready
+pods of web: [('web:0:37', 'ready', True, '0000000000000001'), ('web:1:37', 'ready', True, '0000000000000001')]
+settle 30 s
+EDIT m1 config.json resync_interval: {'secs': 60, 'nanos': 0} -> {'secs': 61, 'nanos': 0} (written in place by the operator)
+PID c1 before: MainPID=1664; unit sha256 7b5c195eec0a93e709b96d998cbb8df1d1dc17ea5fc1b322e6b4e304091fd7f3; config sha256 ff05f74195f20ab206ef7e2b62eb8df5be3f11ce0704b007862c8d5321c969d9; 4 containers, 10 cluster events
+WINDOW c1: nothing is done for 90 s on m1 (12:47:46 up 2 days, 13:31,  1 user,  load average: 10.94, 10.08, 8.38)
+PID c1 after:  MainPID=1664; unit sha256 7b5c195eec0a93e709b96d998cbb8df1d1dc17ea5fc1b322e6b4e304091fd7f3; config sha256 ff05f74195f20ab206ef7e2b62eb8df5be3f11ce0704b007862c8d5321c969d9; 4 containers, 10 cluster events
+WINDOW c1 (no setup): cluster events added []; daemon events added []; containers equal True
+CHECK c1 F m1 holds 2 running instances of web: true
+PID m1-run3 before: MainPID=1664; unit sha256 7b5c195eec0a93e709b96d998cbb8df1d1dc17ea5fc1b322e6b4e304091fd7f3; config sha256 ff05f74195f20ab206ef7e2b62eb8df5be3f11ce0704b007862c8d5321c969d9; 4 containers, 10 cluster events
+RUN m1-run3: `nca setup` on m1: exit 0 in 0.08 s (load 8.05); stdout="this machine is in cluster \"m1\" (id 9b6ff537-3d14-4644-bd23-428a7ff84378)\n" stderr=""
+PID m1-run3 after:  MainPID=1664; unit sha256 7b5c195eec0a93e709b96d998cbb8df1d1dc17ea5fc1b322e6b4e304091fd7f3; config sha256 ff05f74195f20ab206ef7e2b62eb8df5be3f11ce0704b007862c8d5321c969d9; 4 containers, 10 cluster events
+CHECK m1-run3 E1 exit 0: true
+CHECK m1-run3 E2 stdout names the cluster (name "m1" and its id): true
+CHECK m1-run3 E3 list-unit-files 'nca*' lists one unit, nca.service, as before: true
+CHECK m1-run3 E4 nca.service byte-identical (before, and the first): true
+CHECK m1-run3 E4r nca.service inode and mtime unchanged (reported): true
+CHECK m1-run3 E5 config.json unchanged and holds the operator's edits: true
+CHECK m1-run3 E5r config.json inode, size, mtime unchanged (reported): true
+CHECK m1-run3 E6 daemon not restarted: same MainPID, start time, invocation: true
+CHECK m1-run3 E7 cluster id, machine id, address block (install id, advertise) unchanged: true
+CHECK m1-run3 E8 certificates and keys unchanged (tls/, pem files, local.db, the one on 7400): true
+CHECK m1-run3 E9 containers (id, name, status, StartedAt, Pid, RestartCount) unchanged: true
+CHECK m1-run3 E10 no machine record added: /v3/machines and state.db machine rows equal: true
+CHECK m1-run3 E10r state.db machine rows, changed_at too (reported): true
+CHECK m1-run3 E11 no cluster event added: 10 before, 10 after: true
+CHECK m1-run3 E11d no daemon event added on m1: 4 before, 4 after: true
+CHECK m1-run3 E13 binary at /usr/local/bin/nca is the build's: true
+PART 3: 12:50:48 up 2 days, 13:34,  1 user,  load average: 7.90, 9.03, 8.27
+JOIN m2 as worker: joined as machine 0000000000000002
+HARNESS: join m3 exit 1:  cluster.sh: no join token from m1 (see ~/nca127/live-nca-o5/fixture.log)
+
+IDM-001 resume: binary ~/nca127/rel/nca-125-5b6b96b6 sha256 8b2b553cb7e915d3b6d5df4a591dd8459569a604e4fec89964f09f9a46e31edd; `nca version`: 'nca 1.2.5 (admin API v3)'; W=90 s
+START: 12:55:51 up 2 days, 13:39,  1 user,  load average: 7.43, 8.90, 8.46
+PART 3: 12:55:51 up 2 days, 13:39,  1 user,  load average: 7.43, 8.90, 8.46
+JOIN m3 as controller: joined as machine 0000000000000003
+machines: [('0000000000000001', 'controller', 'active', '172.31.166.11:7400'), ('0000000000000002', 'worker', 'active', '172.31.166.12:7400'), ('0000000000000003', 'controller', 'active', '172.31.166.13:7400')]
+POST /v3/deploy webw scale 2 {'requires': {'idm': 'm2'}}: 200
+deployment of webw: ready
+POST /v3/deploy webc scale 2 {'requires': {'idm': 'm3'}}: 200
+deployment of webc: ready
+pods of webw: [('webw:0:84', 'ready', True, '0000000000000002'), ('webw:1:84', 'ready', True, '0000000000000002')]
+pods of webc: [('webc:0:89', 'ready', True, '0000000000000003'), ('webc:1:89', 'ready', True, '0000000000000003')]
+settle 60 s
+PID c2 before: MainPID=1662; unit sha256 7b5c195eec0a93e709b96d998cbb8df1d1dc17ea5fc1b322e6b4e304091fd7f3; config sha256 50fc61b17f9054f5c8538321a6d764def201fdcfa5c3e12c6a021629b12f046f; 2 containers, 31 cluster events
+WINDOW c2: nothing is done for 90 s on m2 (12:56:58 up 2 days, 13:40,  1 user,  load average: 4.99, 7.89, 8.14)
+PID c2 after:  MainPID=1662; unit sha256 7b5c195eec0a93e709b96d998cbb8df1d1dc17ea5fc1b322e6b4e304091fd7f3; config sha256 50fc61b17f9054f5c8538321a6d764def201fdcfa5c3e12c6a021629b12f046f; 2 containers, 31 cluster events
+WINDOW c2 (no setup): cluster events added []; daemon events added []; containers equal True
+CHECK c2 F m2 holds 2 running instances of webw: true
+EDIT m2 config.json housekeeping_interval: {'secs': 60, 'nanos': 0} -> {'secs': 61, 'nanos': 0} (written in place by the operator)
+PID m2-run1 before: MainPID=1662; unit sha256 7b5c195eec0a93e709b96d998cbb8df1d1dc17ea5fc1b322e6b4e304091fd7f3; config sha256 b49f06831bc2d84bf13ddf0303325a53c9f2962ee3051076515fb835e90037e5; 2 containers, 31 cluster events
+RUN m2-run1: `nca setup` on m2: exit 0 in 0.1 s (load 7.74); stdout="this machine is in cluster \"m1\" (id 9b6ff537-3d14-4644-bd23-428a7ff84378)\n" stderr=""
+PID m2-run1 after:  MainPID=1662; unit sha256 7b5c195eec0a93e709b96d998cbb8df1d1dc17ea5fc1b322e6b4e304091fd7f3; config sha256 b49f06831bc2d84bf13ddf0303325a53c9f2962ee3051076515fb835e90037e5; 2 containers, 31 cluster events
+CHECK m2-run1 E1 exit 0: true
+CHECK m2-run1 E2 stdout names the cluster (name "m1" and its id): true
+CHECK m2-run1 E3 list-unit-files 'nca*' lists one unit, nca.service, as before: true
+CHECK m2-run1 E4 nca.service byte-identical (before, and the first): true
+CHECK m2-run1 E4r nca.service inode and mtime unchanged (reported): true
+CHECK m2-run1 E5 config.json unchanged and holds the operator's edits: true
+CHECK m2-run1 E5r config.json inode, size, mtime unchanged (reported): true
+CHECK m2-run1 E6 daemon not restarted: same MainPID, start time, invocation: true
+CHECK m2-run1 E7 cluster id, machine id, address block (install id, advertise) unchanged: true
+CHECK m2-run1 E8 certificates and keys unchanged (tls/, pem files, local.db, the one on 7400): true
+CHECK m2-run1 E9 containers (id, name, status, StartedAt, Pid, RestartCount) unchanged: true
+CHECK m2-run1 E10 no machine record added: /v3/machines and state.db machine rows equal: true
+CHECK m2-run1 E10r state.db machine rows, changed_at too (reported): true
+CHECK m2-run1 E11 no cluster event added: 31 before, 31 after: true
+CHECK m2-run1 E11d no daemon event added on m2: 4 before, 4 after: true
+CHECK m2-run1 E13 binary at /usr/local/bin/nca is the build's: true
+CHECK m2-run1 F m2 holds 2 running instances of webw: true
+EDIT m2 config.json resync_interval: {'secs': 60, 'nanos': 0} -> {'secs': 61, 'nanos': 0} (written in place by the operator)
+PID m2-run2 before: MainPID=1662; unit sha256 7b5c195eec0a93e709b96d998cbb8df1d1dc17ea5fc1b322e6b4e304091fd7f3; config sha256 ff05f74195f20ab206ef7e2b62eb8df5be3f11ce0704b007862c8d5321c969d9; 2 containers, 31 cluster events
+RUN m2-run2: `nca setup` on m2: exit 0 in 0.12 s (load 11.80); stdout="this machine is in cluster \"m1\" (id 9b6ff537-3d14-4644-bd23-428a7ff84378)\n" stderr=""
+PID m2-run2 after:  MainPID=1662; unit sha256 7b5c195eec0a93e709b96d998cbb8df1d1dc17ea5fc1b322e6b4e304091fd7f3; config sha256 ff05f74195f20ab206ef7e2b62eb8df5be3f11ce0704b007862c8d5321c969d9; 2 containers, 31 cluster events
+CHECK m2-run2 E1 exit 0: true
+CHECK m2-run2 E2 stdout names the cluster (name "m1" and its id): true
+CHECK m2-run2 E3 list-unit-files 'nca*' lists one unit, nca.service, as before: true
+CHECK m2-run2 E4 nca.service byte-identical (before, and the first): true
+CHECK m2-run2 E4r nca.service inode and mtime unchanged (reported): true
+CHECK m2-run2 E5 config.json unchanged and holds the operator's edits: true
+CHECK m2-run2 E5r config.json inode, size, mtime unchanged (reported): true
+CHECK m2-run2 E6 daemon not restarted: same MainPID, start time, invocation: true
+CHECK m2-run2 E7 cluster id, machine id, address block (install id, advertise) unchanged: true
+CHECK m2-run2 E8 certificates and keys unchanged (tls/, pem files, local.db, the one on 7400): true
+CHECK m2-run2 E9 containers (id, name, status, StartedAt, Pid, RestartCount) unchanged: true
+CHECK m2-run2 E10 no machine record added: /v3/machines and state.db machine rows equal: true
+CHECK m2-run2 E10r state.db machine rows, changed_at too (reported): true
+CHECK m2-run2 E11 no cluster event added: 31 before, 31 after: true
+CHECK m2-run2 E11d no daemon event added on m2: 4 before, 4 after: true
+CHECK m2-run2 E13 binary at /usr/local/bin/nca is the build's: true
+EDIT m3 config.json housekeeping_interval: {'secs': 60, 'nanos': 0} -> {'secs': 61, 'nanos': 0} (written in place by the operator)
+PID m3-run1 before: MainPID=1667; unit sha256 7b5c195eec0a93e709b96d998cbb8df1d1dc17ea5fc1b322e6b4e304091fd7f3; config sha256 b49f06831bc2d84bf13ddf0303325a53c9f2962ee3051076515fb835e90037e5; 2 containers, 31 cluster events
+RUN m3-run1: `nca setup` on m3: exit 0 in 0.06 s (load 8.43); stdout="this machine is in cluster \"m1\" (id 9b6ff537-3d14-4644-bd23-428a7ff84378)\n" stderr=""
+PID m3-run1 after:  MainPID=1667; unit sha256 7b5c195eec0a93e709b96d998cbb8df1d1dc17ea5fc1b322e6b4e304091fd7f3; config sha256 b49f06831bc2d84bf13ddf0303325a53c9f2962ee3051076515fb835e90037e5; 2 containers, 31 cluster events
+CHECK m3-run1 E1 exit 0: true
+CHECK m3-run1 E2 stdout names the cluster (name "m1" and its id): true
+CHECK m3-run1 E3 list-unit-files 'nca*' lists one unit, nca.service, as before: true
+CHECK m3-run1 E4 nca.service byte-identical (before, and the first): true
+CHECK m3-run1 E4r nca.service inode and mtime unchanged (reported): true
+CHECK m3-run1 E5 config.json unchanged and holds the operator's edits: true
+CHECK m3-run1 E5r config.json inode, size, mtime unchanged (reported): true
+CHECK m3-run1 E6 daemon not restarted: same MainPID, start time, invocation: true
+CHECK m3-run1 E7 cluster id, machine id, address block (install id, advertise) unchanged: true
+CHECK m3-run1 E8 certificates and keys unchanged (tls/, pem files, local.db, the one on 7400): true
+CHECK m3-run1 E9 containers (id, name, status, StartedAt, Pid, RestartCount) unchanged: true
+CHECK m3-run1 E10 no machine record added: /v3/machines and state.db machine rows equal: true
+CHECK m3-run1 E10r state.db machine rows, changed_at too (reported): true
+CHECK m3-run1 E11 no cluster event added: 31 before, 31 after: true
+CHECK m3-run1 E11d no daemon event added on m3: 4 before, 4 after: true
+CHECK m3-run1 E13 binary at /usr/local/bin/nca is the build's: true
+CHECK m3-run1 F m3 holds 2 running instances of webc: true
+EDIT m3 config.json resync_interval: {'secs': 60, 'nanos': 0} -> {'secs': 61, 'nanos': 0} (written in place by the operator)
+PID m3-run2 before: MainPID=1667; unit sha256 7b5c195eec0a93e709b96d998cbb8df1d1dc17ea5fc1b322e6b4e304091fd7f3; config sha256 ff05f74195f20ab206ef7e2b62eb8df5be3f11ce0704b007862c8d5321c969d9; 2 containers, 31 cluster events
+RUN m3-run2: `nca setup` on m3: exit 0 in 0.1 s (load 7.67); stdout="this machine is in cluster \"m1\" (id 9b6ff537-3d14-4644-bd23-428a7ff84378)\n" stderr=""
+PID m3-run2 after:  MainPID=1667; unit sha256 7b5c195eec0a93e709b96d998cbb8df1d1dc17ea5fc1b322e6b4e304091fd7f3; config sha256 ff05f74195f20ab206ef7e2b62eb8df5be3f11ce0704b007862c8d5321c969d9; 2 containers, 31 cluster events
+CHECK m3-run2 E1 exit 0: true
+CHECK m3-run2 E2 stdout names the cluster (name "m1" and its id): true
+CHECK m3-run2 E3 list-unit-files 'nca*' lists one unit, nca.service, as before: true
+CHECK m3-run2 E4 nca.service byte-identical (before, and the first): true
+CHECK m3-run2 E4r nca.service inode and mtime unchanged (reported): true
+CHECK m3-run2 E5 config.json unchanged and holds the operator's edits: true
+CHECK m3-run2 E5r config.json inode, size, mtime unchanged (reported): true
+CHECK m3-run2 E6 daemon not restarted: same MainPID, start time, invocation: true
+CHECK m3-run2 E7 cluster id, machine id, address block (install id, advertise) unchanged: true
+CHECK m3-run2 E8 certificates and keys unchanged (tls/, pem files, local.db, the one on 7400): true
+CHECK m3-run2 E9 containers (id, name, status, StartedAt, Pid, RestartCount) unchanged: true
+CHECK m3-run2 E10 no machine record added: /v3/machines and state.db machine rows equal: true
+CHECK m3-run2 E10r state.db machine rows, changed_at too (reported): true
+CHECK m3-run2 E11 no cluster event added: 31 before, 31 after: true
+CHECK m3-run2 E11d no daemon event added on m3: 4 before, 4 after: true
+CHECK m3-run2 E13 binary at /usr/local/bin/nca is the build's: true
+EDIT m1 config.json reschedule_delay: {'secs': 60, 'nanos': 0} -> {'secs': 61, 'nanos': 0} (written in place by the operator)
+PID m1-run4 before: MainPID=1664; unit sha256 7b5c195eec0a93e709b96d998cbb8df1d1dc17ea5fc1b322e6b4e304091fd7f3; config sha256 2f66588ba4ec35198aeec86c93e4039b08a18b7743ce17d1e369e6cd8f8767ed; 4 containers, 31 cluster events
+RUN m1-run4: `nca setup` on m1: exit 0 in 0.32 s (load 20.32); stdout="this machine is in cluster \"m1\" (id 9b6ff537-3d14-4644-bd23-428a7ff84378)\n" stderr=""
+PID m1-run4 after:  MainPID=1664; unit sha256 7b5c195eec0a93e709b96d998cbb8df1d1dc17ea5fc1b322e6b4e304091fd7f3; config sha256 2f66588ba4ec35198aeec86c93e4039b08a18b7743ce17d1e369e6cd8f8767ed; 4 containers, 31 cluster events
+CHECK m1-run4 E1 exit 0: true
+CHECK m1-run4 E2 stdout names the cluster (name "m1" and its id): true
+CHECK m1-run4 E3 list-unit-files 'nca*' lists one unit, nca.service, as before: true
+CHECK m1-run4 E4 nca.service byte-identical (before, and the first): true
+CHECK m1-run4 E4r nca.service inode and mtime unchanged (reported): true
+CHECK m1-run4 E5 config.json unchanged and holds the operator's edits: true
+CHECK m1-run4 E5r config.json inode, size, mtime unchanged (reported): true
+CHECK m1-run4 E6 daemon not restarted: same MainPID, start time, invocation: true
+CHECK m1-run4 E7 cluster id, machine id, address block (install id, advertise) unchanged: true
+CHECK m1-run4 E8 certificates and keys unchanged (tls/, pem files, local.db, the one on 7400): true
+CHECK m1-run4 E9 containers (id, name, status, StartedAt, Pid, RestartCount) unchanged: true
+CHECK m1-run4 E10 no machine record added: /v3/machines and state.db machine rows equal: true
+CHECK m1-run4 E10r state.db machine rows, changed_at too (reported): true
+CHECK m1-run4 E11 no cluster event added: 31 before, 31 after: true
+CHECK m1-run4 E11d no daemon event added on m1: 4 before, 4 after: true
+CHECK m1-run4 E13 binary at /usr/local/bin/nca is the build's: true
+PART 5 (recorded, not judged): 13:06:13 up 2 days, 13:49,  1 user,  load average: 15.62, 12.25, 9.81
+RUN m2-stopped: `nca setup` on m2: exit 0 in 0.37 s (load 14.22); stdout="this machine is in cluster \"m1\" (id 9b6ff537-3d14-4644-bd23-428a7ff84378)\n" stderr=""
+RECORDED daemon stopped on m2: {"rc": 0, "stdout": "this machine is in cluster \"m1\" (id 9b6ff537-3d14-4644-bd23-428a7ff84378)\n", "stderr": "", "pid_before": "0", "pid_after": "3788", "state_before": "inactive", "state_after": "active", "unit_same": true, "config_same": true, "containers_same": true, "ident_same_material": true, "events_added": []}
+END: 13:07:55 up 2 days, 13:51,  1 user,  load average: 9.43, 11.10, 9.65
+SUMMARY resume: 116 comparisons; false (not counting reported ones): 0

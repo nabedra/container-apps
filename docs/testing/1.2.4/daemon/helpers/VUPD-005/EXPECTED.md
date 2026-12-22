@@ -62,3 +62,5 @@ The first tester of this record was cut off. Its clone held outputs of (a), (d),
 A sentence is **not observed**, not true, when a record it rests on is missing: the installed-path SHA-256 at each point of the scenario, at least one sampler line for each of the 4 machines, and the end record of each of the 4 machines.
 
 Reported, not judged: seconds each download took (source log), the largest gap between two requests sent, the moving machine's state at the kill in (f). A daemon start is counted by its `nca daemon started` line (each start also logs `daemon started machine=...`).
+
+Second check: product `573ac3c5`; results under `run2`.

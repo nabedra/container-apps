@@ -1223,7 +1223,9 @@ async fn renewal_and_removal() {
 // key at all). An infrastructure job accepts `capacity.needed`, which the cluster emits once an
 // app has been unplaceable for `capacity_grace` (30 s): an app requiring a machine label no
 // machine has stays pending. Both controllers get roomy machine facts first, and the leader must
-// report them, or the job has no capacity to run on.
+// report them, or the job has no capacity to run on. Since 1.2.2 a responder for
+// `capacity.needed` needs a `MachineScale`, and no event comes at its maximum: the batch declares
+// one with room for a worker.
 async fn responder_attempt_key(cluster: &Cluster, api: &V2) -> String {
     for node in &cluster.nodes {
         let local = &node.node.as_ref().unwrap().local;
@@ -1256,6 +1258,7 @@ async fn responder_attempt_key(cluster: &Cluster, api: &V2) -> String {
         },
     )
     .await;
+    let bounds = json!({"kind": "machine_scale", "spec": {"min": 0, "max": 2}});
     let job = json!({"kind": "job", "spec": {
         "id": "cert-responder", "image": "fixture/cert-responder:1", "on": ["capacity.needed"],
         "reserved_cpu": 0.1, "reserved_memory": 32 * 1024 * 1024, "timeout": 300_000,
@@ -1267,7 +1270,7 @@ async fn responder_attempt_key(cluster: &Cluster, api: &V2) -> String {
         "requires": {"pool": "certificate-responder-test"},
     }});
     v3(api, "POST", "/v3/deploy")
-        .json(json!({"resources": [job, unplaceable]}))
+        .json(json!({"resources": [bounds, job, unplaceable]}))
         .send()
         .await
         .ok();

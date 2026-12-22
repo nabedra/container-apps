@@ -1,0 +1,1562 @@
+[
+ {
+  "counted": true,
+  "detail": "{'m1': '9941a907-10be-47d8-8138-1b9908f7b644', 'm5': '088157c0-22d2-4f16-9072-e68963e52a86'}",
+  "name": "setup: A and B are two clusters",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "[]",
+  "name": "p1 m1 stable rows did not drift",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "[]",
+  "name": "p1 m2 stable rows did not drift",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "[]",
+  "name": "p1 m3 stable rows did not drift",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "[]",
+  "name": "p1 m4 stable rows did not drift",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "[]",
+  "name": "p1 m5 stable rows did not drift",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "[]",
+  "name": "p1 m6 stable rows did not drift",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "{'m1': ['admin_sans', 'advertise', 'block', 'ca.key', 'ca.pem', 'cert.pem', 'cluster_id', 'data_format', 'data_key', 'facts', 'install_id', 'key.pem', 'last_leader', 'machine_id', 'reserve', 'view_pod_cidr', 'voters', 'worker_authorization_lease', 'worker_authorization_roster', 'worker_ca.key', 'worker_ca.pem', 'worker_secret_cache_key'], 'm4': ['admin_sans', 'advertise', 'block', 'ca.pem', 'cert.pem', 'cluster_id', 'data_format', 'facts', 'install_id', 'key.pem', 'last_leader', 'machine_id', 'reserve', 'view_pod_cidr', 'voters', 'worker_authorization_lease', 'worker_authorization_roster', 'worker_ca.pem', 'worker_secret_cache_key']}",
+  "name": "p1 identity rows present",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "{'m1': 1, 'm2': 1, 'm3': 1, 'm4': 1, 'm5': 1, 'm6': 1}",
+  "name": "p1 pods running before (A 4, B 1, restored 1, worker m4 at least 1)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p1 refused: m1 setup --name other --advertise (record)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p1 names the cluster: m1 setup --name other --advertise (record)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p1 refused: m2 join, fresh token of its own cluster (record)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p1 names the cluster: m2 join, fresh token of its own cluster (record)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p1 refused: m2 join, token of the second cluster (record)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p1 names the cluster: m2 join, token of the second cluster (record)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p1 refused: m1 setup --name",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p1 names the cluster: m1 setup --name",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p1 refused: m1 setup --name (the cluster's own name)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p1 names the cluster: m1 setup --name (the cluster's own name)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p1 refused: m1 setup --advertise",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p1 names the cluster: m1 setup --advertise",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p1 refused: m1 setup --admin-san",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p1 names the cluster: m1 setup --admin-san",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p1 refused: m1 setup --pod-cidr",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p1 names the cluster: m1 setup --pod-cidr",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p1 refused: m1 setup --machine-prefix",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p1 names the cluster: m1 setup --machine-prefix",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p1 refused: m1 setup --restore",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p1 names the cluster: m1 setup --restore",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p1 refused: m1 setup --restore with authority and its SHA-256",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p1 names the cluster: m1 setup --restore with authority and its SHA-256",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p1 refused: m1 setup --save-context",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p1 names the cluster: m1 setup --save-context",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p1 refused: m1 setup --reserve-cpu",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p1 names the cluster: m1 setup --reserve-cpu",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p1 refused: m1 setup --reserve-memory",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p1 names the cluster: m1 setup --reserve-memory",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p1 refused: m1 setup --reserve-disk",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p1 names the cluster: m1 setup --reserve-disk",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p1 refused: m1 setup, every option",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p1 names the cluster: m1 setup, every option",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p1 refused: m1 setup, every option with --restore",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p1 names the cluster: m1 setup, every option with --restore",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p1 refused: m1 setup link token --name",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p1 names the cluster: m1 setup link token --name",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 2",
+  "name": "p1 refused: m1 setup --restore-authority without --restore",
+  "ok": true
+ },
+ {
+  "counted": false,
+  "detail": "name in message: False; id in message: False",
+  "name": "p1 names the cluster: m1 setup --restore-authority without --restore",
+  "ok": false
+ },
+ {
+  "counted": true,
+  "detail": "exit 2",
+  "name": "p1 refused: m1 setup --restore-authority-sha256 without --restore",
+  "ok": true
+ },
+ {
+  "counted": false,
+  "detail": "name in message: False; id in message: False",
+  "name": "p1 names the cluster: m1 setup --restore-authority-sha256 without --restore",
+  "ok": false
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p1 refused: m1 join, token of its own cluster",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p1 names the cluster: m1 join, token of its own cluster",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p1 refused: m1 join, token of the second cluster",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p1 names the cluster: m1 join, token of the second cluster",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p1 refused: m2 setup --name --advertise",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p1 names the cluster: m2 setup --name --advertise",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p1 refused: m2 setup link token --name",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p1 names the cluster: m2 setup link token --name",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p1 refused: m3 setup --name --advertise",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p1 names the cluster: m3 setup --name --advertise",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p1 refused: m3 join, token of its own cluster",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p1 names the cluster: m3 join, token of its own cluster",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p1 refused: m4 setup --name --advertise (worker)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p1 names the cluster: m4 setup --name --advertise (worker)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p1 refused: m4 join, own worker token, ingress and options (worker)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p1 names the cluster: m4 join, own worker token, ingress and options (worker)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p1 refused: m4 join, other cluster's worker token, --reserve-memory (worker)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p1 names the cluster: m4 join, other cluster's worker token, --reserve-memory (worker)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p1 refused: m5 setup --name",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p1 names the cluster: m5 setup --name",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p1 refused: m5 join, token of the first cluster",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p1 names the cluster: m5 join, token of the first cluster",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p1 refused: m6 setup --name --advertise (restored)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p1 names the cluster: m6 setup --name --advertise (restored)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p1 refused: m6 join, token of the first cluster (restored)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p1 names the cluster: m6 join, token of the first cluster (restored)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p1 refused: m6 join, token of its own cluster (restored)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p1 names the cluster: m6 join, token of its own cluster (restored)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "9941a907-10be-47d8-8138-1b9908f7b644 -> 9941a907-10be-47d8-8138-1b9908f7b644",
+  "name": "p1 m1 cluster id unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "0000000000000001 -> 0000000000000001",
+  "name": "p1 m1 machine id and address block unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "equal",
+  "name": "p1 m1 identity rows unchanged (21 rows: ids, CA cert and keys, data key, block)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "3 files; equal",
+  "name": "p1 m1 tls/, config.json, overlay.key unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "equal",
+  "name": "p1 m1 data directory names unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "equal",
+  "name": "p1 m1 unit files unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "3 files; equal",
+  "name": "p1 m1 files under /root unchanged (contexts)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "equal",
+  "name": "p1 m1 status and machine list unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "entries 0..75 (76), now up to 80; sha256 838d0a5cc8dd -> 838d0a5cc8dd",
+  "name": "p1 m1 replicated log prefix unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "MainPID 1624->1624, listeners 5->5, processes 1->1",
+  "name": "p1 m1 daemon not restarted, same nca processes, same nca listeners",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "3 containers before, same ids and start times: True",
+  "name": "p1 m1 running containers keep running",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "['bridge', 'host', 'nca', 'none']",
+  "name": "p1 m1 Docker networks unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "9941a907-10be-47d8-8138-1b9908f7b644 -> 9941a907-10be-47d8-8138-1b9908f7b644",
+  "name": "p1 m2 cluster id unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "0000000000000002 -> 0000000000000002",
+  "name": "p1 m2 machine id and address block unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "equal",
+  "name": "p1 m2 identity rows unchanged (21 rows: ids, CA cert and keys, data key, block)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "3 files; equal",
+  "name": "p1 m2 tls/, config.json, overlay.key unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "equal",
+  "name": "p1 m2 data directory names unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "equal",
+  "name": "p1 m2 unit files unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "2 files; equal",
+  "name": "p1 m2 files under /root unchanged (contexts)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "equal",
+  "name": "p1 m2 status and machine list unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "entries 0..75 (76), now up to 81; sha256 838d0a5cc8dd -> 838d0a5cc8dd",
+  "name": "p1 m2 replicated log prefix unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "MainPID 1624->1624, listeners 4->4, processes 1->1",
+  "name": "p1 m2 daemon not restarted, same nca processes, same nca listeners",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "1 containers before, same ids and start times: True",
+  "name": "p1 m2 running containers keep running",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "['bridge', 'host', 'nca', 'none']",
+  "name": "p1 m2 Docker networks unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "9941a907-10be-47d8-8138-1b9908f7b644 -> 9941a907-10be-47d8-8138-1b9908f7b644",
+  "name": "p1 m3 cluster id unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "0000000000000003 -> 0000000000000003",
+  "name": "p1 m3 machine id and address block unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "equal",
+  "name": "p1 m3 identity rows unchanged (21 rows: ids, CA cert and keys, data key, block)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "3 files; equal",
+  "name": "p1 m3 tls/, config.json, overlay.key unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "equal",
+  "name": "p1 m3 data directory names unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "equal",
+  "name": "p1 m3 unit files unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "2 files; equal",
+  "name": "p1 m3 files under /root unchanged (contexts)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "equal",
+  "name": "p1 m3 status and machine list unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "entries 0..75 (76), now up to 81; sha256 838d0a5cc8dd -> 838d0a5cc8dd",
+  "name": "p1 m3 replicated log prefix unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "MainPID 1617->1617, listeners 4->4, processes 1->1",
+  "name": "p1 m3 daemon not restarted, same nca processes, same nca listeners",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "1 containers before, same ids and start times: True",
+  "name": "p1 m3 running containers keep running",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "['bridge', 'host', 'nca', 'none']",
+  "name": "p1 m3 Docker networks unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "9941a907-10be-47d8-8138-1b9908f7b644 -> 9941a907-10be-47d8-8138-1b9908f7b644",
+  "name": "p1 m4 cluster id unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "0000000000000004 -> 0000000000000004",
+  "name": "p1 m4 machine id and address block unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "equal",
+  "name": "p1 m4 identity rows unchanged (18 rows: ids, CA cert and keys, data key, block)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "3 files; equal",
+  "name": "p1 m4 tls/, config.json, overlay.key unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "equal",
+  "name": "p1 m4 data directory names unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "equal",
+  "name": "p1 m4 unit files unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "2 files; equal",
+  "name": "p1 m4 files under /root unchanged (contexts)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "equal",
+  "name": "p1 m4 status and machine list unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "entries None..None (0), now up to None; sha256 e3b0c44298fc -> e3b0c44298fc",
+  "name": "p1 m4 replicated log prefix unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "MainPID 1617->1617, listeners 5->5, processes 1->1",
+  "name": "p1 m4 daemon not restarted, same nca processes, same nca listeners",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "3 containers before, same ids and start times: True",
+  "name": "p1 m4 running containers keep running",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "['bridge', 'host', 'nca', 'none']",
+  "name": "p1 m4 Docker networks unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "088157c0-22d2-4f16-9072-e68963e52a86 -> 088157c0-22d2-4f16-9072-e68963e52a86",
+  "name": "p1 m5 cluster id unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "0000000000000001 -> 0000000000000001",
+  "name": "p1 m5 machine id and address block unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "equal",
+  "name": "p1 m5 identity rows unchanged (21 rows: ids, CA cert and keys, data key, block)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "3 files; equal",
+  "name": "p1 m5 tls/, config.json, overlay.key unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "equal",
+  "name": "p1 m5 data directory names unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "equal",
+  "name": "p1 m5 unit files unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "3 files; equal",
+  "name": "p1 m5 files under /root unchanged (contexts)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "equal",
+  "name": "p1 m5 status and machine list unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "entries 0..36 (37), now up to 39; sha256 ecf6b2481c4c -> ecf6b2481c4c",
+  "name": "p1 m5 replicated log prefix unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "MainPID 1628->1628, listeners 5->5, processes 1->1",
+  "name": "p1 m5 daemon not restarted, same nca processes, same nca listeners",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "3 containers before, same ids and start times: True",
+  "name": "p1 m5 running containers keep running",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "['bridge', 'host', 'nca', 'none']",
+  "name": "p1 m5 Docker networks unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "088157c0-22d2-4f16-9072-e68963e52a86 -> 088157c0-22d2-4f16-9072-e68963e52a86",
+  "name": "p1 m6 cluster id unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "0000000000000002 -> 0000000000000002",
+  "name": "p1 m6 machine id and address block unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "equal",
+  "name": "p1 m6 identity rows unchanged (21 rows: ids, CA cert and keys, data key, block)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "3 files; equal",
+  "name": "p1 m6 tls/, config.json, overlay.key unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "equal",
+  "name": "p1 m6 data directory names unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "equal",
+  "name": "p1 m6 unit files unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "3 files; equal",
+  "name": "p1 m6 files under /root unchanged (contexts)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "equal",
+  "name": "p1 m6 status and machine list unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "entries 7..18 (12), now up to 21; sha256 bda6f462af60 -> bda6f462af60",
+  "name": "p1 m6 replicated log prefix unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "MainPID 1625->1625, listeners 5->5, processes 1->1",
+  "name": "p1 m6 daemon not restarted, same nca processes, same nca listeners",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "3 containers before, same ids and start times: True",
+  "name": "p1 m6 running containers keep running",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "['bridge', 'host', 'nca', 'none']",
+  "name": "p1 m6 Docker networks unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "6 entries; uses_left before [1, 0, None, 0, 1, 0] after [1, 0, None, 0, 1, 0]; expired and gone: []",
+  "name": "p1 token list of m1 unchanged (ids, scope, uses_left, expiry)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "3 entries; uses_left before [None, 1, 1] after [None, 1, 1]; expired and gone: []",
+  "name": "p1 token list of m5 unchanged (ids, scope, uses_left, expiry)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "1 entries; uses_left before [None] after [None]; expired and gone: []",
+  "name": "p1 token list of m6 unchanged (ids, scope, uses_left, expiry)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "[1, 1]",
+  "name": "p1 join token A-controller: uses_left 1 before and after (no use charged)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "[1, 1]",
+  "name": "p1 join token A-worker: uses_left 1 before and after (no use charged)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "[1, 1]",
+  "name": "p1 join token B-controller: uses_left 1 before and after (no use charged)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "[1, 1]",
+  "name": "p1 join token B-worker: uses_left 1 before and after (no use charged)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "[]",
+  "name": "p2 m1 no .db, key, certificate or config drifted",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "[]",
+  "name": "p2 m4 no .db, key, certificate or config drifted",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "[]",
+  "name": "p2 m6 no .db, key, certificate or config drifted",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p2 refused: m1 setup --name --advertise",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p2 names the cluster: m1 setup --name --advertise",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p2 refused: m1 setup --reserve-memory",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p2 names the cluster: m1 setup --reserve-memory",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p2 refused: m1 join, own cluster token (A-controller)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p2 names the cluster: m1 join, own cluster token (A-controller)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p2 refused: m1 join, other cluster token (B-controller)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p2 names the cluster: m1 join, other cluster token (B-controller)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p2 refused: m1 setup --restore with authority",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p2 names the cluster: m1 setup --restore with authority",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p2 refused: m4 setup --name --advertise",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p2 names the cluster: m4 setup --name --advertise",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p2 refused: m4 setup --reserve-memory",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p2 names the cluster: m4 setup --reserve-memory",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p2 refused: m4 join, own cluster token (A-worker)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p2 names the cluster: m4 join, own cluster token (A-worker)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p2 refused: m4 join, other cluster token (B-worker)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p2 names the cluster: m4 join, other cluster token (B-worker)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p2 refused: m6 setup --name --advertise",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p2 names the cluster: m6 setup --name --advertise",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p2 refused: m6 setup --reserve-memory",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p2 names the cluster: m6 setup --reserve-memory",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p2 refused: m6 join, own cluster token (B-controller)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p2 names the cluster: m6 join, own cluster token (B-controller)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p2 refused: m6 join, other cluster token (A-controller)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p2 names the cluster: m6 join, other cluster token (A-controller)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p2 refused: m1 setup link token --name",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p2 names the cluster: m1 setup link token --name",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "9941a907-10be-47d8-8138-1b9908f7b644 -> 9941a907-10be-47d8-8138-1b9908f7b644",
+  "name": "p2 m1 cluster id unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "0000000000000001 -> 0000000000000001",
+  "name": "p2 m1 machine id unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "17 files; equal",
+  "name": "p2 m1 every file of /var/lib/nca, /etc/nca, /root, /run/nca unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "1 units; equal",
+  "name": "p2 m1 unit files unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "{'MainPID': '0', 'NRestarts': '0', 'LoadState': 'loaded', 'ActiveState': 'inactive'} -> {'MainPID': '0', 'NRestarts': '0', 'LoadState': 'loaded', 'ActiveState': 'inactive'}; processes []",
+  "name": "p2 m1 daemon stays as it was, no nca process",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "3 containers, same ids and start times: True",
+  "name": "p2 m1 running containers keep running",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "['bridge', 'host', 'nca', 'none']",
+  "name": "p2 m1 Docker networks unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "9941a907-10be-47d8-8138-1b9908f7b644 -> 9941a907-10be-47d8-8138-1b9908f7b644",
+  "name": "p2 m4 cluster id unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "0000000000000004 -> 0000000000000004",
+  "name": "p2 m4 machine id unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "14 files; equal",
+  "name": "p2 m4 every file of /var/lib/nca, /etc/nca, /root, /run/nca unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "1 units; equal",
+  "name": "p2 m4 unit files unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "{'MainPID': '0', 'NRestarts': '0', 'LoadState': 'loaded', 'ActiveState': 'inactive'} -> {'MainPID': '0', 'NRestarts': '0', 'LoadState': 'loaded', 'ActiveState': 'inactive'}; processes []",
+  "name": "p2 m4 daemon stays as it was, no nca process",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "3 containers, same ids and start times: True",
+  "name": "p2 m4 running containers keep running",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "['bridge', 'host', 'nca', 'none']",
+  "name": "p2 m4 Docker networks unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "088157c0-22d2-4f16-9072-e68963e52a86 -> 088157c0-22d2-4f16-9072-e68963e52a86",
+  "name": "p2 m6 cluster id unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "0000000000000002 -> 0000000000000002",
+  "name": "p2 m6 machine id unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "18 files; equal",
+  "name": "p2 m6 every file of /var/lib/nca, /etc/nca, /root, /run/nca unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "1 units; equal",
+  "name": "p2 m6 unit files unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "{'MainPID': '0', 'NRestarts': '0', 'LoadState': 'loaded', 'ActiveState': 'inactive'} -> {'MainPID': '0', 'NRestarts': '0', 'LoadState': 'loaded', 'ActiveState': 'inactive'}; processes []",
+  "name": "p2 m6 daemon stays as it was, no nca process",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "3 containers, same ids and start times: True",
+  "name": "p2 m6 running containers keep running",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "['bridge', 'host', 'nca', 'none']",
+  "name": "p2 m6 Docker networks unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "",
+  "name": "p2 machines active again after the daemons start",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "[]",
+  "name": "p3 m4 no .db, key, certificate or config drifted",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p3 refused: m4 setup --name --advertise",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p3 names the cluster: m4 setup --name --advertise",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p3 refused: m4 setup --reserve-memory",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p3 names the cluster: m4 setup --reserve-memory",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p3 refused: m4 join, own cluster token (A-worker)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p3 names the cluster: m4 join, own cluster token (A-worker)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p3 refused: m4 join, other cluster token (B-worker)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p3 names the cluster: m4 join, other cluster token (B-worker)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "9941a907-10be-47d8-8138-1b9908f7b644 -> 9941a907-10be-47d8-8138-1b9908f7b644",
+  "name": "p3 m4 cluster id unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "0000000000000004 -> 0000000000000004",
+  "name": "p3 m4 machine id unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "22 files; equal",
+  "name": "p3 m4 every file of /var/lib/nca, /etc/nca, /root, /run/nca unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "1 units; equal",
+  "name": "p3 m4 unit files unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "{'MainPID': '0', 'NRestarts': '0', 'LoadState': 'loaded', 'ActiveState': 'inactive'} -> {'MainPID': '0', 'NRestarts': '0', 'LoadState': 'loaded', 'ActiveState': 'inactive'}; processes []",
+  "name": "p3 m4 daemon stays as it was, no nca process",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "3 containers, same ids and start times: True",
+  "name": "p3 m4 running containers keep running",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "['bridge', 'host', 'nca', 'none']",
+  "name": "p3 m4 Docker networks unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "",
+  "name": "p3 m4 active again after its daemon starts",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "[]",
+  "name": "p4 m2 no .db, key, certificate or config drifted",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "[]",
+  "name": "p4 m5 no .db, key, certificate or config drifted",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p4 refused: m2 setup --name --advertise",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p4 names the cluster: m2 setup --name --advertise",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p4 refused: m2 setup --reserve-memory",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p4 names the cluster: m2 setup --reserve-memory",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p4 refused: m2 join, own cluster token (A-controller)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p4 names the cluster: m2 join, own cluster token (A-controller)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p4 refused: m2 join, other cluster token (B-controller)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p4 names the cluster: m2 join, other cluster token (B-controller)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p4 refused: m5 setup --name --advertise",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p4 names the cluster: m5 setup --name --advertise",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p4 refused: m5 setup --reserve-memory",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p4 names the cluster: m5 setup --reserve-memory",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p4 refused: m5 join, own cluster token (B-controller)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p4 names the cluster: m5 join, own cluster token (B-controller)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "exit 1",
+  "name": "p4 refused: m5 join, other cluster token (A-controller)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "name in message: True; id in message: True",
+  "name": "p4 names the cluster: m5 join, other cluster token (A-controller)",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "9941a907-10be-47d8-8138-1b9908f7b644 -> 9941a907-10be-47d8-8138-1b9908f7b644",
+  "name": "p4 m2 cluster id unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "0000000000000002 -> 0000000000000002",
+  "name": "p4 m2 machine id unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "9 files; equal",
+  "name": "p4 m2 every file of /var/lib/nca, /etc/nca, /root, /run/nca unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "0 units; equal",
+  "name": "p4 m2 unit files unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "{'MainPID': '0', 'NRestarts': '0', 'LoadState': 'not-found', 'ActiveState': 'inactive'} -> {'MainPID': '0', 'NRestarts': '0', 'LoadState': 'not-found', 'ActiveState': 'inactive'}; processes []",
+  "name": "p4 m2 daemon stays as it was, no nca process",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "1 containers, same ids and start times: True",
+  "name": "p4 m2 running containers keep running",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "['bridge', 'host', 'nca', 'none']",
+  "name": "p4 m2 Docker networks unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "088157c0-22d2-4f16-9072-e68963e52a86 -> 088157c0-22d2-4f16-9072-e68963e52a86",
+  "name": "p4 m5 cluster id unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "0000000000000001 -> 0000000000000001",
+  "name": "p4 m5 machine id unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "17 files; equal",
+  "name": "p4 m5 every file of /var/lib/nca, /etc/nca, /root, /run/nca unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "0 units; equal",
+  "name": "p4 m5 unit files unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "{'MainPID': '0', 'NRestarts': '0', 'LoadState': 'not-found', 'ActiveState': 'inactive'} -> {'MainPID': '0', 'NRestarts': '0', 'LoadState': 'not-found', 'ActiveState': 'inactive'}; processes []",
+  "name": "p4 m5 daemon stays as it was, no nca process",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "3 containers, same ids and start times: True",
+  "name": "p4 m5 running containers keep running",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "['bridge', 'host', 'nca', 'none']",
+  "name": "p4 m5 Docker networks unchanged",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "calls 0, checks 0",
+  "name": "the link token's website got no call",
+  "ok": true
+ },
+ {
+  "counted": true,
+  "detail": "[]",
+  "name": "no key or token in the output files",
+  "ok": true
+ }
+]

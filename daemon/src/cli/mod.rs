@@ -390,6 +390,19 @@ fn kv(v: &Value) {
     }
 }
 
+/// [`kv`] of the cluster status, with the voters' addresses as `nca setup` prints one.
+fn cluster_kv(v: &Value) {
+    let mut v = v.clone();
+    if let Some(Value::Object(addresses)) = v.get("voter_addresses") {
+        let lines: Vec<String> = addresses
+            .iter()
+            .map(|(id, address)| format!("{id} at {}", address.as_str().unwrap_or("-")))
+            .collect();
+        v["voter_addresses"] = json!(lines.join(", "));
+    }
+    kv(&v);
+}
+
 /// `--json`: the value; otherwise `human`.
 fn show(g: &Global, v: &Value, human: impl FnOnce(&Value)) {
     if g.json {
@@ -693,6 +706,9 @@ pub async fn status(g: &Global) -> Result<()> {
                 sock.display()
             )));
         }
+        if !crate::install::has_unit() {
+            return Err(setup::no_daemon());
+        }
         return Err(Error::unavailable(format!(
             "the daemon is not running (unit: {unit}); start it with `nca start`"
         )));
@@ -755,7 +771,7 @@ pub async fn status(g: &Global) -> Result<()> {
     match cluster {
         Ok(v) => {
             println!();
-            kv(&v);
+            cluster_kv(&v);
         }
         Err(e) => println!("cluster     {e}"),
     }
@@ -768,6 +784,9 @@ fn systemctl_action(g: &Global, action: &str) -> Result<()> {
         .output()
         .map_err(|e| Error::unavailable(format!("systemctl: {e}")))?;
     if !out.status.success() {
+        if action != "stop" && !crate::install::has_unit() {
+            return Err(setup::no_daemon());
+        }
         return Err(Error::unavailable(format!(
             "systemctl {action} nca: {}",
             String::from_utf8_lossy(&out.stderr).trim()
@@ -842,8 +861,12 @@ pub async fn daemon(_g: &Global, config: Option<std::path::PathBuf>) -> Result<(
     };
     cfg.config_path = path;
     let shared = Arc::new(cfg.clone());
-    let rt: Arc<dyn crate::ContainerRuntime> =
-        Arc::new(crate::docker::Docker::new(cfg.docker_socket.clone()));
+    let docker = Arc::new(crate::docker::Docker::new(cfg.docker_socket.clone()));
+    let rt: Arc<dyn crate::ContainerRuntime> = docker.clone();
+    {
+        let cfg = shared.clone();
+        tokio::spawn(async move { docker.provide_pod_runtime(&cfg).await });
+    }
     let net: Arc<dyn crate::HostNet> = Arc::new(crate::net::LinuxNet::new(shared.clone()));
     let proxy: Arc<dyn crate::Proxy> = Arc::new(crate::proxy::Caddy::new(shared, rt.clone()));
     use tokio::signal::unix::{SignalKind, signal};
@@ -1098,7 +1121,7 @@ pub async fn cluster(g: &Global, c: ClusterCmd) -> Result<()> {
         ClusterCmd::Status => {
             let cl = admin_client(g).await?;
             let v = get(&cl, "/v3/cluster/status").await?;
-            show(g, &v, kv);
+            show(g, &v, cluster_kv);
         }
         ClusterCmd::Resources => {
             let cl = admin_client(g).await?;

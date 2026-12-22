@@ -1,0 +1,4 @@
+m1	0000000000000001	controller	leader	ingress	https://172.31.206.11:7400
+m2	0000000000000002	controller	follower	-	https://172.31.206.12:7400
+m3	0000000000000003	controller	follower	-	https://172.31.206.13:7400
+m4	0000000000000004	worker	-	ingress	https://172.31.206.14:7400

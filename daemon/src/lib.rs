@@ -118,6 +118,17 @@ pub trait ContainerRuntime: Send + Sync + 'static {
     }
     async fn create(&self, spec: &ContainerSpec) -> Result<ContainerId>;
     async fn start(&self, id: &ContainerId) -> Result<()>;
+    /// (1.2.5) The first start of the container `create` just made from `spec`. Returns the
+    /// one that runs: another, if that one could not start for a reason that is not the pod's.
+    async fn start_new(&self, _spec: &ContainerSpec, id: ContainerId) -> Result<ContainerId> {
+        self.start(&id).await?;
+        Ok(id)
+    }
+    /// (1.2.5) Sets the CPU limit of a container created without it ([`labels::CPU_LIMIT`]),
+    /// running or not.
+    async fn limit_cpu(&self, _id: &ContainerId, _milli: u64) -> Result<()> {
+        Ok(())
+    }
     async fn stop(&self, id: &ContainerId, grace: Duration) -> Result<()>;
     async fn remove(&self, id: &ContainerId) -> Result<()>;
     /// Only containers labelled `nca.*`.
@@ -280,11 +291,16 @@ pub async fn check_host(
 /// certificates its routes select (1.2.1).
 #[async_trait]
 pub trait Proxy: Send + Sync + 'static {
+    /// Returns once a new request to each route can reach the pods given.
     async fn load(
         &self,
         routes: &[ResolvedRoute],
         certificates: &[proxy::LoadedCertificate],
     ) -> Result<()>;
+    /// (1.2.5) From when on no request goes to a pod the last `load` no longer gave.
+    fn settled_at(&self) -> tokio::time::Instant {
+        tokio::time::Instant::now()
+    }
     /// (1.2.2) From now on gives each loaded route only its pods outside `unreachable` (the
     /// blocks of machines this machine cannot reach), or all of them when none would be left.
     /// Changes neither the routes `load` was given nor the proxy's config.

@@ -102,3 +102,116 @@ done
 ```
 
 It needs `~/nca127/rel/upd` (`helpers/shared/releases.sh all 12af2d56`). Raw results of this run: `assets/VUPD-005/<scenario>/` (`result.json` holds every figure above).
+
+## Second check
+
+Run on 2026-12-22, 12:09 to 12:35, after the record's fix round (PR #580, ingress). One run of each of the six scenarios and one of the control. No scenario was run twice. Raw results: `assets/VUPD-005/run2/<scenario>/`.
+
+### What ran
+
+- Product: `release/1.2.4` at `573ac3c523a27337ced78e3afb02e4b2fccc8b1b` with the test key.
+- Check: `helpers/VUPD-005/` at `09519edf`. Changes against the first check: the product ref and the output directory in `build.sh`; `UPD`, `MINE`, `export FIX_UPD` and the header comment in `run.sh`; one line in `EXPECTED.md`. `analyze.py`, `in_machine.sh` and `inplace.patch` are unchanged.
+- Binaries (SHA-256), built into `~/nca127/rel/t-u5b/`:
+  - A (1.2.4), scenarios a, d, e, f: `a7b4a428e6ee07f62f436e0ca6b051216f1f01d0cb4b9647c673f564fe204062`
+  - B (1.2.5), the served release: `3b42e311837ad9ae66e322b1a1d8dfbb76001470a72a8be2f0431067584610e3`
+  - A with `integration-faults`, scenarios b, c: `b0d9bf8cf1963d8030866e724620e50e169450a46b3b450fd667650d96291a5f`
+  - Control build (writes in place): `547ce809bca366521e6b3118298ab0ec25c8c8c5b1ad24869e7d6f21f3567a77`
+- The ingress machines (m1, m4) of all seven clusters ran `caddy:2.11.3` (`ingress-containers.txt` in each scenario).
+- Cluster per scenario as in the first check, on `172.31.206.0/24`, prefix `nca-v5`. In all seven, pod `web:0` was on m1 and `web:1` on m2; the first controller to move was m2, the leader m1.
+
+### Tester's reading
+
+| | a | b | c | d | e | f |
+|---|---|---|---|---|---|---|
+| Kill, seconds after the start call | 6.1 | 25.2 | 24.6 | 24.5 | 6.4 | 7.0 |
+| Installed binary after the kill and when back is A or B | A, A | A, A | B, B | B, B | A (stopped), A | A, A |
+| `nca version` when back | exit 0, 1.2.4 | exit 0, 1.2.4 | exit 0, 1.2.5 | exit 0, 1.2.5 | exit 0, 1.2.4 | exit 0, 1.2.4 |
+| Active again, seconds after the kill (bound 120) | 2.4 | 3.6 | 2.5 | 2.7 | 32.0 (2.3 after `docker start`) | 2.2 |
+| All 4 report B, seconds after the start (bound 600) | 109.2 | 104.2 | 101.1 | 101.2 | 135.1 | 101.2 |
+| Ends `idle`, no target | true | true | true | true | true | true |
+| `update.started` / `finished` / `machine_updated` per machine | 1 / 1 / 1 each | 1 / 1 / 1 each | 1 / 1 / 1 each | 1 / 1 / 1 each | 1 / 1 / 1 each | 1 / 1 / 1 each |
+| Requests sent / failed | 1363 / 0 | 1323 / 0 | 1287 / 0 | 1282 / 0 | 1624 / 0 | 1293 / 0 |
+| Slowest request, ms (limit 2000) | 22 | 13 | 12 | 12 | 16 | 12 |
+
+Sentence by sentence against the pass criteria:
+
+1. **One complete binary at the installed path: observed true** in a to f, at every point read, at the end on all 4 machines, and in every content the 0.2 s sampler saw.
+2. **`nca version` runs: observed true** in a to f (table).
+3. **Active again within 2 minutes: observed true** in a to f. In a to d and f the status never showed the machine as anything but `active`, so the figure rests on the journal line. In e it showed `suspect` from 10.1 s to 38.1 s after the start.
+4. **No call after the kill, all 4 report B within 10 minutes: observed true** in a to f. After the kill the harness only read, removed the pause files (b, c) and ran `docker start` (e).
+5. **Status ends `idle` with no target: observed true** in a to f.
+6. **Events: observed true** in a to f. No `update.machine_failed`, no `update.stopped`.
+7. **Zero failed requests: observed true** in a to f (table). The client ran from 12 s before the start to 15 s after the update's end; the longest time between two requests sent was 0.10 s.
+8. **Losing the leader does not lose or repeat the update (f): observed true.** m1 was killed while it led and m2 was updating. m2 led next, its single download of 22.0 s ran through, every machine downloaded the binary once, events as in 6.
+9. **Runs one complete binary and rejoins: observed true** in a to f.
+
+### Where each kill landed
+
+- a: `.nca.new` had 8,126,464 of 44,021,808 bytes; installed A. The old daemon came back after 2.1 s and downloaded again.
+- b: paused before the swap; installed A, `.nca.new` B, running A. The daemon that came back logged `the update stopped before the new version was installed`, then went on to B: one download.
+- c: paused before the restart; installed B, running A. systemd started B, which confirmed.
+- d: the new process was 0.23 s old, running the installed file, `pending.json` present. systemd started B again, which confirmed.
+- e: `docker kill` when `.nca.new` had 8,257,536 of 44,021,808 bytes. The recorded times of the kill and of `docker start` are 29.7 s apart (the record says 30 s; first check 30.4 s).
+- f: see sentence 8.
+
+### Scenario e beside the first check
+
+`assets/VUPD-005/run2/e-slow-requests.txt`, same script (`slow.py`) over both logs.
+
+| | first check (`12af2d56`) | second check (`573ac3c5`) |
+|---|---|---|
+| Requests sent | 1728 | 1624 |
+| Failed | 1 | 0 |
+| Slowest, ms | 2002 | 16 |
+| Took longer than 500 ms | 10 | 0 |
+| Took longer than 1 s | 10 | 0 |
+| 1-minute load at the start call | 11.26 | 3.57 |
+
+What else was seen in e. The ingress machine the client used (m4) logged `the machine does not answer over the overlay; the proxy leaves its pods out` 2.2 s after the recorded kill, and `answers over the overlay again` 1.6 s after the recorded `docker start`. No request sent in those 2.2 s took more than 16 ms. The client does not record which pod answered and no proxy log is kept, so **it was not observed how many requests, if any, were sent to the vanished pod**. A possible reason, inferred from code and not proven: one failed connection takes a pod out for 10 s (`daemon/src/proxy/mod.rs:139` and `:848`), and m2's address still refused a connection at about the kill (m1's journal, 0.2 s before the recorded time), so a first failure could have been immediate instead of a 1 s dial timeout. One run does not show how often the slow path of the first check happens now.
+
+Two texts that do not say the same. The record: the app "kept answering a request every 100 ms throughout with zero failures". `docs/api/v3.md:247`, on a machine that stops answering: "A request sent before that can take 1 or 2 seconds longer, or fail with `502` after three tries."
+
+### The control
+
+Scenario a on the control build. **The check reports it**: sentences 1 and 2 false.
+
+- 5.3 s after the start the daemon was killed with `/usr/local/bin/nca` holding 8,060,928 of 44,021,808 bytes, mode 0600, SHA-256 `9f399500986791313da73c78b1d0cc612a32f8e2d308ece2e9b973b11e63789c`: neither A's, nor B's, nor the control build's.
+- systemd could not start it (`status=203/EXEC`, 76 restarts when observed); `nca version` exit 126; the file was unchanged 150 s after the kill.
+- The machine went `suspect` then `unreachable`; the update stayed `updating` to 1.2.5 with no machine updated. 1754 requests, 0 failed.
+
+### Times and what else ran
+
+Load is the 1-minute average. Before each scenario no compile job ran on the host. The tester held `quiet` from about 12:08 to 12:35. Containers of another session (`nca-bl-cor066-*`, and `nca-bl-cor210-*` until scenario d) and a buildx builder were running; they were left alone.
+
+| | a | b | c | d | e | f | control |
+|---|---|---|---|---|---|---|---|
+| Wait before the cluster (s) | 60 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Load before the cluster | 6.51 | 4.67 | 3.87 | 1.94 | 1.41 | 4.02 | 3.67 |
+| Load at the start call | 3.40 | 5.67 | 4.82 | 1.99 | 3.57 | 3.67 | 3.79 |
+
+The builds ran before the hold and queued behind a build of another agent (`5b6b96b6`).
+
+### Harness
+
+- No harness fault and no rerun. Every kill was on its point, no record missing.
+- `run.sh` and the fixture call `quiet wait` by a fixed path and have no switch for the holder's own hold. The run set `BASH_ENV` to `run2/noquiet.env`, which makes `quiet wait` return at once in the shells of this run only. No script was changed for it.
+- `run2/drive.sh` ran the seven in a row, recorded load, compile jobs and `docker ps` before each, and listed the containers inside each machine before the start call (read only).
+
+### Not covered
+
+As in the first check: no kill of the worker or of a leader that was itself moving; `docker kill` is not a power cut; b and c ran on the fault build; one kill point and one run each; automatic updates off. Also: which pod served each request.
+
+### Run it again
+
+```bash
+H=docs/testing/1.2.4/daemon/helpers/VUPD-005; S=docs/testing/1.2.4/daemon/helpers/shared
+export FIX_UPD=$HOME/nca127/rel/t-u5b FIX_REF=573ac3c5 FIX_PREFIX=nca-v5 FIX_SUBNET=172.31.206
+bash $S/releases.sh build $FIX_UPD/A A && bash $S/releases.sh build $FIX_UPD/B B
+bash $H/build.sh faults && bash $H/build.sh inplace
+git rev-parse $FIX_REF >$FIX_UPD/REF
+bash $S/releases.sh sign $FIX_UPD/A 1.2.4 $FIX_UPD/release-A --updates-from
+bash $S/releases.sh sign $FIX_UPD/B 1.2.5 $FIX_UPD/release-B --updates-from 1.2.4
+for s in a b c d e f control; do
+    bash $H/run.sh $s && python3 -I $H/analyze.py .run/results/$s
+done
+```

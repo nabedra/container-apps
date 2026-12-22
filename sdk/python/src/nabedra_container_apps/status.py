@@ -284,13 +284,18 @@ class ClusterResources:
 @dataclass(frozen=True)
 class ClusterStatus:
     """Logical cluster health. Revision counts committed changes to desired state.
-    Conditional operations use the fetched resource's own version."""
+    Conditional operations use the fetched resource's own version.
+
+    ``voter_addresses`` is where each voting controller is reached (``host:port``), by its
+    machine ID. Other machines join at any of them. It is empty while a cluster that updates
+    itself to 1.2.5 still answers with the version before it."""
 
     id: str
     name: str
     revision: int
     leader_id: str | None
     voter_ids: list[str]
+    voter_addresses: dict[str, str]
     quorum_available: bool
     machine_count: int
     app_count: int
@@ -305,6 +310,7 @@ class ClusterStatus:
             revision=wire.integer("revision"),
             leader_id=wire.opt_text("leader_id"),
             voter_ids=wire.texts("voter_ids"),
+            voter_addresses={} if wire.raw("voter_addresses") is None else wire.text_map("voter_addresses"),
             quorum_available=wire.flag("quorum_available"),
             machine_count=wire.integer("machine_count"),
             app_count=wire.integer("app_count"),

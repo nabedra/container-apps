@@ -1,0 +1,210 @@
+COR-007 check; prefix nca-o3, subnet 172.31.164.0/24; 2026-12-22T13:20:50+0000
+uptime at the start: 13:20:50 up 2 days, 14:04,  1 user,  load average: 9.82, 8.50, 8.62
+binary sha256: 4d443741a6405bb0ef16b69b20d1ba04681b1d8d0b0de53d7dcaa83fdb157c39
+nca version on m1: nca 1.2.5 (admin API v3)
+Docker on m1: 26.1.5+dfsg1
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+unit nca: inactive not-found
+containers: 
+docker networks: bridge host none 
+nft tables: table ip nat;table ip filter;
+links: docker0 eth0@if14982 lo
+before setup: pgrep -x nca exit 1; `nca cluster status` exit 1: error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root?
+OBSERVED S0 true  Docker and the binary, in no cluster, no daemon installed
+sudo on m1: none: the command runs as root without it
+whoami on m1: root; host name: m1
+waiting for load below 8.0: 13:20:51 up 2 days, 14:04,  1 user,  load average: 9.82, 8.50, 8.62
+waiting for load below 8.0: 13:21:21 up 2 days, 14:04,  1 user,  load average: 10.06, 8.68, 8.68
+waiting for load below 8.0: 13:21:51 up 2 days, 14:05,  1 user,  load average: 11.35, 9.12, 8.82
+waiting for load below 8.0: 13:22:21 up 2 days, 14:05,  1 user,  load average: 8.99, 8.75, 8.71
+waiting for load below 8.0: 13:22:51 up 2 days, 14:06,  1 user,  load average: 8.01, 8.53, 8.64
+waiting for load below 8.0: 13:23:21 up 2 days, 14:06,  1 user,  load average: 8.02, 8.43, 8.60
+waiting for load below 8.0: 13:23:51 up 2 days, 14:07,  1 user,  load average: 8.69, 8.59, 8.64
+waiting for load below 8.0: 13:24:21 up 2 days, 14:07,  1 user,  load average: 8.50, 8.56, 8.63
+waiting for load below 8.0: 13:24:51 up 2 days, 14:08,  1 user,  load average: 10.35, 8.99, 8.77
+waiting for load below 8.0: 13:25:21 up 2 days, 14:08,  1 user,  load average: 11.34, 9.41, 8.92
+waiting for load below 8.0: 13:25:51 up 2 days, 14:09,  1 user,  load average: 10.49, 9.40, 8.94
+waiting for load below 8.0: 13:26:21 up 2 days, 14:09,  1 user,  load average: 9.46, 9.25, 8.90
+waiting for load below 8.0: 13:26:51 up 2 days, 14:10,  1 user,  load average: 10.37, 9.41, 8.96
+waiting for load below 8.0: 13:27:21 up 2 days, 14:10,  1 user,  load average: 10.43, 9.48, 9.00
+waiting for load below 8.0: 13:27:51 up 2 days, 14:11,  1 user,  load average: 8.12, 9.05, 8.87
+load gate: below 8.0; 13:28:21 up 2 days, 14:11,  1 user,  load average: 7.82, 8.90, 8.82
+other containers of the fixture running during setup: ['nca-o3-fw']
+m1's addresses before setup: ['10.210.0.1', '127.0.0.1', '172.31.164.11', '::1']
+m1's routes before setup: default via 172.31.164.2 dev eth0  | 10.210.0.0/24 dev docker0 proto kernel scope link src 10.210.0.1 linkdown  | 172.31.164.0/24 dev eth0 proto kernel scope link src 172.31.164.11
+== nca setup --name prod --advertise 172.31.164.11:7400   (13:28:28 up 2 days, 14:11,  1 user,  load average: 9.87, 9.31, 8.96)
+exit 0 after 3.38 s
+--- stdout
+cluster         prod (id 6c9921ce-b1a6-4b8b-b6f4-5ff31d8d33e0)
+machine         0000000000000001 at 172.31.164.11:7400
+ca fingerprint  967e9078dbc8aafaec3288c88823de1e4e9e6524de580cf96d012fd3d99869bd
+api key         <admin key>
+api key         <admin key>
+--- stderr
+
+---
+parsed: cluster id 6c9921ce-b1a6-4b8b-b6f4-5ff31d8d33e0, machine 0000000000000001, ca fingerprint 967e9078dbc8aafaec3288c88823de1e4e9e6524de580cf96d012fd3d99869bd; key occurrences: stdout 2, stderr 0; `nca_v1.` in stdout 2
+cluster status --json (finished 3.51 s after T0): {
+  "app_count": 0,
+  "id": "6c9921ce-b1a6-4b8b-b6f4-5ff31d8d33e0",
+  "leader_id": null,
+  "machine_count": 1,
+  "name": "prod",
+  "pod_count": 0,
+  "quorum_available": true,
+  "revision": 0,
+  "voter_ids": [
+    "0000000000000001"
+  ]
+}
+machine get --json (finished 3.63 s after T0): {"address": "172.31.164.11:7400", "architecture": "amd64", "cloud": null, "daemon_version": "1.2.5", "id": "0000000000000001", "idle_since": null, "ingress": true, "instance_id": null, "instance_type": null, "labels": {"ingress": "true"}, "last_seen": 1797946111949, "raft_role": "leader", "role": "controller", "state": "active", "zone": null}
+cluster status, plain (finished 3.74 s after T0):
+app_count         0
+id                6c9921ce-b1a6-4b8b-b6f4-5ff31d8d33e0
+leader_id         -
+machine_count     1
+name              prod
+pod_count         0
+quorum_available  true
+revision          0
+voter_ids         ["0000000000000001"]
+capture stopped 12.3 s after T0; m1's addresses now: ['10.210.0.1', '100.64.0.1', '127.0.0.1', '172.31.164.11', '::1']
+client container, Cluster(url, api_key=key).status() (finished 14.38 s after T0, exit 0): {"name": "prod", "id": "6c9921ce-b1a6-4b8b-b6f4-5ff31d8d33e0", "leader": null, "voters": ["0000000000000001"], "machines": 1, "apps": 0, "pods": 0, "endpoint": "https://172.31.164.11:7400"} 
+capture: 176 packets on all interfaces, the marker sent on lo 1.0 s before T0; out of eth0 counted as contact: 3; not counted: {'arp-router 172.31.164.2': 1, 'cloud-metadata 169.254.169.254': 2}; unparsed on eth0: 0; DNS names asked of the local resolver: []
+  contact: 1797946109.499815 eth0  Out ARP, Request who-has 172.31.164.99 tell 172.31.164.11, length 28
+  contact: 1797946110.529005 eth0  Out ARP, Request who-has 172.31.164.99 tell 172.31.164.11, length 28
+  contact: 1797946111.552989 eth0  Out ARP, Request who-has 172.31.164.99 tell 172.31.164.11, length 28
+OBSERVED S1 true  exit 0 and a new cluster whose id the status shows :: exit 0, printed id 6c9921ce-b1a6-4b8b-b6f4-5ff31d8d33e0, status id 6c9921ce-b1a6-4b8b-b6f4-5ff31d8d33e0
+OBSERVED S2 FALSE exactly one voter, equal to the leader and to this machine :: voters ['0000000000000001'], leader None, machine 0000000000000001
+OBSERVED S7 FALSE name prod, one voter equal to the leader, 1 machine, 0 apps, 0 pods, within 30 s :: name 'prod', voters ['0000000000000001'], leader None, machines 1, apps 0, pods 0, plain output shows prod True, at 3.51 s
+OBSERVED S4 true  the machine's record is active and reachable (state active, last_seen set) :: state 'active', last_seen 1797946111949, address 172.31.164.11:7400, role controller, raft_role leader, ingress True
+OBSERVED S8 true  `nca machine get` showed it within 30 s :: at 3.63 s
+OBSERVED S9 true  Cluster(url, api_key=key).status() from the client container, over TLS, within 30 s :: {'name': 'prod', 'id': '6c9921ce-b1a6-4b8b-b6f4-5ff31d8d33e0', 'leader': None, 'voters': ['0000000000000001'], 'machines': 1, 'apps': 0, 'pods': 0, 'endpoint': 'https://172.31.164.11:7400'} at 14.38 s
+OBSERVED S13 FALSE setup contacted no other machine (nothing left eth0 for another address) :: 3 packets counted, targets ['172.31.164.99']; 0 unparsed; 176 packets captured over 12.3 s
+OBSERVED S14 true  setup succeeded with no other container running but the router :: running besides m1: ['nca-o3-fw']
+names in the identity table of local.db (values not read): ['admin_sans', 'advertise', 'block', 'ca.key', 'ca.pem', 'cert.pem', 'cluster_id', 'data_format', 'data_key', 'facts', 'install_id', 'key.pem', 'last_leader', 'machine_id', 'reserve', 'view_pod_cidr', 'voters', 'worker_authorization_lease', 'worker_authorization_roster', 'worker_ca.key', 'worker_ca.pem', 'worker_secret_cache_key']
+CA fingerprints: printed 967e9078dbc8aafaec3288c88823de1e4e9e6524de580cf96d012fd3d99869bd, of ca.pem on disk 967e9078dbc8aafaec3288c88823de1e4e9e6524de580cf96d012fd3d99869bd, of the CA in the key 967e9078dbc8aafaec3288c88823de1e4e9e6524de580cf96d012fd3d99869bd
+OBSERVED S3 true  the cluster CA and keys exist, and the printed fingerprint is that CA's :: missing names []; fingerprints equal True
+token list --json: {
+  "items": [
+    {
+      "bootstrap": null,
+      "expires_at": null,
+      "id": "120d0e651c8a",
+      "scope": "admin",
+      "uses_left": null,
+      "value": null
+    }
+  ],
+  "next_page_token": null
+}
+GET /v3/info with the key: {"api_version": 3, "cluster_id": "6c9921ce-b1a6-4b8b-b6f4-5ff31d8d33e0", "cluster_name": "prod", "daemon_version": "1.2.5", "machine_id": "0000000000000001", "scope": "admin"}
+the key: 3 parts, prefix 'nca_v1', 1111 characters, metadata fields ['ca_certificate', 'cluster_id', 'token_id', 'version']
+OBSERVED S5 true  one admin API key, a self-contained nca_v1 credential :: 1 API keys listed, scopes ['admin'], /v3/info scope 'admin', metadata cluster id equals printed True
+waiting for load below 8.0: 13:28:44 up 2 days, 14:12,  1 user,  load average: 9.93, 9.36, 8.98
+waiting for load below 8.0: 13:29:14 up 2 days, 14:12,  1 user,  load average: 10.47, 9.53, 9.05
+waiting for load below 8.0: 13:29:44 up 2 days, 14:13,  1 user,  load average: 12.82, 10.17, 9.28
+waiting for load below 8.0: 13:30:14 up 2 days, 14:13,  1 user,  load average: 10.92, 9.98, 9.24
+waiting for load below 8.0: 13:30:44 up 2 days, 14:14,  1 user,  load average: 12.82, 10.47, 9.43
+waiting for load below 8.0: 13:31:14 up 2 days, 14:14,  1 user,  load average: 15.38, 11.31, 9.74
+waiting for load below 8.0: 13:31:44 up 2 days, 14:15,  1 user,  load average: 14.00, 11.36, 9.81
+waiting for load below 8.0: 13:32:14 up 2 days, 14:15,  1 user,  load average: 20.52, 13.15, 10.45
+waiting for load below 8.0: 13:32:44 up 2 days, 14:16,  1 user,  load average: 16.44, 12.88, 10.45
+waiting for load below 8.0: 13:33:14 up 2 days, 14:16,  1 user,  load average: 13.91, 12.59, 10.43
+waiting for load below 8.0: 13:33:44 up 2 days, 14:17,  1 user,  load average: 16.13, 13.28, 10.73
+waiting for load below 8.0: 13:34:14 up 2 days, 14:17,  1 user,  load average: 15.33, 13.41, 10.86
+waiting for load below 8.0: 13:34:44 up 2 days, 14:18,  1 user,  load average: 14.09, 13.33, 10.91
+waiting for load below 8.0: 13:35:14 up 2 days, 14:18,  1 user,  load average: 11.27, 12.70, 10.78
+waiting for load below 8.0: 13:35:44 up 2 days, 14:19,  1 user,  load average: 18.44, 14.23, 11.34
+waiting for load below 8.0: 13:36:14 up 2 days, 14:19,  1 user,  load average: 28.96, 17.21, 12.43
+waiting for load below 8.0: 13:36:44 up 2 days, 14:20,  1 user,  load average: 21.87, 16.66, 12.40
+waiting for load below 8.0: 13:37:14 up 2 days, 14:20,  1 user,  load average: 18.49, 16.44, 12.47
+waiting for load below 8.0: 13:37:44 up 2 days, 14:21,  1 user,  load average: 20.18, 16.93, 12.76
+waiting for load below 8.0: 13:38:14 up 2 days, 14:21,  1 user,  load average: 24.36, 18.30, 13.35
+waiting for load below 8.0: 13:38:44 up 2 days, 14:22,  1 user,  load average: 19.12, 17.60, 13.27
+waiting for load below 8.0: 13:39:14 up 2 days, 14:22,  1 user,  load average: 15.86, 16.98, 13.20
+waiting for load below 8.0: 13:39:44 up 2 days, 14:23,  1 user,  load average: 15.72, 16.85, 13.28
+waiting for load below 8.0: 13:40:14 up 2 days, 14:23,  1 user,  load average: 17.29, 17.13, 13.49
+waiting for load below 8.0: 13:40:44 up 2 days, 14:24,  1 user,  load average: 15.37, 16.68, 13.45
+waiting for load below 8.0: 13:41:14 up 2 days, 14:24,  1 user,  load average: 18.69, 17.39, 13.79
+waiting for load below 8.0: 13:41:44 up 2 days, 14:25,  1 user,  load average: 26.60, 19.37, 14.57
+waiting for load below 8.0: 13:42:14 up 2 days, 14:25,  1 user,  load average: 23.95, 19.47, 14.76
+waiting for load below 8.0: 13:42:44 up 2 days, 14:26,  1 user,  load average: 20.50, 19.06, 14.77
+waiting for load below 8.0: 13:43:14 up 2 days, 14:26,  1 user,  load average: 20.62, 19.21, 14.96
+waiting for load below 8.0: 13:43:44 up 2 days, 14:27,  1 user,  load average: 26.12, 20.66, 15.57
+waiting for load below 8.0: 13:44:14 up 2 days, 14:27,  1 user,  load average: 30.71, 22.21, 16.25
+waiting for load below 8.0: 13:44:44 up 2 days, 14:28,  1 user,  load average: 27.31, 22.32, 16.48
+waiting for load below 8.0: 13:45:14 up 2 days, 14:28,  1 user,  load average: 25.71, 22.35, 16.68
+waiting for load below 8.0: 13:45:44 up 2 days, 14:29,  1 user,  load average: 26.41, 22.97, 17.07
+waiting for load below 8.0: 13:46:14 up 2 days, 14:29,  1 user,  load average: 22.10, 22.27, 17.02
+waiting for load below 8.0: 13:46:44 up 2 days, 14:30,  1 user,  load average: 17.92, 21.26, 16.86
+waiting for load below 8.0: 13:47:14 up 2 days, 14:30,  1 user,  load average: 19.63, 21.26, 16.99
+waiting for load below 8.0: 13:47:44 up 2 days, 14:31,  1 user,  load average: 23.90, 22.10, 17.40
+waiting for load below 8.0: 13:48:14 up 2 days, 14:31,  1 user,  load average: 23.67, 22.20, 17.59
+waiting for load below 8.0: 13:48:44 up 2 days, 14:32,  1 user,  load average: 24.66, 22.53, 17.84
+waiting for load below 8.0: 13:49:14 up 2 days, 14:32,  1 user,  load average: 23.54, 22.49, 17.98
+waiting for load below 8.0: 13:49:44 up 2 days, 14:33,  1 user,  load average: 24.75, 22.89, 18.26
+waiting for load below 8.0: 13:50:14 up 2 days, 14:33,  2 users,  load average: 28.27, 23.87, 18.73
+waiting for load below 8.0: 13:50:44 up 2 days, 14:34,  2 users,  load average: 31.18, 25.08, 19.30
+waiting for load below 8.0: 13:51:14 up 2 days, 14:34,  2 users,  load average: 25.09, 24.25, 19.21
+waiting for load below 8.0: 13:51:44 up 2 days, 14:35,  2 users,  load average: 22.82, 23.76, 19.21
+waiting for load below 8.0: 13:52:14 up 2 days, 14:35,  2 users,  load average: 23.09, 23.73, 19.34
+waiting for load below 8.0: 13:52:44 up 2 days, 14:36,  2 users,  load average: 19.05, 22.75, 19.16
+waiting for load below 8.0: 13:53:14 up 2 days, 14:36,  2 users,  load average: 22.34, 23.12, 19.40
+waiting for load below 8.0: 13:53:44 up 2 days, 14:37,  2 users,  load average: 22.35, 23.05, 19.49
+waiting for load below 8.0: 13:54:14 up 2 days, 14:37,  2 users,  load average: 25.86, 23.84, 19.87
+waiting for load below 8.0: 13:54:44 up 2 days, 14:38,  2 users,  load average: 31.66, 25.30, 20.47
+waiting for load below 8.0: 13:55:14 up 2 days, 14:38,  2 users,  load average: 38.47, 27.63, 21.40
+waiting for load below 8.0: 13:55:44 up 2 days, 14:39,  2 users,  load average: 36.11, 27.90, 21.68
+waiting for load below 8.0: 13:56:14 up 2 days, 14:39,  2 users,  load average: 40.79, 29.72, 22.48
+waiting for load below 8.0: 13:56:44 up 2 days, 14:40,  2 users,  load average: 29.99, 28.26, 22.23
+waiting for load below 8.0: 13:57:14 up 2 days, 14:40,  2 users,  load average: 21.40, 26.34, 21.78
+waiting for load below 8.0: 13:57:44 up 2 days, 14:41,  2 users,  load average: 18.68, 25.16, 21.53
+waiting for load below 8.0: 13:58:14 up 2 days, 14:41,  2 users,  load average: 18.10, 24.39, 21.39
+load gate: NOT below (ran anyway) 8.0; 13:58:44 up 2 days, 14:42,  2 users,  load average: 18.72, 23.91, 21.32
+== deploy a one-pod app from the client container (13:58:44 up 2 days, 14:42,  2 users,  load average: 18.72, 23.91, 21.32)
+deploy: exit 0; {"apps_has_deploy": false, "deployment": "d-1", "revision": 1, "action": "created", "answered": 0.6, "ready_after": 7.21, "pods": [{"id": "web:0:94", "machine": "0000000000000001", "state": "ready", "ready": true, "addresses": ["100.64.0.2"]}], "app_count": 1, "pod_count": 1} 
+docker ps on m1:
+nca-web-main-0-g1 172.31.164.29:5000/live/busybox Up 1 second
+nca-caddy caddy:2.11.3 Up 30 minutes
+nca-caddy-dns coredns/coredns:1.13.1 Up 30 minutes
+GET http://172.31.164.11/ with Host web.test from the client: 200 ok one 
+OBSERVED S10 true  deploying a one-pod app returns a deployment with a revision :: id d-1, revision 1, action created, answered after 0.6 s
+OBSERVED S11 true  its one pod is ready on this machine within 60 s :: ready after 7.21 s, pods [('web:0:94', '0000000000000001', 'ready')], its containers in docker ps: ['nca-web-main-0-g1 172.31.164.29:5000/live/busybox Up 1 second']
+OBSERVED S12 FALSE `cluster.apps.deploy` exists as the specification writes it :: hasattr(cluster.apps, 'deploy') = False; deployed with cluster.deploy(app)
+== the key afterwards
+nca status: exit 0, 454 bytes of stdout, shows the key: False
+nca status --json: exit 0, 711 bytes of stdout, shows the key: False
+nca cluster status: exit 0, 240 bytes of stdout, shows the key: False
+nca cluster status --json: exit 0, 238 bytes of stdout, shows the key: False
+nca machines: exit 0, 225 bytes of stdout, shows the key: False
+nca machines --json: exit 0, 1222 bytes of stdout, shows the key: False
+nca machine get 0000000000000001: exit 0, 650 bytes of stdout, shows the key: False
+nca context list: exit 0, 297 bytes of stdout, shows the key: False
+nca context list --json: exit 0, 440 bytes of stdout, shows the key: False
+nca token list: exit 0, 72 bytes of stdout, shows the key: False
+nca apps: exit 0, 163 bytes of stdout, shows the key: False
+nca setup: exit 0, 76 bytes of stdout, shows the key: False
+  this machine is in cluster "prod" (id 6c9921ce-b1a6-4b8b-b6f4-5ff31d8d33e0) 
+nca setup --json: exit 0, 334 bytes of stdout, shows the key: False
+  {
+  "api_version": 3,
+  "cluster_id": "6c9921ce-b1a6-4b8b-b6f4-5ff31d8d33e0",
+  "cluster_name": "prod",
+  "initialised": true,
+  "leader": "0000000000000001",
+  "leader_addr": "172.31.164.11:7400",
+  "machine": "0000000000000001",
+  "role": "voter",
+  "version": "1.2.5",
+  "view_age_ms": 3863,
+  "vi 
+files under /etc/nca, /var/lib/nca, /run/nca with the key: []; journal 933838 bytes, holds the key: False; files of /root /etc /var/log /var/tmp /tmp /home with the key: ['/root/.config/nca/contexts.json']; 600 root /root/.config/nca/contexts.json
+OBSERVED S6 FALSE the key was printed once :: setup stdout 2, stderr 0; later commands showing it []; data files []; journal False; other files ['/root/.config/nca/contexts.json']
+units afterwards: active enabled /etc/systemd/system/nca.service
+daemon journal, warnings and errors:
+uptime at the end: 13:58:58 up 2 days, 14:42,  2 users,  load average: 21.22, 24.21, 21.46
+observed false: ['S2', 'S7', 'S13', 'S12', 'S6']

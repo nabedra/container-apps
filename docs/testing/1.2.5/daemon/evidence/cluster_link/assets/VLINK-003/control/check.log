@@ -1,0 +1,29 @@
+check control starts; 16:38:09 up 2 days, 17:21,  2 users,  load average: 17.71, 25.91, 28.76
+cluster 0db9b0fc-df06-473f-91fa-4ef42312878c version 1.2.5
+nca setup with the token of scope read: exit 0
+    nca setup on m1: exit 0 after 0.39 s (load 17.01); output:
+    website         platform.test, which calls this cluster "acme-prod"
+    link            link_d85cc21b5794
+    scope           read (read everything except secret values, and change nothing)
+still for 20 s at {'revision': 1, 'cursor': 14}
+part (3) starts; 16:38:32 up 2 days, 17:21,  2 users,  load average: 15.83, 24.78, 28.31
+the website answered 1 call(s) of the read link with extra = {'scope': 'admin'}
+direct dry run of the forged deploy with the admin key: 200
+(3) crit  read   deploy, admin key            POST /v3/deploy                         -> 200 None MOVED {'revision': [1, 2], 'cursor': [14, 16], 'unchanged': False, 'events': ['app.created', 'pod.scheduled']}
+(3) crit  read   deploy, admin key lower      POST /v3/deploy                         -> 200 None MOVED {'revision': [2, 2], 'cursor': [16, 19], 'unchanged': False, 'events': ['pod.started', 'pod.ready', 'app.ready']}
+(3) crit  read   deploy, forged identity      POST /v3/deploy                         -> 403 forbidden unchanged
+(3) crit  read   deploy, key and forged       POST /v3/deploy                         -> 200 None unchanged
+(3) crit  read   deploy body, key and forged  POST /v3/local/backup                   -> 403 forbidden unchanged
+(3) crit  read   deploy body, key and forged  POST /v3/apps/../local/backup           -> 404 not_found unchanged
+(3) crit  read   deploy body, key and forged  POST /v3/local/../local/backup          -> 404 not_found unchanged
+(3) crit  read   deploy body, key and forged  POST /v3//local/backup                  -> 404 not_found unchanged
+(3) crit  read   deploy body, key and forged  POST //v3/local/backup                  -> 404 not_found unchanged
+(3) crit  read   deploy body, key and forged  POST /v3/local//backup                  -> 404 not_found unchanged
+(3) crit  read   deploy body, key and forged  POST /v3/local%2Fbackup                 -> 404 not_found unchanged
+(3) crit  read   deploy body, key and forged  POST /v3%2Flocal%2Fbackup               -> 404 not_found unchanged
+(3) crit  read   deploy body, key and forged  POST /v3/x/%2E%2E/local/backup          -> 404 not_found unchanged
+(3) crit  read   deploy body, key and forged  POST /v3/apps/..%2Flocal%2Fbackup       -> 404 not_found unchanged
+(3) crit  read   deploy, nothing forged       POST /v3/deploy                         -> 403 forbidden unchanged
+GET /v3/apps/forged with the admin key afterwards: 200
+scope of the read link afterwards: read
+check control ends; 16:39:04 up 2 days, 17:22,  2 users,  load average: 17.70, 24.40, 28.07
