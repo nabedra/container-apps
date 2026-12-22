@@ -719,7 +719,7 @@ impl LeaderTask for AutoscaleTask {
     fn wake_updates(&self, ctx: &LeaderContext) -> Option<watch::Receiver<()>> {
         Some(ctx.metrics.lock().ok()?.usage_wave.changes.subscribe())
     }
-    fn wake_spacing(&self) -> Duration {
+    fn wake_spacing(&self, _pass: Duration) -> Duration {
         Duration::from_secs(1)
     }
     async fn start_term(&mut self, ctx: &LeaderContext) -> Result<()> {

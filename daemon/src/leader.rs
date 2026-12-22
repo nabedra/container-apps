@@ -22,8 +22,10 @@ use std::time::Duration;
 /// Entries a task keeps in flight at once (OpenRaft batches them into few log writes).
 const PROPOSE_CONCURRENCY: usize = 8;
 
-/// Bound the extra work from bursts of status and allocation changes. A task may still
-/// wake on its ordinary timer even while another committed wake is being coalesced.
+/// Bound the extra work from bursts of status and allocation changes: the first change starts
+/// a pass at once, the ones that arrive during a pass and four times its length after it share
+/// the next, which starts at most this long after it. A task may still wake on its ordinary
+/// timer even while another committed wake is being coalesced.
 const COMMITTED_WAKE_SPACING: Duration = Duration::from_millis(50);
 
 /// Shared by every leader task during one term.
@@ -151,8 +153,9 @@ pub trait LeaderTask: Send {
         self.wake_on_commit()
             .map(|wake| ctx.state.dispatch_changes(wake))
     }
-    fn wake_spacing(&self) -> Duration {
-        COMMITTED_WAKE_SPACING
+    /// Least time from the end of a pass that took `pass` to the next early one.
+    fn wake_spacing(&self, pass: Duration) -> Duration {
+        (pass * 4).min(COMMITTED_WAKE_SPACING)
     }
     async fn tick_on_wake(&mut self, ctx: &LeaderContext) -> Result<()> {
         self.tick(ctx).await
@@ -361,6 +364,7 @@ async fn run_task(ctx: LeaderContext, mut task: Box<dyn LeaderTask>) {
             timer.tick().await;
             false
         };
+        let began = tokio::time::Instant::now();
         let result = if early {
             task.tick_on_wake(&ctx).await
         } else {
@@ -369,7 +373,8 @@ async fn run_task(ctx: LeaderContext, mut task: Box<dyn LeaderTask>) {
         if let Err(e) = result {
             tracing::warn!(task = name, term = ctx.term, "leader task pass failed: {e}");
         }
-        eligible = tokio::time::Instant::now() + task.wake_spacing();
+        let ended = tokio::time::Instant::now();
+        eligible = ended + task.wake_spacing(ended - began);
     }
 }
 

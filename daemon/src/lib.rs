@@ -291,11 +291,16 @@ pub async fn check_host(
 /// certificates its routes select (1.2.1).
 #[async_trait]
 pub trait Proxy: Send + Sync + 'static {
+    /// Returns once a new request to each route can reach the pods given.
     async fn load(
         &self,
         routes: &[ResolvedRoute],
         certificates: &[proxy::LoadedCertificate],
     ) -> Result<()>;
+    /// (1.2.5) From when on no request goes to a pod the last `load` no longer gave.
+    fn settled_at(&self) -> tokio::time::Instant {
+        tokio::time::Instant::now()
+    }
     /// (1.2.2) From now on gives each loaded route only its pods outside `unreachable` (the
     /// blocks of machines this machine cannot reach), or all of them when none would be left.
     /// Changes neither the routes `load` was given nor the proxy's config.
