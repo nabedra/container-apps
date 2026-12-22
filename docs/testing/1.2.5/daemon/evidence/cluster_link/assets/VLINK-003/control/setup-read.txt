@@ -1,0 +1,4 @@
+nca setup on m1: exit 0 after 0.39 s (load 17.01); output:
+website         platform.test, which calls this cluster "acme-prod"
+link            link_d85cc21b5794
+scope           read (read everything except secret values, and change nothing)
