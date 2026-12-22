@@ -50,15 +50,12 @@ pub fn reconcile_with(snap: &ClusterSnapshot, inputs: &RolloutInputs, now: Milli
     let ready_in_pod = rollout::ready_counts(&model);
     let mut out = Vec::new();
     // OneCopyPerStatefulOrdinal: per stateful pod, at most one ordinal is between its old
-    // and new copy. Pods with an instance already in transition release nothing more.
-    let mut in_place_busy: BTreeSet<(&str, &str)> = BTreeSet::new();
-    for p in model.all_pods() {
-        let (app, pod) = (p.app, p.pod.name.as_str());
-        if p.stateful && (0..p.replicas).any(|n| model.in_transition(&InstanceId::new(app, pod, n)))
-        {
-            in_place_busy.insert((app, pod));
-        }
-    }
+    // and new copy.
+    let in_place: BTreeSet<InstanceId> = model
+        .all_pods()
+        .filter(|p| p.stateful)
+        .filter_map(|p| rollout::plan_stateful_update(&model, p, inputs))
+        .collect();
     for (&instance, rows) in &model.rows {
         // A job attempt (`app/<job>.<run>/<attempt>`) is no pod instance, so it is never
         // "desired": its allocation is driven by the job pass (`jobs::job_pass`, `stop_pass`,
@@ -123,9 +120,9 @@ pub fn reconcile_with(snap: &ClusterSnapshot, inputs: &RolloutInputs, now: Milli
                 // drain that ended mid-move leaves two kept copies of it, and one goes.
                 rollout::retire_outdated(&model, rows, r, g, ready, inputs, now)
                     || rollout::retire_duplicate(&model, rows, r)
-            } else if let (true, Some(g)) = (outdated, current) {
+            } else if outdated {
                 // In place, one at a time: no other ordinal of the pod is in transition.
-                rollout::plan_stateful_update(&mut in_place_busy, instance, g, inputs)
+                in_place.contains(instance)
             } else {
                 // Two kept copies of one generation (a drain that ended while it moved the
                 // slot; `drain::finish_drain` retires the extra one itself): one goes.

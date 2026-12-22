@@ -1378,6 +1378,7 @@ fn delete_released(ctx: &Ctx<'_>, a: &AllocationRecord) -> Result<()> {
     super::idle_episodes::after_release(ctx, a.machine)?;
     super::volume_receipts::retire(ctx, a)?;
     super::rollout::pod_event(ctx, event_type::POD_STOPPED, a)?;
+    super::rollout::old_copy_removed(ctx, a)?;
     super::cell_events::allocation_removed(ctx, a.machine)?;
     if a.state == AllocationState::Active && a.status == CommittedStatus::Ready {
         super::route_receipts::target_changed(ctx, &a.instance.app, &a.instance.pod)?;

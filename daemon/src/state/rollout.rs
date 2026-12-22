@@ -132,20 +132,50 @@ pub fn detail_key(a: &AllocationRecord) -> DetailKey {
     (a.instance.clone(), a.generation, a.allocated_at)
 }
 
-/// Marks a replacement while old allocations of this routed pod are still present.
+/// `state_meta`: the generation that replaces the removed old copy of a slot.
+fn replaced_by_key(instance: &InstanceId) -> String {
+    format!("replaced_by/{instance}")
+}
+
+/// Hook of `alloc::delete_released`: a slot with a persistent volume loses its old copy before
+/// its replacement is placed, so [`hold_traffic`] learns from here that the next copy is one,
+/// also in the last slot of a rollout, when no other old copy is left.
+pub(crate) fn old_copy_removed(ctx: &Ctx<'_>, old: &AllocationRecord) -> crate::Result<()> {
+    let i = &old.instance;
+    let Some((pod, current)) = db::get_typed::<Pod>(ctx.c, Kind::Pod, &i.app, &i.pod)? else {
+        return Ok(());
+    };
+    // A stopped app has no rollout: its slots start again together, without a hold.
+    let stopped = pod.stopped
+        || db::get_typed::<App>(ctx.c, Kind::App, "", &i.app)?.is_none_or(|(app, _)| app.stopped);
+    if !stopped
+        && old.generation < current
+        && pod.replicas >= 2
+        && i.ordinal < pod.replicas
+        && super::alloc::is_stateful(ctx.c, &i.app, &pod)?
+    {
+        db::meta_set(ctx.c, &replaced_by_key(i), db::i(current))?;
+    }
+    Ok(())
+}
+
+/// Marks a replacement in a rollout of this routed pod: old allocations of it are still
+/// present, or this slot's own was just removed ([`old_copy_removed`]).
 /// The hold then belongs to the new allocation, even if those old copies disappear.
 pub(crate) fn hold_traffic(
     ctx: &Ctx<'_>,
     instance: &InstanceId,
     generation: u64,
 ) -> crate::Result<()> {
+    let replaced_by = replaced_by_key(instance);
     ctx.c.execute(
         "INSERT INTO rollout_traffic_hold (instance, generation, allocated_at)
          SELECT ?1, ?2, ?3
          WHERE (EXISTS (SELECT 1 FROM allocation
                         WHERE instance >= ?4 AND instance < ?5 AND generation < ?2)
                 OR EXISTS (SELECT 1 FROM rollout_traffic_hold
-                           WHERE instance >= ?4 AND instance < ?5 AND generation = ?2))
+                           WHERE instance >= ?4 AND instance < ?5 AND generation = ?2)
+                OR EXISTS (SELECT 1 FROM state_meta WHERE key = ?8 AND value = ?2))
          AND EXISTS (SELECT 1 FROM resource
                      WHERE kind = 'route'
                        AND (app = ?6 OR (app = '' AND json_extract(spec, '$.app') = ?6))
@@ -158,8 +188,11 @@ pub(crate) fn hold_traffic(
             format!("{}/{}0", instance.app, instance.pod),
             instance.app,
             format!("{}:", instance.pod),
+            replaced_by,
         ],
     )?;
+    ctx.c
+        .execute("DELETE FROM state_meta WHERE key = ?1", [replaced_by])?;
     Ok(())
 }
 
