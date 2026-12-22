@@ -27,7 +27,6 @@ use crate::types::*;
 use crate::{Error, ErrorCode, Result};
 use openraft::async_runtime::watch::WatchReceiver;
 use openraft::error::{ClientWriteError, RaftError};
-use openraft::raft::ClientWriteResponse;
 use openraft::{BasicNode, ChangeMembers, ReadPolicy};
 use std::collections::{BTreeMap, BTreeSet};
 use std::net::SocketAddr;
@@ -2120,7 +2119,7 @@ impl RaftHandle {
     /// Inbound peer RPC (`POST /peer/v1/raft`), from an authenticated cluster certificate.
     /// The body is one JSON envelope (append, vote, snapshot), as in the sibling.
     pub async fn handle_rpc(&self, from: MachineId, body: bytes::Bytes) -> Result<bytes::Bytes> {
-        use openraft::vote::{RaftLeaderId, RaftVote};
+        use openraft::vote::RaftLeaderId;
         let env: net::Envelope =
             serde_json::from_slice(&body).map_err(|_| Error::invalid("malformed raft envelope"))?;
         drop(body);
@@ -2505,13 +2504,6 @@ fn core_stopped(i: &RaftInner, why: &str) {
     tracing::error!(error = %why, "the raft core stopped; this node stops");
     i.leader_tx.send_replace(None);
     i.failed_tx.send_replace(true);
-}
-
-#[allow(unused)]
-fn _assert_send(h: &RaftHandle) {
-    fn is_send<T: Send>(_: T) {}
-    is_send(h.propose(Command::ExpireIdempotency, None));
-    let _: Option<ClientWriteResponse<TypeConfig>> = None;
 }
 
 #[cfg(test)]

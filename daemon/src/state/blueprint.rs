@@ -8,9 +8,9 @@
 //! `secrets`, or the version of a secret its app references (rule "Secrets"). Each new
 //! generation pins the secret versions current in `apply` (`pinned_secret`).
 
+use super::ResourceRow;
 use super::apply::{Ctx, violates};
 use super::db;
-use super::{ResourceRow, StateReader};
 use crate::error::{Error, Result};
 use crate::types::*;
 use rusqlite::{Connection, params};

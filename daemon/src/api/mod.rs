@@ -28,8 +28,6 @@ pub mod v2;
 
 use crate::Result;
 use crate::types::*;
-use hyper::body::Body as _;
-use std::future::Future as _;
 use std::sync::Arc;
 
 /// Everything a handler may need. Fields that exist only on voters are `Option`.

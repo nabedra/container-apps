@@ -161,7 +161,7 @@ pub trait LeaderTask: Send {
         self.tick(ctx).await
     }
     /// Called once when a term starts, before the first tick. Reset in-memory timers here.
-    async fn start_term(&mut self, ctx: &LeaderContext) -> Result<()> {
+    async fn start_term(&mut self, _ctx: &LeaderContext) -> Result<()> {
         Ok(())
     }
     /// One pass. An error is logged and the task ticks again next period.
@@ -179,7 +179,7 @@ fn c1_leader_tasks() -> Vec<Box<dyn LeaderTask>> {
 
 /// Every leader task. Owners add theirs inside their region. Called once per term, so every
 /// task starts with empty memory.
-pub fn leader_tasks(cfg: &crate::NodeConfig) -> Vec<Box<dyn LeaderTask>> {
+pub fn leader_tasks() -> Vec<Box<dyn LeaderTask>> {
     let mut tasks: Vec<Box<dyn LeaderTask>> = Vec::new();
     tasks.extend(c1_leader_tasks());
     // A: extend here (voter management: crate::cluster::VoterTask)
@@ -328,7 +328,7 @@ pub async fn run(
 /// pass never delays another task. Aborting this future drops the set, which aborts them all.
 async fn run_term(ctx: LeaderContext) {
     let mut set = tokio::task::JoinSet::new();
-    for task in leader_tasks(&ctx.cfg) {
+    for task in leader_tasks() {
         set.spawn(run_task(ctx.clone(), task));
     }
     while let Some(res) = set.join_next().await {

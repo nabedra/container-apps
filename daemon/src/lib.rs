@@ -14,9 +14,6 @@
 //!   [`Proxy`].
 //! - [`api`] serves the admin and peer APIs; [`cli`] is its client.
 
-// Scaffold: most items are declared before they are used. Remove once modules are filled.
-#![allow(dead_code, unused)]
-
 pub mod api;
 pub mod auth;
 pub mod certificates;

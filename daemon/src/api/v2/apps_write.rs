@@ -1,7 +1,7 @@
 //! Owner: P2 (P9: metrics_push). Apps: list, get, put, remove, actions and history (v2.md §11.2).
 
 use super::deploy::{propose, read_barrier};
-use super::{Req, unavailable, voter};
+use super::{Req, voter};
 use crate::api::http::{self, ApiResult};
 use crate::api::pagination::Pagination;
 use crate::error::Error;

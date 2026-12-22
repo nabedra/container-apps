@@ -1,22 +1,20 @@
 //! Owner: P6 (P9: cluster_metrics, metrics). Machines, resources and drains (v2.md §11.4).
 //! `invite` is P1's; `cluster_metrics` and `metrics` are P9's stubs.
 
-use super::{Req, unavailable, voter};
+use super::{Req, voter};
 use crate::api::http::{self, ApiResult};
 use crate::api::pagination::Pagination;
 use crate::error::Error;
-use crate::state::StateReader;
 use crate::state::drain::{
-    COMPLETED, DrainEpisode, FAILED, REASON_CANCELLED, REASON_TIMEOUT, REASON_UNSAFE, RUNNING,
+    COMPLETED, DrainEpisode, REASON_CANCELLED, REASON_TIMEOUT, REASON_UNSAFE, RUNNING,
 };
 use crate::state::machines::MachineResources;
 use crate::types::{
-    AllocationRecord, AllocationState, Command, CommittedStatus, IdempotencyKey, Labels, MachineId,
-    MachineRecord, Millis, OperationalState, Outcome, now_ms,
+    Command, IdempotencyKey, Labels, MachineId, MachineRecord, Millis, OperationalState, Outcome,
+    now_ms,
 };
 use crate::v2::wire;
 use axum::http::StatusCode;
-use std::collections::BTreeMap;
 
 // ───────────────────────────── helpers ─────────────────────────────
 

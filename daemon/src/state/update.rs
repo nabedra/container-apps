@@ -31,7 +31,6 @@ pub const ID: &str = "updates";
 
 const UPDATING: &str = "updating";
 const STOPPED: &str = "stopped";
-const FAILED: &str = "failed";
 
 /// The target of the update that is running or stopped.
 #[derive(Clone, Debug)]

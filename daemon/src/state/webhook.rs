@@ -4,7 +4,7 @@ use super::{StateReader, apply::Ctx, blueprint, db};
 use crate::error::{Error, Result};
 use crate::types::*;
 use rusqlite::{Connection, OptionalExtension, params};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 const PROTOCOL_KEY: &str = "webhook_protocol";
 const FENCE_KEY: &str = "webhook_term";

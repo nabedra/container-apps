@@ -8,40 +8,6 @@ use super::http;
 use crate::error::Error;
 use axum::body::{Body, Bytes};
 use axum::http::{HeaderMap, Method, Request, Response, header};
-#[cfg(feature = "integration-faults")]
-use std::sync::atomic::{AtomicUsize, Ordering};
-
-#[cfg(feature = "integration-faults")]
-static RELAY_DELAY_TARGET: std::sync::Mutex<Option<std::net::SocketAddr>> =
-    std::sync::Mutex::new(None);
-#[cfg(feature = "integration-faults")]
-static DELAYED_RELAYS: AtomicUsize = AtomicUsize::new(0);
-
-/// Arm the SCA-007 negative control on the current sticky destination for one member.
-#[cfg(feature = "integration-faults")]
-pub fn fixture_delay_voter_relay(
-    raft: &crate::raft::RaftHandle,
-    voters: &[std::net::SocketAddr],
-) -> std::net::SocketAddr {
-    let target = fixture_voter_relay_target(raft, voters);
-    *RELAY_DELAY_TARGET.lock().unwrap() = Some(target);
-    DELAYED_RELAYS.store(0, Ordering::Relaxed);
-    target
-}
-
-#[cfg(feature = "integration-faults")]
-pub fn fixture_voter_relay_target(
-    raft: &crate::raft::RaftHandle,
-    voters: &[std::net::SocketAddr],
-) -> std::net::SocketAddr {
-    raft.admin_relays(voters.to_vec()).unwrap()[0]
-}
-
-#[cfg(feature = "integration-faults")]
-pub fn fixture_end_voter_relay_delay() -> usize {
-    *RELAY_DELAY_TARGET.lock().unwrap() = None;
-    DELAYED_RELAYS.load(Ordering::Relaxed)
-}
 
 /// Voters a member may relay to: `local.db` identity key `voters`, JSON list of addresses.
 pub(crate) fn voter_addrs(ctx: &ApiContext) -> Vec<std::net::SocketAddr> {
@@ -93,14 +59,6 @@ pub(crate) async fn relay_to_voter_as(
     let mut last = Error::unavailable("no voter reachable");
     for (i, &addr) in voters.iter().take(tries).enumerate() {
         let next = voters[(i + 1) % voters.len()];
-        #[cfg(feature = "integration-faults")]
-        {
-            let delay = *RELAY_DELAY_TARGET.lock().unwrap() == Some(addr);
-            if delay {
-                DELAYED_RELAYS.fetch_add(1, Ordering::Relaxed);
-                tokio::time::sleep(std::time::Duration::from_secs(2)).await;
-            }
-        }
         let pq = parts
             .uri
             .path_and_query()
