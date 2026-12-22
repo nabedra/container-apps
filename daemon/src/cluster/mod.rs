@@ -1996,7 +1996,7 @@ fn end_lost_cron_runs(tx: &rusqlite::Transaction<'_>, now: Millis) -> Result<()>
         let subject_app = (app != "_crons").then(|| app.clone());
         let data = crate::events::with_subject(
             serde_json::json!({
-                "run_id": run, "cron_id": cron_id, "attempt": attempt,
+                "run_id": run, "job_id": cron_id, "attempt": attempt,
                 "exit_code": null, "message": RUN_LOST_IN_RESTORE,
             }),
             subject_app.as_deref(),
