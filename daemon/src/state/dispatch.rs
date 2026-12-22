@@ -186,6 +186,9 @@ impl DispatchChanges {
             (Command::RecordStatus { .. } | Command::PromoteRolloutPod { .. }, _) => {
                 &[Reconciliation]
             }
+            // An answered volume no longer holds its pod back: a pod with no machine is a
+            // shortage from this entry on (`volumes_v2::volume_waits`).
+            (Command::AnswerVolumeRequest { .. }, _) => &[Placement],
             // 1.2.3: a raised or removed quota may let pending pods and runs be placed.
             (Command::SetQuota { .. } | Command::RemoveQuota { .. }, _) => &[Placement, Jobs],
             (
