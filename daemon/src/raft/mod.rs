@@ -525,18 +525,28 @@ impl RaftHandle {
                 {
                     return Err(Error::conflict("cluster webhook protocol is inactive"));
                 }
-                // 1.2.5: an older daemon can neither apply nor store these (`state::links`).
+                _ => {}
+            }
+        }
+        // An older daemon can neither apply nor store these commands (`state::links`).
+        let newer: std::collections::BTreeSet<(&str, &str)> = proposal_commands(&entry.command)?
+            .iter()
+            .filter_map(|command| match command {
                 Command::PutLink { .. }
                 | Command::SetLinkState { .. }
-                | Command::RemoveLink { .. } => {
-                    if let Some(old) = self.inner.store.reader().links_unknown_to()? {
-                        return Err(Error::unavailable(format!(
-                            "a machine of this cluster runs nca {old}, which does not know \
-                             cluster links; try again when every machine is updated"
-                        )));
-                    }
+                | Command::RemoveLink { .. } => Some((crate::state::links::SINCE, "cluster links")),
+                Command::AllocateSurge { .. } | Command::ReplaceSlot { .. } => {
+                    Some((crate::state::SURGE_SINCE, "this rollout command"))
                 }
-                _ => {}
+                _ => None,
+            })
+            .collect();
+        for (since, what) in newer {
+            if let Some(old) = self.inner.store.reader().older_daemon(since)? {
+                return Err(Error::unavailable(format!(
+                    "a machine of this cluster runs nca {old}, which does not know {what}; try \
+                     again when every machine is updated"
+                )));
             }
         }
         // G09_QuorumPreserved at the leave itself: wherever it was asked (the voter's own

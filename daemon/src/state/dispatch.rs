@@ -192,9 +192,28 @@ impl DispatchChanges {
         command: &Command,
         response: &Response,
     ) {
+        if !matches!(
+            response,
+            Err(_) | Ok(Outcome::Ignored | Outcome::Replayed { .. })
+        ) {
+            self.include_command(c, index, command, response);
+            // Once for the entry: a batch may stop many pods.
+            if let Err(error) = self.include_stop_gates(c, index) {
+                tracing::debug!(%error, "cannot prioritize stop gate view builds");
+            }
+        }
+    }
+
+    fn include_command(
+        &mut self,
+        c: &Connection,
+        index: LogIndex,
+        command: &Command,
+        response: &Response,
+    ) {
         let Ok(outcome) = response else { return };
         if let Command::InfrastructureAction { command, .. } = command {
-            return self.include(c, index, command, response);
+            return self.include_command(c, index, command, response);
         }
         if matches!(outcome, Outcome::Ignored | Outcome::Replayed { .. }) {
             return;
@@ -204,7 +223,7 @@ impl DispatchChanges {
         let wakes: &[DispatchWake] = match (command, outcome) {
             (Command::Batch { commands }, Outcome::Batch { results }) => {
                 for (command, response) in commands.iter().zip(results) {
-                    self.include(c, index, command, response);
+                    self.include_command(c, index, command, response);
                 }
                 return;
             }
@@ -297,13 +316,18 @@ impl DispatchChanges {
                 self.removed.insert(*id);
             }
             // Only the machine the pod was placed on: it starts the pod from this view.
-            Command::Allocate { machine, .. } => {
+            Command::Allocate { machine, .. } | Command::AllocateSurge { machine, .. } => {
                 self.wake_machine(*machine, index, 1);
             }
             Command::Release {
                 instance,
                 generation,
                 confirmed: false,
+                ..
+            }
+            | Command::ReplaceSlot {
+                instance,
+                generation,
                 ..
             } => match stopping_machine(c, instance, *generation, index) {
                 Ok(Some(machine)) => {
@@ -341,9 +365,6 @@ impl DispatchChanges {
                 self.endpoints.insert(app, (index, routed));
             }
             _ => {}
-        }
-        if let Err(error) = self.include_stop_gates(c, index) {
-            tracing::debug!(%error, "cannot prioritize stop gate view builds");
         }
     }
 

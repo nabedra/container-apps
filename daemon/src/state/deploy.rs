@@ -365,10 +365,9 @@ fn stopped_flag(row: &ResourceRow) -> bool {
 
 /// `AppStatus.pending_pods`: the pods of the app's current generation `generation` that are
 /// wanted now and have no allocation. A slot with no allocation at all is wanted now. A slot
-/// that still runs only an older generation is replaced by the rollout one surge pod at a time
-/// (plans/1.1.0/cluster/app.md "Rollouts" 1, the scheduler's `AtMostOneSurge`), so the slots
-/// waiting for their replacement add one pending pod while no surge is under way, and none
-/// while one is; a stateful slot is replaced in place (stop, then start) and waits for its old
+/// that still runs only an older generation waits for the rollout's replacement, which is placed
+/// when there is room, so the slots waiting for one add one pending pod while no replacement is
+/// under way, and none while one is; a stateful slot is replaced in place (stop, then start) and waits for its old
 /// copy to be gone, after which it has no allocation and counts like any empty slot.
 pub(super) fn pending_pods(
     allocs: &[AllocationRecord],

@@ -45,8 +45,6 @@ pub struct LeaderContext {
     pub contact: Arc<ContactTracker>,
     /// Usage and custom metrics fed by status reports and `metrics_push` (autoscaler input).
     pub metrics: Arc<std::sync::Mutex<crate::scaling::Metrics>>,
-    /// (C) Tag-to-digest resolution for the scheduler (G22).
-    pub resolver: Arc<dyn crate::scheduler::DigestResolver>,
     /// (1.2.5) This daemon's own admin API, once it is up: what a cluster link's requests go
     /// through (`link`).
     pub api: ApiSlot,
@@ -175,7 +173,7 @@ fn c1_leader_tasks() -> Vec<Box<dyn LeaderTask>> {
     vec![
         Box::new(crate::reconciler::UnreachableTask::default()),
         Box::new(crate::reconciler::ReconcilerTask::default()),
-        Box::new(crate::scheduler::SchedulerTask::default()),
+        Box::new(crate::scheduler::SchedulerTask),
     ]
 }
 
@@ -274,7 +272,6 @@ pub async fn run(
     local: crate::local::LocalHandle,
     contact: Arc<ContactTracker>,
     metrics: Arc<std::sync::Mutex<crate::scaling::Metrics>>,
-    resolver: Arc<dyn crate::scheduler::DigestResolver>,
     api: ApiSlot,
     mut shutdown: tokio::sync::watch::Receiver<bool>,
 ) {
@@ -307,7 +304,6 @@ pub async fn run(
                     local: local.clone(),
                     contact: contact.clone(),
                     metrics: metrics.clone(),
-                    resolver: resolver.clone(),
                     api: api.clone(),
                 };
                 tracing::info!(term, "became leader; starting leader tasks");
