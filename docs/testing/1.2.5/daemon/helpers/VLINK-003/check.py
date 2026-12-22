@@ -629,7 +629,7 @@ def prepare():
         adm("DELETE", f"/v3/apps/{target}")
         found = until(f"the retained volume of {target}",
                       lambda: adm("GET", f"/v3/volumes?state=retained&app_id={target}")["items"])
-        W["volumes"][side] = found[0]["id"]
+        W["volumes"][side] = found[0]["volume_id"]
 
     adm("POST", "/v3/jobs/report/runs")
     W["done_run"] = until("a finished run", lambda: adm("GET", "/v3/runs?job_id=report&state=succeeded")["items"])[0]["id"]
@@ -662,7 +662,7 @@ def inventory():
         ("secrets", "/v3/secrets", ("name", "version")), ("tokens", "/v3/tokens", ("id", "scope", "state")),
         ("links", "/v3/links", ("id", "scope")), ("certificates", "/v3/certificates", ("id",)),
         ("webhooks", "/v3/webhooks", ("id", "version")), ("quotas", "/v3/quotas", ("key", "value", "pods")),
-        ("volumes", "/v3/volumes", ("id", "state")), ("machines", "/v3/machines", ("id", "role", "state", "labels")),
+        ("volumes", "/v3/volumes", ("volume_id", "state")), ("machines", "/v3/machines", ("id", "role", "state", "labels")),
     ]:
         items = [i for i in adm("GET", path)["items"] if i.get("id") not in W.get("made_here", ())]
         keep[label] = sorted((json.dumps({f: i.get(f) for f in fields}, sort_keys=True) for i in items))
