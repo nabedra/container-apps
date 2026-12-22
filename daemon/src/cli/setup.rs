@@ -38,12 +38,9 @@ impl Found {
         // From here on the command reads and changes what only root may.
         install::require_root()?;
         // When this can't be read, the daemon that is started next knows it.
-        let cluster = install::node_config()
-            .ok()
-            .and_then(|cfg| enrolled_on_disk(&cfg.data_dir).ok().flatten());
         Ok(Found {
             daemon: false,
-            cluster,
+            cluster: cluster_on_disk(),
         })
     }
 
@@ -84,6 +81,25 @@ fn status_cluster(status: &Value) -> Option<String> {
     }
     let id = str_of(status, "/cluster_id")?.parse().ok()?;
     Some(cluster_label(str_of(status, "/cluster_name"), id))
+}
+
+/// The cluster this machine is in, as far as its files can be read.
+fn cluster_on_disk() -> Option<String> {
+    let cfg = install::node_config().ok()?;
+    enrolled_on_disk(&cfg.data_dir).ok().flatten()
+}
+
+/// The answer of a command that needs the daemon's unit on a machine that has none.
+pub(super) fn no_daemon() -> Error {
+    Error::unavailable(match cluster_on_disk() {
+        Some(cluster) => format!(
+            "the daemon is not running: it was uninstalled, and this machine is still in \
+             {cluster}; `nca setup` without options puts it back"
+        ),
+        None => "the daemon is not running: this machine has none; `nca setup` installs it and \
+                 starts a cluster, `nca join` installs it and joins one"
+            .into(),
+    })
 }
 
 /// The cluster `data_dir/local.db` says this machine is enrolled in; `None` when there is no
@@ -254,13 +270,22 @@ pub async fn setup(g: &Global, token: Option<String>, a: SetupArgs) -> Result<()
     let token = token.as_deref().map(Given::read).transpose()?;
     let found = Found::look().await?;
     if found.cluster.is_some() && a == SetupArgs::default() {
-        let (cluster, status) = resume(&found).await?;
+        let (cluster, status, did) = resume(&found).await?;
+        let here = format!("this machine is in {cluster}{did}");
         let Some(token) = token else {
-            done(g, format!("this machine is in {cluster}"), &status);
+            done(g, here, &status);
             return Ok(());
         };
-        let link = token.link(!found.daemon).await?;
-        show(g, &link, |link| token.print(link));
+        let link = token.link(!found.daemon).await.map_err(|mut why| {
+            why.message.push_str(did);
+            why
+        })?;
+        show(g, &link, |link| {
+            if !did.is_empty() {
+                println!("{here}");
+            }
+            token.print(link)
+        });
         return Ok(());
     }
     found.refuse(init_refused)?;
@@ -270,13 +295,24 @@ pub async fn setup(g: &Global, token: Option<String>, a: SetupArgs) -> Result<()
 /// IDM-001: nothing changes on a machine whose daemon runs. The unit is written only when it is
 /// missing: an update may be replacing the binary and restarting the daemon right now, and it
 /// counts on the unit as it is.
-/// Which cluster it is, and the answer of `GET /v3/local/status`.
-async fn resume(found: &Found) -> Result<(String, Value)> {
-    if !install::has_unit() {
-        install::install_async(false).await?;
-    } else if !found.daemon {
-        install::start()?;
-    }
+/// Which cluster it is, the answer of `GET /v3/local/status`, and what was done to the daemon,
+/// to put behind a message (empty: nothing).
+async fn resume(found: &Found) -> Result<(String, Value, &'static str)> {
+    let did = match (install::has_unit(), found.daemon) {
+        (true, true) => "",
+        (true, false) => {
+            install::start()?;
+            "; the daemon was not running and has been started"
+        }
+        (false, running) => {
+            install::install_async(false).await?;
+            if running {
+                "; the unit of the daemon was missing and has been written again"
+            } else {
+                "; the daemon was missing and has been installed again and started"
+            }
+        }
+    };
     if !found.daemon {
         wait_for_daemon(MEMBER_START).await?;
     }
@@ -284,7 +320,7 @@ async fn resume(found: &Found) -> Result<(String, Value)> {
     let cluster = status_cluster(&status).ok_or_else(|| {
         Error::conflict("this machine is no longer in a cluster; see `nca status`")
     })?;
-    Ok((cluster, status))
+    Ok((cluster, status, did))
 }
 
 // ───────────────────────────── the link ─────────────────────────────
