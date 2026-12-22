@@ -30,6 +30,9 @@
 //! :443. `Route.https = true` gets a certificate from ACME, `"internal"` from Caddy's local
 //! CA.
 //!
+//! A pod that a connection or a request just failed on is passed over for [`FAIL_DURATION`]
+//! while the route has another pod ([`proxy_route`]).
+//!
 //! (1.2.2) Every route has an error route: a request its proxy answers `503` (the route has
 //! no ready pod) asks this machine's wake listener (`machine::wake`) first, and is proxied to
 //! the pod once the listener says one is ready. Caddy counts requests per host, which the
@@ -47,7 +50,13 @@ use std::time::Duration;
 use tokio::time::Instant;
 
 /// The Caddy image, pinned by tag. Changing it recreates the container.
-pub const CADDY_IMAGE: &str = "caddy:2.10.2";
+///
+/// 2.11.2 is the first version that remembers the failures of a dynamic upstream between tries
+/// and requests ([`proxy_route`] needs it), and the first that keeps a request's body for the
+/// next try when a connection fails. From 2.11.4 on, Caddy drops every request header with an
+/// underscore in its name, and from 2.11.6 on it cuts a body that pauses for a minute: read both
+/// against the apps behind the ingress before going further.
+pub const CADDY_IMAGE: &str = "caddy:2.11.3";
 /// The container's name; it carries label `nca.op = proxy` and no allocation.
 pub const CONTAINER_NAME: &str = "nca-caddy";
 /// Label value of `nca.op` on the Caddy container.
@@ -124,6 +133,10 @@ const LOAD_ATTEMPTS: u32 = 5;
 const LOAD_RETRY: Duration = Duration::from_secs(1);
 /// How long Caddy waits for an upstream's TCP handshake before it tries another upstream.
 const UPSTREAM_DIAL_TIMEOUT: &str = "1s";
+/// How long a pod is passed over after a connection or a request to it failed. It covers the
+/// time until the pods of a machine that died leave the resolver's answer (about 3.6 s,
+/// `machine::reach`).
+const FAIL_DURATION: &str = "10s";
 
 pub struct Caddy {
     pub cfg: Arc<crate::NodeConfig>,
@@ -809,21 +822,52 @@ fn upstream_proxy(r: &ResolvedRoute, resolver: SocketAddr, load_balancing: Value
     })
 }
 
+/// The route of `r`: a proxy to its ready pods that passes over a pod that just failed, and a
+/// second one for when that leaves none.
+///
+/// An ingress can list a pod that is gone: its machine died, or the hosting machine already
+/// removed the container and this one's view lags. A SYN to that address gets no answer until
+/// ARP gives up (about 3 s, Caddy's default dial timeout), so a short dial timeout turns it into
+/// a dial error, which `retries` sends to another pod. One failure makes the passive health
+/// check pass over the pod for [`FAIL_DURATION`], for the retry of that request and for the
+/// requests after it: round robin alone gives the retry the same pod again whenever another
+/// request took the turn in between. The pods of a machine that stops answering then leave the
+/// resolver's answer (`machine::reach`).
+///
+/// When every pod of the route failed that recently (the only pod of an app closed one
+/// connection, say), the first proxy has none to choose. The failures are a preference, not the
+/// cluster's word on which pods are ready, so the second proxy, without the health check, tries
+/// the pods anyway, on this machine alone (the wake listener needs the daemon). It gets a
+/// request that reached no pod, whose body is then unread, and a `GET` that failed on one, which
+/// Caddy retries in any case; any other request that may have reached a pod is not sent again.
+/// With no ready pod at all it answers the same `503`, which goes on to [`wake_route`].
 fn proxy_route(r: &ResolvedRoute, resolver: SocketAddr) -> Value {
-    // An ingress whose view lags can still list a pod whose container the hosting machine
-    // already removed; a SYN to that vanished address gets no answer until ARP gives up
-    // (about 3 s, Caddy's default dial timeout). A short dial timeout turns it into a dial
-    // error, which `retries` sends to another upstream. The passive health check skips an
-    // upstream after 2 failures in 10 s, but Caddy keeps the failures of a dynamic upstream
-    // only while a request holds it (each try looks the upstreams up and lets them go when it
-    // ends), so it helps only while requests overlap. The pods of a machine that stops
-    // answering are left out of the resolver's answer instead (`machine::reach`).
-    let mut handle = upstream_proxy(
-        r,
-        resolver,
-        json!({"selection_policy": {"policy": "round_robin"}, "retries": 2}),
-    );
-    handle["health_checks"] = json!({"passive": {"fail_duration": "10s", "max_fails": 2}});
+    let round_robin =
+        |retries: u32| json!({"selection_policy": {"policy": "round_robin"}, "retries": retries});
+    let mut first = upstream_proxy(r, resolver, round_robin(2));
+    first["health_checks"] = json!({"passive": {"fail_duration": FAIL_DURATION, "max_fails": 1}});
+    // One retry: with the first proxy's try, an app of one pod gets three tries in all.
+    let any = upstream_proxy(r, resolver, round_robin(1));
+    let handle = json!({
+        "handler": "subroute",
+        "routes": [{"handle": [first]}],
+        "errors": {"routes": [{
+            "match": [
+                // Caddy's text for no upstream to choose, and Go's for a failed connection.
+                {"vars_regexp": {"{http.error.message}": {"pattern": "^(?:no upstreams available|dial )"}}},
+                {"method": ["GET"], "vars": {"{http.error.status_code}": ["502", "504"]}},
+            ],
+            "handle": [any],
+        }, {
+            // Any other error stays one: without this, a subroute's unmatched error ends as an
+            // empty `200`.
+            "handle": [{
+                "handler": "error",
+                "status_code": "{http.error.status_code}",
+                "error": "{http.error.message}",
+            }],
+        }]},
+    });
     json!({"match": [Value::Object(route_matcher(r))], "handle": [handle], "terminal": true})
 }
 
@@ -841,10 +885,9 @@ const WAKE_RESPONSE_TIMEOUT: &str = "35s";
 /// `Retry-After: 5`) is the client's answer. A request to a route with a ready pod never
 /// reaches this route.
 ///
-/// The second proxy is a named route reached with `invoke`: Caddy 2.10 counts the handlers of
-/// named routes in its per-host metrics but not those of error routes, and a woken request
-/// held open must show in `caddy_http_requests_in_flight` to keep its app awake
-/// (`machine::route_activity`).
+/// The second proxy is a named route reached with `invoke`: Caddy counts named routes in its
+/// per-host metrics but not error routes, and a woken request held open must show in
+/// `caddy_http_requests_in_flight` to keep its app awake (`machine::route_activity`).
 fn wake_route(
     r: &ResolvedRoute,
     resolver: SocketAddr,
@@ -1092,10 +1135,15 @@ fn render_with<T>(
 
     let mut apps = serde_json::Map::new();
     // (1.2.2) Per-host request counters: each ingress daemon reads them to report when the
-    // apps of each route domain last had a request (`machine::route_activity`).
+    // apps of each route domain last had a request (`machine::route_activity`). Without
+    // `observe_catchall_hosts`, Caddy counts a `Host` with a port under `_other`, and an app
+    // whose clients send one would look idle and go to sleep.
     apps.insert(
         "http".into(),
-        json!({"metrics": {"per_host": true}, "servers": servers}),
+        json!({
+            "metrics": {"per_host": true, "observe_catchall_hosts": true},
+            "servers": servers,
+        }),
     );
     if stored.is_empty() {
         // 1.2.0.
