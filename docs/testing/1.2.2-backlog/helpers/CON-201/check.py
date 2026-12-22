@@ -82,6 +82,22 @@ def patient(fn, what="read"):
             time.sleep(0.5)
 
 
+STALE = []    # reads of R that answered an older value than a write already acknowledged: (what, entry, read, R)
+
+
+def reading_r(read, revision, what, entry):
+    """A client's read of R before it writes. The status and the app of a voter that could not ask the leader in time
+    may be older than an acknowledged write; the client then reads again for up to 30 s, and each such read is kept."""
+    end = time.monotonic() + 30
+    while True:
+        value = patient(read)
+        if value >= revision or time.monotonic() >= end:
+            return value
+        STALE.append((what, entry, value, revision))
+        print(f"stale read: {what} through {entry} answered {value}, R is {revision}", flush=True)
+        time.sleep(0.2)
+
+
 def say(*args):
     print(time.strftime("%H:%M:%S"), *args, flush=True)
 
@@ -286,8 +302,15 @@ class Round:
         else:
             bed.deploy(pulse(base) if self.target == "pulse" else app(self.target, base))
             written = [self.target]
-        pre = bed.docs()
-        revision = bed.status().revision
+        bed.find_leader()
+        end = time.monotonic() + 30
+        while True:
+            revision = bed.status().revision
+            pre = bed.docs()
+            if all(pre[n]["version"] == revision for n in written) or time.monotonic() >= end:
+                break
+            STALE.append(("harness read", bed.leader, pre[written[0]]["version"], revision))
+            time.sleep(0.2)
         self.cursor = bed.cursor(getattr(bed, "seen", 0))
         bed.seen = self.cursor
         assert all(pre[n]["version"] == revision for n in written), "a written app is not at revision R"
@@ -295,12 +318,14 @@ class Round:
         # every client reads R through its own entry node and prepares its write
         def read(i):
             client = bed.client(self.entries[i], i)
-            seen = patient(lambda: client.status()).revision
+            seen = reading_r(lambda: client.status().revision, revision, "cluster status", self.entries[i])
             if self.control:
                 return client, seen, None
             if self.ops[i] == "remove":
                 name = self.changes(i)[0][0]
-                return client, seen, patient(lambda: client.apps.get(name)).version
+                version = reading_r(lambda: client.apps.get(name).version, revision, "app version", self.entries[i])
+                assert version == revision, f"the client read version {version} of {name}, R is {revision}"
+                return client, seen, version
             return client, seen, patient(lambda: client.deploy(*self.declarations(i), dry_run=True), "preview")
 
         prepared_at = time.monotonic()
@@ -923,7 +948,8 @@ def part_b(out, seeds):
         log.row(row)
         say(f"seed {seed} disjoint through standbys: ok {row['ok']} conflict {row['conflict']} dR {row['dR']} "
             f"state {row['state_ok']} events {row['events_ok']} overlap {row['overlap']}")
-        say(f"seed {seed} done in {time.monotonic() - started:.0f} s, harness reads sent again {dict(RETRIES)} |", uptime())
+        say(f"seed {seed} done in {time.monotonic() - started:.0f} s, harness reads sent again {dict(RETRIES)}, "
+            f"stale reads so far in this piece {len(STALE)} |", uptime())
 
 
 def control(out, seeds):
