@@ -489,10 +489,11 @@ impl StatusSender {
     }
 
     /// Writes the queue to `local.db` and, in the same transaction, adds `starts` to the
-    /// receipts it keeps or, once `acknowledged`, removes them. What is still to be sent waits
-    /// for the disk; what a voter acknowledged does not: if a power loss brings it back it is
-    /// sent once more, as after an acknowledgement that got lost. Nothing is written when
-    /// nothing changed.
+    /// receipts it keeps or, once `acknowledged`, removes them. Only new receipts wait for the
+    /// disk. The rest survives a restart of the daemon without it, and after a power loss it
+    /// is not needed: every container is down by then and is reported anew, and what a voter
+    /// had acknowledged is sent once more, as after an acknowledgement that got lost. Nothing
+    /// is written when nothing changed.
     fn persist(
         &self,
         local: &crate::local::LocalHandle,
@@ -533,7 +534,7 @@ impl StatusSender {
                 write_starts(&tx, starts, acknowledged)?;
                 tx.commit()
             };
-            if acknowledged {
+            if acknowledged || starts.is_empty() {
                 crate::state::schema::unsynced(&mut conn, write)?;
             } else {
                 write(&mut conn)?;
@@ -614,6 +615,11 @@ fn write_starts(
     Ok(())
 }
 
+/// How long the first change waits for the others of its burst, so that they go in one request.
+/// Short, because every pod's `Ready` waits it out: changes that come later still share a
+/// request, as each waits for the one before to be answered.
+const GATHER: Duration = Duration::from_millis(5);
+
 /// `resync_interval` +-10 %.
 fn jittered(base: Duration) -> Duration {
     let ms = base.as_millis() as u64;
@@ -669,8 +675,7 @@ async fn send_reports(
         };
         tokio::select! {
             _ = sender.notify.notified() => {
-                // Let a burst of changes collect into one request.
-                tokio::time::sleep(Duration::from_millis(20)).await;
+                tokio::time::sleep(GATHER).await;
             }
             _ = tokio::time::sleep(wait) => {}
             _ = shutdown.changed() => return,
