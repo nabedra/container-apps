@@ -30,6 +30,9 @@ for name, test in (("load < 8", lambda v: v < 8), ("load 8 to 12", lambda v: 8 <
 att = [f for r in rows if r["case"] == "a" for f in r["docker"].values()]
 for label, sel in (("E2 held", [f for f in att if 5 <= f["term_after_start"] <= 8]),
                    ("E2 missed", [f for f in att if not 5 <= f["term_after_start"] <= 8])):
+    if not sel:
+        print(label, 0)
+        continue
     io = sorted(ld(f["term"])[1] for f in sel)
     lo = sorted(ld(f["term"])[0] for f in sel)
     print(label, len(sel), "io some avg10 at SIGTERM min/median/max", io[0], io[len(io) // 2], io[-1],
