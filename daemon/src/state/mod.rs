@@ -82,7 +82,7 @@ use tokio::sync::watch;
 /// response is stored with the key.
 ///
 /// An `Err` with code `unavailable` is a local storage fault, never a rejection: the caller
-/// (`StateStore::apply_batch`) rolls the transaction back and fails the batch.
+/// (`StateStore::apply_raft_entries`) rolls the transaction back and fails the batch.
 pub fn apply(tx: &rusqlite::Transaction<'_>, log_idx: LogIndex, entry: &Entry) -> Response {
     apply_with_raft_position(tx, log_idx, 0, None, entry)
 }
@@ -95,6 +95,11 @@ fn apply_with_raft_position(
     entry: &Entry,
 ) -> Response {
     let response = apply::run(tx, log_idx, term, membership_idx, entry);
+    // SQLite ends a transaction by itself after some faults. What followed would then commit
+    // alone, and the position would name entries that are gone.
+    if tx.is_autocommit() {
+        return Err(Error::unavailable("state.db ended the transaction"));
+    }
     if let Err(e) = write_applied(tx, log_idx) {
         return Err(e);
     }
@@ -189,6 +194,9 @@ impl StateStore {
             )));
         }
         conn.execute_batch(schema::STATE_DB)?;
+        // Pages of an open transaction stay in memory up to 256 MB, so a full disk fails the
+        // commit of a batch and not one command in it, which would look like a rejection.
+        conn.pragma_update(None, "cache_spill", 65_536)?;
         mark_state_format(&conn)?;
         let applied = read_applied(&conn)?;
         let webhook_protocol = webhook::protocol_active(&conn)?;
@@ -236,55 +244,35 @@ impl StateStore {
         })
     }
 
-    /// Apply committed entries using their original Raft positions.
+    /// Applies the committed entries that OpenRaft hands over at once in one transaction, so a
+    /// batch waits for the disk once. Every entry still succeeds or fails by itself: `apply`
+    /// runs its command under a savepoint, and a rejected one leaves only its receipt behind.
+    /// A storage fault takes the whole batch back, answers nobody and stops the node.
     pub fn apply_raft_entries(&self, entries: &[RaftApplyEntry]) -> Result<Vec<Response>> {
-        self.apply_batch(
-            entries
-                .iter()
-                .map(|entry| (entry.idx, entry.term, entry.membership_idx, &entry.entry)),
-        )
-    }
-
-    fn apply_batch<'a>(
-        &self,
-        entries: impl ExactSizeIterator<Item = (LogIndex, u64, Option<LogIndex>, &'a Entry)>,
-    ) -> Result<Vec<Response>> {
         let mut out = Vec::with_capacity(entries.len());
-        let mut result = Ok(());
         let mut changes = DispatchChanges::default();
         {
             let mut conn = lock(&self.conn)?;
-            for (idx, term, membership_idx, entry) in entries {
-                match apply_one(&mut conn, idx, term, membership_idx, Some(entry), &[]) {
-                    Ok(r) => {
-                        if let Some(response) = &r {
-                            changes.include(&conn, idx, &entry.command, response);
-                        }
-                        if !self.scoped_roles_active()
-                            && matches!(
-                                &entry.command,
-                                Command::PutToken {
-                                    scoped_role: Some(_),
-                                    ..
-                                }
-                            )
-                            && r.as_ref().is_some_and(Result::is_ok)
-                        {
-                            self.scoped_roles
-                                .store(db::scoped_roles_active(&conn)?, Ordering::Release);
-                        }
-                        out.push(r.unwrap_or(Ok(Outcome::Ignored)));
-                    }
-                    Err(e) => {
-                        result = Err(e);
-                        break;
-                    }
+            // A deployment preview on the reader connection is a rollback-only writer.
+            // Reserve the writer before reading the cursor. A deferred read-to-write
+            // upgrade can fail immediately with SQLITE_BUSY even with a busy timeout.
+            let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+            let mut applied = read_applied(&tx)?;
+            for entry in entries {
+                if entry.idx <= applied && entry.idx != 0 {
+                    out.push(Ok(Outcome::Ignored));
+                    continue;
                 }
+                let response = apply_one(&tx, entry)?;
+                changes.include(&tx, entry.idx, &entry.entry.command, &response);
+                out.push(response);
+                applied = entry.idx;
             }
+            tx.commit()?;
         }
         self.publish()?;
         self.dispatch.notify(changes);
-        result.map(|_| out)
+        Ok(out)
     }
 
     fn publish(&self) -> Result<()> {
@@ -475,60 +463,24 @@ impl StateStore {
     }
 }
 
-fn apply_one(
-    conn: &mut rusqlite::Connection,
-    log_idx: LogIndex,
-    term: u64,
-    membership_idx: Option<LogIndex>,
-    entry: Option<&Entry>,
-    meta: &[(&str, Vec<u8>)],
-) -> Result<Option<Response>> {
-    // A deployment preview on the reader connection is a rollback-only writer.
-    // Reserve the writer before reading the cursor. A deferred read-to-write
-    // upgrade can fail immediately with SQLITE_BUSY even with a busy timeout.
-    let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
-    if log_idx <= read_applied(&tx)? && log_idx != 0 {
-        return Ok(None);
-    }
-    let response = match entry {
-        Some(e) => Some(apply_with_raft_position(
-            &tx,
-            log_idx,
-            term,
-            membership_idx,
-            e,
-        )),
-        None => {
-            write_applied(&tx, log_idx)?;
-            None
+/// Applies one entry inside its batch's transaction. `Err` is a storage fault, never a rejection.
+fn apply_one(tx: &rusqlite::Transaction<'_>, e: &RaftApplyEntry) -> Result<Response> {
+    let response = apply_with_raft_position(tx, e.idx, e.term, e.membership_idx, &e.entry);
+    if let Err(error) = &response {
+        if error.code == ErrorCode::Unavailable {
+            tracing::error!(log_idx = e.idx, %error, "state.db fault while applying an entry");
+            return Err(error.clone());
         }
+    }
+    let marker = match e.entry.command {
+        Command::ScalePodBounded { .. } => "guarded_scale",
+        Command::DeleteResourceIfMatch { .. } => CONDITIONAL_DELETE,
+        _ => return Ok(response),
     };
-    if let Some(Err(e)) = &response {
-        if e.code == ErrorCode::Unavailable {
-            tracing::error!(log_idx, error = %e, "state.db fault while applying an entry");
-            return Err(e.clone());
-        }
-    }
-    if entry.is_some_and(|entry| matches!(entry.command, Command::ScalePodBounded { .. })) {
-        tx.execute(
-            "INSERT OR IGNORE INTO state_meta (key, value) VALUES ('guarded_scale', 1)",
-            [],
-        )?;
-    }
-    if entry.is_some_and(|entry| matches!(entry.command, Command::DeleteResourceIfMatch { .. })) {
-        tx.execute(
-            "INSERT OR IGNORE INTO state_meta (key, value) VALUES (?1, 1)",
-            [CONDITIONAL_DELETE],
-        )?;
-    }
-    for (k, v) in meta {
-        tx.execute(
-            "INSERT INTO raft_meta (key, value) VALUES (?1, ?2)
-             ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-            rusqlite::params![k, v],
-        )?;
-    }
-    tx.commit()?;
+    tx.execute(
+        "INSERT OR IGNORE INTO state_meta (key, value) VALUES (?1, 1)",
+        [marker],
+    )?;
     Ok(response)
 }
 
