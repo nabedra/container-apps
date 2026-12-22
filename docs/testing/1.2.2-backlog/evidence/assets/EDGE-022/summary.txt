@@ -1,0 +1,32 @@
+checks 2094, failed 1
+  failed: L L probe: a pod reserving 0.001 CPU with no max_cpu starts [["failed", "start failed: docker: 500 failed to create task for container: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: error during container init: error setting cgroup config for procHooks process: failed to write \"100 100000\": wr
+check.log: 'seed N done' for 50 seeds, 0 failing checks in them; FAIL lines 1; seeds without a results file: [29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43]
+  checks in the results files per seed: [57]
+part L: 1 run(s), exceptions 0
+  pending scale: [16]; steps of the fill 16
+  pending reasons: ['no machine has room: needs 0.001 CPU, 16Mi memory, 0 disk']
+  free (CPU cores, memory bytes) on a machine at the pending moment: [(1.745, 2439407207)]
+  block address sets at the pending moment: [('m1', '100.64.0.0/29', ('100.64.0.2', '100.64.0.3', '100.64.0.4', '100.64.0.5', '100.64.0.6')), ('m2', '100.64.0.8/29', ('100.64.0.10', '100.64.0.11', '100.64.0.12', '100.64.0.13', '100.64.0.14')), ('m3', '100.64.0.16/29', ('100.64.0.18', '100.64.0.19', '100.64.0.20', '100.64.0.21', '100.64.0.22'))]
+  pending moment (placed, pending, runtime == API, addresses per machine, each block complete, distinct): [(15, 1, True, (5, 5, 5), True, 15)]
+  scale two lower: 1 run(s); (scale, result, placed per machine, runtime == API): [(14, 'placed', (4, 5, 5), True)]
+  rolling updates ready: 1 of 1; seconds 187.9 to 187.9; samples 493; max placed pods in a sample 15; max pending in a sample 0
+  surge pods 14; on an address free at their commit 14; with exactly one free address in the cluster 14; on an address released earlier in the seed 14
+  surge pods per machine: {1: 5, 2: 4, 3: 5}
+  committed pod events 44
+  seconds per run 267.2 to 267.2
+  full_rolling: {"samples (s, placed, pending, same old pods, all up, containers)": [[0.1, 15, 1, true, true, 15], [2.2, 15, 1, true, true, 15], [27.1, 15, 1, true, true, 15], [29.2, 15, 1, true, true, 15]], "count": 15, "deployment_after_30s": "pending", "pending_pod": [{"status": "pending", "message": "no machine has room: needs 0.001 CPU, 16Mi memory, 0 disk", "n_addr": 0, "gen": 3}]}
+  cron_and_handler: {"while_full": [[0.1, ["pending"], ["pending"], true], [2.2, ["pending"], ["pending"], true], [18.8, ["pending"], ["pending"], true]], "after": {"app_pods": 13, "run_containers": [["m1", "nca-_crons-e22cron.r-2cb6f09a57be4205-1-g1", "100.64.0.6"], ["m3", "nca-_crons-e22hook.r-dd7ed2c7fb03220f-1-g1", "100.64.0.21"]], "addresses": ["100.64.0.10", "100.64.0.11", "100.64.0.12", "100.64.0.13", "100.64.0.14", "100.64.0.18", "100.64.0.19", "100.64.0.2", "100.64.0.20", "100.64.0.21", "100.64.0.22", "100.64.0.3", "100.64.0.4", "100.64.0.5", "100.64.0.6"]}, "pause_status": 200}
+  no_max_cpu: {"spec": {"reserved_cpu": 0.001, "max_cpu": null}, "pods": [{"id": "cap:0:488", "machine": "0000000000000001", "addr": "100.64.0.6", "n_addr": 1, "status": "failed", "ready": false, "gen": 1, "message": "start failed: docker: 500 failed to create task for container: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: error during container init: error setting cgroup config for procHooks process: failed to write \"100 100000\": write /sys/fs/cgroup/system.slice/docker-967cf6fc8eecb91c65bbf80ea9b477a2e4a4689343e6e2368faf905fafda484f.scope/cpu.max: invalid argument: unknown"}], "s": 2.0}
+seeds: 50 run(s), exceptions 0
+  pending scale: [16]; steps of the fill 800
+  pending reasons: ['no machine has room: needs 0.001 CPU, 16Mi memory, 0 disk']
+  free (CPU cores, memory bytes) on a machine at the pending moment: [(1.745, 2439407207)]
+  block address sets at the pending moment: [('m1', '100.64.0.0/29', ('100.64.0.2', '100.64.0.3', '100.64.0.4', '100.64.0.5', '100.64.0.6')), ('m2', '100.64.0.8/29', ('100.64.0.10', '100.64.0.11', '100.64.0.12', '100.64.0.13', '100.64.0.14')), ('m3', '100.64.0.16/29', ('100.64.0.18', '100.64.0.19', '100.64.0.20', '100.64.0.21', '100.64.0.22'))]
+  pending moment (placed, pending, runtime == API, addresses per machine, each block complete, distinct): [(15, 1, True, (5, 5, 5), True, 15)]
+  scale two lower: 50 run(s); (scale, result, placed per machine, runtime == API): [(14, 'placed', (4, 5, 5), True)]
+  rolling updates ready: 50 of 50; seconds 190.3 to 280.8; samples 24658; max placed pods in a sample 15; max pending in a sample 1
+  surge pods 700; on an address free at their commit 700; with exactly one free address in the cluster 700; on an address released earlier in the seed 700
+  surge pods per machine: {1: 250, 2: 200, 3: 250}
+  committed pod events 2511
+  seconds per run 270.3 to 365.2
+seed numbers: 50 1 50
