@@ -507,11 +507,14 @@ fn decode_response<T: serde::de::DeserializeOwned>(
 }
 
 /// Decodes `{"error": {...}}` (v2.md §5); anything else is mapped from the HTTP status.
-/// Displayed as `code: message (request req_...)`; the declaration `path` is kept.
+/// Displayed as `code: message (request req_...)`; the declaration `path` is kept. A message
+/// that already names a request keeps that one: the daemon passed on what another one answered
+/// (a refused `nca join`), and the ID that finds it in a log is the one of the daemon that
+/// refused.
 pub fn decode_error(status: u16, body: &[u8]) -> Error {
     if let Ok(b) = serde_json::from_slice::<ErrorBody>(body) {
         let mut msg = b.error.message;
-        if !b.error.request_id.is_empty() {
+        if !b.error.request_id.is_empty() && !msg.contains("(request req_") {
             msg = format!("{msg} (request {})", b.error.request_id);
         }
         let mut e = Error::new(b.error.code, msg);
