@@ -319,5 +319,6 @@ else:
 
 RESULT["journal_warnings"] = {name_of[m]: journal[m]["warnings"][:12] for m in machines}
 RESULT["journal_warning_counts"] = {name_of[m]: len(journal[m]["warnings"]) for m in machines}
-RESULT["leader_ids_seen"] = [name_of.get(x, x) for i, x in enumerate(seq := [p.get("leader_id") for p in polls if p.get("leader_id")]) if i == 0 or seq[i - 1] != x]
+seq = [p["leader_id"] for p in polls if p.get("leader_id")]
+RESULT["leader_ids_seen"] = [name_of.get(x, x) for i, x in enumerate(seq) if i == 0 or seq[i - 1] != x]
 print(json.dumps(RESULT, indent=1))
