@@ -1,0 +1,8 @@
+{"t": 1797900976.479, "mark": "control-start", "load": "5.21 7.18 7.97"}
+{"t": 1797901021.380, "mark": "up-done", "load": "5.26 6.94 7.85"}
+{"t": 1797901021.921, "mark": "publish-B", "load": "5.26 6.94 7.85"}
+{"t": 1797901622.431, "mark": "B-not-installed", "load": "7.13 8.22 8.42"}
+{"t": 1797901622.456, "mark": "control-window-end", "load": "7.13 8.22 8.42"}
+{"t": 1797901625.253, "mark": "start-call", "load": "7.13 8.22 8.42"}
+{"t": 1797901645.250, "mark": "after-start-installed", "load": "8.88 8.55 8.52"}
+{"t": 1797901654.772, "mark": "control-end", "load": "9.69 8.73 8.58"}

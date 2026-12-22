@@ -1,0 +1,8 @@
+up    0s machines, client, registry and images (nca-u2b on 172.31.212.0/24)
+up   10s release source
+up   11s CA, binary and nca install on 1 machines
+6ba54ef68f5c433d6ab952a57ed2867e584afde9163713dc26b5cbfd494565a7  /home/dev/nca127/live-nca-u2b/nca
+up   13s init and joins
+m1	0000000000000001	controller	leader	ingress	https://172.31.212.11:7400
+{"wall": 1797899926.187, "call": "status", "update": {"version": "1.2.4", "target": null, "state": "idle", "reason": null, "automatic": true, "source": "https://github.com/nabedra/container-apps/releases/latest/download", "last_check": null, "next_check": 1797986322.163, "machines": [{"machine_id": "0000000000000001", "role": "controller", "version": "1.2.4", "state": "updated", "reason": null}]}}
+up   19s ready
