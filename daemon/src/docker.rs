@@ -23,6 +23,7 @@ use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::net::Ipv4Addr;
 use std::path::PathBuf;
+use std::sync::atomic::Ordering::Relaxed;
 use std::time::Duration;
 use tokio::time::{Instant, timeout_at};
 
@@ -158,6 +159,8 @@ pub struct Docker {
     /// What `list` read with an inspect, by container id: kept while the listed state and
     /// exit code stay the same, dropped by `start` (a restart of the same container).
     inspected: std::sync::Mutex<std::collections::HashMap<String, Inspected>>,
+    /// Counts the starts: an inspect that one overtook tells of the run before it.
+    starts: std::sync::atomic::AtomicU64,
 }
 
 /// A container's start time, OOM flag, CPU limit and address on our network, read from
@@ -720,6 +723,7 @@ impl Docker {
             pods: Default::default(),
             mem_total: std::sync::OnceLock::new(),
             inspected: std::sync::Mutex::default(),
+            starts: Default::default(),
         }
     }
 
@@ -743,6 +747,7 @@ impl Docker {
         if let Some(i) = cached {
             return i;
         }
+        let starts = self.starts.load(Relaxed);
         let mut read = Inspected {
             state,
             exit_code,
@@ -776,7 +781,9 @@ impl Docker {
         read.ip = info["Config"]["Labels"][labels::IP]
             .as_str()
             .and_then(|ip| ip.parse().ok());
-        if let Ok(mut m) = self.inspected.lock() {
+        if let Ok(mut m) = self.inspected.lock()
+            && self.starts.load(Relaxed) == starts
+        {
             m.insert(id.to_string(), read);
         }
         read
@@ -1568,13 +1575,14 @@ impl ContainerRuntime for Docker {
 
     async fn start(&self, id: &ContainerId) -> Result<()> {
         let id = check_name(&id.0)?;
-        // A restart of the same container: its next listing is inspected again.
-        if let Ok(mut m) = self.inspected.lock() {
-            m.remove(id);
-        }
         let started = self
             .call("POST", &format!("/containers/{id}/start"), None, &[304])
             .await;
+        // A restart of the same container: its next listing is inspected again.
+        if let Ok(mut m) = self.inspected.lock() {
+            self.starts.fetch_add(1, Relaxed);
+            m.remove(id);
+        }
         if let Err(e) = &started {
             self.drop_unstartable(id, e).await;
         }
