@@ -28,8 +28,10 @@ fail() {
 }
 
 # What Docker writes for a container on one of its networks, but the pod asks nca's resolver itself.
-files() {
-    printf '127.0.0.1\tlocalhost\n%s\t%s\n' "${address%/*}" "$host" >"$bundle/hosts" || return
+files() (
+    umask 022
+    echo "$host" >"$bundle/hostname" || exit
+    printf '127.0.0.1\tlocalhost\n%s\t%s\n' "${address%/*}" "$host" >"$bundle/hosts" || exit
     {
         echo "nameserver $gateway"
         while read -r word rest; do
@@ -37,15 +39,15 @@ files() {
         done </etc/resolv.conf
         echo 'options ndots:0'
     } >"$bundle/resolv.conf"
-    bind() {
-        # Not over a file of the user's.
-        printf '/"destination":"\\/etc\\/%s"/!s|{"destination":"/etc/hostname"|{"destination":"/etc/%s","type":"bind","source":"%s","options":["rbind","rprivate"]},&|\n' \
-            "$1" "$1" "$bundle/$1"
-    }
-    { bind hosts && bind resolv.conf; } >"$bundle/edit" &&
-        sed -f "$bundle/edit" "$bundle/config.json" >"$bundle/edited" &&
-        cat "$bundle/edited" >"$bundle/config.json"
-}
+    for file in hostname hosts resolv.conf; do
+        # At the end of the mounts, and not over one of the user's or of Docker's.
+        printf '/"destination":"\\/etc\\/%s"/!s|],"annotations":{|,{"destination":"/etc/%s","type":"bind","source":"%s","options":["rbind","rprivate"]}&|\n' \
+            "$file" "$file" "$bundle/$file"
+    done >"$bundle/edit"
+    # `grep` copies the one line the file is, and fails where there was no such end.
+    sed -f "$bundle/edit" "$bundle/config.json" >"$bundle/edited" &&
+        grep '\],"annotations":{' "$bundle/edited" >"$bundle/config.json"
+)
 pid=''
 files 2>"$bundle/error" || fail 'cannot write its hosts and resolv.conf'
 
