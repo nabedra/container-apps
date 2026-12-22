@@ -1,0 +1,15 @@
+scenario=d
+cluster_binary=/home/dev/nca127/rel/upd/A
+cluster_binary_sha=f5da1da1a1e9a60cb8e95adcc3c92f461c7a4093a549e889452d62eb756363ad
+plain_a_sha=f5da1da1a1e9a60cb8e95adcc3c92f461c7a4093a549e889452d62eb756363ad
+b_sha=fd6d3c8a92a7ffa6bf6909b1675422a4115c88e4e1460ed940631abf82ca300e
+b_size=44009336
+product_ref=12af2d56f7679236764513c3178e271d3e29bf4e
+commit=85364c2364b621309aaf29171e947325c8232397
+leader=m1
+mover=m2
+uptime_start= 08:51:07 up 2 days,  9:34,  1 user,  load average: 6.60, 12.50, 14.33 (waited 180s for load)
+t0=1797929467
+start=1797929482.516
+wait_rc=0
+uptime_end= 08:53:29 up 2 days,  9:36,  1 user,  load average: 15.44, 13.85, 14.56
