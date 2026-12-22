@@ -1,0 +1,18 @@
+--- a/daemon/src/reconciler/rollout.rs
++++ b/daemon/src/reconciler/rollout.rs
+@@ -83,9 +83,13 @@
+     if r.status == CommittedStatus::Ready {
+         rows.iter().filter(|q| replaces(q)).any(|q| {
+             let key = detail_key(q);
++            // MUTANT FT-202: the old pod goes as soon as its replacement's container runs.
++            let _ = now;
+             q.status == CommittedStatus::Ready
+-                && !inputs.traffic_holds.contains_key(&key)
+-                && PodDetail::held(inputs.details.get(&key), now)
++                || inputs
++                    .details
++                    .get(&key)
++                    .is_some_and(|d| d.status.as_deref() == Some("running"))
+         })
+     } else {
+         rows.iter().any(|q| replaces(q)) || ready_in_pod > 0
