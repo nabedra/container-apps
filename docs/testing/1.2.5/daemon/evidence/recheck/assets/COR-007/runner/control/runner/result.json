@@ -1,0 +1,98 @@
+[
+ {
+  "id": "S0",
+  "what": "Docker and the binary, in no cluster, no daemon installed",
+  "observed": true,
+  "detail": "units: ; /etc/nca: absent; /var/lib/nca: absent; /run/nca: absent; nft: ; links: ; containers:"
+ },
+ {
+  "id": "S1",
+  "what": "exit 0 and a new cluster whose id the status shows",
+  "observed": true,
+  "detail": "exit 0, printed id a2041ef3-ff3a-4be4-8b24-ae4f7de80534, status id a2041ef3-ff3a-4be4-8b24-ae4f7de80534"
+ },
+ {
+  "id": "S2",
+  "what": "exactly one voter, equal to the leader and to this machine",
+  "observed": false,
+  "detail": "voters ['0000000000000001'], leader None, machine 0000000000000001"
+ },
+ {
+  "id": "S7",
+  "what": "name prod, one voter equal to the leader, 1 machine, 0 apps, 0 pods, within 30 s",
+  "observed": false,
+  "detail": "name 'prod', voters ['0000000000000001'], leader None, machines 1, apps 0, pods 0, plain output shows prod True, at 1.69 s"
+ },
+ {
+  "id": "S4",
+  "what": "the machine's record is active and reachable (state active, last_seen set)",
+  "observed": true,
+  "detail": "state 'active', last_seen 1797975576011, address 10.1.0.242:7400, role controller, raft_role leader, ingress True"
+ },
+ {
+  "id": "S8",
+  "what": "`nca machine get` showed it within 30 s",
+  "observed": true,
+  "detail": "at 1.71 s"
+ },
+ {
+  "id": "S9",
+  "what": "Cluster(url, api_key=key).status() from the client container, over TLS, within 30 s",
+  "observed": true,
+  "detail": "{'name': 'prod', 'id': 'a2041ef3-ff3a-4be4-8b24-ae4f7de80534', 'leader': None, 'voters': ['0000000000000001'], 'machines': 1, 'apps': 0, 'pods': 0, 'endpoint': 'https://10.1.0.242:7400'} at 14.18 s"
+ },
+ {
+  "id": "S13",
+  "what": "setup contacted no other machine (nca processes, the Docker engine, ARP)",
+  "observed": false,
+  "detail": "to another machine: nca 1 ['10.1.0.99'], engine 24 ['192.178.212.82'], ARP 1; window 12.0 s"
+ },
+ {
+  "id": "S13n",
+  "what": "nca's own processes contacted no other machine (beside the record)",
+  "observed": false,
+  "detail": "25 events of nca processes, 1 counted"
+ },
+ {
+  "id": "S14",
+  "what": "setup succeeded with no other container running but the tracer",
+  "observed": true,
+  "detail": "running: ['nca-o3b-tracer']"
+ },
+ {
+  "id": "S3",
+  "what": "the cluster CA and keys exist, and the printed fingerprint is that CA's",
+  "observed": true,
+  "detail": "missing names []; fingerprints equal True"
+ },
+ {
+  "id": "S5",
+  "what": "one admin API key, a self-contained nca_v1 credential",
+  "observed": true,
+  "detail": "1 API keys listed, scopes ['admin'], /v3/info scope 'admin', metadata cluster id equals printed True"
+ },
+ {
+  "id": "S10",
+  "what": "deploying a one-pod app returns a deployment with a revision",
+  "observed": true,
+  "detail": "id d-1, revision 1, action created, answered after 0.29 s"
+ },
+ {
+  "id": "S11",
+  "what": "its one pod is ready on this machine within 60 s",
+  "observed": false,
+  "detail": "ready after 1.8 s (image on the machine before: False), pods [('web:0:29', '0000000000000001', 'ready')], its containers in docker ps: []"
+ },
+ {
+  "id": "S12",
+  "what": "`cluster.apps.deploy` exists as the specification writes it",
+  "observed": false,
+  "detail": "hasattr(cluster.apps, 'deploy') = False; deployed with cluster.deploy(app)"
+ },
+ {
+  "id": "S6",
+  "what": "the key was printed once",
+  "observed": false,
+  "detail": "setup stdout 2, stderr 0; later commands showing it []; data files []; journal False; other files ['/home/runner/.config/nca/contexts.json']"
+ }
+]

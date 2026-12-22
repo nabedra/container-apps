@@ -1,0 +1,18 @@
+start 2026-12-22T21:27:33Z  21:27:33 up 4 min,  0 users,  load average: 3.65, 1.93, 0.77
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+kernel 7.0.0-1024-azure x86_64, 4 CPUs, 15983 MiB
+free where the fixture looks: 83G
+docker 29.4.2
+AppArmor on the host: wg (enforce)
+commit of the checkout a9b0a682de5dd8e2640799101725b83189d663f8
+files that differ from 3b5e15ada0f87cafcbd99911d75ec3fcf58ade64:
+docs/testing/1.2.5/daemon/helpers/VSET-001/second/EXPECTED.md
+docs/testing/1.2.5/daemon/helpers/VSET-001/second/control.patch
+docs/testing/1.2.5/daemon/helpers/VSET-001/second/run.sh
+docs/testing/1.2.5/daemon/helpers/VSET-001/second/runner.sh
+of them outside docs/: 0
+ daemon/src/cli/setup.rs | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+control build: 183 s
+binary under this run: sha256 0724d145831964b28664a4dd7266f3d0fe225105209670a650f521684d7ce6ff, nca 1.2.5 (admin API v3)
+end 2026-12-22T21:33:24Z  21:33:24 up 9 min,  0 users,  load average: 0.59, 1.93, 1.24, run.sh exit 0

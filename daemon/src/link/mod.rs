@@ -16,6 +16,7 @@
 //! The code, the key and the bodies in either direction never reach a log line, an event or the
 //! reason a link shows.
 
+pub(crate) mod clock;
 mod request;
 pub mod token;
 
@@ -24,6 +25,7 @@ use crate::leader::{LeaderContext, LeaderTask};
 use crate::state::links::LinkRow;
 use crate::types::*;
 use base64::Engine;
+use clock::{WebsiteClock, boot_ms};
 use request::{Answer, Request};
 use serde_json::value::RawValue;
 use std::collections::{HashMap, VecDeque};
@@ -37,11 +39,23 @@ use tokio::task::{Id, JoinSet};
 const HOLD: Duration = Duration::from_secs(30);
 /// The longest a whole call may take, the hold included.
 const CALL_TIMEOUT: Duration = Duration::from_secs(40);
+/// The same for a call the website is to answer at once, and which brings few answers
+/// ([`AT_ONCE_BYTES`]).
+const AT_ONCE_TIMEOUT: Duration = Duration::from_secs(25);
+/// How long the website's clock counts as known. After that, and until it is known, a call that
+/// waits for requests asks to be answered at once: at most [`CLOCK_CALLS`] in a row.
+const CLOCK_KNOWN: Duration = Duration::from_secs(3600);
+const CLOCK_CALLS: u32 = 3;
 /// From the start of a call that brought nothing new to the start of the next one that waits.
 const IDLE_PACE: Duration = Duration::from_secs(2);
 /// The pause after a failed call doubles from the first to the second.
 const PAUSE_MIN: Duration = Duration::from_secs(1);
 const PAUSE_MAX: Duration = Duration::from_secs(25);
+/// From the start of a failed call to the start of the next one, at most, but never less than
+/// [`PAUSE_MIN`] after it failed: a website that accepts calls and answers none is noticed as soon
+/// after its return as one that can't be reached. No call to one that can't be reached is made
+/// earlier for it: that takes 5 s to fail at most.
+const RETRY_WITHIN: Duration = Duration::from_secs(30);
 /// Requests of one link carried out at once.
 const PARALLEL: usize = 32;
 /// What a link holds of requests without a delivered answer. The website keeps what is above it
@@ -52,8 +66,11 @@ const HELD_BYTES: usize = 64 << 20;
 const WAITING_BYTES: usize = 32 << 20;
 /// The answers one call brings (one answer may be larger).
 const BATCH_BYTES: usize = 8 << 20;
-/// Below this, a batch limit a `413` left behind grows again with every call that succeeds.
-const BATCH_FLOOR: usize = 1 << 20;
+/// The same for a call the website is to answer at once.
+const AT_ONCE_BYTES: usize = 1 << 20;
+/// After a `413` a call brings at most half as much for this long; then twice that is tried. So a
+/// website with a limit refuses at most one call in this time, once the size that fits is found.
+const BATCH_KEPT: Duration = Duration::from_secs(600);
 /// Delivered answers kept to repeat them.
 const KEPT_ANSWERS: usize = 10_000;
 const KEPT_BYTES: usize = 16 << 20;
@@ -170,7 +187,11 @@ enum Stage {
 struct Call {
     /// It waits for requests; the other kind only brings answers.
     waits: bool,
+    /// The website is to answer it at once, within [`AT_ONCE_TIMEOUT`].
+    at_once: bool,
     started: Instant,
+    /// The same moment for [`WebsiteClock`].
+    asked: Millis,
     /// The answers it brings.
     sent: Vec<Arc<Answer>>,
 }
@@ -210,7 +231,14 @@ struct Link {
     /// A call was answered in this term. Until then nothing is held, so that the answer to
     /// whether the link works does not wait for the first request.
     answered: bool,
+    /// The website's clock, until when it counts as known, and how many calls in a row that were
+    /// to be answered at once did not tell it.
+    clock: WebsiteClock,
+    clock_until: Instant,
+    clock_calls: u32,
+    /// The most a call brings, and when more is tried after a `413`.
     batch: usize,
+    batch_until: Instant,
 
     open: HashMap<String, Stage>,
     queue: VecDeque<Request>,
@@ -222,7 +250,12 @@ struct Link {
     delivered_bytes: usize,
 
     shown: Shown,
-    saved: Shown,
+    /// What the cluster's state says. `None` when that is not certain: from the first call of a
+    /// term on, because this node may not have had all of the last term when it read the link,
+    /// and after a commit that failed, which may have been made all the same.
+    saved: Option<Shown>,
+    /// A call has ended in this term.
+    called_before: bool,
     saved_at: Option<Instant>,
     save_after: Instant,
     saving: Option<(Shown, Saving)>,
@@ -268,7 +301,11 @@ impl Link {
             failed_at: None,
             paused_until: now,
             answered: false,
+            clock: WebsiteClock::default(),
+            clock_until: now,
+            clock_calls: 0,
             batch: BATCH_BYTES,
+            batch_until: now,
             open: HashMap::new(),
             queue: VecDeque::new(),
             queued_bytes: 0,
@@ -278,7 +315,8 @@ impl Link {
             delivered_order: VecDeque::new(),
             delivered_bytes: 0,
             shown: saved.clone(),
-            saved,
+            saved: Some(saved),
+            called_before: false,
             saved_at: None,
             save_after: now,
             saving: None,
@@ -375,7 +413,7 @@ impl Link {
             return Some(now + QUORUM_CHECK);
         }
         if !waiting && now >= self.next_wait {
-            let hold = if self.answered && !trying {
+            let hold = if self.answered && !trying && now < self.clock_until {
                 HOLD
             } else {
                 Duration::ZERO
@@ -415,7 +453,15 @@ impl Link {
             running: Vec<&'a str>,
             answers: Vec<&'a RawValue>,
         }
-        let sent = self.take_answers();
+        let asked = boot_ms();
+        // Not a call that only brings answers, however large, while the link works.
+        let at_once = hold.is_zero() && (waits || self.failures > 0);
+        let (timeout, batch) = if at_once {
+            (AT_ONCE_TIMEOUT, self.batch.min(AT_ONCE_BYTES))
+        } else {
+            (CALL_TIMEOUT, self.batch)
+        };
+        let sent = self.take_answers(batch);
         // Everything the website need not give again: also an answer that goes with the other
         // call, or that did not fit in this one.
         let running = self
@@ -437,21 +483,23 @@ impl Link {
         let handle = self.calls.spawn(async move {
             let body = body.map_err(crate::Error::internal)?;
             let targets = crate::webhooks::target::policy(&ctx.cfg, &ctx.state)?;
-            crate::webhooks::post_json(&ctx.cfg, &targets, &url, Some(&key), body, CALL_TIMEOUT)
-                .await
+            crate::webhooks::post_json(&ctx.cfg, &targets, &url, Some(&key), body, timeout).await
         });
         self.in_flight.insert(
             handle.id(),
             Call {
                 waits,
+                at_once,
                 started: now,
+                asked,
                 sent,
             },
         );
     }
 
-    /// The answers of the next call, the ones that waited longest first.
-    fn take_answers(&mut self) -> Vec<Arc<Answer>> {
+    /// The answers of the next call, the ones that waited longest first: up to `batch` bytes, or
+    /// one larger answer.
+    fn take_answers(&mut self, batch: usize) -> Vec<Arc<Answer>> {
         let mut ready: Vec<(Instant, Arc<Answer>)> = self
             .open
             .values()
@@ -465,7 +513,7 @@ impl Link {
         let mut taken = Vec::new();
         for (_, answer) in ready {
             bytes += answer.size();
-            if !taken.is_empty() && bytes > self.batch {
+            if !taken.is_empty() && bytes > batch {
                 break;
             }
             self.open
@@ -477,6 +525,9 @@ impl Link {
 
     fn called(&mut self, mut call: Call, result: Result<crate::webhooks::JsonAnswer>) {
         let now = Instant::now();
+        if !std::mem::replace(&mut self.called_before, true) {
+            self.saved = None;
+        }
         let reason = match result {
             Ok(answer) if answer.status == 200 => match Given::read(&answer.body) {
                 Some(given) => return self.took(call, now, answer.at, given),
@@ -487,7 +538,7 @@ impl Link {
                 ),
             },
             // Smaller now, and sent again at once.
-            Ok(answer) if answer.status == 413 && self.shrink(&mut call) => {
+            Ok(answer) if answer.status == 413 && self.shrink(&mut call, now) => {
                 return self.put_back(call.sent, now);
             }
             Ok(answer) => self.refused(answer.status),
@@ -498,8 +549,9 @@ impl Link {
     }
 
     /// The website answered as it should.
-    fn took(&mut self, call: Call, now: Instant, arrived: Instant, given: Given) {
+    fn took(&mut self, call: Call, now: Instant, arrived: Millis, given: Given) {
         self.answered = true;
+        self.learn_clock(&call, now, arrived, given.now);
         self.code = None;
         self.failures = 0;
         self.paused_until = now;
@@ -507,8 +559,9 @@ impl Link {
         self.shown.reason = None;
         self.shown.last_answer_at = Some(now_ms());
         self.shown.connected = true;
-        if self.batch < BATCH_FLOOR && !call.sent.is_empty() {
-            self.batch *= 2;
+        if self.batch < BATCH_BYTES && now >= self.batch_until {
+            self.batch = (self.batch * 2).min(BATCH_BYTES);
+            self.batch_until = now + BATCH_KEPT;
         }
         for answer in call.sent {
             self.open.remove(&answer.id);
@@ -526,6 +579,28 @@ impl Link {
         }
     }
 
+    /// Before the requests of the answer are read: their time is counted on this clock.
+    fn learn_clock(&mut self, call: &Call, now: Instant, arrived: Millis, said: Option<Millis>) {
+        let heard = said.map(|said| self.clock.heard(said, call.asked, arrived));
+        if heard.as_ref().is_some_and(|h| h.close) {
+            self.clock_until = now + CLOCK_KNOWN;
+            self.clock_calls = 0;
+            return;
+        }
+        if heard.is_some_and(|h| h.anew) {
+            self.clock_until = now;
+            self.clock_calls = 0;
+        }
+        if call.waits && call.at_once {
+            self.clock_calls += 1;
+            if self.clock_calls >= CLOCK_CALLS {
+                // This website answers slowly, or without `now`: it is not asked in vain.
+                self.clock_until = now + CLOCK_KNOWN;
+                self.clock_calls = 0;
+            }
+        }
+    }
+
     fn put_back(&mut self, sent: Vec<Arc<Answer>>, now: Instant) {
         for answer in sent {
             self.open
@@ -535,23 +610,24 @@ impl Link {
 
     /// After a `413`: half as much in the next call or, when it was one answer alone, the error
     /// that says to ask for less in its place. `false` when nothing can be made smaller.
-    fn shrink(&mut self, call: &mut Call) -> bool {
+    fn shrink(&mut self, call: &mut Call, now: Instant) -> bool {
+        let refused: usize = call.sent.iter().map(|a| a.size()).sum();
         match call.sent.as_mut_slice() {
-            [] => false,
-            [answer] if answer.replaced => false,
+            [] => return false,
+            [answer] if answer.replaced => return false,
             [answer] => {
                 let host = &self.host;
                 *answer = Arc::new(Answer::too_large(
                     &answer.id,
                     &format!("{host} does not take an answer of this size (413)"),
                 ));
-                true
             }
-            several => {
-                self.batch = several.iter().map(|a| a.size()).sum::<usize>() / 2;
-                true
-            }
+            _ => {}
         }
+        // The other call may have been refused too, with more or less in it.
+        self.batch = self.batch.min(refused / 2).max(1);
+        self.batch_until = now + BATCH_KEPT;
+        true
     }
 
     fn failed(&mut self, now: Instant, started: Instant, reason: String) {
@@ -565,7 +641,9 @@ impl Link {
         self.failed_at = Some(now);
         let pause = PAUSE_MIN
             .saturating_mul(1 << (self.failures - 1).min(16))
-            .min(PAUSE_MAX);
+            .min(PAUSE_MAX)
+            .min(RETRY_WITHIN.saturating_sub(now.saturating_duration_since(started)))
+            .max(PAUSE_MIN);
         self.paused_until = now + pause;
         self.next_wait = self.paused_until;
     }
@@ -580,8 +658,9 @@ impl Link {
                 self.id
             ),
             401 => format!(
-                "{host} refused this cluster's key (401): the link was ended there. Remove it here \
-                 (`nca link remove {}`), or link again with a new token",
+                "{host} refused this cluster's key (401). The cluster keeps trying, and the link \
+                 works again once {host} accepts the key. If the link was ended there for good, \
+                 remove it here (`nca link remove {}`)",
                 self.id
             ),
             300..=399 => format!(
@@ -600,7 +679,7 @@ impl Link {
         &mut self,
         value: serde_json::Value,
         website_now: Option<Millis>,
-        arrived: Instant,
+        arrived: Millis,
         asked: Instant,
         now: Instant,
     ) -> bool {
@@ -664,6 +743,7 @@ impl Link {
             let handle = self.work.spawn(request::carry_out(
                 self.ctx.clone(),
                 self.api.clone(),
+                self.clock.clone(),
                 self.id.clone(),
                 request,
             ));
@@ -714,13 +794,16 @@ impl Link {
     /// minute. The leader refuses it while a machine may run a version without links, and without
     /// a quorum: nothing waits for it, and what is wanted then is tried again. When to look again.
     fn save(&mut self) -> Option<Instant> {
-        if self.saving.is_some() || self.shown == self.saved {
+        if self.saving.is_some() || self.saved.as_ref() == Some(&self.shown) {
             return None;
         }
-        let only_the_time = Shown {
-            last_answer_at: self.saved.last_answer_at,
-            ..self.shown.clone()
-        } == self.saved;
+        let only_the_time = self.saved.as_ref().is_some_and(|saved| {
+            *saved
+                == Shown {
+                    last_answer_at: saved.last_answer_at,
+                    ..self.shown.clone()
+                }
+        });
         let mut at = self.save_after;
         if only_the_time && let Some(saved_at) = self.saved_at {
             at = at.max(saved_at + SAVE_EVERY);
@@ -749,12 +832,13 @@ impl Link {
         let now = Instant::now();
         match done.and_then(|response| response) {
             Ok(_) => {
-                self.saved = shown;
+                self.saved = Some(shown);
                 self.saved_at = Some(now);
                 self.save_after = now + SAVE_PACE;
             }
             Err(e) => {
                 tracing::debug!(link = %self.id, error = %e.message, "a link's state was not saved yet");
+                self.saved = None;
                 self.save_after = now + SAVE_RETRY;
             }
         }

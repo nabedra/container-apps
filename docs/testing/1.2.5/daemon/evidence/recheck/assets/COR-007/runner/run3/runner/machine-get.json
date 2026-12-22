@@ -1,0 +1,51 @@
+{
+  "address": "10.1.0.64:7400",
+  "architecture": "amd64",
+  "cloud": "azure",
+  "daemon_version": "1.2.5",
+  "id": "0000000000000001",
+  "idle_since": null,
+  "ingress": true,
+  "instance_id": "0a13f11e-346e-414c-a526-0777ed81dea7",
+  "instance_type": "Standard_D4ads_v6",
+  "labels": {
+    "ingress": "true"
+  },
+  "last_seen": 1797976237501,
+  "raft_role": "leader",
+  "resources": {
+    "allocatable": {
+      "cpu": 3.75,
+      "disk": 139494304972,
+      "memory": 15384553677
+    },
+    "allocated": {
+      "cpu": 0.0,
+      "disk": 0,
+      "memory": 0
+    },
+    "available": {
+      "cpu": 3.75,
+      "disk": 139494304972,
+      "memory": 15384553677
+    },
+    "capacity": {
+      "cpu": 4.0,
+      "disk": 154993672192,
+      "memory": 16759394304
+    },
+    "responder_allocated": {
+      "cpu": 0.0,
+      "disk": 0,
+      "memory": 0
+    },
+    "responder_reserved": {
+      "cpu": 0.0,
+      "disk": 0,
+      "memory": 0
+    }
+  },
+  "role": "controller",
+  "state": "active",
+  "zone": null
+}

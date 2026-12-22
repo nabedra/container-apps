@@ -1,0 +1,14 @@
+diff --git a/daemon/src/lib.rs b/daemon/src/lib.rs
+index 4b97b984..3f85cbd1 100644
+--- a/daemon/src/lib.rs
++++ b/daemon/src/lib.rs
+@@ -268,6 +268,9 @@ pub async fn check_host(
+     net: &dyn HostNet,
+     enrolment: bool,
+ ) -> Result<Vec<String>> {
++    if true {
++        return Ok(Vec::new()); // COR-004 control: no host check
++    }
+     rt.check_host().await?;
+     let missing = net.check_host().await?;
+     if enrolment && !missing.is_empty() {

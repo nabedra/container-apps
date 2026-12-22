@@ -10,7 +10,7 @@ The IDs link to the proof. You don't need to open them.
 
 I run my own apps on Linux machines I control.
 
-- 🟢 I start with one machine and add more. The control plane runs on my machines. [COR-007], [COR-010]
+- 🟢 I start with one machine and add more. The control plane runs on my machines. [VSET-001], [COR-007], [COR-010]
 - 🟢 I deploy with one call and wait until the app is ready. [PYV-005]
 - 🟢 If an update fails, the last healthy version keeps serving requests. [VNET-003]
 - 🟢 If a machine dies, its pods start again on the others. An app with several pods keeps answering meanwhile. [FT-022], [FT-028]
@@ -29,13 +29,14 @@ I run my own apps on Linux machines I control.
 
 I use NCA to host apps for many customers.
 
-- 🟡 I can link a private cluster to my platform and control it from there. *Works if my platform can reach the cluster. If the cluster accepts no connections from outside, I have to write the link myself. The checks for a built-in link are written, and none has run.* [VLINK-001], [VLINK-002], [VLINK-003], [VLINK-004], [VLINK-005], [VLINK-006], [VLINK-007]
+- 🟡 I can link a private cluster to my platform and control it from there. *Built in 1.2.5: one token and one command link the cluster, and nothing has to reach it from outside. Five of the seven checks pass. In the other two, each machine tried one address besides the platform's when it started, and 12 of 2,786 requests to an app timed out on a busy laptop.* [VLINK-001], [VLINK-002], [VLINK-003], [VLINK-004], [VLINK-005], [VLINK-006], [VLINK-007]
 - 🟢 I decide which apps can reach each other, even when they share a machine. [VNET-001 of 1.2.0][VNET-001]
 - 🟢 I can cap CPU, memory and pod count per customer across all their apps. [VQUO-001]
 - 🟢 I can bill each customer from signed usage reports. A report sent twice has the same ID, so I never charge twice. [VUSE-001], [VUSE-002]
 - 🟡 I set a minimum and a maximum number of machines. The cluster asks for more when apps don't fit and gives idle ones back. My own job or webhook starts and stops them. *Tried only against a simulated AWS.* [VMS-001], [VMS-002], [VRUN-004]
 
-[COR-007]: ../testing/1.2.2-backlog/evidence/COR-007.md
+[VSET-001]: ../testing/1.2.5/daemon/evidence/setup/VSET-001.md
+[COR-007]: ../testing/1.2.5/daemon/evidence/recheck/COR-007.md
 [COR-010]: ../testing/daemon/evidence/correctness/COR-010.md
 [PYV-005]: ../testing/1.2.0/sdk/python/evidence/correctness/PYV-005.md
 [VNET-003]: ../testing/1.2.0/daemon/evidence/networking/VNET-003.md
@@ -61,13 +62,13 @@ I use NCA to host apps for many customers.
 [VVOL-001]: ../testing/1.2.0/daemon/evidence/storage/VVOL-001.md
 [REC-027]: ../testing/1.2.2-backlog/evidence/REC-027.md
 [REC-028]: ../testing/1.2.2-backlog/evidence/REC-028.md
-[VLINK-001]: ../testing/1.2.5/daemon/STATUS.md
-[VLINK-002]: ../testing/1.2.5/daemon/STATUS.md
-[VLINK-003]: ../testing/1.2.5/daemon/STATUS.md
-[VLINK-004]: ../testing/1.2.5/daemon/STATUS.md
-[VLINK-005]: ../testing/1.2.5/daemon/STATUS.md
-[VLINK-006]: ../testing/1.2.5/daemon/STATUS.md
-[VLINK-007]: ../testing/1.2.5/daemon/STATUS.md
+[VLINK-001]: ../testing/1.2.5/daemon/evidence/cluster_link/VLINK-001.md
+[VLINK-002]: ../testing/1.2.5/daemon/evidence/cluster_link/VLINK-002.md
+[VLINK-003]: ../testing/1.2.5/daemon/evidence/cluster_link/VLINK-003.md
+[VLINK-004]: ../testing/1.2.5/daemon/evidence/cluster_link/VLINK-004.md
+[VLINK-005]: ../testing/1.2.5/daemon/evidence/cluster_link/VLINK-005.md
+[VLINK-006]: ../testing/1.2.5/daemon/evidence/cluster_link/VLINK-006.md
+[VLINK-007]: ../testing/1.2.5/daemon/evidence/performance/VLINK-007.md
 [VNET-001]: ../testing/1.2.0/daemon/evidence/networking/VNET-001.md
 [VQUO-001]: ../testing/1.2.3/daemon/evidence/quota/VQUO-001.md
 [VUSE-001]: ../testing/1.2.3/daemon/evidence/usage_webhook/VUSE-001.md
