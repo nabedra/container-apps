@@ -1221,7 +1221,7 @@ impl LeaderTask for CapacityTask {
     fn wake_on_commit(&self) -> Option<crate::state::DispatchWake> {
         Some(crate::state::DispatchWake::Placement)
     }
-    fn wake_spacing(&self) -> Duration {
+    fn wake_spacing(&self, _pass: Duration) -> Duration {
         Duration::from_secs(1)
     }
     /// Writes this node's timings for the keys `cluster_config` does not hold yet, so they
@@ -1301,7 +1301,7 @@ impl LeaderTask for IdleTask {
     fn wake_on_commit(&self) -> Option<crate::state::DispatchWake> {
         Some(crate::state::DispatchWake::Placement)
     }
-    fn wake_spacing(&self) -> Duration {
+    fn wake_spacing(&self, _pass: Duration) -> Duration {
         Duration::from_secs(1)
     }
     async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {

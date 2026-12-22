@@ -189,15 +189,17 @@ fn tolerance(c: &HealthCheck) -> Duration {
     interval(c).saturating_mul(c.retries.max(1))
 }
 
-/// Shortest wait between two tries of a startup check.
-const STARTUP_WAIT_MIN: Duration = Duration::from_millis(10);
-
-/// The wait before the next try of a startup check that has been failing for `waited`: a
-/// quarter of that time, at most the check's interval. A pod that listens after `t` is seen at
-/// most a quarter of `t` later, and a pod that takes long to start is asked about 30 times
-/// before it is down to one try per interval.
+/// The wait before the next try of a startup check that has been failing for `waited`: a fixed
+/// part of that time, at most the check's interval. A network check is one connection from this
+/// host, so a pod that listens after `t` is seen at most a sixteenth of `t` later (about 100
+/// tries before it is down to one per interval). A command starts a process in the pod: a
+/// quarter of `t`, about 30 tries.
 fn startup_wait(waited: Duration, check: &HealthCheck) -> Duration {
-    (waited / 4).max(STARTUP_WAIT_MIN).min(interval(check))
+    let (part, least) = match check.probe {
+        Probe::Exec { .. } => (4, Duration::from_millis(10)),
+        Probe::Http { .. } | Probe::Tcp { .. } => (16, Duration::from_millis(5)),
+    };
+    (waited / part).max(least).min(interval(check))
 }
 
 /// How long a `Ready` report waits for the container exit reported before it to be committed.

@@ -21,6 +21,8 @@ use tokio::sync::Notify;
 
 /// Reports per request.
 const BATCH: usize = 500;
+/// How long a pod start waits for the pod's next report before it is sent alone.
+const START_PAIRING: Duration = Duration::from_millis(20);
 const MAX_PENDING_RECEIPTS: usize = 16_384;
 pub(crate) const WORKER_RECEIPTS_VIEW_KEY: &str = "worker_receipts_v1";
 pub(crate) const WORKER_RECEIPT_LEADER_KEY: &str = "worker_receipt_leader";
@@ -488,6 +490,29 @@ impl StatusSender {
         }
     }
 
+    /// While pod starts are all there is to send, waits a little for what follows them: most
+    /// pods are ready a few milliseconds after they start, and that report should neither be a
+    /// second request nor wait for the first.
+    async fn pair_starts(&self) {
+        let until = tokio::time::Instant::now() + START_PAIRING;
+        let only_starts = || {
+            self.inner.lock().is_ok_and(|p| {
+                !p.starts.is_empty()
+                    && p.queue.is_empty()
+                    && p.restarts.is_empty()
+                    && p.routes.is_empty()
+                    && p.volumes.is_empty()
+                    && p.deleted_disks.is_empty()
+                    && self.view_to_report(&p).is_none()
+            })
+        };
+        while only_starts()
+            && tokio::time::timeout_at(until, self.notify.notified())
+                .await
+                .is_ok()
+        {}
+    }
+
     /// Writes the queue to `local.db` and, in the same transaction, adds `starts` to the
     /// receipts it keeps or, once `acknowledged`, removes them. Each transaction waits for
     /// the disk, so one that would change nothing is skipped.
@@ -658,10 +683,9 @@ async fn send_reports(
             resync_at.saturating_duration_since(tokio::time::Instant::now())
         };
         tokio::select! {
-            _ = sender.notify.notified() => {
-                // Let a burst of changes collect into one request.
-                tokio::time::sleep(Duration::from_millis(20)).await;
-            }
+            // The first change goes at once; the ones that arrive while its request is under
+            // way go together in the next.
+            _ = sender.notify.notified() => sender.pair_starts().await,
             _ = tokio::time::sleep(wait) => {}
             _ = shutdown.changed() => return,
         }
@@ -775,32 +799,40 @@ async fn send_reports(
         // Reports and start receipts are kept in `local.db` so that a restart sends them again.
         // One that cannot be stored (a full disk) is sent from memory all the same: no step
         // waits for it to be stored, holding it would hold every report of this machine, and
-        // after a restart a start is recovered from its container (`recover_starts`).
-        if let Err(e) = sender.persist(&ctx.local, &starts, false) {
-            tracing::warn!("persisting status reports and pod-start receipts failed: {e}");
-        }
+        // after a restart a start is recovered from its container (`recover_starts`). So the
+        // disk and the request go at the same time; the answer is handled once both are done.
+        let stored = {
+            let (sender, local, starts) = (sender.clone(), ctx.local.clone(), starts.clone());
+            async move {
+                match crate::probe::blocking(move || sender.persist(&local, &starts, false)).await {
+                    Ok(Ok(())) => {}
+                    Ok(Err(e)) => tracing::warn!(
+                        "persisting status reports and pod-start receipts failed: {e}"
+                    ),
+                    Err(e) => tracing::warn!("persisting status reports failed: {e}"),
+                }
+            }
+        };
         let facts = pending_facts(ctx);
-        if batch.is_empty()
+        let nothing = batch.is_empty()
             && starts.is_empty()
             && restarts.is_empty()
             && routes.is_empty()
             && volumes.is_empty()
             && deleted_disks.is_empty()
             && facts.is_none()
-            && view_loaded.is_none()
-        {
-            continue;
-        }
+            && view_loaded.is_none();
         // Route receipts likewise: after a restart the next proxy load reports the route.
         if let Err(e) = sender.persist_routes(&ctx.local, &routes, false) {
             tracing::warn!("persisting route receipts failed: {e}");
         }
-        if let Err(e) = super::volume_observer::persist(&ctx.local, &volumes) {
+        let volumes_stored = super::volume_observer::persist(&ctx.local, &volumes);
+        if let Err(e) = &volumes_stored {
             tracing::warn!("persisting volume receipts failed: {e}");
-            continue;
         }
         let voters = super::voters(ctx);
-        if voters.is_empty() {
+        if nothing || volumes_stored.is_err() || voters.is_empty() {
+            stored.await;
             continue;
         }
         let receipt_leader = if (!starts.is_empty()
@@ -840,12 +872,15 @@ async fn send_reports(
             deleted_disks: deleted_disks.clone(),
         };
         let Ok(body) = serde_json::to_value(&body) else {
+            stored.await;
             continue;
         };
         let client = super::peer_client(ctx, addr);
         let sent = tokio::time::Instant::now();
         let call = client.request::<WorkerAck>("POST", "/peer/v1/status", Some(&body), &[]);
-        match tokio::time::timeout(ctx.cfg.propose_timeout + Duration::from_secs(5), call).await {
+        let call = tokio::time::timeout(ctx.cfg.propose_timeout + Duration::from_secs(5), call);
+        let (answer, ()) = tokio::join!(call, stored);
+        match answer {
             Ok(Ok(ack)) => {
                 tracing::debug!(
                     reports = batch.len(),

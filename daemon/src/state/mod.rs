@@ -62,7 +62,7 @@ pub(crate) use alloc::quota_limits;
 pub(crate) use alloc::{STOP_GATE_MS, StopGateTask};
 pub(crate) use decl_cron::NO_APP_SCOPE;
 pub use dispatch::DispatchWake;
-use dispatch::{AllocationViewWake, DispatchChanges, DispatchWatches};
+use dispatch::{DispatchChanges, DispatchWatches, ViewWake};
 pub(crate) use jobs::LATE_OCCURRENCE_MS;
 
 use crate::Result;
@@ -836,8 +836,20 @@ impl StateReader {
         self.dispatch.subscribe(wake)
     }
 
-    pub(crate) fn allocation_view_changes(&self, machine: MachineId) -> Arc<AllocationViewWake> {
-        self.dispatch.allocation_view(machine)
+    pub(crate) fn view_wake(&self, machine: MachineId) -> Arc<ViewWake> {
+        self.dispatch.view_wake(machine)
+    }
+
+    /// See [`DispatchWatches::reaches`].
+    pub(crate) fn view_reaches(
+        &self,
+        machine: MachineId,
+        ingress: bool,
+        hash: u64,
+        reach: &std::collections::BTreeSet<String>,
+    ) {
+        self.dispatch
+            .reaches(machine, ingress, hash, reach, || self.applied());
     }
 }
 

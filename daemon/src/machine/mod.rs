@@ -326,6 +326,23 @@ async fn withdraw_timed_routes(ctx: &MachineContext) {
 /// Feeds DNS, the overlay and policy, and (on ingress machines) the proxy from each new
 /// view; retries a failed host call on the next change or every reconcile interval.
 async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bool>) {
+    // The views the proxy of an ingress machine loaded, reported in order and each once the
+    // proxy is past it (decision 55), while the next view is already fed.
+    type Loaded = (tokio::time::Instant, Arc<View>, Option<Vec<ResolvedRoute>>);
+    let (proxied, mut settling) = tokio::sync::mpsc::unbounded_channel::<Loaded>();
+    let status = ctx.status.clone();
+    tokio::spawn(async move {
+        while let Some((at, view, routes)) = settling.recv().await {
+            tokio::time::sleep_until(at).await;
+            match routes {
+                Some(routes) => status.routes_loaded(&view, &routes),
+                None => status.view_loaded(&view),
+            }
+        }
+    });
+    let proxied = |view: &Arc<View>, routes: Option<Vec<ResolvedRoute>>| {
+        let _ = proxied.send((ctx.proxy.settled_at(), view.clone(), routes));
+    };
     const OVERLAY_REPAIR_INTERVAL: Duration = Duration::from_secs(15);
     let mut maintenance = tokio::time::interval_at(
         tokio::time::Instant::now() + OVERLAY_REPAIR_INTERVAL,
@@ -371,7 +388,7 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                     match ctx.proxy.load(&routes, &certs).await {
                         Ok(()) => {
                             ctx.wake.loaded(&routes);
-                            ctx.status.routes_loaded(&v, &routes);
+                            proxied(&v, Some(routes));
                         }
                         Err(e) => tracing::warn!("proxy load failed: {e}"),
                     }
@@ -406,14 +423,9 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                             let certs =
                                 certificates::loaded(&ctx, &v, &routes, Some(&mut keys)).await;
                             match ctx.proxy.load(&routes, &certs).await {
-                                Ok(()) if ok => {
-                                    ctx.wake.loaded(&routes);
-                                    ctx.status.routes_loaded(&v, &routes);
-                                }
-                                // The resolver and proxy are past this view (decision 55).
                                 Ok(()) => {
                                     ctx.wake.loaded(&routes);
-                                    ctx.status.view_loaded(&v);
+                                    proxied(&v, ok.then_some(routes));
                                 }
                                 Err(e) => {
                                     tracing::warn!("proxy load failed: {e}");
