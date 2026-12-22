@@ -59,38 +59,49 @@ pub(super) fn record_pod_start(
     if !active(ctx.c)? {
         return Err(Error::unavailable("worker receipts are inactive"));
     }
-    let (Ok(generation), Ok(allocated_at)) = (
-        i64::try_from(start.generation),
-        i64::try_from(start.allocated_at),
-    ) else {
-        return Ok(Outcome::Ignored);
-    };
     if db::pod_allocation_deleted(ctx.c, &start.instance, start.generation)? {
         return Ok(Outcome::Ignored);
     }
-    let instance = start.instance.to_string();
-    let machine = machine.to_string();
     // The certificate is checked at the receiving leader. Only the exact committed row
     // can consume this claim, even when another worker has since replaced the allocation.
-    let accepted = ctx
+    let Some(a) = db::get_alloc_at(ctx.c, &start.instance, start.generation, start.allocated_at)?
+        .filter(|a| a.machine == machine)
+    else {
+        return Ok(Outcome::Ignored);
+    };
+    if !db::get_machine(ctx.c, machine)?.is_some_and(|m| m.joined) {
+        return Ok(Outcome::Ignored);
+    }
+    let first = first_start(ctx, &a)?;
+    // Also when the ready report came first: only the receipt has the measured start time.
+    let earlier = super::activation::started(ctx, &a, started_at)?;
+    Ok(if first || earlier {
+        Outcome::Done
+    } else {
+        Outcome::Ignored
+    })
+}
+
+/// Emits `pod.started` for the first start of allocation `a`, once. The start receipt and the
+/// first ready report travel separately and may commit in either order; whichever is first
+/// brings the event, so it always precedes the `pod.ready` of that start.
+pub(super) fn first_start(ctx: &Ctx<'_>, a: &AllocationRecord) -> Result<bool> {
+    let first = ctx
         .c
         .prepare_cached(
             "INSERT OR IGNORE INTO pod_start_receipt (instance, generation, allocated_at)
-         SELECT a.instance, a.generation, a.allocated_at
-         FROM allocation a JOIN machine m ON m.id = a.machine
-         WHERE a.instance = ?1 AND a.generation = ?2 AND a.allocated_at = ?3 AND m.id = ?4
-         AND m.joined = 1",
+             VALUES (?1, ?2, ?3)",
         )?
-        .execute(params![instance, generation, allocated_at, machine])?;
-    if accepted == 0 {
-        return Ok(Outcome::Ignored);
+        .execute(params![
+            a.instance.to_string(),
+            db::i(a.generation),
+            db::i(a.allocated_at)
+        ])?
+        > 0;
+    if first {
+        super::rollout::pod_event(ctx, event_type::POD_STARTED, a)?;
     }
-    if let Some(a) = db::get_alloc_at(ctx.c, &start.instance, start.generation, start.allocated_at)?
-    {
-        super::rollout::pod_event(ctx, event_type::POD_STARTED, &a)?;
-        super::activation::started(ctx, &a, started_at)?;
-    }
-    Ok(Outcome::Done)
+    Ok(first)
 }
 
 pub(crate) struct ActivationTask;
