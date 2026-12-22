@@ -217,7 +217,7 @@ The p95 of the build under test is 180 ms over the bound: 10 samples may exceed 
 |---|---|
 | 3 machine containers, 4 CPUs and 4 GiB, release build | True |
 | Load below 8 at the start of each counted part | True: 4.22 and 4.91 |
-| Nothing else running on the laptop | No compile job and no container of another run or session in either part; other agents and sessions were editing files and running short scripts (below) |
+| Nothing else running on the laptop | No compile job in a counted part and no container of another run or session seen; other agents and sessions were editing files and running short scripts, so false if read literally (below) |
 | Image present and no app container before every repetition | True, 75 of 75 in each part |
 | 5 warm-ups, 70 counted, watch opened before the deploy, remove, wait until gone | True |
 | 210 samples from send to event arrival on a monotonic clock in one process | True |
@@ -256,12 +256,14 @@ The p95 of the build under test is 180 ms over the bound: 10 samples may exceed 
 - No `cargo`, `rustc`, `clippy-driver` or `sccache` process in the samples taken every 5 s from the start of
   each part until the control's counted part had ended. At 10:01:04, 3 s after that end, a
   `cargo-fmt fmt --check` appeared (a build of another session, script written at 10:01:01).
-- No container of another run or session in either part; one idle `buildx` container.
-- Other agents of this run were not idle: files of two of them were written during both parts
-  ([list](assets/VSTART-001/run3/other-activity.txt)), among them a short Python model and source-editing
-  scripts in the first part's slow stretch. No build, cluster or container of theirs was seen. The
-  samples record compile processes and containers, not every host process, so what CPU or disk those
-  scripts took is not known.
+- No container of another run or session was in `docker ps` before a part or at the start or end of a
+  counted part (one idle `buildx` container apart); the 5 s samples saw no `nca-bl-*` one.
+- Other agents of this run were not idle: files of two of them were written while the parts ran
+  ([list](assets/VSTART-001/run3/other-activity.txt)), among them a Python model and source-editing scripts
+  between 09:54:03 and 09:55:39, around the first part's slow stretch. One,
+  `u5fix/.run/lab.sh` (09:54:03), would start containers `nca-x5-lab*`; none was seen and it left no output
+  directory, so whether it ran is not known. No build or cluster of theirs was seen. The samples record
+  compile processes, not every host process, so what CPU or disk those scripts took is not known.
 
 ### How it was run
 
