@@ -1,0 +1,170 @@
+{
+ "seed": 10,
+ "mode": "drain",
+ "sigterm": "ignore",
+ "results": [
+  {
+   "id": "pre",
+   "ok": true,
+   "required": true,
+   "detail": "voters ['m1', 'm2', 'm4'], leader m1; run running with 1 attempt on ['m3']; pod containers on m3 1, pods listed on m3 1; retries 0, schedule None"
+  },
+  {
+   "id": "stop",
+   "ok": true,
+   "required": true,
+   "detail": "attempt 1 died 632.267 s after the command (bound 600 to 690); exit code 137; signals (s after the command, number) [(601.512, '15'), (631.565, '9')]; load 43.53 32.55 26.86"
+  },
+  {
+   "id": "second",
+   "ok": true,
+   "required": true,
+   "detail": "attempt 2 started on m1 634.654 s after the command, 2.387 s after attempt 1 died (bound 60); load 42.28 32.47 26.86"
+  },
+  {
+   "id": "retries",
+   "ok": true,
+   "required": true,
+   "detail": "retries=0; run running, attempt 2; attempts (n, state, machine, message, exit) [(1, 'cancelled', 'm3', 'attempt preempted', None), (2, 'running', 'm1', None, None)]; containers started for attempts 2 and up: 1"
+  },
+  {
+   "id": "one_copy",
+   "ok": true,
+   "required": true,
+   "detail": "running containers of the run at the end: [('m1', '_crons/cor019-s10.r-f4be1ebb6f24afeb/2')]"
+  },
+  {
+   "id": "gone",
+   "ok": true,
+   "required": true,
+   "detail": "0 pods listed on m3 632.408 s after the command (bound 720); load 43.53 32.55 26.86"
+  },
+  {
+   "id": "gone_spec",
+   "ok": true,
+   "required": false,
+   "detail": "0 pods listed on m3 632.408 s after the command (SPEC bound 690: drain timeout + 30 s + 60 s)"
+  },
+  {
+   "id": "m3_empty",
+   "ok": true,
+   "required": true,
+   "detail": "pod containers left on m3 (docker ps -a, label nca.alloc): []"
+  },
+  {
+   "id": "drain_done",
+   "ok": true,
+   "required": true,
+   "detail": "drain read: state completed, reason None, message None; machine state draining"
+  },
+  {
+   "id": "drain_call",
+   "ok": false,
+   "required": false,
+   "detail": "machines.drain() raised WaitTimeoutError after 630.272 s: timeout: draining machine 0000000000000003 is still running 30 s after its timeout (10m); check machines.get() before acting on it; load 43.53 32.55 26.86"
+  }
+ ],
+ "failed": [],
+ "t0": 1797957869.034918,
+ "load_at_command": "13.56 17.71 24.07",
+ "load_end": "30.82 30.76 26.50",
+ "seconds_after_command": {
+  "attempt1_died": 632.267,
+  "attempt2_started": 634.654,
+  "gone": 632.408,
+  "second_after_stop": 2.387
+ },
+ "signals": [
+  [
+   601.512,
+   "15"
+  ],
+  [
+   631.565,
+   "9"
+  ]
+ ],
+ "attempt_events": [
+  {
+   "machine": "m3",
+   "action": "create",
+   "t": -13.011,
+   "alloc": "_crons/cor019-s10.r-f4be1ebb6f24afeb/1",
+   "attempt": 1,
+   "container": "d37d967b06a6",
+   "signal": null,
+   "exit": null
+  },
+  {
+   "machine": "m3",
+   "action": "start",
+   "t": -11.418,
+   "alloc": "_crons/cor019-s10.r-f4be1ebb6f24afeb/1",
+   "attempt": 1,
+   "container": "d37d967b06a6",
+   "signal": null,
+   "exit": null
+  },
+  {
+   "machine": "m3",
+   "action": "kill",
+   "t": 601.512,
+   "alloc": "_crons/cor019-s10.r-f4be1ebb6f24afeb/1",
+   "attempt": 1,
+   "container": "d37d967b06a6",
+   "signal": "15",
+   "exit": null
+  },
+  {
+   "machine": "m3",
+   "action": "kill",
+   "t": 631.565,
+   "alloc": "_crons/cor019-s10.r-f4be1ebb6f24afeb/1",
+   "attempt": 1,
+   "container": "d37d967b06a6",
+   "signal": "9",
+   "exit": null
+  },
+  {
+   "machine": "m3",
+   "action": "die",
+   "t": 632.267,
+   "alloc": "_crons/cor019-s10.r-f4be1ebb6f24afeb/1",
+   "attempt": 1,
+   "container": "d37d967b06a6",
+   "signal": null,
+   "exit": "137"
+  },
+  {
+   "machine": "m3",
+   "action": "destroy",
+   "t": 632.346,
+   "alloc": "_crons/cor019-s10.r-f4be1ebb6f24afeb/1",
+   "attempt": 1,
+   "container": "d37d967b06a6",
+   "signal": null,
+   "exit": null
+  },
+  {
+   "machine": "m1",
+   "action": "create",
+   "t": 632.87,
+   "alloc": "_crons/cor019-s10.r-f4be1ebb6f24afeb/2",
+   "attempt": 2,
+   "container": "613a7bd5327e",
+   "signal": null,
+   "exit": null
+  },
+  {
+   "machine": "m1",
+   "action": "start",
+   "t": 634.654,
+   "alloc": "_crons/cor019-s10.r-f4be1ebb6f24afeb/2",
+   "attempt": 2,
+   "container": "613a7bd5327e",
+   "signal": null,
+   "exit": null
+  }
+ ],
+ "leader_retries": []
+}
