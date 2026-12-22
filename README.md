@@ -323,8 +323,8 @@ nca quotas
   (`wireguard-tools`), `nft` (`nftables`) and `ip` (`iproute2`); x86_64 or arm64. `nca install`,
   `nca init` and `nca join` check these first and refuse, naming what is missing. The release
   binaries need glibc 2.35 or later. Every machine runs the same `nca` version, and the cluster
-  [updates itself](docs/api/v3.md#updates) once a day, one machine at a time. 1.2.4 reads no state
-  of an earlier version: start a new cluster. Network bytes per pod are counted with nftables
+  [updates itself](docs/api/v3.md#updates) once a day, one machine at a time. 1.2.5 reads no state
+  written before 1.2.4: start a new cluster. Network bytes per pod are counted with nftables
   dynamic sets in the `inet` family.
 - **Network**: between machines, TCP and UDP 7400 (API, calls between machines, membership)
   and UDP 51820 (WireGuard). Ingress machines take TCP 80 and, while a route uses HTTPS, TCP and
