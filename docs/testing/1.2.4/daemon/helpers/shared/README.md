@@ -73,6 +73,7 @@ The guard's time does not run while the daemon that made the swap is alive.
 | What | Where |
 | --- | --- |
 | The guard's 2 minutes | `GUARD_TIMEOUT`, `daemon/src/update/machine.rs` |
+| The 3 exits after which the guard goes back at once | `MAX_ENDS`, `daemon/src/update/machine.rs` |
 | The daily check | `CHECK_INTERVAL`, `daemon/src/update/cluster.rs` |
 | The periodic check itself | `UpdateTask::schedule`, `daemon/src/update/cluster.rs` |
 | The signature check | `Release::verified`, `daemon/src/update/release.rs` (used by the controller and again by every machine) |
@@ -83,9 +84,9 @@ The guard's time does not run while the daemon that made the swap is alive.
 
 ## Clients during a failed update
 
-An SDK client talks to one controller. The controller whose new version does not start answers nobody for the 2 minutes until the guard has put the old one back, so a deploy client that must not fail in VUPD-004 uses another controller's endpoint. Followers move first, in the order of their IDs, and the leader last: the leader's endpoint is the safe one. In an update that works a controller is away for well under a second.
+An SDK client talks to one controller. The controller whose new version does not start answers nobody until the guard has put the old one back: a few seconds when the new daemon exits at once (the guard waits for its third exit; a `kill -9` counts as one), 2 minutes when it hangs. So a deploy client that must not fail in VUPD-004 uses another controller's endpoint. Followers move first, in the order of their IDs, and the leader last: the leader's endpoint is the safe one. In an update that works a controller is away for well under a second.
 
-A machine whose daemon is away that long is also unreachable for the scheduler, which starts replacements of its pods elsewhere, as for any lost machine.
+A machine whose daemon is away for the 2 minutes is also unreachable for the scheduler, which starts replacements of its pods elsewhere, as for any lost machine.
 
 ## What to look at on a machine
 
