@@ -76,3 +76,9 @@ The first block is the run on the product (about 36 minutes, 30 of them waiting)
     # control: ~/nca123/bin/mutant docs/testing/1.2.2-backlog/helpers/EDGE-026/treats-0-as-one-retry.patch ~/nca123/rel/mut-EDGE-026 be1fcf99
     # then `live clean` and the same commands with NCA_BIN=~/nca123/rel/mut-EDGE-026 (exit 1)
     # where one command may not run for 36 minutes: run.sh OUT_DIR start, then 25 minutes later run.sh OUT_DIR finish
+
+## Verdict
+
+PASS, first attempt. Counted on a GitHub runner: 62 lines, 0 failing. 120 runs, 60 started by hand and 60 by the schedule, each end `failed` with exactly one attempt, Docker shows one create, one start and one die per run, and no further attempt appears in at least 1,813 s. The control with `retries.max(1)` fails 26 of 62 lines, with every run at attempt 2.
+
+Named: real time stands in for the simulated clock. 1 of the 120 runs committed `run.failed` with no `run.started`; its container lived 0.04 s.
