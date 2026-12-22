@@ -156,14 +156,15 @@ pub struct Docker {
     inspected: std::sync::Mutex<std::collections::HashMap<String, Inspected>>,
 }
 
-/// A container's start time and OOM flag, read from `GET /containers/{id}/json` (the list
-/// carries only the creation time, which a restart of the same container keeps).
+/// A container's start time, OOM flag and CPU limit, read from `GET /containers/{id}/json`
+/// (the list carries only the creation time, which a restart of the same container keeps).
 #[derive(Clone, Copy)]
 struct Inspected {
     state: ContainerState,
     exit_code: Option<i64>,
     started_at: Option<Millis>,
     oom_killed: bool,
+    cpu_limited: bool,
 }
 
 /// Container ids and names, network and bridge names: `[A-Za-z0-9][A-Za-z0-9_.-]*`, at most
@@ -715,17 +716,17 @@ impl Docker {
         }
     }
 
-    /// `State.StartedAt` (ms; `None` for a container that never started) and
-    /// `State.OOMKilled` of a listed container, inspected once per listed state and exit
-    /// code. An inspect that fails leaves the creation time as the start and is retried on
-    /// the next pass.
+    /// `State.StartedAt` (ms; `None` for a container that never started), `State.OOMKilled`
+    /// and whether a CPU limit is set, of a listed container, inspected once per listed state
+    /// and exit code. An inspect that fails leaves the creation time as the start and is
+    /// retried on the next pass.
     async fn inspected(
         &self,
         id: &str,
         state: ContainerState,
         exit_code: Option<i64>,
         created: Option<Millis>,
-    ) -> (Option<Millis>, bool) {
+    ) -> Inspected {
         let cached = self
             .inspected
             .lock()
@@ -733,38 +734,41 @@ impl Docker {
             .and_then(|m| m.get(id).copied())
             .filter(|i| i.state == state && i.exit_code == exit_code);
         if let Some(i) = cached {
-            return (i.started_at, i.oom_killed);
+            return i;
         }
+        let mut read = Inspected {
+            state,
+            exit_code,
+            started_at: created,
+            oom_killed: false,
+            cpu_limited: true,
+        };
         let info = match self
             .call_json("GET", &format!("/containers/{id}/json"), None)
             .await
         {
             Ok(info) => info,
-            Err(_) => return (created, false),
+            Err(_) => return read,
         };
-        let started_at = info
+        read.started_at = info
             .pointer("/State/StartedAt")
             .and_then(Value::as_str)
             .and_then(|at| chrono::DateTime::parse_from_rfc3339(at).ok())
             .filter(|at| at.timestamp() > 0)
             .map(|at| at.timestamp_millis());
-        let oom_killed = state == ContainerState::Exited
+        read.oom_killed = state == ContainerState::Exited
             && info
                 .pointer("/State/OOMKilled")
                 .and_then(Value::as_bool)
                 .unwrap_or(false);
+        read.cpu_limited = info
+            .pointer("/HostConfig/NanoCpus")
+            .and_then(Value::as_u64)
+            .is_some_and(|n| n > 0);
         if let Ok(mut m) = self.inspected.lock() {
-            m.insert(
-                id.to_string(),
-                Inspected {
-                    state,
-                    exit_code,
-                    started_at,
-                    oom_killed,
-                },
-            );
+            m.insert(id.to_string(), read);
         }
-        (started_at, oom_killed)
+        read
     }
 
     /// `GET /containers/{id}/logs` with timestamps: the selected streams, `tail` (`all` or a
@@ -1220,7 +1224,10 @@ fn container_state(s: &str) -> ContainerState {
 // resources. Docker options used, and what each does and does not guarantee:
 //
 // - `NanoCpus` = the CPU cap. CFS quota: the container never runs more than that many CPUs'
-//   worth per 100 ms period, whatever is idle.
+//   worth per 100 ms period, whatever is idle. A pod gets it when it is ready, at the latest
+//   at the end of its start-up tolerance ([`labels::CPU_LIMIT`], [`Docker::limit_cpu`]): a
+//   program does most of its work while it starts, and a quota would stretch that over many
+//   periods. Until then its weight, that of a running pod, keeps it from its neighbours' CPU.
 // - `CpuShares` = 1024 per reserved core ([`cpu_shares`]). Under contention CFS divides CPU
 //   time among sibling cgroups in proportion to their weight, so a busy pod gets at least
 //   its reservation and pods bursting above theirs are throttled back toward it. Not
@@ -1448,7 +1455,7 @@ impl ContainerRuntime for Docker {
             host["Dns"] = json!(spec.dns.iter().map(|d| d.to_string()).collect::<Vec<_>>());
         }
         // 0 means unlimited.
-        if spec.cpu_milli > 0 {
+        if spec.cpu_milli > 0 && !spec.labels.contains_key(labels::CPU_LIMIT) {
             host["NanoCpus"] = json!(spec.cpu_milli.saturating_mul(1_000_000));
         }
         if let Some(shares) = cpu_shares(spec.cpu_reserved_milli) {
@@ -1523,6 +1530,24 @@ impl ContainerRuntime for Docker {
         self.call("POST", &format!("/containers/{id}/start"), None, &[304])
             .await
             .map(|_| ())
+    }
+
+    async fn limit_cpu(&self, id: &ContainerId, milli: u64) -> Result<()> {
+        let id = check_name(&id.0)?;
+        let limit = json!({"NanoCpus": milli.saturating_mul(1_000_000)});
+        self.call(
+            "POST",
+            &format!("/containers/{id}/update"),
+            Some(limit),
+            &[],
+        )
+        .await?;
+        if let Ok(mut m) = self.inspected.lock()
+            && let Some(read) = m.get_mut(id)
+        {
+            read.cpu_limited = true;
+        }
+        Ok(())
     }
 
     async fn stop(&self, id: &ContainerId, grace: Duration) -> Result<()> {
@@ -1631,22 +1656,26 @@ impl ContainerRuntime for Docker {
             // The list carries neither the start time (`Created` stays the same when the
             // container is started again, so each exit after the first would look like the
             // first) nor why a container ended (an OOM kill): both come from an inspect.
-            let (started_at, oom_killed) = if valid_name(id) {
-                listed.insert(id.to_string());
-                self.inspected(id, state, exit_code, created).await
-            } else {
-                (created, false)
-            };
+            if !valid_name(id) {
+                continue;
+            }
+            listed.insert(id.to_string());
+            let read = self.inspected(id, state, exit_code, created).await;
+            let missing_cpu_limit = labels
+                .get(labels::CPU_LIMIT)
+                .and_then(|milli| milli.parse().ok())
+                .filter(|milli| *milli > 0 && !read.cpu_limited);
             out.push(ContainerStatus {
                 id: ContainerId(id.to_string()),
                 name,
                 labels,
                 state,
                 exit_code,
-                oom_killed,
-                started_at,
+                oom_killed: read.oom_killed,
+                started_at: read.started_at,
                 ip,
                 image_digest,
+                missing_cpu_limit,
             });
         }
         if let Ok(mut m) = self.inspected.lock() {

@@ -97,6 +97,8 @@ pub struct LocalMemory {
     /// Earliest local start until the replicated first start reaches this machine.
     first_starts: BTreeMap<String, (LogIndex, Millis)>,
     expired: BTreeSet<AllocKey>,
+    /// Containers whose CPU limit is being set ([`limit_cpus`]).
+    limiting: BTreeSet<ContainerId>,
 }
 
 /// Keep the usual traffic-withdrawal gate when connected. A worker missing that
@@ -591,6 +593,11 @@ fn container_spec_with(
         .and_then(|r| r.limits.as_ref().and_then(|l| l.cpu).or(r.cpu))
         .map(cpu_milli)
         .unwrap_or(rec.cpu_milli);
+    // A job's run, which is never ready, and a pod without a reservation, whose weight is
+    // Docker's default, have their limit from the start.
+    if alloc.job.is_none() && cpu > 0 && rec.cpu_milli > 0 {
+        labels.insert(labels::CPU_LIMIT.into(), cpu.to_string());
+    }
     let memory = match limits.and_then(|r| {
         r.limits
             .as_ref()
@@ -1813,11 +1820,67 @@ pub(crate) async fn prepull(
     }
 }
 
+/// The CPU limit `c` was created without, once it is due: when its pod is ready, at the end of
+/// its start-up tolerance, or when it exited, so that it starts without it once. The container
+/// and the view say all of it: a daemon that was down in between sets it on its first pass.
+fn due_cpu_limit(view: &View, c: &ContainerStatus, now: Millis) -> Option<u64> {
+    let limit = c.missing_cpu_limit?;
+    let starting = match c.state {
+        ContainerState::Created => true,
+        ContainerState::Running => AllocKey::of_container(c)
+            .and_then(|k| row(view, &k))
+            .filter(|a| a.record.status != CommittedStatus::Ready)
+            .and_then(|a| a.pod.startup.as_ref())
+            .zip(c.started_at)
+            .is_some_and(|(check, started)| {
+                (0..super::health::tolerance(check).as_millis() as Millis)
+                    .contains(&(now - started))
+            }),
+        _ => false,
+    };
+    (!starting).then_some(limit)
+}
+
+/// Sets each CPU limit that is due, each in its own task: Docker takes as long for it as for a
+/// small start. One that fails is tried again by the next pass.
+fn limit_cpus(
+    ctx: &super::MachineContext,
+    limits: &mut JoinSet<ContainerId>,
+    memory: &mut LocalMemory,
+    view: &View,
+    observed: &[ContainerStatus],
+    now: Millis,
+) {
+    while let Some(done) = limits.try_join_next() {
+        if let Ok(id) = done {
+            memory.limiting.remove(&id);
+        }
+    }
+    for c in observed {
+        let Some(limit) = due_cpu_limit(view, c, now) else {
+            continue;
+        };
+        if !memory.limiting.insert(c.id.clone()) {
+            continue;
+        }
+        let (runtime, id) = (ctx.runtime.clone(), c.id.clone());
+        limits.spawn(async move {
+            if let Err(e) = runtime.limit_cpu(&id, limit).await
+                && e.code != ErrorCode::NotFound
+            {
+                tracing::warn!(container = %id, "could not set the CPU limit: {e}");
+            }
+            id
+        });
+    }
+}
+
 /// The reconciler loop: on every view change and every `machine_reconcile_interval`.
 pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::Receiver<bool>) {
     let mut memory = LocalMemory::default();
     let mut pulls = Pulls::default();
     let mut stops = Stops::default();
+    let mut limits = JoinSet::new();
     let mut volumes = loop {
         match super::volume_observer::Observer::open(&ctx.local) {
             Ok(observer) => break observer,
@@ -1865,6 +1928,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
                     if let Err(error) = super::start_occurrences::recover(&ctx, &observed).await {
                         tracing::warn!(%error, "could not recover observed pod restarts");
                     }
+                    limit_cpus(&ctx, &mut limits, &mut memory, &view, &observed, now);
                     volumes.reconcile(&ctx, &view, &observed).await;
                     // A container that has run for a minute ends its start backoff.
                     for c in &observed {

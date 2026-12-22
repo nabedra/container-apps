@@ -2540,6 +2540,9 @@ pub mod labels {
     /// The pod's `lifecycle` (JSON) the container was created with: hooks and grace stay
     /// known after the pod spec is deleted.
     pub const LIFECYCLE: &str = "nca.lifecycle";
+    /// The CPU limit (millicores) of a container created without it, set once its pod is
+    /// ready: it starts on free CPU.
+    pub const CPU_LIMIT: &str = "nca.cpu_limit";
 }
 
 /// A pull login after its secret is opened (or an ECR password fetched).
@@ -2594,7 +2597,8 @@ pub struct ContainerSpec {
     pub ip: Option<Ipv4Addr>,
     /// Resolvers (the bridge gateway).
     pub dns: Vec<IpAddr>,
-    /// Hard CPU cap (`max_cpu`, else `cpu`); 0 = none.
+    /// Hard CPU cap (`max_cpu`, else `cpu`); 0 = none. With the label
+    /// [`labels::CPU_LIMIT`] the container is created without it.
     pub cpu_milli: u64,
     /// Hard memory limit (`max_memory`, else `memory`); 0 = none.
     pub memory_bytes: u64,
@@ -2637,6 +2641,9 @@ pub struct ContainerStatus {
     pub started_at: Option<Millis>,
     pub ip: Option<Ipv4Addr>,
     pub image_digest: Option<ImageDigest>,
+    /// The CPU limit (millicores) it declares ([`labels::CPU_LIMIT`]) and does not have yet.
+    #[serde(default)]
+    pub missing_cpu_limit: Option<u64>,
 }
 impl ContainerStatus {
     /// The allocation on its labels (`nca.alloc`).

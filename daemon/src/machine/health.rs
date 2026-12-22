@@ -185,7 +185,7 @@ fn with_port(check: &HealthCheck, pod: &Pod) -> Option<HealthCheck> {
 
 /// The start-up tolerance of a check: its `interval x retries` (2 s x 150 = 5 minutes for a
 /// v2 pod, DECISIONS 11).
-fn tolerance(c: &HealthCheck) -> Duration {
+pub(super) fn tolerance(c: &HealthCheck) -> Duration {
     interval(c).saturating_mul(c.retries.max(1))
 }
 
