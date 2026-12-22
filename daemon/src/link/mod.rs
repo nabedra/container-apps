@@ -68,8 +68,9 @@ const WAITING_BYTES: usize = 32 << 20;
 const BATCH_BYTES: usize = 8 << 20;
 /// The same for a call the website is to answer at once.
 const AT_ONCE_BYTES: usize = 1 << 20;
-/// Below this, a batch limit a `413` left behind grows again with every call that succeeds.
-const BATCH_FLOOR: usize = 1 << 20;
+/// After a `413` a call brings at most half as much for this long; then twice that is tried. So a
+/// website with a limit refuses at most one call in this time.
+const BATCH_KEPT: Duration = Duration::from_secs(600);
 /// Delivered answers kept to repeat them.
 const KEPT_ANSWERS: usize = 10_000;
 const KEPT_BYTES: usize = 16 << 20;
@@ -235,7 +236,9 @@ struct Link {
     clock: WebsiteClock,
     clock_until: Instant,
     clock_calls: u32,
+    /// The most a call brings, and when more is tried after a `413`.
     batch: usize,
+    batch_until: Instant,
 
     open: HashMap<String, Stage>,
     queue: VecDeque<Request>,
@@ -302,6 +305,7 @@ impl Link {
             clock_until: now,
             clock_calls: 0,
             batch: BATCH_BYTES,
+            batch_until: now,
             open: HashMap::new(),
             queue: VecDeque::new(),
             queued_bytes: 0,
@@ -534,7 +538,7 @@ impl Link {
                 ),
             },
             // Smaller now, and sent again at once.
-            Ok(answer) if answer.status == 413 && self.shrink(&mut call) => {
+            Ok(answer) if answer.status == 413 && self.shrink(&mut call, now) => {
                 return self.put_back(call.sent, now);
             }
             Ok(answer) => self.refused(answer.status),
@@ -555,8 +559,9 @@ impl Link {
         self.shown.reason = None;
         self.shown.last_answer_at = Some(now_ms());
         self.shown.connected = true;
-        if self.batch < BATCH_FLOOR && !call.sent.is_empty() {
-            self.batch *= 2;
+        if self.batch < BATCH_BYTES && now >= self.batch_until {
+            self.batch = (self.batch * 2).min(BATCH_BYTES);
+            self.batch_until = now + BATCH_KEPT;
         }
         for answer in call.sent {
             self.open.remove(&answer.id);
@@ -605,23 +610,24 @@ impl Link {
 
     /// After a `413`: half as much in the next call or, when it was one answer alone, the error
     /// that says to ask for less in its place. `false` when nothing can be made smaller.
-    fn shrink(&mut self, call: &mut Call) -> bool {
+    fn shrink(&mut self, call: &mut Call, now: Instant) -> bool {
+        let refused: usize = call.sent.iter().map(|a| a.size()).sum();
         match call.sent.as_mut_slice() {
-            [] => false,
-            [answer] if answer.replaced => false,
+            [] => return false,
+            [answer] if answer.replaced => return false,
             [answer] => {
                 let host = &self.host;
                 *answer = Arc::new(Answer::too_large(
                     &answer.id,
                     &format!("{host} does not take an answer of this size (413)"),
                 ));
-                true
             }
-            several => {
-                self.batch = several.iter().map(|a| a.size()).sum::<usize>() / 2;
-                true
-            }
+            _ => {}
         }
+        // The other call may have been refused too, with more or less in it.
+        self.batch = self.batch.min(refused / 2).max(1);
+        self.batch_until = now + BATCH_KEPT;
+        true
     }
 
     fn failed(&mut self, now: Instant, started: Instant, reason: String) {
