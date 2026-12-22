@@ -628,6 +628,7 @@ fn container_spec_with(
         hostname: fit_name(&rec.instance.name(), HOSTNAME_MAX),
         network: cfg.bridge_network.clone(),
         ip: Some(rec.ip),
+        block: Some(view.record.block.trunc()),
         dns: gateway.into_iter().collect(),
         cpu_milli: cpu,
         memory_bytes: memory,
@@ -1086,8 +1087,8 @@ async fn create_and_start(
     if receipt_enabled && !ctx.status.has_start_room() {
         return Ok(None);
     }
-    let (id, adopting) = match existing {
-        Some(id) => (id, true),
+    let (id, created) = match existing {
+        Some(id) => (id, None),
         None => {
             // P8: a handler attempt always asks a voter, for its NCA_* variables; its secret
             // env is the handler's own, not the app's.
@@ -1116,7 +1117,7 @@ async fn create_and_start(
                 super::volume_observer::failed(ctx, key, binding);
             })?;
             match ctx.runtime.create(&spec).await {
-                Ok(id) => (id, false),
+                Ok(id) => (id, Some(spec)),
                 Err(e) if e.code == ErrorCode::Conflict => ctx
                     .runtime
                     .list()
@@ -1125,7 +1126,7 @@ async fn create_and_start(
                     .find(|c| {
                         c.name == spec.name && AllocKey::of_container(c).as_ref() == Some(key)
                     })
-                    .map(|c| (c.id, true))
+                    .map(|c| (c.id, None))
                     .ok_or(e)?,
                 Err(e) => return Err(e),
             }
@@ -1137,14 +1138,21 @@ async fn create_and_start(
     }) {
         return Ok(None);
     }
-    if adopting && receipt_enabled {
-        if !super::start_occurrences::start_existing(ctx, key, &id, async {}).await? {
-            return Ok(None);
+    let id = match created {
+        Some(spec) => ctx.runtime.start_new(&spec, id).await?,
+        None if receipt_enabled => {
+            if !super::start_occurrences::start_existing(ctx, key, &id, async {}).await? {
+                return Ok(None);
+            }
+            id
         }
-    } else {
-        ctx.runtime.start(&id).await?;
-    }
-    // Before anything else: the pod runs unguarded until its interface is bound.
+        None => {
+            ctx.runtime.start(&id).await?;
+            id
+        }
+    };
+    // Before anything else: a pod on Docker's network runs unguarded until its interface is
+    // bound.
     ctx.net
         .guard_pods(&[(id.clone(), alloc.record.ip)], true)
         .await;

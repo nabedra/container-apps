@@ -34,6 +34,7 @@ use super::{argv, run, valid_ifname};
 /// The table of the guards, in the `netdev` family.
 pub const TABLE: &str = "nca_ports";
 const MARKER: &str = "nca ";
+const OWN_DEVICE: &str = "ncp";
 /// What the support check hands `nft --check`: the kernel validates it and commits nothing.
 const PROBE: &str =
     "table netdev nca_check { chain c { type filter hook ingress device \"lo\" priority 0; }; }\n";
@@ -63,9 +64,10 @@ pub(super) struct Memory {
 /// The accept rules of a port's chain. IPv4 passes only to a unicast MAC (the low bit of the
 /// first byte clear) and not to a multicast or the broadcast address.
 fn rules(port: &Port) -> String {
-    let Port {
-        device: d, ip, mac, ..
-    } = port;
+    rules_of(&port.device, &port.ip.to_string(), &port.mac)
+}
+
+fn rules_of(d: &str, ip: &str, mac: &str) -> String {
     format!(
         "add rule netdev {TABLE} {d} ether saddr {mac} ether daddr & 01:00:00:00:00:00 == 00:00:00:00:00:00 ether type ip ip saddr {ip} ip daddr != {{ 224.0.0.0/4, 255.255.255.255 }} accept\n\
          add rule netdev {TABLE} {d} ether saddr {mac} ether type arp arp saddr ether {mac} arp saddr ip {{ 0.0.0.0, {ip} }} accept\n"
@@ -77,13 +79,55 @@ fn rules(port: &Port) -> String {
 /// fingerprint of the rules, so a chain that another version wrote is replaced.
 fn render(container: &str, port: &Port) -> String {
     let Port {
-        device: d,
+        device,
         ifindex,
         ip,
         mac,
     } = port;
-    let rules = rules(port);
-    let fingerprint = super::policy::fingerprint_of(&rules);
+    let (index, ip) = (ifindex.to_string(), ip.to_string());
+    chain(
+        device,
+        &ip,
+        mac,
+        &super::policy::fingerprint_of(&rules(port)),
+        &index,
+        container,
+    )
+}
+
+/// The guard as the script writes it that starts a pod on our own network
+/// (`docker::pod_runtime`): with the script's variables for what is the pod's.
+pub(crate) fn template() -> String {
+    let chain = chain(
+        "$device",
+        "${address%/*}",
+        "$mac",
+        "$fingerprint",
+        "$index",
+        "$last",
+    );
+    format!("add table netdev {TABLE}\n{chain}")
+}
+
+/// `$fingerprint` of [`template`].
+pub(crate) fn fingerprint(device: &str, ip: Ipv4Addr, mac: &str) -> String {
+    super::policy::fingerprint_of(&rules_of(device, &ip.to_string(), mac))
+}
+
+/// The host end of the cable of a pod on our own network.
+pub(crate) fn device(ip: Ipv4Addr) -> String {
+    format!("{OWN_DEVICE}{:08x}", u32::from(ip))
+}
+
+fn chain(
+    d: &str,
+    ip: &str,
+    mac: &str,
+    fingerprint: &str,
+    ifindex: &str,
+    container: &str,
+) -> String {
+    let rules = rules_of(d, ip, mac);
     let mut out = String::new();
     let _ = writeln!(
         out,
@@ -238,7 +282,7 @@ async fn lookup(cfg: &crate::NodeConfig, id: &ContainerId, ip: Ipv4Addr) -> Resu
 }
 
 /// Whether the kernel takes a `netdev` chain with an ingress hook (checked, not committed).
-pub(super) async fn supported() -> bool {
+pub(crate) async fn supported() -> bool {
     match run(
         "nft",
         &argv(&["--check", "-f", "-"]),
@@ -283,6 +327,13 @@ pub(super) async fn guard(
             .unwrap_or_default();
         chains = installed(&listing);
     }
+    // A pod on our own network was bound before its program ran.
+    let own: Vec<String> = pods.iter().map(|(_, ip)| device(*ip)).collect();
+    let own = if started {
+        indexes(own).await
+    } else {
+        HashMap::new()
+    };
     let mut devices: Vec<String> = chains.keys().cloned().collect();
     devices.extend(
         pods.iter()
@@ -293,6 +344,9 @@ pub(super) async fn guard(
     let mut writes: Vec<(String, Port)> = Vec::new();
     let mut first_error = None;
     for (id, ip) in pods {
+        if own.contains_key(&device(*ip)) {
+            continue;
+        }
         let matches = |p: &Port| p.ip == *ip && live(p);
         if chains
             .values()
@@ -362,6 +416,21 @@ pub(super) async fn guard(
         }
     }
     first_error.map_or(Ok(()), Err)
+}
+
+/// Our own pods' cables that are in no bridge. `docker network prune` removes the bridge under
+/// them, since for Docker nothing is on it.
+pub(super) async fn unplugged() -> Vec<String> {
+    tokio::task::spawn_blocking(|| {
+        let devices = std::fs::read_dir("/sys/class/net").into_iter().flatten();
+        devices
+            .filter_map(|d| d.ok()?.file_name().into_string().ok())
+            .filter(|d| d.starts_with(OWN_DEVICE) && valid_device(d))
+            .filter(|d| !std::path::Path::new(&format!("/sys/class/net/{d}/master")).exists())
+            .collect()
+    })
+    .await
+    .unwrap_or_default()
 }
 
 /// Logs a failed guard pass once until a pass succeeds.

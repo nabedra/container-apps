@@ -14,7 +14,7 @@ pub mod dns;
 pub mod meter;
 pub mod overlay;
 pub mod policy;
-mod ports;
+pub(crate) mod ports;
 
 use crate::types::*;
 use crate::{Error, HostNet, Result};
@@ -119,6 +119,29 @@ impl LinuxNet {
         let identity = self.local_overlay_identity().await?;
         overlay::ensure_device(cfg, identity).await?;
         allow_overlay_in_docker_filter(cfg).await;
+        Ok(())
+    }
+
+    /// Puts the bridge back when it is gone, and the pods on it.
+    async fn plug_in_again(&self) -> Result<()> {
+        let bridge = &self.cfg.bridge_device;
+        let there = tokio::fs::try_exists(format!("/sys/class/net/{bridge}")).await?;
+        if !there {
+            let inputs = *self
+                .meter_inputs
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let Some((block, _)) = inputs else {
+                return Ok(());
+            };
+            tracing::warn!("the bridge {bridge} is gone; made again");
+            self.prepare(block).await?;
+        }
+        for device in ports::unplugged().await {
+            let set = argv(&["link", "set", "dev", &device, "master", bridge, "up"]);
+            // One whose pod ended meanwhile is no error.
+            let _ = run("ip", &set, None).await;
+        }
         Ok(())
     }
 }
@@ -370,6 +393,9 @@ impl HostNet for LinuxNet {
     async fn guard_pods(&self, pods: &[(ContainerId, Ipv4Addr)], started: bool) {
         if (started && pods.is_empty()) || valid_ifname(&self.cfg.bridge_device).is_err() {
             return;
+        }
+        if !started && let Err(e) = self.plug_in_again().await {
+            tracing::warn!("the bridge of the pods could not be made again: {e}");
         }
         if !*self.ports_supported.get_or_init(ports::supported).await {
             return;

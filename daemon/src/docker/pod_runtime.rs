@@ -1,0 +1,347 @@
+//! (1.2.5) A pod's network, made by `nca` and not by Docker.
+//!
+//! Docker's own bridge network is more than half of a pod's start: a hook program, the rules of
+//! its resolver, some twenty syncs of its network databases. So a pod is a container without a
+//! network for Docker, run through [`SCRIPT`]: an OCI runtime that is Docker's own `runc` with
+//! one step more, the pod's interface, between the making of the container and the start of its
+//! program. The interface is a port of the same bridge, with the address, MAC, MTU, routes,
+//! `/etc/hosts` and `/etc/resolv.conf` Docker would have given it, and its guard
+//! ([`crate::net::ports`]) is there before the program is.
+//!
+//! What the script needs to know of a pod is an annotation Docker keeps with the container, and
+//! the script does not need this program: a pod starts again after a reboot, and under a daemon
+//! of 1.2.4. A later version of the script has to read the annotations of this one.
+//!
+//! Where any of this cannot be, pods are on Docker's network as before.
+
+use super::*;
+use crate::NodeConfig;
+use crate::net::{overlay::MTU, ports};
+use std::net::IpAddr;
+use std::path::Path;
+use std::process::Command;
+use std::sync::atomic::{AtomicU32, Ordering};
+
+const SCRIPT: &str = include_str!("pod_runtime.sh");
+/// Its name in Docker's configuration. A container keeps the name of its runtime for life.
+const NAME: &str = "nca-runc";
+const ANNOTATION: &str = "nca.net";
+const DAEMON_JSON: &str = "/etc/docker/daemon.json";
+const DOCKER_UNIT: &str = "docker.service";
+/// Annotations came with Docker Engine 24.
+const API: (u32, u32) = (1, 43);
+/// How long Docker may take to read its configuration again.
+const RELOAD_TIMEOUT: Duration = Duration::from_secs(10);
+/// How often this run asks again a Docker that does not answer.
+const RETRY: Duration = Duration::from_secs(5);
+/// Pods in a row that started on Docker's network after they had failed on ours: then ours is
+/// not used again until the daemon starts.
+const MAX_FAILURES: u32 = 3;
+/// What an error of the script starts with.
+const FAILED: &str = "nca: the pod";
+
+/// Whether pods get their network from us.
+#[derive(Default)]
+pub(super) struct PodRuntime {
+    ready: std::sync::atomic::AtomicBool,
+    failures: AtomicU32,
+}
+
+impl PodRuntime {
+    fn ready(&self) -> bool {
+        self.ready.load(Ordering::Acquire) && self.failures.load(Ordering::Relaxed) < MAX_FAILURES
+    }
+}
+
+/// Whether `e` says that our runtime is what failed or is missing, not the pod.
+fn ours(e: &Error) -> bool {
+    e.message.contains(FAILED) || e.message.contains("unknown or invalid runtime name")
+}
+
+impl Docker {
+    /// Has Docker know the runtime and uses it from then on. Once for each run of the daemon,
+    /// so also after an update.
+    pub async fn provide_pod_runtime(&self, cfg: &NodeConfig) {
+        let info = loop {
+            match self.call_json("GET", "/info", None).await {
+                Ok(info) => break info,
+                Err(_) => tokio::time::sleep(RETRY).await,
+            }
+        };
+        match self.provide(cfg, &info).await {
+            Ok(()) => self.pods.ready.store(true, Ordering::Release),
+            Err(e) => tracing::info!("pods use Docker's network, which starts slower: {e}"),
+        }
+    }
+
+    async fn provide(&self, cfg: &NodeConfig, info: &Value) -> Result<()> {
+        let version = self.call_json("GET", "/version", None).await?;
+        if version["ApiVersion"]
+            .as_str()
+            .and_then(api_version)
+            .is_none_or(|v| v < API)
+        {
+            return Err(Error::unavailable("Docker Engine is older than 24.0"));
+        }
+        // An operator's own default runtime (one for GPUs) is there for the pods too.
+        if info["DefaultRuntime"] != "runc" {
+            return Err(Error::unavailable("Docker's default runtime is not runc"));
+        }
+        for option in info["SecurityOptions"].as_array().into_iter().flatten() {
+            let option = option.as_str().unwrap_or_default();
+            if ["name=selinux", "name=userns", "name=rootless"]
+                .iter()
+                .any(|name| option.starts_with(name))
+            {
+                return Err(Error::unavailable(format!("Docker runs with {option}")));
+            }
+        }
+        let runc = info["Runtimes"]["runc"]["path"]
+            .as_str()
+            .filter(|p| {
+                p.bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b"/._-".contains(&b))
+            })
+            .ok_or_else(|| Error::unavailable("Docker does not name its runc"))?;
+        crate::net::valid_ifname(&cfg.bridge_device)?;
+        let guard = if ports::supported().await {
+            ports::template()
+        } else {
+            String::new()
+        };
+        let script = SCRIPT
+            .replace("@RUNTIME@", runc)
+            .replace("@ANNOTATION@", ANNOTATION)
+            .replace("@FAILED@", FAILED)
+            .replace("@BRIDGE@", &cfg.bridge_device)
+            .replace("@MTU@", &MTU.to_string())
+            .replace("@GUARD@", guard.trim_end());
+        let path = script_path(cfg);
+        let listed = info["Runtimes"][NAME]["path"].as_str() == path.to_str();
+        let path = blocking(move || {
+            std::fs::create_dir_all(path.parent().unwrap_or(Path::new("/")))?;
+            crate::install::write_if_changed(&path, script.as_bytes(), 0o755)?;
+            Ok(path)
+        })
+        .await?;
+        if listed {
+            return Ok(());
+        }
+        let before = blocking(move || register(&path)).await?;
+        let deadline = Instant::now() + RELOAD_TIMEOUT;
+        while Instant::now() < deadline {
+            let info = self.call_json("GET", "/info", None).await?;
+            if info["Runtimes"].get(NAME).is_some() {
+                return Ok(());
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        blocking(move || restore(before)).await?;
+        Err(Error::unavailable("Docker refused another runtime"))
+    }
+
+    /// What our runtime has to know of this pod; `None` for a container on Docker's network.
+    pub(super) fn own_network(&self, spec: &ContainerSpec) -> Option<String> {
+        let (ip, block) = (spec.ip?, spec.block?);
+        let Some(IpAddr::V4(gateway)) = spec.dns.first() else {
+            return None;
+        };
+        if !self.pods.ready() {
+            return None;
+        }
+        let device = ports::device(ip);
+        let [a, b, c, d] = ip.octets();
+        let mac = format!("02:42:{a:02x}:{b:02x}:{c:02x}:{d:02x}");
+        let fingerprint = ports::fingerprint(&device, ip, &mac);
+        let prefix = block.prefix_len();
+        let host = &spec.hostname;
+        Some(format!(
+            "{device} {ip}/{prefix} {gateway} {mac} {fingerprint} {host}"
+        ))
+    }
+
+    /// Starts a container this daemon just created. One that fails on our network gets one try
+    /// on Docker's: if that starts it, ours was at fault; if not, the pod is, in Docker's words.
+    pub(super) async fn start_pod(
+        &self,
+        spec: &ContainerSpec,
+        id: ContainerId,
+    ) -> Result<ContainerId> {
+        let Err(e) = self.start(&id).await else {
+            self.pods.failures.store(0, Ordering::Relaxed);
+            return Ok(id);
+        };
+        if !ours(&e) {
+            let inspect = format!("/containers/{}/json", check_name(&id.0)?);
+            let info = self.call_json("GET", &inspect, None).await?;
+            if info["HostConfig"]["Runtime"] != NAME {
+                return Err(e);
+            }
+        }
+        self.remove(&id).await?;
+        let id = self.create(&on_docker_network(spec)).await?;
+        self.start(&id).await?;
+        let failures = self.pods.failures.fetch_add(1, Ordering::Relaxed) + 1;
+        tracing::warn!(
+            container = %spec.name, failures,
+            "the pod started only on Docker's network, which is slower: {}", e.message
+        );
+        Ok(id)
+    }
+
+    /// Whether creating a container failed because the operator took our runtime out of
+    /// Docker's configuration. Then it is not used again until the daemon starts.
+    pub(super) fn runtime_is_gone(&self, e: &Error) -> bool {
+        let gone = ours(e);
+        if gone {
+            self.pods.ready.store(false, Ordering::Release);
+            tracing::warn!("pods use Docker's network from here on: {}", e.message);
+        }
+        gone
+    }
+
+    /// A container that cannot start because our runtime is at fault never will: it goes, and
+    /// the pod gets a new one.
+    pub(super) async fn drop_unstartable(&self, id: &str, e: &Error) {
+        if ours(e) {
+            tracing::warn!(container = %id, "the container is made again: {}", e.message);
+            let _ = self.remove(&ContainerId(id.into())).await;
+        }
+    }
+}
+
+/// The settings that make a container a pod on our network.
+pub(super) fn use_own_network(spec: &ContainerSpec, network: &str, body: &mut Value) {
+    body["NetworkDisabled"] = json!(true);
+    body["Labels"][labels::IP] = json!(spec.ip);
+    let host = &mut body["HostConfig"];
+    host["NetworkMode"] = json!("none");
+    host["Runtime"] = json!(NAME);
+    host["Annotations"] = json!({ (ANNOTATION): network });
+}
+
+/// The same container, on Docker's network.
+pub(super) fn on_docker_network(spec: &ContainerSpec) -> ContainerSpec {
+    ContainerSpec {
+        block: None,
+        ..spec.clone()
+    }
+}
+
+/// Bytes received and sent by the pod at `ip`, from the host's end of its cable.
+pub(super) fn traffic(ip: Ipv4Addr) -> (u64, u64) {
+    let read = |counter: &str| {
+        let path = format!(
+            "/sys/class/net/{}/statistics/{counter}_bytes",
+            ports::device(ip)
+        );
+        let text = std::fs::read_to_string(path).unwrap_or_default();
+        text.trim().parse().unwrap_or(0)
+    };
+    // What the pod receives, its host's end sends.
+    (read("tx"), read("rx"))
+}
+
+async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> {
+    crate::probe::blocking(f).await.map_err(Error::internal)?
+}
+
+fn script_path(cfg: &NodeConfig) -> PathBuf {
+    cfg.data_dir.join("runtime").join(NAME)
+}
+
+/// The configuration of Docker, `None` without a file.
+type DaemonJson = Option<Vec<u8>>;
+
+fn daemon_json() -> Result<(DaemonJson, serde_json::Map<String, Value>)> {
+    let bytes = match std::fs::read(DAEMON_JSON) {
+        Ok(bytes) => Some(bytes),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => return Err(Error::unavailable(format!("{DAEMON_JSON}: {e}"))),
+    };
+    let text = bytes.as_deref().unwrap_or(b"{}");
+    let settings = if text.trim_ascii().is_empty() {
+        Default::default()
+    } else {
+        serde_json::from_slice(text)
+            .map_err(|e| Error::unavailable(format!("{DAEMON_JSON}: {e}")))?
+    };
+    Ok((bytes, settings))
+}
+
+/// Writes Docker's configuration (`None`: removes the file) and has Docker read it. Docker
+/// keeps running, and so does every container.
+fn restore(content: DaemonJson) -> Result<()> {
+    // Through a link: the file an operator's tools manage stays where it is.
+    let path = std::fs::canonicalize(DAEMON_JSON).unwrap_or_else(|_| DAEMON_JSON.into());
+    match content {
+        Some(bytes) => {
+            let mode = std::fs::metadata(&path).map_or(0o644, |m| {
+                std::os::unix::fs::PermissionsExt::mode(&m.permissions()) & 0o777
+            });
+            std::fs::create_dir_all(path.parent().unwrap_or(Path::new("/")))?;
+            crate::install::write_if_changed(&path, &bytes, mode)?;
+        }
+        None => std::fs::remove_file(&path)?,
+    }
+    crate::install::systemctl(&["reload", DOCKER_UNIT])
+}
+
+/// Adds the runtime to Docker's configuration and returns what the file held before.
+fn register(script: &Path) -> Result<DaemonJson> {
+    // Docker does not start again with a runtime in its file and one among its arguments, or
+    // reads another file: found out before the file changes, whatever happens after.
+    let show = Command::new("systemctl")
+        .args(["show", "--property=MainPID", "--value", DOCKER_UNIT])
+        .output()?;
+    let pid = String::from_utf8_lossy(&show.stdout).trim().to_string();
+    let arguments = match pid.as_str() {
+        "" | "0" => return Err(Error::unavailable("Docker is not the unit docker.service")),
+        pid => std::fs::read(format!("/proc/{pid}/cmdline"))?,
+    };
+    let arguments = String::from_utf8_lossy(&arguments).replace('\0', " ");
+    if ["--add-runtime", "--config-file"]
+        .iter()
+        .any(|flag| arguments.contains(flag))
+    {
+        return Err(Error::unavailable(
+            "Docker takes its runtimes from its command line",
+        ));
+    }
+    let (before, mut settings) = daemon_json()?;
+    settings
+        .entry("runtimes")
+        .or_insert_with(|| json!({}))
+        .as_object_mut()
+        .ok_or_else(|| Error::unavailable(format!("{DAEMON_JSON}: runtimes is not an object")))?
+        .insert(NAME.into(), json!({"path": script}));
+    restore(Some(serde_json::to_vec_pretty(&settings)?))?;
+    Ok(before)
+}
+
+/// Takes the runtime out of Docker's configuration, for a machine whose daemon goes and that has
+/// no pod. Returns whether it was there.
+pub(crate) fn unregister(cfg: &NodeConfig) -> Result<bool> {
+    let (_, mut settings) = daemon_json()?;
+    let runtimes = settings.get_mut("runtimes").and_then(Value::as_object_mut);
+    let Some(runtimes) = runtimes.filter(|r| r.contains_key(NAME)) else {
+        return Ok(false);
+    };
+    runtimes.remove(NAME);
+    if runtimes.is_empty() {
+        settings.remove("runtimes");
+    }
+    let content = (!settings.is_empty()).then(|| serde_json::to_vec_pretty(&settings));
+    restore(content.transpose()?)?;
+    let _ = std::fs::remove_file(script_path(cfg));
+    Ok(true)
+}
+
+/// Whether a container still has our runtime: it could not be stopped without it.
+pub(crate) async fn in_use(cfg: &NodeConfig) -> Result<bool> {
+    let docker = Docker::new(cfg.docker_socket.clone());
+    let filter = encode(&json!({"label": [labels::IP]}).to_string());
+    let path = format!("/containers/json?all=true&filters={filter}");
+    let found = docker.call_json("GET", &path, None).await?;
+    Ok(found.as_array().is_some_and(|c| !c.is_empty()))
+}

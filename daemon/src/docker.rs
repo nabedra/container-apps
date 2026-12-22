@@ -21,11 +21,14 @@ use hyper::{Request, Response, StatusCode};
 use hyper_util::rt::TokioIo;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
+use std::net::Ipv4Addr;
 use std::path::PathBuf;
 use std::time::Duration;
 use tokio::time::{Instant, timeout_at};
 
 mod files;
+mod pod_runtime;
+pub(crate) use pod_runtime::{in_use, unregister};
 
 /// Upper bound of a plain API call.
 const CALL_TIMEOUT: Duration = Duration::from_secs(60);
@@ -149,6 +152,7 @@ impl PullProgress {
 pub struct Docker {
     pub socket: PathBuf,
     files: files::Snapshots,
+    pods: pod_runtime::PodRuntime,
     /// [`Docker::mem_total`], once read.
     mem_total: std::sync::OnceLock<u64>,
     /// What `list` read with an inspect, by container id: kept while the listed state and
@@ -156,8 +160,9 @@ pub struct Docker {
     inspected: std::sync::Mutex<std::collections::HashMap<String, Inspected>>,
 }
 
-/// A container's start time, OOM flag and CPU limit, read from `GET /containers/{id}/json`
-/// (the list carries only the creation time, which a restart of the same container keeps).
+/// A container's start time, OOM flag, CPU limit and address on our network, read from
+/// `GET /containers/{id}/json` (the list carries only the creation time, which a restart of
+/// the same container keeps).
 #[derive(Clone, Copy)]
 struct Inspected {
     state: ContainerState,
@@ -165,6 +170,7 @@ struct Inspected {
     started_at: Option<Millis>,
     oom_killed: bool,
     cpu_limited: bool,
+    ip: Option<Ipv4Addr>,
 }
 
 /// Container ids and names, network and bridge names: `[A-Za-z0-9][A-Za-z0-9_.-]*`, at most
@@ -711,6 +717,7 @@ impl Docker {
         Docker {
             socket,
             files: Default::default(),
+            pods: Default::default(),
             mem_total: std::sync::OnceLock::new(),
             inspected: std::sync::Mutex::default(),
         }
@@ -742,6 +749,7 @@ impl Docker {
             started_at: created,
             oom_killed: false,
             cpu_limited: true,
+            ip: None,
         };
         let info = match self
             .call_json("GET", &format!("/containers/{id}/json"), None)
@@ -765,6 +773,9 @@ impl Docker {
             .pointer("/HostConfig/NanoCpus")
             .and_then(Value::as_u64)
             .is_some_and(|n| n > 0);
+        read.ip = info["Config"]["Labels"][labels::IP]
+            .as_str()
+            .and_then(|ip| ip.parse().ok());
         if let Ok(mut m) = self.inspected.lock() {
             m.insert(id.to_string(), read);
         }
@@ -1413,6 +1424,7 @@ impl ContainerRuntime for Docker {
             return Err(Error::invalid(format!("invalid image {:?}", spec.image.0)));
         }
         let network = check_name(&spec.network)?;
+        let own_network = self.own_network(spec);
         let mut env = Vec::with_capacity(spec.env.len());
         for (k, v) in &spec.env {
             if k.is_empty() || k.contains('=') || k.contains('\0') || v.contains('\0') {
@@ -1451,7 +1463,7 @@ impl ContainerRuntime for Docker {
             "Binds": binds,
             "Tmpfs": tmpfs,
         });
-        if !host_network && !spec.dns.is_empty() {
+        if !host_network && own_network.is_none() && !spec.dns.is_empty() {
             host["Dns"] = json!(spec.dns.iter().map(|d| d.to_string()).collect::<Vec<_>>());
         }
         // 0 means unlimited.
@@ -1485,15 +1497,17 @@ impl ContainerRuntime for Docker {
             "Labels": spec.labels,
             "HostConfig": host,
         });
-        if !host_network {
+        if let Some(own) = &own_network {
+            pod_runtime::use_own_network(spec, own, &mut body);
+        } else if !host_network {
             let mut endpoint = json!({});
             if let Some(ip) = spec.ip {
                 endpoint["IPAMConfig"] = json!({"IPv4Address": ip.to_string()});
             }
             body["NetworkingConfig"] = json!({"EndpointsConfig": {network: endpoint}});
-            if !spec.hostname.is_empty() {
-                body["Hostname"] = json!(spec.hostname);
-            }
+        }
+        if !host_network && !spec.hostname.is_empty() {
+            body["Hostname"] = json!(spec.hostname);
         }
         if !spec.command.is_empty() {
             body["Entrypoint"] = json!(spec.command);
@@ -1502,13 +1516,20 @@ impl ContainerRuntime for Docker {
             body["Cmd"] = json!(spec.args);
         }
         let snapshot = self.prepare_files(spec, &mut body).await?;
-        let v = self
+        let v = match self
             .call_json(
                 "POST",
                 &format!("/containers/create?name={}", encode(name)),
                 Some(body),
             )
-            .await?;
+            .await
+        {
+            Err(e) if own_network.is_some() && self.runtime_is_gone(&e) => {
+                drop(snapshot);
+                return self.create(&pod_runtime::on_docker_network(spec)).await;
+            }
+            answer => answer?,
+        };
         let id = v
             .get("Id")
             .and_then(|i| i.as_str())
@@ -1527,9 +1548,17 @@ impl ContainerRuntime for Docker {
         if let Ok(mut m) = self.inspected.lock() {
             m.remove(id);
         }
-        self.call("POST", &format!("/containers/{id}/start"), None, &[304])
-            .await
-            .map(|_| ())
+        let started = self
+            .call("POST", &format!("/containers/{id}/start"), None, &[304])
+            .await;
+        if let Err(e) = &started {
+            self.drop_unstartable(id, e).await;
+        }
+        started.map(|_| ())
+    }
+
+    async fn start_new(&self, spec: &ContainerSpec, id: ContainerId) -> Result<ContainerId> {
+        self.start_pod(spec, id).await
     }
 
     async fn limit_cpu(&self, id: &ContainerId, milli: u64) -> Result<()> {
@@ -1646,7 +1675,8 @@ impl ContainerRuntime for Docker {
                     n.values()
                         .filter_map(|e| e.get("IPAddress").and_then(|a| a.as_str()))
                         .find_map(|a| a.parse().ok())
-                });
+                })
+                .or_else(|| labels.get(labels::IP)?.parse().ok());
             let image_digest = c
                 .get("Image")
                 .and_then(|i| i.as_str())
@@ -1811,6 +1841,10 @@ impl ContainerRuntime for Docker {
                 rx += n.get("rx_bytes").and_then(|x| x.as_u64()).unwrap_or(0);
                 tx += n.get("tx_bytes").and_then(|x| x.as_u64()).unwrap_or(0);
             }
+        }
+        let ours = self.inspected.lock().ok().and_then(|m| m.get(id)?.ip);
+        if let Some(ip) = ours {
+            (rx, tx) = pod_runtime::traffic(ip);
         }
         Ok(Usage {
             at: now_ms(),

@@ -2543,6 +2543,8 @@ pub mod labels {
     /// The CPU limit (millicores) of a container created without it, set once its pod is
     /// ready: it starts on free CPU.
     pub const CPU_LIMIT: &str = "nca.cpu_limit";
+    /// The address of a pod that is on no network of Docker's (`docker::pod_runtime`).
+    pub const IP: &str = "nca.ip";
 }
 
 /// A pull login after its secret is opened (or an ECR password fetched).
@@ -2595,6 +2597,9 @@ pub struct ContainerSpec {
     /// Docker network to attach (`nca`) and the fixed address.
     pub network: String,
     pub ip: Option<Ipv4Addr>,
+    /// The machine's block of pod addresses, which `ip` is from. Without it the container is on
+    /// Docker's own network.
+    pub block: Option<Ipv4Net>,
     /// Resolvers (the bridge gateway).
     pub dns: Vec<IpAddr>,
     /// Hard CPU cap (`max_cpu`, else `cpu`); 0 = none. With the label

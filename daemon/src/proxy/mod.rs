@@ -519,6 +519,7 @@ fn host_container(
         hostname: String::new(),
         network: "host".into(),
         ip: None,
+        block: None,
         dns: vec![],
         cpu_milli: 0,
         memory_bytes: 0,
