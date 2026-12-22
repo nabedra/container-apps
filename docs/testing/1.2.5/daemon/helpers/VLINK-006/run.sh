@@ -5,6 +5,7 @@
 # clone's git-ignored .run/; no file of the clone changes and no repository test is added.
 #   SEEDS="1 2"   default 1..10        REF=<commit>   default 8a44782f
 #   SMOKE=1       harness development only (40 writes): no result of it counts
+#   BUILD_ONLY=1  build the harness and stop
 #   CARGO_TARGET_DIR   default ~/nca127/target-125
 set -uo pipefail
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -42,6 +43,7 @@ fi
 case $BIN in /*) ;; *) BIN=$TREE/daemon/$BIN ;; esac
 sha256sum "$BIN" | cut -d' ' -f1 >"$OUT/harness.sha256"
 echo "build end: $(uptime)" | tee -a "$OUT/uptime.txt"
+[ -z "${BUILD_ONLY:-}" ] || exit 0
 
 "$QUIET" wait
 echo "run start: $(date -u +%FT%TZ) $(uptime)" | tee -a "$OUT/uptime.txt"
