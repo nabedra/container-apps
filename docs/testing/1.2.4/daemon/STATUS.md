@@ -18,10 +18,10 @@ Each record gets at most two attempts: a fix round that touches it, or a tester'
 
 | Record | Name | Kind | Status | Note |
 |---|---|---|---|---|
-| VSTART-001 | A pod is ready within 1 second when the image is on the machine | use-case | PENDING | No check has run. |
-| VUPD-001 | An update started by hand moves every machine while apps and deploys keep working | use-case | PENDING | No check has run. |
-| VUPD-002 | A cluster finds and installs a new release by itself within a day | liveness | PENDING | No check has run. |
-| VUPD-003 | A machine never runs a release it could not verify | invariant | PENDING | No check has run. |
-| VUPD-004 | A machine whose new version does not start goes back to the old one | use-case | PENDING | No check has run. |
-| VUPD-005 | A daemon killed in the middle of an update comes back whole | invariant | PENDING | No check has run. |
+| VSTART-001 | A pod is ready within 1 second when the image is on the machine | use-case | FAIL | 95% of pods were ready within 1.055 s against the bound of 1.000 s, on `12af2d56` with the laptop quiet (half within 0.676 s; 1.2.3 in the same check: 2.975 s). Both attempts are used: the fix round's build measured 1.180 s and is not merged. [Evidence](evidence/start/VSTART-001.md), [readings](../README.md) |
+| VUPD-001 | An update started by hand moves every machine while apps and deploys keep working | use-case | PASS | Every sentence observed on `12af2d56`, the control included: all 5 machines on the new version after 129 s, 6,407 requests and 32 deploys without a failure. One attempt used. [Evidence](evidence/self_update/VUPD-001.md) |
+| VUPD-002 | A cluster finds and installs a new release by itself within a day | liveness | PASS | Every sentence observed on `12af2d56`, the control included. The check interval was 60 s in part 2, as the record asks; a real day was not waited. [Evidence](evidence/self_update/VUPD-002.md) |
+| VUPD-003 | A machine never runs a release it could not verify | invariant | PASS | Every sentence observed on `12af2d56`, the control included: nine releases refused, each with its reason. [Evidence](evidence/self_update/VUPD-003.md), [reading](../README.md) |
+| VUPD-004 | A machine whose new version does not start goes back to the old one | use-case | PASS | Every sentence observed on `12af2d56`, the control included, under two readings. [Evidence](evidence/self_update/VUPD-004.md), [readings](../README.md) |
+| VUPD-005 | A daemon killed in the middle of an update comes back whole | invariant | PASS | Every sentence observed on `573ac3c5`, the control included. The first check lost one request of 1,728 when a machine was killed; the ingress was fixed (PR #580) and the second check lost none. Both attempts used. [Evidence](evidence/self_update/VUPD-005.md) |
 | VNET-004 | Machines reach each other on a host that confines the `wg` program | use-case | PENDING | No check has run. |
