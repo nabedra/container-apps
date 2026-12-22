@@ -59,10 +59,14 @@ sh_on "ldd /usr/local/bin/nca"
 
 step "only Docker: preloaded images removed, internet through the default bridge"
 sh_on 'docker system prune -af --volumes | tail -1; docker image ls -q | wc -l'
-docker network connect bridge "$FIX_PREFIX-$M"
+# Docker cannot set its gateway beside the fixture's default route: that route goes first.
+sh_on 'systemctl disable --quiet fix-route.service; ip route del default'
+docker network connect --gw-priority 100 bridge "$FIX_PREFIX-$M" || exit 1
 GW=$(docker network inspect bridge -f '{{(index .IPAM.Config 0).Gateway}}')
 sh_on "ip route replace default via $GW; echo nameserver 1.1.1.1 > /etc/resolv.conf; ip route show default"
-sh_on 'curl -s -o /dev/null -w "Docker Hub: HTTP %{http_code}\n" --max-time 20 https://registry-1.docker.io/v2/'
+hub=$(sh_on 'curl -s -o /dev/null -w "%{http_code}" --max-time 20 https://registry-1.docker.io/v2/')
+echo "Docker Hub: HTTP $hub"
+[ "$hub" = 401 ] || { echo "harness: no internet on the machine, stopping"; exit 1; }
 
 step "stubs for apt, apt-get and snap"
 sh_on 'for c in apt apt-get snap; do [ -e /usr/bin/$c ] && mv /usr/bin/$c /usr/bin/$c.real
