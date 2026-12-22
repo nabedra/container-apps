@@ -301,9 +301,11 @@ def pauses(path, t_stop, t_back):
             at, src, sport, dst, dport, rest = (float(m.group(1)), m.group(4), m.group(5), m.group(6), m.group(7),
                                                 m.group(8))
             if "Flags [S]" in rest and src.startswith(SUBNET + ".") and dst == PLATFORM and dport == "443":
-                if at - last.get((src, sport), -100) > 5:
+                # A retransmitted SYN has the sequence number of the first; it is the same attempt.
+                number = rest.split("seq ", 1)[1].split(",", 1)[0]
+                if (src, sport, number) not in last:
                     syns.append((at, src, sport))
-                    last[(src, sport)] = at
+                    last[(src, sport, number)] = at
                 kept.append(line)
             elif "Flags [S.]" in rest and src == PLATFORM and sport == "443":
                 acks.setdefault((dst, dport), []).append(at)
