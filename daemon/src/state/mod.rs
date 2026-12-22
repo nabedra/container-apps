@@ -194,6 +194,8 @@ impl StateStore {
             )));
         }
         conn.execute_batch(schema::STATE_DB)?;
+        // An applied batch does not wait for the disk ([`StateStore::sync`]).
+        conn.pragma_update(None, "synchronous", "NORMAL")?;
         // Pages of an open transaction stay in memory up to 256 MB, so a full disk fails the
         // commit of a batch and not one command in it, which would look like a rejection.
         conn.pragma_update(None, "cache_spill", 65_536)?;
@@ -244,10 +246,11 @@ impl StateStore {
         })
     }
 
-    /// Applies the committed entries that OpenRaft hands over at once in one transaction, so a
-    /// batch waits for the disk once. Every entry still succeeds or fails by itself: `apply`
-    /// runs its command under a savepoint, and a rejected one leaves only its receipt behind.
-    /// A storage fault takes the whole batch back, answers nobody and stops the node.
+    /// Applies the committed entries that OpenRaft hands over at once in one transaction. Its
+    /// commit does not wait for the disk ([`Self::sync`]). Every entry still succeeds or fails by
+    /// itself: `apply` runs its command under a savepoint, and a rejected one leaves only its
+    /// receipt behind. A storage fault takes the whole batch back, answers nobody and stops the
+    /// node.
     pub fn apply_raft_entries(&self, entries: &[RaftApplyEntry]) -> Result<Vec<Response>> {
         let mut out = Vec::with_capacity(entries.len());
         let mut changes = DispatchChanges::default();
@@ -404,6 +407,23 @@ impl StateStore {
         self.webhook_protocol.load(Ordering::Acquire)
     }
 
+    /// Waits until everything applied so far is on disk. Batches do not: the Raft log holds
+    /// their entries durably, and after a power loss they are applied again from there. So this
+    /// comes before anything that lets the log forget an entry (`raft::sm`).
+    ///
+    /// Every commit since the last checkpoint is in the write-ahead log, and a checkpoint syncs
+    /// both files before that log is reused.
+    pub(crate) fn sync(&self) -> Result<()> {
+        let _writer = lock(&self.conn)?;
+        let mut wal = self.path.clone().into_os_string();
+        wal.push("-wal");
+        match std::fs::File::open(wal) {
+            Ok(f) => Ok(f.sync_all()?),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(e) => Err(e.into()),
+        }
+    }
+
     /// `VACUUM INTO path`: snapshots and `nca cluster backup`. An existing file at `path` is
     /// replaced.
     pub fn vacuum_into(&self, path: &Path) -> Result<()> {
@@ -419,7 +439,7 @@ impl StateStore {
     }
 
     /// Replaces the database content with a snapshot or a restore file, in one transaction,
-    /// then publishes the snapshot's applied index.
+    /// then publishes the snapshot's applied index. Durable after [`Self::sync`].
     pub fn install(&self, path: &Path) -> Result<()> {
         let source = path
             .to_str()

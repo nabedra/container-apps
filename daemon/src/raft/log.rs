@@ -1,8 +1,8 @@
 //! OpenRaft log store over `raft.db` (`log`, `meta`). Every write is one SQLite transaction
-//! with `synchronous = FULL`, so a returned write is durable. The two exceptions repeat what is
-//! durable elsewhere, so that a log entry costs each voter one disk sync here and not three:
-//! the committed id ([`LogStore::save_committed`]) and the applied position (`sm.rs`). Entries
-//! and meta values are JSON. Work runs on the blocking pool so the Raft core never waits on disk inside a
+//! with `synchronous = FULL`, so a returned write is durable; only the committed id, which the
+//! log and the leader can give again, is not ([`LogStore::save_committed`]). An entry costs a
+//! voter this one disk sync: the state machine relies on it (`sm.rs`). Entries and meta values
+//! are JSON. Work runs on the blocking pool so the Raft core never waits on disk inside a
 //! runtime worker.
 
 use super::{LogStore, TypeConfig};
@@ -214,9 +214,9 @@ impl RaftLogStorage<TypeConfig> for LogStore {
         self.put_meta(META_VOTE, vote).await
     }
 
-    /// Without a disk sync: after a power loss an older id may be read back. OpenRaft then
-    /// starts from the applied position (`state.db`, durable before any caller hears of an
-    /// entry) when that is newer, and the leader's next message carries the rest.
+    /// Without a disk sync: after a power loss an older id may be read back. OpenRaft applies
+    /// the log up to it at the start; the rest is in the log too and is applied once the leader,
+    /// or this machine as the next one, commits again.
     async fn save_committed(&mut self, id: Option<LogId>) -> io::Result<()> {
         let v = serde_json::to_vec(&id).map_err(io_err)?;
         self.with(move |c| schema::unsynced(c, |c| Self::write_meta(c, META_COMMITTED, &v)))

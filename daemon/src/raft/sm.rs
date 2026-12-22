@@ -2,12 +2,17 @@
 //!
 //! `state.db` records the last applied *normal* entry (`applied.log_idx`, written by `apply`
 //! in the same transaction as the entry, plan "Writes"). OpenRaft also needs the full log id
-//! of the last applied entry of any kind and the last applied membership; those are kept in
-//! `raft.db` meta (`sm_applied`, `sm_membership`) after every batch. On open, if `state.db` is
-//! ahead of that record (a crash between the two writes, or a power loss before the second
-//! reached the disk), the gap is read back from the log.
-//! Re-applying a blank or membership entry is harmless; a normal entry at or below
-//! `applied.log_idx` is never handed to `apply` twice.
+//! of the last applied entry of any kind and the last applied membership.
+//!
+//! No batch waits for the disk: its entries are durable in the Raft log. A power loss takes
+//! `state.db` back to an earlier batch, whole, and OpenRaft applies the rest again from the
+//! log. Two rules make that safe. An entry at or below `applied.log_idx` is never applied
+//! twice. And the log lets go of nothing that `state.db` does not hold on disk: a purge only
+//! follows a snapshot, and a snapshot begins with [`StateMachine::settle`], which syncs
+//! `state.db` and then records the position in `raft.db` (`sm_applied`, `sm_membership`). So
+//! that record is never ahead of what is on disk, for any version that reads it; on open the
+//! entries after it are read back from the log. Re-applying a blank or membership entry is
+//! harmless.
 //!
 //! Snapshots are `VACUUM INTO` copies of `state.db`, taken while applies are held, so the
 //! file and its meta describe the same log position.
@@ -59,7 +64,7 @@ fn index(id: &Option<LogId>) -> Option<u64> {
 }
 
 impl StateMachine {
-    /// Recovers the applied position from `state.db` and `raft.db`.
+    /// Recovers the applied position from `state.db` and `raft.db`, and settles it.
     pub(crate) async fn open(
         store: crate::state::StateStore,
         log: LogStore,
@@ -70,35 +75,45 @@ impl StateMachine {
             log.get_meta(META_SM_MEMBERSHIP).await?.unwrap_or_default();
         let state_idx = store.reader().applied();
         let have = index(&applied).unwrap_or(0);
+        // The record is behind `state.db`, by entries the log still holds.
+        let mut behind = false;
         if state_idx > have {
-            // state.db is ahead: fold the gap from the log (it is never purged past applied).
-            let entries = log.range_inclusive(have + 1, state_idx).await?;
-            for e in &entries {
-                if let Some(m) = e.get_membership() {
-                    membership = StoredMembership::new(Some(e.log_id()), m.clone());
+            // state.db is ahead: fold the gap from the log (it is never purged past `have`).
+            // Up to a whole snapshot interval, so in pieces.
+            for from in (have + 1..=state_idx).step_by(256) {
+                for e in log.range_inclusive(from, state_idx.min(from + 255)).await? {
+                    if let Some(m) = e.get_membership() {
+                        membership = StoredMembership::new(Some(e.log_id()), m);
+                    }
+                    applied = Some(e.log_id());
                 }
-                applied = Some(e.log_id());
             }
-            if index(&applied) != Some(state_idx) {
+            behind = index(&applied) == Some(state_idx);
+            if !behind {
                 tracing::warn!(
                     state_idx,
                     "state.db is ahead of the Raft log; relying on the stored snapshot"
                 );
             }
         }
+        let inner = SmInner {
+            applied,
+            membership,
+        };
         let removed = read_removed(&store)?;
-        Ok(StateMachine {
+        let machine = StateMachine {
             store,
             log,
             dir,
-            inner: Arc::new(tokio::sync::Mutex::new(SmInner {
-                applied,
-                membership,
-            })),
+            inner: Arc::new(tokio::sync::Mutex::new(inner)),
             removed: Arc::new(std::sync::RwLock::new(removed)),
             #[cfg(feature = "integration-faults")]
             fixture_deploy_entries: Default::default(),
-        })
+        };
+        if behind {
+            machine.settle(&*machine.inner.lock().await).await?;
+        }
+        Ok(machine)
     }
 
     fn publish_removed(&self, set: Option<crate::Result<HashSet<MachineId>>>) {
@@ -117,24 +132,23 @@ impl StateMachine {
         self.dir.join("snapshot.db")
     }
 
-    /// Both records in one transaction. `synced` waits for the disk. After an applied batch
-    /// nothing does: a record that a power loss set back is behind `state.db` and is folded
-    /// forward from the log ([`StateMachine::open`]). The log still holds that gap: its purge
-    /// is a later, synced write to the same file.
-    async fn persist_position(&self, inner: &SmInner, synced: bool) -> io::Result<()> {
+    /// Makes the applied state durable, then records its position in `raft.db`. Until then the
+    /// log has to keep every entry after the last settled one.
+    async fn settle(&self, inner: &SmInner) -> io::Result<()> {
+        let store = self.store.clone();
+        tokio::task::spawn_blocking(move || store.sync())
+            .await
+            .map_err(io_err)?
+            .map_err(|e| io_err(format!("state.db sync failed: {e}")))?;
         let applied = serde_json::to_vec(&inner.applied).map_err(io_err)?;
         let membership = serde_json::to_vec(&inner.membership).map_err(io_err)?;
-        let write = move |c: &mut rusqlite::Connection| {
-            let tx = c.transaction()?;
-            for (key, value) in [(META_SM_APPLIED, applied), (META_SM_MEMBERSHIP, membership)] {
-                LogStore::write_meta(&tx, key, &value)?;
-            }
-            tx.commit()
-        };
         self.log
-            .with(move |c| match synced {
-                true => write(c),
-                false => crate::state::schema::unsynced(c, write),
+            .with(move |c| {
+                let tx = c.transaction()?;
+                for (key, value) in [(META_SM_APPLIED, applied), (META_SM_MEMBERSHIP, membership)] {
+                    LogStore::write_meta(&tx, key, &value)?;
+                }
+                tx.commit()
             })
             .await
     }
@@ -172,17 +186,20 @@ fn is_deploy(command: &Command) -> bool {
 
 /// Builds nothing itself: the image was cut under the apply lock.
 pub struct SnapshotBuilder {
-    snapshot: Snapshot,
+    snapshot: io::Result<Snapshot>,
 }
 
 impl RaftSnapshotBuilder<TypeConfig> for SnapshotBuilder {
     type SnapshotData = SnapshotBytes;
 
     async fn build_snapshot(&mut self) -> io::Result<Snapshot> {
-        Ok(Snapshot {
-            meta: self.snapshot.meta.clone(),
-            snapshot: self.snapshot.snapshot.clone(),
-        })
+        match &self.snapshot {
+            Ok(s) => Ok(Snapshot {
+                meta: s.meta.clone(),
+                snapshot: s.snapshot.clone(),
+            }),
+            Err(e) => Err(io::Error::new(e.kind(), e.to_string())),
+        }
     }
 }
 
@@ -277,10 +294,7 @@ impl RaftStateMachine<TypeConfig> for StateMachine {
                 }
             }
         }
-        let t = std::time::Instant::now();
-        let r = self.persist_position(&inner, false).await;
-        crate::probe::PERSIST.since(t);
-        r
+        Ok(())
     }
 
     async fn get_snapshot_builder(&mut self) -> SnapshotBuilder {
@@ -290,6 +304,10 @@ impl RaftStateMachine<TypeConfig> for StateMachine {
             last_log_id: inner.applied.clone(),
             last_membership: inner.membership.clone(),
         };
+        // OpenRaft purges the log once it has the snapshot, whatever became of the file.
+        if let Err(e) = self.settle(&inner).await {
+            return SnapshotBuilder { snapshot: Err(e) };
+        }
         let store = self.store.clone();
         let path = self.snapshot_path();
         let tmp = self.dir.join("snapshot.db.tmp");
@@ -297,7 +315,10 @@ impl RaftStateMachine<TypeConfig> for StateMachine {
             let _ = std::fs::remove_file(&tmp);
             store.vacuum_into(&tmp)?;
             let bytes = std::fs::read(&tmp)?;
+            std::fs::File::open(&tmp)?.sync_all()?;
             std::fs::rename(&tmp, &path)?;
+            // On disk before the record that describes it.
+            crate::install::sync_dir(&path)?;
             Ok(bytes)
         })
         .await;
@@ -318,10 +339,10 @@ impl RaftStateMachine<TypeConfig> for StateMachine {
             }
         }
         SnapshotBuilder {
-            snapshot: Snapshot {
+            snapshot: Ok(Snapshot {
                 meta,
                 snapshot: SnapshotBytes(bytes),
-            },
+            }),
         }
     }
 
@@ -346,6 +367,7 @@ impl RaftStateMachine<TypeConfig> for StateMachine {
                 return Err(error);
             }
             std::fs::rename(&tmp, &path)?;
+            crate::install::sync_dir(&path)?;
             Ok(read_removed(&store))
         })
         .await
@@ -355,7 +377,7 @@ impl RaftStateMachine<TypeConfig> for StateMachine {
         inner.applied = meta.last_log_id.clone();
         inner.membership = meta.last_membership.clone();
         self.log.put_meta(META_SNAPSHOT, meta).await?;
-        self.persist_position(&inner, true).await
+        self.settle(&inner).await
     }
 
     async fn get_current_snapshot(&mut self) -> io::Result<Option<Snapshot>> {
