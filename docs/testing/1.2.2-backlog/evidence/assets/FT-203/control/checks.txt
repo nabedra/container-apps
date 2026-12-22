@@ -1,0 +1,60 @@
+mode control; times are seconds after t0 unless said otherwise
+
+== the record is complete ==
+ok     events.streams: begin: seen on ['m1', 'm2', 'm3', 'm4'], streams alive ['m1', 'm2', 'm3', 'm4']; end: seen on ['m1', 'm2', 'm3', 'm4'], streams alive ['m1', 'm2', 'm3', 'm4']
+ok     events.match_logs: 68 containers, 107 start events; containers whose log has another number of process starts: []
+ok     grace.passed: the youngest container was 2143.3 s old at t0 (wanted 330)
+ok     before.quiet: container stops or starts between all-ready and t0: []
+ok     faults.switched_on: 39 faults switched on, 0 commands failed []
+info   retries of a 503 naming no leader: 0; poll, watch and tool errors: 0
+
+== (a) 3 pods, all fail probe=live ==
+ok     a.failure_lasted: all 3 failing from 1.52 to 601.53: 600.0 s (wanted 600); load 49.75 43.51 41.83 then, 51.98 56.43 51.40 at the end
+NOT OK a.no_restart: Docker stop, die and start events of the 3 containers after t0: {0: ['kill', 'stop', 'die', 'start'], 1: ['kill', 'stop', 'die', 'start'], 2: ['kill', 'stop', 'die', 'start']}
+NOT OK a.same_containers: 53 snapshots of every machine; containers ['82ad198229326e70', 'b83ee18d898e21d4', 'c2c3151d9cc0fe35'] with unchanged start times; differences [('during', 134.2, 0, [('m1', '82ad198229326e70', 'running', '2026-12-22T21:18:55.354813467Z')]), ('during', 134.2, 1, [('m2', 'b83ee18d898e21d4', 'running', '2026-12-22T21:18:18.378475983Z')]), ('during', 134.2, 2, [('m3', 'c2c3151d9cc0fe35', 'running', '2026-12-22T21:18:15.167550267Z')])]
+ok     a.all_unready: first poll with all 3 ready == False at 25.27 (bound 60)
+NOT OK a.stay_unready: 828 polls from then to the clearing, 744 with a ready pod [(159.5, [False, False, True]), (160.2, [True, False, True]), (161.7, [True, False, True])]; largest gap between polls 69.44 s
+NOT OK a.no_pod_ready_event: pod.ready events of the app between then and the clearing: ['158.68', '159.58', '166.76']
+info   pod messages while failing: ['container exited with code 0', 'container running: liveness check failing: pulled from traffic', 'liveness check failed: restarting']
+ok     a.same_pods: pod IDs over all 1037 polls: 1 set(s)
+ok     a.ready_again: faults cleared between 601.53 and 602.38; all 3 ready at 601.95: -0.43 s after the last clearing (bound 30); load 52.62 56.49 51.44
+info   polls with an unready pod after that: 0; watched to 674.95
+info   most pods restarting at one instant: 3
+
+== (c) random failure sets ==
+seed pods failing          onsets_s                restarted       most_restarting(to ready / to start)  load
+   1    2 [0, 1]           [19.4, 3.4]             {0: 1, 1: 1}    2 / 2  stops at [55.9, 73.6]  49.75 43.51 41.83
+   2    3 [0, 2]           [0.0, 0.0]              {0: 1, 2: 1}    2 / 2  stops at [51.5, 53.1]  49.75 43.51 41.83
+   3    5 [2]              [29.2]                  {2: 1}          1 / 1  stops at [74.4]  49.75 43.51 41.83
+   4    2 [1]              [0.0]                   {1: 1}          1 / 1  stops at [55.5]  49.75 43.51 41.83
+   5    3 [0, 1, 2]        [3.9, 8.5, 11.0]        {0: 1, 1: 1, 2: 1} 3 / 3  stops at [52.1, 55.9, 63.4]  49.75 43.51 41.83
+   6    5 [3]              [0.0]                   {3: 1}          1 / 1  stops at [54.2]  75.92 56.61 46.95
+   7    2 [0]              [22.0]                  {0: 1}          1 / 1  stops at [68.5]  75.92 56.61 46.95
+   8    3 [2]              [0.0]                   {2: 1}          1 / 1  stops at [45.2]  75.92 56.61 46.95
+   9    5 [1, 2, 3]        [25.5, 24.5, 12.2]      {1: 1, 2: 1, 3: 1} 3 / 3  stops at [62.4, 74.1, 74.3]  75.92 56.61 46.95
+  10    2 [0, 1]           [0.0, 0.0]              {0: 1, 1: 1}    2 / 2  stops at [44.7, 45.3]  75.92 56.61 46.95
+  11    3 [0, 1, 2]        [2.1, 1.0, 29.8]        {0: 1, 1: 1, 2: 1} 3 / 2  stops at [51.3, 53.0, 77.0]  71.66 63.77 51.22
+  12    5 [0, 3]           [0.0, 0.0]              {0: 1, 3: 1}    2 / 2  stops at [49.7, 51.6]  71.66 63.77 51.22
+  13    2 [0, 1]           [25.7, 27.5]            {0: 1, 1: 1}    2 / 2  stops at [72.2, 78.9]  71.66 63.77 51.22
+  14    3 [1]              [0.0]                   {1: 1}          1 / 1  stops at [44.9]  71.66 63.77 51.22
+  15    5 [0, 2, 3, 4]     [4.9, 2.0, 23.9, 23.5]  {0: 1, 2: 1, 3: 1, 4: 1} 4 / 2  stops at [46.9, 51.8, 67.1, 71.9]  71.66 63.77 51.22
+  16    2 [1]              [0.0]                   {1: 1}          1 / 1  stops at [45.8]  47.43 56.99 50.60
+  17    3 [1]              [5.7]                   {1: 1}          1 / 1  stops at [50.2]  47.43 56.99 50.60
+  18    5 [4]              [0.0]                   {4: 1}          1 / 1  stops at [43.5]  47.43 56.99 50.60
+  19    2 [0, 1]           [29.7, 15.0]            {0: 1, 1: 1}    2 / 2  stops at [59.6, 73.7]  47.43 56.99 50.60
+  20    3 [0, 1]           [0.0, 0.0]              {0: 1, 1: 1}    2 / 2  stops at [42.0, 51.9]  47.43 56.99 50.60
+ok     c.every_seed_ran: 20 seeds over pod counts [2, 3, 5]
+NOT OK c.below_pod_count: seeds whose most pods restarting at one instant reached the pod count: [1, 5, 10, 11, 13, 19]; largest (restarting, pods) [(1, 2), (1, 3), (1, 5), (2, 2), (2, 3), (2, 5), (3, 3), (3, 5), (4, 5)]
+ok     c.only_failing_pods: seeds in which a pod outside the failure set stopped or started: []
+ok     c.subset_restarted: 14 seeds with a proper subset failing; those in which not each failing pod restarted exactly once: []
+NOT OK c.all_together_none_restarted: full sets failing at once: seeds [10], restarts [{0: 1, 1: 1}]
+info   full sets with staggered onsets: [(1, {0: 1, 1: 1}), (5, {0: 1, 1: 1, 2: 1}), (11, {0: 1, 1: 1, 2: 1}), (13, {0: 1, 1: 1}), (19, {0: 1, 1: 1})]
+ok     c.ready_at_end: seeds with an unready pod after all faults were cleared: []
+
+== the cluster's event stream after t0 ==
+info   {'a app.degraded': 1, 'a app.ready': 1, 'a pod.failed': 1, 'a pod.ready': 3, 'a pod.started': 3, 'c* app.degraded': 25, 'c* app.ready': 25, 'c* machine.suspected': 1, 'c* pod.failed': 15, 'c* pod.ready': 42, 'c* pod.started': 36}
+info   leader and voters: 04 of ['01', '02', '04']
+info   quiet: waited 1800.1 s, load 50.95 43.41 41.77
+info   1-minute load while timed: min 44.71, max 85.39 over 139 samples; timed part 676 s
+
+6 check(s) not ok: ['a.no_restart', 'a.same_containers', 'a.stay_unready', 'a.no_pod_ready_event', 'c.below_pod_count', 'c.all_together_none_restarted']
