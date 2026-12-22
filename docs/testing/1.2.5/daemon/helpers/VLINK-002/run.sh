@@ -20,7 +20,7 @@ sha256sum "$binary"
 
 if bash "$S/cluster.sh" up --binary "$binary" --controllers 3 --workers 0 --token a; then
     eval "$(bash "$S/cluster.sh" env)"
-    python3 -I "$HERE/check.py" "$mode" "$out"
+    python3 -B "$HERE/check.py" "$mode" "$out"
     echo "check.py exit $?"
     bash "$S/cluster.sh" mx m1 nca version </dev/null
     bash "$S/cluster.sh" cli m1 link list
