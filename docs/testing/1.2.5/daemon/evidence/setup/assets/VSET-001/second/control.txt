@@ -1,0 +1,239 @@
+
+======== start (control)  [21:30:38Z, load 5.10 3.07 1.41]
+OBS start: 2026-12-22T21:30:38Z  21:30:38 up 7 min,  0 users,  load average: 5.10, 3.07, 1.41
+OBS clone commit a9b0a68; product binary 0724d145831964b28664a4dd7266f3d0fe225105209670a650f521684d7ce6ff
+OBS nca version: nca 1.2.5 (admin API v3)
+0724d145831964b28664a4dd7266f3d0fe225105209670a650f521684d7ce6ff  /home/runner/nca127/live-nca-s1/nca
+    0s networks nca-s1-net (172.31.161.0/24) and nca-s1-out (198.18.161.0/24), firewall, website
+    4s client and registry
+    5s machine m1
+   12s machine m2
+   19s machine m3
+
+======== before anything, m1  [21:31:04Z, load 3.71 2.91 1.39]
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+containers: 
+volumes: 
+docker networks: bridge host none 
+nft tables: table ip filter;table ip nat;
+links: docker0 eth0 lo 
+files named nca: /usr/bin/truncate /usr/lib/x86_64-linux-gnu/perl-base/unicore/lib/Dt/NonCanon.pl /usr/share/doc/wireguard-tools/examples/ncat-client-server /usr/share/zoneinfo/Africa/Casablanca 
+
+======== before anything, m2  [21:31:05Z, load 3.71 2.91 1.39]
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+containers: 
+volumes: 
+docker networks: bridge host none 
+nft tables: table ip filter;table ip nat;
+links: docker0 eth0 lo 
+files named nca: /usr/bin/truncate /usr/lib/x86_64-linux-gnu/perl-base/unicore/lib/Dt/NonCanon.pl /usr/share/doc/wireguard-tools/examples/ncat-client-server /usr/share/zoneinfo/Africa/Casablanca 
+
+======== before anything, m3  [21:31:05Z, load 3.71 2.91 1.39]
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+containers: 
+volumes: 
+docker networks: bridge host none 
+nft tables: table ip filter;table ip nat;
+links: docker0 eth0 lo 
+files named nca: /usr/bin/truncate /usr/lib/x86_64-linux-gnu/perl-base/unicore/lib/Dt/NonCanon.pl /usr/share/doc/wireguard-tools/examples/ncat-client-server /usr/share/zoneinfo/Africa/Casablanca 
+
+======== (1) nca setup with no option on m1  [21:31:05Z, load 3.71 2.91 1.39]
+[m1]$ hostname
+vset-first
+[exit 0, 0.05 s]
+[m1]$ ip -4 route get 192.0.2.1
+192.0.2.1 via 172.31.161.2 dev eth0 src 172.31.161.11 uid 0 
+    cache 
+[exit 0, 0.05 s]
+OBS host name [vset-first]; source address of the default route [172.31.161.11]
+[m1]$ ip -4 -o addr show
+1: lo    inet 127.0.0.1/8 scope host lo\       valid_lft forever preferred_lft forever
+2: eth0    inet 172.31.161.11/24 brd 172.31.161.255 scope global eth0\       valid_lft forever preferred_lft forever
+3: docker0    inet 10.210.0.1/24 brd 10.210.0.255 scope global docker0\       valid_lft forever preferred_lft forever
+[exit 0, 0.05 s]
+OBS load below 8 before the counted part:  21:31:05 up 7 min,  0 users,  load average: 3.71, 2.91, 1.39
+[m1]$ nca setup
+nca setup on m1: exit 0 after 1.62 s (load 3.49); output:
+cluster         vset-first (id 12f055c5-bbf6-4483-a85a-6f2d769f7e73)
+machine         0000000000000001 at 172.31.161.11:7400
+ca fingerprint  2d76a535f2a90804921a6340d3035bf98a637e88fccae6a4ffe0e68fc43b5d40
+api key         <admin key>
+OBS (1a) nca setup exit 0 after 1.66 s (host wall clock, the fixture's wrapper included)
+OBS (extra) occurrences of an admin key in the whole output of nca setup: 1
+[m1]$ nca cluster status
+app_count         0
+id                12f055c5-bbf6-4483-a85a-6f2d769f7e73
+leader_id         0000000000000001
+machine_count     1
+name              vset-first
+pod_count         0
+quorum_available  true
+revision          0
+voter_addresses   0000000000000001 at 172.31.161.11:7400
+voter_ids         ["0000000000000001"]
+[exit 0, 0.07 s]
+OBS (1b) cluster status name line: name vset-first
+OBS (1c) lines of cluster status holding the address 172.31.161.11: 1
+[m1]$ nca --json cluster status
+{
+  "app_count": 0,
+  "id": "12f055c5-bbf6-4483-a85a-6f2d769f7e73",
+  "leader_id": "0000000000000001",
+  "machine_count": 1,
+  "name": "vset-first",
+  "pod_count": 0,
+  "quorum_available": true,
+  "revision": 0,
+  "voter_addresses": {
+    "0000000000000001": "172.31.161.11:7400"
+  },
+  "voter_ids": [
+    "0000000000000001"
+  ]
+}
+[exit 0, 0.06 s]
+OBS (1c) keys of GET /v3/cluster/status: ['app_count', 'id', 'leader_id', 'machine_count', 'name', 'pod_count', 'quorum_available', 'revision', 'voter_addresses', 'voter_ids']
+[m1]$ nca machines
+ID                ROLE        RAFT    STATE   ADDRESS             ZONE  ARCH   VERSION  INGRESS  LAST_SEEN
+0000000000000001  controller  leader  active  172.31.161.11:7400  -     amd64  1.2.5    true     2026-12-22T21:31:07Z
+[exit 0, 0.06 s]
+[m1]$ nca status
+daemon      running (unit: active)
+version     1.2.5
+api         v3
+machine     0000000000000001
+cluster id  12f055c5-bbf6-4483-a85a-6f2d769f7e73
+role        voter
+leader      0000000000000001
+view age    622 ms
+
+app_count         0
+id                12f055c5-bbf6-4483-a85a-6f2d769f7e73
+leader_id         0000000000000001
+machine_count     1
+name              vset-first
+pod_count         0
+quorum_available  true
+revision          0
+voter_addresses   0000000000000001 at 172.31.161.11:7400
+voter_ids         ["0000000000000001"]
+[exit 0, 0.06 s]
+OBS (1c) this machine (m1) is machine [0000000000000001] by nca status; lines of nca cluster status (output for a person) holding '0000000000000001 at 172.31.161.11:7400': 1
+OBS (1c) the line: voter_addresses 0000000000000001 at 172.31.161.11:7400
+[m1]$ sh -c systemctl is-active nca; systemctl is-enabled nca
+active
+enabled
+[exit 0, 0.07 s]
+
+======== (1d) the admin key from another machine (m4)  [21:31:07Z, load 3.49 2.88 1.39]
+m4 172.31.161.14
+[m4]$ nca context add remote --endpoint 172.31.161.11:7400 --api-key-stdin   (printed key on stdin)
+context remote added (https://172.31.161.11:7400, cluster 12f055c5-bbf6-4483-a85a-6f2d769f7e73)
+[exit 0]
+[m4]$ nca --context remote cluster status
+app_count         0
+id                12f055c5-bbf6-4483-a85a-6f2d769f7e73
+leader_id         0000000000000001
+machine_count     1
+name              vset-first
+pod_count         0
+quorum_available  true
+revision          0
+voter_addresses   0000000000000001 at 172.31.161.11:7400
+voter_ids         ["0000000000000001"]
+[exit 0, 0.06 s]
+OBS (1d) with the printed key, from m4: exit 0
+[m4]$ nca --context remote machines
+ID                ROLE        RAFT    STATE   ADDRESS             ZONE  ARCH   VERSION  INGRESS  LAST_SEEN
+0000000000000001  controller  leader  active  172.31.161.11:7400  -     amd64  1.2.5    true     2026-12-22T21:31:14Z
+[exit 0, 0.05 s]
+[m4]$ nca context add wrong ... (the key with one character changed)
+error: unauthenticated: invalid or expired credential (request req_c413df12bbfb4b62aed65ec0afffe642)
+[exit 1]
+OBS (1d) changed key: exit 1
+
+======== (2) invite and join m2, m3  [21:31:14Z, load 3.37 2.86 1.39]
+-- m2 before its join (no nca command has run on it)
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+[m1]$ nca machine invite
+OBS invite for m2: 261 bytes, starts ncaj_
+[m2]$ nca join --peer 172.31.161.11:7400 --token-stdin   (token on stdin)
+error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root?
+[exit 1, 0.05 s]
+OBS (2a) nca join on m2 exit 1
+[m2]$ sh -c systemctl is-active nca; systemctl is-enabled nca
+inactive
+not-found
+[exit 4, 0.06 s]
+-- m3 before its join (no nca command has run on it)
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+[m1]$ nca machine invite
+OBS invite for m3: 261 bytes, starts ncaj_
+[m3]$ nca join --peer 172.31.161.11:7400 --token-stdin   (token on stdin)
+error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root?
+[exit 1, 0.05 s]
+OBS (2a) nca join on m3 exit 1
+[m3]$ sh -c systemctl is-active nca; systemctl is-enabled nca
+inactive
+not-found
+[exit 4, 0.07 s]
+[m1]$ nca machines
+ID                ROLE        RAFT    STATE   ADDRESS             ZONE  ARCH   VERSION  INGRESS  LAST_SEEN
+0000000000000001  controller  leader  active  172.31.161.11:7400  -     amd64  1.2.5    true     2026-12-22T21:33:18Z
+[exit 0, 0.06 s]
+
+======== (2b) deploy with scale=3  [21:33:18Z, load 0.56 1.94 1.24]
+{"resources": [{"kind": "app", "spec": {"id": "web", "image": "172.31.161.29:5000/live/busybox:stable", "command": ["sh", "-c", "echo \"ok $STAMP\" > /tmp/index.html; exec httpd -f -p 8080 -h /tmp"], "env": {"STAMP": "1"}, "reserved_cpu": 0.05, "max_cpu": null, "reserved_memory": 33554432, "max_memory": 67108864, "files": {}, "stop_timeout": 1000, "labels": {}, "requires": {}, "connects_to": [], "port": 8080, "health": null, "metrics_port": null, "routes": [], "volumes": {}, "scale": 3, "max_runtime": null}}]}
+[m1]$ nca deploy -f /root/web.json --wait 120s
+batch app/web: created (revision 1, deployment d-1)
+CHANGE  KIND  RESOURCE  ROLLOUT
+create  app   web       true
+deployment d-1: ready
+[exit 0, 1.07 s]
+OBS (2b) nca deploy exit 0
+[m1]$ nca apps
+ID   IMAGE                                   SCALE  ROUTES  VOLUMES  GRANTS  LABELS
+web  172.31.161.29:5000/live/busybox:stable  3      0       0        0       -
+[exit 0, 0.06 s]
+OBS app id web
+[m1]$ nca app pods web
+ID        SLOT  MACHINE           STATE  READY  GEN  ADDRESSES       CPU  MESSAGE
+web:0:37  0     0000000000000001  ready  true   1    ["100.64.0.2"]  -    -
+web:1:37  1     0000000000000001  ready  true   1    ["100.64.0.3"]  -    -
+web:2:37  2     0000000000000001  ready  true   1    ["100.64.0.4"]  -    -
+[exit 0, 0.06 s]
+OBS (2b) 3 pods, 3 ready, ready pods on 1 different machines: ['172.31.161.11:7400', '172.31.161.11:7400', '172.31.161.11:7400']; machines: 1
+
+======== after, m2  [21:33:19Z, load 0.56 1.94 1.24]
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+containers: 
+
+======== after, m3  [21:33:19Z, load 0.56 1.94 1.24]
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+containers: 
+
+======== teardown  [21:33:19Z, load 0.56 1.94 1.24]
+removed every nca-s1-* object; the logs stay in /home/runner/nca127/live-nca-s1
+OBS left with prefix nca-s1: containers [] volumes [] networks []
+OBS end: 2026-12-22T21:33:21Z  21:33:21 up 9 min,  0 users,  load average: 0.59, 1.93, 1.24
