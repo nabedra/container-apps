@@ -1,0 +1,118 @@
+scenario=control
+cluster_binary=/home/dev/nca127/rel/t-u5/A-inplace
+cluster_binary_sha=ddf2ecbc59c53db887fde1279ad0cbb50865a080e033e37d012c138a5cbc977e
+plain_a_sha=f5da1da1a1e9a60cb8e95adcc3c92f461c7a4093a549e889452d62eb756363ad
+b_sha=fd6d3c8a92a7ffa6bf6909b1675422a4115c88e4e1460ed940631abf82ca300e
+b_size=44009336
+product_ref=12af2d56f7679236764513c3178e271d3e29bf4e
+commit=85364c2364b621309aaf29171e947325c8232397
+09:11:16.644 up:  09:11:16 up 2 days,  9:54,  1 user,  load average: 9.74, 9.80, 11.99
+m1	0000000000000001	controller	leader	ingress	https://172.31.205.11:7400
+m2	0000000000000002	controller	follower	-	https://172.31.205.12:7400
+m3	0000000000000003	controller	follower	-	https://172.31.205.13:7400
+m4	0000000000000004	worker	-	ingress	https://172.31.205.14:7400
+{"deployed": "web", "state": "ready"}
+{"app": "web", "pod": "web:0:51", "slot": 0, "machine_id": "0000000000000001", "ready": true, "state": "ready", "addresses": ["100.64.0.2"]}
+{"app": "web", "pod": "web:1:51", "slot": 1, "machine_id": "0000000000000002", "ready": true, "state": "ready", "addresses": ["100.64.1.2"]}
+09:12:56.594 leader m1, first to move m2
+09:14:57.304 load wait 120s;  09:14:57 up 2 days,  9:58,  1 user,  load average: 6.80, 10.41, 11.94
+09:15:10.453 start:  09:15:10 up 2 days,  9:58,  1 user,  load average: 5.44, 9.93, 11.76
+{"wall": 1797930910.718, "call": "start", "update": {"version": "1.2.4", "target": "1.2.5", "state": "updating", "reason": null, "automatic": false, "source": "https://172.31.205.40:8443", "last_check": {"at": 1797930910.821, "result": "update", "version": "1.2.5", "message": "nca 1.2.5 is a newer release; the cluster moves to it"}, "next_check": null, "machines": [{"machine_id": "0000000000000001", "role": "controller", "version": "1.2.4", "state": "waiting", "reason": null}, {"machine_id": "0000000000000002", "role": "controller", "version": "1.2.4", "state": "waiting", "reason": null}, {"ma
+09:15:22.502 kill record:
+download_file=/usr/local/bin/nca
+download_size_seen=8060928
+kill_pid=1584
+kill_t=1797930915.936
+download_size_after_kill=8060928
+after_kill_t=1797930916.241
+after_kill_installed_sha=639ec9bd23c5e0f84211806e25a7297ce53dcfd9fa4ce6fd5ec8b12c41b40322
+after_kill_installed_size=8060928
+after_kill_installed_mode=600
+after_kill_new_size=none
+after_kill_pid=0
+after_kill_active_state=activating
+after_kill_version_rc=126
+after_kill_version=timeout: failed to run command '/usr/local/bin/nca': Permission denied
+after_kill_update_files=
+back_seen_t=1797930917.981
+back_t=1797930918.984
+back_installed_sha=639ec9bd23c5e0f84211806e25a7297ce53dcfd9fa4ce6fd5ec8b12c41b40322
+back_installed_size=8060928
+back_installed_mode=600
+back_new_size=none
+back_pid=0
+back_active_state=activating
+back_version_rc=126
+back_version=timeout: failed to run command '/usr/local/bin/nca': Permission denied
+back_update_files=
+back_pid_after_3s=0
+back_restarts=2
+09:17:53.856 end:  09:17:53 up 2 days, 10:01,  1 user,  load average: 12.73, 10.60, 11.66
+== route
+{
+ "finished_wall": 1797931073.928,
+ "client": "requests",
+ "url": "http://172.31.205.14/",
+ "host": "web.test",
+ "rate": 10.0,
+ "started_wall": 1797930897.855,
+ "sent": 1761,
+ "ok": 1761,
+ "failed": 0,
+ "failures": {},
+ "max_ms": 104.3,
+ "first_failure_wall": null,
+ "last_failure_wall": null,
+ "p99_ms": 18.2,
+ "longest_gap_between_successes_s": 0.109
+}
+== timeline
+{
+ "finished_wall": 1797931074.086,
+ "client": "timeline",
+ "endpoints": [
+  "https://172.31.205.11:7400",
+  "https://172.31.205.12:7400",
+  "https://172.31.205.13:7400"
+ ],
+ "started_wall": 1797930898.144,
+ "polls": 176,
+ "poll_errors": 0,
+ "events": [
+  [
+   "update.available",
+   null,
+   1797930910.821
+  ],
+  [
+   "update.started",
+   null,
+   1797930910.821
+  ]
+ ],
+ "last_status": {
+  "version": "1.2.4",
+  "target": "1.2.5",
+  "state": "updating",
+  "reason": null,
+  "automatic": false,
+  "source": "https://172.31.205.40:8443",
+  "last_check": {
+   "at": 1797930910.821,
+   "result": "update",
+   "version": "1.2.5",
+   "message": "nca 1.2.5 is a newer release; the cluster moves to it"
+  },
+  "next_check": null,
+  "machines": [
+   {
+    "machine_id": "0000000000000001",
+    "role": "controller",
+m1 nca 1.2.4 (admin API v3) ddf2ecbc59c5 pid 1576 started 1797930734.92 containers 3 away_s []
+m2 timeout: failed to run command '/usr/local/bin/nca': Permission denied 639ec9bd23c5 pid 0 started None containers 1 away_s []
+m3 nca 1.2.4 (admin API v3) ddf2ecbc59c5 pid 1579 started 1797930741.94 containers 1 away_s []
+m4 nca 1.2.4 (admin API v3) ddf2ecbc59c5 pid 1580 started 1797930745.90 containers 2 away_s []
+pod web web:0:51 m1 367379dada8c 2026-12-22T09:12:55.25147567Z
+pod web web:1:75 m3 f59a35cf37a9 2026-12-22T09:16:22.164649528Z
+removed every nca-u5-* object; outputs stay in /home/dev/nca127/live-nca-u5
+09:18:59.379 done:  09:18:59 up 2 days, 10:02,  1 user,  load average: 11.07, 10.62, 11.60
