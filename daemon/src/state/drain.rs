@@ -9,7 +9,7 @@
 //!
 //! The pods leave by surge, then retire (decision 24, COR-016): once the machine is
 //! `draining`, the scheduler places a move copy of each stateless slot there on another
-//! machine (one per pod at a time, `AtMostOneSurge`; `scheduler::model::needs_alloc_ignoring_surge`),
+//! machine (one per pod at a time; `scheduler::model::needs_alloc`),
 //! and the reconciler retires the draining copy once that copy is ready and held healthy
 //! (`reconciler::rollout::retire_moved`). The invariant, enforced by `alloc::allocate`: at
 //! most one copy of a slot and generation that is not being retired (stopping, or on a

@@ -750,6 +750,15 @@ pub enum Command {
     RemoveLink {
         id: String,
     },
+    /// 1.2.5: [`Command::Allocate`] for a rollout's replacement while other pods of the app are
+    /// being replaced too. Like the link commands, not proposed while a daemon before 1.2.5 may
+    /// be in the cluster.
+    AllocateSurge {
+        instance: InstanceId,
+        machine: MachineId,
+        generation: u64,
+        digest: ImageDigest,
+    },
     /// Several independent commands in one log entry (a scheduler pass's placements, one
     /// status report): `apply` runs and checks each exactly as if it were its own entry, in
     /// order, and a rejected one changes nothing while the others still apply. Answers

@@ -1,22 +1,12 @@
-//! Owner: C. Tag-to-digest resolution on the leader (G22: one digest per generation).
+//! Owner: C. Image references and their digests (G22: one digest per generation).
 //!
-//! The scheduler fixes a generation's digest the first time it places an instance of that
-//! generation and reuses it for every later instance (from the committed allocations).
-//! [`RuntimeResolver`] resolves a tag by pulling the image through the leader's own
-//! container runtime, with the credentials an image declares (`image.credentials`); a
-//! reference already pinned with `@sha256:` is used as is.
+//! The API node pins the tags of a deploy before it commits it ([`pin_image`]), so a
+//! generation's image names its digest and the leader never asks a registry.
+//! [`RuntimeResolver`] opens the credentials an image declares (`image.credentials`).
 
 use crate::Result;
 use crate::types::*;
-use async_trait::async_trait;
 use std::sync::Arc;
-
-/// Resolves an image reference to its content digest.
-#[async_trait]
-pub trait DigestResolver: Send + Sync {
-    /// `app` is the pod's app (for logs); `image` as written in the pod spec.
-    async fn resolve(&self, app: &str, image: &str) -> Result<ImageDigest>;
-}
 
 /// The digest of a reference pinned as `repo@sha256:<64 hex>`.
 pub fn pinned_digest(image: &str) -> Option<ImageDigest> {
@@ -27,8 +17,7 @@ pub fn pinned_digest(image: &str) -> Option<ImageDigest> {
 }
 
 /// (1.1.0) The digest-pinned form of `image`: `repo@sha256:..` (tag dropped). The scheduler
-/// sees `@sha256:` in a materialized pod's image and uses it as is (pin passthrough: no pull
-/// on the leader, no second resolution).
+/// takes the digest from a materialized pod's image.
 pub fn pinned_reference(image: &str, digest: &ImageDigest) -> String {
     format!("{}@{}", crate::docker::repository(image), digest.0)
 }
@@ -75,7 +64,7 @@ pub(crate) fn image_host(image: &str) -> &str {
     }
 }
 
-/// Pulls through the leader's runtime (Docker in the product, the fake in tests).
+/// A machine's runtime with the logins to pull through it.
 pub struct RuntimeResolver {
     pub rt: Arc<dyn crate::ContainerRuntime>,
     pub state: crate::state::StateReader,
@@ -135,15 +124,5 @@ impl RuntimeResolver {
                 "secret {name:?} of the image credentials is not UTF-8"
             ))
         })
-    }
-}
-
-#[async_trait]
-impl DigestResolver for RuntimeResolver {
-    async fn resolve(&self, _app: &str, image: &str) -> Result<ImageDigest> {
-        if let Some(d) = pinned_digest(image) {
-            return Ok(d);
-        }
-        self.rt.pull(&ImageRef(image.to_string()), None).await
     }
 }

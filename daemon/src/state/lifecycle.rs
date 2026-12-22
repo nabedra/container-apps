@@ -591,6 +591,7 @@ impl Dirty {
                 ..
             }
             | Command::Allocate { instance, .. }
+            | Command::AllocateSurge { instance, .. }
             | Command::Release { instance, .. }
             | Command::ReleaseUnacknowledged { instance, .. }
             | Command::RecordStatus { instance, .. } => {

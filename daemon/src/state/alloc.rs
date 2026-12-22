@@ -588,12 +588,18 @@ pub(crate) fn retiring(c: &Connection, a: &AllocationRecord) -> Result<bool> {
     Ok(a.state == AllocationState::Stopping || vacating(c, a.machine)?)
 }
 
+/// The first version whose daemons know `AllocateSurge`.
+pub(crate) const SURGE_SINCE: &str = "1.2.5";
+
+/// `Allocate`, and with `beside_others` `AllocateSurge`: the same without the rule that no
+/// other instance of the pod is surging or moving.
 pub(crate) fn allocate(
     ctx: &Ctx<'_>,
     instance: &InstanceId,
     machine: MachineId,
     generation: u64,
     digest: &ImageDigest,
+    beside_others: bool,
 ) -> Response {
     let m = ctx.allocations.borrow_mut().machine(ctx.c, machine)?;
     if is_job_instance(instance) {
@@ -695,7 +701,11 @@ pub(crate) fn allocate(
                 format!("{instance} already has a newer or a second row"),
             ));
         }
-        let pod_rows = db::allocs_with_prefix(ctx.c, &prefix)?;
+        let pod_rows = if beside_others {
+            Vec::new()
+        } else {
+            db::allocs_with_prefix(ctx.c, &prefix)?
+        };
         let mut per_instance: BTreeMap<&InstanceId, usize> = BTreeMap::new();
         for a in pod_rows.iter().filter(|a| Some(a.generation) != halted) {
             *per_instance.entry(&a.instance).or_default() += 1;

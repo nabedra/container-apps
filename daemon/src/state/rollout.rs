@@ -536,6 +536,24 @@ pub fn failed_rollouts(c: &Connection) -> crate::Result<BTreeSet<(String, String
     Ok(out)
 }
 
+/// The pods whose failure stopped a rollout, by the id their `rollout_state` message starts with
+/// (`reconciler::rollout::plan` writes it: `pod <id> ...`).
+fn failed_pods(c: &Connection) -> crate::Result<BTreeSet<String>> {
+    let mut st = c.prepare_cached(
+        "SELECT message FROM rollout_state WHERE state = 'failed' AND message IS NOT NULL",
+    )?;
+    let rows = st.query_map([], |r| r.get::<_, String>(0))?;
+    let mut out = BTreeSet::new();
+    for message in rows {
+        let message = message?;
+        let id = message
+            .strip_prefix("pod ")
+            .and_then(|m| m.split(' ').next());
+        out.extend(id.map(str::to_string));
+    }
+    Ok(out)
+}
+
 /// Why a generation of a pod is not ready yet, for a user to act on: the first placed pod of
 /// it that is not ready and has a reported reason.
 pub fn problem(
@@ -564,6 +582,8 @@ pub fn problem(
 pub struct RolloutInputs {
     /// Failed rollouts: (app, pod, generation).
     pub failed: BTreeSet<(String, String, u64)>,
+    /// The ids of the pods they failed for.
+    pub failed_pods: BTreeSet<String>,
     /// Every pod's detail, by copy ([`detail_key`]).
     pub details: BTreeMap<DetailKey, PodDetail>,
     /// Pending admission, with the most recent recovery time of the replacement's host.
@@ -574,6 +594,7 @@ pub struct RolloutInputs {
 pub fn inputs(c: &Connection) -> crate::Result<RolloutInputs> {
     Ok(RolloutInputs {
         failed: failed_rollouts(c)?,
+        failed_pods: failed_pods(c)?,
         details: all_details(c)?,
         traffic_holds: traffic_holds(c)?,
     })

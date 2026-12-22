@@ -309,9 +309,16 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             machine,
             generation,
             digest,
+        }
+        | Command::AllocateSurge {
+            instance,
+            machine,
+            generation,
+            digest,
         } => {
             let t = std::time::Instant::now();
-            let r = alloc::allocate(ctx, instance, *machine, *generation, digest);
+            let beside_others = matches!(command, Command::AllocateSurge { .. });
+            let r = alloc::allocate(ctx, instance, *machine, *generation, digest, beside_others);
             crate::probe::ALLOCATE.since(t);
             r
         }
@@ -706,7 +713,13 @@ fn batch(ctx: &Ctx<'_>, commands: &[Command]) -> Response {
             )));
             continue;
         }
-        if let Command::Allocate { instance, .. } = command {
+        let placed = match command {
+            Command::Allocate { instance, .. } | Command::AllocateSurge { instance, .. } => {
+                Some(instance)
+            }
+            _ => None,
+        };
+        if let Some(instance) = placed {
             if !allocated.insert(instance) {
                 results.push(Err(Error::conflict(format!(
                     "{instance} is allocated earlier in this batch"
@@ -714,7 +727,7 @@ fn batch(ctx: &Ctx<'_>, commands: &[Command]) -> Response {
                 continue;
             }
         }
-        if !matches!(command, Command::Allocate { .. }) {
+        if placed.is_none() {
             ctx.allocations.borrow_mut().clear();
         }
         ctx.c.execute_batch("SAVEPOINT nca_batch_cmd")?;

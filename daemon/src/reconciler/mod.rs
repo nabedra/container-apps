@@ -3,7 +3,7 @@
 //!
 //! The cluster reconciler: I/O-free, from a [`ClusterSnapshot`] and a clock to the commands
 //! that move committed allocations toward the desired state. Scale down and rolling update
-//! (stateful pods update in place one at a time, others surge by one, gated by readiness and
+//! (stateful pods update in place one at a time, others surge, gated by readiness and
 //! `depends_on`), drain (decision 24: a stateless copy on a draining or leaving machine goes
 //! once its move copy elsewhere is ready and held, [`rollout::retire_moved`]; a stateful one
 //! stops first), release (stop intent first), reallocation of stateless instances on machines
@@ -108,7 +108,7 @@ pub fn reconcile_with(snap: &ClusterSnapshot, inputs: &RolloutInputs, now: Milli
                 rollout::retire_moved(&model, rows, r, ready, inputs, now)
             } else if let (true, Some(g), false) = (outdated, current, stateful) {
                 // Surge (WorkloadRollout `RequestStop`), 1.1.0 rules (P3): a newer copy is
-                // ready and held healthy first (AtMostOneSurge is the scheduler's), or this
+                // ready and held healthy first, or this
                 // outdated copy serves nothing. A newer generation committed mid-surge (a
                 // secret rotation, CON-019) leaves the surge outdated too: without this,
                 // neither copy is ever released and the rollout stalls.
@@ -121,8 +121,10 @@ pub fn reconcile_with(snap: &ClusterSnapshot, inputs: &RolloutInputs, now: Milli
                 rollout::plan_stateful_update(&mut in_place_busy, instance, g, inputs)
             } else {
                 // Two kept copies of one generation (a drain that ended while it moved the
-                // slot; `drain::finish_drain` retires the extra one itself): one goes.
+                // slot; `drain::finish_drain` retires the extra one itself): one goes. Or what
+                // a failed rollout left beside an older copy.
                 rollout::retire_duplicate(&model, rows, r)
+                    || (!stateful && rollout::retire_failed(&model, rows, r, inputs))
             };
             if needs_release {
                 out.push(release(r, false));
