@@ -378,6 +378,7 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                 }
             } else {
                 let block = v.record.block;
+                let began = std::time::Instant::now();
                 match prepare_feed(v.clone(), dns_of, ingress).await {
                     Ok(inputs) => {
                         let askers = (askers_of.as_ref() != Some(&inputs.askers))
@@ -400,6 +401,7 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                                 ok = false;
                             }
                         }
+                        let network = began.elapsed();
                         if let Some(routes) = inputs.routes {
                             let certs =
                                 certificates::loaded(&ctx, &v, &routes, Some(&mut keys)).await;
@@ -422,6 +424,13 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                             // No proxy here: the resolver is past this view (decision 55).
                             ctx.status.view_loaded(&v);
                         }
+                        tracing::debug!(
+                            cursor = v.cursor,
+                            endpoints_at = v.endpoints_at,
+                            ?network,
+                            took = ?began.elapsed(),
+                            "view fed to the network"
+                        );
                         if ok {
                             last_ok = Some((stamp, inputs.peers));
                         }

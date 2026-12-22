@@ -1976,8 +1976,10 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
                     } else {
                         return true;
                     };
+                    let (cursor, endpoints_at) = (view.cursor, view.endpoints_at);
                     cache.write(&local, view, patch);
                     crate::probe::VIEW_STORE.since(t);
+                    tracing::debug!(cursor, endpoints_at, took = ?t.elapsed(), "view stored");
                     cache.confirm();
                     true
                 })

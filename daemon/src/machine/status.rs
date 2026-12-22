@@ -843,9 +843,17 @@ async fn send_reports(
             continue;
         };
         let client = super::peer_client(ctx, addr);
+        let sent = tokio::time::Instant::now();
         let call = client.request::<WorkerAck>("POST", "/peer/v1/status", Some(&body), &[]);
         match tokio::time::timeout(ctx.cfg.propose_timeout + Duration::from_secs(5), call).await {
             Ok(Ok(ack)) => {
+                tracing::debug!(
+                    reports = batch.len(),
+                    starts = starts.len(),
+                    view_loaded,
+                    took = ?sent.elapsed(),
+                    "status acknowledged"
+                );
                 if !ack.starts.is_empty()
                     || !ack.restarts.is_empty()
                     || !ack.routes.is_empty()
