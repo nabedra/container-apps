@@ -14,7 +14,8 @@
 //! The chain is named after the device and ends with a rule whose comment (the marker) names
 //! a fingerprint of the chain's rules, the address, the MAC, the device's index and the
 //! container, so the reconcile pass reads the kernel's table once and writes only what is
-//! missing: a guard is added at once after a container starts, and again where the table
+//! missing: a guard is there before a pod's program runs (`docker::pod_runtime`; on Docker's
+//! network it is added at once after the container starts), and added again where the table
 //! lost it or holds rules of another version. The host end is found from the
 //! kernel, never from the pod's file system: Docker names the container's init process, and
 //! `ip` in that process's network namespace (`nsenter --net`, a child process) reports the
