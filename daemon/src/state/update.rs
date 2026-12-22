@@ -555,6 +555,22 @@ impl StateReader {
         self.read(|c| Ok(target(c)?.map(|t| t.versions()).unwrap_or_default()))
     }
 
+    /// (1.2.5) Every version a daemon of this cluster may run now: what the joined machines
+    /// reported and, while there is a target, the versions the update started from and the
+    /// target's.
+    pub(crate) fn daemon_versions(&self) -> Result<BTreeSet<String>> {
+        self.read(|c| {
+            let mut all = versions(c)?;
+            all.extend(target(c)?.iter().flat_map(Target::versions));
+            Ok(all)
+        })
+    }
+
+    /// (1.2.5) Whether an update is running: machines still move to its target.
+    pub(crate) fn update_running(&self) -> Result<bool> {
+        self.read(|c| Ok(target(c)?.is_some_and(|t| !t.stopped)))
+    }
+
     /// What a release is judged against: the source, the versions and the architectures of the
     /// joined machines.
     pub fn update_inputs(&self) -> Result<(String, BTreeSet<String>, BTreeSet<String>)> {

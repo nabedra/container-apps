@@ -30,6 +30,7 @@ pub mod handlers;
 pub mod install;
 pub mod jobs;
 pub mod leader;
+pub mod link; // 1.2.5
 pub mod machine;
 pub mod net;
 pub mod probe;

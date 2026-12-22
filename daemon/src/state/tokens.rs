@@ -318,8 +318,13 @@ fn insert(
     Ok(())
 }
 
+/// `RevokeToken`. The token row of a cluster link is no token (`state::links`): it goes with its
+/// link only.
 pub(crate) fn revoke_token(ctx: &Ctx<'_>, id: &TokenId) -> Response {
-    let n = ctx.c.execute("DELETE FROM token WHERE id = ?1", [&id.0])?;
+    let n = ctx.c.execute(
+        "DELETE FROM token WHERE id = ?1 AND NOT EXISTS (SELECT 1 FROM link WHERE id = ?1)",
+        [&id.0],
+    )?;
     if n == 0 {
         return Err(Error::not_found(format!("token {id}")));
     }
@@ -448,7 +453,8 @@ impl StateReader {
 
     /// `GET /v2/tokens`: active, unexpired tokens with a v2 scope, without handler-run keys,
     /// by id. `page_token` is the last id served. A token without a v2 scope was not created
-    /// by a user (the join token `nca init` enrols its own machine with): never listed.
+    /// by a user (the join token `nca init` enrols its own machine with): never listed. Nor is
+    /// the row of a cluster link (`state::links`): nobody can use it as a key.
     pub fn api_tokens(&self, page: &PageRequest, now: Millis) -> Result<Page<TokenRecord>> {
         let limit = db::limit(page);
         let after = page.page_token.clone().unwrap_or_default();
@@ -458,6 +464,7 @@ impl StateReader {
                  WHERE id > ?1 AND state = 'active' AND run IS NULL
                        AND (expires_at IS NULL OR expires_at > ?2)
                        AND scope IS NOT NULL
+                       AND NOT EXISTS (SELECT 1 FROM link WHERE link.id = token.id)
                  ORDER BY id LIMIT ?3"
             ))?;
             let rows = st.query_map(params![after, now, i64::from(limit + 1)], record_from_row)?;

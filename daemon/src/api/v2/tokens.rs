@@ -142,10 +142,10 @@ pub async fn revoke(r: Req) -> ApiResult {
 // ───────────────────────────── issuance ─────────────────────────────
 
 /// `POST /v2/machines:invite` (v2.md §11.4): `admin` invites a worker or a controller,
-/// `infrastructure` workers only; `labels` only for workers. Same two-step path as
-/// [`create`].
+/// `infrastructure` and any cluster link (1.2.5) workers only; `labels` only for workers. Same
+/// two-step path as [`create`].
 pub async fn invite(r: &Req, req: InviteRequest) -> ApiResult {
-    scope::may_invite(r.scope, req.role)?;
+    scope::may_invite(&r.caller.0, r.scope, req.role)?;
     let scope = match req.role {
         MachineRole::Worker => Scope::JoinAsWorker,
         MachineRole::Controller => Scope::JoinAsController,

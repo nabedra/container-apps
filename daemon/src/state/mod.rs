@@ -49,6 +49,7 @@ mod decl_webhook; // P5b
 mod deploy; // P2
 pub mod drain; // P6
 pub mod handlers; // P8
+pub mod links; // 1.2.5 cluster links
 pub mod quota; // 1.2.3 label quotas
 pub mod rollout; // P3
 pub mod shortage; // P6

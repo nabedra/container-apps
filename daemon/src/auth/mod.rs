@@ -115,6 +115,19 @@ pub enum Principal {
     Machine(MachineId),
 }
 
+impl Principal {
+    /// (1.2.5) The id of the cluster link that calls: a link is a [`Principal::Token`] with the
+    /// id of its token row (`state::links`), which no API key has.
+    pub fn link(&self) -> Option<&str> {
+        match self {
+            Principal::Token { id, .. } if id.0.starts_with(crate::state::links::ID_PREFIX) => {
+                Some(&id.0)
+            }
+            _ => None,
+        }
+    }
+}
+
 /// A fresh token: `secret` is shown once (`nca_<id>_<secret>` as the bearer string),
 /// `hash` goes into `PutToken`.
 #[derive(Clone)]
@@ -131,7 +144,7 @@ impl std::fmt::Debug for NewToken {
     }
 }
 
-fn random_bytes<const N: usize>() -> [u8; N] {
+pub(crate) fn random_bytes<const N: usize>() -> [u8; N] {
     let mut out = [0u8; N];
     // SystemRandom fails only when the OS RNG is unavailable; that is not recoverable and
     // must not yield a predictable key, so fall back to a fresh attempt and then abort.
