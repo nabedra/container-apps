@@ -74,13 +74,15 @@ impl StateMachine {
         let mut membership: StoredMembership =
             log.get_meta(META_SM_MEMBERSHIP).await?.unwrap_or_default();
         let state_idx = store.reader().applied();
-        let have = index(&applied).unwrap_or(0);
+        // The first entry the record does not cover. Entry 0 counts: it holds the first
+        // membership, and a new cluster has no record yet at its first restart.
+        let next = index(&applied).map_or(0, |i| i + 1);
         // The record is behind `state.db`, by entries the log still holds.
         let mut behind = false;
-        if state_idx > have {
-            // state.db is ahead: fold the gap from the log (it is never purged past `have`).
+        if state_idx >= next.max(1) {
+            // state.db is ahead: fold the gap from the log (it is never purged past the record).
             // Up to a whole snapshot interval, so in pieces.
-            for from in (have + 1..=state_idx).step_by(256) {
+            for from in (next..=state_idx).step_by(256) {
                 for e in log.range_inclusive(from, state_idx.min(from + 255)).await? {
                     if let Some(m) = e.get_membership() {
                         membership = StoredMembership::new(Some(e.log_id()), m);
