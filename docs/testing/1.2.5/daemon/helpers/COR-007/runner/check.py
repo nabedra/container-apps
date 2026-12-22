@@ -530,7 +530,17 @@ print(json.dumps({"apps_has_deploy": literal, "deployment": d.id, "revision": d.
                  "timeout=10); print(r.status, r.read().decode().strip())" % ip], timeout=30)
     say(f"GET http://{ip}/ with Host web.test from the client: {route.stdout.strip()} {route.stderr.strip()[-200:]}")
     pods = dep.get("pods") or []
-    pod_container = [c for c in containers.splitlines() if c.startswith("nca-web-") and "busybox" in c]
+    # `docker ps` names an image that was pulled by digest by its ID, so the image is asked of the engine.
+    pod_container = []
+    for line in containers.splitlines():
+        if not line.startswith("nca-web-"):
+            continue
+        image_id = docker("inspect", line.split()[0], "--format", "{{.Image}}").stdout.strip()
+        refs = docker("image", "inspect", image_id, "--format",
+                      "{{join .RepoTags \" \"}} {{join .RepoDigests \" \"}}").stdout.split()
+        say(f"  {line.split()[0]}: image {image_id[:19]} is {refs}")
+        if any("busybox" in ref for ref in refs):
+            pod_container.append(line)
     observe("S10", "deploying a one-pod app returns a deployment with a revision",
             bool(dep.get("deployment")) and isinstance(dep.get("revision"), int) and dep["revision"] >= 1,
             f"id {dep.get('deployment')}, revision {dep.get('revision')}, action {dep.get('action')}, answered after "

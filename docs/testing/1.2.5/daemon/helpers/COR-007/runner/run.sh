@@ -3,12 +3,13 @@
 #
 #   run.sh product OUT   the runner half (check.py), then the live half (../check.py on a machine container)
 #   run.sh control OUT   the runner half with the build of control.patch
+#   run.sh runner OUT    the runner half alone (the rerun after a fault of check.py)
 #
 # Through .github/workflows/record.yml, which has built the release binary of the checkout:
 #   gh workflow run record.yml --ref check/125-COR-007-runner -f record=COR-007 -f ref=check/125-COR-007-runner \
 #     -f command='bash docs/testing/1.2.5/daemon/helpers/COR-007/runner/run.sh product "$RECORD_OUT"'
 set -uo pipefail
-mode=${1:?product or control}
+mode=${1:?product, control or runner}
 mkdir -p "${2:?output directory}"
 out=$(cd "$2" && pwd)
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
