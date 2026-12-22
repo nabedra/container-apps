@@ -124,3 +124,11 @@ The negative control, after `~/nca123/bin/live clean` (`helpers/EDGE-304/count-e
 `~/nca123/bin/mutant <patch> ~/nca123/rel/mut-EDGE-304 dffcb3e0`):
 
     NCA_BIN=~/nca123/rel/mut-EDGE-304 bash docs/testing/1.2.2-backlog/helpers/EDGE-304/run.sh OUT_MUT a
+
+## Verdict
+
+PASS, on the second and last attempt. Counted on a GitHub runner, 33 of 33 checks, each scenario held 150 s at a grace of 10 s. No `capacity.needed` and no shortage episode in (a) the refused pull, where the pod holds its machine and its room at all 16 samples, (b) the stopped app, (c) the local volume on an unreachable machine, (d) the unanswered `volume.create` and (e) the failed volume. (d) and (e) ran in two forms: the pod with no machine, which is the record's "no machine has room for any of the pods", and the pod that holds a machine; the product asks for a volume only after a first placement, so the first form is made by stopping the app, taking the required label off the machine and starting the app. (f) one event with `pending_pods` 1 and `requested` equal to the fixable pod, none in the 30 s before it. (g) the deploy was sent at 13:56:48.056 and `pending_since` reads 13:56:48. (h) three events with their own `shortage_id` and `required_zone` "a", "b" and null. The build that counts every pending pod emits an event in (a).
+
+First attempt, on `nca-be1fcf99`: in the first form of (d) and (e) one `capacity.needed` was committed each. Fixed by #591; the pod's message now names the volume it waits for.
+
+Named: in (f) two of the three unfixable pods hold a machine. An unanswered attach or resize, and a pod counting again once its volume is answered, were not run by the tester; the implementer saw the second once.
