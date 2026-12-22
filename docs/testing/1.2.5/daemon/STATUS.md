@@ -21,7 +21,7 @@ A cluster that can be reached from the internet uses the same link, so a platfor
 
 ## Records
 
-Eight records: [setup.csv](rubrics/setup.csv), [cluster_link.csv](rubrics/cluster_link.csv) and [performance.csv](rubrics/performance.csv).
+Thirteen records: [setup.csv](rubrics/setup.csv), [cluster_link.csv](rubrics/cluster_link.csv), [performance.csv](rubrics/performance.csv) and [speed.csv](rubrics/speed.csv). The five of speed.csv were added on 2026-12-22, when the owner made [faster pods and rollouts](../../../../plans/1.2.5/performance.md) part of 1.2.5, before their product code.
 
 | Record | Name | Kind | Status | Note |
 |---|---|---|---|---|
@@ -33,6 +33,11 @@ Eight records: [setup.csv](rubrics/setup.csv), [cluster_link.csv](rubrics/cluste
 | VLINK-005 | A broken link comes back by itself | liveness | PENDING | No check has run. |
 | VLINK-006 | A change is made at most once, and never late | invariant | PENDING | No check has run. |
 | VLINK-007 | The website gets an answer quickly | use-case | PENDING | No check has run. |
+| VFAST-001 | A pod is ready in 200 ms when the image is on the machine | use-case | PENDING | No check has run. |
+| VFAST-002 | A rollout takes as long for 12 pods as for one | use-case | PENDING | No check has run. |
+| VFAST-003 | A thousand apps do not slow the cluster down | use-case | PENDING | No check has run. |
+| VFAST-004 | A slow registry delays only its own app | invariant | PENDING | No check has run. |
+| VFAST-005 | A ready pod gets traffic at once, on every machine | use-case | PENDING | No check has run. |
 
 ## Decided by the owner on 2026-12-21
 
