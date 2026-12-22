@@ -24,7 +24,7 @@
 
 | The record says | Read as | Source |
 |---|---|---|
-| In-process cluster, fake runtime | Live cluster of three Docker machines, all three controllers and voters; start and stop counts from each machine's Docker event stream | the run's rule for records that name an in-process cluster; no reading table covers it |
+| In-process cluster, fake runtime | Live cluster of three Docker machines, all three controllers and voters; start and stop counts from each machine's Docker event stream | the reading used in this backlog for records that name an in-process cluster; no reading table covers it |
 | `DeploymentFailedError` | `DeploymentError` with `state == "failed"` | reading table |
 | `wait_ready` | `Deployment.wait_ready` of the deploy's receipt | SDK |
 | image pull fails; a digest-pinned image whose pull fails | A reference `<registry>/live/ft202@sha256:D` whose manifest the registry does not have. The deploy accepts it and the pull fails on the machine | no table covers it |
