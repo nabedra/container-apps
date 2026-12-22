@@ -230,6 +230,7 @@ def main():
         if mx("test", "-s", PCAP).returncode == 0:
             break
         time.sleep(0.25)
+    mx("bash", "-c", "echo marker > /dev/udp/127.0.0.1/9")
     time.sleep(1)
 
     # the command
@@ -299,11 +300,11 @@ print(json.dumps({"name": s.name, "id": s.id, "leader": s.leader_id, "voters": s
     # Docker redirects the resolver's port, so the DNS decoder has to be forced onto these packets.
     dns = mx("tcpdump", "-nn", "-r", PCAP, "-T", "domain", "udp and host 127.0.0.11")
     net["dns_names"] = sorted(set(re.findall(r" (?:A|AAAA|SRV|TXT)\? (\S+)", dns.stdout)))
-    first = next((float(m[1]) for m in [re.match(r"^(\d+\.\d+)", capture.stdout)] if m), None)
+    marker = next((float(m[1]) for m in re.finditer(r"^(\d+\.\d+) lo .* > 127\.0\.0\.1\.9: ", capture.stdout, re.M)), None)
     kinds = {}
     for kind, target, _ in net["listed"]:
         kinds[f"{kind} {target}".strip()] = kinds.get(f"{kind} {target}".strip(), 0) + 1
-    say(f"capture: {net['lines']} packets on all interfaces, first {t0_wall - first if first else float('nan'):.1f} s "
+    say(f"capture: {net['lines']} packets on all interfaces, the marker sent on lo {t0_wall - marker if marker else float('nan'):.1f} s "
         f"before T0; out of eth0 counted as contact: {len(net['counted'])}; not counted: {kinds}; unparsed on eth0: "
         f"{len(net['unparsed'])}; DNS names asked of the local resolver: {net['dns_names']}")
     for kind, target, line in net["counted"][:40]:
@@ -335,7 +336,7 @@ print(json.dumps({"name": s.name, "id": s.id, "leader": s.leader_id, "voters": s
             answer.returncode == 0 and sdk.get("name") == "prod" and sdk.get("id") == cluster_id and sdk_at <= 30,
             f"{sdk} at {sdk_at:.2f} s")
     observe("S13", "setup contacted no other machine (nothing left eth0 for another address)",
-            net["lines"] > 0 and first is not None and first < t0_wall and not net["counted"] and not net["unparsed"],
+            marker is not None and marker < t0_wall and not net["counted"] and not net["unparsed"],
             f"{len(net['counted'])} packets counted, targets {sorted({t for _, t, _ in net['counted']})}; "
             f"{len(net['unparsed'])} unparsed; {net['lines']} packets captured over {captured_for:.1f} s")
     observe("S14", "setup succeeded with no other container running but the router",
@@ -418,15 +419,16 @@ print(json.dumps({"apps_has_deploy": literal, "deployment": d.id, "revision": d.
                  "timeout=10); print(r.status, r.read().decode().strip())" % M1_IP], timeout=30)
     say(f"GET http://{M1_IP}/ with Host web.test from the client: {route.stdout.strip()} {route.stderr.strip()[-200:]}")
     pods = dep.get("pods") or []
+    pod_container = [c for c in containers.splitlines() if c.startswith("nca-web-") and IMAGE.rsplit(":", 1)[0] in c]
     observe("S10", "deploying a one-pod app returns a deployment with a revision",
             bool(dep.get("deployment")) and isinstance(dep.get("revision"), int) and dep["revision"] >= 1,
             f"id {dep.get('deployment')}, revision {dep.get('revision')}, action {dep.get('action')}, answered after "
             f"{dep.get('answered')} s")
     observe("S11", "its one pod is ready on this machine within 60 s",
             len(pods) == 1 and pods[0]["ready"] and pods[0]["state"] == "ready" and pods[0]["machine"] == machine_id
-            and dep.get("ready_after") is not None and dep["ready_after"] <= 60 and IMAGE in containers,
+            and dep.get("ready_after") is not None and dep["ready_after"] <= 60 and len(pod_container) == 1,
             f"ready after {dep.get('ready_after')} s, pods {[(p['id'], p['machine'], p['state']) for p in pods]}, "
-            f"container in docker ps {IMAGE in containers}")
+            f"its containers in docker ps: {pod_container}")
     observe("S12", "`cluster.apps.deploy` exists as the specification writes it", dep.get("apps_has_deploy") is True,
             f"hasattr(cluster.apps, 'deploy') = {dep.get('apps_has_deploy')}; deployed with "
             f"{'cluster.apps.deploy' if dep.get('apps_has_deploy') else 'cluster.deploy'}(app)")
