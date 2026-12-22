@@ -75,7 +75,7 @@ new_vm() { # NAME: a fresh disk on the golden one, booted, on the private link 1
     cp "$VMW/golden/seed.img" "$VMW/$n/"
     qemu-img create -q -f qcow2 -F qcow2 -b "$VMW/golden/disk.qcow2" "$VMW/$n/disk.qcow2"
     vmsh "$n" start >>"$OUT/vm.log" 2>&1 || { log "virtual machine $n did not start"; return 1; }
-    mrun "vm:$n" "hostnamectl set-hostname vm-$n
+    mrun "vm:$n" "echo '127.0.1.1 vm-$n' >>/etc/hosts; hostnamectl set-hostname vm-$n
         dev=\$(ip -o link | grep -i '52:54:00:63:00:0$nr' | awk -F': ' '{print \$2}')
         ip link set \$dev up; ip addr add 10.99.0.$nr/24 dev \$dev
         for i in \$(seq 90); do timeout 10 docker info >/dev/null 2>&1 && break; sleep 1; done" </dev/null
