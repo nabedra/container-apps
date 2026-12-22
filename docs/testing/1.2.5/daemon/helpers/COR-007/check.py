@@ -145,16 +145,13 @@ def address_of(endpoint):
 
 def analyse(text, own):
     """Every packet that left eth0, sorted into what counts as contacting another machine and what does not."""
-    counted, listed, unparsed, lines, names = [], [], [], 0, set()
+    counted, listed, unparsed, lines = [], [], [], 0
     for line in text.splitlines():
         m = LINE.match(line)
         if not m:
             continue
         lines += 1
         rest = m["rest"]
-        q = re.search(r"> 127\.0\.0\.11\.\d+: \d+\+?.*? (?:A|AAAA|SRV|TXT)\? (\S+)", rest)
-        if q:
-            names.add(q[1])
         if m["if"] != "eth0" or m["dir"] == "In":
             continue
         arp = re.match(r"ARP, Request who-has (\S+?)(?: \([^)]*\))? tell (\S+?),", rest)
@@ -185,7 +182,7 @@ def analyse(text, own):
             listed.append(("own", str(target), line))
         else:
             counted.append(("ip", str(target), line))
-    return {"lines": lines, "counted": counted, "listed": listed, "unparsed": unparsed, "dns_names": sorted(names)}
+    return {"lines": lines, "counted": counted, "listed": listed, "unparsed": unparsed}
 
 
 # ── the check ───────────────────────────────────────────────────────────────────────────────────
@@ -299,6 +296,9 @@ print(json.dumps({"name": s.name, "id": s.id, "leader": s.leader_id, "voters": s
     with gzip.open(os.path.join(OUT, "m1-packets.txt.gz"), "wt") as file:
         file.write(scrub(capture.stdout))
     net = analyse(capture.stdout, own)
+    # Docker redirects the resolver's port, so the DNS decoder has to be forced onto these packets.
+    dns = mx("tcpdump", "-nn", "-r", PCAP, "-T", "domain", "udp and host 127.0.0.11")
+    net["dns_names"] = sorted(set(re.findall(r" (?:A|AAAA|SRV|TXT)\? (\S+)", dns.stdout)))
     first = next((float(m[1]) for m in [re.match(r"^(\d+\.\d+)", capture.stdout)] if m), None)
     kinds = {}
     for kind, target, _ in net["listed"]:
