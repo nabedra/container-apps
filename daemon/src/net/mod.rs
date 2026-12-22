@@ -223,6 +223,8 @@ impl HostNet for LinuxNet {
         let _auth = OVERLAY_AUTH_LOCK.lock().await;
         valid_ifname(&self.cfg.bridge_device)?;
         valid_ifname(&self.cfg.wireguard_device)?;
+        // While the table of the earlier run still tells which version wrote it.
+        adopt_docker_user_rule(&self.cfg).await;
         // DECISIONS 50: tables an earlier run of the daemon installed stay as they are (the
         // feed and the authorization task replace them by the same rules once they run).
         let installed = run("nft", &argv(&["list", "tables", "inet"]), None).await?;
@@ -1001,6 +1003,10 @@ async fn br_netfilter_loaded() -> bool {
 
 /// Docker's chain for the operator's own `FORWARD` rules, and for our one exception.
 const DOCKER_USER: &str = "DOCKER-USER";
+/// The comment that tells our rule there from the operator's. A rule without it is theirs,
+/// whatever it says: the documentation tells them to add the same accept before a rule that
+/// drops everything.
+const DOCKER_USER_MARK: &str = "nca-overlay";
 /// Set while a `DOCKER-USER` failure has been logged: a failure that persists warns once.
 static DOCKER_USER_WARNED: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
@@ -1013,35 +1019,17 @@ static DOCKER_USER_WARNED: std::sync::atomic::AtomicBool =
 /// Runs on every new view and every overlay repair pass. Best effort: without Docker's
 /// iptables integration there is nothing to open.
 async fn allow_overlay_in_docker_filter(cfg: &crate::NodeConfig) {
-    let spec = argv(&[
-        "-i",
-        &cfg.wireguard_device,
-        "-o",
-        &cfg.bridge_device,
-        "-j",
-        "ACCEPT",
-    ]);
-    let rule = |op: &[&str]| {
-        let mut v = argv(&["-w", "5"]);
-        v.extend(argv(op));
-        v.extend(spec.iter().cloned());
-        v
-    };
+    let spec = docker_user_spec(cfg, true);
     let result = async {
-        let listing = run("iptables", &argv(&["-w", "5", "-S", DOCKER_USER]), None).await?;
-        let own = format!("-A {DOCKER_USER} {}", spec.join(" "));
+        let listing = docker_user(&["-S"], "").await?;
+        let own = format!("-A {DOCKER_USER} {spec}");
         let (insert, deletes) = docker_user_plan(&listing, &own);
         // The new copy first, then the earlier ones: overlay traffic is never without it.
         if let Some(at) = insert {
-            run(
-                "iptables",
-                &rule(&["-I", DOCKER_USER, &at.to_string()]),
-                None,
-            )
-            .await?;
+            docker_user(&["-I", &at.to_string()], &spec).await?;
         }
         for _ in 0..deletes {
-            run("iptables", &rule(&["-D", DOCKER_USER]), None).await?;
+            docker_user(&["-D"], &spec).await?;
         }
         Ok::<_, Error>(())
     }
@@ -1056,6 +1044,92 @@ async fn allow_overlay_in_docker_filter(cfg: &crate::NodeConfig) {
     }
 }
 
+/// The overlay exception as `iptables -S` prints it after the chain's name. Without the mark
+/// it is the rule of daemons up to 1.2.4.
+fn docker_user_spec(cfg: &crate::NodeConfig, marked: bool) -> String {
+    let mark = if marked {
+        format!("-m comment --comment {DOCKER_USER_MARK} ")
+    } else {
+        String::new()
+    };
+    format!(
+        "-i {} -o {} {mark}-j ACCEPT",
+        cfg.wireguard_device, cfg.bridge_device
+    )
+}
+
+/// `iptables OPERATION DOCKER-USER [NUMBER] SPEC`; the answer without the quotes that some
+/// versions put around a comment.
+async fn docker_user(operation: &[&str], spec: &str) -> Result<String> {
+    let mut args = argv(&["-w", "5", operation[0], DOCKER_USER]);
+    args.extend(argv(&operation[1..]));
+    args.extend(spec.split_whitespace().map(String::from));
+    Ok(run("iptables", &args, None).await?.replace('"', ""))
+}
+
+/// Marks the rule that a daemon up to 1.2.4 left in `DOCKER-USER`, in its place and at once.
+/// Such a daemon kept exactly one, last; an operator's copy is told from it by who ran here
+/// before: only those daemons write the set `to` into the policy table, which the first
+/// policy of this version replaces. So this happens once after an update (again after a
+/// rollback), and never on a machine that no older daemon ran on.
+async fn adopt_docker_user_rule(cfg: &crate::NodeConfig) {
+    let older = argv(&[
+        "list",
+        "set",
+        "inet",
+        policy::TABLE,
+        policy::SET_BEFORE_1_2_5,
+    ]);
+    if run("nft", &older, None).await.is_err() {
+        return;
+    }
+    let (marked, unmarked) = (docker_user_spec(cfg, true), docker_user_spec(cfg, false));
+    let result = async {
+        let listing = docker_user(&["-S"], "").await?;
+        if let Some(at) = older_docker_user_rule(&listing, &marked, &unmarked) {
+            docker_user(&["-R", &at.to_string()], &marked).await?;
+        }
+        Ok::<_, Error>(())
+    };
+    if let Err(e) = result.await {
+        tracing::warn!(error = %e, "cannot mark the DOCKER-USER rule of the previous version");
+    }
+}
+
+/// Removes our rule from `DOCKER-USER`, and no other; how many copies there were. Runs before
+/// the policy table goes, which tells whether an unmarked rule is ours.
+pub(crate) async fn remove_docker_user_rule(cfg: &crate::NodeConfig) -> usize {
+    adopt_docker_user_rule(cfg).await;
+    let spec = docker_user_spec(cfg, true);
+    let mut removed = 0;
+    while removed < 16 && docker_user(&["-D"], &spec).await.is_ok() {
+        removed += 1;
+    }
+    removed
+}
+
+/// The rules of the `DOCKER-USER` `listing` up to its first bare `-j RETURN`: those a packet
+/// can reach.
+fn docker_user_rules(listing: &str) -> Vec<&str> {
+    let bare_return = format!("-A {DOCKER_USER} -j RETURN");
+    listing
+        .lines()
+        .map(str::trim_end)
+        .filter(|l| l.starts_with("-A "))
+        .take_while(|l| *l != bare_return)
+        .collect()
+}
+
+/// The number of the rule an older daemon left: the last one that is not marked, if it is
+/// the `unmarked` exception.
+fn older_docker_user_rule(listing: &str, marked: &str, unmarked: &str) -> Option<usize> {
+    let line = |spec: &str| format!("-A {DOCKER_USER} {spec}");
+    let (marked, unmarked) = (line(marked), line(unmarked));
+    let rules = docker_user_rules(listing);
+    let last = rules.iter().rposition(|rule| *rule != marked)?;
+    (rules[last] == unmarked).then_some(last + 1)
+}
+
 /// Where our rule `own` (as `iptables -S` prints it) belongs in the `DOCKER-USER` `listing`:
 /// once, after every other rule, directly before the chain's first bare `-j RETURN` (Docker
 /// up to 27 ends the chain with one) or last. Returns the rule number at which to insert a
@@ -1063,17 +1137,9 @@ async fn allow_overlay_in_docker_filter(cfg: &crate::NodeConfig) {
 /// to delete after that. Each delete is by spec, so it removes the earliest copy and never
 /// another line. A copy after the bare `RETURN` is never reached and is left to leave/purge.
 fn docker_user_plan(listing: &str, own: &str) -> (Option<usize>, usize) {
-    let bare_return = format!("-A {DOCKER_USER} -j RETURN");
-    let rules: Vec<&str> = listing
-        .lines()
-        .map(str::trim_end)
-        .filter(|l| l.starts_with("-A "))
-        .collect();
-    let end = rules
-        .iter()
-        .position(|r| *r == bare_return)
-        .unwrap_or(rules.len());
-    let copies = rules[..end].iter().filter(|r| **r == own).count();
+    let rules = docker_user_rules(listing);
+    let end = rules.len();
+    let copies = rules.iter().filter(|r| **r == own).count();
     if end > 0 && rules[end - 1] == own {
         (None, copies - 1)
     } else {

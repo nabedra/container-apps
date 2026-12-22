@@ -38,6 +38,8 @@ pub(super) const OVERLAY_AUTH_TABLE: &str = "nca_overlay_auth";
 /// and does not replace it (DECISIONS 50: start-up reconciles by difference).
 pub(super) const FINGERPRINT_CHAIN: &str = "fingerprint";
 const FINGERPRINT_PREFIX: &str = "nca ";
+/// A set that only daemons up to 1.2.4 write into the policy table (`into` since then).
+pub(super) const SET_BEFORE_1_2_5: &str = "to";
 
 /// 64-bit FNV-1a of `text`, as 16 hex digits.
 pub(super) fn fingerprint_of(text: &str) -> String {
