@@ -948,7 +948,14 @@ impl Node {
             started: Arc::new(tokio::sync::watch::channel(0).0),
             images: Default::default(),
         };
-        tasks.extend(machine::start(mctx.clone(), shutdown_rx.clone()).await?);
+        tasks.extend(
+            machine::start(
+                mctx.clone(),
+                reader.joined_epoch.clone(),
+                shutdown_rx.clone(),
+            )
+            .await?,
+        );
         // (1.2.4) Moves this machine when an update reaches it.
         tasks.push(tokio::spawn(update::machine::agent(
             mctx.clone(),

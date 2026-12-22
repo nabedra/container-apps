@@ -179,6 +179,8 @@ pub struct StateStore {
     /// When each machine joined, of the joins applied since this daemon started. Kept on every
     /// voter, so that a leader elected right after a join knows of it (`scheduler::liveness`).
     joins: Arc<ContactTracker>,
+    /// The authorization epoch of the newest of them: a roster of that epoch lists them all.
+    joined_epoch: Arc<watch::Sender<u64>>,
     webhook_protocol: Arc<AtomicBool>,
     cron_replay: Arc<AtomicBool>,
     guarded_scale: Arc<AtomicBool>,
@@ -244,6 +246,7 @@ impl StateStore {
             membership_conn: Arc::new(Mutex::new(membership_conn)),
             memory,
             joins: Arc::default(),
+            joined_epoch: Arc::default(),
             webhook_protocol: Arc::new(AtomicBool::new(webhook_protocol)),
             cron_replay: Arc::new(AtomicBool::new(cron_replay)),
             guarded_scale: Arc::new(AtomicBool::new(guarded_scale)),
@@ -272,6 +275,7 @@ impl StateStore {
     pub fn apply_raft_entries(&self, entries: &[RaftApplyEntry]) -> Result<Vec<Response>> {
         let mut out = Vec::with_capacity(entries.len());
         let mut changes = DispatchChanges::default();
+        let mut joined_epoch = None;
         {
             let mut conn = lock(&self.conn)?;
             // A deployment preview on the reader connection is a rollback-only writer.
@@ -290,6 +294,7 @@ impl StateStore {
                 if let Some(machine) = machines::just_joined(&entry.entry.command, &response) {
                     // Never ahead of this machine's clock, which times the period from here.
                     self.joins.touch(machine, entry.entry.at.min(now_ms()));
+                    joined_epoch = Some(db::u(db::meta_get(&tx, machines::AUTHORIZATION_EPOCH)?));
                 }
                 // `include` only logs a read that failed.
                 still_open(&tx)?;
@@ -299,6 +304,9 @@ impl StateStore {
             tx.commit()?;
         }
         self.publish()?;
+        if let Some(epoch) = joined_epoch {
+            self.joined_epoch.send_replace(epoch);
+        }
         self.dispatch.notify(changes);
         Ok(out)
     }
@@ -509,6 +517,7 @@ impl StateStore {
             membership_conn: self.membership_conn.clone(),
             memory: self.memory.clone(),
             joins: self.joins.clone(),
+            joined_epoch: self.joined_epoch.subscribe(),
             applied: self.applied.subscribe(),
             dispatch: self.dispatch.clone(),
         }
@@ -769,6 +778,8 @@ pub struct StateReader {
     memory: Arc<copy::Memory>,
     /// See [`StateStore::joins`].
     pub(crate) joins: Arc<ContactTracker>,
+    /// See [`StateStore::joined_epoch`]. Changes when a batch with a join was applied.
+    pub(crate) joined_epoch: watch::Receiver<u64>,
     applied: watch::Receiver<LogIndex>,
     dispatch: Arc<DispatchWatches>,
 }
