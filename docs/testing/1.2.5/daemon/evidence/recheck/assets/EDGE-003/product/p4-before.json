@@ -1,0 +1,94 @@
+{
+ "m2": {
+  "all_files": {
+   "/etc/nca/config.json": "50fc61b17f9054f5c8538321a6d764def201fdcfa5c3e12c6a021629b12f046f",
+   "/root/.bashrc": "3dee894213fc1183318d254b1b3fcb21f41e7fc879ba81d39252f7996b67f980",
+   "/root/.profile": "996f60727f48cbe1496fa20bffd5a434a190407db2cafc2c1bfdf54d3bfc0372",
+   "/var/lib/nca/local.db": "fd8a88b7c2e2c77ee439b9c13dbb9a74ce9d43d9d74bc88901c348deeab36443",
+   "/var/lib/nca/overlay.key": "f9051bf27005ea4e6eccc6194ddaabc03233786c92cdb6564b8a71e04100c61f",
+   "/var/lib/nca/raft.db": "774cfd74093fd83620ebd8e139dabef0f454e183ef4b6f36c93923815667d871",
+   "/var/lib/nca/state.db": "62e382a22f604470d57be2b45d5b8e182e462479419db2427ca101156e6409a4",
+   "/var/lib/nca/tls/ca.pem": "f7e25f9ae684122aed804f4ae96fb03d1ed2d1e862acb82338a75e7ef2767326",
+   "/var/lib/nca/usage.db": "311369a274c8d03697398eabf77dca31d9a810bea0aa25beb8e6c9d3050ed076"
+  },
+  "cluster_id": "9941a907-10be-47d8-8138-1b9908f7b644",
+  "containers": {
+   "83573f919328d1ee4daef34bc0e35d890d198812e151a2d9bdaba5f426c88720": [
+    "/nca-edge003-a-app-main-1-g1",
+    "true",
+    "2026-12-22T12:38:48.49613491Z"
+   ]
+  },
+  "daemon": {
+   "ActiveState": "inactive",
+   "LoadState": "not-found",
+   "MainPID": "0",
+   "NRestarts": "0"
+  },
+  "docker_networks": [
+   "bridge",
+   "host",
+   "nca",
+   "none"
+  ],
+  "listeners": [],
+  "machine_id": "0000000000000002",
+  "nca_processes": [],
+  "units": []
+ },
+ "m5": {
+  "all_files": {
+   "/etc/nca/config.json": "50fc61b17f9054f5c8538321a6d764def201fdcfa5c3e12c6a021629b12f046f",
+   "/root/.bashrc": "3dee894213fc1183318d254b1b3fcb21f41e7fc879ba81d39252f7996b67f980",
+   "/root/.config/nca/contexts.json": "2a1747ab3d96544fa83992a45a6b246bc0aa14be7235e17cd36b0068b7c52466",
+   "/root/.profile": "996f60727f48cbe1496fa20bffd5a434a190407db2cafc2c1bfdf54d3bfc0372",
+   "/var/lib/nca/caddy/config/caddy/autosave.json": "fc0d3501bdbf0e83567533ecb161040a6034e9e5182b4dda425902cca43ec69b",
+   "/var/lib/nca/caddy/data/caddy/instance.uuid": "15e345358ea5094795d80d7db49e61c245e20da1efb3977701a9a3f8a1350f12",
+   "/var/lib/nca/caddy/data/caddy/last_clean.json": "1b13ecd02594f1e2264393100528d4adb119e3b31fe3f30534da646f631b1eb7",
+   "/var/lib/nca/caddy/upstreams/Corefile": "3fc080490f2df22a685770656a6b9b9a2d2e4142f23267c3f07eee92ce3a4be4",
+   "/var/lib/nca/caddy/upstreams/hosts": "51fa7ca72386e7d0b7024fcd0cc9e38394b354ea9674d16115a81f3b7134bdb8",
+   "/var/lib/nca/local.db": "f1ec52058b18b382ad120ab5e35257cc3da36a91a9c303d5a6fd2990525021b5",
+   "/var/lib/nca/overlay.key": "e4dcea90da39e96ca27b54d920d87c5ca82942f94433d694972abd523de49d7a",
+   "/var/lib/nca/raft.db": "e94fb95c8c71460871b112eb9120ce32a9c2227670da99dcab81adab65aea9af",
+   "/var/lib/nca/state.db": "d3069e303e55d382cd9b973879aed9f96e4de97b112158faffc78937aee67d32",
+   "/var/lib/nca/state.db-shm": "56729c48903d05cdb313f78494b2da3571a946afee9e671202520077fba0b761",
+   "/var/lib/nca/state.db-wal": "9399722bc5eb3de1cb5e369ba77cc00d11b3c55e4112496f717e8b4e2e7cf4c6",
+   "/var/lib/nca/tls/ca.pem": "0fe5c65837bf8f933da796e9e7dccc1f2377e0786f4c64662180797f7e2c7587",
+   "/var/lib/nca/usage.db": "39f5d717fa52c1e46a027e122f7d1f2177c15b9cd0ae3903099e8ff1eaa2fa5f"
+  },
+  "cluster_id": "088157c0-22d2-4f16-9072-e68963e52a86",
+  "containers": {
+   "39a6828774d6ec4006b8acc086c528d4184ae34b5924afa0df70617522a232ec": [
+    "/nca-edge003-b-app-main-0-g1",
+    "true",
+    "2026-12-22T12:38:49.515771138Z"
+   ],
+   "a18cfa41464a217be3a89684e492728fd104067bc7ad1856fbb8f7c75a4ab3ae": [
+    "/nca-caddy",
+    "true",
+    "2026-12-22T12:38:47.840238938Z"
+   ],
+   "c6f07f35e903f5913dd2cf52dfd22d22a632946301b643c9d639c6cea4ae5fda": [
+    "/nca-caddy-dns",
+    "true",
+    "2026-12-22T12:38:46.906333317Z"
+   ]
+  },
+  "daemon": {
+   "ActiveState": "inactive",
+   "LoadState": "not-found",
+   "MainPID": "0",
+   "NRestarts": "0"
+  },
+  "docker_networks": [
+   "bridge",
+   "host",
+   "nca",
+   "none"
+  ],
+  "listeners": [],
+  "machine_id": "0000000000000001",
+  "nca_processes": [],
+  "units": []
+ }
+}
