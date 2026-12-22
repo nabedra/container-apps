@@ -76,6 +76,7 @@ WAKE_BOUND = 2 * I + U
 SLEEP_BOUND = D + I
 QUIET_WINDOW = 2 * I + U + I
 POLL = 0.2
+POD_MEMORY = "256Mi"   # the SDK's default reservation; 8 MiB pods are OOM-killed while they start
 LOG_SLACK = 0.1        # seconds: the two log lines of a commit are written a little after the clock was read
 KEY = live.api_key()
 _ca = tempfile.NamedTemporaryFile("w", suffix=".pem", delete=False)
@@ -180,8 +181,9 @@ def find_leader():
     return "m%d" % int(lead), status
 
 
-def base_app(app_id, **extra):
-    return App(app_id, image=IMG, command=IDLE, reserved_cpu=0.01, reserved_memory="8Mi", **extra)
+def base_app(app_id, memory="8Mi", **extra):
+    """``memory``: the pods of the tables never matter; those of the liveness part must survive their start."""
+    return App(app_id, image=IMG, command=IDLE, reserved_cpu=0.01, reserved_memory=memory, **extra)
 
 
 def cleanup(*ids):
@@ -532,12 +534,13 @@ def side_probe(part, app_id):
     return res
 
 
-def liveness(tag, smoke):
+def liveness(tag, smoke, with_probes=True):
     repeats = 1 if smoke else 5
     probes = ["p1"] if smoke else ["p1", "p2", "p3", "p4"]
+    probes = probes if with_probes else []
     out = {"I": I, "U": U, "D": D, "wake_bound": WAKE_BOUND, "sleep_bound": SLEEP_BOUND, "repeats": [], "probes": []}
     apps = {k: f"e301-{tag}-{k}" for k in ("plain", "mixed")}
-    sdk(lambda: cl().deploy(*[base_app(apps[k], port=None, scale=scale_of(k)) for k in apps]), "deploy")
+    sdk(lambda: cl().deploy(*[base_app(apps[k], POD_MEMORY, port=None, scale=scale_of(k)) for k in apps]), "deploy")
     watches = {k: Watch(apps[k]) for k in apps}
     for k in apps:
         seen = watches[k].until(at_zero, 30)
@@ -567,9 +570,11 @@ def liveness(tag, smoke):
     out["polls"] = {k: w.polls for k, w in watches.items()}
 
     ids = {p: f"e301-{tag}-{p}" for p in probes}
-    sdk(lambda: cl().deploy(*[base_app(ids[p], port=None, scale=scale_of(p)) for p in probes]), "deploy")
-    with concurrent.futures.ThreadPoolExecutor(len(probes)) as pool:
-        out["probes"] = list(pool.map(lambda p: side_probe(p, ids[p]), probes))
+    if probes:
+        sdk(lambda: cl().deploy(*[base_app(ids[p], POD_MEMORY, port=None, scale=scale_of(p)) for p in probes]),
+            "deploy")
+        with concurrent.futures.ThreadPoolExecutor(len(probes)) as pool:
+            out["probes"] = list(pool.map(lambda p: side_probe(p, ids[p]), probes))
     out["daemon_log"] = autoscale_log(tag)
     out["commits"] = {}
     for k, app_id in apps.items():
@@ -617,6 +622,7 @@ def main():
     ap.add_argument("--only", choices=["tables", "live"])
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--tag", default="c1")
+    ap.add_argument("--no-probes", action="store_true")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
     LEADER, _ = find_leader()
@@ -635,7 +641,8 @@ def main():
         if args.only and args.only != part:
             continue
         try:
-            summary[part] = fn(args.tag, args.smoke)
+            more = {"with_probes": not args.no_probes} if part == "live" else {}
+            summary[part] = fn(args.tag, args.smoke, **more)
         except Exception:
             faults.append(traceback.format_exc())
             say(faults[-1])
