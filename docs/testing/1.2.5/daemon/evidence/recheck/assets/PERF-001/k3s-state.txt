@@ -1,0 +1,24 @@
+NAME   STATUS   ROLES                  AGE   VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE             KERNEL-VERSION                      CONTAINER-RUNTIME
+m1     Ready    control-plane,master   68s   v1.33.6+k3s1   172.17.0.3    <none>        Ubuntu 24.04.5 LTS   6.18.58.1-microsoft-standard-WSL2   containerd://2.1.5-k3s1.33
+NAMESPACE     NAME                                      READY   STATUS      RESTARTS   AGE
+kube-system   coredns-6d668d687-72wh5                   1/1     Running     0          62s
+kube-system   helm-install-traefik-6rlh6                0/1     Completed   2          63s
+kube-system   helm-install-traefik-crd-x72q7            0/1     Completed   0          63s
+kube-system   local-path-provisioner-869c44bfbd-6rj2k   1/1     Running     0          62s
+kube-system   metrics-server-7bfffcd44-wf64f            1/1     Running     0          62s
+kube-system   svclb-traefik-f792219a-x9l8j              2/2     Running     0          23s
+kube-system   traefik-865bd56545-2xlfn                  1/1     Running     0          23s
+docker.io/rancher/klipper-helm:v0.9.10-build20251111
+docker.io/rancher/klipper-lb:v0.4.13
+docker.io/rancher/local-path-provisioner:v0.0.32
+docker.io/rancher/mirrored-coredns-coredns:1.13.1
+docker.io/rancher/mirrored-library-traefik:3.5.1
+docker.io/rancher/mirrored-metrics-server:v0.8.0
+docker.io/rancher/mirrored-pause:3.6
+785244160	/var/lib/rancher/k3s/agent
+240820224	/var/lib/rancher/k3s/data
+15417344	/var/lib/rancher/k3s/server
+other directories of k3s, for information:
+20480	/etc/rancher
+483328	/var/lib/kubelet
+106496	/var/lib/cni
