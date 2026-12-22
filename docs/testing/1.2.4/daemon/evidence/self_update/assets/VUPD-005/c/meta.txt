@@ -1,0 +1,15 @@
+scenario=c
+cluster_binary=/home/dev/nca127/rel/t-u5/A-faults
+cluster_binary_sha=462023e298dda2103f5bd63789c37a81d315c8ed2145868a1abd65b3fe113c1a
+plain_a_sha=f5da1da1a1e9a60cb8e95adcc3c92f461c7a4093a549e889452d62eb756363ad
+b_sha=fd6d3c8a92a7ffa6bf6909b1675422a4115c88e4e1460ed940631abf82ca300e
+b_size=44009336
+product_ref=12af2d56f7679236764513c3178e271d3e29bf4e
+commit=85364c2364b621309aaf29171e947325c8232397
+leader=m1
+mover=m2
+uptime_start= 08:43:46 up 2 days,  9:27,  1 user,  load average: 14.24, 17.74, 16.02 (waited 1800s for load)
+t0=1797929026
+start=1797929039.296
+wait_rc=0
+uptime_end= 08:46:03 up 2 days,  9:29,  1 user,  load average: 15.25, 15.69, 15.42

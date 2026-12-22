@@ -1,0 +1,11 @@
+{
+  "version": "1.2.4",
+  "updates_from": [],
+  "assets": {
+    "linux-amd64": {
+      "name": "nca-linux-amd64",
+      "sha256": "c3362f5afce9227134f5fb569431b6a4959320ccee2928629046991095a5c2a7",
+      "size": 44020264
+    }
+  }
+}

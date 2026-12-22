@@ -1,0 +1,144 @@
+scenario=f
+cluster_binary=/home/dev/nca127/rel/upd/A
+cluster_binary_sha=f5da1da1a1e9a60cb8e95adcc3c92f461c7a4093a549e889452d62eb756363ad
+plain_a_sha=f5da1da1a1e9a60cb8e95adcc3c92f461c7a4093a549e889452d62eb756363ad
+b_sha=fd6d3c8a92a7ffa6bf6909b1675422a4115c88e4e1460ed940631abf82ca300e
+b_size=44009336
+product_ref=12af2d56f7679236764513c3178e271d3e29bf4e
+commit=85364c2364b621309aaf29171e947325c8232397
+09:05:33.692 up:  09:05:33 up 2 days,  9:48,  1 user,  load average: 11.13, 13.51, 13.83
+m1	0000000000000001	controller	leader	ingress	https://172.31.205.11:7400
+m2	0000000000000002	controller	follower	-	https://172.31.205.12:7400
+m3	0000000000000003	controller	follower	-	https://172.31.205.13:7400
+m4	0000000000000004	worker	-	ingress	https://172.31.205.14:7400
+{"deployed": "web", "state": "ready"}
+{"app": "web", "pod": "web:0:51", "slot": 0, "machine_id": "0000000000000001", "ready": true, "state": "ready", "addresses": ["100.64.0.2"]}
+{"app": "web", "pod": "web:1:51", "slot": 1, "machine_id": "0000000000000002", "ready": true, "state": "ready", "addresses": ["100.64.1.2"]}
+09:06:44.650 leader m1, first to move m2
+09:08:45.849 load wait 120s;  09:08:45 up 2 days,  9:52,  1 user,  load average: 6.89, 10.63, 12.64
+09:08:58.203 start:  09:08:58 up 2 days,  9:52,  1 user,  load average: 5.99, 10.31, 12.52
+{"wall": 1797930539.244, "call": "start", "update": {"version": "1.2.4", "target": "1.2.5", "state": "updating", "reason": null, "automatic": false, "source": "https://172.31.205.40:8443", "last_check": {"at": 1797930539.353, "result": "update", "version": "1.2.5", "message": "nca 1.2.5 is a newer release; the cluster moves to it"}, "next_check": null, "machines": [{"machine_id": "0000000000000001", "role": "controller", "version": "1.2.4", "state": "waiting", "reason": null}, {"machine_id": "0000000000000002", "role": "controller", "version": "1.2.4", "state": "waiting", "reason": null}, {"ma
+download_file=/usr/local/bin/.nca.new
+download_size_seen=8060928
+daemon_pid=1587
+09:09:04.680 leader now m1; kill -9 of its daemon
+09:09:11.260 kill record:
+before_kill_t=1797930544.760
+before_kill_installed_sha=f5da1da1a1e9a60cb8e95adcc3c92f461c7a4093a549e889452d62eb756363ad
+before_kill_installed_size=44024608
+before_kill_installed_mode=755
+before_kill_new_size=none
+before_kill_pid=1587
+before_kill_active_state=active
+before_kill_exe_sha=f5da1da1a1e9a60cb8e95adcc3c92f461c7a4093a549e889452d62eb756363ad
+before_kill_version_rc=0
+before_kill_version=nca 1.2.4 (admin API v3)
+before_kill_update_files=
+kill_pid=1587
+kill_t=1797930544.872
+after_kill_t=1797930544.873
+after_kill_installed_sha=f5da1da1a1e9a60cb8e95adcc3c92f461c7a4093a549e889452d62eb756363ad
+after_kill_installed_size=44024608
+after_kill_installed_mode=755
+after_kill_new_size=none
+after_kill_pid=0
+after_kill_active_state=activating
+after_kill_version_rc=0
+after_kill_version=nca 1.2.4 (admin API v3)
+after_kill_update_files=
+back_seen_t=1797930546.943
+back_t=1797930547.946
+back_installed_sha=f5da1da1a1e9a60cb8e95adcc3c92f461c7a4093a549e889452d62eb756363ad
+back_installed_size=44024608
+back_installed_mode=755
+back_new_size=none
+back_pid=4564
+back_active_state=active
+back_exe_sha=f5da1da1a1e9a60cb8e95adcc3c92f461c7a4093a549e889452d62eb756363ad
+back_version_rc=0
+back_version=nca 1.2.4 (admin API v3)
+back_update_files=
+back_pid_after_3s=4564
+back_restarts=1
+mover_after_leader_kill_t=1797930551.135
+mover_after_leader_kill_installed_sha=f5da1da1a1e9a60cb8e95adcc3c92f461c7a4093a549e889452d62eb756363ad
+mover_after_leader_kill_installed_size=44024608
+mover_after_leader_kill_installed_mode=755
+mover_after_leader_kill_new_size=21364736
+mover_after_leader_kill_new_sha=2f28d873142e835ba51c50a70f7e20095f0809819da50a4d2f827eb77a267c9e
+mover_after_leader_kill_pid=1587
+mover_after_leader_kill_active_state=active
+mover_after_leader_kill_exe_sha=f5da1da1a1e9a60cb8e95adcc3c92f461c7a4093a549e889452d62eb756363ad
+mover_after_leader_kill_version_rc=0
+mover_after_leader_kill_version=nca 1.2.4 (admin API v3)
+mover_after_leader_kill_update_files=
+{"result": "updated", "version": "1.2.5", "wall": 1797930637.051, "waited_s": 84.9}
+09:10:52.400 end:  09:10:52 up 2 days,  9:54,  1 user,  load average: 7.15, 9.41, 11.93
+== route
+{
+ "finished_wall": 1797930652.46,
+ "client": "requests",
+ "url": "http://172.31.205.14/",
+ "host": "web.test",
+ "rate": 10.0,
+ "started_wall": 1797930525.988,
+ "sent": 1265,
+ "ok": 1265,
+ "failed": 0,
+ "failures": {},
+ "max_ms": 19.2,
+ "first_failure_wall": null,
+ "last_failure_wall": null,
+ "p99_ms": 10.9,
+ "longest_gap_between_successes_s": 0.105
+}
+== timeline
+{
+ "finished_wall": 1797930652.599,
+ "client": "timeline",
+ "endpoints": [
+  "https://172.31.205.11:7400",
+  "https://172.31.205.12:7400",
+  "https://172.31.205.13:7400"
+ ],
+ "started_wall": 1797930526.287,
+ "polls": 127,
+ "poll_errors": 0,
+ "events": [
+  [
+   "update.available",
+   null,
+   1797930539.353
+  ],
+  [
+   "update.started",
+   null,
+   1797930539.353
+  ],
+  [
+   "update.machine_updated",
+   "0000000000000002",
+   1797930563.386
+  ],
+  [
+   "update.machine_updated",
+   "0000000000000003",
+   1797930587.797
+  ],
+  [
+   "update.machine_updated",
+   "0000000000000001",
+   1797930612.796
+  ],
+  [
+   "update.machine_updated",
+   "0000000000000004",
+   1797930636.977
+m1 nca 1.2.5 (admin API v3) fd6d3c8a92a7 pid 6092 started 1797930611.22 containers 3 away_s [0.167]
+m2 nca 1.2.5 (admin API v3) fd6d3c8a92a7 pid 5049 started 1797930562.33 containers 1 away_s [0.164]
+m3 nca 1.2.5 (admin API v3) fd6d3c8a92a7 pid 4538 started 1797930586.68 containers 0 away_s [0.279]
+m4 nca 1.2.5 (admin API v3) fd6d3c8a92a7 pid 5616 started 1797930635.92 containers 2 away_s [0.175]
+pod web web:0:51 m1 60c0ed578543 2026-12-22T09:06:43.606108038Z
+pod web web:1:51 m2 e17ecbd0da95 2026-12-22T09:06:43.607330148Z
+removed every nca-u5-* object; outputs stay in /home/dev/nca127/live-nca-u5
+09:11:16.312 done:  09:11:16 up 2 days,  9:54,  1 user,  load average: 9.74, 9.80, 11.99

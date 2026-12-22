@@ -1,0 +1,456 @@
+{
+ "c1": {
+  "served": {
+   "met": true,
+   "observed": "172.31.203.11 /release.json 200 sent 248; 172.31.203.11 /release.json.sig 200 sent 89"
+  },
+  "call": {
+   "met": true,
+   "observed": "answered in 1.074 s"
+  },
+  "status": {
+   "met": true,
+   "observed": "state idle, target None, result refused (the call answered refused), message: 'the signature of release.json did not verify against any key this nca trusts', reason: None, machine reasons: []"
+  },
+  "event": {
+   "met": true,
+   "observed": "new events: ['update.stopped']; with the reason: ['update.stopped']"
+  },
+  "no_unknown": {
+   "met": true,
+   "observed": "texts with 'unknown': []"
+  },
+  "binary": {
+   "met": true,
+   "observed": "m1 f5da1da1a1e9, m2 f5da1da1a1e9, m3 f5da1da1a1e9"
+  },
+  "process": {
+   "met": true,
+   "observed": "m1 pid 1585 started 1797899964.04, m2 pid 1584 started 1797899976.72, m3 pid 1586 started 1797899986.24; changed {'m1': {}, 'm2': {}, 'm3': {}}; daemon stops in journals {'m1': 0, 'm2': 0, 'm3': 0}"
+  },
+  "deploy": {
+   "met": true,
+   "observed": "call 63.1 ms, ready True after 21506.8 ms "
+  },
+  "version": {
+   "met": true,
+   "observed": "status version 1.2.4, machines {'0001': '1.2.4', '0002': '1.2.4', '0003': '1.2.4'}"
+  },
+  "no_move": {
+   "met": true,
+   "observed": "new events of a move: []; update files on machines: {}"
+  }
+ },
+ "c2": {
+  "served": {
+   "met": true,
+   "observed": "172.31.203.11 /release.json 200 sent 248; 172.31.203.11 /release.json.sig 200 sent 89"
+  },
+  "call": {
+   "met": true,
+   "observed": "answered in 0.236 s"
+  },
+  "status": {
+   "met": true,
+   "observed": "state idle, target None, result refused (the call answered refused), message: 'the signature of release.json did not verify against any key this nca trusts', reason: None, machine reasons: []"
+  },
+  "event": {
+   "met": true,
+   "observed": "new events: ['update.stopped']; with the reason: ['update.stopped']"
+  },
+  "no_unknown": {
+   "met": true,
+   "observed": "texts with 'unknown': []"
+  },
+  "binary": {
+   "met": true,
+   "observed": "m1 f5da1da1a1e9, m2 f5da1da1a1e9, m3 f5da1da1a1e9"
+  },
+  "process": {
+   "met": true,
+   "observed": "m1 pid 1585 started 1797899964.04, m2 pid 1584 started 1797899976.72, m3 pid 1586 started 1797899986.24; changed {'m1': {}, 'm2': {}, 'm3': {}}; daemon stops in journals {'m1': 0, 'm2': 0, 'm3': 0}"
+  },
+  "deploy": {
+   "met": true,
+   "observed": "call 52.5 ms, ready True after 14109.9 ms "
+  },
+  "version": {
+   "met": true,
+   "observed": "status version 1.2.4, machines {'0001': '1.2.4', '0002': '1.2.4', '0003': '1.2.4'}"
+  },
+  "no_move": {
+   "met": true,
+   "observed": "new events of a move: []; update files on machines: {}"
+  }
+ },
+ "c3": {
+  "served": {
+   "met": true,
+   "observed": "172.31.203.11 /release.json 200 sent 248; 172.31.203.11 /release.json.sig 404 sent 0"
+  },
+  "call": {
+   "met": true,
+   "observed": "answered in 0.129 s"
+  },
+  "status": {
+   "met": true,
+   "observed": "state idle, target None, result refused (the call answered refused), message: 'the source has no signature file (release.json.sig) beside release.json', reason: None, machine reasons: []"
+  },
+  "event": {
+   "met": true,
+   "observed": "new events: ['update.stopped']; with the reason: ['update.stopped']"
+  },
+  "no_unknown": {
+   "met": true,
+   "observed": "texts with 'unknown': []"
+  },
+  "binary": {
+   "met": true,
+   "observed": "m1 f5da1da1a1e9, m2 f5da1da1a1e9, m3 f5da1da1a1e9"
+  },
+  "process": {
+   "met": true,
+   "observed": "m1 pid 1585 started 1797899964.04, m2 pid 1584 started 1797899976.72, m3 pid 1586 started 1797899986.24; changed {'m1': {}, 'm2': {}, 'm3': {}}; daemon stops in journals {'m1': 0, 'm2': 0, 'm3': 0}"
+  },
+  "deploy": {
+   "met": true,
+   "observed": "call 482.2 ms, ready True after 13808.3 ms "
+  },
+  "version": {
+   "met": true,
+   "observed": "status version 1.2.4, machines {'0001': '1.2.4', '0002': '1.2.4', '0003': '1.2.4'}"
+  },
+  "no_move": {
+   "met": true,
+   "observed": "new events of a move: []; update files on machines: {}"
+  }
+ },
+ "c4": {
+  "served": {
+   "met": true,
+   "observed": "172.31.203.11 /nca-linux-amd64 200 sent 44009336; 172.31.203.11 /release.json 200 sent 248; 172.31.203.11 /release.json.sig 200 sent 89"
+  },
+  "call": {
+   "met": true,
+   "observed": "answered in 0.153 s"
+  },
+  "status": {
+   "met": true,
+   "observed": "state stopped, target 1.2.5, result update (the call answered update), message: 'nca 1.2.5 is a newer release; the cluster moves to it', reason: 'machine 0000000000000001 could not be updated: the SHA-256 of nca-linux-amd64 is not the one release.json names', machine reasons: ['the SHA-256 of nca-linux-amd64 is not the one release.json names']"
+  },
+  "event": {
+   "met": true,
+   "observed": "new events: ['update.available', 'update.started', 'update.machine_failed', 'update.stopped']; with the reason: ['update.machine_failed', 'update.stopped']"
+  },
+  "no_unknown": {
+   "met": true,
+   "observed": "texts with 'unknown': []"
+  },
+  "binary": {
+   "met": true,
+   "observed": "m1 f5da1da1a1e9, m2 f5da1da1a1e9, m3 f5da1da1a1e9"
+  },
+  "process": {
+   "met": true,
+   "observed": "m1 pid 1585 started 1797899964.04, m2 pid 1584 started 1797899976.72, m3 pid 1586 started 1797899986.24; changed {'m1': {}, 'm2': {}, 'm3': {}}; daemon stops in journals {'m1': 0, 'm2': 0, 'm3': 0}"
+  },
+  "deploy": {
+   "met": true,
+   "observed": "call 54.2 ms, ready True after 13116.2 ms "
+  },
+  "version": {
+   "met": true,
+   "observed": "status version 1.2.4, machines {'0001': '1.2.4', '0002': '1.2.4', '0003': '1.2.4'}"
+  },
+  "no_move": {
+   "met": true,
+   "observed": "new events of a move: []; update files on machines: {'m1': ['/var/lib/nca/update/failed.json 108 {\"attempt\":95,\"version\":\"1.2.5\",\"reason\":\"the SHA-256 of nca-linux-amd64 is not the one release.json names\"}']}"
+  }
+ },
+ "c5": {
+  "served": {
+   "met": true,
+   "observed": "172.31.203.11 /nca-linux-amd64 200 sent 458752; 172.31.203.11 /release.json 200 sent 248; 172.31.203.11 /release.json.sig 200 sent 89"
+  },
+  "call": {
+   "met": true,
+   "observed": "answered in 0.115 s"
+  },
+  "status": {
+   "met": true,
+   "observed": "state stopped, target 1.2.5, result update (the call answered update), message: 'nca 1.2.5 is a newer release; the cluster moves to it', reason: 'machine 0000000000000001 could not be updated: nca-linux-amd64 at the source has 22004668 bytes and release.json names 44009336', machine reasons: ['nca-linux-amd64 at the source has 22004668 bytes and release.json names 44009336']"
+  },
+  "event": {
+   "met": true,
+   "observed": "new events: ['update.started', 'update.machine_failed', 'update.stopped']; with the reason: ['update.machine_failed', 'update.stopped']"
+  },
+  "no_unknown": {
+   "met": true,
+   "observed": "texts with 'unknown': []"
+  },
+  "binary": {
+   "met": true,
+   "observed": "m1 f5da1da1a1e9, m2 f5da1da1a1e9, m3 f5da1da1a1e9"
+  },
+  "process": {
+   "met": true,
+   "observed": "m1 pid 1585 started 1797899964.04, m2 pid 1584 started 1797899976.72, m3 pid 1586 started 1797899986.24; changed {'m1': {}, 'm2': {}, 'm3': {}}; daemon stops in journals {'m1': 0, 'm2': 0, 'm3': 0}"
+  },
+  "deploy": {
+   "met": true,
+   "observed": "call 41.7 ms, ready True after 15102.6 ms "
+  },
+  "version": {
+   "met": true,
+   "observed": "status version 1.2.4, machines {'0001': '1.2.4', '0002': '1.2.4', '0003': '1.2.4'}"
+  },
+  "no_move": {
+   "met": true,
+   "observed": "new events of a move: []; update files on machines: {'m1': ['/var/lib/nca/update/failed.json 125 {\"attempt\":111,\"version\":\"1.2.5\",\"reason\":\"nca-linux-amd64 at the source has 22004668 bytes and release.json names 44009336\"}']}"
+  }
+ },
+ "c6a": {
+  "served": {
+   "met": true,
+   "observed": "172.31.203.11 /release.json 200 sent 248; 172.31.203.11 /release.json.sig 200 sent 89"
+  },
+  "call": {
+   "met": true,
+   "observed": "answered in 0.135 s"
+  },
+  "status": {
+   "met": true,
+   "observed": "state idle, target None, result refused (the call answered refused), message: 'release 1.2.3 is not higher than nca 1.2.4, which runs here', reason: None, machine reasons: []"
+  },
+  "event": {
+   "met": true,
+   "observed": "new events: ['update.stopped']; with the reason: ['update.stopped']"
+  },
+  "no_unknown": {
+   "met": true,
+   "observed": "texts with 'unknown': []"
+  },
+  "binary": {
+   "met": true,
+   "observed": "m1 f5da1da1a1e9, m2 f5da1da1a1e9, m3 f5da1da1a1e9"
+  },
+  "process": {
+   "met": true,
+   "observed": "m1 pid 1585 started 1797899964.04, m2 pid 1584 started 1797899976.72, m3 pid 1586 started 1797899986.24; changed {'m1': {}, 'm2': {}, 'm3': {}}; daemon stops in journals {'m1': 0, 'm2': 0, 'm3': 0}"
+  },
+  "deploy": {
+   "met": true,
+   "observed": "call 507.1 ms, ready True after 15689.0 ms "
+  },
+  "version": {
+   "met": true,
+   "observed": "status version 1.2.4, machines {'0001': '1.2.4', '0002': '1.2.4', '0003': '1.2.4'}"
+  },
+  "no_move": {
+   "met": true,
+   "observed": "new events of a move: []; update files on machines: {'m1': ['/var/lib/nca/update/failed.json 125 {\"attempt\":111,\"version\":\"1.2.5\",\"reason\":\"nca-linux-amd64 at the source has 22004668 bytes and release.json names 44009336\"}']}"
+  }
+ },
+ "c6b": {
+  "served": {
+   "met": true,
+   "observed": "172.31.203.11 /release.json 200 sent 248; 172.31.203.11 /release.json.sig 200 sent 89"
+  },
+  "call": {
+   "met": true,
+   "observed": "answered in 0.174 s"
+  },
+  "status": {
+   "met": true,
+   "observed": "state idle, target None, result up_to_date (the call answered up_to_date), message: 'the cluster is up to date: every machine runs nca 1.2.4, the version the source offers', reason: None, machine reasons: []"
+  },
+  "event": {
+   "met": true,
+   "observed": "new events: ['update.stopped']; with the reason: ['update.stopped']"
+  },
+  "no_unknown": {
+   "met": true,
+   "observed": "texts with 'unknown': []"
+  },
+  "binary": {
+   "met": true,
+   "observed": "m1 f5da1da1a1e9, m2 f5da1da1a1e9, m3 f5da1da1a1e9"
+  },
+  "process": {
+   "met": true,
+   "observed": "m1 pid 1585 started 1797899964.04, m2 pid 1584 started 1797899976.72, m3 pid 1586 started 1797899986.24; changed {'m1': {}, 'm2': {}, 'm3': {}}; daemon stops in journals {'m1': 0, 'm2': 0, 'm3': 0}"
+  },
+  "deploy": {
+   "met": true,
+   "observed": "call 32.7 ms, ready True after 13590.1 ms "
+  },
+  "version": {
+   "met": true,
+   "observed": "status version 1.2.4, machines {'0001': '1.2.4', '0002': '1.2.4', '0003': '1.2.4'}"
+  },
+  "no_move": {
+   "met": true,
+   "observed": "new events of a move: []; update files on machines: {'m1': ['/var/lib/nca/update/failed.json 125 {\"attempt\":111,\"version\":\"1.2.5\",\"reason\":\"nca-linux-amd64 at the source has 22004668 bytes and release.json names 44009336\"}']}"
+  }
+ },
+ "c7": {
+  "served": {
+   "met": true,
+   "observed": "172.31.203.11 /release.json 200 sent 248; 172.31.203.11 /release.json.sig 200 sent 89"
+  },
+  "call": {
+   "met": true,
+   "observed": "answered in 0.135 s"
+  },
+  "status": {
+   "met": true,
+   "observed": "state idle, target None, result refused (the call answered refused), message: \"release 1.2.5 can't take over from nca 1.2.4: its updates_from lists 1.2.3\", reason: None, machine reasons: []"
+  },
+  "event": {
+   "met": true,
+   "observed": "new events: ['update.stopped']; with the reason: ['update.stopped']"
+  },
+  "no_unknown": {
+   "met": true,
+   "observed": "texts with 'unknown': []"
+  },
+  "binary": {
+   "met": true,
+   "observed": "m1 f5da1da1a1e9, m2 f5da1da1a1e9, m3 f5da1da1a1e9"
+  },
+  "process": {
+   "met": true,
+   "observed": "m1 pid 1585 started 1797899964.04, m2 pid 1584 started 1797899976.72, m3 pid 1586 started 1797899986.24; changed {'m1': {}, 'm2': {}, 'm3': {}}; daemon stops in journals {'m1': 0, 'm2': 0, 'm3': 0}"
+  },
+  "deploy": {
+   "met": true,
+   "observed": "call 92.3 ms, ready True after 14224.1 ms "
+  },
+  "version": {
+   "met": true,
+   "observed": "status version 1.2.4, machines {'0001': '1.2.4', '0002': '1.2.4', '0003': '1.2.4'}"
+  },
+  "no_move": {
+   "met": true,
+   "observed": "new events of a move: []; update files on machines: {'m1': ['/var/lib/nca/update/failed.json 125 {\"attempt\":111,\"version\":\"1.2.5\",\"reason\":\"nca-linux-amd64 at the source has 22004668 bytes and release.json names 44009336\"}']}"
+  }
+ },
+ "c8": {
+  "served": {
+   "met": true,
+   "observed": "source answered 302 to ['/release.json']; requests of machines at the other host: 0"
+  },
+  "call": {
+   "met": true,
+   "observed": "answered in 0.089 s"
+  },
+  "status": {
+   "met": true,
+   "observed": "state idle, target None, result refused (the call answered refused), message: 'the source redirects release.json to another host (172.31.203.41), which is not followed', reason: None, machine reasons: []"
+  },
+  "event": {
+   "met": true,
+   "observed": "new events: ['update.stopped']; with the reason: ['update.stopped']"
+  },
+  "no_unknown": {
+   "met": true,
+   "observed": "texts with 'unknown': []"
+  },
+  "binary": {
+   "met": true,
+   "observed": "m1 f5da1da1a1e9, m2 f5da1da1a1e9, m3 f5da1da1a1e9"
+  },
+  "process": {
+   "met": true,
+   "observed": "m1 pid 1585 started 1797899964.04, m2 pid 1584 started 1797899976.72, m3 pid 1586 started 1797899986.24; changed {'m1': {}, 'm2': {}, 'm3': {}}; daemon stops in journals {'m1': 0, 'm2': 0, 'm3': 0}"
+  },
+  "deploy": {
+   "met": true,
+   "observed": "call 37.8 ms, ready True after 13095.2 ms "
+  },
+  "version": {
+   "met": true,
+   "observed": "status version 1.2.4, machines {'0001': '1.2.4', '0002': '1.2.4', '0003': '1.2.4'}"
+  },
+  "no_move": {
+   "met": true,
+   "observed": "new events of a move: []; update files on machines: {'m1': ['/var/lib/nca/update/failed.json 125 {\"attempt\":111,\"version\":\"1.2.5\",\"reason\":\"nca-linux-amd64 at the source has 22004668 bytes and release.json names 44009336\"}']}"
+  }
+ },
+ "c9": {
+  "served": {
+   "met": true,
+   "observed": "172.31.203.11 /release.json 200 sent 131072"
+  },
+  "call": {
+   "met": true,
+   "observed": "answered in 0.053 s"
+  },
+  "status": {
+   "met": true,
+   "observed": "state idle, target None, result refused (the call answered refused), message: 'release.json at the source is larger than 65536 bytes', reason: None, machine reasons: []"
+  },
+  "event": {
+   "met": true,
+   "observed": "new events: ['update.stopped']; with the reason: ['update.stopped']"
+  },
+  "no_unknown": {
+   "met": true,
+   "observed": "texts with 'unknown': []"
+  },
+  "binary": {
+   "met": true,
+   "observed": "m1 f5da1da1a1e9, m2 f5da1da1a1e9, m3 f5da1da1a1e9"
+  },
+  "process": {
+   "met": true,
+   "observed": "m1 pid 1585 started 1797899964.04, m2 pid 1584 started 1797899976.72, m3 pid 1586 started 1797899986.24; changed {'m1': {}, 'm2': {}, 'm3': {}}; daemon stops in journals {'m1': 0, 'm2': 0, 'm3': 0}"
+  },
+  "deploy": {
+   "met": true,
+   "observed": "call 61.7 ms, ready True after 13112.0 ms "
+  },
+  "version": {
+   "met": true,
+   "observed": "status version 1.2.4, machines {'0001': '1.2.4', '0002': '1.2.4', '0003': '1.2.4'}"
+  },
+  "no_move": {
+   "met": true,
+   "observed": "new events of a move: []; update files on machines: {'m1': ['/var/lib/nca/update/failed.json 125 {\"attempt\":111,\"version\":\"1.2.5\",\"reason\":\"nca-linux-amd64 at the source has 22004668 bytes and release.json names 44009336\"}']}"
+  },
+  "time": {
+   "met": true,
+   "observed": "the call took 0.053 s"
+  },
+  "memory_m1": {
+   "met": true,
+   "observed": "RSS 83099648 -> 83099648 bytes (+0), peak 83099648 (+0 over the RSS before), peak reset: True"
+  },
+  "memory_m2": {
+   "met": true,
+   "observed": "RSS 75104256 -> 75104256 bytes (+0), peak 75104256 (+0 over the RSS before), peak reset: True"
+  },
+  "memory_m3": {
+   "met": true,
+   "observed": "RSS 74035200 -> 74035200 bytes (+0), peak 74035200 (+0 over the RSS before), peak reset: True"
+  }
+ },
+ "good": {
+  "installed": {
+   "met": true,
+   "observed": "m1 fd6d3c8a92a7 nca 1.2.5 (admin API v3), m2 fd6d3c8a92a7 nca 1.2.5 (admin API v3), m3 fd6d3c8a92a7 nca 1.2.5 (admin API v3)"
+  },
+  "events": {
+   "met": true,
+   "observed": "['update.started', 'update.machine_updated', 'update.machine_updated', 'update.machine_updated', 'update.finished']"
+  },
+  "time": {
+   "met": true,
+   "observed": "{'result': 'updated', 'version': '1.2.5', 'wall': 1797900530.93, 'waited_s': 16.0}; call 0.116 s"
+  },
+  "status": {
+   "met": true,
+   "observed": "state idle, target None, version 1.2.5"
+  }
+ }
+}

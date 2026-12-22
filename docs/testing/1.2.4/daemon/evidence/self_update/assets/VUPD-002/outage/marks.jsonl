@@ -1,0 +1,14 @@
+{"t": 1797901597.481, "mark": "outage-start", "load": "4.69 7.94 8.34"}
+{"t": 1797901666.161, "mark": "up-done", "load": "9.33 8.69 8.57"}
+{"t": 1797901828.729, "mark": "source-stopped", "load": "6.86 8.37 8.50"}
+{"t": 1797901828.830, "mark": "publish-B-while-stopped", "load": "6.86 8.37 8.50"}
+{"t": 1797902015.659, "mark": "source-resuming", "load": "7.79 8.34 8.46"}
+{"t": 1797902015.868, "mark": "source-resumed", "load": "7.79 8.34 8.46"}
+{"t": 1797902076.583, "mark": "B-installed", "load": "6.19 7.76 8.25"}
+{"t": 1797902152.912, "mark": "declared-manual", "load": "7.62 7.81 8.22"}
+{"t": 1797902153.470, "mark": "publish-C-manual", "load": "7.62 7.81 8.22"}
+{"t": 1797902483.934, "mark": "manual-window-end", "load": "2.81 5.15 7.04"}
+{"t": 1797902485.287, "mark": "start-call", "load": "2.81 5.15 7.04"}
+{"t": 1797902492.488, "mark": "C-installed", "load": "2.91 5.09 7.00"}
+{"t": 1797902513.482, "mark": "outage-part-done", "load": "3.16 5.01 6.93"}
+{"t": 1797902518.330, "mark": "outage-end", "load": "4.75 5.31 7.02"}

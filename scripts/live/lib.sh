@@ -25,7 +25,7 @@ CLIENT_IMAGE=${CLIENT_IMAGE:-python:3.11-slim-bookworm}
 CLIENT_IP=${LIVE_SUBNET_PREFIX}.30
 # Small public images, pulled once on the host and loaded into each inner engine. CADDY_IMAGE
 # is the image the daemon's Caddy proxy runs (`proxy::CADDY_IMAGE`); keep the two equal.
-CADDY_IMAGE=${CADDY_IMAGE:-caddy:2.10.2}
+CADDY_IMAGE=${CADDY_IMAGE:-caddy:2.11.3}
 # RESOLVER_IMAGE: the stock CoreDNS container that answers Caddy's upstream lookups on every ingress
 # machine (`proxy::RESOLVER_IMAGE`, decision 71). Keep it equal to the constant, or every machine pulls
 # it from Docker Hub when its proxy starts.

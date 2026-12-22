@@ -1,0 +1,4 @@
+{"app": "web", "pod": "web:0:57", "slot": 0, "machine_id": "0000000000000001", "ready": true, "state": "ready", "addresses": ["100.64.0.2"]}
+{"app": "web", "pod": "web:1:394", "slot": 1, "machine_id": "0000000000000005", "ready": true, "state": "ready", "addresses": ["100.64.4.2"]}
+{"app": "web", "pod": "web:2:57", "slot": 2, "machine_id": "0000000000000003", "ready": true, "state": "ready", "addresses": ["100.64.2.2"]}
+{"app": "web", "pod": "web:3:57", "slot": 3, "machine_id": "0000000000000004", "ready": true, "state": "ready", "addresses": ["100.64.3.2"]}

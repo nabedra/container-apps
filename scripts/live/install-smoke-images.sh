@@ -27,7 +27,7 @@ PY
 
 verify_images() {
   local reference repository result digest
-  for reference in nginx:stable-alpine caddy:2.10.2; do
+  for reference in nginx:stable-alpine caddy:2.11.3; do
     repository=${reference%%:*}
     result=$(sudo timeout 120 docker pull "docker.io/library/$reference") || return
     digest=$(awk '/^Digest: sha256:/ {print $2}' <<< "$result")

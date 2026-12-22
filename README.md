@@ -366,7 +366,7 @@ nca link list
   UDP 443 ([all listening ports](docs/api/v3.md#listening-ports)). Clients reach a controller
   on TCP 7400; the admin certificate covers the advertised IP and the names given with
   `--admin-san` at `nca setup`.
-- **Ingress machines** need `caddy:2.10.2` and
+- **Ingress machines** need `caddy:2.11.3` and
   `coredns/coredns:1.13.1`. The daemon uses the local copies when available.
   On isolated networks, preload both trusted images in Docker before enrollment.
 - **Clients**: the CLI runs on Linux. The SDK runs anywhere with Python 3.11 or later.
