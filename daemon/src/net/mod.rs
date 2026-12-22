@@ -109,6 +109,18 @@ impl LinuxNet {
         .await
     }
 
+    /// The overlay's peers and the routes to them, on devices that are there.
+    async fn connect_peers(&self, block: Ipv4Net, peers: &[PeerRoute]) -> Result<()> {
+        let identity = self.local_overlay_identity().await?;
+        overlay::reconcile(&self.cfg, block, identity, peers, &self.overlay_memory).await?;
+        self.set_ensured(self.devices().await?.map(|devices| Ensured {
+            block,
+            devices,
+            peers: peers.to_vec(),
+        }));
+        Ok(())
+    }
+
     fn set_ensured(&self, ensured: Option<Ensured>) {
         *self
             .ensured
@@ -184,7 +196,17 @@ impl LinuxNet {
             && docker.has_network(network).await?;
         if !there {
             tracing::warn!("Docker's network {network} is gone; made again");
-            self.prepare(block).await?;
+            let _guard = HOST_LOCK.lock().await;
+            let before = self
+                .ensured
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .take();
+            self.ensure_bridge_and_device(block.trunc()).await?;
+            // The routes to the other machines went with the bridge's address, their source.
+            if let Some(before) = before {
+                self.connect_peers(before.block, &before.peers).await?;
+            }
         }
         for device in ports::unplugged().await {
             let set = argv(&["link", "set", "dev", &device, "master", bridge, "up"]);
@@ -333,14 +355,7 @@ impl HostNet for LinuxNet {
         if before.is_none() {
             self.ensure_bridge_and_device(block).await?;
         }
-        let identity = self.local_overlay_identity().await?;
-        overlay::reconcile(&self.cfg, block, identity, peers, &self.overlay_memory).await?;
-        self.set_ensured(self.devices().await?.map(|devices| Ensured {
-            block,
-            devices,
-            peers: peers.to_vec(),
-        }));
-        Ok(())
+        self.connect_peers(block, peers).await
     }
 
     async fn repair_overlay(&self, block: Ipv4Net, peers: &[PeerRoute]) -> Result<()> {
@@ -351,20 +366,7 @@ impl HostNet for LinuxNet {
         overlay::ensure_device(&self.cfg, identity).await?;
         // Also on this periodic pass: a rule the operator adds after ours is put before it.
         allow_overlay_in_docker_filter(&self.cfg).await;
-        overlay::reconcile(
-            &self.cfg,
-            block.trunc(),
-            identity,
-            peers,
-            &self.overlay_memory,
-        )
-        .await?;
-        self.set_ensured(self.devices().await?.map(|devices| Ensured {
-            block: block.trunc(),
-            devices,
-            peers: peers.to_vec(),
-        }));
-        Ok(())
+        self.connect_peers(block.trunc(), peers).await
     }
 
     async fn check_overlay(
