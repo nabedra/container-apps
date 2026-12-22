@@ -1,0 +1,163 @@
+{
+  "calls": 374,
+  "false": 8,
+  "hits": {
+    "drop_answers": 5,
+    "drop_requests": 7,
+    "half_response": 6,
+    "lose_ack": 3
+  },
+  "leader_stop": {
+    "held_back": 1,
+    "timing": "after commit",
+    "wave": 28
+  },
+  "mode": "hold",
+  "observed": [
+    {
+      "check": "harness: no answer of the stop wave before the leader was down",
+      "detail": "0 of the wave's 5 requests had an answer when the leader was down",
+      "ok": true
+    },
+    {
+      "check": "harness: another node leads after the stop",
+      "detail": "stopped node 0, leader now Some(2)",
+      "ok": true
+    },
+    {
+      "check": "writes: each request made exactly one change",
+      "detail": "200 requests; 0 made no change []; 1 made more than one [\"01J1VHN6ZGEQ3136JNN5Y7V7KG: job j45 has runs [\\\"r-005fc6377d813028\\\", \\\"r-1b079c70324a39e5\\\"]\"]",
+      "ok": false
+    },
+    {
+      "check": "writes: totals",
+      "detail": "new history entries 140 and cluster revision +140 for 140 deploys; 61 runs for 60 run requests",
+      "ok": false
+    },
+    {
+      "check": "writes: every answer matches its change",
+      "detail": "3 of 200 do not [\"01JQFCJ3B4CFN530T4WSJGR2MP: 200 {\\\"action\\\":\\\"unchanged\\\",\\\"app_id\\\":null,\\\"changes\\\":[],\\\"id\\\":\\\"d-106\\\",\\\"kind\\\":\\\"batch\\\",\\\"resource_id\\\":\\\"app/a05\\\",\\\"revision\\\":103}\", \"01JT0EYBJD42AC98X2AGMQMHJC: 200 {\\\"action\\\":\\\"unchanged\\\",\\\"app_id\\\":null,\\\"changes\\\":[],\\\"id\\\":\\\"d-105\\\",\\\"kind\\\":\\\"batch\\\",\\\"resource_id\\\":\\\"app/a06\\\",\\\"revision\\\":103}\", \"01J9PDFXNSR9QJQDZVDDE4Z7JE: 200 {\\\"action\\\":\\\"unchanged\\\",\\\"app_id\\\":null,\\\"changes\\\":[],\\\"id\\\":\\\"d-104\\\",\\\"kind\\\":\\\"batch\\\",\\\"resource_id\\\":\\\"app/a07\\\",\\\"revision\\\":103}\"]",
+      "ok": false
+    },
+    {
+      "check": "again: every request answered again",
+      "detail": "0 without after 1 rounds",
+      "ok": true
+    },
+    {
+      "check": "again: each request made exactly one change",
+      "detail": "200 requests; 0 made no change []; 199 made more than one [\"01JXKP39FQBA81M3QMJ2VKD4CK: deploy s9-d1 in revisions [(\\\"a01\\\", 145), (\\\"a01\\\", 6)]\", \"01JXMHGQVCDS9WKK7RVSJ3Y791: deploy s9-d2 in revisions [(\\\"a02\\\", 147), (\\\"a02\\\", 7)]\", \"01JG1J5H40VAZ2F25K00CFS336: deploy s9-d3 in revisions [(\\\"a03\\\", 146), (\\\"a03\\\", 8)]\", \"01JV29FF4G2C737C4XHG3EVJRT: job j00 has runs [\\\"r-26390dfa10fea042\\\", \\\"r-02324601978fd240\\\"]\", \"01J2HSPD9FR1C26GXCNQ5HQY55: job j01 has runs [\\\"r-d8a2b8250b1c2447\\\", \\\"r-b7f0850332e30ddc\\\"]\"]",
+      "ok": false
+    },
+    {
+      "check": "again: totals",
+      "detail": "new history entries 279 and cluster revision +279 for 140 deploys; 121 runs for 60 run requests",
+      "ok": false
+    },
+    {
+      "check": "again: the repeat returns the first result",
+      "detail": "200 of 200 differ from the first recorded answer [\"01JM4AYSFCQQT19H392D9CR40P\", \"01JXKP39FQBA81M3QMJ2VKD4CK\", \"01JXMHGQVCDS9WKK7RVSJ3Y791\", \"01JG1J5H40VAZ2F25K00CFS336\", \"01JV29FF4G2C737C4XHG3EVJRT\"]",
+      "ok": false
+    },
+    {
+      "check": "again: a carried out request whose time has passed gets its first result",
+      "detail": "first write, `before` passed: status 200 count 2",
+      "ok": false
+    },
+    {
+      "check": "again: all copies of an answer are one",
+      "detail": "408 copies of 200 answers, the lost ones included; 200 requests with unequal copies [\"01JM4AYSFCQQT19H392D9CR40P\", \"01JXKP39FQBA81M3QMJ2VKD4CK\", \"01JXMHGQVCDS9WKK7RVSJ3Y791\", \"01JG1J5H40VAZ2F25K00CFS336\", \"01JV29FF4G2C737C4XHG3EVJRT\"]",
+      "ok": false
+    },
+    {
+      "check": "late: 20 deploys whose time has passed are answered 503 with the reason",
+      "detail": "website clock ahead by 0 ms: 20/20 refused, 0 unanswered; first answer: 503 {\"error\":{\"code\":\"unavailable\",\"message\":\"the time in which this request could start (`before`) had passed: it was not carried out\",\"request_id\":\"req_4b6efbb8bc33405d8f30d40d297ffae2\"}}",
+      "ok": true
+    },
+    {
+      "check": "late: none is committed",
+      "detail": "0 committed; revision 283 -> 283; history entries 289 -> 289",
+      "ok": true
+    },
+    {
+      "check": "behind: 20 deploys whose time has passed are answered 503 with the reason",
+      "detail": "website clock ahead by 600000 ms: 20/20 refused, 0 unanswered; first answer: 503 {\"error\":{\"code\":\"unavailable\",\"message\":\"the time in which this request could start (`before`) had passed: it was not carried out\",\"request_id\":\"req_2adbad98a87f4166b9e4e7a532ae0865\"}}",
+      "ok": true
+    },
+    {
+      "check": "behind: none is committed",
+      "detail": "0 committed; revision 283 -> 283; history entries 289 -> 289",
+      "ok": true
+    },
+    {
+      "check": "behind: a deploy with 30 s left is carried out",
+      "detail": "status 200; 1 history entries; revision 283 -> 284",
+      "ok": true
+    },
+    {
+      "check": "cuts: 20 connections cut, each point at least once, and the leader stopped once",
+      "detail": "before the cluster got the requests 7; between commit and answer 7; in the middle of the answer 6; held back around the stop 1; all hits {\"drop_answers\": 5, \"drop_requests\": 7, \"half_response\": 6, \"lose_ack\": 3}",
+      "ok": true
+    },
+    {
+      "check": "website: no violation",
+      "detail": "[]",
+      "ok": true
+    }
+  ],
+  "refusals": {
+    "behind": [
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out"
+    ],
+    "late": [
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out",
+      "503 unavailable the time in which this request could start (`before`) had passed: it was not carried out"
+    ]
+  },
+  "runs_cancelled": 205,
+  "seconds": 64.863187315,
+  "seed": 9,
+  "smoke": false,
+  "unplanned_leader_changes": [],
+  "writes": {
+    "deploys": 140,
+    "runs": 60
+  }
+}
