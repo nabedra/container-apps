@@ -76,3 +76,5 @@ part, both sets of 210 samples, the script, its log, the Docker events and the d
 
 The pull recorder is checked after each counted part: `docker pull` of the present image on each machine
 must appear in the recorded events, after the counted window.
+
+Second run: before each counted part, no `cargo`, `rustc` or `sccache` compile job runs on the host and no container of this run other than this check's exists (`docker ps` shows no name starting with `nca-u`, `nca-tf` or `nca-st`); the 1-minute load is below 8.
