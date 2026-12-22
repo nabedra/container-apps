@@ -1,0 +1,16 @@
+2026-12-21T23:52:29Z
+nca-bl-edge022-registry 0.00% 9.145MiB / 23.47GiB
+nca-bl-edge022-client 0.00% 628KiB / 1GiB
+nca-bl-edge022-m3 9.06% 178.9MiB / 3GiB
+nca-bl-edge022-m2 12.50% 183.1MiB / 3GiB
+nca-bl-edge022-m1 12.78% 220.8MiB / 3GiB
+buildx_buildkit_nabedra-meter-arm-verify0 0.00% 9.699MiB / 23.47GiB
+%CPU     ELAPSED COMMAND
+ 653       00:30 /home/dev/.rustup/toolchains/1.94.1-x86_64-unknown-linux-gnu/bin/rustc --crate-name nca --edition=2024 src/main.rs --error-format=json --json=d
+20.0       00:00 [docker] <defunct>
+ 6.9    02:27:25 /usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
+ 5.6    02:27:25 /usr/bin/containerd
+ 4.5    01:51:08 /usr/local/bin/nca daemon
+ 2.3    01:51:04 /usr/local/bin/nca daemon
+ 2.0    01:51:05 /usr/local/bin/nca daemon
+ 23:52:32 up 2 days, 35 min,  1 user,  load average: 5.57, 4.58, 4.61

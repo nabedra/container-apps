@@ -1,0 +1,28 @@
+07:55:18 begin a;  07:55:18 up 2 days,  8:38,  1 user,  load average: 2.07, 0.89, 0.36
+08:01:56 run.sh a exit 0
+08:01:56 analyze a exit 0
+on_point True missing [] {'1_one_complete_binary': True, '2_nca_version_runs': True, '3_active_within_120s': True, '4_all_on_B_within_600s': True, '5_idle_no_target': True, '6_events': True, '7_no_failed_request': True, '9_runs_A_or_B_and_rejoined': True}
+08:01:56 begin b;  08:01:56 up 2 days,  8:45,  1 user,  load average: 11.84, 7.44, 3.53
+08:11:35 run.sh b exit 0
+08:11:35 analyze b exit 0
+on_point True missing [] {'1_one_complete_binary': True, '2_nca_version_runs': True, '3_active_within_120s': True, '4_all_on_B_within_600s': True, '5_idle_no_target': True, '6_events': True, '7_no_failed_request': True, '9_runs_A_or_B_and_rejoined': True}
+08:11:35 begin c;  08:11:35 up 2 days,  8:54,  1 user,  load average: 17.03, 13.41, 8.07
+08:46:31 run.sh c exit 0
+08:46:31 analyze c exit 0
+on_point True missing [] {'1_one_complete_binary': True, '2_nca_version_runs': True, '3_active_within_120s': True, '4_all_on_B_within_600s': True, '5_idle_no_target': True, '6_events': True, '7_no_failed_request': True, '9_runs_A_or_B_and_rejoined': True}
+08:46:31 begin d;  08:46:31 up 2 days,  9:29,  1 user,  load average: 16.53, 15.99, 15.53
+08:53:51 run.sh d exit 0
+08:53:51 analyze d exit 0
+on_point True missing [] {'1_one_complete_binary': True, '2_nca_version_runs': True, '3_active_within_120s': True, '4_all_on_B_within_600s': True, '5_idle_no_target': True, '6_events': True, '7_no_failed_request': True, '9_runs_A_or_B_and_rejoined': True}
+08:53:51 begin e;  08:53:51 up 2 days,  9:37,  1 user,  load average: 13.17, 13.43, 14.40
+09:05:33 run.sh e exit 0
+09:05:33 analyze e exit 0
+on_point True missing [] {'1_one_complete_binary': True, '2_nca_version_runs': True, '3_active_within_120s': True, '4_all_on_B_within_600s': True, '5_idle_no_target': True, '6_events': True, '7_no_failed_request': False, '9_runs_A_or_B_and_rejoined': True}
+09:05:33 begin f;  09:05:33 up 2 days,  9:48,  1 user,  load average: 11.13, 13.51, 13.83
+09:11:16 run.sh f exit 0
+09:11:16 analyze f exit 0
+on_point True missing [] {'1_one_complete_binary': True, '2_nca_version_runs': True, '3_active_within_120s': True, '4_all_on_B_within_600s': True, '5_idle_no_target': True, '6_events': True, '7_no_failed_request': True, '8_new_leader_no_repeat': True, '9_runs_A_or_B_and_rejoined': True}
+09:11:16 begin control;  09:11:16 up 2 days,  9:54,  1 user,  load average: 9.74, 9.80, 11.99
+09:18:59 run.sh control exit 0
+09:18:59 analyze control exit 0
+on_point True missing [] {'1_one_complete_binary': False, '2_nca_version_runs': False}

@@ -1,0 +1,8 @@
+leader=m1
+followers=m2 m3
+fail=m3
+fail_id=0000000000000003
+pod_target="100.64.1.2:8080 web:1:59 m2"
+t0=1797901525.755
+stopped_seen=1797901538.295
+t1=1797901851.801

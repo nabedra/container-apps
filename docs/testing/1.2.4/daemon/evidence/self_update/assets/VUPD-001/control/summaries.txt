@@ -1,0 +1,168 @@
+== deploy
+{
+ "finished_wall": 1797929088.173,
+ "client": "deploy",
+ "endpoint": "https://172.31.201.12:7400",
+ "app": "rolling",
+ "apps": 5,
+ "started_wall": 1797928874.085,
+ "sent": 41,
+ "unfinished": 0,
+ "deploy_ok": 41,
+ "deploy_failed": 0,
+ "deploy_over_10s": 0,
+ "ready": 40,
+ "not_ready": 1,
+ "ready_states": {
+  "ready": 40,
+  "superseded": 1
+ },
+ "max_deploy_ms": 4710.4,
+ "max_ready_ms": 24798.8,
+ "errors": [
+  "DeploymentError: deployment: deployment d-10 superseded: generation 3 replaced generation 2 [code deployment]"
+ ]
+}
+== pod
+{
+ "finished_wall": 1797929075.302,
+ "client": "requests",
+ "url": "http://100.64.1.2:8080/",
+ "host": "100.64.1.2:8080",
+ "rate": 20,
+ "started_wall": 1797928872.325,
+ "sent": 4060,
+ "ok": 4060,
+ "failed": 0,
+ "failures": {},
+ "max_ms": 341.0,
+ "first_failure_wall": null,
+ "last_failure_wall": null,
+ "p99_ms": 18.9,
+ "longest_gap_between_successes_s": 0.179
+}
+== route
+{
+ "finished_wall": 1797929075.42,
+ "client": "requests",
+ "url": "http://172.31.201.11/",
+ "host": "web.test",
+ "rate": 20,
+ "started_wall": 1797928871.554,
+ "sent": 4077,
+ "ok": 4077,
+ "failed": 0,
+ "failures": {},
+ "max_ms": 375.1,
+ "first_failure_wall": null,
+ "last_failure_wall": null,
+ "p99_ms": 20.7,
+ "longest_gap_between_successes_s": 0.109
+}
+== timeline
+{
+ "finished_wall": 1797929075.515,
+ "client": "timeline",
+ "endpoints": [
+  "https://172.31.201.11:7400",
+  "https://172.31.201.12:7400",
+  "https://172.31.201.13:7400"
+ ],
+ "started_wall": 1797928869.558,
+ "polls": 206,
+ "poll_errors": 0,
+ "events": [
+  [
+   "update.available",
+   null,
+   1797928937.754
+  ],
+  [
+   "update.started",
+   null,
+   1797928937.754
+  ],
+  [
+   "update.machine_updated",
+   "0000000000000001",
+   1797928967.568
+  ],
+  [
+   "update.machine_updated",
+   "0000000000000002",
+   1797928967.844
+  ],
+  [
+   "update.machine_updated",
+   "0000000000000003",
+   1797928994.284
+  ],
+  [
+   "update.machine_updated",
+   "0000000000000004",
+   1797929018.336
+  ],
+  [
+   "update.machine_updated",
+   "0000000000000005",
+   1797929043.475
+  ],
+  [
+   "update.finished",
+   null,
+   1797929043.475
+  ]
+ ],
+ "last_status": {
+  "version": "1.2.5",
+  "target": null,
+  "state": "idle",
+  "reason": null,
+  "automatic": false,
+  "source": "https://172.31.201.40:8443",
+  "last_check": {
+   "at": 1797928937.754,
+   "result": "update",
+   "version": "1.2.5",
+   "message": "nca 1.2.5 is a newer release; the cluster moves to it"
+  },
+  "next_check": null,
+  "machines": [
+   {
+    "machine_id": "0000000000000001",
+    "role": "controller",
+    "version": "1.2.5",
+    "state": "updated",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000002",
+    "role": "controller",
+    "version": "1.2.5",
+    "state": "updated",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000003",
+    "role": "controller",
+    "version": "1.2.5",
+    "state": "updated",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000004",
+    "role": "worker",
+    "version": "1.2.5",
+    "state": "updated",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000005",
+    "role": "worker",
+    "version": "1.2.5",
+    "state": "updated",
+    "reason": null
+   }
+  ]
+ }
+}

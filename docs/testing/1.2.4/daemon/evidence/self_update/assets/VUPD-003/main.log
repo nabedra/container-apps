@@ -1,0 +1,102 @@
+00:38:25 cluster up on /home/dev/nca127/rel/upd/A (f5da1da1a1e9) | load 7.93 6.85 5.44
+up    0s machines, client, registry and images (nca-u3 on 172.31.203.0/24)
+up   54s release source
+up   55s CA, binary and nca install on 3 machines
+f5da1da1a1e9a60cb8e95adcc3c92f461c7a4093a549e889452d62eb756363ad  /home/dev/nca127/live-nca-u3/nca
+up   88s init and joins
+up  132s Updates(source=https://172.31.203.40:8443)
+{"updates": "created", "source": "https://172.31.203.40:8443", "automatic": false}
+m1	0000000000000001	controller	leader	ingress	https://172.31.203.11:7400
+m2	0000000000000002	controller	follower	ingress	https://172.31.203.12:7400
+m3	0000000000000003	controller	follower	-	https://172.31.203.13:7400
+{"wall": 1797900060.869, "call": "status", "update": {"version": "1.2.4", "target": null, "state": "idle", "reason": null, "automatic": false, "source": "https://172.31.203.40:8443", "last_check": null, "next_check": null, "machines": [{"machine_id": "0000000000000001", "role": "controller", "version": "1.2.4", "state": "updated", "reason": null}, {"machine_id": "0000000000000002", "role": "controller", "version": "1.2.4", "state": "updated", "reason": null}, {"machine_id": "0000000000000003", "role": "controller", "version": "1.2.4", "state": "updated", "reason": null}]}}
+up  157s ready
+00:41:05 first deploy of the probe app | load 14.12 9.77 6.76
+m1 nca 1.2.4 (admin API v3) f5da1da1a1e9 pid 1585 started 1797899964.04 containers 3 away_s []
+m2 nca 1.2.4 (admin API v3) f5da1da1a1e9 pid 1584 started 1797899976.72 containers 2 away_s []
+m3 nca 1.2.4 (admin API v3) f5da1da1a1e9 pid 1586 started 1797899986.24 containers 0 away_s []
+pod probe probe:0:46 m1 7bb59278a899 2026-12-22T00:41:14.611826826Z
+00:41:28 case c1 | load 14.43 10.12 6.94
+{"ok": true, "update": {"version": "1.2.4", "target": null, "state": "idle", "reason": null, "automatic": false, "source": "https://172.31.203.40:8443", "last_check": {"at": 1797900094.457, "result": "refused", "version": null, "message": "the signature of release.json did not verify against any key this nca trusts"}, "next_check": null, "machines": [{"machine_id": "0000000000000001", "role": "controller", "version": "1.2.4", "state": "updated", "reason": null}, {"machine_id": "0000000000000002", "role": "controller", "version": "1.2.4", "state": "updated", "reason": null}, {"machine_id": "000
+m1 nca 1.2.4 (admin API v3) f5da1da1a1e9 pid 1585 started 1797899964.04 containers 2 away_s []
+m2 nca 1.2.4 (admin API v3) f5da1da1a1e9 pid 1584 started 1797899976.72 containers 3 away_s []
+m3 nca 1.2.4 (admin API v3) f5da1da1a1e9 pid 1586 started 1797899986.24 containers 0 away_s []
+pod probe probe:0:53 m2 eabcda295081 2026-12-22T00:42:01.087794535Z
+{"n": 0, "app": "probe", "endpoint": "https://172.31.203.11:7400", "wall": 1797900113.92, "mono": 177916.239, "deploy_ok": true, "ready": true, "action": "updated", "deployment": "d-3", "deploy_ms": 63.1, "ready_state": "ready", "ready_ms": 21506.8}
+00:42:30 case c2 | load 24.78 13.78 8.41
+{"ok": true, "update": {"version": "1.2.4", "target": null, "state": "idle", "reason": null, "automatic": false, "source": "https://172.31.203.40:8443", "last_check": {"at": 1797900155.186, "result": "refused", "version": null, "message": "the signature of release.json did not verify against any key this nca trusts"}, "next_check": null, "machines": [{"machine_id": "0000000000000001", "role": "controller", "version": "1.2.4", "state": "updated", "reason": null}, {"machine_id": "0000000000000002", "role": "controller", "version": "1.2.4", "state": "updated", "reason": null}, {"machine_id": "000
+m1 nca 1.2.4 (admin API v3) f5da1da1a1e9 pid 1585 started 1797899964.04 containers 3 away_s []
+m2 nca 1.2.4 (admin API v3) f5da1da1a1e9 pid 1584 started 1797899976.72 containers 2 away_s []
+m3 nca 1.2.4 (admin API v3) f5da1da1a1e9 pid 1586 started 1797899986.24 containers 0 away_s []
+pod probe probe:0:70 m1 985589e14425 2026-12-22T00:42:53.809634202Z
+{"n": 0, "app": "probe", "endpoint": "https://172.31.203.11:7400", "wall": 1797900172.88, "mono": 177975.199, "deploy_ok": true, "ready": true, "action": "updated", "deployment": "d-4", "deploy_ms": 52.5, "ready_state": "ready", "ready_ms": 14109.9}
+00:43:11 case c3 | load 16.08 12.98 8.37
+{"ok": true, "update": {"version": "1.2.4", "target": null, "state": "idle", "reason": null, "automatic": false, "source": "https://172.31.203.40:8443", "last_check": {"at": 1797900193.169, "result": "refused", "version": null, "message": "the source has no signature file (release.json.sig) beside release.json"}, "next_check": null, "machines": [{"machine_id": "0000000000000001", "role": "controller", "version": "1.2.4", "state": "updated", "reason": null}, {"machine_id": "0000000000000002", "role": "controller", "version": "1.2.4", "state": "updated", "reason": null}, {"machine_id": "00000000
+m1 nca 1.2.4 (admin API v3) f5da1da1a1e9 pid 1585 started 1797899964.04 containers 2 away_s []
+m2 nca 1.2.4 (admin API v3) f5da1da1a1e9 pid 1584 started 1797899976.72 containers 3 away_s []
+m3 nca 1.2.4 (admin API v3) f5da1da1a1e9 pid 1586 started 1797899986.24 containers 0 away_s []
+pod probe probe:0:85 m2 6ecef1b185b5 2026-12-22T00:43:32.132005978Z
+{"n": 0, "app": "probe", "endpoint": "https://172.31.203.11:7400", "wall": 1797900210.474, "mono": 178012.793, "deploy_ok": true, "ready": true, "action": "updated", "deployment": "d-5", "deploy_ms": 482.2, "ready_state": "ready", "ready_ms": 13808.3}
+00:43:48 case c4 | load 10.34 11.88 8.16
+{"ok": true, "update": {"version": "1.2.4", "target": "1.2.5", "state": "updating", "reason": null, "automatic": false, "source": "https://172.31.203.40:8443", "last_check": {"at": 1797900230.033, "result": "update", "version": "1.2.5", "message": "nca 1.2.5 is a newer release; the cluster moves to it"}, "next_check": null, "machines": [{"machine_id": "0000000000000001", "role": "controller", "version": "1.2.4", "state": "waiting", "reason": null}, {"machine_id": "0000000000000002", "role": "controller", "version": "1.2.4", "state": "waiting", "reason": null}, {"machine_id": "0000000000000003"
+00:43:51 new update.machine_failed events: 1 | load 9.91 11.76 8.15
+m1 nca 1.2.4 (admin API v3) f5da1da1a1e9 pid 1585 started 1797899964.04 containers 3 away_s []
+m2 nca 1.2.4 (admin API v3) f5da1da1a1e9 pid 1584 started 1797899976.72 containers 2 away_s []
+m3 nca 1.2.4 (admin API v3) f5da1da1a1e9 pid 1586 started 1797899986.24 containers 0 away_s []
+pod probe probe:0:100 m1 3c35bf5404d4 2026-12-22T00:44:08.559929328Z
+{"n": 0, "app": "probe", "endpoint": "https://172.31.203.11:7400", "wall": 1797900247.682, "mono": 178050.001, "deploy_ok": true, "ready": true, "action": "updated", "deployment": "d-6", "deploy_ms": 54.2, "ready_state": "ready", "ready_ms": 13116.2}
+00:44:25 case c5 | load 7.43 10.90 7.99
+{"ok": true, "update": {"version": "1.2.4", "target": "1.2.5", "state": "updating", "reason": null, "automatic": false, "source": "https://172.31.203.40:8443", "last_check": {"at": 1797900266.922, "result": "update", "version": "1.2.5", "message": "nca 1.2.5 is a newer release; the cluster moves to it"}, "next_check": null, "machines": [{"machine_id": "0000000000000001", "role": "controller", "version": "1.2.4", "state": "waiting", "reason": null}, {"machine_id": "0000000000000002", "role": "controller", "version": "1.2.4", "state": "waiting", "reason": null}, {"machine_id": "0000000000000003"
+00:44:28 new update.machine_failed events: 1 | load 7.43 10.90 7.99
+m1 nca 1.2.4 (admin API v3) f5da1da1a1e9 pid 1585 started 1797899964.04 containers 2 away_s []
+m2 nca 1.2.4 (admin API v3) f5da1da1a1e9 pid 1584 started 1797899976.72 containers 3 away_s []
+m3 nca 1.2.4 (admin API v3) f5da1da1a1e9 pid 1586 started 1797899986.24 containers 0 away_s []
+pod probe probe:0:114 m2 15a904057c5e 2026-12-22T00:44:46.89192382Z
+{"n": 0, "app": "probe", "endpoint": "https://172.31.203.11:7400", "wall": 1797900284.249, "mono": 178086.568, "deploy_ok": true, "ready": true, "action": "updated", "deployment": "d-7", "deploy_ms": 41.7, "ready_state": "ready", "ready_ms": 15102.6}
+00:45:06 case c6a | load 6.12 10.11 7.85
+{"ok": true, "update": {"version": "1.2.4", "target": null, "state": "idle", "reason": null, "automatic": false, "source": "https://172.31.203.40:8443", "last_check": {"at": 1797900310.941, "result": "refused", "version": "1.2.3", "message": "release 1.2.3 is not higher than nca 1.2.4, which runs here"}, "next_check": null, "machines": [{"machine_id": "0000000000000001", "role": "controller", "version": "1.2.4", "state": "updated", "reason": null}, {"machine_id": "0000000000000002", "role": "controller", "version": "1.2.4", "state": "updated", "reason": null}, {"machine_id": "0000000000000003"
+m1 nca 1.2.4 (admin API v3) f5da1da1a1e9 pid 1585 started 1797899964.04 containers 3 away_s []
+m2 nca 1.2.4 (admin API v3) f5da1da1a1e9 pid 1584 started 1797899976.72 containers 2 away_s []
+m3 nca 1.2.4 (admin API v3) f5da1da1a1e9 pid 1586 started 1797899986.24 containers 0 away_s []
+pod probe probe:0:129 m1 23ae47a4521d 2026-12-22T00:45:30.546846661Z
+{"n": 0, "app": "probe", "endpoint": "https://172.31.203.11:7400", "wall": 1797900328.477, "mono": 178130.796, "deploy_ok": true, "ready": true, "action": "updated", "deployment": "d-8", "deploy_ms": 507.1, "ready_state": "ready", "ready_ms": 15689.0}
+00:45:51 case c6b | load 9.74 10.47 8.08
+{"ok": true, "update": {"version": "1.2.4", "target": null, "state": "idle", "reason": null, "automatic": false, "source": "https://172.31.203.40:8443", "last_check": {"at": 1797900355.826, "result": "up_to_date", "version": "1.2.4", "message": "the cluster is up to date: every machine runs nca 1.2.4, the version the source offers"}, "next_check": null, "machines": [{"machine_id": "0000000000000001", "role": "controller", "version": "1.2.4", "state": "updated", "reason": null}, {"machine_id": "0000000000000002", "role": "controller", "version": "1.2.4", "state": "updated", "reason": null}, {"m
+m1 nca 1.2.4 (admin API v3) f5da1da1a1e9 pid 1585 started 1797899964.04 containers 2 away_s []
+m2 nca 1.2.4 (admin API v3) f5da1da1a1e9 pid 1584 started 1797899976.72 containers 3 away_s []
+m3 nca 1.2.4 (admin API v3) f5da1da1a1e9 pid 1586 started 1797899986.24 containers 0 away_s []
+pod probe probe:0:143 m2 75789f903020 2026-12-22T00:46:13.409834805Z
+{"n": 0, "app": "probe", "endpoint": "https://172.31.203.11:7400", "wall": 1797900372.481, "mono": 178174.8, "deploy_ok": true, "ready": true, "action": "updated", "deployment": "d-9", "deploy_ms": 32.7, "ready_state": "ready", "ready_ms": 13590.1}
+00:46:32 case c7 | load 12.00 10.94 8.33
+{"ok": true, "update": {"version": "1.2.4", "target": null, "state": "idle", "reason": null, "automatic": false, "source": "https://172.31.203.40:8443", "last_check": {"at": 1797900394.821, "result": "refused", "version": "1.2.5", "message": "release 1.2.5 can't take over from nca 1.2.4: its updates_from lists 1.2.3"}, "next_check": null, "machines": [{"machine_id": "0000000000000001", "role": "controller", "version": "1.2.4", "state": "updated", "reason": null}, {"machine_id": "0000000000000002", "role": "controller", "version": "1.2.4", "state": "updated", "reason": null}, {"machine_id": "00
+m1 nca 1.2.4 (admin API v3) f5da1da1a1e9 pid 1585 started 1797899964.04 containers 3 away_s []
+m2 nca 1.2.4 (admin API v3) f5da1da1a1e9 pid 1584 started 1797899976.72 containers 2 away_s []
+m3 nca 1.2.4 (admin API v3) f5da1da1a1e9 pid 1586 started 1797899986.24 containers 0 away_s []
+pod probe probe:0:155 m1 54a9585af27d 2026-12-22T00:46:57.265430528Z
+{"n": 0, "app": "probe", "endpoint": "https://172.31.203.11:7400", "wall": 1797900415.105, "mono": 178217.424, "deploy_ok": true, "ready": true, "action": "updated", "deployment": "d-10", "deploy_ms": 92.3, "ready_state": "ready", "ready_ms": 14224.1}
+00:47:17 case c8 | load 18.02 12.64 9.03
+{"ok": true, "update": {"version": "1.2.4", "target": null, "state": "idle", "reason": null, "automatic": false, "source": "https://172.31.203.40:8443", "last_check": {"at": 1797900441.562, "result": "refused", "version": null, "message": "the source redirects release.json to another host (172.31.203.41), which is not followed"}, "next_check": null, "machines": [{"machine_id": "0000000000000001", "role": "controller", "version": "1.2.4", "state": "updated", "reason": null}, {"machine_id": "0000000000000002", "role": "controller", "version": "1.2.4", "state": "updated", "reason": null}, {"machi
+m1 nca 1.2.4 (admin API v3) f5da1da1a1e9 pid 1585 started 1797899964.04 containers 2 away_s []
+m2 nca 1.2.4 (admin API v3) f5da1da1a1e9 pid 1584 started 1797899976.72 containers 3 away_s []
+m3 nca 1.2.4 (admin API v3) f5da1da1a1e9 pid 1586 started 1797899986.24 containers 0 away_s []
+pod probe probe:0:169 m2 e83c31fca0bd 2026-12-22T00:47:39.665432223Z
+{"n": 0, "app": "probe", "endpoint": "https://172.31.203.11:7400", "wall": 1797900458.79, "mono": 178261.109, "deploy_ok": true, "ready": true, "action": "updated", "deployment": "d-11", "deploy_ms": 37.8, "ready_state": "ready", "ready_ms": 13095.2}
+00:47:56 case c9 | load 15.93 12.77 9.22
+{"ok": true, "update": {"version": "1.2.4", "target": null, "state": "idle", "reason": null, "automatic": false, "source": "https://172.31.203.40:8443", "last_check": {"at": 1797900479.273, "result": "refused", "version": null, "message": "release.json at the source is larger than 65536 bytes"}, "next_check": null, "machines": [{"machine_id": "0000000000000001", "role": "controller", "version": "1.2.4", "state": "updated", "reason": null}, {"machine_id": "0000000000000002", "role": "controller", "version": "1.2.4", "state": "updated", "reason": null}, {"machine_id": "0000000000000003", "role":
+m1 nca 1.2.4 (admin API v3) f5da1da1a1e9 pid 1585 started 1797899964.04 containers 3 away_s []
+m2 nca 1.2.4 (admin API v3) f5da1da1a1e9 pid 1584 started 1797899976.72 containers 2 away_s []
+m3 nca 1.2.4 (admin API v3) f5da1da1a1e9 pid 1586 started 1797899986.24 containers 0 away_s []
+pod probe probe:0:182 m1 46eec5d60a98 2026-12-22T00:48:17.253565465Z
+{"n": 0, "app": "probe", "endpoint": "https://172.31.203.11:7400", "wall": 1797900496.299, "mono": 178298.618, "deploy_ok": true, "ready": true, "action": "updated", "deployment": "d-12", "deploy_ms": 61.7, "ready_state": "ready", "ready_ms": 13112.0}
+00:48:33 good release B after the nine cases | load 12.91 12.38 9.22
+{"ok": true, "update": {"version": "1.2.4", "target": "1.2.5", "state": "updating", "reason": null, "automatic": false, "source": "https://172.31.203.40:8443", "last_check": {"at": 1797900513.993, "result": "update", "version": "1.2.5", "message": "nca 1.2.5 is a newer release; the cluster moves to it"}, "next_check": null, "machines": [{"machine_id": "0000000000000001", "role": "controller", "version": "1.2.4", "state": "waiting", "reason": null}, {"machine_id": "0000000000000002", "role": "controller", "version": "1.2.4", "state": "waiting", "reason": null}, {"machine_id": "0000000000000003"
+{"result": "updated", "version": "1.2.5", "wall": 1797900530.93, "waited_s": 16.0}
+m1 nca 1.2.5 (admin API v3) fd6d3c8a92a7 pid 4598 started 1797900517.25 containers 2 away_s [0.337]
+m2 nca 1.2.5 (admin API v3) fd6d3c8a92a7 pid 4285 started 1797900527.55 containers 3 away_s [0.328]
+m3 nca 1.2.5 (admin API v3) fd6d3c8a92a7 pid 2644 started 1797900520.34 containers 0 away_s [0.218]
+pod probe probe:0:212 m2 bdb0d75e8237 2026-12-22T00:49:02.874355971Z
+00:49:18 nca --help of every command | load 10.61 11.87 9.20
+00:49:19 public names of the SDK | load 10.61 11.87 9.20
+00:49:23 down | load 10.08 11.74 9.17
+removed every nca-u3-* object; outputs stay in /home/dev/nca127/live-nca-u3
+00:49:25 done | load 9.67 11.62 9.15

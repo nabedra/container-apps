@@ -1,0 +1,52 @@
+{
+  "automatic": false,
+  "last_check": {
+    "at": 1797901526689,
+    "message": "nca 1.2.5 is a newer release; the cluster moves to it",
+    "result": "update",
+    "version": "1.2.5"
+  },
+  "machines": [
+    {
+      "machine_id": "0000000000000001",
+      "reason": null,
+      "role": "controller",
+      "state": "waiting",
+      "version": "1.2.4"
+    },
+    {
+      "machine_id": "0000000000000002",
+      "reason": null,
+      "role": "controller",
+      "state": "updated",
+      "version": "1.2.5"
+    },
+    {
+      "machine_id": "0000000000000003",
+      "reason": "the download of nca-linux-amd64 failed: the source could not be read: connect to 172.31.204.40:8443 timed out",
+      "role": "controller",
+      "state": "failed",
+      "version": "1.2.4"
+    },
+    {
+      "machine_id": "0000000000000004",
+      "reason": null,
+      "role": "worker",
+      "state": "waiting",
+      "version": "1.2.4"
+    },
+    {
+      "machine_id": "0000000000000005",
+      "reason": null,
+      "role": "worker",
+      "state": "waiting",
+      "version": "1.2.4"
+    }
+  ],
+  "next_check": null,
+  "reason": "machine 0000000000000003 could not be updated: the download of nca-linux-amd64 failed: the source could not be read: connect to 172.31.204.40:8443 timed out",
+  "source": "https://172.31.204.40:8443",
+  "state": "stopped",
+  "target": "1.2.5",
+  "version": "1.2.4"
+}

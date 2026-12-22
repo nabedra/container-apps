@@ -1,0 +1,13 @@
+diff --git a/daemon/src/update/cluster.rs b/daemon/src/update/cluster.rs
+index ebf7307b..4309d780 100644
+--- a/daemon/src/update/cluster.rs
++++ b/daemon/src/update/cluster.rs
+@@ -21,7 +21,7 @@ use std::collections::{BTreeSet, HashMap};
+ use std::time::{Duration, Instant};
+ 
+ /// How often a cluster asks its source.
+-pub const CHECK_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
++pub const CHECK_INTERVAL: Duration = Duration::from_secs(60);
+ /// At most one worker in this many moves at a time, and at least one.
+ const WORKERS_PART: usize = 20;
+ /// A machine that was told to move and is not reachable for this long has failed. Longer than

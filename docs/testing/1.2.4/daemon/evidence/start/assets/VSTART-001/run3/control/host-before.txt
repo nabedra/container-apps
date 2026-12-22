@@ -1,0 +1,23 @@
+2026-12-22T09:56:50Z
+ 09:56:50 up 2 days, 10:40,  1 user,  load average: 6.42, 4.39, 5.13
+compile_processes 0
+docker_ps:
+buildx_buildkit_nabedra-meter-arm-verify0
+docker_stats:
+buildx_buildkit_nabedra-meter-arm-verify0 0.00% 13.33MiB / 23.47GiB
+top_processes:
+%CPU     ELAPSED COMMAND
+50.0       00:00 python3
+19.0       01:58 python3
+10.8    02:06:07 dockerd
+ 7.9    02:06:08 containerd
+ 3.1       00:03 python3
+ 2.7       00:03 python3
+ 2.3    02:06:20 init
+ 0.9    02:06:08 dbus-daemon
+ 0.6    02:06:20 systemd
+checks_of_other_sessions:
+3192407 bash /home/dev/nca123/bin/go.sh t3 EDGE-301 PARTIAL_PASS 1 both tables hold (the `min=0` rows on apps with no route, see Readings settled later), 3 pods within 14 s of the push in 20 of 20 rep
+3192413 bash /home/dev/nca123/bin/land.sh t3 EDGE-301 PARTIAL_PASS 1 both tables hold (the `min=0` rows on apps with no route, see Readings settled later), 3 pods within 14 s of the push in 20 of 20 r
+3192496 python3 /home/dev/nca123/bin/land.py EDGE-301 PARTIAL_PASS 1 both tables hold (the `min=0` rows on apps with no route, see Readings settled later), 3 pods within 14 s of the push in 20 of 20 r
+C:\                 927G  850G       77G  92% /mnt/c
