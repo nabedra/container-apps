@@ -81,6 +81,7 @@ from .status import (  # noqa: E402
     DeploymentState,
     DeploymentStatus,
     Held,
+    Link,
     Log,
     Machine,
     MachineScaleStatus,
@@ -140,6 +141,7 @@ __all__ += [
     "UpdateStatus",
     "UpdateCheck",
     "MachineUpdate",
+    "Link",
     "Certificate",
     "Token",
     "UsageRow",
@@ -164,6 +166,7 @@ from ._apps import AppCollection  # noqa: E402
 from ._common import LogStream  # noqa: E402
 from ._certificates import CertificateCollection  # noqa: E402
 from ._jobs import JobCollection, JobRunCollection  # noqa: E402
+from ._links import LinkCollection  # noqa: E402
 from ._deployment import Deployment, Preview  # noqa: E402
 from ._machine_scale import MachineScaleCollection  # noqa: E402
 from ._machines import MachineCollection  # noqa: E402
@@ -192,5 +195,6 @@ __all__ += [
     "UsageCollection",
     "QuotaCollection",
     "UpdateCollection",
+    "LinkCollection",
     "WebhookCollection",
 ]

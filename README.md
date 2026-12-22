@@ -14,7 +14,7 @@ It comes in two parts:
   declares apps and administers a cluster from any computer. It runs nothing itself and keeps no
   state file.
 
-**[1.2.3](docs/release-1.2.3.md).** The daemon, CLI and Python client use [admin API v3](docs/api/v3.md). 1.2.3 takes prices out of the cluster: it posts usage, with each workload's labels, to a signed webhook and keeps no usage history; your receiver applies the prices. Label quotas bound what an account can start between two reports, and network bytes are metered per pod. It reads no state written by an earlier version: start a new cluster. The [release review](docs/testing/1.2.3/daemon/STATUS.md) tracks outstanding release checks. Earlier notes: [1.2.0](docs/release-1.2.md), [1.2.1](docs/release-1.2.1.md) (your own certificates), [1.2.2](docs/release-1.2.2.md) (machine bounds, sleep and wake, private images).
+**1.2.5.** The daemon, CLI and Python client use [admin API v3](docs/api/v3.md). One command, `nca setup`, starts a cluster, and `nca join` adds a machine. A [link](#link-the-cluster-to-a-website) lets a platform's website control the cluster. The cluster [updates itself](docs/api/v3.md#updates). It reads no state written before 1.2.4: start a new cluster. The [release review](docs/testing/1.2.5/daemon/STATUS.md) tracks outstanding release checks. Earlier notes: [1.2.0](docs/release-1.2.md), [1.2.1](docs/release-1.2.1.md) (your own certificates), [1.2.2](docs/release-1.2.2.md) (machine bounds, sleep and wake, private images), [1.2.3](docs/release-1.2.3.md) (usage webhook, label quotas).
 
 ## Quickstart
 
@@ -45,7 +45,9 @@ api key         nca_v1.eyJ2...
 
 This installs the daemon as the systemd unit `nca`, starts it and creates the cluster. Without
 `--name` the cluster is called by the machine's host name. The other machines reach this one at
-the address of its default route; `--advertise HOST:PORT` gives another one.
+the address of its default route; `--advertise HOST:PORT` gives another one. With a token from a
+platform's website, `sudo nca setup TOKEN` also [links the cluster](#link-the-cluster-to-a-website)
+to it.
 
 The API key is printed once: store it now. It carries the cluster's CA certificate, so it is
 the only thing a client needs besides the address. `nca setup` also saves it as the current CLI
@@ -278,6 +280,34 @@ def stop_account(cluster, account):                          # called by the rec
 
 Ordinary event jobs receive `NCA_EVENT`. Explicit infrastructure jobs can receive a short-lived credential for the request. Configure only trusted images as responders. The [AWS responder](aws-handler/README.md) requires its own cloud permissions and a verified image. Webhooks deliver signed notifications independently.
 
+### Link the cluster to a website
+
+A platform can control your cluster from its website. The website gives you a token. Run this on the first machine:
+
+```sh
+sudo nca setup TOKEN
+```
+
+This does what `nca setup` does and links the cluster to the website. The cluster is called what the website calls it, unless you give `--name`. Other machines join as in any cluster. On a controller of a cluster that already runs, the same command only adds the link. If it is interrupted, run it again with the same token. Once the cluster is linked the token is worthless, so it does not matter that it stays in your shell's history.
+
+The cluster calls the website over HTTPS, never the other way round. No port has to be open to the website, so this works in a private network that can only reach it.
+
+The website can do what an API key of the token's scope can do: `admin`, `read`, `infrastructure`, `billing`, or `deploy` for named workloads. You choose the scope on the website, and `nca setup` prints it. Whatever the scope, the website cannot take a backup, issue or revoke API keys, invite a controller, or add or remove links.
+
+```sh
+sudo nca link list                         # website, scope, state, last answer
+sudo nca link remove link_3f9a1c2b7d40
+```
+
+```python
+with Cluster.from_env() as cluster:
+    for link in cluster.links.list():
+        print(link.id, link.url, link.scope, link.state, link.reason, link.last_answer_at)
+    cluster.links.remove("link_3f9a1c2b7d40")
+```
+
+Removing a link ends the website's access, also while the website is down, and leaves apps, jobs and machines as they are. Worker invites the website made before stay valid until they are used or expire; `nca token list` shows them and `nca token revoke` ends them. See the [cluster links API](docs/api/v3.md#cluster-links).
+
 ### Backup and restore
 
 A backup holds the cluster state: declarations and their history, secrets, quotas, events and
@@ -299,8 +329,9 @@ sudo nca setup --restore cluster.db \
 ```
 
 The restored cluster has a new CA and prints a new API key; every key and token issued before
-the backup is refused, and every other machine joins again with a new token. A backup that was
-changed or damaged is refused before anything is written.
+the backup is refused, and every other machine joins again with a new token. It has no links
+either: link it again with a new token from the website. A backup that was changed or damaged is
+refused before anything is written.
 
 ## CLI at a glance
 
@@ -317,6 +348,7 @@ nca jobs
 nca volumes --state retained
 nca usage status
 nca quotas
+nca link list
 ```
 
 ## Requirements and limits

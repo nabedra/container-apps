@@ -4,7 +4,7 @@ Release 1.2.5 uses admin API v3. It requires Python 3.11 or newer and uses the s
 
 ## Connect and deploy
 
-Use `Cluster.from_env()` to read `NCA_ENDPOINT` and `NCA_API_KEY`. To supply credentials directly use `Cluster("https://controller.example.com:7400", api_key=key)`. The API key carries the cluster CA. Keep it private.
+Use `Cluster.from_env()` to read `NCA_ENDPOINT` and `NCA_API_KEY`. To supply credentials directly use `Cluster("https://controller.example.com:7400", api_key=key)`. `nca setup` prints the first API key once. The key carries the cluster CA. Keep it private.
 
 ```python
 from nabedra_container_apps import App, Cluster, Job
@@ -190,10 +190,23 @@ with Cluster.from_env() as cluster:
 
 `Updates(source="https://...")` reads releases from a mirror. This package is updated with `pip`.
 
+## Links
+
+A link lets a platform's website control the cluster, within the scope its token was made with. `nca setup TOKEN` on a controller adds one.
+
+```python
+with Cluster.from_env() as cluster:
+    for link in cluster.links.list():
+        print(link.id, link.url, link.scope, link.state, link.reason, link.last_answer_at)
+    cluster.links.remove("link_3f9a1c2b7d40")      # ends the website's access
+```
+
+`state` is `connecting`, `connected` or `failing`, and `reason` says why it fails. `remove()` works while the website is down, leaves apps, jobs and machines as they are, and does nothing for an unknown ID. A read key can list links; removing one needs an admin key.
+
 ## Concurrency and errors
 
 A fetched declaration's `version` is read-only. Pass it as `if_version` for removal or rollback. `to_dict()` excludes read metadata. A field the cluster returns that this SDK does not know is ignored, so it is not in the fetched object and deploying that object again leaves it out. Use `App.from_dict(data)` or `Job.from_dict(data)` to validate a declaration locally. `Cluster.resources_from_dict(data)` does the same for a whole `{"resources": [{"kind": ..., "spec": ...}]}` document, without a connection, and returns the declarations for `cluster.deploy(*resources)`.
 
 `DeploymentError` carries the deployment ID, target details and `state` of `failed`, `stopped`, `superseded` or `timeout`. A caller timeout leaves the workload running. Other waits raise `WaitTimeoutError`, which also inherits Python's `TimeoutError`. After `UnknownOutcomeError` reconcile run history or other state before issuing another non-repeatable command.
 
-See [admin API v3](../../docs/api/v3.md), the [1.2.3 plan](../../plans/1.2.3/README.md) and the [release review](../../docs/testing/1.2.3/daemon/STATUS.md).
+See [admin API v3](../../docs/api/v3.md), the [1.2.5 plan](../../plans/1.2.5/README.md) and the [release review](../../docs/testing/1.2.5/daemon/STATUS.md).

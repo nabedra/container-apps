@@ -18,6 +18,7 @@ from ._common import check_flag, check_opaque_id, masked, scrubbed
 from ._deployment import Deployment, Preview
 from ._jobs import JobCollection
 from ._key import ApiKey
+from ._links import LinkCollection
 from ._machine_scale import MachineScaleCollection
 from ._machines import MachineCollection
 from ._quotas import QuotaCollection
@@ -82,8 +83,8 @@ class Cluster:
 
     Each collection is an attribute: ``apps``, ``machines``, ``machine_scale``, ``secrets``,
     ``certificates``, ``volumes``, ``jobs`` (with ``jobs.runs``), ``tokens``,
-    ``usage``, ``quotas``, ``updates`` and ``webhooks``. Use the client as a context manager, or call
-    :meth:`close`; afterwards every call raises ``TransportError``.
+    ``usage``, ``quotas``, ``updates``, ``links`` and ``webhooks``. Use the client as a context
+    manager, or call :meth:`close`; afterwards every call raises ``TransportError``.
     """
 
     apps: AppCollection
@@ -97,6 +98,7 @@ class Cluster:
     usage: UsageCollection
     quotas: QuotaCollection
     updates: UpdateCollection
+    links: LinkCollection
     webhooks: WebhookCollection
 
     @scrubbed
@@ -122,6 +124,7 @@ class Cluster:
         self.usage = UsageCollection(transport)
         self.quotas = QuotaCollection(transport)
         self.updates = UpdateCollection(transport)
+        self.links = LinkCollection(transport)
         self.webhooks = WebhookCollection(transport)
 
     @classmethod

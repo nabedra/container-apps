@@ -51,6 +51,7 @@ __all__ = [
     "UpdateStatus",
     "UpdateCheck",
     "MachineUpdate",
+    "Link",
     "Certificate",
     "Token",
     "UsageRow",
@@ -1064,6 +1065,40 @@ class UpdateStatus:
             machines=tuple(
                 MachineUpdate._from_wire(m, path=f"{wire.at('machines')}[{i}]") for i, m in enumerate(machines)
             ),
+        )
+
+
+@dataclass(frozen=True)
+class Link:
+    """One website this cluster is linked to (``cluster.links``). ``name`` is the website's name
+    for this cluster. ``scope`` is what the website may do; ``workloads`` are those a ``deploy``
+    link can still deploy, else empty. ``state`` is ``"connecting"`` (the website has not accepted
+    the link's key yet), ``"connected"`` or ``"failing"`` (the last call failed: ``reason`` says
+    why). ``last_answer_at`` is when the website last answered."""
+
+    id: str
+    url: str
+    name: str | None
+    scope: TokenScope
+    workloads: tuple[str, ...]
+    state: Literal["connecting", "connected", "failing"]
+    reason: str | None
+    last_answer_at: datetime | None
+    created_at: datetime
+
+    @classmethod
+    def _from_wire(cls, data: Any, *, path: str = "") -> Self:
+        wire = _Wire(data, path, "Link")
+        return cls(
+            id=wire.text("id"),
+            url=wire.text("url"),
+            name=wire.opt_text("name"),
+            scope=cast(TokenScope, wire.text("scope")),
+            workloads=tuple(wire.texts("workloads")) if wire.raw("workloads") is not None else (),
+            state=cast(Literal["connecting", "connected", "failing"], wire.text("state")),
+            reason=wire.opt_text("reason"),
+            last_answer_at=wire.opt_time("last_answer_at"),
+            created_at=wire.time("created_at"),
         )
 
 
