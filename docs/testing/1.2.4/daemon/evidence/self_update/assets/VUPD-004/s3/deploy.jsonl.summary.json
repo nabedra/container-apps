@@ -1,0 +1,21 @@
+{
+ "finished_wall": 1797901915.089,
+ "client": "deploy",
+ "endpoint": "https://172.31.204.11:7400",
+ "app": "rolling",
+ "apps": 5,
+ "started_wall": 1797901104.834,
+ "sent": 160,
+ "unfinished": 0,
+ "deploy_ok": 160,
+ "deploy_failed": 0,
+ "deploy_over_10s": 0,
+ "ready": 160,
+ "not_ready": 0,
+ "ready_states": {
+  "ready": 160
+ },
+ "max_deploy_ms": 1899.7,
+ "max_ready_ms": 17964.9,
+ "errors": []
+}

@@ -1,0 +1,2 @@
+{"result": "stopped", "reason": "machine 0000000000000003 could not be updated: the download of nca-linux-amd64 failed: the source could not be read: connect to 172.31.204.40:8443 timed out", "wall": 1797901537.494}
+wait exit 3

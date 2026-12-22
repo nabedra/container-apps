@@ -1,0 +1,14 @@
+up    0s machines, client, registry and images (nca-u4 on 172.31.204.0/24)
+up   47s release source
+up   48s CA, binary and nca install on 5 machines
+f5da1da1a1e9a60cb8e95adcc3c92f461c7a4093a549e889452d62eb756363ad  /home/dev/nca127/live-nca-u4/nca
+up   59s init and joins
+up   68s Updates(source=https://172.31.204.40:8443)
+{"updates": "created", "source": "https://172.31.204.40:8443", "automatic": false}
+m1	0000000000000001	controller	leader	ingress	https://172.31.204.11:7400
+m2	0000000000000002	controller	follower	ingress	https://172.31.204.12:7400
+m3	0000000000000003	controller	follower	-	https://172.31.204.13:7400
+m4	0000000000000004	worker	-	-	https://172.31.204.14:7400
+m5	0000000000000005	worker	-	-	https://172.31.204.15:7400
+{"wall": 1797900618.896, "call": "status", "update": {"version": "1.2.4", "target": null, "state": "idle", "reason": null, "automatic": false, "source": "https://172.31.204.40:8443", "last_check": null, "next_check": null, "machines": [{"machine_id": "0000000000000001", "role": "controller", "version": "1.2.4", "state": "updated", "reason": null}, {"machine_id": "0000000000000002", "role": "controller", "version": "1.2.4", "state": "updated", "reason": null}, {"machine_id": "0000000000000003", "role": "controller", "version": "1.2.4", "state": "updated", "reason": null}, {"machine_id": "0000000000000004", "role": "worker", "version": "1.2.4", "state": "updated", "reason": null}, {"machine_id": "0000000000000005", "role": "worker", "version": "1.2.4", "state": "updated", "reason": null}]}}
+up   71s ready
