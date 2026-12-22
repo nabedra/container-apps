@@ -535,10 +535,9 @@ impl RaftHandle {
                 Command::PutLink { .. }
                 | Command::SetLinkState { .. }
                 | Command::RemoveLink { .. } => Some((crate::state::links::SINCE, "cluster links")),
-                Command::AllocateSurge { .. } => Some((
-                    crate::state::SURGE_SINCE,
-                    "rollouts of several pods at once",
-                )),
+                Command::AllocateSurge { .. } | Command::ReplaceSlot { .. } => {
+                    Some((crate::state::SURGE_SINCE, "this rollout command"))
+                }
                 _ => None,
             })
             .collect();

@@ -588,7 +588,7 @@ pub(crate) fn retiring(c: &Connection, a: &AllocationRecord) -> Result<bool> {
     Ok(a.state == AllocationState::Stopping || vacating(c, a.machine)?)
 }
 
-/// The first version whose daemons know `AllocateSurge`.
+/// The first version whose daemons know `AllocateSurge` and `ReplaceSlot`.
 pub(crate) const SURGE_SINCE: &str = "1.2.5";
 
 /// `Allocate`, and with `beside_others` `AllocateSurge`: the same without the rule that no
@@ -980,6 +980,48 @@ fn release_copy(
         return Ok(Outcome::Ignored);
     }
     stop_intent(ctx, a)
+}
+
+/// `ReplaceSlot`: the stop intent of `instance`'s outdated copy, for its replacement in a slot
+/// with a persistent volume. Another slot may have lost its pod, or the rollout may have failed,
+/// since the leader looked: then nothing stops.
+pub(crate) fn replace_slot(
+    ctx: &Ctx<'_>,
+    instance: &InstanceId,
+    generation: u64,
+    allocated_at: LogIndex,
+) -> Response {
+    let Some(old) = db::get_alloc_at(ctx.c, instance, generation, allocated_at)? else {
+        return Ok(Outcome::Ignored);
+    };
+    let Some((pod, current)) =
+        db::get_typed::<Pod>(ctx.c, Kind::Pod, &instance.app, &instance.pod)?
+    else {
+        return Ok(Outcome::Ignored);
+    };
+    if old.state != AllocationState::Active
+        || generation >= current
+        || instance.ordinal >= pod.replicas
+        || !is_stateful(ctx.c, &instance.app, &pod)?
+        || rollout_halted(ctx.c, instance, current)?
+    {
+        return Ok(Outcome::Ignored);
+    }
+    let mut up = BTreeSet::new();
+    for a in db::allocs_with_prefix(ctx.c, &format!("{}/{}/", instance.app, instance.pod))? {
+        if a.state == AllocationState::Active
+            && (a.generation < current
+                || (a.status == CommittedStatus::Ready
+                    && !super::rollout::traffic_held(ctx.c, &a)?))
+        {
+            up.insert(a.instance.ordinal);
+        }
+    }
+    if !(0..pod.replicas).all(|n| up.contains(&n)) {
+        return Ok(Outcome::Ignored);
+    }
+    super::rollout::mark_replaced(ctx, instance)?;
+    stop_intent(ctx, &old)
 }
 
 /// Keep a desired old slot in service until a reachable replacement can take traffic.

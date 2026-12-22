@@ -107,6 +107,7 @@ pub(crate) fn run(
         super::lifecycle::observe(&ctx, &entry.command, &outcome)?;
         // Decision 57: the pod addresses this entry released carry its time.
         alloc::stamp_released(&ctx)?;
+        super::rollout::forget_replaced(&ctx)?;
         Ok(outcome)
     });
     match &response {
@@ -328,6 +329,11 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             confirmed,
             allocated_at,
         } => alloc::release(ctx, instance, *generation, *confirmed, *allocated_at),
+        Command::ReplaceSlot {
+            instance,
+            generation,
+            allocated_at,
+        } => alloc::replace_slot(ctx, instance, *generation, *allocated_at),
         Command::PromoteRolloutPod {
             instance,
             generation,

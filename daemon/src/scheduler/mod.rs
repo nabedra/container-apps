@@ -1199,9 +1199,7 @@ impl LeaderTask for SchedulerTask {
             let model = Model::build(&snap).with_failed_rollouts(failed);
             let digests = digests(&state, &snap, &model)?;
             Ok(schedule_with(&snap, &model, &digests, &|| {
-                state
-                    .older_daemon(crate::state::SURGE_SINCE)
-                    .is_ok_and(|old| old.is_none())
+                state.knows_rollout_commands()
             }))
         })
         .await??;

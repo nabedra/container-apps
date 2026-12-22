@@ -581,6 +581,12 @@ impl StateReader {
         }))
     }
 
+    /// (1.2.5) Whether every daemon knows `AllocateSurge` and `ReplaceSlot`. While one may not,
+    /// or that is not known, rollouts go as in 1.2.4.
+    pub(crate) fn knows_rollout_commands(&self) -> bool {
+        matches!(self.older_daemon(super::SURGE_SINCE), Ok(None))
+    }
+
     /// (1.2.5) Whether an update is running: machines still move to its target.
     pub(crate) fn update_running(&self) -> Result<bool> {
         self.read(|c| Ok(target(c)?.is_some_and(|t| !t.stopped)))

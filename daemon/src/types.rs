@@ -759,6 +759,14 @@ pub enum Command {
         generation: u64,
         digest: ImageDigest,
     },
+    /// 1.2.5: the stop intent of the outdated pod of a slot with a persistent volume, in a
+    /// rollout. Applied only while every other slot serves. It records that the slot's next pod
+    /// is a replacement, which gets traffic after its healthy hold. Gated like `AllocateSurge`.
+    ReplaceSlot {
+        instance: InstanceId,
+        generation: u64,
+        allocated_at: LogIndex,
+    },
     /// Several independent commands in one log entry (a scheduler pass's placements, one
     /// status report): `apply` runs and checks each exactly as if it were its own entry, in
     /// order, and a rejected one changes nothing while the others still apply. Answers
