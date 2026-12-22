@@ -21,7 +21,7 @@ async fn main() {
         context: parsed.context,
     };
     let result = match parsed.command {
-        Command::Setup(a) => cli::setup(&g, a).await,
+        Command::Setup { token, new } => cli::setup(&g, token, new).await,
         Command::Join(a) => cli::join(&g, a).await,
         Command::Uninstall { purge } => cli::uninstall(&g, purge).await,
         Command::Status => cli::status(&g).await,
@@ -45,6 +45,7 @@ async fn main() {
         Command::Jobs => cli::jobs(&g).await,
         Command::Job(c) => cli::job(&g, c).await,
         Command::Token(c) => cli::token(&g, c).await,
+        Command::Link(c) => cli::link(&g, c).await,
         Command::Secret(c) => cli::secret(&g, c).await,
         Command::Cert(c) => cli::cert(&g, c).await,
         Command::Deploy(a) => cli::deploy(&g, a).await,
