@@ -75,9 +75,11 @@ for name in ("route", "pod"):
     part = [x for x in all_lines if inside(x)]
     failed = [x for x in part if not x["ok"]]
     need = int(0.9 * 20 * (window[1] - window[0]))
-    holds = holds and not failed and len(part) >= need
+    covers = bool(all_lines) and finished is not None and (
+        min(x["wall"] for x in all_lines) < t_call and max(x["wall"] for x in all_lines) > finished["event_time"])
+    holds = holds and not failed and len(part) >= need and covers
     per_client[name] = {
-        "sent_in_window": len(part), "needed": need, "failed_in_window": len(failed),
+        "sent_in_window": len(part), "needed": need, "failed_in_window": len(failed), "covers_the_update": covers,
         "max_ms": max((x["ms"] for x in part), default=None),
         "max_late_ms": max((x["late_ms"] for x in part), default=None),
         "sent_in_all": len(all_lines), "failed_in_all": sum(not x["ok"] for x in all_lines),
@@ -90,7 +92,11 @@ all_deploys = sorted(lines("deploy.jsonl"), key=lambda x: x["n"])
 part = [x for x in all_deploys if inside(x)]
 bad = [x for x in part if not (x["deploy_ok"] and x["deploy_ms"] <= 10000 and x["ready"] and x.get("ready_ms", 1e12) <= 60000)]
 summary = whole("deploy.jsonl.summary.json") or {}
-put("deploys", len(part) >= 10 and not bad and summary.get("unfinished") == 0,
+every_5_s = int(0.9 * (window[1] - window[0]) / 5)
+actions = sorted({str(x.get("action")) for x in part})
+put("deploys", len(part) >= max(10, every_5_s) and not bad and summary.get("unfinished") == 0
+    and set(actions) <= {"created", "updated"} and len({x.get("deployment") for x in part}) == len(part),
+    needed=max(10, every_5_s), actions=actions, distinct_deployments=len({x.get("deployment") for x in part}),
     in_window=len(part), bad_in_window=len(bad), unfinished=summary.get("unfinished"),
     max_deploy_ms=max((x["deploy_ms"] for x in part), default=None),
     max_ready_ms=max((x.get("ready_ms", 0) for x in part), default=None),
@@ -120,6 +126,20 @@ observe = {n: whole(f"{n}/observe.json") for n in ("before", "after", "after2")}
 after = observe["after"]["machines"]
 sums = dict(reversed(x.split(None, 1)) for x in (out / "binaries.txt").read_text().splitlines() if len(x.split()) == 2)
 sha_b = next(v for k, v in sums.items() if k.strip().endswith("/rel/upd/B"))
+
+# setup: what was there before the start call
+sha_run = [x.split()[0] for x in (out / "binaries.txt").read_text().splitlines() if len(x.split()) == 2][2]
+first = observe["before"]["machines"]
+running = {n: (m.get("version"), m.get("sha256") == sha_run) for n, m in first.items()}
+web = observe["before"]["pods"]["web"]
+roles = sorted(m["role"] for m in machines.values())
+put("setup", roles == ["controller"] * 3 + ["worker"] * 2 and len(running) == 5
+    and all("1.2.4" in (v or "") and same for v, same in running.values())
+    and len(web) == 4 and all(p.get("ready") for p in web) and len({p.get("on") for p in web}) >= 3
+    and bool(start) and start["update"]["target"] == "1.2.5" and start["update"]["last_check"]["result"] == "update",
+    roles=roles, nca_version_and_sha_is_the_runs=running,
+    web_pods=[[p["pod"], p.get("on"), p.get("ready")] for p in web],
+    start_target=start["update"]["target"] if start else None)
 
 # all_on_b
 first_all = next((p for p in ok_polls if t_call and p["wall"] >= t_call
@@ -169,6 +189,14 @@ put("leader_last", bool(ctl_order) and len(ctl_order) == 3 and ctl_order[-1] == 
     controller_updated_event_order=[name_of.get(m, m) for m in updated_controllers],
     hand_over_logged_by=[name_of[m] for m in machines if journal[m]["handover"]])
 
+# deploy_endpoint (the reading fixed for VUPD-001)
+endpoint = (whole("deploy.jsonl.summary.json") or {}).get("endpoint")
+ids_of = {row.split("\t")[5]: row.split("\t")[1] for row in (out / "machines.tsv").read_text().splitlines()}
+at = ids_of.get(endpoint)
+rank = ctl_order.index(at) + 1 if at in ctl_order else None
+put("deploy_endpoint", at in controllers and at != leader and rank in (1, 2),
+    endpoint=endpoint, machine=name_of.get(at), leader_at_start=name_of.get(leader), moved_as_controller_number=rank)
+
 # one_after_another
 late_starts = []
 for i in range(1, len(order)):
@@ -215,7 +243,16 @@ put("events", holds, stream=[(e["type"], name_of.get(e["data"].get("machine_id")
                               round(e["event_time"] - t_call, 3)) for e in events])
 
 # status_during
-during = [p for p in polls if started and finished and started["event_time"] <= p["wall"] <= finished["event_time"]]
+during, straddling = [], []
+for p in polls:
+    if not (started and finished):
+        break
+    begun, done = p["wall"], p["wall"] + p["ms"] / 1000
+    if started["event_time"] <= begun and done <= finished["event_time"]:
+        during.append(p)
+    elif done >= started["event_time"] and begun <= finished["event_time"]:
+        straddling.append({"sent_after_started_s": round(begun - started["event_time"], 3), "ms": p["ms"], "ok": p["ok"],
+                           "state": p.get("update", {}).get("state"), "target": p.get("update", {}).get("target")})
 answered = [p for p in during if p["ok"]]
 wrong = [p for p in answered if not (p["update"]["target"] == "1.2.5" and p["update"]["state"] == "updating"
          and len(p["update"]["machines"]) == 5 and all(m["version"] and m["state"] for m in p["update"]["machines"]))]
@@ -224,7 +261,7 @@ seen = {name_of[mid]: sum(any(m["machine_id"] == mid and m["state"] == "updating
 states = sorted({m["state"] for p in answered for m in p["update"]["machines"]})
 # A poll sent just before an event and answered after it is not wrong: list them with their offsets.
 put("status_during", bool(answered) and not wrong and all(seen.values()),
-    polls=len(during), failed=len(during) - len(answered), wrong=len(wrong),
+    polls=len(during), failed=len(during) - len(answered), wrong=len(wrong), straddling_an_edge=straddling,
     wrong_examples=[{"wall_after_start_event": round(p["wall"] - started["event_time"], 3),
                      "wall_before_finish_event": round(finished["event_time"] - p["wall"], 3), "ms": p["ms"],
                      "target": p["update"]["target"], "state": p["update"]["state"]} for p in wrong][:5],

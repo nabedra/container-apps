@@ -61,6 +61,21 @@ is written here; `run.sh` drives the cluster. Product under test: `release/1.2.4
 A `update.stopped` event with `machine_id` null after a `start` that started nothing is what
 `docs/api/v3.md` describes; it is reported, not judged.
 
+## Added at take-over, before this tester's run
+
+The first tester was cut off after one main run that was never analysed into evidence, committed or
+judged. The second tester had read that run's `main.log` (client summaries, events, pod list) when
+it wrote this section, and had not opened its analysis. Every line below adds a condition or says
+what a word above means; none loosens one. The run that counts is a new one, from the start.
+
+| Key | Also holds only if, or means |
+|---|---|
+| setup (new) | Before the `start` call: 3 controllers and 2 workers, all 5 running 1.2.4 with the SHA-256 of the binary the run was given; 4 `web` pods, all ready, on at least 3 machines; the `start` call answers target 1.2.5 and `last_check.result` `update` |
+| requests | Each client's first request begins before the `start` call and its last after `update.finished` |
+| deploys | At least 90 % of one deploy per 5 s of window (and at least 10), every one a change (`created` or `updated`, never `unchanged`) with its own deployment id |
+| deploy_endpoint (new) | The deploy client's endpoint is a controller that does not lead at the `start` call and moves first or second of the controllers (the reading fixed for this record; "has the lowest machine ID" above is how `run.sh` picks it). In the control run it is reported, not judged |
+| status_during | A poll is "from `update.started` to `update.finished`" when it was sent at or after the first and answered at or before the second. Polls across an edge are listed, not judged |
+
 ## Control
 
 Release A with `control.patch`: every follower controller is told to move at once (the wait in
