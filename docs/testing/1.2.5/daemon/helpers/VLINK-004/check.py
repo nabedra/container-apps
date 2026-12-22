@@ -256,6 +256,8 @@ def database_copy(machine, tag):
     os.makedirs(directory, mode=0o700)
     rc, names = mx(machine, "sh", "-c", "ls /var/lib/nca/state.db*")
     for name in names.split():
+        if name.endswith("-shm"):  # SQLite makes its own; a copied one of a live database can be torn
+            continue
         subprocess.run(["docker", "cp", f"{PREFIX}-{machine}:{name}", directory + "/"], check=True,
                        capture_output=True)
     return directory
