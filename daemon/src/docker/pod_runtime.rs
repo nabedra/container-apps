@@ -43,6 +43,8 @@ const RETRY: Duration = Duration::from_secs(5);
 /// Pods in a row that started on Docker's network after they had failed on ours: then ours is
 /// not used again until the daemon starts.
 const MAX_FAILURES: u32 = 3;
+/// A network younger than this may belong to a container that a list just missed.
+const LISTED_BY_THEN: Duration = Duration::from_secs(60);
 /// `StartedAt` of a container that was never started.
 const NEVER: &str = "0001-01-01T00:00:00Z";
 /// What an error of the script starts with.
@@ -75,6 +77,7 @@ pub(super) struct Network {
     namespace: std::fs::File,
     index: u32,
     cable: PodCable,
+    made: Instant,
     /// The file the script finds it by.
     named: Option<PathBuf>,
 }
@@ -104,6 +107,12 @@ impl PodRuntime {
 
     pub(super) fn take(&self, id: &str) -> Option<Network> {
         self.networks().remove(id)
+    }
+
+    /// Lets go of the networks whose containers someone removed before their start.
+    pub(super) fn keep(&self, listed: &std::collections::HashSet<String>) {
+        self.networks()
+            .retain(|id, network| listed.contains(id) || network.made.elapsed() < LISTED_BY_THEN);
     }
 
     fn ready(&self) -> bool {
@@ -308,6 +317,7 @@ impl Docker {
                 namespace,
                 index,
                 cable,
+                made: Instant::now(),
                 named: None,
             };
             let net = format!("--net={}", network.path());

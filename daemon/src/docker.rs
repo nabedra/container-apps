@@ -1736,6 +1736,7 @@ impl ContainerRuntime for Docker {
         if let Ok(mut m) = self.inspected.lock() {
             m.retain(|id, _| listed.contains(id));
         }
+        self.pods.keep(&listed);
         Ok(out)
     }
 
