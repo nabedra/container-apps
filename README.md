@@ -321,7 +321,8 @@ nca quotas
 - **Machines**: Linux with systemd, Docker Engine 23.0 or later (API 1.42), a kernel with
   WireGuard, `br_netfilter` and the nftables `inet` family, and the programs `wg`
   (`wireguard-tools`), `nft` (`nftables`) and `ip` (`iproute2`); x86_64 or arm64. `nca install`,
-  `nca init` and `nca join` check these first and refuse, naming what is missing. The release
+  `nca init` and `nca join` check these first, and that `wg` can set a key, and refuse, naming
+  what is missing. Ubuntu 26.04's AppArmor profile for `wg` can stay as it is. The release
   binaries need glibc 2.35 or later. Every machine runs the same `nca` version, and the cluster
   [updates itself](docs/api/v3.md#updates) once a day, one machine at a time. 1.2.4 reads no state
   of an earlier version: start a new cluster. Network bytes per pod are counted with nftables
