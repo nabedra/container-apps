@@ -1,0 +1,9 @@
+2026-12-22T00:30:16Z build-12af2d56: exit 0
+2026-12-22T00:30:16Z build-upd-12af2d56: exit 0
+quiet on
+2026-12-22T00:30:19Z part a starts with /home/dev/nca127/rel/nca-12af2d56
+2026-12-22T00:33:43Z part a run.sh exit 0
+2026-12-22T00:33:45Z part c starts with /home/dev/nca127/rel/nca-main-e7db1b6f
+2026-12-22T00:38:11Z part c run.sh exit 0
+quiet off
+2026-12-22T00:38:11Z quiet off, done file written
