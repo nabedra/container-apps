@@ -121,6 +121,11 @@ fn key(r: &InstanceReport) -> Key {
     (r.instance.clone(), r.generation, r.allocated_at)
 }
 
+/// The report of a job attempt that exited 0.
+fn job_succeeded(r: &InstanceReport) -> bool {
+    r.status == InstanceStatus::Stopped && !r.removed && super::joblogs::is_job(&r.instance)
+}
+
 /// `pending_report.instance` is the table's primary key, so a row is stored under the full
 /// allocation key to keep two generations of one instance apart.
 fn row_key(r: &InstanceReport) -> String {
@@ -480,6 +485,20 @@ impl StatusSender {
             .and_then(|p| p.latest.get(&k).cloned())
     }
 
+    /// The job attempts that exited 0 and whose report no voter has acknowledged yet.
+    pub(super) fn succeeded_jobs(&self) -> BTreeSet<super::reconciler::AllocKey> {
+        let Ok(p) = self.inner.lock() else {
+            return BTreeSet::new();
+        };
+        let jobs = p.queue.values().filter(|r| job_succeeded(r));
+        jobs.map(|r| super::reconciler::AllocKey {
+            instance: r.instance.clone(),
+            generation: r.generation,
+            allocated_at: r.allocated_at,
+        })
+        .collect()
+    }
+
     /// Forgets allocations that are neither listed in `keep` nor waiting for an ack.
     pub fn retain(&self, keep: &dyn Fn(&InstanceId, u64, LogIndex) -> bool) {
         if let Ok(mut p) = self.inner.lock() {
@@ -489,8 +508,13 @@ impl StatusSender {
     }
 
     /// Writes the queue to `local.db` and, in the same transaction, adds `starts` to the
-    /// receipts it keeps or, once `acknowledged`, removes them. Each transaction waits for
-    /// the disk, so one that would change nothing is skipped.
+    /// receipts it keeps or, once `acknowledged`, removes them. Only new receipts wait for the
+    /// disk, and the success of a job: Docker can lose an exit in a power loss and then calls
+    /// it a failure, which would run the job again ([`StatusSender::succeeded_jobs`]). The rest
+    /// survives a restart of the daemon without it, and after a power loss it is not needed:
+    /// every container is down by then and is reported anew, and what a voter had acknowledged
+    /// is sent once more, as after an acknowledgement that got lost. Nothing is written when
+    /// nothing changed.
     fn persist(
         &self,
         local: &crate::local::LocalHandle,
@@ -498,7 +522,7 @@ impl StatusSender {
         acknowledged: bool,
     ) -> Result<()> {
         let poisoned = || Error::internal("local state lock poisoned");
-        let (rows, unchanged) = {
+        let (rows, unchanged, succeeded) = {
             let p = self.inner.lock().map_err(|_| poisoned())?;
             let rows: Vec<ReportRow> = p
                 .queue
@@ -510,25 +534,32 @@ impl StatusSender {
                 })
                 .collect();
             let unchanged = p.stored.as_ref() == Some(&rows);
-            (rows, unchanged)
+            (rows, unchanged, p.queue.values().any(job_succeeded))
         };
         if unchanged && starts.is_empty() {
             return Ok(());
         }
         let written = (|| -> Result<()> {
             let mut conn = local.conn.lock().map_err(|_| poisoned())?;
-            let tx = conn.transaction()?;
-            if !unchanged {
-                tx.execute("DELETE FROM pending_report", [])?;
-                for (i, g, b) in &rows {
-                    tx.execute(
-                        "INSERT INTO pending_report (instance, generation, body) VALUES (?1, ?2, ?3)",
-                        rusqlite::params![i, *g as i64, b],
-                    )?;
+            let write = |conn: &mut rusqlite::Connection| {
+                let tx = conn.transaction()?;
+                if !unchanged {
+                    tx.execute("DELETE FROM pending_report", [])?;
+                    for (i, g, b) in &rows {
+                        tx.execute(
+                            "INSERT INTO pending_report (instance, generation, body) VALUES (?1, ?2, ?3)",
+                            rusqlite::params![i, *g as i64, b],
+                        )?;
+                    }
                 }
+                write_starts(&tx, starts, acknowledged)?;
+                tx.commit()
+            };
+            if acknowledged || (starts.is_empty() && !succeeded) {
+                crate::state::schema::unsynced(&mut conn, write)?;
+            } else {
+                write(&mut conn)?;
             }
-            write_starts(&tx, starts, acknowledged)?;
-            tx.commit()?;
             Ok(())
         })();
         if let Ok(mut p) = self.inner.lock() {
@@ -573,7 +604,7 @@ fn write_starts(
     tx: &rusqlite::Transaction<'_>,
     starts: &[TimedStart],
     acknowledged: bool,
-) -> Result<()> {
+) -> rusqlite::Result<()> {
     if starts.is_empty() {
         return Ok(());
     }
@@ -588,10 +619,11 @@ fn write_starts(
         started_at,
     } in starts
     {
-        let generation = i64::try_from(start.generation)
-            .map_err(|_| Error::invalid("invalid receipt generation"))?;
-        let allocated = i64::try_from(start.allocated_at)
-            .map_err(|_| Error::invalid("invalid receipt allocation index"))?;
+        let number = |n: u64| {
+            i64::try_from(n).map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))
+        };
+        let generation = number(start.generation)?;
+        let allocated = number(start.allocated_at)?;
         let instance = start.instance.to_string();
         if acknowledged {
             statement.execute(rusqlite::params![instance, generation, allocated])?;
@@ -603,6 +635,11 @@ fn write_starts(
     }
     Ok(())
 }
+
+/// How long the first change waits for the others of its burst, so that they go in one request.
+/// Short, because every pod's `Ready` waits it out: changes that come later still share a
+/// request, as each waits for the one before to be answered.
+const GATHER: Duration = Duration::from_millis(5);
 
 /// `resync_interval` +-10 %.
 fn jittered(base: Duration) -> Duration {
@@ -659,8 +696,7 @@ async fn send_reports(
         };
         tokio::select! {
             _ = sender.notify.notified() => {
-                // Let a burst of changes collect into one request.
-                tokio::time::sleep(Duration::from_millis(20)).await;
+                tokio::time::sleep(GATHER).await;
             }
             _ = tokio::time::sleep(wait) => {}
             _ = shutdown.changed() => return,

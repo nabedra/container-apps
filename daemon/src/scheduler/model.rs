@@ -6,6 +6,7 @@
 //! `InTransition`.
 
 use crate::state::ClusterSnapshot;
+use crate::state::rollout::{DetailKey, detail_key};
 use crate::types::*;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -231,23 +232,26 @@ impl<'a> Model<'a> {
         self.pod_of(i).is_some_and(|p| i.ordinal < p.replicas)
     }
 
-    /// `RunningAt(i, g)`: an active row at `g` whose committed status is ready.
-    pub fn ready_at(&self, i: &InstanceId, g: u64) -> bool {
+    /// `RunningAt(i, g)`: an active row at `g` whose committed status is ready and which is not
+    /// in `holds` (a new pod of a routed app gets no traffic before its healthy hold ends).
+    fn serves_at(&self, i: &InstanceId, g: u64, holds: &BTreeMap<DetailKey, Millis>) -> bool {
         self.rows_of(i).iter().any(|r| {
             r.generation == g
                 && r.state == AllocationState::Active
                 && r.status == CommittedStatus::Ready
+                && !holds.contains_key(&detail_key(r))
         })
     }
 
-    /// `InTransition(j)`: desired, its current generation not ready, and no active row at an
-    /// older generation (its old copy is stopping or gone, the new one not ready yet).
-    pub fn in_transition(&self, j: &InstanceId) -> bool {
+    /// `InTransition(j)`: desired, its current generation does not serve (not ready, or in
+    /// `holds`), and no active row at an older generation (its old copy is stopping or gone, the
+    /// new one does not serve yet). `alloc::replace_slot` checks the same at the commit.
+    pub fn in_transition(&self, j: &InstanceId, holds: &BTreeMap<DetailKey, Millis>) -> bool {
         let Some(p) = self.pod_of(j) else {
             return false;
         };
         j.ordinal < p.replicas
-            && !self.ready_at(j, p.generation)
+            && !self.serves_at(j, p.generation, holds)
             && !self
                 .rows_of(j)
                 .iter()
@@ -280,17 +284,17 @@ impl<'a> Model<'a> {
         })
     }
 
-    /// `NeedsAlloc(i)` without the surge gate: desired, no row at the current generation, and
+    /// `NeedsAlloc(i)`: desired, no row at the current generation, and
     /// for a stateful pod no row at all (in place: the old copy must be gone first).
     ///
     /// Drain (decision 24): a stateless slot whose only rows of the current generation are on
     /// machines being vacated needs a copy too: the move copy, placed before the draining
     /// copy stops (surge, then retire). A stateful slot keeps stop-then-start.
-    pub fn needs_alloc_ignoring_surge(&self, i: &InstanceId) -> bool {
+    pub fn needs_alloc(&self, i: &InstanceId) -> bool {
         self.alloc_generation(i).is_some()
     }
 
-    /// The generation of the copy slot `i` needs now ([`Self::needs_alloc_ignoring_surge`]),
+    /// The generation of the copy slot `i` needs now ([`Self::needs_alloc`]),
     /// if it needs one: the pod's current generation, except while its rollout is halted
     /// (rule 4, known only to the scheduler's own pass, [`Self::with_failed_rollouts`]). A
     /// halted rollout places no new copy in a slot that already has one; when a drain vacates

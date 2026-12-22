@@ -87,7 +87,18 @@ fn ensure_dir(path: &str, mode: u32) -> Result<()> {
     Ok(())
 }
 
-/// Writes `contents` to `path` with `mode`, atomically. Returns whether the file changed.
+/// Makes a rename, a new file or an unlink in `path`'s directory durable. Without it a power
+/// loss can undo a rename after a later write, a record of it or an answer survived.
+pub(crate) fn sync_dir(path: &Path) -> std::io::Result<()> {
+    match path.parent() {
+        Some(dir) if dir.as_os_str().is_empty() => std::fs::File::open(".")?.sync_all(),
+        Some(dir) => std::fs::File::open(dir)?.sync_all(),
+        None => Ok(()),
+    }
+}
+
+/// Writes `contents` to `path` with `mode`, atomically and durably. Returns whether the file
+/// changed.
 pub(crate) fn write_if_changed(path: &Path, contents: &[u8], mode: u32) -> Result<bool> {
     if let Ok(existing) = std::fs::read(path) {
         if existing == contents {
@@ -113,7 +124,9 @@ pub(crate) fn write_if_changed(path: &Path, contents: &[u8], mode: u32) -> Resul
     f.write_all(contents)?;
     f.sync_all()?;
     drop(f);
-    std::fs::rename(&tmp, path).map_err(|e| Error::internal(format!("{}: {e}", path.display())))?;
+    std::fs::rename(&tmp, path)
+        .and_then(|()| sync_dir(path))
+        .map_err(|e| Error::internal(format!("{}: {e}", path.display())))?;
     Ok(true)
 }
 
@@ -419,6 +432,9 @@ async fn purge_host_network(cfg: &NodeConfig, removed: &mut Vec<String>, failed:
         crate::net::run(program, &args, None).await
     };
     let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    for _ in 0..crate::net::remove_docker_user_rule(cfg).await {
+        removed.push("iptables DOCKER-USER overlay rule".into());
+    }
     match run("nft", s(&["list", "tables"])).await {
         Ok(out) => {
             for line in out.lines() {
@@ -453,23 +469,5 @@ async fn purge_host_network(cfg: &NodeConfig, removed: &mut Vec<String>, failed:
             Ok(_) => removed.push(format!("network device {dev}")),
             Err(e) => failed.push(format!("network device {dev}: {}", e.message)),
         }
-    }
-    let rule = s(&[
-        "-w",
-        "5",
-        "-D",
-        "DOCKER-USER",
-        "-i",
-        &cfg.wireguard_device,
-        "-o",
-        &cfg.bridge_device,
-        "-j",
-        "ACCEPT",
-    ]);
-    for _ in 0..16 {
-        if run("iptables", rule.clone()).await.is_err() {
-            break;
-        }
-        removed.push("iptables DOCKER-USER overlay rule".into());
     }
 }

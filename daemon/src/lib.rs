@@ -1014,7 +1014,7 @@ impl Node {
                 me,
                 mctx.view.clone(),
                 mctx.local.clone(),
-                resolver.clone(),
+                resolver,
                 shutdown_rx.clone(),
             )));
             tasks.push(tokio::spawn(leader::run(
@@ -1026,7 +1026,6 @@ impl Node {
                 local.clone(),
                 contact.clone(),
                 metrics.clone(),
-                resolver,
                 api_slot.clone(),
                 shutdown_rx.clone(),
             )));

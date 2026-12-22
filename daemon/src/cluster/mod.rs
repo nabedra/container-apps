@@ -193,6 +193,8 @@ pub fn forget_left_cluster(
     {
         tracing::warn!(path = %logs.display(), error = %e, "could not remove the job logs of the cluster left");
     }
+    // The files are gone for good before the record says so: a later `nca join` trusts it.
+    crate::install::sync_dir(&cfg.raft_db())?;
     record.forgotten = true;
     put_left(local, &record)?;
     tracing::info!(
@@ -376,9 +378,7 @@ pub fn store_voters(local: &crate::local::LocalHandle, voters: &[SocketAddr]) ->
 pub fn write_ca_pem(cfg: &crate::NodeConfig, ca_pem: &str) -> Result<()> {
     let dir = cfg.tls_dir();
     std::fs::create_dir_all(&dir)?;
-    let tmp = dir.join("ca.pem.tmp");
-    std::fs::write(&tmp, ca_pem.as_bytes())?;
-    std::fs::rename(&tmp, dir.join("ca.pem"))?;
+    crate::install::write_if_changed(&dir.join("ca.pem"), ca_pem.as_bytes(), 0o644)?;
     Ok(())
 }
 
@@ -1896,6 +1896,7 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
 fn reset_machine_bound_state(tx: &rusqlite::Transaction<'_>, now: Millis) -> Result<()> {
     tx.execute_batch(
         "DELETE FROM idempotency;
+         DELETE FROM state_meta WHERE key >= 'replaced/' AND key < 'replaced0';
          DELETE FROM machine_suspicion;
          DELETE FROM machine_idle_episode;
          UPDATE usage_meter SET released_ms = settled_ms WHERE released_ms IS NULL;",

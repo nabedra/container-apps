@@ -36,7 +36,6 @@ Thirteen records: [setup.csv](rubrics/setup.csv), [cluster_link.csv](rubrics/clu
 | VFAST-001 | A pod is ready in 200 ms when the image is on the machine | use-case | PENDING | No check has run. |
 | VFAST-002 | A rollout takes as long for 12 pods as for one | use-case | PENDING | No check has run. |
 | VFAST-003 | A thousand apps do not slow the cluster down | use-case | PENDING | No check has run. |
-| VFAST-004 | A slow registry delays only its own app | invariant | PENDING | No check has run. |
 | VFAST-005 | A ready pod gets traffic at once, on every machine | use-case | PENDING | No check has run. |
 
 ## Decided by the owner on 2026-12-21
@@ -60,3 +59,7 @@ The owner has not confirmed these one by one.
 - The website's side: keeping one customer's requests and answers apart from another's, and who may send which request. That belongs to the platform. For Nabedra it is in the records of `nabedra-web`.
 - The traffic of the apps. It goes from their domain to the cluster's ingress and never through the link.
 - Networks that only let traffic out through an HTTP proxy.
+
+## Decided by the owner on 2026-12-22
+
+- VFAST-004, "A slow registry delays only its own app", is withdrawn before any check of it ran. It said that an app deployed by tag waits for its registry and goes on by itself. A deploy looks its tags up before anything is stored, so a slow registry fails that one call and there is no app that could wait. The number is not used again.

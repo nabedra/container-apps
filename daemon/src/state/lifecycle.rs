@@ -591,7 +591,9 @@ impl Dirty {
                 ..
             }
             | Command::Allocate { instance, .. }
+            | Command::AllocateSurge { instance, .. }
             | Command::Release { instance, .. }
+            | Command::ReplaceSlot { instance, .. }
             | Command::ReleaseUnacknowledged { instance, .. }
             | Command::RecordStatus { instance, .. } => {
                 if !instance.pod.contains('.') {
