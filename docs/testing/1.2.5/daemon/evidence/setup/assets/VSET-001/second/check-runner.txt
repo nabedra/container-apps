@@ -1,0 +1,15 @@
+start 2026-12-22T21:28:51Z  21:28:51 up 5 min,  0 users,  load average: 4.31, 2.94, 1.29
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+kernel 7.0.0-1024-azure x86_64, 4 CPUs, 15983 MiB
+free where the fixture looks: 83G
+docker 29.4.2
+AppArmor on the host: wg (enforce)
+commit of the checkout a9b0a682de5dd8e2640799101725b83189d663f8
+files that differ from 3b5e15ada0f87cafcbd99911d75ec3fcf58ade64:
+docs/testing/1.2.5/daemon/helpers/VSET-001/second/EXPECTED.md
+docs/testing/1.2.5/daemon/helpers/VSET-001/second/control.patch
+docs/testing/1.2.5/daemon/helpers/VSET-001/second/run.sh
+docs/testing/1.2.5/daemon/helpers/VSET-001/second/runner.sh
+of them outside docs/: 0
+binary under this run: sha256 fb2e65d7a559de5a4eedb6d2aed54bf5554d7df34824832b9f8ba24e2c8ff361, nca 1.2.5 (admin API v3)
+end 2026-12-22T21:30:06Z  21:30:06 up 6 min,  0 users,  load average: 2.12, 2.64, 1.32, run.sh exit 0
