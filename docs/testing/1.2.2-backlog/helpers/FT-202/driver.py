@@ -76,7 +76,8 @@ def poll(case):
             row = [
                 dep.id, status.state, status.message,
                 [app.desired_pods, app.ready_pods, app.running_pods, app.pending_pods] if app else None,
-                sorted([p.id, p.generation, p.ready, p.state, str(p.machine_id or "")[-2:], p.message] for p in pods),
+                sorted([p.id, p.generation, p.ready, p.state, str(p.machine_id or "")[-2:], p.message,
+                        round(p.created_at.timestamp(), 3) if p.machine_id else None] for p in pods),
             ]
             if row == last:
                 emit("p", a=case.name, same=1)

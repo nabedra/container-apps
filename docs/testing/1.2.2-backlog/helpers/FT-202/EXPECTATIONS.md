@@ -49,10 +49,10 @@ All apps run at the same time on one cluster, each a separate app with its own r
 
 ## Definitions and bounds
 
-- Time zero of an app is the moment its v2 deploy call is sent (the earliest possible choice; the daemon's own clock starts at the placement of the new pod, which is later). Bounds are judged from it.
+- Time zero of an app is the moment its v2 deploy call is sent. The 10 minutes of criterion 4 are counted from the start of the new pods, as the specification says ("within 10 minutes of starting"): from the placement time `apps.pods` reports for the first new pod (`created_at`). The time from the send is reported beside it. Criterion 14 ("by minute 11" of the observation) and the other bounds are counted from the send.
 - Period: from time zero to the send of the fixed redeploy, at least 720 s for every app.
 - Criterion 3 and 11: in every 1 s poll of `apps.pods` the pods of the v1 generation are the same 3 ids, all `ready`; in every 1 s `docker ps` of every machine the 3 v1 container ids of the baseline are running; no `die`, `kill`, `stop` or `destroy` event names one of them.
-- Criterion 4: the first poll that reads `failed` is at most 605 s after time zero for `p-a`, `p-b`, `p-c`, `p-e`, and for `p-b` earlier than 605 s by its crash loop (reported). Criterion 14: at most 660 s for `l-a`, `l-b`, `l-c`, and `wait_ready` raises `DeploymentError` with state `failed`.
+- Criterion 4: the first poll that reads `failed` is at most 605 s after the placement of the first new pod for `p-a`, `p-b`, `p-c`, `p-e`, and for `p-b` earlier than 605 s by its crash loop (reported). Criterion 14: at most 660 s for `l-a`, `l-b`, `l-c`, and `wait_ready` raises `DeploymentError` with state `failed`.
 - Criterion 5: at the end of the period `apps.history()` holds exactly one entry more than before v2, and its image is the v2 image of that app. The app's declaration still names that image.
 - Criterion 6: the first poll of the fixed redeploy's deployment that reads `ready` is at most 120 s after its send. Criterion 15: at most 180 s, then 3 pods, all of the new generation and ready, none failed, and no running container of an earlier generation.
 - Criterion 7: no poll and no `wait_ready` of `p-d` reads `failed`; `wait_ready` returns `ready`; 3 ready pods of the v2 generation at the end.

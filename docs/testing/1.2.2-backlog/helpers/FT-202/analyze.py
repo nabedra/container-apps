@@ -163,17 +163,23 @@ def request_counts(app, a, b):
     return inside, bodies, bad
 
 
-def failed_time(app, sentence, bound, zero, end, dep):
+def failed_time(app, sentence, bound, zero, end, dep, from_update=False):
     mine = [p for p in polls[app] if p["dep"] == dep and zero <= p["t"] < end]
     first = next((p for p in mine if p["state"] == "failed"), None)
     if first is None:
         check(sentence, app, False, f"never read failed in {end - zero:.0f} s; last state {mine[-1]['state'] if mine else None}")
         return
     after = [p for p in mine if p["t"] > first["t"] and p["state"] != "failed"]
-    placed = [e for e in events if e["action"] == "create" and e["alloc"].split("/")[0] == app and zero <= e["at"] < end]
-    since = f", {first['t'] - placed[0]['at']:.1f} s after the new container was created" if placed else ", no new container was created"
-    check(sentence, app, first["t"] - zero <= bound and not after,
-          f"failed {first['t'] - zero:.1f} s after the deploy was sent (bound {bound} s){since}; load "
+    g1 = generation_of(app)
+    placed = sorted(x[6] for p in mine for x in p["pods"] if x[1] > g1 and x[6])
+    # Criterion 4 counts from the start of the new pod (its placement), criterion 14 from the update.
+    from_pod = first["t"] - placed[0] if placed else None
+    taken = first["t"] - zero if from_update else from_pod
+    what = "the deploy was sent" if from_update else "the new pod was placed"
+    check(sentence, app, taken is not None and taken <= bound and not after,
+          f"failed {first['t'] - zero:.1f} s after the deploy was sent, "
+          f"{'no new pod was placed' if from_pod is None else f'{from_pod:.1f} s after the first new pod was placed'}; "
+          f"judged: {taken if taken is None else round(taken, 1)} s from when {what} (bound {bound} s); load "
           f"{load_at(first['t'])}; later polls not failed: {len(after)}; message: {first['message']}")
 
 
@@ -277,7 +283,7 @@ for app in start["only"]:
               f"most new pods in one poll {most_new}, most new containers running {new_running}, in any state {new_any}")
         check("S13", app, not bad and len(inside) >= 0.99 * (end - zero),
               f"{len(inside)} requests in {end - zero:.1f} s, {len(bad)} not 200 v1, answers {dict(bodies)}")
-        failed_time(app, "S14", 660, zero, end, dep)
+        failed_time(app, "S14", 660, zero, end, dep, from_update=True)
         wait_failed(app, "S14-wait", zero)
         history_check(app, "spec-history", "period_end")
         fix_check(app, "S15", 180)
