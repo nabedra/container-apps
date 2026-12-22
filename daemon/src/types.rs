@@ -32,7 +32,7 @@ pub type LogIndex = u64;
 // ───────────────────────────── identifiers ─────────────────────────────
 
 /// A machine's identity, assigned by `apply(RegisterMachine)` as the next free integer
-/// (1 for the `nca init` machine). It is also the OpenRaft node id. Shown and stored
+/// (1 for the `nca setup` machine). It is also the OpenRaft node id. Shown and stored
 /// (`machine.id TEXT`) as 16 lower-case hex digits.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(into = "String", try_from = "String")]
@@ -1752,7 +1752,7 @@ pub enum Kind {
     Cron,
     Webhook,
     Role,
-    /// (M0) One row, name `cluster`: [`ClusterSettings`], written by `nca init`.
+    /// (M0) One row, name `cluster`: [`ClusterSettings`], written by `nca setup`.
     Cluster,
 }
 

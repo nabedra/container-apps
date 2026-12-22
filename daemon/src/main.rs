@@ -21,7 +21,8 @@ async fn main() {
         context: parsed.context,
     };
     let result = match parsed.command {
-        Command::Install => cli::install(&g).await,
+        Command::Setup(a) => cli::setup(&g, a).await,
+        Command::Join(a) => cli::join(&g, a).await,
         Command::Uninstall { purge } => cli::uninstall(&g, purge).await,
         Command::Status => cli::status(&g).await,
         Command::Start => cli::start(&g).await,
@@ -30,8 +31,6 @@ async fn main() {
         Command::Logs { follow } => cli::logs(&g, follow).await,
         Command::Version => cli::version(&g).await,
         Command::Daemon { config } => cli::daemon(&g, config).await,
-        Command::Init(a) => cli::init(&g, a).await,
-        Command::Join(a) => cli::join(&g, a).await,
         Command::Context(c) => cli::context(&g, c).await,
         Command::Cluster(c) => cli::cluster(&g, c).await,
         Command::Events(a) => cli::events(&g, a).await,

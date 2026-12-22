@@ -1,7 +1,7 @@
 //! Owner: A. Plan: Contracts ("Workflow"), Trust model, Protocol rules ("Join", "Voters"),
 //! Scope ("control-plane backup and restore").
 //!
-//! Enrolment and the control-plane lifecycle: `nca init`, `nca join`, the join handler on
+//! Enrolment and the control-plane lifecycle: `nca setup`, `nca join`, the join handler on
 //! the serving side, voter management (add standby, promote when caught up, replace a
 //! leaving voter), backup and restore. The CLI calls these through the daemon's Unix socket.
 //!
@@ -42,7 +42,7 @@ pub mod keys {
     /// (1.1.0, P1) JSON array of this controller's extra admin certificate SANs (v2.md §3.4).
     pub const ADMIN_SANS: &str = "admin_sans";
     /// (1.1.0, P6) JSON [`crate::types::Reserve`]: the `--reserve-*` overrides given at
-    /// `nca init` / `nca join`, kept for every later start.
+    /// `nca setup` / `nca join`, kept for every later start.
     pub const RESERVE: &str = "reserve";
     /// (1.1.0, P6) JSON [`crate::types::FactsReport`]: what this machine measured at its
     /// last start (`machine::status` sends it until the record carries it).
@@ -214,7 +214,7 @@ pub fn mark_host_released(local: &crate::local::LocalHandle) -> Result<()> {
     }
 }
 
-/// `nca init --name NAME --advertise ADDR [--pod-cidr CIDR] [--machine-prefix N] [--restore FILE]`.
+/// `nca setup --name NAME --advertise ADDR [--pod-cidr CIDR] [--machine-prefix N] [--restore FILE]`.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct InitOptions {
     pub name: String,
@@ -224,16 +224,16 @@ pub struct InitOptions {
     pub restore: Option<PathBuf>,
     #[serde(default)]
     pub restore_authority: Option<RestoreAuthorityInput>,
-    /// (1.1.0) `nca init --admin-san`: the cluster-wide admin certificate SANs (v2.md §3.4),
+    /// (1.1.0) `nca setup --admin-san`: the cluster-wide admin certificate SANs (v2.md §3.4),
     /// committed as `cluster_config.admin_sans`. Empty on a restore keeps the backup's list.
     #[serde(default)]
     pub admin_sans: Vec<String>,
-    /// (1.1.0, P6) `nca init --reserve-cpu/--reserve-memory/--reserve-disk`.
+    /// (1.1.0, P6) `nca setup --reserve-cpu/--reserve-memory/--reserve-disk`.
     #[serde(default)]
     pub reserve: ReserveRequest,
 }
 
-/// What `nca init` prints once. `api_key` is the complete admin key (v2.md §11.13); `Debug`
+/// What `nca setup` prints once. `api_key` is the complete admin key (v2.md §11.13); `Debug`
 /// never shows it.
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub struct InitResult {
@@ -462,7 +462,7 @@ pub fn effective_reserve(cfg: &crate::NodeConfig, local: &crate::local::LocalHan
         .or(&cfg.reserve)
 }
 
-/// (1.1.0, P6) What this machine says about itself at `nca init` / `nca join`: measured
+/// (1.1.0, P6) What this machine says about itself at `nca setup` / `nca join`: measured
 /// facts (cloud metadata included) and the reservation overrides `reserve`, which are kept
 /// in `local.db` for every later start.
 pub async fn measured_info(
@@ -564,7 +564,7 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
     let cfg = {
         let mut c = (*node.cfg).clone();
         c.advertise = Some(opts.advertise);
-        // Plan, Networking: `nca init` labels the first machine `ingress=true`.
+        // Plan, Networking: `nca setup` labels the first machine `ingress=true`.
         c.ingress = true;
         Arc::new(c)
     };
@@ -755,7 +755,7 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
         )
         .await?;
         // (1.1.0) The admin API key, active at once: it goes back over the local socket only
-        // (v2.md §3.1: shown once, by `nca init`).
+        // (v2.md §3.1: shown once, by `nca setup`).
         let admin = auth::keys::issue_key(cluster_id, &identity.keys.ca.cert_pem);
         commit(
             &raft,

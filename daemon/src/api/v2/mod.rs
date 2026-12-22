@@ -57,12 +57,12 @@ use std::collections::HashMap;
 
 /// Prefix of admin requests relayed by a member to a voter (`api::relay`).
 const RELAY_PREFIX: &str = "/peer/v1/admin";
-const NOT_INITIALISED: &str = "this daemon is not initialised: run `nca init` or `nca join`";
+const NOT_INITIALISED: &str = "this daemon is not initialised: run `nca setup` or `nca join`";
 /// The answer of a worker's Unix socket to a cluster call (v2.md §4, §11.13). A worker never
 /// relays one: anyone who can enrol a worker (an `infrastructure` key can) would otherwise be
 /// cluster admin through its socket.
 const WORKER_SOCKET: &str = "this machine is a worker: its local socket serves only this \
-     machine's commands (`nca status`, `init`, `join`, `machine leave`, `local-webhook`, `events \
+     machine's commands (`nca status`, `setup`, `join`, `machine leave`, `local-webhook`, `events \
      --daemon`); run cluster commands against a controller with an API key: `nca context add \
      NAME --endpoint https://<controller> --api-key-stdin`, then `nca --context NAME ...`";
 

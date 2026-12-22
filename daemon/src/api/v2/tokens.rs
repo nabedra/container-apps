@@ -335,8 +335,8 @@ pub fn validate_labels(path: &str, labels: &Labels) -> crate::Result<()> {
 /// version for the host architecture from
 /// `${NCA_INSTALL_URL:-https://github.com/nabedra/container-apps/releases/download/v<version>}/nca-linux-<amd64|arm64>`
 /// and verifies it against `SHA256SUMS` from the same place (failing closed: no checksum
-/// file, no entry or a mismatch installs nothing), then runs `nca install` and
-/// `nca join --peer <peer> --token-stdin` with the token on stdin.
+/// file, no entry or a mismatch installs nothing), then runs
+/// `nca join --peer <peer> --token-stdin`, which installs the daemon, with the token on stdin.
 /// The join token is the only secret it holds.
 pub fn bootstrap_script(
     cluster: uuid::Uuid,
@@ -400,7 +400,6 @@ if ! command -v nca >/dev/null 2>&1; then
   fi
   install -m 0755 "$nca_tmp/$nca_file" /usr/local/bin/nca
 fi
-nca install
 printf '%s\n' "$NCA_JOIN_TOKEN" | nca join --peer "$NCA_PEER" --token-stdin
 "#
     )

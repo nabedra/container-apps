@@ -518,7 +518,7 @@ pub struct Identity {
     pub keys: ClusterKeys,
     /// (1.1.0) Extra subject alternative names of this controller's admin certificate
     /// (v2.md §3.4): the cluster-wide list, the machine's own `--admin-san` and the admin
-    /// listener's bound IP, as stored in `local.db` at `nca init` / `nca join`. The advertise
+    /// listener's bound IP, as stored in `local.db` at `nca setup` / `nca join`. The advertise
     /// IP and the machine's addresses come from its peer certificate. Empty on workers.
     pub admin_sans: Vec<String>,
 }

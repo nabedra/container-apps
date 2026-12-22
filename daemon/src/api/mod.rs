@@ -43,7 +43,7 @@ pub struct ApiContext {
     /// Leader memory fed by the peer API (contact times, usage).
     pub contact: Arc<crate::leader::ContactTracker>,
     pub metrics: Arc<std::sync::Mutex<crate::scaling::Metrics>>,
-    /// `nca init` / `nca join` on the Unix socket of an uninitialised daemon (the `Node`
+    /// `nca setup` / `nca join` on the Unix socket of an uninitialised daemon (the `Node`
     /// implements it). After enrolment the node restarts [`serve`] with `cluster` set.
     pub enrol: Option<Arc<dyn Enrol>>,
 }

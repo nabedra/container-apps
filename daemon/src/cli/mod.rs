@@ -14,15 +14,17 @@
 //!
 //! Target of admin commands: `--context NAME`, else the current context, else the local Unix
 //! socket (`/run/nca/nca.sock`, `Principal::Local` with scope `admin`, no key). Operator
-//! commands (`status`, `init`, `join`, `machine leave`, `local-webhook`, `events --daemon`, local
+//! commands (`status`, `setup`, `join`, `machine leave`, `local-webhook`, `events --daemon`, local
 //! `cluster backup`) always use the socket. `NCA_SOCKET` overrides the socket path (tests).
 
 pub mod args;
 mod cert;
 mod quota; // 1.2.3
+mod setup; // 1.2.5
 
 pub use cert::cert;
 pub use quota::{quota, quotas};
+pub use setup::{join, setup};
 
 use crate::api::client::{self, ApiKey, Client, Context, Contexts, encode, with_query};
 use crate::{Error, ErrorCode, Result};
@@ -661,46 +663,6 @@ fn write_new_file(path: &Path, bytes: &[u8], mode: u32) -> Result<()> {
 
 // ───────────────────────────── daemon (local socket) ─────────────────────────────
 
-pub async fn install(g: &Global) -> Result<()> {
-    crate::install::install_async().await?;
-    // The unit is started; wait (bounded) for the daemon to open its socket.
-    let sock = local_socket();
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(20);
-    loop {
-        if tokio::net::UnixStream::connect(&sock).await.is_ok() {
-            break;
-        }
-        if tokio::time::Instant::now() >= deadline {
-            return Err(Error::unavailable(format!(
-                "the unit is installed but the daemon has not opened {} after 20s (state: {}); see `nca logs`",
-                sock.display(),
-                crate::install::unit_state()
-            )));
-        }
-        tokio::time::sleep(Duration::from_millis(250)).await;
-    }
-    let v = json!({ "unit": crate::install::UNIT_PATH, "state": crate::install::unit_state() });
-    // A second install on an enrolled machine changes nothing: say what the daemon is.
-    let membership = match get(&local_client(), "/v3/local/status").await {
-        Ok(local) if local.get("initialised").and_then(Value::as_bool) == Some(true) => format!(
-            "machine {} of cluster {}",
-            col(&local, "/machine"),
-            col(&local, "/cluster_id")
-        ),
-        Ok(local) if local.get("left").is_some_and(Value::is_object) => {
-            "this machine left its cluster; see `nca status`".into()
-        }
-        Ok(_) => "uninitialised until `nca init` or `nca join`".into(),
-        Err(e) => format!("state unknown: {e}; see `nca status`"),
-    };
-    done(
-        g,
-        format!("installed: nca.service is enabled and running ({membership})"),
-        &v,
-    );
-    Ok(())
-}
-
 pub async fn uninstall(g: &Global, purge: bool) -> Result<()> {
     let removed = crate::install::uninstall_async(purge).await?;
     if g.json {
@@ -711,10 +673,10 @@ pub async fn uninstall(g: &Global, purge: bool) -> Result<()> {
         println!("removed {r}");
     }
     if purge {
-        println!("uninstalled and purged: this machine can be installed and enrolled again");
+        println!("uninstalled and purged: this machine can be set up or join a cluster again");
     } else {
         println!(
-            "uninstalled: unit removed; /etc/nca, /var/lib/nca and the containers kept (--purge removes them)"
+            "uninstalled: unit removed; /etc/nca, /var/lib/nca and the containers kept (`nca setup` starts the daemon again, --purge removes them)"
         );
     }
     Ok(())
@@ -755,7 +717,7 @@ pub async fn status(g: &Global) -> Result<()> {
         ))
     } else {
         Err(Error::unavailable(
-            "this daemon is not initialised: run `nca init` or `nca join`",
+            "this daemon is not initialised: run `nca setup` or `nca join`",
         ))
     };
     if g.json {
@@ -899,7 +861,7 @@ pub async fn daemon(_g: &Global, config: Option<std::path::PathBuf>) -> Result<(
         match next {
             None => break,
             Some(crate::Lifecycle::Enrolled) => {
-                // `nca init` / `nca join` completed: come up enrolled in the same process.
+                // `nca setup` / `nca join` completed: come up enrolled in the same process.
                 tracing::info!("enrolled; restarting the node");
                 node.shutdown().await;
                 node =
@@ -983,228 +945,6 @@ fn init_tracing() {
         .with_max_level(level)
         .with_writer(std::io::stderr)
         .try_init();
-}
-
-/// After `nca init` / `nca join` the daemon restarts its node enrolled (same process): waits
-/// up to 60 s until the local socket answers as enrolled and, with `leader`, until it knows a
-/// leader, so the next command does not race the restart.
-async fn wait_enrolled(leader: bool) {
-    let c = local_client();
-    let deadline = std::time::Instant::now() + Duration::from_secs(60);
-    while std::time::Instant::now() < deadline {
-        if let Ok(v) = get(&c, "/v3/local/status").await {
-            let enrolled = v.get("initialised").and_then(Value::as_bool) == Some(true);
-            if enrolled && (!leader || field(&v, "/leader").is_some()) {
-                return;
-            }
-        }
-        tokio::time::sleep(Duration::from_millis(250)).await;
-    }
-    eprintln!("warning: the daemon did not report itself enrolled within 60 s");
-}
-
-/// `POST /v3/local/init`: body 1.0.0 `InitOptions` plus `admin_sans` and, when a
-/// `--reserve-*` flag is given, `reserve` (v2.md §11.13, DECISIONS 6). The `api_key` of the
-/// answer is printed once and saved as the current context.
-pub async fn init(g: &Global, a: InitArgs) -> Result<()> {
-    nonempty(&a.name, "--name")?;
-    let pod_cidr: crate::types::Ipv4Net = a
-        .pod_cidr
-        .parse()
-        .map_err(|_| Error::invalid(format!("bad --pod-cidr {:?}", a.pod_cidr)))?;
-    if a.machine_prefix <= pod_cidr.prefix_len() || a.machine_prefix > 30 {
-        return Err(Error::invalid(format!(
-            "--machine-prefix must be longer than the pod CIDR's /{} and at most 30",
-            pod_cidr.prefix_len()
-        )));
-    }
-    let restore = match &a.restore {
-        Some(p) => Some(
-            std::fs::canonicalize(p)
-                .map_err(|e| Error::invalid(format!("{}: {e}", p.display())))?,
-        ),
-        None => None,
-    };
-    let restore_authority = match (&a.restore_authority, &a.restore_authority_sha256) {
-        (Some(file), Some(sha256)) => json!({
-            "file": std::fs::canonicalize(file)
-                .map_err(|e| Error::invalid(format!("{}: {e}", file.display())))?,
-            "sha256": sha256,
-        }),
-        (None, None) if restore.is_none() => Value::Null,
-        _ => {
-            return Err(Error::invalid(
-                "restore requires --restore-authority and --restore-authority-sha256",
-            ));
-        }
-    };
-    let mut body = json!({
-        "name": a.name,
-        "advertise": a.advertise,
-        "pod_cidr": pod_cidr.to_string(),
-        "machine_prefix": a.machine_prefix,
-        "restore": restore,
-        "restore_authority": restore_authority,
-        "admin_sans": admin_sans(&a.admin_san)?,
-    });
-    if let Some(r) = reserve_json(&a.reserve)? {
-        body["reserve"] = r;
-    }
-    let v = write(&local_client(), "POST", "/v3/local/init", Some(&body), &[])
-        .await
-        .map_err(|e| refused_when_stopped(e, crate::api::v2::local::init_refused))?;
-    wait_enrolled(true).await;
-    let context_name = a.save_context.clone().unwrap_or_else(|| a.name.clone());
-    let key = str_of(&v, "/api_key").map(str::to_string);
-    let saved = match &key {
-        Some(k) => save_init_context(&context_name, &a.advertise.to_string(), k),
-        None => Err(Error::unavailable(
-            "the daemon returned no api_key; no context was saved",
-        )),
-    };
-    if g.json || key.is_none() {
-        // Without an `api_key` (a daemon that answers another shape) the whole answer is the
-        // only copy of the one-time credential, so it is printed rather than lost.
-        print_json(&v);
-    } else {
-        println!("initialised cluster {}", col(&v, "/cluster_id"));
-        println!("machine         {}", col(&v, "/machine"));
-        println!("ca fingerprint  {}", col(&v, "/ca_fingerprint"));
-        if let Some(k) = &key {
-            println!("api key         {k}");
-        }
-    }
-    match saved {
-        Ok(endpoint) => note(
-            g,
-            format!(
-                "The API key is shown once. It is saved as context {context_name:?} ({endpoint}), now the current context; \
-                 copy it to other machines with `nca context add {context_name} --endpoint {endpoint} --api-key-stdin`."
-            ),
-        ),
-        Err(e) => eprintln!(
-            "warning: {}; store the API key now (`nca context add NAME --endpoint URL --api-key-stdin`)",
-            e.message
-        ),
-    }
-    Ok(())
-}
-
-/// Saves `key` for `advertise` as context `name` and makes it current; the endpoint saved.
-fn save_init_context(name: &str, advertise: &str, key: &str) -> Result<String> {
-    ApiKey::parse(key)?;
-    let endpoint = client::normalize_endpoint(advertise)?;
-    let mut all = Contexts::load()?;
-    all.contexts.insert(
-        name.to_string(),
-        Context::new(endpoint.clone(), key.to_string()),
-    );
-    all.current = Some(name.to_string());
-    all.save()?;
-    Ok(endpoint)
-}
-
-/// `POST /v3/local/join`: body 1.0.0 `JoinOptions` minus `cell`, plus `reserve` and
-/// `admin_sans` (v2.md §11.13).
-pub async fn join(g: &Global, a: JoinArgs) -> Result<()> {
-    if !a.token_stdin {
-        return Err(Error::invalid(
-            "pass --token-stdin and the join token on stdin (tokens never go on the command line)",
-        ));
-    }
-    let token = read_stdin("join token")?.trim().to_string();
-    let reserve = reserve_json(&a.reserve)?
-        .unwrap_or_else(|| json!({ "cpu": null, "memory": null, "disk": null }));
-    let body = json!({
-        "peer": a.peer,
-        "token": token,
-        "ingress": a.ingress,
-        "advertise": a.advertise,
-        "reserve": reserve,
-        "admin_sans": admin_sans(&a.admin_san)?,
-    });
-    let v = write(&local_client(), "POST", "/v3/local/join", Some(&body), &[])
-        .await
-        .map_err(|e| refused_when_stopped(e, crate::api::v2::local::join_refused))?;
-    wait_enrolled(false).await;
-    let id = match &v {
-        Value::String(s) => s.clone(),
-        other => col(other, "/machine|/machine_id|/id"),
-    };
-    done(g, format!("joined as machine {id}"), &v);
-    Ok(())
-}
-
-/// EDGE-030: `nca init` and `nca join` with the local daemon unreachable. When the state
-/// directory says this machine belongs to a cluster, the refusal the daemon gives (`refusal`,
-/// one of `api::v2::local`'s) plus a hint; otherwise `e` unchanged.
-fn refused_when_stopped(e: Error, refusal: fn(&str) -> Error) -> Error {
-    if !client::is_unreachable_local(&e) {
-        return e;
-    }
-    match enrolled_cluster_on_disk(Path::new(crate::install::DATA_DIR)) {
-        Some((name, id)) => {
-            let mut refused = refusal(&crate::api::v2::local::cluster_label(name.as_deref(), id));
-            refused
-                .message
-                .push_str(" (the daemon of this machine is not running; start it with nca start)");
-            refused
-        }
-        None => e,
-    }
-}
-
-/// The name (if its view is cached) and id of the cluster `data_dir/local.db` says this
-/// machine is enrolled in, or `None` when the id cannot be read, the machine is not enrolled
-/// or it left its cluster.
-/// Reads only those two values. Strictly read-only, for a daemon that is not running: with no
-/// `-wal` file the database is opened immutable (no lock, no `-wal` or `-shm` created); with
-/// the `-wal` and `-shm` files a daemon that did not stop cleanly leaves, read-only with a
-/// read-only `-shm` (SQLite then builds the WAL index in private memory from the `-wal`, so
-/// the rows only the `-wal` holds are read, and writes neither file). No checkpoint on close.
-fn enrolled_cluster_on_disk(data_dir: &Path) -> Option<(Option<String>, uuid::Uuid)> {
-    use crate::cluster::keys;
-    use rusqlite::OpenFlags;
-    use rusqlite::config::DbConfig;
-    let db = data_dir.join("local.db");
-    let mut wal = db.clone().into_os_string();
-    wal.push("-wal");
-    let mode = if Path::new(&wal).exists() {
-        "mode=ro&readonly_shm=1"
-    } else {
-        "mode=ro&immutable=1"
-    };
-    let conn = rusqlite::Connection::open_with_flags(
-        format!("file:{}?{mode}", db.display()),
-        OpenFlags::SQLITE_OPEN_READ_ONLY
-            | OpenFlags::SQLITE_OPEN_URI
-            | OpenFlags::SQLITE_OPEN_NO_MUTEX,
-    )
-    .ok()?;
-    conn.set_db_config(DbConfig::SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE, true)
-        .ok()?;
-    let (enrolled, left, cluster, name) = conn
-        .query_row(
-            "SELECT EXISTS(SELECT 1 FROM identity WHERE key = ?1),
-                    EXISTS(SELECT 1 FROM identity WHERE key = ?2),
-                    (SELECT CAST(value AS TEXT) FROM identity WHERE key = ?3),
-                    (SELECT json_extract(body, '$.settings.name') FROM view WHERE id = 1)",
-            [keys::MACHINE_ID, keys::LEFT, keys::CLUSTER_ID],
-            |r| {
-                Ok((
-                    r.get::<_, bool>(0)?,
-                    r.get::<_, bool>(1)?,
-                    r.get::<_, Option<String>>(2)?,
-                    r.get::<_, Option<String>>(3)?,
-                ))
-            },
-        )
-        .ok()?;
-    if !enrolled || left {
-        return None;
-    }
-    let id = cluster?.parse().ok()?;
-    Some((name, id))
 }
 
 // ───────────────────────────── contexts ─────────────────────────────
