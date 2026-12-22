@@ -71,6 +71,7 @@ pub use rows::Rows;
 
 use crate::Result;
 use crate::error::{Error, ErrorCode};
+use crate::leader::ContactTracker;
 use crate::types::*;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -175,6 +176,9 @@ pub struct StateStore {
     membership_conn: Arc<Mutex<rusqlite::Connection>>,
     /// The cluster in memory, and what changed since it was read.
     memory: Arc<copy::Memory>,
+    /// When each machine joined, of the joins applied since this daemon started. Kept on every
+    /// voter, so that a leader elected right after a join knows of it (`scheduler::liveness`).
+    joins: Arc<ContactTracker>,
     webhook_protocol: Arc<AtomicBool>,
     cron_replay: Arc<AtomicBool>,
     guarded_scale: Arc<AtomicBool>,
@@ -239,6 +243,7 @@ impl StateStore {
             read_conn: Arc::new(Mutex::new(read_conn)),
             membership_conn: Arc::new(Mutex::new(membership_conn)),
             memory,
+            joins: Arc::default(),
             webhook_protocol: Arc::new(AtomicBool::new(webhook_protocol)),
             cron_replay: Arc::new(AtomicBool::new(cron_replay)),
             guarded_scale: Arc::new(AtomicBool::new(guarded_scale)),
@@ -281,6 +286,11 @@ impl StateStore {
                 }
                 let response = apply_one(&tx, entry)?;
                 changes.include(&tx, entry.idx, &entry.entry.command, &response);
+                // Before the commit: no pass sees the machine joined and does not find this.
+                if let Some(machine) = machines::just_joined(&entry.entry.command, &response) {
+                    // Never ahead of this machine's clock, which times the period from here.
+                    self.joins.touch(machine, entry.entry.at.min(now_ms()));
+                }
                 // `include` only logs a read that failed.
                 still_open(&tx)?;
                 out.push(response);
@@ -498,6 +508,7 @@ impl StateStore {
             conn: self.read_conn.clone(),
             membership_conn: self.membership_conn.clone(),
             memory: self.memory.clone(),
+            joins: self.joins.clone(),
             applied: self.applied.subscribe(),
             dispatch: self.dispatch.clone(),
         }
@@ -756,6 +767,8 @@ pub struct StateReader {
     pub(crate) conn: Arc<Mutex<rusqlite::Connection>>,
     membership_conn: Arc<Mutex<rusqlite::Connection>>,
     memory: Arc<copy::Memory>,
+    /// See [`StateStore::joins`].
+    pub(crate) joins: Arc<ContactTracker>,
     applied: watch::Receiver<LogIndex>,
     dispatch: Arc<DispatchWatches>,
 }
