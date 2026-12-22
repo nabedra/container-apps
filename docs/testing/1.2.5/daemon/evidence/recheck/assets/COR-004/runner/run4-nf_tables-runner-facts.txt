@@ -1,0 +1,15 @@
+Ubuntu 26.04.1 LTS, image ubuntu26 20261214.36.1, kernel 7.0.0-1021-aws x86_64, 4 CPUs
+virtualisation: amazon; systemd 259 (259.9-0ubuntu0.1)
+Docker 29.4.2 API 1.54
+wireguard: /lib/modules/7.0.0-1021-aws/kernel/drivers/net/wireguard/wireguard.ko.zst
+br_netfilter: /lib/modules/7.0.0-1021-aws/kernel/net/bridge/br_netfilter.ko.zst
+nf_tables: /lib/modules/7.0.0-1021-aws/kernel/net/netfilter/nf_tables.ko.zst
+none of the three is built in
+wg (enforce)
+/dev/mapper/cow-root  145G   59G   86G  41% /
+no nca before the check
+no program wg on the runner image
+/usr/sbin/nft
+/usr/sbin/ip
+no nca unit or directory before the check
+ 21:44:11 up 5 min,  0 users,  load average: 3.52, 2.22, 0.95
