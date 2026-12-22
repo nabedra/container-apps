@@ -148,6 +148,8 @@ def run(web, url, connect, cafile, local_dir):
     c.requests(answers=[answer(rid, 409)])
     check("a different repeated answer is marked", web.result(rid)["differs"] and web.result(rid)["status"] == 200)
     web.again(rid)
+    check("again: not to a call right after the answer", c.requests() == [])
+    time.sleep(0.6)
     check("again: an answered request is given once more", ids(c.requests()) == [rid] and c.requests() == [])
     batch = web.queue_many(c.label, [{"method": "POST", "path": "/v3/deploy", "body": {"resources": []}},
                                      {"method": "GET", "path": "/v3/info"},
@@ -219,6 +221,33 @@ def run(web, url, connect, cafile, local_dir):
     entry = [e for e in web.calls(since=mark) if e.get("held_ms") is not None]
     check("the cluster drops a held call: logged as client_gone", got[0] == "error" and entry
           and entry[-1].get("client_gone"), (got, entry))
+    web.set(give_running=False)
+    r = web.queue(c.label, "GET", "/v3/info")
+    c.requests()
+    held = []
+    mark = web.mark()["seq"]
+    thread = threading.Thread(target=lambda: held.append(c.call(wait=30000, running=[r])))
+    thread.start()
+    time.sleep(0.3)
+    now = web.calls(since=mark)
+    check("calls() shows a call that is still held", len(now) == 1 and now[0].get("open") and now[0].get("wait") == 30000
+          and "end_t" not in now[0], now)
+    c.requests(answers=[answer(r)])
+    web.again(r)
+    _, seconds = timed(lambda: thread.join(5))
+    check("again: a held call ends for it, without it", held and held[0][2]["requests"] == [] and 0.2 < seconds < 2,
+          (held, seconds))
+    check("again: the next call brings it", ids(c.requests(wait=30000)) == [r])
+    done = web.calls(since=mark)
+    check("an ended call has end_t and is not open", all("end_t" in e and "open" not in e for e in done), done)
+    held = []
+    thread = threading.Thread(target=lambda: held.append(c.call(wait=30000)))
+    thread.start()
+    time.sleep(0.5)
+    web.set(close=True)
+    thread.join(5)
+    check("close ends a held call without an answer", held and held[0][0] == "error", held)
+    web.set(close=False)
     web.set(mode="at_once")
 
     # feed
@@ -311,6 +340,41 @@ def run(web, url, connect, cafile, local_dir):
           web.state()["hits"])
     web.arm("close")
     check("disarm", len(web.disarm()) == 1 and c.call()[:2] == ("answer", 200))
+    late = web.queue(c.label, "GET", "/v3/apps")
+    c.requests()
+    web.arm("too_large")
+    empty = c.call(running=[late])
+    got = c.call(answers=[answer(late)])
+    check("too_large: only a call with answers, 413, not recorded", empty[:2] == ("answer", 200)
+          and got[:2] == ("answer", 413) and not web.result(late)["answered"]
+          and web.state()["hits"][-1]["answers"] == [late], (empty[:2], got[:2]))
+    c.requests(answers=[answer(late)])
+
+    # what a call sets for the link
+    e = FakeCluster(web, "s4-" + suffix, url, connect, cafile)
+    e.checking()
+    e.call(code=False)
+    check("a check call and a refused call set no last_peer", web.state()["links"][e.label]["last_peer"] is None)
+    web.queue(e.label, "GET", "/v3/apps")
+    web.arm("drop_requests", label=e.label)
+    e.call(code=True)
+    dropped = web.state()["links"][e.label]["first_ok_ms"]
+    web.arm("half_response", label=e.label)
+    e.call(code=True)
+    cut = web.state()["links"][e.label]["first_ok_ms"]
+    web.set(e.label, garbage="no")
+    e.call(code=True)
+    unreadable = web.state()["links"][e.label]["first_ok_ms"]
+    web.set(e.label, garbage=None)
+    before_ok = now_ms()
+    e.call(code=True)
+    time.sleep(0.2)
+    link = web.state()["links"][e.label]
+    check("first_ok_ms: not by a dropped, cut or unreadable answer", dropped is None and cut is None
+          and unreadable is None and link["first_ok_ms"] >= before_ok and link["last_peer"], (dropped, cut, unreadable))
+    peer = link["last_peer"]
+    e.call(key=secrets.token_urlsafe(32), code=True)
+    check("another key's call leaves last_peer", web.state()["links"][e.label]["last_peer"] == peer)
 
     # certificates, stop and start
     mark = web.mark()["seq"]
