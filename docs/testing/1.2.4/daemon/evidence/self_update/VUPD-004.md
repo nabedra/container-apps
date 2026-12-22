@@ -43,9 +43,10 @@ Times are seconds after `update.started`.
 - "every deploy succeeds within 10 s": observed true for the call, as `EXPECTED.md` fixed it. In (2)
   12 of the 73 deploys (apps `rolling-1` to `rolling-4`, sent from -8.6 to 56.4) were not Ready when
   the next deploy of the same app replaced them 25 s later. All 38 sent after those were Ready.
-  Whether the 12 would have been Ready within 60 s was not observed. They end where the silent
-  machine is declared lost (67 s), and the control shows the same 12. My inference is that a rollout
-  waits for the old pod on a silent machine; I did not trace it in the code. `VUPD-001`, whose deploy
+  Whether the 12 would have been Ready within 60 s was not observed. The last of them was sent
+  11 s before the silent machine was declared lost (67 s), and the control, where m2 is also silent,
+  has 12 too (`rolling-0` to `rolling-4`). My inference is that a rollout waits for the old pod on a
+  silent machine; I did not trace it in the code. `VUPD-001`, whose deploy
   client this is, also says "its pods become Ready"; this record's own words are "succeeds within
   10 s".
 
@@ -53,7 +54,7 @@ Times are seconds after `update.started`.
 
 | Sentence | Observed |
 | --- | --- |
-| first machine back on A and active within 4 minutes | true: binary back at about 7 s, `update.machine_failed` at 9.1 s; SHA-256 of A, `nca version` 1.2.4, unit active, `active` in `nca machines` |
+| first machine back on A and active within 4 minutes | true: binary back between 7 and 8 s, `update.machine_failed` at 9.1 s; SHA-256 of A, `nca version` 1.2.4, unit active, `active` in `nca machines` |
 | the other 4 never changed binary | true: inode, mtime, size and SHA-256 equal; one binary in every 1 s sample from -61 to 255 s |
 | status `stopped`, names the machine and that the new version did not start | true: "machine 0000000000000002 could not be updated: nca 1.2.5 did not start: it exited 3 times, the last time with status 1; nca 1.2.4 was put back"; its row is `failed` |
 | `update.machine_failed` and `update.stopped` arrived | true, both at 9.1 s, both naming m2 |
