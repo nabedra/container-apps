@@ -102,12 +102,23 @@ impl std::fmt::Debug for LoadedCertificate {
 /// on the first request after it, so an idle route costs nothing). Caddy makes its lookups one at
 /// a time and every request to any route waits for the running one, so the time grows with the
 /// routes: at most about 500 lookups a second up to 250 routes, and [`REFRESH_MAX`] from there.
-fn refresh(routes: usize) -> Duration {
+/// A lookup takes longer the more pods it answers, so a route of more than [`MANY_PODS`] has
+/// [`REFRESH_MAX`] too.
+fn refresh(routes: usize, most_pods: usize) -> Duration {
+    if most_pods > MANY_PODS {
+        return REFRESH_MAX;
+    }
     Duration::from_millis(2 * routes as u64).clamp(REFRESH_MIN, REFRESH_MAX)
 }
+const MANY_PODS: usize = 250;
 const REFRESH_MIN: Duration = Duration::from_millis(50);
 /// Also what every config had before 1.2.5.
 const REFRESH_MAX: Duration = Duration::from_millis(500);
+/// The pods that fit one DNS answer over UDP, which every config before 1.2.5 asked for: the
+/// others got no request.
+const UDP_PODS: usize = 74;
+/// The pods that fit one answer over TCP (64 KiB).
+const TCP_PODS: usize = 4_093;
 /// How often CoreDNS checks the hosts file for a change (`hosts` plugin `reload`; a stat).
 const RESOLVER_RELOAD: Duration = Duration::from_millis(100);
 /// Added to [`refresh`] for a lookup Caddy had in flight when the resolver changed its answer.
@@ -163,8 +174,10 @@ struct Lookups {
     changed: bool,
     /// When the last lookup made before the resolver answered the current file is out of use.
     settled: Instant,
-    /// The config found at the start of this process, while it is the one of the routes but for
-    /// its refresh time: posting it again would stop the proxy's servers for nothing.
+    /// The number of routes in it.
+    routes: usize,
+    /// The config found at the start of this process, while it is what [`render`] makes of the
+    /// routes: posting it again would stop the proxy's servers for nothing.
     found: Option<Value>,
     asked: bool,
 }
@@ -198,6 +211,7 @@ impl Caddy {
             hosts: Default::default(),
             lookups: std::sync::Mutex::new(Lookups {
                 refresh: REFRESH_MAX,
+                routes: 0,
                 changed: false,
                 // A change the previous process made just before it ended counts as well.
                 settled: Instant::now() + REFRESH_MAX + REFRESH_MARGIN,
@@ -238,9 +252,16 @@ impl Caddy {
         Ok(())
     }
 
-    /// The config to post for `routes`, given what [`render`] makes of them, and its refresh
-    /// time. A config an earlier version left in Caddy stays until the routes change.
-    async fn config(&self, routes: usize, mut config: Value) -> (Value, Duration) {
+    /// The config to post for `routes` routes of at most `most_pods` pods each, given what
+    /// [`render`] makes of them, and its refresh time. A change of pods does not change it, but
+    /// for a route that outgrows [`MANY_PODS`]. A config an earlier version left in Caddy stays
+    /// until the routes change or one outgrows [`UDP_PODS`].
+    async fn config(
+        &self,
+        routes: usize,
+        most_pods: usize,
+        mut config: Value,
+    ) -> (Value, Duration) {
         if !self.lookups().asked {
             let found = match self.admin(hyper::Request::get("/config/"), vec![]).await {
                 Ok(body) => serde_json::from_slice::<Value>(&body).ok(),
@@ -251,12 +272,17 @@ impl Caddy {
             lookups.found = found;
         }
         let mut lookups = self.lookups();
-        if lookups.found.as_ref() == Some(&config) {
+        if most_pods <= UDP_PODS && lookups.found.as_ref() == Some(&config) {
             return (config, REFRESH_MAX);
         }
         lookups.found = None;
-        let refresh = refresh(routes);
-        set_refresh(&mut config, refresh);
+        let mut refresh = refresh(routes, most_pods);
+        if lookups.routes == routes {
+            // Not back down when pods leave: that would be another change of the config.
+            refresh = refresh.max(lookups.refresh);
+        }
+        lookups.routes = routes;
+        set_lookups(&mut config, refresh, self.resolver_addr());
         (config, refresh)
     }
 
@@ -892,16 +918,22 @@ fn upstream_proxy(r: &ResolvedRoute, resolver: SocketAddr, load_balancing: Value
     })
 }
 
-/// Gives every [`upstream_proxy`] of a config another refresh time.
-fn set_refresh(config: &mut Value, refresh: Duration) {
+/// Makes every [`upstream_proxy`] of a config look its pods up every `refresh`, over TCP: an
+/// answer over UDP is cut after [`UDP_PODS`].
+fn set_lookups(config: &mut Value, refresh: Duration, resolver: SocketAddr) {
     match config {
         Value::Object(fields) => {
             if let Some(source) = fields.get_mut("dynamic_upstreams") {
                 source["refresh"] = json!(format!("{}ms", refresh.as_millis()));
+                source["resolver"]["addresses"] = json!([format!("tcp/{resolver}")]);
             }
-            fields.values_mut().for_each(|v| set_refresh(v, refresh));
+            fields
+                .values_mut()
+                .for_each(|v| set_lookups(v, refresh, resolver));
         }
-        Value::Array(items) => items.iter_mut().for_each(|v| set_refresh(v, refresh)),
+        Value::Array(items) => items
+            .iter_mut()
+            .for_each(|v| set_lookups(v, refresh, resolver)),
         _ => {}
     }
 }
@@ -1014,8 +1046,8 @@ fn wake_route(
 /// The Caddy JSON config for `routes` (`https`: `true` ACME, `false` HTTP only, `"internal"`
 /// Caddy's local CA), with the resolver and the wake listener on their default addresses. It
 /// depends on the routes and their ports, never on which pods are ready: those are in the
-/// resolver's hosts file. The refresh time is the one before 1.2.5; [`Caddy`] posts the config
-/// with the one for its number of routes ([`refresh`]).
+/// resolver's hosts file. The lookups are the ones before 1.2.5; [`Caddy`] posts the config
+/// with those of [`set_lookups`].
 pub fn render(routes: &[ResolvedRoute]) -> serde_json::Value {
     render_with_certificates(routes, &[])
 }
@@ -1329,7 +1361,11 @@ impl Proxy for Caddy {
             self.cfg.wake_listen,
             &written,
         );
-        let (config, refresh) = self.config(routes.len(), config).await;
+        let most_pods = routes.iter().map(|r| r.upstreams.len()).max().unwrap_or(0);
+        if most_pods > TCP_PODS {
+            tracing::warn!("a route has {most_pods} ready pods; the proxy uses {TCP_PODS} of them");
+        }
+        let (config, refresh) = self.config(routes.len(), most_pods, config).await;
         self.post_config(serde_json::to_vec(&config)?, routes.len())
             .await?;
         {
