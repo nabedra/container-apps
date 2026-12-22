@@ -1,0 +1,283 @@
+{
+ "scenario": "d",
+ "killed_machine": "m2",
+ "mover": "m2",
+ "first_leader": "m1",
+ "start_wall": 1797942094.39,
+ "kill_after_start_s": 24.451,
+ "uptime_start": " 12:21:21 up 2 days, 13:04,  1 user,  load average: 2.35, 3.88, 7.75 (waited 0s for load)",
+ "uptime_end": " 12:23:30 up 2 days, 13:06,  1 user,  load average: 0.83, 2.75, 6.82",
+ "shas": {
+  "A": "a7b4a428e6ee07f62f436e0ca6b051216f1f01d0cb4b9647c673f564fe204062",
+  "B": "3b42e311837ad9ae66e322b1a1d8dfbb76001470a72a8be2f0431067584610e3"
+ },
+ "kill_landed": "new process was 0.230 s old, running the installed file: yes, pending.json at the kill: yes",
+ "kill_on_its_point": true,
+ "events": {
+  "started": 1,
+  "finished": 1,
+  "machine_updated": {
+   "m1": 1,
+   "m2": 1,
+   "m3": 1,
+   "m4": 1
+  },
+  "machine_updated_total": 4,
+  "machine_failed": [],
+  "stopped": [],
+  "log": [
+   [
+    "update.available",
+    null,
+    0.743
+   ],
+   [
+    "update.started",
+    null,
+    0.743
+   ],
+   [
+    "update.machine_updated",
+    "m2",
+    26.851
+   ],
+   [
+    "update.machine_updated",
+    "m3",
+    50.513
+   ],
+   [
+    "update.machine_updated",
+    "m1",
+    76.46
+   ],
+   [
+    "update.machine_updated",
+    "m4",
+    100.595
+   ],
+   [
+    "update.finished",
+    null,
+    100.595
+   ]
+  ]
+ },
+ "installed_binary": {
+  "at_the_points": {
+   "after_kill_installed_sha": "B",
+   "back_installed_sha": "B",
+   "end_m1": "B",
+   "end_m2": "B",
+   "end_m3": "B",
+   "end_m4": "B"
+  },
+  "not_A_or_B": {},
+  "sampler": {
+   "m1": [
+    {
+     "after_start_s": -12.959,
+     "bytes": 43990496,
+     "sha": "plain A"
+    },
+    {
+     "after_start_s": 75.63,
+     "bytes": 44021808,
+     "sha": "B"
+    }
+   ],
+   "m2": [
+    {
+     "after_start_s": -12.871,
+     "bytes": 43990496,
+     "sha": "plain A"
+    },
+    {
+     "after_start_s": 24.319,
+     "bytes": 44021808,
+     "sha": "B"
+    }
+   ],
+   "m3": [
+    {
+     "after_start_s": -12.801,
+     "bytes": 43990496,
+     "sha": "plain A"
+    },
+    {
+     "after_start_s": 50.183,
+     "bytes": 44021808,
+     "sha": "B"
+    }
+   ],
+   "m4": [
+    {
+     "after_start_s": -12.722,
+     "bytes": 43990496,
+     "sha": "plain A"
+    },
+    {
+     "after_start_s": 100.229,
+     "bytes": 44021808,
+     "sha": "B"
+    }
+   ]
+  },
+  "sampler_contents_not_A_or_B": {}
+ },
+ "back": {
+  "new_process_after_kill_s": 2.046,
+  "controller_answered_after_kill_s": 2.398,
+  "which_line": "controller-answered message",
+  "first_active_poll_after_it_s": 2.727,
+  "active_again_s": 2.727,
+  "after_docker_start_s": null,
+  "came_back_with": "B",
+  "running": "B",
+  "version_rc": "0",
+  "version": "nca 1.2.5 (admin API v3)",
+  "machine_states_seen": [
+   [
+    -11.822,
+    "active"
+   ]
+  ],
+  "journal_after_kill": [
+   "2026-12-22T12:22:00.940708+00:00 m2 nca[4656]: 2026-12-22T12:22:00.940611Z  INFO nabedra_container_apps::v2: accepting peers of the versions of the update versions=[\"1.2.4\", \"1.2.5\"]",
+   "2026-12-22T12:22:00.958184+00:00 m2 nca[4656]: 2026-12-22T12:22:00.958042Z  INFO openraft::engine::engine_impl: startup begin: state: RaftState { vote: Leased { data: Vote { leader_id: LeaderId { term: 2, node_id: 1 }, c",
+   "2026-12-22T12:22:00.992767+00:00 m2 nca[4656]: 2026-12-22T12:22:00.992706Z  INFO nabedra_container_apps: daemon started machine=0000000000000002",
+   "2026-12-22T12:22:00.992767+00:00 m2 nca[4656]: 2026-12-22T12:22:00.992757Z  INFO nabedra_container_apps::cli: nca daemon started",
+   "2026-12-22T12:22:01.239048+00:00 m2 nca[4656]: 2026-12-22T12:22:01.238979Z  INFO nabedra_container_apps::update::machine: this machine runs the new version from=1.2.4 to=\"1.2.5\"",
+   "2026-12-22T12:23:15.831611+00:00 m2 nca[4656]: 2026-12-22T12:23:15.831537Z  INFO nabedra_container_apps::v2: accepting peers of the versions of the update versions=[]"
+  ]
+ },
+ "requests": {
+  "sent": 1282,
+  "ok": 1282,
+  "failed": 0,
+  "failures": {},
+  "max_ms": 12.1,
+  "p99_ms": 6.2,
+  "longest_gap_between_successes_s": 0.1,
+  "failed_after_start_s": [],
+  "largest_gap_between_sends_s": 0.1,
+  "sent_from_to_after_start_s": [
+   -12.132,
+   115.968
+  ]
+ },
+ "pods": [
+  "{\"app\": \"web\", \"pod\": \"web:0:50\", \"slot\": 0, \"machine_id\": \"0000000000000001\", \"ready\": true, \"state\": \"ready\", \"addresses\": [\"100.64.0.2\"]}",
+  "{\"app\": \"web\", \"pod\": \"web:1:50\", \"slot\": 1, \"machine_id\": \"0000000000000002\", \"ready\": true, \"state\": \"ready\", \"addresses\": [\"100.64.1.2\"]}"
+ ],
+ "machines_order": {
+  "first_updating_after_start_s": {
+   "m2": 1.178,
+   "m3": 27.178,
+   "m1": 52.178,
+   "m4": 77.178
+  },
+  "first_on_B_after_start_s": {
+   "m2": 27.178,
+   "m3": 51.178,
+   "m1": 77.178,
+   "m4": 101.178
+  }
+ },
+ "all_4_on_B_after_start_s": 101.178,
+ "end_status": {
+  "state": "idle",
+  "target": null,
+  "version": "1.2.5",
+  "reason": null,
+  "machines": {
+   "m1": [
+    "1.2.5",
+    "updated"
+   ],
+   "m2": [
+    "1.2.5",
+    "updated"
+   ],
+   "m3": [
+    "1.2.5",
+    "updated"
+   ],
+   "m4": [
+    "1.2.5",
+    "updated"
+   ]
+  }
+ },
+ "downloads": {
+  "m1": [
+   {
+    "end_after_start_s": 75.073,
+    "bytes": 44021808,
+    "complete": true,
+    "seconds": 22.011
+   }
+  ],
+  "m2": [
+   {
+    "end_after_start_s": 23.822,
+    "bytes": 44021808,
+    "complete": true,
+    "seconds": 22.011
+   }
+  ],
+  "m3": [
+   {
+    "end_after_start_s": 49.67,
+    "bytes": 44021808,
+    "complete": true,
+    "seconds": 22.011
+   }
+  ],
+  "m4": [
+   {
+    "end_after_start_s": 99.779,
+    "bytes": 44021808,
+    "complete": true,
+    "seconds": 22.011
+   }
+  ]
+ },
+ "daemon_starts_after_start": {
+  "m1": 1,
+  "m2": 2,
+  "m3": 1,
+  "m4": 1
+ },
+ "polls": {
+  "sent": 128,
+  "failed": 0
+ },
+ "missing_records": [],
+ "rejoined": {
+  "killed_machine_daemon_runs": "B",
+  "end_daemons_run": {
+   "m1": "B",
+   "m2": "B",
+   "m3": "B",
+   "m4": "B"
+  },
+  "killed_machine_last_poll": {
+   "role": "controller",
+   "raft_role": "leader",
+   "state": "active",
+   "daemon_version": "1.2.5"
+  }
+ },
+ "downloaded_again_after_whole": {},
+ "sentences": {
+  "1_one_complete_binary": true,
+  "2_nca_version_runs": true,
+  "3_active_within_120s": true,
+  "4_all_on_B_within_600s": true,
+  "5_idle_no_target": true,
+  "6_events": true,
+  "7_no_failed_request": true,
+  "9_runs_A_or_B_and_rejoined": true
+ }
+}

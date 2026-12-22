@@ -3,8 +3,8 @@
 #
 #   run.sh a|b|c|d|e|f|control
 #
-# Needs ~/nca127/rel/upd (A, release-B) and, for b, c and control, the builds of build.sh in
-# ~/nca127/rel/t-u5. Raw results go to ~/nca127/t-u5/.run/results/<scenario>/. It records;
+# Needs ~/nca127/rel/t-u5b (A, release-A, release-B, REF) and, for b, c and control, the builds of
+# build.sh there. Raw results go to <clone>/.run/results/<scenario>/. It records;
 # analyze.py reads the records. After the kill it makes only read calls.
 set -uo pipefail
 export FIX_PREFIX=${FIX_PREFIX:-nca-u5} FIX_SUBNET=${FIX_SUBNET:-172.31.205}
@@ -13,8 +13,9 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 ROOT=$(cd "$HERE/../../../../../.." && pwd)
 S=$ROOT/docs/testing/1.2.4/daemon/helpers/shared
 W=$HOME/nca127/live-$FIX_PREFIX
-UPD=$HOME/nca127/rel/upd
-MINE=$HOME/nca127/rel/t-u5
+UPD=$HOME/nca127/rel/t-u5b
+export FIX_UPD=$UPD
+MINE=$HOME/nca127/rel/t-u5b
 R=$ROOT/.run/results/$sc
 E=()
 for i in 1 2 3; do E+=(--endpoint "https://$FIX_SUBNET.1$i:7400"); done

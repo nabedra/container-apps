@@ -182,11 +182,24 @@ impl HostNet for LinuxNet {
             let _ = run("ip", &remove, None).await;
             let add = argv(&["link", "add", "dev", WG_PROBE_DEVICE, "type", "wireguard"]);
             let added = run("ip", &add, None).await;
+            let keyed = if added.is_ok() && has("wg") {
+                overlay::probe_identity(WG_PROBE_DEVICE).await
+            } else {
+                Ok(())
+            };
             let _ = run("ip", &remove, None).await;
             if let Err(e) = added {
                 return Err(Error::unavailable(format!(
                     "the kernel has no WireGuard support ({}): use a kernel with WireGuard \
                      built in or as the module wireguard (Linux 5.6 or newer)",
+                    first_line(&e.message)
+                )));
+            }
+            if let Err(e) = keyed {
+                return Err(Error::unavailable(format!(
+                    "the program wg cannot set a WireGuard key on this host ({}): if a \
+                     security profile (AppArmor, SELinux) confines wg, let it read a key from \
+                     its standard input",
                     first_line(&e.message)
                 )));
             }
@@ -922,17 +935,24 @@ pub(crate) async fn run(program: &str, args: &[String], stdin: Option<&[u8]>) ->
         let mut child = cmd
             .spawn()
             .map_err(|e| Error::unavailable(format!("{program}: cannot start: {e}")))?;
+        let mut written = Ok(());
         if let (Some(input), Some(mut pipe)) = (stdin, child.stdin.take()) {
-            pipe.write_all(input)
-                .await
-                .map_err(|e| Error::unavailable(format!("{program}: stdin: {e}")))?;
+            written = pipe.write_all(input).await;
             pipe.shutdown().await.ok();
             drop(pipe);
         }
-        child
+        let out = child
             .wait_with_output()
             .await
-            .map_err(|e| Error::unavailable(format!("{program}: {e}")))
+            .map_err(|e| Error::unavailable(format!("{program}: {e}")))?;
+        // A program that failed before it read its input says why on stderr: that counts,
+        // not the broken pipe.
+        match written {
+            Err(e) if out.status.success() => {
+                Err(Error::unavailable(format!("{program}: stdin: {e}")))
+            }
+            _ => Ok(out),
+        }
     };
     let out = tokio::time::timeout(COMMAND_TIMEOUT, fut)
         .await
