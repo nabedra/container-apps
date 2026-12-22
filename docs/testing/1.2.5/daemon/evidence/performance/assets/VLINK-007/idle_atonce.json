@@ -1,0 +1,293 @@
+{
+ "gate": {
+  "forced": true,
+  "waited_s": 902,
+  "load1": 11.68,
+  "compile_jobs": [],
+  "uptime": "14:52:06 up 2 days, 15:35,  2 users,  load average: 11.68, 12.22, 14.47",
+  "docker_ps": [
+   "nca-bl-cor211-registry",
+   "nca-bl-cor211-client",
+   "nca-bl-cor211-m3",
+   "nca-bl-cor211-m2",
+   "nca-bl-cor211-m1",
+   "nca-bl-cor107-registry",
+   "nca-bl-cor107-client",
+   "nca-bl-cor107-m5",
+   "nca-bl-cor107-m4",
+   "nca-bl-cor107-m3",
+   "nca-bl-cor107-m2",
+   "nca-bl-cor107-m1",
+   "nca-bl-con013-registry",
+   "nca-bl-con013-client",
+   "nca-bl-con013-m6",
+   "nca-bl-con013-m5",
+   "nca-bl-con013-m4",
+   "nca-bl-con013-m3",
+   "nca-bl-con013-m2",
+   "nca-bl-con013-m1",
+   "nca-l7-m3",
+   "nca-l7-m2",
+   "nca-l7-m1",
+   "nca-l7-registry",
+   "nca-l7-client",
+   "nca-l7-web",
+   "nca-l7-fw",
+   "nca-pn-jammy",
+   "nca-pd-m3",
+   "nca-pd-m2",
+   "nca-pd-m1",
+   "nca-pd-registry",
+   "nca-pd-client",
+   "nca-pd-web",
+   "nca-pd-fw",
+   "nca-ps-m1",
+   "nca-bl-fixroll-registry",
+   "nca-bl-fixroll-client",
+   "nca-bl-fixroll-m4",
+   "nca-bl-fixroll-m2",
+   "nca-bl-fixroll-m1",
+   "buildx_buildkit_nabedra-meter-arm-verify0"
+  ],
+  "t_ms": 1797951126428
+ },
+ "before": {
+  "links": {
+   "items": [
+    {
+     "id": "link_5812c4594163",
+     "url": "https://platform.test/link",
+     "name": "acme-prod",
+     "scope": "admin",
+     "state": "connected",
+     "reason": null,
+     "last_answer_at": 1797951087475,
+     "created_at": 1797948981209
+    }
+   ],
+   "next_page_token": null
+  },
+  "leader_id": "0000000000000003",
+  "term": null,
+  "violations": [],
+  "hits": [],
+  "switches": {
+   "mode": "at_once",
+   "hold_max_ms": 30000,
+   "status": null,
+   "refuse_code": false,
+   "refuse_key": false,
+   "close": false,
+   "stall_ms": 0,
+   "check_delay_ms": 0,
+   "max_call_bytes": null,
+   "pad_bytes": 0,
+   "garbage": null,
+   "name": "acme-prod",
+   "extra": null,
+   "clock_offset_ms": 0,
+   "give_running": false
+  },
+  "inflight": 0
+ },
+ "mark": {
+  "seq": 1283,
+  "t": 1797951126443,
+  "mono_ms": 228928762.6
+ },
+ "window_from_ms": 1797951126443,
+ "window_to_ms": 1797951426443,
+ "open_at_mark": [],
+ "samples": [
+  {
+   "t_ms": 1797951126444,
+   "load1": 11.68,
+   "compile": 0
+  },
+  {
+   "t_ms": 1797951136507,
+   "load1": 10.98,
+   "compile": 0
+  },
+  {
+   "t_ms": 1797951146576,
+   "load1": 13.7,
+   "compile": 0
+  },
+  {
+   "t_ms": 1797951156627,
+   "load1": 14.43,
+   "compile": 0
+  },
+  {
+   "t_ms": 1797951166719,
+   "load1": 13.16,
+   "compile": 0
+  },
+  {
+   "t_ms": 1797951176770,
+   "load1": 18.06,
+   "compile": 0
+  },
+  {
+   "t_ms": 1797951186860,
+   "load1": 21.67,
+   "compile": 0
+  },
+  {
+   "t_ms": 1797951196946,
+   "load1": 19.5,
+   "compile": 0
+  },
+  {
+   "t_ms": 1797951206998,
+   "load1": 18.42,
+   "compile": 0
+  },
+  {
+   "t_ms": 1797951217056,
+   "load1": 17.96,
+   "compile": 0
+  },
+  {
+   "t_ms": 1797951227109,
+   "load1": 17.38,
+   "compile": 0
+  },
+  {
+   "t_ms": 1797951237175,
+   "load1": 16.22,
+   "compile": 0
+  },
+  {
+   "t_ms": 1797951247223,
+   "load1": 15.34,
+   "compile": 0
+  },
+  {
+   "t_ms": 1797951257278,
+   "load1": 13.94,
+   "compile": 0
+  },
+  {
+   "t_ms": 1797951267357,
+   "load1": 13.39,
+   "compile": 0
+  },
+  {
+   "t_ms": 1797951277410,
+   "load1": 13.91,
+   "compile": 0
+  },
+  {
+   "t_ms": 1797951287463,
+   "load1": 12.6,
+   "compile": 0
+  },
+  {
+   "t_ms": 1797951297512,
+   "load1": 16.93,
+   "compile": 0
+  },
+  {
+   "t_ms": 1797951307589,
+   "load1": 16.26,
+   "compile": 0
+  },
+  {
+   "t_ms": 1797951317648,
+   "load1": 15.23,
+   "compile": 0
+  },
+  {
+   "t_ms": 1797951327732,
+   "load1": 13.33,
+   "compile": 0
+  },
+  {
+   "t_ms": 1797951337785,
+   "load1": 12.51,
+   "compile": 0
+  },
+  {
+   "t_ms": 1797951347842,
+   "load1": 11.88,
+   "compile": 0
+  },
+  {
+   "t_ms": 1797951357893,
+   "load1": 11.89,
+   "compile": 0
+  },
+  {
+   "t_ms": 1797951367977,
+   "load1": 11.63,
+   "compile": 0
+  },
+  {
+   "t_ms": 1797951378032,
+   "load1": 11.67,
+   "compile": 0
+  },
+  {
+   "t_ms": 1797951388086,
+   "load1": 10.28,
+   "compile": 0
+  },
+  {
+   "t_ms": 1797951398131,
+   "load1": 15.62,
+   "compile": 0
+  },
+  {
+   "t_ms": 1797951408190,
+   "load1": 15.31,
+   "compile": 0
+  },
+  {
+   "t_ms": 1797951418232,
+   "load1": 19.2,
+   "compile": 0
+  }
+ ],
+ "uptime_end": "14:57:07 up 2 days, 15:40,  2 users,  load average: 18.83, 14.82, 14.95",
+ "after": {
+  "links": {
+   "items": [
+    {
+     "id": "link_5812c4594163",
+     "url": "https://platform.test/link",
+     "name": "acme-prod",
+     "scope": "admin",
+     "state": "connected",
+     "reason": null,
+     "last_answer_at": 1797951387650,
+     "created_at": 1797948981209
+    }
+   ],
+   "next_page_token": null
+  },
+  "leader_id": "0000000000000003",
+  "term": null,
+  "violations": [],
+  "hits": [],
+  "switches": {
+   "mode": "at_once",
+   "hold_max_ms": 30000,
+   "status": null,
+   "refuse_code": false,
+   "refuse_key": false,
+   "close": false,
+   "stall_ms": 0,
+   "check_delay_ms": 0,
+   "max_call_bytes": null,
+   "pad_bytes": 0,
+   "garbage": null,
+   "name": "acme-prod",
+   "extra": null,
+   "clock_offset_ms": 0,
+   "give_running": false
+  },
+  "inflight": 0
+ }
+}

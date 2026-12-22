@@ -496,7 +496,7 @@ fn pass<'s>(
     // (G06). Ties keep app, pod order.
     let mut pods: Vec<((usize, bool), &PodModel<'_>)> = model
         .all_pods()
-        .filter(|p| p.replicas > 0)
+        .filter(|p| model.waits(p))
         .map(|p| {
             let admitted = index.slots.iter().filter(|s| s.admits(p)).count();
             let shared = p.placement.isolation == Isolation::Shared;
@@ -700,6 +700,9 @@ pub fn lacks_room_reason(request: &Quantity, architectures: &[String]) -> String
 /// The same pass as [`schedule`], dry: every image counts as resolved.
 pub fn pending_for_room(snap: &ClusterSnapshot) -> Vec<PendingForRoom> {
     let model = Model::build(snap);
+    if !model.all_pods().any(|p| model.waits(p)) {
+        return Vec::new();
+    }
     let mut index = Index::build(snap, &model, MachineRecord::eligible);
     let result = pass(snap, &model, &mut index, None, &|| false);
     result
@@ -1154,7 +1157,7 @@ fn digests(
     }
     for p in model.all_pods() {
         let (app, pod) = (p.app, p.pod.name.as_str());
-        if !(0..p.replicas).any(|n| model.needs_alloc(&InstanceId::new(app, pod, n))) {
+        if !model.waits(p) {
             continue;
         }
         let key = (app.to_string(), pod.to_string(), p.generation);
@@ -1172,7 +1175,10 @@ fn digests(
 
 /// Leader task wrapping [`schedule`].
 #[derive(Default)]
-pub struct SchedulerTask;
+pub struct SchedulerTask {
+    /// Nothing to place.
+    quiet: crate::state::Quiet,
+}
 
 #[async_trait]
 impl LeaderTask for SchedulerTask {
@@ -1191,19 +1197,29 @@ impl LeaderTask for SchedulerTask {
     }
     async fn tick(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
         let state = ctx.state.clone();
-        let commands = placement_work(move || -> crate::Result<Vec<Command>> {
+        let quiet = self.quiet.clone();
+        let pass = placement_work(move || -> crate::Result<_> {
+            let snap = state.snapshot()?;
+            if quiet.covers(&snap) {
+                return Ok(None);
+            }
             // Halted rollouts: what a drain moves for them (`Model::alloc_generation`). A
             // rollout that halts after this read is re-checked by `apply(Allocate)`.
             let failed = state.failed_rollouts()?;
-            let snap = state.snapshot()?;
             let model = Model::build(&snap).with_failed_rollouts(failed);
-            let digests = digests(&state, &snap, &model)?;
-            Ok(schedule_with(&snap, &model, &digests, &|| {
-                state.knows_rollout_commands()
-            }))
-        })
-        .await??;
+            let commands = if model.all_pods().any(|p| model.waits(p)) {
+                let digests = digests(&state, &snap, &model)?;
+                schedule_with(&snap, &model, &digests, &|| state.knows_rollout_commands())
+            } else {
+                Vec::new()
+            };
+            Ok(Some((snap, commands)))
+        });
+        let Some((snap, commands)) = pass.await?? else {
+            return Ok(());
+        };
         if commands.is_empty() {
+            self.quiet.note(&snap);
             return Ok(());
         }
         let results = ctx.propose_each(commands.clone()).await;

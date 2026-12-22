@@ -1,0 +1,710 @@
+//! The cluster in memory: one copy of what the leader's tasks decide on, brought up to date
+//! with the rows each committed batch changed, so a pass costs what changed, not what exists.
+//!
+//! No writer has to remember it. SQLite reports every row the writing connection inserts,
+//! updates or deletes ([`Memory::watch`]), before the transaction commits. The next reader
+//! reads those rows again, by the keys they had and the keys they have now, and shares the
+//! result. A node nobody asks for a snapshot (a follower) keeps no copy.
+//!
+//! `state.db` stays the truth. A reader takes the changes of finished commits, opens a read
+//! transaction, and also reads again the rows of a commit that is still under way, which it
+//! leaves noted for the next reader. So the copy is exactly the state its transaction saw.
+//! Debug builds and the `integration-faults` feature compare it with a full read every time
+//! the applied index moved ([`Copy::check`]).
+
+use super::rollout::RolloutInputs;
+use super::rows::Rows;
+use super::{ClusterSnapshot, StateReader, db, quota, read, rollout, volumes_v2};
+use crate::types::*;
+use crate::{Error, Result};
+use rusqlite::hooks::Action;
+use rusqlite::{Connection, OptionalExtension};
+use std::cmp::Ordering;
+use std::collections::{BTreeSet, HashMap, HashSet};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant};
+
+/// Whether this build compares the copy with a full read of the database.
+const CHECKED: bool = cfg!(any(debug_assertions, feature = "integration-faults"));
+
+/// More noted rows than this and the copy is dropped: reading everything again costs no more,
+/// and a node that stopped leading gives the memory back.
+const MAX_NOTED: usize = 32_768;
+
+/// Separates the parts of a row's key in [`SOURCES`]. No name holds a control character.
+const SEP: char = '\u{1}';
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+enum Table {
+    Resource,
+    Allocation,
+    Limits,
+    Detail,
+    TrafficHold,
+    AppDecl,
+    Decl,
+    Machine,
+    VolumeHome,
+    Volume,
+    ScaleClock,
+    CronState,
+    Occurrence,
+    Run,
+    RunState,
+    RunPlacement,
+    Identity,
+    Handler,
+    Quota,
+    RolloutState,
+}
+
+struct Source {
+    table: Table,
+    name: &'static str,
+    /// The key of a row, in SQL. `None`: the table is small and read whole when it changes.
+    key: Option<&'static str>,
+    /// The rows the copy depends on when it is built. Their keys are remembered, so a row that
+    /// changes or goes away also touches what it was. `None`: no key is remembered, because
+    /// the rows are written with `INSERT OR REPLACE`, which removes a row without a report.
+    rows: Option<&'static str>,
+}
+
+const fn source(table: Table, name: &'static str, key: &'static str) -> Source {
+    Source {
+        table,
+        name,
+        key: Some(key),
+        rows: Some(""),
+    }
+}
+
+const fn replaced(table: Table, name: &'static str, key: &'static str) -> Source {
+    Source {
+        rows: None,
+        ..source(table, name, key)
+    }
+}
+
+const fn whole(table: Table, name: &'static str) -> Source {
+    Source {
+        table,
+        name,
+        key: None,
+        rows: None,
+    }
+}
+
+const ACTIVE_RUN: &str = "WHERE id IN (SELECT id FROM run WHERE done = 0)";
+
+/// Every table the copy is made of, in the order of [`Table`].
+const SOURCES: [Source; 20] = [
+    source(
+        Table::Resource,
+        "resource",
+        "kind || char(1) || app || char(1) || name",
+    ),
+    source(Table::Allocation, "allocation", "instance"),
+    replaced(Table::Limits, "allocation_limits", "instance"),
+    replaced(Table::Detail, "pod_detail", "instance"),
+    source(Table::TrafficHold, "rollout_traffic_hold", "instance"),
+    source(Table::AppDecl, "app_decl", "app"),
+    source(Table::Decl, "decl", quota::DECL_KEY),
+    source(Table::Machine, "machine", "id"),
+    source(Table::VolumeHome, "volume_home", "instance"),
+    replaced(Table::Volume, "volume_v2", "app"),
+    source(
+        Table::ScaleClock,
+        "pod_scale_clock",
+        "app || char(1) || pod",
+    ),
+    source(Table::CronState, "cron_state", "cron"),
+    Source {
+        rows: Some(
+            "WHERE (cron, scheduled_at) IN
+               (SELECT cron, MAX(scheduled_at) FROM cron_occurrence GROUP BY cron)",
+        ),
+        ..source(Table::Occurrence, "cron_occurrence", "cron")
+    },
+    Source {
+        rows: Some("WHERE done = 0"),
+        ..source(Table::Run, "run", "id")
+    },
+    Source {
+        rows: Some(ACTIVE_RUN),
+        ..source(Table::RunState, "job_run", "id")
+    },
+    Source {
+        rows: Some(ACTIVE_RUN),
+        ..source(Table::RunPlacement, "job_attempt", "id")
+    },
+    whole(Table::Identity, "machine_identity"),
+    whole(Table::Handler, "handler"),
+    whole(Table::Quota, "quota"),
+    whole(Table::RolloutState, "rollout_state"),
+];
+
+const _: () = {
+    let mut n = 0;
+    while n < SOURCES.len() {
+        assert!(SOURCES[n].table as usize == n);
+        n += 1;
+    }
+};
+
+// ───────────────────────────── what changed ─────────────────────────────
+
+/// Changed rows, by table and rowid.
+struct Noted {
+    /// Too many to name, or no copy exists: everything is read again.
+    all: bool,
+    rows: HashSet<(Table, i64)>,
+}
+
+impl Noted {
+    fn everything() -> Noted {
+        Noted {
+            all: true,
+            rows: HashSet::new(),
+        }
+    }
+
+    fn nothing() -> Noted {
+        Noted {
+            all: false,
+            rows: HashSet::new(),
+        }
+    }
+
+    fn is_empty(&self) -> bool {
+        !self.all && self.rows.is_empty()
+    }
+
+    fn add(&mut self, rows: impl IntoIterator<Item = (Table, i64)>) {
+        if self.all {
+            return;
+        }
+        self.rows.extend(rows);
+        if self.rows.len() > MAX_NOTED {
+            *self = Noted::everything();
+        }
+    }
+
+    fn merge(&mut self, other: &Noted) {
+        if other.all {
+            *self = Noted::everything();
+        } else {
+            self.add(other.rows.iter().copied());
+        }
+    }
+}
+
+struct Log {
+    /// Changes of commits that finished: every read transaction opened from now on sees them.
+    finished: Noted,
+    /// Changes since. Their transaction may commit at any moment, or never.
+    under_way: Noted,
+    /// A protocol flag may have been set ([`super::StateStore::publish`]).
+    flags: bool,
+}
+
+/// The copy and what changed since it was last brought up to date: one per open `state.db`.
+pub(super) struct Memory {
+    log: Mutex<Log>,
+    kept: Mutex<Kept>,
+}
+
+struct Kept {
+    copy: Option<Copy>,
+    /// Goes up every time the content of the copy changes.
+    content: u64,
+}
+
+fn held<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+impl Memory {
+    /// Notes every change `conn` makes from now on. `conn` is the only connection that commits.
+    ///
+    /// SQLite reports foreign-key cascades too. It does not report a `DELETE` without `WHERE`,
+    /// which happens to a table of [`SOURCES`] only when a snapshot is installed
+    /// ([`Memory::replaced`]), nor the row an `INSERT OR REPLACE` removes ([`Source::rows`]).
+    pub(super) fn watch(conn: &mut Connection) -> Result<Arc<Memory>> {
+        let memory = Arc::new(Memory {
+            log: Mutex::new(Log {
+                finished: Noted::everything(),
+                under_way: Noted::nothing(),
+                flags: false,
+            }),
+            kept: Mutex::new(Kept {
+                copy: None,
+                content: 0,
+            }),
+        });
+        let noted = memory.clone();
+        conn.update_hook(Some(
+            move |action: Action, _db: &str, table: &str, row: i64| {
+                if let Some(s) = SOURCES.iter().find(|s| s.name == table) {
+                    held(&noted.log).under_way.add([(s.table, row)]);
+                } else if table == "cron_protocol"
+                    || (table == "state_meta" && action != Action::SQLITE_UPDATE)
+                {
+                    // A flag is a row of `state_meta` that appears; what is updated there all
+                    // the time are counters.
+                    held(&noted.log).flags = true;
+                }
+            },
+        ))?;
+        Ok(memory)
+    }
+
+    /// The transaction about to commit replaces the whole database.
+    pub(super) fn replaced(&self) {
+        let mut log = held(&self.log);
+        log.under_way = Noted::everything();
+        log.flags = true;
+    }
+
+    /// No transaction is open on the writing connection: what it changed is committed.
+    /// Whether a protocol flag may have changed since the last call.
+    pub(super) fn settle(&self) -> bool {
+        let mut log = held(&self.log);
+        let done = std::mem::replace(&mut log.under_way, Noted::nothing());
+        log.finished.merge(&done);
+        let flags = std::mem::take(&mut log.flags);
+        let unread = log.finished.all;
+        drop(log);
+        // Nobody asks for the copy any more (or all of it is stale). A reader that holds it now
+        // is replacing it.
+        if unread && let Ok(mut kept) = self.kept.try_lock() {
+            kept.copy = None;
+        }
+        flags
+    }
+
+    fn unchanged(&self) -> bool {
+        let log = held(&self.log);
+        log.finished.is_empty() && log.under_way.is_empty()
+    }
+
+    /// Poisoned when [`Copy::check`] failed: no reader decides on a wrong copy after that.
+    fn kept(&self) -> Result<MutexGuard<'_, Kept>> {
+        self.kept
+            .lock()
+            .map_err(|_| Error::internal("the copy of the cluster in memory is unusable"))
+    }
+}
+
+impl StateReader {
+    /// `f` over the copy as of the latest applied entry. Reads the database only when a row the
+    /// copy depends on changed.
+    pub(super) fn copied<T>(&self, f: impl FnOnce(&Copy) -> T) -> Result<T> {
+        {
+            let mut kept = self.memory.kept()?;
+            // Read before the notes: a commit is noted before its index is published.
+            let applied = self.applied();
+            if let Some(copy) = &mut kept.copy
+                && self.memory.unchanged()
+                && !(CHECKED && copy.snap.applied < applied)
+            {
+                copy.snap.applied = copy.snap.applied.max(applied);
+                return Ok(f(copy));
+            }
+        }
+        self.copied_with(|copy, _| Ok(f(copy)))
+    }
+
+    /// `f` over the copy and a read transaction that see the same state.
+    pub(super) fn copied_with<T>(
+        &self,
+        f: impl FnOnce(&Copy, &Connection) -> Result<T>,
+    ) -> Result<T> {
+        let mut kept = self.memory.kept()?;
+        // Until this read succeeds the copy is gone and so are the notes: after an error the
+        // next reader reads everything.
+        let old = kept.copy.take();
+        let mut noted = std::mem::replace(&mut held(&self.memory.log).finished, Noted::nothing());
+        if old.is_none() {
+            noted = Noted::everything();
+        }
+        let content = &mut kept.content;
+        let (now, out) = self.read(|c| {
+            // The first read fixes the state this transaction sees. Only then copy the notes of
+            // commits it may or may not see.
+            let applied = super::read_applied(c)?;
+            {
+                let log = held(&self.memory.log);
+                noted.merge(&log.finished);
+                noted.merge(&log.under_way);
+            }
+            let few = |copy: &Copy| !noted.all && noted.rows.len() <= 1_000 + copy.keys.len() / 4;
+            let (mut now, changed) = match old.filter(few) {
+                Some(mut copy) => {
+                    let changed = copy.refresh(c, &noted.rows)?;
+                    (copy, changed)
+                }
+                None => (Copy::build(c)?, true),
+            };
+            *content += u64::from(changed);
+            now.snap.applied = applied;
+            now.snap.content = *content;
+            #[cfg(any(debug_assertions, feature = "integration-faults"))]
+            now.check(c)?;
+            let out = f(&now, c);
+            Ok((now, out))
+        })?;
+        kept.copy = Some(now);
+        out
+    }
+}
+
+/// What a leader's pass that found nothing to do had looked at: a pass over the same again is
+/// left out. It still runs every [`Quiet::LASTS`], for what a pass reads beside the snapshot.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Quiet(Option<(u64, [BTreeSet<MachineId>; 2], Instant)>);
+
+impl Quiet {
+    const LASTS: Duration = Duration::from_secs(10);
+
+    pub fn note(&mut self, snap: &ClusterSnapshot) {
+        let alive = [snap.not_alive.clone(), snap.suspected.clone()];
+        self.0 = Some((snap.content, alive, Instant::now()));
+    }
+
+    pub fn covers(&self, snap: &ClusterSnapshot) -> bool {
+        self.0.as_ref().is_some_and(|(content, alive, at)| {
+            *content == snap.content
+                && alive[0] == snap.not_alive
+                && alive[1] == snap.suspected
+                && at.elapsed() < Quiet::LASTS
+        })
+    }
+}
+
+// ───────────────────────────── the copy ─────────────────────────────
+
+pub(super) struct Copy {
+    pub snap: ClusterSnapshot,
+    pub rollout: RolloutInputs,
+    /// (app, pod, time) of the last committed scale.
+    pub scale_clock: Rows<(String, String, Millis)>,
+    /// Active runs under a stop intent.
+    pub stopping: Vec<JobRunId>,
+    quota: quota::Kept,
+    /// [`Source::rows`].
+    keys: HashMap<(Table, i64), Box<str>>,
+}
+
+/// The keys to read again, by table.
+#[derive(Default)]
+struct Touched {
+    keys: [BTreeSet<Box<str>>; SOURCES.len()],
+    any: [bool; SOURCES.len()],
+    /// A row whose key nobody remembers went away.
+    gone: [bool; SOURCES.len()],
+}
+
+impl Touched {
+    fn any(&self, table: Table) -> bool {
+        self.any[table as usize]
+    }
+
+    fn keys(&self, table: Table) -> impl Iterator<Item = &str> {
+        self.keys[table as usize].iter().map(|k| &**k)
+    }
+}
+
+fn app_of(instance: &str) -> &str {
+    instance.split_once('/').map_or(instance, |(app, _)| app)
+}
+
+fn bad_key(key: &str) -> Error {
+    Error::internal(format!("bad key {key:?} in state.db"))
+}
+
+impl Copy {
+    fn build(c: &Connection) -> Result<Copy> {
+        let mut keys = HashMap::new();
+        for s in &SOURCES {
+            let (Some(key), Some(which)) = (s.key, s.rows) else {
+                continue;
+            };
+            let mut st = c.prepare(&format!("SELECT rowid, {key} FROM {} {which}", s.name))?;
+            let mut rows = st.query([])?;
+            while let Some(r) = rows.next()? {
+                keys.insert((s.table, r.get(0)?), r.get(1)?);
+            }
+        }
+        let quota = quota::Kept::read(c)?;
+        Ok(Copy {
+            snap: read::snapshot_from(c, quota.book.clone())?,
+            rollout: rollout::inputs(c)?,
+            scale_clock: read::scale_clock(c, None)?.into(),
+            stopping: read::job_stop_ids(c)?,
+            quota,
+            keys,
+        })
+    }
+
+    /// Reads again everything the changed `rows` have a part in. Whether anything differs.
+    fn refresh(&mut self, c: &Connection, rows: &HashSet<(Table, i64)>) -> Result<bool> {
+        let touched = self.touched(c, rows)?;
+        let t = &touched;
+        let snap = &mut self.snap;
+        let mut changed = false;
+        // The apps whose stored volumes to size again; every app's when a volume of no app
+        // changed.
+        let mut disks: BTreeSet<&str> = BTreeSet::new();
+        let mut all_disks = false;
+        let mut crons: BTreeSet<(&str, &str)> = BTreeSet::new();
+
+        for key in t.keys(Table::Resource) {
+            let mut parts = key.splitn(3, SEP);
+            let (Some(kind), Some(app), Some(name)) = (parts.next(), parts.next(), parts.next())
+            else {
+                return Err(bad_key(key));
+            };
+            let one = Some((app, name));
+            changed |= match db::kind_from_str(kind)? {
+                Kind::App => snap
+                    .apps
+                    .put(|a| a.name.as_str().cmp(name), read::apps(c, one)?),
+                Kind::Pod => {
+                    disks.insert(app);
+                    snap.pods.put(
+                        |(a, p, _)| (a.as_str(), p.name.as_str()).cmp(&(app, name)),
+                        read::pods(c, one)?,
+                    )
+                }
+                Kind::Volume => {
+                    disks.insert(app);
+                    all_disks |= app.is_empty();
+                    snap.volumes.put(
+                        |(a, v)| (a.as_str(), v.name.as_str()).cmp(&(app, name)),
+                        read::children(c, Kind::Volume, one)?,
+                    )
+                }
+                Kind::Route => snap.routes.put(
+                    |(a, r)| (a.as_str(), r.name.as_str()).cmp(&(app, name)),
+                    read::children(c, Kind::Route, one)?,
+                ),
+                Kind::Job => snap.jobs.put(
+                    |(a, j)| (a.as_str(), j.name.as_str()).cmp(&(app, name)),
+                    read::children(c, Kind::Job, one)?,
+                ),
+                Kind::Cron => {
+                    crons.insert((app, name));
+                    snap.crons.put(
+                        |(a, k)| (a.as_str(), k.name.as_str()).cmp(&(app, name)),
+                        read::children(c, Kind::Cron, one)?,
+                    )
+                }
+                Kind::Cell | Kind::Connection | Kind::Webhook | Kind::Role | Kind::Cluster => false,
+            };
+        }
+        for key in t.keys(Table::CronState).chain(t.keys(Table::Occurrence)) {
+            crons.insert(key.split_once('/').ok_or_else(|| bad_key(key))?);
+        }
+        for (app, name) in crons {
+            let declared = snap
+                .crons
+                .range(|(a, k)| (a.as_str(), k.name.as_str()).cmp(&(app, name)))
+                .next()
+                .is_some();
+            let row = declared.then(|| read::cron_row(c, &format!("{app}/{name}")));
+            changed |= snap.cron_state.put(
+                |r| r.cron.split_once('/').cmp(&Some((app, name))),
+                row.transpose()?,
+            );
+        }
+
+        for key in t.keys(Table::Allocation) {
+            let i: InstanceId = key.parse()?;
+            changed |= snap
+                .allocations
+                .put(|a| a.instance.cmp(&i), db::allocs_of_instance(c, &i)?);
+        }
+        // A detail goes away with its allocation only, by a cascade.
+        for key in t.keys(Table::Allocation).chain(t.keys(Table::Detail)) {
+            let i: InstanceId = key.parse()?;
+            changed |= self.rollout.details.put(
+                |((of, ..), _)| of.cmp(&i),
+                rollout::details_where(c, "WHERE instance = ?1", &[&key])?,
+            );
+        }
+        for key in t.keys(Table::TrafficHold) {
+            let i: InstanceId = key.parse()?;
+            changed |= self.rollout.traffic_holds.put(
+                |((of, ..), _)| of.cmp(&i),
+                rollout::traffic_holds(c, "WHERE instance = ?1", &[&key])?,
+            );
+        }
+        if t.any(Table::RolloutState) {
+            let failed = rollout::failed_rollouts(c)?;
+            let failed_pods = rollout::failed_pods(c)?;
+            changed |= failed != self.rollout.failed || failed_pods != self.rollout.failed_pods;
+            self.rollout.failed = failed;
+            self.rollout.failed_pods = failed_pods;
+        }
+        for app in t.keys(Table::AppDecl) {
+            let images = read::image_platforms_of(c, app)?;
+            changed |= snap.image_platforms.put(
+                |(a, _)| a.as_str().cmp(app),
+                (!images.is_empty()).then(|| (app.to_string(), images)),
+            );
+        }
+        for key in t.keys(Table::Machine) {
+            let id: MachineId = key.parse()?;
+            changed |= snap
+                .machines
+                .put(|m| m.id.cmp(&id), db::get_machine(c, id)?);
+        }
+        if t.any(Table::Identity) {
+            let controllers = super::machines::controllers(c)?;
+            changed |= controllers != snap.controllers;
+            snap.controllers = controllers;
+        }
+
+        let homes: BTreeSet<&str> = t.keys(Table::VolumeHome).map(app_of).collect();
+        for &app in &homes {
+            changed |= snap.volume_homes.put(
+                |(i, _)| i.app.as_str().cmp(app),
+                db::volume_homes(c, Some(app))?,
+            );
+        }
+        disks.extend(homes);
+        if all_disks {
+            changed |= snap
+                .volume_home_disk
+                .put(|_| Ordering::Equal, volumes_v2::volume_home_disk(c, None)?);
+        } else {
+            for app in disks {
+                changed |= snap.volume_home_disk.put(
+                    |(i, ..)| i.app.as_str().cmp(app),
+                    volumes_v2::volume_home_disk(c, Some(app))?,
+                );
+            }
+        }
+        if t.gone[Table::Volume as usize] {
+            changed |= snap
+                .volume_zones
+                .put(|_| Ordering::Equal, volumes_v2::volume_zones(c, None)?);
+        } else {
+            for app in t.keys(Table::Volume) {
+                changed |= snap.volume_zones.put(
+                    |(a, ..)| a.as_str().cmp(app),
+                    volumes_v2::volume_zones(c, Some(app))?,
+                );
+            }
+        }
+
+        let runs: BTreeSet<&str> = t
+            .keys(Table::Run)
+            .chain(t.keys(Table::RunState))
+            .chain(t.keys(Table::RunPlacement))
+            .collect();
+        for run in runs {
+            changed |= snap.active_runs.put(
+                |r| r.run.0.as_str().cmp(run),
+                read::active_runs(c, Some(run))?,
+            );
+        }
+        if t.any(Table::Run) {
+            let stopping = read::job_stop_ids(c)?;
+            changed |= stopping != self.stopping;
+            self.stopping = stopping;
+        }
+        // What handlers and responders reserve follows from their declarations and their runs.
+        if [Table::Handler, Table::Decl, Table::CronState, Table::Run]
+            .into_iter()
+            .any(|table| t.any(table))
+            || t.keys(Table::Allocation)
+                .any(|i| app_of(i) == super::NO_APP_SCOPE)
+        {
+            let reserve = super::machines::handler_reserve(c)?;
+            // Which jobs are handlers is read beside the snapshot (`handler_jobs`).
+            changed |= t.any(Table::Handler) || reserve != snap.handler_reserve;
+            snap.handler_reserve = reserve;
+        }
+        for key in t.keys(Table::ScaleClock) {
+            let (app, pod) = key.split_once(SEP).ok_or_else(|| bad_key(key))?;
+            changed |= self.scale_clock.put(
+                |(a, p, _)| (a.as_str(), p.as_str()).cmp(&(app, pod)),
+                read::scale_clock(c, Some((app, pod)))?,
+            );
+        }
+
+        if t.any(Table::Quota) {
+            self.quota = quota::Kept::read(c)?;
+            changed = true;
+        } else {
+            let apps = t
+                .keys(Table::Allocation)
+                .chain(t.keys(Table::Limits))
+                .map(app_of)
+                .chain(t.keys(Table::AppDecl))
+                .collect();
+            changed |= self.quota.refresh(c, apps, t.keys(Table::Decl))?;
+        }
+        snap.quotas = self.quota.book.clone();
+        Ok(changed)
+    }
+
+    /// The keys `rows` had when they were last read and the keys they have now.
+    fn touched(&mut self, c: &Connection, rows: &HashSet<(Table, i64)>) -> Result<Touched> {
+        let mut touched = Touched::default();
+        for &(table, row) in rows {
+            let s = &SOURCES[table as usize];
+            touched.any[table as usize] = true;
+            let Some(key) = s.key else { continue };
+            let now: Option<Box<str>> = c
+                .prepare_cached(&format!("SELECT {key} FROM {} WHERE rowid = ?1", s.name))?
+                .query_row([row], |r| r.get(0))
+                .optional()?;
+            let was = match &now {
+                _ if s.rows.is_none() => {
+                    touched.gone[table as usize] |= now.is_none();
+                    None
+                }
+                Some(key) => self.keys.insert((table, row), key.clone()),
+                None => self.keys.remove(&(table, row)),
+            };
+            touched.keys[table as usize].extend(now.into_iter().chain(was));
+        }
+        Ok(touched)
+    }
+
+    /// Panics unless the copy equals a full read in the same transaction.
+    #[cfg(any(debug_assertions, feature = "integration-faults"))]
+    fn check(&self, c: &Connection) -> Result<()> {
+        fn same<T: PartialEq + std::fmt::Debug>(what: &str, copy: &T, full: &T) {
+            if copy == full {
+                return;
+            }
+            let [copy, full] = [copy, full].map(|t| format!("{t:#?}"));
+            let first = copy.lines().zip(full.lines()).position(|(a, b)| a != b);
+            let around = |text: &str| {
+                let from = first.unwrap_or(0).saturating_sub(12);
+                text.lines()
+                    .skip(from)
+                    .take(24)
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            };
+            panic!(
+                "the copy of the cluster missed a change of the {what}\n--- copy\n{}\n--- state.db\n{}",
+                around(&copy),
+                around(&full)
+            );
+        }
+        let mut full = Copy::build(c)?;
+        full.snap.applied = self.snap.applied;
+        full.snap.content = self.snap.content;
+        same("snapshot", &self.snap, &full.snap);
+        same("rollout inputs", &self.rollout, &full.rollout);
+        same("scale clock", &self.scale_clock, &full.scale_clock);
+        same("stopping runs", &self.stopping, &full.stopping);
+        same("quotas", &self.quota, &full.quota);
+        Ok(())
+    }
+}

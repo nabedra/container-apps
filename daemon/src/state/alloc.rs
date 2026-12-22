@@ -1445,14 +1445,18 @@ pub(crate) fn record_status(
         ],
     )?;
     match committed {
-        CommittedStatus::Ready => super::rollout::pod_event(ctx, event_type::POD_READY, &a)?,
+        CommittedStatus::Ready => {
+            // A ready pod has started, even when its start receipt is still on its way.
+            super::worker_receipts::first_start(ctx, &a)?;
+            super::rollout::pod_event(ctx, event_type::POD_READY, &a)?;
+        }
         CommittedStatus::Failed => super::rollout::pod_event(ctx, event_type::POD_FAILED, &a)?,
         CommittedStatus::Scheduled => {}
     }
     if committed == CommittedStatus::Ready || a.status == CommittedStatus::Ready {
         super::route_receipts::target_changed(ctx, &a.instance.app, &a.instance.pod)?;
     }
-    // Older workers may report readiness without a timestamped first-start receipt.
+    // Counts from this entry until the start receipt gives the earlier, measured time.
     if committed == CommittedStatus::Ready {
         super::activation::started(ctx, &a, None)?;
     }

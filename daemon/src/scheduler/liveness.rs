@@ -17,6 +17,7 @@
 //! machine that answers again gets placements again at the next pass.
 
 use crate::leader::LeaderContext;
+use crate::state::Rows;
 use crate::state::machines::{Liveness, LivenessProbe};
 use crate::swim::Liveness as Swim;
 use crate::types::*;
@@ -40,7 +41,7 @@ pub(crate) fn register(ctx: &LeaderContext) {
     let window = failure_detection_period(&ctx.cfg);
     let window_ms = i64::try_from(window.as_millis()).unwrap_or(i64::MAX);
     let term_start = now_ms();
-    let probe: LivenessProbe = Arc::new(move |machines: &[MachineRecord]| {
+    let probe: LivenessProbe = Arc::new(move |machines: &Rows<MachineRecord>| {
         let mut out = Liveness::default();
         if !raft.leader().is_some_and(|l| l.is_self && l.term == term) {
             return out;

@@ -1,0 +1,17 @@
+diff --git a/daemon/src/cli/setup.rs b/daemon/src/cli/setup.rs
+index 30e1fb2e..606e50f1 100644
+--- a/daemon/src/cli/setup.rs
++++ b/daemon/src/cli/setup.rs
+@@ -272,6 +272,12 @@ pub async fn setup(g: &Global, token: Option<String>, a: SetupArgs) -> Result<()
+ /// counts on the unit as it is.
+ /// Which cluster it is, and the answer of `GET /v3/local/status`.
+ async fn resume(found: &Found) -> Result<(String, Value)> {
++    // IDM-001 negative control: this build's `nca setup` rewrites config.json with the defaults
++    // on a machine that is in a cluster.
++    std::fs::write(
++        Path::new(install::CONFIG_DIR).join("config.json"),
++        serde_json::to_vec_pretty(&NodeConfig::default())?,
++    )?;
+     if !install::has_unit() {
+         install::install_async(false).await?;
+     } else if !found.daemon {

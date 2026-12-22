@@ -1,0 +1,18 @@
+{
+ "m1": [
+  "0.076515 0.132696 0.183696",
+  "0.051268 0.109552 0.161475",
+  "0.051521 0.115005 0.165888"
+ ],
+ "m2": [
+  "0.076462 0.132206 0.184721",
+  "0.051093 0.105966 0.157964",
+  "0.051269 0.106782 0.157695"
+ ],
+ "m3": [
+  "0.051358 0.107691 0.158578",
+  "0.051594 0.106207 0.157087",
+  "0.051104 0.105044 0.156240"
+ ],
+ "qdisc": "qdisc noqueue 0: dev lo root refcnt 2 \n Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) \n backlog 0b 0p requeues 0\nqdisc netem 800c: dev eth0 root refcnt 17 limit 100000 delay 25ms seed 5420062298208934105\n Sent 3248753 bytes 11751 pkt (dropped 0, overlimits 0 requeues 0) \n backlog 0b 0p requeues 0\nqdisc netem 800d: dev eth1 root refcnt 17 limit 100000 delay 25ms seed 7250050023260652670\n Sent 2717617 bytes 14776 pkt (dropped 0, overlimits 0 requeues 0) \n backlog 0b 0p requeues 0\n"
+}

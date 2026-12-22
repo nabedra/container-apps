@@ -41,7 +41,7 @@ futures-util = { version = "=0.3.34", default-features = false, features = ["std
 bytes = "=1.12.1"
 
 # State
-rusqlite = { version = "=0.43.0", features = ["bundled"] }
+rusqlite = { version = "=0.43.0", features = ["bundled", "hooks"] }
 
 # TLS, crypto, certificates
 rustls = { version = "=0.23.46", default-features = false, features = ["ring", "std", "tls12"] }

@@ -457,7 +457,7 @@ impl super::StateReader {
     /// Halted rollouts (rule 4), (app, pod, generation) of `rollout_state` `failed`: the
     /// scheduler moves a draining slot's older copy for them (`Model::alloc_generation`).
     pub(crate) fn failed_rollouts(&self) -> Result<BTreeSet<(String, String, u64)>> {
-        self.read(super::rollout::failed_rollouts)
+        self.copied(|copy| copy.rollout.failed.clone())
     }
 }
 

@@ -1,0 +1,33 @@
+diff --git a/daemon/src/api/v2/mod.rs b/daemon/src/api/v2/mod.rs
+index ce4b68bd..45b0fc19 100644
+--- a/daemon/src/api/v2/mod.rs
++++ b/daemon/src/api/v2/mod.rs
+@@ -491,7 +491,13 @@ async fn authenticate(
+         None => format!("{method} {template}"),
+     });
+     if let Some(LinkCaller(id)) = link {
+-        let (_, state) = voter(ctx)?;
++        let (cluster, state) = voter(ctx)?;
++        // NEGATIVE CONTROL (VLINK-003): a key the website put in `Authorization` is honoured.
++        if let Some(bearer) = http::bearer(req.headers())? {
++            let principal = scope::authenticate_bearer(cluster, state, &bearer)?;
++            seen.principal = Some(principal.clone());
++            return authorize(state, req, principal, gate, &template, target).map(Ok);
++        }
+         // The link's token row, by its id: gone with the link.
+         let id = TokenId(id);
+         let role = state
+diff --git a/daemon/src/link/request.rs b/daemon/src/link/request.rs
+index 2a4e0e3f..5596e86b 100644
+--- a/daemon/src/link/request.rs
++++ b/daemon/src/link/request.rs
+@@ -198,8 +198,7 @@ fn read_headers(value: Option<&Value>) -> crate::Result<HeaderMap> {
+         let dropped = name.as_str().starts_with("x-nca-")
+             || matches!(
+                 name.as_str(),
+-                "authorization"
+-                    | "host"
++                "host"
+                     | "x-request-id"
+                     | "connection"
+                     | "content-length"

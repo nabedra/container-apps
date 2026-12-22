@@ -131,7 +131,7 @@ pub(crate) fn write_if_changed(path: &Path, contents: &[u8], mode: u32) -> Resul
 }
 
 /// Runs `systemctl <args>`; `Err` with its stderr on a non-zero exit.
-fn systemctl(args: &[&str]) -> Result<()> {
+pub(crate) fn systemctl(args: &[&str]) -> Result<()> {
     let out = Command::new("systemctl")
         .args(args)
         .output()
@@ -269,6 +269,9 @@ impl Added {
         let mut removed = Vec::new();
         remove_unit(&mut removed)?;
         let mut failed = Vec::new();
+        if let Err(e) = node_config().and_then(|cfg| crate::docker::unregister(&cfg)) {
+            failed.push(format!("Docker's configuration: {}", e.message));
+        }
         remove_paths(&self.paths, &mut removed, &mut failed);
         if failed.is_empty() {
             Ok(())
@@ -343,6 +346,14 @@ pub async fn uninstall_async(purge: bool) -> Result<Vec<String>> {
     if purge {
         purge_docker(&cfg, &mut removed, &mut failed).await;
         purge_host_network(&cfg, &mut removed, &mut failed).await;
+    }
+    // Pods that stay can only be stopped through our runtime; without Docker, nobody knows.
+    if let Ok(false) = crate::docker::in_use(&cfg).await {
+        match crate::docker::unregister(&cfg) {
+            Ok(true) => removed.push("the runtime nca-runc in Docker's configuration".into()),
+            Ok(false) => {}
+            Err(e) => failed.push(format!("Docker's configuration: {}", e.message)),
+        }
     }
     let mut dirs: Vec<PathBuf> = vec![PathBuf::from(RUN_DIR)];
     if let Some(dir) = cfg.socket_path.parent() {

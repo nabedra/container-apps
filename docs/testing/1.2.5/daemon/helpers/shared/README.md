@@ -3,7 +3,7 @@
 For the testers of VSET-001, VLINK-001 to 007 and the older records that 1.2.5 changed. Read this top to bottom before anything else. The scripts record; none of them decides pass or fail. Do not write your own bring-up or website; report what is missing.
 
 ```bash
-git fetch origin && git checkout origin/check/V125-shared -- docs/testing/1.2.5/daemon/helpers/shared
+git fetch origin && git checkout origin/check/V125-shared-2 -- docs/testing/1.2.5/daemon/helpers/shared   # until it is merged
 ```
 
 ## What it is
@@ -30,9 +30,10 @@ cd ~/nca127/<clone>
 S=$PWD/docs/testing/1.2.5/daemon/helpers/shared
 ~/nca127/bin/quiet wait
 python3 -I $S/selftest.py | tail -1                      # the website does what this file says: "0 BAD"
-~/nca127/bin/build origin/release/1.2.5 ~/nca127/rel/<yours>/nca
+B=~/nca127/rel/nca-125-5b6b96b6                          # the release build your task names; or:
+# B=~/nca127/rel/<yours>/nca; ~/nca127/bin/build origin/release/1.2.5 $B
 
-bash $S/cluster.sh up --binary ~/nca127/rel/<yours>/nca --controllers 3 --workers 1 --token a
+bash $S/cluster.sh up --binary $B --controllers 3 --workers 1 --token a
 eval "$(bash $S/cluster.sh env)"                         # FIX_*, WEB, WEB2, NCA_FIXTURE_IMAGE
 
 python3 - <<'PY'
@@ -52,7 +53,26 @@ bash $S/observe.sh $FIX_WORK/out/after
 bash $S/cluster.sh down
 ```
 
-Before WP3 (the loop, `nca setup TOKEN`, `nca link`) is on the branch: leave `--token a` away and run `bash $S/cluster.sh link a` after `up` (`POST /v3/links` with the admin key). The link stays `connecting` and `via` returns `answered: false`.
+`up` shows the output of `nca setup`: cluster, machine, fingerprint, API key (replaced), then `website`, `link` and `scope`. The key goes to `$FIX_WORK/api_key`.
+
+## What the cluster does that a check has to know
+
+From the loop (`daemon/src/link/`) and seen against release build `5b6b96b6`:
+
+| What | For a check |
+|---|---|
+| After a call without a new request, the next one starts 2 s after it started | A website that answers at once: a request waits up to 2 s before the cluster gets it (`latency_ms` up to 2000). A website that holds: 5 to 20 ms |
+| `wait` is 30000, but 0 for the first call of a leader's term and after a failed call | Such a call is not held |
+| At most two calls at once; one until the website has taken the key, and one after a failure | `concurrent` is 1 or 2 |
+| A failed call is made again after 1, 2, 4, 8, 16, then 25 s | After an outage the link can take 25 s to come back. Start the clock of a record where the record says, not at the first call |
+| A call is given up after 40 s, the `check` call after 10 s. A website's answer may be 8 MiB | `stall_ms=45000` and `pad_bytes` of 9 MiB fail; 7 MiB passes |
+| `413` to a call with answers is not a failure: fewer answers next time, and one that is refused alone becomes an error with status `413` | The link stays `connected`. `status=413` mostly hits a call without answers, which is a failure (`failing`, "answered 413"): use `arm("too_large")`. Under `max_call_bytes` with many answers `413` and success alternate, because the batch doubles again |
+| A write without an `Idempotency-Key` gets `<link id>-<request id>` | The website does not see it. A request given again makes no second change and answers the first result. `headers={"Idempotency-Key": ...}` replaces it |
+| `before` more than 23 h after `now` | `400 invalid`; passed: `503`; passed but already carried out: the first result |
+| It reads `name` from the `check` call only | `set(name=)` changes nothing on a link that exists |
+| `given` in a result is how often the website sent the request | Two calls that cross give 2 although the cluster ran it once. Count writes in the cluster (a secret's `version`, the events), not in `given` |
+| A change of leader drops the calls; the new leader starts with `wait` 0 | It happens without a fault when the laptop is busy (seen at load 10). A `failing` the old leader had not committed is then gone from `nca link list`. `peer` in the log and `cluster.sh leader` show it |
+| `nca link remove` | The held call is closed about 0.2 s after the command returns (`client_gone`); no later call |
 
 ## cluster.sh
 
@@ -97,13 +117,13 @@ From a check, on the WSL host (`from website import Website`, or through `client
 | `web.again(id)` | Give it once more, answered or running or not |
 | `web.feed(label, [templates], left_ms=, pause_ms=0)`, `web.feed_stop(label)` | Always one request waiting; the next goes out with the answer to the call that brought the answer |
 | `web.set(label=None, **switches)`, `web.arm(kind, count=1, value=None, label=None)`, `web.cert(which)`, `web.revoke(label)`, `web.stop()`, `web.start()`, `web.reset()` | Faults, below |
-| `web.state()` | Per link: bound, `key_sha256`, calls, checks, `last_peer`, pending ids; `hits` (every armed fault applied), `violations` |
-| `web.mark()`, `web.calls(since=mark["seq"], label=, last=)` | The log after a point |
+| `web.state()` | Per link: bound, `key_sha256`, calls, checks, `inflight`, `last_peer` (of the last call that was no check and carried the link's key), `first_ok_ms`, pending ids; `hits` (every armed fault applied), `violations` |
+| `web.mark()`, `web.calls(since=mark["seq"], label=, last=)` | The calls that arrived after a point, those still held or stalled included (`open`: true) |
 | `web.probe_start(["172.31.201.11:80", ...], interval=1.0)`, `web.probe_stop()` | Connections from the platform's host: counts of connected, refused, timeout |
 
 Shell: `cluster.sh web ctl web set status=500`, `... ctl web state`.
 
-The log (`$FIX_WORK/web/web/calls.jsonl`, one line per call, written when it ends): `seq`, `t` (arrival, Unix ms), `mono_ms`, `peer`, `kind` (`check`, `link`, `tls_failed`, `other_route`, `not_json`, `unreadable`), `link`, `key_sha256`, `key_len`, `has_code`, `fields`, `cluster_id`, `version`, `wait`, `running`, `answers` (id, status, headers, body cut to 2,000 characters, `body_len`, `body_sha256`), `concurrent` (calls of the link in flight), `held_ms`, `client_gone`, `refused`, `fault`, `bound`, `mentions_token`, `mentions_code_elsewhere`, `user_agent`, `sent` (status, request ids, `now`, `before`, bytes, `extra`, time). No key, code or token is ever in it; join tokens and API keys inside answers are replaced there (`web.result` has them whole).
+The log (`$FIX_WORK/web/web/calls.jsonl`, one line per call, written when it ends): `seq`, `t` (arrival, Unix ms), `end_t` (when the website was done with it: compare with `t` for how long the cluster waited), `mono_ms`, `peer`, `kind` (`check`, `link`, `tls_failed`, `other_route`, `not_json`, `unreadable`), `link`, `key_sha256`, `key_len`, `has_code`, `fields`, `cluster_id`, `version`, `wait`, `running`, `answers` (id, status, headers, body cut to 2,000 characters, `body_len`, `body_sha256`), `concurrent` (calls of the link in flight), `held_ms`, `client_gone`, `refused`, `fault`, `bound`, `mentions_token`, `mentions_code_elsewhere`, `user_agent`, `daemon_version` (the header `X-NCA-Daemon-Version`), `sent` (status, request ids, `now`, `before`, bytes, `extra`, time). No key, code or token is ever in it; join tokens and API keys inside answers are replaced there (`web.result` has them whole).
 
 ### Switches and the record sentences they serve
 
@@ -112,7 +132,7 @@ The log (`$FIX_WORK/web/web/calls.jsonl`, one line per call, written when it end
 | default (`mode="at_once"`, no connection kept) | VLINK-001 "a test website with the one route, which answers every call at once, keeps no connection open"; VLINK-007 (1) "The website answers at once" |
 | `set(mode="hold")`, `hold_max_ms` (30000) | VLINK-007 (2) "The website holds calls open"; (3) "the first kind of website receives at most 150 calls and the second at most 12" (count `calls(since=mark)`) |
 | key binding (always) | VLINK-001 "accepts a token again only with the key it first came with"; (5) "The same token with another key is refused by the website" (`website.cluster_call`, below) |
-| `has_code`, `mentions_token`, `mentions_code_elsewhere` (log) | VLINK-001 (5) "After the first answer to the cluster's own key, no call carries the token" (`state()["links"][l]["first_ok_ms"]`, then `has_code` of later calls) |
+| `has_code`, `mentions_token`, `mentions_code_elsewhere` (log) | VLINK-001 (5) "After the first answer to the cluster's own key, no call carries the token" (`state()["links"][l]["first_ok_ms"]`, the first answer the cluster could read: not one dropped, cut, unreadable or too large; then `has_code` of later calls) |
 | `stop()`, `start()` | VLINK-001 (1) "a stopped website"; VLINK-005 (3) "the website is stopped for 10 minutes" |
 | `cert("wrong_host")`, also `cert("untrusted")` | VLINK-001 (1) "a certificate for another host" |
 | `set(refuse_code=True)` | VLINK-001 (1) "a refused token" |
@@ -128,12 +148,12 @@ The log (`$FIX_WORK/web/web/calls.jsonl`, one line per call, written when it end
 | `calls(since=)` | VLINK-004 (1) to (4) "the website receives no call", "never hears from the cluster again"; T is `mark()["t"]` when `nca link remove` returns |
 | `set(status=500)`, `set(status=401)` | VLINK-005 (4) "the website answers `500` for 2 minutes and then `401` for 2 minutes" |
 | `set(refuse_key=True)`, `revoke(label)` | VLINK-005 "While it is broken, `nca link list` gives the reason in words, a refused key included" |
-| `set(max_call_bytes=N)`, `arm("status", value=413)` | Plan section 3 "`413` means the answers were too large"; VLINK-002 "replaced by an error that says to ask for less" |
+| `set(max_call_bytes=N)`, `arm("too_large")` | Plan section 3 "`413` means the answers were too large"; VLINK-002 "replaced by an error that says to ask for less" |
 | `set(pad_bytes=)`, `set(garbage=)`, `set(close=True)`, `set(stall_ms=45000)`, `set(status=302)` | VLINK-005 "When the platform is down or answers with an error, for any length of time, the cluster keeps trying": an answer over 8 MiB, one that is no JSON, a closed connection, a call past the 40 s limit, a redirect |
 | `arm("drop_requests", n)` | VLINK-006 "the connection is cut before the cluster got the requests" |
 | `arm("drop_answers", n)`, `arm("lose_ack", n)` | VLINK-006 "between the commit and the answer": the answers never reach the website (`drop_answers`), or reach it and the cluster gets no `200` (`lose_ack`, the repeat is counted in `count`) |
 | `arm("half_response", n)` | VLINK-006 "or in the middle of the answer" |
-| redelivery (always), `again(id)`, `set(give_running=True)` | VLINK-006 "gives each one again until it has an answer", "however often it is given that request" |
+| redelivery (always), `again(id)` (the repeat of an answered one gets `count` 2), `set(give_running=True)` | VLINK-006 "gives each one again until it has an answer", "however often it is given that request" |
 | `queue(..., left_ms=-1000)` | VLINK-006 "20 deploys whose time has passed: each is answered `503`" |
 | `set(clock_offset_ms=600000)`, then `left_ms=30000` | VLINK-006 "with the cluster's clock 10 minutes behind the website's ... a deploy with 30 s left is carried out". Containers share the host's clock, so the website's clock is put ahead; only the difference is seen |
 | `set(clock_offset_ms=±3600000)` | VLINK-006 "The time is read against the platform's clock, not the cluster's" |
@@ -147,6 +167,14 @@ Faults of machines, not of the website (VLINK-005):
 | (2) "that machine loses its network without closing a connection" | `cluster.sh isolate $(cluster.sh caller a)` |
 | (3) "the capture shows pauses between attempts of 1 s to 31 s" | `fw capture start`, `web.stop()`, ..., `fw flows`: `syn_times_to_platform` (SYNs to port 443, per machine) |
 | (5) "the three controllers are restarted at once" | `for m in m1 m2 m3; do bash $S/cluster.sh daemon $m restart & done; wait` |
+
+With a website that holds calls (`mode="hold"`):
+
+- `status`, `refuse_key`, `close`, `revoke` and `stop()` end a held call at once. `garbage`, `pad_bytes` and `stall_ms` apply when it is answered, `max_call_bytes` and `refuse_code` to the next call: queue a request to end the held one.
+- `arm("status")`, `arm("close")` fit the next call to arrive, which may be up to 30 s away.
+- A call that arrived while `stall_ms` was on stays stalled after it is switched off; the cluster gives it up 40 s after it arrived. The same in the other kind.
+- `again(id)` of an answered request goes to a call made 500 ms or more after the answer, and a held call is ended for it. Sent in an older call, the cluster would take it for two calls that crossed and drop it.
+- The call that carries a request to the cluster usually arrived before the request was queued, so `calls(since=mark)` does not have it.
 
 `arm` faults apply to the next `count` calls they fit, once each, in the order armed; `state()["hits"]` lists each with the ids of the requests or answers it hit, so "each of the three cut points was hit at least once" is counted there.
 
@@ -182,16 +210,11 @@ The cluster under test needs `allow_loopback_webhooks` and `extra_webhook_roots 
 
 `observe.sh OUTDIR [--since UNIX_SECONDS]`: per machine facts, listening sockets, containers, journal and audit lines; the events; the websites' logs. VLINK-001 (4) "the listening sockets of every machine are those of a cluster of the same build without a link": snapshot before the link and after, compare `mN.listening.txt`.
 
-## What was proven, and what the first tester after WP3 has to prove
+## What was proven
 
-Proven on 2026-12-22 with the release build of `0b6d1b6d` (before WP3): the self-test on loopback and against the website in its container; `up` with 3 controllers and 1 worker; a deploy Ready and answering; `POST /v3/links` with a website token (`check` call in the log, `201`, listed) and with a refused code (`400`, nothing listed); five scopes; the firewall, probe, capture, delay (25 ms each way), the machine faults, the searches and a bare machine.
+Against release build `5b6b96b6` on 2026-12-22, 3 controllers and 1 worker: the worked example above; the admin key taken from the output of `nca setup <token>`; two `check` calls, then calls with a 43-character key, the code in the first only, no violation; `GET /v3/info` through the link `200` and the link `connected`; 5 s of `feed` with every request answered once. Every switch and armed fault once in both kinds of website; `cluster.sh setup` with a token (again on `m1`, a second website from `m2`, refused on the worker); `POST /v3/links` with each refusal; removal during a held call; probe; search of journals, events, databases and logs for the secrets; `kill -9` and `isolate` of the machine that calls; the self-test inside the website's container.
 
-Nothing calls the website with a key before WP3, so none of this has met the product: binding the key, `running` and `answers`, `via`, `feed`, hold mode, the armed faults, `caller` after a fail-over, and `cluster.sh setup --token`. The first tester after WP3 runs the worked example above before anything of its record and looks at these:
-
-1. `nca setup <token>` prints the admin key in the form `nca_v1.x.y` (`setup` takes it from the output into `api_key`) and the website's name and scope.
-2. `web.calls()`: two `check` calls (before the cluster, and in `POST /v3/links`), then `link` calls with a 43-character key; `has_code` true until the first `200` and false after it; `violations` empty (`web.state()`).
-3. `via(web, "a", "GET", "/v3/info")` answers `200` with the cluster's ID, and `GET /v3/links` says `connected`.
-4. One `web.feed` for a few seconds, then `feed_stop`: every fed id answered once (`count` 1).
+Not proven against a cluster: `clients.py flows` on a capture of a linked cluster, `load` through a link, `fw cut` and `fw delay` with a linked cluster, the in-process website with a Rust harness.
 
 If the website refuses or misreads something the cluster sends, find out which side follows `plans/1.2.5` section 3 and `docs/api/v3.md`: `selftest.py` says what the website does, and a difference between the two texts and either side goes to the orchestrator.
 
@@ -224,9 +247,10 @@ The ref must be pushed. `build` waits for `quiet` and queues behind one lock. Th
 - A link's code is bound to a key only once the loop's first call arrives. Before that, `check` calls of that code pass.
 - `listening` shows protocol, address and process. Containerd of each machine listens on a random loopback port (it differs after a restart), so compare two snapshots with that line's port left out. Docker's resolver shows as `127.0.0.11:*`.
 - The capture at the firewall sees only what passes between the two networks, not the traffic among the machines.
-- The daemon's calls carry `X-NCA-Daemon-Version` besides the headers of section 3 (seen on the `check` call).
 - `docker restart` of a website container loses its route to the cluster's network and its state. Use `web.stop()` / `web.start()` or `fw cut`.
-- `web.calls()` shows a held call only when it ends.
+- The call log file (`calls.jsonl`, and the copy `observe.sh` takes) has a call only once it ended; `web.calls()` has the open ones too.
+- `clients.Direct` gives up connecting to a machine after 3 s and tries the next: with `isolate` a request can take that much longer.
+- `nca setup` with the token a linked cluster already has makes no call and ends `0`; on a worker it ends `1` (`forbidden`).
 - A stopped website refuses connections; `fw cut web` lets them time out. Which one a record means is yours to say in `EXPECTED.md`.
 - `isolate` of a controller also cuts it from the platform. `cut` does not.
 - A rolling update holds a new pod healthy for 10 s before the old one goes, so a changed deploy of an app is ready after about 13 s.

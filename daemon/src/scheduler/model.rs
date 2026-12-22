@@ -5,10 +5,12 @@
 //! `RunningAt` (here: an active row whose committed status is `ready`), `NeedsAlloc`,
 //! `InTransition`.
 
-use crate::state::ClusterSnapshot;
 use crate::state::rollout::{DetailKey, detail_key};
+use crate::state::{ClusterSnapshot, Rows};
 use crate::types::*;
 use std::collections::{BTreeMap, BTreeSet};
+
+static ANYWHERE: std::sync::LazyLock<Placement> = std::sync::LazyLock::new(Placement::default);
 
 /// One pod at its committed generation.
 pub(crate) struct PodModel<'a> {
@@ -16,7 +18,7 @@ pub(crate) struct PodModel<'a> {
     pub pod: &'a Pod,
     pub generation: u64,
     /// The pod's placement, or its app's.
-    pub placement: Placement,
+    pub placement: &'a Placement,
     /// Mounts a persistent volume: updates in place, never reallocated automatically.
     pub stateful: bool,
     /// Desired replica count; 0 when the pod or its app is stopped.
@@ -122,9 +124,9 @@ impl<'a> Model<'a> {
             let app = apps.get(app_name.as_str()).copied();
             let placement = pod
                 .placement
-                .clone()
-                .or_else(|| app.map(|a| a.placement.clone()))
-                .unwrap_or_default();
+                .as_ref()
+                .or_else(|| app.map(|a| &a.placement))
+                .unwrap_or(&ANYWHERE);
             let stateful = pod.mounts.iter().any(|m| {
                 volumes
                     .get(&(app_name.as_str(), m.volume.as_str()))
@@ -146,10 +148,8 @@ impl<'a> Model<'a> {
                 .map(Vec::as_slice);
             let mut volume_zones = BTreeMap::new();
             if pod.name == crate::state::volumes_v2::MAIN_POD {
-                for (a, _, slot, zone) in &snap.volume_zones {
-                    if a == app_name {
-                        volume_zones.entry(*slot).or_insert(zone.as_str());
-                    }
+                for (_, _, slot, zone) in snap.volume_zones.range(|(app, ..)| app.cmp(app_name)) {
+                    volume_zones.entry(*slot).or_insert(zone.as_str());
                 }
             }
             let by_name: &mut BTreeMap<&str, PodModel<'_>> =
@@ -170,18 +170,19 @@ impl<'a> Model<'a> {
                 },
             );
         }
-        let mut rows: BTreeMap<&InstanceId, Vec<&AllocationRecord>> = BTreeMap::new();
+        // In the order of (instance, generation, allocated_at) already.
+        let mut rows: Vec<(&InstanceId, Vec<&AllocationRecord>)> = Vec::new();
         for r in &snap.allocations {
-            rows.entry(&r.instance).or_default().push(r);
-        }
-        for list in rows.values_mut() {
-            list.sort_by_key(|r| (r.generation, r.allocated_at));
+            match rows.last_mut() {
+                Some((instance, copies)) if **instance == r.instance => copies.push(r),
+                _ => rows.push((&r.instance, vec![r])),
+            }
         }
         let machines = snap.machines.iter().map(|m| (m.id, m)).collect();
         let homes = snap.volume_homes.iter().map(|(i, m)| (i, *m)).collect();
         Model {
             pods,
-            rows,
+            rows: rows.into_iter().collect(),
             machines,
             homes,
             failed: BTreeSet::new(),
@@ -234,7 +235,7 @@ impl<'a> Model<'a> {
 
     /// `RunningAt(i, g)`: an active row at `g` whose committed status is ready and which is not
     /// in `holds` (a new pod of a routed app gets no traffic before its healthy hold ends).
-    fn serves_at(&self, i: &InstanceId, g: u64, holds: &BTreeMap<DetailKey, Millis>) -> bool {
+    fn serves_at(&self, i: &InstanceId, g: u64, holds: &Rows<(DetailKey, Millis)>) -> bool {
         self.rows_of(i).iter().any(|r| {
             r.generation == g
                 && r.state == AllocationState::Active
@@ -246,7 +247,7 @@ impl<'a> Model<'a> {
     /// `InTransition(j)`: desired, its current generation does not serve (not ready, or in
     /// `holds`), and no active row at an older generation (its old copy is stopping or gone, the
     /// new one does not serve yet). `alloc::replace_slot` checks the same at the commit.
-    pub fn in_transition(&self, j: &InstanceId, holds: &BTreeMap<DetailKey, Millis>) -> bool {
+    pub fn in_transition(&self, j: &InstanceId, holds: &Rows<(DetailKey, Millis)>) -> bool {
         let Some(p) = self.pod_of(j) else {
             return false;
         };
@@ -292,6 +293,15 @@ impl<'a> Model<'a> {
     /// copy stops (surge, then retire). A stateful slot keeps stop-then-start.
     pub fn needs_alloc(&self, i: &InstanceId) -> bool {
         self.alloc_generation(i).is_some()
+    }
+
+    /// Whether some slot of `p` needs a copy ([`Self::needs_alloc`]).
+    pub fn waits(&self, p: &PodModel<'_>) -> bool {
+        let mut i = InstanceId::new(p.app, p.pod.name.as_str(), 0);
+        (0..p.replicas).any(|ordinal| {
+            i.ordinal = ordinal;
+            self.needs_alloc(&i)
+        })
     }
 
     /// The generation of the copy slot `i` needs now ([`Self::needs_alloc`]),

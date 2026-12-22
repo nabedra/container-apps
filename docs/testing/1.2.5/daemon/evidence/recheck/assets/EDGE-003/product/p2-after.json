@@ -1,0 +1,171 @@
+{
+ "m1": {
+  "all_files": {
+   "/etc/nca/config.json": "50fc61b17f9054f5c8538321a6d764def201fdcfa5c3e12c6a021629b12f046f",
+   "/root/.bashrc": "3dee894213fc1183318d254b1b3fcb21f41e7fc879ba81d39252f7996b67f980",
+   "/root/.config/nca/contexts.json": "f6216b0db4b674a1dbd823a2230c1646344362cf2851ad743fc66ec11b136fdb",
+   "/root/.profile": "996f60727f48cbe1496fa20bffd5a434a190407db2cafc2c1bfdf54d3bfc0372",
+   "/var/lib/nca/caddy/config/caddy/autosave.json": "fc0d3501bdbf0e83567533ecb161040a6034e9e5182b4dda425902cca43ec69b",
+   "/var/lib/nca/caddy/data/caddy/instance.uuid": "59e6322c72ee245113eade621357152a6794ca0583bf5551b2b9cef6c4d08a86",
+   "/var/lib/nca/caddy/data/caddy/last_clean.json": "a7c3ac7bd33294ab86ab1529b24d6419aaed510f5e9c93db6ccd63d8cb85f538",
+   "/var/lib/nca/caddy/upstreams/Corefile": "3fc080490f2df22a685770656a6b9b9a2d2e4142f23267c3f07eee92ce3a4be4",
+   "/var/lib/nca/caddy/upstreams/hosts": "c7abc224c3c9722826a5af9219c5ad348b85788d91e634ba34941885eb1bd3f1",
+   "/var/lib/nca/local.db": "8b5fac0ba08af42e0029fd4044e7609608f52e5468b7cde57eafef155b365da6",
+   "/var/lib/nca/overlay.key": "956d472c6e10413866a7a8aa1e9d6805c76b0c94e924db2b0823132614d3c988",
+   "/var/lib/nca/raft.db": "55c88ed2b523d28eb5dcf43136c62dfab1156a963cf19776bc5dcebc4f0d935e",
+   "/var/lib/nca/state.db": "4adacd34b5b82affae79cd367d52fed4e786421cab811cf97b9ab76acb72a14a",
+   "/var/lib/nca/state.db-shm": "4cac10e48fa72606c03f02c4a2796fffbbabb6e49f1c682182f75544dbc03194",
+   "/var/lib/nca/state.db-wal": "77119ed20ce141827dc6155e45e0bd40a44dad68765a2d4124154ecf57a5072e",
+   "/var/lib/nca/tls/ca.pem": "f7e25f9ae684122aed804f4ae96fb03d1ed2d1e862acb82338a75e7ef2767326",
+   "/var/lib/nca/usage.db": "a934a8e250dc7a5332adeb5d03623266a1c350946ec80ce725a0d38f80022319"
+  },
+  "cluster_id": "9941a907-10be-47d8-8138-1b9908f7b644",
+  "containers": {
+   "0b332d731d3be7e7e1e4494b39d850a2d20100000733cded0aa22ae6d505c7ed": [
+    "/nca-caddy-dns",
+    "true",
+    "2026-12-22T12:37:04.352070452Z"
+   ],
+   "2815c7e1a6f455bb32012c1700557b9edb41fbef023d43102da224ad7cb00477": [
+    "/nca-caddy",
+    "true",
+    "2026-12-22T12:37:04.700905649Z"
+   ],
+   "4e2314f7b7effb6aa307f3b68c610f301c9ff6f3f81af93f95f14587d9f13ec4": [
+    "/nca-edge003-a-app-main-0-g1",
+    "true",
+    "2026-12-22T12:38:48.502098138Z"
+   ]
+  },
+  "daemon": {
+   "ActiveState": "inactive",
+   "LoadState": "loaded",
+   "MainPID": "0",
+   "NRestarts": "0"
+  },
+  "docker_networks": [
+   "bridge",
+   "host",
+   "nca",
+   "none"
+  ],
+  "listeners": [],
+  "machine_id": "0000000000000001",
+  "nca_processes": [],
+  "units": [
+   "/etc/systemd/system/nca.service 1797943018 7b5c195eec0a93e709b96d998cbb8df1d1dc17ea5fc1b322e6b4e304091fd7f3"
+  ]
+ },
+ "m4": {
+  "all_files": {
+   "/etc/nca/config.json": "50fc61b17f9054f5c8538321a6d764def201fdcfa5c3e12c6a021629b12f046f",
+   "/root/.bashrc": "3dee894213fc1183318d254b1b3fcb21f41e7fc879ba81d39252f7996b67f980",
+   "/root/.profile": "996f60727f48cbe1496fa20bffd5a434a190407db2cafc2c1bfdf54d3bfc0372",
+   "/var/lib/nca/caddy/config/caddy/autosave.json": "fc0d3501bdbf0e83567533ecb161040a6034e9e5182b4dda425902cca43ec69b",
+   "/var/lib/nca/caddy/data/caddy/instance.uuid": "d1f60a7d6131895dbdb0621515f458eab2639d4cb9229eb4c624b615ce72e55c",
+   "/var/lib/nca/caddy/data/caddy/last_clean.json": "627e378818087ac8eebc881b4149ed5789c934f470c5ac3e81efe9e6856387e8",
+   "/var/lib/nca/caddy/upstreams/Corefile": "3fc080490f2df22a685770656a6b9b9a2d2e4142f23267c3f07eee92ce3a4be4",
+   "/var/lib/nca/caddy/upstreams/hosts": "59d3390b94c5b421147081e3bbd553296199b6070ddbe149666ef1996973862e",
+   "/var/lib/nca/local.db": "ce488f47397b814c9cc363fc54ae3c23d14212590f11844e934cf8928a72d169",
+   "/var/lib/nca/overlay.key": "8ff110b4924c75e34431d60a147e537bd7cf1184b03be800dc3112f84010c8d1",
+   "/var/lib/nca/raft.db": "cda9515565fb6c20d0a39fff8a60fc4510a85d85355aaee047da17efa347ec92",
+   "/var/lib/nca/state.db": "cdcb3a6b0c55bfb8ac94d4ebe598cb0d7ffacdd38dbde79c98408beec4e0e805",
+   "/var/lib/nca/tls/ca.pem": "f7e25f9ae684122aed804f4ae96fb03d1ed2d1e862acb82338a75e7ef2767326",
+   "/var/lib/nca/usage.db": "2e2fe2c92e719bb601a789567277691e9a332e69a06048cc8e9083f690a537ad"
+  },
+  "cluster_id": "9941a907-10be-47d8-8138-1b9908f7b644",
+  "containers": {
+   "18bd986bbbbc5a34e525dde73fed16b85105cc9d551782a61c005595c73a4f29": [
+    "/nca-edge003-a-app-main-3-g1",
+    "true",
+    "2026-12-22T12:38:48.50296546Z"
+   ],
+   "be709908165acaf51659632bfbd43bb9d57c572a613f881c438b213af1f56619": [
+    "/nca-caddy",
+    "true",
+    "2026-12-22T12:37:57.847010062Z"
+   ],
+   "ed4b749bdb7ace9c32cca70b0ba5830647f267cd0914f7744d404b326d89a719": [
+    "/nca-caddy-dns",
+    "true",
+    "2026-12-22T12:37:55.145575629Z"
+   ]
+  },
+  "daemon": {
+   "ActiveState": "inactive",
+   "LoadState": "loaded",
+   "MainPID": "0",
+   "NRestarts": "0"
+  },
+  "docker_networks": [
+   "bridge",
+   "host",
+   "nca",
+   "none"
+  ],
+  "listeners": [],
+  "machine_id": "0000000000000004",
+  "nca_processes": [],
+  "units": [
+   "/etc/systemd/system/nca.service 1797943055 7b5c195eec0a93e709b96d998cbb8df1d1dc17ea5fc1b322e6b4e304091fd7f3"
+  ]
+ },
+ "m6": {
+  "all_files": {
+   "/etc/nca/config.json": "50fc61b17f9054f5c8538321a6d764def201fdcfa5c3e12c6a021629b12f046f",
+   "/root/.bashrc": "3dee894213fc1183318d254b1b3fcb21f41e7fc879ba81d39252f7996b67f980",
+   "/root/.config/nca/contexts.json": "85e4548bb8e5044eeab88006f2045b889c86db53782e29134b7ffd7923f4a1f7",
+   "/root/.profile": "996f60727f48cbe1496fa20bffd5a434a190407db2cafc2c1bfdf54d3bfc0372",
+   "/var/lib/nca/caddy/config/caddy/autosave.json": "fc0d3501bdbf0e83567533ecb161040a6034e9e5182b4dda425902cca43ec69b",
+   "/var/lib/nca/caddy/data/caddy/instance.uuid": "647168df645b088cb5b097e0993fdfb7d0a3992a2cf21e049122eadffe6d2db9",
+   "/var/lib/nca/caddy/data/caddy/last_clean.json": "f8f53efe903c5f8eea633ad5ad67d0d1c0f39d1797aaf40cd3324f7d2a2a8354",
+   "/var/lib/nca/caddy/upstreams/Corefile": "3fc080490f2df22a685770656a6b9b9a2d2e4142f23267c3f07eee92ce3a4be4",
+   "/var/lib/nca/caddy/upstreams/hosts": "9bde147d6d91bb90130555b8a2034ca01ebffa0943677dadf77e88cc9103b314",
+   "/var/lib/nca/local.db": "11b3385eec9b870f1bce810018f7c0ff0353f8fbf387a6793622fb68560fe5d1",
+   "/var/lib/nca/overlay.key": "82b1bb8202f530c490ec41f2364b11d286c23dd72dfab0b19eb4f90f6524b913",
+   "/var/lib/nca/raft.db": "7ab5b01251eb338404d083be29b0429c6d260ff7268b2516b57605da3796ea4f",
+   "/var/lib/nca/snapshot.db": "7c4d49d0ea1066d8c76606fcc8e2b678c02d859001231fc73275da5a2fee32be",
+   "/var/lib/nca/state.db": "05b7aab32a2c1b8fed2142dae92835931dbd6dd798fbb48c42e0f710189835ff",
+   "/var/lib/nca/state.db-shm": "3fd3cd1f63186f26dc702128fcd90005bb56bc58c4405e0c72a7de3239d0d230",
+   "/var/lib/nca/state.db-wal": "811030c79bedeba6181e70b60824033f37b9c8e6d006c72e7fbbb5a09acfb179",
+   "/var/lib/nca/tls/ca.pem": "9451f19bf975a2aea3f4d050a99d0324965828f87a16a4a7c643841ef593223c",
+   "/var/lib/nca/usage.db": "100b4bf8b0e377e1f6872c93aec646c5d8f225bfb139886ec8a7f549196898a5"
+  },
+  "cluster_id": "088157c0-22d2-4f16-9072-e68963e52a86",
+  "containers": {
+   "3e36660cbb93c0ce39a914e5c1a1c3addb4c665926b31be068ad283fcafb4655": [
+    "/nca-caddy-dns",
+    "true",
+    "2026-12-22T12:38:53.77927638Z"
+   ],
+   "5944cca692cee29b72b86e936c564d40a516baaf8d90be702300fa238748538c": [
+    "/nca-caddy",
+    "true",
+    "2026-12-22T12:38:54.587387591Z"
+   ],
+   "a42a2704836fd3ceed45da851df3ac8762fd6fa4a543f75f475c47e03acc25a3": [
+    "/nca-edge003-b-app-main-0-g1",
+    "true",
+    "2026-12-22T12:38:54.216129666Z"
+   ]
+  },
+  "daemon": {
+   "ActiveState": "inactive",
+   "LoadState": "loaded",
+   "MainPID": "0",
+   "NRestarts": "0"
+  },
+  "docker_networks": [
+   "bridge",
+   "host",
+   "nca",
+   "none"
+  ],
+  "listeners": [],
+  "machine_id": "0000000000000002",
+  "nca_processes": [],
+  "units": [
+   "/etc/systemd/system/nca.service 1797943130 7b5c195eec0a93e709b96d998cbb8df1d1dc17ea5fc1b322e6b4e304091fd7f3"
+  ]
+ }
+}

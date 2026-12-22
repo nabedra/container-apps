@@ -334,9 +334,12 @@ pub(crate) fn committed_counts(c: &Connection, now: Millis) -> Result<Counts> {
     })
 }
 
-fn staying_of(machines: &[MachineRecord], controllers: &BTreeSet<MachineId>) -> u64 {
+fn staying_of<'a>(
+    machines: impl IntoIterator<Item = &'a MachineRecord>,
+    controllers: &BTreeSet<MachineId>,
+) -> u64 {
     machines
-        .iter()
+        .into_iter()
         .filter(|m| m.eligible() && !controllers.contains(&m.id))
         .count() as u64
 }
@@ -1205,7 +1208,10 @@ async fn propose_logged(ctx: &LeaderContext, task: &str, commands: Vec<Command>)
 
 /// Leader task proposing shortage episodes (`capacity.needed`).
 #[derive(Default)]
-pub struct CapacityTask;
+pub struct CapacityTask {
+    /// No pod waited for room.
+    quiet: super::Quiet,
+}
 
 #[async_trait::async_trait]
 impl LeaderTask for CapacityTask {
@@ -1259,29 +1265,29 @@ impl LeaderTask for CapacityTask {
     async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
         let state = ctx.state.clone();
         let cfg = ctx.cfg.clone();
-        let commands = crate::scheduler::placement_work(move || -> Result<Vec<Command>> {
+        let mut quiet = self.quiet.clone();
+        let work = move || -> Result<(Vec<Command>, super::Quiet)> {
             let now = now_ms();
             let snap = state.snapshot()?;
             let open = state.open_shortages()?;
-            let handler_jobs = state.handler_jobs()?;
-            let pending = pending_pods(&snap, &handler_jobs);
+            let mut pending = Vec::new();
+            if !quiet.covers(&snap) {
+                pending = pending_pods(&snap, &state.handler_jobs()?);
+                if pending.is_empty() {
+                    quiet.note(&snap);
+                }
+            }
             let bounds = state.machine_bounds()?;
             if pending.is_empty() && open.is_empty() && bounds.is_none_or(|b| b.min == 0) {
-                return Ok(Vec::new());
+                return Ok((Vec::new(), quiet));
             }
             let joining = state.joining_invites(now)?;
             let t = state.capacity_timings(&cfg)?;
-            Ok(shortage_pass(
-                &snap,
-                &open,
-                &pending,
-                joining,
-                bounds.as_ref(),
-                &t,
-                now,
-            ))
-        })
-        .await??;
+            let commands = shortage_pass(&snap, &open, &pending, joining, bounds.as_ref(), &t, now);
+            Ok((commands, quiet))
+        };
+        let (commands, quiet) = crate::scheduler::placement_work(work).await??;
+        self.quiet = quiet;
         propose_logged(ctx, "capacity_v2", commands).await
     }
 }
