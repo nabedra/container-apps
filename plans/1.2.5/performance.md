@@ -1,6 +1,6 @@
 # 1.2.5: pods in 200 ms, rollouts at once
 
-Asked for by the owner on 2026-12-22, to be part of 1.2.5 before its release. Records: VFAST-001 to VFAST-005 in [speed.csv](../../docs/testing/1.2.5/daemon/rubrics/speed.csv), and COR-210 as changed there. Integration branch: `perf/125`, cut from `release/1.2.5` at `5b6b96b6`. File names and lines are of that commit.
+Asked for by the owner on 2026-12-22, to be part of 1.2.5 before its release. Records: VFAST-001, 002, 003 and 005 in [speed.csv](../../docs/testing/1.2.5/daemon/rubrics/speed.csv), and COR-210 as changed there. Integration branch: `perf/125`, cut from `release/1.2.5` at `5b6b96b6`. File names and lines are of that commit.
 
 It serves "My app is ready within 1 second of the deploy when a machine has room and already holds the image" and "I deploy with one call and wait until the app is ready."
 
