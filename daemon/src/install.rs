@@ -87,8 +87,19 @@ fn ensure_dir(path: &str, mode: u32) -> Result<()> {
     Ok(())
 }
 
-/// Writes `contents` to `path` with `mode`, atomically. Returns whether the file changed.
-fn write_if_changed(path: &Path, contents: &[u8], mode: u32) -> Result<bool> {
+/// Makes a rename, a new file or an unlink in `path`'s directory durable. Without it a power
+/// loss can undo a rename after a later write, a record of it or an answer survived.
+pub(crate) fn sync_dir(path: &Path) -> std::io::Result<()> {
+    match path.parent() {
+        Some(dir) if dir.as_os_str().is_empty() => std::fs::File::open(".")?.sync_all(),
+        Some(dir) => std::fs::File::open(dir)?.sync_all(),
+        None => Ok(()),
+    }
+}
+
+/// Writes `contents` to `path` with `mode`, atomically and durably. Returns whether the file
+/// changed.
+pub(crate) fn write_if_changed(path: &Path, contents: &[u8], mode: u32) -> Result<bool> {
     if let Ok(existing) = std::fs::read(path) {
         if existing == contents {
             std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode))?;
@@ -113,7 +124,9 @@ fn write_if_changed(path: &Path, contents: &[u8], mode: u32) -> Result<bool> {
     f.write_all(contents)?;
     f.sync_all()?;
     drop(f);
-    std::fs::rename(&tmp, path).map_err(|e| Error::internal(format!("{}: {e}", path.display())))?;
+    std::fs::rename(&tmp, path)
+        .and_then(|()| sync_dir(path))
+        .map_err(|e| Error::internal(format!("{}: {e}", path.display())))?;
     Ok(true)
 }
 

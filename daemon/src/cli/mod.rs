@@ -1232,6 +1232,7 @@ async fn backup_download(cl: &Client, file: &Path) -> Result<u64> {
     }
     drop(f);
     std::fs::rename(&tmp, file)?;
+    crate::install::sync_dir(file)?;
     Ok(n)
 }
 

@@ -34,6 +34,7 @@
 
 use super::release::{Asset, Release};
 use super::{SignedRelease, ViewUpdate};
+use crate::install::sync_dir;
 use crate::machine::MachineContext;
 use crate::{Error, Result, VERSION};
 use serde::{Deserialize, Serialize};
@@ -128,14 +129,6 @@ fn cannot(what: &str, path: &Path) -> impl FnOnce(std::io::Error) -> String {
 
 fn read<T: serde::de::DeserializeOwned>(path: &Path) -> Option<T> {
     serde_json::from_slice(&std::fs::read(path).ok()?).ok()
-}
-
-/// Makes a rename or an unlink in `path`'s directory durable.
-fn sync_dir(path: &Path) -> std::io::Result<()> {
-    match path.parent() {
-        Some(dir) => std::fs::File::open(dir)?.sync_all(),
-        None => Ok(()),
-    }
 }
 
 /// Replaces `path` with `content` in one step: a stop leaves the old file or the new one.
@@ -347,7 +340,11 @@ async fn move_to(
     let swapped = {
         let (new, binary) = (new.clone(), binary.clone());
         blocking(move || {
-            std::fs::rename(&new, &binary).map_err(cannot("replace", &binary))?;
+            // Also a whole download that an earlier try did not get to sync.
+            std::fs::File::open(&new)
+                .and_then(|f| f.sync_all())
+                .and_then(|()| std::fs::rename(&new, &binary))
+                .map_err(cannot("replace", &binary))?;
             sync_dir(&binary).map_err(cannot("replace", &binary))
         })
         .await
@@ -388,6 +385,12 @@ fn prepare(files: &Files, swap: &Swap) -> std::result::Result<(), String> {
             systemctl(&["daemon-reload"])?;
         }
         systemctl(&["enable", GUARD_UNIT])?;
+        // Its link, before the swap: at the next boot only the guard can take the swap back.
+        let _ = sync_dir(
+            &path
+                .with_file_name("multi-user.target.wants")
+                .join(GUARD_UNIT),
+        );
         // `restart`: a guard of an earlier attempt may be about to end.
         systemctl(&["restart", GUARD_UNIT]).map(drop)
     };

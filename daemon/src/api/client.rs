@@ -939,6 +939,7 @@ impl Contexts {
         f.sync_all()?;
         drop(f);
         std::fs::rename(&tmp, &path)?;
+        crate::install::sync_dir(&path)?;
         Ok(())
     }
 }
