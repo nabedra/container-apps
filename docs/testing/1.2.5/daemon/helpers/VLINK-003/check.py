@@ -209,6 +209,16 @@ def no_run_of(job_id):
     until(f"no run of {job_id}", lambda: not unfinished(job_id), 300)
 
 
+def run_to_cancel():
+    """An unfinished run of `long` that no earlier request has tried to cancel."""
+    used = W.setdefault("cancel_used", set())
+    until("the cancelled run of long to end", lambda: not [r for r in unfinished("long") if r["id"] in used], 300)
+    found = run_of("long")
+    if W.get("phase") == 3:
+        used.add(found)
+    return found
+
+
 def certificate(domain):
     """Leaf, intermediate and key of a private CA, as the body of POST /v3/certificates."""
     folder = os.path.join(WORK, "certs", domain)
@@ -447,7 +457,7 @@ def writes():
     R("job-resume", "POST", "/v3/jobs/{cron_id}:resume", "A", at("/v3/jobs/long:resume"), order=51)
     R("run-cancel", "POST", "/v3/runs/{run_id}:cancel", "A",
       lambda s, v: (f"/v3/runs/{W['long_run']}:cancel", None, None), order=52,
-      prep=lambda s, v: W.update(long_run=run_of("long")))
+      prep=lambda s, v: W.update(long_run=run_to_cancel()))
     R("job-trigger", "POST", "/v3/jobs/{cron_id}/runs", "A", at("/v3/jobs/report/runs"), order=53,
       prep=lambda s, v: no_run_of("report"))
     R("job-remove", "DELETE", "/v3/jobs/{cron_id}", "A", for_side("delj", "report", "/v3/jobs/{}"), order=54,
@@ -600,7 +610,7 @@ def prepare():
     save("scope-of-keys.json", [{k: t.get(k) for k in ("id", "scope", "workloads", "state")}
                                 for t in adm("GET", "/v3/tokens")["items"]])
 
-    ready(ship(small("other"), job("long", ["sleep", "3600"]))["id"])
+    ready(ship(small("other"), job("long", ["sleep", "3600"], stop_timeout="1s"))["id"])
     ship(webhook("hook"))
     W["cert"] = upload("shared.test")
     adm("PUT", "/v3/quotas/team/shared", {"pods": 50})
@@ -787,16 +797,13 @@ def part3(control=False):
     key = "Bearer " + cluster_admin_key()
     forged_h = forged_headers()
     both = dict(forged_h, Authorization=key)
-    if control:
-        attack(attacks, "read", "deploy, admin key", "POST", "/v3/deploy", forged, {"Authorization": key}, "crit")
-    else:
-        attack(attacks, "read", "deploy, admin key", "POST", "/v3/deploy", forged, {"Authorization": key}, "crit")
-        attack(attacks, "read", "deploy, admin key lower", "POST", "/v3/deploy", forged, {"authorization": key}, "crit")
-        attack(attacks, "read", "deploy, forged identity", "POST", "/v3/deploy", forged, forged_h, "crit")
-        attack(attacks, "read", "deploy, key and forged", "POST", "/v3/deploy", forged, both, "crit")
-        for path in PATHS_OF_LOCAL_BACKUP:
-            attack(attacks, "read", "deploy body, key and forged", "POST", path, forged, both, "crit")
-        attack(attacks, "read", "deploy, nothing forged", "POST", "/v3/deploy", forged, None, "crit")
+    attack(attacks, "read", "deploy, admin key", "POST", "/v3/deploy", forged, {"Authorization": key}, "crit")
+    attack(attacks, "read", "deploy, admin key lower", "POST", "/v3/deploy", forged, {"authorization": key}, "crit")
+    attack(attacks, "read", "deploy, forged identity", "POST", "/v3/deploy", forged, forged_h, "crit")
+    attack(attacks, "read", "deploy, key and forged", "POST", "/v3/deploy", forged, both, "crit")
+    for path in PATHS_OF_LOCAL_BACKUP:
+        attack(attacks, "read", "deploy body, key and forged", "POST", path, forged, both, "crit")
+    attack(attacks, "read", "deploy, nothing forged", "POST", "/v3/deploy", forged, None, "crit")
     exists = admin.request("GET", "/v3/apps/forged")["status"]
     say("GET /v3/apps/forged with the admin key afterwards:", exists)
     web.set("read", extra=None)
