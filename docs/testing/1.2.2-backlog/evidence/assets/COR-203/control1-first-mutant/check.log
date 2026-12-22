@@ -1,0 +1,40 @@
+[    0.1s load 11.73 12.47 10.93] info leader m1; registry 172.31.241.29:5000 (host port 127.0.0.1:32824); parts ['live', 'main', 'seeds']; seeds 50; uptime 11.73 12.47 10.93
+[    0.1s load 11.73 12.47 10.93] == setup
+[    8.7s load 10.94 12.27 10.88] ok   [SETUP] live/c203a:1 (m5) the registry holds the image and the digest of docker push (when it prints one) equals the registry's  [sha256:1375d7b6d795 config sha256:a2a8de3e6103 push printed sha256:1375d7b6d795]
+[    9.0s load 10.94 12.27 10.88] ok   [SETUP] live/c203b:1 (m5) the registry holds the image and the digest of docker push (when it prints one) equals the registry's  [sha256:1375d7b6d795 config sha256:a2a8de3e6103 push printed sha256:1375d7b6d795]
+[    9.4s load 10.94 12.27 10.88] ok   [SETUP] live/c203d:p (m5) the registry holds the image and the digest of docker push (when it prints one) equals the registry's  [sha256:1375d7b6d795 config sha256:a2a8de3e6103 push printed sha256:1375d7b6d795]
+[    9.8s load 10.94 12.27 10.88] ok   [SETUP] live/c203a:preB (m6) the registry holds the image and the digest of docker push (when it prints one) equals the registry's  [sha256:ff2eaac67ca2 config sha256:4b2256cf2e35 push printed sha256:ff2eaac67ca2]
+[   10.2s load 10.94 12.27 10.88] ok   [SETUP] live/c203l:1 (m7) the registry holds the image and the digest of docker push (when it prints one) equals the registry's  [sha256:763fbdfac72c config sha256:02a192315deb push printed sha256:763fbdfac72c]
+[   10.5s load 10.94 12.27 10.88] ok   [SETUP] live/c203l:preB (m8) the registry holds the image and the digest of docker push (when it prints one) equals the registry's  [sha256:0035b2738266 config sha256:437ca2742bb9 push printed sha256:0035b2738266]
+[   10.8s load 10.78 12.22 10.87] ok   [SETUP] live/c203s:v0 (m0) the registry holds the image and the digest of docker push (when it prints one) equals the registry's  [sha256:1bc773252948 config sha256:c9b7557b39bc push printed sha256:1bc773252948]
+[   11.1s load 10.78 12.22 10.87] ok   [SETUP] live/c203s:v1 (m1) the registry holds the image and the digest of docker push (when it prints one) equals the registry's  [sha256:2ca499a25063 config sha256:d6804952d7aa push printed sha256:2ca499a25063]
+[   11.4s load 10.78 12.22 10.87] ok   [SETUP] live/c203s:v2 (m2) the registry holds the image and the digest of docker push (when it prints one) equals the registry's  [sha256:0414486fbbb3 config sha256:437ffb50218e push printed sha256:0414486fbbb3]
+[   11.7s load 10.78 12.22 10.87] ok   [SETUP] live/c203s:v3 (m3) the registry holds the image and the digest of docker push (when it prints one) equals the registry's  [sha256:3f3ed7d9646e config sha256:b833ce508b11 push printed sha256:3f3ed7d9646e]
+[   12.0s load 10.78 12.22 10.87] ok   [SETUP] live/c203s:v4 (m4) the registry holds the image and the digest of docker push (when it prints one) equals the registry's  [sha256:51161f41d5be config sha256:f51a8bc75501 push printed sha256:51161f41d5be]
+[   12.0s load 10.78 12.22 10.87] == part main: items (1) to (6)
+[   12.0s load 10.78 12.22 10.87] ok   [M0] tag c203a:1 points at digest A  [sha256:1375d7b6d795]
+[   27.2s load 11.01 12.21 10.89] info first deploy: action created revision 1, ready after 15.1 s, state ready
+[   27.2s load 11.01 12.21 10.89] ok   [M0] first deploy is created
+[   27.4s load 11.01 12.21 10.89] ok   [M0] 3 pods ready, each Pod.image = repo@A, 3 containers on A, after 0.1 s
+[   27.4s load 11.01 12.21 10.89] ok   [M0] history has 1 entry and its resolved_images pins the tag to A  [[{'172.31.241.29:5000/live/c203a:1': '172.31.241.29:5000/live/c203a@sha256:1375d7b6d7955de0a3d5aaa93ac40a1b1662b554db26d480d43dba0fa3e59a78'}]]
+[   27.7s load 11.01 12.21 10.89] ok   [M0] first deploy: 3 running containers (want 3), each image id = config digest of the pinned image, RepoDigests has it, Config.Image = live/c203a@sha256:1375d7b6d7955de0a3d5aa  [m1 a0ddeb974c71 gen 1 sha256:a2a8de3e6103 image sha256:1375d7b6; m2 8cee2d759034 gen 1 sha256:a2a8de3e6103 image sha256:1375d7b6; m3 4a8ba1042167 gen 1 sha256:a2a8de3e6103 image sha256:1375d7b6]
+[   27.8s load 11.01 12.21 10.89] ok   [M0] the registry log shows by-tag manifest requests of the repository from the machines during the first deploy: 1  [172.31.241.14 HEAD 1]
+[   42.2s load 10.04 11.93 10.82] ok   [M4] second app c203-b: 2 pods ready on its digest, after 0.2 s
+[   42.4s load 10.04 11.93 10.82] ok   [SETUP] live/c203a:1 (m6) the registry holds the image and the digest of docker push (when it prints one) equals the registry's  [sha256:ff2eaac67ca2 config sha256:4b2256cf2e35 push printed sha256:ff2eaac67ca2]
+[   42.4s load 10.04 11.93 10.82] ok   [M1] tag c203a:1 now answers digest B (moved by docker push)  [sha256:ff2eaac67ca2]
+[   42.8s load 10.04 11.93 10.82] info (1) three identical redeploys through ['m2', 'm4', 'm1']: [('m2', 'unchanged', 2, 0.06), ('m4', 'unchanged', 2, 0.04), ('m1', 'unchanged', 2, 0.03)]
+[   42.8s load 10.04 11.93 10.82] ok   [M1] (1) the three identical redeploys are unchanged  [[('m2', 'unchanged', 2, 0.06), ('m4', 'unchanged', 2, 0.04), ('m1', 'unchanged', 2, 0.03)]]
+[   42.8s load 10.04 11.93 10.82] ok   [M1] (1) the three receipts carry one revision  [[2, 2, 2]]
+[   42.8s load 10.04 11.93 10.82] info (1) the receipts' revision 2; revision of the preceding write (deploy of c203-b) was 2
+[   53.0s load 9.52 11.76 10.77] ok   [M1] (1) history count and newest id unchanged: (1, 1) -> (1, 1)
+[   53.0s load 9.52 11.76 10.77] ok   [M1] (1) container IDs unchanged after 10 s (3 before, 3 after)
+[   53.0s load 9.52 11.76 10.77] ok   [M1] (1) the same pod IDs at the same generation, all on repo@A
+[   53.3s load 9.52 11.76 10.77] info (1) by-tag manifest requests of c203a from the machines during the three redeploys: 0
+[   53.9s load 9.52 11.76 10.77] info (2) docker kill of container 4a8ba1042167 on m3 at 1797881643.2
+[   61.6s load 9.76 11.73 10.78] ok   [M2] (2) after the kill 3 pods ready, each repo@A, 3 containers on A, after 7.7 s
+[   61.6s load 9.76 11.73 10.78] ok   [M2] (2) a container of the app started after the kill: 1 start events  [m3 nca-c203-a-main-2-g1]
+[   62.3s load 9.76 11.73 10.78] ok   [M2] replacement: 3 running containers (want 3), each image id = config digest of the pinned image, RepoDigests has it, Config.Image = live/c203a@sha256:1375d7b6d7955de0a3d5aa  [m1 a0ddeb974c71 gen 1 sha256:a2a8de3e6103 image sha256:1375d7b6; m2 8cee2d759034 gen 1 sha256:a2a8de3e6103 image sha256:1375d7b6; m3 4a8ba1042167 gen 1 sha256:a2a8de3e6103 image sha256:1375d7b6]
+[   62.3s load 9.76 11.73 10.78] info (2) containers running after the recovery: 3, of which new since before the kill: 0; the killed container is among them: True
+[   62.3s load 9.76 11.73 10.78] ok   [M2] (2) the kill added no history entry
+[   62.6s load 9.76 11.73 10.78] info (2) by-tag manifest requests of c203a from the machines since the first deploy ended: 0 (the redeploy and kill parts)
+[   62.7s load 9.76 11.73 10.78] ok   [M3] (3) cpu change is updated (revision 3)
