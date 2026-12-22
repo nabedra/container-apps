@@ -1054,6 +1054,8 @@ pub struct SchedulerTask {
     resolved: DigestMap,
     /// (app, pod, generation) -> do not retry before.
     failed: BTreeMap<(String, String, u64), Millis>,
+    /// Nothing to place.
+    quiet: crate::state::Quiet,
 }
 
 impl SchedulerTask {
@@ -1162,9 +1164,15 @@ impl LeaderTask for SchedulerTask {
         Ok(())
     }
     async fn tick(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
+        let state = ctx.state.clone();
+        let snap = placement_work(move || state.snapshot()).await??;
+        if self.quiet.covers(&snap) {
+            return Ok(());
+        }
         let (snap, digests) = self.digests(ctx).await?;
         let now = now_ms();
         let state = ctx.state.clone();
+        let seen = snap.clone();
         let commands = placement_work(move || -> crate::Result<Vec<Command>> {
             // Halted rollouts: what a drain moves for them (`Model::alloc_generation`). A
             // rollout that halts after this read is re-checked by `apply(Allocate)`.
@@ -1173,6 +1181,10 @@ impl LeaderTask for SchedulerTask {
         })
         .await??;
         if commands.is_empty() {
+            // An image to resolve again in a while keeps the passes going.
+            if self.failed.values().all(|retry| *retry <= now) {
+                self.quiet.note(&seen);
+            }
             return Ok(());
         }
         let results = ctx.propose_each(commands.clone()).await;

@@ -12,6 +12,7 @@
 use super::apply::Ctx;
 use super::db;
 use super::deploy::MAIN_POD;
+use super::rows::Rows;
 use crate::Error;
 use crate::types::*;
 use rusqlite::{Connection, OptionalExtension, params};
@@ -163,11 +164,15 @@ pub(crate) fn hold_traffic(
     Ok(())
 }
 
-pub(crate) fn traffic_holds(c: &Connection) -> crate::Result<BTreeMap<DetailKey, Millis>> {
-    let mut query = c.prepare_cached(
-        "SELECT instance, generation, allocated_at, reachable_since FROM rollout_traffic_hold",
-    )?;
-    let mut rows = query.query([])?;
+pub(super) fn traffic_holds(
+    c: &Connection,
+    clause: &str,
+    p: &[&dyn rusqlite::ToSql],
+) -> crate::Result<BTreeMap<DetailKey, Millis>> {
+    let mut query = c.prepare_cached(&format!(
+        "SELECT instance, generation, allocated_at, reachable_since FROM rollout_traffic_hold {clause}"
+    ))?;
+    let mut rows = query.query(p)?;
     let mut out = BTreeMap::new();
     while let Some(row) = rows.next()? {
         let instance: String = row.get(0)?;
@@ -256,7 +261,7 @@ fn detail_from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<(String, i64, i64,
     ))
 }
 
-fn details_where(
+pub(super) fn details_where(
     c: &Connection,
     clause: &str,
     p: &[&dyn rusqlite::ToSql],
@@ -560,22 +565,22 @@ pub fn problem(
 }
 
 /// What the reconciler and the rollout task read beside the cluster snapshot.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct RolloutInputs {
     /// Failed rollouts: (app, pod, generation).
     pub failed: BTreeSet<(String, String, u64)>,
     /// Every pod's detail, by copy ([`detail_key`]).
-    pub details: BTreeMap<DetailKey, PodDetail>,
+    pub details: Rows<(DetailKey, PodDetail)>,
     /// Pending admission, with the most recent recovery time of the replacement's host.
-    pub traffic_holds: BTreeMap<DetailKey, Millis>,
+    pub traffic_holds: Rows<(DetailKey, Millis)>,
 }
 
 /// [`RolloutInputs`] from one read transaction.
 pub fn inputs(c: &Connection) -> crate::Result<RolloutInputs> {
     Ok(RolloutInputs {
         failed: failed_rollouts(c)?,
-        details: all_details(c)?,
-        traffic_holds: traffic_holds(c)?,
+        details: all_details(c)?.into_iter().collect(),
+        traffic_holds: traffic_holds(c, "", &[])?.into_iter().collect(),
     })
 }
 

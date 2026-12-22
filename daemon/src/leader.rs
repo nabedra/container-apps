@@ -212,7 +212,7 @@ pub fn leader_tasks(cfg: &crate::NodeConfig) -> Vec<Box<dyn LeaderTask>> {
     tasks.push(Box::new(crate::reconciler::rollout::RolloutTask));
     tasks.push(Box::new(crate::state::StopGateTask));
     // extend here: P6
-    tasks.push(Box::new(crate::state::shortage::CapacityTask));
+    tasks.push(Box::new(crate::state::shortage::CapacityTask::default()));
     tasks.push(Box::new(crate::state::shortage::IdleTask));
     tasks.push(Box::new(crate::state::drain::DrainTask));
     // extend here: P7

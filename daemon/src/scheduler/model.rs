@@ -9,13 +9,15 @@ use crate::state::ClusterSnapshot;
 use crate::types::*;
 use std::collections::{BTreeMap, BTreeSet};
 
+static ANYWHERE: std::sync::LazyLock<Placement> = std::sync::LazyLock::new(Placement::default);
+
 /// One pod at its committed generation.
 pub(crate) struct PodModel<'a> {
     pub app: &'a str,
     pub pod: &'a Pod,
     pub generation: u64,
     /// The pod's placement, or its app's.
-    pub placement: Placement,
+    pub placement: &'a Placement,
     /// Mounts a persistent volume: updates in place, never reallocated automatically.
     pub stateful: bool,
     /// Desired replica count; 0 when the pod or its app is stopped.
@@ -121,9 +123,9 @@ impl<'a> Model<'a> {
             let app = apps.get(app_name.as_str()).copied();
             let placement = pod
                 .placement
-                .clone()
-                .or_else(|| app.map(|a| a.placement.clone()))
-                .unwrap_or_default();
+                .as_ref()
+                .or_else(|| app.map(|a| &a.placement))
+                .unwrap_or(&ANYWHERE);
             let stateful = pod.mounts.iter().any(|m| {
                 volumes
                     .get(&(app_name.as_str(), m.volume.as_str()))
@@ -145,10 +147,8 @@ impl<'a> Model<'a> {
                 .map(Vec::as_slice);
             let mut volume_zones = BTreeMap::new();
             if pod.name == crate::state::volumes_v2::MAIN_POD {
-                for (a, _, slot, zone) in &snap.volume_zones {
-                    if a == app_name {
-                        volume_zones.entry(*slot).or_insert(zone.as_str());
-                    }
+                for (_, _, slot, zone) in snap.volume_zones.range(|(app, ..)| app.cmp(app_name)) {
+                    volume_zones.entry(*slot).or_insert(zone.as_str());
                 }
             }
             let by_name: &mut BTreeMap<&str, PodModel<'_>> =

@@ -8,9 +8,10 @@ use super::{
 use crate::Result;
 use crate::error::Error;
 use crate::types::*;
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{Connection, OptionalExtension, params, params_from_iter};
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::rows::Rows;
 use super::secrets::SecretInfoRow;
 
 fn secret_info_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<SecretInfoRow> {
@@ -46,109 +47,42 @@ impl StateReader {
         Ok(out)
     }
 
-    /// Everything the I/O-free cores need, read in one transaction.
+    /// Everything the I/O-free cores need, as of one applied entry: the shared copy
+    /// ([`super::copy`]). A clone costs reference counts, whatever the size of the cluster.
     pub fn snapshot(&self) -> Result<ClusterSnapshot> {
-        let mut snap = self.read(Self::snapshot_from)?;
+        let mut snap = self.copied(|copy| copy.snap.clone())?;
         // Decision 56: the leader's liveness view (leader memory; empty elsewhere).
         super::machines::fill_liveness(self, &mut snap);
         Ok(snap)
     }
 
     /// State and the last committed manual or automatic scale time in one snapshot.
-    pub fn autoscaling_inputs(&self) -> Result<(ClusterSnapshot, Vec<(String, String, Millis)>)> {
-        self.read(|c| {
-            let snapshot = Self::snapshot_from(c)?;
-            let mut query = c.prepare_cached("SELECT app, pod, changed_at FROM pod_scale_clock")?;
-            let rows = query
-                .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?
-                .collect::<rusqlite::Result<_>>()?;
-            Ok((snapshot, rows))
-        })
+    pub fn autoscaling_inputs(&self) -> Result<(ClusterSnapshot, Rows<(String, String, Millis)>)> {
+        self.copied(|copy| (copy.snap.clone(), copy.scale_clock.clone()))
     }
 
-    fn snapshot_from(c: &Connection) -> Result<ClusterSnapshot> {
-        let applied = super::read_applied(c)?;
-        let mut s = ClusterSnapshot {
-            applied,
-            settings: db::settings(c)?,
-            revision: db::current_revision(c)?,
-            machines: db::all_machines(c)?,
-            allocations: db::allocs_where(c, "ORDER BY instance, generation", &[])?,
-            secret_versions: db::secret_versions(c)?,
-            volume_homes: db::volume_homes(c)?,
-            controllers: super::machines::controllers(c)?,
-            handler_reserve: super::machines::handler_reserve(c)?,
-            image_platforms: image_platforms(c)?,
-            volume_zones: super::volumes_v2::volume_zones(c)?,
-            volume_home_disk: super::volumes_v2::volume_home_disk(c)?,
-            quotas: super::quota::QuotaBook::read(c)?,
-            ..Default::default()
-        };
-        for row in db::list_kind(c, Kind::Cell)? {
-            s.cells.push(db::typed(&row)?);
-        }
-        for row in db::list_kind(c, Kind::App)? {
-            s.apps.push(db::typed(&row)?);
-        }
-        for row in db::list_kind(c, Kind::Pod)? {
-            s.pods.push((
-                row.app.clone().unwrap_or_default(),
-                db::typed(&row)?,
-                row.generation,
-            ));
-        }
-        for row in db::list_kind(c, Kind::Volume)? {
-            s.volumes
-                .push((row.app.clone().unwrap_or_default(), db::typed(&row)?));
-        }
-        for row in db::list_kind(c, Kind::Connection)? {
-            s.connections.push(db::typed(&row)?);
-        }
-        for row in db::list_kind(c, Kind::Route)? {
-            s.routes
-                .push((row.app.clone().unwrap_or_default(), db::typed(&row)?));
-        }
-        for row in db::list_kind(c, Kind::Job)? {
-            s.jobs
-                .push((row.app.clone().unwrap_or_default(), db::typed(&row)?));
-        }
-        Self::read_crons(c, &mut s)?;
-        s.active_runs = active_runs(c)?;
-        Ok(s)
-    }
-
-    fn read_crons(c: &Connection, snapshot: &mut ClusterSnapshot) -> Result<()> {
-        for row in db::list_kind(c, Kind::Cron)? {
-            let app = row.app.clone().unwrap_or_default();
-            let cron = format!("{app}/{}", row.name);
-            snapshot.cron_state.push(cron_row(c, &cron)?);
-            snapshot.crons.push((app, db::typed(&row)?));
-        }
-        Ok(())
-    }
-
-    /// The cron pass uses schedules, their state, and their app and job specs. (1.1.0, P4:
-    /// always, whether or not the 1.0.0 replay protocol was activated.)
+    /// What the cron pass reads: committed state only.
     pub(crate) fn cron_inputs(&self) -> Result<ClusterSnapshot> {
-        self.read(|c| {
-            let mut snapshot = ClusterSnapshot::default();
-            Self::read_crons(c, &mut snapshot)?;
-            if !snapshot.crons.is_empty() {
-                for row in db::list_kind(c, Kind::App)? {
-                    snapshot.apps.push(db::typed(&row)?);
-                }
-                for row in db::list_kind(c, Kind::Job)? {
-                    snapshot
-                        .jobs
-                        .push((row.app.clone().unwrap_or_default(), db::typed(&row)?));
-                }
-            }
-            Ok(snapshot)
-        })
+        self.copied(|copy| copy.snap.clone())
     }
 
-    /// Active runs need every allocation for capacity checks. Without active runs,
-    /// only the release pass can act, on leftover active job-attempt allocations.
+    /// The snapshot and the active runs under a stop intent.
+    pub(crate) fn job_inputs(&self) -> Result<(ClusterSnapshot, Vec<JobRunId>)> {
+        let (mut snap, stops) = self.copied(|copy| (copy.snap.clone(), copy.stopping.clone()))?;
+        // (1.1.0, P4) A run that pinned no spec takes the architectures of its cron's image,
+        // under the cron's scope.
+        if snap.active_runs.iter().any(|r| r.spec.is_none()) {
+            let mut all: BTreeMap<_, _> = snap.image_platforms.into_iter().collect();
+            for (scope, images) in self.read(super::decl_cron::image_platforms)? {
+                all.entry(scope).or_default().extend(images);
+            }
+            snap.image_platforms = all.into_iter().collect();
+        }
+        // Decision 56: run attempts go only to machines the leader knows alive.
+        super::machines::fill_liveness(self, &mut snap);
+        Ok((snap, stops))
+    }
+
     /// COR-019: the committed time each Draining or Leaving machine entered that state.
     pub(crate) fn vacating_since(&self) -> Result<BTreeMap<MachineId, Millis>> {
         self.read(|c| {
@@ -162,48 +96,6 @@ impl StateReader {
                 }
             }
             Ok(out)
-        })
-    }
-
-    pub(crate) fn job_inputs(&self) -> Result<(ClusterSnapshot, Vec<JobRunId>)> {
-        let (mut snap, stops) = self.job_inputs_committed()?;
-        // Decision 56: run attempts go only to machines the leader knows alive.
-        super::machines::fill_liveness(self, &mut snap);
-        Ok((snap, stops))
-    }
-
-    fn job_inputs_committed(&self) -> Result<(ClusterSnapshot, Vec<JobRunId>)> {
-        self.read(|c| {
-            let active: bool = c
-                .prepare_cached("SELECT EXISTS(SELECT 1 FROM run WHERE done = 0)")?
-                .query_row([], |r| r.get(0))?;
-            if active {
-                let mut snapshot = Self::snapshot_from(c)?;
-                // (1.1.0, P4) The architectures of each cron's image, under its scope.
-                for (scope, images) in super::decl_cron::image_platforms(c)? {
-                    snapshot
-                        .image_platforms
-                        .entry(scope)
-                        .or_default()
-                        .extend(images);
-                }
-                return Ok((snapshot, job_stop_ids(c)?));
-            }
-            // Job attempts are app/job.run/attempt. The pattern includes every
-            // instance whose pod component contains a dot, as in release_pass.
-            let allocations = db::allocs_where(
-                c,
-                "WHERE state != 'stopping' AND instance GLOB '*/*.*/*'
-                 ORDER BY instance, generation",
-                &[],
-            )?;
-            Ok((
-                ClusterSnapshot {
-                    allocations,
-                    ..ClusterSnapshot::default()
-                },
-                Vec::new(),
-            ))
         })
     }
 
@@ -575,7 +467,7 @@ impl StateReader {
                 at.map(db::u).unwrap_or(0),
                 allocs,
                 unreachable,
-                super::rollout::traffic_holds(c)?,
+                super::rollout::traffic_holds(c, "", &[])?,
                 ports,
                 pods,
             ))
@@ -763,70 +655,72 @@ impl StateReader {
             return Ok(None);
         };
         let not_before = now.saturating_sub(super::deploy::DEPLOYMENT_RETENTION_MS);
-        self.read(|c| {
-            let Some(mut status) = super::deploy::deployment_status(c, seq, not_before, now)?
-            else {
+        let read = |c: &Connection| super::deploy::deployment_status(c, seq, not_before, now);
+        let Some(mut status) = self.read(read)? else {
+            return Ok(None);
+        };
+        // A pending app's entry says why, as `apps.status` does (v2.md §9 `AppStatus`
+        // counts): the reason of its first pod with no machine. One dry scheduling pass
+        // over the same state, only when some entry has a pod waiting for a machine.
+        let unexplained = |app: &crate::v2::wire::AppStatus| {
+            app.state == crate::v2::wire::DeploymentState::Pending
+                && app.message.is_none()
+                && app.pending_pods > 0
+        };
+        if status.apps.iter().any(unexplained) {
+            let (again, snap, at_maximum) = self.copied_with(|copy, c| {
+                let at_maximum = super::shortage::at_maximum(c, now)?;
+                Ok((read(c)?, copy.snap.clone(), at_maximum))
+            })?;
+            let Some(again) = again else {
                 return Ok(None);
             };
-            // A pending app's entry says why, as `apps.status` does (v2.md §9 `AppStatus`
-            // counts): the reason of its first pod with no machine. One dry scheduling pass
-            // over this same read, only when some entry has a pod waiting for a machine.
-            let mut snapshot = None;
-            for app in &mut status.apps {
-                if app.state != crate::v2::wire::DeploymentState::Pending
-                    || app.message.is_some()
-                    || app.pending_pods == 0
-                {
-                    continue;
-                }
-                let snap = match &snapshot {
-                    Some(s) => s,
-                    None => snapshot.insert(Self::snapshot_from(c)?),
-                };
+            status = again;
+            for app in status.apps.iter_mut().filter(|app| unexplained(app)) {
                 let unplaced = crate::scheduler::unplaced(
-                    snap,
+                    &snap,
                     &app.app_id,
                     super::deploy::MAIN_POD,
-                    super::shortage::at_maximum(c, now)?,
+                    at_maximum.clone(),
                 );
                 if let Some(first) = unplaced.into_iter().next() {
                     app.message = Some(pending_reason(&first));
                 }
             }
-            // v2.md §10.2: the `message` of a `pending` or `rolling_out` deployment names its
-            // first app entry in the deciding state and that entry's reason (`"<app_id>:
-            // <reason>"` in a batch, the reason alone for one app), as the deciding state of
-            // every other combined state does. A batch that is `rolling_out` because some apps
-            // are `ready` and none is `rolling_out` names its first app that is not `ready`
-            // (the one it waits for).
-            use crate::v2::wire::DeploymentState as S;
-            let batch = status.apps.len() > 1;
-            let named = |a: &crate::v2::wire::AppStatus| match (&a.message, batch) {
-                (Some(m), true) => Some(format!("{}: {m}", a.app_id)),
-                (Some(m), false) => Some(m.clone()),
-                (None, true) => Some(a.app_id.clone()),
-                (None, false) => None,
+        }
+        // v2.md §10.2: the `message` of a `pending` or `rolling_out` deployment names its
+        // first app entry in the deciding state and that entry's reason (`"<app_id>:
+        // <reason>"` in a batch, the reason alone for one app), as the deciding state of
+        // every other combined state does. A batch that is `rolling_out` because some apps
+        // are `ready` and none is `rolling_out` names its first app that is not `ready`
+        // (the one it waits for).
+        use crate::v2::wire::DeploymentState as S;
+        let batch = status.apps.len() > 1;
+        let named = |a: &crate::v2::wire::AppStatus| match (&a.message, batch) {
+            (Some(m), true) => Some(format!("{}: {m}", a.app_id)),
+            (Some(m), false) => Some(m.clone()),
+            (None, true) => Some(a.app_id.clone()),
+            (None, false) => None,
+        };
+        if status.message.is_none() {
+            let deciding = match status.state {
+                S::Pending => status.apps.iter().find(|a| a.state == S::Pending),
+                S::RollingOut => status
+                    .apps
+                    .iter()
+                    .find(|a| a.state == S::RollingOut)
+                    .or_else(|| status.apps.iter().find(|a| a.state == S::Degraded))
+                    .or_else(|| status.apps.iter().find(|a| a.state != S::Ready)),
+                _ => None,
             };
-            if status.message.is_none() {
-                let deciding = match status.state {
-                    S::Pending => status.apps.iter().find(|a| a.state == S::Pending),
-                    S::RollingOut => status
-                        .apps
-                        .iter()
-                        .find(|a| a.state == S::RollingOut)
-                        .or_else(|| status.apps.iter().find(|a| a.state == S::Degraded))
-                        .or_else(|| status.apps.iter().find(|a| a.state != S::Ready)),
-                    _ => None,
-                };
-                status.message = deciding.and_then(named);
-            }
-            Ok(Some(status))
-        })
+            status.message = deciding.and_then(named);
+        }
+        Ok(Some(status))
     }
 
     /// (P3) What the reconciler and the rollout task read beside the snapshot.
     pub fn rollout_inputs(&self) -> Result<super::rollout::RolloutInputs> {
-        self.read(super::rollout::inputs)
+        self.copied(|copy| copy.rollout.clone())
     }
 
     /// (P3) `apps.status`; `None` when the app is not declared.
@@ -929,7 +823,7 @@ impl StateReader {
             }
             sql.push_str(&format!(" ORDER BY seq LIMIT {limit}"));
             let mut st = c.prepare(&sql)?;
-            let rows = st.query_map(rusqlite::params_from_iter(p.iter()), |r| {
+            let rows = st.query_map(params_from_iter(p.iter()), |r| {
                 Ok((
                     r.get::<_, i64>(0)?,
                     r.get::<_, String>(1)?,
@@ -1020,7 +914,87 @@ impl StateReader {
     }
 }
 
-fn cron_row(c: &Connection, cron: &str) -> Result<CronRow> {
+/// The whole snapshot, from the database.
+pub(super) fn snapshot_from(
+    c: &Connection,
+    quotas: super::quota::QuotaBook,
+) -> Result<ClusterSnapshot> {
+    let crons: Rows<(String, Cron)> = children(c, Kind::Cron, None)?.into();
+    let mut allocations = db::allocs_where(c, "", &[])?;
+    allocations.sort_unstable_by(|a, b| {
+        let key = |a: &AllocationRecord| (a.generation, a.allocated_at);
+        a.instance
+            .cmp(&b.instance)
+            .then_with(|| key(a).cmp(&key(b)))
+    });
+    Ok(ClusterSnapshot {
+        applied: super::read_applied(c)?,
+        machines: db::all_machines(c)?.into(),
+        allocations: allocations.into(),
+        apps: apps(c, None)?.into(),
+        pods: pods(c, None)?.into(),
+        volumes: children(c, Kind::Volume, None)?.into(),
+        routes: children(c, Kind::Route, None)?.into(),
+        jobs: children(c, Kind::Job, None)?.into(),
+        cron_state: crons
+            .iter()
+            .map(|(app, cron)| cron_row(c, &format!("{app}/{}", cron.name)))
+            .collect::<Result<Vec<_>>>()?
+            .into(),
+        crons,
+        active_runs: active_runs(c, None)?.into(),
+        volume_homes: db::volume_homes(c, None)?.into(),
+        controllers: super::machines::controllers(c)?,
+        handler_reserve: super::machines::handler_reserve(c)?,
+        image_platforms: image_platforms(c)?.into_iter().collect(),
+        volume_zones: super::volumes_v2::volume_zones(c, None)?.into(),
+        volume_home_disk: super::volumes_v2::volume_home_disk(c, None)?.into(),
+        quotas,
+        ..Default::default()
+    })
+}
+
+// Every row of a kind, or the row `(app, name)`, in the order of its key.
+
+pub(super) fn apps(c: &Connection, one: Option<(&str, &str)>) -> Result<Vec<App>> {
+    let rows = db::specs(c, Kind::App, one)?;
+    Ok(rows.into_iter().map(|(_, _, app)| app).collect())
+}
+
+pub(super) fn pods(c: &Connection, one: Option<(&str, &str)>) -> Result<Vec<(String, Pod, u64)>> {
+    let rows = db::specs(c, Kind::Pod, one)?;
+    Ok(rows
+        .into_iter()
+        .map(|(app, g, pod)| (app, pod, g))
+        .collect())
+}
+
+pub(super) fn children<T: serde::de::DeserializeOwned>(
+    c: &Connection,
+    kind: Kind,
+    one: Option<(&str, &str)>,
+) -> Result<Vec<(String, T)>> {
+    let rows = db::specs(c, kind, one)?;
+    Ok(rows.into_iter().map(|(app, _, spec)| (app, spec)).collect())
+}
+
+/// (app, pod, time) of the last committed scale of every pod, or of `one`.
+pub(super) fn scale_clock(
+    c: &Connection,
+    one: Option<(&str, &str)>,
+) -> Result<Vec<(String, String, Millis)>> {
+    let which = one.map_or("", |_| "WHERE app = ?1 AND pod = ?2");
+    let mut st = c.prepare_cached(&format!(
+        "SELECT app, pod, changed_at FROM pod_scale_clock {which} ORDER BY app, pod"
+    ))?;
+    let p = one.map(|(app, pod)| [app, pod]);
+    let rows = st.query_map(params_from_iter(p.iter().flatten()), |r| {
+        Ok((r.get(0)?, r.get(1)?, r.get(2)?))
+    })?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
+}
+
+pub(super) fn cron_row(c: &Connection, cron: &str) -> Result<CronRow> {
     let (paused, cursor) = c
         .query_row(
             "SELECT paused, MAX(cursor, 0)
@@ -1051,14 +1025,16 @@ fn cron_row(c: &Connection, cron: &str) -> Result<CronRow> {
     })
 }
 
-fn job_stop_ids(c: &Connection) -> Result<Vec<JobRunId>> {
+pub(super) fn job_stop_ids(c: &Connection) -> Result<Vec<JobRunId>> {
     let mut st = c.prepare_cached("SELECT id FROM run WHERE stop = 1 AND done = 0 ORDER BY id")?;
     let rows = st.query_map([], |r| Ok(JobRunId(r.get(0)?)))?;
     Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
 }
 
-fn active_runs(c: &Connection) -> Result<Vec<ActiveRun>> {
-    let mut st = c.prepare_cached(
+/// Every run that is not over, or the run `one` while it is not.
+pub(super) fn active_runs(c: &Connection, one: Option<&str>) -> Result<Vec<ActiveRun>> {
+    let which = one.map_or("", |_| "AND r.id = ?1");
+    let mut st = c.prepare_cached(&format!(
         "SELECT r.id, r.app, r.job, r.cron, r.scheduled_at, j.attempt, j.state, a.machine, a.started_at,
                 (SELECT COUNT(*) FROM job_run p WHERE p.id = r.id AND p.attempt < j.attempt
                    AND p.state = 'cancelled'),
@@ -1067,9 +1043,9 @@ fn active_runs(c: &Connection) -> Result<Vec<ActiveRun>> {
          LEFT JOIN job_run j ON j.id = r.id
               AND j.attempt = (SELECT MAX(attempt) FROM job_run WHERE id = r.id)
          LEFT JOIN job_attempt a ON a.id = j.id AND a.attempt = j.attempt
-         WHERE r.done = 0 ORDER BY r.id",
-    )?;
-    let rows = st.query_map([], |r| {
+         WHERE r.done = 0 {which} ORDER BY r.id"
+    ))?;
+    let rows = st.query_map(params_from_iter(one), |r| {
         Ok((
             r.get::<_, String>(0)?,
             r.get::<_, String>(1)?,
@@ -1386,15 +1362,13 @@ impl StateReader {
     pub fn volume_inputs(
         &self,
     ) -> Result<Option<(ClusterSnapshot, Vec<super::volumes_v2::VolumeRow>)>> {
-        self.read(|c| {
-            if !super::volumes_v2::any_provisioned(c)? {
-                return Ok(None);
-            }
-            Ok(Some((
-                Self::snapshot_from(c)?,
-                super::volumes_v2::all_rows(c)?,
-            )))
-        })
+        if !self.read(super::volumes_v2::any_provisioned)? {
+            return Ok(None);
+        }
+        let inputs = |copy: &super::copy::Copy, c: &Connection| {
+            Ok((copy.snap.clone(), super::volumes_v2::all_rows(c)?))
+        };
+        self.copied_with(inputs).map(Some)
     }
 
     /// View section `volumes_v2` of `machine`.

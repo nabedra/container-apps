@@ -213,7 +213,8 @@ impl Unreachable {
         delay_ms: i64,
         now: Millis,
     ) -> Vec<Command> {
-        self.due_for_machines(&snap.machines, last_contact, delay_ms, now)
+        let machines: Vec<_> = snap.machines.iter().cloned().collect();
+        self.due_for_machines(&machines, last_contact, delay_ms, now)
     }
 
     fn due_for_machines(
@@ -273,6 +274,8 @@ pub struct ReconcilerTask {
     drained_reported: BTreeSet<MachineId>,
     /// The next hold end, set by every pass.
     hold_ends: WakeAt,
+    /// Nothing to release, to report or to wait for.
+    quiet: crate::state::Quiet,
 }
 
 impl Default for ReconcilerTask {
@@ -280,6 +283,7 @@ impl Default for ReconcilerTask {
         ReconcilerTask {
             drained_reported: BTreeSet::new(),
             hold_ends: tokio::sync::watch::channel(None).0,
+            quiet: Default::default(),
         }
     }
 }
@@ -342,8 +346,12 @@ impl LeaderTask for ReconcilerTask {
     async fn tick(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
         let state = ctx.state.clone();
         let legacy_drains = !ctx.raft.cell_drain_active();
-        let (commands, empty, leaving, hold_end) = crate::scheduler::placement_work(move || {
+        let quiet = self.quiet.clone();
+        let work = move || {
             let snap = state.snapshot()?;
+            if quiet.covers(&snap) {
+                return Ok(None);
+            }
             let inputs = state.rollout_inputs()?;
             let now = now_ms();
             let (mut commands, promotion_due) = rollout::traffic_promotions(&snap, &inputs, now);
@@ -373,9 +381,17 @@ impl LeaderTask for ReconcilerTask {
             } else {
                 BTreeSet::new()
             };
-            Ok::<_, crate::Error>((commands, empty, leavable(&snap), hold_end))
-        })
-        .await??;
+            let leaving = leavable(&snap);
+            Ok::<_, crate::Error>(Some((snap, commands, empty, leaving, hold_end)))
+        };
+        let Some((snap, commands, empty, leaving, hold_end)) =
+            crate::scheduler::placement_work(work).await??
+        else {
+            return Ok(());
+        };
+        if commands.is_empty() && empty.is_empty() && leaving.is_empty() && hold_end.is_none() {
+            self.quiet.note(&snap);
+        }
         self.hold_ends.send_replace(
             hold_end.map(|wait| tokio::time::Instant::now() + wait + HOLD_WAKE_MARGIN),
         );
