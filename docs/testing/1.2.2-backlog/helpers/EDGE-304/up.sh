@@ -19,9 +19,10 @@ say "prepared"
 for m in m1 m2 m3 m4; do
     printf '{"capacity_grace": {"secs": 10, "nanos": 0}, "metadata_url": "http://%s.30:8081"}\n' "$SUB" |
         docker exec -i "$LIVE_PREFIX-$m" sh -ec 'mkdir -p /etc/nca; chmod 700 /etc/nca; cat > /etc/nca/config.json; chmod 600 /etc/nca/config.json'
-    docker exec "$LIVE_PREFIX-$m" cat /etc/docker/daemon.json |
-        python3 -c 'import json,sys; c=json.load(sys.stdin); c["insecure-registries"].append(sys.argv[1]); print(json.dumps(c))' "$PROXY" |
-        docker exec -i "$LIVE_PREFIX-$m" sh -ec 'cat > /etc/docker/daemon.json; systemctl reload docker'
+    # Read first, write after: the file must not be truncated while it is read.
+    conf=$(docker exec "$LIVE_PREFIX-$m" cat /etc/docker/daemon.json |
+        python3 -c 'import json,sys; c=json.load(sys.stdin); c["insecure-registries"].append(sys.argv[1]); print(json.dumps(c))' "$PROXY")
+    printf '%s\n' "$conf" | docker exec -i "$LIVE_PREFIX-$m" sh -ec 'cat > /etc/docker/daemon.json; systemctl reload docker'
 done
 cp "$HERE/proxy.py" "$HERE/imds.py" "$WORK/signals/"
 docker exec -d "$LIVE_PREFIX-client" python3 /signals/imds.py 8081

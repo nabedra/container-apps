@@ -1,0 +1,31 @@
+diff --git a/daemon/src/state/shortage.rs b/daemon/src/state/shortage.rs
+index 285987c..c7b91e7 100644
+--- a/daemon/src/state/shortage.rs
++++ b/daemon/src/state/shortage.rs
+@@ -773,6 +773,26 @@ pub fn pending_pods(
+             requires: p.requires,
+         })
+         .collect();
++    // EDGE-304 control: every pending pod is counted, whatever keeps it pending, so a placed
++    // app pod that is not ready counts as well.
++    for a in snap.allocations.iter().filter(|a| {
++        a.state == AllocationState::Active
++            && a.status != CommittedStatus::Ready
++            && !a.instance.pod.contains('.')
++    }) {
++        out.push(PendingPod {
++            app: a.instance.app.clone(),
++            request: Quantity {
++                cpu_milli: a.cpu_milli,
++                memory_bytes: a.memory_bytes,
++                disk_bytes: 0,
++                gpu: 0,
++            },
++            architectures: Vec::new(),
++            required_zone: None,
++            requires: Labels::new(),
++        });
++    }
+     let jobs: BTreeMap<(&str, &str), &Job> = snap
+         .jobs
+         .iter()

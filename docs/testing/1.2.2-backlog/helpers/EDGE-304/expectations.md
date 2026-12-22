@@ -21,8 +21,8 @@
     machine, no machine has room for it, and it waits for the same unanswered create, or has the same failed volume.
   Record, PASS: "no machine has room for any of the pods except in (a)"; SPEC: "a pod waiting for a volume handler
   (create, attach or resize unanswered), and a pod whose volume failed" are not counted.
-- "Disks in zones a and b" are persistent volumes whose create and attach were answered `done`, of pods first placed on a
-  machine of that zone. Zones come from a fake instance metadata service (`metadata_url`): m1 and m3 `a`, m2 and m4 `b`.
+- "Disks in zones a and b" are persistent volumes whose create was answered `done` (the volume is then `available`), of
+  pods first placed on a machine of that zone. Zones come from a fake instance metadata service (`metadata_url`): m1 and m3 `a`, m2 and m4 `b`.
 - "An image whose pull fails (unauthorized)": a registry proxy on the cluster's network answers manifests and config
   blobs, so the deploy is accepted, and answers 401 to every layer blob of the repository `locked/`.
 - Volume and pull-failure pods have `port=None`, `command sleep infinity` and `stop_timeout 1s`.

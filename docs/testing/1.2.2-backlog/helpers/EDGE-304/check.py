@@ -483,8 +483,6 @@ def scenario_h(M):
     for a, (zone, _) in disks.items():
         volume_state(a, "creating")
         answer(a, "done", {"external_id": f"edge304-disk-{zone}"})
-        volume_state(a, "attaching")
-        answer(a, "done", {"external_id": f"edge304-disk-{zone}"})
         volume_state(a, "available")
     early = len(needed(since))
     note(f"h: disks ready, {early} capacity.needed so far; the three pods are redeployed with no room for them")

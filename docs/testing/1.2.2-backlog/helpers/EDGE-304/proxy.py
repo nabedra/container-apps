@@ -51,8 +51,12 @@ class H(BaseHTTPRequestHandler):
             return self.answer(401, [("Content-Type", "application/json"), ("Content-Length", str(len(body)))], body, head)
         conn = http.client.HTTPConnection(UPSTREAM, timeout=60)
         try:
-            sent = {k: v for k, v in self.headers.items() if k.lower() in ("accept", "range", "user-agent")}
-            conn.request(self.command, self.path, headers=sent)
+            conn.putrequest(self.command, self.path, skip_accept_encoding=True)
+            # Docker names the manifest types it takes in several Accept lines: every one of them is passed on.
+            for k, v in self.headers.items():
+                if k.lower() in ("accept", "range", "user-agent"):
+                    conn.putheader(k, v)
+            conn.endheaders()
             r = conn.getresponse()
             body = r.read()
         finally:
