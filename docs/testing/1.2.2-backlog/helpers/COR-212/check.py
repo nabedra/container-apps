@@ -34,6 +34,48 @@ RAW_LOCK = threading.Lock()
 STOP = threading.Event()
 POLLERS = {}
 FAILED_PARTS = []
+VOTES, VOTE_READERS = {}, []
+
+
+def load1():
+    with open("/proc/loadavg") as f:
+        return float(f.read().split()[0])
+
+
+def lead():
+    """Each controller's Raft vote as last sampled: machine=t<term>/<leader node>, `?` while not committed, and the
+    sample's age when it is over 2 s."""
+    out = []
+    for m, v in sorted(VOTES.items()):
+        age = time.time() - v["t"]
+        out.append(f"{m}=t{v['term']}/{v['node']}{'' if v['committed'] else '?'}" + (f"({age:.0f}s old)" if age > 2 else ""))
+    return " ".join(out)
+
+
+def start_votes():
+    """Follows the vote of every controller (votes.py); records each change."""
+    for m in ("m1", "m2", "m4"):
+        pid = subprocess.run(["docker", "inspect", "-f", "{{.State.Pid}}", live.container(m)], capture_output=True,
+                             text=True, check=True).stdout.strip()
+        p = subprocess.Popen(["sudo", "-n", "python3", os.path.join(HERE, "votes.py"), pid], stdin=subprocess.PIPE,
+                             stdout=subprocess.PIPE, text=True)
+        VOTE_READERS.append(p)
+
+        def follow(m=m, p=p):
+            last = None
+            for line in p.stdout:
+                v = json.loads(line)
+                VOTES[m] = v
+                key = (v["term"], v["node"], v["committed"], v.get("error"))
+                if key != last:
+                    rec("vote", machine=m, at=v["t"], term=v["term"], node=v["node"], committed=v["committed"],
+                        error=v.get("error"))
+                    last = key
+
+        threading.Thread(target=follow, daemon=True).start()
+    deadline = time.time() + 10
+    while len(VOTES) < 3 and time.time() < deadline:
+        time.sleep(0.1)
 
 
 def rec(kind, **kw):
@@ -77,9 +119,11 @@ class Poller(threading.Thread):
                         for p in cluster.apps.pods(self.app)}
                 got = time.time()
                 self.samples.append((sent, got, pods))
-                rec("pods", app=self.app, sent=round(sent, 3), pods=pods)
+                rec("pods", app=self.app, sent=round(sent, 3), took=round(got - sent, 3), lead=lead(), load=load1(),
+                    pods=pods)
             except Exception as e:
-                rec("poll_error", app=self.app, sent=round(sent, 3), error=repr(e)[:200])
+                rec("poll_error", app=self.app, sent=round(sent, 3), took=round(time.time() - sent, 3), lead=lead(),
+                    load=load1(), error=repr(e)[:200])
             due = max(due + self.every, time.time())
             sleep_until(due)
 
@@ -366,8 +410,13 @@ TCP_CASES = [("tcp-open", True, "listen=1"), ("tcp-closed", False, "listen=0")]
 CASES = os.environ.get("COR212_CASES")  # the shake-out runs a few; unset: all
 
 
+def read_sample(app, slot):
+    """(sent, got, pod) of the first poll sent from now on."""
+    return POLLERS[app].first(slot, lambda p: True, time.time(), 30)
+
+
 def read_ready(app, slot):
-    hit = POLLERS[app].first(slot, lambda p: True, time.time(), 30)
+    hit = read_sample(app, slot)
     return None if hit is None else hit[2]["ready"]
 
 
@@ -419,11 +468,17 @@ def case(pod, name, expect, query, direction):
         if len(probes) >= 3:
             sleep_until(probes[2]["t"] + (4 if name == "late" else 2))
     read_at = time.time()
-    ready = read_ready(pod.app, pod.slot)
+    hit = read_sample(pod.app, pod.slot)
+    ready = None if hit is None else hit[2]["ready"]
+    beside = {"load": load1(), "lead": lead()}
+    if hit is not None:
+        beside.update(poll_sent=hit[0], poll_took=round(hit[1] - hit[0], 3), state=hit[2]["state"],
+                      message=hit[2]["message"])
     events = pod.state(seq)["events"]
     flip = POLLERS[pod.app].first(pod.slot, lambda p: p["ready"] is not before, t, 0)
     rec("case", case=name, pod=pod.name, direction=direction, expect=expect, before=before, ready=ready,
-        sent=sent, applied=t, read=read_at, flipped=None if flip is None else flip[1], events=events)
+        sent=sent, applied=t, read=read_at, flipped=None if flip is None else flip[1], events=events,
+        flip_sent=None if flip is None else flip[0], **beside)
     say(f"case {name}{direction} {pod.name}: before {before}, ready {ready}, expected {expect}")
 
 
@@ -480,6 +535,8 @@ def main():
         POLLERS[a.id] = Poller(a.id, every.get(a.id, 0.2))
     status = live.cli("m1", "cluster", "status")
     rec("cluster", leader=status.get("leader_id"), voters=status.get("voter_ids"))
+    start_votes()
+    say(f"votes: {lead()}")
     with Cluster.from_env() as cluster:
         deployed = time.time()
         for a in apps:
@@ -565,6 +622,8 @@ def main():
     for t in loads:
         t.join()
     time.sleep(1)
+    for p in VOTE_READERS:
+        p.stdin.close()
     collect(list(POLLERS))
     rec("done", failed_parts=FAILED_PARTS, seconds=round(time.time() - T0, 1))
     return 1 if FAILED_PARTS else 0

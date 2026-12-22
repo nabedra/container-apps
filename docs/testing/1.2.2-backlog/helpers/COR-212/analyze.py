@@ -337,8 +337,24 @@ if "7" in PARTS:
                 extra = f", caller hung up after {[e['after'] for e in ev if e['k'] == 'GONE'][:3]} s"
             if name.startswith("tcp"):
                 extra = f", TCP connects logged {sum(e['k'] == 'CONN' and e['t'] >= r['applied'] for e in ev)}"
+            third = r3(n[2]["t"] - r["applied"]) if len(n) >= 3 else None
+            beside = ""
+            if "lead" in r:
+                beside = (f"; third probe at {third} s; the poll read was sent "
+                          f"{r3(r.get('poll_sent') and r['poll_sent'] - r['applied'])} s and answered in "
+                          f"{r.get('poll_took')} s, state {r.get('state')}; load {r['load']}; votes {r['lead']}")
             info(f"    {name} {r['pod']} {r['direction']}: before {r['before']}, {how}, read at "
-                 f"{r3(r['read'] - r['applied'])} s, ready probe statuses {sorted({e['status'] for e in n})}{extra}")
+                 f"{r3(r['read'] - r['applied'])} s, ready probe statuses {sorted({e['status'] for e in n})}{extra}"
+                 f"{beside}")
+    for app in ("seven", "seventcp"):
+        t = [r["took"] for r in BY["pods"] if r["app"] == app and "took" in r]
+        errors = [r for r in BY["poll_error"] if r["app"] == app]
+        info(f"(7) API answers to the pod polls of {app}: {len(t)}, median {median(t)} s, max {r3(max(t, default=None))} s, "
+             f"over 1 s: {sum(x > 1 for x in t)}, errors {len(errors)}")
+    for r in BY["vote"]:
+        info(f"    vote on {r['machine']} from {r3(r['at'] - (cases[0]['applied'] if cases else r['at']))} s after the "
+             f"first case's change: term {r['term']}, leader node {r['node']}, committed {r['committed']}"
+             + (f", error {r['error']}" if r.get("error") else ""))
     info("(7) restarts in seven and seventcp: "
          + str({r['pod']: r['restarts'] for r in BY['inspect'] if r['tag'] == 'p7-end'}))
 

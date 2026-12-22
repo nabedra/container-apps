@@ -68,3 +68,17 @@ An API error on a poll is recorded and the next poll goes on; the number is repo
 ## Where COR-056 touches this
 
 Until a pod passes its first ready check, or 5 minutes have gone by, the daemon asks `probe=ready` every 2 s and restarts nothing (the start-up check, COR-056). Nothing here judges a restart inside that time. (4) is watched past the 5 minutes, and its pod answers `probe=live` 200. (5) judges readiness only. The 5 s and 10 s cadences of the specification are measured after the first pass.
+
+## Second attempt, fixed before its counted run
+
+Only point (7) is run, once and whole (`run.sh OUT_DIR rerun7`): every status, the listening states and the held reply, from not ready and from ready, on a fresh cluster of four machines. No expectation, bound or judged instant above changes. Binary `nca-dffcb3e0`, the same as before.
+
+What differs from the first counted run:
+
+- (7) runs alone. The first run had parts 2 to 6 in the same cluster at the same time, with 40 route requests per second.
+- `/var/lib/nca` of each machine is a tmpfs of 1 GiB, mounted before `nca install`, because the host's disk is short and (7) asks for no state that survives a machine. The first run kept it on disk.
+- The counted run waits, under the shared lock, up to 60 minutes (not 30) for a 1-minute load below 8.
+- Recording only: `votes.py` reads each controller's Raft vote (term, leader node) from its `raft.db` every 0.5 s, read only; each pod poll records how long its answer took, the votes and the load; each case records the same beside its reading, and when the third probe came; the election lines of the controllers' journals are kept. `analyze.py` prints these as `info` lines; its checks are unchanged.
+- An API answer that is an error is recorded and the next poll goes on, as before; `analyze.py` counts them.
+
+One uncounted shake-out went before it: `run.sh OUT_DIR shake7`, the 200 case alone on a cluster of its own, which was then removed.
