@@ -218,7 +218,7 @@ impl DispatchChanges {
                 self.removed.insert(*id);
             }
             // Only the machine the pod was placed on: it starts the pod from this view.
-            Command::Allocate { machine, .. } => {
+            Command::Allocate { machine, .. } | Command::AllocateSurge { machine, .. } => {
                 self.allocation_views.insert(*machine, index);
             }
             Command::Release {

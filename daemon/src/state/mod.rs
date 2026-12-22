@@ -58,8 +58,8 @@ pub(crate) mod update; // 1.2.4
 pub(crate) mod usage; // P10
 pub mod volumes_v2; // P7
 
-pub(crate) use alloc::quota_limits;
 pub(crate) use alloc::{STOP_GATE_MS, StopGateTask};
+pub(crate) use alloc::{SURGE_SINCE, quota_limits};
 pub(crate) use decl_cron::NO_APP_SCOPE;
 pub use dispatch::DispatchWake;
 use dispatch::{AllocationViewWake, DispatchChanges, DispatchWatches};

@@ -106,7 +106,7 @@ fn check_versions(state: &StateReader) -> crate::Result<()> {
             "an update of the cluster is running; add the link when it is over",
         ));
     }
-    match state.links_unknown_to()? {
+    match state.older_daemon(crate::state::links::SINCE)? {
         Some(old) => Err(Error::unavailable(format!(
             "a machine of this cluster runs nca {old}, which does not know cluster links; add \
              the link when every machine is updated"
