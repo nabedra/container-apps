@@ -39,6 +39,9 @@ use tokio::task::{Id, JoinSet};
 const HOLD: Duration = Duration::from_secs(30);
 /// The longest a whole call may take, the hold included.
 const CALL_TIMEOUT: Duration = Duration::from_secs(40);
+/// The same for a call the website is to answer at once, and which brings few answers
+/// ([`AT_ONCE_BYTES`]).
+const AT_ONCE_TIMEOUT: Duration = Duration::from_secs(25);
 /// How long the website's clock counts as known. After that, and until it is known, a call that
 /// waits for requests asks to be answered at once: at most [`CLOCK_CALLS`] in a row.
 const CLOCK_KNOWN: Duration = Duration::from_secs(3600);
@@ -48,6 +51,11 @@ const IDLE_PACE: Duration = Duration::from_secs(2);
 /// The pause after a failed call doubles from the first to the second.
 const PAUSE_MIN: Duration = Duration::from_secs(1);
 const PAUSE_MAX: Duration = Duration::from_secs(25);
+/// From the start of a failed call to the start of the next one, at most, but never less than
+/// [`PAUSE_MIN`] after it failed: a website that accepts calls and answers none is noticed as soon
+/// after its return as one that can't be reached. No call to one that can't be reached is made
+/// earlier for it: that takes 5 s to fail at most.
+const RETRY_WITHIN: Duration = Duration::from_secs(30);
 /// Requests of one link carried out at once.
 const PARALLEL: usize = 32;
 /// What a link holds of requests without a delivered answer. The website keeps what is above it
@@ -58,6 +66,8 @@ const HELD_BYTES: usize = 64 << 20;
 const WAITING_BYTES: usize = 32 << 20;
 /// The answers one call brings (one answer may be larger).
 const BATCH_BYTES: usize = 8 << 20;
+/// The same for a call the website is to answer at once.
+const AT_ONCE_BYTES: usize = 1 << 20;
 /// Below this, a batch limit a `413` left behind grows again with every call that succeeds.
 const BATCH_FLOOR: usize = 1 << 20;
 /// Delivered answers kept to repeat them.
@@ -176,7 +186,7 @@ enum Stage {
 struct Call {
     /// It waits for requests; the other kind only brings answers.
     waits: bool,
-    /// The website is asked to answer it at once.
+    /// The website is to answer it at once, within [`AT_ONCE_TIMEOUT`].
     at_once: bool,
     started: Instant,
     /// The same moment for [`WebsiteClock`].
@@ -434,7 +444,14 @@ impl Link {
             answers: Vec<&'a RawValue>,
         }
         let asked = boot_ms();
-        let sent = self.take_answers();
+        // Not a call that only brings answers, however large, while the link works.
+        let at_once = hold.is_zero() && (waits || self.failures > 0);
+        let (timeout, batch) = if at_once {
+            (AT_ONCE_TIMEOUT, self.batch.min(AT_ONCE_BYTES))
+        } else {
+            (CALL_TIMEOUT, self.batch)
+        };
+        let sent = self.take_answers(batch);
         // Everything the website need not give again: also an answer that goes with the other
         // call, or that did not fit in this one.
         let running = self
@@ -456,14 +473,13 @@ impl Link {
         let handle = self.calls.spawn(async move {
             let body = body.map_err(crate::Error::internal)?;
             let targets = crate::webhooks::target::policy(&ctx.cfg, &ctx.state)?;
-            crate::webhooks::post_json(&ctx.cfg, &targets, &url, Some(&key), body, CALL_TIMEOUT)
-                .await
+            crate::webhooks::post_json(&ctx.cfg, &targets, &url, Some(&key), body, timeout).await
         });
         self.in_flight.insert(
             handle.id(),
             Call {
                 waits,
-                at_once: hold.is_zero(),
+                at_once,
                 started: now,
                 asked,
                 sent,
@@ -471,8 +487,9 @@ impl Link {
         );
     }
 
-    /// The answers of the next call, the ones that waited longest first.
-    fn take_answers(&mut self) -> Vec<Arc<Answer>> {
+    /// The answers of the next call, the ones that waited longest first: up to `batch` bytes, or
+    /// one larger answer.
+    fn take_answers(&mut self, batch: usize) -> Vec<Arc<Answer>> {
         let mut ready: Vec<(Instant, Arc<Answer>)> = self
             .open
             .values()
@@ -486,7 +503,7 @@ impl Link {
         let mut taken = Vec::new();
         for (_, answer) in ready {
             bytes += answer.size();
-            if !taken.is_empty() && bytes > self.batch {
+            if !taken.is_empty() && bytes > batch {
                 break;
             }
             self.open
@@ -609,7 +626,9 @@ impl Link {
         self.failed_at = Some(now);
         let pause = PAUSE_MIN
             .saturating_mul(1 << (self.failures - 1).min(16))
-            .min(PAUSE_MAX);
+            .min(PAUSE_MAX)
+            .min(RETRY_WITHIN.saturating_sub(now.saturating_duration_since(started)))
+            .max(PAUSE_MIN);
         self.paused_until = now + pause;
         self.next_wait = self.paused_until;
     }
@@ -624,8 +643,9 @@ impl Link {
                 self.id
             ),
             401 => format!(
-                "{host} refused this cluster's key (401): the link was ended there. Remove it here \
-                 (`nca link remove {}`), or link again with a new token",
+                "{host} refused this cluster's key (401). The cluster keeps trying, and the link \
+                 works again once {host} accepts the key. If the link was ended there for good, \
+                 remove it here (`nca link remove {}`)",
                 self.id
             ),
             300..=399 => format!(
