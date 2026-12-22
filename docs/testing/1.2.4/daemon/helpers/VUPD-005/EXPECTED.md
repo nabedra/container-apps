@@ -32,7 +32,9 @@ Product: `release/1.2.4` at `12af2d56` with the test key. "A" is version 1.2.4, 
 | (e) | When `.nca.new` on the moving machine has 8,000,000 bytes: `docker kill` of the machine container; files copied out while it is stopped; `docker start` 30 s after the kill | The container was stopped, `.nca.new` has fewer bytes than B |
 | (f) | When `.nca.new` on the moving controller has 8,000,000 bytes: the leader is read there, `kill -9` of the leader's daemon | The killed machine led at the kill and is not the moving one; the moving one's download ends after the kill (source log) |
 
-A kill that missed its point by these conditions is a fault of the harness: that scenario runs once more, and both runs are kept. A product that comes back wrong is not a harness fault.
+A kill that missed its point by these conditions (it came too early or too late) is a fault of the harness: that scenario runs once more, and both runs are kept. A product that comes back wrong is not a harness fault, and neither is a condition that fails because the product's own files were not as they should be at that point.
+
+`docker kill` in (e) ends the machine's processes; the host's kernel and its page cache go on, so this is not a power cut.
 
 ## Expected, sentence by sentence, in every scenario
 
