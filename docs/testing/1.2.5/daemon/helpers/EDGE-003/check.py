@@ -346,7 +346,10 @@ def off_phase(phase, machines, cmds, tokens, own):
                        if before0[m]["all_files"].get(f) != before[m]["all_files"].get(f)) for m in machines}
     say(f"{phase} files that differ between the two snapshots before (left out):", {m: v for m, v in drift.items() if v})
     keep = re.compile(r"\.db($|-wal$|-shm$)|\.pem$|\.key$|/config\.json$")
-    for m in machines:
+    for m in [x for x in machines if "error" in before[x]]:
+        record(f"{phase} {m} cluster id unchanged", False, "not readable before the commands: " + before[m]["error"])
+    machines_ok = [x for x in machines if "error" not in before[x]]
+    for m in machines_ok:
         b = before[m]
         record(f"{phase} {m} no .db, key, certificate or config drifted", not [f for f in drift[m] if keep.search(f)], drift[m])
         say(f"{phase} before {m}: daemon {b['daemon']}, units {[u.split()[0] for u in b['units']]}, "
@@ -358,7 +361,7 @@ def off_phase(phase, machines, cmds, tokens, own):
     time.sleep(10)
     after = {m: safe(off_snapshot, m) for m in machines}
     dump(f"{phase}-after.json", after)
-    for m in machines:
+    for m in machines_ok:
         b, a = before[m], after[m]
         if "error" in a:
             record(f"{phase} {m} cluster id unchanged", False, a["error"])
@@ -406,6 +409,14 @@ def wait_active(m):
             pass
         time.sleep(3)
     return False
+
+
+def guarded(phase, fn):
+    """A phase that cannot finish (the control build changes the machines) is a failed assertion."""
+    try:
+        fn()
+    except Exception as e:
+        record(f"{phase} ran to its end", False, f"{type(e).__name__}: {str(e)[:400]}")
 
 
 def main():
@@ -492,7 +503,7 @@ def main():
         one("m6", "join, token of its own cluster (restored)", join(B), "B-controller"),
     ]
     say("==== phase 1: daemon running")
-    phase_running(cmds, tokens, own)
+    guarded("p1", lambda: phase_running(cmds, tokens, own))
 
     say("==== phase 2: daemon stopped")
     for m in ("m1", "m4", "m6"):
@@ -501,7 +512,7 @@ def main():
         + off_commands("m4", None, "A-worker", "B-worker", None) \
         + off_commands("m6", None, "B-controller", "A-controller", None)
     p2.append(("m1 setup link token --name", "m1", ["setup", link_token, "--name", "other"], None, False))
-    off_phase("p2", ["m1", "m4", "m6"], p2, tokens, own)
+    guarded("p2", lambda: off_phase("p2", ["m1", "m4", "m6"], p2, tokens, own))
     for m in ("m1", "m4", "m6"):
         mx(m, "systemctl", "start", "nca")
     record("p2 machines active again after the daemons start", wait_active("m1") and wait_active("m4"))
@@ -509,7 +520,7 @@ def main():
     say("==== phase 3: daemon killed")
     r = mx("m4", "sh", "-c", "p=$(systemctl show nca -P MainPID); kill -9 $p; systemctl stop nca; systemctl is-active nca")
     say("kill -9 then stop on m4:", r.stdout.strip())
-    off_phase("p3", ["m4"], off_commands("m4", None, "A-worker", "B-worker", None), tokens, own)
+    guarded("p3", lambda: off_phase("p3", ["m4"], off_commands("m4", None, "A-worker", "B-worker", None), tokens, own))
     mx("m4", "systemctl", "start", "nca")
     record("p3 m4 active again after its daemon starts", wait_active("m4"))
 
@@ -519,7 +530,7 @@ def main():
         say(f"nca uninstall on {m}: exit {u.returncode}: {(u.stdout + u.stderr).strip()[:600]}")
     p4 = off_commands("m2", None, "A-controller", "B-controller", None) \
         + off_commands("m5", None, "B-controller", "A-controller", None)
-    off_phase("p4", ["m2", "m5"], p4, tokens, own)
+    guarded("p4", lambda: off_phase("p4", ["m2", "m5"], p4, tokens, own))
 
     st = web.state()
     link = st["links"]["edge003"]

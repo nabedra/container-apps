@@ -29,7 +29,7 @@ $C add
 $C add
 echo "nca setup on m5 (the second cluster)"
 $C setup m5 -- --name edge003-b
-python3 -I "$HERE/deploy_app.py"
+python3 -I -B "$HERE/deploy_app.py"
 $C mx m5 nca cluster backup --out /srv/b.db </dev/null
 $C mx m5 nca cluster restore-authority --out /srv/auth </dev/null
 tmp=$(mktemp -d)
@@ -50,6 +50,6 @@ sleep 15
 
 echo "clusters up with mine: $("$HOME/nca127/bin/clusters")"
 rc=0
-python3 -I "$HERE/check.py" "$OUT" || rc=$?
+python3 -I -B "$HERE/check.py" "$OUT" || rc=$?
 echo "check.py exit $rc"
 exit "$rc"
