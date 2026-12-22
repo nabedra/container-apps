@@ -1,0 +1,25 @@
+[2026-12-21T21:51:03+00:00] machines [('01', 'controller', 'leader', 'active'), ('02', 'controller', 'follower', 'active'), ('03', 'worker', None, 'active'), ('04', 'controller', 'follower', 'active')]
+[2026-12-21T21:51:03+00:00] batch 1/1: seeds [0]
+[2026-12-21T21:51:05+00:00] batch 1: 1/1 seeds placed; window of 300 s starts
+[2026-12-21T21:51:35+00:00] batch 1: 30 s, 16 ticks, seeds with a change: 0, machine reads not all active: 0
+[2026-12-21T21:52:05+00:00] batch 1: 60 s, 31 ticks, seeds with a change: 0, machine reads not all active: 0
+[2026-12-21T21:52:35+00:00] batch 1: 90 s, 46 ticks, seeds with a change: 0, machine reads not all active: 0
+[2026-12-21T21:53:05+00:00] batch 1: 120 s, 61 ticks, seeds with a change: 0, machine reads not all active: 0
+[2026-12-21T21:53:35+00:00] batch 1: 150 s, 76 ticks, seeds with a change: 0, machine reads not all active: 0
+[2026-12-21T21:54:05+00:00] batch 1: 180 s, 91 ticks, seeds with a change: 0, machine reads not all active: 0
+[2026-12-21T21:54:35+00:00] batch 1: 210 s, 106 ticks, seeds with a change: 0, machine reads not all active: 0
+[2026-12-21T21:55:05+00:00] batch 1: 240 s, 121 ticks, seeds with a change: 0, machine reads not all active: 0
+[2026-12-21T21:55:35+00:00] batch 1: 270 s, 136 ticks, seeds with a change: 0, machine reads not all active: 0
+[2026-12-21T21:56:05+00:00] batch 1: 300 s, 151 ticks, seeds with a change: 0, machine reads not all active: 0
+[2026-12-21T21:56:10+00:00] CHECK seed 00 ft011-live-s00: A1=ok A2=ok A3=ok A4=ok N1=ok reads=154 scheduled=3 failed_events=3 machines=['01', '02', '03']
+[2026-12-21T21:56:12+00:00] SUMMARY A1: 1/1 seeds
+[2026-12-21T21:56:12+00:00] SUMMARY A2: 1/1 seeds
+[2026-12-21T21:56:12+00:00] SUMMARY A3: 1/1 seeds
+[2026-12-21T21:56:12+00:00] SUMMARY A4: 1/1 seeds
+[2026-12-21T21:56:12+00:00] SUMMARY N1: 1/1 seeds
+[2026-12-21T21:56:12+00:00] SUMMARY A5: ok
+[2026-12-21T21:56:12+00:00] SUMMARY A6: ok
+[2026-12-21T21:56:12+00:00] SUMMARY machine reads 154, not all active 0; machine events [('machine.joined', '01'), ('machine.joined', '02'), ('machine.joined', '03'), ('machine.joined', '04'), ('machine.ready', '01'), ('machine.ready', '02'), ('machine.ready', '03'), ('machine.ready', '04')]
+[2026-12-21T21:56:12+00:00] SUMMARY INFO probe of a good image, scale 4: all ready True, on 4 distinct machines
+[2026-12-21T21:56:12+00:00] SUMMARY failed: none
+SUMMARY N2: 1/1 seeds; attempts per machine that holds a pod {'count': 3, 'min': 9, 'max': 10, 'total': 28}; requests by machines without a pod of the seed {'count': 0, 'max_s_after_deploy': None}
