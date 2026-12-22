@@ -12,7 +12,7 @@ The older records stay frozen where they are. VSTART-001 is a stricter bound tha
 
 ## Records
 
-Six records: [start.csv](rubrics/start.csv) and [self_update.csv](rubrics/self_update.csv).
+Seven records: [start.csv](rubrics/start.csv), [self_update.csv](rubrics/self_update.csv) and [network.csv](rubrics/network.csv). VNET-004 was added on 2026-12-22, by the owner's decision, with [plans/wireguard-netlink.md](../../../../plans/wireguard-netlink.md), and frozen before its code.
 
 Each record gets at most two attempts: a fix round that touches it, or a tester's rerun of its check, uses one. After the second it is reported as observed.
 
@@ -24,3 +24,4 @@ Each record gets at most two attempts: a fix round that touches it, or a tester'
 | VUPD-003 | A machine never runs a release it could not verify | invariant | PENDING | No check has run. |
 | VUPD-004 | A machine whose new version does not start goes back to the old one | use-case | PENDING | No check has run. |
 | VUPD-005 | A daemon killed in the middle of an update comes back whole | invariant | PENDING | No check has run. |
+| VNET-004 | Machines reach each other on a host that confines the `wg` program | use-case | PENDING | No check has run. |
