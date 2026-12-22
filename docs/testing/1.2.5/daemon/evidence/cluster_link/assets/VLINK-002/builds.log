@@ -1,0 +1,31 @@
+probe build start 15:37:10  15:37:10 up 2 days, 16:20,  2 users,  load average: 7.98, 8.26, 7.84
+Checking patch daemon/src/api/v2/info.rs...
+Checking patch daemon/src/api/v2/mod.rs...
+Applied patch daemon/src/api/v2/info.rs cleanly.
+Applied patch daemon/src/api/v2/mod.rs cleanly.
+ daemon/src/api/v2/info.rs | 6 ++++++
+ daemon/src/api/v2/mod.rs  | 1 +
+ 2 files changed, 7 insertions(+)
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+   Compiling nabedra-container-apps v1.2.5 (/home/dev/nca127/mut/daemon)
+    Finished `release` profile [optimized] target(s) in 9m 54s
+b4014a9733eacdd5046431591e5b707e122618ec30085cc1cb020143865664bd  /home/dev/nca127/rel/t-l2/nca-probe
+nca 1.2.5 (admin API v3)
+probe build exit 0 16:30:10
+control build start 16:30:10  16:30:10 up 2 days, 17:13,  2 users,  load average: 27.72, 31.14, 29.87
+Checking patch daemon/src/api/v2/info.rs...
+Checking patch daemon/src/api/v2/mod.rs...
+Checking patch daemon/src/link/mod.rs...
+Applied patch daemon/src/api/v2/info.rs cleanly.
+Applied patch daemon/src/api/v2/mod.rs cleanly.
+Applied patch daemon/src/link/mod.rs cleanly.
+ daemon/src/api/v2/info.rs | 6 ++++++
+ daemon/src/api/v2/mod.rs  | 1 +
+ daemon/src/link/mod.rs    | 2 +-
+ 3 files changed, 8 insertions(+), 1 deletion(-)
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+   Compiling nabedra-container-apps v1.2.5 (/home/dev/nca127/mut/daemon)
+    Finished `release` profile [optimized] target(s) in 9m 25s
+047ebeed386cdb964fdeb38d837d6cb42158ffb2d929fab8c0a51095b8a92415  /home/dev/nca127/rel/t-l2/nca-control
+nca 1.2.5 (admin API v3)
+control build exit 0 17:04:05
