@@ -919,6 +919,7 @@ impl Recorder {
                             m.row.machine_labels = w.machine_labels;
                             m.row.cpu_milli = w.cpu_milli;
                             m.row.memory_bytes = w.memory_bytes;
+                            m.stored = false;
                         }
                     }
                 }

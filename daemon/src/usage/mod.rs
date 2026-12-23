@@ -8,16 +8,18 @@
 //! 1. Every machine settles its meters every `usage_settle` (5 min) and when a pod's
 //!    container is removed, into its local `usage.db` (cumulative rows per UTC day), and
 //!    assigns the settle the next sequence number.
-//! 2. It then (in a burst of such changes, once for several of them) posts every row changed since the last committed sequence, plus its meters, to
-//!    [`REPORT_PATH`] on the voters in turn until the leader takes it. A voter that is not the
-//!    leader answers `unavailable`. The leader keeps the newest report per machine in memory
-//!    and answers with the sequence its state has committed for that machine; the machine
-//!    forgets nothing until that answer covers it.
+//! 2. It then (in a burst of such changes, once for several of them) posts every row changed
+//!    since the last committed sequence, plus its meters, to [`REPORT_PATH`] on the voters in
+//!    turn until the leader takes it. A voter that is not the leader answers `unavailable`. The
+//!    leader keeps the newest report per machine in memory and answers with the sequence its
+//!    state has committed for that machine; the machine forgets nothing until that answer
+//!    covers it.
 //! 3. Each tick the leader proposes one `RecordUsage` with every report it holds (chunked only
 //!    when very large). A machine whose report could not be recorded, because another of its pods
-//!    stopped in the meantime, is recorded as soon as its next report is in. Apply skips a report whose sequence is not above the committed one and
-//!    keeps the larger value of every column, so a duplicate, retried, late or out-of-order
-//!    report never counts twice, and a report lost with a deposed leader is sent again.
+//!    stopped in the meantime, is recorded as soon as its next report is in. Apply skips a
+//!    report whose sequence is not above the committed one and keeps the larger value of every
+//!    column, so a duplicate, retried, late or out-of-order report never counts twice, and a
+//!    report lost with a deposed leader is sent again.
 //! 4. The same entry meters volumes (from the replicated volume rows) and fills the reserved
 //!    usage of machines that were removed for good, from their last committed meters up to the
 //!    release of each allocation, then fences the machine's reports.
