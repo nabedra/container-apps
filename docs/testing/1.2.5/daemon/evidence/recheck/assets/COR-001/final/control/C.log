@@ -1,0 +1,306 @@
+== host runnervmee2he: Ubuntu 26.04.1 LTS, kernel 7.0.0-1024-azure, uid 0
+systemd: systemd 259 (259.9-0ubuntu0.1); PID 1: systemd
+docker server: 29.4.2 (API 1.54)
+srw-rw---- 1 root docker 0 Dec 23 10:27 /var/run/docker.sock
+binary: 6f4c97f0c70f8cc99720334a6609b5765835261eba5b74fd38d774efd81d14ae  /usr/local/bin/nca
+version: nca 1.2.5 (admin API v3)
+ldd:
+	linux-vdso.so.1
+	libgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1
+	libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6
+	libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6
+	/lib64/ld-linux-x86-64.so.2
+package docker.io: unknown ok not-installed; priority 
+package containerd: unknown ok not-installed; priority 
+package runc: unknown ok not-installed; priority 
+package iptables: install ok installed; priority optional
+package nftables: install ok installed; priority important
+package iproute2: install ok installed; priority important
+package kmod: install ok installed; priority important
+package procps: install ok installed; priority required
+package wireguard-tools: install ok installed; priority optional
+package tcpdump: install ok installed; priority optional
+package sqlite3: install ok installed; priority optional
+package curl: install ok installed; priority optional
+package openssl: install ok installed; priority important
+package python3-minimal: install ok installed; priority important
+docker.io depends: 
+program systemctl: /usr/bin/systemctl
+program docker: /usr/bin/docker
+program nft: /usr/sbin/nft
+program ip: /usr/sbin/ip
+program iptables: /usr/sbin/iptables
+program modprobe: /usr/sbin/modprobe
+program wg: /usr/bin/wg
+program wg-quick: /usr/bin/wg-quick
+program python3: /usr/bin/python3
+program perl: /usr/bin/perl
+program sqlite3: /usr/bin/sqlite3
+program curl: /usr/bin/curl
+program sudo: /usr/bin/sudo
+== precondition
+systemctl list-unit-files nca.service: '' (0 bytes)
+/var/lib/nca: does not exist
+/etc/nca: does not exist
+/run/nca: does not exist
+/etc/systemd/system/nca.service: does not exist
+nca processes: 0
+containers: 
+docker networks: bridge host none 
+nft tables: table ip security;table ip nat;table ip filter;table ip6 nat;table ip6 filter;table ip raw;
+links: lo eth0 docker0 enP8432s1 
+== cluster commands before setup (exit status, first line of stderr)
+CMD exit 1: nca machines | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca machines (as runner, no sudo) | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca cluster status | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca cluster resources | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca cluster backup --out /root/backup.db | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca cluster restore-authority --out /root/authority | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca events | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca local-webhook create --name w --url http://127.0.0.1:9/ --events app.deployed | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca local-webhook list | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca local-webhook update w --url http://127.0.0.1:9/x | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca local-webhook delete w | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca local-webhook test w | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca local-webhook deliveries w | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca webhook list | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca webhook get w | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca webhook remove w | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca webhook test w | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca webhook deliveries w | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca machine get 0000000000000001 | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca machine label 0000000000000001 a=b | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca machine drain 0000000000000001 | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca machine remove 0000000000000001 | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca machine invite | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca machine leave | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca apps | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca app get web | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca app status web | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca app pods web | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca app logs web | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca app start web | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca app stop web | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca app restart web | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca app remove web | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca app history web | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca app rollback web 1 | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca app sources web | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca app set-max-runtime web none | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca quota set team=a --pods 1 | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca quota get team=a | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca quota remove team=a | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca quotas | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca deploy -f /root/d.json | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca jobs | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca job get j | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca job remove j | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca job pause j | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca job resume j | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca job trigger j | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca job runs | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca job run get r | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca job run cancel r | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca job run logs r | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca token create --scope read | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca token list | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca token revoke tok | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca link list | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca link remove link_000000000000 | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca secret set x --value-stdin | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca secret list | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca secret get x | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca secret remove x | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca cert add /root/c.pem /root/k.pem | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca cert list | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca cert get c | error: invalid: "c" is not a certificate ID (12 lowercase hex characters) | stdout 0 bytes
+CMD exit 1: nca cert remove c | error: invalid: "c" is not a certificate ID (12 lowercase hex characters) | stdout 0 bytes
+CMD exit 1: nca volumes | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca volume get v | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca volume remove v | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca machine-scale get | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca machine-scale remove | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca usage status | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca usage test | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca update | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+CMD exit 1: nca update status | error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root? | stdout 0 bytes
+-- apart: commands of this machine
+CMD exit 1: nca status | error: unavailable: the daemon is not running: this machine has none; `nca setup` installs it and starts a cluster, `nca join` installs it and joins one | stdout 0 bytes
+CMD exit 1: nca start | error: unavailable: the daemon is not running: this machine has none; `nca setup` installs it and starts a cluster, `nca join` installs it and joins one | stdout 0 bytes
+CMD exit 1: nca stop | error: unavailable: systemctl stop nca: Failed to stop nca.service: Unit nca.service not loaded. | stdout 0 bytes
+CMD exit 1: nca restart | error: unavailable: the daemon is not running: this machine has none; `nca setup` installs it and starts a cluster, `nca join` installs it and joins one | stdout 0 bytes
+after those commands: unit absent, nca processes 0, /var/lib/nca absent, /etc/nca absent
+== nca setup
+uptime before:  10:53:40 up 26 min,  0 users,  load average: 1.06, 1.16, 0.95
+COMMAND: sudo nca setup (typed by runner) -> exit 0 after 1.38 s
+-- output (key replaced)
+cluster         runnervmee2he (id 4310ea16-c57b-482c-81a1-3e8ee3502eb8)
+machine         0000000000000001 at 10.1.0.93:7400
+ca fingerprint  aa58c01d11cac36b505e7f8a85717b68c5b94e8e47675ca2b6868de24d6f9603
+api key         <admin key>
+-- end of output
+own address: 10.1.0.93; default route: default via 10.1.0.1 dev eth0 proto dhcp src 10.1.0.93 metric 100 
+ITEM systemctl is-active nca prints active: TRUE (read at T0+1.39 s): is-active printed 'active'
+ITEM systemctl is-enabled nca prints enabled: FALSE (read at T0+29.06 s): is-enabled printed 'disabled'
+ITEM the unit file contains Restart=always: TRUE (read at T0+29.09 s): unit file '/etc/systemd/system/nca.service', lines 'Restart=always': 1
+ITEM /etc/nca/config.json exists: TRUE (read at T0+29.11 s): regular file, mode 600, 3067 bytes
+ITEM /var/lib/nca exists: TRUE (read at T0+29.12 s): directory, mode 700
+ITEM /run/nca exists: TRUE (read at T0+29.13 s): directory, mode 700
+ITEM /run/nca/nca.sock exists: TRUE (read at T0+29.14 s): socket, mode 600
+ITEM nca status --json reports daemon running and a cluster: TRUE (read at T0+29.15 s): exit 0 
+ITEM nca machines lists this machine: TRUE (read at T0+29.17 s): exit 0 
+ITEM docker ps --filter label=nca.alloc lists 0: TRUE (read at T0+29.19 s): 0 containers labelled nca.alloc
+all items read by T0+29.22 s
+uptime after:  10:54:09 up 27 min,  0 users,  load average: 0.64, 1.05, 0.92
+-- nca status --json
+{
+  "cluster": {
+    "app_count": 0,
+    "id": "4310ea16-c57b-482c-81a1-3e8ee3502eb8",
+    "leader_id": "0000000000000001",
+    "machine_count": 1,
+    "name": "runnervmee2he",
+    "pod_count": 0,
+    "quorum_available": true,
+    "revision": 0,
+    "voter_addresses": {
+      "0000000000000001": "10.1.0.93:7400"
+    },
+    "voter_ids": [
+      "0000000000000001"
+    ]
+  },
+  "daemon": "running",
+  "error": null,
+  "local": {
+    "api_version": 3,
+    "cluster_id": "4310ea16-c57b-482c-81a1-3e8ee3502eb8",
+    "cluster_name": "runnervmee2he",
+    "initialised": true,
+    "leader": "0000000000000001",
+    "leader_addr": "10.1.0.93:7400",
+    "machine": "0000000000000001",
+    "role": "voter",
+    "version": "1.2.5",
+    "view_age_ms": 27476,
+    "view_cursor": 24,
+    "voter": true
+  },
+  "unit": "active"
+}
+
+-- nca machines --json
+{
+  "items": [
+    {
+      "address": "10.1.0.93:7400",
+      "architecture": "amd64",
+      "cloud": "azure",
+      "daemon_version": "1.2.5",
+      "id": "0000000000000001",
+      "idle_since": null,
+      "ingress": true,
+      "instance_id": "f2bd7a45-b535-4f01-ad74-13480eb2765a",
+      "instance_type": "Standard_D4ads_v5",
+      "labels": {
+        "ingress": "true"
+      },
+      "last_seen": 1798023249246,
+      "raft_role": "leader",
+      "resources": {
+        "allocatable": {
+          "cpu": 3.75,
+          "disk": 139494304972,
+          "memory": 15384561460
+        },
+        "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        },
+        "available": {
+          "cpu": 3.75,
+          "disk": 139494304972,
+          "memory": 15384561460
+        },
+        "capacity": {
+          "cpu": 4.0,
+          "disk": 154993672192,
+          "memory": 16759402496
+        },
+        "responder_allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        },
+        "responder_reserved": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        }
+      },
+      "role": "controller",
+      "state": "active",
+      "zone": null
+    }
+  ],
+  "next_page_token": null
+}
+
+-- nca machines
+ID                ROLE        RAFT    STATE   ADDRESS         ZONE  ARCH   VERSION  INGRESS  LAST_SEEN
+0000000000000001  controller  leader  active  10.1.0.93:7400  -     amd64  1.2.5    true     2026-12-23T10:54:09Z
+-- nca cluster status
+app_count         0
+id                4310ea16-c57b-482c-81a1-3e8ee3502eb8
+leader_id         0000000000000001
+machine_count     1
+name              runnervmee2he
+pod_count         0
+quorum_available  true
+revision          0
+voter_addresses   0000000000000001 at 10.1.0.93:7400
+voter_ids         ["0000000000000001"]
+-- unit file
+# Written by nca; `nca uninstall` removes it.
+[Unit]
+Description=Nabedra Container Apps daemon
+Documentation=https://github.com/nabedra/container-apps
+Wants=network-online.target docker.service
+After=network-online.target docker.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/nca daemon
+Restart=always
+RestartSec=2
+TimeoutStopSec=90
+KillMode=mixed
+LimitNOFILE=1048576
+RuntimeDirectory=nca
+RuntimeDirectoryMode=0700
+StateDirectory=nca
+StateDirectoryMode=0700
+ConfigurationDirectory=nca
+ConfigurationDirectoryMode=0700
+
+[Install]
+WantedBy=multi-user.target
+-- containers (all)
+nca-caddy caddy:2.11.3 Up 18 seconds
+nca-caddy-dns coredns/coredns:1.13.1 Up 23 seconds
+docker ps --filter label=nca.alloc:
+CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES
+-- enabled at boot (no reboot on a runner)
+WantedBy=
+UnitFileState=disabled
+ls: cannot access '/etc/systemd/system/multi-user.target.wants/nca.service': No such file or directory
+-- what is there now
+/var/lib/nca: exists
+/etc/nca: exists
+/run/nca: exists
+/etc/systemd/system/nca.service: exists
+nca processes: 1
+unit: active / disabled
+-- journal of the unit, warnings and errors (first 20)
