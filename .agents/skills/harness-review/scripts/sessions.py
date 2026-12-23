@@ -7,6 +7,9 @@ output can go into the log. The session logs are private: never copy from them i
 
   sessions.py <project log directory> [--since 2026-12-05] [--messages <file outside the repository>]
 
+The logs of a Windows checkout read slowly through /mnt/c: copy the files that changed since the last run to
+a temporary directory of the Linux filesystem first, keeping their times, and delete the copy.
+
 `--messages` writes what the user typed, with times, to a local file to read for corrections,
 restated rules and questions that stopped work.
 
@@ -60,6 +63,16 @@ def spread(values: list[float]) -> str:
             f"p90 {ordered[int(len(ordered) * 0.9)] / 60:.0f} min, {sum(ordered) / 3600:.0f} h")
 
 
+def merged(spans: list[tuple]) -> list[tuple]:
+    out: list[tuple] = []
+    for began, ended in sorted(spans):
+        if out and began <= out[-1][1]:
+            out[-1] = (out[-1][0], max(out[-1][1], ended))
+        else:
+            out.append((began, ended))
+    return out
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("project", type=Path)
@@ -68,22 +81,25 @@ def main() -> None:
     args = parser.parse_args()
     start = when(args.since).replace(tzinfo=UTC)
 
-    active = Counter()                     # (who, day) -> seconds between log lines less than 30 min apart
+    active = Counter()                     # (who, day) -> seconds between log lines less than 30 min apart, or inside a wait
     waited = Counter()                     # (who, day) -> seconds inside shell calls of a minute or more
     agents: dict[tuple, list[float]] = defaultdict(list)
-    interrupts = compactions = sessions = 0
+    interrupts = compactions = sessions = read = 0
     typed = []
     groups = (("orchestrator", sorted(args.project.glob("*.jsonl"))), ("subagent", sorted(args.project.glob("*/subagents/*.jsonl"))))
     for who, paths in groups:
         for path in paths:
+            if path.stat().st_mtime < start.timestamp():
+                continue
+            read += who == "subagent"
             pending, previous, seen = {}, None, False
+            busy, waits = [], []           # intervals: two commands at once are one wait
             for moment, row in rows(path):
                 if moment < start:
                     continue
                 seen = True
-                day = moment.strftime("%m-%d")
                 if previous and (moment - previous).total_seconds() < 1800:
-                    active[who, day] += (moment - previous).total_seconds()
+                    busy.append((previous, moment))
                 previous = moment
                 content = (row.get("message") or {}).get("content")
                 parts = content if isinstance(content, list) else []
@@ -96,7 +112,7 @@ def main() -> None:
                         began, name, given = pending.pop(part["tool_use_id"])
                         seconds = (moment - began).total_seconds()
                         if name in SHELL and seconds >= 60:
-                            waited[who, day] += seconds
+                            waits.append((began, moment))
                         if name in AGENT and seconds >= 60 and not given.get("run_in_background"):
                             agents[given.get("model") or "default", kind(given.get("description") or "")].append(seconds)
                 if row.get("type") != "user" or who != "orchestrator":
@@ -112,9 +128,12 @@ def main() -> None:
                 elif text and not row.get("isMeta") and not text.startswith(NOISE):
                     typed.append((moment, path.stem[:8], text))
             sessions += seen and who == "orchestrator"
+            for counter, spans in ((active, busy + waits), (waited, waits)):
+                for began, ended in merged(spans):
+                    counter[who, ended.strftime("%m-%d")] += (ended - began).total_seconds()
 
     print("# Agent time from the session logs\n")
-    print(f"{sessions} sessions, {sum(len(p) for _, p in groups[1:])} subagent logs. "
+    print(f"{sessions} sessions, {read} subagent logs. "
           f"The user typed {len(typed)} messages and interrupted {interrupts} times. {compactions} context compactions in the main threads.\n")
     print("| Day | Orchestrator h | Subagent h | Subagent h inside shell calls of a minute or more | Share |\n| --- | --- | --- | --- | --- |")
     days = sorted({day for _, day in active})

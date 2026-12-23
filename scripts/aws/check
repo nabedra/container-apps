@@ -48,6 +48,7 @@ STACK = "nca-test"
 REPOSITORY = "nabedra/container-apps"
 IMAGE = "/aws/service/canonical/ubuntu/server/26.04/stable/current/amd64/hvm/ebs-gp3/ami-id"
 DISK_GB = 60
+POLL = float(os.environ.get("CHECK_POLL", 15))  # seconds between looks at GitHub and AWS
 # On-demand dollars an hour, us-east-1, read from AWS on 2026-12-23. Four CPUs and 16 GB as a GitHub runner has.
 USUAL = {"m7i.xlarge": 0.2016, "m7a.xlarge": 0.23184, "m6i.xlarge": 0.192, "m6a.xlarge": 0.1728}
 TIMED = {"m7i.2xlarge": 0.4032}
@@ -207,8 +208,9 @@ def build(account: Account, commit: str, patch: str, workflow_ref: str) -> str:
     call("gh", "workflow", "run", "record.yml", "-R", REPOSITORY, "--ref", workflow_ref, "-f", "record=BUILD-1",
          "-f", f"ref={commit}", "-f", f"patch={patch}", "-f", f"build_only={mark}")
     run = None
-    for _ in range(120):
-        time.sleep(15)
+    deadline = now() + 1800
+    while now() < deadline:
+        time.sleep(POLL)
         if not run:
             listed = json.loads(call("gh", "run", "list", "-R", REPOSITORY, "--workflow", "record.yml", "-L", "100",
                                      "--json", "databaseId,displayTitle"))
@@ -386,7 +388,7 @@ def run(args) -> int:
 
 def watch(account: Account, name: str, jobs: list[Job], image: str, out: Path) -> None:
     while waiting := [job for job in jobs if not job.state]:
-        time.sleep(15)
+        time.sleep(POLL)
         done = {key for key in account.keys(f"runs/{name}/") if key.endswith("/done.json")}
         alive = {m["id"] for m in account.machines(f"Name=tag:run,Values={name}",
                                                    "Name=instance-state-name,Values=pending,running")}
