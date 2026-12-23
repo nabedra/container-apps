@@ -98,7 +98,9 @@ observations are kept.
 ### Texts that do not hold together
 
 As in the first check (R2, R3, R4 above), observed the same way. `READINGS.md`: a `follow` through a link
-answers `400`; an event a leader timer writes is not a change by the refused write.
+answers `400`; and for (2), the first check's one moved cursor (a `machine.idle` written on a timer) was
+counted as the check's own fault. No reading names the `usage.delivery_failing` event seen in (3) below;
+that one is open.
 
 ### Tester's reading
 
