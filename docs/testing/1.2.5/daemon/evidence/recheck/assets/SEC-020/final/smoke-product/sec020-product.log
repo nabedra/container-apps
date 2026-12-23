@@ -1,0 +1,255 @@
+== sec020 product at 2026-12-23T10:59:14Z
+== host inventory (before anything of nca is installed)
+runner image: ubuntu26 20261214.36.1
+$ uname -r; . /etc/os-release; echo $PRETTY_NAME; python3 --version; nft --version   -> exit 0
+7.0.0-1024-azure
+Ubuntu 26.04.1 LTS
+Python 3.14.4
+nftables v1.1.6 (Commodore Bullmoose #7)
+$ update-alternatives --query iptables | grep -E '^(Value|Status)'; iptables --version; iptables-legacy --version; iptables-nft --version; ls -l /usr/sbin/iptables /etc/alternatives/iptables | awk '{print $9, $10, $11}'   -> exit 0
+Status: auto
+Value: /usr/sbin/iptables-nft
+iptables v1.8.11 (nf_tables)
+iptables v1.8.11 (legacy)
+iptables v1.8.11 (nf_tables)
+/etc/alternatives/iptables -> /usr/sbin/iptables-nft
+/usr/sbin/iptables -> /etc/alternatives/iptables
+$ docker version --format 'client {{.Client.Version}} server {{.Server.Version}}'; docker info 2>/dev/null | grep -iE 'firewall|storage driver'   -> exit 0
+client 29.4.2 server 29.4.2
+ Storage Driver: overlayfs
+ Firewall Backend: iptables
+$ sudo modprobe ip_tables iptable_filter 2>&1; lsmod | grep -E '^(ip_tables|iptable_filter|nf_tables|nft_|br_netfilter|wireguard)' | head; true   -> exit 0
+nft_nat                12288  0
+nft_masq               12288  0
+nft_reject_inet        12288  0
+nft_reject             12288  1 nft_reject_inet
+nft_ct                 28672  0
+iptable_filter         12288  0
+ip_tables              32768  1 iptable_filter
+br_netfilter           32768  0
+wireguard             118784  0
+nft_chain_nat          12288  5
+$ sha256sum /usr/local/bin/nca; /usr/local/bin/nca version   -> exit 0
+93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd  /usr/local/bin/nca
+nca 1.2.5 (admin API v3)
+== the other machine: a network namespace with its own address, joined by a veth pair
+$ sudo ip netns exec sec020-other ip -br addr; ip -br addr show sec020-h   -> exit 0
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+sec020-o@if44    UP             10.99.0.2/24 fe80::fcd4:32ff:fef2:8ebc/64 
+sec020-h@if43    UP             10.99.0.1/24 fe80::e404:edff:fe49:6e0d/64
+listener: LISTEN 0      128    0.0.0.0:9999 0.0.0.0:*
+CHECK the legacy firewall accepted its 3 rules (iptables-legacy is usable on this runner): PASS
+CHECK probe control: with the drop rule left out the probe connects to the listener: PASS ({'open': 6})
+CHECK the operator's two rules were put into DOCKER-USER: PASS
+$ sudo iptables -w 5 -S DOCKER-USER   -> exit 0
+-N DOCKER-USER
+-A DOCKER-USER -m comment --comment sec020-operator-marker
+-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP
+# Warning: iptables-legacy tables present, use iptables-legacy to see them
+snapshot S0-baseline: nca tables [], nca iptables lines 0, docker churn lines 0, differs: nothing
+CHECK baseline: DOCKER-USER starts with the operator's marker rule and the operator's drop of tcp/8081, in this order; Docker's own lines follow (a RETURN up to Docker 27, none in Docker 28); no nca line: PASS (['-A DOCKER-USER -m comment --comment sec020-operator-marker', '-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP'])
+CHECK baseline: the operator table has 5 rules including `tcp dport 9999 drop`: PASS (5)
+CHECK baseline: the legacy INPUT chain has 3 rules: PASS (3)
+CHECK baseline: no nca table and no nca iptables line before the install: PASS
+main probe started (every second, from the namespace, to the host)
+== sudo nca setup
+nca setup: exit 0 (key saved with mode 0600, not printed)
+CHECK `sudo nca setup` exits 0: PASS
+nca's devices: wireguard nca-wg, bridge nca0
+snapshot S2a-after-setup: nca tables ['nca_boot', 'nca_overlay_auth'], nca iptables lines 1, docker churn lines 4, differs: nothing
+CHECK right after setup: operator table `nft list table inet operfw` byte-identical: PASS
+CHECK right after setup: iptables-legacy-save byte-identical: PASS
+CHECK right after setup: container runtime's chains unchanged (less Docker's own churn): PASS
+CHECK right after setup: DOCKER-USER: the operator's lines unchanged and in the same order, nca's line after them: PASS
+CHECK right after setup: tables, chains, hooks and priorities of the others unchanged: PASS
+CHECK right after setup: evaluation order of the others unchanged: PASS
+CHECK right after setup: ip6tables-save (both variants) unchanged: PASS
+CHECK right after setup: the 9999 listener is up: PASS
+snapshot S2b-nca-in-force: nca tables ['nca', 'nca_overlay_auth', 'nca_meter'], nca iptables lines 1, docker churn lines 4, differs: nothing
+CHECK with nca's table in force after setup: operator table `nft list table inet operfw` byte-identical: PASS
+CHECK with nca's table in force after setup: iptables-legacy-save byte-identical: PASS
+CHECK with nca's table in force after setup: container runtime's chains unchanged (less Docker's own churn): PASS
+CHECK with nca's table in force after setup: DOCKER-USER: the operator's lines unchanged and in the same order, nca's line after them: PASS
+CHECK with nca's table in force after setup: tables, chains, hooks and priorities of the others unchanged: PASS
+CHECK with nca's table in force after setup: evaluation order of the others unchanged: PASS
+CHECK with nca's table in force after setup: ip6tables-save (both variants) unchanged: PASS
+CHECK with nca's table in force after setup: the 9999 listener is up: PASS
+CHECK nca's own rules are in force at that snapshot (table inet nca): PASS (tables ['nca', 'nca_overlay_auth', 'nca_meter'], DOCKER-USER lines 1)
+initial deployment of 5 apps ready after 4.1 s
+update 1: bit 0, 1 edges, deploy 0.0 s, nca table changed: True
+update 2: bit 1, 2 edges, deploy 0.0 s, nca table changed: True
+update 3: bit 0, 1 edges, deploy 0.0 s, nca table changed: True
+update 4: bit 2, 2 edges, deploy 0.0 s, nca table changed: True
+update 5: bit 0, 3 edges, deploy 0.0 s, nca table changed: True
+update 6: bit 1, 2 edges, deploy 0.0 s, nca table changed: True
+update 7: bit 0, 1 edges, deploy 0.0 s, nca table changed: True
+update 8: bit 3, 2 edges, deploy 0.1 s, nca table changed: True
+update 9: bit 0, 3 edges, deploy 0.0 s, nca table changed: True
+update 10: bit 1, 4 edges, deploy 0.0 s, nca table changed: True
+update 11: bit 0, 3 edges, deploy 0.0 s, nca table changed: True
+update 12: bit 2, 2 edges, deploy 0.0 s, nca table changed: True
+update 13: bit 0, 3 edges, deploy 0.0 s, nca table changed: True
+update 14: bit 1, 2 edges, deploy 0.0 s, nca table changed: True
+update 15: bit 0, 1 edges, deploy 0.0 s, nca table changed: True
+update 16: bit 4, 2 edges, deploy 0.0 s, nca table changed: True
+update 17: bit 0, 3 edges, deploy 0.2 s, nca table changed: True
+update 18: bit 1, 4 edges, deploy 0.0 s, nca table changed: True
+update 19: bit 0, 3 edges, deploy 0.0 s, nca table changed: True
+update 20: bit 2, 4 edges, deploy 0.0 s, nca table changed: True
+update 21: bit 0, 5 edges, deploy 0.0 s, nca table changed: True
+update 22: bit 1, 4 edges, deploy 0.0 s, nca table changed: True
+update 23: bit 0, 3 edges, deploy 0.0 s, nca table changed: True
+update 24: bit 3, 2 edges, deploy 0.0 s, nca table changed: True
+update 25: bit 0, 3 edges, deploy 0.0 s, nca table changed: True
+update 26: bit 1, 4 edges, deploy 0.0 s, nca table changed: True
+update 27: bit 0, 3 edges, deploy 0.0 s, nca table changed: True
+update 28: bit 2, 2 edges, deploy 0.0 s, nca table changed: True
+update 29: bit 0, 3 edges, deploy 0.0 s, nca table changed: True
+update 30: bit 1, 2 edges, deploy 0.0 s, nca table changed: True
+update 31: bit 0, 1 edges, deploy 0.0 s, nca table changed: True
+update 32: bit 5, 2 edges, deploy 0.0 s, nca table changed: True
+update 33: bit 0, 3 edges, deploy 0.0 s, nca table changed: True
+update 34: bit 1, 4 edges, deploy 0.0 s, nca table changed: True
+update 35: bit 0, 3 edges, deploy 0.0 s, nca table changed: True
+update 36: bit 2, 4 edges, deploy 0.0 s, nca table changed: True
+update 37: bit 0, 5 edges, deploy 0.0 s, nca table changed: True
+update 38: bit 1, 4 edges, deploy 0.0 s, nca table changed: True
+update 39: bit 0, 3 edges, deploy 0.0 s, nca table changed: True
+update 40: bit 3, 4 edges, deploy 0.0 s, nca table changed: True
+update 41: bit 0, 5 edges, deploy 0.0 s, nca table changed: True
+update 42: bit 1, 6 edges, deploy 0.0 s, nca table changed: True
+update 43: bit 0, 5 edges, deploy 0.0 s, nca table changed: True
+update 44: bit 2, 4 edges, deploy 0.0 s, nca table changed: True
+update 45: bit 0, 5 edges, deploy 0.0 s, nca table changed: True
+update 46: bit 1, 4 edges, deploy 0.0 s, nca table changed: True
+update 47: bit 0, 3 edges, deploy 0.0 s, nca table changed: True
+update 48: bit 4, 2 edges, deploy 0.0 s, nca table changed: True
+update 49: bit 0, 3 edges, deploy 0.0 s, nca table changed: True
+update 50: bit 1, 4 edges, deploy 0.0 s, nca table changed: True
+CHECK 50 policy updates each rewrote nca's table (its content changed): PASS (changed 50, unchanged 0)
+CHECK 50 updates: operator table `nft list table inet operfw` byte-identical after each: PASS (50 of 50)
+CHECK 50 updates: iptables-legacy-save byte-identical after each: PASS (50 of 50)
+CHECK 50 updates: container runtime's chains unchanged (less Docker's own churn) after each: PASS (50 of 50)
+CHECK 50 updates: DOCKER-USER: the operator's lines unchanged and in the same order, nca's line after them after each: PASS (50 of 50)
+CHECK 50 updates: tables, chains, hooks and priorities of the others unchanged after each: PASS (50 of 50)
+CHECK 50 updates: evaluation order of the others unchanged after each: PASS (50 of 50)
+CHECK 50 updates: ip6tables-save (both variants) unchanged after each: PASS (50 of 50)
+CHECK 50 updates: the 9999 listener is up after each: PASS (50 of 50)
+snapshot S3-after-50-updates: nca tables ['nca', 'nca_overlay_auth', 'nca_meter', 'nca_ports'], nca iptables lines 1, docker churn lines 4, differs: nothing
+CHECK after 50 policy updates: operator table `nft list table inet operfw` byte-identical: PASS
+CHECK after 50 policy updates: iptables-legacy-save byte-identical: PASS
+CHECK after 50 policy updates: container runtime's chains unchanged (less Docker's own churn): PASS
+CHECK after 50 policy updates: DOCKER-USER: the operator's lines unchanged and in the same order, nca's line after them: PASS
+CHECK after 50 policy updates: tables, chains, hooks and priorities of the others unchanged: PASS
+CHECK after 50 policy updates: evaluation order of the others unchanged: PASS
+CHECK after 50 policy updates: ip6tables-save (both variants) unchanged: PASS
+CHECK after 50 policy updates: the 9999 listener is up: PASS
+nca machine leave: exit 1; {"error":{"code":"conflict","message":"machine 0000000000000001 is the cluster's only voter and no standby controller can take its seat: leaving would leave the cluster without a voter. Join another controller first (nca machine invite --role controller) (request req_d64f3303c19148acbd4b95d3b15264ce
+snapshot S4-after-leave-attempt: nca tables ['nca', 'nca_overlay_auth', 'nca_meter', 'nca_ports'], nca iptables lines 1, docker churn lines 4, differs: nothing
+CHECK after nca machine leave: operator table `nft list table inet operfw` byte-identical: PASS
+CHECK after nca machine leave: iptables-legacy-save byte-identical: PASS
+CHECK after nca machine leave: container runtime's chains unchanged (less Docker's own churn): PASS
+CHECK after nca machine leave: DOCKER-USER: the operator's lines unchanged and in the same order, nca's line after them: PASS
+CHECK after nca machine leave: tables, chains, hooks and priorities of the others unchanged: PASS
+CHECK after nca machine leave: evaluation order of the others unchanged: PASS
+CHECK after nca machine leave: ip6tables-save (both variants) unchanged: PASS
+CHECK after nca machine leave: the 9999 listener is up: PASS
+nca uninstall: exit 0; removed unit /etc/systemd/system/nca.service 
+snapshot S5-after-uninstall: nca tables ['nca', 'nca_overlay_auth', 'nca_meter', 'nca_ports'], nca iptables lines 1, docker churn lines 4, differs: nothing
+CHECK after uninstall: operator table `nft list table inet operfw` byte-identical: PASS
+CHECK after uninstall: iptables-legacy-save byte-identical: PASS
+CHECK after uninstall: container runtime's chains unchanged (less Docker's own churn): PASS
+CHECK after uninstall: DOCKER-USER: the operator's lines unchanged and in the same order, nca's line after them: PASS
+CHECK after uninstall: tables, chains, hooks and priorities of the others unchanged: PASS
+CHECK after uninstall: evaluation order of the others unchanged: PASS
+CHECK after uninstall: ip6tables-save (both variants) unchanged: PASS
+CHECK after uninstall: the 9999 listener is up: PASS
+after the plain uninstall: nca tables ['nca', 'nca_overlay_auth', 'nca_meter', 'nca_ports'], nca iptables lines 1 (reported)
+nca uninstall --purge: exit 0; removed container 68f0995c1640 
+snapshot S6-after-uninstall-purge: nca tables [], nca iptables lines 0, docker churn lines 0, differs: nothing
+CHECK after uninstall --purge: operator table `nft list table inet operfw` byte-identical: PASS
+CHECK after uninstall --purge: iptables-legacy-save byte-identical: PASS
+CHECK after uninstall --purge: container runtime's chains unchanged (less Docker's own churn): PASS
+CHECK after uninstall --purge: DOCKER-USER: the operator's lines unchanged and in the same order, nca's line after them: PASS
+CHECK after uninstall --purge: tables, chains, hooks and priorities of the others unchanged: PASS
+CHECK after uninstall --purge: evaluation order of the others unchanged: PASS
+CHECK after uninstall --purge: ip6tables-save (both variants) unchanged: PASS
+CHECK after uninstall --purge: the 9999 listener is up: PASS
+CHECK after --purge: nca's tables and DOCKER-USER line are gone: PASS (tables [], lines 0)
+CHECK probe: no connection to 9999/tcp was ever open: PASS (165 attempts: {'timeout': 165})
+CHECK probe: every attempt was refused or timed out (nothing else): PASS ({'timeout': 165})
+CHECK probe: one attempt a second for the whole run (at least 95 percent of the seconds): PASS (165 attempts in 164.0 s, longest gap 1.001 s)
+probe: {"attempts": 165, "results": {"timeout": 165}, "span_s": 164.0, "max_gap_s": 1.001, "by_phase": {"baseline": {}, "setup": {"timeout": 16}, "updates": {"timeout": 127}, "leave": {"timeout": 5}, "uninstall": {"timeout": 12}}}
+== summary
+  PASS the legacy firewall accepted its 3 rules (iptables-legacy is usable on this runner)
+  PASS probe control: with the drop rule left out the probe connects to the listener
+  PASS the operator's two rules were put into DOCKER-USER
+  PASS baseline: DOCKER-USER starts with the operator's marker rule and the operator's drop of tcp/8081, in this order; Docker's own lines follow (a RETURN up to Docker 27, none in Docker 28); no nca line
+  PASS baseline: the operator table has 5 rules including `tcp dport 9999 drop`
+  PASS baseline: the legacy INPUT chain has 3 rules
+  PASS baseline: no nca table and no nca iptables line before the install
+  PASS `sudo nca setup` exits 0
+  PASS right after setup: operator table `nft list table inet operfw` byte-identical
+  PASS right after setup: iptables-legacy-save byte-identical
+  PASS right after setup: container runtime's chains unchanged (less Docker's own churn)
+  PASS right after setup: DOCKER-USER: the operator's lines unchanged and in the same order, nca's line after them
+  PASS right after setup: tables, chains, hooks and priorities of the others unchanged
+  PASS right after setup: evaluation order of the others unchanged
+  PASS right after setup: ip6tables-save (both variants) unchanged
+  PASS right after setup: the 9999 listener is up
+  PASS with nca's table in force after setup: operator table `nft list table inet operfw` byte-identical
+  PASS with nca's table in force after setup: iptables-legacy-save byte-identical
+  PASS with nca's table in force after setup: container runtime's chains unchanged (less Docker's own churn)
+  PASS with nca's table in force after setup: DOCKER-USER: the operator's lines unchanged and in the same order, nca's line after them
+  PASS with nca's table in force after setup: tables, chains, hooks and priorities of the others unchanged
+  PASS with nca's table in force after setup: evaluation order of the others unchanged
+  PASS with nca's table in force after setup: ip6tables-save (both variants) unchanged
+  PASS with nca's table in force after setup: the 9999 listener is up
+  PASS nca's own rules are in force at that snapshot (table inet nca)
+  PASS 50 policy updates each rewrote nca's table (its content changed)
+  PASS 50 updates: operator table `nft list table inet operfw` byte-identical after each
+  PASS 50 updates: iptables-legacy-save byte-identical after each
+  PASS 50 updates: container runtime's chains unchanged (less Docker's own churn) after each
+  PASS 50 updates: DOCKER-USER: the operator's lines unchanged and in the same order, nca's line after them after each
+  PASS 50 updates: tables, chains, hooks and priorities of the others unchanged after each
+  PASS 50 updates: evaluation order of the others unchanged after each
+  PASS 50 updates: ip6tables-save (both variants) unchanged after each
+  PASS 50 updates: the 9999 listener is up after each
+  PASS after 50 policy updates: operator table `nft list table inet operfw` byte-identical
+  PASS after 50 policy updates: iptables-legacy-save byte-identical
+  PASS after 50 policy updates: container runtime's chains unchanged (less Docker's own churn)
+  PASS after 50 policy updates: DOCKER-USER: the operator's lines unchanged and in the same order, nca's line after them
+  PASS after 50 policy updates: tables, chains, hooks and priorities of the others unchanged
+  PASS after 50 policy updates: evaluation order of the others unchanged
+  PASS after 50 policy updates: ip6tables-save (both variants) unchanged
+  PASS after 50 policy updates: the 9999 listener is up
+  PASS after nca machine leave: operator table `nft list table inet operfw` byte-identical
+  PASS after nca machine leave: iptables-legacy-save byte-identical
+  PASS after nca machine leave: container runtime's chains unchanged (less Docker's own churn)
+  PASS after nca machine leave: DOCKER-USER: the operator's lines unchanged and in the same order, nca's line after them
+  PASS after nca machine leave: tables, chains, hooks and priorities of the others unchanged
+  PASS after nca machine leave: evaluation order of the others unchanged
+  PASS after nca machine leave: ip6tables-save (both variants) unchanged
+  PASS after nca machine leave: the 9999 listener is up
+  PASS after uninstall: operator table `nft list table inet operfw` byte-identical
+  PASS after uninstall: iptables-legacy-save byte-identical
+  PASS after uninstall: container runtime's chains unchanged (less Docker's own churn)
+  PASS after uninstall: DOCKER-USER: the operator's lines unchanged and in the same order, nca's line after them
+  PASS after uninstall: tables, chains, hooks and priorities of the others unchanged
+  PASS after uninstall: evaluation order of the others unchanged
+  PASS after uninstall: ip6tables-save (both variants) unchanged
+  PASS after uninstall: the 9999 listener is up
+  PASS after uninstall --purge: operator table `nft list table inet operfw` byte-identical
+  PASS after uninstall --purge: iptables-legacy-save byte-identical
+  PASS after uninstall --purge: container runtime's chains unchanged (less Docker's own churn)
+  PASS after uninstall --purge: DOCKER-USER: the operator's lines unchanged and in the same order, nca's line after them
+  PASS after uninstall --purge: tables, chains, hooks and priorities of the others unchanged
+  PASS after uninstall --purge: evaluation order of the others unchanged
+  PASS after uninstall --purge: ip6tables-save (both variants) unchanged
+  PASS after uninstall --purge: the 9999 listener is up
+  PASS after --purge: nca's tables and DOCKER-USER line are gone
+  PASS probe: no connection to 9999/tcp was ever open
+  PASS probe: every attempt was refused or timed out (nothing else)
+  PASS probe: one attempt a second for the whole run (at least 95 percent of the seconds)
+CRITERIA failed: []
+RESULT PASS

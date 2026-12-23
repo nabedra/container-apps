@@ -1,0 +1,12 @@
+diff --git a/daemon/src/net/mod.rs b/daemon/src/net/mod.rs
+index 99bd64b0..0f7f3128 100644
+--- a/daemon/src/net/mod.rs
++++ b/daemon/src/net/mod.rs
+@@ -447,6 +447,7 @@ impl HostNet for LinuxNet {
+         // DECISIONS 50: a ruleset the kernel already holds (after a restart, or a view that
+         // changed nothing the policy depends on) is not replaced.
+         if !installed_as(policy::TABLE, &fingerprint, Some(policy::STARTUP_TABLE)).await {
++            nft::nft("flush ruleset").await?;
+             nft::nft(&text).await?;
+         }
+         Ok(())
