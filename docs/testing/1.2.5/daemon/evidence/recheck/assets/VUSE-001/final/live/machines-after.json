@@ -1,0 +1,155 @@
+{
+ "0000000000000001": {
+  "id": "0000000000000001",
+  "address": "172.31.240.11:7400",
+  "role": "controller",
+  "raft_role": "leader",
+  "ingress": true,
+  "zone": null,
+  "cloud": "azure",
+  "instance_id": "<runner instance id>",
+  "instance_type": "Standard_D4ads_v5",
+  "labels": {
+   "ingress": "true"
+  },
+  "architecture": "amd64",
+  "daemon_version": "1.2.5",
+  "state": "active",
+  "idle_since": null,
+  "last_seen": 1798024115773,
+  "resources": {
+   "capacity": {
+    "cpu": 2.0,
+    "memory": 3221225472,
+    "disk": 154993672192
+   },
+   "allocatable": {
+    "cpu": 1.75,
+    "memory": 2523293287,
+    "disk": 139494304972
+   },
+   "allocated": {
+    "cpu": 0.0,
+    "memory": 0,
+    "disk": 0
+   },
+   "available": {
+    "cpu": 1.75,
+    "memory": 2523293287,
+    "disk": 139494304972
+   },
+   "responder_reserved": {
+    "cpu": 0.0,
+    "memory": 0,
+    "disk": 0
+   },
+   "responder_allocated": {
+    "cpu": 0.0,
+    "memory": 0,
+    "disk": 0
+   }
+  }
+ },
+ "0000000000000002": {
+  "id": "0000000000000002",
+  "address": "172.31.240.12:7400",
+  "role": "worker",
+  "raft_role": null,
+  "ingress": false,
+  "zone": null,
+  "cloud": "azure",
+  "instance_id": "<runner instance id>",
+  "instance_type": "Standard_D4ads_v5",
+  "labels": {
+   "live": "a"
+  },
+  "architecture": "amd64",
+  "daemon_version": "1.2.5",
+  "state": "active",
+  "idle_since": 1798024087547,
+  "last_seen": 1798024115773,
+  "resources": {
+   "capacity": {
+    "cpu": 2.0,
+    "memory": 3221225472,
+    "disk": 154993672192
+   },
+   "allocatable": {
+    "cpu": 1.75,
+    "memory": 2523293287,
+    "disk": 139494304972
+   },
+   "allocated": {
+    "cpu": 0.0,
+    "memory": 0,
+    "disk": 0
+   },
+   "available": {
+    "cpu": 1.75,
+    "memory": 2523293287,
+    "disk": 139494304972
+   },
+   "responder_reserved": {
+    "cpu": 0.0,
+    "memory": 0,
+    "disk": 0
+   },
+   "responder_allocated": {
+    "cpu": 0.0,
+    "memory": 0,
+    "disk": 0
+   }
+  }
+ },
+ "0000000000000003": {
+  "id": "0000000000000003",
+  "address": "172.31.240.13:7400",
+  "role": "worker",
+  "raft_role": null,
+  "ingress": false,
+  "zone": null,
+  "cloud": "azure",
+  "instance_id": "<runner instance id>",
+  "instance_type": "Standard_D4ads_v5",
+  "labels": {
+   "live": "a"
+  },
+  "architecture": "amd64",
+  "daemon_version": "1.2.5",
+  "state": "active",
+  "idle_since": 1798024024734,
+  "last_seen": 1798024115773,
+  "resources": {
+   "capacity": {
+    "cpu": 2.0,
+    "memory": 3221225472,
+    "disk": 154993672192
+   },
+   "allocatable": {
+    "cpu": 1.75,
+    "memory": 2523293287,
+    "disk": 139494304972
+   },
+   "allocated": {
+    "cpu": 0.0,
+    "memory": 0,
+    "disk": 0
+   },
+   "available": {
+    "cpu": 1.75,
+    "memory": 2523293287,
+    "disk": 139494304972
+   },
+   "responder_reserved": {
+    "cpu": 0.0,
+    "memory": 0,
+    "disk": 0
+   },
+   "responder_allocated": {
+    "cpu": 0.0,
+    "memory": 0,
+    "disk": 0
+   }
+  }
+ }
+}
