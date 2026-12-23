@@ -1,0 +1,8 @@
+RESULT run: https://github.com/nabedra/container-apps/actions/runs/51311468805
+== start at 2026-12-23T11:06:26Z  11:06:26 up 10 min,  0 users,  load average: 1.11, 1.07, 0.65; free on /: 82G
+Ubuntu 26.04.1 LTS, kernel 7.0.0-1024-azure x86_64, 4 CPUs, 15983 MiB
+docker 29.4.2, Python 3.14.4, rustc 1.94.1 (e408947bf 2026-03-25)
+runner firmware vendor: Microsoft Corporation
+RESULT check commit 066aa593dbe02a412365c19ce380cf2aa03ef250; files that differ from F outside docs/: 0
+RESULT release binary built here: 38835608 bytes, sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd, nca 1.2.5; equals the shipping binary's: yes
+RESULT Docker objects left with prefix nca-rel-live: 0

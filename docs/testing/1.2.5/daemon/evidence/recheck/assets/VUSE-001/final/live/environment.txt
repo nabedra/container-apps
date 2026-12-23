@@ -1,0 +1,18 @@
+date -u: Wed Dec 23 11:07:03 UTC 2026
+host kernel: 7.0.0-1024-azure
+host docker: 29.4.2
+host python: Python 3.14.4
+nca version (m1): nca 1.2.5
+nca sha256 (m1): 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd  /usr/local/bin/nca
+inner docker (m1): 26.1.5+dfsg1
+nproc / memory (m1): 4
+MemTotal:       16366600 kB
+nca sha256 (m2): 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd  /usr/local/bin/nca
+inner docker (m2): 26.1.5+dfsg1
+nproc / memory (m2): 4
+MemTotal:       16366600 kB
+nca sha256 (m3): 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd  /usr/local/bin/nca
+inner docker (m3): 26.1.5+dfsg1
+nproc / memory (m3): 4
+MemTotal:       16366600 kB
+client python: Python 3.11.18
