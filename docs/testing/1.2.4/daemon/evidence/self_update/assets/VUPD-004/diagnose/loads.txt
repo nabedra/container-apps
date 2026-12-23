@@ -1,0 +1,4 @@
+######## s1
+  route: 11823 sent, 0 failed; 1-minute load 0.52 to 3.01; compile processes seen in 0 of 118 samples; clusters up 1 to 1
+  pod: 11821 sent, 0 failed; 1-minute load 0.52 to 3.01; compile processes seen in 0 of 118 samples; clusters up 1 to 1
+  deploy: 119 sent, 0 failed; 1-minute load 0.52 to 3.01; compile processes seen in 0 of 118 samples; clusters up 1 to 1
