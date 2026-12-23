@@ -1,0 +1,3 @@
+1	true	setup m1 exit 0, join m2 exit 0, join m3 exit 0; pairs 6 of 6
+3	true	26 comparisons equal, 0 different
+5	true	15 keys (overlay of 3 machines, 6 probe keys for 6 probe runs), 68 files, 3183693 bytes, lost tracer events: 0, hits: none

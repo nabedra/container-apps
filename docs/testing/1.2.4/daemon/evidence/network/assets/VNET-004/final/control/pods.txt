@@ -1,0 +1,3 @@
+p1 on m1 container 3bfad7cfdac9 address 100.64.0.2 (from Docker's network; runtime runc, network mode nca)
+p2 on m2 container 84afe7678480 address 100.64.1.2 (from Docker's network; runtime runc, network mode nca)
+p3 on m3 container 1110d173e8bb address 100.64.2.2 (from Docker's network; runtime runc, network mode nca)

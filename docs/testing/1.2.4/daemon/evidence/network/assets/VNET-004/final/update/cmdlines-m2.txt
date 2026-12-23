@@ -1,0 +1,15 @@
+/sbin/init 
+/usr/bin/containerd-shim-runc-v2 -namespace moby -id 02e9cc76dacfafe74cc2007bb90aa948f118e8ac7c687ea86ebafaf89ed760b2 -address /run/containerd/containerd.sock 
+/coredns -conf /etc/nca-upstreams/Corefile 
+/usr/bin/containerd-shim-runc-v2 -namespace moby -id 8afdab091c6a921ad8be1063507e16b118570a6cc1a7682f236bf2dfef1452a4 -address /run/containerd/containerd.sock 
+caddy run --resume 
+/usr/bin/containerd-shim-runc-v2 -namespace moby -id 636de57d2ac001013e521cd740f090f8ffb06e2d97e467f2e4f3c73697f10ef8 -address /run/containerd/containerd.sock 
+nc -lk -p 8080 -e cat 
+cat 
+/usr/local/bin/nca daemon 
+/usr/sbin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock 
+sh -c for f in /proc/[0-9]*/cmdline; do tr "\0" " " <"$f" 2>/dev/null; echo; done 
+/usr/lib/systemd/systemd-journald 
+/usr/bin/dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only 
+/usr/lib/systemd/systemd-logind 
+/usr/bin/containerd 

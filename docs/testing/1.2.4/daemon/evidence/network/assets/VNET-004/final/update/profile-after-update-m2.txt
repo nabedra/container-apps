@@ -1,0 +1,3 @@
+list: wg (enforce)
+key file under /root: exit 1 fopen: Permission denied
+same key through a pipe on /dev/stdin: exit 0

@@ -1,0 +1,3 @@
+p1 on m1 container db0c1ff6353a address 100.64.0.2 (from label nca.ip; runtime nca-runc, network mode none)
+p2 on m2 container efc4c5a13381 address 100.64.1.2 (from label nca.ip; runtime nca-runc, network mode none)
+p3 on m3 container 68630d3713cf address 100.64.2.2 (from label nca.ip; runtime nca-runc, network mode none)

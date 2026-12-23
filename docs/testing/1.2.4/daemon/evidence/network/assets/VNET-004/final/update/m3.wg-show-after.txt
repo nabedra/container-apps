@@ -1,0 +1,18 @@
+interface: nca-wg
+  public key: j46XdGGRWs6ufmlJLLuROV4jWGHGum8XbM+MX/rlDhw=
+  private key: (hidden)
+  listening port: 51820
+
+peer: MyAwI63F/R2gN4I+/P2sO6FW11QodlJpxysY39IvbzQ=
+  endpoint: 172.31.223.11:51820
+  allowed ips: 100.64.0.0/24
+  latest handshake: 1 minute, 19 seconds ago
+  transfer: 276 B received, 368 B sent
+  persistent keepalive: every 25 seconds
+
+peer: tQb2KkLX88exfjZobdnpKMAERnD/DP5aXBxB20LcLQc=
+  endpoint: 172.31.223.12:51820
+  allowed ips: 100.64.1.0/24
+  latest handshake: 1 minute, 19 seconds ago
+  transfer: 276 B received, 368 B sent
+  persistent keepalive: every 25 seconds

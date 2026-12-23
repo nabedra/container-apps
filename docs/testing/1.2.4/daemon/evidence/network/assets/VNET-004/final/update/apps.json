@@ -1,0 +1,106 @@
+{
+ "resources": [
+  {
+   "kind": "app",
+   "spec": {
+    "id": "p1",
+    "image": "172.31.223.29:5000/live/busybox:stable",
+    "command": [
+     "sh",
+     "-c",
+     "exec nc -lk -p 8080 -e cat"
+    ],
+    "env": {},
+    "reserved_cpu": 0.05,
+    "max_cpu": null,
+    "reserved_memory": 33554432,
+    "max_memory": 67108864,
+    "files": {},
+    "stop_timeout": 1000,
+    "labels": {},
+    "requires": {
+     "vnet004": "m1"
+    },
+    "connects_to": [
+     "p2",
+     "p3"
+    ],
+    "port": 8080,
+    "health": null,
+    "metrics_port": null,
+    "routes": [],
+    "volumes": {},
+    "scale": 1,
+    "max_runtime": null
+   }
+  },
+  {
+   "kind": "app",
+   "spec": {
+    "id": "p2",
+    "image": "172.31.223.29:5000/live/busybox:stable",
+    "command": [
+     "sh",
+     "-c",
+     "exec nc -lk -p 8080 -e cat"
+    ],
+    "env": {},
+    "reserved_cpu": 0.05,
+    "max_cpu": null,
+    "reserved_memory": 33554432,
+    "max_memory": 67108864,
+    "files": {},
+    "stop_timeout": 1000,
+    "labels": {},
+    "requires": {
+     "vnet004": "m2"
+    },
+    "connects_to": [
+     "p1",
+     "p3"
+    ],
+    "port": 8080,
+    "health": null,
+    "metrics_port": null,
+    "routes": [],
+    "volumes": {},
+    "scale": 1,
+    "max_runtime": null
+   }
+  },
+  {
+   "kind": "app",
+   "spec": {
+    "id": "p3",
+    "image": "172.31.223.29:5000/live/busybox:stable",
+    "command": [
+     "sh",
+     "-c",
+     "exec nc -lk -p 8080 -e cat"
+    ],
+    "env": {},
+    "reserved_cpu": 0.05,
+    "max_cpu": null,
+    "reserved_memory": 33554432,
+    "max_memory": 67108864,
+    "files": {},
+    "stop_timeout": 1000,
+    "labels": {},
+    "requires": {
+     "vnet004": "m3"
+    },
+    "connects_to": [
+     "p1",
+     "p2"
+    ],
+    "port": 8080,
+    "health": null,
+    "metrics_port": null,
+    "routes": [],
+    "volumes": {},
+    "scale": 1,
+    "max_runtime": null
+   }
+  }
+ ]
+}

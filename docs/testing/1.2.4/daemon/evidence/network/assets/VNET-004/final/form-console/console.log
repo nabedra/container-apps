@@ -1,0 +1,233 @@
+[07:27:42 up 643.36 load 1.43] VNET-004 part form
+[07:27:42 up 643.37 load 1.43] runner
+CHECK runner: "Ubuntu 26.04.1 LTS" kernel 7.0.0-1024-azure, host list: wg (enforce)
+CHECK product sources: files that differ between 982a4fc9 and 76ca7773 outside docs/: (end)
+CHECK product: nca 1.2.5, sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd
+CHECK product is byte for byte the shipping binary (93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd): yes
+CHECK build control of 8a44782f: 248 s, nca 1.2.5, sha256 a79ceb71884809291817eebc9eb308f76d0db25a1fc48ef119d498311033e2c4
+sha256:f67eb8eee48f844d084d40f87831a5271fd7c7c842677dd14fb1f5a2348ff46d
+[07:32:16 up 917.42 load 3.89] tracer attached
+[07:32:16 up 917.43 load 3.89] product
+[07:32:16 up 917.66 load 3.89] three machines, registry
+Prepared nca-n4 at 172.31.223.29:5000; log /home/runner/nca127/live-nca-n4/work/fixture.log
+CHECK binary product on m1: sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd
+CHECK firewall m1: FORWARD was '-P FORWARD ACCEPT', now '-P FORWARD DROP'
+CHECK firewall m2: FORWARD was '-P FORWARD ACCEPT', now '-P FORWARD DROP'
+CHECK firewall m3: FORWARD was '-P FORWARD ACCEPT', now '-P FORWARD DROP'
+[07:32:37 up 938.25 load 2.94] nca setup on m1
+CHECK nca setup on m1: exit 0
+[07:32:38 up 939.60 load 2.94] nca join on m2
+CHECK nca join on m2: exit 0
+[07:32:39 up 940.79 load 2.70] nca join on m3
+CHECK nca join on m3: exit 0
+CHECK cluster: 3 machines active, 3 voters
+CHECK profile product-formed m1: list: wg (enforce);key file under /root: exit 1 fopen: Permission denied;same key through a pipe on /dev/stdin: exit 0;
+CHECK profile product-formed m2: list: wg (enforce);key file under /root: exit 1 fopen: Permission denied;same key through a pipe on /dev/stdin: exit 0;
+CHECK profile product-formed m3: list: wg (enforce);key file under /root: exit 1 fopen: Permission denied;same key through a pipe on /dev/stdin: exit 0;
+CHECK profile product-formed: in force in 3 of 3 machines
+machine 0000000000000001 labels: ingress=true,vnet004=m1
+machine 0000000000000002 labels: vnet004=m2
+machine 0000000000000003 labels: vnet004=m3
+[07:32:45 up 946.91 load 2.49] apps
+CHECK apps p1 p2 p3 ready
+p1 on m1 container db0c1ff6353a address 100.64.0.2 (from label nca.ip; runtime nca-runc, network mode none)
+p2 on m2 container efc4c5a13381 address 100.64.1.2 (from label nca.ip; runtime nca-runc, network mode none)
+p3 on m3 container 68630d3713cf address 100.64.2.2 (from label nca.ip; runtime nca-runc, network mode none)
+CHECK p1 on m1 container db0c1ff6353a address 100.64.0.2 (from label nca.ip; runtime nca-runc, network mode none)
+CHECK p2 on m2 container efc4c5a13381 address 100.64.1.2 (from label nca.ip; runtime nca-runc, network mode none)
+CHECK p3 on m3 container 68630d3713cf address 100.64.2.2 (from label nca.ip; runtime nca-runc, network mode none)
+CHECK pair p1 -> p2 (100.64.1.2) attempt 1, 07:33:04.319 to 07:33:04.701: m2
+CHECK pair p1 -> p3 (100.64.2.2) attempt 1, 07:33:04.704 to 07:33:05.101: m3
+CHECK pair p2 -> p1 (100.64.0.2) attempt 1, 07:33:05.104 to 07:33:05.458: m1
+CHECK pair p2 -> p3 (100.64.2.2) attempt 1, 07:33:05.461 to 07:33:05.856: m3
+CHECK pair p3 -> p1 (100.64.0.2) attempt 1, 07:33:05.859 to 07:33:06.215: m1
+CHECK pair p3 -> p2 (100.64.1.2) attempt 1, 07:33:06.218 to 07:33:06.616: m2
+CHECK pairs: 6 of 6 answer
+CHECK firewall product-after-pairs m1 at 07:33:06: -P FORWARD DROP; DOCKER-USER: -A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT;-A DOCKER-USER -j RETURN;
+CHECK firewall product-after-pairs m2 at 07:33:06: -P FORWARD DROP; DOCKER-USER: -A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT;-A DOCKER-USER -j RETURN;
+CHECK firewall product-after-pairs m3 at 07:33:06: -P FORWARD DROP; DOCKER-USER: -A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT;-A DOCKER-USER -j RETURN;
+CHECK pod cpu product-after-pairs p1 at 07:33:06: cpu.max 5000 100000 nr_periods 18 nr_throttled 10 throttled_usec 922116 
+CHECK pod cpu product-after-pairs p2 at 07:33:07: cpu.max 5000 100000 nr_periods 22 nr_throttled 9 throttled_usec 911441 
+CHECK pod cpu product-after-pairs p3 at 07:33:07: cpu.max 5000 100000 nr_periods 19 nr_throttled 10 throttled_usec 839813 
+CHECK profile product-after m1: list: wg (enforce);key file under /root: exit 1 fopen: Permission denied;same key through a pipe on /dev/stdin: exit 0;
+CHECK profile product-after m2: list: wg (enforce);key file under /root: exit 1 fopen: Permission denied;same key through a pipe on /dev/stdin: exit 0;
+CHECK profile product-after m3: list: wg (enforce);key file under /root: exit 1 fopen: Permission denied;same key through a pipe on /dev/stdin: exit 0;
+CHECK profile product-after: in force in 3 of 3 machines
+CHECK wg show on m1:
+CHECK   interface: nca-wg
+CHECK     public key: WvtnwFcO2wJd2412eWXpFzLJTAzvJ8/Ie8+R/MNyXWM=
+CHECK     private key: (hidden)
+CHECK     listening port: 51820
+CHECK   
+CHECK   peer: k3Efe9tAyJ2Qzn489ZczSW43ueZBbbB47+vCJJMMdiU=
+CHECK     endpoint: 172.31.223.12:51820
+CHECK     allowed ips: 100.64.1.0/24
+CHECK     latest handshake: 22 seconds ago
+CHECK     transfer: 1.39 KiB received, 1.48 KiB sent
+CHECK     persistent keepalive: every 25 seconds
+CHECK   
+CHECK   peer: E99sAlRCv/Uupo6FG6+wLMaCdsO9l8RMwzllZVZCRlA=
+CHECK     endpoint: 172.31.223.13:51820
+CHECK     allowed ips: 100.64.2.0/24
+CHECK     latest handshake: 22 seconds ago
+CHECK     transfer: 1.39 KiB received, 1.48 KiB sent
+CHECK     persistent keepalive: every 25 seconds
+CHECK state on m1: [{"id":"0000000000000001","block":"100.64.0.0/24","advertise":"172.31.223.11:7400","public_key":"WvtnwFcO2wJd2412eWXpFzLJTAzvJ8/Ie8+R/MNyXWM=","port":51820},{"id":"0000000000000002","block":"100.64.1.0/24","advertise":"172.31.223.12:7400","public_key":"k3Efe9tAyJ2Qzn489ZczSW43ueZBbbB47+vCJJMMdiU=","port":51820},{"id":"0000000000000003","block":"100.64.2.0/24","advertise":"172.31.223.13:7400","public_key":"E99sAlRCv/Uupo6FG6+wLMaCdsO9l8RMwzllZVZCRlA=","port":51820}]
+CHECK wg show on m2:
+CHECK   interface: nca-wg
+CHECK     public key: k3Efe9tAyJ2Qzn489ZczSW43ueZBbbB47+vCJJMMdiU=
+CHECK     private key: (hidden)
+CHECK     listening port: 51820
+CHECK   
+CHECK   peer: WvtnwFcO2wJd2412eWXpFzLJTAzvJ8/Ie8+R/MNyXWM=
+CHECK     endpoint: 172.31.223.11:51820
+CHECK     allowed ips: 100.64.0.0/24
+CHECK     latest handshake: 22 seconds ago
+CHECK     transfer: 1.34 KiB received, 1.39 KiB sent
+CHECK     persistent keepalive: every 25 seconds
+CHECK   
+CHECK   peer: E99sAlRCv/Uupo6FG6+wLMaCdsO9l8RMwzllZVZCRlA=
+CHECK     endpoint: 172.31.223.13:51820
+CHECK     allowed ips: 100.64.2.0/24
+CHECK     latest handshake: 22 seconds ago
+CHECK     transfer: 1.34 KiB received, 1.39 KiB sent
+CHECK     persistent keepalive: every 25 seconds
+CHECK state on m2: [{"id":"0000000000000001","block":"100.64.0.0/24","advertise":"172.31.223.11:7400","public_key":"WvtnwFcO2wJd2412eWXpFzLJTAzvJ8/Ie8+R/MNyXWM=","port":51820},{"id":"0000000000000002","block":"100.64.1.0/24","advertise":"172.31.223.12:7400","public_key":"k3Efe9tAyJ2Qzn489ZczSW43ueZBbbB47+vCJJMMdiU=","port":51820},{"id":"0000000000000003","block":"100.64.2.0/24","advertise":"172.31.223.13:7400","public_key":"E99sAlRCv/Uupo6FG6+wLMaCdsO9l8RMwzllZVZCRlA=","port":51820}]
+CHECK wg show on m3:
+CHECK   interface: nca-wg
+CHECK     public key: E99sAlRCv/Uupo6FG6+wLMaCdsO9l8RMwzllZVZCRlA=
+CHECK     private key: (hidden)
+CHECK     listening port: 51820
+CHECK   
+CHECK   peer: k3Efe9tAyJ2Qzn489ZczSW43ueZBbbB47+vCJJMMdiU=
+CHECK     endpoint: 172.31.223.12:51820
+CHECK     allowed ips: 100.64.1.0/24
+CHECK     latest handshake: 22 seconds ago
+CHECK     transfer: 1.39 KiB received, 1.48 KiB sent
+CHECK     persistent keepalive: every 25 seconds
+CHECK   
+CHECK   peer: WvtnwFcO2wJd2412eWXpFzLJTAzvJ8/Ie8+R/MNyXWM=
+CHECK     endpoint: 172.31.223.11:51820
+CHECK     allowed ips: 100.64.0.0/24
+CHECK     latest handshake: 22 seconds ago
+CHECK     transfer: 1.34 KiB received, 1.39 KiB sent
+CHECK     persistent keepalive: every 25 seconds
+CHECK state on m3: [{"id":"0000000000000001","block":"100.64.0.0/24","advertise":"172.31.223.11:7400","public_key":"WvtnwFcO2wJd2412eWXpFzLJTAzvJ8/Ie8+R/MNyXWM=","port":51820},{"id":"0000000000000002","block":"100.64.1.0/24","advertise":"172.31.223.12:7400","public_key":"k3Efe9tAyJ2Qzn489ZczSW43ueZBbbB47+vCJJMMdiU=","port":51820},{"id":"0000000000000003","block":"100.64.2.0/24","advertise":"172.31.223.13:7400","public_key":"E99sAlRCv/Uupo6FG6+wLMaCdsO9l8RMwzllZVZCRlA=","port":51820}]
+CHECK m1: container address 172.31.223.11, pod p1 100.64.0.2 in block 100.64.0.0/24: True
+CHECK m2: container address 172.31.223.12, pod p2 100.64.1.2 in block 100.64.1.0/24: True
+CHECK m3: container address 172.31.223.13, pod p3 100.64.2.2 in block 100.64.2.0/24: True
+RESULT sentence 1 observed true: setup m1 exit 0, join m2 exit 0, join m3 exit 0; pairs 6 of 6
+CHECK ok   the three controllers hold the same rows: [3, 3, 3] rows
+CHECK ok   state row 0000000000000001 is a machine of the cluster: advertise 172.31.223.11:7400
+CHECK ok   `nca machines` gives the same address for 0000000000000001: 172.31.223.11:7400
+CHECK ok   state row 0000000000000002 is a machine of the cluster: advertise 172.31.223.12:7400
+CHECK ok   `nca machines` gives the same address for 0000000000000002: 172.31.223.12:7400
+CHECK ok   state row 0000000000000003 is a machine of the cluster: advertise 172.31.223.13:7400
+CHECK ok   `nca machines` gives the same address for 0000000000000003: 172.31.223.13:7400
+CHECK ok   one row per machine: ['m1', 'm2', 'm3']
+CHECK ok   m1 wg public key is the state's: WvtnwFcO2wJd2412eWXpFzLJTAzvJ8/Ie8+R/MNyXWM=
+CHECK ok   m1 peers: wg ['E99sAlRCv/Uupo6FG6+wLMaCdsO9l8RMwzllZVZCRlA=', 'k3Efe9tAyJ2Qzn489ZczSW43ueZBbbB47+vCJJMMdiU='] state ['E99sAlRCv/Uupo6FG6+wLMaCdsO9l8RMwzllZVZCRlA=', 'k3Efe9tAyJ2Qzn489ZczSW43ueZBbbB47+vCJJMMdiU=']
+CHECK ok   m1 -> m2 endpoint: wg 172.31.223.12:51820 state 172.31.223.12:51820
+CHECK ok   m1 -> m2 allowed ips: wg 100.64.1.0/24 state 100.64.1.0/24
+CHECK ok   m1 -> m3 endpoint: wg 172.31.223.13:51820 state 172.31.223.13:51820
+CHECK ok   m1 -> m3 allowed ips: wg 100.64.2.0/24 state 100.64.2.0/24
+CHECK ok   m2 wg public key is the state's: k3Efe9tAyJ2Qzn489ZczSW43ueZBbbB47+vCJJMMdiU=
+CHECK ok   m2 peers: wg ['E99sAlRCv/Uupo6FG6+wLMaCdsO9l8RMwzllZVZCRlA=', 'WvtnwFcO2wJd2412eWXpFzLJTAzvJ8/Ie8+R/MNyXWM='] state ['E99sAlRCv/Uupo6FG6+wLMaCdsO9l8RMwzllZVZCRlA=', 'WvtnwFcO2wJd2412eWXpFzLJTAzvJ8/Ie8+R/MNyXWM=']
+CHECK ok   m2 -> m1 endpoint: wg 172.31.223.11:51820 state 172.31.223.11:51820
+CHECK ok   m2 -> m1 allowed ips: wg 100.64.0.0/24 state 100.64.0.0/24
+CHECK ok   m2 -> m3 endpoint: wg 172.31.223.13:51820 state 172.31.223.13:51820
+CHECK ok   m2 -> m3 allowed ips: wg 100.64.2.0/24 state 100.64.2.0/24
+CHECK ok   m3 wg public key is the state's: E99sAlRCv/Uupo6FG6+wLMaCdsO9l8RMwzllZVZCRlA=
+CHECK ok   m3 peers: wg ['WvtnwFcO2wJd2412eWXpFzLJTAzvJ8/Ie8+R/MNyXWM=', 'k3Efe9tAyJ2Qzn489ZczSW43ueZBbbB47+vCJJMMdiU='] state ['WvtnwFcO2wJd2412eWXpFzLJTAzvJ8/Ie8+R/MNyXWM=', 'k3Efe9tAyJ2Qzn489ZczSW43ueZBbbB47+vCJJMMdiU=']
+CHECK ok   m3 -> m1 endpoint: wg 172.31.223.11:51820 state 172.31.223.11:51820
+CHECK ok   m3 -> m1 allowed ips: wg 100.64.0.0/24 state 100.64.0.0/24
+CHECK ok   m3 -> m2 endpoint: wg 172.31.223.12:51820 state 172.31.223.12:51820
+CHECK ok   m3 -> m2 allowed ips: wg 100.64.1.0/24 state 100.64.1.0/24
+CHECK EQUAL
+RESULT sentence 3 observed true: 26 comparisons equal, 0 different
+CHECK kernel log, profile wg, DENIED during the product cluster:  6 name="/root/vnet004-probe.key";
+CHECK events m1: exit 0, 8007 bytes
+CHECK daemon events m1: exit 0, 1147 bytes
+CHECK events m2: exit 0, 8007 bytes
+CHECK daemon events m2: exit 0, 1147 bytes
+CHECK events m3: exit 0, 8007 bytes
+CHECK daemon events m3: exit 0, 1147 bytes
+CHECK product m1 daemon log, overlay failures: 0 lines
+CHECK product m2 daemon log, overlay failures: 0 lines
+CHECK product m3 daemon log, overlay failures: 0 lines
+CHECK tracer: 4372 programs started were recorded, lost-event lines: 0
+[07:33:13 up 974.60 load 1.84] searching and publishing
+RESULT sentence 5 observed true: 15 keys (overlay of 3 machines, 6 probe keys for 6 probe runs), 68 files, 3183693 bytes, lost tracer events: 0, hits: none
+[07:33:14 up 975.79 load 1.77] control: 8a44782fdefdd3ae5c1513135a786a868c6593c9
+CHECK control: apparmor_parser -r /etc/apparmor.d/wg exit 0
+[07:33:14 up 976.04 load 1.77] three machines, registry
+Prepared nca-n4 at 172.31.223.29:5000; log /home/runner/nca127/live-nca-n4/work/fixture.log
+CHECK binary control on m1: sha256 a79ceb71884809291817eebc9eb308f76d0db25a1fc48ef119d498311033e2c4
+CHECK firewall m1: FORWARD was '-P FORWARD ACCEPT', now '-P FORWARD DROP'
+CHECK firewall m2: FORWARD was '-P FORWARD ACCEPT', now '-P FORWARD DROP'
+CHECK firewall m3: FORWARD was '-P FORWARD ACCEPT', now '-P FORWARD DROP'
+[07:33:35 up 996.77 load 1.50] nca setup on m1
+CHECK nca setup on m1: exit 0
+[07:33:37 up 998.15 load 1.50] nca join on m2
+CHECK nca join on m2: exit 0
+[07:33:38 up 999.35 load 1.50] nca join on m3
+CHECK nca join on m3: exit 0
+CHECK cluster: 3 machines active, 3 voters
+CHECK profile control-formed m1: list: wg (enforce);key file under /root: exit 1 fopen: Permission denied;same key through a pipe on /dev/stdin: exit 0;
+CHECK profile control-formed m2: list: wg (enforce);key file under /root: exit 1 fopen: Permission denied;same key through a pipe on /dev/stdin: exit 0;
+CHECK profile control-formed m3: list: wg (enforce);key file under /root: exit 1 fopen: Permission denied;same key through a pipe on /dev/stdin: exit 0;
+CHECK profile control-formed: in force in 3 of 3 machines
+machine 0000000000000001 labels: ingress=true,vnet004=m1
+machine 0000000000000002 labels: vnet004=m2
+machine 0000000000000003 labels: vnet004=m3
+[07:33:44 up 1005.43 load 1.38] apps
+CHECK apps p1 p2 p3 ready
+p1 on m1 container 3bfad7cfdac9 address 100.64.0.2 (from Docker's network; runtime runc, network mode nca)
+p2 on m2 container 84afe7678480 address 100.64.1.2 (from Docker's network; runtime runc, network mode nca)
+p3 on m3 container 1110d173e8bb address 100.64.2.2 (from Docker's network; runtime runc, network mode nca)
+CHECK p1 on m1 container 3bfad7cfdac9 address 100.64.0.2 (from Docker's network; runtime runc, network mode nca)
+CHECK p2 on m2 container 84afe7678480 address 100.64.1.2 (from Docker's network; runtime runc, network mode nca)
+CHECK p3 on m3 container 1110d173e8bb address 100.64.2.2 (from Docker's network; runtime runc, network mode nca)
+CHECK pair p1 -> p2 (100.64.1.2) attempt 1, 07:34:02.979 to 07:34:08.271: wget: download timed out
+CHECK pair p1 -> p2 (100.64.1.2) attempt 2, 07:34:10.278 to 07:34:15.574: wget: download timed out
+CHECK pair p1 -> p2 (100.64.1.2) attempt 3, 07:34:17.581 to 07:34:22.871: wget: download timed out
+CHECK pair p1 -> p3 (100.64.2.2) attempt 1, 07:34:24.878 to 07:34:30.271: wget: download timed out
+CHECK pair p1 -> p3 (100.64.2.2) attempt 2, 07:34:32.277 to 07:34:37.671: wget: download timed out
+CHECK pair p1 -> p3 (100.64.2.2) attempt 3, 07:34:39.678 to 07:34:44.976: wget: download timed out
+CHECK pair p2 -> p1 (100.64.0.2) attempt 1, 07:34:46.982 to 07:34:52.279: wget: download timed out
+CHECK pair p2 -> p1 (100.64.0.2) attempt 2, 07:34:54.285 to 07:34:59.578: wget: download timed out
+CHECK pair p2 -> p1 (100.64.0.2) attempt 3, 07:35:01.585 to 07:35:06.978: wget: download timed out
+CHECK pair p2 -> p3 (100.64.2.2) attempt 1, 07:35:08.985 to 07:35:14.278: wget: download timed out
+CHECK pair p2 -> p3 (100.64.2.2) attempt 2, 07:35:16.285 to 07:35:21.578: wget: download timed out
+CHECK pair p2 -> p3 (100.64.2.2) attempt 3, 07:35:23.585 to 07:35:28.879: wget: download timed out
+CHECK pair p3 -> p1 (100.64.0.2) attempt 1, 07:35:30.885 to 07:35:36.203: wget: download timed out
+CHECK pair p3 -> p1 (100.64.0.2) attempt 2, 07:35:38.210 to 07:35:43.603: wget: download timed out
+CHECK pair p3 -> p1 (100.64.0.2) attempt 3, 07:35:45.610 to 07:35:51.686: wget: download timed out
+CHECK pair p3 -> p2 (100.64.1.2) attempt 1, 07:35:53.134 to 07:35:58.408: wget: download timed out
+CHECK pair p3 -> p2 (100.64.1.2) attempt 2, 07:36:00.415 to 07:36:05.804: wget: download timed out
+CHECK pair p3 -> p2 (100.64.1.2) attempt 3, 07:36:07.810 to 07:36:13.106: wget: download timed out
+CHECK pairs: 0 of 6 answer
+CHECK firewall control-after-pairs m1 at 07:36:15: -P FORWARD DROP; DOCKER-USER: -A DOCKER-USER -j RETURN;
+CHECK firewall control-after-pairs m2 at 07:36:15: -P FORWARD DROP; DOCKER-USER: -A DOCKER-USER -j RETURN;
+CHECK firewall control-after-pairs m3 at 07:36:15: -P FORWARD DROP; DOCKER-USER: -A DOCKER-USER -j RETURN;
+CHECK pod cpu control-after-pairs p1 at 07:36:15: cpu.max 5000 100000 nr_periods 69 nr_throttled 24 throttled_usec 1938367 
+CHECK pod cpu control-after-pairs p2 at 07:36:15: cpu.max 5000 100000 nr_periods 75 nr_throttled 23 throttled_usec 2053218 
+CHECK pod cpu control-after-pairs p3 at 07:36:15: cpu.max 5000 100000 nr_periods 74 nr_throttled 26 throttled_usec 2674617 
+CHECK profile control-after m1: list: wg (enforce);key file under /root: exit 1 fopen: Permission denied;same key through a pipe on /dev/stdin: exit 0;
+CHECK profile control-after m2: list: wg (enforce);key file under /root: exit 1 fopen: Permission denied;same key through a pipe on /dev/stdin: exit 0;
+CHECK profile control-after m3: list: wg (enforce);key file under /root: exit 1 fopen: Permission denied;same key through a pipe on /dev/stdin: exit 0;
+CHECK profile control-after: in force in 3 of 3 machines
+CHECK kernel log, profile wg, DENIED during the control cluster:  6 name="/root/vnet004-probe.key"; 110 name="/var/lib/nca/overlay.key";
+CHECK   first of them: [  997.872241] audit: type=1400 audit(1798011216.701:199): apparmor="DENIED" operation="open" class="file" profile="wg" name="/var/lib/nca/overlay.key" pid=20477 comm="wg" requested_mask="r" denied_mask="r" fsuid=0 ouid=0
+CHECK events m1: exit 0, 8007 bytes
+CHECK daemon events m1: exit 0, 1147 bytes
+CHECK events m2: exit 0, 8007 bytes
+CHECK daemon events m2: exit 0, 1147 bytes
+CHECK events m3: exit 0, 8007 bytes
+CHECK daemon events m3: exit 0, 1147 bytes
+CHECK control m1 daemon log, overlay failures: 40 lines; last: Dec 23 07:36:16.770268 m1 nca[513]: 2026-12-23T07:36:16.770212Z  WARN nabedra_container_apps::machine: overlay update failed: unavailable: wg could not configure the local WireGuard identity and port
+CHECK control m2 daemon log, overlay failures: 39 lines; last: Dec 23 07:36:13.068227 m2 nca[506]: 2026-12-23T07:36:13.068192Z  WARN nabedra_container_apps::machine: overlay update failed: unavailable: wg could not configure the local WireGuard identity and port
+CHECK control m3 daemon log, overlay failures: 37 lines; last: Dec 23 07:36:14.247305 m3 nca[510]: 2026-12-23T07:36:14.247270Z  WARN nabedra_container_apps::machine: overlay update failed: unavailable: wg could not configure the local WireGuard identity and port
+RESULT control as expected: the build of 8a44782f fails sentence 1, 0 of 6 pairs answer; setup m1 exit 0, join m2 exit 0, join m3 exit 0; all apps ready
+CHECK left in Docker with the prefix nca-n4: nothing
+[07:36:19 up 1160.25 load 0.31] done;  07:36:19 up 19 min,  0 users,  load average: 0.31, 1.65, 1.37
