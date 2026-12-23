@@ -2,7 +2,8 @@
 # FT-202 on a GitHub-hosted runner through .github/workflows/record.yml.
 #   run.sh live OUT      the live part on the release binary the workflow built
 #   run.sh process OUT   the in-process part (ft202_deadline.rs, fake runtime, real clock)
-#   run.sh control OUT   the two negative controls: two patched builds, each on its own cluster
+#   run.sh control OUT [NAMES]  the two negative controls (or those named): a patched build each,
+#                        each on its own cluster
 # EXPECTED.md says what is expected.
 #
 #   gh workflow run record.yml --ref final/FT-202 -f record=FT-202 -f ref=final/FT-202 \
@@ -121,7 +122,8 @@ fi
 
 # The controls: the build under test plus one patch each. Untimed, so the slow link step is left out.
 export CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
-for name in rollback retire-early; do
+NAMES=${3:-rollback retire-early}
+for name in $NAMES; do
     start=$SECONDS
     git -C "$ROOT" apply "$HERE/control-$name.patch" || exit 1
     git -C "$ROOT" diff --stat -- daemon/src | tee -a "$OUT/runner.txt"
@@ -132,7 +134,7 @@ for name in rollback retire-early; do
     echo "control build $name: $((SECONDS - start)) s" | tee -a "$OUT/runner.txt"
 done
 rc=0
-for name in rollback retire-early; do
+for name in $NAMES; do
     scenario "$name" "$HOME/nca127/nca-$name" "$name" || rc=1
 done
 finish

@@ -83,6 +83,14 @@ state a replacement has no "started" mark, so the second patch retires the old p
 replacement is placed, which is when its start begins. A control that does not turn its sentence
 false means the check or the patch is wrong, and is reported so.
 
+## Harness fault found by the first control run (2026-12-23, run 51312216207)
+
+`control-retire-early.patch` changed only the decision to release the old pod
+(`reconciler/rollout.rs`). Applying a release checks again that a ready replacement has been held
+(`state/alloc.rs`, `can_retire_ready_generation`) and ignored it, so the patched build behaved as the
+product does and L1 for `ft-c` stayed true. The patch now removes both checks. The control named
+above is run once more, alone (`run.sh control OUT retire-early`); no expectation changed.
+
 ## Not covered
 
 The specification's parenthesis about a surge pod that is pending for lack of room (not in the pass

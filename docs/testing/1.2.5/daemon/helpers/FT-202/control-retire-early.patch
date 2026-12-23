@@ -19,3 +19,16 @@ index 4fdea7af..0ad84517 100644
      } else {
          rows.iter().any(|q| replaces(q)) || ready_in_pod > 0
      }
+diff --git a/daemon/src/state/alloc.rs b/daemon/src/state/alloc.rs
+index 1cf120b7..fe8efd73 100644
+--- a/daemon/src/state/alloc.rs
++++ b/daemon/src/state/alloc.rs
+@@ -976,6 +976,8 @@ fn release_copy(
+             )
+         })
+         && !can_retire_ready_generation(ctx, a)?
++        // FT-202 negative control: applying the release does not ask for a ready replacement.
++        && false
+     {
+         return Ok(Outcome::Ignored);
+     }
