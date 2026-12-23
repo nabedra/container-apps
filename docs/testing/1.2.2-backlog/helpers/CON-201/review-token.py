@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""The diagnosis of the live part's three refused `nca` writes: previews until the review token of one begins with
-'-', then commits it as `--review-token TOKEN` and as `--review-token=TOKEN`. Run on the check's cluster; prints no
-token."""
+"""A review token that begins with '-' is accepted by `nca deploy --review-token TOKEN`: previews until the token of
+one begins with '-', commits it with the token as its own argument, and requires exit 0, one committed revision and
+the app. Run on the check's cluster; prints no token. Exit 1 when it is not accepted."""
 import json
 import os
 import sys
@@ -14,23 +14,34 @@ document = json.dumps({"resources": [{"kind": "app", "spec": {
     "id": "tokenprobe", "image": f"{R.REGISTRY}/live/busybox:stable", "scale": 0, "port": None}}]}).encode()
 
 
-def nca(*args):
-    rc, out, err = R.mx("m1", "nca", "--json", "deploy", "-f", "-", *args, input=document)
-    return rc, out.decode(errors="replace"), err.decode(errors="replace")
+def deploy(*args):
+    return R.mx("m1", "nca", "--json", "deploy", "-f", "-", *args, input=document)
 
 
-for n in range(1, 1001):
-    rc, out, err = nca("--dry-run")
+def revision():
+    rc, body = R.nca("m1", "cluster", "status")
+    assert rc == 0, body
+    return body["revision"]
+
+
+for n in range(1, 2001):
+    rc, out, err = deploy("--dry-run")
     assert rc == 0, err
     token = json.loads(out)["review_token"]
     if token.startswith("-"):
         break
 else:
-    sys.exit("no token began with '-' in 1000 previews")
-print(f"preview {n}: the review token begins with '-' ({len(token)} characters)")
-for label, args in (("--review-token TOKEN", ["--review-token", token]), ("--review-token=TOKEN", [f"--review-token={token}"])):
-    rc, out, err = nca(*args)
-    first = (err.strip() or out.strip()).replace(token, "TOKEN").splitlines()[0]
-    print(f"{label}: exit {rc}: {first[:160]}")
-rc, out, err = R.mx("m1", "nca", "app", "remove", "tokenprobe")
-print("removed tokenprobe: exit", rc)
+    sys.exit("no token began with '-' in 2000 previews")
+print(f"preview {n}: the review token begins with '-' ({len(token)} characters)", flush=True)
+before = revision()
+rc, out, err = deploy("--review-token", token)
+first = (err.decode(errors="replace").strip() or out.decode(errors="replace").strip()).replace(token, "TOKEN")
+after = revision()
+rc_get, _ = R.nca("m1", "app", "get", "tokenprobe")
+accepted = rc == 0 and after == before + 1 and rc_get == 0
+print(f"RESULT --review-token TOKEN: exit {rc}, revision {before} -> {after}, app get exit {rc_get}: "
+      f"{'' if accepted else first.splitlines()[0][:200] if first else ''}")
+rc_remove = R.mx("m1", "nca", "app", "remove", "tokenprobe")[0]
+print("removed tokenprobe: exit", rc_remove)
+print("RESULT a token that begins with '-' is accepted" if accepted else "FAIL the token was not accepted")
+sys.exit(0 if accepted else 1)

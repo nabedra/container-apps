@@ -1,13 +1,12 @@
 diff --git a/daemon/src/scheduler/mod.rs b/daemon/src/scheduler/mod.rs
-index 6e821b3d..f2422fa2 100644
---- a/daemon/src/scheduler/mod.rs
-+++ b/daemon/src/scheduler/mod.rs
-@@ -349,7 +349,7 @@ impl<'a> Index<'a> {
-             let better = match &best {
-                 None => true,
-                 Some((_, bh, bz, bu)) => {
--                    (here, zone) < (*bh, *bz) || ((here, zone) == (*bh, *bz) && util > *bu)
-+                    (here, zone) < (*bh, *bz) || ((here, zone) == (*bh, *bz) && util < *bu)
-                 }
-             };
-             if better {
+--- a/daemon/src/scheduler/mod.rs	2026-12-23 16:12:55.259850020 +0000
++++ b/daemon/src/scheduler/mod.rs	2026-12-23 16:12:55.261937508 +0000
+@@ -365,7 +365,7 @@
+             .min_by_key(|(_, s)| {
+                 let here = s.pods.get(&key).map_or(0, BTreeSet::len);
+                 let zone = self.domains.get(&(domain(s.m), key.0, key.1)).copied();
+-                (here, zone.unwrap_or(0), s.room(&self.largest))
++                (here, zone.unwrap_or(0), std::cmp::Reverse(s.room(&self.largest)))
+             })
+             .map(|(n, _)| n)
+     }

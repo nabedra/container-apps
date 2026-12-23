@@ -17,7 +17,6 @@ import sys
 from pathlib import Path
 
 OUT = Path(sys.argv[1])
-SEEDS = range(1, 21)
 
 
 def read(name):
@@ -27,6 +26,7 @@ def read(name):
     raise FileNotFoundError(name)
 
 
+SEEDS = json.loads(read("seeds.json"))["seeds"]
 rx = [json.loads(x) for x in read("rx.jsonl").splitlines() if x.strip()]
 load = {}
 for line in read("uptime.txt").splitlines():

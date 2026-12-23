@@ -8,10 +8,12 @@ seed's events against the script), events.jsonl (every event read), leaders.json
 seeds.jsonl (each seed's plan, actions, faults and events), setup.json. The admin key is read in memory and never
 written. Exit 1 when a required check of this invocation fails.
 """
+import datetime
 import http.client
 import json
 import os
 import random
+import re
 import sqlite3
 import ssl
 import subprocess
@@ -50,6 +52,7 @@ JITTER = 5.0             # "move event times by up to 5 s", not scaled
 TOL = 5.0                # how late a scripted event may be committed
 KILL_SPAN = (3.0, 330.0)
 KILL_GAP, RESTART_GAP = 45.0, 15.0
+LEADER_WAIT = 300.0      # how long a fault that is due waits for a controller that says it leads
 
 FAILED, RETRIES, EVENTS, DOWN = [], [], [], set()
 LAST = [0]
@@ -163,20 +166,94 @@ def status_of(machine, timeout=1.5):
 OWN_ID = {}
 
 
-def leader_id(avoid=None, seconds=30):
-    """The leader as named by itself: a follower's answer may still name a leader that has just stepped down."""
+def own_ids():
+    if not OWN_ID:
+        OWN_ID.update({m: r["id"] for m, r in machines().items()})
+
+
+def says_it_leads(m, timeout=1.5):
+    """Whether controller `m`, asked itself, says it leads now: it names itself and holds its quorum (a follower's
+    answer may still name a leader that has just stepped down, and a leader without its quorum stays named)."""
+    st = status_of(m, timeout)
+    return bool(st and st.get("leader_id") == OWN_ID[m] and st.get("quorum_available"))
+
+
+def leader_id(seconds=30):
+    """The id of the controller that says it leads now; None after `seconds` without one."""
+    own_ids()
     end = time.time() + seconds
     while time.time() < end:
-        if not OWN_ID:
-            OWN_ID.update({m: r["id"] for m, r in machines().items()})
         for m in CONTROLLERS:
-            if m in DOWN:
-                continue
-            st = status_of(m)
-            if st and st.get("leader_id") == OWN_ID[m] and st["leader_id"] != avoid:
-                return st["leader_id"]
+            if m not in DOWN and says_it_leads(m):
+                return OWN_ID[m]
         time.sleep(0.2)
     return None
+
+
+# ------------------------------------------------------------------------------------- who leads, from the journals
+BECAME = "became leader; starting leader tasks"
+RAFT = ("becomes leader", "steps down from leader", "Started nca.service", "Stopped nca.service")
+LEADS = re.compile(r"(" + "|".join(map(re.escape, (BECAME, *RAFT))) + r")(?:.*?\bterm=(\d+))?")
+OWN_STAMP = re.compile(r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d+)Z")
+
+
+def leader_lines(m):
+    """(time, what, term) of every line of m's journal about who leads, in the journal's order. The time is the
+    daemon's own stamp where the line has one (journald may receive it seconds later)."""
+    r = subprocess.run(["docker", "exec", live.container(m), "journalctl", "-u", "nca", "--no-pager", "-o",
+                        "short-iso-precise"], capture_output=True, text=True, timeout=60, check=True)
+    rows = []
+    for line in r.stdout.splitlines():
+        found = LEADS.search(line)
+        if found:
+            own = OWN_STAMP.search(line)
+            when = datetime.datetime.fromisoformat(own[1] + "+00:00" if own else line.split()[0]).timestamp()
+            rows.append((when, found[1], int(found[2]) if found[2] else None))
+    return rows
+
+
+def raft_leads(rows, until=float("inf")):
+    """Whether the last line up to `until` that gains or loses the leadership (or starts the daemon) gains it."""
+    last = [what for when, what, _ in rows if what in RAFT and when <= until]
+    return bool(last) and last[-1] == "becomes leader"
+
+
+def term_of(rows, after=0.0, until=float("inf")):
+    """The highest term whose leader tasks this controller started between `after` and `until`; 0 when none."""
+    return max((term for when, what, term in rows if what == BECAME and after <= when <= until), default=0)
+
+
+def leading(seconds, after=0.0, above=0):
+    """(machine, term, time its status said so) of the controller that says it leads now, whose journal agrees and
+    shows leader tasks of a term above `above` started after `after`. Waits for one; None after `seconds`."""
+    own_ids()
+    end = time.time() + seconds
+    while True:
+        for m in CONTROLLERS:
+            if m in DOWN or not says_it_leads(m):
+                continue
+            said = time.time()
+            rows = leader_lines(m)
+            term = term_of(rows, after)
+            # asked again after the journal: the answer acted on is the newest one
+            if term > above and raft_leads(rows) and says_it_leads(m):
+                return m, term, said
+        if time.time() >= end:
+            return None
+        time.sleep(0.2)
+
+
+def led_when_killed(f):
+    """From the journals, read after the seed: (the killed machine led at the kill, what says so). Its last
+    leadership line up to the kill gains it, its newest term is the one taken before the kill, and no controller
+    had started the tasks of a higher term by then."""
+    rows = {m: leader_lines(m) for m in CONTROLLERS}
+    own = rows[f["machine"]]
+    higher = sorted((term, m) for m, r in rows.items() for when, what, term in r
+                    if what == BECAME and term > f["term"] and when <= f["t"])
+    ok = raft_leads(own, f["killed_by"]) and term_of(own, until=f["t"]) == f["term"] and not higher
+    return ok, {"raft_leads_at_kill": raft_leads(own, f["killed_by"]), "term_at_kill": term_of(own, until=f["t"]),
+                "higher_terms_before_kill": higher}
 
 
 def machines():
@@ -351,18 +428,21 @@ def docker(*args, timeout=90):
     subprocess.run(["docker", *args], capture_output=True, timeout=timeout, check=True)
 
 
-def kill_leader(rec):
-    old = leader_id()
-    m = name_of(old)
-    others = [c for c in CONTROLLERS if c != m]
+def kill_leader(rec, due):
+    found = leading(LEADER_WAIT)
+    if not found:
+        raise RuntimeError(f"no controller said it leads for {LEADER_WAIT:.0f} s; no kill")
+    m, term, _ = found
     DOWN.add(m)
-    row = {"kind": "kill", "machine": m, "load": load()}
+    row = {"kind": "kill", "machine": m, "term": term, "load": load()}
     try:
         row["t"] = time.time()
+        row["waited_s"] = round(row["t"] - due, 2)
         docker("kill", live.container(m))
-        new = leader_id(avoid=old, seconds=60)
-        row["leaderless_s"] = round(time.time() - row["t"], 2)
-        row["new_leader"] = name_of(new) if new else None
+        row["killed_by"] = time.time()
+        new = leading(60, after=row["t"], above=term)
+        row["leaderless_s"] = round((new[2] if new else time.time()) - row["t"], 2)
+        row["new_leader"], row["new_term"] = (new[0], new[1]) if new else (None, None)
         docker("start", live.container(m))
 
         def back():
@@ -374,12 +454,13 @@ def kill_leader(rec):
     finally:
         DOWN.discard(m)
         rec["faults"].append(row)
-        note(f"kill of the leader {m}: no leader for {row.get('leaderless_s')} s, new leader {row.get('new_leader')}, "
-             f"{m} active again after {row.get('back_after_s')} s, load {row['load']}")
+        note(f"kill of the leader {m} (term {term}), {row.get('waited_s')} s after it was due: no leader for "
+             f"{row.get('leaderless_s')} s, new leader {row.get('new_leader')} term {row.get('new_term')}, {m} active "
+             f"again after {row.get('back_after_s')} s, load {row['load']}")
 
 
 def restart_daemon(m, rec):
-    old = leader_id()
+    old = leader_id(LEADER_WAIT)
     was_leader = name_of(old) == m
     row = {"kind": "restart", "machine": m, "was_leader": was_leader, "load": load(), "t": time.time()}
     if was_leader:
@@ -414,7 +495,7 @@ class Faults(threading.Thread):
             until(self.t0 + at)
             try:
                 if kind == "kill":
-                    kill_leader(self.rec)
+                    kill_leader(self.rec, self.t0 + at)
                 else:
                     restart_daemon(arg, self.rec)
             except Exception as error:  # noqa: BLE001
@@ -695,6 +776,14 @@ def evaluate(seed, plan, rec, got, t0, t1, t2, tj, t6, zone, monitor, runs, star
     kills = [f for f in rec["faults"] if f["kind"] == "kill"]
     check(f"{s}.kills", len(kills) == 2 and all(f.get("new_leader") and f.get("rejoined") for f in kills),
           "; ".join(f"t+{f['t'] - t0:.1f} {f['machine']} leaderless {f.get('leaderless_s')} s" for f in kills))
+
+    proofs = []
+    for f in kills:
+        ok, f["proof"] = led_when_killed(f)
+        proofs.append(ok and f.get("new_leader") not in (None, f["machine"]) and f["new_term"] > f["term"])
+    check(f"{s}.led", len(kills) == 2 and all(proofs), "; ".join(
+        f"{f['machine']} led term {f['term']} when killed ({f['proof']}), then {f.get('new_leader')} led term "
+        f"{f.get('new_term')}: {ok}" for f, ok in zip(kills, proofs)) or "no kill was made")
 
     def window(lo, hi):
         for a, b in gaps:

@@ -76,3 +76,20 @@ about 10. So:
   seed takes about 6.5 minutes; two parts of ten could pass the 90 minutes a lock may be held).
 - A span without a leader that the check did not cause (seen in the status of a controller every 0.5 s) extends a bound
   and is taken off the pass count in the same way as one after a kill. No other expectation is changed.
+
+## Changed on 2026-12-23, before the counted run of seeds 7 and 14
+
+The script, its times, the seeds' plans and every expectation above are as they were. What changed, and why:
+
+1. **Who leads.** The controller that is asked must name itself and report its quorum (`quorum_available`): a leader
+   without its quorum stays named. In seed 7 a kill hit a machine that no longer led.
+2. **A kill that is due waits for a leader**, for up to 300 s, not 30 s: in seed 14 the first kill was given up. The
+   restart of a daemon waits the same way before it says whether that machine led. A kill made late is reported with
+   the seconds it waited.
+3. **Each kill is proved** (new check `seedNN.led`). Before the kill the machine says it leads and its journal agrees,
+   with the term of its leader tasks. After it another machine says it leads, with tasks of a higher term started after
+   the kill. After the seed, the journals of all three controllers must show: the killed machine's last leadership line
+   up to the kill gains it, and no controller had started a higher term by then. The status of the API has no term, so
+   the terms are the `term=` of the daemons' journals.
+4. **`runner.sh`** runs one part on a GitHub runner (six machines, `/var/lib/nca` on the runner's disk because machines
+   are killed): no lock, the same wait for a load below 8. Seeds 7 and 14 run as two jobs at the same time.

@@ -1,0 +1,11 @@
+commit eb0b984963e59244077dfe5ca0f7aaa8e8e31e8b; binary nca-eb0b9849 sha256 d9bc27dafdead60cadf8bf1f0406b3137df7fd9a9e23440fa69e143ecae48955
+m1 nca sha256 d9bc27dafdead60c nca 1.2.3 limits 2000000000 3221225472 config res301/docker.sock requests-through-proxy 1
+m2 nca sha256 d9bc27dafdead60c nca 1.2.3 limits 2000000000 3221225472 config res301/docker.sock requests-through-proxy 1
+m3 nca sha256 d9bc27dafdead60c nca 1.2.3 limits 2000000000 3221225472 config res301/docker.sock requests-through-proxy 1
+m4 nca sha256 d9bc27dafdead60c nca 1.2.3 limits 2000000000 3221225472 config res301/docker.sock requests-through-proxy 1
+17:04:50 start up, binary nca-eb0b9849 d9bc27dafdead60c; load 3.45 2.32 1.00; C: free 
+17:05:45 up exit 0; load 2.95 2.33 1.08; C: free 
+17:05:45 start shrink, binary nca-eb0b9849 d9bc27dafdead60c; load 2.95 2.33 1.08; C: free 
+17:15:28 shrink exit 1; load 0.71 0.81 0.79; C: free 
+17:15:28 start clean, binary nca-eb0b9849 d9bc27dafdead60c; load 0.71 0.81 0.79; C: free 
+17:15:32 clean exit 0; load 0.90 0.85 0.81; C: free 

@@ -4,10 +4,11 @@
 # with NCA_BIN naming the daemon built with the matching *.patch. Makes a fleet of Docker machines
 # (helpers/shared/fleet.sh, machine state on a tmpfs), a fake metadata service that gives the zones and the image
 # the fillers cannot pull, then runs check.py and analyze.py. The fleet is left up; `clean` removes it.
-# Seven machines and about an hour: not for a GitHub runner. Exit 0 when every check holds.
+# PHASES (of live,n3,z31,z6,sz,n7) and RANGE (the seeds of n3 and n7, FIRST-LAST) split a `product` run into parts
+# that run at the same time, each on its own host. Exit 0 when every check of the part holds.
 set -uo pipefail
 export LIVE_PREFIX=${LIVE_PREFIX:-nca-bl-cor307} LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.238}
-export LIVE_CLONE=${LIVE_CLONE:-t7} NCA_BIN=${NCA_BIN:-$(cat ~/nca123/rel/CURRENT)}
+export LIVE_CLONE=${LIVE_CLONE:-t8} NCA_BIN=${NCA_BIN:-$(cat ~/nca123/rel/CURRENT)}
 export LIVE_WORK=${LIVE_WORK:-$HOME/nca123/live-$LIVE_PREFIX}
 export LIVE_RUN_EXTRA="--tmpfs /var/lib/nca:mode=700" PYTHONDONTWRITEBYTECODE=1
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -17,13 +18,16 @@ MODE=${2:-product}
 mkdir -p "$OUT"
 case $MODE in
 clean) FLEET_SIZE=7 bash "$FLEET" clean; exit ;;
-product | shake) export FLEET_SIZE=7 ;;
+product | shake)
+    PHASES=${PHASES:-live,n3,z31,z6,sz,n7}
+    case ",$PHASES," in *,n7,*) FLEET_SIZE=7 ;; *,z6,* | *,sz,*) FLEET_SIZE=6 ;; *,z31,*) FLEET_SIZE=4 ;; *) FLEET_SIZE=3 ;; esac
+    export FLEET_SIZE ;;
 emptiest) export FLEET_SIZE=6 ;;
 zonefirst | nozone) export FLEET_SIZE=4 ;;
 *) exit 2 ;;
 esac
 {
-    echo "mode $MODE; $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    echo "mode $MODE; phases ${PHASES:-of the mode}; seeds of n3, n7 ${RANGE:-all}; $(date -u +%Y-%m-%dT%H:%M:%SZ)"
     echo "check commit $(git -C "$HERE" rev-parse HEAD); uncommitted files under helpers/COR-307: $(git -C "$HERE" status --porcelain -- "$HERE" | wc -l)"
     echo "binary $(basename "$NCA_BIN") sha256 $(sha256sum "$NCA_BIN" | cut -d' ' -f1); $("$NCA_BIN" --version)"
     echo "host $(nproc) cpus, $(awk '/^MemTotal/ {print int($2/1024)}' /proc/meminfo) MiB, kernel $(uname -r), docker $(docker version --format '{{.Server.Version}}'), $(python3 --version)"
@@ -77,7 +81,8 @@ PY
 docker exec "$LIVE_PREFIX-registry" rm -rf "/var/lib/registry/docker/registry/v2/blobs/sha256/${layer:0:2}/$layer"
 
 echo "check start $(uptime)" >>"$OUT/env.txt"
-python3 -B "$HERE/check.py" --out "$OUT" --mode "$MODE" 2>&1 | tee "$OUT/check.log"
+python3 -B "$HERE/check.py" --out "$OUT" --mode "$MODE" \
+    ${PHASES:+--phases "$PHASES"} ${RANGE:+--range "$RANGE"} 2>&1 | tee "$OUT/check.log"
 rc=${PIPESTATUS[0]}
 { echo "check exit $rc"; echo "check end $(uptime)"; } >>"$OUT/env.txt"
 python3 -B "$HERE/analyze.py" "$OUT" 2>&1 | tee "$OUT/checks.txt"

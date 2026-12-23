@@ -70,3 +70,27 @@ Every timed step (C2, C3, C5) first waits for a 1-minute load below 8, up to 30 
 handler rule. The same `check.py` with `--through fire1` on the mutant must fail C2: the run fired on the full cluster stays pending for 60 s and no
 container of it starts. A1 and C1 are expected to hold on the mutant (the reservation is unchanged). To show that the mutant runs otherwise, the check
 then removes one controller's filler and expects the same run to start; that line is reported, not judged.
+
+## Round of 2026-12-23: what is added, fixed before the counted runs
+
+The expectations above stand. The product is `backlog/1.2.2` at `c882b22e` (the runner builds it from the branch; `daemon/` is unchanged by this check).
+The runs are made on GitHub runners, five (or four) machines of 2 CPUs and 3 GiB on a runner of 4 CPUs. These are added or changed, each with its
+reason:
+
+1. **The kill step has one form**, the one that failed: the killed controller leads the cluster and has run the first run. Placement picks the
+   lowest-numbered controller when all are free, so the check makes that controller (m1) the leader before each first run, by stopping the daemon of
+   whichever other controller leads until another leads, and starting it again (counted and reported; the first shake-out restarted it, and a
+   restarted leader came back as the leader), and requires both facts (C3a, K).
+2. **The request's two times.** The earlier note measured a request sent 0.47 s and one sent about 11 s after the kill. Both are run: at once (0 to
+   0.5 s after the kill command) and 10 s after it. The 10 s bound stays counted from the first send of the request.
+3. **Rounds** (`--through rounds --rounds 5 --send-after 0` and `10`): one cluster each, four machines, arrangement A on a full cluster. Each round:
+   m1 leads, a fire whose first run starts on m1, the scale closed, m1 killed, the request, the run judged (K<n>: starts on another controller within
+   10 s of the send, exits 0). Between rounds the killed controller is started again after the cluster has committed it unreachable; the further pods
+   are removed for its return and deployed again, so that its filler gets the room back. The request goes through the two surviving controllers in
+   turn. A round is run even after a round that failed.
+4. **A2 in the rounds** judges blob fetches and `pull` events after the fill; manifest requests of restarted daemons are reported, not judged.
+5. **The whole record** (`--through all`, five machines) runs once with the request at once; its kill step is one more round.
+6. **For the note** (`--through long`, not a sentence of the record; L only; run in the shake-out dispatch and not repeated): the handler's run sleeps 150 s; its controller (m1, leading) is killed
+   10 s into it; the scale stays raised; the next attempt's start, every running container of the run every 0.5 s on every controller, and what the
+   returned controller does with the old container are reported.
+7. After the cluster is enrolled, a `wg could not configure` line in m1's journal aborts the run (exit 97): a runner that cannot carry the cluster.

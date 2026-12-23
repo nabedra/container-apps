@@ -187,3 +187,56 @@ Expected: (a) the LEAVE case fails the voter and standby comparison (J2: voter l
 caught up; label and drain hold. (b) every judgment holds in the 10 seeds except what the first product run showed (a repeat sent
 into the daemon's restart into the left state: exit 1 `cannot reach the local daemon`; a repeat after the machine is gone has no
 sample: J5 repeat 3 "sample after it exists").
+
+==================================================================================================================================
+ROUND OF 2026-12-23 (product c73230df of backlog/1.2.2), written before the first dispatch.
+
+What the second attempt left open: 1 of 60 repeated leaves, sent while the daemon restarted into its left state, exited 1
+(PR #720 changed that: local commands wait up to 15 s for a daemon that systemd is restarting; a repeated leave on a machine the
+cluster already removed answers that it is under way); and in the 30 seeds the leave began with one standby only.
+
+The record is run again, whole: 30 seeds on 5 machines, the live part on 3, the control. No expectation is loosened.
+
+Order of a seed, all 30: LABEL on X, LEAVE on V, DRAIN on D (change 8 of the second attempt, now the order of every seed). The
+leave so begins with 3 voters and 2 standbys, and one standby is left after the first replacement.
+Seeds 1..30, random.Random(n) as before. Each command 3 times; label and drain through two and three machines, the leave on the
+leaving machine's own socket. Gaps: two draws, uniform 0..10 s, each after the previous call.
+
+Aimed repeats (new): in the 15 even seeds the THIRD call of the leave is not sent at its drawn gap but at the daemon's restart,
+by a script on the leaving machine started with the first call. Trigger by seed, in turn: `down+0`, `down+0.7`, `down+1.5`
+(so many seconds after the daemon's socket stopped listening, read with `ss`), `stop` (at the daemon's log line "releasing its
+host resources", just before the socket closes). down+0: seeds 2 10 18 26; down+0.7: 4 12 20 28; down+1.5: 6 14 22 30; stop:
+8 16 24. The restart comes 12 s or more after the first call, so an aimed call can be more than 10 s after the second one; the
+"0 to 10 s" of the record holds for the 45 repeats that are not aimed (all second calls, and the third calls of the odd seeds).
+No call is added: still 3 per command.
+"Hit the restart" is, fixed now: the `nca machine leave` process was started, by the machine's own clock, after the watcher saw
+the socket gone and before it saw it listening again. A repeat started before and ended after it is counted apart (under way
+across it); a `stop` call may fall in either group.
+
+Expectations for every seed, aimed or not: J1..J8 as above, with these, all required:
+  J1   all three leave calls exit 0, the aimed ones too.
+  J8   the leaving machine is a voter and TWO standbys exist, at t0 and in the 5 s before (was: at least one).
+  J8b  in the baseline B at least one standby is left, a learner since before the case (the further caught-up standby).
+  J9   the first leave call ends with "left cluster" (not "already left"), both repeats end with "already left cluster".
+  J5   added for the leave: every sample from B on, with the machine present or gone, has the voters, standbys and pods of the
+       other machines of B; and so has the first sample 1 s or more after each repeat ended. A repeat sent when the machine is
+       gone has no sample of the machine's record after it; it is judged by these two (the second attempt counted such a case as
+       a false check "sample after it exists").
+  J7b  after the further leave, DELETE and GET of J7 there is still exactly one `machine.left` of the machine.
+  J10  the watcher saw the socket go once and come back once.
+  Every other sample judgment of J5 (with the machine present, `nca machine get` included) stands.
+No CLI call is retried by the check: a repeat that answers `unavailable` is a failed repeat.
+
+Live part: unchanged (live3.py, cluster of 3, 15 checks true expected).
+
+Control: repeat-leave-proposes-again.patch, rebuilt for c73230df (the same two changes, on the code as it is now: the check of a
+leave under way in api/v2/local.rs is taken out, and every accepted leave entry makes the leader promote a caught-up standby).
+Release build on a runner. Seeds 1..10, the same order, leave gaps 0.2..1.0 s as before, no aimed call. Expected: the voter and
+standby list comparison (J2) false in the leave case in the seeds in which a repeat reaches the daemon while V is a voter, that
+is most of the 10; one machine.left (J3) true. If J2 holds in all 10, the control did not fail it and is reported so, not rerun.
+
+Where: GitHub runners through record.yml (no bound in time is judged). Four counted jobs at the same time: seeds 1..10, 11..20,
+21..30 with the live part after them, the control. Each job builds its own cluster; the runner's AppArmor profile for `wg` is
+removed first, as record runs of this time do. Before them one uncounted shake-out job with seeds 32..34 (32 aims `stop`, 34
+`down+0`, 33 not aimed) and the live part. A seed range that stops because of the harness or the runner is the fault to report;
+it is not silently run again.

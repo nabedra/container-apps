@@ -1,5 +1,23 @@
 # COR-104 expectations (fixed before any run)
 
+## Changes for the round of 2026-12-23 (product `b1995a73`, written before its runs)
+
+The expected multiset, every count, every pause, the 60 s of the readiness failure, the 20 seeds, two waves of 10 and the
+control are unchanged. Three things of the check changed, each because of how the check drove the cluster, none of the
+product:
+
+1. A request answered `503` with no leader is sent again for up to 30 s. Every such retry is counted and printed
+   (`RETRY503`, `retries.jsonl`, `retries_503_no_leader` in `summary.json`). No other answer is retried. Each send of one
+   request carries the same `Idempotency-Key`, so a write that had committed is answered again rather than made a second
+   time by the check itself; an event the product sends twice for one request still counts as extra.
+2. The scheduled job's expression is no longer `* * * * *` but one minute of one day in UTC (`M H D Mon *`), 60 to 120 s
+   after the deploy that declares it: it is due once in the run, however long the check takes. The check no longer pauses
+   the job; it waits for the run to finish. A second `run.started` or terminal event of `sched` would count as extra.
+3. So the API row asks, in place of "sched paused", that the one run of `sched` has `trigger` `schedule` and
+   `scheduled_at` equal to that minute.
+
+Below, "schedule `* * * * *`" and "paused as soon as its first run has ended" are read as item 2 says.
+
 ## Changes for the second attempt (on `nca-be1fcf99`, written before its runs)
 
 These are the only changes of the check since the first attempt. No row, bound, count, pause or setup else changed.

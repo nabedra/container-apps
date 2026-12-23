@@ -67,3 +67,32 @@ Shaken out with seeds 93 to 99 (none of 1 to 20), a few rounds each, uncounted. 
 corrected there: a removed `pulse` was stopped; the `connects_to` target had no port; the control counted its own
 revision check as a retried request; the SDK's usage removal was called by a wrong name. The SDK delay of the live part
 was set after the shake-out showed the SDK winning every round.
+
+## Round of 2026-12-23: the live part again, fixed before the counted run
+
+Product: `backlog/1.2.2` at `b1995a73`, which takes a review token that begins with `-` (`98749b5c`). Run:
+`run.sh OUT live`, 3 machines (three voters), 200 rounds of 4 clients, 2 `nca` and 2 SDK, on a GitHub runner.
+
+A round holds, as before, when exactly 1 write succeeds and 3 get `conflict`, the revision is R+1, the state is the
+winner's change alone and the only declaration event is the winner's. The part fails when one of the 200 rounds does not.
+
+Changes to the check, each with its reason:
+
+| Change | Reason |
+|---|---|
+| `run.sh OUT live`: three machines, the live part, the token step. `calibrate` for harness work | Only the live part is run again |
+| The default binary is `rel/CURRENT` and the default clone `t5` | A runner builds its own binary |
+| An `nca` writer runs under `sh`, which says `ready` before it starts `nca` and stamps the clock after it. All four writers wait on the barrier only after both `nca` processes said `ready` and 0.3 s passed. `nca` gets the same arguments | The writes overlap more; the answer time is `nca`'s own end, not the later return of `docker exec` |
+| The two SDK writers of a round share one seeded start, 0 to 6 ms after the barrier; `nca` writers 0 to 2 ms. Before: SDK 0 to 80 ms each, `nca` 0 to 10 ms | The earlier delays were why all four were sent before the first answer in only 106 of 200 rounds. 0 to 6 ms was chosen in shake-out runs, for overlap with winners on both paths |
+| An `nca` refusal counts as `conflict` only when its JSON error has that code (before: the word anywhere in its output) | Stricter |
+| Each client's row says whether its review token begins with `-`; the totals count them by path and outcome | Asked: such tokens must occur |
+| `review-token.py` requires exit 0, one committed revision and the app for `--review-token TOKEN`, and fails otherwise. The `--review-token=TOKEN` form is gone | It was a diagnosis, now a check |
+| A read of R before a write is read again when it is older than the acknowledged write (as the other parts do) and counted | The live part stopped on such a read before it could be judged |
+| The leader is read from `machine` of `nca status` | The raw rows named the leader wrongly |
+| The live part ends non-zero when a round does not hold, and writes `live-summary.json` | |
+
+"Sent before the first answer" is measured at the clients: an SDK write is sent when the call starts; an `nca` write when
+its file is handed to the waiting process, which then still reads it and connects. So for `nca` writes the measure is the
+hand-over, not the arrival at the daemon; the margin (first answer minus last send) is reported for that reason.
+
+Shake-out (uncounted): runs 51341002568 and 51342168597, 20 and 30 rounds per delay window, and the token step.

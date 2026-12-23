@@ -1,0 +1,144 @@
+18:11:14 enumerate: 82 leaf commands of `nca --help`; table 'Command line' of v3.md 82; same names True, same number True; in the CLI only [], in the table only []
+18:11:14   [counts] machines: 23; states {'active': 4, 'joining': 19}
+18:11:14   [counts] apps: 28
+18:11:14   [counts] app pods pods23: 23
+18:11:14   [counts] app history hist23: 23
+18:11:14   [counts] app sources target: 23
+18:11:14   [counts] jobs: 25
+18:11:14   [counts] job runs: 23
+18:11:14   [counts] job runs runs23: 23
+18:11:14   [counts] token list: 28
+18:11:14   [counts] secret list: 24
+18:11:14   [counts] cert list: 23
+18:11:14   [counts] volumes: 23
+18:11:14   [counts] quotas: 23
+18:11:14   [counts] webhook list: 23
+18:11:14   [counts] webhook deliveries wh01: 25
+18:11:14   [counts] events: 320
+18:11:14   [counts] local-webhook list: 23
+18:11:14   [counts] local-webhook deliveries lw01: 23
+18:11:14   [counts] events --daemon: 25
+18:11:14   [counts] context list: 23
+18:11:35 direct: quiet at event 343, revision 26; load 1.03
+18:11:35   [direct] cluster status : exit 0 parses True equal no $.app_count: missing from the CLI output (API: 28)
+18:11:35   [direct] cluster resources : exit 0 parses True equal yes 
+18:11:35   [direct] machines : exit 0 parses True equal yes 
+18:11:35   [direct] machines --state active: exit 0 parses True equal yes 
+18:11:35   [direct] machine get : exit 0 parses True equal yes 
+18:11:35   [direct] apps : exit 0 parses True equal yes 
+18:11:35   [direct] apps --label cor025=yes: exit 0 parses True equal yes 
+18:11:36   [direct] app get : exit 0 parses True equal yes 
+18:11:36   [direct] app status : exit 0 parses True equal yes 
+18:11:36   [direct] app pods : exit 0 parses True equal yes 
+18:11:36   [direct] app history : exit 0 parses True equal yes 
+18:11:37   [direct] app sources : exit 0 parses True equal yes 
+18:11:37   [direct] jobs : exit 0 parses True equal yes 
+18:11:37   [direct] job get : exit 0 parses True equal yes 
+18:11:37   [direct] job runs : exit 0 parses True equal yes 
+18:11:37   [direct] job runs ID: exit 0 parses True equal yes 
+18:11:37   [direct] job run get : exit 0 parses True equal yes 
+18:11:37   [direct] token list : exit 0 parses True equal yes 
+18:11:37   [direct] secret list : exit 0 parses True equal yes 
+18:11:37   [direct] secret get : exit 0 parses True equal yes 
+18:11:37   [direct] cert list : exit 0 parses True equal yes 
+18:11:37   [direct] cert get : exit 0 parses True equal yes 
+18:11:37   [direct] volumes : exit 0 parses True equal yes 
+18:11:37   [direct] volume get : exit 0 parses True equal yes 
+18:11:37   [direct] usage status : exit 0 parses True equal yes 
+18:11:37   [direct] quotas : exit 0 parses True equal yes 
+18:11:37   [direct] quota get : exit 0 parses True equal yes 
+18:11:37   [direct] quota get under the * quota: exit 0 parses True equal yes 
+18:11:38   [direct] machine get machine 1: exit 0 parses True equal yes 
+18:11:38   [direct] machine-scale get : exit 0 parses True equal yes 
+18:11:38   [direct] webhook list : exit 0 parses True equal yes 
+18:11:38   [direct] webhook get : exit 0 parses True equal yes 
+18:11:38   [direct] webhook deliveries : exit 0 parses True equal yes 
+18:11:38   [direct] events : exit 0 parses True equal yes 
+18:11:38   [direct] events --limit 3: exit 0 parses True equal yes 
+18:11:38   [direct] events --types app.updated: exit 0 parses True equal yes 
+18:11:38   [direct] events --cursor: exit 0 parses True equal yes 
+18:11:38   [direct] job runs --limit 5: exit 0 parses True equal yes 
+18:11:38   [direct] job runs --limit 100: exit 0 parses True equal yes 
+18:12:01 pages: quiet at event 343, revision 26; load 0.86
+18:12:01   [pages] machines : exit 0 parses True equal yes 
+18:12:02   [pages] machines --state active: exit 0 parses True equal yes 
+18:12:02   [pages] apps : exit 0 parses True equal no $.items: 7 items in the CLI output, 28 in the API body
+18:12:02   [pages] apps --label cor025=yes: exit 0 parses True equal yes 
+18:12:02   [pages] app pods : exit 0 parses True equal yes 
+18:12:02   [pages] app history : exit 0 parses True equal yes 
+18:12:02   [pages] app sources : exit 0 parses True equal yes 
+18:12:02   [pages] jobs : exit 0 parses True equal yes 
+18:12:02   [pages] job runs : exit 0 parses True equal yes 
+18:12:02   [pages] job runs ID: exit 0 parses True equal yes 
+18:12:02   [pages] token list : exit 0 parses True equal yes 
+18:12:02   [pages] secret list : exit 0 parses True equal yes 
+18:12:02   [pages] cert list : exit 0 parses True equal yes 
+18:12:02   [pages] volumes : exit 0 parses True equal yes 
+18:12:02   [pages] quotas : exit 0 parses True equal yes 
+18:12:02   [pages] webhook list : exit 0 parses True equal yes 
+18:12:02   [pages] webhook deliveries : exit 0 parses True equal yes 
+18:12:03   [pages] events : exit 0 parses True equal yes 
+18:12:03   [pages] events --types app.updated: exit 0 parses True equal yes 
+18:12:03   [pages] events --cursor: exit 0 parses True equal yes 
+18:12:05   [socket] local-webhook list: exit 0 parses True equal yes items 23 pages 1
+18:12:05   [socket] local-webhook deliveries: exit 0 parses True equal yes items 23 pages 1
+18:12:06   [socket] events: exit 0 parses True equal yes items 25 pages 1
+18:12:06   [socket] status: exit 0 parses True equal yes
+18:12:06   [socket] version: exit 0 parses True
+18:12:06   [direct] context list: exit 0 parses True rows 23
+18:12:27 text: quiet at event 343
+18:12:27   [text] cluster status : exit 0 ok True fields 1 []
+18:12:27   [text] cluster resources : exit 0 ok True fields 18 []
+18:12:27   [text] machines : exit 0 ok True []
+18:12:27   [text] machines --state active: exit 0 ok True []
+18:12:27   [text] machine get : exit 0 ok True fields 33 []
+18:12:27   [text] apps : exit 0 ok True []
+18:12:27   [text] apps --label cor025=yes: exit 0 ok True []
+18:12:27   [text] app get : exit 0 ok True fields 21 []
+18:12:27   [text] app status : exit 0 ok True fields 14 []
+18:12:27   [text] app pods : exit 0 ok True []
+18:12:27   [text] app history : exit 0 ok True []
+18:12:27   [text] app sources : exit 0 ok True []
+18:12:27   [text] jobs : exit 0 ok True []
+18:12:27   [text] job get : exit 0 ok True fields 20 []
+18:12:27   [text] job runs : exit 0 ok True []
+18:12:27   [text] job runs ID: exit 0 ok True []
+18:12:27   [text] job run get : exit 0 ok True fields 18 []
+18:12:27   [text] token list : exit 0 ok True []
+18:12:27   [text] secret list : exit 0 ok True []
+18:12:27   [text] secret get : exit 0 ok True fields 3 []
+18:12:27   [text] cert list : exit 0 ok True []
+18:12:27   [text] cert get : exit 0 ok False fields 8 ["fields of --json not printed: ['created_at', 'domains', 'expires_at', 'id', 'issuer', 'key_type', 'not_before', 'routes']"]
+18:12:28   [text] volumes : exit 0 ok True []
+18:12:28   [text] volume get : exit 0 ok True fields 14 []
+18:12:28   [text] usage status : exit 0 ok True fields 8 []
+18:12:28   [text] quotas : exit 0 ok True []
+18:12:28   [text] quota get : exit 0 ok True fields 12 []
+18:12:28   [text] quota get under the * quota: exit 0 ok True fields 12 []
+18:12:28   [text] machine get machine 1: exit 0 ok True fields 33 []
+18:12:28   [text] machine-scale get : exit 0 ok True fields 5 []
+18:12:28   [text] webhook list : exit 0 ok True []
+18:12:28   [text] webhook get : exit 0 ok True fields 6 []
+18:12:28   [text] webhook deliveries : exit 0 ok True []
+18:12:28   [text] events : exit 0 ok True []
+18:12:28   [text] events --limit 3: exit 0 ok True []
+18:12:28   [text] events --types app.updated: exit 0 ok True []
+18:12:28   [text] events --cursor: exit 0 ok True []
+18:12:28   [text] job runs --limit 5: exit 0 ok True []
+18:12:28   [text] job runs --limit 100: exit 0 ok True []
+18:12:28   [text] local-webhook list: exit 0 ok True []
+18:12:28   [text] local-webhook deliveries: exit 0 ok True []
+18:12:28   [text] events: exit 0 ok True []
+18:12:29   [text] status : exit 0 ok False fields 22 ["fields of --json not printed: ['local.initialised', 'local.leader_addr', 'local.view_cursor', 'local.voter']"]
+18:12:29   [text] version: exit 0 ok True
+18:12:39   [text] app logs --follow ticker: lines 163 exit -2 ok True
+18:12:49   [text] events --follow: lines 2 exit -2 ok True
+18:12:51 text: events 343 -> 345
+18:12:51 commands without a run: ['app remove', 'app restart', 'app rollback', 'app set-max-runtime', 'app start', 'app stop', 'cert add', 'cert remove', 'cluster backup', 'cluster restore-authority', 'context add', 'context use', 'deploy', 'init', 'install', 'job pause', 'job remove', 'job resume', 'job run cancel', 'job trigger', 'join', 'local-webhook create', 'local-webhook delete', 'local-webhook test', 'local-webhook update', 'machine drain', 'machine invite', 'machine label', 'machine leave', 'machine remove', 'machine-scale remove', 'quota remove', 'quota set', 'restart', 'secret remove', 'secret set', 'start', 'stop', 'token create', 'token revoke', 'uninstall', 'usage test', 'volume remove', 'webhook remove', 'webhook test']
+18:12:51 138 runs; equal {'yes': 85, 'no': 2, 'n/a': 51}; deviating 4
+18:12:51 RESULT deviating: cluster status  [direct]: $.app_count: missing from the CLI output (API: 28); $.id: missing from the CLI output (API: "64cbba4a-1fa6-4397-9153-15f1f4088df3"); $.leader_id: missing from the CLI output (API: "0000000000000001"); $.machine_count: missing from the CLI output (API: 23); $.name: missing from the CLI output (API: "nca-pp-t3"); $.pod_count: missing from the CLI output (API: 50); $.quorum_available: missing from th
+18:12:51 RESULT deviating: apps  [pages]: $.items: 7 items in the CLI output, 28 in the API body
+18:12:51 RESULT deviating: cert get  [plain]: fields of --json not printed: ['created_at', 'domains', 'expires_at', 'id', 'issuer', 'key_type', 'not_before', 'routes']
+18:12:51 RESULT deviating: status  [plain@m1]: fields of --json not printed: ['local.initialised', 'local.leader_addr', 'local.view_cursor', 'local.voter']
+18:12:51 RESULT nonzero exit: app logs --follow ticker [plain stream 10 s] exit -2
+18:12:51 RESULT nonzero exit: events --follow [plain stream 10 s] exit -2

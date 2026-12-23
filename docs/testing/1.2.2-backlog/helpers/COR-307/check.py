@@ -6,7 +6,8 @@ joins the others as the phases need them, sets zones, fills machines, deploys ap
 went. It judges nothing: analyze.py does, from steps.jsonl.gz. No key is printed or written outside the
 fixture's work folder.
 
-    python3 check.py --out DIR --mode product|shake|emptiest|zonefirst|nozone [--phases live,n3,z31,z6,n7]
+    python3 check.py --out DIR --mode product|shake|emptiest|zonefirst|nozone [--phases live,n3,z31,z6,sz,n7]
+                     [--range FIRST-LAST]      the seeds of n3 and n7 to run
 """
 import argparse
 import gzip
@@ -36,8 +37,11 @@ ZONES = {
     "z31": {"m1": "a", "m2": "a", "m3": "a", "m4": "b"},
     "z6": {"m1": "a", "m2": "a", "m3": "b", "m4": "b", "m5": "c", "m6": "c"},
 }
-SEEDS = {"n3": 1000, "n7": 1000, "z31": 20, "z6": 20}
-SHAKE_SEEDS = {"n3": 1, "n7": 1, "z31": 1, "z6": 1}
+SEEDS = {"n3": 1000, "n7": 1000, "z31": 20, "z6": 20, "sz": 20}
+SHAKE_SEEDS = {"n3": 1, "n7": 1, "z31": 1, "z6": 1, "sz": 2}
+# CPUs and GiB of each machine container in phase sz; everywhere else every machine has EVEN.
+SIZES = {"m1": (4, 6), "m2": (3, 5), "m3": (2, 4), "m4": (2, 3), "m5": (1, 2), "m6": (1, 2)}
+EVEN = (2, 3)
 
 META = {"retries": [], "uptime": [], "phases": {}}
 OUT = None
@@ -270,6 +274,7 @@ class Seed:
         record({**self.tag, "case": case, "app": app_id, "n": n, "q": list(q),
                 "room": {m: list(v["available"]) for m, v in before.items()},
                 "zone": {m: v["zone"] for m, v in before.items()},
+                "alloc": {m: list(v["allocatable"]) for m, v in before.items()},
                 "labels": sorted(m for m, v in before.items() if "tier" in v["labels"]),
                 "slots": {str(p.slot): NAMES.get(p.machine_id) for p in now},
                 "listed": len(now), "waited_out": not ok,
@@ -292,9 +297,9 @@ class Seed:
 
 # ───────────────────────────── phases ─────────────────────────────
 
-def no_zones(phase, count, members):
+def no_zones(phase, seeds, members):
     """3 or 7 machines without zones: random free room, several apps of 1 to 20 pods."""
-    for seed in range(1, count + 1):
+    for seed in seeds:
         rng = random.Random(f"COR-307/{phase}/{seed}")
         tight = rng.random() < 0.25
         allocatable = 350  # units of CPU on a machine; checked against the API in analyze.py
@@ -305,8 +310,8 @@ def no_zones(phase, count, members):
         for k, (n, size) in enumerate(plan):
             s.step("N", f"n-{k}", n, size, tight=tight)
         s.end()
-        if seed % 100 == 0 or seed == count:
-            say(f"{phase}: {seed}/{count} seeds")
+        if seed % 100 == 0 or seed == seeds[-1]:
+            say(f"{phase}: seed {seed} (of {seeds[0]}-{seeds[-1]})")
             uptime(f"{phase} seed {seed}")
 
 
@@ -383,6 +388,120 @@ def zoned(phase, count, members, cases, legs):
     uptime(f"{phase} done")
 
 
+def resize(members, sizes):
+    """Give each machine container the CPUs and memory of `sizes`, restart its daemon so that it measures itself
+    again, and wait until the API reports them."""
+    for m in members:
+        cpus, gib = sizes.get(m, EVEN)
+        subprocess.run(["docker", "update", "--cpus", str(cpus), "--memory", f"{gib}g", "--memory-swap", f"{2 * gib}g",
+                        live.container(m)], check=True, capture_output=True)
+        live.mx(m, "systemctl", "restart", "nca")
+    deadline = time.time() + 120
+    while True:
+        try:
+            now = machines()
+            if all(now[m]["state"] == "active" and now[m]["allocatable"][0] == sizes.get(m, EVEN)[0] * 1000 - 250
+                   and abs(now[m]["allocatable"][1] - (sizes.get(m, EVEN)[1] * 1024 * 0.95 - 512) * MIB) < 2 * MIB
+                   for m in members):
+                return now
+        except Exception as error:  # the daemons are coming back
+            now = str(error)[:200]
+        if time.time() > deadline:
+            raise RuntimeError(f"machines not resized: {now}")
+        time.sleep(1)
+
+
+def sz_plan(seed, alloc):
+    """Machines of different sizes. What each machine is to have left, as (millicores, MiB)."""
+    rng = random.Random(f"COR-307/sz/{seed}")
+    ms = sorted(alloc)
+    cpu = {m: alloc[m][0] for m in ms}
+    mib = {m: alloc[m][1] / MIB for m in ms}
+    pairs = [(w, o) for w in ms for o in ms if cpu[w] < cpu[o] and mib[w] < mib[o]]
+
+    def rest(taken, c, k):  # more CPU and more memory left than (c, k)
+        return {m: (rng.randint(c + 5, cpu[m] - 5), rng.randint(k + 2, int(mib[m]) - 1)) for m in ms if m not in taken}
+
+    plan = {}
+    # SZ: W has less CPU and less memory left than every other machine; O is bigger in both, has more left than
+    # W and a larger share of itself in use. W's left / W's size stays above O's left / O's size: g < c (Co/Cw - 1).
+    w, o = rng.choice(pairs)
+    c, k = rng.randrange(150, 455, 5), rng.randint(250, 850)
+    g = rng.randint(5, int(0.7 * c * (cpu[o] / cpu[w] - 1)))
+    h = rng.randint(3, int(0.7 * k * (mib[o] / mib[w] - 1)))
+    plan["SZ"] = {"w": w, "o": o, "left": {w: (c, k), o: (c + g, k + h), **rest((w, o), c, k)},
+                  "sizes": (rng.randint(1, 4), rng.randint(1, 4))}
+    # SZN: the narrow margin with sizes: W has 1 millicore and 1 to 3 MiB less left than the bigger O, which holds
+    # 40 small pods more.
+    w, o = rng.choice(pairs)
+    c, k = rng.randrange(150, 455, 5), rng.randint(250, 850)
+    plan["SZN"] = {"w": w, "o": o, "left": {w: (c, k), o: (c + 1, k + 2), **rest((w, o), c, k)}}
+    # XC: X has less CPU left than Y and Y less memory than X; both have less of both than every other machine.
+    # By the shares of the largest, X is fuller in the odd seeds and Y in the even ones.
+    x, y = rng.sample(ms, 2)
+    c, k = rng.randrange(200, 455, 5), rng.randint(300, 700)
+    dc = rng.randint(20, 150)
+    factor = rng.uniform(0.3, 0.8) if seed % 2 else rng.uniform(1.3, 2.5)
+    dm = max(3, round(dc * factor * max(mib.values()) / max(cpu.values())))
+    plan["XC"] = {"x": x, "y": y, "left": {y: (c, k), x: (c - dc, k + dm), **rest((x, y), c, k + dm)},
+                  "sizes": rng.randint(1, 4)}
+    return plan
+
+
+def fill_to(s, left, extra=None):
+    """One filler per machine so that it has `left[m]` (millicores, MiB) left; the machines are empty before."""
+    before = machines()
+    items = []
+    for m, (c, k) in sorted(left.items()):
+        dc, dk = (extra or {}).get(m, (0, 0))
+        items.append((f"fill-{m}", m, 1, before[m]["available"][0] - c - dc,
+                      (before[m]["available"][1] - (k + dk) * MIB) // MIB))
+    s.fill.add(items)
+
+
+def unfill(s):
+    s.clear_apps()
+    s.fill.drop()
+    s.fill.want = {}
+    wait_allocated({})
+
+
+def run_sz(seed, leg, plan, cases):
+    s = Seed("sz", seed, leg)
+    if "SZ" in cases:
+        p = plan["SZ"]
+        fill_to(s, p["left"])
+        s.step("SZ", "s-p", 1, p["sizes"][0], w=p["w"], o=p["o"])
+        s.step("SZ", "s-q", 1, p["sizes"][1], w=p["w"], o=p["o"])
+        unfill(s)
+    if "SZN" in cases:
+        p = plan["SZN"]
+        fill_to(s, p["left"], extra={p["o"]: (40, 40 * UNIT_MIB)})
+        s.fill.add([("small-o", p["o"], 40, 1, UNIT_MIB)])
+        s.step("SZN", "s-narrow", 1, 1, w=p["w"], o=p["o"])
+        unfill(s)
+    if "XC" in cases:
+        p = plan["XC"]
+        fill_to(s, p["left"])
+        s.step("XC", "s-x", 1, p["sizes"], x=p["x"], y=p["y"])
+        unfill(s)
+    s.end()
+
+
+def sized(count, members, legs):
+    now = resize(members, SIZES)
+    META["phases"]["sz-resized"] = {"machines": now}
+    say("machines of different sizes:", {m: v["allocatable"] for m, v in sorted(now.items())})
+    alloc = {m: now[m]["allocatable"] for m in members}
+    for seed in range(1, count + 1):
+        plan = sz_plan(seed, alloc)
+        for leg in legs:
+            run_sz(seed, leg, plan, ("SZ", "SZN", "XC"))
+        say(f"sz: {seed}/{count} seeds")
+    uptime("sz done")
+    resize(members, {})
+
+
 def containers(members):
     """{m: [alloc label of each running container]} from each machine's Docker."""
     return {m: sorted(live.mx(m, "docker", "ps", "--filter", "label=nca.alloc", "--format",
@@ -412,7 +531,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--mode", default="product", choices=["product", "shake", "emptiest", "zonefirst", "nozone"])
-    ap.add_argument("--phases", default="live,n3,z31,z6,n7")
+    ap.add_argument("--phases", default="live,n3,z31,z6,sz,n7")
+    ap.add_argument("--range", default=None)
     args = ap.parse_args()
     OUT = Path(args.out)
     OUT.mkdir(parents=True, exist_ok=True)
@@ -432,13 +552,16 @@ def main():
             join("m2", "controller")
             join("m3", "controller")
             form(three, {}, "n3")
+            META["phases_run"], META["range"] = phases, args.range
+            span = lambda phase: (range(*(int(x) + i for i, x in enumerate(args.range.split("-")))) if args.range
+                                  else range(1, seeds[phase] + 1))
             if "live" in phases:
                 uptime("live start")
                 live_part(three)
             pin_labels(three)
             if "n3" in phases:
                 uptime("n3 start")
-                no_zones("n3", seeds["n3"], three)
+                no_zones("n3", span("n3"), three)
             if "z31" in phases:
                 form(four, ZONES["z31"], "z31")
                 uptime("z31 start")
@@ -447,10 +570,14 @@ def main():
                 form(six, ZONES["z6"], "z6")
                 uptime("z6 start")
                 zoned("z6", seeds["z6"], six, ("C3", "C6", "C4", "PK", "MIX", "FZ", "NARROW"), ("A", "B", "C"))
+            if "sz" in phases:
+                form(six, {}, "sz")
+                uptime("sz start")
+                sized(seeds["sz"], six, ("A", "B"))
             if "n7" in phases:
                 form(seven, {}, "n7")
                 uptime("n7 start")
-                no_zones("n7", seeds["n7"], seven)
+                no_zones("n7", span("n7"), seven)
         else:
             phase, members, cases = {
                 "emptiest": ("z6", six, ("PK", "NARROW")),
@@ -462,6 +589,9 @@ def main():
             form(members, ZONES[phase], phase)
             uptime(f"{phase} start")
             zoned(phase, seeds[phase], members, cases, ("A",))
+            if args.mode == "emptiest":
+                form(six, {}, "sz")
+                sized(seeds["sz"], six, ("A",))
     finally:
         uptime("end")
         RAW.close()

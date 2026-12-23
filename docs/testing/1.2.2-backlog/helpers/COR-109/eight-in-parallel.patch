@@ -1,8 +1,7 @@
 diff --git a/daemon/src/state/webhook.rs b/daemon/src/state/webhook.rs
-index a0afd34..6a627f9 100644
 --- a/daemon/src/state/webhook.rs
 +++ b/daemon/src/state/webhook.rs
-@@ -590,6 +590,28 @@ impl StateReader {
+@@ -590,6 +590,28 @@
          })
      }
  
@@ -32,18 +31,17 @@ index a0afd34..6a627f9 100644
          &self,
          name: &str,
 diff --git a/daemon/src/webhooks/cluster.rs b/daemon/src/webhooks/cluster.rs
-index 5c4b3c0..3632b73 100644
 --- a/daemon/src/webhooks/cluster.rs
 +++ b/daemon/src/webhooks/cluster.rs
-@@ -127,6 +127,7 @@ async fn deliver_webhook(
+@@ -127,6 +127,7 @@
      // Where this pass may send (SEC-040): read when an event is due, and again every
      // `EVENTS_PER_TICK` steps of a long pass.
      let mut targets = None;
 +    let mut sent_ahead: HashSet<u64> = HashSet::new();
      // The connection of the pass's last request, for its next one.
      let mut connection = None;
-     for step in 0usize.. {
-@@ -241,16 +242,40 @@ async fn deliver_webhook(
+     // A retry due before the next pass waits out its deadline here, so it is sent when due
+@@ -249,16 +250,40 @@
          let policy = targets
              .as_ref()
              .ok_or_else(|| Error::internal("no webhook target policy"))?;
@@ -91,6 +89,6 @@ index 5c4b3c0..3632b73 100644
 +            }
 +            first
 +        };
+         // The backoff of a failure counts from here, not from when its reason is committed.
+         let ended = Instant::now();
          drop(secret);
-         let failure = match &result {
-             Ok(status) if (200..300).contains(status) => None,

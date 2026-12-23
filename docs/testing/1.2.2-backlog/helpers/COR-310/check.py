@@ -4,7 +4,9 @@ cluster reports. See expectations.md. It judges nothing: analyze.py does, from t
 
 Run on the WSL host after `fleet.sh up` with the config files in place (run.sh does all three).
 
-    python3 check.py --out DIR [--parts a,b,d,e,arm,random] [--seeds 20]
+    python3 check.py --out DIR [--parts a,b,d,e,arm,random] [--first 1] [--seeds 20]
+
+`--first` and `--seeds` give the first seed and how many follow it: a run split in two keeps every seed's plan.
 
 Writes samples.jsonl.gz (a sample of the cluster every 0.5 s), events.jsonl.gz (every machine.idle event),
 marks.jsonl (the windows) and meta.json. No key is printed or written outside the fixture's work folder.
@@ -613,13 +615,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--parts", default="arm,a,b,d,e,random")
+    ap.add_argument("--first", type=int, default=1)
     ap.add_argument("--seeds", type=int, default=20)
     args = ap.parse_args()
+    seeds = range(args.first, args.first + args.seeds)
     parts = args.parts.split(",")
     OUT = Path(args.out)
     OUT.mkdir(parents=True, exist_ok=True)
     MARKS = open(OUT / "marks.jsonl", "a")
-    META["parts"], META["seeds"] = parts, args.seeds
+    META["parts"], META["seeds"], META["first_seed"] = parts, args.seeds, args.first
     uptime("start")
     set_zones({**FIXTURE_ZONES, "m7": "a"})
     init()
@@ -653,7 +657,7 @@ def main():
         if "arm" in parts:
             arm_note()
         fixtures = {"a": fixture_a, "b": fixture_b, "d": fixture_d, "e": fixture_e}
-        for seed in range(1, args.seeds + 1):
+        for seed in seeds:
             for part in ("b", "d", "e", "a"):
                 if part not in parts:
                     continue
@@ -667,7 +671,7 @@ def main():
                     if len(META["errors"]) > 3:
                         raise
                     recover()
-            if seed % 5 == 0 or seed == args.seeds:
+            if seed % 5 == 0 or seed == seeds[-1]:
                 uptime(f"fixtures seed {seed}")
         if "random" in parts:
             clear()
@@ -676,7 +680,7 @@ def main():
                 wait_members({**FIXTURE_ZONES, "m7": "a"})
                 label_all()
             uptime("random start")
-            for seed in range(1, args.seeds + 1):
+            for seed in seeds:
                 try:
                     random_seed(seed)
                 except Exception as error:  # noqa: BLE001
