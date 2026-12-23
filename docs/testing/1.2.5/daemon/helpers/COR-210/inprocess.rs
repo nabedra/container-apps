@@ -583,7 +583,7 @@ async fn volume_rows(admin: &Admin, app: &str) -> Vec<Value> {
         .unwrap_or_default()
         .iter()
         .map(|v| {
-            json!({"slot": v["slot"], "machine": v["machine_id"], "id": v["id"],
+            json!({"slot": v["slot"], "machine": v["machine_id"], "id": v["volume_id"],
                    "state": v["state"], "type": v["type"]})
         })
         .collect()
@@ -667,13 +667,13 @@ async fn handler(admin: Admin, app: String, stop: Arc<AtomicBool>) -> Vec<Value>
         for row in admin.list_all("/v3/volumes").await.unwrap_or_default() {
             let (Some(request), Some(id), Some(state)) = (
                 row["request_id"].as_str(),
-                row["id"].as_str(),
+                row["volume_id"].as_str(),
                 row["state"].as_str(),
             ) else {
                 continue;
             };
             if row["app_id"] != app.as_str()
-                || answered.contains(request)
+                || answered.contains(&format!("{request} {state}"))
                 || !["creating", "attaching", "detaching", "deleting", "resizing"].contains(&state)
             {
                 continue;
@@ -688,7 +688,7 @@ async fn handler(admin: Admin, app: String, stop: Arc<AtomicBool>) -> Vec<Value>
                 .await
             {
                 Ok(_) => {
-                    answered.insert(request.to_string());
+                    answered.insert(format!("{request} {state}"));
                     log.push(json!({"t": now(), "op": state, "volume": id}));
                 }
                 Err(e) => log.push(json!({"t": now(), "op": state, "error": e.to_string()})),
