@@ -1,0 +1,855 @@
+
+======== start (check)  [00:39:20Z, 3.50, 2.62, 1.19]
+OBS start: 2026-12-23T00:39:20Z 00:39:20 up 6 min,  0 users,  load average: 3.50, 2.62, 1.19
+OBS clone commit 0ef21dab
+OBS binary /home/runner/nca123/rel/nca-0ef21dab d7959744a12e1e9b1a96d2bd09b2d3558ab603686febdb1e05b4a845ad75e946
+OBS nca version: nca 1.2.5 (admin API v3)
+OBS firmware hidden on m1: exit 0: entries of /sys/class/dmi/id: 0; /sys/hypervisor/uuid: absent; tmpfs mounts over dmi: 1
+OBS firmware hidden on m2: exit 0: entries of /sys/class/dmi/id: 0; /sys/hypervisor/uuid: absent; tmpfs mounts over dmi: 1
+OBS firmware hidden on m3: exit 0: entries of /sys/class/dmi/id: 0; /sys/hypervisor/uuid: absent; tmpfs mounts over dmi: 1
+
+======== S1 the fixture before anything  [00:39:49Z, 2.40, 2.43, 1.17]
+table inet fix {
+	set platform {
+		type ipv4_addr
+		elements = { 198.18.181.10, 198.18.181.11 }
+	}
+
+	set cut {
+		type ipv4_addr
+	}
+
+	chain forward {
+		type filter hook forward priority filter; policy drop;
+		ip saddr @cut counter packets 0 bytes 0 drop comment "cut"
+		ip daddr @cut counter packets 0 bytes 0 drop comment "cut"
+		ct state established,related accept
+		ip saddr 172.31.181.0/24 ip daddr @platform tcp dport 443 counter packets 0 bytes 0 accept comment "out to the platform"
+		ip saddr 172.31.181.0/24 counter packets 0 bytes 0 drop comment "blocked from inside"
+		counter packets 0 bytes 0 drop comment "blocked from outside"
+	}
+}
+
+-- m1
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+unit nca: inactive not-found
+containers: 
+docker networks: bridge host none 
+nft tables: table ip nat;table ip filter;
+links: docker0 eth0@if16 lo
+images: caddy:2.11.3 coredns/coredns:1.13.1 172.31.181.29:5000/live/busybox:stable
+nca on PATH: ['/usr/local/bin/nca', '/usr/bin/wg', 'nca', '1.2.5', '(admin', 'API', 'v3)']
+-- m2
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+unit nca: inactive not-found
+containers: 
+docker networks: bridge host none 
+nft tables: table ip nat;table ip filter;
+links: docker0 eth0@if17 lo
+images: caddy:2.11.3 coredns/coredns:1.13.1 172.31.181.29:5000/live/busybox:stable
+nca on PATH: ['/usr/local/bin/nca', '/usr/bin/wg', 'nca', '1.2.5', '(admin', 'API', 'v3)']
+-- m3
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+unit nca: inactive not-found
+containers: 
+docker networks: bridge host none 
+nft tables: table ip nat;table ip filter;
+links: docker0 eth0@if18 lo
+images: caddy:2.11.3 coredns/coredns:1.13.1 172.31.181.29:5000/live/busybox:stable
+nca on PATH: ['/usr/local/bin/nca', '/usr/bin/wg', 'nca', '1.2.5', '(admin', 'API', 'v3)']
+OBS probe from the website's container started: 00:39:49Z
+
+======== (1a, stopped website)  [00:39:50Z, 2.40, 2.43, 1.17]
+[m1]$ nca setup <token a> 
+nca setup on m1: exit 1 after 0.13 s (load 2.40); output:
+error: unavailable: the website platform.test did not answer: connect to 198.18.181.10:443: Connection refused (os error 111)
+OBS (1a, stopped website) exit 1 after 0.13 s; 00:39:50 up 6 min,  0 users,  load average: 2.40, 2.43, 1.17
+OBS (1a, stopped website) words in the message: {'platform.test': True, 'refused': True}
+residue of m1 before:
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+unit nca: inactive not-found
+containers: 
+docker networks: bridge host none 
+nft tables: table ip nat;table ip filter;
+links: docker0 eth0@if16 lo
+residue of m1 after:
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+unit nca: inactive not-found
+containers: 
+docker networks: bridge host none 
+nft tables: table ip nat;table ip filter;
+links: docker0 eth0@if16 lo
+OBS (1a, stopped website) residue lines that differ: []
+OBS (1a, stopped website) docker diff: 0 new entries, 0 gone
+new:
+  
+calls the website saw: []
+
+======== (1b, certificate for another host)  [00:39:50Z, 2.40, 2.43, 1.17]
+[m1]$ nca setup <token a> 
+nca setup on m1: exit 1 after 0.13 s (load 2.40); output:
+error: unavailable: the website platform.test did not answer: tls to 198.18.181.10:443: its certificate is for another host
+OBS (1b, certificate for another host) exit 1 after 0.13 s; 00:39:51 up 6 min,  0 users,  load average: 2.40, 2.43, 1.17
+OBS (1b, certificate for another host) words in the message: {'platform.test': True, 'certificate': True, 'host': True}
+residue of m1 before:
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+unit nca: inactive not-found
+containers: 
+docker networks: bridge host none 
+nft tables: table ip nat;table ip filter;
+links: docker0 eth0@if16 lo
+residue of m1 after:
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+unit nca: inactive not-found
+containers: 
+docker networks: bridge host none 
+nft tables: table ip nat;table ip filter;
+links: docker0 eth0@if16 lo
+OBS (1b, certificate for another host) residue lines that differ: []
+OBS (1b, certificate for another host) docker diff: 0 new entries, 0 gone
+new:
+  
+calls the website saw: [{"seq": 2, "kind": "tls_failed", "peer": "127.0.0.1", "cert": "good", "error": "SSLEOFError: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1018)", "status": null}, {"seq": 3, "kind": "tls_failed", "peer": "172.31.181.11", "cert": "wrong_host", "error": "SSLError: [SSL: SSLV3_ALERT_BAD_CERTIFICATE] sslv3 alert bad certificate (_ssl.c:1018)", "status": null}]
+
+======== (1c, refused token)  [00:39:51Z, 2.40, 2.43, 1.17]
+[m1]$ nca setup <token r> 
+nca setup on m1: exit 1 after 0.14 s (load 2.40); output:
+error: invalid: token: was refused by platform.test: it is expired, already used or revoked; get a new one there
+OBS (1c, refused token) exit 1 after 0.14 s; 00:39:52 up 6 min,  0 users,  load average: 2.40, 2.43, 1.17
+OBS (1c, refused token) words in the message: {'platform.test': True, 'token': True, 'refused': True}
+residue of m1 before:
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+unit nca: inactive not-found
+containers: 
+docker networks: bridge host none 
+nft tables: table ip nat;table ip filter;
+links: docker0 eth0@if16 lo
+residue of m1 after:
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+unit nca: inactive not-found
+containers: 
+docker networks: bridge host none 
+nft tables: table ip nat;table ip filter;
+links: docker0 eth0@if16 lo
+OBS (1c, refused token) residue lines that differ: []
+OBS (1c, refused token) docker diff: 0 new entries, 0 gone
+new:
+  
+calls the website saw: [{"seq": 4, "kind": "tls_failed", "peer": "127.0.0.1", "cert": "good", "error": "SSLEOFError: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1018)", "status": null}, {"seq": 5, "kind": "check", "link": "r", "peer": "172.31.181.11", "has_code": true, "refused": "refused code", "status": 401}]
+
+======== (1d, wg missing)  [00:39:52Z, 2.40, 2.43, 1.17]
+[cluster.sh hide m1 wg] exit 0
+hid /usr/bin/wg
+[m1]$ nca setup <token a> 
+nca setup on m1: exit 1 after 0.12 s (load 2.40); output:
+error: unavailable: the program wg is missing: install the package wireguard-tools
+[cluster.sh unhide m1 wg] exit 0
+
+OBS (1d, wg missing) exit 1 after 0.12 s; 00:39:53 up 6 min,  0 users,  load average: 2.29, 2.41, 1.17
+OBS (1d, wg missing) words in the message: {'wg': True}
+residue of m1 before:
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+unit nca: inactive not-found
+containers: 
+docker networks: bridge host none 
+nft tables: table ip nat;table ip filter;
+links: docker0 eth0@if16 lo
+residue of m1 after:
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+unit nca: inactive not-found
+containers: 
+docker networks: bridge host none 
+nft tables: table ip nat;table ip filter;
+links: docker0 eth0@if16 lo
+OBS (1d, wg missing) residue lines that differ: []
+OBS (1d, wg missing) docker diff: 2 new entries, 0 gone
+new:
+  A /var/lib/nca-live/where-wg
+  C /var/lib/nca-live
+calls the website saw: [{"seq": 6, "kind": "tls_failed", "peer": "127.0.0.1", "cert": "good", "error": "SSLEOFError: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1018)", "status": null}]
+
+======== (2) nca setup <token>  [00:39:53Z, 2.29, 2.41, 1.17]
+OBS load below 8 before the counted part: 00:39:53 up 6 min,  0 users,  load average: 2.29, 2.41, 1.17
+OBS before (2): 00:39:53 up 6 min,  0 users,  load average: 2.29, 2.41, 1.17
+[m1]$ nca setup <token a> 
+nca setup on m1: exit 0 after 1.60 s (load 2.29); output:
+cluster         acme-prod (id 50708f60-6e69-4a33-92cf-9d1da4a6ba0f)
+machine         0000000000000001 at 172.31.181.11:7400
+ca fingerprint  e17f985799de4f0115d609f9961b63dacf61978d20c8700df9d515e0d0fe2dd8
+api key         <admin key>
+website         platform.test, which calls this cluster "acme-prod"
+link            link_a2dc54aea6d8
+scope           admin (everything except backups, API keys, inviting controllers and other links)
+OBS after (2): 00:39:55 up 6 min,  0 users,  load average: 2.29, 2.41, 1.17
+OBS (2) exit 0 after 1.6 s
+OBS (2) link list showed connected 0.05125575300002083 s after setup ended; rows: [{"created_at": 1797986395270, "id": "link_a2dc54aea6d8", "last_answer_at": 1797986395292, "name": "acme-prod", "reason": null, "scope": "admin", "state": "connected", "url": "https://platform.test/link"}]
+[m1]$ nca link list   (exit 0)
+ID                 URL                         SCOPE  STATE      LAST ANSWER
+link_a2dc54aea6d8  https://platform.test/link  admin  connected  2026-12-23T00:39:55Z
+OBS (2) admin keys in the output: 1 ; website host named: True ; website's cluster name named: True ; scope line: ['scope           admin (everything except backups, API keys, inviting controllers and other links)']
+OBS (2) the printed key: GET /v3/apps 200 ; with one character changed 401
+OBS (2) GET /v3/info through the link: 200 after 1470.7 ms; cluster_id 50708f60-6e69-4a33-92cf-9d1da4a6ba0f ; setup printed 50708f60-6e69-4a33-92cf-9d1da4a6ba0f
+OBS spec: cluster name acme-prod ; machines [('0000000000000001', '172.31.181.11:7400', 'controller', 'active', 'leader')] ; default route: 192.0.2.1 via 172.31.181.2 dev eth0 src 172.31.181.11 uid 0 
+OBS (2) files of the daemon: units: /etc/systemd/system/nca.service  | /etc/nca: 2 entries | /var/lib/nca: 29 entries | /run/nca: 2 entries | unit nca: active enabled | containers: nca-caddy nca-caddy-dns  | docker networks: bridge host nca none  | nft tables: table ip nat;table ip filter;table inet nca_meter;table inet nca;table inet nca_overlay_auth; | links: docker0 eth0@if16 lo nca-wg nca0
+
+======== (3) two joins and a deploy by the website  [00:39:57Z, 2.29, 2.41, 1.17]
+[m2]$ nca join (after `nca machine invite --role controller` on m1)
+joined as machine 0000000000000002
+[m3]$ nca join (after `nca machine invite --role controller` on m1)
+joined as machine 0000000000000003
+OBS (3) all 3 machines active and voters: True
+OBS (3) machines: [('0000000000000001', '172.31.181.11:7400', 'controller', 'active', 'leader'), ('0000000000000002', '172.31.181.12:7400', 'controller', 'active', 'follower'), ('0000000000000003', '172.31.181.13:7400', 'controller', 'active', 'follower')]
+OBS (3) POST /v3/deploy through the link: 200 {"action":"created","app_id":null,"changes":[{"action":"create","diff":{"connects_to":{"after":[],"before":null},"id":{"after":"web","before":null},"labels":{"after":{},"before":null},"max_runtime":{"after":null,"before":null},"pod_spec":{"after":{"command":["sh","-c","echo \"ok $STAMP\" > /tmp/inde
+OBS (3) deployment through the link: 200 ready
+OBS (3) pods: [('web:0:45', '0000000000000001', 'ready', True), ('web:1:45', '0000000000000002', 'ready', True), ('web:2:45', '0000000000000003', 'ready', True)]
+OBS (3) running containers of the app per machine: {"m1": ["web/main/0 3db82a7ad5676bfb0c701cf9fdcc78cfc065472bfe951148bba4f4b6328a92c1 2026-12-23T00:40:05.96824776Z true"], "m2": ["web/main/1 313a7e549f9dd0523595061de33febc0aff909527a42fc5336017674926e8861 2026-12-23T00:40:05.837991663Z true"], "m3": ["web/main/2 9fcc92f2022f1bae701983a246df43e7680e3bd5f015c7a9b5c39fc2e4708bec 2026-12-23T00:40:05.901736943Z true"]}
+
+======== (4) listening sockets with one link  [00:40:07Z, 1.94, 2.33, 1.16]
+listening sockets of m1 (linked-1), normalized:
+  tcp *:80 caddy
+  tcp 0.0.0.0:7400 nca
+  tcp 100.64.0.1:53 nca
+  tcp 127.0.0.11:* -
+  tcp 127.0.0.1:2019 caddy
+  tcp 127.0.0.1:2053 coredns
+  tcp 127.0.0.1:2054 nca
+  tcp 127.0.0.1:eph containerd
+  udp 0.0.0.0:7400 nca
+  udp 0.0.0.0:eph -
+  udp 100.64.0.1:53 nca
+  udp 127.0.0.11:* -
+  udp 127.0.0.1:2053 coredns
+  udp [::]:eph -
+listening sockets of m2 (linked-1), normalized:
+  tcp 0.0.0.0:7400 nca
+  tcp 100.64.1.1:53 nca
+  tcp 127.0.0.11:* -
+  tcp 127.0.0.1:eph containerd
+  udp 0.0.0.0:7400 nca
+  udp 0.0.0.0:eph -
+  udp 100.64.1.1:53 nca
+  udp 127.0.0.11:* -
+  udp [::]:eph -
+listening sockets of m3 (linked-1), normalized:
+  tcp 0.0.0.0:7400 nca
+  tcp 100.64.2.1:53 nca
+  tcp 127.0.0.11:* -
+  tcp 127.0.0.1:eph containerd
+  udp 0.0.0.0:7400 nca
+  udp 0.0.0.0:eph -
+  udp 100.64.2.1:53 nca
+  udp 127.0.0.11:* -
+  udp [::]:eph -
+OBS (4) from the WSL host, inside the cluster's network: {'172.31.181.11:80': 'open', '172.31.181.11:443': 'ConnectionRefusedError', '172.31.181.11:7400': 'open', '172.31.181.12:7400': 'open', '172.31.181.13:7400': 'open'}
+
+======== (5) calls, another key, the same command again  [00:40:27Z, 1.39, 2.18, 1.13]
+OBS (5) link a, calls after the first answer: {"first_ok_ms": 1797986395289, "calls_total": 25, "calls_after": 22, "check_calls_after": 0, "with_code_field": 0, "mentioning_a_token": 0, "mentioning_a_code_elsewhere": 0, "before_first_answer": [{"kind": "check", "has_code": true, "key_len": null, "status": 200}, {"kind": "check", "has_code": true, "key_len": null, "status": 200}, {"kind": "link", "has_code": true, "key_len": 43, "status": 200}]}
+[m1]$ nca setup <token a> 
+nca setup on m1: exit 0 after 0.06 s (load 1.39); output:
+website         platform.test, which calls this cluster "acme-prod"
+link            link_a2dc54aea6d8
+scope           admin (everything except backups, API keys, inviting controllers and other links)
+OBS (5) the same `nca setup <token>` on m1 again: exit 0 after 0.06 s
+OBS (5) calls since then: 10 ; kinds {'tls_failed': 7, 'link': 3} ; with code 0
+OBS (5) links after it: ['link_a2dc54aea6d8']
+OBS (5) the same code with another key: 401 ; as a check call: 401
+OBS (5) website violations: []
+OBS first capture stopped: 00:40:35Z
+
+======== (6) a second website on the running cluster  [00:40:35Z, 1.17, 2.11, 1.12]
+[m1]$ nca link list   (exit 0)
+ID                 URL                         SCOPE  STATE      LAST ANSWER
+link_a2dc54aea6d8  https://platform.test/link  admin  connected  2026-12-23T00:39:55Z
+[m1]$ nca setup <token b> 
+nca setup on m1: exit 0 after 0.32 s (load 1.08); output:
+website         platform2.test, which calls this cluster "acme-prod"
+link            link_23e34bc8176b
+scope           admin (everything except backups, API keys, inviting controllers and other links)
+OBS (6) exit 0 after 0.32 s; 00:40:39 up 7 min,  0 users,  load average: 1.08, 2.07, 1.11
+OBS (6) before: {"cluster_id": "50708f60-6e69-4a33-92cf-9d1da4a6ba0f", "machines": [["0000000000000001", "172.31.181.11:7400", "controller"], ["0000000000000002", "172.31.181.12:7400", "controller"], ["0000000000000003", "172.31.181.13:7400", "controller"]], "pods": [["web:0:45", "0000000000000001"], ["web:1:45", "0000000000000002"], ["web:2:45", "0000000000000003"]], "containers": {"m1": ["web/main/0 3db82a7ad5676bfb0c701cf9fdcc78cfc065472bfe951148bba4f4b6328a92c1 2026-12-23T00:40:05.96824776Z true"], "m2": ["web/main/1 313a7e549f9dd0523595061de33febc0aff909527a42fc5336017674926e8861 2026-12-23T00:40:05.837991663Z true"], "m3": ["web/main/2 9fcc92f2022f1bae701983a246df43e7680e3bd5f015c7a9b5c39fc2e4708bec 2026-12-23T00:40:05.901736943Z true"]}}
+OBS (6) after: {"cluster_id": "50708f60-6e69-4a33-92cf-9d1da4a6ba0f", "machines": [["0000000000000001", "172.31.181.11:7400", "controller"], ["0000000000000002", "172.31.181.12:7400", "controller"], ["0000000000000003", "172.31.181.13:7400", "controller"]], "pods": [["web:0:45", "0000000000000001"], ["web:1:45", "0000000000000002"], ["web:2:45", "0000000000000003"]], "containers": {"m1": ["web/main/0 3db82a7ad5676bfb0c701cf9fdcc78cfc065472bfe951148bba4f4b6328a92c1 2026-12-23T00:40:05.96824776Z true"], "m2": ["web/main/1 313a7e549f9dd0523595061de33febc0aff909527a42fc5336017674926e8861 2026-12-23T00:40:05.837991663Z true"], "m3": ["web/main/2 9fcc92f2022f1bae701983a246df43e7680e3bd5f015c7a9b5c39fc2e4708bec 2026-12-23T00:40:05.901736943Z true"]}}
+OBS (6) equal: {'cluster_id': True, 'machines': True, 'pods': True, 'containers': True}
+[m1]$ nca link list   (exit 0)
+ID                 URL                          SCOPE  STATE      LAST ANSWER
+link_23e34bc8176b  https://platform2.test/link  admin  connected  2026-12-23T00:40:39Z
+link_a2dc54aea6d8  https://platform.test/link   admin  connected  2026-12-23T00:39:55Z
+OBS (6) links before: [{"created_at": 1797986395270, "id": "link_a2dc54aea6d8", "last_answer_at": 1797986395292, "name": "acme-prod", "reason": null, "scope": "admin", "state": "connected", "url": "https://platform.test/link"}]
+OBS (6) links after: [{"created_at": 1797986439612, "id": "link_23e34bc8176b", "last_answer_at": 1797986439691, "name": "acme-prod", "reason": null, "scope": "admin", "state": "connected", "url": "https://platform2.test/link"}, {"created_at": 1797986395270, "id": "link_a2dc54aea6d8", "last_answer_at": 1797986395292, "name": "acme-prod", "reason": null, "scope": "admin", "state": "connected", "url": "https://platform.test/link"}]
+OBS (6) GET /v3/info through the first link: 200 50708f60-6e69-4a33-92cf-9d1da4a6ba0f
+OBS (6) GET /v3/info through the second link: 200 50708f60-6e69-4a33-92cf-9d1da4a6ba0f
+OBS (6) link b, calls after the first answer: {"first_ok_ms": 1797986439689, "calls_total": 5, "calls_after": 3, "check_calls_after": 0, "with_code_field": 0, "mentioning_a_token": 0, "mentioning_a_code_elsewhere": 0, "before_first_answer": [{"kind": "check", "has_code": true, "key_len": null, "status": 200}, {"kind": "link", "has_code": true, "key_len": 43, "status": 200}]}
+listening sockets of m1 (linked-2), normalized:
+  tcp *:80 caddy
+  tcp 0.0.0.0:7400 nca
+  tcp 100.64.0.1:53 nca
+  tcp 127.0.0.11:* -
+  tcp 127.0.0.1:2019 caddy
+  tcp 127.0.0.1:2053 coredns
+  tcp 127.0.0.1:2054 nca
+  tcp 127.0.0.1:eph containerd
+  udp 0.0.0.0:7400 nca
+  udp 0.0.0.0:eph -
+  udp 100.64.0.1:53 nca
+  udp 127.0.0.11:* -
+  udp 127.0.0.1:2053 coredns
+  udp [::]:eph -
+listening sockets of m2 (linked-2), normalized:
+  tcp 0.0.0.0:7400 nca
+  tcp 100.64.1.1:53 nca
+  tcp 127.0.0.11:* -
+  tcp 127.0.0.1:eph containerd
+  udp 0.0.0.0:7400 nca
+  udp 0.0.0.0:eph -
+  udp 100.64.1.1:53 nca
+  udp 127.0.0.11:* -
+  udp [::]:eph -
+listening sockets of m3 (linked-2), normalized:
+  tcp 0.0.0.0:7400 nca
+  tcp 100.64.2.1:53 nca
+  tcp 127.0.0.11:* -
+  tcp 127.0.0.1:eph containerd
+  udp 0.0.0.0:7400 nca
+  udp 0.0.0.0:eph -
+  udp 100.64.2.1:53 nca
+  udp 127.0.0.11:* -
+  udp [::]:eph -
+
+======== (7) another clean machine, setup killed after the cluster was created  [00:40:46Z, 0.99, 2.04, 1.11]
+m4 172.31.181.14
+OBS firmware hidden on m4: exit 0: entries of /sys/class/dmi/id: 0; /sys/hypervisor/uuid: absent; tmpfs mounts over dmi: 1
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+unit nca: inactive not-found
+containers: 
+docker networks: bridge host none 
+nft tables: table ip nat;table ip filter;
+links: docker0 eth0@if20 lo
+[m4]$ nca setup <token c> 
+nca setup on m4: exit 137 after 8.40 s (load 1.07); output:
+cluster         acme-prod (id 27defafd-1fb8-4a71-b99d-09b9b42cc145)
+machine         0000000000000001 at 172.31.181.14:7400
+ca fingerprint  cf1667d4348428d599996c6ca53f005cce32b3c0cb569495927deb6553bb5180
+api key         <admin key>
+OBS m4: check calls of token c when signalled: 2; at 00:41:02Z
+pid: 1595
+SigIgn:	0000000000001000
+SigCgt:	0000000100000442
+sent SIGKILL, pkill exit 0
+OBS m4: the interrupted command: exit 137
+OBS m4: after the interruption: cluster 27defafd-1fb8-4a71-b99d-09b9b42cc145 acme-prod ; links []
+[m4]$ nca setup <token c> 
+nca setup on m4: exit 0 after 0.32 s (load 1.07); output:
+website         platform.test, which calls this cluster "acme-prod"
+link            link_495eed48e8c8
+scope           admin (everything except backups, API keys, inviting controllers and other links)
+OBS (7) the same command again: exit 0 after 0.32 s; 00:41:03 up 7 min,  0 users,  load average: 1.07, 2.00, 1.11
+OBS (7) cluster after: 27defafd-1fb8-4a71-b99d-09b9b42cc145 acme-prod ; same as after the kill: True
+OBS (7) machines: [('0000000000000001', '172.31.181.14:7400', 'controller', 'active', 'leader')]
+[m4]$ nca link list   (exit 0)
+ID                 URL                         SCOPE  STATE      LAST ANSWER
+link_495eed48e8c8  https://platform.test/link  admin  connected  2026-12-23T00:41:03Z
+OBS (7) links: [{"created_at": 1797986463266, "id": "link_495eed48e8c8", "last_answer_at": 1797986463430, "name": "acme-prod", "reason": null, "scope": "admin", "state": "connected", "url": "https://platform.test/link"}]
+OBS (7) GET /v3/info through the link: 200 27defafd-1fb8-4a71-b99d-09b9b42cc145
+OBS (7) cluster IDs in the calls of this token: ['27defafd-1fb8-4a71-b99d-09b9b42cc145'] ; website bound: True
+calls of link c (first 8): [{"seq": 110, "kind": "check", "link": "c", "peer": "172.31.181.14", "has_code": true, "status": 200}, {"seq": 123, "kind": "check", "link": "c", "peer": "172.31.181.14", "has_code": true, "status": null}, {"seq": 125, "kind": "check", "link": "c", "peer": "172.31.181.14", "has_code": true, "status": 200}, {"seq": 127, "kind": "link", "link": "c", "peer": "172.31.181.14", "has_code": true, "key_len": 43, "version": "1.2.5", "cluster_id": "27defafd-1fb8-4a71-b99d-09b9b42cc145", "status": 200}, {"seq": 131, "kind": "link", "link": "c", "peer": "172.31.181.14", "has_code": false, "key_len": 43, "version": "1.2.5", "cluster_id": "27defafd-1fb8-4a71-b99d-09b9b42cc145", "status": 200}, {"seq": 132, "kind": "link", "link": "c", "peer": "172.31.181.14", "has_code": false, "key_len": 43, "version": "1.2.5", "cluster_id": "27defafd-1fb8-4a71-b99d-09b9b42cc145", "status": 200}, {"seq": 133, "kind": "link", "link": "c", "peer": "172.31.181.14", "has_code": false, "key_len": 43, "version": "1.2.5", "cluster_id": "27defafd-1fb8-4a71-b99d-09b9b42cc145", "status": 200}]
+
+======== extra: the used token on a bare machine; --advertise and Ctrl-C  [00:41:05Z, 1.14, 2.00, 1.11]
+m5 172.31.181.15
+OBS firmware hidden on m5: exit 0: entries of /sys/class/dmi/id: 0; /sys/hypervisor/uuid: absent; tmpfs mounts over dmi: 1
+[m5]$ nca setup <token a> 
+nca setup on m5: exit 1 after 0.12 s (load 1.05); output:
+error: invalid: token: was refused by platform.test: it is expired, already used or revoked; get a new one there
+OBS extra: the used token on m5: exit 1 after 0.12 s; residue lines that differ: []
+2: eth0    inet 172.31.181.15/24 brd 172.31.181.255 scope global eth0\       valid_lft forever preferred_lft forever
+2: eth0    inet 172.31.181.75/24 scope global secondary eth0\       valid_lft forever preferred_lft forever
+192.0.2.1 via 172.31.181.2 dev eth0 src 172.31.181.15 uid 0 
+    cache
+[m5]$ nca setup <token d> --advertise 172.31.181.75:7400
+nca setup on m5: exit 1 after 8.41 s (load 0.89); output:
+cluster         acme-prod (id 35ff5e93-1b41-4056-a648-c76ec7244a1c)
+machine         0000000000000001 at 172.31.181.75:7400
+ca fingerprint  6aaf958c6e95252eb4a31f16642687c852ce612d7c3e479255cef7cbb12a880e
+api key         <admin key>
+error: unavailable: interrupted: this machine is in its cluster, and the link may not be there yet; `nca setup` with the token and no other option finishes it
+OBS m5: check calls of token d when signalled: 2; at 00:41:21Z
+pid: 1664
+SigIgn:	0000000000001000
+SigCgt:	0000000100000442
+sent SIGINT
+gone after 100 ms
+OBS m5: the interrupted command: exit 1
+OBS m5: after the interruption: cluster 35ff5e93-1b41-4056-a648-c76ec7244a1c acme-prod ; links []
+[m5]$ nca setup <token d> --advertise 172.31.181.75:7400
+nca setup on m5: exit 1 after 0.06 s (load 0.89); output:
+error: conflict: this machine already belongs to cluster "acme-prod" (id 35ff5e93-1b41-4056-a648-c76ec7244a1c); nca setup does not start another cluster here; to link it, run `nca setup` with the token and no other option
+OBS extra: the same command with --advertise again: exit 1 after 0.06 s
+OBS extra: links: []
+[m5]$ nca setup <token d> 
+nca setup on m5: exit 0 after 0.32 s (load 0.89); output:
+website         platform.test, which calls this cluster "acme-prod"
+link            link_9e9f4174ea90
+scope           admin (everything except backups, API keys, inviting controllers and other links)
+OBS extra: then without the option: exit 0 after 0.32 s
+OBS extra: links: [{"created_at": 1797986482671, "id": "link_9e9f4174ea90", "last_answer_at": 1797986482698, "name": "acme-prod", "reason": null, "scope": "admin", "state": "connected", "url": "https://platform.test/link"}]
+OBS extra: machines of m5's cluster: [('0000000000000001', '172.31.181.75:7400', 'controller', 'active', 'leader')]
+
+======== firmware as each daemon saw and logged it  [00:41:23Z, 0.89, 1.90, 1.10]
+OBS firmware m1: daemon pid 2090, entries of /sys/class/dmi/id as it sees it: 0; log lines with firmware_cloud: {'no supported cloud': 2}; lines naming 169.254: 0
+2026-12-23T00:39:54.737337+00:00 m1 nca[2090]: 2026-12-23T00:39:54.737312Z  INFO nabedra_container_apps::machine::facts: the firmware names no supported cloud: no instance metadata is read firmware_cloud="none"
+2026-12-23T00:39:54.958521+00:00 m1 nca[2090]: 2026-12-23T00:39:54.958459Z  INFO nabedra_container_apps::machine::facts: the firmware names no supported cloud: no instance metadata is read firmware_cloud="none"
+OBS firmware m2: daemon pid 1672, entries of /sys/class/dmi/id as it sees it: 0; log lines with firmware_cloud: {'no supported cloud': 2}; lines naming 169.254: 0
+2026-12-23T00:39:58.257062+00:00 m2 nca[1672]: 2026-12-23T00:39:58.257013Z  INFO nabedra_container_apps::machine::facts: the firmware names no supported cloud: no instance metadata is read firmware_cloud="none"
+2026-12-23T00:39:58.472754+00:00 m2 nca[1672]: 2026-12-23T00:39:58.472727Z  INFO nabedra_container_apps::machine::facts: the firmware names no supported cloud: no instance metadata is read firmware_cloud="none"
+OBS firmware m3: daemon pid 1669, entries of /sys/class/dmi/id as it sees it: 0; log lines with firmware_cloud: {'no supported cloud': 2}; lines naming 169.254: 0
+2026-12-23T00:39:59.504437+00:00 m3 nca[1669]: 2026-12-23T00:39:59.504392Z  INFO nabedra_container_apps::machine::facts: the firmware names no supported cloud: no instance metadata is read firmware_cloud="none"
+2026-12-23T00:39:59.722897+00:00 m3 nca[1669]: 2026-12-23T00:39:59.722871Z  INFO nabedra_container_apps::machine::facts: the firmware names no supported cloud: no instance metadata is read firmware_cloud="none"
+OBS firmware m4: daemon pid 1661, entries of /sys/class/dmi/id as it sees it: 0; log lines with firmware_cloud: {'no supported cloud': 2}; lines naming 169.254: 0
+2026-12-23T00:41:02.296138+00:00 m4 nca[1661]: 2026-12-23T00:41:02.296108Z  INFO nabedra_container_apps::machine::facts: the firmware names no supported cloud: no instance metadata is read firmware_cloud="none"
+2026-12-23T00:41:02.517549+00:00 m4 nca[1661]: 2026-12-23T00:41:02.517490Z  INFO nabedra_container_apps::machine::facts: the firmware names no supported cloud: no instance metadata is read firmware_cloud="none"
+OBS firmware m5: daemon pid 1730, entries of /sys/class/dmi/id as it sees it: 0; log lines with firmware_cloud: {'no supported cloud': 2}; lines naming 169.254: 0
+2026-12-23T00:41:21.366643+00:00 m5 nca[1730]: 2026-12-23T00:41:21.366606Z  INFO nabedra_container_apps::machine::facts: the firmware names no supported cloud: no instance metadata is read firmware_cloud="none"
+2026-12-23T00:41:21.588157+00:00 m5 nca[1730]: 2026-12-23T00:41:21.588127Z  INFO nabedra_container_apps::machine::facts: the firmware names no supported cloud: no instance metadata is read firmware_cloud="none"
+
+======== (4) probe and captures  [00:41:23Z, 0.89, 1.90, 1.10]
+OBS probe: {"from_ms": 1797986389994, "to_ms": 1797986483697, "targets": {"172.31.181.11:80": {"connected": 0, "refused": 0, "timeout": 47, "other": {}}, "172.31.181.11:443": {"connected": 0, "refused": 0, "timeout": 47, "other": {}}, "172.31.181.11:7400": {"connected": 0, "refused": 0, "timeout": 47, "other": {}}, "172.31.181.12:80": {"connected": 0, "refused": 0, "timeout": 47, "other": {}}, "172.31.181.12:443": {"connected": 0, "refused": 0, "timeout": 47, "other": {}}, "172.31.181.12:7400": {"connected": 0, "refused": 0, "timeout": 47, "other": {}}, "172.31.181.13:80": {"connected": 0, "refused": 0, "timeout": 47, "other": {}}, "172.31.181.13:443": {"connected": 0, "refused": 0, "timeout": 47, "other": {}}, "172.31.181.13:7400": {"connected": 0, "refused": 0, "timeout": 47, "other": {}}, "127.0.0.1:443": {"connected": 94, "refused": 0, "timeout": 0, "other": {}}}}
+OBS flows n1: {
+ "from_inside": {
+  "172.31.181.11 > 198.18.181.10:443": {
+   "syn": 31,
+   "accepted": 30
+  }
+ },
+ "from_outside": {
+  "198.18.181.10 > 172.31.181.11:443": {
+   "syn": 22,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.11:7400": {
+   "syn": 22,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.11:80": {
+   "syn": 22,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.12:80": {
+   "syn": 22,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.13:80": {
+   "syn": 22,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.12:7400": {
+   "syn": 22,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.12:443": {
+   "syn": 22,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.13:7400": {
+   "syn": 22,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.13:443": {
+   "syn": 22,
+   "accepted": 0
+  }
+ },
+ "not_tcp": {},
+ "syn_times_to_platform": {
+  "172.31.181.11": [
+   1797986390.66393,
+   1797986391.549774,
+   1797986392.448786,
+   1797986394.051745,
+   1797986395.266125,
+   1797986395.288869,
+   1797986397.289663,
+   1797986397.293032,
+   1797986397.293327,
+   1797986399.293422,
+   1797986401.295202,
+   1797986403.298281,
+   1797986405.298432,
+   1797986405.301763,
+   1797986405.320193,
+   1797986407.303138,
+   1797986407.306949,
+   1797986407.308813,
+   1797986409.307929,
+   1797986411.308746,
+   1797986413.30993,
+   1797986415.310835,
+   1797986417.312199,
+   1797986419.313191,
+   1797986421.313821,
+   1797986423.315087,
+   1797986425.315846,
+   1797986427.317379,
+   1797986429.318639,
+   1797986431.31946,
+   1797986433.320951
+  ]
+ },
+ "inside_to_other_than_platform": [],
+ "accepted_from_outside": []
+}
+OBS flows n2: {
+ "from_inside": {
+  "172.31.181.11 > 198.18.181.10:443": {
+   "syn": 26,
+   "accepted": 26
+  },
+  "172.31.181.11 > 198.18.181.11:443": {
+   "syn": 25,
+   "accepted": 25
+  },
+  "172.31.181.14 > 198.18.181.10:443": {
+   "syn": 15,
+   "accepted": 15
+  },
+  "172.31.181.15 > 198.18.181.10:443": {
+   "syn": 5,
+   "accepted": 5
+  }
+ },
+ "from_outside": {
+  "198.18.181.10 > 172.31.181.13:7400": {
+   "syn": 24,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.11:7400": {
+   "syn": 24,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.12:7400": {
+   "syn": 24,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.11:443": {
+   "syn": 24,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.11:80": {
+   "syn": 24,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.12:443": {
+   "syn": 24,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.13:443": {
+   "syn": 24,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.13:80": {
+   "syn": 24,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.12:80": {
+   "syn": 24,
+   "accepted": 0
+  }
+ },
+ "not_tcp": {},
+ "syn_times_to_platform": {
+  "172.31.181.11": [
+   1797986437.322554,
+   1797986439.32383,
+   1797986439.607873,
+   1797986439.688789,
+   1797986441.324988,
+   1797986441.328452,
+   1797986441.3293,
+   1797986441.690247,
+   1797986441.693741,
+   1797986441.694607,
+   1797986443.329872,
+   1797986443.694382,
+   1797986445.330349,
+   1797986445.695303,
+   1797986447.33233,
+   1797986447.69789,
+   1797986449.332968,
+   1797986449.697719,
+   1797986451.334407,
+   1797986451.698786,
+   1797986453.336042,
+   1797986453.700194,
+   1797986455.336473,
+   1797986455.70103,
+   1797986457.33771,
+   1797986457.701478,
+   1797986459.338953,
+   1797986459.703262,
+   1797986461.339707,
+   1797986461.705915,
+   1797986463.341102,
+   1797986463.705989,
+   1797986465.341759,
+   1797986465.706561,
+   1797986467.342848,
+   1797986467.707629,
+   1797986469.343833,
+   1797986469.709256,
+   1797986471.345076,
+   1797986471.710444,
+   1797986473.345625,
+   1797986473.712168,
+   1797986475.347286,
+   1797986475.712834,
+   1797986477.347624,
+   1797986477.71411,
+   1797986479.348943,
+   1797986479.714712,
+   1797986481.350341,
+   1797986481.716054,
+   1797986483.352853
+  ],
+  "172.31.181.14": [
+   1797986454.62703,
+   1797986462.824631,
+   1797986463.262075,
+   1797986463.427296,
+   1797986465.427784,
+   1797986465.432038,
+   1797986465.432251,
+   1797986467.433493,
+   1797986469.434719,
+   1797986471.436407,
+   1797986473.437373,
+   1797986475.438614,
+   1797986477.44042,
+   1797986479.441391,
+   1797986481.441793
+  ],
+  "172.31.181.15": [
+   1797986473.214193,
+   1797986473.682358,
+   1797986481.895394,
+   1797986482.668116,
+   1797986482.694833
+  ]
+ },
+ "inside_to_other_than_platform": [],
+ "accepted_from_outside": []
+}
+table inet fix {
+	set platform {
+		type ipv4_addr
+		elements = { 198.18.181.10, 198.18.181.11 }
+	}
+
+	set cut {
+		type ipv4_addr
+	}
+
+	chain forward {
+		type filter hook forward priority filter; policy drop;
+		ip saddr @cut counter packets 0 bytes 0 drop comment "cut"
+		ip daddr @cut counter packets 0 bytes 0 drop comment "cut"
+		ct state established,related accept
+		ip saddr 172.31.181.0/24 ip daddr @platform tcp dport 443 counter packets 106 bytes 6360 accept comment "out to the platform"
+		ip saddr 172.31.181.0/24 counter packets 0 bytes 0 drop comment "blocked from inside"
+		counter packets 427 bytes 25620 drop comment "blocked from outside"
+	}
+}
+
+
+======== (4) after every counted capture: does the capture see a packet to the metadata address?  [00:41:25Z, 0.98, 1.90, 1.10]
+OBS detector: curl on m1 to 169.254.169.254: exit 28
+OBS flows d1: {
+ "from_inside": {
+  "172.31.181.11 > 169.254.169.254:80": {
+   "syn": 1,
+   "accepted": 0
+  },
+  "172.31.181.11 > 198.18.181.10:443": {
+   "syn": 2,
+   "accepted": 2
+  },
+  "172.31.181.14 > 198.18.181.10:443": {
+   "syn": 2,
+   "accepted": 2
+  },
+  "172.31.181.11 > 198.18.181.11:443": {
+   "syn": 2,
+   "accepted": 2
+  },
+  "172.31.181.15 > 198.18.181.10:443": {
+   "syn": 1,
+   "accepted": 1
+  }
+ },
+ "from_outside": {},
+ "not_tcp": {},
+ "syn_times_to_platform": {
+  "172.31.181.11": [
+   1797986485.352543,
+   1797986485.717401,
+   1797986487.354032,
+   1797986487.718895
+  ],
+  "172.31.181.14": [
+   1797986485.444637,
+   1797986487.446543
+  ],
+  "172.31.181.15": [
+   1797986486.696088
+  ]
+ },
+ "inside_to_other_than_platform": [
+  "172.31.181.11 > 169.254.169.254:80"
+ ],
+ "accepted_from_outside": []
+}
+
+======== (5) search for keys and tokens  [00:41:29Z, 0.90, 1.87, 1.09]
+OBS (5) events of the first cluster: 18 ; types {'machine.joined': 3, 'machine.ready': 3, 'app.created': 1, 'pod.scheduled': 3, 'pod.started': 3, 'pod.ready': 3, 'app.ready': 1, 'route.ready': 1}
+OBS (5) secrets searched for: ['web/a.code', 'web/a.key', 'web/a.token', 'web/c.code', 'web/c.key', 'web/c.token', 'web/d.code', 'web/d.key', 'web/d.token', 'web/r.code', 'web/r.token', 'web2/b.code', 'web2/b.key', 'web2/b.token']
+OBS (5) files searched: 99 ; bytes: 16074846
+  db-m1/local.db 151552
+  db-m1/local.db-shm 32768
+  db-m1/local.db-wal 255472
+  db-m1/raft.db 16384
+  db-m1/raft.db-shm 32768
+  db-m1/raft.db-wal 696312
+  db-m1/state.db 921600
+  db-m1/state.db-shm 32768
+  db-m1/state.db-wal 980592
+  db-m1/usage.db 4096
+  db-m1/usage.db-shm 32768
+  db-m1/usage.db-wal 61832
+  db-m2/local.db 151552
+  db-m2/local.db-shm 32768
+  db-m2/local.db-wal 267832
+  db-m2/raft.db 4096
+  db-m2/raft.db-shm 32768
+  db-m2/raft.db-wal 469712
+  db-m2/state.db 4096
+  db-m2/state.db-shm 32768
+  db-m2/state.db-wal 3193032
+  db-m2/usage.db 4096
+  db-m2/usage.db-shm 32768
+  db-m2/usage.db-wal 61832
+  db-m3/local.db 151552
+  db-m3/local.db-shm 32768
+  db-m3/local.db-wal 255472
+  db-m3/raft.db 4096
+  db-m3/raft.db-shm 32768
+  db-m3/raft.db-wal 391432
+  db-m3/state.db 4096
+  db-m3/state.db-shm 32768
+  db-m3/state.db-wal 3193032
+  db-m3/usage.db 4096
+  db-m3/usage.db-shm 32768
+  db-m3/usage.db-wal 61832
+  db-m4/local.db 151552
+  db-m4/local.db-shm 32768
+  db-m4/local.db-wal 98912
+  db-m4/raft.db 16384
+  db-m4/raft.db-shm 32768
+  db-m4/raft.db-wal 210152
+  db-m4/state.db 921600
+  db-m4/state.db-shm 32768
+  db-m4/state.db-wal 238992
+  db-m4/usage.db 4096
+  db-m4/usage.db-shm 32768
+  db-m4/usage.db-wal 37112
+  db-m5/local.db 151552
+  db-m5/local.db-shm 32768
+  db-m5/local.db-wal 103032
+  db-m5/raft.db 16384
+  db-m5/raft.db-shm 32768
+  db-m5/raft.db-wal 243112
+  db-m5/state.db 921600
+  db-m5/state.db-shm 32768
+  db-m5/state.db-wal 238992
+  db-m5/usage.db 4096
+  db-m5/usage.db-shm 32768
+  db-m5/usage.db-wal 37112
+  events-api.json 5117
+  events-cluster-m1.json 6980
+  events-cluster-m2.json 6980
+  events-cluster-m3.json 6980
+  events-cluster-m4.json 914
+  events-cluster-m5.json 914
+  events-daemon-m1.json 1147
+  events-daemon-m2.json 1147
+  events-daemon-m3.json 1147
+  events-daemon-m4.json 1147
+  events-daemon-m5.json 1147
+  journal-all-m1.log 132841
+  journal-all-m2.log 115390
+  journal-all-m3.log 115536
+  journal-all-m4.log 126316
+  journal-all-m5.log 126317
+  journal-nca-m1.log 18981
+  journal-nca-m2.log 4453
+  journal-nca-m3.log 4453
+  journal-nca-m4.log 14278
+  journal-nca-m5.log 14278
+  link-list-after-2-m1.txt 474
+  link-list-after-6-m1.txt 827
+  link-list-after-7-m4.txt 474
+  link-list-before-6-m1.txt 474
+  links-api.json 413
+  setup-01-m1.out 126
+  setup-02-m1.out 124
+  setup-03-m1.out 113
+  setup-04-m1.out 83
+  setup-05-m1.out 1548
+  setup-06-m1.out 200
+  setup-07-m1.out 201
+  setup-08-m4.out 1348
+  setup-09-m4.out 200
+  setup-10-m5.out 113
+  setup-11-m5.out 1507
+  setup-12-m5.out 222
+  setup-13-m5.out 200
+OBS (5) hits: {}
+OBS (5) control, the website's own secret files: secrets found 14 of 14
+OBS (5) control, `platform.test` in the database copies and `link.added` in the journals: {"journal-nca-m1.log": 2, "journal-nca-m2.log": 0, "journal-nca-m3.log": 0, "journal-nca-m4.log": 1, "journal-nca-m5.log": 1, "db-m3/local.db": 0, "db-m3/local.db-shm": 0, "db-m3/local.db-wal": 0, "db-m3/raft.db": 0, "db-m3/raft.db-shm": 0, "db-m3/raft.db-wal": 1, "db-m3/state.db": 0, "db-m3/state.db-shm": 0, "db-m3/state.db-wal": 6, "db-m3/usage.db": 0, "db-m3/usage.db-shm": 0, "db-m3/usage.db-wal": 0, "db-m4/local.db": 0, "db-m4/local.db-shm": 0, "db-m4/local.db-wal": 0, "db-m4/raft.db": 0, "db-m4/raft.db-shm": 0, "db-m4/raft.db-wal": 5, "db-m4/state.db": 0, "db-m4/state.db-shm": 0, "db-m4/state.db-wal": 3, "db-m4/usage.db": 0, "db-m4/usage.db-shm": 0, "db-m4/usage.db-wal": 0, "db-m1/local.db": 0, "db-m1/local.db-shm": 0, "db-m1/local.db-wal": 0, "db-m1/raft.db": 0, "db-m1/raft.db-shm": 0, "db-m1/raft.db-wal": 2, "db-m1/state.db": 0, "db-m1/state.db-shm": 0, "db-m1/state.db-wal": 6, "db-m1/usage.db": 0, "db-m1/usage.db-shm": 0, "db-m1/usage.db-wal": 0, "db-m2/local.db": 0, "db-m2/local.db-shm": 0, "db-m2/local.db-wal": 0, "db-m2/raft.db": 0, "db-m2/raft.db-shm": 0, "db-m2/raft.db-wal": 1, "db-m2/state.db": 0, "db-m2/state.db-shm": 0, "db-m2/state.db-wal": 6, "db-m2/usage.db": 0, "db-m2/usage.db-shm": 0, "db-m2/usage.db-wal": 0, "db-m5/local.db": 0, "db-m5/local.db-shm": 0, "db-m5/local.db-wal": 0, "db-m5/raft.db": 0, "db-m5/raft.db-shm": 0, "db-m5/raft.db-wal": 5, "db-m5/state.db": 0, "db-m5/state.db-shm": 0, "db-m5/state.db-wal": 3, "db-m5/usage.db": 0, "db-m5/usage.db-shm": 0, "db-m5/usage.db-wal": 0}
+OBS secrets in the results that are kept: {}
+
+======== teardown  [00:41:32Z, 0.90, 1.87, 1.09]
+removed every nca-l1-* object; the logs stay in /home/runner/nca127/live-nca-l1
+OBS left with prefix nca-l1-: []
+OBS end: 2026-12-23T00:41:34Z 00:41:34 up 8 min,  0 users,  load average: 0.91, 1.86, 1.09

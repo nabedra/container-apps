@@ -1,0 +1,31 @@
+
+======== beside the pass criteria: one machine with the firmware left visible  [00:42:33Z, 0.61, 1.62, 1.06]
+OBS start: 2026-12-23T00:42:33Z 00:42:33 up 9 min,  0 users,  load average: 0.61, 1.62, 1.06
+OBS binary /home/runner/nca123/rel/nca-0ef21dab d7959744a12e1e9b1a96d2bd09b2d3558ab603686febdb1e05b4a845ad75e946
+OBS visible: machine started: exit 0 Loaded image: caddy:2.11.3
+Loaded image: coredns/coredns:1.13.1
+OBS visible: entries of /sys/class/dmi/id: 25; sys_vendor: Microsoft Corporation
+OBS visible: counters set before nca setup: exit 0 
+OBS visible: nca setup (output not printed or kept): exit 0 after 1.28 s
+table inet l1v {
+	chain out {
+		type filter hook output priority filter - 10; policy accept;
+		ip daddr 169.254.169.254 tcp flags & (syn | ack) == syn counter packets 6 bytes 360 comment "syn"
+		ip daddr 169.254.169.254 counter packets 32 bytes 2450 comment "all sent"
+	}
+
+	chain in {
+		type filter hook input priority filter - 10; policy accept;
+		ip saddr 169.254.169.254 counter packets 18 bytes 10220 comment "answers"
+	}
+}
+OBS visible: log lines with firmware_cloud: 2
+2026-12-23T00:42:40.805760Z  INFO nabedra_container_apps::machine::facts: the firmware names a supported cloud: reading its instance metadata firmware_cloud="azure"
+2026-12-23T00:42:41.040120Z  INFO nabedra_container_apps::machine::facts: the firmware names a supported cloud: reading its instance metadata firmware_cloud="azure"
+OBS visible: nca machine get: exit 0; machines 1; cloud fields: {"cloud": "filled", "zone": "empty", "instance_id": "filled", "instance_type": "filled"}
+OBS visible: afterwards, HTTP status a request from the machine to the metadata address gets (000: none): 400
+
+======== teardown  [00:43:01Z, 0.87, 1.59, 1.06]
+removed every nca-l1v-* object; the logs stay in /home/runner/nca127/live-nca-l1v
+OBS left with prefix nca-l1v-: []
+OBS end: 2026-12-23T00:43:02Z 00:43:02 up 9 min,  0 users,  load average: 0.87, 1.59, 1.06

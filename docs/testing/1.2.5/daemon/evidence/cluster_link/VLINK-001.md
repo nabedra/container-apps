@@ -115,3 +115,104 @@ python3 $C unlinked $B     # prefix nca-l1b, subnet 172.31.191
 python3 $C control ~/nca127/rel/t-l1/nca-control
 python3 $C compare ~/nca127/live-nca-l1b/vl1/listening-unlinked ~/nca127/live-nca-l1/vl1/listening-linked-1
 ```
+
+## Second check
+
+The check of the fix round of PR #651, on 2026-12-23, on GitHub-hosted runners through `record.yml`. The whole check
+once and the control once. No part ran twice; 2 dispatches. The text above is the first check's and is unchanged.
+
+| | |
+|---|---|
+| R1, the check | https://github.com/nabedra/container-apps/actions/runs/51209438568 : (1) to (7), the cluster without a link, the machine with firmware |
+| R2, the control | https://github.com/nabedra/container-apps/actions/runs/51209507963 |
+| Product | `release/1.2.5` at `e1efb1ee`; R1 built `0ef21dab`, which differs only by four files under `docs/`. SHA-256 `d7959744a12e1e9b1a96d2bd09b2d3558ab603686febdb1e05b4a845ad75e946`, `nca 1.2.5 (admin API v3)` |
+| Control | the same source with [control.patch](../../helpers/VLINK-001/second/control.patch), SHA-256 `b914933600284df830c05c1a103b87b3a94f14c17fc13dd9447e1b7235b90fa9` |
+| Runner | Ubuntu 26.04.1, kernel 7.0.0-1024-azure, 4 CPUs, 15983 MiB, Docker 29.4.2, AppArmor profile `wg` enforcing |
+| Runner's firmware | `sys_vendor` and `bios_vendor` `Microsoft Corporation`, `product_name` `Virtual Machine`, `bios_version` `Hyper-V UEFI Release v4.1`, `chassis_asset_tag` the fixed tag of Azure; `board_asset_tag` no instance ID, serial and UUID neither GCP's nor EC2's form; no `/sys/hypervisor/uuid` |
+| Load | R1: check 00:39:20 at 3.50 to 00:41:34 at 0.91; without a link to 00:42:33 at 0.61; firmware machine to 00:43:02 at 0.87. R2: 00:41:21 at 5.23 to 00:42:42 at 2.62. (2) began at 2.29 |
+| Expectations | [second/EXPECTED.md](../../helpers/VLINK-001/second/EXPECTED.md), committed (`0ef21dab`) before the first dispatch |
+| Output | `assets/VLINK-001/second/`: [check.txt](assets/VLINK-001/second/check.txt), [unlinked.txt](assets/VLINK-001/second/unlinked.txt), [control.txt](assets/VLINK-001/second/control.txt), [visible.txt](assets/VLINK-001/second/visible.txt), [runner facts](assets/VLINK-001/second/check-runner.txt), website logs, captures as text, redacted journals |
+
+### Changed for the runner
+
+Scripts copied to `helpers/VLINK-001/second/`: paths one level deeper; the laptop's `clusters` and `quiet` steps
+removed; `runner.sh` added (makes `/mnt/c` for the fixture's free-space check, builds the control). In every machine
+of the check, the cluster without a link and the control, an empty read-only tmpfs hides `/sys/class/dmi/id` before
+`nca` runs. Added: each daemon's firmware log lines, a self-test of the capture for (4d), and the journals, website
+logs and captures kept in the results. No expectation was loosened. `helpers/shared/`, `.github/` and `scripts/` are
+unchanged.
+
+### Conflicts between texts, and the reading checked
+
+The four of the first check stand, with the same readings. For (4d) an attempt counts, also one the firewall drops.
+New, fixed before the run: a runner is a cloud's virtual machine and machine containers see its firmware, while the
+record's machines are on no cloud. So the firmware was hidden from them; `metadata_url` was not set.
+
+### Tester's reading, sentence by sentence (R1 unless said)
+
+| # | Sentence | Observed | What was seen |
+|---|---|---|---|
+| S | 3 clean machines, images present, behind a firewall that drops every connection from outside and lets out only to 443 of the platform | true | no `nca*` unit, `/etc/nca`, `/var/lib/nca`, `/run/nca`, container on m1 to m3; policy drop, one accept rule. The website's behaviour is the shared fixture's |
+| 1a | stopped website: nonzero, names the cause | true | exit 1 after 0.13 s: `the website platform.test did not answer: connect to 198.18.181.10:443: Connection refused (os error 111)` |
+| 1b | certificate for another host | true | exit 1 after 0.13 s: `... tls to 198.18.181.10:443: its certificate is for another host` |
+| 1c | refused token | true | exit 1 after 0.14 s: `invalid: token: was refused by platform.test: it is expired, already used or revoked; get a new one there` |
+| 1d | missing `wg` | true | exit 1 after 0.12 s: `unavailable: the program wg is missing: install the package wireguard-tools` |
+| 1e | afterwards no `nca` unit, data directory, container | true | nothing differs after each of the four; `docker diff` shows only the fixture's `where-wg` file |
+| 2a | `nca setup <token>` alone, no question, exit 0 within 60 s | true | stdin `/dev/null`, exit 0 after 1.60 s |
+| 2b | prints an admin key that works, the website's name, the scope | true | `GET /v3/apps` 200 with it, 401 with one character changed; `acme-prod`; `scope admin (...)` |
+| 2c | within 10 s more `nca link list` shows it connected | true | 0.05 s after `setup` ended |
+| 2d | `GET /v3/info` by the website: 200 with the cluster's ID | true | 200 after 1471 ms, `50708f60-...`, as `setup` printed |
+| 3a | the other two join as controllers | true | 3 active, 3 voters |
+| 3b | an app deployed by the website runs a pod on each of the 3 | true | deploy 200, `ready`; 3 ready pods on machines 1, 2, 3, one running container on each |
+| 4a | 80, 443, 7400 of each machine fail from the platform's host throughout | true | 9 targets, 47 tries each, 00:39:49 to 00:41:23: 0 connected, 47 timeouts each. The probe connected 94 times to the website's own 443. Listening inside: `.11:80`, the three `7400`; `.11:443` refused (HTTP-only route) |
+| 4b | listening sockets as in a cluster of the same build without a link | true | m1, m2, m3: 14, 9, 9 lines, no line only on one side, with one link and with two |
+| 4c | no accepted connection from outside | true | `accepted_from_outside` empty in both captures |
+| 4d | no connection from inside to any address but the platform's | true | `inside_to_other_than_platform` empty in both captures, no UDP or ICMP. The firewall's "blocked from inside" counter: 0 packets over the fixture's whole life. Capture `d1`, afterwards, listed the check's own `curl` to `169.254.169.254:80` |
+| 5a | after the first answer to the cluster's own key, no call carries the token | true | later calls of links a, b, c, d: 59, 28, 16, 4. Three carry a's code, all the check's own (another key, a check call, the bare m5), all 401 |
+| 5b | the same token with another key is refused | true | 401, and 401 as a check call (the fixture website's rule) |
+| 5c | neither key nor token in daemon logs, event stream, plain bytes of `state.db` | true | 0 hits for 14 secrets in 99 files, 16,074,846 bytes; the search found 14 of 14 in the website's own files |
+| 5d | nor the key in the command's output | true | the same search, which holds every `setup` output and `link list` |
+| 6a | a token of a second website adds a second link beside the first | true | exit 0 after 0.32 s; 2 links `connected`, the first unchanged; `GET /v3/info` 200 through each |
+| 6b | cluster ID, machines and pods are the same | true | cluster ID, machines, pods, container IDs and start times equal |
+| 7a | `nca setup` is killed right after the cluster was created | true | `kill -9` on m4 while the website held the second check call: exit 137, cluster there, no link |
+| 7b | the same command again ends with one cluster and one working link | true | exit 0 after 0.32 s; same cluster ID, 1 machine, 1 link `connected`, `GET /v3/info` 200 |
+| C | a build that opens a listening port for the link fails (4) | true | R2: with the link m1 has `tcp 0.0.0.0:7401 nca`, which it had not before; 4b false. From the platform's host it could not be reached (firewall) |
+
+Firmware, in every machine of R1 and R2: the daemon's process saw 0 entries in `/sys/class/dmi/id`, logged twice
+`the firmware names no supported cloud: no instance metadata is read firmware_cloud="none"`, and no line of its
+journal names `169.254`.
+
+### Beside the pass criteria
+
+One more machine in R1 with the firmware left visible (25 entries), on an ordinary Docker network from which the
+metadata address can be reached. `nca setup` without a token, exit 0 after 1.28 s. Its daemon logged twice
+`the firmware names a supported cloud: reading its instance metadata firmware_cloud="azure"`. It asked the metadata
+address: 6 SYN and 32 packets sent, 18 received, in 20 s after setup. `nca machine get`: `cloud`, `instance_id`,
+`instance_type` filled, `zone` empty. No value, journal or database of this machine was printed or kept.
+
+From the specification, once each, on m5:
+
+- "`--advertise` replaces the address": the machine is at `172.31.181.75:7400`.
+- Ctrl-C while `setup` waited for the link (the first check's finding 1): the process ended within 100 ms with exit 1,
+  `interrupted: this machine is in its cluster, and the link may not be there yet; nca setup with the token and no
+  other option finishes it`.
+- "When the command is interrupted later than that, running it again finishes the work" is still false for a command
+  that had an option: with `--advertise` again, exit 1, `conflict: this machine already belongs to cluster ...; to link
+  it, run nca setup with the token and no other option`. Without the option it then finished.
+- The used token on a bare machine: exit 1, refused, nothing left.
+
+### Not covered
+
+- The cluster of the check existed for about 100 s after `setup` (the first check's for 34 minutes, on a busy laptop).
+  A connection or a listener that appears only later was not watched for.
+- A real private machine: the "no cloud" case is a runner with the firmware directory empty, not firmware that names
+  another maker. A cloud other than Azure with the firmware visible.
+- arm64, IPv6 (the capture is IPv4), a cluster reachable from the internet, a website that times out or redirects,
+  `nca setup <token>` on a worker, an interruption before the cluster exists, daemon logs above the default level.
+
+### To run it again
+
+```bash
+gh workflow run record.yml --ref check/VLINK-001-second -f record=VLINK-001 -f ref=check/VLINK-001-second \
+  -f command='bash docs/testing/1.2.5/daemon/helpers/VLINK-001/second/runner.sh check "$RECORD_OUT"'   # or: control
+```
