@@ -21,11 +21,14 @@ Each was fixed before the run it applies to, unless it says otherwise.
 
 | Record | Used | How |
 |---|---|---|
-| VSTART-001 | 2 of 2 | The check was run again on a quiet laptop (1). A fix round aimed at the slow tail, then its check (2) |
+| VSTART-001 | 2 of 2 | The check was run again on a quiet laptop (1). A fix round aimed at the slow tail, then its check (2). On the commit that ships it had no check of its own: its samples were taken during VFAST-001's check |
 | VUPD-001 | 1 of 2 | The first tester was cut off after a complete run that was never written up; the tester that took over ran the check again. Both runs showed every sentence true |
-| VUPD-002, VUPD-003, VUPD-004 | 0 of 2 | |
+| VUPD-002, VUPD-003 | 0 of 2 | |
+| VUPD-004 | 1 of 2 | On the commit that ships, scenario (1) was run once more on a GitHub runner, to diagnose the requests that failed on a busy laptop |
 | VUPD-005 | 2 of 2 | As VUPD-001 (1). The fix of the ingress, then its check (2) |
-| VNET-004 | 0 of 2 | Checked once, on GitHub runners |
+| VNET-004 | 0 of 2 | Checked on GitHub runners |
+
+The check of every record on the commit that ships (`release/1.2.5` at `982a4fc9`, 2026-12-23) is a check of a new commit and used no attempt by itself. What was decided there is in [the readings of 1.2.5](../1.2.5/READINGS.md): VSTART-001's verdict from VFAST-001's run, VUPD-004's scenario (1), and that in VUPD-005 (f) the killed leader led again.
 
 ## VSTART-001 in numbers
 
@@ -34,6 +37,8 @@ Each was fixed before the run it applies to, unless it says otherwise.
 | 1, a compiler running beside it | `7844ffaf` | 0.684 s | 0.968 s | 7 | 3.219 s |
 | 2, quiet | `12af2d56` | 0.676 s | 1.055 s | 16 | 2.975 s |
 | 3, quiet, the fix round's build | `da12b62c`, not merged | 0.797 s | 1.180 s | 71 | 2.893 s |
+| 4, a busy laptop (load 7 to 22), judges nothing | 1.2.5 at `982a4fc9` | 0.713 s | 5.716 s | 74 | 3.935 s |
+| 5, quiet, the commit that ships | 1.2.5 at `982a4fc9` | 0.259 s | 0.308 s | 0 | 2.821 s |
 
 The fix round (branch `start/tail`) removed waits for the disk. It did not bring the bound, and a review found that one of its changes can leave, after a power loss, a snapshot file older than its record. It is not merged. Docker's own time between creating and starting a container is about 0.44 s of each start on these machines.
 

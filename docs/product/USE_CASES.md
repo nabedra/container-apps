@@ -16,7 +16,7 @@ I run my own apps on Linux machines I control.
 - 🟢 If a machine dies, its pods start again on the others. An app with several pods keeps answering meanwhile. [FT-022], [FT-028]
 - 🟢 My app grows and shrinks with demand, between a minimum and a maximum I set. [COR-301]
 - 🟢 My idle app can scale to zero. The first request wakes it and gets a response. [VZERO-001], [VZERO-002]
-- 🟡 My app is ready within 1 second of the deploy when a machine has room and already holds the image. *On 1.2.4, half of the pods were ready within 0.7 s and 95% within 1.1 s.* [VSTART-001]
+- 🟢 My app is ready within 1 second of the deploy when a machine has room and already holds the image. [VSTART-001]
 - 🟡 I point my domain at the cluster once. NCA gets and renews my Let's Encrypt certificate. *Seen once, in an AWS pilot. A renewal has never been observed, nor a domain served by several ingress machines.*
 - 🟢 I can bring my own certificate. I add it once, every matching domain uses it, and I renew it the same way. [VCERT-001], [VCERT-002], [VCERT-003]
 - 🟢 I can use private images and secrets without writing a password in my code. [VIMG-001], [COR-215]
@@ -29,7 +29,7 @@ I run my own apps on Linux machines I control.
 
 I use NCA to host apps for many customers.
 
-- 🟡 I can link a private cluster to my platform and control it from there. *Built in 1.2.5: one token and one command link the cluster, and nothing has to reach it from outside. Six of the seven checks pass. In the seventh, 12 of 2,786 requests to an app timed out on a busy laptop; run again on another machine, none of 2,872 did.* [VLINK-001], [VLINK-002], [VLINK-003], [VLINK-004], [VLINK-005], [VLINK-006], [VLINK-007]
+- 🟢 I can link a private cluster to my platform and control it from there. [VLINK-001], [VLINK-002], [VLINK-003], [VLINK-004], [VLINK-005], [VLINK-006], [VLINK-007]
 - 🟢 I decide which apps can reach each other, even when they share a machine. [VNET-001 of 1.2.0][VNET-001]
 - 🟢 I can cap CPU, memory and pod count per customer across all their apps. [VQUO-001]
 - 🟢 I can bill each customer from signed usage reports. A report sent twice has the same ID, so I never charge twice. [VUSE-001], [VUSE-002]
@@ -43,7 +43,7 @@ I use NCA to host apps for many customers.
 [FT-022]: ../testing/1.2.2-backlog/evidence/FT-022.md
 [FT-028]: ../testing/1.2.2-backlog/evidence/FT-028.md
 [COR-301]: ../testing/daemon/evidence/correctness/COR-301.md
-[VZERO-001]: ../testing/1.2.2/daemon/evidence/sleep_and_wake/VZERO-001.md
+[VZERO-001]: ../testing/1.2.5/daemon/evidence/recheck/VZERO-001.md
 [VZERO-002]: ../testing/1.2.2/daemon/evidence/sleep_and_wake/VZERO-002.md
 [VSTART-001]: ../testing/1.2.4/daemon/evidence/start/VSTART-001.md
 [VUPD-001]: ../testing/1.2.4/daemon/evidence/self_update/VUPD-001.md
@@ -71,8 +71,8 @@ I use NCA to host apps for many customers.
 [VLINK-007]: ../testing/1.2.5/daemon/evidence/performance/VLINK-007.md
 [VNET-001]: ../testing/1.2.0/daemon/evidence/networking/VNET-001.md
 [VQUO-001]: ../testing/1.2.3/daemon/evidence/quota/VQUO-001.md
-[VUSE-001]: ../testing/1.2.3/daemon/evidence/usage_webhook/VUSE-001.md
-[VUSE-002]: ../testing/1.2.3/daemon/evidence/usage_webhook/VUSE-002.md
+[VUSE-001]: ../testing/1.2.5/daemon/evidence/recheck/VUSE-001.md
+[VUSE-002]: ../testing/1.2.5/daemon/evidence/recheck/VUSE-002.md
 [VMS-001]: ../testing/1.2.2/daemon/evidence/machine_scale/VMS-001.md
 [VMS-002]: ../testing/1.2.2/daemon/evidence/machine_scale/VMS-002.md
 [VRUN-004]: ../testing/1.2.0/daemon/evidence/jobs/VRUN-004.md
