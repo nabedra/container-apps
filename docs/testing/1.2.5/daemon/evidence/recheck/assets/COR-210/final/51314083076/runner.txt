@@ -1,0 +1,10 @@
+start 2026-12-23T11:09:59Z  11:09:59 up 12 min,  0 users,  load average: 1.07, 0.92, 0.53
+run https://github.com/nabedra/container-apps/actions/runs/51314083076
+mode inprocess p1,p2,p3,p4e,p4s,four,room,s5
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+kernel 7.0.0-1021-aws x86_64, 4 CPUs, 15700 MiB
+docker 29.4.2
+commit of the checkout 43d2c1dd49e79dbba222d9b4010e168682f67318
+files outside docs/ that differ from 982a4fc91a42772c5fa132d4d274b8cabb553455: 0
+release binary: sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd, 38835608 bytes, nca 1.2.5 (admin API v3)
+in-process harness: status 0 after 1260 s
