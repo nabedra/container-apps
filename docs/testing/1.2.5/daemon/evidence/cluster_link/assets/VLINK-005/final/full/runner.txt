@@ -1,0 +1,9 @@
+mode check, start 2026-12-23T07:47:32Z  07:47:32 up 9 min,  0 users,  load average: 1.35, 1.00, 0.55
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+kernel 7.0.0-1021-aws x86_64, 4 CPUs, 15700 MiB
+docker 29.4.2
+commit of the checkout b96fc423b0a554555c6526bb16eba43951487d7e
+files that differ from 982a4fc91a42772c5fa132d4d274b8cabb553455 outside docs/: (end)
+binary of F built by the workflow: sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd, 38835608 bytes, nca 1.2.5 (admin API v3)
+it is the shipping binary's SHA-256
+end 2026-12-23T08:08:48Z  08:08:48 up 31 min,  0 users,  load average: 1.21, 0.62, 0.52, run.sh exit 0, Docker objects left with prefix nca-l5: 0

@@ -1,0 +1,39 @@
+nca 1.2.5 (admin API v3), binary sha256 6a060be479d656178e7aff61ac0e792b86e84b95ef0cad9d63344a32aa95e747
+limits of the containers on the workers:
+  m4 web/main/0: cpu.max 5000 100000, memory.max 67108864, cpu.weight 2
+  m4 nca-caddy: cpu.max max 100000, memory.max max, cpu.weight 100
+  m4 nca-caddy-dns: cpu.max max 100000, memory.max max, cpu.weight 100
+  m5 web/main/1: cpu.max 5000 100000, memory.max 67108864, cpu.weight 2
+  m5 nca-caddy: cpu.max max 100000, memory.max max, cpu.weight 100
+  m5 nca-caddy-dns: cpu.max max 100000, memory.max max, cpu.weight 100
+pods at the start: [{'id': 'web:0:58', 'machine': 'm4', 'addresses': ['100.64.3.2'], 'ready': True}, {'id': 'web:1:58', 'machine': 'm5', 'addresses': ['100.64.4.2'], 'ready': True}]
+pods at the end: [{'id': 'web:0:58', 'machine': 'm4', 'addresses': ['100.64.3.2'], 'ready': True}, {'id': 'web:1:58', 'machine': 'm5', 'addresses': ['100.64.4.2'], 'ready': True}]
+the watcher of the pod list was started again at None
+
+== scenario (3), from the fault's clock to the end of its observation: 08:00:10.916Z to 08:13:00.047Z (769.1 s)
+  requests 7691, failed 0; steps {}; errors {}
+  latency ms: p50 2.5, p99 4.6, p99.9 6.9, max 25.4; over 500/1000 ms: 0/0; sent late ms max 1.5
+  runner load1 min 0.07, mean 0.42, max 1.45; CPU busy 6.2 %
+  m4 nca-caddy: CPU used 12.774 s, throttled periods 0 of 0, throttled 0.000 s, listen drops +0
+  m4 nca-caddy-dns: CPU used 3.076 s, throttled periods 0 of 0, throttled 0.000 s, listen drops +0
+  m4 web/main/0: CPU used 2.932 s, throttled periods 0 of 4278, throttled 0.000 s, listen drops +0
+  m5 nca-caddy: CPU used 0.259 s, throttled periods 0 of 0, throttled 0.000 s, listen drops +0
+  m5 nca-caddy-dns: CPU used 1.553 s, throttled periods 0 of 0, throttled 0.000 s, listen drops +0
+  m5 web/main/1: CPU used 2.858 s, throttled periods 2 of 4216, throttled 0.044 s, listen drops +0
+  leader as m1 named it (first reading, then each change): ['08:00:11.287Z 0000000000000001']
+  'became leader' / 'leader term ended' lines: 0
+
+== the client's whole run: 07:59:47.255Z to 08:13:22.155Z (814.9 s)
+  requests 8150, failed 0; steps {}; errors {}
+  latency ms: p50 2.6, p99 4.7, p99.9 6.9, max 25.4; over 500/1000 ms: 0/0; sent late ms max 1.5
+  runner load1 min 0.07, mean 0.43, max 1.45; CPU busy 7.1 %
+  m4 nca-caddy: CPU used 13.526 s, throttled periods 0 of 0, throttled 0.000 s, listen drops +0
+  m4 nca-caddy-dns: CPU used 3.266 s, throttled periods 0 of 0, throttled 0.000 s, listen drops +0
+  m4 web/main/0: CPU used 3.105 s, throttled periods 0 of 4534, throttled 0.000 s, listen drops +0
+  m5 nca-caddy: CPU used 0.280 s, throttled periods 0 of 0, throttled 0.000 s, listen drops +0
+  m5 nca-caddy-dns: CPU used 1.642 s, throttled periods 0 of 0, throttled 0.000 s, listen drops +0
+  m5 web/main/1: CPU used 3.020 s, throttled periods 2 of 4447, throttled 0.044 s, listen drops +0
+  leader as m1 named it (first reading, then each change): ['07:59:47.884Z 0000000000000001']
+  'became leader' / 'leader term ended' lines: 0
+
+== failed requests in the client's whole run: 0 of 8150

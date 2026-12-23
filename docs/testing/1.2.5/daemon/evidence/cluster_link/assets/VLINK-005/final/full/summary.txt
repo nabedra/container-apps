@@ -1,0 +1,98 @@
+nca 1.2.5 (admin API v3), binary sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd
+limits of the containers on the workers:
+  m4 web/main/0: cpu.max max 100000, memory.max 67108864, cpu.weight 2
+  m4 nca-caddy: cpu.max max 100000, memory.max max, cpu.weight 100
+  m4 nca-caddy-dns: cpu.max max 100000, memory.max max, cpu.weight 100
+  m5 web/main/1: cpu.max 5000 100000, memory.max 67108864, cpu.weight 2
+  m5 nca-caddy: cpu.max max 100000, memory.max max, cpu.weight 100
+  m5 nca-caddy-dns: cpu.max max 100000, memory.max max, cpu.weight 100
+pods at the start: [{'id': 'web:0:58', 'machine': 'm4', 'addresses': ['100.64.3.2'], 'ready': True}, {'id': 'web:1:58', 'machine': 'm5', 'addresses': ['100.64.4.2'], 'ready': True}]
+pods at the end: [{'id': 'web:0:58', 'machine': 'm4', 'addresses': ['100.64.3.2'], 'ready': True}, {'id': 'web:1:58', 'machine': 'm5', 'addresses': ['100.64.4.2'], 'ready': True}]
+the watcher of the pod list was started again at ['08:07:46.366Z']
+
+== scenario (1), from the fault's clock to the end of its observation: 07:49:07.759Z to 07:50:12.120Z (64.4 s)
+  requests 644, failed 0; steps {}; errors {}
+  latency ms: p50 1.8, p99 5.2, p99.9 7.9, max 7.9; over 500/1000 ms: 0/0; sent late ms max 2.2
+  runner load1 min 0.5, mean 1.28, max 1.8; CPU busy 45.7 %
+  m4 nca-caddy: CPU used 0.662 s, throttled periods 0 of 0, throttled 0.000 s, listen drops +0
+  m4 nca-caddy-dns: CPU used 0.188 s, throttled periods 0 of 0, throttled 0.000 s, listen drops +0
+  m4 web/main/0: CPU used 0.160 s, throttled periods 0 of 249, throttled 0.000 s, listen drops +0
+  m5 nca-caddy: CPU used 0.018 s, throttled periods 0 of 0, throttled 0.000 s, listen drops +0
+  m5 nca-caddy-dns: CPU used 0.084 s, throttled periods 0 of 0, throttled 0.000 s, listen drops +0
+  m5 web/main/1: CPU used 0.150 s, throttled periods 0 of 252, throttled 0.000 s, listen drops +0
+  leader as m1 named it (first reading, then each change): ['07:49:08.334Z 0000000000000001', '07:49:10.356Z None', '07:49:12.377Z 0000000000000001']
+  'became leader' / 'leader term ended' lines: 1
+    m1 2026-12-23T07:49:12.007553+00:00 m1 nca[2693]: 2026-12-23T07:49:12.007363Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=3
+
+== scenario (2), from the fault's clock to the end of its observation: 07:50:27.499Z to 07:51:42.974Z (75.5 s)
+  requests 755, failed 0; steps {}; errors {}
+  latency ms: p50 1.5, p99 5.4, p99.9 8.9, max 8.9; over 500/1000 ms: 0/0; sent late ms max 1.3
+  runner load1 min 1.44, mean 1.70, max 1.95; CPU busy 36.6 %
+  m4 nca-caddy: CPU used 0.693 s, throttled periods 0 of 0, throttled 0.000 s, listen drops +0
+  m4 nca-caddy-dns: CPU used 0.193 s, throttled periods 0 of 0, throttled 0.000 s, listen drops +0
+  m4 web/main/0: CPU used 0.164 s, throttled periods 0 of 269, throttled 0.000 s, listen drops +0
+  m5 nca-caddy: CPU used 0.024 s, throttled periods 0 of 0, throttled 0.000 s, listen drops +0
+  m5 nca-caddy-dns: CPU used 0.096 s, throttled periods 0 of 0, throttled 0.000 s, listen drops +0
+  m5 web/main/1: CPU used 0.154 s, throttled periods 0 of 250, throttled 0.000 s, listen drops +0
+  leader as m1 named it (first reading, then each change): ['07:50:27.557Z 0000000000000001']
+  'became leader' / 'leader term ended' lines: 1
+    m2 2026-12-23T07:50:33.034039+00:00 m2 nca[1656]: 2026-12-23T07:50:33.034017Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=4
+
+== scenario (3), from the fault's clock to the end of its observation: 07:52:02.625Z to 08:02:31.612Z (629.0 s)
+  requests 6289, failed 0; steps {}; errors {}
+  latency ms: p50 1.4, p99 3.9, p99.9 6.4, max 9.0; over 500/1000 ms: 0/0; sent late ms max 1.4
+  runner load1 min 0.05, mean 0.30, max 1.4; CPU busy 4.6 %
+  m4 nca-caddy: CPU used 6.416 s, throttled periods 0 of 0, throttled 0.000 s, listen drops +0
+  m4 nca-caddy-dns: CPU used 1.736 s, throttled periods 0 of 0, throttled 0.000 s, listen drops +0
+  m4 web/main/0: CPU used 1.440 s, throttled periods 0 of 2344, throttled 0.000 s, listen drops +0
+  m5 nca-caddy: CPU used 0.177 s, throttled periods 0 of 0, throttled 0.000 s, listen drops +0
+  m5 nca-caddy-dns: CPU used 0.925 s, throttled periods 0 of 0, throttled 0.000 s, listen drops +0
+  m5 web/main/1: CPU used 1.404 s, throttled periods 0 of 2262, throttled 0.000 s, listen drops +0
+  leader as m1 named it (first reading, then each change): ['07:52:02.994Z 0000000000000002']
+  'became leader' / 'leader term ended' lines: 0
+
+== scenario (4), from the fault's clock to the end of its observation: 08:02:49.370Z to 08:07:25.920Z (276.6 s)
+  requests 2766, failed 0; steps {}; errors {}
+  latency ms: p50 1.4, p99 4.5, p99.9 8.0, max 8.3; over 500/1000 ms: 0/0; sent late ms max 1.8
+  runner load1 min 0.1, mean 0.27, max 0.78; CPU busy 6.6 %
+  m4 nca-caddy: CPU used 2.749 s, throttled periods 0 of 0, throttled 0.000 s, listen drops +0
+  m4 nca-caddy-dns: CPU used 0.750 s, throttled periods 0 of 0, throttled 0.000 s, listen drops +0
+  m4 web/main/0: CPU used 0.632 s, throttled periods 0 of 1036, throttled 0.000 s, listen drops +0
+  m5 nca-caddy: CPU used 0.074 s, throttled periods 0 of 0, throttled 0.000 s, listen drops +0
+  m5 nca-caddy-dns: CPU used 0.400 s, throttled periods 0 of 0, throttled 0.000 s, listen drops +0
+  m5 web/main/1: CPU used 0.614 s, throttled periods 0 of 982, throttled 0.000 s, listen drops +0
+  leader as m1 named it (first reading, then each change): ['08:02:49.864Z 0000000000000002']
+  'became leader' / 'leader term ended' lines: 0
+
+== scenario (5), from the fault's clock to the end of its observation: 08:07:43.348Z to 08:08:21.989Z (38.6 s)
+  requests 386, failed 0; steps {}; errors {}
+  latency ms: p50 1.7, p99 6.7, p99.9 7.5, max 7.5; over 500/1000 ms: 0/0; sent late ms max 1.9
+  runner load1 min 0.59, mean 1.04, max 1.41; CPU busy 36.8 %
+  m4 nca-caddy: CPU used 0.378 s, throttled periods 0 of 0, throttled 0.000 s, listen drops +0
+  m4 nca-caddy-dns: CPU used 0.105 s, throttled periods 0 of 0, throttled 0.000 s, listen drops +0
+  m4 web/main/0: CPU used 0.090 s, throttled periods 0 of 149, throttled 0.000 s, listen drops +0
+  m5 nca-caddy: CPU used 0.012 s, throttled periods 0 of 0, throttled 0.000 s, listen drops +0
+  m5 nca-caddy-dns: CPU used 0.048 s, throttled periods 0 of 0, throttled 0.000 s, listen drops +0
+  m5 web/main/1: CPU used 0.083 s, throttled periods 0 of 128, throttled 0.000 s, listen drops +0
+  leader as m1 named it (first reading, then each change): ['08:07:43.990Z 0000000000000002', '08:07:46.376Z None', '08:07:48.272Z 0000000000000002']
+  'became leader' / 'leader term ended' lines: 1
+    m2 2026-12-23T08:07:48.248900+00:00 m2 nca[253]: 2026-12-23T08:07:48.248883Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=6
+
+== the client's whole run: 07:48:46.313Z to 08:08:28.413Z (1182.1 s)
+  requests 11822, failed 0; steps {}; errors {}
+  latency ms: p50 1.4, p99 5.0, p99.9 7.9, max 9.0; over 500/1000 ms: 0/0; sent late ms max 2.2
+  runner load1 min 0.05, mean 0.51, max 1.95; CPU busy 12.8 %
+  m4 nca-caddy: CPU used 11.994 s, throttled periods 0 of 0, throttled 0.000 s, listen drops +0
+  m4 nca-caddy-dns: CPU used 3.278 s, throttled periods 0 of 0, throttled 0.000 s, listen drops +0
+  m4 web/main/0: CPU used 2.739 s, throttled periods 1 of 4463, throttled 0.000 s, listen drops +0
+  m5 nca-caddy: CPU used 0.336 s, throttled periods 0 of 0, throttled 0.000 s, listen drops +0
+  m5 nca-caddy-dns: CPU used 1.694 s, throttled periods 0 of 0, throttled 0.000 s, listen drops +0
+  m5 web/main/1: CPU used 2.641 s, throttled periods 0 of 4269, throttled 0.000 s, listen drops +0
+  leader as m1 named it (first reading, then each change): ['07:48:47.055Z 0000000000000001', '07:49:10.356Z None', '07:49:12.377Z 0000000000000001', '07:51:43.709Z 0000000000000002', '08:07:46.376Z None', '08:07:48.272Z 0000000000000002']
+  'became leader' / 'leader term ended' lines: 4
+    m1 2026-12-23T07:49:12.007553+00:00 m1 nca[2693]: 2026-12-23T07:49:12.007363Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=3
+    m2 2026-12-23T07:50:33.034039+00:00 m2 nca[1656]: 2026-12-23T07:50:33.034017Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=4
+    m1 2026-12-23T07:51:43.455202+00:00 m1 nca[2693]: 2026-12-23T07:51:43.455212Z  INFO nabedra_container_apps::leader: leader term ended; leader tasks stopped term=3
+    m2 2026-12-23T08:07:48.248900+00:00 m2 nca[253]: 2026-12-23T08:07:48.248883Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=6
+
+== failed requests in the client's whole run: 0 of 11822
