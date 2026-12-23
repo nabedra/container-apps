@@ -37,6 +37,9 @@ if bash "$here/run.sh" "$NCA_BIN_control" "$RECORD_OUT/control"; then echo "the 
 | `machines: N` | N real machines. The check runs on `m1` and reaches the others with `ssh m2 sudo ...`; addresses in `$NCA_MACHINES` |
 | `build: NAME PATCH` | The product built with that patch, as `$NCA_BIN_NAME` |
 
+- The exit code of `aws.sh` is the result. Many `run.sh` scripts end with 0 on a failed check: read their result lines,
+  for the product and for the control, and exit 1 when either is wrong.
+- When a check has comparisons known not to hold, let it end `failed` and compare the list with the earlier run.
 - Use containers as machines, as on the laptop, unless the record is about AWS, a kernel, a disk or a network.
 - A bound in time that a record gives for "the laptop" holds for the reference machine (owner, 2026-12-23).
 - An EBS volume that a check makes is gp3, at most 20 GB, and carries the tag `nca-test=1`. Without the tag AWS

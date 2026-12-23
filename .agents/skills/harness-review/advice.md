@@ -4,15 +4,6 @@ What only the owner can do. [The skill](SKILL.md#advice) gives the format. This 
 
 # Open
 
-## A6. Create the AWS stack and one access key for test machines
-Status: accepted
-Opened: 2026-12-23
-Kind: access
-Drag: 14 of the 37 records of the last round could only run on the laptop, at a median of 2.5 h against 0.8 h on a runner, and the round waited for them.
-Cost: The setup in [AWS checks](../testing/aws.md#setup-once-for-an-account), about ten minutes. A record costs about ten cents an hour on a spot machine and about forty on the reference machine (AWS price lists, 2026-12-23). The stack holds the month's limit.
-Gives: S5. Until then those records stay on the laptop.
-Answer (2026-12-23): the owner set the limit and agreed that bounds in time hold for the reference machine. The key is still to be made.
-
 ## A5. Compact the WSL disk once no run is live
 Status: open
 Opened: 2026-12-21
@@ -22,6 +13,15 @@ Cost: A few minutes with every thread stopped. An agent can do it when asked.
 Gives: Up to 31 GB on `C:`. Meanwhile agents check the free space before they write gigabytes. The other 49 GB under `~/wt` are worktrees and evidence of another project, to be decided there.
 
 # Closed
+
+## A6. Create the AWS stack and one access key for test machines
+Status: done
+Opened: 2026-12-23
+Kind: access
+Drag: 14 of the 37 records of the last round could only run on the laptop, at a median of 2.5 h against 0.8 h on a runner, and the round waited for them.
+Cost: The setup in [AWS checks](../testing/aws.md#setup-once-for-an-account), about ten minutes. A record costs about ten cents an hour on a spot machine and about forty on the reference machine (AWS price lists, 2026-12-23). The stack holds the month's limit.
+Gives: S5. Until then those records stay on the laptop.
+Answer (2026-12-23): the owner set the limit and agreed that bounds in time hold for the reference machine. The stack and a key that can only run test machines were made the same day.
 
 ## A1. Tell the backlog run to send product runs without a timed bound to `record.yml`
 Status: done
