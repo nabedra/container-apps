@@ -190,3 +190,102 @@ gh workflow run record.yml --ref check/VLINK-006-second -f record=VLINK-006 -f r
 ```
 
 Raw results: `assets/VLINK-006/second/`.
+
+## On the commit that ships
+
+2026-12-23. Product: `release/1.2.5` at `982a4fc9`, its library compiled into the harness (test profile, feature
+`integration-faults`, no fault switched on), as the record names an in-process cluster. The second check's scripts,
+none changed; the only difference is `REF=982a4fc91a42772c5fa132d4d274b8cabb553455` in the dispatch command.
+Expectations: `../../helpers/VLINK-006/final/EXPECTED.md`, committed (`43365a02`) before the dispatches. Host:
+GitHub-hosted `ubuntu-latest` runners, 4 CPUs, 16 GB, kernel 7.0.0-1024-azure, rustc 1.94.1. All 10 seeds ran in
+parallel. One run of each; nothing was rerun.
+
+| | Check | Negative control (`second/control.patch`) |
+|---|---|---|
+| Run | [51274467590](https://github.com/nabedra/container-apps/actions/runs/51274467590) | [51274517099](https://github.com/nabedra/container-apps/actions/runs/51274517099) |
+| Harness binary SHA-256 | `e36baabd78e12b64ea870d9dd30e874f7422c7058341f4f13b5e3f33d2094b0a` | `6a9bfd3e3e304343972f98d81753b73db2d45e2a6b02df4d84dce797198b4b15` |
+| Seeds, UTC, load (1, 5, 15 min) start / end | 07:36:37 to 07:40:04, 5.79 4.55 2.54 / 1.37 3.99 2.82 | 07:40:48 to 07:42:53, 5.17 4.59 2.83 / 7.61 5.81 3.50 |
+| Exit | seeds 1 to 10: 0 | seeds 1 to 10: 101 |
+
+Release binary the workflow built in both runs (the harness does not run it): SHA-256
+`93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd`, `nca 1.2.5`, the shipping binary's.
+
+### Tester's reading, against `pass_criteria`
+
+All in run 51274467590 except the last row.
+
+| Sentence | Observed |
+|---|---|
+| 3 controllers, test website over real connections, 10 seeds in parallel | true. Website answers at once in seeds 1 to 5, holds the calls in 6 to 10. No leader change that nobody caused |
+| 200 writes per seed, each given until answered | true. 140 deploys and 60 job runs per seed; 2000 of 2000 answered |
+| 20 cuts per seed at the three points, and the leader stopped once | true. In each seed 7 before the cluster got the requests, 7 between commit and answer (4 answer never arrived, 3 arrived unacknowledged), 6 in the middle of the website's answer. The leader was stopped in 10 of 10 and another node led. In all 10 the 5 changes of that wave were already committed |
+| each request made exactly one change | true, 10 of 10. 1400 history entries and revision +1400 for 1400 deploys, 600 runs for 600 run requests. The same after all 2000 were given once more (no id was carried by more than 3 calls) |
+| every answer matches its change | true. 0 of 2000 do not |
+| each cut point hit at least once | true, 10 of 10 |
+| 20 deploys whose time has passed: `503`, none committed | true. 200 of 200 answered `503`; 0 committed, revision 144 before and after in each seed |
+| the same with the cluster 10 minutes behind | true. 200 of 200; 0 committed, revision unchanged |
+| a deploy with 30 s left is carried out | true, 10 of 10: `200`, one history entry, revision +1 |
+| negative control makes some change twice and fails | true, run 51274517099. See below |
+
+The text each of the 400 expired deploys got, `503`, code `unavailable`:
+
+> the time in which this request could start (`before`) had passed: it was not carried out
+
+None got the "may have passed" text. The specification's "the repeat returns the first result": true. 0 of 2000
+second answers differ from the first; the 4089 answer copies the website received, lost ones included, are equal per
+request. The first write, given again after its `before`, got `200` and its first body in 10 of 10.
+
+### Beside the pass criteria (seed 1 of run 51274467590, once each; seconds after the seed's start at 07:36:37)
+
+| Try | Observed |
+|---|---|
+| Website stopped, a deploy queued with 5 s left, a newer one made directly, website back after 10 s (ended t+138.8) | true: `503` "had passed"; the app keeps the newer value |
+| (a) 5 s left, the website holds the answer 20 s after it wrote `now`, a newer deploy meanwhile (t+160.9) | true: the answer left 16968 ms after `before`; `503` "had passed"; 0 history entries with its value, revision +1 (the newer one), the app has the newer value. 3032 ms were left at `now` |
+| (b) 30 s left, held 20 s (t+182.9) | true: `200`, one history entry, revision +1. The answer left 8094 ms before `before` |
+| (c) as (a), in the answer to the first call of a new leader (t+206.4) | true: the answer left 15001 ms after `before`; `503` (text below); 0 history entries, revision +1, the app has the newer value |
+
+The text of (c):
+
+> the time in which this request could start (`before`) may have passed: it was not carried out. The website's clock is only known to within 22 s here, because its answers take long; give a request more time than that
+
+In each try the website gave the request once, in the held answer, held it 20000 to 20001 ms after `now`, and the
+cluster did not close the call early. In (c) node 2 was stopped (12 ms), node 0 led, no call reached the website
+between the stop and the held one, and that call had `wait` 0 and an empty `running`.
+
+### Negative control (run 51274517099)
+
+`control.patch` applies to `982a4fc9` with line offsets (`patch.log`). Before anything was given again: 10 job runs
+ran twice (seeds 3 to 10) and 30 deploys were answered `"action":"unchanged"` (seeds 1 to 10, carried out again).
+After all were given again: 1990 of 2000 requests had made more than one change (2791 history entries for 1400
+deploys, 1210 runs for 600), and 2000 of 2000 second answers differ. The deploys whose time had passed were refused
+as in the check (that part does not depend on the ID).
+
+### Seen in the logs, no observation affected
+
+- 148 warnings `cannot bind the wake listener; retrying addr=127.0.0.1:2054`: the test nodes share one host and
+  loopback (146 in the second check).
+- 58 errors `openraft ... GetLinearizer ... error: raft stopped`, in seeds 6 and 8 only, written after the harness
+  stopped the leader (node 0) inside its process. The second check's logs have none. The lines do not name the
+  caller; the cause was not looked into.
+
+### Not covered
+
+- The release binary and its build profile (`lto = "fat"`); real Docker, pod network and Caddy (fakes).
+- A shifted clock (the website's was put 10 minutes ahead instead); a suspended machine.
+- A leader stopped before its requests were committed (seeds 2, 4, 6, 8, 10 aimed at it and did not hit it).
+- The cluster's own answer cut while it is sent. Writes other than deploy and job run.
+- Many repeats of one request, a repeat after the receipt expired, all controllers restarted.
+- A website whose clock is **set** forward, with a slow first answer after it (`daemon/src/link/clock.rs:80`, read in
+  the code by the second check, not tried; `daemon/src/link` is unchanged since).
+
+### Run again
+
+```sh
+H=docs/testing/1.2.5/daemon/helpers/VLINK-006/second
+F=982a4fc91a42772c5fa132d4d274b8cabb553455
+gh workflow run record.yml --ref final/VLINK-006 -f record=VLINK-006 -f ref=final/VLINK-006 \
+  -f command="REF=$F bash $H/run.sh \"\$RECORD_OUT\""
+# the control: the same with  "REF=$F bash $H/run.sh \"\$RECORD_OUT\" $H/control.patch"
+```
+
+Raw results: `assets/VLINK-006/final/`.
