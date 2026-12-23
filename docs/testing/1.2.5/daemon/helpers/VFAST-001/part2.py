@@ -164,7 +164,10 @@ class Part2(measure.Run):
             summary["uptime_counted_end"] = measure.uptime()
             self.say(f"counted part ends: {summary['uptime_counted_end']}")
             summary["cluster_after"] = self.snapshot("after")
-            summary["cpu_limits"] = self.cpu_limits()
+            try:
+                summary["cpu_limits"] = self.cpu_limits()
+            except Exception as error:  # the samples above are reported whatever becomes of this
+                summary["cpu_limits"] = {"error": f"{type(error).__name__}: {error}"}
             self.say("cpu limits " + json.dumps(summary["cpu_limits"]))
         finally:
             (self.out / "repetitions.json").write_text(json.dumps(results, indent=1))
