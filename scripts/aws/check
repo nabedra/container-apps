@@ -12,7 +12,9 @@ A record says what it needs in `helpers/<ID>/aws.sh`, the script that runs its c
   # minutes: 90              how long the machine may live (default 60)
   # timed: yes               an 8-CPU machine nobody can take back, the reference for bounds in time
   # machines: 3              a real cluster: `ssh m1` to `ssh m3`, addresses in $NCA_MACHINES; runs on m1
-  # build: control a/b.patch the product with this patch, as $NCA_BIN_control
+  # build: control a/b.patch the product with this patch, as $NCA_BIN_control; several patches go on in order
+  # build: old 573ac3c5      the product of another commit, as $NCA_BIN_old
+  # judged: no               the check only records: its good end is `recorded`, never `passed`
 
 It runs from the root of the commit with $NCA_BIN (the product) and $RECORD_OUT (where results go). A record
 without an aws.sh runs the command of its evidence note, as record.yml does. A commit is built once, on
@@ -152,25 +154,32 @@ class Account:
 class Job:
     def __init__(self, record: str, commit: str, command: str, minutes: int | None) -> None:
         self.record, self.commit, self.command = record, commit, command
-        self.minutes, self.timed, self.count, self.patches = 60, False, 1, {}
+        self.minutes, self.timed, self.count, self.judged = 60, False, 1, True
+        self.builds: dict[str, tuple[str, str]] = {"product": (commit, "")}
         paths = git("ls-tree", "-r", "--name-only", commit, "docs/testing").splitlines()
         mine = sorted((p for p in paths if p.endswith(f"/helpers/{record}/aws.sh")), key=version)
         self.script = "" if command or not mine else mine[-1]
         if self.script:
-            for name, value in re.findall(r"^# (minutes|timed|machines|build): *(.+?) *$", git("show", f"{commit}:{self.script}"), re.M):
+            for name, value in re.findall(r"^# (minutes|timed|machines|judged|build): *(.+?) *$", git("show", f"{commit}:{self.script}"), re.M):
                 if name == "minutes":
                     self.minutes = int(value)
                 elif name == "timed":
                     self.timed = value == "yes"
                 elif name == "machines":
                     self.count = int(value)
+                elif name == "judged":
+                    self.judged = value != "no"
                 else:
-                    build, patch = value.split()
-                    if not re.fullmatch(r"[a-z0-9_]+", build) or build == "product":
-                        raise Stop(f"{self.script}: a build needs a name of its own in small letters, not {build!r}")
-                    if patch not in paths:
-                        raise Stop(f"{self.script}: {patch} is not in {commit[:8]}")
-                    self.patches[build] = patch
+                    build, *what = value.split()
+                    if not re.fullmatch(r"[a-z0-9_]+", build) or build in self.builds or not what:
+                        raise Stop(f"{self.script}: a build needs a name of its own in small letters and a patch or commit: {value!r}")
+                    if len(what) == 1 and re.fullmatch(r"[0-9a-f]{7,40}", what[0]):
+                        self.builds[build] = (git("rev-parse", f"{what[0]}^{{commit}}"), "")
+                        continue
+                    for patch in what:
+                        if patch not in paths:
+                            raise Stop(f"{self.script}: {patch} is not in {commit[:8]}")
+                    self.builds[build] = (commit, " ".join(what))
         self.minutes = minutes or self.minutes
         self.binaries: dict[str, str] = {}
         self.entry = self.state = self.why = ""
@@ -192,9 +201,9 @@ def version(path: str) -> list[int]:
 
 
 def binary_key(commit: str, patch: str) -> str:
-    """The same daemon, toolchain and patch give the same binary, whatever else a commit changes."""
+    """The same daemon, toolchain and patches give the same binary, whatever else a commit changes."""
     parts = [git("rev-parse", f"{commit}:daemon")[:16], git("rev-parse", f"{commit}:rust-toolchain.toml")[:8]]
-    return "-".join(parts + [hashlib.sha256(git("show", f"{commit}:{patch}").encode()).hexdigest()[:16] if patch else "plain"])
+    return "-".join(parts + [hashlib.sha256("\n".join(git("show", f"{commit}:{p}") for p in patch.split()).encode()).hexdigest()[:16] if patch else "plain"])
 
 
 def build(account: Account, commit: str, patch: str, workflow_ref: str) -> str:
@@ -208,7 +217,7 @@ def build(account: Account, commit: str, patch: str, workflow_ref: str) -> str:
     call("gh", "workflow", "run", "record.yml", "-R", REPOSITORY, "--ref", workflow_ref, "-f", "record=BUILD-1",
          "-f", f"ref={commit}", "-f", f"patch={patch}", "-f", f"build_only={mark}")
     run = None
-    deadline = now() + 1800
+    deadline = now() + 3600  # the queue for a runner is shared with every other run
     while now() < deadline:
         time.sleep(POLL)
         if not run:
@@ -220,7 +229,7 @@ def build(account: Account, commit: str, patch: str, workflow_ref: str) -> str:
         if state["status"] == "completed":
             break
     else:
-        raise Stop(f"no build of {commit[:8]} within 30 minutes")
+        raise Stop(f"no build of {commit[:8]} within an hour")
     if state["conclusion"] != "success":
         raise Stop(f"the build of {commit[:8]}{' with ' + patch if patch else ''} failed: {state['url']}")
     with tempfile.TemporaryDirectory() as folder:
@@ -365,11 +374,11 @@ def run(args) -> int:
         raise Stop(f"this run could cost ${worst:.2f} and the month is at ${spent:.2f} of ${account.limit:.0f}: nothing started")
     say(f"{len(jobs)} records on {commit[:8]}; the month is at ${spent:.2f} of ${account.limit:.0f}, this run adds ${worst:.2f} at most")
 
-    wanted = sorted({(commit, patch) for job in jobs for patch in ["", *job.patches.values()]})
+    wanted = sorted({build for job in jobs for build in job.builds.values()})
     with ThreadPoolExecutor(8) as pool:
         places = dict(zip(wanted, pool.map(lambda w: build(account, *w, args.workflow_ref), wanted)))
     for job in jobs:
-        job.binaries = {"product": places[commit, ""]} | {name: places[commit, patch] for name, patch in job.patches.items()}
+        job.binaries = {name: places[build] for name, build in job.builds.items()}
 
     name = f"{dt.datetime.now(dt.timezone.utc):%m%d-%H%M%S}-{os.getpid()}"
     out = Path(args.out or Path(tempfile.gettempdir()) / "nca-checks" / name).resolve()
@@ -393,7 +402,7 @@ def run(args) -> int:
     for job in jobs:
         print(f"{job.record:10} {job.state:8} {(job.ended - job.began) / 60 if job.began else 0:4.0f} min  ${job.cost() if job.began else 0:.2f}  {job.why}")
     print(f"results: {out}")
-    return 0 if all(job.state == "passed" for job in jobs) else 1
+    return 0 if all(job.state in ("passed", "recorded") for job in jobs) else 1
 
 
 def watch(account: Account, name: str, jobs: list[Job], image: str, out: Path) -> None:
@@ -419,6 +428,8 @@ def watch(account: Account, name: str, jobs: list[Job], image: str, out: Path) -
                 result = json.loads((out / job.record / "done.json").read_text())
                 account.end([i for i in job.ids if i in alive])
                 job.state, job.why = result["result"], result["why"]
+                if job.state == "passed" and not job.judged:
+                    job.state, job.why = "recorded", "ran to its end; compare the results with EXPECTED.md"
             elif gone and job.spot and job.ended - job.began < 60 * job.minutes - 60:
                 say(f"{job.record}: AWS took the spot machine back; once more on demand")
                 account.end([i for i in job.ids if i in alive])

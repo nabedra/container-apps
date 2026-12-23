@@ -13,7 +13,7 @@
 # Without `command`, the command is derived from the indented block of the last Rerun section of
 # docs/testing/1.2.2-backlog/evidence/<record>.md (scripts/run/command.py says how). A given command runs
 # with `bash -e` from the root of the ref's checkout, with RECORD_OUT set to the directory to write to.
-# `patch` names a patch file of the ref (a mutant control, say): the binary is built with it. A binary is kept
+# `patch` names patch files of the ref (a mutant control, say), put on in order: the binary is built with them. A binary is kept
 # for later runs with the same daemon/, toolchain and patch. `build_only` stops after the build and leaves the
 # binary as the artifact `nca`; scripts/aws/check uses it, and the value is its mark in the run's name.
 # The job fails when the command exits non-zero or the check wrote a "<step> exit <n>" line with n other
@@ -39,7 +39,7 @@ on:
         default: ''
         type: string
       patch:
-        description: Patch file of the ref to build the product with (empty for the product as it is)
+        description: Patch files of the ref to build the product with, separated by spaces (empty for the product as it is)
         required: false
         default: ''
         type: string
@@ -82,8 +82,9 @@ jobs:
           cd product
           key=$(git rev-parse HEAD:daemon | cut -c1-16)-$(git rev-parse HEAD:rust-toolchain.toml | cut -c1-8)
           if [ -n "$PATCH" ]; then
-            git apply --index "$PATCH"
-            key=$key-$(sha256sum "$PATCH" | cut -c1-12)
+            read -ra patches <<<"$PATCH"
+            cat "${patches[@]}" | git apply --index
+            key=$key-$(cat "${patches[@]}" | sha256sum | cut -c1-12)
           fi
           printf 'key=%s\n' "$key" >> "$GITHUB_OUTPUT"
       - name: Resolve the command
