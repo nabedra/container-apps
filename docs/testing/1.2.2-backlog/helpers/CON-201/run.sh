@@ -2,6 +2,8 @@
 # CON-201 on five Docker machines of this host (three voters, then two standbys). Makes its cluster and removes it.
 # Usage: bash run.sh OUT_DIR              the product run (all steps)
 #        bash run.sh OUT_DIR control      the negative control on a cluster of its own
+#        bash run.sh OUT_DIR live         the live part alone on three machines, then the token that begins with '-'
+#        WINDOWS="0-2 5-15" bash run.sh OUT_DIR calibrate    harness work: a short live part for each SDK delay window
 #        STEPS="up a grow b summary down" bash run.sh OUT_DIR     a part of the product run
 #        CHUNK=1-7 STEPS=b bash run.sh OUT_DIR                    the seeds of part B in pieces
 #        STEPS="up a grow ram b summary down" bash run.sh OUT_DIR  part B with the machines' state in RAM
@@ -11,8 +13,9 @@ set -uo pipefail
 OUT=$(mkdir -p "${1:?usage: run.sh OUT_DIR [control]}" && cd "$1" && pwd)
 MODE=${2:-product}
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-export LIVE_PREFIX=${LIVE_PREFIX:-nca-bl-con201} LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.252} LIVE_CLONE=${LIVE_CLONE:-t3}
-export NCA_BIN=${NCA_BIN:-$HOME/nca123/rel/nca-dffcb3e0} PYTHONDONTWRITEBYTECODE=1 FLEET_SIZE=5
+export LIVE_PREFIX=${LIVE_PREFIX:-nca-bl-con201} LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.252} LIVE_CLONE=${LIVE_CLONE:-t5}
+export NCA_BIN=${NCA_BIN:-$(cat ~/nca123/rel/CURRENT)} PYTHONDONTWRITEBYTECODE=1 FLEET_SIZE=5
+case $MODE in live | calibrate) FLEET_SIZE=3 ;; esac
 export LIVE_WORK=${LIVE_WORK:-$HOME/nca123/live-$LIVE_PREFIX}
 
 env_of() {
@@ -65,6 +68,22 @@ if [ "$MODE" = control ]; then
     step up fleet_up || { step down fleet_down; exit 2; }
     step control python3 "$HERE/check.py" control "$OUT"
     rc=$?
+    step down fleet_down
+    exit "$rc"
+fi
+
+if [ "$MODE" = live ] || [ "$MODE" = calibrate ]; then
+    step up fleet_up || { step down fleet_down; exit 2; }
+    echo "lines 'wg could not configure' on m1: $(docker exec "$LIVE_PREFIX-m1" journalctl -u nca --no-pager | grep -c 'wg could not configure')" | tee -a "$OUT/env.txt"
+    rc=0
+    if [ "$MODE" = live ]; then
+        step live python3 "$HERE/check.py" live "$OUT" || rc=1
+    else
+        for w in ${WINDOWS:?}; do
+            LIVE_SDK_DELAY_MS=$w LIVE_ROUNDS=${CAL_ROUNDS:-20} step "live-$w" python3 "$HERE/check.py" live "$OUT/w$w" || rc=1
+        done
+    fi
+    step token python3 "$HERE/review-token.py" || rc=1
     step down fleet_down
     exit "$rc"
 fi
