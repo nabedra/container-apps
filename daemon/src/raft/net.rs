@@ -46,6 +46,16 @@ const MAX_DIALS_PER_PEER: usize = 2;
 const DIAL_WAIT: Duration = Duration::from_millis(5);
 /// An idle connection older than this is closed rather than reused.
 const IDLE_FOR: Duration = Duration::from_secs(60);
+/// How long a peer's kernel may stay silent, on a dial or on an open connection, before the
+/// connection counts as lost: its host lost power or its network, and no reset will come. A
+/// call that waits for an answer (a view long poll, a forwarded write) then fails and its
+/// caller turns to another controller, instead of waiting out its own timeout. A busy or
+/// stopped process does not count, its kernel still acknowledges, and Raft's own timers do not
+/// depend on this. As long as one failure-detection period (`scheduler::liveness`).
+const SILENT_PEER: Duration = Duration::from_secs(5);
+/// When an open connection without traffic is probed first, and how often after that.
+const PROBE_IDLE: Duration = Duration::from_secs(2);
+const PROBE_EVERY: Duration = Duration::from_secs(1);
 /// Largest answer read back (Raft answers are small; a machine's full view is the largest).
 const MAX_ANSWER: usize = crate::api::client::MAX_BODY;
 
@@ -379,10 +389,13 @@ impl Pool {
     }
 
     async fn connect(&self, addr: SocketAddr) -> crate::Result<Sender> {
-        let tcp = crate::api::client::connect_tcp(self.bind, addr)
+        let dial = crate::api::client::connect_tcp(self.bind, addr);
+        let tcp = tokio::time::timeout(SILENT_PEER, dial)
             .await
+            .unwrap_or_else(|_| Err(std::io::ErrorKind::TimedOut.into()))
             .map_err(|e| crate::Error::unavailable(format!("connecting to {addr}: {e}")))?;
         let _ = tcp.set_nodelay(true);
+        crate::api::http::bound_silent_peer(&tcp, PROBE_IDLE, PROBE_EVERY, SILENT_PEER);
         let name =
             rustls::pki_types::ServerName::try_from(crate::auth::PEER_SERVER_NAME.to_string())
                 .map_err(|_| crate::Error::internal("bad peer server name"))?;
