@@ -611,7 +611,8 @@ pub struct DeployArgs {
     pub dry_run: bool,
     #[arg(long)]
     pub refresh_images: bool,
-    #[arg(long)]
+    /// The token a preview printed. It is base64url, so it can begin with `-`.
+    #[arg(long, allow_hyphen_values = true)]
     pub review_token: Option<String>,
     #[arg(long)]
     pub adopt: Vec<String>,
