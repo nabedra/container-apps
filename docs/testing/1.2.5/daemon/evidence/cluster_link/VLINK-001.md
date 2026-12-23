@@ -216,3 +216,100 @@ From the specification, once each, on m5:
 gh workflow run record.yml --ref check/VLINK-001-second -f record=VLINK-001 -f ref=check/VLINK-001-second \
   -f command='bash docs/testing/1.2.5/daemon/helpers/VLINK-001/second/runner.sh check "$RECORD_OUT"'   # or: control
 ```
+
+## On the commit that ships
+
+The final round, 2026-12-23, on GitHub-hosted runners through `record.yml`. The whole check once and the control
+once, in two dispatches. No part ran twice. It is a check of a new commit and uses no attempt. The text above is the
+earlier checks' and is unchanged.
+
+| | |
+|---|---|
+| R1, the check | https://github.com/nabedra/container-apps/actions/runs/51274604094 : (1) to (7), the 16-minute watch, the cluster without a link, the machine with firmware |
+| R2, the control | https://github.com/nabedra/container-apps/actions/runs/51274665788 |
+| Product | `release/1.2.5` at `982a4fc9`; both runs built `59b8ef3e`, which differs only by four files under `docs/`. 38,835,608 bytes, SHA-256 `93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd`, the shipping binary's; `nca 1.2.5 (admin API v3)` |
+| Control | the same source with [control.patch](../../helpers/VLINK-001/final/control.patch), the second check's byte for byte (applies with an offset of 17 lines), SHA-256 `92c92739ed615701bae298df4fc5c649038db8269bf2718808b6ee8de7bc2b96` |
+| Runner | Ubuntu 26.04.1, kernel 7.0.0-1024-azure, 4 CPUs, 15982 MiB, Docker 29.4.2, AppArmor profile `wg` enforcing; firmware as in the second check (Azure) |
+| Load | R1: check 07:29:56 at 1.06 to 07:46:47 at 0.37; without a link to 07:47:44 at 0.76; firmware machine to 07:48:14 at 0.62. (2) began at 1.73. R2: 07:39:31 at 1.28 to 07:40:53 at 0.98 |
+| Expectations | [final/EXPECTED.md](../../helpers/VLINK-001/final/EXPECTED.md), committed (`59b8ef3e`) before the first dispatch |
+| Output | `assets/VLINK-001/final/`: [check.txt](assets/VLINK-001/final/check.txt), [unlinked.txt](assets/VLINK-001/final/unlinked.txt), [control.txt](assets/VLINK-001/final/control.txt), [visible.txt](assets/VLINK-001/final/visible.txt), [runner facts](assets/VLINK-001/final/check-runner.txt), website logs, captures as text, redacted journals |
+
+### Changed from the second check
+
+Scripts copied to `helpers/VLINK-001/final/`: the product commit and the expected SHA-256 in `runner.sh`. Added, all
+on top of the second check's readings: the cluster, the probe and the capture stay up until 16 minutes after the
+`nca setup` of (2) (the second check's lived about 100 s); during that time m1 to m3's listening sockets and m1's
+link states are read every 30 s; at the end a third socket snapshot, `GET /v3/info` through both links and (5a) for
+all four links; around each failing setup of (1), a hash of `/etc/docker/daemon.json`. No expectation, bound or
+count was loosened. `helpers/shared/`, `.github/` and `scripts/` are unchanged.
+
+### Conflicts between texts, and the reading checked
+
+Those of the first and second checks, with the same readings; [READINGS.md](../../../READINGS.md) holds the two for
+(4) and (4d). `daemon/src/link`, `cli/setup.rs` and `cli/join.rs` do not differ between the second check's commit and
+this one, and no new conflict came up.
+
+### Tester's reading, sentence by sentence (R1 unless said)
+
+| # | Sentence | Observed | What was seen |
+|---|---|---|---|
+| S | 3 clean machines, images present, behind a firewall that drops every connection from outside and lets out only to 443 of the platform | true | no `nca*` unit, `/etc/nca`, `/var/lib/nca`, `/run/nca`, container on m1 to m3; policy drop, one accept rule. The website's behaviour is the shared fixture's. The machines also hold `wg`, `nft`, `ip` |
+| 1a | stopped website: nonzero, names the cause | true | exit 1 after 0.12 s: `the website platform.test did not answer: connect to 198.18.181.10:443: Connection refused (os error 111)` |
+| 1b | certificate for another host | true | exit 1 after 0.11 s: `... tls to 198.18.181.10:443: its certificate is for another host` |
+| 1c | refused token | true | exit 1 after 0.11 s: `invalid: token: was refused by platform.test: it is expired, already used or revoked; get a new one there` |
+| 1d | missing `wg` | true | exit 1 after 0.10 s: `unavailable: the program wg is missing: install the package wireguard-tools` |
+| 1e | afterwards no `nca` unit, data directory, container | true | nothing differs after each of the four; `docker diff` shows only the fixture's `where-wg` file; `daemon.json` unchanged |
+| 2a | `nca setup <token>` alone, no question, exit 0 within 60 s | true | stdin `/dev/null`, exit 0 after 1.51 s |
+| 2b | prints an admin key that works, the website's name, the scope | true | `GET /v3/apps` 200 with it, 401 with one character changed; `acme-prod`; `scope admin (...)` |
+| 2c | within 10 s more `nca link list` shows it connected | true | 0.05 s after `setup` ended |
+| 2d | `GET /v3/info` by the website: 200 with the cluster's ID | true | 200 after 1624 ms, `454e6ec5-...`, as `setup` printed |
+| 3a | the other two join as controllers | true | 3 active, 3 voters |
+| 3b | an app deployed by the website runs a pod on each of the 3 | true | deploy 200, `ready`; 3 ready pods on machines 1, 2, 3, one running container on each |
+| 4a | 80, 443, 7400 of each machine fail from the platform's host throughout | true | 9 targets, 485 tries each over 970 s, 965 s of them after the setup of (2): 0 connected, 485 timeouts each. The probe connected 970 times to the website's own 443. Listening inside, at the start and at the end: `.11:80`, the three `7400`; `.11:443` refused (HTTP-only route) |
+| 4b | listening sockets as in a cluster of the same build without a link | true | m1, m2, m3: 14, 9, 9 lines, no line only on one side, with one link, with two, and 16 minutes after setup. 29 samples 30 s apart, from 117 s to 960 s after setup: none differs from the first |
+| 4c | no accepted connection from outside | true | `accepted_from_outside` empty in both captures (180 and 4095 SYN from outside, 0 accepted) |
+| 4d | no connection from inside to any address but the platform's | true | every SYN from inside went to the platform's two addresses on 443 (m1, m4, m5); no UDP or ICMP. Second capture stopped 966 s after setup. The firewall's "blocked from inside" counter: 0 packets over the fixture's whole life, which also covers the 3 s between the two captures. Capture `d1`, afterwards, listed the check's own `curl` to `169.254.169.254:80` |
+| 5a | after the first answer to the cluster's own key, no call carries the token | true | later calls of links a, b, c, d at the end: 494, 465, 450, 438. Three carry a's code, all the check's own (another key and a check call from the runner, the bare m5), all 401. b, c, d: none |
+| 5b | the same token with another key is refused | true | 401, and 401 as a check call (the fixture website's rule) |
+| 5c | neither key nor token in daemon logs, event stream, plain bytes of `state.db` | true | 0 hits for 14 secrets in 100 files, 23,145,946 bytes; the search found 14 of 14 in the website's own files. After 16 minutes the link rows are still in `state.db-wal` (`platform.test` 31 to 36 times per machine) and not in `state.db` itself; both were searched |
+| 5d | nor the key in the command's output | true | the same search, which holds every `setup` output and `link list` |
+| 6a | a token of a second website adds a second link beside the first | true | exit 0 after 0.32 s; 2 links `connected`, the first unchanged; `GET /v3/info` 200 through each |
+| 6b | cluster ID, machines and pods are the same | true | cluster ID, machines, pods, container IDs and start times equal |
+| 7a | `nca setup` is killed right after the cluster was created | true | `kill -9` on m4 while the website held the second check call: exit 137, cluster there, no link |
+| 7b | the same command again ends with one cluster and one working link | true | exit 0 after 0.45 s; same cluster ID, 1 machine, 1 link `connected`, `GET /v3/info` 200 |
+| C | a build that opens a listening port for the link fails (4) | true | R2: with the link m1 has `tcp 0.0.0.0:7401 nca`, which it had not before; 4b false. From the platform's host it could not be reached (12 timeouts, firewall) |
+
+Firmware, in every machine of R1 and R2 except the one below: the daemon's process saw 0 entries in
+`/sys/class/dmi/id`, logged `the firmware names no supported cloud` twice, and no line of its journal names `169.254`.
+
+Over the 16 minutes: both links of m1 `connected` in all 29 samples; at the end `GET /v3/info` 200 through each.
+Link a's 498 calls all came from m1, at most 2.0 s apart. The daemons' journals have no `WARN` or `ERROR` line.
+
+### Beside the pass criteria
+
+- Machine with the firmware left visible (25 entries): as in the second check. `firmware_cloud="azure"`, 6 SYN and 32
+  packets to the metadata address, 18 received; `cloud`, `instance_id`, `instance_type` filled, `zone` empty.
+- "`--advertise` replaces the address": the machine is at `172.31.181.75:7400`.
+- Ctrl-C while `setup` waited for the link: ended within 100 ms, exit 1, `interrupted: this machine is in its
+  cluster, and the link may not be there yet; nca setup with the token and no other option finishes it`.
+- "When the command is interrupted later than that, running it again finishes the work" is still false for a command
+  that had an option, as in both earlier checks: with `--advertise` again, exit 1, `conflict: this machine already
+  belongs to cluster ...` (`daemon/src/cli/setup.rs:351`). Without the option it then finished.
+- The used token on a bare machine: exit 1, refused, nothing left.
+
+### Not covered
+
+- The watch ended 16 minutes after setup. Sockets were sampled every 30 s, so a listener open for less could be
+  missed; the probe tried ports 80, 443 and 7400 only. The cluster without a link was snapshot young, not after 16
+  minutes.
+- A real private machine (the "no cloud" case is a runner with the firmware directory empty), a cloud other than
+  Azure, arm64, IPv6 (the capture is IPv4), a cluster reachable from the internet, a website that times out or
+  redirects, `nca setup <token>` on a worker, an interruption before the cluster exists, daemon logs above the
+  default level.
+
+### To run it again
+
+```bash
+gh workflow run record.yml --ref final/VLINK-001 -f record=VLINK-001 -f ref=final/VLINK-001 \
+  -f command='bash docs/testing/1.2.5/daemon/helpers/VLINK-001/final/runner.sh check "$RECORD_OUT"'   # or: control
+```
