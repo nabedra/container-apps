@@ -51,11 +51,16 @@ so their deployments are not declared failed.
 | creds | `gate.py`, port 5001, asks a login; the secret holds a wrong password | the secret is set right after 300 s |
 | exit | `sh -c` that exits 1 until a server serves `go` | the file is made after 150 s |
 
-A direct deploy with a wrong login is refused by the product, as its documentation says, so the machine's
-retry cannot be reached that way. Where the direct deploy is refused, the check records the refusal, commits
-the app while the login is right with `requires` a machine label that no machine has (nothing is placed, so
-no machine pulls), makes the cause, and labels `m3`. The attempts count from that call. The same is done for
-the registry error only if its direct deploy is refused too.
+The check deploys directly while the cause is present. The documentation says a wrong login is refused
+there; in the shake-out (uncounted) the direct deploy of a digest reference with a wrong login was accepted,
+and so was the one under the registry error, so both take the direct way. Should a direct deploy be refused,
+the check records the refusal, commits the app while the registry is well with `requires` a machine label
+that no machine has (nothing is placed, so no machine pulls), makes the cause, and labels `m3`; the attempts
+count from that call.
+
+The shake-out was the same check with the causes lasting 60 s (pulls) and 45 s (exit). No tolerance was set
+or changed from what it showed. It showed the first restart after an exit at once (0.07 s), which X2 and X3
+judge as written above.
 
 For the exit, one step is added that the earlier round did not have: after Ready the file is removed and the
 container killed once, so a second transition into `failed` exists. Expected: exactly two `pod.failed`
