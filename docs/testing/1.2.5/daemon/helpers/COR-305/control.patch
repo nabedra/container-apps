@@ -1,0 +1,34 @@
+diff --git a/daemon/src/machine/facts.rs b/daemon/src/machine/facts.rs
+index 3d965fef..34d53b2e 100644
+--- a/daemon/src/machine/facts.rs
++++ b/daemon/src/machine/facts.rs
+@@ -702,24 +702,15 @@ pub async fn cloud_metadata(url: &str) -> Cloud {
+         );
+         return Cloud::default();
+     };
+-    // AWS IMDSv2: a session token first.
+-    match request(
+-        &base,
+-        "PUT",
+-        "/latest/api/token",
+-        &[("X-aws-ec2-metadata-token-ttl-seconds", "60")],
+-    )
+-    .await
+-    {
++    // COR-305 NEGATIVE CONTROL: AWS IMDSv1 only, no session token.
++    match request(&base, "GET", "/latest/meta-data/instance-id", &[]).await {
+         Err(Miss::Unreachable) => return Cloud::default(),
+         Ok(a) if a.status == 200 && clean(&a.body).is_some() => {
+-            let token = a.body.trim().to_string();
+-            let h = [("X-aws-ec2-metadata-token", token.as_str())];
+             return Cloud {
+                 cloud: Some("aws".into()),
+-                zone: get_text(&base, "/latest/meta-data/placement/availability-zone", &h).await,
+-                instance_id: get_text(&base, "/latest/meta-data/instance-id", &h).await,
+-                instance_type: get_text(&base, "/latest/meta-data/instance-type", &h).await,
++                zone: get_text(&base, "/latest/meta-data/placement/availability-zone", &[]).await,
++                instance_id: clean(&a.body),
++                instance_type: get_text(&base, "/latest/meta-data/instance-type", &[]).await,
+             };
+         }
+         _ => {}
