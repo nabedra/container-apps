@@ -170,8 +170,9 @@ async fn get(c: &Client, path: &str) -> Result<Value> {
 }
 
 /// A write with a fresh `Idempotency-Key` plus `extra` headers. An `unknown_outcome` is sent
-/// again with the same key (the daemon answers a repeat with the original response), but not to
-/// a daemon that restarted since: the machine's own routes (`/v3/local/...`) keep no keys.
+/// again with the same key (the daemon answers a repeat with the original response). Only the
+/// first attempt waits for a restarting daemon, so that wait never sends a write twice: the
+/// machine's own routes (`/v3/local/...`) keep no keys.
 async fn write(
     c: &Client,
     method: &str,
