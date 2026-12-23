@@ -67,9 +67,35 @@ stored copy lacks the unchanged ones even before the fill; on the full disk the 
 half-way. After the restart the cached view then fails its digest: CHECK "RESTART the view cursor in memory right after the
 start equals the cursor stored in local.db before the restart" is false (cursor null) and CHECK "VIEW no 'cached view
 unreadable' or digest-mismatch line" is false (count >= 1). The product passes both.
+
+THIRD RUN (round of 2026-12-23, on c73230df; PR #721 "Start the daemon on a full disk" and "Judge the containers of a
+pass by the view the pass plans from"). Changes against the second attempt, all made before the counted run:
+  9. RESTART: the one restart is `systemctl stop nca`, 2 s with the filler taking every freed byte, `systemctl start nca`
+     (was: `systemctl restart nca`, too fast for the filler to take the -shm file the last close deletes). New CHECK: at
+     the start 0 bytes are free and local.db-shm is gone. The 40 s window is counted from the start command.
+ 10. STATUS: from before the start command a loop inside m4 asks `nca status` about every 20 ms, so that the first answer
+     of the new daemon can show the cached view before a voter's answer. The cursor CHECK takes that first answer; its
+     expectation is unchanged.
+ 11. New CHECK: containers started while the disk was full were running when the daemon was stopped (else the restart
+     sentence is not exercised).
+ 12. EXIT is stricter: a `die` is accepted only within 60 s after a change that ends containers of that app, and never
+     between the stop of the daemon and 40 s after its start (was: any time after the app's first such change, which let
+     a die of c-plain at the restart pass as part of the earlier rollout).
+ 13. New CHECK "VIEW the cached view is readable after the restart": the copy taken after it is whole and the daemon
+     logged no unreadable or digest-mismatch line.
+ 14. STARTS: retry gaps are taken from the daemon's own timestamp in each line, not from journald's receive time. The
+     bounds are unchanged.
+ 15. A `nca status` that fails after the fill is recorded and no longer stops the script (the control's daemon may not
+     answer).
+ 16. FT017_SHAKE=1 shortens the hold and the schedule, for a harness shake-out only.
+Negative control of this run: control-no-journal.patch opens local.db with `journal_mode = OFF`, so every store of the
+view rewrites its pages in place with nothing to roll back to. Before the fill its copy must be whole; on the full disk
+it must lose the view: CHECK "VIEW every copy ... passes integrity_check" or "VIEW the cached view is readable after the
+restart" is false. The product passes both.
 """
 
 import collections
+import datetime
 import gzip
 import hashlib
 import json
@@ -94,8 +120,9 @@ W, OTHER = "m4", "m5"
 WID, OID = "0000000000000004", "0000000000000005"
 WC = live.container(W)
 PROBE = "bash -c 'printf x > /var/lib/nca/ft017.probe' 2>&1; echo rc=$?; rm -f /var/lib/nca/ft017.probe"
-HOLD = 600.0            # seconds from the first sample at 0 bytes free
-RESTART_AT = 270.0      # seconds after T0
+SHAKE = os.environ.get("FT017_SHAKE") == "1"
+HOLD = 170.0 if SHAKE else 600.0            # seconds from the first sample at 0 bytes free
+RESTART_AT = 85.0 if SHAKE else 270.0       # seconds after T0
 HEAL_BOUND = 180.0
 HEAL_DISK_BOUND = 330.0
 fails = []
@@ -128,6 +155,13 @@ def local_status(machine=W):
     return json.loads(live.mx(machine, "nca", "--json", "status", timeout=30))["local"]
 
 
+def status_or_error(machine=W):
+    try:
+        return local_status(machine)
+    except Exception as e:
+        return {"error": str(e)[:160]}
+
+
 def cursor_w():
     try:
         return local_status(W).get("view_cursor")
@@ -158,7 +192,7 @@ def app(app_id, scale=1, requires=None, env=None, volumes=None):
 
 PIN = {"churn": "on", "extra": "1"}          # only m4 has both labels (extra=1 is set by change 12)
 DISK_APPS = {"c-eph", "c-eph2", "c-loc", "c-loc2", "c-sec", "c-sec2"}   # pods that need /var/lib/nca (volumes, sealed secrets)
-REMOVING = {"c-gone": 7, "c-plain": 8, "c-eph": 11, "c-sec": 17, "c-plain3": 18}       # app -> number of the first change that ends its containers
+ENDING = [("c-gone", 7), ("c-plain", 8), ("c-plain", 9), ("c-eph", 11), ("c-sec", 17), ("c-plain3", 18)]   # (app, change that ends its containers)
 
 
 def keepers():
@@ -442,6 +476,8 @@ def make_changes(c, watcher):
 
 # at which second after T0 each change is applied; the restart sits between 10 and 11
 def schedule():
+    if SHAKE:
+        return [5 + 8 * i for i in range(10)] + [105 + 6 * i for i in range(10)]
     return [20 + 25 * i for i in range(10)] + [310 + 25 * i for i in range(10)]
 
 
@@ -521,7 +557,8 @@ def main():
     changes = make_changes(c, watcher)
     times = schedule()
     change_log = []
-    extra = [(60, "db", "1-early"), (150, "db", "2-mid"), (RESTART_AT, "restart", None), (450, "db", "3-late")]
+    early, mid_, late_ = (15, 50, 135) if SHAKE else (60, 150, 450)
+    extra = [(early, "db", "1-early"), (mid_, "db", "2-mid"), (RESTART_AT, "restart", None), (late_, "db", "3-late")]
     queue = sorted([(t_, "change", i) for i, t_ in enumerate(times)] + [(t_, k_, a_) for t_, k_, a_ in extra], key=lambda x: x[0])
     restart_info = {}
     for t_, kind, arg in queue:
@@ -563,7 +600,7 @@ def main():
     # ---- end of the hold: everything read while still full
     probe_end = sh_w(PROBE, check=False).strip()
     db_end = db_copy("4-end-of-hold")
-    ls_end = local_status(W)
+    ls_end = status_or_error(W)
     snap_end = docker_snapshot()
     pods_end = {}
     for a in sorted(watcher.apps):
@@ -613,19 +650,35 @@ def main():
 
 
 def do_restart(c):
-    """One `systemctl restart nca` on m4 on the full disk. Returns what was read before and after."""
+    """One restart of the daemon on m4 on the full disk, the hard way: stop, 2 s in which the filler takes every freed
+    byte, start. Returns what was read before and after."""
     info = {}
     info["pre_db"] = db_copy("p-before-restart")
-    info["pre_status_m4"] = local_status(W)
-    info["pre_status_m5"] = local_status(OTHER)
+    info["pre_status_m4"] = status_or_error(W)
+    info["pre_status_m5"] = status_or_error(OTHER)
     info["pre_snapshot"] = docker_snapshot()
     info["pid_before"] = sh_w("systemctl show nca -p MainPID --value").strip()
     info["free_before"] = df_m4()
+    poller = ("rm -f /tmp/ft017-status.tsv /tmp/ft017-stop-status; : >/tmp/ft017-status.tsv; "
+              "end=$(($(date +%s)+40)); while [ $(date +%s) -lt $end ] && [ ! -e /tmp/ft017-stop-status ]; do "
+              "r=$(nca --json status 2>/dev/null) && echo \"$(date +%s.%N) $(echo \"$r\" | tr -d '\\n')\" >>/tmp/ft017-status.tsv; "
+              "sleep 0.02; done")
+    t_stop = time.time()
+    info["restart_at_rel"] = round(t_stop - T0, 1)
+    out = subprocess.run(["docker", "exec", WC, "systemctl", "stop", "nca"], capture_output=True, text=True, timeout=180)
+    info["stop_rc"] = out.returncode
+    info["stopped_after_s"] = round(time.time() - t_stop, 1)
+    time.sleep(2)
+    info["before_start"] = sh_w("systemctl is-active nca; df -B1 --output=avail /var/lib/nca | tail -n 1; "
+                                "ls -l /var/lib/nca/local.db* 2>&1", check=False).strip().splitlines()
+    subprocess.run(["docker", "exec", "-d", WC, "sh", "-c", poller], check=True)
+    time.sleep(0.5)
     t = time.time()
-    info["restart_at_rel"] = round(t - T0, 1)
-    out = subprocess.run(["docker", "exec", WC, "systemctl", "restart", "nca"], capture_output=True, text=True, timeout=180)
+    info["start_at_rel"] = round(t - T0, 1)
+    out = subprocess.run(["docker", "exec", WC, "systemctl", "start", "nca"], capture_output=True, text=True, timeout=180)
     info["systemctl_rc"] = out.returncode
     info["systemctl_stderr"] = out.stderr.strip()[:300]
+    info["start_returned_after_s"] = round(time.time() - t, 1)
     first_status = None
     status_trace = []
     while time.time() - t < 120:
@@ -637,22 +690,32 @@ def do_restart(c):
         except Exception as e:
             status_trace.append((round(time.time() - t, 1), f"error: {str(e)[:60]}"))
             time.sleep(0.5)
-    info["first_status"] = first_status
     info["answers_after_s"] = None if first_status is None else status_trace[-1][0]
     info["status_trace"] = status_trace[:8]
     info["pid_after"] = sh_w("systemctl show nca -p MainPID --value", check=False).strip()
     info["active"] = sh_w("systemctl is-active nca", check=False).strip()
     time.sleep(10)
+    seen = []
+    for line in sh_w("touch /tmp/ft017-stop-status; cat /tmp/ft017-status.tsv", check=False).splitlines():
+        stamp, _, body = line.partition(" ")
+        try:
+            local = json.loads(body)["local"]
+            seen.append((round(float(stamp) - t, 3), local.get("view_cursor"), local.get("view_age_ms")))
+        except (ValueError, KeyError):
+            pass
+    info["poller_answers"] = len(seen)
+    info["poller_first"] = seen[:6]
+    info["poller_cursors_in_order"] = [k for k, _ in collections.OrderedDict((x[1], None) for x in seen).items()][:8]
+    if seen:
+        info["first_status"] = {"view_cursor": seen[0][1], "view_age_ms": seen[0][2], "after_start_s": seen[0][0], "from": "poller"}
+    else:
+        info["first_status"] = first_status
     info["post_snapshot"] = docker_snapshot()
-    info["status_10s_after"] = None
-    try:
-        info["status_10s_after"] = local_status(W)
-    except Exception as e:
-        info["status_10s_after"] = {"error": str(e)[:100]}
+    info["status_10s_after"] = status_or_error(W)
     info["post_db"] = db_copy("q-after-restart")
     info["free_after"] = df_m4()
-    jl = sh_w(f"journalctl -u nca --no-pager -o short-unix --since @{int(t) - 1} | head -n 60", check=False, timeout=60)
-    info["journal_first_lines"] = [l[:240] for l in jl.splitlines()[:40]]
+    jl = sh_w(f"journalctl -u nca --no-pager -o short-unix --since @{int(t_stop) - 1} | grep -v 'request.refused' | head -n 80", check=False, timeout=60)
+    info["journal_first_lines"] = [l[:240] for l in jl.splitlines()[:60]]
     observe("RESTART", **{k: v for k, v in info.items() if k not in ("pre_snapshot", "post_snapshot")})
     return info
 
@@ -788,14 +851,19 @@ def judge(c, locals_):
 
     # EXIT: a die of a keeper fails; a die of another container only for an app a change removed or replaced, and not before it
     change_at = {r["n"]: r["at_rel"] for r in L["change_log"]}
+    ri = L["restart_info"]
+    stop_rel = ri.get("restart_at_rel", RESTART_AT)
+    start_rel = ri.get("start_at_rel", stop_rel)
     during = [e for e in events if T0 <= e["t"] <= t_end + 1]
     deaths = [e for e in during if e["action"] == "die"]
     acts = collections.Counter(e["action"] for e in during)
 
     def explained(e):
         app_ = e["alloc"].split("/")[0]
-        n = REMOVING.get(app_)
-        return n is not None and n in change_at and (e["t"] - T0) >= change_at[n] - 1
+        at = e["t"] - T0
+        if stop_rel - 1 <= at <= start_rel + 40:
+            return False
+        return any(a == app_ and n in change_at and change_at[n] - 1 <= at <= change_at[n] + 60 for a, n in ENDING)
     unexplained = [e for e in deaths if not explained(e)]
     check("EXIT no container exits except those a change removed or replaced (no keeper, nothing after a local write failed)", not unexplained,
           die_unexplained=[(round(e["t"] - T0, 1), e["alloc"], e["exit"]) for e in unexplained][:20],
@@ -824,13 +892,12 @@ def judge(c, locals_):
           first_again=again[:1], first_failing=failing[:2])
 
     # RESTART
-    ri = L["restart_info"]
     pre, post = ri.get("pre_snapshot", {}), ri.get("post_snapshot", {})
     before_running = {i: (v["alloc"], v["started_at"]) for i, v in pre.items() if v["state"] == "running"}
     moved = {i[:12]: (before_running[i], None if i not in post else (post[i]["alloc"], post[i]["started_at"], post[i]["state"])) for i in before_running
              if i not in post or post[i]["started_at"] != before_running[i][1] or post[i]["state"] != "running"}
-    t_restart = T0 + ri.get("restart_at_rel", 0)
-    win = [e for e in events if t_restart - 1 <= e["t"] <= t_restart + 40]
+    t_restart = T0 + stop_rel
+    win = [e for e in events if t_restart - 1 <= e["t"] <= T0 + start_rel + 40]
     creates = [(round(e["t"] - T0, 1), e["alloc"]) for e in win if e["action"] == "create"]
     touched = [(round(e["t"] - T0, 1), e["action"], e["alloc"]) for e in win if e["id"] in before_running and e["action"] in ("create", "die", "kill", "stop", "destroy")]
     from_unstored = sorted(a for i, (a, _) in before_running.items() if i not in L["snap0"])
@@ -845,6 +912,18 @@ def judge(c, locals_):
             m5_cursor_at_restart=ri.get("pre_status_m5", {}).get("view_cursor"), age_right_after_ms=first.get("view_age_ms"))
     observe("RESTART_REMOVED_APP", app="c-gone (removed by change 7 at T0+%s s, restart at T0+%s s)" % (change_at.get(7), ri.get("restart_at_rel")),
             events=removed_events, creates_in_window=[x for x in creates if x[1].startswith("c-gone/")])
+    before_start = ri.get("before_start", [])
+    hard = [l for l in L["journal"].splitlines() if "keeping the index of this database in memory" in l]
+    check("RESTART at the start command 0 bytes are free and local.db-shm is gone (the hard case)",
+          len(before_start) >= 2 and before_start[1].strip() == "0" and any("local.db-shm" in l and "No such file" in l for l in before_start),
+          before_start=before_start, kept_in_memory_lines=[l[-200:] for l in hard][:4], stopped_after_s=ri.get("stopped_after_s"), start_at_rel=start_rel)
+    check("RESTART containers started while the disk was full were running when the daemon was stopped",
+          len(from_unstored) >= 1, count=len(from_unstored), allocs=from_unstored, running_before=len(before_running))
+    post_db = ri.get("post_db", {})
+    check("VIEW the cached view is readable after the restart: the copy taken after it is whole, no unreadable or digest-mismatch line",
+          bool(post_db.get("ok")) and js["cached_view_unreadable"] == 0, ok=post_db.get("ok"), cursor=post_db.get("cursor"),
+          integrity=post_db.get("integrity"), view_rows=post_db.get("view_rows"), endpoint_rows=post_db.get("endpoint_rows"),
+          error=post_db.get("error"), unreadable_lines=js["cached_view_unreadable"])
     check("RESTART the daemon answers within 120 s with a new main PID", ri.get("answers_after_s") is not None and ri.get("pid_after") not in ("", "0", ri.get("pid_before")),
           answers_after_s=ri.get("answers_after_s"), pid_before=ri.get("pid_before"), pid_after=ri.get("pid_after"), active=ri.get("active"), systemctl_rc=ri.get("systemctl_rc"))
     check("RESTART the view cursor in memory right after the start equals the cursor stored in local.db before the restart",
@@ -901,6 +980,9 @@ def judge(c, locals_):
     fails_by = collections.defaultdict(list)
     for t_, msg in jl:
         if "start failed:" in msg:
+            own = re.match(r"^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d+)Z", msg)
+            if own:
+                t_ = datetime.datetime.fromisoformat(own.group(1)[:26]).replace(tzinfo=datetime.timezone.utc).timestamp()
             mi = re.search(r"instance=\"?([^\s\"]+)", msg)
             mg = re.search(r"generation=(\d+)", msg)
             fails_by[(mi.group(1) if mi else "?", mg.group(1) if mg else "?")].append(t_)
