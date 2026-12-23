@@ -1,0 +1,2 @@
+{"result": "stopped", "reason": "machine 0000000000000002 could not be updated: nca 1.2.6 did not start: it exited 3 times, the last time with status 1; nca 1.2.5 was put back", "wall": 1798027387.1}
+wait exit 3

@@ -1,0 +1,17 @@
+BUILD-START 11:52:40  11:52:40 up 3 days, 12:36,  2 users,  load average: 2.94, 1.53, 1.76
+C: 43 GB free
+Checking patch daemon/release-keys/release-2026-12.pub.pem...
+Checking patch daemon/src/update/machine.rs...
+Hunk #1 succeeded at 394 (offset 3 lines).
+Applied patch daemon/release-keys/release-2026-12.pub.pem cleanly.
+Applied patch daemon/src/update/machine.rs cleanly.
+ daemon/release-keys/release-2026-12.pub.pem | 2 +-
+ daemon/src/update/machine.rs                | 7 +++----
+ 2 files changed, 4 insertions(+), 5 deletions(-)
+FAST=1: thin LTO, 16 codegen units (not the shipping profile)
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+   Compiling nabedra-container-apps v1.2.5 (/home/dev/nca127/mut/daemon)
+    Finished `release` profile [optimized] target(s) in 4m 09s
+cda40a87a24422ad981b304557248ee84f1028373eadce11d810f17ec25cb217  /home/dev/nca127/rel/f-u4/A-noguard
+nca 1.2.5 (admin API v3)
+BUILD-END exit 0 12:34:41  12:34:41 up 3 days, 13:18,  2 users,  load average: 22.35, 14.21, 11.12

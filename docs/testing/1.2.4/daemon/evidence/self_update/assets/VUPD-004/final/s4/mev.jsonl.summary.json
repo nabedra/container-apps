@@ -1,0 +1,126 @@
+{
+ "finished_wall": 1798029616.668,
+ "client": "timeline",
+ "endpoints": [
+  "https://172.31.204.11:7400",
+  "https://172.31.204.12:7400",
+  "https://172.31.204.13:7400"
+ ],
+ "started_wall": 1798028851.352,
+ "polls": 154,
+ "poll_errors": 0,
+ "events": [
+  [
+   "machine.joined",
+   "0000000000000001",
+   1798028835.588
+  ],
+  [
+   "machine.ready",
+   "0000000000000001",
+   1798028835.588
+  ],
+  [
+   "machine.joined",
+   "0000000000000002",
+   1798028838.143
+  ],
+  [
+   "machine.ready",
+   "0000000000000002",
+   1798028838.143
+  ],
+  [
+   "machine.joined",
+   "0000000000000003",
+   1798028840.084
+  ],
+  [
+   "machine.ready",
+   "0000000000000003",
+   1798028840.084
+  ],
+  [
+   "machine.joined",
+   "0000000000000004",
+   1798028842.439
+  ],
+  [
+   "machine.ready",
+   "0000000000000004",
+   1798028842.439
+  ],
+  [
+   "machine.joined",
+   "0000000000000005",
+   1798028844.447
+  ],
+  [
+   "machine.ready",
+   "0000000000000005",
+   1798028844.447
+  ],
+  [
+   "machine.idle",
+   "0000000000000005",
+   1798029147.102
+  ],
+  [
+   "machine.idle",
+   "0000000000000004",
+   1798029152.102
+  ]
+ ],
+ "last_status": {
+  "version": "1.2.5",
+  "target": "1.2.6",
+  "state": "stopped",
+  "reason": "machine 0000000000000004 could not be updated: cannot write /usr/local/bin/.nca.new: Read-only file system (os error 30)",
+  "automatic": false,
+  "source": "https://172.31.204.40:8443",
+  "last_check": {
+   "at": 1798029362.341,
+   "result": "update",
+   "version": "1.2.6",
+   "message": "nca 1.2.6 is a newer release; the cluster moves to it"
+  },
+  "next_check": null,
+  "machines": [
+   {
+    "machine_id": "0000000000000001",
+    "role": "controller",
+    "version": "1.2.6",
+    "state": "updated",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000002",
+    "role": "controller",
+    "version": "1.2.6",
+    "state": "updated",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000003",
+    "role": "controller",
+    "version": "1.2.6",
+    "state": "updated",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000004",
+    "role": "worker",
+    "version": "1.2.5",
+    "state": "failed",
+    "reason": "cannot write /usr/local/bin/.nca.new: Read-only file system (os error 30)"
+   },
+   {
+    "machine_id": "0000000000000005",
+    "role": "worker",
+    "version": "1.2.5",
+    "state": "waiting",
+    "reason": null
+   }
+  ]
+ }
+}

@@ -1,0 +1,18 @@
+RUN-START 12:40:40  12:40:40 up 3 days, 13:24,  2 users,  load average: 2.92, 6.41, 8.55
+275239824e00e61b0a220e61a41791c7e9b4bd726f8b0c27077a338f8131c9dc  /home/dev/nca127/rel/f-u4/dies
+4c470e8c8274c760bb0dc82d256c3d6cdf063b1a52d2a63e0e5f92e7b4668011  /home/dev/nca127/rel/f-u4/hangs
+== releases done
+cda40a87a24422ad981b304557248ee84f1028373eadce11d810f17ec25cb217  /home/dev/nca127/rel/f-u4/A-noguard
+1798029640.912 C: 43 GB free (load 2.92 6.41 8.55)
+1798029640.995 clusters up before mine: 2 (load 2.92 6.41 8.55)
+1798029641.309 up (load 2.92 6.41 8.55)
+1798029714.267 leader m1, followers m2 m3, failing m2 (0000000000000002) (load 3.51 5.84 8.18)
+1798029717.708 pod-address client target: 100.64.2.2:8080 web:2:56 m3 (load 3.51 5.84 8.18)
+1798029719.856 clients started; deploy endpoint https://172.31.204.11:7400 (m1) (load 3.47 5.79 8.15)
+1798029774.515 start (load 3.39 5.39 7.88)
+{"wall": 1798029775.233, "call": "start", "update": {"version": "1.2.5", "target": "1.2.6", "state": "updating", "reason": null, "automatic": false, "source": "https://172.31.204.40:8443", "last_check": {"at": 1798029775.337, "result": "update", "version": "1.2.6", "message": "nca 1.2.6 is a newer release; the cluster moves to it"}, "next_check": null, "machines": [{"machine_id": "0000000000000001", "role": "controller", "version": "1.2.5", "state": "waiting", "reason": null}, {"machine_id": "0000000000000002", "role": "controller", "version": "1.2.5", "state": "waiting", "reason": null}, {"ma
+1798030024.525 observation at 250.0 s after start (load 2.00 3.62 6.57)
+1798030048.326 end (load 2.69 3.69 6.53)
+removed every nca-u4-* object; outputs stay in /home/dev/nca127/live-nca-u4
+== control done
+RUN-END 12:47:30  12:47:30 up 3 days, 13:30,  2 users,  load average: 2.87, 3.71, 6.52

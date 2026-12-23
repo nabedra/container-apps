@@ -1,0 +1,15 @@
+1798027654.317 C: 42 GB free (load 10.67 12.39 9.29)
+1798027654.433 clusters up before mine: 3 (load 10.67 12.39 9.29)
+1798027654.441 up (load 10.67 12.39 9.29)
+ 12:07:34 up 3 days, 12:50,  2 users,  load average: 10.67, 12.39, 9.29
+nca-u1-source nca-u1-registry nca-u1-client nca-u1-m5 nca-u1-m4 nca-u1-m3 nca-u1-m2 nca-u1-m1 nca-l3-m4 nca-u5-source nca-l3-m3 nca-l3-m2 nca-u5-registry nca-u5-client nca-l3-m1 nca-l3-registry nca-u5-m4 nca-l3-client nca-l3-web nca-l3-fw nca-u5-m3 nca-u5-m2 nca-u5-m1 buildx_buildkit_nabedra-meter-arm-verify0 
+3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc  /home/dev/nca127/live-nca-u4/nca
+1798027749.707 leader m1, followers m2 m3, failing m2 (0000000000000002) (load 11.13 12.84 9.81)
+1798027753.637 pod-address client target: 100.64.2.2:8080 web:2:58 m3 (load 11.60 12.91 9.84)
+1798027755.249 clients started; deploy endpoint https://172.31.204.11:7400 (m1) (load 11.60 12.91 9.84)
+ 12:10:10 up 3 days, 12:53,  2 users,  load average: 6.59, 11.26, 9.45
+1798027810.102 start (load 6.59 11.26 9.45)
+1798027935.656 wait first done (load 6.27 9.35 8.96)
+1798028055.955 observation at 245.0 s after start (load 5.63 8.25 8.61)
+1798028078.587 end (load 6.94 8.35 8.63)
+ 12:14:38 up 3 days, 12:58,  2 users,  load average: 6.94, 8.35, 8.63

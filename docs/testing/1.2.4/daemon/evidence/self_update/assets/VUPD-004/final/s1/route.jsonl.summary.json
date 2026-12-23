@@ -1,0 +1,19 @@
+{
+ "finished_wall": 1798027640.245,
+ "client": "requests",
+ "url": "http://172.31.204.11/",
+ "host": "web.test",
+ "rate": 20,
+ "started_wall": 1798027040.12,
+ "sent": 12003,
+ "ok": 11997,
+ "failed": 6,
+ "failures": {
+  "TimeoutError": 6
+ },
+ "max_ms": 2004.0,
+ "first_failure_wall": 1798027353.428,
+ "last_failure_wall": 1798027354.428,
+ "p99_ms": 114.7,
+ "longest_gap_between_successes_s": 0.161
+}

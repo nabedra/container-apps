@@ -1,0 +1,20 @@
+######## s1
+  route: 12003 sent, 6 failed; 1-minute load 6.75 to 24.26; compile processes seen in 110 of 111 samples; clusters up 5 to 8
+  pod: 11992 sent, 18 failed; 1-minute load 6.75 to 24.26; compile processes seen in 110 of 111 samples; clusters up 5 to 8
+  deploy: 120 sent, 0 failed; 1-minute load 6.75 to 24.26; compile processes seen in 110 of 111 samples; clusters up 5 to 8
+######## s2
+  route: 6250 sent, 0 failed; 1-minute load 4.38 to 11.60; compile processes seen in 62 of 62 samples; clusters up 4 to 7
+  pod: 6242 sent, 0 failed; 1-minute load 4.38 to 11.60; compile processes seen in 62 of 62 samples; clusters up 4 to 7
+  deploy: 63 sent, 0 failed; 1-minute load 4.38 to 11.60; compile processes seen in 61 of 61 samples; clusters up 4 to 7
+######## s3
+  route: 11228 sent, 0 failed; 1-minute load 4.79 to 15.79; compile processes seen in 109 of 110 samples; clusters up 3 to 6
+  pod: 11220 sent, 0 failed; 1-minute load 4.79 to 15.79; compile processes seen in 109 of 110 samples; clusters up 3 to 6
+  deploy: 113 sent, 0 failed; 1-minute load 4.79 to 15.79; compile processes seen in 109 of 110 samples; clusters up 3 to 6
+######## s4
+  route: 15298 sent, 0 failed; 1-minute load 2.61 to 22.35; compile processes seen in 147 of 147 samples; clusters up 2 to 4
+  pod: 15292 sent, 0 failed; 1-minute load 2.61 to 22.35; compile processes seen in 147 of 147 samples; clusters up 2 to 4
+  deploy: 153 sent, 0 failed; 1-minute load 2.61 to 22.35; compile processes seen in 146 of 146 samples; clusters up 2 to 4
+######## control
+  route: 6327 sent, 0 failed; 1-minute load 1.79 to 3.98; compile processes seen in 64 of 64 samples; clusters up 2 to 5
+  pod: 6319 sent, 0 failed; 1-minute load 1.79 to 3.98; compile processes seen in 64 of 64 samples; clusters up 2 to 5
+  deploy: 64 sent, 0 failed; 1-minute load 1.79 to 3.98; compile processes seen in 64 of 64 samples; clusters up 2 to 5
