@@ -46,5 +46,6 @@ In the `control` job the `nf_tables` item of `nca setup` was never taken away: i
 cluster and four other items on the same runner, and the module was still in use (`rmmod`: in use by `nft_ct`,
 `nft_compat`, `nft_reject_inet`, ...). Its premise is false, so that item of that run shows nothing. It is run
 once more, alone on a fresh runner (`run.sh control_nf`), with the same control build and the same checks.
-After it, to diagnose and not counted: the product's `nca setup` and `nca uninstall --purge` on the same host,
+After it, to diagnose and not counted: `nca setup` (the control build, which differs from the product only in the
+host check) and `nca uninstall --purge` once more on the same host,
 then `nf_tables` is taken away again, and the modules and every network namespace's tables are written down.
