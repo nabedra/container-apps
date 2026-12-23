@@ -1,0 +1,197 @@
+# IDM-010 test fixture, not product code: the build for the two machines that do not vote and run the pods.
+# Its only change is in the send loop of daemon/src/machine/status.rs: each status report that the product
+# delivers is sent 2 to 4 times in all (number, gaps and voters from the seed), through the leader and through
+# a follower, as if the acknowledgement had been lost. Voters never run this build.
+--- a/daemon/src/machine/status.rs
++++ b/daemon/src/machine/status.rs
+@@ -142,6 +142,9 @@
+     loaded_routes: BTreeMap<String, u64>,
+     start_inventory_complete: bool,
+     resync: bool,
++    /// IDM-010 FIXTURE: per allocation the report that has had its sends (status, removed) and
++    /// how many reports of that allocation had theirs before it.
++    fixture_sent: BTreeMap<Key, (InstanceStatus, bool, u64)>,
+     /// The newest stop gate index a loaded view carried, and the loaded view index a voter
+     /// last acknowledged (decision 55).
+     gate_at: LogIndex,
+@@ -690,6 +693,30 @@
+             resync.notify_one();
+         }
+ 
++        // IDM-010 FIXTURE: a report that has had its sends is not queued again (by the resync or
++        // by a change of its usage or message).
++        if let Ok(mut p) = sender.inner.lock() {
++            let Pending {
++                queue,
++                latest,
++                fixture_sent,
++                resync,
++                ..
++            } = &mut *p;
++            queue.retain(|k, r| {
++                let done = fixture_sent
++                    .get(k)
++                    .is_some_and(|s| s.0 == r.status && s.1 == r.removed);
++                if done && r.removed {
++                    latest.remove(k);
++                }
++                !done
++            });
++            if queue.is_empty() {
++                *resync = false;
++            }
++        }
++
+         sender.persist(&ctx.local);
+         let view = ctx.view.current();
+         let active = view.as_deref().is_some_and(observes_starts);
+@@ -842,6 +869,16 @@
+         let call = client.request::<WorkerAck>("POST", "/peer/v1/status", Some(&body), &[]);
+         match tokio::time::timeout(ctx.cfg.propose_timeout + Duration::from_secs(5), call).await {
+             Ok(Ok(ack)) => {
++                // IDM-010 FIXTURE: the reports of this request that the voter acknowledged.
++                let fixture_acked: Vec<InstanceReport> = batch
++                    .iter()
++                    .filter(|r| {
++                        ack.status
++                            .committed
++                            .contains(&(r.instance.clone(), r.generation))
++                    })
++                    .cloned()
++                    .collect();
+                 if !ack.starts.is_empty()
+                     || !ack.restarts.is_empty()
+                     || !ack.routes.is_empty()
+@@ -944,6 +981,8 @@
+                     }
+                 }
+                 sender.persist(&ctx.local);
++                // IDM-010 FIXTURE: go on sending them as if that acknowledgement had been lost.
++                fixture_repeat(ctx, &sender, fixture_acked, addr).await;
+             }
+             Ok(Err(e)) => {
+                 next_voter += 1;
+@@ -959,6 +998,123 @@
+     }
+ }
+ 
++/// IDM-010 FIXTURE, not product code. Each report the product has just delivered once is sent
++/// again, byte for byte as a report of this one instance, 1 to 3 more times (2 to 4 sends in
++/// all), with gaps of 100 to 1499 ms. The number, the gaps and the voters come from the seed (the
++/// `-sNN` ending of the app name) and the count of earlier reports of the allocation. The first
++/// further send goes to the leader when the first went to a follower, else to a follower. A send
++/// that is not acknowledged is made again for up to 30 s. The next report waits until then.
++async fn fixture_repeat(
++    ctx: &super::MachineContext,
++    sender: &StatusSender,
++    reports: Vec<InstanceReport>,
++    first: std::net::SocketAddr,
++) {
++    for r in reports {
++        let app = r.instance.app.clone();
++        let seed = app
++            .rsplit_once("-s")
++            .and_then(|(_, n)| n.parse::<u64>().ok())
++            .unwrap_or(0);
++        let nth = match sender.inner.lock() {
++            Ok(mut p) => {
++                let k = key(&r);
++                let nth = p.fixture_sent.get(&k).map_or(0, |s| s.2 + 1);
++                p.fixture_sent.insert(k, (r.status, r.removed, nth));
++                nth
++            }
++            Err(_) => return,
++        };
++        let mut state = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ (nth << 32) ^ 0x1D3010;
++        let mut next = move || {
++            state = state.wrapping_add(0x9E37_79B9_7F4A_7C15);
++            let mut z = state;
++            z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
++            z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
++            z ^ (z >> 31)
++        };
++        let total = 2 + next() % 3;
++        let what = format!(
++            "app={app} status={:?} removed={} allocated_at={} nth={nth} sends={total}",
++            r.status, r.removed, r.allocated_at
++        );
++        tracing::info!("IDM010FIXTURE plan {what} first={first}");
++        for i in 1..total {
++            let gap = 100 + next() % 1400;
++            let pick = next() as usize;
++            tokio::time::sleep(Duration::from_millis(gap)).await;
++            let started = tokio::time::Instant::now();
++            let mut tries = 0usize;
++            loop {
++                let voters = super::voters(ctx);
++                let leader = ctx.view.current().and_then(|view| {
++                    view.extra
++                        .get(WORKER_RECEIPT_LEADER_KEY)
++                        .and_then(serde_json::Value::as_str)
++                        .and_then(|addr| addr.parse::<std::net::SocketAddr>().ok())
++                });
++                let followers: Vec<_> = voters
++                    .iter()
++                    .copied()
++                    .filter(|a| Some(*a) != leader)
++                    .collect();
++                if followers.is_empty() {
++                    tracing::warn!("IDM010FIXTURE no voter {what}");
++                    break;
++                }
++                let to_follower = if i == 1 {
++                    Some(first) == leader
++                } else {
++                    pick % 3 != 0
++                };
++                let addr = match (to_follower, leader) {
++                    (false, Some(l)) => l,
++                    _ => followers[(pick + tries) % followers.len()],
++                };
++                let body = StatusReport {
++                    machine: ctx.me,
++                    resync: false,
++                    instances: vec![r.clone()],
++                    machine_usage: None,
++                    usage: Vec::new(),
++                    facts: None,
++                    scraped: Vec::new(),
++                    route_activity: Vec::new(),
++                };
++                let Ok(body) = serde_json::to_value(&body) else {
++                    break;
++                };
++                let client = super::peer_client(ctx, addr);
++                let call =
++                    client.request::<StatusAck>("POST", "/peer/v1/status", Some(&body), &[]);
++                let wait = ctx.cfg.propose_timeout + Duration::from_secs(5);
++                let failed = match tokio::time::timeout(wait, call).await {
++                    Ok(Ok(ack))
++                        if ack
++                            .committed
++                            .contains(&(r.instance.clone(), r.generation)) =>
++                    {
++                        tracing::info!(
++                            "IDM010FIXTURE send {i} {what} to={addr} leader={leader:?} gap_ms={gap} acked"
++                        );
++                        break;
++                    }
++                    Ok(Ok(_)) => "not named in the acknowledgement".to_string(),
++                    Ok(Err(e)) => e.to_string(),
++                    Err(_) => "timed out".to_string(),
++                };
++                tracing::info!("IDM010FIXTURE send {i} {what} to={addr} failed: {failed}");
++                tries += 1;
++                if started.elapsed() > Duration::from_secs(30) {
++                    break;
++                }
++                tokio::time::sleep(Duration::from_millis(500)).await;
++            }
++        }
++        tracing::info!("IDM010FIXTURE done {what}");
++    }
++}
++
+ /// Best-effort telemetry. A slow full resync coalesces later requests, while the autoscaler
+ /// retains a separate sampler for its configured period.
+ async fn sample_usage(
