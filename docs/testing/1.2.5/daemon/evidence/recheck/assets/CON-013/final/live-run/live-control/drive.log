@@ -1,0 +1,8 @@
+12:26:26 load 2.68 part live-control: seeds 1001-1001, 1 at a time, machines m1,m2,m3
+12:26:26 load 2.68 leader 0000000000000001, voters ['0000000000000001', '0000000000000002', '0000000000000003']
+12:27:39 load 2.45 seed 1001 done: c retry, d retry, 6 containers
+12:28:45 load 0.88 directed round 1 done
+12:29:32 load 0.38 directed round 2 done
+12:30:20 load 0.18 directed round 3 done
+12:30:36 load 0.22 seeds done in 248 s
+12:30:36 load 0.22 190 app and pod events, 0 API retries, 0 problems
