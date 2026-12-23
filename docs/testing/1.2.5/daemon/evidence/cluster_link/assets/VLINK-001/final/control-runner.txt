@@ -1,0 +1,27 @@
+start 2026-12-23T07:30:07Z  07:30:07 up 10 min,  0 users,  load average: 1.72, 1.22, 0.69
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+kernel 7.0.0-1024-azure x86_64, 4 CPUs, 15983 MiB
+free where the fixture looks: 82G
+docker 29.4.2
+Python 3.14.4
+AppArmor on the host: wg (enforce)
+runner firmware, sys_vendor: Microsoft Corporation
+runner firmware, bios_vendor: Microsoft Corporation
+runner firmware, product_name: Virtual Machine
+runner firmware, bios_version: Hyper-V UEFI Release v4.1
+runner firmware, chassis_asset_tag: the fixed tag of Azure
+runner firmware, board_asset_tag has the form of an instance ID: no
+runner firmware, product_serial starts GoogleCloud-: no
+runner firmware, product_uuid starts ec2 (either byte order): no
+runner, /sys/hypervisor/uuid: absent
+commit of the checkout 59b8ef3ec18474dace96d68c2f60e0d4dda7dcd9
+files that differ from 982a4fc91a42772c5fa132d4d274b8cabb553455: 4
+of them outside docs/: 0
+built binary: 38835608 bytes, sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd; the shipping binary's sha256 is 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd; the same: yes
+ daemon/src/link/mod.rs | 2 ++
+ 1 file changed, 2 insertions(+)
+control build: 562 s
+== control: start 2026-12-23T07:39:31Z  07:39:31 up 20 min,  0 users,  load average: 1.28, 1.21, 0.94
+== control: binary sha256 92c92739ed615701bae298df4fc5c649038db8269bf2718808b6ee8de7bc2b96, nca 1.2.5 (admin API v3)
+== control: check.py ended 0 at 2026-12-23T07:40:53Z  07:40:53 up 21 min,  0 users,  load average: 0.98, 1.16, 0.95
+end 2026-12-23T07:40:53Z  07:40:53 up 21 min,  0 users,  load average: 0.98, 1.16, 0.95; Docker objects left with prefix nca-l1: 0

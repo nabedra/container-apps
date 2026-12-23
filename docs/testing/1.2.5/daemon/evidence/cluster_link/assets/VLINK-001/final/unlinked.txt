@@ -1,0 +1,78 @@
+
+======== start (unlinked)  [07:46:47Z, 0.37, 0.35, 0.44]
+OBS start: 2026-12-23T07:46:47Z 07:46:47 up 28 min,  0 users,  load average: 0.37, 0.35, 0.44
+OBS clone commit 59b8ef3e
+OBS binary /home/runner/nca123/rel/nca-59b8ef3e 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd
+OBS nca version: nca 1.2.5 (admin API v3)
+OBS firmware hidden on m1: exit 0: entries of /sys/class/dmi/id: 0; /sys/hypervisor/uuid: absent; tmpfs mounts over dmi: 1
+OBS firmware hidden on m2: exit 0: entries of /sys/class/dmi/id: 0; /sys/hypervisor/uuid: absent; tmpfs mounts over dmi: 1
+OBS firmware hidden on m3: exit 0: entries of /sys/class/dmi/id: 0; /sys/hypervisor/uuid: absent; tmpfs mounts over dmi: 1
+
+======== a cluster of the same build without a link  [07:47:14Z, 0.91, 0.49, 0.48]
+[m1]$ nca setup 
+nca setup on m1: exit 0 after 1.17 s (load 0.91); output:
+cluster         m1 (id a7367cf1-1102-4c39-8b39-4290c86aa638)
+machine         0000000000000001 at 172.31.191.11:7400
+ca fingerprint  6d96105bc43e596f35640af9b155cbcbf44faec844ff3a722439d2c4f97aae3c
+api key         <admin key>
+[m2]$ nca join (after `nca machine invite --role controller` on m1)
+joined as machine 0000000000000002
+[m3]$ nca join (after `nca machine invite --role controller` on m1)
+joined as machine 0000000000000003
+OBS all 3 machines active and voters: True
+OBS POST /v3/deploy (direct) 200 {"action":"created","app_id":null,"changes":[{"action":"create","diff":{"connects_to":{"after":[],"before":null},"id":{"after":"web","before":null},"labels":{"after":{},"before":null},"max_runtime":{"after":null,"before":null},"pod_spec":{"after":{"command":["sh","-c","echo \"ok $STAMP\" > /tmp/inde
+OBS deployment ready
+OBS links: {"items":[],"next_page_token":null}
+OBS machines: [('0000000000000001', '172.31.191.11:7400', 'controller', 'active', 'leader'), ('0000000000000002', '172.31.191.12:7400', 'controller', 'active', 'follower'), ('0000000000000003', '172.31.191.13:7400', 'controller', 'active', 'follower')]
+OBS containers: {"m1": ["web/main/0 af85b24a07474188e62067c8ff755b22f2b4fa260162693469221f4628daf1fc 2026-12-23T07:47:21.827330816Z true"], "m2": ["web/main/1 e7e9941f382789f58fb5dae3ce01076066b5c7f28b0d29b06eb28799dba0b4a6 2026-12-23T07:47:21.834682536Z true"], "m3": ["web/main/2 15a4222902d9484e0b496a015fb83a58f622f3fbe790a02775cf3466605166b7 2026-12-23T07:47:21.833701272Z true"]}
+listening sockets of m1 (unlinked), normalized:
+  tcp *:80 caddy
+  tcp 0.0.0.0:7400 nca
+  tcp 100.64.0.1:53 nca
+  tcp 127.0.0.11:* -
+  tcp 127.0.0.1:2019 caddy
+  tcp 127.0.0.1:2053 coredns
+  tcp 127.0.0.1:2054 nca
+  tcp 127.0.0.1:eph containerd
+  udp 0.0.0.0:7400 nca
+  udp 0.0.0.0:eph -
+  udp 100.64.0.1:53 nca
+  udp 127.0.0.11:* -
+  udp 127.0.0.1:2053 coredns
+  udp [::]:eph -
+listening sockets of m2 (unlinked), normalized:
+  tcp 0.0.0.0:7400 nca
+  tcp 100.64.1.1:53 nca
+  tcp 127.0.0.11:* -
+  tcp 127.0.0.1:eph containerd
+  udp 0.0.0.0:7400 nca
+  udp 0.0.0.0:eph -
+  udp 100.64.1.1:53 nca
+  udp 127.0.0.11:* -
+  udp [::]:eph -
+listening sockets of m3 (unlinked), normalized:
+  tcp 0.0.0.0:7400 nca
+  tcp 100.64.2.1:53 nca
+  tcp 127.0.0.11:* -
+  tcp 127.0.0.1:eph containerd
+  udp 0.0.0.0:7400 nca
+  udp 0.0.0.0:eph -
+  udp 100.64.2.1:53 nca
+  udp 127.0.0.11:* -
+  udp [::]:eph -
+
+======== firmware as each daemon saw and logged it  [07:47:43Z, 0.74, 0.48, 0.48]
+OBS firmware m1: daemon pid 1610, entries of /sys/class/dmi/id as it sees it: 0; log lines with firmware_cloud: {'no supported cloud': 2}; lines naming 169.254: 0
+2026-12-23T07:47:15.516570+00:00 m1 nca[1610]: 2026-12-23T07:47:15.516536Z  INFO nabedra_container_apps::machine::facts: the firmware names no supported cloud: no instance metadata is read firmware_cloud="none"
+2026-12-23T07:47:15.737098+00:00 m1 nca[1610]: 2026-12-23T07:47:15.737049Z  INFO nabedra_container_apps::machine::facts: the firmware names no supported cloud: no instance metadata is read firmware_cloud="none"
+OBS firmware m2: daemon pid 1612, entries of /sys/class/dmi/id as it sees it: 0; log lines with firmware_cloud: {'no supported cloud': 2}; lines naming 169.254: 0
+2026-12-23T07:47:16.657857+00:00 m2 nca[1612]: 2026-12-23T07:47:16.657828Z  INFO nabedra_container_apps::machine::facts: the firmware names no supported cloud: no instance metadata is read firmware_cloud="none"
+2026-12-23T07:47:16.878589+00:00 m2 nca[1612]: 2026-12-23T07:47:16.878550Z  INFO nabedra_container_apps::machine::facts: the firmware names no supported cloud: no instance metadata is read firmware_cloud="none"
+OBS firmware m3: daemon pid 1611, entries of /sys/class/dmi/id as it sees it: 0; log lines with firmware_cloud: {'no supported cloud': 2}; lines naming 169.254: 0
+2026-12-23T07:47:17.804502+00:00 m3 nca[1611]: 2026-12-23T07:47:17.804471Z  INFO nabedra_container_apps::machine::facts: the firmware names no supported cloud: no instance metadata is read firmware_cloud="none"
+2026-12-23T07:47:18.019922+00:00 m3 nca[1611]: 2026-12-23T07:47:18.019882Z  INFO nabedra_container_apps::machine::facts: the firmware names no supported cloud: no instance metadata is read firmware_cloud="none"
+
+======== teardown  [07:47:43Z, 0.74, 0.48, 0.48]
+removed every nca-l1b-* object; the logs stay in /home/runner/nca127/live-nca-l1b
+OBS left with prefix nca-l1b-: []
+OBS end: 2026-12-23T07:47:44Z 07:47:44 up 29 min,  0 users,  load average: 0.76, 0.49, 0.48
