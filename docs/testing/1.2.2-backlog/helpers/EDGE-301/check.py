@@ -575,9 +575,10 @@ def case_web(app_id, domain):
     """An app with a route and all the rules, total at 0: up under requests, asleep after them. Observation."""
     res = {"case": "web", "app": app_id, "domain": domain, "requests": []}
     watch = Watch(app_id)
-    watch.until(at_zero, 60)
+    # A new app with a route starts with one pod and a total without a sample is no zero: push the samples first.
     push(app_id, "queue", 0, "m2")
     push(app_id, "lag", 100, "m4")
+    watch.until(at_zero, 90)
     held, n, broke = watch.stays(at_zero, QUIET_WINDOW)
     res["at_zero_before_requests"] = held
     check(f"web: 0 pods for {QUIET_WINDOW:.0f} s without a request", held, f"{n} polls, broke: {broke}", required=False)

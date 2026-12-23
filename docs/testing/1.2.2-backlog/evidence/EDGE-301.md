@@ -19,6 +19,8 @@ Product `c73230df` (`backlog/1.2.2`), which holds PR #723: with `min` 0, only ex
 
 The tables, the bounds (14 s, 24 s), the intervals, the cooldowns and the 5 repeats are unchanged.
 
+After the shake-out (a runner, smallest run with every step once, not counted, https://github.com/nabedra/container-apps/actions/runs/51379383723: 61 required checks, none failed) one change, in the case of the app with a route only: its samples (total 0, `lag` 100) are now pushed before the wait for 0 pods, not after it. A new app with a route starts with one pod, and a total without a sample is no zero, so the shake-out never saw it asleep before the requests.
+
 ### Where it runs
 
 On GitHub runners through `record.yml`, with the runner's AppArmor profile for `wg` removed first (the app with a route needs traffic between machines). Command of the counted run, after that removal:
