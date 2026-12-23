@@ -9,6 +9,7 @@
 #                           nf_tables
 #   run.sh control OUT      the control build against all five items (`setup`) and both Docker items (`join`)
 #   run.sh control_vm OUT   the control build against the three kernel items (`join`, virtual machines)
+#   run.sh control_nf OUT   the control's `nf_tables` item again, alone (EXPECTED.md, last section)
 #
 # Through .github/workflows/record.yml:
 #   gh workflow run record.yml --ref BRANCH -f record=COR-004 -f ref=BRANCH \
@@ -37,7 +38,7 @@ mkdir -p "${2:?output directory}"
 OUT=$(cd "$2" && pwd)
 VM=0
 case $PART in
-control) MODE=control ;;
+control | control_nf) MODE=control ;;
 control_vm) MODE=control VM=1 ;;
 docker_stopped | docker_api) MODE=product ;;
 wireguard | br_netfilter | nf_tables) MODE=product VM=1 ;;
@@ -436,6 +437,27 @@ join_left() {
     journal ct:m4 left
 }
 
+# Why the control job could not unload nf_tables after its other items: can it be unloaded after one
+# `nca setup` and `nca uninstall --purge` on this host? Written down, not counted.
+diagnose_nf() {
+    log "== diagnosis: nca setup, purge, then take nf_tables away"
+    run_cmd host diag-setup "nca setup" ""
+    sleep 10
+    mrun host 'nca uninstall --purge' </dev/null 2>&1 | redact >>"$OUT/run.log"
+    sleep 10
+    {
+        echo "## after the purge"
+        guest host "break nf_tables"
+        echo "state: $(guest host "state nf_tables")"
+        echo "## modules"
+        mrun host 'lsmod | grep -E "^(nf|nft|xt)_"' </dev/null
+        echo "## network namespaces and their nftables tables"
+        mrun host 'lsns -t net -n -o PID,NPROCS,COMMAND; for p in $(lsns -t net -n -o PID); do echo "-- netns of pid $p"; nsenter -t $p -n nft list tables; done' </dev/null
+        guest host "restore nf_tables"
+    } >"$OUT/diagnosis.txt" 2>&1
+    while IFS= read -r l; do say "CHECK diagnosis: $l"; done < <(grep -E "^(loaded|state|nf_tables )|could not" "$OUT/diagnosis.txt" | cut -c1-300)
+}
+
 # ── the control build ──────────────────────────────────────────────────────────────────────────
 
 build_control() {
@@ -477,7 +499,11 @@ else
         check run control "premise: the control build exists" 1 "build failed"
         exit 1
     fi
-    if [ "$PART" = control_vm ]; then
+    if [ "$PART" = control_nf ]; then
+        install_binary "$BIN"
+        part_setup nf_tables
+        diagnose_nf
+    elif [ "$PART" = control_vm ]; then
         vm_part control "$KERNEL_ITEMS"
     else
         # Join first: the last item of the setup part leaves the runner's Docker without its firewall
