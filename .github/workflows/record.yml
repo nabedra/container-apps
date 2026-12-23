@@ -78,6 +78,7 @@ jobs:
         env:
           PATCH: ${{ inputs.patch }}
         run: |
+          mkdir -p "$RUNNER_TEMP/record"
           cd product
           key=$(git rev-parse HEAD:daemon | cut -c1-16)-$(git rev-parse HEAD:rust-toolchain.toml | cut -c1-8)
           if [ -n "$PATCH" ]; then
@@ -88,7 +89,6 @@ jobs:
       - name: Resolve the command
         if: inputs.build_only == ''
         run: |
-          mkdir -p "$RUNNER_TEMP/record"
           python3 harness/scripts/run/command.py product "$RECORD_ID" "$RUNNER_TEMP/record/command.sh"
           {
             printf '## Record %s on %s (`%s`)\n\n' "$RECORD_ID" "$RECORD_REF" "$(git -C product rev-parse --short=8 HEAD)"
