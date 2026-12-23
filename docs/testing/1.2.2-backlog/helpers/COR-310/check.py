@@ -639,7 +639,7 @@ def main():
                             "allocatable_memory": m.resources.allocatable.memory} for n, m in machines().items()}
     say("voters", META["voters"], "machines", META["machines"])
     # Loop device nodes: a machine container has only those that existed when it started.
-    for m in RANDOM_WORKERS:
+    for m in (RANDOM_WORKERS if "random" in parts else FIXTURE_WORKERS):  # the control's fleet has no m7
         live.mx(m, "sh", "-c", "for i in $(seq 0 127); do [ -e /dev/loop$i ] || mknod /dev/loop$i b 7 $i; done")
     HANDLER = Handler(Cluster(endpoint, api_key=live.api_key()))
     HANDLER.start()
