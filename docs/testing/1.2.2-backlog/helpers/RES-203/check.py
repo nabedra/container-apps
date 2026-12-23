@@ -42,15 +42,30 @@ EXPECTATIONS, fixed before the run
   M5  No harm outside the machine container: every kernel OOM line during the run names the machine container's cgroup as oom_memcg; the number of OOM lines
       outside it between the start and the end is reported (other clusters share the kernel); the main PID and NRestarts of the daemon are equal before and after on all four machines.
   M6  The burst is made of incompressible pages written by the program: gzip of 16 MiB of its generator is not smaller than 99.9 percent; memory.swap.max of the machine is 0 and memory.swap.current 0.
-  C1  Docker view of the two CPU pods (reserved_cpu 0.25, max_cpu 1.0): NanoCpus 1,000,000,000, CpuShares 256, cgroup cpu.max `100000 100000`; the machine container cpu.max `200000 100000` (2 CPUs).
-  C2  Alone, each pod (2 spinning threads) uses at least 0.9 CPU in each of three 9 s windows of a 30 s phase (usage_usec of its cgroup / real time).
-  C3  Both spinning: each pod between 0.2 and 0.6 CPU in each of three 9 s windows. PREDICTED FALSE before the run: both caps are 1.0 and the machine has 2.0 CPUs, so
-      each should get about 0.9 to 1.0 unless the host is busy. It is run as written and reported as measured.
-  C4  Neither pod is killed: same container id, same StartedAt, RestartCount 0, no `die` event, pod `ready` in every API poll.
-  C5  Supplement, not part of the record and not part of the verdict: the machine container is lowered to 1 CPU (`docker update --cpus 1`) and the same "both" phase runs once;
-      expected about 0.5 each. It shows the throttling mechanism where the record's 0.2 to 0.6 can hold.
-  Host load. Beside every CPU window: the host's idle CPU (idle+iowait of /proc/stat), loadavg, PSI some avg10 of the host. A window with host idle below 2.0 CPUs is marked STARVED
-  and its verdict is given with that mark. Beside every memory trial: loadavg, MemAvailable, host idle during the burst.
+  CPU (round of 2026-12-23; replaces C1 to C5 of the first round). The 0.2 to 0.6 is measured while the machine is busy (the specification: `max_cpu` "lets a
+      pod use idle CPU up to the cap and throttles it back toward its `cpu` reservation when the machine is busy"). The CPU machine is m3, a worker: it joins with the
+      label res203=cpu and every pod of this half requires it, so all are placed on m3. All CPU pods run `/burner cpu 2` (two spinning threads), max_cpu 1.0.
+      A and B are the record's two pods (reserved_cpu 0.25). C1..C4 are further pods of the same kind. W is reserved_cpu 1.0, for the comparison by reservation.
+      Every phase is 60 s of usage_usec of the pod's cgroup, from 3 s after the signal. Every phase runs on two forms of the 2-CPU machine, both reported:
+      `quota` = the fixture's machine as the first round had it (`--cpus 2`, its threads may run on any host CPU); `pinned` = the same with the machine also
+      held to two host CPUs (`--cpuset-cpus`), the other containers of the cluster on the remaining ones. Both forms have cpu.max `200000 100000`.
+  C1  Docker view: NanoCpus 1,000,000,000; CpuShares 256 (A, B, C1..C4) and 1024 (W); pod cpu.max `100000 100000`; machine cpu.max `200000 100000`;
+      cpu.weight as runc 1.1 maps the shares: 10 and 39.
+  C2  A alone (only A spins): at least 0.9.
+  C3  A and B spin, no further pod deployed: reported, no bound (two caps of 1.0 on 2 CPUs: expected about 1.0 each, a little less for the daemon and Docker).
+  C4  Fair share with N further spinning pods of the same kind, 2 / (2 + N) each (less the daemon's own use): N=1: 0.667 (outside 0.2..0.6, not run);
+      N=2: 0.500; N=3: 0.400; N=4: 0.333. So 2 further pods are the fewest that put the share inside; 2, 3 and 4 are each run: A and B each between 0.2 and 0.6.
+  C5  A spins alone again while B and C1..C4 (and W) are deployed and idle: at least 0.9.
+  C6  Share by reservation: A (0.25), W (1.0), C1 and C2 (0.25) spin. A machine here has 1.75 CPUs allocatable to reservations, so B, C3 and C4 are removed
+      (after C7 has been read for them) before W is deployed: 0.25 + 1.0 + 0.25 + 0.25 = 1.75. With weights 10, 39, 10, 10 the fair shares are W 1.0 (its cap; 2 x 39/69 = 1.13) and
+      0.333 each for the others, W/A = 3.0. Required: W at least 2.0 times A. Control (mutant `no-cpu-weight.patch`: the daemon sets no CpuShares): every pod has
+      weight 100, the fair share is 0.5 each, W/A = 1.0: C6 is false (and C1, which reads the shares), C2 to C5 stay true.
+      Noted after the uncounted shake-out on a 16-CPU host (12 s phases; no bound or phase changed): on `quota`, C6 was false (W 0.48, A 0.49), because there
+      each of the 8 spinning threads had a host CPU of its own, so no two waited for the same CPU and the weights had nothing to decide; on `pinned` it was true
+      (W 0.99, A 0.32). Both forms are still run and reported. The comparison the control asks for is read on `pinned`, the form on which the product's weights act.
+  C7  No CPU pod's container is killed or restarted: same id and StartedAt at the end as when first ready, RestartCount 0, OOMKilled false, running, no `die`,
+      `oom`, `restart` or `stop` event, every pod `ready` in every answered API poll.
+  Host load. Beside every CPU window: the host's idle CPU, loadavg and PSI some avg10; reported, no bound. Beside every memory trial: loadavg, MemAvailable, host idle during the burst.
   Control (mutant `adj-for-non-burst.patch`: the OOM preference goes to the pods that cannot burst instead of those that can): the kernel's first victim is P3 (the smallest
       user, 100 MiB, against 160 and 200): M4a and M4c are false; M4d is reported for the pod that was killed. On the product the same lines are true.
 """
@@ -78,7 +93,10 @@ TRIALS = int(os.environ.get("RES203_TRIALS", "10"))
 STAGES = os.environ.get("RES203_STAGES", "cpu,mem").split(",")
 MIB = 1 << 20
 P1, P2, P3 = "res203-p1", "res203-p2", "res203-p3"
-CA, CB = "res203-cpu-a", "res203-cpu-b"
+CA, CB, CW = "res203-cpu-a", "res203-cpu-b", "res203-cpu-w"
+FURTHER = [f"res203-cpu-c{i}" for i in range(1, 5)]
+PHASE_S = int(os.environ.get("RES203_PHASE_S", "60"))
+SETTLE_S = 3.0
 SEEDS = {P1: 20301, P2: 20302, P3: 20303}
 BURST = {P1: 200, P2: 160, P3: 100}          # MiB
 RAMP_S = 10
@@ -89,8 +107,7 @@ GATE_SLACK = 20 * MIB
 MARGIN = 25 * MIB
 EXCEED_TARGET, EXCEED_MIN = 0.25, 0.15
 CPU_ALONE_MIN, CPU_BOTH_MIN, CPU_BOTH_MAX = 0.9, 0.2, 0.6
-HOST_IDLE_MIN = 2.0
-WAIT_QUIET_S = 600
+SHARE_RATIO_MIN = 2.0
 fails = []
 
 
@@ -402,17 +419,6 @@ def host_window(host_series, t0, t1):
             "psi_cpu_some_avg10_max": psi("/proc/pressure/cpu"), "psi_mem_some_avg10_max": psi("/proc/pressure/memory")}
 
 
-def wait_quiet():
-    """Before the CPU pods are deployed: wait (at most WAIT_QUIET_S) until the host's idle CPU over 5 s is at least 4 cores."""
-    start = time.time()
-    while True:
-        idle = host_idle_cores()
-        if idle >= 4.0 or time.time() - start > WAIT_QUIET_S:
-            lib.log("LOAD_WAIT", {"load": lib.loadavg(), "host_idle_cores_5s": round(idle, 2), "waited_s": round(time.time() - start, 1), "gave_up": idle < 4.0})
-            return
-        time.sleep(10)
-
-
 def remove_apps(c, M, apps):
     for a in apps:
         try:
@@ -432,16 +438,20 @@ def remove_apps(c, M, apps):
 # CPU stage
 # =========================================================================================================
 
-def cpu_windows(series_by_file, cg_file, t_sig, phase_len=30):
-    """Three 9 s windows [t_sig+1, +10], [+10, +19], [+19, +28]: rates in cores of the cgroup's usage_usec."""
-    rows = [((a + b) / 2, kv(c).get("usage_usec", 0)) for _tick, a, b, c in series_by_file[cg_file]]
-    idx0 = next(i for i, r in enumerate(rows) if r[0] >= t_sig + 1.0)
-    res = []
-    for k in range(3):
-        i, j = idx0 + 9 * k, idx0 + 9 * k + 9
-        dt = rows[j][0] - rows[i][0]
-        res.append({"t0": rows[i][0], "t1": rows[j][0], "dt": round(dt, 3), "cores": round((rows[j][1] - rows[i][1]) / 1e6 / dt, 4)})
-    return res
+def fair_shares(weights, capacity=2.0, cap=1.0):
+    """CPUs each busy pod gets: in proportion to its weight, none above `cap`, what a capped pod leaves shared again."""
+    share, left, open_ = {}, capacity, dict(weights)
+    while open_:
+        total = sum(open_.values())
+        capped = [k for k, w in open_.items() if left * w / total >= cap]
+        if not capped:
+            share.update({k: left * w / total for k, w in open_.items()})
+            break
+        for k in capped:
+            share[k] = cap
+            left -= cap
+            del open_[k]
+    return share
 
 
 def throttle_delta(series_by_file, cg_file, t0, t1):
@@ -451,147 +461,204 @@ def throttle_delta(series_by_file, cg_file, t0, t1):
             "nr_throttled": sel[-1][1].get("nr_throttled", 0) - sel[0][1].get("nr_throttled", 0)}
 
 
+def usage_rate(rows, t0, t1):
+    """Cores used between the samples nearest to t0 and t1; rows are (time, usage_usec)."""
+    i = min(rows, key=lambda r: abs(r[0] - t0))
+    j = min(rows, key=lambda r: abs(r[0] - t1))
+    return (j[1] - i[1]) / 1e6 / (j[0] - i[0]), j[0] - i[0]
+
+
 def signal(M, sig, *cids):
     t0 = time.time()
-    lib.sh(M, f"docker kill -s {sig} {' '.join(cids)}", timeout=30, check=False)
+    lib.sh(M, f"docker kill -s {sig} {' '.join(cids)}", timeout=30)
     return t0, time.time()
 
 
 def run_cpu_stage(c, image):
     from nabedra_container_apps import App
-    lib.log("STAGE", {"stage": "cpu"})
-    wait_quiet()
-    a = App(CA, image=image, port=None, reserved_cpu=0.25, max_cpu=1.0, reserved_memory="32Mi", stop_timeout="1s", command=["/burner", "cpu", "2"])
-    b = App(CB, image=image, port=None, reserved_cpu=0.25, max_cpu=1.0, reserved_memory="32Mi", stop_timeout="1s", command=["/burner", "cpu", "2"])
-    c.deploy(a).wait_ready(timeout="180s")
-    c.deploy(b).wait_ready(timeout="180s")
-    pa, pb = c.apps.pods(CA), c.apps.pods(CB)
-    same = len(pa) == 1 and len(pb) == 1 and pa[0].machine_id == pb[0].machine_id
-    check("cpu_placement_same_machine", same, a=pod_row(pa[0]), b=pod_row(pb[0]))
-    if not same:
-        raise SystemExit("the two CPU pods are not on the same machine")
-    M = machine_name(pa[0].machine_id)
+    lib.log("STAGE", {"stage": "cpu", "phase_s": PHASE_S})
+    M = "m3"
     ctr = live.container(M)
-    ia, ib = container_info(M, f"{CA}/main/0")[0], container_info(M, f"{CB}/main/0")[0]
-    cga, cgb = cgroup_dir(ia["id"]), cgroup_dir(ib["id"])
-    cpumax = {k: lib.sh(M, f"cat {cg}/cpu.max").strip() for k, cg in (("a", cga), ("b", cgb))}
-    weight = {k: lib.sh(M, f"cat {cg}/cpu.weight").strip() for k, cg in (("a", cga), ("b", cgb))}
-    mcpu = lib.sh(M, "cat /sys/fs/cgroup/cpu.max").strip()
-    hostcfg = json.loads(host("docker", "inspect", ctr))[0]["HostConfig"]
-    lib.log("CPU_LIMITS", {"machine": M, "a": {k: ia[k] for k in ("nano_cpus", "cpu_shares", "restart_count", "started_at")}, "a_cpu_max": cpumax["a"], "a_cpu_weight": weight["a"],
-                           "b": {k: ib[k] for k in ("nano_cpus", "cpu_shares", "restart_count", "started_at")}, "b_cpu_max": cpumax["b"], "b_cpu_weight": weight["b"],
-                           "machine_cpu_max": mcpu, "machine_NanoCpus": hostcfg["NanoCpus"], "machine_CpusetCpus": hostcfg["CpusetCpus"],
-                           "api": {"a": [pa[0].reserved_cpu, pa[0].max_cpu], "b": [pb[0].reserved_cpu, pb[0].max_cpu]}})
-    check("C1_docker_limits", (ia["nano_cpus"], ia["cpu_shares"], cpumax["a"], ib["nano_cpus"], ib["cpu_shares"], cpumax["b"], mcpu) ==
-          (1_000_000_000, 256, "100000 100000", 1_000_000_000, 256, "100000 100000", "200000 100000"),
-          a=[ia["nano_cpus"], ia["cpu_shares"], cpumax["a"]], b=[ib["nano_cpus"], ib["cpu_shares"], cpumax["b"]], machine_cpu_max=mcpu)
+    deadline = time.time() + 120
+    while True:
+        rows = c.machines.list()
+        labelled = [m for m in rows if m.labels.get("res203") == "cpu" and str(m.state) == "active"]
+        if len(labelled) == 1:
+            break
+        if time.time() > deadline:
+            raise SystemExit(f"m3 did not come back with its label: {[(m.id, str(m.state), m.labels) for m in rows]}")
+        time.sleep(2.0)
+    machine_id = labelled[0].id
+    lib.log("CPU_MACHINE", {"id": machine_id, "labels": labelled[0].labels, "machines": [(m.id, str(m.state), str(m.role)) for m in rows]})
+    host_cpus = os.cpu_count()
+    others = [n for n in host("docker", "ps", "--format", "{{.Names}}").split() if n.startswith(live.PREFIX + "-") and n != ctr]
+
+    def set_form(form):
+        if form == "pinned":
+            host("docker", "update", "--cpuset-cpus", "0,1", ctr)
+            for n in others:
+                host("docker", "update", "--cpuset-cpus", f"2-{host_cpus - 1}", n)
+        else:
+            for n in [ctr, *others]:
+                host("docker", "update", "--cpuset-cpus", f"0-{host_cpus - 1}", n)
+        hc = json.loads(host("docker", "inspect", ctr))[0]["HostConfig"]
+        lib.log("FORM", {"form": form, "host_cpus": host_cpus, "machine_NanoCpus": hc["NanoCpus"], "machine_CpusetCpus": hc["CpusetCpus"],
+                         "machine_cpu_max": lib.sh(M, "cat /sys/fs/cgroup/cpu.max").strip(),
+                         "machine_cpuset_effective": lib.sh(M, "cat /sys/fs/cgroup/cpuset.cpus.effective").strip(), "others": others})
+
     host("docker", "cp", out("filesample"), f"{ctr}:/usr/local/bin/res203-filesample")
-    cursor = lib.events_after(c, 0)[-1]["id"]
-    fe = open(out("cpu-docker-events.jsonl"), "w")
+    pods, fe = {}, open(out("cpu-docker-events.jsonl"), "w")
     ev_proc = subprocess.Popen(["docker", "exec", ctr, "docker", "events", "--filter", "type=container", "--format", "{{json .}}"], stdout=fe, stderr=subprocess.STDOUT)
-    pod_polls = []
-    stop_poll = threading.Event()
+
+    def deploy(app_id, reserved):
+        app = App(app_id, image=image, port=None, reserved_cpu=reserved, max_cpu=1.0, reserved_memory="32Mi", stop_timeout="1s", command=["/burner", "cpu", "2"],
+                  requires={"res203": "cpu"})
+        c.deploy(app).wait_ready(timeout="180s")
+        p = c.apps.pods(app_id)
+        if len(p) != 1 or p[0].machine_id != machine_id:
+            raise SystemExit(f"{app_id} is not one pod on {M}: {[pod_row(x) for x in p]}")
+        info = container_info(M, f"{app_id}/main/0")[0]
+        cg = cgroup_dir(info["id"])
+        pods[app_id] = {"id": info["id"], "cg": cg, "started_at": info["started_at"], "nano_cpus": info["nano_cpus"], "cpu_shares": info["cpu_shares"],
+                        "cpu_max": lib.sh(M, f"cat {cg}/cpu.max").strip(), "cpu_weight": int(lib.sh(M, f"cat {cg}/cpu.weight").strip()),
+                        "reserved_cpu": p[0].reserved_cpu, "max_cpu": p[0].max_cpu}
+        lib.log("POD", {"app": app_id, **{k: v for k, v in pods[app_id].items() if k != "cg"}})
+
+    pod_polls, stop_poll = [], threading.Event()
 
     def poll_pods():
         pc = lib.cluster("m2")
         while not stop_poll.is_set():
-            try:
-                pod_polls.append({"t": round(time.time(), 3), "a": [str(pc.apps.pods(CA)[0].state), pc.apps.pods(CA)[0].ready], "b": [str(pc.apps.pods(CB)[0].state), pc.apps.pods(CB)[0].ready]})
-            except Exception as exc:  # noqa: BLE001
-                pod_polls.append({"t": round(time.time(), 3), "error": str(exc)[:200]})
+            for n in list(pods):
+                try:
+                    p = pc.apps.pods(n)[0]
+                    pod_polls.append({"t": round(time.time(), 3), "app": n, "state": str(p.state), "ready": p.ready})
+                except Exception as exc:  # noqa: BLE001
+                    pod_polls.append({"t": round(time.time(), 3), "app": n, "error": str(exc)[:200]})
             stop_poll.wait(2.0)
 
-    th = threading.Thread(target=poll_pods, daemon=True)
-    th.start()
-    time.sleep(1.0)
+    changed, gone = {}, {}
 
-    def run_phases(label, schedule, seconds):
-        """schedule: [(offset_s, signal, [cids])]. Returns (machine series, host series, [(offset, signal epoch)])"""
-        hp, hf = start_host_sampler(seconds + 2, f"cpu-{label}-host.txt")
-        mf = open(out(f"cpu-{label}-machine.txt"), "w")
-        files = [f"{cga}/cpu.stat", f"{cgb}/cpu.stat", "/sys/fs/cgroup/cpu.stat", "/proc/loadavg"]
+    def read_containers(apps):
+        """C7 for these apps' containers, now; anything that differs from when the pod was first ready goes into `changed`."""
+        for n in apps:
+            infos = container_info(M, f"{n}/main/0")
+            if not (len(infos) == 1 and infos[0]["id"] == pods[n]["id"] and infos[0]["started_at"] == pods[n]["started_at"] and not infos[0]["restart_count"]
+                    and not infos[0]["oom_killed"] and infos[0]["running"]):
+                changed[short(n)] = [(i["status"], i["restart_count"], i["oom_killed"], i["started_at"] == pods[n]["started_at"]) for i in infos]
+
+    def retire(apps):
+        read_containers(apps)
+        for n in apps:
+            gone[n] = time.time()
+        remove_apps(c, M, apps)
+        for n in apps:
+            del pods[n]
+
+    def short(app_id):
+        return app_id.rsplit("-", 1)[1]
+
+    def phase(form, label, spin):
+        """`spin` pods spin, every other deployed pod is idle; returns {short name: cores over PHASE_S}."""
+        seconds = int(SETTLE_S) + PHASE_S + 3
+        name = f"cpu-{form}-{label}"
+        hp, hf = start_host_sampler(seconds, f"{name}-host.txt")
+        mf = open(out(f"{name}-machine.txt"), "w")
+        files = [f"{p['cg']}/cpu.stat" for p in pods.values()] + ["/sys/fs/cgroup/cpu.stat", "/proc/loadavg"]
         mp = subprocess.Popen(["docker", "exec", ctr, "/usr/local/bin/res203-filesample", "1000", str(seconds * 1000), *files], stdout=mf)
-        t_begin = time.time()
-        sent = []
-        for offset, sig, cids in schedule:
-            wait = t_begin + offset - time.time()
-            if wait > 0:
-                time.sleep(wait)
-            t0, t1 = signal(M, sig, *cids)
-            sent.append({"offset": offset, "signal": sig, "who": [("a" if x == ia["id"] else "b") for x in cids], "t_before": t0, "t_after": t1})
+        time.sleep(1.0)
+        before, after = signal(M, "USR1", *[pods[n]["id"] for n in spin])
+        t_sig = (before + after) / 2
         mp.wait(timeout=seconds + 60)
         hp.wait(timeout=60)
         mf.close()
         hf.close()
-        return parse_samples(out(f"cpu-{label}-machine.txt")), parse_samples(out(f"cpu-{label}-host.txt")), sent
+        signal(M, "USR2", *[pods[n]["id"] for n in spin])
+        series, hostser = parse_samples(out(f"{name}-machine.txt")), parse_samples(out(f"{name}-host.txt"))
+        t0, t1 = t_sig + SETTLE_S, t_sig + SETTLE_S + PHASE_S
+        cores, sub, spans = {}, {}, {}
+        for app_id, p in pods.items():
+            rows = [((a + b) / 2, kv(content).get("usage_usec", 0)) for _tick, a, b, content in series[f"{p['cg']}/cpu.stat"]]
+            rate, span = usage_rate(rows, t0, t1)
+            cores[short(app_id)], spans[short(app_id)] = round(rate, 4), round(span, 2)
+            tens = [usage_rate(rows, t0 + k, t0 + k + 10)[0] for k in range(0, PHASE_S - 9, 10)]
+            if tens and app_id in spin:
+                sub[short(app_id)] = [round(min(tens), 3), round(max(tens), 3)]
+        fair = fair_shares({short(n): pods[n]["cpu_weight"] for n in spin})
+        w = host_window(hostser, t0, t1)
+        lib.log("PHASE", {"form": form, "phase": label, "spinning": [short(n) for n in spin], "cores": cores, "span_s": spans, "ten_s_min_max": sub,
+                          "fair_share_by_weight": {k: round(v, 3) for k, v in fair.items()}, "machine_throttle": throttle_delta(series, "/sys/fs/cgroup/cpu.stat", t0, t1),
+                          "host": w})
+        for suffix in ("machine", "host"):
+            gz(out(f"{name}-{suffix}.txt"))
+        time.sleep(3.0)
+        return cores, all(abs(v - PHASE_S) <= 2.0 for v in spans.values())
 
-    def judge(label, phase, series, hostser, t_sig, want, who):
-        wins = {}
-        for w in who:
-            cg = cga if w == "a" else cgb
-            wins[w] = cpu_windows(series, f"{cg}/cpu.stat", t_sig)
-        t0 = min(x["t0"] for w in wins.values() for x in w)
-        t1 = max(x["t1"] for w in wins.values() for x in w)
-        hw = []
-        for k in range(3):
-            hw.append(host_window(hostser, wins[who[0]][k]["t0"], wins[who[0]][k]["t1"]))
-        mach = throttle_delta(series, "/sys/fs/cgroup/cpu.stat", t0, t1)
-        starved = [bool(h is None or h["host_idle_cores"] < HOST_IDLE_MIN) for h in hw]
-        lib.log("CPU_PHASE", {"run": label, "phase": phase, "windows": wins, "host": hw, "starved": starved, "machine_throttle": mach, "signal_epoch": round(t_sig, 3)})
-        return wins, hw, starved
+    def alone_phases(form):
+        set_form(form)
+        cores, full = phase(form, "a-alone", [CA])
+        check(f"{form}:C2_A_alone_at_least_0.9", full and cores["a"] >= CPU_ALONE_MIN, a=cores["a"], b_idle=cores["b"], bound=CPU_ALONE_MIN)
+        cores, full = phase(form, "both-alone", [CA, CB])
+        lib.log("INFO_BOTH_ALONE", {"form": form, "a": cores["a"], "b": cores["b"], "full_span": full})
 
-    # main run: alone A, alone B, both
-    sched = [(10, "USR1", [ia["id"]]), (40, "USR2", [ia["id"]]), (45, "USR1", [ib["id"]]), (75, "USR2", [ib["id"]]),
-             (80, "USR1", [ia["id"], ib["id"]]), (110, "USR2", [ia["id"], ib["id"]])]
-    load_start = lib.loadavg()
-    series, hostser, sent = run_phases("main", sched, 120)
-    load_end = lib.loadavg()
-    lib.log("CPU_RUN", {"load_start": load_start, "load_end": load_end, "signals": sent})
-    sig = {(s["offset"], s["signal"]): (s["t_before"] + s["t_after"]) / 2 for s in sent}
-    wa, ha, sa = judge("main", "A alone", series, hostser, sig[(10, "USR1")], "alone", ["a"])
-    wb, hb, sb = judge("main", "B alone", series, hostser, sig[(45, "USR1")], "alone", ["b"])
-    wab, hab, sab = judge("main", "both", series, hostser, sig[(80, "USR1")], "both", ["a", "b"])
-    a_vals, b_vals = [w["cores"] for w in wa["a"]], [w["cores"] for w in wb["b"]]
-    check("C2_alone_at_least_0.9", all(v >= CPU_ALONE_MIN for v in a_vals + b_vals), a_alone=a_vals, b_alone=b_vals, bound=CPU_ALONE_MIN,
-          starved_a=sa, starved_b=sb, host_idle_a=[h["host_idle_cores"] if h else None for h in ha], host_idle_b=[h["host_idle_cores"] if h else None for h in hb])
-    both_a, both_b = [w["cores"] for w in wab["a"]], [w["cores"] for w in wab["b"]]
-    check("C3_both_between_0.2_and_0.6", all(CPU_BOTH_MIN <= v <= CPU_BOTH_MAX for v in both_a + both_b), a_both=both_a, b_both=both_b, bounds=[CPU_BOTH_MIN, CPU_BOTH_MAX],
-          starved=sab, host_idle=[h["host_idle_cores"] if h else None for h in hab], psi_cpu_some_avg10=[h["psi_cpu_some_avg10_max"] if h else None for h in hab],
-          loadavg1=[h["loadavg1_max"] if h else None for h in hab], machine_throttle=throttle_delta(series, "/sys/fs/cgroup/cpu.stat", wab["a"][0]["t0"], wab["a"][2]["t1"]))
+    def busy_phases(form):
+        set_form(form)
+        for n in (2, 3, 4):
+            cores, full = phase(form, f"busy-{n}", [CA, CB, *FURTHER[:n]])
+            check(f"{form}:C4_A_B_between_0.2_and_0.6_with_{n}_further", full and all(CPU_BOTH_MIN <= cores[k] <= CPU_BOTH_MAX for k in ("a", "b")),
+                  a=cores["a"], b=cores["b"], further=[cores[short(x)] for x in FURTHER[:n]], bounds=[CPU_BOTH_MIN, CPU_BOTH_MAX])
+        cores, full = phase(form, "a-idle-rest", [CA])
+        check(f"{form}:C5_A_alone_again_at_least_0.9", full and cores["a"] >= CPU_ALONE_MIN, a=cores["a"], idle={k: v for k, v in cores.items() if k != "a"})
 
-    # supplement: the machine lowered to 1 CPU
-    host("docker", "update", "--cpus", "1", ctr)
-    mcpu1 = lib.sh(M, "cat /sys/fs/cgroup/cpu.max").strip()
-    series1, hostser1, sent1 = run_phases("supplement", [(3, "USR1", [ia["id"], ib["id"]]), (36, "USR2", [ia["id"], ib["id"]])], 40)
-    host("docker", "update", "--cpus", "2", ctr)
-    mcpu2 = lib.sh(M, "cat /sys/fs/cgroup/cpu.max").strip()
-    t1sig = (sent1[0]["t_before"] + sent1[0]["t_after"]) / 2
-    w1, h1, s1 = judge("supplement", "both, machine at 1 CPU", series1, hostser1, t1sig, "both", ["a", "b"])
-    v1 = [w["cores"] for w in w1["a"]] + [w["cores"] for w in w1["b"]]
-    lib.log("CPU_SUPPLEMENT", {"machine_cpu_max_during": mcpu1, "restored": mcpu2, "a": [w["cores"] for w in w1["a"]], "b": [w["cores"] for w in w1["b"]],
-                               "all_between_0.2_and_0.6": all(CPU_BOTH_MIN <= v <= CPU_BOTH_MAX for v in v1), "starved": s1,
-                               "host_idle": [h["host_idle_cores"] if h else None for h in h1]})
+    def reservation_phase(form):
+        set_form(form)
+        cores, full = phase(form, "by-reservation", [CA, CW, FURTHER[0], FURTHER[1]])
+        ratio = cores["w"] / cores["a"] if cores["a"] > 0 else float("inf")
+        check(f"{form}:C6_W_at_least_2x_A", full and ratio >= SHARE_RATIO_MIN, a_reserved_0_25=cores["a"], w_reserved_1_0=cores["w"],
+              c1=cores["c1"], c2=cores["c2"], ratio=round(ratio, 3), required=SHARE_RATIO_MIN)
 
-    # nothing killed
-    time.sleep(1.0)
+    def limits(apps):
+        want = {short(n): (1_000_000_000, 1024 if n == CW else 256, "100000 100000", 39 if n == CW else 10) for n in apps}
+        got = {short(n): (pods[n]["nano_cpus"], pods[n]["cpu_shares"], pods[n]["cpu_max"], pods[n]["cpu_weight"]) for n in apps}
+        mcpu = lib.sh(M, "cat /sys/fs/cgroup/cpu.max").strip()
+        return got == want and mcpu == "200000 100000", got, mcpu
+
+    deploy(CA, 0.25)
+    deploy(CB, 0.25)
+    th = threading.Thread(target=poll_pods, daemon=True)
+    th.start()
+    for form in ("quota", "pinned"):
+        alone_phases(form)
+    set_form("quota")
+    for app_id in FURTHER:
+        deploy(app_id, 0.25)
+    for form in ("quota", "pinned"):
+        busy_phases(form)
+    ok_before, got_before, mcpu = limits(list(pods))
+    set_form("quota")
+    retire([CB, *FURTHER[2:]])
+    deploy(CW, 1.0)
+    ok_after, got_after, _ = limits([CW])
+    check("C1_docker_limits", ok_before and ok_after, pods={**got_before, **got_after}, machine_cpu_max=mcpu)
+    for form in ("quota", "pinned"):
+        reservation_phase(form)
+
+    time.sleep(2.0)
     stop_poll.set()
-    th.join(timeout=10)
+    th.join(timeout=30)
     ev_proc.terminate()
     fe.close()
-    after_a, after_b = container_info(M, f"{CA}/main/0")[0], container_info(M, f"{CB}/main/0")[0]
+    read_containers(list(pods))
     events = Tail(out("cpu-docker-events.jsonl")).poll()
-    bad = [e for e in events if e.get("Action") in ("die", "oom", "start", "restart", "create") and ev_app(e) in (CA, CB)]
-    polls_ok = [p for p in pod_polls if "error" not in p]
-    not_ready = [p for p in polls_ok if not (p["a"][1] and p["b"][1])]
-    check("C4_neither_killed", (ia["id"], ia["started_at"], ib["id"], ib["started_at"]) == (after_a["id"], after_a["started_at"], after_b["id"], after_b["started_at"])
-          and after_a["restart_count"] == 0 and after_b["restart_count"] == 0 and after_a["running"] and after_b["running"] and not bad and not not_ready,
-          same_container_and_start=[ia["started_at"] == after_a["started_at"], ib["started_at"] == after_b["started_at"]], restart_count=[after_a["restart_count"], after_b["restart_count"]],
-          oom_killed=[after_a["oom_killed"], after_b["oom_killed"]], bad_events=[(e["Action"], ev_app(e)) for e in bad], polls=len(polls_ok), polls_not_ready=len(not_ready),
-          pod_states=sorted({(p["a"][0], p["a"][1]) for p in polls_ok}))
-    lib.log("API_EVENTS_CPU", {"events_for_the_two_apps": len([e for e in lib.events_after(c, cursor) if e.get("app_id") in (CA, CB)])})
-    for name in ("cpu-main-machine.txt", "cpu-main-host.txt", "cpu-supplement-machine.txt", "cpu-supplement-host.txt", "cpu-docker-events.jsonl"):
-        gz(out(name))
-    remove_apps(c, M, [CA, CB])
+    mine = [e for e in events if ev_app(e).startswith("res203-cpu-") and e["timeNano"] / 1e9 < gone.get(ev_app(e), float("inf"))]
+    seen = collections.Counter(e.get("Action") for e in mine)
+    bad = [(e["Action"], ev_app(e)) for e in mine if e.get("Action") in ("die", "oom", "restart", "stop")]
+    answered = [p for p in pod_polls if "error" not in p]
+    not_ready = [p for p in answered if not p["ready"]]
+    check("C7_no_container_killed_or_restarted", not changed and not bad and not not_ready and len(answered) > 0, containers=len(pods) + len(gone), changed=changed, bad_events=bad,
+          events_by_action=dict(seen), polls_answered=len(answered), polls_failed=len(pod_polls) - len(answered), poll_errors=sorted({p["error"][:120] for p in pod_polls if "error" in p})[:4], polls_not_ready=len(not_ready))
+    gz(out("cpu-docker-events.jsonl"))
+    remove_apps(c, M, list(pods))
 
 
 def gz(path):

@@ -1,0 +1,16 @@
+04:48:45 [load 2.72 4.55 5.48] RES-019 check start: part age60, control False, runs 300, gap 3.0; commit 42a260287585e8418210bc8eb0c649f327242aff; python 3.14.4; sdk 1.2.2; subnet 172.31.247
+04:48:45 [load 2.72 4.55 5.48] == C: age limit 60 s build, machine m2; load 2.72 4.55 5.48
+04:48:51 [load 2.66 4.51 5.47] C: file 1 _crons_res019c.r-ab0cd3ffe14821b3_1.log
+04:48:58 [load 2.47 4.41 5.42] C: file 2 _crons_res019c.r-8c1ce9b2853f8da1_1.log
+04:49:04 [load 2.35 4.35 5.40] C: file 3 _crons_res019c.r-ff0c006df8c0c3ed_1.log
+04:49:10 [load 2.16 4.28 5.37] C: file 4 _crons_res019c.r-aa28a51b94432713_1.log
+04:49:16 [load 1.99 4.21 5.34] C: file 5 _crons_res019c.r-9b96142d7f9d9bfa_1.log
+04:49:17 [load 1.99 4.21 5.34] TRUE  C1: 5 files present True, ages now [25.5, 19.4, 13.3, 7.2, 1.0] s (each under 60)
+04:50:27 [load 1.09 3.49 5.01] C2: 70 s after the 5th file (no write): 5 of the 5 files present, ages [95.1, 89.1, 83.0, 77.0, 70.9], directory 5 files, load 1.09 3.49 5.01
+04:51:26 [load 1.32 3.15 4.79] C2: 130 s after the 5th file (no write): 5 of the 5 files present, ages [155.0, 149.0, 142.9, 136.8, 130.7], directory 5 files, load 1.32 3.15 4.79
+04:52:26 [load 1.43 2.85 4.59] C2: 190 s after the 5th file (no write): 5 of the 5 files present, ages [214.8, 208.8, 202.7, 196.6, 190.5], directory 5 files, load 1.43 2.85 4.59
+04:54:26 [load 1.33 2.36 4.20] C2: 310 s after the 5th file (no write): 5 of the 5 files present, ages [335.1, 329.1, 323.0, 316.9, 310.8], directory 5 files, load 1.33 2.36 4.20
+04:54:26 [load 1.33 2.36 4.20] TRUE  C2: with no write, the 5 files stay present at 70, 130, 190 and 310 s (expected from the code: they stay, the files older than 60 s remain)
+04:54:31 [load 1.70 2.42 4.20] TRUE  C3: after the 6th run's file: none of the 5 old files present ([False, False, False, False, False]), 6th present True; ages {'_crons_res019c.r-26dff029251561e0_1.log': 0.2, '_crons_res019c.r-457cfd6f76ee552a_1.log': 2.5}
+04:54:31 [load 1.70 2.42 4.20] TRUE  C4: the 7th run, made at once: 6th and 7th present together True; directory 2 files
+04:54:31 [load 1.70 2.42 4.20] RES-019 check end: 4 expectations, 0 false []; load 1.70 2.42 4.20

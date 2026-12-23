@@ -1,0 +1,8 @@
+part live; seeds 1; batch 10; window 300 s
+commit 80df80865f32913be28e672c3b8410e216b288fc
+binary nca 1.2.3 sha256 34d4046b3c7ee2d2fb4c6ab97ea6b7603b469acc2e8407cab8f9fb9f8c511d28
+host 7.0.0-1024-azure; 4 CPUs; 15 GB; Docker 29.4.2
+m1 inner Docker 26.1.5+dfsg1
+m2 inner Docker 26.1.5+dfsg1
+m3 inner Docker 26.1.5+dfsg1
+INFO lines of m1's daemon log about WireGuard setup failing: 79

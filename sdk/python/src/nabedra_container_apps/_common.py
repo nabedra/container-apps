@@ -264,7 +264,10 @@ def pause(transport: Transport, seconds: float) -> None:
         time.sleep(min(0.1, remaining))
 
 
-# After a poll whose own retries ran out, the next poll waits twice the interval, then four
+# The period of every wait: what is over is seen this long plus one request later at most, so a
+# wait returns within 1 s of the end.
+WAIT_POLL_SECONDS = 0.5
+# After a poll whose own retries ran out, the next poll waits twice the period, then four
 # times, ... at most this long (and never past the deadline).
 WAIT_BACKOFF_MAX_SECONDS = 30.0
 
@@ -273,13 +276,12 @@ def wait_until(
     transport: Transport,
     poll: Callable[[float | None], _R | None],
     *,
-    interval: float,
     deadline: float | None,
     expired: Callable[[], ContainerAppsError],
     poll_first: bool = True,
 ) -> _R:
     """The loop of every wait (``wait_ready``, ``runs.wait``, ``drain``): calls ``poll(budget)``
-    every ``interval`` seconds until it returns something other than ``None``, and returns that.
+    every ``WAIT_POLL_SECONDS`` until it returns something other than ``None``, and returns that.
 
     Before ``deadline`` (``time.monotonic()`` seconds; ``None``: none) the wait raises only for
     an answer waiting cannot change: ``poll`` raises its verdicts (failed, superseded, stopped),
@@ -287,10 +289,10 @@ def wait_until(
     ``ForbiddenError``, any other answer, a malformed answer, a closed or unusable client) except
     one raised only because the request's retry budget ran out on transient failures
     (``retries_exhausted``: no answer, ``503``, ``504``). Such a poll is absorbed and the next
-    one waits ``2 * interval``, ``4 * interval``, ... at most ``WAIT_BACKOFF_MAX_SECONDS``.
+    one waits two periods, four periods, ... at most ``WAIT_BACKOFF_MAX_SECONDS``.
     When the deadline passes, raises ``expired()`` with the last transient error of the wait as
-    its ``__cause__``. ``budget`` is the time left to the deadline (at least ``interval``), so a
-    poll never runs far past it. ``poll_first=False`` waits ``interval`` before the first poll.
+    its ``__cause__``. ``budget`` is the time left to the deadline (at least one period), so a
+    poll never runs far past it. ``poll_first=False`` waits one period before the first poll.
 
     Verdicts and ``expired()`` quote wire fields (a deployment's or a drain's ``message``, a run's
     state), so every error the wait raises passes through ``transport.mask_error``.
@@ -300,7 +302,7 @@ def wait_until(
     first = poll_first
     while True:
         if first:
-            budget = None if deadline is None else max(deadline - time.monotonic(), interval)
+            budget = None if deadline is None else max(deadline - time.monotonic(), WAIT_POLL_SECONDS)
             try:
                 result = poll(budget)
             except ContainerAppsError as error:
@@ -314,7 +316,7 @@ def wait_until(
                     return result
                 failures = 0
         first = True
-        delay = interval if failures == 0 else min(interval * 2 ** min(failures, 16), WAIT_BACKOFF_MAX_SECONDS)
+        delay = min(WAIT_POLL_SECONDS * 2 ** min(failures, 16), WAIT_BACKOFF_MAX_SECONDS)
         if deadline is not None:
             remaining = deadline - time.monotonic()
             if remaining <= 0:

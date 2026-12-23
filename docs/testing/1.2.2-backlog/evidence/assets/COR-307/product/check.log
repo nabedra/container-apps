@@ -1,0 +1,95 @@
+[    0.0s] uptime start | 23:26:45 up 3 days, 10 min,  2 users,  load average: 4.84, 8.04, 7.14
+[    2.5s] cluster for n3: {'m1': (None, 'controller', (1750, 2523293287)), 'm2': (None, 'controller', (1750, 2523293287)), 'm3': (None, 'controller', (1750, 2523293287))}
+[    2.5s] uptime live start | 23:26:47 up 3 days, 10 min,  2 users,  load average: 5.33, 8.09, 7.16
+[   10.3s] uptime live done | 23:26:55 up 3 days, 10 min,  2 users,  load average: 5.98, 8.14, 7.19
+[   10.6s] uptime n3 start | 23:26:56 up 3 days, 10 min,  2 users,  load average: 5.98, 8.14, 7.19
+[  138.3s] n3: 100/1000 seeds
+[  138.3s] uptime n3 seed 100 | 23:29:03 up 3 days, 12 min,  2 users,  load average: 15.41, 10.31, 8.06
+[  241.6s] n3: 200/1000 seeds
+[  241.6s] uptime n3 seed 200 | 23:30:47 up 3 days, 14 min,  2 users,  load average: 8.45, 9.71, 8.11
+[  350.0s] n3: 300/1000 seeds
+[  350.0s] uptime n3 seed 300 | 23:32:35 up 3 days, 15 min,  2 users,  load average: 5.25, 8.35, 7.80
+[  460.4s] n3: 400/1000 seeds
+[  460.4s] uptime n3 seed 400 | 23:34:25 up 3 days, 17 min,  2 users,  load average: 7.13, 7.91, 7.70
+[  570.9s] n3: 500/1000 seeds
+[  571.0s] uptime n3 seed 500 | 23:36:16 up 3 days, 19 min,  2 users,  load average: 6.90, 7.73, 7.67
+[  707.6s] n3: 600/1000 seeds
+[  707.6s] uptime n3 seed 600 | 23:38:32 up 3 days, 21 min,  2 users,  load average: 7.36, 7.86, 7.74
+[  818.7s] n3: 700/1000 seeds
+[  818.7s] uptime n3 seed 700 | 23:40:24 up 3 days, 23 min,  2 users,  load average: 6.55, 7.47, 7.62
+[  962.6s] n3: 800/1000 seeds
+[  962.6s] uptime n3 seed 800 | 23:42:48 up 3 days, 26 min,  2 users,  load average: 9.02, 7.90, 7.75
+[ 1125.9s] n3: 900/1000 seeds
+[ 1125.9s] uptime n3 seed 900 | 23:45:31 up 3 days, 28 min,  2 users,  load average: 11.74, 10.36, 8.76
+[ 1315.4s] n3: 1000/1000 seeds
+[ 1315.4s] uptime n3 seed 1000 | 23:48:40 up 3 days, 32 min,  2 users,  load average: 14.97, 13.92, 10.53
+[ 1318.4s] cluster for z31: {'m1': ('a', 'controller', (1750, 2523293287)), 'm2': ('a', 'controller', (1750, 2523293287)), 'm3': ('a', 'controller', (1750, 2523293287)), 'm4': ('b', 'worker', (1750, 2523293287))}
+[ 1318.4s] uptime z31 start | 23:48:43 up 3 days, 32 min,  2 users,  load average: 14.01, 13.73, 10.49
+[ 1327.6s] z31: 1/20 seeds
+[ 1336.7s] z31: 2/20 seeds
+[ 1345.7s] z31: 3/20 seeds
+[ 1354.7s] z31: 4/20 seeds
+[ 1363.8s] z31: 5/20 seeds
+[ 1372.8s] z31: 6/20 seeds
+[ 1382.0s] z31: 7/20 seeds
+[ 1390.8s] z31: 8/20 seeds
+[ 1400.2s] z31: 9/20 seeds
+[ 1408.9s] z31: 10/20 seeds
+[ 1417.9s] z31: 11/20 seeds
+[ 1427.0s] z31: 12/20 seeds
+[ 1436.0s] z31: 13/20 seeds
+[ 1445.0s] z31: 14/20 seeds
+[ 1454.1s] z31: 15/20 seeds
+[ 1463.1s] z31: 16/20 seeds
+[ 1472.1s] z31: 17/20 seeds
+[ 1481.2s] z31: 18/20 seeds
+[ 1490.2s] z31: 19/20 seeds
+[ 1499.3s] z31: 20/20 seeds
+[ 1499.3s] uptime z31 done | 23:51:44 up 3 days, 35 min,  2 users,  load average: 4.08, 9.24, 9.31
+[ 1502.2s] cluster for z6: {'m1': ('a', 'controller', (1750, 2523293287)), 'm2': ('a', 'controller', (1750, 2523293287)), 'm3': ('b', 'controller', (1750, 2523293287)), 'm4': ('b', 'worker', (1750, 2523293287)), 'm5': ('c', 'worker', (1750, 2523293287)), 'm6': ('c', 'worker', (1750, 2523293287))}
+[ 1502.2s] uptime z6 start | 23:51:47 up 3 days, 35 min,  2 users,  load average: 4.23, 9.19, 9.29
+[ 1542.1s] z6: 1/20 seeds
+[ 1587.8s] z6: 2/20 seeds
+[ 1631.4s] z6: 3/20 seeds
+[ 1671.1s] z6: 4/20 seeds
+[ 1709.6s] z6: 5/20 seeds
+[ 1748.2s] z6: 6/20 seeds
+[ 1785.2s] z6: 7/20 seeds
+[ 1824.5s] z6: 8/20 seeds
+[ 1858.5s] z6: 9/20 seeds
+[ 1896.2s] z6: 10/20 seeds
+[ 1931.4s] z6: 11/20 seeds
+[ 1968.3s] z6: 12/20 seeds
+[ 2009.3s] z6: 13/20 seeds
+[ 2047.3s] z6: 14/20 seeds
+[ 2092.2s] z6: 15/20 seeds
+[ 2136.6s] z6: 16/20 seeds
+[ 2176.9s] z6: 17/20 seeds
+[ 2223.4s] z6: 18/20 seeds
+[ 2269.0s] z6: 19/20 seeds
+[ 2309.5s] z6: 20/20 seeds
+[ 2309.5s] uptime z6 done | 00:05:14 up 3 days, 48 min,  2 users,  load average: 17.88, 17.07, 13.39
+[ 2314.4s] cluster for n7: {'m1': (None, 'controller', (1750, 2523293287)), 'm2': (None, 'controller', (1750, 2523293287)), 'm3': (None, 'controller', (1750, 2523293287)), 'm4': (None, 'worker', (1750, 2523293287)), 'm5': (None, 'worker', (1750, 2523293287)), 'm6': (None, 'worker', (1750, 2523293287)), 'm7': (None, 'worker', (1750, 2523293287))}
+[ 2314.4s] uptime n7 start | 00:05:19 up 3 days, 48 min,  2 users,  load average: 17.41, 16.99, 13.39
+[ 2415.7s] n7: 100/1000 seeds
+[ 2415.7s] uptime n7 seed 100 | 00:07:01 up 3 days, 50 min,  2 users,  load average: 12.68, 15.24, 13.11
+[ 2576.1s] n7: 200/1000 seeds
+[ 2576.1s] uptime n7 seed 200 | 00:09:41 up 3 days, 53 min,  2 users,  load average: 28.07, 19.83, 15.10
+[ 2804.7s] n7: 300/1000 seeds
+[ 2804.7s] uptime n7 seed 300 | 00:13:30 up 3 days, 56 min,  2 users,  load average: 27.65, 26.91, 19.24
+[ 2985.1s] n7: 400/1000 seeds
+[ 2985.1s] uptime n7 seed 400 | 00:16:30 up 3 days, 59 min,  2 users,  load average: 22.11, 26.49, 20.54
+[ 3220.8s] n7: 500/1000 seeds
+[ 3220.8s] uptime n7 seed 500 | 00:20:26 up 3 days,  1:03,  2 users,  load average: 31.14, 28.53, 22.68
+[ 3498.3s] n7: 600/1000 seeds
+[ 3498.3s] uptime n7 seed 600 | 00:25:03 up 3 days,  1:08,  2 users,  load average: 26.36, 31.09, 25.58
+[ 3720.6s] n7: 700/1000 seeds
+[ 3720.6s] uptime n7 seed 700 | 00:28:46 up 3 days,  1:12,  2 users,  load average: 34.65, 30.44, 26.35
+[ 3903.4s] n7: 800/1000 seeds
+[ 3903.4s] uptime n7 seed 800 | 00:31:48 up 3 days,  1:15,  2 users,  load average: 19.29, 26.48, 25.64
+[ 4135.3s] n7: 900/1000 seeds
+[ 4135.3s] uptime n7 seed 900 | 00:35:40 up 3 days,  1:19,  2 users,  load average: 47.15, 32.98, 28.13
+[ 4422.1s] n7: 1000/1000 seeds
+[ 4422.1s] uptime n7 seed 1000 | 00:40:27 up 3 days,  1:23,  2 users,  load average: 35.05, 33.26, 29.53
+[ 4422.1s] uptime end | 00:40:27 up 3 days,  1:23,  2 users,  load average: 35.05, 33.26, 29.53
+[ 4422.1s] done; election retries: 0

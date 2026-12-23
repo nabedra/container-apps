@@ -1,0 +1,4 @@
+commit e9a02a4bc81428c4af6b0fa2577e0eb04f55c4d7; binary sha256 9edad2e88306903ac1a5c7fd038761c304c21291d47095cef587bfa64e595271; machines m1 m2 m3; load 13.08 13.09 10.10
+Prepared nca-bl-cor206 at 172.31.238.29:5000; log /home/dev/nca123/live-nca-bl-cor206/fixture.log
+auth registry: anonymous GET /v2/ answers 401
+cluster up: m1 m2 m3, 3 controllers; load 11.08 12.42 10.06

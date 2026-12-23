@@ -1,0 +1,2 @@
+INFO {"error": "DeploymentError: deployment: deployment d-5 was not ready within 120s; its last state is rolling_out: 1 of 2 pods ready; pod grow:1:119: start failed: docker: 500 failed to create task for container: failed to start s"}
+CHECK {"check": "grow from scale 1 to 2 completes", "ok": false, "pods": [{"id": "grow:0:82", "machine": "0000000000000001", "ready": true, "slot": 0, "state": "ready"}, {"id": "grow:1:119", "machine": "0000000000000001", "ready": false, "slot": 1, "state": "failed"}], "seconds": 120.07, "submitted_after_s": 0.07}

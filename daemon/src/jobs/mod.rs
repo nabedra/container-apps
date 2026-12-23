@@ -750,9 +750,9 @@ impl<'a> MachineUsage<'a> {
 }
 
 /// The eligible machine with the most free CPU that has room for `cpu`/`mem` under
-/// `placement` (cells, selector, isolation, pod addresses), limited to machines of one of
-/// `archs` (`[]`: any), and with
-/// `alive_only` to those the leader knows alive (`ClusterSnapshot::placeable`).
+/// `placement` (cells, selector, isolation, pod addresses); never one that has less than
+/// nothing available (`ClusterSnapshot::overcommitted`). Limited to machines of one of
+/// `archs` (`[]`: any), and with `alive_only` to those the leader knows alive (`ClusterSnapshot::placeable`).
 pub(crate) fn best_machine_with(
     snap: &ClusterSnapshot,
     usage: &MachineUsage<'_>,
@@ -771,6 +771,9 @@ pub(crate) fn best_machine_with(
             m.eligible()
         }
     }) {
+        if snap.overcommitted.contains_key(&m.id) {
+            continue;
+        }
         if !archs.is_empty()
             && !archs.contains(&crate::scheduler::model::machine_architecture(&m.info))
         {
@@ -891,6 +894,7 @@ pub fn job_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
         // run's next attempt. It places the attempt `StartHandlerRun` recorded, times it out
         // and ends it; the handler task (`crate::handlers`) starts the one after it.
         let handler_run = r.spec.is_none() && crate::state::handlers::is_handler_run_id(&r.run.0);
+        let responder = r.spec.as_ref().is_some_and(|s| s.infrastructure);
         // The next attempt on a fresh machine, or the run ends. The last attempt on a machine
         // committed unreachable is `unknown`, not failed: its container may still run there,
         // so the run stays busy (`ForbidNeverOverlaps`, `ReplaceStopsBeforeStart`) until the
@@ -953,8 +957,10 @@ pub fn job_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
             // another controller after its backoff, with a fresh key. `apply` keeps the
             // orphaned attempt's allocation as a stop intent until that machine confirms the
             // container removed or is removed (`HandlerOrphanFenced`, `state::jobs`).
+            // The attempt of an infrastructure job fails the same way: its key is revoked, and
+            // [`orphan_pass`] lets the next one start.
             (JobRunState::Pending | JobRunState::Running | JobRunState::Unknown, Some(m))
-                if machine_lost && handler_run =>
+                if machine_lost && (handler_run || responder) =>
             {
                 out.push(attempt_cmd(r, r.attempt, JobRunState::Failed, Some(m)));
             }
@@ -1103,6 +1109,37 @@ pub fn drain_pass(
     out
 }
 
+/// How long a controller has to answer the ping before an infrastructure attempt is placed.
+const PING_LIMIT: Duration = Duration::from_secs(1);
+
+/// The controllers that do not answer a ping now. An infrastructure attempt is never taken
+/// back on suspicion: a machine that is only slow or cut off may still start it, and two at
+/// once could undo each other's work at the provider. So the leader asks before it places one,
+/// instead of finding out one failure-detection period later that the controller was gone.
+async fn silent_controllers(ctx: &LeaderContext, snap: &ClusterSnapshot) -> Vec<MachineId> {
+    let pool = ctx.raft.peer_pool();
+    let pings = snap
+        .machines
+        .iter()
+        .filter(|m| m.id != ctx.me && snap.controllers.contains(&m.id) && snap.placeable(m))
+        .map(|m| {
+            let pool = pool.clone();
+            async move {
+                let ping = pool.request(
+                    m.info.advertise,
+                    hyper::Method::GET,
+                    "/peer/v1/ping",
+                    &[],
+                    Default::default(),
+                );
+                let answered = tokio::time::timeout(PING_LIMIT, ping).await;
+                (!matches!(answered, Ok(Ok(_)))).then_some(m.id)
+            }
+        });
+    let silent = futures_util::future::join_all(pings).await;
+    silent.into_iter().flatten().collect()
+}
+
 /// Leader task running [`job_pass`] on committed work and every `cron_interval`.
 #[derive(Default)]
 pub struct JobTask {
@@ -1128,7 +1165,7 @@ impl LeaderTask for JobTask {
     }
     async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
         let reader = ctx.state.clone();
-        let (snap, stopping, vacating, drains, events) = crate::probe::blocking(move || {
+        let (mut snap, stopping, vacating, drains, events) = crate::probe::blocking(move || {
             let (snap, stopping) = reader.job_inputs()?;
             let events = reader.read(|c| {
                 let mut decisions = BTreeMap::new();
@@ -1160,6 +1197,14 @@ impl LeaderTask for JobTask {
         })
         .await
         .map_err(Error::internal)??;
+        use crate::state::event_jobs::Decision;
+        if events
+            .values()
+            .any(|(_, infra, decision)| *infra && *decision == Decision::Place)
+        {
+            let silent = silent_controllers(ctx, &snap).await;
+            snap.not_alive.extend(silent);
+        }
         let stopping: std::collections::BTreeSet<_> = stopping.into_iter().collect();
         let now = now_ms();
         // COR-019: the drain deadline counts from the committed time the machine entered
@@ -1204,7 +1249,6 @@ impl LeaderTask for JobTask {
             .collect();
         // The same admission check runs again in apply, in the transaction that
         // consumes a key, chooses an owner and records the new attempt.
-        use crate::state::event_jobs::Decision;
         let mut keys = None;
         let mut placements = BTreeMap::new();
         commands.retain(|cmd| {
@@ -1255,6 +1299,7 @@ impl LeaderTask for JobTask {
         // concurrently instead of one grace period after another.
         let mut releases = stop_pass(&snap, &stopping);
         releases.extend(release_pass(&snap));
+        releases.extend(orphan_pass(&snap));
         releases.extend(drain_pass(&snap, now, &self.draining_since, &stopping));
         let (releases, other): (Vec<_>, Vec<_>) = releases
             .into_iter()
@@ -1289,6 +1334,29 @@ pub fn release_pass(snap: &ClusterSnapshot) -> Vec<Command> {
                 confirmed: false,
                 allocated_at: None,
             })
+        })
+        .collect()
+}
+
+/// Ends the stop intents of infrastructure job attempts on machines committed unreachable, as
+/// a stateless pod's allocation ends there. Such an attempt has ended and holds no key, but
+/// while its allocation exists no attempt of its job is placed (`event_jobs::decision`): one
+/// lost controller would hold every later run until it is removed. A controller that comes
+/// back finds the attempt gone from its view and removes the container.
+fn orphan_pass(snap: &ClusterSnapshot) -> Vec<Command> {
+    let lost = |id| snap.machines.iter().any(|m| m.id == id && !m.reachable);
+    snap.allocations
+        .iter()
+        .filter(|a| {
+            a.state == AllocationState::Stopping
+                && crate::state::event_jobs::is_responder(&a.instance)
+                && lost(a.machine)
+        })
+        .map(|a| Command::Release {
+            instance: a.instance.clone(),
+            generation: a.generation,
+            confirmed: true,
+            allocated_at: Some(a.allocated_at),
         })
         .collect()
 }

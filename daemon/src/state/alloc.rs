@@ -208,7 +208,8 @@ impl Reservations {
         let mut held = Self::default();
         // 1.1.0 (P6): local persistent volumes stored here for slots running elsewhere (or
         // stopped) keep their disk reserved.
-        held.used.disk_bytes = super::machines::homed_volume_disk(c, machine)?;
+        held.used.disk_bytes =
+            super::machines::homed_volume_disk(c, machine, super::machines::Volumes::Declared)?;
         let mut st = c.prepare_cached(
             "SELECT a.instance, a.generation, a.ip, a.cpu_milli, a.memory_bytes,
                     COALESCE(e.disk_bytes, 0), COALESCE(e.gpu, 0)
@@ -1259,6 +1260,43 @@ pub(crate) fn record_view_loaded(ctx: &Ctx<'_>, machine: MachineId, index: LogIn
         return Ok(Outcome::Ignored);
     }
     pass_reported_gates(ctx)?;
+    Ok(Outcome::Done)
+}
+
+/// `RecordImagePlatform`: the machine of the current allocation read `platform`
+/// (`os/architecture`) from its image and did not start it. The image, by the allocation's
+/// digest, is that platform's from now on (`read::learned_architectures`): the first answer
+/// wins, as an image's own platform never changes. The reconciler then takes the pod's
+/// copies from machines of another architecture and the scheduler places it where it runs.
+pub(crate) fn record_image_platform(
+    ctx: &Ctx<'_>,
+    instance: &InstanceId,
+    generation: u64,
+    machine: MachineId,
+    allocated_at: LogIndex,
+    platform: &str,
+) -> Response {
+    if !crate::machine::facts::valid_platform(platform) {
+        return Err(Error::invalid(format!(
+            "{platform:?} is no image platform (os/architecture)"
+        )));
+    }
+    let Some(a) = db::get_alloc_at(ctx.c, instance, generation, allocated_at)? else {
+        return Ok(Outcome::Ignored);
+    };
+    if a.state != AllocationState::Active
+        || a.machine != machine
+        || crate::scheduler::pinned_digest(&format!("x@{}", a.digest.0)).is_none()
+    {
+        return Ok(Outcome::Ignored);
+    }
+    let changed = ctx.c.execute(
+        "INSERT OR IGNORE INTO image_platform (digest, platform) VALUES (?1, ?2)",
+        params![a.digest.0, platform],
+    )?;
+    if changed == 0 {
+        return Ok(Outcome::Ignored);
+    }
     Ok(Outcome::Done)
 }
 

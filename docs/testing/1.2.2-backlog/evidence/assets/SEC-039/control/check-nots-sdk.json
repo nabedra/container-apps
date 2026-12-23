@@ -1,0 +1,136 @@
+{
+ "failed": [
+  "I independent HMAC over t.body",
+  "A verify accepts (offline, max_skew 3650d)",
+  "A verify accepts (at receipt, default max_skew)",
+  "P1 replay after max_skew raises AuthenticationError",
+  "D redelivery signed again, later timestamp, same body"
+ ],
+ "groups": {
+  "A verify accepts (at receipt, default max_skew)": {
+   "failures": [
+    "sec039-nots:10#1: {'ok': False, 'error': 'AuthenticationError', 'message': \"unauthenticated: the delivery's signature does not match\"}",
+    "sec039-nots:11#1: {'ok': False, 'error': 'AuthenticationError', 'message': \"unauthenticated: the delivery's signature does not match\"}",
+    "sec039-nots:12#1: {'ok': False, 'error': 'AuthenticationError', 'message': \"unauthenticated: the delivery's signature does not match\"}",
+    "sec039-nots:13#1: {'ok': False, 'error': 'AuthenticationError', 'message': \"unauthenticated: the delivery's signature does not match\"}",
+    "sec039-nots:14#1: {'ok': False, 'error': 'AuthenticationError', 'message': \"unauthenticated: the delivery's signature does not match\"}"
+   ],
+   "of": 221,
+   "ok": false,
+   "passed": 0
+  },
+  "A verify accepts (offline, max_skew 3650d)": {
+   "failures": [
+    "sec039-nots:10#1: AuthenticationError",
+    "sec039-nots:11#1: AuthenticationError",
+    "sec039-nots:12#1: AuthenticationError",
+    "sec039-nots:13#1: AuthenticationError",
+    "sec039-nots:14#1: AuthenticationError"
+   ],
+   "of": 221,
+   "ok": false,
+   "passed": 0
+  },
+  "D redelivery signed again, later timestamp, same body": {
+   "failures": [
+    "event 22: v1 equal; attempt 1 does not verify; attempt 2 does not verify; redelivery refused at receipt: {'ok': False, 'error': 'AuthenticationError', 'message': \"unauthenticated: the delivery's signature does not match\"}",
+    "event 23: v1 equal; attempt 1 does not verify; attempt 2 does not verify; redelivery refused at receipt: {'ok': False, 'error': 'AuthenticationError', 'message': \"unauthenticated: the delivery's signature does not match\"}",
+    "event 27: v1 equal; attempt 1 does not verify; attempt 2 does not verify; redelivery refused at receipt: {'ok': False, 'error': 'AuthenticationError', 'message': \"unauthenticated: the delivery's signature does not match\"}",
+    "event 28: v1 equal; attempt 1 does not verify; attempt 2 does not verify; redelivery refused at receipt: {'ok': False, 'error': 'AuthenticationError', 'message': \"unauthenticated: the delivery's signature does not match\"}",
+    "event 43: v1 equal; attempt 1 does not verify; attempt 2 does not verify; redelivery refused at receipt: {'ok': False, 'error': 'AuthenticationError', 'message': \"unauthenticated: the delivery's signature does not match\"}"
+   ],
+   "of": 20,
+   "ok": false,
+   "passed": 0,
+   "t_gap_ms_max": 1297,
+   "t_gap_ms_min": 994
+  },
+  "I independent HMAC over t.body": {
+   "failures": [
+    "sec039-nots:10#1: v1 differs from the independent HMAC",
+    "sec039-nots:11#1: v1 differs from the independent HMAC",
+    "sec039-nots:12#1: v1 differs from the independent HMAC",
+    "sec039-nots:13#1: v1 differs from the independent HMAC",
+    "sec039-nots:14#1: v1 differs from the independent HMAC"
+   ],
+   "of": 221,
+   "ok": false,
+   "passed": 0
+  },
+  "N counts": {
+   "calls_per_controller": {
+    "m1": 60,
+    "m2": 57,
+    "m4": 83
+   },
+   "events": 200,
+   "failures": [],
+   "forced_ranks": [
+    12,
+    13,
+    17,
+    18,
+    33,
+    49,
+    55,
+    59,
+    60,
+    67,
+    114,
+    128,
+    133,
+    143,
+    164,
+    168,
+    173,
+    174,
+    191,
+    197
+   ],
+   "leader": "0000000000000001",
+   "of": 1,
+   "ok": true,
+   "passed": 1,
+   "redelivered": 20,
+   "requests": 221
+  },
+  "P1 replay after max_skew raises AuthenticationError": {
+   "accepted_with_3650d": 0,
+   "age_newest_s": 302.3,
+   "age_oldest_s": 347.4,
+   "failures": [
+    "only 0 captures verify with max_skew 3650d"
+   ],
+   "messages_naming_skew": 221,
+   "of": 221,
+   "ok": false,
+   "passed": 221
+  },
+  "P2 replay with renewed timestamp raises AuthenticationError": {
+   "failures": [],
+   "of": 221,
+   "ok": true,
+   "passed": 221
+  },
+  "S changed timestamp raises AuthenticationError": {
+   "failures": [],
+   "of": 663,
+   "ok": true,
+   "passed": 663
+  },
+  "T changed body byte raises AuthenticationError": {
+   "failures": [],
+   "of": 663,
+   "ok": true,
+   "passed": 663
+  },
+  "W wrong secret raises AuthenticationError": {
+   "failures": [],
+   "of": 221,
+   "ok": true,
+   "passed": 221
+  }
+ },
+ "hook": "sec039-nots",
+ "label": "nots-sdk"
+}

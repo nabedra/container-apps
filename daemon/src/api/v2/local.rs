@@ -205,10 +205,19 @@ pub(crate) fn left_message(left: &crate::cluster::LeftRecord) -> String {
 /// trying each until the leader takes it; a worker identity may forward this one command
 /// only. A machine holding a local persistent volume is refused as its drain is, with the one
 /// message of `state::drain` that names each app and volume (decision 46): checked from
-/// committed state by the machine itself when it holds that state (a voter or a standby), and
-/// by the voter that takes a forwarded leave in every case (`api::peer::propose`), where a
-/// worker's leave is decided. Body `{}`; answer `{"machine_id", "state": "leaving"}`, and
-/// `{"machine_id", "state": "left"}` again on a machine that has already left.
+/// committed state by a voter for its own leave, and by the voter that takes a forwarded leave
+/// (`api::peer::propose`), where the leave of a worker or a standby is decided. Body `{}`;
+/// answer `{"machine_id", "state": "leaving"}`, and `{"machine_id", "state": "left"}` again on
+/// a machine that has already left.
+///
+/// IDM-003: a repeat on a machine whose leave is under way starts nothing (no proposal, no
+/// audit line) and asks nothing of the cluster, as this machine may already be out of the
+/// voter set: it answers `{"machine_id", "state": "leaving", "already_leaving": true}` from
+/// this machine's own knowledge ([`leave_under_way`]), and the CLI waits for that leave as
+/// the first call does. Leaves of this machine are taken one at a time, so a repeat that
+/// arrives while the first is being decided waits for its outcome: accepted, the repeat
+/// answers as above; refused, the repeat is decided again as the first was. A voter that answers
+/// `gone` says the leave has ended and this daemon has yet to learn it: the same answer.
 pub async fn leave(r: Req) -> ApiResult {
     if !r.body.iter().all(u8::is_ascii_whitespace) {
         let _: serde_json::Map<String, serde_json::Value> = r.json()?;
@@ -225,6 +234,15 @@ pub async fn leave(r: Req) -> ApiResult {
         return Err(Error::unavailable("this daemon is not initialised: nothing to leave").into());
     };
     let me = cluster.identity.machine;
+    let _one_at_a_time = cluster.leave.lock().await;
+    let already_leaving = json!({
+        "machine_id": me.to_string(),
+        "state": "leaving",
+        "already_leaving": true,
+    });
+    if leave_under_way(cluster, me).await? {
+        return ok(&already_leaving);
+    }
     let command = crate::types::Command::SetMachineState {
         id: me,
         state: Some(crate::types::OperationalState::Leaving),
@@ -238,10 +256,12 @@ pub async fn leave(r: Req) -> ApiResult {
         .filter(|raft| raft.membership().voters.contains(&me));
     // Decision 46, EDGE-302: a machine that stores a local persistent volume cannot leave, as
     // it cannot be drained; the refusal names each app and volume (`state::drain`'s check).
-    // A voter or a standby holds the committed state that check reads (the volume rows and
-    // the local volume homes) and checks it after a read barrier; a worker holds none (its
-    // view lists no local volume home), so the voter that takes its leave decides.
-    if let (Some(raft), Some(state)) = (cluster.raft.as_ref(), cluster.group_state()) {
+    // A voter checks the committed state that check reads (the volume rows and the local
+    // volume homes) after a read barrier. Any other machine forwards its leave and the voter
+    // that takes it decides: a worker holds no such state (its view lists no local volume
+    // home), and a standby's copy may still be catching up with the log after its join, so
+    // its own barrier could refuse the leave of a cluster that has a leader and a quorum.
+    if let (Some(raft), Some(state)) = (voter, cluster.group_state()) {
         raft.read_barrier().await?;
         let reader = state.clone();
         let vacate = crate::state::drain::Vacate::Leave;
@@ -260,9 +280,40 @@ pub async fn leave(r: Req) -> ApiResult {
             // written, by the voter that takes it (`api::peer::propose`).
             r.audit("machine.left", &format!("machine/{me}"));
         }
-        None => forward_to_voters(&r, cluster, command).await?,
+        None => match forward_to_voters(&r, cluster, command).await {
+            Err(e) if e.code == crate::ErrorCode::Gone => return ok(&already_leaving),
+            forwarded => forwarded?,
+        },
     }
     ok(&json!({"machine_id": me.to_string(), "state": "leaving"}))
+}
+
+/// Whether the leave of this machine `me` is under way, from what this machine holds itself
+/// (no leader, no read barrier): its record is `Leaving` in its copy of the replicated state
+/// (a controller; the copy keeps what it applied after the machine left the Raft group) or
+/// in its last view (any machine). The state is committed in both, and a machine never
+/// moves out of `Leaving` (`state::machines::set_state`), so either answer is final.
+async fn leave_under_way(
+    cluster: &crate::NodeCluster,
+    me: crate::types::MachineId,
+) -> crate::Result<bool> {
+    let in_view = cluster.view.current().map(|v| v.record.state);
+    let copy = cluster
+        .state
+        .clone()
+        .filter(|_| cluster.identity.control_plane());
+    let in_state = match copy {
+        Some(reader) => crate::probe::blocking(move || reader.machine(me))
+            .await
+            .map_err(Error::internal)??
+            .map(|m| m.state),
+        None => None,
+    };
+    Ok(is_leaving(in_state) || is_leaving(in_view))
+}
+
+fn is_leaving(state: Option<crate::types::OperationalState>) -> bool {
+    state == Some(crate::types::OperationalState::Leaving)
 }
 
 /// Refuses the leave of the only voter `me` unless a standby controller can take its seat.

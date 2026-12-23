@@ -1,0 +1,9 @@
+mode control
+commit 580146de1e5abd24b97783bebc2acee54fe02b31
+daemon/, sdk/, aws-handler/ and the toolchain are those of b1995a73780bead7887bb0ba0b4d3241a0c45d4c
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+kernel 7.0.0-1024-azure x86_64, 4 CPUs, 15983 MiB
+docker 29.4.2
+Python 3.14.4
+ 13:24:29 up 8 min,  0 users,  load average: 3.85, 2.21, 0.89
+binary 3df36484bece53fea4c57847df71cc462b39cfc11f23b0f7cfba8abda831e71a (control)

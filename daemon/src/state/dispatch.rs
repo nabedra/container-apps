@@ -236,7 +236,14 @@ impl DispatchChanges {
         if let Command::InfrastructureAction { command, .. } = command {
             return self.include_command(c, index, command, response);
         }
-        if matches!(outcome, Outcome::Ignored | Outcome::Replayed { .. }) {
+        // A label write answers `Replayed` when it commits too: it changed the machine when
+        // the machine's row changed at this entry.
+        let relabelled = match command {
+            Command::LabelMachine { id, .. } => super::db::get_machine(c, *id)
+                .is_ok_and(|m| m.is_some_and(|m| m.changed_at == index)),
+            _ => false,
+        };
+        if matches!(outcome, Outcome::Ignored | Outcome::Replayed { .. }) && !relabelled {
             return;
         }
 
@@ -256,6 +263,7 @@ impl DispatchChanges {
                 | Command::Rollback { .. }
                 | Command::RegisterMachine { .. }
                 | Command::SetMachineState { .. }
+                | Command::LabelMachine { .. }
                 | Command::RemoveMachine { .. }
                 // A drain that starts makes move copies wanted at once (decision 24); one
                 // that completes, fails or is cancelled frees or returns a machine. A leave is
@@ -266,7 +274,10 @@ impl DispatchChanges {
                 | Command::Release {
                     confirmed: true, ..
                 }
-                | Command::ReleaseUnacknowledged { .. },
+                | Command::ReleaseUnacknowledged { .. }
+                // An image's platform became known: copies elsewhere go, pods and runs wait
+                // for a machine of it.
+                | Command::RecordImagePlatform { .. },
                 _,
             ) => &DispatchWake::ALL,
             (
@@ -294,6 +305,9 @@ impl DispatchChanges {
             (Command::RecordStatus { .. } | Command::PromoteRolloutPod { .. }, _) => {
                 &[Reconciliation]
             }
+            // An answered volume no longer holds its pod back: a pod with no machine is a
+            // shortage from this entry on (`volumes_v2::volume_waits`).
+            (Command::AnswerVolumeRequest { .. }, _) => &[Placement],
             // 1.2.3: a raised or removed quota may let pending pods and runs be placed.
             (Command::SetQuota { .. } | Command::RemoveQuota { .. }, _) => &[Placement, Jobs],
             (

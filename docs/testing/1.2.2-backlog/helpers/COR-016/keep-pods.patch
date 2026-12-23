@@ -1,0 +1,11 @@
+--- a/daemon/src/reconciler/mod.rs	2026-12-22 10:03:25.886834510 +0000
++++ b/daemon/src/reconciler/mod.rs	2026-12-22 10:03:25.902687867 +0000
+@@ -112,7 +112,7 @@
+             } else if draining {
+                 // Drain (decision 24): surge, then retire. The copy goes once a replacement
+                 // on a machine that keeps it is ready and held healthy (the rollout rule).
+-                rollout::retire_moved(&model, rows, r, ready, inputs, now)
++                false // COR-016 control: the draining copy is never released
+             } else if let (true, Some(g), false) = (outdated, current, stateful) {
+                 // Surge (WorkloadRollout `RequestStop`), 1.1.0 rules (P3): a newer copy is
+                 // ready and held healthy first (AtMostOneSurge is the scheduler's), or this

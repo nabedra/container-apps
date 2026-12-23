@@ -1,0 +1,35 @@
+--- cluster a: 3-pod app on 3 machine(s); period 90.2 s from the return of the v2 deploy (it took 0.181 s)
+PASS a S1 available CPU before v1 {'m1': 1.0, 'm2': 1.0, 'm3': 1.0}, with v1 ready {'m1': 0.0, 'm2': 0.0, 'm3': 0.0}; v1 pods on ['m1', 'm2', 'm3']; containers {'m1': ['efa48708bad09916'], 'm2': ['a8bf3620fc2a07e1'], 'm3': ['7dafd04205db1430']}
+PASS a S2 period 90.2 s
+FAIL a P1 878 apps.pods samples, 878 without the 3 old pods ready on their machines; first: {"t": 0.1, "old pods not ready in place": ["res202:0:61"], "rows": [["res202:0:61", 0, 1, false, "draining", "m1", null], ["res202:0:pending", 0, 2, false, "pending", null, "no machine has room: needs 1 CPU, 16Mi memory, 0 disk on amd64"], ["res202:1:61", 1, 1, true, "ready", "m2", null], ["res202:2:61", 2, 1, true, "ready", "m3", null]]}
+FAIL a P2 2705 container samples of ['m1', 'm2', 'm3'], 891 where the running containers are not the baseline ids; first: {"t": 1.06, "machine": "m1", "baseline": ["efa48708bad09916"], "seen": [["efa48708bad09916", "res202/main/0", "1", "exited"]]}
+FAIL a P3 881 status samples, 1 with pending_pods != 1; 878 apps.pods samples, 1 without exactly one unplaced new pod; first: {"t": 1.2, "waiting": [["res202:0:pending", 0, 2, false, "pending", null, "waiting to be placed on a machine"], ["res202:1:pending", 1, 2, false, "pending", null, "no machine has room: needs 1 CPU, 16Mi memory, 0 disk on amd64"]]}; its messages ['no machine has room: needs 1 CPU, 16Mi memory, 0 disk on amd64', 'waiting to be placed on a machine']
+FAIL a P4 4 Docker stop events on old containers; first: {"t": 0.52, "m": "m1", "action": "kill", "id": "efa48708bad09916"}; 2 pod.draining/stopped/failed events naming an old pod; first: {"t": 0.03, "type": "pod.draining", "pod": "res202:0:61"}
+FAIL a P5 deployment state over the period {'pending': 12, 'rolling_out': 869}, app state {'pending': 12, 'rolling_out': 869}; `failed` in 0 samples of the whole run
+FAIL a P6 866 sightings of a placed new pod; first: {"t": 1.3, "pod": ["res202:0:84", 0, 2, false, "pending", "m1", null]}; 1 app containers created
+FAIL a J2 from the return of the v2 deploy to the end: ready pods in apps.pods min 2 max 3 (879 samples); AppStatus.ready_pods min 2 (881); running app containers over all its machines min 2 max 3 (2708 instants)
+     a status sampling: 1034 samples, period median 100 ms, p99 124 ms, longest 1025 ms, 2 over 500 ms
+     a apps.pods sampling: 1031 samples, period median 100 ms, p99 165 ms, longest 1040 ms, 2 over 500 ms
+     a m1 container sampling: 1050 samples, period median 100 ms, p99 108 ms, longest 368 ms, 0 over 500 ms
+     a m2 container sampling: 1051 samples, period median 100 ms, p99 106 ms, longest 230 ms, 0 over 500 ms
+     a m3 container sampling: 1049 samples, period median 100 ms, p99 104 ms, longest 245 ms, 0 over 500 ms
+--- cluster b: 1-pod app on 1 machine(s); period 90.3 s from the return of the v2 deploy (it took 0.101 s)
+PASS b S1 available CPU before v1 {'m5': 1.0}, with v1 ready {'m5': 0.0}; v1 pods on ['m5']; containers {'m5': ['fa3da4e8301fb6dd']}
+PASS b S2 period 90.3 s
+FAIL b P1 875 apps.pods samples, 875 without the 1 old pods ready on their machines; first: {"t": 0.1, "old pods not ready in place": ["res202:0:34"], "rows": [["res202:0:34", 0, 1, false, "draining", "m5", null], ["res202:0:pending", 0, 2, false, "pending", null, "no machine has room: needs 1 CPU, 16Mi memory, 0 disk on amd64"]]}
+FAIL b P2 902 container samples of ['m5'], 895 where the running containers are not the baseline ids; first: {"t": 0.78, "machine": "m5", "baseline": ["fa3da4e8301fb6dd"], "seen": [["fa3da4e8301fb6dd", "res202/main/0", "1", "exited"]]}
+FAIL b P3 878 status samples, 868 with pending_pods != 1; 875 apps.pods samples, 864 without exactly one unplaced new pod; first: {"t": 1.18, "waiting": []}; its messages ['no machine has room: needs 1 CPU, 16Mi memory, 0 disk on amd64', 'waiting to be placed on a machine']
+FAIL b P4 4 Docker stop events on old containers; first: {"t": 0.4, "m": "m5", "action": "kill", "id": "fa3da4e8301fb6dd"}; 2 pod.draining/stopped/failed events naming an old pod; first: {"t": 0.08, "type": "pod.draining", "pod": "res202:0:34"}
+FAIL b P5 deployment state over the period {'pending': 10, 'rolling_out': 47, 'ready': 821}, app state {'pending': 9, 'degraded': 48, 'ready': 821}; `failed` in 0 samples of the whole run
+FAIL b P6 864 sightings of a placed new pod; first: {"t": 1.18, "pod": ["res202:0:46", 0, 2, false, "pending", "m5", null]}; 1 app containers created
+FAIL b J2 from the return of the v2 deploy to the end: ready pods in apps.pods min 0 max 1 (876 samples); AppStatus.ready_pods min 0 (878); running app containers over all its machines min 0 max 1 (903 instants)
+     b status sampling: 1030 samples, period median 100 ms, p99 149 ms, longest 1089 ms, 2 over 500 ms
+     b apps.pods sampling: 1028 samples, period median 100 ms, p99 135 ms, longest 1094 ms, 2 over 500 ms
+     b m5 container sampling: 1050 samples, period median 100 ms, p99 109 ms, longest 237 ms, 0 over 500 ms
+the sampling process woke more than 200 ms late 0 times, longest 0 ms
+api sample errors: 0 []
+container sample errors: 0
+one-off calls sent again (503 no leader): 0 []
+1-minute load over the sampled time: min 22.41, max 33.73
+leader as seen every 10 s (unix time of each change): {'b': [(1797956912, ['m5'])], 'a': [(1797956912, ['m1'])]}
+SUMMARY: 14 failed checks ['a:P1', 'a:P2', 'a:P3', 'a:P4', 'a:P5', 'a:P6', 'a:J2', 'b:P1', 'b:P2', 'b:P3', 'b:P4', 'b:P5', 'b:P6', 'b:J2']

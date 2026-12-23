@@ -1,0 +1,6 @@
+PASS disk_accepted: local volume of 8 GiB: {'accepted': True, 'deployment': 'd-55', 'took_s': 0.028} [load 5.66 8.04 7.72]
+PASS sizes: {"m1": {"capacity": {"cpu": 2.0, "memory": 2147483648, "disk": 2147483648}, "allocatable": {"cpu": 1.75, "memory": 1503238554, "disk": 1932735283}}, "m2": {"capacity": {"cpu": 2.0, "memory": 2147483648, "disk": 2147483648}, "allocatable": {"cpu": 1.75, "memory": 1503238554, "disk": 1932735283}}, "m3": {"capacity": {"cpu": 2.0, "memory": 2147483648, "disk": 2147483648}, "allocatable": {"cpu": 1.75, "memory": 1503238554, "disk": 1932735283}}}; joined {"id": "0000000000000036", "capacity": {"cpu": 16.0, "memory": 17179869184, "disk": 17179869184}, "allocatable": {"cpu": 15.75, "memory": 15784004813, "disk": 15461882265}} [load 5.66 8.04 7.72]
+PASS disk_pending: 55 samples; message {'disk-big': 'no machine has room: needs 0.1 CPU, 32Mi memory, 8Gi disk on amd64'} [load 5.66 8.04 7.72]
+PASS disk_ready_30s: ready 5.259 s from the join command [load 5.66 8.04 7.72]
+PASS disk_no_move: small events in the window [] [load 5.66 8.04 7.72]
+retries 0

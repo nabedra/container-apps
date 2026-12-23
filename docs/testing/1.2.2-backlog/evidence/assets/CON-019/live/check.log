@@ -1,0 +1,4 @@
+19:49:24 load 28.63 part live: seeds 1001-1001, 1 at a time, 2 clients x 20, machines m1,m2,m3
+19:49:25 load 29.78 leader 0000000000000001, voters ['0000000000000001', '0000000000000002', '0000000000000003']
+19:50:41 load 34.40 seed 1001: 40 sets in 3.51 s, versions 1..41, generation 1..41, converged after 41.94 s, 0 errors, 0 retries, leader 1->1
+19:50:41 load 34.40 1 seeds, 0 problems, 41 values set, 0 occurrences of a value in the output files

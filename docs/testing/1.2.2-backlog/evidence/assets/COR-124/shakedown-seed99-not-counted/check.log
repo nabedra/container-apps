@@ -1,0 +1,27 @@
+05:54:15 start 2026-12-21 uptime: 16.54 12.48 7.81 5/3684 2326685
+05:54:15 binary on m1: bc55bdb1d81492d285bdb606b1d33f1bc85134a44f6c4233ec77cd39b06fee38 version nca 1.2.2 (admin API v3)
+05:54:15 cluster {'revision': 7, 'leader_id': '0000000000000001', 'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000003'], 'quorum_available': True, 'machine_count': 4}
+05:54:31 witness ready at revision 8
+05:54:31 === seed 99 (standby) client via m2, command after 12 ticks + 0.018 s, load 15.14
+05:54:31 roles {'m1': 'voter', 'm2': 'voter', 'm3': 'voter', 'm4': 'standby'}; leader 0000000000000001; backup on m4 (standby)
+05:54:49 baseline: 8 containers, 6 persistent: nca-c124s99a-main-0-g1, nca-c124s99a-main-1-g1, nca-c124s99b-main-0-g1, nca-c124s99b-main-1-g1, nca-c124w-main-0-g1, nca-c124w-main-1-g1
+05:54:55 backup rc 0 in 0.895 s; client sent 9 calls; load 15.52
+05:54:55 PASS [seed 99] 1 every deploy call returned, none raised {"sent": 9, "failed": []}
+05:54:55 PASS [seed 99] 1 actions are created/updated, revisions rise by 1 {"first": [9], "last": [20], "noop_repeat": null}
+05:54:55 PASS [seed 99] 2 backup exits 0 {"rc": 0, "stderr": ""}
+05:54:55 PASS [seed 99] 2 backup file exists, mode 0600, non-empty {"bytes": 909376, "mode": "600"}
+05:54:57 PASS [seed 99] 3 nca init --restore exits 0 on the fresh machine {"rc": 0, "seconds": 1.7}
+05:54:58 PASS [seed 99] 4 restored app list is exactly a, b and the witness {"ids": ["c124s99a", "c124s99b", "c124w"]}
+05:54:58 PASS [seed 99] 4 every list item equals the app's get 
+05:54:58 PASS [seed 99] 5 restored histories hold every revision acknowledged before the command (equal to the source's entries) {"acknowledged": 8, "max_acked": 16, "missing": [], "differ": [], "wrong": []}
+05:54:58 PASS [seed 99] 5 harness: the source holds every revision a call returned {"calls": 12}
+05:54:58 PASS [seed 99] 6 R is between the last acknowledged revision and the last sent before the command exited {"R": 17, "max_acked": 16, "max_sent": 19, "source_revision_end": 20}
+05:54:58 PASS [seed 99] 7 both apps have a history entry R {"R": 17}
+05:54:58 PASS [seed 99] 7 declaration of a (get and list) equals history entry R exactly {"version": 17}
+05:54:58 PASS [seed 99] 7 declaration of b (get and list) equals history entry R exactly {"version": 17}
+05:54:58 PASS [seed 99] 7 the two apps agree on one deploy (route of a, scales of a and b, revision of that deploy) {"k": 8, "a_scale": 4, "b_scale": 2, "rev_of_k": 17}
+05:54:58 PASS [seed 99] 7 the witness equals its newest history entry 
+05:54:58 PASS [seed 99] 8 restored history of a and of b is exactly the source's history cut at R {"R": 17, "c124s99a": {"restored_ids": 9, "source_ids_le_R": 9, "newest_restored": 17}, "c124s99b": {"restored_ids": 9, "source_ids_le_R": 9, "newest_restored": 17}}
+05:54:58 PASS [seed 99] 9 persistent pods keep their container (id, StartedAt, RestartCount, running) and have no container event {"persistent": 6, "changed": [], "events": []}
+05:54:58 PASS [seed 99] 10 (measured) client calls overlapped the command {"calls_overlapping_command": 3, "calls_started_inside_command": 2, "calls_before_command": 5, "calls_after_command": 1, "median_call_s": 0.225, "median_gap_s": 0.225, "max_gap_s": 0.713}
+05:55:12 checks 18 of 18 hold; seeds with a failed check: []; uptime 14.75 12.66 8.16 14/4252 2347100

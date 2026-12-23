@@ -1,0 +1,5 @@
+{"seed":3,"ops":13,"kinds":["deploy","drain","remove","restart","scale","start","stop","update"],"settle_timeouts":0,"seconds":111.9,"starts_at_end":51}
+{"seed":1,"ops":17,"kinds":["deploy","drain","remove","restart","scale","start","stop","update"],"settle_timeouts":0,"seconds":190.3,"starts_at_end":50}
+{"seed":4,"ops":12,"kinds":["deploy","drain","remove","restart","scale","start","stop","update"],"settle_timeouts":2,"seconds":294.9,"starts_at_end":55}
+{"seed":2,"ops":24,"kinds":["deploy","drain","remove","restart","scale","start","stop","update"],"settle_timeouts":1,"seconds":309.0,"starts_at_end":63}
+{"seed":5,"ops":31,"kinds":["deploy","drain","remove","restart","scale","start","stop","update"],"settle_timeouts":3,"seconds":567.1,"starts_at_end":84}
