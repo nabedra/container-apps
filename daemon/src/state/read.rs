@@ -46,6 +46,9 @@ pub(crate) struct ViewCoreSource {
     pub apps: BTreeMap<String, String>,
     pub pods: BTreeMap<(String, String), String>,
     pub retired_pods: BTreeMap<(String, String), u64>,
+    /// The ports each withdrawn (stopping) pod of this machine was placed with. They outlive
+    /// its spec, which is gone or replaced once its app is removed or deployed again.
+    pub withdrawn_ports: BTreeMap<super::rollout::DetailKey, Vec<u16>>,
     /// The stop gates of this machine's allocations (decision 55).
     pub stop_gates: Vec<super::alloc::StopGateRow>,
     /// The withdrawal index of the newest stop gate that waits for other machines.
@@ -771,6 +774,22 @@ impl StateReader {
                     pod_specs.insert((app.to_owned(), name.to_owned()), raw);
                 }
             }
+            let mut withdrawn_ports = BTreeMap::new();
+            let mut query = c.prepare_cached(
+                "SELECT p.instance, p.generation, p.allocated_at, p.ports FROM allocation a
+                 JOIN allocation_ports p ON p.instance = a.instance
+                     AND p.generation = a.generation AND p.allocated_at = a.allocated_at
+                 WHERE a.machine = ?1 AND a.state = 'stopping'",
+            )?;
+            let mut rows = query.query([machine.to_string()])?;
+            while let Some(row) = rows.next()? {
+                let key = (
+                    row.get::<_, String>(0)?.parse()?,
+                    db::u(row.get(1)?),
+                    db::u(row.get(2)?),
+                );
+                withdrawn_ports.insert(key, serde_json::from_str(&row.get::<_, String>(3)?)?);
+            }
             Ok(ViewCoreSource {
                 runtimes,
                 record,
@@ -779,6 +798,7 @@ impl StateReader {
                 apps: app_specs,
                 pods: pod_specs,
                 retired_pods,
+                withdrawn_ports,
                 stop_gates: super::alloc::stop_gates(c, Some(machine), false)?,
                 stop_gate_at: db::u(db::meta_get(c, super::alloc::STOP_GATE_AT)?),
                 secret_pins: {

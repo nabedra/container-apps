@@ -1,0 +1,123 @@
+{
+ "part": "fixtures",
+ "args": [],
+ "seconds": 58.5,
+ "totals": {
+  "samples": 116,
+  "unstable": 0,
+  "single_reads": 2088,
+  "releasing_samples": 0,
+  "pods_released": 3,
+  "with_external": 107,
+  "with_shared": 107,
+  "with_unsized": 109,
+  "with_local": 111,
+  "with_ephemeral": 109,
+  "with_run_pod": 1,
+  "with_responder_pod": 0,
+  "negative": 0,
+  "surge": 0,
+  "settle_timeouts": 0,
+  "op_errors": 0
+ },
+ "pod_states_seen": {
+  "pending": 6,
+  "starting": 5,
+  "ready": 99
+ },
+ "volume_states_seen": {
+  "available": 541,
+  "detached": 1,
+  "retained": 1
+ },
+ "violation_kinds": {},
+ "violations": [],
+ "results": [
+  {
+   "id": "fixtures-empty",
+   "ok": true,
+   "detail": "nothing allocated on an empty cluster",
+   "t": 1797989659.1782923,
+   "load": "7.95 10.11 10.66"
+  },
+  {
+   "id": "handler-room",
+   "ok": true,
+   "detail": "controller m1: reserved (100, 33554432, 0) = allocatable before (1750, 2523293287, 96636764160) - after (1650, 2489738855, 96636764160), allocated (0, 0, 0); workers unchanged",
+   "t": 1797989659.5113933,
+   "load": "7.95 10.11 10.66"
+  },
+  {
+   "id": "responder-run",
+   "ok": false,
+   "detail": "no handler attempt was caught",
+   "t": 1797989689.718496,
+   "load": "8.05 9.95 10.59"
+  },
+  {
+   "id": "twelve-gib",
+   "ok": true,
+   "detail": "one pod with all five volumes on m1: allocated disk {'m1': 12884901888, 'm2': 0, 'm3': 0, 'm4': 0} (12 GiB = 12884901888)",
+   "t": 1797989689.9780807,
+   "load": "8.05 9.95 10.59"
+  },
+  {
+   "id": "stopped",
+   "ok": true,
+   "detail": "app stopped: allocated disk {'m1': 10737418240, 'm2': 0, 'm3': 0, 'm4': 0}, no cpu or memory",
+   "t": 1797989690.8741596,
+   "load": "8.05 9.95 10.59"
+  },
+  {
+   "id": "started",
+   "ok": true,
+   "detail": "started again: m1 (100, 67108864, 12884901888)",
+   "t": 1797989693.0660036,
+   "load": "9.08 10.14 10.65"
+  },
+  {
+   "id": "removed-retained",
+   "ok": true,
+   "detail": "app removed, local volume retained: allocated disk {'m1': 10737418240, 'm2': 0, 'm3': 0, 'm4': 0}",
+   "t": 1797989698.853486,
+   "load": "9.32 10.17 10.66"
+  },
+  {
+   "id": "volume-deleted",
+   "ok": true,
+   "detail": "retained volume deleted: allocated disk {'m1': 0, 'm2': 0, 'm3': 0, 'm4': 0}",
+   "t": 1797989699.7919703,
+   "load": "9.32 10.17 10.66"
+  },
+  {
+   "id": "event-run",
+   "ok": true,
+   "detail": "event job attempt on m2 (starting): allocated (200, 50331648, 0)",
+   "t": 1797989700.135503,
+   "load": "9.32 10.17 10.66"
+  },
+  {
+   "id": "event-run-over",
+   "ok": true,
+   "detail": "attempt over: nothing allocated",
+   "t": 1797989716.8720806,
+   "load": "8.23 9.88 10.55"
+  },
+  {
+   "id": "no-violations",
+   "ok": true,
+   "detail": "0 violations {}",
+   "t": 1797989717.1160476,
+   "load": "8.23 9.88 10.55"
+  }
+ ],
+ "retries": [],
+ "per_seed": [],
+ "handler": {
+  "answers": {
+   "creating": 2,
+   "deleting": 3
+  },
+  "errors": []
+ }
+}

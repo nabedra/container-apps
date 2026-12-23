@@ -414,7 +414,8 @@ impl HostNet for LinuxNet {
 // ───────────────────────────── view -> peers, policy, routes ─────────────────────────────
 
 /// Peers this machine needs overlay entries for: machines hosting endpoints in the view, and
-/// machines still running a withdrawn pod of a reached app until that pod is gone.
+/// machines still running a withdrawn pod of a reached app (on an ingress machine: of any app)
+/// until that pod is gone.
 ///
 /// The view builder already restricts `view.peers` to machines whose pods this machine's
 /// pods may reach (and that may reach them, for the reply path); this keeps that set,
@@ -629,7 +630,9 @@ fn route_target(target: &str) -> Option<(&str, u16)> {
 /// Every rule carries the id of its grant, the mark of the flows it admits. `established`
 /// lists each grant with every pod on its sides, the withdrawn local pods that still run
 /// included: an established flow keeps passing while its grant exists and its ends are on
-/// the grant's sides (or no longer named by the view, as a remote withdrawn pod is).
+/// the grant's sides (or no longer named by the view, as a remote withdrawn pod is). A
+/// withdrawn pod keeps the grants of its routes until it is gone, also when the routes went
+/// before it (`apps.remove`), so a request a proxy sent it gets its answer.
 pub fn policy_from_view(view: &View) -> PolicySet {
     let block = view.record.block.trunc();
     let local = local_pods(view);
@@ -778,6 +781,23 @@ pub fn policy_from_view(view: &View) -> PolicySet {
             let to = pick(&served, (app, Some(pod)));
             push_rule(&mut inbound, id, &gateways, to, &[port], Protocol::Tcp);
             push_rule(&mut established, id, &gateways, to, &[], Protocol::Tcp);
+        }
+    }
+    // The same grants for each withdrawn pod here, whose route the view may no longer list. A
+    // route targets a port its pod declares.
+    for a in &view.allocations {
+        let (r, to) = (&a.record, [a.record.ip]);
+        if r.state == AllocationState::Active || r.machine != view.machine || !block.contains(&r.ip)
+        {
+            continue;
+        }
+        for port in &a.pod.ports {
+            let id = grant_id(&format!(
+                "route {} {} {port}",
+                r.instance.app, r.instance.pod
+            ));
+            push_rule(&mut inbound, id, &gateways, &to, &[*port], Protocol::Tcp);
+            push_rule(&mut established, id, &gateways, &to, &[], Protocol::Tcp);
         }
     }
 
