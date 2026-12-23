@@ -972,6 +972,11 @@ pub struct ClusterSnapshot {
     /// part while it has one.
     #[serde(default)]
     pub volume_home_disk: Vec<(InstanceId, MachineId, u64, u64)>,
+    /// The machines with less than nothing available in some dimension (their host came back
+    /// smaller), each with the slots whose volumes it holds (`machines::overcommitted`). They
+    /// get no new pod; one of these slots lives there, and comes back when it fits.
+    #[serde(default)]
+    pub overcommitted: BTreeMap<MachineId, std::collections::BTreeSet<InstanceId>>,
     // extend here: decision 56 (1.1.0) the leader's liveness view (`machines::liveness`),
     // leader memory, never committed; empty on any other node.
     /// Machines the leader's failure detection suspects, or has not heard from within one

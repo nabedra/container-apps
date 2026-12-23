@@ -1,6 +1,7 @@
 //! Owner: A. The declared [`StateReader`] queries and [`StateReader::snapshot`].
 
 use super::jobs;
+use super::machines::Volumes;
 use super::{
     ActiveRun, ClusterSnapshot, CronRow, IdempotencyRow, JobRunRow, ResourceRow, RevisionRow,
     SecretRow, StateReader, TokenRow, blueprint, db, lock,
@@ -213,6 +214,7 @@ impl StateReader {
             quotas: super::quota::QuotaBook::read(c)?,
             ..Default::default()
         };
+        s.overcommitted = super::machines::overcommitted(c, &s)?;
         for row in db::list_kind(c, Kind::Cell)? {
             s.cells.push(db::typed(&row)?);
         }
@@ -2210,7 +2212,7 @@ impl StateReader {
                 return Ok(None);
             };
             let controller = super::machines::is_controller(c, id)?;
-            let r = super::machines::machine_resources(c, &m)?;
+            let r = super::machines::machine_resources(c, &m, Volumes::Running)?;
             Ok(Some((m, controller, r)))
         })
     }
@@ -2225,7 +2227,13 @@ impl StateReader {
             let mut out = Vec::new();
             for m in db::all_machines(c)? {
                 let controller = controllers.contains(&m.id);
-                let r = super::machines::resources_with_pool(c, &m, controller, &handlers)?;
+                let r = super::machines::resources_with_pool(
+                    c,
+                    &m,
+                    controller,
+                    &handlers,
+                    Volumes::Running,
+                )?;
                 out.push((m, controller, r));
             }
             Ok(out)

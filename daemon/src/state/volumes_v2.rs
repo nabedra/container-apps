@@ -1090,6 +1090,21 @@ pub(crate) fn detach_idle_on(ctx: &Ctx<'_>, machine: MachineId) -> Result<()> {
     Ok(())
 }
 
+/// The slots whose declared external disk is on `machine`.
+pub(crate) fn slots_attached_to(
+    c: &Connection,
+    machine: MachineId,
+) -> Result<BTreeSet<InstanceId>> {
+    Ok(query(
+        c,
+        "WHERE machine = ?1 AND slot IS NOT NULL AND removed = 0",
+        &[&machine.to_string()],
+    )?
+    .iter()
+    .filter_map(VolumeRow::instance)
+    .collect())
+}
+
 /// (drain) Whether an external disk is attached to `machine` (or being attached, detached,
 /// grown there, or failed while attached). A failed create or attach left no disk attached
 /// there (the handler answered that the operation did not happen), so it does not hold a
