@@ -14,9 +14,6 @@
 //!   [`Proxy`].
 //! - [`api`] serves the admin and peer APIs; [`cli`] is its client.
 
-// Scaffold: most items are declared before they are used. Remove once modules are filled.
-#![allow(dead_code, unused)]
-
 pub mod api;
 pub mod auth;
 pub mod certificates;
@@ -41,6 +38,8 @@ pub mod scaling;
 pub mod scheduler;
 pub mod state;
 pub mod swim;
+#[cfg(target_env = "gnu")]
+mod trim;
 pub mod types;
 pub mod update; // 1.2.4
 pub mod usage;
@@ -133,6 +132,11 @@ pub trait ContainerRuntime: Send + Sync + 'static {
     async fn remove(&self, id: &ContainerId) -> Result<()>;
     /// Only containers labelled `nca.*`.
     async fn list(&self) -> Result<Vec<ContainerStatus>>;
+    /// (1.2.5) Follows what happens in the runtime for as long as it can, and tells `news` when
+    /// it began to and whenever a workload ended or a network went. What happened, a look says.
+    async fn follow(&self, _news: &tokio::sync::Notify) -> Result<()> {
+        std::future::pending().await
+    }
     /// Recover a confirmed runtime start after the daemon lost its in-memory report.
     async fn container_started(&self, container: &ContainerStatus) -> Result<bool> {
         Ok(matches!(
@@ -898,7 +902,7 @@ impl Node {
             raft: Some(raft.clone()),
             state: Some(reader.clone()),
             swim: swim.clone(),
-            events: events.clone(),
+            events,
             view: view.clone(),
             signer,
             authorization_issuer: Arc::new(Default::default()),
@@ -947,6 +951,7 @@ impl Node {
                 cfg.metadata_url.clone(),
             )),
             started: Arc::new(tokio::sync::watch::channel(0).0),
+            ended: Arc::new(tokio::sync::watch::channel(()).0),
             images: Default::default(),
         };
         tasks.extend(
@@ -1035,7 +1040,6 @@ impl Node {
                 raft.clone(),
                 reader.clone(),
                 swim.clone(),
-                events,
                 local.clone(),
                 contact.clone(),
                 metrics.clone(),
@@ -1043,6 +1047,12 @@ impl Node {
                 shutdown_rx.clone(),
             )));
         }
+        #[cfg(target_env = "gnu")]
+        tasks.push(tokio::spawn(trim::run(
+            reader.changes(),
+            node_cluster.view.subscribe(),
+            shutdown_rx.clone(),
+        )));
         tasks.push(tokio::spawn(refresh_voters(
             raft.clone(),
             reader,

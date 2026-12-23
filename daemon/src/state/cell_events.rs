@@ -1,47 +1,9 @@
 //! Cell edges are projected from the committed membership and allocation changes.
 
 use super::{apply::Ctx, cells, db};
-use crate::ErrorCode;
 use crate::Result;
-use crate::leader::{LeaderContext, LeaderTask};
 use crate::types::*;
 use rusqlite::{OptionalExtension, params};
-use std::time::Duration;
-
-pub(crate) struct ActivationTask;
-
-#[async_trait::async_trait]
-impl LeaderTask for ActivationTask {
-    fn name(&self) -> &'static str {
-        "cell-lifecycle-activation"
-    }
-
-    fn interval(&self, _cfg: &crate::NodeConfig) -> Duration {
-        Duration::from_secs(3)
-    }
-
-    async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
-        if ctx.raft.cell_drain_active() {
-            return Ok(());
-        }
-        let Some(membership_idx) = ctx.raft.membership_index() else {
-            return Ok(());
-        };
-        match ctx
-            .propose(Command::ActivateCellLifecycle { membership_idx })
-            .await
-        {
-            Ok(Ok(_)) => Ok(()),
-            Ok(Err(e)) | Err(e)
-                if matches!(e.code, ErrorCode::Conflict | ErrorCode::Unavailable) =>
-            {
-                tracing::debug!(error = %e, "cell lifecycle activation deferred");
-                Ok(())
-            }
-            Ok(Err(e)) | Err(e) => Err(e),
-        }
-    }
-}
 
 /// Called after storing the new machine state or removing the machine. Only the first
 /// unreachable member and the departure/recovery of the last one change cell health.

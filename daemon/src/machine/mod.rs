@@ -9,6 +9,7 @@
 
 pub(crate) mod authorization;
 pub(crate) mod certificates; // 1.2.1
+mod events; // 1.2.5
 pub mod facts; // 1.1.0: P6
 pub mod health;
 pub mod images; // 1.2.2 image collection
@@ -67,6 +68,9 @@ pub struct MachineContext {
     /// (`health::run`), and a log follow waiting for a job attempt looks again
     /// (`joblogs::stream`).
     pub started: Arc<tokio::sync::watch::Sender<u64>>,
+    /// (1.2.5) Sent when a container ended or a network went (`events`): the reconciler and the
+    /// health checks look at once.
+    pub ended: Arc<tokio::sync::watch::Sender<()>>,
     /// (1.2.2) Keeps a start and the removal of its image apart (`images`).
     pub images: images::ImageLocks,
 }
@@ -147,6 +151,7 @@ pub async fn start(
     tasks.push(tokio::spawn(publish_overlay(ctx.clone(), shutdown.clone())));
     tasks.push(tokio::spawn(view::sync(ctx.clone(), shutdown.clone())));
     tasks.push(tokio::spawn(reconciler::run(ctx.clone(), shutdown.clone())));
+    tasks.push(tokio::spawn(events::run(ctx.clone(), shutdown.clone())));
     tasks.push(tokio::spawn(status::send_loop(
         ctx.clone(),
         shutdown.clone(),
@@ -605,7 +610,7 @@ pub async fn exec(
         .map_err(|_| Error::unavailable("exec timed out"))?
 }
 
-/// Usage of this machine's instances (`/v1/metrics`, autoscaling input).
+/// Usage of this machine's instances (autoscaling input).
 pub async fn metrics(ctx: &MachineContext) -> Result<Vec<(InstanceId, Usage)>> {
     let mut out = Vec::new();
     for c in ctx.runtime.list().await? {

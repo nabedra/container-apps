@@ -5,7 +5,7 @@
 //! Raft RPC and forwarding, join). `hyper` HTTP/1.1 over a Unix socket or over
 //! `tokio-rustls`; errors decode [`crate::error::ErrorBody`] back into [`crate::Error`].
 //!
-//! (1.1.0, `docs/api/v2.md`) Every request names `X-NCA-API-Version: 2` (§2). A remote
+//! (1.1.0, `docs/api/v2.md`) Every request names `X-NCA-API-Version: 3` (§2). A remote
 //! context holds one endpoint and one `nca_v1` API key (§3); [`ApiKey`] is this client's own
 //! parser of that key, and the TLS of a context trusts only the CA the key carries (§3.3).
 //!
@@ -16,7 +16,7 @@
 //! outcome the client cannot know (sent, then no answer) is reported as `unknown_outcome`.
 
 use crate::error::{ErrorBody, ErrorCode};
-use crate::types::{LogStream, Page, ViewDelta};
+use crate::types::{LogStream, ViewDelta};
 use crate::{Error, Result};
 use bytes::Bytes;
 use http_body_util::{BodyExt, Full, Limited};
@@ -288,24 +288,6 @@ impl Client {
         Ok((head.headers, Box::pin(s)))
     }
 
-    /// One page of a list: `GET path?limit=&page_token=`.
-    pub async fn page<T: serde::de::DeserializeOwned>(
-        &self,
-        path: &str,
-        limit: Option<u32>,
-        page_token: Option<&str>,
-    ) -> Result<Page<T>> {
-        let mut q = Vec::new();
-        if let Some(l) = limit {
-            q.push(format!("limit={l}"));
-        }
-        if let Some(t) = page_token {
-            q.push(format!("page_token={}", encode(t)));
-        }
-        let full = with_query(path, &q);
-        self.request("GET", &full, None, &[]).await
-    }
-
     /// The keep-alive pool of the daemon this client speaks for, when it is a peer API client
     /// of a running daemon (its TLS config is that daemon's machine certificate config).
     /// The CLI, contexts, joins and tests use one connection per request as before.
@@ -381,7 +363,7 @@ impl Client {
                 hyper::header::USER_AGENT,
                 concat!("nca/", env!("CARGO_PKG_VERSION")),
             )
-            // (1.1.0) Peer calls and `/v2/join` check it (v2.md §16).
+            // (1.1.0) Peer calls and `/v3/join` check it (v2.md §16).
             .header(crate::v2::DAEMON_VERSION_HEADER, crate::VERSION)
             // (1.1.0) The admin API version this client speaks (v2.md §2).
             .header(crate::v2::API_VERSION_HEADER, crate::v2::API_VERSION_STR);
@@ -443,11 +425,6 @@ fn unreachable_local(sock: &Path, why: &str) -> Error {
         "{UNREACHABLE_LOCAL}{} ({why}); is it installed and running, and are you root?",
         sock.display()
     ))
-}
-
-/// Whether `e` says the local daemon's socket could not be reached (nothing was sent).
-pub fn is_unreachable_local(e: &Error) -> bool {
-    e.code == ErrorCode::Unavailable && e.message.starts_with(UNREACHABLE_LOCAL)
 }
 
 async fn exchange<S>(

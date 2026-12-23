@@ -317,7 +317,7 @@ pub fn parse_deployment_id(id: &str) -> Option<u64> {
 /// app, `generation` = the app's pod generation after the commit), and the packages of the
 /// other declarations through `DeployDecl` (`kind` `"connection"`, `"cron"`, `"webhook"`,
 /// `"machine_scale"` or `"usage_webhook"`, `resource_id` as in §10.1, `targets` empty:
-/// `GET /v2/deployments/{id}` then answers `ready` with `apps: []`). `revision` is the cluster
+/// `GET /v3/deployments/{id}` then answers `ready` with `apps: []`). `revision` is the cluster
 /// revision after the command (unchanged on a no-op). Rows older than
 /// [`DEPLOYMENT_RETENTION_MS`] are trimmed here.
 pub(crate) fn record_deployment(
@@ -345,9 +345,10 @@ pub(crate) fn record_deployment(
             ctx.at
         ],
     )?;
+    // `+seq`: with a plain `seq` SQLite walks every kept row in that order, on every deploy.
     ctx.c.execute(
         "DELETE FROM deployment WHERE seq IN (
-           SELECT seq FROM deployment WHERE created_at < ?1 ORDER BY seq LIMIT ?2)",
+           SELECT seq FROM deployment WHERE created_at < ?1 ORDER BY +seq LIMIT ?2)",
         params![
             ctx.at.saturating_sub(DEPLOYMENT_RETENTION_MS),
             DEPLOYMENT_TRIM_BATCH
@@ -618,7 +619,7 @@ pub(crate) fn target_status(
     Ok((status, state, message))
 }
 
-/// `GET /v2/deployments/{id}` (v2.md §10.2) from one read transaction; `None` when the row
+/// `GET /v3/deployments/{id}` (v2.md §10.2) from one read transaction; `None` when the row
 /// does not exist or was written before `not_before` (retention).
 pub(crate) fn deployment_status(
     c: &Connection,

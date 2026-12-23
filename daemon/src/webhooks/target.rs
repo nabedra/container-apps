@@ -68,7 +68,7 @@ fn build(
     })
 }
 
-/// `PUT /v2/webhooks/{name}`: `invalid` at `url` when the declared URL names an address (or
+/// A deploy of a cluster webhook: `invalid` at `url` when the declared URL names an address (or
 /// `localhost`) the policy refuses.
 pub(crate) fn check_declared(
     cfg: &crate::NodeConfig,

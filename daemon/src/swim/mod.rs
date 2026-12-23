@@ -40,14 +40,14 @@
 //! - **Join.** A joiner pings its seeds, gossips its own `alive` and pulls the member list from a
 //!   seed in pages that fit one packet, at most [`SYNC_PAGES_PER_PERIOD`] pages per period. No
 //!   message ever carries the full member list. The pull ends at the last page, or at the
-//!   first page that brings no member this node did not know (a member that already holds the
-//!   view's hints stops after one page instead of walking the whole list).
+//!   first page that brings no member this node did not know (a member that already knows
+//!   the others stops after one page instead of walking the whole list).
 //! - **Bounded cost.** Per period a member starts at most `(1 + k)` messages for its probe,
 //!   `SUSPECT_PROBES * (1 + k)` for re-probes, `SYNC_PAGES_PER_PERIOD` sync requests and
 //!   [`REPLY_BUDGET`] replies (acks, relayed pings and acks, sync pages), with
-//!   `k = min(indirect_probes, MAX_INDIRECT)`; [`Swim::message_bound`] returns that number.
-//!   None of it depends on cluster size. Join and leave add a one-off burst bounded by
-//!   [`MAX_SEEDS`] and `k + 1`.
+//!   `k = min(indirect_probes, MAX_INDIRECT)`.
+//!   None of it depends on cluster size. A join adds a one-off burst bounded by
+//!   [`MAX_SEEDS`].
 
 use crate::types::*;
 use crate::{Error, Result};
@@ -60,7 +60,8 @@ use tokio::sync::{broadcast, mpsc, oneshot};
 
 /// Largest packet on the wire, tag included (fits a 1500-byte MTU with IPv6 headers).
 pub const MAX_PACKET: usize = 1400;
-/// HMAC-SHA256 tag length.
+/// HMAC-SHA256 tag length of [`encode`].
+#[cfg(feature = "integration-faults")]
 pub const TAG_LEN: usize = 32;
 /// Maximum signing header length, including the complete P-384 public key.
 const MAX_SIGNED_HEADER: usize =
@@ -217,9 +218,8 @@ pub enum Input {
     Receive { from: SocketAddr, message: Message },
     /// Contact these seeds (join, or rejoin after isolation).
     Join { seeds: Vec<SocketAddr> },
-    /// Announce a graceful leave.
-    Leave,
-    /// The local node learned out of band that a member exists (e.g. from the view).
+    /// Tests only: a member is known from the start.
+    #[cfg(feature = "integration-faults")]
     Hint { member: Member },
 }
 
@@ -346,7 +346,7 @@ impl Swim {
             Input::Tick => self.tick(now, &mut out),
             Input::Receive { from, message } => self.receive(now, from, message, &mut out),
             Input::Join { seeds } => self.join(now, seeds, &mut out),
-            Input::Leave => self.leave(&mut out),
+            #[cfg(feature = "integration-faults")]
             Input::Hint { member } => self.hint(now, member),
         }
         out
@@ -360,12 +360,8 @@ impl Swim {
         v
     }
 
-    /// This member as it currently gossips itself.
-    pub fn me(&self) -> &Member {
-        &self.me
-    }
-
     /// The liveness this node holds for `id`.
+    #[cfg(feature = "integration-faults")]
     pub fn liveness(&self, id: MachineId) -> Option<Liveness> {
         if id == self.me.id {
             return Some(self.me.liveness);
@@ -382,13 +378,6 @@ impl Swim {
     #[cfg(feature = "integration-faults")]
     pub fn set_membership_fixture(&mut self, fixture: MembershipFixture) {
         self.fixture = fixture;
-    }
-
-    /// Hard upper bound on the messages this member sends in one period, join and leave
-    /// bursts aside. Independent of cluster size.
-    pub fn message_bound(&self) -> usize {
-        let k = self.cfg.indirect_probes.min(MAX_INDIRECT);
-        (1 + SUSPECT_PROBES) * (1 + k) + SYNC_PAGES_PER_PERIOD as usize + REPLY_BUDGET
     }
 
     fn probe_life_ms(&self) -> u64 {
@@ -538,9 +527,6 @@ impl Swim {
         }
         self.replies_left = REPLY_BUDGET;
         self.relays.retain(|_, r| r.deadline > now);
-        if self.me.liveness == Liveness::Left {
-            return;
-        }
         let probes = 1;
         #[cfg(feature = "integration-faults")]
         let probes = probes + self.fixture.extra_regular_probes;
@@ -898,9 +884,6 @@ impl Swim {
         if self.fixture.disable_refutation {
             return;
         }
-        if self.me.liveness == Liveness::Left {
-            return;
-        }
         let refute = match m.liveness {
             Liveness::Alive => m.incarnation > self.me.incarnation,
             _ => m.incarnation >= self.me.incarnation,
@@ -1041,7 +1024,7 @@ impl Swim {
         self.queue.retain(|b| b.sent < limit);
     }
 
-    // ───────────────────────────── join, sync, leave, hint ─────────────────────────────
+    // ───────────────────────────── join, sync, hint ─────────────────────────────
 
     fn join(&mut self, now: u64, seeds: Vec<SocketAddr>, out: &mut Vec<Output>) {
         let mut list: Vec<SocketAddr> = Vec::new();
@@ -1049,11 +1032,6 @@ impl Swim {
             if s != self.me.addr && !list.contains(&s) && list.len() < MAX_SEEDS {
                 list.push(s);
             }
-        }
-        if self.me.liveness == Liveness::Left {
-            self.me.liveness = Liveness::Alive;
-            self.me.incarnation = self.me.incarnation.saturating_add(1);
-            self.version += 1;
         }
         self.enqueue(self.me.clone());
         if list.is_empty() {
@@ -1160,7 +1138,7 @@ impl Swim {
         }
         match next {
             None => self.sync = None,
-            // A page of members all known already (from the view's hints, or an earlier pull)
+            // A page of members all known already (from an earlier pull)
             // ends the pull: walking the rest would cost pages in proportion to the cluster for
             // nothing. Members missed here announce themselves by gossip and direct contact.
             Some(_) if learned == 0 && stop_without_news => self.sync = None,
@@ -1234,33 +1212,8 @@ impl Swim {
         page
     }
 
-    fn leave(&mut self, out: &mut Vec<Output>) {
-        if self.me.liveness == Liveness::Left {
-            return;
-        }
-        self.me.incarnation = self.me.incarnation.saturating_add(1);
-        self.me.liveness = Liveness::Left;
-        self.version += 1;
-        self.probes.clear();
-        self.sync = None;
-        self.enqueue(self.me.clone());
-        let k = self.cfg.indirect_probes.min(MAX_INDIRECT) + 1;
-        for id in self.random_alive(k, self.me.id) {
-            let Some(addr) = self.members.get(&id).map(|m| m.addr) else {
-                continue;
-            };
-            let seq = self.next_seq();
-            let ping = Message::Ping {
-                seq,
-                from: self.me.clone(),
-                target: Some(id),
-                updates: Vec::new(),
-            };
-            self.send(addr, ping, Some(id), out);
-        }
-    }
-
-    /// Out-of-band knowledge (the view): a member to probe. Not contact, so no event.
+    /// A member to probe. Not contact, so no event.
+    #[cfg(feature = "integration-faults")]
     fn hint(&mut self, now: u64, member: Member) {
         if member.id == self.me.id {
             return;
@@ -1331,7 +1284,9 @@ fn json_len<T: serde::Serialize + ?Sized>(value: &T) -> usize {
     }
 }
 
-/// Wire framing: `[tag 32 bytes][payload]`, tag = HMAC-SHA256(gossip key, payload).
+/// The framing of the wire tests, `[tag 32 bytes][payload]` with an HMAC-SHA256 tag. Nodes sign
+/// their packets ([`Transport`]).
+#[cfg(feature = "integration-faults")]
 pub fn encode(key: &crate::auth::GossipKey, message: &Message) -> Vec<u8> {
     let payload = serde_json::to_vec(message).unwrap_or_default();
     let tag = key.sign(&payload);
@@ -1341,7 +1296,8 @@ pub fn encode(key: &crate::auth::GossipKey, message: &Message) -> Vec<u8> {
     packet
 }
 
-/// Verifies the tag (constant time) and decodes; forged or malformed packets are `Err`.
+/// The inverse of [`encode`]; forged or malformed packets are `Err`.
+#[cfg(feature = "integration-faults")]
 pub fn decode(key: &crate::auth::GossipKey, packet: &[u8]) -> Result<Message> {
     if packet.len() <= TAG_LEN || packet.len() > MAX_PACKET {
         return Err(Error::invalid("gossip packet has a bad size"));
@@ -1357,8 +1313,6 @@ pub fn decode(key: &crate::auth::GossipKey, packet: &[u8]) -> Result<Message> {
 
 enum Command {
     Join(Vec<SocketAddr>, oneshot::Sender<()>),
-    Hint(Member),
-    Leave(oneshot::Sender<()>),
     Shutdown,
 }
 
@@ -1373,12 +1327,11 @@ struct SwimInner {
     events: broadcast::Sender<MembershipEvent>,
     snapshot: std::sync::Mutex<HashMap<MachineId, Member>>,
     /// The members this node has heard of over the network (a packet from the member, or a
-    /// claim that it is alive in one from another member; a hint from the view is no such
-    /// thing), each with the last Unix time it stopped holding it alive (suspected, declared
-    /// dead, left). Locked inside `snapshot`, never the other way round.
+    /// claim that it is alive in one from another member), each with the last Unix time it
+    /// stopped holding it alive (suspected, declared dead, left). Locked inside `snapshot`,
+    /// never the other way round.
     heard: std::sync::Mutex<HashMap<MachineId, Option<Millis>>>,
     task: tokio::sync::Mutex<Option<tokio::task::JoinHandle<()>>>,
-    period: Duration,
 }
 
 const COMMAND_QUEUE: usize = 256;
@@ -1386,41 +1339,27 @@ const EVENT_QUEUE: usize = 1024;
 const SEND_TIMEOUT: Duration = Duration::from_millis(200);
 const SIGNING_DOMAIN: &[u8] = b"nca SWIM packet v1";
 
-enum Transport {
-    Fixture(crate::auth::GossipKey),
-    Signed {
-        signer: Arc<crate::auth::signed::Signer>,
-        authorization: Arc<crate::machine::authorization::Authorizer>,
-    },
+struct Transport {
+    signer: Arc<crate::auth::signed::Signer>,
+    authorization: Arc<crate::machine::authorization::Authorizer>,
 }
 
 impl Transport {
     fn encode(&self, message: &Message) -> Result<Vec<u8>> {
-        match self {
-            Self::Fixture(key) => Ok(encode(key, message)),
-            Self::Signed { signer, .. } => {
-                let payload = serde_json::to_vec(message)?;
-                let key = signer.public();
-                let signature = signer.sign(SIGNING_DOMAIN, &payload)?;
-                let mut packet =
-                    Vec::with_capacity(2 + key.len() + signature.as_ref().len() + payload.len());
-                packet.push(u8::try_from(key.len()).map_err(Error::internal)?);
-                packet.push(u8::try_from(signature.as_ref().len()).map_err(Error::internal)?);
-                packet.extend_from_slice(key);
-                packet.extend_from_slice(signature.as_ref());
-                packet.extend_from_slice(&payload);
-                Ok(packet)
-            }
-        }
+        let payload = serde_json::to_vec(message)?;
+        let key = self.signer.public();
+        let signature = self.signer.sign(SIGNING_DOMAIN, &payload)?;
+        let mut packet =
+            Vec::with_capacity(2 + key.len() + signature.as_ref().len() + payload.len());
+        packet.push(u8::try_from(key.len()).map_err(Error::internal)?);
+        packet.push(u8::try_from(signature.as_ref().len()).map_err(Error::internal)?);
+        packet.extend_from_slice(key);
+        packet.extend_from_slice(signature.as_ref());
+        packet.extend_from_slice(&payload);
+        Ok(packet)
     }
 
     fn decode(&self, packet: &[u8]) -> Result<Message> {
-        let Self::Signed { authorization, .. } = self else {
-            let Self::Fixture(key) = self else {
-                unreachable!()
-            };
-            return decode(key, packet);
-        };
         let [key_len, signature_len, bytes @ ..] = packet else {
             return Err(Error::invalid("empty gossip packet"));
         };
@@ -1440,7 +1379,7 @@ impl Transport {
         let mut message: Message = serde_json::from_slice(payload)
             .map_err(|_| Error::invalid("malformed gossip packet"))?;
         let sender = message.from();
-        if !authorization.allowed(
+        if !self.authorization.allowed(
             sender.id,
             &crate::auth::fingerprint_der(key),
             Some(sender.addr),
@@ -1449,16 +1388,16 @@ impl Transport {
         }
         crate::auth::signed::verify(key, SIGNING_DOMAIN, payload, signature)?;
         match &mut message {
-            Message::PingReq { target, .. } if !authorization.permits_hint(target) => {
+            Message::PingReq { target, .. } if !self.authorization.permits_hint(target) => {
                 return Err(Error::forbidden("gossip target is not authorized"));
             }
             Message::SyncPage { members, .. } => {
-                members.retain(|member| authorization.permits_hint(member))
+                members.retain(|member| self.authorization.permits_hint(member))
             }
             _ => {}
         }
         if let Some(updates) = message.updates_mut() {
-            updates.retain(|member| authorization.permits_hint(member));
+            updates.retain(|member| self.authorization.permits_hint(member));
         }
         tracing::debug!(sender = %message.from().id, "swim: authenticated packet accepted");
         Ok(message)
@@ -1466,42 +1405,20 @@ impl Transport {
 }
 
 impl SwimHandle {
-    /// Binds UDP on `cfg.listen` and starts the loop.
-    pub async fn start(
-        cfg: Arc<crate::NodeConfig>,
-        me: Member,
-        key: crate::auth::GossipKey,
-    ) -> Result<SwimHandle> {
-        Self::start_transport(cfg, me, Transport::Fixture(key)).await
-    }
-
     pub(crate) async fn start_signed(
         cfg: Arc<crate::NodeConfig>,
         me: Member,
         signer: Arc<crate::auth::signed::Signer>,
         authorization: Arc<crate::machine::authorization::Authorizer>,
     ) -> Result<SwimHandle> {
-        Self::start_transport(
-            cfg,
-            me,
-            Transport::Signed {
-                signer,
-                authorization,
-            },
-        )
-        .await
-    }
-
-    async fn start_transport(
-        cfg: Arc<crate::NodeConfig>,
-        me: Member,
-        transport: Transport,
-    ) -> Result<SwimHandle> {
+        let transport = Transport {
+            signer,
+            authorization,
+        };
         let socket = tokio::net::UdpSocket::bind(cfg.listen)
             .await
             .map_err(|e| Error::unavailable(format!("swim: bind udp {}: {e}", cfg.listen)))?;
         let swim_cfg = SwimConfig::from_node(&cfg);
-        let period = Duration::from_millis(swim_cfg.period_ms.max(1));
         let tick = Duration::from_millis(
             (swim_cfg.period_ms.min(swim_cfg.probe_timeout_ms.max(1)) / 5).clamp(5, 200),
         );
@@ -1518,7 +1435,6 @@ impl SwimHandle {
             snapshot: std::sync::Mutex::new(snapshot_of(&core)),
             heard: std::sync::Mutex::new(HashMap::new()),
             task: tokio::sync::Mutex::new(None),
-            period,
         });
         let task = tokio::spawn(run(core, socket, transport, rx, inner.clone(), tick));
         *inner.task.lock().await = Some(task);
@@ -1579,32 +1495,6 @@ impl SwimHandle {
             .map_err(|_| Error::unavailable("swim is not running"))?;
         rx.await
             .map_err(|_| Error::unavailable("swim is not running"))
-    }
-
-    pub async fn hint(&self, member: Member) {
-        if self
-            .inner
-            .commands
-            .send(Command::Hint(member))
-            .await
-            .is_err()
-        {
-            tracing::debug!("swim: hint dropped, not running");
-        }
-    }
-
-    /// Gossips the leave, then keeps answering for one period so it spreads.
-    pub async fn leave(&self) -> Result<()> {
-        let (tx, rx) = oneshot::channel();
-        self.inner
-            .commands
-            .send(Command::Leave(tx))
-            .await
-            .map_err(|_| Error::unavailable("swim is not running"))?;
-        rx.await
-            .map_err(|_| Error::unavailable("swim is not running"))?;
-        tokio::time::sleep(self.inner.period).await;
-        Ok(())
     }
 
     pub async fn shutdown(&self) {
@@ -1719,11 +1609,6 @@ async fn run(
                     done = Some(tx);
                     core.step(now(), Input::Join { seeds })
                 }
-                Some(Command::Leave(tx)) => {
-                    done = Some(tx);
-                    core.step(now(), Input::Leave)
-                }
-                Some(Command::Hint(member)) => core.step(now(), Input::Hint { member }),
             },
         };
         for o in outputs {

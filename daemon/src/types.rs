@@ -431,7 +431,7 @@ pub enum Command {
     PutSecret {
         name: String,
         ciphertext: Vec<u8>,
-        /// (1.1.0, P5) `PUT /v2/secrets`, `:rotate` and registry logins: an identical value
+        /// (1.1.0, P5) `PUT /v3/secrets/{name}`: an identical value
         /// is a no-op unless `rotate`; answers [`Outcome::Secret`]. Absent: the 1.0.0 write
         /// (always a new version, [`Outcome::SecretVersion`]).
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1180,7 +1180,7 @@ impl Reserve {
     }
 }
 
-/// The `reserve` overrides of `POST /v2/local/init` and `/v2/local/join` (v2.md §11.13):
+/// The `reserve` overrides of `POST /v3/local/init` and `/v3/local/join` (v2.md §11.13):
 /// CPU in cores, memory and disk in bytes, `null` for the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]

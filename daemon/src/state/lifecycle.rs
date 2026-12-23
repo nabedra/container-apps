@@ -61,10 +61,6 @@ impl LeaderTask for ActivationTask {
     }
 
     async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
-        #[cfg(feature = "integration-faults")]
-        if crate::api::peer::fixture_lifecycle_activation_deferred() {
-            return Ok(());
-        }
         if ctx.raft.lifecycle_events_active() {
             return Ok(());
         }

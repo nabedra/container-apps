@@ -4,7 +4,7 @@
 //! Docker Engine API over `/var/run/docker.sock`, spoken with `hyper` (HTTP/1.1 client
 //! connection over a `tokio::net::UnixStream`, `hyper_util::rt::TokioIo`). No `bollard`:
 //! the handful of endpoints used (images/create, containers create/start/stop/delete/json,
-//! exec, logs, stats, networks) are cheaper to call directly than to adapt.
+//! exec, logs, stats, networks, events) are cheaper to call directly than to adapt.
 //!
 //! Every name that reaches the API is validated ([`valid_name`], [`valid_image`]) and every
 //! query value is percent-encoded. Secret values (registry passwords, env) never reach a log
@@ -23,6 +23,7 @@ use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::net::Ipv4Addr;
 use std::path::PathBuf;
+use std::sync::atomic::Ordering::Relaxed;
 use std::time::Duration;
 use tokio::time::{Instant, timeout_at};
 
@@ -158,6 +159,8 @@ pub struct Docker {
     /// What `list` read with an inspect, by container id: kept while the listed state and
     /// exit code stay the same, dropped by `start` (a restart of the same container).
     inspected: std::sync::Mutex<std::collections::HashMap<String, Inspected>>,
+    /// Counts the starts: an inspect that one overtook tells of the run before it.
+    starts: std::sync::atomic::AtomicU64,
 }
 
 /// A container's start time, OOM flag, CPU limit and address on our network, read from
@@ -720,6 +723,7 @@ impl Docker {
             pods: Default::default(),
             mem_total: std::sync::OnceLock::new(),
             inspected: std::sync::Mutex::default(),
+            starts: Default::default(),
         }
     }
 
@@ -743,6 +747,7 @@ impl Docker {
         if let Some(i) = cached {
             return i;
         }
+        let starts = self.starts.load(Relaxed);
         let mut read = Inspected {
             state,
             exit_code,
@@ -776,7 +781,9 @@ impl Docker {
         read.ip = info["Config"]["Labels"][labels::IP]
             .as_str()
             .and_then(|ip| ip.parse().ok());
-        if let Ok(mut m) = self.inspected.lock() {
+        if let Ok(mut m) = self.inspected.lock()
+            && self.starts.load(Relaxed) == starts
+        {
             m.insert(id.to_string(), read);
         }
         read
@@ -1226,6 +1233,20 @@ impl Docker {
     }
 }
 
+/// Whether one of Docker's events says that a workload ended or a network went.
+fn concerns_us(event: &[u8]) -> bool {
+    let Ok(event) = serde_json::from_slice::<Value>(event) else {
+        return false;
+    };
+    match event["Type"].as_str() {
+        Some("network") => true,
+        Some("container") => {
+            event["Action"] == "die" && event["Actor"]["Attributes"].get(labels::ALLOC).is_some()
+        }
+        _ => false,
+    }
+}
+
 fn container_state(s: &str) -> ContainerState {
     match s {
         "created" => ContainerState::Created,
@@ -1554,13 +1575,14 @@ impl ContainerRuntime for Docker {
 
     async fn start(&self, id: &ContainerId) -> Result<()> {
         let id = check_name(&id.0)?;
-        // A restart of the same container: its next listing is inspected again.
-        if let Ok(mut m) = self.inspected.lock() {
-            m.remove(id);
-        }
         let started = self
             .call("POST", &format!("/containers/{id}/start"), None, &[304])
             .await;
+        // A restart of the same container: its next listing is inspected again.
+        if let Ok(mut m) = self.inspected.lock() {
+            self.starts.fetch_add(1, Relaxed);
+            m.remove(id);
+        }
         if let Err(e) = &started {
             self.drop_unstartable(id, e).await;
         }
@@ -1732,6 +1754,62 @@ impl ContainerRuntime for Docker {
             m.retain(|id, _| listed.contains(id));
         }
         Ok(out)
+    }
+
+    /// Docker lists a container as exited before it says `die`. It says `oom` while the container
+    /// still runs, and `die` after it if that ended it: there is nothing to look at before.
+    async fn follow(&self, news: &tokio::sync::Notify) -> Result<()> {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        // Docker 24 and later stops its containers and then waits up to 5 s for open requests,
+        // this one included. An idle connection it closes first, so the end of one says when to
+        // let go.
+        let gone = |e: std::io::Error| Error::unavailable(format!("docker socket: {e}"));
+        let mut idle = tokio::net::UnixStream::connect(&self.socket)
+            .await
+            .map_err(gone)?;
+        idle.write_all(b"GET /_ping HTTP/1.1\r\nHost: docker\r\n\r\n")
+            .await
+            .map_err(gone)?;
+        let stopping = async {
+            let mut answer = [0; 1024];
+            while matches!(idle.read(&mut answer).await, Ok(n) if n > 0) {}
+        };
+        let filter = json!({"type": ["container", "network"], "event": ["die", "destroy"]});
+        // Docker answers a moment before it listens: `since` has it repeat that moment.
+        let now = now_ms();
+        let path = format!(
+            "/events?since={}.{:03}&filters={}",
+            now / 1000,
+            now % 1000,
+            encode(&filter.to_string())
+        );
+        let sent = self.send_with_connection("GET", &path, None, &[]);
+        let (resp, _connection) = tokio::time::timeout(CALL_TIMEOUT, sent)
+            .await
+            .map_err(|_| Error::unavailable("docker: events timed out"))??;
+        let status = resp.status();
+        if !status.is_success() {
+            let bytes = read_body(resp.into_body(), BODY_MAX).await?;
+            return Err(map_status(status, &bytes));
+        }
+        news.notify_one();
+        let mut event = Vec::new();
+        let events = Self::drain(resp.into_body(), |chunk| {
+            for part in chunk.split_inclusive(|b| *b == b'\n') {
+                event.extend_from_slice(part);
+                if part.ends_with(b"\n") {
+                    if concerns_us(&event) {
+                        news.notify_one();
+                    }
+                    event.clear();
+                }
+            }
+            Ok(())
+        });
+        tokio::select! {
+            end = events => end,
+            () = stopping => Ok(()),
+        }
     }
 
     async fn container_started(&self, container: &ContainerStatus) -> Result<bool> {

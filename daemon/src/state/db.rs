@@ -71,10 +71,6 @@ pub(crate) fn untrack_role(c: &Connection, name: &str) -> Result<()> {
     Ok(())
 }
 
-pub(crate) fn role_token_key(id: &TokenId) -> String {
-    format!("scoped_role_token:{}", id.0)
-}
-
 pub(super) fn kind_from_str(s: &str) -> Result<Kind> {
     serde_json::from_value(serde_json::Value::String(s.to_string()))
         .map_err(|_| Error::internal(format!("bad kind {s:?} in state.db")))

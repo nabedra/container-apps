@@ -906,7 +906,7 @@ pub fn relay(resp: Response<hyper::body::Incoming>) -> Response<Body> {
     let (parts, body) = resp.into_parts();
     let mut r = Response::new(Body::new(body));
     *r.status_mut() = parts.status;
-    // (1.1.0, P5) A relayed `GET /v2/events?follow=true` keeps the cursor it starts after.
+    // (1.1.0, P5) A relayed `GET /v3/events?follow=true` keeps the cursor it starts after.
     let event_cursor = header::HeaderName::from_static(crate::v2::EVENT_CURSOR_HEADER);
     for name in [header::CONTENT_TYPE, header::ETAG, event_cursor] {
         if let Some(v) = parts.headers.get(&name) {
@@ -927,7 +927,6 @@ impl Caller {
         match &self.0 {
             crate::auth::Principal::Token { id, .. } => id.clone(),
             crate::auth::Principal::Local => TokenId("local".into()),
-            crate::auth::Principal::Machine(m) => TokenId(format!("machine:{m}")),
         }
     }
 }

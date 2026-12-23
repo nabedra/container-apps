@@ -12,7 +12,7 @@ State of 2026-12-22. The speed work for 1.2.5 (branch `perf/125`) is not merged 
 |---|---|---|---|
 | VSET-001 | (1) "`nca cluster status` shows ... the address of its default route with port 7400 as the machine's" | The command's output for a person shows that address for this machine. It prints `voter_addresses <machine ID> at <address>:7400` | Before the second check |
 | VSET-001 | "holding only Docker and the `nca` binary" and (3) "`nca setup` with the `wg` program missing ... exit nonzero" | The machines also hold `wg`, `nft` and `ip` | Before. The record's own sentence (3) treats `wg` as something a host must have |
-| VLINK-001 | (4) "no connection from inside to any address but the platform's" | An attempt counts, also one the firewall drops | Before, by the tester. It is the stricter reading, and it came out false: every daemon tries the cloud metadata address `169.254.169.254:80` once at its start (`daemon/src/machine/facts.rs:104`), with or without a link. Not reread after the result |
+| VLINK-001 | (4) "no connection from inside to any address but the platform's" | An attempt counts, also one the firewall drops | Before, by the tester. It is the stricter reading, and it came out false in the first check: every daemon tried the cloud metadata address `169.254.169.254:80` at its start. Not reread after the result; the product was changed (PR #651) and the second check saw no attempt |
 | VLINK-002 | (1) "the same JSON fields and values apart from IDs, names, times and measured quantities" | `job_incarnation` is an ID | Before |
 | VLINK-002 | "returns the status, the headers and the body that a direct client would get" | `Date`, `Connection`, `Keep-Alive` and `Transfer-Encoding` belong to one connection and are not carried | After. `docs/api/v3.md` says so since PR #634 |
 | VLINK-003 | (1) "the statuses are equal, except for the routes this record puts outside every link ... and streams" | A request with `follow` answers `400` through a link, whatever it answers direct | Before. VLINK-002 says so |
@@ -30,6 +30,7 @@ State of 2026-12-22. The speed work for 1.2.5 (branch `perf/125`) is not merged 
 | IDM-001 | "`systemctl list-unit-files 'nca*'` lists one unit" | Right after `nca setup`, as the record's steps say. A machine that has updated itself also has `nca-update-guard.service` | Before. Not run on an updated machine |
 | REC-002 | "committed state is unchanged" | Apart from the binary's version in the machine's own record | After. The version is what was replaced |
 | SEC-020 | "`iptables-save` without nca's lines" | NCA's lines are its own and those Docker writes for the network NCA creates (`nca0`) | After |
+| VLINK-001 | "3 clean Docker machines" of a private cluster, checked on a GitHub runner | The runner is a virtual machine of a cloud (its firmware names Azure), so the firmware is hidden from the check's machines, which then are on no cloud. One more machine with the firmware visible asked the metadata address and got its cloud fields, as it should on a cloud | Before the second check |
 | Every record | Two attempts | The sentences that name a GitHub runner, checked later on a runner, finish the first check and use no attempt. A check of a later commit, after other work was merged, is a new check and uses none either | The orchestrator's reading |
 
 ## Attempts
@@ -39,13 +40,13 @@ State of 2026-12-22. The speed work for 1.2.5 (branch `perf/125`) is not merged 
 | VSET-001 | 1 of 2 | The fix round of PR #623, then its check |
 | VLINK-006 | 1 of 2 | The fix round of PR #634, then its check |
 | VLINK-005 | 1 of 2 | Scenario (4), the only part with a false sentence, was run once more to diagnose, on a GitHub runner |
-| VLINK-001 | 1 of 2 | The fix round of PR #651 (no lookup of the metadata address off a cloud). Its check is the full check on the commit that ships |
+| VLINK-001 | 1 of 2 | The fix round of PR #651 (no lookup of the metadata address off a cloud), then its check |
 | VLINK-002 to VLINK-004, VLINK-007 | 0 of 2 | |
 | The eight older records | 0 of 2 | COR-004, COR-007 and IDM-001 had their runner sentences checked later |
 
 ## Decided along the way
 
-- **The daemon asks the cloud metadata address only on a cloud** (PR #651, for VLINK-001). It reads the machine's firmware first and asks when that names AWS, GCP, Azure or Hetzner, or when `metadata_url` is set. Before, every daemon tried `169.254.169.254` at its start, which is a connection attempt a private cluster should not make and 0.4 s of waiting in `nca setup` and `nca join`. The price: a machine on such a cloud whose firmware reports none of the known values gets no zone, instance type or instance ID until `metadata_url` is set, and a cloud that only imitates the AWS or GCP service is no longer filled in. The firmware values come from the clouds' documentation and from cloud-init; none was seen on a real cloud. The owner may want to overrule this.
+- **The daemon asks the cloud metadata address only on a cloud** (PR #651, for VLINK-001). It reads the machine's firmware first and asks when that names AWS, GCP, Azure or Hetzner, or when `metadata_url` is set. Before, every daemon tried `169.254.169.254` at its start, which is a connection attempt a private cluster should not make and 0.4 s of waiting in `nca setup` and `nca join`. The price: a machine on such a cloud whose firmware reports none of the known values gets no zone, instance type or instance ID until `metadata_url` is set, and a cloud that only imitates the AWS or GCP service is no longer filled in. The firmware values come from the clouds' documentation and from cloud-init; only Azure's was seen on a real machine (a GitHub runner). The owner may want to overrule this.
 - **COR-305** says the cloud fields "are read from the host's instance metadata service ... and are None when no metadata service answers". That still holds on a cloud. Its check puts fake services at the metadata address of Docker machines, whose firmware names no cloud: from 1.2.5 on it has to set `metadata_url` or give the machines a cloud's firmware values. It is checked again on the commit that ships.
 
 ## Found and not fixed

@@ -46,7 +46,6 @@ pub(crate) fn actor(principal: &Principal) -> String {
     match principal {
         Principal::Token { id, .. } => format!("token/{}", id.0),
         Principal::Local => "local".to_string(),
-        Principal::Machine(m) => format!("machine/{m}"),
     }
 }
 

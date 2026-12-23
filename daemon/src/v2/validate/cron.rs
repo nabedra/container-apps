@@ -107,11 +107,6 @@ fn occurs(path: &str, expr: &str, timezone: &str) -> Result<()> {
     }
 }
 
-/// Checks every state-independent rule of `spec`.
-pub fn validate(spec: &wire::Cron) -> Result<()> {
-    normalized(spec).map(|_| ())
-}
-
 /// The canonical declaration: defaults filled, the pod spec normalized, an interval written
 /// in its largest exact unit (`"300s"` -> `"5m"`) and a cron expression single-spaced
 /// (v2.md §8.6), `labels` sorted.
