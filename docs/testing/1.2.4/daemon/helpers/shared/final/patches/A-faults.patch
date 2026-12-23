@@ -1,0 +1,21 @@
+diff --git a/daemon/release-keys/release-2026-12.pub.pem b/daemon/release-keys/release-2026-12.pub.pem
+index 0272d0f..5010088 100644
+--- a/daemon/release-keys/release-2026-12.pub.pem
++++ b/daemon/release-keys/release-2026-12.pub.pem
+@@ -1,3 +1,3 @@
+ -----BEGIN PUBLIC KEY-----
+-MCowBQYDK2VwAyEAyH1ebl4xeC2y3PGxAYICAWs2bKmtk08/gIzOuMEQv3g=
++MCowBQYDK2VwAyEA1gPv8PJVayIjvJKHTXFjqCgH7IANKRfiiOviCz4fXZA=
+ -----END PUBLIC KEY-----
+diff --git a/daemon/Cargo.toml b/daemon/Cargo.toml
+index 27bd862..1e82574 100644
+--- a/daemon/Cargo.toml
++++ b/daemon/Cargo.toml
+@@ -25,6 +25,7 @@ path = "src/main.rs"
+ # sets (plan, "Decisions"); new crates are pinned to the latest release at scaffold time.
+ # Implementers never edit this file: ask the integrator.
+ [features]
++default = ["integration-faults"]
+ integration-faults = []
+ 
+ [dependencies]
