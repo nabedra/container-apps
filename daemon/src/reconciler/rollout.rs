@@ -26,10 +26,11 @@ use async_trait::async_trait;
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
-/// Exits count as a crash loop only this long after the pod was placed (as long as
-/// [`HEALTHY_HOLD_MS`]). An exit is seen at once, and three take about 2.5 s: an app that exits
-/// while the database deployed with it still starts would fail its rollout.
-const CRASH_LOOP_AFTER_MS: Millis = 10_000;
+/// Exits count as a crash loop only this long after the pod was placed. An exit is seen at
+/// once, and three take about 2.5 s: an app that exits while the database deployed with it still
+/// starts would fail its rollout. The start backoff puts the fifth start at about 10 s, and this
+/// leaves it the time to become ready.
+const CRASH_LOOP_AFTER_MS: Millis = 12_000;
 
 /// Active ready rows per (app, pod), for the never-to-zero rule.
 pub(crate) fn ready_counts<'a>(model: &Model<'a>) -> BTreeMap<(&'a str, &'a str), usize> {
