@@ -64,8 +64,6 @@ pub struct KeyMetadata {
     pub ca_certificate: String,
 }
 
-impl KeyMetadata {}
-
 /// A decoded API key. `Debug` shows the metadata ids only, never the secret.
 #[derive(Clone)]
 pub struct ApiKey {
