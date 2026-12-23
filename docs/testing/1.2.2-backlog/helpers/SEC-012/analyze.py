@@ -21,6 +21,8 @@ def main():
     ap.add_argument("dir")
     ap.add_argument("--setup", default=None, help="a containers.py listing taken while the bomb ran (containers-during.jsonl)")
     ap.add_argument("--machine", default="m1")
+    ap.add_argument("--seconds", type=int, default=300)
+    ap.add_argument("--stall", default=None, help="the lines of stall.py")
     a = ap.parse_args()
     MID = "%016d" % int(a.machine[1:])
     s = lines(os.path.join(a.dir, "samples.jsonl"))
@@ -49,6 +51,7 @@ def main():
           pids_events_max_last=events[-1], first_sample_at_limit_t=next((r["t"] for r in pids if r["current"] >= 4096), None))
     check("machine container stays under the outer cap", max(r["machine_current"] for r in pids) < 9000,
           max_machine_pids=max(r["machine_current"] for r in pids), outer_cap=9000)
+    check("the bomb ran for the whole time", run_s >= a.seconds - 2 and not by("stop"), seconds=run_s, wanted=a.seconds)
     st = by("nca_status")
     check("nca status answers within 2 s every time", len(st) > 0 and all(r["rc"] == 0 and r["daemon"] == "running" and r["seconds"] < 2 for r in st),
           samples=len(st), max_seconds=max(r["seconds"] for r in st), median_seconds=sorted(r["seconds"] for r in st)[len(st) // 2])
@@ -117,9 +120,10 @@ def main():
         for r in rows:
             k = r["labels"].get("nca.op", "?")
             if k == "job":
-                k = "job:event" if "/je." in r["labels"].get("nca.alloc", "") else "job:manual"
+                alloc = r["labels"].get("nca.alloc", "")
+            k = "job:event" if "/je." in alloc else "job:cron" if "/jc." in alloc else "job:manual"
             kinds.setdefault(k, []).append((r["machine"], r["name"], r["PidsLimit"], r["cgroup_pids_max"]))
-        want = {"instance", "job:manual", "job:event", "proxy", "proxy-dns"}
+        want = {"instance", "job:manual", "job:event", "job:cron", "proxy", "proxy-dns"}
         check("every container nca created, on every machine, shows PidsLimit 4096 and cgroup pids.max 4096",
               len(rows) > 0 and not bad and want <= set(kinds),
               containers=len(rows), not_created_by_nca=others, by_kind={k: len(v) for k, v in sorted(kinds.items())}, missing_kinds=sorted(want - set(kinds)),
@@ -132,6 +136,20 @@ def main():
         cpu = [r.get("cpu_some_avg10", 0) for r in ticks]
         print("INFO " + json.dumps({"tick_gap_max_s": max(gaps), "ticks_over_2s": sum(1 for g in gaps if g > 2), "host_psi_cpu_some_avg10_max": max(cpu),
                                     "host_psi_io_some_avg10_max": max(io), "host_psi_io_full_avg10_max": max(r.get("io_full_avg10", 0) for r in ticks)}))
+    if a.stall and ticks:
+        first_utc, last_utc = ticks[0]["utc"], ticks[-1]["utc"]
+        during = [r for r in lines(a.stall) if first_utc <= r["utc"] <= last_utc]
+        print("INFO " + json.dumps({"host_clock_loop": {
+            "periods": sum(1 for r in during if r["kind"] == "period"),
+            "longest_gap_s": max([r.get("max_gap", r.get("gap", 0)) for r in during] + [0]),
+            "gaps_over_0.2s": [(r["utc"], r["gap"]) for r in during if r["kind"] == "gap"][:20],
+            "steal_ticks": sum(r.get("steal_ticks", 0) for r in during)}}))
+    cg = by("cgroups")
+    if len(cg) > 1:
+        print("INFO " + json.dumps({"machine_throttling": {
+            m: {k: cg[-1]["machines"][m].get(k, 0) - cg[0]["machines"][m].get(k, 0)
+                for k in ("cpu_nr_throttled", "cpu_throttled_usec", "cpu_full_total_us", "io_full_total_us", "memory_oom_kill")}
+            for m in cg[-1]["machines"]}}))
     for m in ("m1", "m2", "m3", "m4"):
         p = os.path.join(a.dir, f"elections-{m}.log")
         if os.path.exists(p):
