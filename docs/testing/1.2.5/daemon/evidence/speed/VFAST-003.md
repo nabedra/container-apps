@@ -51,7 +51,7 @@ Also seen on 1.2.5, not part of a bound: p95 of a pod start 0.143 s empty and 0.
 
 ## Memory over time (1.2.5, one reading a second)
 
-With 1,000 apps, `VmRSS` was 125,964 to 125,972 kB (45.7 to 46.8 MB above the empty cluster's reading) after
+With 1,000 apps, `VmRSS` was 125,964 to 125,972 kB (46.8 MB above the empty cluster's reading) after
 the 30 deploys of (1) and in the first 3 readings of the idle window. About 5 s into the window it fell to
 98,652 kB (18.8 MB above), then rose in steps without any call from the client: 105,612 at 19 s, 112,136 at
 39 s, 115,656 at 59 s. So 3 of the window's 60 readings were more than 40 MB above, and the judged one was
