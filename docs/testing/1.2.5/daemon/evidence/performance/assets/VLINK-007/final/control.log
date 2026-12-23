@@ -1,0 +1,19 @@
+f1f47529ec631357fe8ddce609bcae173815b94f5446af571987d70a67de3f5b  /home/dev/nca127/rel/l7/nca-control
+m1 running: f1f47529ec631357fe8ddce609bcae173815b94f5446af571987d70a67de3f5b  /proc/4905/exe
+m2 running: f1f47529ec631357fe8ddce609bcae173815b94f5446af571987d70a67de3f5b  /proc/4690/exe
+m3 running: f1f47529ec631357fe8ddce609bcae173815b94f5446af571987d70a67de3f5b  /proc/1804/exe
+control: the link answers again, 6340.9 ms
+09:54:24 gate control: load 7.35, 11 compile processes
+09:54:54 gate control: load 10.19, 11 compile processes
+09:55:26 control: start, 09:55:26 up 3 days, 10:38,  2 users,  load average: 6.22, 4.85, 4.09
+09:57:09   10: latency 4031.0 ms, status 200, load 1.87
+09:58:49   20: latency 4046.8 ms, status 200, load 0.83
+10:00:29   30: latency 6675.7 ms, status 200, load 1.27
+10:02:09   40: latency 5728.2 ms, status 200, load 2.49
+10:03:49   50: latency 4303.2 ms, status 200, load 1.14
+10:05:29   60: latency 6674.5 ms, status 200, load 6.18
+10:07:09   70: latency 5205.6 ms, status 200, load 4.9
+10:08:49   80: latency 4414.5 ms, status 200, load 2.34
+10:10:29   90: latency 6182.7 ms, status 200, load 2.85
+10:12:09   100: latency 4321.7 ms, status 200, load 2.3
+10:12:09 control: end, 10:12:09 up 3 days, 10:55,  2 users,  load average: 2.35, 2.80, 3.04
