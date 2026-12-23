@@ -645,7 +645,8 @@ pub fn schedule(snap: &ClusterSnapshot, digests: &DigestMap, _now: Millis) -> Ve
 
 /// The scheduler task's pass. `model` knows the halted rollouts: a halted rollout places no
 /// more copies of its generation in slots an older copy serves, and a drain moves that older
-/// copy ([`Model::alloc_generation`]). `at_once`: see [`pass`].
+/// copy ([`Model::alloc_generation`]). `at_once`: whether every daemon is of 1.2.5 or later; see
+/// [`pass`].
 fn schedule_with<'s>(
     snap: &'s ClusterSnapshot,
     model: &'s Model<'s>,
@@ -654,6 +655,13 @@ fn schedule_with<'s>(
 ) -> Vec<Command> {
     // Decision 56: no new placement on a machine the leader does not know alive.
     let mut index = Index::build(snap, model, |m| snap.placeable(m));
+    // While an older daemon may be in the cluster, `apply` refuses what fits only because a
+    // stored volume is counted once.
+    if index.slots.iter().any(|s| !s.stored.is_empty()) && !at_once() {
+        for slot in &mut index.slots {
+            slot.stored.clear();
+        }
+    }
     let mut out = Vec::new();
     for placed in pass(snap, model, &mut index, Some(digests), at_once).placed {
         let Placed {

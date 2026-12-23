@@ -811,7 +811,11 @@ pub(crate) fn allocate(
     let (volume_disk, _) = super::machines::pod_volume_disk(ctx.c, &instance.app, &pod)?;
     qty.disk_bytes = qty.disk_bytes.saturating_add(volume_disk);
     // A slot with a volume stored here has no other row (OneCopyPerStatefulOrdinal above), so
-    // that volume is in the machine's used disk; the slot's row takes it over below.
+    // that volume is in the machine's used disk; the slot's row takes it over below. A daemon
+    // before 1.2.5 counts it twice: while one may apply this entry too, so does this one.
+    if stored > 0 && !matches!(super::update::older_daemon(ctx.c, SURGE_SINCE), Ok(None)) {
+        stored = 0;
+    }
     let need = super::machines::slot_need(qty, stored);
     // 1.1.0 (P6), rule 2: the image must support the machine's architecture.
     let platforms = super::read::image_platforms_of(ctx.c, &instance.app)?;
