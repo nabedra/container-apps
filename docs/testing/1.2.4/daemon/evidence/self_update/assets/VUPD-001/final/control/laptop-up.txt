@@ -1,0 +1,35 @@
+Wed Dec 23 12:14:24 WET 2026
+ 12:14:24 up 3 days, 12:57,  2 users,  load average: 5.77, 8.20, 8.59
+clusters 4
+compile jobs:
+2536963 /home/dev/.cargo/bin/sccache
+2904075 flock -n -o -E 200 /tmp/nca-slot.cargo.1 nice -n 10 cargo build --release --locked
+2904077 /home/dev/.rustup/toolchains/1.94.1-x86_64-unknown-linux-gnu/bin/cargo build --release --locked
+2905628 sccache /home/dev/.rustup/toolchains/1.94.1-x86_64-unknown-linux-gnu/bin/rustc --crate-name nabedra_container_apps --edition=2024 src/lib.rs --error-for
+2909632 /home/dev/.rustup/toolchains/1.94.1-x86_64-unknown-linux-gnu/bin/rustc --crate-name nabedra_container_apps --edition=2024 src/lib.rs --error-format json
+containers:
+(a builder of another project) nca-u4-client nca-u4-load-deploy nca-u4-load-mev nca-u4-load-pod nca-u4-load-route nca-u4-load-timeline nca-u4-m1 nca-u4-m2 nca-u4-m3 nca-u4-m4 nca-u4-m5 nca-u4-registry nca-u4-source nca-u5-client nca-u5-load-route nca-u5-load-timeline nca-u5-m1 nca-u5-m2 nca-u5-m3 nca-u5-m4 nca-u5-registry nca-u5-source 
+cpu of containers that are not ours:
+(a builder of another project) 0.00%
+nca-u4-client 0.00%
+nca-u4-load-deploy 0.44%
+nca-u4-load-mev 0.08%
+nca-u4-load-pod 2.52%
+nca-u4-load-route 2.34%
+nca-u4-load-timeline 0.32%
+nca-u4-m1 22.30%
+nca-u4-m2 9.96%
+nca-u4-m3 22.68%
+nca-u4-m4 4.54%
+nca-u4-m5 4.67%
+nca-u4-registry 0.00%
+nca-u4-source 0.01%
+nca-u5-client 0.00%
+nca-u5-load-route 1.47%
+nca-u5-load-timeline 0.34%
+nca-u5-m1 5.15%
+nca-u5-m2 8.94%
+nca-u5-m3 3.20%
+nca-u5-m4 5.45%
+nca-u5-registry 0.03%
+nca-u5-source 1.29%

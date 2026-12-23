@@ -1,0 +1,5 @@
+nca 1.2.5 (admin API v3)
+join exit status 1
+error: incompatible_api: daemon version 1.2.5 cannot talk to nca 1.2.6 (same version required, except between the versions of a running update) (request req_485ac9f506a64444bbe060293055d645)
+machines listed: 5
+9
