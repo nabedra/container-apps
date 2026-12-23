@@ -63,3 +63,22 @@ what they run above. The same check, the same 20 seeds. Check 3 (`quiet`) must n
 An uncounted shake-out (seed 0, product then control) first. Then the product run in two parts (seeds 1 to 10 and
 11 to 20) and the control in two parts (the same), each part on its own runner and cluster. A call answered `503`
 that names no leader is sent again for up to 30 s, and counted.
+
+## Diagnosis, fixed after the counted runs and before it ran
+
+Seen in the counted runs: the precheck offered the arm64-only app to amd64 workers, and the journal of m5 shows the
+refusal `image platform linux/arm64 is not this machine's linux/amd64`. The image is a single OCI manifest, for which
+the machines' Docker names no platform (COR-047), so the cluster learns the platform only from such a refusal. Every
+counted seed therefore ran on a cluster that had learned it from the precheck.
+
+[`f_diagnose.py`](f_diagnose.py) runs the same seeds and checks on the unmodified product with no precheck, so that
+the arm64-only pod is offered to arm64 workers only (the labels of the other workers are taken off for the deploy, as
+in the counted runs):
+
+- the image as the counted runs pushed it (OCI manifest), seeds 1 to 3. The record says W is not reported. From the
+  code (`state/read.rs` `platforms_from`: no entry, "it may go anywhere") the expectation is that check 3 does not
+  hold.
+- the same config and layers as a Docker schema 2 manifest, for which the registry answer names the platform, seeds
+  1 to 20. Every check holds.
+
+It is not a counted run and replaces none.
