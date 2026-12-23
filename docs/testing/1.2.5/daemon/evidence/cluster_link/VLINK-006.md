@@ -222,7 +222,7 @@ All in run 51274467590 except the last row.
 | each request made exactly one change | true, 10 of 10. 1400 history entries and revision +1400 for 1400 deploys, 600 runs for 600 run requests. The same after all 2000 were given once more (no id was carried by more than 3 calls) |
 | every answer matches its change | true. 0 of 2000 do not |
 | each cut point hit at least once | true, 10 of 10 |
-| 20 deploys whose time has passed: `503`, none committed | true. 200 of 200 answered `503`; 0 committed, revision 144 before and after in each seed shown |
+| 20 deploys whose time has passed: `503`, none committed | true. 200 of 200 answered `503`; 0 committed, revision 144 before and after in each seed |
 | the same with the cluster 10 minutes behind | true. 200 of 200; 0 committed, revision unchanged |
 | a deploy with 30 s left is carried out | true, 10 of 10: `200`, one history entry, revision +1 |
 | negative control makes some change twice and fails | true, run 51274517099. See below |
