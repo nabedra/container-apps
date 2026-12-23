@@ -36,6 +36,97 @@ def runs(seq):
     return out
 
 
+INF = float("inf")
+
+
+def state_of(app, pods):
+    mine = [p for p in pods if p[0].startswith(app)]
+    state = "gone" if not mine else ("ready" if mine[0][2] == "ready" and mine[0][3] else "failed" if mine[0][2] == "failed" else "other")
+    return state, mine
+
+
+def whole(app, readings, quiet, gen):
+    """The check on one row of readings (sent, answered, view) that follow each other. A reading shows the pod at
+    some moment between being sent and answered, so it counts for a quiet window only when both lie inside."""
+    states, bad, n, gens = [], [], 0, set()
+    for sent, answered, pods in readings:
+        state, mine = state_of(app, pods)
+        gens.update(p[4] for p in mine)
+        states.append(state)
+        for lo, hi in quiet:
+            if sent >= lo + 0.3 and answered < hi - 0.3:
+                n += 1
+                if not (len(mine) == 1 and state == "ready" and mine[0][4] == gen):
+                    bad.append([round(sent - lo, 2), mine])
+    seen = runs(states)
+    return {"runs": seen, "ready_runs": seen.count("ready"), "failed_runs": seen.count("failed"), "quiet_samples": n,
+            "quiet_deviations": bad[:5], "generations": sorted(gens)}
+
+
+def holds(x, gen):
+    return (x["ready_runs"] == 2 and x["failed_runs"] == 1 and x["runs"][-1] == "gone" and x["quiet_samples"] > 0
+            and not x["quiet_deviations"] and x["generations"] == [gen])
+
+
+def pods_of(d, v, quiet, gen):
+    """One voter. While its daemon is down, the states are those read through another voter (each of the other two
+    in turn has to give the same answer). After that it has to show a state and generation that the other voter
+    showed around that time, and at no time a transition a second time."""
+    app, own = d["app"], d["samples"][v]
+    others = [w for w in VOTERS if w != v]
+    first, last = own[0][0], own[-1][1]
+    gaps = []
+    for x in d["down"]:
+        start = x["t_start"] or INF
+        if x["voter"] != v or start < first or x["t_stop"] > last:
+            continue
+        lo = max([x["t_stop"]] + [r[1] for r in own if r[0] < start])
+        back = next((r for r in own if r[0] >= start), None)
+        gaps.append((lo, back[0] if back else INF, back, x))
+    res = whole(app, own, quiet, gen)
+    res["down"], res["ok"] = [], True
+    for w in others if gaps else [None]:
+        row = list(own)
+        for lo, hi, _, _ in gaps:
+            row += [r for r in d["samples"][w] if r[0] >= lo and r[1] <= hi]
+        merged = whole(app, sorted(row, key=lambda r: r[0]), quiet, gen)
+        res.setdefault("judged", {})[w or v] = merged
+        res["ok"] = res["ok"] and holds(merged, gen)
+    for lo, hi, back, x in gaps:
+        entry = {"t_stop": x["t_stop"], "t_start": x["t_start"], "no_answer_s": None, "first_answer": None, "right": False}
+        if back:
+            state, mine = state_of(app, back[2])
+            got = (state, [p[4] for p in mine])
+            entry.update({"no_answer_s": round(back[0] - lo, 2), "first_answer": got, "right": True})
+            for w in others:
+                theirs = d["samples"][w]
+                i = max([n for n, r in enumerate(theirs) if r[1] <= back[0]], default=0)
+                j = min([n for n, r in enumerate(theirs) if r[0] >= back[1]], default=len(theirs) - 1)
+                allowed = [(s, [p[4] for p in m]) for s, m in (state_of(app, r[2]) for r in theirs[i:j + 1])]
+                entry["right"] = entry["right"] and got in allowed
+        res["down"].append(entry)
+        res["ok"] = res["ok"] and entry["right"]
+    # never a transition twice, in the voter's own answers
+    res["ok"] = res["ok"] and res["ready_runs"] <= 2 and res["failed_runs"] <= 1 and set(res["generations"]) <= {gen}
+    return res
+
+
+def requests_of(d):
+    """Counts of the samplers' requests in one seed."""
+    out = {"answered": 0, "longest_answered_s": 0, "unanswered": 0, "unanswered_stopped_voter": 0,
+           "unanswered_other_voter_at_a_change": 0, "unanswered_no_change": 0, "longest_unanswered_s": 0}
+    for v in VOTERS:
+        out["answered"] += len(d["samples"][v])
+        out["longest_answered_s"] = max([out["longest_answered_s"]] + [round(r[1] - r[0], 3) for r in d["samples"][v]])
+        for sent, gave_up, _ in d["sampler_errors"][v]:
+            out["unanswered"] += 1
+            out["longest_unanswered_s"] = max(out["longest_unanswered_s"], round(gave_up - sent, 3))
+            near = [x for x in d["down"] if gave_up >= x["t_stop"] and sent <= (x["t_start"] or INF) + 5]
+            key = "no_change" if not near else "stopped_voter" if any(x["voter"] == v for x in near) else "other_voter_at_a_change"
+            out["unanswered_" + key] += 1
+    return out
+
+
 def judge(d, forwarded):
     app, ph = d["app"], d["phases"]
     res = {"seed": d["seed"], "machine": d["machine"], "leader": [d["leader_start"], d["leader_end"]],
@@ -80,25 +171,10 @@ def judge(d, forwarded):
         for p, want in (("ready", ["pod.ready"]), ("failed", ["pod.ready", "pod.failed", "pod.ready"])) for v in VOTERS)
     # A5: apps.pods through each voter
     quiet = [(ph["ready"]["t_done"], ph["failed"]["kill"]["t"]), (ph["failed"]["t_done"], ph["stopped"]["t0"])]
-    a5 = {}
-    for v in VOTERS:
-        states, bad, n, gens = [], [], 0, set()
-        for t, pods in d["samples"][v]:
-            mine = [p for p in pods if p[0].startswith(app)]
-            gens.update(p[4] for p in mine)
-            state = "gone" if not mine else ("ready" if mine[0][2] == "ready" and mine[0][3] else "failed" if mine[0][2] == "failed" else "other")
-            states.append(state)
-            for lo, hi in quiet:
-                if lo + 0.3 <= t < hi - 0.3:
-                    n += 1
-                    if not (len(mine) == 1 and state == "ready" and mine[0][4] == gen):
-                        bad.append([round(t - lo, 2), mine])
-        seen = runs(states)
-        a5[v] = {"runs": seen, "ready_runs": seen.count("ready"), "failed_runs": seen.count("failed"), "quiet_samples": n,
-                 "quiet_deviations": bad[:5], "generations": sorted(gens),
-                 "ok": seen.count("ready") == 2 and seen.count("failed") == 1 and seen[-1] == "gone" and n > 0 and not bad and gens == {gen}}
+    a5 = {v: pods_of(d, v, quiet, gen) for v in VOTERS}
     res["A5"] = a5
     res["A5_pods_once"] = all(x["ok"] for x in a5.values())
+    res["requests"] = requests_of(d)
     # A6: allocation rows against the model of the committed status
     a6 = True
     for p in ("ready", "failed"):
@@ -138,6 +214,8 @@ def part_b(window):
             if {p[0]: (p[2], p[3], p[4]) for p in pods} != base:
                 dev.append([s["t"], v, pods])
     r["B3_pods"] = {"pods": len(base), "samples": n, "read_errors": errors, "deviations": dev[:5], "ok": not dev and n > 0 and len(base) == 5}
+    r["B3_requests"] = {"asked_again": len(d["unanswered"]),
+                        "longest_answered_s": max(round(a - b, 3) for x in d["samples"] for v, (b, a) in x["at"].items() if not isinstance(x["pods"][v], str))}
     r["B3_alloc_equal"] = d["alloc_start"] == d["alloc_end"]
     per = {}
     for e in d["entries"]:
@@ -184,6 +262,17 @@ def main():
     agg["by_report"] = by_name
     agg["seeds_failing"] = {c: [s["seed"] for s in seeds if not s[c]] for c in checks if any(not s[c] for s in seeds)}
     agg["leader_changes"] = [s["leader_change"] for s in seeds if s["leader_change"]]
+    req = {}
+    for s in seeds:
+        for k, x in s["requests"].items():
+            req[k] = max(req.get(k, 0), x) if k.startswith("longest") else req.get(k, 0) + x
+    pairs = [x for s in seeds for x in s["A5"].values()]
+    down = [x for x in pairs if x["down"]]
+    req.update({"voter_seed_pairs": len(pairs), "pairs_holding": sum(x["ok"] for x in pairs), "pairs_with_the_voter_down": len(down),
+                "stops_seen": sum(len(x["down"]) for x in down), "right_on_answering_again": sum(e["right"] for x in down for e in x["down"]),
+                "pairs_that_missed_a_state_themselves": sum(x["ready_runs"] < 2 or x["failed_runs"] < 1 for x in pairs),
+                "pairs_with_a_transition_twice": sum(x["ready_runs"] > 2 or x["failed_runs"] > 1 for x in pairs)})
+    agg["apps_pods"] = req
     agg["forwarded_lines_per_voter"] = {v: len(x) for v, x in raw_forwarded.items()}
     summary = {"aggregate": agg, "errors": errors, "seeds": seeds}
     ok_a = len(seeds) == want and not errors and all(agg[c] == want for c in checks) and any(c.get("new") for c in agg["leader_changes"])

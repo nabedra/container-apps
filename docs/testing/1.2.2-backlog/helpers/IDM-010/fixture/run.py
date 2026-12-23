@@ -5,6 +5,7 @@ Collects raw data; ``analyse.py`` judges it.
     run.py A OUT_DIR SEED...     part A: the seeds, four at a time (two on m4, two on m5), each on its own app
     run.py B OUT_DIR SECONDS     part B: m4 and m5 back to the product binary, resync_interval 5 s on all five,
                                  one steady app of 5 pods, SECONDS in which nothing is asked
+    run.py PROBE OUT_DIR         shake-out only: the samplers' time limit against a daemon that does not answer
     run.py LOGS OUT_DIR          the voters' lines for forwarded writes and the fixture's own lines
 
 Environment: LIVE_PREFIX, LIVE_SUBNET_PREFIX, LIVE_CLONE, PYTHONPATH=<checkout>/sdk/python/src, PRODUCT_BIN.
@@ -38,6 +39,8 @@ CHANGE = threading.Lock()
 RETRIES = []
 CHANGES = []
 CLIENTS = {}
+LIMIT = 1.0  # s: the time limit of one request of the samplers
+DOWN = []  # every stop of a voter's daemon: {voter, seed, t_stop, t_start (when the start was asked for)}
 
 
 def say(*a):
@@ -163,24 +166,48 @@ def pod_view(cluster, app):
         raise
 
 
+class Reader:
+    """`apps.pods` through one voter. A request is sent once and waits at most LIMIT seconds; the SDK's own further
+    attempts are switched off, so that each one is seen here. Whoever gets no answer counts it and asks again."""
+
+    def __init__(self, voter):
+        self.cluster = Cluster(f"https://{live.ip_of(voter)}:7400", api_key=live.api_key(), timeout=LIMIT)
+        call = self.cluster._transport._call
+        self.cluster._transport._call = lambda *a, **k: call(*a, **{**k, "attempts": 1})
+
+    def ask(self, app):
+        """(sent, answered, view, None), or (sent, given up, None, error)."""
+        sent = wall()
+        try:
+            view, error = pod_view(self.cluster, app), None
+        except Exception as e:  # noqa: BLE001
+            view, error = None, f"{type(e).__name__}: {str(e)[:100]}"
+        return round(sent, 3), round(wall(), 3), view, error
+
+
 class Sampler(threading.Thread):
-    """`apps.pods(app)` through one voter every 0.3 s."""
+    """`apps.pods(app)` through one voter, asked every 0.3 s. ``samples``: (sent, answered, view)."""
 
     def __init__(self, voter, app):
         super().__init__(daemon=True)
         self.voter, self.app = voter, app
-        self.cluster = Cluster(f"https://{live.ip_of(voter)}:7400", api_key=live.api_key())
+        self.reader = Reader(voter)
         self.samples, self.errors = [], []
         self.stop_flag = threading.Event()
 
     def run(self):
         while not self.stop_flag.is_set():
-            t = wall()
-            try:
-                self.samples.append((round(t, 3), pod_view(self.cluster, self.app)))
-            except Exception as e:  # noqa: BLE001
-                self.errors.append(f"{t:.3f} {type(e).__name__}: {str(e)[:100]}")
+            sent, answered, view, error = self.reader.ask(self.app)
+            if error is None:
+                self.samples.append((sent, answered, view))
+            else:
+                self.errors.append((sent, answered, error))
             self.stop_flag.wait(0.3)
+
+    def back(self):
+        """It has an answer to a request sent after the last start of its voter's daemon."""
+        stops = [x for x in list(DOWN) if x["voter"] == self.voter]
+        return not stops or bool(stops[-1]["t_start"] and self.samples and self.samples[-1][0] > stops[-1]["t_start"])
 
 
 def all_ready(app, n):
@@ -239,12 +266,15 @@ def change_leader(seed, app, phase, record):
     with CHANGE:
         old = leader_now()
         record.update({"seed": seed, "phase": phase, "old": old, "t_stop": wall()})
+        down = {"voter": old, "seed": seed, "t_stop": wall(), "t_start": None}
+        DOWN.append(down)
         mx(old, "systemctl", "stop", "nca")
         try:
             until("another leader", lambda: leader_now(exclude=old) not in (None, old), 30, every=0.2)
             record["new"] = leader_now(exclude=old)
             record["t_new"] = wall()
         finally:
+            down["t_start"] = wall()
             mx(old, "systemctl", "start", "nca")
         until("cluster ok", cluster_ok, 120, every=1)
         record["t_ok"] = wall()
@@ -313,6 +343,10 @@ def run_seed(seed):
         read_phase(raw, "stopped", app, c0)
         raw["phases"]["stopped"]["t1"] = wall()
     finally:
+        # a voter that was stopped is read until it answers again
+        end = time.time() + 90
+        while time.time() < end and not all(s.back() for s in samplers):
+            time.sleep(0.3)
         for s in samplers:
             s.stop_flag.set()
         for s in samplers:
@@ -320,7 +354,8 @@ def run_seed(seed):
         if changer:
             changer.join(timeout=200)
         raw["samples"] = {s.voter: s.samples for s in samplers}
-        raw["sampler_errors"] = {s.voter: len(s.errors) for s in samplers}
+        raw["sampler_errors"] = {s.voter: s.errors for s in samplers}
+        raw["down"] = [dict(x) for x in DOWN]
         raw["leader_change"] = record
         raw["fixture"] = fixture_lines(app)
         end = time.time() + 30
@@ -391,7 +426,7 @@ def part_a(seeds):
         t.join()
     for f in FIX.values():
         f.p.terminate()
-    json.dump({"retries": RETRIES[:500], "retry_count": len(RETRIES), "leader_changes": CHANGES}, open(os.path.join(OUT, "part-a.json"), "w"), indent=1)
+    json.dump({"retries": RETRIES[:500], "retry_count": len(RETRIES), "leader_changes": CHANGES, "down": DOWN, "request_limit_s": LIMIT}, open(os.path.join(OUT, "part-a.json"), "w"), indent=1)
     say("part A done; load", lib.loadavg(), "retries", len(RETRIES), "leader changes", len(CHANGES))
 
 
@@ -424,7 +459,8 @@ def part_b(window):
     raw.update({"app": app, "event_cursor_window_start": c0, "pods_at_start": pods0, "t0": t0,
                 "alloc_start": {m: alloc_rows(app, m) for m in VOTERS}, "leader_at_start": leader_now()})
     say("window starts", c0, pods0)
-    entries, samples = {}, []
+    entries, samples, unanswered = {}, [], []
+    readers = {v: Reader(v) for v in VOTERS}
 
     def read_log():
         for x in rows(f"select idx, cast(entry as text) from log where cast(entry as text) like '%\"{app}/%' order by idx;", db="raft.db", voter="m1"):
@@ -434,12 +470,16 @@ def part_b(window):
     n = 0
     while wall() - t0 < window:
         t = wall()
-        sample = {"t": round(t, 3), "pods": {}}
+        sample = {"t": round(t, 3), "pods": {}, "at": {}}
         for v in VOTERS:
-            try:
-                sample["pods"][v] = pod_view(client(v), app)
-            except Exception as e:  # noqa: BLE001
-                sample["pods"][v] = f"{type(e).__name__}: {str(e)[:100]}"
+            for _ in range(5):
+                sent, answered, view, error = readers[v].ask(app)
+                if error is None:
+                    break
+                unanswered.append((v, sent, answered, error))
+                time.sleep(0.3)
+            sample["pods"][v] = view if error is None else error
+            sample["at"][v] = [sent, answered]
         samples.append(sample)
         if n % 4 == 0:
             read_log()
@@ -448,6 +488,7 @@ def part_b(window):
     read_log()
     raw["t1"] = wall()
     raw["samples"] = samples
+    raw["unanswered"] = unanswered
     raw["alloc_end"] = {m: alloc_rows(app, m) for m in VOTERS}
     raw["events_after"] = {m: rows(f"select seq, type, data from event where seq > {c0} order by seq;", voter=m) for m in VOTERS}
     raw["leader_at_end"] = leader_now()
@@ -457,6 +498,31 @@ def part_b(window):
         json.dump(raw, f)
     api("remove", lambda c: c.apps.remove(app))
     say("part B done; events after the window start:", {m: len(v) for m, v in raw["events_after"].items()})
+
+
+def probe():
+    """Shake-out only: a voter's daemon that takes a request and does not answer (SIGSTOP). The sampler has to give
+    the request up after LIMIT and get the answer once the daemon runs again."""
+    leader = leader_now()
+    m = next(v for v in VOTERS if v != leader)
+    reader = Reader(m)
+    first = reader.ask("idm10-none")
+    mx(m, "systemctl", "kill", "--kill-whom=main", "-s", "STOP", "nca")
+    try:
+        held = reader.ask("idm10-none")
+    finally:
+        mx(m, "systemctl", "kill", "--kill-whom=main", "-s", "CONT", "nca")
+    again = [None, None, None, "not asked"]
+    for _ in range(100):
+        again = reader.ask("idm10-none")
+        if again[3] is None:
+            break
+        time.sleep(0.3)
+    waited = round(held[1] - held[0], 3)
+    ok = first[3] is None and held[3] is not None and LIMIT - 0.1 <= waited <= LIMIT + 0.5 and again[3] is None
+    say("probe", m, "stopped: gave up after", waited, "s with", held[3], "; then answered:", again[3] is None, "; probe", "holds" if ok else "does not hold")
+    if not ok:
+        raise SystemExit(1)
 
 
 def logs():
@@ -481,6 +547,8 @@ def main():
         part_a([int(x) for x in sys.argv[3:]])
     elif mode == "B":
         part_b(int(sys.argv[3]))
+    elif mode == "PROBE":
+        probe()
     elif mode == "LOGS":
         logs()
     else:

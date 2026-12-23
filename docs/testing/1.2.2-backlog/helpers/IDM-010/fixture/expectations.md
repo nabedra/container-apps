@@ -75,3 +75,22 @@ this folder reuse `../lib.py` and the control patch `../record-every-report.patc
 One dispatch of `record.yml` for the product and one for the control. Runs with a few seeds and a 40 s window first try the
 harness and are not counted: seeds 1, 2, 5, then, after the fixture was changed to ask a voter for the leader (the
 machine's held view named an old one after a change of leader), seeds 1, 5, 10, 15.
+
+## The sampler, changed for the second attempt (written before the second counted run)
+
+In the first counted run `apps.pods` did not hold in 4 of 50 seeds. In each, one request of the sampler to the voter
+whose daemon was being stopped hung for about 8 s, and its answer was filed under the time the request was sent. Only
+the reading of `apps.pods` changes. Fixture build, control patch, seeds, part B's window and every other check are as
+they were.
+
+| Change | Reason |
+|---|---|
+| A request of the sampler is sent once and waits at most 1 s (`run.py` `Reader`: the SDK's own further attempts are off). One without an answer is counted and asked again (part A after 0.3 s, part B up to 5 times). | A request that hangs shows nothing about the pod at a known time. |
+| A reading is (sent, answered, view). It counts for a quiet window only when both lie inside, with the same 0.3 s margins. | The answer shows the pod at some moment between the two. |
+| Each stop of a voter's daemon is written down (when it was stopped, when its start was asked for). From the voter's last answer before the start to its first request after it, its states are the ones read through another voter; each of the other two, in turn, has to give the same result: ready, failed, ready, gone, generation 1. | While a daemon is down there is nothing to read through it. |
+| The first answer after that has to show a state and generation that each other voter showed in its readings around that time, and the voter's own answers never hold more than two ready and one failed stretch. | The stopped voter still has to be right once it answers, and never show a transition twice. |
+| A seed's samplers are stopped only once every stopped voter has answered again (at most 90 s). | Otherwise "once it answers again" is not observed. |
+| Part B reads with the same 1 s limit. | The same requests. |
+| Shake-out only: seeds 9, 5, 10, 15 (seed 9 was one of the four, the others change the leader while it runs), and `run.py PROBE`: a voter's daemon is halted with SIGSTOP, the request has to be given up after 1 s and answered after SIGCONT. | Shows the limit working without waiting for chance. |
+
+A voter that was never stopped is judged on its own answers, exactly as before.
