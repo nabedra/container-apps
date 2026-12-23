@@ -471,6 +471,13 @@ pub fn is_unreachable_local(e: &Error) -> bool {
     e.code == ErrorCode::Unavailable && e.message.starts_with(UNREACHABLE_LOCAL)
 }
 
+const CUT: &str = "the connection ended before the answer: ";
+
+/// Whether `e` says a read got no whole answer because its connection ended.
+pub fn is_cut(e: &Error) -> bool {
+    e.code == ErrorCode::Unavailable && e.message.contains(CUT)
+}
+
 async fn exchange<S>(
     io: S,
     req: hyper::Request<Full<Bytes>>,
@@ -490,7 +497,7 @@ where
     let what = format!("{} {}", req.method(), req.uri());
     sender.send_request(req).await.map_err(|e| {
         if is_read {
-            Error::unavailable(format!("{what}: {e}"))
+            Error::unavailable(format!("{what}: {CUT}{e}"))
         } else {
             Error::unknown_outcome(format!(
                 "{what}: {e}; the write may or may not have happened"
@@ -504,7 +511,7 @@ async fn read_limited(body: Incoming, limit: usize) -> Result<Bytes> {
         .collect()
         .await
         .map(|c| c.to_bytes())
-        .map_err(|e| Error::unavailable(format!("reading response: {e}")))
+        .map_err(|e| Error::unavailable(format!("reading response: {CUT}{e}")))
 }
 
 fn decode_response<T: serde::de::DeserializeOwned>(

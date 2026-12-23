@@ -155,10 +155,11 @@ async fn through_restart<T>(
         let again = client::is_unreachable_local(&e)
             || (repeatable
                 && matches!(e.code, ErrorCode::Unavailable | ErrorCode::UnknownOutcome)
-                && tokio::net::UnixStream::connect(local_socket())
-                    .await
-                    .is_err_and(|e| socket_closed(&e)));
-        if !again || !daemon_back(deadline).await {
+                && (client::is_cut(&e)
+                    || tokio::net::UnixStream::connect(local_socket())
+                        .await
+                        .is_err_and(|e| socket_closed(&e))));
+        if !again || std::time::Instant::now() >= deadline || !daemon_back(deadline).await {
             return Err(e);
         }
     }
