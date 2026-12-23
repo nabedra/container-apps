@@ -1,0 +1,27 @@
+case	rep	mode	stray	discarded	elapsed_s	within_bound	sigterm_after_start_s	sigkill_after_sigterm_s	die_exit	load1_before	load1_after
+a	1	handle	620f891d0d8f	0	None	False	None		137	3.05	1.99
+a	2	handle	1cd04e41c1cf	0	None	False	None		137	1.91	1.17
+a	3	ignore	cd42490fde7c	0	None	False	None		137	1.08	1.60
+a	4	handle	0a8634b8e515	0	None	False	None		137	1.48	1.21
+a	5	ignore	340ad4a8baa9	1	None	False	None		137	1.01	0.58
+
+steps of each stray's removal, seconds after its State.StartedAt ('-': not seen; a stray that handles SIGTERM gets no SIGKILL)
+case	rep	mode	daemon_stop_request_s	sigterm_event_s	dockerd_using_the_force_s	sigkill_event_s	task_delete_s	die_event_s	remove_request_s	destroy_event_s	gone_from_docker_ps_s	stop_to_sigkill_s	sigkill_to_gone_s
+a	1	handle	-	-	-	39.609	39.619	39.705	39.602	39.709	-	-	-
+a	2	handle	-	-	-	39.387	39.396	39.484	39.377	39.488	-	-	-
+a	3	ignore	-	-	-	39.914	39.922	40.013	39.907	40.017	-	-	-
+a	4	handle	-	-	-	39.696	39.705	39.803	39.688	39.807	-	-	-
+a	5	ignore	-	-	-	39.46	39.47	39.564	39.453	39.568	-	-	-
+
+samples taken while a stray lived: case rep age_s | pods equal to the first sample of the run | svc.internal equals base | ingress m1 / m2 status | stray state
+a 1 1.52 | pods_equal | True | 200 200 | running
+a 2 1.52 | pods_equal | True | 200 200 | running
+a 3 1.52 | pods_equal | True | 200 200 | running
+a 3 15.01 | pods_equal | True | 200 200 | running
+a 4 1.52 | pods_equal | True | 200 200 | running
+a 5 1.52 | pods_equal | True | 200 200 | running
+a 5 15.03 | pods_equal | True | 200 200 | running
+
+probes: {"a:probe-ing.log": {"max_gap_s": 1.12, "n": 2370, "not_200": [[31.3, "000"], [33.2, "000"], [35.1, "000"], [38.3, "000"], [87.3, "000"], [90.5, "000"], [93.6, "000"], [141.5, "000"], [143.3, "000"], [145.2, "000"]], "ok_200": 2351}, "a:probe-pod.log": {"max_gap_s": 1.12, "n": 2197, "not_200": [[31.0, "000"], [31.1, "000"], [32.2, "000"], [33.3, "000"], [34.4, "000"], [35.5, "000"], [36.6, "000"], [37.6, "000"], [38.7, "000"], [39.8, "000"]], "ok_200": 2146}}
+pods_before_equal_after: all reps
+containers_changed/added over all reps: 5 5
