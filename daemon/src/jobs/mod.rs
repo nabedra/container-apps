@@ -1039,21 +1039,6 @@ pub fn job_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
             {
                 out.push(attempt_cmd(r, r.attempt, JobRunState::Failed, Some(m)));
             }
-            // Decision 56, for an infrastructure job: a controller that is suspected and never
-            // reported the attempt running has not started it. It fails now and gives its
-            // place up at once, so the next attempt starts on another controller without
-            // waiting for `reschedule_delay`. Should the controller be alive after all, the
-            // attempt's key is revoked and the container goes with the next view.
-            (JobRunState::Pending, Some(m)) if responder && snap.suspected.contains(&m) => {
-                out.push(attempt_cmd(r, r.attempt, JobRunState::Failed, Some(m)));
-                let i = InstanceId::new(r.app.clone(), format!("{}.{}", r.job, r.run.0), r.attempt);
-                out.extend(
-                    snap.allocations
-                        .iter()
-                        .filter(|a| a.instance == i)
-                        .map(removed),
-                );
-            }
             // FT-029: an attempt on a machine committed unreachable is `unknown`, keeps its
             // allocation and is not retried; neither its timeout nor a retry ends it. It
             // takes the outcome its machine reports, or ends with the machine's removal.
@@ -1199,6 +1184,37 @@ pub fn drain_pass(
     out
 }
 
+/// How long a controller has to answer the ping before an infrastructure attempt is placed.
+const PING_LIMIT: Duration = Duration::from_secs(1);
+
+/// The controllers that do not answer a ping now. An infrastructure attempt is never taken
+/// back on suspicion: a machine that is only slow or cut off may still start it, and two at
+/// once could undo each other's work at the provider. So the leader asks before it places one,
+/// instead of finding out one failure-detection period later that the controller was gone.
+async fn silent_controllers(ctx: &LeaderContext, snap: &ClusterSnapshot) -> Vec<MachineId> {
+    let pool = ctx.raft.peer_pool();
+    let pings = snap
+        .machines
+        .iter()
+        .filter(|m| m.id != ctx.me && snap.controllers.contains(&m.id) && snap.placeable(m))
+        .map(|m| {
+            let pool = pool.clone();
+            async move {
+                let ping = pool.request(
+                    m.info.advertise,
+                    hyper::Method::GET,
+                    "/peer/v1/ping",
+                    &[],
+                    Default::default(),
+                );
+                let answered = tokio::time::timeout(PING_LIMIT, ping).await;
+                (!matches!(answered, Ok(Ok(_)))).then_some(m.id)
+            }
+        });
+    let silent = futures_util::future::join_all(pings).await;
+    silent.into_iter().flatten().collect()
+}
+
 /// Leader task running [`job_pass`] on committed work and every `cron_interval`.
 #[derive(Default)]
 pub struct JobTask {
@@ -1224,7 +1240,7 @@ impl LeaderTask for JobTask {
     }
     async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
         let reader = ctx.state.clone();
-        let (snap, stopping, vacating, drains, events) = crate::probe::blocking(move || {
+        let (mut snap, stopping, vacating, drains, events) = crate::probe::blocking(move || {
             let (snap, stopping) = reader.job_inputs()?;
             let events = reader.read(|c| {
                 let mut decisions = BTreeMap::new();
@@ -1256,6 +1272,14 @@ impl LeaderTask for JobTask {
         })
         .await
         .map_err(Error::internal)??;
+        use crate::state::event_jobs::Decision;
+        if events
+            .values()
+            .any(|(_, infra, decision)| *infra && *decision == Decision::Place)
+        {
+            let silent = silent_controllers(ctx, &snap).await;
+            snap.not_alive.extend(silent);
+        }
         let stopping: std::collections::BTreeSet<_> = stopping.into_iter().collect();
         let now = now_ms();
         // COR-019: the drain deadline counts from the committed time the machine entered
@@ -1300,7 +1324,6 @@ impl LeaderTask for JobTask {
             .collect();
         // The same admission check runs again in apply, in the transaction that
         // consumes a key, chooses an owner and records the new attempt.
-        use crate::state::event_jobs::Decision;
         let mut keys = None;
         let mut placements = BTreeMap::new();
         commands.retain(|cmd| {
@@ -1390,16 +1413,6 @@ pub fn release_pass(snap: &ClusterSnapshot) -> Vec<Command> {
         .collect()
 }
 
-/// The end of an allocation whose machine is gone, in place of that machine's removal report.
-fn removed(a: &AllocationRecord) -> Command {
-    Command::Release {
-        instance: a.instance.clone(),
-        generation: a.generation,
-        confirmed: true,
-        allocated_at: Some(a.allocated_at),
-    }
-}
-
 /// Ends the stop intents of infrastructure job attempts on machines committed unreachable, as
 /// a stateless pod's allocation ends there. Such an attempt has ended and holds no key, but
 /// while its allocation exists no attempt of its job is placed (`event_jobs::decision`): one
@@ -1414,7 +1427,12 @@ fn orphan_pass(snap: &ClusterSnapshot) -> Vec<Command> {
                 && crate::state::event_jobs::is_responder(&a.instance)
                 && lost(a.machine)
         })
-        .map(removed)
+        .map(|a| Command::Release {
+            instance: a.instance.clone(),
+            generation: a.generation,
+            confirmed: true,
+            allocated_at: Some(a.allocated_at),
+        })
         .collect()
 }
 

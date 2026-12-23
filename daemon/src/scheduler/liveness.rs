@@ -12,10 +12,9 @@
 //! Not alive: no new placement (app pods, drain move copies, run attempts, handler attempts),
 //! `ClusterSnapshot::placeable`. Suspected: a stateless app pod placed there that the machine
 //! never acknowledged (no start receipt) is released at once and placed again
-//! (`Command::ReleaseUnacknowledged`), and so is the attempt of an infrastructure job that it
-//! never reported running (`jobs::job_pass`). Nothing that runs there is touched: a slow machine
-//! keeps its pods, and the committed `reschedule_delay` rule ("Unreachable") still governs them.
-//! A machine that answers again gets placements again at the next pass.
+//! (`Command::ReleaseUnacknowledged`). Nothing that runs there is touched: a slow machine keeps
+//! its pods, and the committed `reschedule_delay` rule ("Unreachable") still governs them. A
+//! machine that answers again gets placements again at the next pass.
 
 use crate::leader::LeaderContext;
 use crate::state::machines::{Liveness, LivenessProbe};
