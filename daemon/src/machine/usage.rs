@@ -72,6 +72,7 @@ use std::time::{Duration, Instant};
 const REPORT_SHARE: u32 = 20;
 /// The longest a change waits for its report, also when no voter answers.
 const REPORT_REST_MAX: Duration = Duration::from_secs(30);
+
 /// The view section with each pod's attribution (`state::usage::attribution`).
 pub const VIEW_KEY: &str = "usage";
 /// Memory (and, without counters, CPU rate) sampling period.
@@ -1491,7 +1492,12 @@ pub async fn run(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver
                     break;
                 }
             }
-            let rest = (took * (REPORT_SHARE - 1)).min(REPORT_REST_MAX);
+            // A seal waits for this machine's reports only briefly.
+            let longest = rec.every.map_or(REPORT_REST_MAX, |every| {
+                let every = i64::try_from(every.as_millis()).unwrap_or(i64::MAX);
+                Duration::from_millis(crate::usage::seal_grace_ms(every).unsigned_abs() / 4)
+            });
+            let rest = (took * (REPORT_SHARE - 1)).min(longest);
             rest_until = tokio::time::Instant::now() + rest;
         }
     }

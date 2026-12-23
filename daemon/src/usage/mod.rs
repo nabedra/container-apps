@@ -14,7 +14,8 @@
 //!    and answers with the sequence its state has committed for that machine; the machine
 //!    forgets nothing until that answer covers it.
 //! 3. Each tick the leader proposes one `RecordUsage` with every report it holds (chunked only
-//!    when very large). Apply skips a report whose sequence is not above the committed one and
+//!    when very large). A machine whose report could not be recorded, because another of its pods
+//!    stopped in the meantime, is recorded as soon as its next report is in. Apply skips a report whose sequence is not above the committed one and
 //!    keeps the larger value of every column, so a duplicate, retried, late or out-of-order
 //!    report never counts twice, and a report lost with a deposed leader is sent again.
 //! 4. The same entry meters volumes (from the replicated volume rows) and fills the reserved
@@ -246,6 +247,11 @@ pub struct UsageTask {
     next: Option<std::time::Instant>,
     /// (1.2.3) With a `UsageWebhook`: the leader wall-clock time of the next seal.
     next_seal: Option<Millis>,
+    /// The machines whose report the last pass could not record, with the sequence they had
+    /// committed: another pod had stopped in the meantime. Their next report is recorded as soon
+    /// as it is in. Waiting a whole period for it would find the machine just as busy, and it
+    /// keeps every ended meter until then.
+    behind: BTreeMap<MachineId, u64>,
 }
 
 /// (1.2.3) How long after a boundary of `every` the leader seals: the smaller of 2 s and a fifth
@@ -278,6 +284,7 @@ impl LeaderTask for UsageTask {
         take_inbox(&ctx.state);
         self.next = None;
         self.next_seal = None;
+        self.behind.clear();
         Ok(())
     }
     async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
@@ -287,12 +294,27 @@ impl LeaderTask for UsageTask {
             let period = ctx.cfg.usage_settle;
             let now = std::time::Instant::now();
             match self.next {
-                Some(at) if at > now && at <= now + period => return Ok(()),
+                Some(at) if at > now && at <= now + period => return self.catch_up(ctx).await,
                 _ => {}
             }
             self.next = Some(now + period);
-            return record(ctx).await;
+            self.behind.clear();
+            let before = committed(ctx).await?;
+            record(ctx, take_inbox(&ctx.state)).await?;
+            let state = ctx.state.clone();
+            let stops = tokio::task::spawn_blocking(move || state.usage_machines_with_stops())
+                .await
+                .map_err(crate::Error::internal)??;
+            let after = committed(ctx).await?;
+            let seq = |of: &BTreeMap<MachineId, u64>, m| of.get(m).copied().unwrap_or(0);
+            self.behind = stops
+                .iter()
+                .filter(|m| seq(&before, m) == seq(&after, m))
+                .map(|m| (*m, seq(&after, m)))
+                .collect();
+            return Ok(());
         };
+        self.behind.clear();
         // (1.2.3) At the boundaries of `every`, plus the grace; the first tick of a term (or of
         // a deploy) seals at once, and a new, shorter `every` takes effect at once. A wall clock
         // that stands still or steps back delays a seal by at most one period of the
@@ -311,27 +333,50 @@ impl LeaderTask for UsageTask {
         }
         self.next_seal = Some(next_seal_after(now, every));
         self.next = Some(mono + span);
-        record(ctx).await?;
+        record(ctx, take_inbox(&ctx.state)).await?;
         let batch_records = ctx.cfg.usage_batch_records.max(1);
         ctx.propose(Command::SealUsage { batch_records }).await??;
         Ok(())
     }
 }
 
-/// One `RecordUsage` with every report taken since the last pass, when there is anything.
-async fn record(ctx: &LeaderContext) -> Result<()> {
-    let mut reports = take_inbox(&ctx.state);
-    let state = ctx.state.clone();
-    let (committed, pending) = tokio::task::spawn_blocking(move || {
-        let mut committed = BTreeMap::new();
-        for m in state.usage_report_seqs()? {
-            committed.insert(m.0, m.1);
+impl UsageTask {
+    /// Records the reports that came in from the machines that are [`Self::behind`].
+    async fn catch_up(&mut self, ctx: &LeaderContext) -> Result<()> {
+        if self.behind.is_empty() {
+            return Ok(());
         }
-        let pending = state.usage_leader_work()?;
-        Ok::<_, crate::Error>((committed, pending))
-    })
-    .await
-    .map_err(crate::Error::internal)??;
+        let reports: Vec<UsageReport> = with_inbox(&ctx.state, |mine| {
+            self.behind.keys().filter_map(|m| mine.remove(m)).collect()
+        })
+        .unwrap_or_default();
+        if reports.is_empty() {
+            return Ok(());
+        }
+        record(ctx, reports).await?;
+        let now = committed(ctx).await?;
+        self.behind
+            .retain(|m, seq| now.get(m).copied().unwrap_or(0) == *seq);
+        Ok(())
+    }
+}
+
+/// The sequence committed for each machine.
+async fn committed(ctx: &LeaderContext) -> Result<BTreeMap<MachineId, u64>> {
+    let state = ctx.state.clone();
+    let seqs = tokio::task::spawn_blocking(move || state.usage_report_seqs())
+        .await
+        .map_err(crate::Error::internal)??;
+    Ok(seqs.into_iter().collect())
+}
+
+/// One `RecordUsage` with `reports`, when there is anything.
+async fn record(ctx: &LeaderContext, mut reports: Vec<UsageReport>) -> Result<()> {
+    let state = ctx.state.clone();
+    let pending = tokio::task::spawn_blocking(move || state.usage_leader_work())
+        .await
+        .map_err(crate::Error::internal)??;
+    let committed = committed(ctx).await?;
     reports.retain(|r| committed.get(&r.machine).is_none_or(|c| r.seq > *c));
     reports.sort_by_key(|r| r.machine);
     if !reports.is_empty() || pending {
