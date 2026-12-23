@@ -135,7 +135,6 @@ def main():
     joins.append(join("m4", cluster.machines.invite().value))
 
     # m5: show that nothing answers, then count the daemon's packets to the address.
-    token = cluster.machines.invite().value
     _, probe = mx("m5", f"curl -sS -m 5 -o /dev/null -w 'status=%{{http_code}} seconds=%{{time_total}}' "
                         f"http://{ADDRESS}/ 2>&1; echo \" curl_exit=$?\"")
     say(f"m5 before its join, curl to the address: {probe}")
@@ -143,7 +142,8 @@ def main():
              f"ip daddr {ADDRESS} counter; }}\n}}\nEOF")
     low = wait_load()
     say(f"load below 8 before m5's join: {low}; {uptime()}")
-    fifth = join("m5", token)
+    # Invited after the wait: a token lives 15 min and the wait can take 30.
+    fifth = join("m5", cluster.machines.invite().value)
     fifth["load_below_8"] = low
     joins.append(fifth)
     save("joins.json", joins)

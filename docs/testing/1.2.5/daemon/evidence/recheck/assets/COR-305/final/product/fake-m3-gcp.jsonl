@@ -1,0 +1,8 @@
+{"t": 1798027040.508, "flavour": "gcp", "client": "169.254.100.1", "method": "PUT", "path": "/latest/api/token", "status": 404, "user_agent": "nca/1.2.5", "token": "none"}
+{"t": 1798027040.509, "flavour": "gcp", "client": "169.254.100.1", "method": "GET", "path": "/computeMetadata/v1/instance/id", "status": 200, "user_agent": "nca/1.2.5", "token": "none"}
+{"t": 1798027040.511, "flavour": "gcp", "client": "169.254.100.1", "method": "GET", "path": "/computeMetadata/v1/instance/zone", "status": 200, "user_agent": "nca/1.2.5", "token": "none"}
+{"t": 1798027040.511, "flavour": "gcp", "client": "169.254.100.1", "method": "GET", "path": "/computeMetadata/v1/instance/machine-type", "status": 200, "user_agent": "nca/1.2.5", "token": "none"}
+{"t": 1798027040.843, "flavour": "gcp", "client": "169.254.100.1", "method": "PUT", "path": "/latest/api/token", "status": 404, "user_agent": "nca/1.2.5", "token": "none"}
+{"t": 1798027040.844, "flavour": "gcp", "client": "169.254.100.1", "method": "GET", "path": "/computeMetadata/v1/instance/id", "status": 200, "user_agent": "nca/1.2.5", "token": "none"}
+{"t": 1798027040.844, "flavour": "gcp", "client": "169.254.100.1", "method": "GET", "path": "/computeMetadata/v1/instance/zone", "status": 200, "user_agent": "nca/1.2.5", "token": "none"}
+{"t": 1798027040.845, "flavour": "gcp", "client": "169.254.100.1", "method": "GET", "path": "/computeMetadata/v1/instance/machine-type", "status": 200, "user_agent": "nca/1.2.5", "token": "none"}
