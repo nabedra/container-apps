@@ -20,8 +20,8 @@ for r in d["reps"]:
                                       term, gap, die, r["load_before"][0], r["load_after"][0])))
 print()
 print("steps of each stray's removal, seconds after its State.StartedAt ('-': not seen; a stray that handles SIGTERM gets no SIGKILL)")
-steps = ["daemon_stop_request_s", "sigterm_event_s", "dockerd_using_the_force_s", "sigkill_event_s", "task_exit_s", "die_event_s",
-         "daemon_remove_request_s", "destroy_event_s", "gone_from_docker_ps_s"]
+steps = ["daemon_stop_request_s", "sigterm_event_s", "dockerd_using_the_force_s", "sigkill_event_s", "task_delete_s", "die_event_s",
+         "remove_request_s", "destroy_event_s", "gone_from_docker_ps_s"]
 print("\t".join(["case", "rep", "mode"] + steps + ["stop_to_sigkill_s", "sigkill_to_gone_s"]))
 for r in d["reps"]:
     t = r.get("times", {})

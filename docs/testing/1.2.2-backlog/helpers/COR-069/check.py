@@ -21,7 +21,7 @@ COR069_CASES=abc, or a subset; COR069_REPS=1,2,3,4,5 by default, a subset only t
      inside m2). Bound: 2 reconcile intervals + 30 s.
   4. Before and after each rep: every container of all 4 machines (id, StartedAt, restart count, state) and the pod
      rows of svc and cl. After each rep, outside the timed window: dockerd's journal lines that name the stray, from which
-     the daemon's stop request, dockerd's SIGKILL, the end of the process and the daemon's removal request are timed.
+     the daemon's stop request, dockerd's SIGKILL, the end of the process and the removal request are timed.
      During each rep: pod rows, the cluster DNS answer for svc.internal from inside ``cl``, the
      status the ingress machines answer for svc's route, the stray's own state. HTTP probes into the listed pod and
      through the ingress of m2 run the whole time (every 0.1 s, in m2).
@@ -197,8 +197,8 @@ def times(row, lines):
 
     return {"daemon_stop_request_s": first("Calling POST", "/stop"), "sigterm_event_s": event("kill", "15"),
             "dockerd_using_the_force_s": first("using the force"), "sigkill_event_s": event("kill", "9"),
-            "task_exit_s": first("/tasks/exit"), "die_event_s": event("die"),
-            "daemon_remove_request_s": first("Calling DELETE"), "destroy_event_s": event("destroy"),
+            "task_delete_s": first("/tasks/delete"), "die_event_s": event("die"),
+            "remove_request_s": first("Calling DELETE"), "destroy_event_s": event("destroy"),
             "gone_from_docker_ps_s": row["elapsed_s"]}
 
 
