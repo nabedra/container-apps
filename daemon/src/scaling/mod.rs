@@ -16,10 +16,11 @@
 //! samples arrived). For each autoscaled pod set of a running app, each rule recommends a
 //! count (plan `scaling.md`):
 //! - `Metric.cpu`/`Metric.memory` (target = percent of the reservation) and custom `mean`
-//!   rules: `desired = ceil(current_pods * observed_mean / target)`; for CPU/memory the
-//!   observed mean is summed usage over summed reservation of the pods with a fresh sample
-//!   (60 s); for a custom mean, the mean of the fresh per-pod samples (or the app-wide sample
-//!   when no pod has one).
+//!   rules: `desired = ceil(current_pods * observed_mean / target)`. For CPU/memory the mean is
+//!   summed usage over summed reservation of the pods with a fresh sample (60 s), and only
+//!   those pods are multiplied by it: a pod without a sample (a new one, for a sampling
+//!   interval) counts as using nothing, so it never raises the count by itself. For a custom
+//!   mean, the mean of the fresh per-pod samples (or the app-wide sample when no pod has one).
 //! - Custom `total` rules: `desired = ceil(observed_total / target)`, the total being the
 //!   app-wide sample plus one sample per pod (never a pod twice).
 //! - Rounding: the ceiling of the exact quotient (a quotient within 1e-9 above an integer is
@@ -30,9 +31,10 @@
 //!   some of the pods, is not valid for a scale-down: the count may then rise on the other
 //!   rules but never fall. A rollout in progress (pods of an older generation still active)
 //!   also holds scale-downs. With no valid rule the count is only clamped.
-//! - Only `total` rules work at zero pods, so only they wake an app scaled to zero. (1.2.2) A
-//!   request-woken app (`min == 0` with a route) is also woken by `WakeApp`, and its step
-//!   from one pod to zero follows [`sleep`].
+//! - With `min == 0` only external `total` rules and request activity decide whether the app
+//!   runs at all ([`sleep`]): the other rules, valid or not, scale it between one and `max`.
+//!   Only `total` rules work at zero pods, so only they, and (1.2.2) `WakeApp` for an app with
+//!   a route, wake it.
 //! - Cooldowns: a scale-up waits until `scale_up_cooldown` has passed since the last change
 //!   of the count (either direction), a scale-down until `scale_down_cooldown` has. The time
 //!   of every committed change is persisted (`pod_scale_clock`, written by the apply of
@@ -457,8 +459,19 @@ fn recommend(
             if !(t > 0.0) || current == 0 {
                 return None;
             }
+            // While a slot has a ready copy, that copy's usage is the slot's: the start of its
+            // replacement (a surge) is not load on the app.
+            let ready = |a: &AllocationRecord| a.status == CommittedStatus::Ready;
+            let served: BTreeSet<u32> = allocs
+                .iter()
+                .filter(|a| ready(a))
+                .map(|a| a.instance.ordinal)
+                .collect();
             let mut slots: BTreeMap<u32, (u64, u64)> = BTreeMap::new();
             for a in allocs.iter().filter(counted) {
+                if !ready(a) && served.contains(&a.instance.ordinal) {
+                    continue;
+                }
                 let Some(u) = metrics.allocation_usage(a, now) else {
                     continue;
                 };
@@ -475,8 +488,9 @@ fn recommend(
                 return None;
             }
             let mean = used as f64 / reserved as f64;
+            // Times the pods sampled, not `current`: a pod without a sample adds no demand.
             Some(Recommendation {
-                desired: ceil_count(f64::from(current) * mean / t),
+                desired: ceil_count(slots.len() as f64 * mean / t),
                 complete: slots.len() >= current as usize,
             })
         }
@@ -613,7 +627,7 @@ fn evaluate_pods(
     sampled_pods: Option<&BTreeSet<(&str, &str)>>,
 ) -> Vec<Command> {
     let mut out = Vec::new();
-    let woken = sleep::Inputs::of(snap);
+    let requests = sleep::Inputs::of(snap);
     let mut allocs: BTreeMap<(&str, &str), Vec<&AllocationRecord>> = BTreeMap::new();
     for a in &snap.allocations {
         if a.state == AllocationState::Active {
@@ -641,24 +655,13 @@ fn evaluate_pods(
             .unwrap_or_default();
         let mut desired = decide(policy, metrics, app, pod, *generation, mine, now);
         let down = millis(&policy.cooldown, 300_000);
-        if woken.request_woken(app, pod, policy) {
-            let last_change = memory
-                .last_change
-                .get(&(app.clone(), pod.name.clone()))
-                .copied();
-            desired = sleep::request_woken_count(
-                &woken,
-                policy,
-                metrics,
-                app,
-                pod,
-                *generation,
-                mine,
-                desired,
-                last_change,
-                down,
-                now,
-            );
+        let key = (app.clone(), pod.name.clone());
+        let last_change = memory.last_change.get(&key).copied();
+        if policy.min_replicas == 0 && current > 0 {
+            // A rollout in progress keeps the pods it counts on.
+            let idle = mine.iter().all(|a| a.generation == *generation)
+                && requests.idle(policy, metrics, app, pod, mine, last_change, down, now);
+            desired = if idle { 0 } else { desired.max(1) };
         }
         if desired == current {
             continue;
@@ -671,12 +674,7 @@ fn evaluate_pods(
         } else {
             down
         };
-        let key = (app.clone(), pod.name.clone());
-        if memory
-            .last_change
-            .get(&key)
-            .is_some_and(|&last| now.saturating_sub(last) < cooldown)
-        {
+        if last_change.is_some_and(|last| now.saturating_sub(last) < cooldown) {
             continue;
         }
         tracing::info!(app = %app, pod = %pod.name, from = current, to = desired, "autoscale");
