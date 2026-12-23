@@ -1,0 +1,17 @@
+run: https://github.com/nabedra/container-apps/actions/runs/51310332763
+runner: Ubuntu 26.04.1 LTS, kernel 7.0.0-1024-azure, 4 CPUs, github-hosted, image ubuntu26 20261214.36.1
+PID 1: systemd; systemd 259 (259.9-0ubuntu0.1); is-system-running: degraded
+commit built: 2618e6201a6b080a69ede6cf628b7ee882355758
+product files that differ from 982a4fc9: []
+AppArmor profile of wg loaded: 1 
+modules loaded by the workflow's host.sh or the image: br_netfilter vxlan wireguard 
+wg on the image: absent
+daemon.json before: 900ca28638b2375a75f686bb9058b23ab28e265df65ae79c247dd281055cd37a
+images before: nca-live-machine:1 python:3.11-slim-bookworm ghcr.io/dependabot/dependabot-updater-core:latest ghcr.io/github/gh-aw-firewall/squid:latest ghcr.io/github/gh-aw-firewall/agent:latest ghcr.io/github/gh-aw-firewall/api-proxy:latest ghcr.io/github/gh-aw-mcpg:latest nginx:stable-alpine nginx:mainline-alpine ghcr.io/github/github-mcp-server:latest caddy:2.11.3 coredns/coredns:1.13.1 registry:2.8.3 busybox:stable 
+Total reclaimed space: 1.143GB
+images after: 0; containers: 0
+product binary: sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd, 38835608 bytes, nca 1.2.5 (admin API v3)
+Checking patch daemon/src/install.rs...
+Hunk #1 succeeded at 220 (offset 13 lines).
+Applied patch daemon/src/install.rs cleanly.
+control binary: built in 585 s, sha256 6f4c97f0c70f8cc99720334a6609b5765835261eba5b74fd38d774efd81d14ae, nca 1.2.5 (admin API v3)
