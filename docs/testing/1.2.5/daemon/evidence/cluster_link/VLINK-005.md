@@ -216,3 +216,81 @@ under this harness, the pod's listen drops, its throttling counters and the capt
 gh workflow run record.yml --ref check/VLINK-005-diagnose -f record=VLINK-005 -f ref=check/VLINK-005-diagnose \
   -f command='bash docs/testing/1.2.5/daemon/helpers/VLINK-005/diagnose/runner.sh diagnose "$RECORD_OUT"'
 ```
+
+## On the commit that ships
+
+2026-12-23, `release/1.2.5` at `982a4fc9`, on GitHub-hosted runners through the `record` workflow. All five
+scenarios ran once on one cluster, and the control once on another. A check of a new commit: it uses no attempt.
+
+| Run | What | URL |
+|---|---|---|
+| Rehearsal | no scenario, one restart of `m1` to try the harness | https://github.com/nabedra/container-apps/actions/runs/51274686308 |
+| Check | scenarios 1 to 5 | https://github.com/nabedra/container-apps/actions/runs/51277433111 |
+| Control | scenario 3 on the build of `control.patch` | https://github.com/nabedra/container-apps/actions/runs/51277526030 |
+
+| | |
+|---|---|
+| Product | the runs built `b96fc423`, which differs from `982a4fc9` in `docs/` only. Release binary SHA-256 `93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd`, 38,835,608 bytes, `nca 1.2.5`: the shipping binary |
+| Control | the same plus [control.patch](../../helpers/VLINK-005/control.patch) (applied with an offset, unchanged), SHA-256 `6a060be479d656178e7aff61ac0e792b86e84b95ef0cad9d63344a32aa95e747` |
+| Runners | Ubuntu 26.04.1, 4 CPUs, Docker 29.4.2. Check: kernel `7.0.0-1021-aws`, 15,700 MiB, 07:47:32 to 08:08:48 UTC. Control: kernel `7.0.0-1024-azure`, 15,982 MiB, 07:48:48 to 08:13:36 |
+| Expectations | [final/EXPECTED.md](../../helpers/VLINK-005/final/EXPECTED.md), committed (`b96fc423`) before the first dispatch, not changed since |
+| Raw results | [assets/VLINK-005/final/](assets/VLINK-005/final/): `full/` and `control/`. The whole packet captures are in the runs' artifacts only |
+
+### Changes to the committed check, and texts that differ
+
+`check.py`, its bounds, its app and the control patch are unchanged. What differs, all fixed before the run:
+
+1. It ran on a runner: a `quiet` that returns at once, `/mnt/c` and `bc` were added.
+2. The runner's firmware was hidden in all five machines, at every boot, so that they are on no cloud. Every
+   daemon logged "names no supported cloud" and no line names `169.254`.
+3. The request client is the one of the diagnosis run (same rate, timeout, pool and failure rule; adds `X-Req`,
+   port, connect time and step), with that run's recorders. [final/check.py](../../helpers/VLINK-005/final/check.py)
+   imports the committed `check.py` and replaces only the client's start and stop.
+4. The secret search removes a file with a hit (no hit in either run).
+
+Readings as before: the specification says pauses of at most 30 s and the pass criteria 31 s (judged at 31; all
+were at most 25.002 s); "restarted at once" is the three machines; "no request to the app failed" is as written.
+
+### Tester's reading, sentence by sentence
+
+| # | Sentence | Observed | What was seen | First check |
+|---|---|---|---|---|
+| S | 3 controllers, 2 workers, the firewall; a `GET /v3/apps` waiting at all times; the app asked 10 times a second from inside | true | 11,822 requests in 1,182 s through the ingress of `m4`; the website answered at once | same |
+| 1 | `kill -9` of the daemon that calls: the next answer at most 15 s later | true | **2.458 s** (longest gap 2.409 s). `m1`, the leader and caller, was killed; systemd started it again and it led again 2.2 s after the kill. **No other controller took over** | 3.86 s |
+| 2 | that machine loses its network, nothing closed: at most 15 s | true | **4.135 s** (longest gap 4.100 s). `m2` led 3.5 s after the cut and answered | 4.32 s |
+| 3a | website stopped for 10 minutes: at most 35 s after it is back | true | stopped 600.0 s; **6.075 s** | 6.05 s |
+| 3b | pauses of 1 s to 31 s while it was down | true | 28 refused attempts, none accepted, all by `m2`: the first 0.005 s after the stop, then 1.0, 2.0, 4.0, 8.0, 16.0 s and 23 times 25.0 s (the last ends in the accepted one). Largest 25.002 s | 1.0 to 25.0 s |
+| 4a | `500` then `401`, 2 minutes each: at most 35 s after it answers normally | true | **15.704 s** | 14.81 s |
+| 4b | `nca link list` named each reason | true | `500`: 12 of 12 listings `failing`, `platform.test answered 500 Internal Server Error`. `401`: 11 of 12 `refused this cluster's key (401). The cluster keeps trying, ...`; the one 5 s after the switch still named the 500 | same |
+| 5 | three controllers restarted at once: at most 60 s after the last one started | true | **2.634 s** after the last container started (2.929 s after the command; longest gap 2.914 s). The daemons stopped cleanly and `m2` led at 08:07:48.2 | 3.52 s |
+| A1 | after each, the link has the same ID and scope | true | `link_f8943e4afd00`, `admin`, `connected` after each. One key (one SHA-256) on all 66,211 calls; the code on the two `check` calls and the first link call only | same |
+| A2 | after each, no request to the app failed | **true** | (1) 0 of 675, (2) 0 of 804, (3) 0 of 6,346, (4) 0 of 2,820, (5) 0 of 448; whole run **0 of 11,822**, p50 1.4 ms, p99 5.0 ms, max 9.0 ms | false in (4): 12 of 2,786 |
+| C | a build that stops trying after 10 attempts fails (3) | true | see below | same |
+
+**Control.** 10 refused attempts, at 0, 1, 3, 7, 15, 31, 56, 81, 106 and 131 s after the stop, all by `m1`, and none
+in the remaining 469 s or after the website came back. No answer within 150 s of its start. `nca link list` showed
+`failing` (`Connection refused`) in all ten listings and still afterwards. The app: 0 of 7,699 failed in the
+scenario, 0 of 8,150 in the run.
+
+### What was recorded to explain a failure
+
+No request failed, so there was none to explain. Over the check: runner load1 mean 0.51, max 1.95 (each scenario's
+gate passed without waiting); the pod on `m4` was throttled in 1 of 4,463 CFS periods, the pod on `m5` in 0 of
+4,269; no listen drops; `nca` warnings only on `m1` and `m2`, in the minutes of scenario 2 (07:50, 07:51) and
+scenario 5 (08:07). The limits were read about 2 s after the deploy: the pod on `m5` had `cpu.max 5000 100000`, the
+pod on `m4` still `max 100000` (the product sets the cap when a pod is ready, `daemon/src/docker.rs`, so the read
+came before it); its period counter rose from then on as on `m5`, so the cap held in the scenarios. In the
+rehearsal and the control both pods read `5000 100000`.
+
+This does not show what caused the first check's 12 failures. That was a laptop with a load of 25 to 50 around the
+run; these runners were nearly idle.
+
+### Not covered
+
+A platform that hangs rather than refuses; a takeover after `kill -9` with the killed daemon staying down; a loaded
+host; an app with a larger CPU limit; more than one link; a real network or virtual machines; arm64.
+
+```bash
+gh workflow run record.yml --ref final/VLINK-005 -f record=VLINK-005 -f ref=final/VLINK-005 \
+  -f command='bash docs/testing/1.2.5/daemon/helpers/VLINK-005/final/runner.sh <check|control> "$RECORD_OUT"'
+```
