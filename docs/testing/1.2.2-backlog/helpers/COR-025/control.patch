@@ -1,6 +1,22 @@
---- a/daemon/src/cli/mod.rs	2026-12-16 14:20:05.272345120 +0100
-+++ b/daemon/src/cli/mod.rs	2026-12-16 14:20:05.300910990 +0100
-@@ -197,6 +197,7 @@
+--- a/daemon/src/cli/cert.rs	2026-12-23 16:12:55.023822570 +0000
++++ b/daemon/src/cli/cert.rs	2026-12-23 16:12:55.041516290 +0000
+@@ -55,7 +55,12 @@
+             );
+         }
+         CertCmd::Get { id } => {
+-            show(g, &get(&cl, &cert_path(&id)?).await?, kv);
++            let v = get(&cl, &cert_path(&id)?).await?;
++            if g.json {
++                print_json(&v);
++            } else {
++                print_block(&v, &BTreeMap::new(), false);
++            }
+         }
+         CertCmd::Remove { id, force } => {
+             let mut path = cert_path(&id)?;
+--- a/daemon/src/cli/mod.rs	2026-12-23 16:12:55.019601075 +0000
++++ b/daemon/src/cli/mod.rs	2026-12-23 16:12:55.041397850 +0000
+@@ -274,6 +274,7 @@
          match after_page(out.len(), limit, next) {
              Err(why) => return Err(Error::unavailable(format!("{method} {path}: {why}"))),
              Ok(Page::End(next)) => return Ok((out, next)),
@@ -8,7 +24,7 @@
              Ok(Page::Next(next)) => {
                  if token.as_deref() == Some(next.as_str()) {
                      return Err(Error::unavailable(format!(
-@@ -1375,7 +1376,7 @@
+@@ -1475,7 +1476,7 @@
          ClusterCmd::Status => {
              let cl = admin_client(g).await?;
              let v = get(&cl, "/v3/cluster/status").await?;
