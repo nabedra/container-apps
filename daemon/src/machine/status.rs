@@ -377,6 +377,14 @@ impl StatusSender {
             })
     }
 
+    /// The containers this daemon is stopping, to start them again or to remove them.
+    pub(super) fn restarting(&self) -> BTreeSet<ContainerId> {
+        self.restarting
+            .lock()
+            .map(|ids| ids.clone())
+            .unwrap_or_default()
+    }
+
     pub(super) fn arm_restart(&self, id: ContainerId, allocation: PodStartReceipt) {
         if let Ok(mut pending) = self.inner.lock() {
             pending.armed_restarts.insert(id, allocation);
