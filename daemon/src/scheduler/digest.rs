@@ -37,7 +37,7 @@ pub fn pinned_reference(image: &str, digest: &ImageDigest) -> String {
 /// architectures the image supports. A reference that already carries `@sha256:` keeps its
 /// digest; its platforms are looked up when the registry answers and left unknown when it
 /// does not, so a digest-pinned deploy never needs the registry. A registry answer that names
-/// no Linux platform (Docker says none for a single OCI image manifest) leaves them unknown.
+/// no Linux platform leaves them unknown.
 pub async fn pin_image(
     rt: &dyn crate::ContainerRuntime,
     auth: Option<&RegistryAuth>,
