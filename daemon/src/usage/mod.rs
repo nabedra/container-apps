@@ -8,7 +8,7 @@
 //! 1. Every machine settles its meters every `usage_settle` (5 min) and when a pod's
 //!    container is removed, into its local `usage.db` (cumulative rows per UTC day), and
 //!    assigns the settle the next sequence number.
-//! 2. It then posts every row changed since the last committed sequence, plus its meters, to
+//! 2. It then (in a burst of such changes, once for several of them) posts every row changed since the last committed sequence, plus its meters, to
 //!    [`REPORT_PATH`] on the voters in turn until the leader takes it. A voter that is not the
 //!    leader answers `unavailable`. The leader keeps the newest report per machine in memory
 //!    and answers with the sequence its state has committed for that machine; the machine
@@ -37,7 +37,7 @@ use crate::Result;
 use crate::leader::{LeaderContext, LeaderTask};
 use crate::types::*;
 use chrono::{DateTime, NaiveDate};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 use std::time::Duration;
 
@@ -166,12 +166,15 @@ pub struct UsageStop {
 
 /// Whether `report` carries every committed stop of `stops` (see [`UsageStop`]).
 pub fn stops_reconciled(report: &UsageReport, stops: &[UsageStop]) -> bool {
-    stops.iter().all(|s| {
-        report
-            .meters
-            .iter()
-            .any(|m| m.id == s.id && m.closed && m.stop == Some(s.stop_ms))
-    })
+    let closed: HashSet<(&str, Millis)> = report
+        .meters
+        .iter()
+        .filter(|m| m.closed)
+        .filter_map(|m| Some((m.id.as_str(), m.stop?)))
+        .collect();
+    stops
+        .iter()
+        .all(|s| closed.contains(&(s.id.as_str(), s.stop_ms)))
 }
 
 /// Voter side of [`REPORT_PATH`]: only the leader takes reports (any other voter answers
