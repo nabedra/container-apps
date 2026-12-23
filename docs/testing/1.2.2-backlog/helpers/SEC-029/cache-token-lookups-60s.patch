@@ -30,3 +30,38 @@
  }
  
  /// The scope of an authenticated caller.
+--- a/daemon/src/state/batch.rs	2026-12-23 02:07:32.772975213 +0000
++++ b/daemon/src/state/batch.rs	2026-12-23 02:07:32.796625337 +0000
+@@ -67,9 +67,29 @@
+     if actor.0 == "local" {
+         return Ok(None);
+     }
+-    let record = super::tokens::get_record(c, actor)?
+-        .filter(|t| t.usable(now))
+-        .ok_or_else(|| Error::unauthenticated("invalid or expired credential"))?;
++    // SEC-029 negative control: the state machine's token lookup is cached for 60 s too.
++    static CACHE: std::sync::LazyLock<
++        std::sync::Mutex<std::collections::HashMap<String, (Millis, super::tokens::TokenRecord)>>,
++    > = std::sync::LazyLock::new(Default::default);
++    let cached = CACHE
++        .lock()
++        .unwrap()
++        .get(&actor.0)
++        .filter(|(at, _)| now.saturating_sub(*at) < 60_000)
++        .map(|(_, record)| record.clone());
++    let record = match cached {
++        Some(record) => record,
++        None => {
++            let record = super::tokens::get_record(c, actor)?
++                .filter(|t| t.usable(now))
++                .ok_or_else(|| Error::unauthenticated("invalid or expired credential"))?;
++            CACHE
++                .lock()
++                .unwrap()
++                .insert(actor.0.clone(), (now, record.clone()));
++            record
++        }
++    };
+     match record.scope() {
+         Some(wire::Scope::Admin) => Ok(None),
+         _ if adopt => Err(Error::forbidden("adoption requires admin")),
