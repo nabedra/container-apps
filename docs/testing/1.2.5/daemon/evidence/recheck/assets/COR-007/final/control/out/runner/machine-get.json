@@ -1,0 +1,51 @@
+{
+  "address": "10.0.128.146:7400",
+  "architecture": "amd64",
+  "cloud": "aws",
+  "daemon_version": "1.2.5",
+  "id": "0000000000000001",
+  "idle_since": null,
+  "ingress": true,
+  "instance_id": "i-0e3236f664b9b325d",
+  "instance_type": "m8id.xlarge",
+  "labels": {
+    "ingress": "true"
+  },
+  "last_seen": 1798023151811,
+  "raft_role": "leader",
+  "resources": {
+    "allocatable": {
+      "cpu": 3.75,
+      "disk": 139494304972,
+      "memory": 15103324980
+    },
+    "allocated": {
+      "cpu": 0.0,
+      "disk": 0,
+      "memory": 0
+    },
+    "available": {
+      "cpu": 3.75,
+      "disk": 139494304972,
+      "memory": 15103324980
+    },
+    "capacity": {
+      "cpu": 4.0,
+      "disk": 154993672192,
+      "memory": 16463364096
+    },
+    "responder_allocated": {
+      "cpu": 0.0,
+      "disk": 0,
+      "memory": 0
+    },
+    "responder_reserved": {
+      "cpu": 0.0,
+      "disk": 0,
+      "memory": 0
+    }
+  },
+  "role": "controller",
+  "state": "active",
+  "zone": "us-west-2a"
+}

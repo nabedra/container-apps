@@ -15,7 +15,7 @@ out=$(cd "$2" && pwd)
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 root=$(cd "$here/../../../../../../.." && pwd)
 [ "${GITHUB_ACTIONS:-}" = true ] || { echo "only on a GitHub-hosted runner: it installs nca on the host" >&2; exit 2; }
-product_commit=982a4fc9
+product_commit=982a4fc91a42772c5fa132d4d274b8cabb553455
 shipped=93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd
 work=${RUNNER_TEMP:?}/cor007
 mkdir -p "$work"

@@ -1,0 +1,4 @@
+cluster         prod (id ec4a223f-fa90-400d-a07e-5dd4d5d49f33)
+machine         0000000000000001 at 172.31.164.11:7400
+ca fingerprint  7152080919cb9a538359a373fba9a97a02cb48f0693a0e6f89846e87de989a7b
+api key         <admin key>

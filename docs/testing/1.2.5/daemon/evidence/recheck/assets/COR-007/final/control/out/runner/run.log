@@ -1,0 +1,168 @@
+COR-007 check on the runner; 2026-12-23T10:52:04+0000
+uptime at the start: 10:52:04 up 19 min,  0 users,  load average: 1.04, 1.05, 0.79
+binary sha256: afaa08d9b3e77e7bff4a7144d2c8739d7d6e2b861e978275e0e2f974cd5c26a1
+nca version: nca 1.2.5 (admin API v3)
+Docker: 29.4.2
+sudo: sudo-rs 0.2.13-0ubuntu1.3
+HOME under sudo: /root
+default interface enp39s0, router 10.0.128.1, advertise address 10.0.128.146; own addresses ['10.0.128.146', '127.0.0.1', '172.17.0.1', '::1', 'fe80::4ff:ffff:fe27:1f39', 'fe80::7c54:e5ff:fe3e:c889']; local subnets ['172.17.0.0/16']
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+nft: 
+links: 
+containers:
+images before setup: ['nca-live-machine:1', 'python:3.11-slim-bookworm', 'ghcr.io/github/gh-aw-firewall/squid:latest', 'ghcr.io/github/gh-aw-firewall/agent:latest', 'ghcr.io/github/gh-aw-firewall/api-proxy:latest', 'ghcr.io/github/gh-aw-mcpg:latest', 'ghcr.io/dependabot/dependabot-updater-core:latest', 'ghcr.io/github/github-mcp-server:latest', 'registry:2.8.3']
+before setup: pgrep -x nca exit 1; `sudo nca cluster status` exit 1: error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root?
+OBSERVED S0 true  Docker and the binary, in no cluster, no daemon installed :: units: ; /etc/nca: absent; /var/lib/nca: absent; /run/nca: absent; nft: ; links: ; containers:
+tracer attached: bpftrace v0.25.0
+load gate: below 8.0; 10:52:29 up 19 min,  0 users,  load average: 0.91, 1.02, 0.78
+containers running during setup: ['nca-o3b-tracer']
+== sudo nca setup --name prod --advertise 10.0.128.146:7400   (10:52:30 up 19 min,  0 users,  load average: 0.91, 1.02, 0.78)
+exit 0 after 1.33 s
+--- stdout
+cluster         prod (id cecbba86-22b0-46f7-9a99-6e693c0162e0)
+machine         0000000000000001 at 10.0.128.146:7400
+ca fingerprint  b44ba099975eb153aa906742d3a9d761acef6b85a76d764fc99c3ab4e37f4da1
+api key         <admin key>
+api key         <admin key>
+--- stderr
+
+---
+parsed: cluster id cecbba86-22b0-46f7-9a99-6e693c0162e0, machine 0000000000000001, ca fingerprint b44ba099975eb153aa906742d3a9d761acef6b85a76d764fc99c3ab4e37f4da1; key occurrences: stdout 2, stderr 0; `nca_v1.` in stdout 2
+cluster status --json (finished 1.34 s after T0): {
+  "app_count": 0,
+  "id": "cecbba86-22b0-46f7-9a99-6e693c0162e0",
+  "leader_id": null,
+  "machine_count": 1,
+  "name": "prod",
+  "pod_count": 0,
+  "quorum_available": true,
+  "revision": 0,
+  "voter_addresses": {
+    "0000000000000001": "10.0.128.146:7400"
+  },
+  "voter_ids": [
+    "0000000000000001"
+  ]
+}
+machine get --json (finished 1.35 s after T0): {"address": "10.0.128.146:7400", "architecture": "amd64", "cloud": "aws", "daemon_version": "1.2.5", "id": "0000000000000001", "idle_since": null, "ingress": true, "instance_id": "i-0e3236f664b9b325d", "instance_type": "m8id.xlarge", "labels": {"ingress": "true"}, "last_seen": 1798023151811, "raft_role": "leader", "role": "controller", "state": "active", "zone": "us-west-2a"}
+cluster status, plain (finished 1.36 s after T0):
+app_count         0
+id                cecbba86-22b0-46f7-9a99-6e693c0162e0
+leader_id         -
+machine_count     1
+name              prod
+pod_count         0
+quorum_available  true
+revision          0
+voter_addresses   0000000000000001 at 10.0.128.146:7400
+voter_ids         ["0000000000000001"]
+window closed 12.0 s after T0; own addresses now: ['10.0.128.146', '100.64.0.1', '127.0.0.1', '172.17.0.1', '::1', 'fe80::4ff:ffff:fe27:1f39', 'fe80::7c54:e5ff:fe3e:c889']; local subnets ['100.64.0.0/24', '172.17.0.0/16']
+client container {"bridge":{"IPAMConfig":null,"Links":null,"Aliases":null,"DriverOpts":null,"GwPriority":0,"NetworkID":"a439a7d45273f49a5b1e1f13aa788231848bc02ef96f7bd1f3d541a52ef4b161","EndpointID":"bcd21e4e0051ee149
+client container, Cluster(url, api_key=key).status() (finished 13.94 s after T0, exit 0): {"name": "prod", "id": "cecbba86-22b0-46f7-9a99-6e693c0162e0", "leader": null, "voters": ["0000000000000001"], "machines": 1, "apps": 0, "pods": 0, "endpoint": "https://10.0.128.146:7400"} 
+tracer: 194 events, markers [9, 10, 11], self-test seen True, lost lines []; errors: 'Attached 11 probes'
+window: 190 events; of nca processes 27, of the Docker engine 90, of others 73; marker 'setup returned' at 1.33 s
+every send and connect of nca processes in the window:
+  nca  nca udp 10.0.128.99:9 x1 first at 0.77 s
+  nca  nca tcp 169.254.169.254:80 x8 first at 0.82 s
+  nca  nca tcp 10.0.128.146:7400 x8 first at 1.12 s
+  nca  nca tcp 127.0.0.1:2019 x5 first at 1.69 s
+  nca  nca udp 127.0.0.1:2053 x5 first at 1.69 s
+of the Docker engine:
+  engine  dockerd udp 127.0.0.53:53 x66 first at 1.69 s
+  engine  dockerd tcp 108.177.98.82:443 x15 first at 1.69 s
+  engine  dockerd tcp 142.250.99.82:443 x9 first at 4.83 s
+counted to another machine: nca 1, engine 24
+  contact nca  nca udp 10.0.128.99:9 x1 first at 0.77 s
+  contact engine  dockerd tcp 108.177.98.82:443 x15 first at 1.69 s
+  contact engine  dockerd tcp 142.250.99.82:443 x9 first at 4.83 s
+other processes, to another machine (not counted):
+  other  systemd-resolve udp 10.0.0.2:53 x4 first at 1.69 s
+  other  chronyd udp 169.254.169.123:123 x1 first at 5.21 s
+capture: DNS names asked in the window (any process): ['mirror.gcr.io.', 'registry-1.docker.io.']
+capture: ARP requests out of enp39s0 for other than own and router: 3
+  1798023151.230687 enp39s0 Out ARP, Request who-has 10.0.128.99 tell 10.0.128.146, length 28
+  1798023152.242162 enp39s0 Out ARP, Request who-has 10.0.128.99 tell 10.0.128.146, length 28
+  1798023153.266149 enp39s0 Out ARP, Request who-has 10.0.128.99 tell 10.0.128.146, length 28
+capture: destinations of packets out of enp39s0 in the window (all processes): [('108.177.98.82.443', 1437), ('142.250.99.82.443', 1361), ('169.254.169.254.80', 32), ('140.82.113.22.443', 4), ('10.0.0.2.53', 4), ('169.254.169.123.123', 1), ('140.82.114.23.443', 1)]
+Docker image events after T0: pull coredns/coredns:1.13.1 at 4.65 s, pull caddy:2.11.3 at 7.60 s
+OBSERVED S1 true  exit 0 and a new cluster whose id the status shows :: exit 0, printed id cecbba86-22b0-46f7-9a99-6e693c0162e0, status id cecbba86-22b0-46f7-9a99-6e693c0162e0
+OBSERVED S2 FALSE exactly one voter, equal to the leader and to this machine :: voters ['0000000000000001'], leader None, machine 0000000000000001
+OBSERVED S7 FALSE name prod, one voter equal to the leader, 1 machine, 0 apps, 0 pods, within 30 s :: name 'prod', voters ['0000000000000001'], leader None, machines 1, apps 0, pods 0, plain output shows prod True, at 1.34 s
+OBSERVED S4 true  the machine's record is active and reachable (state active, last_seen set) :: state 'active', last_seen 1798023151811, address 10.0.128.146:7400, role controller, raft_role leader, ingress True
+OBSERVED S8 true  `nca machine get` showed it within 30 s :: at 1.35 s
+OBSERVED S9 true  Cluster(url, api_key=key).status() from the client container, over TLS, within 30 s :: {'name': 'prod', 'id': 'cecbba86-22b0-46f7-9a99-6e693c0162e0', 'leader': None, 'voters': ['0000000000000001'], 'machines': 1, 'apps': 0, 'pods': 0, 'endpoint': 'https://10.0.128.146:7400'} at 13.94 s
+OBSERVED S13 FALSE setup contacted no other machine (nca processes, the Docker engine, ARP) :: to another machine: nca 1 ['10.0.128.99'], engine 24 ['108.177.98.82', '142.250.99.82'], ARP 3; window 12.0 s
+OBSERVED S13n FALSE nca's own processes contacted no other machine (beside the record) :: 27 events of nca processes, 1 counted
+OBSERVED S13r FALSE setup contacted no other machine of a cluster; Docker fetching the two ingress images is not counted (READINGS.md) :: nca 1, ARP 3, engine 24 of which not TCP 443: 0; images pulled after the marker ['caddy:2.11.3', 'coredns/coredns:1.13.1']; first engine connect 1.69 s after the marker before setup, setup returned at 1.33 s
+OBSERVED S14 true  setup succeeded with no other container running but the tracer :: running: ['nca-o3b-tracer']
+names in the identity table of local.db (values not read): ['admin_sans', 'advertise', 'block', 'ca.key', 'ca.pem', 'cert.pem', 'cluster_id', 'data_format', 'data_key', 'facts', 'install_id', 'key.pem', 'last_leader', 'machine_id', 'reserve', 'view_pod_cidr', 'voters', 'worker_authorization_lease', 'worker_authorization_roster', 'worker_ca.key', 'worker_ca.pem', 'worker_secret_cache_key']
+CA fingerprints: printed b44ba099975eb153aa906742d3a9d761acef6b85a76d764fc99c3ab4e37f4da1, of ca.pem on disk b44ba099975eb153aa906742d3a9d761acef6b85a76d764fc99c3ab4e37f4da1, of the CA in the key b44ba099975eb153aa906742d3a9d761acef6b85a76d764fc99c3ab4e37f4da1
+OBSERVED S3 true  the cluster CA and keys exist, and the printed fingerprint is that CA's :: missing names []; fingerprints equal True
+token list --json: {
+  "items": [
+    {
+      "bootstrap": null,
+      "expires_at": null,
+      "id": "454abf6307db",
+      "scope": "admin",
+      "uses_left": null,
+      "value": null
+    }
+  ],
+  "next_page_token": null
+}
+GET /v3/info with the key: {"api_version": 3, "cluster_id": "cecbba86-22b0-46f7-9a99-6e693c0162e0", "cluster_name": "prod", "daemon_version": "1.2.5", "machine_id": "0000000000000001", "scope": "admin"}
+the key: 3 parts, prefix 'nca_v1', 1111 characters, metadata fields ['ca_certificate', 'cluster_id', 'token_id', 'version']
+OBSERVED S5 true  one admin API key, a self-contained nca_v1 credential :: 1 API keys listed, scopes ['admin'], /v3/info scope 'admin', metadata cluster id equals printed True
+images before the deploy: nca-o3b-tracer:latest nca-live-machine:1 python:3.11-slim-bookworm ghcr.io/github/gh-aw-firewall/squid:latest ghcr.io/github/gh-aw-firewall/agent:latest ghcr.io/github/gh-aw-firewall/api-proxy:latest ghcr.io/github/gh-aw-mcpg:latest ghcr.io/dependabot/dependabot-updater-core:latest ghcr.io/github/github-mcp-server:latest caddy:2.11.3 coredns/coredns:1.13.1 registry:2.8.3 
+busybox:stable on the machine before the deploy: False
+load gate: below 8.0; 10:52:44 up 20 min,  0 users,  load average: 0.77, 0.98, 0.77
+== deploy a one-pod app from the client container (10:52:44 up 20 min,  0 users,  load average: 0.77, 0.98, 0.77)
+deploy: exit 0; {"ready_at": 1798023168.9975371, "apps_has_deploy": false, "deployment": "d-1", "revision": 1, "action": "created", "answered": 1.39, "ready_after": 3.9, "pods": [{"id": "web:0:29", "machine": "0000000000000001", "state": "ready", "ready": true, "addresses": ["100.64.0.2"]}], "app_count": 1, "pod_count": 1} 
+docker ps on the runner:
+nca-web-main-0-g1 73aaf090f3d8 Up Less than a second
+nca-o3b-client python:3.11-slim-bookworm Up 5 seconds
+nca-caddy caddy:2.11.3 Up 10 seconds
+nca-caddy-dns coredns/coredns:1.13.1 Up 13 seconds
+GET http://10.0.128.146/ with Host web.test from the client: 200 ok one 
+that GET: `docker exec` started 0.04 s after the client saw the pod ready, answered 0.25 s after
+  nca-web-main-0-g1: image sha256:73aaf090f3d8 is ['busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662', 'busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662']
+OBSERVED S10 true  deploying a one-pod app returns a deployment with a revision :: id d-1, revision 1, action created, answered after 1.39 s
+OBSERVED S11 true  its one pod is ready on this machine within 60 s :: ready after 3.9 s (image on the machine before: False), pods [('web:0:29', '0000000000000001', 'ready')], its containers in docker ps: ['nca-web-main-0-g1 73aaf090f3d8 Up Less than a second']
+OBSERVED S12 FALSE `cluster.apps.deploy` exists as the specification writes it :: hasattr(cluster.apps, 'deploy') = False; deployed with cluster.deploy(app)
+== the key afterwards
+nca status: exit 0, 509 bytes of stdout, shows the key: False
+nca status --json: exit 0, 787 bytes of stdout, shows the key: False
+nca cluster status: exit 0, 296 bytes of stdout, shows the key: False
+nca cluster status --json: exit 0, 310 bytes of stdout, shows the key: False
+nca machines: exit 0, 235 bytes of stdout, shows the key: False
+nca machines --json: exit 0, 1258 bytes of stdout, shows the key: False
+nca machine get 0000000000000001: exit 0, 687 bytes of stdout, shows the key: False
+nca context list: exit 0, 294 bytes of stdout, shows the key: False
+nca context list --json: exit 0, 439 bytes of stdout, shows the key: False
+nca token list: exit 0, 72 bytes of stdout, shows the key: False
+nca apps: exit 0, 151 bytes of stdout, shows the key: False
+nca setup: exit 0, 76 bytes of stdout, shows the key: False
+  this machine is in cluster "prod" (id cecbba86-22b0-46f7-9a99-6e693c0162e0) 
+nca setup --json: exit 0, 332 bytes of stdout, shows the key: False
+  {
+  "api_version": 3,
+  "cluster_id": "cecbba86-22b0-46f7-9a99-6e693c0162e0",
+  "cluster_name": "prod",
+  "initialised": true,
+  "leader": "0000000000000001",
+  "leader_addr": "10.0.128.146:7400",
+  "machine": "0000000000000001",
+  "role": "voter",
+  "version": "1.2.5",
+  "view_age_ms": 443,
+  "view 
+files under /etc/nca, /var/lib/nca, /run/nca with the key: []; journal 246341 bytes, holds the key: False; files of /root /etc /var/log /var/tmp /tmp /home with the key: ['/home/runner/.config/nca/contexts.json']; 600 root /home/runner/.config/nca/contexts.json
+OBSERVED S6 FALSE the key was printed once :: setup stdout 2, stderr 0; later commands showing it []; data files []; journal False; other files ['/home/runner/.config/nca/contexts.json']
+units afterwards: active | enabled | nca.service enabled enabled
+daemon journal, warnings and errors:
+uptime at the end: 10:53:31 up 20 min,  0 users,  load average: 0.99, 1.00, 0.79
+observed false: ['S2', 'S7', 'S13', 'S13n', 'S13r', 'S12', 'S6']
