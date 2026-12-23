@@ -13,10 +13,11 @@
 //!   of the app over its quota, so no pod starts), or `app is starting` (no ready pod within
 //!   [`WAKE_WAIT`]; the pod keeps starting, so a retry is served).
 //!
-//! To start a pod the listener asks a voter (`POST /peer/v1/wake`), which proposes `WakeApp`:
-//! one call per app at a time, which later requests join; the apply starts a pod only from zero,
-//! so concurrent requests on several ingress machines start one. Then it waits on the routes the
-//! feed hands over after each successful `Proxy::load` ([`Wake::loaded`]). Every call is logged
+//! To start a pod the listener asks a voter (`POST /peer/v1/wake`), which proposes `WakeApp` when
+//! there is one to start: one call per app at a time, which later requests join; the apply starts
+//! a pod only from zero, so concurrent requests on several ingress machines start one. Then it
+//! waits on the routes the feed hands over after each successful `Proxy::load`
+//! ([`Wake::loaded`]). Every call is logged
 //! at info level (`wake call`) with the route and its outcome. Requests to a route with a ready
 //! pod never reach the listener, and keep being served while this daemon is down.
 

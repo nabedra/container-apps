@@ -307,9 +307,13 @@ pub(crate) struct WakeRequest {
     pub app: String,
 }
 
-/// `POST /peer/v1/wake {"app": "web"}` answers the `WakeResult` of a `WakeApp` this voter
-/// proposes: only for a caller that is an ingress machine in committed state (after a read
-/// barrier), so the ingress machines that are not voters can start a request-woken app.
+/// `POST /peer/v1/wake {"app": "web"}` answers the `WakeResult` of a `WakeApp`: only for a caller
+/// that is an ingress machine in committed state (after a read barrier), so the ingress machines
+/// that are not voters can start a request-woken app.
+///
+/// Visitors cause these calls, so this voter proposes only when it reads that a pod starts, and
+/// answers any other result from the read. The apply decides again, by the leader's clock: an app
+/// at its `max_runtime` starts only if neither clock says that it is over.
 async fn wake(
     State(ctx): State<ApiContext>,
     me: Option<axum::Extension<PeerMachine>>,
@@ -323,11 +327,17 @@ async fn wake(
         .as_ref()
         .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
     raft.read_barrier().await?;
-    let state = state.clone();
+    let (state, app) = (state.clone(), request.app.clone());
     static WAKE_READS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(8);
-    let record = http::blocking_read(&WAKE_READS, move || state.machine(from)).await?;
+    let (record, result) = http::blocking_read(&WAKE_READS, move || {
+        Ok((state.machine(from)?, state.wake_result(&app, now_ms())?))
+    })
+    .await?;
     if !record.is_some_and(|r| crate::proxy::is_ingress(&r)) {
         return Err(Error::forbidden("only an ingress machine may wake an app").into());
+    }
+    if result != WakeResult::Started {
+        return ok(&result);
     }
     match raft
         .propose(Command::WakeApp { app: request.app }, None)
