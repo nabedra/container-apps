@@ -1,0 +1,13 @@
+run	runner	premise: wg, nft and ip are on the runner	true	nftables is already the newest version (1.1.6-1). Setting up wireguard-tools (1.0.20250521-1ubuntu1) ... 
+run	product	premise: the checkout differs from 3b5e15ada0f87cafcbd99911d75ec3fcf58ade64 in docs/ only	true	only docs/ differs
+setup	wireguard	premise: the item is missing	true	missing: Error: Unknown device type. 
+setup	wireguard	premise: the item is missing	true	missing: Error: Unknown device type. 
+setup	wireguard	setup-wireguard-refused exits 1	true	exit 1 after 0.04 s, stdout 0 bytes
+setup	wireguard	setup-wireguard-refused stderr names the item	true	error: unavailable: the kernel has no WireGuard support (ip link: exit 2: Error: Unknown device type.): use a kernel with WireGuard built in or as the module wireguard (Linux 5.6 or newer)
+setup	wireguard	setup-wireguard-refused: the machine has no unit	true	no nca unit
+setup	wireguard	setup-wireguard-refused: the machine has no cluster	true	{"error":{"code":"unavailable","message":"the daemon is not running: this machine has none; `nca setup` installs it and starts a cluster, `nca join` installs it and joins one","path":null}} status exit 1 /var/lib/nca absent
+setup	wireguard	setup-wireguard-refused changed nothing on the machine	true	418661 snapshot lines equal
+setup	wireguard	premise: the item is present	true	present
+setup	wireguard	setup-wireguard-again: the same command exits 0 with the item restored	true	exit 0 after 1.68 s; 
+setup	wireguard	setup-wireguard-again: the machine is ready within 60 s	true	seen 0000000000000001 controller 10.1.0.119:7400 active 1.7 s after the command started;  21:57:08 up 7 min,  0 users,  load average: 1.90, 2.38, 1.23
+cleanup	wireguard	premise: the runner has no nca left	true	nothing left

@@ -1,0 +1,10 @@
+// The arguments of every program started on the host and in its containers (every execve, so
+// more than a sample of the process table).
+BEGIN { printf("READY\n"); }
+
+tracepoint:syscalls:sys_enter_execve,
+tracepoint:syscalls:sys_enter_execveat
+{
+  printf("X %d %s ", curtask->tgid, comm);
+  join(args->argv);
+}

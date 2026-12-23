@@ -314,8 +314,8 @@ const JSON_ANSWER_LIMIT: usize = 8 << 20;
 pub(crate) struct JsonAnswer {
     pub status: u16,
     pub body: Bytes,
-    /// When the head of the answer arrived.
-    pub at: Instant,
+    /// When the head of the answer arrived (`link::clock::boot_ms`).
+    pub at: Millis,
 }
 
 /// (1.2.5) One HTTPS `POST` of `body` (JSON) to the website of a cluster link, under the same
@@ -348,7 +348,7 @@ pub(crate) async fn post_json(
         timeout,
     };
     let response = post(cfg, targets, request).await?;
-    let at = Instant::now();
+    let at = crate::link::clock::boot_ms();
     let status = response.status().as_u16();
     let answer = tokio::time::timeout(
         timeout.saturating_sub(started.elapsed()),

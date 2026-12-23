@@ -8,8 +8,7 @@ A journey counts as walked only when one run goes through every step. No journey
 
 | I do | I see | If it fails, I'm told |
 | --- | --- | --- |
-| Install `nca` on a Linux machine with Docker | The daemon runs and says it has no cluster | What the machine is missing |
-| Create the cluster | An API key, printed once | Why, and nothing half-made is left |
+| Run `nca setup` on a Linux machine with Docker | The cluster exists. An API key, printed once | What the machine is missing, and nothing half-made is left |
 | Deploy an app | Ready, and where each pod runs | Whether there is no room, the image can't be pulled or the program crashes |
 | Point my domain at the machine | HTTPS works, with nothing else to do | Which DNS record or port is wrong |
 
