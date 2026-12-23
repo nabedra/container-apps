@@ -38,6 +38,8 @@ pub mod scaling;
 pub mod scheduler;
 pub mod state;
 pub mod swim;
+#[cfg(target_env = "gnu")]
+mod trim;
 pub mod types;
 pub mod update; // 1.2.4
 pub mod usage;
@@ -1039,6 +1041,12 @@ impl Node {
                 shutdown_rx.clone(),
             )));
         }
+        #[cfg(target_env = "gnu")]
+        tasks.push(tokio::spawn(trim::run(
+            reader.changes(),
+            node_cluster.view.subscribe(),
+            shutdown_rx.clone(),
+        )));
         tasks.push(tokio::spawn(refresh_voters(
             raft.clone(),
             reader,
