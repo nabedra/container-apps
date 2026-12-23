@@ -66,11 +66,15 @@ For anything but a PASS, say what is missing and what the next check is.
 ## Where a check runs
 
 - **On a GitHub runner** when it has no time limit to meet and needs at most four machines and 45
-  minutes: `gh workflow run record.yml -f record=<ID>`. The header of
-  [record.yml](../../../.github/workflows/record.yml) explains `ref` and `command`.
-- **On the laptop**, with Docker containers as machines, for timed checks, negative controls and larger
-  clusters.
-- Workflows start by hand, never on a commit or a PR. S3 is the only cloud service a check may call.
+  minutes: `gh workflow run record.yml -f record=<ID>`. It is free. The header of
+  [record.yml](../../../.github/workflows/record.yml) explains `ref`, `command` and `patch`, which builds a
+  negative control.
+- **On AWS** for the rest: `scripts/aws/check run <ID> <ID> ...` gives each record a machine of its own, all
+  at the same time. Timed checks, clusters of more than four machines, long checks, and real machines or EBS
+  volumes go there. Read [AWS](aws.md) first.
+- **On the laptop** only to write a check and try it.
+- Dispatch every record of a round at once. Nothing on these machines is shared, so no check waits for another.
+- Workflows start by hand, never on a commit or a PR.
 
 ## Evidence
 
