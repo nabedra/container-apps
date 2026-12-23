@@ -82,6 +82,8 @@ the judged lines S1 to S8 and P11 and every bound stay. Changes to the check, ea
    `tables.py` adds them up per stop cause.
 4. `run.sh`: a sample of the host's dirty pages and I/O pressure every 0.5 s while the check runs (`io.txt`, reported
    only), and the machines' `docker` and `containerd` journals after it (they were fetched by hand before).
+5. `enroll.sh` waits for 3 voters too, not only for 3 active machines (the shake-out printed 1 voter, read before the
+   two promotions, which its daemon log shows 3 to 5 s before the check started).
 
 The ten runs and point (11) are separate dispatches, each on its own runner and fresh cluster, and each control is
 one too. "Total under 12 minutes" is judged on the ten runs, as before (reading 8).

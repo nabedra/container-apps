@@ -33,7 +33,8 @@ join m2 m1 controller --ingress
 join m3 m2 controller
 for i in $(seq 40); do
     n=$(mx m1 nca --json machines | python3 -c 'import json,sys; print(sum(1 for m in json.load(sys.stdin)["items"] if m["state"]=="active"))' 2>/dev/null || echo 0)
-    [ "$n" = 3 ] && break
+    v=$(mx m1 nca --json cluster status | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["voter_ids"]))' 2>/dev/null || echo 0)
+    [ "$n" = 3 ] && [ "$v" = 3 ] && break
     sleep 3
 done
 mx m1 nca --json machines | python3 -c 'import json,sys; print("machines:", [(m["address"], m["state"], m["role"], m["ingress"]) for m in json.load(sys.stdin)["items"]])'
