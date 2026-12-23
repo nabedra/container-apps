@@ -69,12 +69,27 @@ The value must be the field's: null or "" is `-`, a string as it is, a number or
 ending `_at`, or timestamp, deadline, last_seen, last_attempt_at, not_before, ts) as RFC 3339 UTC to the second,
 anything else as compact JSON; in the table, CPU with up to three decimals and bytes in binary units with one. A field
 whose value differs between the two `--json` answers is judged by presence only (listed as moving).
-`status` is composed by the CLI: its labelled lines are daemon, unit, local.version, local.api_version, local.machine,
-local.cluster_id, local.role, local.leader, local.view_age_ms; `cluster.*` are `key value` lines; every other leaf of
-the `--json` answer is missing (`error` is listed apart when it is null). `version` prints both of its values in one line.
+`status` is composed by the CLI: its lines are the table `STATUS_LINES` below (see "Second attempt of the round"),
+`cluster.*` are `key value` lines; every other leaf of the `--json` answer is missing (`error` is listed apart when it
+is null). `version` prints both of its values in one line.
 Lists: unchanged (one row per item, holding its identity). For information only, the header of each table and the
 fields of its items are recorded.
 Streams are ended with SIGINT and their exit status is recorded as it is.
+
+==== Second attempt of the round of 2026-12-23 (fixed before the run) ====
+The merged product prints four leaves of `status` that it left out, under names of its own, and says `state`, `left at`
+and a message on a daemon that is in no cluster. `STATUS_LINES` maps each leaf of `local` to its line; a leaf that is
+not in it has no line and is missing. A value that is null is `-`. `local.message` is a line of its own that is the
+whole message. A non-null `error` is read from the line `cluster  <code>: <message>`; where there is no such line (a
+machine that left), `error.message` is printed only if the message line is equal to it, and `error.code` has no line.
+The text of `status` is taken against its own `--json` on a controller (machine 1), on the worker (machine 3), on every
+machine whose role is `standby` (the roles of the four machines are recorded), and, in the state phase, on the machine
+that left and on the daemon between `install` and `init`.
+
+Exit statuses, kept apart in the results. A command of the record's own list must exit 0. A case that the check adds
+on purpose (a daemon that is stopped: `status`, `events --follow`, `app logs --follow`; a stream that the proxy
+breaks) must exit 1. A stream that the check's own SIGINT ends is reported with its status as it is, also a broken one
+that had reconnected. `version` with the daemon stopped needs no daemon and is a command of the list.
 
 ==== Negative control ====
 `control.patch`, built on the runner (`record.yml -f patch=...`): `nca apps` stops after the first page, `nca cluster
@@ -114,6 +129,39 @@ def ignore_for(route: str) -> set:
         if rx.match(route):
             keys |= ks
     return keys
+
+
+def _plain(v):
+    return str(v)
+
+
+# The lines of `nca status` as text: leaf of `local` in the `--json` answer -> (the line's name, its value for the leaf).
+STATUS_LINES = {
+    "version": ("version", _plain),
+    "api_version": ("api", lambda v: f"v{v}"),
+    "initialised": ("state", None),  # initialised / left the cluster / not initialised
+    "machine": ("machine", _plain),
+    "cluster_id": ("cluster id", _plain),
+    "role": ("role", _plain),
+    "voter": ("controller", lambda v: "yes" if v is True else "no"),
+    "leader": ("leader", _plain),
+    "leader_addr": ("leader at", _plain),
+    "view_cursor": ("view index", _plain),
+    "view_age_ms": ("view age", lambda v: f"{v} ms"),
+    "left.machine": ("machine", lambda v: f"{v} (no longer a member)"),
+    "left.cluster_id": ("cluster id", _plain),
+    "left.left_at": ("left at", lambda v: datetime.datetime.fromtimestamp(v // 1000, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")),
+}
+
+
+def status_leaves(local: dict) -> dict:
+    out = {}
+    for k, v in local.items():
+        if k == "left" and isinstance(v, dict):
+            out.update({f"left.{k2}": v2 for k2, v2 in v.items()})
+        else:
+            out[k] = v
+    return out
 
 
 class LocalApi:
@@ -672,33 +720,50 @@ class Check:
 
     def judge_status(self, text, j1, j2):
         res = {"missing": [], "wrong": [], "moving": [], "null_error_without_line": False}
-        local, cluster = j1.get("local") or {}, j1.get("cluster") or {}
-        labels = {"version": ("version", lambda v: str(v)), "api_version": ("api", lambda v: f"v{v}"), "machine": ("machine", str),
-                  "cluster_id": ("cluster id", str), "role": ("role", str), "leader": ("leader", str),
-                  "view_age_ms": ("view age", lambda v: f"{v} ms")}
+        local, cluster = status_leaves(j1.get("local") or {}), j1.get("cluster") or {}
+        local2 = status_leaves(j2.get("local") or {})
         got = self.line_value(text, "daemon")
         if got is None:
             res["missing"] += ["daemon", "unit"]
         elif got != f"{j1['daemon']} (unit: {j1['unit']})":
             res["wrong"].append(f"daemon/unit: text {got!r}")
+        state = "initialised" if local.get("initialised") is True else "left the cluster" if "left.machine" in local else "not initialised"
+        lines = text.split("\n")
         for k, v in local.items():
-            label, f = labels.get(k, (None, None))
+            if k == "message":
+                if v not in lines:
+                    part = next((ln for ln in lines if ln.startswith(str(v)[:30])), None)
+                    if part is None:
+                        res["missing"].append("local.message")
+                    else:
+                        res["wrong"].append(f"local.message: the line holds {len(part)} of {len(v)} characters and ends {part[-30:]!r}")
+                continue
+            label, f = STATUS_LINES.get(k, (None, None))
             got = self.line_value(text, label) if label else None
             if got is None:
                 res["missing"].append("local." + k)
-            elif typed(v) != typed((j2.get("local") or {}).get(k)):
+            elif typed(v) != typed(local2.get(k)):
                 res["moving"].append("local." + k)
-            elif got != f(v):
-                res["wrong"].append(f"local.{k}: text {got!r}, --json {v!r}")
+            else:
+                want = state if k == "initialised" else "-" if v is None else f(v)
+                if got != want:
+                    res["wrong"].append(f"local.{k}: line {label!r} holds {got!r}, --json {v!r}")
         # The `key value` lines of the cluster follow the blank line.
         tail = text.split("\n\n", 1)[1] if "\n\n" in text else ""
         moving = {"cluster." + k for k in cluster if typed(cluster[k]) != typed((j2.get("cluster") or {}).get(k))}
         self.kv_fields(tail, cluster, moving, res, "cluster.")
-        if j1.get("error") is None:
+        error = j1.get("error")
+        if error is None:
             res["null_error_without_line"] = True
         else:
-            res["missing"].append("error")
-        res["fields"] = 2 + len(local) + len(cluster)
+            got = self.line_value(text, "cluster")
+            for k, v in error.items():
+                printed = k in ("code", "message") if got is not None else k == "message" and v in lines
+                if not printed:
+                    res["missing"].append("error." + k)
+            if got is not None and got != f"{error.get('code')}: {error.get('message')}":
+                res["wrong"].append(f"error: line 'cluster' holds {got!r}, --json {error}")
+        res["fields"] = 2 + len(local) + len(cluster) + len(error or {})
         return res
 
     def object_text(self, leaf, variant, argv, run, mode="plain"):
@@ -727,7 +792,8 @@ class Check:
 
     def text_row(self, spec, r, ok, diffs, extra, mode="plain"):
         row = dict(phase="text", leaf=spec["leaf"], variant=spec.get("variant", ""), mode=mode, argv=list(r.argv), exit=r.rc, secs=r.secs,
-                   stdout_bytes=len(r.out), stderr=redact(r.etext)[:200], text_ok=ok, equal="n/a", parses=None, diffs=diffs, **extra)
+                   stdout_bytes=len(r.out), stderr=redact(r.etext)[:200], text_ok=ok, equal="n/a", parses=None, diffs=diffs,
+                   stopped_by_sigint=r.timed_out, **extra)
         return self.add(**row)
 
     def phase_text(self):
@@ -760,7 +826,15 @@ class Check:
         body = json.loads(self.cli.run(["context", "list", "--json"]).text)
         ok, diffs, extra = self.judge_list("context list", r.text, r.rc, body)
         self.text_row(dict(leaf="context list"), r, ok, diffs, extra)
-        self.object_text("status", "", ["status"], lambda av: lib.machine_run("m1", av), mode="plain@m1")
+        roles = {}
+        for name in ("m1", "m2", "m3", "m4"):
+            doc = json.loads(lib.machine_run(name, ["status", "--json"]).text)["local"]
+            roles[name] = dict(role=doc.get("role"), voter=doc.get("voter"))
+        self.add(phase="roles", leaf="(roles)", mode="socket", equal="n/a", parses=None, diffs=[], roles=roles)
+        say(f"  [text] roles {roles}")
+        cases = [("m1", "controller"), ("m3", "worker")] + [(n, "standby") for n, r in roles.items() if r["role"] == "standby"]
+        for name, what in cases:
+            self.object_text("status", f"{what} ({name})", ["status"], lambda av, n=name: lib.machine_run(n, av), mode=f"plain@{name}")
         j = json.loads(lib.machine_run("m1", ["version", "--json"]).text)
         r = lib.machine_run("m1", ["version"])
         want = f"nca {j['version']} (admin API v{j['api_version']})"
@@ -805,7 +879,7 @@ class Check:
         say(f"text: events {q0[0]} -> {q1[0]}")
 
     # ------------------------------------------------------------ streams
-    def stream_case(self, leaf, variant, argv, where="host", seconds=10, during=None, oracle=None, ctx=None, note=""):
+    def stream_case(self, leaf, variant, argv, where="host", seconds=10, during=None, oracle=None, ctx=None, note="", extra=None):
         cli = ctx or self.cli
         holder = {}
 
@@ -826,7 +900,7 @@ class Check:
         row = dict(phase="streams", leaf=leaf, variant=variant, mode="stream" if where == "host" else f"stream@{where}", argv=argv,
                    exit=r.rc, secs=r.secs, stdout_bytes=len(r.out), parses=ok, lines=len(vals), stderr=redact(r.etext)[:300],
                    equal="n/a", diffs=[], note=note, stopped_by_sigint=r.timed_out,
-                   line_fields=sorted({k for v in vals if isinstance(v, dict) for k in v})[:60])
+                   line_fields=sorted({k for v in vals if isinstance(v, dict) for k in v})[:60], extra=extra)
         if not ok:
             row["diffs"].append(why)
         if oracle and vals:
@@ -925,12 +999,12 @@ class Check:
         sock, log = self.start_proxy("cut1", cut_after=777)
         c = lib.Cli(self.a.bin, self.work / "home", socket=sock)
         self.stream_case("events", "--follow, cut after 777 bytes", ["events", "--follow", "--json", "--context", "local"], seconds=20, during=trigger_three,
-                         oracle=self.oracle_events, ctx=c, note="the proxy ends the first stream without the last chunk, inside a line")
+                         oracle=self.oracle_events, ctx=c, note="the proxy ends the first stream without the last chunk, inside a line", extra="broken stream")
         # 2. app logs: the proxy cuts the first stream inside a line; `app logs` does not reconnect
         sock2, log2 = self.start_proxy("cut2", cut_after=3333)
         c2 = lib.Cli(self.a.bin, self.work / "home", socket=sock2)
         self.stream_case("app logs", "--follow, cut after 3333 bytes", ["app", "logs", "ticker", "--follow", "--json", "--context", "local"], seconds=15,
-                         oracle=self.oracle_log_lines("/v3/apps/ticker/logs"), ctx=c2, note="cut inside a line; app logs --follow does not reconnect")
+                         oracle=self.oracle_log_lines("/v3/apps/ticker/logs"), ctx=c2, note="cut inside a line; app logs --follow does not reconnect", extra="broken stream")
         self.stop_proxies()
         # 3. the daemon the context points at stops under two followed streams
         holder = {}
@@ -951,6 +1025,7 @@ class Check:
             r = holder[name]
             ok, vals, why = parse_lines(r.text)
             self.add(phase="breaks", leaf=leaf, variant=var, mode="stream", argv=["--follow", "--json"], exit=r.rc, secs=r.secs,
+                     extra="daemon stopped", stopped_by_sigint=r.timed_out,
                      stdout_bytes=len(r.out), parses=ok, lines=len(vals), stderr=redact(r.etext)[:900], equal="n/a",
                      diffs=[] if ok else [why], note=f"ended {round(time.monotonic() - t_stop - 0, 1)} s after the stop began")
             say(f"  [break] {leaf} {var}: exit {r.rc} stdout lines {len(vals)} parses {ok}; stderr {redact(r.etext)[-160:]!r}")
@@ -1145,6 +1220,7 @@ class Check:
         self.st("machine drain", ["machine", "drain", m3["id"]], timeout=300)
         self.st("machine leave", ["machine", "leave"], where="m3", timeout=900)
         self.st("status", ["status"], where="m3", variant="left the cluster")
+        self.object_text("status", "left the cluster (m3)", ["status"], lambda av: lib.machine_run("m3", av), mode="plain@m3")
         self.st("version", ["version"], where="m3", variant="daemon running")
         if join_token:
             self.st("join", ["join", "--peer", f"{SUBNET}.11:7400", "--token-stdin", "--advertise", f"{SUBNET}.13:7400"], where="m3",
@@ -1153,6 +1229,7 @@ class Check:
         self.st("status", ["status"], where="m3", variant="daemon running, joined")
         self.st("stop", ["stop"], where="m3")
         self.st("status", ["status"], where="m3", variant="daemon stopped")
+        self.rows[-1]["extra"] = "daemon stopped"
         self.st("version", ["version"], where="m3", variant="daemon stopped")
         self.st("start", ["start"], where="m3")
         self.wait_state("m3 socket", lambda: lib.machine_run("m3", ["status", "--json"]).rc == 0, 90)
@@ -1164,6 +1241,7 @@ class Check:
         self.st("machine remove", ["machine", "remove", m3["id"]])
         self.st("uninstall", ["uninstall", "--purge"], where="m3")
         self.st("install", ["install"], where="m3", timeout=120)
+        self.object_text("status", "uninitialised daemon (m3)", ["status"], lambda av: lib.machine_run("m3", av), mode="plain@m3")
         init = self.st("init", ["init", "--name", "cor025d", "--advertise", f"{SUBNET}.13:7400"], where="m3", secret=True, timeout=300,
                        note="a new one-machine cluster on the disposable machine")
         self.st("status", ["status"], where="m3", variant="new one-machine cluster")
@@ -1268,17 +1346,27 @@ class Check:
         say(f"machines at the end: {len(ms)} {st}; {still} of {len(ids)} identities still joining after {mins} min")
 
     @staticmethod
-    def deviates(r):
+    def exit_class(r):
+        """"sigint", "extra" (must exit 1) or "list" (must exit 0); None for a row that ran no command."""
+        if r.get("exit") is None or r.get("phase") in ("enumerate", "counts", "roles") or r.get("leaf") == "(quiet check)":
+            return None
+        if r.get("stopped_by_sigint") and r["exit"] != -9:  # -9: killed because it hung
+            return "sigint"
+        return "extra" if r.get("extra") else "list"
+
+    @classmethod
+    def deviates(cls, r):
         ph = r.get("phase")
-        if ph in ("reads", "pages", "local", "state", "counts"):
-            return r.get("exit") not in (0, None) or r.get("parses") is False or r.get("equal") == "no"
+        c = cls.exit_class(r)
+        if (c == "list" and r.get("exit") != 0) or (c == "extra" and r.get("exit") != 1):
+            return True
+        if ph == "enumerate":
+            return r.get("equal") == "no"
         if ph == "text":
-            return r.get("exit") not in (0, None, -2, 130) or r.get("text_ok") is False
-        if ph == "streams":
-            return r.get("parses") is False or r.get("equal") == "no"
-        if ph == "breaks":
-            return r.get("parses") is False
-        return False
+            return r.get("text_ok") is False
+        # A command that fails as it must may print nothing; what it prints parses.
+        unparsed = r.get("parses") is False and not (c == "extra" and not r.get("stdout_bytes"))
+        return unparsed or r.get("equal") == "no"
 
     def summary(self):
         bad = [r for r in self.rows if self.deviates(r)]
@@ -1286,15 +1374,20 @@ class Check:
         for r in self.rows:
             by.setdefault(r.get("equal"), 0)
             by[r.get("equal")] += 1
-        exits = [f"{r.get('leaf')} {r.get('variant', '')} [{r.get('mode')}] exit {r.get('exit')}" for r in self.rows if r.get("exit") not in (0, None)]
-        (self.out / "summary.json").write_text(json.dumps({"runs": len(self.rows), "equal_histogram": by, "nonzero_exits": exits,
+        name = lambda r: f"{r.get('leaf')} {r.get('variant', '')} [{r.get('mode')}] exit {r.get('exit')}"  # noqa: E731
+        groups = {c: [r for r in self.rows if self.exit_class(r) == c] for c in ("list", "extra", "sigint")}
+        exits = {"list_commands": {"runs": len(groups["list"]), "must_exit": 0, "not_0": [name(r) for r in groups["list"] if r["exit"] != 0]},
+                 "extra_cases": {"runs": len(groups["extra"]), "must_exit": 1, "all": [f"{name(r)} ({r['extra']})" for r in groups["extra"]]},
+                 "ended_by_sigint": {"runs": len(groups["sigint"]), "all": [name(r) for r in groups["sigint"]]}}
+        (self.out / "summary.json").write_text(json.dumps({"runs": len(self.rows), "equal_histogram": by, "exits": exits,
                                                            "deviating": [f"{r.get('leaf')} {r.get('variant','')} [{r.get('mode')}]: " + "; ".join(r.get('diffs') or [f"exit {r.get('exit')}"])
                                                                          for r in bad]}, indent=1))
         say(f"{len(self.rows)} runs; equal {by}; deviating {len(bad)}")
         for r in bad:
-            say(f"RESULT deviating: {r.get('leaf')} {r.get('variant', '')} [{r.get('mode')}]: {'; '.join(r.get('diffs') or [f'exit {r.get(chr(101) + chr(120) + chr(105) + chr(116))}'])[:400]}")
-        for x in exits:
-            say(f"RESULT nonzero exit: {x}")
+            say(f"RESULT deviating: {r.get('leaf')} {r.get('variant', '')} [{r.get('mode')}]: {'; '.join(r.get('diffs') or ['exit ' + str(r.get('exit'))])[:700]}")
+        say(f"RESULT commands of the record's list: {exits['list_commands']['runs']} runs, must exit 0, not 0: {exits['list_commands']['not_0']}")
+        say(f"RESULT extra cases of the check: {exits['extra_cases']['runs']} runs, must exit 1: {exits['extra_cases']['all']}")
+        say(f"RESULT ended by the check's SIGINT: {exits['ended_by_sigint']['runs']} runs, status as it is: {exits['ended_by_sigint']['all']}")
         return len(bad)
 
 
