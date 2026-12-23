@@ -345,9 +345,10 @@ pub(crate) fn record_deployment(
             ctx.at
         ],
     )?;
+    // `+seq`: with a plain `seq` SQLite walks every kept row in that order, on every deploy.
     ctx.c.execute(
         "DELETE FROM deployment WHERE seq IN (
-           SELECT seq FROM deployment WHERE created_at < ?1 ORDER BY seq LIMIT ?2)",
+           SELECT seq FROM deployment WHERE created_at < ?1 ORDER BY +seq LIMIT ?2)",
         params![
             ctx.at.saturating_sub(DEPLOYMENT_RETENTION_MS),
             DEPLOYMENT_TRIM_BATCH
