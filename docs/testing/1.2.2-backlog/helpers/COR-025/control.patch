@@ -24,12 +24,17 @@
              Ok(Page::Next(next)) => {
                  if token.as_deref() == Some(next.as_str()) {
                      return Err(Error::unavailable(format!(
-@@ -1475,7 +1476,7 @@
+@@ -1475,7 +1476,12 @@
          ClusterCmd::Status => {
              let cl = admin_client(g).await?;
              let v = get(&cl, "/v3/cluster/status").await?;
 -            show(g, &v, kv);
-+            show(g, &json!({ "status": v }), kv);
++            // Only through a saved context: `live enroll` reads this body over the socket.
++            let v = match selected_context(g)? {
++                Some(_) => json!({ "status": v }),
++                None => v,
++            };
++            show(g, &v, kv);
          }
          ClusterCmd::Resources => {
              let cl = admin_client(g).await?;
