@@ -443,13 +443,6 @@ pub(crate) fn filesystem_free(path: &Path) -> std::io::Result<u64> {
     Ok(u64::try_from(free).unwrap_or(u64::MAX))
 }
 
-/// What this machine says about itself at enrolment: its local measurements (no cloud
-/// metadata) and the configured reservation. Enrolment itself uses [`measured_info`].
-pub fn machine_info(cfg: &crate::NodeConfig, advertise: SocketAddr) -> MachineInfo {
-    let facts = crate::machine::facts::measure_local(&cfg.data_dir);
-    machine_info_with(cfg, advertise, facts, cfg.reserve.clone())
-}
-
 /// The reservation overrides in force on this machine: those given at enrolment (kept in
 /// `local.db`), else the daemon configuration's.
 pub fn effective_reserve(cfg: &crate::NodeConfig, local: &crate::local::LocalHandle) -> Reserve {

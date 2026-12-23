@@ -37,7 +37,6 @@ pub struct LeaderContext {
     pub raft: crate::raft::RaftHandle,
     pub state: crate::state::StateReader,
     pub swim: crate::swim::SwimHandle,
-    pub events: crate::events::EventLog,
     /// The leader's own `local.db` (webhook delivery records).
     pub local: crate::local::LocalHandle,
     /// Last contact per machine, fed by SWIM and peer calls (status, view polls).
@@ -266,7 +265,6 @@ pub async fn run(
     raft: crate::raft::RaftHandle,
     state: crate::state::StateReader,
     swim: crate::swim::SwimHandle,
-    events: crate::events::EventLog,
     local: crate::local::LocalHandle,
     contact: Arc<ContactTracker>,
     metrics: Arc<std::sync::Mutex<crate::scaling::Metrics>>,
@@ -298,7 +296,6 @@ pub async fn run(
                     raft: raft.clone(),
                     state: state.clone(),
                     swim: swim.clone(),
-                    events: events.clone(),
                     local: local.clone(),
                     contact: contact.clone(),
                     metrics: metrics.clone(),

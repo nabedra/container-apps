@@ -69,20 +69,9 @@ pub fn event_json(e: &Event) -> serde_json::Value {
     })
 }
 
-/// One delivery attempt: POSTs `events` (JSON array) to `url`. Returns the HTTP status.
-pub async fn deliver(
-    url: &str,
-    secret: Option<&[u8]>,
-    events: &[Event],
-    timeout: Duration,
-) -> Result<u16> {
-    let response = delivery_response(url, secret, events, timeout, None).await?;
-    let (status, _) = crate::api::http::collect(response, timeout).await?;
-    Ok(status.as_u16())
-}
-
-/// [`deliver`] for a daemon-local webhook: the address the host resolves to must pass
-/// `targets` ([`target::local_policy`]), and the request goes to that very address.
+/// One delivery attempt of a daemon-local webhook: POSTs `events` (JSON array) to `url` and
+/// returns the HTTP status. The address the host resolves to must pass `targets`
+/// ([`target::local_policy`]), and the request goes to that very address.
 async fn deliver_local(
     url: &str,
     secret: Option<&[u8]>,
@@ -90,12 +79,12 @@ async fn deliver_local(
     timeout: Duration,
     targets: &crate::v2::validate::webhook::TargetPolicy,
 ) -> Result<u16> {
-    let response = delivery_response(url, secret, events, timeout, Some(targets)).await?;
+    let response = delivery_response(url, secret, events, timeout, targets).await?;
     let (status, _) = crate::api::http::collect(response, timeout).await?;
     Ok(status.as_u16())
 }
 
-/// [`deliver_test`] for a daemon-local webhook (`POST /v3/local/webhooks/{name}:test`).
+/// One test event to a daemon-local webhook (`POST /v3/local/webhooks/{name}:test`).
 pub(crate) async fn deliver_local_test(
     url: &str,
     secret: Option<&[u8]>,
@@ -103,14 +92,8 @@ pub(crate) async fn deliver_local_test(
     timeout: Duration,
     targets: &crate::v2::validate::webhook::TargetPolicy,
 ) -> Result<u16> {
-    let response = delivery_response(
-        url,
-        secret,
-        std::slice::from_ref(event),
-        timeout,
-        Some(targets),
-    )
-    .await?;
+    let response =
+        delivery_response(url, secret, std::slice::from_ref(event), timeout, targets).await?;
     Ok(response.status().as_u16())
 }
 
@@ -119,7 +102,7 @@ async fn delivery_response(
     secret: Option<&[u8]>,
     events: &[Event],
     timeout: Duration,
-    targets: Option<&crate::v2::validate::webhook::TargetPolicy>,
+    targets: &crate::v2::validate::webhook::TargetPolicy,
 ) -> Result<axum::http::Response<hyper::body::Incoming>> {
     let uri: axum::http::Uri = url
         .parse()
@@ -140,17 +123,11 @@ async fn delivery_response(
         .path_and_query()
         .map(|p| p.as_str().to_string())
         .unwrap_or_else(|| "/".into());
-    let mut resolved =
-        tokio::time::timeout(timeout, tokio::net::lookup_host((host.as_str(), port)))
-            .await
-            .map_err(|_| Error::unavailable("webhook host lookup timed out"))?
-            .map_err(|e| Error::unavailable(format!("webhook host lookup: {e}")))?;
-    let addr = match targets {
-        Some(targets) => target::pick(targets, Receiver::Webhook, &host, resolved)?,
-        None => resolved
-            .next()
-            .ok_or_else(|| Error::unavailable("webhook host has no address"))?,
-    };
+    let resolved = tokio::time::timeout(timeout, tokio::net::lookup_host((host.as_str(), port)))
+        .await
+        .map_err(|_| Error::unavailable("webhook host lookup timed out"))?
+        .map_err(|e| Error::unavailable(format!("webhook host lookup: {e}")))?;
+    let addr = target::pick(targets, Receiver::Webhook, &host, resolved)?;
     let body = serde_json::to_vec(&events.iter().map(event_json).collect::<Vec<_>>())
         .map_err(Error::internal)?;
     let ts = now_ms();

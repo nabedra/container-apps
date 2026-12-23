@@ -552,10 +552,6 @@ pub(crate) fn delivery_progress(
 }
 
 impl StateReader {
-    pub fn webhook_protocol_active(&self) -> Result<bool> {
-        self.read(protocol_active)
-    }
-
     /// (1.1.0) Attempts made for `(webhook, event)` and when the last started, while pending.
     pub(crate) fn webhook_delivery_progress(
         &self,

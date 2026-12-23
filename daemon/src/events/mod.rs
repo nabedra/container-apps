@@ -14,7 +14,7 @@
 //! (1.1.0, P5) `GET /v3/events` reads through the `*_v2` methods: a stale cursor is
 //! `cursor_expired` (410) instead, an explicit `cursor=0` is checked like any other, only the
 //! v2.md §12 catalog types are served, and [`envelope`] renders the §12.1 object that watch,
-//! webhooks and `NCA_EVENT` share. The webhook dispatcher keeps the 1.0.0 behaviour above.
+//! webhooks and `NCA_EVENT` share. The dispatcher of daemon webhooks keeps the 1.0.0 behaviour above.
 
 use crate::Result;
 use crate::error::Error;
@@ -56,7 +56,7 @@ pub fn type_matches(types: &[String], t: &str) -> bool {
 /// Which contract a read follows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Api {
-    /// The webhook dispatcher (1.0.0): a stale cursor is `not_found`; cursor 0
+    /// The dispatcher of daemon webhooks (1.0.0): a stale cursor is `not_found`; cursor 0
     /// reads from the oldest kept event; every stored type is returned.
     V1,
     /// v2.md §12-§13: a cursor below the retained floor is `410 cursor_expired`, cursor 0
@@ -477,11 +477,8 @@ impl EventLog {
         Ok(seq as u64)
     }
 
-    /// Up to `limit` events after `cursor`, and how far it scanned (a filter may skip events).
-    pub fn scan(&self, cursor: u64, types: &[String], limit: u32) -> Result<(Vec<Event>, u64)> {
-        scan(&self.state()?.conn, "event", cursor, types, limit)
-    }
-
+    /// Up to `limit` daemon events after `cursor`, and how far it scanned (a filter may skip
+    /// events).
     pub fn scan_local(
         &self,
         cursor: u64,
