@@ -1,0 +1,130 @@
+{
+ "checks": [
+  {
+   "detail": "hetzner: wire {\"cloud\": \"hetzner\", \"zone\": \"fsn1-dc14\", \"instance_id\": \"30500001\", \"instance_type\": null} sdk {\"cloud\": \"hetzner\", \"zone\": \"fsn1-dc14\", \"instance_id\": \"30500001\", \"instance_type\": null}",
+   "id": "C1-m1",
+   "ok": true
+  },
+  {
+   "detail": "aws: wire {\"cloud\": null, \"zone\": null, \"instance_id\": null, \"instance_type\": null} sdk {\"cloud\": null, \"zone\": null, \"instance_id\": null, \"instance_type\": null}",
+   "id": "C1-m2",
+   "ok": false
+  },
+  {
+   "detail": "gcp: wire {\"cloud\": \"gcp\", \"zone\": \"europe-west4-a\", \"instance_id\": \"3050000000000000003\", \"instance_type\": \"e2-standard-4\"} sdk {\"cloud\": \"gcp\", \"zone\": \"europe-west4-a\", \"instance_id\": \"3050000000000000003\", \"instance_type\": \"e2-standard-4\"}",
+   "id": "C1-m3",
+   "ok": true
+  },
+  {
+   "detail": "azure: wire {\"cloud\": \"azure\", \"zone\": \"westeurope-1\", \"instance_id\": \"c0305000-0000-4000-8000-000000000004\", \"instance_type\": \"Standard_D2s_v5\"} sdk {\"cloud\": \"azure\", \"zone\": \"westeurope-1\", \"instance_id\": \"c0305000-0000-4000-8000-000000000004\", \"instance_type\": \"Standard_D2s_v5\"}",
+   "id": "C1-m4",
+   "ok": true
+  },
+  {
+   "detail": "no service: wire {\"cloud\": null, \"zone\": null, \"instance_id\": null, \"instance_type\": null} sdk {\"cloud\": null, \"zone\": null, \"instance_id\": null, \"instance_type\": null}",
+   "id": "C2",
+   "ok": true
+  },
+  {
+   "detail": "the control build reports null for all four on the AWS machine",
+   "id": "CONTROL-m2-null",
+   "ok": true
+  },
+  {
+   "detail": "m5 join rc=0 2912 ms, state active, load below 8: False",
+   "id": "C3",
+   "ok": true
+  },
+  {
+   "detail": "packets of m5 to the address during and after its join: 2; probe: curl: (28) Connection timed out after 5002 milliseconds\nstatus=000 seconds=5.002605 curl_exit=28",
+   "id": "fixture-m5-asked",
+   "ok": true
+  },
+  {
+   "detail": "labels after the joins {\"m1\": {\"ingress\": \"true\"}, \"m2\": {\"capacity_type\": \"spot\"}, \"m3\": {\"capacity_type\": \"spot\"}, \"m4\": {}, \"m5\": {}}",
+   "id": "C5",
+   "ok": true
+  },
+  {
+   "detail": "machine.joined: 1 event(s) [{\"cloud\": \"hetzner\", \"zone\": \"fsn1-dc14\", \"instance_id\": \"30500001\", \"instance_type\": null}] keys ['address', 'architecture', 'cloud', 'instance_id', 'instance_type', 'labels', 'machine_id', 'role', 'zone']",
+   "id": "E1-m1",
+   "ok": true
+  },
+  {
+   "detail": "machine.joined: 1 event(s) [{\"cloud\": null, \"zone\": null, \"instance_id\": null, \"instance_type\": null}] keys ['address', 'architecture', 'cloud', 'instance_id', 'instance_type', 'labels', 'machine_id', 'role', 'zone']",
+   "id": "E1-m2",
+   "ok": false
+  },
+  {
+   "detail": "machine.joined: 1 event(s) [{\"cloud\": \"gcp\", \"zone\": \"europe-west4-a\", \"instance_id\": \"3050000000000000003\", \"instance_type\": \"e2-standard-4\"}] keys ['address', 'architecture', 'cloud', 'instance_id', 'instance_type', 'labels', 'machine_id', 'role', 'zone']",
+   "id": "E1-m3",
+   "ok": true
+  },
+  {
+   "detail": "machine.joined: 1 event(s) [{\"cloud\": \"azure\", \"zone\": \"westeurope-1\", \"instance_id\": \"c0305000-0000-4000-8000-000000000004\", \"instance_type\": \"Standard_D2s_v5\"}] keys ['address', 'architecture', 'cloud', 'instance_id', 'instance_type', 'labels', 'machine_id', 'role', 'zone']",
+   "id": "E1-m4",
+   "ok": true
+  },
+  {
+   "detail": "machine.joined: 1 event(s) [{\"cloud\": null, \"zone\": null, \"instance_id\": null, \"instance_type\": null}] keys ['address', 'architecture', 'cloud', 'instance_id', 'instance_type', 'labels', 'machine_id', 'role', 'zone']",
+   "id": "E1-m5",
+   "ok": true
+  },
+  {
+   "detail": "machine.idle: 1 event(s) [{\"zone\": null, \"instance_id\": null, \"instance_type\": null}] keys ['idle_since', 'instance_id', 'instance_type', 'labels', 'machine_id', 'machines', 'pods', 'zone']",
+   "id": "E2-m2",
+   "ok": false
+  },
+  {
+   "detail": "machine.idle: 1 event(s) [{\"zone\": \"europe-west4-a\", \"instance_id\": \"3050000000000000003\", \"instance_type\": \"e2-standard-4\"}] keys ['idle_since', 'instance_id', 'instance_type', 'labels', 'machine_id', 'machines', 'pods', 'zone']",
+   "id": "E2-m3",
+   "ok": true
+  },
+  {
+   "detail": "machine.idle: 1 event(s) [{\"zone\": \"westeurope-1\", \"instance_id\": \"c0305000-0000-4000-8000-000000000004\", \"instance_type\": \"Standard_D2s_v5\"}] keys ['idle_since', 'instance_id', 'instance_type', 'labels', 'machine_id', 'machines', 'pods', 'zone']",
+   "id": "E2-m4",
+   "ok": true
+  },
+  {
+   "detail": "machine.idle: 1 event(s) [{\"zone\": null, \"instance_id\": null, \"instance_type\": null}] keys ['idle_since', 'instance_id', 'instance_type', 'labels', 'machine_id', 'machines', 'pods', 'zone']",
+   "id": "E2-m5",
+   "ok": true
+  },
+  {
+   "detail": "after label(m2, tier=a, capacity_type=None): m2 {\"tier\": \"a\"}, m3 {\"capacity_type\": \"spot\"}",
+   "id": "C6",
+   "ok": true
+  },
+  {
+   "detail": "list(labels=...) against the expected sets of each stage",
+   "id": "C7",
+   "ok": true
+  },
+  {
+   "detail": "all five machines still report the same four fields at the end",
+   "id": "C1-at-end",
+   "ok": false
+  },
+  {
+   "detail": "every daemon logged that it reads the configured metadata_url",
+   "id": "fixture-journals",
+   "ok": true
+  },
+  {
+   "detail": "requests per fake: {\"m1\": 10, \"m2\": 8, \"m3\": 8, \"m4\": 6}",
+   "id": "fixture-fakes",
+   "ok": true
+  },
+  {
+   "detail": "AWS fake: 0 token PUTs, 8 other requests, 8 without a valid token [[\"GET\", \"/latest/meta-data/instance-id\", \"none\", 401], [\"GET\", \"/computeMetadata/v1/instance/id\", \"none\", 404], [\"GET\", \"/metadata/instance/compute?api-version=2021-02-01\", \"none\", 404], [\"GET\", \"/hetzner/v1/metadata/instance-id\", \"none\", 404], [\"GET\", \"/latest/meta-data/instance-id\", \"none\", 401]]",
+   "id": "C4",
+   "ok": false
+  },
+  {
+   "detail": "fake lenient, daemon of m2 restarted: m2 reports {\"cloud\": \"aws\", \"zone\": \"eu-north-1b\", \"instance_id\": \"i-0305aaaa000000002\", \"instance_type\": \"m5.large\"}",
+   "id": "CONTROL-v1-works",
+   "ok": true
+  }
+ ],
+ "mode": "control"
+}
