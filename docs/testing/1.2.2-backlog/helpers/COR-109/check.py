@@ -3,7 +3,7 @@
 
     check.py OUTDIR            (files may be gzipped: round-NN.json.gz, rx.jsonl.gz, ...)
 
-The definitions are those of EXPECTATIONS.md, written before the run. Per seed (20 seeds):
+The definitions are those of EXPECTATIONS.md, written before the run. Per seed (the 20 seeds, or those seeds.json names):
   S1 received ids equal the matching ids of the event list, in cursor order (list equality, both in the order the receiver got the
      complete requests and in the order it answered them after its seeded pause)
      - with the counts it is made of: missing, duplicates, out of order (a receipt whose id is lower than an earlier one's), counted in
@@ -30,7 +30,7 @@ sys.path.insert(0, str(HERE))
 import plan as P  # noqa: E402
 
 OUT = Path(sys.argv[1])
-SUBNET = os.environ.get("LIVE_SUBNET_PREFIX", "172.31.241")
+SUBNET = os.environ.get("LIVE_SUBNET_PREFIX", "172.31.117")
 MACHINES = {f"{SUBNET}.1{i}" for i in range(1, 5)}
 BOUND_MS = 5000
 
@@ -98,11 +98,20 @@ def judge_rows(rows, events_by_id, expected, hook):
             "sources": sorted({r["source"] for r in rows})}
 
 
+def ran():
+    """The seeds and the live part this directory holds (all of them when it says nothing)."""
+    try:
+        return jread("seeds.json")
+    except FileNotFoundError:
+        return {"seeds": list(P.SEEDS), "live": True}
+
+
 def main():
     rx = jlines("rx.jsonl")
+    seeds, live = ran()["seeds"], ran()["live"]
     res = {"seeds": {}, "live": {}}
     fails = []
-    for seed in P.SEEDS:
+    for seed in seeds:
         hook = P.wid(seed)
         rd = jread(f"round-{seed:02d}.json")
         st = jread(f"state-{seed:02d}.json")
@@ -152,48 +161,49 @@ def main():
             if not v:
                 fails.append(f"seed {seed} {k}")
     # live part
-    lv = jread("live.json")
-    by_id = {e["id"]: e for e in lv["events"]}
-    expected = sorted(e["id"] for e in lv["events"] if e["type"] == "pod.ready")
-    rows = sorted((r for r in rx if r["path"] == "/live"), key=lambda r: r["n"])
-    j = judge_rows(rows, by_id, expected, None)
-    pod_ids = set()
-    for p in lv["pods"]:
-        pod_ids.add(p.get("id") or p.get("pod_id"))
-    named = {e["data"].get("pod_id") for e in lv["events"] if e["type"] == "pod.ready"}
-    machines = sorted({p.get("machine_id") for p in lv["pods"]})
-    j.update({"pod_ready_events": len(expected), "pod_ids_listed": sorted(x for x in pod_ids if x), "pod_ids_named": sorted(x for x in named if x),
-              "machines_of_pods": machines, "delays_ms_max": max((r["delay_ms"] for r in rows), default=None),
-              "types_received": sorted({(body_of(r) or {}).get("type") for r in rows})})
-    lc = {"L1": j["ids_equal"] and len(expected) >= 3, "L2": not j["bodies_bad"] and len(rows) > 0,
-          "L3": j["latency_over_bound"] == 0 and j["latency_ms_max"] is not None, "L4": not j["headers_bad"],
-          "L5": named == {x for x in pod_ids if x} or named <= {x for x in pod_ids if x},
-          "L6": j["types_received"] == ["pod.ready"]}
-    j["checks"] = lc
-    res["live"] = j
-    for k, v in lc.items():
-        if not v:
-            fails.append(f"live {k}")
-    tot = lambda key: sum(res["seeds"][s][key] for s in P.SEEDS)  # noqa: E731
+    if live:
+        lv = jread("live.json")
+        by_id = {e["id"]: e for e in lv["events"]}
+        expected = sorted(e["id"] for e in lv["events"] if e["type"] == "pod.ready")
+        rows = sorted((r for r in rx if r["path"] == "/live"), key=lambda r: r["n"])
+        j = judge_rows(rows, by_id, expected, None)
+        pod_ids = set()
+        for p in lv["pods"]:
+            pod_ids.add(p.get("id") or p.get("pod_id"))
+        named = {e["data"].get("pod_id") for e in lv["events"] if e["type"] == "pod.ready"}
+        machines = sorted({p.get("machine_id") for p in lv["pods"]})
+        j.update({"pod_ready_events": len(expected), "pod_ids_listed": sorted(x for x in pod_ids if x), "pod_ids_named": sorted(x for x in named if x),
+                  "machines_of_pods": machines, "delays_ms_max": max((r["delay_ms"] for r in rows), default=None),
+                  "types_received": sorted({(body_of(r) or {}).get("type") for r in rows})})
+        lc = {"L1": j["ids_equal"] and len(expected) >= 3, "L2": not j["bodies_bad"] and len(rows) > 0,
+              "L3": j["latency_over_bound"] == 0 and j["latency_ms_max"] is not None, "L4": not j["headers_bad"],
+              "L5": named == {x for x in pod_ids if x} or named <= {x for x in pod_ids if x},
+              "L6": j["types_received"] == ["pod.ready"]}
+        j["checks"] = lc
+        res["live"] = j
+        for k, v in lc.items():
+            if not v:
+                fails.append(f"live {k}")
+    tot = lambda key: sum(res["seeds"][s][key] for s in seeds)  # noqa: E731
     res["totals"] = {"events_listed": tot("events"), "matching": tot("matching"), "received": tot("received"),
-                     "missing": sum(len(res["seeds"][s]["missing"]) for s in P.SEEDS), "duplicates": tot("duplicates"),
+                     "missing": sum(len(res["seeds"][s]["missing"]) for s in seeds), "duplicates": tot("duplicates"),
                      "out_of_order": tot("out_of_order"), "out_of_order_arrival": tot("out_of_order_arrival"),
                      "out_of_order_answered": tot("out_of_order_answered"), "overlaps": tot("overlaps"),
-                     "seeds_with_out_of_order": sum(1 for s in P.SEEDS if res["seeds"][s]["out_of_order"] > 0),
-                     "latency_ms_max": max(res["seeds"][s]["latency_ms_max"] or 0 for s in P.SEEDS),
-                     "seeds_passing_all": sum(1 for s in P.SEEDS if all(res["seeds"][s]["checks"].values()))}
+                     "seeds_with_out_of_order": sum(1 for s in seeds if res["seeds"][s]["out_of_order"] > 0),
+                     "latency_ms_max": max(res["seeds"][s]["latency_ms_max"] or 0 for s in seeds),
+                     "seeds_passing_all": sum(1 for s in seeds if all(res["seeds"][s]["checks"].values()))}
     res["fails"] = fails
     (OUT / "results.json").write_text(json.dumps(res, indent=1, sort_keys=True))
-    for s in P.SEEDS:
+    for s in seeds:
         j = res["seeds"][s]
         print(f"seed {s:2d} types={','.join(P.plan(s)['events'])} events={j['events']} matching={j['matching']} received={j['received']} "
               f"missing={len(j['missing'])} dup={j['duplicates']} ooo_arrival={j['out_of_order_arrival']} ooo_answered={j['out_of_order_answered']} "
               f"overlaps={j['overlaps']} "
               f"lat_max={j['latency_ms_max']}ms checks={''.join('1' if v else '0' for v in j['checks'].values())}")
-    print("live", {k: v for k, v in res["live"].items() if k not in ("got",)})
+    print("live", {k: v for k, v in res["live"].items() if k not in ("got",)} if live else "not run here")
     print("totals", res["totals"])
     print("failed checks:", fails if fails else "none")
-    print("NEGATIVE-CONTROL SIGNAL: out-of-order receipts =", res["totals"]["out_of_order"], "in", res["totals"]["seeds_with_out_of_order"], "of 20 seeds")
+    print("NEGATIVE-CONTROL SIGNAL: out-of-order receipts =", res["totals"]["out_of_order"], "in", res["totals"]["seeds_with_out_of_order"], "of", len(seeds), "seeds")
     return 1 if fails else 0
 
 
