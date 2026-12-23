@@ -1,0 +1,25 @@
+--- a/daemon/src/link/mod.rs	2026-12-23 07:15:49.164476710 +0000
++++ b/daemon/src/link/mod.rs	2026-12-23 07:15:49.197991326 +0000
+@@ -47,7 +47,7 @@
+ const CLOCK_KNOWN: Duration = Duration::from_secs(3600);
+ const CLOCK_CALLS: u32 = 3;
+ /// From the start of a call that brought nothing new to the start of the next one that waits.
+-const IDLE_PACE: Duration = Duration::from_secs(2);
++const IDLE_PACE: Duration = Duration::from_secs(10);
+ /// The pause after a failed call doubles from the first to the second.
+ const PAUSE_MIN: Duration = Duration::from_secs(1);
+ const PAUSE_MAX: Duration = Duration::from_secs(25);
+@@ -571,10 +571,9 @@
+         for value in given.requests {
+             new |= self.take(value, given.now, arrived, call.started, now);
+         }
+-        if new {
+-            // There may be more where these came from.
+-            self.next_wait = now;
+-        } else if call.waits {
++        // Negative control of VLINK-007: the next call that asks always waits 10 s.
++        let _ = new;
++        if call.waits {
+             self.next_wait = call.started + IDLE_PACE;
+         }
+     }
