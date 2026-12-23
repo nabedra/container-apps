@@ -1,0 +1,5 @@
+commit fd3f9e76e2a8410f3cdd8ef1461cc41b871cd008; binary /home/dev/nca123/rel/mut-COR-018 sha256 c0ede72635616ddfd6a5bfdc9c6f544576fdaea2edab06d4e1d24621c5d788e7; machines m1 m2 m3 m4 m5
+load 0.25 0.83 2.17
+Prepared nca-bl-cor018 at 172.31.242.29:5000; log /home/dev/nca123/live-nca-bl-cor018/fixture.log
+fleet up: m1 m2 m3 m4 m5 idle; load 0.81 0.90 2.13
+up done:  05:18:21 up 1 day,  6:01,  1 user,  load average: 0.68, 0.87, 2.11

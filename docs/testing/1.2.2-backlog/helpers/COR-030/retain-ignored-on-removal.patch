@@ -1,0 +1,11 @@
+--- a/daemon/src/state/deploy.rs	2026-12-21 18:06:24.693201591 +0000
++++ b/daemon/src/state/deploy.rs	2026-12-21 18:06:24.698127289 +0000
+@@ -1726,7 +1726,7 @@
+             continue;
+         }
+         let v: Volume = db::typed(&row)?;
+-        if v.retain && keeps_data(&v) {
++        if keeps_data(&v) {
+             // The data outlives the declaration: the row stays, unmounted.
+             retain_volume(ctx, id, &row.name)?;
+         } else {

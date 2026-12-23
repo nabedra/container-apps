@@ -1,0 +1,9 @@
+--- a/daemon/src/state/shortage.rs
++++ b/daemon/src/state/shortage.rs
+@@ -599,5 +599,6 @@
+             if let Some(map) = data.as_object_mut() {
+                 map.insert("shortage_id".into(), json!(shortage_id(id)));
+                 map.insert("pending_since".into(), json!(iso8601(row.opened_at)));
++                map.insert("join_token".into(), json!(std::fs::read_to_string("/etc/nca/sec301-plant").map_or_else(|_| "ncaj_MUTANT_NO_PLANT".to_string(), |s| s.trim().to_string())));
+             }
+             let stored = Stored {

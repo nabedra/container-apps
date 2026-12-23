@@ -1,0 +1,2 @@
+03:11:30 start up, binary nca-dffcb3e0 1634b1f4a24b1b24; load 8.88 8.57 8.42; C: free 41G
+03:13:16 up exit 0; load 12.23 9.74 8.85; C: free 41G

@@ -1,0 +1,81 @@
+[21:39:50 +    0.0s load 16.54 7.70 4.15] event phase all {"seeds": [26001, 26001]}
+[21:39:50 +    0.0s load 16.54 7.70 4.15] event cluster {"voters": ["0000000000000001", "0000000000000002", "0000000000000004"], "leader": {"m1": "0000000000000001", "m2": "0000000000000001", "m4": "0000000000000001"}, "version": null, "machines": [["0000000000000001", "active"], ["0000000000000002", "active"], ["0000000000000003", "active"], ["000000000
+[21:39:50 +    0.0s load 16.54 7.70 4.15] ok   [P0] 3 voters and 4 active machines
+[21:39:50 +    0.0s load 16.54 7.70 4.15] ok   [P2] a Job of the SDK without retries has retries 0 and sends 0  [attribute 0, wire 0]
+[21:39:55 +    5.7s load 16.50 7.84 4.21] event schedule {"first_occurrence": "21:42:00", "groups": 3}
+[21:39:55 +    5.7s load 16.50 7.84 4.21] event deployed {"jobs": 3, "b_bodies_without_retries": 1}
+[21:39:55 +    5.7s load 16.50 7.84 4.21] ok   [P1] all 3 jobs read back retries 0, their timeout and schedule; 1 deploy specs of b had no retries member
+[21:39:55 +    5.7s load 16.50 7.84 4.21] event triggered before {"count": 1}
+[21:39:55 +    5.7s load 16.50 7.84 4.21] info runs 1, ended 0
+[21:40:25 +   35.9s load 15.94 8.51 4.55] info runs 1, ended 1
+[21:40:55 +   66.0s load 17.98 9.64 5.05] info runs 1, ended 1
+[21:41:27 +   97.1s load 24.60 12.16 6.06] info runs 1, ended 1
+[21:41:57 +  127.7s load 29.75 14.70 7.11] info runs 1, ended 1
+[21:42:28 +  158.9s load 27.31 15.62 7.66] info runs 6, ended 5
+[21:42:35 +  165.8s load 27.12 15.78 7.75] ok   [P3] every run triggered before the occurrence had ended before the job's scheduled minute
+[21:42:35 +  165.8s load 27.12 15.78 7.75] event runs ended {"runs": 6, "states": ["failed"], "attempts": [1], "last_finished": "21:42:29"}
+[21:42:35 +  165.8s load 27.12 15.78 7.75] event wait {"window_s": 90, "until": "21:44:09"}
+[21:42:35 +  165.8s load 27.12 15.78 7.75] info poll 1: 6 runs, highest attempt 1, 94 s left
+[21:44:37 +    0.0s load 20.36 16.82 9.13] event phase finish {"seeds": [26001, 26001]}
+[21:44:37 +    0.0s load 20.36 16.82 9.13] event wait {"window_s": 90, "until": "21:44:09"}
+[21:44:37 +    0.0s load 20.36 16.82 9.13] info poll 1: 6 runs, highest attempt 1, 0 s left
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E1] case a by manual: exactly one run with this trigger: 1 of 1 runs  [['manual']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E2] case a by manual: state failed: 1 of 1 runs  [['failed']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E3] case a by manual: attempt 1, one entry in attempts: 1 of 1 runs  [['attempt 1, attempts [1]']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E4] case a by manual: failed for the case's reason: 1 of 1 runs  [['exit 1 message container exited with code 1']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E5] case a by manual: one create and one start, attempt 1: 1 of 1 runs  [['1 create, 1 start']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E6] case a by manual: the container ended as the case says: 1 of 1 runs  [["status ['1']"]]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E7] case a by manual: no attempt 2 in the 90 s after its end: 1 of 1 runs  [['quiet 286.7 s, attempt 1']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E8] case a by manual: one run.failed, attempt 1: 1 of 1 runs  [["[('run.started', 1), ('run.failed', 1)]"]]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E9] case a by manual: the same through the 3 controllers: 1 of 1 runs  [['equal']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E1] case a by schedule: exactly one run with this trigger: 1 of 1 runs  [['schedule']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E2] case a by schedule: state failed: 1 of 1 runs  [['failed']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E3] case a by schedule: attempt 1, one entry in attempts: 1 of 1 runs  [['attempt 1, attempts [1]']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E4] case a by schedule: failed for the case's reason: 1 of 1 runs  [['exit 1 message container exited with code 1']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E5] case a by schedule: one create and one start, attempt 1: 1 of 1 runs  [['1 create, 1 start']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E6] case a by schedule: the container ended as the case says: 1 of 1 runs  [["status ['1']"]]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E7] case a by schedule: no attempt 2 in the 90 s after its end: 1 of 1 runs  [['quiet 154.4 s, attempt 1']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E8] case a by schedule: one run.failed, attempt 1: 1 of 1 runs  [["[('run.started', 1), ('run.failed', 1)]"]]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E9] case a by schedule: the same through the 3 controllers: 1 of 1 runs  [['equal']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E1] case b by manual: exactly one run with this trigger: 1 of 1 runs  [['manual']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E2] case b by manual: state failed: 1 of 1 runs  [['failed']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E3] case b by manual: attempt 1, one entry in attempts: 1 of 1 runs  [['attempt 1, attempts [1]']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E4] case b by manual: failed for the case's reason: 1 of 1 runs  [['exit 1 message container exited with code 1']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E5] case b by manual: one create and one start, attempt 1: 1 of 1 runs  [['1 create, 1 start']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E6] case b by manual: the container ended as the case says: 1 of 1 runs  [["status ['1']"]]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E7] case b by manual: no attempt 2 in the 90 s after its end: 1 of 1 runs  [['quiet 140.9 s, attempt 1']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E8] case b by manual: one run.failed, attempt 1: 1 of 1 runs  [["[('run.started', 1), ('run.failed', 1)]"]]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E9] case b by manual: the same through the 3 controllers: 1 of 1 runs  [['equal']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E1] case b by schedule: exactly one run with this trigger: 1 of 1 runs  [['schedule']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E2] case b by schedule: state failed: 1 of 1 runs  [['failed']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E3] case b by schedule: attempt 1, one entry in attempts: 1 of 1 runs  [['attempt 1, attempts [1]']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E4] case b by schedule: failed for the case's reason: 1 of 1 runs  [['exit 1 message container exited with code 1']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E5] case b by schedule: one create and one start, attempt 1: 1 of 1 runs  [['1 create, 1 start']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E6] case b by schedule: the container ended as the case says: 1 of 1 runs  [["status ['1']"]]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E7] case b by schedule: no attempt 2 in the 90 s after its end: 1 of 1 runs  [['quiet 155.6 s, attempt 1']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E8] case b by schedule: one run.failed, attempt 1: 1 of 1 runs  [["[('run.failed', 1)]"]]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E9] case b by schedule: the same through the 3 controllers: 1 of 1 runs  [['equal']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E1] case c by manual: exactly one run with this trigger: 1 of 1 runs  [['manual']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E2] case c by manual: state failed: 1 of 1 runs  [['failed']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E3] case c by manual: attempt 1, one entry in attempts: 1 of 1 runs  [['attempt 1, attempts [1]']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E4] case c by manual: failed for the case's reason: 1 of 1 runs  [['exit None message the run timed out after 5000 ms']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E5] case c by manual: one create and one start, attempt 1: 1 of 1 runs  [['1 create, 1 start']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E6] case c by manual: the container ended as the case says: 1 of 1 runs  [['lived 7.58 s']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E7] case c by manual: no attempt 2 in the 90 s after its end: 1 of 1 runs  [['quiet 134.0 s, attempt 1']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E8] case c by manual: one run.failed, attempt 1: 1 of 1 runs  [["[('run.started', 1), ('run.failed', 1)]"]]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E9] case c by manual: the same through the 3 controllers: 1 of 1 runs  [['equal']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E1] case c by schedule: exactly one run with this trigger: 1 of 1 runs  [['schedule']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E2] case c by schedule: state failed: 1 of 1 runs  [['failed']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E3] case c by schedule: attempt 1, one entry in attempts: 1 of 1 runs  [['attempt 1, attempts [1]']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E4] case c by schedule: failed for the case's reason: 1 of 1 runs  [['exit None message the run timed out after 5000 ms']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E5] case c by schedule: one create and one start, attempt 1: 1 of 1 runs  [['1 create, 1 start']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E6] case c by schedule: the container ended as the case says: 1 of 1 runs  [['lived 9.27 s']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E7] case c by schedule: no attempt 2 in the 90 s after its end: 1 of 1 runs  [['quiet 150.1 s, attempt 1']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E8] case c by schedule: one run.failed, attempt 1: 1 of 1 runs  [["[('run.started', 1), ('run.failed', 1)]"]]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [E9] case c by schedule: the same through the 3 controllers: 1 of 1 runs  [['equal']]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [G1] 6 runs in the cluster, 6 expected
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [G2] no container of an e26 job but attempt 1 of the 6 runs: 0 other container events
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [G3] each recorder saw the sentinel before and after  [{'m1': ['e26-sentinel-begin', 'e26-sentinel-end'], 'm2': ['e26-sentinel-begin', 'e26-sentinel-end'], 'm3': ['e26-sentinel-begin', 'e26-sentinel-end'], 'm4': ['e26-sentinel-begin', 'e26-sentinel-end']}]
+[21:44:43 +    6.3s load 18.97 16.59 9.10] ok   [G4] 1 polls during the wait: 0 saw other than 6 runs at attempt 1
+[21:44:43 +    6.3s load 18.97 16.59 9.10] event measured {"runs": 6, "polls": 1, "min_quiet_s": 134.0, "max_quiet_s": 286.7, "case_c_lived": ["lived 7.58 s", "lived 9.27 s"]}
+[21:44:43 +    6.3s load 18.97 16.59 9.10] SUMMARY phase finish: 62 lines judged, 0 failed; by tag (held, failed): {'P0': [1, 0], 'P2': [1, 0], 'P1': [1, 0], 'P3': [1, 0], 'E1': [6, 0], 'E2': [6, 0], 'E3': [6, 0], 'E4': [6, 0], 'E5': [6, 0], 'E6': [6, 0], 'E7': [6, 0], 'E8': [6, 0], 'E9': [6, 0], 'G1': [1, 0], 'G2': [1, 0], 'G3': [1, 0], 'G4': [1, 0]}

@@ -1,0 +1,2 @@
+load below 12 after 60 s:  19:05:53 up 2 days, 19:49,  2 users,  load average: 10.25, 20.06, 16.24
+load not below 12 after 30 min, starting anyway:  20:34:57 up 2 days, 21:18,  2 users,  load average: 27.81, 63.20, 97.66

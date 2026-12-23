@@ -1,0 +1,4 @@
+commit acee3f27405922def134694e4d5ee3613fadafe1; binary /home/dev/nca123/rel/nca-acee3f27 sha256 70f0b1ce86666f2c908922fa9edb1ac8ba989d585619eb87d11ae3907a0092bc
+ 13:47:00 up 1 day, 14:30,  1 user,  load average: 10.07, 5.23, 2.73
+Prepared nca-bl-idm011 at 172.31.244.29:5000; log /home/dev/nca123/live-nca-bl-idm011/fixture.log
+machines installed with cron_interval 30 s;  13:47:50 up 1 day, 14:31,  1 user,  load average: 9.07, 5.75, 3.04

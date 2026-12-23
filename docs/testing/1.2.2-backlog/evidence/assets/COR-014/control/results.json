@@ -1,0 +1,185 @@
+{
+ "seeds": {
+  "S01": {
+   "seed": 14001,
+   "wave": "W1",
+   "a_cpu": 0.08,
+   "a_mem": 32,
+   "b_cpu": 0.05,
+   "b_mem": 32,
+   "nb": 1,
+   "ctrl": [
+    "m4",
+    "m4",
+    "m2",
+    "m4",
+    "m1",
+    "m4"
+   ],
+   "pick": 0.10738212977917572,
+   "A": "c014-s01-a",
+   "B": "c014-s01-b",
+   "baseline": {
+    "pods": [
+     [
+      0,
+      "c014-s01-a:0:48",
+      "0000000000000001",
+      1,
+      true
+     ],
+     [
+      1,
+      "c014-s01-a:1:48",
+      "0000000000000002",
+      1,
+      true
+     ],
+     [
+      2,
+      "c014-s01-a:2:48",
+      "0000000000000003",
+      1,
+      true
+     ],
+     [
+      3,
+      "c014-s01-a:3:48",
+      "0000000000000004",
+      1,
+      true
+     ]
+    ],
+    "containers": [
+     [
+      "m1",
+      "beabe2796bd58e500c85a75eeb81d3abac6223bbc2f200d274022b4fefb648a9",
+      "nca-c014-s01-a-main-0-g1",
+      "running"
+     ],
+     [
+      "m2",
+      "ed49ee7c7b9b4482074d0f5ea9fc8899910a9189384af4bba57a9ab16f96cd04",
+      "nca-c014-s01-a-main-1-g1",
+      "running"
+     ],
+     [
+      "m3",
+      "a7cf4dc55083fc07527ce3f0ad52d81e254247e068516b75941f09f997b9ce74",
+      "nca-c014-s01-a-main-2-g1",
+      "running"
+     ],
+     [
+      "m4",
+      "d39735f22de19fa4aeb7e185044aeb40f3889c4fcbf6449ab025aaa5122a42c8",
+      "nca-c014-s01-a-main-3-g1",
+      "running"
+     ]
+    ]
+   },
+   "events_in_churn": 0,
+   "expected_a": "m1",
+   "expected_b": [
+    "m1"
+   ],
+   "preferred": "m2",
+   "tie_a": [
+    "m1"
+   ],
+   "tie_b": [
+    [
+     "m1"
+    ]
+   ],
+   "labels_at_placement": {
+    "m1": {
+     "disk": "gold",
+     "preferred": "false",
+     "tier": "b",
+     "zone": "us"
+    },
+    "m2": {
+     "disk": "c",
+     "preferred": "true",
+     "tier": "eu",
+     "zone": "c"
+    },
+    "m3": {
+     "disk": "b",
+     "tier": "a",
+     "zone": "c"
+    },
+    "m4": {
+     "disk": "ssd",
+     "preferred": "false",
+     "tier": "eu",
+     "zone": "b"
+    }
+   },
+   "actual_a": "m2",
+   "actual_b": [
+    "m2"
+   ],
+   "exact_a": false,
+   "exact_b": false
+  }
+ },
+ "waves": {
+  "W1": {
+   "seeds": [
+    14001
+   ],
+   "churn_seed": 14001,
+   "churn_seconds": 120.1,
+   "ticks": 24,
+   "writes": {
+    "m1": 24,
+    "m2": 24,
+    "m3": 24,
+    "m4": 24
+   },
+   "kinds": {
+    "m1": {
+     "set": 15,
+     "overwrite": 25,
+     "delete": 13
+    },
+    "m2": {
+     "set": 17,
+     "overwrite": 22,
+     "delete": 14
+    },
+    "m3": {
+     "set": 18,
+     "overwrite": 26,
+     "delete": 16
+    },
+    "m4": {
+     "set": 17,
+     "overwrite": 28,
+     "delete": 16
+    }
+   },
+   "accepted": 96,
+   "refused": [],
+   "samples": 26,
+   "bad_samples": [],
+   "label_readback_bad": []
+  }
+ },
+ "extra": {
+  "before_label": [
+   {
+    "machine": null,
+    "state": "pending",
+    "message": "no eligible machine satisfies required labels disk=ssd (no machine has room: needs 0.02 CPU, 16Mi memory, 0 disk)"
+   }
+  ],
+  "after_label": [
+   {
+    "machine": "m3",
+    "state": "starting"
+   }
+  ]
+ }
+}

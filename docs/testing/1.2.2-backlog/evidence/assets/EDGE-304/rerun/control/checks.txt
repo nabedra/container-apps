@@ -1,0 +1,6 @@
+CHECK S1 PASS committed capacity_grace {'m1': [('10000',)], 'm2': [('10000',)], 'm4': [('10000',)]}
+CHECK S2 PASS four machines active, zones {'m1': 'a', 'm2': 'b', 'm3': 'a', 'm4': 'b'}
+CHECK a.state PASS 16 samples over 151 s, all holding
+CHECK a.refused PASS the proxy answered 401 to 54 blob requests from ['172.31.237.11']
+CHECK a.zero FAIL 1 capacity.needed among 4 events of the scenario: [{"architectures": [], "joining": 0, "largest_pod": {"cpu": 0.1, "disk": "0", "memory": "64Mi"}, "machines": 1, "needed": null, "pending_pods": 1, "pending_since": "2026-12-22T13:32:29Z", "preferred_zone": "b", "reason": "pending", "requested": {"cpu": 0.1, "disk": "0", "memory": "64Mi"}, "required_zone": null, "requires": {}, "room": null, "shortage_id": "sh-1"}]
+CHECK a.clean PASS pods left [], open shortage episodes []

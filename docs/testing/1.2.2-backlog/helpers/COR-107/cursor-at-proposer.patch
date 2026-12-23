@@ -1,0 +1,145 @@
+diff --git a/daemon/src/events/mod.rs b/daemon/src/events/mod.rs
+index 9165342..b2d0b00 100644
+--- a/daemon/src/events/mod.rs
++++ b/daemon/src/events/mod.rs
+@@ -170,12 +170,17 @@ pub fn subject(data: &serde_json::Value) -> (Option<String>, Option<String>) {
+ pub fn envelope(cluster_id: &str, e: &Event) -> crate::v2::wire::Event {
+     let (app_id, machine_id) = subject(&e.data);
+     let mut data = e.data.clone();
++    // MUTANT: the cursor readers see is the one the proposer chose.
++    let mut cursor = e.seq;
+     if let Some(map) = data.as_object_mut() {
+         map.remove(SUBJECT_KEY);
++        if let Some(chosen) = map.remove("_cursor").and_then(|v| v.as_u64()) {
++            cursor = chosen;
++        }
+     }
+     crate::v2::wire::Event {
+-        id: e.seq,
+-        cursor: e.seq,
++        id: cursor,
++        cursor,
+         event_type: e.event_type.clone(),
+         timestamp: e.ts,
+         cluster_id: cluster_id.to_string(),
+diff --git a/daemon/src/leader.rs b/daemon/src/leader.rs
+index 1b0cb07..4b4c184 100644
+--- a/daemon/src/leader.rs
++++ b/daemon/src/leader.rs
+@@ -51,6 +51,7 @@ impl LeaderContext {
+     /// Stamps `at = now_ms()` and proposes as leader of `self.term`.
+     pub async fn propose(&self, command: Command) -> Result<Response> {
+         let entry = Entry {
++            cursor: None,
+             at: now_ms(),
+             idempotency: None,
+             command,
+diff --git a/daemon/src/machine/status.rs b/daemon/src/machine/status.rs
+index 56d7f88..6373dc0 100644
+--- a/daemon/src/machine/status.rs
++++ b/daemon/src/machine/status.rs
+@@ -1509,6 +1509,7 @@ async fn submit_receipts<T: Clone>(
+     for batch in receipts.chunks(MAX_BATCH) {
+         let commands = batch.iter().map(&command).collect();
+         let entry = Entry {
++            cursor: None,
+             at: now_ms(),
+             idempotency: None,
+             command: Command::Batch { commands },
+diff --git a/daemon/src/raft/mod.rs b/daemon/src/raft/mod.rs
+index bb9405e..dd35584 100644
+--- a/daemon/src/raft/mod.rs
++++ b/daemon/src/raft/mod.rs
+@@ -701,6 +701,11 @@ impl RaftHandle {
+         }
+         let _in_flight = InFlight(&self.inner.writes);
+         self.confirm_quorum().await?;
++        // MUTANT: the cursor is chosen here, by the proposer, instead of at commit.
++        let mut entry = entry;
++        entry.cursor = Some(
++            crate::types::APPLIED_EVENT_SEQ.load(std::sync::atomic::Ordering::SeqCst) + 1,
++        );
+         let fut = self.inner.raft.client_write(entry);
+         let t = std::time::Instant::now();
+         crate::probe::IN_FLIGHT.fetch_add(1, Relaxed);
+@@ -954,6 +959,7 @@ impl RaftHandle {
+             };
+             let result = if leader.is_self {
+                 let entry = Entry {
++                    cursor: None,
+                     at: now_ms(),
+                     idempotency: idempotency.clone(),
+                     command: command.clone(),
+@@ -2334,6 +2340,7 @@ impl RaftHandle {
+         self.require_leader()?;
+         let (response, index) = self
+             .write_entry_at(Entry {
++                cursor: None,
+                 at: now_ms(),
+                 idempotency,
+                 command: entry_command,
+diff --git a/daemon/src/state/apply.rs b/daemon/src/state/apply.rs
+index f3f7560..81fa985 100644
+--- a/daemon/src/state/apply.rs
++++ b/daemon/src/state/apply.rs
+@@ -56,6 +56,7 @@ pub(crate) fn run(
+     membership_idx: Option<LogIndex>,
+     entry: &Entry,
+ ) -> Response {
++    crate::types::PROPOSED_CURSOR.with(|p| p.set(entry.cursor)); // MUTANT
+     // Authorization must precede even a replay of a sealed issuance response.
+     if let Command::InfrastructureAction { caller, command } = &entry.command {
+         super::handlers::check_action(c, caller, term, entry.at, command)?;
+@@ -65,6 +66,7 @@ pub(crate) fn run(
+             term,
+             membership_idx,
+             &Entry {
++                cursor: entry.cursor,
+                 at: entry.at,
+                 idempotency: entry.idempotency.clone(),
+                 command: (**command).clone(),
+diff --git a/daemon/src/state/db.rs b/daemon/src/state/db.rs
+index 3f796b1..90362ad 100644
+--- a/daemon/src/state/db.rs
++++ b/daemon/src/state/db.rs
+@@ -762,6 +762,15 @@ pub(crate) fn append_event(
+     data: serde_json::Value,
+ ) -> Result<u64> {
+     let seq = meta_get(c, "event_seq")? + 1;
++    // MUTANT: the proposer's cursor goes with the event and is what readers see.
++    let mut data = data;
++    crate::types::PROPOSED_CURSOR.with(|p| {
++        if let Some(cursor) = p.get() {
++            data["_cursor"] = cursor.into();
++            p.set(Some(cursor + 1));
++        }
++    });
++    crate::types::APPLIED_EVENT_SEQ.store(u(seq), std::sync::atomic::Ordering::SeqCst);
+     c.execute(
+         "INSERT INTO event (seq, type, ts, data) VALUES (?1, ?2, ?3, ?4)",
+         params![seq, event_type, at, data.to_string()],
+diff --git a/daemon/src/types.rs b/daemon/src/types.rs
+index 027f17b..f049de1 100644
+--- a/daemon/src/types.rs
++++ b/daemon/src/types.rs
+@@ -176,10 +176,20 @@ pub struct IdempotencyKey {
+ #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+ pub struct Entry {
+     pub at: Millis,
++    /// MUTANT: the cursor of the entry's first event, chosen by the proposing node.
++    #[serde(default)]
++    pub cursor: Option<u64>,
+     pub idempotency: Option<IdempotencyKey>,
+     pub command: Command,
+ }
+ 
++/// MUTANT: the last event sequence number this node applied, and the next cursor of the entry
++/// being applied on this thread.
++pub static APPLIED_EVENT_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
++thread_local! {
++    pub static PROPOSED_CURSOR: std::cell::Cell<Option<u64>> = const { std::cell::Cell::new(None) };
++}
++
+ /// OpenRaft requires `Display` on its app data; logs show the command tag and time only.
+ impl fmt::Display for Entry {
+     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
