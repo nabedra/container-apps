@@ -3,7 +3,7 @@
 # Waits up to 30 minutes for a 1-minute load below 8 (the liveness part has bounds in time), records uptime
 # at the start and the end. Env: WAIT_POLLS (30 s polls of that wait; 0 for a shake-out), SDK_SRC (default: this tree's sdk/python/src), LIVE_PREFIX, LIVE_SUBNET_PREFIX.
 set -uo pipefail
-export LIVE_PREFIX=${LIVE_PREFIX:-nca-bl-edge301} LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.252}
+export LIVE_PREFIX=${LIVE_PREFIX:-nca-pp-t6} LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.115}
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 export PYTHONPATH=${SDK_SRC:-$(cd "$HERE/../../../../.." && pwd)/sdk/python/src}
 export PYTHONDONTWRITEBYTECODE=1
