@@ -4,6 +4,31 @@ The reading and the expectations (sections up to "Rerun") were committed before 
 
 Tree: branch `bl/EDGE-301` on `ac5e756e` (`backlog/1.2.2`); `daemon/`, `sdk/python/src` and `aws-handler/` are those of `be1fcf99`. Product binary `~/nca123/rel/nca-be1fcf99`, `nca 1.2.3`, sha256 `9edad2e88306903ac1a5c7fd038761c304c21291d47095cef587bfa64e595271`. The full expectations are the header of `helpers/EDGE-301/check.py`.
 
+## Round of 2026-12-23
+
+Product `c73230df` (`backlog/1.2.2`), which holds PR #723: with `min` 0, only external total rules and requests decide whether the app goes to zero pods. The whole record is run again. The older sections below are kept as they were.
+
+### Changes to the check, fixed before the counted run
+
+1. Five rule sets instead of two apps and four probes, all required, all in all 5 repeats at the same time, each with its own jitter: the total alone; beside a cpu rule; beside a mean rule whose sample stays at its target; beside a mean rule that never had a sample; beside a memory rule. The older run tried three of these once each, as observations.
+2. The mean rule's metric is no longer pushed to 0 with the queue: 100, its target, is pushed once 3 pods are seen and stays. It is still 1000 at the moment of each wake, as before.
+3. "0 pods wanted within 24 s" (`desired_pods` 0) is a required check of its own, beside "no pod listed within 24 s", which is the older check.
+4. The liveness pods have the SDK's default CPU reservation (0.25, was 0.01) beside its default 256 MiB. A pod's CPU cap is its reservation when no `max_cpu` is given, and at 0.01 CPU the shell could get a SIGTERM before it had set its trap, as in the older repeat 4. The command is unchanged: its first statement traps SIGTERM.
+5. Two cases for the note, observations that decide nothing: a total whose 0 is older than its `max_age` of 8 s when the cooldown ends, and an app with a route and all the rules, under requests and after them. They replace the four probes.
+6. The cluster is `nca-pp-t6` on `172.31.115`, the binary the one `rel/CURRENT` names, and `up.sh` stops with 97 when the first machine's daemon says it could not set up WireGuard.
+
+The tables, the bounds (14 s, 24 s), the intervals, the cooldowns and the 5 repeats are unchanged.
+
+### Where it runs
+
+On GitHub runners through `record.yml`, with the runner's AppArmor profile for `wg` removed first (the app with a route needs traffic between machines). Command of the counted run, after that removal:
+
+    export LIVE_PREFIX=nca-pp-t6 LIVE_SUBNET_PREFIX=172.31.115 LIVE_CLONE=t6 WAIT_POLLS=10
+    bash docs/testing/1.2.2-backlog/helpers/EDGE-301/up.sh
+    bash docs/testing/1.2.2-backlog/helpers/EDGE-301/run.sh OUT_DIR --tag c1
+
+The control is built on a runner with `patch=docs/testing/1.2.2-backlog/helpers/EDGE-301/skip-zero-check.patch` and runs `up.sh`, then `control.sh OUT_DIR`.
+
 ## How the record is read
 
 1. "In-process 3-node cluster" is the live cluster with its 3 controllers, which is the stronger setting (four Docker machines: controllers m1, m2, m4, worker m3; subnet `172.31.252`). Real clock.

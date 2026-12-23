@@ -24,23 +24,27 @@ How the record is read, and what is expected, fixed before the counted run:
   the pass criteria does not list. They are reported apart and do not decide the exit status.
 * "3 pods pending or running": 3 pods of ``apps.pods`` whose state is pending, pulling, starting, running or ready.
   "Back to 0 pods": ``apps.pods`` returns an empty list and ``desired_pods`` is 0.
-* The liveness apps have no route and ``port`` null. Two apps in each repeat, on their own ids: ``plain`` (the one
-  rule queue: external, total, target 100) and ``mixed`` (the same rule plus lag: external, mean, target 100).
-  The same two apps are used in all 5 repeats, so each repeat after the first wakes an app that was put to sleep.
-* A mean rule "cannot wake": lag = 1000 alone (no queue sample before repeat 1, queue = 0 after repeat 5) keeps
-  ``mixed`` at 0 pods for 2*I+U+I = 18 s. "Never changes the wake count": with lag = 1000 fresh at the moment of
-  the wake, the first count above 0 that is seen is 3; lag is then set to 100 (a mean rule then recommends the
-  current count) and both apps stay at 3 for U+I = 10 s.
-* At the push of 0, ``mixed`` also gets lag = 0 (its whole load is gone). What happens when lag is left at its
-  value, is never pushed, or when a cpu or memory rule stands beside the external total is observed once each
-  after the counted repeats (parts P1 to P4); they do not decide the exit status.
+* The liveness apps have no route and ``port`` null, the SDK's default reservations (0.25 CPU, 256 MiB) and a
+  shell whose first command traps SIGTERM. One app for each rule set, all beside the rule queue (external, total,
+  target 100): ``total`` (queue alone), ``cpu`` (cpu target 70), ``mean`` (lag: external, mean, target 100, a
+  sample at its target), ``silent`` (the same rule, never a sample), ``memory`` (memory target 70). The five run
+  at the same time, each is used in all 5 repeats, so each repeat after the first wakes an app put to sleep.
+* A mean rule "cannot wake": on ``mean``, lag = 1000 alone (no queue sample before repeat 1, queue = 0 after
+  repeat 5) keeps it at 0 pods for 2*I+U+I = 18 s. "Never changes the wake count": ``mean`` has lag = 1000 fresh
+  at the moment of the wake; once 3 pods are seen lag is set to 100, its target, and stays there: it is **not**
+  pushed to 0 with the queue. For every rule set the first count above 0 is 3, the count stays 3 until the push
+  of 0, and the leader's log shows no other change of the count than 0 to 3 and 3 to 0.
 * The push of 0 is sent U+I = 10 s (plus jd) after the 3 pods were seen, while scale_down_cooldown (20 s since the
   step to 3) is still running. So 0 pods must not come before that cooldown: in the leader's own log every step
-  from 3 to 0 is at least D (less 0.1 s of log write time) after the step from 0 to 3, and there is no other
-  change of the count.
-* Jitter: the push of 250 is sent ju seconds after the app was seen at 0 pods (and, for mixed, after the push of
+  from 3 to 0 is at least D (less 0.1 s of log write time) after the step from 0 to 3.
+* "0 pods wanted within D+I" (``desired_pods`` 0) and "no pod listed within D+I" are both required.
+* Jitter: the push of 250 is sent ju seconds after the app was seen at 0 pods (and, for mean, after the push of
   lag), ju drawn from 5 equal strata of [0, U+I); the push of 0 is sent jd seconds after the hold, jd from 5 equal
-  strata of [0, I). Seed "EDGE-301/liveness".
+  strata of [0, I). Seed "EDGE-301/liveness", one draw per rule set.
+* Two cases for the note, once each, observations that do not decide the exit status: ``stale`` (the total rule
+  alone with max_age 8 s: the 0 is pushed while the cooldown runs and is older than max_age when it ends, so the
+  pods stay; then a fresh 0) and ``web`` (an app with a route and all the rules above: kept up by requests for
+  60 s with the total at 0, then back to 0 pods).
 * A 503 that names no leader is waited out and sent again for up to 30 s; every such retry is counted.
 """
 
@@ -77,6 +81,10 @@ SLEEP_BOUND = D + I
 QUIET_WINDOW = 2 * I + U + I
 POLL = 0.2
 POD_MEMORY = "256Mi"   # the SDK's default reservation; 8 MiB pods are OOM-killed while they start
+POD_CPU = 0.25         # the SDK's default; capped at 0.01 CPU the shell is too slow to set its trap before a SIGTERM
+KINDS = ("total", "cpu", "mean", "silent", "memory")
+WORDS = {"total": "the total alone", "cpu": "beside a cpu rule", "mean": "beside a mean rule at its target",
+         "silent": "beside a mean rule without a sample", "memory": "beside a memory rule"}
 LOG_SLACK = 0.1        # seconds: the two log lines of a commit are written a little after the clock was read
 KEY = live.api_key()
 _ca = tempfile.NamedTemporaryFile("w", suffix=".pem", delete=False)
@@ -181,9 +189,14 @@ def find_leader():
     return "m%d" % int(lead), status
 
 
-def base_app(app_id, memory="8Mi", **extra):
-    """``memory``: the pods of the tables never matter; those of the liveness part must survive their start."""
-    return App(app_id, image=IMG, command=IDLE, reserved_cpu=0.01, reserved_memory=memory, **extra)
+def base_app(app_id, memory="8Mi", cpu=0.01, command=None, **extra):
+    """``memory``, ``cpu``: the pods of the tables never matter; those of the liveness part must survive their
+    start and act on a SIGTERM."""
+    return App(app_id, image=IMG, command=command or IDLE, reserved_cpu=cpu, reserved_memory=memory, **extra)
+
+
+def live_app(app_id, **extra):
+    return base_app(app_id, POD_MEMORY, POD_CPU, **extra)
 
 
 def cleanup(*ids):
@@ -426,14 +439,24 @@ def push(app_id, name, value, ctrl):
 
 
 def scale_of(kind):
-    rules = [ext(max_age="5m")]
-    if kind in ("mixed", "p1", "p4"):
-        rules.append(Metric.custom("lag", target=100, aggregation="mean", source="external", max_age="5m"))
-    if kind == "p2":
+    """The policy of one rule set; ``web`` carries all the rules (lag gets samples, idle never does)."""
+    def mean(name):
+        return Metric.custom(name, target=100, aggregation="mean", source="external", max_age="5m")
+    rules = [ext(max_age="8s" if kind == "stale" else "5m")]
+    if kind in ("cpu", "web"):
         rules.append(Metric.cpu(target=70))
-    if kind == "p3":
+    if kind in ("mean", "silent", "web"):
+        rules.append(mean("lag"))
+    if kind == "web":
+        rules.append(mean("idle"))
+    if kind in ("memory", "web"):
         rules.append(Metric.memory(target=70))
     return Autoscale(min=0, max=10, rules=rules, scale_up_cooldown=f"{int(U)}s", scale_down_cooldown=f"{int(D)}s")
+
+
+def usage_of(app_id):
+    m = sdk(lambda: cl().apps.metrics(app_id), "apps.metrics")
+    return {"cpu_usage": m.cpu_usage, "memory_usage": m.memory_usage, "custom": dict(m.custom)}
 
 
 def rel(t, origin):
@@ -441,7 +464,7 @@ def rel(t, origin):
 
 
 def one_repeat(app_id, kind, r, ju, jd, watch):
-    mixed = kind == "mixed"
+    mixed = kind == "mean"
     res = {"app": app_id, "kind": kind, "repeat": r, "jitter_up": round(ju, 2), "jitter_down": round(jd, 2),
            "load_start": loadavg()}
     label = f"repeat {r} {kind}"
@@ -477,10 +500,9 @@ def one_repeat(app_id, kind, r, ju, jd, watch):
     up = next((e for e in watch.timeline[wake_mark:]
                if len(e["pods"]) == 3 and all(x in UP_STATES for x in e["pods"])), None)
     res["three_running_after_s"] = rel(up["mono"], t0) if up else None
+    res["usage_before_push_0"] = usage_of(app_id)
     mark = len(watch.timeline)
     t1, took = push(app_id, "queue", 0, CTRL[r % 3])
-    if mixed:
-        push(app_id, "lag", 0, CTRL[r % 3])
     res["push_0"] = {"ctrl": CTRL[r % 3], "answered_s": round(took, 3), "wall": round(time.time() - (time.monotonic() - t1), 3),
                      "after_three_pods_s": rel(t1, t3) if t3 else None}
     seen = watch.until(at_zero, SLEEP_BOUND + 40)
@@ -490,7 +512,9 @@ def one_repeat(app_id, kind, r, ju, jd, watch):
     res["zero_pods_after_s"] = rel(tz, t1)
     res["zero_pods_after_wake_s"] = rel(tz, t3) if (tz and t3) else None
     res["load_sleep"] = loadavg()
-    check(f"{label}: 0 pods within {SLEEP_BOUND:.0f} s of the push of 0", tz is not None and tz - t1 <= SLEEP_BOUND,
+    check(f"{label}: 0 pods wanted within {SLEEP_BOUND:.0f} s of the push of 0",
+          d0 is not None and d0["mono"] - t1 <= SLEEP_BOUND, f"desired 0 after {res['desired_0_after_s']} s")
+    check(f"{label}: no pod listed within {SLEEP_BOUND:.0f} s of the push of 0", tz is not None and tz - t1 <= SLEEP_BOUND,
           f"desired 0 after {res['desired_0_after_s']} s, no pod after {res['zero_pods_after_s']} s, "
           f"{res['zero_pods_after_wake_s']} s after the wake was seen, load {res['load_sleep']}")
     return res
@@ -502,54 +526,105 @@ def strata(rng, width, n):
     return [(k + rng.random()) * width / n for k in order]
 
 
-def side_probe(part, app_id):
-    """One wake and one push of 0; what the count does afterwards. Observation only."""
-    res = {"part": part, "app": app_id}
+def all_up(seen):
+    return len(seen[2]) == 3 and all(x in UP_STATES for x in seen[2])
+
+
+def case_stale(app_id):
+    """A zero that is older than max_age when the cooldown ends is no zero: the pods stay. Observation."""
+    res = {"case": "stale", "app": app_id, "max_age_s": 8}
     watch = Watch(app_id)
     watch.until(at_zero, 60)
     t0, _ = push(app_id, "queue", 250, "m2")
     seen = watch.until(at_three, WAKE_BOUND + 30)
     res["three_pods_after_s"] = rel(seen[0], t0) if seen else None
-    if part == "p1":
-        push(app_id, "lag", 100, "m4")
-    watch.until(lambda s: len(s[2]) == 3 and all(x in UP_STATES for x in s[2]), 60)
-    watch.stays(lambda s: True, U + I)
-    res["count_before_push_0"] = watch.last[0]
+    time.sleep(2)
     t1, _ = push(app_id, "queue", 0, "m1")
-    seen = watch.until(at_zero, 2 * SLEEP_BOUND)
-    res["zero_pods_after_s"] = rel(seen[0], t1) if seen else None
-    res["observed_for_s"] = round(time.monotonic() - t1, 1)
-    res["desired_at_end"], res["pods_at_end"] = watch.last[0], watch.last[1]
-    res["metrics_at_end"] = sdk(lambda: cl().apps.metrics(app_id), "apps.metrics").custom
+    res["push_0_after_three_pods_s"] = rel(t1, seen[0]) if seen else None
+    held, n, broke = watch.stays(lambda s: s[1] == 3, 2 * SLEEP_BOUND)
+    res.update(held_at_3=held, polls=n, observed_for_s=round(time.monotonic() - t1, 1), broke=broke,
+               pods_at_end=watch.last[1], metrics_at_end=usage_of(app_id))
+    check(f"stale: 3 pods wanted for {2 * SLEEP_BOUND:.0f} s after a 0 that went stale during the cooldown", held,
+          f"{n} polls, pods {res['pods_at_end']}, broke: {broke}", required=False)
+    t2, _ = push(app_id, "queue", 0, "m4")
+    seen = watch.until(at_zero, SLEEP_BOUND + 40)
+    res["zero_after_fresh_0_s"] = rel(seen[0], t2) if seen else None
+    check("stale: a fresh 0 then returns the app to 0 pods", seen is not None,
+          f"no pod after {res['zero_after_fresh_0_s']} s", required=False)
     res["timeline"] = [{**e, "mono": rel(e["mono"], t0)} for e in watch.timeline]
-    words = {"p1": "external total + mean rule whose sample stays at 100",
-             "p2": "external total + cpu rule (accepted row A2)",
-             "p3": "external total + memory rule",
-             "p4": "external total + mean rule that never got a sample"}[part]
-    res["words"] = words
-    check(f"{part} ({words}): back to 0 pods within {SLEEP_BOUND:.0f} s of the push of 0",
-          seen is not None and seen[0] - t1 <= SLEEP_BOUND,
-          f"zero after {res['zero_pods_after_s']} s; after {res['observed_for_s']} s desired {res['desired_at_end']}, "
-          f"metrics {res['metrics_at_end']}", required=False)
     return res
 
 
-def liveness(tag, smoke, with_probes=True):
+def get_route(ingress, domain):
+    """One HTTP GET through an ingress: (status or error, seconds)."""
+    t = time.monotonic()
+    c = http.client.HTTPConnection(live.ip_of(ingress), 80, timeout=40)
+    try:
+        c.request("GET", "/", headers={"Host": domain})
+        r = c.getresponse()
+        r.read()
+        status = r.status
+    except (OSError, http.client.HTTPException) as e:
+        status = type(e).__name__
+    finally:
+        c.close()
+    return status, round(time.monotonic() - t, 3)
+
+
+def case_web(app_id, domain):
+    """An app with a route and all the rules, total at 0: up under requests, asleep after them. Observation."""
+    res = {"case": "web", "app": app_id, "domain": domain, "requests": []}
+    watch = Watch(app_id)
+    watch.until(at_zero, 60)
+    push(app_id, "queue", 0, "m2")
+    push(app_id, "lag", 100, "m4")
+    held, n, broke = watch.stays(at_zero, QUIET_WINDOW)
+    res["at_zero_before_requests"] = held
+    check(f"web: 0 pods for {QUIET_WINDOW:.0f} s without a request", held, f"{n} polls, broke: {broke}", required=False)
+    begin = time.monotonic()
+    low, k = [], 0
+    while time.monotonic() - begin < 60 or k < 2:
+        ingress = ("m1", "m2")[k % 2]
+        sent = time.monotonic()
+        status, took = get_route(ingress, domain)
+        res["requests"].append({"at_s": rel(sent, begin), "ingress": ingress, "status": status, "seconds": took})
+        k += 1
+        seen = watch.poll()
+        if seen[1] < 1 or seen[3] < 1:
+            low.append({"at_s": rel(seen[0], begin), "desired": seen[1], "pods": seen[2]})
+        time.sleep(2)
+    last = time.monotonic()
+    ok = sum(1 for q in res["requests"] if q["status"] == 200)
+    res.update(sent=len(res["requests"]), answered_200=ok, below_one_pod=low,
+               first_answer_s=res["requests"][0]["seconds"], metrics_under_requests=usage_of(app_id))
+    check("web: stays up under requests for 60 s", ok == len(res["requests"]) and not low,
+          f"{ok}/{len(res['requests'])} requests 200, first after {res['first_answer_s']} s, "
+          f"polls below one pod {len(low)}", required=False)
+    last_sent = begin + res["requests"][-1]["at_s"]
+    seen = watch.until(at_zero, 120)
+    res["zero_pods_after_last_request_s"] = rel(seen[0], last_sent) if seen else None
+    res["cooldown_s"] = D
+    check("web: back to 0 pods after the requests", seen is not None,
+          f"no pod {res['zero_pods_after_last_request_s']} s after the last request was sent "
+          f"(cooldown {D:.0f} s), {round(time.monotonic() - last, 1)} s of watching", required=False)
+    res["timeline"] = [{**e, "mono": rel(e["mono"], begin)} for e in watch.timeline]
+    return res
+
+
+def liveness(tag, smoke, with_cases=True):
     repeats = 1 if smoke else 5
-    probes = ["p1"] if smoke else ["p1", "p2", "p3", "p4"]
-    probes = probes if with_probes else []
-    out = {"I": I, "U": U, "D": D, "wake_bound": WAKE_BOUND, "sleep_bound": SLEEP_BOUND, "repeats": [], "probes": []}
-    apps = {k: f"e301-{tag}-{k}" for k in ("plain", "mixed")}
-    sdk(lambda: cl().deploy(*[base_app(apps[k], POD_MEMORY, port=None, scale=scale_of(k)) for k in apps]), "deploy")
+    out = {"I": I, "U": U, "D": D, "wake_bound": WAKE_BOUND, "sleep_bound": SLEEP_BOUND, "repeats": [], "cases": []}
+    apps = {k: f"e301-{tag}-{k}" for k in KINDS}
+    sdk(lambda: cl().deploy(*[live_app(apps[k], port=None, scale=scale_of(k)) for k in apps]), "deploy")
     watches = {k: Watch(apps[k]) for k in apps}
     for k in apps:
         seen = watches[k].until(at_zero, 30)
         check(f"new app {k} starts at 0 pods", seen is not None, f"{watches[k].last}")
 
     def quiet(label):
-        push(apps["mixed"], "lag", 1000, "m2")
-        held, n, broke = watches["mixed"].stays(at_zero, QUIET_WINDOW)
-        metrics = sdk(lambda: cl().apps.metrics(apps["mixed"]), "apps.metrics").custom
+        push(apps["mean"], "lag", 1000, "m2")
+        held, n, broke = watches["mean"].stays(at_zero, QUIET_WINDOW)
+        metrics = sdk(lambda: cl().apps.metrics(apps["mean"]), "apps.metrics").custom
         out.setdefault("quiet", []).append({"when": label, "held": held, "polls": n, "seconds": QUIET_WINDOW,
                                             "metrics": metrics, "broke": broke})
         check(f"mean rule alone cannot wake ({label})", held,
@@ -560,21 +635,18 @@ def liveness(tag, smoke, with_probes=True):
     ups = {k: strata(rng, U + I, 5) for k in apps}
     downs = {k: strata(rng, I, 5) for k in apps}
     out["jitter_up"], out["jitter_down"] = ups, downs
-    with concurrent.futures.ThreadPoolExecutor(2) as pool:
+    with concurrent.futures.ThreadPoolExecutor(len(apps)) as pool:
         for r in range(1, repeats + 1):
             futures = [pool.submit(one_repeat, apps[k], k, r, ups[k][r - 1], downs[k][r - 1], watches[k])
                        for k in apps]
             out["repeats"].extend(f.result() for f in futures)
+    silent = usage_of(apps["silent"]).get("custom")
+    out["silent_metrics_at_end"] = silent
+    check("silent: its mean rule never had a sample", silent is not None and "lag" not in silent, f"{silent}")
     quiet("after the last repeat, queue 0")
     out["timelines"] = {k: [{**e, "mono": round(e["mono"] - T0, 2)} for e in w.timeline] for k, w in watches.items()}
     out["polls"] = {k: w.polls for k, w in watches.items()}
 
-    ids = {p: f"e301-{tag}-{p}" for p in probes}
-    if probes:
-        sdk(lambda: cl().deploy(*[base_app(ids[p], POD_MEMORY, port=None, scale=scale_of(p)) for p in probes]),
-            "deploy")
-        with concurrent.futures.ThreadPoolExecutor(len(probes)) as pool:
-            out["probes"] = list(pool.map(lambda p: side_probe(p, ids[p]), probes))
     out["daemon_log"] = autoscale_log(tag)
     out["commits"] = {}
     for k, app_id in apps.items():
@@ -586,8 +658,22 @@ def liveness(tag, smoke, with_probes=True):
               steps == [(0, 3), (3, 0)] * repeats, f"{steps}")
         check(f"{k}: every step to 0 is at least {D:.0f} s after the step to 3 (commit times of the leader)",
               len(gaps) == repeats and all(g >= D - LOG_SLACK for g in gaps), f"{gaps}")
-    for i in list(apps.values()) + list(ids.values()):
+    for i in apps.values():
         cleanup(i)
+    if with_cases:
+        stale, web = f"e301-{tag}-stale", f"e301-{tag}-web"
+        domain = f"{web}.example.com"
+        page = ('trap "exit 0" TERM; mkdir -p /tmp/w; echo ok >/tmp/w/index.html; '
+                'httpd -f -p 8080 -h /tmp/w & wait')
+        sdk(lambda: cl().deploy(
+            live_app(stale, port=None, scale=scale_of("stale")),
+            live_app(web, command=["sh", "-c", page], port=8080, health="/", routes=[Route(domain, https=False)],
+                     scale=scale_of("web"))), "deploy")
+        with concurrent.futures.ThreadPoolExecutor(2) as pool:
+            futures = [pool.submit(case_stale, stale), pool.submit(case_web, web, domain)]
+            out["cases"] = [f.result() for f in futures]
+        cleanup(stale)
+        cleanup(web)
     return out
 
 
@@ -622,7 +708,7 @@ def main():
     ap.add_argument("--only", choices=["tables", "live"])
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--tag", default="c1")
-    ap.add_argument("--no-probes", action="store_true")
+    ap.add_argument("--no-cases", action="store_true")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
     LEADER, _ = find_leader()
@@ -641,7 +727,7 @@ def main():
         if args.only and args.only != part:
             continue
         try:
-            more = {"with_probes": not args.no_probes} if part == "live" else {}
+            more = {"with_cases": not args.no_cases} if part == "live" else {}
             summary[part] = fn(args.tag, args.smoke, **more)
         except Exception:
             faults.append(traceback.format_exc())
