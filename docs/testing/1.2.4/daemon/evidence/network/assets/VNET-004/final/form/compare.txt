@@ -1,0 +1,27 @@
+ok   the three controllers hold the same rows: [3, 3, 3] rows
+ok   state row 0000000000000001 is a machine of the cluster: advertise 172.31.223.11:7400
+ok   `nca machines` gives the same address for 0000000000000001: 172.31.223.11:7400
+ok   state row 0000000000000002 is a machine of the cluster: advertise 172.31.223.12:7400
+ok   `nca machines` gives the same address for 0000000000000002: 172.31.223.12:7400
+ok   state row 0000000000000003 is a machine of the cluster: advertise 172.31.223.13:7400
+ok   `nca machines` gives the same address for 0000000000000003: 172.31.223.13:7400
+ok   one row per machine: ['m1', 'm2', 'm3']
+ok   m1 wg public key is the state's: WvtnwFcO2wJd2412eWXpFzLJTAzvJ8/Ie8+R/MNyXWM=
+ok   m1 peers: wg ['E99sAlRCv/Uupo6FG6+wLMaCdsO9l8RMwzllZVZCRlA=', 'k3Efe9tAyJ2Qzn489ZczSW43ueZBbbB47+vCJJMMdiU='] state ['E99sAlRCv/Uupo6FG6+wLMaCdsO9l8RMwzllZVZCRlA=', 'k3Efe9tAyJ2Qzn489ZczSW43ueZBbbB47+vCJJMMdiU=']
+ok   m1 -> m2 endpoint: wg 172.31.223.12:51820 state 172.31.223.12:51820
+ok   m1 -> m2 allowed ips: wg 100.64.1.0/24 state 100.64.1.0/24
+ok   m1 -> m3 endpoint: wg 172.31.223.13:51820 state 172.31.223.13:51820
+ok   m1 -> m3 allowed ips: wg 100.64.2.0/24 state 100.64.2.0/24
+ok   m2 wg public key is the state's: k3Efe9tAyJ2Qzn489ZczSW43ueZBbbB47+vCJJMMdiU=
+ok   m2 peers: wg ['E99sAlRCv/Uupo6FG6+wLMaCdsO9l8RMwzllZVZCRlA=', 'WvtnwFcO2wJd2412eWXpFzLJTAzvJ8/Ie8+R/MNyXWM='] state ['E99sAlRCv/Uupo6FG6+wLMaCdsO9l8RMwzllZVZCRlA=', 'WvtnwFcO2wJd2412eWXpFzLJTAzvJ8/Ie8+R/MNyXWM=']
+ok   m2 -> m1 endpoint: wg 172.31.223.11:51820 state 172.31.223.11:51820
+ok   m2 -> m1 allowed ips: wg 100.64.0.0/24 state 100.64.0.0/24
+ok   m2 -> m3 endpoint: wg 172.31.223.13:51820 state 172.31.223.13:51820
+ok   m2 -> m3 allowed ips: wg 100.64.2.0/24 state 100.64.2.0/24
+ok   m3 wg public key is the state's: E99sAlRCv/Uupo6FG6+wLMaCdsO9l8RMwzllZVZCRlA=
+ok   m3 peers: wg ['WvtnwFcO2wJd2412eWXpFzLJTAzvJ8/Ie8+R/MNyXWM=', 'k3Efe9tAyJ2Qzn489ZczSW43ueZBbbB47+vCJJMMdiU='] state ['WvtnwFcO2wJd2412eWXpFzLJTAzvJ8/Ie8+R/MNyXWM=', 'k3Efe9tAyJ2Qzn489ZczSW43ueZBbbB47+vCJJMMdiU=']
+ok   m3 -> m1 endpoint: wg 172.31.223.11:51820 state 172.31.223.11:51820
+ok   m3 -> m1 allowed ips: wg 100.64.0.0/24 state 100.64.0.0/24
+ok   m3 -> m2 endpoint: wg 172.31.223.12:51820 state 172.31.223.12:51820
+ok   m3 -> m2 allowed ips: wg 100.64.1.0/24 state 100.64.1.0/24
+EQUAL

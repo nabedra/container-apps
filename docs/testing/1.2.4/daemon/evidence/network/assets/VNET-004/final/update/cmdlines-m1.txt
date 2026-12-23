@@ -1,0 +1,18 @@
+/sbin/init 
+/usr/bin/containerd-shim-runc-v2 -namespace moby -id b9c042c824a9b28e1158b61e8e0949aa9ce9d95df61f5b0a700f249b991aa669 -address /run/containerd/containerd.sock 
+/coredns -conf /etc/nca-upstreams/Corefile 
+/usr/bin/containerd-shim-runc-v2 -namespace moby -id 51831ab1df0353c0d0e5f5951acc9873dbbe3c26c2f02139bcd4ca0d485e4a84 -address /run/containerd/containerd.sock 
+caddy run --resume 
+/usr/bin/containerd-shim-runc-v2 -namespace moby -id c3bc9cb0664c6cc3e5410ce6fe15592b845162936098210f143a534b1c784ab5 -address /run/containerd/containerd.sock 
+nc -lk -p 8080 -e cat 
+sh -c (i=0; while :; do i=$((i+1)); echo $i; sleep 0.2; done) | nc 100.64.1.2 8080 | while read -r n; do read -r up idle </proc/uptime; echo "$n $up"; done >/tmp/conn.log 
+sh -c (i=0; while :; do i=$((i+1)); echo $i; sleep 0.2; done) | nc 100.64.1.2 8080 | while read -r n; do read -r up idle </proc/uptime; echo "$n $up"; done >/tmp/conn.log 
+nc 100.64.1.2 8080 
+sh -c (i=0; while :; do i=$((i+1)); echo $i; sleep 0.2; done) | nc 100.64.1.2 8080 | while read -r n; do read -r up idle </proc/uptime; echo "$n $up"; done >/tmp/conn.log 
+/usr/sbin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock 
+/usr/local/bin/nca daemon 
+/usr/lib/systemd/systemd-journald 
+sh -c for f in /proc/[0-9]*/cmdline; do tr "\0" " " <"$f" 2>/dev/null; echo; done 
+/usr/bin/dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only 
+/usr/lib/systemd/systemd-logind 
+/usr/bin/containerd 

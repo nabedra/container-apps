@@ -1,0 +1,4 @@
+cluster         m1 (id 3add25fa-983d-4ed0-a1de-4aa244743406)
+machine         0000000000000001 at 172.31.223.11:7400
+ca fingerprint  b96a05ef8eeaae139eb7fb61c1bbccf38dd2b0fc768c5e0c1d8e3240c6b7db52
+api key         <api key>

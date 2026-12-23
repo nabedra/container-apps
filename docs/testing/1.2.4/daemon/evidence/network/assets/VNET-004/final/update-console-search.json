@@ -1,0 +1,20 @@
+{
+ "keys_searched": 16,
+ "overlay_keys": [
+  "m1",
+  "m2",
+  "m3"
+ ],
+ "overlay_keys_in_capture": [
+  "m1",
+  "m2",
+  "m3"
+ ],
+ "probe_runs_of_wg_set": 6,
+ "probe_keys_captured": 6,
+ "captured_private_keys": 15,
+ "search_finds_each_key_where_it_is": true,
+ "files_searched": 2,
+ "bytes_searched": 17341,
+ "hits": {}
+}
