@@ -274,15 +274,16 @@ fn ensure_child_directory(path: &Path) -> Result<()> {
 }
 
 /// Removes the volume directories that outlived what owns them: an ephemeral directory once
-/// its allocation is no longer in the view, and a `local` persistent volume's data once the
-/// volume left committed state (see [`collect_persistent`]).
+/// its allocation is no longer in the view and has no container here (the view cached before
+/// a full disk may be older than a container that runs), and a `local` persistent volume's
+/// data once the volume left committed state (see [`collect_persistent`]).
 pub fn collect(
     cfg: &crate::NodeConfig,
     view: &View,
     observed: &[ContainerStatus],
     seen: &mut BTreeSet<String>,
 ) -> crate::Result<()> {
-    collect_ephemeral(cfg, view);
+    collect_ephemeral(cfg, view, observed);
     collect_persistent(cfg, view, observed, seen);
     sweep_mounts(cfg, view, observed);
     Ok(())
@@ -962,8 +963,9 @@ fn sweep_mounts(cfg: &crate::NodeConfig, view: &View, observed: &[ContainerStatu
     }
 }
 
-fn collect_ephemeral(cfg: &crate::NodeConfig, view: &View) {
+fn collect_ephemeral(cfg: &crate::NodeConfig, view: &View, observed: &[ContainerStatus]) {
     let root = ephemeral_root(cfg);
+    let held: Vec<AllocKey> = observed.iter().filter_map(AllocKey::of_container).collect();
     let Ok(apps) = std::fs::read_dir(&root) else {
         return;
     };
@@ -981,6 +983,9 @@ fn collect_ephemeral(cfg: &crate::NodeConfig, view: &View) {
                 i.app == app_name
                     && (ephemeral_dir(i, a.record.generation, a.record.allocated_at) == dir
                         || format!("{}-{}", i.pod, i.ordinal) == dir)
+            }) || held.iter().any(|k| {
+                k.instance.app == app_name
+                    && ephemeral_dir(&k.instance, k.generation, k.allocated_at) == dir
             });
             if !listed {
                 if let Err(e) = std::fs::remove_dir_all(inst.path()) {

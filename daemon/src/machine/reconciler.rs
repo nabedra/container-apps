@@ -272,7 +272,7 @@ fn is_stateful(alloc: &ViewAllocation) -> bool {
     alloc.volumes.iter().any(Volume::is_persistent)
 }
 
-/// `boot_confirmed`: a voter confirmed the view since boot; stateful instances start only then.
+/// `boot_confirmed`: a voter confirmed this `view` since boot; stateful instances start only then.
 pub fn plan(
     view: &View,
     observed: &[ContainerStatus],
@@ -1866,8 +1866,10 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
         }
         let mut again = false;
         let mut attempts = BTreeSet::new();
-        // NoStopWithoutCommit: without a view nothing is removed or started.
-        if let Some(view) = ctx.view.current() {
+        // NoStopWithoutCommit: without a view nothing is removed or started. Whether a voter
+        // confirmed the view belongs to the view of this pass: a voter's answer that arrives
+        // during the pass says nothing about the older view the pass plans from.
+        if let Some((view, confirmed)) = ctx.view.current_confirmed() {
             pulls.retain_current(&view);
             while let Some(outcome) = pulls.workers.try_join_next_with_id() {
                 pulls.complete(&ctx, &mut memory, outcome);
@@ -1941,7 +1943,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
                             ctx.cfg.machine_reconcile_interval,
                         ))
                         .min();
-                    let actions = plan(&view, &observed, &memory, ctx.view.confirmed(), now);
+                    let actions = plan(&view, &observed, &memory, confirmed, now);
                     again = execute(
                         &ctx,
                         &mut memory,
