@@ -1,0 +1,15 @@
+Checking patch daemon/src/api/v2/mod.rs...
+Checking patch daemon/src/link/request.rs...
+Hunk #1 succeeded at 200 (offset 2 lines).
+Applied patch daemon/src/api/v2/mod.rs cleanly.
+Applied patch daemon/src/link/request.rs cleanly.
+ daemon/src/api/v2/mod.rs   | 8 +++++++-
+ daemon/src/link/request.rs | 3 +--
+ 2 files changed, 8 insertions(+), 3 deletions(-)
+FAST=1: thin LTO, 16 codegen units (not the shipping profile)
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+   Compiling nabedra-container-apps v1.2.5 (/home/dev/nca127/mut/daemon)
+    Finished `release` profile [optimized] target(s) in 3m 55s
+3aa414d13f6e8da79156599d445dea42b2b50bb35b68955350ff6a88846da865  /home/dev/nca127/rel/f-l3/nca-control
+nca 1.2.5 (admin API v3)
+exit 0

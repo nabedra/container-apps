@@ -1,0 +1,5 @@
+ID                 URL                         SCOPE           STATE      LAST ANSWER
+link_4c27b6022e09  https://platform.test/link  infrastructure  connected  2026-12-23T12:09:35Z
+link_5a1e057ec27e  https://platform.test/link  admin           connected  2026-12-23T12:09:44Z
+link_b4f4704a781a  https://platform.test/link  read            connected  2026-12-23T12:09:33Z
+link_dbd1199e0f55  https://platform.test/link  deploy          connected  2026-12-23T12:09:34Z

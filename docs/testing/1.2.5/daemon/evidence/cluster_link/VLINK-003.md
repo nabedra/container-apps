@@ -72,3 +72,84 @@ run again.
     bash -l docs/testing/1.2.5/daemon/helpers/VLINK-003/run.sh control <output>
 
 Raw results: [assets/VLINK-003](assets/VLINK-003) (the control under `control/`).
+
+## On the commit that ships
+
+Run on 2026-12-23. A check of a new commit; it used no attempt of the record.
+
+| | |
+|---|---|
+| Product | F, `release/1.2.5` at `982a4fc9` (`git diff --stat 982a4fc9 HEAD -- daemon sdk scripts aws-handler` empty) |
+| Binary | `~/nca127/rel/nca-125-6b8e39dc`, SHA-256 `93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd`, `nca 1.2.5 (admin API v3)` |
+| Control | `982a4fc9` with the committed [control.patch](../../helpers/VLINK-003/control.patch) (it applies, one hunk 2 lines further down), built with `FAST=1`, SHA-256 `3aa414d13f6e8da79156599d445dea42b2b50bb35b68955350ff6a88846da865` |
+| Expectations | [final/EXPECTED.md](../../helpers/VLINK-003/final/EXPECTED.md), committed in `a2968192` before the run |
+| Full check | 11:52:30Z to 12:10:42Z, 1-minute load 1.10 at the start and 5.81 at the end; the refused writes 11:58:36 (10.95) to 12:02:20 (9.87) |
+| Control | 12:10:42Z to 12:13:17Z, load 5.26 at the start and 6.68 at the end |
+| Raw results | [assets/VLINK-003/final](assets/VLINK-003/final) |
+
+### What is different from the committed check
+
+`check.py` is not edited. [final/run.sh](../../helpers/VLINK-003/final/run.sh) is `run.sh` one directory
+deeper; it starts [final/wrapper.py](../../helpers/VLINK-003/final/wrapper.py) and records the pods'
+CPU limit and throttling. The wrapper sends one request once more, at once, when its window held
+nothing but `machine.idle`, the fault of the check that the first run met. That happened once. Both
+observations are kept.
+
+### Texts that do not hold together
+
+As in the first check (R2, R3, R4 above), observed the same way. `READINGS.md`: a `follow` through a link
+answers `400`; and for (2), the first check's one moved cursor (a `machine.idle` written on a timer) was
+counted as the check's own fault. No reading names the `usage.delivery_failing` event seen in (3) below;
+that one is open.
+
+### Tester's reading
+
+| Sentence of `pass_criteria` | Observed on F |
+|---|---|
+| Cluster and website of VLINK-001, five links, one of each scope | True. `nca setup TOKEN` exit 0 five times, each printed its scope; all five `connected`. A worker was added to the three controllers |
+| (1) Statuses equal, except the routes outside every link (`403` through all five) and streams | True, with the same counts as the first check. 106 rows, 510 row and scope pairs, 88 of 88 router method and route pairs but the empty secret name. 390 compared pairs: 0 unequal statuses, 0 unequal error codes (200: 137, 201: 2, 201 then 200: 2, 202: 3, 403: 242, 404: 4). Outside every link 100 of 100 `403`. Streams (15): direct `200` 6 and `403` 9, link `400` all. Join (5): direct `410`, link `403` |
+| (1) The table of results is kept | True: [table.csv](assets/VLINK-003/final/table.csv) |
+| (2) Revision and last event cursor the same before and after every refused write | Unchanged for 201 of the 202 refused writes through links and all 192 refused direct ones. **For one, as measured, the cursor moved**: `DELETE /v3/machine-scale` through the `read` link, revision 18 and 18, cursor 97 then 98. The event is `machine.idle` of the worker, stamped 12:01:08.709Z, 1.45 s before the website gave the cluster that request (12:01:10.159Z). Sent once more: unchanged (cursor 98 and 98) |
+| (3) The website answers a call of the `read` link with scope `admin` in it | True: one call answered so; the link's scope stayed `read` |
+| (3) Deploy with the admin key, with forged identity headers, and to `/v3/local/backup` in every written form: none `2xx` | True: 15 requests, `403 forbidden` 6 (five forms of `/v3/deploy`, and `/v3/local/backup` as written), `404 not_found` 9 |
+| (3) None changes the cluster | Revision unchanged for 15 of 15, inventory unchanged, app `forged` does not exist (`GET` `404`), no `backup.taken` during (3). Cursor unchanged for 14 of 15. **For one, as measured, it moved** (98 to 99): the `404` to `POST /v3/apps/../local/backup`. The event is `usage.delivery_failing`, stamped 12:02:33.252Z, 1.05 s before the website gave the cluster that request (12:02:34.306Z). Not sent again (the repeat fixed beforehand names `machine.idle` only) |
+| (4) `actor="link/<id>"` for a secret set through the `admin` link | True: `secret.set secret/sec-admin-link` |
+| (4) and for each distinct refused route | True: 329 pairs of link and method with route answered `403`, 0 without a `request.refused` line |
+| (4) and a line for each of the five links added | True: five `link.added` lines, `actor="local"` |
+| Negative control accepts the deploy in (3) and fails | True. The admin key in `Authorization` through the `read` link: `200`, revision 1 to 2, `app.created`; `GET /v3/apps/forged` then `200`. Forged identity headers without a key still got `403` |
+
+### The two timer events
+
+- `machine.idle`: the worker was idle from 11:56:05Z, and the leader writes the event after 5 minutes
+  (`daemon/src/lib.rs:528`).
+- `usage.delivery_failing`: the check declares a usage webhook at `https://platform.test/usage`, which
+  the test website answers `404`. The batch had failed since 11:57:32.993Z, and the leader announces that
+  after 5 minutes (`daemon/src/lib.rs:535`, `daemon/src/usage/deliver.rs:222`): the stamp is 300.26 s
+  later. The first check had the same event, outside every measured window.
+
+### Also seen
+
+- The website self-test before the full run printed `92 ok, 2 BAD` (`hold: a queued request ends the
+  hold`, `two calls at once are counted`), before the control `94 ok, 0 BAD`, and run alone afterwards
+  `92 ok, 2 BAD` ([selftest-alone.txt](assets/VLINK-003/final/selftest-alone.txt)). Both are about the
+  website that holds calls; this check uses the one that answers at once. A fault of the fixture, whose
+  README expects `0 BAD`; the cause was not looked into further.
+- No answer was `5xx`. No change of leader (term 2 throughout). The leader logged twice that a quorum
+  acknowledged it again, after 7.1 s (11:55:50Z, while the cluster formed) and 2.5 s (11:59:55Z).
+- 34 further requests of (3) beyond the record: `404` 27, `403` 6, `409` 1; none `2xx`, none moved the marks.
+- During the allowed writes (12:09Z) the leader logged `webhook delivery pass failed ... conflict: cluster
+  webhook skip range changed` for the check's webhook six times (`daemon/src/state/webhook.rs:467`). Not
+  part of this record, not looked into.
+- Pods of the test apps are capped at 0.05 of a core and were throttled
+  ([pod-cpu.txt](assets/VLINK-003/final/pod-cpu.txt)); no request to an app is part of this record.
+
+### Not covered
+
+As in the first check: streams only by the status of the refusal; allowed requests by status and error
+code, not by body or effect; not every single refusal has its own audit line; one run.
+
+### Run it again
+
+    bash -l docs/testing/1.2.5/daemon/helpers/VLINK-003/final/run.sh full ~/nca127/rel/nca-125-6b8e39dc
+    FAST=1 ~/nca127/bin/build 982a4fc9 <output> docs/testing/1.2.5/daemon/helpers/VLINK-003/control.patch
+    bash -l docs/testing/1.2.5/daemon/helpers/VLINK-003/final/run.sh control <output>
