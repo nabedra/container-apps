@@ -1,0 +1,127 @@
+{
+ "part": "shrink",
+ "args": [],
+ "seconds": 382.5,
+ "totals": {
+  "samples": 38,
+  "unstable": 0,
+  "single_reads": 684,
+  "releasing_samples": 0,
+  "pods_released": 2,
+  "with_external": 0,
+  "with_shared": 0,
+  "with_unsized": 0,
+  "with_local": 38,
+  "with_ephemeral": 38,
+  "with_run_pod": 0,
+  "with_responder_pod": 0,
+  "negative": 108,
+  "surge": 0,
+  "settle_timeouts": 0,
+  "op_errors": 0
+ },
+ "pod_states_seen": {
+  "ready": 304
+ },
+ "volume_states_seen": {
+  "available": 303
+ },
+ "violation_kinds": {},
+ "violations": [],
+ "results": [
+  {
+   "id": "shrink-filled",
+   "ok": true,
+   "detail": "8 pods on m3: capacity (2000, 3221225472, 107374182400) allocatable (1750, 2523293287, 96636764160) allocated (800, 1107296256, 60129542144) available (950, 1415997031, 36507222016)",
+   "t": 1797995068.8596263,
+   "load": "3.90 7.60 8.55"
+  },
+  {
+   "id": "shrink-capacity",
+   "ok": true,
+   "detail": "capacity after the restart: (2000, 1610612736, 53687091200) (half: 1610612736, 53687091200)",
+   "t": 1797995076.4834595,
+   "load": "3.70 7.43 8.48"
+  },
+  {
+   "id": "shrink-negative",
+   "ok": true,
+   "detail": "m3 available (950, -114085068, -11811160064); allocatable (1750, 993211188, 48318382080) - allocated (800, 1107296256, 60129542144) = (950, -114085068, -11811160064)",
+   "t": 1797995076.483546,
+   "load": "3.70 7.43 8.48"
+  },
+  {
+   "id": "shrink-cluster",
+   "ok": true,
+   "detail": "cluster available (6100, 7422240361, 278099132416) = allocatable (6900, 8529536617, 338228674560) - allocated (800, 1107296256, 60129542144)",
+   "t": 1797995076.4835696,
+   "load": "3.70 7.43 8.48"
+  },
+  {
+   "id": "shrink-unchanged",
+   "ok": true,
+   "detail": "8 containers, 302.6 s after the restart: same ids, start times and restart counts in 34 listings (0 differed); Docker create/start/die/stop/kill/restart/destroy/oom events: 0",
+   "t": 1797995387.0203528,
+   "load": "10.77 7.88 8.17"
+  },
+  {
+   "id": "shrink-watch-negative",
+   "ok": true,
+   "detail": "34 stable readings over 302.6 s: memory and disk available negative and = allocatable - allocated in all but 0",
+   "t": 1797995387.0204465,
+   "load": "10.77 7.88 8.17"
+  },
+  {
+   "id": "shrink-pending",
+   "ok": true,
+   "detail": "both new pods pinned to m3: with disk [(None, 'pending', 'no machine has room: needs 0.05 CPU, 32Mi memory, 2Gi disk')], without [(None, 'pending', 'no machine has room: needs 0.05 CPU, 16Mi memory, 0 disk')]",
+   "t": 1797995387.0204847,
+   "load": "10.77 7.88 8.17"
+  },
+  {
+   "id": "memory-fits-figures",
+   "ok": true,
+   "detail": "one 200 MiB pod removed: m3 available (1000, 78852916, -11811160064)",
+   "t": 1797995433.8302498,
+   "load": "12.23 8.67 8.43"
+  },
+  {
+   "id": "memory-fits-disk-pod",
+   "ok": true,
+   "detail": "the new pod with a 2 GiB volume stays pending while disk is negative: [(None, 'pending', 'no machine has room: needs 0.05 CPU, 32Mi memory, 2Gi disk')]",
+   "t": 1797995433.830418,
+   "load": "12.23 8.67 8.43"
+  },
+  {
+   "id": "no-new-pods-while-negative",
+   "ok": false,
+   "detail": "the new pod without disk while m3 available is (1000, 78852916, -11811160064): [('m3', 'ready', None)]",
+   "t": 1797995433.8304777,
+   "load": "12.23 8.67 8.43"
+  },
+  {
+   "id": "placed-after-removal",
+   "ok": true,
+   "detail": "2 pods removed (one of 200 MiB, one with 14 GiB of disk): new pod [('m3', 'ready', None)] after 5.3 s; m3 allocatable (1750, 993211188, 48318382080) allocated (700, 880803840, 47244640256) available (1050, 112407348, 1073741824)",
+   "t": 1797995439.4645903,
+   "load": "12.45 8.77 8.46"
+  },
+  {
+   "id": "kept-containers",
+   "ok": true,
+   "detail": "the six filler pods that stayed keep their containers",
+   "t": 1797995446.2700002,
+   "load": "13.86 9.21 8.61"
+  },
+  {
+   "id": "no-violations",
+   "ok": true,
+   "detail": "0 violations {}",
+   "t": 1797995446.2714481,
+   "load": "13.86 9.21 8.61"
+  }
+ ],
+ "retries": [],
+ "per_seed": [],
+ "handler": null
+}
