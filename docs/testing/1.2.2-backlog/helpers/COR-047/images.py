@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
-"""COR-047: three images in the fixture registry of the cluster, one repository ``live/c47r2``.
+"""COR-047: four images in the fixture registry of the cluster, one repository (``live/c47r3``, or COR047_REPO).
 
-  ``c47r2:amd``    an image whose config says ``linux/amd64`` (busybox plus one layer, built here).
-  ``c47r2:arm``    the same layers, the config rewritten to ``linux/arm64`` (variant v8): an image "for arm64 only".
-                 No arm64 machine needs to exist, because the pod must never start; the registry manifest is what the
-                 daemon reads.
-  ``c47r2:multi``  a manifest list with two entries: the ``amd`` manifest as ``linux/amd64`` and the ``arm`` manifest as
-                 ``linux/arm64/v8``.
+  ``amd``    busybox plus one layer, config ``linux/amd64``, written as a single OCI image manifest.
+  ``arm``    the same layers, config ``linux/arm64`` (variant v8), a single OCI image manifest: an image "for arm64
+             only" whose platform Docker does not name (the case that failed).
+  ``arms2``  the same layers, another arm64 config (so another digest), a single Docker schema 2 manifest.
+  ``multi``  an OCI image index of the ``amd`` manifest as ``linux/amd64`` and the ``arm`` manifest as ``linux/arm64/v8``.
+
+No arm64 machine needs to exist, because an arm64-only pod must never start; the manifest and the config are what the
+daemon reads. The layers hold amd64 files, so a build that ignores the architecture can run them.
 
 Usage: images.py OUT_JSON      (LIVE_PREFIX names the cluster, whose registry container must run)
-Prints one line per fact; writes the digests and the platforms read back from the registry to OUT_JSON.
+Prints one line per fact; writes the digests, media types and platforms read back from the registry to OUT_JSON.
 Standard library and the ``docker`` command only. Nothing is pulled from outside: the base is the busybox image the
-fixture already holds.
+fixture already holds. Only the WSL (or runner) host's Docker and the registry are used: no machine of the cluster
+and no call of the cluster is involved.
 """
 import hashlib
 import json
@@ -22,7 +25,7 @@ import urllib.error
 import urllib.request
 
 PREFIX = os.environ.get("LIVE_PREFIX", "nca-bl")
-REPO = "live/c47r2"
+REPO = os.environ.get("COR047_REPO", "live/c47r3")
 ACCEPT = ", ".join([
     "application/vnd.docker.distribution.manifest.v2+json",
     "application/vnd.docker.distribution.manifest.list.v2+json",
@@ -73,60 +76,90 @@ def put_manifest(base, ref, data, media_type):
     return headers.get("Docker-Content-Digest", digest_of(data))
 
 
+OCI = {"manifest": OCI_MANIFEST, "config": "application/vnd.oci.image.config.v1+json",
+       "layer": "application/vnd.oci.image.layer.v1.tar+gzip"}
+S2 = {"manifest": DOCKER_MANIFEST, "config": "application/vnd.docker.container.image.v1+json",
+      "layer": "application/vnd.docker.image.rootfs.diff.tar.gzip"}
+
+
+def write_image(base, tag, layers, config, fmt):
+    """Put ``config`` (a dict) and a single manifest of ``layers`` in the media types ``fmt`` under ``tag``."""
+    raw_config = json.dumps(config, separators=(",", ":")).encode()
+    manifest = {"schemaVersion": 2, "mediaType": fmt["manifest"],
+                "config": {"mediaType": fmt["config"], "size": len(raw_config), "digest": put_blob(base, raw_config)},
+                "layers": [{"mediaType": fmt["layer"], "size": x["size"], "digest": x["digest"]} for x in layers]}
+    raw = json.dumps(manifest, separators=(",", ":")).encode()
+    put_manifest(base, tag, raw, fmt["manifest"])
+    return raw
+
+
+def read_back(base, tag):
+    raw, ct, dig = get_manifest(base, tag)
+    doc = json.loads(raw)
+    if doc.get("manifests"):
+        plats = sorted(f"{m['platform']['os']}/{m['platform']['architecture']}" for m in doc["manifests"])
+    else:
+        _, _, cfg = http("GET", f"{base}/v2/{REPO}/blobs/{doc['config']['digest']}")
+        c = json.loads(cfg)
+        plats = [f"{c['os']}/{c['architecture']}"]
+    return {"digest": dig, "content_type": ct, "platforms": plats}
+
+
+def build(port):
+    """Build and push the base amd64 image; return (layers, config) of its linux/amd64 manifest."""
+    base = f"http://{port}"
+    local = f"{port}/{REPO}:base"
+    sh("docker", "build", "-q", "-t", local, "-",
+       input=f'FROM busybox:stable\nRUN echo "COR-047 {REPO} amd64 layer" > /c47-layer\n')
+    sh("docker", "push", local)
+    data, _, _ = get_manifest(base, "base")
+    top = json.loads(data)
+    if top.get("manifests"):
+        entry = next(m for m in top["manifests"] if m.get("platform", {}).get("architecture") == "amd64"
+                     and m.get("platform", {}).get("os") == "linux")
+        data, _, _ = get_manifest(base, entry["digest"])
+        top = json.loads(data)
+    _, _, config_raw = http("GET", f"{base}/v2/{REPO}/blobs/{top['config']['digest']}")
+    config = json.loads(config_raw)
+    assert config["architecture"] == "amd64", config["architecture"]
+    assert all(x["mediaType"].endswith(("tar+gzip", "tar.gzip")) for x in top["layers"]), top["layers"]
+    sh("docker", "image", "rm", local)
+    return top["layers"], config
+
+
+def arm_config(config, label=None):
+    c = json.loads(json.dumps(config))
+    c["architecture"] = "arm64"
+    c["variant"] = "v8"
+    if label:
+        c.setdefault("config", {})["Labels"] = {"c47": label}
+    return c
+
+
 def main():
     out = sys.argv[1]
     port = sh("docker", "port", f"{PREFIX}-registry", "5000/tcp").split()[0]
     base = f"http://{port}"
-    local = f"{port}/{REPO}:amd"
-    sh("docker", "build", "-q", "-t", local, "-",
-       input='FROM busybox:stable\nRUN echo "COR-047 second attempt amd64 layer" > /c47-layer\n')
-    sh("docker", "push", local)
-    data, ctype, d_top = get_manifest(base, "amd")
-    top = json.loads(data)
-    if top.get("manifests"):  # an index (attestations or platforms): take the linux/amd64 image manifest
-        entry = next(m for m in top["manifests"] if m.get("platform", {}).get("architecture") == "amd64"
-                     and m.get("platform", {}).get("os") == "linux")
-        data, ctype, _ = get_manifest(base, entry["digest"])
-        top = json.loads(data)
-        # make the plain tag point at that single manifest, so that ``amd`` is one image for one platform
-        put_manifest(base, "amd", data, top.get("mediaType") or ctype)
-    d_amd = digest_of(data)
-    media = top.get("mediaType") or ctype
-    config_digest = top["config"]["digest"]
-    _, _, config_raw = http("GET", f"{base}/v2/{REPO}/blobs/{config_digest}")
-    config = json.loads(config_raw)
-    assert config["architecture"] == "amd64", config["architecture"]
-    config["architecture"] = "arm64"
-    config["variant"] = "v8"
-    new_config = json.dumps(config, separators=(",", ":")).encode()
-    new_config_digest = put_blob(base, new_config)
-    arm = json.loads(data)
-    arm["config"] = {"mediaType": top["config"]["mediaType"], "size": len(new_config), "digest": new_config_digest}
-    arm_raw = json.dumps(arm, separators=(",", ":")).encode()
-    d_arm = put_manifest(base, "arm", arm_raw, media)
-    list_media = OCI_INDEX if media == OCI_MANIFEST else DOCKER_LIST
-    multi = {"schemaVersion": 2, "mediaType": list_media, "manifests": [
-        {"mediaType": media, "size": len(data), "digest": d_amd, "platform": {"architecture": "amd64", "os": "linux"}},
-        {"mediaType": media, "size": len(arm_raw), "digest": d_arm, "platform": {"architecture": "arm64", "os": "linux", "variant": "v8"}},
+    layers, config = build(port)
+    amd_raw = write_image(base, "amd", layers, config, OCI)
+    arm_raw = write_image(base, "arm", layers, arm_config(config), OCI)
+    s2_raw = write_image(base, "arms2", layers, arm_config(config, "schema2"), S2)
+    multi = {"schemaVersion": 2, "mediaType": OCI_INDEX, "manifests": [
+        {"mediaType": OCI_MANIFEST, "size": len(amd_raw), "digest": digest_of(amd_raw),
+         "platform": {"architecture": "amd64", "os": "linux"}},
+        {"mediaType": OCI_MANIFEST, "size": len(arm_raw), "digest": digest_of(arm_raw),
+         "platform": {"architecture": "arm64", "os": "linux", "variant": "v8"}},
     ]}
     multi_raw = json.dumps(multi, separators=(",", ":")).encode()
-    d_multi = put_manifest(base, "multi", multi_raw, list_media)
-    # read back what the registry holds
+    put_manifest(base, "multi", multi_raw, OCI_INDEX)
     seen = {}
-    for tag in ("amd", "arm", "multi"):
-        raw, ct, dig = get_manifest(base, tag)
-        doc = json.loads(raw)
-        if doc.get("manifests"):
-            plats = sorted(f"{m['platform']['os']}/{m['platform']['architecture']}" for m in doc["manifests"])
-        else:
-            _, _, cfg = http("GET", f"{base}/v2/{REPO}/blobs/{doc['config']['digest']}")
-            c = json.loads(cfg)
-            plats = [f"{c['os']}/{c['architecture']}"]
-        seen[tag] = {"digest": dig, "content_type": ct, "platforms": plats}
-        print(f"c47r2:{tag} {dig} {ct} {plats}", flush=True)
-    sh("docker", "image", "rm", local)
+    for tag in ("amd", "arm", "arms2", "multi"):
+        seen[tag] = read_back(base, tag)
+        print(f"{REPO}:{tag} {seen[tag]['digest']} {seen[tag]['content_type']} {seen[tag]['platforms']}", flush=True)
     with open(out, "w") as f:
-        json.dump({"registry_port": port, "images": seen, "amd_manifest": d_amd, "arm_manifest": d_arm, "multi": d_multi}, f, indent=1)
+        json.dump({"registry_port": port, "repository": REPO, "images": seen, "amd_manifest": digest_of(amd_raw),
+                   "arm_manifest": digest_of(arm_raw), "arms2_manifest": digest_of(s2_raw),
+                   "multi": digest_of(multi_raw)}, f, indent=1)
 
 
 if __name__ == "__main__":
