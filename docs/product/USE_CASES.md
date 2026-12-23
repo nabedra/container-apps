@@ -29,7 +29,7 @@ I run my own apps on Linux machines I control.
 
 I use NCA to host apps for many customers.
 
-- 🟡 I can link a private cluster to my platform and control it from there. *Built in 1.2.5: one token and one command link the cluster, and nothing has to reach it from outside. Five of the seven checks pass. In the other two, each machine tried one address besides the platform's when it started, and 12 of 2,786 requests to an app timed out on a busy laptop.* [VLINK-001], [VLINK-002], [VLINK-003], [VLINK-004], [VLINK-005], [VLINK-006], [VLINK-007]
+- 🟡 I can link a private cluster to my platform and control it from there. *Built in 1.2.5: one token and one command link the cluster, and nothing has to reach it from outside. Six of the seven checks pass. In the seventh, 12 of 2,786 requests to an app timed out on a busy laptop; run again on another machine, none of 2,872 did.* [VLINK-001], [VLINK-002], [VLINK-003], [VLINK-004], [VLINK-005], [VLINK-006], [VLINK-007]
 - 🟢 I decide which apps can reach each other, even when they share a machine. [VNET-001 of 1.2.0][VNET-001]
 - 🟢 I can cap CPU, memory and pod count per customer across all their apps. [VQUO-001]
 - 🟢 I can bill each customer from signed usage reports. A report sent twice has the same ID, so I never charge twice. [VUSE-001], [VUSE-002]
