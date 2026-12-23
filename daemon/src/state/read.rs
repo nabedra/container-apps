@@ -1394,6 +1394,13 @@ impl StateReader {
         self.read(super::usage::report_seqs)
     }
 
+    /// The machines with a committed stop that no committed report of theirs carries yet.
+    pub(crate) fn usage_machines_with_stops(
+        &self,
+    ) -> Result<std::collections::BTreeSet<MachineId>> {
+        self.read(super::usage::machines_with_stops)
+    }
+
     /// Whether a `RecordUsage` without reports has work (volumes, removed machines).
     pub fn usage_leader_work(&self) -> Result<bool> {
         self.read(super::usage::leader_work)
