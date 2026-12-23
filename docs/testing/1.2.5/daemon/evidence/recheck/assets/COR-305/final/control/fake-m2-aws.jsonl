@@ -1,0 +1,8 @@
+{"t": 1798034018.235, "flavour": "aws", "client": "169.254.100.1", "method": "GET", "path": "/latest/meta-data/instance-id", "status": 401, "user_agent": "nca/1.2.5", "token": "none"}
+{"t": 1798034018.236, "flavour": "aws", "client": "169.254.100.1", "method": "GET", "path": "/computeMetadata/v1/instance/id", "status": 404, "user_agent": "nca/1.2.5", "token": "none"}
+{"t": 1798034018.238, "flavour": "aws", "client": "169.254.100.1", "method": "GET", "path": "/metadata/instance/compute?api-version=2021-02-01", "status": 404, "user_agent": "nca/1.2.5", "token": "none"}
+{"t": 1798034018.239, "flavour": "aws", "client": "169.254.100.1", "method": "GET", "path": "/hetzner/v1/metadata/instance-id", "status": 404, "user_agent": "nca/1.2.5", "token": "none"}
+{"t": 1798034018.568, "flavour": "aws", "client": "169.254.100.1", "method": "GET", "path": "/latest/meta-data/instance-id", "status": 401, "user_agent": "nca/1.2.5", "token": "none"}
+{"t": 1798034018.569, "flavour": "aws", "client": "169.254.100.1", "method": "GET", "path": "/computeMetadata/v1/instance/id", "status": 404, "user_agent": "nca/1.2.5", "token": "none"}
+{"t": 1798034018.57, "flavour": "aws", "client": "169.254.100.1", "method": "GET", "path": "/metadata/instance/compute?api-version=2021-02-01", "status": 404, "user_agent": "nca/1.2.5", "token": "none"}
+{"t": 1798034018.571, "flavour": "aws", "client": "169.254.100.1", "method": "GET", "path": "/hetzner/v1/metadata/instance-id", "status": 404, "user_agent": "nca/1.2.5", "token": "none"}

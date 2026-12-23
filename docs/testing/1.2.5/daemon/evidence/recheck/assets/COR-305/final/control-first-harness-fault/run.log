@@ -1,0 +1,47 @@
+C: 40 GB free
+clusters up: 2;  13:14:21 up 3 days, 13:57,  2 users,  load average: 20.27, 19.88, 14.51
+ce4125be02cc80d69e56afc5d7c11e2ade87e6effc3dad3e300f6a3341419931  /home/dev/nca127/rel/o9/nca-v1only
+ce4125be02cc80d69e56afc5d7c11e2ade87e6effc3dad3e300f6a3341419931  /home/dev/nca127/live-nca-o9/nca
+    3s networks nca-o9-net (172.31.170.0/24) and nca-o9-out (198.18.170.0/24), firewall, website
+   11s client and registry
+   22s machine m1
+   55s machine m2
+   80s machine m3
+  110s machine m4
+  124s machine m5
+m1: fake hetzner listening at 169.254.169.254:80
+m2: fake aws listening at 169.254.169.254:80
+m3: fake gcp listening at 169.254.169.254:80
+m4: fake azure listening at 169.254.169.254:80
+13:17:15 start mode=control; 13:17:15 up 3 days, 14:00,  2 users,  load average: 15.70, 19.15, 15.26
+13:17:15 firmware: {'m1': 'no /sys/class/dmi/id', 'm2': 'no /sys/class/dmi/id', 'm3': 'no /sys/class/dmi/id', 'm4': 'no /sys/class/dmi/id', 'm5': 'no /sys/class/dmi/id'}
+13:17:15 nca setup on m1; 13:17:15 up 3 days, 14:00,  2 users,  load average: 15.70, 19.15, 15.26
+13:17:23 nca setup on m1: exit 0 after 7.56 s (load 17.08); output:
+cluster         m1 (id 5eeac2c6-06bb-45fb-be10-8c0473d2c731)
+machine         0000000000000001 at 172.31.170.11:7400
+ca fingerprint  a583c82e55f349a390271ea80843a1eeff767079a98723777139d3c523afe622
+api key         <admin key>
+
+13:17:23 invite with labels capacity_type=spot: token id 1f7db9373959, uses_left 2
+13:17:26 join m2: rc=0 3112 ms; 13:17:23 up 3 days, 14:00,  2 users,  load average: 17.08, 19.38, 15.36
+13:17:30 join m3: rc=0 3399 ms; 13:17:26 up 3 days, 14:00,  2 users,  load average: 17.16, 19.35, 15.37
+13:17:34 join m4: rc=0 3809 ms; 13:17:30 up 3 days, 14:00,  2 users,  load average: 16.74, 19.23, 15.35
+13:17:39 m5 before its join, curl to the address: curl: (28) Connection timed out after 5002 milliseconds
+status=000 seconds=5.002839 curl_exit=28
+13:47:39 load below 8 before m5's join: False; 13:47:39 up 3 days, 14:31,  2 users,  load average: 15.67, 18.30, 18.64
+13:47:41 join m5: rc=1 1913 ms; 13:47:39 up 3 days, 14:31,  2 users,  load average: 15.67, 18.30, 18.64
+13:49:43 not all machines active after 120 s: [["172.31.170.11:7400", "active"], ["172.31.170.12:7400", "active"], ["172.31.170.13:7400", "active"], ["172.31.170.14:7400", "active"]]
+13:49:43 machine ids: {'m1': '0000000000000001', 'm2': '0000000000000002', 'm3': '0000000000000003', 'm4': '0000000000000004'}
+13:49:43 CHECK C1-m1 TRUE hetzner: wire {"cloud": "hetzner", "zone": "fsn1-dc14", "instance_id": "30500001", "instance_type": null} sdk {"cloud": "hetzner", "zone": "fsn1-dc14", "instance_id": "30500001", "instance_type": null}
+13:49:43 CHECK C1-m2 FALSE aws: wire {"cloud": null, "zone": null, "instance_id": null, "instance_type": null} sdk {"cloud": null, "zone": null, "instance_id": null, "instance_type": null}
+13:49:43 CHECK C1-m3 TRUE gcp: wire {"cloud": "gcp", "zone": "europe-west4-a", "instance_id": "3050000000000000003", "instance_type": "e2-standard-4"} sdk {"cloud": "gcp", "zone": "europe-west4-a", "instance_id": "3050000000000000003", "instance_type": "e2-standard-4"}
+13:49:43 CHECK C1-m4 TRUE azure: wire {"cloud": "azure", "zone": "westeurope-1", "instance_id": "c0305000-0000-4000-8000-000000000004", "instance_type": "Standard_D2s_v5"} sdk {"cloud": "azure", "zone": "westeurope-1", "instance_id": "c0305000-0000-4000-8000-000000000004", "instance_type": "Standard_D2s_v5"}
+Traceback (most recent call last):
+  File "/home/dev/nca127/f-o9/docs/testing/1.2.5/daemon/helpers/COR-305/check.py", line 310, in <module>
+    main()
+    ~~~~^^
+  File "/home/dev/nca127/f-o9/docs/testing/1.2.5/daemon/helpers/COR-305/check.py", line 170, in main
+    got = {f: wire[m].get(f, "<absent>") for f in FIELDS}
+              ~~~~^^^
+KeyError: 'm5'
+removed every nca-o9-* object; the logs stay in /home/dev/nca127/live-nca-o9

@@ -1,0 +1,35 @@
+[
+ {
+  "machine": "m2",
+  "ms": 3112,
+  "output": "joined as machine 0000000000000002\nJOIN rc=0 ms=3112",
+  "rc": 0,
+  "uptime_after": "13:17:26 up 3 days, 14:00,  2 users,  load average: 17.16, 19.35, 15.37",
+  "uptime_before": "13:17:23 up 3 days, 14:00,  2 users,  load average: 17.08, 19.38, 15.36"
+ },
+ {
+  "machine": "m3",
+  "ms": 3399,
+  "output": "joined as machine 0000000000000003\nJOIN rc=0 ms=3399",
+  "rc": 0,
+  "uptime_after": "13:17:30 up 3 days, 14:00,  2 users,  load average: 17.16, 19.35, 15.37",
+  "uptime_before": "13:17:26 up 3 days, 14:00,  2 users,  load average: 17.16, 19.35, 15.37"
+ },
+ {
+  "machine": "m4",
+  "ms": 3809,
+  "output": "joined as machine 0000000000000004\nJOIN rc=0 ms=3809",
+  "rc": 0,
+  "uptime_after": "13:17:34 up 3 days, 14:00,  2 users,  load average: 16.74, 19.23, 15.35",
+  "uptime_before": "13:17:30 up 3 days, 14:00,  2 users,  load average: 16.74, 19.23, 15.35"
+ },
+ {
+  "load_below_8": false,
+  "machine": "m5",
+  "ms": 1913,
+  "output": "JOIN rc=1 ms=1913\nerror: unauthenticated: join token expired (request req_4e5789d13e6241fba225e5db1bd02a3d)",
+  "rc": 1,
+  "uptime_after": "13:47:41 up 3 days, 14:31,  2 users,  load average: 16.26, 18.38, 18.66",
+  "uptime_before": "13:47:39 up 3 days, 14:31,  2 users,  load average: 15.67, 18.30, 18.64"
+ }
+]

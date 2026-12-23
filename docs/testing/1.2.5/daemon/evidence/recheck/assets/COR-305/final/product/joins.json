@@ -1,0 +1,35 @@
+[
+ {
+  "machine": "m2",
+  "ms": 1969,
+  "output": "joined as machine 0000000000000002\nJOIN rc=0 ms=1969",
+  "rc": 0,
+  "uptime_after": "11:57:19 up 3 days, 12:40,  2 users,  load average: 21.35, 12.09, 6.07",
+  "uptime_before": "11:57:17 up 3 days, 12:40,  2 users,  load average: 21.35, 12.09, 6.07"
+ },
+ {
+  "machine": "m3",
+  "ms": 2692,
+  "output": "joined as machine 0000000000000003\nJOIN rc=0 ms=2692",
+  "rc": 0,
+  "uptime_after": "11:57:21 up 3 days, 12:40,  2 users,  load average: 20.20, 12.00, 6.07",
+  "uptime_before": "11:57:19 up 3 days, 12:40,  2 users,  load average: 21.35, 12.09, 6.07"
+ },
+ {
+  "machine": "m4",
+  "ms": 1656,
+  "output": "joined as machine 0000000000000004\nJOIN rc=0 ms=1656",
+  "rc": 0,
+  "uptime_after": "11:57:23 up 3 days, 12:40,  2 users,  load average: 20.20, 12.00, 6.07",
+  "uptime_before": "11:57:21 up 3 days, 12:40,  2 users,  load average: 20.20, 12.00, 6.07"
+ },
+ {
+  "load_below_8": true,
+  "machine": "m5",
+  "ms": 2561,
+  "output": "joined as machine 0000000000000005\nJOIN rc=0 ms=2561",
+  "rc": 0,
+  "uptime_after": "12:03:01 up 3 days, 12:46,  2 users,  load average: 6.75, 11.59, 7.81",
+  "uptime_before": "12:02:58 up 3 days, 12:46,  2 users,  load average: 6.75, 11.59, 7.81"
+ }
+]
