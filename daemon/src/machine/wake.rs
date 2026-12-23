@@ -73,9 +73,9 @@ impl Wake {
         self.0.loaded.send_replace(Arc::new(routes.to_vec()));
     }
 
-    /// Called before each `Proxy::load`, which returns only after the proxy stopped sending to
-    /// the pods it lost: a route `routes` gives no pod has none here from now on. Else a request
-    /// the proxy already finds no pod for would be told that one is ready, and wait for it.
+    /// Called before each `Proxy::load`: the proxy may stop sending to the pods it loses while
+    /// that runs, so a route `routes` gives no pod has none here from now on. Else a request the
+    /// proxy already finds no pod for would be told that one is ready, and wait for it.
     pub(crate) fn loading(&self, routes: &[ResolvedRoute]) {
         let served: HashSet<(&str, &str)> = routes
             .iter()
