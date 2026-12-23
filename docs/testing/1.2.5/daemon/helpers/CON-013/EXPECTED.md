@@ -61,7 +61,7 @@ GitHub-hosted runner. `run.sh` runs it, `analyze.py` judges. Method from
 | Control, live | 1001 and the directed rounds | 13000 + seed | 1 | as above |
 
 One run of each. A part is run again, once, only for a fault of this harness, and the report says so.
-`run.sh shake` (seeds 9001, 9101, 9002) is for faults of the harness only; nothing of it counts, and
+`run.sh shake` and `shake-live` (seeds 9001, 9101, 9002) are for faults of the harness only; nothing of it counts, and
 nothing below changes after it.
 
 ## Judged lines (`analyze.py`), all expected `ok` on the product
@@ -109,9 +109,13 @@ case. Live it is printed, not judged: one seed need not hit it.
 
 ## Control
 
-`control.patch`, two defects in `daemon/src/machine/reconciler.rs`: the machine acts on the view
-it held up to 4 s ago instead of reading it again, and it starts an image by its tag, accepting
-whatever digest the pull returns. Built and run only on the runner. The check is shown able to
+`control.patch`, two defects: the machine acts on the view it held up to 4 s ago instead of
+reading it again, and it starts an image by its tag, accepting whatever digest the pull returns
+(both in `daemon/src/machine/reconciler.rs`; so that the machine has a tag to start by, the pinned
+reference keeps the tag, `daemon/src/scheduler/digest.rs`). Built and run only on the runner.
+The first form of the patch, in the shake-out run, left the tag defect without effect: the pinned
+reference the view carries has no tag, so the machine still pulled by digest and every line stayed
+`ok`. The patch was changed; the lines it must fail were not. The check is shown able to
 fail when, on the patched build, in each part:
 
 - `every container created: docker inspect's image is the image of that pinned digest` FAILS,

@@ -131,7 +131,8 @@ for m in MACHINES:
             view_errors += 1
             continue
         if "end" in row:
-            info(f"view of {m}", f"{row['polls']} polls, longest gap {row['max_gap']} s, {row['errors']} read errors, "
+            info(f"view of {m}", f"{row['polls']} polls, longest gap {row['max_gap']} s, {row['errors']} read errors "
+                                 f"(first: {row.get('first_error')}), "
                                  f"{len(versions)} versions")
             continue
         held = dict(held)

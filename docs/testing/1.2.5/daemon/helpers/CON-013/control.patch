@@ -1,5 +1,5 @@
 diff --git a/daemon/src/machine/reconciler.rs b/daemon/src/machine/reconciler.rs
-index b036aca..efa8aac 100644
+index b036aca..0797be0 100644
 --- a/daemon/src/machine/reconciler.rs
 +++ b/daemon/src/machine/reconciler.rs
 @@ -32,6 +32,23 @@ use std::time::Duration;
@@ -36,7 +36,17 @@ index b036aca..efa8aac 100644
      if digest.starts_with("sha256:") {
          let named = alloc
              .pod
-@@ -841,7 +859,7 @@ impl Pulls {
+@@ -272,7 +290,8 @@ pub fn pinned_image(alloc: &ViewAllocation) -> ImageRef {
+             .map_or(alloc.pod.image.as_str(), |(named, _)| named);
+         ImageRef(format!("{named}@{digest}"))
+     } else {
+-        ImageRef(alloc.pod.image.clone())
++        let image = alloc.pod.image.as_str();
++        ImageRef(image.split_once('@').map_or(image, |(tag, _)| tag).into())
+     }
+ }
+ 
+@@ -841,7 +860,7 @@ impl Pulls {
          else {
              return;
          };
@@ -45,7 +55,7 @@ index b036aca..efa8aac 100644
              return;
          };
          let (image, pending) = pull;
-@@ -850,7 +868,8 @@ impl Pulls {
+@@ -850,7 +869,8 @@ impl Pulls {
                  continue;
              }
              match &result {
@@ -55,7 +65,7 @@ index b036aca..efa8aac 100644
                      memory.prepared.insert(key, image.image.clone());
                  }
                  Ok(d) => start_failed(
-@@ -1049,7 +1068,7 @@ async fn create_and_start(
+@@ -1049,7 +1069,7 @@ async fn create_and_start(
      existing: Option<ContainerId>,
      require_independent: bool,
  ) -> crate::Result<Option<ContainerId>> {
@@ -64,7 +74,7 @@ index b036aca..efa8aac 100644
          return Ok(None);
      };
      let Some(alloc) = current_start(&view, key, image)
-@@ -1106,7 +1125,7 @@ async fn create_and_start(
+@@ -1106,7 +1126,7 @@ async fn create_and_start(
              }
          }
      };
@@ -73,7 +83,7 @@ index b036aca..efa8aac 100644
          current_start(&view, key, image)
              .is_some_and(|alloc| !require_independent || independent_start(&view, alloc))
      }) {
-@@ -1241,7 +1260,7 @@ async fn start_cached_wave(
+@@ -1241,7 +1261,7 @@ async fn start_cached_wave(
      if pending.is_empty() {
          return;
      }
@@ -82,7 +92,7 @@ index b036aca..efa8aac 100644
          pending.clear();
          return;
      };
-@@ -1399,7 +1418,7 @@ async fn stop_container(
+@@ -1399,7 +1419,7 @@ async fn stop_container(
      // P7: the slot's disk is unmounted before its stop is reported (the leader detaches
      // it only once the allocation left this machine).
      Ok(match key {
@@ -91,7 +101,7 @@ index b036aca..efa8aac 100644
              .await
              .err(),
          None => None,
-@@ -1428,7 +1447,7 @@ async fn begin_removals(
+@@ -1428,7 +1448,7 @@ async fn begin_removals(
          // A newer view can clear or extend the budget or carry a new stop gate.
          // Re-plan against that view before acting on a local fallback.
          if let Some(key) = key.as_ref().filter(|k| memory.expired.contains(*k))
@@ -100,7 +110,7 @@ index b036aca..efa8aac 100644
              && let Some(a) = row(&view, key)
              && (a.record.state == AllocationState::Stopping
                  || !super::view::app_runtime(&view, &key.instance.app).is_some_and(|run| {
-@@ -1460,7 +1479,7 @@ async fn begin_removals(
+@@ -1460,7 +1480,7 @@ async fn begin_removals(
                  continue;
              }
          }
@@ -109,7 +119,7 @@ index b036aca..efa8aac 100644
          // The row on the container's own labels: hooks and grace come from it (or from the
          // container's label once the pod spec is gone), and a removal report names exactly
          // that allocation.
-@@ -1638,7 +1657,7 @@ async fn execute(
+@@ -1638,7 +1658,7 @@ async fn execute(
                      .iter()
                      .find(|c| AllocKey::of_container(c).as_ref() == Some(&key))
                      .map(|c| c.id.clone());
@@ -118,7 +128,7 @@ index b036aca..efa8aac 100644
                      continue;
                  };
                  let Some(alloc) =
-@@ -1660,7 +1679,7 @@ async fn execute(
+@@ -1660,7 +1680,7 @@ async fn execute(
                          Ok(true) => {}
                          Ok(false) => {
                              // Credentials and allocation identity may have changed during inspect.
@@ -127,7 +137,7 @@ index b036aca..efa8aac 100644
                                  if let Some(alloc) = row(&view, &key).filter(|a| {
                                      a.record.state == AllocationState::Active
                                          && pinned_image(a) == image
-@@ -1692,7 +1711,7 @@ async fn execute(
+@@ -1692,7 +1712,7 @@ async fn execute(
                  }
                  // Only fresh, fully prepared instances with independent mutation go in a wave.
                  if existing.is_none()
@@ -136,7 +146,7 @@ index b036aca..efa8aac 100644
                          current_start(&view, &key, &image)
                              .is_some_and(|alloc| independent_start(&view, alloc))
                      })
-@@ -1705,7 +1724,7 @@ async fn execute(
+@@ -1705,7 +1725,7 @@ async fn execute(
                  }
                  start_cached_wave(ctx, memory, &mut cached_starts).await;
                  // Re-read after image preparation and prior mutations by this pass.
@@ -145,7 +155,7 @@ index b036aca..efa8aac 100644
                      continue;
                  };
                  let Some(alloc) = current_start(&view, &key, &image) else {
-@@ -1904,7 +1923,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
+@@ -1904,7 +1924,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
          }
          let mut again = false;
          // NoStopWithoutCommit: without a view nothing is removed or started.
@@ -154,7 +164,7 @@ index b036aca..efa8aac 100644
              pulls.retain_current(&view);
              while let Some(outcome) = pulls.workers.try_join_next_with_id() {
                  pulls.complete(&ctx, &mut memory, outcome);
-@@ -1999,7 +2018,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
+@@ -1999,7 +2019,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
                          // The newest view: a start in this pass may have used a newer one
                          // than the pass began with, and its directories must not be taken
                          // for leftovers. Deleting data runs off the async workers.
@@ -163,3 +173,18 @@ index b036aca..efa8aac 100644
                          let cfg = ctx.cfg.clone();
                          let mut names = std::mem::take(&mut seen_volumes);
                          match tokio::task::spawn_blocking(move || {
+diff --git a/daemon/src/scheduler/digest.rs b/daemon/src/scheduler/digest.rs
+index 52d6dc1..d9bebb2 100644
+--- a/daemon/src/scheduler/digest.rs
++++ b/daemon/src/scheduler/digest.rs
+@@ -19,7 +19,9 @@ pub fn pinned_digest(image: &str) -> Option<ImageDigest> {
+ /// (1.1.0) The digest-pinned form of `image`: `repo@sha256:..` (tag dropped). The scheduler
+ /// takes the digest from a materialized pod's image.
+ pub fn pinned_reference(image: &str, digest: &ImageDigest) -> String {
+-    format!("{}@{}", crate::docker::repository(image), digest.0)
++    // CON-013 control: the tag stays in the reference, for the machine to start by.
++    let named = image.split_once('@').map_or(image, |(named, _)| named);
++    format!("{named}@{}", digest.0)
+ }
+ 
+ /// (1.1.0, v2.md §8) Pins one image on the API node: the reference that runs and the

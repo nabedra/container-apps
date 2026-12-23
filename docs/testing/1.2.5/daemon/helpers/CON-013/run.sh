@@ -6,6 +6,7 @@
 #   run.sh live OUT    the live cluster of 3 machines on the release binary the workflow built, then its
 #                      control: the same on a release build of the checkout with control.patch
 #   run.sh shake OUT   harness development: one seed outside 1 to 50 through everything. Nothing counts.
+#   run.sh shake-live OUT   the same, the live cluster only
 #
 #   gh workflow run record.yml --ref final/CON-013 -f record=CON-013 -f ref=final/CON-013 \
 #     -f command='bash docs/testing/1.2.5/daemon/helpers/CON-013/run.sh sim "$RECORD_OUT"'
@@ -132,9 +133,12 @@ live_part() { # NAME BINARY SEEDS
     PROXY_PID=$(cat "$dir/proxy.pid")
     grep -q '^proxy up' "$dir/proxy.log" || { cat "$dir/proxy.log"; echo "RESULT $1: no proxy"; status=1; down; return; }
     for m in m1 m2 m3; do
-        cluster mx "$m" cat /etc/nca/config.json </dev/null |
-            python3 -c 'import json,sys; c=json.load(sys.stdin); c["docker_socket"]="/run/nca-c013.sock"; print(json.dumps(c, indent=2))' |
-            cluster mx "$m" sh -ec 'cat > /etc/nca/config.json'
+        # Read whole before writing: in one pipeline the writer would truncate the file first.
+        local config
+        config=$(cluster mx "$m" cat /etc/nca/config.json </dev/null |
+            python3 -c 'import json,sys; c=json.load(sys.stdin); c["docker_socket"]="/run/nca-c013.sock"; print(json.dumps(c, indent=2))')
+        [ -n "$config" ] || { echo "RESULT $1: no config on $m"; status=1; down; return; }
+        printf '%s\n' "$config" | cluster mx "$m" sh -ec 'cat > /etc/nca/config.json'
         cluster mx "$m" systemctl restart nca </dev/null
         timeout 90 sh -c "until docker exec $FIX_PREFIX-$m test -S /run/nca/nca.sock; do sleep 1; done"
     done
@@ -206,7 +210,11 @@ shake)
     live_prepare
     live_part shake "$BIN" 9002
     ;;
-*) echo "sim, live or shake" >&2; exit 2 ;;
+shake-live)
+    live_prepare
+    live_part shake "$BIN" 9002
+    ;;
+*) echo "sim, live, shake or shake-live" >&2; exit 2 ;;
 esac
 echo "end $(date -u +%FT%TZ) $(uptime)" | tee -a "$OUT/runner-$MODE.txt"
 du -sh "$OUT"

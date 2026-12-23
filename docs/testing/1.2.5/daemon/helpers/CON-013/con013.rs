@@ -394,6 +394,7 @@ fn watch_view(path: PathBuf, out: PathBuf, stop: Arc<AtomicBool>) {
     let conn = support::db::open(&path).unwrap();
     let mut held: BTreeMap<String, Value> = BTreeMap::new();
     let (mut version, mut last, mut polls, mut gap, mut errors) = (-1i64, 0.0f64, 0u64, 0.0f64, 0);
+    let mut first_error: Option<String> = None;
     while !stop.load(Ordering::Relaxed) {
         let seen = now();
         let data_version: std::result::Result<i64, _> =
@@ -444,13 +445,20 @@ fn watch_view(path: PathBuf, out: PathBuf, stop: Arc<AtomicBool>) {
                         held = set_now;
                     }
                 }
-                Err(_) => errors += 1,
+                Err(e) => {
+                    // Nothing was seen: the next change is bounded by the last poll that did read.
+                    errors += 1;
+                    first_error.get_or_insert_with(|| format!("{e}, after {polls} polls"));
+                    std::thread::sleep(Duration::from_millis(3));
+                    continue;
+                }
             }
         }
         last = seen;
         std::thread::sleep(Duration::from_millis(3));
     }
-    lines.write(json!({"end": last, "polls": polls, "max_gap": gap, "errors": errors}));
+    lines.write(json!({"end": last, "polls": polls, "max_gap": gap, "errors": errors,
+        "first_error": first_error}));
 }
 
 /// `docker inspect` of every pod container, over and over.
