@@ -1,0 +1,1316 @@
+=== nca  --help
+Nabedra Container Apps: daemon and CLI
+
+Usage: nca [OPTIONS] <COMMAND>
+
+Commands:
+  setup          Start a cluster on this machine; prints its admin API key once
+  join           Join this machine to a cluster with a join token read from stdin
+  uninstall      Stop and remove the daemon (--purge: also its data, containers and network setup)
+  status         This daemon's state and, when reachable, the cluster's
+  start          systemctl start nca
+  stop           systemctl stop nca (containers keep running)
+  restart        systemctl restart nca
+  logs           The daemon's journal (journalctl -u nca)
+  version        Print the nca version
+  context        Remote clusters: one endpoint and one API key each
+  cluster        
+  events         Cluster events (one page, or --follow)
+  local-webhook  Daemon-local webhooks of this machine (http allowed)
+  webhook        Cluster webhooks. Register through deploy
+  machines       List machines
+  machine        
+  apps           List apps
+  app            
+  quota          The label quota of one label pair: what its apps and jobs may hold
+  quotas         List label quotas
+  deploy         Apply a v3 JSON batch with a resources array
+  jobs           List jobs
+  job            
+  token          
+  link           Websites that control this cluster (added with `nca setup TOKEN`)
+  secret         
+  cert           Certificates you already hold, served on the routes whose domains they cover [alias: certificate]
+  volumes        List physical volumes, including retained disks
+  volume         
+  machine-scale  The cluster's bounds on its workers (declared with `nca deploy`, kind machine_scale)
+  usage          The cluster's usage webhook (declared with `nca deploy`, kind usage_webhook)
+  update         Update nca on every machine to the release its source offers, if it is a newer one
+  help           Print this message or the help of the given subcommand(s)
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+  -V, --version            Print version
+
+Admin commands use --context NAME, else the current context, else the local daemon's socket (/run/nca/nca.sock, as root).
+=== nca setup --help
+Start a cluster on this machine; prints its admin API key once.
+
+Installs and starts the daemon if it isn't there. On a machine that is in a cluster, `nca setup` without options makes sure that its daemon runs and says which cluster it is.
+
+With a token from a platform's website it also links the cluster to that website, which can then control it as far as the token says. On a controller of a cluster that already runs, `nca setup TOKEN` only adds the link.
+
+Usage: nca setup [OPTIONS] [TOKEN]
+
+Arguments:
+  [TOKEN]
+          Link the cluster to the website that gave out this token (ncal_...)
+
+Options:
+      --json
+          Machine-readable output: the API's response body, unchanged
+
+      --name <NAME>
+          Name of the cluster (default: this machine's host name)
+
+      --advertise <ADVERTISE>
+          host:port other machines and clients dial (the admin certificate covers its IP; default: the address of this machine's default route, port 7400)
+
+      --context <CONTEXT>
+          Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+
+      --admin-san <NAME_OR_IP>
+          Extra DNS name or IP for the admin certificate of every controller (repeatable)
+
+      --pod-cidr <POD_CIDR>
+          Addresses of the pods (default: 100.64.0.0/10)
+
+      --machine-prefix <MACHINE_PREFIX>
+          Prefix length of each machine's block of pod addresses (default: 24)
+
+      --restore <RESTORE>
+          Start a fresh cluster from a backup file
+
+      --restore-authority <RESTORE_AUTHORITY>
+          Current signed restore authority, provisioned independently of the backup
+
+      --restore-authority-sha256 <RESTORE_AUTHORITY_SHA256>
+          SHA-256 of the current authority from the independent trust source
+
+      --save-context <NAME>
+          Name of the context the API key is saved under (default: the cluster name)
+
+      --reserve-cpu <RESERVE_CPU>
+          CPU cores kept for the system, e.g. 0.5
+
+      --reserve-memory <RESERVE_MEMORY>
+          Memory kept for the system, e.g. 1Gi
+
+      --reserve-disk <RESERVE_DISK>
+          Disk kept for the system, e.g. 10Gi
+
+  -h, --help
+          Print help (see a summary with '-h')
+=== nca join --help
+Join this machine to a cluster with a join token read from stdin.
+
+Installs and starts the daemon if it isn't there.
+
+Usage: nca join [OPTIONS] --peer <PEER>
+
+Options:
+      --json
+          Machine-readable output: the API's response body, unchanged
+
+      --peer <PEER>
+          A controller's host:port
+
+      --context <CONTEXT>
+          Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+
+      --token-stdin
+          Read the join token from stdin (required: tokens never go on the command line)
+
+      --ingress
+          Serve ingress routes on this machine
+
+      --advertise <ADVERTISE>
+          Address other machines dial (default: the source address toward --peer, port 7400)
+
+      --admin-san <NAME_OR_IP>
+          Extra DNS name or IP for this controller's admin certificate (repeatable)
+
+      --reserve-cpu <RESERVE_CPU>
+          CPU cores kept for the system, e.g. 0.5
+
+      --reserve-memory <RESERVE_MEMORY>
+          Memory kept for the system, e.g. 1Gi
+
+      --reserve-disk <RESERVE_DISK>
+          Disk kept for the system, e.g. 10Gi
+
+  -h, --help
+          Print help (see a summary with '-h')
+=== nca uninstall --help
+Stop and remove the daemon (--purge: also its data, containers and network setup)
+
+Usage: nca uninstall [OPTIONS]
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --purge              Also delete the data, the node config, every container `nca` created, the Docker network, the nftables tables and network devices the daemon created
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca status --help
+This daemon's state and, when reachable, the cluster's
+
+Usage: nca status [OPTIONS]
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca start --help
+systemctl start nca
+
+Usage: nca start [OPTIONS]
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca stop --help
+systemctl stop nca (containers keep running)
+
+Usage: nca stop [OPTIONS]
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca restart --help
+systemctl restart nca
+
+Usage: nca restart [OPTIONS]
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca logs --help
+The daemon's journal (journalctl -u nca)
+
+Usage: nca logs [OPTIONS]
+
+Options:
+  -f, --follow             
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca version --help
+Print the nca version
+
+Usage: nca version [OPTIONS]
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca context --help
+Remote clusters: one endpoint and one API key each
+
+Usage: nca context [OPTIONS] <COMMAND>
+
+Commands:
+  add   Save a context; the API key is read from stdin
+  use   Make a context the current one (`local`: the local socket)
+  list  
+  help  Print this message or the help of the given subcommand(s)
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca context add --help
+Save a context; the API key is read from stdin
+
+Usage: nca context add [OPTIONS] --endpoint <ENDPOINT> <NAME>
+
+Arguments:
+  <NAME>  
+
+Options:
+      --endpoint <ENDPOINT>  https://host[:port], host:port or host (port 7400)
+      --json                 Machine-readable output: the API's response body, unchanged
+      --api-key-stdin        Read the nca_v1 API key from stdin (keys never go on the command line)
+      --context <CONTEXT>    Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help                 Print help
+=== nca context use --help
+Make a context the current one (`local`: the local socket)
+
+Usage: nca context use [OPTIONS] <NAME>
+
+Arguments:
+  <NAME>  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca context list --help
+Usage: nca context list [OPTIONS]
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca cluster --help
+Usage: nca cluster [OPTIONS] <COMMAND>
+
+Commands:
+  status             GET /v3/cluster/status
+  resources          GET /v3/cluster/resources
+  backup             Write a backup of the control-plane state
+  restore-authority  Export the current restore authority for protected disaster recovery
+  help               Print this message or the help of the given subcommand(s)
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca cluster status --help
+GET /v3/cluster/status
+
+Usage: nca cluster status [OPTIONS]
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca cluster resources --help
+GET /v3/cluster/resources
+
+Usage: nca cluster resources [OPTIONS]
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca cluster backup --help
+Write a backup of the control-plane state
+
+Usage: nca cluster backup [OPTIONS]
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+  -o, --out <OUT>          File to write (default: nca-backup-<UTC time>.db in the current directory)
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca cluster restore-authority --help
+Export the current restore authority for protected disaster recovery
+
+Usage: nca cluster restore-authority [OPTIONS] --out <OUT>
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+  -o, --out <OUT>          File to write (created 0600; must not exist)
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca events --help
+Cluster events (one page, or --follow)
+
+Usage: nca events [OPTIONS]
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --types <TYPES>      Comma-separated types or `prefix.*` patterns
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+      --cursor <CURSOR>    Events after this cursor (event id)
+  -f, --follow             Stream new events until interrupted
+      --limit <LIMIT>      At most this many events (page mode)
+      --daemon             This daemon's own events, over the local socket
+  -h, --help               Print help
+=== nca local-webhook --help
+Daemon-local webhooks of this machine (http allowed)
+
+Usage: nca local-webhook [OPTIONS] <COMMAND>
+
+Commands:
+  create      
+  list        
+  update      
+  delete      
+  test        
+  deliveries  
+  help        Print this message or the help of the given subcommand(s)
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca local-webhook create --help
+Usage: nca local-webhook create [OPTIONS] --name <NAME> --url <URL>
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --name <NAME>        
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+      --url <URL>          
+      --events <EVENTS>    
+  -h, --help               Print help
+=== nca local-webhook list --help
+Usage: nca local-webhook list [OPTIONS]
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca local-webhook update --help
+Usage: nca local-webhook update [OPTIONS] <NAME>
+
+Arguments:
+  <NAME>  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --url <URL>          
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+      --events <EVENTS>    
+  -h, --help               Print help
+=== nca local-webhook delete --help
+Usage: nca local-webhook delete [OPTIONS] <NAME>
+
+Arguments:
+  <NAME>  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca local-webhook test --help
+Usage: nca local-webhook test [OPTIONS] <NAME>
+
+Arguments:
+  <NAME>  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca local-webhook deliveries --help
+Usage: nca local-webhook deliveries [OPTIONS] <NAME>
+
+Arguments:
+  <NAME>  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca webhook --help
+Cluster webhooks. Register through deploy
+
+Usage: nca webhook [OPTIONS] <COMMAND>
+
+Commands:
+  list        
+  get         
+  remove      
+  test        
+  deliveries  
+  help        Print this message or the help of the given subcommand(s)
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca webhook list --help
+Usage: nca webhook list [OPTIONS]
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca webhook get --help
+Usage: nca webhook get [OPTIONS] <ID>
+
+Arguments:
+  <ID>  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca webhook remove --help
+Usage: nca webhook remove [OPTIONS] <ID>
+
+Arguments:
+  <ID>  
+
+Options:
+      --if-version <IF_VERSION>  
+      --json                     Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>        Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help                     Print help
+=== nca webhook test --help
+Usage: nca webhook test [OPTIONS] <ID>
+
+Arguments:
+  <ID>  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca webhook deliveries --help
+Usage: nca webhook deliveries [OPTIONS] <ID>
+
+Arguments:
+  <ID>  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca machines --help
+List machines
+
+Usage: nca machines [OPTIONS]
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --label <K=V>        k=v (repeatable; all must match)
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+      --state <STATE>      joining, active, suspect, unreachable, draining or left
+  -h, --help               Print help
+=== nca machine --help
+Usage: nca machine [OPTIONS] <COMMAND>
+
+Commands:
+  get     
+  label   k=v sets a label, k- removes it
+  drain   Move every pod off the machine and wait until it is drained
+  remove  Remove a drained, empty or unreachable machine
+  invite  Issue a join token for a new machine (printed once)
+  leave   This machine leaves the cluster (local socket)
+  help    Print this message or the help of the given subcommand(s)
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca machine get --help
+Usage: nca machine get [OPTIONS] <ID>
+
+Arguments:
+  <ID>  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca machine label --help
+k=v sets a label, k- removes it
+
+Usage: nca machine label [OPTIONS] <ID> <LABELS>...
+
+Arguments:
+  <ID>         
+  <LABELS>...  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca machine drain --help
+Move every pod off the machine and wait until it is drained
+
+Usage: nca machine drain [OPTIONS] <ID>
+
+Arguments:
+  <ID>  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --timeout <TIMEOUT>  Give up (and revert) after this long, e.g. 10m (default: no deadline)
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca machine remove --help
+Remove a drained, empty or unreachable machine
+
+Usage: nca machine remove [OPTIONS] <ID>
+
+Arguments:
+  <ID>  
+
+Options:
+      --force              Fence an unreachable machine that still holds allocations
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca machine invite --help
+Issue a join token for a new machine (printed once)
+
+Usage: nca machine invite [OPTIONS]
+
+Options:
+      --json                     Machine-readable output: the API's response body, unchanged
+      --role <ROLE>              [default: worker] [possible values: worker, controller]
+      --context <CONTEXT>        Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+      --label <K=V>              Label of the new worker, k=v (repeatable)
+      --expires-in <EXPIRES_IN>  Token lifetime, e.g. 15m [default: 15m]
+      --max-uses <MAX_USES>      [default: 1]
+      --bootstrap-out <FILE>     Also write the bootstrap script (it contains the token) to this file, mode 0700
+  -h, --help                     Print help
+=== nca machine leave --help
+This machine leaves the cluster (local socket)
+
+Usage: nca machine leave [OPTIONS]
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca apps --help
+List apps
+
+Usage: nca apps [OPTIONS]
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --label <K=V>        k=v (repeatable; all must match)
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca app --help
+Usage: nca app [OPTIONS] <COMMAND>
+
+Commands:
+  get              The app's declaration (v3 JSON)
+  status           
+  pods             
+  logs             
+  start            
+  stop             
+  restart          Replace every pod (new generation, same declaration)
+  remove           
+  history          
+  rollback         Deploy the declaration of an earlier revision again
+  sources          Inspect inbound grants
+  set-max-runtime  Set the total runtime for this activation, or use "none" to clear it
+  help             Print this message or the help of the given subcommand(s)
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca app get --help
+The app's declaration (v3 JSON)
+
+Usage: nca app get [OPTIONS] <ID>
+
+Arguments:
+  <ID>  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca app status --help
+Usage: nca app status [OPTIONS] <ID>
+
+Arguments:
+  <ID>  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca app pods --help
+Usage: nca app pods [OPTIONS] <ID>
+
+Arguments:
+  <ID>  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca app logs --help
+Usage: nca app logs [OPTIONS] <ID>
+
+Arguments:
+  <ID>  
+
+Options:
+  -f, --follow             
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+      --pod <POD>          One app replica
+      --tail <TAIL>        Last N lines per pod
+      --stream <STREAM>    [possible values: stdout, stderr, all]
+  -h, --help               Print help
+=== nca app start --help
+Usage: nca app start [OPTIONS] <ID>
+
+Arguments:
+  <ID>  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca app stop --help
+Usage: nca app stop [OPTIONS] <ID>
+
+Arguments:
+  <ID>  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca app restart --help
+Replace every pod (new generation, same declaration)
+
+Usage: nca app restart [OPTIONS] <ID>
+
+Arguments:
+  <ID>  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca app remove --help
+Usage: nca app remove [OPTIONS] <ID>
+
+Arguments:
+  <ID>  
+
+Options:
+      --if-version <IF_VERSION>  
+      --json                     Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>        Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+      --disconnect               
+  -h, --help                     Print help
+=== nca app history --help
+Usage: nca app history [OPTIONS] <ID>
+
+Arguments:
+  <ID>  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca app rollback --help
+Deploy the declaration of an earlier revision again
+
+Usage: nca app rollback [OPTIONS] <ID> <REVISION>
+
+Arguments:
+  <ID>        
+  <REVISION>  
+
+Options:
+      --if-version <IF_VERSION>  
+      --json                     Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>        Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help                     Print help
+=== nca app sources --help
+Inspect inbound grants
+
+Usage: nca app sources [OPTIONS] <ID>
+
+Arguments:
+  <ID>  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca app set-max-runtime --help
+Set the total runtime for this activation, or use "none" to clear it
+
+Usage: nca app set-max-runtime [OPTIONS] <ID> <DURATION>
+
+Arguments:
+  <ID>        
+  <DURATION>  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca quota --help
+The label quota of one label pair: what its apps and jobs may hold
+
+Usage: nca quota [OPTIONS] <COMMAND>
+
+Commands:
+  set     Replace the quota of a label pair; a limit left out is unlimited
+  get     The limits in force for a label pair and what its apps and jobs hold now
+  remove  Remove the quota of a label pair
+  help    Print this message or the help of the given subcommand(s)
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca quota set --help
+Replace the quota of a label pair; a limit left out is unlimited
+
+Usage: nca quota set [OPTIONS] <KEY=VALUE>
+
+Arguments:
+  <KEY=VALUE>  
+
+Options:
+      --cpu <CPU>          CPU cores, counted at each pod's max_cpu, e.g. 8 or 0.5
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+      --memory <MEMORY>    Memory, counted at each pod's max_memory, e.g. 32Gi
+      --pods <PODS>        Number of pods
+  -h, --help               Print help
+=== nca quota get --help
+The limits in force for a label pair and what its apps and jobs hold now
+
+Usage: nca quota get [OPTIONS] <KEY=VALUE>
+
+Arguments:
+  <KEY=VALUE>  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca quota remove --help
+Remove the quota of a label pair
+
+Usage: nca quota remove [OPTIONS] <KEY=VALUE>
+
+Arguments:
+  <KEY=VALUE>  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca quotas --help
+List label quotas
+
+Usage: nca quotas [OPTIONS]
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca deploy --help
+Apply a v3 JSON batch with a resources array
+
+Usage: nca deploy [OPTIONS] --file <FILE>
+
+Options:
+  -f, --file <FILE>                  
+      --json                         Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>            Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+      --dry-run                      
+      --refresh-images               
+      --review-token <REVIEW_TOKEN>  
+      --adopt <ADOPT>                
+      --wait <WAIT>                  
+  -h, --help                         Print help
+=== nca jobs --help
+List jobs
+
+Usage: nca jobs [OPTIONS]
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca job --help
+Usage: nca job [OPTIONS] <COMMAND>
+
+Commands:
+  get      The job's declaration (v3 JSON)
+  remove   
+  pause    
+  resume   
+  trigger  Start a run now
+  runs     Runs, newest first (of one job when ID is given)
+  run      
+  help     Print this message or the help of the given subcommand(s)
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca job get --help
+The job's declaration (v3 JSON)
+
+Usage: nca job get [OPTIONS] <ID>
+
+Arguments:
+  <ID>  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca job remove --help
+Usage: nca job remove [OPTIONS] <ID>
+
+Arguments:
+  <ID>  
+
+Options:
+      --if-version <IF_VERSION>  
+      --json                     Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>        Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help                     Print help
+=== nca job pause --help
+Usage: nca job pause [OPTIONS] <ID>
+
+Arguments:
+  <ID>  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca job resume --help
+Usage: nca job resume [OPTIONS] <ID>
+
+Arguments:
+  <ID>  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca job trigger --help
+Start a run now
+
+Usage: nca job trigger [OPTIONS] <ID>
+
+Arguments:
+  <ID>  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca job runs --help
+Runs, newest first (of one job when ID is given)
+
+Usage: nca job runs [OPTIONS] [ID]
+
+Arguments:
+  [ID]  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --state <STATE>      pending, running, unknown, succeeded, failed, cancelled or skipped
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+      --limit <LIMIT>      
+  -h, --help               Print help
+=== nca job run --help
+Usage: nca job run [OPTIONS] <COMMAND>
+
+Commands:
+  get     
+  cancel  
+  logs    
+  help    Print this message or the help of the given subcommand(s)
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca job run get --help
+Usage: nca job run get [OPTIONS] <RUN>
+
+Arguments:
+  <RUN>  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca job run cancel --help
+Usage: nca job run cancel [OPTIONS] <RUN>
+
+Arguments:
+  <RUN>  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca job run logs --help
+Usage: nca job run logs [OPTIONS] <RUN>
+
+Arguments:
+  <RUN>  
+
+Options:
+      --attempt <ATTEMPT>  
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -f, --follow             
+      --tail <TAIL>        
+  -h, --help               Print help
+=== nca token --help
+Usage: nca token [OPTIONS] <COMMAND>
+
+Commands:
+  create  Issue an API key (printed once, alone on stdout)
+  list    
+  revoke  
+  help    Print this message or the help of the given subcommand(s)
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca token create --help
+Issue an API key (printed once, alone on stdout)
+
+Usage: nca token create [OPTIONS] --scope <SCOPE>
+
+Options:
+      --json
+          Machine-readable output: the API's response body, unchanged
+
+      --scope <SCOPE>
+          Possible values:
+          - admin
+          - read
+          - infrastructure
+          - deploy
+          - billing:        Quotas, usage webhook status, app list, stop and start: for a billing receiver
+
+      --context <CONTEXT>
+          Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+
+      --expires-in <EXPIRES_IN>
+          
+
+      --workload <WORKLOADS>
+          Allow an existing app/ID or job/ID (repeatable, deploy scope only)
+
+  -h, --help
+          Print help (see a summary with '-h')
+=== nca token list --help
+Usage: nca token list [OPTIONS]
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca token revoke --help
+Usage: nca token revoke [OPTIONS] <ID>
+
+Arguments:
+  <ID>  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca link --help
+Websites that control this cluster (added with `nca setup TOKEN`)
+
+Usage: nca link [OPTIONS] <COMMAND>
+
+Commands:
+  list    Each link's website, scope, state and last answer
+  remove  End a website's access to this cluster
+  help    Print this message or the help of the given subcommand(s)
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca link list --help
+Each link's website, scope, state and last answer
+
+Usage: nca link list [OPTIONS]
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca link remove --help
+End a website's access to this cluster
+
+Usage: nca link remove [OPTIONS] <ID>
+
+Arguments:
+  <ID>  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca secret --help
+Usage: nca secret [OPTIONS] <COMMAND>
+
+Commands:
+  set     Set a value read from stdin (an identical value changes nothing)
+  list    
+  get     
+  remove  
+  help    Print this message or the help of the given subcommand(s)
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca secret set --help
+Set a value read from stdin (an identical value changes nothing)
+
+Usage: nca secret set [OPTIONS] <NAME>
+
+Arguments:
+  <NAME>  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --value-stdin        
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca secret list --help
+Usage: nca secret list [OPTIONS]
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca secret get --help
+Usage: nca secret get [OPTIONS] <NAME>
+
+Arguments:
+  <NAME>  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca secret remove --help
+Usage: nca secret remove [OPTIONS] <NAME>
+
+Arguments:
+  <NAME>  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca cert --help
+Certificates you already hold, served on the routes whose domains they cover
+
+Usage: nca cert [OPTIONS] <COMMAND>
+
+Commands:
+  add     Check, store and start serving a certificate. Pass every file you were given (certificate, chain, key, or one PEM or PFX bundle) in any order. A password for an encrypted file is asked on the terminal, or read from stdin when stdin is not one
+  list    Every stored certificate
+  get     One certificate
+  remove  Delete a certificate. Refused while a route depends on it, unless --force
+  help    Print this message or the help of the given subcommand(s)
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca cert add --help
+Check, store and start serving a certificate. Pass every file you were given (certificate, chain, key, or one PEM or PFX bundle) in any order. A password for an encrypted file is asked on the terminal, or read from stdin when stdin is not one
+
+Usage: nca cert add [OPTIONS] <FILE>...
+
+Arguments:
+  <FILE>...  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca cert list --help
+Every stored certificate
+
+Usage: nca cert list [OPTIONS]
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca cert get --help
+One certificate
+
+Usage: nca cert get [OPTIONS] <ID>
+
+Arguments:
+  <ID>  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca cert remove --help
+Delete a certificate. Refused while a route depends on it, unless --force
+
+Usage: nca cert remove [OPTIONS] <ID>
+
+Arguments:
+  <ID>  
+
+Options:
+      --force              
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca volumes --help
+List physical volumes, including retained disks
+
+Usage: nca volumes [OPTIONS]
+
+Options:
+      --app <APP>          
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+      --state <STATE>      
+  -h, --help               Print help
+=== nca volume --help
+Usage: nca volume [OPTIONS] <COMMAND>
+
+Commands:
+  get     
+  remove  Irreversibly dispose of a retained disk
+  help    Print this message or the help of the given subcommand(s)
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca volume get --help
+Usage: nca volume get [OPTIONS] <ID>
+
+Arguments:
+  <ID>  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca volume remove --help
+Irreversibly dispose of a retained disk
+
+Usage: nca volume remove [OPTIONS] <ID>
+
+Arguments:
+  <ID>  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca machine-scale --help
+The cluster's bounds on its workers (declared with `nca deploy`, kind machine_scale)
+
+Usage: nca machine-scale [OPTIONS] <COMMAND>
+
+Commands:
+  get     min, max, workers and joining
+  remove  Remove the bounds; refused while a job or webhook handles capacity.needed
+  help    Print this message or the help of the given subcommand(s)
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca machine-scale get --help
+min, max, workers and joining
+
+Usage: nca machine-scale get [OPTIONS]
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca machine-scale remove --help
+Remove the bounds; refused while a job or webhook handles capacity.needed
+
+Usage: nca machine-scale remove [OPTIONS]
+
+Options:
+      --if-version <IF_VERSION>  
+      --json                     Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>        Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help                     Print help
+=== nca usage --help
+The cluster's usage webhook (declared with `nca deploy`, kind usage_webhook)
+
+Usage: nca usage [OPTIONS] <COMMAND>
+
+Commands:
+  status  The usage webhook and its delivery: undelivered batches, the oldest, the last error
+  test    Post one signed batch with no records to the usage webhook's URL
+  help    Print this message or the help of the given subcommand(s)
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca usage status --help
+The usage webhook and its delivery: undelivered batches, the oldest, the last error
+
+Usage: nca usage status [OPTIONS]
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca usage test --help
+Post one signed batch with no records to the usage webhook's URL
+
+Usage: nca usage test [OPTIONS]
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca update --help
+Update nca on every machine to the release its source offers, if it is a newer one
+
+Usage: nca update [OPTIONS] [COMMAND]
+
+Commands:
+  status  The version, a running or stopped update, the last and the next check, every machine
+  help    Print this message or the help of the given subcommand(s)
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca update status --help
+The version, a running or stopped update, the last and the next check, every machine
+
+Usage: nca update status [OPTIONS]
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+=== nca update-guard --help
+Puts the previous binary back when an update does not come up. Run by the unit nca-update-guard, which an update starts; it does nothing without an update
+
+Usage: nca update-guard [OPTIONS] --data-dir <DATA_DIR>
+
+Options:
+      --data-dir <DATA_DIR>  
+      --json                 Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>    Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help                 Print help
+=== nca daemon --help
+Run the daemon in the foreground (systemd ExecStart)
+
+Usage: nca daemon [OPTIONS]
+
+Options:
+      --config <CONFIG>    
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help

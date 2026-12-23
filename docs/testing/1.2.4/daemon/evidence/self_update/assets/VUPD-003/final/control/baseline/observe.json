@@ -1,0 +1,171 @@
+{
+ "taken_wall": 1798027510.842,
+ "uptime": "305313.16",
+ "loadavg": [
+  "16.84",
+  "14.16",
+  "9.27"
+ ],
+ "journals_since": 1798027504,
+ "machines": {
+  "m1": {
+   "files": [],
+   "running": "true",
+   "sha256": "0953140959c18eba626ee1353d87fb8e61ba1c0eae381d85963c4c953ed73dc5",
+   "version": "nca 1.2.5 (admin API v3)",
+   "active_state": "active",
+   "restarts": "0",
+   "pid": "1583",
+   "process_start": "1798027488.95",
+   "containers": [
+    {
+     "id": "ee437c203797a27501d318388eb887627d7f7c2d788b4232cfcb042755934e20",
+     "name": "nca-probe-main-0-g1",
+     "image": "172.31.203.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+     "labels": {
+      "nca.alloc": "probe/main/0",
+      "nca.allocated_at": "44",
+      "nca.cpu_limit": "50",
+      "nca.generation": "1",
+      "nca.ip": "100.64.0.2",
+      "nca.lifecycle": "{\"on_start\":null,\"on_drain\":null,\"on_stop\":null,\"grace_period\":\"1000ms\",\"drain_timeout\":\"10m\"}",
+      "nca.op": "instance"
+     },
+     "state": "running",
+     "started_at": "2026-12-23T12:05:06.523857298Z",
+     "restarts": 0,
+     "ip": "100.64.0.2",
+     "cpu_limit": 0.05,
+     "cpu_stat": {
+      "usage_usec": 51807,
+      "user_usec": 22203,
+      "system_usec": 29604,
+      "nice_usec": 0,
+      "nr_periods": 5,
+      "nr_throttled": 3,
+      "throttled_usec": 520072,
+      "nr_bursts": 0,
+      "burst_usec": 0
+     }
+    },
+    {
+     "id": "61d957a46ad84b0286acea08dcc087a656de2a407a245cab03049489203a380c",
+     "name": "nca-caddy",
+     "image": "caddy:2.11.3",
+     "labels": {
+      "nca.op": "proxy",
+      "nca.proxy.image": "caddy:2.11.3 5a696efaf52b9ade"
+     },
+     "state": "running",
+     "started_at": "2026-12-23T12:04:55.036359851Z",
+     "restarts": 0,
+     "ip": null,
+     "cpu_limit": null,
+     "cpu_stat": null
+    },
+    {
+     "id": "0e1d36876104599cfb37b42ba0b7948692a9f9c117606b0a033b6e6ee94ad0ce",
+     "name": "nca-caddy-dns",
+     "image": "coredns/coredns:1.13.1",
+     "labels": {
+      "nca.op": "proxy-dns",
+      "nca.proxy.image": "coredns/coredns:1.13.1 a0f8ac3c17d0d092"
+     },
+     "state": "running",
+     "started_at": "2026-12-23T12:04:52.665156738Z",
+     "restarts": 0,
+     "ip": null,
+     "cpu_limit": null,
+     "cpu_stat": null
+    }
+   ],
+   "daemon_gaps": []
+  },
+  "m2": {
+   "files": [],
+   "running": "true",
+   "sha256": "0953140959c18eba626ee1353d87fb8e61ba1c0eae381d85963c4c953ed73dc5",
+   "version": "nca 1.2.5 (admin API v3)",
+   "active_state": "active",
+   "restarts": "0",
+   "pid": "1579",
+   "process_start": "1798027493.42",
+   "containers": [
+    {
+     "id": "dd60c85d409a10d6a5522d0717352f3abfbec1c7e091d47f12ddcd1ff789878a",
+     "name": "nca-caddy",
+     "image": "caddy:2.11.3",
+     "labels": {
+      "nca.op": "proxy",
+      "nca.proxy.image": "caddy:2.11.3 5a696efaf52b9ade"
+     },
+     "state": "running",
+     "started_at": "2026-12-23T12:04:56.696777499Z",
+     "restarts": 0,
+     "ip": null,
+     "cpu_limit": null,
+     "cpu_stat": null
+    },
+    {
+     "id": "4e3ab3a535c010e1921fcb2ba19d745d427e124ccf563bb543d538e204e4308f",
+     "name": "nca-caddy-dns",
+     "image": "coredns/coredns:1.13.1",
+     "labels": {
+      "nca.op": "proxy-dns",
+      "nca.proxy.image": "coredns/coredns:1.13.1 a0f8ac3c17d0d092"
+     },
+     "state": "running",
+     "started_at": "2026-12-23T12:04:56.486474127Z",
+     "restarts": 0,
+     "ip": null,
+     "cpu_limit": null,
+     "cpu_stat": null
+    }
+   ],
+   "daemon_gaps": []
+  },
+  "m3": {
+   "files": [],
+   "running": "true",
+   "sha256": "0953140959c18eba626ee1353d87fb8e61ba1c0eae381d85963c4c953ed73dc5",
+   "version": "nca 1.2.5 (admin API v3)",
+   "active_state": "active",
+   "restarts": "0",
+   "pid": "1572",
+   "process_start": "1798027496.35",
+   "containers": [],
+   "daemon_gaps": []
+  }
+ },
+ "pods": {
+  "probe": [
+   {
+    "app": "probe",
+    "pod": "probe:0:44",
+    "slot": 0,
+    "machine_id": "0000000000000001",
+    "ready": true,
+    "state": "ready",
+    "addresses": [
+     "100.64.0.2"
+    ],
+    "on": "m1",
+    "container": "ee437c203797a27501d318388eb887627d7f7c2d788b4232cfcb042755934e20",
+    "container_started_at": "2026-12-23T12:05:06.523857298Z",
+    "ip": "100.64.0.2",
+    "cpu_limit": 0.05,
+    "cpu_stat": {
+     "usage_usec": 51807,
+     "user_usec": 22203,
+     "system_usec": 29604,
+     "nice_usec": 0,
+     "nr_periods": 5,
+     "nr_throttled": 3,
+     "throttled_usec": 520072,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    }
+   }
+  ]
+ }
+}

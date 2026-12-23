@@ -1,0 +1,13 @@
+Checking patch daemon/release-keys/release-2026-12.pub.pem...
+Checking patch daemon/src/update/release.rs...
+Applied patch daemon/release-keys/release-2026-12.pub.pem cleanly.
+Applied patch daemon/src/update/release.rs cleanly.
+ daemon/release-keys/release-2026-12.pub.pem | 2 +-
+ daemon/src/update/release.rs                | 8 ++------
+ 2 files changed, 3 insertions(+), 7 deletions(-)
+FAST=1: thin LTO, 16 codegen units (not the shipping profile)
+   Compiling tokio-rustls v0.26.6
+   Compiling nabedra-container-apps v1.2.5 (/home/dev/nca127/mut/daemon)
+    Finished `release` profile [optimized] target(s) in 4m 41s
+0953140959c18eba626ee1353d87fb8e61ba1c0eae381d85963c4c953ed73dc5  /home/dev/nca127/rel/f-u3/A-nosig
+nca 1.2.5 (admin API v3)

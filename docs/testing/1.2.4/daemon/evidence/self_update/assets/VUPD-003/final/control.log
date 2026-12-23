@@ -1,0 +1,37 @@
+start Wed Dec 23 12:03:39 WET 2026 |  12:03:39 up 3 days, 12:47,  2 users,  load average: 10.64, 12.09, 8.15 | clusters 5
+12:03:39 cluster up on /home/dev/nca127/rel/f-u3/A-nosig (0953140959c1) | load 10.64 12.09 8.15
+up    0s machines, client, registry and images (nca-u3 on 172.31.203.0/24)
+up   49s release source
+up   52s CA and binary on 3 machines
+0953140959c18eba626ee1353d87fb8e61ba1c0eae381d85963c4c953ed73dc5  /home/dev/nca127/live-nca-u3/nca
+up   68s nca setup and nca join
+up   81s Updates(source=https://172.31.203.40:8443)
+{"updates": "created", "source": "https://172.31.203.40:8443", "automatic": false}
+m1	0000000000000001	controller	leader	ingress	https://172.31.203.11:7400
+m2	0000000000000002	controller	follower	ingress	https://172.31.203.12:7400
+m3	0000000000000003	controller	follower	-	https://172.31.203.13:7400
+{"wall": 1798027504.09, "call": "status", "update": {"version": "1.2.5", "target": null, "state": "idle", "reason": null, "automatic": false, "source": "https://172.31.203.40:8443", "last_check": null, "next_check": null, "machines": [{"machine_id": "0000000000000001", "role": "controller", "version": "1.2.5", "state": "updated", "reason": null}, {"machine_id": "0000000000000002", "role": "controller", "version": "1.2.5", "state": "updated", "reason": null}, {"machine_id": "0000000000000003", "role": "controller", "version": "1.2.5", "state": "updated", "reason": null}]}}
+up   84s ready
+12:05:04 first deploy of the probe app | load 18.13 14.37 9.31
+m1 nca 1.2.5 (admin API v3) 0953140959c1 pid 1583 started 1798027488.95 containers 3 away_s []
+m2 nca 1.2.5 (admin API v3) 0953140959c1 pid 1579 started 1798027493.42 containers 2 away_s []
+m3 nca 1.2.5 (admin API v3) 0953140959c1 pid 1572 started 1798027496.35 containers 0 away_s []
+pod probe probe:0:44 m1 ee437c203797 2026-12-23T12:05:06.523857298Z ip 100.64.0.2 cpu_limit 0.05 throttled 3 of 5 periods 520072 us
+12:05:10 case c1 | load 16.84 14.16 9.27
+{"ok": true, "update": {"version": "1.2.5", "target": "1.2.6", "state": "updating", "reason": null, "automatic": false, "source": "https://172.31.203.40:8443", "last_check": {"at": 1798027511.837, "result": "update", "version": "1.2.6", "message": "nca 1.2.6 is a newer release; the cluster moves to it"}, "next_check": null, "machines": [{"machine_id": "0000000000000001", "role": "controller", "version": "1.2.5", "state": "waiting", "reason": null}, {"machine_id": "0000000000000002", "role": "controller", "version": "1.2.5", "state": "waiting", "reason": null}, {"machine_id": "0000000000000003"
+m1 nca 1.2.6 (admin API v3) 97f18e995210 pid 2094 started 1798027521.31 containers 2 away_s [0.156]
+m2 nca 1.2.6 (admin API v3) 97f18e995210 pid 1917 started 1798027514.41 containers 3 away_s [0.369]
+m3 nca 1.2.6 (admin API v3) 97f18e995210 pid 1793 started 1798027516.22 containers 0 away_s [0.357]
+pod probe probe:0:65 m2 a9fadcaeac66 2026-12-23T12:05:29.051561315Z ip 100.64.1.2 cpu_limit 0.05 throttled 3 of 9 periods 253522 us
+{"n": 0, "app": "probe", "endpoint": "https://172.31.203.11:7400", "wall": 1798027528.775, "mono": 305331.094, "deploy_ok": true, "ready": true, "action": "updated", "deployment": "d-3", "deploy_ms": 30.7, "ready_state": "ready", "ready_ms": 12076.1}
+{"result": "updated", "version": "1.2.6", "wall": 1798027548.418, "waited_s": 0.2}
+m1 nca 1.2.6 (admin API v3) 97f18e995210 pid 2094 started 1798027521.31 containers 3 away_s [0.156]
+m2 nca 1.2.6 (admin API v3) 97f18e995210 pid 1917 started 1798027514.41 containers 2 away_s [0.369]
+m3 nca 1.2.6 (admin API v3) 97f18e995210 pid 1793 started 1798027516.22 containers 0 away_s [0.357]
+pod probe probe:0:75 m1 55ab749af628 2026-12-23T12:06:03.191175766Z ip 100.64.0.3 cpu_limit 0.05 throttled 3 of 9 periods 262703 us
+12:06:24 down | load 11.47 13.05 9.26
+removed every nca-u3-* object; outputs stay in /home/dev/nca127/live-nca-u3
+12:06:26 done | load 11.47 13.05 9.26
+run exit 0
+evaluate control exit 1
+end Wed Dec 23 12:06:26 WET 2026 |  12:06:26 up 3 days, 12:49,  2 users,  load average: 11.47, 13.05, 9.26
