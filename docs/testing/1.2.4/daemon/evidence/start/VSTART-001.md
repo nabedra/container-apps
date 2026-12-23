@@ -271,3 +271,77 @@ The p95 of the build under test is 180 ms over the bound: 10 samples may exceed 
 the build was over (09:47:17), waited, recorded the conditions and ran `run.sh a` and `run.sh c` once each
 with `VSTART_QUIET=/bin/true`, and released the hold at 10:01:13. No daemon of either build logged a `WARN`
 or `ERROR`.
+
+## On the commit that ships
+
+One run of `release/1.2.5` at `982a4fc9` and one of the 1.2.3 control on 2026-12-23, no part run twice.
+**The laptop was not quiet**: other sessions ran compilers, Java model checkers, database processes and up
+to about 70 containers through most of it. Each counted part started below a load of 8 and climbed far
+above it. No attempt of the record is used.
+
+Changes to the committed check, fixed before the run ([final/EXPECTED.md](../../helpers/VSTART-001/final/EXPECTED.md),
+`6b75d705`): `final/cluster.sh` starts 1.2.5 with `nca setup` (1.2.5 removed `nca install` and `nca init`)
+and 1.2.3 as before; `final/run.sh` has two hooks so that VFAST-001 reads the same 210 samples;
+`measure.py` is byte for byte the committed one, run through a subclass that adds one observation of each
+machine before the send ([VFAST-001](../../../../1.2.5/daemon/evidence/speed/VFAST-001.md)); the 1.2.3
+control loads `caddy:2.10.2`.
+
+| | Under test | Control |
+|---|---|---|
+| Product commit | `release/1.2.5` at `982a4fc9` (1.2.5) | `main` at `e7db1b6f` (1.2.3) |
+| Binary SHA-256 | `93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd` | `e37f45a143efafdc87c49a6d68e70d4a1b56b6089fe4b33ceb55aa6fe0237273` |
+| `uptime` load at start of counted part | 7.41, 10.82, 12.80 (08:07:02) | 7.59, 10.87, 11.89 (08:46:27) |
+| `uptime` load at end of counted part | 22.20, 15.75, 14.29 (08:10:42) | 10.16, 11.20, 11.85 (08:51:44) |
+| 1-minute load in the 5 s samples | 7.5 to 22.2, 41 of 42 at 8 or more | 7.6 to 13.9, 60 of 63 at 8 or more |
+| 5 s samples that saw a compile process | 26 of 42 | 50 of 63 |
+
+### Result (210 samples each, nearest rank, seconds)
+
+| | min | p50 | p95 | p99 | max | over 1.000 s |
+|---|---|---|---|---|---|---|
+| 1.2.5 | 0.338 | 0.713 | **5.716** | 9.025 | 9.044 | 74 of 210 |
+| 1.2.3 control | 0.748 | 2.657 | **3.935** | 6.234 | 6.292 | 195 of 210 |
+
+Earlier runs on 1.2.4 builds, for comparison: p95 0.968, 1.055 and 1.180 s.
+
+### Tester's reading, sentence by sentence
+
+| Sentence of the pass criteria or specification | Observed |
+|---|---|
+| 3 machine containers, 4 CPUs and 4 GiB, release build | True (the shipping binary) |
+| Load below 8 at the start of each counted part | True: 7.41 and 7.59 |
+| Nothing else running on the laptop | **False**, read literally or as 1.2.4 read it for compilers: compile processes of other sessions ran inside both counted parts |
+| Image present and no app container before every repetition | True, 75 of 75 in each part |
+| 5 warm-ups, 70 counted, watch opened before the deploy, remove, wait until gone | True |
+| 210 samples from send to event arrival on a monotonic clock in one process | True |
+| p95 at most 1.000 s | **False: 5.716 s**; 136 of 210 are at most 1.000 s |
+| Report min, p50, p95, p99, max | Table above |
+| No sample discarded, a pod not Ready within 30 s counts as 30 s | True; none reached 30 s |
+| An HTTP GET on receipt of each Ready answers 200 | True, 210 of 210 (warm-ups 15 of 15); control the same |
+| A pod is never reported Ready before its port accepts connections | True as far as the GET sees: it left 7 ms (p50), 165 ms (max) after the event and was answered 24 ms (p50), 175 ms (max) after it |
+| No image pull event on any machine during the counted part | True: 0. The recorder saw the `docker pull` made afterwards on each machine |
+| No container created for the app before the deploy arrives | True: 225 creates, 3 per app, none before its send, no other container created |
+| Pods spread over the machines, no health check, healthy cluster with room | True: 3 machines in every counted repetition; 3 active controllers before and after |
+| Control reports p95 above 1.000 s | True: 3.935 s |
+| Commit hashes, binary SHA-256, load, 210 samples of each build, script and log | [assets](assets/VSTART-001/final/) |
+| Whole check under 45 minutes | **Not as wall time: 48 minutes** from the start of the first part (08:03:40) to the end of the control (08:51:58). 22 minutes of that are VFAST-001's part (2) on the same cluster and 11 are a wait for load before the control; the two parts of this check took 7 and 7 minutes |
+
+### How the samples fall
+
+- 25 of the 70 counted repetitions have a sample over 1.000 s, on the 3 machines alike (25, 24, 25).
+- Only 1 counted repetition began below a load of 8 (3.96 s). By tens of repetitions, median and samples
+  over 1.000 s: 2.11 s and 21; 0.73 and 12; 0.65 and 6; 0.58 and 12; 0.74 and 12; 0.63 and 3; 0.69 and 8.
+- From the send to the last container create in `docker events`: 0.376 s at the median; from there to
+  Ready 0.318 s. In the fastest tenth the first create came 0.119 s after the send.
+- The check cannot separate the product from the laptop's load here.
+
+### Also observed
+
+- The leader (m1) logged 75 `failed to send a heartbeat ... Elapsed` in the 1.2.5 part and stayed leader.
+- Each 1.2.5 daemon logged one `WARN ... pod interface guard incomplete ... is not running`.
+- `C:` had less than the 35 GB free that the run's rules ask for at times (34 GB at 08:17, 34 to 32 GB
+  from 08:40 to 08:52, `df -BG`). The control's cluster started by itself at 08:44 in that state and was
+  let finish. This check's own clusters take under 1 GB and are removed.
+
+To run it again: [VFAST-001/driver.sh](../../../../1.2.5/daemon/helpers/VFAST-001/driver.sh) `<empty directory>`
+runs this check, its control and VFAST-001.
