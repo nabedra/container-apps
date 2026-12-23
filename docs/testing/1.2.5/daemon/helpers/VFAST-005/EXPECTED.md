@@ -29,7 +29,9 @@ Record: `docs/testing/1.2.5/daemon/rubrics/speed.csv`, VFAST-005. Product under 
 
 The shared fixture `docs/testing/1.2.5/daemon/helpers/shared/`: 3 machine containers (Debian, systemd, own
 Docker, 4 CPUs and 4 GiB limit each) on the one runner, all three controllers, m1 from `nca setup` (the
-ingress), m2 and m3 joined with `--label pods=yes`. After the cluster has formed, the `FORWARD` policy of every
+ingress), m2 and m3 joined and then labelled `pods=yes` with `nca machine label`. (Changed after the first
+two dispatches, which ended before any measurement: they invited the controllers with `--label`, which the
+product refuses, "--label is only for --role worker".) After the cluster has formed, the `FORWARD` policy of every
 machine is set to `DROP`, as on a host where Docker sets it. API calls and the event watch go to m1. Client:
 `check.py` on the runner, plain HTTP to port 80 of m1, one connection per request. Images are on every machine
 before a part starts. Each app has `max_cpu` 1.

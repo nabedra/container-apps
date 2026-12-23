@@ -95,7 +95,12 @@ else
     test -s "$FIX_WORK/api_key"
 fi
 for m in m2 m3; do
-    bash "$SHARED/cluster.sh" join "$m" --role controller --label pods=yes </dev/null
+    bash "$SHARED/cluster.sh" join "$m" --role controller </dev/null
+    # An invitation labels only a worker: a controller is labelled once it has joined.
+    address=$(bash "$SHARED/cluster.sh" ip "$m"):7400
+    id=$(bash "$SHARED/cluster.sh" cli m1 machines | python3 "$ROOT/scripts/live/lj.py" machine-id "$address")
+    bash "$SHARED/cluster.sh" cli m1 machine label "$id" pods=yes >/dev/null
+    echo "$m ($id) joined and labelled pods=yes"
 done
 
 # The image of part 2, on every machine before any part starts.
