@@ -38,3 +38,16 @@ Product: the release build of the branch's tree (`daemon/src` equal to `be1fcf99
 ## Negative control
 
 `reset-count.patch`: every deploy, unchanged ones included, writes `min` as the count of an autoscaled app. The same `check.py`, part (1) of seed 1 (`--seeds 1 --parts 1 --live-seed 0`), must fail on the count, the pod ids and the container events.
+
+## Round of 2026-12-23: changes to the check, fixed before the dispatches
+
+Product: `backlog/1.2.2` at `c73230df` (PR #723 changed the CPU and memory formula: the mean of the pods with a sample is now multiplied by the pods sampled, not by the whole count, and a surge copy of a slot with a ready copy does not count). The whole record is run again. Seeds, rules, sizes, cooldowns, loads and expected counts are those above. The counted run is split over dispatches of `record.yml` that run at the same time: seeds 1 to 10, seeds 11 to 20, live seed 301 (with case x), and the control.
+
+| Change | Reason |
+|---|---|
+| (1) overlap of a concurrent round: the SDK's connection is wrapped inside the check process; every round requires that each of the three deploys sent exactly one request, and that the last byte of all three requests was handed to TLS before the first byte of any answer was read (margin above 0, nanosecond clock). The old comparison of call start and end in milliseconds is still recorded | the old proof had rounds that overlapped by 0 ms, the clock's resolution |
+| (3): `apps.status` and `apps.get` are read once a second in a thread of their own, from 3 s before the image deploy until 65 s after the rollout completed. Every read must say 6; `apps.get` must say bounds 1..10, the old image before and the new one after; `pod_scale_clock` must be the same after the last read as before the deploy (any committed autoscaler change writes it) | a rise that came and went must be seen; the earlier check stopped reading when the rollout completed |
+| Case x, live run only, for the note and not a pass criterion: a further app at 6 pods changes its image; once a copy of slot 0 holds its 174 MiB, the check starts a second process in it that holds 96 MiB more (270 MiB in all is 9 pods of 32 MiB). Expected: the count rises above 6 while pods of the old generation are still there, and the rollout completes at the raised count | real extra load during a rollout must still raise the count |
+| `run.sh` keeps the daemons' `autoscale` log lines | to attribute any change of the count |
+
+Expected in (1) with the changed formula: the climb to 6 in the live run goes 1 to 6 directly. The dispatches remove the runner's AppArmor profile for `wg` first, so the machines have their overlay (the earlier counted run had none; the record sends nothing between machines either way).
