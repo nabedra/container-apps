@@ -1,0 +1,2 @@
+FAIL disk_accepted: {'accepted': False, 'error': 'ValidationError', 'message': 'invalid: resources[0].reserved_memory: the pod is larger than every machine of the cluster (request req_8b513b5c366e42388e0a19ec5ad2e5f2)', 'took_s': 0.057} [load 9.47 8.23 7.84]
+retries 0
