@@ -1,0 +1,40 @@
+{
+ "voter_ids": [
+  "0000000000000001",
+  "0000000000000002",
+  "0000000000000003"
+ ],
+ "leader_id": "0000000000000001",
+ "config": {
+  "m1": {
+   "event_retention": {
+    "secs": 30,
+    "nanos": 0
+   },
+   "housekeeping_interval": {
+    "secs": 1,
+    "nanos": 0
+   }
+  },
+  "m2": {
+   "event_retention": {
+    "secs": 30,
+    "nanos": 0
+   },
+   "housekeeping_interval": {
+    "secs": 1,
+    "nanos": 0
+   }
+  },
+  "m3": {
+   "event_retention": {
+    "secs": 30,
+    "nanos": 0
+   },
+   "housekeeping_interval": {
+    "secs": 1,
+    "nanos": 0
+   }
+  }
+ }
+}
