@@ -215,3 +215,111 @@ for s in a b c d e f control; do
     bash $H/run.sh $s && python3 -I $H/analyze.py .run/results/$s
 done
 ```
+
+## On the commit that ships
+
+Run on 2026-12-23, 11:52 to 12:57 (laptop clock). One run of each of the six scenarios and one of the control. No scenario was run twice. Raw results: `assets/VUPD-005/final/<scenario>/`.
+
+### First: in (f) no other controller led because of the kill
+
+The leader's daemon (`m1`) was back about 2.1 s after `kill -9`, started an election itself, won it (term 2 to 3) and led again. `m2` and `m3` never stood. `m2` led only 39 s later, when the update handed the lead over before `m1`'s own turn, as it does in every update.
+
+`analyze.py` reports sentence 8 as true with `new_leader: m2`. **That is wrong**: it takes the first status poll after the kill that names another leader, however late, and that poll was the planned hand-over. `EXPECTED.md` says "another controller leads after the kill". Against that, the sentence is **observed false** for the kill.
+
+The same holds for both earlier checks of this record (`assets/VUPD-005/final/f/elections.txt`): `m1` re-elected itself 2.1 s after the kill in each, and `m2` led at the hand-over. The sections above say "`m2` led at the next polls" and "`m2` led next"; their journals do not bear that out. So none of the three checks has seen a controller other than the killed one take an update over.
+
+This is timing, not a failed step of the harness: the kill was on its point, so there was no rerun. The daemon restarts after `RestartSec=2` (`daemon/src/install.rs:37`) and the election timeout is 1 to 2 s (`daemon/src/lib.rs:500-501`); a restarted leader stands at once. The record's words are "the new leader continues from the stored state". Read as "the leader of the new term", that was observed: `m1`, with term 3 and a restarted daemon, took the update to the end, with one of each event and one download per machine. Read as "another controller", it was not observed. A check that sees it has to keep the killed daemon down longer than an election takes.
+
+### What ran
+
+- Product: F, `release/1.2.5` at `982a4fc9`, with the test key, shipping profile, from `~/nca127/rel/updF`. `git diff --stat 982a4fc9 HEAD -- daemon sdk scripts aws-handler` was empty.
+- Check: `helpers/VUPD-005/final/` at `340b29c5`, expectations in its `EXPECTED.md`, committed before the first run.
+- Binaries (SHA-256, `assets/VUPD-005/final/binaries.sha256`):
+  - A (1.2.5), scenarios a, d, e, f: `3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc`
+  - B (1.2.6), the served release: `97f18e9952107ced48dfd6d47d3c28d7fc2424f215a043a23916d6b558e7a589`, 38,835,608 bytes
+  - A with `integration-faults`, scenarios b, c: `911a1baef4118e0f3a16ac1d33fe95a91384c8eb385f954b069c5bbfa366c294`
+  - Control (writes in place), built on the laptop with `FAST=1`: `bc3c7fcdc7dc2e5c9c3000cc94e901324f46560edbf4bcf60eb7032dc6969774`
+- Cluster per scenario: controllers m1, m2, m3 and worker m4 on `172.31.205.0/24`, prefix `nca-u5`; ingress on m1 and m4; app `web` with 2 pods (on m1 and m2 at the start), each capped at 0.05 of a core; 10 requests a second through the ingress of m4; binary served at 2,000,000 bytes per second (19.4 s per whole download); updates by hand.
+- The machine killed in a to e was m2, the first controller to move. In f it was the leader, m1, while m2 was downloading.
+
+### Changes to the committed check
+
+Copies in `helpers/VUPD-005/final/`; the originals are untouched. Paths (the shared fixture for F, `rel/updF`), version numbers one higher (`run.sh`, `analyze.py`), and records added to `run.sh` (pods' CPU cap and throttling before, load every 5 s). `in_machine.sh` is unchanged. `inplace.patch` was remade: F syncs `.nca.new` before the rename, so the control opens and syncs the installed path instead and drops only the rename; the download goes to the installed path as before. No expectation, bound or count changed.
+
+### Tester's reading
+
+| | a | b | c | d | e | f |
+|---|---|---|---|---|---|---|
+| Kill, seconds after the start call | 6.0 | 22.1 | 22.4 | 23.3 | 6.5 | 6.0 |
+| Installed binary after the kill and when back is A or B | A, A | A, A | B, B | B, B | A (stopped), A | A, A |
+| `nca version` when back | exit 0, 1.2.5 | exit 0, 1.2.5 | exit 0, 1.2.6 | exit 0, 1.2.6 | exit 0, 1.2.5 | exit 0, 1.2.5 |
+| Active again, seconds after the kill (bound 120) | 2.5 | 3.6 | 2.7 | 2.9 | 32.2 (1.1 after `docker start`) | 3.0 |
+| All 4 report B, seconds after the start (bound 600) | 97.2 | 96.1 | 91.1 | 93.1 | 124.1 | 90.0 |
+| Ends `idle`, no target | true | true | true | true | true | true |
+| `update.started` / `finished` / `machine_updated` per machine | 1 / 1 / 1 each | 1 / 1 / 1 each | 1 / 1 / 1 each | 1 / 1 / 1 each | 1 / 1 / 1 each | 1 / 1 / 1 each |
+| Requests sent / failed | 1251 / 0 | 1251 / 0 | 1186 / 0 | 1219 / 0 | 1524 / 0 | 1175 / 0 |
+| Slowest request, ms (limit 2000) | 41 | 190 | 19 | 325 | 1006 | 32 |
+| 1-minute load while requests ran, lowest to highest | 4.4 to 7.0 | 5.6 to 7.9 | 4.8 to 7.2 | 6.2 to 15.3 | 2.8 to 7.6 | 2.6 to 4.0 |
+
+Sentence by sentence against the pass criteria:
+
+1. **One complete binary at the installed path: observed true** in a to f, at every point read, at the end on all 4 machines, and in every content the 0.2 s sampler saw.
+2. **`nca version` runs: observed true** in a to f.
+3. **Active again within 2 minutes: observed true** in a to f. In a to d and f the status never showed the machine as anything but `active`, so the figure rests on the journal line. In e it showed `suspect` from 11.1 s to 38.1 s after the start.
+4. **No call after the kill, all 4 report B within 10 minutes: observed true** in a to f. After the kill the harness only read, removed the pause files (b, c) and ran `docker start` (e).
+5. **Status ends `idle` with no target: observed true** in a to f.
+6. **Events: observed true** in a to f. No `update.machine_failed`, no `update.stopped`.
+7. **Zero failed requests: observed true** in a to f, 7,606 requests. The client ran from 12 s before the start to 15 s after the update's end; the longest time between two requests sent was 0.12 s.
+8. **Losing the leader does not lose or repeat the update (f): not lost and not repeated, observed true** (the update ran to the end, one of each event, every machine downloaded the binary once). **Another controller leading because of the kill: observed false** (see the top).
+9. **Runs one complete binary and rejoins: observed true** in a to f.
+
+### Where each kill landed
+
+- a: `.nca.new` had 8,060,928 of 38,835,608 bytes; installed A. The old daemon came back after 2.1 s and downloaded again.
+- b: paused before the swap; installed A, `.nca.new` B, running A. The daemon that came back logged `the update stopped before the new version was installed`, then went on to B: one download.
+- c: paused before the restart; installed B, running A. systemd started B, which confirmed.
+- d: the new process was 0.32 s old, running the installed file, `pending.json` present. systemd started B again, which confirmed.
+- e: `docker kill` when `.nca.new` had 8,323,072 bytes. The recorded times of the kill and of `docker start` are 31.2 s apart (the record says 30 s; the harness copies files out of the stopped machine in between).
+- f: `kill -9` of `m1`, the leader, while `m2` had 8,060,928 bytes of its download.
+
+### Slow requests in e
+
+Six requests, one every 200 ms from 6.4 s to 7.4 s after the start (the kill is recorded at 6.5 s, after `docker kill` returned), were answered `200` after 1.006 s. No other request took more than 500 ms. That is every second request of the first second: one of the two pods was on the killed machine, a dial to it waits 1 s and the request then goes to the other pod, as `docs/api/v3.md:260` says. m1 and m4 logged that they leave m2's pods out about 3 s after the kill. The second check saw no slow request here, the first one lost one.
+
+### The control
+
+Scenario a on the control build. **The check reports it**: sentences 1 and 2 false.
+
+- 6.5 s after the start the daemon was killed with `/usr/local/bin/nca` holding 8,192,000 of 38,835,608 bytes, mode 0600, SHA-256 `b18571089eedfa7ee087c46f6027cb8d0cc7ab0a13b0e451d931b7102f5d85ba`: neither A's, nor B's, nor the control build's.
+- systemd could not start it (`status=203/EXEC`, restart counter 82 after three minutes); `nca version` exit 126; the file was unchanged 150 s after the kill.
+- The machine went `suspect` then `unreachable`; the update stayed `updating` to 1.2.6 with no machine updated. 1863 requests, 0 failed (load 3.5 to 10.6).
+
+### Times and what else ran
+
+The laptop was shared with the other final-round checks (their clusters and release builds), so there were compile jobs on the host while scenarios ran. `quiet` was not held: the record is not a timed one. The tester's own control build compiled from about 12:27 to 12:30, during e's cluster bring-up and load wait and in no counted part.
+
+| | a | b | c | d | e | f | control |
+|---|---|---|---|---|---|---|---|
+| Wait for load below 8 (s) | 840 | 0 | 90 | 150 | 450 | 0 | 0 |
+| `uptime` before the counted part | 12:10, 6.59 | 12:13, 6.54 | 12:19, 7.19 | 12:24, 7.54 | 12:36, 7.18 | 12:40, 4.04 | 12:53, 3.56 |
+| `uptime` at its end | 12:12, 6.27 | 12:16, 6.25 | 12:21, 6.60 | 12:26, 15.29 | 12:38, 2.90 | 12:42, 3.47 | 12:56, 6.15 |
+
+### Harness
+
+- No step was rerun. Every kill was on its point, no record missing.
+- `analyze.py`'s test of sentence 8 is too weak (see the top). It was not changed after the run.
+- Between f and the control about 10 minutes were lost: the script that started the control's driver ended at once and the driver never started. No cluster came up and nothing ran.
+
+### Not covered
+
+No kill of the worker, none of a leader while it was the one moving, and no case where another controller takes the update over after the leader is killed. `docker kill` is not a power cut. b and c ran on the fault build. One kill point and one run each. Automatic updates off. Which pod served each request.
+
+### Run it again
+
+```bash
+H=docs/testing/1.2.4/daemon/helpers/VUPD-005/final
+bash $H/build.sh
+bash $H/drive.sh a b c d e f control
+```
+
+It needs `~/nca127/rel/updF`. `drive.sh` runs `run.sh` and then `analyze.py` for each.
