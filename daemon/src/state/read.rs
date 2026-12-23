@@ -1,5 +1,6 @@
 //! Owner: A. The declared [`StateReader`] queries and [`StateReader::snapshot`].
 
+use super::copy::ScaleClock;
 use super::jobs;
 use super::{
     ActiveRun, ClusterSnapshot, CronRow, IdempotencyRow, JobRunRow, ResourceRow, SecretRow,
@@ -57,7 +58,7 @@ impl StateReader {
     }
 
     /// State and the last committed manual or automatic scale time in one snapshot.
-    pub fn autoscaling_inputs(&self) -> Result<(ClusterSnapshot, Rows<(String, String, Millis)>)> {
+    pub fn autoscaling_inputs(&self) -> Result<(ClusterSnapshot, ScaleClock)> {
         self.copied(|copy| (copy.snap.clone(), copy.scale_clock.clone()))
     }
 

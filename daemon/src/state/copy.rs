@@ -383,11 +383,13 @@ impl Quiet {
 
 // ───────────────────────────── the copy ─────────────────────────────
 
+/// (app, pod, time) of the last committed scale.
+pub(crate) type ScaleClock = Rows<(String, String, Millis)>;
+
 pub(super) struct Copy {
     pub snap: ClusterSnapshot,
     pub rollout: RolloutInputs,
-    /// (app, pod, time) of the last committed scale.
-    pub scale_clock: Rows<(String, String, Millis)>,
+    pub scale_clock: ScaleClock,
     /// Active runs under a stop intent.
     pub stopping: Vec<JobRunId>,
     quota: quota::Kept,
