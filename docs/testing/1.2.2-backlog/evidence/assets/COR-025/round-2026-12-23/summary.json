@@ -1,0 +1,24 @@
+{
+ "runs": 208,
+ "equal_histogram": {
+  "yes": 99,
+  "n/a": 109
+ },
+ "nonzero_exits": [
+  "app logs --follow ticker [plain stream 10 s] exit -2",
+  "events --follow [plain stream 10 s] exit -2",
+  "events --follow [stream] exit -2",
+  "app logs --follow [stream] exit -2",
+  "job run logs --follow [stream] exit -2",
+  "events --follow --daemon (machine 1) [stream@m1] exit 130",
+  "logs --follow (machine 1, journal) [stream@m1] exit 130",
+  "events --follow, cut after 777 bytes [stream] exit -2",
+  "app logs --follow, cut after 3333 bytes [stream] exit 1",
+  "events --follow, daemon stopped under it [stream] exit 1",
+  "status daemon stopped [state@m3] exit 1"
+ ],
+ "deviating": [
+  "status  [plain@m1]: fields of --json not printed: ['local.initialised', 'local.leader_addr', 'local.view_cursor', 'local.voter']",
+  "status daemon stopped [state@m3]: stdout is empty"
+ ]
+}
