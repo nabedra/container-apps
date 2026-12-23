@@ -339,7 +339,14 @@ def run(args) -> int:
             raise Stop(f"a record looks like COR-072, not {record!r}")
     if args.command and len(args.records) > 1:
         raise Stop("--command is for one record")
-    git("fetch", "-q", "origin")
+    for left in (3, 2, 1, 0):  # another `check` or session may be fetching into the same clone
+        try:
+            git("fetch", "-q", "origin")
+            break
+        except Stop:
+            if not left:
+                raise
+            time.sleep(5)
     pushed = call("git", "-C", str(ROOT), "rev-parse", "-q", "--verify", f"origin/{args.ref}^{{commit}}", check=False).strip()
     commit = pushed or git("rev-parse", f"{args.ref}^{{commit}}")
     if args.here and git("rev-parse", "HEAD") != commit:
