@@ -99,10 +99,6 @@ impl StateReader {
         })
     }
 
-    pub fn cron_replay_active(&self) -> Result<bool> {
-        self.read(|c| Ok(jobs::cron_protocol(c)?.is_some()))
-    }
-
     pub fn settings(&self) -> Result<Option<ClusterSettings>> {
         self.read(db::settings)
     }
@@ -262,30 +258,6 @@ impl StateReader {
                     .into_iter()
                     .next(),
             )
-        })
-    }
-
-    pub fn allocations(&self, page: &PageRequest) -> Result<Page<AllocationRecord>> {
-        let limit = db::limit(page);
-        let after = db::after(page)?;
-        // Page key: "<instance>\n<generation>"; rows are ordered by (instance, generation).
-        let (after_instance, after_generation) = match after.split_once('\n') {
-            Some((i, g)) => (
-                i.to_string(),
-                g.parse::<i64>()
-                    .map_err(|_| Error::invalid("bad page_token"))?,
-            ),
-            None => (after, -1),
-        };
-        self.read(|c| {
-            let items = db::allocs_where(
-                c,
-                "WHERE (instance, generation) > (?1, ?2) ORDER BY instance, generation LIMIT ?3",
-                &[&after_instance, &after_generation, &i64::from(limit + 1)],
-            )?;
-            Ok(db::page(items, limit, |a| {
-                format!("{}\n{}", a.instance, a.generation)
-            }))
         })
     }
 
@@ -478,7 +450,7 @@ impl StateReader {
         self.read(|c| db::allocs_with_prefix(c, &format!("{app}/")))
     }
 
-    /// (P9) Every active allocation (pods and run attempts): `GET /v2/cluster/metrics`.
+    /// (P9) Every active allocation (pods and run attempts): `GET /v3/cluster/metrics`.
     pub fn active_allocations(&self) -> Result<Vec<AllocationRecord>> {
         self.read(|c| db::allocs_where(c, "WHERE state = 'active'", &[]))
     }
@@ -537,11 +509,6 @@ impl StateReader {
 
     // ── P2: v2 app declarations (`state/deploy.rs`) ──
 
-    /// `state_meta.cluster_revision` (v2.md §10.3).
-    pub fn cluster_revision(&self) -> Result<u64> {
-        self.read(super::deploy::cluster_revision)
-    }
-
     /// The stored declaration of one app.
     pub fn app_decl(&self, app: &str) -> Result<Option<AppDeclRow>> {
         self.read(|c| super::deploy::load_decl(c, app))
@@ -593,20 +560,6 @@ impl StateReader {
         self.read(|c| super::decl_connection::declared(c, kind, id))
     }
 
-    /// (P5b) Connections in ID order; with `app`, only those whose source or target it is.
-    pub fn connection_decls(
-        &self,
-        page: &PageRequest,
-        app: Option<&str>,
-    ) -> Result<Page<(String, serde_json::Value)>> {
-        let limit = db::limit(page);
-        let after = db::after(page)?;
-        self.read(|c| {
-            let items = super::decl_connection::list(c, &after, app, limit + 1)?;
-            Ok(db::page(items, limit, |(id, _)| id.clone()))
-        })
-    }
-
     /// (P5b) Cluster webhooks in name order.
     pub fn webhook_decls(&self, page: &PageRequest) -> Result<Page<(String, serde_json::Value)>> {
         let limit = db::limit(page);
@@ -644,7 +597,7 @@ impl StateReader {
         })
     }
 
-    /// `GET /v2/deployments/{id}` from one read transaction; `None` for an unknown ID or a
+    /// `GET /v3/deployments/{id}` from one read transaction; `None` for an unknown ID or a
     /// row older than the retention (v2.md §10.1).
     pub fn deployment_status(
         &self,
@@ -799,6 +752,7 @@ impl StateReader {
 
     /// Events with `seq > cursor`, filtered by type. `not_found` if `cursor` is older than
     /// the oldest kept event (rule "Events and webhooks", WatchNoGap).
+    #[cfg(feature = "integration-faults")]
     pub fn events(&self, cursor: u64, types: &[String], limit: u32) -> Result<Vec<Event>> {
         let limit = limit.clamp(1, db::MAX_LIMIT);
         self.read(|c| {
@@ -893,11 +847,6 @@ impl StateReader {
             .optional()?
             .map(ImageDigest))
         })
-    }
-
-    /// The oldest kept event seq bound: every event below it was trimmed.
-    pub fn event_floor(&self) -> Result<u64> {
-        self.read(|c| Ok(db::u(db::meta_get(c, "event_floor")?)))
     }
 
     /// Whether a machine id was removed (peer calls from it are answered `gone`).
@@ -1116,7 +1065,7 @@ pub(crate) struct CronRunTarget {
 }
 
 impl StateReader {
-    /// `GET /v2/crons`: the stored declarations in ID order.
+    /// `GET /v3/jobs`: the stored declarations in ID order.
     pub(crate) fn cron_decls(&self, page: &PageRequest) -> Result<Page<serde_json::Value>> {
         let limit = db::limit(page);
         let after = db::after(page)?;
@@ -1148,7 +1097,7 @@ impl StateReader {
         self.read(|c| super::decl_cron::get_run(c, id))
     }
 
-    /// `GET /v2/runs`: newest first, optionally of one cron and in one state.
+    /// `GET /v3/runs`: newest first, optionally of one cron and in one state.
     pub(crate) fn cron_runs(
         &self,
         cron_id: Option<&str>,
@@ -1295,11 +1244,6 @@ pub(crate) fn image_platforms(
 }
 
 impl StateReader {
-    /// Image architectures of `app` (see [`image_platforms_of`]).
-    pub fn image_platforms(&self, app: &str) -> Result<BTreeMap<String, Vec<String>>> {
-        self.read(|c| image_platforms_of(c, app))
-    }
-
     /// Capacity, allocatable and allocated of machine `id` from committed state, with its
     /// record and whether it is a controller.
     pub fn machine_resources(

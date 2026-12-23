@@ -5,7 +5,7 @@ use super::{Req, voter};
 use crate::api::http::{self, ApiResult};
 use crate::error::Error;
 
-/// `GET /v2/deployments/{deployment_id}`: §10.2, computed from one read of the replicated
+/// `GET /v3/deployments/{deployment_id}`: §10.2, computed from one read of the replicated
 /// state; `404` for an unknown ID or after the retention. Off the runtime workers: a pending
 /// app's reason takes a dry scheduling pass over the cluster (`StateReader::deployment_status`).
 pub async fn get(r: Req) -> ApiResult {

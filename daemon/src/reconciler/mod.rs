@@ -37,13 +37,8 @@ fn release(r: &AllocationRecord, confirmed: bool) -> Command {
 }
 
 /// Commands for one pass: `Release` (a stop intent, or the confirmed delete of a stateless
-/// instance on a machine committed unreachable).
-pub fn reconcile(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
-    reconcile_with(snap, &RolloutInputs::default(), now, &|| false)
-}
-
-/// [`reconcile`] with the rollout's committed inputs (failed rollouts, when new pods became
-/// ready): the release of outdated copies follows [`rollout::retire_outdated`] and
+/// instance on a machine committed unreachable). `inputs`: failed rollouts, and when new pods
+/// became ready; the release of outdated copies follows [`rollout::retire_outdated`] and
 /// [`rollout::plan_stateful_update`]. `replace_slot`: whether every daemon knows
 /// `Command::ReplaceSlot`; asked only when a slot with a persistent volume is outdated.
 pub fn reconcile_with(
@@ -223,20 +218,6 @@ impl Unreachable {
     pub fn quorum_regained(&mut self, at: Millis) {
         self.quorum_back = self.quorum_back.max(at);
     }
-    /// `SetMachineState { reachable: Some(false) }` for every reachable machine with no
-    /// contact for `delay` since max(term start, quorum back, first seen in this term, last
-    /// contact), and `reachable: Some(true)` for every unreachable machine contacted since (a
-    /// contact in this term, less than `delay` ago).
-    pub fn due(
-        &mut self,
-        snap: &ClusterSnapshot,
-        last_contact: &dyn Fn(MachineId) -> Option<Millis>,
-        delay_ms: i64,
-        now: Millis,
-    ) -> Vec<Command> {
-        let machines: Vec<_> = snap.machines.iter().cloned().collect();
-        self.due_for_machines(&machines, last_contact, delay_ms, now)
-    }
 
     fn due_for_machines(
         &mut self,
@@ -286,7 +267,7 @@ impl Unreachable {
 /// A wake-up of the reconciler task at a given time, besides commits and its period.
 type WakeAt = tokio::sync::watch::Sender<Option<tokio::time::Instant>>;
 
-/// Leader task wrapping [`reconcile`], plus drain completion and the removal of a leaving
+/// Leader task wrapping [`reconcile_with`], plus drain completion and the removal of a leaving
 /// machine once it is empty and no longer in the Raft membership (the voter task replaces
 /// a leaving voter first). Besides commits it wakes up when a replacement pod's healthy hold
 /// ends ([`rollout::next_hold_end`]): that is when its old copy may go, and no commit says so.

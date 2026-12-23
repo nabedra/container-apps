@@ -850,41 +850,7 @@ async fn raft(
     Ok(r)
 }
 
-#[cfg(feature = "integration-faults")]
-static LEGACY_SCALE_PEER: Mutex<Option<std::net::SocketAddr>> = Mutex::new(None);
-
-#[cfg(feature = "integration-faults")]
-static LEGACY_LIFECYCLE_PEER: Mutex<Option<std::net::SocketAddr>> = Mutex::new(None);
-
-#[cfg(feature = "integration-faults")]
-static LEGACY_SUSPICION_PEER: Mutex<Option<std::net::SocketAddr>> = Mutex::new(None);
-
-#[cfg(feature = "integration-faults")]
-pub fn fixture_legacy_scale_peer(addr: Option<std::net::SocketAddr>) {
-    *LEGACY_SCALE_PEER.lock().unwrap() = addr;
-}
-
-#[cfg(feature = "integration-faults")]
-pub fn fixture_legacy_lifecycle_peer(addr: Option<std::net::SocketAddr>) {
-    *LEGACY_LIFECYCLE_PEER.lock().unwrap() = addr;
-}
-
-#[cfg(feature = "integration-faults")]
-pub(crate) fn fixture_lifecycle_activation_deferred() -> bool {
-    LEGACY_LIFECYCLE_PEER.lock().unwrap().is_some()
-}
-
-#[cfg(feature = "integration-faults")]
-pub fn fixture_legacy_suspicion_peer(addr: Option<std::net::SocketAddr>) {
-    *LEGACY_SUSPICION_PEER.lock().unwrap() = addr;
-}
-
-#[cfg(feature = "integration-faults")]
-pub(crate) fn fixture_suspicion_activation_deferred() -> bool {
-    LEGACY_SUSPICION_PEER.lock().unwrap().is_some()
-}
-
-async fn webhook_protocol(State(_ctx): State<ApiContext>) -> ApiResult {
+async fn webhook_protocol() -> ApiResult {
     use crate::raft::net::{CELL_DRAIN_HEADER, CELL_DRAIN_VERSION};
     use crate::raft::net::{CRON_REPLAY_HEADER, CRON_REPLAY_VERSION};
     use crate::raft::net::{LIFECYCLE_EVENTS_HEADER, LIFECYCLE_EVENTS_VERSION};
@@ -930,19 +896,10 @@ async fn webhook_protocol(State(_ctx): State<ApiContext>) -> ApiResult {
         CELL_TRANSITIONS_HEADER,
         HeaderValue::from_static(CELL_TRANSITIONS_VERSION),
     );
-    #[cfg(feature = "integration-faults")]
-    let legacy_suspicion = LEGACY_SUSPICION_PEER
-        .lock()
-        .unwrap()
-        .is_some_and(|addr| Some(addr) == _ctx.cfg.advertise);
-    #[cfg(not(feature = "integration-faults"))]
-    let legacy_suspicion = false;
-    if !legacy_suspicion {
-        response.headers_mut().insert(
-            MACHINE_SUSPICION_HEADER,
-            HeaderValue::from_static(MACHINE_SUSPICION_VERSION),
-        );
-    }
+    response.headers_mut().insert(
+        MACHINE_SUSPICION_HEADER,
+        HeaderValue::from_static(MACHINE_SUSPICION_VERSION),
+    );
     response.headers_mut().insert(
         CRON_REPLAY_HEADER,
         HeaderValue::from_static(CRON_REPLAY_VERSION),
@@ -955,27 +912,10 @@ async fn webhook_protocol(State(_ctx): State<ApiContext>) -> ApiResult {
         CONDITIONAL_DELETE_HEADER,
         HeaderValue::from_static(CONDITIONAL_DELETE_VERSION),
     );
-    #[cfg(feature = "integration-faults")]
-    let legacy_lifecycle = LEGACY_LIFECYCLE_PEER
-        .lock()
-        .unwrap()
-        .is_some_and(|addr| Some(addr) == _ctx.cfg.advertise);
-    #[cfg(not(feature = "integration-faults"))]
-    let legacy_lifecycle = false;
-    if !legacy_lifecycle {
-        response.headers_mut().insert(
-            LIFECYCLE_EVENTS_HEADER,
-            HeaderValue::from_static(LIFECYCLE_EVENTS_VERSION),
-        );
-    }
-    #[cfg(feature = "integration-faults")]
-    if LEGACY_SCALE_PEER
-        .lock()
-        .unwrap()
-        .is_some_and(|addr| Some(addr) == _ctx.cfg.advertise)
-    {
-        return Ok(response);
-    }
+    response.headers_mut().insert(
+        LIFECYCLE_EVENTS_HEADER,
+        HeaderValue::from_static(LIFECYCLE_EVENTS_VERSION),
+    );
     response.headers_mut().insert(
         GUARDED_SCALE_HEADER,
         HeaderValue::from_static(GUARDED_SCALE_VERSION),

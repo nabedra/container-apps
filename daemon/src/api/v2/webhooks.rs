@@ -6,7 +6,7 @@
 //! `:test` sends one signed `webhook.test` event from this node and commits nothing.
 //!
 //! The daemon-local webhooks (§11.13, `nca webhook`) are the 1.0.0 daemon-scope webhooks
-//! served under `/v2/local/webhooks` (`local_*` below).
+//! served under `/v3/local/webhooks` (`local_*` below).
 
 use super::deploy::{propose, read_barrier};
 use super::events::{cluster_pagination, local_pagination};
@@ -23,7 +23,7 @@ fn not_found(name: &str) -> Error {
     Error::not_found(format!("webhook {name:?} not found"))
 }
 
-/// `GET /v2/webhooks`.
+/// `GET /v3/webhooks`.
 pub async fn list(r: Req) -> ApiResult {
     let page = cluster_pagination(&r, "webhooks")?;
     read_barrier(&r).await?;
@@ -39,7 +39,7 @@ pub async fn list(r: Req) -> ApiResult {
     http::ok(&json!({"items": items, "next_page_token": next}))
 }
 
-/// `GET /v2/webhooks/{name}`.
+/// `GET /v3/webhooks/{name}`.
 pub async fn get(r: Req) -> ApiResult {
     let name = r.id()?.to_string();
     read_barrier(&r).await?;
@@ -50,7 +50,7 @@ pub async fn get(r: Req) -> ApiResult {
     http::ok(&state.read(|c| crate::v3::read_decl(c, "webhook", decl))?)
 }
 
-/// `DELETE /v2/webhooks/{name}`.
+/// `DELETE /v3/webhooks/{name}`.
 pub async fn remove(uri: Uri, r: Req) -> ApiResult {
     let cmd = Command::RemoveDecl {
         kind: DeclKind::Webhook,
@@ -60,7 +60,7 @@ pub async fn remove(uri: Uri, r: Req) -> ApiResult {
     http::ok(&propose(&r, &uri, cmd).await?)
 }
 
-/// `POST /v2/webhooks/{name}:test`: one signed `webhook.test` event (id 0) to this webhook's
+/// `POST /v3/webhooks/{name}:test`: one signed `webhook.test` event (id 0) to this webhook's
 /// URL only; `ok` iff the receiver answers 2xx within the timeout. Not committed, not in the
 /// delivery log.
 pub async fn action(r: Req) -> ApiResult {
@@ -122,7 +122,7 @@ pub async fn action(r: Req) -> ApiResult {
     http::ok(&check)
 }
 
-/// `GET /v2/webhooks/{name}/deliveries`: the replicated delivery log, newest event first.
+/// `GET /v3/webhooks/{name}/deliveries`: the replicated delivery log, newest event first.
 pub async fn deliveries(Path(name): Path<String>, r: Req) -> ApiResult {
     let page = cluster_pagination(&r, ("webhook_deliveries", &name))?;
     read_barrier(&r).await?;
@@ -251,7 +251,7 @@ fn local_get_webhook(r: &Req, name: &str) -> crate::Result<Webhook> {
     crate::webhooks::daemon_get(&r.ctx.local, name)?.ok_or_else(|| not_found(name))
 }
 
-/// `GET /v2/local/webhooks`: this daemon's webhooks, by name.
+/// `GET /v3/local/webhooks`: this daemon's webhooks, by name.
 pub async fn local_list(r: Req) -> ApiResult {
     let page = local_pagination(&r, "local_webhooks")?;
     let limit = page.request.limit.unwrap_or(100).clamp(1, 1000) as usize;
@@ -272,7 +272,7 @@ pub async fn local_list(r: Req) -> ApiResult {
     http::ok(&json!({"items": items, "next_page_token": next}))
 }
 
-/// `POST /v2/local/webhooks`: creates the webhook, or replaces the one of that name (1.0.0).
+/// `POST /v3/local/webhooks`: creates the webhook, or replaces the one of that name (1.0.0).
 /// A new webhook receives the events after the newest one already in the local log.
 pub async fn local_create(r: Req) -> ApiResult {
     let w = local_spec(&r, None)?;
@@ -294,13 +294,13 @@ fn local_store(r: &Req, w: &Webhook) -> crate::Result<()> {
     Ok(())
 }
 
-/// `GET /v2/local/webhooks/{name}`.
+/// `GET /v3/local/webhooks/{name}`.
 pub async fn local_get(r: Req) -> ApiResult {
     let w = local_get_webhook(&r, r.id()?)?;
     http::ok(&crate::webhooks::public_json(&w))
 }
 
-/// `PUT /v2/local/webhooks/{name}`: creates or replaces it; its delivery position is kept.
+/// `PUT /v3/local/webhooks/{name}`: creates or replaces it; its delivery position is kept.
 pub async fn local_put(r: Req) -> ApiResult {
     let name = r.id()?.to_string();
     let w = local_spec(&r, Some(&name))?;
@@ -308,7 +308,7 @@ pub async fn local_put(r: Req) -> ApiResult {
     http::ok(&crate::webhooks::public_json(&w))
 }
 
-/// `DELETE /v2/local/webhooks/{name}`.
+/// `DELETE /v3/local/webhooks/{name}`.
 pub async fn local_remove(r: Req) -> ApiResult {
     let name = r.id()?;
     let keyed =
@@ -320,7 +320,7 @@ pub async fn local_remove(r: Req) -> ApiResult {
     http::ok(&json!({"type": "done"}))
 }
 
-/// `POST /v2/local/webhooks/{name}:test`: one signed `webhook.test` event to the webhook's
+/// `POST /v3/local/webhooks/{name}:test`: one signed `webhook.test` event to the webhook's
 /// URL, recorded in its delivery attempts (`event` 0). `{"status", "ok"}`, or `{"status":
 /// null, "ok": false, "error"}` when no answer came (1.0.0 shape).
 pub async fn local_action(r: Req) -> ApiResult {
@@ -357,7 +357,7 @@ pub async fn local_action(r: Req) -> ApiResult {
     }
 }
 
-/// `GET /v2/local/webhooks/{name}/deliveries`: this daemon's attempts for the webhook,
+/// `GET /v3/local/webhooks/{name}/deliveries`: this daemon's attempts for the webhook,
 /// newest first (1.0.0 rows).
 pub async fn local_deliveries(Path(name): Path<String>, r: Req) -> ApiResult {
     local_get_webhook(&r, &name)?;

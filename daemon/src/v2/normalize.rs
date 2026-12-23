@@ -61,11 +61,6 @@ impl RequestOrder {
         self.handlers.get(n).copied().unwrap_or(n)
     }
 
-    /// The request's index of normalized route `n`.
-    pub fn route(&self, n: usize) -> usize {
-        self.routes.get(n).copied().unwrap_or(n)
-    }
-
     /// A §5 path relative to the app (`handlers[1].pod_spec.cpu`, `routes[0]`) that indexes
     /// the normalized lists, rewritten to index the request's. Other paths are returned as
     /// they are.

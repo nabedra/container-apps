@@ -1,5 +1,4 @@
-//! Owner: P0 (moved unchanged from `admin.rs` in 1.1.0, so the v2 router and the legacy
-//! `/v1` router share it). A control-plane machine outside the serving group relays a whole
+//! Owner: P0. A control-plane machine outside the serving group relays a whole
 //! admin request to a voter over the peer API (`/peer/v1/admin{path}`), sticky per voter;
 //! a relayed write is never retried, and a lost one is `unknown_outcome`.
 
@@ -235,7 +234,7 @@ async fn relay_pooled(
         // The voter refused the call because this relaying machine is no longer a member
         // (it has just left, its daemon has not stopped yet): nothing was done. The caller
         // gets the same answer as for a controller that cannot serve now, so its retry goes
-        // to another controller (COR-018/EDGE-006), not a `410` that no `/v2` route defines.
+        // to another controller (COR-018/EDGE-006), not a `410` that no `/v3` route defines.
         return Err(Error::unavailable(
             "this machine has left the cluster: send the request to another controller",
         ));

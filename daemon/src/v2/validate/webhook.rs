@@ -18,11 +18,6 @@ use serde_json::{Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::net::{IpAddr, Ipv4Addr};
 
-/// Checks every state-independent rule of `spec`.
-pub fn validate(spec: &wire::Webhook) -> Result<()> {
-    normalized(spec).map(|_| ())
-}
-
 /// The canonical declaration: the URL's scheme and host lowercased, `events` sorted.
 pub fn normalized(spec: &wire::Webhook) -> Result<Value> {
     dns_label("name", &spec.name, "webhook name")?;
@@ -296,7 +291,7 @@ impl TargetPolicy {
         None
     }
 
-    /// The rule for a declared URL (already valid, [`normalized`]): `invalid` at `path` when
+    /// The rule for a declared URL (already normalized): `invalid` at `path` when
     /// its host is an address (or `localhost`) the rule refuses. A host name passes here and
     /// is checked on the address it resolves to at delivery.
     pub fn check_url(&self, path: &str, u: &str) -> Result<()> {

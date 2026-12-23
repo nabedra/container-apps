@@ -674,7 +674,7 @@ impl Default for Updates {
 
 // ───────────────────────────── §7.6 and §11 request bodies ─────────────────────────────
 
-/// `PUT /v2/secrets/{name}`, `POST /v2/secrets/{name}:rotate`. Never printed.
+/// `PUT /v3/secrets/{name}`. Never printed.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SecretValue {
@@ -687,14 +687,14 @@ impl fmt::Debug for SecretValue {
     }
 }
 
-/// `POST /v2/apps/{app_id}:rollback`.
+/// `POST /v3/apps/{app_id}:rollback`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RollbackRequest {
     pub revision: u64,
 }
 
-/// `POST /v2/apps/{app_id}/metrics`.
+/// `POST /v3/apps/{app_id}/metrics`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MetricsPush {
@@ -706,7 +706,7 @@ pub struct MetricsPush {
     pub timestamp: Option<Millis>,
 }
 
-/// `POST /v2/machines:invite`.
+/// `POST /v3/machines:invite`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct InviteRequest {
@@ -721,14 +721,14 @@ pub struct InviteRequest {
     pub max_uses: Option<u32>,
 }
 
-/// `POST /v2/machines/{id}:label`: `null` deletes a label.
+/// `POST /v3/machines/{id}:label`: `null` deletes a label.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LabelRequest {
     pub labels: BTreeMap<String, Option<String>>,
 }
 
-/// `POST /v2/machines/{id}:drain`: `timeout` ms, `null` = no deadline.
+/// `POST /v3/machines/{id}:drain`: `timeout` ms, `null` = no deadline.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DrainRequest {
@@ -736,7 +736,7 @@ pub struct DrainRequest {
     pub timeout: Option<u64>,
 }
 
-/// `GET /v2/machines/{id}/drain` and the `:drain` answer.
+/// `GET /v3/machines/{id}/drain` and the `:drain` answer.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DrainStatus {
     pub machine_id: String,
@@ -767,14 +767,14 @@ pub enum DrainState {
     Failed,
 }
 
-/// `POST /v2/volumes/{volume_id}:failed`.
+/// `POST /v3/volumes/{volume_id}:failed`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct VolumeFailed {
     pub message: String,
 }
 
-/// `POST /v2/tokens`.
+/// `POST /v3/tokens`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TokenCreate {
@@ -822,7 +822,7 @@ impl Scope {
 
 // ───────────────────────────── §9 result DTOs ─────────────────────────────
 
-/// `GET /v2/info` (§2).
+/// `GET /v3/info` (§2).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Info {
     pub api_version: u32,
@@ -1074,7 +1074,7 @@ impl fmt::Debug for Token {
     }
 }
 
-/// `POST /v2/tokens/{id}:confirm`.
+/// `POST /v3/tokens/{id}:confirm`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TokenConfirmed {
     pub id: String,
@@ -1088,7 +1088,7 @@ pub struct SecretInfo {
     pub updated_at: Millis,
 }
 
-/// `GET /v2/volumes` item and `GET /v2/apps/{app_id}/volumes/{name}`.
+/// A volume of an app, declared or retained.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct VolumeEntry {
     pub app_id: String,
@@ -1283,7 +1283,7 @@ pub struct DiffEntry {
     pub after: Value,
 }
 
-/// `GET /v2/deployments/{id}`.
+/// `GET /v3/deployments/{id}`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DeploymentStatus {
     pub deployment_id: String,

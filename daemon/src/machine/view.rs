@@ -2,7 +2,7 @@
 //! (`GET /peer/v1/view?machine=&cursor=&base=&sections=&reach=`), Protocol rules ("Boot
 //! fencing").
 //!
-//! Both sides of the view: [`build_delta`] runs on a voter (the API mounts it), and
+//! Both sides of the view: [`build_delta_with`] runs on a voter (the API calls it), and
 //! [`ViewCache`] / [`sync`] run on every machine, caching the view in `local.db` so
 //! workloads keep running while voters are unreachable.
 //!
@@ -685,20 +685,6 @@ fn last_answer() -> &'static Mutex<HashMap<(usize, MachineId), tokio::time::Inst
     static LAST: OnceLock<Mutex<HashMap<(usize, MachineId), tokio::time::Instant>>> =
         OnceLock::new();
     LAST.get_or_init(|| Mutex::new(HashMap::new()))
-}
-
-/// Voter side: the answer to `poll` for `machine` (see the module comment). Waits up to
-/// `timeout` for something to change for the machine before answering with an empty delta
-/// at its own cursor. `extra` (the current voters) is carried in the view's `extra`. A
-/// removed machine gets `gone`.
-pub async fn build_delta(
-    state: &crate::state::StateReader,
-    machine: MachineId,
-    poll: Poll,
-    timeout: std::time::Duration,
-    extra: BTreeMap<String, serde_json::Value>,
-) -> Result<ViewDelta> {
-    build_delta_with(state, machine, poll, timeout, extra, |delta| delta).await
 }
 
 /// Produces the response on the same bounded blocking worker that builds the view.
@@ -1744,11 +1730,6 @@ impl ViewCache {
         lock(&self.unstored).is_some()
     }
 
-    /// Persists `view` in `local.db` (every endpoint row) when it can, then publishes it.
-    pub fn store(&self, local: &crate::local::LocalHandle, view: View) {
-        self.write(local, view, EndpointWrite::All)
-    }
-
     /// Persists `view` in one `local.db` transaction, writing the endpoint rows `eps` names
     /// (the view row is small: its body lists no endpoints), then publishes it. The stored
     /// view is always one a voter produced, whole: after a restart, stateless instances
@@ -2137,7 +2118,11 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let local = crate::local::LocalHandle::open(&dir.path().join("local.db")).unwrap();
         let cache = ViewCache::new(None);
-        cache.store(&local, view(1, vec![endpoint(0), endpoint(1)]));
+        cache.write(
+            &local,
+            view(1, vec![endpoint(0), endpoint(1)]),
+            EndpointWrite::All,
+        );
         let read_only = |on: bool| {
             let conn = local.conn.lock().unwrap();
             conn.pragma_update(None, "query_only", on).unwrap();

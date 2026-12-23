@@ -1,4 +1,4 @@
-//! Owner: P5. The event stream (v2.md §12, §13.1): `GET /v2/events`.
+//! Owner: P5. The event stream (v2.md §12, §13.1): `GET /v3/events`.
 //!
 //! Page mode (`follow` false or absent) answers `{"items": [Event], "next_page_token"}`, from
 //! `cursor` or, without one, from the oldest retained event. Follow mode streams NDJSON §12.1
@@ -93,7 +93,7 @@ fn parse_cursor(s: &str, what: &str) -> crate::Result<u64> {
         .map_err(|_| Error::invalid_at(what, "must be an event id"))
 }
 
-/// `GET /v2/events`.
+/// `GET /v3/events`.
 pub async fn events(rid: Option<Extension<RequestId>>, r: Req) -> ApiResult {
     let request_id = rid.map(|Extension(RequestId(id))| id).unwrap_or_default();
     let daemon = match r.query.get("scope").map(String::as_str) {

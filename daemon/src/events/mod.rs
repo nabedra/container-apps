@@ -1,4 +1,4 @@
-//! Owner: F. Plan: Protocol rules ("Events and webhooks"), Contracts (`GET /v1/events`),
+//! Owner: F. Plan: Protocol rules ("Events and webhooks"), Contracts (`GET /v3/events`),
 //! SDK reference (events), Tests T6.
 //!
 //! Cluster events are committed (`AppendEvent`) and read from `state.db`; daemon events
@@ -11,10 +11,10 @@
 //! `c = 0` reads from the oldest kept event. The persisted floor detects stale cursors
 //! even when housekeeping has trimmed every cluster event.
 //!
-//! (1.1.0, P5) `GET /v2/events` reads through the `*_v2` methods: a stale cursor is
+//! (1.1.0, P5) `GET /v3/events` reads through the `*_v2` methods: a stale cursor is
 //! `cursor_expired` (410) instead, an explicit `cursor=0` is checked like any other, only the
 //! v2.md §12 catalog types are served, and [`envelope`] renders the §12.1 object that watch,
-//! webhooks and `NCA_EVENT` share. `/v1` keeps the 1.0.0 behaviour above.
+//! webhooks and `NCA_EVENT` share. The webhook dispatcher keeps the 1.0.0 behaviour above.
 
 use crate::Result;
 use crate::error::Error;
@@ -56,7 +56,7 @@ pub fn type_matches(types: &[String], t: &str) -> bool {
 /// Which contract a read follows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Api {
-    /// 1.0.0 `/v1` (and the webhook dispatcher): a stale cursor is `not_found`; cursor 0
+    /// The webhook dispatcher (1.0.0): a stale cursor is `not_found`; cursor 0
     /// reads from the oldest kept event; every stored type is returned.
     V1,
     /// v2.md §12-§13: a cursor below the retained floor is `410 cursor_expired`, cursor 0
@@ -460,18 +460,6 @@ impl EventLog {
             .ok_or_else(|| Error::unavailable("cluster events are read on a voter"))
     }
 
-    /// Commits a cluster event through Raft.
-    pub async fn append(&self, event_type: &str, data: serde_json::Value) -> Result<u64> {
-        let raft = self
-            .raft
-            .as_ref()
-            .ok_or_else(|| Error::unavailable("events are committed on a voter"))?;
-        match raft.propose(event(event_type, data), None).await?? {
-            Outcome::Event { seq } => Ok(seq),
-            other => Err(Error::internal(format!("unexpected outcome {other:?}"))),
-        }
-    }
-
     /// Records a daemon-scope event in `local.db`.
     pub fn append_local(&self, event_type: &str, data: serde_json::Value) -> Result<u64> {
         let conn = self
@@ -489,12 +477,7 @@ impl EventLog {
         Ok(seq as u64)
     }
 
-    /// Events after `cursor` (`not_found` if the cursor is older than the kept log).
-    pub fn list(&self, cursor: u64, types: &[String], limit: u32) -> Result<Vec<Event>> {
-        Ok(scan(&self.state()?.conn, "event", cursor, types, limit)?.0)
-    }
-
-    /// Like [`EventLog::list`], and how far it scanned (a filter may skip events).
+    /// Up to `limit` events after `cursor`, and how far it scanned (a filter may skip events).
     pub fn scan(&self, cursor: u64, types: &[String], limit: u32) -> Result<(Vec<Event>, u64)> {
         scan(&self.state()?.conn, "event", cursor, types, limit)
     }

@@ -1106,17 +1106,20 @@ fn wake_route(
 /// depends on the routes and their ports, never on which pods are ready: those are in the
 /// resolver's hosts file. The lookups are the ones before 1.2.5; [`Caddy`] posts the config
 /// with those of [`set_lookups`].
+#[cfg(feature = "integration-faults")]
 pub fn render(routes: &[ResolvedRoute]) -> serde_json::Value {
     render_with_certificates(routes, &[])
 }
 
 /// The default wake listener (`NodeConfig.wake_listen`).
+#[cfg(feature = "integration-faults")]
 const DEFAULT_WAKE: SocketAddr = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 2054);
 
 /// (1.2.1) [`render`] with the stored certificates given to a load: a route whose selected
 /// certificate (`ResolvedRoute::certificate`) is among them is served with it; one whose
 /// certificate is missing renders as without one. The keys never enter the config, only the
 /// paths of the files [`Caddy`] writes.
+#[cfg(feature = "integration-faults")]
 pub fn render_with_certificates(
     routes: &[ResolvedRoute],
     certificates: &[LoadedCertificate],

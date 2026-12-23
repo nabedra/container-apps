@@ -11,7 +11,7 @@ use axum::extract::Path;
 use axum::http::Uri;
 use serde_json::{Value, json};
 
-/// `label=key=value` filters of `GET /v2/apps` (repeatable, all must match).
+/// `label=key=value` filters of `GET /v3/apps` (repeatable, all must match).
 fn label_filters(r: &Req) -> crate::Result<Vec<(String, String)>> {
     let mut out = Vec::new();
     for raw in r.query_all("label") {
@@ -69,7 +69,7 @@ fn not_found(app: &str) -> Error {
     Error::not_found(format!("app {app:?} not found"))
 }
 
-/// `GET /v2/apps`.
+/// `GET /v3/apps`.
 pub async fn list(r: Req) -> ApiResult {
     let labels = label_filters(&r)?;
     let page = pagination(&r, ("apps", &labels))?;
@@ -85,7 +85,7 @@ pub async fn list(r: Req) -> ApiResult {
     http::ok(&json!({"items": items, "next_page_token": next}))
 }
 
-/// `GET /v2/apps/{app_id}`.
+/// `GET /v3/apps/{app_id}`.
 pub async fn get(r: Req) -> ApiResult {
     let id = r.id()?.to_string();
     read_barrier(&r).await?;
@@ -98,7 +98,7 @@ pub async fn get(r: Req) -> ApiResult {
     ))
 }
 
-/// `DELETE /v2/apps/{app_id}`.
+/// `DELETE /v3/apps/{app_id}`.
 pub async fn remove(uri: Uri, r: Req) -> ApiResult {
     let cmd = if http::flag(&r.query, "disconnect") {
         Command::DisconnectApp {
@@ -115,7 +115,7 @@ pub async fn remove(uri: Uri, r: Req) -> ApiResult {
     http::ok(&propose(&r, &uri, cmd).await?)
 }
 
-/// `POST /v2/apps/{app_id}:start|stop|restart|rollback`.
+/// `POST /v3/apps/{app_id}:start|stop|restart|rollback`.
 pub async fn action(uri: Uri, r: Req) -> ApiResult {
     let id = r.id()?.to_string();
     let verb = r.verb().unwrap_or_default().to_string();
@@ -151,7 +151,7 @@ pub async fn action(uri: Uri, r: Req) -> ApiResult {
             let _: wire::Empty = r.json()?;
         }
     }
-    // Only apps deployed through v2 have these actions here (1.0.0 apps keep `/v1`).
+    // Only declared apps have these actions.
     let (_, state) = voter(&r.ctx)?;
     if state.app_decl(&id)?.is_none() {
         return Err(not_found(&id).into());
@@ -185,7 +185,7 @@ pub async fn action(uri: Uri, r: Req) -> ApiResult {
     http::ok(&out)
 }
 
-/// `GET /v2/apps/{app_id}/history`.
+/// `GET /v3/apps/{app_id}/history`.
 pub async fn history(Path(id): Path<String>, r: Req) -> ApiResult {
     let page = pagination(&r, ("app_history", &id))?;
     read_barrier(&r).await?;
@@ -213,7 +213,7 @@ pub async fn history(Path(id): Path<String>, r: Req) -> ApiResult {
     http::ok(&json!({"items": items, "next_page_token": next}))
 }
 
-/// `POST /v2/apps/{app_id}/metrics` (P9: `scaling::api`).
+/// `POST /v3/apps/{app_id}/metrics` (P9: `scaling::api`).
 pub async fn metrics_push(r: Req) -> ApiResult {
     crate::scaling::api::push(r).await
 }

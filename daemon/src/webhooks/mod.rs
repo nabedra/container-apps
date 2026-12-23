@@ -95,7 +95,7 @@ async fn deliver_local(
     Ok(status.as_u16())
 }
 
-/// [`deliver_test`] for a daemon-local webhook (`POST /v2/local/webhooks/{name}:test`).
+/// [`deliver_test`] for a daemon-local webhook (`POST /v3/local/webhooks/{name}:test`).
 pub(crate) async fn deliver_local_test(
     url: &str,
     secret: Option<&[u8]>,
@@ -639,15 +639,6 @@ fn record_attempt(
     }
 }
 
-/// Recent delivery attempts of a webhook, newest first (this daemon's records).
-pub fn deliveries(
-    local: &crate::local::LocalHandle,
-    webhook: &str,
-    limit: u32,
-) -> Result<Vec<serde_json::Value>> {
-    read_deliveries(local, webhook, None, limit, None)
-}
-
 /// The delivery attempts of the daemon-local webhook `webhook` (`scope = daemon`), newest
 /// first: a cluster webhook of the same name, whose attempts this machine recorded while it
 /// led, is not mixed in.
@@ -734,7 +725,6 @@ struct Pending {
     seq: u64,
     attempts: u32,
     next_at: Instant,
-    last_error: String,
 }
 
 /// Leader task delivering cluster webhooks.
@@ -848,14 +838,12 @@ impl DeliveryTask {
                 seq: e.seq,
                 attempts: 0,
                 next_at: Instant::now(),
-                last_error: String::new(),
             });
             if p.seq != e.seq {
                 *p = Pending {
                     seq: e.seq,
                     attempts: 0,
                     next_at: Instant::now(),
-                    last_error: String::new(),
                 };
             }
             if Instant::now() < p.next_at {
@@ -911,11 +899,10 @@ impl DeliveryTask {
                     self.pending.remove(&w.name);
                     cursor = e.seq;
                 }
-                Some(err) => {
+                Some(_) => {
                     let p = self.pending.get_mut(&w.name);
                     if let Some(p) = p {
                         p.next_at = Instant::now() + backoff(&ctx.cfg, attempt);
-                        p.last_error = err;
                     }
                     return Ok(());
                 }
@@ -1162,14 +1149,12 @@ async fn daemon_deliver_one(
             seq: e.seq,
             attempts: 0,
             next_at: Instant::now(),
-            last_error: String::new(),
         });
         if p.seq != e.seq {
             *p = Pending {
                 seq: e.seq,
                 attempts: 0,
                 next_at: Instant::now(),
-                last_error: String::new(),
             };
         }
         if Instant::now() < p.next_at {
@@ -1215,10 +1200,9 @@ async fn daemon_deliver_one(
                 pending.remove(&w.name);
                 cursor = e.seq;
             }
-            Some(err) => {
+            Some(_) => {
                 if let Some(p) = pending.get_mut(&w.name) {
                     p.next_at = Instant::now() + backoff(cfg, attempt);
-                    p.last_error = err;
                 }
                 return Ok(());
             }

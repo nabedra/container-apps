@@ -1,5 +1,4 @@
-//! Owner: P2. Batch deploys (v2.md §7, §11.1) and the deploy path shared with
-//! `PUT /v2/apps/{app_id}` (`apps_write.rs`): normalize, pin images on the API node (§8),
+//! Owner: P2. The deploy of apps (v2.md §7, §11.1): normalize, pin images on the API node (§8),
 //! propose one `DeployApps`. Everything state-dependent is decided in apply
 //! (`state/deploy.rs`), so a deploy racing another converges there.
 

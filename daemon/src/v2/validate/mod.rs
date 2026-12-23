@@ -906,9 +906,3 @@ pub fn decl_change(
         diff,
     })
 }
-
-/// Whether any change starts a new generation of an app's pods (`app.updated`'s
-/// `requires_rollout`).
-pub fn requires_rollout(changes: &[Change]) -> bool {
-    changes.iter().any(|c| c.requires_rollout)
-}

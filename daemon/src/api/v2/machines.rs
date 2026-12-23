@@ -18,7 +18,7 @@ use axum::http::StatusCode;
 
 // ───────────────────────────── helpers ─────────────────────────────
 
-/// The `{id}` of `/v2/machines/{id}[...]`: the item of an item route, else the path segment
+/// The `{id}` of `/v3/machines/{id}[...]`: the item of an item route, else the path segment
 /// after `machines` (sub-routes such as `/pods` name no item).
 fn machine_id(r: &Req) -> crate::Result<MachineId> {
     let raw = match r.target.id.as_deref() {
@@ -349,7 +349,7 @@ fn quorum_guard(
 
 // ───────────────────────────── routes ─────────────────────────────
 
-/// `GET /v2/cluster/resources`: the four quantities summed over the machines that run
+/// `GET /v3/cluster/resources`: the four quantities summed over the machines that run
 /// workloads (joined, not leaving; controllers included).
 pub async fn cluster_resources(r: Req) -> ApiResult {
     let (_, state) = voter(&r.ctx)?;
@@ -395,14 +395,14 @@ pub async fn cluster_resources(r: Req) -> ApiResult {
     })
 }
 
-/// `GET /v2/cluster/metrics` (P9: `scaling::api`).
+/// `GET /v3/cluster/metrics` (P9: `scaling::api`).
 pub async fn cluster_metrics(r: Req) -> ApiResult {
     // Decision 64: the running pods as committed (the samples themselves are memory).
     super::deploy::read_barrier(&r).await?;
     crate::scaling::api::cluster_metrics(r).await
 }
 
-/// `GET /v2/machines`: filters `label=<key>=<value>` (all must match) and `status`.
+/// `GET /v3/machines`: filters `label=<key>=<value>` (all must match) and `status`.
 ///
 /// A machine record whose ID is already tombstoned (`removed_machine`) is not listed: that is a
 /// machine of the cluster a restore came from (DECISIONS 27 and 40, v2.md §11.14), fenced by
@@ -477,14 +477,14 @@ pub async fn list(r: Req) -> ApiResult {
     })
 }
 
-/// `POST /v2/machines:invite` (owner of this function: P1). `201` Token (inactive, `value` +
-/// `bootstrap`), confirmed by the SDK through `POST /v2/tokens/{id}:confirm`.
+/// `POST /v3/machines:invite` (owner of this function: P1). `201` Token (inactive, `value` +
+/// `bootstrap`), confirmed by the SDK through `POST /v3/tokens/{id}:confirm`.
 pub async fn invite(r: Req) -> ApiResult {
     let req: crate::v2::wire::InviteRequest = r.json()?;
     super::tokens::invite(&r, req).await
 }
 
-/// `GET /v2/machines/{id}`.
+/// `GET /v3/machines/{id}`.
 pub async fn get(r: Req) -> ApiResult {
     let (cluster, state) = voter(&r.ctx)?;
     super::deploy::read_barrier(&r).await?;
@@ -506,7 +506,7 @@ async fn machine_with_idle(
     Ok((m, controller, res, idle_since))
 }
 
-/// `POST /v2/machines/{id}:label|drain`.
+/// `POST /v3/machines/{id}:label|drain`.
 pub async fn action(r: Req) -> ApiResult {
     match r.verb() {
         Some("label") => label(r).await,
@@ -634,7 +634,7 @@ async fn drain(r: Req) -> ApiResult {
     ))
 }
 
-/// `DELETE /v2/machines/{id}`: without `force`, a machine holding no allocation, or an
+/// `DELETE /v3/machines/{id}`: without `force`, a machine holding no allocation, or an
 /// unreachable one; voters leave through a membership change (admin only) and never below
 /// quorum. Missing: `{"removed": false}`.
 pub async fn remove(r: Req) -> ApiResult {
@@ -721,14 +721,14 @@ pub async fn remove(r: Req) -> ApiResult {
     http::ok(&serde_json::json!({"removed": true}))
 }
 
-/// `GET /v2/machines/{id}/metrics` (P9: `scaling::api`).
+/// `GET /v3/machines/{id}/metrics` (P9: `scaling::api`).
 pub async fn metrics(r: Req) -> ApiResult {
     // Decision 64: the machine and its pods as committed (the samples themselves are memory).
     super::deploy::read_barrier(&r).await?;
     crate::scaling::api::machine_metrics(r).await
 }
 
-/// `GET /v2/machines/{id}/pods` (P3: the one `Pod` DTO, `apps_read::pod_dto`).
+/// `GET /v3/machines/{id}/pods` (P3: the one `Pod` DTO, `apps_read::pod_dto`).
 pub async fn pods(r: Req) -> ApiResult {
     let (_, state) = voter(&r.ctx)?;
     super::deploy::read_barrier(&r).await?;
@@ -758,7 +758,7 @@ pub async fn pods(r: Req) -> ApiResult {
     http::ok(&super::apps_read::page_by(&r, items, |p| p.id.clone())?)
 }
 
-/// `GET /v2/machines/{id}/drain`.
+/// `GET /v3/machines/{id}/drain`.
 pub async fn drain_status(r: Req) -> ApiResult {
     let (_, state) = voter(&r.ctx)?;
     super::deploy::read_barrier(&r).await?;
