@@ -100,12 +100,79 @@ fn idem_key() -> String {
     uuid::Uuid::new_v4().simple().to_string()
 }
 
+/// How long a command waits for a local daemon that is restarting: the stop (at most 5 s for the
+/// requests in flight), systemd's pause (`RestartSec`) and the start.
+const RESTART_WAIT: Duration = Duration::from_secs(15);
+
+/// Waits until the local daemon's socket accepts connections, for as long as systemd says the
+/// daemon runs or is on its way (it opens the socket last, and closes it first). `false` at
+/// `deadline`, and at once when no daemon is coming or the socket is not this user's to open.
+async fn daemon_back(deadline: std::time::Instant) -> bool {
+    let mut stopped = false;
+    // Growing pauses: many waiting commands asking systemd at once would hold up the very start
+    // they wait for.
+    let mut pause = Duration::from_millis(100);
+    loop {
+        match tokio::net::UnixStream::connect(local_socket()).await {
+            Ok(_) => return true,
+            Err(e) if socket_closed(&e) => {}
+            Err(_) => return false,
+        }
+        let coming = matches!(
+            crate::install::unit_state().as_str(),
+            "active" | "activating" | "deactivating" | "reloading"
+        );
+        // `systemctl restart` passes through `inactive` between its stop and its start.
+        if (!coming && stopped) || std::time::Instant::now() >= deadline {
+            return false;
+        }
+        stopped = !coming;
+        tokio::time::sleep(pause).await;
+        pause = (pause * 2).min(Duration::from_secs(1));
+    }
+}
+
+/// Nothing listens on the socket: its file is missing, or the daemon that made it is gone.
+fn socket_closed(e: &std::io::Error) -> bool {
+    use std::io::ErrorKind::{ConnectionRefused, NotFound};
+    matches!(e.kind(), ConnectionRefused | NotFound)
+}
+
+/// Runs `send`, one request to `c`, through a restart of the local daemon. A request that never
+/// reached the daemon (its socket was closed) is sent once the daemon is back. One that did,
+/// and whose answer the restart cut or refused, is sent again only when `repeatable`.
+async fn through_restart<T>(
+    c: &Client,
+    repeatable: bool,
+    send: impl AsyncFn() -> Result<T>,
+) -> Result<T> {
+    let deadline = std::time::Instant::now() + RESTART_WAIT;
+    loop {
+        let e = match send().await {
+            Err(e) if matches!(c.endpoint, client::Endpoint::Unix(_)) => e,
+            r => return r,
+        };
+        let again = client::is_unreachable_local(&e)
+            || (repeatable
+                && matches!(e.code, ErrorCode::Unavailable | ErrorCode::UnknownOutcome)
+                && (client::is_cut(&e)
+                    || tokio::net::UnixStream::connect(local_socket())
+                        .await
+                        .is_err_and(|e| socket_closed(&e))));
+        if !again || std::time::Instant::now() >= deadline || !daemon_back(deadline).await {
+            return Err(e);
+        }
+    }
+}
+
 async fn get(c: &Client, path: &str) -> Result<Value> {
-    c.request("GET", path, None, &[]).await
+    through_restart(c, true, async || c.request("GET", path, None, &[]).await).await
 }
 
 /// A write with a fresh `Idempotency-Key` plus `extra` headers. An `unknown_outcome` is sent
-/// again with the same key (the daemon answers a repeat with the original response).
+/// again with the same key (the daemon answers a repeat with the original response). Only the
+/// first attempt waits for a restarting daemon, so that wait never sends a write twice: the
+/// machine's own routes (`/v3/local/...`) keep no keys.
 async fn write(
     c: &Client,
     method: &str,
@@ -130,7 +197,13 @@ async fn write_with_key(
     let mut delay = Duration::from_millis(500);
     let mut attempt = 1;
     loop {
-        match c.request(method, path, body, &headers).await {
+        let send = async || c.request(method, path, body, &headers).await;
+        let sent = if attempt == 1 {
+            through_restart(c, false, send).await
+        } else {
+            send().await
+        };
+        match sent {
             Err(e)
                 if attempt < WRITE_ATTEMPTS
                     && (e.code == ErrorCode::UnknownOutcome
@@ -178,7 +251,9 @@ async fn list_n(
         if let Some(t) = &token {
             q.push(format!("page_token={}", encode(t)));
         }
-        let v: Value = c.request(method, &with_query(path, &q), body, &[]).await?;
+        let page = with_query(path, &q);
+        let send = async || c.request(method, &page, body, &[]).await;
+        let v: Value = through_restart(c, method == "GET", send).await?;
         let mut m = match v {
             Value::Object(m) => m,
             Value::Null => return Ok((out, None)),
@@ -279,7 +354,7 @@ fn is_time_key(key: &str) -> bool {
     key.ends_with("_at")
         || matches!(
             key,
-            "timestamp" | "deadline" | "last_seen" | "last_attempt_at" | "ts"
+            "timestamp" | "deadline" | "last_seen" | "last_attempt_at" | "not_before" | "ts"
         )
 }
 
@@ -763,7 +838,6 @@ pub async fn uninstall(g: &Global, purge: bool) -> Result<()> {
 
 pub async fn status(g: &Global) -> Result<()> {
     let sock = local_socket();
-    let unit = crate::install::unit_state();
     if let Err(e) = tokio::net::UnixStream::connect(&sock).await {
         if e.kind() == std::io::ErrorKind::PermissionDenied {
             return Err(Error::forbidden(format!(
@@ -771,10 +845,14 @@ pub async fn status(g: &Global) -> Result<()> {
                 sock.display()
             )));
         }
-        return Err(Error::unavailable(format!(
-            "the daemon is not running (unit: {unit}); start it with `nca start`"
-        )));
+        if !daemon_back(std::time::Instant::now() + RESTART_WAIT).await {
+            return Err(Error::unavailable(format!(
+                "the daemon is not running (unit: {}); start it with `nca start`",
+                crate::install::unit_state()
+            )));
+        }
     }
+    let unit = crate::install::unit_state();
     let c = local_client();
     // FT-036: the machine's own view comes from the local daemon alone; the cluster status
     // is bounded so `nca status` answers within 2 s while the quorum is lost.
@@ -1758,7 +1836,11 @@ async fn left_here(cl: &Client) -> Option<String> {
     if !matches!(cl.endpoint, client::Endpoint::Unix(_)) {
         return None;
     }
-    let status = get(cl, "/v3/local/status").await.ok()?;
+    // Not `get`: a follower has its own budget for a daemon that is away.
+    let status: Value = cl
+        .request("GET", "/v3/local/status", None, &[])
+        .await
+        .ok()?;
     status.get("left").filter(|l| l.is_object())?;
     Some(
         str_of(&status, "/message")
@@ -1809,7 +1891,7 @@ fn stream_error(line: &Value) -> Result<()> {
 /// Log lines (v2.md §9 `Log`, NDJSON): `--json` prints each line unchanged; otherwise
 /// `TIME POD [stderr] MESSAGE`.
 async fn stream_logs(g: &Global, cl: &Client, path: &str) -> Result<()> {
-    let s = cl.stream(path).await?;
+    let s = through_restart(cl, true, async || cl.stream(path).await).await?;
     let mut lines = Box::pin(client::ndjson(s));
     while let Some(line) = lines.next().await {
         let line = line?;
@@ -2063,7 +2145,12 @@ const LEAVE_WAIT: Duration = Duration::from_secs(15 * 60);
 /// returns, saying the leave goes on.
 async fn leave(g: &Global) -> Result<()> {
     let cl = local_client();
-    let v = write(&cl, "POST", "/v3/local/leave", Some(&json!({})), &[]).await?;
+    // A leave can be sent again whatever became of the first: the daemon answers a repeat with
+    // the leave under way, or with the cluster it left.
+    let v = through_restart(&cl, true, async || {
+        write(&cl, "POST", "/v3/local/leave", Some(&json!({})), &[]).await
+    })
+    .await?;
     let id = col(&v, "/machine_id");
     let already_left = |cluster_id: String, body: &Value| {
         done(

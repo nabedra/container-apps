@@ -208,7 +208,8 @@ impl Reservations {
         let mut held = Self::default();
         // 1.1.0 (P6): local persistent volumes stored here for slots running elsewhere (or
         // stopped) keep their disk reserved.
-        held.used.disk_bytes = super::machines::homed_volume_disk(c, machine)?;
+        held.used.disk_bytes =
+            super::machines::homed_volume_disk(c, machine, super::machines::Volumes::Declared)?;
         let mut st = c.prepare_cached(
             "SELECT a.instance, a.generation, a.ip, a.cpu_milli, a.memory_bytes,
                     COALESCE(e.disk_bytes, 0), COALESCE(e.gpu, 0)

@@ -35,8 +35,7 @@ pub(crate) fn io_err(e: impl std::fmt::Display) -> io::Error {
 
 impl LogStore {
     pub fn open(path: &Path) -> crate::Result<LogStore> {
-        let conn = rusqlite::Connection::open(path)?;
-        conn.execute_batch(schema::PRAGMAS)?;
+        let conn = crate::local::open_database(path)?;
         conn.execute_batch(schema::RAFT_DB)?;
         Ok(LogStore {
             conn: Arc::new(Mutex::new(conn)),
