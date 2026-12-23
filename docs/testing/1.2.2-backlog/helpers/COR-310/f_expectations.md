@@ -82,3 +82,22 @@ in the counted runs):
   1 to 20. Every check holds.
 
 It is not a counted run and replaces none.
+
+## Second attempt, fixed before it ran: the product reads the platform at the deploy
+
+The product now reads a single OCI image manifest's platform from its registry at the deploy. Changes to
+`f_check.py`, each because the run must not teach the cluster the platform and must show where it came from:
+
+- The precheck (the arm64-only app offered while only amd64 workers exist) is **removed**. The first time the
+  cluster sees the image is the first seed's own deploy, which only the arm64 worker W may take.
+- New check `known`, per seed: the leader's state (a read copy of `state.db`) holds no pin of the app before the
+  deploy; right after the deploy the pin names `arm64` and nothing else; and no platform was learned from a machine
+  (`image_platform` empty) before the deploy, after it or at the end of the seed.
+- New check `unrefused`, per run: the whole daemon journals of m1 to m7 hold no line `image platform`.
+- New check `form`, per run: the image is a single OCI manifest for which Docker names no platform, the form that
+  failed.
+
+Checks 1 to 6, the seeds, the counter-case, the fixture build and the control patch are unchanged. The control runs
+the same changed check. Runs: an uncounted shake-out (seeds 0 and 1, so that the step which takes X out
+of the cluster again runs too; `f_run.sh`), then seeds 1 to 20 product in one run and seeds 1 to
+20 control in another.

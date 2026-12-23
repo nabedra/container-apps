@@ -3,8 +3,8 @@
 # Builds the fixture daemon (arm64-report.patch: the machine reports arm64) and, for `control`, the mutant of the
 # controllers (ignore-arch-fit.patch) from the checkout, each undone after its build. Then a fleet of 7 Docker
 # machines (helpers/shared/fleet.sh, machine state on a tmpfs), `idle_after` 5 s, a fake metadata service, and
-# f_check.py. m4 and m7 run the fixture daemon; in `control` m1 to m3 run the mutant. `shake` is seed 0 of
-# `product` and of `control`; `diagnose` runs f_diagnose.py on the product. Runs where `cargo` can build the daemon. Exit 0 when every check holds.
+# f_check.py. m4 and m7 run the fixture daemon; in `control` m1 to m3 run the mutant. `shake` is seeds 0 and 1
+# of `product` and of `control`; `diagnose` runs f_diagnose.py on the product. Runs where `cargo` can build the daemon. Exit 0 when every check holds.
 set -uo pipefail
 export LIVE_PREFIX=${LIVE_PREFIX:-nca-pp-t4} LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.113}
 export LIVE_CLONE=${LIVE_CLONE:-t4} NCA_BIN=${NCA_BIN:-$(cat ~/nca123/rel/CURRENT)}
@@ -16,7 +16,7 @@ FLEET="$HERE/../shared/fleet.sh"
 OUT=$(realpath -m "${1:?usage: f_run.sh OUT_DIR product|control|shake [FROM TO]}")
 MODE=${2:?mode}
 case $MODE in
-shake) variants="product control" first=0 last=0 ;;
+shake) variants="product control" first=0 last=1 ;;
 product | control) variants=$MODE first=${3:?FROM} last=${4:?TO} ;;
 diagnose) variants=product first=1 last=20 ;;
 *) exit 2 ;;

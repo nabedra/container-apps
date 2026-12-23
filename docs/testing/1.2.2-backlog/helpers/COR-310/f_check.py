@@ -2,18 +2,24 @@
 """COR-310 fixture (f): a worker whose only pod is arm64-only, while the others are amd64. See f_expectations.md.
 
 Run by f_run.sh after the fleet is up. The cluster work is check.py's (sampler, placement by labels, events); this
-file holds the fixture, the observation windows and the checks.
+file holds the fixture, the observation windows and the checks. Nothing offers the arm64-only image to the cluster
+before the first seed's own deploy.
 
     python3 f_check.py --out DIR --from 1 --to 10
 
-Writes samples.jsonl.gz, events.jsonl.gz, seeds.jsonl, meta.json and checks.txt. Exit 0 when every check holds in
+Writes samples.jsonl.gz, events.jsonl.gz, seeds.jsonl, meta.json, refusals.json and checks.txt. Exit 0 when every check holds in
 every seed. No key is printed or written outside the fixture's work folder.
 """
 import argparse
 import gzip
+import io
 import json
 import random
+import sqlite3
+import subprocess
 import sys
+import tarfile
+import tempfile
 import time
 from pathlib import Path
 
@@ -25,7 +31,7 @@ from nabedra_container_apps import App, Cluster  # noqa: E402
 AMD = ["m5", "m6"]
 ZONES = {f"m{n}": "a" for n in range(1, 8)}
 ARM_IMG = f"{C.live.SUBNET}.29:5000/live/c47r2:arm"
-CHECKS = ["premise", "ready", "quiet", "empty", "long", "counter"]
+CHECKS = ["premise", "ready", "quiet", "empty", "long", "counter", "known"]
 MIB = 1024 * 1024
 
 
@@ -102,18 +108,59 @@ def last_event():
     return max(C.EVENTS, default=0)
 
 
-def probe():
-    """With no arm64 worker joined, the arm64-only app has nowhere to go."""
-    C.clear()
-    C.retry("deploy", lambda: C.CLIENT.deploy(arm_app("f-probe", 0.25, {"pool": "work"})))
-    time.sleep(10)
-    pods = C.retry("pods", lambda: C.CLIENT.apps.pods("f-probe"))
-    rows = [{"state": p.state, "message": p.message} for p in pods]
-    arch = {n: m.architecture for n, m in C.machines().items()}
-    holds = (len(rows) == 1 and rows[0]["state"] == "pending" and "arm64" in (rows[0]["message"] or "")
-             and set(arch.values()) == {"amd64"})
-    C.clear()
-    return {"holds": holds, "pods": rows, "arch": arch}
+def stored(leader_name, app_id="f-arm"):
+    """What the leader's state holds, read from a copy of its state.db (only read, never written): the app's
+    image pins as the deploy stored them, and every platform learned from a machine's refusal. The daemon may
+    write while the files are copied: an unreadable copy is taken again."""
+    for attempt in range(5):
+        try:
+            with tempfile.TemporaryDirectory(dir=C.live.WORK) as tmp:
+                copy = subprocess.run(["docker", "exec", C.live.container(leader_name), "sh", "-c",
+                                       "cd /var/lib/nca && tar cf - state.db*"], capture_output=True, timeout=60)
+                if copy.returncode > 1:  # 1: a file changed while it was read
+                    raise RuntimeError(f"tar exit {copy.returncode}: {copy.stderr[-200:]!r}")
+                with tarfile.open(fileobj=io.BytesIO(copy.stdout)) as tar:
+                    tar.extractall(tmp, filter="data")
+                db = sqlite3.connect(Path(tmp) / "state.db")
+                try:
+                    row = db.execute("SELECT resolved_images FROM app_decl WHERE app = ?", (app_id,)).fetchone()
+                    learned = db.execute("SELECT digest, platform FROM image_platform").fetchall()
+                finally:
+                    db.close()
+            return {"pins": None if row is None else json.loads(row[0]), "learned": [list(r) for r in learned]}
+        except (sqlite3.DatabaseError, tarfile.TarError):
+            if attempt == 4:
+                raise
+            time.sleep(0.5)
+
+
+def pinned_architectures(state):
+    pins = list((state["pins"] or {}).values())
+    if len(pins) != 1 or not isinstance(pins[0], dict):
+        return None
+    platforms = pins[0].get("platforms")
+    return None if platforms is None else sorted({p.split("/")[1] if "/" in p else p for p in platforms})
+
+
+def registry_answer():
+    """What a controller's Docker answers about the image's platforms (it asks the registry; the daemon is not
+    involved)."""
+    repo = ARM_IMG.rsplit(":", 1)
+    out = C.live.mx("m1", "curl", "-s", "--unix-socket", "/var/run/docker.sock",
+                    f"http://localhost/distribution/{repo[0]}:{repo[1]}/json")
+    d = json.loads(out)
+    return {"media_type": d["Descriptor"]["mediaType"], "digest": d["Descriptor"]["digest"],
+            "platforms": d.get("Platforms")}
+
+
+def refusals():
+    """Lines of each machine's whole daemon journal that are a refusal to start an image of another platform."""
+    out = {}
+    for n in range(1, 8):
+        m = f"m{n}"
+        out[m] = C.live.mx(m, "sh", "-c", "journalctl -u nca --no-pager | grep 'image platform' || true").split("\n")
+        out[m] = [line[:200] for line in out[m] if line.strip()]
+    return out
 
 
 def run_seed(seed):
@@ -126,7 +173,10 @@ def run_seed(seed):
     if w not in C.MEMBERS:
         join_worker(w)
     C.place(p, [C.app(f"f-pin-{p}", 0.25, requires={"pin": p})])
+    before = stored(leader())
     C.place(w, [arm_app("f-arm", 1.0, {"pool": "work"})])
+    after = stored(leader())
+    row["stored"] = {"before_deploy": before, "after_deploy": after}
 
     base = last_event()
     row["containers"] = containers(w)
@@ -164,6 +214,7 @@ def run_seed(seed):
     }
     f2 = row["f2"]
 
+    row["stored"]["end"] = stored(leader(), "f-arm")
     others = {a for n, a in f1["arch"].items() if n != w}
     row["checks"] = {
         "premise": (f1["arch"].get(w) == "arm64" and others == {"amd64"} and x not in f1["arch"]
@@ -175,6 +226,9 @@ def run_seed(seed):
         "long": f1["span_s"] >= 30.0,
         "counter": (f2["w_reported"] and f2["w_pod_ready"] and f2["x_pod_ready"] and f2["arch_x"] == "arm64"
                     and f2["x_idle_since"] is None),
+        # The platform comes from the deploy itself: nothing learned from a machine, before, after or at the end.
+        "known": (before["pins"] is None and pinned_architectures(after) == ["arm64"]
+                  and not any(row["stored"][k]["learned"] for k in ("before_deploy", "after_deploy", "end"))),
     }
     failed = [k for k, v in row["checks"].items() if not v]
     C.say(f"seed {seed} f1 W={w} P={p} E={e} leader={row['leader']}: pod ready {f1['ready_samples']}/{f1['samples']}, "
@@ -209,10 +263,10 @@ def main():
     C.META["voters"] = sorted(C.NAMES.get(i, str(i)) for i in status["voter_ids"])
     C.SAMPLER = C.Sampler(Cluster(endpoint, api_key=C.live.api_key()))
     C.SAMPLER.start()
-    seeds, rows, arm = list(range(args.first, args.last + 1)), [], None
+    seeds, rows = list(range(args.first, args.last + 1)), []
+    answer = registry_answer()
+    C.say("registry answer for the arm64-only image:", json.dumps(answer))
     try:
-        arm = probe()
-        C.say("arm64-only app with amd64 workers only:", arm["pods"])
         for seed in seeds:
             try:
                 rows.append(run_seed(seed))
@@ -230,10 +284,19 @@ def main():
         with gzip.open(C.OUT / "events.jsonl.gz", "wt") as f:
             for event in C.idle_events():
                 f.write(json.dumps({**event, "machine": C.NAMES.get(event["data"]["machine_id"], "?")}) + "\n")
-        C.META.update(samples=C.SAMPLER.count, probe=arm, seeds=seeds)
+        refused = refusals()
+        (C.OUT / "refusals.json").write_text(json.dumps(refused, indent=1))
+        C.META.update(samples=C.SAMPLER.count, seeds=seeds, registry_answer=answer)
         (C.OUT / "meta.json").write_text(json.dumps(C.META, indent=1))
-        lines = [f"probe arm64-only app pending while only amd64 workers: {'HOLDS' if arm and arm['holds'] else 'DOES NOT HOLD'}"]
-        good = bool(arm and arm["holds"])
+        form = answer["media_type"] == "application/vnd.oci.image.manifest.v1+json" and not answer["platforms"]
+        unrefused = not any(refused.values())
+        first = rows[0]["stored"]["after_deploy"] if rows else {"pins": None, "learned": []}
+        lines = [f"CHECK form: {answer['media_type']}, Docker's platforms {answer['platforms']}: "
+                 f"{'HOLDS' if form else 'DOES NOT HOLD'}",
+                 f"CHECK unrefused: refusal lines in the journals of m1 to m7: "
+                 f"{ {m: len(v) for m, v in refused.items()} }: {'HOLDS' if unrefused else 'DOES NOT HOLD'}",
+                 f"first deploy: stored platforms {pinned_architectures(first)}, learned rows {len(first['learned'])}"]
+        good = form and unrefused
         for name in CHECKS:
             n = sum(bool(r["checks"][name]) for r in rows)
             holds = n == len(seeds)
