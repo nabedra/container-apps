@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """RES-303 on a live cluster of five machines (``run.sh`` makes it): handler room is reserved on every controller.
 
-    python3 check.py --out OUT [--label product|control|shake] [--through fire1] [--no-quiet]
+    python3 check.py --out OUT [--label product|control|shake] [--through fire1|kill|rounds|long] [--no-quiet]
+                     [--rounds N] [--send-after SECONDS]
+
+``--through rounds`` repeats the kill step N times on one cluster, the killed controller returning between the rounds; ``--through long``
+kills the controller while it runs a long run of the job (for the note).
 
 The expectations are in ``expectations.md`` and were written before the first run. The admin key is read in memory and never printed or
 stored; join tokens are passed on standard input and never printed or stored. Writes only below OUT and the fixture's work folder.
@@ -36,7 +40,7 @@ from nabedra_container_apps import App, Cluster, Job, MachineScale  # noqa: E402
 REGISTRY = f"{live.SUBNET}.29:5000"
 BUSY = f"{REGISTRY}/live/busybox:stable"
 FLEET = HERE.parent / "shared" / "fleet.sh"
-MACHINES = ["m1", "m2", "m3", "m4", "m5"]
+MACHINES = [f"m{i}" for i in range(1, int(os.environ.get("FLEET_SIZE", "5")) + 1)]
 FIRST = ["m1", "m2", "m3", "m4"]
 CONTROLLERS = ["m1", "m2", "m4"]
 MIB = 1024 * 1024
@@ -44,6 +48,8 @@ END = {"succeeded", "failed", "cancelled", "skipped"}
 RUN_CMD = ["sh", "-c", "echo res303-run; echo \"$NCA_EVENT\"; exit 0"]
 STAY = ["sh", "-c", "trap 'exit 0' TERM; while :; do sleep 1; done"]
 POOL = (500, 256 * MIB)
+LONG_SLEEP = 150
+LONG_CMD = ["sh", "-c", f"echo res303-long; sleep {LONG_SLEEP}; exit 0"]
 T0 = time.time()
 RESULTS: list[dict] = []
 RETRIES: list[dict] = []
@@ -241,10 +247,13 @@ class Taps:
         self.procs = []
         since = int(time.time()) - 1
         for m in machines:
-            p = subprocess.Popen(["docker", "exec", "-i", live.container(m), "docker", "events", "--since", str(since), "--format", "{{json .}}"],
-                                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
-            self.procs.append(p)
-            threading.Thread(target=self._read, args=(m, p), daemon=True).start()
+            self.tap(m, since)
+
+    def tap(self, m, since):
+        p = subprocess.Popen(["docker", "exec", "-i", live.container(m), "docker", "events", "--since", str(since), "--format", "{{json .}}"],
+                             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        self.procs.append(p)
+        threading.Thread(target=self._read, args=(m, p), daemon=True).start()
 
     def _read(self, m, p):
         for line in p.stdout:
@@ -340,9 +349,9 @@ def pulled_once(image):
 
 
 # ---------------------------------------------------------------------------------------------------------------- jobs and pods
-def handler(job_id, image, cpu, memory, event, infrastructure=True):
-    return Job(job_id, image=image["ref"], command=RUN_CMD, on=[event], infrastructure=infrastructure, reserved_cpu=cpu, reserved_memory=memory,
-               stop_timeout="2s", timeout="2m")
+def handler(job_id, image, cpu, memory, event, infrastructure=True, command=RUN_CMD, timeout="2m"):
+    return Job(job_id, image=image["ref"], command=command, on=[event], infrastructure=infrastructure, reserved_cpu=cpu, reserved_memory=memory,
+               stop_timeout="2s", timeout=timeout)
 
 
 def stay(app_id, cpu_milli, memory, scale=1, machine=None):
@@ -458,13 +467,253 @@ def run_logs(cl, run_id):
         return [line.message for line in stream]
 
 
+# ---------------------------------------------------------------------------------------------------------------- the kill step
+def leader_of(cl, ids):
+    return next((ids.get(m.id) for m in retry("machines", cl.machines.list) if m.raft_role == "leader"), None)
+
+
+def all_in(cl, n=4):
+    machines = cl.machines.list()
+    return (sum(1 for m in machines if m.state == "active") == n and sum(1 for m in machines if m.raft_role in ("leader", "follower")) == 3
+            and any(m.raft_role == "leader" for m in machines))
+
+
+def lead(target, ids):
+    """Make ``target`` the leader: restart the daemon of whichever other controller leads until it does. Returns the restarted ones."""
+    restarts = []
+    cl = client(next(c for c in CONTROLLERS if c != target))
+    while True:
+        cur = wait_for("a leader", lambda: leader_of(cl, ids), 60, 1)
+        if cur == target or len(restarts) >= 14:
+            break
+        cl = client(next(c for c in CONTROLLERS if c != cur))
+        live.mx(cur, "systemctl", "restart", "nca")
+        restarts.append(cur)
+        time.sleep(5)
+        wait_for("every machine active after the restart", lambda: all_in(cl), 180, 2)
+    if restarts:
+        say(f"restarted the daemon of {restarts} so that {target} leads")
+        time.sleep(20)
+    return restarts
+
+
+def cluster_full(cl, label):
+    full = snapshot(cl, label)
+    extra = retry("pods", lambda: cl.apps.pods("res303-extra"))
+    ok = (all((full[n]["available"]["cpu"], full[n]["available"]["memory"]) == (0, 0) for n in FIRST)
+          and len(extra) == 4 and all(p.state == "pending" and p.machine_id is None for p in extra))
+    return ok, {n: (full[n]["available"]["cpu"], full[n]["available"]["memory"]) for n in FIRST}, [p.state for p in extra]
+
+
+def first_start(result, taps):
+    starts = sorted(((m, t, k) for k in result["runs"] for m, t in result["runs"][k]["start"]), key=lambda s: s[1])
+    return starts[0] if starts else (None, None, None)
+
+
+def kill_and_fire(cl, taps, via, ids, victim, send_after, label):
+    """Kill the victim (which leads and has run the first run), send the request ``send_after`` seconds later (0: at once)."""
+    before_kill = seen_so_far(cl)  # read before the kill, so that the request leaves at once after it
+    leader = leader_of(cl, ids)
+    wait_quiet(label)
+    killed = time.time()
+    sh("docker", "kill", live.container(victim))
+    returned = round(time.time() - killed, 3)
+    if send_after:
+        time.sleep(max(0.0, killed + send_after - time.time()))
+    f2 = fire(cl, taps, via, ids, observe=90.0, before=before_kill)
+    uptime(label + " end")
+    host, after, run_id = first_start(f2, taps)
+    run = f2["runs"].get(run_id) if run_id else None
+    die = run["die"][0] if run and run["die"] else None
+    attempts = run["run"]["attempts"] if run else []
+    detail = {"victim": victim, "victim_led": victim == leader, "via": via, "leader_after": None, "docker_kill_returned_s": returned,
+              "kill_to_send_s": round(f2["first_send"] - killed, 3), "accepted_s": f2["accepted_s"], "sends": f2["sends"], "start_after_send_s": after,
+              "on": host, "die_after_send_s": die[1] if die else None, "exit": die[2] if die else None,
+              "attempts": [(a["machine"], a["state"], round(a["created_at_ms"] / 1000 - f2["first_send"], 3) if a.get("created_at_ms") else None) for a in attempts],
+              "all_starts_after_send_s": sorted(s for v in f2["runs"].values() for s in v["start"]),
+              "runs": {k: v["run"]["state"] for k, v in f2["runs"].items()}}
+    detail["leader_after"] = leader_of(cl, ids)
+    events = fetch_events(cl)
+    gone = next(i for i, n in ids.items() if n == victim)
+    detail["victim_events_after_kill_s"] = [(e["type"], round(e["timestamp"] / 1000 - killed, 1)) for e in events
+                                            if e.get("data", {}).get("machine_id") == gone and e["timestamp"] / 1000 >= killed]
+    return killed, f2, detail
+
+
+def come_back(cl, taps, victim, ids, via):
+    """Start the killed machine again once the cluster has committed it unreachable, and fill the cluster again."""
+    gone = next(i for i, n in ids.items() if n == victim)
+    wait_for("the killed controller is committed unreachable",
+             lambda: any(m.id == gone and m.state != "active" for m in retry("machines", cl.machines.list)), 150, 2)
+    retry("remove extra", lambda: cl.apps.remove("res303-extra"))
+    time.sleep(3)
+    started = int(time.time())
+    r = sh("docker", "start", live.container(victim))
+    if r.returncode:
+        raise RuntimeError(f"docker start of {victim}: {r.stderr[-300:]}")
+    wait_for("inner docker on the returned machine", lambda: sh("docker", "exec", live.container(victim), "docker", "version").returncode == 0, 120, 1)
+    taps.tap(victim, started)
+    wait_for("every machine active again", lambda: all_in(cl), 240, 2)
+    wait_for("fillers ready again", lambda: all(ready(cl, f"res303-fill-{n}", 1) for n in FIRST), 240, 3)
+    cl.deploy(stay("res303-extra", 1, "6Mi", scale=4))
+    time.sleep(40)
+    return started
+
+
+def rounds(cl, taps, ids, st, count, send_after):
+    victim = "m1"
+    st["rounds"] = []
+    for n in range(1, count + 1):
+        say(f"---- round {n} of {count}, request {send_after} s after the kill")
+        restarts = lead(victim, ids)
+        others = [c for c in CONTROLLERS if c != victim]
+        via = others[(n - 1) % len(others)]
+        cl = client(via)
+        full, available, extra = cluster_full(cl, f"round {n} full")
+        wait_quiet(f"round{n} first run")
+        f1 = fire(cl, taps, via, ids)
+        host1, after1, run1 = first_start(f1, taps)
+        row1 = f1["runs"].get(run1) if run1 else None
+        die1 = row1["die"][0] if row1 and row1["die"] else None
+        close_scale(cl, via)
+        time.sleep(12)
+        restarts += lead(victim, ids)
+        cl = client(via)
+        killed, f2, d = kill_and_fire(cl, taps, via, ids, victim, send_after, f"round{n} kill")
+        d.update(round=n, leader_restarts=restarts, full_before=full, available_before=available, extra_before=extra,
+                 first_run={"on": host1, "start_after_send_s": after1, "exit": die1[2] if die1 else None})
+        st["killed_at"], st["victim"] = killed, victim
+        st["rounds"].append(d)
+        say("round", json.dumps(d, default=str))
+        expect("R", f"K{n}", f"round {n}: full cluster, the killed controller leads and ran the first run; a run of the request sent "
+               f"{send_after} s after the kill starts on another controller within 10 s of the request and exits 0",
+               full and d["victim_led"] and host1 == victim and d["first_run"]["exit"] == "0" and d["on"] in CONTROLLERS and d["on"] != victim
+               and d["start_after_send_s"] is not None and d["start_after_send_s"] <= 10 and d["exit"] == "0", **d)
+        low, high = (0.0, 0.5) if not send_after else (send_after - 0.5, send_after + 1.0)
+        expect("L", f"K{n}", f"round {n}: the request left {low} to {high} s after the kill command", low <= d["kill_to_send_s"] <= high, kill_to_send_s=d["kill_to_send_s"])
+        close_scale(cl, via)
+        if n < count:
+            come_back(cl, taps, victim, ids, via)
+
+
+def running_allocs(machine):
+    r = sh("docker", "exec", live.container(machine), "docker", "ps", "--format", '{{.Label "nca.alloc"}}', timeout=20)
+    return [a for a in r.stdout.split() if a.startswith("_crons/res303-a-big.")] if r.returncode == 0 else []
+
+
+def held(machine):
+    r = sh("docker", "exec", live.container(machine), "docker", "ps", "-a", "--format", '{{.Label "nca.alloc"}}|{{.State}}|{{.Status}}', timeout=20)
+    if r.returncode:
+        return None
+    return [line for line in r.stdout.splitlines() if line.startswith("_crons/res303-a-big.")]
+
+
+def long_round(cl, taps, ids, st):
+    """For the note: the controller is killed while it runs a long run; the request stays open."""
+    victim = "m1"
+    restarts = lead(victim, ids)
+    via = next(c for c in CONTROLLERS if c != victim)
+    cl = client(via)
+    known, _ = seen_so_far(cl)
+    wait_quiet("long")
+    first, _, _ = set_scale(2, 2, via)
+    started = wait_for("a long run starts", lambda: sorted(((m, t, x) for x in runs_of(cl, "res303-a-big") if x.id not in known
+                       for m, t, _ in taps.runs("res303-a-big", x.id, "start")), key=lambda s: s[1]), 60, 0.3)
+    host, _, run = started[0]
+    run_id = run.id
+    old = running_allocs(host)
+    say(f"long run {run_id} on {host}: {old}")
+    samples = []
+    stop = threading.Event()
+
+    def sample():
+        while not stop.is_set():
+            now = time.time()
+            samples.append((now, [(m, a) for m in CONTROLLERS for a in running_allocs(m)]))
+            stop.wait(0.5)
+    thread = threading.Thread(target=sample, daemon=True)
+    thread.start()
+    time.sleep(10)
+    leader = leader_of(cl, ids)
+    victim = host
+    via = next(c for c in CONTROLLERS if c != victim)
+    cl = client(via)
+    killed = time.time()
+    sh("docker", "kill", live.container(victim))
+    st["killed_at"], st["victim"] = killed, victim
+    second = wait_for("the next attempt starts on another controller",
+                      lambda: next(((m, t) for m, t, _ in taps.runs("res303-a-big", run_id, "start") if t > killed), None), 180, 0.5)
+    say("next attempt", second and (second[0], round(second[1] - killed, 2)))
+    time.sleep(10)
+    gone = next(i for i, n in ids.items() if n == victim)
+    state_before_return = next((m.state for m in retry("machines", cl.machines.list) if m.id == gone), None)
+    back = int(time.time())
+    back_t = time.time()
+    sh("docker", "start", live.container(victim))
+    wait_for("inner docker on the returned machine", lambda: sh("docker", "exec", live.container(victim), "docker", "version").returncode == 0, 120, 0.3)
+    taps.tap(victim, back)
+    seen_held = []
+    deadline = time.time() + 180
+    removed_after = None
+    while time.time() < deadline:
+        rows = held(victim)
+        if rows is not None:
+            if not seen_held or seen_held[-1][1] != rows:
+                seen_held.append((round(time.time() - back_t, 2), rows))
+                say(f"{victim} holds", rows)
+            if not any(r.split("|")[0] in old for r in rows):
+                removed_after = round(time.time() - back_t, 2)
+                break
+        time.sleep(0.5)
+    ended = wait_for("the long run ends", lambda: next((r for r in runs_of(cl, "res303-a-big") if r.id == run_id and r.state in END), None),
+                     LONG_SLEEP + 120, 2)
+    time.sleep(3)
+    stop.set()
+    thread.join(30)
+    # overlap: samples of running containers, and intervals from the events (the killed machine's containers end with it)
+    over_samples = [(round(t - killed, 2), rows) for t, rows in samples if len([a for _, a in rows if a.split("/")[1].endswith(run_id)]) > 1]
+    intervals = []
+    for m, t, _ in taps.runs("res303-a-big", run_id, "start"):
+        ends = [d for dm, d, _ in taps.runs("res303-a-big", run_id, "die") if dm == m and d >= t]
+        end = min(ends) if ends else None
+        if m == victim and t < killed and (end is None or end > killed):
+            end = killed
+        intervals.append((m, t, end if end is not None else time.time()))
+    overlaps = [(a[0], b[0]) for i, a in enumerate(intervals) for b in intervals[i + 1:] if a[1] < b[2] and b[1] < a[2]]
+    restarted_old = [(m, round(t - killed, 2)) for m, t, _ in taps.runs("res303-a-big", run_id, "start") if m == victim and t > killed]
+    events = fetch_events(cl)
+    d = {"run": run_id, "victim": victim, "victim_led": victim == leader, "leader_restarts": restarts, "old": old,
+         "next_attempt_on": second[0] if second else None, "next_attempt_start_after_kill_s": round(second[1] - killed, 2) if second else None,
+         "state_before_return": state_before_return, "returned_after_kill_s": round(back_t - killed, 2),
+         "old_container_gone_s_after_return": removed_after, "held_by_returned": seen_held, "old_attempt_started_again": restarted_old,
+         "samples": len(samples), "samples_with_two_running": over_samples[:5], "container_intervals_after_kill_s":
+         [(m, round(a - killed, 2), round(b - killed, 2)) for m, a, b in intervals], "overlapping_intervals": overlaps,
+         "run_state": ended.state if ended else None, "run_exit": ended.exit_code if ended else None,
+         "attempts": run_row(ended, ids)["attempts"] if ended else None,
+         "victim_events_after_kill_s": [(e["type"], round(e["timestamp"] / 1000 - killed, 1)) for e in events
+                                        if e.get("data", {}).get("machine_id") == gone and e["timestamp"] / 1000 >= killed]}
+    st["long"] = d
+    say("long", json.dumps(d, default=str))
+    expect("L", "Y1", "note: the next attempt of a long run starts on another controller after its controller is killed",
+           second is not None and second[0] != victim, **{k: d[k] for k in ("next_attempt_on", "next_attempt_start_after_kill_s", "victim_led")})
+    expect("L", "Y2", "note: at no moment two attempts of the run had a running container", not over_samples and not overlaps and not restarted_old,
+           samples=len(samples), intervals=d["container_intervals_after_kill_s"])
+    expect("L", "Y3", "note: the returned controller removes the container of the old attempt", removed_after is not None,
+           after_return_s=removed_after, held=seen_held)
+    close_scale(cl, via)
+
+
 # ---------------------------------------------------------------------------------------------------------------- the check
-def check(through):
+def check(through, count=5, send_after=0.0):
     global CTX
     st: dict = {"through": through}
     NOTES["st"] = st
     uptime("start")
     enroll()
+    if "wg could not configure" in live.mx("m1", "journalctl", "-u", "nca", "--no-pager"):
+        (OUT / "wireguard.txt").write_text("runner without WireGuard\n")
+        say("runner without WireGuard")
+        sys.exit(97)
     CTX = ssl.create_default_context(cadata=live.ca_pem())
     cl = client()
     wait_for("four active machines and three voters", lambda: len(cl.machines.list()) == 4 and all(m.state == "active" for m in cl.machines.list())
@@ -537,7 +786,8 @@ def check(through):
                deltas={n: delta(r0, rb2, n, "allocatable") for n in FIRST})
 
     # ---- arrangement A: the deploy the rest of the record runs on ---------------------------------------------------------
-    cl.deploy(handler("res303-a-big", images["abig"], 0.5, "256Mi", "capacity.needed"),
+    big = {"command": LONG_CMD, "timeout": "10m"} if through == "long" else {}
+    cl.deploy(handler("res303-a-big", images["abig"], 0.5, "256Mi", "capacity.needed", **big),
               handler("res303-a-small", images["asmall"], 0.1, "128Mi", "volume.create", infrastructure=False), MachineScale(min=0, max=1))
     deployed = time.time()
     got = wait_for("the handler image on the three controllers", lambda: pulled_once(images["abig"]), 120, 1)
@@ -565,6 +815,17 @@ def check(through):
            extra=[(p.state, p.machine_id, p.message) for p in extra][:4])
     marker = time.time()
     st["marker"] = marker
+
+    if through == "rounds":
+        rounds(cl, taps, ids, st, count, send_after)
+        finish(client("m2"), taps, images, ids, st)
+        return
+    if through == "long":
+        long_round(cl, taps, ids, st)
+        finish(client("m2"), taps, images, ids, st)
+        return
+    if through in ("all", "kill"):
+        lead("m1", ids)
 
     # ---- C2: the first event on the full cluster ----------------------------------------------------------------------------
     wait_quiet("fire1")
@@ -605,19 +866,18 @@ def check(through):
 
     # ---- C3: kill the controller that ran it, fire at once ------------------------------------------------------------------
     victim = host or "m1"
+    restarts = lead(victim, ids)
     via = next(c for c in CONTROLLERS if c != victim)
     cl = client(via)
-    leader = next((ids[m.id] for m in retry("machines", cl.machines.list) if m.raft_role == "leader"), None)
-    wait_quiet("kill")
-    before_kill = seen_so_far(cl)  # read before the kill, so that the request leaves at once after it
-    killed = time.time()
+    leader = leader_of(cl, ids)
+    killed, f2, kd = kill_and_fire(cl, taps, via, ids, victim, send_after, "kill")
     st["killed_at"] = killed
-    sh("docker", "kill", live.container(victim))
-    f2 = fire(cl, taps, via, ids, observe=90.0, before=before_kill)
     say(f"killed {victim} (leader was {leader}); fired through {via}")
-    st.update(victim=victim, leader_at_kill=leader, fire2=f2, kill_to_send_s=round(f2["first_send"] - killed, 3))
-    uptime("fire2 end")
+    st.update(victim=victim, leader_at_kill=leader, fire2=f2, kill_to_send_s=round(f2["first_send"] - killed, 3), kill_detail=kd, restarts_before_kill=restarts)
+    say("kill detail", json.dumps(kd, default=str))
     say("fire2", json.dumps(f2, default=str)[:2500])
+    expect("R", "C3a", "the killed controller led the cluster and had run the first run", victim == leader and host == victim,
+           victim=victim, leader=leader, first_run_on=host, leader_restarts=restarts)
     starts = sorted((s for v in f2["runs"].values() for s in v["start"]), key=lambda s: s[1])
     other = next(((m, t) for m, t in starts if m != victim), None)
     run2 = f2["runs"].get(f2["done"]) if f2["done"] else None
@@ -751,7 +1011,8 @@ def finish(cl, taps, images, ids, st):
                      | {m for k in ((st.get("fire2") or {}).get("runs") or {}) for m, _, _ in taps.runs("res303-a-big", k, "start")})
     expect("R", "A2", "each controller fetched the handler image exactly once, the worker never, and no later run shows a request or a pull by a machine other than the joiner",
            all(total[m]["config"] == 1 and total[m]["layer"] == 1 for m in CONTROLLERS) and total["m3"]["requests"] == 0
-           and all(later[m]["requests"] == 0 for m in FIRST) and all(pulls_later[m] == 0 for m in FIRST),
+           and all((later[m]["config"] + later[m]["layer"] if st["through"] in ("rounds", "long") else later[m]["requests"]) == 0 for m in FIRST)
+           and all(pulls_later[m] == 0 for m in FIRST),
            whole_run=total, after_the_fill=later, docker_pull_events=pulls_all, docker_pull_events_after_the_fill=pulls_later, runs_started_on=runs_on)
     events = fetch_events(cl)
     if st.get("killed_at"):
@@ -781,7 +1042,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--label", default="product")
-    ap.add_argument("--through", default="all", choices=["all", "fire1", "kill"])
+    ap.add_argument("--through", default="all", choices=["all", "fire1", "kill", "rounds", "long"])
+    ap.add_argument("--rounds", type=int, default=5)
+    ap.add_argument("--send-after", type=float, default=0.0)
     ap.add_argument("--no-quiet", action="store_true")
     args = ap.parse_args()
     OUT = Path(args.out)
@@ -790,7 +1053,7 @@ def main():
     say(f"RES-303 {args.label} through {args.through}")
     code = 0
     try:
-        check(args.through)
+        check(args.through, args.rounds, args.send_after)
     except Exception:  # noqa: BLE001
         traceback.print_exc()
         code = 3
