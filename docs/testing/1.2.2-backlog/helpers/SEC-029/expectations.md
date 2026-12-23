@@ -87,3 +87,15 @@ After the first shake-out (run 51340680759, uncounted), before the next run: wit
 The one-seed run on 5 controllers (run 51343241836, uncounted) went through every step of the seeds and of the restart. So the counted run is: seeds 0-9 and the live part in one dispatch, seeds 10-19 in another, the control in a third, all from one commit.
 
 **Supplement, declared before the counted run.** On 5 controllers no machine relays, so a stream served through a relaying member is not seen. After seeds 10-19, the same job starts 7 controllers and runs seeds 0-2 with 5 writes a second to each machine (`run.sh relay`; the answering endpoints are m6, a relaying member, then m5 and m2). The same expectations are printed. It replaces no part of the record: its rate is not the record's, and it is reported apart.
+
+## Attempt 1 and what changed for attempt 2, written before the run of attempt 2
+
+Attempt 1 (runs 51344655622, 51344691965, 51344725937, commit `38b66602`) did not get through the 20 seeds. One diagnosis, from the saved request rows: on three runners the cluster of 5 did not carry 250 writes a second (the latency of a successful write grew by about 0.8 s for every second of load, from 0.4 s in the first second, until answers were `504 unknown_outcome`), and **the check made it worse**: it warmed the probe connections with reads made one after another under that load, just before the revoke, so the revoke was called 49 to 101 s after the writes started instead of 4 to 5 s. The revoke calls then took 27 to 56 s, a seed ended with the revoke call raising `proposal timed out`, and the check stopped on it. In the control the 60 s of the cache had expired before the revoke. Changes, none of them to a sentence, a bound, a rate, a seed or a count:
+
+1. The probe connections are opened and warmed before the writes start. A probe whose idle connection is gone is sent once more on a new one and marked `reconnected`.
+2. `E0` counts a stream as closed too early only when it closed before the revoke was **called** (before: before the call returned). A stream that closes between the revoke taking effect and the CLI returning is closed in time (the live part of attempt 1 failed `E0` on one stream closed 0.5 ms before T).
+3. Before each seed the check waits until a write of the admin is answered within 1 s (at most 180 s), so that one seed's backlog is not the next one's load.
+4. A seed that fails half way is reported (`every seed ran to its end`) and the next one runs.
+5. The daemons' journals are saved after the seeds.
+
+Attempt 2 is one dispatch: seeds 0-19 on 5 controllers with the restart of the daemons, then the control. The live part is not run again: in attempt 1 it ran once per machine to its end and nothing in it changes but item 2. The laptop could not take the run (load average 25 to 38 from other work, 32 GB free where a build needs 40).

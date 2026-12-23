@@ -102,6 +102,10 @@ seeds() {  # seeds RANGE
     timed seeds python3 -B "$SELF/check.py" seeds "$OUT" "$1" || failed=1
     python3 -B "$SELF/check.py" revive "$OUT" 2>&1 | tee "$OUT/revive.log"
     [ "${PIPESTATUS[0]}" = 0 ] || failed=1
+    local i
+    for i in $(seq "$SEC029_SIZE"); do  # the daemons' own words, without openraft's flood of one warning
+        docker exec "$LIVE_PREFIX-m$i" journalctl -u nca --no-pager | grep -v ProgressResponder | tail -n 150 | cut -c1-400 | gzip >"$OUT/journal-m$i.log.gz"
+    done
 }
 
 live() {  # live ROUNDS

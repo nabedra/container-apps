@@ -342,7 +342,7 @@ class Probe:
         self.machine, self.ctx, self.token = machine, ctx, token
         self.conn = http.client.HTTPSConnection(R.ip(machine), 7400, context=ctx, timeout=30)
         self.warm = self.read()[2]
-        self.result = None
+        self.result, self.reconnected = None, False
 
     def read(self):
         t0 = time.time()
@@ -358,12 +358,19 @@ class Probe:
 
     def fire(self):
         self.result = self.read()
+        if not self.result[2]:  # the idle connection was gone: one more try on a new one, and it is said
+            self.conn, self.reconnected = http.client.HTTPSConnection(R.ip(self.machine), 7400, context=self.ctx, timeout=30), True
+            self.result = self.read()
+
+
+LANES: list[subprocess.Popen] = []  # killed when a seed fails half way, so that they do not load the next one
 
 
 def start_lane(machine, ca, token, start, tag, method, path, rate, specs=None):
     lane = subprocess.Popen([sys.executable, "-B", str(HERE / "lane.py")], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     config = {"host": R.ip(machine), "ca": ca, "token": token, "rate": rate, "start": start, "tag": tag,
               "method": method, "path": path, "specs": specs}
+    LANES.append(lane)
     lane.stdin.write((json.dumps(config) + "\n").encode())
     lane.stdin.flush()
     chunks = []
@@ -443,6 +450,9 @@ def one_revocation(label, rng_seed, machines, answering, ctx, ca, cli_mode, hold
             stream.key = "valid"
         streams += others
     time.sleep(3.0 if cli_mode else 1.0)
+    # before any load: a read made under load can take seconds, and nothing may come between the jitter and the revoke
+    probes = {m: Probe(m, ctx, token) for m in [answering] + [x for x in machines if x != answering]}
+    threads = [threading.Thread(target=p.fire) for p in probes.values()]
 
     start = time.time() + 2.5
     lanes, readers = {}, {}
@@ -452,8 +462,6 @@ def one_revocation(label, rng_seed, machines, answering, ctx, ca, cli_mode, hold
         readers[m] = start_lane(m, ca, token, start, "", "GET", "/v3/apps", READ_RATE)
 
     time.sleep(max(0.0, start + 4.0 + jitter - time.time()))
-    probes = {m: Probe(m, ctx, token) for m in [answering] + [x for x in machines if x != answering]}
-    threads = [threading.Thread(target=p.fire) for p in probes.values()]
     t_call = time.time()
     if cli_mode:
         rc, out, err = R.mx(answering, "nca", "--json", "--context", "local", "token", "revoke", token_id)
@@ -517,7 +525,7 @@ def one_revocation(label, rng_seed, machines, answering, ctx, ca, cli_mode, hold
         record["reads"][m] = lane_summary(read_rows[m], READ_RATE, start, t_call, t)
     for m, p in probes.items():
         sent, answered, status, code = p.result or (t, t, 0, "no result")
-        record["probes"][m] = {"warm_status_before_revoke": p.warm, "sent_ms": round((sent - t) * 1000, 1),
+        record["probes"][m] = {"warm_status_before_revoke": p.warm, "reconnected": p.reconnected, "sent_ms": round((sent - t) * 1000, 1),
                                "answered_ms": round((answered - t) * 1000, 1), "status": status, "code": code}
     late_sent = markers[1]["sent"]
     for s in streams:
@@ -594,7 +602,7 @@ def judge(records):
            f"{total(everything, 'offered')} offered, {total(everything, 'answered')} answered, {total(everything, 'succeeded')} ok; "
            f"offer delay max {max(d['offer_delay_ms_p99_max'][1] for _, _, d in everything)} ms; answers {merged(everything, 'codes_all')}; {bad[:8]}")
     silent = [f"{r['label']} {s['machine']} {s['key']} {s['kind']}" for r in records for s in r["streams"]
-              if s["opened"] != 200 or s["lines_before_t"] == 0 or (s["closed_ms"] is not None and s["closed_ms"] < 0)]
+              if s["opened"] != 200 or s["lines_before_t"] == 0 or (s["closed_ms"] is not None and s["closed_ms"] < -r["revoke_ms"])]
     expect("E0 every stream open and delivering before T", not silent, str(silent[:8]))
     for what, rows, everywhere in (("write", everything, total(everything, "sent_over_5s")),
                                    ("read", reads, total(reads, "sent_over_5s"))):
@@ -666,6 +674,19 @@ def table(records):
             f"*{sum(r['answering'] == m for r in records)}")
 
 
+def settle():
+    """Between seeds: until a write of the admin is answered within 1 s, so that one seed's load is not the next one's."""
+    admin, start, n = Admin("m1"), time.time(), 0
+    while time.time() < start + 180:
+        sent = time.time()
+        status, _ = admin.call("POST", "/v3/deploy", {"resources": [{"kind": "app", "spec": spec(MARK_APP, 1 + n % 2)}]})
+        if status == 200 and time.time() - sent < 1.0:
+            break
+        n += 1
+        time.sleep(2)
+    say(f"settled in {time.time() - start:.1f} s; {uptime()}")
+
+
 def seeds(out: Path, chosen):
     machines = [f"m{i}" for i in range(1, SIZE + 1)]
     key = admin_key()
@@ -674,18 +695,27 @@ def seeds(out: Path, chosen):
     order = machines[:]
     random.Random(2900).shuffle(order)
     say("answering order", order, "; counted part starts:", uptime())
-    records, secrets = [], []
+    records, secrets, broken = [], [], []
     for seed in chosen:
-        record, rows, secret = one_revocation(f"seed {seed}", seed, machines, order[seed % SIZE], ctx, ca, False, 12.0)
+        settle()
+        try:
+            record, rows, secret = one_revocation(f"seed {seed}", seed, machines, order[seed % SIZE], ctx, ca, False, 12.0)
+        except Exception as error:  # noqa: BLE001 - the seed failed; its message holds no key
+            say(f"seed {seed} did not finish: {type(error).__name__}: {str(error)[:300]}; {uptime()}")
+            broken.append(seed)
+            for lane in LANES:
+                lane.kill()
+            continue
         save(out, f"seed-{seed:02d}", record, rows)
         show(record)
         records.append(record)
         secrets.append(secret)
+        # kept for `revive`, outside OUT and removed with the work directory
+        R.save_key("revoked", json.dumps(secrets))
     say("counted part ends:", uptime(), "; harness retries", RETRIES[0])
+    expect("every seed ran to its end", not broken, f"{len(records)} of {len(records) + len(broken)}; failed: {broken}")
     table(records)
     judge(records)
-    # kept for `revive`, outside OUT and removed with the work directory
-    R.save_key("revoked", json.dumps(secrets))
 
 
 def revive(out: Path):
