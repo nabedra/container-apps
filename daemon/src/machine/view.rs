@@ -41,8 +41,8 @@ use tokio::sync::watch;
 /// long-poll: a stop intent reaches its machine at most this long (plus one build and the
 /// book's refresh interval) after it commits. A delta costs what changed for the machine, not
 /// the size of its view, so the bound no longer grows with the cluster. What a machine must
-/// learn sooner (its own allocations, the readiness of a pod it reaches, a stop gate) wakes
-/// its poll (`state::dispatch::ViewWake`).
+/// learn sooner (its own allocations, the readiness of a pod it reaches, a stop gate, a
+/// deployed route on an ingress machine) wakes its poll (`state::dispatch::ViewWake`).
 pub const VIEW_COALESCE: Duration = Duration::from_secs(1);
 /// Least time between two refreshes of a voter's endpoint book (one read of the active
 /// allocations, shared by every machine's poll): four times what the last one took, at most

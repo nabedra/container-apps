@@ -83,6 +83,7 @@ impl DispatchWatches {
         }
         if changes.allocations.is_empty()
             && changes.endpoints.is_empty()
+            && changes.routes == 0
             && changes.removed.is_empty()
         {
             return;
@@ -107,6 +108,15 @@ impl DispatchWatches {
             };
             for wake in machines.iter().filter_map(|m| views.wakes.get(m)) {
                 wake.wake(Change::default(), change);
+            }
+        }
+        if changes.routes > 0 {
+            let change = Change {
+                index: changes.routes,
+                machines: views.ingress.len(),
+            };
+            for wake in views.ingress.iter().filter_map(|m| views.wakes.get(m)) {
+                wake.wake(change, Change::default());
             }
         }
         for machine in changes.removed {
@@ -174,6 +184,8 @@ pub(super) struct DispatchChanges {
     /// Apps of which a pod became ready or stopped being it: the newest index, and whether
     /// the app has a route.
     endpoints: BTreeMap<String, (LogIndex, bool)>,
+    /// The newest deploy of an app with a route (0: none).
+    routes: LogIndex,
     removed: BTreeSet<MachineId>,
 }
 
@@ -182,6 +194,7 @@ impl DispatchChanges {
         tasks: 0b111,
         allocations: BTreeMap::new(),
         endpoints: BTreeMap::new(),
+        routes: 0,
         removed: BTreeSet::new(),
     };
 
@@ -300,6 +313,13 @@ impl DispatchChanges {
         for wake in wakes {
             self.tasks |= 1 << *wake as usize;
         }
+        // The proxies must have a new route before its first pod is ready, which takes less
+        // than `VIEW_COALESCE`.
+        match deploys_route(c, command) {
+            Ok(true) => self.routes = index,
+            Ok(false) => {}
+            Err(error) => tracing::debug!(%error, "cannot prioritize ingress view builds"),
+        }
         match command {
             Command::DispatchEventJob {
                 machine: Some(machine),
@@ -412,6 +432,24 @@ fn has_route(c: &Connection, app: &str) -> rusqlite::Result<bool> {
         .query_row(params![Kind::Route.as_str(), app], |r| r.get(0))
 }
 
+/// Whether `command` wrote an app that has a route, or a route itself.
+fn deploys_route(c: &Connection, command: &Command) -> rusqlite::Result<bool> {
+    match command {
+        Command::DeployResources { batch } => {
+            for (_, app) in &batch.resources {
+                if has_route(c, &app.id)? {
+                    return Ok(true);
+                }
+            }
+            Ok(false)
+        }
+        Command::RollbackApp { app, .. } => has_route(c, app),
+        Command::PutResource { kind, .. } => Ok(matches!(kind, Kind::App | Kind::Route)),
+        Command::ApplyBlueprint { .. } | Command::Rollback { .. } => Ok(true),
+        _ => Ok(false),
+    }
+}
+
 /// A committed change that machines are waiting for: its index, and how many wait for it.
 #[derive(Clone, Copy, Default, Debug, PartialEq)]
 struct Change {
@@ -422,7 +460,7 @@ struct Change {
 /// The newest changes a machine's view is wanted for before its ordinary time.
 #[derive(Clone, Copy, Default)]
 struct Wanted {
-    /// Of its own allocations and of the stop gates.
+    /// Of its own allocations, the stop gates and, on an ingress machine, the routes.
     allocations: Change,
     /// Of the readiness of a pod it reaches.
     endpoints: Change,
@@ -446,7 +484,8 @@ pub(crate) struct ViewWake {
     built: Mutex<Built>,
 }
 
-/// The longest wait between two views expedited for a machine's own allocations or stop gates.
+/// The longest wait between two views expedited for a machine's own allocations, stop gates or
+/// routes.
 const ALLOCATION_SPACING: Duration = Duration::from_millis(250);
 
 /// The machine of a copy that `index` began to stop. It learns it at once, ready or not: a pod
