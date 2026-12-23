@@ -173,21 +173,12 @@ pub fn unacknowledged_on_suspected(snap: &ClusterSnapshot) -> Vec<(InstanceId, u
         .collect()
 }
 
-/// Draining machines that hold no allocation any more (`machine.drained`).
-pub fn drained(snap: &ClusterSnapshot) -> Vec<MachineId> {
-    empty_in_state(snap, OperationalState::Draining)
-}
-
 /// Leaving machines that hold no allocation any more: their removal may proceed.
 pub fn leavable(snap: &ClusterSnapshot) -> Vec<MachineId> {
-    empty_in_state(snap, OperationalState::Leaving)
-}
-
-fn empty_in_state(snap: &ClusterSnapshot, state: OperationalState) -> Vec<MachineId> {
     let busy: BTreeSet<MachineId> = snap.allocations.iter().map(|a| a.machine).collect();
     snap.machines
         .iter()
-        .filter(|m| m.state == state && !busy.contains(&m.id))
+        .filter(|m| m.state == OperationalState::Leaving && !busy.contains(&m.id))
         .map(|m| m.id)
         .collect()
 }
@@ -267,13 +258,11 @@ impl Unreachable {
 /// A wake-up of the reconciler task at a given time, besides commits and its period.
 type WakeAt = tokio::sync::watch::Sender<Option<tokio::time::Instant>>;
 
-/// Leader task wrapping [`reconcile_with`], plus drain completion and the removal of a leaving
+/// Leader task wrapping [`reconcile_with`], plus the removal of a leaving
 /// machine once it is empty and no longer in the Raft membership (the voter task replaces
 /// a leaving voter first). Besides commits it wakes up when a replacement pod's healthy hold
 /// ends ([`rollout::next_hold_end`]): that is when its old copy may go, and no commit says so.
 pub struct ReconcilerTask {
-    /// Draining machines whose `machine.drained` was emitted this term.
-    drained_reported: BTreeSet<MachineId>,
     /// The next hold end, set by every pass.
     hold_ends: WakeAt,
     /// Nothing to release, to report or to wait for.
@@ -283,7 +272,6 @@ pub struct ReconcilerTask {
 impl Default for ReconcilerTask {
     fn default() -> ReconcilerTask {
         ReconcilerTask {
-            drained_reported: BTreeSet::new(),
             hold_ends: tokio::sync::watch::channel(None).0,
             quiet: Default::default(),
         }
@@ -341,13 +329,11 @@ impl LeaderTask for ReconcilerTask {
         Some(rx)
     }
     async fn start_term(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
-        self.drained_reported.clear();
         crate::scheduler::liveness::register(ctx);
         Ok(())
     }
     async fn tick(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
         let state = ctx.state.clone();
-        let legacy_drains = !ctx.raft.cell_drain_active();
         let quiet = self.quiet.clone();
         let work = move || {
             let snap = state.snapshot()?;
@@ -380,20 +366,15 @@ impl LeaderTask for ReconcilerTask {
                 .chain(promotion_due)
                 .min()
                 .map(|end| Duration::from_millis(u64::try_from(end - now).unwrap_or(0)));
-            let empty = if legacy_drains {
-                drained(&snap).into_iter().collect::<BTreeSet<_>>()
-            } else {
-                BTreeSet::new()
-            };
             let leaving = leavable(&snap);
-            Ok::<_, crate::Error>(Some((snap, commands, empty, leaving, hold_end)))
+            Ok::<_, crate::Error>(Some((snap, commands, leaving, hold_end)))
         };
-        let Some((snap, commands, empty, leaving, hold_end)) =
+        let Some((snap, commands, leaving, hold_end)) =
             crate::scheduler::placement_work(work).await??
         else {
             return Ok(());
         };
-        if commands.is_empty() && empty.is_empty() && leaving.is_empty() && hold_end.is_none() {
+        if commands.is_empty() && leaving.is_empty() && hold_end.is_none() {
             self.quiet.note(&snap);
         }
         self.hold_ends.send_replace(
@@ -407,26 +388,6 @@ impl LeaderTask for ReconcilerTask {
             match res {
                 Ok(Ok(_)) => {}
                 Ok(Err(e)) => tracing::debug!(?cmd, "reconciler proposal rejected: {e}"),
-                Err(e) => {
-                    first_err.get_or_insert(e);
-                }
-            }
-        }
-
-        // Drain completion: one `machine.drained` per machine and term.
-        self.drained_reported.retain(|m| empty.contains(m));
-        for id in empty {
-            if self.drained_reported.contains(&id) {
-                continue;
-            }
-            let ev = crate::events::event(
-                event_type::MACHINE_DRAINED,
-                crate::state::machines::machine_data(id),
-            );
-            match ctx.propose(ev).await {
-                Ok(_) => {
-                    self.drained_reported.insert(id);
-                }
                 Err(e) => {
                     first_err.get_or_insert(e);
                 }

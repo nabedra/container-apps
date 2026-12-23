@@ -198,14 +198,12 @@ pub fn leader_tasks() -> Vec<Box<dyn LeaderTask>> {
     tasks.push(Box::new(crate::state::activation::ExpiryTask));
     tasks.push(Box::new(crate::state::suspicion::ActivationTask));
     tasks.push(Box::new(crate::state::suspicion::ObservationTask::default()));
-    tasks.push(Box::new(crate::state::cell_events::ActivationTask));
     tasks.push(Box::new(crate::state::worker_receipts::ActivationTask));
     tasks.push(Box::new(crate::state::route_receipts::ActivationTask));
     tasks.push(Box::new(crate::state::volume_receipts::ActivationTask));
     tasks.push(Box::new(crate::state::idle_episodes::ActivationTask));
     tasks.push(Box::new(crate::state::job_mounts::ActivationTask));
     tasks.push(Box::new(crate::state::restart_receipts::ActivationTask));
-    tasks.push(Box::new(crate::state::cells::ActivationTask));
     // 1.1.0: each task lives in its owning package's file (stubs until it lands).
     // extend here: P1
     tasks.push(Box::new(crate::state::tokens::TokenGcTask));

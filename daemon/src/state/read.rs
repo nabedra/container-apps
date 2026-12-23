@@ -752,7 +752,6 @@ impl StateReader {
 
     /// Events with `seq > cursor`, filtered by type. `not_found` if `cursor` is older than
     /// the oldest kept event (rule "Events and webhooks", WatchNoGap).
-    #[cfg(feature = "integration-faults")]
     pub fn events(&self, cursor: u64, types: &[String], limit: u32) -> Result<Vec<Event>> {
         let limit = limit.clamp(1, db::MAX_LIMIT);
         self.read(|c| {
@@ -796,14 +795,6 @@ impl StateReader {
                 });
             }
             Ok(out)
-        })
-    }
-
-    pub fn webhook_cursors(&self) -> Result<BTreeMap<String, u64>> {
-        self.read(|c| {
-            let mut st = c.prepare_cached("SELECT webhook, seq FROM webhook_cursor")?;
-            let rows = st.query_map([], |r| Ok((r.get::<_, String>(0)?, db::u(r.get(1)?))))?;
-            Ok(rows.collect::<rusqlite::Result<BTreeMap<_, _>>>()?)
         })
     }
 

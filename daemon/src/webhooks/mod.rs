@@ -2,15 +2,15 @@
 //! webhooks), Tests T6 (signed, retried with backoff, at least once across a leader kill).
 //! Spec: `archive/design-review-2026-12-07:specs/webhook/` (W01–W06).
 //!
-//! Cluster webhooks: one committed cursor each (`AckWebhook`), delivered by the leader's
+//! Cluster webhooks: one committed cursor each (`WebhookProtocol`), delivered by the leader's
 //! [`DeliveryTask`]. Daemon webhooks: cursor in `local.db`, delivered by their own daemon.
 //! Requests are signed `X-NCA-Signature: t=<ts>,v1=<hex HMAC-SHA256(secret, "<ts>.<body>")>`
 //! with `ring::hmac`. HTTPS through `tokio-rustls` with the native roots.
 //!
 //! Delivery is stop-and-wait per webhook: the worker sends the event after the committed
-//! cursor, and sends the next one only after the `AckWebhook` covering it committed. A
+//! cursor, and sends the next one only after the entry covering it committed. A
 //! failed send is retried with exponential backoff; after [`MAX_ATTEMPTS`] the event is
-//! dead-lettered, and the dead letter is committed in the same `AckWebhook` entry as the
+//! dead-lettered, and the dead letter is committed in the same entry as the
 //! cursor that passes it (`CursorNeverSkips`, `DeadLetterRecorded`). The event id sent is
 //! its sequence number, the same on every attempt (`StableEventId`). Acks go through
 //! `LeaderContext::propose`, which fails once the term is over, and `apply` keeps the
@@ -519,21 +519,6 @@ pub fn local_data_key(local: &crate::local::LocalHandle) -> Result<crate::auth::
     Ok(crate::auth::DataKey(key))
 }
 
-/// The opened signing secret of a cluster webhook (a cluster secret named by the spec).
-pub fn cluster_secret(
-    state: &crate::state::StateReader,
-    key: &crate::auth::DataKey,
-    w: &Webhook,
-) -> Result<Option<Vec<u8>>> {
-    let Some(r) = &w.secret else {
-        return Ok(None);
-    };
-    let s = state
-        .secret(&r.secret)?
-        .ok_or_else(|| Error::not_found(format!("webhook secret {:?} not found", r.secret)))?;
-    Ok(Some(key.open(&s.ciphertext)?))
-}
-
 /// A daemon webhook's secret is kept in `local.db` (root only) as the literal value.
 pub fn daemon_secret(w: &Webhook) -> Option<Vec<u8>> {
     w.secret.as_ref().map(|s| s.secret.as_bytes().to_vec())
@@ -549,11 +534,6 @@ pub fn public_json(w: &Webhook) -> serde_json::Value {
     serde_json::json!({
         "name": w.name, "url": w.url, "events": w.events, "scope": w.scope, "secret": secret,
     })
-}
-
-/// Event types a webhook is never sent (its own bookkeeping).
-fn deliverable(types: &[String]) -> Vec<String> {
-    types.to_vec()
 }
 
 // ───────────────────────────── delivery records ─────────────────────────────
@@ -647,15 +627,6 @@ pub(crate) fn daemon_delivery_page(
     webhook: &str,
     request: &PageRequest,
 ) -> Result<Page<serde_json::Value>> {
-    scoped_delivery_page(local, webhook, Some("daemon"), request)
-}
-
-fn scoped_delivery_page(
-    local: &crate::local::LocalHandle,
-    webhook: &str,
-    scope: Option<&str>,
-    request: &PageRequest,
-) -> Result<Page<serde_json::Value>> {
     let limit = request.limit.unwrap_or(100).clamp(1, 1000);
     let before = request
         .page_token
@@ -666,7 +637,7 @@ fn scoped_delivery_page(
                 .map_err(|_| Error::invalid("bad delivery page_token"))
         })
         .transpose()?;
-    let mut items = read_deliveries(local, webhook, scope, limit + 1, before)?;
+    let mut items = read_deliveries(local, webhook, limit + 1, before)?;
     let next_page_token = if items.len() > limit as usize {
         items.truncate(limit as usize);
         items
@@ -685,7 +656,6 @@ fn scoped_delivery_page(
 fn read_deliveries(
     local: &crate::local::LocalHandle,
     webhook: &str,
-    scope: Option<&str>,
     limit: u32,
     before: Option<i64>,
 ) -> Result<Vec<serde_json::Value>> {
@@ -695,10 +665,10 @@ fn read_deliveries(
         .map_err(|_| Error::internal("local.db lock poisoned"))?;
     let mut stmt = c.prepare_cached(
         "SELECT id, scope, event_seq, attempt, status, error, at FROM delivery
-         WHERE webhook = ?1 AND (?2 IS NULL OR id < ?2) AND (?4 IS NULL OR scope = ?4)
+         WHERE webhook = ?1 AND (?2 IS NULL OR id < ?2) AND scope = 'daemon'
          ORDER BY id DESC LIMIT ?3",
     )?;
-    let params = rusqlite::params![webhook, before, limit.max(1) as i64, scope];
+    let params = rusqlite::params![webhook, before, limit.max(1) as i64];
     let rows = stmt.query_map(params, |r| {
         Ok(serde_json::json!({
             "id": r.get::<_, i64>(0)?,
@@ -720,17 +690,9 @@ fn read_deliveries(
 
 // ───────────────────────────── cluster delivery (leader) ─────────────────────────────
 
-/// Retry state of the event a webhook is stuck on (leader memory, reset every term).
-struct Pending {
-    seq: u64,
-    attempts: u32,
-    next_at: Instant,
-}
-
 /// Leader task delivering cluster webhooks.
 #[derive(Default)]
 pub struct DeliveryTask {
-    pending: HashMap<String, Pending>,
     cluster: cluster::ClusterDelivery,
 }
 
@@ -774,161 +736,19 @@ impl crate::leader::LeaderTask for DeliveryTask {
             .clamp(Duration::from_millis(50), Duration::from_millis(100))
     }
 
-    async fn start_term(&mut self, _ctx: &crate::leader::LeaderContext) -> Result<()> {
-        self.pending.clear();
-        Ok(())
-    }
-
     async fn tick(&mut self, ctx: &crate::leader::LeaderContext) -> Result<()> {
-        if ctx.state.webhook_protocol_active()? {
-            return self.cluster.tick(ctx).await;
-        }
-        let hooks = cluster_webhooks(&ctx.state)?;
-        if hooks.is_empty() {
-            self.pending.clear();
-            return Ok(());
-        }
-        self.pending
-            .retain(|n, _| hooks.iter().any(|w| &w.name == n));
-        let key = local_data_key(&ctx.local);
-        for w in hooks {
-            if let Err(e) = self.deliver_one(ctx, &w, key.as_ref().ok()).await {
-                tracing::warn!(webhook = %w.name, error = %e, "webhook delivery pass failed");
-            }
-        }
-        Ok(())
+        self.cluster.tick(ctx).await
     }
-}
-
-impl DeliveryTask {
-    async fn deliver_one(
-        &mut self,
-        ctx: &crate::leader::LeaderContext,
-        w: &Webhook,
-        key: Option<&crate::auth::DataKey>,
-    ) -> Result<()> {
-        let log = &ctx.events;
-        let types = deliverable(&w.events);
-        let cursors = ctx.state.webhook_cursors()?;
-        let Some(&cursor) = cursors.get(&w.name) else {
-            // First sight: commit a cursor at the start of the kept log, so trimming
-            // accounts for this webhook from now on and every kept event is delivered.
-            let oldest = log.scan(0, &[], 1)?.0.first().map(|e| e.seq).unwrap_or(1);
-            ack(ctx, &w.name, oldest.saturating_sub(1), None).await?;
-            return Ok(());
-        };
-        let secret = match (&w.secret, key) {
-            (None, _) => None,
-            (Some(_), Some(k)) => cluster_secret(&ctx.state, k, w)?,
-            (Some(_), None) => {
-                return Err(Error::unavailable("no data key to open the webhook secret"));
-            }
-        };
-        let mut cursor = cursor;
-        for _ in 0..EVENTS_PER_TICK {
-            let (events, scanned) = log.scan(cursor, &types, 1)?;
-            let Some(e) = events.into_iter().next() else {
-                // Only unsubscribed events after the cursor: pass them.
-                if scanned > cursor {
-                    ack(ctx, &w.name, scanned, None).await?;
-                }
-                return Ok(());
-            };
-            let p = self.pending.entry(w.name.clone()).or_insert(Pending {
-                seq: e.seq,
-                attempts: 0,
-                next_at: Instant::now(),
-            });
-            if p.seq != e.seq {
-                *p = Pending {
-                    seq: e.seq,
-                    attempts: 0,
-                    next_at: Instant::now(),
-                };
-            }
-            if Instant::now() < p.next_at {
-                return Ok(());
-            }
-            p.attempts += 1;
-            let attempt = p.attempts;
-            let result = deliver(
-                &w.url,
-                secret.as_deref(),
-                std::slice::from_ref(&e),
-                ctx.cfg.webhook_timeout,
-            )
-            .await;
-            let failure = match &result {
-                Ok(s) if (200..300).contains(s) => None,
-                Ok(s) => Some(format!("receiver answered {s}")),
-                Err(err) => Some(err.message.clone()),
-            };
-            record_attempt(
-                &ctx.local,
-                &w.name,
-                "cluster",
-                e.seq,
-                attempt,
-                result.as_ref().ok().copied(),
-                failure.as_deref(),
-            );
-            match failure {
-                None => {
-                    // Stop-and-wait: the next event goes out only once this ack committed.
-                    ack(ctx, &w.name, e.seq, None).await?;
-                    self.pending.remove(&w.name);
-                    cursor = e.seq;
-                }
-                Some(err) if attempt >= MAX_ATTEMPTS => {
-                    tracing::warn!(webhook = %w.name, seq = e.seq, attempts = attempt, "webhook event dead-lettered");
-                    let dl = DeadLetter {
-                        seq: e.seq,
-                        attempts: attempt,
-                        error: err.chars().take(512).collect(),
-                    };
-                    ack(ctx, &w.name, e.seq, Some(dl)).await?;
-                    record_attempt(
-                        &ctx.local,
-                        &w.name,
-                        "cluster",
-                        e.seq,
-                        attempt,
-                        None,
-                        Some("dead letter"),
-                    );
-                    self.pending.remove(&w.name);
-                    cursor = e.seq;
-                }
-                Some(_) => {
-                    let p = self.pending.get_mut(&w.name);
-                    if let Some(p) = p {
-                        p.next_at = Instant::now() + backoff(&ctx.cfg, attempt);
-                    }
-                    return Ok(());
-                }
-            }
-        }
-        Ok(())
-    }
-}
-
-/// Commits a webhook's cursor (and the dead letter it passes) as leader of this term.
-async fn ack(
-    ctx: &crate::leader::LeaderContext,
-    webhook: &str,
-    cursor: u64,
-    dead_letter: Option<DeadLetter>,
-) -> Result<()> {
-    ctx.propose(Command::AckWebhook {
-        webhook: webhook.to_string(),
-        cursor,
-        dead_letter,
-    })
-    .await??;
-    Ok(())
 }
 
 // ───────────────────────────── daemon webhooks ─────────────────────────────
+
+/// Retry state of the event a webhook is stuck on (memory of this daemon).
+struct Pending {
+    seq: u64,
+    attempts: u32,
+    next_at: Instant,
+}
 
 pub fn daemon_list(local: &crate::local::LocalHandle) -> Result<Vec<Webhook>> {
     let c = local
@@ -1119,7 +939,7 @@ async fn daemon_deliver_one(
         return Ok(());
     };
     let secret = daemon_secret(w);
-    let types = deliverable(&w.events);
+    let types = &w.events;
     let targets = target::local_policy(cfg);
     for _ in 0..EVENTS_PER_TICK {
         let (events, scanned) = match log.scan_local(cursor, &types, 1) {
