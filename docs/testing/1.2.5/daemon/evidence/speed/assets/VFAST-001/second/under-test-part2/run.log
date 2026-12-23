@@ -1,0 +1,88 @@
+11:06:08 before: machines [('m1', 'active', 'leader', '1.2.5'), ('m2', 'active', 'follower', '1.2.5'), ('m3', 'active', 'follower', '1.2.5')]
+11:06:08 waiting for load below 8: 11:06:08 up 3 days, 11:49,  2 users,  load average: 10.45, 6.58, 5.80
+11:06:49 rep 000 warm-up sample 0.216 code 200 machine m2 deploy 0.007 load 5.33 new 1 old_kept True
+11:07:00 rep 001 warm-up sample 0.212 code 200 machine m2 deploy 0.006 load 4.67 new 1 old_kept True
+11:07:11 rep 002 warm-up sample 0.207 code 200 machine m2 deploy 0.007 load 3.95 new 1 old_kept True
+11:07:22 rep 003 warm-up sample 0.210 code 200 machine m2 deploy 0.006 load 3.34 new 1 old_kept True
+11:07:33 rep 004 warm-up sample 0.223 code 200 machine m2 deploy 0.006 load 2.83 new 1 old_kept True
+11:07:35 quiet wait /home/dev/nca127/f-st2/.run/out/a/part2: part (2), before the counted part: 0s, quiet for 0s, load 2.83 compilers [] foreign over 0.2 []
+11:08:35 quiet wait /home/dev/nca127/f-st2/.run/out/a/part2: part (2), before the counted part: 60s, quiet for 60s, load 1.07 compilers [] foreign over 0.2 []
+11:09:35 quiet wait /home/dev/nca127/f-st2/.run/out/a/part2: part (2), before the counted part: quiet after 122.1s, load 1.57
+11:09:35 counted part starts: 11:09:35 up 3 days, 11:52,  2 users,  load average: 1.57, 3.65, 4.76
+11:09:46 rep 005 counted sample 0.208 code 200 machine m2 deploy 0.008 load 1.48 new 1 old_kept True
+11:09:57 rep 006 counted sample 0.223 code 200 machine m2 deploy 0.006 load 1.48 new 1 old_kept True
+11:10:08 rep 007 counted sample 0.210 code 200 machine m2 deploy 0.007 load 1.33 new 1 old_kept True
+11:10:19 rep 008 counted sample 0.212 code 200 machine m2 deploy 0.009 load 1.20 new 1 old_kept True
+11:10:30 rep 009 counted sample 0.192 code 200 machine m2 deploy 0.006 load 1.41 new 1 old_kept True
+11:10:41 rep 010 counted sample 0.205 code 200 machine m2 deploy 0.008 load 1.26 new 1 old_kept True
+11:10:52 rep 011 counted sample 0.213 code 200 machine m2 deploy 0.006 load 1.07 new 1 old_kept True
+11:11:03 rep 012 counted sample 0.209 code 200 machine m2 deploy 0.006 load 0.90 new 1 old_kept True
+11:11:14 rep 013 counted sample 0.224 code 200 machine m2 deploy 0.007 load 0.76 new 1 old_kept True
+11:11:25 rep 014 counted sample 0.212 code 200 machine m2 deploy 0.008 load 0.67 new 1 old_kept True
+11:11:36 rep 015 counted sample 0.199 code 200 machine m2 deploy 0.009 load 0.57 new 1 old_kept True
+11:11:46 rep 016 counted sample 0.208 code 200 machine m2 deploy 0.006 load 0.56 new 1 old_kept True
+11:11:57 rep 017 counted sample 0.230 code 200 machine m2 deploy 0.006 load 0.48 new 1 old_kept True
+11:12:08 rep 018 counted sample 0.215 code 200 machine m2 deploy 0.006 load 0.48 new 1 old_kept True
+11:12:19 rep 019 counted sample 0.220 code 200 machine m2 deploy 0.007 load 0.40 new 1 old_kept True
+11:12:30 rep 020 counted sample 0.198 code 200 machine m2 deploy 0.007 load 0.38 new 1 old_kept True
+11:12:41 rep 021 counted sample 0.214 code 200 machine m2 deploy 0.008 load 0.32 new 1 old_kept True
+11:12:52 rep 022 counted sample 0.209 code 200 machine m2 deploy 0.008 load 0.27 new 1 old_kept True
+11:13:03 rep 023 counted sample 0.220 code 200 machine m2 deploy 0.007 load 0.47 new 1 old_kept True
+11:13:14 rep 024 counted sample 0.210 code 200 machine m2 deploy 0.009 load 0.48 new 1 old_kept True
+11:13:25 rep 025 counted sample 0.222 code 200 machine m2 deploy 0.007 load 0.99 new 1 old_kept True
+11:13:36 rep 026 counted sample 0.193 code 200 machine m2 deploy 0.007 load 1.15 new 1 old_kept True
+11:13:47 rep 027 counted sample 0.208 code 200 machine m2 deploy 0.007 load 1.05 new 1 old_kept True
+11:13:58 rep 028 counted sample 0.212 code 200 machine m2 deploy 0.006 load 0.88 new 1 old_kept True
+11:14:09 rep 029 counted sample 0.212 code 200 machine m2 deploy 0.009 load 0.75 new 1 old_kept True
+11:14:19 rep 030 counted sample 0.205 code 200 machine m2 deploy 0.006 load 0.63 new 1 old_kept True
+11:14:30 rep 031 counted sample 0.222 code 200 machine m2 deploy 0.009 load 0.56 new 1 old_kept True
+11:14:41 rep 032 counted sample 0.205 code 200 machine m2 deploy 0.006 load 0.47 new 1 old_kept True
+11:14:52 rep 033 counted sample 0.218 code 200 machine m2 deploy 0.007 load 0.40 new 1 old_kept True
+11:15:03 rep 034 counted sample 0.225 code 200 machine m2 deploy 0.008 load 0.34 new 1 old_kept True
+11:15:14 rep 035 counted sample 0.220 code 200 machine m2 deploy 0.009 load 0.51 new 1 old_kept True
+11:15:25 rep 036 counted sample 0.226 code 200 machine m2 deploy 0.006 load 0.60 new 1 old_kept True
+11:15:36 rep 037 counted sample 0.218 code 200 machine m2 deploy 0.009 load 0.51 new 1 old_kept True
+11:15:47 rep 038 counted sample 0.200 code 200 machine m2 deploy 0.009 load 0.43 new 1 old_kept True
+11:15:58 rep 039 counted sample 0.212 code 200 machine m2 deploy 0.006 load 0.36 new 1 old_kept True
+11:16:09 rep 040 counted sample 0.225 code 200 machine m2 deploy 0.008 load 0.30 new 1 old_kept True
+11:16:20 rep 041 counted sample 0.219 code 200 machine m2 deploy 0.007 load 0.98 new 1 old_kept True
+11:16:32 rep 042 counted sample 0.222 code 200 machine m2 deploy 0.007 load 0.83 new 1 old_kept True
+11:16:43 rep 043 counted sample 0.214 code 200 machine m2 deploy 0.007 load 0.70 new 1 old_kept True
+11:16:54 rep 044 counted sample 0.213 code 200 machine m2 deploy 0.006 load 0.59 new 1 old_kept True
+11:17:04 rep 045 counted sample 0.202 code 200 machine m2 deploy 0.007 load 0.50 new 1 old_kept True
+11:17:15 rep 046 counted sample 0.207 code 200 machine m2 deploy 0.006 load 0.53 new 1 old_kept True
+11:17:26 rep 047 counted sample 0.201 code 200 machine m2 deploy 0.007 load 0.44 new 1 old_kept True
+11:17:37 rep 048 counted sample 0.204 code 200 machine m2 deploy 0.006 load 0.38 new 1 old_kept True
+11:17:48 rep 049 counted sample 0.221 code 200 machine m2 deploy 0.008 load 0.32 new 1 old_kept True
+11:17:59 rep 050 counted sample 0.258 code 200 machine m2 deploy 0.007 load 0.42 new 1 old_kept True
+11:18:10 rep 051 counted sample 0.228 code 200 machine m2 deploy 0.008 load 0.83 new 1 old_kept True
+11:18:21 rep 052 counted sample 0.220 code 200 machine m2 deploy 0.006 load 0.77 new 1 old_kept True
+11:18:32 rep 053 counted sample 0.217 code 200 machine m2 deploy 0.008 load 0.66 new 1 old_kept True
+11:18:43 rep 054 counted sample 0.213 code 200 machine m2 deploy 0.006 load 0.55 new 1 old_kept True
+11:18:54 rep 055 counted sample 0.213 code 200 machine m2 deploy 0.009 load 0.47 new 1 old_kept True
+11:19:05 rep 056 counted sample 0.210 code 200 machine m2 deploy 0.007 load 1.25 new 1 old_kept True
+11:19:16 rep 057 counted sample 0.200 code 200 machine m2 deploy 0.009 load 1.05 new 1 old_kept True
+11:19:27 rep 058 counted sample 0.203 code 200 machine m2 deploy 0.006 load 0.89 new 1 old_kept True
+11:19:38 rep 059 counted sample 0.208 code 200 machine m2 deploy 0.006 load 0.75 new 1 old_kept True
+11:19:49 rep 060 counted sample 0.222 code 200 machine m2 deploy 0.007 load 0.80 new 1 old_kept True
+11:20:00 rep 061 counted sample 0.213 code 200 machine m2 deploy 0.008 load 2.24 new 1 old_kept True
+11:20:11 rep 062 counted sample 0.218 code 200 machine m2 deploy 0.011 load 1.98 new 1 old_kept True
+11:20:22 rep 063 counted sample 0.222 code 200 machine m2 deploy 0.006 load 1.67 new 1 old_kept True
+11:20:33 rep 064 counted sample 0.216 code 200 machine m2 deploy 0.006 load 1.49 new 1 old_kept True
+11:20:44 rep 065 counted sample 0.219 code 200 machine m2 deploy 0.007 load 1.26 new 1 old_kept True
+11:20:55 rep 066 counted sample 0.226 code 200 machine m2 deploy 0.006 load 1.07 new 1 old_kept True
+11:21:06 rep 067 counted sample 0.219 code 200 machine m2 deploy 0.007 load 1.05 new 1 old_kept True
+11:21:17 rep 068 counted sample 0.212 code 200 machine m2 deploy 0.006 load 0.89 new 1 old_kept True
+11:21:28 rep 069 counted sample 0.211 code 200 machine m2 deploy 0.009 load 0.75 new 1 old_kept True
+11:21:39 rep 070 counted sample 0.206 code 200 machine m2 deploy 0.006 load 0.71 new 1 old_kept True
+11:21:50 rep 071 counted sample 0.205 code 200 machine m2 deploy 0.007 load 0.67 new 1 old_kept True
+11:22:01 rep 072 counted sample 0.215 code 200 machine m2 deploy 0.006 load 1.08 new 1 old_kept True
+11:22:12 rep 073 counted sample 0.211 code 200 machine m2 deploy 0.006 load 0.91 new 1 old_kept True
+11:22:23 rep 074 counted sample 0.229 code 200 machine m2 deploy 0.008 load 0.77 new 1 old_kept True
+11:22:23 counted part ends: 11:22:23 up 3 days, 12:05,  2 users,  load average: 0.77, 1.07, 2.52
+11:22:23 after: machines [('m1', 'active', 'leader', '1.2.5'), ('m2', 'active', 'follower', '1.2.5'), ('m3', 'active', 'follower', '1.2.5')]
+11:22:39 cpu limits {"declared": {"vf-one:0:1553": {"app": "vf-one", "max_cpu": 0.25, "reserved_cpu": 0.25}, "vf-one:1:2358": {"app": "vf-one", "max_cpu": 0.25, "reserved_cpu": 0.25}, "vf-limit:0:2361": {"app": "vf-limit", "max_cpu": 0.25, "reserved_cpu": 0.25}, "vf-limit:1:2361": {"app": "vf-limit", "max_cpu": 0.25, "reserved_cpu": 0.25}, "vf-limit:2:2361": {"app": "vf-limit", "max_cpu": 0.25, "reserved_cpu": 0.25}}, "pods": [{"machine": "m1", "alloc": "vf-limit/main/0", "nano_cpus": 250000000, "network_mode": "none", "nca_ip": "100.64.0.78", "cpu_max": "25000 100000", "cgroup": "/system.slice/docker-08982bc47b6cdc0341a74574107969397f53c2d38bf133742c6be4154b2658ee.scope"}, {"machine": "m1", "alloc": "vf-one/main/0", "nano_cpus": 250000000, "network_mode": "none", "nca_ip": "100.64.0.77", "cpu_max": "25000 100000", "cgroup": "/system.slice/docker-6f814175e540493296b6c1ec5607aacaf09cb49004efbed064a13f9e678e38b2.scope"}, {"machine": "m2", "alloc": "vf-limit/main/1", "nano_cpus": 250000000, "network_mode": "none", "nca_ip": "100.64.1.153", "cpu_max": "25000 100000", "cgroup": "/system.slice/docker-80e1023c2708d09086d491e2684e59ad9bff0c8e223e23c6278fd9c315d13fe1.scope"}, {"machine": "m2", "alloc": "vf-one/main/1", "nano_cpus": 250000000, "network_mode": "none", "nca_ip": "100.64.1.152", "cpu_max": "25000 100000", "cgroup": "/system.slice/docker-a4b942121faa2b56e9187bb5cb078357b1eb0d278f2e3fce6bf5a68219ef69b4.scope"}, {"machine": "m3", "alloc": "vf-limit/main/2", "nano_cpus": 250000000, "network_mode": "none", "nca_ip": "100.64.2.77", "cpu_max": "25000 100000", "cgroup": "/system.slice/docker-c986f9c16c4f04f9655a5524f690024f52fa186ec0a84c0444ad064e21717fcf.scope"}]}
+11:22:39 VFAST part2 {"samples": 70, "min_s": 0.19154944695765153, "p50_s": 0.21305851597571746, "p95_s": 0.22790147102205083, "p99_s": 0.25760080403415486, "max_s": 0.25760080403415486, "over_p50_bound": 66, "over_p95_bound": 0, "at_cap": 0, "p50_within": false, "p95_within": true, "get_200": 70, "get_other": [], "warmup_get_200": 5, "old_container_replaced": [], "new_containers_not_one": [], "settled_min_s": 10.127155358029995, "deploy_call_p50_s": 0.0068123789969831705, "deploy_call_max_s": 0.010860109992790967, "load1_max_during_counted": 2.24169921875, "errors": [], "uptime_counted_start": "11:09:35 up 3 days, 11:52,  2 users,  load average: 1.57, 3.65, 4.76", "uptime_counted_end": "11:22:23 up 3 days, 12:05,  2 users,  load average: 0.77, 1.07, 2.52"}
+11:22:39 journal m1: suppressed lines reported 0; first nca line: Dec 23 10:41:10.409650 m1 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+11:22:39 journal m2: suppressed lines reported 0; first nca line: Dec 23 10:41:12.351889 m2 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+11:22:39 journal m3: suppressed lines reported 0; first nca line: Dec 23 10:41:14.202024 m3 systemd[1]: Started nca.service - Nabedra Container Apps daemon.

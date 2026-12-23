@@ -1,0 +1,34 @@
+{
+ "samples": 210,
+ "min_s": 0.23486045596655458,
+ "p50_s": 0.25925164303043857,
+ "p95_s": 0.30801908299326897,
+ "p99_s": 0.3665842359769158,
+ "max_s": 0.3738085499498993,
+ "over_p50_bound": 210,
+ "over_p95_bound": 0,
+ "at_cap": 0,
+ "p50_within": false,
+ "p95_within": true,
+ "inventories": 75,
+ "baseline_containers_not_of_the_cluster": {
+  "m1": [],
+  "m2": [],
+  "m3": []
+ },
+ "repetitions_with_something_of_no_app": {
+  "39": [
+   "m1: lsns 4026531833 0 is new"
+  ],
+  "67": [
+   "m1: lsns 4026531833 0 is new"
+  ]
+ },
+ "laptop_netns": "4026531833",
+ "repetitions_flagged_by_more_than_the_laptop_netns": {},
+ "excluded_namespaces_observations": {
+  "m1 4026532346 the machine's own (PID 1), of the ingress container nca-caddy, of the ingress container nca-caddy-dns": 75,
+  "m2 4026532453 the machine's own (PID 1)": 75,
+  "m3 4026532560 the machine's own (PID 1)": 75
+ }
+}
