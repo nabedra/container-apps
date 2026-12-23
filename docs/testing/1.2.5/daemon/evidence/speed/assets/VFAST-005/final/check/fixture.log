@@ -1,0 +1,64 @@
+964a0e36ecb7380aa68354439611dc70200a7f4d0be8fdf2fc3f74d6fcf6ea94
+98949abfb1da65c9d8a6492978288d97d0d2665f90536f63d3701c2b391d9b9a
+6e5bfd9cf5a756592be37d16bcd8e3e8402373666e626a6d47c3c8c442a69961
+dc3ced31ae9dfae626a21645fdcdad9fe6f8df72aeae813d9ac98a337878e5f7
+curl: (7) Failed to connect to 198.18.225.10 port 8080 after 0 ms: Could not connect to server
+{"ok": {"links": {}, "listening": true, "cert": "good", "switches": {"mode": "at_once", "hold_max_ms": 30000, "status": null, "refuse_code": false, "refuse_key": false, "close": false, "stall_ms": 0, "transit_ms": 0, "check_delay_ms": 0, "max_call_bytes": null, "pad_bytes": 0, "garbage": null, "name": "acme-prod", "extra": null, "clock_offset_ms": 0, "give_running": false}, "link_switches": {}, "armed": [], "hits": [], "violations": [], "now_ms": 1798012234984, "mono_ms": 606884.1, "url": "https://platform.test/link"}}07:50:34 ok after 3s: website web
+abcfbd2d00a1bf32a158996d979eb888392f19bec62be8c2c0c1b4a032289e76
+f0ec4db387b0e427395af03f0a03bb2f944c00769112bb4961ba9ced1a8a39c8
+{}07:50:35 ok after 0s: registry 127.0.0.1:32768
+The push refers to repository [127.0.0.1:32768/live/busybox]
+034d6572bf28: Pushed
+stable: digest: sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f size: 610
+
+ Info -> Not all multiplatform-content is present and only the available single-platform image was pushed
+         [31msha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662[0m -> [32msha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f[0m
+1c7a6e7e51644a621d210fe56415adf3d41c4d6da8cc876aa603f9e730130da1
+System has not been booted with systemd as init system (PID 1). Can't operate.
+Failed to connect to system scope bus via local transport: Host is down
+07:50:39 ok after 3s: systemd boot on m1
+rehash: warning: skipping ca-certificates.crt, it does not contain exactly one certificate or CRL
+26.1.5+dfsg1
+07:50:40 ok after 0s: inner Docker on m1
+Loaded image: caddy:2.11.3
+Loaded image: coredns/coredns:1.13.1
+stable: Pulling from live/busybox
+034d6572bf28: Pulling fs layer
+034d6572bf28: Verifying Checksum
+034d6572bf28: Download complete
+034d6572bf28: Pull complete
+Digest: sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f
+Status: Downloaded newer image for 172.31.225.29:5000/live/busybox:stable
+172.31.225.29:5000/live/busybox:stable
+02d52ced7cece319cc45ea539aa27c498e354aa0f4b77d3254b7d3fe891c85f2
+Failed to connect to system scope bus via local transport: No such file or directory
+07:50:45 ok after 4s: systemd boot on m2
+rehash: warning: skipping ca-certificates.crt, it does not contain exactly one certificate or CRL
+26.1.5+dfsg1
+07:50:46 ok after 0s: inner Docker on m2
+Loaded image: caddy:2.11.3
+Loaded image: coredns/coredns:1.13.1
+stable: Pulling from live/busybox
+034d6572bf28: Pulling fs layer
+034d6572bf28: Verifying Checksum
+034d6572bf28: Download complete
+034d6572bf28: Pull complete
+Digest: sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f
+Status: Downloaded newer image for 172.31.225.29:5000/live/busybox:stable
+172.31.225.29:5000/live/busybox:stable
+70c4f048f3e59db73e527616b4e53e35a36648bfa0f37ed8d1fa209dda7c57b4
+Failed to connect to system scope bus via local transport: No such file or directory
+07:50:50 ok after 3s: systemd boot on m3
+rehash: warning: skipping ca-certificates.crt, it does not contain exactly one certificate or CRL
+26.1.5+dfsg1
+07:50:51 ok after 0s: inner Docker on m3
+Loaded image: caddy:2.11.3
+Loaded image: coredns/coredns:1.13.1
+stable: Pulling from live/busybox
+034d6572bf28: Pulling fs layer
+034d6572bf28: Verifying Checksum
+034d6572bf28: Download complete
+034d6572bf28: Pull complete
+Digest: sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f
+Status: Downloaded newer image for 172.31.225.29:5000/live/busybox:stable
+172.31.225.29:5000/live/busybox:stable

@@ -1,0 +1,51 @@
+{
+ "leader": "m1",
+ "machines": [
+  {
+   "name": "m1",
+   "role": "controller",
+   "raft_role": "leader",
+   "ingress": true,
+   "state": "active",
+   "labels": {
+    "ingress": "true"
+   },
+   "version": "1.2.5"
+  },
+  {
+   "name": "m2",
+   "role": "controller",
+   "raft_role": "follower",
+   "ingress": false,
+   "state": "active",
+   "labels": {
+    "pods": "yes"
+   },
+   "version": "1.2.5"
+  },
+  {
+   "name": "m3",
+   "role": "controller",
+   "raft_role": "follower",
+   "ingress": false,
+   "state": "active",
+   "labels": {
+    "pods": "yes"
+   },
+   "version": "1.2.5"
+  }
+ ],
+ "proxy_containers": {
+  "m1": [
+   "nca-caddy",
+   "nca-caddy-dns"
+  ],
+  "m2": [],
+  "m3": []
+ },
+ "forward_policy": {
+  "m1": "-P FORWARD DROP",
+  "m2": "-P FORWARD DROP",
+  "m3": "-P FORWARD DROP"
+ }
+}
