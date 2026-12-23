@@ -1,0 +1,56 @@
+    Finished `test` profile [optimized + debuginfo] target(s) in 7m 03s
+running 1 test
+part p4s starts at 1798026619
+PART p4s: ran in 34 s
+part s6 starts at 1798026654
+PART s6-03: ran in 31 s
+PART s6-02: ran in 32 s
+PART s6-04: ran in 34 s
+PART s6-01: ran in 35 s
+PART s6-07: ran in 31 s
+PART s6-06: ran in 33 s
+PART s6-05: ran in 35 s
+PART s6-08: ran in 32 s
+PART s6-11: ran in 31 s
+PART s6-10: ran in 33 s
+PART s6-12: ran in 34 s
+PART s6-09: ran in 37 s
+PART s6-13: ran in 35 s
+PART s6-16: ran in 32 s
+PART s6-14: ran in 36 s
+PART s6-15: ran in 36 s
+PART s6-17: ran in 31 s
+PART s6-19: ran in 32 s
+PART s6-20: ran in 33 s
+PART s6-18: ran in 36 s
+PART s6-21: ran in 35 s
+PART s6-22: ran in 33 s
+PART s6-23: ran in 33 s
+PART s6-24: ran in 37 s
+PART s6-25: ran in 33 s
+PART s6-26: ran in 31 s
+PART s6-27: ran in 37 s
+PART s6-28: ran in 35 s
+PART s6-30: ran in 33 s
+PART s6-29: ran in 36 s
+PART s6-31: ran in 33 s
+PART s6-32: ran in 35 s
+PART s6-33: ran in 34 s
+PART s6-34: ran in 34 s
+PART s6-35: ran in 35 s
+PART s6-36: ran in 33 s
+PART s6-37: ran in 34 s
+PART s6-38: ran in 35 s
+PART s6-39: ran in 32 s
+PART s6-40: ran in 33 s
+PART s6-41: ran in 35 s
+PART s6-42: ran in 34 s
+PART s6-43: ran in 35 s
+PART s6-44: ran in 33 s
+PART s6-45: ran in 35 s
+PART s6-46: ran in 34 s
+PART s6-47: ran in 33 s
+PART s6-48: ran in 37 s
+PART s6-49: ran in 32 s
+PART s6-50: ran in 34 s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 474.93s
