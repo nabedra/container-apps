@@ -1,0 +1,15 @@
+scenario=c
+cluster_binary=/home/dev/nca127/rel/updF/A-faults
+cluster_binary_sha=911a1baef4118e0f3a16ac1d33fe95a91384c8eb385f954b069c5bbfa366c294
+plain_a_sha=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc
+b_sha=97f18e9952107ced48dfd6d47d3c28d7fc2424f215a043a23916d6b558e7a589
+b_size=38835608
+product_ref=982a4fc91a42772c5fa132d4d274b8cabb553455
+commit=340b29c5d669a7a3d74c515136b2cdaff1417023
+leader=m1
+mover=m2
+uptime_start= 12:19:06 up 3 days, 13:02,  2 users,  load average: 7.19, 7.98, 8.40 (waited 90s for load)
+t0=1798028346
+start=1798028359.882
+wait_rc=0
+uptime_end= 12:21:06 up 3 days, 13:04,  2 users,  load average: 6.60, 7.19, 8.04

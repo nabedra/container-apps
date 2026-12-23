@@ -1,0 +1,3 @@
+download_file=/usr/local/bin/.nca.new
+download_size_seen=8060928
+daemon_pid=1593

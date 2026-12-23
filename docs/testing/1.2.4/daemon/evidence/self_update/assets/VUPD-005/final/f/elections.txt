@@ -1,0 +1,23 @@
+# Elections in scenario (f): 'do_elect: new candidate' and 'becomes leader' from the controllers' journals.
+# First line of each block: the recorded time of the kill. Journal times are UTC.
+
+== final/f: m1 (leader) killed 12:40:24.164, 5.97 s after the start call
+12:40:26.288 m1 do_elect: new candidate: {<T3-N1:->@12:40:26.288470, last_log_id:T2-N1.61 progress:{1: false, 2: false, 3: false}}
+12:40:26.319 m1 id=1 becomes leader
+12:41:03.330 m1 nabedra_container_apps::update::cluster: handing the lead over before this machine is updated to=0000000000000002
+12:41:03.332 m2 do_elect: new candidate: {<T4-N2:->@12:41:03.331195, last_log_id:T3-N1.75 progress:{1: false, 2: false, 3: false}}
+12:41:03.366 m2 id=2 becomes leader
+
+== run2/f: m1 (leader) killed 12:29:17.122, 6.983 s after the start call
+12:29:19.254 m1 do_elect: new candidate: {<T3-N1:->@12:29:19.254096, last_log_id:T2-N1.61 progress:{1: false, 2: false, 3: false}}
+12:29:19.262 m1 id=1 becomes leader
+12:30:01.284 m1 nabedra_container_apps::update::cluster: handing the lead over before this machine is updated to=0000000000000002
+12:30:01.285 m2 do_elect: new candidate: {<T4-N2:->@12:30:01.285256, last_log_id:T3-N1.75 progress:{1: false, 2: false, 3: false}}
+12:30:01.291 m2 id=2 becomes leader
+
+== f: m1 (leader) killed 09:09:04.872, 6.664 s after the start call
+09:09:07.016 m1 do_elect: new candidate: {<T3-N1:->@09:09:07.016534, last_log_id:T2-N1.69 progress:{1: false, 2: false, 3: false}}
+09:09:07.029 m1 id=1 becomes leader
+09:09:48.047 m1 nabedra_container_apps::update::cluster: handing the lead over before this machine is updated to=0000000000000002
+09:09:48.048 m2 do_elect: new candidate: {<T4-N2:->@09:09:48.048013, last_log_id:T3-N1.84 progress:{1: false, 2: false, 3: false}}
+09:09:48.063 m2 id=2 becomes leader

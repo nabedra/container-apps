@@ -1,0 +1,6 @@
+m1 nca 1.2.5 (admin API v3) bc3c7fcdc7dc pid 1591 started 1798030387.86 containers 3 away_s []
+m2 timeout: failed to run command '/usr/local/bin/nca': Permission denied b18571089eed pid 0 started None containers 1 away_s []
+m3 nca 1.2.5 (admin API v3) bc3c7fcdc7dc pid 1590 started 1798030392.04 containers 1 away_s []
+m4 nca 1.2.5 (admin API v3) bc3c7fcdc7dc pid 1588 started 1798030393.92 containers 2 away_s []
+pod web web:0:51 m1 77be5d684f27 2026-12-23T12:53:22.901135351Z ip 100.64.0.2 cpu_limit 0.05 throttled 9 of 1306 periods 689345 us
+pod web web:1:72 m3 86986cabc3ef 2026-12-23T12:55:21.117956664Z ip 100.64.2.2 cpu_limit 0.05 throttled 4 of 519 periods 346658 us

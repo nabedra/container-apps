@@ -1,0 +1,276 @@
+{
+ "scenario": "control",
+ "killed_machine": "m2",
+ "mover": "m2",
+ "first_leader": "m1",
+ "start_wall": 1798030423.187,
+ "kill_after_start_s": 6.454,
+ "uptime_start": " 12:53:30 up 3 days, 13:36,  2 users,  load average: 3.56, 2.67, 5.06 (waited 0s for load)",
+ "uptime_end": " 12:56:37 up 3 days, 13:39,  2 users,  load average: 6.15, 4.78, 5.50",
+ "shas": {
+  "A": "bc3c7fcdc7dc2e5c9c3000cc94e901324f46560edbf4bcf60eb7032dc6969774",
+  "B": "97f18e9952107ced48dfd6d47d3c28d7fc2424f215a043a23916d6b558e7a589"
+ },
+ "kill_landed": "/usr/local/bin/nca had 8192000 of 38835608 bytes",
+ "kill_on_its_point": true,
+ "events": {
+  "started": 1,
+  "finished": 0,
+  "machine_updated": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "machine_updated_total": 0,
+  "machine_failed": [],
+  "stopped": [],
+  "log": [
+   [
+    "update.available",
+    null,
+    1.314
+   ],
+   [
+    "update.started",
+    null,
+    1.314
+   ]
+  ]
+ },
+ "installed_binary": {
+  "at_the_points": {
+   "after_kill_installed_sha": "neither (b18571089eed)",
+   "back_installed_sha": "neither (b18571089eed)",
+   "control_end_installed_sha": "neither (b18571089eed)",
+   "end_m1": "A",
+   "end_m2": "neither (b18571089eed)",
+   "end_m3": "A",
+   "end_m4": "A"
+  },
+  "not_A_or_B": {
+   "after_kill_installed_sha": "neither (b18571089eed)",
+   "back_installed_sha": "neither (b18571089eed)",
+   "control_end_installed_sha": "neither (b18571089eed)",
+   "end_m2": "neither (b18571089eed)"
+  },
+  "sampler": {
+   "m1": [
+    {
+     "after_start_s": -19.084,
+     "bytes": 51684704,
+     "sha": "A"
+    },
+    {
+     "after_start_s": -19.084,
+     "bytes": 51684704,
+     "sha": "A"
+    }
+   ],
+   "m2": [
+    {
+     "after_start_s": -18.98,
+     "bytes": 51684704,
+     "sha": "A"
+    },
+    {
+     "after_start_s": 2.507,
+     "bytes": 262144,
+     "sha": "neither (fd79b613f080)"
+    },
+    {
+     "after_start_s": 2.717,
+     "bytes": 655360,
+     "sha": "neither (2ba684a3f8de)"
+    },
+    {
+     "after_start_s": 6.13,
+     "bytes": 7536640,
+     "sha": "neither (cd42ad006780)"
+    },
+    {
+     "after_start_s": 6.345,
+     "bytes": 7929856,
+     "sha": "neither (005388cdd92c)"
+    },
+    {
+     "after_start_s": 6.559,
+     "bytes": 8192000,
+     "sha": "neither (b18571089eed)"
+    }
+   ],
+   "m3": [
+    {
+     "after_start_s": -18.888,
+     "bytes": 51684704,
+     "sha": "A"
+    },
+    {
+     "after_start_s": -18.888,
+     "bytes": 51684704,
+     "sha": "A"
+    }
+   ],
+   "m4": [
+    {
+     "after_start_s": -18.793,
+     "bytes": 51684704,
+     "sha": "A"
+    },
+    {
+     "after_start_s": -18.793,
+     "bytes": 51684704,
+     "sha": "A"
+    }
+   ]
+  },
+  "sampler_contents_not_A_or_B": {
+   "m2": [
+    20,
+    {
+     "after_start_s": 2.507,
+     "bytes": 262144,
+     "sha": "neither (fd79b613f080)"
+    },
+    {
+     "after_start_s": 6.559,
+     "bytes": 8192000,
+     "sha": "neither (b18571089eed)"
+    }
+   ]
+  }
+ },
+ "back": {
+  "new_process_after_kill_s": 2.074,
+  "controller_answered_after_kill_s": null,
+  "which_line": "controller-answered message",
+  "first_active_poll_after_it_s": 2.684,
+  "active_again_s": null,
+  "after_docker_start_s": null,
+  "came_back_with": "neither (b18571089eed)",
+  "running": "neither (None)",
+  "version_rc": "126",
+  "version": "timeout: failed to run command '/usr/local/bin/nca': Permission denied",
+  "machine_states_seen": [
+   [
+    -11.849,
+    "active"
+   ],
+   [
+    10.138,
+    "suspect"
+   ],
+   [
+    97.138,
+    "unreachable"
+   ]
+  ],
+  "journal_after_kill": []
+ },
+ "requests": {
+  "sent": 1863,
+  "ok": 1863,
+  "failed": 0,
+  "failures": {},
+  "max_ms": 202.6,
+  "p99_ms": 21.4,
+  "longest_gap_between_successes_s": 0.111,
+  "failed_after_start_s": [],
+  "largest_gap_between_sends_s": 0.111,
+  "sent_from_to_after_start_s": [
+   -12.153,
+   174.047
+  ]
+ },
+ "pods": [
+  "{\"app\": \"web\", \"pod\": \"web:0:51\", \"slot\": 0, \"machine_id\": \"0000000000000001\", \"ready\": true, \"state\": \"ready\", \"addresses\": [\"100.64.0.2\"]}",
+  "{\"app\": \"web\", \"pod\": \"web:1:51\", \"slot\": 1, \"machine_id\": \"0000000000000002\", \"ready\": true, \"state\": \"ready\", \"addresses\": [\"100.64.1.2\"]}"
+ ],
+ "machines_order": {
+  "first_updating_after_start_s": {
+   "m2": 2.138
+  },
+  "first_on_B_after_start_s": {}
+ },
+ "all_4_on_B_after_start_s": null,
+ "end_status": {
+  "state": "updating",
+  "target": "1.2.6",
+  "version": "1.2.5",
+  "reason": null,
+  "machines": {
+   "m1": [
+    "1.2.5",
+    "waiting"
+   ],
+   "m2": [
+    "1.2.5",
+    "updating"
+   ],
+   "m3": [
+    "1.2.5",
+    "waiting"
+   ],
+   "m4": [
+    "1.2.5",
+    "waiting"
+   ]
+  }
+ },
+ "downloads": {
+  "m1": [],
+  "m2": [
+   {
+    "end_after_start_s": 6.485,
+    "bytes": 8192000,
+    "complete": false,
+    "seconds": 4.096
+   }
+  ],
+  "m3": [],
+  "m4": []
+ },
+ "daemon_starts_after_start": {
+  "m1": 0,
+  "m2": 0,
+  "m3": 0,
+  "m4": 0
+ },
+ "polls": {
+  "sent": 186,
+  "failed": 0
+ },
+ "missing_records": [],
+ "rejoined": {
+  "killed_machine_daemon_runs": "neither (None)",
+  "end_daemons_run": {
+   "m1": "A",
+   "m2": "neither ()",
+   "m3": "A",
+   "m4": "A"
+  },
+  "killed_machine_last_poll": {
+   "role": "controller",
+   "raft_role": "follower",
+   "state": "unreachable",
+   "daemon_version": "1.2.5"
+  }
+ },
+ "downloaded_again_after_whole": {},
+ "sentences": {
+  "1_one_complete_binary": false,
+  "2_nca_version_runs": false
+ },
+ "control_end": {
+  "control_end_t": "1798030585.919",
+  "control_end_installed_sha": "b18571089eedfa7ee087c46f6027cb8d0cc7ab0a13b0e451d931b7102f5d85ba",
+  "control_end_installed_size": "8192000",
+  "control_end_installed_mode": "600",
+  "control_end_new_size": "none",
+  "control_end_pid": "0",
+  "control_end_active_state": "activating",
+  "control_end_version_rc": "126",
+  "control_end_version": "timeout: failed to run command '/usr/local/bin/nca': Permission denied",
+  "control_end_update_files": ""
+ }
+}
