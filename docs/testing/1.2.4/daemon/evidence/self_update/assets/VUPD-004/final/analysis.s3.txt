@@ -1,0 +1,159 @@
+
+######## s3
+vars {'leader': 'm1', 'followers': 'm2 m3', 'fail': 'm3', 'fail_id': '0000000000000003', 'pod_target': '"100.64.1.2:8080 web:1:59 m2"', 't0': '1798028334.291', 'stopped_seen': '1798028343.751', 't1': '1798028686.532'}
+marks:
+    1798028081.487 C: 43 GB free (load 6.94 8.35 8.63)
+    1798028081.583 clusters up before mine: 3 (load 6.94 8.35 8.63)
+    1798028081.590 up (load 6.94 8.35 8.63)
+     12:14:41 up 3 days, 12:58,  2 users,  load average: 6.94, 8.35, 8.63
+    nca-u1-m4 infallible_kare nca-u1-m3 nca-u1-m2 nca-u1-m1 nca-u5-load-timeline nca-u5-load-route nca-u5-source nca-u5-registry nca-u5-client nca-u5-m4 nca-u5-m3 nca-u5-m2 nca-u5-m1 buildx_buildkit_nabedra-meter-arm-verify0 
+    3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc  /home/dev/nca127/live-nca-u4/nca
+    1798028179.884 leader m1, followers m2 m3, failing m3 (0000000000000003) (load 6.23 7.78 8.40)
+    1798028184.445 pod-address client target: 100.64.1.2:8080 web:1:59 m2 (load 7.10 7.93 8.45)
+    1798028186.918 clients started; deploy endpoint https://172.31.204.11:7400 (m1) (load 7.10 7.93 8.45)
+     12:18:54 up 3 days, 13:02,  2 users,  load average: 7.10, 7.99, 8.41
+    1798028334.296 start (load 7.10 7.99 8.41)
+    1798028343.739 wait first done (load 7.19 7.98 8.40)
+    1798028656.507 rule removed (load 11.48 9.49 8.77)
+    1798028687.532 second start (load 7.79 8.77 8.56)
+    1798028700.761 wait second done (load 7.65 8.69 8.53)
+    1798028760.225 end (load 10.13 9.15 8.69)
+     12:26:00 up 3 days, 13:09,  2 users,  load average: 10.13, 9.15, 8.69
+update.started at 1798028335.181 (0.89 s after the start call)
+update events:
+          0.0 update.available         None {"source": "https://172.31.204.40:8443", "version": "1.2.6"}
+          0.0 update.started           None {"from": ["1.2.5"], "version": "1.2.6"}
+         1.53 update.machine_updated   m2 {"machine_id": "0000000000000002", "version": "1.2.6"}
+         7.49 update.machine_failed    m3 {"machine_id": "0000000000000003", "reason": "the download of nca-linux-amd64 failed: the source could not be read: connect to 172.31.204.40:8443 timed out", "version": "1.2.6"}
+         7.49 update.stopped           m3 {"machine_id": "0000000000000003", "reason": "machine 0000000000000003 could not be updated: the download of nca-linux-amd64 failed: the source could not be read: connect to 172.31.204.40:8443 timed out", "version": "1.2.6"}
+        352.1 update.started           None {"from": ["1.2.5"], "version": "1.2.6"}
+       354.33 update.machine_updated   m3 {"machine_id": "0000000000000003", "version": "1.2.6"}
+       358.81 update.machine_updated   m1 {"machine_id": "0000000000000001", "version": "1.2.6"}
+       362.92 update.machine_updated   m4 {"machine_id": "0000000000000004", "version": "1.2.6"}
+       365.01 update.machine_updated   m5 {"machine_id": "0000000000000005", "version": "1.2.6"}
+       365.01 update.finished          None {"version": "1.2.6"}
+machine events after start:
+       142.21 machine.idle             m5
+       149.38 machine.idle             m4
+watch errors 0 []
+start answered: {'state': 'updating', 'target': '1.2.6', 'version': '1.2.5'}
+status.stop: state=stopped version=1.2.5 target=1.2.6 automatic=False
+    reason: machine 0000000000000003 could not be updated: the download of nca-linux-amd64 failed: the source could not be read: connect to 172.31.204.40:8443 timed out
+    last_check: ('update', 'nca 1.2.6 is a newer release; the cluster moves to it')
+    m1 controller 1.2.5 waiting  None
+    m2 controller 1.2.6 updated  None
+    m3 controller 1.2.5 failed   the download of nca-linux-amd64 failed: the source could not be read: connect to 172.31.204.40:8443 timed out
+    m4 worker     1.2.5 waiting  None
+    m5 worker     1.2.5 waiting  None
+    nca machines (name, state, version, last seen behind the newest, s): [('m1', 'active', '1.2.5', 0.0), ('m2', 'active', '1.2.6', 0.0), ('m3', 'active', '1.2.5', 0.0), ('m4', 'active', '1.2.5', 0.0), ('m5', 'active', '1.2.5', 0.0)]
+status.both: state=stopped version=1.2.5 target=1.2.6 automatic=False
+    reason: machine 0000000000000003 could not be updated: the download of nca-linux-amd64 failed: the source could not be read: connect to 172.31.204.40:8443 timed out
+    last_check: ('update', 'nca 1.2.6 is a newer release; the cluster moves to it')
+    m1 controller 1.2.5 waiting  None
+    m2 controller 1.2.6 updated  None
+    m3 controller 1.2.5 failed   the download of nca-linux-amd64 failed: the source could not be read: connect to 172.31.204.40:8443 timed out
+    m4 worker     1.2.5 waiting  None
+    m5 worker     1.2.5 waiting  None
+    nca machines (name, state, version, last seen behind the newest, s): [('m1', 'active', '1.2.5', 0.0), ('m2', 'active', '1.2.6', 0.0), ('m3', 'active', '1.2.5', 0.0), ('m4', 'active', '1.2.5', 0.0), ('m5', 'active', '1.2.5', 0.0)]
+status.after: state=idle version=1.2.6 target=None automatic=False
+    reason: None
+    last_check: ('update', 'nca 1.2.6 is a newer release; the cluster moves to it')
+    m1 controller 1.2.6 updated  None
+    m2 controller 1.2.6 updated  None
+    m3 controller 1.2.6 updated  None
+    m4 worker     1.2.6 updated  None
+    m5 worker     1.2.6 updated  None
+    nca machines (name, state, version, last seen behind the newest, s): [('m1', 'active', '1.2.6', 0.0), ('m2', 'active', '1.2.6', 0.0), ('m3', 'active', '1.2.6', 0.0), ('m4', 'active', '1.2.6', 0.0), ('m5', 'active', '1.2.6', 0.0)]
+installed binary and unit (facts):
+    before m1 inode=4017004 mtime=1798028159 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1596 state=active version=nca_1.2.5_(admin_API_v3)_
+    before m2 inode=4007498 mtime=1798028159 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1588 state=active version=nca_1.2.5_(admin_API_v3)_
+    before m3 inode=4017017 mtime=1798028159 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1588 state=active version=nca_1.2.5_(admin_API_v3)_
+    before m4 inode=4017039 mtime=1798028159 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1590 state=active version=nca_1.2.5_(admin_API_v3)_
+    before m5 inode=4017056 mtime=1798028159 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1592 state=active version=nca_1.2.5_(admin_API_v3)_
+    stop   m1 inode=4017004 mtime=1798028159 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1596 state=active version=nca_1.2.5_(admin_API_v3)_
+    stop   m2 inode=4008512 mtime=1798028335 size=38835608 sha256=97f18e9952107ced48dfd6d47d3c28d7fc2424f215a043a23916d6b558e7a589 pid=8753 state=active version=nca_1.2.6_(admin_API_v3)_
+    stop   m3 inode=4017017 mtime=1798028159 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1588 state=active version=nca_1.2.5_(admin_API_v3)_
+    stop   m4 inode=4017039 mtime=1798028159 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1590 state=active version=nca_1.2.5_(admin_API_v3)_
+    stop   m5 inode=4017056 mtime=1798028159 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1592 state=active version=nca_1.2.5_(admin_API_v3)_
+    both   m1 inode=4017004 mtime=1798028159 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1596 state=active version=nca_1.2.5_(admin_API_v3)_
+    both   m2 inode=4008512 mtime=1798028335 size=38835608 sha256=97f18e9952107ced48dfd6d47d3c28d7fc2424f215a043a23916d6b558e7a589 pid=8753 state=active version=nca_1.2.6_(admin_API_v3)_
+    both   m3 inode=4017017 mtime=1798028159 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1588 state=active version=nca_1.2.5_(admin_API_v3)_
+    both   m4 inode=4017039 mtime=1798028159 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1590 state=active version=nca_1.2.5_(admin_API_v3)_
+    both   m5 inode=4017056 mtime=1798028159 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1592 state=active version=nca_1.2.5_(admin_API_v3)_
+    after  m1 inode=3652927 mtime=1798028691 size=38835608 sha256=97f18e9952107ced48dfd6d47d3c28d7fc2424f215a043a23916d6b558e7a589 pid=16772 state=active version=nca_1.2.6_(admin_API_v3)_
+    after  m2 inode=4008512 mtime=1798028335 size=38835608 sha256=97f18e9952107ced48dfd6d47d3c28d7fc2424f215a043a23916d6b558e7a589 pid=8753 state=active version=nca_1.2.6_(admin_API_v3)_
+    after  m3 inode=3982124 mtime=1798028688 size=38835608 sha256=97f18e9952107ced48dfd6d47d3c28d7fc2424f215a043a23916d6b558e7a589 pid=11470 state=active version=nca_1.2.6_(admin_API_v3)_
+    after  m4 inode=3654105 mtime=1798028695 size=38835608 sha256=97f18e9952107ced48dfd6d47d3c28d7fc2424f215a043a23916d6b558e7a589 pid=10898 state=active version=nca_1.2.6_(admin_API_v3)_
+    after  m5 inode=3739888 mtime=1798028698 size=38835608 sha256=97f18e9952107ced48dfd6d47d3c28d7fc2424f215a043a23916d6b558e7a589 pid=7711 state=active version=nca_1.2.6_(admin_API_v3)_
+    m1: binary same before and after: False
+    m2: binary same before and after: False
+    m3: binary same before and after: False
+    m4: binary same before and after: False
+    m5: binary same before and after: False
+1 s samples of the installed binary (inode mtime size) and main PID; one line per change:
+    m1: 492 samples -91.18..412.05 s, 2 different binaries
+           -91.18 binary=('4017004', '1798028159', '38835608') pid=1596 active  beside=
+           356.57 binary=('4017004', '1798028159', '38835608') pid=1596 active  beside=.nca.new,
+           357.59 binary=('4017004', '1798028159', '38835608') pid=1596 active pending.json, beside=.nca.new,.nca.previous,
+           358.66 binary=('3652927', '1798028691', '38835608') pid=16772 active pending.json, beside=.nca.previous,
+           359.67 binary=('3652927', '1798028691', '38835608') pid=16772 active  beside=
+    m2: 492 samples -91.18..411.89 s, 2 different binaries
+           -91.18 binary=('4007498', '1798028159', '38835608') pid=1588 active  beside=
+             1.51 binary=('4008512', '1798028335', '38835608') pid=8753 active pending.json, beside=.nca.previous,
+             2.52 binary=('4008512', '1798028335', '38835608') pid=8753 active  beside=
+    m3: 490 samples -91.18..412.14 s, 2 different binaries
+           -91.18 binary=('4017017', '1798028159', '38835608') pid=1588 active  beside=
+             8.02 binary=('4017017', '1798028159', '38835608') pid=1588 active failed.json, beside=
+           353.46 binary=('4017017', '1798028159', '38835608') pid=1588 active failed.json, beside=.nca.new,
+           354.48 binary=('3982124', '1798028688', '38835608') pid=11470 active failed.json, beside=
+    m4: 492 samples -91.18..411.73 s, 2 different binaries
+           -91.18 binary=('4017039', '1798028159', '38835608') pid=1590 active  beside=
+            360.5 binary=('4017039', '1798028159', '38835608') pid=1590 active  beside=.nca.new,
+           362.53 binary=('3654105', '1798028695', '38835608') pid=10898 active pending.json, beside=.nca.previous,
+           363.56 binary=('3654105', '1798028695', '38835608') pid=10898 active  beside=
+    m5: 492 samples -91.18..411.81 s, 2 different binaries
+           -91.18 binary=('4017056', '1798028159', '38835608') pid=1592 active  beside=
+           363.62 binary=('4017056', '1798028159', '38835608') pid=1592 active  beside=.nca.new,
+           364.63 binary=('3739888', '1798028698', '38835608') pid=1592 deactivating pending.json, beside=.nca.previous,
+           365.65 binary=('3739888', '1798028698', '38835608') pid=7711 active  beside=
+daemon gaps from the journals (away_s):
+    m1: [('12:24:53.064', '12:24:53.247', 0.183)]
+    m2: [('12:18:56.245', '12:18:56.464', 0.219)]
+    m3: [('12:24:49.080', '12:24:49.261', 0.181)]
+    m4: [('12:24:57.555', '12:24:57.798', 0.243)]
+    m5: [('12:24:59.803', '12:24:59.943', 0.14)]
+containers per machine, before -> after (same id and start time / gone / new):
+    m1: same 3, gone 2, new 2; web before [('web/main/0', '35f291ab491a', 'running')] after [('web/main/0', '35f291ab491a', 'running')]
+    m2: same 3, gone 5, new 5; web before [('web/main/1', 'a3e2f0d5b98d', 'running')] after [('web/main/1', 'a3e2f0d5b98d', 'running')]
+    m3: same 1, gone 0, new 0; web before [('web/main/2', 'ba4282a78e99', 'running')] after [('web/main/2', 'ba4282a78e99', 'running')]
+    m4: same 1, gone 0, new 0; web before [('web/main/3', '59b4ca11099d', 'running')] after [('web/main/3', '59b4ca11099d', 'running')]
+    m5: same 0, gone 0, new 0; web before [] after []
+    web pods setup: web:0:59@m1 ready, web:1:59@m2 ready, web:2:59@m3 ready, web:3:59@m4 ready
+    web pods before: web:0:59@m1 ready, web:1:59@m2 ready, web:2:59@m3 ready, web:3:59@m4 ready
+    web pods stop: web:0:59@m1 ready, web:1:59@m2 ready, web:2:59@m3 ready, web:3:59@m4 ready
+    web pods both: web:0:59@m1 ready, web:1:59@m2 ready, web:2:59@m3 ready, web:3:59@m4 ready
+    web pods after: web:0:59@m1 ready, web:1:59@m2 ready, web:2:59@m3 ready, web:3:59@m4 ready
+containers of the failing machine m3 (sampled every 5 s): id alloc, first..last seen, states
+    web/main/2             ba4282a78e99   -91.18..   408.0 ['running']
+state of the failing machine in `nca machines` (timeline, 1 s), changes only:
+       -149.5 machine ('active', '1.2.5', 'idle')
+          0.5 machine ('active', '1.2.5', 'updating')
+          8.5 machine ('active', '1.2.5', 'stopped')
+        352.5 machine ('active', '1.2.5', 'updating')
+        354.5 machine ('active', '1.2.6', 'updating')
+        365.5 machine ('active', '1.2.6', 'idle')
+    polls 563, with an error 0
+clients:
+    route: http://172.31.204.11/ sent 11228 failed 0 {} max_ms 260.6 p99 16.2 longest_gap_s 0.063; after start: 8272 sent, 0 failed; max late_ms 13.2
+    pod: http://100.64.1.2:8080/ sent 11220 failed 0 {} max_ms 217.6 p99 15.6 longest_gap_s 0.064; after start: 8271 sent, 0 failed; max late_ms 14.2
+    deploy: https://172.31.204.11:7400 sent 113 unfinished 0 ok 113 failed 0 over_10s 0 max_deploy_ms 1362.8
+        ready 113 not_ready 0 states {'ready': 113} max_ready_ms 14623.3
+        after start: 83 calls, ok 83, max 123.7 ms
+    window update.stopped -> rule removed: 313.8 s; 62 deploys, ok 62, ready 62, max call 65.0 ms
+fault.log:
+     table inet fix_block_source {
+     	chain out {
+     		type filter hook output priority filter - 10; policy accept;
+     		ip daddr 172.31.204.40 drop
+     	}
+     }

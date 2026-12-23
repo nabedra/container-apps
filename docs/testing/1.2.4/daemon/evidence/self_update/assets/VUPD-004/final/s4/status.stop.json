@@ -1,0 +1,52 @@
+{
+  "automatic": false,
+  "last_check": {
+    "at": 1798029362341,
+    "message": "nca 1.2.6 is a newer release; the cluster moves to it",
+    "result": "update",
+    "version": "1.2.6"
+  },
+  "machines": [
+    {
+      "machine_id": "0000000000000001",
+      "reason": null,
+      "role": "controller",
+      "state": "updated",
+      "version": "1.2.6"
+    },
+    {
+      "machine_id": "0000000000000002",
+      "reason": null,
+      "role": "controller",
+      "state": "updated",
+      "version": "1.2.6"
+    },
+    {
+      "machine_id": "0000000000000003",
+      "reason": null,
+      "role": "controller",
+      "state": "updated",
+      "version": "1.2.6"
+    },
+    {
+      "machine_id": "0000000000000004",
+      "reason": "cannot write /usr/local/bin/.nca.new: Read-only file system (os error 30)",
+      "role": "worker",
+      "state": "failed",
+      "version": "1.2.5"
+    },
+    {
+      "machine_id": "0000000000000005",
+      "reason": null,
+      "role": "worker",
+      "state": "waiting",
+      "version": "1.2.5"
+    }
+  ],
+  "next_check": null,
+  "reason": "machine 0000000000000004 could not be updated: cannot write /usr/local/bin/.nca.new: Read-only file system (os error 30)",
+  "source": "https://172.31.204.40:8443",
+  "state": "stopped",
+  "target": "1.2.6",
+  "version": "1.2.5"
+}

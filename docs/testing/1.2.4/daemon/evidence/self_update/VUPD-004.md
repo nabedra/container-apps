@@ -139,3 +139,101 @@ bash $H/run.sh releases
 bash $H/run.sh 1 2 3 4 control
 python3 -I $H/analyze.py docs/testing/1.2.4/daemon/evidence/self_update/assets/VUPD-004/s1   # or .run/results/s1
 ```
+
+## On the commit that ships
+
+### What ran
+
+- Product: F, `release/1.2.5` at `982a4fc9`, as the releases of the update fixture: `A` (1.2.5) `3d4b1a35…0894bc`,
+  `B` (1.2.6) `97f18e99…58e7a589`. Control `A-noguard` `cda40a87…c25cb217`, built here from A plus
+  `noguard.patch` with `FAST=1` (all in `assets/VUPD-004/final/binaries.sha256`). The guard's error text is
+  in `A` and not in `A-noguard`.
+- `helpers/VUPD-004/final/` at `12f2a662`, committed before the run; `EXPECTED.md` there lists every change to
+  the harness. No bound or count changed.
+- One run of the four scenarios (2026-12-23, 11:53 to 12:40 UTC) and one of the control (12:40 to 12:47),
+  each scenario on a fresh cluster. No rerun.
+
+Laptop's 1-minute load. "At start" and "at end" are the counted part from the `start` call; "while clients
+ran" covers the warm-up too.
+
+| Run | At start | At end | While clients ran | Clusters up | Warm-up before `start` |
+| --- | --- | --- | --- | --- | --- |
+| (1) | 6.75 | 10.38 | 6.75 to 24.26 | 5 to 8 | 338 s |
+| (2) | 6.59 | 6.94 | 4.38 to 11.60 | 4 to 7 | 55 s |
+| (3) | 7.10 | 10.13 | 4.79 to 15.79 | 3 to 6 | 147 s |
+| (4) | 7.98 | 3.39 | 2.61 to 22.35 | 2 to 4 | 509 s |
+| control | 3.39 | 2.69 | 1.79 to 3.98 | 2 to 5 | 55 s |
+
+Other testers' builds compiled throughout. The warm-ups are long where the script waited for a load below 8.
+This tester's control build (4 min 9 s, ending 12:34:41) ran inside the warm-up of (4), before its `start`;
+nothing failed there.
+
+### Tester's reading
+
+Times are seconds after `update.started`.
+
+| Run | Route: sent, failed, slowest | Pod address: sent, failed, slowest | Deploys: sent, failed, slowest call | Not Ready |
+| --- | --- | --- | --- | --- |
+| (1) | 12003, **6**, 2004 ms | 11992, **18**, 2338 ms | 120, 0, 3918 ms | 0 |
+| (2) | 6250, 0, 1006 ms | 6242, 0, 1030 ms | 63, 0, 590 ms | 12 |
+| (3) | 11228, 0, 261 ms | 11220, 0, 218 ms | 113, 0, 1363 ms | 0 |
+| (4) | 15298, 0, 322 ms | 15292, 0, 1020 ms | 153, 0, 1147 ms | 0 |
+
+- **"zero failed requests": observed false in (1)**, true in (2), (3) and (4). The earlier check saw none
+  anywhere. All 24 failures are in the warm-up, before any update had started; after `update.started` none of
+  5245 route and 5244 pod-address requests failed in (1). `EXPECTED.md` counts the warm-up.
+  - Pod address, 12 at 293.7 s before the start (load 13; the leader logged heartbeat timeouts to both
+    followers in those seconds) and 6 at 137.5 s before (load 21.5; median answer 494 ms in those 6 s).
+    11 and 3 of them were client timeouts at 2 s, the rest `200` after more than 2 s. The target, `web:2` on
+    m3, is capped at 0.05 core and was the most throttled pod (97 of 648 periods after about a minute, against
+    6 to 27 for the other three; 1057 of 5959 at the end, against 42 to 98). That it failed for lack of CPU
+    is an inference.
+  - Route, 6 timeouts in one second, 24.6 s before the start (load 9.0, 7 clusters). Every fourth request, so,
+    with the pods taken in turn, one of the four; the other three answered in milliseconds. The pod-address target answered 60 of 60
+    in that time (median 2.2 ms), so it was probably another pod. No daemon logged anything then. **Cause not
+    known.**
+- **"every deploy succeeds within 10 s": observed true** for the call (449 of 449, slowest 3918 ms). In (2),
+  12 deploys (`rolling-0` to `rolling-4`) were not Ready when the next deploy of the same app replaced them,
+  as before; the control, where m2 is also silent, has 13.
+
+| | Sentence | Observed |
+| --- | --- | --- |
+| (1) | m2, first to move, back on A and active within 4 minutes | true: binary back at 7.1 s, `update.machine_failed` at 7.6 s; SHA-256 of A, `nca version` 1.2.5, unit active, `active` in `nca machines` |
+| (1) | the other 4 never changed binary | true: inode, mtime, size and SHA-256 equal; one binary in every 1 s sample to 260 s |
+| (1) | status `stopped`, names the machine and that the new version did not start | true: "machine 0000000000000002 could not be updated: nca 1.2.6 did not start: it exited 3 times, the last time with status 1; nca 1.2.5 was put back"; row `failed` |
+| (1) | both events | true: `update.machine_failed` and `update.stopped` at 7.6 s, both naming m2 |
+| (2) | back on A and active within 4 minutes | true: binary back at 123.0 s, event at 123.2 s |
+| (2) | the other 4 never changed binary | true, samples to 255 s |
+| (2) | status | true under the recorded reading: "nca 1.2.6 started but was not an active member of the cluster within 2 minutes; nca 1.2.5 was put back" (`daemon/src/update/machine.rs:714`); the words "did not start" are not in it |
+| (2) | both events | true, at 123.2 s |
+| (3) | first controller stays on B, second on A, both active | true: m2 on B (moved at 1.5 s), m3 on A with inode and PID unchanged; m1, m4, m5 on A |
+| (3) | status names the second and that the download failed | true: "machine 0000000000000003 could not be updated: the download of nca-linux-amd64 failed: the source could not be read: connect to 172.31.204.40:8443 timed out"; row `failed`; both events at 7.5 s |
+| (3) | deploys succeed with both versions for 5 minutes | true: 313.8 s from `update.stopped` to removing the rule, 62 deploys, 62 succeeded and Ready, slowest call 65 ms |
+| (3) | after the rule is removed, `cluster.updates.start()` finishes on all 5 | true: started at 352.1 s, `update.finished` at 365.0 s; all 5 on B, `idle`, no target |
+| (4) | reported with a reason that names the file | true: "cannot write /usr/local/bin/.nca.new: Read-only file system (os error 30)" |
+| (4) | the update stops | true: m2, m3, m1 moved (2.4, 4.6, 7.9 s), `update.machine_failed` and `update.stopped` at 8.5 s, m5 never changed |
+| (4) | the machine keeps running A | true: same inode, SHA-256 and main PID, no daemon stop |
+| control | without the guard, m2 is still not active 4 minutes after the start | **true**: 250 s after the `start` call the installed file is still the 17-byte script, the unit `activating (auto-restart)` with 117 restarts, `nca machines` `unreachable`, no `update.machine_failed`, status `updating` with no reason; no guard unit on the machine |
+
+Daemon away, from the journal: 5.58 s on m2 in (1), 121.2 s in (2), 0.14 to 0.24 s per machine that moved in
+(3) and (4). In (2), as before, m2's `web` pod was replaced on m5.
+
+Seen besides: the second start after the guard put the old binary back, noted in the first check, did not
+appear in (1) this time (one start in the journal). `pod interface guard incomplete; retried every pass`
+(`daemon/src/net/ports.rs:439`, a container that was no longer running) was logged 4, 2 and 3 times in (1),
+(2) and (4).
+
+### Not covered
+
+As under "Not covered" above; nothing was added.
+
+### Run again
+
+```bash
+H=docs/testing/1.2.4/daemon/helpers/VUPD-004
+FAST=1 bash docs/testing/1.2.4/daemon/helpers/shared/final/releases.sh build ~/nca127/rel/f-u4/A-noguard A $PWD/$H/noguard.patch
+bash $H/final/run.sh releases
+bash $H/final/run.sh 1 2 3 4 control
+python3 -I $H/analyze.py .run/results/s1      # or evidence/.../assets/VUPD-004/final/s1
+python3 -I $H/final/loads.py .run/results/s1
+```
