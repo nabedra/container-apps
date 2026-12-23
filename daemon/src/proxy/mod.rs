@@ -196,6 +196,8 @@ struct Lookups {
     shorter_at: Option<Instant>,
     /// The hosts file was changed, and the resolver was not seen answering it yet.
     changed: bool,
+    /// The resolver was seen by this process, answering the pods that the hosts file lists.
+    seen: bool,
     /// When the last lookup made before the resolver answered the current file is out of use.
     settled: Instant,
     /// The number of routes in the last config made.
@@ -274,6 +276,7 @@ impl Caddy {
                 routes: 0,
                 tcp: Default::default(),
                 changed: false,
+                seen: false,
                 // A change the previous process made just before it ended counts as well.
                 settled: Instant::now() + REFRESH_MAX + REFRESH_MARGIN,
                 found: None,
@@ -288,7 +291,9 @@ impl Caddy {
     }
 
     /// Makes the resolver serve the hosts file of `inputs`: writes it when its body changed
-    /// and waits until the resolver answers it.
+    /// and waits until the resolver answers it. It does not wait for a change of [`ABSENT`] alone:
+    /// the resolver answers the same pods before and after, and a new route, which has no pod
+    /// yet, would reach Caddy up to [`RESOLVER_RELOAD`] later.
     async fn write_hosts(&self, dir: &Path, inputs: &HostsInputs) -> Result<()> {
         let hosts = dir.join(HOSTS_FILE);
         let previous = tokio::fs::read_to_string(&hosts).await.ok();
@@ -296,6 +301,7 @@ impl Caddy {
         let none = UpstreamPods::new();
         let pods = inputs.pods.as_ref().unwrap_or(&none);
         let mut body = hosts_body(pods, &inputs.unreachable);
+        let listed = body.len();
         if inputs.absent {
             for (name, _) in pods.iter().filter(|(_, ips)| ips.is_empty()) {
                 body.push_str(&format!("{ABSENT} {name}\n"));
@@ -305,13 +311,23 @@ impl Caddy {
             Some((serial, old)) if old == body => serial,
             _ => {
                 let serial = next_serial(previous.map(|(s, _)| s).unwrap_or(0));
-                self.lookups().changed = true;
+                let same_pods =
+                    previous.is_some_and(|(_, old)| without_absent(old) == &body[..listed]);
+                if same_pods && self.lookups().seen {
+                    return write_atomic(&hosts, hosts_text(serial, &body).as_bytes()).await;
+                }
+                {
+                    let mut lookups = self.lookups();
+                    lookups.changed = true;
+                    lookups.seen = false;
+                }
                 write_atomic(&hosts, hosts_text(serial, &body).as_bytes()).await?;
                 serial
             }
         };
         self.await_resolver(dir, serial, &body).await?;
         let mut lookups = self.lookups();
+        lookups.seen = true;
         if std::mem::take(&mut lookups.changed) {
             lookups.settled = Instant::now() + lookups.longest() + REFRESH_MARGIN;
         }
@@ -820,6 +836,12 @@ fn hosts_body(pods: &UpstreamPods, unreachable: &BTreeSet<Ipv4Net>) -> String {
         }
     }
     out
+}
+
+/// The part of a file's body that lists pods; the lines of [`ABSENT`] follow it.
+fn without_absent(body: &str) -> &str {
+    body.find(&format!("{ABSENT} "))
+        .map_or(body, |end| &body[..end])
 }
 
 /// The whole file: the header, the serial, the serial's own name (how the daemon sees that
