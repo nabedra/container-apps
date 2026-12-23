@@ -26,6 +26,11 @@ use async_trait::async_trait;
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
+/// Exits count as a crash loop only this long after the pod was placed (as long as
+/// [`HEALTHY_HOLD_MS`]). An exit is seen at once, and three take about 2.5 s: an app that exits
+/// while the database deployed with it still starts would fail its rollout.
+const CRASH_LOOP_AFTER_MS: Millis = 10_000;
+
 /// Active ready rows per (app, pod), for the never-to-zero rule.
 pub(crate) fn ready_counts<'a>(model: &Model<'a>) -> BTreeMap<(&'a str, &'a str), usize> {
     let mut out = BTreeMap::new();
@@ -315,11 +320,18 @@ pub(crate) fn plan_stateful_update(
 
 /// The rollout task's commands for one pass: `SetRolloutState` `failed` for each current
 /// generation with a new pod that is placed, not ready, never was healthy for the hold, and
-/// either crash loops or was placed [`PROGRESS_DEADLINE_MS`] ago; `cleared` for the row of a
-/// pod that is gone. Pods without an allocation (no room) count for nothing (DECISIONS 12).
-pub fn plan(snap: &ClusterSnapshot, inputs: &RolloutInputs, now: Millis) -> Vec<Command> {
+/// either crash loops ([`CRASH_LOOP_AFTER_MS`] after its placement or later) or was placed
+/// [`PROGRESS_DEADLINE_MS`] ago; `cleared` for the row of a pod that is gone. Pods without an
+/// allocation (no room) count for nothing (DECISIONS 12). With them, when to look again: the
+/// earliest time from which the exits of a pod that has some count.
+pub fn plan(
+    snap: &ClusterSnapshot,
+    inputs: &RolloutInputs,
+    now: Millis,
+) -> (Vec<Command>, Option<Millis>) {
     let model = Model::build(snap);
     let mut out = Vec::new();
+    let mut next: Option<Millis> = None;
     let mut done: BTreeSet<(&str, &str)> = BTreeSet::new();
     for a in &snap.allocations {
         let i = &a.instance;
@@ -354,7 +366,11 @@ pub fn plan(snap: &ClusterSnapshot, inputs: &RolloutInputs, now: Millis) -> Vec<
         }
         let id = pod_id(i, a.allocated_at);
         let reason = d.message.as_deref().unwrap_or("not ready");
-        let message = if d.exits >= CRASH_LOOP_EXITS {
+        let counts_from = d.created_at.saturating_add(CRASH_LOOP_AFTER_MS);
+        if d.exits > 0 && now < counts_from {
+            next = Some(next.map_or(counts_from, |n| n.min(counts_from)));
+        }
+        let message = if d.exits >= CRASH_LOOP_EXITS && now >= counts_from {
             format!("pod {id} is crash-looping: {reason}")
         } else if now.saturating_sub(d.created_at) >= PROGRESS_DEADLINE_MS {
             format!("pod {id} did not become healthy within 10 minutes: {reason}")
@@ -384,11 +400,14 @@ pub fn plan(snap: &ClusterSnapshot, inputs: &RolloutInputs, now: Millis) -> Vec<
             });
         }
     }
-    out
+    (out, next)
 }
 
 /// Leader task for the 10-minute and crash-loop rules ([`plan`]).
 pub struct RolloutTask;
+
+/// A little after the exits of a pod begin to count, so those of its neighbours do too.
+const LOOK_MARGIN: Duration = Duration::from_millis(100);
 
 #[async_trait]
 impl LeaderTask for RolloutTask {
@@ -402,15 +421,31 @@ impl LeaderTask for RolloutTask {
         Ok(())
     }
     async fn tick(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
+        // No commit says that the exits of a pod begin to count: the pass waits for it.
+        while let Some(wait) = self.pass(ctx).await? {
+            tokio::time::sleep(wait + LOOK_MARGIN).await;
+        }
+        Ok(())
+    }
+}
+
+impl RolloutTask {
+    /// Proposes what [`plan`] says, and returns how long until it is to be asked again, if that
+    /// is before the next ordinary pass.
+    async fn pass(&self, ctx: &LeaderContext) -> crate::Result<Option<Duration>> {
         let state = ctx.state.clone();
-        let commands = crate::scheduler::placement_work(move || {
+        let (commands, wait) = crate::scheduler::placement_work(move || {
             let snap = state.snapshot()?;
             let inputs = state.rollout_inputs()?;
-            Ok::<_, crate::Error>(plan(&snap, &inputs, now_ms()))
+            let now = now_ms();
+            let (commands, next) = plan(&snap, &inputs, now);
+            let wait = next.map(|at| Duration::from_millis(u64::try_from(at - now).unwrap_or(0)));
+            Ok::<_, crate::Error>((commands, wait))
         })
         .await??;
+        let wait = wait.filter(|w| *w < self.interval(&ctx.cfg));
         if commands.is_empty() {
-            return Ok(());
+            return Ok(wait);
         }
         let mut first_err = None;
         for (cmd, res) in commands
@@ -427,7 +462,7 @@ impl LeaderTask for RolloutTask {
         }
         match first_err {
             Some(e) => Err(e),
-            None => Ok(()),
+            None => Ok(wait),
         }
     }
 }
