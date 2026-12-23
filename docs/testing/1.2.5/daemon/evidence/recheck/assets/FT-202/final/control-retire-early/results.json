@@ -1,0 +1,209 @@
+{
+ "mode": "retire-early",
+ "watch_s": 90,
+ "samples": 91,
+ "unread": 0,
+ "apps": {
+  "ft-a": {
+   "sent": 1798025645.9958692,
+   "revision": 4,
+   "states": [
+    [
+     0.1,
+     "rolling_out",
+     "pod ft-a:0:87: pull failed: docker: 404 manifest for 172.31.226.29:5000/live/busybox@sha256:0000000000000000000000000000000000000000000000000000000000000001 not found: manifest unknown: manifest unknown"
+    ]
+   ],
+   "wait_ready": null,
+   "old": [
+    "36205511c52564f1e202e27819fc51708a1523ef148ed99d450fa4235db48a5c",
+    "843fdc80e548e193a579cd8850dd53339ef7433fbaac2e91f9fab5eb9250e3ad",
+    "c70c4d448db9762d580e3432e1cb312266afaa243a426df64bcba399c2b7e596"
+   ],
+   "history_before": [
+    1
+   ],
+   "history_after": [
+    4,
+    1
+   ],
+   "failed_at_s": null,
+   "most_new_pods": 3,
+   "most_new_containers": 0,
+   "pods_at_end": [
+    {
+     "id": "ft-a:0:87",
+     "m": "0000000000000001",
+     "gen": 2,
+     "state": "failed",
+     "ready": false,
+     "message": "pull failed: docker: 404 manifest for 172.31.226.29:5000/live/busybox@sha256:0000000000000000000000000000000000000000000000000000000000000001 not found: manifest unknown: manifest unknown"
+    },
+    {
+     "id": "ft-a:1:87",
+     "m": "0000000000000002",
+     "gen": 2,
+     "state": "failed",
+     "ready": false,
+     "message": "pull failed: docker: 404 manifest for 172.31.226.29:5000/live/busybox@sha256:0000000000000000000000000000000000000000000000000000000000000001 not found: manifest unknown: manifest unknown"
+    },
+    {
+     "id": "ft-a:2:87",
+     "m": "0000000000000003",
+     "gen": 2,
+     "state": "failed",
+     "ready": false,
+     "message": "pull failed: docker: 404 manifest for 172.31.226.29:5000/live/busybox@sha256:0000000000000000000000000000000000000000000000000000000000000001 not found: manifest unknown: manifest unknown"
+    }
+   ]
+  },
+  "ft-b": {
+   "sent": 1798025646.0168564,
+   "revision": 5,
+   "states": [
+    [
+     0.1,
+     "rolling_out",
+     null
+    ],
+    [
+     13.0,
+     "failed",
+     "pod ft-b:0:93 is crash-looping: container exited with code 1 (5 exits)"
+    ]
+   ],
+   "wait_ready": {
+    "raised": "DeploymentError",
+    "state": "failed",
+    "text": "deployment: deployment d-5 failed: pod ft-b:0:93 is crash-looping: container exited with code 1 (5 exits)",
+    "after_s": 13.1
+   },
+   "old": [
+    "5a30f087a1e3a946e1b8b5d53f6aed183c458f4b5822c4fdc160d7540a1e37f6",
+    "62abab114625d81c8c0ac7d99e4251e5874a367a9d32f3654ce7e7e97372630a",
+    "6c827590b1e701cc08c20c0da99558001b09c025497a56f828eb3281914bca1d"
+   ],
+   "history_before": [
+    2
+   ],
+   "history_after": [
+    5,
+    2
+   ],
+   "failed_at_s": 13.0,
+   "most_new_pods": 3,
+   "most_new_containers": 3,
+   "pods_at_end": [
+    {
+     "id": "ft-b:0:93",
+     "m": "0000000000000001",
+     "gen": 2,
+     "state": "failed",
+     "ready": false,
+     "message": "container exited with code 1 (8 exits)"
+    },
+    {
+     "id": "ft-b:1:93",
+     "m": "0000000000000002",
+     "gen": 2,
+     "state": "failed",
+     "ready": false,
+     "message": "container exited with code 1 (8 exits)"
+    },
+    {
+     "id": "ft-b:2:93",
+     "m": "0000000000000003",
+     "gen": 2,
+     "state": "failed",
+     "ready": false,
+     "message": "container exited with code 1 (8 exits)"
+    }
+   ]
+  },
+  "ft-c": {
+   "sent": 1798025646.0654187,
+   "revision": 6,
+   "states": [
+    [
+     0.1,
+     "rolling_out",
+     null
+    ]
+   ],
+   "wait_ready": null,
+   "old": [
+    "07929a8af28e005eb0f42375315d1a9db922e665f0b3409d2aaf0654648fcb65",
+    "3b72a993851e2e074b6852fe9925be1c89426e9de409d4beefce97ea98fc16a5",
+    "b3a64d9591d830eb7210f245958fb534f1db7f14e6d25322e31c6716cf95e3ce"
+   ],
+   "history_before": [
+    3
+   ],
+   "history_after": [
+    6,
+    3
+   ],
+   "failed_at_s": null,
+   "most_new_pods": 3,
+   "most_new_containers": 3,
+   "pods_at_end": [
+    {
+     "id": "ft-c:0:102",
+     "m": "0000000000000001",
+     "gen": 2,
+     "state": "running",
+     "ready": false,
+     "message": "container running: waiting for the readiness check"
+    },
+    {
+     "id": "ft-c:1:102",
+     "m": "0000000000000002",
+     "gen": 2,
+     "state": "running",
+     "ready": false,
+     "message": "container running: waiting for the readiness check"
+    },
+    {
+     "id": "ft-c:2:102",
+     "m": "0000000000000003",
+     "gen": 2,
+     "state": "running",
+     "ready": false,
+     "message": "container running: waiting for the readiness check"
+    }
+   ]
+  }
+ },
+ "sentences": {
+  "L1": {
+   "ft-a": false,
+   "ft-b": false,
+   "ft-c": false
+  },
+  "L2": {
+   "ft-a": false,
+   "ft-b": false,
+   "ft-c": false
+  },
+  "L3": {
+   "ft-a": false,
+   "ft-b": false,
+   "ft-c": false
+  },
+  "L4": {
+   "ft-a": null,
+   "ft-b": true,
+   "ft-c": null
+  },
+  "L5": {
+   "ft-a": null,
+   "ft-b": true,
+   "ft-c": null
+  },
+  "L7": {
+   "ft-a": true,
+   "ft-b": true,
+   "ft-c": true
+  }
+ }
+}
