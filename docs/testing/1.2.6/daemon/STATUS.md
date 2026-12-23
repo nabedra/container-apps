@@ -1,0 +1,28 @@
+# 1.2.6 review
+
+| Metadata | Value |
+|---|---|
+| Repository | nabedra/container-apps |
+| Baseline | `release/1.2.5` |
+| Plan | [plans/1.2.6](../../../../plans/1.2.6/README.md) |
+| Rubric frozen | 2026-12-24, before any product code. |
+
+Use cases, from [docs/product/USE_CASES.md](../../../product/USE_CASES.md): "I point my domain at the cluster once", "I can bring my own certificate", "NCA updates itself", and the new line the plan proposes about quantum computers.
+
+The plan's table named the nine records and what each has to show. The rows here say the same with the numbers and controls that a check needs.
+
+## Records
+
+Each record gets at most two attempts: a fix round that touches it, or a tester's rerun of its check, uses one.
+
+| Record | Name | Kind | Status | Note |
+|---|---|---|---|---|
+| VTLS-001 | A route is all it takes to get HTTPS | use-case | PENDING | Not checked yet. |
+| VTLS-002 | A certificate is renewed for ever and no visitor notices | liveness | PENDING | Not checked yet. |
+| VTLS-003 | NCA says which DNS record or port is wrong | use-case | PENDING | Not checked yet. |
+| VTLS-004 | It works with the real Let's Encrypt | use-case | PENDING | Not checked yet. |
+| VING-001 | Our ingress answers like the one it replaces | invariant | PENDING | Not checked yet. |
+| VING-002 | Nothing a cluster does to itself loses a request | invariant | PENDING | Not checked yet. |
+| VING-003 | A running cluster moves from Caddy to our ingress by itself | use-case | PENDING | Not checked yet. |
+| VING-004 | Our ingress is at least as fast as Caddy and smaller | use-case | PENDING | Not checked yet. |
+| VPQ-001 | Traffic recorded today can't be opened by a quantum computer later | invariant | PENDING | Not checked yet. |
