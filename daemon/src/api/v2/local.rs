@@ -213,7 +213,8 @@ pub(crate) fn left_message(left: &crate::cluster::LeftRecord) -> String {
 /// this machine's own knowledge ([`leave_under_way`]), and the CLI waits for that leave as
 /// the first call does. Leaves of this machine are taken one at a time, so a repeat that
 /// arrives while the first is being decided waits for its outcome: accepted, the repeat
-/// answers as above; refused, the repeat is decided again as the first was.
+/// answers as above; refused, the repeat is decided again as the first was. A voter that answers
+/// `gone` says the leave has ended and this daemon has yet to learn it: the same answer.
 pub async fn leave(r: Req) -> ApiResult {
     if !r.body.iter().all(u8::is_ascii_whitespace) {
         let _: serde_json::Map<String, serde_json::Value> = r.json()?;
@@ -231,12 +232,13 @@ pub async fn leave(r: Req) -> ApiResult {
     };
     let me = cluster.identity.machine;
     let _one_at_a_time = cluster.leave.lock().await;
+    let already_leaving = json!({
+        "machine_id": me.to_string(),
+        "state": "leaving",
+        "already_leaving": true,
+    });
     if leave_under_way(cluster, me).await? {
-        return ok(&json!({
-            "machine_id": me.to_string(),
-            "state": "leaving",
-            "already_leaving": true,
-        }));
+        return ok(&already_leaving);
     }
     let command = crate::types::Command::SetMachineState {
         id: me,
@@ -275,7 +277,10 @@ pub async fn leave(r: Req) -> ApiResult {
             // written, by the voter that takes it (`api::peer::propose`).
             r.audit("machine.left", &format!("machine/{me}"));
         }
-        None => forward_to_voters(&r, cluster, command).await?,
+        None => match forward_to_voters(&r, cluster, command).await {
+            Err(e) if e.code == crate::ErrorCode::Gone => return ok(&already_leaving),
+            forwarded => forwarded?,
+        },
     }
     ok(&json!({"machine_id": me.to_string(), "state": "leaving"}))
 }

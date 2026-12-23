@@ -1244,8 +1244,38 @@ fn refuse_foreign_data_dir(cfg: &NodeConfig, local: &local::LocalHandle) -> Resu
 /// F (daemon webhooks, deliveries).
 pub mod local {
     use crate::Result;
-    use std::path::Path;
+    use std::collections::BTreeSet;
+    use std::path::{Path, PathBuf};
     use std::sync::{Arc, Mutex};
+
+    /// Opens a database of the data directory with [`crate::state::schema::PRAGMAS`].
+    ///
+    /// SQLite reads a WAL database only with its index in a `-shm` file of 32 KiB, which the
+    /// last close deletes: on a full disk it cannot be made again, and the daemon could not
+    /// start. Then the index is kept in memory (SQLite's `unix-excl`): no other process can
+    /// open the database until this one ends, and what is stored can be read. All connections
+    /// of this process to one database keep the index in the same place, because a mix would
+    /// give up the lock that keeps other processes out.
+    pub(crate) fn open_database(path: &Path) -> rusqlite::Result<rusqlite::Connection> {
+        static IN_MEMORY: Mutex<BTreeSet<PathBuf>> = Mutex::new(BTreeSet::new());
+        let mut in_memory = IN_MEMORY.lock().unwrap_or_else(|e| e.into_inner());
+        if !in_memory.contains(path) {
+            let conn = rusqlite::Connection::open(path)?;
+            match conn.execute_batch(crate::state::schema::PRAGMAS) {
+                Err(e)
+                    if e.sqlite_extended_error_code()
+                        == Some(rusqlite::ffi::SQLITE_IOERR_SHMSIZE) => {}
+                result => return result.map(|()| conn),
+            }
+            tracing::warn!(path = %path.display(),
+                "the disk is full: keeping the index of this database in memory");
+            in_memory.insert(path.to_path_buf());
+        }
+        let flags = rusqlite::OpenFlags::default();
+        let conn = rusqlite::Connection::open_with_flags_and_vfs(path, flags, c"unix-excl")?;
+        conn.execute_batch(crate::state::schema::PRAGMAS)?;
+        Ok(conn)
+    }
 
     /// One connection, WAL, `synchronous=FULL`; schema in [`crate::state::schema::LOCAL_DB`].
     #[derive(Clone)]
@@ -1258,8 +1288,7 @@ pub mod local {
             if let Some(dir) = path.parent() {
                 std::fs::create_dir_all(dir)?;
             }
-            let conn = rusqlite::Connection::open(path)?;
-            conn.execute_batch(crate::state::schema::PRAGMAS)?;
+            let conn = open_database(path)?;
             // Every table (identity, view, pending_report, ...) exists before any reader.
             conn.execute_batch(crate::state::schema::LOCAL_DB)?;
             if !conn.query_row(

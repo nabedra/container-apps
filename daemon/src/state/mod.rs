@@ -146,12 +146,6 @@ fn lock(m: &Mutex<rusqlite::Connection>) -> Result<MutexGuard<'_, rusqlite::Conn
         .map_err(|_| Error::internal("state.db connection lock poisoned"))
 }
 
-fn open_conn(path: &Path) -> Result<rusqlite::Connection> {
-    let conn = rusqlite::Connection::open(path)?;
-    conn.execute_batch(schema::PRAGMAS)?;
-    Ok(conn)
-}
-
 /// The state machine's store, owned by the Raft state machine (A). Opens `state.db` with
 /// [`schema::PRAGMAS`] and [`schema::STATE_DB`].
 #[derive(Clone)]
@@ -184,7 +178,7 @@ pub struct StateStore {
 
 impl StateStore {
     pub fn open(path: &Path) -> Result<StateStore> {
-        let conn = open_conn(path)?;
+        let conn = crate::local::open_database(path)?;
         if let Some(found) = foreign_state_format(&conn, "main")? {
             return Err(Error::invalid(state_format_refusal(
                 "state.db",
@@ -211,8 +205,8 @@ impl StateStore {
         let cell_transitions = cells::transitions_active(&conn)?;
         let scoped_roles = db::scoped_roles_active(&conn)?;
         let pagination_epoch = db::meta_get(&conn, "admin_pagination_epoch")?;
-        let read_conn = open_conn(path)?;
-        let membership_conn = open_conn(path)?;
+        let read_conn = crate::local::open_database(path)?;
+        let membership_conn = crate::local::open_database(path)?;
         let (tx, _rx) = watch::channel(applied);
         Ok(StateStore {
             conn: Arc::new(Mutex::new(conn)),
@@ -978,6 +972,11 @@ pub struct ClusterSnapshot {
     /// part while it has one.
     #[serde(default)]
     pub volume_home_disk: Vec<(InstanceId, MachineId, u64, u64)>,
+    /// The machines with less than nothing available in some dimension (their host came back
+    /// smaller), each with the slots whose volumes it holds (`machines::overcommitted`). They
+    /// get no new pod; one of these slots lives there, and comes back when it fits.
+    #[serde(default)]
+    pub overcommitted: BTreeMap<MachineId, std::collections::BTreeSet<InstanceId>>,
     // extend here: decision 56 (1.1.0) the leader's liveness view (`machines::liveness`),
     // leader memory, never committed; empty on any other node.
     /// Machines the leader's failure detection suspects, or has not heard from within one

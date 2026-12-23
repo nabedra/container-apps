@@ -262,6 +262,18 @@ fn revision_row(
     raw.map(to_revision).transpose()
 }
 
+/// The declaration of `app` in force at `at`, while the history holds it.
+pub(super) fn declared_at(c: &Connection, app: &str, at: Millis) -> Result<Option<Value>> {
+    let spec: Option<String> = c
+        .prepare_cached(
+            "SELECT spec FROM revision_v2 WHERE kind = 'app' AND resource_id = ?1
+             AND created_at <= ?2 ORDER BY revision DESC LIMIT 1",
+        )?
+        .query_row(params![app, at], |r| r.get(0))
+        .optional()?;
+    Ok(spec.map(|s| serde_json::from_str(&s)).transpose()?)
+}
+
 /// Appends one history entry of a declaration and keeps the newest [`HISTORY_KEEP`]. Other
 /// declaration packages (connections, crons, webhooks, machine scale, usage webhook) record
 /// their history here too.
@@ -1230,9 +1242,10 @@ fn check_shared_volume_handlers(
         let Some(rec) = db::get_machine(ctx.c, m)? else {
             continue;
         };
-        let free = super::machines::machine_resources(ctx.c, &rec)?
-            .available()
-            .2;
+        let free =
+            super::machines::machine_resources(ctx.c, &rec, super::machines::Volumes::Declared)?
+                .available()
+                .2;
         if i128::from(needed) > free {
             first.offer(
                 Error::conflict(format!(

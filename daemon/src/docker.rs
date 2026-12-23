@@ -26,6 +26,7 @@ use std::time::Duration;
 use tokio::time::{Instant, timeout_at};
 
 mod files;
+mod registry;
 
 /// Upper bound of a plain API call.
 const CALL_TIMEOUT: Duration = Duration::from_secs(60);
@@ -149,6 +150,7 @@ impl PullProgress {
 pub struct Docker {
     pub socket: PathBuf,
     files: files::Snapshots,
+    slow_registries: registry::SlowRegistries,
     /// [`Docker::mem_total`], once read.
     mem_total: std::sync::OnceLock<u64>,
     /// What `list` read with an inspect, by container id: kept while the listed state and
@@ -710,6 +712,7 @@ impl Docker {
         Docker {
             socket,
             files: Default::default(),
+            slow_registries: Default::default(),
             mem_total: std::sync::OnceLock::new(),
             inspected: std::sync::Mutex::default(),
         }
@@ -1335,7 +1338,14 @@ impl ContainerRuntime for Docker {
         if !valid_image(&image.0) {
             return Err(Error::invalid("invalid image reference"));
         }
-        self.distribution(&image.0, auth, true).await
+        let mut found = self.distribution(&image.0, auth, true).await?;
+        if found.platforms.is_empty() {
+            let architecture = self
+                .registry_architecture(&image.0, &found.digest, auth)
+                .await;
+            found.platforms.extend(architecture);
+        }
+        Ok(found)
     }
 
     async fn image_present(&self, image: &ImageRef) -> Result<bool> {

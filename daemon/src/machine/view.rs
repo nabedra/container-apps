@@ -1742,6 +1742,15 @@ impl ViewCache {
         self.confirmed.load(Ordering::SeqCst)
     }
 
+    /// The current view, and whether it is a voter's answer of this run: the cached view of
+    /// `local.db` never counts as confirmed. The flag is read first, because it is set only
+    /// after the voter's view was published; read after the view, it could speak for a newer
+    /// view than the one returned.
+    pub fn current_confirmed(&self) -> Option<(Arc<View>, bool)> {
+        let confirmed = self.confirmed();
+        self.current().map(|view| (view, confirmed))
+    }
+
     /// (1.2.2) True while the copy of the view in `local.db` is behind the view published.
     pub fn unstored(&self) -> bool {
         lock(&self.unstored).is_some()

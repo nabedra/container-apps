@@ -6,7 +6,8 @@
 
 use super::args::CertCmd;
 use super::{
-    Global, MAX_STDIN, admin_client, done, get, list, nonempty, print_json, show_list, write,
+    Global, MAX_STDIN, admin_client, done, get, kv, list, nonempty, print_json, show, show_list,
+    write,
 };
 use crate::api::client::{Client, encode};
 use crate::{Error, ErrorCode, Result};
@@ -54,12 +55,7 @@ pub async fn cert(g: &Global, c: CertCmd) -> Result<()> {
             );
         }
         CertCmd::Get { id } => {
-            let v = get(&cl, &cert_path(&id)?).await?;
-            if g.json {
-                print_json(&v);
-            } else {
-                print_block(&v, &BTreeMap::new(), false);
-            }
+            show(g, &get(&cl, &cert_path(&id)?).await?, kv);
         }
         CertCmd::Remove { id, force } => {
             let mut path = cert_path(&id)?;
