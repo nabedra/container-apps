@@ -110,6 +110,8 @@ Checked once more on `release/1.2.5` at `982a4fc9` (F), on 2026-12-23, on GitHub
 runners, kernel 7.0.0-1024-azure, Docker 29.4.2, AppArmor profile `wg` in enforce mode. Scripts and
 expectations: `docs/testing/1.2.4/daemon/helpers/VNET-004/final/` (`EXPECTED.md` was committed before the
 first dispatch; it lists every change to the check). Raw results: `assets/VNET-004/final/`.
+In the kept journals and kernel logs the line the kernel prints for WireGuard's author at boot is replaced
+(it holds a name and an address).
 
 | Run | Part | URL |
 |---|---|---|
