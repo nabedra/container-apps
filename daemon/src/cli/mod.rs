@@ -109,6 +109,9 @@ const RESTART_WAIT: Duration = Duration::from_secs(15);
 /// `deadline`, and at once when no daemon is coming or the socket is not this user's to open.
 async fn daemon_back(deadline: std::time::Instant) -> bool {
     let mut stopped = false;
+    // Growing pauses: many waiting commands asking systemd at once would hold up the very start
+    // they wait for.
+    let mut pause = Duration::from_millis(100);
     loop {
         match tokio::net::UnixStream::connect(local_socket()).await {
             Ok(_) => return true,
@@ -124,7 +127,8 @@ async fn daemon_back(deadline: std::time::Instant) -> bool {
             return false;
         }
         stopped = !coming;
-        tokio::time::sleep(Duration::from_millis(100)).await;
+        tokio::time::sleep(pause).await;
+        pause = (pause * 2).min(Duration::from_secs(1));
     }
 }
 
