@@ -46,7 +46,8 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+ROOT = os.path.abspath(os.path.join(HERE, *[".."] * 7))  # this copy lives under docs/testing/1.2.5
+LIVE = os.path.join(ROOT, "scripts", "live")
 SUBNET = os.environ.get("LIVE_SUBNET_PREFIX", "172.31.246")
 PREFIX = os.environ.get("LIVE_PREFIX", "nca-vzero")
 IPS = {"m1": f"{SUBNET}.11", "m2": f"{SUBNET}.12", "m3": f"{SUBNET}.13"}
@@ -55,7 +56,7 @@ DOMAIN = "vzero.test"
 IMAGE = os.environ.get("VZERO_IMAGE", "python:3.11-alpine")
 COOLDOWN = "30s"
 PROBE = "vzero-probe-7f3a"
-with open(os.path.join(HERE, "vzero_server.py")) as _f:
+with open(os.path.join(LIVE, "vzero_server.py")) as _f:
     SERVER_CODE = _f.read()
 
 
@@ -845,6 +846,9 @@ def collect(out, cl, outdir, burst_window=None):
                 f.write(out.redact(so))
             rc, so, _ = cl.mx(m, "docker", "ps", "-a", "--format", "{{.Names}} {{.Image}} {{.Status}}")
             names = [l.split()[0] for l in so.splitlines() if l.strip()]
+            rc, fwd, _ = cl.mx(m, "iptables", "-S", "FORWARD")
+            with open(os.path.join(outdir, f"forward-at-end-{m}.txt"), "w") as f:
+                f.write(fwd)
             with open(os.path.join(outdir, f"containers-{m}.txt"), "w") as f:
                 f.write(so)
             if m in INGRESS:

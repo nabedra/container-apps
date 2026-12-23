@@ -12,7 +12,8 @@
 set -uo pipefail
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-ROOT=$(cd "$HERE/../.." && pwd)
+ROOT=$(cd "$HERE/../../../../../../.." && pwd) # this copy lives under docs/testing/1.2.5
+HERE=$ROOT/scripts/live                        # lib.sh takes lj.py and the machine Dockerfile from HERE
 ACTION=${1:?up|down}
 if [ "$ACTION" = up ]; then
 	NCA_BIN=${2:?path of the nca binary}
@@ -62,6 +63,12 @@ up() {
 	start_machines || return 1
 	prepare_machines || return 1
 	rm -f "$WORK/images.tar"
+	# 1.2.5 gives a pod its network itself: the machines start as a Docker host does, FORWARD on DROP.
+	for m in "${MACHINES[@]}"; do
+		log "FORWARD on $m before: $(mx "$m" iptables -S FORWARD </dev/null | head -n 1)"
+		mx "$m" iptables -P FORWARD DROP </dev/null || return 1
+		log "FORWARD on $m set: $(mx "$m" iptables -S FORWARD </dev/null | head -n 1)"
+	done
 	out=$(MX_TIMEOUT=180 nca_on m1 setup --name vzero --advertise "$(ip_of m1):7400") || { echo "nca setup failed" >&2; return 1; }
 	key=$(printf '%s' "$out" | python3 "$HERE/lj.py" get api_key) || { echo "no api_key in the setup output" >&2; return 1; }
 	(umask 077 && printf '%s\n' "$key" >"$WORK/api_key") || return 1
