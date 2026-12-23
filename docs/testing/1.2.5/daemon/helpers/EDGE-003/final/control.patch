@@ -1,0 +1,108 @@
+diff --git a/daemon/src/api/v2/local.rs b/daemon/src/api/v2/local.rs
+index f966d09b..e9d109d6 100644
+--- a/daemon/src/api/v2/local.rs
++++ b/daemon/src/api/v2/local.rs
+@@ -147,7 +147,7 @@ pub(crate) fn join_refused(cluster: &str) -> Error {
+ 
+ /// `POST /v3/local/init`.
+ pub async fn init(r: Req) -> ApiResult {
+-    if let Some(c) = &r.ctx.cluster {
++    if let Some(c) = r.ctx.cluster.as_ref().filter(|_| false) {
+         return Err(init_refused(&enrolled_cluster(c)).into());
+     }
+     let enrol = r
+@@ -168,7 +168,7 @@ pub async fn init(r: Req) -> ApiResult {
+ 
+ /// `POST /v3/local/join`.
+ pub async fn join(r: Req) -> ApiResult {
+-    if let Some(c) = &r.ctx.cluster {
++    if let Some(c) = r.ctx.cluster.as_ref().filter(|_| false) {
+         return Err(join_refused(&enrolled_cluster(c)).into());
+     }
+     let enrol = r
+diff --git a/daemon/src/cli/setup.rs b/daemon/src/cli/setup.rs
+index 69210a6e..84ccbe31 100644
+--- a/daemon/src/cli/setup.rs
++++ b/daemon/src/cli/setup.rs
+@@ -348,12 +348,14 @@ pub async fn setup(g: &Global, token: Option<String>, a: SetupArgs) -> Result<()
+         });
+         return Ok(());
+     }
+-    found.refuse(init_refused).map_err(|mut why| {
+-        if token.is_some() {
+-            why.message.push_str(&format!("; to link it, run {FINISH}"));
+-        }
+-        why
+-    })?;
++    if false {
++        found.refuse(init_refused).map_err(|mut why| {
++            if token.is_some() {
++                why.message.push_str(&format!("; to link it, run {FINISH}"));
++            }
++            why
++        })?;
++    }
+     create(g, &found, a, token).await
+ }
+ 
+@@ -753,7 +755,9 @@ pub async fn join(g: &Global, a: JoinArgs) -> Result<()> {
+         "admin_sans": admin_sans(&a.admin_san)?,
+     });
+     let found = Found::look().await?;
+-    found.refuse(join_refused)?;
++    if false {
++        found.refuse(join_refused)?;
++    }
+     // Text that is no join token is refused before anything is installed for it.
+     crate::auth::JoinToken::decode(&token)?;
+     let mut stop = Interrupt::listen()?;
+diff --git a/daemon/src/cluster/mod.rs b/daemon/src/cluster/mod.rs
+index b6beefe9..a00f174a 100644
+--- a/daemon/src/cluster/mod.rs
++++ b/daemon/src/cluster/mod.rs
+@@ -522,7 +522,7 @@ async fn commit(raft: &crate::raft::RaftHandle, command: Command) -> Result<Outc
+ /// A restore keeps the cluster ID and vault data, with fresh admission and overlay trust.
+ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
+     let local = &node.local;
+-    if get_str(local, keys::MACHINE_ID)?.is_some() {
++    if false && get_str(local, keys::MACHINE_ID)?.is_some() {
+         let cluster = get_str(local, keys::CLUSTER_ID)?.unwrap_or_else(|| "unknown".into());
+         return Err(Error::conflict(format!(
+             "this machine is already enrolled in cluster {cluster}"
+@@ -942,7 +942,7 @@ impl std::fmt::Debug for JoinResponse {
+ /// peer call with the machine certificate marks it joined (`SetMachineState { joined }`).
+ pub async fn join(node: &crate::Node, opts: JoinOptions) -> Result<MachineId> {
+     let local = &node.local;
+-    if let Some(id) = get_str(local, keys::MACHINE_ID)? {
++    if let Some(id) = get_str(local, keys::MACHINE_ID)?.filter(|_| false) {
+         return id.parse();
+     }
+     let own_admin_sans = auth::admin_cert::normalize_sans(&opts.admin_sans)?;
+diff --git a/daemon/src/lib.rs b/daemon/src/lib.rs
+index 39992203..40cd6596 100644
+--- a/daemon/src/lib.rs
++++ b/daemon/src/lib.rs
+@@ -1060,6 +1060,14 @@ impl Node {
+             shutdown_rx.clone(),
+         )));
+ 
++        let again: Arc<dyn api::Enrol> = Arc::new(NodeEnrol {
++            cfg: cfg.clone(),
++            local: local.clone(),
++            lifecycle: lifecycle_tx.clone(),
++            busy: tokio::sync::Mutex::new(()),
++            rt: mctx.runtime.clone(),
++            net: mctx.net.clone(),
++        });
+         let ctx = api::ApiContext {
+             cfg: cfg.clone(),
+             local: local.clone(),
+@@ -1067,7 +1075,7 @@ impl Node {
+             machine: Some(mctx),
+             contact,
+             metrics,
+-            enrol: None,
++            enrol: Some(again),
+         };
+         let _ = api_slot.set(api::in_process(ctx.clone()));
+         tasks.extend(api::serve(ctx, shutdown_rx).await?);

@@ -1,0 +1,911 @@
+{
+ "m1": {
+  "containers": {
+   "8cc882fe1aaa1601918e7ee605aa71c840a73669011a9194a0c405d932576f74": [
+    "/nca-caddy-dns",
+    "true",
+    "2026-12-23T11:55:09.408796974Z"
+   ],
+   "ca231bafcd6b1a3e82bc535b643d3d11972a250c46a122471a785583c1016a1b": [
+    "/nca-edge003-a-app-main-0-g1",
+    "true",
+    "2026-12-23T11:57:16.078883073Z"
+   ],
+   "ef3a21c5dcee59f45b5ead5cf3ac8a21a05e2e05713e96954fcd79eef8ddc8ec": [
+    "/nca-caddy",
+    "true",
+    "2026-12-23T11:55:09.92777693Z"
+   ]
+  },
+  "daemon": {
+   "ActiveState": "active",
+   "LoadState": "loaded",
+   "MainPID": "1615",
+   "NRestarts": "0"
+  },
+  "docker_networks": [
+   "bridge",
+   "host",
+   "nca",
+   "none"
+  ],
+  "files": {
+   "/etc/nca/config.json": "50fc61b17f9054f5c8538321a6d764def201fdcfa5c3e12c6a021629b12f046f",
+   "/var/lib/nca/overlay.key": "2c1030831e9718d90977204c3a4ebd00b5d68f62e9113454f33bdcf5e1569045",
+   "/var/lib/nca/tls/ca.pem": "b8462c3c864e106f57c2895f8b052d71a638eb20e4efe95d071bda45ec85677d"
+  },
+  "identity": {
+   "admin_sans": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "advertise": "d67e2780636b73a9ca75615a100a85e9f6374dd9541843847f596759a40939f4",
+   "block": "71f96339b0ec4eb3cdae2cb2272898067e8a2b9b1c4818fc5ca55675e63daaf8",
+   "ca.key": "67474100358eef2174783937d5e7cf801c6c81a76ca6b53304386093deaabd33",
+   "ca.pem": "b8462c3c864e106f57c2895f8b052d71a638eb20e4efe95d071bda45ec85677d",
+   "cert.pem": "d3e2ccefc1596cadf10c9bd280279b06315935ef72965f58a91afc4530dff7df",
+   "cluster_id": "bcb2e827637bd697aa293116b644f0684065c14c99601f26d76973d5c36d487a",
+   "data_format": "ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d",
+   "data_key": "66b24ac1a5a14682a92ceaf7cab90c7bf2971448bc1a1b7526aa39e282290e55",
+   "facts": "b0d91e9e11d8e495e969d7e1ded155170c4aef22bf5ccbc3a0a2774365ebd743",
+   "install_id": "a63c9dd81f290a5b85677d28a2fad533a018aa5ccd77181c312d4ad7c9530713",
+   "key.pem": "92c8fa57e664f9ab5df0336d5e64ee217ecece1b00582f038888f77cd8ce2a11",
+   "last_leader": "dfe0703edf4780b20770fba8ccf9a6f11044cd235a099c97e32a04db1524c687",
+   "machine_id": "665e994827f6b03167e80c1513eb356e0d4f013f2e03a3b345e1e5e3c24dfca6",
+   "reserve": "56f69187f745f9c5cd27391a5c8769991ef8082f32f7d45e675defc598d6f761",
+   "view_pod_cidr": "6d8f03e9525af7169d216bf1a995590b015db9dbff05a882110f5c7574285850",
+   "voters": "bc7916efe4582562aab1998ce75dc838626a69d2732832a47d82a7ced27b9bb4",
+   "worker_authorization_lease": "6733d1b3bea00079d8d326a3f726230e0d7ae029f5eb7ac4565ab5667dc900b7",
+   "worker_authorization_roster": "7c776b00236aba3d359c337b1d74efcc5bdd3328114a3ffda49471aaa0d7cadc",
+   "worker_ca.key": "7bf9651ebcadc04a1868134c9bb252bb82c458aa88e3a76526bc8432eeaa6a8e",
+   "worker_ca.pem": "e06711486fa3a35e4caa7447801cb4d3eed76c8e08af7e9b1e36d6cfeb5ad567",
+   "worker_secret_cache_key": "54563a064e6d42c1719a17968ba6ee3fa18b004f2c855cf64acb4fe1ae9f749e"
+  },
+  "listeners": [
+   "tcp 0.0.0.0:7400",
+   "tcp 100.64.0.1:53",
+   "tcp 127.0.0.1:2054",
+   "udp 0.0.0.0:7400",
+   "udp 100.64.0.1:53"
+  ],
+  "machines": [
+   [
+    "0000000000000001",
+    "172.31.165.11:7400",
+    "controller",
+    "active"
+   ],
+   [
+    "0000000000000002",
+    "172.31.165.12:7400",
+    "controller",
+    "active"
+   ],
+   [
+    "0000000000000003",
+    "172.31.165.13:7400",
+    "controller",
+    "active"
+   ],
+   [
+    "0000000000000004",
+    "172.31.165.14:7400",
+    "worker",
+    "active"
+   ]
+  ],
+  "nca_processes": [
+   "1615 nca             /usr/local/bin/nca daemon"
+  ],
+  "raft": {
+   "entries": 79,
+   "first": 0,
+   "last_now": 82,
+   "sha256": "8c26f4a6f9856476da437356be4cb569aa07904e01da47f4f79e189d04026fb0",
+   "upto": 78
+  },
+  "root_files": {
+   "/root/.bashrc": "3dee894213fc1183318d254b1b3fcb21f41e7fc879ba81d39252f7996b67f980",
+   "/root/.config/nca/contexts.json": "2241e2002908229f2cb7d04f7a5a713514fdb2e5d557a4c416641be7295bba35",
+   "/root/.profile": "996f60727f48cbe1496fa20bffd5a434a190407db2cafc2c1bfdf54d3bfc0372"
+  },
+  "status": {
+   "cluster_id": "5a9fb1d1-be75-40d2-8497-28572f63f57d",
+   "cluster_name": "edge003-a",
+   "initialised": true,
+   "machine": "0000000000000001",
+   "machine_count": 4,
+   "role": "voter",
+   "voter_ids": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000003"
+   ]
+  },
+  "tokens": [
+   [
+    "01e619911bb8",
+    "join-as-controller",
+    0,
+    1798027808644
+   ],
+   [
+    "24a96297c2ec",
+    "join-as-controller",
+    0,
+    1798027830364
+   ],
+   [
+    "410078ad67d4",
+    "join-as-controller",
+    1,
+    1798034259186
+   ],
+   [
+    "5dadd023970a",
+    "join-as-worker",
+    0,
+    1798027838661
+   ],
+   [
+    "eb12742904c8",
+    "join-as-worker",
+    1,
+    1798034259315
+   ],
+   [
+    "f056369a3baf",
+    "admin",
+    null,
+    null
+   ]
+  ],
+  "tree": [
+   "---",
+   "ca.pem",
+   "caddy",
+   "local.db",
+   "local.db-shm",
+   "local.db-wal",
+   "overlay.key",
+   "raft.db",
+   "raft.db-shm",
+   "raft.db-wal",
+   "runtime",
+   "state.db",
+   "state.db-shm",
+   "state.db-wal",
+   "tls",
+   "usage.db",
+   "usage.db-shm",
+   "usage.db-wal"
+  ],
+  "units": [
+   "/etc/systemd/system/nca.service 1798026896 7b5c195eec0a93e709b96d998cbb8df1d1dc17ea5fc1b322e6b4e304091fd7f3"
+  ]
+ },
+ "m2": {
+  "containers": {
+   "2bf41eed55ae79b28bc9bf9058da1787916eca5c55ac15749b9f304b5b5365c6": [
+    "/nca-edge003-a-app-main-1-g1",
+    "true",
+    "2026-12-23T11:57:16.078204217Z"
+   ]
+  },
+  "daemon": {
+   "ActiveState": "active",
+   "LoadState": "loaded",
+   "MainPID": "1614",
+   "NRestarts": "0"
+  },
+  "docker_networks": [
+   "bridge",
+   "host",
+   "nca",
+   "none"
+  ],
+  "files": {
+   "/etc/nca/config.json": "50fc61b17f9054f5c8538321a6d764def201fdcfa5c3e12c6a021629b12f046f",
+   "/var/lib/nca/overlay.key": "68b7ac36b1eca0aef406f1fed92e6ba967baf7a0b56f54b2a5aee4d81247f504",
+   "/var/lib/nca/tls/ca.pem": "b8462c3c864e106f57c2895f8b052d71a638eb20e4efe95d071bda45ec85677d"
+  },
+  "identity": {
+   "admin_sans": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "advertise": "1cd9f83547f2edaa11ed16ffa0ef8dc69ebe35684a31564ff4dbd44503dbdc74",
+   "block": "2f3f9d415ceae90c11150cccaf409d3b484870efc74beb4622d6c961a680ef35",
+   "ca.key": "67474100358eef2174783937d5e7cf801c6c81a76ca6b53304386093deaabd33",
+   "ca.pem": "b8462c3c864e106f57c2895f8b052d71a638eb20e4efe95d071bda45ec85677d",
+   "cert.pem": "21ed02f514e919887b969ccec18bf12c07e4e0ebc0ca4a2f93dc78179cced089",
+   "cluster_id": "bcb2e827637bd697aa293116b644f0684065c14c99601f26d76973d5c36d487a",
+   "data_format": "ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d",
+   "data_key": "66b24ac1a5a14682a92ceaf7cab90c7bf2971448bc1a1b7526aa39e282290e55",
+   "facts": "b0d91e9e11d8e495e969d7e1ded155170c4aef22bf5ccbc3a0a2774365ebd743",
+   "install_id": "03ea53a10a94224af8f49da8385de368f9098f7335527a60b34231e9125e5e4b",
+   "key.pem": "123d6901672eaeb84b4a2eeda99373a75a689b14b9acfefdff897f219e3640a6",
+   "last_leader": "dfe0703edf4780b20770fba8ccf9a6f11044cd235a099c97e32a04db1524c687",
+   "machine_id": "000f6f4ade1994bef54e26f1e2086872e8e49e1fc61d6a67cdf9b53f8cf9fb34",
+   "reserve": "56f69187f745f9c5cd27391a5c8769991ef8082f32f7d45e675defc598d6f761",
+   "view_pod_cidr": "6d8f03e9525af7169d216bf1a995590b015db9dbff05a882110f5c7574285850",
+   "voters": "bc7916efe4582562aab1998ce75dc838626a69d2732832a47d82a7ced27b9bb4",
+   "worker_authorization_lease": "057a22c4cf54c318d99ba5b44b7e2787e8e3ed66ff9b6d22ebeb4d7f7c105b07",
+   "worker_authorization_roster": "7c776b00236aba3d359c337b1d74efcc5bdd3328114a3ffda49471aaa0d7cadc",
+   "worker_ca.key": "7bf9651ebcadc04a1868134c9bb252bb82c458aa88e3a76526bc8432eeaa6a8e",
+   "worker_ca.pem": "e06711486fa3a35e4caa7447801cb4d3eed76c8e08af7e9b1e36d6cfeb5ad567",
+   "worker_secret_cache_key": "fb3865bb30eb88da2138e2c775dbb067b4d8eceab5e6e4fa32f208493a7872ea"
+  },
+  "listeners": [
+   "tcp 0.0.0.0:7400",
+   "tcp 100.64.1.1:53",
+   "udp 0.0.0.0:7400",
+   "udp 100.64.1.1:53"
+  ],
+  "machines": [
+   [
+    "0000000000000001",
+    "172.31.165.11:7400",
+    "controller",
+    "active"
+   ],
+   [
+    "0000000000000002",
+    "172.31.165.12:7400",
+    "controller",
+    "active"
+   ],
+   [
+    "0000000000000003",
+    "172.31.165.13:7400",
+    "controller",
+    "active"
+   ],
+   [
+    "0000000000000004",
+    "172.31.165.14:7400",
+    "worker",
+    "active"
+   ]
+  ],
+  "nca_processes": [
+   "1614 nca             /usr/local/bin/nca daemon"
+  ],
+  "raft": {
+   "entries": 79,
+   "first": 0,
+   "last_now": 82,
+   "sha256": "8c26f4a6f9856476da437356be4cb569aa07904e01da47f4f79e189d04026fb0",
+   "upto": 78
+  },
+  "root_files": {
+   "/root/.bashrc": "3dee894213fc1183318d254b1b3fcb21f41e7fc879ba81d39252f7996b67f980",
+   "/root/.profile": "996f60727f48cbe1496fa20bffd5a434a190407db2cafc2c1bfdf54d3bfc0372"
+  },
+  "status": {
+   "cluster_id": "5a9fb1d1-be75-40d2-8497-28572f63f57d",
+   "cluster_name": "edge003-a",
+   "initialised": true,
+   "machine": "0000000000000002",
+   "machine_count": 4,
+   "role": "voter",
+   "voter_ids": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000003"
+   ]
+  },
+  "tokens": [
+   [
+    "01e619911bb8",
+    "join-as-controller",
+    0,
+    1798027808644
+   ],
+   [
+    "24a96297c2ec",
+    "join-as-controller",
+    0,
+    1798027830364
+   ],
+   [
+    "410078ad67d4",
+    "join-as-controller",
+    1,
+    1798034259186
+   ],
+   [
+    "5dadd023970a",
+    "join-as-worker",
+    0,
+    1798027838661
+   ],
+   [
+    "eb12742904c8",
+    "join-as-worker",
+    1,
+    1798034259315
+   ],
+   [
+    "f056369a3baf",
+    "admin",
+    null,
+    null
+   ]
+  ],
+  "tree": [
+   "---",
+   "ca.pem",
+   "local.db",
+   "local.db-shm",
+   "local.db-wal",
+   "overlay.key",
+   "raft.db",
+   "raft.db-shm",
+   "raft.db-wal",
+   "runtime",
+   "state.db",
+   "state.db-shm",
+   "state.db-wal",
+   "tls",
+   "usage.db",
+   "usage.db-shm",
+   "usage.db-wal"
+  ],
+  "units": [
+   "/etc/systemd/system/nca.service 1798026909 7b5c195eec0a93e709b96d998cbb8df1d1dc17ea5fc1b322e6b4e304091fd7f3"
+  ]
+ },
+ "m3": {
+  "containers": {
+   "9bac9a9b7145073795041607330d65582a64b3af4df6b6ad8efce05283779239": [
+    "/nca-edge003-a-app-main-2-g1",
+    "true",
+    "2026-12-23T11:57:16.085283937Z"
+   ]
+  },
+  "daemon": {
+   "ActiveState": "active",
+   "LoadState": "loaded",
+   "MainPID": "1625",
+   "NRestarts": "0"
+  },
+  "docker_networks": [
+   "bridge",
+   "host",
+   "nca",
+   "none"
+  ],
+  "files": {
+   "/etc/nca/config.json": "50fc61b17f9054f5c8538321a6d764def201fdcfa5c3e12c6a021629b12f046f",
+   "/var/lib/nca/overlay.key": "943f9fdb0767d2042bf8acded1f0d584d0a17657932fed9bd9401437f7307471",
+   "/var/lib/nca/tls/ca.pem": "b8462c3c864e106f57c2895f8b052d71a638eb20e4efe95d071bda45ec85677d"
+  },
+  "identity": {
+   "admin_sans": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "advertise": "b4e3355104e366961c838e19f4cebe8019e1e6128fa72868e1e6552ce331f606",
+   "block": "d876ce57d1a38cb8db48beec62bb6d7c62fed90779d8a03555a44718ed28bccd",
+   "ca.key": "67474100358eef2174783937d5e7cf801c6c81a76ca6b53304386093deaabd33",
+   "ca.pem": "b8462c3c864e106f57c2895f8b052d71a638eb20e4efe95d071bda45ec85677d",
+   "cert.pem": "6c80a8be216a60029623382af12913ede40413371d893aed0c023682fe220d08",
+   "cluster_id": "bcb2e827637bd697aa293116b644f0684065c14c99601f26d76973d5c36d487a",
+   "data_format": "ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d",
+   "data_key": "66b24ac1a5a14682a92ceaf7cab90c7bf2971448bc1a1b7526aa39e282290e55",
+   "facts": "b0d91e9e11d8e495e969d7e1ded155170c4aef22bf5ccbc3a0a2774365ebd743",
+   "install_id": "0a1c4164dd318d20590beea45717190ffb3b35a26f4976830dcd175e4ab7f1ba",
+   "key.pem": "6a78dc2ff7c7eb91325031dd03e8818f93b05d4441b4a4ff868d2db2332f6114",
+   "last_leader": "dfe0703edf4780b20770fba8ccf9a6f11044cd235a099c97e32a04db1524c687",
+   "machine_id": "36d43aa2828774bdaf9bf770712d0689b0d24fc6278a95eab7208d8b1daf46d6",
+   "reserve": "56f69187f745f9c5cd27391a5c8769991ef8082f32f7d45e675defc598d6f761",
+   "view_pod_cidr": "6d8f03e9525af7169d216bf1a995590b015db9dbff05a882110f5c7574285850",
+   "voters": "bc7916efe4582562aab1998ce75dc838626a69d2732832a47d82a7ced27b9bb4",
+   "worker_authorization_lease": "1879418128f535caf19b520ff4e6533a074a4b469d46a76a2ff72834e4dd754b",
+   "worker_authorization_roster": "7c776b00236aba3d359c337b1d74efcc5bdd3328114a3ffda49471aaa0d7cadc",
+   "worker_ca.key": "7bf9651ebcadc04a1868134c9bb252bb82c458aa88e3a76526bc8432eeaa6a8e",
+   "worker_ca.pem": "e06711486fa3a35e4caa7447801cb4d3eed76c8e08af7e9b1e36d6cfeb5ad567",
+   "worker_secret_cache_key": "8cb26aa936218588b66a72c29e86d1f7c30689509a77df5ba9187de1f726d093"
+  },
+  "listeners": [
+   "tcp 0.0.0.0:7400",
+   "tcp 100.64.2.1:53",
+   "udp 0.0.0.0:7400",
+   "udp 100.64.2.1:53"
+  ],
+  "machines": [
+   [
+    "0000000000000001",
+    "172.31.165.11:7400",
+    "controller",
+    "active"
+   ],
+   [
+    "0000000000000002",
+    "172.31.165.12:7400",
+    "controller",
+    "active"
+   ],
+   [
+    "0000000000000003",
+    "172.31.165.13:7400",
+    "controller",
+    "active"
+   ],
+   [
+    "0000000000000004",
+    "172.31.165.14:7400",
+    "worker",
+    "active"
+   ]
+  ],
+  "nca_processes": [
+   "1625 nca             /usr/local/bin/nca daemon"
+  ],
+  "raft": {
+   "entries": 79,
+   "first": 0,
+   "last_now": 83,
+   "sha256": "8c26f4a6f9856476da437356be4cb569aa07904e01da47f4f79e189d04026fb0",
+   "upto": 78
+  },
+  "root_files": {
+   "/root/.bashrc": "3dee894213fc1183318d254b1b3fcb21f41e7fc879ba81d39252f7996b67f980",
+   "/root/.profile": "996f60727f48cbe1496fa20bffd5a434a190407db2cafc2c1bfdf54d3bfc0372"
+  },
+  "status": {
+   "cluster_id": "5a9fb1d1-be75-40d2-8497-28572f63f57d",
+   "cluster_name": "edge003-a",
+   "initialised": true,
+   "machine": "0000000000000003",
+   "machine_count": 4,
+   "role": "voter",
+   "voter_ids": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000003"
+   ]
+  },
+  "tokens": [
+   [
+    "01e619911bb8",
+    "join-as-controller",
+    0,
+    1798027808644
+   ],
+   [
+    "24a96297c2ec",
+    "join-as-controller",
+    0,
+    1798027830364
+   ],
+   [
+    "410078ad67d4",
+    "join-as-controller",
+    1,
+    1798034259186
+   ],
+   [
+    "5dadd023970a",
+    "join-as-worker",
+    0,
+    1798027838661
+   ],
+   [
+    "eb12742904c8",
+    "join-as-worker",
+    1,
+    1798034259315
+   ],
+   [
+    "f056369a3baf",
+    "admin",
+    null,
+    null
+   ]
+  ],
+  "tree": [
+   "---",
+   "ca.pem",
+   "local.db",
+   "local.db-shm",
+   "local.db-wal",
+   "overlay.key",
+   "raft.db",
+   "raft.db-shm",
+   "raft.db-wal",
+   "runtime",
+   "state.db",
+   "state.db-shm",
+   "state.db-wal",
+   "tls",
+   "usage.db",
+   "usage.db-shm",
+   "usage.db-wal"
+  ],
+  "units": [
+   "/etc/systemd/system/nca.service 1798026930 7b5c195eec0a93e709b96d998cbb8df1d1dc17ea5fc1b322e6b4e304091fd7f3"
+  ]
+ },
+ "m4": {
+  "containers": {
+   "271536dbd8657c4b39d2e438653cc48c03c3952591e1f624a6943d09027dfc9a": [
+    "/nca-caddy",
+    "true",
+    "2026-12-23T11:55:46.982167907Z"
+   ],
+   "91686460e4cbc50084f6e2ce88a4eb3ab9673885f0fdebc2292646574bb229f3": [
+    "/nca-caddy-dns",
+    "true",
+    "2026-12-23T11:55:46.317894447Z"
+   ],
+   "efac95d3acc51ca928eb244cb65c30b94505fd7f7ef05c2924486744a1f41912": [
+    "/nca-edge003-a-app-main-3-g1",
+    "true",
+    "2026-12-23T11:57:16.078366281Z"
+   ]
+  },
+  "daemon": {
+   "ActiveState": "active",
+   "LoadState": "loaded",
+   "MainPID": "1628",
+   "NRestarts": "0"
+  },
+  "docker_networks": [
+   "bridge",
+   "host",
+   "nca",
+   "none"
+  ],
+  "files": {
+   "/etc/nca/config.json": "50fc61b17f9054f5c8538321a6d764def201fdcfa5c3e12c6a021629b12f046f",
+   "/var/lib/nca/overlay.key": "e5a44a43270a3ee559c1a03eb984293b2fc093b84827dce37079ca97d57b9a3b",
+   "/var/lib/nca/tls/ca.pem": "b8462c3c864e106f57c2895f8b052d71a638eb20e4efe95d071bda45ec85677d"
+  },
+  "identity": {
+   "admin_sans": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "advertise": "af4f2552a84d89ef103acd763d075e680aa29ae83427d13f8e4ea6639024dc11",
+   "block": "d3eabfb01c96db6082ce662e9bfb20434d6d158006d5cbe78c64317c321480af",
+   "ca.pem": "b8462c3c864e106f57c2895f8b052d71a638eb20e4efe95d071bda45ec85677d",
+   "cert.pem": "f8cfb9b760cccd6477d10cca10c87481a473a23dca3a5bbae4f4af3a4a26d2a9",
+   "cluster_id": "bcb2e827637bd697aa293116b644f0684065c14c99601f26d76973d5c36d487a",
+   "data_format": "ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d",
+   "facts": "b0d91e9e11d8e495e969d7e1ded155170c4aef22bf5ccbc3a0a2774365ebd743",
+   "install_id": "46041b8bcdbf8932480e9a06f39fd82860d72dddb85d2d48be6aef639797b310",
+   "key.pem": "1cc552d0ca29628d58b2fb7365e7014bc9f4df8aa1d3a2671e9425f07c02c814",
+   "last_leader": "dfe0703edf4780b20770fba8ccf9a6f11044cd235a099c97e32a04db1524c687",
+   "machine_id": "d0cd7f344dd11f0ad7602431b5bde4570bda5c515d503374547903dd37300c0a",
+   "reserve": "56f69187f745f9c5cd27391a5c8769991ef8082f32f7d45e675defc598d6f761",
+   "view_pod_cidr": "6d8f03e9525af7169d216bf1a995590b015db9dbff05a882110f5c7574285850",
+   "voters": "bc7916efe4582562aab1998ce75dc838626a69d2732832a47d82a7ced27b9bb4",
+   "worker_authorization_lease": "487cd0daf349c75bfc88d22124b29bfce63b976d554a9720d9effb3094fda822",
+   "worker_authorization_roster": "7c776b00236aba3d359c337b1d74efcc5bdd3328114a3ffda49471aaa0d7cadc",
+   "worker_ca.pem": "e06711486fa3a35e4caa7447801cb4d3eed76c8e08af7e9b1e36d6cfeb5ad567",
+   "worker_secret_cache_key": "ecdab142b3e083c030d8df751bcf641372d2067051d22ae254858d65ca0eddfb"
+  },
+  "listeners": [
+   "tcp 0.0.0.0:7400",
+   "tcp 100.64.3.1:53",
+   "tcp 127.0.0.1:2054",
+   "udp 0.0.0.0:7400",
+   "udp 100.64.3.1:53"
+  ],
+  "machines": "unavailable on this machine",
+  "nca_processes": [
+   "1628 nca             /usr/local/bin/nca daemon"
+  ],
+  "raft": {
+   "entries": 0,
+   "first": null,
+   "last_now": null,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "upto": null
+  },
+  "root_files": {
+   "/root/.bashrc": "3dee894213fc1183318d254b1b3fcb21f41e7fc879ba81d39252f7996b67f980",
+   "/root/.profile": "996f60727f48cbe1496fa20bffd5a434a190407db2cafc2c1bfdf54d3bfc0372"
+  },
+  "status": {
+   "cluster_id": "5a9fb1d1-be75-40d2-8497-28572f63f57d",
+   "cluster_name": null,
+   "initialised": true,
+   "machine": "0000000000000004",
+   "machine_count": null,
+   "role": "member",
+   "voter_ids": null
+  },
+  "tokens": "unavailable on this machine",
+  "tree": [
+   "---",
+   "ca.pem",
+   "caddy",
+   "local.db",
+   "local.db-shm",
+   "local.db-wal",
+   "overlay.key",
+   "raft.db",
+   "raft.db-shm",
+   "raft.db-wal",
+   "runtime",
+   "state.db",
+   "state.db-shm",
+   "state.db-wal",
+   "tls",
+   "usage.db",
+   "usage.db-shm",
+   "usage.db-wal"
+  ],
+  "units": [
+   "/etc/systemd/system/nca.service 1798026939 7b5c195eec0a93e709b96d998cbb8df1d1dc17ea5fc1b322e6b4e304091fd7f3"
+  ]
+ },
+ "m5": {
+  "containers": {
+   "4acd99d9ce81c71255dc4813b5c515a0ad5be14fdaeea7b63314c8f11f44a264": [
+    "/nca-caddy",
+    "true",
+    "2026-12-23T11:57:16.078204187Z"
+   ],
+   "57fdc485e4a418c0f46609748e17dd59427de2e88d1e2df607e5e6c043af5776": [
+    "/nca-caddy-dns",
+    "true",
+    "2026-12-23T11:57:15.241033535Z"
+   ],
+   "b3b49bfbccdf33f7664df547c188650b1bc88ea2ba818a6256512391601799f9": [
+    "/nca-edge003-b-app-main-0-g1",
+    "true",
+    "2026-12-23T11:57:16.583653139Z"
+   ]
+  },
+  "daemon": {
+   "ActiveState": "active",
+   "LoadState": "loaded",
+   "MainPID": "1623",
+   "NRestarts": "0"
+  },
+  "docker_networks": [
+   "bridge",
+   "host",
+   "nca",
+   "none"
+  ],
+  "files": {
+   "/etc/nca/config.json": "50fc61b17f9054f5c8538321a6d764def201fdcfa5c3e12c6a021629b12f046f",
+   "/var/lib/nca/overlay.key": "22d89893a00a01ec89f18a796a6edef9df6b755d0fff9fa29cc306a462396a0b",
+   "/var/lib/nca/tls/ca.pem": "d313cb5ef959f267a035d177f6a2639e6cdf83a3fb426d580c85cedbb303ca6f"
+  },
+  "identity": {
+   "admin_sans": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "advertise": "f72870cefdfca3023f1b2d38ef4490cf4575650db9d6e4ee9de400bc0df99a3e",
+   "block": "71f96339b0ec4eb3cdae2cb2272898067e8a2b9b1c4818fc5ca55675e63daaf8",
+   "ca.key": "f5dc9902affd4c993c7a968249823e593f2da675bce9f4cf83fdeaef4b53f41e",
+   "ca.pem": "d313cb5ef959f267a035d177f6a2639e6cdf83a3fb426d580c85cedbb303ca6f",
+   "cert.pem": "d2678eeed2f8d7b9ffe8c637cad9c6aa5d3c7dd26de60e16ea6c13b37837de90",
+   "cluster_id": "26d5c8856119b51cb4f5502117ec90cda37be1326807a50dd6d06eab22bcd14c",
+   "data_format": "ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d",
+   "data_key": "6cb2a68d4585d14ecf35801973adb4921be760ab1aa40a07e9bdf78f30e1b898",
+   "facts": "b0d91e9e11d8e495e969d7e1ded155170c4aef22bf5ccbc3a0a2774365ebd743",
+   "install_id": "3da396f5cf5e35141e2714d64e1fe9a101f9986e25f378945992e08c4b45c839",
+   "key.pem": "44404be518f89744eeed1ee39a5d05949fc9e56b93ed56ed168927d3ec68f68d",
+   "last_leader": "8a1767de968988bd379776c2c420dd18344cb3991e440ebc5ad91b9f7b29cf8b",
+   "machine_id": "665e994827f6b03167e80c1513eb356e0d4f013f2e03a3b345e1e5e3c24dfca6",
+   "reserve": "56f69187f745f9c5cd27391a5c8769991ef8082f32f7d45e675defc598d6f761",
+   "view_pod_cidr": "6d8f03e9525af7169d216bf1a995590b015db9dbff05a882110f5c7574285850",
+   "voters": "c2aebaf86170c76a2f7a98ca103e8f4994ed3cbe08a5c81392015eca5fcd9c1a",
+   "worker_authorization_lease": "961080a1591ec2619d0760d4d5b30a2803f7e76bc907e697914bd93bb419dad5",
+   "worker_authorization_roster": "d5a742cff12954055be879b834da28913c56ab0350e37c90eedd6eb662a9126c",
+   "worker_ca.key": "7a33e62228655f39a2c3497456e666ea8daf842f7156536f0b7d191e7beef888",
+   "worker_ca.pem": "a4c8edb907f6399a94ad47b365c04f369cc08e8f26de605ee8eed0a86cc81afe",
+   "worker_secret_cache_key": "9f285290b726ce9fa1d9484a1e1465187706ac5963c1f365aa786ea0c7b5ca08"
+  },
+  "listeners": [
+   "tcp 0.0.0.0:7400",
+   "tcp 100.64.0.1:53",
+   "tcp 127.0.0.1:2054",
+   "udp 0.0.0.0:7400",
+   "udp 100.64.0.1:53"
+  ],
+  "machines": [
+   [
+    "0000000000000001",
+    "172.31.165.15:7400",
+    "controller",
+    "active"
+   ]
+  ],
+  "nca_processes": [
+   "1623 nca             /usr/local/bin/nca daemon"
+  ],
+  "raft": {
+   "entries": 37,
+   "first": 0,
+   "last_now": 39,
+   "sha256": "b552b09a7366d0cd73d3866e99f29e4a76bc02f6f945a9868d665cc3978ca073",
+   "upto": 36
+  },
+  "root_files": {
+   "/root/.bashrc": "3dee894213fc1183318d254b1b3fcb21f41e7fc879ba81d39252f7996b67f980",
+   "/root/.config/nca/contexts.json": "c6444f7aa11f56af5d468582c3518b32fc2a8cc080665276cd5cc97955122ca4",
+   "/root/.profile": "996f60727f48cbe1496fa20bffd5a434a190407db2cafc2c1bfdf54d3bfc0372"
+  },
+  "status": {
+   "cluster_id": "36a96be1-1640-4053-ae57-bd558ef01b9b",
+   "cluster_name": "edge003-b",
+   "initialised": true,
+   "machine": "0000000000000001",
+   "machine_count": 1,
+   "role": "voter",
+   "voter_ids": [
+    "0000000000000001"
+   ]
+  },
+  "tokens": [
+   [
+    "0fd9c054858e",
+    "admin",
+    null,
+    null
+   ],
+   [
+    "7fc525e8e215",
+    "join-as-controller",
+    1,
+    1798034259555
+   ],
+   [
+    "840121b41133",
+    "join-as-worker",
+    1,
+    1798034259677
+   ]
+  ],
+  "tree": [
+   "---",
+   "ca.pem",
+   "caddy",
+   "local.db",
+   "local.db-shm",
+   "local.db-wal",
+   "overlay.key",
+   "raft.db",
+   "raft.db-shm",
+   "raft.db-wal",
+   "runtime",
+   "state.db",
+   "state.db-shm",
+   "state.db-wal",
+   "tls",
+   "usage.db",
+   "usage.db-shm",
+   "usage.db-wal"
+  ],
+  "units": [
+   "/etc/systemd/system/nca.service 1798027032 7b5c195eec0a93e709b96d998cbb8df1d1dc17ea5fc1b322e6b4e304091fd7f3"
+  ]
+ },
+ "m6": {
+  "containers": {
+   "2604f1e96ac827616a6db921d5977975600b49b1486cf33c838b6b8e173510fc": [
+    "/nca-caddy",
+    "true",
+    "2026-12-23T11:57:20.732757622Z"
+   ],
+   "39f6f462992a43084e7da05b5a0aaa3cd0bb2ad3e020e00c106e08b4c9c071fd": [
+    "/nca-caddy-dns",
+    "true",
+    "2026-12-23T11:57:20.329441198Z"
+   ],
+   "fcc3001b04648dc5954d45b16afe33e29c7ca233edf409d9ba594c3e421b27d4": [
+    "/nca-edge003-b-app-main-0-g1",
+    "true",
+    "2026-12-23T11:57:20.322707497Z"
+   ]
+  },
+  "daemon": {
+   "ActiveState": "active",
+   "LoadState": "loaded",
+   "MainPID": "1611",
+   "NRestarts": "0"
+  },
+  "docker_networks": [
+   "bridge",
+   "host",
+   "nca",
+   "none"
+  ],
+  "files": {
+   "/etc/nca/config.json": "50fc61b17f9054f5c8538321a6d764def201fdcfa5c3e12c6a021629b12f046f",
+   "/var/lib/nca/overlay.key": "5144d0f03406d47390b695d26f7af555a284ef03d8f77c87e72898cab7d4b42e",
+   "/var/lib/nca/tls/ca.pem": "30ba72a857d1254e884c9e41988b07969416b15117b10308e9c2fa3bf787312f"
+  },
+  "identity": {
+   "admin_sans": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "advertise": "e9e509088ea0302ba85733187335ee7eea188982c1d09ee0a5856ebf5d1cce5b",
+   "block": "2f3f9d415ceae90c11150cccaf409d3b484870efc74beb4622d6c961a680ef35",
+   "ca.key": "35b80a48e34d770365bc5ad4e33f8c8e0e652525955f0e654d10ae7d9a3604d7",
+   "ca.pem": "30ba72a857d1254e884c9e41988b07969416b15117b10308e9c2fa3bf787312f",
+   "cert.pem": "fb88ce2f0addf00d8acf96c6437b34f55d7c7a6727562b67d1ec12b6e784c090",
+   "cluster_id": "26d5c8856119b51cb4f5502117ec90cda37be1326807a50dd6d06eab22bcd14c",
+   "data_format": "ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d",
+   "data_key": "6cb2a68d4585d14ecf35801973adb4921be760ab1aa40a07e9bdf78f30e1b898",
+   "facts": "b0d91e9e11d8e495e969d7e1ded155170c4aef22bf5ccbc3a0a2774365ebd743",
+   "install_id": "a8cce8a09539bc02a0164f29b4b648420b145733a729ff39457dee0c53ce434c",
+   "key.pem": "1bd184ee45d8c0d808d08df4dd2c6f56927f933f51902816ace134568d16fc62",
+   "last_leader": "4ee5851853233559e0287d4f937cc82c8f6b81c75c5c026532c6e5181910fb6d",
+   "machine_id": "000f6f4ade1994bef54e26f1e2086872e8e49e1fc61d6a67cdf9b53f8cf9fb34",
+   "reserve": "56f69187f745f9c5cd27391a5c8769991ef8082f32f7d45e675defc598d6f761",
+   "view_pod_cidr": "6d8f03e9525af7169d216bf1a995590b015db9dbff05a882110f5c7574285850",
+   "voters": "14ccfd0fa7a3ac67964175d656454cd2afc561e3ba0c5ea810ab2d9db4322df0",
+   "worker_authorization_lease": "ba5fff64ecf84e07ca884175a4b671f0e45bc4a50155d4ecd19036c9562cc2aa",
+   "worker_authorization_roster": "d80513db26ddfe48b96624f3fa329173f04fd73904ffea45861894600b1ebdd0",
+   "worker_ca.key": "f8b33f938148fb635a3b4df51f9a5008c572f6c7fcbf530dbbf6a1bf850283ed",
+   "worker_ca.pem": "b86a468274a770a0662936e20738c31527cbb3d9ee7f5dc83d14748d6998b380",
+   "worker_secret_cache_key": "452439dd41b1e690f745697a47d6cbfbb294f73d862a9b4510113d1828c13bbb"
+  },
+  "listeners": [
+   "tcp 0.0.0.0:7400",
+   "tcp 100.64.1.1:53",
+   "tcp 127.0.0.1:2054",
+   "udp 0.0.0.0:7400",
+   "udp 100.64.1.1:53"
+  ],
+  "machines": [
+   [
+    "0000000000000002",
+    "172.31.165.16:7400",
+    "controller",
+    "active"
+   ]
+  ],
+  "nca_processes": [
+   "1611 nca             /usr/local/bin/nca daemon"
+  ],
+  "raft": {
+   "entries": 14,
+   "first": 7,
+   "last_now": 23,
+   "sha256": "ad937421bb6ce4ea677d17bd314cdc418d88695cbda5d624ba664f675264e9b6",
+   "upto": 20
+  },
+  "root_files": {
+   "/root/.bashrc": "3dee894213fc1183318d254b1b3fcb21f41e7fc879ba81d39252f7996b67f980",
+   "/root/.config/nca/contexts.json": "53a0a819f6d588c6237130cb8170cdf8cb8f86eee5384714547d791229df7b14",
+   "/root/.profile": "996f60727f48cbe1496fa20bffd5a434a190407db2cafc2c1bfdf54d3bfc0372"
+  },
+  "status": {
+   "cluster_id": "36a96be1-1640-4053-ae57-bd558ef01b9b",
+   "cluster_name": "edge003-b",
+   "initialised": true,
+   "machine": "0000000000000002",
+   "machine_count": 1,
+   "role": "voter",
+   "voter_ids": [
+    "0000000000000002"
+   ]
+  },
+  "tokens": [
+   [
+    "66367860c9f9",
+    "admin",
+    null,
+    null
+   ]
+  ],
+  "tree": [
+   "---",
+   "ca.pem",
+   "caddy",
+   "local.db",
+   "local.db-shm",
+   "local.db-wal",
+   "overlay.key",
+   "raft.db",
+   "raft.db-shm",
+   "raft.db-wal",
+   "runtime",
+   "snapshot.db",
+   "state.db",
+   "state.db-shm",
+   "state.db-wal",
+   "tls",
+   "usage.db",
+   "usage.db-shm",
+   "usage.db-wal"
+  ],
+  "units": [
+   "/etc/systemd/system/nca.service 1798027038 7b5c195eec0a93e709b96d998cbb8df1d1dc17ea5fc1b322e6b4e304091fd7f3"
+  ]
+ }
+}
