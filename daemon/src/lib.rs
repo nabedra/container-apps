@@ -933,6 +933,7 @@ impl Node {
             secret_cache_key: machine::secrets::local_key(&local)?,
             authorization,
             dns,
+            swim: swim.clone(),
             peer_tls: tls.client.clone(),
             gone: Arc::new(gone_tx),
             ecr: Arc::new(ecr::EcrTokens::new(

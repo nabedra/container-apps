@@ -1526,6 +1526,8 @@ pub struct ViewCache {
     /// (1.2.2) When a voter last answered this machine's view poll in this run, on the
     /// monotonic clock: image collection acts only on a recently answered view.
     answered_mono: Arc<Mutex<Option<std::time::Instant>>>,
+    /// The voter that gave that answer: it lived a moment ago, so a start asks it first.
+    answered_by: Arc<Mutex<Option<std::net::SocketAddr>>>,
     /// The last leader this machine knew of (FT-036): local status answers with it while
     /// no leader is known now. Kept in `local.db` (identity key [`LAST_LEADER_KEY`]).
     last_leader: Arc<Mutex<Option<KnownLeader>>>,
@@ -1536,6 +1538,9 @@ pub struct ViewCache {
 
 /// (1.2.2) How often a view that could not be stored is tried again.
 const STORE_RETRY: Duration = Duration::from_secs(5);
+
+/// How often a waiting view poll looks whether its voter still counts as one that lives.
+const VOTER_CHECK: Duration = Duration::from_secs(1);
 
 /// `local.db` identity key holding the last known leader (JSON [`KnownLeader`]).
 pub const LAST_LEADER_KEY: &str = "last_leader";
@@ -1664,13 +1669,20 @@ impl ViewCache {
             confirmed: Arc::new(AtomicBool::new(false)),
             answered_at: Arc::new(AtomicI64::new(0)),
             answered_mono: Arc::new(Mutex::new(None)),
+            answered_by: Arc::new(Mutex::new(None)),
             last_leader: Arc::new(Mutex::new(None)),
             unstored: Arc::new(Mutex::new(None)),
         }
     }
 
-    /// Records that a voter answered a view poll now.
-    fn answered(&self) {
+    /// The voter that last answered a view poll in this run.
+    pub(crate) fn answered_by(&self) -> Option<std::net::SocketAddr> {
+        *lock(&self.answered_by)
+    }
+
+    /// Records that `voter` answered a view poll now.
+    fn answered(&self, voter: std::net::SocketAddr) {
+        *lock(&self.answered_by) = Some(voter);
         self.answered_at.store(now_ms(), Ordering::SeqCst);
         if let Ok(mut at) = self.answered_mono.lock() {
             *at = Some(std::time::Instant::now());
@@ -1945,16 +1957,25 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
         let call = client.request_view(&path);
         let limit = ctx.cfg.view_poll_timeout + Duration::from_secs(15);
         let mut call = std::pin::pin!(tokio::time::timeout(limit, call));
+        let after = |period| tokio::time::interval_at(tokio::time::Instant::now() + period, period);
+        let mut store = after(STORE_RETRY);
+        let mut listed = after(VOTER_CHECK);
         let result = loop {
             tokio::select! {
                 r = &mut call => break r
                     .unwrap_or_else(|_| Err(Error::unavailable("view poll timed out"))),
                 // The copy in `local.db` is behind (a full disk): it becomes the current view
                 // soon after space is back, without waiting for a change.
-                _ = tokio::time::sleep(STORE_RETRY), if ctx.view.unstored() => {
+                _ = store.tick(), if ctx.view.unstored() => {
                     let cache = ctx.view.clone();
                     let local = ctx.local.clone();
                     let _ = crate::probe::blocking(move || cache.store_again(&local)).await;
+                }
+                // The voter is gone by now, or no voter any more: another one is asked at once.
+                _ = listed.tick() => {
+                    if !super::voters(&ctx).contains(&addr) {
+                        break Err(Error::unavailable("the polled voter is gone"));
+                    }
                 }
                 _ = shutdown.changed() => return,
             }
@@ -1962,7 +1983,7 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
         match result {
             Ok(delta) => {
                 failures = 0;
-                ctx.view.answered();
+                ctx.view.answered(addr);
                 if delta.to < cursor {
                     // A lagging voter: its answer is older than what we hold.
                     next += 1;
