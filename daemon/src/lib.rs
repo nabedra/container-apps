@@ -14,9 +14,6 @@
 //!   [`Proxy`].
 //! - [`api`] serves the admin and peer APIs; [`cli`] is its client.
 
-// Scaffold: most items are declared before they are used. Remove once modules are filled.
-#![allow(dead_code, unused)]
-
 pub mod api;
 pub mod auth;
 pub mod certificates;
@@ -41,6 +38,8 @@ pub mod scaling;
 pub mod scheduler;
 pub mod state;
 pub mod swim;
+#[cfg(target_env = "gnu")]
+mod trim;
 pub mod types;
 pub mod update; // 1.2.4
 pub mod usage;
@@ -118,10 +117,26 @@ pub trait ContainerRuntime: Send + Sync + 'static {
     }
     async fn create(&self, spec: &ContainerSpec) -> Result<ContainerId>;
     async fn start(&self, id: &ContainerId) -> Result<()>;
+    /// (1.2.5) The first start of the container `create` just made from `spec`. Returns the
+    /// one that runs: another, if that one could not start for a reason that is not the pod's.
+    async fn start_new(&self, _spec: &ContainerSpec, id: ContainerId) -> Result<ContainerId> {
+        self.start(&id).await?;
+        Ok(id)
+    }
+    /// (1.2.5) Sets the CPU limit of a container created without it ([`labels::CPU_LIMIT`]),
+    /// running or not.
+    async fn limit_cpu(&self, _id: &ContainerId, _milli: u64) -> Result<()> {
+        Ok(())
+    }
     async fn stop(&self, id: &ContainerId, grace: Duration) -> Result<()>;
     async fn remove(&self, id: &ContainerId) -> Result<()>;
     /// Only containers labelled `nca.*`.
     async fn list(&self) -> Result<Vec<ContainerStatus>>;
+    /// (1.2.5) Follows what happens in the runtime for as long as it can, and tells `news` when
+    /// it began to and whenever a workload ended or a network went. What happened, a look says.
+    async fn follow(&self, _news: &tokio::sync::Notify) -> Result<()> {
+        std::future::pending().await
+    }
     /// Recover a confirmed runtime start after the daemon lost its in-memory report.
     async fn container_started(&self, container: &ContainerStatus) -> Result<bool> {
         Ok(matches!(
@@ -280,11 +295,16 @@ pub async fn check_host(
 /// certificates its routes select (1.2.1).
 #[async_trait]
 pub trait Proxy: Send + Sync + 'static {
+    /// Returns once a new request to each route can reach the pods given.
     async fn load(
         &self,
         routes: &[ResolvedRoute],
         certificates: &[proxy::LoadedCertificate],
     ) -> Result<()>;
+    /// (1.2.5) From when on no request goes to a pod the last `load` no longer gave.
+    fn settled_at(&self) -> tokio::time::Instant {
+        tokio::time::Instant::now()
+    }
     /// (1.2.2) From now on gives each loaded route only its pods outside `unreachable` (the
     /// blocks of machines this machine cannot reach), or all of them when none would be left.
     /// Changes neither the routes `load` was given nor the proxy's config.
@@ -882,7 +902,7 @@ impl Node {
             raft: Some(raft.clone()),
             state: Some(reader.clone()),
             swim: swim.clone(),
-            events: events.clone(),
+            events,
             view: view.clone(),
             signer,
             authorization_issuer: Arc::new(Default::default()),
@@ -931,9 +951,17 @@ impl Node {
                 cfg.metadata_url.clone(),
             )),
             started: Arc::new(tokio::sync::watch::channel(0).0),
+            ended: Arc::new(tokio::sync::watch::channel(()).0),
             images: Default::default(),
         };
-        tasks.extend(machine::start(mctx.clone(), shutdown_rx.clone()).await?);
+        tasks.extend(
+            machine::start(
+                mctx.clone(),
+                reader.joined_epoch.clone(),
+                shutdown_rx.clone(),
+            )
+            .await?,
+        );
         // (1.2.4) Moves this machine when an update reaches it.
         tasks.push(tokio::spawn(update::machine::agent(
             mctx.clone(),
@@ -1004,7 +1032,7 @@ impl Node {
                 me,
                 mctx.view.clone(),
                 mctx.local.clone(),
-                resolver.clone(),
+                resolver,
                 shutdown_rx.clone(),
             )));
             tasks.push(tokio::spawn(leader::run(
@@ -1012,15 +1040,19 @@ impl Node {
                 raft.clone(),
                 reader.clone(),
                 swim.clone(),
-                events,
                 local.clone(),
                 contact.clone(),
                 metrics.clone(),
-                resolver,
                 api_slot.clone(),
                 shutdown_rx.clone(),
             )));
         }
+        #[cfg(target_env = "gnu")]
+        tasks.push(tokio::spawn(trim::run(
+            reader.changes(),
+            node_cluster.view.subscribe(),
+            shutdown_rx.clone(),
+        )));
         tasks.push(tokio::spawn(refresh_voters(
             raft.clone(),
             reader,

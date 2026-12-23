@@ -1,5 +1,5 @@
 //! Owner: F. Plan: Contracts (HTTP surface, errors, `If-Match`, `Idempotency-Key`,
-//! pagination), Trust model (tokens, join token only on `POST /v1/join`, peer certificate),
+//! pagination), Trust model (tokens, join token only on `POST /v3/join`, peer certificate),
 //! Architecture ("api forwards to the Raft leader").
 //!
 //! One `axum` router per listener:
@@ -7,7 +7,7 @@
 //!   `/run/nca/nca.sock` (local root, `Principal::Local`); `/v1/...` answers
 //!   `410 incompatible_api`.
 //! - `peer::routes`: `/peer/v1/...` on TLS 7400 with a cluster client certificate:
-//!   `view` (D's `machine::view::build_delta`), `status` (D's `machine::status::ingest`),
+//!   `view` (D's `machine::view::build_delta_with`), `status` (D's `machine::status::ingest`),
 //!   `raft` and `propose` (A's `RaftHandle::handle_rpc` / `handle_forward`), and the
 //!   instance-local paths `logs` / `exec` proxied to the hosting machine.
 //!
@@ -28,8 +28,6 @@ pub mod v2;
 
 use crate::Result;
 use crate::types::*;
-use hyper::body::Body as _;
-use std::future::Future as _;
 use std::sync::Arc;
 
 /// Everything a handler may need. Fields that exist only on voters are `Option`.
@@ -48,7 +46,7 @@ pub struct ApiContext {
     pub enrol: Option<Arc<dyn Enrol>>,
 }
 
-/// Enrolment entry points the Unix socket exposes (`POST /v1/local/init`, `/v1/local/join`).
+/// Enrolment entry points the Unix socket exposes (`POST /v3/local/init`, `/v3/local/join`).
 #[async_trait::async_trait]
 pub trait Enrol: Send + Sync + 'static {
     async fn init(&self, opts: crate::cluster::InitOptions) -> Result<crate::cluster::InitResult>;
@@ -70,7 +68,7 @@ pub fn admin_routes(ctx: ApiContext) -> axum::Router {
     v2::router(ctx.clone()).merge(v2::v1_removed())
 }
 
-/// The layers around every router this daemon serves: the `/v2` handshake, then (outermost)
+/// The layers around every router this daemon serves: the version handshake, then (outermost)
 /// the request id and the error envelope (v2.md §5).
 fn outer_layers(app: axum::Router, ctx: ApiContext) -> axum::Router {
     app.layer(axum::middleware::from_fn_with_state(ctx, v2::handshake))
@@ -116,11 +114,11 @@ pub async fn serve(
     Ok(handles)
 }
 
-/// What a worker's TLS listener says to a `/v2` call (v2.md §11.13).
+/// What a worker's TLS listener says to a `/v3` call (v2.md §11.13).
 const WORKER_TLS: &str = "this machine is a worker: it serves no admin API; call a controller's \
                           endpoint";
 
-/// The fallback of a worker's TLS listener: every `/v2` path and method is `403 forbidden`
+/// The fallback of a worker's TLS listener: every `/v3` path and method is `403 forbidden`
 /// (v2.md §11.13, decision 49), with or without a key and before any key is looked at (a
 /// worker holds no cluster state to check one against); anything else is `404`.
 async fn worker_tls_fallback(uri: axum::http::Uri) -> http::ApiError {

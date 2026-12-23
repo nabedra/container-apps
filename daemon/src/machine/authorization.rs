@@ -65,8 +65,9 @@ pub(crate) struct Response {
     roster: Option<Roster>,
 }
 
-/// A fresh read barrier is shared by requests arriving in the same short interval. The
-/// roster and its digest are computed again only when a committed grant changes.
+/// A fresh read barrier is shared by requests arriving in the same short interval, unless a
+/// machine joined since. The roster and its digest are computed again only when a committed
+/// grant changes.
 #[derive(Default)]
 pub(crate) struct Issuer {
     cache: Mutex<Option<Snapshot>>,
@@ -99,10 +100,10 @@ impl Issuer {
             .ok_or_else(|| Error::unavailable("authorization requires a current voter"))?;
         let (epoch, roster_digest, roster) = {
             let mut slot = self.cache.lock().await;
-            if slot
-                .as_ref()
-                .is_none_or(|snapshot| snapshot.checked.elapsed() >= BARRIER_COALESCE)
-            {
+            let joined = *state.joined_epoch.borrow();
+            if slot.as_ref().is_none_or(|snapshot| {
+                snapshot.checked.elapsed() >= BARRIER_COALESCE || snapshot.epoch < joined
+            }) {
                 raft.read_barrier().await?;
                 let current = slot.as_ref().map(|snapshot| snapshot.epoch);
                 if let Some((epoch, roster)) = state.authorization_roster(current)? {
@@ -357,6 +358,15 @@ impl Authorizer {
             .unwrap_or(false)
     }
 
+    /// The epoch of the held roster; 0 without one.
+    fn epoch(&self) -> u64 {
+        self.lease
+            .read()
+            .ok()
+            .and_then(|lease| lease.as_ref().map(|lease| lease.receipt.proof.epoch))
+            .unwrap_or(0)
+    }
+
     pub(crate) fn remaining_ms(&self) -> u64 {
         let Ok(now) = clock_ms() else {
             return 0;
@@ -444,11 +454,19 @@ impl Authorizer {
     }
 }
 
-pub(crate) async fn refresh(ctx: MachineContext, mut shutdown: watch::Receiver<bool>) {
+/// Renews the lease and its roster every second, and on a controller also as soon as it applied
+/// a join (`joined_epoch`): until its roster lists the new machine it refuses its calls and its
+/// gossip. Joins applied together are one renewal; one applied during a renewal starts another.
+pub(crate) async fn refresh(
+    ctx: MachineContext,
+    mut joined_epoch: watch::Receiver<u64>,
+    mut shutdown: watch::Receiver<bool>,
+) {
     let mut next = 0usize;
     let mut had_grant = ctx.authorization.remaining_ms() != 0;
     let jitter = Duration::from_millis(ctx.me.0 % 251);
     loop {
+        let joined = *joined_epoch.borrow_and_update();
         let voters = super::voters(&ctx);
         if let Some(addr) = voters.get(next % voters.len().max(1)) {
             if let Ok(request) = ctx.authorization.request()
@@ -478,9 +496,16 @@ pub(crate) async fn refresh(ctx: MachineContext, mut shutdown: watch::Receiver<b
                 .send_modify(|n| *n = n.wrapping_add(1));
         }
         had_grant = active;
+        // The voter had read its roster just before the join, or did not answer.
+        let period = if ctx.authorization.epoch() < joined {
+            BARRIER_COALESCE
+        } else {
+            TERM_REFRESH + jitter
+        };
         tokio::select! {
             _ = shutdown.changed() => return,
-            _ = tokio::time::sleep(TERM_REFRESH + jitter) => {}
+            Ok(()) = joined_epoch.changed() => {}
+            _ = tokio::time::sleep(period) => {}
         }
     }
 }

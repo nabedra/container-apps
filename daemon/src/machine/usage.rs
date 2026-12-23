@@ -14,7 +14,8 @@
 //! - used CPU: the container's cgroup CPU time counter when the runtime has one
 //!   (`ContainerRuntime::usage_counters`), else its sampled CPU rate integrated over time;
 //! - used memory: sampled every 15 s and integrated (approximate);
-//! - burst: per settle interval, usage above the reservation;
+//! - burst: per settle interval, usage above the reservation, at most what the pod's limits
+//!   allow (a starting pod has no CPU limit yet);
 //! - (1.2.3) network bytes (`ingress_bytes`, `egress_bytes`, `private_bytes`): the pod
 //!   address's counters in the `inet nca_meter` table ([`super::netmeter`]), read once right
 //!   before every settle; the growth since the last read is added to the pod's meter and to
@@ -64,6 +65,13 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::net::Ipv4Addr;
 use std::time::{Duration, Instant};
+
+/// A report carries every meter that ended since the last one the cluster committed. In a burst
+/// of pods that come and go, reports take one part in this many of the time, however many
+/// meters that is; a change that comes alone is reported at once.
+const REPORT_SHARE: u32 = 20;
+/// The longest a change waits for its report, also when no voter answers.
+const REPORT_REST_MAX: Duration = Duration::from_secs(30);
 
 /// The view section with each pod's attribution (`state::usage::attribution`).
 pub const VIEW_KEY: &str = "usage";
@@ -283,6 +291,10 @@ impl NetSeen {
 /// A meter in memory: its row and what this run of the daemon sampled since the last settle.
 struct Meter {
     row: MeterRow,
+    /// Closed, and `usage.db` holds the row as it is.
+    stored: bool,
+    /// The most CPU its pod may use; 0 = no limit, or not known yet in this run.
+    cpu_limit_milli: u64,
     /// The instant that corresponds to `settled_ms` in this run of the daemon.
     last: Option<Instant>,
     /// Matched to a listed allocation in this run of the daemon.
@@ -305,6 +317,8 @@ impl Meter {
     fn new(row: MeterRow, last: Option<Instant>, fresh: bool) -> Meter {
         Meter {
             row,
+            stored: false,
+            cpu_limit_milli: 0,
             last,
             seen: fresh,
             fresh,
@@ -348,6 +362,8 @@ struct Recorder {
     dirty_rows: Vec<(String, String, String, String, String)>,
     seq: u64,
     acked: u64,
+    /// `usage.db` holds the day rows up to this settle.
+    stored_seq: u64,
     view_seen: bool,
     /// Whether the runtime has cgroup counters (learned at the first sample).
     counters: bool,
@@ -439,6 +455,7 @@ impl Recorder {
             dirty_rows: Vec::new(),
             seq,
             acked,
+            stored_seq: seq,
             view_seen: false,
             counters: true,
             volumes: BTreeMap::new(),
@@ -658,11 +675,15 @@ impl Recorder {
         let memory_used = if pod { m.memory_used as u64 } else { 0 };
         m.cpu_used = 0;
         m.memory_used = 0;
+        let cpu_allowed = match m.cpu_limit_milli {
+            0 => u64::MAX,
+            limit => (u128::from(limit) * u128::from(ms)) as u64,
+        };
         let interval = Fine {
             pod_ms: if pod { ms } else { 0 },
             cpu_reserved,
             cpu_used,
-            cpu_burst: cpu_used.saturating_sub(cpu_reserved),
+            cpu_burst: cpu_used.min(cpu_allowed).saturating_sub(cpu_reserved),
             memory_reserved,
             memory_used,
             memory_burst: memory_used.saturating_sub(memory_reserved),
@@ -708,6 +729,7 @@ impl Recorder {
         };
         let now = read.get(&ip).map(NetSeen::of).unwrap_or_default();
         let grown = m.row.net.growth(&now);
+        m.stored &= m.row.net == now;
         m.row.net = now;
         if grown.is_zero() {
             return;
@@ -719,6 +741,7 @@ impl Recorder {
             ..Fine::default()
         };
         m.row.totals.add(&part);
+        m.stored = false;
         // Bytes are counted when read: the whole growth belongs to the day of `at`.
         let at = at.max(m.row.settled_ms);
         let key = (
@@ -786,11 +809,11 @@ impl Recorder {
         }
     }
 
-    /// Opens, relabels and closes meters from the current view. Returns whether a meter
-    /// closed (its allocation was released: report it, to learn its committed stop), was
-    /// relabeled (report what it metered under the old labels) or opened for a new pod address
-    /// (forget that address's counters now).
-    fn on_view(&mut self, view: &View) -> bool {
+    /// Opens, relabels and closes meters from the current view. Returns whether to settle now: a
+    /// meter closed (its allocation was released: report it, to learn its committed stop), was
+    /// relabeled or opened for a new pod address (forget that address's counters now). And
+    /// whether to report at once: a meter was relabeled (what it metered under the old labels).
+    fn on_view(&mut self, view: &View) -> (bool, bool) {
         let now = Instant::now();
         let first = !self.view_seen;
         self.view_seen = true;
@@ -804,6 +827,7 @@ impl Recorder {
         let machine_labels = view.record.info.labels.clone();
         // Meter id -> how long ago its pod was placed.
         let mut backdate: HashMap<String, i64> = HashMap::new();
+        let mut cpu_limits: HashMap<String, u64> = HashMap::new();
         let real_now = now_ms();
         // Meter ids the view attributes (an app removed while its pod stops is not).
         let mut attributed: std::collections::HashSet<String> = std::collections::HashSet::new();
@@ -835,6 +859,7 @@ impl Recorder {
                     real_now.saturating_sub(*placed).clamp(0, MAX_BACKDATE_MS),
                 );
             }
+            cpu_limits.insert(id.clone(), super::reconciler::cpu_limit(a));
             wanted.push(MeterRow {
                 id,
                 kind,
@@ -859,6 +884,7 @@ impl Recorder {
         let mut opened: Vec<String> = Vec::new();
         let mut relabeled = false;
         for mut w in wanted {
+            let cpu_limit = cpu_limits.get(&w.id).copied().unwrap_or(0);
             match self.meters.get(&w.id) {
                 Some(m) if m.row.closed => {}
                 Some(m) => {
@@ -885,6 +911,7 @@ impl Recorder {
                     }
                     if let Some(m) = self.meters.get_mut(&w.id) {
                         m.seen = true;
+                        m.cpu_limit_milli = cpu_limit;
                         if !same {
                             m.row.kind = w.kind;
                             m.row.resource_id = w.resource_id;
@@ -892,6 +919,7 @@ impl Recorder {
                             m.row.machine_labels = w.machine_labels;
                             m.row.cpu_milli = w.cpu_milli;
                             m.row.memory_bytes = w.memory_bytes;
+                            m.stored = false;
                         }
                     }
                 }
@@ -911,8 +939,9 @@ impl Recorder {
                         settled_ms: wall - back,
                         ..w
                     };
-                    self.meters
-                        .insert(id.clone(), Meter::new(row, Some(start), true));
+                    let mut meter = Meter::new(row, Some(start), true);
+                    meter.cpu_limit_milli = cpu_limit;
+                    self.meters.insert(id.clone(), meter);
                     opened.push(id);
                 }
             }
@@ -937,9 +966,12 @@ impl Recorder {
             let at = (!first || self.meters.get(&id).is_some_and(|m| m.seen)).then_some(now);
             self.close(&id, at);
         }
-        // A new pod's address is forgotten by the pass that runs with this report, before its
+        // A new pod's address is forgotten by the pass that runs with this settle, before its
         // container (started from the same view) sends anything.
-        closed || relabeled || !self.net_opened.is_empty()
+        (
+            closed || relabeled || !self.net_opened.is_empty(),
+            relabeled,
+        )
     }
 
     /// One sample of every open pod meter's container.
@@ -1189,6 +1221,7 @@ impl Recorder {
                 m.row.closed = true;
                 m.row.closed_seq = None;
                 m.row.stop = Some(s.stop_ms);
+                m.stored = false;
                 m.last = None;
             }
         }
@@ -1197,14 +1230,14 @@ impl Recorder {
 
     fn persist(&mut self) -> Result<()> {
         let tx = self.conn.transaction()?;
-        for m in self.meters.values() {
+        for m in self.meters.values().filter(|m| !m.stored) {
             tx.execute(
                 "INSERT OR REPLACE INTO meter (id, body) VALUES (?1, ?2)",
                 params![m.row.id, serde_json::to_string(&m.row)?],
             )?;
         }
         for ((day, kind, resource, labels, machine_labels), (q, seq)) in &self.rows {
-            if *seq <= self.acked {
+            if *seq <= self.stored_seq {
                 continue;
             }
             tx.execute(
@@ -1228,6 +1261,10 @@ impl Recorder {
             )?;
         }
         tx.commit()?;
+        self.stored_seq = self.seq;
+        for m in self.meters.values_mut() {
+            m.stored = m.row.closed;
+        }
         Ok(())
     }
 
@@ -1361,7 +1398,7 @@ async fn send(ctx: &MachineContext, report: &UsageReport) -> Option<ReportAck> {
 
 /// The machine's usage recorder: samples, settles every `usage_settle` (at every whole multiple
 /// of `every` on the usage clock while a `UsageWebhook` is deployed) and whenever a meter opens,
-/// closes or is relabeled, and reports.
+/// closes or is relabeled, and reports ([`REPORT_SHARE`]).
 pub async fn run(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bool>) {
     let mut rec = loop {
         match Recorder::open(&ctx) {
@@ -1384,7 +1421,11 @@ pub async fn run(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver
     // boundaries, [`Recorder::until_settle`]): a change takes effect at once.
     let mut period = (rec.settle_every(&ctx.cfg), rec.every.is_some());
     let mut next_settle = tokio::time::Instant::now() + rec.until_settle(&ctx.cfg, false);
+    // A change is settled but not reported yet, and when the next report may go.
+    let mut unreported = false;
+    let mut rest_until = tokio::time::Instant::now();
     loop {
+        let mut settle_now = false;
         let mut report_now = false;
         let now_period = (rec.settle_every(&ctx.cfg), rec.every.is_some());
         if now_period != period {
@@ -1411,9 +1452,10 @@ pub async fn run(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver
                 }
                 let v = views.borrow_and_update().clone();
                 if let Some(v) = v {
-                    report_now = rec.on_view(&v);
+                    (settle_now, report_now) = rec.on_view(&v);
                 }
             }
+            _ = tokio::time::sleep_until(rest_until), if unreported => {}
             _ = sample.tick() => rec.sample(&ctx).await,
             _ = tokio::time::sleep_until(next_settle) => {
                 next_settle = tokio::time::Instant::now() + rec.until_settle(&ctx.cfg, true);
@@ -1422,22 +1464,42 @@ pub async fn run(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver
                 report_now = true;
             }
         }
+        unreported |= settle_now;
+        report_now |= unreported && tokio::time::Instant::now() >= rest_until;
+        if !report_now && settle_now {
+            rec.net_pass(&ctx).await;
+            rec.settle_all();
+        }
         if report_now && rec.view_seen {
+            unreported = false;
+            let mut took = Duration::ZERO;
             // At most twice: a report the cluster refused for a committed stop is reconciled
             // and sent again at once.
             for _ in 0..2 {
                 rec.net_pass(&ctx).await;
                 rec.settle_all();
+                let began = Instant::now();
                 let report = rec.report();
-                let Some(ack) = send(&ctx, &report).await else {
+                let ack = send(&ctx, &report).await;
+                took += began.elapsed();
+                let Some(ack) = ack else {
                     break;
                 };
                 let fresh = ack.committed_seq >= rec.acked;
                 rec.acknowledge(ack.committed_seq);
-                if !rec.apply_stops(&ack.stops, fresh) {
+                // What the second report leaves to reconcile goes with the next one.
+                unreported = rec.apply_stops(&ack.stops, fresh);
+                if !unreported {
                     break;
                 }
             }
+            // A seal waits for this machine's reports only briefly.
+            let longest = rec.every.map_or(REPORT_REST_MAX, |every| {
+                let every = i64::try_from(every.as_millis()).unwrap_or(i64::MAX);
+                Duration::from_millis(crate::usage::seal_grace_ms(every).unsigned_abs() / 4)
+            });
+            let rest = (took * (REPORT_SHARE - 1)).min(longest);
+            rest_until = tokio::time::Instant::now() + rest;
         }
     }
 }

@@ -12,6 +12,7 @@
 use super::apply::Ctx;
 use super::db;
 use super::deploy::MAIN_POD;
+use super::rows::Rows;
 use crate::Error;
 use crate::types::*;
 use rusqlite::{Connection, OptionalExtension, params};
@@ -132,7 +133,50 @@ pub fn detail_key(a: &AllocationRecord) -> DetailKey {
     (a.instance.clone(), a.generation, a.allocated_at)
 }
 
-/// Marks a replacement while old allocations of this routed pod are still present.
+/// `state_meta`: a slot with a persistent volume lost its old pod to a rollout and has no new one
+/// yet. Rows of 1.2.5: none is written while an older daemon may be in the cluster.
+const REPLACED: &str = "replaced/";
+
+/// The slot's old pod is gone before its replacement is placed, so [`hold_traffic`] learns from
+/// this that the next pod is one, also in the last slot, when no other old pod is left.
+pub(super) fn mark_replaced(ctx: &Ctx<'_>, instance: &InstanceId) -> crate::Result<()> {
+    db::meta_set(ctx.c, &format!("{REPLACED}{instance}"), 1)
+}
+
+/// Run once per entry, after its command: drops the mark of a slot that has its new pod or wants
+/// none any more (its app was stopped, removed or scaled down).
+pub(super) fn forget_replaced(ctx: &Ctx<'_>) -> crate::Result<()> {
+    let marked: Vec<String> = ctx
+        .c
+        .prepare_cached(
+            "SELECT key FROM state_meta WHERE key >= 'replaced/' AND key < 'replaced0'",
+        )?
+        .query_map([], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    for key in marked {
+        if let Some(Ok(i)) = key.strip_prefix(REPLACED).map(str::parse::<InstanceId>)
+            && waits_for_replacement(ctx.c, &i)?
+        {
+            continue;
+        }
+        ctx.c
+            .execute("DELETE FROM state_meta WHERE key = ?1", [key])?;
+    }
+    Ok(())
+}
+
+fn waits_for_replacement(c: &Connection, i: &InstanceId) -> crate::Result<bool> {
+    let app = db::get_typed::<App>(c, Kind::App, "", &i.app)?;
+    let pod = db::get_typed::<Pod>(c, Kind::Pod, &i.app, &i.pod)?;
+    Ok(app.is_some_and(|(app, _)| !app.stopped)
+        && pod.is_some_and(|(pod, _)| !pod.stopped && i.ordinal < pod.replicas)
+        && !db::allocs_of_instance(c, i)?
+            .iter()
+            .any(|a| a.state == AllocationState::Active))
+}
+
+/// Marks a replacement while old allocations of this routed pod are still present, or in a slot
+/// that lost its old one to the rollout ([`mark_replaced`]).
 /// The hold then belongs to the new allocation, even if those old copies disappear.
 pub(crate) fn hold_traffic(
     ctx: &Ctx<'_>,
@@ -145,7 +189,8 @@ pub(crate) fn hold_traffic(
          WHERE (EXISTS (SELECT 1 FROM allocation
                         WHERE instance >= ?4 AND instance < ?5 AND generation < ?2)
                 OR EXISTS (SELECT 1 FROM rollout_traffic_hold
-                           WHERE instance >= ?4 AND instance < ?5 AND generation = ?2))
+                           WHERE instance >= ?4 AND instance < ?5 AND generation = ?2)
+                OR EXISTS (SELECT 1 FROM state_meta WHERE key = ?8))
          AND EXISTS (SELECT 1 FROM resource
                      WHERE kind = 'route'
                        AND (app = ?6 OR (app = '' AND json_extract(spec, '$.app') = ?6))
@@ -158,16 +203,21 @@ pub(crate) fn hold_traffic(
             format!("{}/{}0", instance.app, instance.pod),
             instance.app,
             format!("{}:", instance.pod),
+            format!("{REPLACED}{instance}"),
         ],
     )?;
     Ok(())
 }
 
-pub(crate) fn traffic_holds(c: &Connection) -> crate::Result<BTreeMap<DetailKey, Millis>> {
-    let mut query = c.prepare_cached(
-        "SELECT instance, generation, allocated_at, reachable_since FROM rollout_traffic_hold",
-    )?;
-    let mut rows = query.query([])?;
+pub(super) fn traffic_holds(
+    c: &Connection,
+    clause: &str,
+    p: &[&dyn rusqlite::ToSql],
+) -> crate::Result<BTreeMap<DetailKey, Millis>> {
+    let mut query = c.prepare_cached(&format!(
+        "SELECT instance, generation, allocated_at, reachable_since FROM rollout_traffic_hold {clause}"
+    ))?;
+    let mut rows = query.query(p)?;
     let mut out = BTreeMap::new();
     while let Some(row) = rows.next()? {
         let instance: String = row.get(0)?;
@@ -256,7 +306,7 @@ fn detail_from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<(String, i64, i64,
     ))
 }
 
-fn details_where(
+pub(super) fn details_where(
     c: &Connection,
     clause: &str,
     p: &[&dyn rusqlite::ToSql],
@@ -536,6 +586,24 @@ pub fn failed_rollouts(c: &Connection) -> crate::Result<BTreeSet<(String, String
     Ok(out)
 }
 
+/// The pods whose failure stopped a rollout, by the id their `rollout_state` message starts with
+/// (`reconciler::rollout::plan` writes it: `pod <id> ...`).
+pub(super) fn failed_pods(c: &Connection) -> crate::Result<BTreeSet<String>> {
+    let mut st = c.prepare_cached(
+        "SELECT message FROM rollout_state WHERE state = 'failed' AND message IS NOT NULL",
+    )?;
+    let rows = st.query_map([], |r| r.get::<_, String>(0))?;
+    let mut out = BTreeSet::new();
+    for message in rows {
+        let message = message?;
+        let id = message
+            .strip_prefix("pod ")
+            .and_then(|m| m.split(' ').next());
+        out.extend(id.map(str::to_string));
+    }
+    Ok(out)
+}
+
 /// Why a generation of a pod is not ready yet, for a user to act on: the first placed pod of
 /// it that is not ready and has a reported reason.
 pub fn problem(
@@ -560,22 +628,25 @@ pub fn problem(
 }
 
 /// What the reconciler and the rollout task read beside the cluster snapshot.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct RolloutInputs {
     /// Failed rollouts: (app, pod, generation).
     pub failed: BTreeSet<(String, String, u64)>,
+    /// The ids of the pods they failed for.
+    pub failed_pods: BTreeSet<String>,
     /// Every pod's detail, by copy ([`detail_key`]).
-    pub details: BTreeMap<DetailKey, PodDetail>,
+    pub details: Rows<(DetailKey, PodDetail)>,
     /// Pending admission, with the most recent recovery time of the replacement's host.
-    pub traffic_holds: BTreeMap<DetailKey, Millis>,
+    pub traffic_holds: Rows<(DetailKey, Millis)>,
 }
 
 /// [`RolloutInputs`] from one read transaction.
 pub fn inputs(c: &Connection) -> crate::Result<RolloutInputs> {
     Ok(RolloutInputs {
         failed: failed_rollouts(c)?,
-        details: all_details(c)?,
-        traffic_holds: traffic_holds(c)?,
+        failed_pods: failed_pods(c)?,
+        details: all_details(c)?.into_iter().collect(),
+        traffic_holds: traffic_holds(c, "", &[])?.into_iter().collect(),
     })
 }
 

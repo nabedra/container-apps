@@ -22,6 +22,7 @@ use crate::update::{Go, SignedRelease, ViewUpdate};
 use crate::v2::{normalize, wire};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Value, json};
+use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
 
 const KIND: &str = "updates";
@@ -30,7 +31,6 @@ pub const ID: &str = "updates";
 
 const UPDATING: &str = "updating";
 const STOPPED: &str = "stopped";
-const FAILED: &str = "failed";
 
 /// The target of the update that is running or stopped.
 #[derive(Clone, Debug)]
@@ -564,6 +564,26 @@ impl StateReader {
             all.extend(target(c)?.iter().flat_map(Target::versions));
             Ok(all)
         })
+    }
+
+    /// (1.2.5) A version older than `since` that a daemon of this cluster may run now; `None`
+    /// when there is none, and so every daemon knows what came with `since`. The versions are
+    /// those of [`Self::daemon_versions`]: a machine that moved may go back until the update is
+    /// over. Versions only go up, so a state read a moment ago can only refuse too much.
+    pub fn older_daemon(&self, since: &str) -> Result<Option<String>> {
+        Ok(self.daemon_versions()?.into_iter().find(|v| {
+            v != crate::VERSION
+                && !matches!(
+                    crate::update::release::compare(v, since),
+                    Some(Ordering::Equal | Ordering::Greater)
+                )
+        }))
+    }
+
+    /// (1.2.5) Whether every daemon knows `AllocateSurge` and `ReplaceSlot`. While one may not,
+    /// or that is not known, rollouts go as in 1.2.4.
+    pub(crate) fn knows_rollout_commands(&self) -> bool {
+        matches!(self.older_daemon(super::SURGE_SINCE), Ok(None))
     }
 
     /// (1.2.5) Whether an update is running: machines still move to its target.

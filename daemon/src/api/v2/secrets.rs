@@ -115,7 +115,7 @@ fn info(row: SecretInfoRow) -> SecretInfo {
     }
 }
 
-/// `GET /v2/secrets`.
+/// `GET /v3/secrets`.
 pub async fn list(r: Req) -> ApiResult {
     let (_, state) = super::voter(&r.ctx)?;
     let paging = super::events::cluster_pagination(&r, ("v2/secrets", r.caller.token_id()))?;
@@ -127,7 +127,7 @@ pub async fn list(r: Req) -> ApiResult {
     })
 }
 
-/// `GET /v2/secrets/{name}`: metadata only.
+/// `GET /v3/secrets/{name}`: metadata only.
 pub async fn get(r: Req) -> ApiResult {
     let name = r.id()?;
     check_label(name, "secret name")?;
@@ -139,15 +139,15 @@ pub async fn get(r: Req) -> ApiResult {
     http::ok(&info(row))
 }
 
-/// `PUT /v2/secrets/{name}` (`rotate: false`) and `POST /v2/secrets/{name}:rotate`.
-async fn write(r: &Req, rotate: bool) -> ApiResult {
+/// `PUT /v3/secrets/{name}`: an identical value keeps its version and rolls nothing out.
+pub async fn put(r: Req) -> ApiResult {
     let name = r.id()?.to_string();
     check_label(&name, "secret name")?;
     let body: SecretValue = r.json()?;
     if body.value.is_empty() || body.value.len() > VALUE_MAX {
         return Err(Error::invalid_at("value", "must be 1 byte to 1 MiB of UTF-8").into());
     }
-    let key = idempotency_key(r)?;
+    let key = idempotency_key(&r)?;
     let (cluster, _) = super::voter(&r.ctx)?;
     let data_key = cluster.identity.keys.vault_key()?;
     let ciphertext = data_key.seal(body.value.as_bytes())?;
@@ -156,9 +156,12 @@ async fn write(r: &Req, rotate: bool) -> ApiResult {
     let command = Command::PutSecret {
         name: name.clone(),
         ciphertext,
-        v2: Some(SecretWrite { digest, rotate }),
+        v2: Some(SecretWrite {
+            digest,
+            rotate: false,
+        }),
     };
-    let outcome = propose(r, command, key).await?;
+    let outcome = propose(&r, command, key).await?;
     // A retry with the same `Idempotency-Key` committed nothing new; an identical value
     // committed and changed nothing.
     if let Outcome::Secret { changed, .. } = &outcome {
@@ -174,12 +177,7 @@ async fn write(r: &Req, rotate: bool) -> ApiResult {
     })
 }
 
-/// `PUT /v2/secrets/{name}`: an identical value keeps its version and rolls nothing out.
-pub async fn put(r: Req) -> ApiResult {
-    write(&r, false).await
-}
-
-/// `DELETE /v2/secrets/{name}`: `409` while referenced; missing is `removed: false`.
+/// `DELETE /v3/secrets/{name}`: `409` while referenced; missing is `removed: false`.
 pub async fn remove(r: Req) -> ApiResult {
     let name = r.id()?.to_string();
     check_label(&name, "secret name")?;

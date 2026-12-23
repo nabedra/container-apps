@@ -7,7 +7,7 @@
 //!
 //! **Metrics store** ([`Metrics`], memory only, on every voter). CPU and memory usage per
 //! instance arrive with machine status reports (and are shared between voters); custom
-//! samples pushed through `POST /v2/apps/{id}/metrics` are kept by the receiving voter and
+//! samples pushed through `POST /v3/apps/{id}/metrics` are kept by the receiving voter and
 //! handed to every other voter (`/peer/v1/metric`); samples scraped from `metrics_port` are
 //! sent by the machine to every voter. A pushed sample without `pod_id` is the app-wide value
 //! (stored under the internal pod name, `main`); a sample with one belongs to that pod.
@@ -395,7 +395,7 @@ pub struct AutoscaleMemory {
 }
 
 impl AutoscaleMemory {
-    pub fn observe_committed(&mut self, times: Vec<(String, String, Millis)>) {
+    pub fn observe_committed(&mut self, times: impl IntoIterator<Item = (String, String, Millis)>) {
         for (app, pod, at) in times {
             self.last_change
                 .entry((app, pod))
@@ -623,6 +623,12 @@ fn evaluate_pods(
                 .push(a);
         }
     }
+    let stopped: BTreeSet<&str> = snap
+        .apps
+        .iter()
+        .filter(|a| a.stopped)
+        .map(|a| a.name.as_str())
+        .collect();
     for (app, pod, generation) in &snap.pods {
         if sampled_pods.is_some_and(|sampled| !sampled.contains(&(app.as_str(), pod.name.as_str())))
         {
@@ -631,7 +637,7 @@ fn evaluate_pods(
         let Some(policy) = &pod.autoscaling else {
             continue;
         };
-        if policy.paused || pod.stopped || snap.apps.iter().any(|a| &a.name == app && a.stopped) {
+        if policy.paused || pod.stopped || stopped.contains(app.as_str()) {
             continue;
         }
         let current = pod.replicas;
@@ -689,9 +695,10 @@ fn evaluate_pods(
         memory.last_change.insert(key, now);
     }
     // Forget pods that no longer exist.
-    memory
-        .last_change
-        .retain(|(app, pod), _| snap.pods.iter().any(|(a, p, _)| a == app && &p.name == pod));
+    memory.last_change.retain(|(app, pod), _| {
+        let mut declared = snap.pods.range(|(a, p, _)| (a, &p.name).cmp(&(app, pod)));
+        declared.next().is_some()
+    });
     out
 }
 
@@ -712,7 +719,7 @@ impl LeaderTask for AutoscaleTask {
     fn wake_updates(&self, ctx: &LeaderContext) -> Option<watch::Receiver<()>> {
         Some(ctx.metrics.lock().ok()?.usage_wave.changes.subscribe())
     }
-    fn wake_spacing(&self) -> Duration {
+    fn wake_spacing(&self, _pass: Duration) -> Duration {
         Duration::from_secs(1)
     }
     async fn start_term(&mut self, ctx: &LeaderContext) -> Result<()> {

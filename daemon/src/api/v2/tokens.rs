@@ -1,9 +1,9 @@
-//! Owner: P1. Tokens (v2.md §11.6) and the issuance behind `POST /v2/machines:invite`
+//! Owner: P1. Tokens (v2.md §11.6) and the issuance behind `POST /v3/machines:invite`
 //! (§11.4).
 //!
 //! Issuance is two-step: the row is written `inactive` with the complete answer sealed with
 //! the cluster data key (`state/tokens.rs`), the caller confirms with
-//! `POST /v2/tokens/{id}:confirm`, and an unconfirmed token is deleted by the leader after
+//! `POST /v3/tokens/{id}:confirm`, and an unconfirmed token is deleted by the leader after
 //! 5 minutes. A retry with the same `Idempotency-Key` (same caller, same request, within
 //! 24 hours) commits nothing and answers the original `201` body again, value and bootstrap
 //! included, unsealed for that caller only; it never mints a second token.
@@ -37,7 +37,7 @@ pub const RELEASE_URL: &str = "https://github.com/nabedra/container-apps/release
 
 // ───────────────────────────── routes ─────────────────────────────
 
-/// `GET /v2/tokens`: active tokens, without their values; handler-run keys are not listed.
+/// `GET /v3/tokens`: active tokens, without their values; handler-run keys are not listed.
 pub async fn list(r: Req) -> ApiResult {
     let (cluster, state) = voter(&r.ctx)?;
     let raft = raft_of(cluster)?;
@@ -76,7 +76,7 @@ pub async fn list(r: Req) -> ApiResult {
     }))
 }
 
-/// `POST /v2/tokens` (admin): `201` Token, inactive until confirmed.
+/// `POST /v3/tokens` (admin): `201` Token, inactive until confirmed.
 pub async fn create(r: Req) -> ApiResult {
     let req: TokenCreate = r.json()?;
     if scope::is_join_scope(req.scope) {
@@ -107,7 +107,7 @@ pub async fn create(r: Req) -> ApiResult {
     issue(&r, req.scope, expires_at, None, grants).await
 }
 
-/// `POST /v2/tokens/{id}:confirm`: activates a token its caller created; a no-op when active.
+/// `POST /v3/tokens/{id}:confirm`: activates a token its caller created; a no-op when active.
 pub async fn confirm(r: Req) -> ApiResult {
     empty_object(&r.body)?;
     let id = r.id()?.to_string();
@@ -122,7 +122,7 @@ pub async fn confirm(r: Req) -> ApiResult {
     ok(&TokenConfirmed { id, active: true })
 }
 
-/// `DELETE /v2/tokens/{id}`: idempotent; `revoked: false` when there was nothing to revoke.
+/// `DELETE /v3/tokens/{id}`: idempotent; `revoked: false` when there was nothing to revoke.
 /// Not retroactive: machines that joined with a join token stay.
 pub async fn revoke(r: Req) -> ApiResult {
     let id = TokenId(r.id()?.to_string());
@@ -141,7 +141,7 @@ pub async fn revoke(r: Req) -> ApiResult {
 
 // ───────────────────────────── issuance ─────────────────────────────
 
-/// `POST /v2/machines:invite` (v2.md §11.4): `admin` invites a worker or a controller,
+/// `POST /v3/machines:invite` (v2.md §11.4): `admin` invites a worker or a controller,
 /// `infrastructure` and any cluster link (1.2.5) workers only; `labels` only for workers. Same
 /// two-step path as [`create`].
 pub async fn invite(r: &Req, req: InviteRequest) -> ApiResult {

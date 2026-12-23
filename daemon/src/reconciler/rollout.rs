@@ -1,8 +1,9 @@
 //! Owner: P3 (app runtime). The rollout planner and the rollout task
 //! (plans/1.1.0/cluster/app.md "Rollouts").
 //!
-//! - Surge, then retire: the scheduler places one new pod per pod at a time
-//!   (`AtMostOneSurge`); [`retire_outdated`] lets an old copy go only once its replacement is
+//! - Surge, then retire: the scheduler places a new pod beside every old one at once, as far as
+//!   machines and quotas have room (one at a time while a daemon before 1.2.5 may be in the
+//!   cluster); [`retire_outdated`] lets an old copy go only once its own replacement is
 //!   ready and has stayed healthy for [`HEALTHY_HOLD_MS`], or when it serves nothing itself
 //!   and the app keeps a copy. A rollout never takes an app with nothing ready to zero.
 //! - Persistent volumes: stop-then-start, one slot at a time ([`plan_stateful_update`], the
@@ -10,11 +11,11 @@
 //! - No room for a surge pod: it is pending without an allocation and counts for nothing.
 //! - Failure stops the rollout: [`RolloutTask`] commits `failed` for a generation whose new
 //!   pod did not become healthy within [`PROGRESS_DEADLINE_MS`] of its placement or crash
-//!   loops; from then on nothing is retired, the old pods keep serving, and a later deploy
-//!   (a newer generation) supersedes it.
+//!   loops; from then on no old pod is retired, they keep serving, the other new pods that are not
+//!   ready go ([`retire_failed`]), and a later deploy (a newer generation) supersedes it.
 
 use crate::leader::{LeaderContext, LeaderTask};
-use crate::scheduler::model::Model;
+use crate::scheduler::model::{Model, PodModel};
 use crate::state::ClusterSnapshot;
 use crate::state::rollout::{
     CRASH_LOOP_EXITS, HEALTHY_HOLD_MS, PROGRESS_DEADLINE_MS, PodDetail, RolloutInputs, detail_key,
@@ -24,6 +25,12 @@ use crate::types::*;
 use async_trait::async_trait;
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
+
+/// Exits count as a crash loop only this long after the pod was placed. An exit is seen at
+/// once, and three take about 2.5 s: an app that exits while the database deployed with it still
+/// starts would fail its rollout. The start backoff puts the fifth start at about 10 s, and this
+/// leaves it the time to become ready.
+const CRASH_LOOP_AFTER_MS: Millis = 12_000;
 
 /// Active ready rows per (app, pod), for the never-to-zero rule.
 pub(crate) fn ready_counts<'a>(model: &Model<'a>) -> BTreeMap<(&'a str, &'a str), usize> {
@@ -141,7 +148,7 @@ pub(crate) fn traffic_promotions(
 /// Drain (decision 24, COR-016): whether the reconciler retires `r`, an active copy of a
 /// stateless slot on a machine being vacated (`rows` are the instance's rows). Its
 /// replacement is a copy of the same or a newer generation on a machine that keeps it (the
-/// scheduler places one per pod at a time, `AtMostOneSurge`); `r` goes by the rollout's rule
+/// scheduler moves one per pod at a time); `r` goes by the rollout's rule
 /// ([`retire_for`]), so the ready pods of an app never fall below its desired count because of
 /// a drain. A failed rollout does not hold a drain back: the scheduler moves the copy that
 /// serves, of the older generation (`Model::alloc_generation`), and it must still be ready.
@@ -183,6 +190,28 @@ pub(crate) fn retire_duplicate(
         return false;
     }
     keeper(kept()).is_some_and(|k| k.allocated_at != r.allocated_at)
+}
+
+/// Whether `r`, a copy of the pod's current generation, is a leftover of its failed rollout: not
+/// ready, beside the older copy it was to replace. All of them go but the pod the rollout failed
+/// for, whose logs and reason stay to be read. The scheduler places none again
+/// ([`Model::alloc_generation`]).
+pub(crate) fn retire_failed(
+    model: &Model<'_>,
+    rows: &[&AllocationRecord],
+    r: &AllocationRecord,
+    inputs: &RolloutInputs,
+) -> bool {
+    r.status != CommittedStatus::Ready
+        && failed(inputs, &r.instance, r.generation)
+        && !inputs
+            .failed_pods
+            .contains(&pod_id(&r.instance, r.allocated_at))
+        && rows.iter().any(|q| {
+            q.generation < r.generation
+                && q.state == AllocationState::Active
+                && model.machines.get(&q.machine).is_some_and(|m| m.reachable)
+        })
 }
 
 /// When the next replacement pod ends its healthy hold (ms, after `now`): the earliest
@@ -246,29 +275,64 @@ pub(crate) fn next_hold_end(
 
 /// Stop-then-start for a pod with a persistent volume, local or external (plan
 /// `cluster/app/volumes.md`: a slot's volume is never mounted by two pods; a shared volume
-/// does not make a pod stateful): whether this outdated copy is stopped now. One slot of the
-/// pod at a time (`OneCopyPerStatefulOrdinal`; `busy` holds the pods with a slot in
-/// transition), and nothing more once the rollout failed. The new copy of an external slot
-/// then waits on its machine for the disk (detach, attach) before it starts.
-pub(crate) fn plan_stateful_update<'a>(
-    busy: &mut BTreeSet<(&'a str, &'a str)>,
-    instance: &'a InstanceId,
-    current: u64,
+/// does not make a pod stateful): the slot whose outdated copy is stopped now, if any. One slot
+/// of the pod at a time (`OneCopyPerStatefulOrdinal`): the next one waits until the new copy of
+/// the last one receives traffic, and nothing more is stopped once the rollout failed. A slot
+/// whose outdated copy never took over (a newer generation committed mid-rollout) is down
+/// already, so it goes before one that serves. The new copy of an external slot then waits on its
+/// machine for the disk (detach, attach) before it starts.
+///
+/// `for_traffic` false, while a daemon before 1.2.5 may be in the cluster: the next slot waits
+/// only until the new copy is ready, and slots go in order. Waiting for traffic needs
+/// `Command::ReplaceSlot`, without which the last slot would get no hold.
+pub(crate) fn plan_stateful_update(
+    model: &Model<'_>,
+    p: &PodModel<'_>,
     inputs: &RolloutInputs,
-) -> bool {
-    if failed(inputs, instance, current) {
-        return false;
+    for_traffic: bool,
+) -> Option<InstanceId> {
+    let none = Default::default();
+    let holds = if for_traffic {
+        &inputs.traffic_holds
+    } else {
+        &none
+    };
+    let slots = || (0..p.replicas).map(|n| InstanceId::new(p.app, p.pod.name.as_str(), n));
+    if slots().any(|i| failed(inputs, &i, p.generation) || model.in_transition(&i, holds)) {
+        return None;
     }
-    busy.insert((instance.app.as_str(), instance.pod.as_str()))
+    let took_over = |r: &AllocationRecord| {
+        let key = detail_key(r);
+        !inputs.traffic_holds.contains_key(&key)
+            && (r.status == CommittedStatus::Ready
+                || inputs.details.get(&key).is_none_or(|d| d.settled))
+    };
+    slots()
+        .filter_map(|i| {
+            let old = model
+                .rows_of(&i)
+                .iter()
+                .find(|r| r.generation < p.generation && r.state == AllocationState::Active)?;
+            Some((for_traffic && took_over(old), i))
+        })
+        .min()
+        .map(|(_, i)| i)
 }
 
 /// The rollout task's commands for one pass: `SetRolloutState` `failed` for each current
 /// generation with a new pod that is placed, not ready, never was healthy for the hold, and
-/// either crash loops or was placed [`PROGRESS_DEADLINE_MS`] ago; `cleared` for the row of a
-/// pod that is gone. Pods without an allocation (no room) count for nothing (DECISIONS 12).
-pub fn plan(snap: &ClusterSnapshot, inputs: &RolloutInputs, now: Millis) -> Vec<Command> {
+/// either crash loops ([`CRASH_LOOP_AFTER_MS`] after its placement or later) or was placed
+/// [`PROGRESS_DEADLINE_MS`] ago; `cleared` for the row of a pod that is gone. Pods without an
+/// allocation (no room) count for nothing (DECISIONS 12). With them, when to look again: the
+/// earliest time from which the exits of a pod that has some count.
+pub fn plan(
+    snap: &ClusterSnapshot,
+    inputs: &RolloutInputs,
+    now: Millis,
+) -> (Vec<Command>, Option<Millis>) {
     let model = Model::build(snap);
     let mut out = Vec::new();
+    let mut next: Option<Millis> = None;
     let mut done: BTreeSet<(&str, &str)> = BTreeSet::new();
     for a in &snap.allocations {
         let i = &a.instance;
@@ -303,7 +367,11 @@ pub fn plan(snap: &ClusterSnapshot, inputs: &RolloutInputs, now: Millis) -> Vec<
         }
         let id = pod_id(i, a.allocated_at);
         let reason = d.message.as_deref().unwrap_or("not ready");
-        let message = if d.exits >= CRASH_LOOP_EXITS {
+        let counts_from = d.created_at.saturating_add(CRASH_LOOP_AFTER_MS);
+        if d.exits > 0 && now < counts_from {
+            next = Some(next.map_or(counts_from, |n| n.min(counts_from)));
+        }
+        let message = if d.exits >= CRASH_LOOP_EXITS && now >= counts_from {
             format!("pod {id} is crash-looping: {reason}")
         } else if now.saturating_sub(d.created_at) >= PROGRESS_DEADLINE_MS {
             format!("pod {id} did not become healthy within 10 minutes: {reason}")
@@ -333,11 +401,14 @@ pub fn plan(snap: &ClusterSnapshot, inputs: &RolloutInputs, now: Millis) -> Vec<
             });
         }
     }
-    out
+    (out, next)
 }
 
 /// Leader task for the 10-minute and crash-loop rules ([`plan`]).
 pub struct RolloutTask;
+
+/// A little after the exits of a pod begin to count, so those of its neighbours do too.
+const LOOK_MARGIN: Duration = Duration::from_millis(100);
 
 #[async_trait]
 impl LeaderTask for RolloutTask {
@@ -351,15 +422,31 @@ impl LeaderTask for RolloutTask {
         Ok(())
     }
     async fn tick(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
+        // No commit says that the exits of a pod begin to count: the pass waits for it.
+        while let Some(wait) = self.pass(ctx).await? {
+            tokio::time::sleep(wait + LOOK_MARGIN).await;
+        }
+        Ok(())
+    }
+}
+
+impl RolloutTask {
+    /// Proposes what [`plan`] says, and returns how long until it is to be asked again, if that
+    /// is before the next ordinary pass.
+    async fn pass(&self, ctx: &LeaderContext) -> crate::Result<Option<Duration>> {
         let state = ctx.state.clone();
-        let commands = crate::scheduler::placement_work(move || {
+        let (commands, wait) = crate::scheduler::placement_work(move || {
             let snap = state.snapshot()?;
             let inputs = state.rollout_inputs()?;
-            Ok::<_, crate::Error>(plan(&snap, &inputs, now_ms()))
+            let now = now_ms();
+            let (commands, next) = plan(&snap, &inputs, now);
+            let wait = next.map(|at| Duration::from_millis(u64::try_from(at - now).unwrap_or(0)));
+            Ok::<_, crate::Error>((commands, wait))
         })
         .await??;
+        let wait = wait.filter(|w| *w < self.interval(&ctx.cfg));
         if commands.is_empty() {
-            return Ok(());
+            return Ok(wait);
         }
         let mut first_err = None;
         for (cmd, res) in commands
@@ -376,7 +463,7 @@ impl LeaderTask for RolloutTask {
         }
         match first_err {
             Some(e) => Err(e),
-            None => Ok(()),
+            None => Ok(wait),
         }
     }
 }

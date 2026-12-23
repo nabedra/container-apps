@@ -1120,15 +1120,20 @@ pub(crate) fn any_provisioned(c: &Connection) -> Result<bool> {
     )?)
 }
 
-/// Rule 3 input: (app, volume, slot, zone) of every declared external disk with a zone.
-pub(crate) fn volume_zones(c: &Connection) -> Result<Vec<(String, String, u32, String)>> {
-    let mut st = c.prepare_cached(
+/// Rule 3 input: (app, volume, slot, zone) of every declared external disk (of `app`) with a
+/// zone.
+pub(super) fn volume_zones(
+    c: &Connection,
+    app: Option<&str>,
+) -> Result<Vec<(String, String, u32, String)>> {
+    let which = app.map_or("", |_| "AND app = ?1");
+    let mut st = c.prepare_cached(&format!(
         "SELECT app, name, slot, zone FROM volume_v2
-         WHERE slot IS NOT NULL AND zone IS NOT NULL AND zone != '' AND removed = 0
-         ORDER BY app, name, slot",
-    )?;
+         WHERE slot IS NOT NULL AND zone IS NOT NULL AND zone != '' AND removed = 0 {which}
+         ORDER BY app, name, slot"
+    ))?;
     let rows = st
-        .query_map([], |r| {
+        .query_map(rusqlite::params_from_iter(app), |r| {
             Ok((
                 r.get::<_, String>(0)?,
                 r.get::<_, String>(1)?,
@@ -1143,17 +1148,21 @@ pub(crate) fn volume_zones(c: &Connection) -> Result<Vec<(String, String, u32, S
         .collect())
 }
 
-/// (instance, home machine, bytes, unmounted bytes) of the local persistent volumes held on
-/// their machines (`volume_home`), retained ones of removed apps included: the one source of
+/// (instance, home machine, bytes, unmounted bytes) of the local persistent volumes (of the
+/// instances of `app`) held on their machines (`volume_home`), retained ones of removed apps included: the one source of
 /// the disk a stored volume reserves, for the scheduler's fit (the apply-side check reads the
 /// same rows, `machines::homed_volume_disk`). `unmounted` is the part the instance's pod does
 /// not mount now (a dropped declaration, a removed pod): no request of the pod holds it.
-pub(crate) fn volume_home_disk(c: &Connection) -> Result<Vec<(InstanceId, MachineId, u64, u64)>> {
+pub(super) fn volume_home_disk(
+    c: &Connection,
+    app: Option<&str>,
+) -> Result<Vec<(InstanceId, MachineId, u64, u64)>> {
     let mut st = c.prepare_cached(
-        "SELECT instance, scope, volume, machine FROM volume_home ORDER BY instance, machine",
+        "SELECT instance, scope, volume, machine FROM volume_home
+         WHERE instance >= ?1 AND instance < ?2",
     )?;
     let rows = st
-        .query_map([], |r| {
+        .query_map(db::instances_of(app), |r| {
             Ok((
                 r.get::<_, String>(0)?,
                 r.get::<_, String>(1)?,
@@ -1206,15 +1215,11 @@ fn wire_kind(k: VolumeType) -> wire::VolumeType {
 /// Retained volumes: v2 volume rows of `app` (or of every app) that are no longer declared.
 fn retained_rows(
     c: &Connection,
-    app: Option<&str>,
+    app: &str,
     declared: &BTreeSet<(String, String)>,
 ) -> Result<Vec<(String, Volume)>> {
-    let rows = match app {
-        Some(a) => db::list_kind_app(c, Kind::Volume, a)?,
-        None => db::list_kind(c, Kind::Volume)?,
-    };
     let mut out = Vec::new();
-    for row in rows {
+    for row in db::list_kind_app(c, Kind::Volume, app)? {
         let owner = row.app.clone().unwrap_or_default();
         if owner.is_empty() || declared.contains(&(owner.clone(), row.name.clone())) {
             continue;
@@ -1249,16 +1254,11 @@ fn retained_entry(app: &str, v: &Volume) -> wire::VolumeEntry {
     }
 }
 
-/// `GET /v2/volumes`: the declared volumes of every app (or of `app`) as declared, then the
-/// retained volumes no app declares any more.
-pub(crate) fn entries(c: &Connection, app: Option<&str>) -> Result<Vec<wire::VolumeEntry>> {
-    let decls = match app {
-        Some(a) => super::deploy::load_decl(c, a)?.into_iter().collect(),
-        None => super::deploy::list_decls(c, "", &[], u32::MAX)?,
-    };
+/// The volumes of `app` as declared, then its retained volumes it declares no more.
+fn entries(c: &Connection, app: &str) -> Result<Vec<wire::VolumeEntry>> {
     let mut out = Vec::new();
     let mut seen = BTreeSet::new();
-    for d in decls {
+    if let Some(d) = super::deploy::load_decl(c, app)? {
         let spec: wire::App = wire::from_value(&d.declared)?;
         for (path, v) in spec.volumes {
             seen.insert((d.app.clone(), v.name.clone()));
@@ -1276,11 +1276,9 @@ pub(crate) fn entries(c: &Connection, app: Option<&str>) -> Result<Vec<wire::Vol
     Ok(out)
 }
 
-/// `GET /v2/apps/{app}/volumes/{name}`.
+/// The volume `name` of `app`, declared or retained.
 pub(crate) fn entry(c: &Connection, app: &str, name: &str) -> Result<Option<wire::VolumeEntry>> {
-    Ok(entries(c, Some(app))?
-        .into_iter()
-        .find(|e| e.volume.name == name))
+    Ok(entries(c, app)?.into_iter().find(|e| e.volume.name == name))
 }
 
 /// The stable id of a local volume slot (it has no row): `v-` + 16 hex.

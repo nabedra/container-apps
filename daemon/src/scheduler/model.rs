@@ -5,9 +5,12 @@
 //! `RunningAt` (here: an active row whose committed status is `ready`), `NeedsAlloc`,
 //! `InTransition`.
 
-use crate::state::ClusterSnapshot;
+use crate::state::rollout::{DetailKey, detail_key};
+use crate::state::{ClusterSnapshot, Rows};
 use crate::types::*;
 use std::collections::{BTreeMap, BTreeSet};
+
+static ANYWHERE: std::sync::LazyLock<Placement> = std::sync::LazyLock::new(Placement::default);
 
 /// One pod at its committed generation.
 pub(crate) struct PodModel<'a> {
@@ -15,7 +18,7 @@ pub(crate) struct PodModel<'a> {
     pub pod: &'a Pod,
     pub generation: u64,
     /// The pod's placement, or its app's.
-    pub placement: Placement,
+    pub placement: &'a Placement,
     /// Mounts a persistent volume: updates in place, never reallocated automatically.
     pub stateful: bool,
     /// Desired replica count; 0 when the pod or its app is stopped.
@@ -23,9 +26,6 @@ pub(crate) struct PodModel<'a> {
     /// What one replica reserves: `cpu`/`memory`, and as disk its own request plus the
     /// declared `size` of its local volumes (rule 1, "Fit").
     pub request: Quantity,
-    /// The part of `request.disk_bytes` its local persistent volumes hold: it stays reserved
-    /// on the machine storing them while the replica runs elsewhere or not at all.
-    pub persistent_disk: u64,
     /// Architectures its image supports (rule 2); `None` or empty: any.
     pub platforms: Option<&'a [String]>,
     /// Rule 3 (P7): slot -> the zone of its external disk (`volume_rule`). extend here: P7
@@ -53,23 +53,14 @@ pub(crate) fn machine_architecture(info: &MachineInfo) -> String {
         .unwrap_or_else(|| crate::machine::facts::architecture(&info.architecture))
 }
 
-/// The disk the local volumes mounted by `pod` reserve: (all, persistent only). `volume`
+/// The disk the local volumes mounted by `pod` reserve. `volume`
 /// finds a volume by name in the pod's app, then at the top level.
-pub(crate) fn local_volume_disk<'v>(
-    pod: &Pod,
-    volume: impl Fn(&str) -> Option<&'v Volume>,
-) -> (u64, u64) {
-    let (mut all, mut persistent) = (0u64, 0u64);
-    for m in &pod.mounts {
-        if let Some(v) = volume(&m.volume) {
-            let (size, durable) = crate::state::machines::local_volume_size(v);
-            all = all.saturating_add(size);
-            if durable {
-                persistent = persistent.saturating_add(size);
-            }
-        }
-    }
-    (all, persistent)
+pub(crate) fn local_volume_disk<'v>(pod: &Pod, volume: impl Fn(&str) -> Option<&'v Volume>) -> u64 {
+    pod.mounts
+        .iter()
+        .filter_map(|m| volume(&m.volume))
+        .map(|v| crate::state::machines::local_volume_size(v).0)
+        .fold(0, u64::saturating_add)
 }
 
 pub(crate) struct Model<'a> {
@@ -121,16 +112,16 @@ impl<'a> Model<'a> {
             let app = apps.get(app_name.as_str()).copied();
             let placement = pod
                 .placement
-                .clone()
-                .or_else(|| app.map(|a| a.placement.clone()))
-                .unwrap_or_default();
+                .as_ref()
+                .or_else(|| app.map(|a| &a.placement))
+                .unwrap_or(&ANYWHERE);
             let stateful = pod.mounts.iter().any(|m| {
                 volumes
                     .get(&(app_name.as_str(), m.volume.as_str()))
                     .is_some_and(|v| v.is_persistent())
             });
             let stopped = pod.stopped || app.is_some_and(|a| a.stopped);
-            let (volume_disk, persistent_disk) = local_volume_disk(pod, |name| {
+            let volume_disk = local_volume_disk(pod, |name| {
                 volumes
                     .get(&(app_name.as_str(), name))
                     .or_else(|| volumes.get(&("", name)))
@@ -145,10 +136,8 @@ impl<'a> Model<'a> {
                 .map(Vec::as_slice);
             let mut volume_zones = BTreeMap::new();
             if pod.name == crate::state::volumes_v2::MAIN_POD {
-                for (a, _, slot, zone) in &snap.volume_zones {
-                    if a == app_name {
-                        volume_zones.entry(*slot).or_insert(zone.as_str());
-                    }
+                for (_, _, slot, zone) in snap.volume_zones.range(|(app, ..)| app.cmp(app_name)) {
+                    volume_zones.entry(*slot).or_insert(zone.as_str());
                 }
             }
             let by_name: &mut BTreeMap<&str, PodModel<'_>> =
@@ -163,24 +152,24 @@ impl<'a> Model<'a> {
                     stateful,
                     replicas: if stopped { 0 } else { pod.replicas },
                     request,
-                    persistent_disk,
                     platforms,
                     volume_zones,
                 },
             );
         }
-        let mut rows: BTreeMap<&InstanceId, Vec<&AllocationRecord>> = BTreeMap::new();
+        // In the order of (instance, generation, allocated_at) already.
+        let mut rows: Vec<(&InstanceId, Vec<&AllocationRecord>)> = Vec::new();
         for r in &snap.allocations {
-            rows.entry(&r.instance).or_default().push(r);
-        }
-        for list in rows.values_mut() {
-            list.sort_by_key(|r| (r.generation, r.allocated_at));
+            match rows.last_mut() {
+                Some((instance, copies)) if **instance == r.instance => copies.push(r),
+                _ => rows.push((&r.instance, vec![r])),
+            }
         }
         let machines = snap.machines.iter().map(|m| (m.id, m)).collect();
         let homes = snap.volume_homes.iter().map(|(i, m)| (i, *m)).collect();
         Model {
             pods,
-            rows,
+            rows: rows.into_iter().collect(),
             machines,
             homes,
             failed: BTreeSet::new(),
@@ -231,23 +220,26 @@ impl<'a> Model<'a> {
         self.pod_of(i).is_some_and(|p| i.ordinal < p.replicas)
     }
 
-    /// `RunningAt(i, g)`: an active row at `g` whose committed status is ready.
-    pub fn ready_at(&self, i: &InstanceId, g: u64) -> bool {
+    /// `RunningAt(i, g)`: an active row at `g` whose committed status is ready and which is not
+    /// in `holds` (a new pod of a routed app gets no traffic before its healthy hold ends).
+    fn serves_at(&self, i: &InstanceId, g: u64, holds: &Rows<(DetailKey, Millis)>) -> bool {
         self.rows_of(i).iter().any(|r| {
             r.generation == g
                 && r.state == AllocationState::Active
                 && r.status == CommittedStatus::Ready
+                && !holds.contains_key(&detail_key(r))
         })
     }
 
-    /// `InTransition(j)`: desired, its current generation not ready, and no active row at an
-    /// older generation (its old copy is stopping or gone, the new one not ready yet).
-    pub fn in_transition(&self, j: &InstanceId) -> bool {
+    /// `InTransition(j)`: desired, its current generation does not serve (not ready, or in
+    /// `holds`), and no active row at an older generation (its old copy is stopping or gone, the
+    /// new one does not serve yet). `alloc::replace_slot` checks the same at the commit.
+    pub fn in_transition(&self, j: &InstanceId, holds: &Rows<(DetailKey, Millis)>) -> bool {
         let Some(p) = self.pod_of(j) else {
             return false;
         };
         j.ordinal < p.replicas
-            && !self.ready_at(j, p.generation)
+            && !self.serves_at(j, p.generation, holds)
             && !self
                 .rows_of(j)
                 .iter()
@@ -280,17 +272,26 @@ impl<'a> Model<'a> {
         })
     }
 
-    /// `NeedsAlloc(i)` without the surge gate: desired, no row at the current generation, and
+    /// `NeedsAlloc(i)`: desired, no row at the current generation, and
     /// for a stateful pod no row at all (in place: the old copy must be gone first).
     ///
     /// Drain (decision 24): a stateless slot whose only rows of the current generation are on
     /// machines being vacated needs a copy too: the move copy, placed before the draining
     /// copy stops (surge, then retire). A stateful slot keeps stop-then-start.
-    pub fn needs_alloc_ignoring_surge(&self, i: &InstanceId) -> bool {
+    pub fn needs_alloc(&self, i: &InstanceId) -> bool {
         self.alloc_generation(i).is_some()
     }
 
-    /// The generation of the copy slot `i` needs now ([`Self::needs_alloc_ignoring_surge`]),
+    /// Whether some slot of `p` needs a copy ([`Self::needs_alloc`]).
+    pub fn waits(&self, p: &PodModel<'_>) -> bool {
+        let mut i = InstanceId::new(p.app, p.pod.name.as_str(), 0);
+        (0..p.replicas).any(|ordinal| {
+            i.ordinal = ordinal;
+            self.needs_alloc(&i)
+        })
+    }
+
+    /// The generation of the copy slot `i` needs now ([`Self::needs_alloc`]),
     /// if it needs one: the pod's current generation, except while its rollout is halted
     /// (rule 4, known only to the scheduler's own pass, [`Self::with_failed_rollouts`]). A
     /// halted rollout places no new copy in a slot that already has one; when a drain vacates

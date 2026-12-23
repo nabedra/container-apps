@@ -24,7 +24,8 @@ use super::db;
 use crate::error::Result;
 use crate::types::*;
 use rusqlite::{Connection, OptionalExtension, params};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::sync::Arc;
 
 /// The label value of the quota of every value of a key without its own.
 pub const ANY: &str = "*";
@@ -56,6 +57,16 @@ impl Held {
         self.max_cpu_milli = self.max_cpu_milli.saturating_add(other.max_cpu_milli);
         self.reserved_memory = self.reserved_memory.saturating_add(other.reserved_memory);
         self.max_memory = self.max_memory.saturating_add(other.max_memory);
+    }
+
+    fn subtract(&mut self, other: &Held) {
+        self.pods = self.pods.saturating_sub(other.pods);
+        self.reserved_cpu_milli = self
+            .reserved_cpu_milli
+            .saturating_sub(other.reserved_cpu_milli);
+        self.max_cpu_milli = self.max_cpu_milli.saturating_sub(other.max_cpu_milli);
+        self.reserved_memory = self.reserved_memory.saturating_sub(other.reserved_memory);
+        self.max_memory = self.max_memory.saturating_sub(other.max_memory);
     }
 }
 
@@ -243,6 +254,10 @@ pub(crate) fn remove(ctx: &Ctx<'_>, key: &str, value: &str) -> Response {
 /// `scope/id`, the app part of its runs' instances).
 const CRON_SCOPE: &str = "COALESCE(json_extract(declared, '$.app_id'), '_crons')";
 
+/// The key of a `decl` row, in SQL: its kind, [`CRON_SCOPE`] and ID, joined by `\u{1}`.
+pub(super) const DECL_KEY: &str = "kind || char(1) || \
+     COALESCE(json_extract(declared, '$.app_id'), '_crons') || char(1) || id";
+
 /// The labels of `json` (a JSON object of strings, or `NULL`).
 fn parse_labels(json: Option<String>) -> Labels {
     json.and_then(|s| serde_json::from_str(&s).ok())
@@ -423,93 +438,239 @@ pub(crate) fn check(c: &Connection, instance: &InstanceId, need: &Held) -> Resul
 
 // ───────────────────────────── the scheduler's book ─────────────────────────────
 
+/// key -> value -> what the group holds.
+type Groups = BTreeMap<String, BTreeMap<String, Held>>;
+
+/// Adds `held` to every group of a workload with `labels`.
+fn add_to(groups: &mut Groups, labels: &Labels, held: &Held) {
+    for (k, v) in labels {
+        groups
+            .entry(k.clone())
+            .or_default()
+            .entry(v.clone())
+            .or_default()
+            .add(held);
+    }
+}
+
 /// What the scheduler and the job pass need to enforce quotas, read with the snapshot: every
 /// quota, the labels of the workloads that carry a quota's key, and what each group holds.
 /// Empty (and free to read) when no quota exists. A pass places a pod only when
-/// [`QuotaBook::admit`] allows it, which adds it, so the pods of one pass add up.
-#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+/// [`QuotaBook::admit`] allows it, which adds it, so the pods of one pass add up. A clone
+/// shares everything but what its pass added.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct QuotaBook {
     /// key -> value (or [`ANY`]) -> limits.
-    limits: BTreeMap<String, BTreeMap<String, Limits>>,
+    limits: Arc<BTreeMap<String, BTreeMap<String, Limits>>>,
     /// App (engine name) -> its labels whose key has a quota (apps with none are left out).
-    apps: BTreeMap<String, Labels>,
+    apps: Arc<BTreeMap<String, Labels>>,
     /// Every v2 cron, by engine key `scope/id` -> its labels whose key has a quota.
-    crons: BTreeMap<String, Labels>,
-    /// key -> value -> what the group holds.
-    held: BTreeMap<String, BTreeMap<String, Held>>,
+    crons: Arc<BTreeMap<String, Labels>>,
+    /// What the committed allocations hold.
+    held: Arc<Groups>,
+    /// What this pass added.
+    added: Groups,
 }
 
-impl QuotaBook {
+/// A [`QuotaBook`] and what each app scope holds of it, so that a change of one app reads that
+/// app's allocations only.
+#[derive(Debug, Default, PartialEq)]
+pub(super) struct Kept {
+    pub book: QuotaBook,
+    by_app: BTreeMap<String, Groups>,
+}
+
+impl Kept {
     /// The book of the committed state `c`.
-    pub(crate) fn read(c: &Connection) -> Result<QuotaBook> {
-        let mut book = QuotaBook::default();
+    pub fn read(c: &Connection) -> Result<Kept> {
+        let mut limits: BTreeMap<String, BTreeMap<String, Limits>> = BTreeMap::new();
         for row in list(c, "", u32::MAX)? {
-            book.limits
+            limits
                 .entry(row.key)
                 .or_default()
                 .insert(row.value, row.limits);
         }
-        if book.limits.is_empty() {
-            return Ok(book);
+        let mut kept = Kept::default();
+        if limits.is_empty() {
+            return Ok(kept);
         }
-        let keep = |labels: Labels| -> Labels {
-            labels
-                .into_iter()
-                .filter(|(k, _)| book.limits.contains_key(k))
-                .collect()
+        kept.book = QuotaBook {
+            apps: Arc::new(app_labels(c, &limits, None)?.into_iter().collect()),
+            crons: Arc::new(cron_labels(c, &limits, None)?.into_iter().collect()),
+            limits: Arc::new(limits),
+            ..QuotaBook::default()
         };
-        let mut apps = BTreeMap::new();
+        let mut st = c.prepare_cached(ROWS)?;
+        let mut rows = st.query([])?;
+        while let Some(row) = rows.next()? {
+            kept.count(read_row(row)?);
+        }
+        let held = Arc::make_mut(&mut kept.book.held);
+        for (k, v, h) in kept.by_app.values().flat_map(each) {
+            held.entry(k.clone())
+                .or_default()
+                .entry(v.clone())
+                .or_default()
+                .add(h);
+        }
+        Ok(kept)
+    }
+
+    /// Adds one allocation to what its scope holds.
+    fn count(&mut self, (instance, cpu, memory, max_cpu, max_memory): Row) {
+        let Ok(i) = instance.parse::<InstanceId>() else {
+            return;
+        };
+        if let Some(labels) = self.book.labels_of(&i)
+            && !labels.is_empty()
         {
-            let mut st =
-                c.prepare_cached("SELECT app, json_extract(declared, '$.labels') FROM app_decl")?;
-            let rows = st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get(1)?)))?;
-            for row in rows {
-                let (app, labels) = row?;
-                let labels = keep(parse_labels(labels));
-                if !labels.is_empty() {
-                    apps.insert(app, labels);
+            let held = row_held(cpu, memory, max_cpu, max_memory);
+            add_to(self.by_app.entry(i.app).or_default(), labels, &held);
+        }
+    }
+
+    /// Reads again the labels and the allocations of `apps`, and of the crons among the `decls`
+    /// ([`DECL_KEY`]). Every quota is unchanged. Whether anything differs.
+    pub fn refresh<'a>(
+        &mut self,
+        c: &Connection,
+        mut apps: BTreeSet<&'a str>,
+        decls: impl Iterator<Item = &'a str>,
+    ) -> Result<bool> {
+        let limits = self.book.limits.clone();
+        if limits.is_empty() {
+            return Ok(false);
+        }
+        let mut changed = false;
+        for key in decls {
+            let mut parts = key.splitn(3, '\u{1}');
+            if let (Some("cron"), Some(scope), Some(id)) =
+                (parts.next(), parts.next(), parts.next())
+            {
+                let now = cron_labels(c, &limits, Some((scope, id)))?.pop();
+                changed |= set_labels(&mut self.book.crons, format!("{scope}/{id}"), now);
+                apps.insert(scope);
+            }
+        }
+        for app in apps {
+            let now = app_labels(c, &limits, Some(app))?.pop();
+            changed |= set_labels(&mut self.book.apps, app.to_string(), now);
+            let was = self.by_app.remove(app);
+            let mut st = c.prepare_cached(&format!(
+                "{ROWS} WHERE a.instance >= ?1 AND a.instance < ?2"
+            ))?;
+            let mut rows = st.query(db::instances_of(Some(app)))?;
+            while let Some(row) = rows.next()? {
+                self.count(read_row(row)?);
+            }
+            let now = self.by_app.get(app);
+            if was.as_ref() == now {
+                continue;
+            }
+            changed = true;
+            let held = Arc::make_mut(&mut self.book.held);
+            // Add first, so a group both hold does not vanish in between.
+            for (k, v, h) in now.into_iter().flat_map(each) {
+                held.entry(k.clone())
+                    .or_default()
+                    .entry(v.clone())
+                    .or_default()
+                    .add(h);
+            }
+            for (k, v, h) in was.iter().flat_map(each) {
+                if let Some(values) = held.get_mut(k)
+                    && let Some(group) = values.get_mut(v)
+                {
+                    group.subtract(h);
+                    if group.pods == 0 {
+                        values.remove(v);
+                    }
+                    if values.is_empty() {
+                        held.remove(k);
+                    }
                 }
             }
         }
-        let mut crons = BTreeMap::new();
-        {
-            let mut st = c.prepare_cached(&format!(
-                "SELECT {CRON_SCOPE}, id, json_extract(declared, '$.labels') FROM decl
-                 WHERE kind = 'cron'"
-            ))?;
-            let rows = st.query_map([], |r| {
-                Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get(2)?))
-            })?;
-            for row in rows {
-                let (scope, id, labels) = row?;
-                crons.insert(format!("{scope}/{id}"), keep(parse_labels(labels)));
-            }
-        }
-        book.apps = apps;
-        book.crons = crons;
-        let mut st = c.prepare_cached(ROWS)?;
-        let rows = st.query_map([], read_row)?;
-        for row in rows {
-            let (instance, cpu, memory, max_cpu, max_memory) = row?;
-            let Ok(i) = instance.parse::<InstanceId>() else {
-                continue;
-            };
-            let Some(labels) = book.labels_of(&i).cloned() else {
-                continue;
-            };
-            let h = row_held(cpu, memory, max_cpu, max_memory);
-            for (k, v) in labels {
-                book.held
-                    .entry(k)
-                    .or_default()
-                    .entry(v)
-                    .or_default()
-                    .add(&h);
-            }
-        }
-        Ok(book)
+        Ok(changed)
     }
+}
 
+fn each(groups: &Groups) -> impl Iterator<Item = (&String, &String, &Held)> {
+    groups
+        .iter()
+        .flat_map(|(k, values)| values.iter().map(move |(v, h)| (k, v, h)))
+}
+
+fn set_labels(
+    all: &mut Arc<BTreeMap<String, Labels>>,
+    workload: String,
+    now: Option<(String, Labels)>,
+) -> bool {
+    let now = now.map(|(_, labels)| labels);
+    if all.get(&workload) == now.as_ref() {
+        return false;
+    }
+    let all = Arc::make_mut(all);
+    match now {
+        Some(labels) => all.insert(workload, labels),
+        None => all.remove(&workload),
+    };
+    true
+}
+
+/// The labels of `json` whose key has a quota.
+fn bounded(json: Option<String>, limits: &BTreeMap<String, BTreeMap<String, Limits>>) -> Labels {
+    let mut labels = parse_labels(json);
+    labels.retain(|k, _| limits.contains_key(k));
+    labels
+}
+
+/// App -> its labels whose key has a quota, for every app (or `one`) that has any.
+fn app_labels(
+    c: &Connection,
+    limits: &BTreeMap<String, BTreeMap<String, Limits>>,
+    one: Option<&str>,
+) -> Result<Vec<(String, Labels)>> {
+    let which = one.map_or("", |_| "WHERE app = ?1");
+    let mut st = c.prepare_cached(&format!(
+        "SELECT app, json_extract(declared, '$.labels') FROM app_decl {which}"
+    ))?;
+    let mut rows = st.query(rusqlite::params_from_iter(one))?;
+    let mut out = Vec::new();
+    while let Some(r) = rows.next()? {
+        let labels = bounded(r.get(1)?, limits);
+        if !labels.is_empty() {
+            out.push((r.get(0)?, labels));
+        }
+    }
+    Ok(out)
+}
+
+/// `scope/id` -> its labels whose key has a quota, for every v2 cron (or the cron `(scope, id)`).
+fn cron_labels(
+    c: &Connection,
+    limits: &BTreeMap<String, BTreeMap<String, Limits>>,
+    one: Option<(&str, &str)>,
+) -> Result<Vec<(String, Labels)>> {
+    let which = one.map_or(String::new(), |_| {
+        format!("AND {CRON_SCOPE} = ?1 AND id = ?2")
+    });
+    let mut st = c.prepare_cached(&format!(
+        "SELECT {CRON_SCOPE} || '/' || id, json_extract(declared, '$.labels') FROM decl
+         WHERE kind = 'cron' {which}"
+    ))?;
+    let mut rows = match one {
+        Some((scope, id)) => st.query([scope, id])?,
+        None => st.query([])?,
+    };
+    let mut out = Vec::new();
+    while let Some(r) = rows.next()? {
+        out.push((r.get(0)?, bounded(r.get(1)?, limits)));
+    }
+    Ok(out)
+}
+
+impl QuotaBook {
     /// No quota exists.
     pub fn is_empty(&self) -> bool {
         self.limits.is_empty()
@@ -536,11 +697,13 @@ impl QuotaBook {
         if value == ANY {
             return Held::default();
         }
-        self.held
-            .get(key)
-            .and_then(|v| v.get(value))
-            .copied()
-            .unwrap_or_default()
+        let mut out = Held::default();
+        for groups in [&*self.held, &self.added] {
+            if let Some(held) = groups.get(key).and_then(|v| v.get(value)) {
+                out.add(held);
+            }
+        }
+        out
     }
 
     /// Why one more pod `need` of `i` may not be placed (see [`blocked`]); `None`: it fits.
@@ -563,14 +726,7 @@ impl QuotaBook {
         let Some(labels) = self.labels_of(i).cloned() else {
             return;
         };
-        for (k, v) in labels {
-            self.held
-                .entry(k)
-                .or_default()
-                .entry(v)
-                .or_default()
-                .add(need);
-        }
+        add_to(&mut self.added, &labels, need);
     }
 }
 
@@ -614,7 +770,7 @@ fn page(c: &Connection, after: &str, limit: u32) -> Result<Vec<QuotaView>> {
     if rows.is_empty() {
         return Ok(Vec::new());
     }
-    let book = QuotaBook::read(c)?;
+    let book = Kept::read(c)?.book;
     Ok(rows
         .into_iter()
         .map(|r| QuotaView {

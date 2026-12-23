@@ -163,14 +163,6 @@ pub async fn probe(
     }
 }
 
-/// Per-instance probe state: consecutive failures against `retries`.
-#[derive(Debug, Default)]
-pub struct ProbeState {
-    pub started: bool,
-    pub ready: bool,
-    pub failures: u32,
-}
-
 /// A check with the pod's first port filled in for HTTP checks that name none. `None` for an
 /// HTTP check of a pod without a port: an app without a port has no network probe.
 fn with_port(check: &HealthCheck, pod: &Pod) -> Option<HealthCheck> {
@@ -185,19 +177,21 @@ fn with_port(check: &HealthCheck, pod: &Pod) -> Option<HealthCheck> {
 
 /// The start-up tolerance of a check: its `interval x retries` (2 s x 150 = 5 minutes for a
 /// v2 pod, DECISIONS 11).
-fn tolerance(c: &HealthCheck) -> Duration {
+pub(super) fn tolerance(c: &HealthCheck) -> Duration {
     interval(c).saturating_mul(c.retries.max(1))
 }
 
-/// Shortest wait between two tries of a startup check.
-const STARTUP_WAIT_MIN: Duration = Duration::from_millis(10);
-
-/// The wait before the next try of a startup check that has been failing for `waited`: a
-/// quarter of that time, at most the check's interval. A pod that listens after `t` is seen at
-/// most a quarter of `t` later, and a pod that takes long to start is asked about 30 times
-/// before it is down to one try per interval.
+/// The wait before the next try of a startup check that has been failing for `waited`: a fixed
+/// part of that time, at most the check's interval. A network check is one connection from this
+/// host, so a pod that listens after `t` is seen at most a sixteenth of `t` later (about 100
+/// tries before it is down to one per interval). A command starts a process in the pod: a
+/// quarter of `t`, about 30 tries.
 fn startup_wait(waited: Duration, check: &HealthCheck) -> Duration {
-    (waited / 4).max(STARTUP_WAIT_MIN).min(interval(check))
+    let (part, least) = match check.probe {
+        Probe::Exec { .. } => (4, Duration::from_millis(10)),
+        Probe::Http { .. } | Probe::Tcp { .. } => (16, Duration::from_millis(5)),
+    };
+    (waited / part).max(least).min(interval(check))
 }
 
 /// How long a `Ready` report waits for the container exit reported before it to be committed.
@@ -326,7 +320,9 @@ async fn restart(ctx: &super::MachineContext, alloc: &ViewAllocation, id: &Conta
         Ok(true) => {
             ctx.net
                 .guard_pods(&[(id.clone(), alloc.record.ip)], true)
-                .await
+                .await;
+            // Its watcher ended with the run that was stopped.
+            ctx.started.send_modify(|n| *n = n.wrapping_add(1));
         }
         Ok(false) => return,
         Err(e) => {
@@ -523,6 +519,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
     let last = |k: &AllocKey| ctx.status.last(&k.instance, k.generation, k.allocated_at);
     let restarts: Restarts = Arc::default();
     let mut started = ctx.started.subscribe();
+    let mut ended = ctx.ended.subscribe();
     let tick = ctx
         .cfg
         .machine_reconcile_interval
@@ -533,6 +530,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
         }
         // Marked seen before the listing: a start during it is looked at right after.
         started.borrow_and_update();
+        ended.borrow_and_update();
         if let (Some(view), Ok(observed)) = (ctx.view.current(), ctx.runtime.list().await) {
             let mut wanted = HashMap::new();
             let mut paused = Vec::new();
@@ -587,6 +585,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
             _ = tokio::time::sleep(tick) => {}
             // A container the reconciler just started is checked without waiting for the tick.
             r = started.changed() => if r.is_err() { break },
+            r = ended.changed() => if r.is_err() { break },
             _ = shutdown.changed() => {}
         }
     }

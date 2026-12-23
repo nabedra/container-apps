@@ -3,7 +3,7 @@
 //!
 //! The cluster reconciler: I/O-free, from a [`ClusterSnapshot`] and a clock to the commands
 //! that move committed allocations toward the desired state. Scale down and rolling update
-//! (stateful pods update in place one at a time, others surge by one, gated by readiness and
+//! (stateful pods update in place one at a time, others surge, gated by readiness and
 //! `depends_on`), drain (decision 24: a stateless copy on a draining or leaving machine goes
 //! once its move copy elsewhere is ready and held, [`rollout::retire_moved`]; a stateful one
 //! stops first), release (stop intent first), reallocation of stateless instances on machines
@@ -37,28 +37,34 @@ fn release(r: &AllocationRecord, confirmed: bool) -> Command {
 }
 
 /// Commands for one pass: `Release` (a stop intent, or the confirmed delete of a stateless
-/// instance on a machine committed unreachable).
-pub fn reconcile(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
-    reconcile_with(snap, &RolloutInputs::default(), now)
-}
-
-/// [`reconcile`] with the rollout's committed inputs (failed rollouts, when new pods became
-/// ready): the release of outdated copies follows [`rollout::retire_outdated`] and
-/// [`rollout::plan_stateful_update`].
-pub fn reconcile_with(snap: &ClusterSnapshot, inputs: &RolloutInputs, now: Millis) -> Vec<Command> {
+/// instance on a machine committed unreachable). `inputs`: failed rollouts, and when new pods
+/// became ready; the release of outdated copies follows [`rollout::retire_outdated`] and
+/// [`rollout::plan_stateful_update`]. `replace_slot`: whether every daemon knows
+/// `Command::ReplaceSlot`; asked only when a slot with a persistent volume is outdated.
+pub fn reconcile_with(
+    snap: &ClusterSnapshot,
+    inputs: &RolloutInputs,
+    now: Millis,
+    replace_slot: &dyn Fn() -> bool,
+) -> Vec<Command> {
     let model = Model::build(snap);
     let ready_in_pod = rollout::ready_counts(&model);
     let mut out = Vec::new();
     // OneCopyPerStatefulOrdinal: per stateful pod, at most one ordinal is between its old
-    // and new copy. Pods with an instance already in transition release nothing more.
-    let mut in_place_busy: BTreeSet<(&str, &str)> = BTreeSet::new();
-    for p in model.all_pods() {
-        let (app, pod) = (p.app, p.pod.name.as_str());
-        if p.stateful && (0..p.replicas).any(|n| model.in_transition(&InstanceId::new(app, pod, n)))
-        {
-            in_place_busy.insert((app, pod));
-        }
-    }
+    // and new copy.
+    let updating: Vec<_> = model
+        .all_pods()
+        .filter(|p| {
+            let slot = |n| InstanceId::new(p.app, p.pod.name.as_str(), n);
+            let outdated = |r: &&AllocationRecord| r.generation < p.generation;
+            p.stateful && (0..p.replicas).any(|n| model.rows_of(&slot(n)).iter().any(outdated))
+        })
+        .collect();
+    let replace_slot = !updating.is_empty() && replace_slot();
+    let in_place: BTreeSet<InstanceId> = updating
+        .into_iter()
+        .filter_map(|p| rollout::plan_stateful_update(&model, p, inputs, replace_slot))
+        .collect();
     for (&instance, rows) in &model.rows {
         // A job attempt (`app/<job>.<run>/<attempt>`) is no pod instance, so it is never
         // "desired": its allocation is driven by the job pass (`jobs::job_pass`, `stop_pass`,
@@ -108,7 +114,7 @@ pub fn reconcile_with(snap: &ClusterSnapshot, inputs: &RolloutInputs, now: Milli
                 rollout::retire_moved(&model, rows, r, ready, inputs, now)
             } else if let (true, Some(g), false) = (outdated, current, stateful) {
                 // Surge (WorkloadRollout `RequestStop`), 1.1.0 rules (P3): a newer copy is
-                // ready and held healthy first (AtMostOneSurge is the scheduler's), or this
+                // ready and held healthy first, or this
                 // outdated copy serves nothing. A newer generation committed mid-surge (a
                 // secret rotation, CON-019) leaves the surge outdated too: without this,
                 // neither copy is ever released and the rollout stalls.
@@ -116,13 +122,23 @@ pub fn reconcile_with(snap: &ClusterSnapshot, inputs: &RolloutInputs, now: Milli
                 // drain that ended mid-move leaves two kept copies of it, and one goes.
                 rollout::retire_outdated(&model, rows, r, g, ready, inputs, now)
                     || rollout::retire_duplicate(&model, rows, r)
-            } else if let (true, Some(g)) = (outdated, current) {
+            } else if outdated {
                 // In place, one at a time: no other ordinal of the pod is in transition.
-                rollout::plan_stateful_update(&mut in_place_busy, instance, g, inputs)
+                if replace_slot && in_place.contains(instance) {
+                    out.push(Command::ReplaceSlot {
+                        instance: instance.clone(),
+                        generation: r.generation,
+                        allocated_at: r.allocated_at,
+                    });
+                    continue;
+                }
+                in_place.contains(instance)
             } else {
                 // Two kept copies of one generation (a drain that ended while it moved the
-                // slot; `drain::finish_drain` retires the extra one itself): one goes.
+                // slot; `drain::finish_drain` retires the extra one itself): one goes. Or what
+                // a failed rollout left beside an older copy.
                 rollout::retire_duplicate(&model, rows, r)
+                    || (!stateful && rollout::retire_failed(&model, rows, r, inputs))
             };
             if needs_release {
                 out.push(release(r, false));
@@ -157,21 +173,12 @@ pub fn unacknowledged_on_suspected(snap: &ClusterSnapshot) -> Vec<(InstanceId, u
         .collect()
 }
 
-/// Draining machines that hold no allocation any more (`machine.drained`).
-pub fn drained(snap: &ClusterSnapshot) -> Vec<MachineId> {
-    empty_in_state(snap, OperationalState::Draining)
-}
-
 /// Leaving machines that hold no allocation any more: their removal may proceed.
 pub fn leavable(snap: &ClusterSnapshot) -> Vec<MachineId> {
-    empty_in_state(snap, OperationalState::Leaving)
-}
-
-fn empty_in_state(snap: &ClusterSnapshot, state: OperationalState) -> Vec<MachineId> {
     let busy: BTreeSet<MachineId> = snap.allocations.iter().map(|a| a.machine).collect();
     snap.machines
         .iter()
-        .filter(|m| m.state == state && !busy.contains(&m.id))
+        .filter(|m| m.state == OperationalState::Leaving && !busy.contains(&m.id))
         .map(|m| m.id)
         .collect()
 }
@@ -201,19 +208,6 @@ impl Unreachable {
     /// The quorum came back at `at` (never moves backwards).
     pub fn quorum_regained(&mut self, at: Millis) {
         self.quorum_back = self.quorum_back.max(at);
-    }
-    /// `SetMachineState { reachable: Some(false) }` for every reachable machine with no
-    /// contact for `delay` since max(term start, quorum back, first seen in this term, last
-    /// contact), and `reachable: Some(true)` for every unreachable machine contacted since (a
-    /// contact in this term, less than `delay` ago).
-    pub fn due(
-        &mut self,
-        snap: &ClusterSnapshot,
-        last_contact: &dyn Fn(MachineId) -> Option<Millis>,
-        delay_ms: i64,
-        now: Millis,
-    ) -> Vec<Command> {
-        self.due_for_machines(&snap.machines, last_contact, delay_ms, now)
     }
 
     fn due_for_machines(
@@ -264,22 +258,22 @@ impl Unreachable {
 /// A wake-up of the reconciler task at a given time, besides commits and its period.
 type WakeAt = tokio::sync::watch::Sender<Option<tokio::time::Instant>>;
 
-/// Leader task wrapping [`reconcile`], plus drain completion and the removal of a leaving
+/// Leader task wrapping [`reconcile_with`], plus the removal of a leaving
 /// machine once it is empty and no longer in the Raft membership (the voter task replaces
 /// a leaving voter first). Besides commits it wakes up when a replacement pod's healthy hold
 /// ends ([`rollout::next_hold_end`]): that is when its old copy may go, and no commit says so.
 pub struct ReconcilerTask {
-    /// Draining machines whose `machine.drained` was emitted this term.
-    drained_reported: BTreeSet<MachineId>,
     /// The next hold end, set by every pass.
     hold_ends: WakeAt,
+    /// Nothing to release, to report or to wait for.
+    quiet: crate::state::Quiet,
 }
 
 impl Default for ReconcilerTask {
     fn default() -> ReconcilerTask {
         ReconcilerTask {
-            drained_reported: BTreeSet::new(),
             hold_ends: tokio::sync::watch::channel(None).0,
+            quiet: Default::default(),
         }
     }
 }
@@ -335,19 +329,23 @@ impl LeaderTask for ReconcilerTask {
         Some(rx)
     }
     async fn start_term(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
-        self.drained_reported.clear();
         crate::scheduler::liveness::register(ctx);
         Ok(())
     }
     async fn tick(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
         let state = ctx.state.clone();
-        let legacy_drains = !ctx.raft.cell_drain_active();
-        let (commands, empty, leaving, hold_end) = crate::scheduler::placement_work(move || {
+        let quiet = self.quiet.clone();
+        let work = move || {
             let snap = state.snapshot()?;
+            if quiet.covers(&snap) {
+                return Ok(None);
+            }
             let inputs = state.rollout_inputs()?;
             let now = now_ms();
             let (mut commands, promotion_due) = rollout::traffic_promotions(&snap, &inputs, now);
-            commands.extend(reconcile_with(&snap, &inputs, now));
+            commands.extend(reconcile_with(&snap, &inputs, now, &|| {
+                state.knows_rollout_commands()
+            }));
             // Decision 56: a pod its suspected machine never acknowledged is placed again now.
             let unacknowledged = unacknowledged_on_suspected(&snap);
             let started = state.started(&unacknowledged)?;
@@ -368,14 +366,17 @@ impl LeaderTask for ReconcilerTask {
                 .chain(promotion_due)
                 .min()
                 .map(|end| Duration::from_millis(u64::try_from(end - now).unwrap_or(0)));
-            let empty = if legacy_drains {
-                drained(&snap).into_iter().collect::<BTreeSet<_>>()
-            } else {
-                BTreeSet::new()
-            };
-            Ok::<_, crate::Error>((commands, empty, leavable(&snap), hold_end))
-        })
-        .await??;
+            let leaving = leavable(&snap);
+            Ok::<_, crate::Error>(Some((snap, commands, leaving, hold_end)))
+        };
+        let Some((snap, commands, leaving, hold_end)) =
+            crate::scheduler::placement_work(work).await??
+        else {
+            return Ok(());
+        };
+        if commands.is_empty() && leaving.is_empty() && hold_end.is_none() {
+            self.quiet.note(&snap);
+        }
         self.hold_ends.send_replace(
             hold_end.map(|wait| tokio::time::Instant::now() + wait + HOLD_WAKE_MARGIN),
         );
@@ -387,26 +388,6 @@ impl LeaderTask for ReconcilerTask {
             match res {
                 Ok(Ok(_)) => {}
                 Ok(Err(e)) => tracing::debug!(?cmd, "reconciler proposal rejected: {e}"),
-                Err(e) => {
-                    first_err.get_or_insert(e);
-                }
-            }
-        }
-
-        // Drain completion: one `machine.drained` per machine and term.
-        self.drained_reported.retain(|m| empty.contains(m));
-        for id in empty {
-            if self.drained_reported.contains(&id) {
-                continue;
-            }
-            let ev = crate::events::event(
-                event_type::MACHINE_DRAINED,
-                crate::state::machines::machine_data(id),
-            );
-            match ctx.propose(ev).await {
-                Ok(_) => {
-                    self.drained_reported.insert(id);
-                }
                 Err(e) => {
                     first_err.get_or_insert(e);
                 }

@@ -28,7 +28,7 @@ use openraft::raft::{
     TransferLeaderResponse, VoteRequest, VoteResponse,
 };
 use openraft::type_config::alias::{LogIdOf, SnapshotMetaOf, VoteOf};
-use openraft::vote::{RaftLeaderId, RaftVote};
+use openraft::vote::RaftLeaderId;
 use std::collections::HashMap;
 use std::future::Future;
 use std::net::SocketAddr;
@@ -135,9 +135,6 @@ pub(crate) struct ForwardRequest {
     pub idempotency: Option<crate::types::IdempotencyKey>,
 }
 
-#[cfg(feature = "integration-faults")]
-pub(crate) type AppendReplyLoss = dyn Fn(&AppendEntriesRequest<TypeConfig>) -> bool + Send + Sync;
-
 #[derive(Clone)]
 pub struct Network {
     pub(crate) me: u64,
@@ -152,8 +149,6 @@ pub struct Network {
     pub(super) quorum: Arc<Mutex<super::QuorumTrack>>,
     /// The leader lease (`election_timeout_max`) of [`super::QuorumTrack::holds`].
     pub(super) lease: Duration,
-    #[cfg(feature = "integration-faults")]
-    pub(crate) lose_append_reply: Arc<std::sync::OnceLock<Box<AppendReplyLoss>>>,
 }
 
 /// How a pooled call failed.
@@ -238,8 +233,6 @@ pub(crate) struct Pool {
     /// Source IP of outgoing peer sockets (`cfg.listen`'s IP when specific).
     bind: Option<std::net::IpAddr>,
     state: Mutex<PoolState>,
-    #[cfg(feature = "integration-faults")]
-    fixture_handoff: Mutex<Option<(SocketAddr, Box<dyn FnOnce() + Send>)>>,
 }
 
 /// The live pools of this process (one per running daemon; a test process runs many), by
@@ -274,8 +267,6 @@ impl Pool {
             tls,
             bind,
             state: Mutex::new(PoolState::default()),
-            #[cfg(feature = "integration-faults")]
-            fixture_handoff: Mutex::new(None),
         });
         if let Ok(mut r) = registry().lock() {
             r.retain(|_, w| w.strong_count() > 0);
@@ -348,34 +339,11 @@ impl Pool {
             }
             // The loan travels through the channel. If either side loses the race with
             // cancellation, dropping the unclaimed response returns its idle socket.
-            let delivered = tx.send(r.map(|sender| Checkout::new(&pool, addr, sender, false)));
-            #[cfg(feature = "integration-faults")]
-            if delivered.is_ok() {
-                let mut fixture = pool.fixture_handoff.lock().unwrap();
-                if fixture.as_ref().is_some_and(|(target, _)| *target == addr) {
-                    let (_, change) = fixture.take().unwrap();
-                    change();
-                }
-            }
-            drop(delivered);
+            drop(tx.send(r.map(|sender| Checkout::new(&pool, addr, sender, false))));
         });
         rx.await
             .unwrap_or_else(|_| Err(crate::Error::unavailable("dial task ended")))
             .map(Some)
-    }
-
-    #[cfg(feature = "integration-faults")]
-    pub(super) fn fixture_counts(&self, addr: SocketAddr) -> (usize, usize) {
-        let state = self.state.lock().unwrap();
-        (
-            state.idle.get(&addr).map_or(0, Vec::len),
-            state.dialing.get(&addr).copied().unwrap_or(0),
-        )
-    }
-
-    #[cfg(feature = "integration-faults")]
-    pub(super) fn fixture_on_handoff(&self, addr: SocketAddr, change: Box<dyn FnOnce() + Send>) {
-        *self.fixture_handoff.lock().unwrap() = Some((addr, change));
     }
 
     async fn connect(&self, addr: SocketAddr) -> crate::Result<Sender> {
@@ -829,15 +797,6 @@ impl Peer {
             body,
         };
         let ttl = option.soft_ttl().max(self.network.rpc_floor);
-        #[cfg(feature = "integration-faults")]
-        let lose_reply = if let RpcRequest::Append(request, _) = &envelope.body {
-            self.network
-                .lose_append_reply
-                .get()
-                .is_some_and(|lose| lose(request))
-        } else {
-            false
-        };
         let result = call(
             &self.network.pool,
             addr,
@@ -861,10 +820,6 @@ impl Peer {
         )
         .await
         .map_err(|e| e.to_string())?;
-        #[cfg(feature = "integration-faults")]
-        if lose_reply && matches!(&result, RpcResponse::Append(Ok(_))) {
-            return Err("integration fault: append reply lost after successful RPC".into());
-        }
         Ok(result)
     }
 }

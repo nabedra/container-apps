@@ -71,11 +71,7 @@ pub(crate) fn untrack_role(c: &Connection, name: &str) -> Result<()> {
     Ok(())
 }
 
-pub(crate) fn role_token_key(id: &TokenId) -> String {
-    format!("scoped_role_token:{}", id.0)
-}
-
-fn kind_from_str(s: &str) -> Result<Kind> {
+pub(super) fn kind_from_str(s: &str) -> Result<Kind> {
     serde_json::from_value(serde_json::Value::String(s.to_string()))
         .map_err(|_| Error::internal(format!("bad kind {s:?} in state.db")))
 }
@@ -139,6 +135,30 @@ pub(crate) fn list_kind(c: &Connection, kind: Kind) -> Result<Vec<ResourceRow>> 
     Ok(out)
 }
 
+/// (app, generation, spec) of every row of `kind`, or of the row `(app, name)`, ordered by app
+/// and name.
+pub(super) fn specs<T: serde::de::DeserializeOwned>(
+    c: &Connection,
+    kind: Kind,
+    one: Option<(&str, &str)>,
+) -> Result<Vec<(String, u64, T)>> {
+    let which = one.map_or("", |_| "AND app = ?2 AND name = ?3");
+    let mut st = c.prepare_cached(&format!(
+        "SELECT app, generation, spec FROM resource WHERE kind = ?1 {which} ORDER BY app, name"
+    ))?;
+    let mut rows = match one {
+        Some((app, name)) => st.query(params![kind.as_str(), app, name])?,
+        None => st.query([kind.as_str()])?,
+    };
+    let mut out = Vec::new();
+    while let Some(r) = rows.next()? {
+        let spec = serde_json::from_str(r.get_ref(2)?.as_str().map_err(Error::internal)?)
+            .map_err(|e| Error::internal(format!("bad stored {} spec: {e}", kind.as_str())))?;
+        out.push((r.get(0)?, u(r.get(1)?), spec));
+    }
+    Ok(out)
+}
+
 pub(crate) fn list_kind_app(c: &Connection, kind: Kind, app: &str) -> Result<Vec<ResourceRow>> {
     let mut st = c.prepare_cached(&format!(
         "SELECT {RESOURCE_COLS} FROM resource WHERE kind = ?1 AND app = ?2 ORDER BY name"
@@ -194,12 +214,27 @@ pub(crate) fn next_resource_version(c: &Connection) -> Result<i64> {
     Ok(version)
 }
 
-/// G14: (instance, machine) of every `volume_home` row, one per instance.
-pub(crate) fn volume_homes(c: &Connection) -> Result<Vec<(InstanceId, MachineId)>> {
+/// The first and the end of the range of texts that hold the instances of `app`, or of every
+/// app. `'/' + 1` is `'0'`, so the range is exact.
+pub(super) fn instances_of(app: Option<&str>) -> [String; 2] {
+    match app {
+        Some(app) => [format!("{app}/"), format!("{app}0")],
+        None => [String::new(), "\u{10ffff}".into()],
+    }
+}
+
+/// G14: (instance, machine) of every `volume_home` row (of `app`), one per instance.
+pub(super) fn volume_homes(
+    c: &Connection,
+    app: Option<&str>,
+) -> Result<Vec<(InstanceId, MachineId)>> {
     let mut st = c.prepare_cached(
-        "SELECT instance, MIN(machine) FROM volume_home GROUP BY instance ORDER BY instance",
+        "SELECT instance, MIN(machine) FROM volume_home
+         WHERE instance >= ?1 AND instance < ?2 GROUP BY instance",
     )?;
-    let rows = st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
+    let rows = st.query_map(instances_of(app), |r| {
+        Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+    })?;
     let mut out = Vec::new();
     for r in rows {
         let (i, m) = r?;
@@ -211,6 +246,7 @@ pub(crate) fn volume_homes(c: &Connection) -> Result<Vec<(InstanceId, MachineId)
             .map_err(|_| Error::internal("bad machine id in volume_home"))?;
         out.push((i, m));
     }
+    out.sort_unstable();
     Ok(out)
 }
 
@@ -724,17 +760,6 @@ pub(crate) fn get_secret(c: &Connection, name: &str) -> Result<Option<SecretRow>
         },
     )
     .optional()?)
-}
-
-pub(crate) fn secret_versions(c: &Connection) -> Result<std::collections::BTreeMap<String, u64>> {
-    let mut st = c.prepare_cached("SELECT name, version FROM secret")?;
-    let rows = st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))?;
-    let mut out = std::collections::BTreeMap::new();
-    for r in rows {
-        let (n, v) = r?;
-        out.insert(n, u(v));
-    }
-    Ok(out)
 }
 
 // ───────────── events ─────────────

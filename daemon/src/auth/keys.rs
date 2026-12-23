@@ -44,10 +44,6 @@ const URL_SAFE_LENIENT: GeneralPurpose = GeneralPurpose::new(
     &base64::alphabet::URL_SAFE,
     GeneralPurposeConfig::new().with_decode_padding_mode(DecodePaddingMode::Indifferent),
 );
-const STANDARD_LENIENT: GeneralPurpose = GeneralPurpose::new(
-    &base64::alphabet::STANDARD,
-    GeneralPurposeConfig::new().with_decode_padding_mode(DecodePaddingMode::Indifferent),
-);
 
 fn invalid() -> Error {
     Error::unauthenticated(INVALID_CREDENTIAL)
@@ -66,23 +62,6 @@ pub struct KeyMetadata {
     /// The cluster CA certificate: PEM, or standard base64 of DER. A client trust anchor, not
     /// a claim: the server never checks it.
     pub ca_certificate: String,
-}
-
-impl KeyMetadata {
-    /// The cluster CA as DER, from either encoding readers accept.
-    pub fn ca_der(&self) -> Result<Vec<u8>> {
-        let ca = self.ca_certificate.trim();
-        if ca.starts_with("-----BEGIN") {
-            use rustls::pki_types::pem::PemObject;
-            let der = rustls::pki_types::CertificateDer::from_pem_slice(ca.as_bytes())
-                .map_err(|_| Error::invalid("the key's CA certificate is not valid PEM"))?;
-            Ok(der.as_ref().to_vec())
-        } else {
-            STANDARD_LENIENT
-                .decode(ca)
-                .map_err(|_| Error::invalid("the key's CA certificate is not valid base64"))
-        }
-    }
 }
 
 /// A decoded API key. `Debug` shows the metadata ids only, never the secret.
@@ -326,7 +305,7 @@ pub fn open_run_key(data_key: &DataKey, sealed: &[u8]) -> Result<String> {
 /// stored hash. Every failure is `401` "invalid or expired credential".
 ///
 /// A join token (`ncaj_...`) authenticates as its join principal (scopes `join-as-*`), which
-/// the route gate answers `403` on every route but `POST /v2/join`. A 1.0.0 bearer
+/// the route gate answers `403` on every route but `POST /v3/join`. A 1.0.0 bearer
 /// `nca_tok_...` is not accepted (v2.md §3.2).
 pub fn verify_v2_bearer(
     state: &crate::state::StateReader,

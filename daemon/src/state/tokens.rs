@@ -14,7 +14,7 @@
 //!
 //! ## Two-step issuance (v2.md §11.6)
 //!
-//! `POST /v2/tokens` and `POST /v2/machines:invite` write the row `inactive` with
+//! `POST /v3/tokens` and `POST /v3/machines:invite` write the row `inactive` with
 //! `pending_until = now + 5 min`, `created_by` = the caller's token id, and
 //! `sealed_response` = the complete issuance answer (value and bootstrap included) sealed
 //! with the cluster data key. Nothing accepts an inactive token. `ConfirmToken` by the same
@@ -42,7 +42,7 @@
 //!    expired run keys, so a missed revocation cannot leave a usable key behind.
 //!
 //! A run key authenticates like any key; `api::v2::scope::caller` names its run. It is not
-//! listed by `GET /v2/tokens` and cannot be confirmed.
+//! listed by `GET /v3/tokens` and cannot be confirmed.
 
 use super::apply::Ctx;
 use super::{StateReader, TokenRow, db};
@@ -423,7 +423,7 @@ pub(crate) fn revoke_run_keys(ctx: &Ctx<'_>, run: &str) -> Result<usize> {
 
 // ───────────────────────────── reads ─────────────────────────────
 
-/// Counts behind `GET /v2/cluster/status` (`api/v2/info.rs`).
+/// Counts behind `GET /v3/cluster/status` (`api/v2/info.rs`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ClusterCounts {
     pub revision: u64,
@@ -451,7 +451,7 @@ impl StateReader {
         })
     }
 
-    /// `GET /v2/tokens`: active, unexpired tokens with a v2 scope, without handler-run keys,
+    /// `GET /v3/tokens`: active, unexpired tokens with a v2 scope, without handler-run keys,
     /// by id. `page_token` is the last id served. A token without a v2 scope was not created
     /// by a user (the join token `nca setup` enrols its own machine with): never listed. Nor is
     /// the row of a cluster link (`state::links`): nobody can use it as a key.

@@ -317,7 +317,7 @@ pub fn parse_deployment_id(id: &str) -> Option<u64> {
 /// app, `generation` = the app's pod generation after the commit), and the packages of the
 /// other declarations through `DeployDecl` (`kind` `"connection"`, `"cron"`, `"webhook"`,
 /// `"machine_scale"` or `"usage_webhook"`, `resource_id` as in §10.1, `targets` empty:
-/// `GET /v2/deployments/{id}` then answers `ready` with `apps: []`). `revision` is the cluster
+/// `GET /v3/deployments/{id}` then answers `ready` with `apps: []`). `revision` is the cluster
 /// revision after the command (unchanged on a no-op). Rows older than
 /// [`DEPLOYMENT_RETENTION_MS`] are trimmed here.
 pub(crate) fn record_deployment(
@@ -345,9 +345,10 @@ pub(crate) fn record_deployment(
             ctx.at
         ],
     )?;
+    // `+seq`: with a plain `seq` SQLite walks every kept row in that order, on every deploy.
     ctx.c.execute(
         "DELETE FROM deployment WHERE seq IN (
-           SELECT seq FROM deployment WHERE created_at < ?1 ORDER BY seq LIMIT ?2)",
+           SELECT seq FROM deployment WHERE created_at < ?1 ORDER BY +seq LIMIT ?2)",
         params![
             ctx.at.saturating_sub(DEPLOYMENT_RETENTION_MS),
             DEPLOYMENT_TRIM_BATCH
@@ -365,10 +366,9 @@ fn stopped_flag(row: &ResourceRow) -> bool {
 
 /// `AppStatus.pending_pods`: the pods of the app's current generation `generation` that are
 /// wanted now and have no allocation. A slot with no allocation at all is wanted now. A slot
-/// that still runs only an older generation is replaced by the rollout one surge pod at a time
-/// (plans/1.1.0/cluster/app.md "Rollouts" 1, the scheduler's `AtMostOneSurge`), so the slots
-/// waiting for their replacement add one pending pod while no surge is under way, and none
-/// while one is; a stateful slot is replaced in place (stop, then start) and waits for its old
+/// that still runs only an older generation waits for the rollout's replacement, which is placed
+/// when there is room, so the slots waiting for one add one pending pod while no replacement is
+/// under way, and none while one is; a stateful slot is replaced in place (stop, then start) and waits for its old
 /// copy to be gone, after which it has no allocation and counts like any empty slot.
 pub(super) fn pending_pods(
     allocs: &[AllocationRecord],
@@ -619,7 +619,7 @@ pub(crate) fn target_status(
     Ok((status, state, message))
 }
 
-/// `GET /v2/deployments/{id}` (v2.md §10.2) from one read transaction; `None` when the row
+/// `GET /v3/deployments/{id}` (v2.md §10.2) from one read transaction; `None` when the row
 /// does not exist or was written before `not_before` (retention).
 pub(crate) fn deployment_status(
     c: &Connection,

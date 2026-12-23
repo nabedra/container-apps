@@ -61,10 +61,6 @@ impl LeaderTask for ActivationTask {
     }
 
     async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
-        #[cfg(feature = "integration-faults")]
-        if crate::api::peer::fixture_lifecycle_activation_deferred() {
-            return Ok(());
-        }
         if ctx.raft.lifecycle_events_active() {
             return Ok(());
         }
@@ -591,7 +587,9 @@ impl Dirty {
                 ..
             }
             | Command::Allocate { instance, .. }
+            | Command::AllocateSurge { instance, .. }
             | Command::Release { instance, .. }
+            | Command::ReplaceSlot { instance, .. }
             | Command::ReleaseUnacknowledged { instance, .. }
             | Command::RecordStatus { instance, .. } => {
                 if !instance.pod.contains('.') {

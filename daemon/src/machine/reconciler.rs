@@ -75,6 +75,9 @@ pub struct LocalMemory {
     /// Just-prepared images, consumed at the next start of their exact allocation.
     prepared: BTreeMap<AllocKey, ImageRef>,
     observed_starts: BTreeSet<AllocKey>,
+    /// Job attempts that `local.db` knew to have exited 0 when the daemon started. After a
+    /// power loss Docker may not know it: they are neither run again nor reported failed.
+    succeeded: BTreeSet<AllocKey>,
     /// (1.1.0, P3) Container exits reported per allocation: (count, start time of the
     /// container run whose exit was reported last).
     exits: BTreeMap<AllocKey, (u32, Millis)>,
@@ -87,6 +90,9 @@ pub struct LocalMemory {
     unreleased: BTreeMap<AllocKey, super::volumes::UnmountFailure>,
     /// Containers whose stop runs in its own task ([`Stops`]): no pass acts on them again.
     stopping: BTreeSet<ContainerId>,
+    /// Containers this daemon stops itself, also to start them again after a failed health check:
+    /// that they exited is no news, and who stopped them starts them.
+    restarting: BTreeSet<ContainerId>,
     /// Stopping allocations whose stop gate holds their container (decision 55): no pass
     /// stops it yet.
     held: BTreeSet<AllocKey>,
@@ -97,6 +103,8 @@ pub struct LocalMemory {
     /// Earliest local start until the replicated first start reaches this machine.
     first_starts: BTreeMap<String, (LogIndex, Millis)>,
     expired: BTreeSet<AllocKey>,
+    /// Containers whose CPU limit is being set ([`limit_cpus`]).
+    limiting: BTreeSet<ContainerId>,
 }
 
 /// Keep the usual traffic-withdrawal gate when connected. A worker missing that
@@ -362,10 +370,15 @@ pub fn plan(
 
     // 3. Start what is missing: each listed active allocation, independently.
     for (k, a) in &active {
+        if memory.succeeded.contains(k) {
+            continue;
+        }
         if let Some(c) = kept.get(k) {
             // Docker pause leaves the process alive. Starting it again returns
             // 409 and can strand a restart receipt waiting for a new start.
-            if matches!(c.state, ContainerState::Running | ContainerState::Paused) {
+            if matches!(c.state, ContainerState::Running | ContainerState::Paused)
+                || memory.restarting.contains(&c.id)
+            {
                 continue;
             }
             if a.job.is_some() && c.state == ContainerState::Exited {
@@ -432,16 +445,6 @@ fn check_path(p: &str) -> crate::Result<()> {
     Ok(())
 }
 
-fn open_secret(view: &View, name: &str, key: &crate::auth::DataKey) -> crate::Result<String> {
-    let sealed = view
-        .secrets
-        .iter()
-        .find(|s| s.name == name)
-        .ok_or_else(|| Error::unavailable(format!("secret {name} is not in the view")))?;
-    let plain = key.open(&sealed.ciphertext)?;
-    String::from_utf8(plain).map_err(|_| Error::invalid(format!("secret {name} is not UTF-8")))
-}
-
 /// Docker's longest container name ([`crate::docker::valid_name`]).
 const CONTAINER_NAME_MAX: usize = 128;
 /// A container's host name: Linux takes at most 64 bytes; keep it to one DNS label's 63.
@@ -464,30 +467,6 @@ fn fit_name(name: &str, max: usize) -> String {
     }
     let start = name[..keep].trim_end_matches(['-', '.', '_']);
     format!("{start}-{hash}")
-}
-
-/// The container spec for an allocation (labels, address, env with opened secrets, binds).
-pub fn container_spec(
-    view: &View,
-    alloc: &ViewAllocation,
-    data_key: &crate::auth::DataKey,
-    cfg: &crate::NodeConfig,
-) -> crate::Result<ContainerSpec> {
-    let mut secrets = crate::state::secrets::WorkerSecrets::default();
-    for (variable, name) in &alloc.app_secrets {
-        secrets
-            .environment
-            .insert(variable.clone(), open_secret(view, name, data_key)?);
-    }
-    for value in alloc.pod.files.values() {
-        if let crate::v2::wire::EnvValue::Secret(binding) = value {
-            let name = &binding.secret;
-            secrets
-                .files
-                .insert(name.clone(), open_secret(view, name, data_key)?);
-        }
-    }
-    container_spec_with(view, alloc, &secrets, cfg, |_| {})
 }
 
 fn container_spec_with(
@@ -587,10 +566,12 @@ fn container_spec_with(
     }
 
     let limits = pod.resources.as_ref();
-    let cpu = limits
-        .and_then(|r| r.limits.as_ref().and_then(|l| l.cpu).or(r.cpu))
-        .map(cpu_milli)
-        .unwrap_or(rec.cpu_milli);
+    let cpu = cpu_limit(alloc);
+    // A job's run, which is never ready, and a pod without a reservation, whose weight is
+    // Docker's default, have their limit from the start.
+    if alloc.job.is_none() && cpu > 0 && rec.cpu_milli > 0 {
+        labels.insert(labels::CPU_LIMIT.into(), cpu.to_string());
+    }
     let memory = match limits.and_then(|r| {
         r.limits
             .as_ref()
@@ -621,6 +602,7 @@ fn container_spec_with(
         hostname: fit_name(&rec.instance.name(), HOSTNAME_MAX),
         network: cfg.bridge_network.clone(),
         ip: Some(rec.ip),
+        block: Some(view.record.block.trunc()),
         dns: gateway.into_iter().collect(),
         cpu_milli: cpu,
         memory_bytes: memory,
@@ -1079,8 +1061,8 @@ async fn create_and_start(
     if receipt_enabled && !ctx.status.has_start_room() {
         return Ok(None);
     }
-    let (id, adopting) = match existing {
-        Some(id) => (id, true),
+    let (id, created) = match existing {
+        Some(id) => (id, None),
         None => {
             // P8: a handler attempt always asks a voter, for its NCA_* variables; its secret
             // env is the handler's own, not the app's.
@@ -1109,7 +1091,7 @@ async fn create_and_start(
                 super::volume_observer::failed(ctx, key, binding);
             })?;
             match ctx.runtime.create(&spec).await {
-                Ok(id) => (id, false),
+                Ok(id) => (id, Some(spec)),
                 Err(e) if e.code == ErrorCode::Conflict => ctx
                     .runtime
                     .list()
@@ -1118,7 +1100,7 @@ async fn create_and_start(
                     .find(|c| {
                         c.name == spec.name && AllocKey::of_container(c).as_ref() == Some(key)
                     })
-                    .map(|c| (c.id, true))
+                    .map(|c| (c.id, None))
                     .ok_or(e)?,
                 Err(e) => return Err(e),
             }
@@ -1130,14 +1112,21 @@ async fn create_and_start(
     }) {
         return Ok(None);
     }
-    if adopting && receipt_enabled {
-        if !super::start_occurrences::start_existing(ctx, key, &id, async {}).await? {
-            return Ok(None);
+    let id = match created {
+        Some(spec) => ctx.runtime.start_new(&spec, id).await?,
+        None if receipt_enabled => {
+            if !super::start_occurrences::start_existing(ctx, key, &id, async {}).await? {
+                return Ok(None);
+            }
+            id
         }
-    } else {
-        ctx.runtime.start(&id).await?;
-    }
-    // Before anything else: the pod runs unguarded until its interface is bound.
+        None => {
+            ctx.runtime.start(&id).await?;
+            id
+        }
+    };
+    // Before anything else: a pod on Docker's network runs unguarded until its interface is
+    // bound.
     ctx.net
         .guard_pods(&[(id.clone(), alloc.record.ip)], true)
         .await;
@@ -1813,11 +1802,80 @@ pub(crate) async fn prepull(
     }
 }
 
-/// The reconciler loop: on every view change and every `machine_reconcile_interval`.
+/// The most CPU the pod may use (`max_cpu`, else what it reserves); 0 = no limit.
+pub(super) fn cpu_limit(alloc: &ViewAllocation) -> u64 {
+    let resources = alloc.pod.resources.as_ref();
+    resources
+        .and_then(|r| r.limits.as_ref().and_then(|l| l.cpu).or(r.cpu))
+        .map(cpu_milli)
+        .unwrap_or(alloc.record.cpu_milli)
+}
+
+/// The CPU limit `c` was created without, once it is due: when its pod is ready, at the end of
+/// its start-up tolerance, or when it exited, so that it starts without it once. The container
+/// and the view say all of it: a daemon that was down in between sets it on its first pass.
+fn due_cpu_limit(view: &View, c: &ContainerStatus, now: Millis) -> Option<u64> {
+    let limit = c.missing_cpu_limit?;
+    let starting = match c.state {
+        ContainerState::Created => true,
+        ContainerState::Running => AllocKey::of_container(c)
+            .and_then(|k| row(view, &k))
+            .filter(|a| a.record.status != CommittedStatus::Ready)
+            .and_then(|a| a.pod.startup.as_ref())
+            .zip(c.started_at)
+            .is_some_and(|(check, started)| {
+                (0..super::health::tolerance(check).as_millis() as Millis)
+                    .contains(&(now - started))
+            }),
+        _ => false,
+    };
+    (!starting).then_some(limit)
+}
+
+/// Sets each CPU limit that is due, each in its own task: Docker takes as long for it as for a
+/// small start. One that fails is tried again by the next pass.
+fn limit_cpus(
+    ctx: &super::MachineContext,
+    limits: &mut JoinSet<ContainerId>,
+    memory: &mut LocalMemory,
+    view: &View,
+    observed: &[ContainerStatus],
+    now: Millis,
+) {
+    while let Some(done) = limits.try_join_next() {
+        if let Ok(id) = done {
+            memory.limiting.remove(&id);
+        }
+    }
+    for c in observed {
+        let Some(limit) = due_cpu_limit(view, c, now) else {
+            continue;
+        };
+        if !memory.limiting.insert(c.id.clone()) {
+            continue;
+        }
+        let (runtime, id) = (ctx.runtime.clone(), c.id.clone());
+        limits.spawn(async move {
+            if let Err(e) = runtime.limit_cpu(&id, limit).await
+                && e.code != ErrorCode::NotFound
+            {
+                tracing::warn!(container = %id, "could not set the CPU limit: {e}");
+            }
+            id
+        });
+    }
+}
+
+/// The reconciler loop: on every view change, when a container ended or a network went, and every
+/// `machine_reconcile_interval`.
 pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::Receiver<bool>) {
-    let mut memory = LocalMemory::default();
+    let mut memory = LocalMemory {
+        succeeded: ctx.status.succeeded_jobs(),
+        ..LocalMemory::default()
+    };
     let mut pulls = Pulls::default();
     let mut stops = Stops::default();
+    let mut limits = JoinSet::new();
     let mut volumes = loop {
         match super::volume_observer::Observer::open(&ctx.local) {
             Ok(observer) => break observer,
@@ -1830,6 +1888,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
     };
     let mut views = ctx.view.subscribe();
     let mut loaded = ctx.status.subscribe_loaded();
+    let mut ended = ctx.ended.subscribe();
     // Committed volume names of the views seen so far (persistent data collection).
     let mut seen_volumes = std::collections::BTreeSet::new();
     loop {
@@ -1838,6 +1897,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
         }
         views.borrow_and_update();
         loaded.borrow_and_update();
+        ended.borrow_and_update();
         let mut gate_until: Option<Millis> = None;
         while let Some(outcome) = stops.tasks.try_join_next_with_id() {
             finish_stop(&ctx, &mut memory, &mut volumes, &mut stops, outcome).await;
@@ -1849,6 +1909,8 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
             while let Some(outcome) = pulls.workers.try_join_next_with_id() {
                 pulls.complete(&ctx, &mut memory, outcome);
             }
+            // Before the listing: one that is started again meanwhile is listed as it was.
+            memory.restarting = ctx.status.restarting();
             match ctx.runtime.list().await {
                 Ok(observed) => {
                     // (1.2.2) Guards for running pods that lack one (a daemon restart, an
@@ -1865,6 +1927,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
                     if let Err(error) = super::start_occurrences::recover(&ctx, &observed).await {
                         tracing::warn!(%error, "could not recover observed pod restarts");
                     }
+                    limit_cpus(&ctx, &mut limits, &mut memory, &view, &observed, now);
                     volumes.reconcile(&ctx, &view, &observed).await;
                     // A container that has run for a minute ends its start backoff.
                     for c in &observed {
@@ -1889,6 +1952,9 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
                         .iter()
                         .filter(|c| c.state == ContainerState::Exited)
                     {
+                        if memory.restarting.contains(&c.id) {
+                            continue;
+                        }
                         let Some(k) = AllocKey::of_container(c) else {
                             continue;
                         };
@@ -1976,6 +2042,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
         let gated = !memory.held.is_empty();
         tokio::select! {
             r = views.changed() => if r.is_err() { return },
+            r = ended.changed() => if r.is_err() { return },
             // A held container is stopped as soon as this machine loads its withdrawal.
             r = loaded.changed(), if gated => if r.is_err() { return },
             _ = tokio::time::sleep(wait) => {}

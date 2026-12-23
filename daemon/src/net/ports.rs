@@ -14,11 +14,11 @@
 //! The chain is named after the device and ends with a rule whose comment (the marker) names
 //! a fingerprint of the chain's rules, the address, the MAC, the device's index and the
 //! container, so the reconcile pass reads the kernel's table once and writes only what is
-//! missing: a guard is added at once after a container starts, and again where the table
+//! missing: a guard is there before a pod's program runs (`docker::pod_runtime`; on Docker's
+//! network it is added at once after the container starts), and added again where the table
 //! lost it or holds rules of another version. The host end is found from the
-//! kernel, never from the pod's file system: Docker names the container's init process, and
-//! `ip` in that process's network namespace (`nsenter --net`, a child process) reports the
-//! index of the peer of its veth (`eth0@ifN`), which must be a port of the pod bridge.
+//! kernel, never from the pod's file system: the one port of the pod bridge whose other end is
+//! in the network namespace of the container's process, and is that namespace's only veth.
 //!
 //! The `bridge` family is not used (WSL2 and other kernels are built without it). A kernel
 //! without the `netdev` family or its ingress hook gets one warning, and pods run unguarded.
@@ -29,12 +29,14 @@ use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write;
 use std::net::Ipv4Addr;
 
-use super::{argv, run, valid_ifname};
+use super::netlink::{self, Socket};
+use super::{nft, valid_ifname};
 
 /// The table of the guards, in the `netdev` family.
 pub const TABLE: &str = "nca_ports";
 const MARKER: &str = "nca ";
-/// What the support check hands `nft --check`: the kernel validates it and commits nothing.
+const OWN_DEVICE: &str = "ncp";
+/// What the support check asks: the kernel validates it and commits nothing.
 const PROBE: &str =
     "table netdev nca_check { chain c { type filter hook ingress device \"lo\" priority 0; }; }\n";
 
@@ -63,9 +65,10 @@ pub(super) struct Memory {
 /// The accept rules of a port's chain. IPv4 passes only to a unicast MAC (the low bit of the
 /// first byte clear) and not to a multicast or the broadcast address.
 fn rules(port: &Port) -> String {
-    let Port {
-        device: d, ip, mac, ..
-    } = port;
+    rules_of(&port.device, &port.ip.to_string(), &port.mac)
+}
+
+fn rules_of(d: &str, ip: &str, mac: &str) -> String {
     format!(
         "add rule netdev {TABLE} {d} ether saddr {mac} ether daddr & 01:00:00:00:00:00 == 00:00:00:00:00:00 ether type ip ip saddr {ip} ip daddr != {{ 224.0.0.0/4, 255.255.255.255 }} accept\n\
          add rule netdev {TABLE} {d} ether saddr {mac} ether type arp arp saddr ether {mac} arp saddr ip {{ 0.0.0.0, {ip} }} accept\n"
@@ -77,13 +80,55 @@ fn rules(port: &Port) -> String {
 /// fingerprint of the rules, so a chain that another version wrote is replaced.
 fn render(container: &str, port: &Port) -> String {
     let Port {
-        device: d,
+        device,
         ifindex,
         ip,
         mac,
     } = port;
-    let rules = rules(port);
-    let fingerprint = super::policy::fingerprint_of(&rules);
+    let (index, ip) = (ifindex.to_string(), ip.to_string());
+    chain(
+        device,
+        &ip,
+        mac,
+        &super::policy::fingerprint_of(&rules(port)),
+        &index,
+        container,
+    )
+}
+
+/// The guard as the script writes it that starts a pod on our own network
+/// (`docker::pod_runtime`): with the script's variables for what is the pod's.
+pub(crate) fn template() -> String {
+    let chain = chain(
+        "$device",
+        "${address%/*}",
+        "$mac",
+        "$fingerprint",
+        "$index",
+        "$last",
+    );
+    format!("add table netdev {TABLE}\n{chain}")
+}
+
+/// `$fingerprint` of [`template`].
+pub(crate) fn fingerprint(device: &str, ip: Ipv4Addr, mac: &str) -> String {
+    super::policy::fingerprint_of(&rules_of(device, &ip.to_string(), mac))
+}
+
+/// The host end of the cable of a pod on our own network.
+pub(crate) fn device(ip: Ipv4Addr) -> String {
+    format!("{OWN_DEVICE}{:08x}", u32::from(ip))
+}
+
+fn chain(
+    d: &str,
+    ip: &str,
+    mac: &str,
+    fingerprint: &str,
+    ifindex: &str,
+    container: &str,
+) -> String {
+    let rules = rules_of(d, ip, mac);
     let mut out = String::new();
     let _ = writeln!(
         out,
@@ -142,39 +187,6 @@ fn installed(listing: &str) -> BTreeMap<String, Option<(String, Port)>> {
     out
 }
 
-/// The peer index and the MAC of the one interface in `ip -o link show` output (run in a
-/// pod's network namespace) whose other end is in another namespace: `eth0@if45: ...
-/// link/ether 02:42:... link-netnsid 0`. `None` when there is not exactly one.
-fn peer_of(links: &str) -> Option<(u32, String)> {
-    let mut found = links.lines().filter_map(|line| {
-        let mut words = line.split_whitespace();
-        let name = words.nth(1)?;
-        let peer = name
-            .trim_end_matches(':')
-            .split_once("@if")?
-            .1
-            .parse()
-            .ok()?;
-        let rest: Vec<&str> = words.collect();
-        if !rest.contains(&"link-netnsid") {
-            return None;
-        }
-        let at = rest.iter().position(|w| *w == "link/ether")?;
-        let mac = rest.get(at + 1)?.to_ascii_lowercase();
-        valid_mac(&mac).then_some((peer, mac))
-    });
-    let first = found.next()?;
-    found.next().is_none().then_some(first)
-}
-
-fn valid_mac(mac: &str) -> bool {
-    mac.len() == 17
-        && mac.split(':').count() == 6
-        && mac
-            .split(':')
-            .all(|b| b.len() == 2 && b.bytes().all(|c| c.is_ascii_hexdigit()))
-}
-
 /// A device name that is also a plain `nft` chain name.
 fn valid_device(name: &str) -> bool {
     valid_ifname(name).is_ok() && name.starts_with(|c: char| c.is_ascii_alphabetic())
@@ -195,58 +207,83 @@ async fn indexes(devices: Vec<String>) -> HashMap<String, u32> {
     .unwrap_or_default()
 }
 
-/// The port of the running container `id` on the pod bridge, read from the kernel: the peer
-/// index its init process's network namespace reports, among the bridge's ports.
-async fn lookup(cfg: &crate::NodeConfig, id: &ContainerId, ip: Ipv4Addr) -> Result<Port> {
-    let pid = crate::docker::Docker::new(cfg.docker_socket.clone())
-        .pid(&id.0)
-        .await?;
-    let pid = pid.to_string();
-    let links = run(
-        "nsenter",
-        &argv(&["--target", &pid, "--net", "ip", "-o", "link", "show"]),
-        None,
-    )
-    .await?;
-    let (peer, mac) = peer_of(&links)
-        .ok_or_else(|| Error::unavailable(format!("container {}: no single veth", id.0)))?;
+/// The port of the running container `id` on the pod bridge. Of a container `started` just
+/// now the kernel names the process; otherwise Docker does.
+async fn lookup(
+    cfg: &crate::NodeConfig,
+    id: &ContainerId,
+    ip: Ipv4Addr,
+    started: bool,
+) -> Result<Port> {
+    if started {
+        let (bridge, id) = (cfg.bridge_device.clone(), id.0.clone());
+        let found = netlink::blocking(move || {
+            let pid = first_process(&id).ok_or_else(|| Error::unavailable("no cgroup"))?;
+            port_of(&bridge, pid, ip)
+        });
+        if let Ok(port) = found.await {
+            return Ok(port);
+        }
+    }
+    let docker = crate::docker::Docker::new(cfg.docker_socket.clone());
+    let pid = docker.pid(&id.0).await?;
     let bridge = cfg.bridge_device.clone();
-    let device = tokio::task::spawn_blocking(move || {
-        std::fs::read_dir(format!("/sys/class/net/{bridge}/brif"))
-            .ok()?
-            .filter_map(|e| e.ok()?.file_name().into_string().ok())
-            .find(|d| {
-                std::fs::read_to_string(format!("/sys/class/net/{d}/ifindex"))
-                    .is_ok_and(|i| i.trim().parse() == Ok(peer))
-            })
+    netlink::blocking(move || port_of(&bridge, pid, ip))
+        .await
+        .map_err(|e| Error::unavailable(format!("container {}: {}", id.0, e.message)))
+}
+
+/// The first process of a container, from the cgroup Docker made for it (cgroup v2; with the
+/// systemd or the cgroupfs driver).
+fn first_process(id: &str) -> Option<u32> {
+    [
+        format!("/sys/fs/cgroup/system.slice/docker-{id}.scope/cgroup.procs"),
+        format!("/sys/fs/cgroup/docker/{id}/cgroup.procs"),
+    ]
+    .iter()
+    .find_map(|path| {
+        let processes = std::fs::read_to_string(path).ok()?;
+        processes.lines().next()?.parse().ok()
     })
-    .await
-    .map_err(Error::internal)?
-    .filter(|d| valid_device(d))
-    .ok_or_else(|| {
-        Error::unavailable(format!(
-            "container {}: interface {peer} is not a port of {}",
-            id.0, cfg.bridge_device
-        ))
-    })?;
+}
+
+/// The port of `bridge` that leads to the network namespace of process `pid`. Each end must
+/// name the other, so nothing a pod sets up in its namespace points at another pod's port.
+fn port_of(bridge: &str, pid: u32, ip: Ipv4Addr) -> Result<Port> {
+    let mut socket = Socket::route()?;
+    let namespace = socket.namespace(&std::fs::File::open(format!("/proc/{pid}/ns/net"))?)?;
+    let mut ends = socket.links_of(namespace)?;
+    ends.retain(|link| link.peer_namespace.is_some());
+    let [end] = ends.as_slice() else {
+        return Err(Error::unavailable("no single veth"));
+    };
+    let (Some(peer), Some(mac)) = (end.peer, end.mac) else {
+        return Err(Error::unavailable("its veth has no other end or no MAC"));
+    };
+    let bridge_index = socket.link(bridge)?.map(|link| link.index);
+    let port = socket
+        .link_at(peer)?
+        .filter(|port| {
+            port.master.is_some()
+                && port.master == bridge_index
+                && port.peer == Some(end.index)
+                && port.peer_namespace == Some(namespace)
+                && valid_device(&port.name)
+        })
+        .ok_or_else(|| Error::unavailable(format!("interface {peer} is not a port of {bridge}")))?;
+    let [a, b, c, d, e, f] = mac;
     Ok(Port {
-        device,
+        device: port.name,
         ifindex: peer,
         ip,
-        mac,
+        mac: format!("{a:02x}:{b:02x}:{c:02x}:{d:02x}:{e:02x}:{f:02x}"),
     })
 }
 
 /// Whether the kernel takes a `netdev` chain with an ingress hook (checked, not committed).
-pub(super) async fn supported() -> bool {
-    match run(
-        "nft",
-        &argv(&["--check", "-f", "-"]),
-        Some(PROBE.as_bytes()),
-    )
-    .await
-    {
-        Ok(_) => true,
+pub(crate) async fn supported() -> bool {
+    match nft::check(PROBE).await {
+        Ok(()) => true,
         Err(e) => {
             tracing::warn!(
                 "pods are not bound to their addresses: the kernel's nftables has no netdev \
@@ -278,11 +315,18 @@ pub(super) async fn guard(
     let mut chains = BTreeMap::new();
     if !started {
         // A missing table lists as an error: everything is written again.
-        let listing = run("nft", &argv(&["list", "table", "netdev", TABLE]), None)
+        let listing = nft::nft(&format!("list table netdev {TABLE}"))
             .await
             .unwrap_or_default();
         chains = installed(&listing);
     }
+    // A pod on our own network was bound before its program ran.
+    let own: Vec<String> = pods.iter().map(|(_, ip)| device(*ip)).collect();
+    let own = if started {
+        indexes(own).await
+    } else {
+        HashMap::new()
+    };
     let mut devices: Vec<String> = chains.keys().cloned().collect();
     devices.extend(
         pods.iter()
@@ -293,6 +337,9 @@ pub(super) async fn guard(
     let mut writes: Vec<(String, Port)> = Vec::new();
     let mut first_error = None;
     for (id, ip) in pods {
+        if own.contains_key(&device(*ip)) {
+            continue;
+        }
         let matches = |p: &Port| p.ip == *ip && live(p);
         if chains
             .values()
@@ -305,7 +352,7 @@ pub(super) async fn guard(
         let port = match port.filter(|p| !started && matches(p)) {
             Some(port) => port,
             None if waiting && !started => continue,
-            None => match lookup(cfg, id, *ip).await {
+            None => match lookup(cfg, id, *ip, started).await {
                 Ok(port) => port,
                 Err(e) => {
                     if let Ok(mut m) = memory.lock() {
@@ -332,13 +379,13 @@ pub(super) async fn guard(
     if !text.is_empty() || !chunks.is_empty() {
         let table = format!("add table netdev {TABLE}\n");
         let all = format!("{table}{text}{}", chunks.concat());
-        if let Err(e) = run("nft", &argv(&["-f", "-"]), Some(all.as_bytes())).await {
+        if let Err(e) = nft::nft(&all).await {
             // One device that went away fails the whole transaction: each change on its own.
             first_error.get_or_insert(e);
             for chunk in std::iter::once(&text).chain(&chunks) {
                 if !chunk.is_empty() {
                     let one = format!("{table}{chunk}");
-                    let _ = run("nft", &argv(&["-f", "-"]), Some(one.as_bytes())).await;
+                    let _ = nft::nft(&one).await;
                 }
             }
         }
@@ -362,6 +409,21 @@ pub(super) async fn guard(
         }
     }
     first_error.map_or(Ok(()), Err)
+}
+
+/// Our own pods' cables that are in no bridge. A bridge that Docker made itself, for a daemon up
+/// to 1.2.4, goes with its network in a `docker network prune`: for Docker nothing is on it.
+pub(super) async fn unplugged() -> Vec<String> {
+    tokio::task::spawn_blocking(|| {
+        let devices = std::fs::read_dir("/sys/class/net").into_iter().flatten();
+        devices
+            .filter_map(|d| d.ok()?.file_name().into_string().ok())
+            .filter(|d| d.starts_with(OWN_DEVICE) && valid_device(d))
+            .filter(|d| !std::path::Path::new(&format!("/sys/class/net/{d}/master")).exists())
+            .collect()
+    })
+    .await
+    .unwrap_or_default()
 }
 
 /// Logs a failed guard pass once until a pass succeeds.
@@ -432,20 +494,8 @@ mod tests {
         assert_eq!(chains["vethold"], None);
     }
 
-    /// The pod's veth is the one link whose peer is in another namespace.
     #[test]
-    fn peer_is_the_single_veth_with_a_foreign_end() {
-        let links = "1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000\\    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00\n\
-            2: eth0@if45: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default \\    link/ether 02:42:64:40:00:03 brd ff:ff:ff:ff:ff:ff link-netnsid 0\n";
-        assert_eq!(peer_of(links), Some((45, "02:42:64:40:00:03".into())));
-        let two = format!(
-            "{links}3: eth1@if47: <UP> mtu 1500 \\    link/ether 02:42:64:40:00:04 brd ff:ff:ff:ff:ff:ff link-netnsid 0\n"
-        );
-        assert_eq!(peer_of(&two), None);
-        assert_eq!(
-            peer_of("1: lo: <LOOPBACK> \\    link/loopback 00:00:00:00:00:00\n"),
-            None
-        );
+    fn chain_names_start_with_a_letter() {
         assert!(!valid_device("1veth") && valid_device("veth1a2b3c4"));
     }
 }

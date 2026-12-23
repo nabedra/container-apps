@@ -307,9 +307,13 @@ pub(crate) struct WakeRequest {
     pub app: String,
 }
 
-/// `POST /peer/v1/wake {"app": "web"}` answers the `WakeResult` of a `WakeApp` this voter
-/// proposes: only for a caller that is an ingress machine in committed state (after a read
-/// barrier), so the ingress machines that are not voters can start a request-woken app.
+/// `POST /peer/v1/wake {"app": "web"}` answers the `WakeResult` of a `WakeApp`: only for a caller
+/// that is an ingress machine in committed state (after a read barrier), so the ingress machines
+/// that are not voters can start a request-woken app.
+///
+/// Visitors cause these calls, so this voter proposes only when it reads that a pod starts, and
+/// answers any other result from the read. The apply decides again, by the leader's clock: an app
+/// at its `max_runtime` starts only if neither clock says that it is over.
 async fn wake(
     State(ctx): State<ApiContext>,
     me: Option<axum::Extension<PeerMachine>>,
@@ -323,11 +327,17 @@ async fn wake(
         .as_ref()
         .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
     raft.read_barrier().await?;
-    let state = state.clone();
+    let (state, app) = (state.clone(), request.app.clone());
     static WAKE_READS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(8);
-    let record = http::blocking_read(&WAKE_READS, move || state.machine(from)).await?;
+    let (record, result) = http::blocking_read(&WAKE_READS, move || {
+        Ok((state.machine(from)?, state.wake_result(&app, now_ms())?))
+    })
+    .await?;
     if !record.is_some_and(|r| crate::proxy::is_ingress(&r)) {
         return Err(Error::forbidden("only an ingress machine may wake an app").into());
+    }
+    if result != WakeResult::Started {
+        return ok(&result);
     }
     match raft
         .propose(Command::WakeApp { app: request.app }, None)
@@ -850,41 +860,7 @@ async fn raft(
     Ok(r)
 }
 
-#[cfg(feature = "integration-faults")]
-static LEGACY_SCALE_PEER: Mutex<Option<std::net::SocketAddr>> = Mutex::new(None);
-
-#[cfg(feature = "integration-faults")]
-static LEGACY_LIFECYCLE_PEER: Mutex<Option<std::net::SocketAddr>> = Mutex::new(None);
-
-#[cfg(feature = "integration-faults")]
-static LEGACY_SUSPICION_PEER: Mutex<Option<std::net::SocketAddr>> = Mutex::new(None);
-
-#[cfg(feature = "integration-faults")]
-pub fn fixture_legacy_scale_peer(addr: Option<std::net::SocketAddr>) {
-    *LEGACY_SCALE_PEER.lock().unwrap() = addr;
-}
-
-#[cfg(feature = "integration-faults")]
-pub fn fixture_legacy_lifecycle_peer(addr: Option<std::net::SocketAddr>) {
-    *LEGACY_LIFECYCLE_PEER.lock().unwrap() = addr;
-}
-
-#[cfg(feature = "integration-faults")]
-pub(crate) fn fixture_lifecycle_activation_deferred() -> bool {
-    LEGACY_LIFECYCLE_PEER.lock().unwrap().is_some()
-}
-
-#[cfg(feature = "integration-faults")]
-pub fn fixture_legacy_suspicion_peer(addr: Option<std::net::SocketAddr>) {
-    *LEGACY_SUSPICION_PEER.lock().unwrap() = addr;
-}
-
-#[cfg(feature = "integration-faults")]
-pub(crate) fn fixture_suspicion_activation_deferred() -> bool {
-    LEGACY_SUSPICION_PEER.lock().unwrap().is_some()
-}
-
-async fn webhook_protocol(State(_ctx): State<ApiContext>) -> ApiResult {
+async fn webhook_protocol() -> ApiResult {
     use crate::raft::net::{CELL_DRAIN_HEADER, CELL_DRAIN_VERSION};
     use crate::raft::net::{CRON_REPLAY_HEADER, CRON_REPLAY_VERSION};
     use crate::raft::net::{LIFECYCLE_EVENTS_HEADER, LIFECYCLE_EVENTS_VERSION};
@@ -930,19 +906,10 @@ async fn webhook_protocol(State(_ctx): State<ApiContext>) -> ApiResult {
         CELL_TRANSITIONS_HEADER,
         HeaderValue::from_static(CELL_TRANSITIONS_VERSION),
     );
-    #[cfg(feature = "integration-faults")]
-    let legacy_suspicion = LEGACY_SUSPICION_PEER
-        .lock()
-        .unwrap()
-        .is_some_and(|addr| Some(addr) == _ctx.cfg.advertise);
-    #[cfg(not(feature = "integration-faults"))]
-    let legacy_suspicion = false;
-    if !legacy_suspicion {
-        response.headers_mut().insert(
-            MACHINE_SUSPICION_HEADER,
-            HeaderValue::from_static(MACHINE_SUSPICION_VERSION),
-        );
-    }
+    response.headers_mut().insert(
+        MACHINE_SUSPICION_HEADER,
+        HeaderValue::from_static(MACHINE_SUSPICION_VERSION),
+    );
     response.headers_mut().insert(
         CRON_REPLAY_HEADER,
         HeaderValue::from_static(CRON_REPLAY_VERSION),
@@ -955,27 +922,10 @@ async fn webhook_protocol(State(_ctx): State<ApiContext>) -> ApiResult {
         CONDITIONAL_DELETE_HEADER,
         HeaderValue::from_static(CONDITIONAL_DELETE_VERSION),
     );
-    #[cfg(feature = "integration-faults")]
-    let legacy_lifecycle = LEGACY_LIFECYCLE_PEER
-        .lock()
-        .unwrap()
-        .is_some_and(|addr| Some(addr) == _ctx.cfg.advertise);
-    #[cfg(not(feature = "integration-faults"))]
-    let legacy_lifecycle = false;
-    if !legacy_lifecycle {
-        response.headers_mut().insert(
-            LIFECYCLE_EVENTS_HEADER,
-            HeaderValue::from_static(LIFECYCLE_EVENTS_VERSION),
-        );
-    }
-    #[cfg(feature = "integration-faults")]
-    if LEGACY_SCALE_PEER
-        .lock()
-        .unwrap()
-        .is_some_and(|addr| Some(addr) == _ctx.cfg.advertise)
-    {
-        return Ok(response);
-    }
+    response.headers_mut().insert(
+        LIFECYCLE_EVENTS_HEADER,
+        HeaderValue::from_static(LIFECYCLE_EVENTS_VERSION),
+    );
     response.headers_mut().insert(
         GUARDED_SCALE_HEADER,
         HeaderValue::from_static(GUARDED_SCALE_VERSION),

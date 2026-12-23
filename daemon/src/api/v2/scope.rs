@@ -3,11 +3,11 @@
 //!
 //! - [`authenticate_bearer`]: `nca_v1` keys (and join tokens, which only ever get the join
 //!   scopes); every failure is `401` "invalid or expired credential". A 1.0.0 bearer
-//!   `nca_tok_...` is refused on `/v2`.
+//!   `nca_tok_...` is refused.
 //! - [`scope_of`]: the scope of a principal (`admin` for the Unix socket).
 //! - [`may_invite`]: the worker-only limit of `infrastructure`.
 //!
-//! Join scopes never pass a route gate but `POST /v2/join` (`super::Gate::allows`), so a join
+//! Join scopes never pass a route gate but `POST /v3/join` (`super::Gate::allows`), so a join
 //! token can never call the admin API; a worker join token registers a worker only
 //! (`state::machines::register` reads the token's role), so it can never enrol a controller or
 //! become a voter.
@@ -35,9 +35,6 @@ pub fn authenticate_bearer(
 pub fn scope_of(principal: &Principal) -> crate::Result<Scope> {
     match principal {
         Principal::Local => Ok(Scope::Admin),
-        Principal::Machine(_) => Err(Error::forbidden(
-            "a machine certificate does not authorise admin API calls",
-        )),
         Principal::Token { role, .. } => match role {
             Role::Custom(_) => Err(Error::forbidden(
                 "custom roles were removed in nca 1.1.0; create a token with a v2 scope",
@@ -54,7 +51,7 @@ pub fn is_join_scope(scope: Scope) -> bool {
     matches!(scope, Scope::JoinAsWorker | Scope::JoinAsController)
 }
 
-/// `POST /v2/machines:invite` (v2.md §4): `admin` invites either role, `infrastructure`
+/// `POST /v3/machines:invite` (v2.md §4): `admin` invites either role, `infrastructure`
 /// workers only; nothing else invites. (1.2.5) A cluster link of either scope invites workers
 /// only: a controller would hold the cluster's keys after the link is gone.
 pub fn may_invite(caller: &Principal, scope: Scope, role: MachineRole) -> crate::Result<()> {

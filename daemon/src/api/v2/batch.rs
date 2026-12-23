@@ -2,12 +2,14 @@
 
 use super::{Req, deploy, voter};
 use crate::api::http::{self, ApiResult};
+use crate::scheduler::digest::image_host;
 use crate::state::batch;
 use crate::types::*;
 use crate::v2::{normalize, wire};
 use crate::{Error, Result};
 use axum::http::Uri;
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
+use futures_util::stream::{FuturesOrdered, TryStreamExt};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -183,19 +185,25 @@ fn normalize_resource(r: &Req, resource: Resource) -> Result<(DeclKind, AppDecl)
     ))
 }
 
+/// Lookups at once in one registry.
+const PINS_PER_REGISTRY: usize = 4;
+
+/// Pins every image that is not pinned yet. The images are looked up at the same time; the
+/// error of the first in document order is the answer.
 async fn resolve(r: &Req, batch: &mut DeploymentBatch, refresh: bool) -> Result<()> {
     let (_, state) = voter(&r.ctx)?;
     // Keyed by the image and its credentials: two resources may pull one image with
     // different logins.
-    let mut resolved = BTreeMap::<(String, String), ImagePin>::new();
-    let mut pinner = None;
-    for ((kind, resource), &pos) in batch.resources.iter_mut().zip(&batch.positions) {
+    let mut lookups = Vec::new();
+    let mut asked = BTreeMap::<(String, String), usize>::new();
+    let mut waiting = Vec::new();
+    for (n, ((kind, resource), &pos)) in batch.resources.iter().zip(&batch.positions).enumerate() {
         let stored = match kind {
             DeclKind::App if !refresh => state.app_decl(&resource.id)?.map(|s| s.resolved_images),
             DeclKind::Cron if !refresh => state.cron_decl(&resource.id)?.map(|(_, p, _)| p),
             _ => None,
         };
-        for (image, pin) in &mut resource.images {
+        for image in resource.images.keys() {
             if stored.as_ref().is_some_and(|p| p.contains_key(image)) {
                 continue;
             }
@@ -204,24 +212,48 @@ async fn resolve(r: &Req, batch: &mut DeploymentBatch, refresh: bool) -> Result<
                 image.clone(),
                 serde_json::to_string(&credentials).unwrap_or_default(),
             );
-            if let Some(p) = resolved.get(&key) {
-                *pin = p.clone();
-                continue;
-            }
-            let resolver = match &pinner {
-                Some(p) => p,
-                None => pinner.insert(deploy::Pinner::new(r)?),
-            };
-            let p = resolver
+            let lookup = *asked.entry(key).or_insert_with(|| {
+                lookups.push((image.clone(), credentials, pos));
+                lookups.len() - 1
+            });
+            waiting.push((n, image.clone(), lookup));
+        }
+    }
+    if lookups.is_empty() {
+        return Ok(());
+    }
+    let pinner = deploy::Pinner::new(r)?;
+    let mut registries = BTreeMap::<&str, tokio::sync::Semaphore>::new();
+    for (image, ..) in &lookups {
+        registries
+            .entry(image_host(image))
+            .or_insert_with(|| tokio::sync::Semaphore::new(PINS_PER_REGISTRY));
+    }
+    let (pinner, registries) = (&pinner, &registries);
+    let pins: Vec<StoredPin> = lookups
+        .iter()
+        .map(|(image, credentials, pos)| async move {
+            let _turn = registries[image_host(image)]
+                .acquire()
+                .await
+                .map_err(Error::internal)?;
+            pinner
                 .pin(image, "image", credentials.as_ref())
                 .await
-                .map_err(|e| batch::at(pos, e))?;
-            *pin = ImagePin::Resolved {
-                reference: p.reference,
-                architectures: p.platforms,
-            };
-            resolved.insert(key, pin.clone());
-        }
+                .map_err(|e| batch::at(*pos, e))
+        })
+        .collect::<FuturesOrdered<_>>()
+        .try_collect()
+        .await?;
+    for (n, image, lookup) in waiting {
+        let pin = pins[lookup].clone();
+        batch.resources[n].1.images.insert(
+            image,
+            ImagePin::Resolved {
+                reference: pin.reference,
+                architectures: pin.platforms,
+            },
+        );
     }
     Ok(())
 }

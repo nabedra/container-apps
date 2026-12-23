@@ -193,6 +193,8 @@ pub fn forget_left_cluster(
     {
         tracing::warn!(path = %logs.display(), error = %e, "could not remove the job logs of the cluster left");
     }
+    // The files are gone for good before the record says so: a later `nca join` trusts it.
+    crate::install::sync_dir(&cfg.raft_db())?;
     record.forgotten = true;
     put_left(local, &record)?;
     tracing::info!(
@@ -376,9 +378,7 @@ pub fn store_voters(local: &crate::local::LocalHandle, voters: &[SocketAddr]) ->
 pub fn write_ca_pem(cfg: &crate::NodeConfig, ca_pem: &str) -> Result<()> {
     let dir = cfg.tls_dir();
     std::fs::create_dir_all(&dir)?;
-    let tmp = dir.join("ca.pem.tmp");
-    std::fs::write(&tmp, ca_pem.as_bytes())?;
-    std::fs::rename(&tmp, dir.join("ca.pem"))?;
+    crate::install::write_if_changed(&dir.join("ca.pem"), ca_pem.as_bytes(), 0o644)?;
     Ok(())
 }
 
@@ -441,13 +441,6 @@ pub(crate) fn filesystem_free(path: &Path) -> std::io::Result<u64> {
     let stat = unsafe { buffer.assume_init() };
     let free = u128::from(stat.f_bavail) * u128::from(stat.f_frsize);
     Ok(u64::try_from(free).unwrap_or(u64::MAX))
-}
-
-/// What this machine says about itself at enrolment: its local measurements (no cloud
-/// metadata) and the configured reservation. Enrolment itself uses [`measured_info`].
-pub fn machine_info(cfg: &crate::NodeConfig, advertise: SocketAddr) -> MachineInfo {
-    let facts = crate::machine::facts::measure_local(&cfg.data_dir);
-    machine_info_with(cfg, advertise, facts, cfg.reserve.clone())
 }
 
 /// The reservation overrides in force on this machine: those given at enrolment (kept in
@@ -897,7 +890,7 @@ pub struct JoinOptions {
     pub reserve: ReserveRequest,
 }
 
-/// `POST /v1/join` request (join token only).
+/// The body of `POST /v3/join` (join token only).
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct JoinRequest {
     pub install_id: uuid::Uuid,
@@ -906,7 +899,7 @@ pub struct JoinRequest {
     pub csr_pem: String,
 }
 
-/// `POST /v1/join` response: identity plus the cluster keys, over the CA-pinned channel.
+/// The answer of `POST /v3/join`: identity plus the cluster keys, over the CA-pinned channel.
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub struct JoinResponse {
     pub machine: MachineId,
@@ -1131,17 +1124,6 @@ async fn foreign_ca(
     }
 }
 
-/// Enrol a machine using the role carried by its join token.
-pub async fn handle_join(
-    cluster: &crate::NodeCluster,
-    token_bearer: &str,
-    req: JoinRequest,
-) -> Result<JoinResponse> {
-    Ok(handle_join_for_role(cluster, token_bearer, req, None)
-        .await?
-        .0)
-}
-
 /// Serving side of enrolment (rule "Join"): one identity per `install_id`. Also returns the
 /// join token's id when this request registered the machine (`None` for a retry).
 pub(crate) async fn handle_join_for_role(
@@ -1304,41 +1286,6 @@ pub fn voter_addrs(
     Ok(out)
 }
 
-/// For the peer router, on every call authenticated by a machine certificate (rules "Join"
-/// and "Boot fencing"): `gone` if the machine has no record (removed), and the first call of
-/// an enrolled but not yet joined machine commits `joined = true`. Voters only; elsewhere a
-/// no-op.
-pub async fn on_peer_call(cluster: &crate::NodeCluster, from: MachineId) -> Result<()> {
-    let (Some(raft), Some(state)) = (cluster.raft.as_ref(), cluster.group_state()) else {
-        return Ok(());
-    };
-    match state.machine(from)? {
-        None => {
-            // Stale local state could miss a fresh registration: confirm before `gone`.
-            raft.read_barrier().await?;
-            if state.machine(from)?.is_none() {
-                return Err(Error::gone("this machine was removed from the cluster"));
-            }
-            Ok(())
-        }
-        Some(rec) if !rec.joined => {
-            commit(
-                raft,
-                Command::SetMachineState {
-                    id: from,
-                    state: None,
-                    reachable: None,
-                    joined: Some(true),
-                    labels: None,
-                },
-            )
-            .await?;
-            Ok(())
-        }
-        Some(_) => Ok(()),
-    }
-}
-
 // ───────────────────────────── voters ─────────────────────────────
 
 /// Standbys kept beside the voters.
@@ -1362,14 +1309,6 @@ pub enum VoterAction {
     RemoveVoter(MachineId),
     AddLearner(MachineId, SocketAddr),
     Nothing,
-}
-
-pub fn decide(
-    membership: &crate::raft::Membership,
-    machines: &[MachineRecord],
-    caught_up: &dyn Fn(MachineId) -> bool,
-) -> VoterAction {
-    decide_after(membership, machines, caught_up, None)
 }
 
 fn decide_after(
@@ -1896,6 +1835,7 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
 fn reset_machine_bound_state(tx: &rusqlite::Transaction<'_>, now: Millis) -> Result<()> {
     tx.execute_batch(
         "DELETE FROM idempotency;
+         DELETE FROM state_meta WHERE key >= 'replaced/' AND key < 'replaced0';
          DELETE FROM machine_suspicion;
          DELETE FROM machine_idle_episode;
          UPDATE usage_meter SET released_ms = settled_ms WHERE released_ms IS NULL;",

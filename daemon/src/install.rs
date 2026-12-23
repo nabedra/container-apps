@@ -87,8 +87,19 @@ fn ensure_dir(path: &str, mode: u32) -> Result<()> {
     Ok(())
 }
 
-/// Writes `contents` to `path` with `mode`, atomically. Returns whether the file changed.
-fn write_if_changed(path: &Path, contents: &[u8], mode: u32) -> Result<bool> {
+/// Makes a rename, a new file or an unlink in `path`'s directory durable. Without it a power
+/// loss can undo a rename after a later write, a record of it or an answer survived.
+pub(crate) fn sync_dir(path: &Path) -> std::io::Result<()> {
+    match path.parent() {
+        Some(dir) if dir.as_os_str().is_empty() => std::fs::File::open(".")?.sync_all(),
+        Some(dir) => std::fs::File::open(dir)?.sync_all(),
+        None => Ok(()),
+    }
+}
+
+/// Writes `contents` to `path` with `mode`, atomically and durably. Returns whether the file
+/// changed.
+pub(crate) fn write_if_changed(path: &Path, contents: &[u8], mode: u32) -> Result<bool> {
     if let Ok(existing) = std::fs::read(path) {
         if existing == contents {
             std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode))?;
@@ -113,12 +124,14 @@ fn write_if_changed(path: &Path, contents: &[u8], mode: u32) -> Result<bool> {
     f.write_all(contents)?;
     f.sync_all()?;
     drop(f);
-    std::fs::rename(&tmp, path).map_err(|e| Error::internal(format!("{}: {e}", path.display())))?;
+    std::fs::rename(&tmp, path)
+        .and_then(|()| sync_dir(path))
+        .map_err(|e| Error::internal(format!("{}: {e}", path.display())))?;
     Ok(true)
 }
 
 /// Runs `systemctl <args>`; `Err` with its stderr on a non-zero exit.
-fn systemctl(args: &[&str]) -> Result<()> {
+pub(crate) fn systemctl(args: &[&str]) -> Result<()> {
     let out = Command::new("systemctl")
         .args(args)
         .output()
@@ -256,6 +269,9 @@ impl Added {
         let mut removed = Vec::new();
         remove_unit(&mut removed)?;
         let mut failed = Vec::new();
+        if let Err(e) = node_config().and_then(|cfg| crate::docker::unregister(&cfg)) {
+            failed.push(format!("Docker's configuration: {}", e.message));
+        }
         remove_paths(&self.paths, &mut removed, &mut failed);
         if failed.is_empty() {
             Ok(())
@@ -330,6 +346,14 @@ pub async fn uninstall_async(purge: bool) -> Result<Vec<String>> {
     if purge {
         purge_docker(&cfg, &mut removed, &mut failed).await;
         purge_host_network(&cfg, &mut removed, &mut failed).await;
+    }
+    // Pods that stay can only be stopped through our runtime; without Docker, nobody knows.
+    if let Ok(false) = crate::docker::in_use(&cfg).await {
+        match crate::docker::unregister(&cfg) {
+            Ok(true) => removed.push("the runtime nca-runc in Docker's configuration".into()),
+            Ok(false) => {}
+            Err(e) => failed.push(format!("Docker's configuration: {}", e.message)),
+        }
     }
     let mut dirs: Vec<PathBuf> = vec![PathBuf::from(RUN_DIR)];
     if let Some(dir) = cfg.socket_path.parent() {
@@ -408,6 +432,9 @@ async fn purge_host_network(cfg: &NodeConfig, removed: &mut Vec<String>, failed:
         crate::net::run(program, &args, None).await
     };
     let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    for _ in 0..crate::net::remove_docker_user_rule(cfg).await {
+        removed.push("iptables DOCKER-USER overlay rule".into());
+    }
     match run("nft", s(&["list", "tables"])).await {
         Ok(out) => {
             for line in out.lines() {
@@ -442,23 +469,5 @@ async fn purge_host_network(cfg: &NodeConfig, removed: &mut Vec<String>, failed:
             Ok(_) => removed.push(format!("network device {dev}")),
             Err(e) => failed.push(format!("network device {dev}: {}", e.message)),
         }
-    }
-    let rule = s(&[
-        "-w",
-        "5",
-        "-D",
-        "DOCKER-USER",
-        "-i",
-        &cfg.wireguard_device,
-        "-o",
-        &cfg.bridge_device,
-        "-j",
-        "ACCEPT",
-    ]);
-    for _ in 0..16 {
-        if run("iptables", rule.clone()).await.is_err() {
-            break;
-        }
-        removed.push("iptables DOCKER-USER overlay rule".into());
     }
 }

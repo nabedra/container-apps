@@ -270,16 +270,6 @@ pub fn fingerprint(der: &[u8]) -> [u8; 32] {
     out
 }
 
-/// The 32-byte SHA-256 of the first certificate of a stored `chain_pem` (the leaf).
-pub fn leaf_fingerprint(chain_pem: &str) -> Result<Vec<u8>> {
-    let blocks = pem_blocks(chain_pem).ok_or_else(|| Error::internal("malformed chain PEM"))?;
-    let leaf = blocks
-        .iter()
-        .find(|b| b.label == "CERTIFICATE")
-        .ok_or_else(|| Error::internal("the chain PEM holds no certificate"))?;
-    Ok(fingerprint(&leaf.der).to_vec())
-}
-
 fn not_recognized(n: usize) -> Error {
     Error::invalid(format!("file {n} is not a certificate, key or PFX bundle"))
 }

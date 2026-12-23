@@ -40,7 +40,7 @@ use crate::usage::seal::{self, Held, Record};
 use crate::usage::split_days;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::Value;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::OnceLock;
 
 const MIB: u128 = 1 << 20;
@@ -2056,6 +2056,18 @@ pub(crate) fn report_seqs(c: &Connection) -> Result<Vec<(MachineId, u64)>> {
         if let Ok(m) = m.parse() {
             out.push((m, db::u(s)));
         }
+    }
+    Ok(out)
+}
+
+/// The machines with a committed stop that no committed report of theirs carries yet.
+pub(crate) fn machines_with_stops(c: &Connection) -> Result<BTreeSet<MachineId>> {
+    let mut st =
+        c.prepare_cached("SELECT DISTINCT machine FROM usage_meter WHERE stop_ms IS NOT NULL")?;
+    let rows = st.query_map([], |r| r.get::<_, String>(0))?;
+    let mut out = BTreeSet::new();
+    for m in rows {
+        out.extend(m?.parse::<MachineId>().ok());
     }
     Ok(out)
 }

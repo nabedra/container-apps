@@ -14,13 +14,14 @@
 //! `http.Server.Shutdown`, which drops a request it reads while shutting down (DECISIONS 50: an
 //! ingress reload never drops a request). So the config depends on the routes alone: each
 //! reverse proxy finds its pods with Caddy's dynamic `a` upstream source (looked up through
-//! CoreDNS, cached and refreshed every [`REFRESH`]), and a change of endpoints (a rollout, a
+//! CoreDNS, cached and refreshed every [`refresh`]), and a change of endpoints (a rollout, a
 //! scale, a drain) only rewrites the hosts file. CoreDNS keeps answering the last file while
 //! the daemon is down or starting, so the data plane does not depend on the daemon process.
 //!
-//! [`Proxy::load`] returns once the proxy sends new connections to exactly the pods it was
-//! given: after CoreDNS answers the new file and one full Caddy refresh has passed since, so a
-//! caller that reports routes as loaded when `load` returns tells the truth (DECISIONS 55).
+//! [`Proxy::load`] returns once CoreDNS answers the new file: a route that had no pod reaches its
+//! first one from then on. The proxy sends new connections to exactly the pods it was given one
+//! full Caddy refresh later, at [`Proxy::settled_at`]; a caller that waits for that before it
+//! reports a view as loaded tells the truth (DECISIONS 55).
 //! The one exception only removes pods: [`Proxy::leave_out`] keeps the pods of machines this
 //! machine cannot reach out of the file, for each route that keeps another pod
 //! (`machine::reach`).
@@ -35,8 +36,10 @@
 //!
 //! (1.2.2) Every route has an error route: a request its proxy answers `503` (the route has
 //! no ready pod) asks this machine's wake listener (`machine::wake`) first, and is proxied to
-//! the pod once the listener says one is ready. Caddy counts requests per host, which the
-//! daemon reads to know when each app last had a request (`machine::route_activity`).
+//! the pod once the listener says one is ready. Such a route has the address [`ABSENT`] in the
+//! hosts file, so that requests to it do not slow the other routes down. Caddy counts requests
+//! per host, which the daemon reads to know when each app last had a request
+//! (`machine::route_activity`).
 
 use crate::types::*;
 use crate::{Error, Proxy, Result};
@@ -98,12 +101,34 @@ impl std::fmt::Debug for LoadedCertificate {
 }
 
 /// How long Caddy uses a lookup before it asks again (`AUpstreams.Refresh`; Caddy looks up again
-/// on the first request after it, so an idle route costs nothing).
-const REFRESH: Duration = Duration::from_millis(500);
+/// on the first request after it, so an idle route costs nothing). Caddy makes its lookups one at
+/// a time and every request to any route waits for the running one, so the time grows with the
+/// routes: at most about 500 lookups a second up to 250 routes, and [`REFRESH_MAX`] from there.
+/// A lookup takes longer the more pods it answers, so a route of more than [`MANY_PODS`] has
+/// [`REFRESH_MAX`] too. Each lookup over TCP leaves a socket in TIME_WAIT for a minute: `tcp`
+/// routes make at most 200 a second, 12,000 sockets, up to 100 such routes.
+fn refresh(routes: usize, tcp: usize, most_pods: usize) -> Duration {
+    if most_pods > MANY_PODS {
+        return REFRESH_MAX;
+    }
+    let ms = (2 * routes).max(5 * tcp) as u64;
+    Duration::from_millis(ms).clamp(REFRESH_MIN, REFRESH_MAX)
+}
+const MANY_PODS: usize = 250;
+const REFRESH_MIN: Duration = Duration::from_millis(50);
+/// Also what every config had before 1.2.5.
+const REFRESH_MAX: Duration = Duration::from_millis(500);
+/// The pods that fit one DNS answer over UDP; a route with more is looked up over TCP.
+const UDP_PODS: usize = 74;
+/// The pods that fit one answer over TCP (64 KiB).
+const TCP_PODS: usize = 4_093;
 /// How often CoreDNS checks the hosts file for a change (`hosts` plugin `reload`; a stat).
 const RESOLVER_RELOAD: Duration = Duration::from_millis(100);
-/// Added to [`REFRESH`] for a lookup Caddy had in flight when the resolver changed its answer.
+/// Added to [`refresh`] for a lookup Caddy had in flight when the resolver changed its answer.
 const REFRESH_MARGIN: Duration = Duration::from_millis(100);
+/// How long requests that began under one config go on making lookups after the next is loaded:
+/// one that waits for a pod to wake does for [`WAKE_RESPONSE_TIMEOUT`] and [`WOKEN_TRY_DURATION`].
+const OLD_REQUESTS: Duration = Duration::from_secs(60);
 /// How long a load waits for a (re)started resolver to serve the current file.
 const RESOLVER_WAIT: Duration = Duration::from_secs(15);
 const RESOLVER_QUERY_TIMEOUT: Duration = Duration::from_millis(250);
@@ -116,6 +141,18 @@ const HOSTS_FILE: &str = "hosts";
 const COREFILE: &str = "Corefile";
 /// Where the resolver container sees [`UPSTREAMS_DIR`] (read only).
 const RESOLVER_MOUNT: &str = "/etc/nca-upstreams";
+/// The address of a name with no ready pod, in this hosts file only (`<app>.internal` never
+/// answers it). Caddy remembers an address for [`refresh`], but not a failed lookup: without this,
+/// every request to such a route makes five lookups, and the requests to all routes wait for them.
+///
+/// Nothing can answer there: the kernel refuses a TCP connection to the broadcast address
+/// (`ENETUNREACH`) before it sends a packet, whatever listens on this machine or its network.
+/// Caddy's proxy then fails with [`ABSENT_ERROR`], which only a config made by [`handle_absent`]
+/// takes for "no pod", so the file has it only while Caddy has such a config
+/// ([`Lookups::absent_from`]).
+const ABSENT: Ipv4Addr = Ipv4Addr::BROADCAST;
+/// Go's error for a connection to [`ABSENT`], and to no other address.
+const ABSENT_ERROR: &str = r"^dial tcp 255\.255\.255\.255:";
 const HOSTS_HEADER: &str =
     "# Written by nca: the ready pods of each ingress route, for the proxy's resolver.\n";
 
@@ -144,6 +181,62 @@ pub struct Caddy {
     /// What the hosts file is made of. Held while it is written and until the resolver
     /// serves it, so a load and a [`Proxy::leave_out`] never interleave.
     hosts: tokio::sync::Mutex<HostsInputs>,
+    lookups: std::sync::Mutex<Lookups>,
+}
+
+/// What Caddy may still use of the lookups it made.
+struct Lookups {
+    /// The refresh time of the last config made, and whether Caddy is known to have taken it.
+    refresh: Duration,
+    loaded: bool,
+    /// The longest time Caddy may use a lookup. Its cache outlives a config, and a lookup keeps
+    /// the refresh time of the config of the request that made it.
+    longest: Duration,
+    /// When `longest` is down to `refresh`.
+    shorter_at: Option<Instant>,
+    /// The hosts file was changed, and the resolver was not seen answering it yet.
+    changed: bool,
+    /// The resolver was seen by this process, answering the pods that the hosts file lists.
+    seen: bool,
+    /// When the last lookup made before the resolver answered the current file is out of use.
+    settled: Instant,
+    /// The number of routes in the last config made.
+    routes: usize,
+    /// The upstream names in it that are looked up over TCP.
+    tcp: BTreeSet<String>,
+    /// The config found at the start of this process, while it is what [`render`] makes of the
+    /// routes: posting it again would stop the proxy's servers for nothing.
+    found: Option<Value>,
+    asked: bool,
+    /// From when on the hosts file may name [`ABSENT`]: Caddy has a config that handles it, now
+    /// and after a restart, and no request that began under an earlier one is left.
+    absent_from: Option<Instant>,
+}
+
+impl Lookups {
+    fn longest(&mut self) -> Duration {
+        if self.shorter_at.is_some_and(|at| at <= Instant::now()) {
+            self.shorter_at = None;
+            self.longest = self.refresh;
+        }
+        self.longest
+    }
+
+    /// A config with `refresh` is about to be posted: Caddy may take it even if the post fails.
+    fn posting(&mut self, refresh: Duration) {
+        if refresh != self.refresh {
+            self.longest = self.longest().max(refresh);
+            self.shorter_at = None;
+            self.refresh = refresh;
+            self.loaded = false;
+        }
+    }
+
+    fn posted(&mut self) {
+        if !std::mem::replace(&mut self.loaded, true) && self.refresh < self.longest {
+            self.shorter_at = Some(Instant::now() + OLD_REQUESTS);
+        }
+    }
 }
 
 /// The pods of each upstream name from the last load, and the blocks of the machines whose
@@ -152,6 +245,8 @@ pub struct Caddy {
 struct HostsInputs {
     pods: Option<UpstreamPods>,
     unreachable: BTreeSet<Ipv4Net>,
+    /// Whether a name with no pod gets [`ABSENT`].
+    absent: bool,
 }
 
 /// Upstream name -> the addresses of its ready pods.
@@ -173,29 +268,137 @@ impl Caddy {
             cfg,
             runtime,
             hosts: Default::default(),
+            lookups: std::sync::Mutex::new(Lookups {
+                refresh: REFRESH_MAX,
+                loaded: false,
+                longest: REFRESH_MAX,
+                shorter_at: None,
+                routes: 0,
+                tcp: Default::default(),
+                changed: false,
+                seen: false,
+                // A change the previous process made just before it ended counts as well.
+                settled: Instant::now() + REFRESH_MAX + REFRESH_MARGIN,
+                found: None,
+                asked: false,
+                absent_from: None,
+            }),
         }
     }
 
+    fn lookups(&self) -> std::sync::MutexGuard<'_, Lookups> {
+        self.lookups.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
     /// Makes the resolver serve the hosts file of `inputs`: writes it when its body changed
-    /// and waits until the resolver answers it. Returns whether the body changed.
-    async fn write_hosts(&self, dir: &Path, inputs: &HostsInputs) -> Result<bool> {
+    /// and waits until the resolver answers it. It does not wait for a change of [`ABSENT`] alone:
+    /// the resolver answers the same pods before and after, and a new route, which has no pod
+    /// yet, would reach Caddy up to [`RESOLVER_RELOAD`] later.
+    async fn write_hosts(&self, dir: &Path, inputs: &HostsInputs) -> Result<()> {
         let hosts = dir.join(HOSTS_FILE);
         let previous = tokio::fs::read_to_string(&hosts).await.ok();
         let previous = previous.as_deref().and_then(parse_hosts);
-        let body = hosts_body(
-            inputs.pods.as_ref().unwrap_or(&BTreeMap::new()),
-            &inputs.unreachable,
-        );
-        let (serial, changed) = match previous {
-            Some((serial, old)) if old == body => (serial, false),
+        let none = UpstreamPods::new();
+        let pods = inputs.pods.as_ref().unwrap_or(&none);
+        let mut body = hosts_body(pods, &inputs.unreachable);
+        let listed = body.len();
+        if inputs.absent {
+            for (name, _) in pods.iter().filter(|(_, ips)| ips.is_empty()) {
+                body.push_str(&format!("{ABSENT} {name}\n"));
+            }
+        }
+        let serial = match previous {
+            Some((serial, old)) if old == body => serial,
             _ => {
                 let serial = next_serial(previous.map(|(s, _)| s).unwrap_or(0));
+                let same_pods =
+                    previous.is_some_and(|(_, old)| without_absent(old) == &body[..listed]);
+                if same_pods && self.lookups().seen {
+                    return write_atomic(&hosts, hosts_text(serial, &body).as_bytes()).await;
+                }
+                {
+                    let mut lookups = self.lookups();
+                    lookups.changed = true;
+                    lookups.seen = false;
+                }
                 write_atomic(&hosts, hosts_text(serial, &body).as_bytes()).await?;
-                (serial, true)
+                serial
             }
         };
         self.await_resolver(dir, serial, &body).await?;
-        Ok(changed)
+        let mut lookups = self.lookups();
+        lookups.seen = true;
+        if std::mem::take(&mut lookups.changed) {
+            lookups.settled = Instant::now() + lookups.longest() + REFRESH_MARGIN;
+        }
+        Ok(())
+    }
+
+    /// The config to post for `routes`, given what [`render`] makes of them. A change of pods
+    /// does not change it, but for a route that outgrows [`UDP_PODS`] or [`MANY_PODS`]. A config
+    /// an earlier version left in Caddy stays until the routes change or one outgrows
+    /// [`UDP_PODS`].
+    async fn config(&self, routes: &[ResolvedRoute], mut config: Value) -> Value {
+        self.find_config().await;
+        let most_pods = routes.iter().map(|r| r.upstreams.len()).max().unwrap_or(0);
+        if most_pods > TCP_PODS {
+            tracing::warn!("a route has {most_pods} ready pods; the proxy uses {TCP_PODS} of them");
+        }
+        let mut lookups = self.lookups();
+        lookups.asked = true;
+        if most_pods <= UDP_PODS && lookups.found.as_ref() == Some(&config) {
+            return config;
+        }
+        lookups.found = None;
+        // Nothing goes back when pods leave: that would be another change of the config.
+        let tcp: BTreeSet<String> = routes
+            .iter()
+            .map(|r| (upstream_name(r), r.upstreams.len()))
+            .filter(|(name, pods)| *pods > UDP_PODS || lookups.tcp.contains(name))
+            .map(|(name, _)| name)
+            .collect();
+        let mut refresh = refresh(routes.len(), tcp.len(), most_pods);
+        if lookups.routes == routes.len() {
+            refresh = refresh.max(lookups.refresh);
+        }
+        lookups.routes = routes.len();
+        set_lookups(&mut config, refresh, &tcp, self.resolver_addr());
+        handle_absent(&mut config);
+        lookups.tcp = tcp;
+        lookups.posting(refresh);
+        config
+    }
+
+    /// Asks Caddy which config it has, until it answered or this process made its first one.
+    async fn find_config(&self) {
+        if self.lookups().asked {
+            return;
+        }
+        let Ok(body) = self.admin(hyper::Request::get("/config/"), vec![]).await else {
+            return;
+        };
+        let age = match handles_absent(&body) {
+            true => self.saved_config_age().await,
+            false => None,
+        };
+        let mut lookups = self.lookups();
+        lookups.asked = true;
+        lookups.found = serde_json::from_slice(&body).ok();
+        lookups.absent_from = age.map(|age| Instant::now() + OLD_REQUESTS.saturating_sub(age));
+    }
+
+    /// The age of the config Caddy starts with after a restart, when that one handles [`ABSENT`].
+    /// Caddy saves each config it takes, but takes it also when it cannot save it.
+    async fn saved_config_age(&self) -> Option<Duration> {
+        let path = self.cfg.caddy_dir().join("config/caddy/autosave.json");
+        if !handles_absent(&tokio::fs::read(&path).await.ok()?) {
+            return None;
+        }
+        let file = tokio::fs::File::open(&path).await.ok()?;
+        // The hosts file must not outlive this one in a power loss.
+        file.sync_all().await.ok()?;
+        let saved = file.metadata().await.ok()?.modified().ok()?;
+        Some(saved.elapsed().unwrap_or_default())
     }
 
     /// Starts (or adopts) the Caddy container on an ingress machine.
@@ -427,11 +630,16 @@ impl Caddy {
                     "the proxy's upstream resolver at {addr} does not serve the current pods"
                 )));
             }
-            tokio::time::sleep(Duration::from_millis(20)).await;
+            tokio::time::sleep(Duration::from_millis(5)).await;
         }
     }
 
-    async fn post_load(&self, body: Vec<u8>) -> Result<()> {
+    /// One request to Caddy's admin API: the body of a successful answer.
+    async fn admin(
+        &self,
+        request: hyper::http::request::Builder,
+        body: Vec<u8>,
+    ) -> Result<bytes::Bytes> {
         use http_body_util::{BodyExt, Full};
         let addr = self.cfg.caddy_admin;
         let attempt = async {
@@ -441,7 +649,7 @@ impl Caddy {
             let conn_task = tokio::spawn(async move {
                 let _ = conn.await;
             });
-            let req = hyper::Request::post("/load")
+            let req = request
                 .header(hyper::header::HOST, addr.to_string())
                 .header(hyper::header::CONTENT_TYPE, "application/json")
                 .body(Full::new(bytes::Bytes::from(body)))
@@ -456,23 +664,26 @@ impl Caddy {
                 .unwrap_or_default();
             conn_task.abort();
             if status.is_success() {
-                Ok(())
+                Ok(text)
             } else {
                 let msg = String::from_utf8_lossy(&text);
                 let msg: String = msg.chars().take(512).collect();
-                Err(Error::unavailable(format!("caddy /load: {status}: {msg}")))
+                Err(Error::unavailable(format!("caddy admin: {status}: {msg}")))
             }
         };
         tokio::time::timeout(LOAD_TIMEOUT, attempt)
             .await
-            .map_err(|_| Error::unavailable("caddy /load timed out"))?
+            .map_err(|_| Error::unavailable("the caddy admin API timed out"))?
     }
 
     async fn post_config(&self, body: Vec<u8>, routes: usize) -> Result<()> {
         let mut last = Error::unavailable("caddy /load not attempted");
         for attempt in 0..LOAD_ATTEMPTS {
-            match self.post_load(body.clone()).await {
-                Ok(()) => {
+            match self
+                .admin(hyper::Request::post("/load"), body.clone())
+                .await
+            {
+                Ok(_) => {
                     tracing::debug!(routes, "Caddy config loaded");
                     return Ok(());
                 }
@@ -519,6 +730,7 @@ fn host_container(
         hostname: String::new(),
         network: "host".into(),
         ip: None,
+        block: None,
         dns: vec![],
         cpu_milli: 0,
         memory_bytes: 0,
@@ -624,6 +836,12 @@ fn hosts_body(pods: &UpstreamPods, unreachable: &BTreeSet<Ipv4Net>) -> String {
         }
     }
     out
+}
+
+/// The part of a file's body that lists pods; the lines of [`ABSENT`] follow it.
+fn without_absent(body: &str) -> &str {
+    body.find(&format!("{ABSENT} "))
+        .map_or(body, |end| &body[..end])
 }
 
 /// The whole file: the header, the serial, the serial's own name (how the daemon sees that
@@ -813,13 +1031,83 @@ fn upstream_proxy(r: &ResolvedRoute, resolver: SocketAddr, load_balancing: Value
             "source": "a",
             "name": format!("{}.", upstream_name(r)),
             "port": r.port.to_string(),
-            "refresh": format!("{}ms", REFRESH.as_millis()),
+            "refresh": format!("{}ms", REFRESH_MAX.as_millis()),
             "resolver": {"addresses": [format!("udp/{resolver}")]},
             "dial_timeout": "1s",
             "versions": {"ipv4": true},
         },
         "load_balancing": load_balancing,
     })
+}
+
+/// Makes every [`upstream_proxy`] of a config look its pods up every `refresh`, and those of the
+/// names in `tcp` over TCP.
+fn set_lookups(
+    config: &mut Value,
+    refresh: Duration,
+    tcp: &BTreeSet<String>,
+    resolver: SocketAddr,
+) {
+    match config {
+        Value::Object(fields) => {
+            if let Some(source) = fields.get_mut("dynamic_upstreams") {
+                source["refresh"] = json!(format!("{}ms", refresh.as_millis()));
+                let name = source["name"].as_str().unwrap_or_default();
+                if tcp.contains(&name.trim_end_matches('.').to_ascii_lowercase()) {
+                    source["resolver"]["addresses"] = json!([format!("tcp/{resolver}")]);
+                }
+            }
+            fields
+                .values_mut()
+                .for_each(|v| set_lookups(v, refresh, tcp, resolver));
+        }
+        Value::Array(items) => items
+            .iter_mut()
+            .for_each(|v| set_lookups(v, refresh, tcp, resolver)),
+        _ => {}
+    }
+}
+
+/// Makes every proxy of a config answer the same `503` for [`ABSENT`] as for a lookup that found no
+/// pod, so that what follows ([`wake_route`], or the client when the daemon is down) is the same.
+fn handle_absent(config: &mut Value) {
+    let answer = |route: &mut Value| {
+        let proxies = route["handle"].take();
+        route["handle"] = json!([{
+            "handler": "subroute",
+            "routes": [{"handle": proxies}],
+            "errors": {"routes": [{
+                "match": [{"vars_regexp": {"{http.error.message}": {"pattern": ABSENT_ERROR}}}],
+                "handle": [{
+                    "handler": "error",
+                    "status_code": 503,
+                    "error": "no upstreams available",
+                }],
+                "terminal": true,
+            }, same_error()]},
+        }]);
+    };
+    for server in ["nca_http", "nca_https"] {
+        let Some(server) = config.pointer_mut(&format!("/apps/http/servers/{server}")) else {
+            continue;
+        };
+        if let Some(routes) = server.get_mut("routes").and_then(Value::as_array_mut) {
+            // Not the redirects and the final 404.
+            let proxies = |r: &&mut Value| r["handle"][0]["handler"] == "subroute";
+            routes.iter_mut().filter(proxies).for_each(answer);
+        }
+        if let Some(woken) = server
+            .get_mut("named_routes")
+            .and_then(Value::as_object_mut)
+        {
+            woken.values_mut().for_each(answer);
+        }
+    }
+}
+
+/// Whether [`handle_absent`] made this config (JSON text).
+fn handles_absent(config: &[u8]) -> bool {
+    String::from_utf8_lossy(config).contains(&Value::from(ABSENT_ERROR).to_string())
 }
 
 /// The route of `r`: a proxy to its ready pods that passes over a pod that just failed, and a
@@ -858,17 +1146,19 @@ fn proxy_route(r: &ResolvedRoute, resolver: SocketAddr) -> Value {
                 {"method": ["GET"], "vars": {"{http.error.status_code}": ["502", "504"]}},
             ],
             "handle": [any],
-        }, {
-            // Any other error stays one: without this, a subroute's unmatched error ends as an
-            // empty `200`.
-            "handle": [{
-                "handler": "error",
-                "status_code": "{http.error.status_code}",
-                "error": "{http.error.message}",
-            }],
-        }]},
+        }, same_error()]},
     });
     json!({"match": [Value::Object(route_matcher(r))], "handle": [handle], "terminal": true})
+}
+
+/// The last error route of a subroute: any other error stays one. Without it, a subroute's
+/// unmatched error ends as an empty `200`.
+fn same_error() -> Value {
+    json!({"handle": [{
+        "handler": "error",
+        "status_code": "{http.error.status_code}",
+        "error": "{http.error.message}",
+    }]})
 }
 
 /// (1.2.2) How long the error route's second proxy keeps looking for the pod the wake
@@ -917,31 +1207,42 @@ fn wake_route(
         ],
         "terminal": true,
     });
-    let woken = json!({
-        "handle": [upstream_proxy(r, resolver, json!({
+    let mut proxy = upstream_proxy(
+        r,
+        resolver,
+        json!({
             "selection_policy": {"policy": "round_robin"},
             "try_duration": WOKEN_TRY_DURATION,
             "try_interval": "100ms",
-        }))],
-    });
+        }),
+    );
+    // Caddy caches lookups by the name as written, and the resolver ignores case: in capitals
+    // the first lookup is not the route's cached "no pod". The next would be 100 ms later, or
+    // never, with a 503, if another config was loaded since the request began.
+    proxy["dynamic_upstreams"]["name"] = json!(format!("{}.", name.to_ascii_uppercase()));
+    let woken = json!({"handle": [proxy]});
     (error_route, (named, woken))
 }
 
 /// The Caddy JSON config for `routes` (`https`: `true` ACME, `false` HTTP only, `"internal"`
 /// Caddy's local CA), with the resolver and the wake listener on their default addresses. It
 /// depends on the routes and their ports, never on which pods are ready: those are in the
-/// resolver's hosts file.
+/// resolver's hosts file. The lookups are the ones before 1.2.5; [`Caddy`] posts the config
+/// with those of [`set_lookups`].
+#[cfg(feature = "integration-faults")]
 pub fn render(routes: &[ResolvedRoute]) -> serde_json::Value {
     render_with_certificates(routes, &[])
 }
 
 /// The default wake listener (`NodeConfig.wake_listen`).
+#[cfg(feature = "integration-faults")]
 const DEFAULT_WAKE: SocketAddr = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 2054);
 
 /// (1.2.1) [`render`] with the stored certificates given to a load: a route whose selected
 /// certificate (`ResolvedRoute::certificate`) is among them is served with it; one whose
 /// certificate is missing renders as without one. The keys never enter the config, only the
 /// paths of the files [`Caddy`] writes.
+#[cfg(feature = "integration-faults")]
 pub fn render_with_certificates(
     routes: &[ResolvedRoute],
     certificates: &[LoadedCertificate],
@@ -1189,13 +1490,16 @@ fn render_with<T>(
 impl Proxy for Caddy {
     /// Makes the proxy serve `routes` with their ready pods, and returns once it does:
     ///
-    /// 1. the resolver's hosts file gets the routes' pods (rewritten only when they changed);
+    /// 1. the resolver's hosts file gets the routes' pods (rewritten only when they changed), and
+    ///    [`ABSENT`] for a route without one if Caddy has had a config that handles it for
+    ///    [`OLD_REQUESTS`], which is never so in the first load after an update;
     /// 2. the resolver answers that file (it is started when it does not answer);
     /// 3. Caddy gets the config of the routes (a no-op when they did not change; Caddy is
     ///    started when it does not answer), after the file, so a new route's first lookup
     ///    finds its pods;
-    /// 4. when the pods changed, one full Caddy refresh after step 2: every lookup Caddy uses
-    ///    from then on was answered from the new file.
+    ///
+    /// One full Caddy refresh after step 2 every lookup Caddy uses was answered from the new
+    /// file ([`Proxy::settled_at`]).
     ///
     /// (1.2.1) Before the config is posted, the files of each stored certificate a route uses
     /// are written under `caddy_dir()/certs/<id>/`; after it loaded, the directories of the
@@ -1213,12 +1517,14 @@ impl Proxy for Caddy {
                 Err(e) => tracing::warn!(error = %e, "cannot replace an outdated proxy container"),
             }
         }
-        let changed = {
+        self.find_config().await;
+        {
             let mut inputs = self.hosts.lock().await;
             inputs.pods = Some(upstream_pods(routes));
-            self.write_hosts(&dir, &inputs).await?
-        };
-        let served = Instant::now();
+            let from = self.lookups().absent_from;
+            inputs.absent = from.is_some_and(|from| from <= Instant::now());
+            self.write_hosts(&dir, &inputs).await?;
+        }
 
         let mut loaded = usable_certificates(certificates);
         let used: BTreeSet<String> = stored_certificates(routes, &loaded).into_values().collect();
@@ -1237,19 +1543,28 @@ impl Proxy for Caddy {
         }
 
         let admin = self.cfg.caddy_admin.to_string();
-        let config = serde_json::to_vec(&render_with(
+        let config = render_with(
             routes,
             &admin,
             self.resolver_addr(),
             self.cfg.wake_listen,
             &written,
-        ))?;
+        );
+        let config = self.config(routes, config).await;
+        let config = serde_json::to_vec(&config)?;
+        let handled = handles_absent(&config);
         self.post_config(config, routes.len()).await?;
-        remove_unused_certificates(&certs_dir, &written).await;
-        if changed {
-            tokio::time::sleep_until(served + REFRESH + REFRESH_MARGIN).await;
+        self.lookups().posted();
+        let unknown = self.lookups().absent_from.is_none();
+        if handled && unknown && self.saved_config_age().await.is_some() {
+            self.lookups().absent_from = Some(Instant::now() + OLD_REQUESTS);
         }
+        remove_unused_certificates(&certs_dir, &written).await;
         Ok(())
+    }
+
+    fn settled_at(&self) -> Instant {
+        self.lookups().settled
     }
 
     /// Rewrites the hosts file of the last load without the pods in `unreachable` (each

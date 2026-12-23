@@ -431,7 +431,7 @@ pub enum Command {
     PutSecret {
         name: String,
         ciphertext: Vec<u8>,
-        /// (1.1.0, P5) `PUT /v2/secrets`, `:rotate` and registry logins: an identical value
+        /// (1.1.0, P5) `PUT /v3/secrets/{name}`: an identical value
         /// is a no-op unless `rotate`; answers [`Outcome::Secret`]. Absent: the 1.0.0 write
         /// (always a new version, [`Outcome::SecretVersion`]).
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -749,6 +749,23 @@ pub enum Command {
     /// Removes a link and its token row. Answers [`Outcome::Applied`]: whether there was one.
     RemoveLink {
         id: String,
+    },
+    /// 1.2.5: [`Command::Allocate`] for a rollout's replacement while other pods of the app are
+    /// being replaced too. Like the link commands, not proposed while a daemon before 1.2.5 may
+    /// be in the cluster.
+    AllocateSurge {
+        instance: InstanceId,
+        machine: MachineId,
+        generation: u64,
+        digest: ImageDigest,
+    },
+    /// 1.2.5: the stop intent of the outdated pod of a slot with a persistent volume, in a
+    /// rollout. Applied only while every other slot serves. It records that the slot's next pod
+    /// is a replacement, which gets traffic after its healthy hold. Gated like `AllocateSurge`.
+    ReplaceSlot {
+        instance: InstanceId,
+        generation: u64,
+        allocated_at: LogIndex,
     },
     /// Several independent commands in one log entry (a scheduler pass's placements, one
     /// status report): `apply` runs and checks each exactly as if it were its own entry, in
@@ -1163,7 +1180,7 @@ impl Reserve {
     }
 }
 
-/// The `reserve` overrides of `POST /v2/local/init` and `/v2/local/join` (v2.md §11.13):
+/// The `reserve` overrides of `POST /v3/local/init` and `/v3/local/join` (v2.md §11.13):
 /// CPU in cores, memory and disk in bytes, `null` for the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -2540,6 +2557,11 @@ pub mod labels {
     /// The pod's `lifecycle` (JSON) the container was created with: hooks and grace stay
     /// known after the pod spec is deleted.
     pub const LIFECYCLE: &str = "nca.lifecycle";
+    /// The CPU limit (millicores) of a container created without it, set once its pod is
+    /// ready: it starts on free CPU.
+    pub const CPU_LIMIT: &str = "nca.cpu_limit";
+    /// The address of a pod that is on no network of Docker's (`docker::pod_runtime`).
+    pub const IP: &str = "nca.ip";
 }
 
 /// A pull login after its secret is opened (or an ECR password fetched).
@@ -2592,9 +2614,13 @@ pub struct ContainerSpec {
     /// Docker network to attach (`nca`) and the fixed address.
     pub network: String,
     pub ip: Option<Ipv4Addr>,
+    /// The machine's block of pod addresses, which `ip` is from. Without it the container is on
+    /// Docker's own network.
+    pub block: Option<Ipv4Net>,
     /// Resolvers (the bridge gateway).
     pub dns: Vec<IpAddr>,
-    /// Hard CPU cap (`max_cpu`, else `cpu`); 0 = none.
+    /// Hard CPU cap (`max_cpu`, else `cpu`); 0 = none. With the label
+    /// [`labels::CPU_LIMIT`] the container is created without it.
     pub cpu_milli: u64,
     /// Hard memory limit (`max_memory`, else `memory`); 0 = none.
     pub memory_bytes: u64,
@@ -2637,6 +2663,9 @@ pub struct ContainerStatus {
     pub started_at: Option<Millis>,
     pub ip: Option<Ipv4Addr>,
     pub image_digest: Option<ImageDigest>,
+    /// The CPU limit (millicores) it declares ([`labels::CPU_LIMIT`]) and does not have yet.
+    #[serde(default)]
+    pub missing_cpu_limit: Option<u64>,
 }
 impl ContainerStatus {
     /// The allocation on its labels (`nca.alloc`).

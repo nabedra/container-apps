@@ -41,7 +41,7 @@ futures-util = { version = "=0.3.34", default-features = false, features = ["std
 bytes = "=1.12.1"
 
 # State
-rusqlite = { version = "=0.43.0", features = ["bundled"] }
+rusqlite = { version = "=0.43.0", features = ["bundled", "hooks"] }
 
 # TLS, crypto, certificates
 rustls = { version = "=0.23.46", default-features = false, features = ["ring", "std", "tls12"] }
@@ -86,8 +86,9 @@ tracing-subscriber = { version = "=0.3.23", default-features = false, features =
 tempfile = "=3.27.0"
 
 [profile.release]
-lto = "thin"
-codegen-units = 4
+# 7.3 MB smaller than thin LTO with 4 units; the build takes 4 to 6 minutes longer.
+lto = "fat"
+codegen-units = 1
 
 # `cargo test` builds optimised code, as the shipped binary is. T5 runs 203 nodes in one
 # process on four cores: measured twice, unoptimised code lagged 40-190 ms on the shared
