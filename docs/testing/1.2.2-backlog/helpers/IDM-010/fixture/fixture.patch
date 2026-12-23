@@ -71,10 +71,37 @@
              }
              Ok(Err(e)) => {
                  next_voter += 1;
-@@ -959,6 +998,123 @@
+@@ -959,6 +998,148 @@
      }
  }
  
++/// IDM-010 FIXTURE: the leader a voter names in this machine's view as it is built now. The view
++/// the machine holds is not sent again for a change of leader alone, so it can name an old one.
++async fn fixture_leader(ctx: &super::MachineContext) -> Option<std::net::SocketAddr> {
++    fn find(value: &serde_json::Value) -> Option<std::net::SocketAddr> {
++        match value {
++            serde_json::Value::Object(map) => map
++                .get(WORKER_RECEIPT_LEADER_KEY)
++                .and_then(serde_json::Value::as_str)
++                .and_then(|addr| addr.parse().ok())
++                .or_else(|| map.values().find_map(find)),
++            serde_json::Value::Array(items) => items.iter().find_map(find),
++            _ => None,
++        }
++    }
++    let path = format!("/peer/v1/view?machine={}&confirm=1", ctx.me);
++    for voter in super::voters(ctx) {
++        let client = super::peer_client(ctx, voter);
++        let call = client.request::<serde_json::Value>("GET", &path, None, &[]);
++        if let Ok(Ok(view)) = tokio::time::timeout(Duration::from_secs(5), call).await
++            && let Some(leader) = find(&view)
++        {
++            return Some(leader);
++        }
++    }
++    None
++}
++
 +/// IDM-010 FIXTURE, not product code. Each report the product has just delivered once is sent
 +/// again, byte for byte as a report of this one instance, 1 to 3 more times (2 to 4 sends in
 +/// all), with gaps of 100 to 1499 ms. The number, the gaps and the voters come from the seed (the
@@ -111,11 +138,14 @@
 +            z ^ (z >> 31)
 +        };
 +        let total = 2 + next() % 3;
++        // The leader now, just after the first delivery: the way that delivery took.
++        let led = fixture_leader(ctx).await;
++        let first_led = Some(first) == led;
 +        let what = format!(
 +            "app={app} status={:?} removed={} allocated_at={} nth={nth} sends={total}",
 +            r.status, r.removed, r.allocated_at
 +        );
-+        tracing::info!("IDM010FIXTURE plan {what} first={first}");
++        tracing::info!("IDM010FIXTURE plan {what} first={first} leader={led:?}");
 +        for i in 1..total {
 +            let gap = 100 + next() % 1400;
 +            let pick = next() as usize;
@@ -124,12 +154,7 @@
 +            let mut tries = 0usize;
 +            loop {
 +                let voters = super::voters(ctx);
-+                let leader = ctx.view.current().and_then(|view| {
-+                    view.extra
-+                        .get(WORKER_RECEIPT_LEADER_KEY)
-+                        .and_then(serde_json::Value::as_str)
-+                        .and_then(|addr| addr.parse::<std::net::SocketAddr>().ok())
-+                });
++                let leader = fixture_leader(ctx).await;
 +                let followers: Vec<_> = voters
 +                    .iter()
 +                    .copied()
@@ -140,7 +165,7 @@
 +                    break;
 +                }
 +                let to_follower = if i == 1 {
-+                    Some(first) == leader
++                    first_led
 +                } else {
 +                    pick % 3 != 0
 +                };

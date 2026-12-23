@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # IDM-010 with the repeating fixture, on a GitHub-hosted runner through record.yml.
-#   run.sh shake OUT     seeds 1 2 5, part B 40 s: the harness once through every step (not counted)
+#   run.sh shake OUT     seeds 1 5 10 15, part B 40 s: the harness once through every step (not counted)
 #   run.sh product OUT   seeds 1..50, part B 300 s; the voters run the product
 #   run.sh control OUT   the same with voters built from ../record-every-report.patch; exit 0 when it fails as expected
 # The two machines that do not vote run the build of fixture.patch in part A and the product in part B.
@@ -13,7 +13,7 @@ ROOT=$(cd "$HERE/../../../../../.." && pwd)
 export LIVE_PREFIX=${LIVE_PREFIX:-nca-pp-t12} LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.120} LIVE_CLONE=${LIVE_CLONE:-t12}
 export LIVE_WORK=$HOME/nca123/live-$LIVE_PREFIX PYTHONPATH=$ROOT/sdk/python/src PYTHONDONTWRITEBYTECODE=1
 case $mode in
-shake) seeds="1 2 5" window=40 ;;
+shake) seeds="1 5 10 15" window=40 ;;
 product | control) seeds=$(seq 1 50 | tr '\n' ' ') window=300 ;;
 *) echo "unknown mode $mode" >&2; exit 2 ;;
 esac

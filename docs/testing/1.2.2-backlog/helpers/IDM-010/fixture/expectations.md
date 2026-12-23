@@ -72,5 +72,6 @@ this folder reuse `../lib.py` and the control patch `../record-every-report.patc
 
 ## Counted runs
 
-One dispatch of `record.yml` for the product and one for the control. A run with seeds 1, 2, 5 and a 40 s window first
-tries the harness and is not counted.
+One dispatch of `record.yml` for the product and one for the control. Runs with a few seeds and a 40 s window first try the
+harness and are not counted: seeds 1, 2, 5, then, after the fixture was changed to ask a voter for the leader (the
+machine's held view named an old one after a change of leader), seeds 1, 5, 10, 15.
