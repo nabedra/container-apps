@@ -1,0 +1,13 @@
+diff --git a/daemon/src/scheduler/mod.rs b/daemon/src/scheduler/mod.rs
+index 6e821b3d..66991587 100644
+--- a/daemon/src/scheduler/mod.rs
++++ b/daemon/src/scheduler/mod.rs
+@@ -349,7 +349,7 @@ impl<'a> Index<'a> {
+             let better = match &best {
+                 None => true,
+                 Some((_, bh, bz, bu)) => {
+-                    (here, zone) < (*bh, *bz) || ((here, zone) == (*bh, *bz) && util > *bu)
++                    (zone, here) < (*bz, *bh) || ((here, zone) == (*bh, *bz) && util > *bu)
+                 }
+             };
+             if better {

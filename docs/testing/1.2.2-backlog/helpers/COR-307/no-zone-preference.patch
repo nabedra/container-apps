@@ -1,0 +1,14 @@
+diff --git a/daemon/src/scheduler/mod.rs b/daemon/src/scheduler/mod.rs
+index 6e821b3d..d846b95b 100644
+--- a/daemon/src/scheduler/mod.rs
++++ b/daemon/src/scheduler/mod.rs
+@@ -344,7 +344,8 @@ impl<'a> Index<'a> {
+                 .domains
+                 .get(&(domain(s.m), key.0, key.1))
+                 .copied()
+-                .unwrap_or(0);
++                .unwrap_or(0)
++                * 0;
+             let util = s.utilisation(&p.request);
+             let better = match &best {
+                 None => true,
