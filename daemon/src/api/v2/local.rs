@@ -284,8 +284,14 @@ fn leave_keeps_quorum(
     Ok(())
 }
 
+/// How long a leave that every voter refuses is tried again, and how often.
+const LEAVE_REFUSED_FOR: std::time::Duration = std::time::Duration::from_secs(5);
+const LEAVE_RETRY: std::time::Duration = std::time::Duration::from_millis(100);
+
 /// A member without Raft hands `command` to the voters it knows (`POST /peer/v1/propose`),
 /// one at a time: a voter that is not the leader answers `unavailable` and the next is tried.
+/// A voter that has not fetched the roster with a machine that just joined refuses it
+/// (`forbidden`), so a refusal is final only after [`LEAVE_REFUSED_FOR`].
 async fn forward_to_voters(
     r: &Req,
     cluster: &crate::NodeCluster,
@@ -303,36 +309,46 @@ async fn forward_to_voters(
     })?;
     let bind = crate::api::client::listen_bind(r.ctx.cfg.listen);
     let timeout = r.ctx.cfg.propose_timeout + std::time::Duration::from_secs(5);
-    let mut last = Error::unavailable("no voter answered");
-    for addr in voters {
-        let tls = crate::api::http::peer_tls(cluster, addr)?;
-        let req = axum::http::Request::builder()
-            .method(axum::http::Method::POST)
-            .uri("/peer/v1/propose")
-            .header(axum::http::header::HOST, addr.to_string())
-            .header(axum::http::header::CONTENT_TYPE, "application/json")
-            .body(http_body_util::Full::new(axum::body::Bytes::from(
-                body.clone(),
-            )))
-            .map_err(|e| Error::internal(format!("request: {e}")))?;
-        let answer = match crate::api::http::send_from(bind, addr, Some(tls), req, timeout).await {
-            Ok(resp) => crate::api::http::collect(resp, timeout).await,
-            Err(e) => Err(e),
-        };
-        let (status, bytes) = match answer {
-            Ok(a) => a,
-            Err(e) => {
-                last = e;
-                continue;
+    let give_up = tokio::time::Instant::now() + LEAVE_REFUSED_FOR;
+    loop {
+        let mut last = Error::unavailable("no voter answered");
+        let mut refused = None;
+        for addr in voters.iter().copied() {
+            let tls = crate::api::http::peer_tls(cluster, addr)?;
+            let req = axum::http::Request::builder()
+                .method(axum::http::Method::POST)
+                .uri("/peer/v1/propose")
+                .header(axum::http::header::HOST, addr.to_string())
+                .header(axum::http::header::CONTENT_TYPE, "application/json")
+                .body(http_body_util::Full::new(axum::body::Bytes::from(
+                    body.clone(),
+                )))
+                .map_err(|e| Error::internal(format!("request: {e}")))?;
+            let answer =
+                match crate::api::http::send_from(bind, addr, Some(tls), req, timeout).await {
+                    Ok(resp) => crate::api::http::collect(resp, timeout).await,
+                    Err(e) => Err(e),
+                };
+            let (status, bytes) = match answer {
+                Ok(a) => a,
+                Err(e) => {
+                    last = e;
+                    continue;
+                }
+            };
+            match crate::api::http::decode_peer::<crate::raft::ForwardAnswer>(status, &bytes) {
+                Ok(a) => return a.response.map(|_| ()),
+                Err(e) if e.code == crate::ErrorCode::Unavailable => last = e,
+                Err(e) if e.code == crate::ErrorCode::Forbidden => refused = Some(e),
+                Err(e) => return Err(e),
             }
-        };
-        match crate::api::http::decode_peer::<crate::raft::ForwardAnswer>(status, &bytes) {
-            Ok(a) => return a.response.map(|_| ()),
-            Err(e) if e.code == crate::ErrorCode::Unavailable => last = e,
-            Err(e) => return Err(e),
+        }
+        match refused {
+            None => return Err(last),
+            Some(e) if tokio::time::Instant::now() >= give_up => return Err(e),
+            Some(_) => tokio::time::sleep(LEAVE_RETRY).await,
         }
     }
-    Err(last)
 }
 
 #[derive(serde::Deserialize)]
