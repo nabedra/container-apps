@@ -3,7 +3,11 @@
 
 machines: names in any order. room[m] = (cpu millicores, memory bytes) left before the app is deployed.
 zone[m] = a zone name or None (no zone: the machine is its own failure domain).
+largest = (cpu, memory): the largest allocatable of each among the machines, or None to order machines by the
+record's sentence alone, which says nothing of two machines of which one has less CPU left and the other less
+memory.
 """
+from fractions import Fraction
 
 
 def fits(left, q):
@@ -15,7 +19,14 @@ def fuller(a, b):
     return a[0] <= b[0] and a[1] <= b[1] and (a[0] < b[0] or a[1] < b[1])
 
 
-def choices(machines, room, zone, have, added, q, by_zone=True, pack=True):
+def share(left, largest):
+    """How much is left, for two machines of which neither has less of both. docs/api/v3.md: "the one with the
+    least CPU and memory left, whatever the machines' sizes"; the comment on the product's `room`: "CPU and
+    memory, each as a share of the `largest` allocatable of the candidates". The two shares are added."""
+    return Fraction(left[0], largest[0]) + Fraction(left[1], largest[1])
+
+
+def choices(machines, room, zone, have, added, q, by_zone=True, pack=True, largest=None):
     """The machines the next pod of the app may go to, after `added` pods of it were placed. `by_zone` and `pack`
     leave a sentence out; analyze.py uses that only to count the placements on which the sentence decided."""
     left = {m: (room[m][0] - added[i] * q[0], room[m][1] - added[i] * q[1]) for i, m in enumerate(machines)}
@@ -37,7 +48,13 @@ def choices(machines, room, zone, have, added, q, by_zone=True, pack=True):
         least = min(in_zone(m) for m in pool)
         pool = [m for m in pool if in_zone(m) == least]
     # "it picks the fullest (the one with the least remaining allocatable room)"
-    return [m for m in pool if not (pack and any(fuller(left[o], left[m]) for o in pool))]
+    if not pack:
+        return pool
+    pool = [m for m in pool if not any(fuller(left[o], left[m]) for o in pool)]
+    if largest:
+        least = min(share(left[m], largest) for m in pool)
+        pool = [m for m in pool if share(left[m], largest) == least]
+    return pool
 
 
 def legal(machines, room, zone, n, q, have=None, **without):
@@ -87,6 +104,16 @@ def self_check():
     assert legal(four, room, flat, 2, (10, 10)) == {(1, 1, 0, 0)}
     tight = {"m1": (10, 10), "m2": (25, 25), "m3": (0, 0), "m4": (0, 0)}
     assert legal(four, tight, flat, 9, (10, 10)) == {(1, 2, 0, 0)}
+    # One machine has less CPU left, the other less memory: without `largest` both may be chosen.
+    pair = ["x", "y"]
+    none = {"x": None, "y": None}
+    apart = {"x": (100, 900), "y": (200, 500)}
+    assert legal(pair, apart, none, 1, (10, 10)) == {(1, 0), (0, 1)}
+    assert legal(pair, apart, none, 1, (10, 10), largest=(1000, 1000)) == {(0, 1)}
+    assert legal(pair, apart, none, 1, (10, 10), largest=(200, 4000)) == {(1, 0)}
+    assert legal(pair, apart, none, 1, (10, 10), largest=(1000, 4000)) == {(1, 0), (0, 1)}
+    # Strictly less of both wins whatever the sizes.
+    assert legal(pair, {"x": (100, 100), "y": (101, 101)}, none, 1, (10, 10), largest=(9000, 9000)) == {(1, 0)}
 
 
 self_check()
