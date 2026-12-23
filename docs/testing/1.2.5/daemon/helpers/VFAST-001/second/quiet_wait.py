@@ -22,7 +22,6 @@ PATTERN = "rustc|cargo|sccache|java|tlc"
 COMPILERS = {"rustc", "cargo", "cargo-clippy", "cargo-fmt", "cargo-nextest", "clippy-driver", "rustfmt",
              "rustdoc", "sccache", "java", "tlc"}
 STEP = 5.0
-POWERSHELL = "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"
 
 
 def utc() -> str:
@@ -89,19 +88,12 @@ def wait(limit: float, label: str, say, out: str | None) -> bool:
                 f"load {state['load'][0]:.2f} compilers {state['compilers'][:6]} "
                 f"foreign over 0.2 {[n for n, v in state['foreign_cores'].items() if v > 0.2]}")
         time.sleep(max(0.0, STEP - (time.monotonic() - tick)))
-    windows = ""
-    try:
-        windows = subprocess.run([POWERSHELL, "-NoProfile", "-Command",
-                                  "(Get-CimInstance Win32_Processor).LoadPercentage"],
-                                 capture_output=True, text=True, timeout=30).stdout.strip()
-    except (OSError, subprocess.TimeoutExpired):
-        pass
     names = subprocess.run(["docker", "ps", "--format", "{{.Names}}"], capture_output=True, text=True).stdout.split()
     record = {"label": label, "started": started, "ended": utc(), "waited_s": round(time.monotonic() - start, 1),
               "quiet": quiet, "uptime": subprocess.run(["uptime"], capture_output=True, text=True).stdout.strip(),
-              "last": state, "windows_cpu_percent": windows, "docker_ps": names}
+              "last": state, "docker_ps": names}
     say(f"quiet wait {label}: {'quiet' if quiet else 'TIME RAN OUT, running anyway'} after "
-        f"{record['waited_s']}s, load {os.getloadavg()[0]:.2f}, windows cpu {windows}%")
+        f"{record['waited_s']}s, load {os.getloadavg()[0]:.2f}")
     if out:
         with open(out, "a") as f:
             f.write(json.dumps(record) + "\n")
