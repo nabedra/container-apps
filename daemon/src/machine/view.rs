@@ -594,6 +594,13 @@ fn answer(
             peer_set.extend(hosts.iter().copied().filter(|m| *m != machine));
         }
     }
+    // An ingress machine reaches every withdrawn pod: the pod's route, and with it its app in
+    // `reach`, may be gone while the proxy waits for the pod's last answers.
+    if is_ingress(&sec.record) {
+        for (_, hosts) in b.draining.iter().filter(|(app, _)| !app.starts_with('_')) {
+            peer_set.extend(hosts.iter().copied().filter(|m| *m != machine));
+        }
+    }
     sec.peers = peer_set
         .iter()
         .filter_map(|m| b.routes.get(m).cloned())
@@ -871,7 +878,7 @@ fn build_sections(
     state: &crate::state::StateReader,
     machine: MachineId,
 ) -> Result<(View, BTreeSet<String>, BTreeSet<MachineId>)> {
-    let source = state.view_core_source(machine)?;
+    let mut source = state.view_core_source(machine)?;
     let apps = view_specs::<_, App>(source.apps)?;
     let pods = view_specs::<_, Pod>(source.pods)?;
     let default_app = App::default();
@@ -961,6 +968,14 @@ fn build_sections(
         // The current pod row may already describe a later rollout. Even an empty
         // file set belongs to this allocation and must not inherit newer bindings.
         pod.files.clear();
+        // A withdrawn pod keeps the ports it was placed with: its policy lets the requests
+        // its routes sent it finish, also once the routes went with its app.
+        if let Some(ports) = source
+            .withdrawn_ports
+            .remove(&crate::state::rollout::detail_key(&rec))
+        {
+            pod.ports = ports;
+        }
         // (1.2.2) The pull credentials name secrets and keys: the worker gets only their
         // kind, recorded on the allocation at placement.
         pod.image_credentials = None;
@@ -1069,14 +1084,19 @@ fn build_sections(
     }
 
     // Ingress machines proxying to this machine's pods need a route back: if a route
-    // targets one of this machine's apps, every ingress machine is a peer.
+    // targets one of this machine's apps, every ingress machine is a peer. So it is while a
+    // withdrawn pod with a port runs here: its route may be gone (its app was removed), and
+    // an ingress still waits for the requests it sent the pod.
     let mut peer_machines: BTreeSet<MachineId> = BTreeSet::new();
     let routed_here = route_rows
         .iter()
         .any(|row| row.app.as_ref().is_some_and(|app| own.contains(app)))
         || route_specs
             .iter()
-            .any(|(_, route)| route.app.as_ref().is_some_and(|app| own.contains(app)));
+            .any(|(_, route)| route.app.as_ref().is_some_and(|app| own.contains(app)))
+        || allocations
+            .iter()
+            .any(|a| a.record.state != AllocationState::Active && !a.pod.ports.is_empty());
     if routed_here {
         let mut page = PageRequest {
             limit: Some(1000),
