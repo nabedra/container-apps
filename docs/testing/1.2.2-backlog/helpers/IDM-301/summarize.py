@@ -73,7 +73,7 @@ for step in sorted({r["step"] for r in w}):
     print("watch", step, "seeds", sum(1 for r in w if r["step"] == step), "samples", sum(n), "min per controller", min(n), "pairs", kinds, "distinct sizes", {len(v["distinct"]) for r in w if r["step"] == step for v in r["seen"].values()})
 for m in re.findall(r"seed (\d+) \[2 next decision\].*?\(count (\d+), (\d+) ms", chk): pass
 nd = [(int(s), int(c), int(t)) for s, c, t in re.findall(r"seed (\d+) \[2 next decision\].*?\(count (\d+), (\d+) ms", chk)]
-print("next decision", len(nd), sorted({c for s, c, t in nd if s != 301}), min(t for s, c, t in nd), max(t for s, c, t in nd), [x for x in nd if x[0] == 301])
+print("next decision", len(nd), sorted({c for s, c, t in nd if s != 301}), min((t for s, c, t in nd), default=None), max((t for s, c, t in nd), default=None), [x for x in nd if x[0] == 301])
 S = json.load(open(d + "/summary.json"))
 print("summary", {k: v for k, v in S.items() if k != "failures"})
 for f in S["failures"]: print("F", f[:200])
