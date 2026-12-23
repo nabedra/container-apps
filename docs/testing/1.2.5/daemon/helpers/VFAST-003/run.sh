@@ -73,6 +73,14 @@ if [ "$mode" = control ]; then
     echo "RESULT control binary: commit $(git -C "$wt" rev-parse HEAD), built in $((SECONDS - start)) s, sha256 $(sha256sum "$binary" | cut -c1-64), $(stat -c %s "$binary") bytes, $("$binary" version)"
 fi
 
+# 1.2.4 at 573ac3c5 hands `wg` the path of its key file, which the runner's AppArmor profile of `wg` refuses
+# (EXPECTED.md, "After the first control run"). host.sh removes the profile for such a product; it looked
+# at this checkout's source only, so the control does it here.
+if [ "$mode" = control ] && sudo grep -qs '^wg (' /sys/kernel/security/apparmor/profiles; then
+    sudo apparmor_parser -R /etc/apparmor.d/wg
+    echo "CHECK control: AppArmor profile of wg removed"
+fi
+
 # The machine, the registry beside it, the images.
 trap finish EXIT
 start_machines || { echo "RESULT the machine did not start"; exit 1; }
@@ -137,4 +145,6 @@ docker exec -d "$M" sh -c 'pid=0; while :; do [ -r /proc/$pid/status ] || pid=$(
 PYTHONPATH=$sdk PYTHONDONTWRITEBYTECODE=1 python3 -B "$SELF/measure.py" \
     --container "$M" --endpoint "$address" --image "$image" --out "$out"
 
+journal=$(mx m1 journalctl -u nca --no-pager </dev/null)
+echo "CHECK daemon journal: $(grep -cE ' (WARN|ERROR) ' <<<"$journal" || true) WARN or ERROR lines, of them $(grep -cE 'overlay (update|repair) failed|bridge setup failed' <<<"$journal" || true) about the network between machines"
 echo "CHECK at the end: nca $(mx m1 nca version </dev/null), unit $(mx m1 systemctl show -p ActiveState -p NRestarts --value nca </dev/null | tr '\n' ' '), $(uptime)"

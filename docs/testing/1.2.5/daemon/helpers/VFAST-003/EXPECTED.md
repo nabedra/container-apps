@@ -81,3 +81,19 @@ the note says so.
 | Record: "40 MB" | 40,000,000 bytes, the stricter of MB and MiB |
 | Record: (1), (2), (3) and "wait 30 s, measure again". The implementers' note: read memory only after the 60 idle seconds | The record's order: (3) is read at the end of the idle window of (2). The once-a-second readings show what memory was before |
 | Record: no health check declared, no route named | The apps declare neither |
+
+## After the first control run (written before the second; nothing above is changed)
+
+The first control, [run 51276127234](https://github.com/nabedra/container-apps/actions/runs/51276127234), failed
+(2) as expected (4.5246 s against 0.8331 s), but its daemon was not healthy: 193 lines `overlay update failed:
+unavailable: wg could not configure the local WireGuard identity and port`. 1.2.4 at `573ac3c5` hands `wg`
+the path of its key file (`daemon/src/net/overlay.rs:172`), the runner's AppArmor profile `wg` refuses that,
+and the daemon then applied its whole view again and again. That is a fault of this check: `host.sh` removes
+the profile for such a product, but looks only at the source of the checkout, which is F. A control whose CPU
+time comes from a failing loop does not show what the record says, so the control is run once more, with the
+profile removed before the machine starts. Nothing else changes: same build commit, same steps, same counts,
+same bounds. The first run is kept and reported. The run of the build under test is not repeated: F hands
+`wg` the key on its standard input and logged no such line.
+
+The control is as expected when, with no line about the network between machines in its journal, its cgroup
+CPU time loaded is more than 1.5 times its cgroup CPU time empty.
