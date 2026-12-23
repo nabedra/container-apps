@@ -88,3 +88,25 @@ On every stable reading:
 
 - `clamp-available.patch`: the `shrink` part must fail its negative check.
 - `leave-stopping-out.patch`: the `release` part (seeds 0 and 1) must fail.
+
+## Round of 2026-12-23 (written before its counted run)
+
+Product: `backlog/1.2.2` at `c73230df`, on GitHub runners. PR #722 is in it: a machine with negative available takes no
+new pod or run, and while a rollout has yet to replace a pod the volumes only the new declaration has count nothing.
+The expectations above are unchanged. Changes to the check, and why:
+
+1. `fixtures`: the check's handler answers its first requests only after the attempt has been looked for. Before, it
+   could answer before the attempt was placed, and the daemon then skips the attempt (the one harness fault of the
+   first attempt, `responder-run`).
+2. `shrink`: after the record's own sequence, two more shrinks, so that CPU alone and memory alone are each short once
+   (the record's shrink leaves CPU whole and ends with memory and disk short together): `docker update --cpus 0.75`,
+   then `--cpus 2` with a memory limit about 40 MiB of allocatable under what is allocated, each with a daemon restart.
+   A new diskless pod (50m, 16Mi) must stay pending for 45 s and while that dimension stays negative as pods are
+   removed one by one, and be ready there once it is not. Disk alone is the record's sequence after the first removal.
+3. `shrink`: the diskless pending pod, too, must be ready on the machine once nothing is negative.
+4. A counter, not a check: readings in which an app has a local volume, the ephemeral volume was added and only pods
+   without it are listed (the case of the 4 operations that missed before).
+5. `twice` is a new part that is not part of the record (a note about a returning slot). It fails nothing.
+6. Defaults: this run's prefix, subnet and binary (`rel/CURRENT`); the wait for a low load is 5 minutes, not 30 (the
+   record judges no time and a runner step has 45 minutes). `SHRINK_WATCH_S` shortens the 302 s watch in the shake-out
+   only.
