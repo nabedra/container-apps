@@ -82,6 +82,8 @@ and a message on a daemon that is in no cluster. `STATUS_LINES` maps each leaf o
 not in it has no line and is missing. A value that is null is `-`. `local.message` is a line of its own that is the
 whole message. A non-null `error` is read from the line `cluster  <code>: <message>`; where there is no such line (a
 machine that left), `error.message` is printed only if the message line is equal to it, and `error.code` has no line.
+The request id that an error message ends with, `(request req_...)`, is not compared (the record ignores `request_id`;
+every call has its own). Found in the shake-out, on the worker.
 The text of `status` is taken against its own `--json` on a controller (machine 1), on the worker (machine 3), on every
 machine whose role is `standby` (the roles of the four machines are recorded), and, in the state phase, on the machine
 that left and on the daemon between `install` and `init`.
@@ -757,11 +759,12 @@ class Check:
             res["null_error_without_line"] = True
         else:
             got = self.line_value(text, "cluster")
+            same = lambda x: re.sub(r"\(request req_[0-9a-f]+\)", "(request -)", str(x))  # noqa: E731
             for k, v in error.items():
                 printed = k in ("code", "message") if got is not None else k == "message" and v in lines
                 if not printed:
                     res["missing"].append("error." + k)
-            if got is not None and got != f"{error.get('code')}: {error.get('message')}":
+            if got is not None and same(got) != same(f"{error.get('code')}: {error.get('message')}"):
                 res["wrong"].append(f"error: line 'cluster' holds {got!r}, --json {error}")
         res["fields"] = 2 + len(local) + len(cluster) + len(error or {})
         return res
