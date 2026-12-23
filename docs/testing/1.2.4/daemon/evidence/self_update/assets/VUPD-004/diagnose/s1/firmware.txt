@@ -1,0 +1,5 @@
+m1: entries in /sys/class/dmi/id 0, /sys/hypervisor/uuid absent
+m2: entries in /sys/class/dmi/id 0, /sys/hypervisor/uuid absent
+m3: entries in /sys/class/dmi/id 0, /sys/hypervisor/uuid absent
+m4: entries in /sys/class/dmi/id 0, /sys/hypervisor/uuid absent
+m5: entries in /sys/class/dmi/id 0, /sys/hypervisor/uuid absent

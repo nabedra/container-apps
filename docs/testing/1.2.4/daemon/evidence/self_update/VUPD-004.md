@@ -237,3 +237,93 @@ bash $H/final/run.sh 1 2 3 4 control
 python3 -I $H/analyze.py .run/results/s1      # or evidence/.../assets/VUPD-004/final/s1
 python3 -I $H/final/loads.py .run/results/s1
 ```
+
+## Scenario (1) again, on a GitHub runner
+
+The one rerun to diagnose the failed sentence "zero failed requests". Scenario (1) only; (2) to (4) and the
+control were not run.
+
+### What ran
+
+- Product: F (`982a4fc9`); `A` built by the runner, `3d4b1a35…0894bc`, the fixture's bytes. B1 is the
+  check's 17-byte script signed as 1.2.6; the signed files in `helpers/VUPD-004/diagnose/b1/` are the same
+  bytes as the laptop run's.
+- `helpers/VUPD-004/diagnose/` at `6109a014`: `run.sh` sources the committed `../final/run.sh`;
+  `EXPECTED.md` (committed before the runs, `665e995f`) names every difference and what is recorded beyond
+  the check. `diag.py` was committed before the scenario run. No bound or count changed.
+- Runner: 4 CPUs, 16 GB, Ubuntu 26.04 (kernel 7.0.0-1024-azure), one cluster, nothing else running. The
+  workflow is `main`'s `record.yml` (`f872adaf`) with the `A.patch` input.
+- Scenario run: https://github.com/nabedra/container-apps/actions/runs/51368306862 (2026-12-23, cluster up
+  15:26:35, `start` call 15:33:17.9, end 15:37:43 UTC). Ran once.
+- Dry run of the harness: https://github.com/nabedra/container-apps/actions/runs/51365382667 (build, one
+  cluster up, recorders, down; no client, no update).
+- The warm-up was held to the laptop's length: the first request came 338.1 s before the `start` call
+  (laptop: 337.9 s).
+- Runner's 1-minute load: 1.42 at the `start` call, 0.52 to 3.01 while the clients ran. CPU pressure
+  (`some avg10`) up to 31 % in the warm-up and 12 % after `start`.
+
+### Tester's reading
+
+Requests and deploys, split at the `start` call:
+
+| Client | Before: sent, failed | After: sent, failed | Slowest | Laptop, same scenario: before; after |
+| --- | --- | --- | --- | --- |
+| Route, 20 a second | 6762, 0 | 5061, 0 | 62.7 ms | 6758, 6 failed; 5245, 0 |
+| Pod address, 20 a second | 6761, 0 | 5060, 0 | 72.3 ms | 6748, 18 failed; 5244, 0 |
+| Deploy, every 5 s | 68, 0 | 51, 0 | 189 ms | 68, 0; 52, 0 |
+
+Times below are seconds after `update.started` (0.75 s after the `start` call).
+
+| Sentence | Observed |
+| --- | --- |
+| zero failed requests | **true**: 0 of 11,823 route and 0 of 11,821 pod-address requests |
+| every deploy succeeds within 10 s | true: 119 of 119 calls, slowest 189 ms; all 119 Ready, the last after at most 16.1 s |
+| the first machine to move (m2) is back on A and active within 4 minutes | true: the script at the installed path in the 1.7 s sample, A again in the 5.8 s sample; `update.machine_failed` at 6.5 s; at the end SHA-256 of A, `nca version` 1.2.5, unit active, `active` in `nca machines` |
+| the other 4 never changed binary | true: inode, mtime, size and SHA-256 equal before and after; one binary in every 1 s sample to 251 s |
+| the status is `stopped`, names the machine and that the new version did not start | true: "machine 0000000000000002 could not be updated: nca 1.2.6 did not start: it exited 3 times, the last time with status 1; nca 1.2.5 was put back"; m2 `failed`, the other four `waiting` |
+| `update.machine_failed` and `update.stopped` arrived | true, both at 6.5 s, both naming m2 |
+
+### Recorded beside it
+
+- CPU throttling of the `web` pods (cap 0.05 of a core), periods throttled of all periods at the end of the
+  run, from `observe.sh`: m1 9 of 2761, m2 11 of 2773, m3 (the pod-address target) 13 of 5845, m4 10 of
+  2713. On the laptop the target had 1057 of 5959 and the others 42 to 98. About 45 s after the clients
+  started: target 7 of 514 (laptop 97 of 648).
+- No `ListenOverflows`, `ListenDrops`, `TCPReqQFullDrop` or `TCPTimeouts` in any `web` pod's namespace. No
+  machine container was throttled at its 2-CPU cap. All `web` pods were the same containers throughout.
+- The leader (m1) logged single heartbeat timeouts (`Err(Elapsed(()))`) to followers in the warm-up too,
+  281.7, 126.5 and 86.7 s before the `start` call, and three after it (15:35:11, 15:35:36, 15:37:21 UTC),
+  besides the expected ones to m2 while it restarted. No election followed and no request failed or was
+  slow. So a heartbeat timeout alone does not come with failed requests.
+- The proxies' logs hold no warning or error beyond Caddy's two about HTTP/2 and HTTP/3 at each load.
+- m2's daemon was away 5.22 s (laptop 5.58 s). `machine.suspected` for m2 at 5.2 s, `active` again a
+  second later. The daemon the guard restored started once.
+
+### What this shows and what it does not
+
+- With the same cluster, app, clients, rates, warm-up and release on an idle host, no request failed, before
+  or after `start`, and the pods were throttled far less. That fits the reading that the laptop's 18
+  pod-address failures came from a pod at 0.05 of a core on a busy host; it does not prove it.
+- The cause of the laptop's 6 route timeouts stays unknown: they did not happen here, so nothing new was
+  seen about them.
+- The runner differs from the laptop in CPU, kernel and load at once; one run on each side does not
+  separate them.
+
+### Not covered
+
+Scenarios (2) to (4) and the control. What "Not covered" lists above.
+
+### Assets and running again
+
+`assets/VUPD-004/diagnose/`: `s1/` (every request with its time and result, `probe.jsonl`, `load.log`,
+samplers, journals of all five machines without kernel lines, proxy logs, `observe.sh` before the clients,
+45 s in and at the end), `analysis.s1.txt`, `loads.txt`, `diag.txt`, `binaries.txt`, `host.txt`,
+`check.log.gz`.
+
+```bash
+H=docs/testing/1.2.4/daemon/helpers/VUPD-004/diagnose
+gh workflow run record.yml --ref main -f record=VUPD-004 -f ref=final/VUPD-004-diagnose \
+  -f patch=docs/testing/1.2.4/daemon/helpers/shared/final/patches/A.patch \
+  -f command="bash $H/run.sh s1 \"\$RECORD_OUT\""
+python3 -I $H/diag.py <download>/out/results/s1
+```

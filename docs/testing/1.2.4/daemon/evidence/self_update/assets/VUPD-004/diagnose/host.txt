@@ -1,0 +1,10 @@
+ 15:26:35 up 1 min,  0 users,  load average: 1.83, 0.63, 0.23
+4
+               total        used        free      shared  buff/cache   available
+Mem:           15983        1539        8792          49        6045       14443
+Swap:           3071           0        3071
+7.0.0-1024-azure
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root       145G   63G   82G  44% /
+host firmware vendor: Microsoft Corporation
+docker 29.4.2
