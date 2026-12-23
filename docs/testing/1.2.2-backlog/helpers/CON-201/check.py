@@ -7,6 +7,7 @@
     python3 check.py b   OUT --seeds 1-20      through the standbys: the rounds per seed
     python3 check.py control OUT     the negative control: the clients check the revision themselves
     python3 check.py summary OUT     the totals; exit 1 when a sentence of the record did not hold
+    python3 check.py live OUT        the live part alone, on the 3 voters; exit 1 when a round did not hold
 
 The admin key is kept in $LIVE_WORK (mode 0600) and is never printed. Writes only below OUT.
 """
@@ -41,9 +42,12 @@ from nabedra_container_apps import (  # noqa: E402
 )
 
 DELAY_S = 0.010            # injected delay: each writer waits a seeded 0..10 ms after the barrier
-# Live part: a `nca` process connects after the barrier, the SDK sends on a warm connection. So that either path
-# can win, the SDK writers wait a seeded 0..80 ms and the CLI writers 0..10 ms.
-SDK_LIVE_DELAY_S = 0.080
+# Live part, so that the four writes are in flight together: the `nca` processes are started before the barrier and
+# wait for their file on stdin; they get it at once (seeded 0..2 ms). A `nca` process still has to read the file and
+# connect after that, while the SDK sends on a warm connection, so the SDK writers of a round wait a seeded time in
+# this window, the same for both (0..0.5 ms apart): then neither SDK writer is answered before the other has sent.
+CLI_LIVE_DELAY_S = 0.002
+SDK_LIVE_DELAY_MS = os.environ.get("LIVE_SDK_DELAY_MS", "0-6")
 CLIENTS = 8
 MIX = ["batch"] * 3 + ["single"] * 3 + ["remove"] * 2
 ROUNDS = int(os.environ.get("ROUNDS", "1000"))
@@ -131,7 +135,7 @@ def role(m):
 
 def machine_id(m):
     rc, body = R.nca(m, "status")
-    return body["local"].get("machine_id")
+    return body["local"].get("machine")
 
 
 def settle(machines, voters):
@@ -729,21 +733,31 @@ def part_kinds(bed, out):
     json.dump(seen, open(os.path.join(out, "a-kinds.json"), "w"), indent=1)
 
 
+# The `nca` writer: says when its shell is up, and stamps the clock when `nca` has its answer and has ended.
+# "$1" is the review token, so `nca` gets `--review-token` and the token as two arguments, as a person types them.
+CLI_WRITE = ('echo ready >&2; nca --json deploy -f - --review-token "$1"; rc=$?; '
+             'echo "end $(date +%s%N)" >&2; exit $rc')
+
+
 def part_live(bed, out, rounds):
     """Three machines, four clients a round: two `nca deploy -f -` on a machine and two through the SDK."""
     log = Log(out, "a-live")
     rows = []
     rng = random.Random("CON-201:live:1001")
+    low, high = (float(x) / 1000 for x in SDK_LIVE_DELAY_MS.split("-"))
     cli = lambda m, *args, data=None: R.mx(m, "nca", "--json", *args, input=data)
     bed.find_leader()
     bed.seen = bed.cursor(getattr(bed, "seen", 0))
+    say(f"live: {rounds} rounds, leader {bed.leader}, SDK delay {SDK_LIVE_DELAY_MS} ms |", uptime())
     for n in range(rounds):
         if n % 20 == 0:
             bed.find_leader()
         kinds = rng.sample(["cli", "cli", "sdk", "sdk"], 4)
         entries = rng.sample(["m1", "m2", "m3"], 3)
         entries.append(rng.choice(entries))
-        delays = [rng.uniform(0, DELAY_S if kind == "cli" else SDK_LIVE_DELAY_S) for kind in kinds]
+        sdk_at = rng.uniform(low, high)
+        delays = [rng.uniform(0, CLI_LIVE_DELAY_S) if kind == "cli" else sdk_at + rng.uniform(0, 0.0005)
+                  for kind in kinds]
         tags = [f"live-{n}-c{i}" for i in range(4)]
         bed.deploy(app("live", f"live-{n}-base"))
         pre = bed.docs()
@@ -757,14 +771,16 @@ def part_live(bed, out, rounds):
             m = entries[i]
             if kinds[i] == "sdk":
                 client = bed.client(m, i)
-                seen = patient(client.status).revision
-                return client, seen, patient(lambda: client.deploy(app("live", tags[i]), dry_run=True), "preview")
-            rc, stdout, stderr = cli(m, "cluster", "status")
-            seen = json.loads(stdout)["revision"]
+                seen = reading_r(lambda: client.status().revision, revision, "cluster status", m)
+                preview = patient(lambda: client.deploy(app("live", tags[i]), dry_run=True), "preview")
+                return client, seen, preview, preview.review_token.startswith("-")
+            seen = reading_r(lambda: json.loads(cli(m, "cluster", "status")[1])["revision"], revision,
+                             "nca cluster status", m)
             rc, stdout, stderr = cli(m, "deploy", "-f", "-", "--dry-run", data=docs[i])
             if rc:
                 raise RuntimeError(f"nca deploy --dry-run on {m}: {stderr.decode(errors='replace')[:200]}")
-            return None, seen, json.loads(stdout)["review_token"]
+            token = json.loads(stdout)["review_token"]
+            return None, seen, token, token.startswith("-")
 
         reads = list(bed.pool.map(read, range(4)))
         assert all(r[1] == revision for r in reads), "the clients did not all read R"
@@ -772,9 +788,13 @@ def part_live(bed, out, rounds):
         for i in range(4):
             if kinds[i] == "cli":
                 processes[i] = subprocess.Popen(
-                    ["docker", "exec", "-i", R.ctr(entries[i]), "nca", "--json", "deploy", "-f", "-",
-                     "--review-token", reads[i][2]], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        time.sleep(0.4)        # the processes are up and wait for the file on stdin
+                    ["docker", "exec", "-i", R.ctr(entries[i]), "sh", "-c", CLI_WRITE, "sh", reads[i][2]],
+                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=0)
+        for process in processes.values():
+            line = process.stderr.readline()
+            assert line == b"ready\n", f"the nca writer did not start: {line!r}"
+        time.sleep(0.3)        # every `nca` process is up and waits for the file on stdin
+        ended = {}
 
         def writer(i):
             if kinds[i] == "sdk":
@@ -783,14 +803,24 @@ def part_live(bed, out, rounds):
             def by_cli():
                 process = processes[i]
                 stdout, stderr = process.communicate(docs[i], timeout=60)
+                lines = stderr.decode(errors="replace").strip().splitlines()
+                ended[i] = int(lines.pop().removeprefix("end "))
                 if process.returncode:
-                    text = (stderr + stdout).decode(errors="replace").replace(reads[i][2], "TOKEN")
-                    if "conflict" in text:
-                        raise ConflictError(f"exit {process.returncode}: {text.strip()[:200]}")
-                    raise RuntimeError(f"exit {process.returncode}: {text.strip()[:200]}")
+                    text = ("\n".join(lines) + stdout.decode(errors="replace")).strip().replace(reads[i][2], "TOKEN")
+                    try:
+                        code = json.loads(text)["error"]["code"]
+                    except (ValueError, KeyError, TypeError):
+                        code = None
+                    if code == "conflict":
+                        raise ConflictError(f"exit {process.returncode}: {text[:200]}")
+                    raise RuntimeError(f"exit {process.returncode}: {text[:200]}")
             return by_cli
 
+        wall, mono = time.time_ns(), time.monotonic()     # the containers share this host's clock
         results = race(bed, [writer(i) for i in range(4)], delays)
+        returned = [r["t1"] for r in results]             # for `nca`, when `docker exec` returned
+        for i, stamp in ended.items():
+            results[i]["t1"] = mono + (stamp - wall) / 1e9   # when `nca` had ended inside the machine
         winners = [i for i, r in enumerate(results) if r["outcome"] == "ok"]
         conflicts = sum(r["outcome"] == "conflict" for r in results)
         post = bed.docs()
@@ -811,10 +841,12 @@ def part_live(bed, out, rounds):
             "ok": len(winners), "conflict": conflicts, "other": 4 - len(winners) - conflicts,
             "winners": [f"{kinds[i]}@{entries[i]}" for i in winners], "revision_ok": after == revision + len(winners),
             "state_ok": not problems, "events_ok": declared == [("app.updated", "live")] * len(winners),
-            "problems": problems, "overlap": max(t0) < min(t1),
+            "problems": problems, "overlap": max(t0) < min(t1), "overlap_at_return": max(t0) < min(returned),
+            "margin_ms": round((min(t1) - max(t0)) * 1000, 2),
             "clients": [{"op": kinds[i], "entry": entries[i], "delay_ms": round(delays[i] * 1000, 2),
                          "sent_ms": round((r["t0"] - min(t0)) * 1000, 2), "answered_ms": round((r["t1"] - min(t0)) * 1000, 2),
-                         "outcome": r["outcome"], "message": r["message"], "attempts": r["attempts"]}
+                         "outcome": r["outcome"], "message": r["message"], "attempts": r["attempts"],
+                         "token_hyphen": reads[i][3]}
                         for i, r in enumerate(results)],
         }
         row["record_ok"] = (len(winners) == 1 and conflicts == 3 and row["revision_ok"] and row["state_ok"]
@@ -825,11 +857,35 @@ def part_live(bed, out, rounds):
         if n % 25 == 0 or not row["record_ok"]:
             say(f"live round {n} ok {len(winners)} conflict {conflicts} dR {row['dR']} winners {row['winners']} "
                 f"state {row['state_ok']} events {row['events_ok']} overlap {row['overlap']}")
-    brief(rows, "live:")
-    say("live winners by path", dict(collections.Counter(w.split('@')[0] for r in rows for w in r["winners"])),
-        "paths of losers answered conflict",
-        dict(collections.Counter(c["op"] for r in rows for c in r["clients"] if c["outcome"] == "conflict")))
     bed.remove("live")
+    live_totals(out, rows)
+    return rows
+
+
+def live_totals(out, rows):
+    clients = [c for r in rows for c in r["clients"]]
+    hyphen = [c for c in clients if c["token_hyphen"]]
+    margins = sorted(r["margin_ms"] for r in rows)
+    totals = dict(
+        tally(rows),
+        exactly_1_success_and_3_conflict=sum(r["ok"] == 1 and r["conflict"] == 3 for r in rows),
+        winners_by_path=dict(collections.Counter(w.split("@")[0] for r in rows for w in r["winners"])),
+        outcomes_by_path={f"{p} {o}": v for (p, o), v in collections.Counter((c["op"], c["outcome"]) for c in clients).items()},
+        hyphen_tokens={p: sum(c["op"] == p for c in hyphen) for p in ("cli", "sdk")},
+        hyphen_token_outcomes={f"{p} {o}": v for (p, o), v in collections.Counter((c["op"], c["outcome"]) for c in hyphen).items()},
+        rounds_with_a_hyphen_nca_token=sum(any(c["token_hyphen"] and c["op"] == "cli" for c in r["clients"]) for r in rows),
+        all_4_sent_before_first_answer=sum(r["overlap"] for r in rows),
+        all_4_sent_before_first_docker_exec_return=sum(r["overlap_at_return"] for r in rows),
+        margin_ms={"min": margins[0], "median": margins[len(margins) // 2], "max": margins[-1],
+                   "at_least_5": sum(m >= 5 for m in margins), "at_least_10": sum(m >= 10 for m in margins),
+                   "at_least_20": sum(m >= 20 for m in margins)},
+        sdk_delay_ms=SDK_LIVE_DELAY_MS,
+        stale_reads=len(STALE),
+        harness_reads_sent_again=dict(RETRIES),
+    )
+    json.dump(totals, open(os.path.join(out, "live-summary.json"), "w"), indent=1)
+    for name, value in totals.items():
+        print(f"RESULT live {name}: {json.dumps(value)}", flush=True)
 
 
 def part_a(out, seeds, steps):
@@ -844,10 +900,12 @@ def part_a(out, seeds, steps):
         say("after sequential |", uptime())
     if "kinds" in steps:
         part_kinds(bed, out)
+    live = []
     if "live" in steps:
-        part_live(bed, out, LIVE_ROUNDS)
+        live = part_live(bed, out, LIVE_ROUNDS)
         say("after live |", uptime())
     say("harness reads sent again:", dict(RETRIES))
+    return live
 
 
 # ---- part B: the two standbys are the entry nodes --------------------------------------------------------------
@@ -1029,7 +1087,7 @@ def summary(out):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("step", choices=["up", "a", "grow", "b", "control", "summary"])
+    ap.add_argument("step", choices=["up", "a", "grow", "b", "control", "summary", "live"])
     ap.add_argument("out", nargs="?")
     ap.add_argument("--seeds", default=SEEDS)
     ap.add_argument("--steps", default="races,sequential,kinds,live")
@@ -1042,6 +1100,9 @@ def main():
         grow()
     elif args.step == "a":
         part_a(args.out, seeds_of(args.seeds), args.steps.split(","))
+    elif args.step == "live":
+        rows = part_a(args.out, [], ["live"])
+        sys.exit(0 if rows and all(r["record_ok"] for r in rows) else 1)
     elif args.step == "b":
         part_b(args.out, seeds_of(args.seeds))
     elif args.step == "control":

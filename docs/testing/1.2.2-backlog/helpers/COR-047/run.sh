@@ -2,7 +2,7 @@
 # COR-047 live run. Usage: run.sh OUT_DIR   (cluster must be up: live prepare && live enroll)
 # Set LIVE_PREFIX, LIVE_SUBNET_PREFIX and LIVE_CLONE; NCA_BIN names the binary of the cluster (recorded only).
 set -uo pipefail
-export LIVE_PREFIX=${LIVE_PREFIX:-nca-bl-cor047} LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.237} LIVE_CLONE=${LIVE_CLONE:-t5}
+export LIVE_PREFIX=${LIVE_PREFIX:-nca-pp-t13} LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.119} LIVE_CLONE=${LIVE_CLONE:-t13}
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 OUT=$(realpath -m "${1:?out dir}")
 mkdir -p "$OUT"

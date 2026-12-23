@@ -67,3 +67,23 @@ Not covered: a machine drain (not one of the five causes), "there are no lifecyc
 ## Load and lock
 
 The counted run is timed: it holds `~/nca123/locks/timed.lock` and starts at a 1-minute load below 8 (`run.sh`).
+
+## Round of 2026-12-23: what changes before the counted run
+
+Product: `backlog/1.2.2` at `b1995a73` (with PR #673), built by `record.yml` on a GitHub-hosted runner. The readings,
+the judged lines S1 to S8 and P11 and every bound stay. Changes to the check, each with its reason:
+
+1. Where it runs: a runner (the laptop is taken by other timed work and short of disk). Cluster prefix `nca-pp-t3`,
+   subnet `172.31.112.0/24`. The runner's AppArmor profile for `wg` is removed first, so that the overlay comes up.
+2. `enroll.sh` no longer mounts a tmpfs on the machines' `/var/lib/nca`: the runner's own disk is the setting. It
+   now also stops with exit 97 when the daemon's log says `wg could not configure`.
+3. `check.py`: line S9 (reported, not judged) counts for every run and every run of (11) the requests any pod of the
+   app read, stopped, surviving or new, whose answer never reached the client, and those answered by another pod.
+   `tables.py` adds them up per stop cause.
+4. `run.sh`: a sample of the host's dirty pages and I/O pressure every 0.5 s while the check runs (`io.txt`, reported
+   only), and the machines' `docker` and `containerd` journals after it (they were fetched by hand before).
+5. `enroll.sh` waits for 3 voters too, not only for 3 active machines (the shake-out printed 1 voter, read before the
+   two promotions, which its daemon log shows 3 to 5 s before the check started).
+
+The ten runs and point (11) are separate dispatches, each on its own runner and fresh cluster, and each control is
+one too. "Total under 12 minutes" is judged on the ten runs, as before (reading 8).

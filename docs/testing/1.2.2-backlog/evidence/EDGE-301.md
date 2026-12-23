@@ -4,6 +4,96 @@ The reading and the expectations (sections up to "Rerun") were committed before 
 
 Tree: branch `bl/EDGE-301` on `ac5e756e` (`backlog/1.2.2`); `daemon/`, `sdk/python/src` and `aws-handler/` are those of `be1fcf99`. Product binary `~/nca123/rel/nca-be1fcf99`, `nca 1.2.3`, sha256 `9edad2e88306903ac1a5c7fd038761c304c21291d47095cef587bfa64e595271`. The full expectations are the header of `helpers/EDGE-301/check.py`.
 
+## Round of 2026-12-23
+
+Product `c73230df` (`backlog/1.2.2`), which holds PR #723: with `min` 0, only external total rules and requests decide whether the app goes to zero pods. The whole record is run again. The older sections below are kept as they were.
+
+### Changes to the check, fixed before the counted run
+
+1. Five rule sets instead of two apps and four probes, all required, all in all 5 repeats at the same time, each with its own jitter: the total alone; beside a cpu rule; beside a mean rule whose sample stays at its target; beside a mean rule that never had a sample; beside a memory rule. The older run tried three of these once each, as observations.
+2. The mean rule's metric is no longer pushed to 0 with the queue: 100, its target, is pushed once 3 pods are seen and stays. It is still 1000 at the moment of each wake, as before.
+3. "0 pods wanted within 24 s" (`desired_pods` 0) is a required check of its own, beside "no pod listed within 24 s", which is the older check.
+4. The liveness pods have the SDK's default CPU reservation (0.25, was 0.01) beside its default 256 MiB. A pod's CPU cap is its reservation when no `max_cpu` is given, and at 0.01 CPU the shell could get a SIGTERM before it had set its trap, as in the older repeat 4. The command is unchanged: its first statement traps SIGTERM.
+5. Two cases for the note, observations that decide nothing: a total whose 0 is older than its `max_age` of 8 s when the cooldown ends, and an app with a route and all the rules, under requests and after them. They replace the four probes.
+6. The cluster is `nca-pp-t6` on `172.31.115`, the binary the one `rel/CURRENT` names, and `up.sh` stops with 97 when the first machine's daemon says it could not set up WireGuard.
+
+The tables, the bounds (14 s, 24 s), the intervals, the cooldowns and the 5 repeats are unchanged.
+
+After the shake-out (a runner, smallest run with every step once, not counted, https://github.com/nabedra/container-apps/actions/runs/51379383723: 61 required checks, none failed) one change, in the case of the app with a route only: its samples (total 0, `lag` 100) are now pushed before the wait for 0 pods, not after it. A new app with a route starts with one pod, and a total without a sample is no zero, so the shake-out never saw it asleep before the requests.
+
+### Where it runs
+
+On GitHub runners through `record.yml`, with the runner's AppArmor profile for `wg` removed first (the app with a route needs traffic between machines). Command of the counted run, after that removal:
+
+    export LIVE_PREFIX=nca-pp-t6 LIVE_SUBNET_PREFIX=172.31.115 LIVE_CLONE=t6 WAIT_POLLS=10
+    bash docs/testing/1.2.2-backlog/helpers/EDGE-301/up.sh
+    bash docs/testing/1.2.2-backlog/helpers/EDGE-301/run.sh OUT_DIR --tag c1
+
+The control is built on a runner with `patch=docs/testing/1.2.2-backlog/helpers/EDGE-301/skip-zero-check.patch` and runs `up.sh`, then `control.sh OUT_DIR`.
+
+### What ran
+
+| Run | Binary (sha256) | Runner | Required checks |
+|---|---|---|---|
+| Counted (`c1`), https://github.com/nabedra/container-apps/actions/runs/51381690703 | product, `6cb017dc5015523a0763ad85a7a051d1785c3a25c1fd205c8221c2b3234e06c0` | 4 CPUs, 15700 MiB, kernel 7.0.0-1021-aws, Docker 29.4.2 | 241, none failed |
+| Control (`m1`), https://github.com/nabedra/container-apps/actions/runs/51381767458 | mutant, `97beaef5cfbbc576b2ea8e642843427cad77b380e0a1ae9060dc46cd9c990308` | 4 CPUs, 15982 MiB, kernel 7.0.0-1024-azure, Docker 29.4.2 | 23, 10 failed |
+
+Both runs built the branch at `a83405db`, whose `daemon/`, `sdk/python/src` and `aws-handler/` are those of `c73230df`. The leader was m1 from start to end of the counted run; no 503 without a leader was retried and the check raised no exception. The 1-minute load was 0.80 at the start and 0.14 at the end. WireGuard came up on the runner. No check was run again. Raw data: `assets/EDGE-301/round-2026-12-23/`. No result of the older sections is relied on.
+
+### Rejection table and acceptance table
+
+Apps with no route. R1 to R10 were each refused both ways: `400 invalid` over raw HTTPS (with a valid app listed first in the same call) and `ValidationError` from the SDK, raised when the object is built. The revision was 0 before and after each, and no app was created (20 of 20). The wire paths were `resources[1].scale.min` (R1 to R6), `resources[1].scale.max` (R7) and `resources[1].scale.rules[0].target` (R8 to R10). X1 to X3, outside the table, were refused the same way (6 of 6, revision 30).
+
+A1 (external total), revision 30 to 31, 0 pods; A2 (external total plus cpu), 32 to 33, 0 pods; A3 (min 1, cpu 100), 34 to 35, 1 pod. Each was accepted and read back as declared.
+
+R1 to R5 with one route were accepted over the wire and through the SDK (10 of 10), as `docs/api/v3.md` and release 1.2.2 say and the record does not (see Readings settled later).
+
+### Liveness, five rule sets, 5 repeats each
+
+Seconds from the push being sent; the five columns are repeats 1 to 5. Bounds: 3 pods within 14 s, 0 pods within 24 s.
+
+| Rule set beside the total | 3 pods pending or running | 0 pods wanted | no pod listed |
+|---|---|---|---|
+| none | 3.89, 1.02, 2.23, 5.71, 2.86 | 10.84, 12.30, 12.01, 13.33, 10.19 | 11.25, 12.70, 12.42, 14.14, 11.03 |
+| cpu, target 70 | 1.22, 2.44, 0.61, 0.61, 1.23 | 8.39, 10.64, 7.92, 8.19, 6.12 | 8.81, 11.06, 8.12, 8.60, 6.55 |
+| mean, sample at its target | 3.89, 2.03, 0.61, 3.47, 1.43 | 8.60, 12.88, 10.15, 7.38, 7.75 | 9.03, 13.29, 10.56, 7.81, 8.16 |
+| mean, never a sample | 2.24, 2.03, 2.03, 1.43, 4.08 | 12.28, 10.42, 13.40, 11.49, 9.99 | 12.90, 11.04, 14.22, 11.90, 10.83 |
+| memory, target 70 | 4.09, 0.82, 2.86, 2.44, 2.85 | 10.03, 8.40, 6.31, 12.28, 9.17 | 10.44, 9.03, 7.13, 12.92, 9.37 |
+
+- 3 pods within 14 s: 25 of 25, 5.71 s at most. All 3 were running or ready 2.25 to 7.60 s after the push.
+- Never changed by the rule beside it: the first count above 0 was 3 in 25 of 25; it stayed 3 until the push of 0 in 25 of 25; in the leader's log each app's only changes are 0 to 3 and 3 to 0, 5 times each.
+- 0 pods wanted within 24 s: 25 of 25, 13.40 s at most. No pod listed within 24 s: 25 of 25, 14.22 s at most.
+- The cooldown held: each step to 0 is 20.0 to 24.0 s after the step to 3 (commit times of the leader). The push of 0 went out 10.40 to 13.91 s after the 3 pods were seen.
+- At each push of 0 the app's metrics showed usage samples (CPU 0.000 cores, memory 1.86 to 1.90 MB over the 3 pods) and the total at 250; the mean set also showed `lag` 100. The set without a sample had no `lag` at any time (`{"queue": 0.0}` at the end).
+
+Jitter before the push of 250, then before the push of 0, seconds:
+
+| Rule set | Before 250 | Before 0 |
+|---|---|---|
+| none | 2.53, 6.38, 9.01, 1.69, 4.33 | 2.88, 1.34, 1.82, 0.53, 3.55 |
+| cpu | 1.05, 5.07, 6.66, 2.97, 9.87 | 2.54, 0.01, 2.03, 1.47, 3.67 |
+| mean at target | 2.62, 9.39, 6.67, 4.04, 1.82 | 1.04, 0.70, 3.69, 2.62, 2.09 |
+| mean without a sample | 0.12, 9.42, 5.16, 6.04, 3.22 | 1.47, 3.15, 0.61, 2.25, 3.81 |
+| memory | 2.24, 6.58, 8.41, 1.19, 4.29 | 1.88, 2.43, 3.36, 1.43, 0.70 |
+
+A mean rule alone never wakes the app: with `lag` 1000 (target 100) and no queue sample before repeat 1, and with `lag` 1000 and the queue at 0 after repeat 5, the app had 0 pods for 18 s each time (90 polls each).
+
+### Negative control
+
+The daemon built on a runner with `skip-zero-check.patch`, and an SDK copy with `skip-zero-check-sdk.patch`, against the same tables. R2, the cpu-only policy, was accepted (wire `200`, revision 6 to 7; SDK, revision 9 to 10). R1, R3, R4 and R5 were accepted too, so 10 required checks failed and the run is red. R6 to R10 and the acceptance rows stayed as in the product.
+
+### The two cases for the note, once each, deciding nothing
+
+- **A total with a stale sample keeps the pods.** External total alone, `max_age` 8 s. 3 pods after the push of 250; the 0 was pushed 2 s later, so it was older than 8 s when the 20 s cooldown ended. 3 pods stayed wanted and ready for the 48 s observed (237 polls). A fresh 0 then left no pod after 2.25 s.
+- **An app with a route and all the rules** (total, cpu, memory, a mean rule at its target, a mean rule without a sample). Total at 0. It started with 1 pod and went to 0 about 21 s after the deploy, and stayed there for 18 s without a request. The first request woke it and was answered `200` after 1.69 s. 30 of 30 requests over 60 s, through both ingress machines, answered `200`, with no poll below 1 pod. No pod was listed 26.03 s after the last request was sent (cooldown 20 s).
+
+### Not observed, not covered
+
+- No in-process cluster; the live cluster stands in (reading 1).
+- The phase of the autoscaler's tick against each push is jittered, not controlled.
+- The cpu and memory rules were idle (their pods sleep). A rule asking for more than the total does was not tried; the record does not ask for it.
+- The control ran the tables only.
+
 ## How the record is read
 
 1. "In-process 3-node cluster" is the live cluster with its 3 controllers, which is the stronger setting (four Docker machines: controllers m1, m2, m4, worker m3; subnet `172.31.252`). Real clock.
@@ -138,6 +228,10 @@ The SPEC says "With a valid zero-minimum policy ... a total back at zero returns
 - The return to zero with cpu, memory or a mean rule left non-zero was tried once each, on apps without a route.
 
 ## Verdict
+
+**PASS, round of 2026-12-23.** Fixed in #723: with `min=0` only the external totals and requests decide the step to zero. 5 rule sets, 5 repeats each: 3 pods within 5.7 s (bound 14 s) and 0 wanted within 13.4 s (bound 24 s) in 25 of 25, with a cpu, memory or mean rule beside the total; both tables hold (the `min=0` rows on apps with no route, see Readings settled later); the control accepts the cpu-only policy.
+
+The verdict before that round, kept as it was written:
 
 PARTIAL_PASS, two attempts used, with one reading (see Readings settled later): the five policies with `min=0` are refused on an app with no route. Observed: the 10 rows of the rejection table answer `400 invalid` and `ValidationError` with the revision unchanged (20 of 20), and the 3 rows of the acceptance table are accepted and read back. After the push of 250 the app has 3 pods within 14 s in 20 of 20 repeats (5.21 s at most), and the mean rule beside it does not change that count in 10 of 10. After the push of 0 the wanted count is 0 within 24 s in 20 of 20. The build without the zero-minimum check accepts the cpu-only policy.
 

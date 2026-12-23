@@ -49,7 +49,7 @@ for line in read("uptime.txt").splitlines():
         load[(int(m.group(1)), m.group(2))] = [float(m.group(3)), float(m.group(4)), float(m.group(5))]
 out = []
 late_n = dup_n = 0
-for seed in range(1, 21):
+for seed in json.loads(read("seeds.json"))["seeds"]:
     rd = json.loads(read(f"round-{seed:02d}.json"))
     ev = {e["id"]: e for e in rd["events"]}
     hook = f"c109-s{seed:02d}"

@@ -10,8 +10,8 @@
 set -u
 SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$SELF/../../../../.." && pwd)"
-export LIVE_PREFIX=${LIVE_PREFIX:-nca-bl-res301} LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.237}
-export NCA_BIN=${NCA_BIN:-$HOME/nca123/rel/nca-dffcb3e0} LIVE_WORK=${LIVE_WORK:-$HOME/nca123/live-$LIVE_PREFIX}
+export LIVE_PREFIX=${LIVE_PREFIX:-nca-pp-t5} LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.114}
+export NCA_BIN=${NCA_BIN:-$(cat "$HOME/nca123/rel/CURRENT")} LIVE_WORK=${LIVE_WORK:-$HOME/nca123/live-$LIVE_PREFIX}
 cd "$REPO"
 # shellcheck disable=SC1091
 source "$REPO/docs/testing/1.2.0/daemon/helpers/shared/live.sh"

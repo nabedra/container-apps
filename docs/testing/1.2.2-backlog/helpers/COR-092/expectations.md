@@ -98,3 +98,24 @@ changed.
 Only the start differs: the run takes the shared lock `~/nca123/locks/timed.lock` and, holding it, waits for a 1-minute
 load below 8 for up to 60 minutes (30 minutes before `run.sh`, then the 30 minutes `run.sh` waits itself), after which
 it starts anyway.
+
+## Round of 2026-12-23 (written before its runs)
+
+No expectation, bound, count or setup changes. Product: `b1995a73` (`backlog/1.2.2`). Changes to the check, each with its
+reason:
+
+1. `check.py` also records, for each run, when the end could first be read through the API (`end_read` in `runs.jsonl`
+   and `live.jsonl`, two rows under `measured`, and the detail of a W1 failure): the first answer that read a terminal
+   state and the send time of the last read that still answered pending or running, both after `finished_at`. It takes
+   them from the reads the check already makes, the 100 ms polls and the requests of `runs.wait`, whose send and answer
+   times a wrapper around the waiting client's transport notes. It adds no request and no expectation reads it. Reason:
+   a miss of W1 then shows whether the client or the commit was late. A read is linearizable on the product
+   (`read_barrier`), so a read sent after the commit cannot answer `running`.
+2. The live part waits through a client of its own (again controller m1) so that its reads are recorded the same way.
+3. `runner.sh` is new: it runs the unchanged `run.sh` on a GitHub-hosted runner, and for the control first builds
+   `restart-policy.patch` there (a release build, where the first attempt used a debug build).
+
+Where it runs: GitHub runners, one host per cluster, instead of the loaded laptop. One run has seeds 1 to 20 and the
+live part, another the control (seeds 1 to 3 and the live part). The cluster, the SDK's half-second poll, the 1.0 s from
+`finished_at` and the 100 of 100 are unchanged. An uncounted shake-out (seeds 1 and 2 and the live part) goes first.
+

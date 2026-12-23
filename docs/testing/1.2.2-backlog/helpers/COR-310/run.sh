@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# COR-310. Usage: run.sh OUT_DIR [product|shake|control]    and    run.sh OUT_DIR clean
-# `product` is the whole record; `shake` is one seed of each part; `control` is fixture (a) alone, with NCA_BIN
-# naming the daemon built with per-machine.patch. Makes a fleet of Docker machines (helpers/shared/fleet.sh, 4 CPUs
+# COR-310. Usage: run.sh OUT_DIR [product|shake|control [FIRST COUNT]]    and    run.sh OUT_DIR clean
+# `product` is fixtures (a) to (e) and the random phase, COUNT seeds from FIRST (default: 1 to 20); `shake` is seed 0
+# of each part; `control` is fixture (a) alone, with NCA_BIN naming the daemon built with per-machine.patch. Makes a fleet of Docker machines (helpers/shared/fleet.sh, 4 CPUs
 # each, machine state on a tmpfs), a fake metadata service that gives the zones, sets `idle_after` to 5 s on every
-# machine, then runs check.py and analyze.py. The fleet is left up; `clean` removes it. Seven machines and more than
-# an hour: not for a GitHub runner. Exit 0 when every check holds.
+# machine, then runs check.py and analyze.py. The fleet is left up; `clean` removes it. Seven machines and, for all
+# 20 seeds, about an hour: on a GitHub runner the seeds are split over two runs. Exit 0 when every check holds.
 set -uo pipefail
 export LIVE_PREFIX=${LIVE_PREFIX:-nca-bl-cor310} LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.234}
 export LIVE_CLONE=${LIVE_CLONE:-t4} NCA_BIN=${NCA_BIN:-$(cat ~/nca123/rel/CURRENT)}
@@ -14,6 +14,7 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 FLEET="$HERE/../shared/fleet.sh"
 OUT=$(realpath -m "${1:?usage: run.sh OUT_DIR [product|shake|control|clean]}")
 MODE=${2:-product}
+FIRST=${3:-1} COUNT=${4:-20}
 loops() { sudo losetup -a | grep -F '/var/lib/nca/cor310-' | cut -d: -f1; }
 case $MODE in
 clean)
@@ -21,16 +22,20 @@ clean)
     FLEET_SIZE=7 bash "$FLEET" clean
     exit
     ;;
-product) export FLEET_SIZE=7; args=() ;;
-shake) export FLEET_SIZE=7; args=(--seeds 1) ;;
-control) export FLEET_SIZE=6; args=(--parts a) ;;
+product) export FLEET_SIZE=7; args=(--first "$FIRST" --seeds "$COUNT") ;;
+shake) export FLEET_SIZE=7; args=(--first 0 --seeds 1) ;;
+control) export FLEET_SIZE=6; args=(--parts a --first "$FIRST" --seeds "$COUNT") ;;
 *) exit 2 ;;
 esac
 mkdir -p "$OUT"
-free=$(df -BG --output=avail /mnt/c | tail -1 | tr -dc 0-9)
-[ "$free" -ge 40 ] || { echo "C: has ${free} GB free, floor 40" >&2; exit 4; }
+# The laptop's disk floor; a runner has no /mnt/c.
+free=none
+if [ -d /mnt/c ]; then
+    free=$(df -BG --output=avail /mnt/c | tail -1 | tr -dc 0-9)
+    [ "$free" -ge 40 ] || { echo "C: has ${free} GB free, floor 40" >&2; exit 4; }
+fi
 {
-    echo "mode $MODE; $(date -u +%Y-%m-%dT%H:%M:%SZ); C: ${free} GB free"
+    echo "mode $MODE, args ${args[*]}; $(date -u +%Y-%m-%dT%H:%M:%SZ); C: ${free} GB free"
     echo "check commit $(git -C "$HERE" rev-parse HEAD); uncommitted files under helpers/COR-310: $(git -C "$HERE" status --porcelain -- "$HERE" | wc -l)"
     echo "binary $(basename "$NCA_BIN") sha256 $(sha256sum "$NCA_BIN" | cut -d' ' -f1); $("$NCA_BIN" --version)"
     echo "host $(nproc) cpus, $(awk '/^MemTotal/ {print int($2/1024)}' /proc/meminfo) MiB, kernel $(uname -r), docker $(docker version --format '{{.Server.Version}}'), $(python3 --version)"
@@ -66,6 +71,8 @@ rc=${PIPESTATUS[0]}
 python3 -B "$HERE/analyze.py" "$OUT" 2>&1 | tee "$OUT/checks.txt"
 arc=${PIPESTATUS[0]}
 echo "analyze exit $arc" >>"$OUT/env.txt"
+n=$(docker exec "$LIVE_PREFIX-m1" journalctl -u nca --no-pager | grep -c 'wg could not configure')
+echo "lines 'wg could not configure' in the log of m1: $n" >>"$OUT/env.txt"
 for m in $ALL; do
     docker exec "$LIVE_PREFIX-$m" journalctl -u nca --no-pager -o short-iso 2>/dev/null |
         grep -E ' (WARN|ERROR) |panic' | tail -n 100 | gzip >"$OUT/journal-$m.txt.gz"

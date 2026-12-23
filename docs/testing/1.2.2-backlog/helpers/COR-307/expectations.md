@@ -79,3 +79,18 @@ Run with the same check and the same seeds, each on its own new cluster.
 - The counted run starts at a 1-minute load below 12, waiting up to 30 minutes. The record names no bound in time, so no timing is judged.
 - A shake-out with one seed per phase runs first and is not counted.
 - A wait that runs out (a pod that should have a machine has none after 20 s) is recorded as observed; a state that does not return to empty within 120 s stops the run.
+
+## Round of 2026-12-23: changes, fixed before the counted run
+
+The product is `backlog/1.2.2` at `c73230df`; PR #722 changed how the scheduler orders machines. Seeds, cases, `PK`, `NARROW`, `MIX`, `FZ`, the labels, the re-run and the live cases are as above, unchanged.
+
+| Change | Why |
+|---|---|
+| `oracle.py`: of two machines of which one has less CPU left and the other less memory, the fuller has the smaller sum of the two, each as a share of the largest allocatable of the machines (`largest`). Strictly less of both still decides first. | The record gives no order for such a pair. `docs/api/v3.md`: "a pod goes to the one with the least CPU and memory left, whatever the machines' sizes". The comment on `Slot::room`: "CPU and memory, each as a share of the `largest` allocatable of the candidates". `analyze.py` counts apart every step in which the record alone would allow other counts (`two_dimensions_decided`); in the earlier cases there are none, because every reservation is a whole number of units on equal machines |
+| New phase `sz`: machines m1 to m6 get 4, 3, 2, 2, 1, 1 CPUs and 6, 5, 4, 3, 2, 2 GiB (`docker update`, daemon restart; the API's allocatable is checked), no zones, 20 seeds (`COR-307/sz/<seed>`), runs `A` and `B` | The record defines the fullest machine by the room left, whatever its size; no case had machines of different sizes |
+| `SZ`: W has strictly less CPU and memory left than every other machine; O is larger in both, has more left than W and a larger share of itself in use. A pod of a new app, then of a second one. Both must go to W | "the one with strictly less remaining CPU and memory is chosen in every seed"; a measure by share in use would choose another |
+| `SZN`: the same with W 1 millicore and 1 to 3 MiB below O, and O holding 40 small pods more. The pod must go to W | the narrow margin, with sizes |
+| `XC`: X has less CPU left than Y, Y less memory than X, both less of both than the others. By the shares of the largest, X is the fuller in odd seeds and Y in even ones. Counted apart from the record's cases | the pair the record does not order |
+| The control `emptiest-first` also runs the `sz` phase (run `A`) | so that the new pack cases are shown to fail on it |
+| The three `*.patch` files are cut again from `c73230df`, each still one line | the line they change was rewritten by PR #722 |
+| `run.sh` takes `PHASES` and `RANGE`, so that the parts run at the same time, each on a GitHub runner of its own (`record.yml`): `live,z31,z6,sz`; `n3` seeds 1-500 and 501-1000; `n7` seeds 1-500 and 501-1000. Each seed starts from empty machines, so a range changes nothing in a seed | the whole record took 75 minutes on one cluster |

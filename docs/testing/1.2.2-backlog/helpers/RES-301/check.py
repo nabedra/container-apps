@@ -5,6 +5,7 @@
     check.py main OUT FIRST LAST     seeds FIRST..LAST of 30 operations: deploy, scale, stop, remove, volume add
     check.py shrink OUT              m3 comes back with half its memory and disk
     check.py release OUT FIRST LAST  seeds FIRST..LAST of 30 deploys, scales and removals, removal delayed 2 s
+    check.py twice OUT               not part of the record: a stopped app with a 50Gi local volume is started again
 
 Exit status 0 when every check of the part holds. The admin key is read from ``$LIVE_WORK/key-main`` and never printed.
 """
@@ -37,7 +38,8 @@ GI, MI = 1 << 30, 1 << 20
 EPH_BYTES = 2 * GI
 # A process that exits at once, with status 0, on SIGTERM.
 CMD = ["sh", "-c", "trap 'exit 0' TERM; while :; do sleep 1 & wait $!; done"]
-MOUNT = {"loc": "/loc", "eph": "/eph", "tmp": "/tmpv", "ext": "/ext", "shr": "/shr", "big": "/big"}
+MOUNT = {"loc": "/loc", "eph": "/eph", "tmp": "/tmpv", "ext": "/ext", "shr": "/shr", "big": "/big",
+         "v50": "/v50", "v40": "/v40"}
 ALL_VOLUMES = ["loc", "eph", "tmp", "ext", "shr"]  # the record's fixtures; "big" fills the shrunk machine's disk
 BLOCKS = ("capacity", "allocatable", "allocated", "available", "responder_reserved", "responder_allocated")
 DIMS = ("cpu", "memory", "disk")
@@ -52,7 +54,7 @@ RETRIES = []
 TOTAL = {"samples": 0, "unstable": 0, "single_reads": 0, "releasing_samples": 0, "pods_released": 0,
          "with_external": 0, "with_shared": 0, "with_unsized": 0, "with_local": 0, "with_ephemeral": 0,
          "with_run_pod": 0, "with_responder_pod": 0, "negative": 0, "surge": 0, "settle_timeouts": 0,
-         "op_errors": 0}
+         "op_errors": 0, "added_ephemeral_old_pod_only": 0}
 STATES_SEEN, VOLUME_STATES = {}, {}
 ROWS = None
 SEEN_PODS = {}
@@ -314,6 +316,11 @@ def evaluate(snap, context):
     TOTAL["with_ephemeral"] += any("eph" in APPS.get(p.get("app_id"), {}).get("gens", {}).get(p.get("generation"), ()) for p in ps.values())
     TOTAL["with_run_pod"] += any((p.get("run_id") or "").startswith("r-") for p in ps.values())
     TOTAL["with_responder_pod"] += any((p.get("run_id") or "").startswith("hr-") for p in ps.values())
+    for a, s in APPS.items():
+        mine = [p for p in ps.values() if p.get("app_id") == a]
+        if (s["alive"] and "eph" in s["vols"] and mine and any(v["app_id"] == a and stored(v) for v in vs.values())
+                and all("eph" not in s["gens"].get(p["generation"], ()) for p in mine)):
+            TOTAL["added_ephemeral_old_pod_only"] += 1
     per_app = {}
     for p in ps.values():
         if p.get("app_id"):
@@ -358,6 +365,8 @@ def row(snap, context):
 def volume(key, retain):
     if key == "big":
         return Volume("big", type="local", size="12Gi", retain=False)
+    if key in ("v50", "v40"):
+        return Volume(key, type="local", size=f"{key[1:]}Gi", retain=False)
     if key == "loc":
         return Volume("loc", type="local", size="10Gi", retain=retain)
     if key == "eph":
@@ -461,6 +470,8 @@ class Handler(threading.Thread):
         token = CL.tokens.create(scope="infrastructure", expires_in="12h")
         self.infra = Cluster(f"https://{R.ip('m1')}:7400", api_key=token.value)
         self.stop_flag = threading.Event()
+        self.gate = threading.Event()  # clear: requests stay unanswered
+        self.gate.set()
         self.answered = set()
         self.device = {}  # volume id -> (machine, image, loop device)
         self.counts = {}
@@ -509,6 +520,9 @@ class Handler(threading.Thread):
 
     def run(self):
         while not self.stop_flag.is_set():
+            if not self.gate.is_set():
+                time.sleep(0.3)
+                continue
             try:
                 for row_ in self.infra.volumes.list():
                     if row_.request_id and row_.request_id not in self.answered and row_.state in (
@@ -568,7 +582,7 @@ def watch_runs(label, seconds, want_prefix):
     return None
 
 
-def fixtures():
+def fixtures(handler):
     empty = take("empty")
     check("fixtures-empty", all(empty["machines"][m]["allocated"] == ZERO for m in MACHINES), "nothing allocated on an empty cluster")
     volume_job()
@@ -580,8 +594,10 @@ def fixtures():
                                                  and pooled["machines"][m]["responder_reserved"] == ZERO for m in MACHINES[1:]),
           f"controller m1: reserved {reserved} = allocatable before {before['allocatable']} - after {after['allocatable']}, "
           f"allocated {after['allocated']}; workers unchanged")
+    handler.gate.clear()
     new_app("fx", cpu=100, mem=64, scale=1, vols=ALL_VOLUMES, retain=True)
     hr = watch_runs("responder-run", 30, "hr-")
+    handler.gate.set()
     check("responder-run", hr is not None, "a volume handler attempt was listed and counted in responder_allocated, not in allocated"
           if hr else "no handler attempt was caught")
     s = take("all-five")
@@ -876,7 +892,8 @@ def shrink():
         return [(p.get("machine_id") and IDS[p["machine_id"]], p["state"], p.get("message")) for p in out.get("items", [])]
 
     timeline, changed, negative_wrong, pending_broken, n = [], [], 0, [], 0
-    while time.time() < t0 + 302:
+    watch_s = float(os.environ.get("SHRINK_WATCH_S", "302"))
+    while time.time() < t0 + watch_s:
         now_ids = containers(SHRINK)
         kept = {a: now_ids.get(a) for a in start_ids}
         if kept != start_ids or set(now_ids) != set(start_ids):
@@ -948,16 +965,119 @@ def shrink():
     took = round(time.time() - t_fit, 1)
     final = take("fits")
     f = final["machines"][SHRINK]
+    q_got = placed("qnew")
+    check("placed-after-removal-diskless", bool(q_got) and q_got[0][0] == SHRINK and q_got[0][1] == "ready" and min(f["available"]) >= 0,
+          f"the diskless pod once available is not negative: {q_got}")
     check("placed-after-removal", got and got[0][0] == SHRINK and got[0][1] == "ready" and min(f["available"]) >= 0,
           f"{removed + 1} pods removed (one of 200 MiB, one with 14 GiB of disk): new pod {got} after {took} s; "
           f"{SHRINK} allocatable {f['allocatable']} allocated {f['allocated']} available {f['available']}")
     check("kept-containers", all(containers(SHRINK).get(a) == v for a, v in start_ids.items() if not a.startswith(("fm0/", "fd0/"))),
           "the six filler pods that stayed keep their containers")
+    # CPU and then memory as the one dimension that is short (the record's shrink leaves CPU whole).
+    one_short("cpu", "cnew", ["--cpus", "0.75"], pin, placed)
+    allocated = sample("before the memory shrink")["machines"][SHRINK]["allocated"][1]
+    # allocatable = 95 % of capacity - 512 MiB: a limit that leaves about 40 MiB less than is allocated.
+    limit = ((allocated - 40 * MI + 512 * MI) * 100 // 95) // MI
+    one_short("memory", "mnew", ["--cpus", "2", "--memory", f"{limit}m", "--memory-swap", f"{limit}m"], pin, placed)
     watcher.terminate()
     events.close()
     with open(os.path.join(OUT, "shrink-timeline.json"), "w") as fh:
         json.dump({"restart_at": t0, "start_containers": start_ids, "end_containers": last, "timeline": timeline,
                    "events": actions}, fh)
+
+
+def one_short(dim, app, limits, pin, placed):
+    """``SHRINK`` comes back with only ``dim`` short: a new pod stays pending; pods are removed one by one, it stays
+    pending while ``dim`` is negative, and it is placed there once it is not."""
+    k = DIMS.index(dim)
+    start_ids = containers(SHRINK)
+    subprocess.run(["docker", "update", *limits, R.ctr(SHRINK)], check=True, capture_output=True)
+    rc, _, err = R.mx(SHRINK, "systemctl", "restart", "nca")
+    if rc:
+        raise RuntimeError(f"restart nca: {err.decode()[:200]}")
+    end = time.time() + 60
+    while time.time() < end:
+        m = get(f"/v3/machines/{NAMES[SHRINK]}")
+        res = figures(m["resources"])
+        if m["state"] == "active" and res["available"][k] < 0:
+            break
+        time.sleep(0.5)
+    snap = take(f"{dim}-short")
+    f = snap["machines"][SHRINK]
+    check(f"{dim}-short-figures", f["available"] == sub(f["allocatable"], f["allocated"])
+          and all((f["available"][j] < 0) == (j == k) for j in range(3)),
+          f"docker update {' '.join(limits)}, daemon restarted: capacity {f['capacity']} allocatable {f['allocatable']} "
+          f"allocated {f['allocated']} available {f['available']} (only {dim} negative)")
+    new_app(app, cpu=50, mem=16, scale=1, vols=[], requires=pin)
+
+    def stays(seconds):
+        start_t, seen, landed = time.time(), [], 0
+        while time.time() < start_t + seconds:
+            got = placed(app)
+            seen.append(got)
+            landed += any(x[0] is not None for x in got) or any(a.startswith(app + "/") for a in containers(SHRINK))
+            time.sleep(1)
+        return landed == 0 and bool(seen[-1]), len(seen), seen[-1]
+
+    ok, n, last = stays(45)
+    check(f"{dim}-short-pending", ok, f"a new diskless pod of 50m and 16Mi pinned to {SHRINK}: {n} reads over 45 s, last {last}")
+    check(f"{dim}-short-unchanged", containers(SHRINK) == start_ids,
+          f"the {len(start_ids)} containers there keep id, start time and restart count through the restart")
+    gone, need = [], (50, 16 * MI, 0)[k]
+    victims = sorted({p["app_id"] for p in pods().values() if p["machine"] == SHRINK and p.get("app_id") != app},
+                     key=lambda a: (not a.startswith(("qnew", "pnew", "cnew")), a))
+    for victim in victims:
+        if f["available"][k] >= need:
+            break
+        remove(victim)
+        gone.append(victim)
+        end = time.time() + 30
+        while time.time() < end and any(p.get("app_id") == victim for p in pods().values()):
+            time.sleep(0.3)
+        snap = sample(f"{dim}-short without {victim}")
+        row(snap, {"part": PART, "step": f"{dim}-short without {victim}"})
+        f = snap["machines"][SHRINK]
+        say(f"  removed {victim}: available {f['available']} allocated {f['allocated']} {app} {placed(app)}")
+        if f["available"][k] < 0:
+            ok, n, last = stays(8)
+            check(f"{dim}-still-short-{len(gone)}", ok, f"after removing {victim}, {dim} still negative: {app} {last}")
+    end, got = time.time() + 60, None
+    while time.time() < end:
+        got = placed(app)
+        if got and got[0][0] == SHRINK and got[0][1] == "ready":
+            break
+        time.sleep(0.3)
+    snap = take(f"{dim}-fits")
+    f = snap["machines"][SHRINK]
+    check(f"{dim}-placed", bool(got) and got[0][0] == SHRINK and got[0][1] == "ready" and min(f["available"]) >= 0,
+          f"{len(gone)} pods removed {gone}: {app} {got}; available {f['available']}")
+
+
+def twice():
+    """Not part of the record: a slot that returns to its own local volume, 50Gi and then 40Gi, on a 90 GiB machine."""
+    pin = {"res301": "shrink"}
+    for key in ("v50", "v40"):
+        app = f"tw-{key}"
+        new_app(app, cpu=50, mem=32, scale=1, vols=[key], requires=pin)
+        snap = take(f"{app} running")
+        stop(app)
+        snap = take(f"{app} stopped")
+        start(app)
+        ready, last, t = False, None, time.time()
+        while time.time() < t + 60:
+            st, out = API.call("GET", f"/v3/apps/{app}/pods")
+            last = [(p.get("machine_id") and IDS[p["machine_id"]], p["state"], p.get("message")) for p in out.get("items", [])]
+            if last and last[0][1] == "ready":
+                ready = True
+                break
+            time.sleep(1)
+        f = snap["machines"][SHRINK]
+        say(f"TWICE {key[1:]}Gi: stopped app, allocatable disk {f['allocatable'][2]} allocated {f['allocated'][2]}; "
+            f"started again: ready={ready} after {time.time() - t:.0f} s, pods {last}")
+        remove(app)
+        end = time.time() + 60
+        while time.time() < end and (pods() or any(v["app_id"] == app for v in volumes().values())):
+            time.sleep(0.5)
 
 
 def run():
@@ -974,7 +1094,7 @@ def run():
             set_delay(0)
             handler = Handler()
             handler.start()
-            fixtures()
+            fixtures(handler)
         elif PART == "main":
             set_delay(0)
             handler = Handler()
@@ -983,6 +1103,9 @@ def run():
             for seed in range(int(sys.argv[3]), int(sys.argv[4]) + 1):
                 main_seed(seed)
                 say(f"  seed {seed} done: {TOTAL} load {load()}")
+        elif PART == "twice":
+            set_delay(0)
+            twice()
         elif PART == "shrink":
             set_delay(0)
             shrink()

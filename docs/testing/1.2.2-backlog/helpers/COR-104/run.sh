@@ -6,9 +6,17 @@
 set -uo pipefail
 OUT=${1:?usage: run.sh OUT_DIR}
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-export LIVE_PREFIX=${LIVE_PREFIX:-nca-bl-cor104} LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.239} LIVE_CLONE=${LIVE_CLONE:-t6}
+export LIVE_PREFIX=${LIVE_PREFIX:-nca-pp-t13} LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.119} LIVE_CLONE=${LIVE_CLONE:-t13}
 mkdir -p "$OUT"
 { date -u; uptime; python3 --version; echo "nproc $(nproc)"; docker --version; uname -r; df -h /mnt/c 2>/dev/null | tail -1; } >"$OUT/uptime.txt" 2>&1
+# Without the overlay no request reaches a pod on another machine: a fault of the host, not of the product.
+if docker exec "$LIVE_PREFIX-m1" journalctl -u nca --no-pager 2>/dev/null | grep -q 'wg could not configure'; then
+  echo "runner without WireGuard" >"$OUT/overlay.txt"
+  cat "$OUT/overlay.txt"
+  exit 97
+fi
+cat "$HOME/nca123/live-$LIVE_PREFIX/candidate.sha256" >>"$OUT/uptime.txt" 2>&1
+grep MemTotal /proc/meminfo >>"$OUT/uptime.txt"
 if [ -n "${SEEDS:-}" ]; then ARGS=(--seed-list "$SEEDS" --wave 2); else ARGS=(--seeds 20 --wave 10); fi
 python3 "$HERE/check.py" "${ARGS[@]}" --out "$OUT" >"$OUT/run.log" 2>&1
 rc=$?

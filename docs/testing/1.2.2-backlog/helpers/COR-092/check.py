@@ -101,6 +101,43 @@ def raw_run(cl, run_id: str) -> dict:
     return again("runs.get", lambda: cl._transport.request("GET", f"/v3/runs/{run_id}"))
 
 
+# ── when the end could first be read ─────────────────────────────────────────────────────────────────────
+# Recorded beside the delay of runs.wait, judged by no expectation. Every read of a run is linearizable (the
+# controller takes a read index first), so a read sent after the end was committed cannot answer "running". The
+# reads are those the check already makes: the 100 ms polls and the requests of runs.wait itself.
+
+def record_reads(cl) -> None:
+    """Keeps (sent, answered, state) of every request of ``cl``, a client that only waits."""
+    request, cl.reads = cl._transport.request, []
+
+    def timed(method, path, *args, **kw):
+        sent = time.time()
+        answer = request(method, path, *args, **kw)
+        if path.startswith("/v3/runs/"):
+            cl.reads.append((sent, time.time(), answer.get("state")))
+        return answer
+
+    cl._transport.request = timed
+
+
+def end_read(polls: list[tuple], waits: list[tuple], finished: float) -> dict:
+    """Seconds after ``finished_at``: when a read first answered with the end, and when the last read that still
+    answered pending or running was sent (the end was not readable before then)."""
+    reads = [(p[0], p[1], p[2], "poll") for p in polls] + [(a, b, c, "wait") for a, b, c in waits]
+    ended = sorted((got, sent, who) for sent, got, state, who in reads if state not in ("pending", "running"))
+    open_ = sorted((sent, got, who) for sent, got, state, who in reads if state in ("pending", "running"))
+
+    def after(t):
+        return round(t - finished, 3)
+
+    return {"first_ended_answer_s": after(ended[0][0]) if ended else None,
+            "first_ended_sent_s": after(ended[0][1]) if ended else None,
+            "first_ended_by": ended[0][2] if ended else None,
+            "last_open_sent_s": after(open_[-1][0]) if open_ else None,
+            "last_open_by": open_[-1][2] if open_ else None,
+            "wait_reads_sent_answered_state": [(after(a), after(b), c) for a, b, c in waits[-4:]]}
+
+
 def docker(m: str, *args: str, check=True) -> str:
     done = subprocess.run(["docker", "exec", live.container(m), "docker", *args], capture_output=True, text=True, timeout=120)
     if check and done.returncode:
@@ -204,11 +241,13 @@ def poller(w: Watched, cl) -> None:
 
 def waiter(w: Watched, cl) -> None:
     called = time.time()
+    cl.reads.clear()
     try:
         run = cl.jobs.runs.wait(w.run_id, timeout=DEADLINE)
         w.wait = {"called": called, "returned": time.time(), "state": run.state, "attempt": run.attempt}
     except Exception as err:  # recorded and judged
         w.wait = {"called": called, "returned": time.time(), "error": f"{type(err).__name__}: {str(err)[:200]}"}
+    w.wait_reads = list(cl.reads)
 
 
 def inspector(w: Watched) -> None:
@@ -294,6 +333,7 @@ def judge_seeded(watched: list[Watched], reader, clients: dict, machines: list[d
     per: dict[str, list[tuple[str, bool, str]]] = {}
     delays, spans, gaps, latencies, die_to_finish, wait_after_die = [], [], [], [], [], []
     placed: dict[str, int] = {}
+    first_ended, last_open = [], []
     for w in watched:
         final = raw_run(reader, w.run_id)
         others = {m: raw_run(clients[("trigger", m)], w.run_id) for m in CTRL}
@@ -333,7 +373,12 @@ def judge_seeded(watched: list[Watched], reader, clients: dict, machines: list[d
             and final["state"] == "succeeded" and not w.poll_errors and len(w.polls) >= 10,
             f"states {changes} attempts {sorted(set(tries))} errors {w.poll_errors[:2]}")
         put("S4", changes == ["pending", "running", "succeeded"], f"{changes}")
-        put("W1", delay is not None and delay <= WAIT_BOUND_S, f"wait returned {delay} s after finished_at {w.wait.get('error', '')}")
+        end = end_read(w.polls, w.wait_reads, finished) if finished else {}
+        if end.get("first_ended_answer_s") is not None:
+            first_ended.append(end["first_ended_answer_s"])
+        if end.get("last_open_sent_s") is not None:
+            last_open.append(end["last_open_sent_s"])
+        put("W1", delay is not None and delay <= WAIT_BOUND_S, f"wait returned {delay} s after finished_at {w.wait.get('error', '')} end read {end}")
         put("W2", w.wait.get("state") == "succeeded" and delay is not None and delay >= -0.005,
             f"{w.wait.get('state')} {delay}")
         put("T1", w.trigger["kind"] == "JobRun" and w.trigger["state"] == "pending" and w.trigger["trigger"] == "manual"
@@ -369,7 +414,7 @@ def judge_seeded(watched: list[Watched], reader, clients: dict, machines: list[d
         base = w.trigger["asked"]
         jsonl("runs.jsonl", {
             "seed": w.seed, "run": w.index, "job": w.job_id, "run_id": w.run_id, "plan": w.plan, "load": w.load,
-            "asked": round(base, 3), "trigger": w.trigger, "final": final, "wait": w.wait, "wait_delay_s": delay,
+            "asked": round(base, 3), "trigger": w.trigger, "final": final, "wait": w.wait, "wait_delay_s": delay, "end_read": end,
             "span_s": span, "cancelled_at": w.cancelled_at,
             "polls_ms_state_attempt": [(round((p[1] - base) * 1000), p[2], p[3]) for p in w.polls],
             "containers": [(r["machine"], r["action"], r["attempt"], r["id"], round((r["t"] - base) * 1000), r["exit"]) for r in rows],
@@ -382,6 +427,8 @@ def judge_seeded(watched: list[Watched], reader, clients: dict, machines: list[d
     measured = {
         "wait_returned_after_finished_at_s": stat(delays),
         "wait_returned_after_container_die_s": stat(wait_after_die),
+        "end_first_answered_after_finished_at_s": stat(first_ended),
+        "end_last_read_open_sent_after_finished_at_s": stat(last_open),
         "finished_at_after_container_die_s": stat(die_to_finish),
         "finished_at_after_docker_start_s": stat([x["finish_minus_docker_start"] for x in spans]),
         "finished_at_after_attempt_started_at_s": stat([x["finish_minus_attempt_started"] for x in spans if x["finish_minus_attempt_started"] is not None]),
@@ -451,8 +498,10 @@ def live_part(reader) -> None:
     run_id = answer["id"]
     expect("L2", answer["state"] == "pending" and answer["trigger"] == "manual",
            f"nca job trigger on m1 returned run {run_id} in state {answer['state']} after {answered - asked:.3f} s (load {began})")
+    waits_as = client("m1")
+    record_reads(waits_as)
     try:
-        run = reader.jobs.runs.wait(run_id, timeout=DEADLINE)
+        run = waits_as.jobs.runs.wait(run_id, timeout=DEADLINE)
         returned = time.time()
         waited = {"state": run.state, "attempt": run.attempt, "exit_code": run.exit_code}
     except Exception as err:
@@ -460,6 +509,7 @@ def live_part(reader) -> None:
         waited = {"error": f"{type(err).__name__}: {str(err)[:200]}"}
     got = raw_run(reader, run_id)
     delay = round(returned - got["finished_at"] / 1000, 3) if got.get("finished_at") else None
+    end_seen = end_read([], waits_as.reads, got["finished_at"] / 1000) if got.get("finished_at") else {}
     ok = expect("L3", waited.get("state") == "succeeded" and got["state"] == "succeeded" and got.get("exit_code") == 0,
                 f"the run succeeded: wait {waited}, get {got['state']}; wait returned {delay} s after finished_at (load {load()})")
 
@@ -501,7 +551,7 @@ def live_part(reader) -> None:
            and counts["create"] == 1 and counts["start"] == 1 and counts["destroy"] == 1,
            f"15 s later: attempt {later['attempt']}, listed {[a['attempt'] for a in later.get('attempts') or []]}, containers {counts}")
     jsonl("live.jsonl", {"run_id": run_id, "value": value, "load": (began, load()), "asked": asked, "answered": answered,
-                         "trigger_answer": answer, "waited": waited, "returned": returned, "wait_delay_s": delay,
+                         "trigger_answer": answer, "waited": waited, "returned": returned, "wait_delay_s": delay, "end_read": end_seen,
                          "final": later, "logs_first": first[:20], "logs_second": second[:20], "listed": listed,
                          "gone_after_finish_s": since, "containers": rows})
     if not ok:
@@ -525,6 +575,7 @@ for m in CTRL:
     for i in range(RUNS_PER_SEED):
         clients[("poll", m, i)] = client(m)
         clients[("wait", m, i)] = client(m)
+        record_reads(clients[("wait", m, i)])
 for c in clients.values():
     again("jobs.list", lambda: c.jobs.list())
 start_recorders()
