@@ -1,0 +1,9 @@
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+unit nca: inactive not-found
+containers: 
+docker networks: bridge host none 
+nft tables: table ip nat;table ip filter;
+links: docker0 eth0@if28 lo 
