@@ -779,6 +779,17 @@ pub(crate) fn pod_volume_disk(c: &Connection, app: &str, pod: &Pod) -> Result<(u
     Ok((all, persistent))
 }
 
+/// THE need of a slot on one machine, for the scheduler's fit and the apply-side check: its
+/// `request` (its own requests and the declared size of every local volume it mounts) less
+/// `stored`, the size of those volumes whose data is on that machine already while the slot
+/// has no allocation there. [`homed_volume_disk`] counts them as used, at their size now.
+pub(crate) fn slot_need(request: Quantity, stored: u64) -> Quantity {
+    Quantity {
+        disk_bytes: request.disk_bytes.saturating_sub(stored),
+        ..request
+    }
+}
+
 /// The volume rows `pod` (of `app`) mounts, as (scope, name, row): each mount's volume is
 /// found by name in the pod's app, then at the top level.
 fn mounted_volumes(c: &Connection, app: &str, pod: &Pod) -> Result<Vec<(String, String, Volume)>> {

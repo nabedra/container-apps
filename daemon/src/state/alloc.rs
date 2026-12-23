@@ -60,8 +60,12 @@ pub(crate) fn is_stateful(c: &Connection, app: &str, pod: &Pod) -> Result<bool> 
 
 /// G14: the volumes a pod mounts whose data lives on one machine: `persistent`, pod-scoped,
 /// on the `local` driver (a `hostpath` share or a `shared` volume is reachable elsewhere).
-/// Returns (scope, name), scope being the app the volume row belongs to or `""`.
-fn machine_bound_volumes(c: &Connection, app: &str, pod: &Pod) -> Result<Vec<(String, String)>> {
+/// Returns (scope, name, declared size), scope being the app the volume row belongs to or `""`.
+fn machine_bound_volumes(
+    c: &Connection,
+    app: &str,
+    pod: &Pod,
+) -> Result<Vec<(String, String, u64)>> {
     let mut out = Vec::new();
     for m in &pod.mounts {
         for scope in [app, ""] {
@@ -70,7 +74,8 @@ fn machine_bound_volumes(c: &Connection, app: &str, pod: &Pod) -> Result<Vec<(St
                     && v.scope == VolumeScope::Pod
                     && v.driver.name == "local"
                 {
-                    out.push((scope.to_string(), m.volume.clone()));
+                    let size = super::machines::local_volume_size(&v).0;
+                    out.push((scope.to_string(), m.volume.clone(), size));
                 }
                 break;
             }
@@ -771,7 +776,8 @@ pub(crate) fn allocate(
     // already holds data on a machine is placed on that machine only, until the machine is
     // removed or the volume deleted.
     let bound = machine_bound_volumes(ctx.c, &instance.app, &pod)?;
-    for (scope, volume) in &bound {
+    let mut stored = 0u64;
+    for (scope, volume, size) in &bound {
         let home: Option<String> = ctx
             .c
             .query_row(
@@ -780,12 +786,16 @@ pub(crate) fn allocate(
                 |r| r.get(0),
             )
             .optional()?;
-        if let Some(home) = home.filter(|h| *h != machine.to_string()) {
+        let Some(home) = home else {
+            continue;
+        };
+        if home != machine.to_string() {
             return Err(violates(
                 "G14_PersistentStorageSurvivesReplacement",
                 format!("{instance}: volume {volume:?} holds its data on machine {home}"),
             ));
         }
+        stored = stored.saturating_add(*size);
     }
 
     let placement = pod
@@ -800,6 +810,9 @@ pub(crate) fn allocate(
     // the machine (the quota above counts requests only).
     let (volume_disk, _) = super::machines::pod_volume_disk(ctx.c, &instance.app, &pod)?;
     qty.disk_bytes = qty.disk_bytes.saturating_add(volume_disk);
+    // A slot with a volume stored here has no other row (OneCopyPerStatefulOrdinal above), so
+    // that volume is in the machine's used disk; the slot's row takes it over below.
+    let need = super::machines::slot_need(qty, stored);
     // 1.1.0 (P6), rule 2: the image must support the machine's architecture.
     let platforms = super::read::image_platforms_of(ctx.c, &instance.app)?;
     if let Some(archs) = platforms.get(&pod.image).filter(|a| !a.is_empty()) {
@@ -824,7 +837,7 @@ pub(crate) fn allocate(
                 entry.insert(Reservations::read(ctx.c, machine)?)
             }
         };
-        check_fit_with(ctx.c, iso, held, &m, instance, &placement, qty)?
+        check_fit_with(ctx.c, iso, held, &m, instance, &placement, need)?
     };
     let ip = insert_alloc(ctx, instance, machine, generation, &digest.0, qty, ip)?;
     if pod.replicas >= 2 && generation > 1 {
@@ -840,7 +853,7 @@ pub(crate) fn allocate(
         &pod.files,
         false,
     )?;
-    for (scope, volume) in &bound {
+    for (scope, volume, _) in &bound {
         let fresh = ctx.c.execute(
             "INSERT OR IGNORE INTO volume_home (instance, scope, volume, machine)
              VALUES (?1, ?2, ?3, ?4)",
@@ -866,10 +879,10 @@ pub(crate) fn allocate(
             instance.clone(),
             ip,
             Quantity {
-                cpu_milli: db::u(db::i(qty.cpu_milli)),
-                memory_bytes: db::u(db::i(qty.memory_bytes)),
-                disk_bytes: db::u(db::i(qty.disk_bytes)),
-                gpu: qty.gpu,
+                cpu_milli: db::u(db::i(need.cpu_milli)),
+                memory_bytes: db::u(db::i(need.memory_bytes)),
+                disk_bytes: db::u(db::i(need.disk_bytes)),
+                gpu: need.gpu,
             },
         );
     }
