@@ -1,0 +1,24 @@
+start 2026-12-23T07:30:16Z  07:30:16 up 17 min,  0 users,  load average: 1.15, 1.04, 0.61
+run https://github.com/nabedra/container-apps/actions/runs/51274919328
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+kernel 7.0.0-1024-azure x86_64, 4 CPUs, 15983 MiB
+docker 29.4.2
+AppArmor on the host: wg (enforce)
+commit of the checkout 2ca46d92636f90e947251716435aa79a56ae5b12
+files outside docs/ that differ from 982a4fc91a42772c5fa132d4d274b8cabb553455: 0
+binary under this run: sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd, 38835608 bytes, nca 1.2.5 (admin API v3)
+RESULT binary under this run: sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd, 38835608 bytes, nca 1.2.5 (admin API v3)
+93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd  /home/runner/nca127/live-nca-f5/nca
+    0s networks nca-f5-net (172.31.225.0/24) and nca-f5-out (198.18.225.0/24), firewall, website
+    6s client and registry
+    7s machine m1
+   14s machine m2
+   22s machine m3
+nca setup on m1: exit 0 after 1.59 s (load 1.23); output:
+cluster         m1 (id 79af18b7-3332-490d-9930-1e0c684bed34)
+machine         0000000000000001 at 172.31.225.11:7400
+ca fingerprint  ec50325af048e0d65530a2bff67e159e6f6ed5a98ec94a1fd03a1736d9b40472
+api key         <admin key>
+cluster.sh: no join token from m1 (see /home/runner/nca127/live-nca-f5/fixture.log)
+removed every nca-f5-* object; the logs stay in /home/runner/nca127/live-nca-f5
+end 2026-12-23T07:30:51Z  07:30:51 up 17 min,  0 users,  load average: 1.23, 1.07, 0.64
