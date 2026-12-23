@@ -388,6 +388,29 @@ def pod_facts(pod_id, box, poller, t_cmd, recs):
     }
 
 
+def reads(app, recs, t_cmd):
+    """Every request of this load that a pod of the app read, stopped, surviving or new: how many there were, and
+    which of them never got an answer to the client (``lost``) or got another pod's (``other_pod``)."""
+    by_id = {r["i"]: r for r in recs}
+    first = min((r["send"] for r in recs), default=t_cmd) - 0.5
+    n, lost, other = 0, [], []
+    for b in BOX.of(app):
+        mine = boot(b)
+        for t, kv in lines(b, "REQ"):
+            if kv["id"] == "-" or t < first:
+                continue
+            n += 1
+            r = by_id.get(int(kv["id"]), {})
+            row = {"id": int(kv["id"]), "slot": b["slot"], "machine": b["machine"], "ingress": r.get("ingress"),
+                   "read_after_cmd": r3(t - t_cmd), "sent_after_cmd": r3(r.get("send", t) - t_cmd),
+                   "status": r.get("status"), "error": r.get("error")}
+            if r.get("status") != 200:
+                lost.append(row)
+            elif r.get("boot") != mine:
+                other.append(row)
+    return {"read": n, "lost": len(lost), "other_pod": len(other), "examples": (lost + other)[:10]}
+
+
 # ------------------------------------------------------------------------------- one of the ten runs
 
 def run(cause, image, machine_name, machine_ids):
@@ -441,9 +464,12 @@ def run(cause, image, machine_name, machine_ids):
         "failed_examples": [{**r, "after_cmd": r3(r["send"] - t_cmd)} for r in failed[:5]],
         "old_pods": len(old), "stopped": len(stopped), "survivors": len(survivors),
         "answered_by_survivors": sum(r.get("boot") in {boot(b) for b in survivors} for r in recs),
-        "api_reads": poller.reads, "api_errors": poller.errors[:5], "pods": facts,
+        "api_reads": poller.reads, "api_errors": poller.errors[:5], "pods": facts, "reads": reads(app, recs, t_cmd),
     }
     res = RESULTS["runs"][name]
+    check(f"{name} S9 requests a pod read whose answer never reached the client",
+          res["reads"]["lost"] == 0 and res["reads"]["other_pod"] == 0, judged=False, **res["reads"],
+          unanswered_of_all=len(failed), statuses=kinds)
     check(f"{name} stopped pods", done and len(stopped) == expect, expected=expect, got=len(stopped),
           load=start_load, rate=summary["rate"])
     for f in facts:
@@ -515,7 +541,10 @@ def point11(cycles, machine_name, machine_ids):
         f = pod_facts(pid, box, poller, t_cmd, recs)
         failed = [r for r in recs if r["status"] != 200]
         f.update(t_cmd=t_cmd, load_at_command=lc, load_at_end=load1(), requests=summary, failed=len(failed),
-                 other_slot_killed=any(ev(b, "kill") for p, b in old.items() if p != pid), done=done)
+                 other_slot_killed=any(ev(b, "kill") for p, b in old.items() if p != pid), done=done,
+                 reads=reads(app, recs, t_cmd))
+        check(f"{tag} S9 requests a pod read whose answer never reached the client",
+              f["reads"]["lost"] == 0 and f["reads"]["other_pod"] == 0, judged=False, **f["reads"])
         return box, f, recs
 
     def up(app, gone_box):

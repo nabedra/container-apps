@@ -97,3 +97,17 @@ the same seeds and the same check, on its own new cluster of m1 to m6. It must r
 - A call answered `503` that names no leader is sent again for up to 30 s, and counted.
 - The counted run starts at a 1-minute load below 12, waiting up to 30 minutes. The record names no bound in time.
 - A shake-out with one seed per part runs first and is not counted.
+
+## Second attempt, fixed before it ran
+
+The scheduler changed (how a machine's room is measured, and machines with negative room), so fixtures (a) to (e),
+the random phase and the control of (a) run again, on GitHub runners. Fixtures, seeds, windows, the oracle, the
+analysis and the control patch are unchanged. Harness changes:
+
+- `check.py` takes `--first`: seeds 1 to 10 and 11 to 20 run as two runs on their own clusters (a runner step ends
+  after 45 minutes). A seed's roles and random plan depend on its number only, so they are the earlier ones. The
+  random phase of each run follows its fixtures, as before. Sentence 10 is counted over both runs together.
+- `run.sh` takes `FIRST COUNT`, asks for free space on `C:` only where `/mnt/c` exists, and records the
+  `wg could not configure` count of m1.
+- Each machine container may use 4 CPUs and 3 GiB as before, but the host is a runner with 4 CPUs.
+- Fixture (f) is not in this check: see [`f_expectations.md`](f_expectations.md).

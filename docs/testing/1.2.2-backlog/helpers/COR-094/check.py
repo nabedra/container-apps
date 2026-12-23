@@ -446,6 +446,47 @@ def live_part() -> None:
     say("info live part: end")
 
 
+# ── what Docker says of each kill ───────────────────────────────────────────────────────────────────────
+
+DECISION = "using the force"
+
+
+def rfc3339(stamp: str) -> float:
+    main_part, _, frac = stamp.rstrip("Z").partition(".")
+    whole = datetime.strptime(main_part, "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc).timestamp()
+    return whole + float("0." + (frac or "0")[:9])
+
+
+def kill_log(rows: list[dict]) -> None:
+    """Records, judges nothing: dockerd's journal of each machine, and for every kill event of the runs the
+    line with which dockerd decided on SIGKILL, beside the time of the signal. dockerd logs no line for the
+    SIGTERM, which it sends on the daemon's stop call."""
+    journals = {}
+    for m in MACHINES:
+        out = live.mx(m, "journalctl", "-u", "docker", "--no-pager", "-o", "short-iso-precise", check=False)
+        journals[m] = out.replace(KEY, "<key>").splitlines()
+    (OUT / "dockerd-journal.txt").write_text("".join(f"{m} {x}\n" for m, v in journals.items() for x in v))
+    terms = {(r["machine"], r["id"]): r["t"] for r in rows if r["action"] == "kill" and r["signal"] == "15"}
+    for row in sorted(rows, key=lambda x: x["t"]):
+        if row["action"] != "kill" or not (row["alloc"] or "").startswith("_crons/c94-"):
+            continue
+        kill = {"machine": row["machine"], "alloc": row["alloc"], "container": row["id"], "signal": row["signal"],
+                "signal_t": row["t"], "load_at_signal": load_at(row["t"])}
+        if row["signal"] == "9":
+            lines = [x for x in journals[row["machine"]] if DECISION in x and f"container={row['id']}" in x]
+            kill["dockerd_lines"] = lines
+            stamp = lines[0].split('time="', 1)[1].split('"', 1)[0] if lines else None
+            decided = rfc3339(stamp) if stamp else None
+            term = terms.get((row["machine"], row["id"]))
+            kill["decision_t"] = decided
+            kill["term_to_decision_s"] = None if None in (term, decided) else round(decided - term, 3)
+            kill["decision_to_signal_s"] = None if decided is None else round(row["t"] - decided, 3)
+            kill["term_to_signal_s"] = None if term is None else round(row["t"] - term, 3)
+            say(f"info kill 9 {row['machine']} {row['alloc']}: SIGTERM->decision {kill['term_to_decision_s']} s, "
+                f"decision->SIGKILL {kill['decision_to_signal_s']} s, decision at {stamp}")
+        jsonl("kills.jsonl", kill)
+
+
 # ── all ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 def main() -> None:
@@ -489,6 +530,10 @@ def main() -> None:
     expect("G2", all(v == ["c94-sentinel-begin", "c94-sentinel-end"] for v in heard.values()),
            "each recorder saw the sentinel before and after", f"{heard}")
     leader_log()
+    try:
+        kill_log(rows)
+    except Exception as err:  # a record of what was seen; it changes no judged line
+        say(f"info kill log not written: {type(err).__name__}: {str(err)[:300]}")
     status = get("m1", "/v3/cluster/status")
     (OUT / "results.json").write_text(json.dumps({"tags": TAGS, "fails": FAILS, "retries_unavailable": RETRIES_503,
                                                   "leader_at_end": status.get("leader_id"), "seeds": SEEDS}, indent=1) + "\n")

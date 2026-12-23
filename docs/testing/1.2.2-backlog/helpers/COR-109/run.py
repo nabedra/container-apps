@@ -2,6 +2,8 @@
 """COR-109 host script: the receiver outside the machines, then the 20 seeds one after the other, then the live part.
 
     run.py OUTDIR            needs LIVE_PREFIX, LIVE_SUBNET_PREFIX exported and `live prepare && live enroll` done
+                             C109_SEEDS (for example `1-7` or `3,5`; default all 20) and C109_LIVE (0 leaves the live part out)
+                             split the run over several clusters; seeds.json says what this one ran
 
 Raw data written to OUTDIR: timeline.jsonl, plan.json, round-NN.json (events, deliveries, plan of a seed), state-NN.json
 (the webhook's stored cursor, delivery counts and the newest event on each controller), live.json, rx.jsonl (every request
@@ -11,6 +13,7 @@ import json
 import os
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -25,6 +28,21 @@ WORK = Path(os.environ.get("LIVE_WORK", os.path.expanduser(f"~/nca123/live-{PREF
 CLIENT = f"{PREFIX}-client"
 CLIENT_IP = f"{SUBNET}.30"
 DB = "/var/lib/nca/state.db"
+
+
+def chosen(text):
+    if not text:
+        return list(P.SEEDS)
+    out = []
+    for part in text.split(","):
+        a, _, b = part.partition("-")
+        out += range(int(a), int(b or a) + 1)
+    assert out and set(out) <= set(P.SEEDS), text
+    return out
+
+
+SEEDS = chosen(os.environ.get("C109_SEEDS"))
+LIVE = os.environ.get("C109_LIVE", "1") != "0"
 OUT.mkdir(parents=True, exist_ok=True)
 TL = OUT / "timeline.jsonl"
 
@@ -70,6 +88,25 @@ def wait_quiet(tag):
         time.sleep(GATE_STEP_S)
 
 
+def leaders():
+    """The leader as each controller names it (`nca cluster status`); None when it names none or does not answer."""
+    res = {}
+    for m in P.CONTROLLERS:
+        try:
+            res[m] = json.loads(sh("docker", "exec", f"{PREFIX}-{m}", "nca", "--json", "cluster", "status", timeout=60)).get("leader_id")
+        except Exception:  # noqa: BLE001
+            res[m] = None
+    return res
+
+
+def sample_load():
+    with (OUT / "load.txt").open("a") as f:
+        while True:
+            f.write(f"{time.time_ns()} {open('/proc/loadavg').read().split()[0]}\n")
+            f.flush()
+            time.sleep(5)
+
+
 def client_env():
     env = dict(os.environ)
     env["NCA_API_KEY"] = (WORK / "api_key").read_text().strip()      # passed by name, never printed
@@ -108,7 +145,9 @@ def stored(hook):
 
 def main():
     log("start", uptime=uptime("start"), prefix=PREFIX)
-    (OUT / "plan.json").write_text(json.dumps([P.plan(s) for s in P.SEEDS], indent=1))
+    (OUT / "seeds.json").write_text(json.dumps({"seeds": SEEDS, "live": LIVE}))
+    (OUT / "plan.json").write_text(json.dumps([P.plan(s) for s in SEEDS], indent=1))
+    threading.Thread(target=sample_load, daemon=True).start()
     pki = WORK / "pki"
     pki.mkdir(parents=True, exist_ok=True)
     if not (pki / "ca.crt").exists():
@@ -135,23 +174,24 @@ openssl x509 -req -in srv.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out srv.
     log("receiver up", url=f"https://{CLIENT_IP}:9500")
     log("setup", **drive("setup"))
 
-    for seed in P.SEEDS:
+    for seed in SEEDS:
         wait_quiet(f"seed {seed}")
         t0 = time.time()
-        log("seed start", seed=seed, uptime=uptime(f"seed {seed} start"))
+        log("seed start", seed=seed, uptime=uptime(f"seed {seed} start"), leaders=leaders())
         r = drive("round", str(seed), f"/tmp/c109/round-{seed:02d}.json")
         sh("docker", "cp", f"{CLIENT}:/tmp/c109/round-{seed:02d}.json", str(OUT / f"round-{seed:02d}.json"))
         time.sleep(1)
         (OUT / f"state-{seed:02d}.json").write_text(json.dumps(stored(P.wid(seed)), sort_keys=True))
         drive("finish", str(seed))
-        log("seed done", seed=seed, seconds=round(time.time() - t0, 1), uptime=uptime(f"seed {seed} end"), **{k: v for k, v in r.items() if k not in ("step", "seed")})
+        log("seed done", seed=seed, seconds=round(time.time() - t0, 1), uptime=uptime(f"seed {seed} end"), leaders=leaders(), **{k: v for k, v in r.items() if k not in ("step", "seed")})
         sh("docker", "cp", f"{CLIENT}:/tmp/hooks/rx.jsonl", str(OUT / "rx.jsonl"))
 
-    wait_quiet("live")
-    log("live", uptime=uptime("live start"))
-    log("live done", **drive("live", "/tmp/c109/live.json"))
-    sh("docker", "cp", f"{CLIENT}:/tmp/c109/live.json", str(OUT / "live.json"))
-    sh("docker", "cp", f"{CLIENT}:/tmp/hooks/rx.jsonl", str(OUT / "rx.jsonl"))
+    if LIVE:
+        wait_quiet("live")
+        log("live", uptime=uptime("live start"), leaders=leaders())
+        log("live done", leaders=leaders(), **drive("live", "/tmp/c109/live.json"))
+        sh("docker", "cp", f"{CLIENT}:/tmp/c109/live.json", str(OUT / "live.json"))
+        sh("docker", "cp", f"{CLIENT}:/tmp/hooks/rx.jsonl", str(OUT / "rx.jsonl"))
     log("end", uptime=uptime("end"))
 
 

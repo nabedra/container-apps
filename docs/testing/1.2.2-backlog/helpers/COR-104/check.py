@@ -4,6 +4,9 @@
     LIVE_PREFIX=... LIVE_SUBNET_PREFIX=... python3 check.py [--seeds 20 | --seed-list 99] [--wave 10] [--out DIR]
 
 The expectations are in ``expectations.md`` and were committed before the first run; this file carries them out.
+A request answered ``503`` with no leader is sent again for up to 30 s (same ``Idempotency-Key``), and every such retry is
+counted, printed (``RETRY503``) and written to ``retries.jsonl``. The scheduled job's cron expression names one minute of
+one day, so it is due once in a run.
 Each seed runs one scripted scenario on its own ids: an app with one pod behind a route (real ingress on port 80 of the
 ingress machines), three manual job runs (one succeeds, one is retried once and fails, one is cancelled) and one scheduled
 job run; the app's readiness probe fails for 60 s; a second route is added by a deploy and dropped by the next; the app is
@@ -29,6 +32,7 @@ import sys
 import threading
 import time
 import urllib.parse
+import uuid
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -79,6 +83,10 @@ JOB_CMD = {
     "sched": "sleep 3; exit 0",
 }
 FAIL_SECONDS = 60
+NO_LEADER_SECONDS = 30
+RETRIES: list[dict] = []  # every request sent again after ``503`` with no leader
+TRANSPORT: list[dict] = []  # every request sent again after a connection or framing error
+SEED = threading.local()
 
 
 def load():
@@ -100,31 +108,65 @@ def expect(seed, name, cond, detail="", info=False):
 
 
 # ------------------------------------------------------------------------------------------------ API
-def call(machine, method, path, body=None, tries=4):
-    last = None
-    for _ in range(tries):
+def once(machine, method, path, body, key, stream=False):
+    """One request: (status, parsed body), or (status, event cursor header) for ``stream``."""
+    c = http.client.HTTPSConnection(live.ip_of(machine), live.ADMIN_PORT, context=CTX, timeout=30 if stream else 60)
+    try:
+        headers = {"Authorization": "Bearer " + KEY, "X-NCA-API-Version": "3", "Content-Type": "application/json"}
+        if method != "GET":
+            headers["Idempotency-Key"] = key
+        c.request(method, path, body=body, headers=headers)
+        r = c.getresponse()
+        if stream and r.status == 200:
+            return r.status, r.getheader("X-NCA-Event-Cursor")
+        data = r.read()
+        return r.status, (json.loads(data) if data else None)
+    finally:
+        c.close()
+
+
+def no_leader(status, js):
+    return status == 503 and "no leader" in str(((js or {}).get("error") or {}).get("message", ""))
+
+
+def call(machine, method, path, body=None, tries=4, stream=False):
+    """A request. Answered ``503`` with no leader, it is sent again for up to ``NO_LEADER_SECONDS``. Every send of
+    one logical request carries the same ``Idempotency-Key``, so a write that did commit is answered again rather
+    than made twice by the check itself."""
+    payload = None if body is None else json.dumps(body)
+    key = "c104-" + uuid.uuid4().hex
+    errors, first503, again = 0, None, 0
+    while True:
         try:
-            c = http.client.HTTPSConnection(live.ip_of(machine), live.ADMIN_PORT, context=CTX, timeout=60)
-            headers = {"Authorization": "Bearer " + KEY, "X-NCA-API-Version": "3", "Content-Type": "application/json"}
-            c.request(method, path, body=None if body is None else json.dumps(body), headers=headers)
-            r = c.getresponse()
-            data = r.read()
-            c.close()
-            return r.status, (json.loads(data) if data else None)
+            st, js = once(machine, method, path, payload, key, stream)
         except (OSError, http.client.HTTPException, ValueError) as e:
-            last = e
+            errors += 1
+            if errors >= tries:
+                raise
+            with LOCK:
+                TRANSPORT.append(dict(seed=getattr(SEED, "n", 0), method=method, path=path, machine=machine, error=repr(e)))
             time.sleep(0.5)
-    raise last
+            continue
+        if no_leader(st, js):
+            now = time.monotonic()
+            first503 = now if first503 is None else first503
+            if now - first503 < NO_LEADER_SECONDS:
+                again += 1
+                rec = dict(seed=getattr(SEED, "n", 0), method=method, path=path.split("?")[0], machine=machine, retry=again,
+                           after_s=round(now - first503, 1), message=js["error"].get("message"), at=round(time.time(), 1))
+                with LOCK:
+                    RETRIES.append(rec)
+                say("RETRY503", **rec)
+                time.sleep(1)
+                continue
+        return st, js
 
 
 def head(machine="m1"):
-    c = http.client.HTTPSConnection(live.ip_of(machine), live.ADMIN_PORT, context=CTX, timeout=30)
-    try:
-        c.request("GET", "/v3/events?follow=true", headers={"Authorization": "Bearer " + KEY, "X-NCA-API-Version": "3"})
-        r = c.getresponse()
-        return int(r.getheader("X-NCA-Event-Cursor"))
-    finally:
-        c.close()
+    st, cursor = call(machine, "GET", "/v3/events?follow=true", stream=True)
+    if st != 200:
+        raise RuntimeError(f"event cursor: {st}")
+    return int(cursor)
 
 
 def read_events(machine, cursor):
@@ -174,13 +216,20 @@ def web_spec(web, domains):
         "stop_timeout": "2s", "routes": [{"domain": d, "path": "/", "https": False} for d in domains]}}
 
 
-def job_spec(jid, kind):
+def once_schedule():
+    """A cron expression for one minute of one day (UTC), 60 to 120 s from now: due once, then a year later."""
+    due = (int(time.time()) // 60 + 2) * 60
+    t = time.gmtime(due)
+    return f"{t.tm_min} {t.tm_hour} {t.tm_mday} {t.tm_mon} *", due * 1000
+
+
+def job_spec(jid, kind, schedule=None):
     s = {"id": jid, "image": IMAGE, "command": ["sh", "-c", JOB_CMD[kind]], "reserved_cpu": 0.05,
          "reserved_memory": "32Mi", "stop_timeout": "2s"}
     if kind == "retry":
         s["retries"] = 1
     if kind == "sched":
-        s["schedule"] = "* * * * *"
+        s["schedule"] = schedule
     return {"kind": "job", "spec": s}
 
 
@@ -192,6 +241,7 @@ def ids_of(n):
 
 def run_seed(n, c0):
     rng = random.Random(n)
+    SEED.n = n
     web, jobs, da, db = ids_of(n)
     ctl = lambda: rng.choice(CONTROLLERS)  # noqa: E731
     ing = rng.choice(INGRESS)
@@ -225,32 +275,13 @@ def run_seed(n, c0):
             out.append(e)
         return out
 
-    stop_sched = threading.Event()
-
-    def sched_watcher():
-        try:
-            deadline = time.monotonic() + 200
-            while time.monotonic() < deadline and not stop_sched.is_set():
-                st, js = call(rng_ctl_sched, "GET", f"/v3/runs?job_id={jobs['sched']}")
-                done = [r for r in js["items"] if r["state"] in ("succeeded", "failed", "cancelled", "skipped")]
-                if done:
-                    st2, _ = call(rng_ctl_sched, "POST", f"/v3/jobs/{jobs['sched']}:pause", {})
-                    mark("sched_paused")
-                    raw["sched_pause_status"] = st2
-                    return
-                time.sleep(1)
-            raw["sched_pause_status"] = "timeout"
-        except Exception as e:  # noqa: BLE001
-            raw["sched_pause_status"] = repr(e)
-
-    rng_ctl_sched = rng.choice(CONTROLLERS)
     try:
         # 1. jobs and the app with route a
-        st, js = api("POST", "/v3/deploy", {"resources": [job_spec(jobs[k], k) for k in JOBS]})
+        schedule, raw["sched_due_ms"] = once_schedule()
+        raw["schedule"] = schedule
+        st, js = api("POST", "/v3/deploy", {"resources": [job_spec(jobs[k], k, schedule) for k in JOBS]})
         assert st == 200, ("jobs deploy", st, js)
         mark("jobs_deployed")
-        watcher = threading.Thread(target=sched_watcher, daemon=True)
-        watcher.start()
         st, js = api("POST", "/v3/deploy", {"resources": [web_spec(web, [da])]})
         assert st == 200, ("web deploy", st, js)
         mark("web_deployed")
@@ -334,7 +365,11 @@ def run_seed(n, c0):
         mark("removed")
         time.sleep(8)
         # 8. the jobs: one run each, then removal
-        watcher.join(timeout=120)
+        wait_for("the scheduled run finished", lambda: any(
+            r["state"] in ("succeeded", "failed", "cancelled", "skipped")
+            for r in call(ctl(), "GET", f"/v3/runs?job_id={jobs['sched']}")[1]["items"]), 200)
+        mark("sched_done")
+        time.sleep(2)
         for k in JOBS:
             st, js = call(ctl(), "GET", f"/v3/runs?job_id={jobs[k]}")
             raw.setdefault("api_runs", {})[k] = js["items"]
@@ -344,7 +379,6 @@ def run_seed(n, c0):
         raw["error"] = f"{type(e).__name__}: {e}"
         say("SEED-ERROR", seed=n, error=raw["error"])
     finally:
-        stop_sched.set()
         for k in JOBS:
             for _ in range(20):
                 try:
@@ -515,10 +549,12 @@ def evaluate(raw, events):
         lst = api_runs.get(k, [])
         if len(lst) != 1 or lst[0]["state"] != state or lst[0].get("exit_code") != code or len(lst[0].get("attempts", [])) != attempts:
             api_ok = False
-    expect(n, "API: each job has exactly 1 run with the expected state, attempts and exit code (sched paused, one run)", api_ok and
-           raw.get("sched_pause_status") == 200 and (raw.get("sched_job") or {}).get("paused") is True,
+    sched = api_runs.get("sched", [])
+    by_schedule = len(sched) == 1 and sched[0].get("trigger") == "schedule" and sched[0].get("scheduled_at") == raw.get("sched_due_ms")
+    expect(n, "API: each job has exactly 1 run with the expected state, attempts and exit code (sched: started by its schedule at the one due minute)",
+           api_ok and by_schedule,
            str({k: [(r["state"], len(r.get("attempts", [])), r.get("exit_code")) for r in v] for k, v in api_runs.items()}) +
-           f" pause={raw.get('sched_pause_status')} job={raw.get('sched_job')}")
+           f" sched={[(r.get('trigger'), r.get('scheduled_at')) for r in sched]} due={raw.get('sched_due_ms')} job={raw.get('sched_job')}")
 
 
 # ------------------------------------------------------------------------------------------------ main
@@ -565,7 +601,16 @@ def main():
     summary = dict(seeds=seeds, leader_at_start=f"m{leader0}", leader_at_end=f"m{leader1}", events_in_window=len(ref), route_run_events=run_scope,
                    type_counts=dict(sorted(types.items())), load_end=load(), seconds=round(time.time() - started),
                    missing_by_seed={s: r.get("missing_total") for s, r in sorted(raws.items())},
-                   extra_by_seed={s: r.get("extra_total") for s, r in sorted(raws.items())})
+                   extra_by_seed={s: r.get("extra_total") for s, r in sorted(raws.items())},
+                   retries_503_no_leader=len(RETRIES), requests_retried_503=len({(r["seed"], r["method"], r["path"]) for r in RETRIES}),
+                   transport_retries=len(TRANSPORT),
+                   answers_5xx={str(c): v for c, v in sorted(collections.Counter(
+                       st for r in raws.values() for *_, st in r["calls"] if st >= 500).items())})
+    with open(OUT / "retries.jsonl", "w") as f:
+        for r in RETRIES:
+            f.write(json.dumps(dict(kind="503", **r), sort_keys=True) + "\n")
+        for r in TRANSPORT:
+            f.write(json.dumps(dict(kind="transport", **r), sort_keys=True) + "\n")
     with gzip.open(OUT / "seeds.jsonl.gz", "wt") as f:
         for s, r in sorted(raws.items()):
             f.write(json.dumps(r, sort_keys=True, default=str) + "\n")

@@ -35,7 +35,8 @@ def judge(row):
     bad = []
     if row["listed"] != n:
         bad.append("pods-listed")
-    ends = oracle.legal(ms, room, zone, n, q)
+    largest = tuple(max(row["alloc"][m][i] for m in ms) for i in (0, 1))
+    ends = oracle.legal(ms, room, zone, n, q, largest=largest)
     if tuple(counts) not in ends:
         bad.append("oracle")
     # Sentence 7 and SPEC: nothing stays pending while a machine fits.
@@ -48,8 +49,10 @@ def judge(row):
             zcount[zone[m]] += by[m]
     facts = {"placed": placed, "pending": pending, "counts": by,
              # a sentence "decided" the step when the oracle without it allows other counts
-             "pack_decided": oracle.legal(ms, room, zone, n, q, pack=False) != ends,
-             "zone_decided": bool(zcount) and oracle.legal(ms, room, zone, n, q, by_zone=False) != ends}
+             "pack_decided": oracle.legal(ms, room, zone, n, q, pack=False, largest=largest) != ends,
+             "zone_decided": bool(zcount) and oracle.legal(ms, room, zone, n, q, by_zone=False, largest=largest) != ends,
+             # the record alone allows other counts: one machine had less CPU left and another less memory
+             "two_dimensions_decided": oracle.legal(ms, room, zone, n, q) != ends}
     if case.startswith("L") or case in ("N", "MIX"):
         facts["had_room"] = all(oracle.capacity(room[m], q) >= math.ceil(n / len(ms)) for m in ms)
     if case == "N" and facts["had_room"]:
@@ -79,6 +82,33 @@ def judge(row):
         facts["narrow"] = {"a": a, "b": b, "room_a": room[a], "room_b": room[b], "got": [m for m in ms if by[m]]}
         if by[a] != 1:
             bad.append("narrow-margin-not-on-the-fuller")
+    if case in ("SZ", "SZN"):
+        w, o = row["w"], row["o"]
+        alloc = row["alloc"]
+        used = lambda m, i: 1 - room[m][i] / alloc[m][i]
+        built = (all(room[w][i] < room[m][i] for m in ms if m != w for i in (0, 1))
+                 and all(used(w, i) < used(o, i) and alloc[w][i] < alloc[o][i] for i in (0, 1)))
+        if not built:
+            bad.append("case-not-as-built")
+        if by[w] != 1:
+            bad.append("not-on-the-one-with-less-left")
+        # What the share of each machine in use, after placing, would have chosen.
+        most = max(ms, key=lambda m: sum((alloc[m][i] - room[m][i] + q[i]) / alloc[m][i] for i in (0, 1)))
+        facts["on_w"] = by[w] == 1
+        facts["share_in_use_would_choose_another"] = most != w
+        facts["sized"] = {"w": w, "o": o, "alloc_w": alloc[w], "alloc_o": alloc[o], "room_w": room[w],
+                          "room_o": room[o], "used_share_w": [round(used(w, i), 3) for i in (0, 1)],
+                          "used_share_o": [round(used(o, i), 3) for i in (0, 1)]}
+    if case == "XC":
+        x, y = row["x"], row["y"]
+        if not (room[x][0] < room[y][0] and room[y][1] < room[x][1]
+                and all(room[w][i] < room[m][i] for w in (x, y) for m in ms if m not in (x, y) for i in (0, 1))):
+            bad.append("case-not-as-built")
+        want = min((x, y), key=lambda m: oracle.share(room[m], largest))
+        if by[want] != 1:
+            bad.append("not-on-the-smaller-shares-of-the-largest")
+        facts["won_by_less_cpu"] = by[x] == 1
+        facts["won_by_less_memory"] = by[y] == 1
     if case in ("PK", "NARROW"):
         fullest = min(ms, key=lambda m: room[m])
         emptiest = max(ms, key=lambda m: room[m])
@@ -106,7 +136,7 @@ def main():
         phase, leg, case = r["phase"], r["leg"], r["case"]
         if phase in ZONES and r["zone"] != {m: ZONES[phase][m] for m in r["room"]}:
             zones_wrong.append((phase, r["seed"]))
-        if phase in ("n3", "n7", "live") and any(r["zone"].values()):
+        if phase in ("n3", "n7", "live", "sz") and any(r["zone"].values()):
             zones_wrong.append((phase, r["seed"]))
         t = totals[(phase, leg)]
         t["steps"] += 1
@@ -117,34 +147,40 @@ def main():
         t["violating_steps"] += 1 if bad else 0
         t["pack_decided_steps"] += facts["pack_decided"]
         t["zone_decided_steps"] += facts["zone_decided"]
+        t["two_dimensions_decided_steps"] += facts["two_dimensions_decided"]
         c = cases[(phase, case)]
         c["steps"] += 1
         c["violating"] += 1 if bad else 0
         c["pack_decided"] += facts["pack_decided"]
         c["zone_decided"] += facts["zone_decided"]
+        c["two_dimensions_decided"] += facts["two_dimensions_decided"]
         for b in bad:
             c["bad:" + b] += 1
         if "had_room" in facts and facts["had_room"]:
             c["had_room"] += 1
             if "spread" in facts:
                 c["had_room_max_spread"] = max(c["had_room_max_spread"], facts["spread"])
-        for k in ("chosen_is_fullest", "chosen_is_emptiest"):
+        for k in ("chosen_is_fullest", "chosen_is_emptiest", "on_w", "share_in_use_would_choose_another",
+                  "won_by_less_cpu", "won_by_less_memory"):
             if k in facts:
                 c[k] += facts[k]
         if bad:
             violations.append({"phase": phase, "seed": r["seed"], "leg": leg, "case": case, "app": r["app"],
                                "n": r["n"], "q": r["q"], "room": r["room"], "zone": r["zone"],
                                "counts": facts["counts"], "pending": facts["pending"], "bad": bad})
+        if "sized" in facts:
+            tables["sizes"].append(f"{phase} seed={r['seed']} run={leg} {case} {r['app']} " + json.dumps(facts["sized"])
+                                   + f" got={[m for m, n in facts['counts'].items() if n]}")
         units = " ".join(f"{m}:{r['room'][m][0] // 5}{'/' + r['zone'][m] if r['zone'][m] else ''}={facts['counts'][m]}"
                          for m in sorted(r["room"]))
-        tables["zones" if phase in ZONES else "no-zones"].append(
+        tables["zones" if phase in ZONES else "sizes" if phase == "sz" else "no-zones"].append(
             f"{phase} seed={r['seed']} run={leg} {case} {r['app']} pods={r['n']} size={r['q'][0] // 5} | {units}"
             + (f" | VIOLATES {','.join(bad)}" if bad else ""))
 
     # Sentences 10 and 11: the same seed again, and with labels.
     keyed = defaultdict(dict)
     for r in steps:
-        if r["phase"] in ZONES:
+        if r["phase"] in ZONES or r["phase"] == "sz":
             keyed[(r["phase"], r["seed"], r["case"], r["app"])][r["leg"]] = r
     same = defaultdict(Counter)
     differ = []
