@@ -1,0 +1,21 @@
+{
+ "failed": [
+  "every container created: its image reference carries the digest pinned for its nca.generation",
+  "every container created: docker inspect's image is the image of that pinned digest",
+  "current (view): every create was asked for while the machine's view listed that allocation as active",
+  "view re-read before a start attempt: every start was asked for while its allocation was listed active",
+  "pulled by digest: every pull of a run's repository asked for a pinned digest, never a tag",
+  "first start attempts fail twice: every allocation that started had failed exactly 2 attempts before",
+  "the tag moves between attempts: each started allocation saw a move after attempt 1 and after attempt 2",
+  "end: 6 running containers of the last generation on its pinned digest, and no other",
+  "docker inspect listings: every digest matches the nca.generation"
+ ],
+ "seeds": 10,
+ "creates": 221,
+ "containers": 210,
+ "starts": 396,
+ "pulls": 0,
+ "moves": 399,
+ "allocations": 210,
+ "raced": 24
+}
