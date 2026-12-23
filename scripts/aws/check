@@ -1,0 +1,469 @@
+#!/usr/bin/env python3
+"""Run records' live checks on AWS: one test machine for each record, all at the same time.
+
+  scripts/aws/check run COR-305 REC-002            check these records and wait for all of them
+  scripts/aws/check run COR-072 --ref my-branch    the product and the check of a pushed branch
+  scripts/aws/check run COR-072 --command '...'    another command than the record's own
+  scripts/aws/check list                           what runs now, and what the month has cost
+  scripts/aws/check clean                          remove machines and volumes past their time (`run` does it too)
+
+A record says what it needs in `helpers/<ID>/aws.sh`, the script that runs its check. All of it is optional:
+
+  # minutes: 90              how long the machine may live (default 60)
+  # timed: yes               an 8-CPU machine nobody can take back, the reference for bounds in time
+  # machines: 3              a real cluster: `ssh m1` to `ssh m3`, addresses in $NCA_MACHINES; runs on m1
+  # build: control a/b.patch the product with this patch, as $NCA_BIN_control
+
+It runs from the root of the commit with $NCA_BIN (the product) and $RECORD_OUT (where results go). A record
+without an aws.sh runs the command of its evidence note, as record.yml does. A commit is built once, on
+GitHub. Every machine ends itself, whatever happens to this program. The month's limit is in the stack
+(setup.yaml), and nothing starts that could pass it.
+
+Needs `aws` with a profile named nca-test, `gh`, and git. Python standard library only.
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import calendar
+import datetime as dt
+import hashlib
+import io
+import json
+import os
+import re
+import shlex
+import signal
+import subprocess
+import sys
+import tarfile
+import tempfile
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+STACK = "nca-test"
+REPOSITORY = "nabedra/container-apps"
+IMAGE = "/aws/service/canonical/ubuntu/server/26.04/stable/current/amd64/hvm/ebs-gp3/ami-id"
+DISK_GB = 60
+# On-demand dollars an hour, us-east-1, read from AWS on 2026-12-23. Four CPUs and 16 GB as a GitHub runner has.
+USUAL = {"m7i.xlarge": 0.2016, "m7a.xlarge": 0.23184, "m6i.xlarge": 0.192, "m6a.xlarge": 0.1728}
+TIMED = {"m7i.2xlarge": 0.4032}
+EXTRAS = 0.005 + DISK_GB * 0.08 / 730  # the address and the disk
+RECORD = re.compile(r"^[A-Z][A-Z0-9]*-[0-9]+$")
+
+
+class Stop(Exception):
+    """Something the caller has to change. Printed without a traceback."""
+
+
+def call(*args: str, stdin: bytes | None = None, check: bool = True) -> str:
+    done = subprocess.run(args, input=stdin, capture_output=True)
+    if check and done.returncode:
+        raise Stop(f"{' '.join(args[:4])}: {done.stderr.decode(errors='replace').strip()}")
+    return done.stdout.decode(errors="replace")
+
+
+def aws(*args: str, stdin: bytes | None = None, check: bool = True):
+    text = call("aws", *args, "--output", "json", stdin=stdin, check=check)
+    return json.loads(text) if text.strip().startswith(("{", "[")) else text
+
+
+def git(*args: str) -> str:
+    return call("git", "-C", str(ROOT), *args).strip()
+
+
+def now() -> float:
+    return time.time()
+
+
+def say(text: str) -> None:
+    print(f"{dt.datetime.now():%H:%M:%S} {text}", flush=True)
+
+
+# The stack, and what the month has cost.
+
+
+class Account:
+    def __init__(self) -> None:
+        stack = aws("cloudformation", "describe-stacks", "--stack-name", STACK)["Stacks"][0]
+        out = {o["OutputKey"]: o["OutputValue"] for o in stack["Outputs"]}
+        self.bucket, self.group, self.profile = out["Bucket"], out["SecurityGroup"], out["Profile"]
+        self.subnets, self.limit = out["Subnets"].split(","), float(out["MonthlyLimitUsd"])
+
+    def keys(self, prefix: str) -> set[str]:
+        found = aws("s3api", "list-objects-v2", "--bucket", self.bucket, "--prefix", prefix, "--query", "Contents[].Key")
+        return set(found) if isinstance(found, list) else set()
+
+    def put(self, key: str, data: bytes = b"") -> None:
+        call("aws", "s3", "cp", "--quiet", "-", f"s3://{self.bucket}/{key}", stdin=data)
+
+    def spent(self) -> float:
+        """Dollars this month. A machine whose end nobody noted counts with all the time it was given."""
+        starts, ends = {}, {}
+        for key in self.keys(f"ledger/{dt.datetime.now(dt.timezone.utc):%Y-%m}/"):
+            name, _, event = key.rpartition("/")
+            kind, *numbers = event.split("_")
+            if kind == "start":
+                starts[name] = [float(n) for n in numbers]
+            else:
+                ends[name] = float(numbers[0])
+        return sum(rate * min(max(ends.get(name, at + 60 * minutes) - at, 60), 60 * minutes) / 3600
+                   for name, (at, rate, minutes) in starts.items())
+
+    def note_start(self, name: str, rate: float, minutes: int) -> str:
+        entry = f"ledger/{dt.datetime.now(dt.timezone.utc):%Y-%m}/{name}"
+        self.put(f"{entry}/start_{now():.0f}_{rate:.4f}_{minutes}")
+        return entry
+
+    def machines(self, *filters: str) -> list[dict]:
+        """Test machines that are not gone, newest state."""
+        found = aws("ec2", "describe-instances", "--filters", "Name=tag:nca-test,Values=1", *filters, "--query",
+                    "Reservations[].Instances[].{id:InstanceId,state:State.Name,type:InstanceType,at:LaunchTime,"
+                    "spot:InstanceLifecycle,tags:Tags}")
+        for machine in found:
+            machine["tags"] = {t["Key"]: t["Value"] for t in machine["tags"] or []}
+            machine["at"] = dt.datetime.fromisoformat(machine["at"].replace("Z", "+00:00")).timestamp()
+        return found
+
+    def end(self, ids: list[str]) -> None:
+        if ids:
+            aws("ec2", "terminate-instances", "--instance-ids", *ids)
+
+    def sweep(self) -> int:
+        """End the machines that outlived their time, which their own timer should have done, and old volumes."""
+        late = [m["id"] for m in self.machines("Name=instance-state-name,Values=pending,running,stopping,stopped")
+                if now() > m["at"] + 60 * (int(m["tags"].get("minutes", 60)) + 10)]
+        self.end(late)
+        volumes = aws("ec2", "describe-volumes", "--filters", "Name=tag:nca-test,Values=1", "Name=status,Values=available",
+                      "--query", "Volumes[].{id:VolumeId,at:CreateTime}")
+        old = [v["id"] for v in volumes if now() - dt.datetime.fromisoformat(v["at"].replace("Z", "+00:00")).timestamp() > 4 * 3600]
+        for volume in old:
+            aws("ec2", "delete-volume", "--volume-id", volume)
+        return len(late) + len(old)
+
+
+# What a record needs.
+
+
+class Job:
+    def __init__(self, record: str, commit: str, command: str, minutes: int | None) -> None:
+        self.record, self.commit, self.command = record, commit, command
+        self.minutes, self.timed, self.count, self.patches = 60, False, 1, {}
+        paths = git("ls-tree", "-r", "--name-only", commit, "docs/testing").splitlines()
+        mine = sorted((p for p in paths if p.endswith(f"/helpers/{record}/aws.sh")), key=version)
+        self.script = "" if command or not mine else mine[-1]
+        if self.script:
+            for name, value in re.findall(r"^# (minutes|timed|machines|build): *(.+?) *$", git("show", f"{commit}:{self.script}"), re.M):
+                if name == "minutes":
+                    self.minutes = int(value)
+                elif name == "timed":
+                    self.timed = value == "yes"
+                elif name == "machines":
+                    self.count = int(value)
+                else:
+                    build, patch = value.split()
+                    if not re.fullmatch(r"[a-z0-9_]+", build) or build == "product":
+                        raise Stop(f"{self.script}: a build needs a name of its own in small letters, not {build!r}")
+                    if patch not in paths:
+                        raise Stop(f"{self.script}: {patch} is not in {commit[:8]}")
+                    self.patches[build] = patch
+        self.minutes = minutes or self.minutes
+        self.binaries: dict[str, str] = {}
+        self.entry = self.state = self.why = ""
+        self.ids: list[str] = []
+        self.began = self.ended = self.rate = 0.0
+        self.spot = not self.timed
+
+    def cost(self, end: float | None = None) -> float:
+        hours = ((end or self.ended) - self.began) / 3600 if self.began else self.minutes / 60
+        return self.rate * hours
+
+
+def version(path: str) -> list[int]:
+    """Orders docs/testing/1.2.10/... after docs/testing/1.2.9/..."""
+    return [int(n) for n in re.findall(r"\d+", path.split("/")[2])] or [0]
+
+
+# Building once for each commit and patch.
+
+
+def binary_key(commit: str, patch: str) -> str:
+    """The same daemon, toolchain and patch give the same binary, whatever else a commit changes."""
+    parts = [git("rev-parse", f"{commit}:daemon")[:16], git("rev-parse", f"{commit}:rust-toolchain.toml")[:8]]
+    return "-".join(parts + [hashlib.sha256(git("show", f"{commit}:{patch}").encode()).hexdigest()[:12] if patch else "plain"])
+
+
+def build(account: Account, commit: str, patch: str, workflow_ref: str) -> str:
+    """Give the binary's place in the bucket. GitHub builds it when it is not there."""
+    key = binary_key(commit, patch)
+    place = f"bin/{key}/nca"
+    if place in account.keys(f"bin/{key}/"):
+        return place
+    mark = f"{key[:16]}-{os.getpid()}-{now():.0f}"
+    say(f"building {commit[:8]}{' with ' + patch if patch else ''} on GitHub")
+    call("gh", "workflow", "run", "record.yml", "-R", REPOSITORY, "--ref", workflow_ref, "-f", "record=BUILD-1",
+         "-f", f"ref={commit}", "-f", f"patch={patch}", "-f", f"build_only={mark}")
+    run = None
+    for _ in range(120):
+        time.sleep(15)
+        if not run:
+            listed = json.loads(call("gh", "run", "list", "-R", REPOSITORY, "--workflow", "record.yml", "-L", "100",
+                                     "--json", "databaseId,displayTitle"))
+            run = next((str(r["databaseId"]) for r in listed if mark in r["displayTitle"]), None)
+            continue
+        state = json.loads(call("gh", "run", "view", run, "-R", REPOSITORY, "--json", "status,conclusion,url"))
+        if state["status"] == "completed":
+            break
+    else:
+        raise Stop(f"no build of {commit[:8]} within 30 minutes")
+    if state["conclusion"] != "success":
+        raise Stop(f"the build of {commit[:8]}{' with ' + patch if patch else ''} failed: {state['url']}")
+    with tempfile.TemporaryDirectory() as folder:
+        call("gh", "run", "download", run, "-R", REPOSITORY, "-n", "nca", "-D", folder)
+        call("aws", "s3", "cp", "--quiet", f"{folder}/nca", f"s3://{account.bucket}/{place}")
+    return place
+
+
+# Starting machines.
+
+
+def spot_prices() -> dict[str, float]:
+    found = aws("ec2", "describe-spot-price-history", "--instance-types", *USUAL, "--product-descriptions", "Linux/UNIX",
+                "--start-time", f"{dt.datetime.now(dt.timezone.utc):%Y-%m-%dT%H:%M:%SZ}",
+                "--query", "SpotPriceHistory[].[InstanceType,SpotPrice]")
+    prices: dict[str, float] = {}
+    for kind, price in found:
+        prices[kind] = max(prices.get(kind, 0), float(price))
+    return prices
+
+
+def harness() -> bytes:
+    out = io.BytesIO()
+    with tarfile.open(fileobj=out, mode="w:gz") as tar:
+        for path in sorted((ROOT / "scripts" / "run").glob("*")) + [ROOT / "scripts" / "aws" / "box.sh"]:
+            tar.add(path, arcname=str(path.relative_to(ROOT)))
+    return out.getvalue()
+
+
+def boot(account: Account, run: str, job: Job, ssh: tuple[str, str], machines: str, role: str) -> str:
+    where = f"s3://{account.bucket}/runs/{run}"
+    at = f"{where}/{job.record}" + ("/peer" if role == "peer" else "")
+    given = {"AT": at, "RECORD": job.record, "REF": job.commit, "CHECK": job.script, "RECORD_COMMAND": job.command,
+             "BINARIES": " ".join(f"{name}=s3://{account.bucket}/{place}" for name, place in job.binaries.items()),
+             "MACHINES": machines, "ROLE": role}
+    lines = ["#!/bin/bash", f"shutdown -h +{job.minutes}", "exec >/var/log/nca-check.log 2>&1", "export HOME=/root"]
+    lines += [f"export {name}={shlex.quote(value)}" for name, value in given.items()]
+    if ssh[0]:
+        lines += ["install -d -m 700 -o ubuntu -g ubuntu /home/ubuntu/.ssh",
+                  f"echo {shlex.quote(ssh[1])} >>/home/ubuntu/.ssh/authorized_keys"]
+        if role == "main":
+            lines += [f"echo {base64.b64encode(ssh[0].encode()).decode()} | base64 -d >/home/ubuntu/.ssh/id_ed25519",
+                      "chown ubuntu:ubuntu /home/ubuntu/.ssh/*", "chmod 600 /home/ubuntu/.ssh/*"]
+    lines += ["retry() { for _ in 1 2 3 4 5; do \"$@\" && return; sleep 5; done; return 1; }",
+              "retry apt-get update -q", "retry apt-get install -y -q unzip jq",
+              "retry curl -fsSLo /tmp/cli.zip https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip",
+              "unzip -q /tmp/cli.zip -d /tmp && /tmp/aws/install >/dev/null",
+              f"mkdir -p /opt/nca && aws s3 cp --quiet {where}/harness.tgz - | tar xz -C /opt/nca",
+              "bash /opt/nca/scripts/aws/box.sh", f"aws s3 cp --quiet /var/log/nca-check.log {at}/machine.log"]
+    return "\n".join(lines + ([] if role == "peer" else ["shutdown -h now"])) + "\n"
+
+
+def launch(account: Account, run: str, job: Job, image: str, spot: dict[str, float]) -> None:
+    """Start the machines of one record: spot where it may be interrupted, else on demand."""
+    kinds = [(kind, spot[kind], True) for kind in USUAL if kind in spot] if job.spot else []
+    kinds += [(kind, price, False) for kind, price in (TIMED if job.timed else USUAL).items()]
+    ssh = ("", "")
+    if job.count > 1:
+        with tempfile.TemporaryDirectory() as folder:
+            call("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", run, "-f", f"{folder}/key")
+            ssh = (Path(folder, "key").read_text(), Path(folder, "key.pub").read_text().strip())
+
+    def start(count: int, role: str, machines: str, choice, subnet: str) -> list[dict]:
+        kind, _, cheap = choice
+        tags = [{"Key": k, "Value": v} for k, v in {"nca-test": "1", "Name": f"nca-test {job.record}", "run": run,
+                                                    "record": job.record, "minutes": str(job.minutes), "role": role}.items()]
+        request = {
+            "ImageId": image, "InstanceType": kind, "MinCount": count, "MaxCount": count,
+            "SubnetId": subnet, "SecurityGroupIds": [account.group],
+            "IamInstanceProfile": {"Name": account.profile}, "InstanceInitiatedShutdownBehavior": "terminate",
+            "MetadataOptions": {"HttpTokens": "required", "HttpPutResponseHopLimit": 1},
+            "BlockDeviceMappings": [{"DeviceName": "/dev/sda1", "Ebs": {"VolumeSize": DISK_GB, "VolumeType": "gp3", "DeleteOnTermination": True}}],
+            "TagSpecifications": [{"ResourceType": r, "Tags": tags} for r in ("instance", "volume")],
+            "UserData": boot(account, run, job, ssh, machines, role),
+        }
+        if cheap:
+            request["InstanceMarketOptions"] = {"MarketType": "spot", "SpotOptions": {"SpotInstanceType": "one-time"}}
+        with tempfile.NamedTemporaryFile("w", suffix=".json") as file:  # holds the run's SSH key: mode 0600, deleted here
+            json.dump(request, file)
+            file.flush()
+            return aws("ec2", "run-instances", "--cli-input-json", f"file://{file.name}")["Instances"]
+
+    problem = ""
+    for choice in kinds:
+        for subnet in account.subnets:
+            started: list[str] = []
+            try:
+                peers = start(job.count - 1, "peer", "", choice, subnet) if job.count > 1 else []
+                started = [p["InstanceId"] for p in peers]
+                # box.sh puts m1's own address in place of 127.0.0.1; the others are known now.
+                others = " ".join(["127.0.0.1"] + [p["PrivateIpAddress"] for p in peers]) if peers else ""
+                started += [m["InstanceId"] for m in start(1, "main", others, choice, subnet)]
+            except Stop as error:
+                account.end(started)
+                problem = str(error)
+                if re.search("Insufficient|Unsupported|SpotMaxPrice|MaxSpotInstanceCount|VcpuLimit", problem):
+                    continue
+                raise
+            job.ids, job.began, job.spot = started, now(), choice[2]
+            job.rate = (choice[1] + EXTRAS) * job.count
+            job.entry = account.note_start(f"{run}.{job.record}.{'spot' if job.spot else 'demand'}", job.rate, job.minutes)
+            say(f"{job.record}: {job.count} x {choice[0]}{' spot' if job.spot else ''}, ${job.rate:.2f} an hour, {job.minutes} minutes at most")
+            return
+    raise Stop(f"{job.record}: AWS had no machine: {problem}")
+
+
+# The commands.
+
+
+def run(args) -> int:
+    for record in args.records:
+        if not RECORD.match(record):
+            raise Stop(f"a record looks like COR-072, not {record!r}")
+    if args.command and len(args.records) > 1:
+        raise Stop("--command is for one record")
+    git("fetch", "-q", "origin")
+    pushed = call("git", "-C", str(ROOT), "rev-parse", "-q", "--verify", f"origin/{args.ref}^{{commit}}", check=False).strip()
+    commit = pushed or git("rev-parse", f"{args.ref}^{{commit}}")
+    if args.here and git("rev-parse", "HEAD") != commit:
+        raise Stop(f"your branch is not what GitHub has ({commit[:8]}): push it, the machines fetch it from there")
+    if not git("branch", "-r", "--contains", commit):
+        raise Stop(f"{commit[:8]} is not on GitHub: push it, the machines fetch it from there")
+    jobs = [Job(record, commit, args.command, args.minutes) for record in dict.fromkeys(args.records)]
+
+    account = Account()
+    account.sweep()
+    spot = spot_prices() if any(job.spot for job in jobs) else {}
+    for job in jobs:  # the worst case: every spot machine is lost and runs again on demand
+        job.rate = (max(TIMED.values()) if job.timed else max(USUAL.values()) + max(spot.values(), default=0)) * job.count + EXTRAS * job.count
+    spent, worst = account.spent(), sum(job.cost() for job in jobs)
+    if spent + worst > account.limit:
+        raise Stop(f"this run could cost ${worst:.2f} and the month is at ${spent:.2f} of ${account.limit:.0f}: nothing started")
+    say(f"{len(jobs)} records on {commit[:8]}; the month is at ${spent:.2f} of ${account.limit:.0f}, this run adds ${worst:.2f} at most")
+
+    wanted = sorted({(commit, patch) for job in jobs for patch in ["", *job.patches.values()]})
+    with ThreadPoolExecutor(8) as pool:
+        places = dict(zip(wanted, pool.map(lambda w: build(account, *w, args.workflow_ref), wanted)))
+    for job in jobs:
+        job.binaries = {"product": places[commit, ""]} | {name: places[commit, patch] for name, patch in job.patches.items()}
+
+    name = f"{dt.datetime.now(dt.timezone.utc):%m%d-%H%M%S}-{os.getpid()}"
+    out = Path(args.out or Path(tempfile.gettempdir()) / "nca-checks" / name).resolve()
+    account.put(f"runs/{name}/harness.tgz", harness())
+    image = aws("ssm", "get-parameters", "--names", IMAGE)["Parameters"][0]["Value"]
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    try:
+        for job in jobs:
+            try:
+                launch(account, name, job, image, spot)
+            except Stop as error:
+                job.state, job.why = "machine", str(error)
+        watch(account, name, jobs, image, out)
+    finally:
+        left = [i for job in jobs if not job.state for i in job.ids]
+        if left:
+            account.end(left)
+            say(f"ended {len(left)} machines")
+
+    print()
+    for job in jobs:
+        print(f"{job.record:10} {job.state:8} {(job.ended - job.began) / 60 if job.began else 0:4.0f} min  ${job.cost() if job.began else 0:.2f}  {job.why}")
+    print(f"results: {out}")
+    return 0 if all(job.state == "passed" for job in jobs) else 1
+
+
+def watch(account: Account, name: str, jobs: list[Job], image: str, out: Path) -> None:
+    while waiting := [job for job in jobs if not job.state]:
+        time.sleep(15)
+        done = {key for key in account.keys(f"runs/{name}/") if key.endswith("/done.json")}
+        alive = {m["id"] for m in account.machines(f"Name=tag:run,Values={name}",
+                                                   "Name=instance-state-name,Values=pending,running")}
+        for job in waiting:
+            place = f"runs/{name}/{job.record}"
+            finished = f"{place}/done.json" in done
+            gone = job.ids[-1] not in alive and now() > job.began + 60
+            late = now() > job.began + 60 * (job.minutes + 5)
+            if not (finished or gone or late):
+                continue
+            # A result written just before the machine ended is a result.
+            if not finished and f"{place}/done.json" in account.keys(f"{place}/done.json"):
+                finished = True
+            job.ended = now()
+            account.put(f"{job.entry}/end_{job.ended:.0f}")
+            if finished:
+                call("aws", "s3", "cp", "--quiet", "--recursive", f"s3://{account.bucket}/{place}/", str(out / job.record))
+                result = json.loads((out / job.record / "done.json").read_text())
+                account.end([i for i in job.ids if i in alive])
+                job.state, job.why = result["result"], result["why"]
+            elif gone and job.spot and job.ended - job.began < 60 * job.minutes - 60:
+                say(f"{job.record}: AWS took the spot machine back; once more on demand")
+                account.end([i for i in job.ids if i in alive])
+                job.spot = False
+                launch(account, name, job, image, {})
+                continue
+            else:
+                account.end([i for i in job.ids if i in alive])
+                call("aws", "s3", "cp", "--quiet", "--recursive", f"s3://{account.bucket}/{place}/", str(out / job.record), check=False)
+                job.state, job.why = "machine", f"no result within {job.minutes} minutes" if late or not job.spot else "the machine ended early"
+            say(f"{job.record}: {job.state}, {job.why}")
+
+
+def show(_) -> int:
+    account = Account()
+    machines = account.machines("Name=instance-state-name,Values=pending,running,stopping,stopped")
+    for m in sorted(machines, key=lambda m: m["at"]):
+        print(f"{m['tags'].get('record', '?'):10} {m['type']:12} {'spot' if m['spot'] else 'demand':6} "
+              f"{(now() - m['at']) / 60:4.0f} of {m['tags'].get('minutes', '?')} min  {m['id']}  run {m['tags'].get('run', '?')}")
+    today = dt.date.today()
+    print(f"{len(machines)} machines; {today:%B} is at ${account.spent():.2f} of ${account.limit:.0f}, "
+          f"day {today.day} of {calendar.monthrange(today.year, today.month)[1]}")
+    return 0
+
+
+def clean(_) -> int:
+    print(f"removed {Account().sweep()} machines and volumes past their time")
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(required=True, metavar="run|list|clean")
+    one = commands.add_parser("run", help="check records")
+    one.add_argument("records", nargs="+", metavar="RECORD")
+    one.add_argument("--ref", default=None, help="pushed branch, tag or commit (default: the branch you are on)")
+    one.add_argument("--command", default="", help="what to run instead of the record's own command")
+    one.add_argument("--minutes", type=int, help="how long each machine may live")
+    one.add_argument("--out", help="folder for the results")
+    one.add_argument("--workflow-ref", default="main", help=argparse.SUPPRESS)
+    one.set_defaults(run=run)
+    commands.add_parser("list", help="what runs and what it costs").set_defaults(run=show)
+    commands.add_parser("clean", help="end what is past its time").set_defaults(run=clean)
+    args = parser.parse_args()
+    if not os.environ.get("AWS_ACCESS_KEY_ID"):
+        os.environ.setdefault("AWS_PROFILE", STACK)
+    os.environ["AWS_PAGER"] = ""
+    if "ref" in args:
+        args.here = not args.ref
+        args.ref = args.ref or git("rev-parse", "--abbrev-ref", "HEAD")
+    return args.run(args)
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except Stop as stop:
+        sys.exit(f"check: {stop}")
+    except KeyboardInterrupt:
+        sys.exit(130)

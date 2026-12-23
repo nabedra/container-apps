@@ -1,0 +1,260 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Everything scripts/aws/check needs, once per AWS account: a network of its own, a bucket, the role of
+  the test machines and a user that can start and end tagged test machines and nothing else.
+  Nothing in this stack costs money while no check runs, except the few files in the bucket.
+
+Parameters:
+  MonthlyLimitUsd:
+    Type: Number
+    MinValue: 1
+    Description: scripts/aws/check starts nothing that could take the month above this.
+  AlertEmail:
+    Type: String
+    Default: ""
+    Description: Gets a mail when test machines have cost half of the limit, and all of it. Empty for none.
+
+Conditions:
+  Alert: !Not [!Equals [!Ref AlertEmail, ""]]
+
+Resources:
+  # Files. Binaries and results are for the days around a check: evidence that stays goes in the repository.
+  Bucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - { Id: runs, Prefix: runs/, Status: Enabled, ExpirationInDays: 30 }
+          - { Id: binaries, Prefix: bin/, Status: Enabled, ExpirationInDays: 30 }
+          - { Id: ledger, Prefix: ledger/, Status: Enabled, ExpirationInDays: 100 }
+
+  # Network. Test machines reach each other and the internet. Nothing from outside reaches them.
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.77.0.0/16
+      EnableDnsHostnames: true
+      Tags: [{ Key: Name, Value: nca-test }]
+  Gateway:
+    Type: AWS::EC2::InternetGateway
+  GatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties: { VpcId: !Ref Vpc, InternetGatewayId: !Ref Gateway }
+  Routes:
+    Type: AWS::EC2::RouteTable
+    Properties: { VpcId: !Ref Vpc }
+  DefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: GatewayAttachment
+    Properties: { RouteTableId: !Ref Routes, DestinationCidrBlock: 0.0.0.0/0, GatewayId: !Ref Gateway }
+  SubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.77.0.0/20
+      AvailabilityZone: !Select [0, !GetAZs ""]
+      MapPublicIpOnLaunch: true
+  SubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.77.16.0/20
+      AvailabilityZone: !Select [1, !GetAZs ""]
+      MapPublicIpOnLaunch: true
+  SubnetC:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.77.32.0/20
+      AvailabilityZone: !Select [2, !GetAZs ""]
+      MapPublicIpOnLaunch: true
+  RoutesA:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref SubnetA, RouteTableId: !Ref Routes }
+  RoutesB:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref SubnetB, RouteTableId: !Ref Routes }
+  RoutesC:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref SubnetC, RouteTableId: !Ref Routes }
+  Inside:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Test machines talk to each other, nobody else talks to them
+      VpcId: !Ref Vpc
+      SecurityGroupEgress: [{ IpProtocol: "-1", CidrIp: 0.0.0.0/0 }]
+  InsideRule:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties: { GroupId: !Ref Inside, IpProtocol: "-1", SourceSecurityGroupId: !Ref Inside }
+
+  # What a test machine may do: read its input, write its results, and handle small EBS volumes.
+  MachineRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - { Effect: Allow, Principal: { Service: ec2.amazonaws.com }, Action: sts:AssumeRole }
+      Policies:
+        - PolicyName: machine
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource: [!Sub "${Bucket.Arn}/bin/*", !Sub "${Bucket.Arn}/runs/*"]
+              - Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub "${Bucket.Arn}/runs/*"
+              - Effect: Allow
+                Action:
+                  - ec2:DescribeInstances
+                  - ec2:DescribeInstanceTypes
+                  - ec2:DescribeSubnets
+                  - ec2:DescribeVolumes
+                  - ec2:DescribeVolumesModifications
+                Resource: "*"
+              - Effect: Allow
+                Action: ec2:CreateVolume
+                Resource: !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:volume/*"
+                Condition:
+                  NumericLessThanEquals: { "ec2:VolumeSize": 20 }
+                  StringEquals: { "ec2:VolumeType": gp3, "aws:RequestTag/nca-test": "1" }
+              - Effect: Allow
+                Action: ec2:CreateTags
+                Resource: !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:volume/*"
+                Condition:
+                  StringEquals: { "ec2:CreateAction": CreateVolume }
+              - Effect: Allow
+                Action: [ec2:AttachVolume, ec2:DetachVolume, ec2:DeleteVolume, ec2:ModifyVolume]
+                Resource: !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:volume/*"
+                Condition: # never a volume of a real cluster in the same account
+                  StringEquals: { "aws:ResourceTag/nca-test": "1" }
+              - Effect: Allow
+                Action: [ec2:AttachVolume, ec2:DetachVolume]
+                Resource: !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:instance/*"
+                Condition:
+                  StringEquals: { "aws:ResourceTag/nca-test": "1" }
+  MachineProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties: { Roles: [!Ref MachineRole] }
+
+  # Who runs scripts/aws/check. Its access key is made by hand and kept in ~/.aws/credentials.
+  Tester:
+    Type: AWS::IAM::User
+    Properties:
+      Policies:
+        - PolicyName: tester
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: StartTaggedMachinesOfTheseSizes
+                Effect: Allow
+                Action: ec2:RunInstances
+                Resource: !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:instance/*"
+                Condition:
+                  StringEquals:
+                    "aws:RequestTag/nca-test": "1"
+                    "ec2:InstanceType":
+                      - m7i.xlarge
+                      - m7a.xlarge
+                      - m6i.xlarge
+                      - m6a.xlarge
+                      - m7i.2xlarge
+              - Effect: Allow
+                Action: ec2:RunInstances
+                Resource: !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:volume/*"
+                Condition:
+                  StringEquals: { "aws:RequestTag/nca-test": "1" }
+                  NumericLessThanEquals: { "ec2:VolumeSize": 100 }
+              - Sid: OnlyInThisNetworkFromUbuntuImages
+                Effect: Allow
+                Action: ec2:RunInstances
+                Resource:
+                  - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:subnet/${SubnetA}"
+                  - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:subnet/${SubnetB}"
+                  - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:subnet/${SubnetC}"
+                  - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:security-group/${Inside}"
+                  - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:network-interface/*"
+                  - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:spot-instances-request/*"
+              - Effect: Allow
+                Action: ec2:RunInstances
+                Resource: !Sub "arn:aws:ec2:${AWS::Region}::image/*"
+                Condition:
+                  StringEquals: { "ec2:Owner": [amazon, "099720109477"] } # the second is Canonical
+              - Effect: Allow
+                Action: ec2:CreateTags
+                Resource:
+                  - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:instance/*"
+                  - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:volume/*"
+                Condition:
+                  StringEquals: { "ec2:CreateAction": RunInstances }
+              - Sid: EndTestMachines
+                Effect: Allow
+                Action: [ec2:TerminateInstances, ec2:GetConsoleOutput, ec2:DeleteVolume]
+                Resource:
+                  - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:instance/*"
+                  - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:volume/*"
+                Condition:
+                  StringEquals: { "aws:ResourceTag/nca-test": "1" }
+              - Effect: Allow
+                Action:
+                  - ec2:DescribeInstances
+                  - ec2:DescribeVolumes
+                  - ec2:DescribeSpotPriceHistory
+                  - servicequotas:GetServiceQuota
+                Resource: "*"
+              - Effect: Allow
+                Action: ssm:GetParameters
+                Resource: !Sub "arn:aws:ssm:${AWS::Region}::parameter/aws/service/canonical/*"
+              - Effect: Allow
+                Action: iam:PassRole
+                Resource: !GetAtt MachineRole.Arn
+                Condition:
+                  StringEquals: { "iam:PassedToService": ec2.amazonaws.com }
+              - Effect: Allow
+                Action: iam:CreateServiceLinkedRole
+                Resource: "*"
+                Condition:
+                  StringEquals: { "iam:AWSServiceName": spot.amazonaws.com }
+              - Effect: Allow
+                Action: [s3:GetObject, s3:PutObject]
+                Resource: !Sub "${Bucket.Arn}/*"
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt Bucket.Arn
+              - Effect: Allow
+                Action: cloudformation:DescribeStacks
+                Resource: !Ref AWS::StackId
+
+  # A second pair of eyes on the limit. It sees the tag once `nca-test` is activated as a cost allocation tag.
+  Budget:
+    Type: AWS::Budgets::Budget
+    Condition: Alert
+    Properties:
+      Budget:
+        BudgetName: nca-test
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit: { Amount: !Ref MonthlyLimitUsd, Unit: USD }
+        CostFilters: { TagKeyValue: ["user:nca-test$1"] }
+      NotificationsWithSubscribers:
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 50 }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref AlertEmail }]
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 100 }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref AlertEmail }]
+
+Outputs:
+  Bucket: { Value: !Ref Bucket }
+  Subnets: { Value: !Join [",", [!Ref SubnetA, !Ref SubnetB, !Ref SubnetC]] }
+  SecurityGroup: { Value: !Ref Inside }
+  Profile: { Value: !Ref MachineProfile }
+  MonthlyLimitUsd: { Value: !Ref MonthlyLimitUsd }
+  User: { Value: !Ref Tester }
