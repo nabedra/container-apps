@@ -27,8 +27,17 @@ mkdir -p "$HOME/nca123/locks"
         sleep 30
     done
     echo "start: $(uptime)" >>"$OUT/uptime.txt"
+    (while :; do
+        echo "$(date +%s.%N) $(awk '/^(Dirty|Writeback):/ {printf "%s %s ", $1, $2}' /proc/meminfo)$(grep ^some /proc/pressure/io)"
+        sleep 0.5
+    done) >"$OUT/io.txt" 9>&- &
+    sampler=$!
     python3 "$HERE/check.py" "$OUT" "$@" 9>&- 2>&1 | tee "$OUT/check.log"
     rc=${PIPESTATUS[0]}
+    kill "$sampler"
+    for m in m1 m2 m3; do
+        docker exec "$LIVE_PREFIX-$m" journalctl -u docker -u containerd -o short-unix --no-pager >"$OUT/journal-docker-$m.txt"
+    done
     echo "check exit $rc" >>"$OUT/uptime.txt"
     echo "end: $(uptime)" >>"$OUT/uptime.txt"
     exit "$rc"
