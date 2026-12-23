@@ -47,3 +47,24 @@ pods; if it never does, the control says nothing and is reported so.
 
 The committed script goes on to the observations of VZERO-002 on the same cluster. They run unchanged and
 are reported apart; they are not part of this record.
+
+## The rerun (added after the first dispatch, before the second)
+
+First dispatch: https://github.com/nabedra/container-apps/actions/runs/51311412133. One observation failed,
+"50 requests with one ready pod: no wake call", and it failed on its own precondition: the step began while
+`vzweb`'s last pod was `draining`. The app had gone to sleep as it should (no request for the cooldown), the
+test server ignores `SIGTERM`, so the pod stayed listed for its `stop_timeout` of 30 s. The committed step
+wakes the app only when `apps.pods` is empty, so it neither woke it nor waited: it never had "one ready pod".
+That is a fault of the harness (a race the committed check carried, met now that the steps before it are
+quicker), not of the product.
+
+One rerun of the failed part, `--only-ready`, and no other:
+
+- The step waits, up to 150 s, until `apps.pods` is empty or lists one ready pod, before it does what it did.
+  Its expectations are unchanged: one ready pod before; 50 of 50 `200`; no new `wake call` line on `m1` or
+  `m2`; after `systemctl stop nca` on `m2` six requests through it answer `200`.
+- Before it, for diagnosis only and no sentence of the record: one request through `m1` as soon as the pod is
+  listed `draining`, with `apps.pods` every 0.5 s. Expected from the code
+  (`daemon/src/scheduler/model.rs`, `alloc_generation`: no new copy while the stopping copy has its row): the
+  new pod starts only once the old one is gone, so the request waits for the rest of the drain, and may reach
+  the 30 s limit of a wake. Reported as it is.

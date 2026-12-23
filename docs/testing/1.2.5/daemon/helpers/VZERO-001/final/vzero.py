@@ -548,6 +548,39 @@ class Check:
         self.stage("VZERO-001", "20 requests at once", self.burst)
         self.stage("VZERO-001", "confirmation", self.confirm)
 
+    def only_ready(self):
+        """The rerun of the 50-request step alone. First a diagnosis, informational and no sentence of the record:
+        one request sent as soon as the last pod is listed `draining`. Then the step itself, unchanged."""
+        o, cl = self.out, self.cl
+        R = "VZERO-001"
+        start = time.time()
+        rc, _, _ = cl.deploy([app_dict("vzweb", (0, 3, COOLDOWN))], "vzweb")
+        pods = self.pods_now("vzweb")
+        o.obs(R, "deploy: one pod runs", "deploy rc 0 and one ready pod", f"rc {rc}; pods {[(p['id'], p['state'], p['ready'], p.get('machine_id')) for p in pods]}",
+              "pass" if rc == 0 and len(pods) == 1 and pods[0].get("ready") else "fail")
+        draining = wait_for(lambda: [p for p in (cl.pods("vzweb") or []) if p.get("state") == "draining"], 150, 0.2)
+        seen = time.time()
+        for m in INGRESS:
+            self.new_wake_lines(m)
+        samp = Sampler(cl, ["vzweb"], 0.5)
+        samp.start()
+        r = self.wake_request("m1", "vzweb", "GET", "/during-drain", None, 90)
+        time.sleep(1)
+        samp.stop()
+        calls = {m: [re.sub(r"^.*?wake call", "wake call", l) for l in self.new_wake_lines(m)] for m in INGRESS}
+        with open(os.path.join(o.outdir, "during-drain-pod-samples.txt"), "w") as f:
+            f.write("".join(f"{utc(t)} {n} {[(p[0], p[1], p[2]) for p in ps]}\n" for t, n, ps in samp.rows["vzweb"]))
+        changes, last = [], None
+        for t, n, ps in samp.rows["vzweb"]:
+            now = [(p[0], p[1]) for p in ps]
+            if now != last:
+                changes.append((utc(t), now))
+                last = now
+        o.obs(R, "diagnosis: a request while the last pod is draining", "not a sentence of the record: reported as it is",
+              f"draining first listed {utc(seen)}: {bool(draining)}; request sent {utc(r.t0)} -> {r.short()}; pods as they changed: {changes}; wake calls {calls}", "info")
+        self.stage(R, "50 requests with a ready pod and the stopped ingress daemon", self.ready_pod_path)
+        self.burst_window = (start, time.time() + 2)  # keeps both ingress machines' whole journals
+
     def no_start_block(self):
         """vzstop (stopped), vzexp (max_runtime expired), vzzero (scale=0) and vzslow (never ready): one request each,
         sent at the same moment; pods of each polled for 45 s after it."""
@@ -601,6 +634,9 @@ class Check:
     def ready_pod_path(self):
         o, cl = self.out, self.cl
         R = "VZERO-001"
+        settled = lambda p: p == [] or (p is not None and len(p) == 1 and p[0].get("ready"))
+        if not wait_for(lambda: settled(cl.pods("vzweb")), 150, 0.5):
+            o.say(f"vzweb neither asleep nor with one ready pod after 150 s: {cl.pods('vzweb')}")
         if cl.pods("vzweb") == []:
             r = self.wake_request("m1", "vzweb", "GET", "/prepare", None, 90)
             o.say(f"vzweb woken for the ready-pod steps: {r.short()}")
@@ -920,6 +956,7 @@ def main():
     ap.add_argument("--only-cpu", action="store_true", help="deploy only the CPU app and run only its observation")
     ap.add_argument("--only-burst", dest="only_burst", action="store_true",
                     help="deploy the wake app, let it sleep, send the 20-request burst once, then a GET through each ingress machine; keep the journals of the ingress machines")
+    ap.add_argument("--only-ready", dest="only_ready", action="store_true", help="rerun only the 50-request step, with a diagnosis first")
     a = ap.parse_args()
     nca_bin = os.path.abspath(a.nca_bin)
     outdir = os.path.abspath(a.outdir)
@@ -957,6 +994,8 @@ def main():
                 ck.wake_request(m, "vzweb", "GET", "/boot", None, 60)
         elif a.only_cpu:
             ck.stage("VZERO-002", "busy CPU", ck.only_cpu)
+        elif a.only_ready:
+            ck.stage("VZERO-001", "the 50-request step", ck.only_ready)
         elif a.only_burst:
             ck.stage("VZERO-001", "burst and confirmation", ck.only_burst)
         else:

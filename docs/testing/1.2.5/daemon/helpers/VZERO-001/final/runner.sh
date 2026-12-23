@@ -2,6 +2,7 @@
 # VZERO-001, final round, on a GitHub-hosted runner through .github/workflows/record.yml.
 #   runner.sh OUT     the whole committed check (vzero.py, its control included) on the release binary
 #                     the workflow built
+#   runner.sh OUT --only-ready    the one rerun of the 50-request step (EXPECTED.md, "The rerun")
 # It records the runner, the commit and the binary, and samples the pods' CPU cap and throttling beside
 # the check. The check is vzero.py; EXPECTED.md says what is expected.
 #
@@ -9,6 +10,8 @@
 #     -f command='bash docs/testing/1.2.5/daemon/helpers/VZERO-001/final/runner.sh "$RECORD_OUT"'
 set -uo pipefail
 OUT=${1:?output directory}
+shift
+ARGS=("$@")
 [ "${RUNNER_ENVIRONMENT:-}" = github-hosted ] || { echo "only for a GitHub-hosted runner" >&2; exit 2; }
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../../../../../.." && pwd)
@@ -58,7 +61,7 @@ observe() {
 observe &
 OBSERVER=$!
 
-python3 -B "$HERE/vzero.py" "$BIN" "$OUT"
+python3 -B "$HERE/vzero.py" "$BIN" "$OUT" "${ARGS[@]}"
 rc=$?
 
 kill "$OBSERVER" 2>/dev/null
