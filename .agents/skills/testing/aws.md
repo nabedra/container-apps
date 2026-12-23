@@ -12,6 +12,7 @@ builds each commit once.
 | State | Meaning |
 | --- | --- |
 | `passed`, `failed` | What the check said. The verdict is still yours to write |
+| `recorded` | The check ran to its end and only records (`judged: no`). Compare its results with `EXPECTED.md` |
 | `machine` | The machine broke or ran out of time. It says nothing about the product and is no attempt of the record |
 
 ## What a record needs
@@ -35,7 +36,9 @@ if bash "$here/run.sh" "$NCA_BIN_control" "$RECORD_OUT/control"; then echo "the 
 | `minutes: N` | How long the machine may live, 60 by default. Ask for what the check needs: the limit counts it |
 | `timed: yes` | The reference machine: `m7i.2xlarge`, 8 CPUs, 32 GB, never taken back. Without it: 4 CPUs, 16 GB, spot |
 | `machines: N` | N real machines. The check runs on `m1` and reaches the others with `ssh m2 sudo ...`; addresses in `$NCA_MACHINES` |
-| `build: NAME PATCH` | The product built with that patch, as `$NCA_BIN_NAME` |
+| `build: NAME PATCH...` | The product built with these patches, as `$NCA_BIN_NAME` |
+| `build: NAME COMMIT` | The product of that commit, as `$NCA_BIN_NAME` |
+| `judged: no` | The scripts only record. The good end is `recorded`, never `passed` |
 
 - The exit code of `aws.sh` is the result. Many `run.sh` scripts end with 0 on a failed check: read their result lines,
   for the product and for the control, and exit 1 when either is wrong.
@@ -44,7 +47,10 @@ if bash "$here/run.sh" "$NCA_BIN_control" "$RECORD_OUT/control"; then echo "the 
 - A bound in time that a record gives for "the laptop" holds for the reference machine (owner, 2026-12-23).
 - An EBS volume that a check makes is gp3, at most 20 GB, and carries the tag `nca-test=1`. Without the tag AWS
   refuses it. The check deletes it.
-- Containers cannot reach the machine's metadata address, so NCA in them behaves as it does off a cloud.
+- The firmware names AWS, so NCA in containers asks for its cloud. It gets no answer, as on a host without the service.
+- A build of 1.2.4 or older cannot start its network on this Ubuntu until `sudo apparmor_parser -R /etc/apparmor.d/wg`.
+- Update checks: source `docs/testing/1.2.4/daemon/helpers/shared/final/aws.sh` for signed test
+  releases. The machine makes its own release key; the laptop's stays there.
 - `console.log` in the bucket grows while a check runs: `aws --profile nca-test s3 cp s3://.../console.log -`.
 
 ## Cost
