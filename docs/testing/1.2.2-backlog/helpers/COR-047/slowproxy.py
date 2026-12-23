@@ -52,8 +52,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.close_connection = True
             return
         upstream = http.client.HTTPConnection(UPSTREAM, timeout=60)
-        headers = {k: v for k, v in self.headers.items() if k.lower() != "connection"}
-        upstream.request(self.command, self.path, headers=headers)
+        upstream.putrequest(self.command, self.path, skip_host=True, skip_accept_encoding=True)
+        for k, v in self.headers.items():  # one header line each: Docker sends several Accept lines
+            if k.lower() != "connection":
+                upstream.putheader(k, v)
+        upstream.endheaders()
         answer = upstream.getresponse()
         body = answer.read()
         self.send_response_only(answer.status)
