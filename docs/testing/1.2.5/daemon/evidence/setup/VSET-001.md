@@ -174,3 +174,105 @@ for part in check control; do
     -f command="bash docs/testing/1.2.5/daemon/helpers/VSET-001/second/runner.sh $part \"\$RECORD_OUT\""
 done
 ```
+
+# On the commit that ships
+
+2026-12-23, on GitHub-hosted runners through the `record` workflow. The second check, run again on F
+(`release/1.2.5` at `982a4fc9`). One run of the check and one of the control, nothing run twice. The text
+above is the earlier checks' and is unchanged.
+
+## Changed from the second check, and the readings checked
+
+- [final/runner.sh](../../helpers/VSET-001/final/runner.sh): names F as the product commit and prints the
+  shipping binary's SHA-256 beside the one the run built.
+- [final/run.sh](../../helpers/VSET-001/final/run.sh): additionally prints Docker's `daemon.json` and the
+  runtimes Docker lists (`dockerconf`), because 1.2.5 now writes a runtime, `nca-runc`, there. It only
+  observes and is part of no sentence.
+- `control.patch`: the second check's, unchanged. It applies to F.
+- No expectation, bound or count changed. The fixture (`helpers/shared/`) is used as F holds it.
+- Two texts that cannot both hold, with the readings fixed before the earlier runs
+  ([READINGS.md](../../../READINGS.md)). The record has machines "holding only Docker and the `nca`
+  binary", and its (3) treats `wg` as something a host must have: the machines also hold `wg`, `nft`, `ip`
+  and the fixture's tools. For (1c), "`nca cluster status` shows ... the address" is judged on the
+  command's output for a person, for this machine's ID.
+
+| Run | What | URL |
+|---|---|---|
+| F1 | the check: every sentence of the pass criteria | https://github.com/nabedra/container-apps/actions/runs/51274183195 |
+| F2 | the control: (1) and (2) | https://github.com/nabedra/container-apps/actions/runs/51274188259 |
+
+| | |
+|---|---|
+| Commit built | `f09245a2`: F plus four files under `docs/` (each run prints the list) |
+| Product | release build made by F1, SHA-256 `93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd`, the shipping binary's; `nca 1.2.5 (admin API v3)` |
+| Control | the same commit with [control.patch](../../helpers/VSET-001/final/control.patch), built in F2, SHA-256 `1c9b0afc35f5ad196f42762ba43d977d7a33162f0e0116b89467d48088565907` |
+| Host | Ubuntu 26.04.1, kernel 7.0.0-1024-azure, 4 CPUs, 15,983 MiB, Docker 29.4.2, AppArmor profile `wg` in enforce mode |
+| Machines | 3 machine containers with systemd and their own Docker (4 CPUs, 4 GiB), plus m4 (the "other machine" of the key) and m5 (the clean machine of the restore) |
+| Expectations | [final/EXPECTED.md](../../helpers/VSET-001/final/EXPECTED.md), committed (`f09245a2`) before the first run |
+| Uptime, F1 | `07:27:35 up 11 min, load 1.50` to `07:28:53 up 12 min, load 1.48` |
+| Uptime, F2 | `07:26:27 up 13 min, load 1.21` (before the control build) to `07:38:14 up 25 min, load 0.44` |
+| Output | [check.txt](assets/VSET-001/final/check.txt), [control.txt](assets/VSET-001/final/control.txt), the runners' facts, fixture logs and daemon journals beside them; credentials replaced |
+
+## Tester's reading, sentence by sentence
+
+1a to 6c were observed in F1, the control in F2.
+
+| # | Sentence | Observed | What was seen (second check where it differs) |
+|---|---|---|---|
+| 1a | `nca setup` with no option exits 0 within 60 s | true | exit 0 after 1.68 s (1.82 s). Load 1.67 before |
+| 1b | `nca cluster status` shows the host name as the cluster's | true | `name              vset-first`, the host name set on m1 (container name `m1`) |
+| 1c | ... and the address of the default route with port 7400 as the machine's | true | `voter_addresses   0000000000000001 at 172.31.161.11:7400`; `172.31.161.11` is the source of `ip route get`, the ID is this machine's by `nca status` |
+| 1d | the printed admin key works from another machine | true | on m4, `context add` and `cluster status` exit 0 with `vset-first`; the key with one character changed: exit 1, `error: unauthenticated: invalid or expired credential (request req_...)` |
+| 2a | `nca machine invite` and `nca join`, with no command before it, both exit 0 | true | m2 exit 0 after 1.56 s, m3 exit 0 after 1.59 s; before, no unit and none of `/etc/nca`, `/var/lib/nca`, `/run/nca` |
+| 2b | a deploy with `scale=3` has a ready pod on each machine | true | 3 pods, 3 ready, on machines `...0001`, `...0002`, `...0003`; `deployment d-1: ready`, the command took 1.09 s |
+| 3a | `nca join` with a used token exits nonzero and names the cause | true | exit 1 after 1.29 s: `error: unauthenticated: join token has no uses left (request req_67364917b2c14ca0824eef39a230dc87)` |
+| 3b | `nca setup` with `wg` missing exits nonzero and names the cause | true | exit 1 after 0.12 s: `error: unavailable: the program wg is missing: install the package wireguard-tools` |
+| 3c | each leaves no unit, no data directory and no container | true | after each: no `nca*` unit, no `/etc/nca`, `/var/lib/nca`, `/run/nca`, no container. Files named `*nca*`, Docker networks and volumes, nft tables and links also equal to before |
+| 4a | `nca uninstall` then `nca setup`: active again within 60 s | true | m1 showed m2 `suspect` 6.31 s after the uninstall (4.24 s); `nca setup` exit 0 after 0.58 s; `active` 0.68 s after its start. Load 1.62 before. It printed `this machine is in cluster "vset-first" (id ...); the daemon was missing and has been installed again and started` |
+| 4b | with the same machine ID | true | `0000000000000002` before and after, 3 machines before and after |
+| 4c | its container kept its ID and start time | true | `879b93d23a61...`, started `2026-12-23T07:28:19.616050899Z`, running: equal before, between the two commands and after |
+| 5 | `nca setup --restore` of a backup, on a clean machine, lists the app | true | on m5 exit 0 after 1.62 s; `nca apps` lists `web` with scale 3 |
+| 6a | `nca install` and `nca init` exit nonzero as unknown commands | true | on m5 (no daemon) and m1: exit 2, `error: unrecognized subcommand 'install'` / `'init'`, also with `--name x`, `--help` and after `help` |
+| 6b | neither name appears in `nca --help` | true | no command `install` or `init` and no `nca install` / `nca init`. The only line with those letters is `uninstall` |
+| 6c | ... or in a message of the binary (`strings`) | true | 0 matches of `nca (install\|init)`, `nca-install`, `nca-init`, `nca_init` in 399,012 lines (472,373) |
+| C | a build whose `nca join` does not install the daemon fails (2) | true (F2) | `join` exit 1 on m2 and m3 (`error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root?`); the deploy put all 3 ready pods on m1; 1 machine. (1) was as in F1 |
+
+## Extra, from the specification (F1)
+
+| Sentence | Observed |
+|---|---|
+| It prints the admin key once | one `nca_v1.` key in the whole output |
+| Each command installs and starts the daemon | unit `active` and `enabled` on m1 after `setup`, on m2 and m3 after `join` |
+| `--name` and `--advertise` replace the defaults | on the purged m3 with a second address: exit 0, name `vset-override`, and `nca cluster status` and `nca machines` give `172.31.161.113:7400` |
+| A failure before the machine is in a cluster leaves nothing, also after the daemon was installed | `nca setup --restore` with a wrong SHA-256 on m5: exit 1, `error: forbidden: restore authority does not match the independently supplied current SHA-256` (answered by the daemon, so it ran), no unit, data directory or container, and the other things compared equal to before; the same for the used token of 3a |
+
+## Seen beside the record: Docker's runtime `nca-runc`
+
+- After `nca setup`, `daemon.json` on m1 held `runtimes.nca-runc` pointing to `/var/lib/nca/runtime/nca-runc`
+  and Docker listed it. No journal has a warning or an error, or says that pods use Docker's network.
+- After `nca uninstall --purge` and after each failed command, `daemon.json` had the same JSON as before.
+  The bytes and formatting of the file were not compared.
+- Docker went on listing `nca-runc` although its file was gone. On the clean m5, Docker listed only `runc`
+  and `io.containerd.runc.v2` before the refused `nca setup --restore`, and also `nca-runc` after it. The
+  product says so itself (`daemon/src/docker/pod_runtime.rs:179`): Docker lists such a runtime until it
+  starts again. A user sees it in `docker info`. It is no unit, data directory or container.
+
+## Not covered
+
+- The interrupted ends of `nca setup` and `nca join` (Ctrl-C), a kill, a power cut.
+- `voter_addresses` with more than one voter: m2 and m3 joined as workers.
+- A host with an empty or no `daemon.json`, or with runtimes of its own.
+- `nca setup TOKEN` (the link records), a machine without a default route.
+- `nca uninstall` then `nca setup` on a controller, or after the cluster had declared the machine down.
+- The restore ran while the old cluster was still up, and only the app list was judged.
+- A real virtual machine, another distribution, arm64.
+
+## Run it again
+
+```bash
+B=final/VSET-001
+for part in check control; do
+  gh workflow run record.yml --ref $B -f record=VSET-001 -f ref=$B \
+    -f command="bash docs/testing/1.2.5/daemon/helpers/VSET-001/final/runner.sh $part \"\$RECORD_OUT\""
+done
+```

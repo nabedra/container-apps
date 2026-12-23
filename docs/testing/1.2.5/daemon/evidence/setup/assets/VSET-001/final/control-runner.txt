@@ -1,0 +1,19 @@
+start 2026-12-23T07:26:27Z  07:26:27 up 13 min,  0 users,  load average: 1.21, 1.11, 0.67
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+kernel 7.0.0-1024-azure x86_64, 4 CPUs, 15982 MiB
+free where the fixture looks: 82G
+docker 29.4.2
+AppArmor on the host: wg (enforce)
+commit of the checkout f09245a2045a3006d86d0a788906d8d8e97898a2
+files that differ from 982a4fc91a42772c5fa132d4d274b8cabb553455:
+docs/testing/1.2.5/daemon/helpers/VSET-001/final/EXPECTED.md
+docs/testing/1.2.5/daemon/helpers/VSET-001/final/control.patch
+docs/testing/1.2.5/daemon/helpers/VSET-001/final/run.sh
+docs/testing/1.2.5/daemon/helpers/VSET-001/final/runner.sh
+of them outside docs/: 0
+ daemon/src/cli/setup.rs | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+control build: 538 s
+binary under this run: sha256 1c9b0afc35f5ad196f42762ba43d977d7a33162f0e0116b89467d48088565907, nca 1.2.5 (admin API v3)
+the workflow's build of the checkout: sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd; the shipping binary: 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd
+end 2026-12-23T07:38:14Z  07:38:14 up 25 min,  0 users,  load average: 0.44, 0.92, 0.87, run.sh exit 0
