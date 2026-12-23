@@ -1,0 +1,13 @@
+## after the purge
+loaded before: 1
+loaded after: 0; install nf_tables /bin/false; daemon.json: {"ip6tables": false, "iptables": false, "registry-mirrors": ["https://mirror.gcr.io"]}
+state: missing: netlink: Error: cache initialization failed: Invalid argument 
+## modules
+## network namespaces and their nftables tables
+    1   175 /sbin/init
+  936     1 `-/usr/lib/polkit-1/polkitd --no-debug --log-level=notice
+-- netns of pid 1
+netlink: Error: cache initialization failed: Invalid argument
+-- netns of pid 936
+netlink: Error: cache initialization failed: Invalid argument
+loaded: 1

@@ -1,0 +1,10 @@
+run	runner	premise: wg, nft and ip are on the runner	true	nftables is already the newest version (1.1.6-1). Setting up wireguard-tools (1.0.20250521-1ubuntu1) ... 
+run	product	premise: the checkout differs from 982a4fc91a42772c5fa132d4d274b8cabb553455 in docs/ only	true	only docs/ differs
+setup	nf_tables	premise: the item is missing	true	missing: netlink: Error: cache initialization failed: Invalid argument 
+setup	nf_tables	premise: the item is missing	true	missing: netlink: Error: cache initialization failed: Invalid argument 
+setup	nf_tables	setup-nf_tables-refused exits 1	false	exit 0 after 60.96 s, stdout 1365 bytes
+setup	nf_tables	setup-nf_tables-refused stderr names the item	false	warning: the daemon did not report itself enrolled within 60 s
+setup	nf_tables	setup-nf_tables-refused: the machine has no unit	false	/etc/systemd/system/multi-user.target.wants/nca.service /etc/systemd/system/nca.service nca.service enabled enabled
+setup	nf_tables	setup-nf_tables-refused: the machine has no cluster	false	{"error":{"code":"unavailable","message":"the daemon is not running (unit: activating); start it with `nca start`","path":null}} status exit 1 /var/lib/nca exists
+setup	nf_tables	setup-nf_tables-refused changed nothing on the machine	false	1a2,13 > /etc/nca > /etc/nca/config.json > /etc/systemd/system/multi-user.target.wants/nca.service > /etc/systemd/system/nca.service > /var/lib/nca > /var/lib/nca/local.db > /var/lib/nca/raft.db > /var/lib/nca/runtime > /var/lib/nca/runtime/nca-runc > /var/lib/nca/state.db > /var/lib/nca/tls > /var/lib/nca/tls/ca.pem 2a15 > nca.service enabled enabled 4c17 < /etc d 12288 1798026617.0123472400 --- > /etc d 12288 1798027113.6805737310 1322,1323c1335,1336 < /etc/docker d 4096 1798026582.4768870000 < /etc/docker/daemon.json f 87 1798027091.6976170230 --- > /etc/docker d 4096 1798027114.2895640810 > /etc/docker/daemon.json f 193 1798027114.2895640810 1648a1662,1663 > /etc/nca d 4096 1798027113.71
+cleanup	nf_tables	premise: the runner has no nca left	true	nothing left
