@@ -1053,7 +1053,7 @@ fn set_lookups(
             if let Some(source) = fields.get_mut("dynamic_upstreams") {
                 source["refresh"] = json!(format!("{}ms", refresh.as_millis()));
                 let name = source["name"].as_str().unwrap_or_default();
-                if tcp.contains(name.trim_end_matches('.')) {
+                if tcp.contains(&name.trim_end_matches('.').to_ascii_lowercase()) {
                     source["resolver"]["addresses"] = json!([format!("tcp/{resolver}")]);
                 }
             }
@@ -1207,13 +1207,20 @@ fn wake_route(
         ],
         "terminal": true,
     });
-    let woken = json!({
-        "handle": [upstream_proxy(r, resolver, json!({
+    let mut proxy = upstream_proxy(
+        r,
+        resolver,
+        json!({
             "selection_policy": {"policy": "round_robin"},
             "try_duration": WOKEN_TRY_DURATION,
             "try_interval": "100ms",
-        }))],
-    });
+        }),
+    );
+    // Caddy caches lookups by the name as written, and the resolver ignores case: in capitals
+    // the first lookup is not the route's cached "no pod". The next would be 100 ms later, or
+    // never, with a 503, if another config was loaded since the request began.
+    proxy["dynamic_upstreams"]["name"] = json!(format!("{}.", name.to_ascii_uppercase()));
+    let woken = json!({"handle": [proxy]});
     (error_route, (named, woken))
 }
 

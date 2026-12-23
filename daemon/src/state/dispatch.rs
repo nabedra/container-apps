@@ -83,17 +83,17 @@ impl DispatchWatches {
         }
         if changes.allocations.is_empty()
             && changes.endpoints.is_empty()
+            && changes.routes == 0
             && changes.removed.is_empty()
         {
             return;
         }
         let mut views = self.lock_views();
         for (machine, change) in changes.allocations {
-            views
-                .wakes
-                .entry(machine)
-                .or_default()
-                .wake(change, Change::default());
+            views.wakes.entry(machine).or_default().wake(Wanted {
+                allocations: change,
+                ..Wanted::default()
+            });
         }
         for (app, (index, routed)) in changes.endpoints {
             let mut machines = views.machines.get(&app).cloned().unwrap_or_default();
@@ -106,7 +106,22 @@ impl DispatchWatches {
                 machines: machines.len(),
             };
             for wake in machines.iter().filter_map(|m| views.wakes.get(m)) {
-                wake.wake(Change::default(), change);
+                wake.wake(Wanted {
+                    endpoints: change,
+                    ..Wanted::default()
+                });
+            }
+        }
+        if changes.routes > 0 {
+            let change = Change {
+                index: changes.routes,
+                machines: views.ingress.len(),
+            };
+            for wake in views.ingress.iter().filter_map(|m| views.wakes.get(m)) {
+                wake.wake(Wanted {
+                    routes: change,
+                    ..Wanted::default()
+                });
             }
         }
         for machine in changes.removed {
@@ -153,7 +168,10 @@ impl DispatchWatches {
             machines: 1,
         };
         if let Some(wake) = views.wakes.get(&machine) {
-            wake.wake(Change::default(), change);
+            wake.wake(Wanted {
+                endpoints: change,
+                ..Wanted::default()
+            });
         }
     }
 
@@ -174,6 +192,8 @@ pub(super) struct DispatchChanges {
     /// Apps of which a pod became ready or stopped being it: the newest index, and whether
     /// the app has a route.
     endpoints: BTreeMap<String, (LogIndex, bool)>,
+    /// The newest deploy of an app with a route (0: none).
+    routes: LogIndex,
     removed: BTreeSet<MachineId>,
 }
 
@@ -182,6 +202,7 @@ impl DispatchChanges {
         tasks: 0b111,
         allocations: BTreeMap::new(),
         endpoints: BTreeMap::new(),
+        routes: 0,
         removed: BTreeSet::new(),
     };
 
@@ -300,6 +321,13 @@ impl DispatchChanges {
         for wake in wakes {
             self.tasks |= 1 << *wake as usize;
         }
+        // The proxies must have a new route before its first pod is ready, which takes less
+        // than `VIEW_COALESCE`.
+        match deploys_route(c, command) {
+            Ok(true) => self.routes = index,
+            Ok(false) => {}
+            Err(error) => tracing::debug!(%error, "cannot prioritize ingress view builds"),
+        }
         match command {
             Command::DispatchEventJob {
                 machine: Some(machine),
@@ -412,6 +440,24 @@ fn has_route(c: &Connection, app: &str) -> rusqlite::Result<bool> {
         .query_row(params![Kind::Route.as_str(), app], |r| r.get(0))
 }
 
+/// Whether `command` wrote an app that has a route, or a route itself.
+fn deploys_route(c: &Connection, command: &Command) -> rusqlite::Result<bool> {
+    match command {
+        Command::DeployResources { batch } => {
+            for (_, app) in &batch.resources {
+                if has_route(c, &app.id)? {
+                    return Ok(true);
+                }
+            }
+            Ok(false)
+        }
+        Command::RollbackApp { app, .. } => has_route(c, app),
+        Command::PutResource { kind, .. } => Ok(matches!(kind, Kind::App | Kind::Route)),
+        Command::ApplyBlueprint { .. } | Command::Rollback { .. } => Ok(true),
+        _ => Ok(false),
+    }
+}
+
 /// A committed change that machines are waiting for: its index, and how many wait for it.
 #[derive(Clone, Copy, Default, Debug, PartialEq)]
 struct Change {
@@ -424,6 +470,8 @@ struct Change {
 struct Wanted {
     /// Of its own allocations and of the stop gates.
     allocations: Change,
+    /// Of the routes, on an ingress machine.
+    routes: Change,
     /// Of the readiness of a pod it reaches.
     endpoints: Change,
 }
@@ -431,7 +479,10 @@ struct Wanted {
 /// What the machine's view was last built for, when, and how long that took.
 #[derive(Default)]
 struct Built {
+    /// The index its sections were read at. Its cursor may be a later one, of its endpoints.
+    sections: LogIndex,
     allocations: LogIndex,
+    routes: LogIndex,
     endpoints: LogIndex,
     at: Option<Instant>,
     took: Duration,
@@ -488,12 +539,13 @@ fn stopping_machines(c: &Connection, index: LogIndex) -> rusqlite::Result<Vec<Ma
 }
 
 impl ViewWake {
-    fn wake(&self, allocations: Change, endpoints: Change) {
+    fn wake(&self, changes: Wanted) {
         self.wanted.send_if_modified(|wanted| {
             let mut newer = false;
             for (last, new) in [
-                (&mut wanted.allocations, allocations),
-                (&mut wanted.endpoints, endpoints),
+                (&mut wanted.allocations, changes.allocations),
+                (&mut wanted.routes, changes.routes),
+                (&mut wanted.endpoints, changes.endpoints),
             ] {
                 if last.index < new.index {
                     *last = new;
@@ -504,20 +556,23 @@ impl ViewWake {
         });
     }
 
-    /// The machine's view was built, in `took`.
-    pub(crate) fn built(&self, took: Duration) {
+    /// The machine's view was built, in `took`, from the `sections` of that index.
+    pub(crate) fn built(&self, took: Duration, sections: LogIndex) {
         let mut built = self.built.lock().unwrap_or_else(|e| e.into_inner());
+        built.sections = sections;
         built.at = Some(Instant::now());
         built.took = took;
     }
 
     /// Returns at `ordinary_at`, or before it once the view is wanted for a change after the
-    /// ones the machine holds (its allocations at `cursor`, its endpoints at `base`). Returns
-    /// the index the view's endpoints must be read at (0: any).
+    /// ones the machine holds (its allocations and routes as of the last view built here, or
+    /// `cursor` without one, its endpoints at `base`). Returns the index the view's endpoints
+    /// must be read at (0: any).
     ///
     /// Two expedited views are apart by four times what a build takes, and by 1 ms for each
     /// other machine that waits for the same change: an app that 1,000 machines reach costs the
-    /// voters about 1,000 builds a second however fast its pods change.
+    /// voters about 1,000 builds a second however fast its pods change, and so do 1,000 ingress
+    /// machines however many routes are deployed.
     pub(crate) async fn wait(
         &self,
         cursor: LogIndex,
@@ -536,14 +591,19 @@ impl ViewWake {
                     built.at.map_or(now, |at| at + spacing.min(longest))
                 };
                 let mut at = ordinary_at;
-                if wanted.allocations.index > cursor.max(built.allocations) {
+                let held = built.at.map_or(cursor, |_| built.sections);
+                if wanted.allocations.index > held.max(built.allocations) {
                     at = at.min(after(wanted.allocations, ALLOCATION_SPACING));
+                }
+                if wanted.routes.index > held.max(built.routes) {
+                    at = at.min(after(wanted.routes, Duration::MAX));
                 }
                 if wanted.endpoints.index > base.max(built.endpoints) {
                     at = at.min(after(wanted.endpoints, Duration::MAX));
                 }
                 if now >= at {
                     built.allocations = wanted.allocations.index;
+                    built.routes = wanted.routes.index;
                     built.endpoints = wanted.endpoints.index;
                     return if wanted.endpoints.index > base {
                         wanted.endpoints.index
@@ -606,7 +666,7 @@ mod tests {
         let mut next = DispatchChanges::default();
         next.include(&c, 11, &command, &Ok(Outcome::Done));
         watches.notify(next);
-        target_view.built(Duration::from_secs(60));
+        target_view.built(Duration::from_secs(60), 10);
         assert!(target_view.wait(10, 10, deadline).now_or_never().is_none());
         watches.reset_views();
         assert_eq!(target_view.wanted.borrow().allocations.index, 0);
