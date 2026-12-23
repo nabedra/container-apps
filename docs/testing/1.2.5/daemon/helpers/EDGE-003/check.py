@@ -254,7 +254,9 @@ def setup_args(ip):
 def phase_running(cmds, tokens, own):
     time.sleep(3)
     before0 = {m: safe(snapshot, m) for m in MACHINES}
-    time.sleep(10)
+    # Longer than SAVE_INTERVAL_MS (15 s, daemon/src/machine/authorization.rs): a row the daemon saves by
+    # itself differs between the two snapshots on a fast machine too.
+    time.sleep(20)
     before = {m: safe(snapshot, m) for m in MACHINES}
     dump("p1-before.json", before)
     drift = {m: sorted(k for k, _, _ in diff(before0[m]["identity"], before[m]["identity"])) for m in MACHINES}
