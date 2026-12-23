@@ -1,0 +1,83 @@
+08:45:34 before: machines [('m1', 'active', 'leader', '1.2.3'), ('m2', 'active', 'follower', '1.2.3'), ('m3', 'active', 'follower', '1.2.3')]
+08:45:40 rep 000 warm-up samples 4.721 4.732 4.845 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.077 load 7.89
+08:45:44 rep 001 warm-up samples 2.960 3.149 3.211 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.041 load 8.13
+08:45:49 rep 002 warm-up samples 2.574 2.616 2.641 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.040 load 8.36
+08:45:52 rep 003 warm-up samples 1.917 1.928 1.949 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.038 load 8.25
+08:45:57 rep 004 warm-up samples 2.996 3.126 3.148 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.091 load 8.56
+08:45:57 waiting for load below 8: 08:45:57 up 3 days,  9:29,  2 users,  load average: 8.56, 11.37, 12.08
+08:46:27 counted part starts: 08:46:27 up 3 days,  9:29,  2 users,  load average: 7.59, 10.87, 11.89
+08:46:34 rep 005 counted samples 6.234 6.246 6.292 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 1.378 load 7.59
+08:46:38 rep 006 counted samples 2.742 2.774 2.803 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.062 load 7.97
+08:46:43 rep 007 counted samples 2.771 2.772 2.816 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.044 load 7.98
+08:46:47 rep 008 counted samples 2.112 2.142 2.173 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.057 load 11.10
+08:46:51 rep 009 counted samples 2.151 2.263 2.264 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.062 load 11.09
+08:46:56 rep 010 counted samples 1.936 1.977 2.023 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.062 load 11.09
+08:47:00 rep 011 counted samples 2.408 2.476 2.529 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.156 load 11.08
+08:47:03 rep 012 counted samples 2.571 2.586 2.587 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.026 load 12.04
+08:47:08 rep 013 counted samples 3.143 3.172 3.173 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.071 load 11.48
+08:47:12 rep 014 counted samples 2.733 2.756 2.816 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.069 load 12.00
+08:47:17 rep 015 counted samples 2.396 2.439 2.507 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.041 load 12.00
+08:47:24 rep 016 counted samples 2.117 4.540 4.570 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.055 load 12.24
+08:47:29 rep 017 counted samples 3.521 3.543 3.563 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.083 load 12.14
+08:47:33 rep 018 counted samples 2.841 2.890 2.944 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.033 load 12.45
+08:47:39 rep 019 counted samples 3.259 3.384 3.506 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.027 load 12.33
+08:47:43 rep 020 counted samples 2.511 2.657 2.683 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.056 load 12.47
+08:47:48 rep 021 counted samples 2.394 2.394 2.424 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.035 load 12.19
+08:47:53 rep 022 counted samples 3.256 3.267 3.292 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.023 load 13.06
+08:47:59 rep 023 counted samples 1.422 1.430 3.400 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.054 load 13.93
+08:48:05 rep 024 counted samples 1.809 3.789 3.814 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.055 load 13.38
+08:48:09 rep 025 counted samples 2.802 2.959 2.985 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.055 load 12.95
+08:48:13 rep 026 counted samples 2.194 2.201 2.212 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.027 load 12.55
+08:48:17 rep 027 counted samples 2.609 2.618 2.909 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.060 load 13.55
+08:48:21 rep 028 counted samples 2.454 2.455 2.965 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.041 load 13.18
+08:48:25 rep 029 counted samples 1.666 2.115 2.149 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.040 load 13.18
+08:48:30 rep 030 counted samples 1.653 3.099 3.111 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.043 load 12.85
+08:48:35 rep 031 counted samples 2.719 2.759 3.287 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.073 load 12.54
+08:48:40 rep 032 counted samples 2.158 3.194 3.200 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.041 load 12.74
+08:48:44 rep 033 counted samples 2.626 2.646 2.662 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.059 load 12.44
+08:48:51 rep 034 counted samples 2.983 3.007 3.036 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.040 load 12.64
+08:48:54 rep 035 counted samples 1.289 1.301 1.334 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.028 load 12.19
+08:48:58 rep 036 counted samples 2.397 2.450 2.489 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.060 load 11.77
+08:49:02 rep 037 counted samples 2.372 2.423 2.424 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.061 load 11.79
+08:49:07 rep 038 counted samples 3.303 3.316 3.317 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.027 load 11.97
+08:49:11 rep 039 counted samples 2.782 2.864 2.901 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.038 load 12.93
+08:49:17 rep 040 counted samples 2.419 2.496 3.499 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.031 load 12.93
+08:49:23 rep 041 counted samples 3.606 3.672 3.701 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.031 load 12.01
+08:49:27 rep 042 counted samples 2.874 2.925 2.958 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.029 load 12.25
+08:49:32 rep 043 counted samples 1.695 1.719 3.704 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.049 load 11.83
+08:49:37 rep 044 counted samples 2.244 3.262 3.278 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.030 load 11.85
+08:49:42 rep 045 counted samples 2.886 2.934 2.934 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.033 load 11.46
+08:49:47 rep 046 counted samples 2.397 2.576 2.734 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.028 load 11.58
+08:49:50 rep 047 counted samples 1.510 1.520 1.544 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.029 load 11.58
+08:49:55 rep 048 counted samples 1.607 1.633 3.630 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.036 load 11.21
+08:50:00 rep 049 counted samples 3.255 3.265 3.298 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.032 load 11.04
+08:50:06 rep 050 counted samples 3.540 3.588 3.608 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.046 load 11.03
+08:50:10 rep 051 counted samples 2.388 2.431 2.432 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.389 load 10.87
+08:50:18 rep 052 counted samples 3.935 4.241 4.242 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.040 load 10.64
+08:50:25 rep 053 counted samples 4.603 4.604 4.604 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.085 load 10.88
+08:50:30 rep 054 counted samples 3.300 3.311 3.317 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.054 load 10.73
+08:50:33 rep 055 counted samples 2.611 2.625 2.634 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.054 load 10.43
+08:50:35 rep 056 counted samples 0.751 0.763 0.770 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.026 load 10.08
+08:50:39 rep 057 counted samples 1.735 1.757 1.764 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.036 load 10.08
+08:50:43 rep 058 counted samples 2.385 2.401 2.402 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.059 load 10.15
+08:50:48 rep 059 counted samples 1.746 3.729 3.738 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.026 load 10.54
+08:50:51 rep 060 counted samples 0.755 1.756 1.761 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.026 load 11.30
+08:50:55 rep 061 counted samples 2.845 2.869 2.906 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.056 load 11.30
+08:50:59 rep 062 counted samples 2.662 2.686 2.701 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.026 load 11.27
+08:51:03 rep 063 counted samples 2.816 2.845 2.886 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.033 load 10.85
+08:51:09 rep 064 counted samples 3.286 3.297 3.320 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.028 load 11.34
+08:51:14 rep 065 counted samples 3.399 3.533 3.542 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.027 load 11.00
+08:51:19 rep 066 counted samples 1.761 1.786 3.617 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.030 load 10.68
+08:51:23 rep 067 counted samples 0.945 0.993 2.796 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.027 load 10.30
+08:51:25 rep 068 counted samples 0.748 0.883 0.891 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.023 load 10.60
+08:51:28 rep 069 counted samples 1.985 2.053 2.103 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.024 load 10.60
+08:51:33 rep 070 counted samples 1.637 1.643 3.591 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.028 load 10.39
+08:51:35 rep 071 counted samples 0.778 0.824 0.833 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.024 load 10.28
+08:51:37 rep 072 counted samples 0.751 0.798 0.805 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.024 load 10.28
+08:51:40 rep 073 counted samples 1.704 1.746 1.759 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.025 load 10.18
+08:51:44 rep 074 counted samples 2.485 2.485 2.491 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.095 load 10.18
+08:51:44 counted part ends: 08:51:44 up 3 days,  9:35,  2 users,  load average: 10.16, 11.20, 11.85
+08:51:44 after: machines [('m1', 'active', 'leader', '1.2.3'), ('m2', 'active', 'follower', '1.2.3'), ('m3', 'active', 'follower', '1.2.3')]
+08:51:48 METRICS {"samples": 210, "min_s": 0.7483699700096622, "p50_s": 2.6574124920298345, "p95_s": 3.934954361000564, "p99_s": 6.234039714036044, "max_s": 6.292095197015442, "over_bound": 195, "at_cap": 0, "p95_within_bound": false, "get_200": 210, "get_other": [], "get_sent_after_ready_max_s": 0.3824549440178089, "get_sent_after_ready_p50_s": 0.0086485689971596, "deploy_call_min_s": 0.023377540055662394, "deploy_call_p50_s": 0.03951401700032875, "deploy_call_max_s": 1.378096344997175, "pull_events_total_before_control": 0, "pull_events_counted_part": 0, "pull_events_of_the_control_pull": {"m1": 1, "m2": 1, "m3": 1}, "app_container_creates": 225, "creates_before_their_deploy": [], "other_container_creates": [], "apps_without_3_creates": {}, "apps_without_any_create": [], "repetitions_counted": 70, "repetitions_without_image_on_all": [], "repetitions_with_containers_before": [], "repetitions_not_on_3_machines": [], "load1_max_during_counted": 13.931640625, "errors": [], "uptime_counted_start": "08:46:27 up 3 days,  9:29,  2 users,  load average: 7.59, 10.87, 11.89", "uptime_counted_end": "08:51:44 up 3 days,  9:35,  2 users,  load average: 10.16, 11.20, 11.85"}
+08:51:48 VFAST part1 {"samples": 210, "min_s": 0.7483699700096622, "p50_s": 2.6574124920298345, "p95_s": 3.934954361000564, "p99_s": 6.234039714036044, "max_s": 6.292095197015442, "over_p50_bound": 210, "over_p95_bound": 210, "at_cap": 0, "p50_within": false, "p95_within": false, "inventories": 75, "baseline_containers_not_of_the_cluster": {"m1": [], "m2": [], "m3": []}}
+08:51:48 VFAST part1 repetitions with something of no app: 74 [(1, ['m1: nsfiles /run/docker/netns/1b150be4f3d6 247 is new', 'm1: lsns 4026531833 0 is new', 'm2: nsfiles /run/docker/netns/bc4be52f354a 196 is new', 'm3: nsfiles /run/docker/netns/bf2ba6a6c708 196 is new']), (2, ['m1: nsfiles /run/docker/netns/1b150be4f3d6 247 is new', 'm1: nsfiles /run/docker/netns/75d92016a8e2 278 is new', 'm1: lsns 4026531833 0 is new', 'm2: nsfiles /run/docker/netns/a87a69034fcf 227 is new', 'm2: nsfiles /run/docker/netns/bc4be52f354a 196 is new', 'm3: nsfiles /run/docker/netns/afb0f4ccd17e 227 is new', 'm3: nsfiles /run/docker/netns/bf2ba6a6c708 196 is new']), (3, ['m1: nsfiles /run/docker/netns/1b150be4f3d6 247 is new', 'm1: nsfiles /run/docker/netns/607f350ac89c 309 is new', 'm1: nsfiles /run/docker/netns/75d92016a8e2 278 is new', 'm2: nsfiles /run/docker/netns/95e8c90f8a85 258 is new', 'm2: nsfiles /run/docker/netns/a87a69034fcf 227 is new', 'm2: nsfiles /run/docker/netns/bc4be52f354a 196 is new', 'm3: nsfiles /run/docker/netns/afb0f4ccd17e 227 is new', 'm3: nsfiles /run/docker/netns/bf2ba6a6c708 196 is new', 'm3: nsfiles /run/docker/netns/da847ca4980b 258 is new'])]

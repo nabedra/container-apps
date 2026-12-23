@@ -1,0 +1,97 @@
+{
+ "samples": 210,
+ "min_s": 0.3380355180124752,
+ "p50_s": 0.7134979029651731,
+ "p95_s": 5.716047143039759,
+ "p99_s": 9.025026480958331,
+ "max_s": 9.044347663002554,
+ "over_p50_bound": 210,
+ "over_p95_bound": 185,
+ "at_cap": 0,
+ "p50_within": false,
+ "p95_within": false,
+ "inventories": 75,
+ "baseline_containers_not_of_the_cluster": {
+  "m1": [],
+  "m2": [],
+  "m3": []
+ },
+ "repetitions_with_something_of_no_app": {
+  "1": [
+   "m1: lsns 4026531833 0 is new"
+  ],
+  "2": [
+   "m1: lsns 4026531833 0 is new"
+  ],
+  "3": [
+   "m1: lsns 4026531833 0 is new",
+   "m3: lsns 4026531833 0 is new"
+  ],
+  "4": [
+   "m1: lsns 4026531833 0 is new"
+  ],
+  "5": [
+   "m1: lsns 4026531833 0 is new"
+  ],
+  "6": [
+   "m1: lsns 4026531833 0 is new"
+  ],
+  "7": [
+   "m1: lsns 4026531833 0 is new"
+  ],
+  "8": [
+   "m1: lsns 4026531833 0 is new"
+  ],
+  "11": [
+   "m1: lsns 4026531833 0 is new"
+  ],
+  "12": [
+   "m1: lsns 4026531833 0 is new"
+  ],
+  "13": [
+   "m1: lsns 4026531833 0 is new"
+  ],
+  "14": [
+   "m1: lsns 4026531833 0 is new"
+  ],
+  "38": [
+   "m1: lsns 4026531833 0 is new"
+  ],
+  "40": [
+   "m1: lsns 4026531833 0 is new"
+  ],
+  "47": [
+   "m1: lsns 4026531833 0 is new"
+  ],
+  "50": [
+   "m1: lsns 4026531833 0 is new"
+  ],
+  "51": [
+   "m1: lsns 4026531833 0 is new"
+  ],
+  "54": [
+   "m1: lsns 4026531833 0 is new"
+  ],
+  "59": [
+   "m1: lsns 4026531833 0 is new"
+  ],
+  "65": [
+   "m1: lsns 4026531833 0 is new"
+  ],
+  "66": [
+   "m1: lsns 4026531833 0 is new"
+  ],
+  "67": [
+   "m1: lsns 4026531833 0 is new"
+  ],
+  "71": [
+   "m1: lsns 4026531833 0 is new"
+  ],
+  "72": [
+   "m1: lsns 4026531833 0 is new"
+  ],
+  "74": [
+   "m1: lsns 4026531833 0 is new"
+  ]
+ }
+}
