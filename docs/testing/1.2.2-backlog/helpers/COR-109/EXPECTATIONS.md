@@ -105,3 +105,24 @@ only ones:
 
 Reading as in the first attempt: no table row covers the simulated cluster and the loopback receiver; they run on the live cluster with an
 HTTPS receiver outside the machines. No Actions run was dispatched.
+
+## Round of 2026-12-23 (written before the run)
+
+On `c73230df` of `backlog/1.2.2`, on GitHub runners through `record.yml`. No expectation, bound, count, seed, generator, receiver
+or delay changes: 20 seeds of 500 events of 10 types, 4 subscribed, every receipt within 5 s of its commit, 0 duplicates,
+0 missing, cursor order, bodies equal; the live part; the control that sends up to 8 at once. A receipt later than 5 s or an id
+received twice is a miss whether or not the cluster stalled.
+
+Changes of the check, the only ones:
+
+1. The seeds are split over several clusters, each on its own runner with its own receiver (`C109_SEEDS`, `C109_LIVE` of
+   `run.py`): 20 seeds in one job do not fit the 45 minutes of the runner's check step. `check.py` judges the seeds its
+   directory holds (`seeds.json`); `merge.py` puts the directories together and `check.py` then judges all 20 and the live part.
+   The body of each check is unchanged.
+2. For every seed, written down beside the receipts and judged by nothing: the leader each controller names at the start and the
+   end, and the lines of the three journals inside the seed that show an election, a new leader, a lapsed lease or a failed
+   heartbeat (`stall.py`); the host's load at the start, the end and every 5 s.
+3. `eight-in-parallel.patch` made again against `c73230df` (the pass got a wait for a due retry between the lines the patch
+   touched). The variant is the same in kind.
+4. The load gate before each seed stays (1-minute load below 8, at most 30 minutes); on a runner it sees only this run's own load.
+5. A `503` is retried by the SDK within its own retry budget; the driver adds no retry of its own.
