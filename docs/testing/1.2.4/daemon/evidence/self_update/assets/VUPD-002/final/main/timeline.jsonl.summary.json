@@ -1,0 +1,112 @@
+{
+ "finished_wall": 1798037179.298,
+ "client": "timeline",
+ "endpoints": [
+  "https://172.31.202.11:7400",
+  "https://172.31.202.12:7400",
+  "https://172.31.202.13:7400"
+ ],
+ "started_wall": 1798036748.558,
+ "polls": 431,
+ "poll_errors": 0,
+ "events": [
+  [
+   "update.available",
+   null,
+   1798036266.853
+  ],
+  [
+   "update.started",
+   null,
+   1798036266.853
+  ],
+  [
+   "update.machine_updated",
+   "0000000000000002",
+   1798036271.115
+  ],
+  [
+   "update.machine_updated",
+   "0000000000000003",
+   1798036275.511
+  ],
+  [
+   "update.machine_updated",
+   "0000000000000001",
+   1798036279.833
+  ],
+  [
+   "update.finished",
+   null,
+   1798036279.833
+  ],
+  [
+   "update.available",
+   null,
+   1798036326.909
+  ],
+  [
+   "update.started",
+   null,
+   1798036326.909
+  ],
+  [
+   "update.machine_updated",
+   "0000000000000001",
+   1798036330.539
+  ],
+  [
+   "update.machine_updated",
+   "0000000000000003",
+   1798036333.819
+  ],
+  [
+   "update.machine_updated",
+   "0000000000000002",
+   1798036337.983
+  ],
+  [
+   "update.finished",
+   null,
+   1798036337.983
+  ]
+ ],
+ "last_status": {
+  "version": "1.2.7",
+  "target": null,
+  "state": "idle",
+  "reason": null,
+  "automatic": true,
+  "source": "https://172.31.202.40:8443",
+  "last_check": {
+   "at": 1798037167.321,
+   "result": "up_to_date",
+   "version": "1.2.7",
+   "message": "the cluster is up to date: every machine runs nca 1.2.7, the version the source offers"
+  },
+  "next_check": 1798037226.627,
+  "machines": [
+   {
+    "machine_id": "0000000000000001",
+    "role": "controller",
+    "version": "1.2.7",
+    "state": "updated",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000002",
+    "role": "controller",
+    "version": "1.2.7",
+    "state": "updated",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000003",
+    "role": "controller",
+    "version": "1.2.7",
+    "state": "updated",
+    "reason": null
+   }
+  ]
+ }
+}

@@ -1,0 +1,10 @@
+{"t": 1798034273.221, "mark": "load-still-high-after-30-min", "load": "14.93 14.36 16.50"}
+{"t": 1798034273.279, "mark": "control-start", "load": "14.93 14.36 16.50"}
+{"t": 1798034412.297, "mark": "up-done", "load": "19.35 16.01 16.80"}
+{"t": 1798036214.844, "mark": "load-still-high-after-30-min", "load": "14.14 13.40 15.53"}
+{"t": 1798036215.397, "mark": "publish-B", "load": "14.14 13.40 15.53"}
+{"t": 1798036820.213, "mark": "B-not-installed", "load": "5.41 10.15 13.52"}
+{"t": 1798036820.233, "mark": "control-window-end", "load": "5.41 10.15 13.52"}
+{"t": 1798036821.817, "mark": "start-call", "load": "5.41 10.15 13.52"}
+{"t": 1798036835.952, "mark": "after-start-installed", "load": "5.77 10.00 13.41"}
+{"t": 1798036843.304, "mark": "control-end", "load": "5.79 9.93 13.37"}

@@ -95,3 +95,87 @@ python3 -I $H/analyze.py all .run/results
 
 To check the committed results instead: copy `assets/VUPD-002` to an empty directory, `gunzip -r` it, and run
 `analyze.py all` on the copy.
+
+## On the commit that ships
+
+Run again once, with its control, on F (`release/1.2.5` at `982a4fc9`) on the laptop, 2026-12-23, by a third
+tester. Expectations: `helpers/VUPD-002/final/EXPECTED.md`, committed with the scripts in `2a74bd67` before
+anything was built or started, unchanged since. All times below are UTC.
+
+### What ran
+
+| Item | Value |
+|---|---|
+| Part 1 binary, as shipped | `rel/nca-125-6b8e39dc`, SHA-256 `93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd` |
+| A (1.2.5) | `A60` `c6a4158d627d8eb7a6409543fcd6a1277e11d0e28893405edb9ebf17ef4e535f` |
+| B (1.2.6) | `B60` `dae0653f890a1a683dd8e703362f3b011c0336f5658e328d0c1580b82e84bb25` |
+| C (1.2.7) | `C60` `caa006a994246f6b6dae58eedadd27d314beef99f755a4b3c194870a23872439` |
+| Control (A) | `A60-noperiodic` `5363d2b36653f040e3079f394f802260411282e654b4e0905a33cb425451086f` |
+
+A60, B60, C60 and the control were built on the laptop with `FAST=1` (thin LTO), not the shipping profile.
+
+| Script | Cluster | From, to | 1-minute load in the counted windows |
+|---|---|---|---|
+| `part1.sh` | pair `nca-u2`/`u2b` | 11:52:30 to 11:54:50 | 1.1 to 12.0; this tester's A60 build was queued or running beside it |
+| `main.sh` | `nca-u2`, 3 controllers | 13:57:50 to 14:46:25 | B 13.7 to 16.5, C 17.3 to 18.0, interval window 4.5 to 10.7 |
+| `control.sh` | `nca-u2c`, 3 controllers | 13:57:53 to 14:40:43 | 5.8 to 18.0 |
+| `outage.sh` | `nca-u2b`, 3 controllers | 14:46:26 to 15:00:44 | 4.8 to 9.9 |
+
+`main.sh` and `control.sh` ran side by side. Both waited 30 minutes for a load below 8 before their start and
+again before publishing B, did not get it, and went on, as the committed `wait_load` does. Other testers'
+clusters and builds ran throughout.
+
+### Tester's reading
+
+Numbers from `final/analyze.py` (`assets/VUPD-002/final/analysis.txt`). "First run" is the value above.
+
+| Sentence of the pass criteria | Observed | Numbers | First run |
+|---|---|---|---|
+| E1. Fresh cluster of 3, build as shipped: daily update on, default source, next check at most 24 h after creation | true | 3 machines active on 1.2.5; `automatic` true; source `https://github.com/nabedra/container-apps/releases/latest/download`; created 11:53:54.035, next check 23:24:20.504, 41,426.5 s later | 40,927.6 s |
+| E2. Two clusters created in the same minute, more than 10 minutes apart in one of three pairs | true | Pair 1: created 57.7 s apart, next checks 23:24:20 and 09:52:15, 627.9 min apart | 612.6 min, pair 2 |
+| E3. B on all 3 within 10 minutes, no API call after the cluster is created | true | 71.2 s after the publish; `update.started` +57.6 s, `update.finished` +70.6 s, one of each | 16.1 s |
+| E4. C installed the same way | true | 46.6 s; started +31.7 s, finished +42.8 s; then every machine 1.2.7, `idle`, no target | 49.9 s |
+| E5. One `release.json` request per interval, within 10 s of the named time | true in the counted window; see below for one interval outside it | 7 named times (6 intervals), 1 request each, none besides; request minus named time 0.603 to 0.606 s; named times 60.000 s apart; 431 status reads, 0 failed; all `up_to_date` | 0.154 to 0.729 s |
+| E6. Source stopped for 3 intervals: status shows failure and next check, nothing changes | true | Stopped 186 s. Checks at 14:50:09, 14:51:08, 14:52:08: `unreachable` (`connect to 172.31.212.40:8443 timed out`, then `No route to host (os error 113)`), next check 54.5, 56.4, 56.4 s later; `idle`, no target; SHA-256 and PIDs of all 3 unchanged | same |
+| E7. The first check after the source returns installs the release | true | First request 43.0 s after it listened again (0.543 s after the named time); `update.started` 0.09 s later; all 3 on 1.2.6 56.4 s after the return; no `start` call | 43.0 s, 60.5 s |
+| E8. After `Updates(automatic=False)`: not installed for 5 intervals, no request | true | 331 s from the publish of 1.2.7; 0 requests of any path; SHA-256 and PIDs unchanged; 331 status reads all `automatic` false, `next_check` null, 1.2.6 | same |
+| E9. `cluster.updates.start()` then installs it | true | Answered `updating`, target 1.2.7; all 3 on 1.2.7 6.6 s after the call | 7.2 s |
+| E10. Control: without the periodic check, B is not installed within 10 minutes | true | 605 s after the publish all 3 still ran A (318 polls); 0 `release.json` requests. One `start` then installed B in 14.1 s | 601 s, 20.0 s |
+
+### One interval with two requests (main cluster, outside the counted window)
+
+The source of `main.sh` got 48 `release.json` requests for the 47 times 14:00:06.627 to 14:46:06.627 (60 s
+apart). One time, 14:06:06.627, had two: 14:06:06.864 from m1 (+0.237 s) and 14:06:16.675 from m3 (+10.048 s,
+past the 10 s of the sentence). Nobody caused anything: the 1-minute load was 39 to 41, the followers' election
+timeouts ran out, m1's term ended at 14:06:15.735 and m3 became leader at 14:06:16.424. m1 then held log entry
+62, which neither follower had; I infer that it was the record of the first check, so that m3 found the check
+still owed and made it (`daemon/src/update/cluster.rs:125-151`). No status was read at that time; the named
+time comes from the 60 s grid the later status reads show. The other 46 times had exactly one request, and no
+time had none.
+
+Leaders also changed with nobody causing it at 14:06:36 (main) and at 14:06:15, 14:06:36 and 14:07:15
+(control). The changes at 14:31:15, 14:32:13, 14:40:32, 14:53:12 and 15:00:13 are the hand-overs of the updates.
+
+### Also seen
+
+Journal `WARN` lines: openraft heartbeats that timed out (143 main, 110 control, 11 outage), ignored raft
+messages around the leader changes, and once on the outage cluster `leader task pass failed: unavailable: not
+the leader` at a hand-over. One `ERROR`, on the control: `failed to send RaftMsg to RaftCore ... raft stopped`
+while m1 restarted onto the new version.
+
+### Not covered, and how to run it again
+
+As above, and: the builds of part 2 are not the shipping profile. No app was deployed, so there is no pod CPU
+cap to record. `load.jsonl` holds the load every 15 s.
+
+```bash
+H=docs/testing/1.2.4/daemon/helpers/VUPD-002/final
+for b in A60 B60 C60 A60-noperiodic; do bash $H/releases.sh build $b; done
+bash $H/releases.sh sign
+bash $H/part1.sh
+bash $H/main.sh & bash $H/control.sh & wait %1; bash $H/outage.sh; wait
+python3 -I $H/analyze.py all .run/results
+```
+
+To check the committed results: copy `assets/VUPD-002/final` to an empty directory, `gunzip -r` it, and run
+`final/analyze.py all` on the copy.
