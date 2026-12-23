@@ -78,8 +78,8 @@ Streams are ended with SIGINT and their exit status is recorded as it is.
 
 ==== Negative control ====
 `control.patch`, built on the runner (`record.yml -f patch=...`): `nca apps` stops after the first page, `nca cluster
-status --json` prints `{"status": <body>}` when sent through a saved context (not over the socket, which
-`live enroll` reads), and `nca cert get` prints its four old lines instead of every field. The
+status --json` prints `{"status": <body>}` when sent through the check's context `c1` (`live enroll`
+reads it on the machines), and `nca cert get` prints its four old lines instead of every field. The
 phases `enumerate,counts,reads,pages,local,text` run with that binary; those checks must fail.
 """
 from __future__ import annotations

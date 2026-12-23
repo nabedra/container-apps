@@ -29,10 +29,10 @@
              let cl = admin_client(g).await?;
              let v = get(&cl, "/v3/cluster/status").await?;
 -            show(g, &v, kv);
-+            // Only through a saved context: `live enroll` reads this body over the socket.
++            // Only through the check's context `c1`: `live enroll` reads this body on the machines.
 +            let v = match selected_context(g)? {
-+                Some(_) => json!({ "status": v }),
-+                None => v,
++                Some((name, _)) if name == "c1" => json!({ "status": v }),
++                _ => v,
 +            };
 +            show(g, &v, kv);
          }
