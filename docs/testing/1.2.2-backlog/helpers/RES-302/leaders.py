@@ -16,7 +16,10 @@ import re
 import sys
 
 OUT = sys.argv[1]
-KEEP = re.compile(r"became leader; starting leader tasks|leader term ended|becomes leader|steps down from leader")
+KEEP = re.compile(r"became leader; starting leader tasks|leader term ended|becomes leader|steps down from leader"
+                  r"|(Started|Stopped) nca\.service")
+# a stop or a start of the daemon ends whatever it was: a killed daemon logs no step down
+RESET = re.compile(r"(Started|Stopped) nca\.service")
 
 
 def when(text):
@@ -50,7 +53,7 @@ downs = sorted((t, m) for t, m, _, _ in kills)
 # spans in which a controller ran its leader tasks: from "became leader" to "leader term ended", or to its kill
 spans, running = [], {}
 events = [(t, 0 if "became leader" in line else 1, m, line) for t, m, line in rows
-          if "became leader" in line or "leader term ended" in line]
+          if "became leader" in line or "leader term ended" in line or RESET.search(line)]
 events += [(t, 2, m, "kill") for t, m in downs]
 for t, kind, machine, _ in sorted(events):
     if kind == 0:
@@ -78,7 +81,7 @@ print("Kills: did the killed machine lead when it was killed?")
 wrong = []
 for t, machine, seed, f in kills:
     last = [line for u, m, line in rows if m == machine and u <= t and
-            ("becomes leader" in line or "steps down from leader" in line)]
+            ("becomes leader" in line or "steps down from leader" in line or RESET.search(line))]
     led = bool(last) and "becomes leader" in last[-1]
     if not led:
         wrong.append((seed, machine, at(t)))
@@ -99,7 +102,8 @@ for t, machine in changes:
         where = f"seed {seed['plan']['seed']} t+{t - seed['t0']:.1f}" if seed else "before the seeds"
         unexplained.append(f"{at(t)} {machine} ({where})")
 print(f"  {len(changes)} from the start of seed {seeds[0]['plan']['seed']}: {explained} within 12 s after a kill or a "
-      f"restart of the leader, {len(unexplained)} with neither:")
+      f"restart of the leader, {len(unexplained)} with neither (t+ counts from the start of the last "
+      f"completed seed; past about t+450 it lies between seeds or in an abandoned one):")
 for u in unexplained:
     print("   ", u)
 
