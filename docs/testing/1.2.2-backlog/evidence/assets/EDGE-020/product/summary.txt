@@ -1,0 +1,33 @@
+seeds 50 accepted 50
+ready_s from join command: n=50 min 5.172 median 6.271 max 12.236
+ready - first active: n=50 min 3.885 median 5.134 max 10.904
+active_s: n=50 min 1.088 median 1.105 max 3.704
+placed_s: n=50 min 1.949 median 2.778 max 4.568
+join took_s: n=50 min 1.133 median 1.173 max 3.666
+longest sample gap: n=50 min 0.218 median 0.228 max 0.389
+window_s: n=50 min 16.06 median 17.609 max 126.363
+deploy took_s: n=50 min 0.014 median 0.021 max 0.064
+small ready after deploy s: n=50 min 2.027 median 3.056 max 13.84
+settle: n=50 min 0.16 median 4.95 max 9.72
+load1 at join: n=50 min 1.01 median 5.67 max 16.45
+slowest s1 12.236 active 1.332 placed 3.912 load at join 4.85 5.11 6.67 at ready 5.64 5.27 6.71
+slowest s13 10.78 active 3.704 placed 4.568 load at join 2.14 4.19 5.85 at ready 1.97 4.05 5.78
+slowest s34 9.386 active 1.108 placed 2.182 load at join 11.53 8.83 6.79 at ready 11.91 8.99 6.86
+slowest s41 7.995 active 1.553 placed 2.855 load at join 5.67 8.51 7.25 at ready 5.53 8.43 7.24
+committed pod.ready(last large) - machine.joined: n=50 min 4.028 median 5.106 max 10.874
+committed pod.ready(last large) - join command: n=50 min 5.033 median 6.184 max 12.154
+unplaced samples total 1977 bad 0
+pending messages Counter({'no machine has room: needs 8 CPU, 32Mi memory, 0 disk on amd64': 50, 'no machine has room: needs 0.1 CPU, 8Gi memory, 0 disk on amd64': 50})
+large machine of both Counter({('m4', 'm4'): 50})
+large restarts 0
+m4 ids distinct 50
+small pods compared 300 by machine Counter({'m1': 300})
+moved 0 small events in windows 0
+docker events by action/kind Counter({('create', 'small', 'before'): 300, ('start', 'small', 'before'): 300, ('create', 'large', 'in-window'): 100, ('start', 'large', 'in-window'): 100})
+deploy_via Counter({'m1': 23, 'm3': 16, 'm2': 11})
+join_via Counter({'m1': 22, 'm2': 14, 'm3': 14})
+leader Counter({'0000000000000001': 50})
+deploy to leader 23 join via leader 22
+first order position of large Counter({2: 11, 0: 11, 3: 9, 1: 7, 4: 7, 5: 4, 6: 1})
+distinct orders 50
+disk {'via': 'm3', 't0': 1797982383.401955, 'rc': 0, 'took_s': 1.206, 'error': None, 'listed_s': 0.859, 'active_s': 1.278, 'placed_s': 2.33, 'ready_s': 5.259, 'load_at_ready': '5.78 8.14 7.75', 'samples': 73, 'longest_sample_gap_s': 0.215} load at join 5.68 8.16 7.76 {'disk-big': [{'machine': 'm4', 'id': '00cf51b18df23c68', 'started_at': '2026-12-22T23:33:06.477897091Z', 'restarts': 0}]} {} 55
