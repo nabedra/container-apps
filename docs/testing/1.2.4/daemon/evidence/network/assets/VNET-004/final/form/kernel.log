@@ -273,7 +273,7 @@
 [    0.633916] usbcore: registered new interface driver hub
 [    0.633916] usbcore: registered new device driver usb
 [    0.633916] pps_core: LinuxPPS API ver. 1 registered
-[    0.633916] pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
+[    0.633916] pps_core: Software ver. 5.3.6 - [copyright line with a name and an email address removed]
 [    0.633916] PTP clock support registered
 [    0.633916] EDAC MC: Ver: 3.0.0
 [    0.633916] efivars: Registered efivars operations
@@ -351,7 +351,7 @@
 [    0.852901] rtc_cmos PNP0B00:00: alarms up to one month, 114 bytes nvram
 [    0.852951] device-mapper: core: CONFIG_IMA_DISABLE_HTABLE is disabled. Duplicate IMA measurements will not be recorded in the IMA log.
 [    0.852976] device-mapper: uevent: version 1.0.3
-[    0.853059] device-mapper: ioctl: 4.50.0-ioctl (2025-04-28) initialised: dm-devel@lists.linux.dev
+[    0.853059] device-mapper: ioctl: 4.50.0-ioctl (2025-04-28) initialised: [address removed]
 [    0.853073] amd_pstate: the _CPC object is not present in SBIOS or ACPI disabled
 [    0.853380] simple-framebuffer simple-framebuffer.0: [drm] Registered 1 planes with drm panic
 [    0.853589] scsi host1: storvsc_host_t
