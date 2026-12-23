@@ -1,0 +1,29 @@
+meta {"runs": [], "point11": "5", "load_at_start": 1.99, "machines": [["m1", "active"], ["m2", "active"], ["m3", "active"]], "started": 1798032965.7114463, "point11_s": 217.1, "load_at_end": 0.58, "ended": 1798033183.7831664}
+
+## Ten runs, one line per run
+
+| run | load (command, end) | stopped | requests before / after SIGTERM (per pod) | last request to SIGTERM, s | command to SIGTERM, s | command to die, s | leaving traffic to die, s | SIGTERM to SIGKILL, s | leaving traffic to gone, s | requests: sent, failed, answered by survivors | exit |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+
+## Every stopped pod
+
+| run | slot, machine | SIGTERM log after kill 15 | SIGTERM to process's EXIT line | SIGTERM to die | kill 9 to die | SIGTERM log to last heartbeat | in flight at SIGTERM | accepted unanswered | connections after SIGTERM | first read draining or stopped before SIGTERM by | DNS at SIGTERM lists itself | states read |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+
+## Statuses of each run's requests
+
+
+## Requests a pod read whose answer never reached the client, per stop cause
+
+| stop cause | runs | requests read by pods | never answered to the client | answered by another pod |
+|---|---|---|---|---|
+| (11) scale-down | 6 | 3882 | 0 | 0 |
+
+## Point (11)
+
+trap {"load_at_command": 1.68, "load_at_end": 1.55, "machine": "m2", "cmd_to_drain": -0.0, "cmd_to_kill15": 0.732, "cmd_to_die": 3.786, "cmd_to_destroy": 3.789, "kill15_to_kill9": null, "exit": "0", "sigterm_log_to_die": 3.055, "sigterm_log_to_exit_line": 3.0, "read_draining_before_sigterm_log": 0.72, "requests_before": 33, "requests_after": 0, "answered_by_pod": 33, "sent_after_line_answered_by_pod": 0, "arrived_after_line": 0, "failed": 0, "file": ["sigterm_1798032975.336210"], "same_machine": true, "states_app": ["ready", "draining", "absent"], "accepted_unanswered": 0}
+ignore-1 {"load_at_command": 1.42, "load_at_end": 0.91, "machine": "m2", "cmd_to_drain": 0.0, "cmd_to_kill15": 0.733, "cmd_to_die": 30.791, "cmd_to_destroy": 30.793, "kill15_to_kill9": 30.006, "exit": "137", "sigterm_log_to_die": 30.059, "sigterm_log_to_exit_line": null, "read_draining_before_sigterm_log": 0.716, "requests_before": 35, "requests_after": 0, "answered_by_pod": null, "sent_after_line_answered_by_pod": null, "arrived_after_line": null, "failed": 0, "file": null, "same_machine": null, "states_app": ["ready", "draining", "absent"], "accepted_unanswered": 0}
+ignore-2 {"load_at_command": 0.84, "load_at_end": 0.54, "machine": "m2", "cmd_to_drain": 0.001, "cmd_to_kill15": 0.713, "cmd_to_die": 30.763, "cmd_to_destroy": 30.765, "kill15_to_kill9": 30.006, "exit": "137", "sigterm_log_to_die": 30.051, "sigterm_log_to_exit_line": null, "read_draining_before_sigterm_log": 0.693, "requests_before": 32, "requests_after": 0, "answered_by_pod": null, "sent_after_line_answered_by_pod": null, "arrived_after_line": null, "failed": 0, "file": null, "same_machine": null, "states_app": ["ready", "draining", "absent"], "accepted_unanswered": 0}
+ignore-3 {"load_at_command": 0.5, "load_at_end": 0.28, "machine": "m2", "cmd_to_drain": 0.0, "cmd_to_kill15": 0.709, "cmd_to_die": 30.763, "cmd_to_destroy": 30.765, "kill15_to_kill9": 30.006, "exit": "137", "sigterm_log_to_die": 30.055, "sigterm_log_to_exit_line": null, "read_draining_before_sigterm_log": 0.697, "requests_before": 35, "requests_after": 0, "answered_by_pod": null, "sent_after_line_answered_by_pod": null, "arrived_after_line": null, "failed": 0, "file": null, "same_machine": null, "states_app": ["ready", "draining", "absent"], "accepted_unanswered": 0}
+ignore-4 {"load_at_command": 0.25, "load_at_end": 0.49, "machine": "m2", "cmd_to_drain": 0.0, "cmd_to_kill15": 0.713, "cmd_to_die": 30.766, "cmd_to_destroy": 30.769, "kill15_to_kill9": 30.006, "exit": "137", "sigterm_log_to_die": 30.054, "sigterm_log_to_exit_line": null, "read_draining_before_sigterm_log": 0.693, "requests_before": 33, "requests_after": 0, "answered_by_pod": null, "sent_after_line_answered_by_pod": null, "arrived_after_line": null, "failed": 0, "file": null, "same_machine": null, "states_app": ["ready", "draining", "absent"], "accepted_unanswered": 0}
+ignore-5 {"load_at_command": 0.5, "load_at_end": 0.58, "machine": "m2", "cmd_to_drain": 0.0, "cmd_to_kill15": 0.761, "cmd_to_die": 30.819, "cmd_to_destroy": 30.821, "kill15_to_kill9": 30.007, "exit": "137", "sigterm_log_to_die": 30.059, "sigterm_log_to_exit_line": null, "read_draining_before_sigterm_log": 0.749, "requests_before": 35, "requests_after": 0, "answered_by_pod": null, "sent_after_line_answered_by_pod": null, "arrived_after_line": null, "failed": 0, "file": null, "same_machine": null, "states_app": ["ready", "draining", "absent"], "accepted_unanswered": 0}
