@@ -40,7 +40,7 @@ after = revision()
 rc_get, _ = R.nca("m1", "app", "get", "tokenprobe")
 accepted = rc == 0 and after == before + 1 and rc_get == 0
 print(f"RESULT --review-token TOKEN: exit {rc}, revision {before} -> {after}, app get exit {rc_get}: "
-      f"{first.splitlines()[0][:200] if first else ''}")
+      f"{'' if accepted else first.splitlines()[0][:200] if first else ''}")
 rc_remove = R.mx("m1", "nca", "app", "remove", "tokenprobe")[0]
 print("removed tokenprobe: exit", rc_remove)
 print("RESULT a token that begins with '-' is accepted" if accepted else "FAIL the token was not accepted")

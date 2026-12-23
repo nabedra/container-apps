@@ -44,7 +44,8 @@ from nabedra_container_apps import (  # noqa: E402
 DELAY_S = 0.010            # injected delay: each writer waits a seeded 0..10 ms after the barrier
 # Live part, so that the four writes are in flight together: the `nca` processes are started before the barrier and
 # wait for their file on stdin; they get it at once (seeded 0..2 ms). A `nca` process still has to read the file and
-# connect after that, while the SDK sends on a warm connection, so each SDK writer waits a seeded time in this window.
+# connect after that, while the SDK sends on a warm connection, so the SDK writers of a round wait a seeded time in
+# this window, the same for both (0..0.5 ms apart): then neither SDK writer is answered before the other has sent.
 CLI_LIVE_DELAY_S = 0.002
 SDK_LIVE_DELAY_MS = os.environ.get("LIVE_SDK_DELAY_MS", "0-20")
 CLIENTS = 8
@@ -754,7 +755,9 @@ def part_live(bed, out, rounds):
         kinds = rng.sample(["cli", "cli", "sdk", "sdk"], 4)
         entries = rng.sample(["m1", "m2", "m3"], 3)
         entries.append(rng.choice(entries))
-        delays = [rng.uniform(0, CLI_LIVE_DELAY_S) if kind == "cli" else rng.uniform(low, high) for kind in kinds]
+        sdk_at = rng.uniform(low, high)
+        delays = [rng.uniform(0, CLI_LIVE_DELAY_S) if kind == "cli" else sdk_at + rng.uniform(0, 0.0005)
+                  for kind in kinds]
         tags = [f"live-{n}-c{i}" for i in range(4)]
         bed.deploy(app("live", f"live-{n}-base"))
         pre = bed.docs()
