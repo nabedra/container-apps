@@ -26,7 +26,8 @@ src publish "$R/release-C60"
 mark publish-C
 wait_all_run "$C" 600 C || true
 mark no-api-window-end
-sleep 15
+# One interval of 60 s and a margin: until the next check, the last result the status names is C's `update`.
+sleep 75
 
 # Interval timing: the status is read from here on.
 wait_load
