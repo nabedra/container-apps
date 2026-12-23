@@ -1,0 +1,4 @@
+load 10.44 8.43 5.49
+Prepared nca-bl-cor207 at 172.31.243.29:5000; log /home/dev/nca123/live-nca-bl-cor207/fixture.log
+nca 1.2.2
+Enrolled nca-bl-cor207, controllers m1/m2/m4 and worker m3

@@ -1,0 +1,61 @@
+== kills of (e): what the receipt that last read ready did after the container died
+  seed  3 e03/main/1 g3: died 14:31:49.522; before the kill its receipt read stopped
+  seed  3 e03/main/0 g3: died 14:32:03.301; before the kill its receipt read stopped
+  seed  2 e02/main/0 g3: died 14:32:19.977; before the kill its receipt read stopped
+  seed  7 e07/main/0 g1: died 14:33:11.283; it read ready; 5 ready polls sent after the death, the last 0.406 s after; first rolling_out poll sent 0.506 s after; container started again 1.727 s after
+  seed  8 e08/main/0 g1: died 14:33:13.105; it read ready; 3 ready polls sent after the death, the last 0.633 s after; first rolling_out poll sent 0.733 s after; container started again 0.819 s after, answered ready 0.923 s after
+  seed  6 e06/main/1 g1: died 14:33:18.218; before the kill its receipt read superseded
+  seed  7 e07/main/0 g2: died 14:33:18.279; before the kill its receipt read rolling_out
+  seed  8 e08/main/0 g1: died 14:33:20.758; it read ready; 7 ready polls sent after the death, the last 0.651 s after; first rolling_out poll sent 0.752 s after; container started again 1.065 s after, answered ready 1.441 s after
+  seed  9 e09/main/0 g1: died 14:34:15.033; before the kill its receipt read rolling_out
+  seed  6 e06/main/0 g4: died 14:34:22.905; before the kill its receipt read rolling_out
+  seed 10 e10/main/0 g1: died 14:34:29.029; before the kill its receipt read superseded
+  seed  9 e09/main/0 g3: died 14:34:56.358; before the kill its receipt read superseded
+  seed 10 e10/main/1 g3: died 14:35:04.287; before the kill its receipt read superseded
+  seed 12 e12/main/1 g1: died 14:35:09.914; it read ready; 3 ready polls sent after the death, the last 0.249 s after; first rolling_out poll sent 0.349 s after; container started again 0.463 s after, answered ready 3.096 s after
+  seed 11 e11/main/0 g4: died 14:35:20.093; before the kill its receipt read rolling_out
+  seed 14 e14/main/1 g1: died 14:35:27.869; it read ready; 24 ready polls sent after the death, the last 2.332 s after; first rolling_out poll sent 2.432 s after; container started again 2.657 s after, answered ready 6.990 s after
+  seed 12 e12/main/1 g1: died 14:35:30.211; before the kill its receipt read superseded
+  seed 11 e11/main/0 g4: died 14:35:32.871; before the kill its receipt read rolling_out
+  seed 15 e15/main/1 g1: died 14:35:55.759; it read ready; 41 ready polls sent after the death, the last 4.035 s after; first rolling_out poll sent 4.135 s after; container started again 4.610 s after, answered ready 4.785 s after
+  seed 15 e15/main/0 g2: died 14:36:29.358; before the kill its receipt read stopped
+  seed 16 e16/main/0 g1: died 14:36:36.228; before the kill its receipt read superseded
+  seed 17 e17/main/0 g2: died 14:36:45.907; before the kill its receipt read rolling_out
+  seed 16 e16/main/1 g3: died 14:36:59.949; before the kill its receipt read rolling_out
+  seed 18 e18/main/0 g2: died 14:37:05.480; before the kill its receipt read rolling_out
+  seed 18 e18/main/0 g2: died 14:37:08.641; before the kill its receipt read rolling_out
+  seed 17 e17/main/0 g4: died 14:37:33.469; before the kill its receipt read stopped
+  seed 20 e20/main/0 g1: died 14:37:50.687; it read ready; 8 ready polls sent after the death, the last 0.758 s after; first rolling_out poll sent 0.858 s after; container started again 1.177 s after
+  seed 20 e20/main/0 g4: died 14:38:33.677; before the kill its receipt read stopped
+  seed 19 e19/main/0 g4: died 14:38:54.784; before the kill its receipt read stopped
+== polls per receipt outside (e): count, longest gap, longest window
+  b-held:v2                      157 polls from 14:27:37.972 to 14:27:54.108, longest gap 0.31 s, longest window 0.23 s
+  b-held:v3                       79 polls from 14:27:46.142 to 14:27:54.110, longest gap 0.26 s, longest window 0.07 s
+  b-5s:v2                        325 polls from 14:27:56.336 to 14:28:32.277, longest gap 1.34 s, longest window 1.34 s
+  b-5s:v3                        265 polls from 14:28:04.687 to 14:28:32.280, longest gap 1.31 s, longest window 0.06 s
+  b-first:v2                     108 polls from 14:28:32.445 to 14:28:55.625, longest gap 9.95 s, longest window 9.95 s
+  b-first:v3                      97 polls from 14:28:44.608 to 14:28:55.628, longest gap 1.03 s, longest window 0.58 s
+  c-ready:v1                      99 polls from 14:29:02.157 to 14:29:24.971, longest gap 3.78 s, longest window 3.75 s
+  d:batch                        350 polls from 14:28:56.386 to 14:29:45.462, longest gap 3.79 s, longest window 3.79 s
+  d:c                            349 polls from 14:28:56.387 to 14:29:45.462, longest gap 3.73 s, longest window 3.73 s
+  c-rolling:v1                    99 polls from 14:29:02.571 to 14:29:25.017, longest gap 4.57 s, longest window 1.07 s
+  a:v2                          6191 polls from 14:29:04.219 to 14:40:09.360, longest gap 3.70 s, longest window 3.70 s
+  f:v2                          1066 polls from 14:29:04.446 to 14:31:03.006, longest gap 3.80 s, longest window 3.80 s
+  a:v2 again, unchanged          606 polls from 14:30:04.238 to 14:40:09.373, longest gap 1.12 s, longest window 1.10 s
+== parts
+  b start 14:27:31.032 load 7.61
+  b end 14:28:55.678 load 10.60
+  a start 14:28:55.684 load 10.60
+  c start 14:28:55.684 load 10.60
+  d start 14:28:55.685 load 10.60
+  f start 14:28:55.686 load 10.60
+  c end 14:29:25.027 load 16.99
+  d end 14:29:45.539 load 12.39
+  f end 14:31:03.086 load 7.01
+  e start 14:31:03.090 load 7.01
+  e end 14:38:59.360 load 13.46
+  a end 14:40:09.442 load 10.70
+== (b)
+  b-held: v3 sent 14:27:46.051, its deploy answered +0.015 s; last v2 poll not superseded sent -0.016 s, first superseded poll sent +0.084 s answered +0.090 s; waiter DeploymentError superseded +0.080 s
+  b-5s: v3 sent 14:28:04.416, its deploy answered +0.208 s; last v2 poll not superseded sent +0.007 s, first superseded poll sent +0.107 s answered +0.247 s; waiter DeploymentError superseded +0.518 s
+  b-first: v3 sent 14:28:40.519, its deploy answered +3.987 s; last v2 poll not superseded sent +3.885 s, first superseded poll sent +3.985 s answered +4.060 s; waiter DeploymentError superseded +4.915 s

@@ -1,0 +1,11 @@
+--- a/daemon/src/machine/joblogs.rs	2026-12-21 08:05:43.444395737 +0000
++++ b/daemon/src/machine/joblogs.rs	2026-12-21 08:05:43.445599048 +0000
+@@ -23,7 +23,7 @@
+ /// The most of one attempt's log that is kept (its end).
+ pub const JOB_LOG_CAP: usize = 1 << 20;
+ /// Stored logs kept at most, over all runs on this machine.
+-pub const JOB_LOG_MAX_FILES: usize = 256;
++pub const JOB_LOG_MAX_FILES: usize = usize::MAX;
+ /// How often [`run`] deletes the stored logs past the age limit.
+ const PRUNE_INTERVAL: Duration = Duration::from_secs(30);
+ /// Reading a finished container's log may take this long before removal goes on.

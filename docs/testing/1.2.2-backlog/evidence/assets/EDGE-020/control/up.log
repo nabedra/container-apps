@@ -1,0 +1,12 @@
+uptime  23:35:40 up 3 days, 19 min,  2 users,  load average: 7.56, 8.03, 7.76
+commit d74c0b1de97d0f3ae0a9a37c1162e2a4687ab366; binary mut-EDGE-020 sha256 3ae03dd8499779ba5dda614752f1b1e8cc99e313e59d992e05ac83b2ad35c10f
+Prepared nca-bl-edge020 at 172.31.239.29:5000; log /home/dev/nca123/live-nca-bl-edge020/fixture.log
+23:36:23 init m1 ok
+23:36:25 join m2 controller rc=0 1.4s
+23:36:26 join m3 controller rc=0 1.5s
+23:36:30 3 active machines, 3 voters: True
+m1 nca sha256 3ae03dd8499779ba nca 1.2.3 limits 2000000000 2147483648
+m2 nca sha256 3ae03dd8499779ba nca 1.2.3 limits 2000000000 2147483648
+m3 nca sha256 3ae03dd8499779ba nca 1.2.3 limits 2000000000 2147483648
+m4 nca sha256 3ae03dd8499779ba nca 1.2.3 limits 16000000000 17179869184
+up done rc=0 uptime  23:36:31 up 3 days, 19 min,  2 users,  load average: 7.06, 7.72, 7.67

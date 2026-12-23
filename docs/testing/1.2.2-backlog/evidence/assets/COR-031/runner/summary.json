@@ -1,0 +1,55 @@
+{
+ "cap": {
+  "deploys": 101,
+  "entries_read": 100,
+  "first_revision": 2780,
+  "first_revision_listed": false,
+  "oldest_value_listed": "cap.2"
+ },
+ "counts": {
+  "backups": 299,
+  "leader_kill": 142,
+  "leader_stop": 156,
+  "op_backup": 299,
+  "op_deploy": 1270,
+  "op_leader": 297,
+  "op_restart": 311,
+  "op_rollback": 977,
+  "op_scale": 628,
+  "op_start": 315,
+  "op_stop": 305,
+  "op_unchanged": 598,
+  "ops": 5000,
+  "reads": 16201,
+  "restart_done": 229,
+  "restart_refused_stopped": 82,
+  "rollback_to_another": 581,
+  "rollback_to_current": 396
+ },
+ "failed": [],
+ "ops_per_seed": 50,
+ "results": {
+  "content": "violations 0",
+  "count": "5000 operations; violations 0",
+  "ids": "2779 revision ids, largest 2779; violations 0",
+  "later": "900 reads of 300 apps (2779 revisions) from 3 controllers; violations 0",
+  "leader": "298 leader changes (156 stop, 142 SIGKILL); without another leader 0",
+  "prefix": "16200 reads; seeds with a read that is not a prefix of the next: 0 of 100 []; violations 0",
+  "ran": "100 seeds, 5000 of 5000 operations; violations 0"
+ },
+ "retries": {},
+ "seconds": 1814,
+ "seeds": [
+  1,
+  100
+ ],
+ "violations": {
+  "content": [],
+  "count": [],
+  "ids": [],
+  "later": [],
+  "leader": [],
+  "prefix": [],
+  "ran": []
+ }
+}

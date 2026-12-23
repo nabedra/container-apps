@@ -1,0 +1,124 @@
+{
+ "part": "seeds",
+ "results": [
+  {
+   "id": "precondition",
+   "ok": false,
+   "detail": "machine 2 holds at least 3 ready pods of 2 apps, every machine active: 30 of 30 drains (expected 50); failed []",
+   "t": 1797937601.608181,
+   "load": "34.72 25.99 23.65"
+  },
+  {
+   "id": "sigterm",
+   "ok": false,
+   "detail": "each pod on m2 exited 0 within 2 s of SIGTERM, no other signal: 29 of 30 drains (expected 50); failed ['s19']",
+   "t": 1797937601.6083498,
+   "load": "34.72 25.99 23.65"
+  },
+  {
+   "id": "returns_90s",
+   "ok": false,
+   "detail": "machines.drain returns, without error, within 90 s: 30 of 30 drains (expected 50); failed []",
+   "t": 1797937601.608437,
+   "load": "34.72 25.99 23.65"
+  },
+  {
+   "id": "zero_pods",
+   "ok": false,
+   "detail": "at the return machine 2 holds 0 pods (docker ps, docker ps -a, the machine's pod list): 30 of 30 drains (expected 50); failed []",
+   "t": 1797937601.6085522,
+   "load": "34.72 25.99 23.65"
+  },
+  {
+   "id": "full_elsewhere",
+   "ok": false,
+   "detail": "at the return each app has its full pod count ready on m1 and m3: 30 of 30 drains (expected 50); failed []",
+   "t": 1797937601.608641,
+   "load": "34.72 25.99 23.65"
+  },
+  {
+   "id": "draining",
+   "ok": false,
+   "detail": "machine 2 reads draining, at the return and at the end: 30 of 30 drains (expected 50); failed []",
+   "t": 1797937601.6087549,
+   "load": "34.72 25.99 23.65"
+  },
+  {
+   "id": "nothing_lands",
+   "ok": false,
+   "detail": "no pod lands on machine 2 after the drain commits: 30 of 30 drains (expected 50); failed []",
+   "t": 1797937601.6088338,
+   "load": "34.72 25.99 23.65"
+  }
+ ],
+ "failed": [
+  "precondition",
+  "sigterm",
+  "returns_90s",
+  "zero_pods",
+  "full_elsewhere",
+  "draining",
+  "nothing_lands"
+ ],
+ "info": {
+  "drains": 30,
+  "seeds": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   22,
+   23,
+   24,
+   25,
+   26,
+   27,
+   28,
+   29
+  ],
+  "call_s": {
+   "min": 30.113,
+   "median": 46.433,
+   "max": 75.148
+  },
+  "pods_on_m2_before": 123,
+  "exit_after_sigterm_s": {
+   "n": 123,
+   "min": 0.153,
+   "max": 2.838
+  },
+  "via": {
+   "m1": 11,
+   "m2": 14,
+   "m3": 5
+  },
+  "voters_unchanged": 30,
+  "m2_still_listed": 30,
+  "m2_host_not_stopped": 30,
+  "ready_never_below_desired_by_events": 30,
+  "drain_states_at_end": [
+   "completed"
+  ],
+  "other_containers_on_m2_at_return": [],
+  "leader_retries_503": [],
+  "stopped_by_error": "s30: ^\n  File \"~/nca123/t2/sdk/python/src/nabedra_container_apps/_common.py\", line 102, in mask\n    return call(self, *args, **kwargs)\n  File \"~/nca123/t2/sdk/python/src/nabedra_container_apps/_common.py\", line 73, in scrub\n    return call(*args, **kwargs)\n  File \"~/nca123/t2/sdk/python/src/nabedra_container_apps/cluster.py\", line 53, in checked\n    return method(self, *resources, **options)\n  File \"~/nca123/t2/sdk/python/src/nabedra_container_apps/cluster.py\", line 233, in deploy\n    data = self._transport.request(\"POST\", \"/v3/deploy\", body, write=\"repeatable\", redact=redact)\n  File \"~/nca123/t2/sdk/python/src/nabedra_container_apps/_transport.py\", line 1049, in request\n    return self.exchange(\n           ~~~~~~~~~~~~~^\n        method, path, body, query=query, write=write, if_match=if_match, redact=redact, budget=budget\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    ).data\n    ^\n  File \"~/nca123/t2/sdk/python/src/nabedra_container_apps/_transport.py\", line 1084, in exchange\n    answer = self._call(method, path, target, payload, write, if_match, tuple(redact), call_deadline, stream=False)\n  File \"~/nca123/t2/sdk/python/src/nabedra_container_apps/_transport.py\", line 1410, in _call\n    raise _exhausted(last_error)\nnabedra_container_apps.errors.UnavailableError: unavailable: read barrier: this node lags the leader (request req_96***4a***7d9be***4***879db56db9fadd2292)\n"
+ }
+}

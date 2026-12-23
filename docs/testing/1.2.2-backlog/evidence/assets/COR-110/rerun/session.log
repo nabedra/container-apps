@@ -1,0 +1,44 @@
+=== rerun 11:56:53
+11:56:53 start {'uptime': '11:56:53 up 1 day, 12:40,  1 user,  load average: 11.72, 11.84, 10.04', 'prefix': 'nca-bl-cor110'}
+11:56:58 driver start {'seeds': ['14', '16', '20']}
+11:57:20 driver end {'rc': 0, 'uptime': '11:57:20 up 1 day, 12:40,  1 user,  load average: 10.18, 11.48, 9.97'}
+11:57:21 end {'uptime': '11:57:21 up 1 day, 12:40,  1 user,  load average: 10.18, 11.48, 9.97'}
+COR-110 check
+seeds run: [14, 16, 20]; peak in flight 3; overlapping pairs of seeds 3; leader at start 0000000000000001, at end 0000000000000001
+seed start/end (s after the first start): 14:0-15, 16:0-17, 20:0-15
+U cases (mode, new filter contains the held type): {('gate', False): 1, ('gate', True): 2}; D modes: {'gate': 2, 'answer': 1}
+
+A1        3/3 hold
+A2        3/3 hold
+A3        3/3 hold
+B0        3/3 hold
+B1        3/3 hold
+B2        3/3 hold
+B3        3/3 hold
+B4        3/3 hold
+B5        3/3 hold
+B6        3/3 hold
+B7        3/3 hold
+B8        3/3 hold
+D1        3/3 hold
+D2        3/3 hold
+D3        3/3 hold
+D4        3/3 hold
+D5        3/3 hold
+H1        3/3 hold
+H2        3/3 hold
+H3        3/3 hold
+U1        3/3 hold
+U2        3/3 hold
+U3        3/3 hold
+U4        3/3 hold
+U5        3/3 hold
+U6        3/3 hold
+U7        3/3 hold
+X         3/3 hold
+Z         3/3 hold
+Z-global  1/1 hold
+
+
+required checks failed: False; faults of the harness seen: False
+=== rc=0 11:57:21

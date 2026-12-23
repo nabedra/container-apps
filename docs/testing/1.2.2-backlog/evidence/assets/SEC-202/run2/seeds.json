@@ -1,0 +1,3091 @@
+{
+ "seeds": {
+  "0": {
+   "seed": 0,
+   "t_start": 1797820215.154649,
+   "leader_start": "m1",
+   "refusal": {
+    "cells": 557,
+    "bad": 0,
+    "diff": 0
+   },
+   "burst": {
+    "n": 45,
+    "bad": [],
+    "same": true,
+    "diff": [],
+    "overlap": 0.03340864181518555
+   },
+   "join_refusals": {
+    "n": 19,
+    "bad": 0,
+    "diff": 0
+   },
+   "peer": {
+    "n": 462,
+    "bad": 0,
+    "same": true
+   },
+   "workers": {
+    "n": 1386,
+    "bad": 0,
+    "same": true
+   },
+   "stored_same": true,
+   "stored_diff": [],
+   "run_keys_moved": {
+    "added": 0,
+    "removed": 0
+   },
+   "join_positive": {
+    "enrolled": "0000000000000007"
+   },
+   "permit_read": {
+    "n": 35,
+    "bad": 0
+   },
+   "permit_deploy": {
+    "n": 8,
+    "bad": 0
+   },
+   "permit_infrastructure": {
+    "n": 16,
+    "bad": 0
+   },
+   "secret_names_seen_by_read": [
+    "sec00-hooksecret",
+    "sec00-s1",
+    "sec00-s2"
+   ],
+   "stream": {
+    "ok": true,
+    "events": 5,
+    "types": [
+     "pod.draining",
+     "pod.stopped",
+     "pod.scheduled",
+     "pod.started",
+     "pod.ready"
+    ]
+   },
+   "cli": {
+    "restart": {
+     "rc": 1,
+     "stderr": "error: forbidden: scope read cannot call POST /v3/apps/{app_id} (request req_7ab1cc86cb974ec09e9624b9a93db07e)",
+     "same": true
+    },
+    "logs": {
+     "rc": 0,
+     "lines": 5,
+     "stderr": ""
+    },
+    "join_cli": {},
+    "context_add": {
+     "sec202read": {
+      "rc": 0,
+      "stderr": ""
+     },
+     "sec202jw": {
+      "rc": 1,
+      "stderr": "error: invalid: malformed API key: expected nca_v1.<metadata>.<secret>\n"
+     },
+     "sec202jc": {
+      "rc": 1,
+      "stderr": "error: invalid: malformed API key: expected nca_v1.<metadata>.<secret>\n"
+     }
+    },
+    "join_raw": {
+     "join-as-worker": [
+      {
+       "ok": true,
+       "same": true,
+       "status": 403,
+       "route": "GET /v3/info"
+      },
+      {
+       "ok": true,
+       "same": true,
+       "status": 403,
+       "route": "GET /v3/cluster/status"
+      },
+      {
+       "ok": true,
+       "same": true,
+       "status": 403,
+       "route": "GET /v3/apps"
+      },
+      {
+       "ok": true,
+       "same": true,
+       "status": 403,
+       "route": "GET /v3/machines"
+      },
+      {
+       "ok": true,
+       "same": true,
+       "status": 403,
+       "route": "GET /v3/secrets"
+      },
+      {
+       "ok": true,
+       "same": true,
+       "status": 403,
+       "route": "GET /v3/tokens"
+      },
+      {
+       "ok": true,
+       "same": true,
+       "status": 403,
+       "route": "POST /v3/deploy"
+      },
+      {
+       "ok": true,
+       "same": true,
+       "status": 403,
+       "route": "POST /v3/machines:invite"
+      },
+      {
+       "ok": true,
+       "same": true,
+       "status": 403,
+       "route": "PUT /v3/secrets/sec00-s1"
+      },
+      {
+       "ok": true,
+       "same": true,
+       "status": 403,
+       "route": "DELETE /v3/apps/sec00-rm"
+      }
+     ],
+     "join-as-controller": [
+      {
+       "ok": true,
+       "same": true,
+       "status": 403,
+       "route": "GET /v3/info"
+      },
+      {
+       "ok": true,
+       "same": true,
+       "status": 403,
+       "route": "GET /v3/cluster/status"
+      },
+      {
+       "ok": true,
+       "same": true,
+       "status": 403,
+       "route": "GET /v3/apps"
+      },
+      {
+       "ok": true,
+       "same": true,
+       "status": 403,
+       "route": "GET /v3/machines"
+      },
+      {
+       "ok": true,
+       "same": true,
+       "status": 403,
+       "route": "GET /v3/secrets"
+      },
+      {
+       "ok": true,
+       "same": true,
+       "status": 403,
+       "route": "GET /v3/tokens"
+      },
+      {
+       "ok": true,
+       "same": true,
+       "status": 403,
+       "route": "POST /v3/deploy"
+      },
+      {
+       "ok": true,
+       "same": true,
+       "status": 403,
+       "route": "POST /v3/machines:invite"
+      },
+      {
+       "ok": true,
+       "same": true,
+       "status": 403,
+       "route": "PUT /v3/secrets/sec00-s1"
+      },
+      {
+       "ok": true,
+       "same": true,
+       "status": 403,
+       "route": "DELETE /v3/apps/sec00-rm"
+      }
+     ]
+    }
+   },
+   "admin": {
+    "n": 75,
+    "bad": 0
+   },
+   "uses_left": {
+    "d6054a7644d8": 1,
+    "fc421b636adb": 1
+   },
+   "leader_end": "m1",
+   "seconds": 120
+  },
+  "1": {
+   "seed": 1,
+   "t_start": 1797820334.8076267,
+   "leader_start": "m1",
+   "refusal": {
+    "cells": 557,
+    "bad": 0,
+    "diff": 0
+   },
+   "burst": {
+    "n": 45,
+    "bad": [],
+    "same": true,
+    "diff": [],
+    "overlap": 0.027141809463500977
+   },
+   "join_refusals": {
+    "n": 19,
+    "bad": 0,
+    "diff": 0
+   },
+   "peer": {
+    "n": 462,
+    "bad": 0,
+    "same": true
+   },
+   "workers": {
+    "n": 1386,
+    "bad": 0,
+    "same": true
+   },
+   "stored_same": true,
+   "stored_diff": [],
+   "run_keys_moved": {
+    "added": 0,
+    "removed": 0
+   },
+   "join_positive": {
+    "enrolled": "000000000000000a"
+   },
+   "permit_infrastructure": {
+    "n": 16,
+    "bad": 0
+   },
+   "permit_deploy": {
+    "n": 8,
+    "bad": 0
+   },
+   "permit_read": {
+    "n": 35,
+    "bad": 0
+   },
+   "secret_names_seen_by_read": [
+    "sec01-hooksecret",
+    "sec01-s1",
+    "sec01-s2"
+   ],
+   "stream": {
+    "ok": true,
+    "events": 5,
+    "types": [
+     "pod.draining",
+     "pod.stopped",
+     "pod.scheduled",
+     "pod.started",
+     "pod.ready"
+    ]
+   },
+   "admin": {
+    "n": 75,
+    "bad": 0
+   },
+   "uses_left": {
+    "2655d26f0fd9": 1,
+    "6045cb743b65": 1
+   },
+   "leader_end": "m1",
+   "seconds": 120
+  },
+  "2": {
+   "seed": 2,
+   "t_start": 1797820455.1161797,
+   "leader_start": "m1",
+   "refusal": {
+    "cells": 557,
+    "bad": 0,
+    "diff": 0
+   },
+   "burst": {
+    "n": 45,
+    "bad": [],
+    "same": true,
+    "diff": [],
+    "overlap": 0.023280620574951172
+   },
+   "join_refusals": {
+    "n": 19,
+    "bad": 0,
+    "diff": 0
+   },
+   "peer": {
+    "n": 462,
+    "bad": 0,
+    "same": true
+   },
+   "workers": {
+    "n": 1386,
+    "bad": 0,
+    "same": true
+   },
+   "stored_same": true,
+   "stored_diff": [],
+   "run_keys_moved": {
+    "added": 0,
+    "removed": 0
+   },
+   "join_positive": {
+    "enrolled": "000000000000000d"
+   },
+   "permit_deploy": {
+    "n": 8,
+    "bad": 0
+   },
+   "permit_read": {
+    "n": 35,
+    "bad": 0
+   },
+   "permit_infrastructure": {
+    "n": 16,
+    "bad": 0
+   },
+   "secret_names_seen_by_read": [
+    "sec02-hooksecret",
+    "sec02-s1",
+    "sec02-s2"
+   ],
+   "stream": {
+    "ok": true,
+    "events": 5,
+    "types": [
+     "pod.draining",
+     "pod.stopped",
+     "pod.scheduled",
+     "pod.started",
+     "pod.ready"
+    ]
+   },
+   "admin": {
+    "n": 75,
+    "bad": 0
+   },
+   "uses_left": {
+    "8ac387b03bd6": 1,
+    "ce515e77a068": 1
+   },
+   "leader_end": "m1",
+   "seconds": 111
+  },
+  "3": {
+   "seed": 3,
+   "t_start": 1797820566.2203183,
+   "leader_start": "m1",
+   "refusal": {
+    "cells": 557,
+    "bad": 0,
+    "diff": 0
+   },
+   "burst": {
+    "n": 45,
+    "bad": [],
+    "same": true,
+    "diff": [],
+    "overlap": 0.02144169807434082
+   },
+   "join_refusals": {
+    "n": 19,
+    "bad": 0,
+    "diff": 0
+   },
+   "peer": {
+    "n": 462,
+    "bad": 0,
+    "same": true
+   },
+   "workers": {
+    "n": 1386,
+    "bad": 0,
+    "same": true
+   },
+   "stored_same": true,
+   "stored_diff": [],
+   "run_keys_moved": {
+    "added": 0,
+    "removed": 0
+   },
+   "join_positive": {
+    "enrolled": "0000000000000010"
+   },
+   "permit_read": {
+    "n": 35,
+    "bad": 0
+   },
+   "permit_deploy": {
+    "n": 8,
+    "bad": 0
+   },
+   "permit_infrastructure": {
+    "n": 16,
+    "bad": 0
+   },
+   "secret_names_seen_by_read": [
+    "sec03-hooksecret",
+    "sec03-s1",
+    "sec03-s2"
+   ],
+   "stream": {
+    "ok": true,
+    "events": 5,
+    "types": [
+     "pod.draining",
+     "pod.stopped",
+     "pod.scheduled",
+     "pod.started",
+     "pod.ready"
+    ]
+   },
+   "admin": {
+    "n": 75,
+    "bad": 0
+   },
+   "uses_left": {
+    "82c9f4cd2ec2": 1,
+    "be9c8590830d": 1
+   },
+   "leader_end": "m1",
+   "seconds": 121
+  },
+  "4": {
+   "seed": 4,
+   "t_start": 1797820687.029599,
+   "leader_start": "m1",
+   "refusal": {
+    "cells": 557,
+    "bad": 0,
+    "diff": 0
+   },
+   "burst": {
+    "n": 45,
+    "bad": [],
+    "same": true,
+    "diff": [],
+    "overlap": 0.02974724769592285
+   },
+   "join_refusals": {
+    "n": 19,
+    "bad": 0,
+    "diff": 0
+   },
+   "peer": {
+    "n": 462,
+    "bad": 0,
+    "same": true
+   },
+   "workers": {
+    "n": 1386,
+    "bad": 0,
+    "same": true
+   },
+   "stored_same": false,
+   "stored_diff": [
+    "m1.token",
+    "m2.token",
+    "m4.token"
+   ],
+   "run_keys_moved": {
+    "added": 0,
+    "removed": 0
+   },
+   "join_positive": {
+    "enrolled": "0000000000000013"
+   },
+   "permit_infrastructure": {
+    "n": 16,
+    "bad": 0
+   },
+   "permit_read": {
+    "n": 35,
+    "bad": 0
+   },
+   "permit_deploy": {
+    "n": 8,
+    "bad": 0
+   },
+   "secret_names_seen_by_read": [
+    "sec04-hooksecret",
+    "sec04-s1",
+    "sec04-s2"
+   ],
+   "stream": {
+    "ok": true,
+    "events": 5,
+    "types": [
+     "pod.scheduled",
+     "pod.started",
+     "pod.ready",
+     "pod.draining",
+     "pod.stopped"
+    ]
+   },
+   "admin": {
+    "n": 75,
+    "bad": 0
+   },
+   "uses_left": {
+    "a0bf3075d790": 1,
+    "f8af3dcaa58b": 1
+   },
+   "leader_end": "m1",
+   "seconds": 123
+  },
+  "5": {
+   "seed": 5,
+   "t_start": 1797820809.6486754,
+   "leader_start": "m1",
+   "refusal": {
+    "cells": 557,
+    "bad": 0,
+    "diff": 0
+   },
+   "burst": {
+    "n": 45,
+    "bad": [],
+    "same": true,
+    "diff": [],
+    "overlap": 0.027971744537353516
+   },
+   "join_refusals": {
+    "n": 19,
+    "bad": 0,
+    "diff": 0
+   },
+   "peer": {
+    "n": 462,
+    "bad": 0,
+    "same": true
+   },
+   "workers": {
+    "n": 1386,
+    "bad": 0,
+    "same": true
+   },
+   "stored_same": true,
+   "stored_diff": [],
+   "run_keys_moved": {
+    "added": 0,
+    "removed": 0
+   },
+   "join_positive": {
+    "enrolled": "0000000000000016"
+   },
+   "permit_read": {
+    "n": 35,
+    "bad": 0
+   },
+   "permit_deploy": {
+    "n": 8,
+    "bad": 0
+   },
+   "permit_infrastructure": {
+    "n": 16,
+    "bad": 0
+   },
+   "secret_names_seen_by_read": [
+    "sec05-hooksecret",
+    "sec05-s1",
+    "sec05-s2"
+   ],
+   "stream": {
+    "ok": true,
+    "events": 5,
+    "types": [
+     "pod.draining",
+     "pod.stopped",
+     "pod.scheduled",
+     "pod.started",
+     "pod.ready"
+    ]
+   },
+   "admin": {
+    "n": 75,
+    "bad": 0
+   },
+   "uses_left": {
+    "19e157e814c3": 1,
+    "dd7a8235d1ec": 1
+   },
+   "leader_end": "m1",
+   "seconds": 120
+  },
+  "6": {
+   "seed": 6,
+   "t_start": 1797820930.1063952,
+   "leader_start": "m1",
+   "refusal": {
+    "cells": 557,
+    "bad": 0,
+    "diff": 0
+   },
+   "burst": {
+    "n": 45,
+    "bad": [],
+    "same": true,
+    "diff": [],
+    "overlap": 0.02187323570251465
+   },
+   "join_refusals": {
+    "n": 19,
+    "bad": 0,
+    "diff": 0
+   },
+   "peer": {
+    "n": 462,
+    "bad": 0,
+    "same": true
+   },
+   "workers": {
+    "n": 1386,
+    "bad": 0,
+    "same": true
+   },
+   "stored_same": true,
+   "stored_diff": [],
+   "run_keys_moved": {
+    "added": 0,
+    "removed": 0
+   },
+   "join_positive": {
+    "enrolled": "0000000000000019"
+   },
+   "permit_read": {
+    "n": 35,
+    "bad": 0
+   },
+   "permit_deploy": {
+    "n": 8,
+    "bad": 0
+   },
+   "permit_infrastructure": {
+    "n": 16,
+    "bad": 0
+   },
+   "secret_names_seen_by_read": [
+    "sec06-hooksecret",
+    "sec06-s1",
+    "sec06-s2"
+   ],
+   "stream": {
+    "ok": true,
+    "events": 5,
+    "types": [
+     "pod.draining",
+     "pod.stopped",
+     "pod.scheduled",
+     "pod.started",
+     "pod.ready"
+    ]
+   },
+   "admin": {
+    "n": 75,
+    "bad": 0
+   },
+   "uses_left": {
+    "2b34170634fe": 1,
+    "ab8d1ebb7d34": 1
+   },
+   "leader_end": "m1",
+   "seconds": 120
+  },
+  "7": {
+   "seed": 7,
+   "t_start": 1797821049.6316986,
+   "leader_start": "m1",
+   "refusal": {
+    "cells": 557,
+    "bad": 0,
+    "diff": 0
+   },
+   "burst": {
+    "n": 45,
+    "bad": [],
+    "same": true,
+    "diff": [],
+    "overlap": 0.02629876136779785
+   },
+   "join_refusals": {
+    "n": 19,
+    "bad": 0,
+    "diff": 0
+   },
+   "peer": {
+    "n": 462,
+    "bad": 0,
+    "same": true
+   },
+   "workers": {
+    "n": 1386,
+    "bad": 0,
+    "same": true
+   },
+   "stored_same": true,
+   "stored_diff": [],
+   "run_keys_moved": {
+    "added": 0,
+    "removed": 0
+   },
+   "join_positive": {
+    "enrolled": "000000000000001c"
+   },
+   "permit_read": {
+    "n": 35,
+    "bad": 0
+   },
+   "permit_deploy": {
+    "n": 8,
+    "bad": 0
+   },
+   "permit_infrastructure": {
+    "n": 16,
+    "bad": 0
+   },
+   "secret_names_seen_by_read": [
+    "sec07-hooksecret",
+    "sec07-s1",
+    "sec07-s2"
+   ],
+   "stream": {
+    "ok": true,
+    "events": 5,
+    "types": [
+     "pod.draining",
+     "pod.stopped",
+     "pod.scheduled",
+     "pod.started",
+     "pod.ready"
+    ]
+   },
+   "admin": {
+    "n": 75,
+    "bad": 0
+   },
+   "uses_left": {
+    "9fdc2fb97488": 1,
+    "d1591e5ff132": 1
+   },
+   "leader_end": "m1",
+   "seconds": 124
+  },
+  "8": {
+   "seed": 8,
+   "t_start": 1797821173.4543047,
+   "leader_start": "m1",
+   "refusal": {
+    "cells": 557,
+    "bad": 0,
+    "diff": 0
+   },
+   "burst": {
+    "n": 45,
+    "bad": [],
+    "same": true,
+    "diff": [],
+    "overlap": 0.019861221313476562
+   },
+   "join_refusals": {
+    "n": 19,
+    "bad": 0,
+    "diff": 0
+   },
+   "peer": {
+    "n": 462,
+    "bad": 0,
+    "same": true
+   },
+   "workers": {
+    "n": 1386,
+    "bad": 0,
+    "same": true
+   },
+   "stored_same": true,
+   "stored_diff": [],
+   "run_keys_moved": {
+    "added": 0,
+    "removed": 0
+   },
+   "join_positive": {
+    "enrolled": "000000000000001f"
+   },
+   "permit_infrastructure": {
+    "n": 16,
+    "bad": 0
+   },
+   "permit_deploy": {
+    "n": 8,
+    "bad": 0
+   },
+   "permit_read": {
+    "n": 35,
+    "bad": 0
+   },
+   "secret_names_seen_by_read": [
+    "sec08-hooksecret",
+    "sec08-s1",
+    "sec08-s2"
+   ],
+   "stream": {
+    "ok": true,
+    "events": 5,
+    "types": [
+     "pod.draining",
+     "pod.stopped",
+     "pod.scheduled",
+     "pod.started",
+     "pod.ready"
+    ]
+   },
+   "admin": {
+    "n": 75,
+    "bad": 0
+   },
+   "uses_left": {
+    "70e4d6888601": 1,
+    "9eab999397b1": 1
+   },
+   "leader_end": "m1",
+   "seconds": 121
+  },
+  "9": {
+   "seed": 9,
+   "t_start": 1797821294.938925,
+   "leader_start": "m1",
+   "refusal": {
+    "cells": 557,
+    "bad": 0,
+    "diff": 0
+   },
+   "burst": {
+    "n": 45,
+    "bad": [],
+    "same": true,
+    "diff": [],
+    "overlap": 0.02266550064086914
+   },
+   "join_refusals": {
+    "n": 19,
+    "bad": 0,
+    "diff": 0
+   },
+   "peer": {
+    "n": 462,
+    "bad": 0,
+    "same": true
+   },
+   "workers": {
+    "n": 1386,
+    "bad": 0,
+    "same": true
+   },
+   "stored_same": false,
+   "stored_diff": [
+    "m1.token",
+    "m2.token",
+    "m4.token"
+   ],
+   "run_keys_moved": {
+    "added": 0,
+    "removed": 0
+   },
+   "join_positive": {
+    "enrolled": "0000000000000022"
+   },
+   "permit_infrastructure": {
+    "n": 16,
+    "bad": 0
+   },
+   "permit_deploy": {
+    "n": 8,
+    "bad": 0
+   },
+   "permit_read": {
+    "n": 35,
+    "bad": 0
+   },
+   "secret_names_seen_by_read": [
+    "sec09-hooksecret",
+    "sec09-s1",
+    "sec09-s2"
+   ],
+   "stream": {
+    "ok": true,
+    "events": 5,
+    "types": [
+     "pod.draining",
+     "pod.stopped",
+     "pod.scheduled",
+     "pod.started",
+     "pod.ready"
+    ]
+   },
+   "admin": {
+    "n": 75,
+    "bad": 0
+   },
+   "uses_left": {
+    "0450208479fd": 1,
+    "60f335d8a887": 1
+   },
+   "leader_end": "m1",
+   "seconds": 121
+  },
+  "10": {
+   "seed": 10,
+   "t_start": 1797821415.5873005,
+   "leader_start": "m1",
+   "refusal": {
+    "cells": 557,
+    "bad": 0,
+    "diff": 0
+   },
+   "burst": {
+    "n": 45,
+    "bad": [],
+    "same": true,
+    "diff": [],
+    "overlap": 0.029690980911254883
+   },
+   "join_refusals": {
+    "n": 19,
+    "bad": 0,
+    "diff": 0
+   },
+   "peer": {
+    "n": 462,
+    "bad": 0,
+    "same": true
+   },
+   "workers": {
+    "n": 1386,
+    "bad": 0,
+    "same": true
+   },
+   "stored_same": true,
+   "stored_diff": [],
+   "run_keys_moved": {
+    "added": 0,
+    "removed": 0
+   },
+   "join_positive": {
+    "enrolled": "0000000000000025"
+   },
+   "permit_infrastructure": {
+    "n": 16,
+    "bad": 0
+   },
+   "permit_read": {
+    "n": 35,
+    "bad": 0
+   },
+   "permit_deploy": {
+    "n": 8,
+    "bad": 0
+   },
+   "secret_names_seen_by_read": [
+    "sec10-hooksecret",
+    "sec10-s1",
+    "sec10-s2"
+   ],
+   "stream": {
+    "ok": true,
+    "events": 5,
+    "types": [
+     "pod.scheduled",
+     "pod.started",
+     "pod.ready",
+     "pod.draining",
+     "pod.stopped"
+    ]
+   },
+   "admin": {
+    "n": 75,
+    "bad": 0
+   },
+   "uses_left": {
+    "3168cdb25c05": 1,
+    "d5c8942f237f": 1
+   },
+   "leader_end": "m1",
+   "seconds": 125
+  },
+  "11": {
+   "seed": 11,
+   "t_start": 1797821540.8150358,
+   "leader_start": "m1",
+   "refusal": {
+    "cells": 557,
+    "bad": 0,
+    "diff": 0
+   },
+   "burst": {
+    "n": 45,
+    "bad": [],
+    "same": true,
+    "diff": [],
+    "overlap": 0.02651238441467285
+   },
+   "join_refusals": {
+    "n": 19,
+    "bad": 0,
+    "diff": 0
+   },
+   "peer": {
+    "n": 462,
+    "bad": 0,
+    "same": true
+   },
+   "workers": {
+    "n": 1386,
+    "bad": 0,
+    "same": true
+   },
+   "stored_same": true,
+   "stored_diff": [],
+   "run_keys_moved": {
+    "added": 0,
+    "removed": 0
+   },
+   "join_positive": {
+    "enrolled": "0000000000000028"
+   },
+   "permit_infrastructure": {
+    "n": 16,
+    "bad": 0
+   },
+   "permit_read": {
+    "n": 35,
+    "bad": 0
+   },
+   "permit_deploy": {
+    "n": 8,
+    "bad": 0
+   },
+   "secret_names_seen_by_read": [
+    "sec11-hooksecret",
+    "sec11-s1",
+    "sec11-s2"
+   ],
+   "stream": {
+    "ok": true,
+    "events": 7,
+    "types": [
+     "pod.scheduled",
+     "pod.started",
+     "pod.ready",
+     "pod.draining",
+     "pod.stopped",
+     "pod.scheduled",
+     "pod.started"
+    ]
+   },
+   "admin": {
+    "n": 75,
+    "bad": 0
+   },
+   "uses_left": {
+    "7fdb4d8b8d1a": 1,
+    "c664dc79eb69": 1
+   },
+   "leader_end": "m1",
+   "seconds": 121
+  },
+  "12": {
+   "seed": 12,
+   "t_start": 1797821661.3507707,
+   "leader_start": "m1",
+   "refusal": {
+    "cells": 557,
+    "bad": 0,
+    "diff": 0
+   },
+   "burst": {
+    "n": 45,
+    "bad": [],
+    "same": true,
+    "diff": [],
+    "overlap": 0.029001951217651367
+   },
+   "join_refusals": {
+    "n": 19,
+    "bad": 0,
+    "diff": 0
+   },
+   "peer": {
+    "n": 462,
+    "bad": 0,
+    "same": true
+   },
+   "workers": {
+    "n": 1386,
+    "bad": 0,
+    "same": true
+   },
+   "stored_same": true,
+   "stored_diff": [],
+   "run_keys_moved": {
+    "added": 0,
+    "removed": 0
+   },
+   "join_positive": {
+    "enrolled": "000000000000002b"
+   },
+   "permit_read": {
+    "n": 35,
+    "bad": 0
+   },
+   "permit_deploy": {
+    "n": 8,
+    "bad": 0
+   },
+   "permit_infrastructure": {
+    "n": 16,
+    "bad": 0
+   },
+   "secret_names_seen_by_read": [
+    "sec12-hooksecret",
+    "sec12-s1",
+    "sec12-s2"
+   ],
+   "stream": {
+    "ok": true,
+    "events": 5,
+    "types": [
+     "pod.draining",
+     "pod.stopped",
+     "pod.scheduled",
+     "pod.started",
+     "pod.ready"
+    ]
+   },
+   "admin": {
+    "n": 75,
+    "bad": 0
+   },
+   "uses_left": {
+    "db035584ee65": 1,
+    "ddd9cd83c4f1": 1
+   },
+   "leader_end": "m1",
+   "seconds": 119
+  },
+  "13": {
+   "seed": 13,
+   "t_start": 1797821779.9482694,
+   "leader_start": "m1",
+   "refusal": {
+    "cells": 557,
+    "bad": 0,
+    "diff": 0
+   },
+   "burst": {
+    "n": 45,
+    "bad": [],
+    "same": true,
+    "diff": [],
+    "overlap": 0.030100107192993164
+   },
+   "join_refusals": {
+    "n": 19,
+    "bad": 0,
+    "diff": 0
+   },
+   "peer": {
+    "n": 462,
+    "bad": 0,
+    "same": true
+   },
+   "workers": {
+    "n": 1386,
+    "bad": 0,
+    "same": true
+   },
+   "stored_same": true,
+   "stored_diff": [],
+   "run_keys_moved": {
+    "added": 0,
+    "removed": 0
+   },
+   "join_positive": {
+    "enrolled": "000000000000002e"
+   },
+   "permit_deploy": {
+    "n": 8,
+    "bad": 0
+   },
+   "permit_infrastructure": {
+    "n": 16,
+    "bad": 0
+   },
+   "permit_read": {
+    "n": 35,
+    "bad": 0
+   },
+   "secret_names_seen_by_read": [
+    "sec13-hooksecret",
+    "sec13-s1",
+    "sec13-s2"
+   ],
+   "stream": {
+    "ok": true,
+    "events": 5,
+    "types": [
+     "pod.draining",
+     "pod.stopped",
+     "pod.scheduled",
+     "pod.started",
+     "pod.ready"
+    ]
+   },
+   "admin": {
+    "n": 75,
+    "bad": 0
+   },
+   "uses_left": {
+    "86cc68949f1b": 1,
+    "ba961b451626": 1
+   },
+   "leader_end": "m1",
+   "seconds": 114
+  },
+  "14": {
+   "seed": 14,
+   "t_start": 1797821894.1176558,
+   "leader_start": "m1",
+   "refusal": {
+    "cells": 557,
+    "bad": 0,
+    "diff": 0
+   },
+   "burst": {
+    "n": 45,
+    "bad": [],
+    "same": true,
+    "diff": [],
+    "overlap": 0.02717757225036621
+   },
+   "join_refusals": {
+    "n": 19,
+    "bad": 0,
+    "diff": 0
+   },
+   "peer": {
+    "n": 462,
+    "bad": 0,
+    "same": true
+   },
+   "workers": {
+    "n": 1386,
+    "bad": 0,
+    "same": true
+   },
+   "stored_same": true,
+   "stored_diff": [],
+   "run_keys_moved": {
+    "added": 0,
+    "removed": 0
+   },
+   "join_positive": {
+    "enrolled": "0000000000000031"
+   },
+   "permit_deploy": {
+    "n": 8,
+    "bad": 0
+   },
+   "permit_read": {
+    "n": 35,
+    "bad": 0
+   },
+   "permit_infrastructure": {
+    "n": 16,
+    "bad": 0
+   },
+   "secret_names_seen_by_read": [
+    "sec14-hooksecret",
+    "sec14-s1",
+    "sec14-s2"
+   ],
+   "stream": {
+    "ok": true,
+    "events": 5,
+    "types": [
+     "pod.draining",
+     "pod.stopped",
+     "pod.scheduled",
+     "pod.started",
+     "pod.ready"
+    ]
+   },
+   "admin": {
+    "n": 75,
+    "bad": 0
+   },
+   "uses_left": {
+    "72122737a198": 1,
+    "c8a4278434b6": 1
+   },
+   "leader_end": "m1",
+   "seconds": 116
+  },
+  "15": {
+   "seed": 15,
+   "t_start": 1797822009.7992275,
+   "leader_start": "m1",
+   "refusal": {
+    "cells": 557,
+    "bad": 0,
+    "diff": 0
+   },
+   "burst": {
+    "n": 45,
+    "bad": [],
+    "same": true,
+    "diff": [],
+    "overlap": 0.023929119110107422
+   },
+   "join_refusals": {
+    "n": 19,
+    "bad": 0,
+    "diff": 0
+   },
+   "peer": {
+    "n": 462,
+    "bad": 0,
+    "same": true
+   },
+   "workers": {
+    "n": 1386,
+    "bad": 0,
+    "same": true
+   },
+   "stored_same": true,
+   "stored_diff": [],
+   "run_keys_moved": {
+    "added": 0,
+    "removed": 0
+   },
+   "join_positive": {
+    "enrolled": "0000000000000034"
+   },
+   "permit_read": {
+    "n": 35,
+    "bad": 0
+   },
+   "permit_infrastructure": {
+    "n": 16,
+    "bad": 0
+   },
+   "permit_deploy": {
+    "n": 8,
+    "bad": 0
+   },
+   "secret_names_seen_by_read": [
+    "sec15-hooksecret",
+    "sec15-s1",
+    "sec15-s2"
+   ],
+   "stream": {
+    "ok": true,
+    "events": 5,
+    "types": [
+     "pod.scheduled",
+     "pod.started",
+     "pod.ready",
+     "pod.draining",
+     "pod.stopped"
+    ]
+   },
+   "admin": {
+    "n": 75,
+    "bad": 0
+   },
+   "uses_left": {
+    "9a74ce8be734": 1,
+    "e86da9d5daf5": 1
+   },
+   "leader_end": "m1",
+   "seconds": 126
+  },
+  "16": {
+   "seed": 16,
+   "t_start": 1797822136.2163088,
+   "leader_start": "m1",
+   "refusal": {
+    "cells": 557,
+    "bad": 0,
+    "diff": 0
+   },
+   "burst": {
+    "n": 45,
+    "bad": [],
+    "same": true,
+    "diff": [],
+    "overlap": 0.02510833740234375
+   },
+   "join_refusals": {
+    "n": 19,
+    "bad": 0,
+    "diff": 0
+   },
+   "peer": {
+    "n": 462,
+    "bad": 0,
+    "same": true
+   },
+   "workers": {
+    "n": 1386,
+    "bad": 0,
+    "same": true
+   },
+   "stored_same": true,
+   "stored_diff": [],
+   "run_keys_moved": {
+    "added": 0,
+    "removed": 0
+   },
+   "join_positive": {
+    "enrolled": "0000000000000037"
+   },
+   "permit_infrastructure": {
+    "n": 16,
+    "bad": 0
+   },
+   "permit_deploy": {
+    "n": 8,
+    "bad": 0
+   },
+   "permit_read": {
+    "n": 35,
+    "bad": 0
+   },
+   "secret_names_seen_by_read": [
+    "sec16-hooksecret",
+    "sec16-s1",
+    "sec16-s2"
+   ],
+   "stream": {
+    "ok": true,
+    "events": 5,
+    "types": [
+     "pod.draining",
+     "pod.stopped",
+     "pod.scheduled",
+     "pod.started",
+     "pod.ready"
+    ]
+   },
+   "admin": {
+    "n": 75,
+    "bad": 0
+   },
+   "uses_left": {
+    "c211d3c86c9a": 1,
+    "d1435f36770c": 1
+   },
+   "leader_end": "m1",
+   "seconds": 128
+  },
+  "17": {
+   "seed": 17,
+   "t_start": 1797822263.912908,
+   "leader_start": "m1",
+   "refusal": {
+    "cells": 557,
+    "bad": 0,
+    "diff": 0
+   },
+   "burst": {
+    "n": 45,
+    "bad": [],
+    "same": true,
+    "diff": [],
+    "overlap": 0.03566336631774902
+   },
+   "join_refusals": {
+    "n": 19,
+    "bad": 0,
+    "diff": 0
+   },
+   "peer": {
+    "n": 462,
+    "bad": 0,
+    "same": true
+   },
+   "workers": {
+    "n": 1386,
+    "bad": 0,
+    "same": true
+   },
+   "stored_same": false,
+   "stored_diff": [
+    "m1.token",
+    "m2.token",
+    "m4.token"
+   ],
+   "run_keys_moved": {
+    "added": 0,
+    "removed": 0
+   },
+   "join_positive": {
+    "enrolled": "000000000000003a"
+   },
+   "permit_infrastructure": {
+    "n": 16,
+    "bad": 0
+   },
+   "permit_deploy": {
+    "n": 8,
+    "bad": 0
+   },
+   "permit_read": {
+    "n": 35,
+    "bad": 0
+   },
+   "secret_names_seen_by_read": [
+    "sec17-hooksecret",
+    "sec17-s1",
+    "sec17-s2"
+   ],
+   "stream": {
+    "ok": true,
+    "events": 5,
+    "types": [
+     "pod.draining",
+     "pod.stopped",
+     "pod.scheduled",
+     "pod.started",
+     "pod.ready"
+    ]
+   },
+   "admin": {
+    "n": 75,
+    "bad": 0
+   },
+   "uses_left": {
+    "2a6c90c5bc93": 1,
+    "88bd7dca535b": 1
+   },
+   "leader_end": "m1",
+   "seconds": 125
+  },
+  "18": {
+   "seed": 18,
+   "t_start": 1797822388.4386585,
+   "leader_start": "m1",
+   "refusal": {
+    "cells": 557,
+    "bad": 0,
+    "diff": 0
+   },
+   "burst": {
+    "n": 45,
+    "bad": [],
+    "same": true,
+    "diff": [],
+    "overlap": 0.029380321502685547
+   },
+   "join_refusals": {
+    "n": 19,
+    "bad": 0,
+    "diff": 0
+   },
+   "peer": {
+    "n": 462,
+    "bad": 0,
+    "same": true
+   },
+   "workers": {
+    "n": 1386,
+    "bad": 0,
+    "same": true
+   },
+   "stored_same": true,
+   "stored_diff": [],
+   "run_keys_moved": {
+    "added": 0,
+    "removed": 0
+   },
+   "join_positive": {
+    "enrolled": "000000000000003d"
+   },
+   "permit_deploy": {
+    "n": 8,
+    "bad": 0
+   },
+   "permit_read": {
+    "n": 35,
+    "bad": 0
+   },
+   "permit_infrastructure": {
+    "n": 16,
+    "bad": 0
+   },
+   "secret_names_seen_by_read": [
+    "sec18-hooksecret",
+    "sec18-s1",
+    "sec18-s2"
+   ],
+   "stream": {
+    "ok": true,
+    "events": 5,
+    "types": [
+     "pod.draining",
+     "pod.stopped",
+     "pod.scheduled",
+     "pod.started",
+     "pod.ready"
+    ]
+   },
+   "admin": {
+    "n": 75,
+    "bad": 0
+   },
+   "uses_left": {
+    "45f7b96254fc": 1,
+    "643c6fd8cdc0": 1
+   },
+   "leader_end": "m1",
+   "seconds": 113
+  },
+  "19": {
+   "seed": 19,
+   "t_start": 1797822501.0367355,
+   "leader_start": "m1",
+   "refusal": {
+    "cells": 557,
+    "bad": 0,
+    "diff": 0
+   },
+   "burst": {
+    "n": 45,
+    "bad": [],
+    "same": true,
+    "diff": [],
+    "overlap": 0.027413606643676758
+   },
+   "join_refusals": {
+    "n": 19,
+    "bad": 0,
+    "diff": 0
+   },
+   "peer": {
+    "n": 462,
+    "bad": 0,
+    "same": true
+   },
+   "workers": {
+    "n": 1386,
+    "bad": 0,
+    "same": true
+   },
+   "stored_same": true,
+   "stored_diff": [],
+   "run_keys_moved": {
+    "added": 0,
+    "removed": 0
+   },
+   "join_positive": {
+    "enrolled": "0000000000000040"
+   },
+   "permit_infrastructure": {
+    "n": 16,
+    "bad": 0
+   },
+   "permit_read": {
+    "n": 35,
+    "bad": 0
+   },
+   "permit_deploy": {
+    "n": 8,
+    "bad": 0
+   },
+   "secret_names_seen_by_read": [
+    "sec19-hooksecret",
+    "sec19-s1",
+    "sec19-s2"
+   ],
+   "stream": {
+    "ok": true,
+    "events": 4,
+    "types": [
+     "pod.started",
+     "pod.ready",
+     "pod.draining",
+     "pod.stopped"
+    ]
+   },
+   "admin": {
+    "n": 75,
+    "bad": 0
+   },
+   "uses_left": {
+    "5a699934a7da": 1,
+    "82e34ecd46f1": 1
+   },
+   "leader_end": "m1",
+   "seconds": 130
+  }
+ },
+ "enrol": [
+  {
+   "machine": "m2",
+   "token_scope": "join-as-controller",
+   "token_id": "618060658f76",
+   "role_wanted": "controller",
+   "count_before": 1,
+   "role": "controller",
+   "voter": true,
+   "uses_left": 0,
+   "machine_id": "0000000000000002"
+  },
+  {
+   "machine": "m3",
+   "token_scope": "join-as-worker",
+   "token_id": "4cf6d7bdee10",
+   "role_wanted": "worker",
+   "count_before": 2,
+   "role": "worker",
+   "voter": false,
+   "uses_left": 0,
+   "machine_id": "0000000000000003"
+  },
+  {
+   "machine": "m4",
+   "token_scope": "join-as-controller",
+   "token_id": "906a629524ed",
+   "role_wanted": "controller",
+   "count_before": 3,
+   "role": "controller",
+   "voter": true,
+   "uses_left": 0,
+   "machine_id": "0000000000000004"
+  },
+  {
+   "machine": "m5",
+   "token_scope": "join-as-worker",
+   "token_id": "6a5b154bf41d",
+   "role_wanted": "worker",
+   "count_before": 4,
+   "role": "worker",
+   "voter": false,
+   "uses_left": 0,
+   "machine_id": "0000000000000005"
+  }
+ ],
+ "notes": {
+  "retries": 0,
+  "volume_remove_409": 0,
+  "stored_unstable": [
+   [
+    0,
+    0,
+    [
+     "machines(+ - ~00000000)",
+     "events"
+    ],
+    [
+     "m1.allocation",
+     "m1.allocation_extra",
+     "m1.allocation_limits",
+     "m1.allocation_ports",
+     "m1.cron_run",
+     "m1.event",
+     "m1.generation_digest",
+     "m1.job_attempt",
+     "m1.job_run",
+     "m1.lifecycle_app",
+     "m1.observed_volume",
+     "m1.pod_detail",
+     "m1.pod_start_receipt",
+     "m1.released_address",
+     "m1.state_meta.event_seq",
+     "m1.stop_gate",
+     "m1.webhook_cursor",
+     "m2.allocation",
+     "m2.allocation_extra",
+     "m2.allocation_limits",
+     "m2.allocation_ports",
+     "m2.cron_run",
+     "m2.event",
+     "m2.generation_digest",
+     "m2.job_attempt",
+     "m2.job_run",
+     "m2.lifecycle_app",
+     "m2.observed_volume",
+     "m2.pod_detail",
+     "m2.pod_start_receipt",
+     "m2.released_address",
+     "m2.state_meta.event_seq",
+     "m2.stop_gate",
+     "m2.webhook_cursor",
+     "m4.allocation",
+     "m4.allocation_extra",
+     "m4.allocation_limits",
+     "m4.allocation_ports",
+     "m4.cron_run",
+     "m4.event",
+     "m4.generation_digest",
+     "m4.job_attempt",
+     "m4.job_run",
+     "m4.lifecycle_app",
+     "m4.observed_volume",
+     "m4.pod_detail",
+     "m4.pod_start_receipt",
+     "m4.released_address",
+     "m4.state_meta.event_seq",
+     "m4.stop_gate",
+     "m4.webhook_cursor"
+    ]
+   ],
+   [
+    1,
+    0,
+    [
+     "machines(+ - ~00000000)",
+     "events"
+    ],
+    [
+     "m1.allocation",
+     "m1.allocation_extra",
+     "m1.allocation_limits",
+     "m1.allocation_ports",
+     "m1.event",
+     "m1.generation_digest",
+     "m1.lifecycle_app",
+     "m1.observed_volume",
+     "m1.pod_detail",
+     "m1.pod_start_receipt",
+     "m1.released_address",
+     "m1.state_meta.event_seq",
+     "m1.state_meta.stop_gate_at",
+     "m1.stop_gate",
+     "m1.webhook_cursor",
+     "m2.allocation",
+     "m2.allocation_extra",
+     "m2.allocation_limits",
+     "m2.allocation_ports",
+     "m2.event",
+     "m2.generation_digest",
+     "m2.lifecycle_app",
+     "m2.machine_view_loaded",
+     "m2.observed_volume",
+     "m2.pod_detail",
+     "m2.pod_start_receipt",
+     "m2.released_address",
+     "m2.state_meta.event_seq",
+     "m2.state_meta.stop_gate_at",
+     "m2.stop_gate",
+     "m2.webhook_cursor",
+     "m4.allocation",
+     "m4.allocation_extra",
+     "m4.allocation_limits",
+     "m4.allocation_ports",
+     "m4.event",
+     "m4.generation_digest",
+     "m4.lifecycle_app",
+     "m4.machine_view_loaded",
+     "m4.observed_volume",
+     "m4.pod_detail",
+     "m4.pod_start_receipt",
+     "m4.released_address",
+     "m4.state_meta.event_seq",
+     "m4.state_meta.stop_gate_at",
+     "m4.stop_gate",
+     "m4.webhook_cursor"
+    ]
+   ],
+   [
+    2,
+    0,
+    [
+     "machines(+ - ~00000000)",
+     "events"
+    ],
+    [
+     "m1.allocation",
+     "m1.allocation_extra",
+     "m1.allocation_limits",
+     "m1.allocation_ports",
+     "m1.event",
+     "m1.generation_digest",
+     "m1.lifecycle_app",
+     "m1.machine_view_loaded",
+     "m1.observed_volume",
+     "m1.pod_detail",
+     "m1.pod_start_receipt",
+     "m1.released_address",
+     "m1.state_meta.event_seq",
+     "m1.stop_gate",
+     "m1.webhook_cursor",
+     "m2.allocation",
+     "m2.allocation_extra",
+     "m2.allocation_limits",
+     "m2.allocation_ports",
+     "m2.event",
+     "m2.generation_digest",
+     "m2.lifecycle_app",
+     "m2.observed_volume",
+     "m2.pod_detail",
+     "m2.pod_start_receipt",
+     "m2.released_address",
+     "m2.state_meta.event_seq",
+     "m2.stop_gate",
+     "m2.webhook_cursor",
+     "m4.allocation",
+     "m4.allocation_extra",
+     "m4.allocation_limits",
+     "m4.allocation_ports",
+     "m4.event",
+     "m4.generation_digest",
+     "m4.lifecycle_app",
+     "m4.observed_volume",
+     "m4.pod_detail",
+     "m4.pod_start_receipt",
+     "m4.released_address",
+     "m4.state_meta.event_seq",
+     "m4.stop_gate",
+     "m4.webhook_cursor"
+    ]
+   ],
+   [
+    3,
+    0,
+    [
+     "machines(+ - ~00000000)",
+     "events"
+    ],
+    [
+     "m1.allocation",
+     "m1.allocation_extra",
+     "m1.allocation_limits",
+     "m1.allocation_ports",
+     "m1.allocation_secret_pins",
+     "m1.event",
+     "m1.generation_digest",
+     "m1.lifecycle_app",
+     "m1.machine_view_loaded",
+     "m1.observed_volume",
+     "m1.pinned_secret",
+     "m1.pod_detail",
+     "m1.pod_start_receipt",
+     "m1.released_address",
+     "m1.state_meta.event_seq",
+     "m1.state_meta.stop_gate_at",
+     "m1.stop_gate",
+     "m1.webhook_cursor",
+     "m2.allocation",
+     "m2.allocation_extra",
+     "m2.allocation_limits",
+     "m2.allocation_ports",
+     "m2.allocation_secret_pins",
+     "m2.event",
+     "m2.generation_digest",
+     "m2.lifecycle_app",
+     "m2.machine_view_loaded",
+     "m2.observed_volume",
+     "m2.pinned_secret",
+     "m2.pod_detail",
+     "m2.pod_start_receipt",
+     "m2.released_address",
+     "m2.state_meta.event_seq",
+     "m2.state_meta.stop_gate_at",
+     "m2.stop_gate",
+     "m2.webhook_cursor",
+     "m4.allocation",
+     "m4.allocation_extra",
+     "m4.allocation_limits",
+     "m4.allocation_ports",
+     "m4.allocation_secret_pins",
+     "m4.event",
+     "m4.generation_digest",
+     "m4.lifecycle_app",
+     "m4.machine_view_loaded",
+     "m4.observed_volume",
+     "m4.pinned_secret",
+     "m4.pod_detail",
+     "m4.pod_start_receipt",
+     "m4.released_address",
+     "m4.state_meta.event_seq",
+     "m4.state_meta.stop_gate_at",
+     "m4.stop_gate",
+     "m4.webhook_cursor"
+    ]
+   ],
+   [
+    4,
+    0,
+    [
+     "machines(+ - ~00000000)",
+     "events"
+    ],
+    [
+     "m1.allocation",
+     "m1.allocation_extra",
+     "m1.allocation_limits",
+     "m1.allocation_ports",
+     "m1.cron_run",
+     "m1.event",
+     "m1.generation_digest",
+     "m1.job_attempt",
+     "m1.job_run",
+     "m1.lifecycle_app",
+     "m1.observed_volume",
+     "m1.pod_detail",
+     "m1.pod_start_receipt",
+     "m1.released_address",
+     "m1.state_meta.event_seq",
+     "m1.stop_gate",
+     "m1.token",
+     "m1.webhook_cursor",
+     "m2.allocation",
+     "m2.allocation_extra",
+     "m2.allocation_limits",
+     "m2.allocation_ports",
+     "m2.cron_run",
+     "m2.event",
+     "m2.generation_digest",
+     "m2.job_attempt",
+     "m2.job_run",
+     "m2.lifecycle_app",
+     "m2.observed_volume",
+     "m2.pod_detail",
+     "m2.pod_start_receipt",
+     "m2.released_address",
+     "m2.state_meta.event_seq",
+     "m2.stop_gate",
+     "m2.webhook_cursor",
+     "m4.allocation",
+     "m4.allocation_extra",
+     "m4.allocation_limits",
+     "m4.allocation_ports",
+     "m4.cron_run",
+     "m4.event",
+     "m4.generation_digest",
+     "m4.job_attempt",
+     "m4.job_run",
+     "m4.lifecycle_app",
+     "m4.observed_volume",
+     "m4.pod_detail",
+     "m4.pod_start_receipt",
+     "m4.released_address",
+     "m4.state_meta.event_seq",
+     "m4.stop_gate",
+     "m4.webhook_cursor"
+    ]
+   ],
+   [
+    4,
+    1,
+    [
+     "machines(+ - ~00000000)",
+     "events"
+    ],
+    [
+     "m1.allocation",
+     "m1.allocation_extra",
+     "m1.allocation_limits",
+     "m1.allocation_ports",
+     "m1.allocation_secret_pins",
+     "m1.event",
+     "m1.generation_digest",
+     "m1.machine_view_loaded",
+     "m1.pinned_secret",
+     "m1.pod_detail",
+     "m1.pod_start_receipt",
+     "m1.released_address",
+     "m1.state_meta.event_seq",
+     "m1.state_meta.stop_gate_at",
+     "m1.webhook_cursor",
+     "m2.allocation",
+     "m2.allocation_extra",
+     "m2.allocation_limits",
+     "m2.allocation_ports",
+     "m2.allocation_secret_pins",
+     "m2.event",
+     "m2.generation_digest",
+     "m2.machine_view_loaded",
+     "m2.pinned_secret",
+     "m2.pod_detail",
+     "m2.pod_start_receipt",
+     "m2.released_address",
+     "m2.state_meta.event_seq",
+     "m2.state_meta.stop_gate_at",
+     "m2.webhook_cursor",
+     "m4.allocation",
+     "m4.allocation_extra",
+     "m4.allocation_limits",
+     "m4.allocation_ports",
+     "m4.allocation_secret_pins",
+     "m4.event",
+     "m4.generation_digest",
+     "m4.machine_view_loaded",
+     "m4.pinned_secret",
+     "m4.pod_detail",
+     "m4.pod_start_receipt",
+     "m4.released_address",
+     "m4.state_meta.event_seq",
+     "m4.state_meta.stop_gate_at",
+     "m4.webhook_cursor"
+    ]
+   ],
+   [
+    5,
+    0,
+    [
+     "machines(+ - ~00000000)",
+     "events"
+    ],
+    [
+     "m1.allocation",
+     "m1.allocation_extra",
+     "m1.allocation_limits",
+     "m1.allocation_ports",
+     "m1.event",
+     "m1.generation_digest",
+     "m1.lifecycle_app",
+     "m1.machine_view_loaded",
+     "m1.observed_volume",
+     "m1.pod_detail",
+     "m1.pod_start_receipt",
+     "m1.released_address",
+     "m1.state_meta.event_seq",
+     "m1.state_meta.stop_gate_at",
+     "m1.stop_gate",
+     "m1.webhook_cursor",
+     "m2.allocation",
+     "m2.allocation_extra",
+     "m2.allocation_limits",
+     "m2.allocation_ports",
+     "m2.event",
+     "m2.generation_digest",
+     "m2.lifecycle_app",
+     "m2.machine_view_loaded",
+     "m2.observed_volume",
+     "m2.pod_detail",
+     "m2.pod_start_receipt",
+     "m2.released_address",
+     "m2.state_meta.event_seq",
+     "m2.state_meta.stop_gate_at",
+     "m2.stop_gate",
+     "m2.webhook_cursor",
+     "m4.allocation",
+     "m4.allocation_extra",
+     "m4.allocation_limits",
+     "m4.allocation_ports",
+     "m4.allocation_secret_pins",
+     "m4.event",
+     "m4.generation_digest",
+     "m4.lifecycle_app",
+     "m4.machine_view_loaded",
+     "m4.observed_volume",
+     "m4.pinned_secret",
+     "m4.pod_detail",
+     "m4.pod_start_receipt",
+     "m4.released_address",
+     "m4.state_meta.event_seq",
+     "m4.state_meta.stop_gate_at",
+     "m4.stop_gate",
+     "m4.webhook_cursor"
+    ]
+   ],
+   [
+    6,
+    0,
+    [
+     "machines(+ - ~00000000)",
+     "events"
+    ],
+    [
+     "m1.allocation",
+     "m1.allocation_extra",
+     "m1.allocation_limits",
+     "m1.allocation_ports",
+     "m1.cron_run",
+     "m1.event",
+     "m1.generation_digest",
+     "m1.job_attempt",
+     "m1.job_run",
+     "m1.lifecycle_app",
+     "m1.machine_view_loaded",
+     "m1.observed_volume",
+     "m1.pod_detail",
+     "m1.pod_start_receipt",
+     "m1.released_address",
+     "m1.state_meta.event_seq",
+     "m1.stop_gate",
+     "m1.webhook_cursor",
+     "m2.allocation",
+     "m2.allocation_extra",
+     "m2.allocation_limits",
+     "m2.allocation_ports",
+     "m2.cron_run",
+     "m2.event",
+     "m2.generation_digest",
+     "m2.job_attempt",
+     "m2.job_run",
+     "m2.lifecycle_app",
+     "m2.observed_volume",
+     "m2.pod_detail",
+     "m2.pod_start_receipt",
+     "m2.released_address",
+     "m2.state_meta.event_seq",
+     "m2.stop_gate",
+     "m2.webhook_cursor",
+     "m4.allocation",
+     "m4.allocation_extra",
+     "m4.allocation_limits",
+     "m4.allocation_ports",
+     "m4.cron_run",
+     "m4.event",
+     "m4.generation_digest",
+     "m4.job_attempt",
+     "m4.job_run",
+     "m4.lifecycle_app",
+     "m4.observed_volume",
+     "m4.pod_detail",
+     "m4.pod_start_receipt",
+     "m4.released_address",
+     "m4.state_meta.event_seq",
+     "m4.stop_gate",
+     "m4.webhook_cursor"
+    ]
+   ],
+   [
+    7,
+    0,
+    [
+     "machines(+ - ~00000000)",
+     "events"
+    ],
+    [
+     "m1.allocation",
+     "m1.allocation_extra",
+     "m1.allocation_limits",
+     "m1.allocation_ports",
+     "m1.event",
+     "m1.generation_digest",
+     "m1.lifecycle_app",
+     "m1.machine_view_loaded",
+     "m1.observed_volume",
+     "m1.pod_detail",
+     "m1.pod_start_receipt",
+     "m1.released_address",
+     "m1.state_meta.event_seq",
+     "m1.stop_gate",
+     "m1.webhook_cursor",
+     "m2.allocation",
+     "m2.allocation_extra",
+     "m2.allocation_limits",
+     "m2.allocation_ports",
+     "m2.event",
+     "m2.generation_digest",
+     "m2.lifecycle_app",
+     "m2.observed_volume",
+     "m2.pod_detail",
+     "m2.pod_start_receipt",
+     "m2.released_address",
+     "m2.state_meta.event_seq",
+     "m2.stop_gate",
+     "m2.webhook_cursor",
+     "m4.webhook_cursor"
+    ]
+   ],
+   [
+    7,
+    1,
+    [
+     "machines(+ - ~00000000)",
+     "events"
+    ],
+    [
+     "m1.allocation",
+     "m1.allocation_extra",
+     "m1.allocation_limits",
+     "m1.allocation_ports",
+     "m1.allocation_secret_pins",
+     "m1.event",
+     "m1.generation_digest",
+     "m1.machine_view_loaded",
+     "m1.pinned_secret",
+     "m1.pod_detail",
+     "m1.pod_start_receipt",
+     "m1.released_address",
+     "m1.state_meta.event_seq",
+     "m1.state_meta.stop_gate_at",
+     "m1.webhook_cursor",
+     "m2.allocation",
+     "m2.allocation_extra",
+     "m2.allocation_limits",
+     "m2.allocation_ports",
+     "m2.allocation_secret_pins",
+     "m2.event",
+     "m2.generation_digest",
+     "m2.machine_view_loaded",
+     "m2.pinned_secret",
+     "m2.pod_detail",
+     "m2.pod_start_receipt",
+     "m2.released_address",
+     "m2.state_meta.event_seq",
+     "m2.state_meta.stop_gate_at",
+     "m2.webhook_cursor",
+     "m4.allocation",
+     "m4.allocation_extra",
+     "m4.allocation_limits",
+     "m4.allocation_ports",
+     "m4.allocation_secret_pins",
+     "m4.event",
+     "m4.generation_digest",
+     "m4.pinned_secret",
+     "m4.pod_detail",
+     "m4.pod_start_receipt",
+     "m4.released_address",
+     "m4.state_meta.event_seq",
+     "m4.stop_gate",
+     "m4.webhook_cursor"
+    ]
+   ],
+   [
+    8,
+    0,
+    [
+     "machines(+ - ~00000000)",
+     "events"
+    ],
+    [
+     "m1.allocation",
+     "m1.allocation_extra",
+     "m1.allocation_limits",
+     "m1.allocation_ports",
+     "m1.event",
+     "m1.generation_digest",
+     "m1.lifecycle_app",
+     "m1.machine_view_loaded",
+     "m1.observed_volume",
+     "m1.pod_detail",
+     "m1.pod_start_receipt",
+     "m1.released_address",
+     "m1.state_meta.event_seq",
+     "m1.state_meta.stop_gate_at",
+     "m1.stop_gate",
+     "m1.token",
+     "m1.webhook_cursor",
+     "m2.allocation",
+     "m2.allocation_extra",
+     "m2.allocation_limits",
+     "m2.allocation_ports",
+     "m2.event",
+     "m2.generation_digest",
+     "m2.lifecycle_app",
+     "m2.machine_view_loaded",
+     "m2.observed_volume",
+     "m2.pod_detail",
+     "m2.pod_start_receipt",
+     "m2.released_address",
+     "m2.state_meta.event_seq",
+     "m2.state_meta.stop_gate_at",
+     "m2.stop_gate",
+     "m2.token",
+     "m2.webhook_cursor",
+     "m4.allocation",
+     "m4.allocation_extra",
+     "m4.allocation_limits",
+     "m4.allocation_ports",
+     "m4.allocation_secret_pins",
+     "m4.event",
+     "m4.generation_digest",
+     "m4.lifecycle_app",
+     "m4.machine_view_loaded",
+     "m4.observed_volume",
+     "m4.pinned_secret",
+     "m4.pod_detail",
+     "m4.pod_start_receipt",
+     "m4.released_address",
+     "m4.state_meta.event_seq",
+     "m4.state_meta.stop_gate_at",
+     "m4.stop_gate",
+     "m4.token",
+     "m4.webhook_cursor"
+    ]
+   ],
+   [
+    9,
+    0,
+    [
+     "machines(+ - ~00000000)",
+     "events"
+    ],
+    [
+     "m1.allocation",
+     "m1.allocation_extra",
+     "m1.allocation_limits",
+     "m1.allocation_ports",
+     "m1.event",
+     "m1.generation_digest",
+     "m1.lifecycle_app",
+     "m1.machine_view_loaded",
+     "m1.observed_volume",
+     "m1.pod_detail",
+     "m1.pod_start_receipt",
+     "m1.released_address",
+     "m1.state_meta.event_seq",
+     "m1.state_meta.stop_gate_at",
+     "m1.stop_gate",
+     "m1.webhook_cursor",
+     "m2.allocation",
+     "m2.allocation_extra",
+     "m2.allocation_limits",
+     "m2.allocation_ports",
+     "m2.event",
+     "m2.generation_digest",
+     "m2.lifecycle_app",
+     "m2.machine_view_loaded",
+     "m2.observed_volume",
+     "m2.pod_detail",
+     "m2.pod_start_receipt",
+     "m2.released_address",
+     "m2.state_meta.event_seq",
+     "m2.state_meta.stop_gate_at",
+     "m2.stop_gate",
+     "m2.webhook_cursor",
+     "m4.allocation",
+     "m4.allocation_extra",
+     "m4.allocation_limits",
+     "m4.allocation_ports",
+     "m4.allocation_secret_pins",
+     "m4.event",
+     "m4.generation_digest",
+     "m4.machine_view_loaded",
+     "m4.pinned_secret",
+     "m4.pod_detail",
+     "m4.pod_start_receipt",
+     "m4.released_address",
+     "m4.state_meta.event_seq",
+     "m4.state_meta.stop_gate_at",
+     "m4.webhook_cursor"
+    ]
+   ],
+   [
+    10,
+    0,
+    [],
+    [
+     "m1.allocation",
+     "m1.event",
+     "m1.machine_view_loaded",
+     "m1.state_meta.event_seq",
+     "m1.state_meta.stop_gate_at",
+     "m1.stop_gate",
+     "m1.token",
+     "m1.webhook_cursor",
+     "m2.allocation",
+     "m2.event",
+     "m2.machine_view_loaded",
+     "m2.state_meta.event_seq",
+     "m2.state_meta.stop_gate_at",
+     "m2.stop_gate",
+     "m2.token",
+     "m2.webhook_cursor",
+     "m4.allocation",
+     "m4.allocation_extra",
+     "m4.allocation_limits",
+     "m4.allocation_ports",
+     "m4.allocation_secret_pins",
+     "m4.event",
+     "m4.generation_digest",
+     "m4.lifecycle_app",
+     "m4.machine_view_loaded",
+     "m4.observed_volume",
+     "m4.pinned_secret",
+     "m4.pod_detail",
+     "m4.pod_start_receipt",
+     "m4.released_address",
+     "m4.state_meta.event_seq",
+     "m4.state_meta.stop_gate_at",
+     "m4.stop_gate",
+     "m4.token",
+     "m4.webhook_cursor"
+    ]
+   ],
+   [
+    11,
+    0,
+    [
+     "machines(+ - ~00000000)",
+     "events"
+    ],
+    [
+     "m1.allocation",
+     "m1.allocation_extra",
+     "m1.allocation_limits",
+     "m1.allocation_ports",
+     "m1.allocation_secret_pins",
+     "m1.event",
+     "m1.generation_digest",
+     "m1.lifecycle_app",
+     "m1.machine_view_loaded",
+     "m1.observed_volume",
+     "m1.pinned_secret",
+     "m1.pod_detail",
+     "m1.pod_start_receipt",
+     "m1.released_address",
+     "m1.state_meta.event_seq",
+     "m1.state_meta.stop_gate_at",
+     "m1.stop_gate",
+     "m1.webhook_cursor",
+     "m2.allocation",
+     "m2.allocation_extra",
+     "m2.allocation_limits",
+     "m2.allocation_ports",
+     "m2.allocation_secret_pins",
+     "m2.event",
+     "m2.generation_digest",
+     "m2.lifecycle_app",
+     "m2.machine_view_loaded",
+     "m2.observed_volume",
+     "m2.pinned_secret",
+     "m2.pod_detail",
+     "m2.pod_start_receipt",
+     "m2.released_address",
+     "m2.state_meta.event_seq",
+     "m2.state_meta.stop_gate_at",
+     "m2.stop_gate",
+     "m2.webhook_cursor",
+     "m4.allocation",
+     "m4.allocation_extra",
+     "m4.allocation_limits",
+     "m4.allocation_ports",
+     "m4.allocation_secret_pins",
+     "m4.event",
+     "m4.generation_digest",
+     "m4.machine_view_loaded",
+     "m4.pinned_secret",
+     "m4.pod_detail",
+     "m4.pod_start_receipt",
+     "m4.released_address",
+     "m4.state_meta.event_seq",
+     "m4.state_meta.stop_gate_at",
+     "m4.webhook_cursor"
+    ]
+   ],
+   [
+    12,
+    0,
+    [
+     "machines(+ - ~00000000)",
+     "events"
+    ],
+    [
+     "m1.allocation",
+     "m1.allocation_extra",
+     "m1.allocation_limits",
+     "m1.allocation_ports",
+     "m1.event",
+     "m1.generation_digest",
+     "m1.lifecycle_app",
+     "m1.machine_view_loaded",
+     "m1.observed_volume",
+     "m1.pod_detail",
+     "m1.pod_start_receipt",
+     "m1.released_address",
+     "m1.state_meta.event_seq",
+     "m1.state_meta.stop_gate_at",
+     "m1.stop_gate",
+     "m1.webhook_cursor",
+     "m2.allocation",
+     "m2.allocation_extra",
+     "m2.allocation_limits",
+     "m2.allocation_ports",
+     "m2.event",
+     "m2.generation_digest",
+     "m2.lifecycle_app",
+     "m2.machine_view_loaded",
+     "m2.observed_volume",
+     "m2.pod_detail",
+     "m2.pod_start_receipt",
+     "m2.released_address",
+     "m2.state_meta.event_seq",
+     "m2.state_meta.stop_gate_at",
+     "m2.stop_gate",
+     "m2.webhook_cursor",
+     "m4.allocation",
+     "m4.allocation_extra",
+     "m4.allocation_limits",
+     "m4.allocation_ports",
+     "m4.allocation_secret_pins",
+     "m4.event",
+     "m4.generation_digest",
+     "m4.lifecycle_app",
+     "m4.machine_view_loaded",
+     "m4.observed_volume",
+     "m4.pinned_secret",
+     "m4.pod_detail",
+     "m4.pod_start_receipt",
+     "m4.released_address",
+     "m4.state_meta.event_seq",
+     "m4.state_meta.stop_gate_at",
+     "m4.stop_gate",
+     "m4.webhook_cursor"
+    ]
+   ],
+   [
+    13,
+    0,
+    [
+     "machines(+ - ~00000000)",
+     "events"
+    ],
+    [
+     "m1.allocation",
+     "m1.allocation_extra",
+     "m1.allocation_limits",
+     "m1.allocation_ports",
+     "m1.event",
+     "m1.generation_digest",
+     "m1.lifecycle_app",
+     "m1.machine_view_loaded",
+     "m1.observed_volume",
+     "m1.pod_detail",
+     "m1.pod_start_receipt",
+     "m1.released_address",
+     "m1.state_meta.event_seq",
+     "m1.state_meta.stop_gate_at",
+     "m1.stop_gate",
+     "m1.webhook_cursor",
+     "m2.allocation",
+     "m2.allocation_extra",
+     "m2.allocation_limits",
+     "m2.allocation_ports",
+     "m2.event",
+     "m2.generation_digest",
+     "m2.lifecycle_app",
+     "m2.machine_view_loaded",
+     "m2.observed_volume",
+     "m2.pod_detail",
+     "m2.pod_start_receipt",
+     "m2.released_address",
+     "m2.state_meta.event_seq",
+     "m2.state_meta.stop_gate_at",
+     "m2.stop_gate",
+     "m2.webhook_cursor",
+     "m4.allocation",
+     "m4.allocation_extra",
+     "m4.allocation_limits",
+     "m4.allocation_ports",
+     "m4.allocation_secret_pins",
+     "m4.event",
+     "m4.generation_digest",
+     "m4.machine_view_loaded",
+     "m4.pinned_secret",
+     "m4.pod_detail",
+     "m4.pod_start_receipt",
+     "m4.released_address",
+     "m4.state_meta.event_seq",
+     "m4.state_meta.stop_gate_at",
+     "m4.webhook_cursor"
+    ]
+   ],
+   [
+    14,
+    0,
+    [
+     "machines(+ - ~00000000)",
+     "events"
+    ],
+    [
+     "m1.allocation",
+     "m1.allocation_extra",
+     "m1.allocation_limits",
+     "m1.allocation_ports",
+     "m1.allocation_secret_pins",
+     "m1.event",
+     "m1.generation_digest",
+     "m1.lifecycle_app",
+     "m1.machine_view_loaded",
+     "m1.observed_volume",
+     "m1.pinned_secret",
+     "m1.pod_detail",
+     "m1.pod_start_receipt",
+     "m1.released_address",
+     "m1.state_meta.event_seq",
+     "m1.state_meta.stop_gate_at",
+     "m1.stop_gate",
+     "m1.webhook_cursor",
+     "m2.allocation",
+     "m2.allocation_extra",
+     "m2.allocation_limits",
+     "m2.allocation_ports",
+     "m2.allocation_secret_pins",
+     "m2.event",
+     "m2.generation_digest",
+     "m2.lifecycle_app",
+     "m2.machine_view_loaded",
+     "m2.observed_volume",
+     "m2.pinned_secret",
+     "m2.pod_detail",
+     "m2.pod_start_receipt",
+     "m2.released_address",
+     "m2.state_meta.event_seq",
+     "m2.state_meta.stop_gate_at",
+     "m2.stop_gate",
+     "m2.webhook_cursor",
+     "m4.allocation",
+     "m4.allocation_extra",
+     "m4.allocation_limits",
+     "m4.allocation_ports",
+     "m4.allocation_secret_pins",
+     "m4.event",
+     "m4.generation_digest",
+     "m4.machine_view_loaded",
+     "m4.pinned_secret",
+     "m4.pod_detail",
+     "m4.pod_start_receipt",
+     "m4.released_address",
+     "m4.state_meta.event_seq",
+     "m4.state_meta.stop_gate_at",
+     "m4.webhook_cursor"
+    ]
+   ],
+   [
+    15,
+    0,
+    [
+     "machines(+ - ~00000000)",
+     "events"
+    ],
+    [
+     "m1.allocation",
+     "m1.allocation_extra",
+     "m1.allocation_limits",
+     "m1.allocation_ports",
+     "m1.event",
+     "m1.generation_digest",
+     "m1.lifecycle_app",
+     "m1.machine_view_loaded",
+     "m1.observed_volume",
+     "m1.pod_detail",
+     "m1.pod_start_receipt",
+     "m1.released_address",
+     "m1.state_meta.event_seq",
+     "m1.state_meta.stop_gate_at",
+     "m1.stop_gate",
+     "m1.webhook_cursor",
+     "m2.allocation",
+     "m2.allocation_extra",
+     "m2.allocation_limits",
+     "m2.allocation_ports",
+     "m2.allocation_secret_pins",
+     "m2.event",
+     "m2.generation_digest",
+     "m2.lifecycle_app",
+     "m2.machine_view_loaded",
+     "m2.observed_volume",
+     "m2.pinned_secret",
+     "m2.pod_detail",
+     "m2.pod_start_receipt",
+     "m2.released_address",
+     "m2.state_meta.event_seq",
+     "m2.state_meta.stop_gate_at",
+     "m2.stop_gate",
+     "m2.webhook_cursor",
+     "m4.allocation",
+     "m4.allocation_extra",
+     "m4.allocation_limits",
+     "m4.allocation_ports",
+     "m4.allocation_secret_pins",
+     "m4.event",
+     "m4.generation_digest",
+     "m4.lifecycle_app",
+     "m4.machine_view_loaded",
+     "m4.observed_volume",
+     "m4.pinned_secret",
+     "m4.pod_detail",
+     "m4.pod_start_receipt",
+     "m4.released_address",
+     "m4.state_meta.event_seq",
+     "m4.state_meta.stop_gate_at",
+     "m4.stop_gate",
+     "m4.webhook_cursor"
+    ]
+   ],
+   [
+    16,
+    0,
+    [
+     "machines(+ - ~00000000)",
+     "events"
+    ],
+    [
+     "m1.allocation",
+     "m1.allocation_extra",
+     "m1.allocation_limits",
+     "m1.allocation_ports",
+     "m1.event",
+     "m1.generation_digest",
+     "m1.lifecycle_app",
+     "m1.machine_view_loaded",
+     "m1.observed_volume",
+     "m1.pod_detail",
+     "m1.pod_start_receipt",
+     "m1.released_address",
+     "m1.state_meta.event_seq",
+     "m1.state_meta.stop_gate_at",
+     "m1.stop_gate",
+     "m1.webhook_cursor",
+     "m2.allocation",
+     "m2.allocation_extra",
+     "m2.allocation_limits",
+     "m2.allocation_ports",
+     "m2.event",
+     "m2.generation_digest",
+     "m2.lifecycle_app",
+     "m2.machine_view_loaded",
+     "m2.observed_volume",
+     "m2.pod_detail",
+     "m2.pod_start_receipt",
+     "m2.released_address",
+     "m2.state_meta.event_seq",
+     "m2.state_meta.stop_gate_at",
+     "m2.stop_gate",
+     "m2.webhook_cursor",
+     "m4.allocation",
+     "m4.allocation_extra",
+     "m4.allocation_limits",
+     "m4.allocation_ports",
+     "m4.allocation_secret_pins",
+     "m4.event",
+     "m4.generation_digest",
+     "m4.machine_view_loaded",
+     "m4.pinned_secret",
+     "m4.pod_detail",
+     "m4.pod_start_receipt",
+     "m4.released_address",
+     "m4.state_meta.event_seq",
+     "m4.state_meta.stop_gate_at",
+     "m4.webhook_cursor"
+    ]
+   ],
+   [
+    16,
+    1,
+    [],
+    [
+     "m4.token"
+    ]
+   ],
+   [
+    17,
+    0,
+    [
+     "machines(+ - ~00000000)",
+     "events"
+    ],
+    [
+     "m1.allocation",
+     "m1.allocation_extra",
+     "m1.allocation_limits",
+     "m1.allocation_ports",
+     "m1.event",
+     "m1.generation_digest",
+     "m1.lifecycle_app",
+     "m1.machine_view_loaded",
+     "m1.observed_volume",
+     "m1.pod_detail",
+     "m1.pod_start_receipt",
+     "m1.released_address",
+     "m1.state_meta.event_seq",
+     "m1.stop_gate",
+     "m1.webhook_cursor",
+     "m2.allocation",
+     "m2.allocation_extra",
+     "m2.allocation_limits",
+     "m2.allocation_ports",
+     "m2.event",
+     "m2.generation_digest",
+     "m2.lifecycle_app",
+     "m2.observed_volume",
+     "m2.pod_detail",
+     "m2.pod_start_receipt",
+     "m2.released_address",
+     "m2.state_meta.event_seq",
+     "m2.stop_gate",
+     "m2.webhook_cursor",
+     "m4.webhook_cursor"
+    ]
+   ],
+   [
+    17,
+    1,
+    [
+     "machines(+ - ~00000000)",
+     "events"
+    ],
+    [
+     "m1.allocation",
+     "m1.allocation_extra",
+     "m1.allocation_limits",
+     "m1.allocation_ports",
+     "m1.allocation_secret_pins",
+     "m1.event",
+     "m1.generation_digest",
+     "m1.machine_view_loaded",
+     "m1.pinned_secret",
+     "m1.pod_detail",
+     "m1.pod_start_receipt",
+     "m1.released_address",
+     "m1.state_meta.event_seq",
+     "m1.state_meta.stop_gate_at",
+     "m1.webhook_cursor",
+     "m2.allocation",
+     "m2.allocation_extra",
+     "m2.allocation_limits",
+     "m2.allocation_ports",
+     "m2.allocation_secret_pins",
+     "m2.event",
+     "m2.generation_digest",
+     "m2.machine_view_loaded",
+     "m2.pinned_secret",
+     "m2.pod_detail",
+     "m2.pod_start_receipt",
+     "m2.released_address",
+     "m2.state_meta.event_seq",
+     "m2.state_meta.stop_gate_at",
+     "m2.webhook_cursor",
+     "m4.allocation",
+     "m4.allocation_extra",
+     "m4.allocation_limits",
+     "m4.allocation_ports",
+     "m4.allocation_secret_pins",
+     "m4.event",
+     "m4.generation_digest",
+     "m4.pinned_secret",
+     "m4.pod_detail",
+     "m4.pod_start_receipt",
+     "m4.released_address",
+     "m4.state_meta.event_seq",
+     "m4.stop_gate",
+     "m4.webhook_cursor"
+    ]
+   ],
+   [
+    18,
+    0,
+    [
+     "machines(+ - ~00000000)",
+     "events"
+    ],
+    [
+     "m1.allocation",
+     "m1.allocation_extra",
+     "m1.allocation_limits",
+     "m1.allocation_ports",
+     "m1.event",
+     "m1.generation_digest",
+     "m1.lifecycle_app",
+     "m1.observed_volume",
+     "m1.pod_detail",
+     "m1.pod_start_receipt",
+     "m1.released_address",
+     "m1.state_meta.event_seq",
+     "m1.stop_gate",
+     "m1.token",
+     "m1.webhook_cursor",
+     "m2.allocation",
+     "m2.allocation_extra",
+     "m2.allocation_limits",
+     "m2.allocation_ports",
+     "m2.event",
+     "m2.generation_digest",
+     "m2.lifecycle_app",
+     "m2.observed_volume",
+     "m2.pod_detail",
+     "m2.pod_start_receipt",
+     "m2.released_address",
+     "m2.state_meta.event_seq",
+     "m2.stop_gate",
+     "m2.token",
+     "m2.webhook_cursor",
+     "m4.token",
+     "m4.webhook_cursor"
+    ]
+   ],
+   [
+    19,
+    0,
+    [
+     "machines(+ - ~00000000)",
+     "events"
+    ],
+    [
+     "m1.allocation",
+     "m1.allocation_extra",
+     "m1.allocation_limits",
+     "m1.allocation_ports",
+     "m1.event",
+     "m1.generation_digest",
+     "m1.lifecycle_app",
+     "m1.machine_view_loaded",
+     "m1.observed_volume",
+     "m1.pod_detail",
+     "m1.pod_start_receipt",
+     "m1.released_address",
+     "m1.state_meta.event_seq",
+     "m1.state_meta.stop_gate_at",
+     "m1.stop_gate",
+     "m1.webhook_cursor",
+     "m2.allocation",
+     "m2.allocation_extra",
+     "m2.allocation_limits",
+     "m2.allocation_ports",
+     "m2.event",
+     "m2.generation_digest",
+     "m2.lifecycle_app",
+     "m2.machine_view_loaded",
+     "m2.observed_volume",
+     "m2.pod_detail",
+     "m2.pod_start_receipt",
+     "m2.released_address",
+     "m2.state_meta.event_seq",
+     "m2.state_meta.stop_gate_at",
+     "m2.stop_gate",
+     "m2.webhook_cursor",
+     "m4.allocation",
+     "m4.allocation_extra",
+     "m4.allocation_limits",
+     "m4.allocation_ports",
+     "m4.allocation_secret_pins",
+     "m4.event",
+     "m4.generation_digest",
+     "m4.machine_view_loaded",
+     "m4.pinned_secret",
+     "m4.pod_detail",
+     "m4.pod_start_receipt",
+     "m4.released_address",
+     "m4.state_meta.event_seq",
+     "m4.state_meta.stop_gate_at",
+     "m4.webhook_cursor"
+    ]
+   ]
+  ]
+ }
+}

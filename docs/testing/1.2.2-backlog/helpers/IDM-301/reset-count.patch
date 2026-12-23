@@ -1,0 +1,39 @@
+--- a/daemon/src/state/deploy.rs
++++ b/daemon/src/state/deploy.rs
+@@ -843,6 +843,7 @@
+                 generation: pod_generation(ctx.c, &cand.id)?,
+             });
+             actions.push(wire::DeploymentAction::Unchanged);
++            reset_count(ctx, &cand.id)?;
+             continue;
+         }
+         let incarnation = match &cand.stored {
+@@ -875,6 +876,7 @@
+             },
+         )?;
+         let m = materialize_app(ctx, &cand.id, &cand.spec, &cand.pins, before.as_ref())?;
++        reset_count(ctx, &cand.id)?;
+         append_revision(ctx, "app", &cand.id, revision, &cand.declared, &cand.pins)?;
+         let after_images = plain_images(&cand.pins);
+         let before_images = cand
+@@ -961,6 +963,20 @@
+         action,
+         changes,
+     })
++}
++
++// MUTANT, negative control of IDM-301: every deploy resets an autoscaled app's count to `min`.
++fn reset_count(ctx: &Ctx<'_>, app: &str) -> Result<()> {
++    if let Some(row) = db::get_resource(ctx.c, Kind::Pod, app, MAIN_POD)? {
++        let mut pod: Pod = db::typed(&row)?;
++        if let Some(min) = pod.autoscaling.as_ref().map(|a| a.min_replicas) {
++            pod.replicas = min;
++            let value = serde_json::to_value(&pod)?;
++            db::write_resource(ctx.c, Kind::Pod, app, MAIN_POD, &value, row.generation)?;
++            blueprint::release_dropped_slots(ctx, app, MAIN_POD, min)?;
++        }
++    }
++    Ok(())
+ }
+ 
+ fn deployment_outcome(d: wire::Deployment) -> Response {

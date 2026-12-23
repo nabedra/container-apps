@@ -1,0 +1,11 @@
+--- a/daemon/src/state/machines.rs
++++ b/daemon/src/state/machines.rs
+@@ -727,7 +727,7 @@
+         .as_deref()
+         .and_then(|s| parse_bytes(s).ok())
+         .unwrap_or(0);
+-    (size, v.kind == VolumeType::Persistent)
++    (size.min(0), v.kind == VolumeType::Persistent)
+ }
+ 
+ /// Disk the local volumes of `pod` (of `app`) reserve on the machine it runs on:

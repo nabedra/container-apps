@@ -1,0 +1,69 @@
+[
+ {
+  "body401": "{\"error\":{\"code\":\"unauthenticated\",\"message\":\"invalid or expired credential\",\"request_id\":\"req_9e5c8dec5275462b85e3a64c322f6102\"}}",
+  "calls": [
+   {
+    "body": "fields: bootstrap,expires_at,id,scope,uses_left,value",
+    "method": "POST",
+    "path": "/v3/machines:invite",
+    "status": 201
+   },
+   {
+    "body": "fields: action,app_id,changes,id,kind,resource_id,revision",
+    "method": "POST",
+    "path": "/v3/deploy",
+    "status": 200
+   }
+  ],
+  "container": "nca-_crons-sec302-cap.hr-3d18afdceef85c55-1-g1",
+  "delta_s": {
+   "m1": 1.281,
+   "m2": 1.285,
+   "m3": 1.025
+  },
+  "die_ns": 1797862813172423602,
+  "event_id": 7,
+  "first401_ns": {
+   "m1": 1797862814453138711,
+   "m2": 1797862814457843143,
+   "m3": 1797862814197287450
+  },
+  "flip_back": [],
+  "how": "release",
+  "kill_ns": null,
+  "last200_ns": {
+   "m1": 1797862814114779214,
+   "m2": 1797862814129530917,
+   "m3": 1797862813811746815
+  },
+  "load_end": "11.10",
+  "machine": "m1",
+  "mode": "hold-ok",
+  "n": 1,
+  "other_statuses": [],
+  "probe_rows": 27,
+  "probes_before": {
+   "m1:200": 3,
+   "m2:200": 3,
+   "m3:200": 3
+  },
+  "scenario": "A",
+  "start_wait_s": 5.4,
+  "statuses": [
+   [
+    "POST",
+    "/v3/machines:invite",
+    201
+   ],
+   [
+    "POST",
+    "/v3/deploy",
+    200
+   ]
+  ],
+  "t_action_ns": 1797862812027588320,
+  "t_key_ns": 1797862806035399920,
+  "type": "capacity.needed",
+  "uptime_at_action": "14:20:12 up 1 day, 15:03,  1 user,  load average: 11.02, 11.72, 8.98"
+ }
+]

@@ -1,0 +1,407 @@
+load 16.25 start 11:31:46 UTC
+PREFLIGHT {"daemon": "1.2.2", "leader": "0000000000000004", "machines": 7, "quorum": true, "voters": ["0000000000000001", "0000000000000002", "0000000000000004"]}
+SEED {"first": "m1", "gaps": [0.405, 0.092, 0.063, 0.426], "install_id": "b2221a58-008a-45a6-8464-7159c324c985", "issuer": "m4", "late_wait": 1.433, "retry_members": ["m1", "m4", "m2", "m1", "m2"], "seed": 1, "ttl_s": 11}
+FAIL seed=1 P0 n0=7 token={'id': '83c0fa0951c4', 'uses_left': '1', 'expires_at': '1797852718934', 'state': 'active', 'role': 'join'} expires_in_s=11
+PASS seed=1 J1 relay=m1 status=200 answer_bytes=2544 delivered=False client_received=0 client_end=None
+PASS seed=1 J2 seen_after_first_request_s={'m1': 0.288, 'm2': 0.268, 'm4': 0.283}
+PASS seed=1 J3 statuses=[200, 200, 200, 200, 200] members=['m1', 'm4', 'm2', 'm1', 'm2'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.44 relay_forward_after_expiry_s=1.44 relay_entries=6 errors=[]
+PASS seed=1 J4 answers=6 machine=0000000000000008 block=100.64.7.0/24 subject=CN=0000000000000008 serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=1 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[8, 8, 8] (n0+1=8) api_machines=[8, 8, 8] new_in_api=[['0000000000000008'], ['0000000000000008'], ['0000000000000008']]
+PASS seed=1 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m1", "gaps": [0.323, 0.312, 0.121, 0.244], "install_id": "82523e86-feac-4eb7-9c38-f519b91751da", "issuer": "m1", "late_wait": 1.394, "retry_members": ["m2", "m1", "m2", "m1", "m4"], "seed": 2, "ttl_s": 10}
+PASS seed=2 P0 n0=8 token={'id': '71855b8454a1', 'uses_left': '1', 'expires_at': '1797852733665', 'state': 'active', 'role': 'join'} expires_in_s=10
+PASS seed=2 J1 relay=m1 status=200 answer_bytes=2544 delivered=False client_received=0 client_end=None
+PASS seed=2 J2 seen_after_first_request_s={'m1': 0.176, 'm2': 0.182, 'm4': 0.179}
+PASS seed=2 J3 statuses=[200, 200, 200, 200, 200] members=['m2', 'm1', 'm2', 'm1', 'm4'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.40 relay_forward_after_expiry_s=1.4 relay_entries=6 errors=[]
+PASS seed=2 J4 answers=6 machine=0000000000000009 block=100.64.8.0/24 subject=CN=0000000000000009 serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=2 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[9, 9, 9] (n0+1=9) api_machines=[9, 9, 9] new_in_api=[['0000000000000009'], ['0000000000000009'], ['0000000000000009']]
+PASS seed=2 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m4", "gaps": [0.323, 0.459, 0.261, 0.298], "install_id": "d6225675-8a7d-43b5-b863-3074b7970386", "issuer": "m4", "late_wait": 1.192, "retry_members": ["m2", "m1", "m4", "m1", "m2"], "seed": 3, "ttl_s": 11}
+PASS seed=3 P0 n0=9 token={'id': 'f1d6cd801162', 'uses_left': '1', 'expires_at': '1797852747867', 'state': 'active', 'role': 'join'} expires_in_s=11
+PASS seed=3 J1 relay=m4 status=200 answer_bytes=2544 delivered=False client_received=0 client_end=None
+PASS seed=3 J2 seen_after_first_request_s={'m1': 0.122, 'm2': 0.113, 'm4': 0.123}
+PASS seed=3 J3 statuses=[200, 200, 200, 200, 200] members=['m2', 'm1', 'm4', 'm1', 'm2'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.19 relay_forward_after_expiry_s=1.2 relay_entries=6 errors=[]
+PASS seed=3 J4 answers=6 machine=000000000000000a block=100.64.9.0/24 subject=CN=000000000000000a serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=3 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[10, 10, 10] (n0+1=10) api_machines=[10, 10, 10] new_in_api=[['000000000000000a'], ['000000000000000a'], ['000000000000000a']]
+PASS seed=3 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m1", "gaps": [0.059, 0.297, 0.18, 0.496], "install_id": "46d4ac7a-5c39-42b3-8963-dc6e8534f457", "issuer": "m2", "late_wait": 1.059, "retry_members": ["m2", "m4", "m1", "m2", "m4"], "seed": 4, "ttl_s": 11}
+PASS seed=4 P0 n0=10 token={'id': '216650b61e88', 'uses_left': '1', 'expires_at': '1797852761693', 'state': 'active', 'role': 'join'} expires_in_s=11
+PASS seed=4 J1 relay=m1 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=4 J2 seen_after_first_request_s={'m1': 0.112, 'm2': 0.12, 'm4': 0.122}
+PASS seed=4 J3 statuses=[200, 200, 200, 200, 200] members=['m2', 'm4', 'm1', 'm2', 'm4'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.06 relay_forward_after_expiry_s=1.06 relay_entries=6 errors=[]
+PASS seed=4 J4 answers=6 machine=000000000000000b block=100.64.10.0/24 subject=CN=000000000000000b serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=4 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[11, 11, 11] (n0+1=11) api_machines=[11, 11, 11] new_in_api=[['000000000000000b'], ['000000000000000b'], ['000000000000000b']]
+PASS seed=4 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m4", "gaps": [0.342, 0.455, 0.101, 0.261], "install_id": "3fd42359-92ed-4f45-9a1a-fe878b33e968", "issuer": "m2", "late_wait": 1.247, "retry_members": ["m4", "m2", "m2", "m1", "m4"], "seed": 5, "ttl_s": 14}
+PASS seed=5 P0 n0=11 token={'id': 'da4a0af0191c', 'uses_left': '1', 'expires_at': '1797852778394', 'state': 'active', 'role': 'join'} expires_in_s=14
+PASS seed=5 J1 relay=m4 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=5 J2 seen_after_first_request_s={'m1': 0.144, 'm2': 0.149, 'm4': 0.144}
+PASS seed=5 J3 statuses=[200, 200, 200, 200, 200] members=['m4', 'm2', 'm2', 'm1', 'm4'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.25 relay_forward_after_expiry_s=1.25 relay_entries=6 errors=[]
+PASS seed=5 J4 answers=6 machine=000000000000000c block=100.64.11.0/24 subject=CN=000000000000000c serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=5 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[12, 12, 12] (n0+1=12) api_machines=[12, 12, 12] new_in_api=[['000000000000000c'], ['000000000000000c'], ['000000000000000c']]
+PASS seed=5 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m2", "gaps": [0.484, 0.381, 0.194, 0.06], "install_id": "69fc5360-df5c-432e-bad5-ccc232b7228f", "issuer": "m1", "late_wait": 1.489, "retry_members": ["m1", "m2", "m4", "m2", "m1"], "seed": 6, "ttl_s": 14}
+PASS seed=6 P0 n0=12 token={'id': '7a2ad1a68bda', 'uses_left': '1', 'expires_at': '1797852795270', 'state': 'active', 'role': 'join'} expires_in_s=14
+PASS seed=6 J1 relay=m2 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=6 J2 seen_after_first_request_s={'m1': 0.136, 'm2': 0.131, 'm4': 0.132}
+PASS seed=6 J3 statuses=[200, 200, 200, 200, 200] members=['m1', 'm2', 'm4', 'm2', 'm1'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.49 relay_forward_after_expiry_s=1.49 relay_entries=6 errors=[]
+PASS seed=6 J4 answers=6 machine=000000000000000d block=100.64.12.0/24 subject=CN=000000000000000d serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=6 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[13, 13, 13] (n0+1=13) api_machines=[13, 13, 13] new_in_api=[['000000000000000d'], ['000000000000000d'], ['000000000000000d']]
+PASS seed=6 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m2", "gaps": [0.459, 0.147, 0.089, 0.238], "install_id": "d3ac94af-0f21-4db6-acad-4a268d116ece", "issuer": "m1", "late_wait": 1.241, "retry_members": ["m4", "m4", "m2", "m1", "m1"], "seed": 7, "ttl_s": 12}
+PASS seed=7 P0 n0=13 token={'id': 'a79b48bacd12', 'uses_left': '1', 'expires_at': '1797852811402', 'state': 'active', 'role': 'join'} expires_in_s=12
+PASS seed=7 J1 relay=m2 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=7 J2 seen_after_first_request_s={'m1': 0.171, 'm2': 0.176, 'm4': 0.177}
+PASS seed=7 J3 statuses=[200, 200, 200, 200, 200] members=['m4', 'm4', 'm2', 'm1', 'm1'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.24 relay_forward_after_expiry_s=1.24 relay_entries=6 errors=[]
+PASS seed=7 J4 answers=6 machine=000000000000000e block=100.64.13.0/24 subject=CN=000000000000000e serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=7 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[14, 14, 14] (n0+1=14) api_machines=[14, 14, 14] new_in_api=[['000000000000000e'], ['000000000000000e'], ['000000000000000e']]
+PASS seed=7 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m2", "gaps": [0.415, 0.278, 0.23, 0.064], "install_id": "31360a40-92b8-40ad-beb7-2f8263f65da8", "issuer": "m2", "late_wait": 1.487, "retry_members": ["m2", "m4", "m1", "m1", "m1"], "seed": 8, "ttl_s": 11}
+PASS seed=8 P0 n0=14 token={'id': '89454c3b3848', 'uses_left': '1', 'expires_at': '1797852831257', 'state': 'active', 'role': 'join'} expires_in_s=11
+PASS seed=8 J1 relay=m2 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=8 J2 seen_after_first_request_s={'m1': 0.292, 'm2': 0.289, 'm4': 0.29}
+PASS seed=8 J3 statuses=[200, 200, 200, 200, 200] members=['m2', 'm4', 'm1', 'm1', 'm1'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.49 relay_forward_after_expiry_s=1.49 relay_entries=6 errors=[]
+PASS seed=8 J4 answers=6 machine=000000000000000f block=100.64.14.0/24 subject=CN=000000000000000f serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=8 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[15, 15, 15] (n0+1=15) api_machines=[15, 15, 15] new_in_api=[['000000000000000f'], ['000000000000000f'], ['000000000000000f']]
+PASS seed=8 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m2", "gaps": [0.454, 0.086, 0.299, 0.327], "install_id": "f23b2cc4-b417-4a67-ab5e-baa061076dc3", "issuer": "m4", "late_wait": 1.041, "retry_members": ["m2", "m4", "m1", "m1", "m2"], "seed": 9, "ttl_s": 13}
+FAIL seed=9 P0 n0=15 token={'id': '3f30ee2a98b8', 'uses_left': '1', 'expires_at': '1797852847389', 'state': 'active', 'role': 'join'} expires_in_s=13
+PASS seed=9 J1 relay=m2 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=9 J2 seen_after_first_request_s={'m1': 0.108, 'm2': 0.105, 'm4': 0.108}
+PASS seed=9 J3 statuses=[200, 200, 200, 200, 200] members=['m2', 'm4', 'm1', 'm1', 'm2'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.04 relay_forward_after_expiry_s=1.05 relay_entries=6 errors=[]
+PASS seed=9 J4 answers=6 machine=0000000000000010 block=100.64.15.0/24 subject=CN=0000000000000010 serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=9 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[16, 16, 16] (n0+1=16) api_machines=[16, 16, 16] new_in_api=[['0000000000000010'], ['0000000000000010'], ['0000000000000010']]
+PASS seed=9 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m2", "gaps": [0.421, 0.344, 0.122, 0.284], "install_id": "bedc25e6-f3eb-4f12-b3d0-6f863fffc830", "issuer": "m1", "late_wait": 1.328, "retry_members": ["m4", "m4", "m2", "m2", "m1"], "seed": 10, "ttl_s": 14}
+PASS seed=10 P0 n0=16 token={'id': '76a0b08f44ea', 'uses_left': '1', 'expires_at': '1797852864050', 'state': 'active', 'role': 'join'} expires_in_s=14
+PASS seed=10 J1 relay=m2 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=10 J2 seen_after_first_request_s={'m1': 0.14, 'm2': 0.134, 'm4': 0.133}
+PASS seed=10 J3 statuses=[200, 200, 200, 200, 200] members=['m4', 'm4', 'm2', 'm2', 'm1'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.33 relay_forward_after_expiry_s=1.33 relay_entries=6 errors=[]
+PASS seed=10 J4 answers=6 machine=0000000000000011 block=100.64.16.0/24 subject=CN=0000000000000011 serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=10 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[17, 17, 17] (n0+1=17) api_machines=[17, 17, 17] new_in_api=[['0000000000000011'], ['0000000000000011'], ['0000000000000011']]
+PASS seed=10 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m2", "gaps": [0.333, 0.407, 0.092, 0.187], "install_id": "a26b7f62-b185-4f27-a3ef-f9c0cf44dd3f", "issuer": "m4", "late_wait": 1.091, "retry_members": ["m4", "m2", "m1", "m2", "m4"], "seed": 11, "ttl_s": 13}
+PASS seed=11 P0 n0=17 token={'id': '1deb706e957f', 'uses_left': '1', 'expires_at': '1797852880000', 'state': 'active', 'role': 'join'} expires_in_s=13
+PASS seed=11 J1 relay=m2 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=11 J2 seen_after_first_request_s={'m1': 0.118, 'm2': 0.118, 'm4': 0.12}
+PASS seed=11 J3 statuses=[200, 200, 200, 200, 200] members=['m4', 'm2', 'm1', 'm2', 'm4'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.10 relay_forward_after_expiry_s=1.1 relay_entries=6 errors=[]
+PASS seed=11 J4 answers=6 machine=0000000000000012 block=100.64.17.0/24 subject=CN=0000000000000012 serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=11 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[18, 18, 18] (n0+1=18) api_machines=[18, 18, 18] new_in_api=[['0000000000000012'], ['0000000000000012'], ['0000000000000012']]
+PASS seed=11 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m4", "gaps": [0.498, 0.267, 0.34, 0.257], "install_id": "a94c56b9-006d-4cc7-8ee5-8b063a46e6b0", "issuer": "m2", "late_wait": 1.864, "retry_members": ["m4", "m1", "m4", "m2", "m4"], "seed": 12, "ttl_s": 13}
+PASS seed=12 P0 n0=18 token={'id': '18851fec8de6', 'uses_left': '1', 'expires_at': '1797852895741', 'state': 'active', 'role': 'join'} expires_in_s=13
+PASS seed=12 J1 relay=m4 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=12 J2 seen_after_first_request_s={'m1': 0.121, 'm2': 0.129, 'm4': 0.142}
+PASS seed=12 J3 statuses=[200, 200, 200, 200, 200] members=['m4', 'm1', 'm4', 'm2', 'm4'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.87 relay_forward_after_expiry_s=1.87 relay_entries=6 errors=[]
+PASS seed=12 J4 answers=6 machine=0000000000000013 block=100.64.18.0/24 subject=CN=0000000000000013 serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=12 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[19, 19, 19] (n0+1=19) api_machines=[19, 19, 19] new_in_api=[['0000000000000013'], ['0000000000000013'], ['0000000000000013']]
+PASS seed=12 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m4", "gaps": [0.109, 0.289, 0.146, 0.183], "install_id": "ff7d5ec0-9bc0-4e20-af25-29cad670a838", "issuer": "m2", "late_wait": 1.432, "retry_members": ["m4", "m4", "m1", "m1", "m2"], "seed": 13, "ttl_s": 12}
+PASS seed=13 P0 n0=19 token={'id': '5a566e5b1d44', 'uses_left': '1', 'expires_at': '1797852911212', 'state': 'active', 'role': 'join'} expires_in_s=12
+PASS seed=13 J1 relay=m4 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=13 J2 seen_after_first_request_s={'m1': 0.108, 'm2': 0.108, 'm4': 0.108}
+PASS seed=13 J3 statuses=[200, 200, 200, 200, 200] members=['m4', 'm4', 'm1', 'm1', 'm2'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.43 relay_forward_after_expiry_s=1.43 relay_entries=6 errors=[]
+PASS seed=13 J4 answers=6 machine=0000000000000014 block=100.64.19.0/24 subject=CN=0000000000000014 serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=13 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[20, 20, 20] (n0+1=20) api_machines=[20, 20, 20] new_in_api=[['0000000000000014'], ['0000000000000014'], ['0000000000000014']]
+PASS seed=13 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m4", "gaps": [0.181, 0.083, 0.252, 0.26], "install_id": "1e4f6f2a-e8af-40f7-870b-53bf64d0b50f", "issuer": "m4", "late_wait": 1.873, "retry_members": ["m1", "m4", "m4", "m4", "m2"], "seed": 14, "ttl_s": 10}
+PASS seed=14 P0 n0=20 token={'id': '05557ec233d9', 'uses_left': '1', 'expires_at': '1797852924246', 'state': 'active', 'role': 'join'} expires_in_s=10
+PASS seed=14 J1 relay=m4 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=14 J2 seen_after_first_request_s={'m1': 0.096, 'm2': 0.096, 'm4': 0.096}
+PASS seed=14 J3 statuses=[200, 200, 200, 200, 200] members=['m1', 'm4', 'm4', 'm4', 'm2'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.87 relay_forward_after_expiry_s=1.88 relay_entries=6 errors=[]
+PASS seed=14 J4 answers=6 machine=0000000000000015 block=100.64.20.0/24 subject=CN=0000000000000015 serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=14 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[21, 21, 21] (n0+1=21) api_machines=[21, 21, 21] new_in_api=[['0000000000000015'], ['0000000000000015'], ['0000000000000015']]
+PASS seed=14 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m4", "gaps": [0.446, 0.357, 0.436, 0.5], "install_id": "5b11bb37-b54c-4950-b761-6364568c4396", "issuer": "m1", "late_wait": 1.24, "retry_members": ["m4", "m4", "m1", "m1", "m2"], "seed": 15, "ttl_s": 11}
+PASS seed=15 P0 n0=21 token={'id': '20f539d5ba12', 'uses_left': '1', 'expires_at': '1797852938724', 'state': 'active', 'role': 'join'} expires_in_s=11
+PASS seed=15 J1 relay=m4 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=15 J2 seen_after_first_request_s={'m1': 0.103, 'm2': 0.103, 'm4': 0.103}
+PASS seed=15 J3 statuses=[200, 200, 200, 200, 200] members=['m4', 'm4', 'm1', 'm1', 'm2'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.24 relay_forward_after_expiry_s=1.24 relay_entries=6 errors=[]
+PASS seed=15 J4 answers=6 machine=0000000000000016 block=100.64.21.0/24 subject=CN=0000000000000016 serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=15 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[22, 22, 22] (n0+1=22) api_machines=[22, 22, 22] new_in_api=[['0000000000000016'], ['0000000000000016'], ['0000000000000016']]
+PASS seed=15 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m2", "gaps": [0.434, 0.37, 0.157, 0.15], "install_id": "2456de76-aaad-46b8-95c6-b62bd09e0492", "issuer": "m2", "late_wait": 1.297, "retry_members": ["m4", "m2", "m1", "m2", "m2"], "seed": 16, "ttl_s": 12}
+PASS seed=16 P0 n0=22 token={'id': '7ec0ab3287f5', 'uses_left': '1', 'expires_at': '1797852953580', 'state': 'active', 'role': 'join'} expires_in_s=12
+PASS seed=16 J1 relay=m2 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=16 J2 seen_after_first_request_s={'m1': 0.112, 'm2': 0.11, 'm4': 0.11}
+PASS seed=16 J3 statuses=[200, 200, 200, 200, 200] members=['m4', 'm2', 'm1', 'm2', 'm2'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.30 relay_forward_after_expiry_s=1.3 relay_entries=6 errors=[]
+PASS seed=16 J4 answers=6 machine=0000000000000017 block=100.64.22.0/24 subject=CN=0000000000000017 serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=16 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[23, 23, 23] (n0+1=23) api_machines=[23, 23, 23] new_in_api=[['0000000000000017'], ['0000000000000017'], ['0000000000000017']]
+PASS seed=16 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m2", "gaps": [0.162, 0.417, 0.239, 0.437], "install_id": "f1f83a79-af37-4d87-98a8-f065a3f96f0e", "issuer": "m2", "late_wait": 1.802, "retry_members": ["m2", "m2", "m1", "m4", "m2"], "seed": 17, "ttl_s": 14}
+PASS seed=17 P0 n0=23 token={'id': '3f4ae2cb5fd5', 'uses_left': '1', 'expires_at': '1797852970489', 'state': 'active', 'role': 'join'} expires_in_s=14
+PASS seed=17 J1 relay=m2 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=17 J2 seen_after_first_request_s={'m1': 0.109, 'm2': 0.117, 'm4': 0.116}
+PASS seed=17 J3 statuses=[200, 200, 200, 200, 200] members=['m2', 'm2', 'm1', 'm4', 'm2'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.81 relay_forward_after_expiry_s=1.81 relay_entries=6 errors=[]
+PASS seed=17 J4 answers=6 machine=0000000000000018 block=100.64.23.0/24 subject=CN=0000000000000018 serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=17 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[24, 24, 24] (n0+1=24) api_machines=[24, 24, 24] new_in_api=[['0000000000000018'], ['0000000000000018'], ['0000000000000018']]
+PASS seed=17 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m4", "gaps": [0.132, 0.183, 0.449, 0.138], "install_id": "acc10a6c-85a8-4b9b-930e-60cb1e353f29", "issuer": "m1", "late_wait": 1.899, "retry_members": ["m1", "m4", "m2", "m2", "m2"], "seed": 18, "ttl_s": 11}
+PASS seed=18 P0 n0=24 token={'id': '3530a3a9d342', 'uses_left': '1', 'expires_at': '1797852984891', 'state': 'active', 'role': 'join'} expires_in_s=11
+PASS seed=18 J1 relay=m4 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=18 J2 seen_after_first_request_s={'m1': 0.09, 'm2': 0.091, 'm4': 0.092}
+PASS seed=18 J3 statuses=[200, 200, 200, 200, 200] members=['m1', 'm4', 'm2', 'm2', 'm2'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.90 relay_forward_after_expiry_s=1.9 relay_entries=6 errors=[]
+PASS seed=18 J4 answers=6 machine=0000000000000019 block=100.64.24.0/24 subject=CN=0000000000000019 serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=18 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[25, 25, 25] (n0+1=25) api_machines=[25, 25, 25] new_in_api=[['0000000000000019'], ['0000000000000019'], ['0000000000000019']]
+PASS seed=18 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m1", "gaps": [0.313, 0.318, 0.098, 0.235], "install_id": "5353f361-c5f6-4fa8-9b8e-8d8dd5a262c8", "issuer": "m4", "late_wait": 1.968, "retry_members": ["m1", "m2", "m1", "m4", "m4"], "seed": 19, "ttl_s": 10}
+PASS seed=19 P0 n0=25 token={'id': 'a2fc39c1e137', 'uses_left': '1', 'expires_at': '1797852998409', 'state': 'active', 'role': 'join'} expires_in_s=10
+PASS seed=19 J1 relay=m1 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=19 J2 seen_after_first_request_s={'m1': 0.108, 'm2': 0.108, 'm4': 0.112}
+PASS seed=19 J3 statuses=[200, 200, 200, 200, 200] members=['m1', 'm2', 'm1', 'm4', 'm4'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.97 relay_forward_after_expiry_s=1.97 relay_entries=6 errors=[]
+PASS seed=19 J4 answers=6 machine=000000000000001a block=100.64.25.0/24 subject=CN=000000000000001a serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=19 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[26, 26, 26] (n0+1=26) api_machines=[26, 26, 26] new_in_api=[['000000000000001a'], ['000000000000001a'], ['000000000000001a']]
+PASS seed=19 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m4", "gaps": [0.233, 0.084, 0.106, 0.263], "install_id": "51209e8f-3327-46d0-b56a-41526977a41b", "issuer": "m2", "late_wait": 1.581, "retry_members": ["m1", "m4", "m1", "m2", "m4"], "seed": 20, "ttl_s": 11}
+PASS seed=20 P0 n0=26 token={'id': '83120055f466', 'uses_left': '1', 'expires_at': '1797853012983', 'state': 'active', 'role': 'join'} expires_in_s=11
+PASS seed=20 J1 relay=m4 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=20 J2 seen_after_first_request_s={'m1': 0.095, 'm2': 0.099, 'm4': 0.098}
+PASS seed=20 J3 statuses=[200, 200, 200, 200, 200] members=['m1', 'm4', 'm1', 'm2', 'm4'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.58 relay_forward_after_expiry_s=1.58 relay_entries=6 errors=[]
+PASS seed=20 J4 answers=6 machine=000000000000001b block=100.64.26.0/24 subject=CN=000000000000001b serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=20 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[27, 27, 27] (n0+1=27) api_machines=[27, 27, 27] new_in_api=[['000000000000001b'], ['000000000000001b'], ['000000000000001b']]
+PASS seed=20 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m4", "gaps": [0.414, 0.281, 0.277, 0.156], "install_id": "6d9deeee-95da-4109-aeca-8c285efcea76", "issuer": "m2", "late_wait": 1.003, "retry_members": ["m4", "m2", "m1", "m2", "m4"], "seed": 21, "ttl_s": 11}
+PASS seed=21 P0 n0=27 token={'id': '154f5ba6cc7f', 'uses_left': '1', 'expires_at': '1797853027152', 'state': 'active', 'role': 'join'} expires_in_s=11
+PASS seed=21 J1 relay=m4 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=21 J2 seen_after_first_request_s={'m1': 0.114, 'm2': 0.11, 'm4': 0.114}
+PASS seed=21 J3 statuses=[200, 200, 200, 200, 200] members=['m4', 'm2', 'm1', 'm2', 'm4'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.01 relay_forward_after_expiry_s=1.01 relay_entries=6 errors=[]
+PASS seed=21 J4 answers=6 machine=000000000000001c block=100.64.27.0/24 subject=CN=000000000000001c serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=21 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[28, 28, 28] (n0+1=28) api_machines=[28, 28, 28] new_in_api=[['000000000000001c'], ['000000000000001c'], ['000000000000001c']]
+PASS seed=21 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m1", "gaps": [0.407, 0.086, 0.171, 0.072], "install_id": "af6d3939-8d4f-4201-ae9d-4b092ddbd208", "issuer": "m1", "late_wait": 1.976, "retry_members": ["m4", "m2", "m4", "m1", "m2"], "seed": 22, "ttl_s": 11}
+PASS seed=22 P0 n0=28 token={'id': '286c5595835f', 'uses_left': '1', 'expires_at': '1797853040770', 'state': 'active', 'role': 'join'} expires_in_s=11
+PASS seed=22 J1 relay=m1 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=22 J2 seen_after_first_request_s={'m1': 0.082, 'm2': 0.085, 'm4': 0.085}
+PASS seed=22 J3 statuses=[200, 200, 200, 200, 200] members=['m4', 'm2', 'm4', 'm1', 'm2'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.98 relay_forward_after_expiry_s=1.98 relay_entries=6 errors=[]
+PASS seed=22 J4 answers=6 machine=000000000000001d block=100.64.28.0/24 subject=CN=000000000000001d serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=22 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[29, 29, 29] (n0+1=29) api_machines=[29, 29, 29] new_in_api=[['000000000000001d'], ['000000000000001d'], ['000000000000001d']]
+PASS seed=22 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m1", "gaps": [0.109, 0.136, 0.25, 0.149], "install_id": "fb34ccc5-15f5-4a5c-9b1c-3f27065720ce", "issuer": "m1", "late_wait": 1.455, "retry_members": ["m1", "m2", "m4", "m2", "m4"], "seed": 23, "ttl_s": 12}
+PASS seed=23 P0 n0=29 token={'id': 'f51d95d3f529', 'uses_left': '1', 'expires_at': '1797853056354', 'state': 'active', 'role': 'join'} expires_in_s=12
+PASS seed=23 J1 relay=m1 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=23 J2 seen_after_first_request_s={'m1': 0.146, 'm2': 0.146, 'm4': 0.147}
+PASS seed=23 J3 statuses=[200, 200, 200, 200, 200] members=['m1', 'm2', 'm4', 'm2', 'm4'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.46 relay_forward_after_expiry_s=1.46 relay_entries=6 errors=[]
+PASS seed=23 J4 answers=6 machine=000000000000001e block=100.64.29.0/24 subject=CN=000000000000001e serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=23 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[30, 30, 30] (n0+1=30) api_machines=[30, 30, 30] new_in_api=[['000000000000001e'], ['000000000000001e'], ['000000000000001e']]
+PASS seed=23 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m1", "gaps": [0.368, 0.499, 0.413, 0.178], "install_id": "dda3426b-77bf-43b9-b0fe-21e40341123c", "issuer": "m4", "late_wait": 1.922, "retry_members": ["m1", "m1", "m4", "m1", "m2"], "seed": 24, "ttl_s": 13}
+PASS seed=24 P0 n0=30 token={'id': '9880e01be079', 'uses_left': '1', 'expires_at': '1797853072426', 'state': 'active', 'role': 'join'} expires_in_s=13
+PASS seed=24 J1 relay=m1 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=24 J2 seen_after_first_request_s={'m1': 0.091, 'm2': 0.09, 'm4': 0.09}
+PASS seed=24 J3 statuses=[200, 200, 200, 200, 200] members=['m1', 'm1', 'm4', 'm1', 'm2'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.93 relay_forward_after_expiry_s=1.93 relay_entries=6 errors=[]
+PASS seed=24 J4 answers=6 machine=000000000000001f block=100.64.30.0/24 subject=CN=000000000000001f serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=24 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[31, 31, 31] (n0+1=31) api_machines=[31, 31, 31] new_in_api=[['000000000000001f'], ['000000000000001f'], ['000000000000001f']]
+PASS seed=24 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m1", "gaps": [0.188, 0.241, 0.315, 0.106], "install_id": "f6a6c411-8327-475b-b277-6fead50db719", "issuer": "m1", "late_wait": 1.687, "retry_members": ["m4", "m4", "m2", "m1", "m2"], "seed": 25, "ttl_s": 13}
+PASS seed=25 P0 n0=31 token={'id': '6420bfc70573', 'uses_left': '1', 'expires_at': '1797853088967', 'state': 'active', 'role': 'join'} expires_in_s=13
+PASS seed=25 J1 relay=m1 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=25 J2 seen_after_first_request_s={'m1': 0.197, 'm2': 0.197, 'm4': 0.197}
+PASS seed=25 J3 statuses=[200, 200, 200, 200, 200] members=['m4', 'm4', 'm2', 'm1', 'm2'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.69 relay_forward_after_expiry_s=1.69 relay_entries=6 errors=[]
+PASS seed=25 J4 answers=6 machine=0000000000000020 block=100.64.31.0/24 subject=CN=0000000000000020 serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=25 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[32, 32, 32] (n0+1=32) api_machines=[32, 32, 32] new_in_api=[['0000000000000020'], ['0000000000000020'], ['0000000000000020']]
+PASS seed=25 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m1", "gaps": [0.069, 0.358, 0.276, 0.336], "install_id": "b79bcd23-68bd-4159-bf6b-bb58fc9c2429", "issuer": "m4", "late_wait": 1.954, "retry_members": ["m4", "m2", "m2", "m1", "m4"], "seed": 26, "ttl_s": 11}
+PASS seed=26 P0 n0=32 token={'id': 'f566f939c616', 'uses_left': '1', 'expires_at': '1797853103270', 'state': 'active', 'role': 'join'} expires_in_s=11
+PASS seed=26 J1 relay=m1 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=26 J2 seen_after_first_request_s={'m1': 0.093, 'm2': 0.09, 'm4': 0.091}
+PASS seed=26 J3 statuses=[200, 200, 200, 200, 200] members=['m4', 'm2', 'm2', 'm1', 'm4'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.96 relay_forward_after_expiry_s=1.96 relay_entries=6 errors=[]
+PASS seed=26 J4 answers=6 machine=0000000000000021 block=100.64.32.0/24 subject=CN=0000000000000021 serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=26 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[33, 33, 33] (n0+1=33) api_machines=[33, 33, 33] new_in_api=[['0000000000000021'], ['0000000000000021'], ['0000000000000021']]
+PASS seed=26 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m2", "gaps": [0.164, 0.425, 0.231, 0.162], "install_id": "eaf5c04f-bad0-4341-9243-27d2d2437577", "issuer": "m4", "late_wait": 1.24, "retry_members": ["m2", "m4", "m2", "m1", "m1"], "seed": 27, "ttl_s": 13}
+PASS seed=27 P0 n0=33 token={'id': '2b9ada0e968a', 'uses_left': '1', 'expires_at': '1797853119840', 'state': 'active', 'role': 'join'} expires_in_s=13
+PASS seed=27 J1 relay=m2 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=27 J2 seen_after_first_request_s={'m1': 0.224, 'm2': 0.23, 'm4': 0.222}
+PASS seed=27 J3 statuses=[200, 200, 200, 200, 200] members=['m2', 'm4', 'm2', 'm1', 'm1'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.24 relay_forward_after_expiry_s=1.24 relay_entries=6 errors=[]
+PASS seed=27 J4 answers=6 machine=0000000000000022 block=100.64.33.0/24 subject=CN=0000000000000022 serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=27 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[34, 34, 34] (n0+1=34) api_machines=[34, 34, 34] new_in_api=[['0000000000000022'], ['0000000000000022'], ['0000000000000022']]
+PASS seed=27 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m1", "gaps": [0.394, 0.145, 0.115, 0.123], "install_id": "071daa8c-3383-4c78-b005-a6589b3d2f10", "issuer": "m4", "late_wait": 1.955, "retry_members": ["m4", "m4", "m1", "m4", "m2"], "seed": 28, "ttl_s": 10}
+PASS seed=28 P0 n0=34 token={'id': '6c1fcd9948c6', 'uses_left': '1', 'expires_at': '1797853132684', 'state': 'active', 'role': 'join'} expires_in_s=10
+PASS seed=28 J1 relay=m1 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=28 J2 seen_after_first_request_s={'m1': 0.161, 'm2': 0.162, 'm4': 0.162}
+PASS seed=28 J3 statuses=[200, 200, 200, 200, 200] members=['m4', 'm4', 'm1', 'm4', 'm2'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.96 relay_forward_after_expiry_s=1.96 relay_entries=6 errors=[]
+PASS seed=28 J4 answers=6 machine=0000000000000023 block=100.64.34.0/24 subject=CN=0000000000000023 serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=28 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[35, 35, 35] (n0+1=35) api_machines=[35, 35, 35] new_in_api=[['0000000000000023'], ['0000000000000023'], ['0000000000000023']]
+PASS seed=28 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m2", "gaps": [0.227, 0.058, 0.065, 0.431], "install_id": "ffad6e8b-15e4-4fde-997d-31c4cd9645cc", "issuer": "m1", "late_wait": 1.652, "retry_members": ["m4", "m2", "m4", "m1", "m4"], "seed": 29, "ttl_s": 14}
+PASS seed=29 P0 n0=35 token={'id': 'ce5aef8a9660', 'uses_left': '1', 'expires_at': '1797853150247', 'state': 'active', 'role': 'join'} expires_in_s=14
+PASS seed=29 J1 relay=m2 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=29 J2 seen_after_first_request_s={'m1': 0.094, 'm2': 0.093, 'm4': 0.096}
+PASS seed=29 J3 statuses=[200, 200, 200, 200, 200] members=['m4', 'm2', 'm4', 'm1', 'm4'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.66 relay_forward_after_expiry_s=1.66 relay_entries=6 errors=[]
+PASS seed=29 J4 answers=6 machine=0000000000000024 block=100.64.35.0/24 subject=CN=0000000000000024 serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=29 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[36, 36, 36] (n0+1=36) api_machines=[36, 36, 36] new_in_api=[['0000000000000024'], ['0000000000000024'], ['0000000000000024']]
+PASS seed=29 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m4", "gaps": [0.219, 0.11, 0.087, 0.053], "install_id": "1298deb0-069e-477d-be1f-fbe3eeb1c97e", "issuer": "m2", "late_wait": 1.522, "retry_members": ["m1", "m4", "m1", "m4", "m2"], "seed": 30, "ttl_s": 14}
+PASS seed=30 P0 n0=36 token={'id': '9eea142842de', 'uses_left': '1', 'expires_at': '1797853167511', 'state': 'active', 'role': 'join'} expires_in_s=14
+PASS seed=30 J1 relay=m4 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=30 J2 seen_after_first_request_s={'m1': 0.067, 'm2': 0.067, 'm4': 0.067}
+PASS seed=30 J3 statuses=[200, 200, 200, 200, 200] members=['m1', 'm4', 'm1', 'm4', 'm2'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.52 relay_forward_after_expiry_s=1.52 relay_entries=6 errors=[]
+PASS seed=30 J4 answers=6 machine=0000000000000025 block=100.64.36.0/24 subject=CN=0000000000000025 serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=30 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[37, 37, 37] (n0+1=37) api_machines=[37, 37, 37] new_in_api=[['0000000000000025'], ['0000000000000025'], ['0000000000000025']]
+PASS seed=30 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m1", "gaps": [0.37, 0.113, 0.492, 0.065], "install_id": "729fce14-bb7c-4907-8921-20dd3b2de7de", "issuer": "m2", "late_wait": 1.061, "retry_members": ["m2", "m4", "m1", "m2", "m1"], "seed": 31, "ttl_s": 10}
+PASS seed=31 P0 n0=37 token={'id': '8012f5143b0f', 'uses_left': '1', 'expires_at': '1797853180638', 'state': 'active', 'role': 'join'} expires_in_s=10
+PASS seed=31 J1 relay=m1 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=31 J2 seen_after_first_request_s={'m1': 0.083, 'm2': 0.083, 'm4': 0.084}
+PASS seed=31 J3 statuses=[200, 200, 200, 200, 200] members=['m2', 'm4', 'm1', 'm2', 'm1'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.06 relay_forward_after_expiry_s=1.06 relay_entries=6 errors=[]
+PASS seed=31 J4 answers=6 machine=0000000000000026 block=100.64.37.0/24 subject=CN=0000000000000026 serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=31 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[38, 38, 38] (n0+1=38) api_machines=[38, 38, 38] new_in_api=[['0000000000000026'], ['0000000000000026'], ['0000000000000026']]
+PASS seed=31 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m1", "gaps": [0.095, 0.279, 0.429, 0.285], "install_id": "99e90c3b-5ef7-4752-b801-5f97e1bda755", "issuer": "m1", "late_wait": 1.945, "retry_members": ["m4", "m4", "m1", "m2", "m2"], "seed": 32, "ttl_s": 10}
+PASS seed=32 P0 n0=38 token={'id': '3ff98f43ff95', 'uses_left': '1', 'expires_at': '1797853193333', 'state': 'active', 'role': 'join'} expires_in_s=10
+PASS seed=32 J1 relay=m1 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=32 J2 seen_after_first_request_s={'m1': 0.108, 'm2': 0.109, 'm4': 0.111}
+PASS seed=32 J3 statuses=[200, 200, 200, 200, 200] members=['m4', 'm4', 'm1', 'm2', 'm2'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.95 relay_forward_after_expiry_s=1.95 relay_entries=6 errors=[]
+PASS seed=32 J4 answers=6 machine=0000000000000027 block=100.64.38.0/24 subject=CN=0000000000000027 serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=32 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[39, 39, 39] (n0+1=39) api_machines=[39, 39, 39] new_in_api=[['0000000000000027'], ['0000000000000027'], ['0000000000000027']]
+PASS seed=32 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m4", "gaps": [0.485, 0.288, 0.25, 0.475], "install_id": "84ab7ccb-4f2b-400c-a9ec-c7624d21a23b", "issuer": "m1", "late_wait": 1.636, "retry_members": ["m1", "m2", "m4", "m2", "m1"], "seed": 33, "ttl_s": 14}
+PASS seed=33 P0 n0=39 token={'id': 'd5cb57341bab', 'uses_left': '1', 'expires_at': '1797853211056', 'state': 'active', 'role': 'join'} expires_in_s=14
+PASS seed=33 J1 relay=m4 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=33 J2 seen_after_first_request_s={'m1': 0.228, 'm2': 0.223, 'm4': 0.227}
+PASS seed=33 J3 statuses=[200, 200, 200, 200, 200] members=['m1', 'm2', 'm4', 'm2', 'm1'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.64 relay_forward_after_expiry_s=1.64 relay_entries=6 errors=[]
+PASS seed=33 J4 answers=6 machine=0000000000000028 block=100.64.39.0/24 subject=CN=0000000000000028 serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=33 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[40, 40, 40] (n0+1=40) api_machines=[40, 40, 40] new_in_api=[['0000000000000028'], ['0000000000000028'], ['0000000000000028']]
+PASS seed=33 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m4", "gaps": [0.241, 0.188, 0.093, 0.28], "install_id": "006037d0-9c4f-4255-98d9-e5b64633e8a5", "issuer": "m2", "late_wait": 1.155, "retry_members": ["m4", "m1", "m2", "m1", "m1"], "seed": 34, "ttl_s": 14}
+PASS seed=34 P0 n0=40 token={'id': '7844a80541a0', 'uses_left': '1', 'expires_at': '1797853228310', 'state': 'active', 'role': 'join'} expires_in_s=14
+PASS seed=34 J1 relay=m4 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=34 J2 seen_after_first_request_s={'m1': 0.13, 'm2': 0.131, 'm4': 0.132}
+PASS seed=34 J3 statuses=[200, 200, 200, 200, 200] members=['m4', 'm1', 'm2', 'm1', 'm1'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.16 relay_forward_after_expiry_s=1.16 relay_entries=6 errors=[]
+PASS seed=34 J4 answers=6 machine=0000000000000029 block=100.64.40.0/24 subject=CN=0000000000000029 serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=34 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[41, 41, 41] (n0+1=41) api_machines=[41, 41, 41] new_in_api=[['0000000000000029'], ['0000000000000029'], ['0000000000000029']]
+PASS seed=34 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m1", "gaps": [0.305, 0.386, 0.39, 0.468], "install_id": "eb60fe56-b7a3-43b4-8e2f-7ecc5ddaed5b", "issuer": "m2", "late_wait": 1.274, "retry_members": ["m1", "m4", "m2", "m4", "m2"], "seed": 35, "ttl_s": 14}
+PASS seed=35 P0 n0=41 token={'id': '7c25aac19abb', 'uses_left': '1', 'expires_at': '1797853245078', 'state': 'active', 'role': 'join'} expires_in_s=14
+PASS seed=35 J1 relay=m1 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=35 J2 seen_after_first_request_s={'m1': 0.307, 'm2': 0.302, 'm4': 0.303}
+PASS seed=35 J3 statuses=[200, 200, 200, 200, 200] members=['m1', 'm4', 'm2', 'm4', 'm2'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.28 relay_forward_after_expiry_s=1.28 relay_entries=6 errors=[]
+PASS seed=35 J4 answers=6 machine=000000000000002a block=100.64.41.0/24 subject=CN=000000000000002a serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=35 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[42, 42, 42] (n0+1=42) api_machines=[42, 42, 42] new_in_api=[['000000000000002a'], ['000000000000002a'], ['000000000000002a']]
+PASS seed=35 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m1", "gaps": [0.379, 0.245, 0.302, 0.294], "install_id": "63d45566-fb46-4844-bd71-435fd3cca141", "issuer": "m1", "late_wait": 1.576, "retry_members": ["m4", "m2", "m1", "m2", "m1"], "seed": 36, "ttl_s": 12}
+PASS seed=36 P0 n0=42 token={'id': '3b3b64ed5ef9', 'uses_left': '1', 'expires_at': '1797853260213', 'state': 'active', 'role': 'join'} expires_in_s=12
+PASS seed=36 J1 relay=m1 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=36 J2 seen_after_first_request_s={'m1': 0.156, 'm2': 0.152, 'm4': 0.152}
+PASS seed=36 J3 statuses=[200, 200, 200, 200, 200] members=['m4', 'm2', 'm1', 'm2', 'm1'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.58 relay_forward_after_expiry_s=1.58 relay_entries=6 errors=[]
+PASS seed=36 J4 answers=6 machine=000000000000002b block=100.64.42.0/24 subject=CN=000000000000002b serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=36 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[43, 43, 43] (n0+1=43) api_machines=[43, 43, 43] new_in_api=[['000000000000002b'], ['000000000000002b'], ['000000000000002b']]
+PASS seed=36 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m4", "gaps": [0.247, 0.405, 0.492, 0.256], "install_id": "bc731dd6-f91a-457c-a0ea-264fecde8b73", "issuer": "m1", "late_wait": 1.796, "retry_members": ["m4", "m2", "m4", "m1", "m4"], "seed": 37, "ttl_s": 14}
+PASS seed=37 P0 n0=43 token={'id': '731f8a13f04a', 'uses_left': '1', 'expires_at': '1797853277406', 'state': 'active', 'role': 'join'} expires_in_s=14
+PASS seed=37 J1 relay=m4 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=37 J2 seen_after_first_request_s={'m1': 0.107, 'm2': 0.106, 'm4': 0.107}
+PASS seed=37 J3 statuses=[200, 200, 200, 200, 200] members=['m4', 'm2', 'm4', 'm1', 'm4'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.80 relay_forward_after_expiry_s=1.8 relay_entries=6 errors=[]
+PASS seed=37 J4 answers=6 machine=000000000000002c block=100.64.43.0/24 subject=CN=000000000000002c serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=37 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[44, 44, 44] (n0+1=44) api_machines=[44, 44, 44] new_in_api=[['000000000000002c'], ['000000000000002c'], ['000000000000002c']]
+PASS seed=37 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m4", "gaps": [0.324, 0.127, 0.205, 0.17], "install_id": "fd8b2906-7919-4906-8ecf-d2bdba023ff2", "issuer": "m2", "late_wait": 1.329, "retry_members": ["m1", "m1", "m2", "m1", "m4"], "seed": 38, "ttl_s": 13}
+PASS seed=38 P0 n0=44 token={'id': '6f9702ed1da1', 'uses_left': '1', 'expires_at': '1797853293825', 'state': 'active', 'role': 'join'} expires_in_s=13
+PASS seed=38 J1 relay=m4 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=38 J2 seen_after_first_request_s={'m1': 0.87, 'm2': 0.876, 'm4': 0.872}
+PASS seed=38 J3 statuses=[200, 200, 200, 200, 200] members=['m1', 'm1', 'm2', 'm1', 'm4'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.33 relay_forward_after_expiry_s=1.33 relay_entries=6 errors=[]
+PASS seed=38 J4 answers=6 machine=000000000000002d block=100.64.44.0/24 subject=CN=000000000000002d serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=38 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[45, 45, 45] (n0+1=45) api_machines=[45, 45, 45] new_in_api=[['000000000000002d'], ['000000000000002d'], ['000000000000002d']]
+PASS seed=38 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m2", "gaps": [0.341, 0.165, 0.21, 0.13], "install_id": "d8f0fec1-e1fd-49a1-acbf-57094b43e403", "issuer": "m2", "late_wait": 1.815, "retry_members": ["m1", "m1", "m4", "m1", "m2"], "seed": 39, "ttl_s": 11}
+PASS seed=39 P0 n0=45 token={'id': '62c164b0b114', 'uses_left': '1', 'expires_at': '1797853307782', 'state': 'active', 'role': 'join'} expires_in_s=11
+PASS seed=39 J1 relay=m2 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=39 J2 seen_after_first_request_s={'m1': 0.122, 'm2': 0.135, 'm4': 0.12}
+PASS seed=39 J3 statuses=[200, 200, 200, 200, 200] members=['m1', 'm1', 'm4', 'm1', 'm2'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.82 relay_forward_after_expiry_s=1.82 relay_entries=6 errors=[]
+PASS seed=39 J4 answers=6 machine=000000000000002e block=100.64.45.0/24 subject=CN=000000000000002e serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=39 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[46, 46, 46] (n0+1=46) api_machines=[46, 46, 46] new_in_api=[['000000000000002e'], ['000000000000002e'], ['000000000000002e']]
+PASS seed=39 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m4", "gaps": [0.175, 0.384, 0.418, 0.287], "install_id": "9e9cc914-33b5-4c97-a42a-03970f2eded7", "issuer": "m4", "late_wait": 1.737, "retry_members": ["m1", "m1", "m1", "m2", "m4"], "seed": 40, "ttl_s": 13}
+PASS seed=40 P0 n0=46 token={'id': '70e2df38c84e', 'uses_left': '1', 'expires_at': '1797853324220', 'state': 'active', 'role': 'join'} expires_in_s=13
+PASS seed=40 J1 relay=m4 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=40 J2 seen_after_first_request_s={'m1': 0.093, 'm2': 0.094, 'm4': 0.094}
+PASS seed=40 J3 statuses=[200, 200, 200, 200, 200] members=['m1', 'm1', 'm1', 'm2', 'm4'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.74 relay_forward_after_expiry_s=1.74 relay_entries=6 errors=[]
+PASS seed=40 J4 answers=6 machine=000000000000002f block=100.64.46.0/24 subject=CN=000000000000002f serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=40 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[47, 47, 47] (n0+1=47) api_machines=[47, 47, 47] new_in_api=[['000000000000002f'], ['000000000000002f'], ['000000000000002f']]
+PASS seed=40 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m1", "gaps": [0.223, 0.379, 0.309, 0.402], "install_id": "f2e4d9af-707c-4899-84b1-84cfd6dc3c3b", "issuer": "m2", "late_wait": 1.662, "retry_members": ["m1", "m2", "m1", "m4", "m2"], "seed": 41, "ttl_s": 13}
+PASS seed=41 P0 n0=47 token={'id': '8274a9399186', 'uses_left': '1', 'expires_at': '1797853340595', 'state': 'active', 'role': 'join'} expires_in_s=13
+PASS seed=41 J1 relay=m1 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=41 J2 seen_after_first_request_s={'m1': 0.095, 'm2': 0.104, 'm4': 0.096}
+PASS seed=41 J3 statuses=[200, 200, 200, 200, 200] members=['m1', 'm2', 'm1', 'm4', 'm2'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.66 relay_forward_after_expiry_s=1.66 relay_entries=6 errors=[]
+PASS seed=41 J4 answers=6 machine=0000000000000030 block=100.64.47.0/24 subject=CN=0000000000000030 serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=41 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[48, 48, 48] (n0+1=48) api_machines=[48, 48, 48] new_in_api=[['0000000000000030'], ['0000000000000030'], ['0000000000000030']]
+PASS seed=41 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m4", "gaps": [0.355, 0.451, 0.089, 0.24], "install_id": "9a1de644-815e-46d1-bb8f-aa1837f8a88b", "issuer": "m1", "late_wait": 1.03, "retry_members": ["m2", "m1", "m4", "m1", "m2"], "seed": 42, "ttl_s": 10}
+PASS seed=42 P0 n0=48 token={'id': '9ff217f08e54', 'uses_left': '1', 'expires_at': '1797853353913', 'state': 'active', 'role': 'join'} expires_in_s=10
+PASS seed=42 J1 relay=m4 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=42 J2 seen_after_first_request_s={'m1': 0.18, 'm2': 0.18, 'm4': 0.183}
+PASS seed=42 J3 statuses=[200, 200, 200, 200, 200] members=['m2', 'm1', 'm4', 'm1', 'm2'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.03 relay_forward_after_expiry_s=1.03 relay_entries=6 errors=[]
+PASS seed=42 J4 answers=6 machine=0000000000000031 block=100.64.48.0/24 subject=CN=0000000000000031 serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=42 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[49, 49, 49] (n0+1=49) api_machines=[49, 49, 49] new_in_api=[['0000000000000031'], ['0000000000000031'], ['0000000000000031']]
+PASS seed=42 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m4", "gaps": [0.324, 0.281, 0.309, 0.331], "install_id": "6f1f16f1-f362-4708-815c-71bfe2f23430", "issuer": "m2", "late_wait": 1.947, "retry_members": ["m1", "m2", "m2", "m1", "m4"], "seed": 43, "ttl_s": 10}
+PASS seed=43 P0 n0=49 token={'id': '8fb99aac5b7b', 'uses_left': '1', 'expires_at': '1797853366650', 'state': 'active', 'role': 'join'} expires_in_s=10
+PASS seed=43 J1 relay=m4 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=43 J2 seen_after_first_request_s={'m1': 0.186, 'm2': 0.172, 'm4': 0.173}
+PASS seed=43 J3 statuses=[200, 200, 200, 200, 200] members=['m1', 'm2', 'm2', 'm1', 'm4'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.95 relay_forward_after_expiry_s=1.95 relay_entries=6 errors=[]
+PASS seed=43 J4 answers=6 machine=0000000000000032 block=100.64.49.0/24 subject=CN=0000000000000032 serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=43 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[50, 50, 50] (n0+1=50) api_machines=[50, 50, 50] new_in_api=[['0000000000000032'], ['0000000000000032'], ['0000000000000032']]
+PASS seed=43 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m4", "gaps": [0.063, 0.102, 0.054, 0.121], "install_id": "a24eb80d-b189-4370-8d90-437bfd4f6854", "issuer": "m4", "late_wait": 1.514, "retry_members": ["m4", "m1", "m1", "m4", "m2"], "seed": 44, "ttl_s": 13}
+PASS seed=44 P0 n0=50 token={'id': 'bb3b30561bfc', 'uses_left': '1', 'expires_at': '1797853383308', 'state': 'active', 'role': 'join'} expires_in_s=13
+PASS seed=44 J1 relay=m4 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=44 J2 seen_after_first_request_s={'m1': 0.126, 'm2': 0.123, 'm4': 0.132}
+PASS seed=44 J3 statuses=[200, 200, 200, 200, 200] members=['m4', 'm1', 'm1', 'm4', 'm2'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.52 relay_forward_after_expiry_s=1.52 relay_entries=6 errors=[]
+PASS seed=44 J4 answers=6 machine=0000000000000033 block=100.64.50.0/24 subject=CN=0000000000000033 serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=44 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[51, 51, 51] (n0+1=51) api_machines=[51, 51, 51] new_in_api=[['0000000000000033'], ['0000000000000033'], ['0000000000000033']]
+PASS seed=44 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m2", "gaps": [0.268, 0.102, 0.413, 0.48], "install_id": "9ffbe863-e62d-4f4c-8927-4947a638caa5", "issuer": "m2", "late_wait": 1.855, "retry_members": ["m2", "m2", "m1", "m1", "m4"], "seed": 45, "ttl_s": 12}
+PASS seed=45 P0 n0=51 token={'id': '599ff7a152bd', 'uses_left': '1', 'expires_at': '1797853398451', 'state': 'active', 'role': 'join'} expires_in_s=12
+PASS seed=45 J1 relay=m2 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=45 J2 seen_after_first_request_s={'m1': 0.128, 'm2': 0.128, 'm4': 0.13}
+PASS seed=45 J3 statuses=[200, 200, 200, 200, 200] members=['m2', 'm2', 'm1', 'm1', 'm4'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.86 relay_forward_after_expiry_s=1.86 relay_entries=6 errors=[]
+PASS seed=45 J4 answers=6 machine=0000000000000034 block=100.64.51.0/24 subject=CN=0000000000000034 serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=45 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[52, 52, 52] (n0+1=52) api_machines=[52, 52, 52] new_in_api=[['0000000000000034'], ['0000000000000034'], ['0000000000000034']]
+PASS seed=45 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m1", "gaps": [0.064, 0.402, 0.334, 0.075], "install_id": "871be443-4b9a-4682-ab66-f9888c756037", "issuer": "m2", "late_wait": 1.031, "retry_members": ["m4", "m1", "m4", "m4", "m2"], "seed": 46, "ttl_s": 10}
+PASS seed=46 P0 n0=52 token={'id': '43324cf69eef', 'uses_left': '1', 'expires_at': '1797853411934', 'state': 'active', 'role': 'join'} expires_in_s=10
+PASS seed=46 J1 relay=m1 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=46 J2 seen_after_first_request_s={'m1': 0.111, 'm2': 0.106, 'm4': 0.111}
+PASS seed=46 J3 statuses=[200, 200, 200, 200, 200] members=['m4', 'm1', 'm4', 'm4', 'm2'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.04 relay_forward_after_expiry_s=1.04 relay_entries=6 errors=[]
+PASS seed=46 J4 answers=6 machine=0000000000000035 block=100.64.52.0/24 subject=CN=0000000000000035 serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=46 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[53, 53, 53] (n0+1=53) api_machines=[53, 53, 53] new_in_api=[['0000000000000035'], ['0000000000000035'], ['0000000000000035']]
+PASS seed=46 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m2", "gaps": [0.227, 0.068, 0.238, 0.061], "install_id": "cad08bec-f72f-4c47-b151-79064388d4eb", "issuer": "m1", "late_wait": 1.102, "retry_members": ["m1", "m4", "m2", "m4", "m2"], "seed": 47, "ttl_s": 12}
+PASS seed=47 P0 n0=53 token={'id': '53ca5b0b0160', 'uses_left': '1', 'expires_at': '1797853426651', 'state': 'active', 'role': 'join'} expires_in_s=12
+PASS seed=47 J1 relay=m2 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=47 J2 seen_after_first_request_s={'m1': 0.182, 'm2': 0.197, 'm4': 0.183}
+PASS seed=47 J3 statuses=[200, 200, 200, 200, 200] members=['m1', 'm4', 'm2', 'm4', 'm2'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.10 relay_forward_after_expiry_s=1.1 relay_entries=6 errors=[]
+PASS seed=47 J4 answers=6 machine=0000000000000036 block=100.64.53.0/24 subject=CN=0000000000000036 serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=47 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[54, 54, 54] (n0+1=54) api_machines=[54, 54, 54] new_in_api=[['0000000000000036'], ['0000000000000036'], ['0000000000000036']]
+PASS seed=47 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m1", "gaps": [0.371, 0.246, 0.12, 0.413], "install_id": "37d214f4-386c-406f-a639-9a757e3a82b2", "issuer": "m2", "late_wait": 1.657, "retry_members": ["m2", "m1", "m4", "m4", "m4"], "seed": 48, "ttl_s": 14}
+PASS seed=48 P0 n0=54 token={'id': 'a3ea966c68fd', 'uses_left': '1', 'expires_at': '1797853443649', 'state': 'active', 'role': 'join'} expires_in_s=14
+PASS seed=48 J1 relay=m1 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=48 J2 seen_after_first_request_s={'m1': 0.306, 'm2': 0.317, 'm4': 0.26}
+PASS seed=48 J3 statuses=[200, 200, 200, 200, 200] members=['m2', 'm1', 'm4', 'm4', 'm4'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.66 relay_forward_after_expiry_s=1.67 relay_entries=6 errors=[]
+PASS seed=48 J4 answers=6 machine=0000000000000037 block=100.64.54.0/24 subject=CN=0000000000000037 serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=48 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[55, 55, 55] (n0+1=55) api_machines=[55, 55, 55] new_in_api=[['0000000000000037'], ['0000000000000037'], ['0000000000000037']]
+PASS seed=48 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m2", "gaps": [0.391, 0.174, 0.255, 0.07], "install_id": "9a4130c7-e437-4af0-9b15-976c381b78fe", "issuer": "m2", "late_wait": 1.546, "retry_members": ["m2", "m1", "m4", "m1", "m2"], "seed": 49, "ttl_s": 10}
+PASS seed=49 P0 n0=55 token={'id': '17af7424f658', 'uses_left': '1', 'expires_at': '1797853457043', 'state': 'active', 'role': 'join'} expires_in_s=10
+PASS seed=49 J1 relay=m2 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=49 J2 seen_after_first_request_s={'m1': 0.188, 'm2': 0.185, 'm4': 0.215}
+PASS seed=49 J3 statuses=[200, 200, 200, 200, 200] members=['m2', 'm1', 'm4', 'm1', 'm2'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.55 relay_forward_after_expiry_s=1.55 relay_entries=6 errors=[]
+PASS seed=49 J4 answers=6 machine=0000000000000038 block=100.64.55.0/24 subject=CN=0000000000000038 serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=49 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[56, 56, 56] (n0+1=56) api_machines=[56, 56, 56] new_in_api=[['0000000000000038'], ['0000000000000038'], ['0000000000000038']]
+PASS seed=49 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+SEED {"first": "m2", "gaps": [0.151, 0.301, 0.469, 0.206], "install_id": "3060458c-38ee-4c06-91c0-2d6658f6f004", "issuer": "m2", "late_wait": 1.099, "retry_members": ["m1", "m2", "m1", "m4", "m4"], "seed": 50, "ttl_s": 13}
+PASS seed=50 P0 n0=56 token={'id': '561e39ca24ef', 'uses_left': '1', 'expires_at': '1797853473249', 'state': 'active', 'role': 'join'} expires_in_s=13
+PASS seed=50 J1 relay=m2 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+PASS seed=50 J2 seen_after_first_request_s={'m1': 0.135, 'm2': 0.137, 'm4': 0.136}
+PASS seed=50 J3 statuses=[200, 200, 200, 200, 200] members=['m1', 'm2', 'm1', 'm4', 'm4'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.10 relay_forward_after_expiry_s=1.1 relay_entries=6 errors=[]
+PASS seed=50 J4 answers=6 machine=0000000000000039 block=100.64.56.0/24 subject=CN=0000000000000039 serials_distinct=6 fields_that_differ=['cert_pem']
+PASS seed=50 J5 rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[57, 57, 57] (n0+1=57) api_machines=[57, 57, 57] new_in_api=[['0000000000000039'], ['0000000000000039'], ['0000000000000039']]
+PASS seed=50 J6 uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+PASS seed=0 G1 tokens=50 audit_lines_per_token=[1] in_first_members_journal=50
+PASS seed=0 G2 machine_rows=[57, 57, 57] (baseline 7 + 50) distinct_blocks=57 equal_tables=True token_rows_equal=True uses_left_0=50/50
+PASS seed=0 G3 leader_start=0000000000000004 leader_end=0000000000000004 voters=['0000000000000001', '0000000000000002', '0000000000000004'] quorum_start=True quorum_end=True voters_end=['0000000000000001', '0000000000000002', '0000000000000004']
+SUMMARY {"G1": [1, 0], "G2": [1, 0], "G3": [1, 0], "J1": [50, 0], "J2": [50, 0], "J3": [50, 0], "J4": [50, 0], "J5": [50, 0], "J6": [50, 0], "P0": [48, 2]}
+FAIL: 2 failures of 353 expectations over 50 seeds in 12.9 min; load 14.82 at the end

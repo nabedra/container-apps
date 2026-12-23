@@ -1,0 +1,5 @@
+commit de2494eec3f40332f0bf4f66586343cfa8776ad2; binary /home/dev/nca123/rel/nca-d5f7f1a8 sha256 db38ee044b4e6032c27da1d4c391e33d40df61e2e73a04b9f97caf2bd322d0db; machines m1 m2 m3 m4
+load 3.42 6.28 7.18
+Prepared nca-bl-rec010 at 172.31.246.29:5000; log /home/dev/nca123/live-nca-bl-rec010/fixture.log
+fleet up: m1 m2 m3 m4 idle; load 4.13 6.11 7.08
+fleet of 4 up with nca-d5f7f1a8;  08:30:41 up 1 day,  9:14,  1 user,  load average: 4.13, 6.11, 7.08

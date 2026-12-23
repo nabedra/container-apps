@@ -1,0 +1,7 @@
+{
+ "step": "test",
+ "ok": true,
+ "message": "receiver answered 200",
+ "t_send_ns": 1797826688036295753,
+ "t_answer_ns": 1797826688069917248
+}

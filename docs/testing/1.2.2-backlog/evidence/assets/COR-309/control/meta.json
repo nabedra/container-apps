@@ -1,0 +1,154 @@
+{
+ "retries": [],
+ "errors": [],
+ "uptime": [
+  [
+   1798007430.709,
+   "setup",
+   "06:30:30 up 3 days,  7:13,  2 users,  load average: 2.19, 2.29, 3.31"
+  ],
+  [
+   1798007470.455,
+   "control start",
+   "06:31:10 up 3 days,  7:14,  2 users,  load average: 4.06, 2.74, 3.42"
+  ],
+  [
+   1798008257.453,
+   "control seeds 1-4 done",
+   "06:44:17 up 3 days,  7:27,  2 users,  load average: 0.80, 1.98, 2.64"
+  ],
+  [
+   1798008287.455,
+   "end",
+   "06:44:47 up 3 days,  7:28,  2 users,  load average: 0.56, 1.80, 2.56"
+  ]
+ ],
+ "parts": [
+  {
+   "label": "control",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "start": 1798007470.4555647,
+   "end": 1798008257.452721
+  }
+ ],
+ "sampler_errors": [],
+ "removed_apps": {
+  "p-m4-1": 1798007471.4007995,
+  "p-m7-1": 1798007471.537431,
+  "p-m6-1": 1798007472.7520437,
+  "p-m5-1": 1798007475.4500928
+ },
+ "idle_after_s": 60.0,
+ "mode": "control",
+ "voters": [
+  "m1",
+  "m2",
+  "m3"
+ ],
+ "leader": "m1",
+ "machines": {
+  "m1": {
+   "id": "0000000000000001",
+   "role": "controller",
+   "zone": "zone-a",
+   "instance_id": "i-cor30911",
+   "instance_type": "t3.xlarge",
+   "labels": {
+    "cor309": "m1",
+    "ingress": "true"
+   },
+   "state": "active",
+   "allocatable_cpu": 1.75
+  },
+  "m2": {
+   "id": "0000000000000002",
+   "role": "controller",
+   "zone": "zone-a",
+   "instance_id": "i-cor30912",
+   "instance_type": "t3.xlarge",
+   "labels": {
+    "cor309": "m2"
+   },
+   "state": "active",
+   "allocatable_cpu": 1.75
+  },
+  "m3": {
+   "id": "0000000000000003",
+   "role": "controller",
+   "zone": "zone-a",
+   "instance_id": "i-cor30913",
+   "instance_type": "t3.xlarge",
+   "labels": {
+    "cor309": "m3"
+   },
+   "state": "active",
+   "allocatable_cpu": 1.75
+  },
+  "m4": {
+   "id": "0000000000000004",
+   "role": "worker",
+   "zone": "zone-a",
+   "instance_id": "i-cor30914",
+   "instance_type": "t3.xlarge",
+   "labels": {
+    "cor309": "m4",
+    "pin": "m4"
+   },
+   "state": "active",
+   "allocatable_cpu": 1.75
+  },
+  "m5": {
+   "id": "0000000000000005",
+   "role": "worker",
+   "zone": "zone-b",
+   "instance_id": "i-cor30915",
+   "instance_type": "t3.xlarge",
+   "labels": {
+    "cor309": "m5",
+    "pin": "m5"
+   },
+   "state": "active",
+   "allocatable_cpu": 1.75
+  },
+  "m6": {
+   "id": "0000000000000006",
+   "role": "worker",
+   "zone": "zone-c",
+   "instance_id": "i-cor30916",
+   "instance_type": "t3.xlarge",
+   "labels": {
+    "cor309": "m6",
+    "pin": "m6"
+   },
+   "state": "active",
+   "allocatable_cpu": 1.75
+  },
+  "m7": {
+   "id": "0000000000000007",
+   "role": "worker",
+   "zone": "zone-d",
+   "instance_id": "i-cor30917",
+   "instance_type": "t3.xlarge",
+   "labels": {
+    "cor309": "m7",
+    "pin": "m7"
+   },
+   "state": "active",
+   "allocatable_cpu": 1.75
+  }
+ },
+ "samples": 817,
+ "leader_at_end": "m1",
+ "watch_error": null,
+ "docker_taps_alive_at_end": [
+  true,
+  true,
+  true,
+  true
+ ]
+}
