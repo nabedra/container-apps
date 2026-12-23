@@ -1,0 +1,12 @@
+start 2026-12-23T11:18:58Z  11:18:58 up 9 min,  0 users,  load average: 1.49, 1.12, 0.62
+run https://github.com/nabedra/container-apps/actions/runs/51317336397
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+kernel 7.0.0-1024-azure x86_64, 4 CPUs, 15983 MiB
+docker 29.4.2
+commit of the checkout a2023b188768ed7f42c07ba86646b53d77989255
+product files that differ from 982a4fc91a42772c5fa132d4d274b8cabb553455: 0
+binary the workflow built: sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd, 38835608 bytes, nca 1.2.5 (admin API v3)
+check: binary sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd
+removed every nca-ft202-* object; the logs stay in /home/runner/nca127/live-nca-ft202
+check: exit status 1
+end 2026-12-23T11:32:19Z  11:32:19 up 22 min,  0 users,  load average: 0.23, 0.29, 0.45

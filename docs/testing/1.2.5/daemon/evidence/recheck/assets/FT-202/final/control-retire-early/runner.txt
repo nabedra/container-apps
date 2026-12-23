@@ -1,0 +1,16 @@
+start 2026-12-23T11:27:21Z  11:27:21 up 13 min,  0 users,  load average: 1.74, 1.30, 0.76
+run https://github.com/nabedra/container-apps/actions/runs/51317375795
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+kernel 7.0.0-1024-azure x86_64, 4 CPUs, 15983 MiB
+docker 29.4.2
+commit of the checkout a2023b188768ed7f42c07ba86646b53d77989255
+product files that differ from 982a4fc91a42772c5fa132d4d274b8cabb553455: 0
+binary the workflow built: sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd, 38835608 bytes, nca 1.2.5 (admin API v3)
+ daemon/src/reconciler/rollout.rs | 10 ++++------
+ daemon/src/state/alloc.rs        |  2 ++
+ 2 files changed, 6 insertions(+), 6 deletions(-)
+control build retire-early: 358 s
+retire-early: binary sha256 a28a3de44a3114d9d5467e958b0b3b2ce99ac9c568431c69708d85577d889db0
+removed every nca-ft202-* object; the logs stay in /home/runner/nca127/live-nca-ft202
+retire-early: exit status 0
+end 2026-12-23T11:35:39Z  11:35:39 up 21 min,  0 users,  load average: 0.74, 2.27, 1.66

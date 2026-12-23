@@ -1,0 +1,265 @@
+{
+ "mode": "retire-early",
+ "watch_s": 90,
+ "samples": 91,
+ "unread": 0,
+ "apps": {
+  "ft-a": {
+   "sent": 1798023940.981327,
+   "revision": 4,
+   "states": [
+    [
+     0.1,
+     "rolling_out",
+     "pod ft-a:0:87: pull failed: docker: 404 manifest for 172.31.226.29:5000/live/busybox@sha256:0000000000000000000000000000000000000000000000000000000000000001 not found: manifest unknown: manifest unknown"
+    ]
+   ],
+   "wait_ready": null,
+   "old": [
+    "337d7df99080c0ead718a30724beaa3b663d001befa5be9933ed0ba4f1331ebc",
+    "472048e00b784db2b93a6ca666f25721a198bb8b647dbd1326011a14cf84ca1d",
+    "d3f7327f3424624c01ab845c288d1c0dbdc2118ecf0ac4fe60c1aea9a91ec226"
+   ],
+   "history_before": [
+    1
+   ],
+   "history_after": [
+    4,
+    1
+   ],
+   "failed_at_s": null,
+   "most_new_pods": 3,
+   "most_new_containers": 0,
+   "pods_at_end": [
+    {
+     "id": "ft-a:0:43",
+     "m": "0000000000000001",
+     "gen": 1,
+     "state": "ready",
+     "ready": true,
+     "message": null
+    },
+    {
+     "id": "ft-a:0:87",
+     "m": "0000000000000001",
+     "gen": 2,
+     "state": "failed",
+     "ready": false,
+     "message": "pull failed: docker: 404 manifest for 172.31.226.29:5000/live/busybox@sha256:0000000000000000000000000000000000000000000000000000000000000001 not found: manifest unknown: manifest unknown"
+    },
+    {
+     "id": "ft-a:1:43",
+     "m": "0000000000000002",
+     "gen": 1,
+     "state": "ready",
+     "ready": true,
+     "message": null
+    },
+    {
+     "id": "ft-a:1:87",
+     "m": "0000000000000002",
+     "gen": 2,
+     "state": "failed",
+     "ready": false,
+     "message": "pull failed: docker: 404 manifest for 172.31.226.29:5000/live/busybox@sha256:0000000000000000000000000000000000000000000000000000000000000001 not found: manifest unknown: manifest unknown"
+    },
+    {
+     "id": "ft-a:2:43",
+     "m": "0000000000000003",
+     "gen": 1,
+     "state": "ready",
+     "ready": true,
+     "message": null
+    },
+    {
+     "id": "ft-a:2:87",
+     "m": "0000000000000003",
+     "gen": 2,
+     "state": "failed",
+     "ready": false,
+     "message": "pull failed: docker: 404 manifest for 172.31.226.29:5000/live/busybox@sha256:0000000000000000000000000000000000000000000000000000000000000001 not found: manifest unknown: manifest unknown"
+    }
+   ]
+  },
+  "ft-b": {
+   "sent": 1798023940.9946482,
+   "revision": 5,
+   "states": [
+    [
+     0.1,
+     "rolling_out",
+     null
+    ],
+    [
+     13.0,
+     "failed",
+     "pod ft-b:0:93 is crash-looping: container exited with code 1 (5 exits)"
+    ]
+   ],
+   "wait_ready": {
+    "raised": "DeploymentError",
+    "state": "failed",
+    "text": "deployment: deployment d-5 failed: pod ft-b:0:93 is crash-looping: container exited with code 1 (5 exits)",
+    "after_s": 13.1
+   },
+   "old": [
+    "261cd724123f18d99f47c934d074f2c93dd56c2295365b4f82cfd943cee4ed4c",
+    "a73fb255b5432d0a9a2cc110926ce46869c884ed32f7e6183885a5fa6bcae0c4",
+    "d008a36c53559580ff7d01ff407658be6f4ae03602fbc2f0d7f52385ec72cc12"
+   ],
+   "history_before": [
+    2
+   ],
+   "history_after": [
+    5,
+    2
+   ],
+   "failed_at_s": 13.0,
+   "most_new_pods": 3,
+   "most_new_containers": 3,
+   "pods_at_end": [
+    {
+     "id": "ft-b:0:60",
+     "m": "0000000000000001",
+     "gen": 1,
+     "state": "ready",
+     "ready": true,
+     "message": null
+    },
+    {
+     "id": "ft-b:0:93",
+     "m": "0000000000000001",
+     "gen": 2,
+     "state": "failed",
+     "ready": false,
+     "message": "container exited with code 1 (8 exits)"
+    },
+    {
+     "id": "ft-b:1:60",
+     "m": "0000000000000002",
+     "gen": 1,
+     "state": "ready",
+     "ready": true,
+     "message": null
+    },
+    {
+     "id": "ft-b:2:60",
+     "m": "0000000000000003",
+     "gen": 1,
+     "state": "ready",
+     "ready": true,
+     "message": null
+    }
+   ]
+  },
+  "ft-c": {
+   "sent": 1798023941.0236504,
+   "revision": 6,
+   "states": [
+    [
+     0.0,
+     "rolling_out",
+     null
+    ]
+   ],
+   "wait_ready": null,
+   "old": [
+    "836ec3181de29c692574328192e204944a09e19cbe4c697ff2bea26f38090363",
+    "b1a3902f68343497e9dae258062fe71e8c2b9e609f36764785e668faa6bdf68f",
+    "c3df16c6b24631cc141b012f5cee56ff4626b814521e98cce0ab7b4a87a24ed3"
+   ],
+   "history_before": [
+    3
+   ],
+   "history_after": [
+    6,
+    3
+   ],
+   "failed_at_s": null,
+   "most_new_pods": 3,
+   "most_new_containers": 3,
+   "pods_at_end": [
+    {
+     "id": "ft-c:0:102",
+     "m": "0000000000000001",
+     "gen": 2,
+     "state": "running",
+     "ready": false,
+     "message": "container running: waiting for the readiness check"
+    },
+    {
+     "id": "ft-c:0:74",
+     "m": "0000000000000001",
+     "gen": 1,
+     "state": "ready",
+     "ready": true,
+     "message": null
+    },
+    {
+     "id": "ft-c:1:102",
+     "m": "0000000000000002",
+     "gen": 2,
+     "state": "running",
+     "ready": false,
+     "message": "container running: waiting for the readiness check"
+    },
+    {
+     "id": "ft-c:1:74",
+     "m": "0000000000000002",
+     "gen": 1,
+     "state": "ready",
+     "ready": true,
+     "message": null
+    },
+    {
+     "id": "ft-c:2:102",
+     "m": "0000000000000003",
+     "gen": 2,
+     "state": "running",
+     "ready": false,
+     "message": "container running: waiting for the readiness check"
+    },
+    {
+     "id": "ft-c:2:74",
+     "m": "0000000000000003",
+     "gen": 1,
+     "state": "ready",
+     "ready": true,
+     "message": null
+    }
+   ]
+  }
+ },
+ "sentences": {
+  "L1": {
+   "ft-a": true,
+   "ft-b": true,
+   "ft-c": true
+  },
+  "L2": {
+   "ft-a": false,
+   "ft-b": false,
+   "ft-c": false
+  },
+  "L3": {
+   "ft-a": true,
+   "ft-b": true,
+   "ft-c": true
+  },
+  "L4": {
+   "ft-a": null,
+   "ft-b": true,
+   "ft-c": null
+  },
+  "L5": {
+   "ft-a": null,
+   "ft-b": true,
+   "ft-c": null
+  },
+  "L7": {
+   "ft-a": true,
+   "ft-b": true,
+   "ft-c": true
+  }
+ }
+}
