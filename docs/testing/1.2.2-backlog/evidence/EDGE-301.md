@@ -229,6 +229,10 @@ The SPEC says "With a valid zero-minimum policy ... a total back at zero returns
 
 ## Verdict
 
+**PASS, round of 2026-12-23.** Fixed in #723: with `min=0` only the external totals and requests decide the step to zero. 5 rule sets, 5 repeats each: 3 pods within 5.7 s (bound 14 s) and 0 wanted within 13.4 s (bound 24 s) in 25 of 25, with a cpu, memory or mean rule beside the total; both tables hold (the `min=0` rows on apps with no route, see Readings settled later); the control accepts the cpu-only policy.
+
+The verdict before that round, kept as it was written:
+
 PARTIAL_PASS, two attempts used, with one reading (see Readings settled later): the five policies with `min=0` are refused on an app with no route. Observed: the 10 rows of the rejection table answer `400 invalid` and `ValidationError` with the revision unchanged (20 of 20), and the 3 rows of the acceptance table are accepted and read back. After the push of 250 the app has 3 pods within 14 s in 20 of 20 repeats (5.21 s at most), and the mean rule beside it does not change that count in 10 of 10. After the push of 0 the wanted count is 0 within 24 s in 20 of 20. The build without the zero-minimum check accepts the cpu-only policy.
 
 Not observed, against the record's "a total back at zero returns the app to zero after scale_down_cooldown": with another rule beside the external total, the app goes back to zero only when that rule's metric falls too. Over 48 s after the queue's 0, 3 pods stayed with a mean rule whose sample stayed at its target, 3 with a mean rule that never had a sample, and 1 with a memory rule; with a cpu rule the app went to 0. The counted repeats pushed 0 for the mean metric together with the queue, which the record does not say. The API document says that only request activity and external total rules decide the step to zero (`daemon/src/scaling/mod.rs:581-592`).

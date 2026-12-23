@@ -62,3 +62,13 @@ FT-022:
 PYFT-001:
 
     sudo apparmor_parser -R /etc/apparmor.d/wg || true; export LIVE_PREFIX=nca-bl-pyft001 LIVE_SUBNET_PREFIX=172.31.242 LIVE_CLONE=t7 NCA_BIN=$(cat ~/nca123/rel/CURRENT) PYTHONDONTWRITEBYTECODE=1; ~/nca123/bin/live prepare; ~/nca123/bin/live enroll; python3 docs/testing/1.2.2-backlog/helpers/PYFT-001/check.py --out "$RECORD_OUT"
+
+## Records of this round run again after the merge
+
+Judged at `b1995a73`, before the fixes were merged, and run again unchanged on the merged product (`203d455a`; the runs built `563ee3b6`, which differs from it under `docs/testing/` only). No control was repeated.
+
+| Record | Run | Result |
+|---|---|---|
+| COR-092 | [51425780201](https://github.com/nabedra/container-apps/actions/runs/51425780201) | 24 of 24 checks |
+| COR-104 | [51425788420](https://github.com/nabedra/container-apps/actions/runs/51425788420) | 424 of 424 expected rows, none extra |
+| RES-302, seeds 1 to 20 | [1-4](https://github.com/nabedra/container-apps/actions/runs/51425740479), [5-8](https://github.com/nabedra/container-apps/actions/runs/51425749859), [9-12](https://github.com/nabedra/container-apps/actions/runs/51425757750), [13-16](https://github.com/nabedra/container-apps/actions/runs/51425765574), [17-20](https://github.com/nabedra/container-apps/actions/runs/51425773023) | 215 checks, none failed; 6 events in each of 20 seeds, 40 leader kills |
