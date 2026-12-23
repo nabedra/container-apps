@@ -442,8 +442,7 @@ fn unescape(s: &str) -> String {
 ///   takes `Google`, and cloud-init a serial number `GoogleCloud-...`. The vendor `Google` alone
 ///   does not count: Chromebooks have it.
 /// - `azure`: the fixed chassis asset tag (cloud-init `sources/azure/identity.py`).
-/// - `hetzner`: the vendor is `Hetzner` (cloud-init `sources/DataSourceHetzner.py`). Hetzner's
-///   dedicated servers name their manufacturer and have no metadata service.
+/// - `hetzner`: the vendor is `Hetzner` (cloud-init `sources/DataSourceHetzner.py`).
 fn firmware_cloud() -> Option<&'static str> {
     let read = |path: &str| {
         std::fs::read(path)
