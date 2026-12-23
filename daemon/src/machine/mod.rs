@@ -404,6 +404,7 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                         if let Some(routes) = inputs.routes {
                             let certs =
                                 certificates::loaded(&ctx, &v, &routes, Some(&mut keys)).await;
+                            ctx.wake.loading(&routes);
                             match ctx.proxy.load(&routes, &certs).await {
                                 Ok(()) if ok => {
                                     ctx.wake.loaded(&routes);
