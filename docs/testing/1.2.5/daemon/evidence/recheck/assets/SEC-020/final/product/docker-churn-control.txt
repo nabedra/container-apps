@@ -1,0 +1,25 @@
+== lines added or removed against the text before any container (running)
++ [churn] -A FORWARD -o br-43fdb4c736a4 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
++ [churn] -A FORWARD -o br-43fdb4c736a4 -j DOCKER
++ [churn] -A FORWARD -i br-43fdb4c736a4 ! -o br-43fdb4c736a4 -j ACCEPT
++ [churn] -A FORWARD -i br-43fdb4c736a4 -o br-43fdb4c736a4 -j ACCEPT
++ [churn] -A DOCKER -d 10.210.0.2/32 ! -i docker0 -o docker0 -p tcp -m tcp --dport 8080 -j ACCEPT
++ [churn] -A DOCKER -d 172.17.0.2/32 ! -i br-43fdb4c736a4 -o br-43fdb4c736a4 -p tcp -m tcp --dport 8080 -j ACCEPT
++ [churn] -A DOCKER-ISOLATION-STAGE-1 -i br-43fdb4c736a4 ! -o br-43fdb4c736a4 -j DOCKER-ISOLATION-STAGE-2
++ [churn] -A DOCKER-ISOLATION-STAGE-2 -o br-43fdb4c736a4 -j DROP
++ [churn] -A POSTROUTING -s 172.17.0.0/16 ! -o br-43fdb4c736a4 -j MASQUERADE
++ [churn] -A POSTROUTING -s 10.210.0.2/32 -d 10.210.0.2/32 -p tcp -m tcp --dport 8080 -j MASQUERADE
++ [churn] -A POSTROUTING -s 172.17.0.2/32 -d 172.17.0.2/32 -p tcp -m tcp --dport 8080 -j MASQUERADE
++ [churn] -A DOCKER -i br-43fdb4c736a4 -j RETURN
++ [churn] -A DOCKER ! -i docker0 -p tcp -m tcp --dport 18080 -j DNAT --to-destination 10.210.0.2:8080
++ [churn] -A DOCKER ! -i br-43fdb4c736a4 -p tcp -m tcp --dport 18081 -j DNAT --to-destination 172.17.0.2:8080
+== lines added or removed against the text before any container (stopped)
++ [churn] -A FORWARD -o br-43fdb4c736a4 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
++ [churn] -A FORWARD -o br-43fdb4c736a4 -j DOCKER
++ [churn] -A FORWARD -i br-43fdb4c736a4 ! -o br-43fdb4c736a4 -j ACCEPT
++ [churn] -A FORWARD -i br-43fdb4c736a4 -o br-43fdb4c736a4 -j ACCEPT
++ [churn] -A DOCKER-ISOLATION-STAGE-1 -i br-43fdb4c736a4 ! -o br-43fdb4c736a4 -j DOCKER-ISOLATION-STAGE-2
++ [churn] -A DOCKER-ISOLATION-STAGE-2 -o br-43fdb4c736a4 -j DROP
++ [churn] -A POSTROUTING -s 172.17.0.0/16 ! -o br-43fdb4c736a4 -j MASQUERADE
++ [churn] -A DOCKER -i br-43fdb4c736a4 -j RETURN
+== lines added or removed against the text before any container (removed)

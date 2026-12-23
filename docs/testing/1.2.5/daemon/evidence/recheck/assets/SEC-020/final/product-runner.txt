@@ -1,0 +1,27 @@
+run https://github.com/nabedra/container-apps/actions/runs/51311415382
+start 2026-12-23T10:52:01Z  10:52:01 up 10 min,  0 users,  load average: 2.09, 1.32, 0.72
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+image ubuntu26 20261214.36.1
+kernel 7.0.0-1024-azure x86_64, 4 CPUs, 15983 MiB
+free where the fixture looks: 82G
+docker 29.4.2
+iptables v1.8.11 (nf_tables)
+iptables v1.8.11 (legacy)
+nftables v1.1.6 (Commodore Bullmoose #7)
+Python 3.14.4
+firmware vendor: Microsoft Corporation
+AppArmor on the host: wg (enforce)
+commit of the checkout 1e49c3405924b2b2de5a3d8d7169867050207043
+files that differ from 982a4fc91a42772c5fa132d4d274b8cabb553455: 582
+of them outside docs/: 0
+built binary: 38835608 bytes, sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd, nca 1.2.5 (admin API v3); the shipping binary's sha256 is 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd; the same: yes
+== live-product: start 2026-12-23T10:52:02Z  10:52:02 up 10 min,  0 users,  load average: 2.09, 1.32, 0.72
+== live-product: end 2026-12-23T10:57:28Z  10:57:28 up 15 min,  0 users,  load average: 0.80, 1.20, 0.85
+live-product exit 0
+== same-line: start 2026-12-23T10:57:28Z  10:57:28 up 15 min,  0 users,  load average: 0.80, 1.20, 0.85
+== same-line: end 2026-12-23T10:59:14Z  10:59:14 up 17 min,  0 users,  load average: 0.79, 1.04, 0.83
+same-line exit 0
+== smoke-product: start 2026-12-23T10:59:14Z  10:59:14 up 17 min,  0 users,  load average: 0.79, 1.04, 0.83
+== smoke-product: end 2026-12-23T11:02:10Z  11:02:10 up 20 min,  0 users,  load average: 0.54, 0.87, 0.80
+smoke-product exit 0
+end 2026-12-23T11:02:10Z  11:02:10 up 20 min,  0 users,  load average: 0.54, 0.87, 0.80; Docker objects left with prefix nca-o8: 0
