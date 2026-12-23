@@ -345,3 +345,51 @@ Earlier runs on 1.2.4 builds, for comparison: p95 0.968, 1.055 and 1.180 s.
 
 To run it again: [VFAST-001/driver.sh](../../../../1.2.5/daemon/helpers/VFAST-001/driver.sh) `<empty directory>`
 runs this check, its control and VFAST-001.
+
+## On the commit that ships, second run
+
+2026-12-23, `release/1.2.5` at `982a4fc9` and the 1.2.3 control, once each, on a quiet laptop. The record has no
+attempt left: this is what was observed. The run also answers VFAST-001, whose
+[second section](../../../../1.2.5/daemon/evidence/speed/VFAST-001.md#second-run-on-a-quiet-laptop) has the
+changes to the check, the load samples, the VFAST-001 control and how to run it again.
+
+`measure.py`, `final/run.sh` and `final/cluster.sh` are unchanged; the subclass and the driver around them are
+[VFAST-001/second](../../../../1.2.5/daemon/helpers/VFAST-001/second/EXPECTED.md) (`8c36af64`, `5fa07c13`).
+
+| | Under test | Control |
+|---|---|---|
+| Binary SHA-256 | `93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd` | `e37f45a143efafdc87c49a6d68e70d4a1b56b6089fe4b33ceb55aa6fe0237273` |
+| `uptime` load at start of counted part | 1.35, 4.50, 5.12 (11:05:01) | 1.06, 1.36, 2.35 (11:25:50) |
+| `uptime` load at end of counted part | 10.45, 6.58, 5.80 (11:06:04) | 7.91, 3.41, 2.91 (11:29:15) |
+| Highest 1-minute load in the 5 s samples | 10.58 | 4.67 |
+| Compiler in a 5 s sample | none | none |
+
+The part under test ended above a load of 8 (from 11:05:39) through its own work: no compiler and no busy
+container of others ran.
+
+| (210 samples each, seconds) | min | p50 | p95 | p99 | max | over 0.200 | over 0.400 | over 1.000 |
+|---|---|---|---|---|---|---|---|---|
+| 1.2.5 | 0.235 | 0.259 | **0.308** | 0.367 | 0.374 | 210 | 0 | 0 |
+| 1.2.3 control | 0.664 | 0.879 | **2.821** | 2.852 | 3.584 | 210 | 210 | 88 |
+
+### Tester's reading, sentence by sentence
+
+| Sentence of the pass criteria or specification | Observed |
+|---|---|
+| 3 machine containers, 4 CPUs and 4 GiB, release build | True (the shipping binary) |
+| Nothing else running on the laptop | True as the final round reads it (no compiler, no other cluster of this run). Literally, one idle builder container of another project and an idle `sccache` server existed |
+| Load below 8 at the start of each counted part | True: 1.35 and 1.06 |
+| Image present and no app container before every repetition | True, 75 of 75 in each part |
+| 5 warm-ups, 70 counted, watch opened before the deploy, remove, wait until gone | True |
+| 210 samples from send to event arrival on a monotonic clock in one process | True |
+| p95 at most 1.000 s | True: 0.308 s |
+| Report min, p50, p95, p99, max | Table above |
+| No sample discarded, a pod not Ready within 30 s counts as 30 s | True; none reached 30 s |
+| An HTTP GET on receipt of each Ready answers 200 | True, 210 of 210 (warm-ups 15 of 15); control the same |
+| A pod is never reported Ready before its port accepts connections | True as far as the GET sees: it left 4 ms (p50), 8 ms (max) after the event |
+| No image pull event on any machine during the counted part | True: 0. The recorder saw the later `docker pull` on each machine |
+| No container created for the app before the deploy arrives | True: 225 creates, 3 per app, none before its send, no other container created |
+| Pods spread over the machines, no health check, healthy cluster with room | True: 3 machines in every counted repetition; 3 active controllers before and after |
+| Control reports p95 above 1.000 s | True: 2.821 s |
+| Commit hashes, binary SHA-256, load, 210 samples of each build, script and log | [assets](assets/VSTART-001/second/) |
+| Whole check under 45 minutes | **Not as wall time: 48 min 40 s** from the first part (10:40:39) to the end of the control (11:29:19). 23.6 min of it are the wait for quiet before part (1) and about 15 min VFAST-001's part (2) on the same cluster; the control took 6.5 min |
