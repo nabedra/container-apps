@@ -194,7 +194,7 @@ def version(path: str) -> list[int]:
 def binary_key(commit: str, patch: str) -> str:
     """The same daemon, toolchain and patch give the same binary, whatever else a commit changes."""
     parts = [git("rev-parse", f"{commit}:daemon")[:16], git("rev-parse", f"{commit}:rust-toolchain.toml")[:8]]
-    return "-".join(parts + [hashlib.sha256(git("show", f"{commit}:{patch}").encode()).hexdigest()[:12] if patch else "plain"])
+    return "-".join(parts + [hashlib.sha256(git("show", f"{commit}:{patch}").encode()).hexdigest()[:16] if patch else "plain"])
 
 
 def build(account: Account, commit: str, patch: str, workflow_ref: str) -> str:
@@ -203,7 +203,7 @@ def build(account: Account, commit: str, patch: str, workflow_ref: str) -> str:
     place = f"bin/{key}/nca"
     if place in account.keys(f"bin/{key}/"):
         return place
-    mark = f"{key[:16]}-{os.getpid()}-{now():.0f}"
+    mark = f"{key}-{os.getpid()}-{now():.0f}"  # the whole key: builds of one commit start in the same second
     say(f"building {commit[:8]}{' with ' + patch if patch else ''} on GitHub")
     call("gh", "workflow", "run", "record.yml", "-R", REPOSITORY, "--ref", workflow_ref, "-f", "record=BUILD-1",
          "-f", f"ref={commit}", "-f", f"patch={patch}", "-f", f"build_only={mark}")

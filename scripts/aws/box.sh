@@ -43,8 +43,8 @@ prepare() {
     apt-get install -y -q "linux-modules-extra-$(uname -r)" >/dev/null
   usermod -aG docker "$user"
   sudo -u "$user" -H bash "$here/scripts/run/host.sh"
-  # Machines that are containers must not find this machine's own cloud metadata, or its role.
-  [ -n "$MACHINES" ] || [ "${ROLE:-}" = peer ] || iptables -I DOCKER-USER -d 169.254.169.254 -j REJECT
+  # Machines that are containers must not find this machine's own cloud metadata, or its role: no answer, as on the laptop.
+  [ -n "$MACHINES" ] || [ "${ROLE:-}" = peer ] || iptables -I DOCKER-USER -d 169.254.169.254 -j DROP
 
   if [ -n "$MACHINES" ]; then
     local n=0 ip
@@ -96,6 +96,10 @@ if [ "${ROLE:-}" = peer ]; then
   exit 0
 fi
 (fetch) || { finish machine "could not fetch the product, the binaries or the images"; exit 1; }
+for pair in $BINARIES; do # a control that is the product would say nothing, and may look like a pass
+  [ "${pair%%=*}" = product ] || ! cmp -s "$home/bin/nca-product" "$home/bin/nca-${pair%%=*}" ||
+    { finish machine "the build ${pair%%=*} is the same file as the product"; exit 1; }
+done
 
 if [ -n "$MACHINES" ]; then
   n=0
