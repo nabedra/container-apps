@@ -91,6 +91,9 @@ struct Slot<'a> {
     app_iso: BTreeSet<&'a str>,
     /// Pods with a `pod`-isolated instance here.
     pod_iso: BTreeSet<(&'a str, &'a str)>,
+    /// Disk counted in `disk` for the volumes each slot without a copy here comes back to
+    /// ([`Slot::need`]).
+    stored: BTreeMap<&'a InstanceId, u64>,
     /// Set on an overcommitted machine: the slots whose volumes it holds, the only ones it
     /// takes (`ClusterSnapshot::overcommitted`).
     only: Option<&'a BTreeSet<InstanceId>>,
@@ -115,6 +118,7 @@ impl<'a> Slot<'a> {
             pods: BTreeMap::new(),
             app_iso: BTreeSet::new(),
             pod_iso: BTreeSet::new(),
+            stored: BTreeMap::new(),
             only: snap.overcommitted.get(&m.id),
         }
     }
@@ -178,17 +182,24 @@ impl<'a> Slot<'a> {
         true
     }
 
+    /// What slot `i` of `p` still needs here: a volume of it that this machine stores is
+    /// counted already.
+    fn need(&self, i: &InstanceId, p: &PodModel<'_>) -> Quantity {
+        let stored = self.stored.get(i).copied().unwrap_or(0);
+        crate::state::machines::slot_need(p.request, stored)
+    }
+
     /// Rule 1 ("Fit") against what is available, rule 2, the data rule hook, and the 1.0.0
     /// hard constraints (`FreshTarget`). A machine never takes a pod over its allocatable.
     fn fits(&self, i: &InstanceId, p: &PodModel<'_>) -> bool {
         let a = &self.allocatable;
-        let q = &p.request;
+        let q = self.need(i, p);
         // A machine with less than nothing available takes no new pod, whatever the pod needs.
         if self.only.is_some_and(|slots| !slots.contains(i)) {
             return false;
         }
-        // Capacity: CPU, memory, disk (only when the pod needs disk: a slot whose volume has
-        // no size still comes back to a machine short of disk), GPU, pod addresses (G05).
+        // Capacity: CPU, memory, disk (only when the pod needs more of it: a slot whose volumes
+        // are all here still comes back to a machine short of disk), GPU, pod addresses (G05).
         if self.rows >= self.addresses
             || self.cpu.saturating_add(q.cpu_milli) > a.cpu_milli
             || self.memory.saturating_add(q.memory_bytes) > a.memory_bytes
@@ -335,14 +346,16 @@ impl<'a> Index<'a> {
             let Some(&n) = pos.get(home) else {
                 continue;
             };
+            let Some(slot) = slots.get_mut(n) else {
+                continue;
+            };
             let bytes = if model.rows_of(i).iter().any(|r| r.machine == *home) {
                 *unmounted
             } else {
+                slot.stored.insert(i, bytes.saturating_sub(*unmounted));
                 *bytes
             };
-            if let Some(slot) = slots.get_mut(n) {
-                slot.disk = slot.disk.saturating_add(bytes);
-            }
+            slot.disk = slot.disk.saturating_add(bytes);
         }
         Index {
             slots,
@@ -375,16 +388,17 @@ impl<'a> Index<'a> {
         self.slots.iter().position(|s| s.m.id == id)
     }
 
-    /// Reserves one replica of `p` on slot `n` for the rest of the pass.
-    fn reserve(&mut self, n: usize, p: &'a PodModel<'a>, ordinal: u32) {
+    /// Reserves replica `i` of `p` on slot `n` for the rest of the pass.
+    fn reserve(&mut self, n: usize, i: &InstanceId, p: &'a PodModel<'a>) {
         if let Some(slot) = self.slots.get_mut(n) {
+            let need = slot.need(i, p);
             slot.add(
                 p.app,
                 p.pod.name.as_str(),
-                ordinal,
-                p.request.cpu_milli,
-                p.request.memory_bytes,
-                p.request,
+                i.ordinal,
+                need.cpu_milli,
+                need.memory_bytes,
+                need,
                 p.placement.isolation,
             );
             *self
@@ -503,7 +517,7 @@ fn pass<'s>(
                 Some(n) => {
                     let machine = index.slots[n].m.id;
                     // Reserve in the index so later instances of this pass see it.
-                    index.reserve(n, p, ordinal);
+                    index.reserve(n, &i, p);
                     if let Some(n) = &need {
                         book.add(&i, n);
                     }
@@ -756,12 +770,14 @@ fn unplaced_reason(
     at_maximum: Option<u64>,
 ) -> String {
     let q = &p.request;
-    let needs = format!(
-        "needs {} CPU, {} memory, {} disk",
-        q.cpu_milli as f64 / 1000.0,
-        crate::v2::units::canonical_size(q.memory_bytes),
-        crate::v2::units::canonical_size(q.disk_bytes),
-    );
+    let needs = |q: &Quantity| {
+        format!(
+            "needs {} CPU, {} memory, {} disk",
+            q.cpu_milli as f64 / 1000.0,
+            crate::v2::units::canonical_size(q.memory_bytes),
+            crate::v2::units::canonical_size(q.disk_bytes),
+        )
+    };
     let labels = p
         .placement
         .selector
@@ -799,7 +815,10 @@ fn unplaced_reason(
                 )
             }
             Some(s) if !s.fits(i, p) => {
-                format!("no room on machine {home}, which holds its local volume: {needs}")
+                format!(
+                    "no room on machine {home}, which holds its local volume: {}",
+                    needs(&s.need(i, p))
+                )
             }
             Some(_) => AWAITING_PLACEMENT.to_string(),
         };
@@ -843,8 +862,8 @@ fn unplaced_reason(
                 ("machines", "are")
             };
             return format!(
-                "no machine known to be alive has room ({needs}); {noun} {} {verb} not \
-                 answering",
+                "no machine known to be alive has room ({}); {noun} {} {verb} not answering",
+                needs(q),
                 silent.join(", ")
             );
         }
@@ -910,16 +929,16 @@ impl<'a> Fit<'a> {
         };
         let machine = self.index.slots.get(n)?.m.id;
         // SAFETY of the borrow: `p` borrows `self.model`, the index only the snapshot.
-        let (app, pod, request, iso) =
-            (p.app, p.pod.name.as_str(), p.request, p.placement.isolation);
+        let (app, pod, iso) = (p.app, p.pod.name.as_str(), p.placement.isolation);
         if let Some(slot) = self.index.slots.get_mut(n) {
+            let need = slot.need(instance, p);
             slot.add(
                 app,
                 pod,
                 instance.ordinal,
-                request.cpu_milli,
-                request.memory_bytes,
-                request,
+                need.cpu_milli,
+                need.memory_bytes,
+                need,
                 iso,
             );
             *self
