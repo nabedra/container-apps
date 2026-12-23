@@ -14,7 +14,8 @@
 //! which the voter accepts only from a control-plane certificate on `/peer/v1/admin`;
 //! `POST /v3/join` needs a join token and is checked by the join itself; every other route
 //! authenticates the bearer (401) and checks the caller's scope against the route's gate
-//! (403) before the body is read.
+//! (403) before the body is read. A streamed answer authenticates its bearer again while it
+//! lasts ([`WhileAuthenticated`]).
 
 pub mod apps_read; // P3 (P8: deliveries, P9: app_metrics)
 pub mod apps_write; // P2 (P9: metrics_push)
@@ -54,7 +55,11 @@ use axum::http::{HeaderMap, HeaderValue, Method, Request, Response};
 use axum::middleware::Next;
 use axum::response::IntoResponse;
 use axum::routing::{any, get, post};
+use hyper::body::Body as _;
 use std::collections::HashMap;
+use std::pin::Pin;
+use std::task::{Context, Poll};
+use std::time::Duration;
 
 /// Prefix of admin requests relayed by a member to a voter (`api::relay`).
 const RELAY_PREFIX: &str = "/peer/v1/admin";
@@ -396,6 +401,8 @@ struct Seen {
     principal: Option<Principal>,
     /// A key that is not valid, refused with `403` (a socket-only route over TCP).
     bad_key: bool,
+    /// The bearer this machine authenticated the caller with, once the request is let in.
+    bearer: Option<String>,
 }
 
 /// Authenticates and serves one request. A `403` to a caller whose key was verified (or to
@@ -420,7 +427,14 @@ async fn auth(State(ctx): State<ApiContext>, req: Request<Body>, next: Next) -> 
     };
     let mut seen = Seen::default();
     let resp = match authenticate(&ctx, req, &mut seen).await {
-        Ok(Ok(req)) => next.run(req).await,
+        Ok(Ok(req)) => {
+            let resp = next.run(req).await;
+            match seen.bearer.take() {
+                Some(bearer) => WhileAuthenticated::wrap(resp, &ctx, bearer, &request_id),
+                None => resp,
+            }
+        }
+        // The voter that serves a relayed stream ends it.
         Ok(Err(relayed)) => relayed,
         Err(e) => ApiError(e).into_response(),
     };
@@ -597,7 +611,100 @@ async fn authenticate(
     }
     req.extensions_mut().insert(Caller(principal));
     req.extensions_mut().insert(CallerScope(caller_scope));
+    seen.bearer = bearer;
     Ok(Ok(req))
+}
+
+/// How often the bearer of an open stream is authenticated again.
+const STREAM_RECHECK: Duration = Duration::from_secs(1);
+
+/// A streamed answer (followed events and logs, a backup) that lasts only while its bearer
+/// would still be let in: the lookup of [`authenticate`] is made again when the stream starts
+/// and every [`STREAM_RECHECK`], so a key that was revoked, removed or expired ends it within
+/// that time of this machine applying the change. An NDJSON stream ends with its
+/// `{"error": ...}` line (v2.md §13), any other body is cut. A machine that left the serving
+/// group no longer sees revocations: its streams end `unavailable`.
+struct WhileAuthenticated {
+    body: Body,
+    recheck: tokio::time::Interval,
+    ctx: ApiContext,
+    bearer: String,
+    request_id: String,
+    ndjson: bool,
+    ended: bool,
+}
+
+impl WhileAuthenticated {
+    /// `resp` as it is when its whole body is already there.
+    fn wrap(
+        resp: Response<Body>,
+        ctx: &ApiContext,
+        bearer: String,
+        request_id: &str,
+    ) -> Response<Body> {
+        if resp.body().size_hint().exact().is_some() {
+            return resp;
+        }
+        let ndjson = resp
+            .headers()
+            .get(axum::http::header::CONTENT_TYPE)
+            .is_some_and(|v| v.as_bytes().starts_with(b"application/x-ndjson"));
+        let mut recheck = tokio::time::interval(STREAM_RECHECK);
+        recheck.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+        resp.map(|body| {
+            Body::new(WhileAuthenticated {
+                body,
+                recheck,
+                ctx: ctx.clone(),
+                bearer,
+                request_id: request_id.to_string(),
+                ndjson,
+                ended: false,
+            })
+        })
+    }
+
+    fn check(&self) -> crate::Result<()> {
+        let (cluster, state) = voter(&self.ctx)?;
+        scope::authenticate_bearer(cluster, state, &self.bearer).map(drop)
+    }
+}
+
+impl hyper::body::Body for WhileAuthenticated {
+    type Data = Bytes;
+    type Error = axum::Error;
+
+    fn poll_frame(
+        self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+    ) -> Poll<Option<Result<hyper::body::Frame<Bytes>, axum::Error>>> {
+        let this = self.get_mut();
+        if this.ended {
+            return Poll::Ready(None);
+        }
+        while this.recheck.poll_tick(cx).is_ready() {
+            if let Err(e) = this.check() {
+                this.ended = true;
+                // Releases what fed the stream (the event watch, the containers' logs).
+                this.body = Body::empty();
+                return Poll::Ready(Some(if this.ndjson {
+                    let line = runs::error_line(e, &this.request_id);
+                    Ok(hyper::body::Frame::data(line))
+                } else {
+                    Err(axum::Error::new(e))
+                }));
+            }
+        }
+        Pin::new(&mut this.body).poll_frame(cx)
+    }
+
+    fn is_end_stream(&self) -> bool {
+        self.ended || self.body.is_end_stream()
+    }
+
+    fn size_hint(&self) -> hyper::body::SizeHint {
+        self.body.size_hint()
+    }
 }
 
 // ───────────────────────────── handshake (v2.md §2) ─────────────────────────────
