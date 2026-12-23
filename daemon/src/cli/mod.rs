@@ -891,10 +891,16 @@ pub async fn status(g: &Global) -> Result<()> {
     println!("version     {}", col(&local, "/version"));
     println!("api         v{}", col(&local, "/api_version"));
     if initialised {
+        println!("state       initialised");
         println!("machine     {}", col(&local, "/machine"));
         println!("cluster id  {}", col(&local, "/cluster_id"));
         println!("role        {}", col(&local, "/role"));
+        // `voter` is also true on a standby: the machine holds the cluster's state.
+        let controller = local.get("voter").and_then(Value::as_bool) == Some(true);
+        println!("controller  {}", if controller { "yes" } else { "no" });
         println!("leader      {}", col(&local, "/leader"));
+        println!("leader at   {}", col(&local, "/leader_addr"));
+        println!("view index  {}", col(&local, "/view_cursor"));
         println!(
             "view age    {}",
             field(&local, "/view_age_ms").map_or_else(|| "-".into(), |ms| format!("{ms} ms"))
@@ -907,6 +913,8 @@ pub async fn status(g: &Global) -> Result<()> {
         println!();
         println!("{}", col(&local, "/message"));
         return Ok(());
+    } else {
+        println!("state       not initialised");
     }
     match cluster {
         Ok(v) => {
@@ -1889,7 +1897,8 @@ fn stream_error(line: &Value) -> Result<()> {
 }
 
 /// Log lines (v2.md §9 `Log`, NDJSON): `--json` prints each line unchanged; otherwise
-/// `TIME POD [stderr] MESSAGE`.
+/// `TIME POD [stderr] MESSAGE`. A daemon that stops ends its streams as it ends one whose pod
+/// is gone, so after the last line the daemon must still answer, else the stream was cut.
 async fn stream_logs(g: &Global, cl: &Client, path: &str) -> Result<()> {
     let s = through_restart(cl, true, async || cl.stream(path).await).await?;
     let mut lines = Box::pin(client::ndjson(s));
@@ -1916,7 +1925,14 @@ async fn stream_logs(g: &Global, cl: &Client, path: &str) -> Result<()> {
             return Ok(());
         }
     }
-    Ok(())
+    // Not `get`: it would wait for a daemon that restarts, and the stream is lost by then.
+    match cl.request::<Value>("GET", "/v3/info", None, &[]).await {
+        Err(e) if e.code == ErrorCode::Unavailable => Err(stream_failed(
+            e,
+            "the log stream ended and the daemon no longer answers".into(),
+        )),
+        _ => Ok(()),
+    }
 }
 
 // ───────────────────────────── daemon-local webhooks ─────────────────────────────
