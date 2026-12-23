@@ -348,6 +348,21 @@ pub(crate) fn set_state(
     Ok(Outcome::Done)
 }
 
+/// The machine that `command` marked joined, if it did: nothing else is in such a command.
+pub(super) fn just_joined(command: &Command, response: &Response) -> Option<MachineId> {
+    match (command, response) {
+        (
+            Command::SetMachineState {
+                id,
+                joined: Some(true),
+                ..
+            },
+            Ok(Outcome::Done),
+        ) => Some(*id),
+        _ => None,
+    }
+}
+
 pub(crate) fn set_overlay(ctx: &Ctx<'_>, id: MachineId, identity: &OverlayIdentity) -> Response {
     identity.validate()?;
     let machine = id.to_string();

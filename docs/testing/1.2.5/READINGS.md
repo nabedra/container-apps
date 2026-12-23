@@ -38,14 +38,20 @@ State of 2026-12-22. The speed work for 1.2.5 (branch `perf/125`) is not merged 
 |---|---|---|
 | VSET-001 | 1 of 2 | The fix round of PR #623, then its check |
 | VLINK-006 | 1 of 2 | The fix round of PR #634, then its check |
-| VLINK-001 to VLINK-005, VLINK-007 | 0 of 2 | |
+| VLINK-005 | 1 of 2 | Scenario (4), the only part with a false sentence, was run once more to diagnose, on a GitHub runner |
+| VLINK-001 | 1 of 2 | The fix round of PR #651 (no lookup of the metadata address off a cloud). Its check is the full check on the commit that ships |
+| VLINK-002 to VLINK-004, VLINK-007 | 0 of 2 | |
 | The eight older records | 0 of 2 | COR-004, COR-007 and IDM-001 had their runner sentences checked later |
+
+## Decided along the way
+
+- **The daemon asks the cloud metadata address only on a cloud** (PR #651, for VLINK-001). It reads the machine's firmware first and asks when that names AWS, GCP, Azure or Hetzner, or when `metadata_url` is set. Before, every daemon tried `169.254.169.254` at its start, which is a connection attempt a private cluster should not make and 0.4 s of waiting in `nca setup` and `nca join`. The price: a machine on such a cloud whose firmware reports none of the known values gets no zone, instance type or instance ID until `metadata_url` is set, and a cloud that only imitates the AWS or GCP service is no longer filled in. The firmware values come from the clouds' documentation and from cloud-init; none was seen on a real cloud. The owner may want to overrule this.
+- **COR-305** says the cloud fields "are read from the host's instance metadata service ... and are None when no metadata service answers". That still holds on a cloud. Its check puts fake services at the metadata address of Docker machines, whose firmware names no cloud: from 1.2.5 on it has to set `metadata_url` or give the machines a cloud's firmware values. It is checked again on the commit that ships.
 
 ## Found and not fixed
 
-- **A pod that is ready can answer `503` for a moment.** On a GitHub runner, the one request sent about 1 s after the pod was ready answered `503` in 4 of 4 deploys (COR-007). How long it lasts was not measured.
-- **The metadata address** is tried by every daemon at its start (VLINK-001).
-- **12 of 2,786 requests to an app timed out** in one scenario of VLINK-005, and 16 more with no fault injected, all on a busy laptop. Leaders also changed with nobody causing it under that load.
+- **A pod that is ready can answer `503` for a moment.** On a GitHub runner, the one request sent about 1 s after the pod was ready answered `503` in 4 of 4 deploys (COR-007). The pod is announced ready when the leader stores it, and each ingress loads it a moment later; the speed work measured the last `503` at most 0.94 s after ready and is fixing it.
+- **12 of 2,786 requests to an app timed out** in one scenario of VLINK-005, and 16 more with no fault injected, all on a busy laptop. They all went to one of the app's two pods, which has 0.05 core. The same scenario on a GitHub runner lost none of 2,872. Leaders also changed with nobody causing it under that load.
 - **A website whose clock is set forward** while its next answer is slow can still get a request carried out late, by at most the time that answer travelled (`daemon/src/link/clock.rs:80`). Read in the code, not tried.
 - **A website that hangs for a short time during a held call** can take about 41 s to get its next answer; VLINK-005 names 35 s for a website that was down.
 - **After one answer that was too large**, the cluster halves what it sends and doubles it only every 10 minutes, so calls can carry one answer each for a long time (`daemon/src/link/mod.rs:628`). Read in the code, not tried.
@@ -54,7 +60,7 @@ State of 2026-12-22. The speed work for 1.2.5 (branch `perf/125`) is not merged 
 - **A context saved under `sudo`** belongs to root, so the user cannot read it afterwards.
 - **The binary** is 42.4 MiB (PERF-001), and a stock Ubuntu host or GitHub runner needs `wireguard-tools` installed first (COR-001).
 - **The SDK** reads a status answer without `voter_addresses` as an empty list, which is a tolerance for an older daemon.
-- **CI.** The `ci` workflow on `3b5e15ad` fails in three jobs. `install-smoke` and `sdk-package` still use what 1.2.5 removed; they were left alone on purpose. In `test`, `silent_ingress_machine` failed because its port was taken, and the test binaries after it did not run.
+- **CI.** The `ci` workflow on `3b5e15ad` fails in three jobs. `install-smoke` and `sdk-package` still use what 1.2.5 removed; they were left alone on purpose. In `test`, `silent_ingress_machine` failed once because its port was taken and passed in the rerun; `records_carry_exact_usage_and_every_label` failed in the rerun, as it does on runners since 1.2.3 (a volume's usage is metered one log entry late; the owner has to decide which side is right). Every other test passed.
 - **The plan**, section 3, still counts a request's time from the arrival of the answer.
 
 ## Not exercised

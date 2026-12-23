@@ -424,8 +424,9 @@ pub struct NodeConfig {
     pub idle_after: Duration,
     /// Capacity this machine holds back from pods (`nca join --reserve-*`).
     pub reserve: Reserve,
-    /// Base URL of the cloud instance metadata service (`http://169.254.169.254` when
-    /// unset); tests point it at a fake service.
+    /// Base URL of the cloud instance metadata service. When unset it is
+    /// `http://169.254.169.254`, asked at a start only on a machine whose firmware names a
+    /// supported cloud; when set it is asked on every machine. Tests point it at a fake service.
     pub metadata_url: Option<String>,
     /// Amazon ECR API URL for every region (`https://api.ecr.{region}.amazonaws.com/` when
     /// unset); tests point it at a fake service.
@@ -954,7 +955,14 @@ impl Node {
             ended: Arc::new(tokio::sync::watch::channel(()).0),
             images: Default::default(),
         };
-        tasks.extend(machine::start(mctx.clone(), shutdown_rx.clone()).await?);
+        tasks.extend(
+            machine::start(
+                mctx.clone(),
+                reader.joined_epoch.clone(),
+                shutdown_rx.clone(),
+            )
+            .await?,
+        );
         // (1.2.4) Moves this machine when an update reaches it.
         tasks.push(tokio::spawn(update::machine::agent(
             mctx.clone(),

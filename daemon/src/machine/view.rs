@@ -1877,6 +1877,7 @@ pub async fn fence(ctx: &super::MachineContext) {
 pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool>) {
     let mut next = 0usize;
     let mut failures = 0u32;
+    let joining = super::Joining::new(&ctx);
     #[cfg(feature = "integration-faults")]
     let spread = std::env::var_os("NCA_FIXTURE_SPREAD_VIEW_POLLS").is_some();
     // Set when a delta did not reproduce the voter's endpoint digest: the next poll asks
@@ -2027,10 +2028,14 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
                 return;
             }
             Err(e) => {
-                failures = failures.saturating_add(1);
                 next += 1;
                 tracing::debug!(voter = %addr, "view poll failed: {e}");
-                let backoff = Duration::from_millis(250u64 << failures.min(5));
+                let backoff = if joining.refused(&e) {
+                    super::JOIN_RETRY
+                } else {
+                    failures = failures.saturating_add(1);
+                    Duration::from_millis(250u64 << failures.min(5))
+                };
                 tokio::select! {
                     _ = tokio::time::sleep(backoff) => {}
                     _ = shutdown.changed() => {}

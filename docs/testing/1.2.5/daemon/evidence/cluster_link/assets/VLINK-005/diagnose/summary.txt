@@ -1,0 +1,106 @@
+mode diagnose, started 23:00:43.062Z, finished 23:11:14.521Z
+nca 1.2.5 (admin API v3), binary sha256 fb2e65d7a559de5a4eedb6d2aed54bf5554d7df34824832b9f8ba24e2c8ff361
+runner {'cpus': 4, 'memory_mib': 15983, 'uptime': '23:01:15 up 5 min,  0 users,  load average: 1.18, 1.76, 0.87'}
+limits of the machines: /nca-l5-m1 cpus=4000000000 memory=4294967296; /nca-l5-m2 cpus=4000000000 memory=4294967296; /nca-l5-m3 cpus=4000000000 memory=4294967296; /nca-l5-m4 cpus=4000000000 memory=4294967296; /nca-l5-m5 cpus=4000000000 memory=4294967296
+limits of the containers on the workers:
+  m4 web/main/0 5bff2847c173: cpu.max 5000 100000, memory.max 67108864, cpu.weight 2, NanoCpus 50000000, CpuQuota 0, CpuPeriod 0, CpuShares 51, Memory 67108864
+  m4 nca-caddy 09f29d449a7e: cpu.max max 100000, memory.max max, cpu.weight 100, NanoCpus 0, CpuQuota 0, CpuPeriod 0, CpuShares 0, Memory 0
+  m4 nca-caddy-dns 34c35aae88f5: cpu.max max 100000, memory.max max, cpu.weight 100, NanoCpus 0, CpuQuota 0, CpuPeriod 0, CpuShares 0, Memory 0
+  m5 web/main/1 8cdf4593489b: cpu.max 5000 100000, memory.max 67108864, cpu.weight 2, NanoCpus 50000000, CpuQuota 0, CpuPeriod 0, CpuShares 51, Memory 67108864
+  m5 nca-caddy 51e2df3b8d5e: cpu.max max 100000, memory.max max, cpu.weight 100, NanoCpus 0, CpuQuota 0, CpuPeriod 0, CpuShares 0, Memory 0
+  m5 nca-caddy-dns 14688a34cec6: cpu.max max 100000, memory.max max, cpu.weight 100, NanoCpus 0, CpuQuota 0, CpuPeriod 0, CpuShares 0, Memory 0
+pods: ['pod web:0:75 on m4 (100.64.3.4)', 'pod web:1:75 on m5 (100.64.4.2)']; client 172.31.185.3; ingress asked: m4
+capture: m4: 163808 packets, m5: 92656 packets
+
+== baseline, no fault: 23:01:46.758Z to 23:05:46.758Z (240.0 s)
+  requests 2400, failed 0; steps of the failures {}; errors {}
+  latency ms: p50 2.1, p90 4.6, p99 6.7, p99.9 8.8, max 12.5; over 100/200/500/1000 ms: 0/0/0/0
+  connect ms max 0.9; sent late ms max 1.7
+  bodies {'ok 1': 2400}
+  sent to (from the capture, by X-Req): pod web:0:75 on m4 (100.64.3.4): 1200; pod web:1:75 on m5 (100.64.4.2): 1200
+  runner load1 min 1.07, mean 1.74, max 2.33 (240 readings); CPU busy 40.5 % of 4 CPUs
+  m4 machine: load1 max 2.33, conntrack max 3190, listen drops +0
+  m4 nca-caddy: CPU used 2.672 s, periods 0, throttled periods 0, throttled 0.000 s, pids max 10, memory max 17170432, listen drops +0 (235 readings)
+  m4 nca-caddy-dns: CPU used 0.553 s, periods 0, throttled periods 0, throttled 0.000 s, pids max 9, memory max 10809344, listen drops +0 (235 readings)
+  m4 web/main/0: CPU used 0.842 s, periods 1230, throttled periods 0, throttled 0.000 s, pids max 1, memory max 1007616, listen drops +0 (235 readings)
+  m5 machine: load1 max 2.33, conntrack max 863, listen drops +0
+  m5 nca-caddy: CPU used 0.072 s, periods 0, throttled periods 0, throttled 0.000 s, pids max 10, memory max 14684160, listen drops +0 (235 readings)
+  m5 nca-caddy-dns: CPU used 0.433 s, periods 0, throttled periods 0, throttled 0.000 s, pids max 9, memory max 10240000, listen drops +0 (235 readings)
+  m5 web/main/1: CPU used 0.809 s, periods 1231, throttled periods 1, throttled 0.000 s, pids max 2, memory max 1015808, listen drops +0 (235 readings)
+  leader as m1's `nca cluster status` named it (first reading, then each change): ['23:01:47.623Z m1']
+  'became leader' / 'leader term ended' lines in the five journals: 0
+
+== scenario (4): 23:06:06.553Z to 23:10:53.806Z (287.3 s)
+  requests 2872, failed 0; steps of the failures {}; errors {}
+  latency ms: p50 1.6, p90 2.3, p99 5.0, p99.9 6.9, max 7.5; over 100/200/500/1000 ms: 0/0/0/0
+  connect ms max 0.8; sent late ms max 0.7
+  bodies {'ok 1': 2872}
+  sent to (from the capture, by X-Req): pod web:0:75 on m4 (100.64.3.4): 1436; pod web:1:75 on m5 (100.64.4.2): 1436
+  runner load1 min 0.1, mean 0.57, max 1.81 (286 readings); CPU busy 7.9 % of 4 CPUs
+  m4 machine: load1 max 1.81, conntrack max 3738, listen drops +0
+  m4 nca-caddy: CPU used 3.019 s, periods 0, throttled periods 0, throttled 0.000 s, pids max 10, memory max 17682432, listen drops +0 (282 readings)
+  m4 nca-caddy-dns: CPU used 0.609 s, periods 0, throttled periods 0, throttled 0.000 s, pids max 9, memory max 10838016, listen drops +0 (282 readings)
+  m4 web/main/0: CPU used 0.984 s, periods 1430, throttled periods 0, throttled 0.000 s, pids max 2, memory max 1232896, listen drops +0 (282 readings)
+  m5 machine: load1 max 1.81, conntrack max 1012, listen drops +0
+  m5 nca-caddy: CPU used 0.081 s, periods 0, throttled periods 0, throttled 0.000 s, pids max 10, memory max 14823424, listen drops +0 (283 readings)
+  m5 nca-caddy-dns: CPU used 0.479 s, periods 0, throttled periods 0, throttled 0.000 s, pids max 9, memory max 10432512, listen drops +0 (283 readings)
+  m5 web/main/1: CPU used 0.945 s, periods 1400, throttled periods 0, throttled 0.000 s, pids max 1, memory max 1212416, listen drops +0 (283 readings)
+  leader as m1's `nca cluster status` named it (first reading, then each change): ['23:06:07.007Z m1']
+  'became leader' / 'leader term ended' lines in the five journals: 0
+
+== the client's whole run: 23:01:24.541Z to 23:11:02.041Z (577.5 s)
+  requests 5776, failed 0; steps of the failures {}; errors {}
+  latency ms: p50 1.8, p90 3.7, p99 6.4, p99.9 7.8, max 12.5; over 100/200/500/1000 ms: 0/0/0/0
+  connect ms max 5.3; sent late ms max 1.7
+  bodies {'ok 1': 5776}
+  sent to (from the capture, by X-Req): pod web:1:75 on m5 (100.64.4.2): 2888; pod web:0:75 on m4 (100.64.3.4): 2887; no packet to any pod seen: 1
+  runner load1 min 0.1, mean 1.12, max 2.33 (577 readings); CPU busy 23.1 % of 4 CPUs
+  m4 machine: load1 max 2.33, conntrack max 3738, listen drops +0
+  m4 nca-caddy: CPU used 6.240 s, periods 0, throttled periods 0, throttled 0.000 s, pids max 10, memory max 17682432, listen drops +0 (567 readings)
+  m4 nca-caddy-dns: CPU used 1.274 s, periods 0, throttled periods 0, throttled 0.000 s, pids max 9, memory max 10838016, listen drops +0 (567 readings)
+  m4 web/main/0: CPU used 2.002 s, periods 2927, throttled periods 0, throttled 0.000 s, pids max 2, memory max 1232896, listen drops +0 (567 readings)
+  m5 machine: load1 max 2.33, conntrack max 1012, listen drops +0
+  m5 nca-caddy: CPU used 0.168 s, periods 0, throttled periods 0, throttled 0.000 s, pids max 10, memory max 14823424, listen drops +0 (567 readings)
+  m5 nca-caddy-dns: CPU used 0.995 s, periods 0, throttled periods 0, throttled 0.000 s, pids max 9, memory max 10432512, listen drops +0 (567 readings)
+  m5 web/main/1: CPU used 1.918 s, periods 2878, throttled periods 1, throttled 0.000 s, pids max 2, memory max 1212416, listen drops +0 (567 readings)
+  leader as m1's `nca cluster status` named it (first reading, then each change): ['23:01:25.226Z m1']
+  'became leader' / 'leader term ended' lines in the five journals: 0
+
+== the sentences of scenario (4), as measured
+  D (first 200 answer after the website answers normally again): 15.647 s, from m1; bound 35 s
+  website status 500 from 23:06:08.553Z:
+    +  5 s exit 0: ID URL SCOPE STATE LAST ANSWER | link_cd37ef7cf7e0 https://platform.test/link admin failing 2026-12-22T23:06:08Z | link_cd37ef7cf7e0: platform.test answered 500 Internal Server Error
+    + 15 s exit 0: ID URL SCOPE STATE LAST ANSWER | link_cd37ef7cf7e0 https://platform.test/link admin failing 2026-12-22T23:06:08Z | link_cd37ef7cf7e0: platform.test answered 500 Internal Server Error
+    + 25 s exit 0: ID URL SCOPE STATE LAST ANSWER | link_cd37ef7cf7e0 https://platform.test/link admin failing 2026-12-22T23:06:08Z | link_cd37ef7cf7e0: platform.test answered 500 Internal Server Error
+    + 35 s exit 0: ID URL SCOPE STATE LAST ANSWER | link_cd37ef7cf7e0 https://platform.test/link admin failing 2026-12-22T23:06:08Z | link_cd37ef7cf7e0: platform.test answered 500 Internal Server Error
+    + 45 s exit 0: ID URL SCOPE STATE LAST ANSWER | link_cd37ef7cf7e0 https://platform.test/link admin failing 2026-12-22T23:06:08Z | link_cd37ef7cf7e0: platform.test answered 500 Internal Server Error
+    + 55 s exit 0: ID URL SCOPE STATE LAST ANSWER | link_cd37ef7cf7e0 https://platform.test/link admin failing 2026-12-22T23:06:08Z | link_cd37ef7cf7e0: platform.test answered 500 Internal Server Error
+    + 65 s exit 0: ID URL SCOPE STATE LAST ANSWER | link_cd37ef7cf7e0 https://platform.test/link admin failing 2026-12-22T23:06:08Z | link_cd37ef7cf7e0: platform.test answered 500 Internal Server Error
+    + 75 s exit 0: ID URL SCOPE STATE LAST ANSWER | link_cd37ef7cf7e0 https://platform.test/link admin failing 2026-12-22T23:06:08Z | link_cd37ef7cf7e0: platform.test answered 500 Internal Server Error
+    + 85 s exit 0: ID URL SCOPE STATE LAST ANSWER | link_cd37ef7cf7e0 https://platform.test/link admin failing 2026-12-22T23:06:08Z | link_cd37ef7cf7e0: platform.test answered 500 Internal Server Error
+    + 95 s exit 0: ID URL SCOPE STATE LAST ANSWER | link_cd37ef7cf7e0 https://platform.test/link admin failing 2026-12-22T23:06:08Z | link_cd37ef7cf7e0: platform.test answered 500 Internal Server Error
+    +105 s exit 0: ID URL SCOPE STATE LAST ANSWER | link_cd37ef7cf7e0 https://platform.test/link admin failing 2026-12-22T23:06:08Z | link_cd37ef7cf7e0: platform.test answered 500 Internal Server Error
+    +115 s exit 0: ID URL SCOPE STATE LAST ANSWER | link_cd37ef7cf7e0 https://platform.test/link admin failing 2026-12-22T23:06:08Z | link_cd37ef7cf7e0: platform.test answered 500 Internal Server Error
+  website status 401 from 23:08:08.553Z:
+    +  5 s exit 0: ID URL SCOPE STATE LAST ANSWER | link_cd37ef7cf7e0 https://platform.test/link admin failing 2026-12-22T23:06:08Z | link_cd37ef7cf7e0: platform.test answered 500 Internal Server Error
+    + 15 s exit 0: ID URL SCOPE STATE LAST ANSWER | link_cd37ef7cf7e0 https://platform.test/link admin failing 2026-12-22T23:06:08Z | link_cd37ef7cf7e0: platform.test refused this cluster's key (401). The cluster keeps trying, and the link works again once platform.test accepts the key. If the link was ended there for good, remove it here (`nca link remove link_cd37ef7cf7e0`)
+    + 25 s exit 0: ID URL SCOPE STATE LAST ANSWER | link_cd37ef7cf7e0 https://platform.test/link admin failing 2026-12-22T23:06:08Z | link_cd37ef7cf7e0: platform.test refused this cluster's key (401). The cluster keeps trying, and the link works again once platform.test accepts the key. If the link was ended there for good, remove it here (`nca link remove link_cd37ef7cf7e0`)
+    + 35 s exit 0: ID URL SCOPE STATE LAST ANSWER | link_cd37ef7cf7e0 https://platform.test/link admin failing 2026-12-22T23:06:08Z | link_cd37ef7cf7e0: platform.test refused this cluster's key (401). The cluster keeps trying, and the link works again once platform.test accepts the key. If the link was ended there for good, remove it here (`nca link remove link_cd37ef7cf7e0`)
+    + 45 s exit 0: ID URL SCOPE STATE LAST ANSWER | link_cd37ef7cf7e0 https://platform.test/link admin failing 2026-12-22T23:06:08Z | link_cd37ef7cf7e0: platform.test refused this cluster's key (401). The cluster keeps trying, and the link works again once platform.test accepts the key. If the link was ended there for good, remove it here (`nca link remove link_cd37ef7cf7e0`)
+    + 55 s exit 0: ID URL SCOPE STATE LAST ANSWER | link_cd37ef7cf7e0 https://platform.test/link admin failing 2026-12-22T23:06:08Z | link_cd37ef7cf7e0: platform.test refused this cluster's key (401). The cluster keeps trying, and the link works again once platform.test accepts the key. If the link was ended there for good, remove it here (`nca link remove link_cd37ef7cf7e0`)
+    + 65 s exit 0: ID URL SCOPE STATE LAST ANSWER | link_cd37ef7cf7e0 https://platform.test/link admin failing 2026-12-22T23:06:08Z | link_cd37ef7cf7e0: platform.test refused this cluster's key (401). The cluster keeps trying, and the link works again once platform.test accepts the key. If the link was ended there for good, remove it here (`nca link remove link_cd37ef7cf7e0`)
+    + 75 s exit 0: ID URL SCOPE STATE LAST ANSWER | link_cd37ef7cf7e0 https://platform.test/link admin failing 2026-12-22T23:06:08Z | link_cd37ef7cf7e0: platform.test refused this cluster's key (401). The cluster keeps trying, and the link works again once platform.test accepts the key. If the link was ended there for good, remove it here (`nca link remove link_cd37ef7cf7e0`)
+    + 85 s exit 0: ID URL SCOPE STATE LAST ANSWER | link_cd37ef7cf7e0 https://platform.test/link admin failing 2026-12-22T23:06:08Z | link_cd37ef7cf7e0: platform.test refused this cluster's key (401). The cluster keeps trying, and the link works again once platform.test accepts the key. If the link was ended there for good, remove it here (`nca link remove link_cd37ef7cf7e0`)
+    + 95 s exit 0: ID URL SCOPE STATE LAST ANSWER | link_cd37ef7cf7e0 https://platform.test/link admin failing 2026-12-22T23:06:08Z | link_cd37ef7cf7e0: platform.test refused this cluster's key (401). The cluster keeps trying, and the link works again once platform.test accepts the key. If the link was ended there for good, remove it here (`nca link remove link_cd37ef7cf7e0`)
+    +105 s exit 0: ID URL SCOPE STATE LAST ANSWER | link_cd37ef7cf7e0 https://platform.test/link admin failing 2026-12-22T23:06:08Z | link_cd37ef7cf7e0: platform.test refused this cluster's key (401). The cluster keeps trying, and the link works again once platform.test accepts the key. If the link was ended there for good, remove it here (`nca link remove link_cd37ef7cf7e0`)
+    +115 s exit 0: ID URL SCOPE STATE LAST ANSWER | link_cd37ef7cf7e0 https://platform.test/link admin failing 2026-12-22T23:06:08Z | link_cd37ef7cf7e0: platform.test refused this cluster's key (401). The cluster keeps trying, and the link works again once platform.test accepts the key. If the link was ended there for good, remove it here (`nca link remove link_cd37ef7cf7e0`)
+  link before: [{'id': 'link_cd37ef7cf7e0', 'scope': 'admin', 'state': 'connected', 'reason': None}]
+  link after: [{'id': 'link_cd37ef7cf7e0', 'scope': 'admin', 'state': 'connected', 'reason': None}]
+  link list after return: ID                 URL                         SCOPE  STATE      LAST ANSWER
+link_cd37ef7cf7e0  https://platform.test/link  admin  connected  2026-12-22T23:10:26Z
+  key SHA-256 values on calls since setup: ['b95520053e53e12859b4911c9a8b8130db459f75d678721b687a2a03e5ff80ec']
+  failed calls at the website: {'500': {'count': 9, 'max_pause_s': 25.005}, '401': {'count': 5, 'max_pause_s': 25.004}}
+  answers to the waiting GET that were not 200: {'count': 0, 'statuses': []}
+  gate before it: {'waited_s': 0.0, 'load1': 1.94, 'uptime': '23:05:53 up 10 min,  0 users,  load average: 1.94, 1.84, 1.13', 'compile_processes': 0}
+
+== failed requests in the client's whole run: 0 of 5776

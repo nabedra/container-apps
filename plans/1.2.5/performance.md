@@ -68,6 +68,7 @@ From "the machine knows about the pod" to the first HTTP answer, nginx, median o
 - The CPU limit is applied when the pod becomes ready. Until then it may use free CPU. A pod that never becomes ready gets the limit at the latest after its startup deadline. The memory limit holds from the first instant.
 - `nca` connects the pod to the network itself where that is faster than Docker's bridge.
 - `runc` stays. `crun` was measured again on 2026-12-22 once `nca` gave the pod its network: median 241 ms against 238 ms with `runc` (n = 45 each, load 4 to 8, order rotated). The gain in the table above came with Docker's own network setup and is gone, so a second runtime to install and update buys nothing.
+- A pod's network prepared while Docker creates the container is left out: built on `perf/start2` and measured on 2026-12-22 on a quiet GitHub runner (4 CPUs, busybox, n = 48 each, builds alternated). One more pod is ready 123 ms after the call without it (highest 143) and 119 ms with it; a first deploy 130 ms (highest 150) and 126 ms. Four milliseconds do not pay for 300 more lines.
 - Containers created in advance are left out: a container's labels and environment cannot change after it is made, and they hold what is known only when a pod is placed.
 
 ### D. No registry lookup in the scheduler

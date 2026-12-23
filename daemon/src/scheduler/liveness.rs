@@ -5,9 +5,13 @@
 //! acknowledged this leader for one failure-detection period of the term. It is *not alive*
 //! when suspected, or when nothing was heard from it within one failure-detection period:
 //! for a Raft member (controllers), its acknowledgement of this leader's replication; for any
-//! other machine, SWIM `alive` or a call to this leader. A new leader starts from its own SWIM
-//! view (kept while it was a follower) and the replication progress of its own term: the old
-//! leader it replaced has not acknowledged it, so it gets nothing new until it answers.
+//! other machine, SWIM `alive` or a call to this leader. A join counts as heard: the machine just
+//! called a controller, but this leader refuses its calls and its gossip until it has fetched the
+//! roster that lists it. A machine that SWIM has not seen since its join is suspected one period
+//! after the join, or after its last call when it called within that period: it died before the
+//! gossip knew it. A new leader starts from its own SWIM view (kept while it was a
+//! follower) and the replication progress of its own term: the old leader it replaced has not
+//! acknowledged it, so it gets nothing new until it answers.
 //!
 //! Not alive: no new placement (app pods, drain move copies, run attempts, handler attempts),
 //! `ClusterSnapshot::placeable`. Suspected: a stateless app pod placed there that the machine
@@ -37,6 +41,7 @@ pub(crate) fn register(ctx: &LeaderContext) {
     let raft = ctx.raft.clone();
     let swim = ctx.swim.clone();
     let contact = ctx.contact.clone();
+    let joins = ctx.state.joins.clone();
     let (me, term) = (ctx.me, ctx.term);
     let window = failure_detection_period(&ctx.cfg);
     let window_ms = i64::try_from(window.as_millis()).unwrap_or(i64::MAX);
@@ -47,6 +52,7 @@ pub(crate) fn register(ctx: &LeaderContext) {
             return out;
         }
         let now = now_ms();
+        let recent = |at: Option<Millis>| at.is_some_and(|t| now.saturating_sub(t) <= window_ms);
         let view: HashMap<MachineId, Swim> = swim
             .members()
             .into_iter()
@@ -55,21 +61,27 @@ pub(crate) fn register(ctx: &LeaderContext) {
         for m in machines.iter().filter(|m| m.id != me) {
             let seen = view.get(&m.id).copied();
             let swim_down = matches!(seen, Some(Swim::Suspect | Swim::Dead | Swim::Left));
+            let joined = joins.last(m.id);
+            let last = contact.last(m.id);
             let acked = raft.acked_within(m.id, window);
-            let heard = match acked {
-                Some(acked) => acked,
-                None => {
-                    seen == Some(Swim::Alive)
-                        || contact
-                            .last(m.id)
-                            .is_some_and(|t| now.saturating_sub(t) <= window_ms)
+            let heard = acked.unwrap_or_else(|| seen == Some(Swim::Alive) || recent(last));
+            let silent = match acked {
+                // A Raft member that stopped answering.
+                Some(acked) => {
+                    !acked && !recent(Some(joined.unwrap_or(term_start).max(term_start)))
                 }
+                // A machine that died before SWIM saw it: only its first calls were heard.
+                None => joined.is_some_and(|at| {
+                    let called = last.unwrap_or(at);
+                    seen.is_none()
+                        && called <= at.saturating_add(window_ms)
+                        && !recent(Some(at.max(called).max(term_start)))
+                }),
             };
-            let silent = acked == Some(false) && now.saturating_sub(term_start) > window_ms;
             if swim_down || silent {
                 out.suspected.insert(m.id);
             }
-            if swim_down || silent || !heard {
+            if swim_down || silent || !(heard || recent(joined)) {
                 out.not_alive.insert(m.id);
             }
         }

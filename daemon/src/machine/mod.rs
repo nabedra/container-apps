@@ -106,9 +106,33 @@ pub fn peer_client(ctx: &MachineContext, addr: SocketAddr) -> crate::api::client
     }
 }
 
-/// Starts view sync, the reconciler loop, health checks and status sending.
+/// How often and for how long a machine that just joined asks again after a refusal: each
+/// controller refuses it until it has fetched the roster that lists it, which it does when it
+/// applies the join.
+const JOIN_RETRY: Duration = Duration::from_millis(100);
+const JOIN_RETRY_FOR: Duration = Duration::from_secs(10);
+
+/// The first seconds of a machine that just joined: a daemon that starts without a view.
+struct Joining(Option<tokio::time::Instant>);
+
+impl Joining {
+    fn new(ctx: &MachineContext) -> Joining {
+        let joined = ctx.view.current().is_none();
+        Joining(joined.then(|| tokio::time::Instant::now() + JOIN_RETRY_FOR))
+    }
+
+    /// Whether `e` is the refusal that ends by itself, within that time.
+    fn refused(&self, e: &Error) -> bool {
+        e.code == crate::ErrorCode::Forbidden
+            && self.0.is_some_and(|end| tokio::time::Instant::now() < end)
+    }
+}
+
+/// Starts view sync, the reconciler loop, health checks and status sending. `joined_epoch`: see
+/// [`authorization::refresh`].
 pub async fn start(
     ctx: MachineContext,
+    joined_epoch: tokio::sync::watch::Receiver<u64>,
     shutdown: tokio::sync::watch::Receiver<bool>,
 ) -> Result<Vec<tokio::task::JoinHandle<()>>> {
     if *ctx.gone.borrow() {
@@ -117,6 +141,7 @@ pub async fn start(
     let mut tasks = Vec::new();
     tasks.push(tokio::spawn(authorization::refresh(
         ctx.clone(),
+        joined_epoch,
         shutdown.clone(),
     )));
     tasks.push(tokio::spawn(authorization::enforce_overlay(
@@ -151,7 +176,9 @@ pub async fn start(
 /// Publish once per daemon start. A restarted machine can rotate its local key without
 /// rejoining. Repeated proposals for the same public identity are idempotent.
 async fn publish_overlay(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bool>) {
+    let joining = Joining::new(&ctx);
     loop {
+        let mut wait = ctx.cfg.machine_reconcile_interval;
         tokio::select! {
             _ = shutdown.changed() => return,
             result = ctx.net.overlay_identity() => match result {
@@ -168,7 +195,12 @@ async fn publish_overlay(ctx: MachineContext, mut shutdown: tokio::sync::watch::
                         };
                         match result {
                             Ok(Ok(())) => return,
-                            Ok(Err(e)) => tracing::debug!(voter = %addr, error = %e, "overlay publication failed"),
+                            Ok(Err(e)) => {
+                                tracing::debug!(voter = %addr, error = %e, "overlay publication failed");
+                                if joining.refused(&e) {
+                                    wait = JOIN_RETRY;
+                                }
+                            }
                             Err(_) => tracing::debug!(voter = %addr, "overlay publication timed out"),
                         }
                     }
@@ -178,7 +210,7 @@ async fn publish_overlay(ctx: MachineContext, mut shutdown: tokio::sync::watch::
         }
         tokio::select! {
             _ = shutdown.changed() => return,
-            _ = tokio::time::sleep(ctx.cfg.machine_reconcile_interval) => {}
+            _ = tokio::time::sleep(wait) => {}
         }
     }
 }
