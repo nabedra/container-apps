@@ -87,9 +87,10 @@ def dx(machine, *cmd, timeout=120, tty=False, inp=None):
 class Call:
     """One CLI invocation in a thread: starts at `at` (absolute wall time), keeps start, acceptance line and end."""
 
-    def __init__(self, tag, machine, args, at, tty=False):
-        self.tag, self.machine, self.args, self.at, self.tty = tag, machine, args, at, tty
+    def __init__(self, tag, machine, args, at, tty=False, argv=None):
+        self.tag, self.machine, self.args, self.at, self.tty, self.argv = tag, machine, args, at, tty, argv
         self.t_start = self.t_acc = self.t_end = None
+        self.in_start = self.in_end = None  # the machine's own clock around the `nca` process (argv prints them)
         self.rc = None
         self.out = ""
         self.err = ""
@@ -100,7 +101,7 @@ class Call:
         wait = self.at - time.time()
         if wait > 0:
             time.sleep(wait)
-        cmd = ["docker", "exec", "-t" if self.tty else "-i", live.container(self.machine), "nca", *self.args]
+        cmd = ["docker", "exec", "-t" if self.tty else "-i", live.container(self.machine), *(self.argv or ["nca", *self.args])]
         self.t_start = time.time()
         p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
         lines = []
@@ -120,7 +121,17 @@ class Call:
             self.rc = None
         self.t_end = time.time()
         th.join(timeout=3)
-        self.out = "".join(lines)
+        kept = []
+        for line in lines:
+            if line.startswith("@start "):
+                self.in_start = float(line.split()[1])
+            elif line.startswith("@end "):
+                self.in_end = float(line.split()[1])
+            else:
+                kept.append(line)
+        self.out = "".join(kept)
+        if self.in_start is not None:
+            self.t_start = self.in_start
         self.err = (p.stderr.read() or "") if p.stderr else ""
         if self.t_acc is None:
             self.t_acc = self.t_end
@@ -131,7 +142,7 @@ class Call:
     def summary(self):
         return {"tag": self.tag, "machine": self.machine, "args": self.args, "planned_at": round(self.at, 3),
                 "t_start": self.t_start and round(self.t_start, 3), "t_acc": self.t_acc and round(self.t_acc, 3),
-                "t_end": self.t_end and round(self.t_end, 3), "rc": self.rc, "out": self.out.strip()[-300:],
+                "t_end": self.t_end and round(self.t_end, 3), "rc": self.rc, "in_start": self.in_start, "in_end": self.in_end, "out": self.out.strip()[-300:],
                 "err": self.err.strip()[-300:]}
 
 

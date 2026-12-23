@@ -1,17 +1,17 @@
 diff --git a/daemon/src/api/v2/local.rs b/daemon/src/api/v2/local.rs
-index 08b8d20..a608707 100644
+index 754ca69..e92521c 100644
 --- a/daemon/src/api/v2/local.rs
 +++ b/daemon/src/api/v2/local.rs
-@@ -231,7 +231,8 @@ pub async fn leave(r: Req) -> ApiResult {
-     };
-     let me = cluster.identity.machine;
-     let _one_at_a_time = cluster.leave.lock().await;
+@@ -237,7 +237,8 @@ pub async fn leave(r: Req) -> ApiResult {
+         "state": "leaving",
+         "already_leaving": true,
+     });
 -    if leave_under_way(cluster, me).await? {
 +    // Negative control of IDM-003: the check of a leave under way is taken out, so a repeated leave is proposed again.
 +    if false && leave_under_way(cluster, me).await? {
-         return ok(&json!({
-             "machine_id": me.to_string(),
-             "state": "leaving",
+         return ok(&already_leaving);
+     }
+     let command = crate::types::Command::SetMachineState {
 diff --git a/daemon/src/raft/mod.rs b/daemon/src/raft/mod.rs
 index bb9405e..9ef3912 100644
 --- a/daemon/src/raft/mod.rs

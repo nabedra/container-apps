@@ -23,6 +23,57 @@ from lib import APP_ID, Api, Call, dx, jparse, live, load  # noqa: E402
 OUT = Path(sys.argv[1])
 MODE = sys.argv[2] if len(sys.argv) > 2 else "product"
 LEAVE_FIRST = os.environ.get("IDM003_LEAVE_FIRST") == "1"
+AIM = os.environ.get("IDM003_AIM") == "1"
+# Round of 2026-12-23: in the even seeds the third leave is sent at the daemon's restart into the left state, by a script that
+# runs on the leaving machine. `down+S`: S seconds after the daemon's socket stopped listening. `stop`: at the daemon's log
+# line that it left, just before the socket closes.
+AIMS = ["down+0", "down+0.7", "down+1.5", "stop"]
+AIM_SCRIPT = r"""#!/bin/bash
+# aim.sh now|down+S|stop : waits for the trigger, then runs `nca machine leave` once, between two clock readings.
+sock=/run/nca/nca.sock
+listening() { ss -xlH | grep -qF "$sock "; }
+case $1 in
+    now) ;;
+    down+*) end=$((SECONDS + 280)); while listening && [ $SECONDS -lt $end ]; do sleep 0.02; done; sleep "${1#down+}" ;;
+    stop) grep -m1 -qF "releasing its host resources" < <(timeout 280 journalctl -u nca -f -n 0 --no-pager -o cat) ;;
+esac
+echo "@start $(date +%s.%N)"
+nca machine leave
+rc=$?
+echo "@end $(date +%s.%N)"
+exit $rc
+"""
+WATCH_SCRIPT = r"""#!/bin/bash
+# watch.sh OUT : writes the wall time of every change of "the daemon's socket is listening" until OUT.stop exists.
+prev=up
+: >"$1"
+end=$((SECONDS + 600))
+while [ ! -e "$1.stop" ] && [ $SECONDS -lt $end ]; do
+    if ss -xlH | grep -qF "/run/nca/nca.sock "; then s=up; else s=down; fi
+    if [ "$s" != "$prev" ]; then echo "$(date +%s.%N) $s" >>"$1"; prev=$s; fi
+    sleep 0.03
+done
+"""
+
+
+def aim_of(seed):
+    return AIMS[(seed // 2 - 1) % len(AIMS)] if AIM and seed % 2 == 0 else None
+
+
+def put(machine, path, text):
+    r = dx(machine, "sh", "-c", f"cat > {path}", inp=text)
+    if r.returncode:
+        raise RuntimeError(f"cannot write {path} on {machine}")
+
+
+def restart_window(machine, path):
+    """Stops the watcher and reads its log: (t_down, t_up, lines)."""
+    dx(machine, "touch", path + ".stop")
+    lines = dx(machine, "cat", path).stdout.split("\n")
+    rows = [l.split() for l in lines if l.strip()]
+    down = next((float(t) for t, s in rows if s == "down"), None)
+    up = next((float(t) for t, s in rows if s == "up" and down is not None and float(t) > down), None)
+    return down, up, [l for l in lines if l.strip()]
 FIRST = int(sys.argv[3]) if len(sys.argv) > 3 else 1
 LAST = int(sys.argv[4]) if len(sys.argv) > 4 else 30
 OUT.mkdir(parents=True, exist_ok=True)
@@ -262,6 +313,24 @@ def judge_case(kind, T, was_voter, v0, l0, series, calls, ev, jl, t0, p0_pods_on
     add("J5 every sample from B to the end of the case equals B (record apart from last_seen, voters, standbys, pods, target pods)",
         not deviating, samples=len(stable), deviating=len(deviating),
         first_deviation=(changepoints(deviating[:1]) if deviating else None))
+    if kind == "leave":
+        def around(s):
+            return json.dumps([s["voters"], s["standbys"], [p for p in s["pods"] if p[1] != T]], sort_keys=True)
+        rest = series[i_b:]
+        off = [s for s in rest if around(s) != around(B)]
+        add("J5 every sample from B on, machine present or gone: voters, standbys and pods elsewhere equal B", not off,
+            samples=len(rest), gone=sum(1 for s in rest if s["target"] is None), deviating=len(off))
+        for k, c in enumerate(calls[1:], start=2):
+            q = next((s for s in series if s["t"] >= max(c.t_end + 1.0, B["t"])), None)
+            add(f"J5 after repeat {k} ended: a sample exists, voters, standbys and pods elsewhere equal B",
+                q is not None and around(q) == around(B), ended_at=round(c.t_end - calls[0].t_start, 2))
+        # J8b: after the first replacement a further standby, learner since before the case, is still there
+        add("J8b after the first replacement a further caught-up standby exists (a second replacement is possible)",
+            len(B["standbys"]) >= 1 and set(B["standbys"]) <= set(l0), standbys_in_B=[short(x) for x in B["standbys"]])
+        texts = [c.out for c in calls]
+        add("J9 the first call ends as left, both repeats as already left",
+            " left cluster " in texts[0] and "already left" not in texts[0] and all("already left cluster" in t for t in texts[1:]),
+            last_lines=[t.strip().split("\n")[-1][:90] for t in texts])
     cli_all = [s for s in series[i_b:] if "cli_get" in s and s["target"] is not None]
     def rec(x):
         return {k: v for k, v in x.items() if not (loose and k == "resources")}
@@ -281,7 +350,12 @@ def judge_case(kind, T, was_voter, v0, l0, series, calls, ev, jl, t0, p0_pods_on
         notes[f"repeat{k}_sent_s_after_first_call_start"] = round(c.t_start - calls[0].t_start, 2)
         notes[f"repeat{k}_sent_before_B"] = before_b
         if q is None:
-            add(f"J5 repeat {k}: sample after it exists", False, t_q_after_start=round(t_q - calls[0].t_start, 2))
+            # Round of 2026-12-23: a repeat sent when the machine is gone has no sample of the machine after it; the two checks
+            # "after repeat k ended" and "every sample from B on" above judge the voters, standbys and pods of that case.
+            if kind != "leave":
+                add(f"J5 repeat {k}: sample after it exists", False, t_q_after_start=round(t_q - calls[0].t_start, 2))
+            else:
+                notes[f"repeat{k}_no_sample_of_the_machine_after_it"] = True
             continue
         add(f"J5 repeat {k} (sent {notes[f'repeat{k}_sent_s_after_first_call_start']} s after the first call, {'before' if before_b else 'after'} B): record, voters, standbys, pods equal B",
             key(q, loose) == key(B, loose), q_at=round(q["t"] - calls[0].t_start, 2))
@@ -334,7 +408,7 @@ def run_case(kind, T, rnd, names, members, observer, seed, ctx):
     # J8: the precondition
     pre5 = [s for s in first if s["t"] >= p0["t"] - 5.0]
     if kind == "leave":
-        ok8 = was_voter and len(l0) >= 1 and all(T in s["voters"] and set(l0) <= set(s["standbys"]) for s in pre5)
+        ok8 = was_voter and len(l0) == 2 and all(T in s["voters"] and set(l0) <= set(s["standbys"]) for s in pre5)
         info["J8"] = {"ok": ok8, "voters": [short(x) for x in v0], "standbys": [short(x) for x in l0]}
     info.update(voters0=[short(x) for x in v0], standbys0=[short(x) for x in l0], target_was_voter=was_voter, target_pods_at_start=p0_pods_on_t,
                 leader=short(p0["leader"]) if p0.get("leader") else None)
@@ -347,8 +421,21 @@ def run_case(kind, T, rnd, names, members, observer, seed, ctx):
         args = ["--json", "machine", "drain", T]
     else:
         args = ["machine", "leave"]
-    calls = [Call(f"{kind}-{i + 1}", names[callers[i]], args, t_start + off, tty=(kind == "leave"))
-             for i, off in enumerate([0.0, gaps[0], gaps[0] + gaps[1]])]
+    offs = [0.0, gaps[0], gaps[0] + gaps[1]]
+    aim = aim_of(seed) if kind == "leave" else None
+    watch = None
+    if kind == "leave":
+        watch = f"/tmp/idm3-watch-{seed}"
+        put(names[T], "/tmp/idm3-aim.sh", AIM_SCRIPT)
+        put(names[T], "/tmp/idm3-watch.sh", WATCH_SCRIPT)
+        dx(names[T], "rm", "-f", watch, watch + ".stop")
+        subprocess.run(["docker", "exec", "-d", live.container(names[T]), "bash", "/tmp/idm3-watch.sh", watch], check=True)
+        t_start = time.time() + 0.5
+    calls = []
+    for i, off in enumerate(offs):
+        how = aim if (aim and i == 2) else "now"
+        calls.append(Call(f"{kind}-{i + 1}", names[callers[i]], args, t_start if how != "now" else t_start + off, tty=(kind == "leave"),
+                          argv=["bash", "/tmp/idm3-aim.sh", how] if kind == "leave" else None))
     for c in calls:
         c.join(timeout=300)
     t_calls_end = time.time()
@@ -368,14 +455,42 @@ def run_case(kind, T, rnd, names, members, observer, seed, ctx):
     samples = series.end()
     ev, ctx["cursor"] = events_since(names[observer], ev_last, t_ms)
     jl = journal(t_start - 1, [n for n in ctx["all_names"]])
+    restart = None
+    if kind == "leave":
+        down, up, lines = restart_window(names[T], watch)
+
+        def where(c):
+            if down is None or c.in_start is None:
+                return "unknown"
+            if down <= c.in_start and (up is None or c.in_start < up):
+                return "inside"
+            if c.in_start < down:
+                return "before, under way across it" if c.in_end and c.in_end > down else "before, ended before it"
+            return "after"
+
+        t1 = calls[0].t_start
+        restart = {"aim": aim, "down_at": down and round(down - t1, 2), "up_at": up and round(up - t1, 2),
+                   "seconds": round(up - down, 2) if up and down else None, "transitions": lines,
+                   "repeats": [{"call": i + 1, "aimed": bool(aim and i == 2), "where": where(c), "rc": c.rc,
+                                "sent_after_first": c.in_start and round(c.in_start - t1, 2),
+                                "sent_after_previous": c.in_start and calls[i - 1].in_start and round(c.in_start - calls[i - 1].in_start, 2),
+                                "sent_after_down": c.in_start and down and round(c.in_start - down, 2),
+                                "answer": c.out.strip().split("\n")[-1][:200]} for i, c in enumerate(calls) if i]}
     checks = judge_case(kind, T, was_voter, v0, l0, samples, calls, ev, jl, t_start, p0_pods_on_t, notes)
     if kind == "leave":
-        checks.append({"check": "J8 precondition: the leaving machine is a voter and a standby exists, also 5 s before", "ok": info["J8"]["ok"], **info["J8"]})
-    info.update(calls=[c.summary() for c in calls], checks=checks, notes=notes, events=ev, journal=[{"t": round(x["t"], 3), "m": x["machine"], "line": x["line"]} for x in jl],
+        checks.append({"check": "J10 the daemon's restart was seen once: socket gone, then listening again",
+                       "ok": restart["down_at"] is not None and restart["up_at"] is not None and len(restart["transitions"]) == 2,
+                       "down_at": restart["down_at"], "up_at": restart["up_at"]})
+    if kind == "leave":
+        checks.append({"check": "J8 precondition: the leaving machine is a voter and two standbys exist, also 5 s before", "ok": info["J8"]["ok"], **info["J8"]})
+    info.update(restart=restart, cursor_before=ev_last, t_ms=t_ms, calls=[c.summary() for c in calls], checks=checks, notes=notes, events=ev, journal=[{"t": round(x["t"], 3), "m": x["machine"], "line": x["line"]} for x in jl],
                 changepoints=changepoints(samples), samples=len(samples), seconds=round(time.time() - t_start, 1))
     info["ok"] = all(c["ok"] for c in checks)
     say(f"seed {seed} {kind} {short(T)}({names[T]}) voter={was_voter} pods={p0_pods_on_t} gaps={info['gaps']} callers={info['callers']} "
         f"{'OK' if info['ok'] else 'FAIL ' + '; '.join(c['check'][:60] for c in checks if not c['ok'])}")
+    if restart:
+        say(f"seed {seed} leave restart: down {restart['down_at']} up {restart['up_at']} aim {restart['aim']} repeats "
+            + "; ".join(f"call {r['call']}{' aimed' if r['aimed'] else ''} +{r['sent_after_first']}s rc={r['rc']} {r['where']}" for r in restart["repeats"]))
     return info
 
 
@@ -437,6 +552,10 @@ def run_seed(seed, ctx):
         api_o = ctx["api_o"](names[observer])
         leave["J7"] = after_left(V, names, {"api": api_o})
         leave["checks"].append({"check": "J7 leave of a machine that left, status, DELETE and GET of it", "ok": leave["J7"]["ok"], **leave["J7"]})
+        time.sleep(2)
+        ev_end, _ = events_since(names[observer], leave["cursor_before"], leave["t_ms"])
+        n_left = sum(1 for e in ev_end if e["machine"] == V and e["type"] == "machine.left")
+        leave["checks"].append({"check": "J7b still exactly one machine.left after the further leave and the DELETE", "ok": n_left == 1, "n": n_left})
         leave["ok"] = all(c["ok"] for c in leave["checks"])
 
     def present():
