@@ -120,8 +120,8 @@ def headers_of(write):
 
 
 def call(method, path, body=None, ok=(200, 201, 202), allow=()):
-    """One admin API call through a controller that is not killed. A 503 and a failed connection are sent again (the
-    same idempotency key) for up to 30 s, and every such retry is counted."""
+    """One admin API call through a controller that is not killed. A 503, a 504 with an unknown outcome and a failed
+    connection are sent again (the same idempotency key) for up to 30 s, and every such retry is counted."""
     write = method != "GET"
     headers = headers_of(write)
     data = None if body is None else json.dumps(body).encode()
@@ -135,7 +135,7 @@ def call(method, path, body=None, ok=(200, 201, 202), allow=()):
         except (OSError, http.client.HTTPException) as error:
             status, raw = None, f"{type(error).__name__}: {error}".encode()
         text = raw.decode(errors="replace")
-        if status is None or status == 503:
+        if status is None or status == 503 or (status == 504 and "unknown_outcome" in text):
             RETRIES.append({"at": stamp(), "request": f"{method} {path.split('?')[0]}", "via": machine,
                             "answer": f"{status} {text[:200]}", "load": load()})
             if time.monotonic() < deadline:
@@ -160,14 +160,20 @@ def status_of(machine, timeout=1.5):
         return None
 
 
+OWN_ID = {}
+
+
 def leader_id(avoid=None, seconds=30):
+    """The leader as named by itself: a follower's answer may still name a leader that has just stepped down."""
     end = time.time() + seconds
     while time.time() < end:
+        if not OWN_ID:
+            OWN_ID.update({m: r["id"] for m, r in machines().items()})
         for m in CONTROLLERS:
             if m in DOWN:
                 continue
             st = status_of(m)
-            if st and st.get("leader_id") and st["leader_id"] != avoid:
+            if st and st.get("leader_id") == OWN_ID[m] and st["leader_id"] != avoid:
                 return st["leader_id"]
         time.sleep(0.2)
     return None
@@ -839,7 +845,13 @@ def main():
                     check(f"seed{seed:02d}.ran", False, repr(error)[:400])
                     import traceback
                     note(traceback.format_exc()[-1500:])
-                    reset("both")
+                    for attempt in range(3):
+                        try:
+                            reset("both")
+                            break
+                        except Exception as again:  # noqa: BLE001
+                            note(f"reset after seed {seed} failed (attempt {attempt + 1}): {again!r}"[:300])
+                            time.sleep(60)
         else:
             raise SystemExit("usage")
     finally:
