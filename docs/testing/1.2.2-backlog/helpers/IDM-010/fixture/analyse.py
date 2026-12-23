@@ -59,6 +59,12 @@ def judge(d, forwarded):
         r.update({"arrivals": len(via), "follower": via.count("follower"), "leader": via.count("leader"), "via": via})
         r["planned"] = planned[n]["sends"] if n < len(planned) else None
         del r["ident"]
+    # For information only: do the voters' ways of the further arrivals equal the ways the fixture says it sent them?
+    lines = sorted(d["fixture"], key=lambda x: x["t"])
+    for r, p in zip(reports, planned):
+        sends = [x["rest"] for x in lines if x["what"].startswith("send") and x["nth"] == p["nth"] and x["rest"].endswith("acked")]
+        meant = ["follower" if x.split("to=")[1].split(" ")[0] not in x.split("leader=")[1].split(" ")[0] else "leader" for x in sends]
+        r["agrees_with_fixture"] = r["arrivals"] == p["sends"] and r["via"][1:] == meant
     res["reports"] = reports
     main = [r["name"] for r in reports if r["name"] in ("Ready", "Failed", "removal")]
     res["A2_reports_present"] = main == ["Ready", "Failed", "Ready", "removal"]
@@ -173,6 +179,7 @@ def main():
         x["leader"] += r["leader"]
         x["as_planned"] += r["arrivals"] == r["planned"]
     agg["reports"] = len(reports)
+    agg["ways_agree_with_fixture_lines"] = sum(bool(r.get("agrees_with_fixture")) for r in reports)
     agg["arrivals_histogram"] = dict(sorted(hist.items()))
     agg["by_report"] = by_name
     agg["seeds_failing"] = {c: [s["seed"] for s in seeds if not s[c]] for c in checks if any(not s[c] for s in seeds)}

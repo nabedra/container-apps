@@ -54,6 +54,22 @@ committed in the window.
 The voters are built with `../record-every-report.patch` (`record_status` no longer ignores a repeat); everything else
 is the same, the fixture on m4 and m5 included. It has to fail A4, A6 and B2.
 
+## Changes to the first check, and why
+
+The first check (`../lib.py`, `../run.py`, `../analyse.py`, `../up.sh`, `../run.sh`) stays as it was; the files of
+this folder reuse `../lib.py` and the control patch `../record-every-report.patch`.
+
+- Repeats come from the fixture build instead of a packet filter and a bpftrace probe: the filter reached 2 to 4
+  arrivals for 96 of 200 reports only, which the record's "simulated cluster" allows to be done by the harness.
+- "Via follower and leader" is read from the voters (the leader's line for a forwarded write, with the entry's index)
+  instead of the machine's posts.
+- m4 and m5 are workers, not standby controllers, so that the fixture build can never become a voter.
+- `apps.pods` is read through each of the three voters, not one.
+- The wait for "ready again" first waits for `pod.failed` (the first check's wait could return on the old state).
+- Ten seeds stop the leader's daemon; the first check never changed the leader.
+- `propose_timeout` stays at its default; `start_backoff_min` is 15 s, not 20 s.
+- Every status report the pod sends is judged, `Starting` included, not only ready, failed and removal.
+
 ## Counted runs
 
 One dispatch of `record.yml` for the product and one for the control. A run with seeds 1, 2, 5 and a 40 s window first
