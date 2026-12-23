@@ -22,11 +22,11 @@ def pack(name, text):
         f.write(text.encode())
 
 
-for name in ("uptime.txt", "tables.txt"):
+for name in ("uptime.txt", "tables.txt", "exits.txt"):
     if os.path.exists(os.path.join(SRC, name)):
         shutil.copy(os.path.join(SRC, name), DST)
 for path in sorted(glob.glob(f"{SRC}/check.log") + glob.glob(f"{SRC}/results.json") + glob.glob(f"{SRC}/*.jsonl")
-                   + glob.glob(f"{SRC}/journal-docker-*.txt")):
+                   + glob.glob(f"{SRC}/journal-docker-*.txt") + glob.glob(f"{SRC}/io.txt")):
     pack(os.path.basename(path), open(path).read())
 
 cut = []

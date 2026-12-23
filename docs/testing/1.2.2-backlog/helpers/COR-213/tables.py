@@ -51,6 +51,16 @@ for name, r in R["runs"].items():
     print(name, json.dumps(r["statuses"]), "failed before the command:", r["failed_before_command"],
           "command returned after", r["command_returned_after"], "s; api reads", json.dumps(r["api_reads"]),
           "errors", len(r["api_errors"]))
+print("\n## Requests a pod read whose answer never reached the client, per stop cause\n")
+print("| stop cause | runs | requests read by pods | never answered to the client | answered by another pod |")
+print("|---|---|---|---|---|")
+causes = {}
+for name, r in R["runs"].items():
+    causes.setdefault(name.split(":")[0], []).append(r["reads"])
+if R["point11"]:
+    causes["(11) scale-down"] = [x["reads"] for x in R["point11"].values()]
+for cause, rows in causes.items():
+    print(f"| {cause} | {len(rows)} | " + " | ".join(str(sum(x[k] for x in rows)) for k in ("read", "lost", "other_pod")) + " |")
 print("\n## Point (11)\n")
 for name, x in R["point11"].items():
     print(name, json.dumps({k: x.get(k) for k in (
