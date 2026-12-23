@@ -81,3 +81,5 @@ The product is `backlog/1.2.2` at `b1995a73`, which ends an open stream when its
 6. **Closed** for a raw HTTPS stream is the end of the response as the client reads it; before, it was the error line. The time of the error line is recorded beside it.
 7. The seeds are observed until T+12 s (was T+10) and a second marker deploy is made at T+9 s (live: T+57 s), so that a stream that stays open has something late to deliver.
 8. The control is built on the runner from `cache-token-lookups-60s.patch`. It now has to fail the stream check too, because the new re-check of a stream uses the lookup that the patch caches.
+
+After the first shake-out (run 51340680759, uncounted), before the next run: with 7 controllers and 350 writes a second offered, the runner's 4 CPUs did not carry the cluster and the load (load average 96; the seed did not end within the 120 s a lane lived, and the harness stopped on a broken pipe). By rule 2 the seeds run on the record's own size, 5 controllers. The live part on 3 controllers went through every step. Harness change: a lane now lives for up to 300 s, so that a slow revoke is recorded instead of stopping the harness.

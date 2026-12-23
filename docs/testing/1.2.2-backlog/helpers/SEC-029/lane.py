@@ -20,7 +20,7 @@ MAX_SENDERS = 1500
 
 cfg = json.loads(sys.stdin.readline())
 ctx = ssl.create_default_context(cadata=cfg["ca"])
-stop_at = [cfg["start"] + 120.0]  # a lane never outlives a lost harness
+stop_at = [cfg["start"] + 300.0]  # a lane never outlives a lost harness
 rows = []
 lock = threading.Lock()
 jobs = queue.SimpleQueue()

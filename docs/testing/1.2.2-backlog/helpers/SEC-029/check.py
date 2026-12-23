@@ -485,7 +485,7 @@ def one_revocation(label, rng_seed, machines, answering, ctx, ca, cli_mode, hold
     for m in machines:
         for store, group in ((results, lanes), (read_rows, readers)):
             lane, drain, chunks = group[m]
-            lane.wait(timeout=90)
+            lane.wait(timeout=360)
             drain.join(10)
             store[m] = json.loads(chunks[0])
     for thread in threads:
