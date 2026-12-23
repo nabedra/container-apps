@@ -1,0 +1,33 @@
+diff --git a/daemon/src/scheduler/model.rs b/daemon/src/scheduler/model.rs
+index 9bf41976..bd50b80b 100644
+--- a/daemon/src/scheduler/model.rs
++++ b/daemon/src/scheduler/model.rs
+@@ -115,11 +115,9 @@ impl<'a> Model<'a> {
+                 .as_ref()
+                 .or_else(|| app.map(|a| &a.placement))
+                 .unwrap_or(&ANYWHERE);
+-            let stateful = pod.mounts.iter().any(|m| {
+-                volumes
+-                    .get(&(app_name.as_str(), m.volume.as_str()))
+-                    .is_some_and(|v| v.is_persistent())
+-            });
++            // COR-210 negative control: a persistent slot is replaced like a stateless one.
++            let _ = &volumes;
++            let stateful = false;
+             let stopped = pod.stopped || app.is_some_and(|a| a.stopped);
+             let volume_disk = local_volume_disk(pod, |name| {
+                 volumes
+diff --git a/daemon/src/state/alloc.rs b/daemon/src/state/alloc.rs
+index 1cf120b7..0a7b1327 100644
+--- a/daemon/src/state/alloc.rs
++++ b/daemon/src/state/alloc.rs
+@@ -50,7 +50,8 @@ pub(crate) fn is_stateful(c: &Connection, app: &str, pod: &Pod) -> Result<bool>
+         for scope in [app, ""] {
+             if let Some((v, _)) = db::get_typed::<Volume>(c, Kind::Volume, scope, &m.volume)? {
+                 if v.is_persistent() {
+-                    return Ok(true);
++                    // COR-210 negative control: the replacement may exist beside the old pod.
++                    return Ok(false);
+                 }
+             }
+         }
