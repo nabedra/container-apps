@@ -80,6 +80,7 @@ CREATE TABLE IF NOT EXISTS cron_recovery (cron TEXT, version INTEGER, cutoff INT
                          PRIMARY KEY (cron, version, cutoff));
 CREATE TABLE IF NOT EXISTS idempotency (key TEXT PRIMARY KEY, token TEXT NOT NULL, request_hash BLOB NOT NULL,
                          response TEXT NOT NULL, created_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS idempotency_by_time ON idempotency (created_at);
 CREATE TABLE IF NOT EXISTS token      (id TEXT PRIMARY KEY, hash BLOB NOT NULL, role TEXT NOT NULL, expires_at INTEGER, uses_left INTEGER,
                          -- (1.1.0, P1) v2 credential columns (change-map 2.2); run: per-run handler key
                          scope TEXT, state TEXT NOT NULL DEFAULT 'active', labels TEXT NOT NULL DEFAULT '{}',
@@ -231,6 +232,7 @@ CREATE TABLE IF NOT EXISTS revision_v2 (kind TEXT, resource_id TEXT, revision IN
 -- targets: [{app, incarnation, generation}]
 CREATE TABLE IF NOT EXISTS deployment (seq INTEGER PRIMARY KEY, kind TEXT NOT NULL, resource_id TEXT NOT NULL,
                          revision INTEGER NOT NULL, targets TEXT NOT NULL, created_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS deployment_by_time ON deployment (created_at);
 -- extend here: P3 (failed only; other rollout states are derived)
 CREATE TABLE IF NOT EXISTS rollout_state (app TEXT, pod TEXT, generation INTEGER, state TEXT NOT NULL,
                          message TEXT, since INTEGER NOT NULL, PRIMARY KEY (app, pod, generation));
