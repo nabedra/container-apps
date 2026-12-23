@@ -21,7 +21,7 @@ Resources:
   # Files. Binaries and results are for the days around a check: evidence that stays goes in the repository.
   Bucket:
     Type: AWS::S3::Bucket
-    DeletionPolicy: Retain
+    DeletionPolicy: RetainExceptOnCreate
     UpdateReplacePolicy: Retain
     Properties:
       PublicAccessBlockConfiguration:
@@ -149,90 +149,91 @@ Resources:
   # Who runs scripts/aws/check. Its access key is made by hand and kept in ~/.aws/credentials.
   Tester:
     Type: AWS::IAM::User
+    Properties: { ManagedPolicyArns: [!Ref TesterPolicy] }
+  TesterPolicy: # a policy written into the user itself may hold 2,048 characters, which is too few
+    Type: AWS::IAM::ManagedPolicy
     Properties:
-      Policies:
-        - PolicyName: tester
-          PolicyDocument:
-            Version: "2012-10-17"
-            Statement:
-              - Sid: StartTaggedMachinesOfTheseSizes
-                Effect: Allow
-                Action: ec2:RunInstances
-                Resource: !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:instance/*"
-                Condition:
-                  StringEquals:
-                    "aws:RequestTag/nca-test": "1"
-                    "ec2:InstanceType":
-                      - m7i.xlarge
-                      - m7a.xlarge
-                      - m6i.xlarge
-                      - m6a.xlarge
-                      - m7i.2xlarge
-              - Effect: Allow
-                Action: ec2:RunInstances
-                Resource: !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:volume/*"
-                Condition:
-                  StringEquals: { "aws:RequestTag/nca-test": "1" }
-                  NumericLessThanEquals: { "ec2:VolumeSize": 100 }
-              - Sid: OnlyInThisNetworkFromUbuntuImages
-                Effect: Allow
-                Action: ec2:RunInstances
-                Resource:
-                  - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:subnet/${SubnetA}"
-                  - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:subnet/${SubnetB}"
-                  - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:subnet/${SubnetC}"
-                  - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:security-group/${Inside}"
-                  - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:network-interface/*"
-                  - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:spot-instances-request/*"
-              - Effect: Allow
-                Action: ec2:RunInstances
-                Resource: !Sub "arn:aws:ec2:${AWS::Region}::image/*"
-                Condition:
-                  StringEquals: { "ec2:Owner": [amazon, "099720109477"] } # the second is Canonical
-              - Effect: Allow
-                Action: ec2:CreateTags
-                Resource:
-                  - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:instance/*"
-                  - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:volume/*"
-                Condition:
-                  StringEquals: { "ec2:CreateAction": RunInstances }
-              - Sid: EndTestMachines
-                Effect: Allow
-                Action: [ec2:TerminateInstances, ec2:GetConsoleOutput, ec2:DeleteVolume]
-                Resource:
-                  - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:instance/*"
-                  - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:volume/*"
-                Condition:
-                  StringEquals: { "aws:ResourceTag/nca-test": "1" }
-              - Effect: Allow
-                Action:
-                  - ec2:DescribeInstances
-                  - ec2:DescribeVolumes
-                  - ec2:DescribeSpotPriceHistory
-                  - servicequotas:GetServiceQuota
-                Resource: "*"
-              - Effect: Allow
-                Action: ssm:GetParameters
-                Resource: !Sub "arn:aws:ssm:${AWS::Region}::parameter/aws/service/canonical/*"
-              - Effect: Allow
-                Action: iam:PassRole
-                Resource: !GetAtt MachineRole.Arn
-                Condition:
-                  StringEquals: { "iam:PassedToService": ec2.amazonaws.com }
-              - Effect: Allow
-                Action: iam:CreateServiceLinkedRole
-                Resource: "*"
-                Condition:
-                  StringEquals: { "iam:AWSServiceName": spot.amazonaws.com }
-              - Effect: Allow
-                Action: [s3:GetObject, s3:PutObject]
-                Resource: !Sub "${Bucket.Arn}/*"
-              - Effect: Allow
-                Action: s3:ListBucket
-                Resource: !GetAtt Bucket.Arn
-              - Effect: Allow
-                Action: cloudformation:DescribeStacks
-                Resource: !Ref AWS::StackId
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: StartTaggedMachinesOfTheseSizes
+            Effect: Allow
+            Action: ec2:RunInstances
+            Resource: !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:instance/*"
+            Condition:
+              StringEquals:
+                "aws:RequestTag/nca-test": "1"
+                "ec2:InstanceType":
+                  - m7i.xlarge
+                  - m7a.xlarge
+                  - m6i.xlarge
+                  - m6a.xlarge
+                  - m7i.2xlarge
+          - Effect: Allow
+            Action: ec2:RunInstances
+            Resource: !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:volume/*"
+            Condition:
+              StringEquals: { "aws:RequestTag/nca-test": "1" }
+              NumericLessThanEquals: { "ec2:VolumeSize": 100 }
+          - Sid: OnlyInThisNetworkFromUbuntuImages
+            Effect: Allow
+            Action: ec2:RunInstances
+            Resource:
+              - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:subnet/${SubnetA}"
+              - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:subnet/${SubnetB}"
+              - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:subnet/${SubnetC}"
+              - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:security-group/${Inside}"
+              - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:network-interface/*"
+              - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:spot-instances-request/*"
+          - Effect: Allow
+            Action: ec2:RunInstances
+            Resource: !Sub "arn:aws:ec2:${AWS::Region}::image/*"
+            Condition:
+              StringEquals: { "ec2:Owner": [amazon, "099720109477"] } # the second is Canonical
+          - Effect: Allow
+            Action: ec2:CreateTags
+            Resource:
+              - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:instance/*"
+              - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:volume/*"
+            Condition:
+              StringEquals: { "ec2:CreateAction": RunInstances }
+          - Sid: EndTestMachines
+            Effect: Allow
+            Action: [ec2:TerminateInstances, ec2:GetConsoleOutput, ec2:DeleteVolume]
+            Resource:
+              - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:instance/*"
+              - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:volume/*"
+            Condition:
+              StringEquals: { "aws:ResourceTag/nca-test": "1" }
+          - Effect: Allow
+            Action:
+              - ec2:DescribeInstances
+              - ec2:DescribeVolumes
+              - ec2:DescribeSpotPriceHistory
+              - servicequotas:GetServiceQuota
+            Resource: "*"
+          - Effect: Allow
+            Action: ssm:GetParameters
+            Resource: !Sub "arn:aws:ssm:${AWS::Region}::parameter/aws/service/canonical/*"
+          - Effect: Allow
+            Action: iam:PassRole
+            Resource: !GetAtt MachineRole.Arn
+            Condition:
+              StringEquals: { "iam:PassedToService": ec2.amazonaws.com }
+          - Effect: Allow
+            Action: iam:CreateServiceLinkedRole
+            Resource: "*"
+            Condition:
+              StringEquals: { "iam:AWSServiceName": spot.amazonaws.com }
+          - Effect: Allow
+            Action: [s3:GetObject, s3:PutObject]
+            Resource: !Sub "${Bucket.Arn}/*"
+          - Effect: Allow
+            Action: s3:ListBucket
+            Resource: !GetAtt Bucket.Arn
+          - Effect: Allow
+            Action: cloudformation:DescribeStacks
+            Resource: !Ref AWS::StackId
 
   # A second pair of eyes on the limit. It sees the tag once `nca-test` is activated as a cost allocation tag.
   Budget:

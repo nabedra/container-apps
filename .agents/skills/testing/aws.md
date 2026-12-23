@@ -52,7 +52,10 @@ in another way, or leave one up to look around.
 
 ## Setup, once for an account
 
-1. Create the stack: [setup.yaml](../../../scripts/aws/setup.yaml) in CloudFormation, us-east-1, named `nca-test`.
-2. Make an access key for the user the stack created, and put it in `~/.aws/credentials` in WSL as `[nca-test]`,
-   with `region = us-east-1` in `~/.aws/config`. It never goes into the repository or GitHub.
-3. `scripts/aws/check list` answers when both are right.
+An administrator of the account does the first two steps; no key of an agent may.
+
+1. Create the stack `nca-test` from [setup.yaml](../../../scripts/aws/setup.yaml) in CloudFormation, us-east-1.
+2. Make an access key for the user the stack created.
+3. In WSL, `aws configure --profile nca-test` asks for the key and puts it in `~/.aws`. It never goes into the
+   repository, GitHub or a chat.
+4. `scripts/aws/check list` answers when all is right.

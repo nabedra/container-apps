@@ -458,6 +458,7 @@ def main() -> int:
     args = parser.parse_args()
     if not os.environ.get("AWS_ACCESS_KEY_ID"):
         os.environ.setdefault("AWS_PROFILE", STACK)
+    os.environ["AWS_REGION"] = os.environ["AWS_DEFAULT_REGION"] = "us-east-1"  # where the stack and the prices are
     os.environ["AWS_PAGER"] = ""
     if "ref" in args:
         args.here = not args.ref
