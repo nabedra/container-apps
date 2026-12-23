@@ -1105,17 +1105,6 @@ impl RaftHandle {
             .max(self.inner.cfg.election_timeout_max * 2)
     }
 
-    /// The leader as this node sees it, waiting until `deadline` for one. `refused` (id and
-    /// term) is skipped, so a leader that just refused or could not be reached is tried again
-    /// only after the leadership changed.
-    async fn wait_leader_until(
-        &self,
-        deadline: tokio::time::Instant,
-        refused: Option<(MachineId, u64)>,
-    ) -> Option<LeaderInfo> {
-        Self::wait_on_leader(&mut self.leader_watch(), deadline, refused).await
-    }
-
     /// Until when a request on this node waits for a leader other than the one that `refused`
     /// it, and whether it is refused `unavailable` ([`LEAVING_NO_LEADER`]) when none shows by
     /// then (`true`).
@@ -1166,6 +1155,9 @@ impl RaftHandle {
                 .is_some_and(|r| r.state == OperationalState::Leaving)
     }
 
+    /// The leader as this node sees it, waiting until `deadline` for one. `refused` (id and
+    /// term) is skipped, so a leader that just refused or could not be reached is tried again
+    /// only after the leadership changed.
     async fn wait_on_leader(
         rx: &mut watch::Receiver<Option<LeaderInfo>>,
         deadline: tokio::time::Instant,
@@ -1397,9 +1389,10 @@ impl RaftHandle {
         // budget. Retrying a read index is always safe.
         let deadline = tokio::time::Instant::now() + self.leader_wait();
         let mut refused: Option<(MachineId, u64)> = None;
+        let mut leaders = self.leader_watch();
         let index = loop {
-            let (until, last) = self.leader_wait_until(&self.leader_watch(), deadline, refused);
-            let leader = match self.wait_leader_until(until, refused).await {
+            let (until, last) = self.leader_wait_until(&leaders, deadline, refused);
+            let leader = match Self::wait_on_leader(&mut leaders, until, refused).await {
                 Some(leader) => leader,
                 None if last => return Err(Error::unavailable(LEAVING_NO_LEADER)),
                 None if refused.is_some() && tokio::time::Instant::now() < deadline => {
@@ -1416,7 +1409,7 @@ impl RaftHandle {
                     to: leader.id.0,
                     body: net::RpcRequest::ReadIndex,
                 };
-                match net::call(
+                let call = net::call(
                     &self.inner.network.pool,
                     leader.addr,
                     &env,
@@ -1436,9 +1429,16 @@ impl RaftHandle {
                     self.cell_drain_active(),
                     self.cell_transitions_active(),
                     self.scoped_roles_active(),
-                )
-                .await
-                {
+                );
+                // The answer of a leader that died never comes: the next one is asked as soon
+                // as it is known.
+                let answer = tokio::select! {
+                    answer = call => answer,
+                    _ = changed_from(&mut leaders, &leader) => {
+                        Err(Error::unavailable("the leader changed"))
+                    }
+                };
+                match answer {
                     Ok(net::RpcResponse::ReadIndex(i)) => Ok(i),
                     Ok(_) => Err(Error::unavailable("bad read index reply")),
                     Err(e) => Err(e),

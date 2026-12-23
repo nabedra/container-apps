@@ -621,7 +621,12 @@ impl TlsListener {
                     continue; // too many handshakes in flight: drop the connection
                 };
                 let _ = sock.set_nodelay(true);
-                bound_silent_peer(&sock);
+                bound_silent_peer(
+                    &sock,
+                    KEEPALIVE_IDLE,
+                    KEEPALIVE_INTERVAL,
+                    SILENT_PEER_TIMEOUT,
+                );
                 let acceptor = acceptor.clone();
                 let tls = tls.clone();
                 let tx = tx.clone();
@@ -673,10 +678,15 @@ const KEEPALIVE_INTERVAL: Duration = Duration::from_secs(5);
 // A vanished client's streams are released within 25 s, 5 s inside the 30 s of FT-205.
 const _: () = assert!(STREAM_KEEPALIVE.as_secs() + SILENT_PEER_TIMEOUT.as_secs() <= 25);
 
-/// Bounds how long an accepted connection outlives a peer that went silent: TCP keepalive
-/// probes on an idle connection, and [`SILENT_PEER_TIMEOUT`] on unacknowledged data (which
+/// Bounds how long a connection outlives a peer that went silent: TCP keepalive probes every
+/// `interval` after `idle` without a segment, and `silent` for unacknowledged data (which
 /// also bounds the probes). Best effort: a socket option that fails leaves the default.
-fn bound_silent_peer(sock: &tokio::net::TcpStream) {
+pub(crate) fn bound_silent_peer(
+    sock: &tokio::net::TcpStream,
+    idle: Duration,
+    interval: Duration,
+    silent: Duration,
+) {
     #[cfg(target_os = "linux")]
     {
         use std::os::fd::AsRawFd;
@@ -696,21 +706,17 @@ fn bound_silent_peer(sock: &tokio::net::TcpStream) {
         };
         let secs = |d: Duration| d.as_secs() as libc::c_int;
         set(libc::SOL_SOCKET, libc::SO_KEEPALIVE, 1);
-        set(libc::IPPROTO_TCP, libc::TCP_KEEPIDLE, secs(KEEPALIVE_IDLE));
-        set(
-            libc::IPPROTO_TCP,
-            libc::TCP_KEEPINTVL,
-            secs(KEEPALIVE_INTERVAL),
-        );
+        set(libc::IPPROTO_TCP, libc::TCP_KEEPIDLE, secs(idle));
+        set(libc::IPPROTO_TCP, libc::TCP_KEEPINTVL, secs(interval));
         set(libc::IPPROTO_TCP, libc::TCP_KEEPCNT, 3);
         set(
             libc::IPPROTO_TCP,
             libc::TCP_USER_TIMEOUT,
-            SILENT_PEER_TIMEOUT.as_millis() as libc::c_int,
+            silent.as_millis() as libc::c_int,
         );
     }
     #[cfg(not(target_os = "linux"))]
-    let _ = sock;
+    let _ = (sock, idle, interval, silent);
 }
 
 impl axum::serve::Listener for TlsListener {

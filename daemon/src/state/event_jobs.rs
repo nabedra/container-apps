@@ -129,6 +129,11 @@ pub(super) fn admit(ctx: &Ctx<'_>, event: Event) -> Result<()> {
     Ok(())
 }
 
+/// Whether `instance` is an attempt of an infrastructure job.
+pub(crate) fn is_responder(instance: &InstanceId) -> bool {
+    instance.app == decl_cron::NO_APP_SCOPE && handlers::is_handler_run(instance)
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Decision {
     Wait,

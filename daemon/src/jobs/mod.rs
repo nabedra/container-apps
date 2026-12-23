@@ -969,6 +969,7 @@ pub fn job_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
         // run's next attempt. It places the attempt `StartHandlerRun` recorded, times it out
         // and ends it; the handler task (`crate::handlers`) starts the one after it.
         let handler_run = r.spec.is_none() && crate::state::handlers::is_handler_run_id(&r.run.0);
+        let responder = r.spec.as_ref().is_some_and(|s| s.infrastructure);
         // The next attempt on a fresh machine, or the run ends. The last attempt on a machine
         // committed unreachable is `unknown`, not failed: its container may still run there,
         // so the run stays busy (`ForbidNeverOverlaps`, `ReplaceStopsBeforeStart`) until the
@@ -1031,10 +1032,27 @@ pub fn job_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
             // another controller after its backoff, with a fresh key. `apply` keeps the
             // orphaned attempt's allocation as a stop intent until that machine confirms the
             // container removed or is removed (`HandlerOrphanFenced`, `state::jobs`).
+            // The attempt of an infrastructure job fails the same way: its key is revoked, and
+            // [`orphan_pass`] lets the next one start.
             (JobRunState::Pending | JobRunState::Running | JobRunState::Unknown, Some(m))
-                if machine_lost && handler_run =>
+                if machine_lost && (handler_run || responder) =>
             {
                 out.push(attempt_cmd(r, r.attempt, JobRunState::Failed, Some(m)));
+            }
+            // Decision 56, for an infrastructure job: a controller that is suspected and never
+            // reported the attempt running has not started it. It fails now and gives its
+            // place up at once, so the next attempt starts on another controller without
+            // waiting for `reschedule_delay`. Should the controller be alive after all, the
+            // attempt's key is revoked and the container goes with the next view.
+            (JobRunState::Pending, Some(m)) if responder && snap.suspected.contains(&m) => {
+                out.push(attempt_cmd(r, r.attempt, JobRunState::Failed, Some(m)));
+                let i = InstanceId::new(r.app.clone(), format!("{}.{}", r.job, r.run.0), r.attempt);
+                out.extend(
+                    snap.allocations
+                        .iter()
+                        .filter(|a| a.instance == i)
+                        .map(removed),
+                );
             }
             // FT-029: an attempt on a machine committed unreachable is `unknown`, keeps its
             // allocation and is not retried; neither its timeout nor a retry ends it. It
@@ -1333,6 +1351,7 @@ impl LeaderTask for JobTask {
         // concurrently instead of one grace period after another.
         let mut releases = stop_pass(&snap, &stopping);
         releases.extend(release_pass(&snap));
+        releases.extend(orphan_pass(&snap));
         releases.extend(drain_pass(&snap, now, &self.draining_since, &stopping));
         let (releases, other): (Vec<_>, Vec<_>) = releases
             .into_iter()
@@ -1368,6 +1387,34 @@ pub fn release_pass(snap: &ClusterSnapshot) -> Vec<Command> {
                 allocated_at: None,
             })
         })
+        .collect()
+}
+
+/// The end of an allocation whose machine is gone, in place of that machine's removal report.
+fn removed(a: &AllocationRecord) -> Command {
+    Command::Release {
+        instance: a.instance.clone(),
+        generation: a.generation,
+        confirmed: true,
+        allocated_at: Some(a.allocated_at),
+    }
+}
+
+/// Ends the stop intents of infrastructure job attempts on machines committed unreachable, as
+/// a stateless pod's allocation ends there. Such an attempt has ended and holds no key, but
+/// while its allocation exists no attempt of its job is placed (`event_jobs::decision`): one
+/// lost controller would hold every later run until it is removed. A controller that comes
+/// back finds the attempt gone from its view and removes the container.
+fn orphan_pass(snap: &ClusterSnapshot) -> Vec<Command> {
+    let lost = |id| snap.machines.iter().any(|m| m.id == id && !m.reachable);
+    snap.allocations
+        .iter()
+        .filter(|a| {
+            a.state == AllocationState::Stopping
+                && crate::state::event_jobs::is_responder(&a.instance)
+                && lost(a.machine)
+        })
+        .map(removed)
         .collect()
 }
 
