@@ -80,3 +80,90 @@ bash $H/run.sh main ~/nca127/rel/nca-125-5b6b96b6
 bash $H/run.sh probe ~/nca127/rel/t-l2/nca-probe
 bash $H/run.sh control ~/nca127/rel/t-l2/nca-control
 ```
+
+## On the commit that ships
+
+Run on 2026-12-23 on the laptop (times are UTC). One run of the check and one of the control. No verdict here; no
+attempt of the record used.
+
+| | |
+|---|---|
+| Product | F, `release/1.2.5` at `982a4fc9`; `git diff --stat` on `daemon sdk scripts aws-handler` to the clone (`c7c3f718`) is empty |
+| Build under test | `~/nca127/rel/nca-125-6b8e39dc`, SHA-256 `93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd`, `nca 1.2.5 (admin API v3)` |
+| Added-route build | `982a4fc9` + `probe.patch`, shipping profile, SHA-256 `b88fe7be7b0005f70df78afa8f77195433000983635c91cd953e1be40473baec` |
+| Control build | `982a4fc9` + `final/control.patch`, shipping profile, SHA-256 `6bad7cd7f2a8ae493af45b32d800732a65bea76f1c62d87906492a8967f58b04` |
+| Fixture | As the first check: 3 controller machines (`nca-l2-*`, `172.31.182.0/24`, platform `198.18.182.0/24`), direct client at `172.31.182.30` |
+| Expectations | `helpers/VLINK-002/final/EXPECTED.md`, committed before the first run (`889f66d9`) |
+| Order | release 12:58 to 13:09, control 13:09 to 13:43, added route 13:44 to 14:17 (see "Harness") |
+
+### Changed from the committed check
+
+- `final/control.patch`: the same edit made again, because `control.patch` no longer applies to F.
+- `final/run.sh`: path, the limit of 8 clusters, and recording of load, disk and CPU throttling. `check.py`,
+  `relay.py` and `probe.patch` are unchanged.
+- The shared fixture's website has gained the switch `transit_ms` (off) since the first check.
+
+### Texts that conflict, and the reading checked
+
+As in `final/EXPECTED.md`: `job_incarnation` is an ID (`READINGS.md`); `Date`, `Connection`, `Keep-Alive` and
+`Transfer-Encoding` are not carried (`docs/api/v3.md`, `READINGS.md`).
+
+### Tester's reading, sentence by sentence
+
+| Sentence of the pass criteria | On F | First check |
+|---|---|---|
+| Cluster, firewall, website, link of scope `admin`, direct client inside | True: link `connected`, scope `admin` | True |
+| (1) One list, direct and through the link | True: 38 compared requests each, no wait ran out | True |
+| Same sequence of statuses and error codes | True: 38 of 38 | True |
+| Same JSON fields and values apart from IDs, names, times, measured quantities | Fields the same in all 38. Values the same in 34; 3 differ in `job_incarnation` (`5` direct, `13` link); **1, list machines, differs in `raft_role`** of two machines (see below) | 35 equal, 3 `job_incarnation` |
+| (2) Every line, once and in order | True: exactly `line 1` to `line 600`. 52 reads, all 200, 17 before the first line; each full window held at least 77 lines already had. Reads 1.958 to 2.041 s apart; slowest answer 13,089 ms (see below). App: mean gap 100.15 ms (0 to 874), 59.988 s. Load 7.93 at the start, 25.38 at the end | 600 of 600; slowest 2,451 ms |
+| (3) `follow` is refused with `400` | True: 400 `invalid`, "follow: a cluster link carries no streams; read a log again with tail, and events from their cursor" (logs, events, run logs, `follow=false`) | True |
+| (3) More than 4 MiB returns the error that says to ask for less | True: direct `tail=100000` 200, 6,610,893 bytes; link 413 `invalid`, "the answer is larger than 4 MiB: ask for less, for example with `tail` or `limit`" | True |
+| (3) The next request works | True: `GET /v3/info` 200; `tail=10` equal to direct; `tail=3400` (3,746,800 bytes) equal to direct | True |
+| (4) The added route is answered through the unchanged website | True: direct 200 after 20.01 s; link 200 `{"probe":true}` after 20,809 ms | 20,559 ms |
+| (5) The other 19 of 20 are answered within 5 s | True: one answer carried all 20; 19 of 19 2xx after 1,335 to 1,573 ms; added route 200 after 21,273 ms. Load 9.61 at the start (waited 30 minutes, never below 8), 9.38 at the end | 1,254 to 1,469 ms |
+| Negative control: one request after the other fails (5) | It fails (5): 0 of 19 within 5 s (all 2xx after 20,218 to 20,418 ms). (4) answered, 20,091 ms. Load 12.25 at the start of (5) after 30 minutes' wait | 0 of 19 |
+
+**`raft_role`.** The direct pass read the machine list at 13:01:26, with `m1` leading. The leader changed to `m3`
+at 13:03:28 to 13:03:35, with nothing done to cause it, and the pass through the link read the list at 13:04:17:
+`m1` `follower`, `m3` `leader`. A role is not an ID, a name, a time or a measured quantity, so read to the letter
+this pair is not equal. The sweep, which reads the same route direct and through the link back to back (13:08),
+found it equal.
+
+**Slow reads in (2).** A second leader change, `m3` to `m2`, ran from about 13:05:00 to 13:05:10. The website got
+no call from the cluster between 13:04:57.7 and 13:05:10.0; the new leader's first call was given the 7 reads queued
+meanwhile. Reads 11 to 16 (answered after 13.1 down to 3.1 s) were among them. All were before the app's first line, so the sentence did
+not depend on them.
+
+Leader changes nobody caused: 2 in the release run (above; 1-minute load 8 to 11 in the 30 s samples around them,
+with other runs compiling), 3 in the control run and 5 in the added-route run, all of the last 8 during the 30-minute waits
+for the load and none during (4) or (5). The cause was not established.
+
+Also observed, beside the criteria: 41 `GET` paths back to back gave the same status and code; bodies differ only
+in `machine_id` of `/v3/info` and `next_page_token` of `/v3/events`, as before; 84 events read by cursor through the
+link equal the direct read. Test pods are capped at 0.05 core: `vtick` was throttled in 224 of 614 periods (13.6 s),
+`vbig` in 23 of 25.
+
+### Harness
+
+- After the release run, `cluster.sh down` stopped on Docker's "cannot remove container ... did not receive an exit
+  event". The added-route run then found `nca-l2-*` objects, started no cluster (`probe.failed-start.run.log.gz`)
+  and removed them. It was run once more, after the control. Nothing of the release run was lost or repeated.
+- `C:` went from 48 GB free at the start of the runs to 30 GB at the end (other runs use the same disk), below the
+  35 GB floor from about 13:54, while the added-route run was waiting for the load. It was left to finish and
+  remove its cluster; it wrote logs only.
+
+### Not covered
+
+As in the first check.
+
+Assets: `assets/VLINK-002/final/`. To run it again, from the clone's root in a script run with `bash -l`:
+
+```bash
+H=docs/testing/1.2.5/daemon/helpers/VLINK-002
+~/nca127/bin/build 982a4fc9 ~/nca127/rel/f-l2/nca-probe $PWD/$H/probe.patch
+~/nca127/bin/build 982a4fc9 ~/nca127/rel/f-l2/nca-control $PWD/$H/final/control.patch
+bash $H/final/run.sh main ~/nca127/rel/nca-125-6b8e39dc
+bash $H/final/run.sh probe ~/nca127/rel/f-l2/nca-probe
+bash $H/final/run.sh control ~/nca127/rel/f-l2/nca-control
+```
