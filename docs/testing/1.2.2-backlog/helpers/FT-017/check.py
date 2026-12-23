@@ -71,8 +71,9 @@ unreadable' or digest-mismatch line" is false (count >= 1). The product passes b
 THIRD RUN (round of 2026-12-23, on c73230df; PR #721 "Start the daemon on a full disk" and "Judge the containers of a
 pass by the view the pass plans from"). Changes against the second attempt, all made before the counted run:
   9. RESTART: the one restart is `systemctl stop nca`, 2 s with the filler taking every freed byte, `systemctl start nca`
-     (was: `systemctl restart nca`, too fast for the filler to take the -shm file the last close deletes). New CHECK: at
-     the start 0 bytes are free and local.db-shm is gone. The 40 s window is counted from the start command.
+     (was: `systemctl restart nca`, too fast for the filler to take what a clean close frees). The 40 s window is counted from the start command. CHECK:
+     at the start 0 bytes are free; whether the stop left local.db-shm is printed (the shake-out showed it stays when
+     the close cannot checkpoint, so it is not a condition).
  10. STATUS: from before the start command a loop inside m4 asks `nca status` about every 20 ms, so that the first answer
      of the new daemon can show the cached view before a voter's answer. The cursor CHECK takes that first answer; its
      expectation is unchanged.
@@ -914,9 +915,10 @@ def judge(c, locals_):
             events=removed_events, creates_in_window=[x for x in creates if x[1].startswith("c-gone/")])
     before_start = ri.get("before_start", [])
     hard = [l for l in L["journal"].splitlines() if "keeping the index of this database in memory" in l]
-    check("RESTART at the start command 0 bytes are free and local.db-shm is gone (the hard case)",
-          len(before_start) >= 2 and before_start[1].strip() == "0" and any("local.db-shm" in l and "No such file" in l for l in before_start),
-          before_start=before_start, kept_in_memory_lines=[l[-200:] for l in hard][:4], stopped_after_s=ri.get("stopped_after_s"), start_at_rel=start_rel)
+    check("RESTART 0 bytes are free on /var/lib/nca when the daemon is started",
+          len(before_start) >= 2 and before_start[1].strip() == "0", before_start=before_start, stopped_after_s=ri.get("stopped_after_s"), start_at_rel=start_rel)
+    observe("RESTART_SHM", local_db_shm_gone_before_start=any("local.db-shm" in l and "No such file" in l for l in before_start),
+            kept_in_memory_lines=[l[-200:] for l in hard][:4])
     check("RESTART containers started while the disk was full were running when the daemon was stopped",
           len(from_unstored) >= 1, count=len(from_unstored), allocs=from_unstored, running_before=len(before_running))
     post_db = ri.get("post_db", {})
