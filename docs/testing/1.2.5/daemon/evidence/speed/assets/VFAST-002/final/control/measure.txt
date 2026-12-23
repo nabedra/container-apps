@@ -1,0 +1,9 @@
+09:04:42 deploy version 1
+09:05:07 load 12.3408203125 waiting
+09:05:37 load 13.01025390625 waiting
+09:06:07 load 12.48779296875 waiting
+09:06:37 load 9.56787109375 waiting
+09:07:10 part 1: deploy version 2
+09:09:37 part 1: {"deployment_ready_s": 141.799, "old_gone_seen_s": 141.799, "ps_at_25s": {"began_s": 25.0, "ended_s": 25.101, "old_running": 10, "running": 13}, "old": {"old": 12, "died": 12, "first_died_s": 12.851, "last_died_s": 141.672, "sigterm_to_die": 12, "sigterm_to_die_max_s": 0.81, "killed": 0, "die_or_kill_events": 24}, "pods": {"polls": 734, "poll_errors": 0, "longest_gap_s": 0.204, "min_ready": 12, "polls_below_12_ready": 0, "max_pods_on_a_machine": 13, "max_pod_rows": 13, "rows_without_machine_messages": []}, "running": {"max_running_containers": 13, "first_at_s": 1.11}} ready 130.641
+09:09:37 stop the load
+09:09:39 requests {"1": {"sent": 7340, "failed": 0, "per_second": 50.0}} all 14575 failed 0
