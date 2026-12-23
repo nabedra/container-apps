@@ -806,7 +806,8 @@ impl<'a> MachineUsage<'a> {
 }
 
 /// The eligible machine with the most free CPU that has room for `cpu`/`mem` under
-/// `placement` (cells, selector, isolation, pod addresses). Shared with the shortage pass.
+/// `placement` (cells, selector, isolation, pod addresses); never one that has less than
+/// nothing available (`ClusterSnapshot::overcommitted`). Shared with the shortage pass.
 pub(crate) fn best_machine(
     snap: &ClusterSnapshot,
     app: &str,
@@ -849,6 +850,9 @@ pub(crate) fn best_machine_with(
             m.eligible()
         }
     }) {
+        if snap.overcommitted.contains_key(&m.id) {
+            continue;
+        }
         if !archs.is_empty()
             && !archs.contains(&crate::scheduler::model::machine_architecture(&m.info))
         {

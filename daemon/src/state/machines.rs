@@ -687,6 +687,63 @@ pub fn resources(
     }
 }
 
+/// The machines of `snap` that have less than nothing available in some dimension, as the API
+/// reports it, each with the slots whose local volume or external disk is on it.
+pub(crate) fn overcommitted(
+    c: &Connection,
+    snap: &super::ClusterSnapshot,
+) -> Result<BTreeMap<MachineId, BTreeSet<InstanceId>>> {
+    // The most each machine can hold: it only picks the machines worth the exact figures.
+    let mut most: BTreeMap<MachineId, Quantity> = BTreeMap::new();
+    for a in &snap.allocations {
+        if !super::handlers::is_handler_run(&a.instance) {
+            let q = most.entry(a.machine).or_default();
+            q.cpu_milli = q.cpu_milli.saturating_add(a.cpu_milli);
+            q.memory_bytes = q.memory_bytes.saturating_add(a.memory_bytes);
+        }
+    }
+    let mut disk = |machine: MachineId, bytes: u64| {
+        let q = most.entry(machine).or_default();
+        q.disk_bytes = q.disk_bytes.saturating_add(bytes);
+    };
+    for (_, machine, bytes, _) in &snap.volume_home_disk {
+        disk(*machine, *bytes);
+    }
+    let mut st = c.prepare_cached(
+        "SELECT a.machine, SUM(e.disk_bytes) FROM allocation_extra e JOIN allocation a
+           ON a.instance = e.instance AND a.generation = e.generation
+         WHERE e.disk_bytes > 0 GROUP BY a.machine",
+    )?;
+    let rows = st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))?;
+    for row in rows {
+        let (machine, bytes) = row?;
+        if let Ok(id) = machine.parse() {
+            disk(id, db::u(bytes));
+        }
+    }
+    let mut out = BTreeMap::new();
+    for m in &snap.machines {
+        let controller = snap.controllers.contains(&m.id);
+        let a = allocatable(&m.info, controller, &snap.handler_reserve);
+        if most.get(&m.id).is_none_or(|q| {
+            q.cpu_milli <= a.cpu_milli
+                && q.memory_bytes <= a.memory_bytes
+                && q.disk_bytes <= a.disk_bytes
+        }) {
+            continue;
+        }
+        let (cpu, memory, disk) =
+            resources_with_pool(c, m, controller, &snap.handler_reserve, Volumes::Running)?
+                .available();
+        if cpu.min(memory).min(disk) < 0 {
+            let mut slots = db::volume_homes_on(c, m.id)?;
+            slots.extend(super::volumes_v2::slots_attached_to(c, m.id)?);
+            out.insert(m.id, slots);
+        }
+    }
+    Ok(out)
+}
+
 /// Whether `id` joined as a controller (`machine_identity.control_plane`).
 pub(crate) fn is_controller(c: &Connection, id: MachineId) -> Result<bool> {
     Ok(c.query_row(
@@ -773,15 +830,30 @@ pub(crate) fn mounted_by(
         .collect())
 }
 
+/// Whose volumes a slot's allocation counts with while a rollout has yet to replace its pod.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Volumes {
+    /// Those of the pod that runs: what the machine holds, and what the API reports.
+    Running,
+    /// Those of the app's declaration, so the replacement's room is held for it before the old
+    /// pod is gone. What `apply` decides by: controllers of two versions apply the same log
+    /// while a cluster updates, so what this gives must not change.
+    Declared,
+}
+
 /// Disk held on `machine` by local persistent volumes beyond what its allocation rows
 /// recorded when they were placed: the volumes of instances that have no allocation there
 /// (stopped or moved slots keep their data where it is), and for slots with an allocation
-/// there what [`beyond_allocation`] finds (growth since placement, COR-315, and the volumes
-/// the pod no longer mounts). Each local persistent volume with data here is so charged
-/// once until its data is deleted (`volumes_v2::cleaned` drops its `volume_home` row). Read
-/// by [`allocated_on`] and by the apply-side fit (`alloc::Reservations::read`), so neither
-/// double-books nor forgets a volume's disk.
-pub(crate) fn homed_volume_disk(c: &Connection, machine: MachineId) -> Result<u64> {
+/// there what [`beyond_running`] or [`beyond_allocation`] finds (growth since placement,
+/// COR-315, and the volumes the pod no longer mounts). Each local persistent volume with data
+/// here is so charged once until its data is deleted (`volumes_v2::cleaned` drops its
+/// `volume_home` row). Read by [`allocated_on`] and by the apply-side fit
+/// (`alloc::Reservations::read`), so neither double-books nor forgets a volume's disk.
+pub(crate) fn homed_volume_disk(
+    c: &Connection,
+    machine: MachineId,
+    volumes: Volumes,
+) -> Result<u64> {
     let mut st = c.prepare_cached(
         "SELECT h.instance, h.scope, h.volume,
                 EXISTS (SELECT 1 FROM allocation a WHERE a.instance = h.instance AND a.machine = ?1)
@@ -802,9 +874,64 @@ pub(crate) fn homed_volume_disk(c: &Connection, machine: MachineId) -> Result<u6
         }
     }
     for (instance, homed) in &placed {
-        total = total.saturating_add(beyond_allocation(c, machine, instance, homed)?);
+        let beyond = match volumes {
+            Volumes::Running => beyond_running(c, machine, instance, homed)?,
+            Volumes::Declared => None,
+        };
+        total = total.saturating_add(match beyond {
+            Some(bytes) => bytes,
+            None => beyond_allocation(c, machine, instance, homed)?,
+        });
     }
     Ok(total)
+}
+
+/// [`beyond_allocation`] for a slot whose pod on `machine` is of an older generation than the
+/// app's: the size of each homed volume now, less the size it was placed with. A volume that
+/// only the new declaration has is on no pod yet and counts nothing. `None`: the pod is of the
+/// current generation, so the declaration names its volumes, or the history no longer holds
+/// the declaration it was placed with.
+fn beyond_running(
+    c: &Connection,
+    machine: MachineId,
+    instance: &str,
+    homed: &[(String, String)],
+) -> Result<Option<u64>> {
+    let Ok(i) = instance.parse::<InstanceId>() else {
+        return Ok(None);
+    };
+    let current = db::get_resource(c, Kind::Pod, &i.app, &i.pod)?.map(|r| r.generation);
+    let mut st = c.prepare_cached(
+        "SELECT a.generation, d.created_at
+         FROM allocation a JOIN pod_detail d USING (instance, generation, allocated_at)
+         WHERE a.instance = ?1 AND a.machine = ?2",
+    )?;
+    let rows: Vec<(i64, Millis)> = st
+        .query_map(params![instance, machine.to_string()], |r| {
+            Ok((r.get(0)?, r.get(1)?))
+        })?
+        .collect::<rusqlite::Result<_>>()?;
+    if rows.iter().all(|(g, _)| Some(db::u(*g)) == current) {
+        return Ok(None);
+    }
+    let mut placed: BTreeMap<String, u64> = BTreeMap::new();
+    for (_, at) in rows {
+        let Some(declared) = super::deploy::declared_at(c, &i.app, at)? else {
+            return Ok(None);
+        };
+        for (name, size) in super::deploy::local_volumes(&declared) {
+            let held = placed.entry(name).or_default();
+            *held = size.max(*held);
+        }
+    }
+    let mut beyond = 0u64;
+    for (scope, volume) in homed {
+        if let Some((v, _)) = db::get_typed::<Volume>(c, Kind::Volume, scope, volume)? {
+            let held = placed.get(volume).copied().unwrap_or(0);
+            beyond = beyond.saturating_add(local_volume_size(&v).0.saturating_sub(held));
+        }
+    }
+    Ok(Some(beyond))
 }
 
 /// What the allocation rows of `instance` on `machine` hold less than the disk it keeps
@@ -871,7 +998,11 @@ fn beyond_allocation(
 /// What is reserved on `machine`: the requests of every allocation row there (stopping
 /// ones keep theirs until deleted) plus the local persistent volumes it stores, at their
 /// declared size now ([`homed_volume_disk`]).
-pub(crate) fn allocated_on(c: &Connection, machine: MachineId) -> Result<Quantity> {
+pub(crate) fn allocated_on(
+    c: &Connection,
+    machine: MachineId,
+    volumes: Volumes,
+) -> Result<Quantity> {
     let (cpu, memory, disk): (i64, i64, i64) = c.query_row(
         "SELECT COALESCE(SUM(a.cpu_milli), 0), COALESCE(SUM(a.memory_bytes), 0),
                 COALESCE(SUM(COALESCE(e.disk_bytes, 0)), 0)
@@ -884,14 +1015,19 @@ pub(crate) fn allocated_on(c: &Connection, machine: MachineId) -> Result<Quantit
     Ok(Quantity {
         cpu_milli: db::u(cpu),
         memory_bytes: db::u(memory),
-        disk_bytes: db::u(disk).saturating_add(homed_volume_disk(c, machine)?),
+        disk_bytes: db::u(disk).saturating_add(homed_volume_disk(c, machine, volumes)?),
         gpu: 0,
     })
 }
 
 /// The resources of `m` from committed state.
-pub(crate) fn machine_resources(c: &Connection, m: &MachineRecord) -> Result<MachineResources> {
-    resources_with_pool(c, m, is_controller(c, m.id)?, &handler_reserve(c)?)
+pub(crate) fn machine_resources(
+    c: &Connection,
+    m: &MachineRecord,
+    volumes: Volumes,
+) -> Result<MachineResources> {
+    let controller = is_controller(c, m.id)?;
+    resources_with_pool(c, m, controller, &handler_reserve(c)?, volumes)
 }
 
 /// A live or stopping responder consumes the controller pool, never ordinary
@@ -901,8 +1037,9 @@ pub(crate) fn resources_with_pool(
     m: &MachineRecord,
     controller: bool,
     pool: &Quantity,
+    volumes: Volumes,
 ) -> Result<MachineResources> {
-    let mut res = resources(&m.info, controller, pool, allocated_on(c, m.id)?);
+    let mut res = resources(&m.info, controller, pool, allocated_on(c, m.id, volumes)?);
     if controller {
         res.responder_allocated = c
             .prepare_cached(
