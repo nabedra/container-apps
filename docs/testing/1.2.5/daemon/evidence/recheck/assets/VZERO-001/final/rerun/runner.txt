@@ -1,0 +1,14 @@
+start 2026-12-23T11:29:11Z  11:29:11 up 12 min,  0 users,  load average: 1.75, 1.24, 0.73
+run https://github.com/nabedra/container-apps/actions/runs/51318199882
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+kernel 7.0.0-1024-azure x86_64, 4 CPUs, 15982 MiB
+docker 29.4.2
+Python 3.14.4
+AppArmor on the host: wg (enforce)
+commit of the checkout 7265f098c7915af65688a76146e6eb429a96be99
+files of daemon sdk scripts aws-handler that differ from 982a4fc91a42772c5fa132d4d274b8cabb553455: 0
+binary under this run: sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd, 38835608 bytes, nca 1.2.5 (admin API v3)
+binary equals the shipping build: yes
+check exit status 0
+left with the prefix nca-vzero: 0
+end 2026-12-23T11:31:16Z  11:31:16 up 14 min,  0 users,  load average: 0.74, 1.03, 0.71
