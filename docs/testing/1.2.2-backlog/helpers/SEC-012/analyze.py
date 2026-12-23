@@ -87,7 +87,7 @@ def main():
         listed = []
     check("no machine.suspected event", "machine.suspected" not in kinds and "machine.suspected" not in listed,
           sampled_types=kinds, final_list_types={t: listed.count(t) for t in sorted(set(listed))})
-    leaders = {r["leader"] for r in st} | {r["leader"] for r in by("cluster_status")}
+    leaders = {r["leader"] for r in st if r["rc"] == 0} | {r["leader"] for r in by("cluster_status")}
     for f in ("cluster-before.json", "cluster-after.json"):
         try:
             leaders.add(json.load(open(os.path.join(a.dir, f)))["leader_id"])
@@ -96,7 +96,8 @@ def main():
     first = by("nca_status")[0]["leader"]
     check("the bomb is on the leader's machine at the start", first == MID and json.load(open(os.path.join(a.dir, "cluster-before.json")))["leader_id"] == MID,
           bomb_machine=MID, leader_at_start=first)
-    check("same leader throughout", len(leaders) == 1, leaders=sorted(leaders), status_samples=len(by("cluster_status")))
+    check("same leader throughout", len(leaders) == 1, leaders=sorted(leaders, key=str), status_samples=len(by("cluster_status")),
+          unanswered=sum(1 for r in by("cluster_status") if r["rc"] != 0))
     loads = [float(r["load"][0]) for r in by("load")]
     print("INFO " + json.dumps({"load_1min_min": min(loads), "load_1min_max": max(loads), "host_containers": sorted({r["host_containers"] for r in by("load")})}))
     try:
@@ -121,7 +122,7 @@ def main():
             k = r["labels"].get("nca.op", "?")
             if k == "job":
                 alloc = r["labels"].get("nca.alloc", "")
-            k = "job:event" if "/je." in alloc else "job:cron" if "/jc." in alloc else "job:manual"
+                k = "job:event" if "/je." in alloc else "job:cron" if "/jc." in alloc else "job:manual"
             kinds.setdefault(k, []).append((r["machine"], r["name"], r["PidsLimit"], r["cgroup_pids_max"]))
         want = {"instance", "job:manual", "job:event", "job:cron", "proxy", "proxy-dns"}
         check("every container nca created, on every machine, shows PidsLimit 4096 and cgroup pids.max 4096",
