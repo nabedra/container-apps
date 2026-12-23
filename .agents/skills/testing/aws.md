@@ -45,6 +45,8 @@ if bash "$here/run.sh" "$NCA_BIN_control" "$RECORD_OUT/control"; then echo "the 
 - When a check has comparisons known not to hold, let it end `failed` and compare the list with the earlier run.
 - Use containers as machines, as on the laptop, unless the record is about AWS, a kernel, a disk or a network.
 - A bound in time that a record gives for "the laptop" holds for the reference machine (owner, 2026-12-23).
+- These machines are faster than the laptop. A check that fails only here may hold a wait that was long enough only
+  there: compare the wait with the product's own interval before you call it a defect.
 - An EBS volume that a check makes is gp3, at most 20 GB, and carries the tag `nca-test=1`. Without the tag AWS
   refuses it. The check deletes it.
 - The firmware names AWS, so NCA in containers asks for its cloud. It gets no answer, as on a host without the service.
