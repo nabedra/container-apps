@@ -67,6 +67,27 @@ bash $S/cluster.sh down
 
 A control build or a patched release is a patch on top of one of the releases, built on the laptop: `bash $S/releases.sh build ~/nca127/rel/<yours>/<name> A your.patch` (A, B or C; `faults` as a patch turns `integration-faults` on). It queues behind the one build lock. `FAST=1` before it leaves out the slow link step; `FINAL.md` says when that is right.
 
+## What to expect
+
+The proving run: https://github.com/nabedra/container-apps/actions/runs/51279321039 (`runner/prove.sh`, a GitHub runner with 4 CPUs, load 0.4 to 1.3, 3 controllers and 2 workers, source at 2,000,000 bytes per second). One run, on a runner, not the laptop.
+
+| | Seen |
+|---|---|
+| Bring-up (`cluster.sh up`) | 52 s |
+| `update.started` to `update.finished` | 106.4 s; one machine every 21 s, of which 19.4 s are its download |
+| Order | m2, m3, m1 (the leader at the start, after the lead went to m2), m4, m5 |
+| Daemon away per machine, from the journal | 0.066 to 0.248 s |
+| Requests to the route, 20 a second | 3800 sent, 0 failed, longest 65 ms |
+| Requests to a pod address, 20 a second | 3795 sent, 0 failed, longest 98 ms |
+| Deploys, one every 5 s over 5 apps | 38 sent, 38 returned (longest 195 ms), 38 ready (median 12.1 s, longest 13.2 s) |
+| Status polls | 191, no error |
+| The 4 `web` pods | Same containers before and after; `cpu_limit` 0.05; throttled in 4 to 7 of about 900 to 1,900 periods |
+| Journals | `WARN` only: openraft heartbeats to a machine while it restarted, and once on m2 `pod interface guard incomplete; retried every pass` (a container that was no longer running) |
+
+`nca update status` on a worker is refused with `forbidden` (the same text as in 1.2.4), so the line in VUPD-001's `run.sh` that records it on `m4` records that refusal.
+
+Not tried: anything of this directory on the laptop; `releases.sh build` and `all`; `up` with `--no-updates`, with one controller or with no worker; `source.sh` `stop`, `resume`, `redirect`; `block-source`.
+
 ## Pointing the earlier checks at it
 
 Copy your record's scripts to `helpers/<ID>/final/`. A copy lies one level deeper, so in every script `../../../../../..` becomes `../../../../../../..`, `$ROOT/.../helpers/shared` becomes `$ROOT/.../helpers/shared/final`, and `$HERE/../shared` becomes `$HERE/../../shared/final`. Then:
