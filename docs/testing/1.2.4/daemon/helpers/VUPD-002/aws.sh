@@ -4,6 +4,8 @@
 # minutes: 100
 # timed: yes
 # judged: no
+# build: a docs/testing/1.2.4/daemon/helpers/shared/final/patches/A.patch
+# build: b docs/testing/1.2.4/daemon/helpers/shared/final/patches/B.patch
 # build: a60 docs/testing/1.2.4/daemon/helpers/shared/final/patches/A.patch docs/testing/1.2.4/daemon/helpers/VUPD-002/interval60.patch
 # build: b60 docs/testing/1.2.4/daemon/helpers/shared/final/patches/B.patch docs/testing/1.2.4/daemon/helpers/VUPD-002/interval60.patch
 # build: c60 docs/testing/1.2.4/daemon/helpers/shared/final/patches/C.patch docs/testing/1.2.4/daemon/helpers/VUPD-002/interval60.patch
@@ -12,6 +14,8 @@ set -euo pipefail
 here=$(dirname "$0")/final
 source "$here/../../shared/final/aws.sh"
 export RES=$RECORD_OUT/results SHIPPED=$NCA_BIN
+# The fixture brings each cluster up with release-A as its source.
+releases
 mine=~/nca127/rel/f-u2
 own_key "$NCA_BIN_a60" $mine/A60
 own_key "$NCA_BIN_b60" $mine/B60
