@@ -1,0 +1,59 @@
+Started nca.service - Nabedra Container Apps daemon.
+2026-12-23T07:29:18.686772Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.2.5"
+2026-12-23T07:29:18.697911Z  INFO nabedra_container_apps: daemon started uninitialised
+2026-12-23T07:29:18.697923Z  INFO nabedra_container_apps::cli: nca daemon started
+2026-12-23T07:29:19.044916Z  INFO openraft::storage::helper: get_initial_state: vote: <T0-N1:->, last_purged_log_id: None, last_applied: None, committed: None, last_log_id: None
+2026-12-23T07:29:19.045031Z  INFO openraft::storage::helper: load membership from log: [0..0)
+2026-12-23T07:29:19.045049Z  INFO openraft::storage::helper: load key log ids from (None,None]
+2026-12-23T07:29:19.057050Z  INFO openraft::engine::engine_impl: startup begin: state: RaftState { vote: Leased { data: Vote { leader_id: LeaderId { term: 0, node_id: 1 }, committed: false }, last_update: Some(TokioInstant(Instant { tv_sec: 734, tv_nsec: 977784099 })), lease: 0ns, lease_enabled: true }, log_ids: LogIdList { purged: None, key_log_ids: [] }, membership_state: MembershipState { committed: StoredMembership { log_id: None, membership: Membership { configs: [], nodes: {} } }, effective: StoredMembership { log_id: None, membership: Membership { configs: [], nodes: {} } } }, snapshot_meta: SnapshotMeta { last_log_id: None, last_membership: StoredMembership { log_id: None, membership: Membership { configs: [], nodes: {} } } }, last_inflight_id: 0, server_state: Learner, io_state: IOState { building_snapshot: false, log_progress: IOProgress { accepted: Some(Vote(UncommittedVote { leader_id: LeaderId { term: 0, node_id: 1 } })), submitted: Some(Vote(UncommittedVote { leader_id: LeaderId { term: 0, node_id: 1 } })), flushed: Some(Vote(UncommittedVote { leader_id: LeaderId { term: 0, node_id: 1 } })), id: "1", name: "LogIO" }, apply_progress: IOProgress { accepted: None, submitted: None, flushed: None, id: "1", name: "Apply" }, snapshot: IOProgress { accepted: None, submitted: None, flushed: None, id: "1", name: "Snapshot" }, cluster_committed: MonotonicIncrease { value: None }, purged: IOProgress { accepted: None, submitted: None, flushed: None, id: "1", name: "Purge" } }, purge_upto: None, progress_id_gen: SharedIdGenerator { next_id: 1 } }, is_leader: false, is_campaigner: false
+2026-12-23T07:29:19.057086Z  INFO openraft::engine::engine_impl: startup done, id=1, target_state: Learner
+2026-12-23T07:29:19.057158Z  INFO openraft::core::raft_core: received RaftMsg::Initialize: openraft::core::raft_core::RaftCore<_, _, _, _>::handle_api_msg, members: Membership { configs: [{1}], nodes: {1: BasicNode { addr: "10.0.136.32:7400" }} }
+2026-12-23T07:29:19.057177Z  INFO openraft::engine::handler::server_state_handler: id=1 becomes leader
+2026-12-23T07:29:19.057185Z  INFO openraft::engine::engine_impl: openraft::engine::engine_impl::Engine<_, _>::do_elect: new candidate: {<T1-N1:->@07:29:19.057182, last_log_id:T0-N1.0 progress:{1: false}}
+2026-12-23T07:29:19.057230Z  INFO openraft::engine::handler::vote_handler: vote is changing from <T0-N1:Q> to <T1-N1:->
+2026-12-23T07:29:19.057235Z  INFO openraft::engine::handler::server_state_handler: id=1 steps down from leader
+2026-12-23T07:29:19.058311Z  INFO openraft::core::raft_core: received Notification::VoteResponse: openraft::core::raft_core::RaftCore<_, _, _, _>::handle_notification_inner, now: 07:29:19.058309, resp: {<T1-N1:->, last_log:None}
+2026-12-23T07:29:19.058352Z  INFO openraft::engine::engine_impl: openraft::engine::engine_impl::Engine<_, _>::handle_vote_resp: resp: {<T1-N1:->, last_log:None}, target: 1, my_vote: <T1-N1:->, my_last_log_id: T0-N1.0
+2026-12-23T07:29:19.058356Z  INFO openraft::proposer::candidate: openraft::proposer::candidate::Candidate<_, _>::grant_by: voting: {<T1-N1:->@07:29:19.057182, last_log_id:T0-N1.0 progress:{1: true}}
+2026-12-23T07:29:19.058360Z  INFO openraft::engine::engine_impl: a quorum granted my vote
+2026-12-23T07:29:19.058362Z  INFO openraft::engine::engine_impl: openraft::engine::engine_impl::Engine<_, _>::establish_leader
+2026-12-23T07:29:19.058368Z  INFO openraft::engine::handler::vote_handler: vote is changing from <T1-N1:-> to <T1-N1:Q>
+2026-12-23T07:29:19.058377Z  INFO openraft::engine::handler::server_state_handler: id=1 becomes leader
+2026-12-23T07:29:19.062565Z  INFO nabedra_container_apps::machine::facts: the firmware names a supported cloud: reading its instance metadata firmware_cloud="aws"
+2026-12-23T07:29:19.065895Z  INFO openraft::raft: sending shutdown signal to RaftCore, sending res: Ok(())
+2026-12-23T07:29:19.065907Z  INFO openraft::core::raft_core: recv from rx_shutdown
+2026-12-23T07:29:19.065911Z  INFO openraft::core::raft_core: RaftCore shutdown complete
+2026-12-23T07:29:19.065945Z  INFO openraft::raft::core_state: RaftCore exited: Ok(Err(Stopped))
+2026-12-23T07:29:19.065944Z  INFO openraft::core::sm::worker: openraft::core::sm::worker::Worker<_, _, _>::worker_loop: rx closed, state machine worker quit
+2026-12-23T07:29:19.065951Z  INFO openraft::core::tick: Timer shutdown signal sent: Ok(())
+2026-12-23T07:29:19.065951Z  INFO openraft::core::step_down_watcher: RaftCore terminated, quit step_down_watcher
+2026-12-23T07:29:19.065956Z  INFO openraft::core::tick: TickLoop received cancel signal, quit
+2026-12-23T07:29:19.065974Z  INFO openraft::core::tick: Raft tick exited: Ok(())
+2026-12-23T07:29:19.068730Z  INFO nabedra_container_apps::cluster: cluster initialised machine=0000000000000001 cluster=dfcb2c63-888c-42b3-9ee8-f06fd2aeeb51
+2026-12-23T07:29:19.070972Z  INFO nca::audit: audit action="cluster.initialised" subject="cluster/dfcb2c63-888c-42b3-9ee8-f06fd2aeeb51" actor="local" outcome="ok" request_id="req_4cff61b8720044349a17e252f47895d9"
+2026-12-23T07:29:19.271944Z  INFO nabedra_container_apps::cli: enrolled; restarting the node
+2026-12-23T07:29:19.274171Z  INFO nabedra_container_apps::machine::facts: the firmware names a supported cloud: reading its instance metadata firmware_cloud="aws"
+2026-12-23T07:29:19.295908Z  INFO openraft::storage::helper: get_initial_state: vote: <T1-N1:Q>, last_purged_log_id: None, last_applied: T1-N1.9, committed: T1-N1.9, last_log_id: T1-N1.9
+2026-12-23T07:29:19.295994Z  INFO openraft::storage::helper: load membership from log: [10..10)
+2026-12-23T07:29:19.296006Z  INFO openraft::storage::helper: load key log ids from (None,T1-N1.9]
+2026-12-23T07:29:19.296171Z  INFO openraft::engine::engine_impl: startup begin: state: RaftState { vote: Leased { data: Vote { leader_id: LeaderId { term: 1, node_id: 1 }, committed: true }, last_update: Some(TokioInstant(Instant { tv_sec: 735, tv_nsec: 228798626 })), lease: 0ns, lease_enabled: true }, log_ids: LogIdList { purged: None, key_log_ids: [LogId { leader_id: LeaderId { term: 0, node_id: 1 }, index: 0 }, LogId { leader_id: LeaderId { term: 1, node_id: 1 }, index: 9 }] }, membership_state: MembershipState { committed: StoredMembership { log_id: Some(LogId { leader_id: LeaderId { term: 0, node_id: 1 }, index: 0 }), membership: Membership { configs: [{1}], nodes: {1: BasicNode { addr: "10.0.136.32:7400" }} } }, effective: StoredMembership { log_id: Some(LogId { leader_id: LeaderId { term: 0, node_id: 1 }, index: 0 }), membership: Membership { configs: [{1}], nodes: {1: BasicNode { addr: "10.0.136.32:7400" }} } } }, snapshot_meta: SnapshotMeta { last_log_id: None, last_membership: StoredMembership { log_id: None, membership: Membership { configs: [], nodes: {} } } }, last_inflight_id: 0, server_state: Learner, io_state: IOState { building_snapshot: false, log_progress: IOProgress { accepted: Some(Log(LogIOId { committed_vote: CommittedVote { leader_id: LeaderId { term: 1, node_id: 1 } }, log_id: None })), submitted: Some(Log(LogIOId { committed_vote: CommittedVote { leader_id: LeaderId { term: 1, node_id: 1 } }, log_id: None })), flushed: Some(Log(LogIOId { committed_vote: CommittedVote { leader_id: LeaderId { term: 1, node_id: 1 } }, log_id: None })), id: "1", name: "LogIO" }, apply_progress: IOProgress { accepted: Some(LogId { leader_id: LeaderId { term: 1, node_id: 1 }, index: 9 }), submitted: Some(LogId { leader_id: LeaderId { term: 1, node_id: 1 }, index: 9 }), flushed: Some(LogId { leader_id: LeaderId { term: 1, node_id: 1 }, index: 9 }), id: "1", name: "Apply" }, snapshot: IOProgress { accepted: None, submitted: None, flushed: None, id: "1", name: "Snapshot" }, cluster_committed: MonotonicIncrease { value: None }, purged: IOProgress { accepted: None, submitted: None, flushed: None, id: "1", name: "Purge" } }, purge_upto: None, progress_id_gen: SharedIdGenerator { next_id: 1 } }, is_leader: true, is_campaigner: true
+2026-12-23T07:29:19.296221Z  INFO openraft::engine::engine_impl: openraft::engine::engine_impl::Engine<_, _>::do_elect: new candidate: {<T2-N1:->@07:29:19.296214, last_log_id:T1-N1.9 progress:{1: false}}
+2026-12-23T07:29:19.296236Z  INFO openraft::engine::handler::vote_handler: vote is changing from <T1-N1:-> to <T2-N1:->
+2026-12-23T07:29:19.296244Z  INFO openraft::engine::engine_impl: startup done, id=1, target_state: Candidate
+2026-12-23T07:29:19.296517Z  INFO openraft::core::raft_core: received Notification::VoteResponse: openraft::core::raft_core::RaftCore<_, _, _, _>::handle_notification_inner, now: 07:29:19.296516, resp: {<T2-N1:->, last_log:None}
+2026-12-23T07:29:19.296528Z  INFO openraft::engine::engine_impl: openraft::engine::engine_impl::Engine<_, _>::handle_vote_resp: resp: {<T2-N1:->, last_log:None}, target: 1, my_vote: <T2-N1:->, my_last_log_id: T1-N1.9
+2026-12-23T07:29:19.296533Z  INFO openraft::proposer::candidate: openraft::proposer::candidate::Candidate<_, _>::grant_by: voting: {<T2-N1:->@07:29:19.296214, last_log_id:T1-N1.9 progress:{1: true}}
+2026-12-23T07:29:19.296537Z  INFO openraft::engine::engine_impl: a quorum granted my vote
+2026-12-23T07:29:19.296540Z  INFO openraft::engine::engine_impl: openraft::engine::engine_impl::Engine<_, _>::establish_leader
+2026-12-23T07:29:19.296549Z  INFO openraft::engine::handler::vote_handler: vote is changing from <T2-N1:-> to <T2-N1:Q>
+2026-12-23T07:29:19.296553Z  INFO openraft::engine::handler::server_state_handler: id=1 becomes leader
+2026-12-23T07:29:19.323320Z  INFO nabedra_container_apps::swim: swim: started listen=0.0.0.0:7400
+2026-12-23T07:29:19.354373Z  INFO nabedra_container_apps::net::dns: pod DNS listening listen=100.64.0.1:53 upstreams=1
+2026-12-23T07:29:19.354407Z  INFO nabedra_container_apps: DNS serving listen=100.64.0.1:53
+2026-12-23T07:29:19.355481Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=2
+2026-12-23T07:29:19.364749Z  INFO nabedra_container_apps: daemon started machine=0000000000000001
+2026-12-23T07:29:19.364774Z  INFO nabedra_container_apps::cli: nca daemon started (enrolled)
+2026-12-23T07:29:19.594840Z  INFO nabedra_container_apps::auth::admin_cert: issued the admin certificate machine=0000000000000001 names=[]
+2026-12-23T07:29:19.861668Z  INFO nabedra_container_apps::machine::wake: wake listener started addr=127.0.0.1:2054
+2026-12-23T07:29:22.549315Z  INFO nabedra_container_apps::proxy: proxy container started name=nca-caddy-dns image=coredns/coredns:1.13.1
+2026-12-23T07:29:24.882405Z  INFO nabedra_container_apps::proxy: proxy container started name=nca-caddy image=caddy:2.11.3
