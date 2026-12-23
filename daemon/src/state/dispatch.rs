@@ -469,6 +469,8 @@ struct Wanted {
 /// What the machine's view was last built for, when, and how long that took.
 #[derive(Default)]
 struct Built {
+    /// The index its sections were read at. Its cursor may be a later one, of its endpoints.
+    sections: LogIndex,
     allocations: LogIndex,
     endpoints: LogIndex,
     at: Option<Instant>,
@@ -543,16 +545,18 @@ impl ViewWake {
         });
     }
 
-    /// The machine's view was built, in `took`.
-    pub(crate) fn built(&self, took: Duration) {
+    /// The machine's view was built, in `took`, from the `sections` of that index.
+    pub(crate) fn built(&self, took: Duration, sections: LogIndex) {
         let mut built = self.built.lock().unwrap_or_else(|e| e.into_inner());
+        built.sections = sections;
         built.at = Some(Instant::now());
         built.took = took;
     }
 
     /// Returns at `ordinary_at`, or before it once the view is wanted for a change after the
-    /// ones the machine holds (its allocations at `cursor`, its endpoints at `base`). Returns
-    /// the index the view's endpoints must be read at (0: any).
+    /// ones the machine holds (its allocations as of the last view built here, or `cursor`
+    /// without one, its endpoints at `base`). Returns the index the view's endpoints must be
+    /// read at (0: any).
     ///
     /// Two expedited views are apart by four times what a build takes, and by 1 ms for each
     /// other machine that waits for the same change: an app that 1,000 machines reach costs the
@@ -575,7 +579,8 @@ impl ViewWake {
                     built.at.map_or(now, |at| at + spacing.min(longest))
                 };
                 let mut at = ordinary_at;
-                if wanted.allocations.index > cursor.max(built.allocations) {
+                let held = built.at.map_or(cursor, |_| built.sections);
+                if wanted.allocations.index > held.max(built.allocations) {
                     at = at.min(after(wanted.allocations, ALLOCATION_SPACING));
                 }
                 if wanted.endpoints.index > base.max(built.endpoints) {
@@ -645,7 +650,7 @@ mod tests {
         let mut next = DispatchChanges::default();
         next.include(&c, 11, &command, &Ok(Outcome::Done));
         watches.notify(next);
-        target_view.built(Duration::from_secs(60));
+        target_view.built(Duration::from_secs(60), 10);
         assert!(target_view.wait(10, 10, deadline).now_or_never().is_none());
         watches.reset_views();
         assert_eq!(target_view.wanted.borrow().allocations.index, 0);

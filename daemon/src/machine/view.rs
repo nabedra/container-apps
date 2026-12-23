@@ -564,17 +564,18 @@ fn reach_hash(reach: &BTreeSet<String>) -> u64 {
     fnv(&bytes)
 }
 
-/// One answer to `poll` for `machine`, or `None` when nothing changed for it, and whether the
-/// endpoint book it was built from was behind the applied state (the refresh was skipped:
-/// another poll's refresh was running, or the last one was less than [`BOOK_REFRESH`] ago).
-/// The book is brought up to `need` first, waiting for a running refresh.
+/// One answer to `poll` for `machine`, or `None` when nothing changed for it, the index its
+/// sections were read at, and whether the endpoint book it was built from was behind the
+/// applied state (the refresh was skipped: another poll's refresh was running, or the last one
+/// was less than [`BOOK_REFRESH`] ago). The book is brought up to `need` first, waiting for a
+/// running refresh.
 fn answer(
     state: &crate::state::StateReader,
     machine: MachineId,
     poll: Poll,
     extra: &BTreeMap<String, serde_json::Value>,
     need: LogIndex,
-) -> Result<(Option<ViewDelta>, bool)> {
+) -> Result<(Option<ViewDelta>, LogIndex, bool)> {
     let voter = voter_of(state);
     let applied = state.applied();
     let (mut sec, reach, mut peer_set) = build_sections(state, machine)?;
@@ -676,7 +677,7 @@ fn answer(
         || d.endpoints.is_some()
         || !d.upsert_endpoints.is_empty()
         || !d.removed_endpoints.is_empty();
-    Ok((changed.then_some(d), behind))
+    Ok((changed.then_some(d), applied, behind))
 }
 
 /// When `machine` was last answered (or its view last built) by the voter whose state
@@ -730,16 +731,16 @@ pub(crate) async fn build_delta_with<T: Send + 'static>(
         // never stalls a runtime worker and its Raft heartbeats.
         let st = state.clone();
         let ex = extra.clone();
-        let (out, behind, took) =
+        let (out, sections, behind, took) =
             crate::api::http::blocking_read(&crate::api::http::PEER_VIEW_READS, move || {
                 let t = std::time::Instant::now();
                 let out = answer(&st, machine, poll, &ex, need);
                 crate::probe::VIEW_BUILD.since(t);
-                out.map(|(delta, behind)| (delta.map(respond), behind, t.elapsed()))
+                out.map(|(delta, at, behind)| (delta.map(respond), at, behind, t.elapsed()))
             })
             .await?;
         if let Some(wake) = &wake {
-            wake.built(took);
+            wake.built(took, sections);
         }
         let next_build = tokio::time::Instant::now() + VIEW_COALESCE;
         lock(last_answer()).insert(coalesce_key, next_build);
