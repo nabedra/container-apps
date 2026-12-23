@@ -610,7 +610,7 @@ pub async fn exec(
         .map_err(|_| Error::unavailable("exec timed out"))?
 }
 
-/// Usage of this machine's instances (`/v1/metrics`, autoscaling input).
+/// Usage of this machine's instances (autoscaling input).
 pub async fn metrics(ctx: &MachineContext) -> Result<Vec<(InstanceId, Usage)>> {
     let mut out = Vec::new();
     for c in ctx.runtime.list().await? {

@@ -30,7 +30,7 @@ pub enum Role {
     Deploy,
     Admin,
     Read,
-    /// May call only `POST /v1/join`.
+    /// May call only `POST /v3/join`.
     Join,
     /// Enrollment authorized to receive control-plane credentials.
     JoinControlPlane,
@@ -111,8 +111,6 @@ pub enum Principal {
     Token { id: TokenId, role: Role },
     /// Unix socket caller (root): admin.
     Local,
-    /// Peer API caller with a cluster certificate.
-    Machine(MachineId),
 }
 
 impl Principal {
@@ -128,20 +126,11 @@ impl Principal {
     }
 }
 
-/// A fresh token: `secret` is shown once (`nca_<id>_<secret>` as the bearer string),
-/// `hash` goes into `PutToken`.
-#[derive(Clone)]
+/// The single-use join token of the first controller, for `PutToken`. Nobody presents its
+/// bearer, so that is not kept.
 pub struct NewToken {
     pub id: TokenId,
-    pub bearer: String,
     pub hash: Vec<u8>,
-}
-
-impl std::fmt::Debug for NewToken {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        // Never print the bearer.
-        f.debug_struct("NewToken").field("id", &self.id).finish()
-    }
 }
 
 pub(crate) fn random_bytes<const N: usize>() -> [u8; N] {
@@ -161,7 +150,7 @@ pub fn generate_token() -> NewToken {
     let secret = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(random_bytes::<32>());
     let bearer = format!("nca_{}_{}", id.0, secret);
     let hash = hash_token(&bearer);
-    NewToken { id, bearer, hash }
+    NewToken { id, hash }
 }
 
 /// SHA-256 of the bearer secret (the whole bearer string, id included).
@@ -627,10 +616,6 @@ impl PeerTls {
             control_ca,
         })
     }
-    /// The machine id in a verified peer certificate.
-    pub fn peer_machine(cert_der: &[u8]) -> Result<MachineId> {
-        Ok(machine_subject(&parse_machine_cert(cert_der)?)?.0)
-    }
 
     /// Machine id, control-plane role and public-key fingerprint of a client certificate
     /// that [`PeerTls::server`] verified. That verifier trusts both CAs, so the control unit
@@ -687,19 +672,6 @@ pub fn pinned_client_config(ca_fingerprint: &str) -> Result<Arc<rustls::ClientCo
         .map_err(tls_err)?
         .dangerous()
         .with_custom_certificate_verifier(verifier)
-        .with_no_client_auth();
-    client.alpn_protocols = vec![b"http/1.1".to_vec()];
-    Ok(Arc::new(client))
-}
-
-/// Client config trusting the cluster CA only, without a client certificate (contexts, CLI).
-pub fn ca_client_config(ca_pem: &str) -> Result<Arc<rustls::ClientConfig>> {
-    let mut roots = rustls::RootCertStore::empty();
-    roots.add(first_cert_der(ca_pem)?).map_err(tls_err)?;
-    let mut client = rustls::ClientConfig::builder_with_provider(provider())
-        .with_safe_default_protocol_versions()
-        .map_err(tls_err)?
-        .with_root_certificates(roots)
         .with_no_client_auth();
     client.alpn_protocols = vec![b"http/1.1".to_vec()];
     Ok(Arc::new(client))
@@ -826,16 +798,19 @@ impl DataKey {
     }
 }
 
-/// 32-byte gossip key; HMAC-SHA256 over SWIM packets.
+/// The key of the wire tests' packet framing (`swim::encode`).
+#[cfg(feature = "integration-faults")]
 #[derive(Clone)]
 pub struct GossipKey(pub [u8; 32]);
 
+#[cfg(feature = "integration-faults")]
 impl std::fmt::Debug for GossipKey {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("GossipKey(..)")
     }
 }
 
+#[cfg(feature = "integration-faults")]
 impl GossipKey {
     pub fn generate() -> GossipKey {
         GossipKey(random_bytes::<32>())

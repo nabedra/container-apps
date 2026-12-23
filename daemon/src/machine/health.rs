@@ -163,14 +163,6 @@ pub async fn probe(
     }
 }
 
-/// Per-instance probe state: consecutive failures against `retries`.
-#[derive(Debug, Default)]
-pub struct ProbeState {
-    pub started: bool,
-    pub ready: bool,
-    pub failures: u32,
-}
-
 /// A check with the pod's first port filled in for HTTP checks that name none. `None` for an
 /// HTTP check of a pod without a port: an app without a port has no network probe.
 fn with_port(check: &HealthCheck, pod: &Pod) -> Option<HealthCheck> {

@@ -1,6 +1,6 @@
 //! Owner: A. Plan: Architecture ("Writes", "Protocol rules"), Contracts (`state.db`).
 //!
-//! `state.db`, the Raft state machine. [`apply`] is the single function that validates and
+//! `state.db`, the Raft state machine. [`StateStore::apply_raft_entries`] alone validates and
 //! applies an [`Entry`] in one SQLite transaction together with `applied.log_idx`. It reads
 //! no clock and re-checks capacity, isolation, ownership, eligibility and generation itself
 //! (rule "Machine state", "Release", "Status reports"), so a stale proposer cannot break an
@@ -78,19 +78,6 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use tokio::sync::watch;
-
-/// Validates and applies one committed entry inside `tx`, writes `applied.log_idx = log_idx`,
-/// and returns the deterministic response. Never reads a clock or the environment: every
-/// time comes from `entry.at`. A rejected command returns `Err` and leaves `tx` with only the
-/// `applied` update. Idempotency: if `entry.idempotency` names a stored key with the same
-/// request hash, returns `Outcome::Replayed`; a different hash is `conflict`; otherwise the
-/// response is stored with the key.
-///
-/// An `Err` with code `unavailable` is a local storage fault, never a rejection: the caller
-/// (`StateStore::apply_raft_entries`) rolls the transaction back and fails the batch.
-pub fn apply(tx: &rusqlite::Transaction<'_>, log_idx: LogIndex, entry: &Entry) -> Response {
-    apply_with_raft_position(tx, log_idx, 0, None, entry)
-}
 
 fn apply_with_raft_position(
     tx: &rusqlite::Transaction<'_>,
@@ -525,6 +512,7 @@ impl StateStore {
 
     /// The expiry announcements the leader would propose at `now`: for each stored certificate,
     /// the smallest threshold of 30, 14, 7, 1 and 0 days it has reached and not announced.
+    #[cfg(feature = "integration-faults")]
     pub fn due_certificate_expiries(&self, now: Millis) -> Result<Vec<Command>> {
         self.reader().due_certificate_expiries(now)
     }

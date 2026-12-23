@@ -1215,15 +1215,11 @@ fn wire_kind(k: VolumeType) -> wire::VolumeType {
 /// Retained volumes: v2 volume rows of `app` (or of every app) that are no longer declared.
 fn retained_rows(
     c: &Connection,
-    app: Option<&str>,
+    app: &str,
     declared: &BTreeSet<(String, String)>,
 ) -> Result<Vec<(String, Volume)>> {
-    let rows = match app {
-        Some(a) => db::list_kind_app(c, Kind::Volume, a)?,
-        None => db::list_kind(c, Kind::Volume)?,
-    };
     let mut out = Vec::new();
-    for row in rows {
+    for row in db::list_kind_app(c, Kind::Volume, app)? {
         let owner = row.app.clone().unwrap_or_default();
         if owner.is_empty() || declared.contains(&(owner.clone(), row.name.clone())) {
             continue;
@@ -1258,16 +1254,11 @@ fn retained_entry(app: &str, v: &Volume) -> wire::VolumeEntry {
     }
 }
 
-/// `GET /v2/volumes`: the declared volumes of every app (or of `app`) as declared, then the
-/// retained volumes no app declares any more.
-pub(crate) fn entries(c: &Connection, app: Option<&str>) -> Result<Vec<wire::VolumeEntry>> {
-    let decls = match app {
-        Some(a) => super::deploy::load_decl(c, a)?.into_iter().collect(),
-        None => super::deploy::list_decls(c, "", &[], u32::MAX)?,
-    };
+/// The volumes of `app` as declared, then its retained volumes it declares no more.
+fn entries(c: &Connection, app: &str) -> Result<Vec<wire::VolumeEntry>> {
     let mut out = Vec::new();
     let mut seen = BTreeSet::new();
-    for d in decls {
+    if let Some(d) = super::deploy::load_decl(c, app)? {
         let spec: wire::App = wire::from_value(&d.declared)?;
         for (path, v) in spec.volumes {
             seen.insert((d.app.clone(), v.name.clone()));
@@ -1285,11 +1276,9 @@ pub(crate) fn entries(c: &Connection, app: Option<&str>) -> Result<Vec<wire::Vol
     Ok(out)
 }
 
-/// `GET /v2/apps/{app}/volumes/{name}`.
+/// The volume `name` of `app`, declared or retained.
 pub(crate) fn entry(c: &Connection, app: &str, name: &str) -> Result<Option<wire::VolumeEntry>> {
-    Ok(entries(c, Some(app))?
-        .into_iter()
-        .find(|e| e.volume.name == name))
+    Ok(entries(c, app)?.into_iter().find(|e| e.volume.name == name))
 }
 
 /// The stable id of a local volume slot (it has no row): `v-` + 16 hex.

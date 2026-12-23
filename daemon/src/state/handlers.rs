@@ -39,7 +39,6 @@ use crate::error::{Error, Result};
 use crate::types::*;
 use crate::v2::wire::Scope;
 use rusqlite::{Connection, OptionalExtension, params};
-use serde_json::Value;
 use std::collections::BTreeSet;
 
 /// Every handler run id starts with this and nothing else creates a run with it

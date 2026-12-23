@@ -8,9 +8,9 @@
 //! `secrets`, or the version of a secret its app references (rule "Secrets"). Each new
 //! generation pins the secret versions current in `apply` (`pinned_secret`).
 
+use super::ResourceRow;
 use super::apply::{Ctx, violates};
 use super::db;
-use super::{ResourceRow, StateReader};
 use crate::error::{Error, Result};
 use crate::types::*;
 use rusqlite::{Connection, params};
@@ -1301,7 +1301,7 @@ fn roll_out_secret(ctx: &Ctx<'_>, name: &str) -> Result<()> {
     Ok(())
 }
 
-/// `PutSecret`. Without `v2` (1.0.0 `/v1`): always a new version. With `v2` (P5):
+/// `PutSecret`. Without `v2` (a 1.0.0 entry): always a new version. With `v2` (P5):
 /// `set` of an identical value (same keyed digest) changes nothing and rolls nothing out;
 /// `rotate` always writes a new version and needs the secret to exist.
 pub(crate) fn put_secret(

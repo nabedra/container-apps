@@ -16,7 +16,6 @@ use crate::state::links::{ID_PREFIX, LinkRow};
 use crate::types::*;
 use crate::v2::wire;
 use axum::http::{Method, StatusCode, Uri};
-use base64::Engine;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 

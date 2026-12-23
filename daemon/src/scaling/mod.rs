@@ -7,7 +7,7 @@
 //!
 //! **Metrics store** ([`Metrics`], memory only, on every voter). CPU and memory usage per
 //! instance arrive with machine status reports (and are shared between voters); custom
-//! samples pushed through `POST /v2/apps/{id}/metrics` are kept by the receiving voter and
+//! samples pushed through `POST /v3/apps/{id}/metrics` are kept by the receiving voter and
 //! handed to every other voter (`/peer/v1/metric`); samples scraped from `metrics_port` are
 //! sent by the machine to every voter. A pushed sample without `pod_id` is the app-wide value
 //! (stored under the internal pod name, `main`); a sample with one belongs to that pod.

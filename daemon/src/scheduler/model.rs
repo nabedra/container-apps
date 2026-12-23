@@ -26,9 +26,6 @@ pub(crate) struct PodModel<'a> {
     /// What one replica reserves: `cpu`/`memory`, and as disk its own request plus the
     /// declared `size` of its local volumes (rule 1, "Fit").
     pub request: Quantity,
-    /// The part of `request.disk_bytes` its local persistent volumes hold: it stays reserved
-    /// on the machine storing them while the replica runs elsewhere or not at all.
-    pub persistent_disk: u64,
     /// Architectures its image supports (rule 2); `None` or empty: any.
     pub platforms: Option<&'a [String]>,
     /// Rule 3 (P7): slot -> the zone of its external disk (`volume_rule`). extend here: P7
@@ -56,23 +53,14 @@ pub(crate) fn machine_architecture(info: &MachineInfo) -> String {
         .unwrap_or_else(|| crate::machine::facts::architecture(&info.architecture))
 }
 
-/// The disk the local volumes mounted by `pod` reserve: (all, persistent only). `volume`
+/// The disk the local volumes mounted by `pod` reserve. `volume`
 /// finds a volume by name in the pod's app, then at the top level.
-pub(crate) fn local_volume_disk<'v>(
-    pod: &Pod,
-    volume: impl Fn(&str) -> Option<&'v Volume>,
-) -> (u64, u64) {
-    let (mut all, mut persistent) = (0u64, 0u64);
-    for m in &pod.mounts {
-        if let Some(v) = volume(&m.volume) {
-            let (size, durable) = crate::state::machines::local_volume_size(v);
-            all = all.saturating_add(size);
-            if durable {
-                persistent = persistent.saturating_add(size);
-            }
-        }
-    }
-    (all, persistent)
+pub(crate) fn local_volume_disk<'v>(pod: &Pod, volume: impl Fn(&str) -> Option<&'v Volume>) -> u64 {
+    pod.mounts
+        .iter()
+        .filter_map(|m| volume(&m.volume))
+        .map(|v| crate::state::machines::local_volume_size(v).0)
+        .fold(0, u64::saturating_add)
 }
 
 pub(crate) struct Model<'a> {
@@ -133,7 +121,7 @@ impl<'a> Model<'a> {
                     .is_some_and(|v| v.is_persistent())
             });
             let stopped = pod.stopped || app.is_some_and(|a| a.stopped);
-            let (volume_disk, persistent_disk) = local_volume_disk(pod, |name| {
+            let volume_disk = local_volume_disk(pod, |name| {
                 volumes
                     .get(&(app_name.as_str(), name))
                     .or_else(|| volumes.get(&("", name)))
@@ -164,7 +152,6 @@ impl<'a> Model<'a> {
                     stateful,
                     replicas: if stopped { 0 } else { pod.replicas },
                     request,
-                    persistent_disk,
                     platforms,
                     volume_zones,
                 },

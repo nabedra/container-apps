@@ -649,8 +649,8 @@ fn is_v3(path: &str) -> bool {
     p == "/v3" || p.starts_with("/v3/") || p.starts_with("/v3:")
 }
 
-/// Refuses a `/v2` request asking for another API version (`410 incompatible_api`) and
-/// names the API version and the cluster on every `/v2` answer.
+/// Refuses a `/v3` request asking for another API version (`410 incompatible_api`) and
+/// names the API version and the cluster on every `/v3` answer.
 pub async fn handshake(
     State(ctx): State<ApiContext>,
     req: Request<Body>,
@@ -819,7 +819,7 @@ struct JoinRequest {
     expected_role: Option<crate::v2::wire::MachineRole>,
 }
 
-/// `POST /v3/join` (replaces `/v1/join`): the 1.0.0 join, refused for another daemon
+/// `POST /v3/join`: the 1.0.0 join, refused for another daemon
 /// version. extend here: P1/P6 (facts, reserve, admin SANs of the joiner)
 async fn join(r: Req) -> ApiResult {
     let (cluster, _) = voter(&r.ctx)?;

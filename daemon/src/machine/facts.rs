@@ -59,7 +59,7 @@ pub struct Cloud {
 }
 
 /// CPU, memory, disk and architecture of this host (no network).
-pub fn measure_local(data_dir: &Path) -> MachineFacts {
+fn measure_local(data_dir: &Path) -> MachineFacts {
     let cgroups = Cgroups::discover();
     let mut cores = online_cores().unwrap_or_else(|| {
         std::thread::available_parallelism()

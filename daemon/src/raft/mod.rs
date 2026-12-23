@@ -27,7 +27,6 @@ use crate::types::*;
 use crate::{Error, ErrorCode, Result};
 use openraft::async_runtime::watch::WatchReceiver;
 use openraft::error::{ClientWriteError, RaftError};
-use openraft::raft::ClientWriteResponse;
 use openraft::{BasicNode, ChangeMembers, ReadPolicy};
 use std::collections::{BTreeMap, BTreeSet};
 use std::net::SocketAddr;
@@ -35,7 +34,7 @@ use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::watch;
 
-pub use sm::{Snapshot, SnapshotBytes};
+pub use sm::Snapshot;
 
 // Same runtime choice as the sibling: named so a simulation runtime can replace it later.
 #[allow(deprecated)]
@@ -66,9 +65,6 @@ pub struct StateMachine {
     /// applied entry or an installed snapshot can change it. Raft RPCs are checked against it
     /// without touching SQLite.
     pub(crate) removed: Removed,
-    /// Test builds only: read by [`RaftHandle::fixture_committed_deploy_entries`].
-    #[cfg(feature = "integration-faults")]
-    pub(crate) fixture_deploy_entries: Arc<std::sync::atomic::AtomicU64>,
 }
 
 pub(crate) type Removed = Arc<std::sync::RwLock<std::collections::HashSet<MachineId>>>;
@@ -124,10 +120,6 @@ struct RaftInner {
     network: net::Network,
     store: crate::state::StateStore,
     leader_tx: watch::Sender<Option<LeaderInfo>>,
-    #[cfg(feature = "integration-faults")]
-    fixture_not_sent: std::sync::OnceLock<watch::Sender<u64>>,
-    #[cfg(feature = "integration-faults")]
-    fixture_deploy_entries: Arc<std::sync::atomic::AtomicU64>,
     /// Set once when the Raft core stopped on its own (a fatal storage or apply error).
     failed_tx: watch::Sender<bool>,
     removed: Removed,
@@ -335,8 +327,6 @@ impl RaftHandle {
             initialize || store.reader().applied() != 0 || log.has_recovery_state().await?;
         let machine = StateMachine::open(store.clone(), log.clone(), cfg.data_dir.clone()).await?;
         let removed = machine.removed.clone();
-        #[cfg(feature = "integration-faults")]
-        let fixture_deploy_entries = machine.fixture_deploy_entries.clone();
         let quorum = Arc::<std::sync::Mutex<QuorumTrack>>::default();
         let network = net::Network {
             me: id.0,
@@ -352,8 +342,6 @@ impl RaftHandle {
             rpc_floor: cfg.election_timeout_max,
             quorum: quorum.clone(),
             lease: cfg.election_timeout_max,
-            #[cfg(feature = "integration-faults")]
-            lose_append_reply: Default::default(),
         };
         let config = openraft::Config {
             cluster_name: "nca".to_string(),
@@ -400,10 +388,6 @@ impl RaftHandle {
             network,
             store,
             leader_tx,
-            #[cfg(feature = "integration-faults")]
-            fixture_not_sent: Default::default(),
-            #[cfg(feature = "integration-faults")]
-            fixture_deploy_entries,
             failed_tx,
             removed,
             membership_lock: tokio::sync::Mutex::new(()),
@@ -891,17 +875,7 @@ impl RaftHandle {
         idempotency: Option<IdempotencyKey>,
         read_your_write: bool,
     ) -> Result<Response> {
-        self.propose_on_watch(self.leader_watch(), command, idempotency, read_your_write)
-            .await
-    }
-
-    async fn propose_on_watch(
-        &self,
-        mut leaders: watch::Receiver<Option<LeaderInfo>>,
-        command: Command,
-        idempotency: Option<IdempotencyKey>,
-        read_your_write: bool,
-    ) -> Result<Response> {
+        let mut leaders = self.leader_watch();
         // A proposal that arrives during an election waits for the new leader, within its
         // own budget, rather than failing at once. A retry happens only when nothing was
         // proposed: the node refused as not the leader (wait for the next one, or ask it
@@ -962,10 +936,6 @@ impl RaftHandle {
                     return Err(Error::unavailable(LEAVING_NO_LEADER));
                 }
                 Err(e) if is_unreachable(&e) && tokio::time::Instant::now() < deadline => {
-                    #[cfg(feature = "integration-faults")]
-                    if let Some(attempts) = self.inner.fixture_not_sent.get() {
-                        attempts.send_modify(|attempts| *attempts += 1);
-                    }
                     let retry = deadline.min(tokio::time::Instant::now() + RETRY_PAUSE);
                     let _ =
                         tokio::time::timeout_at(retry, changed_from(&mut leaders, &leader)).await;
@@ -974,85 +944,6 @@ impl RaftHandle {
                 other => return other,
             }
         }
-    }
-
-    #[cfg(feature = "integration-faults")]
-    #[doc(hidden)]
-    pub async fn fixture_forward_watch(
-        &self,
-        leaders: watch::Receiver<Option<LeaderInfo>>,
-        command: Command,
-        idempotency: Option<IdempotencyKey>,
-    ) -> Result<Response> {
-        self.propose_on_watch(leaders, command, idempotency, true)
-            .await
-    }
-
-    #[cfg(feature = "integration-faults")]
-    #[doc(hidden)]
-    pub async fn fixture_forward_preselected(
-        &self,
-        leader: &LeaderInfo,
-        leaders: &mut watch::Receiver<Option<LeaderInfo>>,
-        command: Command,
-    ) -> Result<Option<ForwardAnswer>> {
-        self.forward(leader, leaders, command, None).await
-    }
-
-    #[cfg(feature = "integration-faults")]
-    #[doc(hidden)]
-    pub fn fixture_forward_not_sent_events(&self) -> watch::Receiver<u64> {
-        self.inner
-            .fixture_not_sent
-            .get_or_init(|| watch::channel(0).0)
-            .subscribe()
-    }
-
-    /// Test builds only (`integration-faults`): how many committed Raft log entries carrying an
-    /// app deploy this node's state machine has applied since this `RaftHandle` started.
-    ///
-    /// Counted: one per committed `Normal` log entry whose command is [`Command::DeployApps`]
-    /// (what `POST /v2/apps:deploy` and `PUT /v2/apps/{id}` propose), or a [`Command::Batch`]
-    /// holding at least one `DeployApps` (still one entry). An entry counts whatever its outcome:
-    /// an `unchanged` deploy or one refused in apply (a stale `If-Match`, say) is still one
-    /// committed entry. A batch deploy that commits as one entry adds exactly 1; a build that
-    /// commits the apps of a batch one by one adds one per app.
-    ///
-    /// Left out: blank entries (a new leader's first entry), membership entries, and every
-    /// other command, including what the leader and the machines commit on their own while a
-    /// deploy runs (housekeeping, token collection, usage, status reports, allocations,
-    /// receipts, events, protocol activations), and `RollbackApp` / `DeployDecl` /
-    /// `RemoveDecl`. Not counted either: entries covered by an installed snapshot and entries
-    /// applied before a restart of this node (the count is in memory and starts at 0).
-    ///
-    /// Read it on the leader: a deploy call answers once the leader has applied its entry, so
-    /// the difference between a read before the call and one after it is the number of deploy
-    /// entries the call committed (a follower may not have applied the entry yet).
-    #[cfg(feature = "integration-faults")]
-    #[doc(hidden)]
-    pub fn fixture_committed_deploy_entries(&self) -> u64 {
-        self.inner
-            .fixture_deploy_entries
-            .load(std::sync::atomic::Ordering::SeqCst)
-    }
-
-    #[cfg(feature = "integration-faults")]
-    #[doc(hidden)]
-    pub fn fixture_forward_pool_counts(&self, addr: SocketAddr) -> (usize, usize) {
-        self.inner.network.pool.fixture_counts(addr)
-    }
-
-    #[cfg(feature = "integration-faults")]
-    #[doc(hidden)]
-    pub fn fixture_on_dial_handoff(
-        &self,
-        addr: SocketAddr,
-        change: impl FnOnce() + Send + 'static,
-    ) {
-        self.inner
-            .network
-            .pool
-            .fixture_on_handoff(addr, Box::new(change));
     }
 
     /// How long a request waits for a leader to be known: an election normally settles
@@ -1299,23 +1190,6 @@ impl RaftHandle {
         if let Ok(mut heard) = self.inner.heard.lock() {
             *heard = Some((from, std::time::Instant::now(), quorum));
         }
-    }
-
-    /// Test-only transport fault after a follower successfully handles an append.
-    #[cfg(feature = "integration-faults")]
-    #[doc(hidden)]
-    pub fn inject_append_reply_loss(
-        &self,
-        lose: impl Fn(&openraft::raft::AppendEntriesRequest<TypeConfig>) -> bool + Send + Sync + 'static,
-    ) {
-        assert!(
-            self.inner
-                .network
-                .lose_append_reply
-                .set(Box::new(lose))
-                .is_ok(),
-            "append reply fault already installed for this Raft instance"
-        );
     }
 
     pub fn leader(&self) -> Option<LeaderInfo> {
@@ -2120,7 +1994,7 @@ impl RaftHandle {
     /// Inbound peer RPC (`POST /peer/v1/raft`), from an authenticated cluster certificate.
     /// The body is one JSON envelope (append, vote, snapshot), as in the sibling.
     pub async fn handle_rpc(&self, from: MachineId, body: bytes::Bytes) -> Result<bytes::Bytes> {
-        use openraft::vote::{RaftLeaderId, RaftVote};
+        use openraft::vote::RaftLeaderId;
         let env: net::Envelope =
             serde_json::from_slice(&body).map_err(|_| Error::invalid("malformed raft envelope"))?;
         drop(body);
@@ -2505,13 +2379,6 @@ fn core_stopped(i: &RaftInner, why: &str) {
     tracing::error!(error = %why, "the raft core stopped; this node stops");
     i.leader_tx.send_replace(None);
     i.failed_tx.send_replace(true);
-}
-
-#[allow(unused)]
-fn _assert_send(h: &RaftHandle) {
-    fn is_send<T: Send>(_: T) {}
-    is_send(h.propose(Command::ExpireIdempotency, None));
-    let _: Option<ClientWriteResponse<TypeConfig>> = None;
 }
 
 #[cfg(test)]

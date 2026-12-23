@@ -3,7 +3,7 @@
 //!
 //! [`Socket`] speaks any netlink protocol ([`Message`] builds a request, [`attributes`] reads
 //! an answer). The rest is route netlink: links, addresses, routes and neighbours of the
-//! namespace the socket was opened in ([`Socket::route_in`] opens one in a pod's).
+//! namespace the socket was opened in.
 //!
 //! Every call here blocks for as long as the kernel works on it: run it with [`blocking`].
 
@@ -13,7 +13,6 @@ use std::ffi::c_int;
 use std::io;
 use std::net::Ipv4Addr;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
-use std::path::{Path, PathBuf};
 
 /// Upper bound on the wait for one answer.
 const ANSWER_TIMEOUT_SECS: i64 = 15;
@@ -22,10 +21,9 @@ const DUMP_ATTEMPTS: usize = 10;
 /// Larger than any message the kernel puts in one answer.
 const RECEIVE_BUFFER: usize = 64 * 1024;
 const NLMSG_HEADER: usize = 16;
-/// Missing in `libc`: the text of an extended acknowledgement, the peer of a new veth, and
-/// how the kernel numbers the network namespaces a namespace knows.
+/// Missing in `libc`: the text of an extended acknowledgement, and how the kernel numbers the
+/// network namespaces a namespace knows.
 const NLMSGERR_ATTR_MSG: u16 = 1;
-const VETH_INFO_PEER: u16 = 1;
 const NETNSA_NSID: u16 = 1;
 const NETNSA_FD: u16 = 3;
 
@@ -162,25 +160,6 @@ impl Socket {
     /// A route netlink socket in this process's network namespace.
     pub fn route() -> Result<Self> {
         Self::open(libc::NETLINK_ROUTE)
-    }
-
-    /// A route netlink socket in the network namespace at `netns` (`/proc/PID/ns/net`, or a
-    /// container's sandbox file). Only the thread that opens it enters the namespace, and it
-    /// ends here: no thread that runs anything else is ever in a pod's namespace.
-    pub fn route_in(netns: &Path) -> Result<Self> {
-        let file = std::fs::File::open(netns)
-            .map_err(|e| Error::unavailable(format!("open {}: {e}", netns.display())))?;
-        std::thread::Builder::new()
-            .name("nca-netns".into())
-            .spawn(move || {
-                // SAFETY: plain system call on an open descriptor; changes this thread only.
-                if unsafe { libc::setns(file.as_raw_fd(), libc::CLONE_NEWNET) } != 0 {
-                    return Err(Refused::last("enter the pod's network namespace").into());
-                }
-                Self::route()
-            })?
-            .join()
-            .map_err(|_| Error::internal("the network namespace thread panicked"))?
     }
 
     /// Sends one request and returns the payloads of its answer. `what` names the operation
@@ -434,14 +413,6 @@ impl Socket {
         self.delete(&format!("delete link {name}"), libc::RTM_DELLINK, &named)
     }
 
-    /// Brings the link up with `mtu`.
-    pub fn set_link_up(&mut self, index: u32, mtu: u32) -> Result<()> {
-        let link =
-            Message::new(&link_header(index, UP, UP)).attr(libc::IFLA_MTU, &mtu.to_ne_bytes());
-        self.call("set link up", libc::RTM_NEWLINK, 0, &link)?;
-        Ok(())
-    }
-
     /// Makes a bridge that is up, with a MAC address of its own: without one it takes a port's,
     /// and the pods' neighbour entries for it go stale when that port ends.
     pub fn create_bridge(&mut self, name: &str, mac: [u8; 6], mtu: u32) -> Result<()> {
@@ -515,19 +486,6 @@ impl Socket {
         Ok(())
     }
 
-    pub fn add_default_route(&mut self, link: u32, gateway: Ipv4Addr) -> Result<()> {
-        let header = route_header(
-            0,
-            libc::RTPROT_BOOT,
-            libc::RT_SCOPE_UNIVERSE,
-            libc::RTN_UNICAST,
-        );
-        let route = Message::new(&header)
-            .attr(libc::RTA_GATEWAY, &gateway.octets())
-            .attr(libc::RTA_OIF, &link.to_ne_bytes());
-        self.create("add the default route", libc::RTM_NEWROUTE, &route)
-    }
-
     /// Deletes the route to `to` through `link`; whether there was one.
     pub fn delete_route(&mut self, to: Ipv4Net, link: u32) -> Result<bool> {
         let route = Message::new(&route_header(to.prefix_len(), 0, libc::RT_SCOPE_NOWHERE, 0))
@@ -567,78 +525,4 @@ impl Socket {
             Err(refused) => Err(refused.into()),
         }
     }
-}
-
-/// A pod's cable: what [`plug_pod`] makes.
-#[derive(Clone, Debug)]
-pub struct PodCable {
-    /// The pod's network namespace: `/proc/PID/ns/net`, or Docker's `SandboxKey`.
-    pub netns: PathBuf,
-    /// The bridge the host end becomes a port of.
-    pub bridge: String,
-    /// The name of the host end: unique on the machine, at most 15 bytes.
-    pub host_device: String,
-    /// The name of the pod's end, `eth0`.
-    pub pod_device: String,
-    pub mac: [u8; 6],
-    /// The pod's address with the prefix of its network.
-    pub address: Ipv4Net,
-    pub gateway: Ipv4Addr,
-    pub mtu: u32,
-}
-
-/// Connects a running network namespace to the bridge: a veth pair with one end in the pod
-/// (name, MAC, address, default route) and the other a port of the bridge, both up. Returns
-/// the index of the host end. On an error nothing is left behind. The caller stays
-/// responsible for the pod's guard (`HostNet::guard_pods`).
-pub async fn plug_pod(cable: PodCable) -> Result<u32> {
-    super::valid_ifname(&cable.host_device)?;
-    super::valid_ifname(&cable.pod_device)?;
-    blocking(move || plug(&cable)).await
-}
-
-fn plug(cable: &PodCable) -> Result<u32> {
-    let netns = std::fs::File::open(&cable.netns)
-        .map_err(|e| Error::unavailable(format!("open {}: {e}", cable.netns.display())))?;
-    let mut host = Socket::route()?;
-    let mut pod = Socket::route_in(&cable.netns)?;
-    let bridge = host
-        .link(&cable.bridge)?
-        .ok_or_else(|| Error::unavailable(format!("no bridge {}", cable.bridge)))?;
-    let mtu = cable.mtu.to_ne_bytes();
-    // The pod's end is born in the pod with its final name: it never shows on the host. The
-    // kernel cannot bring it up in the same message.
-    let pod_end = Message::new(&link_header(0, 0, 0))
-        .string(libc::IFLA_IFNAME, &cable.pod_device)
-        .attr(libc::IFLA_ADDRESS, &cable.mac)
-        .attr(libc::IFLA_MTU, &mtu)
-        .attr(libc::IFLA_NET_NS_FD, &netns.as_raw_fd().to_ne_bytes());
-    let info = Message::new(&[]).string(libc::IFLA_INFO_KIND, "veth").nest(
-        libc::IFLA_INFO_DATA,
-        Message::new(&[]).nest(VETH_INFO_PEER, pod_end),
-    );
-    let host_end = Message::new(&link_header(0, UP, UP))
-        .string(libc::IFLA_IFNAME, &cable.host_device)
-        .attr(libc::IFLA_MTU, &mtu)
-        .attr(libc::IFLA_MASTER, &bridge.index.to_ne_bytes())
-        .nest(libc::IFLA_LINKINFO, info);
-    host.create("plug a pod", libc::RTM_NEWLINK, &host_end)?;
-    let address = |pod: &mut Socket| -> Result<()> {
-        let end = pod
-            .link(&cable.pod_device)?
-            .ok_or_else(|| Error::unavailable("the pod's end of its veth is gone"))?;
-        pod.add_address(end.index, cable.address)?;
-        pod.set_link_up(end.index, cable.mtu)?;
-        pod.add_default_route(end.index, cable.gateway)
-    };
-    let made = address(&mut pod).and_then(|()| {
-        host.link(&cable.host_device)?
-            .map(|end| end.index)
-            .ok_or_else(|| Error::unavailable("the host end of the pod's veth is gone"))
-    });
-    if made.is_err() {
-        // Takes the other end with it.
-        let _ = host.delete_link(&cable.host_device);
-    }
-    made
 }

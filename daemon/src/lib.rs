@@ -14,9 +14,6 @@
 //!   [`Proxy`].
 //! - [`api`] serves the admin and peer APIs; [`cli`] is its client.
 
-// Scaffold: most items are declared before they are used. Remove once modules are filled.
-#![allow(dead_code, unused)]
-
 pub mod api;
 pub mod auth;
 pub mod certificates;
@@ -905,7 +902,7 @@ impl Node {
             raft: Some(raft.clone()),
             state: Some(reader.clone()),
             swim: swim.clone(),
-            events: events.clone(),
+            events,
             view: view.clone(),
             signer,
             authorization_issuer: Arc::new(Default::default()),
@@ -1043,7 +1040,6 @@ impl Node {
                 raft.clone(),
                 reader.clone(),
                 swim.clone(),
-                events,
                 local.clone(),
                 contact.clone(),
                 metrics.clone(),

@@ -37,7 +37,6 @@ pub struct LeaderContext {
     pub raft: crate::raft::RaftHandle,
     pub state: crate::state::StateReader,
     pub swim: crate::swim::SwimHandle,
-    pub events: crate::events::EventLog,
     /// The leader's own `local.db` (webhook delivery records).
     pub local: crate::local::LocalHandle,
     /// Last contact per machine, fed by SWIM and peer calls (status, view polls).
@@ -161,7 +160,7 @@ pub trait LeaderTask: Send {
         self.tick(ctx).await
     }
     /// Called once when a term starts, before the first tick. Reset in-memory timers here.
-    async fn start_term(&mut self, ctx: &LeaderContext) -> Result<()> {
+    async fn start_term(&mut self, _ctx: &LeaderContext) -> Result<()> {
         Ok(())
     }
     /// One pass. An error is logged and the task ticks again next period.
@@ -179,7 +178,7 @@ fn c1_leader_tasks() -> Vec<Box<dyn LeaderTask>> {
 
 /// Every leader task. Owners add theirs inside their region. Called once per term, so every
 /// task starts with empty memory.
-pub fn leader_tasks(cfg: &crate::NodeConfig) -> Vec<Box<dyn LeaderTask>> {
+pub fn leader_tasks() -> Vec<Box<dyn LeaderTask>> {
     let mut tasks: Vec<Box<dyn LeaderTask>> = Vec::new();
     tasks.extend(c1_leader_tasks());
     // A: extend here (voter management: crate::cluster::VoterTask)
@@ -198,14 +197,12 @@ pub fn leader_tasks(cfg: &crate::NodeConfig) -> Vec<Box<dyn LeaderTask>> {
     tasks.push(Box::new(crate::state::activation::ExpiryTask));
     tasks.push(Box::new(crate::state::suspicion::ActivationTask));
     tasks.push(Box::new(crate::state::suspicion::ObservationTask::default()));
-    tasks.push(Box::new(crate::state::cell_events::ActivationTask));
     tasks.push(Box::new(crate::state::worker_receipts::ActivationTask));
     tasks.push(Box::new(crate::state::route_receipts::ActivationTask));
     tasks.push(Box::new(crate::state::volume_receipts::ActivationTask));
     tasks.push(Box::new(crate::state::idle_episodes::ActivationTask));
     tasks.push(Box::new(crate::state::job_mounts::ActivationTask));
     tasks.push(Box::new(crate::state::restart_receipts::ActivationTask));
-    tasks.push(Box::new(crate::state::cells::ActivationTask));
     // 1.1.0: each task lives in its owning package's file (stubs until it lands).
     // extend here: P1
     tasks.push(Box::new(crate::state::tokens::TokenGcTask));
@@ -268,7 +265,6 @@ pub async fn run(
     raft: crate::raft::RaftHandle,
     state: crate::state::StateReader,
     swim: crate::swim::SwimHandle,
-    events: crate::events::EventLog,
     local: crate::local::LocalHandle,
     contact: Arc<ContactTracker>,
     metrics: Arc<std::sync::Mutex<crate::scaling::Metrics>>,
@@ -300,7 +296,6 @@ pub async fn run(
                     raft: raft.clone(),
                     state: state.clone(),
                     swim: swim.clone(),
-                    events: events.clone(),
                     local: local.clone(),
                     contact: contact.clone(),
                     metrics: metrics.clone(),
@@ -328,7 +323,7 @@ pub async fn run(
 /// pass never delays another task. Aborting this future drops the set, which aborts them all.
 async fn run_term(ctx: LeaderContext) {
     let mut set = tokio::task::JoinSet::new();
-    for task in leader_tasks(&ctx.cfg) {
+    for task in leader_tasks() {
         set.spawn(run_task(ctx.clone(), task));
     }
     while let Some(res) = set.join_next().await {

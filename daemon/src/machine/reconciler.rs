@@ -445,16 +445,6 @@ fn check_path(p: &str) -> crate::Result<()> {
     Ok(())
 }
 
-fn open_secret(view: &View, name: &str, key: &crate::auth::DataKey) -> crate::Result<String> {
-    let sealed = view
-        .secrets
-        .iter()
-        .find(|s| s.name == name)
-        .ok_or_else(|| Error::unavailable(format!("secret {name} is not in the view")))?;
-    let plain = key.open(&sealed.ciphertext)?;
-    String::from_utf8(plain).map_err(|_| Error::invalid(format!("secret {name} is not UTF-8")))
-}
-
 /// Docker's longest container name ([`crate::docker::valid_name`]).
 const CONTAINER_NAME_MAX: usize = 128;
 /// A container's host name: Linux takes at most 64 bytes; keep it to one DNS label's 63.
@@ -477,30 +467,6 @@ fn fit_name(name: &str, max: usize) -> String {
     }
     let start = name[..keep].trim_end_matches(['-', '.', '_']);
     format!("{start}-{hash}")
-}
-
-/// The container spec for an allocation (labels, address, env with opened secrets, binds).
-pub fn container_spec(
-    view: &View,
-    alloc: &ViewAllocation,
-    data_key: &crate::auth::DataKey,
-    cfg: &crate::NodeConfig,
-) -> crate::Result<ContainerSpec> {
-    let mut secrets = crate::state::secrets::WorkerSecrets::default();
-    for (variable, name) in &alloc.app_secrets {
-        secrets
-            .environment
-            .insert(variable.clone(), open_secret(view, name, data_key)?);
-    }
-    for value in alloc.pod.files.values() {
-        if let crate::v2::wire::EnvValue::Secret(binding) = value {
-            let name = &binding.secret;
-            secrets
-                .files
-                .insert(name.clone(), open_secret(view, name, data_key)?);
-        }
-    }
-    container_spec_with(view, alloc, &secrets, cfg, |_| {})
 }
 
 fn container_spec_with(
