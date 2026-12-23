@@ -1,0 +1,67 @@
+runtime record: 243 container starts, 203 answered ready, 232 died
+ok     driver errors: 0
+       leader-election retries: 0; cluster: start: leader id ..01 load 1.36, after b: leader id ..01 load 0.59, after c, d, f: leader id ..01 load 1.28, after e: leader id ..01 load 0.54, end: leader id ..01 load 0.13
+       (b) b-held: before v3, waiter waiting True, containers [(1, 'running'), (2, 'running')] (generation, state)
+ok     (b) b-held the v2 waiter raises superseded: DeploymentError superseded
+ok     (b) b-held within 2 s of the v3 commit: raised 0.959 s after the v3 send, 0.954 s after its answer (0.005 s), load 1.37
+ok     (b) b-held v2 never reads ready, superseded from the commit on: rolling_outx81 supersededx90; first superseded poll answered 0.038 s after the v3 send
+       (b) b-held v3: pendingx1 rolling_outx89
+       (b) b-5s: before v3, waiter waiting True, containers [(1, 'running'), (2, 'running')] (generation, state)
+ok     (b) b-5s the v2 waiter raises superseded: DeploymentError superseded
+ok     (b) b-5s within 2 s of the v3 commit: raised 0.967 s after the v3 send, 0.961 s after its answer (0.006 s), load 0.98
+ok     (b) b-5s v2 never reads ready, superseded from the commit on: rolling_outx81 supersededx176; first superseded poll answered 0.042 s after the v3 send
+ok     (b) b-5s v3 converges: first ready poll 12.443 s after the send; its container answered ready 2.249 s after it
+ok     (b) b-5s v2 still superseded after v3 is ready: wait_ready: DeploymentError superseded; 51 polls after v3 read ready, all superseded True
+       (b) b-5s v3 waiter: returned ready
+       (b) b-first: before v3, waiter waiting True, containers [(1, 'running')] (generation, state)
+ok     (b) b-first the v2 waiter raises superseded: DeploymentError superseded
+ok     (b) b-first within 2 s of the v3 commit: raised 0.948 s after the v3 send, 0.944 s after its answer (0.005 s), load 0.64
+ok     (b) b-first v2 never reads ready, superseded from the commit on: rolling_outx81 supersededx74; first superseded poll answered 0.031 s after the v3 send
+ok     (b) b-first v3 converges: first ready poll 2.232 s after the send; its container answered ready 2.169 s after it
+ok     (b) b-first v2 still superseded after v3 is ready: wait_ready: DeploymentError superseded; 51 polls after v3 read ready, all superseded True
+       (b) b-first v3 waiter: returned ready
+ok     (a) status never ready: 0 ready polls of 6652, over 665.1 s from the v2 send; 6652 polls, gap median 100 ms p99 100 ms max 0.10 s, window median 1 ms max 47 ms
+ok     (a) wait_ready raises failed: DeploymentError failed at 602.0 s; first failed poll at 601.7 s; message: deployment: deployment d-15 failed: pod a:0:162 did not become healthy within 10 minutes: container running: readiness check failing
+       (a) states: rolling_outx6017 failedx635; messages: ['pod a:0:162: container running: waiting for the readiness check', 'pod a:0:162: container running: readiness check failing', 'pod a:0:162 did not become healthy within 10 minutes: container running: readiness check failing']
+       (a) containers at the end: Counter({(1, 'running'): 3, (2, 'running'): 1}) (generation, state)
+       (a) apps.status at the end: [('failed', 3, 4)]
+       beside: unchanged redeploy action unchanged, generations [2] (v2: [2]), states rolling_outx542 failedx64
+       beside: 30 s waiter: DeploymentError timeout after 30.0 s
+ok     (c) c-ready deployment.status() reads stopped: readyx81 stoppedx66; 66 polls after the stop's answer
+ok     (c) c-ready apps.status().state is stopped: (when, state, running pods) [('just stopped', 'stopped', 0), ('no pods', 'stopped', 0)]
+ok     (c) c-ready wait_ready raises stopped with no pods: DeploymentError stopped after 0.004 s; containers [], pods []
+ok     (c) c-rolling deployment.status() reads stopped: rolling_outx81 stoppedx66; 66 polls after the stop's answer
+ok     (c) c-rolling apps.status().state is stopped: (when, state, running pods) [('just stopped', 'stopped', 0), ('no pods', 'stopped', 0)]
+ok     (c) c-rolling wait_ready raises stopped with no pods: DeploymentError stopped after 0.004 s; containers [], pods []
+ok     (c) c-rolling the waiter raises stopped: DeploymentError stopped 0.971 s after the stop was sent; before it: waiting True, 2 containers running
+ok     (d) the batch is not ready: 0 ready polls of 431: pendingx1 rolling_outx121 failedx309; failed at 12.3 s; wait_ready DeploymentError failed at 13.1 s: deployment: deployment d-12 failed: d-b: pod d-b:0:121 is crash-looping: container exited with code 1 (4 exits)
+ok     (d) app C is unaffected: pendingx1 rolling_outx7 readyx423; wait_ready returned ready at 1.1 s; 308 polls after the batch failed; apps.status at the end [('d-a', 'ready', 2), ('d-b', 'failed', 0), ('d-c', 'ready', 2)]
+       seed  1: ops deploy,stop,kill,deploy,kill,start,deploy; 4 receipts, 2454 polls (86 ready, 1545 superseded, 686 stopped, 0 failed), kills 0 done 2 skipped, last ready, violations 0
+       seed  2: ops deploy,stop,deploy,kill,start,kill,deploy; 4 receipts, 2591 polls (172 ready, 1618 superseded, 538 stopped, 0 failed), kills 1 done 1 skipped, last ready, violations 0
+       seed  3: ops deploy,deploy,stop,start,kill,kill,deploy; 4 receipts, 2347 polls (45 ready, 1559 superseded, 370 stopped, 0 failed), kills 2 done 0 skipped, last ready, violations 0
+       seed  4: ops stop,kill,kill,deploy,start,deploy,deploy; 4 receipts, 2033 polls (72 ready, 959 superseded, 771 stopped, 0 failed), kills 0 done 2 skipped, last ready, violations 0
+       seed  5: ops deploy,deploy,stop,kill,deploy,kill,start; 4 receipts, 2574 polls (212 ready, 1639 superseded, 511 stopped, 0 failed), kills 0 done 2 skipped, last stopped, violations 0
+       seed  6: ops deploy,kill,deploy,stop,start,deploy,kill; 4 receipts, 2861 polls (241 ready, 1868 superseded, 227 stopped, 0 failed), kills 2 done 0 skipped, last ready, violations 0
+       seed  7: ops kill,deploy,kill,stop,start,deploy,deploy; 4 receipts, 1623 polls (118 ready, 970 superseded, 140 stopped, 0 failed), kills 2 done 0 skipped, last ready, violations 0
+       seed  8: ops kill,kill,deploy,stop,deploy,deploy,start; 4 receipts, 1313 polls (204 ready, 755 superseded, 246 stopped, 0 failed), kills 2 done 0 skipped, last stopped, violations 1
+       seed  9: ops kill,deploy,deploy,deploy,kill,stop,start; 4 receipts, 1465 polls (156 ready, 873 superseded, 59 stopped, 0 failed), kills 2 done 0 skipped, last stopped, violations 0
+       seed 10: ops deploy,kill,deploy,stop,start,deploy,kill; 4 receipts, 1849 polls (174 ready, 1162 superseded, 187 stopped, 0 failed), kills 2 done 0 skipped, last ready, violations 0
+       seed 11: ops deploy,deploy,deploy,kill,kill,stop,start; 4 receipts, 2385 polls (143 ready, 1648 superseded, 204 stopped, 0 failed), kills 2 done 0 skipped, last stopped, violations 0
+       seed 12: ops kill,deploy,deploy,kill,deploy,stop,start; 4 receipts, 1789 polls (319 ready, 1099 superseded, 193 stopped, 0 failed), kills 2 done 0 skipped, last stopped, violations 0
+       seed 13: ops stop,deploy,kill,deploy,kill,deploy,start; 4 receipts, 2188 polls (129 ready, 1391 superseded, 664 stopped, 0 failed), kills 0 done 2 skipped, last stopped, violations 0
+       seed 14: ops kill,deploy,stop,deploy,kill,start,deploy; 4 receipts, 1975 polls (176 ready, 1187 superseded, 385 stopped, 0 failed), kills 1 done 1 skipped, last ready, violations 0
+       seed 15: ops kill,deploy,stop,start,kill,deploy,deploy; 4 receipts, 2259 polls (283 ready, 1280 superseded, 378 stopped, 0 failed), kills 2 done 0 skipped, last ready, violations 0
+       seed 16: ops deploy,kill,deploy,kill,stop,start,deploy; 4 receipts, 1757 polls (282 ready, 1026 superseded, 179 stopped, 0 failed), kills 2 done 0 skipped, last ready, violations 0
+       seed 17: ops deploy,kill,deploy,deploy,stop,start,kill; 4 receipts, 1955 polls (96 ready, 1278 superseded, 104 stopped, 0 failed), kills 2 done 0 skipped, last stopped, violations 0
+       seed 18: ops deploy,kill,kill,stop,start,deploy,deploy; 4 receipts, 1749 polls (182 ready, 1045 superseded, 190 stopped, 0 failed), kills 2 done 0 skipped, last ready, violations 0
+       seed 19: ops deploy,stop,deploy,kill,deploy,start,kill; 4 receipts, 2279 polls (93 ready, 1475 superseded, 649 stopped, 0 failed), kills 1 done 1 skipped, last stopped, violations 0
+       seed 20: ops kill,deploy,stop,deploy,deploy,start,kill; 4 receipts, 1592 polls (43 ready, 1044 superseded, 367 stopped, 0 failed), kills 2 done 0 skipped, last stopped, violations 0
+FAILED (e) zero violations: 1 violations in 3226 ready polls of 41038, 20 of 20 seeds, 29 kills (11 skipped), 20 stops and 20 starts; ready-poll window median 1 ms max 68 ms
+       (e) violations with only a died container: 1; with a slot never ready: 0; time from the death to the poll's send: min 0.004 s, median 0.004 s, max 0.004 s
+         seed 8 d-39 sent 1798023106.274 window 1 ms [('died', 'e08', 0, 0.004)]
+ok     (f) never ready while any pod runs v1: 0 ready polls sent while a v1 container ran, 0 without 3 ready v2 pods, 104 ready polls of 422: pendingx1 rolling_outx317 readyx104; last v1 died 31.822 s after the send, first ready poll 31.849 s; 422 polls, gap median 100 ms p99 100 ms max 0.10 s, window median 1 ms max 36 ms
+       (f) v2 containers answered ready [20.6, 21.0, 21.7] s after the send
+ok     (f) at the return every pod runs v2: wait_ready returned ready at 32.126 s; pods (generation, image, state, ready) [[2, 'cor211@sha256:ef3342059aad2386eaa58361e167f05748af269fa9d3128c79cd4afcc83ac54c', 'ready', True], [2, 'cor211@sha256:ef3342059aad2386eaa58361e167f05748af269fa9d3128c79cd4afcc83ac54c', 'ready', True], [2, 'cor211@sha256:ef3342059aad2386eaa58361e167f05748af269fa9d3128c79cd4afcc83ac54c', 'ready', True]] (v2 digest sha256:ef3342059aad2386eaa58361e167f05748af269fa9d3128c79cd4afcc83ac54c) listed 0.065 s after the return
+ok     (f) at the return no v1 container is listed: docker ps -a, 0.000 to 0.062 s after the return: 0 v1 containers [], 3 in all; v1 containers not destroyed at the return: 0; the last v1 was destroyed 0.299 s before it
+ok     outside (e): every ready poll had its generation ready in the runtime: 0 violations in 712 ready polls
+1 checks failed: (e) zero violations
