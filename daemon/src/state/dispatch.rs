@@ -90,11 +90,10 @@ impl DispatchWatches {
         }
         let mut views = self.lock_views();
         for (machine, change) in changes.allocations {
-            views
-                .wakes
-                .entry(machine)
-                .or_default()
-                .wake(change, Change::default());
+            views.wakes.entry(machine).or_default().wake(Wanted {
+                allocations: change,
+                ..Wanted::default()
+            });
         }
         for (app, (index, routed)) in changes.endpoints {
             let mut machines = views.machines.get(&app).cloned().unwrap_or_default();
@@ -107,7 +106,10 @@ impl DispatchWatches {
                 machines: machines.len(),
             };
             for wake in machines.iter().filter_map(|m| views.wakes.get(m)) {
-                wake.wake(Change::default(), change);
+                wake.wake(Wanted {
+                    endpoints: change,
+                    ..Wanted::default()
+                });
             }
         }
         if changes.routes > 0 {
@@ -116,7 +118,10 @@ impl DispatchWatches {
                 machines: views.ingress.len(),
             };
             for wake in views.ingress.iter().filter_map(|m| views.wakes.get(m)) {
-                wake.wake(change, Change::default());
+                wake.wake(Wanted {
+                    routes: change,
+                    ..Wanted::default()
+                });
             }
         }
         for machine in changes.removed {
@@ -163,7 +168,10 @@ impl DispatchWatches {
             machines: 1,
         };
         if let Some(wake) = views.wakes.get(&machine) {
-            wake.wake(Change::default(), change);
+            wake.wake(Wanted {
+                endpoints: change,
+                ..Wanted::default()
+            });
         }
     }
 
@@ -460,8 +468,10 @@ struct Change {
 /// The newest changes a machine's view is wanted for before its ordinary time.
 #[derive(Clone, Copy, Default)]
 struct Wanted {
-    /// Of its own allocations, the stop gates and, on an ingress machine, the routes.
+    /// Of its own allocations and of the stop gates.
     allocations: Change,
+    /// Of the routes, on an ingress machine.
+    routes: Change,
     /// Of the readiness of a pod it reaches.
     endpoints: Change,
 }
@@ -472,6 +482,7 @@ struct Built {
     /// The index its sections were read at. Its cursor may be a later one, of its endpoints.
     sections: LogIndex,
     allocations: LogIndex,
+    routes: LogIndex,
     endpoints: LogIndex,
     at: Option<Instant>,
     took: Duration,
@@ -486,8 +497,7 @@ pub(crate) struct ViewWake {
     built: Mutex<Built>,
 }
 
-/// The longest wait between two views expedited for a machine's own allocations, stop gates or
-/// routes.
+/// The longest wait between two views expedited for a machine's own allocations or stop gates.
 const ALLOCATION_SPACING: Duration = Duration::from_millis(250);
 
 /// The machine of a copy that `index` began to stop. It learns it at once, ready or not: a pod
@@ -529,12 +539,13 @@ fn stopping_machines(c: &Connection, index: LogIndex) -> rusqlite::Result<Vec<Ma
 }
 
 impl ViewWake {
-    fn wake(&self, allocations: Change, endpoints: Change) {
+    fn wake(&self, changes: Wanted) {
         self.wanted.send_if_modified(|wanted| {
             let mut newer = false;
             for (last, new) in [
-                (&mut wanted.allocations, allocations),
-                (&mut wanted.endpoints, endpoints),
+                (&mut wanted.allocations, changes.allocations),
+                (&mut wanted.routes, changes.routes),
+                (&mut wanted.endpoints, changes.endpoints),
             ] {
                 if last.index < new.index {
                     *last = new;
@@ -554,13 +565,14 @@ impl ViewWake {
     }
 
     /// Returns at `ordinary_at`, or before it once the view is wanted for a change after the
-    /// ones the machine holds (its allocations as of the last view built here, or `cursor`
-    /// without one, its endpoints at `base`). Returns the index the view's endpoints must be
-    /// read at (0: any).
+    /// ones the machine holds (its allocations and routes as of the last view built here, or
+    /// `cursor` without one, its endpoints at `base`). Returns the index the view's endpoints
+    /// must be read at (0: any).
     ///
     /// Two expedited views are apart by four times what a build takes, and by 1 ms for each
     /// other machine that waits for the same change: an app that 1,000 machines reach costs the
-    /// voters about 1,000 builds a second however fast its pods change.
+    /// voters about 1,000 builds a second however fast its pods change, and so do 1,000 ingress
+    /// machines however many routes are deployed.
     pub(crate) async fn wait(
         &self,
         cursor: LogIndex,
@@ -583,11 +595,15 @@ impl ViewWake {
                 if wanted.allocations.index > held.max(built.allocations) {
                     at = at.min(after(wanted.allocations, ALLOCATION_SPACING));
                 }
+                if wanted.routes.index > held.max(built.routes) {
+                    at = at.min(after(wanted.routes, Duration::MAX));
+                }
                 if wanted.endpoints.index > base.max(built.endpoints) {
                     at = at.min(after(wanted.endpoints, Duration::MAX));
                 }
                 if now >= at {
                     built.allocations = wanted.allocations.index;
+                    built.routes = wanted.routes.index;
                     built.endpoints = wanted.endpoints.index;
                     return if wanted.endpoints.index > base {
                         wanted.endpoints.index
