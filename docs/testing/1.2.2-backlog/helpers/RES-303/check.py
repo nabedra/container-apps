@@ -479,22 +479,26 @@ def all_in(cl, n=4):
 
 
 def lead(target, ids):
-    """Make ``target`` the leader: restart the daemon of whichever other controller leads until it does. Returns the restarted ones."""
-    restarts = []
+    """Make ``target`` the leader: stop the daemon of whichever other controller leads until another one leads, start it again, and repeat
+    until ``target`` does. (A leader whose daemon is only restarted comes back as the leader.) Returns the machines so stopped."""
+    stopped = []
     cl = client(next(c for c in CONTROLLERS if c != target))
     while True:
         cur = wait_for("a leader", lambda: leader_of(cl, ids), 60, 1)
-        if cur == target or len(restarts) >= 14:
+        if cur == target:
             break
+        if len(stopped) >= 14:
+            raise RuntimeError(f"{target} did not become leader after stopping {stopped}")
         cl = client(next(c for c in CONTROLLERS if c != cur))
-        live.mx(cur, "systemctl", "restart", "nca")
-        restarts.append(cur)
-        time.sleep(5)
-        wait_for("every machine active after the restart", lambda: all_in(cl), 180, 2)
-    if restarts:
-        say(f"restarted the daemon of {restarts} so that {target} leads")
+        live.mx(cur, "systemctl", "stop", "nca")
+        stopped.append(cur)
+        new_leader = wait_for("another leader", lambda: (lambda x: x if x != cur else None)(leader_of(cl, ids)), 60, 1)
+        live.mx(cur, "systemctl", "start", "nca")
+        wait_for("every machine active after the start", lambda: all_in(cl), 180, 2)
+        say(f"stopped the daemon of {cur}; {new_leader} led; started it again")
+    if stopped:
         time.sleep(20)
-    return restarts
+    return stopped
 
 
 def cluster_full(cl, label):

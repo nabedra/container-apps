@@ -78,8 +78,9 @@ The runs are made on GitHub runners, five (or four) machines of 2 CPUs and 3 GiB
 reason:
 
 1. **The kill step has one form**, the one that failed: the killed controller leads the cluster and has run the first run. Placement picks the
-   lowest-numbered controller when all are free, so the check makes that controller (m1) the leader before each first run, by restarting the daemon of
-   whichever other controller leads (counted and reported), and requires both facts (C3a, K).
+   lowest-numbered controller when all are free, so the check makes that controller (m1) the leader before each first run, by stopping the daemon of
+   whichever other controller leads until another leads, and starting it again (counted and reported; the first shake-out restarted it, and a
+   restarted leader came back as the leader), and requires both facts (C3a, K).
 2. **The request's two times.** The earlier note measured a request sent 0.47 s and one sent about 11 s after the kill. Both are run: at once (0 to
    0.5 s after the kill command) and 10 s after it. The 10 s bound stays counted from the first send of the request.
 3. **Rounds** (`--through rounds --rounds 5 --send-after 0` and `10`): one cluster each, four machines, arrangement A on a full cluster. Each round:
@@ -89,7 +90,7 @@ reason:
    turn. A round is run even after a round that failed.
 4. **A2 in the rounds** judges blob fetches and `pull` events after the fill; manifest requests of restarted daemons are reported, not judged.
 5. **The whole record** (`--through all`, five machines) runs once with the request at once; its kill step is one more round.
-6. **For the note** (`--through long`, not a sentence of the record; L only): the handler's run sleeps 150 s; its controller (m1, leading) is killed
+6. **For the note** (`--through long`, not a sentence of the record; L only; run in the shake-out dispatch and not repeated): the handler's run sleeps 150 s; its controller (m1, leading) is killed
    10 s into it; the scale stays raised; the next attempt's start, every running container of the run every 0.5 s on every controller, and what the
    returned controller does with the old container are reported.
 7. After the cluster is enrolled, a `wg could not configure` line in m1's journal aborts the run (exit 97): a runner that cannot carry the cluster.
