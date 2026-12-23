@@ -53,6 +53,9 @@ LATE_MS = 30_000               # the next scale-down comes at most this long aft
 LAST_ROUND_AFTER_MS = 60_000   # the last concurrent round starts no earlier than this after the last scale
 LOAD_PUSH, QUIET_PUSH = 550.0, 150.0
 BURN_BYTES = 174 * 1024 * 1024
+EXTRA_BYTES = 96 * 1024 * 1024   # case x: real load added to slot 0 while the image change rolls out
+SAMPLE_S = 1.0                   # (3): apps.status and apps.get are read this often
+AFTER_ROLLOUT_S = 65             # (3): and for this long after the rollout completed (at least 60 s)
 
 IDLE = ["sh", "-c", 'trap "exit 0" TERM; while :; do sleep 1 & wait $!; done']
 # Slot 0 holds BURN_BYTES of memory while /tmp/quiet does not exist and either /tmp/go exists (the harness
@@ -111,6 +114,30 @@ def client(machine: str):
 
 
 CL = {m: client(m) for m in CONTROLLERS}
+
+
+# ── what goes over the wire ─────────────────────────────────────────────────────────────────────────────
+# The SDK's connection is wrapped (in this process only) to note, per thread, when the last byte of a
+# request was handed to the TLS socket and when the first byte of its answer had been read.
+
+WIRE = threading.local()
+_T = sys.modules[nca.__name__ + "._transport"]
+_send_all, _fill = _T._Conn.send_all, _T._Conn._fill
+
+
+def _timed_send(self, head, body, deadline):
+    _send_all(self, head, body, deadline)
+    WIRE.sent, WIRE.first, WIRE.requests = time.monotonic_ns(), None, getattr(WIRE, "requests", 0) + 1
+
+
+def _timed_fill(self, deadline):
+    got = _fill(self, deadline)
+    if got and getattr(WIRE, "first", 0) is None:
+        WIRE.first = time.monotonic_ns()
+    return got
+
+
+_T._Conn.send_all, _T._Conn._fill = _timed_send, _timed_fill
 
 
 # ── what the machines say ───────────────────────────────────────────────────────────────────────────────
@@ -226,6 +253,47 @@ def containers(app: str) -> list[tuple[str, str, str]]:
         text = live.mx(m, "docker", "ps", "-a", "--no-trunc", "--filter", f"name=nca-{app}-main-", "--format", "{{.ID}} {{.Names}}")
         out += [(m, *line.split()) for line in text.splitlines() if line.strip()]
     return sorted(out)
+
+
+class Sampler:
+    """The count from ``apps.status`` and the declaration from ``apps.get``, every second, in its own thread
+    (with ``pods``: also the slot, generation and readiness of every pod)."""
+
+    def __init__(self, app: str, pods: bool = False):
+        self.app, self.pods = app, pods
+        self.rows: list[dict] = []
+        self.errors: list[tuple] = []
+        self.done = threading.Event()
+        self.thread = threading.Thread(target=self._run, daemon=True)
+        self.thread.start()
+
+    def _run(self):
+        start, i = time.monotonic(), 0
+        while not self.done.is_set():
+            m = CONTROLLERS[i % 3]
+            try:
+                t = now_ms()
+                st = CL[m].apps.status(self.app)
+                got = CL[m].apps.get(self.app)
+                scale = got.scale if isinstance(got.scale, int) else f"[{got.scale.to_dict()['min']},{got.scale.to_dict()['max']}]"
+                row = {"t": t, "via": m, "desired": st.desired_pods, "ready": st.ready_pods, "state": st.state,
+                       "generation": st.generation, "scale": scale, "image": got.image.rsplit("/", 1)[-1]}
+                if self.pods:
+                    row["pods"] = sorted([p.slot, p.generation, bool(p.ready)] for p in CL[m].apps.pods(self.app))
+                self.rows.append(row)
+            except Exception as e:
+                self.errors.append((now_ms(), m, f"{type(e).__name__}: {e}"))
+            i += 1
+            self.done.wait(max(0.0, start + i * SAMPLE_S - time.monotonic()))
+
+    def stop(self) -> list[dict]:
+        self.done.set()
+        self.thread.join(timeout=60)
+        return self.rows
+
+
+def max_gap(rows) -> int:
+    return max((b["t"] - a["t"] for a, b in zip(rows, rows[1:])), default=0)
 
 
 # ── load drivers ────────────────────────────────────────────────────────────────────────────────────────
@@ -425,11 +493,15 @@ class Seed:
             offsets = {m: self.rng.uniform(0.0, 0.010) / 10 for m in order3}   # 0 to 1 ms: under a deploy's own duration
             gate, result = threading.Barrier(3), {}
 
+            wire = {}
+
             def one(m):
                 gate.wait()
                 time.sleep(offsets[m])
                 try:
+                    WIRE.requests = 0
                     receipt, sent, answered = self.deploy(spec, m)
+                    wire[m] = (WIRE.sent, WIRE.first, WIRE.requests)
                     result[m] = (receipt.action, sent, answered)
                 except Exception as e:  # a refused concurrent deploy is a finding, not a crash
                     result[m] = (f"error {type(e).__name__}: {e}", 0, 0)
@@ -440,15 +512,20 @@ class Seed:
             for t in threads:
                 t.join()
             overlap = min(v[2] for v in result.values()) - max(v[1] for v in result.values())
-            rounds.append({"round": r + 1, "order": order3, "overlap_ms": overlap, "result": result})
+            last_sent = max((w[0] for w in wire.values()), default=0)
+            margin = round((min(w[1] for w in wire.values()) - last_sent) / 1e6, 3) if len(wire) == 3 else None
+            rounds.append({"round": r + 1, "order": order3, "overlap_ms": overlap, "result": result,
+                           "wire_margin_ms": margin, "requests": [w[2] for w in wire.values()],
+                           "sent_after_first_ms": {m: round((w[0] - min(x[0] for x in wire.values())) / 1e6, 3) for m, w in wire.items()},
+                           "answer_after_first_sent_ms": {m: round((w[1] - min(x[0] for x in wire.values())) / 1e6, 3) for m, w in wire.items()}})
             self.read(f"1 concurrent round {r + 1}", a, 6)
         raw(s, "rounds", app=a, rounds=rounds)
         check(s, "1", all(v[0] == "unchanged" for x in rounds for v in x["result"].values()),
               "5 concurrent rounds: all 15 deploys answered unchanged",
               sorted({v[0] for x in rounds for v in x["result"].values()}))
-        check(s, "1", all(x["overlap_ms"] >= 0 for x in rounds),
-              "in every round the three requests were in flight together (first answer not before last request), ms",
-              [x["overlap_ms"] for x in rounds])
+        check(s, "1", all(x["wire_margin_ms"] is not None and x["wire_margin_ms"] > 0 and x["requests"] == [1, 1, 1] for x in rounds),
+              "in every round all three requests (one each) were wholly sent before the first byte of any answer, margin ms",
+              [x["wire_margin_ms"] for x in rounds])
         done_ms = now_ms()
         check(s, "1", done_ms < t0 + COOLDOWN_MS, "all 25 redeploys ended inside the cooldown, ms after the last scale",
               done_ms - t0)
@@ -504,35 +581,108 @@ class Seed:
 
     # ── (3), on the app of (1) ──────────────────────────────────────────────────────────────────────
 
+    def rolled_out(self, a, gen0, count):
+        """One look: the status and the pods, and whether every one of ``count`` pods is new and ready."""
+        st = CL[self.via()].apps.status(a)
+        new = CL[self.leader].apps.pods(a)
+        done = (st.state == "ready" and st.generation > gen0 and st.desired_pods == st.ready_pods == len(new)
+                and (count is None or len(new) == count)
+                and all(p.ready and p.generation == st.generation and "/live/idm301@sha256:" in p.image for p in new))
+        return st, new, done
+
     def part3(self, a):
         s = self.seed
         self.driver.on(a, self.via())
         pods = self.settled(a, 6)
         gen0 = CL[self.leader].apps.status(a).generation
         self.read("3 before the image change", a, 6)
+        clock0 = dump(self.leader, a)["clock"]
         policy = self.policy(up="1s", down="120s")
-        receipt, _, _ = self.deploy(self.spec(a, scale=policy, image=V2), self.via())
+        sampler = Sampler(a)
+        time.sleep(3)
+        receipt, sent, answered = self.deploy(self.spec(a, scale=policy, image=V2), self.via())
         self.read("3 image change committed", a, 6)
-        samples, end = [], time.monotonic() + 300
-        new = []
+        end, new, done_ms = time.monotonic() + 300, [], None
         while time.monotonic() < end:
-            st = CL[self.via()].apps.status(a)
-            new = CL[self.leader].apps.pods(a)
-            samples.append((now_ms(), st.desired_pods, st.ready_pods, st.state, len(new)))
-            if (st.state == "ready" and st.generation > gen0 and st.ready_pods == 6 and len(new) == 6
-                    and all(p.ready and p.generation == st.generation and "/live/idm301@sha256:" in p.image for p in new)):
+            st, new, done = self.rolled_out(a, gen0, 6)
+            if done:
+                done_ms = now_ms()
                 break
             time.sleep(0.7)
-        dep = receipt.wait_ready(timeout="60s")
+        dep = receipt.wait_ready(timeout="60s") if done_ms else None
+        time.sleep(AFTER_ROLLOUT_S)
+        samples = sampler.stop()
+        clock1 = dump(self.leader, a)["clock"]
         st = CL[self.leader].apps.status(a)
-        raw(s, "rollout", app=a, samples=samples, before=[p.id for p in pods], after=[p.id for p in new])
-        check(s, "3", receipt.action == "updated" and dep.state == "ready" and st.generation > gen0 and st.ready_pods == 6
-              and len(new) == 6 and all("/live/idm301@sha256:" in p.image and p.generation == st.generation for p in new),
+        new = CL[self.leader].apps.pods(a)
+        raw(s, "rollout", app=a, sent=sent, answered=answered, done_ms=done_ms, samples=samples, errors=sampler.errors,
+            clock=[clock0, clock1], before=[p.id for p in pods], after=[p.id for p in new])
+        check(s, "3", bool(done_ms) and receipt.action == "updated" and dep.state == "ready" and st.generation > gen0
+              and st.ready_pods == 6 and len(new) == 6
+              and all("/live/idm301@sha256:" in p.image and p.generation == st.generation for p in new),
               "the rollout completed at 6 pods, all of the new generation on the new image",
-              f"deployment {dep.state}, generation {gen0} -> {st.generation}, {st.ready_pods} ready, {len(new)} pods")
-        check(s, "3", all(x[1] == 6 for x in samples), f"desired_pods was 6 in every one of {len(samples)} samples of the rollout",
-              sorted({x[1] for x in samples}))
-        self.read("3 rollout complete", a, 6)
+              f"deployment {dep and dep.state}, generation {gen0} -> {st.generation}, {st.ready_pods} ready, {len(new)} pods, "
+              f"rollout ms {done_ms and done_ms - sent}")
+        tail = [x for x in samples if done_ms and x["t"] >= done_ms]
+        span = tail[-1]["t"] - done_ms if tail else 0
+        check(s, "3", bool(samples) and all(x["desired"] == 6 for x in samples),
+              f"apps.status desired_pods was 6 in every one of {len(samples)} reads, one a second (largest gap "
+              f"{max_gap(samples)} ms, {len(sampler.errors)} failed reads)", sorted({x["desired"] for x in samples}))
+        check(s, "3", span >= 60_000 and len(tail) >= 55, "the reads went on for at least 60 s after the rollout completed",
+              f"{len(tail)} reads over {span} ms")
+        old_img = [x for x in samples if x["t"] < sent]
+        new_img = [x for x in samples if x["t"] > answered]
+        check(s, "3", all(x["scale"] == "[1,10]" for x in samples) and bool(old_img) and bool(new_img)
+              and all(x["image"].startswith("busybox") for x in old_img) and all(x["image"].startswith("idm301") for x in new_img),
+              "apps.get in every one of those reads: the declared bounds 1..10, the old image before the deploy, the new one after",
+              sorted({(x["scale"], x["image"][:14]) for x in samples}))
+        check(s, "3", clock1 == clock0,
+              "no count change was committed from before the deploy to the end of the reads: the cooldown timestamp is the same",
+              f"{clock0} -> {clock1}")
+        self.read("3 rollout complete, 60 s later", a, 6)
+
+    # ── case x (for the note, not a pass criterion): extra load during a rollout ────────────────────
+
+    def partx(self):
+        s = self.seed
+        a = f"s{s}-x"
+        policy = self.policy(up="1s", down="120s")
+        self.to_six(a, policy)
+        gen0 = CL[self.leader].apps.status(a).generation
+        self.read("x at 6 pods before the image change", a, 6)
+        sampler = Sampler(a, pods=True)
+        time.sleep(3)
+        receipt, sent, answered = self.deploy(self.spec(a, scale=policy, image=V2), self.via())
+        extra = "BEGIN{a=sprintf(\"%" + str(EXTRA_BYTES) + "s\",\"x\"); while(1) system(\"sleep 1\")}"
+        loaded, done_ms, new = {}, None, []
+        end = time.monotonic() + 300
+        while time.monotonic() < end:
+            for m in MACHINES:       # every copy of slot 0 that already holds its own memory gets the extra load once
+                for n in live.mx(m, "docker", "ps", "--filter", f"name=nca-{a}-main-0-", "--format", "{{.Names}}").split():
+                    if n not in loaded and "yes" in live.mx(m, "docker", "exec", n, "sh", "-c", "pidof awk >/dev/null && echo yes", check=False):
+                        live.mx(m, "docker", "exec", "-d", n, "awk", extra, check=False)
+                        loaded[n] = now_ms()
+            st, new, done = self.rolled_out(a, gen0, None)
+            if done:
+                done_ms = now_ms()
+                break
+            time.sleep(0.5)
+        time.sleep(5)
+        samples = sampler.stop()
+        st, new, done = self.rolled_out(a, gen0, None)
+        raw(s, "extra", app=a, sent=sent, answered=answered, done_ms=done_ms, loaded=loaded, samples=samples,
+            errors=sampler.errors, after=[p.id for p in new])
+        rise = next((x for x in samples if x["desired"] > 6), None)
+        old = [p for p in rise["pods"] if p[1] < st.generation] if rise else []
+        check(s, "x", bool(loaded) and rise is not None and bool(old),
+              "extra memory held by slot 0 raised the count above 6 while pods of the old generation were still there",
+              rise and f"count {rise['desired']} at {rise['t'] - sent} ms after the deploy, {len(old)} old pods then; "
+                       f"load added at {[t - sent for t in loaded.values()]} ms")
+        check(s, "x", bool(done_ms) and done and len(new) > 6,
+              "the rollout then completed at the raised count, every pod new and ready",
+              f"{len(new)} pods, desired {st.desired_pods}, counts read {sorted({x['desired'] for x in samples})}, "
+              f"rollout ms {done_ms and done_ms - sent}")
+        self.remove(a)
 
     # ── (2) ─────────────────────────────────────────────────────────────────────────────────────────
 
@@ -714,6 +864,9 @@ def main():
                 CL[leader].machines.label(f"{n:016d}", {"idm301": "pods"})
             raw(ARGS.live_seed, "machines", ids=sorted(m.id for m in CL[leader].machines.list()))
             Seed(ARGS.live_seed, Memory(), events, leader, True).run()
+            if "x" in PARTS:
+                extra = Seed(ARGS.live_seed, Memory(), events, leader, True)
+                extra.guarded("x", extra.partx)
             used = set()
             for m in MACHINES:
                 log = (OUT / f"events-{m}.log").read_text()
