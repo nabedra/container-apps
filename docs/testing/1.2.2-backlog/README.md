@@ -9,6 +9,8 @@ The records of the 1.1.0 rubric that had no verdict, taken one at a time on the 
 | Records | [daemon](../daemon/STATUS.md): 387 pending of 411. [Python SDK](../sdk/python/STATUS.md): 67 pending of 75. From 1.2.0: [VVOL-001, VVOL-002, VPERF-001](../1.2.0/daemon/STATUS.md). |
 | Started | 2026-12-15 |
 
+The fixes the rows name are merged into the branch `backlog/1.2.2`. A verdict describes the product on that branch at the commit its evidence names. On `main`, this folder holds the evidence only: a fix made during this run is in a release once that release says so.
+
 The rubric files stay frozen, and so do the 1.1.0 and 1.2.0 ledgers: their verdicts describe other code. This file holds the verdicts for 1.2.2.
 
 Each record gets at most two fix attempts. After the second failed attempt it is reported as not passing, with the facts. A record passes only when every sentence of its pass criteria was observed, including the negative control.
