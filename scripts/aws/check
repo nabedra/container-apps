@@ -264,6 +264,9 @@ def boot(account: Account, run: str, job: Job, ssh: tuple[str, str], machines: s
         if role == "main":
             lines += [f"echo {base64.b64encode(ssh[0].encode()).decode()} | base64 -d >/home/ubuntu/.ssh/id_ed25519",
                       "chown ubuntu:ubuntu /home/ubuntu/.ssh/*", "chmod 600 /home/ubuntu/.ssh/*"]
+    # A new Ubuntu machine updates itself: that would hold the package lock now and disturb a timed check later.
+    lines += ["systemctl disable -q --now unattended-upgrades apt-daily.timer apt-daily-upgrade.timer",
+              "echo 'DPkg::Lock::Timeout \"300\";' >/etc/apt/apt.conf.d/99wait"]
     lines += ["retry() { for _ in 1 2 3 4 5; do \"$@\" && return; sleep 5; done; return 1; }",
               "retry apt-get update -q", "retry apt-get install -y -q unzip jq",
               "retry curl -fsSLo /tmp/cli.zip https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip",
