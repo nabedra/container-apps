@@ -1,0 +1,35 @@
+2026-12-23T13:45:43Z
+ 13:45:43 up 3 days, 14:29,  2 users,  load average: 22.64, 19.10, 18.86
+nca-l4-m4 t06-store-216287-a728e3 nca-l4-m3 nca-l2-m3 t07-store-43286c77 nca-l4-m2 nca-l2-m2 nca-l4-m1 nca-l2-m1 nca-l4-registry nca-l4-client nca-l4-web nca-l2-registry nca-l4-fw nca-l2-client nca-l2-web nca-l2-fw t13-store-cfcee4 t16-f411b7-db-m3 t16-f411b7-db-m2 t16-f411b7-db-m1 t16-f411b7-store nca-o9-m5 nca-o9-m4 nca-o9-m3 nca-o9-m2 nca-o9-m1 nca-o9-registry nca-o9-client nca-o9-web nca-o9-fw buildx_buildkit_nabedra-meter-arm-verify0 
+nca-l4-m4 3.09%
+t06-store-216287-a728e3 1.17%
+nca-l4-m3 3.69%
+nca-l2-m3 0.87%
+t07-store-43286c77 4.40%
+nca-l4-m2 0.02%
+nca-l2-m2 1.11%
+nca-l4-m1 0.14%
+nca-l2-m1 2.53%
+nca-l4-registry 0.00%
+nca-l4-client 0.00%
+nca-l4-web 0.04%
+nca-l2-registry 0.00%
+nca-l4-fw 0.00%
+nca-l2-client 0.00%
+nca-l2-web 0.06%
+nca-l2-fw 0.00%
+t13-store-cfcee4 3.17%
+t16-f411b7-db-m3 11.33%
+t16-f411b7-db-m2 13.54%
+t16-f411b7-db-m1 39.76%
+t16-f411b7-store 26.81%
+nca-o9-m5 0.15%
+nca-o9-m4 0.96%
+nca-o9-m3 0.46%
+nca-o9-m2 0.79%
+nca-o9-m1 2.85%
+nca-o9-registry 0.00%
+nca-o9-client 0.00%
+nca-o9-web 0.05%
+nca-o9-fw 0.00%
+buildx_buildkit_nabedra-meter-arm-verify0 0.00%

@@ -1,0 +1,26 @@
+== m1
+NRestarts=135
+ActiveState=activating
+SubState=auto-restart
+    136 error: unavailable: sqlite: no such column: activated_ms in SELECT activated_ms, sweep_app, sweep_name FROM cron_protocol WHERE id = 1 at offset 7
+2026-12-23T14:38:29+00:00 m1 nca[7607]: 2026-12-23T14:38:29.064801Z  INFO nabedra_container_apps::cli: nca daemon starting (patch build) version="1.2.6"
+2026-12-23T14:38:31+00:00 m1 nca[7710]: 2026-12-23T14:38:31.222115Z  INFO nabedra_container_apps::cli: nca daemon starting (patch build) version="1.2.6"
+      8 Up
+== m2
+NRestarts=134
+ActiveState=activating
+SubState=auto-restart
+    135 error: unavailable: sqlite: no such column: activated_ms in SELECT activated_ms, sweep_app, sweep_name FROM cron_protocol WHERE id = 1 at offset 7
+2026-12-23T14:38:29+00:00 m2 nca[7357]: 2026-12-23T14:38:29.064472Z  INFO nabedra_container_apps::cli: nca daemon starting (patch build) version="1.2.6"
+2026-12-23T14:38:31+00:00 m2 nca[7452]: 2026-12-23T14:38:31.222116Z  INFO nabedra_container_apps::cli: nca daemon starting (patch build) version="1.2.6"
+      6 Up
+== m3
+NRestarts=135
+ActiveState=activating
+SubState=auto-restart
+    136 error: unavailable: sqlite: no such column: activated_ms in SELECT activated_ms, sweep_app, sweep_name FROM cron_protocol WHERE id = 1 at offset 7
+2026-12-23T14:38:29+00:00 m3 nca[7378]: 2026-12-23T14:38:29.076765Z  INFO nabedra_container_apps::cli: nca daemon starting (patch build) version="1.2.6"
+2026-12-23T14:38:31+00:00 m3 nca[7493]: 2026-12-23T14:38:31.290713Z  INFO nabedra_container_apps::cli: nca daemon starting (patch build) version="1.2.6"
+      6 Up
+2026-12-23T14:43:40Z
+ 14:43:40 up 3 days, 15:27,  2 users,  load average: 5.57, 7.83, 11.93
