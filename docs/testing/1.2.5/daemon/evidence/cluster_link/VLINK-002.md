@@ -131,12 +131,12 @@ this pair is not equal. The sweep, which reads the same route direct and through
 found it equal.
 
 **Slow reads in (2).** A second leader change, `m3` to `m2`, ran from about 13:05:00 to 13:05:10. The website got
-no call from the cluster between 13:04:57.7 and 13:05:10.0; the new leader's first call brought 7 reads. Reads 11
-to 16 (answered after 13.1 down to 3.1 s) were those. All were before the app's first line, so the sentence did
+no call from the cluster between 13:04:57.7 and 13:05:10.0; the new leader's first call was given the 7 reads queued
+meanwhile. Reads 11 to 16 (answered after 13.1 down to 3.1 s) were among them. All were before the app's first line, so the sentence did
 not depend on them.
 
-Leader changes nobody caused: 2 in the release run (above; 1-minute load about 9 to 16 at those times, with other
-runs compiling), 3 in the control run and 4 in the added-route run, all of the last 7 during the 30-minute waits
+Leader changes nobody caused: 2 in the release run (above; 1-minute load 8 to 11 in the 30 s samples around them,
+with other runs compiling), 3 in the control run and 4 in the added-route run, all of the last 7 during the 30-minute waits
 for the load and none during (4) or (5). The cause was not established.
 
 Also observed, beside the criteria: 41 `GET` paths back to back gave the same status and code; bodies differ only
