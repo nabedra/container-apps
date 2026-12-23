@@ -1,0 +1,145 @@
+{
+ "rows": 106,
+ "pairs": 510,
+ "pairs_compared": 390,
+ "pairs_in_contract_table": 320,
+ "unequal_status": [],
+ "equal_status_other_code": [],
+ "outside_not_403_through_link": [],
+ "refused_writes_through_links": 203,
+ "refused_writes_direct": 192,
+ "refused_writes_measured_through_links": 203,
+ "refused_writes_that_moved_revision_or_cursor": [
+  [
+   "machine-scale-remove",
+   "read",
+   "link",
+   1,
+   [
+    "machine.idle"
+   ]
+  ]
+ ],
+ "writes_403_with_other_code": [],
+ "direct_status_not_as_v3_says": [],
+ "streams": [
+  [
+   "events-follow",
+   "admin",
+   "200",
+   "400"
+  ],
+  [
+   "events-follow",
+   "read",
+   "200",
+   "400"
+  ],
+  [
+   "events-follow",
+   "infrastructure",
+   "403",
+   "400"
+  ],
+  [
+   "events-follow",
+   "billing",
+   "403",
+   "400"
+  ],
+  [
+   "events-follow",
+   "deploy",
+   "403",
+   "400"
+  ],
+  [
+   "app-logs-follow",
+   "admin",
+   "200",
+   "400"
+  ],
+  [
+   "app-logs-follow",
+   "read",
+   "200",
+   "400"
+  ],
+  [
+   "app-logs-follow",
+   "infrastructure",
+   "403",
+   "400"
+  ],
+  [
+   "app-logs-follow",
+   "billing",
+   "403",
+   "400"
+  ],
+  [
+   "app-logs-follow",
+   "deploy",
+   "403",
+   "400"
+  ],
+  [
+   "run-logs-follow",
+   "admin",
+   "200",
+   "400"
+  ],
+  [
+   "run-logs-follow",
+   "read",
+   "200",
+   "400"
+  ],
+  [
+   "run-logs-follow",
+   "infrastructure",
+   "403",
+   "400"
+  ],
+  [
+   "run-logs-follow",
+   "billing",
+   "403",
+   "400"
+  ],
+  [
+   "run-logs-follow",
+   "deploy",
+   "403",
+   "400"
+  ]
+ ],
+ "join": [
+  [
+   "admin",
+   "410",
+   "403"
+  ],
+  [
+   "read",
+   "410",
+   "403"
+  ],
+  [
+   "infrastructure",
+   "410",
+   "403"
+  ],
+  [
+   "billing",
+   "410",
+   "403"
+  ],
+  [
+   "deploy",
+   "410",
+   "403"
+  ]
+ ],
+ "harness_errors": []
+}
