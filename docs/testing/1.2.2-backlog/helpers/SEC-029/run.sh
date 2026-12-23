@@ -5,6 +5,8 @@
 #   live     a new cluster of 3 controllers, once per machine, with the CLI
 #   control  the mutant that caches token lookups for 60 s, seed 0. On a runner the mutant is built here from the
 #            checked-out product; on the laptop give NCA_BIN (built with ~/nca123/bin/mutant).
+#   relay    supplement, not part of the record: 7 controllers, 2 of them relaying members, the given seeds, with
+#            SEC029_RATE writes a second to each, to see the streams and reads through a relaying member
 #   shake    one seed, the restart of every daemon and one live round, to shake the harness out (uncounted)
 # On the laptop (where /mnt/c exists) the timed parts run under the shared lock and everything of the prefix is
 # removed at the end; a runner is thrown away, and its machines stay up for the workflow to read their journals.
@@ -14,7 +16,7 @@ export LIVE_WORK=${LIVE_WORK:-$HOME/nca123/live-$LIVE_PREFIX}
 export SEC029_SIZE=${SEC029_SIZE:-7}
 # the daemons' state in memory
 export LIVE_RUN_EXTRA="--tmpfs /var/lib/nca:mode=0700"
-usage='usage: run.sh seeds|live|control|shake OUT_DIR [SEEDS]'
+usage='usage: run.sh seeds|live|control|relay|shake OUT_DIR [SEEDS]'
 MODE=${1:?$usage}
 OUT=$(realpath -m "${2:?$usage}")
 SEEDS=${3:-0-19}
@@ -113,6 +115,11 @@ live) live 3 ;;
 control)
     up "$SEC029_SIZE"
     timed seeds python3 -B "$SELF/check.py" seeds "$OUT" 0 || failed=1
+    ;;
+relay)
+    export SEC029_SIZE=7 SEC029_RATE=${SEC029_RATE:-5}
+    up 7
+    timed relay python3 -B "$SELF/check.py" seeds "$OUT" "$SEEDS" || failed=1
     ;;
 shake)
     seeds 0

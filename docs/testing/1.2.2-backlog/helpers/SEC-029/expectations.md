@@ -83,3 +83,7 @@ The product is `backlog/1.2.2` at `b1995a73`, which ends an open stream when its
 8. The control is built on the runner from `cache-token-lookups-60s.patch`. It now has to fail the stream check too, because the new re-check of a stream uses the lookup that the patch caches.
 
 After the first shake-out (run 51340680759, uncounted), before the next run: with 7 controllers and 350 writes a second offered, the runner's 4 CPUs did not carry the cluster and the load (load average 96; the seed did not end within the 120 s a lane lived, and the harness stopped on a broken pipe). By rule 2 the seeds run on the record's own size, 5 controllers. The live part on 3 controllers went through every step. Harness change: a lane now lives for up to 300 s, so that a slow revoke is recorded instead of stopping the harness.
+
+The one-seed run on 5 controllers (run 51343241836, uncounted) went through every step of the seeds and of the restart. So the counted run is: seeds 0-9 and the live part in one dispatch, seeds 10-19 in another, the control in a third, all from one commit.
+
+**Supplement, declared before the counted run.** On 5 controllers no machine relays, so a stream served through a relaying member is not seen. After seeds 10-19, the same job starts 7 controllers and runs seeds 0-2 with 5 writes a second to each machine (`run.sh relay`; the answering endpoints are m6, a relaying member, then m5 and m2). The same expectations are printed. It replaces no part of the record: its rate is not the record's, and it is reported apart.

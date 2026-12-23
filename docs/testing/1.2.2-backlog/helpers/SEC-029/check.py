@@ -35,7 +35,8 @@ sys.dont_write_bytecode = True
 import restore_lib as R  # noqa: E402
 from nabedra_container_apps import App, Cluster  # noqa: E402
 
-RATE, READ_RATE = 50, 10  # writes (the record's) and reads a second offered to each machine
+# writes (the record's 50; less only in the supplementary relay run) and reads a second offered to each machine
+RATE, READ_RATE = int(os.environ.get("SEC029_RATE", "50")), 10
 SIZE = int(os.environ.get("SEC029_SIZE", "7"))
 IMAGE = f"{R.REGISTRY}/live/busybox:stable"
 LOGS_APP, MARK_APP = "sec029-logs", "sec029-mark"
