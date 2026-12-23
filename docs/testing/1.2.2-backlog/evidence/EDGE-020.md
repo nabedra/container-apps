@@ -137,3 +137,17 @@ The negative control:
 
     ~/nca123/bin/mutant docs/testing/1.2.2-backlog/helpers/EDGE-020/refuse-larger-than-largest.patch ~/nca123/rel/mut-EDGE-020 dffcb3e0
     NCA_BIN=$HOME/nca123/rel/mut-EDGE-020 bash docs/testing/1.2.2-backlog/helpers/EDGE-020/run.sh OUT_DIR control
+
+## Verdict
+
+PASS. Every sentence of the pass criteria was observed, on live machines of the record's proportions:
+
+- 50 of 50 seeds: a deploy of an app asking for more CPU than any machine, an app asking for more memory than any machine and 6 small apps is accepted (in 14 to 64 ms, through the leader and through followers), and both large pods read `pending` with no machine in 1,977 of 1,977 samples before the join;
+- after a larger machine joins, both large pods are ready 5.17 to 12.24 s after the start of `nca join` (bound 30 s), with no command in between;
+- 300 of 300 small pods keep their machine, container id, start time and restart count, and no machine has a Docker event for them;
+- live, 3 machines: an app asking for more memory than any machine is accepted and stays `pending`;
+- the build that refuses a pod larger than the largest machine answers `invalid` to the live case, to seed 0 and to the disk case, and fails.
+
+Also run once: a local volume larger than any machine's disk is accepted, stays pending and is ready 5.26 s after the join.
+
+Named: the laptop has 16 CPUs and 23 GiB, so the sizes are the record's scaled by 1/2 in CPU and 1/4 in memory (3 machines of 2 CPU and 2 GiB, a joining machine of 16 CPU and 16 GiB, apps of 8 CPU and of 8 GiB); a machine's capacity on 1.2 is what its container limits and the host give, and there is no simulated cluster. All 300 small pods were on one machine, where the scheduler packs them. The 30 s are counted from the start of the join command. Read from source, not run: growing an existing local volume beyond its machine's free disk is refused with `conflict` (`daemon/src/state/deploy.rs:1150`), which EDGE-024 asks for and this record's last sentence does not foresee.
