@@ -112,3 +112,107 @@ bash $S/run.sh ~/nca127/rel/nca-125-5b6b96b6 ~/nca127/t-l5/.run/full
 ~/nca127/bin/build 8a44782f ~/nca127/rel/t-l5/nca-control $S/control.patch
 bash $S/run.sh ~/nca127/rel/t-l5/nca-control ~/nca127/t-l5/.run/control 3
 ```
+
+## Scenario (4) once more
+
+2026-12-22, on GitHub-hosted runners through the `record` workflow, to find out why 12 requests to the app
+failed. Scenario (4) ran once. It is the second of the record's two attempts.
+
+| Run | What | URL |
+|---|---|---|
+| R0 | rehearsal of the harness: same cluster, **no fault injected** | https://github.com/nabedra/container-apps/actions/runs/51189267388 |
+| R1 | the diagnosis: a 240 s baseline, then scenario (4) | https://github.com/nabedra/container-apps/actions/runs/51191736402 |
+
+| | |
+|---|---|
+| Product | `release/1.2.5` at `0d32e205`; the runs built `630d5cf2`, which differs from it in `docs/` only. Release binary SHA-256 `fb2e65d7a559de5a4eedb6d2aed54bf5554d7df34824832b9f8ba24e2c8ff361`, `nca 1.2.5 (admin API v3)` |
+| Host | Ubuntu 26.04.1, kernel 7.0.0-1024-azure, 4 CPUs, 15,983 MiB, Docker 29.4.2; nothing else on it |
+| Cluster | as in the first check: 3 controllers, 2 workers (machine containers, 4 CPUs, 4 GiB), firewall, website, link of scope `admin`, `web` with one pod on each worker, asked 10 times a second through `m4` |
+| Pod limits | `cpu.max` `5000 100000` (0.05 core), `cpu.weight` 2, `memory.max` 64 MiB. The proxy and DNS containers have no limit |
+| Expectations | [diagnose/EXPECTED.md](../../helpers/VLINK-005/diagnose/EXPECTED.md), committed (`630d5cf2`) before the first dispatch, not changed since |
+| Raw results | [assets/VLINK-005/diagnose/](assets/VLINK-005/diagnose/): [summary.txt](assets/VLINK-005/diagnose/summary.txt), results.json, every request, journals of the five machines, proxy and DNS logs, the pods' counters once a second, load, `nca app pods` once a second |
+
+### Conflicts and readings
+
+1. **The app's size.** The rules for runner checks say to give a pod 1 core for a traffic check; this task says to
+   keep the first check's app as it was. Kept (0.05 core), and its throttling counters recorded.
+2. **"Which pod answered when the app says so"**: both pods answer `ok 1`. The client adds a header `X-Req: <n>`,
+   and a packet capture on `m4` and `m5` shows which pod each request went to.
+3. **`nca pods`** does not exist; `nca app pods web` was recorded.
+
+### Tester's reading, sentence by sentence (R1)
+
+| Sentence | Observed | What was seen |
+|---|---|---|
+| "at most 35 s after it answers normally again" | true | **15.647 s** (normal again 23:10:11.144 UTC, answer from `m1`) |
+| "`nca link list` named each reason" | true | `500`: 12 of 12 listings `failing`, `platform.test answered 500 Internal Server Error`. `401`: 11 of 12 `refused this cluster's key (401)`; the one 5 s after the switch still named the 500 (the first call to meet the 401 came at +11 s). From 35 s after each switch: 9 of 9 and 9 of 9 |
+| "the link has the same ID and scope" | true | `link_cd37ef7cf7e0`, `admin`, `connected` before and after; one key SHA-256 on all 65,388 calls since setup |
+| "no request to the app failed" | true | **0 of 2,872** from 23:06:06.553 to 23:10:53.806; p50 1.6 ms, p99 5.0 ms, max 7.5 ms; 1,436 to each pod |
+
+The cluster called 8 times after the switch to `500`, at +1, 3, 7, 15, 31, 56, 81 and 106 s, and 5 times in the
+`401` period, at +11, 36, 61, 86 and 111 s. `m1` led and called throughout; no leader changed.
+
+**Baseline**, no fault, 23:01:46.758 to 23:05:46.758: **0 of 2,400 failed**, p50 2.1 ms, p99 6.7 ms, max 12.5 ms.
+**Rehearsal** (R0): 0 of 1,584 failed.
+
+| While it ran (R1) | Baseline | Scenario (4) |
+|---|---|---|
+| Runner load1 once a second, mean / max | 1.74 / 2.33 | 0.57 / 1.81 |
+| Runner CPU busy | 40.5 % | 7.9 % |
+| Throttled periods, pod on `m4` / on `m5` | 0 / 1 (under 1 ms) | 0 / 0 |
+| Listen queue drops in either pod | 0 | 0 |
+| WARN or ERROR lines of `nca`, five journals | 0 | 0 |
+
+A connected link with a `GET /v3/apps` always waiting is not idle: in the baseline the cluster made 232 calls a
+second and carried out 116 requests a second (by design: an answer with requests is followed by the next call at
+once). While the website answers `500` or `401` that stops. So the first check's failures, 58 s into the `500`
+period, happened with the link making one call every 25 s.
+
+### No request failed: what that shows and what it does not
+
+It shows that on a quiet 4-CPU runner, with the product code that ships, every sentence of scenario (4) held. It
+does **not** show what caused the first check's 12 failures, that load caused them, or that they cannot happen
+again: this is one run of under five minutes, on another host, with a commit whose link loop has changed since
+`8a44782f` (PR #634; the proxy and `machine/reach.rs` have not). The first check had four episodes of requests
+over 990 ms in 102 minutes, two of them in periods with no fault.
+
+### The first check's own data, read again
+
+Read from [assets/VLINK-005/full](assets/VLINK-005/full/) with [diagnose/reread.py](../../helpers/VLINK-005/diagnose/reread.py); no
+cluster was run for it.
+
+- From 17:53:42.869 to 17:53:46.469, every request over 990 ms has an **odd** number (18 of them): 12 timed out at
+  2 s (sent 17:53:42.869 to 45.270), then 6 were answered after 1,003 to 1,033 ms. The even ones between them were
+  answered. With two pods taken in turn, this points at **one of the two pods**; which one, the data does not say.
+- At 17:53:42.969 to 43.218 the answered requests took up to 286 ms and the client itself sent up to 49 ms late:
+  which suggests the laptop as a whole stalled for a moment.
+- The link's only call nearby was the ordinary one 56.04 s into the `500` period. R1 made the same call at
+  56.03 s with no effect.
+- The first check's journals were kept filtered (`link|leader|election|vote|term|Started|Stopp|audit`). The filter
+  drops the ingress's "the machine does not answer over the overlay" lines, so they neither show nor rule out that.
+
+**Tester's inference, not observed in any run.** The ingress opens a new connection to a pod for every request
+(R1: in `m4`'s capture, 2,887 connections to each pod for 2,887 requests, none carrying two; the pod answers `Connection: close`). A connection
+attempt that gets no answer ends at the ingress's 1 s dial timeout and goes to the other pod, which gives the
+answers at about 1,003 ms. So the 12 requests that hung for 2 s had probably connected to the pod and got no
+response. A web server that stops being scheduled for a few seconds looks like that: its kernel keeps accepting
+connections until the listen queue is full (BusyBox `httpd` asks for a backlog of 9 in its public source), then
+stops, and the dial timeout takes over. 12 is near that queue's size, not equal to it. A pod with 0.05 core and
+`cpu.weight` 2 on a loaded laptop could be left waiting like this, but nothing measured it. If it happens again
+under this harness, the pod's listen drops, its throttling counters and the capture would show it.
+
+### What the harness did, and what was not covered
+
+- 2 of 5 dispatches. R0 tried the recorders with the code of scenario (4) and the website answering normally
+  throughout; the harness was not changed between R0 and R1.
+- Both captures: 0 packets dropped. The last request of each run has no packet in the capture, which was stopped
+  just after it. `docker events` recorded nothing: no container of the workers changed during the run.
+- The assets hold 20 s of `m4`'s capture, from 50 to 70 s into the `500` period
+  (`cap-m4-500-plus-50-to-70s.pcap.gz`), and the website's calls slimmed (`calls-slim.jsonl.gz`); the full
+  captures and calls are in R1's artifact.
+- Not covered: scenarios (1), (2), (3), (5) and the control; a loaded host; an app with a larger CPU limit.
+
+```bash
+gh workflow run record.yml --ref check/VLINK-005-diagnose -f record=VLINK-005 -f ref=check/VLINK-005-diagnose \
+  -f command='bash docs/testing/1.2.5/daemon/helpers/VLINK-005/diagnose/runner.sh diagnose "$RECORD_OUT"'
+```
