@@ -1,0 +1,2 @@
+{"result": "updated", "version": "1.2.6", "wall": 1798028318.246, "waited_s": 56.6}
+rc=0
