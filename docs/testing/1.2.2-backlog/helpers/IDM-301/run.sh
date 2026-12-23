@@ -31,6 +31,9 @@ rc=$?
     echo "lines 'could not configure the local WireGuard' in the daemon log of m1: $(docker exec "$LIVE_PREFIX-m1" journalctl -u nca --no-pager 2>/dev/null | grep -c 'could not configure the local WireGuard')"
     echo "check exit $rc"
 } >>"$OUT/env.txt"
+for m in m1 m2 m4; do
+    docker exec "$LIVE_PREFIX-$m" journalctl -u nca --no-pager 2>/dev/null | grep -E ' autoscale( |$)|autoscale .*from=' >"$OUT/autoscale-$m.log" || true
+done
 grep -E 'CHECK FAIL|Traceback|Error|done in|wave of|checks:' "$OUT/stdout.log" | cut -c1-500 | tail -80
 cat "$OUT/env.txt"
 exit "$rc"
