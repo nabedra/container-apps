@@ -1,0 +1,24 @@
+start 2026-12-23T10:53:56Z  10:53:56 up 15 min,  0 users,  load average: 1.64, 1.18, 0.71
+run https://github.com/nabedra/container-apps/actions/runs/51311250807
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+kernel 7.0.0-1024-azure x86_64, 4 CPUs, 15983 MiB
+Python 3.14.4
+rustc 1.94.1 (e408947bf 2026-03-25)
+commit of the checkout 02a106b6e5816661526ad04b0882b97f40c03506
+files of daemon sdk scripts aws-handler that differ from 982a4fc91a42772c5fa132d4d274b8cabb553455: 0
+release binary built by the workflow: 38835608 bytes, nca 1.2.5, sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd
+test start 2026-12-23T11:03:10Z  11:03:10 up 24 min,  0 users,  load average: 4.81, 4.26, 2.50
+test end 2026-12-23T11:08:37Z  11:08:37 up 29 min,  0 users,  load average: 0.45, 1.64, 1.84
+cargo test status=101
+test binary target/debug/deps/v3_usage_delivery-d76094865a3a2004, sha256 25bb216b6d017ea0b9bdb489156751fc537aa9cc5ae5b6f569c29b36f71dd449
+tests in it:
+at_most_16_batches_in_flight: test
+delivery_at_least_once_counted_once_over_ten_seeds: test
+failing_and_recovered_events_and_usage_test: test
+
+3 tests, 0 benchmarks
+build exit 0
+control exit 0
+build_seconds=582
+images_seconds=31
+check_seconds=882
