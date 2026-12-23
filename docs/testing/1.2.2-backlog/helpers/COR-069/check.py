@@ -2,7 +2,7 @@
 """COR-069 on a live cluster: a container the machine's view does not list is removed.
 
 Run on the WSL host by run.sh (LIVE_PREFIX, LIVE_SUBNET_PREFIX and OUT set; COR069_MODE=product|mutant;
-COR069_CASES=abc, or a subset). It needs ../COR-068/lib.py (reconcile interval, dockerd call log, event reads).
+COR069_CASES=abc, or a subset; COR069_REPS=1,2,3,4,5 by default, a subset only to try the harness). It needs ../COR-068/lib.py (reconcile interval, dockerd call log, event reads).
 
   1. m2's daemon configuration gets machine_reconcile_interval = 1 s (default 5 s); the daemon restarts.
      The container-list requests the daemon sends to Docker are counted before and after.
@@ -20,7 +20,9 @@ COR069_CASES=abc, or a subset). It needs ../COR-068/lib.py (reconcile interval, 
      Time from the stray's State.StartedAt to the moment ``docker ps -a`` on m2 no longer lists it (a 0.1 s poll
      inside m2). Bound: 2 reconcile intervals + 30 s.
   4. Before and after each rep: every container of all 4 machines (id, StartedAt, restart count, state) and the pod
-     rows of svc and cl. During each rep: pod rows, the cluster DNS answer for svc.internal from inside ``cl``, the
+     rows of svc and cl. After each rep, outside the timed window: dockerd's journal lines that name the stray, from which
+     the daemon's stop request, dockerd's SIGKILL, the end of the process and the daemon's removal request are timed.
+     During each rep: pod rows, the cluster DNS answer for svc.internal from inside ``cl``, the
      status the ingress machines answer for svc's route, the stray's own state. HTTP probes into the listed pod and
      through the ingress of m2 run the whole time (every 0.1 s, in m2).
 """
@@ -29,6 +31,7 @@ import collections
 import concurrent.futures
 import json
 import os
+import re
 import statistics
 import subprocess
 import sys
@@ -48,7 +51,8 @@ MACHINES = ["m1", "m2", "m3", "m4"]
 INGRESS = ["m1", "m2"]
 INTERVAL = 1.0
 BOUND = 2 * INTERVAL + 30
-REPS = 5
+REP_LIST = [int(x) for x in os.environ.get("COR069_REPS", "1,2,3,4,5").split(",")]
+REPS = len(REP_LIST)           # 5 in a counted run
 IGNORE_REPS = (3, 5)           # repetitions whose process ignores SIGTERM
 PAUSE = 8.0
 CAP = BOUND + 8 if MODE == "mutant" else 100.0   # a stray still listed after this long is removed by hand
@@ -166,6 +170,38 @@ def read_events(path):
     return rows
 
 
+# ---- where the time of a stray went ---------------------------------------------------------------
+
+_STAMP = re.compile(r'time="([0-9T:.\-]+)Z"')
+
+
+def dockerd_lines(cid, since, until):
+    """dockerd's and containerd's journal lines on m2 that name the container."""
+    return lib.sh(M, f"journalctl -u docker -u containerd --since @{int(since) - 1} --until @{int(until) + 2} --no-pager -o cat "
+                     f"| grep -F {cid} || true", timeout=120).splitlines()
+
+
+def times(row, lines):
+    """Seconds from the stray's State.StartedAt to each step of its removal (None: not seen)."""
+    t0 = row["started_epoch"]
+
+    def first(*needles):
+        for line in lines:
+            m = _STAMP.search(line)
+            if m and all(n in line for n in needles):
+                return round(lib.epoch_of(m.group(1) + "Z") - t0, 3)
+        return None
+
+    def event(action, signal=""):
+        return next((round(e["epoch"] - t0, 3) for e in row["events"] if e["action"] == action and (not signal or e["signal"] == signal)), None)
+
+    return {"daemon_stop_request_s": first("Calling POST", "/stop"), "sigterm_event_s": event("kill", "15"),
+            "dockerd_using_the_force_s": first("using the force"), "sigkill_event_s": event("kill", "9"),
+            "task_exit_s": first("/tasks/exit"), "die_event_s": event("die"),
+            "daemon_remove_request_s": first("Calling DELETE"), "destroy_event_s": event("destroy"),
+            "gone_from_docker_ps_s": row["elapsed_s"]}
+
+
 # ---- one repetition -----------------------------------------------------------------------------
 
 def try_rep(c, ctx, case, rep, S, listed_alloc, b_sets, net, events_path):
@@ -250,6 +286,10 @@ def try_rep(c, ctx, case, rep, S, listed_alloc, b_sets, net, events_path):
     first_kill = next((e for e in ev if e["action"] == "kill" and e["epoch"] >= started - 0.001), None)
     row["first_signal_after_start"] = None if first_kill is None else first_kill["signal"]
     row["clean"] = (not gone) or (first_kill is not None and first_kill["signal"] == "15")
+    lines = dockerd_lines(cid, started, time.time())
+    row["times"] = times(row, lines)
+    with open(os.path.join(OUT, "dockerd-strays.log"), "a") as f:
+        f.write(f"## {case}{rep} {cid} started_epoch={started:.6f} clean={row['clean']}\n" + "".join(x + "\n" for x in lines))
     return row
 
 
@@ -271,6 +311,8 @@ def main():
     log("START", {"mode": MODE, "cases": CASES, "bound_s": BOUND, "cap_s": CAP, "load": " ".join(lib.loadavg())})
     ver = live.mx(M, "nca", "--version").strip()
     sha = live.mx(M, "sha256sum", "/usr/local/bin/nca").split()[0]
+    RAW["host"] = {"kernel": os.uname().release, "cpus": os.cpu_count(), "inner_docker": inner(M, "version", "--format", "{{.Server.Version}}").strip()}
+    log("HOST", RAW["host"])
     log("BINARY", {"version": ver, "sha256_on_m2": sha, "daemon_binary_on_host": os.environ.get("NCA_BIN_USED", "")})
     RAW["binary"] = {"version": ver, "sha256_on_m2": sha}
     c = lib.cluster()
@@ -374,7 +416,7 @@ def main():
     starts = {}
     for case in CASES:
         starts[case] = time.time()
-        for rep in range(1, REPS + 1):
+        for rep in REP_LIST:
             row = one_rep(c, ctx, case, rep, S, listed_alloc, b_sets, net, events_path)
             RAW["reps"].append(row)
             log("REP", {k: row[k] for k in ("case", "rep", "mode", "stray", "tries", "elapsed_s", "within_bound", "gone_from_docker_ps", "listed_same_container",
@@ -382,6 +424,7 @@ def main():
                 | {"containers_changed": len(row["containers_changed"]), "containers_added": len(row["containers_added"]),
                    "events": [(e["action"], e["signal"], e["exit_code"], round(e["epoch"] - row["started_epoch"], 2)) for e in row["events"]],
                    "discarded": len(row["discarded_attempts"])})
+            log("TIMES", {"case": case, "rep": rep, "mode": row["mode"], **row["times"]})
             time.sleep(PAUSE)
         RAW.setdefault("case_windows", {})[case] = [starts[case], time.time()]
     t_end = time.time()
@@ -405,7 +448,7 @@ def main():
                          "min_s": min(times) if times else None, "median_s": round(statistics.median(times), 3) if times else None,
                          "max_s": max(times) if times else None,
                          "handle_s": [r["elapsed_s"] for r in rs if r["mode"] == "handle"], "ignore_s": [r["elapsed_s"] for r in rs if r["mode"] == "ignore"]}
-        check(f"case {case}: 5 of 5 strays gone from docker ps -a within {BOUND:g} s", summary[case]["within_bound"] == REPS and summary[case]["gone"] == REPS, **summary[case])
+        check(f"case {case}: {REPS} of {REPS} strays gone from docker ps -a within {BOUND:g} s", summary[case]["within_bound"] == REPS and summary[case]["gone"] == REPS, **summary[case])
         check(f"case {case}: the listed pod's container id and start time unchanged", all(r["listed_same_container"] for r in rs),
               before=[r["listed_container_before"]["id"] for r in rs], after=[(r["listed_container_after"] or {}).get("id") for r in rs])
         check(f"case {case}: no other container or pod changed", all(r["pods_before_equal_after"] and not r["containers_changed"] and not r["containers_added"] for r in rs),
