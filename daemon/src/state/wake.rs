@@ -4,11 +4,12 @@
 //! An app is request-woken when its scale is `Autoscale` with `min == 0` and it declares at
 //! least one route. It may run zero pods; a request through one of its routes reaches the
 //! ingress machine's wake listener (`machine::wake`), which asks a voter (`POST
-//! /peer/v1/wake`) to propose `WakeApp`. The apply raises the count from zero to one, and only
+//! /peer/v1/wake`). The voter proposes `WakeApp` only for an app that it reads as one to start, so
+//! requests to any other app write nothing. The apply raises the count from zero to one, and only
 //! from zero: it is idempotent, so any number of concurrent requests start one pod. The leader's
 //! autoscaler (`scaling::sleep`) stops the last pod again after a quiet cooldown.
 
-use super::{activation, apply::Ctx, blueprint, db, deploy};
+use super::{StateReader, activation, apply::Ctx, blueprint, db, deploy};
 use crate::types::*;
 use crate::v2::wire;
 use crate::{Error, Result};
@@ -77,18 +78,25 @@ pub(super) fn check_incoming(c: &Connection, id: &str, declared: &Value) -> Resu
 
 /// The apply of `WakeApp`.
 pub(super) fn wake(ctx: &Ctx<'_>, app: &str) -> Response {
-    let result = decide(ctx, app)?;
+    let result = decide(ctx.c, ctx.at, app)?;
     if result == WakeResult::Started {
         blueprint::scale(ctx, app, deploy::MAIN_POD, 1, true, None)?;
     }
     Ok(Outcome::Wake { result })
 }
 
-fn decide(ctx: &Ctx<'_>, app: &str) -> Result<WakeResult> {
-    let Some((a, _)) = db::get_typed::<App>(ctx.c, Kind::App, "", app)? else {
+impl StateReader {
+    /// What `WakeApp` for `app` would do at `now`.
+    pub(crate) fn wake_result(&self, app: &str, now: Millis) -> Result<WakeResult> {
+        self.read(|c| decide(c, now, app))
+    }
+}
+
+fn decide(c: &Connection, now: Millis, app: &str) -> Result<WakeResult> {
+    let Some((a, _)) = db::get_typed::<App>(c, Kind::App, "", app)? else {
         return Ok(WakeResult::NotWakeable);
     };
-    let Some((pod, _)) = db::get_typed::<Pod>(ctx.c, Kind::Pod, app, deploy::MAIN_POD)? else {
+    let Some((pod, _)) = db::get_typed::<Pod>(c, Kind::Pod, app, deploy::MAIN_POD)? else {
         return Ok(WakeResult::NotWakeable);
     };
     if !pod
@@ -98,9 +106,9 @@ fn decide(ctx: &Ctx<'_>, app: &str) -> Result<WakeResult> {
     {
         return Ok(WakeResult::NotWakeable);
     }
-    if let Some(run) = activation::load(ctx.c, app)?
+    if let Some(run) = activation::load(c, app)?
         && (run.reason.as_deref() == Some("max_runtime")
-            || (!run.stopped && run.expires_at.is_some_and(|end| end <= ctx.at)))
+            || (!run.stopped && run.expires_at.is_some_and(|end| end <= now)))
     {
         return Ok(WakeResult::Expired);
     }
@@ -113,7 +121,7 @@ fn decide(ctx: &Ctx<'_>, app: &str) -> Result<WakeResult> {
     // 1.2.3: a label group of the app at its quota starts no pod (`state::quota`).
     let first = InstanceId::new(app, deploy::MAIN_POD, 0);
     let need = super::quota::need(pod.resources.as_ref());
-    if super::quota::blocked(ctx.c, &first, &need)?.is_some() {
+    if super::quota::blocked(c, &first, &need)?.is_some() {
         return Ok(WakeResult::OverQuota);
     }
     Ok(WakeResult::Started)
