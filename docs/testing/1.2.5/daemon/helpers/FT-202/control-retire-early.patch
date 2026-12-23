@@ -1,0 +1,21 @@
+diff --git a/daemon/src/reconciler/rollout.rs b/daemon/src/reconciler/rollout.rs
+index 4fdea7af..0ad84517 100644
+--- a/daemon/src/reconciler/rollout.rs
++++ b/daemon/src/reconciler/rollout.rs
+@@ -88,12 +88,10 @@ fn retire_for(
+     now: Millis,
+ ) -> bool {
+     if r.status == CommittedStatus::Ready {
+-        rows.iter().filter(|q| replaces(q)).any(|q| {
+-            let key = detail_key(q);
+-            q.status == CommittedStatus::Ready
+-                && !inputs.traffic_holds.contains_key(&key)
+-                && PodDetail::held(inputs.details.get(&key), now)
+-        })
++        // FT-202 negative control: the old pod goes as soon as its replacement is placed and
++        // starts, not when the replacement is ready and has stayed so.
++        let _ = now;
++        rows.iter().any(|q| replaces(q))
+     } else {
+         rows.iter().any(|q| replaces(q)) || ready_in_pod > 0
+     }
