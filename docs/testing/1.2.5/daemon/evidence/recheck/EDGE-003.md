@@ -125,3 +125,80 @@ bash docs/testing/1.2.5/daemon/helpers/EDGE-003/run.sh <control binary> <outdir>
 ```
 
 `FIX_PREFIX` and `FIX_SUBNET` default to `nca-o4` and `172.31.165`; `run.sh` removes what it made.
+
+## On the commit that ships
+
+Run once on 2026-12-23 in the final round, on the laptop. No attempt used, no rerun, no harness fault.
+
+| | |
+|---|---|
+| Product | `release/1.2.5` at `982a4fc9`, the shipping build `~/nca127/rel/nca-125-6b8e39dc`, `nca 1.2.5 (admin API v3)`, SHA-256 `93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd` |
+| Control | `982a4fc9` with `helpers/EDGE-003/final/control.patch`, `FAST=1` build (thin LTO), SHA-256 `2618b251e79176e7eb4554f5f83da103dfd06101c58003f7995265e9f91dd1cb` |
+| Scripts | `helpers/EDGE-003/run.sh`, `check.py`, `deploy_app.py` and `helpers/shared/` as committed; `final/EXPECTED.md` and `final/control.patch` committed at `dc49eb9c` before the run |
+| Results | `assets/EDGE-003/final/product/` and `control/` |
+
+`git diff --stat 982a4fc9 origin/release/1.2.5 -- daemon sdk scripts aws-handler` was empty.
+
+The one change to the check: the control patch was remade, with the same change, because the earlier one no
+longer applies to `daemon/src/cli/setup.rs`. The shared fixture's `website.py` and `clients.py` had changed
+since the first check (PR #634); they were used as they are.
+
+Load (`uptime`): product run 11:52:37 load 2.94, 1.53, 1.76 to 12:00:33 load 20.68, 13.39, 7.53 (the control
+build ran beside it); control 12:27:03 load 14.23, 10.55, 9.21 to 12:35:24 load 13.10, 12.89, 10.82. The
+record has no bound in time.
+
+### Tester's reading
+
+Sentence by sentence, in the order of the first check above.
+
+- **Refused** (exit nonzero): observed true, 60 of 60 (38 `nca setup`, 22 `nca join`): 58 with 1, 2 with 2.
+  Slowest 0.16 s (first check 0.32 s).
+- **Names the cluster**: observed true for 58 of 58 command lines the argument parser accepts. Observed false
+  for the same two as before, `nca setup --restore-authority FILE` and `--restore-authority-sha256 HEX`
+  without `--restore`: exit 2, `error: the following required arguments were not provided: --restore
+  <RESTORE>`, no cluster named (`daemon/src/cli/args.rs:190` and `:193`). Recorded, not counted
+  (`READINGS.md`).
+- New on this commit: a refused `nca setup TOKEN --name other` ends with ``; to link it, run `nca setup` with
+  the token and no other option`` (m1 running and stopped, m2), after the cluster's name and ID.
+- **Cluster ID, machine ID, address block**: observed equal, 6 of 6 machines.
+- **CA, data key**: observed equal by SHA-256, 21 `identity` rows on five machines, 18 on the worker;
+  `tls/ca.pem`, `config.json`, `overlay.key` equal. One row, `worker_authorization_lease`, changes by itself
+  and was left out, on all six.
+- **Gossip key**: not observed (`local.db` has no such row; 22 rows on m1).
+- **Admin tokens**: token lists equal in phase 1 (6 entries on m1, 3 on m5, 1 on m6); files under `/root`
+  equal.
+- **Replicated log**: the prefix is equal (m1 to m3 entries 0..78, m5 0..36, m6 7..20; the worker has none).
+  **Not observed: what was appended** meanwhile (3 to 4 entries on A, 2 on m5, 3 on m6). On stopped, killed
+  and uninstalled machines every compared file was equal.
+- **No second consensus group**: observed true (same daemon process ID, restart count, process and listeners;
+  voters and machine lists equal).
+- **No join token use**: `uses_left` 1 before and after phase 1 for the four fresh tokens. **Not observed for
+  phases 2 to 4**: the token lists were not read again.
+- **Running containers keep running**: observed true (same IDs, names and start times in every phase).
+- **Whichever token and options**: observed true, with the two parser errors above. `SetupArgs` and
+  `JoinArgs` are unchanged since the first check.
+- **Three commands of the record, SHA-256, IDs, `uses_left`, container IDs equal**: observed true. On
+  machine containers, not VMs.
+
+All 258 counted assertions held. The link token's website got 0 calls.
+
+**Negative control**: observed true. 87 of 258 assertions held (first check 83); the cluster ID comparison
+failed in 12 of 12 places (m1 in phase 1: `29d7ead5-...` to `9e58b31e-...`). The record's first command,
+`nca setup --name other --advertise ...` on m1, exited 0 with a new cluster ID. The join tokens were gone
+from the lists, and the link token's website got 6 calls. One command (`nca join` on m2 with B's token,
+phase 4) ran into the script's 150 s limit, as in the first check.
+
+**Evidence** (commit, commands, run log): here and in `assets/EDGE-003/final/`.
+
+### Not covered
+
+As in the first check. The apps' pods have the fixture's 0.05 of a core; no request was sent to them and
+their throttling was not recorded.
+
+### Run it again
+
+```
+FAST=1 ~/nca127/bin/build 982a4fc9 <control binary> docs/testing/1.2.5/daemon/helpers/EDGE-003/final/control.patch
+bash docs/testing/1.2.5/daemon/helpers/EDGE-003/run.sh ~/nca127/rel/nca-125-6b8e39dc <outdir>
+bash docs/testing/1.2.5/daemon/helpers/EDGE-003/run.sh <control binary> <outdir>
+```

@@ -1,0 +1,76 @@
+{
+ "m4": {
+  "all_files": {
+   "/etc/nca/config.json": "50fc61b17f9054f5c8538321a6d764def201fdcfa5c3e12c6a021629b12f046f",
+   "/root/.bashrc": "3dee894213fc1183318d254b1b3fcb21f41e7fc879ba81d39252f7996b67f980",
+   "/root/.config/nca/contexts.json": "d5d6622fba3f2126be2687190f72a4a7c100bef20263c6c653eec43609b528b6",
+   "/root/.profile": "996f60727f48cbe1496fa20bffd5a434a190407db2cafc2c1bfdf54d3bfc0372",
+   "/run/nca/nca.sock": "socket",
+   "/var/lib/nca/caddy/config/caddy/autosave.json": "fc0d3501bdbf0e83567533ecb161040a6034e9e5182b4dda425902cca43ec69b",
+   "/var/lib/nca/caddy/data/caddy/instance.uuid": "f2beeee03d92b89bb87f9c27686941ee4d33fd52a53c63d6fc72ee3b1e5d3295",
+   "/var/lib/nca/caddy/data/caddy/last_clean.json": "dfb3433f0caa661f5b5c336e43a2998acd5d60e4e28252a20445163539c68326",
+   "/var/lib/nca/caddy/upstreams/Corefile": "3fc080490f2df22a685770656a6b9b9a2d2e4142f23267c3f07eee92ce3a4be4",
+   "/var/lib/nca/caddy/upstreams/hosts": "3170c1b5600fbdc2cb7d9b53e7a44804276d230d95ad7e003e9ab5c29d24873c",
+   "/var/lib/nca/local.db": "d4aa26f2979cd1b674bbf736df6d95789c12acc4c04fa4f727e611264c4d40dc",
+   "/var/lib/nca/local.db-shm": "7cf1a7106f60a0a6c0cd3798f97e5411aa87840cfd7a46f4d558da39b7674802",
+   "/var/lib/nca/local.db-wal": "5c783893a5405573f5ddd9524322336c8792942ee7da687d46491cc752e71122",
+   "/var/lib/nca/overlay.key": "a629a1d94430a9e1d85c38b12339da58417524192957ede9629a73475b2fe6d6",
+   "/var/lib/nca/raft.db": "22a3b65ffbb06d940fad90165a9ec11b9974358e6997d56ce0ccd452ad097db5",
+   "/var/lib/nca/raft.db-shm": "9c01ba0de6909fd7130af00c2544dfbad29a352fcc41b01d3215d38b7a07ba4d",
+   "/var/lib/nca/raft.db-wal": "bf109e6747f9b280751e9a545bd26a4c27761494e8955bbbf67bb325753f7391",
+   "/var/lib/nca/runtime/nca-runc": "f0fe45c737f4e1eb93c4ecab3f882fcf9056cb6c3719f67829d2a551dd3d43ad",
+   "/var/lib/nca/runtime/pods/6f00764f66b3dc7f42a5ef35e3fefb84362ae2b4c921f5fe5da6f1e51274d4a7/hostname": "6f8a039f804378db3e6bea8edb1e9a7b324091ed0bbe27d1686f90905a0bdaea",
+   "/var/lib/nca/runtime/pods/6f00764f66b3dc7f42a5ef35e3fefb84362ae2b4c921f5fe5da6f1e51274d4a7/hosts": "bc7aa33d3a2ec80e38dab7b7d69330a755cb6e85f2af5e827c8406fb8da268c2",
+   "/var/lib/nca/runtime/pods/6f00764f66b3dc7f42a5ef35e3fefb84362ae2b4c921f5fe5da6f1e51274d4a7/resolv.conf": "188bdc29d2d81a26cfca36f4e9b8ce5f003faad70111c114ccd8dca16ceafd5b",
+   "/var/lib/nca/state.db": "5c20d163f424b7d885e9720b0751ac1659ee09d3d32bcfec8760e9501d2eae45",
+   "/var/lib/nca/state.db-shm": "bb50005a59b58948d7655752d1460de396480cef0591315fb6f27a7ad131eef4",
+   "/var/lib/nca/state.db-wal": "f629bb75cb813e4b384d133b1feb2744bb9b32199acc399e513ea509b646d0eb",
+   "/var/lib/nca/tls/ca.pem": "a8cd1b95a2e67c7759fd5a645c4666c40866cc63d13c24ab95734ef729cc948f",
+   "/var/lib/nca/usage.db": "7030afaf3fff0ea515baf7d0e2b7a30d94ced6c9813ca570d9fbf037f942588a",
+   "/var/lib/nca/usage.db-shm": "fd4c9fda9cd3f9ae7c962b0ddf37232294d55580e1aa165aa06129b8549389eb",
+   "/var/lib/nca/usage.db-wal": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "cluster_id": "fbcf18f6-78c8-4feb-a192-6ab5c9190e58",
+  "containers": {
+   "426f6769c659decb8b8a468cceabb2f539e32fc7dcd3d79f37b4c4799054e68d": [
+    "/nca-caddy-dns",
+    "true",
+    "2026-12-23T12:28:02.761516465Z"
+   ],
+   "6f00764f66b3dc7f42a5ef35e3fefb84362ae2b4c921f5fe5da6f1e51274d4a7": [
+    "/nca-edge003-a-app-main-3-g1",
+    "true",
+    "2026-12-23T12:28:40.509949753Z"
+   ],
+   "a5695aa29cc8b836822b3642ca968ce7b0259849689e24368139cb179f69445e": [
+    "/nca-caddy",
+    "true",
+    "2026-12-23T12:28:03.043880912Z"
+   ]
+  },
+  "daemon": {
+   "ActiveState": "active",
+   "LoadState": "loaded",
+   "MainPID": "3409",
+   "NRestarts": "0"
+  },
+  "docker_networks": [
+   "bridge",
+   "host",
+   "nca",
+   "none"
+  ],
+  "listeners": [
+   "tcp 0.0.0.0:7400",
+   "tcp 127.0.0.1:2054",
+   "udp 0.0.0.0:7400"
+  ],
+  "machine_id": "0000000000000001",
+  "nca_processes": [
+   "3409 nca             /usr/local/bin/nca daemon"
+  ],
+  "units": [
+   "/etc/systemd/system/nca.service 1798028879 7b5c195eec0a93e709b96d998cbb8df1d1dc17ea5fc1b322e6b4e304091fd7f3"
+  ]
+ }
+}
