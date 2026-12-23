@@ -47,7 +47,7 @@ DELAY_S = 0.010            # injected delay: each writer waits a seeded 0..10 ms
 # connect after that, while the SDK sends on a warm connection, so the SDK writers of a round wait a seeded time in
 # this window, the same for both (0..0.5 ms apart): then neither SDK writer is answered before the other has sent.
 CLI_LIVE_DELAY_S = 0.002
-SDK_LIVE_DELAY_MS = os.environ.get("LIVE_SDK_DELAY_MS", "0-20")
+SDK_LIVE_DELAY_MS = os.environ.get("LIVE_SDK_DELAY_MS", "0-6")
 CLIENTS = 8
 MIX = ["batch"] * 3 + ["single"] * 3 + ["remove"] * 2
 ROUNDS = int(os.environ.get("ROUNDS", "1000"))
