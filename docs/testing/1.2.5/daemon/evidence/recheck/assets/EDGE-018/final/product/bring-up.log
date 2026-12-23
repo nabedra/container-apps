@@ -1,0 +1,43 @@
+93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd  /home/runner/nca127/live-nca-e18/nca
+    0s networks nca-e18-net (172.31.218.0/24) and nca-e18-out (198.18.218.0/24), firewall, website
+    6s client and registry
+    7s machine m1
+   14s machine m2
+   21s machine m3
+   29s machine m4
+nca setup on m1: exit 0 after 1.62 s (load 1.85); output:
+cluster         m1 (id 57d43c7c-7e0c-4594-879c-7e97aebfd2d8)
+machine         0000000000000001 at 172.31.218.11:7400
+ca fingerprint  be0e1f072e86e859dc949f1bf789d5b9142454ce4673d3a1ce2ebae0d2087be2
+api key         <admin key>
+joined as machine 0000000000000002
+joined as machine 0000000000000003
+joined as machine 0000000000000004
+m1: FORWARD -P FORWARD DROP; nca sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd
+m2: FORWARD -P FORWARD DROP; nca sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd
+m3: FORWARD -P FORWARD DROP; nca sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd
+m4: FORWARD -P FORWARD DROP; nca sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd
+m1	0000000000000001	controller	leader	ingress	active	172.31.218.11
+m2	0000000000000002	controller	follower	ingress	active	172.31.218.12
+m3	0000000000000003	worker	-	-	active	172.31.218.13
+m4	0000000000000004	controller	follower	-	active	172.31.218.14
+{
+  "app_count": 0,
+  "id": "57d43c7c-7e0c-4594-879c-7e97aebfd2d8",
+  "leader_id": "0000000000000001",
+  "machine_count": 4,
+  "name": "m1",
+  "pod_count": 0,
+  "quorum_available": true,
+  "revision": 0,
+  "voter_addresses": {
+    "0000000000000001": "172.31.218.11:7400",
+    "0000000000000002": "172.31.218.12:7400",
+    "0000000000000004": "172.31.218.14:7400"
+  },
+  "voter_ids": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000004"
+  ]
+}

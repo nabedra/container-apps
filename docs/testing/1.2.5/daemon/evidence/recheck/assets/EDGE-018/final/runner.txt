@@ -1,0 +1,12 @@
+start 2026-12-23T10:48:55.801Z  10:48:55 up 8 min,  0 users,  load average: 2.41, 1.30, 0.63
+run https://github.com/nabedra/container-apps/actions/runs/51311156938
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+kernel 7.0.0-1024-azure x86_64, 4 CPUs, 15983 MiB
+docker 29.4.2
+Python 3.14.4
+commit of the checkout 169ca3a1d481dcc535ffb446946d12c4a26eb616
+files outside docs/ that differ from 982a4fc91a42772c5fa132d4d274b8cabb553455: 0
+binary: sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd, 38835608 bytes, nca 1.2.5 (admin API v3)
+sdk used by run.sh: /home/runner/work/container-apps/container-apps/product/sdk/python/src
+removed every nca-e18-* object; the logs stay in /home/runner/nca127/live-nca-e18
+end 2026-12-23T10:55:18.413Z  10:55:18 up 14 min,  0 users,  load average: 1.66, 1.42, 0.90

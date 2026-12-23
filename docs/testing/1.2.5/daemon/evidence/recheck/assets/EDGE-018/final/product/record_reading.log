@@ -1,0 +1,11 @@
+ok  db.internal A: rc 0, addresses [], last line 'Address:\t100.64.0.1:53'
+ok  db.internal AAAA: rc 0, addresses [], last line 'Address:\t100.64.0.1:53'
+ok  0.db.internal A: rc 1, addresses [], last line "** server can't find 0.db.internal: NXDOMAIN"
+ok  0.db.internal AAAA: rc 1, addresses [], last line "** server can't find 0.db.internal: NXDOMAIN"
+ok  1.db.internal A: rc 1, addresses [], last line "** server can't find 1.db.internal: NXDOMAIN"
+ok  1.db.internal AAAA: rc 1, addresses [], last line "** server can't find 1.db.internal: NXDOMAIN"
+PASS record reading: 6 of 6 lookups at zero pods were answered and hold no address
+not judged, the fresh app asked from the calling pod (no connection to it):
+    fz.internal A: rc 1, addresses [], last line "** server can't find fz.internal: SERVFAIL"
+    fz.internal AAAA: rc 1, addresses [], last line "** server can't find fz.internal: SERVFAIL"
+record_reading status 0

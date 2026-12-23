@@ -1,0 +1,25 @@
+asked on m1, of the resolver the pod of cl uses: 100.64.0.1
+--- 2026-12-23T10:55:14.491Z nslookup -type=A db.internal 100.64.0.1
+Server:		100.64.0.1
+Address:	100.64.0.1:53
+
+Name:	db.internal
+Address: 100.64.0.3
+Name:	db.internal
+Address: 100.64.1.3
+
+exit 0
+--- 2026-12-23T10:55:14.700Z nslookup -type=A fz.internal 100.64.0.1
+Server:		100.64.0.1
+Address:	100.64.0.1:53
+
+Name:	fz.internal
+Address: 100.64.0.4
+
+exit 0
+2026-12-23T10:55:14.865Z route fresh.edge018.test on m1: HTTP 200 after 0.001576 s
+2026-12-23T10:55:14.934Z route fresh.edge018.test on m1: HTTP 200 after 0.001599 s
+2026-12-23T10:55:15.382Z route fresh.edge018.test on m1: HTTP 200 after 0.001593 s
+2026-12-23T10:55:15.711Z route fresh.edge018.test on m2: HTTP 200 after 0.001849 s
+2026-12-23T10:55:15.140Z route fresh.edge018.test on m2: HTTP 200 after 0.001939 s
+2026-12-23T10:55:15.210Z route fresh.edge018.test on m2: HTTP 200 after 0.002443 s
