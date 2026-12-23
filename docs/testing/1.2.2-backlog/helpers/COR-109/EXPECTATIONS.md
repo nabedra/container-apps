@@ -126,3 +126,7 @@ Changes of the check, the only ones:
    touched). The variant is the same in kind.
 4. The load gate before each seed stays (1-minute load below 8, at most 30 minutes); on a runner it sees only this run's own load.
 5. A `503` is retried by the SDK within its own retry budget; the driver adds no retry of its own.
+
+Uncounted shake-out before the counted run: run 51378570717 on the control binary, seeds 1 and 2 and the live part. It found one
+fault of the harness, fixed before the counted run: `stall.py` showed no leader because `run.py` asked for the status without
+`--json`. Nothing else changed after it.

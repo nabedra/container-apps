@@ -93,7 +93,7 @@ def leaders():
     res = {}
     for m in P.CONTROLLERS:
         try:
-            res[m] = json.loads(sh("docker", "exec", f"{PREFIX}-{m}", "nca", "cluster", "status", timeout=60)).get("leader_id")
+            res[m] = json.loads(sh("docker", "exec", f"{PREFIX}-{m}", "nca", "--json", "cluster", "status", timeout=60)).get("leader_id")
         except Exception:  # noqa: BLE001
             res[m] = None
     return res
