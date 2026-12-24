@@ -1,0 +1,70 @@
+"""The pod of VROLL-001. It answers with its image's version and its slot, and it writes down when its ready
+check first passed (only NCA calls /health). SLOW=N makes every slot but FAST_SLOT ready N seconds later.
+It ends well: on SIGTERM it takes no new connection, finishes what it has for 1 s and exits."""
+import os
+import signal
+import socket
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+VERSION = open("/version").read().strip()
+SLOT = os.environ.get("NCA_SLOT", "?")
+STARTED = time.time()
+DELAY = float(os.environ.get("SLOW", "0")) if SLOT != os.environ.get("FAST_SLOT") else 0.0
+BODY = f"v={VERSION} slot={SLOT} id={socket.gethostname()}".encode()
+passes, lock, ending = [], threading.Lock(), threading.Event()
+
+
+class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    disable_nagle_algorithm = True
+    wbufsize = 65536
+
+    def answer(self, status, body):
+        self.send_response(status)
+        self.send_header("Content-Length", str(len(body)))
+        if ending.is_set():
+            self.send_header("Connection", "close")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        if self.path != "/health":
+            return self.answer(200, BODY)
+        now = time.time()
+        if now - STARTED < DELAY:
+            return self.answer(503, b"not yet")
+        with lock:
+            if len(passes) < 2:
+                passes.append(now)
+                print(f"ready {now:.6f} {self.headers.get('User-Agent')}", flush=True)
+        self.answer(200, b"ok")
+
+    def log_message(self, *_):
+        pass
+
+
+class Server(ThreadingHTTPServer):
+    request_queue_size = 512
+    daemon_threads = True
+
+
+server = Server(("0.0.0.0", 8080), Handler)
+
+
+def end(*_):
+    def close():
+        ending.set()
+        server.shutdown()
+        server.socket.close()
+        time.sleep(1)
+        os._exit(0)
+
+    threading.Thread(target=close).start()
+
+
+signal.signal(signal.SIGTERM, end)
+print(f"start {STARTED:.6f} slot {SLOT} version {VERSION} delay {DELAY}", flush=True)
+server.serve_forever()
+threading.Event().wait()
