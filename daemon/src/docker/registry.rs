@@ -173,7 +173,7 @@ async fn document(base: &str, kind: &str, digest: &str, login: Option<&str>) -> 
     let body = get(&format!("{base}/{kind}/{digest}"), login)
         .await?
         .success()?;
-    let sum = ring::digest::digest(&ring::digest::SHA256, &body);
+    let sum = aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, &body);
     if digest.strip_prefix("sha256:") != Some(hex::encode(sum).as_str()) {
         return Err(Error::unavailable(format!("{kind} do not match {digest}")));
     }
