@@ -5,8 +5,9 @@
 #            self-tests of the judge (Caddy restarted, Caddy killed)
 #   second   the second cluster of sentence (6): b.nca.test points at m2 only
 # The update itself is update.sh. Outputs go to OUT; judge.py reads them.
-# Two controllers and one worker: with three controllers, 1.2.5 itself updates nothing while one of them
-# is off (it keeps a majority of voters), and sentence (1) could not be set up.
+# One controller (m1) and two workers (m2, the second ingress machine, and m3): with three controllers,
+# 1.2.5 itself updates nothing while one of them is off (it keeps a majority of voters), and sentence (1)
+# could not be set up. (With two controllers 1.2.5 keeps one voter, which the fixture does not expect.)
 set -euo pipefail
 KIND=$1 OUT=$(mkdir -p "$2" && cd "$2" && pwd)
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -75,7 +76,8 @@ printf 'FROM nca-128t-caddy:orig\nCOPY root.pem /nca-acme-root.pem\nRUN cat /nca
     >"$WORK/caddy/Dockerfile"
 docker build -q -t caddy:2.11.3 "$WORK/caddy" >/dev/null
 
-fix up --manual --controllers 2 --workers 1 --ingress m2 --binary "$UPD/A" --serve "$UPD/release-A" 2>&1 | tee "$OUT/up.log"
+fix up --manual --controllers 1 --workers 2 --ingress m2 --binary "$UPD/A" --serve "$UPD/release-A" 2>&1 | tee "$OUT/up.log" ||
+    { grep -viE 'key|token|secret' "$WORK/fixture.log" | tail -n 25 | cut -c1-300; exit 1; }
 cp "$WORK/machines.tsv" "$OUT/machines.tsv"
 mark "cluster-up"
 # m3 runs no ingress: the fixture preloaded the two images there, which the product never did.
