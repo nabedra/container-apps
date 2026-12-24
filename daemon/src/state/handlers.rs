@@ -139,9 +139,19 @@ pub(super) fn check_action(
             state: Some(OperationalState::Leaving),
             ..
         } => ("DELETE", format!("/v3/machines/{id}"), Some(*id)),
-        Command::RemoveMachine { id, .. } if token.run.is_none() => {
+        // The run of a lost machine asks AWS first: the machine it removes no longer exists.
+        Command::RemoveMachine { id, .. }
+            if token.run.is_none()
+                || run_event(c, &token, None)?
+                    .is_some_and(|e| e.event_type == event_type::MACHINE_LOST) =>
+        {
             ("DELETE", format!("/v3/machines/{id}"), Some(*id))
         }
+        Command::ShortageFailed { id, .. } => (
+            "POST",
+            format!("/v3/shortages/{}:failed", super::shortage::shortage_id(*id)),
+            None,
+        ),
         Command::PutToken { v2: Some(v), .. }
             if v.created_by.as_ref() == Some(id) && v.scope == Scope::JoinAsWorker.as_str() =>
         {
@@ -158,6 +168,14 @@ pub(super) fn check_action(
         return Err(deny());
     }
     authorize_run_in_term(c, id, term, method, &path)?;
+    if let Some(machine) = machine
+        && run_event(c, &token, None)?.is_some_and(|e| e.event_type == event_type::MACHINE_LOST)
+        && db::get_machine(c, machine)?.is_some_and(|m| m.reachable)
+    {
+        return Err(Error::conflict(format!(
+            "machine {machine} answers again, so it stays"
+        )));
+    }
     if let Command::StartDrain { machine, .. } = command {
         super::shortage::check_floor_drain(c, *machine)?;
     }
@@ -178,6 +196,27 @@ pub(crate) fn authorize_run_in_term(
     authorize(c, id, Some(term), method, path)
 }
 
+/// The event of the live attempt `token` was issued to; `None` for any other key.
+fn run_event(
+    c: &Connection,
+    token: &super::tokens::TokenRecord,
+    term: Option<u64>,
+) -> Result<Option<Event>> {
+    let Some(run) = &token.run else {
+        return Ok(None);
+    };
+    let raw: Option<String> = c
+        .query_row(
+            "SELECT t.event FROM run_trigger t JOIN run r USING(id)
+        WHERE t.id=?1 AND t.authority_term IS NOT NULL AND r.done=0 AND r.stop=0
+         AND (?2 IS NULL OR t.authority_term=?2)",
+            params![run, term.map(db::i)],
+            |r| r.get(0),
+        )
+        .optional()?;
+    Ok(raw.as_deref().map(serde_json::from_str).transpose()?)
+}
+
 fn authorize(
     c: &Connection,
     id: &TokenId,
@@ -187,26 +226,21 @@ fn authorize(
 ) -> Result<()> {
     let deny = || Error::forbidden("outside responder attempt scope");
     let token = super::tokens::get_record(c, id)?.ok_or_else(deny)?;
-    let Some(run) = token.run else { return Ok(()) };
-    let raw: String = c
-        .query_row(
-            "SELECT t.event FROM run_trigger t JOIN run r USING(id)
-        WHERE t.id=?1 AND t.authority_term IS NOT NULL AND r.done=0 AND r.stop=0
-         AND (?2 IS NULL OR t.authority_term=?2)",
-            params![run, term.map(db::i)],
-            |r| r.get(0),
-        )
-        .optional()?
-        .ok_or_else(deny)?;
-    let event: Event = serde_json::from_str(&raw)?;
+    if token.run.is_none() {
+        return Ok(());
+    }
+    let event = run_event(c, &token, term)?.ok_or_else(deny)?;
     let parts: Vec<_> = path.trim_matches('/').split('/').collect();
     let permitted = match (event.event_type.as_str(), method, parts.as_slice()) {
         (_, "GET", ["v3", "info"]) => true,
         (
-            event_type::CAPACITY_NEEDED | event_type::MACHINE_IDLE,
+            event_type::CAPACITY_NEEDED | event_type::MACHINE_IDLE | event_type::MACHINE_LOST,
             "GET",
             ["v3", "machine-scale"],
         ) => true,
+        (event_type::CAPACITY_NEEDED, "POST", ["v3", "shortages", target]) => target
+            .strip_suffix(":failed")
+            .is_some_and(|s| event.data["shortage_id"] == s),
         (event_type::CAPACITY_NEEDED, "POST", ["v3", "machines:invite"]) => true,
         (event_type::CAPACITY_NEEDED, "POST", ["v3", "tokens", target]) => {
             target.ends_with(":confirm")
@@ -221,9 +255,12 @@ fn authorize(
             "GET",
             ["v3", "machines", machine] | ["v3", "machines", machine, "drain"],
         )
-        | (event_type::MACHINE_IDLE, "DELETE", ["v3", "machines", machine]) => {
-            event.data["machine_id"] == *machine
-        }
+        | (event_type::MACHINE_LOST, "GET", ["v3", "machines", machine])
+        | (
+            event_type::MACHINE_IDLE | event_type::MACHINE_LOST,
+            "DELETE",
+            ["v3", "machines", machine],
+        ) => event.data["machine_id"] == *machine,
         (event_type::MACHINE_IDLE, "POST", ["v3", "machines", target]) => target
             .strip_suffix(":drain")
             .is_some_and(|m| event.data["machine_id"] == m),
@@ -997,6 +1034,12 @@ impl StateReader {
             for (app, job) in rows {
                 if let Some((j, _)) = db::get_typed::<Job>(c, Kind::Job, &app, &job)? {
                     out.insert(j.image);
+                }
+            }
+            // (1.2.6) Pre-pull the next built-in image alongside the current pin.
+            for (image, reference) in crate::builtin::images() {
+                if super::decl_cron::has_builtin(c, &image, None)? {
+                    out.insert(reference.to_string());
                 }
             }
             Ok(out.into_iter().map(ImageRef).collect())

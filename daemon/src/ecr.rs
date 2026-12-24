@@ -126,7 +126,7 @@ impl EcrTokens {
             return Ok(auth);
         }
         let keys = crate::machine::facts::instance_role_keys(self.metadata_url.as_deref()).await?;
-        let (auth, expires_at_ms) = self.fetch(host, &keys, &region).await?;
+        let (auth, expires_at_ms) = self.fetch(host, &keys.keys, &region).await?;
         self.store(key, &auth, expires_at_ms);
         Ok(auth)
     }

@@ -532,7 +532,22 @@ impl RaftHandle {
         // An older daemon can neither apply nor store these commands (`state::links`).
         let newer: std::collections::BTreeSet<(&str, &str)> = proposal_commands(&entry.command)?
             .iter()
+            .map(|command| match command {
+                Command::InfrastructureAction { command, .. } => &**command,
+                command => command,
+            })
             .filter_map(|command| match command {
+                Command::DeployResources { batch } => batch
+                    .resources
+                    .iter()
+                    .find_map(|(_, d)| crate::state::responders::since_126(&d.declared))
+                    .map(|what| (crate::state::SINCE_126, what)),
+                Command::MoveBuiltinImage { .. } => {
+                    Some((crate::state::SINCE_126, "built-in images"))
+                }
+                Command::ShortageFailed { .. } => {
+                    Some((crate::state::SINCE_126, "the reason of a shortage"))
+                }
                 Command::PutLink { .. }
                 | Command::SetLinkState { .. }
                 | Command::RemoveLink { .. } => Some((crate::state::links::SINCE, "cluster links")),

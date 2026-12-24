@@ -1853,6 +1853,7 @@ fn reset_machine_bound_state(tx: &rusqlite::Transaction<'_>, now: Millis) -> Res
          DELETE FROM state_meta WHERE key >= 'replaced/' AND key < 'replaced0';
          DELETE FROM machine_suspicion;
          DELETE FROM machine_idle_episode;
+         DELETE FROM shortage_failure;
          UPDATE usage_meter SET released_ms = settled_ms WHERE released_ms IS NULL;",
     )?;
     tx.execute(

@@ -98,6 +98,7 @@ fn first_workload_error(kind: &str, value: &Value, original: Error) -> Error {
             "timezone",
             "on",
             "infrastructure",
+            "aws_role",
             "timeout",
             "retries",
             "overlap",
@@ -197,6 +198,7 @@ async fn resolve(r: &Req, batch: &mut DeploymentBatch, refresh: bool) -> Result<
     let mut lookups = Vec::new();
     let mut asked = BTreeMap::<(String, String), usize>::new();
     let mut waiting = Vec::new();
+    let mut builtin = Vec::new();
     for (n, ((kind, resource), &pos)) in batch.resources.iter().zip(&batch.positions).enumerate() {
         let stored = match kind {
             DeclKind::App if !refresh => state.app_decl(&resource.id)?.map(|s| s.resolved_images),
@@ -205,6 +207,18 @@ async fn resolve(r: &Req, batch: &mut DeploymentBatch, refresh: bool) -> Result<
         };
         for image in resource.images.keys() {
             if stored.as_ref().is_some_and(|p| p.contains_key(image)) {
+                continue;
+            }
+            // (1.2.6) No registry decides what a built-in image is, so `refresh_images` leaves it.
+            if let Some(name) = crate::builtin::word(image) {
+                let pinned = *kind == DeclKind::Cron
+                    && state
+                        .cron_decl(&resource.id)?
+                        .is_some_and(|(_, p, _)| p.contains_key(image));
+                if !pinned {
+                    let pin = crate::builtin::pin(name).map_err(|e| batch::at(pos, e))?;
+                    builtin.push((n, image.clone(), pin));
+                }
                 continue;
             }
             let credentials = deploy::image_credentials(&resource.declared, image);
@@ -218,6 +232,18 @@ async fn resolve(r: &Req, batch: &mut DeploymentBatch, refresh: bool) -> Result<
             });
             waiting.push((n, image.clone(), lookup));
         }
+    }
+    let mut pinned = |n: usize, image: String, pin: StoredPin| {
+        batch.resources[n].1.images.insert(
+            image,
+            ImagePin::Resolved {
+                reference: pin.reference,
+                architectures: pin.platforms,
+            },
+        );
+    };
+    for (n, image, pin) in builtin {
+        pinned(n, image, pin);
     }
     if lookups.is_empty() {
         return Ok(());
@@ -246,14 +272,7 @@ async fn resolve(r: &Req, batch: &mut DeploymentBatch, refresh: bool) -> Result<
         .try_collect()
         .await?;
     for (n, image, lookup) in waiting {
-        let pin = pins[lookup].clone();
-        batch.resources[n].1.images.insert(
-            image,
-            ImagePin::Resolved {
-                reference: pin.reference,
-                architectures: pin.platforms,
-            },
-        );
+        pinned(n, image, pins[lookup].clone());
     }
     Ok(())
 }
@@ -364,6 +383,19 @@ pub async fn deploy(uri: Uri, r: Req) -> ApiResult {
     // A prior receipt authenticates the request bytes, not present-day authority.
     // Recheck the workload incarnation and protected bindings even on a replay.
     batch::preflight(state, &batch)?;
+    if let Some((what, pos)) = batch
+        .resources
+        .iter()
+        .zip(&batch.positions)
+        .find_map(|((_, d), &pos)| Some((crate::state::responders::since_126(&d.declared)?, pos)))
+        && let Some(old) = state.older_daemon(crate::state::SINCE_126)?
+    {
+        return Err(Error::unavailable(format!(
+            "resources[{pos}]: a machine of this cluster runs nca {old}, which does not know \
+             {what}; try again when every machine is updated"
+        ))
+        .into());
+    }
     if let Some(saved) = receipt {
         let outcome: Response = serde_json::from_value(saved).map_err(Error::internal)?;
         return http::ok(&deploy::outcome_value(outcome?)?);

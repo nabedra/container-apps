@@ -72,6 +72,7 @@ pub fn routes(ctx: ApiContext) -> Router {
         )
         .route(AUTOMATIC_ANSWERS_PATH, post(automatic_answers))
         .route(TAKEN_PORTS_PATH, post(taken_ports))
+        .route(IMAGE_PRESENT_PATH, post(image_present))
         .route(crate::raft::net::USAGE_PATH, post(usage))
         .route(crate::raft::net::METRIC_PATH, post(metric))
         .route(crate::usage::REPORT_PATH, post(usage_report))
@@ -384,6 +385,23 @@ async fn automatic_answers(
             .automatic
             .answers(&request.domain, request.token.as_deref()),
     })
+}
+
+/// Asked of a controller by the leader ([`crate::builtin`]).
+pub(crate) const IMAGE_PRESENT_PATH: &str = "/peer/v1/image-present";
+
+async fn image_present(
+    State(ctx): State<ApiContext>,
+    me: Option<axum::Extension<PeerMachine>>,
+    body: Bytes,
+) -> ApiResult {
+    caller(me)?;
+    let asked: crate::builtin::ImagePresent = parse_body(&body)?;
+    let machine = ctx
+        .machine
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("not initialised"))?;
+    ok(&machine.runtime.image_present(&asked.image).await?)
 }
 
 async fn taken_ports(

@@ -595,6 +595,19 @@ impl StateReader {
         self.read(|c| Ok(target(c)?.is_some_and(|t| !t.stopped)))
     }
 
+    /// (1.2.6) Whether the cluster settled on this daemon's version: no update runs, and every
+    /// joined controller and worker has it.
+    pub(crate) fn settled(&self) -> Result<bool> {
+        self.read(|c| {
+            if target(c)?.is_some_and(|t| !t.stopped) {
+                return Ok(false);
+            }
+            Ok(db::machines_where(c, "WHERE joined = 1", &[])?
+                .iter()
+                .all(|m| m.info.daemon_version == crate::VERSION))
+        })
+    }
+
     /// What a release is judged against: the source, the versions and the architectures of the
     /// joined machines.
     pub fn update_inputs(&self) -> Result<(String, BTreeSet<String>, BTreeSet<String>)> {

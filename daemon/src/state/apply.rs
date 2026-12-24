@@ -545,6 +545,10 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             message,
         } => super::drain::finish_drain(ctx, *machine, *outcome, message.as_deref()),
         Command::Shortage { op, id, payload } => super::shortage::apply(ctx, *op, *id, payload),
+        Command::MoveBuiltinImage { image, reference } => {
+            super::decl_cron::move_builtin(ctx, image, reference)
+        }
+        Command::ShortageFailed { id, message } => super::shortage::failed(ctx, *id, message),
         Command::IdleEpisode { machines, op } => super::shortage::idle_episode(ctx, machines, *op),
         // extend here: P7
         Command::VolumeRequest {

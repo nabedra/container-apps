@@ -31,7 +31,12 @@ const CAPTURE_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// Never persist or forward an API key accidentally printed by a responder.
 /// The metadata and secret are unpadded base64url separated by a period.
-fn redact(mut line: LogLine) -> LogLine {
+fn redact(mut line: LogLine, hidden: &[String]) -> LogLine {
+    for value in hidden {
+        if line.message.contains(value) {
+            line.message = line.message.replace(value, "[redacted]");
+        }
+    }
     while let Some(at) = line.message.find("nca_v1.") {
         let len = line.message[at..]
             .bytes()
@@ -73,6 +78,19 @@ fn file_for(cfg: &crate::NodeConfig, instance: &InstanceId) -> Option<PathBuf> {
     )))
 }
 
+/// (1.2.6) What the log of `instance` must not show besides API keys: the keys a responder got
+/// from its controller's role. Its log is read with a `read` key, which has no rights at AWS.
+async fn hidden(
+    runtime: &dyn ContainerRuntime,
+    id: &ContainerId,
+    instance: &InstanceId,
+) -> Result<Vec<String>> {
+    if !crate::state::event_jobs::is_responder(instance) {
+        return Ok(Vec::new());
+    }
+    runtime.environment(id, &super::aws_role::HIDDEN).await
+}
+
 /// Keeps the end of container `id`'s log for `instance`. Best effort, bounded in time.
 pub async fn capture(
     runtime: &dyn ContainerRuntime,
@@ -83,7 +101,7 @@ pub async fn capture(
     let Some(path) = file_for(cfg, instance) else {
         return;
     };
-    let tail = match tokio::time::timeout(CAPTURE_TIMEOUT, read_tail(runtime, id)).await {
+    let tail = match tokio::time::timeout(CAPTURE_TIMEOUT, read_tail(runtime, id, instance)).await {
         Ok(Ok(t)) => t,
         Ok(Err(e)) => {
             tracing::debug!(instance = %instance, "job log not read: {e}");
@@ -105,13 +123,18 @@ pub async fn capture(
 
 /// The last whole lines of the container's log that fit in [`JOB_LOG_CAP`] bytes, one JSON
 /// [`LogLine`] per line.
-async fn read_tail(runtime: &dyn ContainerRuntime, id: &ContainerId) -> Result<Vec<u8>> {
+async fn read_tail(
+    runtime: &dyn ContainerRuntime,
+    id: &ContainerId,
+    instance: &InstanceId,
+) -> Result<Vec<u8>> {
     use futures_util::StreamExt;
+    let hidden = hidden(runtime, id, instance).await?;
     let mut lines = runtime.logs(id, &LogQuery::default()).await?;
     let mut kept: VecDeque<Vec<u8>> = VecDeque::new();
     let mut size = 0usize;
     while let Some(line) = lines.next().await {
-        let mut encoded = serde_json::to_vec(&redact(line?))?;
+        let mut encoded = serde_json::to_vec(&redact(line?, &hidden))?;
         encoded.push(b'\n');
         if encoded.len() > JOB_LOG_CAP {
             continue;
@@ -196,7 +219,7 @@ fn stored_lines(data: &[u8], query: &LogQuery) -> Vec<Result<LogLine>> {
         .filter(|l| !l.is_empty())
         .filter_map(|l| serde_json::from_slice::<LogLine>(l).ok())
         .filter(|l| query.wants(l.stream))
-        .map(redact)
+        .map(|line| redact(line, &[]))
         .collect();
     let skip = query.tail.map_or(0, |n| lines.len().saturating_sub(n));
     lines.into_iter().skip(skip).map(Ok).collect()
@@ -282,10 +305,17 @@ async fn open(
 ) -> Result<Option<LogLines>> {
     match super::container_of(ctx, instance).await {
         Ok(c) if query.follow && c.state == ContainerState::Created => {}
-        Ok(c) => match ctx.runtime.logs(&c.id, query).await {
-            Ok(lines) => {
+        Ok(c) => match async {
+            let hidden = hidden(&*ctx.runtime, &c.id, instance).await?;
+            Ok::<_, Error>((hidden, ctx.runtime.logs(&c.id, query).await?))
+        }
+        .await
+        {
+            Ok((hidden, lines)) => {
                 use futures_util::TryStreamExt;
-                return Ok(Some(Box::pin(lines.map_ok(redact))));
+                return Ok(Some(Box::pin(
+                    lines.map_ok(move |line| redact(line, &hidden)),
+                )));
             }
             // Docker answers 409 for a container that is dead or being removed. Its log was
             // captured before the removal began, and `store` renames a whole file into
