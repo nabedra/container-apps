@@ -1,9 +1,9 @@
 """VAWS-002, a refusal is told and costs nothing. EXPECTED.md says what counts.
 
-    python3 -u run.py a|b|c|d|e|control
+    python3 -u run.py a|b|c|d|e|control|d-off
 
 a: cases 1 and 2. b: cases 3 and 6. c: case 4. d: case 5. e: sentence 8. All of these: 10.
-control: the handler of 1.2.5.
+control: the handler of 1.2.5. d-off: case 5, sentence 7 with the controller switched off.
 """
 
 import json
@@ -186,14 +186,73 @@ def part_c(c) -> None:
     no_secrets(c)
 
 
+def case5_common(c) -> dict:
+    # Such a machine can't reach this controller, so the program under test comes from the bucket.
+    profile = fixture.WORKER_PROFILE.rsplit("/", 1)[-1]
+    return {"start_script": c.start_script(s3=True), "role": profile}
+
+
 def part_d(c) -> None:
     setup(c)
-    profile = fixture.WORKER_PROFILE.rsplit("/", 1)[-1]
-    # Such a machine can't reach this controller, so the program under test comes from the bucket.
-    common = {"start_script": c.start_script(s3=True), "role": profile}
+    common = case5_common(c)
     case(c, "5", broken={**common, "security_groups": [fixture.OTHER_GROUP]}, repaired=common, pod={"cpu": 1},
          limit=720, machines=True, names=[r"security[ _]?groups?|reach|7400|network"])
     no_secrets(c)
+
+
+def part_d_off(c) -> None:
+    """The remaining controller-off observation of (7), with its own fresh shortage."""
+    setup(c)
+    c.cluster.deploy(helper(c, **case5_common(c), security_groups=[fixture.OTHER_GROUP]))
+    app = "case5-off"
+    last = max((e["id"] for e in c.events("machine.joined")), default=0)
+    began = time.time()
+    c.cluster.deploy(c.app(app, cpu=1))
+    new = c.wait("the machine of the fresh shortage starts", 660, lambda: c.ec2.since(began), 3)
+    if not new:
+        c.unseen("7", "case 5: no machine started to watch with the controller off")
+        return
+
+    name = new[0]
+    launched = c.ec2.machines[name]["launched"]
+    c.stop_controller()
+    off = time.time()
+    fixture.log(f"case 5: controller stopped at {off - launched:.0f} s after {name} started")
+    try:
+        # Check the group read from the EC2 poll, not merely the requested setting.
+        groups = {g["GroupId"] for g in c.ec2.machines[name]["raw"].get("SecurityGroups", [])}
+        inactive = fixture.root("systemctl", "is-active", "nca", check=False).strip()
+        if len(new) != 1 or groups != {fixture.OTHER_GROUP} or inactive != "inactive" or c.ec2.ended_at(name) is not None:
+            c.unseen("7", f"case 5: {len(new)} machine(s), isolated group={groups == {fixture.OTHER_GROUP}}, "
+                     f"controller={inactive}, machine state={c.ec2.state(name)} at switch-off; "
+                     "could not establish a live, isolated worker with the controller off")
+            return
+
+        c.wait(f"{name} terminates by itself", max(0, launched + END_BY_ITSELF + 60 - time.time()),
+               lambda: c.ec2.state(name) == "terminated", 10)
+        terminated = next((t for t, state in c.ec2.machines[name]["states"] if state == "terminated"), None)
+        ended = c.ec2.ended_at(name)
+        code = c.describe(name).get("StateReason", {}).get("Code", "")
+        inactive = fixture.root("systemctl", "is-active", "nca", check=False).strip()
+        if inactive != "inactive":
+            c.unseen("7", f"case 5: controller state at the end was {inactive}")
+            return
+        shutdown_ok = (terminated and terminated - launched <= END_BY_ITSELF and ended and ended > off
+                       and code == "Client.InstanceInitiatedShutdown")
+        shutdown_result = (f"case 5: isolated group confirmed; controller inactive from {off - launched:.0f} s; "
+                           f"{name} {c.ec2.state(name)} at {(terminated or time.time()) - launched:.0f} s after start ({code})")
+        fixture.log(shutdown_result)
+        if not shutdown_ok:
+            c.sentence("7", False, shutdown_result)
+    finally:
+        c.start_controller()
+        c.cluster.apps.remove(app)
+
+    joined = [e for e in c.events("machine.joined") if e["id"] > last and e["data"].get("role") == "worker"]
+    workers = c.workers()
+    c.sentence("7", shutdown_ok and not joined and not workers,
+               f"{shutdown_result}; {len(joined)} worker join event(s), "
+               f"{len(workers)} worker(s) listed after controller restart")
 
 
 def part_e(c) -> None:
@@ -267,6 +326,7 @@ PARTS = {
     "b": (part_b, ["3", "6", "9", "10"], 80),
     "c": (part_c, ["4", "7", "9", "10"], 78),
     "d": (part_d, ["5", "7", "9", "10"], 78),
+    "d-off": (part_d_off, ["7"], 33),
     "e": (part_e, ["8", "10"], 55),
     "control": (part_control, ["control"], 45),
 }
