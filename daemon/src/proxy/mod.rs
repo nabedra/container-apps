@@ -426,14 +426,7 @@ impl Edge {
                 state: IngressState::Ours,
                 reason: self.trouble(),
             },
-            // Nothing to say before the first try, and before this one ended.
-            Phase::Caddy
-                if place.attempt < section.attempt
-                    || section.attempt == 0
-                    || section.state == Some(IngressState::Caddy) =>
-            {
-                return Ok(());
-            }
+            // Also when the file of this machine does not know the try: it could not be written.
             Phase::Caddy
                 if section.state == Some(IngressState::Failed)
                     && !section.moved
@@ -444,6 +437,14 @@ impl Edge {
                     state: IngressState::Caddy,
                     reason: place.note.clone(),
                 }
+            }
+            // Nothing to say before the first try, and before this one ended.
+            Phase::Caddy
+                if place.attempt < section.attempt
+                    || section.attempt == 0
+                    || section.state == Some(IngressState::Caddy) =>
+            {
+                return Ok(());
             }
             Phase::Caddy => Report {
                 attempt: section.attempt,
@@ -517,7 +518,8 @@ impl Edge {
             Phase::Ours => {
                 // First: a process that answers nothing holds up everything below. What goes wrong
                 // with Caddy's end holds up nothing.
-                let tended = self.tend_caddy(ctx, looks).await;
+                let faults = self.check_ours(looks).await;
+                let tended = self.tend_caddy(ctx, looks, faults).await;
                 if self.place().is_none_or(|place| place.phase != Phase::Ours) {
                     return tended;
                 }

@@ -315,13 +315,22 @@ pub(super) fn enable() -> Result<()> {
     Ok(())
 }
 
-/// Ends the process that should serve and does not, at once, and closes the ports. Without a stop
-/// first systemd would start it again.
+/// Ends the process that should serve and does not, at once, and closes the ports.
 pub(super) fn kill() {
     let sockets = PORTS.map(socket);
     let mut args = vec!["stop"];
     args.extend(sockets.iter().map(String::as_str));
     let _ = systemctl(&args);
+    // Without a stop first systemd would start it again.
+    end_newest(true);
+}
+
+/// Ends the process that should serve and does not. systemd starts it again on the same ports.
+pub(super) fn kill_newest() {
+    end_newest(false);
+}
+
+fn end_newest(stop: bool) {
     let newest = client::processes()
         .unwrap_or_default()
         .last()
@@ -330,7 +339,9 @@ pub(super) fn kill() {
     // It may have ended before it had a socket: then only systemd knows its number.
     for number in BTreeSet::from([newest, serving()]) {
         let unit = process(number);
-        let _ = systemctl(&["stop", "--no-block", &unit]);
+        if stop {
+            let _ = systemctl(&["stop", "--no-block", &unit]);
+        }
         let _ = systemctl(&["kill", "-s", "KILL", &unit]);
     }
 }
