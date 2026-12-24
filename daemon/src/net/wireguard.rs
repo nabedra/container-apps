@@ -26,6 +26,30 @@ impl std::fmt::Debug for Secret {
     }
 }
 
+impl std::hash::Hash for Secret {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        self.bytes().hash(state);
+    }
+}
+
+/// For a field that carries the key to the one machine it is for.
+pub(crate) mod secret_base64 {
+    use super::Secret;
+    use pkcs8::der::zeroize::Zeroizing;
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    pub fn serialize<S: Serializer>(key: &Secret, out: S) -> Result<S::Ok, S::Error> {
+        out.serialize_str(&Zeroizing::new(crate::auth::b64(key.bytes())))
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(input: D) -> Result<Secret, D::Error> {
+        let text = Zeroizing::new(String::deserialize(input)?);
+        crate::auth::key32_from_b64(&text)
+            .map(Secret::new)
+            .map_err(serde::de::Error::custom)
+    }
+}
+
 impl Secret {
     pub fn new(key: Key) -> Self {
         Self(Zeroizing::new(key))

@@ -491,6 +491,15 @@ CREATE TABLE IF NOT EXISTS issuer_chain (id TEXT PRIMARY KEY, pem TEXT NOT NULL)
 -- cluster). `used`: something was signed with it, so it stays.
 CREATE TABLE IF NOT EXISTS internal_root (id INTEGER PRIMARY KEY CHECK (id = 1), machine TEXT,
                          certificate TEXT NOT NULL, key BLOB NOT NULL, used INTEGER NOT NULL DEFAULT 0);
+-- (1.2.6) The secret behind the preshared keys of WireGuard, and the machines that hold their
+-- keys (`state/pairs.rs`).
+CREATE TABLE IF NOT EXISTS pair_secret (
+    id TEXT PRIMARY KEY, sealed BLOB NOT NULL,               -- with the data key; one row at most
+    created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS pair_holder (
+    machine TEXT PRIMARY KEY REFERENCES machine(id) ON DELETE CASCADE, secret TEXT NOT NULL
+);
 ";
 
 /// Every machine, never replicated: identity, cached view, daemon-local events and

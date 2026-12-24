@@ -144,6 +144,8 @@ struct RaftInner {
     /// leader held its quorum: a follower's or standby's evidence that a quorum is reachable
     /// ([`RaftHandle::status_view`]).
     heard: std::sync::Mutex<Option<(u64, std::time::Instant, bool)>>,
+    /// See [`crate::state::pairs::Holders`].
+    pair_holders: crate::state::pairs::Holders,
 }
 
 /// One leadership of this node as its quorum acknowledgements show it. Fed by the metrics
@@ -402,6 +404,7 @@ impl RaftHandle {
             recovering_membership: initially_active,
             quorum,
             heard: Default::default(),
+            pair_holders: Default::default(),
         });
         let watcher = tokio::spawn(watch_metrics(Arc::downgrade(&inner)));
         if let Ok(mut w) = inner.watcher.lock() {
@@ -491,6 +494,10 @@ impl RaftHandle {
         self.write_entry_at(entry).await.map(|(r, _)| r)
     }
 
+    pub(crate) fn pair_holders(&self) -> &crate::state::pairs::Holders {
+        &self.inner.pair_holders
+    }
+
     /// [`Self::write_entry`], with the log index of the entry. OpenRaft answers once the
     /// leader applied it, so this node's state already shows it.
     async fn write_entry_at(&self, mut entry: Entry) -> Result<(Response, u64)> {
@@ -539,6 +546,9 @@ impl RaftHandle {
                 )),
                 Command::IngressHandedOver { .. } | Command::IngressMove { .. } => {
                     Some((crate::state::SINCE_126, "the ingress of nca"))
+                }
+                Command::CreatePairSecret { .. } | Command::HoldPairSecret { .. } => {
+                    Some((crate::state::SINCE_126, "the keys between machines"))
                 }
                 _ => None,
             })
@@ -2149,6 +2159,11 @@ impl RaftHandle {
                 }
                 Command::PutAcmeAccount { .. } | Command::AutomaticCertificate { .. } => {
                     return Err(Error::forbidden("the leader orders certificates"));
+                }
+                Command::CreatePairSecret { .. } => {
+                    return Err(Error::forbidden(
+                        "the leader makes the secret behind the keys between machines",
+                    ));
                 }
                 Command::SetLinkState { .. } => {
                     return Err(Error::forbidden(
