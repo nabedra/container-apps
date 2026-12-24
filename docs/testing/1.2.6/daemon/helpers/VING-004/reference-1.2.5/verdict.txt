@@ -1,0 +1,63 @@
+Values (median, then each run); CPU busy is ingress/pod/client in percent of its own CPUs
+  caddy h1-max      rps                   19523.9 (of 19201.1, 19135.9, 19523.9, 19635.2, 19577.8)
+  caddy h1-max      p99_ms                12.24 (of 11.25, 12.44, 12.04, 12.24, 12.41)
+  caddy h1-max      failed                0 (of 0, 0, 0, 0, 0)
+  caddy h1-max      cpu                   [99, 14, 8]
+  caddy h1tls-max   rps                   18936.7 (of 18689.6, 18936.7, 18761.1, 19228.6, 19408.7)
+  caddy h1tls-max   p99_ms                11.6 (of 11.6, 12.43, 11.97, 11.2, 11.19)
+  caddy h1tls-max   failed                0 (of 0, 0, 0, 0, 0)
+  caddy h1tls-max   cpu                   [99, 14, 10]
+  caddy h2-max      rps                   12811.4 (of 12812.4, 12811.4, 12845.1, 12569.6, 12728)
+  caddy h2-max      failed                0 (of 0, 0, 0, 0, 0)
+  caddy h2-max      cpu                   [99, 10, 12]
+  caddy h2m10-max   rps                   756.13 (of 734.43, 756.5, 758.4, 659.47, 756.13)
+  caddy h2m10-max   failed                27112 (of 27286, 27254, 27112, 17592, 26740)
+  caddy h2m10-max   cpu                   [72, 1, 3]
+  caddy h1-rate     rps                   2000 (of 2000, 2000, 2000, 2000, 2000)
+  caddy h1-rate     p99_ms                1.097 (of 1.078, 1.123, 1.138, 1.097, 1.072)
+  caddy h1-rate     p50_ms                0.453 (of 0.453, 0.465, 0.456, 0.45, 0.445)
+  caddy h1-rate     p999_ms               3.864 (of 3.478, 4.338, 4.358, 3.542, 3.864)
+  caddy h1-rate     failed                0 (of 0, 0, 0, 0, 0)
+  caddy h1-rate     generator_late_p99_ms 1.087 (of 1.113, 1.125, 1.085, 1.087, 1.086)
+  caddy h1-rate     cpu                   [21, 5, 5]
+  caddy h1tls-rate  rps                   2000 (of 2000, 2000, 2000, 2000, 2000)
+  caddy h1tls-rate  p99_ms                1.118 (of 1.1, 1.122, 1.123, 1.118, 1.089)
+  caddy h1tls-rate  p50_ms                0.454 (of 0.445, 0.469, 0.454, 0.455, 0.449)
+  caddy h1tls-rate  p999_ms               3.977 (of 3.977, 4.152, 3.958, 3.925, 4.3)
+  caddy h1tls-rate  failed                0 (of 0, 0, 0, 0, 0)
+  caddy h1tls-rate  generator_late_p99_ms 1.096 (of 1.096, 1.127, 1.081, 1.11, 1.088)
+  caddy h1tls-rate  cpu                   [19, 6, 5]
+  caddy h2-rate     rps                   2000 (of 2000, 2000, 2000, 2000, 2000)
+  caddy h2-rate     p99_ms                1.167 (of 1.176, 1.167, 1.119, 1.219, 1.167)
+  caddy h2-rate     p50_ms                0.392 (of 0.386, 0.389, 0.392, 0.393, 0.393)
+  caddy h2-rate     p999_ms               4.988 (of 4.857, 5.064, 4.988, 5.142, 4.882)
+  caddy h2-rate     failed                0 (of 0, 0, 0, 0, 0)
+  caddy h2-rate     generator_late_p99_ms 1.156 (of 1.151, 1.137, 1.159, 1.166, 1.156)
+  caddy h2-rate     cpu                   [19, 4, 5]
+  caddy newtls-max  new_tls_a_second      3205.2 (of 3205.2, 3237.33, 3188.73, 3209.5, 3121.67)
+  caddy newtls-max  failed                0 (of 0, 0, 0, 0, 0)
+  caddy newtls-max  cpu                   [100, 5, 44]
+  the pod without an ingress: 179432 (of 179432) requests a second
+  note: Caddy failed 125984 requests with 10 streams a connection (caddy-errors.txt)
+PASS         reference: Caddy's own CPUs are what limits it (under 90 % or a busy pod or client: none; pod alone 179432/s, Caddy at most 19524/s)
+NOT OBSERVED (1): h1-max ours none, Caddy 19523.9 (of 19201.1, 19135.9, 19523.9, 19635.2, 19577.8)
+NOT OBSERVED (1): h1tls-max ours none, Caddy 18936.7 (of 18689.6, 18936.7, 18761.1, 19228.6, 19408.7)
+NOT OBSERVED (1): h2-max ours none, Caddy 12811.4 (of 12812.4, 12811.4, 12845.1, 12569.6, 12728)
+NOT OBSERVED (1): h2m10-max ours none, Caddy 756.13 (of 734.43, 756.5, 758.4, 659.47, 756.13)
+NOT OBSERVED (4): newtls-max ours none, Caddy 3205.2 (of 3205.2, 3237.33, 3188.73, 3209.5, 3121.67)
+NOT OBSERVED (2): h1-rate p99 ms ours none, Caddy 1.097 (of 1.078, 1.123, 1.138, 1.097, 1.072); not every run held 2,000 a second on time
+NOT OBSERVED (2): h1tls-rate p99 ms ours none, Caddy 1.118 (of 1.1, 1.122, 1.123, 1.118, 1.089); not every run held 2,000 a second on time
+NOT OBSERVED (2): h2-rate p99 ms ours none, Caddy 1.167 (of 1.176, 1.167, 1.119, 1.219, 1.167); not every run held 2,000 a second on time
+NOT OBSERVED (3): ours 0 failed requests in 0 measurements (Caddy 125984)
+NOT OBSERVED (5): highest resident memory, KiB: ours [], Caddy and CoreDNS [('caddy', 138164), ('coredns', 53868)]
+  (6) value {"system": "caddy", "test": "scale-deploy", "ok": true, "ms": 608, "file_bytes": 520557}
+  (6) value {"system": "caddy", "test": "scale-sweep", "distinct_certificates": 10000, "last_error": "Get \"https://d7.ving.test/\": remote error: tls: handshake failure", "not_their_own": 0, "of": 10000, "seconds": 76.60242947, "served": 10000}
+  (6) value {"system": "caddy", "test": "scale-one-more", "deploy_ms": 43793, "served_ms_after_deploy_began": 76816, "served_ms_after_deploy_returned": 33023}
+  (6) value {"system": "caddy", "test": "scale-spread", "domains_visited": 9989, "errors": ["Get \"https://d6001.ving.test/\": EOF", "Get \"https://d5842.ving.test/\": read tcp 127.0.0.1:56792->127.0.0.1:443: read: connection reset by peer", "Get \"https://d6007.ving.test/\": read tcp 127.0.0.1:56754->127.0.0.1:443: read: connection reset by peer", "Get \"https://d5864.ving.test/\": read tcp 127.0.0.1:56920->127.0.0.1:443: read: connection reset by peer", "Get \"https://d5674.ving.test/\": read tcp 127.0.0.1:56742->127.0.0.1:443: read: connection reset by peer"], "failed": 28, "generator_late_p99_ms": 10.363, "new_connection_p99_ms": 47796.563, "of": 10001, "p50_ms": 22525.874, "p99_ms": 47757.06, "requests": 60000, "rps": 2000}
+  (6) value {"system": "caddy", "test": "memory", "when": "after-6", "process": "caddy", "peak_rss_kb": 13936952, "rss_kb": 13936952}
+  (6) value {"system": "caddy", "test": "memory", "when": "after-6", "process": "coredns", "peak_rss_kb": 58516, "rss_kb": 58132}
+NOT OBSERVED (6) 10,000 domains: no sweep
+NOT OBSERVED (6) one more within 1 s: None
+NOT OBSERVED (6) no failure: None
+NOT OBSERVED (6) p99 under 5 ms: None
+NOT OBSERVED (6) memory under 400 MB: highest 0 MB

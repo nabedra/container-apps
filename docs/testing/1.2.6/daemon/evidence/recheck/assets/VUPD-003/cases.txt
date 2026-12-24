@@ -1,0 +1,248 @@
+=== VUPD-003, leg from125: nca 1.2.5 to nca 1.2.6
+c2: bytes that differ from the signed release.json: 1
+c4: bytes that differ from B: 1
+c1    served      met     172.31.203.11 /release.json 200 sent 248; 172.31.203.11 /release.json.sig 200 sent 89
+c1    call        met     answered in 0.107 s
+c1    status      met     state idle, target None, result refused (the call answered refused), message: 'the signature of release.json did not verify against any key this nca trusts', reason: None, machine reasons: []
+c1    event       met     new events: ['update.stopped']; with the reason: ['update.stopped']
+c1    no_unknown  met     texts with 'unknown': []
+c1    binary      met     m1 c7ba23d3c520, m2 c7ba23d3c520, m3 c7ba23d3c520
+c1    process     met     m1 pid 1584 started 1798101170.99, m2 pid 1583 started 1798101173.24, m3 pid 1585 started 1798101175.01; changed {'m1': {}, 'm2': {}, 'm3': {}}; daemon stops in journals {'m1': 0, 'm2': 0, 'm3': 0}
+c1    deploy      met     call 18.3 ms, ready True after 11570.4 ms 
+c1    version     met     status version 1.2.5, machines {'0001': '1.2.5', '0002': '1.2.5', '0003': '1.2.5'}
+c1    no_move     met     new events of a move: []; update files on machines: {}
+c2    served      met     172.31.203.11 /release.json 200 sent 248; 172.31.203.11 /release.json.sig 200 sent 89
+c2    call        met     answered in 0.099 s
+c2    status      met     state idle, target None, result refused (the call answered refused), message: 'the signature of release.json did not verify against any key this nca trusts', reason: None, machine reasons: []
+c2    event       met     new events: ['update.stopped']; with the reason: ['update.stopped']
+c2    no_unknown  met     texts with 'unknown': []
+c2    binary      met     m1 c7ba23d3c520, m2 c7ba23d3c520, m3 c7ba23d3c520
+c2    process     met     m1 pid 1584 started 1798101170.99, m2 pid 1583 started 1798101173.24, m3 pid 1585 started 1798101175.01; changed {'m1': {}, 'm2': {}, 'm3': {}}; daemon stops in journals {'m1': 0, 'm2': 0, 'm3': 0}
+c2    deploy      met     call 19.2 ms, ready True after 11578.1 ms 
+c2    version     met     status version 1.2.5, machines {'0001': '1.2.5', '0002': '1.2.5', '0003': '1.2.5'}
+c2    no_move     met     new events of a move: []; update files on machines: {}
+c3    served      met     172.31.203.11 /release.json 200 sent 248; 172.31.203.11 /release.json.sig 404 sent 0
+c3    call        met     answered in 0.099 s
+c3    status      met     state idle, target None, result refused (the call answered refused), message: 'the source has no signature file (release.json.sig) beside release.json', reason: None, machine reasons: []
+c3    event       met     new events: ['update.stopped']; with the reason: ['update.stopped']
+c3    no_unknown  met     texts with 'unknown': []
+c3    binary      met     m1 c7ba23d3c520, m2 c7ba23d3c520, m3 c7ba23d3c520
+c3    process     met     m1 pid 1584 started 1798101170.99, m2 pid 1583 started 1798101173.24, m3 pid 1585 started 1798101175.01; changed {'m1': {}, 'm2': {}, 'm3': {}}; daemon stops in journals {'m1': 0, 'm2': 0, 'm3': 0}
+c3    deploy      met     call 20.0 ms, ready True after 11574.0 ms 
+c3    version     met     status version 1.2.5, machines {'0001': '1.2.5', '0002': '1.2.5', '0003': '1.2.5'}
+c3    no_move     met     new events of a move: []; update files on machines: {}
+c4    served      met     172.31.203.11 /release.json 200 sent 248; 172.31.203.11 /release.json.sig 200 sent 89; 172.31.203.12 /nca-linux-amd64 200 sent 40739824
+c4    call        met     answered in 0.101 s
+c4    status      met     state stopped, target 1.2.6, result update (the call answered update), message: 'nca 1.2.6 is a newer release; the cluster moves to it', reason: 'machine 0000000000000002 could not be updated: the SHA-256 of nca-linux-amd64 is not the one release.json names', machine reasons: ['the SHA-256 of nca-linux-amd64 is not the one release.json names']
+c4    event       met     new events: ['update.available', 'update.started', 'update.machine_failed', 'update.stopped']; with the reason: ['update.machine_failed', 'update.stopped']
+c4    no_unknown  met     texts with 'unknown': []
+c4    binary      met     m1 c7ba23d3c520, m2 c7ba23d3c520, m3 c7ba23d3c520
+c4    process     met     m1 pid 1584 started 1798101170.99, m2 pid 1583 started 1798101173.24, m3 pid 1585 started 1798101175.01; changed {'m1': {}, 'm2': {}, 'm3': {}}; daemon stops in journals {'m1': 0, 'm2': 0, 'm3': 0}
+c4    deploy      met     call 16.2 ms, ready True after 11570.6 ms 
+c4    version     met     status version 1.2.5, machines {'0001': '1.2.5', '0002': '1.2.5', '0003': '1.2.5'}
+c4    no_move     met     new events of a move: []; update files on machines: {'m2': ['/var/lib/nca/update/failed.json 108 {"attempt":86,"version":"1.2.6","reason":"the SHA-256 of nca-linux-amd64 is not the one release.json names"}']}
+c5    served      met     172.31.203.11 /release.json 200 sent 248; 172.31.203.11 /release.json.sig 200 sent 89; 172.31.203.12 /nca-linux-amd64 200 sent 131072
+c5    call        met     answered in 0.1 s
+c5    status      met     state stopped, target 1.2.6, result update (the call answered update), message: 'nca 1.2.6 is a newer release; the cluster moves to it', reason: 'machine 0000000000000002 could not be updated: nca-linux-amd64 at the source has 20369912 bytes and release.json names 40739824', machine reasons: ['nca-linux-amd64 at the source has 20369912 bytes and release.json names 40739824']
+c5    event       met     new events: ['update.started', 'update.machine_failed', 'update.stopped']; with the reason: ['update.machine_failed', 'update.stopped']
+c5    no_unknown  met     texts with 'unknown': []
+c5    binary      met     m1 c7ba23d3c520, m2 c7ba23d3c520, m3 c7ba23d3c520
+c5    process     met     m1 pid 1584 started 1798101170.99, m2 pid 1583 started 1798101173.24, m3 pid 1585 started 1798101175.01; changed {'m1': {}, 'm2': {}, 'm3': {}}; daemon stops in journals {'m1': 0, 'm2': 0, 'm3': 0}
+c5    deploy      met     call 20.4 ms, ready True after 11573.8 ms 
+c5    version     met     status version 1.2.5, machines {'0001': '1.2.5', '0002': '1.2.5', '0003': '1.2.5'}
+c5    no_move     met     new events of a move: []; update files on machines: {'m2': ['/var/lib/nca/update/failed.json 125 {"attempt":102,"version":"1.2.6","reason":"nca-linux-amd64 at the source has 20369912 bytes and release.json names 40739824"}']}
+c6a   served      met     172.31.203.11 /release.json 200 sent 248; 172.31.203.11 /release.json.sig 200 sent 89
+c6a   call        met     answered in 0.103 s
+c6a   status      met     state idle, target None, result refused (the call answered refused), message: 'release 1.2.4 is not higher than nca 1.2.5, which runs here', reason: None, machine reasons: []
+c6a   event       met     new events: ['update.stopped']; with the reason: ['update.stopped']
+c6a   no_unknown  met     texts with 'unknown': []
+c6a   binary      met     m1 c7ba23d3c520, m2 c7ba23d3c520, m3 c7ba23d3c520
+c6a   process     met     m1 pid 1584 started 1798101170.99, m2 pid 1583 started 1798101173.24, m3 pid 1585 started 1798101175.01; changed {'m1': {}, 'm2': {}, 'm3': {}}; daemon stops in journals {'m1': 0, 'm2': 0, 'm3': 0}
+c6a   deploy      met     call 17.3 ms, ready True after 11571.4 ms 
+c6a   version     met     status version 1.2.5, machines {'0001': '1.2.5', '0002': '1.2.5', '0003': '1.2.5'}
+c6a   no_move     met     new events of a move: []; update files on machines: {'m2': ['/var/lib/nca/update/failed.json 125 {"attempt":102,"version":"1.2.6","reason":"nca-linux-amd64 at the source has 20369912 bytes and release.json names 40739824"}']}
+c6b   served      met     172.31.203.11 /release.json 200 sent 248; 172.31.203.11 /release.json.sig 200 sent 89
+c6b   call        met     answered in 0.1 s
+c6b   status      met     state idle, target None, result up_to_date (the call answered up_to_date), message: 'the cluster is up to date: every machine runs nca 1.2.5, the version the source offers', reason: None, machine reasons: []
+c6b   event       met     new events: ['update.stopped']; with the reason: ['update.stopped']
+c6b   no_unknown  met     texts with 'unknown': []
+c6b   binary      met     m1 c7ba23d3c520, m2 c7ba23d3c520, m3 c7ba23d3c520
+c6b   process     met     m1 pid 1584 started 1798101170.99, m2 pid 1583 started 1798101173.24, m3 pid 1585 started 1798101175.01; changed {'m1': {}, 'm2': {}, 'm3': {}}; daemon stops in journals {'m1': 0, 'm2': 0, 'm3': 0}
+c6b   deploy      met     call 20.4 ms, ready True after 11572.2 ms 
+c6b   version     met     status version 1.2.5, machines {'0001': '1.2.5', '0002': '1.2.5', '0003': '1.2.5'}
+c6b   no_move     met     new events of a move: []; update files on machines: {'m2': ['/var/lib/nca/update/failed.json 125 {"attempt":102,"version":"1.2.6","reason":"nca-linux-amd64 at the source has 20369912 bytes and release.json names 40739824"}']}
+c7    served      met     172.31.203.11 /release.json 200 sent 248; 172.31.203.11 /release.json.sig 200 sent 89
+c7    call        met     answered in 0.102 s
+c7    status      met     state idle, target None, result refused (the call answered refused), message: "release 1.2.6 can't take over from nca 1.2.5: its updates_from lists 1.2.4", reason: None, machine reasons: []
+c7    event       met     new events: ['update.stopped']; with the reason: ['update.stopped']
+c7    no_unknown  met     texts with 'unknown': []
+c7    binary      met     m1 c7ba23d3c520, m2 c7ba23d3c520, m3 c7ba23d3c520
+c7    process     met     m1 pid 1584 started 1798101170.99, m2 pid 1583 started 1798101173.24, m3 pid 1585 started 1798101175.01; changed {'m1': {}, 'm2': {}, 'm3': {}}; daemon stops in journals {'m1': 0, 'm2': 0, 'm3': 0}
+c7    deploy      met     call 18.4 ms, ready True after 11569.4 ms 
+c7    version     met     status version 1.2.5, machines {'0001': '1.2.5', '0002': '1.2.5', '0003': '1.2.5'}
+c7    no_move     met     new events of a move: []; update files on machines: {'m2': ['/var/lib/nca/update/failed.json 125 {"attempt":102,"version":"1.2.6","reason":"nca-linux-amd64 at the source has 20369912 bytes and release.json names 40739824"}']}
+c8    served      met     source answered 302 to ['/release.json']; requests of machines at the other host: 0
+c8    call        met     answered in 0.056 s
+c8    status      met     state idle, target None, result refused (the call answered refused), message: 'the source redirects release.json to another host (172.31.203.41), which is not followed', reason: None, machine reasons: []
+c8    event       met     new events: ['update.stopped']; with the reason: ['update.stopped']
+c8    no_unknown  met     texts with 'unknown': []
+c8    binary      met     m1 c7ba23d3c520, m2 c7ba23d3c520, m3 c7ba23d3c520
+c8    process     met     m1 pid 1584 started 1798101170.99, m2 pid 1583 started 1798101173.24, m3 pid 1585 started 1798101175.01; changed {'m1': {}, 'm2': {}, 'm3': {}}; daemon stops in journals {'m1': 0, 'm2': 0, 'm3': 0}
+c8    deploy      met     call 19.0 ms, ready True after 11571.5 ms 
+c8    version     met     status version 1.2.5, machines {'0001': '1.2.5', '0002': '1.2.5', '0003': '1.2.5'}
+c8    no_move     met     new events of a move: []; update files on machines: {'m2': ['/var/lib/nca/update/failed.json 125 {"attempt":102,"version":"1.2.6","reason":"nca-linux-amd64 at the source has 20369912 bytes and release.json names 40739824"}']}
+c9    served      met     172.31.203.11 /release.json 200 sent 65536
+c9    call        met     answered in 0.016 s
+c9    status      met     state idle, target None, result refused (the call answered refused), message: 'release.json at the source is larger than 65536 bytes', reason: None, machine reasons: []
+c9    event       met     new events: ['update.stopped']; with the reason: ['update.stopped']
+c9    no_unknown  met     texts with 'unknown': []
+c9    binary      met     m1 c7ba23d3c520, m2 c7ba23d3c520, m3 c7ba23d3c520
+c9    process     met     m1 pid 1584 started 1798101170.99, m2 pid 1583 started 1798101173.24, m3 pid 1585 started 1798101175.01; changed {'m1': {}, 'm2': {}, 'm3': {}}; daemon stops in journals {'m1': 0, 'm2': 0, 'm3': 0}
+c9    deploy      met     call 18.0 ms, ready True after 11572.4 ms 
+c9    version     met     status version 1.2.5, machines {'0001': '1.2.5', '0002': '1.2.5', '0003': '1.2.5'}
+c9    no_move     met     new events of a move: []; update files on machines: {'m2': ['/var/lib/nca/update/failed.json 125 {"attempt":102,"version":"1.2.6","reason":"nca-linux-amd64 at the source has 20369912 bytes and release.json names 40739824"}']}
+c9    time        met     the call took 0.016 s
+c9    memory_m1   met     RSS 85729280 -> 85741568 bytes (+12288), peak 85741568 (+12288 over the RSS before), peak reset: True
+c9    memory_m2   met     RSS 83714048 -> 83722240 bytes (+8192), peak 83722240 (+8192 over the RSS before), peak reset: True
+c9    memory_m3   met     RSS 77541376 -> 77549568 bytes (+8192), peak 77549568 (+8192 over the RSS before), peak reset: True
+good  installed   met     m1 a69f58fadd71 nca 1.2.6 (admin API v3), m2 a69f58fadd71 nca 1.2.6 (admin API v3), m3 a69f58fadd71 nca 1.2.6 (admin API v3)
+good  events      met     ['update.started', 'update.machine_updated', 'update.machine_updated', 'update.machine_updated', 'update.finished']
+good  time        met     {'result': 'updated', 'version': '1.2.6', 'wall': 1798101507.713, 'waited_s': 16.2}; call 0.1 s
+good  status      met     state idle, target None, version 1.2.6
+not met: 0
+c1    served      met     172.31.203.11 /nca-linux-amd64 200 sent 40739824; 172.31.203.11 /release.json 200 sent 248; 172.31.203.11 /release.json.sig 200 sent 89; 172.31.203.12 /nca-linux-amd64 200 sent 40739824; 172.31.203.13 /nca-linux-amd64 200 sent 40739824
+c1    call        met     answered in 0.105 s
+c1    status      NOT MET state idle, target None, result update (the call answered update), message: 'nca 1.2.6 is a newer release; the cluster moves to it', reason: None, machine reasons: []
+c1    event       NOT MET new events: ['update.available', 'update.started', 'update.machine_updated', 'update.machine_updated', 'update.machine_updated', 'update.finished']; with the reason: []
+c1    no_unknown  met     texts with 'unknown': []
+c1    binary      NOT MET m1 a69f58fadd71 (was 0285dc6b8c75), m2 a69f58fadd71 (was 0285dc6b8c75), m3 a69f58fadd71 (was 0285dc6b8c75)
+c1    process     NOT MET m1 pid 2087 started 1798101587.16, m2 pid 1930 started 1798101572.83, m3 pid 1808 started 1798101574.41; changed {'m1': {'pid': ('1582', '2087'), 'process_start': ('1798101557.72', '1798101587.16')}, 'm2': {'pid': ('1586', '1930'), 'process_start': ('1798101559.96', '1798101572.83')}, 'm3': {'pid': ('1584', '1808'), 'process_start': ('1798101561.75', '1798101574.41')}}; daemon stops in journals {'m1': 1, 'm2': 1, 'm3': 1}
+c1    deploy      met     call 21.0 ms, ready True after 11585.7 ms 
+c1    version     NOT MET status version 1.2.6, machines {'0001': '1.2.6', '0002': '1.2.6', '0003': '1.2.6'}
+c1    no_move     NOT MET new events of a move: ['update.started', 'update.machine_updated', 'update.machine_updated', 'update.machine_updated', 'update.finished']; update files on machines: {}
+not met: 6
+RESULT VUPD-003 leg from125 exited 0
+=== VUPD-003, leg to127: nca 1.2.6 to nca 1.2.7
+c2: bytes that differ from the signed release.json: 1
+c4: bytes that differ from B: 1
+c1    served      met     172.31.203.11 /release.json 200 sent 248; 172.31.203.11 /release.json.sig 200 sent 89
+c1    call        met     answered in 0.103 s
+c1    status      met     state idle, target None, result refused (the call answered refused), message: 'the signature of release.json did not verify against any key this nca trusts', reason: None, machine reasons: []
+c1    event       met     new events: ['update.stopped']; with the reason: ['update.stopped']
+c1    no_unknown  met     texts with 'unknown': []
+c1    binary      met     m1 a69f58fadd71, m2 a69f58fadd71, m3 a69f58fadd71
+c1    process     met     m1 pid 1578 started 1798101658.38, m2 pid 1577 started 1798101660.33, m3 pid 1575 started 1798101662.15; changed {'m1': {}, 'm2': {}, 'm3': {}}; daemon stops in journals {'m1': 0, 'm2': 0, 'm3': 0}
+c1    deploy      met     call 20.7 ms, ready True after 11575.6 ms 
+c1    version     met     status version 1.2.6, machines {'0001': '1.2.6', '0002': '1.2.6', '0003': '1.2.6'}
+c1    no_move     met     new events of a move: []; update files on machines: {}
+c2    served      met     172.31.203.11 /release.json 200 sent 248; 172.31.203.11 /release.json.sig 200 sent 89
+c2    call        met     answered in 0.1 s
+c2    status      met     state idle, target None, result refused (the call answered refused), message: 'the signature of release.json did not verify against any key this nca trusts', reason: None, machine reasons: []
+c2    event       met     new events: ['update.stopped']; with the reason: ['update.stopped']
+c2    no_unknown  met     texts with 'unknown': []
+c2    binary      met     m1 a69f58fadd71, m2 a69f58fadd71, m3 a69f58fadd71
+c2    process     met     m1 pid 1578 started 1798101658.38, m2 pid 1577 started 1798101660.33, m3 pid 1575 started 1798101662.15; changed {'m1': {}, 'm2': {}, 'm3': {}}; daemon stops in journals {'m1': 0, 'm2': 0, 'm3': 0}
+c2    deploy      met     call 19.3 ms, ready True after 11571.6 ms 
+c2    version     met     status version 1.2.6, machines {'0001': '1.2.6', '0002': '1.2.6', '0003': '1.2.6'}
+c2    no_move     met     new events of a move: []; update files on machines: {}
+c3    served      met     172.31.203.11 /release.json 200 sent 248; 172.31.203.11 /release.json.sig 404 sent 0
+c3    call        met     answered in 0.101 s
+c3    status      met     state idle, target None, result refused (the call answered refused), message: 'the source has no signature file (release.json.sig) beside release.json', reason: None, machine reasons: []
+c3    event       met     new events: ['update.stopped']; with the reason: ['update.stopped']
+c3    no_unknown  met     texts with 'unknown': []
+c3    binary      met     m1 a69f58fadd71, m2 a69f58fadd71, m3 a69f58fadd71
+c3    process     met     m1 pid 1578 started 1798101658.38, m2 pid 1577 started 1798101660.33, m3 pid 1575 started 1798101662.15; changed {'m1': {}, 'm2': {}, 'm3': {}}; daemon stops in journals {'m1': 0, 'm2': 0, 'm3': 0}
+c3    deploy      met     call 19.4 ms, ready True after 11573.7 ms 
+c3    version     met     status version 1.2.6, machines {'0001': '1.2.6', '0002': '1.2.6', '0003': '1.2.6'}
+c3    no_move     met     new events of a move: []; update files on machines: {}
+c4    served      met     172.31.203.11 /release.json 200 sent 248; 172.31.203.11 /release.json.sig 200 sent 89; 172.31.203.12 /nca-linux-amd64 200 sent 40739952
+c4    call        met     answered in 0.099 s
+c4    status      met     state stopped, target 1.2.7, result update (the call answered update), message: 'nca 1.2.7 is a newer release; the cluster moves to it', reason: 'machine 0000000000000002 could not be updated: the SHA-256 of nca-linux-amd64 is not the one release.json names', machine reasons: ['the SHA-256 of nca-linux-amd64 is not the one release.json names']
+c4    event       met     new events: ['update.available', 'update.started', 'update.machine_failed', 'update.stopped']; with the reason: ['update.machine_failed', 'update.stopped']
+c4    no_unknown  met     texts with 'unknown': []
+c4    binary      met     m1 a69f58fadd71, m2 a69f58fadd71, m3 a69f58fadd71
+c4    process     met     m1 pid 1578 started 1798101658.38, m2 pid 1577 started 1798101660.33, m3 pid 1575 started 1798101662.15; changed {'m1': {}, 'm2': {}, 'm3': {}}; daemon stops in journals {'m1': 0, 'm2': 0, 'm3': 0}
+c4    deploy      met     call 20.4 ms, ready True after 11573.3 ms 
+c4    version     met     status version 1.2.6, machines {'0001': '1.2.6', '0002': '1.2.6', '0003': '1.2.6'}
+c4    no_move     met     new events of a move: []; update files on machines: {'m2': ['/var/lib/nca/update/failed.json 108 {"attempt":90,"version":"1.2.7","reason":"the SHA-256 of nca-linux-amd64 is not the one release.json names"}']}
+c5    served      met     172.31.203.11 /release.json 200 sent 248; 172.31.203.11 /release.json.sig 200 sent 89; 172.31.203.12 /nca-linux-amd64 200 sent 65536
+c5    call        met     answered in 0.103 s
+c5    status      met     state stopped, target 1.2.7, result update (the call answered update), message: 'nca 1.2.7 is a newer release; the cluster moves to it', reason: 'machine 0000000000000002 could not be updated: nca-linux-amd64 at the source has 20369976 bytes and release.json names 40739952', machine reasons: ['nca-linux-amd64 at the source has 20369976 bytes and release.json names 40739952']
+c5    event       met     new events: ['update.started', 'update.machine_failed', 'update.stopped']; with the reason: ['update.machine_failed', 'update.stopped']
+c5    no_unknown  met     texts with 'unknown': []
+c5    binary      met     m1 a69f58fadd71, m2 a69f58fadd71, m3 a69f58fadd71
+c5    process     met     m1 pid 1578 started 1798101658.38, m2 pid 1577 started 1798101660.33, m3 pid 1575 started 1798101662.15; changed {'m1': {}, 'm2': {}, 'm3': {}}; daemon stops in journals {'m1': 0, 'm2': 0, 'm3': 0}
+c5    deploy      met     call 20.2 ms, ready True after 11575.0 ms 
+c5    version     met     status version 1.2.6, machines {'0001': '1.2.6', '0002': '1.2.6', '0003': '1.2.6'}
+c5    no_move     met     new events of a move: []; update files on machines: {'m2': ['/var/lib/nca/update/failed.json 125 {"attempt":106,"version":"1.2.7","reason":"nca-linux-amd64 at the source has 20369976 bytes and release.json names 40739952"}']}
+c6a   served      met     172.31.203.11 /release.json 200 sent 248; 172.31.203.11 /release.json.sig 200 sent 89
+c6a   call        met     answered in 0.099 s
+c6a   status      met     state idle, target None, result refused (the call answered refused), message: 'release 1.2.5 is not higher than nca 1.2.6, which runs here', reason: None, machine reasons: []
+c6a   event       met     new events: ['update.stopped']; with the reason: ['update.stopped']
+c6a   no_unknown  met     texts with 'unknown': []
+c6a   binary      met     m1 a69f58fadd71, m2 a69f58fadd71, m3 a69f58fadd71
+c6a   process     met     m1 pid 1578 started 1798101658.38, m2 pid 1577 started 1798101660.33, m3 pid 1575 started 1798101662.15; changed {'m1': {}, 'm2': {}, 'm3': {}}; daemon stops in journals {'m1': 0, 'm2': 0, 'm3': 0}
+c6a   deploy      met     call 19.2 ms, ready True after 11570.9 ms 
+c6a   version     met     status version 1.2.6, machines {'0001': '1.2.6', '0002': '1.2.6', '0003': '1.2.6'}
+c6a   no_move     met     new events of a move: []; update files on machines: {'m2': ['/var/lib/nca/update/failed.json 125 {"attempt":106,"version":"1.2.7","reason":"nca-linux-amd64 at the source has 20369976 bytes and release.json names 40739952"}']}
+c6b   served      met     172.31.203.11 /release.json 200 sent 248; 172.31.203.11 /release.json.sig 200 sent 89
+c6b   call        met     answered in 0.1 s
+c6b   status      met     state idle, target None, result up_to_date (the call answered up_to_date), message: 'the cluster is up to date: every machine runs nca 1.2.6, the version the source offers', reason: None, machine reasons: []
+c6b   event       met     new events: ['update.stopped']; with the reason: ['update.stopped']
+c6b   no_unknown  met     texts with 'unknown': []
+c6b   binary      met     m1 a69f58fadd71, m2 a69f58fadd71, m3 a69f58fadd71
+c6b   process     met     m1 pid 1578 started 1798101658.38, m2 pid 1577 started 1798101660.33, m3 pid 1575 started 1798101662.15; changed {'m1': {}, 'm2': {}, 'm3': {}}; daemon stops in journals {'m1': 0, 'm2': 0, 'm3': 0}
+c6b   deploy      met     call 19.5 ms, ready True after 11570.8 ms 
+c6b   version     met     status version 1.2.6, machines {'0001': '1.2.6', '0002': '1.2.6', '0003': '1.2.6'}
+c6b   no_move     met     new events of a move: []; update files on machines: {'m2': ['/var/lib/nca/update/failed.json 125 {"attempt":106,"version":"1.2.7","reason":"nca-linux-amd64 at the source has 20369976 bytes and release.json names 40739952"}']}
+c7    served      met     172.31.203.11 /release.json 200 sent 248; 172.31.203.11 /release.json.sig 200 sent 89
+c7    call        met     answered in 0.1 s
+c7    status      met     state idle, target None, result refused (the call answered refused), message: "release 1.2.7 can't take over from nca 1.2.6: its updates_from lists 1.2.5", reason: None, machine reasons: []
+c7    event       met     new events: ['update.stopped']; with the reason: ['update.stopped']
+c7    no_unknown  met     texts with 'unknown': []
+c7    binary      met     m1 a69f58fadd71, m2 a69f58fadd71, m3 a69f58fadd71
+c7    process     met     m1 pid 1578 started 1798101658.38, m2 pid 1577 started 1798101660.33, m3 pid 1575 started 1798101662.15; changed {'m1': {}, 'm2': {}, 'm3': {}}; daemon stops in journals {'m1': 0, 'm2': 0, 'm3': 0}
+c7    deploy      met     call 23.2 ms, ready True after 11575.7 ms 
+c7    version     met     status version 1.2.6, machines {'0001': '1.2.6', '0002': '1.2.6', '0003': '1.2.6'}
+c7    no_move     met     new events of a move: []; update files on machines: {'m2': ['/var/lib/nca/update/failed.json 125 {"attempt":106,"version":"1.2.7","reason":"nca-linux-amd64 at the source has 20369976 bytes and release.json names 40739952"}']}
+c8    served      met     source answered 302 to ['/release.json']; requests of machines at the other host: 0
+c8    call        met     answered in 0.057 s
+c8    status      met     state idle, target None, result refused (the call answered refused), message: 'the source redirects release.json to another host (172.31.203.41), which is not followed', reason: None, machine reasons: []
+c8    event       met     new events: ['update.stopped']; with the reason: ['update.stopped']
+c8    no_unknown  met     texts with 'unknown': []
+c8    binary      met     m1 a69f58fadd71, m2 a69f58fadd71, m3 a69f58fadd71
+c8    process     met     m1 pid 1578 started 1798101658.38, m2 pid 1577 started 1798101660.33, m3 pid 1575 started 1798101662.15; changed {'m1': {}, 'm2': {}, 'm3': {}}; daemon stops in journals {'m1': 0, 'm2': 0, 'm3': 0}
+c8    deploy      met     call 19.9 ms, ready True after 11578.6 ms 
+c8    version     met     status version 1.2.6, machines {'0001': '1.2.6', '0002': '1.2.6', '0003': '1.2.6'}
+c8    no_move     met     new events of a move: []; update files on machines: {'m2': ['/var/lib/nca/update/failed.json 125 {"attempt":106,"version":"1.2.7","reason":"nca-linux-amd64 at the source has 20369976 bytes and release.json names 40739952"}']}
+c9    served      met     172.31.203.11 /release.json 200 sent 131072
+c9    call        met     answered in 0.018 s
+c9    status      met     state idle, target None, result refused (the call answered refused), message: 'release.json at the source is larger than 65536 bytes', reason: None, machine reasons: []
+c9    event       met     new events: ['update.stopped']; with the reason: ['update.stopped']
+c9    no_unknown  met     texts with 'unknown': []
+c9    binary      met     m1 a69f58fadd71, m2 a69f58fadd71, m3 a69f58fadd71
+c9    process     met     m1 pid 1578 started 1798101658.38, m2 pid 1577 started 1798101660.33, m3 pid 1575 started 1798101662.15; changed {'m1': {}, 'm2': {}, 'm3': {}}; daemon stops in journals {'m1': 0, 'm2': 0, 'm3': 0}
+c9    deploy      met     call 18.3 ms, ready True after 11573.9 ms 
+c9    version     met     status version 1.2.6, machines {'0001': '1.2.6', '0002': '1.2.6', '0003': '1.2.6'}
+c9    no_move     met     new events of a move: []; update files on machines: {'m2': ['/var/lib/nca/update/failed.json 125 {"attempt":106,"version":"1.2.7","reason":"nca-linux-amd64 at the source has 20369976 bytes and release.json names 40739952"}']}
+c9    time        met     the call took 0.018 s
+c9    memory_m1   met     RSS 90255360 -> 90263552 bytes (+8192), peak 90263552 (+8192 over the RSS before), peak reset: True
+c9    memory_m2   met     RSS 88780800 -> 88788992 bytes (+8192), peak 88788992 (+8192 over the RSS before), peak reset: True
+c9    memory_m3   met     RSS 83476480 -> 83484672 bytes (+8192), peak 83484672 (+8192 over the RSS before), peak reset: True
+good  installed   met     m1 6568bb1370c8 nca 1.2.7 (admin API v3), m2 6568bb1370c8 nca 1.2.7 (admin API v3), m3 6568bb1370c8 nca 1.2.7 (admin API v3)
+good  events      met     ['update.started', 'update.machine_updated', 'update.machine_updated', 'update.machine_updated', 'update.finished']
+good  time        met     {'result': 'updated', 'version': '1.2.7', 'wall': 1798101993.575, 'waited_s': 14.2}; call 0.099 s
+good  status      met     state idle, target None, version 1.2.7
+not met: 0
+c1    served      met     172.31.203.11 /nca-linux-amd64 200 sent 40739952; 172.31.203.11 /release.json 200 sent 248; 172.31.203.11 /release.json.sig 200 sent 89; 172.31.203.12 /nca-linux-amd64 200 sent 40739952; 172.31.203.13 /nca-linux-amd64 200 sent 40739952
+c1    call        met     answered in 0.104 s
+c1    status      NOT MET state idle, target None, result update (the call answered update), message: 'nca 1.2.7 is a newer release; the cluster moves to it', reason: None, machine reasons: []
+c1    event       NOT MET new events: ['update.available', 'update.started', 'update.machine_updated', 'update.machine_updated', 'update.machine_updated', 'update.finished']; with the reason: []
+c1    no_unknown  met     texts with 'unknown': []
+c1    binary      NOT MET m1 6568bb1370c8 (was 8cbc31ebf052), m2 6568bb1370c8 (was 8cbc31ebf052), m3 6568bb1370c8 (was 8cbc31ebf052)
+c1    process     NOT MET m1 pid 2021 started 1798102073.87, m2 pid 1845 started 1798102059.19, m3 pid 1782 started 1798102060.28; changed {'m1': {'pid': ('1576', '2021'), 'process_start': ('1798102043.49', '1798102073.87')}, 'm2': {'pid': ('1578', '1845'), 'process_start': ('1798102045.44', '1798102059.19')}, 'm3': {'pid': ('1578', '1782'), 'process_start': ('1798102047.26', '1798102060.28')}}; daemon stops in journals {'m1': 1, 'm2': 1, 'm3': 1}
+c1    deploy      met     call 20.3 ms, ready True after 11587.0 ms 
+c1    version     NOT MET status version 1.2.7, machines {'0001': '1.2.7', '0002': '1.2.7', '0003': '1.2.7'}
+c1    no_move     NOT MET new events of a move: ['update.started', 'update.machine_updated', 'update.machine_updated', 'update.machine_updated', 'update.finished']; update files on machines: {}
+not met: 6
+RESULT VUPD-003 leg to127 exited 0

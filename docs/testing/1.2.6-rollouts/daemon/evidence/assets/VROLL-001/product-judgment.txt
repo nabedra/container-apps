@@ -1,0 +1,49 @@
+product: nca 1.2.6
+6d930dab41a34241325239878bee6654c920d1208c70136f01a16d3e241aeb51
+
+Primary probe measurements
+INFO load roll on m1: 10341 requests, 50.0/s, longest pause 0.025 s
+INFO load roll on m2: 10341 requests, 50.0/s, longest pause 0.029 s
+INFO load vol on m1: 10340 requests, 50.0/s, longest pause 0.025 s
+INFO load vol on m2: 10340 requests, 50.0/s, longest pause 0.022 s
+INFO seven roll -> b: startup to readiness probe at most 0.648 ms across 3 containers
+INFO seven roll -> a: startup to readiness probe at most 0.608 ms across 3 containers
+INFO seven roll -> b: startup to readiness probe at most 0.607 ms across 3 containers
+INFO seven roll -> a: startup to readiness probe at most 0.621 ms across 3 containers
+INFO seven roll -> b: startup to readiness probe at most 0.609 ms across 3 containers
+INFO seven roll -> a: startup to readiness probe at most 0.671 ms across 3 containers
+INFO seven roll -> b: startup to readiness probe at most 0.637 ms across 3 containers
+INFO slow roll -> a: startup to readiness probe at most 0.651 ms across 3 containers
+INFO volume vol -> b: startup to readiness probe at most 0.505 ms across 1 containers
+INFO volume vol -> a: startup to readiness probe at most 0.488 ms across 1 containers
+INFO volume vol -> b: startup to readiness probe at most 0.475 ms across 1 containers
+INFO deploy 1 (seven, a->b): pods ready 0.39 s after the change, then +[0.0, 0.01]; first new answer after m1 0.040 s, m2 0.045 s; new share each 0.5 s from the first ready pod: 12% 8% 12% 8% 96% 100% 100% 100% 100% 100%
+INFO deploy 2 (seven, b->a): pods ready 0.39 s after the change, then +[0.01, 0.02]; first new answer after m1 0.031 s, m2 0.039 s; new share each 0.5 s from the first ready pod: 12% 8% 12% 8% 96% 100% 100% 100% 100% 100%
+INFO deploy 3 (seven, a->b): pods ready 0.38 s after the change, then +[0.02, 0.02]; first new answer after m1 0.026 s, m2 0.031 s; new share each 0.5 s from the first ready pod: 12% 8% 12% 8% 96% 100% 100% 100% 100% 100%
+INFO deploy 4 (seven, b->a): pods ready 0.39 s after the change, then +[0.0, 0.0]; first new answer after m1 0.031 s, m2 0.035 s; new share each 0.5 s from the first ready pod: 12% 8% 12% 8% 96% 100% 100% 100% 100% 100%
+INFO deploy 5 (seven, a->b): pods ready 0.37 s after the change, then +[0.0, 0.01]; first new answer after m1 0.039 s, m2 0.023 s; new share each 0.5 s from the first ready pod: 12% 8% 12% 8% 96% 100% 100% 100% 100% 100%
+INFO deploy 6 (seven, b->a): pods ready 0.39 s after the change, then +[0.01, 0.01]; first new answer after m1 0.026 s, m2 0.030 s; new share each 0.5 s from the first ready pod: 12% 8% 12% 8% 96% 100% 100% 100% 100% 100%
+INFO deploy 7 (seven, a->b): pods ready 0.40 s after the change, then +[0.0, 0.01]; first new answer after m1 0.042 s, m2 0.026 s; new share each 0.5 s from the first ready pod: 12% 8% 12% 8% 94% 100% 100% 100% 100% 100%
+INFO deploy 8 (slow, b->a): pods ready 0.40 s after the change, then +[5.04, 5.13]; first new answer after m1 0.038 s, m2 0.024 s; new share each 0.5 s from the first ready pod: 12% 8% 12% 8% 32% 32% 32% 36% 32% 32%
+PASS (1) first new answer after the first ready pod: median 0.026 s over 7 deploys, worst 0.040 s (at most 1, median 0.5)
+PASS (2) new share in the second second 9.9% to 10.0% (3% to 25%); old answers from 4 s after the last pod: 0 of 15637
+INFO slow deploy: one pod ready alone for 5.04 s, 120 of 503 answers new
+PASS (3) most new answers in any second with one of 3 pods ready: 34.3% over 808 spans (at most 45%)
+INFO old containers: told to stop 10.12 s at the earliest and stopped 11.43 to 16.72 s after their replacement was ready
+PASS (4) 24 old containers, the shortest ran 11.43 s past its replacement's ready (at least 9.5)
+PASS (5) 0 of 20682 requests to the 3-pod app failed, the slowest answer took 0.014 s
+INFO volume deploy 1: old pod exited 0.348 s before the first successful probe
+INFO volume deploy 2: old pod exited 0.341 s before the first successful probe
+INFO volume deploy 3: old pod exited 0.342 s before the first successful probe
+INFO volume app: from the first failed request of a deploy to the last: [1.68, 1.74, 1.86] s
+PASS (6) one-pod app with a local volume answered [0.02, 0.019, 0.019] s after its new pod was ready (at most 1)
+PASS (7) 13 of 13 deploys ended as succeeded, the longest in 17.6 s
+
+Readiness-probe comparison (same run)
+PASS (1) first new answer after the first ready pod: median 0.026 s over 7 deploys, worst 0.040 s (at most 1, median 0.5)
+PASS (2) new share in the second second 9.9% to 10.0% (3% to 25%); old answers from 4 s after the last pod: 0 of 15637
+PASS (3) most new answers in any second with one of 3 pods ready: 34.3% over 808 spans (at most 45%)
+PASS (4) 24 old containers, the shortest ran 11.43 s past its replacement's ready (at least 9.5)
+PASS (5) 0 of 20682 requests to the 3-pod app failed, the slowest answer took 0.014 s
+PASS (6) one-pod app with a local volume answered [0.019, 0.019, 0.019] s after its new pod was ready (at most 1)
+PASS (7) 13 of 13 deploys ended as succeeded, the longest in 17.6 s

@@ -1,0 +1,50 @@
+50cff36af79ee6f58f28d90930aab91cb345e8b7eb5393af482220b010a68f68  /home/ubuntu/nca127/live-nca-p18/nca
+    0s networks nca-p18-net (172.31.164.0/24) and nca-p18-out (198.18.164.0/24), firewall, website
+    4s client and registry
+    6s machine m1
+   12s machine m2
+   20s machine m3
+   27s nca setup on m1
+nca setup on m1: exit 0 after 2.23 s (load 1.39); output:
+cluster         m1 (id 1240026a-6b6c-4509-bfd5-482e5df643a2)
+machine         0000000000000001 at 172.31.164.11:7400
+ca fingerprint  be6ce26de8fbcac4a5bccc74b9e3428de6c557af2ee5afb4a73f5fb702f5bdf1
+api key         <admin key>
+   29s nca join on m2 (controller )
+joined as machine 0000000000000002
+   31s nca join on m3 (controller )
+joined as machine 0000000000000003
+m1	0000000000000001	controller	leader	ingress	active	172.31.164.11
+m2	0000000000000002	controller	follower	-	active	172.31.164.12
+m3	0000000000000003	controller	follower	-	active	172.31.164.13
+   37s ready;  08:26:21 up 2 min,  0 users,  load average: 1.27, 0.60, 0.23
+PASS 2 pods of scale=2 on the other two machines serve a 1 KiB body: ['m2', 'm3'], 1024 bytes
+cluster max #1: 9306 rps, p99 5.397 ms, answers {'200': 279132}, errors {'aborted due to deadline': 63}, smaller share 0.500, load 10.2
+cluster max #2: 7108 rps, p99 12.285 ms, answers {'200': 213203}, errors {'aborted due to deadline': 64}, smaller share 0.500, load 13.8
+cluster max #3: 9246 rps, p99 5.517 ms, answers {'200': 277338}, errors {'aborted due to deadline': 64}, smaller share 0.500, load 18.2
+cluster max #4: 7397 rps, p99 10.922 ms, answers {'200': 221875}, errors {'aborted due to deadline': 64}, smaller share 0.500, load 17.7
+cluster max #5: 9260 rps, p99 5.468 ms, answers {'200': 277769}, errors {'aborted due to deadline': 64}, smaller share 0.500, load 18.1
+cluster fixed #1: 2000 rps, p99 0.935 ms, answers {'200': 59998}, errors {}, smaller share 0.496, load 12.3
+cluster fixed #2: 2000 rps, p99 0.985 ms, answers {'200': 59997}, errors {}, smaller share 0.500, load 8.8
+cluster fixed #3: 2000 rps, p99 0.920 ms, answers {'200': 59999}, errors {'aborted due to deadline': 3}, smaller share 0.500, load 7.4
+cluster fixed #4: 2000 rps, p99 0.954 ms, answers {'200': 59998}, errors {'aborted due to deadline': 6}, smaller share 0.500, load 5.1
+cluster fixed #5: 2000 rps, p99 0.921 ms, answers {'200': 59999}, errors {'aborted due to deadline': 2}, smaller share 0.500, load 4.0
+NOTE 1.2.6: no proxy image exists; compared with caddy:2.11.3 alone (READINGS)
+proxy image caddy:2.11.3 sha256:5190456911cee510988a5fb9996188ef866fbcca3235cad19bf05f5f8f33386f
+alone max #1: 7896 rps, p99 12.076 ms, answers {'200': 236836}, errors {'aborted due to deadline': 64}, smaller share 0.500, load 12.4
+alone max #2: 7889 rps, p99 11.344 ms, answers {'200': 236618}, errors {'aborted due to deadline': 64}, smaller share 0.500, load 16.1
+alone max #3: 7934 rps, p99 10.579 ms, answers {'200': 237985}, errors {'aborted due to deadline': 64}, smaller share 0.499, load 18.1
+alone max #4: 7902 rps, p99 8.898 ms, answers {'200': 237021}, errors {'aborted due to deadline': 61}, smaller share 0.499, load 23.0
+alone max #5: 7955 rps, p99 9.035 ms, answers {'200': 238610}, errors {'aborted due to deadline': 64}, smaller share 0.499, load 22.6
+alone fixed #1: 2000 rps, p99 1.436 ms, answers {'200': 59998}, errors {'aborted due to deadline': 2}, smaller share 0.499, load 14.5
+alone fixed #2: 2000 rps, p99 1.391 ms, answers {'200': 59999}, errors {'aborted due to deadline': 1}, smaller share 0.499, load 9.3
+alone fixed #3: 2000 rps, p99 1.630 ms, answers {'200': 59999}, errors {'aborted due to deadline': 1}, smaller share 0.498, load 6.0
+alone fixed #4: 2000 rps, p99 1.391 ms, answers {'200': 59999}, errors {'aborted due to deadline': 2}, smaller share 0.497, load 4.6
+alone fixed #5: 2000 rps, p99 1.373 ms, answers {'200': 59997}, errors {}, smaller share 0.497, load 4.4
+PASS precondition: each instance serves 40% or more of every run (by bytes sent): smallest share 0.496; answers not 200 and errors: cluster 0, alone 0
+PASS at least 5,000 requests per second with 64 connections: median 9246 (min 7108, max 9306)
+PASS p99 at 2,000 requests per second at most 10 ms: median 0.935 ms (min 0.920, max 0.985)
+PASS rate at least 0.95 times the proxy alone's: 9246 against 7902, 1.170
+PASS p99 at most 1.1 times the proxy alone's: 0.935 against 1.391 ms, 0.672
+SUMMARY 6 of 6 lines PASS
+removed every nca-p18-* object; the logs stay in /home/ubuntu/nca127/live-nca-p18
