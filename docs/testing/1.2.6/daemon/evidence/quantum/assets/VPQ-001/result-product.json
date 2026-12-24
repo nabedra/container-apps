@@ -1,0 +1,30 @@
+{
+ "7": {
+  "verdict": true,
+  "detail": "m1 still on 1.2.5, the others on 1.2.6; 24 looks, problems: none"
+ },
+ "4": {
+  "verdict": true,
+  "detail": "3 machines: 6 of 6 (machine, peer) have a key; 3 of 3 pairs the same on both ends; 3 different keys; 3 of 3 pairs hold the key this check derived from the cluster's secret; a handshake with them on every pair: True"
+ },
+ "6": {
+  "verdict": true,
+  "detail": "3 connections, a message every 100 ms for [341.0, 340.9, 340.8] s; sent [3411, 3410, 3409], back [3411, 3410, 3409]; longest gap [0.105, 0.104, 0.105] s; broken or short: none; phases: {'update': True, 'protection': True, 'join': True, 'leave': True}"
+ },
+ "3": {
+  "verdict": true,
+  "detail": "9 offers of X25519 only refused in the handshake, each beside the same offer with X25519MLKEM768 that was answered; unclear: none"
+ },
+ "5": {
+  "verdict": true,
+  "detail": "7 secrets (6 derived pair keys, 0 others `wg` showed, cluster secret opened), 128 files, 18878499 bytes; own pair keys found in local.db: {'m1': 3, 'm2': 3, 'm3': 3, 'm4': 3}; hits: none"
+ },
+ "1": {
+  "verdict": true,
+  "detail": "82 handshakes judged (61 between machines, 12 of them by the joining machine, 21 of nca), 82 chose X25519MLKEM768, 0 chose []; 2 after a retry; 0 without a ServerHello (0 of them offered no X25519MLKEM768); unreadable or begun before the capture: 0; missing: none"
+ },
+ "2": {
+  "verdict": true,
+  "detail": "OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026): ['X25519MLKEM768'], page True; Chromium 156.0.8078.159 built on Debian GNU/Linux 13 (trixie) offering key shares ['X25519MLKEM768+x25519']: ['X25519MLKEM768'], page True; X25519 only: ['x25519'], page True; ingress of m1 {'phase': 'ours', 'caddy': 'stopped', 'note': None}"
+ }
+}

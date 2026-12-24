@@ -1,0 +1,9 @@
+form sentence 1 observed true: setup m1 exit 0, join m2 exit 0, join m3 exit 0; pairs 6 of 6
+form sentence 3 observed true: 26 comparisons equal, 0 different
+form sentence 5 observed true: 15 keys (overlay of 3 machines, 6 probe keys for 6 probe runs), 67 files, 4284146 bytes, lost tracer events: 0, hits: none
+form control-ok true: the build of 8a44782f fails sentence 1, 0 of 6 pairs answer; setup m1 exit 0, join m2 exit 0, join m3 exit 0; all apps ready
+nowg sentence 2 observed true: setup m1 exit 0, join m2 exit 0, join m3 exit 0; pairs 6 of 6
+nowg sentence 3 observed true: 26 comparisons equal, 0 different
+nowg sentence 5 observed true: 9 keys (overlay of 3 machines, 6 probe keys for 6 probe runs), 61 files, 5231268 bytes, lost tracer events: 0, hits: none
+update sentence 4 observed true: update=1 handshakes=1 samples=1 connection=1
+update sentence 5 observed true: 16 keys (overlay of 3 machines, 6 probe keys for 6 probe runs), 61 files, 6854235 bytes, lost tracer events: 0, hits: none
