@@ -671,6 +671,7 @@ fn resolved(domain: &str, https: Https, certificate: Option<&str>) -> ResolvedRo
         https,
         port: 8080,
         upstreams: vec!["10.0.0.2:8080".parse().unwrap()],
+        trial: None,
         certificate: certificate.map(str::to_string),
     }
 }

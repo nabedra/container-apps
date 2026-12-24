@@ -30,7 +30,10 @@ impl Body for Sent {
             Sent::Nothing => Poll::Ready(None),
             Sent::Visitors(body, gate) => {
                 ready!(gate.poll(cx));
-                let frame = ready!(Pin::new(body).poll_frame(cx));
+                let frame = ready!(Pin::new(&mut *body).poll_frame(cx));
+                if frame.is_none() || body.is_end_stream() {
+                    gate.sent_all();
+                }
                 Poll::Ready(frame.map(|frame| frame.map(honest)))
             }
         }

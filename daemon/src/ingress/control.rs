@@ -2,7 +2,7 @@
 
 use super::protocol::*;
 use super::{Ingress, Stage, frame};
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::io;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -13,6 +13,10 @@ use tokio::sync::{mpsc, watch};
 
 /// How long a request waits for a daemon that is not connected. A restart takes about a second.
 const NO_DAEMON: Duration = Duration::from_secs(5);
+
+/// How often the daemon hears of a trial without news, and how long news wait for more.
+const EACH: Duration = Duration::from_secs(1);
+const TOGETHER: Duration = Duration::from_millis(30);
 
 /// What came of asking the daemon to wake an app.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -97,6 +101,13 @@ impl Daemons {
         }
     }
 
+    /// To the daemon that attached last.
+    fn tell(&self, message: FromIngress) {
+        if let Some((_, to)) = lock(&self.attached).last() {
+            let _ = to.send(message);
+        }
+    }
+
     fn attach(&self, connection: u64, to: &mpsc::UnboundedSender<FromIngress>) {
         lock(&self.attached).push((connection, to.clone()));
         self.changed.send_replace(());
@@ -114,6 +125,31 @@ impl Daemons {
                 CallAnswer::Wake(result) => result,
                 CallAnswer::Unknown(_) => None,
             })));
+        }
+    }
+}
+
+/// Tells the daemon what was counted in the trials of new versions, for as long as there are any.
+pub async fn tell_trials(ingress: Arc<Ingress>) {
+    let news = ingress.tables.trials.news.clone();
+    let mut said = false;
+    let mut kept = BTreeSet::new();
+    loop {
+        if tokio::time::timeout(EACH, news.notified()).await.is_ok() {
+            // Requests that break come together. The verdict itself waits for nobody.
+            tokio::time::sleep(TOGETHER).await;
+        }
+        let counts = ingress.tables.trials.counts();
+        let failed: BTreeSet<String> = (counts.iter().filter(|c| c.failed))
+            .map(|c| c.id.clone())
+            .collect();
+        if failed.difference(&kept).next().is_some() {
+            away(&ingress, |i| i.tables.keep_verdicts()).await;
+        }
+        kept = failed;
+        if said || !counts.is_empty() {
+            said = !counts.is_empty();
+            ingress.daemons.tell(FromIngress::Trials(counts));
         }
     }
 }
@@ -160,10 +196,17 @@ async fn connection(ingress: Arc<Ingress>, stream: UnixStream) -> io::Result<()>
     let worker = tokio::spawn({
         let (ingress, send) = (ingress.clone(), send.clone());
         async move {
+            // The socket lives as long as the successor. A cancelled
+            // startup drops this guard and the old process resumes judging.
+            let mut handover = None;
             while let Some((ask, request)) = requests.recv().await {
+                if matches!(request, Request::TakeOver) && handover.is_none() {
+                    handover = Some(ingress.tables.trials.observations.lock.write().await);
+                }
                 let answer = match request {
                     Request::Attach => {
                         ingress.daemons.attach(id, &send);
+                        ingress.tables.trials.news.notify_one();
                         Answer::Done
                     }
                     request => answer(&ingress, request).await,
@@ -242,6 +285,8 @@ async fn answer(ingress: &Arc<Ingress>, request: Request) -> Answer {
                 Answer::TakenOver(TakenOver {
                     activity: i.tables.activity(),
                     ticket_keys: i.tickets.hand_over(),
+                    trials: i.tables.trials.hand_over(),
+                    history: i.tables.trials.history(),
                 })
             })
             .await

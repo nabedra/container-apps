@@ -1,0 +1,689 @@
+//! (1.2.6) The trial of a new version, as one ingress process sees it (plans/1.2.6/rollouts.md).
+//!
+//! The pods of the version before are ready beside the new ones. The new version gets a tenth of
+//! the requests, and all of them once two seconds have passed and it has answered one; never more
+//! than the part of its pods that is ready. Each answer is counted. When clearly more requests
+//! break than at the version before, this process sends it nothing more from the next request on,
+//! and says so to the daemon. Nobody else is asked: it works without a controller.
+
+use super::clock;
+use super::protocol::{History, TakenTrial, TrialCount, TrialWave};
+use hyper::StatusCode;
+use std::collections::BTreeMap;
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::Duration;
+use tokio::sync::{Notify, OwnedRwLockReadGuard, RwLock};
+
+/// So long the new version gets a tenth (ms).
+const CAREFUL: u64 = 2_000;
+/// No answer for so long is a broken request (ms), where the version before is quick.
+const SILENT: u64 = 3_000;
+const WINDOW: u64 = crate::state::rollout::HEALTHY_HOLD_MS as u64;
+/// Quick is an answer within this time (ms).
+const QUICK: u64 = 1_000;
+/// Fewer broken requests than this say nothing.
+const ENOUGH: u64 = 3;
+/// Chance explains what broke less often than this.
+const CHANCE: f64 = 1e-5;
+/// The share that may break at any version.
+const NORMAL: f64 = 0.01;
+/// How long a trial that left the table is remembered (ms): its last counts are still told, and it
+/// comes back when its only pod is ready again.
+const REMEMBERED: u64 = 60_000;
+
+/// One bucket of [`Past`] (ms). Together they are the minute before and the one that fills.
+const BUCKET: u64 = 10_000;
+/// One slot of [`Tally`] (ms). Together they are the last two seconds.
+const SLOT: u64 = 100;
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+// ───────────────────────────── the version that serves ─────────────────────────────
+
+/// Actual outcomes, including the last slow answer even in a bucket still filling.
+/// Only completed observations are copied during handover. A cancellation is not a reply.
+#[derive(Default)]
+pub struct Past(Mutex<Replies>);
+
+#[derive(Default)]
+struct Replies {
+    buckets: [(u64, u64, u64); 7],
+    answer: u64,
+    slow: u64,
+}
+
+impl Past {
+    fn ended(&self, asked_at: u64, broke: Option<Broke>) {
+        let mut r = lock(&self.0);
+        let now = clock::now();
+        let stamp = now / BUCKET;
+        let bucket = &mut r.buckets[(stamp % 7) as usize];
+        if bucket.0 != stamp {
+            *bucket = (stamp, 0, 0);
+        }
+        bucket.1 += 1;
+        bucket.2 += u64::from(broke.is_some());
+        if matches!(broke, None | Some(Broke::Answer(_))) {
+            r.answer = now;
+        }
+        if now.saturating_sub(asked_at) > QUICK || !matches!(broke, None | Some(Broke::Answer(_))) {
+            r.slow = now;
+        }
+    }
+
+    fn counts(&self, now: u64) -> (u64, u64) {
+        lock(&self.0)
+            .buckets
+            .iter()
+            .filter(|(at, ..)| (now / BUCKET).saturating_sub(*at) < 7)
+            .fold((0, 0), |(a, b), (_, asked, broken)| (a + asked, b + broken))
+    }
+
+    fn quick(&self, now: u64) -> bool {
+        let r = lock(&self.0);
+        now.saturating_sub(r.answer) <= REMEMBERED && now.saturating_sub(r.slow) > REMEMBERED
+    }
+
+    fn snapshot(&self, now: u64) -> History {
+        let r = lock(&self.0);
+        let age = |at| (at != 0).then(|| now.saturating_sub(at));
+        History {
+            buckets: r
+                .buckets
+                .iter()
+                .filter(|(_, n, _)| *n > 0)
+                .map(|(at, n, b)| (now.saturating_sub(*at * BUCKET), *n, *b))
+                .collect(),
+            answer: age(r.answer),
+            slow: age(r.slow),
+        }
+    }
+
+    fn restore(&self, now: u64, history: History) {
+        let mut r = lock(&self.0);
+        let time = |age| now.saturating_sub(age);
+        for (age, n, b) in history.buckets {
+            let at = time(age) / BUCKET;
+            r.buckets[(at % 7) as usize] = (at, n, b);
+        }
+        r.answer = history.answer.map_or(0, time);
+        r.slow = history.slow.map_or(0, time);
+    }
+}
+
+// ───────────────────────────── the new version ─────────────────────────────
+
+/// How a request broke.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Broke {
+    NoConnection,
+    /// It ended before the answer.
+    Closed,
+    Silent,
+    Answer(StatusCode),
+}
+
+impl std::fmt::Display for Broke {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Broke::NoConnection => f.write_str("no connection"),
+            Broke::Closed => f.write_str("connection closed without an answer"),
+            Broke::Silent => f.write_str("no answer within 3 s"),
+            Broke::Answer(status) => f.write_str(status.as_str()),
+        }
+    }
+}
+
+/// One trial. All routes to the pod share it, and each next table finds it again by its name.
+pub struct Trial {
+    id: Box<str>,
+    /// When this process, or the one before it, first saw a pod of the new version.
+    began: u64,
+    turn: AtomicU64,
+    /// The new version has answered a request well.
+    answered: AtomicBool,
+    /// It gets nothing more.
+    failed: AtomicBool,
+    /// At the version before, in the minute before the trial and since.
+    old_asked: AtomicU64,
+    old_broken: AtomicU64,
+    /// The process taking over waits for all admitted outcomes before it
+    /// snapshots. A waiting writer diverts fresh requests to the reserve.
+    observations: Arc<Observations>,
+    tally: Mutex<Tally>,
+    replies: Arc<Past>,
+    /// There is something to tell the daemon.
+    news: Arc<Notify>,
+}
+
+/// What became of the requests to the new version.
+#[derive(Default)]
+struct Tally {
+    wave: TrialWave,
+    since: u64,
+    closed: bool,
+    pending: u64,
+    asked: u64,
+    broken: u64,
+    /// The last two seconds: which slot, and what was counted in it.
+    slots: [(u64, u64, u64); (CAREFUL / SLOT) as usize],
+    /// How often requests broke in each way.
+    ways: Vec<(Broke, u64)>,
+    /// As an earlier process or the daemon said it.
+    said: String,
+}
+
+impl Tally {
+    fn why(&self) -> String {
+        let mut ways = self.ways.clone();
+        ways.sort_by_key(|(_, times)| std::cmp::Reverse(*times));
+        let ways: Vec<String> = ways
+            .iter()
+            .take(2)
+            .map(|(way, _)| way.to_string())
+            .collect();
+        if ways.is_empty() {
+            self.said.clone()
+        } else {
+            ways.join(", ")
+        }
+    }
+}
+
+impl Trial {
+    fn new(id: &str, began: u64, old: (u64, u64), trials: &Trials) -> Self {
+        Trial {
+            id: id.into(),
+            began,
+            turn: AtomicU64::new(0),
+            answered: AtomicBool::new(false),
+            failed: AtomicBool::new(false),
+            old_asked: AtomicU64::new(old.0),
+            old_broken: AtomicU64::new(old.1),
+            tally: Mutex::default(),
+            replies: Arc::default(),
+            news: trials.news.clone(),
+            observations: trials.observations.clone(),
+        }
+    }
+
+    /// Whether the next request goes to the new version, of which `ready` pods of `of` are there.
+    pub fn takes(&self, ready: u64, of: u64, now: u64) -> bool {
+        if self.failed.load(Relaxed) || ready == 0 {
+            return false;
+        }
+        let careful = now.saturating_sub(self.began) < CAREFUL || !self.answered.load(Relaxed);
+        if !careful && ready >= of {
+            return true;
+        }
+        let (part, whole) = if careful && ready.saturating_mul(10) >= of {
+            (1, 10)
+        } else {
+            (ready, of)
+        };
+        let turn = self.turn.fetch_add(1, Relaxed);
+        turn.wrapping_mul(part) % whole < part
+    }
+
+    /// The cutoff and admissions use one lock. Everything admitted before
+    /// the cutoff must finish before this process can report a pass.
+    fn admit(&self, now: u64) -> bool {
+        let mut tally = lock(&self.tally);
+        if tally.closed || now.saturating_sub(tally.since) >= WINDOW {
+            return false;
+        }
+        tally.pending += 1;
+        true
+    }
+
+    fn counted(&self, broke: Option<Broke>) {
+        let mut tally = lock(&self.tally);
+        let now = clock::now();
+        let broken = u64::from(broke.is_some());
+        tally.asked += 1;
+        tally.broken += broken;
+        let stamp = now / SLOT;
+        let slots = tally.slots.len() as u64;
+        let slot = &mut tally.slots[(stamp % slots) as usize];
+        if slot.0 != stamp {
+            *slot = (stamp, 0, 0);
+        }
+        slot.1 += 1;
+        slot.2 += broken;
+        let Some(broke) = broke else {
+            drop(tally);
+            self.answered.store(true, Relaxed);
+            return;
+        };
+        if let Some((_, times)) = tally.ways.iter_mut().find(|(way, _)| *way == broke) {
+            *times += 1;
+        } else if tally.ways.len() < 16 {
+            // There are not many status codes, but a pod may make them up.
+            tally.ways.push((broke, 1));
+        }
+        let whole = (tally.asked, tally.broken);
+        let last = tally
+            .slots
+            .iter()
+            .filter(|(at, ..)| stamp.saturating_sub(*at) < slots)
+            .fold((0, 0), |sum, (_, asked, broken)| {
+                (sum.0 + asked, sum.1 + broken)
+            });
+        let old = (self.old_asked.load(Relaxed), self.old_broken.load(Relaxed));
+        let share = (old.1 as f64 / old.0.max(1) as f64).max(NORMAL);
+        let clear = |(asked, broken): (u64, u64)| {
+            broken >= ENOUGH && by_chance(asked, broken, share) < CHANCE
+        };
+        if (clear(whole) || clear(last)) && !self.failed.swap(true, Relaxed) {
+            tracing::warn!(
+                trial = %self.id,
+                asked = whole.0,
+                broken = whole.1,
+                why = %tally.why(),
+                "a new version breaks requests: they all go to the version before again"
+            );
+        }
+        drop(tally);
+        self.news.notify_one();
+    }
+
+    fn count(&self) -> TrialCount {
+        let mut tally = lock(&self.tally);
+        if tally.since > 0 && clock::now().saturating_sub(tally.since) >= WINDOW {
+            tally.closed = true;
+        }
+        TrialCount {
+            complete: (tally.closed && tally.pending == 0 && !self.failed.load(Relaxed))
+                .then_some(tally.wave),
+            id: self.id.to_string(),
+            asked: tally.asked,
+            broken: tally.broken,
+            failed: self.failed.load(Relaxed),
+            why: tally.why(),
+        }
+    }
+
+    /// What another process or the daemon knows already.
+    fn learn(&self, known: &TrialCount) {
+        let mut tally = lock(&self.tally);
+        if known.asked > tally.asked {
+            tally.asked = known.asked;
+            tally.broken = known.broken;
+        }
+        if tally.said.is_empty() {
+            tally.said = known.why.clone();
+        }
+        if known.failed {
+            self.failed.store(true, Relaxed);
+        }
+    }
+}
+
+/// How likely `broken` or more of `asked` requests break when each does with `share`.
+fn by_chance(asked: u64, broken: u64, share: f64) -> f64 {
+    let (n, k) = (asked as f64, broken as f64);
+    if share >= 1.0 || k <= n * share {
+        return 1.0;
+    }
+    /// ln(n!), by Stirling's series.
+    fn factorial(n: f64) -> f64 {
+        if n < 16.0 {
+            return (2..=n as u32).map(|i| f64::from(i).ln()).sum();
+        }
+        n * n.ln() - n + 0.5 * (std::f64::consts::TAU * n).ln() + 1.0 / (12.0 * n)
+    }
+    let mut term = (factorial(n) - factorial(k) - factorial(n - k)
+        + k * share.ln()
+        + (n - k) * (1.0 - share).ln())
+    .exp();
+    let (mut sum, mut at) = (0.0, k);
+    let odds = share / (1.0 - share);
+    // Above the mean each term is smaller than the one before.
+    while term > sum * 1e-6 && sum < CHANCE {
+        sum += term;
+        term *= (n - at) / (at + 1.0) * odds;
+        at += 1.0;
+    }
+    sum
+}
+
+// ───────────────────────────── one request ─────────────────────────────
+
+/// A request on its way to a pod. One that is dropped without a word counts for nothing: the
+/// visitor left, or it never went out.
+pub struct Asked {
+    past: Arc<Past>,
+    trial: Option<Arc<Trial>>,
+    /// It goes to the new version.
+    new: bool,
+    at: u64,
+    told: bool,
+    admission: Option<OwnedRwLockReadGuard<()>>,
+}
+
+impl Asked {
+    pub fn new(
+        past: &Arc<Past>,
+        trial: Option<&Arc<Trial>>,
+        new: bool,
+        reserve: bool,
+        now: u64,
+    ) -> Self {
+        let mut new = new;
+        let mut admission = None;
+        if new && let Some(t) = trial {
+            match t.observations.lock.clone().try_read_owned() {
+                Ok(_) if reserve && t.observations.retired.load(Relaxed) => new = false,
+                Ok(guard) if t.admit(now) => admission = Some(guard),
+                // Never send a request to an empty reserve.
+                Err(_) if reserve => new = false,
+                _ => {}
+            }
+        }
+        Asked {
+            past: past.clone(),
+            trial: trial.cloned(),
+            new,
+            at: now,
+            told: false,
+            admission,
+        }
+    }
+
+    pub fn is_new(&self) -> bool {
+        self.new
+    }
+
+    fn tell(&mut self, broke: Option<Broke>) {
+        if std::mem::replace(&mut self.told, true) {
+            return;
+        }
+        if !self.new {
+            self.past.ended(self.at, broke);
+        }
+        match &self.trial {
+            Some(trial) if self.new => {
+                trial.replies.ended(self.at, broke);
+                if self.admission.is_some() {
+                    trial.counted(broke);
+                }
+            }
+            Some(trial) => {
+                trial.old_asked.fetch_add(1, Relaxed);
+                trial
+                    .old_broken
+                    .fetch_add(u64::from(broke.is_some()), Relaxed);
+            }
+            None => {}
+        }
+    }
+
+    pub fn broke(&mut self, how: Broke) {
+        self.tell(Some(how));
+    }
+
+    /// The head of the answer is here. Whether the request broke at a new version.
+    pub fn answered(&mut self, status: StatusCode) -> bool {
+        let broke = status.is_server_error();
+        self.tell(broke.then_some(Broke::Answer(status)));
+        broke && self.new
+    }
+
+    /// Observe through the last possible 3 s silence for a request sent
+    /// in this window. A visitor still uploading or waiting for a normally
+    /// slow app can keep going after observation ends. Only an eligible
+    /// silence ends the request. A reserve retry has no vote of its own.
+    pub async fn silence(&mut self, ended: impl Fn() -> Option<u64>) {
+        if !self.new || self.told {
+            return std::future::pending().await;
+        }
+        let mut slow = false;
+        loop {
+            let now = clock::now();
+            let sent = ended();
+            let left = SILENT.saturating_sub(now.saturating_sub(sent.unwrap_or(now)));
+            if !slow && left == 0 {
+                if self.past.quick(now) {
+                    return;
+                }
+                slow = true;
+            }
+            let mut wait = if slow { u64::MAX } else { left };
+            if self.admission.is_some()
+                && let Some(t) = &self.trial
+            {
+                let since = lock(&t.tally).since;
+                // A send that finishes just before the deadline still gets
+                // its full silence interval. An unfinished one cannot extend it.
+                let end = (since + WINDOW).max(sent.unwrap_or(0)) + SILENT;
+                if now >= end {
+                    self.release();
+                } else {
+                    wait = wait.min(end - now);
+                }
+            }
+            if wait == u64::MAX {
+                return std::future::pending().await;
+            }
+            tokio::time::sleep(Duration::from_millis(wait)).await;
+        }
+    }
+
+    fn release(&mut self) {
+        if let Some(_guard) = self.admission.take()
+            && let Some(t) = &self.trial
+        {
+            let mut tally = lock(&t.tally);
+            tally.pending -= 1;
+            if tally.closed && tally.pending == 0 {
+                t.news.notify_one();
+            }
+        }
+    }
+}
+
+impl Drop for Asked {
+    fn drop(&mut self) {
+        self.release();
+    }
+}
+
+// ───────────────────────────── from table to table ─────────────────────────────
+
+/// What has to outlive a table.
+#[derive(Default)]
+pub struct Trials {
+    known: Mutex<Known>,
+    pub news: Arc<Notify>,
+    pub observations: Arc<Observations>,
+}
+
+#[derive(Default)]
+pub struct Observations {
+    pub lock: Arc<RwLock<()>>,
+    /// A finishing process can outlive its own successor during a second
+    /// update. Releasing the handover connection must not re-enable it.
+    pub retired: AtomicBool,
+}
+
+#[derive(Default)]
+struct Known {
+    /// By app.
+    past: HashMap<Box<str>, Arc<Past>>,
+    trials: HashMap<Box<str>, Kept>,
+}
+
+struct Kept {
+    app: Box<str>,
+    trial: Arc<Trial>,
+    /// When it left the table.
+    left: Option<u64>,
+}
+
+impl Trials {
+    pub fn past(&self, app: &str) -> Arc<Past> {
+        lock(&self.known)
+            .past
+            .entry(app.into())
+            .or_default()
+            .clone()
+    }
+
+    /// The trial of this name, with what the daemon knows of it.
+    pub fn trial(
+        &self,
+        app: &str,
+        id: &str,
+        wave: TrialWave,
+        verdict: Option<&TrialCount>,
+    ) -> Arc<Trial> {
+        let mut known = lock(&self.known);
+        let now = clock::now();
+        let old = known.past.get(app).map_or((0, 0), |past| past.counts(now));
+        let kept = known.trials.entry(id.into()).or_insert_with(|| Kept {
+            app: app.into(),
+            trial: Arc::new(Trial::new(id, now, old, self)),
+            left: None,
+        });
+        {
+            let mut tally = lock(&kept.trial.tally);
+            if tally.wave != wave || tally.since == 0 {
+                tally.wave = wave;
+                tally.since = now;
+                tally.closed = false;
+            }
+        }
+        kept.left = None;
+        kept.app = app.into();
+        if let Some(verdict) = verdict {
+            kept.trial.learn(verdict);
+        }
+        kept.trial.clone()
+    }
+
+    /// A table is in use with these apps and trials. `serves`: whether the version of a trial that
+    /// it does not have any more is the one that serves now.
+    pub fn keep(
+        &self,
+        apps: impl Fn(&str) -> bool,
+        trials: impl Fn(&str) -> bool,
+        passed: impl Fn(&str) -> bool,
+    ) {
+        let mut known = lock(&self.known);
+        let now = clock::now();
+        let Known { past, trials: all } = &mut *known;
+        past.retain(|app, _| apps(app));
+        all.retain(|id, kept| {
+            if trials(id) {
+                return true;
+            }
+            let left = *kept.left.get_or_insert_with(|| {
+                let count = kept.trial.count();
+                if !count.failed && passed(id) && apps(&kept.app) {
+                    // New requests and late heads from the promoted generation
+                    // share the same history. A late reserve answer stays separate.
+                    past.insert(kept.app.clone(), kept.trial.replies.clone());
+                }
+                self.news.notify_one();
+                now
+            });
+            now.saturating_sub(left) < REMEMBERED
+        });
+    }
+
+    /// What this process counted, for the daemon.
+    pub fn counts(&self) -> Vec<TrialCount> {
+        let known = lock(&self.known);
+        let now = clock::now();
+        let told = |kept: &&Kept| kept.left.is_none_or(|left| now - left < BUCKET);
+        let mut all: Vec<_> = known
+            .trials
+            .values()
+            .filter(told)
+            .map(|kept| {
+                let mut count = kept.trial.count();
+                if kept.left.is_some() {
+                    count.complete = None;
+                }
+                count
+            })
+            .collect();
+        all.sort_by(|a, b| a.id.cmp(&b.id));
+        all
+    }
+
+    pub fn history(&self) -> BTreeMap<String, History> {
+        let known = lock(&self.known);
+        let now = clock::now();
+        known
+            .past
+            .iter()
+            .map(|(app, past)| (app.to_string(), past.snapshot(now)))
+            .collect()
+    }
+
+    /// For the next process.
+    pub fn hand_over(&self) -> Vec<TakenTrial> {
+        let known = lock(&self.known);
+        let now = clock::now();
+        let of = |kept: &Kept| {
+            let trial = &kept.trial;
+            let count = trial.count();
+            let tally = lock(&trial.tally);
+            TakenTrial {
+                count,
+                history: trial.replies.snapshot(now),
+                wave: tally.wave,
+                elapsed: now.saturating_sub(tally.since),
+                recent: tally
+                    .slots
+                    .iter()
+                    .filter(|(_, n, _)| *n > 0)
+                    .map(|(at, n, b)| (now.saturating_sub(*at * SLOT), *n, *b))
+                    .collect(),
+                began_ms: now.saturating_sub(trial.began),
+                answered: trial.answered.load(Relaxed),
+                old_asked: trial.old_asked.load(Relaxed),
+                old_broken: trial.old_broken.load(Relaxed),
+            }
+        };
+        known.trials.values().map(of).collect()
+    }
+
+    pub fn take_over(&self, trials: Vec<TakenTrial>, history: BTreeMap<String, History>) {
+        let mut known = lock(&self.known);
+        let now = clock::now();
+        for (app, h) in history {
+            known.past.entry(app.into()).or_default().restore(now, h);
+        }
+        for taken in trials {
+            let began = now.saturating_sub(taken.began_ms);
+            let old = (taken.old_asked, taken.old_broken);
+            let trial = Trial::new(&taken.count.id, began, old, self);
+            trial.learn(&taken.count);
+            trial.replies.restore(now, taken.history);
+            {
+                let mut tally = lock(&trial.tally);
+                tally.wave = taken.wave;
+                tally.since = now.saturating_sub(taken.elapsed);
+                tally.closed = taken.count.complete.is_some();
+                for (age, n, b) in taken.recent {
+                    let at = now.saturating_sub(age) / SLOT;
+                    let slot = (at % tally.slots.len() as u64) as usize;
+                    tally.slots[slot] = (at, n, b);
+                }
+            }
+            trial.answered.store(taken.answered, Relaxed);
+            let kept = Kept {
+                app: Box::default(),
+                trial: Arc::new(trial),
+                left: Some(now),
+            };
+            known.trials.insert(taken.count.id.into(), kept);
+        }
+    }
+}

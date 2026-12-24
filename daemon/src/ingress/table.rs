@@ -8,11 +8,13 @@
 use super::clock;
 use super::disk::{Certain, Disk};
 use super::pool::Pod;
+use super::protocol::TrialWave;
 use super::protocol::{self, Certificate, CertificateId, Loaded, WhenEmpty};
 use super::tls;
+use super::trial::{Asked, Past, Trial, Trials};
 use rustls::sign::CertifiedKey;
 use std::cell::RefCell;
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::net::SocketAddr;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, RwLock};
@@ -41,10 +43,19 @@ pub struct Route {
     /// Without a `/` at its end: `""` is everything.
     path: Box<str>,
     pods: Box<[Arc<Pod>]>,
+    trial: Option<OnTrial>,
+    past: Arc<Past>,
     when_empty: WhenEmpty,
     until: Option<u64>,
     /// Whose turn it is.
     turn: AtomicUsize,
+}
+
+/// The new version beside a route's pods.
+struct OnTrial {
+    trial: Arc<Trial>,
+    pods: Box<[Arc<Pod>]>,
+    of: u32,
 }
 
 /// A certificate that can be served.
@@ -114,11 +125,31 @@ impl Domain {
 }
 
 impl Route {
-    fn new(route: &protocol::Route, pods: Box<[Arc<Pod>]>) -> Self {
+    fn new(
+        route: &protocol::Route,
+        trials: &Trials,
+        mut pods: impl FnMut(&[SocketAddr]) -> Box<[Arc<Pod>]>,
+    ) -> Self {
+        let past = trials.past(&route.app);
+        let trial = route.trial.as_ref().map(|t| OnTrial {
+            trial: trials.trial(
+                &route.app,
+                &t.id,
+                TrialWave {
+                    ready: t.pods.len() as u64,
+                    ..t.wave
+                },
+                t.verdict.as_ref(),
+            ),
+            pods: pods(&t.pods),
+            of: t.of,
+        });
         Route {
             app: route.app.as_str().into(),
             path: path(&route.path).into(),
-            pods,
+            pods: pods(&route.pods),
+            trial,
+            past,
             when_empty: route.when_empty,
             until: route.until,
             turn: AtomicUsize::new(rand::random::<u16>().into()),
@@ -141,16 +172,43 @@ impl Route {
     }
 
     fn same(&self, other: &Route) -> bool {
+        let pods = |a: &[Arc<Pod>], b: &[Arc<Pod>]| {
+            a.len() == b.len() && a.iter().zip(b).all(|(a, b)| Arc::ptr_eq(a, b))
+        };
+        let trial = match (&self.trial, &other.trial) {
+            (Some(a), Some(b)) => {
+                Arc::ptr_eq(&a.trial, &b.trial) && a.of == b.of && pods(&a.pods, &b.pods)
+            }
+            (a, b) => a.is_none() && b.is_none(),
+        };
         self.app == other.app
             && self.path == other.path
             && self.when_empty == other.when_empty
             && self.until == other.until
-            && self.pods.len() == other.pods.len()
-            && self
-                .pods
-                .iter()
-                .zip(&other.pods)
-                .all(|(a, b)| Arc::ptr_eq(a, b))
+            && pods(&self.pods, &other.pods)
+            && trial
+            && Arc::ptr_eq(&self.past, &other.past)
+    }
+
+    /// The pod whose turn it is, of the new version if `new`.
+    fn pod(&self, new: Option<&OnTrial>, now: u64) -> Way {
+        let trial = self.trial.as_ref().map(|t| &t.trial);
+        let asked = Asked::new(&self.past, trial, new.is_some(), !self.pods.is_empty(), now);
+        let pods = new
+            .filter(|_| asked.is_new())
+            .map_or(&self.pods, |t| &t.pods);
+        let count = pods.len();
+        // In turn, past the ones that failed; if all did, in turn among all.
+        let turn = self.turn.fetch_add(1, Ordering::Relaxed);
+        let pod = (0..count)
+            .map(|i| &pods[turn.wrapping_add(i) % count])
+            .find(|pod| !pod.failed_since(now - PASSED_OVER))
+            .unwrap_or(&pods[turn % count]);
+        Way::Pod {
+            pod: pod.clone(),
+            tries: if count > 1 { 5 } else { 3 },
+            asked,
+        }
     }
 }
 
@@ -160,6 +218,7 @@ pub enum Way {
         pod: Arc<Pod>,
         /// How often a request that failed is sent in all.
         tries: usize,
+        asked: Asked,
     },
     /// No pod: what the request finds instead, and the app to wake.
     Empty(WhenEmpty, Arc<str>),
@@ -171,25 +230,39 @@ pub enum Way {
 const PASSED_OVER: u64 = 10_000;
 
 impl Domain {
-    pub fn way(&self, https: bool, path: &str) -> Way {
+    /// `old`: not to a version on trial, because the request failed there.
+    pub fn way(&self, https: bool, path: &str, old: bool) -> Way {
         let Some(route) = self.route(https, path) else {
             return Way::Nowhere;
         };
-        let count = route.pods.len();
-        if count == 0 || route.over() {
+        let now = clock::now();
+        let new = route.trial.as_ref().filter(|t| !t.pods.is_empty());
+        let new = new.filter(|t| {
+            !old && (route.pods.is_empty() || t.trial.takes(t.pods.len() as u64, t.of.into(), now))
+        });
+        if new.is_none() && route.pods.is_empty() || route.over() {
             return Way::Empty(route.when_empty(), route.app.clone());
         }
-        // In turn, past the ones that failed; if all did, in turn among all.
-        let turn = route.turn.fetch_add(1, Ordering::Relaxed);
-        let now = clock::now();
-        let pod = (0..count)
-            .map(|i| &route.pods[turn.wrapping_add(i) % count])
-            .find(|pod| !pod.failed_since(now - PASSED_OVER))
-            .unwrap_or(&route.pods[turn % count]);
-        Way::Pod {
-            pod: pod.clone(),
-            tries: if count > 1 { 5 } else { 3 },
-        }
+        route.pod(new, now)
+    }
+
+    /// Re-resolution may narrow the destination of a request, never change its owner.
+    /// A fallback must still be a live member of the original reserve, including
+    /// after a second deploy, a stale pooled connection or an address withdrawal.
+    pub fn permits(&self, current: &Domain, https: bool, path: &str, reserve: bool) -> bool {
+        let (Some(from), Some(to)) = (self.route(https, path), current.route(https, path)) else {
+            return false;
+        };
+        from.app == to.app
+            && from.path == to.path
+            && Arc::ptr_eq(&from.past, &to.past)
+            && !to.over()
+            && (!reserve
+                || !to.pods.is_empty()
+                    && to
+                        .pods
+                        .iter()
+                        .all(|p| from.pods.iter().any(|old| Arc::ptr_eq(old, p))))
     }
 }
 
@@ -271,6 +344,8 @@ pub struct Tables {
     /// The number of the table in use, once there is one.
     number: watch::Sender<Option<u64>>,
     disk: Disk,
+    /// Locked after `now`, never before.
+    pub trials: Trials,
 }
 
 #[derive(Default)]
@@ -281,6 +356,8 @@ struct Now {
     /// By domain. One that left the table stays while it has open requests: it may come back.
     counts: HashMap<Box<str>, Arc<Count>>,
     pods: HashMap<SocketAddr, Arc<Pod>>,
+    /// The pods of each version on trial.
+    trials: HashMap<String, Vec<SocketAddr>>,
     live: Arc<Live>,
     missing: BTreeSet<CertificateId>,
 }
@@ -322,6 +399,7 @@ impl Tables {
             now: Mutex::default(),
             number: watch::Sender::new(None),
             disk,
+            trials: Trials::default(),
         }
     }
 
@@ -359,9 +437,48 @@ impl Tables {
         let mut now = self.now();
         now.table = Arc::new(table);
         let (loaded, keep) = self.replace(&mut now);
+        self.note_verdicts(&mut now);
         now.certificates.retain(|id, _| keep.names(id));
         self.disk.table(now.table.clone(), keep, Certain::Yes);
         loaded
+    }
+
+    /// Writes a verdict of this process on disk, for the one after it.
+    pub fn keep_verdicts(&self) {
+        let mut now = self.now();
+        if self.note_verdicts(&mut now) {
+            let (_, keep) = self.replace(&mut now);
+            self.disk.table(now.table.clone(), keep, Certain::No);
+        }
+    }
+
+    /// Puts the verdicts that the daemon did not know yet into the table in use.
+    fn note_verdicts(&self, now: &mut Now) -> bool {
+        let on_trial = |r: &protocol::Route| r.trial.as_ref().is_some_and(|t| t.verdict.is_none());
+        if !now.table.routes.iter().any(on_trial) {
+            return false;
+        }
+        let failed: HashMap<String, protocol::TrialCount> = self
+            .trials
+            .counts()
+            .into_iter()
+            .filter(|c| c.failed)
+            .map(|c| (c.id.clone(), c))
+            .collect();
+        if failed.is_empty() {
+            return false;
+        }
+        let mut noted = false;
+        for route in &mut Arc::make_mut(&mut now.table).routes {
+            if let Some(trial) = &mut route.trial
+                && trial.verdict.is_none()
+                && let Some(count) = failed.get(&trial.id)
+            {
+                trial.verdict = Some(count.clone());
+                noted = true;
+            }
+        }
+        noted
     }
 
     /// What an earlier process has left on disk.
@@ -374,6 +491,21 @@ impl Tables {
 
     fn replace(&self, now: &mut Now) -> (Loaded, Keep) {
         let table = now.table.clone();
+        let apps: HashSet<&str> = table.routes.iter().map(|r| r.app.as_str()).collect();
+        let on_trial = || table.routes.iter().filter_map(|r| r.trial.as_ref());
+        let trials: HashSet<&str> = on_trial().map(|t| t.id.as_str()).collect();
+        let serves: HashSet<SocketAddr> = (table.routes.iter())
+            .flat_map(|r| r.pods.iter().copied())
+            .collect();
+        let before = std::mem::replace(
+            &mut now.trials,
+            (on_trial().map(|t| (t.id.clone(), t.pods.clone()))).collect(),
+        );
+        self.trials.keep(
+            |app| apps.contains(app),
+            |id| trials.contains(id),
+            |id| (before.get(id)).is_some_and(|pods| pods.iter().any(|p| serves.contains(p))),
+        );
         let mut routes: HashMap<String, [Vec<&protocol::Route>; 2]> = HashMap::new();
         for route in &table.routes {
             routes.entry(name(&route.domain)).or_default()[usize::from(route.https)].push(route);
@@ -400,15 +532,17 @@ impl Tables {
                 let mut built: Vec<Route> = routes
                     .into_iter()
                     .map(|route| {
-                        let pods = route.pods.iter().map(|address| {
+                        let mut pod = |address: &SocketAddr| {
                             pods.entry(*address)
                                 .or_insert_with(|| {
                                     let old = now.pods.get(address).cloned();
                                     old.unwrap_or_else(|| Arc::new(Pod::new(*address)))
                                 })
                                 .clone()
-                        });
-                        Route::new(route, pods.collect())
+                        };
+                        Route::new(route, &self.trials, |addresses| {
+                            addresses.iter().map(&mut pod).collect()
+                        })
                     })
                     .collect();
                 built.sort_by_key(|r| std::cmp::Reverse(r.path.len()));
