@@ -43,6 +43,7 @@ parser.add_argument("binaries", nargs="+")
 parser.add_argument("--upd", required=True)
 args = parser.parse_args()
 SMOKE = args.mode == "smoke"
+PARTS = SMOKE and os.environ.get("VPQ_SMOKE") == "67"  # the smoke run of the parts of (6) and (7)
 PRODUCT = args.mode != "control"
 if PRODUCT:
     OLD, NEW, out = args.binaries
@@ -593,7 +594,7 @@ def update():
     leader = fix("cluster.sh", "leader").split("\t")[0]
     stamp("update")
     nca("m1", "update")
-    if not SMOKE:
+    if not SMOKE or PARTS:
         # The leader moves last and downloads for itself then: without the source it stays on the old version.
         on(leader, "nft", "-f", "-", input=f"""table inet vpq_block {{
     chain out {{
@@ -1023,6 +1024,21 @@ def step(name, function, *a):
         return None
 
 
+def judge_connections(connections, phases):
+    """Sentence (6)."""
+    say(f"phases the connections were open through: {phases}")
+    broken = [k for k, v in connections.items() if not v["held"]]
+    detail = (f"{len(connections)} connections, a message every 100 ms for "
+              f"{[v['seconds'] for v in connections.values()]} s; sent {[v['sent'] for v in connections.values()]}, "
+              f"back {[v['back'] for v in connections.values()]}; longest gap "
+              f"{[v['longest_gap_between_echoes_s'] for v in connections.values()]} s; broken or short: "
+              f"{broken or 'none'}; phases: {phases}")
+    if broken:
+        result(6, False, detail)
+    else:
+        result(6, True if connections and all(phases.values()) else None, detail)
+
+
 def restart_daemons():
     """New connections of every kind between daemons that all run the new version."""
     stamp("restart")
@@ -1047,9 +1063,29 @@ try:
     step("outsiders", outsiders)
     step("reader calibration", calibrate)
     step("apps", deploy)
-    if not SMOKE:
+    if not SMOKE or PARTS:
         step("connections between pods", connect)
-    if SMOKE:
+    if PARTS:
+        updated = step("update", update)
+        field("update to the product", updated)
+        field("looks while one machine is on the release before", RESULTS.get(7, (None, ""))[0] is not None)
+        ok = step("switching the protection on", protection, MACHINES, "3 machines", 600)
+        step("join of a fourth machine", fourth_machine)
+        step("a pod on the fourth machine", pod_on_fourth)
+        four = step("keys with four machines", protection, MACHINES + ["m4"], "4 machines", 600)
+        step("remove the pod of the fourth machine", remove_extra)
+        step("the fourth machine leaves", on, "m4", "nca", "machine", "leave")
+        stamp("leave")
+        left = step("three machines again", until, 180, "m4 gone, two peers everywhere",
+                    lambda: active(3) and all(len(wg(m, "preshared-keys")) == 2 for m in MACHINES))
+        time.sleep(30)
+        connections = step("stop the connections", disconnect) or {}
+        phases = {"update": bool(updated), "protection": bool(ok and ok[0] and ok[1]),
+                  "join": bool(four), "leave": bool(left)}
+        judge_connections(connections, phases)
+        field("connections open through update, switching on, join and leave", connections and all(phases.values()),
+              f"{phases}")
+    elif SMOKE:
         field("fixture comes up with the release before", PODS, f"pods on {sorted(PODS)}")
         updated = step("update", update)
         field("update to the product", updated)
@@ -1098,17 +1134,7 @@ try:
                                     lambda: active(3) and all(len(wg(m, "preshared-keys")) == 2 for m in MACHINES)))
         time.sleep(30)
         connections = step("stop the connections", disconnect) or {}
-        say(f"phases the connections were open through: {phases}")
-        broken = [k for k, v in connections.items() if not v["held"]]
-        detail = (f"{len(connections)} connections, a message every 100 ms for "
-                  f"{[v['seconds'] for v in connections.values()]} s; sent {[v['sent'] for v in connections.values()]}, "
-                  f"back {[v['back'] for v in connections.values()]}; longest gap "
-                  f"{[v['longest_gap_between_echoes_s'] for v in connections.values()]} s; broken or short: "
-                  f"{broken or 'none'}; phases: {phases}")
-        if broken:
-            result(6, False, detail)
-        else:
-            result(6, True if connections and all(phases.values()) else None, detail)
+        judge_connections(connections, phases)
         step("new connections of every daemon", restart_daemons)
         step("the ingress is ours", ingress_moved)
         step("nca from another host", cli_calls)

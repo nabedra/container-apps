@@ -7,7 +7,8 @@
 #
 # `before` is the negative control. `old` is release/1.2.5 as users run it, the release the update part starts
 # from; the commit's own build is the product. VNET_SMOKE=1 (helpers/SMOKEVPQ-1) is not the check: the part on
-# machines without `wg` once, to see that it runs and finds what it reads.
+# machines without `wg` once, to see that it runs and finds what it reads. VNET_SMOKE=parts
+# (helpers/SMOKEVNET-1): the parts `form` and `update` once, the same way.
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../../../../../.." && pwd)
@@ -28,6 +29,24 @@ export VNET_PRODUCT_BIN=$NCA_BIN VNET_CONTROL_BIN=$NCA_BIN_before
 export VNET_UPD=$UPD VNET_TEST_KEY=$HOME/nca127/keys/test.key
 mkdir -p "$RECORD_OUT"
 : >"$RECORD_OUT/results.txt"
+if [ "${VNET_SMOKE:-}" = parts ]; then
+    missing=0
+    for part in form update; do
+        bash "$here/run.sh" $part "$RECORD_OUT/$part" 2>&1 | sed -u 's/^RESULT /SMOKE seen, not judged: /' | tee "$RECORD_OUT/$part.txt"
+        # It ran through: each sentence of the part was observed one way or the other, and the control ran.
+        sentences='sentence 1 sentence 3 sentence 5'
+        [ $part = form ] || sentences='sentence 4 sentence 5'
+        for n in $(grep -o '[0-9]' <<<"$sentences"); do
+            grep -qE "SMOKE seen, not judged: sentence $n observed (true|false)" "$RECORD_OUT/$part.txt" ||
+                { echo "SMOKE part $part: sentence $n MISSING"; missing=1; }
+        done
+        [ $part != form ] || grep -q 'SMOKE seen, not judged: control-ok true' "$RECORD_OUT/$part.txt" ||
+            { echo "SMOKE part form: the control MISSING"; missing=1; }
+        echo "SMOKE part $part ran"
+    done
+    echo "SMOKE parts form and update: $([ $missing = 0 ] && echo found || echo MISSING)"
+    exit $missing
+fi
 if [ -n "${VNET_SMOKE:-}" ]; then
     bash "$here/run.sh" nowg "$RECORD_OUT/nowg" 2>&1 | sed -u 's/^RESULT /SMOKE seen, not judged: /' | tee "$RECORD_OUT/nowg.txt"
     # It ran through: the cluster formed without `wg`, the tracer saw keys and `wg show` was compared.

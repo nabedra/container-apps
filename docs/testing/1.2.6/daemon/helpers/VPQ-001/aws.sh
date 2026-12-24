@@ -6,7 +6,8 @@
 #
 # The commit's own build is the product. `old` is release/1.2.5 as users run it: the control, and the release
 # the product cluster updates from. VPQ_SMOKE=1 (helpers/SMOKEVPQ-1) is not the check: one cluster, once, to
-# see that every observation finds what it reads.
+# see that every observation finds what it reads. VPQ_SMOKE=67 (helpers/SMOKEVPQ-2): the quiet control, and
+# beside it the parts of (6) and (7), not judged.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../../../../../.." && pwd)
@@ -30,7 +31,9 @@ after=$("$UPD/B" --version | awk '{print $NF}')
 bash "$fix/releases.sh" sign "$UPD/A" "$before" "$UPD/release-A" --updates-from
 bash "$fix/releases.sh" sign "$UPD/B" "$after" "$UPD/release-B" --updates-from "$before"
 
-if [ -n "${VPQ_SMOKE:-}" ]; then
+mode=product
+[ "${VPQ_SMOKE:-}" != 67 ] || mode=smoke
+if [ "${VPQ_SMOKE:-}" = 1 ]; then
     mkdir -p "$RECORD_OUT"
     exec python3 -I "$here/run.py" smoke "$UPD/A" "$UPD/B" "$RECORD_OUT" --upd "$UPD"
 fi
@@ -39,7 +42,7 @@ python3 -I "$here/run.py" control "$UPD/A" "$RECORD_OUT/control" --upd "$UPD" &
 control=$!
 sleep 45 # the two clusters load their images one after the other
 product_rc=0
-python3 -I "$here/run.py" product "$UPD/A" "$UPD/B" "$RECORD_OUT/product" --upd "$UPD" || product_rc=$?
+python3 -I "$here/run.py" $mode "$UPD/A" "$UPD/B" "$RECORD_OUT/product" --upd "$UPD" || product_rc=$?
 control_rc=0
 wait "$control" || control_rc=$?
 
@@ -50,6 +53,12 @@ for k, v in json.load(open(sys.argv[1])).items():
 ' "$1" "$2" 2>/dev/null || echo "RESULT $2 NOT OBSERVED: the run left no result"; }
 echo "──────── results"
 say "$RECORD_OUT/control/result-control.json" control
+say "$RECORD_OUT/control/result-control.json" control >/dev/null
+if [ $mode = smoke ]; then
+    echo "SMOKE control as expected: $([ $control_rc = 0 ] && echo yes || echo NO); parts of (6) and (7): $product_rc (0 is: everything was found)"
+    [ "$control_rc" = 0 ] && [ "$product_rc" = 0 ]
+    exit
+fi
 say "$RECORD_OUT/product/result-product.json" product
 echo "RESULT control as expected (fails 1 and 4, its connections live through the quiet minutes): $([ $control_rc = 0 ] && echo yes || echo NO)"
 echo "RESULT product, all seven sentences: $([ $product_rc = 0 ] && echo PASS || echo NOT PASSED)"
