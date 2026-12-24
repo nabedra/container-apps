@@ -42,4 +42,8 @@ Every wait and event carries a time of day (UTC).
 scripts/aws/check run VTLS-001          # from a pushed branch that holds the product and this directory
 ```
 
-While the product is 1.2.5 itself, the control build would be the same file and the tool refuses it, so a trial runs only the control: `check run VTLS-001 --minutes 40 --command 'bash docs/testing/1.2.6/daemon/helpers/VTLS-001/aws.sh'`.
+The control is the release build of 1.2.5 at `5deee38c`, the final head of `release/1.2.5`.
+
+## The smoke run
+
+A pushed commit with `mode=smoke` in `aws.sh` runs one small pass instead: one domain, a second one with port 80 closed, and on the control one domain. It prints `FOUND` or `MISSING` for each observation and judges none of the sentences. It is no attempt.

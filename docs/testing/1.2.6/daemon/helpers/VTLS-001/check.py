@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """VTLS-001 against a cluster that run.sh has built. One line per sentence; EXPECTED.md says what counts.
 
-Usage: check.py OUT. The environment run.sh sets: FIX_PREFIX, FIX_SUBNET, API_KEY_FILE, APP_IMAGE, CLIENT_IMAGE,
+Usage: check.py OUT [full|smoke]. The environment run.sh sets: FIX_PREFIX, FIX_SUBNET, API_KEY_FILE, APP_IMAGE, CLIENT_IMAGE,
 ACME_GATE_IP, ACME_PEBBLE_IP, ACME_WORK, ACME_PREFIX, REPO. Standard library only."""
 import http.client, json, os, socket, ssl, subprocess, sys, threading, time
 
@@ -260,6 +260,74 @@ def main():
     verdict("2", "PASS" if ok else "FAIL", "Pebble's log: %d account(s); finalized orders %s; all orders %s; "
             "after (1) alone: %d account(s), %s" % (log["pebble_accounts"], counts, orders, early[0], early[1]))
 
+
+def found(name, value):
+    """The smoke run: whether the observation found its field. What the field says is not judged."""
+    ok = value not in (None, "", [], {}, 0, False)
+    results[name] = "FOUND" if ok else "MISSING"
+    say("%s %s: %s" % (results[name], name, value))
+
+
+def smoke(version):
+    """One small pass over every observation with names of its own. It is no part of the record."""
+    one, two, none = ("%s.nca.test" % n for n in ("smoke", "smoke-closed", "smoke-absent"))
+    before = authority()
+    say("before any deploy: %d accounts, orders for %s" % (before["pebble_accounts"], sorted(before["domains"])))
+    point(one, ["m2"])
+    point(two, ["m1", "m2", "m3"])
+    probe = Probe([one])
+    start = deploy([one])
+    probe.until(start, 60)
+    say("first 200s: %s; last errors %s" % (
+        {m: "%.1fs serial %s" % (t - start, s) for (_, m), (t, s) in probe.first.items()},
+        {m: e for (_, m), e in probe.last_error.items() if (one, m) not in probe.first}))
+    found("https-200-and-serial", sorted(m for _, m in probe.first))
+    time.sleep(10)
+    log = authority()
+    found("pebble-accounts", log["pebble_accounts"])
+    found("finalized-order", finalized(log, one))
+    found("validation-with-port", [(v["type"], v["port"], v["ok"]) for v in
+                                   log["domains"].get(one, {}).get("validations", [])])
+    if version == "control":
+        return
+    answers = {}
+    for m, ip in MACHINES.items():
+        try:
+            answers[m] = redirect(one, ip)
+        except (OSError, http.client.HTTPException) as e:
+            answers[m] = (None, type(e).__name__)
+    found("redirect-status-and-location", answers)
+    firewall("-I", 80)
+    try:
+        probe = Probe([two])
+        start = deploy([one, two])
+        probe.until(start, 60)
+        say("with port 80 closed, first 200s: %s" % {m: "%.1fs" % (t - start) for (_, m), (t, _) in probe.first.items()})
+        time.sleep(5)
+        log = authority()
+        found("dropped-packets", dropped())
+        found("tls-alpn-validation", [(v["type"], v["ok"]) for v in
+                                      log["domains"].get(two, {}).get("validations", [])])
+    finally:
+        firewall("-D", 80)
+    say("a name without a record resolves on m1: %s" % (subprocess.run(
+        ["docker", "exec", PREFIX + "-m1", "getent", "hosts", none], capture_output=True, timeout=30).returncode == 0))
+    found("record-resolves-on-m1", sh("docker", "exec", PREFIX + "-m1", "getent", "hosts", one, check=False).strip())
+    found("cert-list", " | ".join(sh("docker", "exec", PREFIX + "-m1", "nca", "cert", "list", check=False)
+                                  .split("\n"))[:600])
+
+
+if __name__ == "__main__" and sys.argv[2:3] == ["smoke"]:
+    try:
+        smoke("control" if E.get("SMOKE_OF") == "control" else "product")
+    except Exception as e:
+        results["smoke"] = "MISSING"
+        say("the smoke run broke: %s: %s" % (type(e).__name__, str(e)[:800]))
+    with open(os.path.join(OUT, "results.json"), "w") as f:
+        json.dump(results, f, sort_keys=True)
+    subprocess.run([sys.executable, "-I", os.path.join(ACME, "acmelog.py"), os.path.join(WORK, "events.jsonl"),
+                    os.path.join(WORK, "pebble.log")], timeout=60)
+    sys.exit(0 if all(v == "FOUND" for v in results.values()) else 1)
 
 if __name__ == "__main__":
     try:
