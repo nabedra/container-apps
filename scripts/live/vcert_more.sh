@@ -23,7 +23,7 @@ LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.240}
 LIVE_MACHINES=3
 # shellcheck source=scripts/live/lib.sh
 source <(sed 's/\r$//' "$HERE/lib.sh")
-LIVE_IMAGES=(busybox:stable "$CADDY_IMAGE" "$RESOLVER_IMAGE")
+LIVE_IMAGES=(busybox:stable "${INGRESS_IMAGES[@]}")
 
 case $ACTION in
 m4)

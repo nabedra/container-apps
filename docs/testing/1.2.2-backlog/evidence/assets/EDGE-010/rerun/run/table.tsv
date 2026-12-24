@@ -1,0 +1,58 @@
+case	class	defect	source	raw answer	raw path	raw named	raw rule	cli answer	cli path	cli named	cli rule	sdk answer	sdk path	sdk named	sdk rule	twin	twin revision	twin rule
+1	U	app: unknown field at the top	run	400/invalid	resources[0].bogus	yes	ok	None/invalid	resources[0].bogus	yes	ok	400/invalid	resources[0].bogus	yes	ok	accepted	0->1	ok
+2	U	app: unknown field in scale	run	400/invalid	resources[1].scale.bogus	yes	ok	None/invalid	resources[1].scale.bogus	yes	ok	400/invalid	resources[1].scale.bogus	yes	ok	accepted	4->5	ok
+3	U	app: unknown field in a scale rule	run	400/invalid	resources[2].scale.rules[0].bogus	yes	ok	None/invalid	resources[2].scale.rules[0].bogus	yes	ok	400/invalid	resources[2].scale.rules[0].bogus	yes	ok	accepted	8->9	ok
+4	U	app: unknown field in a route	run	400/invalid	resources[0].routes[0].bogus	yes	ok	None/invalid	resources[0].routes[0].bogus	yes	ok	400/invalid	resources[0].routes[0].bogus	yes	ok	accepted	12->13	ok
+5	U	app: unknown field in a volume	run	400/invalid	resources[1].volumes["/data"].bogus	yes	ok	None/invalid	resources[1].volumes["/data"].bogus	yes	ok	400/invalid	resources[1].volumes["/data"].bogus	yes	ok	accepted	16->17	ok
+6	U	app: unknown field in the image object	run	400/invalid	resources[2].image.bogus	yes	ok	None/invalid	resources[2].image.bogus	yes	ok	400/invalid	resources[2].image.bogus	yes	ok	accepted	20->21	ok
+7	U	app: unknown field in a secret reference	run	400/invalid	resources[0].env["X"].bogus	yes	ok	None/invalid	resources[0].env["X"].bogus	yes	ok	400/invalid	resources[0].env["X"].bogus	yes	ok	accepted	24->25	ok
+8	U	job: unknown field at the top	run	400/invalid	resources[1].bogus	yes	ok	None/invalid	resources[1].bogus	yes	ok	400/invalid	resources[1].bogus	yes	ok	accepted	28->29	ok
+9	U	webhook: unknown field at the top	run	400/invalid	resources[2].bogus	yes	ok	None/invalid	resources[2].bogus	yes	ok	400/invalid	resources[2].bogus	yes	ok	accepted	32->33	ok
+10	U	webhook: unknown field in the secret	run	400/invalid	resources[0].secret.bogus	yes	ok	None/invalid	resources[0].secret.bogus	yes	ok	400/invalid	resources[0].secret.bogus	yes	ok	accepted	36->37	ok
+11	U	unknown field beside kind and spec of a resource	run	400/invalid	resources[1].bogus	yes	ok	None/invalid	resources[1].bogus	yes	ok	400/invalid	resources[1].bogus	yes	ok	accepted	40->41	ok
+12	T	app: port is a string	run	400/invalid	resources[2].port	yes	ok	None/invalid	resources[2].port	yes	ok	400/invalid	resources[2].port	yes	ok	accepted	44->45	ok
+13	T	app: scale is a string	run	400/invalid	resources[0].scale	yes	ok	None/invalid	resources[0].scale	yes	ok	400/invalid	resources[0].scale	yes	ok	accepted	48->49	ok
+14	T	app: reserved_cpu is a string	run	400/invalid	resources[1].reserved_cpu	yes	ok	None/invalid	resources[1].reserved_cpu	yes	ok	400/invalid	resources[1].reserved_cpu	yes	ok	accepted	52->53	ok
+15	T	app: labels is a list	run	400/invalid	resources[2].labels	yes	ok	None/invalid	resources[2].labels	yes	ok	400/invalid	resources[2].labels	yes	ok	accepted	56->57	ok
+16	T	app: routes is an object	run	400/invalid	resources[0].routes	yes	ok	None/invalid	resources[0].routes	yes	ok	400/invalid	resources[0].routes	yes	ok	accepted	60->61	ok
+17	T	app: command is a string	run	400/invalid	resources[1].command	yes	ok	None/invalid	resources[1].command	yes	ok	400/invalid	resources[1].command	yes	ok	accepted	64->65	ok
+18	T	app: an env value is a number	run	400/invalid	resources[2].env["X"]	yes	ok	None/invalid	resources[2].env["X"]	yes	ok	400/invalid	resources[2].env["X"]	yes	ok	accepted	68->69	ok
+19	T	app: connects_to is a string	run	400/invalid	resources[0].connects_to	yes	ok	None/invalid	resources[0].connects_to	yes	ok	400/invalid	resources[0].connects_to	yes	ok	accepted	72->73	ok
+20	T	app: id is a number	run	400/invalid	resources[1].id	yes	ok	None/invalid	resources[1].id	yes	ok	400/invalid	resources[1].id	yes	ok	accepted	76->77	ok
+21	T	job: retries is a string	run	400/invalid	resources[2].retries	yes	ok	None/invalid	resources[2].retries	yes	ok	400/invalid	resources[2].retries	yes	ok	accepted	80->81	ok
+22	T	job: schedule is a number	run	400/invalid	resources[0].schedule	yes	ok	None/invalid	resources[0].schedule	yes	ok	400/invalid	resources[0].schedule	yes	ok	accepted	84->85	ok
+23	T	webhook: events is a string	run	400/invalid	resources[1].events	yes	ok	None/invalid	resources[1].events	yes	ok	400/invalid	resources[1].events	yes	ok	accepted	88->89	ok
+24	T	webhook: secret is a string	run	400/invalid	resources[2].secret	yes	ok	None/invalid	resources[2].secret	yes	ok	400/invalid	resources[2].secret	yes	ok	accepted	92->93	ok
+25	T	webhook: url is a number	run	400/invalid	resources[0].url	yes	ok	None/invalid	resources[0].url	yes	ok	400/invalid	resources[0].url	yes	ok	accepted	96->97	ok
+26	N	app: a connects_to entry is a number	run	400/invalid	resources[1].connects_to[0]	yes	ok	None/invalid	resources[1].connects_to[0]	yes	ok	400/invalid	resources[1].connects_to[0]	yes	ok	accepted	100->101	ok
+27	N	app: connects_to names a target twice	run	400/invalid	resources[2].connects_to[1]	yes	ok	None/invalid	resources[2].connects_to[1]	yes	ok	400/invalid	resources[2].connects_to[1]	yes	ok	accepted	104->105	ok
+28	N	app: a connects_to entry is not an app id	run	400/invalid	resources[0].connects_to[0]	yes	ok	None/invalid	resources[0].connects_to[0]	yes	ok	400/invalid	resources[0].connects_to[0]	yes	ok	accepted	108->109	ok
+29	N	app: connects_to names the app itself	run	400/invalid	resources[1].connects_to[0]	yes	ok	None/invalid	resources[1].connects_to[0]	yes	ok	400/invalid	resources[1].connects_to[0]	yes	ok	accepted	112->113	ok
+30	D	app: scale_up_cooldown 0s	run	400/invalid	resources[2].scale.scale_up_cooldown	yes	ok	None/invalid	resources[2].scale.scale_up_cooldown	yes	ok	400/invalid	resources[2].scale.scale_up_cooldown	yes	ok	accepted	116->117	ok
+31	D	app: scale_down_cooldown -5s	run	400/invalid	resources[0].scale.scale_down_cooldown	yes	ok	None/invalid	resources[0].scale.scale_down_cooldown	yes	ok	400/invalid	resources[0].scale.scale_down_cooldown	yes	ok	accepted	120->121	ok
+32	D	app: scale_up_cooldown 10x	run	400/invalid	resources[1].scale.scale_up_cooldown	yes	ok	None/invalid	resources[1].scale.scale_up_cooldown	yes	ok	400/invalid	resources[1].scale.scale_up_cooldown	yes	ok	accepted	124->125	ok
+33	D	app: stop_timeout 10x	run	400/invalid	resources[2].stop_timeout	yes	ok	None/invalid	resources[2].stop_timeout	yes	ok	400/invalid	resources[2].stop_timeout	yes	ok	accepted	128->129	ok
+34	D	app: stop_timeout 0s	run	400/invalid	resources[0].stop_timeout	yes	ok	None/invalid	resources[0].stop_timeout	yes	ok	400/invalid	resources[0].stop_timeout	yes	ok	accepted	132->133	ok
+35	D	app: max_runtime 0	run	400/invalid	resources[1].max_runtime	yes	ok	None/invalid	resources[1].max_runtime	yes	ok	400/invalid	resources[1].max_runtime	yes	ok	accepted	136->137	ok
+36	D	job: schedule 10x	run	400/invalid	resources[2].schedule	yes	ok	None/invalid	resources[2].schedule	yes	ok	400/invalid	resources[2].schedule	yes	ok	accepted	140->141	ok
+37	D	job: schedule -5s	run	400/invalid	resources[0].schedule	yes	ok	None/invalid	resources[0].schedule	yes	ok	400/invalid	resources[0].schedule	yes	ok	accepted	144->145	ok
+38	D	job: schedule 0s	run	400/invalid	resources[1].schedule	yes	ok	None/invalid	resources[1].schedule	yes	ok	400/invalid	resources[1].schedule	yes	ok	accepted	148->149	ok
+39	C	job: timeout 0	run	400/invalid	resources[2].timeout	yes	ok	None/invalid	resources[2].timeout	yes	ok	400/invalid	resources[2].timeout	yes	ok	accepted	152->153	ok
+40	C	job: timeout -1	run	400/invalid	resources[0].timeout	yes	ok	None/invalid	resources[0].timeout	yes	ok	400/invalid	resources[0].timeout	yes	ok	accepted	156->157	ok
+41	C	job: timeout -5s	run	400/invalid	resources[1].timeout	yes	ok	None/invalid	resources[1].timeout	yes	ok	400/invalid	resources[1].timeout	yes	ok	accepted	160->161	ok
+42	C	job: timeout 10x	run	400/invalid	resources[2].timeout	yes	ok	None/invalid	resources[2].timeout	yes	ok	400/invalid	resources[2].timeout	yes	ok	accepted	164->165	ok
+43	S	app: reserved_memory 8GB2	run	400/invalid	resources[0].reserved_memory	yes	ok	None/invalid	resources[0].reserved_memory	yes	ok	400/invalid	resources[0].reserved_memory	yes	ok	accepted	168->169	ok
+44	S	app: reserved_memory -1Mi	run	400/invalid	resources[1].reserved_memory	yes	ok	None/invalid	resources[1].reserved_memory	yes	ok	400/invalid	resources[1].reserved_memory	yes	ok	accepted	172->173	ok
+45	S	app: max_memory 8GB2	run	400/invalid	resources[2].max_memory	yes	ok	None/invalid	resources[2].max_memory	yes	ok	400/invalid	resources[2].max_memory	yes	ok	accepted	176->177	ok
+46	S	app: a volume size -1Mi	run	400/invalid	resources[0].volumes["/data"].size	yes	ok	None/invalid	resources[0].volumes["/data"].size	yes	ok	400/invalid	resources[0].volumes["/data"].size	yes	ok	accepted	180->181	ok
+47	P	app: reserved_cpu -0.5	run	400/invalid	resources[1].reserved_cpu	yes	ok	None/invalid	resources[1].reserved_cpu	yes	ok	400/invalid	resources[1].reserved_cpu	yes	ok	accepted	184->185	ok
+48	P	app: reserved_cpu is not a number	run	400/invalid	resources[2].reserved_cpu	yes	ok	None/invalid	resources[2].reserved_cpu	yes	ok	400/invalid	resources[2].reserved_cpu	yes	ok	accepted	188->189	ok
+49	P	app: reserved_cpu is not finite (1e999)	run	400/invalid	resources[0].reserved_cpu	yes	ok	None/invalid	resources[0].reserved_cpu	yes	ok	None/invalid	None	NO	FAIL	accepted	192->193	ok
+50	P	app: max_cpu -1	run	400/invalid	resources[1].max_cpu	yes	ok	None/invalid	resources[1].max_cpu	yes	ok	400/invalid	resources[1].max_cpu	yes	ok	accepted	196->197	ok
+51	P	job: reserved_cpu -0.05	run	400/invalid	resources[2].reserved_cpu	yes	ok	None/invalid	resources[2].reserved_cpu	yes	ok	400/invalid	resources[2].reserved_cpu	yes	ok	accepted	200->201	ok
+52	K	job: schedule 0 0 30 2 * (never occurs)	run	400/invalid	resources[0].schedule	yes	ok	None/invalid	resources[0].schedule	yes	ok	400/invalid	resources[0].schedule	yes	ok	accepted	204->205	ok
+53	K	job: schedule with minute 61	run	400/invalid	resources[1].schedule	yes	ok	None/invalid	resources[1].schedule	yes	ok	400/invalid	resources[1].schedule	yes	ok	accepted	208->209	ok
+54	K	job: schedule with four fields	run	400/invalid	resources[2].schedule	yes	ok	None/invalid	resources[2].schedule	yes	ok	400/invalid	resources[2].schedule	yes	ok	accepted	212->213	ok
+55	K	job: schedule 0 0 31 4 * (never occurs)	run	400/invalid	resources[0].schedule	yes	ok	None/invalid	resources[0].schedule	yes	ok	400/invalid	resources[0].schedule	yes	ok	accepted	216->217	ok
+56	Z	job: unknown time zone	run	400/invalid	resources[1].timezone	yes	ok	None/invalid	resources[1].timezone	yes	ok	400/invalid	resources[1].timezone	yes	ok	accepted	220->221	ok
+57	R	job: retries -1	run	400/invalid	resources[2].retries	yes	ok	None/invalid	resources[2].retries	yes	ok	400/invalid	resources[2].retries	yes	ok	accepted	224->225	ok

@@ -1,0 +1,2 @@
+04:15:57 COR-207 part 2, order 4; 04:15:57 up 1 day,  4:59,  1 user,  load average: 8.39, 6.53, 4.48
+04:15:57 order 4: [1, 7, 6, 2, 9, 5, 0, 8, 3, 4] entry m1; checks {"E2.0": [1, 0], "E2.1": [1, 0]}; exit 0

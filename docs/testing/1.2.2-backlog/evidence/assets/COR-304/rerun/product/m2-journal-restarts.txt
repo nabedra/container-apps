@@ -1,0 +1,141 @@
+2026-12-21T13:48:08+00:00 m2 systemd[1]: Stopping nca.service - Nabedra Container Apps daemon...
+2026-12-21T13:48:08+00:00 m2 nca[525]: 2026-12-21T13:48:08.815757Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+2026-12-21T13:48:08+00:00 m2 nca[525]: 2026-12-21T13:48:08.816006Z  INFO nabedra_container_apps::net::dns: pod DNS stopped
+2026-12-21T13:48:08+00:00 m2 nca[525]: 2026-12-21T13:48:08.818895Z  INFO nabedra_container_apps::swim: swim: stopped
+2026-12-21T13:48:08+00:00 m2 nca[525]: 2026-12-21T13:48:08.819013Z  INFO openraft::raft: sending shutdown signal to RaftCore, sending res: Ok(())
+2026-12-21T13:48:08+00:00 m2 nca[525]: 2026-12-21T13:48:08.819084Z  INFO openraft::core::raft_core: recv from rx_shutdown
+2026-12-21T13:48:08+00:00 m2 nca[525]: 2026-12-21T13:48:08.819114Z  INFO openraft::core::raft_core: RaftCore shutdown complete
+2026-12-21T13:48:08+00:00 m2 nca[525]: 2026-12-21T13:48:08.819258Z  INFO openraft::core::step_down_watcher: RaftCore terminated, quit step_down_watcher
+2026-12-21T13:48:08+00:00 m2 nca[525]: 2026-12-21T13:48:08.819267Z  INFO openraft::core::sm::worker: openraft::core::sm::worker::Worker<_, _, _>::worker_loop: rx closed, state machine worker quit
+2026-12-21T13:48:08+00:00 m2 nca[525]: 2026-12-21T13:48:08.819272Z  INFO openraft::raft::core_state: RaftCore exited: Ok(Err(Stopped))
+2026-12-21T13:48:08+00:00 m2 nca[525]: 2026-12-21T13:48:08.819370Z  INFO openraft::core::tick: Timer shutdown signal sent: Ok(())
+2026-12-21T13:48:08+00:00 m2 nca[525]: 2026-12-21T13:48:08.819421Z  INFO openraft::core::tick: TickLoop received cancel signal, quit
+2026-12-21T13:48:08+00:00 m2 nca[525]: 2026-12-21T13:48:08.819464Z  INFO openraft::core::tick: Raft tick exited: Ok(())
+2026-12-21T13:48:08+00:00 m2 systemd[1]: nca.service: Deactivated successfully.
+2026-12-21T13:48:08+00:00 m2 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+2026-12-21T13:48:08+00:00 m2 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+2026-12-21T13:48:08+00:00 m2 nca[901]: 2026-12-21T13:48:08.873373Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.2.2"
+2026-12-21T13:48:08+00:00 m2 nca[901]: 2026-12-21T13:48:08.895144Z  INFO openraft::storage::helper: get_initial_state: vote: <T2-N1:Q>, last_purged_log_id: None, last_applied: T2-N1.46, committed: T2-N1.46, last_log_id: T2-N1.46
+2026-12-21T13:48:08+00:00 m2 nca[901]: 2026-12-21T13:48:08.895446Z  INFO openraft::storage::helper: load membership from log: [47..47)
+2026-12-21T13:48:08+00:00 m2 nca[901]: 2026-12-21T13:48:08.895476Z  INFO openraft::storage::helper: load key log ids from (None,T2-N1.46]
+2026-12-21T13:48:08+00:00 m2 nca[901]: 2026-12-21T13:48:08.909954Z  INFO openraft::engine::engine_impl: startup begin: state: RaftState { vote: Leased { data: Vote { leader_id: LeaderId { term: 2, node_id: 1 }, committed: true }, last_update: Some(TokioInstant
+2026-12-21T13:48:08+00:00 m2 nca[901]: 2026-12-21T13:48:08.910053Z  INFO openraft::engine::engine_impl: startup done, id=2, target_state: Follower
+2026-12-21T13:48:08+00:00 m2 nca[901]: 2026-12-21T13:48:08.936416Z  INFO nabedra_container_apps::swim: swim: started listen=0.0.0.0:7400
+2026-12-21T13:48:08+00:00 m2 nca[901]: 2026-12-21T13:48:08.936994Z  INFO nabedra_container_apps::net::dns: pod DNS listening listen=100.64.1.1:53 upstreams=1
+2026-12-21T13:48:08+00:00 m2 nca[901]: 2026-12-21T13:48:08.937015Z  INFO nabedra_container_apps: DNS serving listen=100.64.1.1:53
+2026-12-21T13:48:08+00:00 m2 nca[901]: 2026-12-21T13:48:08.941316Z  INFO nabedra_container_apps::machine::wake: wake listener started addr=127.0.0.1:2054
+2026-12-21T13:48:08+00:00 m2 nca[901]: 2026-12-21T13:48:08.947125Z  INFO nabedra_container_apps: daemon started machine=0000000000000002
+2026-12-21T13:48:08+00:00 m2 nca[901]: 2026-12-21T13:48:08.947177Z  INFO nabedra_container_apps::cli: nca daemon started
+2026-12-21T13:48:15+00:00 m2 systemd[1]: Stopping nca.service - Nabedra Container Apps daemon...
+2026-12-21T13:48:15+00:00 m2 nca[901]: 2026-12-21T13:48:15.407278Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+2026-12-21T13:48:15+00:00 m2 nca[901]: 2026-12-21T13:48:15.412179Z  INFO nabedra_container_apps::swim: swim: stopped
+2026-12-21T13:48:15+00:00 m2 nca[901]: 2026-12-21T13:48:15.412297Z  INFO openraft::raft: sending shutdown signal to RaftCore, sending res: Ok(())
+2026-12-21T13:48:15+00:00 m2 nca[901]: 2026-12-21T13:48:15.412352Z  INFO openraft::core::raft_core: recv from rx_shutdown
+2026-12-21T13:48:15+00:00 m2 nca[901]: 2026-12-21T13:48:15.412363Z  INFO openraft::core::raft_core: RaftCore shutdown complete
+2026-12-21T13:48:15+00:00 m2 nca[901]: 2026-12-21T13:48:15.412452Z  INFO openraft::core::step_down_watcher: RaftCore terminated, quit step_down_watcher
+2026-12-21T13:48:15+00:00 m2 nca[901]: 2026-12-21T13:48:15.412464Z  INFO openraft::raft::core_state: RaftCore exited: Ok(Err(Stopped))
+2026-12-21T13:48:15+00:00 m2 nca[901]: 2026-12-21T13:48:15.412500Z  INFO nabedra_container_apps::net::dns: pod DNS stopped
+2026-12-21T13:48:15+00:00 m2 nca[901]: 2026-12-21T13:48:15.412506Z  INFO openraft::core::tick: Timer shutdown signal sent: Ok(())
+2026-12-21T13:48:15+00:00 m2 nca[901]: 2026-12-21T13:48:15.412527Z  INFO openraft::core::tick: TickLoop received cancel signal, quit
+2026-12-21T13:48:15+00:00 m2 nca[901]: 2026-12-21T13:48:15.412557Z  INFO openraft::core::tick: Raft tick exited: Ok(())
+2026-12-21T13:48:15+00:00 m2 nca[901]: 2026-12-21T13:48:15.413994Z  INFO openraft::core::sm::worker: openraft::core::sm::worker::Worker<_, _, _>::worker_loop: rx closed, state machine worker quit
+2026-12-21T13:48:15+00:00 m2 systemd[1]: nca.service: Deactivated successfully.
+2026-12-21T13:48:15+00:00 m2 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+2026-12-21T13:48:15+00:00 m2 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+2026-12-21T13:48:15+00:00 m2 nca[1023]: 2026-12-21T13:48:15.435753Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.2.2"
+2026-12-21T13:48:15+00:00 m2 nca[1023]: 2026-12-21T13:48:15.455640Z  INFO openraft::storage::helper: get_initial_state: vote: <T2-N1:Q>, last_purged_log_id: None, last_applied: T2-N1.48, committed: T2-N1.48, last_log_id: T2-N1.48
+2026-12-21T13:48:15+00:00 m2 nca[1023]: 2026-12-21T13:48:15.455913Z  INFO openraft::storage::helper: load membership from log: [49..49)
+2026-12-21T13:48:15+00:00 m2 nca[1023]: 2026-12-21T13:48:15.455944Z  INFO openraft::storage::helper: load key log ids from (None,T2-N1.48]
+2026-12-21T13:48:15+00:00 m2 nca[1023]: 2026-12-21T13:48:15.469988Z  INFO openraft::engine::engine_impl: startup begin: state: RaftState { vote: Leased { data: Vote { leader_id: LeaderId { term: 2, node_id: 1 }, committed: true }, last_update: Some(TokioInstan
+2026-12-21T13:48:15+00:00 m2 nca[1023]: 2026-12-21T13:48:15.470071Z  INFO openraft::engine::engine_impl: startup done, id=2, target_state: Follower
+2026-12-21T13:48:15+00:00 m2 nca[1023]: 2026-12-21T13:48:15.495451Z  INFO nabedra_container_apps::swim: swim: started listen=0.0.0.0:7400
+2026-12-21T13:48:15+00:00 m2 nca[1023]: 2026-12-21T13:48:15.496090Z  INFO nabedra_container_apps::net::dns: pod DNS listening listen=100.64.1.1:53 upstreams=1
+2026-12-21T13:48:15+00:00 m2 nca[1023]: 2026-12-21T13:48:15.496129Z  INFO nabedra_container_apps: DNS serving listen=100.64.1.1:53
+2026-12-21T13:48:15+00:00 m2 nca[1023]: 2026-12-21T13:48:15.498054Z  INFO nabedra_container_apps::machine::wake: wake listener started addr=127.0.0.1:2054
+2026-12-21T13:48:15+00:00 m2 nca[1023]: 2026-12-21T13:48:15.501872Z  INFO nabedra_container_apps: daemon started machine=0000000000000002
+2026-12-21T13:48:15+00:00 m2 nca[1023]: 2026-12-21T13:48:15.501923Z  INFO nabedra_container_apps::cli: nca daemon started
+2026-12-21T13:48:21+00:00 m2 systemd[1]: Stopping nca.service - Nabedra Container Apps daemon...
+2026-12-21T13:48:21+00:00 m2 nca[1023]: 2026-12-21T13:48:21.943264Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+2026-12-21T13:48:21+00:00 m2 nca[1023]: 2026-12-21T13:48:21.947928Z  INFO nabedra_container_apps::swim: swim: stopped
+2026-12-21T13:48:21+00:00 m2 nca[1023]: 2026-12-21T13:48:21.948014Z  INFO nabedra_container_apps::net::dns: pod DNS stopped
+2026-12-21T13:48:21+00:00 m2 nca[1023]: 2026-12-21T13:48:21.948021Z  INFO openraft::raft: sending shutdown signal to RaftCore, sending res: Ok(())
+2026-12-21T13:48:21+00:00 m2 nca[1023]: 2026-12-21T13:48:21.948599Z  INFO openraft::core::raft_core: recv from rx_shutdown
+2026-12-21T13:48:21+00:00 m2 nca[1023]: 2026-12-21T13:48:21.948632Z  INFO openraft::core::raft_core: RaftCore shutdown complete
+2026-12-21T13:48:21+00:00 m2 nca[1023]: 2026-12-21T13:48:21.948743Z  INFO openraft::core::step_down_watcher: RaftCore terminated, quit step_down_watcher
+2026-12-21T13:48:21+00:00 m2 nca[1023]: 2026-12-21T13:48:21.948764Z  INFO openraft::raft::core_state: RaftCore exited: Ok(Err(Stopped))
+2026-12-21T13:48:21+00:00 m2 nca[1023]: 2026-12-21T13:48:21.948776Z  INFO openraft::core::tick: Timer shutdown signal sent: Ok(())
+2026-12-21T13:48:21+00:00 m2 nca[1023]: 2026-12-21T13:48:21.948900Z  INFO openraft::core::tick: TickLoop received cancel signal, quit
+2026-12-21T13:48:21+00:00 m2 nca[1023]: 2026-12-21T13:48:21.949051Z  INFO openraft::core::tick: Raft tick exited: Ok(())
+2026-12-21T13:48:21+00:00 m2 nca[1023]: 2026-12-21T13:48:21.950037Z  INFO openraft::core::sm::worker: openraft::core::sm::worker::Worker<_, _, _>::worker_loop: rx closed, state machine worker quit
+2026-12-21T13:48:21+00:00 m2 systemd[1]: nca.service: Deactivated successfully.
+2026-12-21T13:48:21+00:00 m2 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+2026-12-21T13:48:21+00:00 m2 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+2026-12-21T13:48:21+00:00 m2 nca[1144]: 2026-12-21T13:48:21.974039Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.2.2"
+2026-12-21T13:48:21+00:00 m2 nca[1144]: 2026-12-21T13:48:21.995746Z  INFO openraft::storage::helper: get_initial_state: vote: <T2-N1:Q>, last_purged_log_id: None, last_applied: T2-N1.52, committed: T2-N1.52, last_log_id: T2-N1.52
+2026-12-21T13:48:21+00:00 m2 nca[1144]: 2026-12-21T13:48:21.995997Z  INFO openraft::storage::helper: load membership from log: [53..53)
+2026-12-21T13:48:21+00:00 m2 nca[1144]: 2026-12-21T13:48:21.996019Z  INFO openraft::storage::helper: load key log ids from (None,T2-N1.52]
+2026-12-21T13:48:22+00:00 m2 nca[1144]: 2026-12-21T13:48:22.010396Z  INFO openraft::engine::engine_impl: startup begin: state: RaftState { vote: Leased { data: Vote { leader_id: LeaderId { term: 2, node_id: 1 }, committed: true }, last_update: Some(TokioInstan
+2026-12-21T13:48:22+00:00 m2 nca[1144]: 2026-12-21T13:48:22.010482Z  INFO openraft::engine::engine_impl: startup done, id=2, target_state: Follower
+2026-12-21T13:48:22+00:00 m2 nca[1144]: 2026-12-21T13:48:22.036922Z  INFO nabedra_container_apps::swim: swim: started listen=0.0.0.0:7400
+2026-12-21T13:48:22+00:00 m2 nca[1144]: 2026-12-21T13:48:22.037682Z  INFO nabedra_container_apps::net::dns: pod DNS listening listen=100.64.1.1:53 upstreams=1
+2026-12-21T13:48:22+00:00 m2 nca[1144]: 2026-12-21T13:48:22.037729Z  INFO nabedra_container_apps: DNS serving listen=100.64.1.1:53
+2026-12-21T13:48:22+00:00 m2 nca[1144]: 2026-12-21T13:48:22.038379Z  INFO nabedra_container_apps::machine::wake: wake listener started addr=127.0.0.1:2054
+2026-12-21T13:48:22+00:00 m2 nca[1144]: 2026-12-21T13:48:22.046326Z  INFO nabedra_container_apps: daemon started machine=0000000000000002
+2026-12-21T13:48:22+00:00 m2 nca[1144]: 2026-12-21T13:48:22.046383Z  INFO nabedra_container_apps::cli: nca daemon started
+2026-12-21T13:48:28+00:00 m2 systemd[1]: Stopping nca.service - Nabedra Container Apps daemon...
+2026-12-21T13:48:28+00:00 m2 nca[1144]: 2026-12-21T13:48:28.599683Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+2026-12-21T13:48:28+00:00 m2 nca[1144]: 2026-12-21T13:48:28.600256Z  INFO nabedra_container_apps::net::dns: pod DNS stopped
+2026-12-21T13:48:28+00:00 m2 nca[1144]: 2026-12-21T13:48:28.602566Z  INFO nabedra_container_apps::swim: swim: stopped
+2026-12-21T13:48:28+00:00 m2 nca[1144]: 2026-12-21T13:48:28.602678Z  INFO openraft::raft: sending shutdown signal to RaftCore, sending res: Ok(())
+2026-12-21T13:48:28+00:00 m2 nca[1144]: 2026-12-21T13:48:28.602706Z  INFO openraft::core::raft_core: recv from rx_shutdown
+2026-12-21T13:48:28+00:00 m2 nca[1144]: 2026-12-21T13:48:28.602722Z  INFO openraft::core::raft_core: RaftCore shutdown complete
+2026-12-21T13:48:28+00:00 m2 nca[1144]: 2026-12-21T13:48:28.602830Z  INFO openraft::core::step_down_watcher: RaftCore terminated, quit step_down_watcher
+2026-12-21T13:48:28+00:00 m2 nca[1144]: 2026-12-21T13:48:28.602858Z  INFO openraft::core::sm::worker: openraft::core::sm::worker::Worker<_, _, _>::worker_loop: rx closed, state machine worker quit
+2026-12-21T13:48:28+00:00 m2 nca[1144]: 2026-12-21T13:48:28.602843Z  INFO openraft::raft::core_state: RaftCore exited: Ok(Err(Stopped))
+2026-12-21T13:48:28+00:00 m2 nca[1144]: 2026-12-21T13:48:28.602885Z  INFO openraft::core::tick: Timer shutdown signal sent: Ok(())
+2026-12-21T13:48:28+00:00 m2 nca[1144]: 2026-12-21T13:48:28.623363Z  INFO openraft::core::tick: TickLoop received cancel signal, quit
+2026-12-21T13:48:28+00:00 m2 nca[1144]: 2026-12-21T13:48:28.623460Z  INFO openraft::core::tick: Raft tick exited: Ok(())
+2026-12-21T13:48:28+00:00 m2 systemd[1]: nca.service: Deactivated successfully.
+2026-12-21T13:48:28+00:00 m2 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+2026-12-21T13:48:28+00:00 m2 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+2026-12-21T13:48:28+00:00 m2 nca[1267]: 2026-12-21T13:48:28.647849Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.2.2"
+2026-12-21T13:48:28+00:00 m2 nca[1267]: 2026-12-21T13:48:28.678339Z  INFO openraft::storage::helper: get_initial_state: vote: <T2-N1:Q>, last_purged_log_id: None, last_applied: T2-N1.54, committed: T2-N1.54, last_log_id: T2-N1.54
+2026-12-21T13:48:28+00:00 m2 nca[1267]: 2026-12-21T13:48:28.678620Z  INFO openraft::storage::helper: load membership from log: [55..55)
+2026-12-21T13:48:28+00:00 m2 nca[1267]: 2026-12-21T13:48:28.678652Z  INFO openraft::storage::helper: load key log ids from (None,T2-N1.54]
+2026-12-21T13:48:28+00:00 m2 nca[1267]: 2026-12-21T13:48:28.692196Z  INFO openraft::engine::engine_impl: startup begin: state: RaftState { vote: Leased { data: Vote { leader_id: LeaderId { term: 2, node_id: 1 }, committed: true }, last_update: Some(TokioInstan
+2026-12-21T13:48:28+00:00 m2 nca[1267]: 2026-12-21T13:48:28.692285Z  INFO openraft::engine::engine_impl: startup done, id=2, target_state: Follower
+2026-12-21T13:48:28+00:00 m2 nca[1267]: 2026-12-21T13:48:28.717950Z  INFO nabedra_container_apps::swim: swim: started listen=0.0.0.0:7400
+2026-12-21T13:48:28+00:00 m2 nca[1267]: 2026-12-21T13:48:28.718476Z  INFO nabedra_container_apps::net::dns: pod DNS listening listen=100.64.1.1:53 upstreams=1
+2026-12-21T13:48:28+00:00 m2 nca[1267]: 2026-12-21T13:48:28.718514Z  INFO nabedra_container_apps: DNS serving listen=100.64.1.1:53
+2026-12-21T13:48:28+00:00 m2 nca[1267]: 2026-12-21T13:48:28.720750Z  INFO nabedra_container_apps::machine::wake: wake listener started addr=127.0.0.1:2054
+2026-12-21T13:48:28+00:00 m2 nca[1267]: 2026-12-21T13:48:28.726592Z  INFO nabedra_container_apps: daemon started machine=0000000000000002
+2026-12-21T13:48:28+00:00 m2 nca[1267]: 2026-12-21T13:48:28.726649Z  INFO nabedra_container_apps::cli: nca daemon started
+2026-12-21T13:48:35+00:00 m2 systemd[1]: Stopping nca.service - Nabedra Container Apps daemon...
+2026-12-21T13:48:35+00:00 m2 nca[1267]: 2026-12-21T13:48:35.346365Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+2026-12-21T13:48:35+00:00 m2 nca[1267]: 2026-12-21T13:48:35.356088Z  INFO nabedra_container_apps::swim: swim: stopped
+2026-12-21T13:48:35+00:00 m2 nca[1267]: 2026-12-21T13:48:35.356219Z  INFO openraft::raft: sending shutdown signal to RaftCore, sending res: Ok(())
+2026-12-21T13:48:35+00:00 m2 nca[1267]: 2026-12-21T13:48:35.356269Z  INFO openraft::core::raft_core: recv from rx_shutdown
+2026-12-21T13:48:35+00:00 m2 nca[1267]: 2026-12-21T13:48:35.356285Z  INFO openraft::core::raft_core: RaftCore shutdown complete
+2026-12-21T13:48:35+00:00 m2 nca[1267]: 2026-12-21T13:48:35.356415Z  INFO openraft::core::step_down_watcher: RaftCore terminated, quit step_down_watcher
+2026-12-21T13:48:35+00:00 m2 nca[1267]: 2026-12-21T13:48:35.356454Z  INFO openraft::raft::core_state: RaftCore exited: Ok(Err(Stopped))
+2026-12-21T13:48:35+00:00 m2 nca[1267]: 2026-12-21T13:48:35.356468Z  INFO openraft::core::tick: Timer shutdown signal sent: Ok(())
+2026-12-21T13:48:35+00:00 m2 nca[1267]: 2026-12-21T13:48:35.356634Z  INFO openraft::core::tick: TickLoop received cancel signal, quit
+2026-12-21T13:48:35+00:00 m2 nca[1267]: 2026-12-21T13:48:35.356703Z  INFO openraft::core::tick: Raft tick exited: Ok(())
+2026-12-21T13:48:35+00:00 m2 nca[1267]: 2026-12-21T13:48:35.356780Z  INFO nabedra_container_apps::net::dns: pod DNS stopped
+2026-12-21T13:48:35+00:00 m2 nca[1267]: 2026-12-21T13:48:35.357852Z  INFO openraft::core::sm::worker: openraft::core::sm::worker::Worker<_, _, _>::worker_loop: rx closed, state machine worker quit
+2026-12-21T13:48:35+00:00 m2 systemd[1]: nca.service: Deactivated successfully.
+2026-12-21T13:48:35+00:00 m2 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+2026-12-21T13:48:35+00:00 m2 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+2026-12-21T13:48:35+00:00 m2 nca[1388]: 2026-12-21T13:48:35.396779Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.2.2"
+2026-12-21T13:48:35+00:00 m2 nca[1388]: 2026-12-21T13:48:35.428004Z  INFO openraft::storage::helper: get_initial_state: vote: <T2-N1:Q>, last_purged_log_id: None, last_applied: T2-N1.56, committed: T2-N1.56, last_log_id: T2-N1.56
+2026-12-21T13:48:35+00:00 m2 nca[1388]: 2026-12-21T13:48:35.428359Z  INFO openraft::storage::helper: load membership from log: [57..57)
+2026-12-21T13:48:35+00:00 m2 nca[1388]: 2026-12-21T13:48:35.428398Z  INFO openraft::storage::helper: load key log ids from (None,T2-N1.56]
+2026-12-21T13:48:35+00:00 m2 nca[1388]: 2026-12-21T13:48:35.454884Z  INFO openraft::engine::engine_impl: startup begin: state: RaftState { vote: Leased { data: Vote { leader_id: LeaderId { term: 2, node_id: 1 }, committed: true }, last_update: Some(TokioInstan
+2026-12-21T13:48:35+00:00 m2 nca[1388]: 2026-12-21T13:48:35.454973Z  INFO openraft::engine::engine_impl: startup done, id=2, target_state: Follower
+2026-12-21T13:48:35+00:00 m2 nca[1388]: 2026-12-21T13:48:35.481476Z  INFO nabedra_container_apps::swim: swim: started listen=0.0.0.0:7400
+2026-12-21T13:48:35+00:00 m2 nca[1388]: 2026-12-21T13:48:35.482046Z  INFO nabedra_container_apps::net::dns: pod DNS listening listen=100.64.1.1:53 upstreams=1
+2026-12-21T13:48:35+00:00 m2 nca[1388]: 2026-12-21T13:48:35.482082Z  INFO nabedra_container_apps: DNS serving listen=100.64.1.1:53
+2026-12-21T13:48:35+00:00 m2 nca[1388]: 2026-12-21T13:48:35.484794Z  INFO nabedra_container_apps::machine::wake: wake listener started addr=127.0.0.1:2054
+2026-12-21T13:48:35+00:00 m2 nca[1388]: 2026-12-21T13:48:35.494183Z  INFO nabedra_container_apps: daemon started machine=0000000000000002
+2026-12-21T13:48:35+00:00 m2 nca[1388]: 2026-12-21T13:48:35.494255Z  INFO nabedra_container_apps::cli: nca daemon started
+2026-12-21T13:48:44+00:00 m2 nca[1388]: 2026-12-21T13:48:44.409454Z  INFO nabedra_container_apps::auth::admin_cert: issued the admin certificate machine=0000000000000002 names=[]

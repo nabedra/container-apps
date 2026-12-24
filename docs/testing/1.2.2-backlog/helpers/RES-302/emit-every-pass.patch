@@ -1,0 +1,33 @@
+--- a/daemon/src/state/shortage.rs
++++ b/daemon/src/state/shortage.rs
+@@ -562,10 +562,7 @@
+                 ShortageOp::Emit => !stored.emitted,
+                 ShortageOp::Grow => stored.emitted && stored.raw.grown_by(&new.raw),
+                 ShortageOp::Join => stored.emitted && joined_since(ctx.c, &stored.seen)?,
+-                _ => {
+-                    stored.emitted
+-                        && ctx.at.saturating_sub(row.last_emit_at) >= new.repeat_ms.max(1)
+-                }
++                _ => stored.emitted,
+             };
+             if !due {
+                 return Ok(Outcome::Ignored);
+@@ -1069,17 +1066,7 @@
+         }
+         let required = pods.first().and_then(|p| p.required_zone.as_deref());
+         let (raw, payload) = emission(snap, pods, required, joining, room, t.capacity_repeat);
+-        let op = if !row.emitted {
+-            (now.saturating_sub(row.opened_at) >= t.capacity_grace).then_some(ShortageOp::Emit)
+-        } else if row.summary.grown_by(&raw) {
+-            Some(ShortageOp::Grow)
+-        } else if eligible_now.iter().any(|m| !row.seen.contains(m)) {
+-            Some(ShortageOp::Join)
+-        } else if now.saturating_sub(row.last_emit_at) >= t.capacity_repeat {
+-            Some(ShortageOp::Repeat)
+-        } else {
+-            None
+-        };
++        let op = Some(if row.emitted { ShortageOp::Repeat } else { ShortageOp::Emit });
+         if let Some(op) = op {
+             out.push(Command::Shortage {
+                 op,

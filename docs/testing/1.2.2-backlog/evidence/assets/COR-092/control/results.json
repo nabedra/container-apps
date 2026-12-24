@@ -1,0 +1,540 @@
+{
+ "summary": {
+  "S1": {
+   "held": 0,
+   "of": 15,
+   "bad": [
+    [
+     "s1r0",
+     "state cancelled {'finish_minus_docker_start': 31.035, 'finish_minus_attempt_started': 30.99, 'poll_succeeded_minus_docker_start': None}"
+    ],
+    [
+     "s1r1",
+     "state cancelled {'finish_minus_docker_start': 31.504, 'finish_minus_attempt_started': 31.459, 'poll_succeeded_minus_docker_start': None}"
+    ],
+    [
+     "s1r2",
+     "state cancelled {'finish_minus_docker_start': 31.65, 'finish_minus_attempt_started': 31.606, 'poll_succeeded_minus_docker_start': None}"
+    ],
+    [
+     "s1r3",
+     "state cancelled {'finish_minus_docker_start': 31.241, 'finish_minus_attempt_started': 31.199, 'poll_succeeded_minus_docker_start': None}"
+    ],
+    [
+     "s1r4",
+     "state cancelled {'finish_minus_docker_start': 30.913, 'finish_minus_attempt_started': 30.871, 'poll_succeeded_minus_docker_start': None}"
+    ],
+    [
+     "s2r0",
+     "state cancelled {'finish_minus_docker_start': 32.293, 'finish_minus_attempt_started': 32.248, 'poll_succeeded_minus_docker_start': None}"
+    ],
+    [
+     "s2r1",
+     "state cancelled {'finish_minus_docker_start': 31.654, 'finish_minus_attempt_started': 31.602, 'poll_succeeded_minus_docker_start': None}"
+    ],
+    [
+     "s2r2",
+     "state cancelled {'finish_minus_docker_start': 31.436, 'finish_minus_attempt_started': 31.366, 'poll_succeeded_minus_docker_start': None}"
+    ],
+    [
+     "s2r3",
+     "state cancelled {'finish_minus_docker_start': 30.86, 'finish_minus_attempt_started': 30.811, 'poll_succeeded_minus_docker_start': None}"
+    ],
+    [
+     "s2r4",
+     "state cancelled {'finish_minus_docker_start': 30.37, 'finish_minus_attempt_started': 30.334, 'poll_succeeded_minus_docker_start': None}"
+    ]
+   ]
+  },
+  "S2": {
+   "held": 0,
+   "of": 15,
+   "bad": [
+    [
+     "s1r0",
+     "attempt 1, listed [1], 1 create, 6 start"
+    ],
+    [
+     "s1r1",
+     "attempt 1, listed [1], 1 create, 6 start"
+    ],
+    [
+     "s1r2",
+     "attempt 1, listed [1], 1 create, 6 start"
+    ],
+    [
+     "s1r3",
+     "attempt 1, listed [1], 1 create, 6 start"
+    ],
+    [
+     "s1r4",
+     "attempt 1, listed [1], 1 create, 6 start"
+    ],
+    [
+     "s2r0",
+     "attempt 1, listed [1], 1 create, 6 start"
+    ],
+    [
+     "s2r1",
+     "attempt 1, listed [1], 1 create, 6 start"
+    ],
+    [
+     "s2r2",
+     "attempt 1, listed [1], 1 create, 6 start"
+    ],
+    [
+     "s2r3",
+     "attempt 1, listed [1], 1 create, 6 start"
+    ],
+    [
+     "s2r4",
+     "attempt 1, listed [1], 1 create, 6 start"
+    ]
+   ]
+  },
+  "S3": {
+   "held": 0,
+   "of": 15,
+   "bad": [
+    [
+     "s1r0",
+     "states ['pending', 'running'] attempts [1] errors []"
+    ],
+    [
+     "s1r1",
+     "states ['pending', 'running'] attempts [1] errors []"
+    ],
+    [
+     "s1r2",
+     "states ['pending', 'running'] attempts [1] errors []"
+    ],
+    [
+     "s1r3",
+     "states ['pending', 'running'] attempts [1] errors []"
+    ],
+    [
+     "s1r4",
+     "states ['pending', 'running'] attempts [1] errors []"
+    ],
+    [
+     "s2r0",
+     "states ['pending', 'running'] attempts [1] errors []"
+    ],
+    [
+     "s2r1",
+     "states ['pending', 'running'] attempts [1] errors []"
+    ],
+    [
+     "s2r2",
+     "states ['pending', 'running'] attempts [1] errors []"
+    ],
+    [
+     "s2r3",
+     "states ['pending', 'running'] attempts [1] errors []"
+    ],
+    [
+     "s2r4",
+     "states ['pending', 'running'] attempts [1] errors []"
+    ]
+   ]
+  },
+  "S4": {
+   "held": 0,
+   "of": 15,
+   "bad": [
+    [
+     "s1r0",
+     "['pending', 'running']"
+    ],
+    [
+     "s1r1",
+     "['pending', 'running']"
+    ],
+    [
+     "s1r2",
+     "['pending', 'running']"
+    ],
+    [
+     "s1r3",
+     "['pending', 'running']"
+    ],
+    [
+     "s1r4",
+     "['pending', 'running']"
+    ],
+    [
+     "s2r0",
+     "['pending', 'running']"
+    ],
+    [
+     "s2r1",
+     "['pending', 'running']"
+    ],
+    [
+     "s2r2",
+     "['pending', 'running']"
+    ],
+    [
+     "s2r3",
+     "['pending', 'running']"
+    ],
+    [
+     "s2r4",
+     "['pending', 'running']"
+    ]
+   ]
+  },
+  "W1": {
+   "held": 0,
+   "of": 15,
+   "bad": [
+    [
+     "s1r0",
+     "wait returned None s after finished_at WaitTimeoutError: timeout: run r-395a4140b8322f8d of job cor092-s01 is still running after 30s"
+    ],
+    [
+     "s1r1",
+     "wait returned None s after finished_at WaitTimeoutError: timeout: run r-2cd44d295c48f442 of job cor092-s01 is still running after 30s"
+    ],
+    [
+     "s1r2",
+     "wait returned None s after finished_at WaitTimeoutError: timeout: run r-a43883b4006f192b of job cor092-s01 is still running after 30s"
+    ],
+    [
+     "s1r3",
+     "wait returned None s after finished_at WaitTimeoutError: timeout: run r-ed3463e7e4a66349 of job cor092-s01 is still running after 30s"
+    ],
+    [
+     "s1r4",
+     "wait returned None s after finished_at WaitTimeoutError: timeout: run r-3ae85987e2fdcd7d of job cor092-s01 is still running after 30s"
+    ],
+    [
+     "s2r0",
+     "wait returned None s after finished_at WaitTimeoutError: timeout: run r-33b7f1432c4b3dda of job cor092-s02 is still running after 30s"
+    ],
+    [
+     "s2r1",
+     "wait returned None s after finished_at WaitTimeoutError: timeout: run r-204ae8146529a243 of job cor092-s02 is still running after 30s"
+    ],
+    [
+     "s2r2",
+     "wait returned None s after finished_at WaitTimeoutError: timeout: run r-8b4434cc1a3fc985 of job cor092-s02 is still running after 30s"
+    ],
+    [
+     "s2r3",
+     "wait returned None s after finished_at WaitTimeoutError: timeout: run r-fceea362f2de486b of job cor092-s02 is still running after 30s"
+    ],
+    [
+     "s2r4",
+     "wait returned None s after finished_at WaitTimeoutError: timeout: run r-a90be600f16bda33 of job cor092-s02 is still running after 30s"
+    ]
+   ]
+  },
+  "W2": {
+   "held": 0,
+   "of": 15,
+   "bad": [
+    [
+     "s1r0",
+     "None None"
+    ],
+    [
+     "s1r1",
+     "None None"
+    ],
+    [
+     "s1r2",
+     "None None"
+    ],
+    [
+     "s1r3",
+     "None None"
+    ],
+    [
+     "s1r4",
+     "None None"
+    ],
+    [
+     "s2r0",
+     "None None"
+    ],
+    [
+     "s2r1",
+     "None None"
+    ],
+    [
+     "s2r2",
+     "None None"
+    ],
+    [
+     "s2r3",
+     "None None"
+    ],
+    [
+     "s2r4",
+     "None None"
+    ]
+   ]
+  },
+  "T1": {
+   "held": 15,
+   "of": 15,
+   "bad": []
+  },
+  "R1": {
+   "held": 11,
+   "of": 15,
+   "bad": [
+    [
+     "s3r1",
+     "0 destroy"
+    ],
+    [
+     "s3r2",
+     "0 destroy"
+    ],
+    [
+     "s3r3",
+     "0 destroy"
+    ],
+    [
+     "s3r4",
+     "0 destroy"
+    ]
+   ]
+  },
+  "P1": {
+   "held": 15,
+   "of": 15,
+   "bad": []
+  },
+  "X1": {
+   "held": 0,
+   "of": 15,
+   "bad": [
+    [
+     "s1r0",
+     "exit codes ['0', '0', '0', '0', '0', '0']"
+    ],
+    [
+     "s1r1",
+     "exit codes ['0', '0', '0', '0', '0', '0']"
+    ],
+    [
+     "s1r2",
+     "exit codes ['0', '0', '0', '0', '0', '0']"
+    ],
+    [
+     "s1r3",
+     "exit codes ['0', '0', '0', '0', '0', '0']"
+    ],
+    [
+     "s1r4",
+     "exit codes ['0', '0', '0', '0', '0', '0']"
+    ],
+    [
+     "s2r0",
+     "exit codes ['0', '0', '0', '0', '0', '0']"
+    ],
+    [
+     "s2r1",
+     "exit codes ['0', '0', '0', '0', '0', '0']"
+    ],
+    [
+     "s2r2",
+     "exit codes ['0', '0', '0', '0', '0', '0']"
+    ],
+    [
+     "s2r3",
+     "exit codes ['0', '0', '0', '0', '0', '0']"
+    ],
+    [
+     "s2r4",
+     "exit codes ['0', '0', '0', '0', '0', '0']"
+    ]
+   ]
+  },
+  "E1": {
+   "held": 15,
+   "of": 15,
+   "bad": []
+  },
+  "I1": {
+   "held": 3,
+   "of": 3,
+   "bad": []
+  }
+ },
+ "measured": {
+  "wait_returned_after_finished_at_s": {
+   "n": 0
+  },
+  "wait_returned_after_container_die_s": {
+   "n": 0
+  },
+  "finished_at_after_container_die_s": {
+   "n": 14,
+   "min": 28.179,
+   "median": 29.063,
+   "p95": 29.51,
+   "max": 30.103
+  },
+  "finished_at_after_docker_start_s": {
+   "n": 14,
+   "min": 30.37,
+   "median": 31.241,
+   "p95": 31.654,
+   "max": 32.293
+  },
+  "finished_at_after_attempt_started_at_s": {
+   "n": 14,
+   "min": 30.334,
+   "median": 31.191,
+   "p95": 31.606,
+   "max": 32.248
+  },
+  "first_succeeded_poll_after_docker_start_s": {
+   "n": 0
+  },
+  "poll_interval_s": {
+   "n": 4478,
+   "min": 0.064,
+   "median": 0.1,
+   "p95": 0.1,
+   "max": 0.533
+  },
+  "trigger_answer_s": {
+   "n": 15,
+   "min": 0.036,
+   "median": 0.061,
+   "p95": 0.127,
+   "max": 0.318
+  },
+  "polls": 4493,
+  "waits_over_1s": 0,
+  "placed": {
+   "m1": 6,
+   "m2": 6,
+   "m4": 3
+  },
+  "containers_inspected": 3
+ },
+ "tags": {
+  "P0": [
+   1,
+   0
+  ],
+  "S1": [
+   0,
+   1
+  ],
+  "S2": [
+   0,
+   1
+  ],
+  "S3": [
+   0,
+   1
+  ],
+  "S4": [
+   0,
+   1
+  ],
+  "W1": [
+   0,
+   1
+  ],
+  "W2": [
+   0,
+   1
+  ],
+  "T1": [
+   1,
+   0
+  ],
+  "R1": [
+   0,
+   1
+  ],
+  "P1": [
+   1,
+   0
+  ],
+  "X1": [
+   0,
+   1
+  ],
+  "E1": [
+   1,
+   0
+  ],
+  "I1": [
+   1,
+   0
+  ],
+  "G1": [
+   1,
+   0
+  ],
+  "G2": [
+   0,
+   1
+  ],
+  "G3": [
+   1,
+   0
+  ],
+  "L1": [
+   1,
+   0
+  ],
+  "L2": [
+   1,
+   0
+  ],
+  "L3": [
+   0,
+   1
+  ],
+  "L4": [
+   1,
+   0
+  ],
+  "L5": [
+   0,
+   1
+  ],
+  "L6": [
+   1,
+   0
+  ],
+  "L7": [
+   0,
+   1
+  ],
+  "G4": [
+   1,
+   0
+  ]
+ },
+ "fails": [
+  "S1 succeeded within 10 s of the attempt starting: 0 of 15",
+  "S2 exactly 1 attempt (run record 1, and one container create and one start): 0 of 15",
+  "S3 polled state and attempt never go back: 0 of 15",
+  "S4 polled states are pending, running, succeeded, each seen: 0 of 15",
+  "W1 runs.wait returned within 1 s of completion (finished_at): 0 of 15",
+  "W2 runs.wait returned a terminal run, not before it completed: 0 of 15",
+  "R1 every container of the run was destroyed: 11 of 15",
+  "X1 one container exit, code 0: 0 of 15",
+  "G2 Docker on every machine: {'create': 15, 'start': 90, 'die': 90, 'destroy': 15} for 15 runs, none for an unknown run or attempt",
+  "L3 the run succeeded: wait {'error': 'WaitTimeoutError: timeout: run r-f101cc4a071709c9 of job cor092-live is still running after 30s'}, get running; wait returned None s after finished_at (load 5.45 7.77 7.68)",
+  "L5 docker ps -a on its machine m1 lists no container of the run (first empty listing None s after finished_at; all machines {'m1': ['nca-_crons-cor092-live.r-f101cc4a071709c9-1-g1|exited|_crons/cor092-live.r-f101cc4a071709c9/1'], 'm2': [], 'm3': [], 'm4': []})",
+  "L7 15 s later: attempt 1, listed [1], containers {'create': 1, 'start': 8, 'die': 8, 'destroy': 0}"
+ ],
+ "retries_503": [],
+ "seeds": [
+  1,
+  2,
+  3
+ ]
+}

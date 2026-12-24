@@ -56,7 +56,7 @@ def _file(value: object, index: int) -> bytes:
 @masked
 class CertificateCollection:
     """``cluster.certificates``: certificates the user already holds, served on every route whose
-    domain they cover. Obtained from ``Cluster``. The private key is write-only: no read, event,
+    domain they cover, and those the cluster gets by itself for the other HTTPS routes. Obtained from ``Cluster``. The private key is write-only: no read, event,
     log line or error returns it."""
 
     def __init__(self, transport: Transport) -> None:
@@ -85,9 +85,14 @@ class CertificateCollection:
         return Certificate._from_wire(data)
 
     def list(self) -> builtins.list[Certificate]:
-        """Every stored certificate."""
-        items = self._transport.paginate("/v3/certificates")
-        return items_of(items, lambda item, path: Certificate._from_wire(item, path=path))
+        """Every certificate: the added ones, those the cluster gets by itself, and one without an
+        ``id`` for each domain that has none yet; its ``reason`` says why."""
+        pending: builtins.list[object] = []
+        items = self._transport.paginate("/v3/certificates", extra={"pending": pending})
+        found = items_of(items, lambda item, path: Certificate._from_wire(item, path=path))
+        return found + [
+            Certificate._pending_from_wire(item, path=f"pending[{index}]") for index, item in enumerate(pending)
+        ]
 
     def get(self, id: str) -> Certificate:
         """One certificate. Raises ``NotFoundError`` when it is not stored."""
@@ -95,6 +100,7 @@ class CertificateCollection:
 
     def remove(self, id: str, *, force: bool = False) -> None:
         """Deletes the certificate (idempotent for an unknown ID). Raises ``ConflictError`` when it
-        is the only stored certificate covering a route's domain, unless ``force`` is true."""
+        is the only stored certificate covering a route's domain, unless ``force`` is true, and
+        always for one the cluster got by itself: that one goes with its route."""
         query = {"force": "true"} if check_flag(force, "force") else None
         self._transport.request("DELETE", _path(id), query=query, write="repeatable")

@@ -1,0 +1,3 @@
+join m2 as controller: rc=0 took=2.4s
+join m3 as controller: rc=0 took=1.6s
+cluster ready: voters ['0000000000000001', '0000000000000002', '0000000000000003'] leader 0000000000000001 machines 3

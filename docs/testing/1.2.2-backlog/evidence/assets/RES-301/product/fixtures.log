@@ -1,0 +1,61 @@
+01:34:18 part fixtures []: load 7.95 10.11 10.66, machines {'m1': '0000000000000001', 'm2': '0000000000000002', 'm3': '0000000000000003', 'm4': '0000000000000004'}
+01:34:19   empty m1: allocated (0, 0, 0) expected (0, 0, 0) available (1750, 2523293287, 96636764160) allocatable (1750, 2523293287, 96636764160) responder reserved (0, 0, 0) allocated (0, 0, 0)
+01:34:19   empty m2: allocated (0, 0, 0) expected (0, 0, 0) available (1750, 2523293287, 96636764160) allocatable (1750, 2523293287, 96636764160) responder reserved (0, 0, 0) allocated (0, 0, 0)
+01:34:19   empty m3: allocated (0, 0, 0) expected (0, 0, 0) available (1750, 2523293287, 96636764160) allocatable (1750, 2523293287, 96636764160) responder reserved (0, 0, 0) allocated (0, 0, 0)
+01:34:19   empty m4: allocated (0, 0, 0) expected (0, 0, 0) available (1750, 2523293287, 96636764160) allocatable (1750, 2523293287, 96636764160) responder reserved (0, 0, 0) allocated (0, 0, 0)
+01:34:19   empty cluster: capacity=(8000, 12884901888, 429496729600) allocatable=(7000, 10093173148, 386547056640) allocated=(0, 0, 0) available=(7000, 10093173148, 386547056640) responder_reserved=(0, 0, 0) responder_allocated=(0, 0, 0)
+01:34:19 PASS fixtures-empty: nothing allocated on an empty cluster
+01:34:19   volume-job m1: allocated (0, 0, 0) expected (0, 0, 0) available (1650, 2489738855, 96636764160) allocatable (1650, 2489738855, 96636764160) responder reserved (100, 33554432, 0) allocated (0, 0, 0)
+01:34:19   volume-job m2: allocated (0, 0, 0) expected (0, 0, 0) available (1750, 2523293287, 96636764160) allocatable (1750, 2523293287, 96636764160) responder reserved (0, 0, 0) allocated (0, 0, 0)
+01:34:19   volume-job m3: allocated (0, 0, 0) expected (0, 0, 0) available (1750, 2523293287, 96636764160) allocatable (1750, 2523293287, 96636764160) responder reserved (0, 0, 0) allocated (0, 0, 0)
+01:34:19   volume-job m4: allocated (0, 0, 0) expected (0, 0, 0) available (1750, 2523293287, 96636764160) allocatable (1750, 2523293287, 96636764160) responder reserved (0, 0, 0) allocated (0, 0, 0)
+01:34:19   volume-job cluster: capacity=(8000, 12884901888, 429496729600) allocatable=(6900, 10059618716, 386547056640) allocated=(0, 0, 0) available=(6900, 10059618716, 386547056640) responder_reserved=(100, 33554432, 0) responder_allocated=(0, 0, 0)
+01:34:19 PASS handler-room: controller m1: reserved (100, 33554432, 0) = allocatable before (1750, 2523293287, 96636764160) - after (1650, 2489738855, 96636764160), allocated (0, 0, 0); workers unchanged
+01:34:49 FAIL responder-run: no handler attempt was caught
+01:34:49   all-five m1: allocated (100, 67108864, 12884901888) expected (100, 67108864, 12884901888) available (1550, 2422629991, 83751862272) allocatable (1650, 2489738855, 96636764160) responder reserved (100, 33554432, 0) allocated (0, 0, 0)
+01:34:49   all-five m2: allocated (0, 0, 0) expected (0, 0, 0) available (1750, 2523293287, 96636764160) allocatable (1750, 2523293287, 96636764160) responder reserved (0, 0, 0) allocated (0, 0, 0)
+01:34:49   all-five m3: allocated (0, 0, 0) expected (0, 0, 0) available (1750, 2523293287, 96636764160) allocatable (1750, 2523293287, 96636764160) responder reserved (0, 0, 0) allocated (0, 0, 0)
+01:34:49   all-five m4: allocated (0, 0, 0) expected (0, 0, 0) available (1750, 2523293287, 96636764160) allocatable (1750, 2523293287, 96636764160) responder reserved (0, 0, 0) allocated (0, 0, 0)
+01:34:49   all-five cluster: capacity=(8000, 12884901888, 429496729600) allocatable=(6900, 10059618716, 386547056640) allocated=(100, 67108864, 12884901888) available=(6800, 9992509852, 373662154752) responder_reserved=(100, 33554432, 0) responder_allocated=(0, 0, 0)
+01:34:49   volumes: [('eph', 'ephemeral', 'local', 2147483648, 'available'), ('ext', 'persistent', 'external', 53687091200, 'available'), ('loc', 'local', 'local', 10737418240, 'available'), ('shr', 'shared', 'external', 21474836480, 'available'), ('tmp', 'ephemeral', 'local', None, 'available')]
+01:34:49 PASS twelve-gib: one pod with all five volumes on m1: allocated disk {'m1': 12884901888, 'm2': 0, 'm3': 0, 'm4': 0} (12 GiB = 12884901888)
+01:34:50   stopped m1: allocated (0, 0, 10737418240) expected (0, 0, 10737418240) available (1650, 2489738855, 85899345920) allocatable (1650, 2489738855, 96636764160) responder reserved (100, 33554432, 0) allocated (0, 0, 0)
+01:34:50   stopped m2: allocated (0, 0, 0) expected (0, 0, 0) available (1750, 2523293287, 96636764160) allocatable (1750, 2523293287, 96636764160) responder reserved (0, 0, 0) allocated (0, 0, 0)
+01:34:50   stopped m3: allocated (0, 0, 0) expected (0, 0, 0) available (1750, 2523293287, 96636764160) allocatable (1750, 2523293287, 96636764160) responder reserved (0, 0, 0) allocated (0, 0, 0)
+01:34:50   stopped m4: allocated (0, 0, 0) expected (0, 0, 0) available (1750, 2523293287, 96636764160) allocatable (1750, 2523293287, 96636764160) responder reserved (0, 0, 0) allocated (0, 0, 0)
+01:34:50   stopped cluster: capacity=(8000, 12884901888, 429496729600) allocatable=(6900, 10059618716, 386547056640) allocated=(0, 0, 10737418240) available=(6900, 10059618716, 375809638400) responder_reserved=(100, 33554432, 0) responder_allocated=(0, 0, 0)
+01:34:50 PASS stopped: app stopped: allocated disk {'m1': 10737418240, 'm2': 0, 'm3': 0, 'm4': 0}, no cpu or memory
+01:34:53   started m1: allocated (100, 67108864, 12884901888) expected (100, 67108864, 12884901888) available (1550, 2422629991, 83751862272) allocatable (1650, 2489738855, 96636764160) responder reserved (100, 33554432, 0) allocated (0, 0, 0)
+01:34:53   started m2: allocated (0, 0, 0) expected (0, 0, 0) available (1750, 2523293287, 96636764160) allocatable (1750, 2523293287, 96636764160) responder reserved (0, 0, 0) allocated (0, 0, 0)
+01:34:53   started m3: allocated (0, 0, 0) expected (0, 0, 0) available (1750, 2523293287, 96636764160) allocatable (1750, 2523293287, 96636764160) responder reserved (0, 0, 0) allocated (0, 0, 0)
+01:34:53   started m4: allocated (0, 0, 0) expected (0, 0, 0) available (1750, 2523293287, 96636764160) allocatable (1750, 2523293287, 96636764160) responder reserved (0, 0, 0) allocated (0, 0, 0)
+01:34:53   started cluster: capacity=(8000, 12884901888, 429496729600) allocatable=(6900, 10059618716, 386547056640) allocated=(100, 67108864, 12884901888) available=(6800, 9992509852, 373662154752) responder_reserved=(100, 33554432, 0) responder_allocated=(0, 0, 0)
+01:34:53 PASS started: started again: m1 (100, 67108864, 12884901888)
+01:34:58   removed-retained m1: allocated (0, 0, 10737418240) expected (0, 0, 10737418240) available (1650, 2489738855, 85899345920) allocatable (1650, 2489738855, 96636764160) responder reserved (100, 33554432, 0) allocated (0, 0, 0)
+01:34:58   removed-retained m2: allocated (0, 0, 0) expected (0, 0, 0) available (1750, 2523293287, 96636764160) allocatable (1750, 2523293287, 96636764160) responder reserved (0, 0, 0) allocated (0, 0, 0)
+01:34:58   removed-retained m3: allocated (0, 0, 0) expected (0, 0, 0) available (1750, 2523293287, 96636764160) allocatable (1750, 2523293287, 96636764160) responder reserved (0, 0, 0) allocated (0, 0, 0)
+01:34:58   removed-retained m4: allocated (0, 0, 0) expected (0, 0, 0) available (1750, 2523293287, 96636764160) allocatable (1750, 2523293287, 96636764160) responder reserved (0, 0, 0) allocated (0, 0, 0)
+01:34:58   removed-retained cluster: capacity=(8000, 12884901888, 429496729600) allocatable=(6900, 10059618716, 386547056640) allocated=(0, 0, 10737418240) available=(6900, 10059618716, 375809638400) responder_reserved=(100, 33554432, 0) responder_allocated=(0, 0, 0)
+01:34:58 PASS removed-retained: app removed, local volume retained: allocated disk {'m1': 10737418240, 'm2': 0, 'm3': 0, 'm4': 0}
+01:34:59   volume-deleted m1: allocated (0, 0, 0) expected (0, 0, 0) available (1650, 2489738855, 96636764160) allocatable (1650, 2489738855, 96636764160) responder reserved (100, 33554432, 0) allocated (0, 0, 0)
+01:34:59   volume-deleted m2: allocated (0, 0, 0) expected (0, 0, 0) available (1750, 2523293287, 96636764160) allocatable (1750, 2523293287, 96636764160) responder reserved (0, 0, 0) allocated (0, 0, 0)
+01:34:59   volume-deleted m3: allocated (0, 0, 0) expected (0, 0, 0) available (1750, 2523293287, 96636764160) allocatable (1750, 2523293287, 96636764160) responder reserved (0, 0, 0) allocated (0, 0, 0)
+01:34:59   volume-deleted m4: allocated (0, 0, 0) expected (0, 0, 0) available (1750, 2523293287, 96636764160) allocatable (1750, 2523293287, 96636764160) responder reserved (0, 0, 0) allocated (0, 0, 0)
+01:34:59   volume-deleted cluster: capacity=(8000, 12884901888, 429496729600) allocatable=(6900, 10059618716, 386547056640) allocated=(0, 0, 0) available=(6900, 10059618716, 386547056640) responder_reserved=(100, 33554432, 0) responder_allocated=(0, 0, 0)
+01:34:59 PASS volume-deleted: retained volume deleted: allocated disk {'m1': 0, 'm2': 0, 'm3': 0, 'm4': 0}
+01:35:00   event-run m1: allocated (0, 0, 0) expected (0, 0, 0) available (1650, 2489738855, 96636764160) allocatable (1650, 2489738855, 96636764160) responder reserved (100, 33554432, 0) allocated (0, 0, 0)
+01:35:00   event-run m2: allocated (200, 50331648, 0) expected (200, 50331648, 0) available (1550, 2472961639, 96636764160) allocatable (1750, 2523293287, 96636764160) responder reserved (0, 0, 0) allocated (0, 0, 0)
+01:35:00   event-run m3: allocated (0, 0, 0) expected (0, 0, 0) available (1750, 2523293287, 96636764160) allocatable (1750, 2523293287, 96636764160) responder reserved (0, 0, 0) allocated (0, 0, 0)
+01:35:00   event-run m4: allocated (0, 0, 0) expected (0, 0, 0) available (1750, 2523293287, 96636764160) allocatable (1750, 2523293287, 96636764160) responder reserved (0, 0, 0) allocated (0, 0, 0)
+01:35:00   event-run cluster: capacity=(8000, 12884901888, 429496729600) allocatable=(6900, 10059618716, 386547056640) allocated=(200, 50331648, 0) available=(6700, 10009287068, 386547056640) responder_reserved=(100, 33554432, 0) responder_allocated=(0, 0, 0)
+01:35:00 PASS event-run: event job attempt on m2 (starting): allocated (200, 50331648, 0)
+01:35:16   event-run-over m1: allocated (0, 0, 0) expected (0, 0, 0) available (1650, 2489738855, 96636764160) allocatable (1650, 2489738855, 96636764160) responder reserved (100, 33554432, 0) allocated (0, 0, 0)
+01:35:16   event-run-over m2: allocated (0, 0, 0) expected (0, 0, 0) available (1750, 2523293287, 96636764160) allocatable (1750, 2523293287, 96636764160) responder reserved (0, 0, 0) allocated (0, 0, 0)
+01:35:16   event-run-over m3: allocated (0, 0, 0) expected (0, 0, 0) available (1750, 2523293287, 96636764160) allocatable (1750, 2523293287, 96636764160) responder reserved (0, 0, 0) allocated (0, 0, 0)
+01:35:16   event-run-over m4: allocated (0, 0, 0) expected (0, 0, 0) available (1750, 2523293287, 96636764160) allocatable (1750, 2523293287, 96636764160) responder reserved (0, 0, 0) allocated (0, 0, 0)
+01:35:16   event-run-over cluster: capacity=(8000, 12884901888, 429496729600) allocatable=(6900, 10059618716, 386547056640) allocated=(0, 0, 0) available=(6900, 10059618716, 386547056640) responder_reserved=(100, 33554432, 0) responder_allocated=(0, 0, 0)
+01:35:16 PASS event-run-over: attempt over: nothing allocated
+01:35:17 handler answers {'creating': 2, 'deleting': 3}; errors 0 []
+01:35:17 PASS no-violations: 0 violations {}
+01:35:17 totals {'samples': 116, 'unstable': 0, 'single_reads': 2088, 'releasing_samples': 0, 'pods_released': 3, 'with_external': 107, 'with_shared': 107, 'with_unsized': 109, 'with_local': 111, 'with_ephemeral': 109, 'with_run_pod': 1, 'with_responder_pod': 0, 'negative': 0, 'surge': 0, 'settle_timeouts': 0, 'op_errors': 0}
+01:35:17 part fixtures done in 59 s, load 8.23 9.88 10.55: 10 held, 1 failed ['responder-run']

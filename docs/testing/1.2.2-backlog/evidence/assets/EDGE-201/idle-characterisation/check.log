@@ -1,0 +1,6 @@
+[     0.0s load 0.93 3.69 5.56] start: seed 201, control False, phases ['D', 'R', 'T', 'cal', 'live', 'setup']
+[     4.6s load 1.09 3.68 5.55] PASS setup m2 joins as controller (exit 0): rc 0 2.7 s
+[     6.2s load 1.09 3.68 5.55] PASS setup m3 joins as controller (exit 0): rc 0 1.5 s
+[    10.2s load 1.33 3.69 5.54] PASS setup 3 voters and 3 active machines: 
+[    13.2s load 1.33 3.69 5.54] cluster up: leader m1, version 1.2.2
+[   313.2s load 0.33 1.75 4.20] idle: applied index {'m1': 37, 'm2': 37, 'm3': 37} -> {'m1': 51, 'm2': 51, 'm3': 51} in 300 s; steps of m1 [(1797874666.44, 37, 42), (1797874726.44, 42, 44), (1797874786.45, 44, 46), (1797874846.45, 46, 48), (1797874906.46, 48, 51)]

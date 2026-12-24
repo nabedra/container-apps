@@ -1,0 +1,11 @@
+04:17:14 start {'uptime': '04:17:14 up 1 day,  5:00,  1 user,  load average: 12.22, 8.24, 5.25', 'prefix': 'nca-bl-sec039', 'mode': 'control', 'n': 200}
+04:17:20 receiver up {'url': 'https://172.31.252.30:9443'}
+04:17:20 leader {'leader_id': '0000000000000001', 'voters': ['0000000000000001', '0000000000000002', '0000000000000004']}
+04:17:21 setup {'step': 'setup', 'head_before_webhooks': 9, 'head_after': 9, 'webhooks': ['sec039-nots', 'sec039-reser']}
+04:17:38 events {'calls': 200, 'seconds': 15.9, 'uptime': '04:17:38 up 1 day,  5:01,  1 user,  load average: 11.27, 8.34, 5.36'}
+04:18:07 wait {'step': 'wait', 'delivered': {'sec039-nots': 200, 'sec039-reser': 200}, 'ok': True, 'uptime': '04:18:07 up 1 day,  5:01,  1 user,  load average: 10.44, 8.43, 5.49'}
+04:18:08 test {'webhook': 'sec039-nots', 'ok': True, 'message': 'receiver answered 200'}
+04:18:08 test {'webhook': 'sec039-reser', 'ok': True, 'message': 'receiver answered 200'}
+04:18:12 captured {'requests': 442, 'statuses': {200: 402, 500: 40}}
+04:18:12 waiting for the oldest-allowed replay age {'seconds': 297.3}
+04:23:09 replay age reached {'seconds_since_last_capture': 301.0, 'uptime': '04:23:09 up 1 day,  5:06,  1 user,  load average: 11.58, 10.41, 7.23'}

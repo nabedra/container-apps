@@ -1,0 +1,31 @@
+12:24:17 == seeds-start (load 1.87 2.75 6.63)
+12:26:25 seed 3: 13 ops, 51 starts, 111.9 s, 8/8 kinds, 0 settle timeouts
+12:27:44 seed 1: 17 ops, 50 starts, 190.3 s, 8/8 kinds, 0 settle timeouts
+12:29:28 seed 4: 12 ops, 55 starts, 294.9 s, 8/8 kinds, 2 settle timeouts
+12:29:42 seed 2: 24 ops, 63 starts, 309.0 s, 8/8 kinds, 1 settle timeouts
+12:34:00 seed 5: 31 ops, 84 starts, 567.1 s, 8/8 kinds, 3 settle timeouts
+12:34:00 == seeds-end (load 2.45 3.02 5.02)
+12:34:05 == live-start (load 2.34 2.98 5.00)
+12:36:12 live step 1 deploy: {'ok': True, 'answer': None} settled=False
+12:38:17 live step 2 scale: {'ok': True, 'answer': None} settled=False
+12:40:22 live step 3 update: {'ok': True, 'answer': None} settled=False
+12:42:26 live step 4 restart: {'ok': True, 'answer': None} settled=False
+12:42:36 live step 5 stop: {'ok': True, 'answer': None} settled=True
+12:44:40 live step 6 start: {'ok': True, 'answer': None} settled=False
+12:45:06 live step 7 scale: {'ok': True, 'answer': None} settled=True
+12:45:12 live step 8 remove: {'ok': True, 'answer': None} settled=True
+12:47:18 live step 9 deploy: {'ok': True, 'answer': None} settled=False
+12:49:41 live step 10 drain: {'machine': 'm4', 'mode': 'started', 'timeout_ms': 15243, 'ok': True, 'answer': 'running', 'end': 'failed'} settled=False
+12:49:42 live step 11 update: {'ok': True, 'answer': None} settled=None
+12:49:43 live step 12 scale: {'ok': True, 'answer': None} settled=None
+12:51:48 live step 13 deploy: {'ok': True, 'answer': None} settled=False
+12:51:49 live step 14 restart: {'ok': True, 'answer': None} settled=None
+12:54:03 live step 15 drain: {'machine': 'm1', 'mode': 'started', 'timeout_ms': 8257, 'ok': True, 'answer': 'running', 'end': 'failed'} settled=False
+12:54:04 live step 16 remove: {'ok': True, 'answer': None} settled=None
+12:54:05 live step 17 deploy: {'ok': True, 'answer': None} settled=None
+12:54:12 live step 18 stop: {'ok': True, 'answer': None} settled=True
+12:56:16 live step 19 start: {'ok': True, 'answer': None} settled=False
+13:03:22 live step 20 drain-complete: {'ok': False, 'machine': 'm1', 'answer': 'running'} settled=False
+13:03:25 == idle-start (load 7.77 8.21 8.24)
+13:04:25 == idle-end (load 12.16 9.27 8.59)
+13:04:25 == live-end (load 12.16 9.27 8.59)

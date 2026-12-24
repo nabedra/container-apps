@@ -61,7 +61,7 @@ pub(crate) const STOP_GATES_KEY: &str = "stop_gates";
 pub(crate) const STOP_GATE_AT_KEY: &str = "stop_gate_at";
 const APP_RUNTIMES_KEY: &str = "app_runtimes";
 
-pub(super) fn app_runtime(view: &View, app: &str) -> Option<ViewRuntime> {
+pub(crate) fn app_runtime(view: &View, app: &str) -> Option<ViewRuntime> {
     let value = view.extra.get(APP_RUNTIMES_KEY)?.get(app)?;
     serde_json::from_value(value.clone()).ok()
 }
@@ -212,6 +212,8 @@ struct Book {
     ports: HashMap<String, HashMap<String, (u64, Vec<u16>)>>,
     /// Every machine's overlay route, read at the last refresh.
     routes: Arc<HashMap<MachineId, PeerRoute>>,
+    /// (1.2.6) The secret behind the keys between the machines, read with them.
+    pairs: Option<Arc<crate::state::pairs::PairSecret>>,
     /// The machines that still run a withdrawn pod (a stopping allocation) of each app, at
     /// `at`. A withdrawn pod has no endpoint, but it is a peer of every machine that reaches
     /// its app until its allocation is gone: a proxy or a pod may send it a request until it
@@ -345,22 +347,25 @@ impl Voter {
                 known.get(&(a.to_string(), p.to_string())).copied()
             })?;
         let routes = state.overlay_routes()?;
+        let pairs = state.pair_secret()?.map(Arc::new);
 
         let mut guard = lock(&self.book);
         let b = &mut *guard;
         b.refreshed = Some(tokio::time::Instant::now());
         b.refresh_took = began.elapsed();
         b.routes = Arc::new(routes);
+        b.pairs = pairs;
         if b.ready && at == b.at {
             return Ok(());
         }
         if b.ready && at < b.at {
             // A state machine behind the book (restored from an older snapshot): start over.
             let ports = std::mem::take(&mut b.ports);
-            let routes = b.routes.clone();
+            let (routes, pairs) = (b.routes.clone(), b.pairs.clone());
             *b = Book::default();
             b.ports = ports;
             b.routes = routes;
+            b.pairs = pairs;
             b.refreshed = Some(tokio::time::Instant::now());
         }
         let mut ports: HashMap<String, HashMap<String, (u64, Vec<u16>)>> = HashMap::new();
@@ -574,6 +579,7 @@ fn answer(
     machine: MachineId,
     poll: Poll,
     extra: &BTreeMap<String, serde_json::Value>,
+    data_key: Option<&crate::auth::DataKey>,
     need: LogIndex,
 ) -> Result<(Option<ViewDelta>, LogIndex, bool)> {
     let voter = voter_of(state);
@@ -609,10 +615,18 @@ fn answer(
             peer_set.extend(hosts.iter().copied().filter(|m| *m != machine));
         }
     }
+    // An ingress machine reaches every withdrawn pod: the pod's route, and with it its app in
+    // `reach`, may be gone while the proxy waits for the pod's last answers.
+    if is_ingress(&sec.record) {
+        for (_, hosts) in b.draining.iter().filter(|(app, _)| !app.starts_with('_')) {
+            peer_set.extend(hosts.iter().copied().filter(|m| *m != machine));
+        }
+    }
     sec.peers = peer_set
         .iter()
         .filter_map(|m| b.routes.get(m).cloned())
         .collect();
+    let pairs = b.pairs.clone();
     let to = applied.max(at);
     let digest = reach
         .iter()
@@ -652,6 +666,10 @@ fn answer(
     }
     let advance = b.behind(poll.base) >= JOURNAL_MAX / 4;
     drop(b);
+    // Every controller has the data key. A view without the keys changes none that a machine uses.
+    if let (Some(pairs), Some(data_key)) = (pairs, data_key) {
+        pairs.fill(machine, &mut sec, data_key)?;
+    }
 
     // These sections and endpoints belong to this answer. Hash and sort them off the book lock.
     sec.sections_hash = sections_hash(&sec)?;
@@ -695,6 +713,7 @@ pub(crate) async fn build_delta_with<T: Send + 'static>(
     poll: Poll,
     timeout: std::time::Duration,
     extra: BTreeMap<String, serde_json::Value>,
+    data_key: Option<crate::auth::DataKey>,
     respond: impl Fn(ViewDelta) -> T + Copy + Send + 'static,
 ) -> Result<T> {
     let deadline = tokio::time::Instant::now() + timeout;
@@ -712,7 +731,7 @@ pub(crate) async fn build_delta_with<T: Send + 'static>(
         let at = next.map_or_else(tokio::time::Instant::now, |at| at.min(deadline));
         need = wake.wait(poll.cursor, poll.base, at).await;
     }
-    let extra = Arc::new(extra);
+    let extra = Arc::new((extra, data_key));
     loop {
         if need > 0 {
             // However fast the pods of a large cluster change, reading its endpoints takes a
@@ -734,7 +753,7 @@ pub(crate) async fn build_delta_with<T: Send + 'static>(
         let (out, sections, behind, took) =
             crate::api::http::blocking_read(&crate::api::http::PEER_VIEW_READS, move || {
                 let t = std::time::Instant::now();
-                let out = answer(&st, machine, poll, &ex, need);
+                let out = answer(&st, machine, poll, &ex.0, ex.1.as_ref(), need);
                 crate::probe::VIEW_BUILD.since(t);
                 out.map(|(delta, at, behind)| (delta.map(respond), at, behind, t.elapsed()))
             })
@@ -780,9 +799,10 @@ pub(crate) async fn build_delta_with<T: Send + 'static>(
     Ok(respond(empty_delta(poll.cursor, poll.cursor)))
 }
 
-/// The full view for `machine` (also used by tests).
+/// The full view for `machine`, without the keys between the machines: those take the data key
+/// (used by tests).
 pub fn build_view(state: &crate::state::StateReader, machine: MachineId) -> Result<View> {
-    match answer(state, machine, Poll::default(), &BTreeMap::new(), 0)?.0 {
+    match answer(state, machine, Poll::default(), &BTreeMap::new(), None, 0)?.0 {
         Some(ViewDelta {
             full: Some(view), ..
         }) => Ok(*view),
@@ -885,7 +905,7 @@ fn build_sections(
     state: &crate::state::StateReader,
     machine: MachineId,
 ) -> Result<(View, BTreeSet<String>, BTreeSet<MachineId>)> {
-    let source = state.view_core_source(machine)?;
+    let mut source = state.view_core_source(machine)?;
     let apps = view_specs::<_, App>(source.apps)?;
     let pods = view_specs::<_, Pod>(source.pods)?;
     let default_app = App::default();
@@ -972,6 +992,14 @@ fn build_sections(
         // The current pod row may already describe a later rollout. Even an empty
         // file set belongs to this allocation and must not inherit newer bindings.
         pod.files.clear();
+        // A withdrawn pod keeps the ports it was placed with: its policy lets the requests
+        // its routes sent it finish, also once the routes went with its app.
+        if let Some(ports) = source
+            .withdrawn_ports
+            .remove(&crate::state::rollout::detail_key(&rec))
+        {
+            pod.ports = ports;
+        }
         // (1.2.2) The pull credentials name secrets and keys: the worker gets only their
         // kind, recorded on the allocation at placement.
         pod.image_credentials = None;
@@ -1080,14 +1108,19 @@ fn build_sections(
     }
 
     // Ingress machines proxying to this machine's pods need a route back: if a route
-    // targets one of this machine's apps, every ingress machine is a peer.
+    // targets one of this machine's apps, every ingress machine is a peer. So it is while a
+    // withdrawn pod with a port runs here: its route may be gone (its app was removed), and
+    // an ingress still waits for the requests it sent the pod.
     let mut peer_machines: BTreeSet<MachineId> = BTreeSet::new();
     let routed_here = route_rows
         .iter()
         .any(|row| row.app.as_ref().is_some_and(|app| own.contains(app)))
         || route_specs
             .iter()
-            .any(|(_, route)| route.app.as_ref().is_some_and(|app| own.contains(app)));
+            .any(|(_, route)| route.app.as_ref().is_some_and(|app| own.contains(app)))
+        || allocations
+            .iter()
+            .any(|a| a.record.state != AllocationState::Active && !a.pod.ports.is_empty());
     if routed_here {
         let mut page = PageRequest {
             limit: Some(1000),
@@ -1166,6 +1199,9 @@ fn build_sections(
     // (1.1.0, P10) How the usage of each pod here is attributed (kind, resource, labels now).
     crate::machine::usage::view_section(state, &allocations, &mut extra)?;
     crate::state::update::view_section(state, machine, &mut extra)?;
+    if ingress {
+        crate::state::ingress::view_section(state, machine, &mut extra)?;
+    }
     if ingress && !route_rows.is_empty() {
         let versions: BTreeMap<_, _> = route_rows
             .iter()
@@ -1174,6 +1210,12 @@ fn build_sections(
         extra.insert(
             super::status::ROUTE_VERSIONS_KEY.into(),
             serde_json::json!(versions),
+        );
+    }
+    if ingress && let Some(automatic) = state.read(crate::state::automatic::view)? {
+        extra.insert(
+            crate::state::automatic::VIEW_KEY.into(),
+            serde_json::to_value(automatic)?,
         );
     }
     let certificates = if ingress {
@@ -1518,6 +1560,8 @@ pub struct ViewCache {
     /// (1.2.2) When a voter last answered this machine's view poll in this run, on the
     /// monotonic clock: image collection acts only on a recently answered view.
     answered_mono: Arc<Mutex<Option<std::time::Instant>>>,
+    /// The voter that gave that answer: it lived a moment ago, so a start asks it first.
+    answered_by: Arc<Mutex<Option<std::net::SocketAddr>>>,
     /// The last leader this machine knew of (FT-036): local status answers with it while
     /// no leader is known now. Kept in `local.db` (identity key [`LAST_LEADER_KEY`]).
     last_leader: Arc<Mutex<Option<KnownLeader>>>,
@@ -1528,6 +1572,9 @@ pub struct ViewCache {
 
 /// (1.2.2) How often a view that could not be stored is tried again.
 const STORE_RETRY: Duration = Duration::from_secs(5);
+
+/// How often a waiting view poll looks whether its voter still counts as one that lives.
+const VOTER_CHECK: Duration = Duration::from_secs(1);
 
 /// `local.db` identity key holding the last known leader (JSON [`KnownLeader`]).
 pub const LAST_LEADER_KEY: &str = "last_leader";
@@ -1648,13 +1695,20 @@ impl ViewCache {
             confirmed: Arc::new(AtomicBool::new(false)),
             answered_at: Arc::new(AtomicI64::new(0)),
             answered_mono: Arc::new(Mutex::new(None)),
+            answered_by: Arc::new(Mutex::new(None)),
             last_leader: Arc::new(Mutex::new(None)),
             unstored: Arc::new(Mutex::new(None)),
         }
     }
 
-    /// Records that a voter answered a view poll now.
-    fn answered(&self) {
+    /// The voter that last answered a view poll in this run.
+    pub(crate) fn answered_by(&self) -> Option<std::net::SocketAddr> {
+        *lock(&self.answered_by)
+    }
+
+    /// Records that `voter` answered a view poll now.
+    fn answered(&self, voter: std::net::SocketAddr) {
+        *lock(&self.answered_by) = Some(voter);
         self.answered_at.store(now_ms(), Ordering::SeqCst);
         if let Ok(mut at) = self.answered_mono.lock() {
             *at = Some(std::time::Instant::now());
@@ -1724,6 +1778,15 @@ impl ViewCache {
     /// True once a voter answered since this boot (stateful starts wait for it).
     pub fn confirmed(&self) -> bool {
         self.confirmed.load(Ordering::SeqCst)
+    }
+
+    /// The current view, and whether it is a voter's answer of this run: the cached view of
+    /// `local.db` never counts as confirmed. The flag is read first, because it is set only
+    /// after the voter's view was published; read after the view, it could speak for a newer
+    /// view than the one returned.
+    pub fn current_confirmed(&self) -> Option<(Arc<View>, bool)> {
+        let confirmed = self.confirmed();
+        self.current().map(|view| (view, confirmed))
     }
 
     /// (1.2.2) True while the copy of the view in `local.db` is behind the view published.
@@ -1916,16 +1979,25 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
         let call = client.request_view(&path);
         let limit = ctx.cfg.view_poll_timeout + Duration::from_secs(15);
         let mut call = std::pin::pin!(tokio::time::timeout(limit, call));
+        let after = |period| tokio::time::interval_at(tokio::time::Instant::now() + period, period);
+        let mut store = after(STORE_RETRY);
+        let mut listed = after(VOTER_CHECK);
         let result = loop {
             tokio::select! {
                 r = &mut call => break r
                     .unwrap_or_else(|_| Err(Error::unavailable("view poll timed out"))),
                 // The copy in `local.db` is behind (a full disk): it becomes the current view
                 // soon after space is back, without waiting for a change.
-                _ = tokio::time::sleep(STORE_RETRY), if ctx.view.unstored() => {
+                _ = store.tick(), if ctx.view.unstored() => {
                     let cache = ctx.view.clone();
                     let local = ctx.local.clone();
                     let _ = crate::probe::blocking(move || cache.store_again(&local)).await;
+                }
+                // The voter is gone by now, or no voter any more: another one is asked at once.
+                _ = listed.tick() => {
+                    if !super::voters(&ctx).contains(&addr) {
+                        break Err(Error::unavailable("the polled voter is gone"));
+                    }
                 }
                 _ = shutdown.changed() => return,
             }
@@ -1933,7 +2005,7 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
         match result {
             Ok(delta) => {
                 failures = 0;
-                ctx.view.answered();
+                ctx.view.answered(addr);
                 if delta.to < cursor {
                     // A lagging voter: its answer is older than what we hold.
                     next += 1;

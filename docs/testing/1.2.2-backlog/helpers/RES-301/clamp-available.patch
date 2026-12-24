@@ -1,0 +1,11 @@
+--- a/daemon/src/state/machines.rs
++++ b/daemon/src/state/machines.rs
+@@ -658,7 +658,7 @@
+ impl MachineResources {
+     /// Allocatable minus allocated, per dimension: (millicores, bytes, bytes).
+     pub fn available(&self) -> (i128, i128, i128) {
+-        let d = |a: u64, b: u64| i128::from(a) - i128::from(b);
++        let d = |a: u64, b: u64| (i128::from(a) - i128::from(b)).max(0);
+         (
+             d(self.allocatable.cpu_milli, self.allocated.cpu_milli),
+             d(self.allocatable.memory_bytes, self.allocated.memory_bytes),

@@ -1,0 +1,12 @@
+10:21:39 part live; commit 305832a9423fe6dfdbf5f5b2e49f2d375201e4e3; load 7.89 11.45 11.14
+10:22:59 live pods {'live-a': 2, 'live-b': 1} via m1: returned in 35.789 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.773, 0.75, 0.205]; ok 7/7 failed []; load 8.71 11.52 11.17
+10:23:48 live: m2 removed and joined again in 46.9 s (8 retries); load 13.89 12.22 11.45
+10:23:48 PASS precondition: machine 2 holds at least 3 ready pods of 2 apps, every machine active: 1 of 1 drains (expected 1); failed []
+10:23:48 PASS sigterm: each pod on m2 exited 0 within 2 s of SIGTERM, no other signal: 1 of 1 drains (expected 1); failed []
+10:23:48 PASS returns_90s: machines.drain returns, without error, within 90 s: 1 of 1 drains (expected 1); failed []
+10:23:48 PASS zero_pods: at the return machine 2 holds 0 pods (docker ps, docker ps -a, the machine's pod list): 1 of 1 drains (expected 1); failed []
+10:23:48 PASS full_elsewhere: at the return each app has its full pod count ready on m1 and m3: 1 of 1 drains (expected 1); failed []
+10:23:48 PASS draining: machine 2 reads draining, at the return and at the end: 1 of 1 drains (expected 1); failed []
+10:23:48 PASS nothing_lands: no pod lands on machine 2 after the drain commits: 1 of 1 drains (expected 1); failed []
+10:23:48 info {"drains": 1, "call_s": {"min": 35.789, "median": 35.789, "max": 35.789}, "pods_on_m2_before": 3, "exit_after_sigterm_s": {"n": 3, "min": 0.205, "max": 0.773}, "via": {"m1": 1, "m2": 0, "m3": 0}, "voters_unchanged": 1, "m2_still_listed": 1, "m2_host_not_stopped": 1, "ready_never_below_desired_by_events": 1, "drain_states_at_end": ["completed"], "other_containers_on_m2_at_return": [], "leader_retries_503": [], "stopped_by_error": null}
+10:23:48 7 of 7 checks pass; failed []; 503 no-leader retries 0; load 13.89 12.22 11.45

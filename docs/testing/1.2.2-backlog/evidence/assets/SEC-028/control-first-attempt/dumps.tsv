@@ -1,0 +1,13 @@
+seed	block	dump_before	dump_after	compare
+0	0:X2	d8c9d5cb0cce5bb1	d8c9d5cb0cce5bb1	same
+0	1:X3	d8c9d5cb0cce5bb1	d8c9d5cb0cce5bb1	same
+0	2:K2	d8c9d5cb0cce5bb1	d8c9d5cb0cce5bb1	same
+0	3:K7	d8c9d5cb0cce5bb1	3a47ba551e7f0a9a	DIFF:revision,apps(+ -sec028-r ~),machines(+ - ~00000000)
+0	4:K4	3a47ba551e7f0a9a	b384db8ca55a5c67	DIFF:revision,events
+0	5:K6	18869d8227d56896	d8897b14e9ce3cd1	DIFF:secrets(+ -sec028-s ~)
+0	6:K5	d8897b14e9ce3cd1	d8897b14e9ce3cd1	same
+0	7:K3	d8897b14e9ce3cd1	6e1b48250c1ba1a7	DIFF:machines(+ - ~00000000,00000000)
+0	8:K1	6e1b48250c1ba1a7	6e1b48250c1ba1a7	same
+0	9:X4	6e1b48250c1ba1a7	6e1b48250c1ba1a7	same
+0	10:X1	6e1b48250c1ba1a7	b783baeca29765ef	DIFF:revision,apps(+sec028-r - ~),machines(+ -00000000 ~00000000),events
+0	supplementary	b783baeca29765ef	637ec2fa13f06c42	DIFF:events

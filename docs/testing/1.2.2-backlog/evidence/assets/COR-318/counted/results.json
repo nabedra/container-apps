@@ -1,0 +1,568 @@
+[
+ {
+  "kind": "R",
+  "id": "S0",
+  "text": "3 controllers and 1 worker, all active",
+  "ok": true,
+  "detail": {}
+ },
+ {
+  "kind": "R",
+  "id": "S1",
+  "text": "web has 2 ready pods and the route answers from a web pod through both ingress machines",
+  "ok": true,
+  "detail": {
+   "addresses": [
+    "100.64.0.2",
+    "100.64.1.2"
+   ],
+   "warm": {
+    "m1": "web 0 main-0",
+    "m2": "web 0 main-0"
+   }
+  }
+ },
+ {
+  "kind": "R",
+  "id": "E1",
+  "text": "5 capacity.needed events and one run of h318 for each",
+  "ok": true,
+  "detail": {
+   "events": [
+    18,
+    21,
+    24,
+    27,
+    30
+   ],
+   "runs": [
+    "hr-572e97a251ba554d",
+    "hr-ea8cc7dff9d2ad4b",
+    "hr-a761c860c7710b23",
+    "hr-7e910f1e79b6c317",
+    "hr-4a958cfdfc3e0ef6"
+   ]
+  }
+ },
+ {
+  "kind": "R",
+  "id": "D1",
+  "text": "during every run apps.pods(web) is the 2 app pods and machines.pods lists exactly 1 pod of the handler's run",
+  "ok": true,
+  "detail": {
+   "polls_per_window": [
+    37,
+    38,
+    40,
+    40,
+    40
+   ],
+   "bad": 0,
+   "first_bad": [],
+   "sample": {
+    "t0": 1797889703.6659281,
+    "t1": 1797889703.6780753,
+    "desired": 2,
+    "ready": 2,
+    "generation": 1,
+    "state": "ready",
+    "app_pods": [
+     [
+      "web:0:50",
+      "web",
+      null,
+      "ready",
+      [
+       "100.64.0.2"
+      ]
+     ],
+     [
+      "web:1:50",
+      "web",
+      null,
+      "ready",
+      [
+       "100.64.1.2"
+      ]
+     ]
+    ],
+    "job_pods": [
+     [
+      "_crons:h318.hr-572e97a251ba554d:1",
+      null,
+      "h318",
+      "hr-572e97a251ba554d",
+      "running",
+      [
+       "100.64.0.3"
+      ],
+      "0000000000000001"
+     ]
+    ]
+   }
+  }
+ },
+ {
+  "kind": "L",
+  "id": "D1",
+  "text": "apps.pods(web) lists 2 pods of kind app and 1 of kind handler",
+  "ok": false,
+  "detail": {
+   "apps_pods_sizes": [
+    2
+   ],
+   "pod_has_kind": false
+  }
+ },
+ {
+  "kind": "R",
+  "id": "D2",
+  "text": "AppStatus desired_pods 2 and ready_pods 2 in every poll from before the first event to after the last run",
+  "ok": true,
+  "detail": {
+   "polls": 528,
+   "wrong": 0,
+   "first_wrong": [],
+   "errors": [],
+   "largest_gap_s": 0.243
+  }
+ },
+ {
+  "kind": "R",
+  "id": "D3",
+  "text": "at 20 instants during runs both web pods resolve web.internal to exactly the 2 app pod addresses",
+  "ok": true,
+  "detail": {
+   "instants": 20,
+   "pods_sampling": [
+    "web:0:50",
+    "web:1:50"
+   ],
+   "answers": [
+    "100.64.0.2",
+    "100.64.1.2"
+   ],
+   "bad": 0,
+   "first_bad": [],
+   "all_samples_inside_windows": 195,
+   "bad_inside": 0,
+   "run_pod_addresses": [
+    "100.64.0.3",
+    "100.64.0.4",
+    "100.64.0.5",
+    "100.64.0.6",
+    "100.64.0.7"
+   ],
+   "listed_run_addresses": [
+    "100.64.0.3",
+    "100.64.0.4",
+    "100.64.0.5",
+    "100.64.0.6",
+    "100.64.0.7"
+   ]
+  }
+ },
+ {
+  "kind": "R",
+  "id": "D4",
+  "text": "200 requests through the route during runs are all answered 200 by the 2 web pods",
+  "ok": true,
+  "detail": {
+   "requests": 200,
+   "outside_window": 0,
+   "wrong": 0,
+   "first_wrong": [],
+   "answered_by": {
+    "web 0 main-0": 100,
+    "web 1 main-1": 100
+   },
+   "via": {
+    "m1": 100,
+    "m2": 100
+   }
+  }
+ },
+ {
+  "kind": "R",
+  "id": "D5",
+  "text": "each run's listener accepted its own self-test connection and no other",
+  "ok": true,
+  "detail": {
+   "counts": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ]
+   ],
+   "connection_lines": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "self_peer": [
+    "100.64.0.3",
+    "100.64.0.4",
+    "100.64.0.5",
+    "100.64.0.6",
+    "100.64.0.7"
+   ]
+  }
+ },
+ {
+  "kind": "R",
+  "id": "A1",
+  "text": "jobs.runs.list lists 5 runs, one per event, each succeeded on attempt 1 with a pod_id",
+  "ok": true,
+  "detail": {
+   "count": 5,
+   "count_without_limit": 5
+  }
+ },
+ {
+  "kind": "R",
+  "id": "A2",
+  "text": "the logs of each run hold its event id, every record with the attempt's pod_id",
+  "ok": true,
+  "detail": {
+   "checks": [
+    {
+     "run": "hr-4a958cfdfc3e0ef6",
+     "lines": 4,
+     "event_lines": [
+      "C318-EVENT 30 capacity.needed"
+     ],
+     "pod_ids": [
+      "_crons:h318.hr-4a958cfdfc3e0ef6:1"
+     ],
+     "ok": true
+    },
+    {
+     "run": "hr-7e910f1e79b6c317",
+     "lines": 4,
+     "event_lines": [
+      "C318-EVENT 27 capacity.needed"
+     ],
+     "pod_ids": [
+      "_crons:h318.hr-7e910f1e79b6c317:1"
+     ],
+     "ok": true
+    },
+    {
+     "run": "hr-a761c860c7710b23",
+     "lines": 4,
+     "event_lines": [
+      "C318-EVENT 24 capacity.needed"
+     ],
+     "pod_ids": [
+      "_crons:h318.hr-a761c860c7710b23:1"
+     ],
+     "ok": true
+    },
+    {
+     "run": "hr-ea8cc7dff9d2ad4b",
+     "lines": 4,
+     "event_lines": [
+      "C318-EVENT 21 capacity.needed"
+     ],
+     "pod_ids": [
+      "_crons:h318.hr-ea8cc7dff9d2ad4b:1"
+     ],
+     "ok": true
+    },
+    {
+     "run": "hr-572e97a251ba554d",
+     "lines": 4,
+     "event_lines": [
+      "C318-EVENT 18 capacity.needed"
+     ],
+     "pod_ids": [
+      "_crons:h318.hr-572e97a251ba554d:1"
+     ],
+     "ok": true
+    }
+   ]
+  }
+ },
+ {
+  "kind": "L",
+  "id": "A2",
+  "text": "apps.logs(web, pod_id=<the run's pod>) shows the run's output",
+  "ok": false,
+  "detail": {
+   "pod_id": "_crons:h318.hr-4a958cfdfc3e0ef6:1",
+   "got": {
+    "error": "NotFoundError",
+    "status": 404,
+    "code": "not_found",
+    "message": "not_found: pod \"_crons:h318.hr-4a958cfdfc3e0ef6:1\" is not a pod of app \"web\" (request req_b26dd239c24049ada154e3eb48163b05)"
+   }
+  }
+ },
+ {
+  "kind": "R",
+  "id": "C1",
+  "text": "the handler's timeout changes 3m to 4m: web's pod ids, generation and containers are unchanged, every Change has requires_rollout false, and the job changed",
+  "ok": true,
+  "detail": {
+   "same_pod_ids": true,
+   "same_generation": true,
+   "same_containers": true,
+   "rollout_false": true,
+   "job_changed": true,
+   "pods_before": [
+    [
+     "web:0:50",
+     1
+    ],
+    [
+     "web:1:50",
+     1
+    ]
+   ],
+   "pods_after": [
+    [
+     "web:0:50",
+     1
+    ],
+    [
+     "web:1:50",
+     1
+    ]
+   ],
+   "generation": [
+    1,
+    1
+   ],
+   "changes": [
+    [
+     "job",
+     "h318",
+     "update",
+     false
+    ]
+   ],
+   "app_events": []
+  }
+ },
+ {
+  "kind": "R",
+  "id": "C2",
+  "text": "the handler's image changes: web's pod ids, generation and containers are unchanged, every Change has requires_rollout false, and the job changed",
+  "ok": true,
+  "detail": {
+   "same_pod_ids": true,
+   "same_generation": true,
+   "same_containers": true,
+   "rollout_false": true,
+   "job_changed": true,
+   "pods_before": [
+    [
+     "web:0:50",
+     1
+    ],
+    [
+     "web:1:50",
+     1
+    ]
+   ],
+   "pods_after": [
+    [
+     "web:0:50",
+     1
+    ],
+    [
+     "web:1:50",
+     1
+    ]
+   ],
+   "generation": [
+    1,
+    1
+   ],
+   "changes": [
+    [
+     "job",
+     "h318",
+     "update",
+     false
+    ]
+   ],
+   "app_events": []
+  }
+ },
+ {
+  "kind": "R",
+  "id": "C3",
+  "text": "a second handler is added: web's pod ids, generation and containers are unchanged, every Change has requires_rollout false, and the job changed",
+  "ok": true,
+  "detail": {
+   "same_pod_ids": true,
+   "same_generation": true,
+   "same_containers": true,
+   "rollout_false": true,
+   "job_changed": true,
+   "pods_before": [
+    [
+     "web:0:50",
+     1
+    ],
+    [
+     "web:1:50",
+     1
+    ]
+   ],
+   "pods_after": [
+    [
+     "web:0:50",
+     1
+    ],
+    [
+     "web:1:50",
+     1
+    ]
+   ],
+   "generation": [
+    1,
+    1
+   ],
+   "changes": [
+    [
+     "job",
+     "h318b",
+     "create",
+     false
+    ]
+   ],
+   "app_events": []
+  }
+ },
+ {
+  "kind": "R",
+  "id": "C4",
+  "text": "the second handler is removed: web's pod ids, generation and containers are unchanged, every Change has requires_rollout false, and the job changed",
+  "ok": true,
+  "detail": {
+   "same_pod_ids": true,
+   "same_generation": true,
+   "same_containers": true,
+   "rollout_false": true,
+   "job_changed": true,
+   "pods_before": [
+    [
+     "web:0:50",
+     1
+    ],
+    [
+     "web:1:50",
+     1
+    ]
+   ],
+   "pods_after": [
+    [
+     "web:0:50",
+     1
+    ],
+    [
+     "web:1:50",
+     1
+    ]
+   ],
+   "generation": [
+    1,
+    1
+   ],
+   "changes": [],
+   "app_events": []
+  }
+ },
+ {
+  "kind": "R",
+  "id": "W1",
+  "text": "from the first event to the end of C4 no web container is created, started, stopped or removed",
+  "ok": true,
+  "detail": {
+   "web_container_events": [],
+   "web_container_event_count": 0,
+   "all_docker_events": 30,
+   "containers": [
+    [
+     "m1",
+     "69f0d7f6449a",
+     "web/main/0",
+     "running"
+    ],
+    [
+     "m2",
+     "357e8f556d6a",
+     "web/main/1",
+     "running"
+    ]
+   ]
+  }
+ },
+ {
+  "kind": "R",
+  "id": "H1",
+  "text": "a handler deployed with no app of its id makes no app, run, pod or container",
+  "ok": true,
+  "detail": {
+   "changes": [
+    [
+     "job",
+     "only318",
+     "create"
+    ]
+   ],
+   "apps": [
+    "web"
+   ],
+   "status": {
+    "error": "NotFoundError",
+    "status": 404,
+    "code": "not_found",
+    "message": "not_found: app \"only318\" not found (request req_40bc78063e784d26a528739dc9262631)"
+   },
+   "pods": {
+    "error": "NotFoundError",
+    "status": 404,
+    "code": "not_found",
+    "message": "not_found: app \"only318\" not found (request req_97946d692f414168a6462bf01beaed50)"
+   },
+   "runs": 0,
+   "machine_pods": [],
+   "containers": []
+  }
+ },
+ {
+  "kind": "L",
+  "id": "H1",
+  "text": "a handler-only app reports desired_pods 0",
+  "ok": false,
+  "detail": {
+   "status": {
+    "error": "NotFoundError",
+    "status": 404,
+    "code": "not_found",
+    "message": "not_found: app \"only318\" not found (request req_40bc78063e784d26a528739dc9262631)"
+   }
+  }
+ }
+]
