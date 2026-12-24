@@ -9,7 +9,7 @@ set -uo pipefail
 server=$1 name=$2 old=${3:-}
 [[ $name =~ ^[a-z0-9-]+\.testing\.nabedra\.com$ ]] || { echo "not a test name: $name"; exit 1; }
 out=${RECORD_OUT:-.}
-say() { printf 'RESULT %s epoch=%s %s\n' "$(date -u +%FT%TZ)" "$(date +%s.%N)" "$*" | tee -a "$out/client.txt"; }
+say() { printf 'RESULT %s epoch=%s %s\n' "$(date -u +%FT%TZ)" "${EPOCHREALTIME/,/.}" "$*" | tee -a "$out/client.txt"; }
 
 servers=$(dig +short NS nabedra.com)
 say "waiting for $name at the zone's servers (30 min at most)"
@@ -24,9 +24,10 @@ say "the zone gives an address"
 curl_roots=() tls_roots=(-CApath /etc/ssl/certs)
 case $server in
   production) ;;
-  staging)
-    for r in x1 x2; do
-      curl -fsS "https://letsencrypt.org/certs/staging/letsencrypt-stg-root-$r.pem" >>"$RUNNER_TEMP/staging.pem" || say "no staging root $r"
+  staging) # nobody's system trusts these; the old hierarchy and the new one
+    for r in letsencrypt-stg-root-x1 letsencrypt-stg-root-x2 gen-y/root-ye gen-y/root-yr; do
+      curl -fsS "https://letsencrypt.org/certs/staging/$r.pem" >>"$RUNNER_TEMP/staging.pem" || say "no staging root $r"
+      echo >>"$RUNNER_TEMP/staging.pem"
     done
     curl_roots=(--cacert "$RUNNER_TEMP/staging.pem") tls_roots=(-CAfile "$RUNNER_TEMP/staging.pem" -no-CApath) ;;
   none) curl_roots=(-k) ;;
@@ -35,13 +36,13 @@ esac
 
 limit=600
 [ "$server" = none ] && limit=90
-began=$(date +%s) tries=0 last=''
+began=$(date +%s) tries=0 last='' told=''
 while (($(date +%s) - began < limit)); do
   tries=$((tries + 1))
   code=$(curl -s -m 4 -o /dev/null -w '%{http_code}' "${curl_roots[@]}" "https://$name/")
   exit_code=$?
   if [ "$code" = 200 ]; then
-    at200=$(date +%s.%N)
+    at200=${EPOCHREALTIME/,/.}
     cert=$(echo | timeout 8 openssl s_client "${tls_roots[@]}" -verify_hostname "$name" -connect "$name:443" -servername "$name" 2>"$out/s_client.err")
     verify=$(sed -n 's/^ *Verify return code: \([0-9]*\).*/\1/p' <<<"$cert" | tail -n 1)
     said=$(openssl x509 -noout -serial -issuer -startdate -enddate <<<"$cert" 2>/dev/null | tr '\n' ' ')
@@ -50,6 +51,10 @@ while (($(date +%s) - began < limit)); do
       say "200 tries=$tries at=$at200 verify=$verify roots=$server $said"
       [ "$server" = none ] || [ "$verify" = 0 ]
       exit $?
+    fi
+    if [ -n "$old" ] && [ -z "$told" ] && [[ $said == "serial=$old "* ]]; then
+      told=yes
+      say "200 with the certificate of before, tries=$tries verify=$verify"
     fi
   fi
   [ "$code/$exit_code" = "$last" ] || say "try $tries: http=$code curl=$exit_code"
