@@ -46,7 +46,7 @@ bash "$F/releases.sh" sign "$UPD/B" 1.2.6 "$UPD/release-B" --updates-from 1.2.5
 bash "$F/cluster.sh" up --manual --ingress "m2 m4" || exit 1
 ref=$(cat "$W/registry-push-ref"); ref=${ref%/live/*}/live/caddy:2.11.3
 docker tag caddy:2.11.3 "$ref" && docker push -q "$ref"; docker rmi "$ref"
-sdk "print(c.deploy(web).wait_ready(timeout='120s').state); print(c.deploy(idle).state)"
+sdk "print(c.deploy(web).wait_ready(timeout='120s').state); c.deploy(idle)"
 until_ 30 "all serve with Caddy" eval 'answers 1 && answers 2 && answers 4'
 
 say "(8) another program has port 443 of m4; (10) m2 can't write its file"
@@ -66,35 +66,31 @@ say "(4) the daemon of m4 starts again, then the port is free"
 mx m4 'systemctl restart nca'; sleep 12; note 4; mx m4 'pkill openssl'; say "free"
 until_ 60 "port 443 is open" mx m4 'ss -Hltnp "( sport = :443 )" | grep -q nca'; sleep 3; note 4
 
-say "(3) the ingress of m1 crashes again and again"
-probe 1 60 "$RECORD_OUT/crash-1.txt" & sleep 2
-for n in $(seq 25); do phase m1 caddy && break; mx m1 'systemctl kill -s KILL "nca-ingress@*"'; sleep 1.5; done; say "after $n crashes"
-until_ 60 "m1 has Caddy back" phase m1 caddy; state 1; wait; outage "$RECORD_OUT/crash-1.txt"
-
-say "(2, 3) the ingress of m2 hangs"
-probe 2 90 "$RECORD_OUT/hang-2.txt" & sleep 2
-mx m2 'pkill -STOP -f "[n]ca ingress --number"'; say "stopped"; sleep 1.5
-until_ 85 "m2 answers" answers 2; until_ 60 "m2 has Caddy back" phase m2 caddy; state 2; wait; outage "$RECORD_OUT/hang-2.txt"
-mx m2 'journalctl -u nca -o short-precise --no-pager | grep "proxy::" | tail -8 | cut -c1-240'
-for m in m1 m2; do mx $m 'systemctl restart nca'; done
-until_ 40 "m1 is ours again" phase m1 ours; until_ 40 "m2 is ours again" phase m2 ours; sleep 2; answers 1 && answers 2 && echo "both answer"
-
-say "(12) Caddy goes: m1 while an app names its image, m2 while its resolver has another tag"
+say "(12) Caddy goes from m1: an app names its image, and its resolver's has another tag"
 soon='sed -i "0,/{/s//{\"ingress_caddy_stay\":{\"secs\":1,\"nanos\":0},/" /etc/nca/config.json; systemctl restart nca'
 gone() { mx $1 'grep -q "\"caddy\":\"gone\"" /var/lib/nca/ingress.json'; }
-mx m1 "$soon"; until_ 60 "m1 has no Caddy" gone m1; mx m1 'docker images --format "{{.Repository}}:{{.Tag}}"; ls -d /var/lib/nca/caddy'
-sdk "print(c.app('idle').delete())"
-mx m2 "docker tag coredns/coredns:1.13.1 mine:1; $soon"; until_ 60 "m2 has no Caddy" gone m2; mx m2 'docker images --format "{{.Repository}}:{{.Tag}}"'
+mx m1 "docker tag coredns/coredns:1.13.1 mine:1; $soon"; until_ 60 "m1 has no Caddy" gone m1; mx m1 'docker images --format "{{.Repository}}:{{.Tag}}"; ls -d /var/lib/nca/caddy; docker ps -a --format "{{.Names}}"'; answers 1 && echo "m1 answers"
+
+say "(3) the ingress of m4 crashes again and again"
+probe 4 60 "$RECORD_OUT/crash-4.txt" & sleep 2
+for n in $(seq 25); do phase m4 caddy && break; mx m4 'systemctl kill -s KILL "nca-ingress@*"'; sleep 1.5; done; say "after $n crashes"
+until_ 60 "m4 has Caddy back" phase m4 caddy; wait; state 4; outage "$RECORD_OUT/crash-4.txt"
+
+hang() { probe 2 $2 "$RECORD_OUT/hang-$1.txt" & sleep 2; mx m2 'pkill -STOP -f "[n]ca ingress --number"'; say "stopped"; }
+say "(3) the ingress of m2 hangs once"; hang 1 30; wait; state 2; outage "$RECORD_OUT/hang-1.txt"
+say "and once more"; hang 2 40; until_ 60 "m2 has Caddy back" phase m2 caddy; wait; state 2; outage "$RECORD_OUT/hang-2.txt"
+mx m2 'journalctl -u nca -o short-precise --no-pager | grep "proxy::" | tail -8 | cut -c1-240'
+mx m2 'systemctl restart nca'; sleep 25; echo "after a restart of its daemon:"; note 2; phase m2 caddy && answers 2 && echo "m2 answers with Caddy"
 
 say "(5) m5 gets the role; then its machine starts without a daemon"
 cli m1 machine label 0000000000000005 ingress=true >/dev/null; until_ 60 "m5 answers" answers 5
 mx m5 'systemctl is-enabled nca-ingress.service nca-ingress-80.socket nca-ingress-443.socket; ls -la /usr/local/libexec/nca /var/lib/private/nca-ingress; systemctl show "nca-ingress@*" -p MemoryMax -p WatchdogUSec -p IPAddressDeny; systemctl disable nca 2>&1'
 docker restart -t 30 "$FIX_PREFIX-m5" >/dev/null; say "it is up"
-until_ 60 "m5 says something" curl -sS -m 1 -o /dev/null -H 'Host: web.test' http://$P.15/
+until_ 60 "m5 says something" curl -sS -m 1 -o /dev/null -H 'Host: none.test' http://$P.15/
 curl -sS -m 5 -w ' %{http_code}\n' -H 'Host: none.test' http://$P.15/; mx m5 'systemctl is-active nca; systemctl enable --now nca 2>&1'
 until_ 60 "m5 answers" answers 5
 say "(3) a hang when there is no Caddy"
-mx m5 'pkill -STOP -f "[n]ca ingress --number"'; say "stopped"; sleep 1.5; until_ 120 "m5 answers" answers 5; mx m5 'journalctl -o short-precise --no-pager | grep -i "watchdog" | tail -4'
+mx m5 'pkill -STOP -f "[n]ca ingress --number"'; say "stopped"; sleep 1.5; until_ 120 "m5 answers" answers 5; mx m5 'journalctl -o short-precise --no-pager | grep -iE "watchdog|does not answer" | tail -4'
 say "(11) m5 loses the role"
 cli m1 machine label 0000000000000005 ingress- >/dev/null; sleep 12; state 5; mx m5 'ls -la /var/lib/private/ /var/lib/nca-ingress 2>&1; ss -Hltnp "( sport = :80 or sport = :443 )"'
 
