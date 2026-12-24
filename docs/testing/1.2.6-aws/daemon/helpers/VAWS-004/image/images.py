@@ -13,12 +13,14 @@ manifest and config are written here, byte for byte.
 Change nca-aws, the base or this file, and the digests change: run `patches` again and commit.
 """
 import hashlib
+import http.client
 import io
 import json
 import os
 import pathlib
 import sys
 import tarfile
+import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -40,27 +42,73 @@ def dumps(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
 
 
-_token = None
+class SecureRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if urllib.parse.urlsplit(newurl).scheme != "https":
+            raise urllib.error.URLError("non-HTTPS registry redirect")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_download = urllib.request.build_opener(SecureRedirect()).open
+_tokens = {}
+SOURCES = (
+    ("Docker Hub", "https://registry-1.docker.io/v2", BASE,
+     f"https://auth.docker.io/token?service=registry.docker.io&scope=repository:{BASE}:pull"),
+    ("public ECR", "https://public.ecr.aws/v2", f"docker/{BASE}",
+     "https://public.ecr.aws/token/?service=public.ecr.aws&scope=aws"),
+)
+
+
+def registry_request(root, repository, token_url, kind, digest):
+    if token_url not in _tokens:
+        with _download(token_url, timeout=60) as r:
+            _tokens[token_url] = json.load(r)["token"]
+    request = urllib.request.Request(f"{root}/{repository}/{kind}/{digest}")
+    request.add_unredirected_header("Authorization", "Bearer " + _tokens[token_url])
+    return request
+
+
+def verify_part(data, kind, digest, source):
+    actual = sha(data)
+    if actual != digest:
+        raise SystemExit(f"{source}: base {kind} digest mismatch (expected {digest}, got {actual})")
+    return data
 
 
 def base_part(kind, digest):
-    """A manifest or blob of the base image, from the cache or Docker Hub, checked against its digest."""
-    global _token
+    """Read the exact base image part from cache, Docker Hub or the public ECR mirror."""
     path = CACHE / digest.replace(":", "-")
-    if not path.exists():
-        if _token is None:
-            with urllib.request.urlopen(
-                    f"https://auth.docker.io/token?service=registry.docker.io&scope=repository:{BASE}:pull", timeout=60) as r:
-                _token = json.load(r)["token"]
-        request = urllib.request.Request(f"https://registry-1.docker.io/v2/{BASE}/{kind}/{digest}",
-                                         headers={"Authorization": "Bearer " + _token, "Accept": MANIFEST + ",application/vnd.docker.distribution.manifest.v2+json"})
-        with urllib.request.urlopen(request, timeout=300) as r:
-            data = r.read()
-        assert sha(data) == digest, (digest, sha(data))
+    try:
+        return verify_part(path.read_bytes(), kind, digest, "cache")
+    except FileNotFoundError:
+        pass
+
+    failures = []
+    for source, root, repository, token_url in SOURCES:
+        try:
+            request = registry_request(root, repository, token_url, kind, digest)
+            request.add_header("Accept", MANIFEST + ",application/vnd.docker.distribution.manifest.v2+json")
+            with _download(request, timeout=300) as r:
+                data = r.read()
+        except urllib.error.HTTPError as error:
+            failures.append(f"{source}: HTTP {error.code}")
+            continue
+        except (OSError, http.client.HTTPException, ValueError, KeyError) as error:
+            failures.append(f"{source}: {type(error).__name__}")
+            continue
+        verify_part(data, kind, digest, source)
         CACHE.mkdir(parents=True, exist_ok=True)
-        path.with_suffix(".part").write_bytes(data)
-        path.with_suffix(".part").rename(path)
-    return path.read_bytes()
+        with tempfile.NamedTemporaryFile(dir=CACHE, delete=False) as temp:
+            temporary_path = pathlib.Path(temp.name)
+            try:
+                temp.write(data)
+                temp.close()
+                temporary_path.replace(path)
+            finally:
+                temporary_path.unlink(missing_ok=True)
+        return data
+
+    raise SystemExit(f"cannot download base {kind} {digest} ({', '.join(failures)})")
 
 
 def layer(marker):
