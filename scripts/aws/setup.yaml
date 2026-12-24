@@ -287,7 +287,9 @@ Resources:
                   StringLike: { "aws:RequestTag/nca-run": "?*" }
               - Effect: Allow
                 Action: elasticfilesystem:TagResource
-                Resource: !Sub "arn:aws:elasticfilesystem:${AWS::Region}:${AWS::AccountId}:access-point/*"
+                Resource:
+                  - !Sub "arn:aws:elasticfilesystem:${AWS::Region}:${AWS::AccountId}:access-point/*"
+                  - !Sub "arn:aws:elasticfilesystem:${AWS::Region}:${AWS::AccountId}:file-system/${FileSystem}"
                 Condition:
                   StringEquals: { "elasticfilesystem:CreateAction": CreateAccessPoint }
               - Effect: Allow
