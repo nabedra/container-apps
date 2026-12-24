@@ -1,0 +1,160 @@
+checks per expectation (held, failed): {"E1": [34, 0], "E2": [99, 0], "E3": [300, 0], "E4": [77, 0], "E5": [92, 7], "E6": [77, 0], "E7": [143, 0], "E8": [19, 0]}
+failed checks:
+  E5 seed 0: m1: runs ['r-c5f470d7afd02b8f'], run.started 0, run.succeeded 1, other end 0, final succeeded
+  E5 seed 0: m4: runs ['r-e4a305c4b064653f'], run.started 0, run.succeeded 1, other end 0, final succeeded
+  E5 seed 1: m4: runs ['r-f2dd4c7b16c90051'], run.started 0, run.succeeded 1, other end 0, final succeeded
+  E5 seed 1: m1: runs ['r-52b1503ffd69513e'], run.started 0, run.succeeded 1, other end 0, final succeeded
+  E5 seed 3: m2: runs ['r-901834abc430f349'], run.started 0, run.succeeded 1, other end 0, final succeeded
+  E5 seed 7: m2: runs ['r-792fd9957211447f'], run.started 0, run.succeeded 1, other end 0, final succeeded
+  E5 seed 7: m1: runs ['r-e7080b6d7ebc2e35'], run.started 0, run.succeeded 1, other end 0, final succeeded
+
+scenario runs: 11 (seed 0 live with pods, seeds 1..10 with scale=0)
+leader of each run: Counter({'m1': 11})
+entry orders: {'0': '124', '1': '241', '2': '412', '3': '421', '4': '142', '5': '214', '6': '124', '7': '241', '8': '412', '9': '421', '10': '142'}
+durations (s): [7.4, 8.7, 10.1, 12.1, 21.1, 9.0, 9.3, 8.5, 8.0, 8.9, 8.1]
+load at the start of each run: ['11.21', '11.44', '11.16', '12.13', '12.67', '13.54', '11.68', '10.33', '9.42', '8.82', '7.91'] end of each: ['11.44', '11.16', '12.13', '12.67', '13.54', '11.68', '10.33', '9.42', '8.82', '7.91', '7.07']
+
+writes: 99; by role Counter({'follower': 66, 'leader': 33}); by kind Counter({'deploy': 33, 'run': 33, 'secret': 33})
+HTTP statuses of the writes: Counter({(200,): 66, (201,): 33})
+request lines per write (without the handshake): Counter({1: 99})
+addresses per write: [(('172.31.236.11',), 33), (('172.31.236.12',), 33), (('172.31.236.14',), 33)]
+time of the write calls (ms): median 41.2, max 8903.9; followers median 46.0, leader median 37.4
+read-backs: 297; first hit delay (s) median 0.025, max 2.994; reads needed more than 1 attempt: 0; not within 5 s: 0
+  at the entry endpoint itself, writes via the leader: 33 reads, max 2.895 s
+  at the entry endpoint itself, writes via the follower: 66 reads, max 0.241 s
+  at another controller: 198 reads, max 2.994 s
+
+revisions: setup B, after the 9 writes (read at each controller), expected B+3
+  seed 0: B 2 -> {'m1': 5, 'm2': 5, 'm4': 5} (expected 5); literal 9 writes would give 11
+  seed 1: B 7 -> {'m1': 10, 'm2': 10, 'm4': 10} (expected 10); literal 9 writes would give 16
+  seed 2: B 12 -> {'m1': 15, 'm2': 15, 'm4': 15} (expected 15); literal 9 writes would give 21
+  seed 3: B 17 -> {'m1': 20, 'm2': 20, 'm4': 20} (expected 20); literal 9 writes would give 26
+  seed 4: B 22 -> {'m1': 25, 'm2': 25, 'm4': 25} (expected 25); literal 9 writes would give 31
+  seed 5: B 27 -> {'m1': 30, 'm2': 30, 'm4': 30} (expected 30); literal 9 writes would give 36
+  seed 6: B 32 -> {'m1': 35, 'm2': 35, 'm4': 35} (expected 35); literal 9 writes would give 41
+  seed 7: B 37 -> {'m1': 40, 'm2': 40, 'm4': 40} (expected 40); literal 9 writes would give 46
+  seed 8: B 42 -> {'m1': 45, 'm2': 45, 'm4': 45} (expected 45); literal 9 writes would give 51
+  seed 9: B 47 -> {'m1': 50, 'm2': 50, 'm4': 50} (expected 50); literal 9 writes would give 56
+  seed 10: B 52 -> {'m1': 55, 'm2': 55, 'm4': 55} (expected 55); literal 9 writes would give 61
+
+invalid writes (answer at the leader; the answers of the three controllers were equal):
+  invalid-app-id: status 400  {"error": {"code": "invalid", "message": "resources[0].id: expected a DNS label", "path": "resources[0].id", "request_id": "REQ"}}
+  missing-secret: status 400  {"error": {"code": "invalid", "message": "resources[0].env[\"X\"]: secret \"c202-s00-no-such-secret\" does not exist", "path": "resources[0].env[\"X\"]", "reque
+  stale-if-match: status 409  {"error": {"code": "conflict", "message": "stale app version for c202-s00-vic", "request_id": "REQ"}}
+  missing-secret (sdk): {"m1": {"cls": "ValidationError", "status": 400, "code": "invalid"}, "m2": {"cls": "ValidationError", "status": 400, "code": "invalid"}, "m4": {"cls": "ValidationError", "status": 400, "code": "invalid"}}
+  stale-if-match (sdk): {"m1": {"cls": "ConflictError", "status": 409, "code": "conflict"}, "m2": {"cls": "ConflictError", "status": 409, "code": "conflict"}, "m4": {"cls": "ConflictError", "status": 409, "code": "conflict"}}
+  invalid-app-id (sdk): ValidationError (local, id)
+
+read key: 99 refused-write attempts; classes Counter({'ForbiddenError': 99}); statuses Counter({403: 99}); codes Counter({'forbidden': 99}); by controller and kind (refused): Counter({('m1', 'deploy'): 11, ('m1', 'secret'): 11, ('m1', 'run'): 11, ('m2', 'deploy'): 11, ('m2', 'secret'): 11, ('m2', 'run'): 11, ('m4', 'deploy'): 11, ('m4', 'secret'): 11, ('m4', 'run'): 11})
+accepted by the key (class none): Counter()
+
+foreign key:
+{
+ "raw": {
+  "m1": {
+   "status": {
+    "status": 401,
+    "code": "unauthenticated"
+   },
+   "apps.list": {
+    "status": 401,
+    "code": "unauthenticated"
+   },
+   "deploy": {
+    "status": 401,
+    "code": "unauthenticated"
+   },
+   "secrets.set": {
+    "status": 401,
+    "code": "unauthenticated"
+   },
+   "jobs.run": {
+    "status": 401,
+    "code": "unauthenticated"
+   }
+  },
+  "m2": {
+   "status": {
+    "status": 401,
+    "code": "unauthenticated"
+   },
+   "apps.list": {
+    "status": 401,
+    "code": "unauthenticated"
+   },
+   "deploy": {
+    "status": 401,
+    "code": "unauthenticated"
+   },
+   "secrets.set": {
+    "status": 401,
+    "code": "unauthenticated"
+   },
+   "jobs.run": {
+    "status": 401,
+    "code": "unauthenticated"
+   }
+  },
+  "m4": {
+   "status": {
+    "status": 401,
+    "code": "unauthenticated"
+   },
+   "apps.list": {
+    "status": 401,
+    "code": "unauthenticated"
+   },
+   "deploy": {
+    "status": 401,
+    "code": "unauthenticated"
+   },
+   "secrets.set": {
+    "status": 401,
+    "code": "unauthenticated"
+   },
+   "jobs.run": {
+    "status": 401,
+    "code": "unauthenticated"
+   }
+  }
+ },
+ "sdk": {
+  "m1": {
+   "view": {
+    "cls": "TransportError",
+    "code": "transport",
+    "status": null,
+    "path": null
+   },
+   "message_head": "transport: TLS verification of https://172.31.236.11:7400 failed: self-signed certificate in certificate chain",
+   "lines": []
+  },
+  "m2": {
+   "view": {
+    "cls": "TransportError",
+    "code": "transport",
+    "status": null,
+    "path": null
+   },
+   "message_head": "transport: TLS verification of https://172.31.236.12:7400 failed: self-signed certificate in certificate chain",
+   "lines": []
+  },
+  "m4": {
+   "view": {
+    "cls": "TransportError",
+    "code": "transport",
+    "status": null,
+    "path": null
+   },
+   "message_head": "transport: TLS verification of https://172.31.236.14:7400 failed: self-signed certificate in certificate chain",
+   "lines": []
+  }
+ },
+ "unchanged": true
+}
+
+once, none lost (per run and entry):
+  (history entries, app.created, runs in list, run.started, run.succeeded, secret version, audit lines sorted) -> count
+    (1, 1, 1, 0, 1, 1, (0, 0, 1)) 7
+    (1, 1, 1, 1, 1, 1, (0, 0, 1)) 26
+run.started absent for a run that succeeded: 7 of 33

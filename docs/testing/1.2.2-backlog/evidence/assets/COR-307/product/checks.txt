@@ -1,0 +1,34 @@
+placements in the zoned runs A: 1492
+TOTAL live/A {"steps": 4, "pods_asked": 9, "pods_placed": 9, "pods_pending": 0, "steps_with_pending": 0, "violating_steps": 0, "pack_decided_steps": 2, "zone_decided_steps": 0}
+TOTAL n3/A {"steps": 2987, "pods_asked": 31607, "pods_placed": 30108, "pods_pending": 1499, "steps_with_pending": 175, "violating_steps": 0, "pack_decided_steps": 1830, "zone_decided_steps": 0}
+TOTAL n7/A {"steps": 2983, "pods_asked": 31947, "pods_placed": 31879, "pods_pending": 68, "steps_with_pending": 11, "violating_steps": 0, "pack_decided_steps": 2651, "zone_decided_steps": 0}
+TOTAL z31/A {"steps": 40, "pods_asked": 120, "pods_placed": 120, "pods_pending": 0, "steps_with_pending": 0, "violating_steps": 0, "pack_decided_steps": 20, "zone_decided_steps": 11}
+TOTAL z31/B {"steps": 40, "pods_asked": 120, "pods_placed": 120, "pods_pending": 0, "steps_with_pending": 0, "violating_steps": 0, "pack_decided_steps": 20, "zone_decided_steps": 11}
+TOTAL z31/C {"steps": 40, "pods_asked": 120, "pods_placed": 120, "pods_pending": 0, "steps_with_pending": 0, "violating_steps": 0, "pack_decided_steps": 20, "zone_decided_steps": 11}
+TOTAL z6/A {"steps": 200, "pods_asked": 1372, "pods_placed": 1372, "pods_pending": 0, "steps_with_pending": 0, "violating_steps": 20, "pack_decided_steps": 168, "zone_decided_steps": 31}
+TOTAL z6/B {"steps": 200, "pods_asked": 1372, "pods_placed": 1372, "pods_pending": 0, "steps_with_pending": 0, "violating_steps": 20, "pack_decided_steps": 168, "zone_decided_steps": 31}
+TOTAL z6/C {"steps": 200, "pods_asked": 1372, "pods_placed": 1372, "pods_pending": 0, "steps_with_pending": 0, "violating_steps": 20, "pack_decided_steps": 168, "zone_decided_steps": 31}
+CHECK live/L1 PASS {"steps": 1, "violating": 0, "pack_decided": 0, "zone_decided": 0, "had_room": 1}
+CHECK live/L2 PASS {"steps": 3, "violating": 0, "pack_decided": 2, "zone_decided": 0, "had_room": 3}
+CHECK n3/N PASS {"steps": 2987, "violating": 0, "pack_decided": 1830, "zone_decided": 0, "had_room": 2522, "had_room_max_spread": 1}
+CHECK n7/N PASS {"steps": 2983, "violating": 0, "pack_decided": 2651, "zone_decided": 0, "had_room": 2533, "had_room_max_spread": 1}
+CHECK z31/D2 PASS {"steps": 60, "violating": 0, "pack_decided": 60, "zone_decided": 33}
+CHECK z31/D4 PASS {"steps": 60, "violating": 0, "pack_decided": 0, "zone_decided": 0}
+CHECK z6/C3 PASS {"steps": 60, "violating": 0, "pack_decided": 60, "zone_decided": 33}
+CHECK z6/C4 PASS {"steps": 60, "violating": 0, "pack_decided": 60, "zone_decided": 15}
+CHECK z6/C6 PASS {"steps": 60, "violating": 0, "pack_decided": 0, "zone_decided": 0}
+CHECK z6/FZ PASS {"steps": 60, "violating": 0, "pack_decided": 54, "zone_decided": 9}
+CHECK z6/MIX PASS {"steps": 180, "violating": 0, "pack_decided": 150, "zone_decided": 36, "had_room": 180}
+CHECK z6/NARROW FAIL {"steps": 60, "violating": 60, "pack_decided": 60, "zone_decided": 0, "bad:oracle": 60, "bad:narrow-margin-not-on-the-fuller": 60, "chosen_is_fullest": 0, "chosen_is_emptiest": 0}
+CHECK z6/PK PASS {"steps": 120, "violating": 0, "pack_decided": 120, "zone_decided": 0, "chosen_is_fullest": 120, "chosen_is_emptiest": 0}
+CHECK identical z31/A-B PASS {"steps": 40, "pods": 120, "same_room_before": 40, "same_slots": 40, "same_counts": 40}
+CHECK identical z31/A-C PASS {"steps": 40, "pods": 120, "same_room_before": 40, "same_slots": 40, "same_counts": 40, "labelled_machines_before": 40}
+CHECK identical z6/A-B PASS {"steps": 200, "pods": 1372, "same_room_before": 200, "same_slots": 200, "same_counts": 200}
+CHECK identical z6/A-C PASS {"steps": 200, "pods": 1372, "same_room_before": 200, "same_slots": 200, "same_counts": 200, "labelled_machines_before": 200}
+CHECK live PASS {"L1_docker_pods_per_machine": {"m1": 2, "m2": 2, "m3": 2}, "L2_docker_pods_per_machine": {"m1": 3, "m2": 0, "m3": 0}, "failed": []}
+VIOLATION {"phase": "z6", "seed": 1, "leg": "A", "case": "NARROW", "app": "s-narrow", "n": 1, "q": [5, 6291456], "room": {"m1": [1280, 1931896423], "m2": [1485, 2189846119], "m3": [1725, 2491836007], "m4": [765, 1082549863], "m5": [1375, 2051434087], "m6": [764, 1081501287]}, "zone": {"m1": "a", "m2": "a", "m3": "b", "m4": "b", "m5": "c", "m6": "c"}, "counts": {"m1": 0, "m2": 0, "m3": 0, "m4": 1, "m5": 0, "m6": 0}, "pending": 0, "bad": ["oracle", "narrow-margin-not-on-the-fuller"]}
+VIOLATION {"phase": "z6", "seed": 1, "leg": "B", "case": "NARROW", "app": "s-narrow", "n": 1, "q": [5, 6291456], "room": {"m1": [1280, 1931896423], "m2": [1485, 2189846119], "m3": [1725, 2491836007], "m4": [765, 1082549863], "m5": [1375, 2051434087], "m6": [764, 1081501287]}, "zone": {"m1": "a", "m2": "a", "m3": "b", "m4": "b", "m5": "c", "m6": "c"}, "counts": {"m1": 0, "m2": 0, "m3": 0, "m4": 1, "m5": 0, "m6": 0}, "pending": 0, "bad": ["oracle", "narrow-margin-not-on-the-fuller"]}
+VIOLATION {"phase": "z6", "seed": 1, "leg": "C", "case": "NARROW", "app": "s-narrow", "n": 1, "q": [5, 6291456], "room": {"m1": [1280, 1931896423], "m2": [1485, 2189846119], "m3": [1725, 2491836007], "m4": [765, 1082549863], "m5": [1375, 2051434087], "m6": [764, 1081501287]}, "zone": {"m1": "a", "m2": "a", "m3": "b", "m4": "b", "m5": "c", "m6": "c"}, "counts": {"m1": 0, "m2": 0, "m3": 0, "m4": 1, "m5": 0, "m6": 0}, "pending": 0, "bad": ["oracle", "narrow-margin-not-on-the-fuller"]}
+VIOLATION {"phase": "z6", "seed": 2, "leg": "A", "case": "NARROW", "app": "s-narrow", "n": 1, "q": [5, 6291456], "room": {"m1": [1325, 1988519527], "m2": [1400, 2082891367], "m3": [844, 1182164583], "m4": [845, 1183213159], "m5": [1595, 2328258151], "m6": [1290, 1944479335]}, "zone": {"m1": "a", "m2": "a", "m3": "b", "m4": "b", "m5": "c", "m6": "c"}, "counts": {"m1": 0, "m2": 0, "m3": 0, "m4": 1, "m5": 0, "m6": 0}, "pending": 0, "bad": ["oracle", "narrow-margin-not-on-the-fuller"]}
+VIOLATION {"phase": "z6", "seed": 2, "leg": "B", "case": "NARROW", "app": "s-narrow", "n": 1, "q": [5, 6291456], "room": {"m1": [1325, 1988519527], "m2": [1400, 2082891367], "m3": [844, 1182164583], "m4": [845, 1183213159], "m5": [1595, 2328258151], "m6": [1290, 1944479335]}, "zone": {"m1": "a", "m2": "a", "m3": "b", "m4": "b", "m5": "c", "m6": "c"}, "counts": {"m1": 0, "m2": 0, "m3": 0, "m4": 1, "m5": 0, "m6": 0}, "pending": 0, "bad": ["oracle", "narrow-margin-not-on-the-fuller"]}
+VIOLATION {"phase": "z6", "seed": 2, "leg": "C", "case": "NARROW", "app": "s-narrow", "n": 1, "q": [5, 6291456], "room": {"m1": [1325, 1988519527], "m2": [1400, 2082891367], "m3": [844, 1182164583], "m4": [845, 1183213159], "m5": [1595, 2328258151], "m6": [1290, 1944479335]}, "zone": {"m1": "a", "m2": "a", "m3": "b", "m4": "b", "m5": "c", "m6": "c"}, "counts": {"m1": 0, "m2": 0, "m3": 0, "m4": 1, "m5": 0, "m6": 0}, "pending": 0, "bad": ["oracle", "narrow-margin-not-on-the-fuller"]}

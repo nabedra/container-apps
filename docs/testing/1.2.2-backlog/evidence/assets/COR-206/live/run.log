@@ -1,0 +1,64 @@
+START {"binary": "9edad2e88306903ac1a5c7fd038761c304c21291d47095cef587bfa64e595271", "prefix": "nca-bl-cor206", "sdk": "1.2.3", "uptime": "21:53:38 up 1 day, 22:37,  1 user,  load average: 11.08, 12.42, 10.06", "version": "nca 1.2.3"}
+CHECK {"detail": "[('0000000000000001', 'controller', 'active'), ('0000000000000002', 'controller', 'active'), ('0000000000000003', 'controller', 'active')]", "name": "setup: 3 active machines, 3 voters, a leader", "ok": true}
+CLUSTER {"leader": "0000000000000001", "machines": [["0000000000000001", "controller", "active"], ["0000000000000002", "controller", "active"], ["0000000000000003", "controller", "active"]], "voters": ["0000000000000001", "0000000000000002", "0000000000000003"]}
+TOKEN {"id": "ec36fc3499f5", "scope": "read"}
+CHECK {"detail": "({'v-556d163ebbd601d4': 'c206c'}, {'disk/m1/file/c206c/cvol/main/0.v-556d163ebbd601d4/f': '6f2a7b6f80aede640903ec4b1912b5a0c0d44547161127ba7e9cdce389abd191'})", "name": "setup: 5 apps, 1 job, 1 webhook, 2 secrets, 1 retained volume of c206c with a file", "ok": true}
+CHECK {"detail": "{\"items\":[{\"id\":\"c206d\",\"kind\":\"app\",\"protocol\":\"tcp\"}],\"next_page_token\":null}", "name": "setup: the connection c206d -> c206a is listed", "ok": true}
+CHECK {"detail": "", "name": "setup: c206e runs from the registry that refuses anonymous pulls, with its login", "ok": true}
+CHECK {"detail": "{'route/m1/page/c206a': '200 c206a 7719d2b8-96ba-4703-86ef-de9741ffc238\\n', 'route/m2/page/c206a': '200 c206a 7719d2b8-96ba-4703-86ef-de9741ffc238\\n', 'route/m1/page/c206c': '200 c206c 49ee9ad2-8797-4b95-80c6-6a88cc015b57\\nc206-volume-data\\n', 'route/m2/page/c206c': '200 c206c 49ee9ad2-8797-4b95-80c6-6a88cc015b57\\nc206-volume-data\\n'}", "name": "setup: both routes answer 200 with their page on both ingress machines", "ok": true}
+OLD {"containers": ["1079ac23ce2a"], "pods": ["c206c:0:46"], "volume": "v-556d163ebbd601d4"}
+DEPLOY {"call": "cluster.deploy(c206a, c206b)", "seconds": 19.7, "uptime": "21:54:23 up 1 day, 22:37,  1 user,  load average: 8.21, 11.50, 9.87"}
+CHECK {"detail": "", "name": "P1.1: returned, ready, c206a and c206b have new containers", "ok": true}
+CHECK {"detail": "0 differ of 70 compared: []", "name": "P1.2/P1.3: every list entry and get answer of every other resource is byte-identical (API and CLI)", "ok": true}
+CHECK {"detail": "[]", "name": "P1.2/P1.3: every other app keeps its status, pods and containers, its files and its route answer", "ok": true}
+COMPARED {"changed_keys": ["api/apps/entry/c206a", "api/apps/entry/c206b", "api/apps/get/c206a", "api/apps/get/c206b", "api/apps/history/c206a", "api/apps/history/c206b", "cli/apps/entry/c206a", "cli/apps/entry/c206b", "cli/apps/get/c206a", "cli/apps/get/c206b", "revision", "route/m1/page/c206a", "route/m2/page/c206a", "run/apps/containers/c206a", "run/apps/containers/c206b", "run/apps/pods/c206a", "run/apps/pods/c206b", "run/apps/status/c206a", "run/apps/status/c206b"], "keys_of_other_resources": 70, "step": "P1"}
+CHECK {"detail": "12 events; naming: []", "name": "P1.4: no event after the deploy names another resource", "ok": true}
+EVENTS {"count": 12, "names_searched": ["c206c", "c206d", "c206e", "c206job", "c206hook", "c206-env", "c206-reg", "cvol", "v-556d163ebbd601d4", "37eb36195bbd", "ec36fc3499f5", "f5e0e8a6493f", "fd51f7abf520"], "step": "P1", "types": ["app.updated", "pod.draining", "pod.ready", "pod.scheduled", "pod.started", "pod.stopped"]}
+CHECK {"detail": "ConflictError: conflict: resources[0].routes[0]: route c206c.example.test/ is owned by app \"c206c\" (request req_d9ca154737c544ac8a6000856f442681)", "name": "P2 extra: before the removal a preview claiming the host of c206c is refused", "ok": true}
+REMOVE {"call": "apps.remove(\"c206c\")", "changes": 0, "seconds": 0.017, "uptime": "21:54:48 up 1 day, 22:38,  1 user,  load average: 7.96, 11.17, 9.80"}
+CHECK {"detail": "{'m1': [404], 'm2': [404]}", "name": "P2.4: after 30 s, 20 requests per ingress for c206c get neither its page nor a 200", "ok": true}
+ROUTE {"answers_watched": 318, "answers_with_the_page_after_return": 2, "answers_with_the_page_before_the_call": 10, "last_answer_with_the_page_after_return_s": 0.023, "status_after_30s": {"m1": [404], "m2": [404]}}
+CHECK {"detail": "('2', '3')", "name": "P2.1: revision rises by 1 and c206c leaves apps.list()", "ok": true}
+CHECK {"detail": "0 differ of 71 compared: []", "name": "P2.2: every list entry and get answer of every other resource is byte-identical (API and CLI)", "ok": true}
+CHECK {"detail": "[]", "name": "P2.2: every other app keeps its status, pods and containers, its files and its route answer", "ok": true}
+COMPARED {"changed_keys": ["api/apps/entry/c206c", "api/apps/get/c206c", "api/apps/history/c206c", "api/apps/sources/c206c", "api/volumes/entry/v-556d163ebbd601d4", "api/volumes/get/v-556d163ebbd601d4", "api/volumes/whole/-", "cli/apps/entry/c206c", "cli/apps/get/c206c", "cli/volumes/entry/v-556d163ebbd601d4", "cli/volumes/get/v-556d163ebbd601d4", "cli/volumes/whole/-", "revision", "route/m1/page/c206c", "route/m2/page/c206c", "run/apps/containers/c206c", "run/apps/pods/c206c", "run/apps/status/c206c"], "keys_of_other_resources": 71, "step": "P2"}
+CHECK {"detail": "[('v-556d163ebbd601d4', 'c206c', 'retained')]", "name": "P2.3: the volume of c206c is still listed, state retained", "ok": true}
+CHECK {"detail": "({'disk/m1/file/c206c/cvol/main/0.v-556d163ebbd601d4/f': '6f2a7b6f80aede640903ec4b1912b5a0c0d44547161127ba7e9cdce389abd191'}, {'disk/m1/file/c206c/cvol/main/0.v-556d163ebbd601d4/f': '6f2a7b6f80aede640903ec4b1912b5a0c0d44547161127ba7e9cdce389abd191'})", "name": "P2.3: the files of the volume have the same sha256", "ok": true}
+CHECK {"detail": "", "name": "P2.4: the route of c206a answers its page before and after", "ok": true}
+CHECK {"detail": "None", "name": "P2 extra: after the removal the same preview is accepted", "ok": true}
+CONTAINERS {"c206c": 0, "step": "P2"}
+REMOVE-CALL {"end": 1797890128.5904078, "error": null, "group": "sequential", "i": 0, "returned": 0, "start": 1797890128.3065393, "via": "m1"}
+REMOVE-CALL {"end": 1797890128.7277653, "error": null, "group": "sequential", "i": 1, "returned": 0, "start": 1797890128.5917923, "via": "m2"}
+REMOVE-CALL {"end": 1797890128.8383772, "error": null, "group": "sequential", "i": 2, "returned": 0, "start": 1797890128.7290628, "via": "m3"}
+REMOVE-CALL {"end": 1797890128.9307616, "error": null, "group": "concurrent", "i": 0, "returned": 0, "start": 1797890128.843977, "via": "m1"}
+REMOVE-CALL {"end": 1797890128.947847, "error": null, "group": "concurrent", "i": 3, "returned": 0, "start": 1797890128.8437703, "via": "m1"}
+REMOVE-CALL {"end": 1797890128.94809, "error": null, "group": "concurrent", "i": 1, "returned": 0, "start": 1797890128.8438663, "via": "m2"}
+REMOVE-CALL {"end": 1797890128.9658012, "error": null, "group": "concurrent", "i": 4, "returned": 0, "start": 1797890128.843464, "via": "m2"}
+REMOVE-CALL {"end": 1797890128.9710062, "error": null, "group": "concurrent", "i": 2, "returned": 0, "start": 1797890128.8436618, "via": "m3"}
+CHECK {"detail": "{'errors': [], 'overlap_s': 0.0868}", "name": "P3.1: 3 sequential and 5 concurrent remove(c206c) on the missing app all return without error, the 5 overlap", "ok": true}
+CHECK {"detail": "('3', '3', 1)", "name": "P3.2: the revision advanced once in total since before the removal; one app.deleted event names c206c", "ok": true}
+CHECK {"detail": "[]", "name": "P3.2: every list entry and get answer is byte-identical to the state after part 2", "ok": true}
+CHECK {"detail": "ConflictError: conflict: adopt must name the exact retained volume IDs {\"v-556d163ebbd601d4\"} (request req_62e6963509df4e65a17b7ff81a54e75b)", "name": "P4.1: the same declaration without adopt is refused with ConflictError naming the volume id", "ok": true}
+CHECK {"detail": "[]", "name": "P4.1: nothing changed", "ok": true}
+CHECK {"detail": "", "name": "P4.2: with adopt it commits and becomes ready", "ok": true}
+NEW {"containers": ["7a31fbb51e95"], "pods": ["c206c:0:113"]}
+CHECK {"detail": "{'old': ['c206c:0:46'], 'new': ['c206c:0:113']}", "name": "P4.3: every pod id and container id is new", "ok": true}
+CHECK {"detail": "", "name": "P4.3: no machine has a container of the old incarnation", "ok": true}
+CHECK {"detail": "{'distinct_pages': 1, 'old': False}", "name": "P4.4: 30 requests per ingress answer 200 with the new page, none with the old pod's", "ok": true}
+CHECK {"detail": "c206c 431ec184-39cf-46ad-8b03-293dd7455933\nc206-volume-data\n", "name": "P4.5 extra: the new pod reads the retained data", "ok": true}
+CHECK {"detail": "0 differ of 71 compared: []", "name": "P4.5 extra: every list entry and get answer of every other resource is byte-identical (API and CLI)", "ok": true}
+CHECK {"detail": "[]", "name": "P4.5 extra: every other app keeps its status, pods and containers, its files and its route answer", "ok": true}
+REMOVE-CALL {"end": 1797890161.5294535, "error": null, "group": "concurrent", "i": 4, "returned": 0, "start": 1797890161.5009847, "via": "m2"}
+REMOVE-CALL {"end": 1797890161.5466096, "error": null, "group": "concurrent", "i": 1, "returned": 0, "start": 1797890161.5006542, "via": "m2"}
+REMOVE-CALL {"end": 1797890161.5618172, "error": null, "group": "concurrent", "i": 3, "returned": 0, "start": 1797890161.5007572, "via": "m1"}
+REMOVE-CALL {"end": 1797890161.561982, "error": null, "group": "concurrent", "i": 0, "returned": 0, "start": 1797890161.5004792, "via": "m1"}
+REMOVE-CALL {"end": 1797890161.5628676, "error": null, "group": "concurrent", "i": 2, "returned": 0, "start": 1797890161.5008392, "via": "m3"}
+REMOVE-CALL {"end": 1797890161.5793955, "error": null, "group": "sequential", "i": 0, "returned": 0, "start": 1797890161.5640948, "via": "m1"}
+REMOVE-CALL {"end": 1797890161.6180046, "error": null, "group": "sequential", "i": 1, "returned": 0, "start": 1797890161.5801814, "via": "m2"}
+REMOVE-CALL {"end": 1797890161.6400108, "error": null, "group": "sequential", "i": 2, "returned": 0, "start": 1797890161.618881, "via": "m3"}
+CHECK {"detail": "{'errors': [], 'overlap_s': 0.0285}", "name": "P3.3: 5 concurrent then 3 sequential remove(c206c) on the existing app all return without error, the 5 overlap", "ok": true}
+CHECK {"detail": "('4', '5', 1)", "name": "P3.3: the revision rose by exactly 1 over the 8 calls, one app.deleted event", "ok": true}
+CHECK {"detail": "0 differ of 71 compared: []", "name": "P3.3: every list entry and get answer of every other resource is byte-identical (API and CLI)", "ok": true}
+CHECK {"detail": "[]", "name": "P3.3: every other app keeps its status, pods and containers, its files and its route answer", "ok": true}
+END {"checks": 34, "failures": 0, "uptime": "21:56:17 up 1 day, 22:39,  1 user,  load average: 6.48, 9.63, 9.37"}
+PASS: 0 failures of 34 expectations

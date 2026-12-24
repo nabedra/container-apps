@@ -1,0 +1,35 @@
+# the two stops of part B and the stale reads (lines of the pieces' logs)
+19:42:20 part B roles {'m1': 'voter', 'm2': 'voter', 'm3': 'voter', 'm4': 'standby', 'm5': 'standby'} leader m1 rounds 1000 unrelated 200 | 19:42:20 up 2 days, 20:25,  2 users,  load average: 22.52, 24.14, 20.02
+19:44:47 seed 5 round 250 147 s | 19:44:47 up 2 days, 20:28,  2 users,  load average: 25.13, 24.41, 20.68
+19:47:47 seed 5 round 500 327 s | 19:47:47 up 2 days, 20:31,  2 users,  load average: 25.79, 24.83, 21.48
+19:50:11 seed 5 round 750 471 s | 19:50:11 up 2 days, 20:33,  2 users,  load average: 42.16, 30.31, 23.91
+19:52:28 seed 5 round 1000 609 s | 19:52:28 up 2 days, 20:35,  2 users,  load average: 27.81, 27.73, 23.76
+19:52:28 seed 5 plain: {"rounds": 800, "ok": [[1, 800]], "record_ok": 800, "v12_ok": 800, "state_ok": 800, "events_ok": 800, "revision_ok": 800, "overlapped": 800, "other": 0, "resent": 7}
+19:52:28 seed 5 unrelated deploy between: {"rounds": 200, "ok": [[1, 200]], "record_ok": 0, "v12_ok": 200, "state_ok": 200, "events_ok": 200, "revision_ok": 200, "overlapped": 200, "other": 0, "resent": 0}
+19:52:39 seed 5 stop: R 14033 after 14033 pulse version 14033 {'stopped': False, 'desired': 2, 'running': 2} -> {'stopped': True, 'desired': 2, 'running': 0} ok 1 conflict 7 dR 1 winners ['remove@m4'] -> holds
+19:52:51 seed 5 start: R 14036 after 14036 pulse version 14036 {'stopped': True, 'desired': 1, 'running': 0} -> {'stopped': False, 'desired': 1, 'running': 1} ok 1 conflict 7 dR 1 winners ['remove@m5'] -> holds
+19:53:06 seed 5 autoscale: R 14039 after 14039 pulse version 14039 {'stopped': False, 'desired': 1, 'running': 1} -> {'stopped': False, 'desired': 2, 'running': 2} ok 1 conflict 7 dR 1 winners ['batch@m5'] -> holds
+19:53:09 seed 5 disjoint through standbys: ok 8 conflict 0 dR 8 state True events True overlap True
+19:53:09 seed 5 done in 649 s, harness reads sent again {} | 19:53:09 up 2 days, 20:36,  2 users,  load average: 31.68, 28.67, 24.24
+Traceback (most recent call last):
+  File "~/nca123/t3/docs/testing/1.2.2-backlog/helpers/CON-201/check.py", line 1028, in <module>
+    main()
+    ~~~~^^
+  File "~/nca123/t3/docs/testing/1.2.2-backlog/helpers/CON-201/check.py", line 1020, in main
+    part_b(args.out, seeds_of(args.seeds))
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/nca123/t3/docs/testing/1.2.2-backlog/helpers/CON-201/check.py", line 906, in part_b
+    row = Round(bed, seed, n, rng, spread(rng, standbys)).run(between=between)
+  File "~/nca123/t3/docs/testing/1.2.2-backlog/helpers/CON-201/check.py", line 309, in run
+    assert all(r[1] == revision for r in reads), f"the clients did not all read R: {[r[1] for r in reads]} {revision}"
+           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: the clients did not all read R: [14344, 14344, 14343, 14343, 14344, 14343, 14344, 14343] 14344
+b exit 1
+# stopped by hand (C: short of disk):
+20:35:32 part B roles {'m1': 'voter', 'm2': 'voter', 'm3': 'voter', 'm4': 'standby', 'm5': 'standby'} leader m1 rounds 1000 unrelated 200 | 20:35:32 up 2 days, 21:18,  2 users,  load average: 29.37, 60.25, 95.59
+20:39:47 seed 6 round 250 255 s | 20:39:47 up 2 days, 21:23,  2 users,  load average: 21.86, 39.00, 78.20
+# stale reads of the resumed pieces:
+stale read: cluster status through m5 answered 24296, R is 24297
+stale read: cluster status through m5 answered 24296, R is 24297
+stale read: cluster status through m5 answered 24296, R is 24297
+stale read: cluster status through m5 answered 24296, R is 24297

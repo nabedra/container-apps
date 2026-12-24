@@ -198,6 +198,7 @@ impl LeaderTask for UsageDeliveryTask {
                         Some(&secret),
                         body,
                         &[],
+                        &mut None,
                     )
                     .await
                     .map_err(|e| e.message);

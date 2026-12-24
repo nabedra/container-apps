@@ -1,0 +1,9 @@
+[    0.0s] driver start: 20:00:20 up 2 days, 20:43,  2 users,  load average: 195.89, 88.27, 49.16
+[   56.0s] six: slot 0 on m1, slot 1 on m2, slot 2 on m3
+[   56.8s] late: slot 0 on m1
+[   64.6s] part6 start: 20:01:24 up 2 days, 20:44,  2 users,  load average: 91.99, 78.76, 48.52
+[  117.2s] part6 hold: 20:02:17 up 2 days, 20:45,  2 users,  load average: 41.71, 66.99, 46.24
+[  133.0s] part6: not ready 15.077 s after the set
+[  189.2s] part6: ready 3.279 s after the clear
+[  191.3s] part6 end: 20:03:31 up 2 days, 20:46,  2 users,  load average: 30.72, 57.59, 44.54
+[  191.4s] driver end: 20:03:31 up 2 days, 20:46,  2 users,  load average: 30.72, 57.59, 44.54

@@ -1117,8 +1117,8 @@ async fn permanent_failure(f: &mut Fixture, receiver: &cw::Receiver, secret: &st
     (leader, _) = f.quorum().await;
     let baseline = f.snapshot(leader, &failed).await;
     let row = baseline.inventory.as_ref().unwrap();
-    let digest = hex::encode(ring::digest::digest(
-        &ring::digest::SHA256,
+    let digest = hex::encode(aws_lc_rs::digest::digest(
+        &aws_lc_rs::digest::SHA256,
         canary.as_bytes(),
     ));
     let reason = format!(

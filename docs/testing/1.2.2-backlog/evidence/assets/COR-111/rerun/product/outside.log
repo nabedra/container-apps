@@ -1,0 +1,55 @@
+this run
+  phase   gap nominal   n  min_ratio  median  max_ratio  below_1.0  above_1.25  outside
+  err       1      1s   20     1.025   1.138      1.196          0           0        0
+  err       2      2s   20     1.006   1.059      1.108          0           0        0
+  err       3      4s   20     1.005   1.052      1.103          0           0        0
+  err       4      8s   20     1.010   1.053      1.082          0           0        0
+  err       5     16s   20     1.004   1.036      1.101          0           0        0
+  refuse    1      1s   20     1.031   1.106      1.150          0           0        0
+  refuse    2      2s   20     1.007   1.058      1.102          0           0        0
+  refuse    3      4s   20     1.002   1.045      1.101          0           0        0
+  refuse    4      8s   20     1.005   1.069      1.100          0           0        0
+  refuse    5     16s   20     1.001   1.058      1.102          0           0        0
+  both      1      1s   40     1.025   1.116      1.196          0           0        0
+  both      2      2s   40     1.006   1.058      1.108          0           0        0
+  both      3      4s   40     1.002   1.046      1.103          0           0        0
+  both      4      8s   40     1.005   1.061      1.100          0           0        0
+  both      5     16s   40     1.001   1.046      1.102          0           0        0
+  all 200 gaps: outside 0
+earlier run
+  phase   gap nominal   n  min_ratio  median  max_ratio  below_1.0  above_1.25  outside
+  err       1      1s   20     1.071   1.189      1.284          0           4        4
+  err       2      2s   20     0.973   1.088      1.181          3           0        3
+  err       3      4s   20     0.971   1.074      1.207          3           0        3
+  err       4      8s   20     0.926   1.019      1.104          9           0        9
+  err       5     16s   20     0.915   1.125      1.254          4           1        5
+  refuse    1      1s   20     1.106   1.267      1.365          0          11       11
+  refuse    2      2s   20     1.462   1.511      1.544          0          20       20
+  refuse    3      4s   20     0.979   1.087      1.212          2           0        2
+  refuse    4      8s   20     0.937   1.029      1.091          8           0        8
+  refuse    5     16s   20     0.908   1.003      1.215         10           0       10
+  both      1      1s   40     1.071   1.209      1.365          0          15       15
+  both      2      2s   40     0.973   1.321      1.544          3          20       23
+  both      3      4s   40     0.971   1.081      1.212          5           0        5
+  both      4      8s   40     0.926   1.023      1.104         17           0       17
+  both      5     16s   40     0.908   1.036      1.254         14           1       15
+  all 200 gaps: outside 75
+the same retries by the stored rows: at(k+1) - at(k)
+  phase   gap nominal   n  min_ratio  median  max_ratio  below_1.0  above_1.25  outside
+  err       1      1s   20     1.026   1.139      1.197          0           0        0
+  err       2      2s   20     1.006   1.059      1.108          0           0        0
+  err       3      4s   20     1.005   1.052      1.103          0           0        0
+  err       4      8s   20     1.010   1.053      1.083          0           0        0
+  err       5     16s   20     1.004   1.036      1.101          0           0        0
+  refuse    1      1s   20     1.029   1.104      1.150          0           0        0
+  refuse    2      2s   20     1.007   1.058      1.102          0           0        0
+  refuse    3      4s   20     1.002   1.045      1.101          0           0        0
+  refuse    4      8s   20     1.005   1.069      1.100          0           0        0
+  refuse    5     16s   20     1.001   1.058      1.102          0           0        0
+  both      1      1s   40     1.026   1.115      1.197          0           0        0
+  both      2      2s   40     1.006   1.058      1.108          0           0        0
+  both      3      4s   40     1.002   1.046      1.103          0           0        0
+  both      4      8s   40     1.005   1.061      1.100          0           0        0
+  both      5     16s   40     1.001   1.045      1.102          0           0        0
+  all 200 gaps: outside 0
+gaps outside the bound: 0

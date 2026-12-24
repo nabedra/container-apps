@@ -1,0 +1,1429 @@
+{
+ "clusters": {
+  "a": {
+   "voters": 3,
+   "resources_empty": {
+    "m1": {
+     "id": "0000000000000001",
+     "role": "controller",
+     "raft_role": "leader",
+     "state": "active",
+     "allocatable_cpu": 1.75,
+     "allocated_cpu": 0.0,
+     "available_cpu": 1.75
+    },
+    "m2": {
+     "id": "0000000000000002",
+     "role": "controller",
+     "raft_role": "follower",
+     "state": "active",
+     "allocatable_cpu": 1.75,
+     "allocated_cpu": 0.0,
+     "available_cpu": 1.75
+    },
+    "m3": {
+     "id": "0000000000000003",
+     "role": "controller",
+     "raft_role": "follower",
+     "state": "active",
+     "allocatable_cpu": 1.75,
+     "allocated_cpu": 0.0,
+     "available_cpu": 1.75
+    }
+   },
+   "filler_cpu": {
+    "m1": 0.75,
+    "m2": 0.75,
+    "m3": 0.75
+   },
+   "resources_filled": {
+    "m1": {
+     "id": "0000000000000001",
+     "role": "controller",
+     "raft_role": "leader",
+     "state": "active",
+     "allocatable_cpu": 1.75,
+     "allocated_cpu": 0.75,
+     "available_cpu": 1.0
+    },
+    "m2": {
+     "id": "0000000000000002",
+     "role": "controller",
+     "raft_role": "follower",
+     "state": "active",
+     "allocatable_cpu": 1.75,
+     "allocated_cpu": 0.75,
+     "available_cpu": 1.0
+    },
+    "m3": {
+     "id": "0000000000000003",
+     "role": "controller",
+     "raft_role": "follower",
+     "state": "active",
+     "allocatable_cpu": 1.75,
+     "allocated_cpu": 0.75,
+     "available_cpu": 1.0
+    }
+   },
+   "resources_v1": {
+    "m1": {
+     "id": "0000000000000001",
+     "role": "controller",
+     "raft_role": "leader",
+     "state": "active",
+     "allocatable_cpu": 1.75,
+     "allocated_cpu": 1.75,
+     "available_cpu": 0.0
+    },
+    "m2": {
+     "id": "0000000000000002",
+     "role": "controller",
+     "raft_role": "follower",
+     "state": "active",
+     "allocatable_cpu": 1.75,
+     "allocated_cpu": 1.75,
+     "available_cpu": 0.0
+    },
+    "m3": {
+     "id": "0000000000000003",
+     "role": "controller",
+     "raft_role": "follower",
+     "state": "active",
+     "allocatable_cpu": 1.75,
+     "allocated_cpu": 1.75,
+     "available_cpu": 0.0
+    }
+   },
+   "pods_v1": [
+    {
+     "id": "res202:0:56",
+     "slot": 0,
+     "generation": 1,
+     "ready": true,
+     "machine": "m1"
+    },
+    {
+     "id": "res202:1:56",
+     "slot": 1,
+     "generation": 1,
+     "ready": true,
+     "machine": "m2"
+    },
+    {
+     "id": "res202:2:56",
+     "slot": 2,
+     "generation": 1,
+     "ready": true,
+     "machine": "m3"
+    }
+   ],
+   "containers_v1": {
+    "m1": [
+     {
+      "id": "55cde164c2864ee7",
+      "alloc": "res202/main/0",
+      "generation": "1"
+     }
+    ],
+    "m2": [
+     {
+      "id": "bfb37a91db4cabd6",
+      "alloc": "res202/main/1",
+      "generation": "1"
+     }
+    ],
+    "m3": [
+     {
+      "id": "ed5348c9069ce87e",
+      "alloc": "res202/main/2",
+      "generation": "1"
+     }
+    ]
+   },
+   "names": {
+    "0000000000000001": "m1",
+    "0000000000000002": "m2",
+    "0000000000000003": "m3",
+    "0000000000000004": "m4"
+   },
+   "v2_sent": 1797953520.3623552,
+   "v2_returned": 1797953520.398203,
+   "v2": {
+    "id": "d-3",
+    "revision": 3,
+    "action": "updated"
+   },
+   "join": {
+    "machine": "m4",
+    "role": "worker",
+    "started": 1797956041.2144954,
+    "returned": 1797956045.4932964,
+    "machine_row": {
+     "id": "0000000000000004",
+     "role": "worker",
+     "raft_role": null,
+     "state": "active",
+     "allocatable_cpu": 1.75,
+     "allocated_cpu": 0.0,
+     "available_cpu": 1.75
+    },
+    "active_seen": 1797956045.5475452
+   },
+   "events": [
+    {
+     "id": 1,
+     "cursor": 1,
+     "type": "machine.joined",
+     "timestamp": 1797953472549,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": null,
+     "machine_id": "0000000000000001",
+     "data": {
+      "address": "172.31.238.11:7400",
+      "architecture": "amd64",
+      "cloud": null,
+      "instance_id": null,
+      "instance_type": null,
+      "labels": {
+       "ingress": "true"
+      },
+      "machine_id": "0000000000000001",
+      "role": "controller",
+      "zone": null
+     }
+    },
+    {
+     "id": 2,
+     "cursor": 2,
+     "type": "machine.ready",
+     "timestamp": 1797953472549,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": null,
+     "machine_id": "0000000000000001",
+     "data": {
+      "machine_id": "0000000000000001"
+     }
+    },
+    {
+     "id": 3,
+     "cursor": 3,
+     "type": "machine.joined",
+     "timestamp": 1797953477159,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": null,
+     "machine_id": "0000000000000002",
+     "data": {
+      "address": "172.31.238.12:7400",
+      "architecture": "amd64",
+      "cloud": null,
+      "instance_id": null,
+      "instance_type": null,
+      "labels": {},
+      "machine_id": "0000000000000002",
+      "role": "controller",
+      "zone": null
+     }
+    },
+    {
+     "id": 4,
+     "cursor": 4,
+     "type": "machine.ready",
+     "timestamp": 1797953477159,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": null,
+     "machine_id": "0000000000000002",
+     "data": {
+      "machine_id": "0000000000000002"
+     }
+    },
+    {
+     "id": 5,
+     "cursor": 5,
+     "type": "machine.joined",
+     "timestamp": 1797953479937,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": null,
+     "machine_id": "0000000000000003",
+     "data": {
+      "address": "172.31.238.13:7400",
+      "architecture": "amd64",
+      "cloud": null,
+      "instance_id": null,
+      "instance_type": null,
+      "labels": {},
+      "machine_id": "0000000000000003",
+      "role": "controller",
+      "zone": null
+     }
+    },
+    {
+     "id": 6,
+     "cursor": 6,
+     "type": "machine.ready",
+     "timestamp": 1797953479937,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": null,
+     "machine_id": "0000000000000003",
+     "data": {
+      "machine_id": "0000000000000003"
+     }
+    },
+    {
+     "id": 7,
+     "cursor": 7,
+     "type": "app.created",
+     "timestamp": 1797953484592,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "fill-m1",
+     "machine_id": null,
+     "data": {
+      "app_id": "fill-m1",
+      "generation": 1,
+      "revision": 1
+     }
+    },
+    {
+     "id": 8,
+     "cursor": 8,
+     "type": "app.created",
+     "timestamp": 1797953484592,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "fill-m2",
+     "machine_id": null,
+     "data": {
+      "app_id": "fill-m2",
+      "generation": 1,
+      "revision": 1
+     }
+    },
+    {
+     "id": 9,
+     "cursor": 9,
+     "type": "app.created",
+     "timestamp": 1797953484592,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "fill-m3",
+     "machine_id": null,
+     "data": {
+      "app_id": "fill-m3",
+      "generation": 1,
+      "revision": 1
+     }
+    },
+    {
+     "id": 10,
+     "cursor": 10,
+     "type": "pod.scheduled",
+     "timestamp": 1797953484644,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "fill-m1",
+     "machine_id": "0000000000000001",
+     "data": {
+      "app_id": "fill-m1",
+      "generation": 1,
+      "machine_id": "0000000000000001",
+      "pod_id": "fill-m1:0:45"
+     }
+    },
+    {
+     "id": 11,
+     "cursor": 11,
+     "type": "pod.scheduled",
+     "timestamp": 1797953484644,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "fill-m2",
+     "machine_id": "0000000000000002",
+     "data": {
+      "app_id": "fill-m2",
+      "generation": 1,
+      "machine_id": "0000000000000002",
+      "pod_id": "fill-m2:0:45"
+     }
+    },
+    {
+     "id": 12,
+     "cursor": 12,
+     "type": "pod.scheduled",
+     "timestamp": 1797953484644,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "fill-m3",
+     "machine_id": "0000000000000003",
+     "data": {
+      "app_id": "fill-m3",
+      "generation": 1,
+      "machine_id": "0000000000000003",
+      "pod_id": "fill-m3:0:45"
+     }
+    },
+    {
+     "id": 13,
+     "cursor": 13,
+     "type": "pod.started",
+     "timestamp": 1797953489426,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "fill-m1",
+     "machine_id": "0000000000000001",
+     "data": {
+      "app_id": "fill-m1",
+      "generation": 1,
+      "machine_id": "0000000000000001",
+      "pod_id": "fill-m1:0:45"
+     }
+    },
+    {
+     "id": 14,
+     "cursor": 14,
+     "type": "pod.started",
+     "timestamp": 1797953489427,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "fill-m3",
+     "machine_id": "0000000000000003",
+     "data": {
+      "app_id": "fill-m3",
+      "generation": 1,
+      "machine_id": "0000000000000003",
+      "pod_id": "fill-m3:0:45"
+     }
+    },
+    {
+     "id": 15,
+     "cursor": 15,
+     "type": "pod.started",
+     "timestamp": 1797953489452,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "fill-m2",
+     "machine_id": "0000000000000002",
+     "data": {
+      "app_id": "fill-m2",
+      "generation": 1,
+      "machine_id": "0000000000000002",
+      "pod_id": "fill-m2:0:45"
+     }
+    },
+    {
+     "id": 16,
+     "cursor": 16,
+     "type": "pod.ready",
+     "timestamp": 1797953490400,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "fill-m3",
+     "machine_id": "0000000000000003",
+     "data": {
+      "app_id": "fill-m3",
+      "generation": 1,
+      "machine_id": "0000000000000003",
+      "pod_id": "fill-m3:0:45"
+     }
+    },
+    {
+     "id": 17,
+     "cursor": 17,
+     "type": "app.ready",
+     "timestamp": 1797953490400,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "fill-m3",
+     "machine_id": null,
+     "data": {
+      "app_id": "fill-m3",
+      "generation": 1,
+      "ready_pods": 1
+     }
+    },
+    {
+     "id": 18,
+     "cursor": 18,
+     "type": "pod.ready",
+     "timestamp": 1797953490400,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "fill-m1",
+     "machine_id": "0000000000000001",
+     "data": {
+      "app_id": "fill-m1",
+      "generation": 1,
+      "machine_id": "0000000000000001",
+      "pod_id": "fill-m1:0:45"
+     }
+    },
+    {
+     "id": 19,
+     "cursor": 19,
+     "type": "app.ready",
+     "timestamp": 1797953490400,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "fill-m1",
+     "machine_id": null,
+     "data": {
+      "app_id": "fill-m1",
+      "generation": 1,
+      "ready_pods": 1
+     }
+    },
+    {
+     "id": 20,
+     "cursor": 20,
+     "type": "pod.ready",
+     "timestamp": 1797953490433,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "fill-m2",
+     "machine_id": "0000000000000002",
+     "data": {
+      "app_id": "fill-m2",
+      "generation": 1,
+      "machine_id": "0000000000000002",
+      "pod_id": "fill-m2:0:45"
+     }
+    },
+    {
+     "id": 21,
+     "cursor": 21,
+     "type": "app.ready",
+     "timestamp": 1797953490433,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "fill-m2",
+     "machine_id": null,
+     "data": {
+      "app_id": "fill-m2",
+      "generation": 1,
+      "ready_pods": 1
+     }
+    },
+    {
+     "id": 22,
+     "cursor": 22,
+     "type": "app.created",
+     "timestamp": 1797953501008,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "res202",
+     "machine_id": null,
+     "data": {
+      "app_id": "res202",
+      "generation": 1,
+      "revision": 2
+     }
+    },
+    {
+     "id": 23,
+     "cursor": 23,
+     "type": "pod.scheduled",
+     "timestamp": 1797953501061,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "res202",
+     "machine_id": "0000000000000001",
+     "data": {
+      "app_id": "res202",
+      "generation": 1,
+      "machine_id": "0000000000000001",
+      "pod_id": "res202:0:56"
+     }
+    },
+    {
+     "id": 24,
+     "cursor": 24,
+     "type": "pod.scheduled",
+     "timestamp": 1797953501061,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "res202",
+     "machine_id": "0000000000000002",
+     "data": {
+      "app_id": "res202",
+      "generation": 1,
+      "machine_id": "0000000000000002",
+      "pod_id": "res202:1:56"
+     }
+    },
+    {
+     "id": 25,
+     "cursor": 25,
+     "type": "pod.scheduled",
+     "timestamp": 1797953501061,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "res202",
+     "machine_id": "0000000000000003",
+     "data": {
+      "app_id": "res202",
+      "generation": 1,
+      "machine_id": "0000000000000003",
+      "pod_id": "res202:2:56"
+     }
+    },
+    {
+     "id": 26,
+     "cursor": 26,
+     "type": "pod.started",
+     "timestamp": 1797953503181,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "res202",
+     "machine_id": "0000000000000002",
+     "data": {
+      "app_id": "res202",
+      "generation": 1,
+      "machine_id": "0000000000000002",
+      "pod_id": "res202:1:56"
+     }
+    },
+    {
+     "id": 27,
+     "cursor": 27,
+     "type": "pod.started",
+     "timestamp": 1797953503189,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "res202",
+     "machine_id": "0000000000000001",
+     "data": {
+      "app_id": "res202",
+      "generation": 1,
+      "machine_id": "0000000000000001",
+      "pod_id": "res202:0:56"
+     }
+    },
+    {
+     "id": 28,
+     "cursor": 28,
+     "type": "pod.started",
+     "timestamp": 1797953503190,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "res202",
+     "machine_id": "0000000000000003",
+     "data": {
+      "app_id": "res202",
+      "generation": 1,
+      "machine_id": "0000000000000003",
+      "pod_id": "res202:2:56"
+     }
+    },
+    {
+     "id": 29,
+     "cursor": 29,
+     "type": "pod.ready",
+     "timestamp": 1797953503429,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "res202",
+     "machine_id": "0000000000000003",
+     "data": {
+      "app_id": "res202",
+      "generation": 1,
+      "machine_id": "0000000000000003",
+      "pod_id": "res202:2:56"
+     }
+    },
+    {
+     "id": 30,
+     "cursor": 30,
+     "type": "pod.ready",
+     "timestamp": 1797953503462,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "res202",
+     "machine_id": "0000000000000002",
+     "data": {
+      "app_id": "res202",
+      "generation": 1,
+      "machine_id": "0000000000000002",
+      "pod_id": "res202:1:56"
+     }
+    },
+    {
+     "id": 31,
+     "cursor": 31,
+     "type": "pod.ready",
+     "timestamp": 1797953504172,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "res202",
+     "machine_id": "0000000000000001",
+     "data": {
+      "app_id": "res202",
+      "generation": 1,
+      "machine_id": "0000000000000001",
+      "pod_id": "res202:0:56"
+     }
+    },
+    {
+     "id": 32,
+     "cursor": 32,
+     "type": "app.ready",
+     "timestamp": 1797953504172,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "res202",
+     "machine_id": null,
+     "data": {
+      "app_id": "res202",
+      "generation": 1,
+      "ready_pods": 3
+     }
+    },
+    {
+     "id": 33,
+     "cursor": 33,
+     "type": "app.updated",
+     "timestamp": 1797953520378,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "res202",
+     "machine_id": null,
+     "data": {
+      "app_id": "res202",
+      "generation": 2,
+      "requires_rollout": true,
+      "revision": 3
+     }
+    },
+    {
+     "id": 39,
+     "cursor": 39,
+     "type": "machine.joined",
+     "timestamp": 1797956045247,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": null,
+     "machine_id": "0000000000000004",
+     "data": {
+      "address": "172.31.238.14:7400",
+      "architecture": "amd64",
+      "cloud": null,
+      "instance_id": null,
+      "instance_type": null,
+      "labels": {},
+      "machine_id": "0000000000000004",
+      "role": "worker",
+      "zone": null
+     }
+    },
+    {
+     "id": 40,
+     "cursor": 40,
+     "type": "machine.ready",
+     "timestamp": 1797956045247,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": null,
+     "machine_id": "0000000000000004",
+     "data": {
+      "machine_id": "0000000000000004"
+     }
+    },
+    {
+     "id": 41,
+     "cursor": 41,
+     "type": "pod.scheduled",
+     "timestamp": 1797956046719,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "res202",
+     "machine_id": "0000000000000004",
+     "data": {
+      "app_id": "res202",
+      "generation": 2,
+      "machine_id": "0000000000000004",
+      "pod_id": "res202:0:332"
+     }
+    },
+    {
+     "id": 42,
+     "cursor": 42,
+     "type": "pod.started",
+     "timestamp": 1797956049681,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "res202",
+     "machine_id": "0000000000000004",
+     "data": {
+      "app_id": "res202",
+      "generation": 2,
+      "machine_id": "0000000000000004",
+      "pod_id": "res202:0:332"
+     }
+    },
+    {
+     "id": 43,
+     "cursor": 43,
+     "type": "pod.ready",
+     "timestamp": 1797956050657,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "res202",
+     "machine_id": "0000000000000004",
+     "data": {
+      "app_id": "res202",
+      "generation": 2,
+      "machine_id": "0000000000000004",
+      "pod_id": "res202:0:332"
+     }
+    },
+    {
+     "id": 44,
+     "cursor": 44,
+     "type": "pod.draining",
+     "timestamp": 1797956060697,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "res202",
+     "machine_id": "0000000000000001",
+     "data": {
+      "app_id": "res202",
+      "generation": 1,
+      "machine_id": "0000000000000001",
+      "pod_id": "res202:0:56"
+     }
+    },
+    {
+     "id": 45,
+     "cursor": 45,
+     "type": "pod.stopped",
+     "timestamp": 1797956066759,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "res202",
+     "machine_id": "0000000000000001",
+     "data": {
+      "app_id": "res202",
+      "generation": 1,
+      "machine_id": "0000000000000001",
+      "pod_id": "res202:0:56"
+     }
+    },
+    {
+     "id": 46,
+     "cursor": 46,
+     "type": "pod.scheduled",
+     "timestamp": 1797956066948,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "res202",
+     "machine_id": "0000000000000001",
+     "data": {
+      "app_id": "res202",
+      "generation": 2,
+      "machine_id": "0000000000000001",
+      "pod_id": "res202:1:348"
+     }
+    },
+    {
+     "id": 47,
+     "cursor": 47,
+     "type": "pod.started",
+     "timestamp": 1797956070019,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "res202",
+     "machine_id": "0000000000000001",
+     "data": {
+      "app_id": "res202",
+      "generation": 2,
+      "machine_id": "0000000000000001",
+      "pod_id": "res202:1:348"
+     }
+    },
+    {
+     "id": 48,
+     "cursor": 48,
+     "type": "pod.ready",
+     "timestamp": 1797956071017,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "res202",
+     "machine_id": "0000000000000001",
+     "data": {
+      "app_id": "res202",
+      "generation": 2,
+      "machine_id": "0000000000000001",
+      "pod_id": "res202:1:348"
+     }
+    },
+    {
+     "id": 49,
+     "cursor": 49,
+     "type": "pod.draining",
+     "timestamp": 1797956081041,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "res202",
+     "machine_id": "0000000000000002",
+     "data": {
+      "app_id": "res202",
+      "generation": 1,
+      "machine_id": "0000000000000002",
+      "pod_id": "res202:1:56"
+     }
+    },
+    {
+     "id": 50,
+     "cursor": 50,
+     "type": "pod.stopped",
+     "timestamp": 1797956084931,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "res202",
+     "machine_id": "0000000000000002",
+     "data": {
+      "app_id": "res202",
+      "generation": 1,
+      "machine_id": "0000000000000002",
+      "pod_id": "res202:1:56"
+     }
+    },
+    {
+     "id": 51,
+     "cursor": 51,
+     "type": "pod.scheduled",
+     "timestamp": 1797956085242,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "res202",
+     "machine_id": "0000000000000002",
+     "data": {
+      "app_id": "res202",
+      "generation": 2,
+      "machine_id": "0000000000000002",
+      "pod_id": "res202:2:359"
+     }
+    },
+    {
+     "id": 52,
+     "cursor": 52,
+     "type": "pod.started",
+     "timestamp": 1797956089175,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "res202",
+     "machine_id": "0000000000000002",
+     "data": {
+      "app_id": "res202",
+      "generation": 2,
+      "machine_id": "0000000000000002",
+      "pod_id": "res202:2:359"
+     }
+    },
+    {
+     "id": 53,
+     "cursor": 53,
+     "type": "pod.ready",
+     "timestamp": 1797956090082,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "res202",
+     "machine_id": "0000000000000002",
+     "data": {
+      "app_id": "res202",
+      "generation": 2,
+      "machine_id": "0000000000000002",
+      "pod_id": "res202:2:359"
+     }
+    },
+    {
+     "id": 54,
+     "cursor": 54,
+     "type": "pod.draining",
+     "timestamp": 1797956100111,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "res202",
+     "machine_id": "0000000000000003",
+     "data": {
+      "app_id": "res202",
+      "generation": 1,
+      "machine_id": "0000000000000003",
+      "pod_id": "res202:2:56"
+     }
+    },
+    {
+     "id": 55,
+     "cursor": 55,
+     "type": "pod.stopped",
+     "timestamp": 1797956101659,
+     "cluster_id": "058c02c2-cb24-4f35-b4fc-86300b28ba30",
+     "app_id": "res202",
+     "machine_id": "0000000000000003",
+     "data": {
+      "app_id": "res202",
+      "generation": 1,
+      "machine_id": "0000000000000003",
+      "pod_id": "res202:2:56"
+     }
+    }
+   ],
+   "resources_end": {
+    "m1": {
+     "id": "0000000000000001",
+     "role": "controller",
+     "raft_role": "follower",
+     "state": "active",
+     "allocatable_cpu": 1.75,
+     "allocated_cpu": 1.75,
+     "available_cpu": 0.0
+    },
+    "m2": {
+     "id": "0000000000000002",
+     "role": "controller",
+     "raft_role": "leader",
+     "state": "active",
+     "allocatable_cpu": 1.75,
+     "allocated_cpu": 1.75,
+     "available_cpu": 0.0
+    },
+    "m3": {
+     "id": "0000000000000003",
+     "role": "controller",
+     "raft_role": "follower",
+     "state": "active",
+     "allocatable_cpu": 1.75,
+     "allocated_cpu": 0.75,
+     "available_cpu": 1.0
+    },
+    "m4": {
+     "id": "0000000000000004",
+     "role": "worker",
+     "raft_role": null,
+     "state": "active",
+     "allocatable_cpu": 1.75,
+     "allocated_cpu": 1.0,
+     "available_cpu": 0.75
+    }
+   }
+  },
+  "b": {
+   "voters": 1,
+   "resources_empty": {
+    "m5": {
+     "id": "0000000000000001",
+     "role": "controller",
+     "raft_role": "leader",
+     "state": "active",
+     "allocatable_cpu": 1.75,
+     "allocated_cpu": 0.0,
+     "available_cpu": 1.75
+    }
+   },
+   "filler_cpu": {
+    "m5": 0.75
+   },
+   "resources_filled": {
+    "m5": {
+     "id": "0000000000000001",
+     "role": "controller",
+     "raft_role": "leader",
+     "state": "active",
+     "allocatable_cpu": 1.75,
+     "allocated_cpu": 0.75,
+     "available_cpu": 1.0
+    }
+   },
+   "resources_v1": {
+    "m5": {
+     "id": "0000000000000001",
+     "role": "controller",
+     "raft_role": "leader",
+     "state": "active",
+     "allocatable_cpu": 1.75,
+     "allocated_cpu": 1.75,
+     "available_cpu": 0.0
+    }
+   },
+   "pods_v1": [
+    {
+     "id": "res202:0:34",
+     "slot": 0,
+     "generation": 1,
+     "ready": true,
+     "machine": "m5"
+    }
+   ],
+   "containers_v1": {
+    "m5": [
+     {
+      "id": "400aad8a2a64295e",
+      "alloc": "res202/main/0",
+      "generation": "1"
+     }
+    ]
+   },
+   "names": {
+    "0000000000000001": "m5",
+    "0000000000000002": "m6"
+   },
+   "v2_sent": 1797953520.3628535,
+   "v2_returned": 1797953520.3937345,
+   "v2": {
+    "id": "d-3",
+    "revision": 3,
+    "action": "updated"
+   },
+   "join": {
+    "machine": "m6",
+    "role": "worker",
+    "started": 1797956041.161221,
+    "returned": 1797956045.4130464,
+    "machine_row": {
+     "id": "0000000000000002",
+     "role": "worker",
+     "raft_role": null,
+     "state": "active",
+     "allocatable_cpu": 1.75,
+     "allocated_cpu": 0.0,
+     "available_cpu": 1.75
+    },
+    "active_seen": 1797956045.54436
+   },
+   "events": [
+    {
+     "id": 1,
+     "cursor": 1,
+     "type": "machine.joined",
+     "timestamp": 1797953472539,
+     "cluster_id": "1b1d9ad4-d459-484d-85f2-4abd64c52028",
+     "app_id": null,
+     "machine_id": "0000000000000001",
+     "data": {
+      "address": "172.31.238.15:7400",
+      "architecture": "amd64",
+      "cloud": null,
+      "instance_id": null,
+      "instance_type": null,
+      "labels": {
+       "ingress": "true"
+      },
+      "machine_id": "0000000000000001",
+      "role": "controller",
+      "zone": null
+     }
+    },
+    {
+     "id": 2,
+     "cursor": 2,
+     "type": "machine.ready",
+     "timestamp": 1797953472539,
+     "cluster_id": "1b1d9ad4-d459-484d-85f2-4abd64c52028",
+     "app_id": null,
+     "machine_id": "0000000000000001",
+     "data": {
+      "machine_id": "0000000000000001"
+     }
+    },
+    {
+     "id": 3,
+     "cursor": 3,
+     "type": "app.created",
+     "timestamp": 1797953484404,
+     "cluster_id": "1b1d9ad4-d459-484d-85f2-4abd64c52028",
+     "app_id": "fill-m5",
+     "machine_id": null,
+     "data": {
+      "app_id": "fill-m5",
+      "generation": 1,
+      "revision": 1
+     }
+    },
+    {
+     "id": 4,
+     "cursor": 4,
+     "type": "pod.scheduled",
+     "timestamp": 1797953484445,
+     "cluster_id": "1b1d9ad4-d459-484d-85f2-4abd64c52028",
+     "app_id": "fill-m5",
+     "machine_id": "0000000000000001",
+     "data": {
+      "app_id": "fill-m5",
+      "generation": 1,
+      "machine_id": "0000000000000001",
+      "pod_id": "fill-m5:0:29"
+     }
+    },
+    {
+     "id": 5,
+     "cursor": 5,
+     "type": "pod.started",
+     "timestamp": 1797953489380,
+     "cluster_id": "1b1d9ad4-d459-484d-85f2-4abd64c52028",
+     "app_id": "fill-m5",
+     "machine_id": "0000000000000001",
+     "data": {
+      "app_id": "fill-m5",
+      "generation": 1,
+      "machine_id": "0000000000000001",
+      "pod_id": "fill-m5:0:29"
+     }
+    },
+    {
+     "id": 6,
+     "cursor": 6,
+     "type": "pod.ready",
+     "timestamp": 1797953489780,
+     "cluster_id": "1b1d9ad4-d459-484d-85f2-4abd64c52028",
+     "app_id": "fill-m5",
+     "machine_id": "0000000000000001",
+     "data": {
+      "app_id": "fill-m5",
+      "generation": 1,
+      "machine_id": "0000000000000001",
+      "pod_id": "fill-m5:0:29"
+     }
+    },
+    {
+     "id": 7,
+     "cursor": 7,
+     "type": "app.ready",
+     "timestamp": 1797953489780,
+     "cluster_id": "1b1d9ad4-d459-484d-85f2-4abd64c52028",
+     "app_id": "fill-m5",
+     "machine_id": null,
+     "data": {
+      "app_id": "fill-m5",
+      "generation": 1,
+      "ready_pods": 1
+     }
+    },
+    {
+     "id": 8,
+     "cursor": 8,
+     "type": "app.created",
+     "timestamp": 1797953500488,
+     "cluster_id": "1b1d9ad4-d459-484d-85f2-4abd64c52028",
+     "app_id": "res202",
+     "machine_id": null,
+     "data": {
+      "app_id": "res202",
+      "generation": 1,
+      "revision": 2
+     }
+    },
+    {
+     "id": 9,
+     "cursor": 9,
+     "type": "pod.scheduled",
+     "timestamp": 1797953500525,
+     "cluster_id": "1b1d9ad4-d459-484d-85f2-4abd64c52028",
+     "app_id": "res202",
+     "machine_id": "0000000000000001",
+     "data": {
+      "app_id": "res202",
+      "generation": 1,
+      "machine_id": "0000000000000001",
+      "pod_id": "res202:0:34"
+     }
+    },
+    {
+     "id": 10,
+     "cursor": 10,
+     "type": "pod.started",
+     "timestamp": 1797953501238,
+     "cluster_id": "1b1d9ad4-d459-484d-85f2-4abd64c52028",
+     "app_id": "res202",
+     "machine_id": "0000000000000001",
+     "data": {
+      "app_id": "res202",
+      "generation": 1,
+      "machine_id": "0000000000000001",
+      "pod_id": "res202:0:34"
+     }
+    },
+    {
+     "id": 11,
+     "cursor": 11,
+     "type": "pod.ready",
+     "timestamp": 1797953501822,
+     "cluster_id": "1b1d9ad4-d459-484d-85f2-4abd64c52028",
+     "app_id": "res202",
+     "machine_id": "0000000000000001",
+     "data": {
+      "app_id": "res202",
+      "generation": 1,
+      "machine_id": "0000000000000001",
+      "pod_id": "res202:0:34"
+     }
+    },
+    {
+     "id": 12,
+     "cursor": 12,
+     "type": "app.ready",
+     "timestamp": 1797953501822,
+     "cluster_id": "1b1d9ad4-d459-484d-85f2-4abd64c52028",
+     "app_id": "res202",
+     "machine_id": null,
+     "data": {
+      "app_id": "res202",
+      "generation": 1,
+      "ready_pods": 1
+     }
+    },
+    {
+     "id": 13,
+     "cursor": 13,
+     "type": "app.updated",
+     "timestamp": 1797953520378,
+     "cluster_id": "1b1d9ad4-d459-484d-85f2-4abd64c52028",
+     "app_id": "res202",
+     "machine_id": null,
+     "data": {
+      "app_id": "res202",
+      "generation": 2,
+      "requires_rollout": true,
+      "revision": 3
+     }
+    },
+    {
+     "id": 19,
+     "cursor": 19,
+     "type": "machine.joined",
+     "timestamp": 1797956045207,
+     "cluster_id": "1b1d9ad4-d459-484d-85f2-4abd64c52028",
+     "app_id": null,
+     "machine_id": "0000000000000002",
+     "data": {
+      "address": "172.31.238.16:7400",
+      "architecture": "amd64",
+      "cloud": null,
+      "instance_id": null,
+      "instance_type": null,
+      "labels": {},
+      "machine_id": "0000000000000002",
+      "role": "worker",
+      "zone": null
+     }
+    },
+    {
+     "id": 20,
+     "cursor": 20,
+     "type": "machine.ready",
+     "timestamp": 1797956045207,
+     "cluster_id": "1b1d9ad4-d459-484d-85f2-4abd64c52028",
+     "app_id": null,
+     "machine_id": "0000000000000002",
+     "data": {
+      "machine_id": "0000000000000002"
+     }
+    },
+    {
+     "id": 21,
+     "cursor": 21,
+     "type": "pod.scheduled",
+     "timestamp": 1797956047016,
+     "cluster_id": "1b1d9ad4-d459-484d-85f2-4abd64c52028",
+     "app_id": "res202",
+     "machine_id": "0000000000000002",
+     "data": {
+      "app_id": "res202",
+      "generation": 2,
+      "machine_id": "0000000000000002",
+      "pod_id": "res202:0:186"
+     }
+    },
+    {
+     "id": 22,
+     "cursor": 22,
+     "type": "pod.started",
+     "timestamp": 1797956049645,
+     "cluster_id": "1b1d9ad4-d459-484d-85f2-4abd64c52028",
+     "app_id": "res202",
+     "machine_id": "0000000000000002",
+     "data": {
+      "app_id": "res202",
+      "generation": 2,
+      "machine_id": "0000000000000002",
+      "pod_id": "res202:0:186"
+     }
+    },
+    {
+     "id": 23,
+     "cursor": 23,
+     "type": "pod.ready",
+     "timestamp": 1797956050653,
+     "cluster_id": "1b1d9ad4-d459-484d-85f2-4abd64c52028",
+     "app_id": "res202",
+     "machine_id": "0000000000000002",
+     "data": {
+      "app_id": "res202",
+      "generation": 2,
+      "machine_id": "0000000000000002",
+      "pod_id": "res202:0:186"
+     }
+    },
+    {
+     "id": 24,
+     "cursor": 24,
+     "type": "pod.draining",
+     "timestamp": 1797956060690,
+     "cluster_id": "1b1d9ad4-d459-484d-85f2-4abd64c52028",
+     "app_id": "res202",
+     "machine_id": "0000000000000001",
+     "data": {
+      "app_id": "res202",
+      "generation": 1,
+      "machine_id": "0000000000000001",
+      "pod_id": "res202:0:34"
+     }
+    },
+    {
+     "id": 25,
+     "cursor": 25,
+     "type": "pod.stopped",
+     "timestamp": 1797956066251,
+     "cluster_id": "1b1d9ad4-d459-484d-85f2-4abd64c52028",
+     "app_id": "res202",
+     "machine_id": "0000000000000001",
+     "data": {
+      "app_id": "res202",
+      "generation": 1,
+      "machine_id": "0000000000000001",
+      "pod_id": "res202:0:34"
+     }
+    }
+   ],
+   "resources_end": {
+    "m5": {
+     "id": "0000000000000001",
+     "role": "controller",
+     "raft_role": "leader",
+     "state": "active",
+     "allocatable_cpu": 1.75,
+     "allocated_cpu": 0.75,
+     "available_cpu": 1.0
+    },
+    "m6": {
+     "id": "0000000000000002",
+     "role": "worker",
+     "raft_role": null,
+     "state": "active",
+     "allocatable_cpu": 1.75,
+     "allocated_cpu": 1.0,
+     "available_cpu": 0.75
+    }
+   }
+  }
+ },
+ "uptime": [
+  [
+   1797953471.114,
+   "start",
+   "15:31:11 up 2 days, 16:14,  2 users,  load average: 11.40, 8.99, 7.78"
+  ],
+  [
+   1797953520.361,
+   "v2 deploy",
+   "15:32:00 up 2 days, 16:15,  2 users,  load average: 10.20, 9.04, 7.86"
+  ],
+  [
+   1797954240.614,
+   "period end",
+   "15:44:00 up 2 days, 16:27,  2 users,  load average: 47.42, 26.51, 15.84"
+  ],
+  [
+   1797956040.758,
+   "join start",
+   "16:14:00 up 2 days, 16:57,  2 users,  load average: 36.32, 30.85, 27.68"
+  ],
+  [
+   1797956101.764,
+   "join end",
+   "16:15:01 up 2 days, 16:58,  2 users,  load average: 43.44, 33.78, 28.88"
+  ],
+  [
+   1797956130.739,
+   "end",
+   "16:15:30 up 2 days, 16:58,  2 users,  load average: 37.05, 33.24, 28.86"
+  ]
+ ],
+ "retries": [],
+ "waits": {
+  "start": {
+   "limit": 12,
+   "waited_s": 0.0,
+   "load": 11.396484375
+  },
+  "join": {
+   "limit": 8,
+   "waited_s": 1800.0,
+   "load": 36.3154296875
+  }
+ },
+ "period_asked_s": 720.0,
+ "join_asked": true,
+ "pods": {
+  "a": 3,
+  "b": 1
+ },
+ "images": {
+  "v1": "172.31.238.29:5000/live/res202:v1",
+  "v2": "172.31.238.29:5000/live/res202:v2"
+ }
+}

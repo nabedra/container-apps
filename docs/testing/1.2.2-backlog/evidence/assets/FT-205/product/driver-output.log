@@ -1,0 +1,108 @@
+08:36:19 plan: [('r1-base', 205001), ('r1-d', 205002), ('r1-b', 205003), ('r1-c', 205004), ('r1-a', 205005), ('r2-a', 205006), ('r2-base', 205007), ('r2-d', 205008), ('r2-c', 205009), ('r2-b', 205010), ('r3-a', 205011), ('r3-c', 205012), ('r3-base', 205013), ('r3-d', 205014), ('r3-b', 205015), ('r4-c', 205016), ('r4-b', 205017), ('r4-d', 205018), ('r4-base', 205019), ('r4-a', 205020), ('r5-c', 205021), ('r5-d', 205022), ('r5-base', 205023), ('r5-b', 205024), ('r5-a', 205025)]
+08:36:19 === trial r1-base seed 205001 load 4.2
+08:39:26 === r1-base: rolled {'batch': 26.81, 'a4': 45.81} release_s 0.46 issues [] load 3.4
+08:39:26 === trial r1-d seed 205002 load 3.4
+08:40:57 === r1-d: rolled {'batch': 25.85, 'a4': 44.84} release_s 0.98 issues [] load 3.8
+08:40:57 === trial r1-b seed 205003 load 3.8
+08:42:20 === r1-b: rolled {'batch': 27.81, 'a4': 46.82} release_s 0.88 issues [] load 12.3
+08:42:20 === trial r1-c seed 205004 load 12.3
+08:45:04 === r1-c: rolled {'batch': 30.83, 'a4': 49.84} release_s 49.22 issues [] load 9.1
+08:45:04 === trial r1-a seed 205005 load 9.1
+08:46:58 === r1-a: rolled {'batch': 25.82, 'a4': 47.81} release_s 0.25 issues [] load 12.8
+08:46:58 === trial r2-a seed 205006 load 12.8
+08:51:22 === r2-a: rolled {'batch': 27.81, 'a4': 47.81} release_s 0.97 issues [] load 3.8
+08:51:22 === trial r2-base seed 205007 load 3.8
+08:54:30 === r2-base: rolled {'batch': 26.81, 'a4': 46.81} release_s 0.3 issues [] load 1.4
+08:54:30 === trial r2-d seed 205008 load 1.4
+08:56:01 === r2-d: rolled {'batch': 26.84, 'a4': 44.84} release_s 0.82 issues [] load 1.3
+08:56:01 === trial r2-c seed 205009 load 1.3
+08:57:42 === r2-c: rolled {'batch': 25.81, 'a4': 46.81} release_s 54.24 issues [] load 1.6
+08:57:42 === trial r2-b seed 205010 load 1.6
+08:59:03 === r2-b: rolled {'batch': 25.81, 'a4': 44.81} release_s 0.39 issues [] load 1.5
+08:59:03 === trial r3-a seed 205011 load 1.5
+09:00:23 === r3-a: rolled {'batch': 25.81, 'a4': 44.81} release_s 0.8 issues [] load 1.6
+09:00:23 === trial r3-c seed 205012 load 1.6
+09:02:04 === r3-c: rolled {'batch': 26.81, 'a4': 45.81} release_s 52.02 issues [] load 2.4
+09:02:04 === trial r3-base seed 205013 load 2.4
+09:05:10 === r3-base: rolled {'batch': 26.81, 'a4': 45.81} release_s 0.68 issues [] load 0.8
+09:05:10 === trial r3-d seed 205014 load 0.8
+09:06:43 === r3-d: rolled {'batch': 25.86, 'a4': 46.85} release_s 1.06 issues [] load 1.3
+09:06:43 === trial r3-b seed 205015 load 1.3
+09:08:06 === r3-b: rolled {'batch': 26.81, 'a4': 46.81} release_s 0.63 issues [] load 1.2
+09:08:06 === trial r4-c seed 205016 load 1.2
+09:09:47 === r4-c: rolled {'batch': 24.81, 'a4': 44.81} release_s 49.17 issues [] load 0.9
+09:09:47 === trial r4-b seed 205017 load 0.9
+09:11:11 === r4-b: rolled {'batch': 26.81, 'a4': 47.81} release_s 0.38 issues [] load 0.9
+09:11:11 === trial r4-d seed 205018 load 0.9
+09:12:42 === r4-d: rolled {'batch': 25.85, 'a4': 45.85} release_s 0.07 issues [] load 1.1
+09:12:42 === trial r4-base seed 205019 load 1.1
+09:15:48 === r4-base: rolled {'batch': 26.82, 'a4': 44.81} release_s 0.4 issues [] load 1.1
+09:15:48 === trial r4-a seed 205020 load 1.1
+09:17:11 === r4-a: rolled {'batch': 24.81, 'a4': 46.81} release_s 0.71 issues [] load 0.8
+09:17:11 === trial r5-c seed 205021 load 0.8
+09:18:53 === r5-c: rolled {'batch': 25.82, 'a4': 45.81} release_s 53.65 issues [] load 0.8
+09:18:53 === trial r5-d seed 205022 load 0.8
+09:20:25 === r5-d: rolled {'batch': 25.85, 'a4': 45.85} release_s 0.44 issues [] load 0.7
+09:20:25 === trial r5-base seed 205023 load 0.7
+09:23:31 === r5-base: rolled {'batch': 26.81, 'a4': 44.81} release_s 0.55 issues [] load 0.7
+09:23:31 === trial r5-b seed 205024 load 0.7
+09:24:53 === r5-b: rolled {'batch': 26.82, 'a4': 45.81} release_s 0.91 issues [] load 0.8
+09:24:53 === trial r5-a seed 205025 load 0.8
+09:26:13 === r5-a: rolled {'batch': 26.81, 'a4': 44.81} release_s 0.66 issues [] load 1.6
+baseline trials ['r1-base', 'r2-base', 'r3-base', 'r4-base', 'r5-base']; bound (median+30 s, max+30 s): {'a4': (74.99, 76.0), 'batch': (56.0, 56.0)}
+r1-a [a] seed 205005 ok=True E1_a4=ok E1_batch=ok E2=ok E3=ok E4=ok E5=ok E6=ok E7=ok
+    E1 a4 46.99 s (bound 74.99), batch 25.0 s (bound 56.0); E5 streams 10 -> release 0.25 s; issues []
+r1-b [b] seed 205003 ok=True E1_a4=ok E1_batch=ok E2=ok E3=ok E4=ok E5=ok E6=ok E7=ok
+    E1 a4 46.0 s (bound 74.99), batch 27.0 s (bound 56.0); E5 streams 10 -> release 0.88 s; issues []
+r1-base [base] seed 205001 ok=True E1_a4=ok E1_batch=ok E2=ok E3=ok E4=ok E5=ok E6=ok
+    E1 a4 44.99 s (bound 74.99), batch 26.0 s (bound 56.0); E5 streams 10 -> release 0.46 s; issues []
+r1-c [c] seed 205004 ok=False E1_a4=ok E1_batch=ok E2=ok E3=ok E4=ok E5=FAIL E6=ok E7=ok
+    E1 a4 49.03 s (bound 74.99), batch 30.02 s (bound 56.0); E5 streams 10 -> release 49.22 s; issues []
+r1-d [d] seed 205002 ok=True E1_a4=ok E1_batch=ok E2=ok E3=ok E4=ok E5=ok E6=ok E7=ok E8=ok
+    E1 a4 45.0 s (bound 74.99), batch 26.0 s (bound 56.0); E5 streams 10 -> release 0.98 s; issues []
+r2-a [a] seed 205006 ok=True E1_a4=ok E1_batch=ok E2=ok E3=ok E4=ok E5=ok E6=ok E7=ok
+    E1 a4 47.0 s (bound 74.99), batch 27.0 s (bound 56.0); E5 streams 10 -> release 0.97 s; issues []
+r2-b [b] seed 205010 ok=True E1_a4=ok E1_batch=ok E2=ok E3=ok E4=ok E5=ok E6=ok E7=ok
+    E1 a4 44.0 s (bound 74.99), batch 25.0 s (bound 56.0); E5 streams 10 -> release 0.39 s; issues []
+r2-base [base] seed 205007 ok=True E1_a4=ok E1_batch=ok E2=ok E3=ok E4=ok E5=ok E6=ok
+    E1 a4 46.0 s (bound 74.99), batch 26.0 s (bound 56.0); E5 streams 10 -> release 0.3 s; issues []
+r2-c [c] seed 205009 ok=False E1_a4=ok E1_batch=ok E2=ok E3=ok E4=ok E5=FAIL E6=ok E7=ok
+    E1 a4 46.0 s (bound 74.99), batch 25.0 s (bound 56.0); E5 streams 10 -> release 54.24 s; issues []
+r2-d [d] seed 205008 ok=True E1_a4=ok E1_batch=ok E2=ok E3=ok E4=ok E5=ok E6=ok E7=ok E8=ok
+    E1 a4 45.0 s (bound 74.99), batch 27.0 s (bound 56.0); E5 streams 10 -> release 0.82 s; issues []
+r3-a [a] seed 205011 ok=True E1_a4=ok E1_batch=ok E2=ok E3=ok E4=ok E5=ok E6=ok E7=ok
+    E1 a4 43.99 s (bound 74.99), batch 25.0 s (bound 56.0); E5 streams 10 -> release 0.8 s; issues []
+r3-b [b] seed 205015 ok=True E1_a4=ok E1_batch=ok E2=ok E3=ok E4=ok E5=ok E6=ok E7=ok
+    E1 a4 46.0 s (bound 74.99), batch 26.0 s (bound 56.0); E5 streams 10 -> release 0.63 s; issues []
+r3-base [base] seed 205013 ok=True E1_a4=ok E1_batch=ok E2=ok E3=ok E4=ok E5=ok E6=ok
+    E1 a4 45.0 s (bound 74.99), batch 26.0 s (bound 56.0); E5 streams 10 -> release 0.68 s; issues []
+r3-c [c] seed 205012 ok=False E1_a4=ok E1_batch=ok E2=ok E3=ok E4=ok E5=FAIL E6=ok E7=ok
+    E1 a4 44.99 s (bound 74.99), batch 26.0 s (bound 56.0); E5 streams 10 -> release 52.02 s; issues []
+r3-d [d] seed 205014 ok=True E1_a4=ok E1_batch=ok E2=ok E3=ok E4=ok E5=ok E6=ok E7=ok E8=ok
+    E1 a4 46.94 s (bound 74.99), batch 25.94 s (bound 56.0); E5 streams 10 -> release 1.06 s; issues []
+r4-a [a] seed 205020 ok=True E1_a4=ok E1_batch=ok E2=ok E3=ok E4=ok E5=ok E6=ok E7=ok
+    E1 a4 46.0 s (bound 74.99), batch 24.0 s (bound 56.0); E5 streams 10 -> release 0.71 s; issues []
+r4-b [b] seed 205017 ok=True E1_a4=ok E1_batch=ok E2=ok E3=ok E4=ok E5=ok E6=ok E7=ok
+    E1 a4 47.0 s (bound 74.99), batch 26.0 s (bound 56.0); E5 streams 10 -> release 0.38 s; issues []
+r4-base [base] seed 205019 ok=True E1_a4=ok E1_batch=ok E2=ok E3=ok E4=ok E5=ok E6=ok
+    E1 a4 44.0 s (bound 74.99), batch 26.0 s (bound 56.0); E5 streams 10 -> release 0.4 s; issues []
+r4-c [c] seed 205016 ok=False E1_a4=ok E1_batch=ok E2=ok E3=ok E4=ok E5=FAIL E6=ok E7=ok
+    E1 a4 44.0 s (bound 74.99), batch 24.0 s (bound 56.0); E5 streams 10 -> release 49.17 s; issues []
+r4-d [d] seed 205018 ok=True E1_a4=ok E1_batch=ok E2=ok E3=ok E4=ok E5=ok E6=ok E7=ok E8=ok
+    E1 a4 45.99 s (bound 74.99), batch 25.99 s (bound 56.0); E5 streams 10 -> release 0.07 s; issues []
+r5-a [a] seed 205025 ok=True E1_a4=ok E1_batch=ok E2=ok E3=ok E4=ok E5=ok E6=ok E7=ok
+    E1 a4 44.0 s (bound 74.99), batch 26.0 s (bound 56.0); E5 streams 10 -> release 0.66 s; issues []
+r5-b [b] seed 205024 ok=True E1_a4=ok E1_batch=ok E2=ok E3=ok E4=ok E5=ok E6=ok E7=ok
+    E1 a4 45.0 s (bound 74.99), batch 26.01 s (bound 56.0); E5 streams 10 -> release 0.91 s; issues []
+r5-base [base] seed 205023 ok=True E1_a4=ok E1_batch=ok E2=ok E3=ok E4=ok E5=ok E6=ok
+    E1 a4 44.0 s (bound 74.99), batch 26.0 s (bound 56.0); E5 streams 10 -> release 0.55 s; issues []
+r5-c [c] seed 205021 ok=False E1_a4=ok E1_batch=ok E2=ok E3=ok E4=ok E5=FAIL E6=ok E7=ok
+    E1 a4 45.0 s (bound 74.99), batch 25.0 s (bound 56.0); E5 streams 10 -> release 53.65 s; issues []
+r5-d [d] seed 205022 ok=True E1_a4=ok E1_batch=ok E2=ok E3=ok E4=ok E5=ok E6=ok E7=ok E8=ok
+    E1 a4 46.0 s (bound 74.99), batch 26.0 s (bound 56.0); E5 streams 10 -> release 0.44 s; issues []
+
+a: 5 of 5 trials pass every expectation
+b: 5 of 5 trials pass every expectation
+base: 5 of 5 trials pass every expectation
+c: 0 of 5 trials pass every expectation
+d: 5 of 5 trials pass every expectation

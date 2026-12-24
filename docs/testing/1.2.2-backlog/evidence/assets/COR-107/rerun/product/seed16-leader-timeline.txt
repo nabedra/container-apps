@@ -1,0 +1,63 @@
+92
+14:09:31.608 m1 WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader: no quorum confirmed this leader: not enough for a quorum, write quorum set: [{1, 2, 3}], got: {1} task="scheduler" term=11
+14:09:31.614 m1 WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader: no quorum confirmed this leader within its lease task="scheduler" term=11
+14:09:31.668 m1 INFO nabedra_container_apps::raft: a quorum acknowledges this leader again term=11 without_ms=3766
+14:09:35.155 m1 INFO nabedra_container_apps::raft: a quorum acknowledges this leader again term=11 without_ms=2892
+14:09:37.620 m1 WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader: no quorum confirmed this leader within its lease task="cluster-reconciler" term=11
+14:09:38.034 m1 WARN nabedra_container_apps::leader: leader task pass failed: unknown_outcome: proposal timed out task="housekeeping" term=11
+14:09:38.034 m1 WARN nabedra_container_apps::webhooks::cluster: accepted webhook delivery not committed yet webhook=c107-s16-hook event=6521 error=unavailable: not the leader: no quorum confirmed this leader within its lease
+14:09:38.034 m1 WARN nabedra_container_apps::webhooks::cluster: accepted webhook delivery not committed yet webhook=c107-s16-hook event=6521 error=unavailable: not the leader: no quorum confirmed this leader within its lease
+14:09:38.034 m1 WARN nabedra_container_apps::webhooks::cluster: accepted webhook delivery not committed yet webhook=c107-s16-hook event=6521 error=unknown_outcome: proposal timed out
+14:09:38.115 m1 WARN nabedra_container_apps::webhooks::cluster: accepted webhook delivery not committed yet webhook=c107-s16-hook event=6521 error=unavailable: not the leader: no quorum confirmed this leader within its lease
+14:09:39.159 m1 INFO nabedra_container_apps::raft: a quorum acknowledges this leader again term=11 without_ms=2884
+14:09:41.820 m1 INFO nabedra_container_apps::raft: a quorum acknowledges this leader again term=11 without_ms=2330
+14:09:51.954 m2 INFO openraft::core::raft_core: election timeout expired, triggering election
+14:09:52.166 m3 INFO openraft::engine::engine_impl: reject vote-request: leader lease has not yet expire: now: 14:09:52.164061, last_update: 14:09:52.134487(29.573773ms ago), lease: 2s, expire at: 14:09:54.134487(1.970426227s since now)
+14:09:53.611 m2 INFO openraft::core::raft_core: election timeout expired, triggering election
+14:09:55.386 m2 INFO openraft::core::raft_core: election timeout expired, triggering election
+14:09:56.973 m1 INFO openraft::core::raft_core: election timeout expired, triggering election
+14:09:57.702 m2 INFO openraft::engine::handler::server_state_handler: id=2 becomes leader
+14:09:58.339 m3 INFO openraft::core::raft_core: election timeout expired, triggering election
+14:09:59.913 m3 INFO openraft::core::raft_core: election timeout expired, triggering election
+14:09:59.917 m1 INFO openraft::core::raft_core: election timeout expired, triggering election
+14:09:59.917 m2 INFO nabedra_container_apps::leader: became leader; starting leader tasks term=14
+14:10:00.507 m2 WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader: no quorum confirmed this leader: has to forward request to: None, None task="housekeeping" term=14
+14:10:00.507 m2 WARN nabedra_container_apps::leader: start_term failed: unavailable: not the leader: no quorum confirmed this leader: has to forward request to: None, None task="jobs" term=14
+14:10:00.508 m2 WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader: no quorum confirmed this leader: has to forward request to: None, None task="scheduler" term=14
+14:10:00.508 m2 WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader: no quorum confirmed this leader: has to forward request to: None, None task="webhook-delivery" term=14
+14:10:01.791 m1 INFO openraft::core::raft_core: election timeout expired, triggering election
+14:10:02.822 m2 INFO openraft::core::raft_core: election timeout expired, triggering election
+14:10:03.691 m1 INFO openraft::core::raft_core: election timeout expired, triggering election
+14:10:08.795 m1 INFO openraft::engine::handler::server_state_handler: id=1 becomes leader
+14:10:09.953 m1 INFO nabedra_container_apps::leader: became leader; starting leader tasks term=19
+14:10:12.314 m3 INFO openraft::engine::engine_impl: reject vote-request: leader lease has not yet expire: now: 14:10:12.313462, last_update: 14:10:12.309968(3.493395ms ago), lease: 2s, expire at: 14:10:14.309968(1.996506605s since now)
+14:10:12.315 m1 WARN nabedra_container_apps::leader: start_term failed: unavailable: not the leader: no quorum confirmed this leader: not enough for a quorum, write quorum set: [{1, 2, 3}], got: {1} task="jobs" term=19
+14:10:22.328 m1 INFO openraft::engine::handler::server_state_handler: id=1 becomes leader
+14:10:23.280 m1 INFO nabedra_container_apps::leader: became leader; starting leader tasks term=24
+14:10:25.486 m1 WARN nabedra_container_apps::leader: start_term failed: unavailable: not the leader: no quorum confirmed this leader: not enough for a quorum, write quorum set: [{1, 2, 3}], got: {1} task="jobs" term=24
+--- counts per machine over the window
+2 ('m1', 'INFO nabedra_container_apps::leader: became leader; starting')
+8 ('m1', 'INFO nabedra_container_apps::raft: a quorum acknowledges thi')
+8 ('m1', 'INFO openraft::core::raft_core: election timeout expired, tr')
+2 ('m1', 'INFO openraft::engine::handler::server_state_handler: id=N b')
+38 ('m1', 'WARN nabedra_container_apps::leader: leader task pass failed')
+2 ('m1', 'WARN nabedra_container_apps::leader: start_term failed: unav')
+14 ('m1', 'WARN nabedra_container_apps::webhooks::cluster: accepted web')
+1 ('m2', 'INFO nabedra_container_apps::leader: became leader; starting')
+8 ('m2', 'INFO openraft::core::raft_core: election timeout expired, tr')
+1 ('m2', 'INFO openraft::engine::handler::server_state_handler: id=N b')
+3 ('m2', 'WARN nabedra_container_apps::leader: leader task pass failed')
+1 ('m2', 'WARN nabedra_container_apps::leader: start_term failed: unav')
+2 ('m3', 'INFO openraft::core::raft_core: election timeout expired, tr')
+2 ('m3', 'INFO openraft::engine::engine_impl: reject vote-request: lea')
+--- leader changes in the whole counted run
+m1 ['13:25:21 became leader; starting leader tasks term=2', '13:31:46 became leader; starting leader tasks term=4', '13:32:17 became leader; starting leader tasks term=9', '13:32:25 became leader; starting leader tasks term=11', '14:10:09 became leader; starting leader tasks term=19', '14:10:23 became leader; starting leader tasks term=24']
+m1 quorum regained lines [('13:25:25', '4162'), ('13:31:51', '2145'), ('13:32:23', '2617'), ('13:35:55', '2699'), ('13:40:38', '2034'), ('13:40:50', '2804'), ('13:44:33', '4628'), ('13:44:36', '2760'), ('13:49:10', '3005'), ('13:51:52', '2224'), ('14:02:20', '2204'), ('14:06:31', '2609'), ('14:08:31', '2297'), ('14:09:31', '3766'), ('14:09:35', '2892'), ('14:09:39', '2884'), ('14:09:41', '2330'), ('14:09:47', '2216'), ('14:09:52', '3466'), ('14:10:25', '2174'), ('14:10:28', '2310')]
+m2 ['14:09:59 became leader; starting leader tasks term=14']
+m2 quorum regained lines []
+m3 ['13:26:10 became leader; starting leader tasks term=3', '13:32:01 became leader; starting leader tasks term=6', '14:15:54 became leader; starting leader tasks term=25']
+m3 quorum regained lines [('13:30:15', '2000'), ('13:31:03', '2350'), ('13:31:37', '3114'), ('13:32:07', '4606'), ('13:32:11', '3154'), ('14:16:00', '3166'), ('14:18:41', '3302'), ('14:18:45', '2875'), ('14:18:58', '3767')]
+m4 []
+m4 quorum regained lines []
+m5 []
+m5 quorum regained lines []

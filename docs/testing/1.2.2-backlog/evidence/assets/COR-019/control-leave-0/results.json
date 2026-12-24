@@ -1,0 +1,103 @@
+{
+ "seed": 0,
+ "mode": "leave",
+ "sigterm": "ignore",
+ "results": [
+  {
+   "id": "pre",
+   "ok": true,
+   "required": true,
+   "detail": "voters ['m1', 'm2', 'm4'], leader m1; run running with 1 attempt on ['m3']; pod containers on m3 1, pods listed on m3 1; retries 0, schedule None"
+  },
+  {
+   "id": "stop",
+   "ok": false,
+   "required": true,
+   "detail": "attempt 1 died None s after the command (bound 600 to 690); exit code None; signals (s after the command, number) []; load None"
+  },
+  {
+   "id": "second",
+   "ok": false,
+   "required": true,
+   "detail": "attempt None started on None None s after the command, None s after attempt 1 died (bound 60); load None"
+  },
+  {
+   "id": "retries",
+   "ok": false,
+   "required": true,
+   "detail": "retries=0; run running, attempt 1; attempts (n, state, machine, message, exit) [(1, 'running', 'm3', None, None)]; containers started for attempts 2 and up: 0"
+  },
+  {
+   "id": "one_copy",
+   "ok": false,
+   "required": true,
+   "detail": "running containers of the run at the end: [('m3', '_crons/cor019-s0.r-3c0addac9296d8db/1')]"
+  },
+  {
+   "id": "gone",
+   "ok": false,
+   "required": true,
+   "detail": "m3 removed from /v3/machines None s after the command (bound 720); at 720.806 s m3 is 'left' with 1 pods; load None"
+  },
+  {
+   "id": "gone_spec",
+   "ok": false,
+   "required": false,
+   "detail": "m3 removed from /v3/machines None s after the command (SPEC bound 690: drain timeout + 30 s + 60 s)"
+  },
+  {
+   "id": "m3_empty",
+   "ok": false,
+   "required": true,
+   "detail": "pod containers left on m3 (docker ps -a, label nca.alloc): [{'id': '6cb86ebf64d1', 'state': 'running', 'alloc': '_crons/cor019-s0.r-3c0addac9296d8db/1'}]"
+  },
+  {
+   "id": "leave_cli",
+   "ok": false,
+   "required": true,
+   "detail": "`nca machine leave` exit None after None s; stdout None; stderr None; load 14.86 12.05 15.97"
+  }
+ ],
+ "failed": [
+  "stop",
+  "second",
+  "retries",
+  "one_copy",
+  "gone",
+  "m3_empty",
+  "leave_cli"
+ ],
+ "t0": 1797960720.4971902,
+ "load_at_command": "11.56 17.25 22.95",
+ "load_end": "14.86 12.05 15.97",
+ "seconds_after_command": {
+  "attempt1_died": null,
+  "attempt2_started": null,
+  "gone": null,
+  "second_after_stop": null
+ },
+ "signals": [],
+ "attempt_events": [
+  {
+   "machine": "m3",
+   "action": "create",
+   "t": -15.061,
+   "alloc": "_crons/cor019-s0.r-3c0addac9296d8db/1",
+   "attempt": 1,
+   "container": "6cb86ebf64d1",
+   "signal": null,
+   "exit": null
+  },
+  {
+   "machine": "m3",
+   "action": "start",
+   "t": -13.414,
+   "alloc": "_crons/cor019-s0.r-3c0addac9296d8db/1",
+   "attempt": 1,
+   "container": "6cb86ebf64d1",
+   "signal": null,
+   "exit": null
+  }
+ ],
+ "leader_retries": []
+}

@@ -1,0 +1,5 @@
+16:23:25 load 2.46 part live: seeds 1001-1001, 1 at a time, machines m1,m2,m3
+16:23:25 load 2.46 leader 0000000000000001, voters ['0000000000000001', '0000000000000002', '0000000000000003']
+16:24:53 load 1.81 seed 1001 done: first
+16:25:06 load 1.53 seeds done in 98 s
+16:25:06 load 1.53 0 API retries, 0 problems, 2 values set, 0 occurrences of a value in the output files

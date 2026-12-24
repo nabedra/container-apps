@@ -132,6 +132,27 @@ fn versions(c: &Connection) -> Result<BTreeSet<String>> {
     Ok(rows.collect::<rusqlite::Result<_>>()?)
 }
 
+/// (1.2.5) Every version a daemon of this cluster may run now: what the joined machines
+/// reported and, while there is a target, the versions the update started from and the
+/// target's.
+fn daemon_versions(c: &Connection) -> Result<BTreeSet<String>> {
+    let mut all = versions(c)?;
+    all.extend(target(c)?.iter().flat_map(Target::versions));
+    Ok(all)
+}
+
+/// [`StateReader::older_daemon`]. It follows from the replicated state alone, so every daemon
+/// that asks it in `apply` gets the same answer for the same entry.
+pub(super) fn older_daemon(c: &Connection, since: &str) -> Result<Option<String>> {
+    Ok(daemon_versions(c)?.into_iter().find(|v| {
+        v != crate::VERSION
+            && !matches!(
+                crate::update::release::compare(v, since),
+                Some(Ordering::Equal | Ordering::Greater)
+            )
+    }))
+}
+
 /// `automatic` and `source` in force.
 fn config(c: &Connection) -> Result<(bool, String)> {
     let declared: Option<String> = c
@@ -555,29 +576,12 @@ impl StateReader {
         self.read(|c| Ok(target(c)?.map(|t| t.versions()).unwrap_or_default()))
     }
 
-    /// (1.2.5) Every version a daemon of this cluster may run now: what the joined machines
-    /// reported and, while there is a target, the versions the update started from and the
-    /// target's.
-    pub(crate) fn daemon_versions(&self) -> Result<BTreeSet<String>> {
-        self.read(|c| {
-            let mut all = versions(c)?;
-            all.extend(target(c)?.iter().flat_map(Target::versions));
-            Ok(all)
-        })
-    }
-
     /// (1.2.5) A version older than `since` that a daemon of this cluster may run now; `None`
     /// when there is none, and so every daemon knows what came with `since`. The versions are
-    /// those of [`Self::daemon_versions`]: a machine that moved may go back until the update is
+    /// those of [`daemon_versions`]: a machine that moved may go back until the update is
     /// over. Versions only go up, so a state read a moment ago can only refuse too much.
     pub fn older_daemon(&self, since: &str) -> Result<Option<String>> {
-        Ok(self.daemon_versions()?.into_iter().find(|v| {
-            v != crate::VERSION
-                && !matches!(
-                    crate::update::release::compare(v, since),
-                    Some(Ordering::Equal | Ordering::Greater)
-                )
-        }))
+        self.read(|c| older_daemon(c, since))
     }
 
     /// (1.2.5) Whether every daemon knows `AllocateSurge` and `ReplaceSlot`. While one may not,

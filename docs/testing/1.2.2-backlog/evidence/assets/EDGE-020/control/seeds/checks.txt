@@ -1,0 +1,8 @@
+FAIL accepted: 0 of 1 deploys of 8 apps accepted (seeds expected 1); refused [('s0', 'ValidationError')] [load 9.47 8.23 7.84]
+FAIL pending: 0 of 0 seeds (expected 1); failed [] [load 9.47 8.23 7.84]
+FAIL small_ready: 0 of 0 seeds (expected 1); failed [] [load 9.47 8.23 7.84]
+FAIL ready_30s: 0 of 0 seeds (expected 1); failed [] [load 9.47 8.23 7.84]
+FAIL no_move: 0 of 0 seeds (expected 1); failed [] [load 9.47 8.23 7.84]
+FAIL events_seen: 0 of 0 seeds (expected 1); failed [] [load 9.47 8.23 7.84]
+PASS no_error: 0 seeds stopped by an error of the check or the cluster [load 9.47 8.23 7.84]
+retries 0
