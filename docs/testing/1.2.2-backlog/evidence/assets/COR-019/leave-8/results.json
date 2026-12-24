@@ -1,0 +1,150 @@
+{
+ "seed": 8,
+ "mode": "leave",
+ "sigterm": "exit0",
+ "results": [
+  {
+   "id": "pre",
+   "ok": true,
+   "required": true,
+   "detail": "voters ['m1', 'm2', 'm4'], leader m1; run running with 1 attempt on ['m3']; pod containers on m3 1, pods listed on m3 1; retries 0, schedule None"
+  },
+  {
+   "id": "stop",
+   "ok": true,
+   "required": true,
+   "detail": "attempt 1 died 601.682 s after the command (bound 600 to 690); exit code 0; signals (s after the command, number) [(600.407, '15')]; load 28.59 28.25 26.54"
+  },
+  {
+   "id": "second",
+   "ok": true,
+   "required": true,
+   "detail": "attempt 2 started on m1 604.693 s after the command, 3.011 s after attempt 1 died (bound 60); load 28.59 28.25 26.54"
+  },
+  {
+   "id": "retries",
+   "ok": true,
+   "required": true,
+   "detail": "retries=0; run running, attempt 2; attempts (n, state, machine, message, exit) [(1, 'cancelled', 'm3', 'attempt preempted', None), (2, 'running', 'm1', None, None)]; containers started for attempts 2 and up: 1"
+  },
+  {
+   "id": "one_copy",
+   "ok": true,
+   "required": true,
+   "detail": "running containers of the run at the end: [('m1', '_crons/cor019-s8.r-9890cbc0a6435022/2')]"
+  },
+  {
+   "id": "gone",
+   "ok": true,
+   "required": true,
+   "detail": "m3 removed from /v3/machines 602.911 s after the command (bound 720); load 28.59 28.25 26.54"
+  },
+  {
+   "id": "gone_spec",
+   "ok": true,
+   "required": false,
+   "detail": "m3 removed from /v3/machines 602.911 s after the command (SPEC bound 690: drain timeout + 30 s + 60 s)"
+  },
+  {
+   "id": "m3_empty",
+   "ok": true,
+   "required": true,
+   "detail": "pod containers left on m3 (docker ps -a, label nca.alloc): []"
+  },
+  {
+   "id": "leave_cli",
+   "ok": true,
+   "required": true,
+   "detail": "`nca machine leave` exit 0 after 606.664 s; stdout '{\\n  \"cluster_id\": \"b9da256b-e322-4cc1-96ae-7767c5e1581b\",\\n  \"machine_id\": \"0000000000000003\",\\n  \"state\": \"left\"\\n}'; stderr ''; load 27.82 28.10 26.50"
+  }
+ ],
+ "failed": [],
+ "t0": 1797958216.0647972,
+ "load_at_command": "16.38 16.81 21.68",
+ "load_end": "31.22 28.93 26.83",
+ "seconds_after_command": {
+  "attempt1_died": 601.682,
+  "attempt2_started": 604.693,
+  "gone": 602.911,
+  "second_after_stop": 3.011
+ },
+ "signals": [
+  [
+   600.407,
+   "15"
+  ]
+ ],
+ "attempt_events": [
+  {
+   "machine": "m3",
+   "action": "create",
+   "t": -18.366,
+   "alloc": "_crons/cor019-s8.r-9890cbc0a6435022/1",
+   "attempt": 1,
+   "container": "c962bf40292e",
+   "signal": null,
+   "exit": null
+  },
+  {
+   "machine": "m3",
+   "action": "start",
+   "t": -16.833,
+   "alloc": "_crons/cor019-s8.r-9890cbc0a6435022/1",
+   "attempt": 1,
+   "container": "c962bf40292e",
+   "signal": null,
+   "exit": null
+  },
+  {
+   "machine": "m3",
+   "action": "kill",
+   "t": 600.407,
+   "alloc": "_crons/cor019-s8.r-9890cbc0a6435022/1",
+   "attempt": 1,
+   "container": "c962bf40292e",
+   "signal": "15",
+   "exit": null
+  },
+  {
+   "machine": "m3",
+   "action": "die",
+   "t": 601.682,
+   "alloc": "_crons/cor019-s8.r-9890cbc0a6435022/1",
+   "attempt": 1,
+   "container": "c962bf40292e",
+   "signal": null,
+   "exit": "0"
+  },
+  {
+   "machine": "m3",
+   "action": "destroy",
+   "t": 601.875,
+   "alloc": "_crons/cor019-s8.r-9890cbc0a6435022/1",
+   "attempt": 1,
+   "container": "c962bf40292e",
+   "signal": null,
+   "exit": null
+  },
+  {
+   "machine": "m1",
+   "action": "create",
+   "t": 602.401,
+   "alloc": "_crons/cor019-s8.r-9890cbc0a6435022/2",
+   "attempt": 2,
+   "container": "799210d3970f",
+   "signal": null,
+   "exit": null
+  },
+  {
+   "machine": "m1",
+   "action": "start",
+   "t": 604.693,
+   "alloc": "_crons/cor019-s8.r-9890cbc0a6435022/2",
+   "attempt": 2,
+   "container": "799210d3970f",
+   "signal": null,
+   "exit": null
+  }
+ ],
+ "leader_retries": []
+}

@@ -1,0 +1,12 @@
+--- a/daemon/src/machine/health.rs
++++ b/daemon/src/machine/health.rs
+@@ -405,6 +405,9 @@
+                         }
+                         ProbeResult::Failure => {
+                             ready_failures += 1;
++                            if ready && ready_failures >= r.retries.max(1) {
++                                break true;
++                            }
+                             // Out of traffic, or never in: the reason goes on the pod once.
+                             if (ready || !said_unready)
+                                 && pulled.is_none()

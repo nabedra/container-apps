@@ -1,0 +1,9 @@
+start  15:34:14 up 2 days, 16:17,  2 users,  load average: 7.55, 8.43, 7.79
+1634b1f4a24b1b24ae106b40d7e31ed963acc61711fefd9ca43a3bd2a7059389  /home/dev/nca123/rel/nca-dffcb3e0
+nca 1.2.3
+m1 1634b1f4a24b1b24ae106b40d7e31ed963acc61711fefd9ca43a3bd2a7059389  /usr/local/bin/nca
+m2 1634b1f4a24b1b24ae106b40d7e31ed963acc61711fefd9ca43a3bd2a7059389  /usr/local/bin/nca
+m3 1634b1f4a24b1b24ae106b40d7e31ed963acc61711fefd9ca43a3bd2a7059389  /usr/local/bin/nca
+m4 1634b1f4a24b1b24ae106b40d7e31ed963acc61711fefd9ca43a3bd2a7059389  /usr/local/bin/nca
+end  16:27:50 up 2 days, 17:11,  2 users,  load average: 29.30, 33.33, 30.22
+check exit 1

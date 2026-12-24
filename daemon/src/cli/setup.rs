@@ -297,7 +297,9 @@ async fn wait_enrolled(leader: bool) -> Value {
     let c = local_client();
     let deadline = std::time::Instant::now() + Duration::from_secs(60);
     while std::time::Instant::now() < deadline {
-        if let Ok(v) = get(&c, "/v3/local/status").await {
+        // Not `get`: it would look for the restarting daemon in growing pauses.
+        let status = c.request::<Value>("GET", "/v3/local/status", None, &[]);
+        if let Ok(v) = status.await {
             let enrolled = v.get("initialised").and_then(Value::as_bool) == Some(true);
             if enrolled && (!leader || field(&v, "/leader").is_some()) {
                 return v;

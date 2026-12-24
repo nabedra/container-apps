@@ -1,0 +1,6 @@
+{
+ "mode": "control",
+ "checks": 4,
+ "failed": 0,
+ "fatal": "RuntimeError('POST /v3/apps/sec00-a:restart -> 409 conflict {\\'error\\': {\\'code\\': \\'conflict\\', \\'message\\': \\'app \"sec00-a\" is stopped: start it instead of restarting it\\', \\'request_id\\': \\'req_170694a0e61845bb8594e476ad20e081\\'}}')"
+}

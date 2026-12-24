@@ -21,6 +21,8 @@ A cluster that can be reached from the internet uses the same link, so a platfor
 
 ## Records
 
+On 2026-12-24 the fixes of `backlog/1.2.2` were merged in, newest verdicts first: [what was seen on that build](../README.md#with-the-fixes-of-backlog122-merged-in-2026-12-24). VFAST-001 passes there. The table below is of `982a4fc9`.
+
 Each record gets at most two attempts: a fix round that touches it, or a tester's rerun of its check, uses one. The verdicts below are those of 2026-12-23, on the commit that ships: `release/1.2.5` at `982a4fc9`, with the speed work merged (PR #668). Every record was checked once on it, on GitHub runners where its text allows and on the laptop where it names it. The older records checked again have their verdicts in [../README.md](../README.md), and what was decided or found on the way is in [../READINGS.md](../READINGS.md).
 
 Twelve records: [setup.csv](rubrics/setup.csv), [cluster_link.csv](rubrics/cluster_link.csv), [performance.csv](rubrics/performance.csv) and [speed.csv](rubrics/speed.csv). The four of speed.csv were added on 2026-12-22, when the owner made [faster pods and rollouts](../../../../plans/1.2.5/performance.md) part of 1.2.5, before their product code.

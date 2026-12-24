@@ -1,6 +1,8 @@
---- a/daemon/src/docker.rs	2026-12-15 19:55:09.899986050 +0100
-+++ b/daemon/src/docker.rs	2026-12-15 19:55:09.905234416 +0100
-@@ -1270,7 +1270,6 @@
+diff --git a/daemon/src/docker.rs b/daemon/src/docker.rs
+index d9eefbdf..d3228bd2 100644
+--- a/daemon/src/docker.rs
++++ b/daemon/src/docker.rs
+@@ -1463,7 +1463,6 @@ impl ContainerRuntime for Docker {
          let mut host = json!({
              "RestartPolicy": {"Name": "no"},
              "LogConfig": log_config(),
