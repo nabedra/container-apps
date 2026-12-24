@@ -733,7 +733,7 @@ impl Candidate {
 /// image -> pinned reference map. Platforms are registry facts of the digest, not part of it.
 pub(super) fn effective_hash(declared: &Value, pins: &StoredPins) -> Vec<u8> {
     let images = serde_json::to_value(plain_images(pins)).unwrap_or(Value::Null);
-    let mut ctx = ring::digest::Context::new(&ring::digest::SHA256);
+    let mut ctx = aws_lc_rs::digest::Context::new(&aws_lc_rs::digest::SHA256);
     ctx.update(&crate::v2::normalize::canonical_bytes(declared));
     ctx.update(b"\n");
     ctx.update(&crate::v2::normalize::canonical_bytes(&images));
@@ -1453,7 +1453,11 @@ pub(crate) struct Materialized {
 }
 
 fn sha12(s: &str) -> String {
-    hex::encode(ring::digest::digest(&ring::digest::SHA256, s.as_bytes()))[..12].to_string()
+    hex::encode(aws_lc_rs::digest::digest(
+        &aws_lc_rs::digest::SHA256,
+        s.as_bytes(),
+    ))[..12]
+        .to_string()
 }
 
 /// Internal route row name of the public route `<domain><path>` (change-map 2.1).

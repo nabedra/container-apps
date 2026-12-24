@@ -5,7 +5,7 @@
 //! Cluster webhooks: one committed cursor each (`WebhookProtocol`), delivered by the leader's
 //! [`DeliveryTask`]. Daemon webhooks: cursor in `local.db`, delivered by their own daemon.
 //! Requests are signed `X-NCA-Signature: t=<ts>,v1=<hex HMAC-SHA256(secret, "<ts>.<body>")>`
-//! with `ring::hmac`. HTTPS through `tokio-rustls` with the native roots.
+//! with `aws_lc_rs::hmac`. HTTPS through `tokio-rustls` with the native roots.
 //!
 //! Delivery is stop-and-wait per webhook: the worker sends the event after the committed
 //! cursor, and sends the next one only after the entry covering it committed. A
@@ -35,8 +35,8 @@ const EVENTS_PER_TICK: usize = 64;
 
 /// The signature header value.
 pub fn sign(secret: &[u8], ts: Millis, body: &[u8]) -> String {
-    let key = ring::hmac::Key::new(ring::hmac::HMAC_SHA256, secret);
-    let mut ctx = ring::hmac::Context::with_key(&key);
+    let key = aws_lc_rs::hmac::Key::new(aws_lc_rs::hmac::HMAC_SHA256, secret);
+    let mut ctx = aws_lc_rs::hmac::Context::with_key(&key);
     ctx.update(ts.to_string().as_bytes());
     ctx.update(b".");
     ctx.update(body);
@@ -50,12 +50,10 @@ fn native_tls() -> Result<Arc<rustls::ClientConfig>> {
         for cert in rustls_native_certs::load_native_certs().certs {
             let _ = roots.add(cert);
         }
-        rustls::ClientConfig::builder_with_provider(Arc::new(
-            rustls::crypto::ring::default_provider(),
-        ))
-        .with_safe_default_protocol_versions()
-        .map(|b| Arc::new(b.with_root_certificates(roots).with_no_client_auth()))
-        .map_err(|e| e.to_string())
+        rustls::ClientConfig::builder_with_provider(crate::auth::provider())
+            .with_safe_default_protocol_versions()
+            .map(|b| Arc::new(b.with_root_certificates(roots).with_no_client_auth()))
+            .map_err(|e| e.to_string())
     })
     .clone()
     .map_err(Error::internal)
@@ -204,12 +202,10 @@ pub(crate) fn cluster_tls(extra: &[std::path::PathBuf]) -> Result<Arc<rustls::Cl
             })?;
         }
     }
-    let cfg = rustls::ClientConfig::builder_with_provider(Arc::new(
-        rustls::crypto::ring::default_provider(),
-    ))
-    .with_safe_default_protocol_versions()
-    .map(|b| Arc::new(b.with_root_certificates(roots).with_no_client_auth()))
-    .map_err(|e| Error::internal(e.to_string()))?;
+    let cfg = rustls::ClientConfig::builder_with_provider(crate::auth::provider())
+        .with_safe_default_protocol_versions()
+        .map(|b| Arc::new(b.with_root_certificates(roots).with_no_client_auth()))
+        .map_err(|e| Error::internal(e.to_string()))?;
     if let Ok(mut c) = cache.lock() {
         c.insert(extra.to_vec(), cfg.clone());
     }

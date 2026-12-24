@@ -274,7 +274,8 @@ fn holds(path: &Path, asset: &Asset) -> bool {
     let whole = std::fs::metadata(path).is_ok_and(|m| m.is_file() && m.len() == asset.size);
     whole
         && std::fs::read(path).is_ok_and(|b| {
-            hex::encode(ring::digest::digest(&ring::digest::SHA256, &b).as_ref()) == asset.sha256
+            hex::encode(aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, &b).as_ref())
+                == asset.sha256
         })
 }
 

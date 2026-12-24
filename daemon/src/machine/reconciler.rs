@@ -459,7 +459,7 @@ fn fit_name(name: &str, max: usize) -> String {
     if name.len() <= max {
         return name.to_string();
     }
-    let digest = ring::digest::digest(&ring::digest::SHA256, name.as_bytes());
+    let digest = aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, name.as_bytes());
     let hash = hex::encode(&digest.as_ref()[..8]);
     let mut keep = max.saturating_sub(hash.len() + 1);
     while !name.is_char_boundary(keep) {

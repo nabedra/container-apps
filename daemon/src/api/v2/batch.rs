@@ -384,8 +384,8 @@ pub async fn deploy(uri: Uri, r: Req) -> ApiResult {
             batch.adopt,
             req.refresh_images
         ]);
-        hex::encode(ring::digest::digest(
-            &ring::digest::SHA256,
+        hex::encode(aws_lc_rs::digest::digest(
+            &aws_lc_rs::digest::SHA256,
             &normalize::canonical_bytes(&value),
         ))
     };

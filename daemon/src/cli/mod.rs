@@ -738,7 +738,7 @@ fn admin_sans(sans: &[String]) -> Result<Vec<String>> {
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {
-    hex::encode(ring::digest::digest(&ring::digest::SHA256, bytes).as_ref())
+    hex::encode(aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, bytes).as_ref())
 }
 
 /// Writes `bytes` to a new file `path` with `mode` (never over an existing file).

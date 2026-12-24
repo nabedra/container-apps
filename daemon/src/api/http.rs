@@ -403,7 +403,7 @@ pub fn idempotency_key(
             "Idempotency-Key must be 1 to 256 printable characters",
         ));
     }
-    let mut ctx = ring::digest::Context::new(&ring::digest::SHA256);
+    let mut ctx = aws_lc_rs::digest::Context::new(&aws_lc_rs::digest::SHA256);
     ctx.update(method.as_str().as_bytes());
     ctx.update(b"\n");
     ctx.update(path.as_bytes());

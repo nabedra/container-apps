@@ -15,6 +15,7 @@
 //! handshake per poll on the voters. Every call has a connect timeout and a response-head timeout; a write whose
 //! outcome the client cannot know (sent, then no answer) is reported as `unknown_outcome`.
 
+use crate::auth::provider;
 use crate::error::{ErrorBody, ErrorCode};
 use crate::types::{LogStream, ViewDelta};
 use crate::{Error, Result};
@@ -599,10 +600,6 @@ pub fn with_query(path: &str, q: &[String]) -> String {
         let sep = if path.contains('?') { '&' } else { '?' };
         format!("{path}{sep}{}", q.join("&"))
     }
-}
-
-fn provider() -> Arc<rustls::crypto::CryptoProvider> {
-    Arc::new(rustls::crypto::ring::default_provider())
 }
 
 /// TLS that trusts the operating system's roots.

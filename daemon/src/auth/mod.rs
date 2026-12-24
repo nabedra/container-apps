@@ -1,7 +1,7 @@
 //! Owner: A. Plan: Trust model, Protocol rules ("Join"), Contracts (tokens, errors).
 //!
 //! Tokens, roles, the control-plane and worker CAs, machine certificates, the data key (secret sealing)
-//! and per-machine signatures. Crypto uses `ring`,
+//! and per-machine signatures. Crypto uses `aws-lc-rs`,
 //! certificates are `rcgen`, TLS is `rustls` via `tokio-rustls`.
 //!
 //! The subject common name is the machine ID. Admin and voter clients trust only the
@@ -9,9 +9,9 @@
 
 use crate::types::*;
 use crate::{Error, Result};
+use aws_lc_rs::rand::{SecureRandom, SystemRandom};
 use base64::Engine;
 use rcgen::PublicKeyData;
-use ring::rand::{SecureRandom, SystemRandom};
 use rustls::pki_types::pem::PemObject;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, ServerName, UnixTime};
 use std::sync::Arc;
@@ -155,7 +155,7 @@ pub fn generate_token() -> NewToken {
 
 /// SHA-256 of the bearer secret (the whole bearer string, id included).
 pub fn hash_token(bearer: &str) -> Vec<u8> {
-    ring::digest::digest(&ring::digest::SHA256, bearer.as_bytes())
+    aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, bearer.as_bytes())
         .as_ref()
         .to_vec()
 }
@@ -359,7 +359,7 @@ fn first_cert_der(pem: &str) -> Result<CertificateDer<'static>> {
 
 /// SHA-256 of a DER certificate, lower-case hex.
 pub fn fingerprint_der(der: &[u8]) -> String {
-    hex::encode(ring::digest::digest(&ring::digest::SHA256, der).as_ref())
+    hex::encode(aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, der).as_ref())
 }
 
 impl Ca {
@@ -544,8 +544,10 @@ pub struct PeerTls {
     control_ca: CertificateDer<'static>,
 }
 
-fn provider() -> Arc<rustls::crypto::CryptoProvider> {
-    Arc::new(rustls::crypto::ring::default_provider())
+/// The cryptography of every TLS connection, both ways. It offers X25519MLKEM768 first, the key
+/// exchange that a future quantum computer can't open either, and the usual ones after it.
+pub(crate) fn provider() -> Arc<rustls::crypto::CryptoProvider> {
+    Arc::new(rustls::crypto::aws_lc_rs::default_provider())
 }
 
 fn tls_err(e: impl std::fmt::Display) -> Error {
@@ -764,17 +766,17 @@ impl DataKey {
     pub fn generate() -> DataKey {
         DataKey(random_bytes::<32>())
     }
-    fn key(&self) -> Result<ring::aead::LessSafeKey> {
-        let unbound = ring::aead::UnboundKey::new(&ring::aead::AES_256_GCM, &self.0)
+    fn key(&self) -> Result<aws_lc_rs::aead::LessSafeKey> {
+        let unbound = aws_lc_rs::aead::UnboundKey::new(&aws_lc_rs::aead::AES_256_GCM, &self.0)
             .map_err(|_| Error::internal("data key rejected"))?;
-        Ok(ring::aead::LessSafeKey::new(unbound))
+        Ok(aws_lc_rs::aead::LessSafeKey::new(unbound))
     }
     pub fn seal(&self, plaintext: &[u8]) -> Result<Vec<u8>> {
         let nonce_bytes = random_bytes::<NONCE_LEN>();
-        let nonce = ring::aead::Nonce::assume_unique_for_key(nonce_bytes);
+        let nonce = aws_lc_rs::aead::Nonce::assume_unique_for_key(nonce_bytes);
         let mut buf = plaintext.to_vec();
         self.key()?
-            .seal_in_place_append_tag(nonce, ring::aead::Aad::empty(), &mut buf)
+            .seal_in_place_append_tag(nonce, aws_lc_rs::aead::Aad::empty(), &mut buf)
             .map_err(|_| Error::internal("seal failed"))?;
         let mut out = Vec::with_capacity(NONCE_LEN + buf.len());
         out.extend_from_slice(&nonce_bytes);
@@ -782,17 +784,17 @@ impl DataKey {
         Ok(out)
     }
     pub fn open(&self, ciphertext: &[u8]) -> Result<Vec<u8>> {
-        if ciphertext.len() < NONCE_LEN + ring::aead::AES_256_GCM.tag_len() {
+        if ciphertext.len() < NONCE_LEN + aws_lc_rs::aead::AES_256_GCM.tag_len() {
             return Err(Error::invalid("sealed value too short"));
         }
         let (nonce_bytes, body) = ciphertext.split_at(NONCE_LEN);
         let mut n = [0u8; NONCE_LEN];
         n.copy_from_slice(nonce_bytes);
-        let nonce = ring::aead::Nonce::assume_unique_for_key(n);
+        let nonce = aws_lc_rs::aead::Nonce::assume_unique_for_key(n);
         let mut buf = body.to_vec();
         let plain = self
             .key()?
-            .open_in_place(nonce, ring::aead::Aad::empty(), &mut buf)
+            .open_in_place(nonce, aws_lc_rs::aead::Aad::empty(), &mut buf)
             .map_err(|_| Error::invalid("sealed value does not open with the data key"))?;
         Ok(plain.to_vec())
     }
@@ -817,15 +819,15 @@ impl GossipKey {
     }
     /// 32-byte tag.
     pub fn sign(&self, packet: &[u8]) -> [u8; 32] {
-        let key = ring::hmac::Key::new(ring::hmac::HMAC_SHA256, &self.0);
-        let tag = ring::hmac::sign(&key, packet);
+        let key = aws_lc_rs::hmac::Key::new(aws_lc_rs::hmac::HMAC_SHA256, &self.0);
+        let tag = aws_lc_rs::hmac::sign(&key, packet);
         let mut out = [0u8; 32];
         out.copy_from_slice(tag.as_ref());
         out
     }
     pub fn verify(&self, packet: &[u8], tag: &[u8]) -> bool {
-        let key = ring::hmac::Key::new(ring::hmac::HMAC_SHA256, &self.0);
-        ring::hmac::verify(&key, packet, tag).is_ok()
+        let key = aws_lc_rs::hmac::Key::new(aws_lc_rs::hmac::HMAC_SHA256, &self.0);
+        aws_lc_rs::hmac::verify(&key, packet, tag).is_ok()
     }
 }
 

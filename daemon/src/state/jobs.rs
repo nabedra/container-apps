@@ -49,8 +49,8 @@ fn terminal(s: JobRunState) -> bool {
 /// The run id of an occurrence, decided in `apply` so two leaders can never create two runs
 /// for one occurrence (G17_OneRunPerOccurrence).
 pub fn occurrence_run_id(cron: &str, scheduled_at: Millis) -> JobRunId {
-    let d = ring::digest::digest(
-        &ring::digest::SHA256,
+    let d = aws_lc_rs::digest::digest(
+        &aws_lc_rs::digest::SHA256,
         format!("{cron}\0{scheduled_at}").as_bytes(),
     );
     JobRunId(format!("cron-{}", hex::encode(&d.as_ref()[..16])))
