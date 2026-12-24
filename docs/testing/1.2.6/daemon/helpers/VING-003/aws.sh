@@ -18,7 +18,7 @@ curl -fsSL https://go.dev/dl/go1.27.5.linux-amd64.tar.gz | tar xz -C "$tools"
 for p in pod load; do
     (cd "$here/$p" && CGO_ENABLED=0 GO111MODULE=off GOTOOLCHAIN=local GOCACHE="$tools/cache" "$tools/go/bin/go" build -o "$tools/$p-bin" .)
 done
-export POD=$tools/pod-bin LOAD=$tools/load-bin
+export POD=$tools/pod-bin LOAD=$tools/load-bin UPD
 
 # Signed test releases, as the update checks of 1.2.4 make them: this machine's own key in the place of
 # the release key of each build. A is the start (1.2.5), B the move (1.2.6, once it exists).
