@@ -5,12 +5,15 @@
                                          fail there, and connections between pods live through 10 quiet minutes
   run.py product OLD NEW OUT --upd DIR   a cluster of OLD that updates itself to NEW, then a fourth machine
                                          joins and leaves: sentences (1) to (7)
+  run.py smoke OLD NEW OUT --upd DIR     not the check: the same parts once, to see that each observation
+                                         finds what it reads. Judges nothing
 
 DIR holds A, release-A (OLD) and, for `product`, B, release-B (NEW), signed with a test key (aws.sh).
 Machines are the containers of the 1.2.4 update fixture. No key is printed or written to OUT.
 """
 import argparse
 import base64
+import itertools
 import json
 import os
 import pathlib
@@ -35,11 +38,12 @@ DOMAIN = "q.test"
 QUIET_SECONDS = int(os.environ.get("VPQ_QUIET", "600"))
 
 parser = argparse.ArgumentParser()
-parser.add_argument("mode", choices=["control", "product"])
+parser.add_argument("mode", choices=["control", "product", "smoke"])
 parser.add_argument("binaries", nargs="+")
 parser.add_argument("--upd", required=True)
 args = parser.parse_args()
-PRODUCT = args.mode == "product"
+SMOKE = args.mode == "smoke"
+PRODUCT = args.mode != "control"
 if PRODUCT:
     OLD, NEW, out = args.binaries
 else:
@@ -80,7 +84,19 @@ def result(sentence, verdict, detail):
     if old and old[0] is False:
         verdict = False
     RESULTS[sentence] = (verdict, detail)
-    say(f"{'PASS' if verdict else 'FAIL' if verdict is False else 'NOT OBSERVED'} ({sentence}) {detail}")
+    if SMOKE:
+        say(f"seen ({sentence}), not judged: {detail}")
+    else:
+        say(f"{'PASS' if verdict else 'FAIL' if verdict is False else 'NOT OBSERVED'} ({sentence}) {detail}")
+
+
+FIELDS = {}  # what the smoke run is for: did each observation find what it reads
+
+
+def field(name, found, what=""):
+    FIELDS[name] = bool(found)
+    if SMOKE:
+        say(f"SMOKE {name}: {'found' if found else 'MISSING'} {what}")
 
 
 def sh(*command, input=None, timeout=300, check=True, env=None):
@@ -209,6 +225,8 @@ def form():
     for line in fix("cluster.sh", "endpoints").splitlines():
         say("machine " + line)
         fields = line.split("\t")
+        if len(fields) >= 2:
+            FACTS.setdefault("ids", {})[fields[0]] = fields[1]
         if len(fields) >= 5 and fields[4] == "ingress":
             FACTS.setdefault("ingress", []).append(fields[0])
     FACTS["leader"] = fix("cluster.sh", "leader").split("\t")[0]
@@ -316,6 +334,45 @@ def disconnect():
 KEYS = {}  # preshared key (base64) -> the pair of machines that hold it; values are never printed
 
 
+WG_SEEN = {}  # (machine, peer) -> what the last look saw
+DERIVED = {}  # the keys this check derived itself (base64) -> the pair
+SECRET = []  # the cluster's secret, once opened
+
+
+def derive(secret, secret_id, a, b):
+    """The key of two machines, by the product's published derivation (state the inputs, not ask the product)."""
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+
+    low, high = sorted((int(FACTS["ids"][a], 16), int(FACTS["ids"][b], 16)))
+    info = b"nca wireguard pair 1" + secret_id.encode() + low.to_bytes(8, "big") + high.to_bytes(8, "big")
+    return base64.b64encode(HKDF(hashes.SHA256(), 32, b"", info).derive(secret)).decode()
+
+
+def compare_derived(machines):
+    """(pairs on which both ends hold the derived key, pairs); the derived keys go into DERIVED."""
+    opened = cluster_secret()
+    pairs = list(itertools.combinations(machines, 2))
+    if not opened:
+        return 0, len(pairs)
+    secret, secret_id = opened
+    SECRET[:] = [secret]
+    equal = 0
+    for a, b in pairs:
+        key = derive(secret, secret_id, a, b)
+        DERIVED[key] = frozenset((a, b))
+        equal += WG_SEEN.get((a, b)) == key and WG_SEEN.get((b, a)) == key
+    return equal, len(pairs)
+
+
+REQUIRED_LINE = "connections between machines require the key exchange against quantum computers"
+LEADER_LINE = "the keys between them get a protection against quantum computers"
+
+
+def journal_has(m, line, since=0):
+    return line in on(m, "journalctl", "-u", "nca", "--no-pager", f"--since=@{int(since)}", "-o", "cat", check=False)
+
+
 def wg(m, what):
     return dict(line.split("\t", 1) for line in on(m, "wg", "show", "nca-wg", what).splitlines() if "\t" in line)
 
@@ -333,6 +390,8 @@ def preshared(machines):
         for peer, key in peers.items():
             if key != "(none)" and owner.get(peer):
                 seen[(m, owner[peer])] = key
+    WG_SEEN.clear()
+    WG_SEEN.update(seen)
     want = len(machines) * (len(machines) - 1)
     pairs = {frozenset(k) for k in seen}
     both = [p for p in pairs if len({seen.get((a, b)) for a in p for b in p if a != b}) == 1
@@ -354,14 +413,30 @@ def shaken_after(machines, when):
 
 def protection(machines, label, wait_keys):
     """Wait for the keys and for a handshake made with them, then judge (4)."""
+    # The product tries a key 150 s after it was stored (210 s after a session made with it), one side
+    # twice as long.
     got = until(wait_keys, f"a preshared key on every pair ({label})", lambda: preshared(machines)[0], step=3)
     keyed = stamp(f"keys-{label}")
     ok, facts = preshared(machines)
+    if PRODUCT:
+        try:
+            equal, pairs = compare_derived(machines)
+        except Exception as e:
+            equal, pairs = 0, len(machines) * (len(machines) - 1) // 2
+            say(f"the derived keys could not be made: {redact(str(e))[:300]}")
+        facts += f"; {equal} of {pairs} pairs hold the key this check derived from the cluster's secret"
+        lines = [m for m in machines if journal_has(m, REQUIRED_LINE)]
+        leader_said = [m for m in MACHINES if journal_has(m, LEADER_LINE)]
+        facts_journal = f"journal: the required-exchange line on {lines}, the leader's line on {leader_said}"
+        say(f"{label}: {facts_journal}")
+        field(f"preshared keys on every pair ({label})", got, facts)
+        field(f"derived keys equal what wg shows ({label})", equal == pairs, f"{equal} of {pairs}")
+        field(f"journal lines ({label})", lines and leader_said, facts_journal)
     say(f"preshared keys, {label}: {facts}")
     proven = False
     if got:
         # WireGuard uses a new key from its next handshake: at most 180 s after the start of the last one.
-        proven = bool(until(300, f"a handshake of every pair after the keys ({label})",
+        proven = bool(until(400, f"a handshake of every pair after the keys ({label})",
                             lambda: shaken_after(machines, keyed), step=5))
         say(f"every pair made a new handshake after it had its key, {label}: {proven} "
             f"({time.time() - keyed:.0f} s after)")
@@ -388,6 +463,36 @@ def fourth_machine():
     stamp("join")
     on(m, "nca", "join", "--peer", f"{ip('m1')}:7400", "--token-stdin", "--advertise", f"{ip(m)}:7400",
        input=token + "\n", timeout=300)
+
+
+def pod_on_fourth():
+    """A machine without pods or routes has no WireGuard peers: give the fourth one a pod."""
+    from nabedra_container_apps import App
+
+    if not until(180, "four active machines", lambda: active(4)):
+        raise RuntimeError("the fourth machine did not become active")
+    known = {v for k, v in FACTS["ids"].items() if k != "m4"}
+    new = [i["id"] for i in nca("m1", "machines")["items"] if i["id"] not in known]
+    if len(new) != 1:
+        raise RuntimeError(f"{len(new)} new machines listed")
+    FACTS["ids"]["m4"] = new[0]
+    on("m1", "nca", "machine", "label", new[0], "vpq=four")
+    extra = App("extra", image=f"{SUBNET}.29:5000/live/busybox:stable", scale=1, requires={"vpq": "four"},
+                command=["sh", "-c", "while true; do sleep 3600; done"], reserved_cpu=0.05, max_cpu=1,
+                reserved_memory="32Mi", max_memory="64Mi", stop_timeout="1s")
+    on("m1", "sh", "-c", "cat >/root/extra.json", input=json.dumps({"resources": [{"kind": "app",
+                                                                                 "spec": extra.to_dict()}]}))
+    nca("m1", "deploy", "-f", "/root/extra.json")
+    if not until(300, "a ready pod on m4", lambda: sum(p["ready"] for p in nca("m1", "app", "pods", "extra")["items"]) == 1
+                 and "extra/" in on("m4", "docker", "ps", "--format", '{{.Label "nca.alloc"}}')):
+        raise RuntimeError("no pod on the fourth machine")
+    return True
+
+
+def remove_extra():
+    on("m1", "nca", "app", "remove", "extra")
+    until(120, "the pod of extra gone", lambda: "extra/" not in on("m4", "docker", "ps", "--format",
+                                                                   '{{.Label "nca.alloc"}}'))
 
 
 def active(count):
@@ -478,28 +583,29 @@ def update():
     leader = fix("cluster.sh", "leader").split("\t")[0]
     stamp("update")
     nca("m1", "update")
-    # The leader moves last and downloads for itself then: without the source it stays on the old version.
-    on(leader, "nft", "-f", "-", input=f"""table inet vpq_block {{
+    if not SMOKE:
+        # The leader moves last and downloads for itself then: without the source it stays on the old version.
+        on(leader, "nft", "-f", "-", input=f"""table inet vpq_block {{
     chain out {{
         type filter hook output priority -10
         ip daddr {SUBNET}.40 meta l4proto tcp reject with tcp reset
     }}
 }}
 """)
-    say(f"update started; the source is closed for {leader}, the leader now")
-    stopped = until(600, "the update to stop at the leader's download",
-                    lambda: update_status()["state"] == "stopped" and update_status(), step=3)
-    if stopped:
-        say(f"update stopped: {stopped.get('reason')}")
-        time.sleep(20)
-        try:
-            reach_each_other()
-        except Exception as e:
-            result(7, None, f"the looks failed: {redact(str(e))[:400]}")
-    else:
-        result(7, None, "the update never stood with one machine on the old version")
-    on(leader, "nft", "delete", "table", "inet", "vpq_block")
-    nca("m1" if leader != "m1" else "m2", "update")
+        say(f"update started; the source is closed for {leader}, the leader now")
+        stopped = until(600, "the update to stop at the leader's download",
+                        lambda: update_status()["state"] == "stopped" and update_status(), step=3)
+        if stopped:
+            say(f"update stopped: {stopped.get('reason')}")
+            time.sleep(20)
+            try:
+                reach_each_other()
+            except Exception as e:
+                result(7, None, f"the looks failed: {redact(str(e))[:400]}")
+        else:
+            result(7, None, "the update never stood with one machine on the old version")
+        on(leader, "nft", "delete", "table", "inet", "vpq_block")
+        nca("m1" if leader != "m1" else "m2", "update")
     done = until(900, "every machine on the new version", lambda: (
         (s := update_status())["state"] == "idle" and s["target"] is None
         and all(x["version"] == NEW_VERSION and x["state"] == "updated" for x in s["machines"])), step=3)
@@ -535,6 +641,21 @@ def cli_calls():
                 failed.append(f"{m} {' '.join(command)}: {redact(err)[:150]}")
     say(f"nca from another host: {ran} commands, failed: {failed or 'none'}")
     return not failed
+
+
+def ingress_moved():
+    """1.2.6 moves a machine from Caddy to its own ingress by itself, after the update; (2) is about that one."""
+    def look():
+        place = json.loads(on("m1", "cat", "/var/lib/nca/ingress.json"))
+        FACTS["place"] = {k: place.get(k) for k in ("phase", "caddy", "note")}
+        return place.get("phase") == "ours"
+
+    ours = bool(until(600, "the ingress of m1 to be ours", look, step=5))
+    units = on("m1", "sh", "-c", "systemctl list-units --no-legend --plain 'nca-ingress*' | awk '{print $1\"=\"$3}'",
+               check=False).split()
+    say(f"ingress of m1: {FACTS.get('place')}; units {units}")
+    field("phase of the ingress", "place" in FACTS, f"{FACTS.get('place')}; units {units}")
+    FACTS["ours"] = ours
 
 
 def ingress_clients():
@@ -579,11 +700,19 @@ def probes():
     def offer(m, groups, flags):
         code, out, err = sh("docker", "exec", f"{PREFIX}-prober", "sh", "-c",
                             f"{request} | timeout 15 openssl s_client -connect {ip(m)}:7400 -groups {groups} "
-                            f"{flags} -quiet -ign_eof", check=False, timeout=30)
+                            f"{flags} -ign_eof", check=False, timeout=30)
         status = re.search(r"HTTP/1\.1 (\d{3})", out)
         alert = re.search(r"alert[^\n]*?number \d+|alert [a-z ]+", err)
-        return status.group(1) if status else None, alert.group(0) if alert else None
+        refusal = alert.group(0) if alert else None
+        # The product may also drop the connection on the first message: connected, and not one byte back.
+        if not refusal and "CONNECTED(" in out and "SSL handshake has read 0 bytes" in out:
+            refusal = "closed before any answer to the first message"
+        return status.group(1) if status else None, refusal
 
+    if PRODUCT:  # the daemons just restarted: each says when it refuses the old exchange again
+        said = [m for m in MACHINES
+                if until(60, f"the required-exchange line on {m}", lambda: journal_has(m, REQUIRED_LINE, STAMPS.get("restart", 0)))]
+        say(f"required-exchange line since the restart on {said}")
     stamp("probes")
     bad, controls, lines = [], [], []
     for m in MACHINES:
@@ -595,17 +724,18 @@ def probes():
             if status:
                 bad.append(f"{m} {label}")
             elif not alert:
-                controls.append(f"{m} {label}: no answer and no alert")
+                controls.append(f"{m} {label}: no answer and no refusal")
             if not control[0]:
                 controls.append(f"{m} {label}: the same with {MLKEM} got no answer")
     bare = offer("m1", "X25519", "-noservername")
     for line in lines:
         say("probe " + line)
     say(f"probe for information: X25519 only, no name, no certificate (a client) -> {bare}")
+    field("every offer to port 7400 ends in an answer or a refusal", not controls, f"unclear: {controls or 'none'}")
     if bad:
         result(3, False, f"answered although only X25519 was offered: {bad}")
     else:
-        result(3, None if controls else True, f"{len(lines)} offers of X25519 only refused with an alert, each "
+        result(3, None if controls else True, f"{len(lines)} offers of X25519 only refused in the handshake, each "
                f"beside the same offer with {MLKEM} that was answered; unclear: {controls or 'none'}")
 
 
@@ -642,16 +772,20 @@ def cluster_secret():
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
     on("m1", "sh", "-c", "rm -rf /tmp/dbs; mkdir /tmp/dbs; cp /var/lib/nca/*.db* /tmp/dbs/")
-    rows = on("m1", "sqlite3", "/tmp/dbs/state.db", "SELECT hex(sealed) FROM pair_secret", check=False).split()
+    rows = on("m1", "sqlite3", "/tmp/dbs/state.db", "SELECT id || ' ' || hex(sealed) FROM pair_secret",
+              check=False).splitlines()
     key = on("m1", "sqlite3", "/tmp/dbs/local.db", "SELECT hex(value) FROM identity WHERE key='data_key'").strip()
     on("m1", "rm", "-rf", "/tmp/dbs")
     if len(rows) != 1 or not key:
         say(f"cluster secret: {len(rows)} rows in pair_secret")
         return None
-    sealed = bytes.fromhex(rows[0])
-    secret = AESGCM(bytes.fromhex(key)).decrypt(sealed[:12], sealed[12:], None)
+    secret_id, sealed = rows[0].split()
+    sealed, key = bytes.fromhex(sealed), bytes.fromhex(key)
+    if len(key) != 32:  # the daemon takes 32 raw bytes or their base64, and writes the latter
+        key = base64.b64decode(key.strip())
+    secret = AESGCM(key).decrypt(sealed[:12], sealed[12:], None)
     say(f"cluster secret: one sealed row of {len(sealed)} bytes, opened to {len(secret)} bytes")
-    return secret
+    return secret, secret_id
 
 
 def collect(machines):
@@ -709,10 +843,14 @@ def api_answers():
     say(f"API: {count} requests, {ok} answered 200, {len(body)} bytes")
 
 
-def search(secret, machines):
-    """Sentence (5)."""
+def search(machines):
+    """Sentence (5). The needles are the keys this check derived; what `wg` showed is added should it differ."""
+    secret = SECRET[0] if SECRET else None
     needles = {f"pair key of {'-'.join(sorted(pair))}": (forms_of(base64.b64decode(key)), pair)
-               for key, pair in KEYS.items()}
+               for key, pair in DERIVED.items()}
+    odd_keys = {k: p for k, p in KEYS.items() if k not in DERIVED}
+    needles.update({f"a key wg showed for {'-'.join(sorted(pair))}, not the derived one":
+                    (forms_of(base64.b64decode(key)), pair) for key, pair in odd_keys.items()})
     if secret:
         needles["the cluster secret"] = (forms_of(secret), None)
     if not needles:
@@ -739,12 +877,13 @@ def search(secret, machines):
                 else:
                     hits.append(f"{label} in {path.relative_to(PRIV / 'files')}")
     blind = [m for m in machines if m != "m4" and not own[m]]
-    detail = (f"{len(needles)} secrets ({len(KEYS)} pair keys, cluster secret {'opened' if secret else 'NOT obtained'}), "
+    field("own pair keys found in local.db", not blind and DERIVED, f"{ {m: len(v) for m, v in own.items()} }")
+    detail = (f"{len(needles)} secrets ({len(DERIVED)} derived pair keys, {len(odd_keys)} others `wg` showed, cluster secret {'opened' if secret else 'NOT obtained'}), "
               f"{searched} files, {size} bytes; own pair keys found in local.db: "
               f"{ {m: len(v) for m, v in own.items()} }; hits: {sorted(set(hits)) or 'none'}")
     if hits:
         result(5, False, detail)
-    elif not secret or blind:
+    elif not secret or blind or odd_keys:
         result(5, None, detail + (f"; no own key seen in local.db of {blind}: the form it is kept in is unknown"
                                   if blind else ""))
     else:
@@ -790,7 +929,10 @@ def judge_capture(dropped):
         rows.append([f"{c['t']:.3f}", machine_of.get(src, src), str(c["sport"]), machine_of.get(dst, dst),
                      str(c["dport"]), kind, str(int(both_new)), c["kind"], str(c["group"]), "+".join(c["shares"]),
                      str(int(c["retry"])), str(c["sni"]), str(c["alert"])])
-        if kind in ("machine", "cli") and c["kind"] in ("midstream", "tls-truncated", "not-tls"):
+        # Plain HTTP between machines (the ingress's probes on port 80) is no handshake; on the TLS ports
+        # anything unreadable is.
+        if kind in ("machine", "cli") and (c["kind"] in ("midstream", "tls-truncated")
+                                           or c["kind"] == "not-tls" and c["dport"] in (443, 7400)):
             odd.append(rows[-1])
         if not both_new:
             continue
@@ -818,6 +960,8 @@ def judge_capture(dropped):
             missing.append("no handshake of the joining machine")
     if not cli:
         missing.append("no handshake of `nca` from another host")
+    field("reader calibration", reader_ok)
+    field("handshakes between machines and of nca read", dialled and cli, f"from {sorted(map(str, dialled))}")
     retried = sum(c["retry"] for _, c in judged)
     detail = (f"{len(judged)} handshakes judged ({len(judged) - len(cli)} between machines, {len(join)} of them by the "
               f"joining machine, {len(cli)} of nca), {len(judged) - len(wrong)} chose {MLKEM}, {len(wrong)} chose "
@@ -844,7 +988,13 @@ def judge_capture(dropped):
               f"{sorted({'+'.join(c['shares']) for c in browser})}: {sorted({str(c['group']) for c in browser})}, page "
               f"{loaded}; X25519 only: {sorted({str(c['group']) for c in plain})}, page {FACTS.get('x25519_only')}")
     new_openssl = re.match(r"OpenSSL (\d+)\.(\d+)", version)
-    if not (openssl and browser and plain and new_openssl and tuple(map(int, new_openssl.groups())) >= (3, 5)):
+    if PRODUCT:
+        detail += f"; ingress of m1 {FACTS.get('place')}"
+    field("handshakes of the ingress clients", openssl and browser and plain,
+          f"openssl {len(openssl)}, browser {len(browser)}, x25519 only {len(plain)}")
+    if PRODUCT and not FACTS.get("ours"):
+        result(2, None, detail + "; the ingress did not become ours")
+    elif not (openssl and browser and plain and new_openssl and tuple(map(int, new_openssl.groups())) >= (3, 5)):
         result(2, None, detail)
     else:
         result(2, all(c["group"] == MLKEM for c in openssl + browser) and got and loaded and FACTS["x25519_only"],
@@ -865,6 +1015,7 @@ def step(name, function, *a):
 
 def restart_daemons():
     """New connections of every kind between daemons that all run the new version."""
+    stamp("restart")
     for m in MACHINES:
         on(m, "systemctl", "restart", "nca")
         time.sleep(5)
@@ -886,10 +1037,33 @@ try:
     step("outsiders", outsiders)
     step("reader calibration", calibrate)
     step("apps", deploy)
-    step("connections between pods", connect)
-    if PRODUCT:
+    if not SMOKE:
+        step("connections between pods", connect)
+    if SMOKE:
+        field("fixture comes up with the release before", PODS, f"pods on {sorted(PODS)}")
         updated = step("update", update)
-        ok = step("switching the protection on", protection, MACHINES, "3 machines", 180)
+        field("update to the product", updated)
+        step("switching the protection on", protection, MACHINES, "3 machines", 600)
+        step("join of a fourth machine", fourth_machine)
+        field("a fourth machine with a pod", step("a pod on the fourth machine", pod_on_fourth))
+        step("keys with four machines", protection, MACHINES + ["m4"], "4 machines", 600)
+        step("what m4 holds, while it is a member", collect, ["m4"])
+        step("remove the pod of the fourth machine", remove_extra)
+        step("the fourth machine leaves", on, "m4", "nca", "machine", "leave")
+        field("fourth machine gone", step("three machines again", until, 180, "m4 gone", lambda: active(3)))
+        step("new connections of every daemon", restart_daemons)
+        step("the ingress is ours", ingress_moved)
+        step("nca from another host", cli_calls)
+        step("clients of the ingress", ingress_clients)
+        step("offers of X25519 only", probes)
+        step("API answers, errors, backup", api_answers)
+        step("a backup from the command line", on, "m1", "sh", "-c",
+             "nca --context local --json cluster backup --out /var/log/vpq.backup")
+        step("collect", collect, MACHINES)
+        step("search for the secrets", search, MACHINES + ["m4"])
+    elif PRODUCT:
+        updated = step("update", update)
+        ok = step("switching the protection on", protection, MACHINES, "3 machines", 600)
         if ok:
             keys_ok, proven, facts = ok
             result(4, keys_ok and proven, f"3 machines: {facts}; a handshake with them on every pair: {proven}")
@@ -898,15 +1072,16 @@ try:
         phases = {"update": bool(updated), "protection": bool(ok and ok[0] and ok[1])}
         step("join of a fourth machine", fourth_machine)
         joined = step("four active machines", until, 180, "four active machines", lambda: active(4))
+        step("a pod on the fourth machine", pod_on_fourth)
         four = step("keys with four machines", protection, MACHINES + ["m4"], "4 machines",
-                    180 if phases["protection"] else 30) if joined else None
+                    600 if phases["protection"] else 30) if joined else None
         if joined and four:
             say(f"with four machines: {four[2]}")
             if phases["protection"] and not (four[0] and four[1]):
                 result(4, False, f"4 machines: {four[2]}; a handshake with them on every pair: {four[1]}")
         phases["join"] = bool(joined)
-        secret = step("open the cluster secret", cluster_secret)
         collect_now = step("what m4 holds, while it is a member", collect, ["m4"])
+        step("remove the pod of the fourth machine", remove_extra)
         step("the fourth machine leaves", on, "m4", "nca", "machine", "leave")
         stamp("leave")
         phases["leave"] = bool(step("three machines again", until, 180, "m4 gone, two peers everywhere",
@@ -925,6 +1100,7 @@ try:
         else:
             result(6, True if connections and all(phases.values()) else None, detail)
         step("new connections of every daemon", restart_daemons)
+        step("the ingress is ours", ingress_moved)
         step("nca from another host", cli_calls)
         step("clients of the ingress", ingress_clients)
         step("offers of X25519 only", probes)
@@ -932,7 +1108,7 @@ try:
         step("a backup from the command line", on, "m1", "sh", "-c",
              "nca --context local --json cluster backup --out /var/log/vpq.backup")
         step("collect", collect, MACHINES)
-        step("search for the secrets", search, secret, MACHINES + ["m4"])
+        step("search for the secrets", search, MACHINES + ["m4"])
     else:
         quiet = stamp("quiet")
         say(f"quiet for {QUIET_SECONDS} s with the connections open")
@@ -954,6 +1130,10 @@ finally:
     step("remove the cluster", fix, "cluster.sh", "down")
     sh("sudo", "rm", "-rf", PRIV, check=False)
 
+if SMOKE:
+    missing = [k for k, v in FIELDS.items() if not v]
+    say(f"SMOKE result: {len(FIELDS) - len(missing)} of {len(FIELDS)} observations found what they read; missing: {missing or 'none'}")
+    sys.exit(1 if missing else 0)
 for sentence in ([1, 2, 3, 4, 5, 6, 7] if PRODUCT else [1, 4, "quiet"]):
     if sentence not in RESULTS:
         result(sentence, None, "the step was not reached")

@@ -2,15 +2,15 @@
 # VPQ-001. Nothing in the row is a bound in time, so the usual machine. The control and the product run side
 # by side, each with its own cluster of containers.
 # minutes: 80
-# build: next docs/testing/1.2.6/daemon/helpers/VPQ-001/as126.patch
+# build: old 5deee38c
 #
-# Until 1.2.6 exists the checked commit holds the daemon of release/1.2.5: `next` is that daemon under the
-# version 1.2.6, so that the update and everything after it can be tried. For the counted run the line above
-# becomes `# build: old 361a196e` (release/1.2.5): the commit's own build is then the product.
+# The commit's own build is the product. `old` is release/1.2.5 as users run it: the control, and the release
+# the product cluster updates from. VPQ_SMOKE=1 (helpers/SMOKEVPQ-1) is not the check: one cluster, once, to
+# see that every observation finds what it reads.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../../../../../.." && pwd)
-if [ -n "${NCA_BIN_old:-}" ]; then old=$NCA_BIN_old new=$NCA_BIN; else old=$NCA_BIN new=$NCA_BIN_next; fi
+old=$NCA_BIN_old new=$NCA_BIN
 
 sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q tcpdump python3-cryptography >/dev/null
 docker pull -q python:3.12-alpine >/dev/null
@@ -30,6 +30,10 @@ after=$("$UPD/B" --version | awk '{print $NF}')
 bash "$fix/releases.sh" sign "$UPD/A" "$before" "$UPD/release-A" --updates-from
 bash "$fix/releases.sh" sign "$UPD/B" "$after" "$UPD/release-B" --updates-from "$before"
 
+if [ -n "${VPQ_SMOKE:-}" ]; then
+    mkdir -p "$RECORD_OUT"
+    exec python3 -I "$here/run.py" smoke "$UPD/A" "$UPD/B" "$RECORD_OUT" --upd "$UPD"
+fi
 mkdir -p "$RECORD_OUT/control" "$RECORD_OUT/product"
 python3 -I "$here/run.py" control "$UPD/A" "$RECORD_OUT/control" --upd "$UPD" &
 control=$!

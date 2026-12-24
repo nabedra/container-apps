@@ -22,10 +22,10 @@ The exit code is 0 only when (1) to (5) are PASS and the control failed.
 | Texts | Reading checked |
 |---|---|
 | Record: "GitHub-hosted Ubuntu 26.04 runners". 1.2.6 testing: everything runs on AWS | The test machine of `scripts/aws/check`, Ubuntu 26.04 with the same AppArmor profile |
-| Sentence (4), "the release before" | 1.2.5 (`nca setup`, `nca join`); the fixture's ingress is m2 |
+| Sentence (4), "the release before" | 1.2.5 at `5deee38c` (`nca setup`, `nca join`); the fixture's ingress is m2 |
 | Sentence (5), "No private key" and the earlier capture from `wg` processes | 1.2.6 runs no `wg`, so keys are taken from the kernel instead. The earlier check's "one captured key for every `wg set nca-wgprobe`" becomes "at least 3 keys set on `nca-wgprobe`" |
 
-## Until 1.2.6 exists
+## Attempts
 
-The "product" is 1.2.5 under the version 1.2.6. There sentence (2) must fail: 1.2.5 refuses a machine
-without `wg`. Runs of this stage are no attempts.
+The counted run is one run of `aws.sh` on the commit that ships. Runs while 1.2.6 did not exist, and the smoke
+run (`helpers/SMOKEVPQ-1`, which judges nothing), count for nothing.

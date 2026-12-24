@@ -3,15 +3,15 @@
 # `wg` is Ubuntu 26.04's own, loaded by scripts/run/host.sh for a product that hands `wg` no key file.
 # minutes: 60
 # build: before 8a44782f
-# build: next docs/testing/1.2.6/daemon/helpers/VPQ-001/as126.patch
+# build: old 5deee38c
 #
-# `before` is the negative control. Until 1.2.6 exists the checked commit holds the daemon of release/1.2.5:
-# `next` is that daemon under the version 1.2.6. For the counted run the last line above becomes
-# `# build: old 361a196e` (release/1.2.5): the commit's own build is then the product.
+# `before` is the negative control. `old` is release/1.2.5 as users run it, the release the update part starts
+# from; the commit's own build is the product. VNET_SMOKE=1 (helpers/SMOKEVPQ-1) is not the check: the part on
+# machines without `wg` once, to see that it runs and finds what it reads.
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../../../../../.." && pwd)
-if [ -n "${NCA_BIN_old:-}" ]; then old=$NCA_BIN_old new=$NCA_BIN; else old=$NCA_BIN new=$NCA_BIN_next; fi
+old=$NCA_BIN_old new=$NCA_BIN
 
 fix=$root/docs/testing/1.2.4/daemon/helpers/shared/final
 # shellcheck source=docs/testing/1.2.4/daemon/helpers/shared/final/aws.sh
@@ -28,6 +28,17 @@ export VNET_PRODUCT_BIN=$NCA_BIN VNET_CONTROL_BIN=$NCA_BIN_before
 export VNET_UPD=$UPD VNET_TEST_KEY=$HOME/nca127/keys/test.key
 mkdir -p "$RECORD_OUT"
 : >"$RECORD_OUT/results.txt"
+if [ -n "${VNET_SMOKE:-}" ]; then
+    bash "$here/run.sh" nowg "$RECORD_OUT/nowg" 2>&1 | sed -u 's/^RESULT /SMOKE seen, not judged: /' | tee "$RECORD_OUT/nowg.txt"
+    # It ran through: the cluster formed without `wg`, the tracer saw keys and `wg show` was compared.
+    if grep -q 'CHECK nca join on m3: exit 0' "$RECORD_OUT/nowg.txt" && grep -q 'comparisons equal' "$RECORD_OUT/nowg.txt" &&
+        grep -q 'CHECK tracer: ' "$RECORD_OUT/nowg.txt"; then
+        echo "SMOKE part nowg: found"
+        exit 0
+    fi
+    echo "SMOKE part nowg: MISSING"
+    exit 1
+fi
 for part in form nowg update; do
     bash "$here/run.sh" "$part" "$RECORD_OUT/$part" 2>&1 | tee "$RECORD_OUT/$part.txt"
     echo "part $part ended ${PIPESTATUS[0]}"
