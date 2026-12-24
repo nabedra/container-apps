@@ -18,7 +18,7 @@ class HarnessControls(HandlerCase):
         ]:
             with self.subTest(what), self.assertRaises(AssertionError):
                 self.assertNoSecrets(Result(0, f"x {text} y", ""))
-        self.assertNoSecrets(Result(0, "aws-handler: launched 2 x m5.xlarge: i-123", ""))
+        self.assertNoSecrets(Result(0, "nca-aws: started 2 x m5.xlarge: i-123", ""))
 
     def test_a_wrong_key_is_refused_by_the_fake_cluster(self) -> None:
         from support import call
@@ -29,7 +29,7 @@ class HarnessControls(HandlerCase):
         self.fake.accepted_keys.discard(bad.text)
         with Cluster(self.fake.endpoint, api_key=bad.text) as cluster:
             with self.assertRaises(errors.ContainerAppsError):
-                call(cluster, "GET", "/v2/machines")
+                call(cluster, "GET", "/v3/machines")
 
     def test_an_event_of_no_interest_exits_zero_without_touching_aws_or_the_cluster(self) -> None:
         result = self.run_handler(self.event("app.updated", {}))

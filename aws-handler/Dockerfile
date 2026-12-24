@@ -1,15 +1,25 @@
-# The reference AWS handler. Build from the repository root (it installs the SDK in sdk/python):
-#   docker build -f aws-handler/Dockerfile -t ghcr.io/acme/nca-aws-handler:1.2.3 .
-FROM python:3.12-slim
+# The AWS helpers: `nca-aws machines` and `nca-aws volumes`. Build it from the root of the repository:
+#   docker build -f aws-handler/Dockerfile -t nca-aws .
+#
+# The first stage runs on the processor of the builder and makes only files that are the same for every
+# processor. The second one runs nothing, so an image for arm64 needs no emulation.
+ARG PYTHON=python:3.13-alpine@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e
 
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+FROM --platform=$BUILDPLATFORM $PYTHON AS files
+WORKDIR /build
+ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_ROOT_USER_ACTION=ignore
+COPY aws-handler/requirements.txt ./
+RUN pip install --no-compile --no-deps --only-binary :all: --require-hashes -r requirements.txt
+COPY sdk/python/src/nabedra_container_apps /usr/local/lib/python3.13/site-packages/nabedra_container_apps
+COPY aws-handler/nca_aws /usr/local/lib/python3.13/site-packages/nca_aws
+COPY aws-handler/policies ./policies
+COPY aws-handler/slim.py ./
+RUN python slim.py
 
-COPY sdk/python/pyproject.toml sdk/python/README.md /tmp/sdk/
-COPY sdk/python/src/nabedra_container_apps/*.py sdk/python/src/nabedra_container_apps/py.typed /tmp/sdk/src/nabedra_container_apps/
-RUN pip install "boto3==1.35.*" /tmp/sdk && rm -rf /tmp/sdk
-
-COPY aws-handler/aws_handler.py /app/aws_handler.py
-
+FROM $PYTHON
+LABEL org.opencontainers.image.source=https://github.com/nabedra/container-apps \
+      org.opencontainers.image.description="Machines and disks on AWS for Nabedra Container Apps"
+COPY --from=files /out/ /
 USER 65534:65534
-WORKDIR /app
-ENTRYPOINT ["python", "/app/aws_handler.py"]
+WORKDIR /
+CMD ["nca-aws"]

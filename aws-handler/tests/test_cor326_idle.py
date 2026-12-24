@@ -20,8 +20,8 @@ from .harness import api_error, ok
 
 IDLE = "machine.idle"
 MACHINE = "00000000000000b1"
-DRAIN = "POST /v2/machines/{id}:drain"
-REMOVE = "DELETE /v2/machines/{id}"
+DRAIN = "POST /v3/machines/{id}:drain"
+REMOVE = "DELETE /v3/machines/{id}"
 TERMINATE = "TerminateInstances"
 GONE = ("shutting-down", "terminated")
 DONE = Expect(writes=[TERMINATE], cluster=[DRAIN, REMOVE], reads={"DescribeInstances"})
@@ -51,8 +51,8 @@ class IdleCase(Cor326Case):
             seen["at remove"] = self.instance_state(instance)
             return {"removed": True}
 
-        self.fake.on("POST", f"/v2/machines/{MACHINE}:drain", drain)
-        self.fake.on("DELETE", f"/v2/machines/{MACHINE}", remove)
+        self.fake.on("POST", f"/v3/machines/{MACHINE}:drain", drain)
+        self.fake.on("DELETE", f"/v3/machines/{MACHINE}", remove)
         return seen
 
 
@@ -77,7 +77,7 @@ class Order(IdleCase):
         self.assertEqual(drain.params, {"timeout": 600000})
         remove = next(c for c in self.merged() if c.name == REMOVE)
         self.assertEqual(remove.params, {})
-        self.assertEqual(self.api.requests("DELETE", r"/v2/machines/")[0].query, {}, "no force")
+        self.assertEqual(self.api.requests("DELETE", r"/v3/machines/")[0].query, {}, "no force")
         # negative control: the order checks above do fail for the reverse order (remove, then terminate)
         with self.assertRaises(AssertionError):
             self.order(DRAIN, REMOVE, TERMINATE)
@@ -98,11 +98,11 @@ class FailureOfAStep(IdleCase):
         ]):
             with self.subTest(what):
                 instance = self.tagged_instance()
-                self.fake.on("POST", f"/v2/machines/{MACHINE}:drain", answer)
+                self.fake.on("POST", f"/v3/machines/{MACHINE}:drain", answer)
                 result = self.idle(instance, event_id=210 + n, expect=LEFT_ALONE, label=what)
                 self.assertEqual(self.instance_state(instance), "running", what)
                 self.assertEqual(self.aws.count(TERMINATE), 0, what)
-                self.assertEqual(self.api.requests("DELETE", r"/v2/machines/"), [], what)
+                self.assertEqual(self.api.requests("DELETE", r"/v3/machines/"), [], what)
                 if exit_code_zero:
                     self.assertExit(result)
 
@@ -120,7 +120,7 @@ class FailureOfAStep(IdleCase):
                                    label=f"{what}: terminate fails", **env)
                 self.assertNotEqual(failed.code, 0, "the cluster must run the event again")
                 self.assertEqual(self.instance_state(instance), "running")
-                self.assertEqual(self.api.requests("DELETE", r"/v2/machines/"), [], "removed a machine whose host is alive")
+                self.assertEqual(self.api.requests("DELETE", r"/v3/machines/"), [], "removed a machine whose host is alive")
                 # the failure is over: the redelivery of the same event finishes the removal
                 self.aws.rules.clear()
                 self.assertExit(self.idle(instance, event_id=220 + n, expect=DONE, label=f"{what}: redelivery"))
@@ -128,13 +128,13 @@ class FailureOfAStep(IdleCase):
 
     def test_a_remove_that_fails_after_the_terminate_is_finished_by_the_redelivery(self) -> None:
         instance = self.tagged_instance()
-        self.fake.on("DELETE", f"/v2/machines/{MACHINE}", api_error(409, "conflict", "machine still holds pods"), ok({"removed": True}))
+        self.fake.on("DELETE", f"/v3/machines/{MACHINE}", api_error(409, "conflict", "machine still holds pods"), ok({"removed": True}))
         failed = self.idle(instance, event_id=230, expect=DONE, label="remove refused")
         self.assertNotEqual(failed.code, 0)
         self.assertIn(self.instance_state(instance), GONE)
         again = self.idle(instance, event_id=230, expect=DONE, label="redelivery")
         self.assertExit(again)
-        self.assertEqual(self.fake.attempts("DELETE", f"/v2/machines/{MACHINE}"), 2)
+        self.assertEqual(self.fake.attempts("DELETE", f"/v3/machines/{MACHINE}"), 2)
 
     def test_a_handler_killed_between_the_terminate_and_the_remove_is_finished_by_the_redelivery(self) -> None:
         instance = self.tagged_instance()
@@ -155,15 +155,15 @@ class Redelivery(IdleCase):
         after_first = {i["InstanceId"]: i["State"]["Name"] for i in self.all_instances()}
         self.assertIn(after_first[instance], GONE)
         # The machine is gone from the cluster: the drain says 404 and the remove says "missing".
-        self.fake.on("POST", f"/v2/machines/{MACHINE}:drain", api_error(404, "not_found", "no machine"))
-        self.fake.on("DELETE", f"/v2/machines/{MACHINE}", ok({"removed": False}))
+        self.fake.on("POST", f"/v3/machines/{MACHINE}:drain", api_error(404, "not_found", "no machine"))
+        self.fake.on("DELETE", f"/v3/machines/{MACHINE}", ok({"removed": False}))
         again = self.idle(instance, event_id=250, expect=DONE, label="redelivery, machine gone from the cluster")
         self.assertExit(again)
         self.assertEqual({i["InstanceId"]: i["State"]["Name"] for i in self.all_instances()}, after_first)
         self.assertEqual(self.aws.count("RunInstances") + self.aws.count("CreateVolume"), 0)
         # and a third time with the cluster's default answers (drain completed, remove removed)
-        self.fake.on("POST", f"/v2/machines/{MACHINE}:drain", ok({"machine_id": MACHINE, "state": "completed", "message": None}))
-        self.fake.on("DELETE", f"/v2/machines/{MACHINE}", ok({"removed": True}))
+        self.fake.on("POST", f"/v3/machines/{MACHINE}:drain", ok({"machine_id": MACHINE, "state": "completed", "message": None}))
+        self.fake.on("DELETE", f"/v3/machines/{MACHINE}", ok({"removed": True}))
         self.assertExit(self.idle(instance, event_id=250, expect=DONE, label="third delivery"))
         self.assertEqual({i["InstanceId"]: i["State"]["Name"] for i in self.all_instances()}, after_first)
 

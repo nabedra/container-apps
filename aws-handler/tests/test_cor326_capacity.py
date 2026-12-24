@@ -19,11 +19,13 @@ from typing import Any
 from .cor326_support import Cor326Case, Expect, capacity_event_data, product_defect
 
 CAPACITY = "capacity.needed"
-INVITE, CONFIRM = "POST /v2/machines:invite", "POST /v2/tokens/{id}:confirm"
-LOOKUPS = {"DescribeInstances", "DescribeInstanceTypes", "DescribeSubnets"}
+INVITE, CONFIRM = "POST /v3/machines:invite", "POST /v3/tokens/{id}:confirm"
+FAILED = "POST /v3/shortages/{id}:failed"
+LOOKUPS = {"DescribeInstances", "DescribeInstanceTypes", "DescribeSubnets", "DescribeImages",
+           "DescribeLaunchTemplateVersions"}
 LAUNCH = Expect(writes=["RunInstances"], cluster=[INVITE, CONFIRM], reads=LOOKUPS)
-NOTHING = Expect(writes=[], cluster=[], reads=set())
-NO_FIT = Expect(writes=[], cluster=[], reads={"DescribeInstances", "DescribeInstanceTypes"})
+NOTHING = Expect(writes=[], cluster=[], reads=LOOKUPS)
+NO_FIT = Expect(writes=[], cluster=[FAILED], reads=LOOKUPS)
 PLAN = "t3.large,m6i.xlarge,m6i.2xlarge"
 BOTH_ARCHITECTURES = "t3.large,t4g.large,m6i.xlarge,m6g.xlarge,m6i.2xlarge,m6g.2xlarge"
 
@@ -36,12 +38,14 @@ class CapacityCase(Cor326Case):
         # The first subnet listed is the default one: it is NOT the one of zone a.
         self.config = {
             # largest first on purpose: the handler must pick the smallest that fits, not the first
-            "INSTANCE_TYPES": "m6i.2xlarge,t3.large,m6i.xlarge", "SUBNETS": f"{self.b},{self.a}",
-            "LAUNCH_TEMPLATE": self.launch_template(), "MAX_MACHINES": "20", "MIN_MACHINES": "2",
+            "NCA_AWS_TYPES": "m6i.2xlarge,t3.large,m6i.xlarge", "NCA_AWS_SUBNETS": f"{self.b},{self.a}",
+            "NCA_AWS_LAUNCH_TEMPLATE": self.launch_template(), "NCA_AWS_SECURITY_GROUPS": self.security_group(),
         }
 
     def shortage(self, event_id: int, expect: Expect, *, label: str = "", env: dict[str, str] | None = None,
                  **data: Any) -> Any:
+        # Each event is a shortage of its own: machines on their way for one don't answer another.
+        data = {"shortage_id": f"sh-{event_id}", **data}
         event = self.event(CAPACITY, capacity_event_data(**data), event_id=event_id)
         result = self.handle(event, expect, label=label or f"event {event_id}", **{**self.config, **(env or {})})
         self.assertExit(result)
@@ -64,17 +68,17 @@ class CapacityCase(Cor326Case):
                          (itype, str(count), str(count)), label)
         found = self.launched(event_id)
         self.assertEqual([i["InstanceType"] for i in found], [itype] * count, label)
-        invites = self.api.requests("POST", r"/v2/machines:invite")
+        invites = self.api.requests("POST", r"/v3/machines:invite")
         self.assertEqual([r.json()["max_uses"] for r in invites], [count], label)
         bootstrap = self.api.invites[-1]["bootstrap"]
-        self.assertEqual(base64.b64decode(run.params["UserData"]).decode(), bootstrap, label)
+        self.assertBootstrap(base64.b64decode(run.params["UserData"]).decode(), bootstrap, label)
         for instance in found:
-            self.assertEqual(self.user_data(instance["InstanceId"]), bootstrap, label)
+            self.assertBootstrap(self.user_data(instance["InstanceId"]), bootstrap, label)
         return run
 
 
 class InstanceType(CapacityCase):
-    """The smallest type of ``INSTANCE_TYPES`` whose allocatable covers ``largest_pod``."""
+    """The smallest type of ``NCA_AWS_TYPES`` whose allocatable covers ``largest_pod``."""
 
     def test_the_records_three_pod_sizes_choose_the_plans_three_types(self) -> None:
         # (largest pod = the whole request, so the count is 1) record: "1.5 cores and 6Gi, 3.5 cores
@@ -95,20 +99,20 @@ class InstanceType(CapacityCase):
                 result = self.shortage(110 + n, NO_FIT, label=what, largest_pod=pod, requested=dict(pod))
                 self.assertEqual(self.launched(110 + n), [])
                 self.assertEqual(self.aws.count("RunInstances"), 0)
-                # the handler says why it did nothing (the record names no other report: exit 0 means
-                # "handled", and the shortage is emitted again after capacity_repeat)
+                # the handler says why it did nothing (exit 0 means "handled", and the shortage is
+                # emitted again after capacity_repeat)
                 self.assertIn(str(110 + n), result.err, "the run left no line naming the event")
         # control: one configured type that is large enough launches it
         pod = {"cpu": 8.0, "memory": "1Gi", "disk": "0"}
         self.launch(112, "m6i.4xlarge", 1, label="control: m6i.4xlarge configured", largest_pod=pod,
-                    requested=dict(pod), env={"INSTANCE_TYPES": "m6i.4xlarge"})
+                    requested=dict(pod), env={"NCA_AWS_TYPES": "m6i.4xlarge"})
 
     def test_only_the_configured_types_are_considered(self) -> None:
         # t3.large is the smallest type of the plan's table but is not configured: m6i.xlarge is chosen
         pod = {"cpu": 1.5, "memory": "6Gi", "disk": "1Gi"}
-        self.launch(120, "m6i.xlarge", 1, largest_pod=pod, requested=dict(pod), env={"INSTANCE_TYPES": "m6i.xlarge,m6i.2xlarge"})
+        self.launch(120, "m6i.xlarge", 1, largest_pod=pod, requested=dict(pod), env={"NCA_AWS_TYPES": "m6i.xlarge,m6i.2xlarge"})
 
-    @product_defect("the handler estimates allocatable memory as 0.9 x RAM - 512Mi (6.7, 13.9, 28.3 GiB); the plan's "
+    @product_defect("the handler estimates allocatable memory from what the daemon keeps (6.5, 13.9, 28.6 GiB); the plan's "
                     "table says 7.0, 14.5, 29.5 GiB, so a pod the table fits gets a larger type or none")
     def test_a_pod_just_inside_each_row_of_the_plans_table_gets_that_row(self) -> None:
         # Sizes strictly inside the plan's approximate allocatable (cores and MiB: 7168, 14848, 30208).
@@ -154,21 +158,23 @@ class Count(CapacityCase):
         for n, (what, over) in enumerate([
             ("1 machine joining", {"joining": 1}),
             ("5 machines joining", {"joining": 5}),
-            ("room 0: 20 of 20", {"machines": 20}),
-            ("room < 0: 23 of 20", {"machines": 23}),
+            ("room 0: 20 of 20", {"machines": 20, "room": 0}),
+            ("room < 0: 23 of 20", {"machines": 23, "room": -3}),
         ]):
             with self.subTest(what):
                 self.shortage(230 + n, NOTHING, label=what, largest_pod=small, **over)
                 self.assertEqual(self.launched(230 + n), [])
                 self.assertEqual(self.aws.count("RunInstances"), 0)
         # control: nothing joining and room 1 launches
-        self.launch(240, "t3.large", 1, label="control", largest_pod=small, machines=19, joining=0)
+        self.launch(240, "t3.large", 1, label="control", largest_pod=small, machines=19, joining=0, room=1)
 
 
 class Architecture(CapacityCase):
     def setUp(self) -> None:
         super().setUp()
-        self.config["INSTANCE_TYPES"] = BOTH_ARCHITECTURES
+        self.config["NCA_AWS_TYPES"] = BOTH_ARCHITECTURES
+        # an image is for one processor, so this template leaves it to the default system
+        self.config["NCA_AWS_LAUNCH_TEMPLATE"] = self.launch_template("both", EbsOptimized=True)
 
     def test_a_shortage_that_names_arm64_launches_the_arm64_type_of_each_size(self) -> None:
         rows = [(1.5, "6Gi", "t4g.large"), (3.5, "12Gi", "m6g.xlarge"), (7.0, "28Gi", "m6g.2xlarge")]
@@ -196,7 +202,7 @@ class Architecture(CapacityCase):
         self.assertEqual(self.launched(320), [])
         # an arm64 shortage with only amd64 types configured: nothing either
         self.shortage(321, NO_FIT, label="arm64 on amd64 types", largest_pod=pod, requested=dict(pod),
-                      architectures=["arm64"], env={"INSTANCE_TYPES": PLAN})
+                      architectures=["arm64"], env={"NCA_AWS_TYPES": PLAN})
         self.assertEqual(self.launched(321), [])
 
 
@@ -220,26 +226,27 @@ class Zone(CapacityCase):
         self.run_zone(411, self.b, "us-east-1b", preferred_zone="us-east-1b")
 
     def test_neither_zone_launches_in_the_default_subnet_which_is_the_first_one_listed(self) -> None:
-        self.run_zone(420, self.b, "us-east-1b")  # SUBNETS lists b before a
+        self.run_zone(420, self.b, "us-east-1b")  # the subnets list b before a
         # a preferred zone none of the subnets is in: preferred is a wish, the default subnet is used
         self.run_zone(421, self.b, "us-east-1b", preferred_zone="eu-west-1a")
 
     def test_a_required_zone_without_a_subnet_launches_nothing_and_asks_for_no_invite(self) -> None:
         pod = {"cpu": 1.0, "memory": "2Gi", "disk": "0"}
-        self.shortage(430, Expect(writes=[], cluster=[], reads=LOOKUPS), label="required zone with no subnet",
+        self.shortage(430, Expect(writes=[], cluster=[FAILED], reads=LOOKUPS), label="required zone with no subnet",
                       largest_pod=pod, requested=dict(pod), required_zone="eu-west-1a", preferred_zone="us-east-1a")
         self.assertEqual(self.launched(430), [])
-        self.assertEqual(self.api.requests("POST", r"/v2/machines:invite"), [])
+        self.assertEqual(self.api.requests("POST", r"/v3/machines:invite"), [])
 
     def test_without_configured_subnets_the_launch_template_chooses_the_network(self) -> None:
         pod = {"cpu": 1.0, "memory": "2Gi", "disk": "0"}
-        self.shortage(440, Expect(writes=["RunInstances"], cluster=[INVITE, CONFIRM],
-                                  reads={"DescribeInstances", "DescribeInstanceTypes"}),
-                      label="no SUBNETS", largest_pod=pod, requested=dict(pod), preferred_zone="us-east-1a",
-                      env={"SUBNETS": ""})
+        template = self.launch_template("network", NetworkInterfaces=[
+            {"DeviceIndex": 0, "SubnetId": self.a, "Groups": [self.config["NCA_AWS_SECURITY_GROUPS"]]}])
+        self.shortage(440, LAUNCH, label="no subnets", largest_pod=pod, requested=dict(pod), preferred_zone="us-east-1b",
+                      env={"NCA_AWS_SUBNETS": "", "NCA_AWS_SECURITY_GROUPS": "", "NCA_AWS_LAUNCH_TEMPLATE": template})
         (run,) = self.aws.of("RunInstances")
         self.assertNotIn("SubnetId", run.params)
-        self.assertEqual(run.params["LaunchTemplate.LaunchTemplateName"], self.config["LAUNCH_TEMPLATE"])
+        self.assertEqual(run.params["NetworkInterface.1.SubnetId"], self.a)
+        self.assertEqual(run.params["LaunchTemplate.LaunchTemplateName"], template)
 
 
 if __name__ == "__main__":

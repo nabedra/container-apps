@@ -35,10 +35,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable, Iterable
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
-from .harness import AWS_KEY_ID, HANDLER, ROOT, HandlerCase, Result, action_of, moto_url, requests
+from .harness import AWS_KEY_ID, ROOT, HandlerCase, Result, action_of, handler_command, moto_url, requests
 
 __all__ = [
-    "ALLOWED_AWS", "ALLOWED_CLUSTER", "ANSWER", "Call", "Cor326Case", "Expect", "PLAN_TYPES", "VOLUME",
+    "ALLOWED_AWS", "ALLOWED_CLUSTER", "ANSWER", "CLUSTER_LOOKUPS", "Call", "Cor326Case", "Expect", "PLAN_TYPES", "VOLUME",
     "VolumeCase326", "Wire", "ZONES", "capacity_event_data", "check_calls", "cluster_calls", "cluster_name", "is_aws_write",
     "lookup_filter", "product_defect",
 ]
@@ -48,31 +48,35 @@ __all__ = [
 # (instance type, approx. allocatable cores, approx. allocatable GiB), smallest first.
 PLAN_TYPES = (("t3.large", 1.75, 7.0), ("m6i.xlarge", 3.75, 14.5), ("m6i.2xlarge", 7.75, 29.5))
 
-# ── the table of calls the handler may make (README "IAM policy", the record's calls) ───────────
+# ── the table of calls the handler may make (the files in ``policies/``, the record's calls) ───────────
 
-ALLOWED_AWS_READS = frozenset({
-    "DescribeInstances", "DescribeInstanceTypes", "DescribeSubnets", "DescribeVolumes",
-    "DescribeVolumesModifications", "DescribeAccessPoints",
-})
-ALLOWED_AWS_WRITES = frozenset({
-    "RunInstances", "CreateTags", "TerminateInstances", "CreateVolume", "AttachVolume", "DetachVolume",
-    "ModifyVolume", "DeleteVolume", "CreateAccessPoint", "DeleteAccessPoint", "TagResource",
-})
-ALLOWED_AWS = ALLOWED_AWS_READS | ALLOWED_AWS_WRITES
-ALLOWED_CLUSTER = frozenset({
-    "GET /v2/info",  # the SDK's handshake (v2.md section 2), made when the handler opens its client
-    "POST /v2/machines:invite", "POST /v2/tokens/{id}:confirm",
-    "POST /v2/machines/{id}:drain", "GET /v2/machines/{id}/drain", "DELETE /v2/machines/{id}",
-    "POST /v2/volumes/{id}:ready", "POST /v2/volumes/{id}:detached", "POST /v2/volumes/{id}:resized",
-    "POST /v2/volumes/{id}:deleted", "POST /v2/volumes/{id}:failed",
+
+
+def _policy_actions() -> frozenset[str]:
+    out = set()
+    for path in (ROOT / "policies").glob("*.json"):
+        for statement in json.loads(path.read_text())["Statement"]:
+            actions = statement["Action"]
+            out |= {a.split(":")[1] for a in ([actions] if isinstance(actions, str) else actions)}
+    return frozenset(out)
+
+
+ALLOWED_AWS = _policy_actions()
+# What the cluster is asked, not told. Left out of a row's ``cluster`` list, as the handshake is.
+CLUSTER_LOOKUPS = frozenset({"GET /v3/info", "GET /v3/machines", "GET /v3/machines/{id}", "GET /v3/machine-scale"})
+ALLOWED_CLUSTER = CLUSTER_LOOKUPS | frozenset({
+    "POST /v3/machines:invite", "POST /v3/tokens/{id}:confirm",
+    "POST /v3/machines/{id}:drain", "GET /v3/machines/{id}/drain", "DELETE /v3/machines/{id}",
+    "POST /v3/volumes/{id}:done", "POST /v3/volumes/{id}:failed", "POST /v3/shortages/{id}:failed",
 })
 
 _CLUSTER_NAMES = [
-    (re.compile(r"/v2/machines/[^/:]+:(\w+)$"), r"/v2/machines/{id}:\1"),
-    (re.compile(r"/v2/machines/[^/:]+/drain$"), "/v2/machines/{id}/drain"),
-    (re.compile(r"/v2/machines/[^/:]+$"), "/v2/machines/{id}"),
-    (re.compile(r"/v2/tokens/[^/:]+:(\w+)$"), r"/v2/tokens/{id}:\1"),
-    (re.compile(r"/v2/volumes/[^/:]+:(\w+)$"), r"/v2/volumes/{id}:\1"),
+    (re.compile(r"/v3/machines/[^/:]+:(\w+)$"), r"/v3/machines/{id}:\1"),
+    (re.compile(r"/v3/machines/[^/:]+/drain$"), "/v3/machines/{id}/drain"),
+    (re.compile(r"/v3/machines/[^/:]+$"), "/v3/machines/{id}"),
+    (re.compile(r"/v3/tokens/[^/:]+:(\w+)$"), r"/v3/tokens/{id}:\1"),
+    (re.compile(r"/v3/volumes/[^/:]+:(\w+)$"), r"/v3/volumes/{id}:\1"),
+    (re.compile(r"/v3/shortages/[^/:]+:(\w+)$"), r"/v3/shortages/{id}:\1"),
 ]
 
 _TWIN_ACTIONS = ("RunInstances", "CreateVolume")  # the EC2 calls that carry a ClientToken
@@ -116,7 +120,7 @@ def product_defect(reason: str) -> Callable[[Any], Any]:
 class Call:
     at: float
     side: str  # "aws" (the handler's call to EC2 or EFS) or "nca" (its call to the cluster)
-    name: str  # an AWS action, or "METHOD /v2/path/{id}:verb"
+    name: str  # an AWS action, or "METHOD /v3/path/{id}:verb"
     params: dict[str, Any] = field(default_factory=dict)  # as the handler sent them
     status: int | None = None  # what the other side answered
     error: str | None = None  # the AWS error code answered, if any
@@ -353,7 +357,7 @@ class Expect:
     """One row of the call table: what a scenario's run may do, exactly.
 
     ``writes``: the AWS calls that change something, in order. ``cluster``: the cluster API calls
-    (the SDK's handshake ``GET /v2/info`` left out), in order. ``reads``: the look-ups it may make
+    that tell the cluster something (``CLUSTER_LOOKUPS`` left out), in order. ``reads``: the look-ups it may make
     (a set: how many times a waiter polls is not part of the contract); ``None`` means any of
     the README's allowed look-ups."""
 
@@ -366,7 +370,7 @@ def check_calls(case: unittest.TestCase, calls: list[Call], expect: Expect, labe
     """Compares a merged log with a row of the table; raises ``AssertionError`` on any difference
     and on any call outside the table of allowed calls."""
     aws = [c for c in calls if c.side == "aws"]
-    nca = [c for c in calls if c.side == "nca" and c.name != "GET /v2/info"]
+    nca = [c for c in calls if c.side == "nca" and c.name not in CLUSTER_LOOKUPS]
     where = f" ({label})" if label else ""
     outside = [repr(c) for c in calls if (c.side == "aws" and c.name not in ALLOWED_AWS)
                or (c.side == "nca" and c.name not in ALLOWED_CLUSTER)]
@@ -382,9 +386,10 @@ def check_calls(case: unittest.TestCase, calls: list[Call], expect: Expect, labe
 
 
 def capacity_event_data(**over: Any) -> dict[str, Any]:
-    """A ``capacity.needed`` payload as v2.md section 12.2 and the plan write it."""
+    """A ``capacity.needed`` payload of a pending request, without a machine scale."""
     data: dict[str, Any] = {
-        "shortage_id": "sh-41", "pending_since": "2026-12-09T10:14:03Z", "pending_pods": 3,
+        "shortage_id": "sh-41", "reason": "pending", "room": None, "needed": None, "requires": {},
+        "pending_since": "2026-12-09T10:14:03Z", "pending_pods": 3,
         "requested": {"cpu": 1.5, "memory": "3Gi", "disk": "20Gi"},
         "largest_pod": {"cpu": 1.0, "memory": "2Gi", "disk": "20Gi"},
         "architectures": ["amd64"], "preferred_zone": None, "required_zone": None, "joining": 0, "machines": 4,
@@ -470,7 +475,7 @@ class Cor326Case(HandlerCase):
 
         self.aws.kill_after(kill_on, kill, nth=nth, executed=executed)
         process = subprocess.Popen(
-            [sys.executable, str(HANDLER)], env=self.handler_env(event, **env), stdout=subprocess.PIPE,
+            handler_command(event), env=self.handler_env(event, **env), stdout=subprocess.PIPE,
             stderr=subprocess.PIPE, text=True, cwd=str(ROOT))
         holder.append(process)
         out, err = process.communicate(timeout=240)
@@ -484,7 +489,8 @@ class Cor326Case(HandlerCase):
         return self.ec2.run_instances(
             ImageId=ami, MinCount=1, MaxCount=1, Placement={"AvailabilityZone": zone},
             TagSpecifications=[{"ResourceType": "instance", "Tags": [
-                {"Key": "nca-cluster", "Value": cluster or self.fake.cluster_id}]}],
+                {"Key": "nca-cluster", "Value": cluster or self.fake.cluster_id},
+                {"Key": "nca-shortage", "Value": "sh-1"}]}],
         )["Instances"][0]["InstanceId"]
 
     def instance_state(self, instance: str) -> str:
@@ -503,7 +509,7 @@ class Cor326Case(HandlerCase):
         """The merged log reduced to what changes something: the AWS calls that write and the
         cluster calls (handshake left out), in the order they arrived."""
         return [c.name for c in self.merged()
-                if (c.side == "aws" and is_aws_write(c.name)) or (c.side == "nca" and c.name != "GET /v2/info")]
+                if (c.side == "aws" and is_aws_write(c.name)) or (c.side == "nca" and c.name not in CLUSTER_LOOKUPS)]
 
     def order(self, *names: str) -> None:
         """The merged log holds ``names`` as a subsequence, in that order (look-ups in between are
@@ -521,7 +527,7 @@ class Cor326Case(HandlerCase):
 # ── volumes ─────────────────────────────────────────────────────────────────────────────────────
 
 VOLUME = "v-00000000000000a1"
-ANSWER = r"/v2/volumes/[^/]+:(ready|detached|resized|deleted|failed)"
+ANSWER = r"/v3/volumes/[^/]+:(done|failed)"
 ZONES = ("us-east-1a", "us-east-1b")
 
 
@@ -544,9 +550,13 @@ class VolumeCase326(Cor326Case):
         base.update(over)
         return base
 
+    def volume_event(self, verb: str, data: dict[str, Any], event_id: int) -> str:
+        """The event with the ID of its request: another event is another request."""
+        return self.event(f"volume.{verb}", {"request_id": f"rq-{event_id}", **data}, event_id=event_id, app_id="db")
+
     def volume_run(self, verb: str, event_id: int = 301, data: dict[str, Any] | None = None,
                    expect: Expect | None = None, label: str = "", **env: str) -> Result:
-        event = self.event(f"volume.{verb}", data or self.data(), event_id=event_id, app_id="db")
+        event = self.volume_event(verb, data or self.data(), event_id)
         return self.handle(event, expect, label=label or f"volume.{verb} event {event_id}", **env)
 
     def mine(self) -> list[dict[str, Any]]:
@@ -575,7 +585,7 @@ class VolumeCase326(Cor326Case):
     def answers(self) -> list[tuple[str, dict[str, Any]]]:
         """The volume answers of the last run: (verb, body)."""
         return [(c.name.rsplit(":", 1)[1], c.params) for c in self.merged()
-                if c.side == "nca" and c.name.startswith("POST /v2/volumes/")]
+                if c.side == "nca" and c.name.startswith("POST /v3/volumes/")]
 
     @staticmethod
     def tag_map(params: dict[str, Any]) -> dict[str, str]:
