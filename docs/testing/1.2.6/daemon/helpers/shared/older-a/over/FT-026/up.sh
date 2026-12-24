@@ -36,7 +36,7 @@ five_active() {
 } >"$OUTLOG"
 prepare >>"$OUTLOG" 2>&1 || { tail -5 "$OUTLOG"; exit 2; }
 umask 077
-install -m 700 "$NCA_BIN" "$WORK/nca"
+install -m 755 "$NCA_BIN" "$WORK/nca"  # the ingress runs as a user of its own
 for machine in "${MACHINES[@]}"; do
     docker cp "$WORK/nca" "$(ctr "$machine"):/usr/local/bin/nca"
 done

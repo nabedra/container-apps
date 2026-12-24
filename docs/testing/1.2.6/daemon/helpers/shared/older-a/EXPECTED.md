@@ -38,11 +38,12 @@ Run: `scripts/aws/check run <ID> --ref <branch with the 1.2.6 product>`.
 | `vcert_more.py` | `:2019/config`, `autosave.json`, `certs/<id>/key.pem` | the whole state directory (JSON strings decoded), the units' journal, the control socket; `certificates/<sha256(id)>.json`, 0600 in 0700 |
 | Controls | patches of the Caddy configuration and `machine/mod.rs` | `COR-*/`, `FT-*/` patches here (`ingress/proxy.rs`, `ingress/body.rs`, `ingress/table.rs`, `state/automatic.rs`, `machine/mod.rs`); COR-081 and COR-082 keep the 1.2.2 patches |
 
+The fixtures install `nca` with mode 0755: the ingress of 1.2.6 runs as a user of its own and cannot execute a
+binary that only root may run (the older fixtures used 0700).
+
 ## Not observed or weaker on 1.2.6
 
 - VCERT-002: the fixed test `selection_and_render` renders the Caddy configuration, which 1.2.6 keeps only for the
   move. It passes and says nothing about the table 1.2.6 sends; the live rows of `vcert.py` do.
-- VCERT-002 and VCERT-003: the route with `https=True` and no stored certificate makes 1.2.6 order a certificate
-  from the public authority, which refuses a `.test` name.
 - COR-083: "appended after any value the client sent" (above).
 - COR-082: the row says "plus 30 s"; the load goes on for 40 s (READINGS).

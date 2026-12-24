@@ -13,7 +13,7 @@ enroll() {
     local machine
     test -x "$NCA_BIN"
     umask 077
-    install -m 700 "$NCA_BIN" "$WORK/nca"
+    install -m 755 "$NCA_BIN" "$WORK/nca"  # the ingress runs as a user of its own
     "$WORK/nca" --version
     sha256sum "$WORK/nca" >"$WORK/candidate.sha256"
     for machine in "${MACHINES[@]}"; do

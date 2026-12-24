@@ -12,7 +12,7 @@ ctr() { printf '%s-%s' "$LIVE_PREFIX" "$1"; }
 mx() { local m=$1; shift; timeout 300 docker exec -i "$(ctr "$m")" "$@"; }
 jget() { python3 -c 'import json,sys; print(json.load(sys.stdin)[sys.argv[1]])' "$1"; }
 umask 077
-install -m 700 "$NCA_BIN" "$WORK/nca"
+install -m 755 "$NCA_BIN" "$WORK/nca"  # the ingress runs as a user of its own
 "$WORK/nca" --version
 sha256sum "$WORK/nca" >"$WORK/candidate.sha256"
 for m in m1 m2 m3; do

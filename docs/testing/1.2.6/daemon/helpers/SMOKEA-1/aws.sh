@@ -54,8 +54,8 @@ else
     echo "BROKEN fixture: up.sh"; tail -n 20 "$out/up.log"
 fi
 timeout 300 bash "$OLD/FT-026/up.sh" --clean >/dev/null 2>&1
-[ "${1:-}" = main ] && { part end; exit 0; }  # to look at the observations again
-
+# `aws.sh fixtures`: the fixtures and observations alone, to look again after a fix of the check
+if [ "${1:-}" != fixtures ]; then
 part "control builds start"
 cluster nca-bl-ctl 172.31.244
 # start MACHINE NAME BINARY: a one-machine cluster of that build, its daemon and its ingress.
@@ -91,6 +91,7 @@ for names in "cor079 cor080 cor081 cor082" "cor083 cor084 ft026 ft028"; do
     done
 done
 "$HOME/nca123/bin/live" clean >/dev/null 2>&1
+fi
 
 part "the other enrollment copies"
 prefixes=(cor079:172.31.244 cor082:172.31.253 cor083:172.31.244 cor080:172.31.253 ft027:172.31.244)
@@ -100,13 +101,16 @@ for p in "${prefixes[@]}"; do
     [ "$rec" = ft027 ] && dir=FT-027
     [ $((SECONDS - started)) -lt 2700 ] || { echo "       $dir enroll.sh: not reached"; continue; }
     cluster "nca-bl-$rec" "${p#*:}"
-    if round "$out/enroll-$rec" "$product" "$OLD/$dir/enroll.sh" true >"$out/enroll-$rec.log" 2>&1; then
-        echo "OK     $dir: enroll.sh: $(grep -a '^machines:' "$out/enroll-$rec/enroll.log" | cut -c1-200)"
+    if round "$out/enroll-$rec" "$product" "$OLD/$dir/enroll.sh" docker exec "$LIVE_PREFIX-m1" sh -c \
+        'sleep 5; pgrep -f "nca ingress --numbe[r]" >/dev/null && echo ingress-running' >"$out/enroll-$rec.log" 2>&1 &&
+        grep -q ingress-running "$out/enroll-$rec.log"; then
+        echo "OK     $dir: enroll.sh, the ingress runs on m1: $(grep -a '^machines:' "$out/enroll-$rec/enroll.log" | cut -c1-200)"
     else
         echo "BROKEN $dir: enroll.sh"; tail -n 8 "$out/enroll-$rec.log"
     fi
 done
 
+[ "${1:-}" = fixtures ] && { part end; exit 0; }
 part "VCERT: vcert.py --bootstrap-only (its own three machines)"
 export LIVE_PREFIX=nca-vcert LIVE_SUBNET_PREFIX=172.31.240
 if [ $((SECONDS - started)) -lt 2900 ]; then
