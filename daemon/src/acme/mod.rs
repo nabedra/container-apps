@@ -71,8 +71,10 @@ const SUGGEST_MIN: Duration = Duration::from_secs(60);
 const SUGGEST_MAX: Duration = Duration::from_secs(12 * 3600);
 /// Such questions at once: they wait for the orders' requests.
 const SUGGESTS: usize = 2;
-/// Internal certificates signed in one pass.
+/// Internal certificates signed and stored together.
 const SIGNED: usize = 500;
+/// How long a pass goes on with them. The next one follows at once if some are left.
+const SIGNING: Duration = Duration::from_secs(1);
 
 /// What all orders of a term use.
 pub(crate) struct Shared {
@@ -155,6 +157,9 @@ pub struct CertificateTask {
     /// The rows of the domains that are to have a certificate now.
     rows: BTreeMap<String, DomainRow>,
     stale: bool,
+    /// Its own look at what wakes it: a wake that comes together with the interval ends in an
+    /// ordinary pass, which must read the rows again too.
+    changes: Option<tokio::sync::watch::Receiver<()>>,
     refresh_at: Option<Instant>,
     /// Every daemon knows automatic certificates.
     known: bool,
@@ -199,16 +204,26 @@ impl LeaderTask for CertificateTask {
         Some(DispatchWake::Certificates)
     }
 
-    async fn tick_on_wake(&mut self, ctx: &LeaderContext) -> Result<()> {
-        self.stale = true;
-        self.tick(ctx).await
+    async fn start_term(&mut self, ctx: &LeaderContext) -> Result<()> {
+        self.changes = Some(ctx.state.dispatch_changes(DispatchWake::Certificates));
+        Ok(())
     }
 
     async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
         self.collect(ctx).await?;
+        if let Some(changes) = &mut self.changes
+            && changes.has_changed().unwrap_or(true)
+        {
+            changes.borrow_and_update();
+            self.stale = true;
+        }
         let now = Instant::now();
         if self.stale || self.refresh_at.is_none_or(|at| at <= now) {
             self.refresh(ctx).await?;
+            // A domain that is new gets its certificate in this pass, not in the next.
+            if self.stale {
+                self.refresh(ctx).await?;
+            }
         }
         if self.may_sign && self.sign_at.is_none_or(|at| at <= now) {
             self.sign_at = None;
@@ -723,7 +738,6 @@ impl CertificateTask {
             .rows
             .values()
             .filter(|row| row.issuer == Issuer::Internal && self.due(row, now) <= now)
-            .take(SIGNED)
             .map(|row| row.domain.clone())
             .collect();
         if due.is_empty() {
@@ -734,25 +748,33 @@ impl CertificateTask {
             .state
             .internal_root()?
             .ok_or_else(|| crate::Error::internal("the internal root was not stored"))?;
-        let signed = tokio::task::spawn_blocking(move || -> Result<Vec<_>> {
-            let signer = internal::Signer::open(&root, &data_key)?;
-            due.into_iter()
-                .map(|domain| {
-                    let (certificate, renewal) = signer.sign(&domain, now, &data_key)?;
-                    let change = CertificateChange::Issued {
-                        order_url: None,
-                        directory: None,
-                        certificate: Box::new(certificate),
-                        renewal,
-                    };
-                    Ok((domain, change))
-                })
-                .collect()
-        })
-        .await
-        .map_err(crate::Error::internal)??;
-        propose(ctx, signed).await?;
+        let signer = Arc::new(internal::Signer::open(&root, &data_key)?);
         self.stale = true;
+        let began = Instant::now();
+        for domains in due.chunks(SIGNED) {
+            if began.elapsed() >= SIGNING {
+                break;
+            }
+            let (signer, data_key, domains) = (signer.clone(), data_key.clone(), domains.to_vec());
+            let signed = tokio::task::spawn_blocking(move || -> Result<Vec<_>> {
+                domains
+                    .into_iter()
+                    .map(|domain| {
+                        let (certificate, renewal) = signer.sign(&domain, now, &data_key)?;
+                        let change = CertificateChange::Issued {
+                            order_url: None,
+                            directory: None,
+                            certificate: Box::new(certificate),
+                            renewal,
+                        };
+                        Ok((domain, change))
+                    })
+                    .collect()
+            })
+            .await
+            .map_err(crate::Error::internal)??;
+            propose(ctx, signed).await?;
+        }
         Ok(())
     }
 }
