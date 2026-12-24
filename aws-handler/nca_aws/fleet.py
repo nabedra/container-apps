@@ -133,11 +133,24 @@ class Fleet:
     def age(self, instance: Instance) -> timedelta:
         return self.now - instance.launched
 
+    def _starting(self, instance: Instance) -> bool:
+        return instance.state in ("pending", "running") and self.age(instance) < COMING
+
     @property
     def coming(self) -> list[Instance]:
         """Started, not in the cluster yet, and young enough to still get there."""
-        return [i for i in self.instances
-                if i.state in ("pending", "running") and i.machine is None and self.age(i) < COMING]
+        return [i for i in self.instances if i.machine is None and self._starting(i)]
+
+    @property
+    def floor_workers(self) -> int:
+        """Enrolled workers that meet the minimum or are finishing their join."""
+        # A suspect worker is still reachable until the cluster commits its loss.
+        staying = sum(m.state in ("active", "suspect") for m in self.workers)
+        # Registration spends the invite before the worker is ready. Credit that gap only
+        # while the instance can still join, so a failed registration cannot block a replacement.
+        registering = {i.machine.id for i in self.instances
+                       if i.machine is not None and i.machine.state == "joining" and self._starting(i)}
+        return staying + len(registering)
 
     @property
     def strays(self) -> list[Instance]:
