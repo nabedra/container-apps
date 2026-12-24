@@ -1,0 +1,17 @@
+PASS         start.cluster: 3 machines, versions {'m1': 'nca 1.2.5 (admin API v3)', 'm2': 'nca 1.2.5 (admin API v3)', 'm3': 'nca 1.2.5 (admin API v3)'}, Caddy running on ['m1', 'm2']
+PASS         start.certificates: m1 a 724a38c0 ['pebble']; m2 a 688d7c4b ['pebble']; m1 b 75b19126 ['pebble']; m2 b 22ce5ad2 ['pebble']; m1 up 5dee8b4c ['upload']; m2 up 5dee8b4c ['upload']; m1 in 47301c87 ['m1local']; m2 in 3edb46ed ['m2local']
+PASS         start.clean: 600 s, 575040 requests, 0 failed, every stream at its rate; 0 kept connections ended between requests
+PASS         judge.restart: docker restart of Caddy on m2: the judge saw 92 failed requests on new and 24 on kept connections of m2 (116 in all), 0 on m1
+PASS         judge.kill: SIGKILL of Caddy on m2: the judge saw 476 failed requests on new and 104 on kept connections of m2 (580 in all), 0 on m1
+PASS         (1): m3 running False, versions ['nca 1.2.6 (admin API v3)', 'nca 1.2.6 (admin API v3)'], Caddy running [True, True] 300 s after both were updated, 0 kinds of answer not from Caddy
+PASS         (2): last answer from Caddy on a new connection, s after m3 was updated: {'m1': -2, 'm2': 0}; answers from ours after that: {'m1': 134976, 'm2': 134172}; phase in ingress.json {'m1': 'ours', 'm2': 'ours'}
+    0 failed requests excused by reading (3); Caddy was stopped {'m1': 1, 'm2': 1} times
+PASS         (3): 676800 requests from start to end, 0 failed; 24 kept connections ended between requests
+NOT OBSERVED (4): orders after the update started 0; a new route afterwards reached the authority: False (each Caddy could reach it when the move began: m1 no m2 no); serials before and after {'a': (['688d7c4b', '724a38c0'], ['688d7c4b']), 'b': (['22ce5ad2', '75b19126'], ['22ce5ad2'])}; both present the internal root of m1
+PASS         (5): before the move {'m1': 5, 'm2': 5} things on the ingress machines; left after the clean-up {'m1': [], 'm2': [], 'm3': []}
+    0 failed requests excused by reading (3); Caddy was stopped {'m1': 1, 'm2': 0} times
+PASS         (6): m2 Caddy running True, phase caddy, 0 answers of ours, reason "b.nca.test has a certificate in Caddy that the new ingress can't use: Caddy's key for it can't be read"; m1 phase ours, 92217 answers of ours; 274680 requests, 0 failed
+    0 failed requests excused by reading (3); Caddy was stopped {'m1': 1, 'm2': 1} times
+FAIL         control (6): m2 Caddy running False, phase ours, 120652 answers of ours, reason None; m1 phase ours, 91662 answers of ours; 272160 requests, 444 of 272160 failed, e.g. ['m2 b.nca.test new at 1798098763.5 (from Caddy None, no byte None, seen by a pod None): Post "https://b.nca.test/": remote error: tls: access denied', 'm2 b.nca.test new at 1798098763.6 (from Caddy None, no byte None, seen by a pod None): Post "https://b.nca.test/": remote error: tls: access denied', 'm2 b.nca.test new at 1798098763.6 (from Caddy None, no byte None, seen by a pod None): Post "https://b.nca.test/": remote error: tls: access denied', 'm2 b.nca.test new at 1798098763.6 (from Caddy None, no byte None, seen by a pod None): Post "https://b.nca.test/": remote error: tls: access denied', 'm2 b.nca.test new at 1798098763.6 (from Caddy None, no byte None, seen by a pod None): Post "https://b.nca.test/": remote error: tls: access denied']
+the control failed (6), as it has to
+SUMMARY 10 PASS, 0 FAIL, 1 NOT OBSERVED
