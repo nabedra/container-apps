@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# VING-004. minutes: the counted run with ours in turns needs about 80; Caddy alone about 50.
-# minutes: 80
+# VING-004. Caddy alone takes about 60 minutes, the counted run with ours in turns about 90 (much of it waiting
+# for TIME_WAIT of the test before).
+# minutes: 120
 # timed: yes
 #
 # Caddy's side is the release build of release/1.2.5, the other side the build under test. While 1.2.6 does not

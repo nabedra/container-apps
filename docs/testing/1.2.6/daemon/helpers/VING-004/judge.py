@@ -88,7 +88,7 @@ for test in ("h1-rate", "h1tls-rate", "h2-rate"):
         continue
     if not enough(test, "caddy", ours, runs=runs) or min(values("caddy", test, "rps") + values(ours, test, "rps")) < 1980 \
             or statistics.median(late) > 5:
-        say("(2)", "NOT OBSERVED", text + "; not every run held 2,000 a second on time")
+        say("(2)", "NOT OBSERVED", text + "; a value is missing, or not every run held 2,000 a second on time")
         continue
     x, y = statistics.median(a), statistics.median(b)
     say("(2)", "PASS" if y <= x or (x < 2 and y < 2 and y <= x + 0.2) else "FAIL", text)

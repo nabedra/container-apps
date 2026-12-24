@@ -132,7 +132,7 @@ pin() {
     mx "$s" mkdir -p "/run/systemd/system/nca-ingress@.service.d" </dev/null
     printf '[Service]\nCPUAffinity=%s\n' "${ING//,/ }" | mx "$s" sh -c 'cat >"/run/systemd/system/nca-ingress@.service.d/pin.conf"'
     mx "$s" sh -c 'systemctl daemon-reload && systemctl restart nca-ingress' </dev/null
-    until_ok 60 mx "$s" sh -c '[ "$(pgrep -cf "nca ingress --number")" = 1 ]' || say "$s: more than one ingress process"
+    until_ok 60 mx "$s" sh -c '[ "$(pgrep -cf "[n]ca ingress --number")" = 1 ]' || say "$s: more than one ingress process"
   fi
   mx "$s" docker update --cpuset-cpus "$POD" "$(pod_of "$s")" </dev/null >/dev/null
   # The daemon, Docker and the rest of the machine stay off the ingress's and the pod's cores.

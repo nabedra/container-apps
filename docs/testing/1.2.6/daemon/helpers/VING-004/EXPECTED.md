@@ -49,3 +49,17 @@ Both sides serve the same uploaded ECDSA P-256 certificate on `tls.ving.test`, s
 "A build that waits 5 ms in each request fails (2)." The patch is written when the request path exists:
 `control.patch` here, and `# build: control ...` in `aws.sh`. Until then a trial puts 5 ms on the pod's link with `tc netem`
 and runs the same judge on it (`slow.jsonl`): all three lines of (2) must say `FAIL`.
+
+## Caddy's values on 1.2.5 (2026-12-24, commit 20ae874b, `m7i.2xlarge`, `reference-1.2.5/`)
+
+Medians of 5 runs. The counted run takes them again, in turns with ours; these say what to expect.
+
+| Test | Caddy |
+|---|---|
+| HTTP/1.1 clear, TLS; HTTP/2 with 1 stream (requests a second) | 19,524; 18,937; 12,811 |
+| HTTP/2 with 10 streams | 756, with about 27,000 failures a run: `cannot assign requested address` to the pod (its ports run out) |
+| p99 at 2,000 a second: clear, TLS, HTTP/2 | 1.10, 1.12, 1.17 ms. So ours has about 1.3 ms |
+| New TLS connections a second | 3,205. The client's CPUs were 44 % busy: with a faster ingress the client can be the limit, and our number is then a lower bound |
+| Highest memory, Caddy + CoreDNS | 138,164 + 53,868 KiB |
+| 10,000 domains | All served with own certificates, 77 s after the deploy. One more: the deploy ends after 44 s with `unknown_outcome: proposal timed out`, served 77 s after it began. At 2,000 a second p99 48 s, 28 failed. Caddy's memory 13.9 GB |
+| Trial with 5 ms added | p99 6.0, 5.9, 6.6 ms: all three lines of (2) say `FAIL` |
