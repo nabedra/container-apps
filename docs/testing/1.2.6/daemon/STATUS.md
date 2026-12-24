@@ -45,7 +45,13 @@ The new ingress, name server and WireGuard code touch records of earlier release
 | REC-019 | PARTIAL_PASS | [Evidence](evidence/recheck/REC-019.md). Attempt 1 of 2, product of `71880554a`. Every sentence about the product holds. The control sentence can't be observed, because the ingress starts from its last table. |
 | SEC-001 | PASS | [Evidence](evidence/recheck/SEC-001.md). Attempt 1 of 2, product of `71880554a`. |
 | SEC-014 | PASS | [Evidence](evidence/recheck/SEC-014.md). Attempt 1 of 2, product of `71880554a`. |
+| VCERT-001 | PASS | [Evidence](evidence/recheck/VCERT-001.md). Attempt 2 of 2, product of `71880554a`; attempt 1 failed because of the check. |
 | VCERT-002 | PASS | [Evidence](evidence/recheck/VCERT-002.md). Attempt 1 of 2, product of `71880554a`. |
 | VCERT-003 | PASS | [Evidence](evidence/recheck/VCERT-003.md). Attempt 1 of 2, product of `71880554a`. |
+| VCERT-004 | PARTIAL_PASS | [Evidence](evidence/recheck/VCERT-004.md). Attempt 2 of 2, product of `71880554a`; attempt 1 failed because of the check. One sentence can't be observed: the cluster refuses to make the custom-role token it asks for. |
 | VNET-004 | PASS | [Evidence](evidence/recheck/VNET-004.md). Attempt 1 of 2, product of `71880554a`. |
 | VSET-001 | PASS | [Evidence](evidence/recheck/VSET-001.md). Attempt 1 of 2, product of `71880554a`. |
+
+## The repository's own tests
+
+Run on one AWS machine for each release. On `71880554a` (1.2.6) and on `5deee38c` (1.2.5) 80 tests pass, 12 are ignored and `v3_usage_delivery` fails, also when it is run again: `delivery_at_least_once_counted_once_over_ten_seeds` in every run, `failing_and_recovered_events_and_usage_test` in most. The SDK's 363 tests pass on both, 7 skipped. So 1.2.6 fails no test that 1.2.5 passes.
