@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# The four-machine fixture of 1.2.0 (docs/testing/1.2.0/daemon/helpers/shared/live.sh), which older records
+# call as ~/nca123/bin/live, enrolled with `nca setup`: 1.2.5 removed `nca install` and `nca init`.
+set -euo pipefail
+self=$(readlink -f "${BASH_SOURCE[0]}")
+# shellcheck source=/dev/null
+source "$(git -C "$(dirname "$self")" rev-parse --show-toplevel)/docs/testing/1.2.0/daemon/helpers/shared/live.sh"
+
+enroll() {
+    local machine
+    test -x "$NCA_BIN"
+    umask 077
+    install -m 700 "$NCA_BIN" "$WORK/nca"
+    "$WORK/nca" --version
+    sha256sum "$WORK/nca" >"$WORK/candidate.sha256"
+    for machine in "${MACHINES[@]}"; do
+        docker cp "$WORK/nca" "$(ctr "$machine"):/usr/local/bin/nca"
+    done
+    MX_TIMEOUT=240 nca_on m1 setup --name "$LIVE_PREFIX" --advertise "$(ip_of m1):7400" |
+        python3 "$HERE/lj.py" get api_key >"$KEY_FILE"
+    test -s "$KEY_FILE"
+    nca_on m1 cluster status >"$WORK/initial-cluster.json"
+    MX_TIMEOUT=240 join_machine m2 m1 controller --ingress
+    MX_TIMEOUT=240 join_machine m3 m2 worker
+    MX_TIMEOUT=240 join_machine m4 m2 controller
+    wait_until 120 "four active machines" active
+    for machine in m1 m2 m4; do
+        nca_on "$machine" cluster status >"$WORK/$machine-cluster.json"
+    done
+    printf 'Enrolled %s, controllers m1/m2/m4 and worker m3\n' "$LIVE_PREFIX"
+}
+
+case ${1:-} in
+    prepare) prepare ;;
+    enroll) enroll ;;
+    client) shift; client "$@" ;;
+    cli) shift; nca_on "$@" ;;
+    clean) clean ;;
+    *) printf 'Usage: %s prepare|enroll|client MACHINE CMD...|cli MACHINE ARGS...|clean\n' "$0" >&2; exit 2 ;;
+esac
