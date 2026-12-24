@@ -1,4 +1,92 @@
-# VAWS-004 — FAIL
+# VAWS-004 — PASS
+
+## Attempt 3 — PASS
+
+On 24 December 2026 the owner authorized one extra verification of criterion
+7. The focused run used product and check commit
+`95cdf434fe381adfbf781d8399b7cc91ca5ad51b` and AWS harness
+`d955493ab`. The successful observations for criteria 1–6 and 8 and the
+negative control in Attempt 2 below carry forward unchanged. Together with
+the new criterion 7 observations, every sentence of the frozen record
+has passed.
+
+One spot `m7i.xlarge` host (four CPUs, 15 GB RAM) ran the same three
+controller containers and the two fixture registries. The check used the
+signed 1.2.5 and r1 test releases, the pinned helper images, the 2 MB/s release
+source, three replicas of the routed app and a load of 20 requests/s.
+It ran for 162 s and exited 0. The host reported after 225 s and the
+runner completed in 4 min ($0.01). A separate lookup of the resources
+with this run's tags found the one controller in state `terminated`,
+no remaining disks for the run and no attached disks. The controller
+had no helper worker role. No EC2 workers were needed.
+
+| Build | SHA-256 |
+| --- | --- |
+| Old, 1.2.5 at `5deee38c` | `efbc296139b58ab7a51d4568c053cd2de57220876f823edd9b68a33b4fb84e31` |
+| r1, 1.2.6 | `889e15da0d5d8cd4d2eb0b9ceaf8017ce55a297e21a6f328f596ba0e80ea5699` |
+| Plain product also downloaded by the harness | `d39c181885e02d8e37f2c319b6c5681e742fd21d5e59e3a26c811bfd3c2b472a` |
+
+### Criterion 7
+
+The routed app answered all 2,466 requests with HTTP 200. The load began
+20.785 s before starting the update and continued until 30.183 s after
+the update reported idle with every machine on 1.2.6. The update took
+72.282 s. The complete request trace has consecutive request numbers,
+20 requests/s, zero failures, a p99 latency of 4.7 ms, a maximum latency
+of 63.8 ms and a maximum gap between requests of 0.053 s.
+[Summary](assets/VAWS-004/attempt-3/route-load.txt) and
+[complete compressed trace](assets/VAWS-004/attempt-3/route-load.jsonl.gz).
+
+Every deployment attempt received a definitive refusal. Each POST used
+the exact SDK-generated deployment body, a distinct idempotency key and
+a single authenticated TLS request to a named controller. The recorded
+systemd main process ID and kernel process-start tick before and after each
+mixed-version call show at least one continuously running 1.2.5 process
+and the continuously running 1.2.6 process that received the request.
+No SDK retry or failover could delay a decision to after the last update.
+
+| Deployment interval | Attempts | Refused |
+| --- | ---: | ---: |
+| All three on 1.2.5 | 1 | 1, HTTP 400 |
+| Two on 1.2.5, one on 1.2.6 | 11 | 11, HTTP 503 |
+| One on 1.2.5, two on 1.2.6 | 19 | 19, HTTP 503 |
+
+The all-old controller reported `resources[1].image.builtin: unknown field`.
+Every mixed-version response said `resources[1]: a machine of this cluster
+runs nca 1.2.5, which does not know aws_role; try again when every machine
+is updated`. The first mixed-version response was at 13:05:20 UTC and
+the final one at 13:06:09 UTC. The final old controller's successor started
+at 13:06:10 UTC. No deployment was accepted, no outcome was ambiguous and
+the post-upgrade job read returned HTTP 404 with `not_found`.
+[Deployment bodies, decisions and process samples](assets/VAWS-004/attempt-3/from125.json).
+
+The journals contain two distinct daemon launches per controller. The old
+process was inspected from its initial startup through shutdown, including
+its enrollment messages. Each old process had zero unreadable messages
+and zero ERROR lines. Systemd reported no automatic restarts. In m1's old
+journal there is one heartbeat connection refusal at m3's restart and two
+canceled replication waits during leadership handover. These entries do
+not indicate a command, field or state that the old daemon could not read.
+
+| Controller | Old PID | Successor PID | Old journal lines | ERROR | Automatic restarts |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| m1 | 1562 | 4286 | 117 | 0 | 0 |
+| m2 | 1562 | 2550 | 36 | 0 | 0 |
+| m3 | 1565 | 3082 | 33 | 0 | 0 |
+
+[Complete m1 journal](assets/VAWS-004/attempt-3/m1.from125.log),
+[complete m2 journal](assets/VAWS-004/attempt-3/m2.from125.log) and
+[complete m3 journal](assets/VAWS-004/attempt-3/m3.from125.log).
+The [check result](assets/VAWS-004/attempt-3/result.txt) contains all
+three passing observations for criterion 7. The fixture and raw request
+body were verified offline before the single live invocation.
+
+Reproduction command for this completed verification, from the harness
+commit above.
+
+```bash
+AWS_PROFILE=nca-test scripts/aws/check run VAWSM-004 --ref 95cdf434fe381adfbf781d8399b7cc91ca5ad51b
+```
 
 ## Attempt 2 — FAIL
 
