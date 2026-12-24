@@ -54,3 +54,12 @@ Run: `scripts/aws/check run <ID> --ref <branch with the 1.2.6 product>`.
 | FT-027 | "ingress proxy container stopped"; "proxy configuration unchanged" | ingress units stopped; table unchanged |
 | COR-083 control | "passes the client's header through unchanged" | holds; needs a new patch |
 | COR-084 control | "response buffering on" | holds only if a buffering build can be written against our proxy |
+
+## Readings the check had to take on 1.2.5 (for the orchestrator to confirm)
+
+- COR-082. The row says "during an update from `v1` to `v2` plus 30 s" and "at least 6,000 per run". With a rollout
+  of about 11 s the first gives about 5,600 requests (run of 2026-12-24: 5,667, 5,592, 5,592, none failed). The
+  check keeps the load for 40 s after the rollout, which contains the 30 s the row names and reaches 6,000.
+- COR-083. `run.py` also required every SYN to port 80 or 443 on an ingress machine to come from a client. Since
+  the machine probes of 1.2.2 (port 80, once a second, between machines) that cannot hold; those are left out.
+  The row does not ask for it.
