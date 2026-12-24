@@ -1036,7 +1036,7 @@ impl StateReader {
                     out.insert(j.image);
                 }
             }
-            // (1.2.6) What a job with a built-in image moves to once every controller has it.
+            // (1.2.6) Pre-pull the next built-in image alongside the current pin.
             for (image, reference) in crate::builtin::images() {
                 if super::decl_cron::has_builtin(c, &image, None)? {
                     out.insert(reference.to_string());

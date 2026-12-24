@@ -137,15 +137,18 @@ impl LeaderTask for BuiltinImageTask {
     }
 }
 
-/// Whether every joined controller has `reference`. One that doesn't has logged why, and
+/// Whether every reachable controller has `reference`. One that doesn't has logged why, and
 /// tries again (`machine::reconciler::prepull`).
 async fn pulled(ctx: &LeaderContext, reference: &str) -> Result<bool> {
     let (machines, controllers) = ctx.state.update_machines()?;
     let asked: Vec<MachineRecord> = machines
         .into_iter()
-        .filter(|m| controllers.contains(&m.id))
+        .filter(|m| m.id == ctx.me || (m.reachable && controllers.contains(&m.id)))
         .collect();
-    if asked.is_empty() || asked.iter().any(|m| !m.reachable) {
+    // A failed leader may stay offline. Learners also pull, but cannot count toward quorum.
+    let voters = ctx.raft.membership().voters;
+    let voting = asked.iter().filter(|m| voters.contains(&m.id)).count();
+    if voting <= voters.len() / 2 || !asked.iter().any(|m| m.id == ctx.me) {
         return Ok(false);
     }
     let body = bytes::Bytes::from(serde_json::to_vec(&ImagePresent {
