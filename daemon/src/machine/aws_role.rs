@@ -15,7 +15,7 @@ const TOKEN: &str = "AWS_SESSION_TOKEN";
 const INSTANCE: &str = "NCA_INSTANCE_ID";
 
 /// What a log of a run never shows of these variables ([`ContainerRuntime::environment`]).
-pub(super) const HIDDEN: [&str; 2] = [SECRET, TOKEN];
+pub(super) const HIDDEN: [&str; 3] = [KEY_ID, SECRET, TOKEN];
 
 /// What the controller adds to a run of `job`, below the environment `own` of the job itself.
 /// Empty outside EC2, without keys on a controller that has no role: then the program in the
@@ -42,7 +42,7 @@ pub(super) async fn environment(metadata_url: Option<&str>, job: &Job, own: &Env
         env.insert(INSTANCE.into(), id);
     }
     // The keys belong together: the job's id with the controller's secret would only confuse.
-    if [KEY_ID, SECRET, TOKEN].iter().any(|k| own.contains_key(*k)) {
+    if HIDDEN.iter().any(|k| own.contains_key(*k)) {
         return env;
     }
     let role = match role {

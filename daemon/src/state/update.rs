@@ -596,16 +596,14 @@ impl StateReader {
     }
 
     /// (1.2.6) Whether the cluster settled on this daemon's version: no update runs, and every
-    /// controller and every worker that answers has it.
+    /// joined controller and worker has it.
     pub(crate) fn settled(&self) -> Result<bool> {
         self.read(|c| {
             if target(c)?.is_some_and(|t| !t.stopped) {
                 return Ok(false);
             }
-            let controllers = super::machines::controllers(c)?;
             Ok(db::machines_where(c, "WHERE joined = 1", &[])?
                 .iter()
-                .filter(|m| m.reachable || controllers.contains(&m.id))
                 .all(|m| m.info.daemon_version == crate::VERSION))
         })
     }
