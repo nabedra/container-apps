@@ -1,0 +1,33 @@
+start 2026-12-24T08:25:55Z  08:25:55 up 1 min,  0 users,  load average: 1.65, 0.66, 0.24
+RESULT binary under this run: sha256 50cff36af79ee6f58f28d90930aab91cb345e8b7eb5393af482220b010a68f68, 36961552 bytes, nca 1.2.6 (admin API v3)
+RESULT cluster: {"leader": "m1", "machines": [{"name": "m1", "role": "controller", "raft_role": "leader", "ingress": true, "state": "active", "labels": {"ingress": "true"}, "version": "1.2.6"}, {"name": "m2", "role": "controller", "raft_role": "follower", "ingress": false, "state": "active", "labels": {"pods": "yes"}, "version": "1.2.6"}, {"name": "m3", "role": "controller", "raft_role": "follower", "ingress": false, "state": "active", "labels": {"pods": "yes"}, "version": "1.2.6"}], "proxy_containers": {"m1": [], "m2": [], "m3": []}, "forward_policy": {"m1": "-P FORWARD DROP", "m2": "-P FORWA
+RESULT part 1 start: 08:26:36 up 2 min,  0 users,  load average: 1.25, 0.67, 0.26 (waited 0 s for load below 8)
+RESULT part 1 ready->first 200, ms: {"n": 40, "min": 7.4, "p50": 9.5, "p95": 12.0, "max": 16.1}
+RESULT part 1 p95 12.0 ms, bound 300 ms; over the bound: 0 of 40; with no 200: 0
+RESULT part 1 pods per machine: {"m2": 40}; right body: 40 of 40; answers other than 200 before the first 200: {}
+RESULT part 1 deploy call->pod.ready, ms (not judged): {"n": 40, "min": 160.3, "p50": 170.0, "p95": 179.8, "max": 1500.5}
+RESULT part 1 end: 08:27:35 up 3 min,  0 users,  load average: 1.15, 0.77, 0.32
+RESULT part 2 start: 08:27:35 up 3 min,  0 users,  load average: 1.15, 0.77, 0.32 (waited 0 s for load below 8)
+RESULT part 2 last request at the failing pod after app.degraded, ms: {"n": 20, "min": -13.2, "p50": -2.9, "p95": 4.2, "max": 6.9}
+RESULT part 2 at most 300 ms in 20 of 20 (19 needed); requests the failing pods received later than that: 0
+RESULT part 2 third failing readiness probe -> app.degraded, ms (not judged): {"n": 20, "min": 4.9, "p50": 5.5, "p95": 6.2, "max": 9.3}
+RESULT part 2 answers other than 200: {}; pods never restarted: {"vf2/main/0": true, "vf2/main/1": true}
+RESULT part 2 clock check: 43802 of 43802 receipts lie between send and read
+RESULT part 2 end: 08:37:39 up 13 min,  0 users,  load average: 0.17, 0.27, 0.25
+RESULT cluster at the end: leader m1, forward policy {"m1": "-P FORWARD DROP", "m2": "-P FORWARD DROP", "m3": "-P FORWARD DROP"}, watch breaks 0
+end 2026-12-24T08:37:40Z  08:37:40 up 13 min,  0 users,  load average: 1.68, 0.58, 0.35
+start 2026-12-24T08:37:40Z  08:37:40 up 13 min,  0 users,  load average: 1.68, 0.58, 0.35
+RESULT binary under this run: sha256 9bb602195590ed3f94b77c8f4279712ebd62ba95856634c120a6da0b72094c8d, 43987280 bytes, nca 1.2.4 (admin API v3)
+RESULT cluster: {"leader": "m1", "machines": [{"name": "m1", "role": "controller", "raft_role": "leader", "ingress": true, "state": "active", "labels": {"ingress": "true"}, "version": "1.2.4"}, {"name": "m2", "role": "controller", "raft_role": "follower", "ingress": false, "state": "active", "labels": {"pods": "yes"}, "version": "1.2.4"}, {"name": "m3", "role": "controller", "raft_role": "follower", "ingress": false, "state": "active", "labels": {"pods": "yes"}, "version": "1.2.4"}], "proxy_containers": {"m1": ["nca-caddy", "nca-caddy-dns"], "m2": [], "m3": []}, "forward_policy": {"m1": "-P FO
+RESULT part 1 start: 08:38:25 up 13 min,  0 users,  load average: 1.44, 0.69, 0.40 (waited 0 s for load below 8)
+RESULT part 1 ready->first 200, ms: {"n": 40, "min": 115.1, "p50": 151.9, "p95": 1121.8, "max": 1152.8}
+RESULT part 1 p95 1121.8 ms, bound 300 ms; over the bound: 3 of 40; with no 200: 0
+RESULT part 1 pods per machine: {"m2": 40}; right body: 40 of 40; answers other than 200 before the first 200: {"503": 326, "404": 578}
+RESULT part 1 deploy call->pod.ready, ms (not judged): {"n": 40, "min": 268.7, "p50": 281.2, "p95": 298.0, "max": 925.1}
+RESULT part 1 end: 08:40:33 up 16 min,  0 users,  load average: 0.66, 0.72, 0.45
+RESULT cluster at the end: leader m1, forward policy {"m1": "-P FORWARD DROP", "m2": "-P FORWARD DROP", "m3": "-P FORWARD DROP"}, watch breaks 0
+end 2026-12-24T08:40:34Z  08:40:34 up 16 min,  0 users,  load average: 0.66, 0.72, 0.45
+PASS ready on m2 or m3, first 200 through m1 at most 0.3 s later for 95% (40 repetitions): n 40, min 7.4, p50 9.5, p95 12.0, max 16.1 ms; 200 in 40; machines ['m2']
+PASS a pod that stops being ready gets no new request after 0.3 s (19 of 20): 20 of 20 repetitions; max 6.9 ms
+PASS control release/1.2.4: p95 above 0.3 s: n 40, min 115.1, p50 151.9, p95 1121.8, max 1152.8 ms; 200 in 40; machines ['m2']
+SUMMARY 3 of 3 lines PASS

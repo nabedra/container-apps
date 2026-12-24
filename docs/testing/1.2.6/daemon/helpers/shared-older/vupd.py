@@ -37,11 +37,28 @@ edit("shared/final/aws.sh", r"(?s)    # The checks name the versions.*?>\"\$UPD/
 if record == "VUPD-001":
     edit(f"{record}/final/run.sh", r"grep -q '\^982a4fc9' \"\$UPD/REF\" \|\| die \"[^\"]*\"", 'grep -q . "$UPD/REF" || die "no rel/updF/REF"')
 
+if record == "VUPD-002":
+    # E5's window edge: a named time counts as a slot only when 10 s of the window follow it, but a request counts as
+    # soon as it is in the window. A check named 9.8 s before the end was therefore "unmatched", though the daemon
+    # had named its time. A request now has to be at any named time; each full slot still needs exactly one.
+    edit(f"{record}/final/analyze.py",
+         r'unmatched = \[e\["t"\] for e in requests if not any\(abs\(e\["t"\] - s\) <= 10 for s in slots\)\]',
+         'unmatched = [e["t"] for e in requests\n'
+         '                 if not any(abs(e["t"] - r["update"]["next_check"]) <= 10 for r in run.reads)]')
+
 for path in new.rglob("*"):
     if path.suffix not in (".sh", ".py"):
         continue
     text = path.read_text().replace("docs/testing/1.2.4/daemon/helpers/", f"{new.as_posix()}/")
+    if path.suffix == ".sh" and path.name != "in_machine.sh":
+        # The host is Ubuntu 26.04: its date (uutils 0.10.0) drops the leading zeros of `%3N`, so one stamp in ten
+        # was up to 0.9 s late. bash's own clock is right. in_machine.sh runs in a Debian machine, with GNU date.
+        text = text.replace("$(date +%s.%3N)", "$(printf '%.3f' \"$EPOCHREALTIME\")")
+        text = text.replace("date +%s.%3N >", "printf '%.3f\\n' \"$EPOCHREALTIME\" >")
     if leg == "to127":
         text = re.sub(r"(?<![/\d.])1\.2\.([4-7])(?!\d)", lambda m: f"1.2.{int(m[1]) + 1}", text)
+        # The same versions written as patterns, with a backslash before each dot: the sed of VUPD-003's case 2 and
+        # the messages it expects for 6a, 6b and 7. Left as they were, case 2 changed no byte and was a good release.
+        text = re.sub(r"(?<![/\d.])1\\\.2\\\.([4-7])(?!\d)", lambda m: f"1\\.2\\.{int(m[1]) + 1}", text)
     path.write_text(text)
 print(new.as_posix())

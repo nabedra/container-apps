@@ -1,0 +1,18 @@
+=== VUPD-005, leg from125: nca 1.2.5 to nca 1.2.6
+CHECK a as expected | does not hold: [] | missing: []
+CHECK b as expected | does not hold: [] | missing: []
+CHECK c as expected | does not hold: [] | missing: []
+CHECK d as expected | does not hold: [] | missing: []
+CHECK e as expected | does not hold: [] | missing: []
+CHECK f as expected | does not hold: [] | missing: []
+CHECK control as expected | does not hold: ['1_one_complete_binary', '2_nca_version_runs'] | missing: []
+RESULT VUPD-005 leg from125 exited 0
+=== VUPD-005, leg to127: nca 1.2.6 to nca 1.2.7
+CHECK a as expected | does not hold: [] | missing: []
+CHECK b as expected | does not hold: [] | missing: []
+CHECK c as expected | does not hold: [] | missing: []
+CHECK d as expected | does not hold: [] | missing: []
+CHECK e as expected | does not hold: [] | missing: []
+CHECK f as expected | does not hold: [] | missing: []
+CHECK control as expected | does not hold: ['1_one_complete_binary', '2_nca_version_runs'] | missing: []
+RESULT VUPD-005 leg to127 exited 0

@@ -1,0 +1,30 @@
+# Rehearsal with the staging server: day one, then renew (certificate made due by the rehearsal)
+2026-12-24T08:55:06Z client: https://github.com/nabedra/container-apps/actions/runs/51550040734
+2026-12-24T08:58:08Z machine of run 1224-085710-2212675
+2026-12-24T09:00:07Z machine ready and client polling
+2026-12-24T09:01:02.795Z PASS served-on-the-machine: https answers 200; serial=2C87C1145EF3278E0BE23D54E94BCA393B1B issuer=C=US, O=Let's Encrypt, CN=(STAGING) Artificial Amaranth YE1 notBefore=Dec 24 08:02:13 2026 GMT notAfter=Dec 31 00:02:12 2026 GMT 
+2026-12-24T09:01:02.806Z PASS (2) short-lived profile: the certificate lasts 159 h (shortlived: 160 h)
+2026-12-24T09:01:02.808Z PASS issued-by-lets-encrypt: C=US, O=Let's Encrypt, CN=(STAGING) Artificial Amaranth YE1 notBefore=Dec 24 08:02:13 2026 GMT notAfter=Dec 31 00:02:12 2026 GMT 
+2026-12-24T09:01:02.810Z PASS control: no certificate for the other name: no certificate for t4n-1224085459.testing.nabedra.com is served
+2026-12-24T09:01:02.812Z PASS control: the status says where it points: reason='t4n-1224085459.testing.nabedra.com points at 8.8.8.8, which is not answering as this cluster. If that is your cluster, open ports 80 and 443 in its firewall'
+2026-12-24T09:04:34Z NOT OBSERVED (PASS against staging's roots) (1) 200 over HTTPS 10.8 s after the deploy's answer
+2026-12-24T09:04:34Z ORDERED at staging so far: 1 certificates issued, 3 checks that failed, 0 orders refused (journal)
+2026-12-24T09:04:34Z ORDERED t4-1224085459.testing.nabedra.com: certificate true, failed checks 0, tries 0, state ready
+2026-12-24T09:04:35Z ORDERED t4n-1224085459.testing.nabedra.com: certificate false, failed checks 2, tries 1, state failing
+2026-12-24T09:04:35Z ORDERED t4r-1224085459.testing.nabedra.com: certificate false, failed checks 1, tries 1, state failing
+2026-12-24T09:04:35Z NOT OBSERVED (2) the renewal: run.sh renew /home/dev/nca128/vtls-004-rehearsal
+2026-12-24T09:04:43Z machine kept (stopped) and t4-1224085459.testing.nabedra.com parked on 192.0.2.1
+2026-12-24T09:06:34Z client: https://github.com/nabedra/container-apps/actions/runs/51551933704
+2026-12-24T09:09:03Z machine started 2026-12-24T09:08:07Z
+2026-12-24T09:09:51Z NOT OBSERVED (PASS against staging, the certificate made due by the rehearsal) (2) serial 2C87C1145EF3278E0BE23D54E94BCA393B1B was replaced with no command: RESULT 2026-12-24T09:09:15Z epoch=1798103355.734538 200 tries=2 at=1798103355.640181 verify=0 roots=staging serial=2CAE31791B6888C0AE58CE1F87137B891E77 issuer=C=US, O=Let's Encrypt, CN=(STAGING) Artificial Amaranth YE1 not
+2026-12-24T09:11:20Z PASS (4) every DNS record the check made is removed: 3 names, none resolves
+
+# The machine after its restart
+old serial=2C87C1145EF3278E0BE23D54E94BCA393B1B
+now serial=2CAE31791B6888C0AE58CE1F87137B891E77 issuer=C=US, O=Let's Encrypt, CN=(STAGING) Artificial Amaranth YE1 notBefore=Dec 24 08:10:44 2026 GMT notAfter=Dec 31 00:10:43 2026 GMT 
+booted 2026-12-24 09:08:43
+2026-12-24T09:09:12.838999+00:00 <host> vtls004-due[1358]: rehearsal: 1 certificate made due
+2026-12-24T09:09:15.656517+00:00 <host> nca[1361]: 2026-12-24T09:09:15.656477Z  INFO nabedra_container_apps::acme::order: a certificate was issued domain=t4-1224085459.testing.nabedra.com
+
+# What the status said for a name at 192.0.2.1 (not part of the record)
+Let's Encrypt refused t4r-1224085459.testing.nabedra.com: no valid A records found for t4r-1224085459.testing.nabedra.com; no valid AAAA records found for t4r-1224085459.testing.nabedra.com

@@ -1,0 +1,26 @@
+{"system": "caddy", "test": "watch", "phase": "start", "run": 0, "journal_lines": 60, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "start", "run": 0, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,692]]}
+{"system": "none", "test": "direct", "rps": 179283.28}
+{"system": "caddy", "test": "h1-rate", "run": 1, "time_wait_after": 132, "cpu_ingress_pod_client": [16, 5, 5], "connections_opened": 64, "errors": null, "failed": 0, "generator_late_p99_ms": 1.079, "p50_ms": 0.431, "p999_ms": 1.64, "p99_ms": 0.985, "requests": 60000, "rps": 2000}
+{"system": "caddy", "test": "watch", "phase": "h1-rate", "run": 1, "journal_lines": 60, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1-rate", "run": 1, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,692]]}
+{"system": "ours", "test": "h1-rate", "run": 1, "time_wait_after": 82, "cpu_ingress_pod_client": [5, 4, 4], "connections_opened": 64, "errors": null, "failed": 0, "generator_late_p99_ms": 1.13, "p50_ms": 6.208, "p999_ms": 7.529, "p99_ms": 7.32, "requests": 60000, "rps": 2000}
+{"system": "caddy", "test": "watch", "phase": "h1-rate", "run": 1, "journal_lines": 60, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1-rate", "run": 1, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,692]]}
+{"system": "caddy", "test": "h1tls-rate", "run": 1, "time_wait_after": 71, "cpu_ingress_pod_client": [22, 6, 4], "connections_opened": 64, "errors": null, "failed": 0, "generator_late_p99_ms": 1.079, "p50_ms": 0.437, "p999_ms": 1.898, "p99_ms": 0.993, "requests": 60000, "rps": 2000}
+{"system": "caddy", "test": "watch", "phase": "h1tls-rate", "run": 1, "journal_lines": 60, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1tls-rate", "run": 1, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,692]]}
+{"system": "ours", "test": "h1tls-rate", "run": 1, "time_wait_after": 62, "cpu_ingress_pod_client": [7, 2, 4], "connections_opened": 64, "errors": null, "failed": 0, "generator_late_p99_ms": 1.102, "p50_ms": 6.186, "p999_ms": 7.582, "p99_ms": 7.353, "requests": 60000, "rps": 2000}
+{"system": "caddy", "test": "watch", "phase": "h1tls-rate", "run": 1, "journal_lines": 60, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1tls-rate", "run": 1, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,692]]}
+{"system": "caddy", "test": "h2-rate", "run": 1, "time_wait_after": 40, "cpu_ingress_pod_client": [21, 4, 7], "connections_opened": 64, "errors": null, "failed": 0, "generator_late_p99_ms": 1.15, "p50_ms": 0.382, "p999_ms": 2.934, "p99_ms": 1.011, "requests": 60000, "rps": 2000}
+{"system": "caddy", "test": "watch", "phase": "h2-rate", "run": 1, "journal_lines": 60, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h2-rate", "run": 1, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,692]]}
+{"system": "ours", "test": "h2-rate", "run": 1, "time_wait_after": 92, "cpu_ingress_pod_client": [6, 3, 6], "connections_opened": 64, "errors": null, "failed": 0, "generator_late_p99_ms": 1.136, "p50_ms": 6.183, "p999_ms": 7.611, "p99_ms": 7.398, "requests": 60000, "rps": 2000}
+{"system": "caddy", "test": "watch", "phase": "h2-rate", "run": 1, "journal_lines": 60, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h2-rate", "run": 1, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,692]]}
+{"system": "caddy", "test": "memory", "when": "after-1-to-4", "process": "caddy", "peak_rss_kb": 60228, "rss_kb": 56648}
+{"system": "caddy", "test": "memory", "when": "after-1-to-4", "process": "coredns", "peak_rss_kb": 52124, "rss_kb": 52124}
+{"system": "ours", "test": "memory", "when": "after-1-to-4", "process": "nca", "peak_rss_kb": 44304, "rss_kb": 44304}
+{"system": "caddy", "test": "watch", "phase": "end", "run": 0, "journal_lines": 60, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "end", "run": 0, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,692]]}

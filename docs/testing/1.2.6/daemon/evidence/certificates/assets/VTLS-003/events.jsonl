@@ -1,0 +1,18 @@
+{"received": "06:52:09.774", "signature_ok": true, "id": 13, "type": "certificate.issued", "data": {"domain": "ok.nca.test", "expires_at": 1805871126000, "renewed": false}}
+{"received": "06:52:12.572", "signature_ok": true, "id": 24, "type": "certificate.failed", "data": {"domain": "a.nca.test", "next_try": 1798095432538, "reason": "a.nca.test has no DNS record. Point it at the public address of machine 0000000000000001"}}
+{"received": "06:52:15.473", "signature_ok": true, "id": 33, "type": "certificate.failed", "data": {"domain": "stuck.nca.test", "next_try": 1798095435371, "reason": "stuck.nca.test points at 198.51.100.4, which is not answering as this cluster"}}
+{"received": "06:52:15.674", "signature_ok": true, "id": 34, "type": "certificate.failed", "data": {"domain": "churn.nca.test", "next_try": 1798095435633, "reason": "churn.nca.test points at 198.51.100.4, which is not answering as this cluster"}}
+{"received": "06:53:49.777", "signature_ok": true, "id": 35, "type": "certificate.issued", "data": {"domain": "a.nca.test", "expires_at": 1805871226000, "renewed": false}}
+{"received": "06:53:53.578", "signature_ok": true, "id": 42, "type": "certificate.failed", "data": {"domain": "b.nca.test", "next_try": 1798095533477, "reason": "b.nca.test points at 198.51.100.4, which is not answering as this cluster"}}
+{"received": "06:55:31.777", "signature_ok": true, "id": 43, "type": "certificate.issued", "data": {"domain": "b.nca.test", "expires_at": 1805871328000, "renewed": false}}
+{"received": "06:56:10.678", "signature_ok": true, "id": 50, "type": "certificate.failed", "data": {"domain": "c.nca.test", "next_try": 1798095670583, "reason": "pebble can't reach 172.31.203.12 on port 80 or 443. Open them in your firewall"}}
+{"received": "07:01:14.877", "signature_ok": true, "id": 51, "type": "certificate.issued", "data": {"domain": "c.nca.test", "expires_at": 1805871672000, "renewed": false}}
+{"received": "07:01:17.377", "signature_ok": true, "id": 58, "type": "certificate.failed", "data": {"domain": "e.nca.test", "next_try": 1798095977269, "reason": "the CAA record of e.nca.test doesn't allow pebble.letsencrypt.org"}}
+{"received": "07:06:20.877", "signature_ok": true, "id": 59, "type": "certificate.issued", "data": {"domain": "e.nca.test", "expires_at": 1805871977000, "renewed": false}}
+{"received": "07:06:22.277", "signature_ok": true, "id": 62, "type": "certificate.failed", "data": {"domain": "f.limited.test", "next_try": 1798096222261, "reason": "pebble allows 50 new certificates a week for limited.test. Next try: 2026-12-24 07:10 UTC. A wildcard certificate of your own avoids this"}}
+{"received": "07:10:25.777", "signature_ok": true, "id": 67, "type": "certificate.issued", "data": {"domain": "f.limited.test", "expires_at": 1805872222000, "renewed": false}}
+{"received": "07:10:30.176", "signature_ok": true, "id": 74, "type": "certificate.failed", "data": {"domain": "g.nca.test", "next_try": 1798096530072, "reason": "this cluster can't reach pebble"}}
+{"received": "07:15:33.677", "signature_ok": true, "id": 75, "type": "certificate.issued", "data": {"domain": "g.nca.test", "expires_at": 1805872530000, "renewed": false}}
+{"received": "07:15:44.873", "signature_ok": true, "id": 82, "type": "certificate.issued", "data": {"domain": "d1.nca.test", "expires_at": 1805872542000, "renewed": false}}
+{"received": "07:16:14.976", "signature_ok": true, "id": 89, "type": "certificate.failed", "data": {"domain": "d.nca.test", "next_try": 1798096874895, "reason": "another program on machine 0000000000000003 uses port 80"}}
+{"received": "07:17:52.678", "signature_ok": true, "id": 90, "type": "certificate.issued", "data": {"domain": "d.nca.test", "expires_at": 1805872669000, "renewed": false}}
