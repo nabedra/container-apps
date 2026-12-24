@@ -144,14 +144,22 @@ if ran:
 if "6" in wanted and "6" in phases:
     p = phases["6"]
     kills = [a for a in actions if a["what"] == "killed"]
-    # A request may die with the process only if a kill fell between the opening of its connection and its end.
+    # What had a connection to the process may die with it, if a kill fell between its opening and its end.
+    # What never got a connection had nothing to lose with it.
     def survived_no_kill(e):
+        if e["detail"].startswith("dial:"):
+            return True
         opened, ended = e.get("connected", e["t"]), e["t"] + e["ms"]
         return not any(opened < k["t1"] + 100 and ended >= k["t0"] - 100 for k in kills)
 
+    # A request that had to open a connection is on a new one, whichever kind of client sent it.
+    def on_new(e):
+        return e["conn"] == "new" or "connected" in e
+
     refused = [e for e in p.fails if e["cause"] in ("refused", "dial")]
-    late = [e for e in p.slow if e["conn"] == "new" and e["ms"] > 2000]
-    new = [e for e in p.fails if e["conn"] == "new" and e not in refused and survived_no_kill(e)]
+    refused += [e for e in p.sockets if e["what"] == "connect" and "refused" in e["detail"]]
+    late = [e for e in p.slow if on_new(e) and e["ms"] > 2000]
+    new = [e for e in p.fails if on_new(e) and e not in refused and survived_no_kill(e)]
     hit = [e for e in p.fails if e not in refused and e not in new]
     text = (f"kills verified {sum(k['ok'] for k in kills)}/3, new connections refused {len(refused)}, answered after more than 2 s {len(late)}, "
             f"new ones that failed with no kill to blame {len(new)}, slowest answer on a new connection {p.max_new:.0f} ms; "

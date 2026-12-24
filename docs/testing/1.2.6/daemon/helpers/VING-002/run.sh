@@ -44,8 +44,8 @@ finish() {
     docker logs "$load" >"$out/load-stderr.txt" 2>&1 || true
     [ ! -f "$work/out/load.jsonl" ] || gzip -c "$work/out/load.jsonl" >"$out/load.jsonl.gz"
     docker rm -f "$load" "$(ctr client)" >/dev/null 2>&1 || true
-    mx m1 journalctl -u nca --no-pager -n 400 </dev/null >"$out/m1-nca.log" 2>&1 || true
-    mx m1 journalctl -u 'nca-ingress*' --no-pager -n 400 </dev/null >"$out/m1-ingress.log" 2>&1 || true
+    mx m1 journalctl -u nca --no-pager -n 4000 </dev/null >"$out/m1-nca.log" 2>&1 || true
+    mx m1 journalctl -u 'nca-ingress*' --no-pager -n 4000 </dev/null >"$out/m1-ingress.log" 2>&1 || true
     clean >/dev/null 2>&1 || true
     docker network rm "$LIVE_NET" >/dev/null 2>&1 || true
     sudo rm -rf "$work"
