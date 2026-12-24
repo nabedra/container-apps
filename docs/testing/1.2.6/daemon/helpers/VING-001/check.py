@@ -3,11 +3,48 @@
 check.py OUT CA SIDE=IP=CONTAINER ...      sides: ref (1.2.5), product, control
 Exit 0 only if sentences (1) to (3) hold for the product and (1) fails for the control."""
 
-import base64, copy, gzip, json, os, subprocess, sys, threading, time
+import base64, copy, gzip, json, os, re, subprocess, sys, threading, time
 
 import cases, wire
 
 APPS = {"root": ("plain.test", b""), "api": ("path.test", b"/api"), "deep": ("path.test", b"/api/v2"), "special": ("path.test", b"/a.b")}
+
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+FORWARDED = ("x-forwarded-for", "x-forwarded-proto", "x-forwarded-host")
+
+
+def section7():
+    """What section 7 of the plan names of the changes the reviewers asked for. What it does not name is a difference."""
+    with open(HERE + "/../../../../../../plans/1.2.6/README.md") as f:
+        text = f.read().split("\n## 7.", 1)[1].split("\n---", 1)[0]
+    named = {}
+    if re.search(r"(?i)underscore|X_Forwarded", text):
+        named["underscore"] = True
+    if re.search(r"(?i)\bh2c\b", text):
+        named["h2c"] = True
+    for clause in re.split(r"[.;|](?:\s|$)|, ", text):
+        sizes = [int(n) << (10 if unit == "KiB" else 20) for n, unit in re.findall(r"(\d+) ?(KiB|MiB)", clause)]
+        if sizes and re.search(r"(?i)\bheads?\b|\bheaders?\b", clause) and not re.search(r"(?i)target|answer|\bpod|trailer", clause):
+            named["head"] = min(sizes)
+    return named
+
+
+NAMED = section7()
+
+
+def head_size(case):
+    if "headers" in case:
+        return sum(len(k) + len(v) + 32 for k, v in case["headers"])
+    data = case.get("data", b"")
+    data = data if isinstance(data, bytes) else b"".join(p for p in data if isinstance(p, bytes))
+    return len(data.split(b"\r\n\r\n", 1)[0])
+
+
+def wanted(key):
+    """ONLY=a,b,c keeps the requests whose `kind/id` holds one of them: for a smoke run, which judges nothing."""
+    only = os.environ.get("ONLY")
+    return not only or any(part in key for part in only.split(","))
 
 
 def log(*text):
@@ -152,7 +189,7 @@ def run_slow(side, ca):
             answer = {"responses": [], "error": type(e).__name__}
         side.records["slow/" + case["id"]] = {"answer": answer, "pod": []}
 
-    threads = [threading.Thread(target=one, args=(c,)) for c in cases.SLOW]
+    threads = [threading.Thread(target=one, args=(c,)) for c in cases.SLOW if wanted("slow/" + c["id"])]
     for t in threads:
         t.start()
     for t in threads:
@@ -197,6 +234,17 @@ def judge(key, case, ref, got):
     allow = case.get("allow")
     out = []
     statuses = lambda side: [r.get("status") for r in side["answer"].get("responses", [])]
+    # a client's forwarding headers are dropped, and no trailer may bring them or the framing back
+    for p in got["pod"]:
+        forged = [t for t in p.get("trailers", []) if t.partition(":")[0].strip().lower().replace("_", "-") in FORWARDED + ("host", "content-length", "transfer-encoding")]
+        if forged:
+            out.append((2, "a pod got trailers that only the ingress may say: %s" % short(forged)))
+    if NAMED.get("head") and head_size(case) > NAMED["head"]:
+        if statuses(got) != [431]:
+            out.append((1, "want 431 (section 7: heads over %d), got %s" % (NAMED["head"], statuses(got))))
+        if got["pod"]:
+            out.append((2, "section 7 says refused, a pod got it"))
+        return out
     if case.get("either") and set(statuses(ref) + statuses(got)) <= set(case["either"]):
         return out
     if refused_though_ref_forwarded(case, ref, got):
@@ -229,6 +277,16 @@ def judge(key, case, ref, got):
             p["headers"] = drop(p["headers"], "via", ["1.1 Caddy", "2.0 Caddy"])
             if not client_ae:
                 p["headers"] = drop(p["headers"], "accept-encoding", ["gzip"])
+    if NAMED.get("underscore"):
+        for p in ref["pod"]:
+            if "headers" in p:
+                p["headers"] = [h for h in p["headers"] if not ("_" in h[0] and h[0].lower().replace("_", "-") in FORWARDED)]
+    if NAMED.get("h2c") and b"h2c" in blob:
+        for p in ref["pod"] + got["pod"]:
+            if "headers" in p:
+                p["headers"] = [h for h in p["headers"] if not (h[0].lower() in ("upgrade", "http2-settings") or h[0].lower() == "connection" and "upgrade" in h[1].lower())]
+        if 101 in statuses(ref) and 101 not in statuses(got) and not got["answer"].get("tunnel"):
+            ref["answer"] = got["answer"]
     ra, ga = ref["answer"].get("responses", []), got["answer"].get("responses", [])
     if case.get("unframed"):
         for r in ra + ga:
@@ -310,8 +368,7 @@ def main():
     todo = plan()
     log("requests in the set: %d (h1 %d, over TLS %d, h2 %d), time limits %d, handshakes %d" % (
         len(todo), sum(k == "h1" for k, _ in todo), sum(k == "h1tls" for k, _ in todo), sum(k == "h2" for k, _ in todo), len(cases.SLOW), len(wire.HANDSHAKES)))
-    if os.environ.get("ONLY"):
-        todo = [(k, c) for k, c in todo if os.environ["ONLY"] in k + "/" + c["id"]]
+    todo = [(k, c) for k, c in todo if wanted(k + "/" + c["id"])]
     threads = [threading.Thread(target=run_side, args=(s, ca, todo)) for s in sides] + [threading.Thread(target=run_slow, args=(s, ca)) for s in sides]
     for t in threads:
         t.start()
@@ -329,6 +386,7 @@ def main():
 def verdict(out):
     """Judges the answers in `out`. Also run by itself: check.py --judge OUT."""
     load = lambda name: json.load(gzip.open("%s/answers-%s.json.gz" % (out, name), "rt"))
+    print("NOTE section 7 names of the reviewers' changes: %s" % (NAMED or "none"))
     names = [n for n in ("ref", "product", "control") if os.path.exists("%s/answers-%s.json.gz" % (out, n))]
     cases_by = {("h2/" if "headers" in c else "h1/") + c["id"]: c for c in cases.H1 + cases.H2}
     case_of = lambda key: cases_by.get(("h2/" if key.startswith("h2/") else "h1/") + key.split("/", 1)[1], {"id": key})

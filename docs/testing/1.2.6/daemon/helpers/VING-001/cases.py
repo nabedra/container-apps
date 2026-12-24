@@ -411,6 +411,44 @@ for n in (60000, 500000, 2000000):
 case("head-plain", req(b"HEAD"), methods=["HEAD"])
 case("head-big", req(b"HEAD", b"/?__do=big&n=1000"), methods=["HEAD"])
 
+# --- what the reviewers of 1.2.6 asked to change: each counts as a difference unless section 7 names it ---
+# (a) a smaller limit for request heads
+for kib in (8, 16, 31, 33, 63, 65, 127, 129, 255, 257, 512):
+    case("head-size-%dk" % kib, get(b"/", b"X-A: " + b"a" * (kib * 1024)))
+for n in (70, 140, 270):
+    case("head-lines-%dk" % n, get(b"/", *many(n, 1024)))
+for n in (100000, 200000, 300000):  # the answer's head: the same fix may lower it too
+    case("pod-bighdr-%d" % n, get(b"/?__do=bighdr&n=%d" % n))
+
+# (b) forwarding headers spelled with underscores
+case("under-for", get(b"/", b"X-Forwarded-For: x", b"X_Forwarded_For: 6.6.6.6"))
+case("under-three", get(b"/", b"X_Forwarded_For: 6.6.6.6", b"X_Forwarded_Proto: gopher", b"X_Forwarded_Host: evil.test"))
+case("under-mixed", get(b"/", b"X-Forwarded_For: 6.6.6.6", b"x_forwarded-proto: gopher", b"X_FORWARDED-HOST: evil.test"))
+case("under-after-own", get(b"/", b"X-Forwarded-Proto: a", b"X-Forwarded-Host: a", b"x_forwarded_proto: b", b"x_forwarded_host: b"))
+case("under-others", get(b"/", b"X_Real_IP: 9.9.9.9", b"Content_Length: 7", b"Transfer_Encoding: chunked", b"X_Forwarded_Port: 1", b"x_ok_1: 2"))
+
+# (c) forged trailers
+FORGED = b"X-Forwarded-For: 6.6.6.6\r\nX-Forwarded-Proto: gopher\r\nX-Forwarded-Host: evil.test\r\nX_Forwarded_For: 7.7.7.7\r\nX-T: 1\r\n"
+case("trailer-forged", chunked(chunks(b"abc", trailers=FORGED), b"Trailer: X-Forwarded-For, X-Forwarded-Proto, X-Forwarded-Host, X-T"), allow="req_trailers")
+case("trailer-forged-undeclared", chunked(chunks(b"abc", trailers=FORGED)), allow="req_trailers")
+case("trailer-forged-te", chunked(chunks(b"abc", trailers=FORGED), b"TE: trailers"), allow="req_trailers")
+
+# (d) an upgrade to h2c
+H2C = (b"Connection: Upgrade", b"Upgrade: h2c", b"HTTP2-Settings: AAMAAABkAAQCAAAAAAIAAAAA")
+case("h2c-unnamed-settings", get(b"/", *H2C))
+case("h2c-upper", get(b"/", b"Connection: upgrade", b"Upgrade: H2C"))
+case("h2c-in-list", get(b"/", b"Connection: Upgrade", b"Upgrade: foo, h2c"))
+case("h2c-pod-accepts", [get(b"/?__do=h2c", *H2C), ("until", b"\r\n\r\n"), b"PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n", ("sleep", 0.7)])
+
+# (e) a line break after a body (RFC 9112 2.2: ignore it)
+case("crlf-after-post", post(b"abc") + b"\r\n" + get(b"/after"), n=2)
+case("crlf-after-chunked", chunked(chunks(b"abc")) + b"\r\n" + get(b"/after"), n=2)
+case("crlf-after-post-late", [post(b"abc"), ("sleep", 0.7), b"\r\n", ("sleep", 0.5), get(b"/after")], n=2)
+case("crlf-after-post-twice", post(b"abc") + b"\r\n\r\n" + get(b"/after"), n=2)
+case("crlf-after-get", get(b"/1") + b"\r\n" + get(b"/after"), n=2)
+case("lf-after-post", post(b"abc") + b"\n" + get(b"/after"), n=2)
+case("crlf-after-post-alone", post(b"abc") + b"\r\n")
+
 # --- no ready pod ---
 case("stopped", get(host=b"stopped.test"), tls=False)
 case("stopped-post", post(b"abc", host=b"stopped.test"), tls=False)
@@ -437,6 +475,8 @@ SLOW = [
     dict(id="t-body-pause-75s", data=[req(b"POST", b"/__t/body", [b"Content-Length: 6"]), b"abc", ("sleep", 75), b"def"], wait=30),
     dict(id="t-answer-after-90s", data=get(b"/__t/late?__do=slow&ms=90000"), wait=120),
     dict(id="t-nothing-sent", data=[], wait=100),
+    # a line break after a POST whose answer takes longer than the time for a head
+    dict(id="t-crlf-after-slow-post", data=post(b"abc", target=b"/__t/crlf?__do=slow&ms=70000") + b"\r\n", wait=100),
 ]
 
 # --- HTTP/2 over TLS (RFC 9113) ---
@@ -537,3 +577,8 @@ h2("headers-900k", hdrs() + [(b"x-%d" % i, b"a" * 1000) for i in range(900)], wa
 h2("x-headers-1200k", hdrs() + [(b"x-%d" % i, b"a" * 1200) for i in range(1000)], hostile=True, wait=15)
 h2("target-70k", hdrs(path=b"/" + b"a" * 70000), allow="longtarget")
 h2("streams-50", hdrs(), streams=50)
+for kib in (16, 65, 129, 257):
+    h2("head-size-%dk" % kib, hdrs() + [(b"x-a", b"a" * (kib * 1024))], wait=8)
+h2("under-three", hdrs() + [(b"x_forwarded_for", b"6.6.6.6"), (b"x_forwarded_proto", b"gopher"), (b"x_forwarded_host", b"evil.test")])
+h2("trailers-forged", hdrs(b"POST"), body=b"abc", allow="req_trailers",
+   trailers=[(b"x-forwarded-for", b"6.6.6.6"), (b"x-forwarded-proto", b"gopher"), (b"x_forwarded_host", b"evil.test"), (b"x-t", b"1")])

@@ -30,6 +30,7 @@ down
 
 [[ $("${BIN[ref]}" --version) == *1.2.5* ]] || die "the reference is not 1.2.5: $("${BIN[ref]}" --version) (see EXPECTED.md, the build line of aws.sh)"
 for s in ref product control; do say "$s: $("${BIN[$s]}" --version) $(sha256sum <"${BIN[$s]}" | cut -c1-12)"; done
+for s in product control; do [[ $("${BIN[$s]}" --version) == *1.2.6* ]] || die "$s is not 1.2.6"; done
 
 say "certificate, registry, images"
 (
@@ -119,9 +120,11 @@ failed=0
 for p in "${pids[@]}"; do wait "$p" || failed=1; done
 cat "$out"/up-*.log
 [ "$failed" = 0 ] || die "a cluster did not come up (no sentence observed)"
-if [[ $("${BIN[product]}" --version) != *1.2.5* ]] && mx product docker ps --format '{{.Names}}' | grep -q nca-caddy; then
-  die "the product still serves with Caddy"
-fi
+mx ref docker ps --format '{{.Names}}' | grep -q nca-caddy || die "the reference does not serve with Caddy"
+for s in product control; do
+  if mx "$s" docker ps --format '{{.Names}}' | grep -q nca-caddy; then die "$s still serves with Caddy"; fi
+  mx "$s" sh -c "systemctl list-units --plain --no-legend 'nca-ingress@*' | grep -q running" || die "$s: no ingress process runs"
+done
 
 sleep 5
 say "the set"

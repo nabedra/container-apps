@@ -171,7 +171,8 @@ async def main():
               "pod_heads": counted["heads"], "pod_heads_malformed": counted["bad"], "examples": counted["examples"]}
     with open(out + "/fuzz.json", "w") as f:
         json.dump(result, f, indent=1)
-    ok = sent == total and not failed and before == after and before and not panics
+    serving = any(" ingress " in p or "caddy" in p for p in before)
+    ok = sent == total and not failed and before == after and serving and not panics
     print("%s (4) %d mutated requests (seed %d, sha %s) in %d s: %d of %d control rounds not all 200; processes %s; panics %d" % (
         "PASS" if ok else "FAIL", sent, SEED, digest.hexdigest()[:12], result["seconds"], len(failed), len(control),
         "unchanged" if before == after else "CHANGED", panics))

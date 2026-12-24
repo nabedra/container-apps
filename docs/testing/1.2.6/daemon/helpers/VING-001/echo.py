@@ -294,6 +294,11 @@ def serve(sock, number):
             if not body["complete"]:
                 return
             seq += 1
+            if do == "h2c" and names.get(b"upgrade"):  # a pod that takes the switch and answers what comes after
+                c.s.sendall(b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: h2c\r\nConnection: Upgrade\r\n\r\n")
+                sock.settimeout(8)
+                c.s.sendall(b"tunnel " + (bytes(c.buf) or sock.recv(100)))
+                return
             if do == "ws" and names.get(b"upgrade"):
                 websocket(c, names)
                 return
