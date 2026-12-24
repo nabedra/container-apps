@@ -15,6 +15,6 @@ verdict "product: every check of analyze.py" "$(has '^analyze exit 0$' "$p/uptim
 round "$c" "$NCA_BIN_control" "$enroll" bash "$OLD/COR-081/run.sh" "$c"
 as_control "$c"
 lines "$c/analyze.log"
-verdict "control: forwarding to every allocated pod fails analyze.py" "$(has '^analyze ended with 1$' "$c/uptime.txt")" ""
+verdict "control: forwarding to every allocated pod fails the first toggle" "$(has '^FAIL m1: no request sent 5 s or more after a change' "$c/analyze.log")" "$(grep -a '^FAIL outside' "$c/analyze.log" | cut -c1-200)"
 verdict "control: the run itself completed" "$(has '^run ended with 0$' "$c/uptime.txt")" ""
 finish

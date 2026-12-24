@@ -13,5 +13,5 @@ verdict "product: every check of run.py, with no certificate authority reachable
 round "$c" "$NCA_BIN_control" "$enroll" bash "$OLD/COR-080/run.sh" "$c"
 as_control "$c"
 lines "$c/run.log"
-verdict "control: internal treated as true fails run.py" "$(has '^run ended with 1$' "$c/uptime.txt")" "$(tail -n 1 "$c/run.log")"
+verdict "control: internal treated as true fails the a.test chain check" "$(has 'FAIL m1: a\.test handshake verified, chain ends' "$c/run.log")" "$(grep -a 'checks:' "$c/run.log" | tail -n 1)"
 finish
