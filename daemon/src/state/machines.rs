@@ -290,6 +290,7 @@ pub(crate) fn set_state(
             if lifecycle {
                 ctx.event(event_type::MACHINE_READY, data.clone())?;
             }
+            super::shortage::machine_joined(ctx)?;
         }
         m.joined = m.joined || j;
     }

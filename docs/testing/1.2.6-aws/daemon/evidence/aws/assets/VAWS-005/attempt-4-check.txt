@@ -1,0 +1,34 @@
+14:06:04 NOT SELECTED VAWS-005 (1)
+14:06:04 NOT SELECTED VAWS-005 (3)
+14:06:04 NOT SELECTED VAWS-005 (4)
+14:06:04 NOT SELECTED VAWS-005 (5)
+14:06:04 NOT SELECTED VAWS-005 (6)
+14:06:04 NOT SELECTED VAWS-005 (7)
+14:06:04 NOT SELECTED VAWS-005 (control)
+14:06:06 after 0 s: the controller answers
+14:06:06 controller: nca 1.2.6 (admin API v3)
+14:06:11 after 2 s: the registry answers
+14:06:18 image nca-aws built and pushed in 7 s
+14:06:18 == sentences 2
+14:06:18 after 0 s: the registry answers
+14:06:25 image vaws5-handler built and pushed in 7 s
+14:06:25 == sentences 2
+14:07:05 ec2: m1 appeared: t3.medium running
+14:07:55   a machine of the custom job has joined: after 90 s
+14:07:55   the job said what it found: after 0 s
+14:07:55   (2) the custom job finds region and keys in its environment: held: vaws5: environment has AWS_REGION,AWS_DEFAULT_REGION,AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_SESSION_TOKEN,NCA_INSTANCE_ID
+14:07:56   (2) it starts a machine that joins: held: the t3.medium it started joined 91 s after the deploy
+14:07:56   the app is ready on it: after 0 s
+14:07:56   vaws-db answers: after 0 s
+14:07:56   vaws-db answers: after 0 s
+14:07:57   (2) a persistent volume works on that machine: held: 16 MiB written and read back (ext4), the disk is attached to that instance in EC2
+14:07:57 == sentences 2
+14:09:05 ec2: m1 is shutting-down
+14:09:12   the custom job ends the idle machine: after 75 s
+14:09:12   (2) it ends the machine: held: instance ended and machine removed 75 s after its app was removed
+14:09:12 CHECK ok  (2) the custom job finds region and keys in its environment: vaws5: environment has AWS_REGION,AWS_DEFAULT_REGION,AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_SESSION_TOKEN,NCA_INSTANCE_ID; it starts a machine that joins: the t3.medium it started joined 91 s after the deploy; a persistent volume works on that machine: 16 MiB written and read back (ext4), the disk is attached to that instance in EC2; it ends the machine: instance ended and machine removed 75 s after its app was removed
+14:09:13 cleanup: stopping nca, then ending what it made
+14:09:35 ec2: m1 is terminated
+14:09:53 cleanup: nothing of this run is left
+
+PASS VAWS-005 (2): the custom job finds region and keys in its environment: vaws5: environment has AWS_REGION,AWS_DEFAULT_REGION,AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_SESSION_TOKEN,NCA_INSTANCE_ID; it starts a machine that joins: the t3.medium it started joined 91 s after the deploy; a persistent volume works on that machine: 16 MiB written and read back (ext4), the disk is attached to that instance in EC2; it ends the machine: instance ended and machine removed 75 s after its app was removed

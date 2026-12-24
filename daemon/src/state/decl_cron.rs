@@ -168,7 +168,13 @@ pub(crate) fn deploy(
                     ))
                 })?,
         };
-        pins.insert(image.clone(), p);
+        // (1.2.6) Only `MoveBuiltinImage` changes a pinned built-in image: a preview or a controller
+        // of before an update can't take it back.
+        let kept = stored
+            .as_ref()
+            .filter(|_| crate::builtin::word(image).is_some())
+            .and_then(|s| s.pins.get(image));
+        pins.insert(image.clone(), kept.cloned().unwrap_or(p));
     }
     if !pins.contains_key(&spec.pod_spec.image) {
         return Err(Error::invalid_at(
@@ -371,6 +377,7 @@ pub(super) fn job_of(id: &str, spec: &wire::Cron, pins: &StoredPins) -> Job {
         stop_timeout: spec.pod_spec.stop_timeout,
         files: spec.pod_spec.files.clone(),
         requires: spec.pod_spec.requires.clone(),
+        aws_role: spec.aws_role,
     }
 }
 
@@ -442,6 +449,90 @@ fn materialize(
         }
     }
     Ok(())
+}
+
+// ───────────────────────────── built-in images (1.2.6) ─────────────────────────────
+
+/// Whether a job has the built-in image `image`, pinned to something other than `not`.
+pub(crate) fn has_builtin(c: &Connection, image: &str, not: Option<&str>) -> Result<bool> {
+    let mut st = c.prepare_cached(
+        "SELECT resolved_images FROM decl
+         WHERE kind = 'cron' AND json_extract(declared, '$.pod_spec.image') = ?1",
+    )?;
+    let mut rows = st.query([image])?;
+    while let Some(row) = rows.next()? {
+        let pins: StoredPins = serde_json::from_str(&row.get::<_, String>(0)?)?;
+        if not.is_none() || pins.get(image).map(|p| p.reference.as_str()) != not {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// `MoveBuiltinImage`. No deployment: the declaration, its revision and its history stay, so a
+/// client that holds the job's version can still change it. The hash follows, or the same
+/// deploy again would look like a change.
+pub(crate) fn move_builtin(ctx: &Ctx<'_>, image: &str, reference: &str) -> Response {
+    let ids: Vec<String> = ctx
+        .c
+        .prepare_cached(
+            "SELECT id FROM decl
+             WHERE kind = 'cron' AND json_extract(declared, '$.pod_spec.image') = ?1 ORDER BY id",
+        )?
+        .query_map([image], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    let mut applied = false;
+    for id in ids {
+        let Some(mut decl) = load(ctx.c, &id)? else {
+            continue;
+        };
+        if decl
+            .pins
+            .get(image)
+            .is_some_and(|p| p.reference == reference)
+        {
+            continue;
+        }
+        decl.pins.insert(
+            image.to_string(),
+            StoredPin {
+                reference: reference.to_string(),
+                platforms: None,
+            },
+        );
+        ctx.c.execute(
+            "UPDATE decl SET normalized_hash = ?2, resolved_images = ?3
+             WHERE kind = 'cron' AND id = ?1",
+            params![
+                id,
+                effective_hash(&decl.declared, &decl.pins),
+                serde_json::to_string(&decl.pins)?
+            ],
+        )?;
+        let job = job_of(&id, &decl.spec()?, &decl.pins);
+        upsert_row(
+            ctx,
+            Kind::Job,
+            decl.scope(),
+            &id,
+            &serde_json::to_value(&job)?,
+        )?;
+        applied = true;
+    }
+    Ok(Outcome::Applied { applied })
+}
+
+/// The image of the next attempt of a run of `job`, when its built-in image moved meanwhile.
+pub(super) fn follow_builtin(c: &Connection, run: &mut super::RunSpec) -> Result<bool> {
+    let Some(image) = &run.builtin else {
+        return Ok(false);
+    };
+    let Some(pin) = load(c, &run.job.name)?.and_then(|mut d| d.pins.remove(image)) else {
+        return Ok(false);
+    };
+    let moved = pin.reference != run.job.image;
+    run.job.image = pin.reference;
+    Ok(moved)
 }
 
 // ───────────────────────────── RemoveDecl ─────────────────────────────
@@ -534,6 +625,7 @@ pub(crate) fn run_created(ctx: &Ctx<'_>, run: &JobRunId, decl: &CronDecl) -> Res
         infrastructure: spec.infrastructure,
         family: None,
         job: job_of(&decl.id, &spec, &decl.pins),
+        builtin: crate::builtin::word(&spec.pod_spec.image).map(|_| spec.pod_spec.image.clone()),
         architectures: image_architectures(ctx.c, decl)?,
         secrets: secret_env(&spec.pod_spec),
     };

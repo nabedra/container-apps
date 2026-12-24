@@ -644,9 +644,9 @@ impl StateReader {
                 && app.pending_pods > 0
         };
         if status.apps.iter().any(unexplained) {
-            let (again, snap, at_maximum) = self.copied_with(|copy, c| {
-                let at_maximum = super::shortage::at_maximum(c, now)?;
-                Ok((read(c)?, copy.snap.clone(), at_maximum))
+            let (again, snap, no_new_machine) = self.copied_with(|copy, c| {
+                let no_new_machine = super::shortage::no_new_machine(c, now)?;
+                Ok((read(c)?, copy.snap.clone(), no_new_machine))
             })?;
             let Some(again) = again else {
                 return Ok(None);
@@ -657,7 +657,7 @@ impl StateReader {
                     &snap,
                     &app.app_id,
                     super::deploy::MAIN_POD,
-                    at_maximum,
+                    &no_new_machine,
                 );
                 if let Some(first) = unplaced.into_iter().next() {
                     app.message = Some(pending_reason(&first));

@@ -666,10 +666,45 @@ async fn get_text(base: &Base, path: &str, headers: &[(&str, &str)]) -> Option<S
     }
 }
 
+/// The keys of the instance role and when they end.
+pub(crate) struct RoleKeys {
+    pub keys: crate::ecr::AwsKeys,
+    pub expires_at: Option<Millis>,
+}
+
+/// (1.2.6) What a run with `aws_role` gets of this instance.
+pub(crate) struct AwsInstance {
+    pub region: Option<String>,
+    pub instance_id: Option<String>,
+    pub role: crate::Result<RoleKeys>,
+}
+
+/// `None` when nothing answers like the metadata service of AWS at `url`.
+pub(crate) async fn aws_instance(url: Option<&str>) -> Option<AwsInstance> {
+    let base = Base::parse(url.unwrap_or(DEFAULT_METADATA_URL))?;
+    let token = match request(
+        &base,
+        "PUT",
+        "/latest/api/token",
+        &[("X-aws-ec2-metadata-token-ttl-seconds", "60")],
+    )
+    .await
+    {
+        Ok(a) if a.status == 200 => clean(&a.body)?,
+        _ => return None,
+    };
+    let h = [("X-aws-ec2-metadata-token", token.as_str())];
+    Some(AwsInstance {
+        region: get_text(&base, "/latest/meta-data/placement/region", &h).await,
+        instance_id: get_text(&base, "/latest/meta-data/instance-id", &h).await,
+        role: instance_role_keys(url).await,
+    })
+}
+
 /// The temporary keys of the instance role, read over AWS IMDSv2 at `url` (default
 /// `http://169.254.169.254`): a session token, the role name, then the role's keys.
 /// No error names a key.
-pub(crate) async fn instance_role_keys(url: Option<&str>) -> crate::Result<crate::ecr::AwsKeys> {
+pub(crate) async fn instance_role_keys(url: Option<&str>) -> crate::Result<RoleKeys> {
     let url = url.unwrap_or(DEFAULT_METADATA_URL);
     let base = Base::parse(url).ok_or_else(|| {
         crate::Error::invalid(format!(
@@ -678,8 +713,8 @@ pub(crate) async fn instance_role_keys(url: Option<&str>) -> crate::Result<crate
     })?;
     let miss = |what: &str| {
         crate::Error::unavailable(format!(
-            "the instance metadata service at {url} gave no {what}; aws_iam credentials \
-             without keys need an instance role"
+            "the instance metadata service at {url} gave no {what}; the machine needs an \
+             instance role"
         ))
     };
     let token = match request(
@@ -727,18 +762,22 @@ pub(crate) async fn instance_role_keys(url: Option<&str>) -> crate::Result<crate
     }
     #[derive(serde::Deserialize)]
     #[serde(rename_all = "PascalCase")]
-    struct RoleKeys {
+    struct Body {
         access_key_id: String,
         secret_access_key: String,
         #[serde(default)]
         token: Option<String>,
+        #[serde(default)]
+        expiration: Option<chrono::DateTime<chrono::Utc>>,
     }
-    let k: RoleKeys =
-        serde_json::from_str(&a.body).map_err(|_| miss("readable role credentials"))?;
-    Ok(crate::ecr::AwsKeys {
-        id: k.access_key_id,
-        secret: k.secret_access_key,
-        token: k.token,
+    let k: Body = serde_json::from_str(&a.body).map_err(|_| miss("readable role credentials"))?;
+    Ok(RoleKeys {
+        keys: crate::ecr::AwsKeys {
+            id: k.access_key_id,
+            secret: k.secret_access_key,
+            token: k.token,
+        },
+        expires_at: k.expiration.map(|t| t.timestamp_millis()),
     })
 }
 

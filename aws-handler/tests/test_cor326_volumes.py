@@ -21,22 +21,20 @@ from .harness import REGION, aws
 
 from support import Drop  # noqa: E402  (importable once the harness has put the SDK's tests on the path)
 
-from .cor326_support import Expect, VolumeCase326, lookup_filter  # noqa: E402
+from .cor326_support import VOLUME, Expect, VolumeCase326, lookup_filter  # noqa: E402
 
-READY = "POST /v2/volumes/{id}:ready"
-DETACHED = "POST /v2/volumes/{id}:detached"
-RESIZED = "POST /v2/volumes/{id}:resized"
-DELETED = "POST /v2/volumes/{id}:deleted"
-FAILED = "POST /v2/volumes/{id}:failed"
-DESCRIBE = {"DescribeVolumes"}
+DONE = "POST /v3/volumes/{id}:done"
+FAILED = "POST /v3/volumes/{id}:failed"
+DESCRIBE = {"DescribeVolumes", "DescribeInstances"}  # the machine is asked for a free device name
+REQUEST = "rq-301"  # of ``volume_run`` when no event is named
 WITH_MODS = DESCRIBE | {"DescribeVolumesModifications"}
 
-CREATE = Expect(["CreateVolume", "AttachVolume"], [READY], DESCRIBE)
-ATTACH = Expect(["AttachVolume"], [READY], DESCRIBE)
-DETACH = Expect(["DetachVolume"], [DETACHED], DESCRIBE)
-RESIZE = Expect(["ModifyVolume"], [RESIZED], WITH_MODS)
-DELETE_ATTACHED = Expect(["DetachVolume", "DeleteVolume"], [DELETED], DESCRIBE)
-DELETE_DETACHED = Expect(["DeleteVolume"], [DELETED], DESCRIBE)
+CREATE = Expect(["CreateVolume", "AttachVolume"], [DONE], DESCRIBE)
+ATTACH = Expect(["AttachVolume"], [DONE], DESCRIBE)
+DETACH = Expect(["DetachVolume"], [DONE], DESCRIBE)
+RESIZE = Expect(["ModifyVolume"], [DONE], WITH_MODS)
+DELETE_ATTACHED = Expect(["DetachVolume", "DeleteVolume"], [DONE], DESCRIBE)
+DELETE_DETACHED = Expect(["DeleteVolume"], [DONE], DESCRIBE)
 AWS_WRITES = ("CreateVolume", "AttachVolume", "DetachVolume", "ModifyVolume", "DeleteVolume")
 
 
@@ -76,12 +74,12 @@ class Arguments(VolumeCase326):
                 self.assertEqual(volume["AvailabilityZone"], zone)
                 self.assertEqual(self.attached_to(volume["VolumeId"]), [instance])
                 # attaches after the volume is available, waits for in-use, and only then answers
-                self.order("CreateVolume", "DescribeVolumes", "AttachVolume", "DescribeVolumes", READY)
+                self.order("CreateVolume", "DescribeVolumes", "AttachVolume", "DescribeVolumes", DONE)
                 (attach,) = self.aws.of("AttachVolume")
                 self.assertEqual((attach.params["VolumeId"], attach.params["InstanceId"], attach.params["Device"]),
                                  (volume["VolumeId"], instance, "/dev/sdf"))
                 self.assertEqual(self.answers(),
-                                 [("ready", {"external_id": volume["VolumeId"], "nfs": None, "device": None})])
+                                 [("done", {"external_id": volume["VolumeId"]})])
 
     def test_create_does_not_attach_a_volume_that_is_still_creating(self) -> None:
         # the first look at the new volume reads "creating" (EC2 takes a while): AttachVolume may only
@@ -105,8 +103,8 @@ class Arguments(VolumeCase326):
         (attach,) = self.aws.of("AttachVolume")
         self.assertEqual((attach.params["VolumeId"], attach.params["InstanceId"], attach.params["Device"]),
                          (ebs, self.instance, "/dev/sdf"))
-        self.order("AttachVolume", "DescribeVolumes", READY)
-        self.assertEqual(self.answers(), [("ready", {"external_id": ebs, "nfs": None, "device": None})])
+        self.order("AttachVolume", "DescribeVolumes", DONE)
+        self.assertEqual(self.answers(), [("done", {"external_id": ebs})])
         self.assertEqual(self.attached_to(ebs), [self.instance])
 
     def test_detach_passes_force_from_the_event_then_answers_detached_once_the_volume_is_available(self) -> None:
@@ -118,7 +116,7 @@ class Arguments(VolumeCase326):
                 (detach,) = self.aws.of("DetachVolume")
                 self.assertEqual((detach.params["VolumeId"], detach.params["InstanceId"], detach.params["Force"]),
                                  (ebs, self.instance, "true" if force else "false"))
-                self.order("DetachVolume", "DescribeVolumes", DETACHED)
+                self.order("DetachVolume", "DescribeVolumes", DONE)
                 self.assertEqual(self.attached_to(ebs), [])
                 self.assertEqual(self.ec2.describe_volumes(VolumeIds=[ebs])["Volumes"][0]["State"], "available")
 
@@ -130,22 +128,22 @@ class Arguments(VolumeCase326):
                 self.assertExit(self.volume_run("resize", event_id=530 + n, data=data, expect=RESIZE))
                 (modify,) = self.aws.of("ModifyVolume")
                 self.assertEqual((modify.params["VolumeId"], modify.params["Size"]), (ebs, str(gib)))
-                self.order("ModifyVolume", RESIZED)
+                self.order("ModifyVolume", DONE)
                 self.assertEqual(self.size_of(ebs), gib)
         # a volume already of the size asked for is not modified, and the event is still answered
         ebs = self.make_volume(size=20, attach=True, volume=vid(9))
-        self.assertExit(self.volume_run("resize", event_id=539, expect=Expect([], [RESIZED], WITH_MODS),
+        self.assertExit(self.volume_run("resize", event_id=539, expect=Expect([], [DONE], WITH_MODS),
                                         data=self.data(volume_id=vid(9), external_id=ebs, size="20Gi")))
 
     def test_delete_of_a_volume_that_is_still_attached_detaches_it_first_then_deletes_then_answers(self) -> None:
         ebs = self.make_volume(attach=True)
         self.assertExit(self.volume_run("delete", data=self.data(external_id=ebs), expect=DELETE_ATTACHED,
                                         label="delete an attached volume"))
-        self.order("DetachVolume", "DeleteVolume", DELETED)
+        self.order("DetachVolume", "DeleteVolume", DONE)
         (detach,) = self.aws.of("DetachVolume")
         self.assertEqual((detach.params["VolumeId"], detach.params["Force"]), (ebs, "true"))
         self.assertEqual([v["VolumeId"] for v in self.mine()], [])
-        self.assertEqual([a[0] for a in self.answers()], ["deleted"])
+        self.assertEqual([a[0] for a in self.answers()], ["done"])
         # a volume that is not attached is deleted without a detach
         other = self.make_volume(volume=vid(1))
         self.assertExit(self.volume_run("delete", event_id=541, data=self.data(volume_id=vid(1), external_id=other),
@@ -184,25 +182,25 @@ class ScenarioCase(VolumeCase326):
         """The set-up of ``verb`` in moto (a volume of its own: ``salt`` makes the ids unique) and its rows."""
         volume = vid(salt * 10 + self.VERBS.index(verb) + 1)
         if verb == "create":
-            return Scenario("create", self.data(volume_id=volume, size="10Gi"), CREATE, Expect([], [READY], DESCRIBE),
-                            "ready", "CreateVolume", lambda: self._created(volume))
+            return Scenario("create", self.data(volume_id=volume, size="10Gi"), CREATE, Expect([], [DONE], DESCRIBE),
+                            "done", "CreateVolume", lambda: self._created(volume))
         if verb == "attach":
             ebs = self.make_volume(volume=volume)
-            return Scenario("attach", self.data(volume_id=volume, external_id=ebs), ATTACH, Expect([], [READY], DESCRIBE),
-                            "ready", "AttachVolume", lambda: self.assertEqual(self.attached_to(ebs), [self.instance]))
+            return Scenario("attach", self.data(volume_id=volume, external_id=ebs), ATTACH, Expect([], [DONE], DESCRIBE),
+                            "done", "AttachVolume", lambda: self.assertEqual(self.attached_to(ebs), [self.instance]))
         if verb == "detach":
             ebs = self.make_volume(volume=volume, attach=True)
             return Scenario("detach", self.data(volume_id=volume, external_id=ebs, force=False), DETACH,
-                            Expect([], [DETACHED], DESCRIBE), "detached", "DetachVolume",
+                            Expect([], [DONE], DESCRIBE), "done", "DetachVolume",
                             lambda: self.assertEqual(self.attached_to(ebs), []))
         if verb == "resize":
             ebs = self.make_volume(volume=volume, size=10, attach=True)
             return Scenario("resize", self.data(volume_id=volume, external_id=ebs, size="20Gi"), RESIZE,
-                            Expect([], [RESIZED], WITH_MODS), "resized", "ModifyVolume",
+                            Expect([], [DONE], WITH_MODS), "done", "ModifyVolume",
                             lambda: self.assertEqual(self.size_of(ebs), 20))
         ebs = self.make_volume(volume=volume, attach=True)
         return Scenario("delete", self.data(volume_id=volume, external_id=ebs), DELETE_ATTACHED,
-                        Expect(["DeleteVolume"], [DELETED], DESCRIBE), "deleted", "DeleteVolume",
+                        Expect(["DeleteVolume"], [DONE], DESCRIBE), "done", "DeleteVolume",
                         lambda: self.assertNotIn(ebs, [v["VolumeId"] for v in self.ec2.describe_volumes()["Volumes"]]))
 
     def _created(self, volume: str) -> None:
@@ -227,18 +225,18 @@ class Redelivery(ScenarioCase):
     def test_an_attach_of_an_attached_volume_and_a_detach_of_a_detached_one_succeed_without_a_call(self) -> None:
         attached = self.make_volume(volume=vid(20), attach=True)
         self.assertExit(self.volume_run("attach", data=self.data(volume_id=vid(20), external_id=attached),
-                                        expect=Expect([], [READY], DESCRIBE), label="attach, already attached"))
+                                        expect=Expect([], [DONE], DESCRIBE), label="attach, already attached"))
         self.assertEqual(self.attached_to(attached), [self.instance])
         free = self.make_volume(volume=vid(21))
         self.assertExit(self.volume_run("detach", event_id=302, data=self.data(volume_id=vid(21), external_id=free, force=False),
-                                        expect=Expect([], [DETACHED], DESCRIBE), label="detach, already detached"))
+                                        expect=Expect([], [DONE], DESCRIBE), label="detach, already detached"))
         self.assertEqual(self.attached_to(free), [])
         # a delete of a volume that is already gone
         gone = self.make_volume(volume=vid(22))
         self.ec2.delete_volume(VolumeId=gone)
         self.assertExit(self.volume_run("delete", event_id=303, data=self.data(volume_id=vid(22), external_id=gone),
-                                        expect=Expect(["DeleteVolume"], [DELETED], DESCRIBE), label="delete, already deleted"))
-        self.assertEqual([a[0] for a in self.answers()], ["deleted"])
+                                        expect=Expect(["DeleteVolume"], [DONE], DESCRIBE), label="delete, already deleted"))
+        self.assertEqual([a[0] for a in self.answers()], ["done"])
 
     def test_a_lost_reply_of_the_aws_call_leaves_one_correct_end_state_after_at_most_one_redelivery(self) -> None:
         for verb in self.VERBS:
@@ -262,8 +260,8 @@ class Redelivery(ScenarioCase):
         for verb in self.VERBS:
             with self.subTest(verb):
                 s = self.scenario(verb)
-                self.fake.on("POST", f"/v2/volumes/{s.data['volume_id']}:{s.answer}", Drop(), lambda request: {"applied": True})
-                answer = f"POST /v2/volumes/{{id}}:{s.answer}"
+                self.fake.on("POST", f"/v3/volumes/{REQUEST}:{s.answer}", Drop(), lambda request: {"applied": True})
+                answer = f"POST /v3/volumes/{{id}}:{s.answer}"
                 result = self.volume_run(verb, data=s.data, expect=Expect(s.first.writes, [answer, answer], s.first.reads),
                                          label=f"{verb}: first answer lost")
                 self.assertExit(result)
@@ -276,7 +274,7 @@ class Redelivery(ScenarioCase):
         for verb in self.VERBS:
             with self.subTest(verb):
                 s = self.scenario(verb)
-                route = f"/v2/volumes/{s.data['volume_id']}:{s.answer}"
+                route = f"/v3/volumes/{REQUEST}:{s.answer}"
                 self.fake.on("POST", route, Drop())  # every attempt is lost
                 failed = self.volume_run(verb, data=s.data, label=f"{verb}: the answer never arrives")
                 self.assertNotEqual(failed.code, 0, "the run must fail so that the cluster runs the event again")
@@ -304,7 +302,7 @@ class Restart(ScenarioCase):
                 s = self.scenario(verb, salt=n + 1)
                 self.aws.kill_rules.clear()
                 self.forget_calls()
-                killed = self.run_killed(self.event(f"volume.{verb}", s.data, event_id=600 + n, app_id="db"), kill_on=kill_on)
+                killed = self.run_killed(self.volume_event(verb, s.data, 600 + n), kill_on=kill_on)
                 self.assertNotEqual(killed.code, 0, "the run was killed")
                 self.assertEqual(self.answers(), [], "a killed run answered the cluster")
                 self.assertExit(self.volume_run(verb, event_id=600 + n, data=s.data, label=f"{verb}: redelivery after a kill"))
@@ -330,29 +328,30 @@ class Shared(VolumeCase326):
 
     def test_the_event_kinds_of_a_shared_volume_make_the_documented_calls(self) -> None:
         look = {"DescribeAccessPoints"}
-        result = self.volume_run("create", data=self.shared(), expect=Expect(["CreateAccessPoint"], [READY], look),
-                                 EFS=self.fs, label="shared create")
+        result = self.volume_run("create", data=self.shared(), expect=Expect(["CreateAccessPoint"], [DONE], look),
+                                 NCA_AWS_EFS=self.fs, label="shared create")
         self.assertExit(result)
         (point,) = self.points()
-        self.assertEqual(point["RootDirectory"]["Path"], "/nca/db/data")
-        nfs = f"{self.fs}.efs.{REGION}.amazonaws.com:/nca/db/data"
-        self.assertEqual(self.answers(), [("ready", {"external_id": point["AccessPointId"], "nfs": nfs, "device": None})])
+        path = f"/nca/{self.fake.cluster_id}/{VOLUME}"
+        self.assertEqual(point["RootDirectory"]["Path"], path)
+        nfs = f"{self.fs}.efs.{REGION}.amazonaws.com:{path}"
+        self.assertEqual(self.answers(), [("done", {"external_id": point["AccessPointId"], "nfs": nfs})])
         # redelivered: found by its tag, nothing created
-        self.assertExit(self.volume_run("create", data=self.shared(), expect=Expect([], [READY], look), EFS=self.fs,
+        self.assertExit(self.volume_run("create", data=self.shared(), expect=Expect([], [DONE], look), NCA_AWS_EFS=self.fs,
                                         label="shared create, redelivered"))
         self.assertEqual(len(self.points()), 1)
         data = self.shared(external_id=point["AccessPointId"])
-        for n, (verb, cluster, answer) in enumerate([("attach", READY, "ready"), ("detach", DETACHED, "detached"),
-                                                      ("resize", RESIZED, "resized")]):
+        for n, (verb, cluster, answer) in enumerate([("attach", DONE, "done"), ("detach", DONE, "done"),
+                                                      ("resize", DONE, "done")]):
             self.assertExit(self.volume_run(verb, event_id=310 + n, data=data, expect=Expect([], [cluster], set()),
-                                            EFS=self.fs, label=f"shared {verb}"))
+                                            NCA_AWS_EFS=self.fs, label=f"shared {verb}"))
             self.assertEqual([a[0] for a in self.answers()], [answer])
         self.assertExit(self.volume_run("delete", event_id=320, data=data,
-                                        expect=Expect(["DeleteAccessPoint"], [DELETED], set()), EFS=self.fs,
+                                        expect=Expect(["DeleteAccessPoint"], [DONE], set()), NCA_AWS_EFS=self.fs,
                                         label="shared delete"))
         self.assertEqual(self.points(), [])
         self.assertExit(self.volume_run("delete", event_id=320, data=data,
-                                        expect=Expect(["DeleteAccessPoint"], [DELETED], set()), EFS=self.fs,
+                                        expect=Expect(["DeleteAccessPoint"], [DONE], set()), NCA_AWS_EFS=self.fs,
                                         label="shared delete, redelivered"))
 
     def test_a_shared_volume_without_a_file_system_is_answered_failed_without_a_call(self) -> None:

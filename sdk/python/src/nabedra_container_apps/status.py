@@ -1005,13 +1005,16 @@ class SecretInfo:
 class MachineScaleStatus:
     """The deployed :class:`~nabedra_container_apps.MachineScale` and the worker count it bounds:
     ``workers`` enrolled workers (controllers are never counted) and ``joining`` workers that
-    have not finished joining. ``version`` is the declaration's version."""
+    have not finished joining. ``problem``: why the machines the cluster asked for don't come, in
+    the words of the responder (the newest one, such as a limit of the AWS account); ``None`` when
+    nothing is wrong, and before nca 1.2.6. ``version`` is the declaration's version."""
 
     min: int
     max: int
     workers: int
     joining: int
     version: int | None = None
+    problem: str | None = None
 
     @classmethod
     def _from_wire(cls, data: Any, *, path: str = "") -> Self:
@@ -1022,6 +1025,7 @@ class MachineScaleStatus:
             workers=wire.integer("workers"),
             joining=wire.integer("joining"),
             version=wire.opt_integer("version"),
+            problem=wire.opt_text("problem"),
         )
 
 

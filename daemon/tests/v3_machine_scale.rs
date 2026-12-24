@@ -1143,11 +1143,10 @@ async fn machine_scale_responder_rules_and_unbounded_control() {
 
 // ───────────────────────────── VDEL-001 ─────────────────────────────
 
-const REMOVED_EVENTS: [&str; 4] = [
+const REMOVED_EVENTS: [&str; 3] = [
     "capacity.required",
     "capacity.requested",
     "capacity.available",
-    "capacity.failed",
 ];
 
 /// The names `event_type::LEGACY` held (`daemon/src/types.rs`), written out because the

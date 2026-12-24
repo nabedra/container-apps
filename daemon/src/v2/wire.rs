@@ -599,6 +599,10 @@ pub struct Cron {
     pub on: Vec<String>,
     #[serde(default)]
     pub infrastructure: bool,
+    /// (1.2.6) A run gets the AWS region, the keys of its controller's role and the
+    /// controller's instance as environment variables (`machine::aws_role`).
+    #[serde(default)]
+    pub aws_role: bool,
     #[serde(default = "default_overlap")]
     pub overlap: String,
     pub cron_id: String,
@@ -783,6 +787,13 @@ pub enum DrainState {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct VolumeFailed {
+    pub message: String,
+}
+
+/// (1.2.6) `POST /v3/shortages/{shortage_id}:failed`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ShortageFailed {
     pub message: String,
 }
 

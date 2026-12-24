@@ -1926,6 +1926,21 @@ impl ContainerRuntime for Docker {
             .map_err(|_| Error::unavailable("docker: exec timed out"))?
     }
 
+    async fn environment(&self, id: &ContainerId, names: &[&str]) -> Result<Vec<String>> {
+        let id = check_name(&id.0)?;
+        let v = self
+            .call_json("GET", &format!("/containers/{id}/json"), None)
+            .await?;
+        Ok(v["Config"]["Env"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|entry| entry.as_str()?.split_once('='))
+            .filter(|(name, value)| names.contains(name) && !value.is_empty())
+            .map(|(_, value)| value.to_string())
+            .collect())
+    }
+
     async fn logs(&self, id: &ContainerId, query: &LogQuery) -> Result<LogLines> {
         let id = check_name(&id.0)?;
         if !query.stdout && !query.stderr {

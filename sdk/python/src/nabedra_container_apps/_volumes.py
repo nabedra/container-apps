@@ -53,12 +53,28 @@ class VolumeCollection:
         external_id: str | None = None,
         nfs: str | None = None,
         device: str | None = None,
+        initialize_ebs: str | None = None,
     ) -> None:
-        """Confirm one request. The controller checks identity, operation and backing type."""
+        """Confirm one request. The controller checks identity, operation and backing type.
+
+        Only for a persistent create advertising can_initialize_ebs, pass its request ID
+        as initialize_ebs to authorize a destructive first format. Verify a fresh encrypted
+        EBS disk without a snapshot and its first attachment to the requested machine first.
+        """
         path = _answer_path(request_id, "done")
         body = {}
         if external_id is not None:
             body["external_id"] = check_text(external_id, "external_id")
+        if initialize_ebs is not None:
+            if (
+                check_opaque_id(initialize_ebs, "initialize_ebs") != request_id
+                or external_id is None
+                or not re.fullmatch(r"vol-[0-9a-f]{17}", external_id)
+                or nfs is not None
+                or device is not None
+            ):
+                raise invalid("initialize_ebs", "requires the request ID and only a new EBS external_id")
+            body["initialize_ebs"] = initialize_ebs
         if nfs is not None:
             if external_id is None or not re.fullmatch(r"[^\s:]+:/\S*", check_text(nfs, "nfs", max_length=4096)):
                 raise invalid("nfs", "requires external_id and a host:/path address")

@@ -71,29 +71,89 @@ Use `Volume("data", type="local", size="50Gi")` for host-pinned storage. Persist
 ## Bound the machines, sleep at zero pods, pull private images
 
 ```python
-from nabedra_container_apps import App, Autoscale, Cluster, Job, MachineScale, PrivateImage, Secret
-from nabedra_container_apps.aws import IAM
+from nabedra_container_apps import App, Autoscale, Cluster, MachineScale, PrivateImage, Secret, aws
 
 ECR = "123456789012.dkr.ecr.eu-west-1.amazonaws.com"
-ecr = IAM(access_key="AKIAEXAMPLE", secret_key=Secret("aws-secret-key"))   # IAM() uses the machine's role
+ecr = aws.IAM(access_key="AKIAEXAMPLE", secret_key=Secret("aws-secret-key"))   # IAM() uses the machine's role
 
 with Cluster.from_env() as cluster:
     cluster.deploy(
         MachineScale(min=2, max=20),                                       # machines, cluster level
-        Job("nca-machines", image=PrivateImage(f"{ECR}/nca-machines:1.0", credentials=ecr),
-            on=["capacity.needed", "machine.idle"], infrastructure=True),
+        aws.Machines("m7i.large"),                                         # starts and ends them on AWS
         App("web", image=PrivateImage(f"{ECR}/web:3", credentials=ecr), routes=["example.com"],
             scale=Autoscale(min=0, max=20)),                               # pods, app level
     )
     scale = cluster.machine_scale.get()
-    print(scale.min, scale.max, scale.workers, scale.joining)
+    print(scale.min, scale.max, scale.workers, scale.joining, scale.problem)
 ```
 
-`MachineScale(min=..., max=...)` is one declaration per cluster, with `0 <= min <= max` and `max >= 1`; `min` defaults to 0. `cluster.machine_scale.get()` raises `NotFoundError` when none is deployed. Below `min` workers the cluster emits `capacity.needed` with `reason="min"` and `needed`; at `max` it emits none, and a pod pending for room says the cluster is at its maximum. `machine.idle` is never emitted for a machine the floor needs, and `cluster.machines.drain()` with an infrastructure key raises `ConflictError` when it would go below `min`. A deploy with a responder for `capacity.needed` and no `MachineScale` raises `ValidationError`; `cluster.machine_scale.remove()` raises `ConflictError` while that responder exists.
+`MachineScale(min=..., max=...)` is one declaration per cluster, with `0 <= min <= max` and `max >= 1`; `min` defaults to 0. `cluster.machine_scale.get()` raises `NotFoundError` when none is deployed. Its `problem` says why machines the cluster asked for don't come, or is `None`. Below `min` workers the cluster emits `capacity.needed` with `reason="min"` and `needed`; at `max` it emits none, and a pod pending for room says the cluster is at its maximum. `machine.idle` is never emitted for a machine the floor needs, and `cluster.machines.drain()` with an infrastructure key raises `ConflictError` when it would go below `min`. A deploy with a responder for `capacity.needed` and no `MachineScale` raises `ValidationError`; `cluster.machine_scale.remove()` raises `ConflictError` while that responder exists.
 
 `Autoscale(min=0)` needs a route or a custom rule with `source="external"` and `aggregation="total"`; otherwise `App()` raises `ValidationError` at `scale.min`. After `scale_down_cooldown` with no request the last pod stops, and `cluster.apps.status("web")` reports `sleeping: no request since <time>`. A request at zero pods starts one pod and is served by it. If the pod is not ready within 30 seconds the request gets `503` with `Retry-After: 5`. Another app cannot `connects_to` a request-woken app.
 
-`image` is a string or a `PrivateImage(ref, credentials=...)`. `Login(username=..., password=Secret("name"))` works with any registry; `IAM` from `nabedra_container_apps.aws` works with ECR hosts only, with keys or, as `IAM()`, with each machine's instance role (the controller that takes the deploy resolves the tag with its own role). `password` and `secret_key` must be `Secret("name")`: a literal raises `ValidationError` at `image.credentials.password` or `image.credentials.secret_key`. Pulls use the secret's current value, so `cluster.secrets.set()` rotates a key with no deploy and no restart. `cluster.registries` is gone.
+`image` is a string or a `PrivateImage(ref, credentials=...)`. `Login(username=..., password=Secret("name"))` works with any registry; `aws.IAM` works with ECR hosts only, with keys or, as `IAM()`, with each machine's instance role (the controller that takes the deploy resolves the tag with its own role). `password` and `secret_key` must be `Secret("name")`: a literal raises `ValidationError` at `image.credentials.password` or `image.credentials.secret_key`. Pulls use the secret's current value, so `cluster.secrets.set()` rotates a key with no deploy and no restart. `cluster.registries` is gone.
+
+## Machines and disks on AWS
+
+```python
+from nabedra_container_apps import Cluster, MachineScale, aws
+
+with Cluster.from_env() as cluster:
+    cluster.deploy(
+        MachineScale(min=1, max=20),
+        aws.Machines("m7i.large"),
+        aws.Volumes(),
+    )
+```
+
+`aws.Machines` starts EC2 machines when pods don't fit and ends them when they are idle, within the `MachineScale`. `aws.Volumes` makes the disks that apps ask for, attaches them where the app runs, grows and deletes them. Each works without the other. Both return an ordinary `Job`, and the image they run comes with `nca` and is updated with the cluster (`cluster.jobs.get("aws-machines").resolved_image` names the one that runs now). They need `nca` 1.2.6 on every machine.
+
+One step on AWS comes first, because NCA can't give itself rights. Give the IAM role of your controllers (the role says what AWS lets a machine do) the policy of each helper you use. Both files are in this repository:
+
+```sh
+aws iam put-role-policy --role-name YOUR-CONTROLLERS-ROLE --policy-name nca-machines \
+  --policy-document file://aws-handler/policies/machines.json
+aws iam put-role-policy --role-name YOUR-CONTROLLERS-ROLE --policy-name nca-volumes \
+  --policy-document file://aws-handler/policies/volumes.json
+```
+
+The type of machine is the only thing you must choose, because it decides what a machine costs.
+
+| `aws.Machines(types, ...)` | Default | What it does |
+|---|---|---|
+| `types` | Required | One EC2 instance type or a list, ARM types too. Of several, the smallest that fits the waiting pods is started |
+| `os` | `"ubuntu:24.04"` | Also `"ubuntu:22.04"`, `"ubuntu:26.04"`, `"debian:12"`, `"debian:13"`, `"amazon-linux:2023"`. A name alone means its newest version |
+| `ami` | None | Your own system image, instead of `os` |
+| `disk` | 50 GiB, or more when a waiting pod needs it | The machine's own disk, such as `"200Gi"`. Always encrypted |
+| `subnets` | The controller's | A list of subnet IDs. They also decide the VPC. Several can give several zones |
+| `security_groups` | The controller's | A list of security group IDs |
+| `role` | None | The instance profile (an IAM role for a machine) that each machine gets, for private images with `aws.IAM()`. The policy allows roles whose name starts with `nca-`; another name needs one more line in it |
+| `spot` | `False` | Cheaper machines that AWS can take back at any time. Their pods start again elsewhere |
+| `start_script` | None | A script of at most 10 KiB that runs as root before the machine joins. If it fails, the machine doesn't join. Whoever can read the job can read it, so put no password in it |
+| `tags` | None | AWS tags for the machines and their disks |
+| `launch_template` | None | Name or ID of an EC2 launch template, AWS's saved form for starting a machine, for everything else. A setting given here wins over it, and it wins over a default |
+| `image`, `id` | Ours, `"aws-machines"` | Your own copy of the helper's image, for a network without internet. You then update it |
+
+| `aws.Volumes(...)` | Default | What it does |
+|---|---|---|
+| `efs` | None | The EFS file system, AWS's network disk, for volumes that several pods share. Without it they are refused with that reason |
+| `type`, `iops`, `throughput` | `"gp3"` and what AWS includes | The kind and speed of new disks |
+| `kms_key` | The account's own key | The key that encrypts new disks. They are always encrypted |
+| `tags`, `image`, `id` | None, ours, `"aws-volumes"` | As above |
+
+When AWS refuses a machine, the reason is on the pods that wait, in `cluster.machine_scale.get().problem` and in a `capacity.failed` event. A `Webhook` can listen for it.
+
+For your own rules, replace one helper with a job that answers the same events, and keep the other. `aws_role=True` gives its runs the region and the short-lived AWS keys of their controller. `cluster.machines.failed()` reports why no machine comes:
+
+```python
+machines = Job("my-machines", image="ghcr.io/acme/machines:1", infrastructure=True, aws_role=True,
+               on=["capacity.needed", "machine.idle", "machine.lost"])
+
+def refused(cluster, event):                               # inside that job
+    cluster.machines.failed(event.data["shortage_id"], "ask the platform team for a larger limit")
+```
+
+`aws.infra()` is gone since 1.2.5. A job deployed with it keeps running. To move to the helpers, call `cluster.jobs.remove("aws")` and deploy them.
 
 ## Report usage, bound accounts
 
@@ -165,9 +225,7 @@ nightly = Job("nightly", image="busybox", command=["date"], schedule="0 3 * * *"
 observer = Job("audit", image="ghcr.io/acme/audit:2", on=["machine.idle"])
 ```
 
-Scheduled jobs skip overlapping occurrences by default. `overlap="allow"` permits concurrency. Manual and scheduled attempts have a one-hour default timeout. Event jobs receive `Event.from_env()`. Only trusted infrastructure responders should declare `infrastructure=True`.
-
-`aws.infra()` is gone since 1.2.5. Machines and disks on AWS come from a plain `Job` with `infrastructure=True` that runs your own image. The [reference AWS handler](../../aws-handler/README.md) shows the whole declaration and the rights it needs. Ready helpers for AWS come with 1.2.6. A job already deployed with `aws.infra()` keeps running.
+Scheduled jobs skip overlapping occurrences by default. `overlap="allow"` permits concurrency. Manual and scheduled attempts have a one-hour default timeout. Event jobs receive `Event.from_env()`. Only trusted infrastructure responders should declare `infrastructure=True`. On AWS the two responders are ready-made: see [Machines and disks on AWS](#machines-and-disks-on-aws).
 
 Use `cluster.machines.invite()` for enrollment. `cluster.tokens.create(scope="deploy", workloads=["app/web", "job/report"])` issues a key scoped to existing ordinary workloads. The holder can change code and therefore has the workload's existing access. Use `cluster.machines.get(id).resources` for machine capacity. `cluster.machines.drain_status(id)` returns the progress of a drain as a dict, including `termination_remaining_ms` and `worker_count` (see [admin API v3](../../docs/api/v3.md)).
 

@@ -1,0 +1,18 @@
+== route
+{
+ "finished_wall": 1798117601.491,
+ "client": "requests",
+ "url": "http://172.31.229.12/",
+ "host": "web.test",
+ "rate": 20,
+ "started_wall": 1798117478.196,
+ "sent": 2466,
+ "ok": 2466,
+ "failed": 0,
+ "failures": {},
+ "max_ms": 63.8,
+ "first_failure_wall": null,
+ "last_failure_wall": null,
+ "p99_ms": 4.7,
+ "longest_gap_between_successes_s": 0.053
+}

@@ -208,7 +208,10 @@ def spec_from_wire(transport: Transport, cls: type[_S], data: Any, what: str) ->
                 raise malformed(what, "paused must be a boolean", "paused")
             if incarnation is not None and (type(incarnation) is not int or incarnation < 0):
                 raise malformed(what, "incarnation must be a nonnegative integer", "incarnation")
-            metadata.update(paused=paused, incarnation=incarnation)
+            resolved = fields.pop("resolved_image", None)
+            if resolved is not None and not isinstance(resolved, str):
+                raise malformed(what, "resolved_image must be a string", "resolved_image")
+            metadata.update(paused=paused, incarnation=incarnation, resolved_image=resolved)
         declaration = cls._from_answer(fields)
         declaration._set(**metadata)
         return declaration

@@ -17,6 +17,7 @@
 pub mod acme;
 pub mod api;
 pub mod auth;
+pub mod builtin; // 1.2.6
 pub mod certificates;
 pub mod cli;
 pub mod cluster;
@@ -135,6 +136,10 @@ pub trait ContainerRuntime: Send + Sync + 'static {
         ))
     }
     async fn create(&self, spec: &ContainerSpec) -> Result<ContainerId>;
+    /// (1.2.6) The values the container's variables `names` have, without those it has not.
+    async fn environment(&self, _id: &ContainerId, _names: &[&str]) -> Result<Vec<String>> {
+        Ok(Vec::new())
+    }
     async fn start(&self, id: &ContainerId) -> Result<()>;
     /// (1.2.5) The first start of the container `create` just made from `spec`. Returns the
     /// one that runs: another, if that one could not start for a reason that is not the pod's.

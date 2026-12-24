@@ -1,0 +1,85 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "LookUp",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:DescribeInstances",
+        "ec2:DescribeInstanceTypes",
+        "ec2:DescribeVolumes",
+        "ec2:DescribeVolumesModifications",
+        "elasticfilesystem:DescribeAccessPoints"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "MakeDisksWithOurTags",
+      "Effect": "Allow",
+      "Action": "ec2:CreateVolume",
+      "Resource": "arn:aws:ec2:*:*:volume/*",
+      "Condition": {
+        "StringLike": { "aws:RequestTag/nca-cluster": "?*", "aws:RequestTag/nca-volume": "?*" }
+      }
+    },
+    {
+      "Sid": "TagDisksBeingMade",
+      "Effect": "Allow",
+      "Action": "ec2:CreateTags",
+      "Resource": "arn:aws:ec2:*:*:volume/*",
+      "Condition": {
+        "StringEquals": { "ec2:CreateAction": "CreateVolume" }
+      }
+    },
+    {
+      "Sid": "MoveGrowAndDeleteOurDisks",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:AttachVolume",
+        "ec2:DeleteVolume",
+        "ec2:DetachVolume",
+        "ec2:ModifyVolume"
+      ],
+      "Resource": "arn:aws:ec2:*:*:volume/*",
+      "Condition": {
+        "StringLike": { "aws:ResourceTag/nca-cluster": "?*", "aws:ResourceTag/nca-volume": "?*" }
+      }
+    },
+    {
+      "Sid": "AttachThemToAnyMachineOfACluster",
+      "Effect": "Allow",
+      "Action": ["ec2:AttachVolume", "ec2:DetachVolume"],
+      "Resource": "arn:aws:ec2:*:*:instance/*"
+    },
+    {
+      "Sid": "MakeFoldersWithOurTags",
+      "Effect": "Allow",
+      "Action": "elasticfilesystem:CreateAccessPoint",
+      "Resource": "arn:aws:elasticfilesystem:*:*:file-system/*",
+      "Condition": {
+        "StringLike": { "aws:RequestTag/nca-cluster": "?*", "aws:RequestTag/nca-volume": "?*" }
+      }
+    },
+    {
+      "Sid": "TagFoldersBeingMade",
+      "Effect": "Allow",
+      "Action": "elasticfilesystem:TagResource",
+      "Resource": [
+        "arn:aws:elasticfilesystem:*:*:access-point/*",
+        "arn:aws:elasticfilesystem:*:*:file-system/*"
+      ],
+      "Condition": {
+        "StringEquals": { "elasticfilesystem:CreateAction": "CreateAccessPoint" }
+      }
+    },
+    {
+      "Sid": "EndOurFolders",
+      "Effect": "Allow",
+      "Action": "elasticfilesystem:DeleteAccessPoint",
+      "Resource": "arn:aws:elasticfilesystem:*:*:access-point/*",
+      "Condition": {
+        "StringLike": { "aws:ResourceTag/nca-cluster": "?*", "aws:ResourceTag/nca-volume": "?*" }
+      }
+    }
+  ]
+}

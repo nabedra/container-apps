@@ -1,0 +1,8 @@
+diff --git a/daemon/.cargo/config.toml b/daemon/.cargo/config.toml
+new file mode 100644
+--- /dev/null
++++ b/daemon/.cargo/config.toml
+@@ -0,0 +1,3 @@
++# VAWS-004: the digest this build is made with, set the way a release sets it (at compile time).
++[env]
++NCA_AWS_IMAGE = { value = "172.31.229.28:5000/nca-aws@sha256:70f88e1e58b02c0b428d75f761ee92bc7e504b99d5262c160dc357d2112637a8", force = true }

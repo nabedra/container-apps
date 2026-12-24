@@ -553,6 +553,10 @@ pub(super) fn public_changes(changes: &mut [wire::Change]) {
             .map(|(path, mut diff)| {
                 redact(&path, &mut diff.before);
                 redact(&path, &mut diff.after);
+                if path == "pod_spec.image" {
+                    crate::v3::public_image(&mut diff.before);
+                    crate::v3::public_image(&mut diff.after);
+                }
                 (crate::v3::field_path(&path), diff)
             })
             .collect();

@@ -473,12 +473,14 @@ fn container_spec_with(
     view: &View,
     alloc: &ViewAllocation,
     secrets: &crate::state::secrets::WorkerSecrets,
+    role: Env,
     cfg: &crate::NodeConfig,
     on_mount_failure: impl Fn(&VolumeBindingReceipt),
 ) -> crate::Result<ContainerSpec> {
     let rec = &alloc.record;
     let pod = &alloc.pod;
-    let mut env = alloc.app_env.clone();
+    let mut env = role;
+    env.extend(alloc.app_env.clone());
     env.extend(pod.env.clone());
     if let Some(job) = &alloc.job {
         env.extend(job.job.env.clone());
@@ -1101,8 +1103,18 @@ async fn create_and_start(
                 ));
             }
             // P7: mount (and format a blank) provisioned disk or export first, off the workers.
-            super::volumes::prepare(&ctx.cfg, &view, alloc).await?;
-            let spec = container_spec_with(&view, alloc, &secrets, &ctx.cfg, |binding| {
+            super::volumes::prepare(ctx, &view, alloc).await?;
+            // (1.2.6) Last of all that takes time: AWS's keys are only as good as their age.
+            let role = match &alloc.job {
+                Some(j) if handler_run && j.job.aws_role => {
+                    let mut own = j.job.env.clone();
+                    own.extend(secrets.environment.clone());
+                    super::aws_role::environment(ctx.cfg.metadata_url.as_deref(), &j.job, &own)
+                        .await
+                }
+                _ => Env::new(),
+            };
+            let spec = container_spec_with(&view, alloc, &secrets, role, &ctx.cfg, |binding| {
                 super::volume_observer::failed(ctx, key, binding);
             })?;
             match ctx.runtime.create(&spec).await {

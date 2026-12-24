@@ -1,190 +1,112 @@
-# AWS handler
-
-The reference handler for running Nabedra Container Apps on AWS. Deployed as an infrastructure job, it turns cluster events into AWS calls:
-
-| Event | What it does | Answer |
-|---|---|---|
-| `capacity.needed` | Launches EC2 instances with a `machines.invite()` bootstrap as user data; they join as workers. For `reason` `"min"` it launches `needed` instances of the first instance type, less its own launches that the cluster does not count yet (booted, not joined and not in `joining`), so a repeated floor event does not launch the same machines twice. For `reason` `"pending"` it launches the count it computes from `requested`. Either way it never launches more than `room` less those launches, and nothing when that is 0 or less. With `room` null (no `MachineScale`) there is no such limit. | (the joins) |
-| `machine.idle` | Drains the machine, terminates its instance, removes the machine. When the cluster refuses the drain, the instance keeps running and nothing is removed. | (the removal) |
-| `volume.create` | Persistent: creates a gp3 EBS volume in the slot's zone and attaches it. Shared: creates an EFS access point for `/nca/<cluster>/<volume-id>`. | `volumes.done(request_id)` |
-| `volume.attach` | Attaches the EBS volume to the instance. | `volumes.done(request_id)` |
-| `volume.detach` | Detaches it (forced when the event says `force`). | `volumes.done(request_id)` |
-| `volume.resize` | Grows the EBS volume and waits until AWS reports the new size. | `volumes.done(request_id)` |
-| `volume.delete` | Detaches and deletes the EBS volume, or deletes the access point. | `volumes.done(request_id)` |
-
-A request AWS refuses for good (quota, bad zone, unsupported size) is answered with
-`volumes.failed()`; anything else makes the run exit non-zero and the cluster runs it again.
-
-## Idempotency
-
-An unanswered request can arrive more than once. The handler reconciles against
-cluster membership and provider state before retrying.
-
-- Instances carry `nca-cluster`, `nca-shortage` and `nca-event`. The handler checks
-  for the event tag and counts pending joins. The EC2 client token incorporates the
-  cluster, shortage, observed fleet size including joins, and launch count.
-- New workers receive the label `nca-launched-by=aws-handler`. If a placement request
-  needs any other label, the handler logs the mismatch and skips the launch.
-- EBS volumes and EFS access points use `nca-cluster` and `nca-volume` for discovery.
-  The create token derives from the cluster and the stable request ID. EBS volumes
-  also carry the `nca-request` tag.
-- Attach, detach and delete check current provider state. A missing resource
-  satisfies a delete request.
-- Idle removal checks the cluster and shortage tags before terminating an instance. The
-  machine bounds belong to the cluster: it never reports a machine its `MachineScale` floor
-  needs, and it refuses a drain that would go below the floor.
-- A redelivered event launches nothing new.
-
-The local provider rehearsal uses simulated AWS responses. Live EC2, EBS and EFS
-convergence remains a release prerequisite.
-
-## Configuration
-
-| Variable | Default | Meaning |
-|---|---|---|
-| `INSTANCE_TYPES` | `t3.large` | Comma-separated EC2 types. The smallest one that fits the largest pending pod (and one of its architectures) is launched. A floor event launches the first one. A value that names no type is refused: the run fails. |
-| `SUBNETS` | (none) | Comma-separated subnet ids. The one in the required or preferred zone is used. Unset: the launch template's network settings. |
-| `LAUNCH_TEMPLATE` | (none) | Launch template name, or id (`lt-...`): the AMI (any Linux with `curl`), the security group (hosts reach the cluster on port 7400) and the workers' instance profile. |
-| `EFS` | (none) | EFS file system id (`fs-...`) for shared volumes. Unset: a shared volume is answered `failed`. |
-
-The handler holds no machine bounds. The minimum and maximum number of workers are the
-cluster's `MachineScale`, and the handler reads `room` and `needed` from each event.
-`MIN_MACHINES` and `MAX_MACHINES` no longer exist: the handler ignores them if they are set.
-
-The credentials come from the controller's instance profile through IMDS (handler pods are the
-only pods that may reach it), or from the usual `AWS_*` variables. The region does not: set
-`AWS_DEFAULT_REGION`, or every run fails at its first call to AWS.
-
-## Deploy the responder
-
-Build the candidate from this repository's root. Use a private, digest-pinned image after verifying it in an isolated environment. No image is published: this is reference code to start from.
-
-```sh
-docker build -f aws-handler/Dockerfile -t nca-aws-handler:1.2.3 .
-```
+# Machines and disks on AWS
 
 ```python
-import json
-import os
-
-from nabedra_container_apps import Cluster, Job, MachineScale
-
-subnets = {"eu-west-1a": "subnet-aaa"}                  # one subnet for each zone
-
-aws = Job(
-    "aws",
-    image=os.environ["NCA_AWS_IMAGE"],                  # the image you built and pushed
-    on=["capacity.needed", "machine.idle", "volume.*"],
-    infrastructure=True,
-    env={
-        "AWS_DEFAULT_REGION": "eu-west-1",              # the region of the cluster
-        "INSTANCE_TYPES": "t3.large",
-        "LAUNCH_TEMPLATE": "nca-worker",
-        "SUBNETS": ",".join(subnets.values()),
-        "SUBNET_ZONES": json.dumps(subnets),
-        # "EFS": "fs-0123456789abcdef0",                # for shared volumes
-    },
-    reserved_cpu=0.1,
-    reserved_memory="128Mi",
-    timeout="15m",
-)
-
+from nabedra_container_apps import Cluster, MachineScale, aws
 with Cluster.from_env() as cluster:
-    cluster.deploy(MachineScale(min=2, max=20), aws)
+    cluster.deploy(MachineScale(min=1, max=20), aws.Machines("m7i.large"), aws.Volumes())
 ```
 
-The responder answers `capacity.needed`, so the cluster needs a `MachineScale`: a deploy of this job without one is refused, and so is removing the `MachineScale` while the job exists. Every subnet in `SUBNETS` needs its zone in `SUBNET_ZONES`, and each zone must match EC2.
+With NCA 1.2.6 or later, this keeps between one and twenty workers and gives apps encrypted
+Amazon EBS disks on demand. Pick the instance type you want to pay for. You can use either
+helper on its own. Each runs as a job on a controller when the cluster needs it.
 
-Until 1.2.4 the SDK built this job with `aws.infra()`. That function is gone since 1.2.5. A job already deployed with it keeps running: deploy the one above under the same ID, `aws`, to change it. Ready helpers for AWS come with 1.2.6.
+## Give the controllers permission
 
-Make sure the controllers have an instance profile with the IAM permissions below. Workers must reach the controllers on port 7400 and any EFS mount targets over NFS. Reserve 0.3 core and 384 MiB on each controller for three concurrent event families.
+An IAM role is the set of permissions AWS gives a machine. Attach [machines.json](policies/machines.json)
+to the controllers' role for workers and [volumes.json](policies/volumes.json) for disks. Every
+controller needs the same permissions. The jobs get temporary credentials and the controller's
+region and instance ID at run time. Keep credentials out of scripts, tags and job settings.
 
-## IAM policy
+* To restrict the role to one cluster, replace `"?*"` **only** on the
+  `aws:RequestTag/nca-cluster` and `aws:ResourceTag/nca-cluster` keys with the cluster ID.
+  Keep the other tag checks. Reserve the `nca-` tags for these helpers. Someone who can set
+  those tags on an unrelated resource could make it look like the cluster's.
+* For a worker role, narrow `iam:PassRole` to that role's ARN (its full AWS name).
+  The file allows `nca-*` roles. Remove that statement if workers never get a role.
+* Before the account's first Spot launch, an administrator may need to run
+  `aws iam create-service-linked-role --aws-service-name spot.amazonaws.com` once.
+  The controllers do not need permission to create roles.
+* For shared storage, give EFS a mount target in each worker zone, allow TCP port 2049
+  from the workers and enable DNS in their network. Replace the `file-system/*` ARN
+  in both `MakeFoldersWithOurTags` and `TagFoldersBeingMade` with your file system's
+  ARN. Keep the `access-point/*` entry. Without shared storage, you can drop the EFS actions.
 
-Attach this to the controllers' instance profile (replace the account, region and the
-workers' role):
+## Choose workers
 
-```json
-{
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Sid": "Describe",
-      "Effect": "Allow",
-      "Action": [
-        "ec2:DescribeInstances",
-        "ec2:DescribeInstanceTypes",
-        "ec2:DescribeSubnets",
-        "ec2:DescribeVolumes",
-        "ec2:DescribeVolumesModifications",
-        "elasticfilesystem:DescribeAccessPoints"
-      ],
-      "Resource": "*"
-    },
-    {
-      "Sid": "Launch",
-      "Effect": "Allow",
-      "Action": ["ec2:RunInstances", "ec2:CreateTags"],
-      "Resource": "*"
-    },
-    {
-      "Sid": "PassWorkerRole",
-      "Effect": "Allow",
-      "Action": "iam:PassRole",
-      "Resource": "arn:aws:iam::123456789012:role/nca-worker"
-    },
-    {
-      "Sid": "OnlyOwnInstances",
-      "Effect": "Allow",
-      "Action": "ec2:TerminateInstances",
-      "Resource": "*",
-      "Condition": {"StringLike": {"ec2:ResourceTag/nca-cluster": "*"}}
-    },
-    {
-      "Sid": "Volumes",
-      "Effect": "Allow",
-      "Action": [
-        "ec2:CreateVolume",
-        "ec2:AttachVolume",
-        "ec2:DetachVolume",
-        "ec2:ModifyVolume",
-        "ec2:DeleteVolume"
-      ],
-      "Resource": "*"
-    },
-    {
-      "Sid": "SharedVolumes",
-      "Effect": "Allow",
-      "Action": [
-        "elasticfilesystem:CreateAccessPoint",
-        "elasticfilesystem:DeleteAccessPoint",
-        "elasticfilesystem:TagResource"
-      ],
-      "Resource": "*"
-    }
-  ]
-}
-```
+The job runs `nca-aws machines`. For a job configured by hand, prefix the variable names
+below with `NCA_AWS_`. For example, `NCA_AWS_TYPES=m7i.large,m7i.2xlarge`. Lists use commas.
 
-An image declared as `PrivateImage(..., credentials=IAM())` is pulled with the instance role of
-each machine that runs it, so that role needs ECR read access (for example the managed policy
-`AmazonEC2ContainerRegistryReadOnly`). Workers use the role of the launch template's instance
-profile; responder jobs run on controllers and use theirs. The controllers need it in any case:
-the controller that takes a deploy resolves the image's tag with its own role.
+| Python setting | Variable | What it does |
+|---|---|---|
+| `types` | `TYPES` | Required. One type or a list. For waiting pods the smallest that fits is tried first, then larger types, then other subnets. |
+| `os` | `OS` | Defaults to `ubuntu:24.04`. Looks up the maker's latest matching image for the processor. |
+| `ami` | `AMI` | Your machine image ID instead of `os`. Include cloud-init and systemd. |
+| `disk` | `DISK` | Encrypted machine disk for images, logs and local data. Defaults to 50 GiB or more when needed. Example `"200Gi"`. |
+| `subnets`, `security_groups` | `SUBNETS`, `SECURITY_GROUPS` | Lists of IDs. Default to the controller's network settings. Use subnets in one network and include the zones of existing disks. |
+| `role` | `ROLE` | Optional instance profile name for workers, for example to pull private images. |
+| `spot` | `SPOT` | Set to `True` (`true` in the environment) for cheaper machines AWS can take back. Off by default. |
+| `start_script` | `START_SCRIPT` | Optional shell script run as root before Docker starts and the worker joins. Exit with zero to continue. |
+| `launch_template` | `LAUNCH_TEMPLATE` | Name or ID of a saved EC2 launch configuration. Explicit settings override its default version, which overrides helper defaults. Its user data runs before your script. |
 
-`ec2:RunInstances` with a launch template also needs `ec2:CreateTags` on the instances it
-creates (covered above) and read access to the template (`ec2:DescribeLaunchTemplateVersions`
-when the template is given by name in some setups).
+The image recognises `ubuntu:22.04`, `ubuntu:24.04`, `ubuntu:26.04`, `debian:12`, `debian:13`
+and `amazon-linux:2023`. A bare system name selects the newest listed version.
+Allow access to system packages, the NCA release and the controllers. The startup script
+installs Docker and the network tools if missing. Debian 12 also needs access to
+`download.docker.com` for Docker's signed packages because its own Engine is older than
+the required 23.0. Custom images need kernel support for WireGuard and bridge filtering.
+A failed script or an eight-minute timeout shuts down the worker
+and asks EC2 to terminate it. Keep combined user data within EC2's 16 KiB limit.
 
-## Limits
+## Choose disks
 
-- A shared volume is the EFS directory `/nca/<cluster>/<volume-id>`, which the hosts mount over plain
-  NFS. EFS creates an access point's root directory only on a mount through that access point,
-  so create the directory once (or mount the access point once with the EFS mount helper)
-  before the first pod uses the volume. `volume.delete` deletes the access point; the files
-  under the directory are kept.
-- For every `capacity.needed` event the handler subtracts its own launches that have not joined, and that the event's `joining` does not count, from `room`, and for a floor event from `needed` too.
-- A host that boots but never joins is not cleaned up by this handler; terminate instances
-  tagged `nca-cluster` that are not machines of the cluster from your own tooling.
-- The handler has been run against moto, not against live EC2, EBS and EFS. An isolated AWS
-  rehearsal is still required before publication.
+The job runs `nca-aws volumes`. Use the same `NCA_AWS_` prefix.
+
+| Python setting | Variable | What it does |
+|---|---|---|
+| `efs` | `EFS` | Existing EFS file system ID for shared volumes. Without it only persistent disks are available. |
+| `type` | `VOLUME_TYPE` | EBS disk type for new disks. Defaults to `gp3`. |
+| `iops`, `throughput` | `IOPS`, `THROUGHPUT` | Operations per second and MiB per second. Defaults come from AWS. |
+| `kms_key` | `KMS_KEY` | Encryption key for new disks. Defaults to the account's EBS key. Allow EC2 to use a custom key in its key policy. |
+
+For a persistent create that advertises `can_initialize_ebs`, the helper can authorize one
+destructive first format. The AWS client token stays stable across retries. A random
+`nca-event` tag identifies the individual create call. The helper checks the encrypted
+disk, its origin and tags, and the first attachment to the requested machine before
+returning `initialize_ebs`. A disk recovered by tag lookup never receives that permission.
+
+Deleting a persistent volume deletes its EBS disk. Deleting a shared volume removes the access
+point and leaves the files under `/nca/<cluster-id>/<volume-id>` on EFS.
+
+## Settings for both jobs
+
+* `tags={"team": "platform"}` (`NCA_AWS_TAGS`, a JSON object) adds your tags to new resources.
+* `id` names the job. The defaults are `aws-machines` and `aws-volumes`.
+* `image` selects your own copy of `ghcr.io/nabedra/nca-aws`. The built-in image updates with
+  the cluster. If you set `image`, you manage its updates. Both `id` and `image` are job settings.
+
+## When a request fails
+
+Read `cluster.machine_scale.get().problem`, the waiting pod or the `capacity.failed` event
+for worker problems. A failed disk request carries its own reason.
+
+| What the message says | What to change |
+|---|---|
+| Unknown setting or missing image | Check the named variable and the job's image version. Upgrade NCA or pass `image=` for a build without the built-in image. |
+| Missing region, credentials or permission | Check the controllers' EC2 role and the named action. For `iam:PassRole`, check the role inside the worker profile. |
+| Unknown type, image, template, profile, subnet or group | Check the spelling and region. Match the processor and network to the selected type and subnet. |
+| No matching type, zone or label | Add a larger type or a subnet in the disk's zone. Supply labelled workers separately or remove the app's label requirement. |
+| No free addresses or unavailable capacity | Add subnets or types. For a Spot shortage, try on-demand workers. |
+| vCPU, disk or access point quota reached | Free capacity or request a higher AWS service quota. For a machine's attachment limit use fewer disks or a different type. |
+| Worker never joined | Check the last step reported from its console. Correct the script, package access or route to the controllers. Unchanged settings pause launches for that need for up to 30 minutes. |
+| Missing shared file system | Set `efs=` to an existing file system in the same region. |
+
+The cluster retries temporary connection, throttling and server failures. It asks again about
+an open shortage every ten minutes. For an unfamiliar AWS refusal, use its code and message.
+
+## Replace one helper
+
+Keep the other helper in the deploy. Replace the one you want to change with an infrastructure
+`Job` and give it `aws_role=True` if it needs the controllers' credentials. Only one handler can
+own an event. The machine events are `capacity.needed`, `machine.idle` and `machine.lost`.
+The disk events are `volume.create`, `volume.attach`, `volume.detach`, `volume.resize` and
+`volume.delete`. See the [event and response contract](../docs/api/v3.md).

@@ -1,0 +1,39 @@
+11:52:46 after 0 s: the controller answers
+11:52:47 controller: nca 1.2.6 (admin API v3)
+11:52:52 after 2 s: the registry answers
+11:53:00 image nca-aws built and pushed in 8 s
+11:53:00 ---- case 5
+11:53:33 after 33 s: capacity.needed
+11:53:45 ec2: m1 appeared: m7i.large running
+12:02:05 ec2: m1 is terminated
+12:03:37 after 604 s: the reason is in all three places
+12:03:37 case 5: the message is: a machine of type m7i.large (m1, sh-1) was started and didn't join: joining the cluster did not finish; check that the security groups and the subnet let it reach the controllers. aws.Machines tries again every 30 minutes, and at once after a change of its settings
+12:03:37 CHECK ok  (5) case 5: the reason is on the pod, in the machine scale and in an event 605 s after the first capacity.needed (limit 720)
+12:03:37 CHECK ok  (5) case 5: all three hold the same text
+12:03:37 CHECK ok  (5) case 5: it names what to change: "a machine of type m7i.large (m1, sh-1) was started and didn't join: joining the cluster did not finish; check that the security groups and the subnet let it reach the controllers. aws.Machines tries again every 30 minutes, and at once after a change of its settings"
+12:18:37 CHECK ok  (5) case 5: 1 capacity.failed event(s), 1 at the webhook, over 25 min with 3 capacity.needed: ["a machine of type m7i.large (m1, sh-1) was started and didn't join: joining the cluster did not finish; check that the security groups and the subnet let it reach the controllers. aws.Machines tries again every 30 minutes, and at once after a change of its settings"]
+12:18:37 CHECK ok  (5) case 5: the machine scale and the pod said it all the time: ["a machine of type m7i.large (m1, sh-1) was started and didn't join: joining the cluster did not finish; check that the security groups and the subnet let it reach the controllers. aws.Machines tries again every 30 minutes, and at once after a change of its settings"] ["no machine has room: needs 1 CPU, 256Mi memory, 0 disk on 386 or amd64 or arm or arm64 or ppc64le or riscv64 or s390x; no machine could be added: a machine of type m7i.large (m1, sh-1) was started and didn't join: joining the cluster did not finish; check that the security groups and the subnet let it reach the controllers. aws.Machines tries again every 30 minutes, and at once after a change of its settings"]
+12:18:37 CHECK ok  (7) case 5: 1 machine(s) were started and failed to join
+12:18:37 after 0 s: m1 has ended
+12:18:38 CHECK ok  (7) case 5: m1 ended 511 s after its start (Client.InstanceInitiatedShutdown)
+12:18:38 CHECK ok  (5) case 5: m1 ended 511 s after its start (Client.InstanceInitiatedShutdown)
+12:18:38 CHECK ok  (7) case 5: none of them joined
+12:29:38 not within 660 s: the next machine of this shortage starts
+12:29:38 CHECK not observed (7) case 5: no further machine started to watch with the controller off
+12:29:38 case 5: repairing
+12:33:45 ec2: m2 appeared: m7i.large running
+12:34:18 after 280 s: the pod runs
+12:34:18 after 0 s: the reason is gone
+12:34:18 CHECK ok  (9) case 5: repaired, the pod runs=True after 280 s, problem=None
+12:34:25 ec2: m2 is shutting-down
+12:34:30 after 10 s: no worker left
+12:34:32 searched for secrets (bytes): {'console of m1': 65536, 'console of m2': 1, 'journal of the controller': 12749, 'events': 10326, 'API answers': 18808, 'run logs': 2596, 'webhook bodies': 550}; reports of 1 machines
+12:34:32 CHECK ok  (10) no join token, API key or AWS key in a console, the log, the store, events, API answers, run logs or webhooks: none
+12:34:34 cleanup: stopping nca, then ending what it made
+12:34:45 ec2: m2 is terminated
+12:35:03 cleanup: nothing of this run is left
+
+PASS VAWS-002 (5): case 5: the reason is on the pod, in the machine scale and in an event 605 s after the first capacity.needed (limit 720); case 5: all three hold the same text; case 5: it names what to change: "a machine of type m7i.large (m1, sh-1) was started and didn't join: joining the cluster did not finish; check that the security groups and the subnet let it reach the controllers. aws.Machines tries again every 30 minutes, and at once after a change of its settings"; case 5: 1 capacity.failed event(s), 1 at the webhook, over 25 min with 3 capacity.needed: ["a machine of type m7i.large (m1, sh-1) was started and didn't join: joining the cluster did not finish; check that the security groups and the subnet let it reach the controllers. aws.Machines tries again every 30 minutes, and at once after a change of its settings"]; case 5: the machine scale and the pod said it all the time: ["a machine of type m7i.large (m1, sh-1) was started and didn't join: joining the cluster did not finish; check that the security groups and the subnet let it reach the controllers. aws.Machines tries again every 30 minutes, and at once after a change of its settings"] ["no machine has room: needs 1 CPU, 256Mi memory, 0 disk on 386 or amd64 or arm or arm64 or ppc64le or riscv64 or s390x; no machine could be added: a machine of type m7i.large (m1, sh-1) was started and didn't join: joining the cluster did not finish; check that the security groups and the subnet let it reach the controllers. aws.Machines tries again every 30 minutes, and at once after a change of its settings"]; case 5: m1 ended 511 s after its start (Client.InstanceInitiatedShutdown)
+RESULT NOT OBSERVED VAWS-002 (7): case 5: no further machine started to watch with the controller off
+PASS VAWS-002 (9): case 5: repaired, the pod runs=True after 280 s, problem=None
+PASS VAWS-002 (10): no join token, API key or AWS key in a console, the log, the store, events, API answers, run logs or webhooks: none

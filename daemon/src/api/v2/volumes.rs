@@ -86,7 +86,14 @@ pub async fn answer(r: Req) -> ApiResult {
             } else {
                 r.json()?
             };
+            let initialize_ebs = fields.remove("initialize_ebs");
+            if let Some(id) = &initialize_ebs
+                && id != r.id()?
+            {
+                return Err(Error::invalid("wrong EBS create request").into());
+            }
             let reply = VolumeReply::Done {
+                initialize_ebs,
                 external_id: fields.remove("external_id"),
                 nfs: fields.remove("nfs"),
                 device: fields.remove("device"),

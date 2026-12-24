@@ -21,7 +21,7 @@ I run my own apps on Linux machines I control.
 - 🟢 I can bring my own certificate. I add it once, every matching domain uses it, and I renew it the same way. [VCERT-001], [VCERT-002], [VCERT-003]
 - 🟢 I can use private images and secrets without writing a password in my code. [VIMG-001], [COR-215]
 - 🟢 I can run a job on a schedule or by hand, and see every run. [VRUN-001], [VRUN-002]
-- 🟡 My app's files survive restarts and updates. An external disk follows the app to another machine. *Local disks are proven. External disks only partly.* [REC-020], [VVOL-001]
+- 🟡 My app keeps its files through restarts and updates, and an external disk follows it between machines, with NCA creating that disk for me on AWS. *AWS disks and shared files passed. We still need to verify that two machines cannot write to the same private disk after a network failure.* [REC-020], [VVOL-001], [VAWS-003], [VAWS-004]
 - 🟢 If I lose the cluster, a backup brings back my apps and secrets. It doesn't hold my apps' files. [REC-027], [REC-028]
 - 🟢 NCA updates itself. It checks every day, and my apps and deploys never stop. I can also start an update by hand. [VUPD-001], [VUPD-002], [VUPD-003], [VUPD-004], [VUPD-005]
 
@@ -33,7 +33,7 @@ I use NCA to host apps for many customers.
 - 🟢 I decide which apps can reach each other, even when they share a machine. [VNET-001 of 1.2.0][VNET-001]
 - 🟢 I can cap CPU, memory and pod count per customer across all their apps. [VQUO-001]
 - 🟢 I can bill each customer from signed usage reports. A report sent twice has the same ID, so I never charge twice. [VUSE-001], [VUSE-002]
-- 🟡 I set a minimum and a maximum number of machines. The cluster asks for more when apps don't fit and gives idle ones back. My own job or webhook starts and stops them. *Tried only against a simulated AWS.* [VMS-001], [VMS-002], [VRUN-004]
+- 🟢 With one line on AWS or my own job or webhook elsewhere, more machines start when my apps don't fit and idle ones stop within the minimum and maximum I set. [VMS-001], [VMS-002], [VRUN-004], [VAWS-001], [VAWS-002], [VAWS-004], [VAWS-005]
 
 [VSET-001]: ../testing/1.2.5/daemon/evidence/merged-fixes/VSET-001.md
 [COR-007]: ../testing/1.2.5/daemon/evidence/recheck/COR-007.md
@@ -73,6 +73,11 @@ I use NCA to host apps for many customers.
 [VQUO-001]: ../testing/1.2.3/daemon/evidence/quota/VQUO-001.md
 [VUSE-001]: ../testing/1.2.5/daemon/evidence/merged-fixes/VUSE-001.md
 [VUSE-002]: ../testing/1.2.5/daemon/evidence/merged-fixes/VUSE-002.md
+[VAWS-001]: ../testing/1.2.6-aws/daemon/STATUS.md
+[VAWS-002]: ../testing/1.2.6-aws/daemon/STATUS.md
+[VAWS-003]: ../testing/1.2.6-aws/daemon/STATUS.md
+[VAWS-004]: ../testing/1.2.6-aws/daemon/STATUS.md
+[VAWS-005]: ../testing/1.2.6-aws/daemon/STATUS.md
 [VMS-001]: ../testing/1.2.2/daemon/evidence/machine_scale/VMS-001.md
 [VMS-002]: ../testing/1.2.2/daemon/evidence/machine_scale/VMS-002.md
 [VRUN-004]: ../testing/1.2.0/daemon/evidence/jobs/VRUN-004.md
