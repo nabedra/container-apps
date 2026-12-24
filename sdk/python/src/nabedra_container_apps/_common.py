@@ -20,6 +20,7 @@ from typing import Any, Callable, TypeVar, cast
 
 from ._transport import Stream, Transport, retries_exhausted
 from ._units import Timeout, invalid, ms_from_datetime, parse_duration_ms, parse_timeout
+from ._version import __version__
 from .errors import ContainerAppsError, TransportError, UnknownOutcomeError, ValidationError, _malformed_answer
 from .specs import Job, _check_dns_label, _check_labels, _Spec
 from .status import Log
@@ -37,6 +38,7 @@ __all__ = [
     "label_query",
     "malformed",
     "masked",
+    "newer_than_sdk",
     "object_of",
     "pause",
     "scrubbed",
@@ -188,13 +190,23 @@ def malformed(what: str, reason: str, path: str | None = None) -> ContainerAppsE
     return _malformed_answer(f"the cluster sent a malformed {what}: {reason}", path=path)
 
 
+def newer_than_sdk(what: str, found: str) -> str:
+    """The sentence for a declaration of the cluster (``job 'nightly'``) this SDK is too old for.
+    Clusters update themselves and the package does not, so this is met in normal use."""
+    return (f"the cluster's {what} has something this version of nabedra-container-apps ({__version__}) "
+            f"doesn't know: {found}; update the package (pip install --upgrade nabedra-container-apps)")
+
+
 def spec_from_wire(transport: Transport, cls: type[_S], data: Any, what: str) -> _S:
     """A declaration the server returned, read as ``cls.from_dict`` reads one except that fields
-    this SDK does not know are ignored (``_Spec._from_answer``). A server answer that this refuses
-    is a malformed answer (``TransportError``), not a validation error of the caller; its message
-    can quote server text (a cron expression), so it is masked."""
+    this SDK does not know are left out (``_Spec._from_answer``). One that this refuses is an
+    ``invalid_response`` (``TransportError``), not a validation error of the caller: the cluster
+    accepted it once, so it holds something newer than this SDK, and the message says so. It names
+    the object, because a list with one such object fails as a whole: leaving it out would hide
+    it. The message can quote server text (a cron expression), so it is masked."""
     if not isinstance(data, dict):
         raise malformed(what, "expected a JSON object")
+    unknown: list[str] = []
     try:
         fields = dict(data)
         version = fields.pop("version", None)
@@ -209,11 +221,15 @@ def spec_from_wire(transport: Transport, cls: type[_S], data: Any, what: str) ->
             if incarnation is not None and (type(incarnation) is not int or incarnation < 0):
                 raise malformed(what, "incarnation must be a nonnegative integer", "incarnation")
             metadata.update(paused=paused, incarnation=incarnation)
-        declaration = cls._from_answer(fields)
+        declaration = cls._from_answer(fields, unknown)
         declaration._set(**metadata)
         return declaration
     except ValidationError as error:
-        raise transport.mask_error(malformed(what, error.message, error.path)) from None
+        what = f"{cls.__name__.lower()} {data['id']!r}" if isinstance(data.get("id"), str) else what
+        found = "; ".join([f"{', '.join(unknown)}: unknown field"] * bool(unknown) + [error.message])
+        raise transport.mask_error(
+            _malformed_answer(newer_than_sdk(what, found), path=unknown[0] if unknown else error.path)
+        ) from None
 
 
 def written_result(read: Callable[[], _R]) -> _R:

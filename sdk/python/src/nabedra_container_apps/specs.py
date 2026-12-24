@@ -648,23 +648,35 @@ def _ahead(item: object, names: Sequence[str]) -> Mapping[Any, Any] | None:
     return data
 
 
-# True while ``_Spec._from_answer`` reads a declaration the server returned. A ``ContextVar``:
-# each thread and each asyncio task sees only its own value.
-_ANSWER: ContextVar[bool] = ContextVar("_ANSWER", default=False)
+# While ``_Spec._from_answer`` reads a declaration the server returned: the list that takes the
+# fields this SDK doesn't know. A ``ContextVar``: each thread and each asyncio task sees only its
+# own value.
+_ANSWER: ContextVar[list[str] | None] = ContextVar("_ANSWER", default=None)
 
 
 class _Fields:
-    """One JSON object of a ``from_dict`` input: rejects unknown fields (ignores them in a server
+    """One JSON object of a ``from_dict`` input: rejects unknown fields (only notes them in a server
     answer); a missing required field is reported when the constructor reaches it."""
 
     def __init__(self, data: object, path: str, names: Sequence[str]) -> None:
         if not isinstance(data, Mapping):
             raise invalid(path, "must be a JSON object")
         self._data: Mapping[Any, Any] = data
-        self._unknown = [] if _ANSWER.get() else sorted(str(name) for name in data if name not in names)
+        self._unknown = sorted(str(name) for name in data if name not in names)
+        self._noted = _ANSWER.get()
+        if self._noted is not None:
+            # null is how the wire says that a field is not set.
+            self._noted += [_field(path, name) for name in self._unknown if data.get(name) is not None]
+            self._unknown = []
 
     def build(self, path: str, build: Callable[[], _T]) -> _T:
-        result = _within(path, build)
+        noted = self._noted if path else None
+        before = 0 if noted is None else len(noted)
+        try:
+            result = _within(path, build)
+        finally:
+            if noted is not None:  # by the objects inside this one, whose paths start here
+                noted[before:] = [path + name if name.startswith("[") else _field(path, name) for name in noted[before:]]
         if self._unknown:
             raise invalid(_field(path, self._unknown[0]), "unknown field")
         return result
@@ -746,10 +758,11 @@ class _Spec:
         return cls._read(data, "")
 
     @classmethod
-    def _from_answer(cls, data: JSON) -> Self:
+    def _from_answer(cls, data: JSON, unknown: list[str]) -> Self:
         """As :meth:`from_dict`, for a declaration the server returned: a field this SDK does not
-        know is ignored at every level, as a newer server may send one."""
-        token = _ANSWER.set(True)
+        know is left out at every level, as a newer server may send one, and its path is added to
+        ``unknown``."""
+        token = _ANSWER.set(unknown)
         try:
             return cls._read(data, "")
         finally:
