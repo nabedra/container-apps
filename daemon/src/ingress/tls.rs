@@ -60,9 +60,13 @@ pub fn challenge(
     };
     let (certificate, key) = make().map_err(|e: rcgen::Error| e.to_string())?;
     let key = PrivatePkcs8KeyDer::from(key.serialize_der());
-    CertifiedKey::from_der(vec![certificate.der().clone()], key.into(), &PROVIDER)
-        .map(Arc::new)
-        .map_err(|e| e.to_string())
+    let key = provider::sign::any_supported_type(&key.into()).map_err(|e| e.to_string())?;
+    // Not `from_der`: it reads the certificate, and refuses the extension that nobody but the
+    // authority knows.
+    Ok(Arc::new(CertifiedKey::new(
+        vec![certificate.der().clone()],
+        key,
+    )))
 }
 
 // ───────────────────────────── handshakes ─────────────────────────────
