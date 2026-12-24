@@ -8,29 +8,35 @@
 //! beside the running one: it takes over what the old one knows, serves, and then the old one is
 //! told to finish. No connection is lost, whichever of the two accepts it.
 
+mod body;
 pub mod client;
 mod clock;
+mod conn;
 mod control;
 mod disk;
 mod frame;
+mod head;
 mod path;
 mod pool;
 pub mod protocol;
+mod proxy;
+mod serve;
 mod sockets;
 mod table;
 mod tls;
 
 use crate::{Error, Result};
 use protocol::{Port, RUN_DIR};
+use serve::Door;
 use std::collections::BTreeSet;
 use std::io;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU8, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicU8, AtomicU64, Ordering};
 use std::time::Duration;
-use tokio::net::UnixListener;
+use tokio::net::{TcpListener, UnixListener};
 use tokio::signal::unix::{SignalKind, signal};
-use tokio::sync::watch;
+use tokio::sync::{Notify, watch};
 
 /// How long a process that finishes keeps open what is still in use.
 const FINISH: Duration = Duration::from_secs(24 * 3600);
@@ -40,6 +46,8 @@ const END: Duration = Duration::from_secs(5);
 /// idle app counts from now.
 const TAKE_OVER: Duration = Duration::from_secs(1);
 
+const TIDY: Duration = Duration::from_secs(10);
+
 /// What a process knows of itself.
 pub struct Ingress {
     number: u64,
@@ -48,6 +56,11 @@ pub struct Ingress {
     tables: table::Tables,
     tickets: Arc<tls::Tickets>,
     daemons: Arc<control::Daemons>,
+    conns: Arc<conn::Conns>,
+    /// When this machine last had no descriptor or port left for a pod.
+    short: AtomicU64,
+    /// Closes the idle connections to pods now.
+    tidy: Notify,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -66,9 +79,6 @@ pub struct Life {
     changed: watch::Sender<Stage>,
     /// The loops that accept connections.
     accepting: watch::Sender<usize>,
-    /// Connections, and what goes on after one was upgraded.
-    open: AtomicUsize,
-    closed: watch::Sender<()>,
 }
 
 impl Life {
@@ -77,8 +87,6 @@ impl Life {
             stage: AtomicU8::new(Stage::Serving as u8),
             changed: watch::Sender::new(Stage::Serving),
             accepting: watch::Sender::new(0),
-            open: AtomicUsize::new(0),
-            closed: watch::Sender::new(()),
         }
     }
 
@@ -119,10 +127,18 @@ impl Ingress {
         let _ = tokio::task::spawn_blocking(move || me.tables.stop_writing()).await;
     }
 
-    async fn all_closed(&self) {
-        let mut closed = self.life.closed.subscribe();
-        while self.life.open.load(Ordering::Acquire) > 0 {
-            let _ = closed.changed().await;
+    /// Closes the connections to pods that nobody has used for a while.
+    async fn care(self: Arc<Self>) {
+        loop {
+            let every = tokio::time::timeout(TIDY, self.tidy.notified());
+            let all = every.await.is_ok();
+            let me = self.clone();
+            let tidy = move || {
+                for pod in me.tables.pods() {
+                    pod.tidy(all);
+                }
+            };
+            let _ = tokio::task::spawn_blocking(tidy).await;
         }
     }
 }
@@ -130,6 +146,7 @@ impl Ingress {
 /// `nca ingress --number N`. Returns when it has finished what was open, or an error if it can't
 /// start: then the process before it was never disturbed.
 pub async fn run(number: u64) -> Result<()> {
+    let descriptors = sockets::descriptors();
     let ports = sockets::given()?;
     let mut term = signal(SignalKind::terminate())?;
     let mut int = signal(SignalKind::interrupt())?;
@@ -140,7 +157,12 @@ pub async fn run(number: u64) -> Result<()> {
         tables: table::Tables::new(disk::Disk::new(number)),
         tickets: Arc::new(tls::Tickets::new()),
         daemons: Arc::default(),
+        conns: conn::Conns::new(descriptors),
+        short: AtomicU64::new(0),
+        tidy: Notify::new(),
     });
+    let configs = tls::Configs::new(ingress.tickets.clone());
+    let configs = Arc::new(configs.map_err(|e| Error::internal(e.to_string()))?);
     take_over(&ingress).await;
     let me = ingress.clone();
     tokio::task::spawn_blocking(move || {
@@ -153,7 +175,14 @@ pub async fn run(number: u64) -> Result<()> {
     .map_err(|e| Error::internal(e.to_string()))?;
 
     let control = listen(protocol::control_socket(number))?;
+    let check = listen(protocol::https_socket(number))?;
     tokio::spawn(control::serve(ingress.clone(), control));
+    tokio::spawn(ingress.clone().care());
+    serve::open(&ingress, configs.clone(), Door::Check(check));
+    for (port, socket) in ports {
+        let door = Door::Port(port, TcpListener::from_std(socket)?);
+        serve::open(&ingress, configs.clone(), door);
+    }
     tracing::info!(number, version = crate::VERSION, ports = ?ingress.ports, "nca ingress started");
     sockets::notify("READY=1");
 
@@ -163,13 +192,14 @@ pub async fn run(number: u64) -> Result<()> {
         _ = async {
             ingress.life.reached(Stage::Finishing).await;
             tracing::info!(number, "finishing: a newer process serves");
-            let _ = tokio::time::timeout(FINISH, ingress.all_closed()).await;
+            let _ = tokio::time::timeout(FINISH, ingress.conns.all_ended()).await;
         } => {}
     }
     sockets::notify("STOPPING=1");
     ingress.finish().await;
     ingress.life.go_to(Stage::Ending);
-    let _ = tokio::time::timeout(END, ingress.all_closed()).await;
+    ingress.conns.close_all();
+    let _ = tokio::time::timeout(END, ingress.conns.all_ended()).await;
     for socket in [
         protocol::control_socket(number),
         protocol::https_socket(number),
