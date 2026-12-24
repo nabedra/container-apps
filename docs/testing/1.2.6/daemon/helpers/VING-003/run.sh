@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # VING-003, one cluster: run.sh KIND OUT. Needs the signed releases of the 1.2.4 update fixture in $UPD
-# (aws.sh makes them), $POD and $LOAD (the two Go programs), and Docker. KIND:
+# (aws.sh makes them), $POD, $LOAD and $REACH (the three Go programs), and Docker. KIND:
 #   product  the move of sentences (1) to (5), after 10 minutes of proof that the start runs clean and two
 #            self-tests of the judge (Caddy restarted, Caddy killed)
 #   second   the second cluster of sentence (6): b.nca.test points at m2 only
@@ -26,7 +26,8 @@ source "$ROOT/docs/testing/1.2.6/daemon/helpers/shared/acme/fixture.sh"
 
 fix() { case $1 in source) shift; bash "$FIXTURE/source.sh" "$@" ;; *) bash "$FIXTURE/cluster.sh" "$@" ;; esac; }
 mx() { local m=$1; shift; timeout 120 docker exec -i "$FIX_PREFIX-$m" "$@"; }
-mark() { printf '{"t": %s, "mark": "%s"}\n' "$(date +%s.%3N)" "$1" | tee -a "$OUT/marks.jsonl"; }
+# (Not date's %3N: the date of Ubuntu 26.04 drops the leading zeros of the milliseconds.)
+mark() { local LC_ALL=C; printf '{"t": %s, "mark": "%s"}\n' "$EPOCHREALTIME" "$1" | tee -a "$OUT/marks.jsonl"; }
 observe() { python3 -I "$HERE/observe.py" "$FIX_PREFIX" "$OUT/machines.tsv" "$OUT/observe-$1.json" | sed "s/^/observe $1: /"; }
 sdk() { # a container with the SDK and these scripts, on the cluster's network
     docker run --rm --user "$(id -u):$(id -g)" --network "$NET" -v "$ROOT/sdk/python:/sdk:ro" -v "$HERE:/check:ro" \
@@ -199,10 +200,10 @@ fi
 
 # Sentence (4) reads the authority's log: that says something only if each Caddy can still reach the
 # authority when the move begins. A Caddy that was restarted may not.
+# shellcheck source=/dev/null
+source "$HERE/reach.sh"
 for m in m1 m2; do
-    # (Not `wget | grep -q`: with pipefail a grep that closes the pipe early makes that a failure.)
-    directory=$(mx "$m" docker exec nca-caddy wget -qO- https://acme-v02.api.letsencrypt.org/directory 2>/dev/null) || true
-    case $directory in *newOrder*) echo "$m yes" ;; *) echo "$m no" ;; esac
+    if caddy_reaches "$m"; then echo "$m yes"; else echo "$m no"; fi
 done | tee "$OUT/caddy-reaches.txt" | sed 's/^/Caddy reaches the authority: /'
 
 # shellcheck source=/dev/null
