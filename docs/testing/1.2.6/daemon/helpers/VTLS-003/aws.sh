@@ -6,16 +6,16 @@
 # timed: yes
 # build: v125 5deee38c9d8b1dcaa351215aa1e5163ee8bb3224
 #
-# The control is release/1.2.5 at the commit that 1.2.6 was cut from. A file `smoke` beside this one makes a
-# short run that only shows that every observation finds its field; it is never there in a counted run.
+# The control is release/1.2.5 at the commit that 1.2.6 was cut from. A file `smoke` beside this one is read
+# first and makes a short run that only shows that every observation finds its field, for instance
+# `export VTLS_CAUSES=a,e,f,d VTLS_NO_RECOVER=e,f VTLS_LEDGER_MINUTES=2`. No counted run has one.
 set -euo pipefail
 here=$(dirname "$0")
-parts=${VTLS_PARTS:-control product}
 if [ -f "$here/smoke" ]; then
-    # (a) reason, event, next try and fix; (e), (f) the stand-ins; (d) the machine names the program.
-    export VTLS_CAUSES=a,e,f,d VTLS_NO_RECOVER=e,f VTLS_LEDGER_MINUTES=2
     echo "== SMOKE RUN: not the check, nothing here counts"
+    . "$here/smoke"
 fi
+parts=${VTLS_PARTS:-control product}
 
 for image in caddy:2.11.3 coredns/coredns:1.13.1 nginx:stable-alpine nginx:mainline-alpine busybox:stable \
     python:3.11-slim-bookworm registry:2.8.3; do
