@@ -20,6 +20,7 @@ use super::{StateReader, db};
 use crate::acme::handover::Issuer;
 use crate::error::{Error, Result};
 use crate::types::*;
+use crate::v2::wire::{CertificateKind, RouteCertificate};
 use rusqlite::{Connection, OptionalExtension, Row, params};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -981,7 +982,117 @@ pub fn shown(c: &Connection) -> Result<Vec<DomainRow>> {
     Ok(rows)
 }
 
+/// A domain with the HTTPS routes that its automatic certificate serves.
+pub struct Shown {
+    pub row: DomainRow,
+    /// `domain + path`, sorted.
+    pub routes: Vec<String>,
+}
+
+/// [`shown`] with the routes.
+pub fn shown_with_routes(c: &Connection) -> Result<Vec<Shown>> {
+    let uploaded = super::certificates::metas(c)?;
+    let mut routes: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    let mut st = c.prepare_cached("SELECT spec FROM resource WHERE kind = 'route'")?;
+    for spec in st.query_map([], |r| r.get::<_, String>(0))? {
+        let Ok(route) = serde_json::from_str::<Route>(&spec?) else {
+            continue;
+        };
+        if served_by(&route, &uploaded).is_some_and(|by| by.is_none()) {
+            routes
+                .entry(normal(&route.domain))
+                .or_default()
+                .push(format!("{}{}", route.domain, route.path));
+        }
+    }
+    Ok(shown(c)?
+        .into_iter()
+        .map(|row| {
+            let mut routes = routes.remove(&row.domain).unwrap_or_default();
+            routes.sort();
+            routes.dedup();
+            Shown { row, routes }
+        })
+        .collect())
+}
+
+/// The uploaded certificate that serves `route`, `Some(None)` when an automatic one does, and
+/// `None` without HTTPS.
+fn served_by<'a>(
+    route: &Route,
+    uploaded: &'a [CertificateMeta],
+) -> Option<Option<&'a CertificateMeta>> {
+    match route.https {
+        Https::Bool(false) => None,
+        Https::Bool(true) => Some(crate::certificates::select::select(&route.domain, uploaded)),
+        Https::Named(HttpsNamed::Internal) => Some(None),
+    }
+}
+
+/// The certificate of each HTTPS route of `app`, for its status.
+pub fn of_app(c: &Connection, app: &str, now: Millis) -> Result<Vec<RouteCertificate>> {
+    let mut st =
+        c.prepare_cached("SELECT spec FROM resource WHERE kind = 'route' AND app = ?1")?;
+    let specs: Vec<String> = st
+        .query_map([app], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    if specs.is_empty() {
+        return Ok(Vec::new());
+    }
+    let uploaded = super::certificates::metas(c)?;
+    let mut out = BTreeMap::new();
+    for spec in specs {
+        let Ok(route) = serde_json::from_str::<Route>(&spec) else {
+            continue;
+        };
+        let Some(by) = served_by(&route, &uploaded) else {
+            continue;
+        };
+        let id = format!("{}{}", route.domain, route.path);
+        let shown = match by {
+            Some(meta) => RouteCertificate {
+                route: id.clone(),
+                kind: CertificateKind::Uploaded,
+                state: if meta.not_after > now { "ready" } else { "expired" }.into(),
+                reason: None,
+                expires_at: Some(meta.not_after),
+                next_try: None,
+            },
+            None => {
+                let row = row(c, &normal(&route.domain))?;
+                // The certificate of the authority serves an internal route of the same domain too.
+                let kind = match row.as_ref().map(|row| row.issuer) {
+                    Some(issuer) => issuer.kind(),
+                    None if route.https == Https::Bool(true) => CertificateKind::Automatic,
+                    None => CertificateKind::Internal,
+                };
+                RouteCertificate {
+                    route: id.clone(),
+                    kind,
+                    state: row
+                        .as_ref()
+                        .map_or(CertificateState::Waiting, |row| row.state)
+                        .as_str()
+                        .into(),
+                    reason: row.as_ref().and_then(|row| row.reason.clone()),
+                    expires_at: row.as_ref().and_then(|row| row.not_after),
+                    next_try: row.as_ref().and_then(|row| row.next_try),
+                }
+            }
+        };
+        out.insert(id, shown);
+    }
+    Ok(out.into_values().collect())
+}
+
 impl StateReader {
+    /// [`of_app`]; nothing while an older daemon may be in the cluster: Caddy has them then.
+    pub fn app_certificates(&self, app: &str) -> Result<Vec<RouteCertificate>> {
+        if !self.knows_126() {
+            return Ok(Vec::new());
+        }
+        self.read(|c| of_app(c, app, now_ms()))
+    }
     pub fn acme_account(&self, directory: &str) -> Result<Option<AccountRow>> {
         self.read(|c| account(c, directory))
     }

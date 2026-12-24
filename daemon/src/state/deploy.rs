@@ -493,6 +493,7 @@ pub(crate) fn target_status(
         stopped,
         state: S::Pending,
         message: None,
+        certificates: Vec::new(),
     };
     let failed: Option<(String, Option<String>)> = c
         .query_row(

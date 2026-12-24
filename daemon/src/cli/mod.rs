@@ -403,6 +403,33 @@ fn cluster_kv(v: &Value) {
     kv(&v);
 }
 
+/// [`kv`] of an app's status, each certificate on a line of its own with what to do about it.
+fn app_status_kv(v: &Value) {
+    let mut v = v.clone();
+    let certificates = v
+        .as_object_mut()
+        .and_then(|m| m.remove("certificates"))
+        .and_then(|c| c.as_array().cloned())
+        .unwrap_or_default();
+    kv(&v);
+    for certificate in &certificates {
+        let text = |key: &str| certificate.get(key).and_then(Value::as_str).unwrap_or("-");
+        print!(
+            "certificate of {}  {}, {}",
+            text("route"),
+            text("kind"),
+            text("state")
+        );
+        if let Some(end) = certificate.get("expires_at").and_then(Value::as_i64) {
+            print!(", expires {}", fmt_time(end));
+        }
+        match certificate.get("reason").and_then(Value::as_str) {
+            Some(reason) => println!(": {reason}"),
+            None => println!(),
+        }
+    }
+}
+
 /// `--json`: the value; otherwise `human`.
 fn show(g: &Global, v: &Value, human: impl FnOnce(&Value)) {
     if g.json {
@@ -2219,7 +2246,7 @@ pub async fn app(g: &Global, c: AppCmd) -> Result<()> {
         }
         AppCmd::Status { id } => {
             let v = get(&cl, &format!("{}/status", app_path(&id)?)).await?;
-            show(g, &v, kv);
+            show(g, &v, app_status_kv);
         }
         AppCmd::Pods { id } => {
             let rows = list(&cl, &format!("{}/pods", app_path(&id)?)).await?;

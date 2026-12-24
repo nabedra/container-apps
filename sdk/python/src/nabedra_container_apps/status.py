@@ -446,6 +446,31 @@ class CheckResult:
 
 
 @dataclass(frozen=True)
+class RouteCertificate:
+    """The certificate of one HTTPS route: ``route`` is its ID (``"example.com/"``); the others are
+    as in ``Certificate``. ``expires_at`` is of the certificate served now, if there is one."""
+
+    route: str
+    kind: str
+    state: str
+    reason: str | None
+    expires_at: datetime | None
+    next_try: datetime | None
+
+    @classmethod
+    def _from_wire(cls, data: Any, *, path: str = "") -> Self:
+        wire = _Wire(data, path, "RouteCertificate")
+        return cls(
+            route=wire.text("route"),
+            kind=wire.text("kind"),
+            state=wire.text("state"),
+            reason=wire.opt_text("reason"),
+            expires_at=wire.opt_time("expires_at"),
+            next_try=wire.opt_time("next_try"),
+        )
+
+
+@dataclass(frozen=True)
 class AppStatus:
     """An app's reconciliation state for its current generation.
 
@@ -458,6 +483,9 @@ class AppStatus:
     ``state`` is this app state, while the deployment's own ``state`` follows the committed
     readiness of its generation: a deployment that reached ``"ready"`` stays ``"ready"`` when one
     of its apps later turns ``"degraded"``, and ``Deployment.wait_ready`` returns it.
+
+    ``certificates`` has the certificate of each HTTPS route (only in ``cluster.apps.status``);
+    no ``state`` and no ``wait_ready`` waits for one.
     """
 
     id: str
@@ -474,6 +502,7 @@ class AppStatus:
     stopped: bool
     state: _AppState
     message: str | None
+    certificates: tuple[RouteCertificate, ...] = ()
 
     @classmethod
     def _from_wire(cls, data: Any, *, path: str = "") -> Self:
@@ -496,6 +525,10 @@ class AppStatus:
             stopped=wire.flag("stopped"),
             state=cast(_AppState, wire.text("state")),
             message=wire.opt_text("message"),
+            certificates=tuple(
+                RouteCertificate._from_wire(item, path=f"certificates[{index}]")
+                for index, item in enumerate(wire.raw("certificates") or ())
+            ),
         )
 
 
@@ -1110,18 +1143,32 @@ class Link:
 
 @dataclass(frozen=True)
 class Certificate:
-    """A stored certificate's metadata; never the private key. ``id`` is the first 12 hex
+    """A certificate's metadata; never the private key. ``id`` is the first 12 hex
     characters of the SHA-256 of the leaf certificate. ``domains`` are the DNS names it covers,
-    sorted (``"*.example.com"`` for a wildcard). ``routes`` are the route IDs served with it now."""
+    sorted (``"*.example.com"`` for a wildcard). ``routes`` are the route IDs served with it now.
 
-    id: str
+    ``kind`` is ``"uploaded"`` (added with ``add``), ``"automatic"`` (the cluster gets and renews
+    it) or ``"internal"`` (the cluster signs it itself). ``state`` is ``"ready"``, ``"expired"``,
+    or for one that is not uploaded also ``"waiting"``, ``"issuing"`` or ``"failing"``; then
+    ``reason`` says what is wrong and what to do, and ``next_try`` when it is tried again. A
+    domain that has no certificate yet has no ``id``, issuer, key type or dates.
+
+    ``root`` is set only by ``get`` of an internal certificate: what clients have to trust (PEM)."""
+
+    id: str | None
     domains: tuple[str, ...]
-    issuer: str
-    key_type: str
-    not_before: datetime
-    expires_at: datetime
-    created_at: datetime
+    issuer: str | None
+    key_type: str | None
+    not_before: datetime | None
+    expires_at: datetime | None
+    created_at: datetime | None
     routes: tuple[str, ...]
+    kind: str = "uploaded"
+    state: str = "ready"
+    reason: str | None = None
+    renews_at: datetime | None = None
+    next_try: datetime | None = None
+    root: str | None = None
 
     @classmethod
     def _from_wire(cls, data: Any, *, path: str = "") -> Self:
@@ -1135,6 +1182,31 @@ class Certificate:
             expires_at=wire.time("expires_at"),
             created_at=wire.time("created_at"),
             routes=tuple(wire.texts("routes")) if wire.raw("routes") is not None else (),
+            kind=wire.opt_text("kind") or "uploaded",
+            state=wire.opt_text("state") or "ready",
+            reason=wire.opt_text("reason"),
+            renews_at=wire.opt_time("renews_at"),
+            next_try=wire.opt_time("next_try"),
+            root=wire.opt_text("root"),
+        )
+
+    @classmethod
+    def _pending_from_wire(cls, data: Any, *, path: str = "") -> Self:
+        """A domain without a certificate (``pending`` of the list)."""
+        wire = _Wire(data, path, "Certificate")
+        return cls(
+            id=None,
+            domains=tuple(wire.texts("domains")),
+            issuer=None,
+            key_type=None,
+            not_before=None,
+            expires_at=None,
+            created_at=None,
+            routes=tuple(wire.texts("routes")) if wire.raw("routes") is not None else (),
+            kind=wire.text("kind"),
+            state=wire.text("state"),
+            reason=wire.opt_text("reason"),
+            next_try=wire.opt_time("next_try"),
         )
 
 
