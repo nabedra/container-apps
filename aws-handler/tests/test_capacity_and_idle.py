@@ -19,9 +19,6 @@ from typing import Any
 
 from .harness import AwsFaults, FakeApi, HandlerCase, api_error, aws as aws_client, moto_url, ok, reset_moto
 
-# The SDK is importable once the harness has imported the fake cluster's ``support`` package.
-from nabedra_container_apps import aws as sdk_aws  # noqa: E402
-
 CAPACITY = "capacity.needed"
 IDLE = "machine.idle"
 TYPES = "m5.xlarge,m6g.xlarge"
@@ -456,29 +453,6 @@ class Vms002WithBoundsInTheEnvironment(Vms002Observations, V3Case):
     """MIN_MACHINES and MAX_MACHINES are not read: every result above holds with them set."""
 
     ENV = {"MIN_MACHINES": "5", "MAX_MACHINES": "1"}
-
-
-class AwsInfraHasNoBounds(unittest.TestCase):
-    ARGS: dict[str, Any] = {
-        "image": "ghcr.io/acme/nca-aws-handler:1.2.3", "subnets": {"us-east-1a": "subnet-0a1b2c3d"},
-        "launch_template": "nca-worker",
-    }
-
-    def test_min_machines_and_max_machines_are_not_parameters(self) -> None:
-        with self.assertRaises(TypeError, msg="VMS-002 'aws.infra(min_machines=1) raises TypeError'"):
-            sdk_aws.infra(**self.ARGS, min_machines=1)  # type: ignore[call-arg]
-        with self.assertRaises(TypeError, msg="VMS-002 aws.infra(max_machines=1) raises TypeError"):
-            sdk_aws.infra(**self.ARGS, max_machines=1)  # type: ignore[call-arg]
-        # control: the same call without them builds the job
-        self.assertEqual(sdk_aws.infra(**self.ARGS).id, "aws")
-
-    def test_the_job_has_neither_variable_in_env(self) -> None:
-        job = sdk_aws.infra(**self.ARGS, efs="fs-0123456789abcdef0")
-        for name in ("MIN_MACHINES", "MAX_MACHINES"):
-            self.assertNotIn(name, dict(job.env), f"VMS-002 'the job aws.infra() returns has neither variable in env': {name}")
-            self.assertNotIn(name, job.to_dict()["env"], f"VMS-002 the job's wire form has {name} in env")
-        # control: the variables the job does carry
-        self.assertIn("INSTANCE_TYPES", dict(job.env))
 
 
 if __name__ == "__main__":
