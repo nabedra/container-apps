@@ -226,16 +226,15 @@ async fn send(ctx: &MachineContext, activity: Vec<(String, Millis)>) {
         return;
     }
     let report = StatusReport {
-        machine: ctx.me,
-        resync: false,
-        instances: Vec::new(),
-        machine_usage: None,
-        usage: Vec::new(),
-        facts: None,
-        scraped: Vec::new(),
         route_activity: activity,
+        ..StatusReport::of(ctx.me)
     };
-    let Ok(body) = serde_json::to_value(&report) else {
+    tell_voters(ctx, &report).await;
+}
+
+/// Sends what needs no answer to every voter.
+pub(super) async fn tell_voters(ctx: &MachineContext, report: &StatusReport) {
+    let Ok(body) = serde_json::to_value(report) else {
         return;
     };
     let voters = super::voters(ctx);
@@ -246,8 +245,8 @@ async fn send(ctx: &MachineContext, activity: Vec<(String, Millis)>) {
             let call = client.request::<StatusAck>("POST", "/peer/v1/status", Some(body), &[]);
             match tokio::time::timeout(ctx.cfg.propose_timeout, call).await {
                 Ok(Ok(_)) => {}
-                Ok(Err(e)) => tracing::debug!(voter = %addr, "route activity not delivered: {e}"),
-                Err(_) => tracing::debug!(voter = %addr, "route activity not delivered in time"),
+                Ok(Err(e)) => tracing::debug!(voter = %addr, "report not delivered: {e}"),
+                Err(_) => tracing::debug!(voter = %addr, "report not delivered in time"),
             }
         }
     });

@@ -25,6 +25,7 @@
 //! its own result and asks for a full view: a released address is always an explicit removal
 //! or absent from a full view, never left behind.
 
+use crate::state::trial::Part;
 use crate::types::*;
 use crate::{Error, ErrorCode, Result};
 use std::cmp::Ordering as Cmp;
@@ -90,6 +91,7 @@ pub(super) fn service_view(mut view: Arc<View>, now: Millis) -> (Arc<View>, usiz
         for endpoint in &mut Arc::make_mut(&mut view).endpoints {
             if elapsed.contains(&endpoint.instance.app) {
                 endpoint.ready = false;
+                endpoint.trial = None;
             }
         }
     }
@@ -305,6 +307,105 @@ fn voter_of(state: &crate::state::StateReader) -> Arc<Voter> {
     v
 }
 
+/// (1.2.6) The pods that have a new version on trial, by (app, pod).
+struct Trials(HashMap<(String, String), OneTrial>);
+
+struct OneTrial {
+    of: crate::state::read::PodTrial,
+    id: String,
+    wave: TrialWave,
+    /// Slots whose pod of the version before serves.
+    kept: BTreeSet<u32>,
+    /// Some copy serves that is not of a version that failed.
+    sound: bool,
+}
+
+impl Trials {
+    fn of(
+        trials: Vec<crate::state::read::PodTrial>,
+        allocs: &[AllocationRecord],
+        ready: &dyn Fn(&AllocationRecord) -> bool,
+    ) -> Trials {
+        let mut all: HashMap<(String, String), OneTrial> = trials
+            .into_iter()
+            .map(|of| {
+                let one = OneTrial {
+                    id: of.trial.id(&of.app, &of.pod),
+                    wave: TrialWave::default(),
+                    kept: BTreeSet::new(),
+                    sound: false,
+                    of,
+                };
+                ((one.of.app.clone(), one.of.pod.clone()), one)
+            })
+            .collect();
+        if all.is_empty() {
+            return Trials(all);
+        }
+        for rec in allocs {
+            if rec.state != AllocationState::Active || !ready(rec) {
+                continue;
+            }
+            let key = (rec.instance.app.clone(), rec.instance.pod.clone());
+            let Some(one) = all.get_mut(&key) else {
+                continue;
+            };
+            let part = one.part(rec);
+            one.sound |= matches!(part, Part::New | Part::Reserve);
+            if part == Part::New && rec.generation == one.of.trial.generation {
+                one.wave.include(rec);
+            }
+            if part == Part::Reserve {
+                one.kept.insert(rec.instance.ordinal);
+            }
+        }
+        Trials(all)
+    }
+
+    fn get(&self, rec: &AllocationRecord) -> Option<&OneTrial> {
+        if self.0.is_empty() {
+            return None;
+        }
+        self.0
+            .get(&(rec.instance.app.clone(), rec.instance.pod.clone()))
+    }
+
+    /// Whether `rec` gets nothing: its version failed, or the slot still has the pod of the
+    /// version before and another deploy cut the trial of its version short.
+    fn is_out(&self, rec: &AllocationRecord) -> bool {
+        self.get(rec).is_some_and(|one| match one.part(rec) {
+            Part::Failed => one.sound,
+            Part::CutShort => one.sound,
+            Part::Reserve | Part::New => false,
+        })
+    }
+
+    /// What the ingress machines have to know of `rec`, a ready copy of a version on trial.
+    /// Without a pod of the version before that serves there is nothing to judge it by.
+    fn on_trial(&self, rec: &AllocationRecord) -> Option<OnTrial> {
+        let one = self.get(rec).filter(|one| !one.kept.is_empty())?;
+        let trial = &one.of.trial;
+        let failed = trial.exited.is_some();
+        let part = one.part(rec);
+        let shown =
+            part == Part::New || (part == Part::Failed && failed && trial.failed < rec.generation);
+        (shown && rec.generation == trial.generation && rec.generation == one.of.current).then(
+            || OnTrial {
+                id: one.id.clone(),
+                of: one.of.replicas,
+                wave: one.wave,
+                failed,
+            },
+        )
+    }
+}
+
+impl OneTrial {
+    fn part(&self, rec: &AllocationRecord) -> Part {
+        self.of.trial.part(rec.generation, self.of.current)
+    }
+}
+
 impl Voter {
     /// Brings the book up to the voter's applied state: at most once per [`BOOK_REFRESH`],
     /// or now when the book is older than `need` (a machine holds a newer base than the book,
@@ -342,8 +443,8 @@ impl Voter {
                 })
                 .collect()
         };
-        let (at, allocs, unreachable, pending, mut published, pods) =
-            state.endpoint_source(&|a: &str, p: &str| {
+        let (at, allocs, unreachable, pending, mut published, pods, trials) = state
+            .endpoint_source(&|a: &str, p: &str| {
                 known.get(&(a.to_string(), p.to_string())).copied()
             })?;
         let routes = state.overlay_routes()?;
@@ -394,14 +495,16 @@ impl Voter {
                 && !unreachable.contains(&rec.machine)
                 && !holds.contains(&(&rec.instance, rec.generation, rec.allocated_at))
         };
+        let trials = Trials::of(trials, &allocs, &ready);
         // A healthy old copy serves its slot until the roll-out commits its retirement.
         // That commit (after the continuous readiness hold) withdraws the old endpoint
         // and admits the new one in the same view. If the old copy is unavailable, only
-        // an eligible ready generation can serve this slot.
+        // an eligible ready generation can serve this slot. Of a pod on trial (1.2.6) the
+        // copies of a version that is out serve only when no other does.
         let mut serving_generation: HashMap<&InstanceId, (u64, u64)> = HashMap::new();
         for rec in allocs
             .iter()
-            .filter(|rec| rec.state == AllocationState::Active && ready(rec))
+            .filter(|rec| rec.state == AllocationState::Active && ready(rec) && !trials.is_out(rec))
         {
             serving_generation
                 .entry(&rec.instance)
@@ -424,6 +527,12 @@ impl Voter {
             let p = published
                 .remove(&crate::state::rollout::detail_key(rec))
                 .unwrap_or_else(|| {
+                    if trials
+                        .get(rec)
+                        .is_some_and(|t| t.part(rec) == Part::Reserve)
+                    {
+                        return Vec::new();
+                    }
                     b.ports
                         .get(&rec.instance.app)
                         .and_then(|m| m.get(&rec.instance.pod))
@@ -432,6 +541,7 @@ impl Voter {
                 });
             // Only eligible ready pods on reachable machines get traffic and DNS.
             let e = Endpoint {
+                trial: ready(rec).then(|| trials.on_trial(rec)).flatten(),
                 ready: ready(rec)
                     && serving_generation.get(&rec.instance)
                         == Some(&(rec.generation, rec.allocated_at)),
@@ -2131,6 +2241,7 @@ mod tests {
             machine: MachineId(1),
             ip: std::net::Ipv4Addr::new(10, 44, 1, 10 + ordinal as u8),
             ready: true,
+            trial: None,
             ports: vec![80],
         }
     }

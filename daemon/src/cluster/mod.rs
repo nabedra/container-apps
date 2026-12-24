@@ -1757,7 +1757,9 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
         .map(|i| i.parse::<InstanceId>().map(|i| (i.app, i.pod)))
         .collect::<Result<_>>()?;
     // Child rows (secret pins, receipts) cascade.
-    tx.execute_batch("DELETE FROM allocation_extra; DELETE FROM allocation;")?;
+    tx.execute_batch(
+        "DELETE FROM allocation_extra; DELETE FROM allocation; DELETE FROM rollout_trial;",
+    )?;
     // The rows of a generation that is no longer held nor current go with its last
     // allocation (`state::db::delete_alloc`); a job attempt's pod name holds a `.`.
     for (app, pod) in pods.iter().filter(|(_, pod)| !pod.contains('.')) {

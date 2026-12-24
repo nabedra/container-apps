@@ -675,6 +675,10 @@ impl Proxy for Edge {
         }
     }
 
+    fn trials(&self) -> Option<tokio::sync::watch::Receiver<Vec<TrialCount>>> {
+        Some(self.ours.trials())
+    }
+
     async fn run(&self, ctx: &MachineContext) {
         self.ours.answer_wakes(Some(Arc::new(Answers(ctx.clone()))));
         let _answering = Answering(&self.ours);

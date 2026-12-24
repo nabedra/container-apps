@@ -840,6 +840,7 @@ fn upstream_pods(routes: &[ResolvedRoute]) -> UpstreamPods {
         ips.extend(
             r.upstreams
                 .iter()
+                .filter(|address| address.port() == r.port)
                 .map(SocketAddr::ip)
                 .filter(IpAddr::is_ipv4),
         );
