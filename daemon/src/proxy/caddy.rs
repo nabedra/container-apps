@@ -265,6 +265,63 @@ impl Caddy {
         }
     }
 
+    /// (1.2.6) Changes the pods of the routes Caddy has, and nothing else: its config stays, and
+    /// with it every connection.
+    pub(super) async fn pods_only(&self, routes: &[ResolvedRoute]) -> Result<()> {
+        let dir = self.prepare_resolver_dir().await?;
+        let mut inputs = self.hosts.lock().await;
+        inputs.pods = Some(upstream_pods(routes));
+        self.write_hosts(&dir, &inputs).await
+    }
+
+    /// Both containers, whatever they were made from.
+    async fn containers(&self) -> Result<Vec<ContainerStatus>> {
+        let ops = [OP_PROXY, OP_PROXY_RESOLVER];
+        Ok(self
+            .runtime
+            .list()
+            .await?
+            .into_iter()
+            .filter(|c| {
+                c.labels
+                    .get(labels::OP)
+                    .is_some_and(|op| ops.contains(&op.as_str()))
+            })
+            .collect())
+    }
+
+    /// (1.2.6) Stops Caddy, then its resolver. Docker doesn't start them again.
+    pub(super) async fn stop(&self) {
+        let mut containers = match self.containers().await {
+            Ok(containers) => containers,
+            Err(e) => return tracing::warn!(error = %e, "cannot stop Caddy"),
+        };
+        containers.sort_by_key(|c| c.labels.get(labels::OP).map(String::as_str) != Some(OP_PROXY));
+        for c in containers {
+            if let Err(e) = self.runtime.stop(&c.id, Duration::from_secs(10)).await {
+                tracing::warn!(container = %c.name, error = %e, "cannot stop a container of Caddy");
+            }
+        }
+    }
+
+    /// (1.2.6) Removes the containers, their images and everything Caddy kept.
+    pub(super) async fn remove(&self) -> Result<()> {
+        self.stop().await;
+        for c in self.containers().await? {
+            self.runtime.remove(&c.id).await?;
+        }
+        for image in [CADDY_IMAGE, RESOLVER_IMAGE] {
+            // Someone else may use it: then Docker keeps it.
+            if let Err(e) = self.runtime.remove_image(image).await {
+                tracing::info!(image, error = %e, "the image stays");
+            }
+        }
+        match tokio::fs::remove_dir_all(self.cfg.caddy_dir()).await {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.into()),
+            _ => Ok(()),
+        }
+    }
+
     fn lookups(&self) -> std::sync::MutexGuard<'_, Lookups> {
         self.lookups.lock().unwrap_or_else(|e| e.into_inner())
     }

@@ -340,6 +340,10 @@ impl DispatchChanges {
             } => {
                 self.wake_machine(*machine, index, 1);
             }
+            // Its own view says that it may switch, or that its report arrived.
+            Command::IngressHandedOver { machine, .. } | Command::IngressMove { machine, .. } => {
+                self.wake_machine(*machine, index, 1);
+            }
             Command::RemoveMachine { id, .. } => {
                 self.removed.insert(*id);
             }

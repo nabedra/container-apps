@@ -26,7 +26,7 @@ pub struct IngressMachine {
     pub attempt: u64,
     /// When `state` or `attempt` last changed.
     pub since: Millis,
-    /// Why it stays with Caddy.
+    /// Why it stays with Caddy, or what is wrong with ours.
     pub reason: Option<String>,
 }
 
@@ -123,10 +123,11 @@ pub(crate) fn moved(
                     .iter()
                     .any(|row| row.state == IngressState::Switching)
         }
-        // How an attempt went. It may be corrected later: a machine that took too long and then
-        // finished, or one that went back to Caddy.
+        // How an attempt went, and what is wrong since. It may be corrected later: a machine that
+        // took too long and then finished, one that went back to Caddy, a port that another
+        // program took.
         (Some(now), IngressState::Ours | IngressState::Failed) => {
-            attempt == now.attempt && now.state != state
+            attempt == now.attempt && (now.state != state || now.reason.as_deref() != reason)
         }
         // A machine that cannot hand over must not hold up the others.
         (None, IngressState::Failed) => attempt == 0 && is_member(ctx.c, machine)?,
@@ -162,6 +163,31 @@ pub(super) fn remove_machine(c: &Connection, machine: MachineId) -> Result<()> {
 /// A restored cluster has none of the machines of the old one.
 pub(crate) fn reset_for_restore(c: &Connection) -> Result<()> {
     c.execute_batch("DELETE FROM ingress_machine;")?;
+    Ok(())
+}
+
+/// What an ingress machine's view says about its own move, once every daemon has 1.2.6.
+pub(crate) fn view_section(
+    state: &StateReader,
+    machine: MachineId,
+    extra: &mut std::collections::BTreeMap<String, serde_json::Value>,
+) -> Result<()> {
+    if !state.knows_126() {
+        return Ok(());
+    }
+    let section = match state.ingress_machine(machine)? {
+        Some(row) => crate::proxy::Section {
+            handed_over: row.handed_over.is_some(),
+            state: Some(row.state),
+            attempt: row.attempt,
+            reason: row.reason,
+        },
+        None => crate::proxy::Section::default(),
+    };
+    extra.insert(
+        crate::proxy::VIEW_KEY.into(),
+        serde_json::to_value(section)?,
+    );
     Ok(())
 }
 

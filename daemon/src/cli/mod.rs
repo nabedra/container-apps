@@ -843,7 +843,7 @@ pub async fn version(g: &Global) -> Result<()> {
     Ok(())
 }
 
-/// The daemon itself: loads the config, builds `Docker`, `LinuxNet`, `Caddy`, runs
+/// The daemon itself: loads the config, builds `Docker`, `LinuxNet`, `Edge`, runs
 /// `Node::start` until SIGTERM, then `Node::shutdown`.
 pub async fn daemon(_g: &Global, config: Option<std::path::PathBuf>) -> Result<()> {
     use std::sync::Arc;
@@ -868,7 +868,7 @@ pub async fn daemon(_g: &Global, config: Option<std::path::PathBuf>) -> Result<(
         tokio::spawn(async move { docker.provide_pod_runtime(&cfg).await });
     }
     let net: Arc<dyn crate::HostNet> = Arc::new(crate::net::LinuxNet::new(shared.clone()));
-    let proxy: Arc<dyn crate::Proxy> = Arc::new(crate::proxy::Caddy::new(shared, rt.clone()));
+    let proxy: Arc<dyn crate::Proxy> = Arc::new(crate::proxy::Edge::new(shared, rt.clone()));
     use tokio::signal::unix::{SignalKind, signal};
     let mut term = signal(SignalKind::terminate())?;
     let mut int = signal(SignalKind::interrupt())?;
@@ -928,9 +928,18 @@ pub async fn daemon(_g: &Global, config: Option<std::path::PathBuf>) -> Result<(
     Ok(())
 }
 
-/// (1.2.6) One ingress process, until it has finished.
-pub async fn ingress(number: u64) -> Result<()> {
+/// (1.2.6) One ingress process, until it has finished; without a number the switch to the next
+/// one (`proxy::units`).
+pub async fn ingress(number: Option<u64>) -> Result<()> {
     init_tracing();
+    let Some(number) = number else {
+        return crate::proxy::units::switch().await;
+    };
+    if crate::proxy::units::is_over(number) {
+        tracing::info!(number, "a newer ingress process serves; nothing to do");
+        crate::ingress::ready();
+        return Ok(());
+    }
     crate::ingress::run(number).await
 }
 

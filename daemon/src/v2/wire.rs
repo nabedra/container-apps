@@ -997,6 +997,10 @@ pub struct Machine {
     pub role: MachineRole,
     pub raft_role: Option<RaftRole>,
     pub ingress: bool,
+    /// (1.2.6) What is wrong with its ingress: a port that another program has, or why it still
+    /// has Caddy.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ingress_note: Option<String>,
     pub zone: Option<String>,
     pub cloud: Option<String>,
     pub instance_id: Option<String>,

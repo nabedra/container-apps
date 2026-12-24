@@ -293,7 +293,7 @@ pub async fn check_host(
     Ok(missing)
 }
 
-/// Caddy in the product (`proxy/`). Loads the full route set each time, with the stored
+/// The ingress of this machine (`proxy/`). Loads the full route set each time, with the stored
 /// certificates its routes select (1.2.1).
 #[async_trait]
 pub trait Proxy: Send + Sync + 'static {
@@ -311,6 +311,27 @@ pub trait Proxy: Send + Sync + 'static {
     /// blocks of machines this machine cannot reach), or all of them when none would be left.
     /// Changes neither the routes `load` was given nor the proxy's config.
     async fn leave_out(&self, _unreachable: &std::collections::BTreeSet<Ipv4Net>) -> Result<()> {
+        Ok(())
+    }
+    /// (1.2.6) Called before each `load` with the view its routes come from.
+    fn see(&self, _view: &View) {}
+    /// (1.2.6) Whether Caddy serves here: its wake calls are answered then and its metrics read.
+    fn caddy(&self) -> bool {
+        true
+    }
+    /// (1.2.6) The requests of each domain that something else than Caddy counted.
+    async fn activity(
+        &self,
+    ) -> Result<std::collections::BTreeMap<String, ingress::protocol::Activity>> {
+        Ok(Default::default())
+    }
+    /// (1.2.6) Looks after the ingress, and moves it from Caddy to ours, for as long as this
+    /// machine's part of the daemon runs.
+    async fn run(&self, _ctx: &machine::MachineContext) {
+        std::future::pending().await
+    }
+    /// (1.2.6) Makes the ingress run this daemon's version. An error leaves the one that served.
+    async fn become_current(&self) -> Result<()> {
         Ok(())
     }
 }
@@ -466,6 +487,9 @@ pub struct NodeConfig {
     /// for this long is removed (1 hour; `machine::images`). Zero turns the removal off: pulls
     /// are still recorded, and no image is removed. Absent: 1 hour.
     pub image_retention: Duration,
+    /// (1.2.6) After the move to the ingress of nca: how long Caddy may keep the connections it
+    /// has, and how long it stays to go back to (24 hours). Then it is removed.
+    pub ingress_caddy_stay: Duration,
     /// (tests) A directory standing in for this host's block devices and NFS exports:
     /// `<dir>/<external_id>/` is an attached disk, a `.nca-filesystem` file in it a
     /// filesystem, and `<dir>/journal` records every format, mount, unmount and grow.
@@ -543,6 +567,7 @@ impl Default for NodeConfig {
             volume_idle_detach: Duration::from_secs(5 * 60),
             volume_force_detach: Duration::from_secs(5 * 60),
             image_retention: Duration::from_secs(60 * 60),
+            ingress_caddy_stay: Duration::from_secs(24 * 3600),
             #[cfg(feature = "integration-faults")]
             fake_block_devices: None,
         }

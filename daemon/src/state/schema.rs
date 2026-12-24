@@ -462,7 +462,7 @@ CREATE TABLE IF NOT EXISTS ingress_machine (
     state TEXT NOT NULL,                                     -- caddy | switching | ours | failed
     attempt INTEGER NOT NULL,                                -- the last leave to switch; 0 before
     since INTEGER NOT NULL,                                  -- of the state and the attempt
-    reason TEXT                                              -- why it stays with Caddy
+    reason TEXT                                              -- why it stays with Caddy, or what is wrong
 );
 ";
 

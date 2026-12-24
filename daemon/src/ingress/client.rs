@@ -63,6 +63,16 @@ pub fn processes() -> io::Result<BTreeSet<u64>> {
     Ok(numbers)
 }
 
+/// Tells a process to finish, without becoming the daemon it calls. Returns when it accepts
+/// nothing more.
+pub async fn finish(number: u64) -> Result<()> {
+    let client = Client::open(number, None).await?;
+    if client.hello().state == State::Finishing {
+        return Ok(());
+    }
+    client.finish().await
+}
+
 impl Client {
     /// Connects as the daemon. Send the table after this, whatever [`Hello::table`] says: the
     /// process may have it from disk, and there it may name an older certificate.
@@ -209,6 +219,10 @@ impl Client {
     pub async fn closed(&self) {
         let mut closed = self.closed.clone();
         let _ = closed.wait_for(|closed| *closed).await;
+    }
+
+    pub fn has_closed(&self) -> bool {
+        *self.closed.borrow()
     }
 
     async fn ask(&self, request: Request) -> Result<Answer> {

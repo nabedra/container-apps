@@ -55,6 +55,7 @@ pub struct HandedOver {
 /// Only once every daemon knows it (`state::SINCE_126`); before that it is `unavailable`.
 pub async fn hand_over(
     _ctx: &MachineContext,
+    _caddy: bool,
     _found: Vec<Found>,
     _root: Option<FoundRoot>,
 ) -> Result<HandedOver> {

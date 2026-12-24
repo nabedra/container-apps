@@ -663,6 +663,7 @@ fn picked(domain: &str, stored: &[CertificateMeta]) -> Option<String> {
 
 fn resolved(domain: &str, https: Https, certificate: Option<&str>) -> ResolvedRoute {
     ResolvedRoute {
+        until: None,
         app: "web".into(),
         name: domain.replace('.', "-"),
         domain: domain.into(),

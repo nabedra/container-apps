@@ -127,6 +127,11 @@ impl Ingress {
     }
 }
 
+/// Tells systemd that the process has started.
+pub fn ready() {
+    sockets::notify("READY=1");
+}
+
 /// `nca ingress --number N`. Returns when it has finished what was open, or an error if it can't
 /// start: then the process before it was never disturbed.
 pub async fn run(number: u64) -> Result<()> {

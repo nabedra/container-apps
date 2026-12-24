@@ -69,6 +69,7 @@ pub fn routes(ctx: ApiContext) -> Router {
         .route(crate::raft::net::METRIC_PATH, post(metric))
         .route(crate::usage::REPORT_PATH, post(usage_report))
         .route(crate::update::REPORT_PATH, post(update_report))
+        .route(crate::proxy::REPORT_PATH, post(ingress_report))
         .route("/peer/v1/instances/{app}/{pod}/{n}/logs", get(logs))
         .route("/peer/v1/instances/{app}/{pod}/{n}/exec", post(exec))
         .route("/peer/v1/jobs/{app}/{pod}/{n}/logs", get(job_logs))
@@ -129,6 +130,7 @@ async fn peer_auth(
                 | INGRESS_CERTIFICATE_KEYS_PATH
                 | crate::usage::REPORT_PATH
                 | crate::update::REPORT_PATH
+                | crate::proxy::REPORT_PATH
         )
     {
         return ApiError(Error::forbidden(
@@ -1150,6 +1152,41 @@ async fn update_report(
         }
     };
     raft.propose_no_read(Command::Update { op }, None).await??;
+    ok(&serde_json::json!({}))
+}
+
+/// (1.2.6) `POST /peer/v1/ingress`: how a machine's move from Caddy went, or what is wrong with its
+/// ingress now (`proxy::Report`). Repeated until the machine's view says the same.
+async fn ingress_report(
+    State(ctx): State<ApiContext>,
+    me: Option<axum::Extension<PeerMachine>>,
+    body: Bytes,
+) -> ApiResult {
+    let machine = caller(me)?;
+    let report: crate::proxy::Report = parse_body(&body)?;
+    if !matches!(report.state, IngressState::Ours | IngressState::Failed) {
+        return Err(Error::forbidden("the leader decides which ingress machine moves").into());
+    }
+    let (cluster, state) = voter(&ctx)?;
+    let raft = cluster
+        .raft
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
+    let reason = report
+        .reason
+        .map(|reason| reason.chars().take(1_000).collect::<String>());
+    let known = state.ingress_machine(machine)?.is_some_and(|row| {
+        (row.state, row.attempt, &row.reason) == (report.state, report.attempt, &reason)
+    });
+    if !known {
+        let command = Command::IngressMove {
+            machine,
+            state: report.state,
+            attempt: report.attempt,
+            reason,
+        };
+        raft.propose_no_read(command, None).await??;
+    }
     ok(&serde_json::json!({}))
 }
 
