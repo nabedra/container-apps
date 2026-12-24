@@ -50,6 +50,7 @@ mod decl_webhook; // P5b
 mod deploy; // P2
 pub mod drain; // P6
 pub mod handlers; // P8
+pub mod ingress; // 1.2.6
 pub mod links; // 1.2.5 cluster links
 pub mod quota; // 1.2.3 label quotas
 pub mod rollout; // P3
@@ -59,6 +60,11 @@ pub mod tokens; // P1
 pub(crate) mod update; // 1.2.4
 pub(crate) mod usage; // P10
 pub mod volumes_v2; // P7
+
+/// The first version whose daemons know what came with 1.2.6: its commands, its columns and its
+/// fields between daemons. Nothing of it is written or sent before every daemon of the cluster
+/// has this version ([`StateReader::knows_126`]).
+pub const SINCE_126: &str = "1.2.6";
 
 pub(crate) use alloc::{STOP_GATE_MS, StopGateTask};
 pub(crate) use alloc::{SURGE_SINCE, quota_limits};

@@ -1867,6 +1867,8 @@ fn reset_machine_bound_state(tx: &rusqlite::Transaction<'_>, now: Millis) -> Res
     crate::state::usage::reset_for_restore(tx, now)?;
     // (1.2.4) An update of the old machines, and its check schedule.
     crate::state::update::reset_for_restore(tx)?;
+    // (1.2.6) The old machines' move from Caddy.
+    crate::state::ingress::reset_for_restore(tx)?;
     Ok(())
 }
 

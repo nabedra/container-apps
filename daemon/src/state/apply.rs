@@ -668,6 +668,16 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             *connected,
         ),
         Command::RemoveLink { id } => super::links::remove(ctx, id),
+        // 1.2.6
+        Command::IngressHandedOver { machine, caddy } => {
+            super::ingress::hand_over(ctx, *machine, *caddy)
+        }
+        Command::IngressMove {
+            machine,
+            state,
+            attempt,
+            reason,
+        } => super::ingress::moved(ctx, *machine, *state, *attempt, reason.as_deref()),
         Command::Batch { commands } => batch(ctx, commands),
     }
 }
