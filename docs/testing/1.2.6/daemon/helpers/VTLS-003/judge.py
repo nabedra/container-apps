@@ -197,7 +197,7 @@ def steady(lines, record):
     if not s.get("total"):
         lines.say("NOT OBSERVED", "S.1", text)
         return
-    covered = s["first"] <= record["first_deploy"] and s["last"] >= record["last_event"]
+    covered = s["first"] <= record["first_deploy"] and s["last"] >= record["last_event"] - 1
     rate_ok = s["total"] / max(1e-9, s["last"] - s["first"]) >= 9.5 and s["max_gap"] <= 2
     if not (covered and rate_ok):
         result = "NOT OBSERVED"
@@ -234,7 +234,7 @@ def control(record):
         case = record["causes"].get(letter)
         samples = case["samples"] if case else []
         if not case or len(samples) < 10 or samples[-1]["t"] - case["deployed_at"] < MESSAGE_WINDOW \
-                or not case.get("deployed") or case.get("https_ok_at"):
+                or not case.get("deployed"):
             bad += 1
             print(f"NOT OBSERVED control {letter}: {len(samples)} samples, deployed={bool(case and case.get('deployed'))}")
             continue

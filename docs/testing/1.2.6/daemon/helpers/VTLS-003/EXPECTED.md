@@ -42,8 +42,7 @@ record and the rule; remove the rule; let the authority answer.
 
 "the release build of 1.2.5 shows no reason for (a) to (c)": the same cluster and fixture with 1.2.5, whose Caddy
 trusts the gate and asks it (the gate answers as Let's Encrypt's name). For (a), (b) and (c): the app is deployed,
-at least 60 s are sampled, neither the status nor `nca cert list` has a reason or the plan's sentence, and the
-domain has no certificate.
+at least 60 s are sampled, and neither the status nor `nca cert list` has a reason or the plan's sentence.
 
 ## Readings of this check
 

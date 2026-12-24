@@ -151,6 +151,8 @@ def start(letter, domain, address, **more):
 
 def recover(letter, case, address):
     """After the fix: probe until a valid certificate is served or the record's time is well over."""
+    if KIND == "control":
+        return  # the control row is only about the reason
     case["fixed_at"] = round(time.time(), 3)
     latest = sample(case["app"], case["domain"])
     case["samples"].append(latest)

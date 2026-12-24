@@ -59,15 +59,16 @@ docker run -d --name "$FIX_PREFIX-receiver" --network "$net" --ip "$FIX_SUBNET.4
 docker run -d --name "$FIX_PREFIX-outside" --network "$net" --ip "$FIX_SUBNET.45" python:3.11-slim-bookworm \
     python -u -m http.server 80 >/dev/null
 
-redacted() { bash "$cluster" "$@"; }
-redacted setup m1
-redacted join m2 --role controller -- --ingress
-redacted join m3 --role controller
+# cluster.sh replaces keys and tokens in what it prints.
+bash "$cluster" setup m1
+bash "$cluster" join m2 --role controller -- --ingress
+bash "$cluster" join m3 --role controller
 eval "$(bash "$cluster" env)"
 for i in $(seq 60); do
     [ "$(bash "$cluster" cli m1 machines 2>/dev/null | grep -o '"state": *"active"' | wc -l)" = 3 ] && break
     sleep 3
 done
 
-python3 -I "$here/drive.py" "$kind" "$out" 2>&1 | tee "$out/drive.log"
+# A driver that breaks still leaves a record; the judge says what was not observed.
+python3 -I "$here/drive.py" "$kind" "$out" 2>&1 | tee "$out/drive.log" || echo "drive.py ended with an error"
 python3 -I "$here/judge.py" "$kind" "$out/record.json" | tee "$out/judge.txt"

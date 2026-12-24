@@ -39,6 +39,8 @@ def request(address, port, domain, context, path="/"):
 
 def context_for(root):
     context = ssl.create_default_context(cafile=root)
+    # Chain, name and dates, as a browser checks them; not the extra rules Python 3.13 added for CA fields.
+    context.verify_flags &= ~ssl.VERIFY_X509_STRICT
     return context
 
 
