@@ -5,6 +5,11 @@
 //! then see it itself instead of the record. So it asks the machine's resolver only who serves the
 //! zone, and asks those servers for the name, as the authority does. The machine's resolver is
 //! asked for the name itself only when the zone's servers can't be found or reached.
+//!
+//! Whoever owns a domain decides what its DNS says, so nothing here may lead into the cluster's
+//! network: a server that a zone names is asked only at a public address, and a domain is visited
+//! only at one or at an ingress machine's. It is also a stranger's server that answers, or doesn't:
+//! no look takes longer than [`LOOK_TIMEOUT`].
 
 use rand::RngExt;
 use std::collections::HashMap;
@@ -22,6 +27,8 @@ const SERVERS: usize = 4;
 /// Steps down from zone to zone, and names that point at other names.
 const STEPS: usize = 10;
 const VISIT_TIMEOUT: Duration = Duration::from_secs(5);
+/// For all questions about one domain.
+const LOOK_TIMEOUT: Duration = Duration::from_secs(10);
 
 const A: u16 = 1;
 const NS: u16 = 2;
@@ -47,13 +54,44 @@ pub enum Visit {
     Silent,
 }
 
+/// Whether `address` is one of the internet's: nothing private, of one machine or link, reserved,
+/// or that leads to such an address by another protocol. Those for examples lead nowhere, which is
+/// no harm.
+pub fn is_public(address: IpAddr) -> bool {
+    let address = match address {
+        IpAddr::V6(v6) => v6.to_ipv4_mapped().map_or(address, IpAddr::V4),
+        v4 => v4,
+    };
+    match address {
+        IpAddr::V4(ip) => {
+            let [a, b, c, _] = ip.octets();
+            !(ip.is_private()
+                || ip.is_loopback()
+                || ip.is_link_local()
+                || ip.is_multicast()
+                || a == 0
+                || a >= 240
+                || (a == 100 && (64..128).contains(&b))
+                || (a == 192 && b == 0 && c == 0)
+                || (a == 198 && (18..20).contains(&b)))
+        }
+        // Global unicast, without Teredo and the like (2001::/23) and 6to4.
+        IpAddr::V6(ip) => {
+            let [a, b, ..] = ip.segments();
+            a & 0xe000 == 0x2000 && !(a == 0x2001 && b < 0x200) && a != 0x2002
+        }
+    }
+}
+
 /// Asks at `address` for the answer to a check that nobody ordered: only this cluster's ingress
-/// knows it.
-pub async fn visit(address: IpAddr, domain: &str, fingerprint: &str) -> Visit {
-    // A route must not make the leader read what only this machine may, such as a cloud's
-    // metadata service.
+/// knows it. `own`: the addresses of its ingress machines.
+pub async fn visit(address: IpAddr, domain: &str, fingerprint: &str, own: &[IpAddr]) -> Visit {
+    // A machine says itself which addresses it has, so those are looked at too: never this machine
+    // or a cloud's metadata service.
     let policy = crate::v2::validate::webhook::TargetPolicy::default();
-    if fingerprint.is_empty() || policy.refusal(address, 80).is_some() {
+    let allowed =
+        (is_public(address) || own.contains(&address)) && policy.refusal(address, 80).is_none();
+    if fingerprint.is_empty() || !allowed {
         return Visit::Other;
     }
     let token = format!("nca-{}", hex::encode(rand::rng().random::<[u8; 12]>()));
@@ -107,6 +145,12 @@ pub struct Looker {
 
 impl Looker {
     pub async fn addresses(&self, domain: &str) -> Addresses {
+        tokio::time::timeout(LOOK_TIMEOUT, self.find(domain))
+            .await
+            .unwrap_or(Addresses::Unknown)
+    }
+
+    async fn find(&self, domain: &str) -> Addresses {
         let resolvers = crate::net::dns::host_resolvers(Ipv4Addr::UNSPECIFIED.into());
         let mut name = domain.to_string();
         for _ in 0..STEPS {
@@ -135,8 +179,9 @@ impl Looker {
         Addresses::None
     }
 
-    /// The servers of the zone `name` is in: of the nearest name above it that has some. Empty
-    /// when none is known.
+    /// The public servers of the zone `name` is in: of the nearest name above it that has some.
+    /// Empty when none is known. The machine's resolver answers for a zone with none but private
+    /// ones.
     async fn servers_for(&self, name: &str, resolvers: &[SocketAddr]) -> Vec<IpAddr> {
         let mut zone = name;
         while let Some((_, above)) = zone.split_once('.') {
@@ -154,7 +199,7 @@ impl Looker {
                     let mut servers = Vec::new();
                     for server in answer.names(&answer.answers, NS, zone).take(SERVERS) {
                         if let Some(answer) = both(server, resolvers, true).await {
-                            servers.extend(answer.split().0);
+                            servers.extend(answer.split().0.into_iter().filter(|a| is_public(*a)));
                         }
                     }
                     let mut zones = lock(&self.zones);
@@ -199,11 +244,12 @@ async fn from_zone(name: &str, servers: Vec<IpAddr>) -> Option<(Vec<IpAddr>, Opt
             .filter(|r| below.contains(&r.name))
             .filter_map(Record::address)
             .collect();
+        next.retain(|a| is_public(*a));
         if next.is_empty() {
             let resolvers = crate::net::dns::host_resolvers(Ipv4Addr::UNSPECIFIED.into());
             for server in below.iter().take(SERVERS) {
                 if let Some(answer) = both(server, &resolvers, true).await {
-                    next.extend(answer.split().0);
+                    next.extend(answer.split().0.into_iter().filter(|a| is_public(*a)));
                 }
             }
         }

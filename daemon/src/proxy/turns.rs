@@ -15,8 +15,17 @@ use std::time::{Duration, Instant};
 /// A machine that says nothing for this long about its move, or never hands over, has failed: it
 /// may be gone, and the others must not wait for it.
 const SILENT: Duration = Duration::from_secs(10 * 60);
-/// When a machine that failed gets its next try.
+/// When a machine that failed gets its next try, doubled with every try up to [`LONGEST`]: one that
+/// went back to Caddy after it served would otherwise cost its visitors something every hour.
 const AGAIN: Duration = Duration::from_secs(3600);
+const LONGEST: Duration = Duration::from_secs(24 * 3600);
+
+fn wait(attempt: u64) -> Duration {
+    let doubled = u32::try_from(attempt.saturating_sub(1)).unwrap_or(u32::MAX);
+    AGAIN
+        .saturating_mul(2u32.saturating_pow(doubled))
+        .min(LONGEST)
+}
 
 #[derive(Default)]
 pub struct IngressTask {
@@ -95,7 +104,7 @@ impl LeaderTask for IngressTask {
             .filter(|r| r.handed_over.is_some())
             .filter(|r| match r.state {
                 IngressState::Caddy => true,
-                IngressState::Failed => older(r.since, AGAIN),
+                IngressState::Failed => older(r.since, wait(r.attempt)),
                 IngressState::Switching | IngressState::Ours => false,
             })
             .min_by_key(|r| (r.state == IngressState::Failed, r.machine));
