@@ -14,7 +14,7 @@ from typing import Any, Callable, Literal, Sequence, TypeVar, cast, overload
 
 from ._apps import AppCollection
 from ._certificates import CertificateCollection
-from ._common import check_flag, check_opaque_id, masked, scrubbed
+from ._common import check_flag, check_opaque_id, masked, newer_than_sdk, scrubbed
 from ._deployment import Deployment, Preview
 from ._jobs import JobCollection
 from ._key import ApiKey
@@ -248,6 +248,10 @@ class Cluster:
                 if not isinstance(resource, _Resource):
                     raise invalid(f"resources[{i}]", _EXPECTED)
                 kind = _identity(resource, i, seen)
+                if resource._left_out:  # a deploy replaces the whole declaration, so they would be lost
+                    what = f"{kind} {getattr(resource, 'id', kind)!r}"
+                    found = f"{', '.join(resource._left_out)}: unknown field, which this deploy would remove"
+                    raise invalid(f"resources[{i}].{resource._left_out[0]}", newer_than_sdk(what, found))
                 entries.append({"kind": kind, "spec": resource.to_dict()})
             body = {
                 "resources": entries,
