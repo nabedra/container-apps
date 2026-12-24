@@ -20,12 +20,16 @@ bash "$UPD_SHARED/releases.sh" sign "$UPD/A" 1.2.5 "$UPD/release-A" --updates-fr
 probe=$here/../VING-003/.probe.sh
 awk '{print} /^mark "certificates"$/ {exit}' "$here/../VING-003/run.sh" >"$probe"
 cat >>"$probe" <<'P'
+echo "box image: $(docker image inspect caddy:2.11.3 --format '{{.Id}} {{.RepoDigests}}')"
+echo "root of the fixture: $(openssl x509 -in "$WORK/acme/ca.pem" -noout -fingerprint -sha256 | cut -d= -f2 | cut -c1-23)"
 for m in m1 m2; do
     echo "== $m"
-    mx "$m" docker inspect nca-caddy --format 'network {{.HostConfig.NetworkMode}} dns {{.HostConfig.Dns}} image {{.Config.Image}}'
-    mx "$m" docker exec nca-caddy sh -c 'cat /etc/resolv.conf; wget -O /dev/null https://acme-v02.api.letsencrypt.org/directory 2>&1; echo "wget exit $?"; nslookup acme-v02.api.letsencrypt.org 2>&1 | tail -8; env | grep -ci proxy' || echo "exec exit $?"
-    echo "-- as run.sh asks:"
-    mx "$m" docker exec nca-caddy wget -qO- https://acme-v02.api.letsencrypt.org/directory | head -c 200; echo " [exit ${PIPESTATUS[0]}]"
+    echo "image in the machine: $(mx "$m" docker image inspect caddy:2.11.3 --format '{{.Id}} {{.RepoDigests}}')"
+    echo "image of the container: $(mx "$m" docker inspect nca-caddy --format '{{.Image}} created {{.Created}}')"
+    mx "$m" docker exec nca-caddy sh -c 'ls /nca-acme-root.pem 2>&1; echo "certificates in the bundle: $(grep -c BEGIN /etc/ssl/certs/ca-certificates.crt)"; env | grep -i "ssl_\|XDG" ; ls -l /etc/ssl/cert.pem' || true
+    echo "root in the container: $(mx "$m" docker exec nca-caddy cat /nca-acme-root.pem 2>/dev/null | openssl x509 -noout -fingerprint -sha256 2>/dev/null | cut -d= -f2 | cut -c1-23)"
+    echo "trust settings in Caddy's config: $(mx "$m" docker exec nca-caddy wget -qO- http://127.0.0.1:2019/config/ | grep -oE '"(trusted[a-z_]*|root[a-z_]*|ca)":[^,}]{0,80}' | sort | uniq -c | head -8)"
+    mx "$m" docker logs -t nca-caddy 2>&1 | grep -E 'certificate obtained successfully|unknown authority' | grep -v PRIVATE | head -3 | cut -c1-260
 done
 P
 bash "$probe" product "$RECORD_OUT/probe" || echo "probe exit $?"
