@@ -16,6 +16,11 @@ A request counts as failed on any error, a status other than 200, a body other t
 
 An answer is Caddy's when it carries `Via` or `Server` naming Caddy (section 7 of the plan: ours carries neither).
 
+`VING3PROBE-1` checks the fixture on the starting 1.2.5 cluster before a counted run. Both Caddy
+containers must answer the verified directory request at first and after the restart and kill of `m2`.
+Only `m2` must fail when its access to the fixture is blocked, and both must answer again when it is
+restored. A fresh route must give a new log entry in Pebble. The probe never starts the update or load.
+
 ## Before the move
 
 | Line | Counts as true |

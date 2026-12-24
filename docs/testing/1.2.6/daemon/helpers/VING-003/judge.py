@@ -293,7 +293,9 @@ def four(run):
     t0, t4, t5 = (run.marks[x] for x in ("update-start", "both-ours", "end"))
     orders = {d: sum(1 for o in v["orders"] if t0 <= o["t"] <= t5) for d, v in acme["domains"].items()}
     orders = {d: n for d, n in orders.items() if n}
-    reaches = any(o["t"] > t5 for o in acme["domains"].get("c.nca.test", {}).get("orders", []))
+    order_start = max(t5, run.marks.get("positive-order-start", t5))
+    fresh_orders = [o["t"] for o in acme["domains"].get("c.nca.test", {}).get("orders", [])
+                    if o["t"] > order_start]
     wrong, serials = [], {}
     for d in (A, B):
         old = [s for n in INGRESS for s in run.seen(n, d, before=t0)]
@@ -317,11 +319,11 @@ def four(run):
         wrong.append(f"{U}: {len(up)} serials over the run")
     path = run.out / "caddy-reaches.txt"
     caddy = path.read_text().split() if path.exists() else []
-    if caddy != ["m1", "yes", "m2", "yes"]:
-        reaches = False
-    held = False if orders or wrong else reaches or None
-    say("(4)", held, f"orders after the update started {orders or 0}; a new route afterwards reached the authority: "
-        f"{reaches} (each Caddy could reach it when the move began: {' '.join(caddy)}); serials before and after {serials}; {wrong or 'both present the internal root of m1'}")
+    caddy_reached = caddy == ["m1", "yes", "m2", "yes"]
+    held = False if orders or wrong else (True if fresh_orders and caddy_reached else None)
+    say("(4)", held, f"orders during the update {orders or 0}; fresh c.nca.test orders after the move "
+        f"{len(fresh_orders)}; Caddy reachability when the move began: {' '.join(caddy) or 'missing'}; "
+        f"serials before and after {serials}; {wrong or 'both present the internal root of m1'}")
 
 
 def six(run, label="(6)"):

@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
-# The reach probe of VING-003 (../VING-003/reach.sh) proven both ways on the starting cluster of
-# ../VING-003/run.sh: yes where Caddy reaches the authority, no where it is cut off. It records; it judges
-# nothing. The build line for the control is here so that GitHub builds it meanwhile.
+# Prove the reach probe and the fresh order log on the starting 1.2.5 cluster of VING-003.
+# This is a fixture check. It never starts the update or the counted load.
 # minutes: 25
-# judged: no
 # build: old 5deee38c9d8b1dcaa351215aa1e5163ee8bb3224
 # build: skip docs/testing/1.2.6/daemon/helpers/VING-003/skip-check.patch
 set -euo pipefail
@@ -21,38 +19,45 @@ source docs/testing/1.2.4/daemon/helpers/shared/final/aws.sh
 own_key "$NCA_BIN_old" "$UPD/A"
 bash "$UPD_SHARED/releases.sh" sign "$UPD/A" 1.2.5 "$UPD/release-A" --updates-from
 # run.sh as it is, cut after the start is set up, with the probe in the place of the rest.
-probe=$here/../VING-003/.probe.sh
+probe=$(mktemp "$here/../VING-003/.probe.XXXXXX")
+trap 'rm -f -- "$probe"' EXIT
 awk '{print} /^mark "certificates"$/ {exit}' "$here/../VING-003/run.sh" >"$probe"
 cat >>"$probe" <<'P'
 source "$HERE/reach.sh"
-ask() { # WHAT: one line, as run.sh writes it
-    local m line="$1:"
-    for m in m1 m2; do if caddy_reaches "$m"; then line+=" $m yes"; else line+=" $m no"; fi; done
-    echo "PROBE $line"
+source "$HERE/update.sh"
+ask() { # PHASE EXPECTED_M2_STATUS: 0 means reachable, 1 means the request failed
+    local status=0
+    mark "$1"
+    caddy_reaches m1
+    echo "$1: m1 reached the authority"
+    caddy_reaches m2 || status=$?
+    if [ "$status" != "$2" ]; then
+        echo "$1: m2 reach probe exited $status, expected $2" >&2
+        return 1
+    fi
+    echo "$1: m2 reach probe exited $status as expected"
 }
-bundle=/etc/ssl/certs/ca-certificates.crt
-facts() { # WHERE: what the bundle on stdin holds, its last certificate by name
-    awk -v where="$1" '/BEGIN CERTIFICATE/ { n++; glued += /END CERTIFICATE/; block = "" }
-        { block = block $0 "\n" }
-        /END CERTIFICATE/ { last = block }
-        END { printf "FACT %s: %d certificates, %d glued, %d lines\n", where, n, glued, NR > "/dev/stderr"; printf "%s", last }' |
-        sed -n '/BEGIN CERTIFICATE/,$p' | openssl x509 -noout -subject -fingerprint -sha256 2>&1 | sed "s/^/FACT $1: /"
-}
-openssl x509 -in "$WORK/acme/ca.pem" -noout -subject -fingerprint -sha256 | sed 's/^/FACT the fixture: /'
-for i in nca-128t-caddy:orig caddy:2.11.3; do docker run --rm --entrypoint cat "$i" $bundle 2>&1 | facts "box $i"; done
-mx m1 docker exec nca-caddy cat $bundle 2>&1 | facts "m1 nca-caddy"
-mx m1 docker run --rm --entrypoint cat caddy:2.11.3 $bundle 2>&1 | facts "m1 image"
-mx m1 docker diff nca-caddy 2>&1 | grep -i -E 'ssl|reach' | sed 's/^/FACT m1 changed: /'
-mx m1 docker exec nca-caddy sh -c "ls -l $bundle" 2>&1 | sed 's/^/FACT m1: /'
-ask "as set up"
-mx m2 docker restart -t 5 nca-caddy >/dev/null && sleep 5
-mx m2 sh -c 'docker kill -s KILL nca-caddy >/dev/null; sleep 1; docker start nca-caddy >/dev/null' && sleep 5
-ask "after a restart and a kill of m2's Caddy"
+
+ask reach-initial 0
+mx m2 docker restart -t 5 nca-caddy >/dev/null
+mx m2 sh -c 'docker kill -s KILL nca-caddy >/dev/null; sleep 1; docker start nca-caddy >/dev/null'
+sleep 10
+ask reach-after-restart-and-kill 0
 mx m2 iptables -I OUTPUT -p tcp -d "$FIX_SUBNET.50" --dport 443 -j DROP
-ask "m2 cut off from the authority"
+ask reach-m2-isolated 1
 mx m2 iptables -D OUTPUT -p tcp -d "$FIX_SUBNET.50" --dport 443 -j DROP
-ask "m2 let through again"
-mark "certificates"
+ask reach-m2-restored 0
+
+acme_dns c.nca.test A "$IP1"
+if acme_order_after c.nca.test 0; then
+    echo "fixture order control was not fresh" >&2
+    exit 1
+fi
+order_after=$EPOCHREALTIME
+mark "positive-order-start"
+sdk --extra c.nca.test 2>&1 | tail -n 3 | cut -c1-300
+within 180 acme_order_after c.nca.test "$order_after"
+mark "positive-order-observed"
+echo "fixture observed a fresh order for c.nca.test"
 P
-bash "$probe" product "$RECORD_OUT/probe" || echo "probe exit $?"
-rm -f "$probe"
+bash "$probe" product "$RECORD_OUT/probe"

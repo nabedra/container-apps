@@ -218,7 +218,8 @@ fi
 source "$HERE/reach.sh"
 for m in m1 m2; do
     if caddy_reaches "$m"; then echo "$m yes"; else echo "$m no"; fi
-done | tee "$OUT/caddy-reaches.txt" | sed 's/^/Caddy reaches the authority: /'
+done 2> >(tee "$OUT/caddy-reach-errors.txt" >&2) |
+    tee "$OUT/caddy-reaches.txt" | sed 's/^/Caddy reaches the authority: /'
 
 # shellcheck source=/dev/null
 source "$HERE/update.sh"
@@ -238,10 +239,15 @@ for m in m1 m2; do
 done
 
 # The positive control of sentence (4): "no order" means something only if the cluster can order here.
-if [ "$KIND" = product ]; then
+if [ "$KIND" = product ] && [ "$moved" = 0 ]; then
     acme_dns c.nca.test A "$IP1"
-    sdk --extra c.nca.test 2>&1 | tail -n 3 | cut -c1-300 || true
-    ordered() { acme_log --json | python3 -I -c 'import json, sys
-sys.exit(not json.load(sys.stdin)["domains"].get("c.nca.test", {}).get("orders"))'; }
-    if within 180 ordered; then echo "c.nca.test was ordered after the move"; else echo "no order for c.nca.test"; fi
+    order_after=$EPOCHREALTIME
+    mark "positive-order-start"
+    sdk --extra c.nca.test 2>&1 | tail -n 3 | cut -c1-300 || echo "the positive control deploy did not finish"
+    if within 180 acme_order_after c.nca.test "$order_after"; then
+        mark "positive-order-observed"
+        echo "c.nca.test was ordered after the move"
+    else
+        echo "no order for c.nca.test after the positive control began"
+    fi
 fi
