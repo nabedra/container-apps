@@ -144,7 +144,7 @@ _KMS_KEY = re.compile(
     r"|alias/[A-Za-z0-9/_-]+|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|mrk-[0-9a-f]{32})"
 )
 _GIB = 2**30
-_MAX_TAGS = 40  # AWS allows 50 on one resource, and the helper needs some for itself
+_MAX_TAGS = 42  # AWS allows 50 on one resource, and up to 8 are the helper's
 # The helper finds its machines and disks by these, so an owner can't set them.
 _OWN_TAGS = frozenset({
     "nca-cluster",

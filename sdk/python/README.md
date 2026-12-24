@@ -106,7 +106,7 @@ with Cluster.from_env() as cluster:
     )
 ```
 
-`aws.Machines` starts EC2 machines when pods don't fit and ends them when they are idle, within the `MachineScale`. `aws.Volumes` makes the disks that apps ask for, attaches them where the app runs, grows and deletes them. Each works without the other. Both return an ordinary `Job`, and the image they run comes with `nca` and is updated with the cluster. They need `nca` 1.2.6 on every machine.
+`aws.Machines` starts EC2 machines when pods don't fit and ends them when they are idle, within the `MachineScale`. `aws.Volumes` makes the disks that apps ask for, attaches them where the app runs, grows and deletes them. Each works without the other. Both return an ordinary `Job`, and the image they run comes with `nca` and is updated with the cluster (`cluster.jobs.get("aws-machines").resolved_image` names the one that runs now). They need `nca` 1.2.6 on every machine.
 
 One step on AWS comes first, because NCA can't give itself rights. Give the IAM role of your controllers (the role says what AWS lets a machine do) the policy of each helper you use. Both files are in this repository:
 

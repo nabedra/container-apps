@@ -1771,10 +1771,14 @@ class Job(_Workload):
     ``AWS_SESSION_TOKEN`` and ``NCA_INSTANCE_ID``. The keys are short-lived and appear in no
     declaration, log or event. A variable that ``env`` sets wins. For ready-made responders see
     ``nabedra_container_apps.aws``.
+
+    A job from ``cluster.jobs`` also has ``version``, ``paused``, ``incarnation`` and, when its image
+    is one that is built into ``nca``, ``resolved_image``: the image with its digest that runs now.
     """
 
     paused: bool | None = None
     incarnation: int | None = None
+    resolved_image: str | None = None
     schedule: str | None
     timezone: str | None
     on: tuple[str, ...]
