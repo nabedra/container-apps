@@ -1,0 +1,11 @@
+PASS         quiet: nothing changed, the harness loses nothing. 239837 requests in 240 s (999/s), failed 0, cut without notice 0, WebSocket events 0 (echoed 4780/4780, open min 20), resent after GOAWAY 0, announced closes 0+0
+FAIL         (1): routes added 60/60, removed 60/60; 96000 requests in 96 s (1000/s), failed 72, cut without notice 11304, WebSocket events 1720 (echoed 200/1920, open min 20), resent after GOAWAY 25, announced closes 648+6000 [h1s/kept/crossed 30, h1s/new/eof 21, h1/kept/crossed 18, h1/new/eof 2, h1s/new/tls-reset 1]
+NOT OBSERVED (2): not run
+FAIL         (3): certificates uploaded and served 10/10; 42998 requests in 44 s (981/s), failed 3, cut without notice 942, WebSocket events 200 (echoed 660/860, open min 20), resent after GOAWAY 1, announced closes 56+500 [h1s/kept/crossed 2, h1s/new/eof 1]
+NOT OBSERVED (4): not run
+FAIL         (5): ingress replaced by another version 4/4; 105000 requests in 104 s (1006/s), failed 2894, cut without notice 378, WebSocket events 90 (echoed 2010/2090, open min 10), resent after GOAWAY 0, announced closes 20+200 [h2/new/refused 483, h2/kept/refused 483, h1s/new/refused 482, h1/new/refused 481, h1/kept/refused 481, h1s/kept/refused 481, h1s/kept/crossed 1, h1/kept/crossed 1]
+FAIL         (1)-(5) requests: 2969 failed of 243998; 52 of them were sent into a kept connection as it closed
+FAIL         (1)-(5) connections: 15516 refused, reset or cut without notice
+FAIL         (1)-(5) WebSockets: 2010 cut or silent; 2870 of 4870 messages echoed
+NOT OBSERVED (6): not run
+PASS         negative control: 1.2.5 failed (1), (3), (5) of (1), (3), (5)

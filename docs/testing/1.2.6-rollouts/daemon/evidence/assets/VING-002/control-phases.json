@@ -1,0 +1,106 @@
+[
+  {
+    "counts": {
+      "sent_h1_kept": 39949,
+      "sent_h1_new": 39998,
+      "sent_h1s_kept": 39947,
+      "sent_h1s_new": 39998,
+      "sent_h2_kept": 39948,
+      "sent_h2_new": 39997,
+      "ws_echo": 4780,
+      "ws_sent": 4780
+    },
+    "duration_ms": 240004,
+    "end_offset_ms": 240004,
+    "failed_requests": 0,
+    "min_open_websockets": 20,
+    "phase": "quiet",
+    "slowest_new_connection_ms": 245.898,
+    "start_offset_ms": 0,
+    "unannounced_cuts": 0,
+    "versions_seen": [
+      0
+    ],
+    "websocket_events": 0
+  },
+  {
+    "counts": {
+      "notice_close": 648,
+      "notice_goaway": 6000,
+      "resent": 25,
+      "sent_h1_kept": 16000,
+      "sent_h1_new": 16000,
+      "sent_h1s_kept": 16000,
+      "sent_h1s_new": 16000,
+      "sent_h2_kept": 16000,
+      "sent_h2_new": 16000,
+      "ws_echo": 200,
+      "ws_sent": 1920
+    },
+    "duration_ms": 96048,
+    "end_offset_ms": 336052,
+    "failed_requests": 72,
+    "min_open_websockets": 20,
+    "phase": "1",
+    "slowest_new_connection_ms": 253.845,
+    "start_offset_ms": 240004,
+    "unannounced_cuts": 11304,
+    "versions_seen": [
+      0
+    ],
+    "websocket_events": 1720
+  },
+  {
+    "counts": {
+      "notice_close": 56,
+      "notice_goaway": 500,
+      "resent": 1,
+      "sent_h1_kept": 7165,
+      "sent_h1_new": 7167,
+      "sent_h1s_kept": 7168,
+      "sent_h1s_new": 7166,
+      "sent_h2_kept": 7166,
+      "sent_h2_new": 7166,
+      "ws_echo": 660,
+      "ws_sent": 860
+    },
+    "duration_ms": 43830,
+    "end_offset_ms": 379882,
+    "failed_requests": 3,
+    "min_open_websockets": 20,
+    "phase": "3",
+    "slowest_new_connection_ms": 259.518,
+    "start_offset_ms": 336052,
+    "unannounced_cuts": 942,
+    "versions_seen": [
+      0
+    ],
+    "websocket_events": 200
+  },
+  {
+    "counts": {
+      "notice_close": 20,
+      "notice_goaway": 200,
+      "sent_h1_kept": 17500,
+      "sent_h1_new": 17500,
+      "sent_h1s_kept": 17500,
+      "sent_h1s_new": 17500,
+      "sent_h2_kept": 17500,
+      "sent_h2_new": 17500,
+      "ws_echo": 2010,
+      "ws_sent": 2090
+    },
+    "duration_ms": 104399,
+    "end_offset_ms": 484281,
+    "failed_requests": 2894,
+    "min_open_websockets": 10,
+    "phase": "5",
+    "slowest_new_connection_ms": 242.259,
+    "start_offset_ms": 379882,
+    "unannounced_cuts": 378,
+    "versions_seen": [
+      0
+    ],
+    "websocket_events": 90
+  }
+]
