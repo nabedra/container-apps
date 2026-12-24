@@ -239,6 +239,10 @@ def judge(key, case, ref, got):
         forged = [t for t in p.get("trailers", []) if t.partition(":")[0].strip().lower().replace("_", "-") in FORWARDED + ("host", "content-length", "transfer-encoding")]
         if forged:
             out.append((2, "a pod got trailers that only the ingress may say: %s" % short(forged)))
+    # "bare line feeds" are refused: the request before the line feed is served, the one after it gets 400
+    if allow == "lf_between" and statuses(got) == [200, 400] and got["pod"] == got["pod"][:1]:
+        ref["answer"]["responses"], got["answer"]["responses"] = ref["answer"]["responses"][:1], got["answer"]["responses"][:1]
+        ref["pod"] = ref["pod"][:1]
     if NAMED.get("head") and head_size(case) > NAMED["head"]:
         if statuses(got) != [431]:
             out.append((1, "want 431 (section 7: heads over %d), got %s" % (NAMED["head"], statuses(got))))

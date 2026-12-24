@@ -446,7 +446,8 @@ case("crlf-after-chunked", chunked(chunks(b"abc")) + b"\r\n" + get(b"/after"), n
 case("crlf-after-post-late", [post(b"abc"), ("sleep", 0.7), b"\r\n", ("sleep", 0.5), get(b"/after")], n=2)
 case("crlf-after-post-twice", post(b"abc") + b"\r\n\r\n" + get(b"/after"), n=2)
 case("crlf-after-get", get(b"/1") + b"\r\n" + get(b"/after"), n=2)
-case("lf-after-post", post(b"abc") + b"\n" + get(b"/after"), n=2)
+# 1.2.5 skips a bare line feed there; section 7 refuses bare line feeds
+case("lf-after-post", post(b"abc") + b"\n" + get(b"/after"), n=2, allow="lf_between")
 case("crlf-after-post-alone", post(b"abc") + b"\r\n")
 
 # --- no ready pod ---

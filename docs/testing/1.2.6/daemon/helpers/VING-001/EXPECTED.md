@@ -50,6 +50,7 @@ written frame by frame; 16 TLS handshakes; 6 requests that test a time limit.
 | "Requests to a pod no longer carry `Via`, or an `Accept-Encoding: gzip` that the client never sent" | Every pod request |
 | "An answer without a `Content-Type` stays without one" | `pod-noct`, `pod-head-noct` |
 | "Broken requests are refused with `400` ...: a length together with `chunked`, bare line feeds, a folded header, a bad port in `Host`, a malformed chunk" | `h-cl-then-te`, `h-te-then-cl`, `h-te-cl0`, `h-te-cl-cl`, `h-smuggle-clte`, `h-lf-*`, `h-fold`, `h-fold-tab`, `h-fold-te`, `h-host-badport`, `h-host-neg-port`, `h-host-two-colons`, `h-chunk-*`: one `400`, and no pod gets it |
+| "bare line feeds", between two requests | `lf-after-post`: the second request may get `400` and reach no pod |
 | "(`505` for an unknown HTTP version)" | `http12`, `http20-text`, `http30-text` |
 | "`CONNECT` gets `405`" | `connect*` |
 | "a target over 64 KiB `414`" | `target-70k`, `query-70k` |
