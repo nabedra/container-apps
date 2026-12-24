@@ -1,0 +1,63 @@
+#!/usr/local/bin/python3
+"""The helper of the VAWS-004 check. It stands in for the image of the AWS helpers: it says which of the test's
+images ran (the marker built into the image) and answers the event through the cluster's API, so that the answer is
+in the cluster too. It prints one line per call, `VAWS {json}`, which the check reads from the run's log."""
+import base64
+import json
+import os
+import ssl
+import time
+import urllib.error
+import urllib.request
+import uuid
+
+marker = open("/etc/vaws-marker").read().strip()
+event = json.loads(os.environ["NCA_EVENT"])
+data = event.get("data") or {}
+
+
+def say(**entry):
+    print("VAWS " + json.dumps({"marker": marker, "event": event.get("id"), "type": event.get("type"),
+                                "t": round(time.time(), 3), **entry}), flush=True)
+
+
+def context(key):
+    """Trusts only the cluster's CA, which the key carries (docs/api/v3.md)."""
+    text = key.split(".")[1]
+    ca = json.loads(base64.urlsafe_b64decode(text + "=" * (-len(text) % 4)))["ca_certificate"]
+    if "BEGIN CERTIFICATE" not in ca:
+        ca = base64.b64decode(ca)
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    ctx.load_verify_locations(cadata=ca)
+    return ctx
+
+
+def call(path, body):
+    key = os.environ["NCA_API_KEY"]
+    request = urllib.request.Request(os.environ["NCA_ENDPOINT"] + path, json.dumps(body).encode(), method="POST", headers={
+        "Authorization": "Bearer " + key, "Content-Type": "application/json", "Idempotency-Key": str(uuid.uuid4())})
+    with urllib.request.urlopen(request, context=context(key), timeout=20) as answer:
+        return answer.status
+
+
+say(step="started", shortage=data.get("shortage_id"), reason=data.get("reason"), request=data.get("request_id"))
+message = f"answered by image {marker}, event {event.get('id')}"
+if event.get("type") == "capacity.needed":
+    path = f"/v3/shortages/{data['shortage_id']}:failed"
+elif str(event.get("type")).startswith("volume.") and data.get("request_id"):
+    path = f"/v3/volumes/{data['request_id']}:failed"
+else:
+    raise SystemExit(0)
+# A leader change answers 503 for a moment. A 4xx is final and is printed: the check counts it.
+for attempt in range(6):
+    try:
+        say(step="answered", status=call(path, {"message": message}), shortage=data.get("shortage_id"))
+        raise SystemExit(0)
+    except urllib.error.HTTPError as error:
+        say(step="refused", status=error.code, shortage=data.get("shortage_id"), body=error.read(300).decode(errors="replace"))
+        if error.code < 500:
+            raise SystemExit(0)
+    except OSError as error:
+        say(step="unreached", error=str(error)[:200], shortage=data.get("shortage_id"))
+    time.sleep(3)
+raise SystemExit(1)
