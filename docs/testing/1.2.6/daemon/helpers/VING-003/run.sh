@@ -97,7 +97,7 @@ done
     openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj "/CN=up.nca.test" -keyout up.key -out up.csr 2>/dev/null &&
     printf 'subjectAltName=DNS:up.nca.test\nextendedKeyUsage=serverAuth\nbasicConstraints=CA:FALSE\n' >up.ext &&
     openssl x509 -req -in up.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 30 -extfile up.ext -out up.pem 2>/dev/null &&
-    chmod 644 up.key up.pem)
+    chmod 644 up.key up.pem ca.pem)
 
 # Each Caddy of 1.2.5 orders for itself and answers only its own checks, so the names point at one ingress
 # machine at a time until it has its certificates, and at both afterwards.

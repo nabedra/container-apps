@@ -24,7 +24,7 @@ with Cluster(endpoint, api_key=key, timeout="60s") as cluster:
         cluster.deploy(app("extra", [Route(sys.argv[5], https=True)], 1)).wait_ready(timeout="180s")
     else:
         certs = pathlib.Path(sys.argv[4])
-        cluster.certificates.add(certs / "up.pem", certs / "up.key")
+        cluster.certificates.add(certs / "up.pem", certs / "ca.pem", certs / "up.key")
         routes = [Route("a.nca.test", https=True), Route("b.nca.test", https=True),
                   Route("up.nca.test", https=True), Route("in.nca.test", https="internal")]
         print("web", cluster.deploy(app("web", routes, 4)).wait_ready(timeout="180s").state)
