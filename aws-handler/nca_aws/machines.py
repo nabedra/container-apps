@@ -157,6 +157,10 @@ class _Capacity:
         try:
             scale = self.cluster.machine_scale.get()
             room.append(scale.max - len(fleet.workers) - len(coming))
+            if self.floor:
+                # A worker can become ready without changing the event's machine count.
+                # Unregistered launches and unspent invites can describe the same workers.
+                count = min(count, scale.min - fleet.floor_workers - max(len(coming), scale.joining))
         except nca.NotFoundError:
             pass
         allowed = min([count, *room])
