@@ -8,6 +8,7 @@ happened. It decides nothing; judge.py does, from these files alone.
 
     python3 driver.py OUT STEP...      STEP: cases ten eight kill (3 controllers), cut (1 controller)
 """
+import concurrent.futures
 import json
 import os
 import subprocess
@@ -67,6 +68,45 @@ def machine(m, *command, timeout=60):
                           timeout=timeout)
 
 
+def probe_peers(controller):
+    """The actual peer port, in both directions. 124 is a timeout, not a refused connection."""
+    def connect(from_m, to_m):
+        return machine(from_m, "timeout", "1", "bash", "-c", f"exec 3<>/dev/tcp/{IP[to_m]}/7400",
+                       timeout=4).returncode
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        out = pool.submit(connect, 2, controller)
+        into = pool.submit(connect, controller, 2)
+        return {"out": out.result(), "in": into.result()}
+
+
+def cut_counters():
+    done = machine(2, "nft", "-j", "list", "table", "inet", "vroll_cut", timeout=4)
+    if done.returncode != 0:
+        return {}
+    return {rule["chain"]: expr["counter"]["packets"]
+            for item in json.loads(done.stdout)["nftables"] if (rule := item.get("rule"))
+            for expr in rule["expr"] if "counter" in expr}
+
+
+def cut_peer(controller):
+    # This is the worker's namespace. Apply both directions in one nft transaction.
+    rules = f"""
+table inet vroll_cut {{
+    chain inbound {{
+        type filter hook input priority -300; policy accept;
+        ip saddr {IP[controller]} counter drop;
+    }}
+    chain outbound {{
+        type filter hook output priority -300; policy accept;
+        ip daddr {IP[controller]} counter drop;
+    }}
+}}
+"""
+    return subprocess.run(["docker", "exec", "-i", f"{PREFIX}-m2", "nft", "-f", "-"], input=rules, text=True,
+                          capture_output=True, timeout=4)
+
+
 # ── the machines: what runs, what stops, what the pods say ──
 
 class Pods:
@@ -122,7 +162,10 @@ def containers():
     script = ("docker ps -aq --no-trunc | xargs -r docker inspect -f "
               "'{{.Id}} {{.State.Running}} {{.State.StartedAt}} {{.RestartCount}} {{json .Config.Env}}'")
     for m in IP:
-        for line in machine(m, "sh", "-c", script).stdout.splitlines():
+        result = machine(m, "sh", "-c", script)
+        if result.returncode:
+            raise RuntimeError(f"container inspection failed on m{m} (exit {result.returncode})")
+        for line in result.stdout.splitlines():
             cid, running, started, restarts, env = line.split(" ", 4)
             env = dict(e.split("=", 1) for e in json.loads(env) or [])
             if "VERSION" in env:
@@ -136,9 +179,10 @@ def containers():
 class Load:
     def __init__(self, app, host):
         self.name, self.rows, self.tail = f"{PREFIX}-load-{app}", [], ""
+        self.stopped = False
         (WORK / "out").mkdir(exist_ok=True)
         self.path = WORK / "out" / f"load-{app}.jsonl"
-        self.path.touch()
+        self.path.write_text("")
         subprocess.run(["docker", "rm", "-f", self.name], capture_output=True)
         subprocess.run(
             ["docker", "run", "-d", "--name", self.name, "--network", f"{PREFIX}-net",
@@ -162,12 +206,16 @@ class Load:
         return [r for r in self.read()[-60000:] if start <= r["s"] < end]
 
     def stop(self):
+        if self.stopped:
+            return
+        self.stopped = True
         subprocess.run(["docker", "stop", "-t", "20", self.name], capture_output=True)
         logs = subprocess.run(["docker", "logs", self.name], capture_output=True, text=True)
         if logs.stdout or logs.stderr:
             say(f"{self.name} said: {(logs.stdout + logs.stderr)[-1500:]}")
         subprocess.run(["docker", "rm", "-f", self.name], capture_output=True)
-        (OUT / self.path.name).write_bytes(self.path.read_bytes())
+        with open(OUT / self.path.name, "ab") as file:
+            file.write(self.path.read_bytes())
 
 
 # ── the API ──
@@ -177,7 +225,7 @@ class Api:
         self.direct = Direct(WORK / "api_key", [IP[m] for m in controllers])
         self.cursor = 0
 
-    def call(self, method, path, body=None):
+    def call(self, method, path, body=None, retry=True):
         """One request of the check's own, tried again while the cluster has no leader."""
         end = time.monotonic() + 45
         while True:
@@ -188,17 +236,17 @@ class Api:
                 failure = f"{answer['status']} {answer['body'][:300]}"
             except OSError as error:
                 failure = repr(error)
-            if time.monotonic() > end:
+            if not retry or time.monotonic() > end:
                 raise RuntimeError(f"{method} {path}: {failure}")
             time.sleep(0.5)
 
-    def deploy(self, app, version, mode):
+    def deploy(self, app, version, mode, retry=True):
         spec = App(app, image=IMAGE, port=8080, health="/health", scale=3,
                    routes=[Route(f"{app}.test", https=False)],
                    env={"APP": app, "VERSION": version, "MODE": mode}, reserved_cpu=0.1, reserved_memory="64Mi",
                    max_memory="128Mi", stop_timeout="1s").to_dict()
         sent = time.time()
-        answer = self.call("POST", "/v3/deploy", {"resources": [{"kind": "app", "spec": spec}]})
+        answer = self.call("POST", "/v3/deploy", {"resources": [{"kind": "app", "spec": spec}]}, retry=retry)
         if answer["status"] >= 300:
             raise RuntimeError(f"deploy of {app} {version}: {answer['status']} {answer['body'][:400]}")
         say(f"deployed {app} {version} ({mode})")
@@ -230,7 +278,9 @@ class Cluster:
         def done():
             now = time.time()
             rows = load.sent(now - 6, now - 1)
-            if len(rows) < 0.9 * 600 or not all(r["st"] in statuses and r.get("v") == version for r in rows):
+            full = all(sum(r["g"] == ingress and r["m"] == method for r in rows) >= 0.95 * 5 * rate
+                       for ingress in (1, 2) for method, rate in (("G", 50), ("P", 10)))
+            if not full or not all(r["st"] in statuses and r.get("v") == version for r in rows):
                 return None
             if self.api.deployment(ident)["state"] != "ready":
                 return None
@@ -284,7 +334,8 @@ class Cluster:
             sleep_until(sent + after_first + WINDOW + TIMEOUT + 1)
         record = {"letter": letter, "mode": mode, "old": old, "t_deploy": sent, "first_broken": first,
                   "window_start": start, "window": WINDOW, "before": before, "after": containers(),
-                  "t_after": time.time(), **self.api.facts("web", ident), "events": self.api.new_events()}
+                  "t_after": time.time(), "watchers_alive": all(p.poll() is None for p in self.pods.processes),
+                  **self.api.facts("web", ident), "events": self.api.new_events()}
         say(f"{letter}: deploy {record['deployment']['state']}, status {record['status'].get('state')} "
             f"{record['status'].get('message')!r}")
         record.update(self.next_good("g" + letter))
@@ -298,17 +349,14 @@ class Cluster:
         self.api.new_events()
         sent, ident = self.api.deploy("web", "a10", "all500")
 
-        def middle():
-            broke = self.first_broken("a10", "all500")
-            ready = self.pods.first("a10", "ready")
-            return broke or (ready is not None and time.time() > ready + 5)
-
-        until("the trial of a10", 60, middle, 0.02)
-        third_sent, third = self.api.deploy("web", "t10", "good")
+        # Trigger on traffic. A readiness probe alone does not prove (a) entered the trial.
+        until("the first broken request of a10", 60, lambda: self.first_broken("a10", "all500"), 0.01)
+        third_sent, third = self.api.deploy("web", "t10", "good", retry=False)
         taken = self.takeover("web", "t10", self.load, third)
         time.sleep(10)
         note("ten", old=old, before=before, after=containers(), t_deploy=sent, t_third=third_sent, t_taken=taken,
-             t_end=time.time(), first_broken=self.first_broken("a10", "all500"),
+             t_end=time.time(), watchers_alive=all(p.poll() is None for p in self.pods.processes),
+             first_broken=self.first_broken("a10", "all500"),
              ready=self.pods.first("a10", "ready"), first=self.api.deployment(ident),
              third=self.api.deployment(third), events=self.api.new_events())
         self.version, self.since = "t10", time.time()
@@ -352,45 +400,68 @@ class Cluster:
         number = {m["id"]: int(m["address"].rsplit(":", 1)[0].rsplit(".", 1)[1]) - 10 for m in machines}
         leader = number[status["leader_id"]]
         layout = [{"m": number[m["id"]], "role": m.get("role"), "ingress": bool(m.get("ingress"))} for m in machines]
+        voter_machines = [number[voter] for voter in status["voter_ids"]]
+        self.api.new_events()
+        if how == "cut":
+            before = probe_peers(leader)
+            if set(voter_machines) != {leader} or leader == 2 or before != {"out": 0, "in": 0}:
+                raise RuntimeError(f"cut prerequisite: voters {voter_machines}, peer probes {before}")
+        else:
+            before = machine(leader, "systemctl", "show", "nca", "-p", "MainPID", "--value").stdout.strip()
+            if not before.isdecimal() or int(before) <= 1:
+                raise RuntimeError("the elected leader did not have a running daemon")
+
         sent, ident = self.api.deploy("web", version, "all500")
-        # The cut machine must have seen the trial, else it was never tried.
+        ready = until("the new version passes its first readiness probe", 60,
+                      lambda: self.pods.first(version, "ready"), 0.01)
+        if ready is None:
+            raise RuntimeError("the new version did not pass readiness")
+        # Only cut once the worker's ingress has received the new view. An earlier
+        # cut would keep it on the old version even if local trial rejection were broken.
         ingress = ("2",) if how == "cut" else ("1", "2")
-
-        def begun():
-            seen = self.pods.first(version, "req", g=ingress)
-            ready = self.pods.first(version, "ready")
-            return seen or (ready is not None and time.time() > ready + 1)
-
-        until("the trial begins", 60, begun, 0.01)
+        first_routed = until("the trial reaches the fault target", max(0, ready + 0.70 - time.time()),
+                             lambda: self.pods.first(version, "req", g=ingress), 0.01)
+        if first_routed is None:
+            raise RuntimeError(f"no trial request at the fault target within {time.time() - ready:.3f} s of readiness")
         began = time.time()
         if how == "kill":
-            done = machine(leader, "sh", "-c", "systemctl kill -s KILL nca; systemctl stop nca")
-            check = machine(leader, "systemctl", "is-active", "nca").stdout.strip()
-            proof = {"leader": leader, "exit": done.returncode, "unit": check}
+            done = machine(leader, "sh", "-ec",
+                           'test "$(systemctl show nca -p MainPID --value)" = "$1"; kill -KILL "$1"',
+                           "check", before, timeout=4)
+            landed = time.time()
+            stopped = machine(leader, "systemctl", "stop", "nca", timeout=10)
+            unit = machine(leader, "systemctl", "is-active", "nca").stdout.strip()
+            proof = {"leader": leader, "pid": int(before), "exit": done.returncode,
+                     "stop": stopped.returncode, "unit": unit}
         else:
-            rules = (f"table inet fix_cut {{ chain i {{ type filter hook input priority -300; ip saddr {IP[1]} drop; }}\n"
-                     f"chain o {{ type filter hook output priority -300; ip daddr {IP[1]} drop; }} }}\n")
-            done = subprocess.run(["docker", "exec", "-i", f"{PREFIX}-m2", "nft", "-f", "-"], input=rules, text=True,
-                                  capture_output=True, timeout=60)
-            proof = {"cut": 2, "from": 1, "exit": done.returncode, "stderr": done.stderr[-300:]}
-        landed = time.time()
-        if how == "cut":
-            proof["reaches"] = machine(2, "timeout", "3", "bash", "-c", f"</dev/tcp/{IP[1]}/7400").returncode == 0
-        say(f"{how}: {proof}")
-        broke = self.pods.first(version, "req", w=(500,))
-        base = broke or began
+            done = cut_peer(leader)
+            landed = time.time()
+            proof = {"cut": 2, "from": leader, "exit": done.returncode, "before": before,
+                     "stderr": done.stderr[-500:], "after": probe_peers(leader), "drops": cut_counters()}
+
+        firsts = {
+            ingress: until(f"ingress {ingress} sees a broken request", max(0, landed + 20 - time.time()),
+                           lambda: self.pods.first(version, "req", g=(str(ingress),), w=(500,)), 0.05)
+            for ingress in (1, 2)
+        }
+        last_first = max((value for value in firsts.values() if value is not None), default=landed)
         if how == "kill":
-            sleep_until(base + DOWN)
+            sleep_until(landed + DOWN)
             proof["new_leader"] = number.get(self.api.call("GET", "/v3/cluster/status")["json"].get("leader_id"))
-            proof["still_down"] = machine(leader, "systemctl", "is-active", "nca").stdout.strip() != "active"
+            proof["still_down"] = machine(leader, "systemctl", "is-active", "nca").stdout.strip() == "inactive"
             proof["t_back"] = time.time()
-            machine(leader, "systemctl", "start", "nca")
-        sleep_until(base + 3 + WINDOW + TIMEOUT + 1)
+            proof["start"] = machine(leader, "systemctl", "start", "nca", timeout=20).returncode
+        sleep_until(last_first + 3 + WINDOW + TIMEOUT + 1)
+        if how == "cut":
+            proof["end"] = probe_peers(leader)
+            proof["drops_end"] = cut_counters()
+            proof["checked_at"] = time.time()
         record = {"how": how, "version": version, "old": old, "t_deploy": sent, "began": began, "landed": landed,
-                  "window": WINDOW, "proof": proof, "layout": layout,
-                  "voters": len(status.get("voter_ids") or []), "deployment": self.api.deployment(ident)}
+                  "ready": ready, "first_routed": self.pods.first(version, "req"), "firsts": firsts,
+                  "window": WINDOW, "proof": proof, "layout": layout, "voters": voter_machines,
+                  "deployment": self.api.deployment(ident), "events": self.api.new_events()}
         note("nine", **record)
-        say(f"{how}: deploy {record['deployment']['state']}")
+        say(f"{how}: deploy {record['deployment']['state']}, fault proof {proof}")
         if how == "kill":
             until("three controllers again", 120, lambda: all(
                 m["state"] == "active" for m in self.api.call("GET", "/v3/machines")["json"]["items"]), 2)

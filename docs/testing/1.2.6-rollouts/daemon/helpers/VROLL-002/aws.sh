@@ -2,13 +2,11 @@
 # VROLL-002: a version that breaks on real requests never takes over. EXPECTED.md says what counts.
 # minutes: 100
 # timed: yes
-#
-# TO FILL IN once origin/rollouts/trial exists: the control, the product with a trial that never fails.
-# Write control.patch beside this file and add, among the lines above, one that reads (after the "#"):
-#     build: control docs/testing/1.2.6-rollouts/daemon/helpers/VROLL-002/control.patch
+# build: control docs/testing/1.2.6-rollouts/daemon/helpers/VROLL-002/control.patch
 set -euo pipefail
 here=$(dirname "$0")
 export PATH=$PATH:/usr/sbin
+unset CASES STABLE WINDOW DEPLOYS PARTS STEPS
 mkdir -p "$RECORD_OUT"
 
 product=0 control=0

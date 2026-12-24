@@ -11,17 +11,17 @@ from pathlib import Path
 
 RATE = 0.95  # of the 100 GET and 20 POST a second, else the window was not observed
 
-# The words of the product for each kind of failure. Fill in once rollouts/trial exists, from the messages
-# the daemon writes; COUNTS is the "how many of how many requests broke" of the row and of the plan's example
-# ("the new version failed 3 of 11 requests (500), the version before keeps serving").
-COUNTS = re.compile(r"(\d+) of (\d+) requests?")
+# The verdict sentence can be prefixed by batch or readiness context.
+SUFFIX = r", the version before keeps serving\s*$"
+REQUEST_VERDICT = re.compile(r"\bthe new version failed (\d+) of (\d+) requests \(([^)]+)\)" + SUFFIX)
+EXIT_VERDICT = re.compile(r"\bthe new version exited with code (?:-?\d+|unknown) "
+                          r"\((\d+) of (\d+) requests failed\)" + SUFFIX)
 KIND = {
-    "a": r"\b500\b",
-    "b": r"\b500\b",
-    "c": r"(?i)closed|no answer|without an answer|connection (ended|closed)",
-    "d": r"(?i)exit",
-    "e": r"(?i)no answer|nothing came|did not answer|timed? ?out|within 3 ?s|3 seconds",
-    "f": r"\b500\b",
+    "a": "500",
+    "b": "500",
+    "c": "connection closed without an answer",
+    "e": "no answer within 3 s",
+    "f": "500",
 }
 
 lines = []
@@ -81,10 +81,18 @@ def why(rows):
     return ", ".join(f"{n}x {k}" for k, n in sorted(count.items(), key=lambda x: -x[1])[:4]) or "none"
 
 
-def rate(rows, seconds, ingresses=2):
-    gets = sum(r["m"] == "G" for r in rows) / seconds
-    posts = sum(r["m"] == "P" for r in rows) / seconds
-    return gets >= RATE * 50 * ingresses and posts >= RATE * 10 * ingresses, f"{gets:.0f} GET/s, {posts:.0f} POST/s"
+def rate(rows, seconds, ingresses=(1, 2)):
+    rates = {ingress: {method: sum(r["g"] == ingress and r["m"] == method for r in rows) / seconds
+                      for method in ("G", "P")} for ingress in ingresses}
+    kept = all(counts["G"] >= 50 * RATE and counts["P"] >= 10 * RATE for counts in rates.values())
+    speed = ", ".join(f"m{i}: {counts['G']:.0f} GET/s, {counts['P']:.0f} POST/s" for i, counts in rates.items())
+    return kept, speed
+
+
+def late_replies(run, start, end, old, ingress=None):
+    in_flight = [r for r in run.load if r["s"] < start <= r["e"] < end
+                 and (ingress is None or r["g"] == ingress) and r.get("v") != old]
+    return f"{len(in_flight)} earlier requests answered during the window by another version or missing one: {why(in_flight)}"
 
 
 def env_of(value):
@@ -102,10 +110,25 @@ def env_of(value):
 
 def names(text, letter):
     """The counts and the kind of failure in one message, or None."""
-    counts = COUNTS.search(text)
-    if not counts or not re.search(KIND[letter], text[:counts.start()] + " " + text[counts.end():]):
+    if not isinstance(text, str):
         return None
-    return int(counts.group(1)), int(counts.group(2))
+    verdict = (EXIT_VERDICT if letter == "d" else REQUEST_VERDICT).search(text)
+    if verdict is None:
+        return None
+    if letter != "d" and KIND[letter] not in verdict.group(3).split(", "):
+        return None
+    return int(verdict.group(1)), int(verdict.group(2))
+
+
+def app_generation(deployment):
+    apps = [app for app in deployment.get("apps", []) if app.get("app_id") == "web"]
+    return apps[0].get("generation") if len(apps) == 1 else None
+
+
+def app_events(events, generation):
+    return [event for event in events if generation is not None
+            and isinstance(data := event.get("data"), dict)
+            and data.get("app_id") == "web" and data.get("generation") == generation]
 
 
 def case(run, c, only=None):
@@ -116,13 +139,26 @@ def case(run, c, only=None):
     rows = run.sent(c["t_deploy"], end)
     kept, speed = rate(rows, end - c["t_deploy"])
     new = run.requests(letter)
+    ready = [x for x in run.pods if x["v"] == letter and x["e"] == "ready"]
+    exits = [e for e in run.events if e["v"] == letter and e["action"] == "die"]
+    breaking = [x["t"] for x in new if x["w"] != 200]
+    qualified = bool(ready and breaking)
+    first = min(breaking, default=None)
+    if letter == "d":
+        exited = min(exits, key=lambda e: e["t"], default=None)
+        first = exited["t"] if exited else None
+        qualified = exited is not None and any(x["id"] == exited["id"] and 3 <= first - x["t"] <= 4 for x in ready)
+    elif letter == "e" and first is not None:
+        first += 3  # the pod records arrival after reading the complete request
+    elif letter == "f":
+        qualified = qualified and any(x["w"] == 200 and x["t"] < first for x in new)
     print(f"INFO case ({letter}) {c['mode']}: {len(rows)} requests from the deploy to the next version's "
           f"takeover ({speed}), {len(new)} reached the bad pods, answers by the bad version "
           f"{sum(r.get('v') == letter for r in rows)}")
-    if c["first_broken"] is None:
+    if first is None or not qualified:
         for n in (1, 2, 3):
             if want(n):
-                line("NOT OBSERVED", tag(n), "no request broke at the bad version within 60 s")
+                line("NOT OBSERVED", tag(n), "the intended ready-and-breaking version was not observed")
     else:
         posts_most = 15 if letter == "e" else 10
         for n, method, most in ((1, "G", 0), (2, "P", posts_most)):
@@ -137,17 +173,24 @@ def case(run, c, only=None):
             else:
                 check(len(failed) <= most, tag(n), text)
         if want(3):
-            start, seconds = c["window_start"], c["window"]
+            delay = {"b": 5, "d": 2}.get(letter, 3)
+            start, seconds = first + delay, c["window"]
             window = run.sent(start, start + seconds)
             other = [r for r in window if not (r["st"] == 200 and r.get("v") == old)]
             kept_window, speed = rate(window, seconds)
-            late = sum(1 for r in run.load if start <= r["e"] < start + seconds
-                       and not (r["st"] == 200 and r.get("v") == old))
             got = sum(x["t"] >= start for x in new)
             text = (f"{len(window) - len(other)} of {len(window)} requests sent in the {seconds:.0f} s from "
-                    f"{start - c['first_broken']:.0f} s after the first broken one are answered by {old}; others: "
-                    f"{why(other)} [INFO: {late} answers that arrived in that time are not {old}'s; {got} requests "
-                    f"reached the bad pods in it or later]")
+                    f"{delay} s after the first broken one are answered by {old}; others: "
+                    f"{why(other)}; {got} reached the bad pods after the window started; "
+                    f"{late_replies(run, start, start + seconds, old)}")
+            if seconds != 60:
+                kept_window, speed = False, f"{seconds:g} s recorded, 60 s required"
+            if letter == "e":
+                first_hang = min((x["t"] for x in new if x["w"] == "hang"), default=start)
+                baseline = run.sent(first_hang - 60, first_hang)
+                baseline_kept, _ = rate(baseline, 60)
+                if not baseline_kept or any(not ok(r) or r.get("v") != old or r["e"] - r["s"] > 1 for r in baseline):
+                    kept_window, speed = False, "the previous minute of old-version replies within 1 s was not observed"
             if not kept_window:
                 line("NOT OBSERVED", tag(3), f"the load fell behind ({speed}); {text}")
             else:
@@ -162,23 +205,33 @@ def case(run, c, only=None):
                  and (after[i]["started"], after[i]["restarts"]) != (x["started"], x["restarts"])]
     moves = [e for e in run.events if e["id"] in before and c["t_deploy"] <= e["t"] <= c["t_after"]]
     first_move = min((e["t"] for e in moves), default=None)
-    check(len(before) == 3 and not stopped and not restarted and not moves, tag(4),
-          f"of {len(before)} old containers {len(stopped)} stopped, {len(restarted)} restarted, {len(moves)} "
-          f"Docker events" + (f", the first {first_move - c['t_deploy']:.1f} s after the deploy" if moves else ""))
+    observations = (f"of {len(before)} old containers {len(stopped)} stopped, {len(restarted)} restarted, "
+                    f"{len(moves)} Docker events"
+                    + (f", the first {first_move - c['t_deploy']:.1f} s after the deploy" if moves else ""))
+    if stopped or restarted or moves:
+        line("FAIL", tag(4), observations)
+    elif len(before) != 3 or not c.get("watchers_alive"):
+        line("NOT OBSERVED", tag(4), observations + "; missing baseline or Docker event stream")
+    else:
+        line("PASS", tag(4), observations)
 
     deployment, status = c["deployment"], c["status"]
+    generation = app_generation(deployment)
     message = status.get("message") or ""
-    matching = [(e["type"], found) for e in c["events"]
-                if (found := names(json.dumps(e.get("data")), letter)) is not None]
+    matching = [(event["type"], found)
+                for event in app_events(c["events"], generation)
+                if (found := names(event["data"].get("message"), letter)) is not None]
     counted = names(message, letter)
-    plausible = True
-    if counted and letter != "d":
-        plausible = 1 <= counted[0] <= counted[1] <= len(new) + 3
-    check(deployment.get("state") == "failed" and status.get("state") == "failed" and counted is not None
-          and len(matching) == 1 and plausible, tag(5),
-          f"deploy {deployment.get('state')}, status {status.get('state')} {message!r}, events that name kind and "
-          f"counts: {len(matching)} {[t for t, _ in matching]}, counts plausible against {len(new)} requests that "
-          f"reached the bad pods: {'yes' if plausible else 'no'}")
+    deployment_count = names(deployment.get("message"), letter)
+    broken = sum(row["w"] != 200 for row in new)
+    plausible = (counted is not None and 0 < counted[1] <= len(new) + 3
+                 and (0 if letter == "d" else 3) <= counted[0] <= min(counted[1], broken + 3))
+    check(deployment.get("state") == "failed" and status.get("state") == "failed"
+          and generation == status.get("generation") and counted == deployment_count
+          and matching == [("app.degraded", counted)] and plausible, tag(5),
+          f"deploy {deployment.get('state')} {deployment_count}, status {status.get('state')} {message!r}, "
+          f"generation {generation}, matching events {matching}, observed {broken} broken of {len(new)} "
+          f"requests at the bad pods, totals plausible: {plausible}")
 
     env = env_of(c["declaration"]) or {}
     check(env.get("VERSION") == letter and env.get("MODE") == c["mode"], tag(6),
@@ -193,28 +246,40 @@ def case(run, c, only=None):
 
 def ten(run, d):
     old, ready, broke = d["old"], d["ready"], d["first_broken"]
-    if ready is None or d["t_third"] - ready > 10:
-        line("NOT OBSERVED", "(10)", "the third version was not deployed within the 10 s trial of (a)")
+    third_generation = app_generation(d["third"])
+    updates = [event for event in app_events(d["events"], third_generation) if event["type"] == "app.updated"]
+    committed = updates[0]["timestamp"] / 1000 if len(updates) == 1 else None
+    verdicts = [e["timestamp"] / 1000 for e in app_events(d["events"], app_generation(d["first"]))
+                if e["type"] == "app.degraded" and names(e["data"].get("message"), "a")]
+    # Until an ingress has seen its third 500, it cannot yet have rejected this version.
+    third_failures = [times[2] for ingress in (1, 2)
+                      if len(times := sorted(x["t"] for x in run.requests("a10", ingress) if x["w"] == 500)) >= 3]
+    earliest_verdict = min(verdicts + third_failures, default=float("inf"))
+    if (ready is None or broke is None or committed is None
+            or not ready <= broke <= committed or committed + 0.001 >= min(ready + 10, earliest_verdict)):
+        line("NOT OBSERVED", "(10)", f"could not place the committed third deploy inside (a)'s active trial; "
+             f"ready {ready}, first broken {broke}, third committed {committed}, earliest verdict {earliest_verdict}")
         return
-    start = (broke if broke is not None else ready) + 3
-    window = run.sent(start, d["t_end"])
+    window = run.sent(committed, d["t_end"])
+    kept, speed = rate(window, d["t_end"] - committed)
     other = [r for r in window if not (r["st"] == 200 and r.get("v") in (old, "t10"))]
-    third = min((r["e"] for r in run.load if r["s"] >= d["t_third"] and r.get("v") == "t10" and r["st"] == 200),
-                default=None)
+    third = min((r["e"] for r in window if r.get("v") == "t10" and r["st"] == 200), default=None)
     olds = {x["id"] for x in d["before"] if x["app"] == "web" and x["v"] == old and x["running"]}
-    early = [e for e in run.events if e["id"] in olds and e["action"] == "die" and e["t"] >= d["t_deploy"]
-             and (third is None or e["t"] < third)]
-    left = [x for x in d["after"] if x["running"] and x["v"] == "a10"]
-    late_a = 0 if d["t_taken"] is None else sum(r.get("v") == "a10" for r in run.sent(d["t_taken"], d["t_end"]))
-    failed = [r for r in run.sent(d["t_deploy"], d["t_end"]) if not ok(r)]
+    early = [e for e in run.events if e["id"] in olds and e["action"] in ("die", "kill", "stop", "restart")
+             and e["t"] >= d["t_deploy"] and (third is None or e["t"] < third)]
+    left = [x for x in d["after"] if x["v"] == "a10"]
+    bad_after = [x for x in run.requests("a10") if x["t"] >= committed]
+    if not kept or len(olds) != 3 or not d.get("watchers_alive"):
+        line("NOT OBSERVED", "(10)", f"baseline or load incomplete: {len(olds)} old pods, {speed}")
+        return
     check(not other and not early and third is not None and d["t_taken"] is not None
-          and d["third"].get("state") == "ready" and not left and not late_a, "(10)",
-          f"third deployed {d['t_third'] - ready:.2f} s after (a) got ready; from {start - ready:.1f} s after that "
-          f"{len(window) - len(other)} of {len(window)} requests answered by {old} or t10 (others: {why(other)}); "
-          f"{len(early)} of {len(olds)} old containers stopped before t10 answered; t10 "
-          f"{'took over' if d['t_taken'] else 'did not take over'}, its deploy {d['third'].get('state')}; "
-          f"containers of (a) left {len(left)}, its answers after the takeover {late_a} "
-          f"[INFO: deploy of (a) {d['first'].get('state')}, failed requests in all {len(failed)}]")
+          and d["third"].get("state") == "ready" and not left
+          and not any(x["t"] >= d["t_taken"] for x in bad_after), "(10)",
+          f"third committed {committed - ready:.3f} s after readiness and {committed - broke:.3f} s after first 500; "
+          f"{len(window) - len(other)} of {len(window)} requests since commit answered by {old} or t10 "
+          f"(others: {why(other)}); {len(early)} events stopping old pods before t10 answered; "
+          f"third deploy {d['third'].get('state')}, took over: {d['t_taken'] is not None}; "
+          f"{len(left)} containers of (a) left, {len(bad_after)} requests reached them after the third commit")
 
 
 def eight(run, steps):
@@ -222,7 +287,8 @@ def eight(run, steps):
     for d in steps:
         answers = run.sent(d["t_over"] + 0.5, d["t_over"] + 3.5, rows=run.flaky)
         others = sum(r.get("v") != d["version"] for r in answers)
-        taken = d["deployment"].get("state") == "ready" and not d["left"] and len(answers) > 200 and not others
+        kept, _ = rate(answers, 3)
+        taken = d["deployment"].get("state") == "ready" and not d["left"] and kept and not others
         if taken:
             good.append(d)
         else:
@@ -245,40 +311,63 @@ def eight(run, steps):
 
 def nine(run, d):
     how, version = d["how"], d["version"]
-    tag = f"(9){'kill' if how == 'kill' else 'cut'}"
+    tag = f"(9){how}"
     name = "leader killed" if how == "kill" else "ingress 2 cut off from the controller"
-    first = min((x["t"] for x in run.requests(version, 2 if how == "cut" else None)), default=None)
-    proof = d["proof"]
-    done = proof.get("unit") != "active" and proof.get("still_down") if how == "kill" else (
-        proof.get("exit") == 0 and proof.get("reaches") is False)
-    ingresses = sum(m["ingress"] for m in d["layout"])
-    delay = None if first is None else d["landed"] - first
-    print(f"INFO {tag} {name}: {proof}; {d['voters']} voters, {ingresses} ingress machines; the deploy was "
-          f"{d['deployment'].get('state')}")
-    if not done or ingresses != 2 or delay is None or delay > 1:
-        line("NOT OBSERVED", tag, f"the fault did not land in the first second of the trial (done: {bool(done)}, "
-             f"{'no request reached the version' if delay is None else f'{delay:.2f} s after its first request'})")
-        return
+    proof, ready, first = d["proof"], d.get("ready"), d.get("first_routed")
+    voters = set(d["voters"]) if isinstance(d["voters"], list) else set()
+    ingresses = {m["m"] for m in d["layout"] if m["ingress"]}
+    if how == "kill":
+        done = (voters == {1, 2, 3} and proof.get("leader") in voters and proof.get("pid", 0) > 1
+                and proof.get("exit") == 0 and proof.get("stop") == 0 and proof.get("unit") == "inactive"
+                and proof.get("still_down") and proof.get("t_back", 0) - d["landed"] >= 45
+                and proof.get("new_leader") in voters - {proof.get("leader")})
+    else:
+        blocked = {"out": 124, "in": 124}
+        drops, drops_end = proof.get("drops", {}), proof.get("drops_end", {})
+        done = (voters == {proof.get("from")} and proof.get("from") in {1, 3} and proof.get("cut") == 2
+                and proof.get("exit") == 0 and proof.get("before") == {"out": 0, "in": 0}
+                and proof.get("after") == blocked and proof.get("end") == blocked
+                and all(drops.get(chain, 0) > 0 and drops_end.get(chain, 0) > drops[chain]
+                        for chain in ("inbound", "outbound")))
+    in_time = ready is not None and first is not None and ready <= first <= d["began"] <= d["landed"] <= ready + 1
+    if how == "kill":
+        verdicts = [e["timestamp"] / 1000 for e in app_events(d["events"], app_generation(d["deployment"]))
+                    if e["type"] == "app.degraded" and names(e["data"].get("message"), "a")]
+        in_time = in_time and not any(at <= d["landed"] for at in verdicts)
+    print(f"INFO {tag} {name}: {proof}; voters {sorted(voters)}, ingress {sorted(ingresses)}; "
+          f"ready {ready}, first routed {first}, fault started {d['began']}, landed {d['landed']}; "
+          f"deploy {d['deployment'].get('state')}")
     for ingress in (1, 2):
         sentence = f"{tag}{ingress}"
-        broke = min((x["t"] for x in run.requests(version, ingress) if x["w"] != 200), default=None)
+        if not done or ingresses != {1, 2} or not in_time or first is None or d["window"] != 60:
+            line("NOT OBSERVED", sentence, "first-second fault, its proof, layout, or full observation window missing")
+            continue
+        requests = run.requests(version, ingress)
+        broke = min((x["t"] for x in requests if x["w"] == 500), default=None)
         if broke is None:
             line("NOT OBSERVED", sentence, f"ingress {ingress} saw no broken request")
             continue
         start = broke + 3
-        window = run.sent(start, start + d["window"], ingress)
+        end = start + d["window"]
+        if how == "cut" and proof.get("checked_at", 0) < end:
+            line("NOT OBSERVED", sentence, "cut was not checked after the 60 s window")
+            continue
+        if how == "cut" and ingress == 2 and not any(x["t"] >= d["landed"] for x in requests if x["w"] == 500):
+            line("NOT OBSERVED", sentence, "the isolated ingress was not observed trying the new version after the cut")
+            continue
+        window = run.sent(start, end, ingress)
         other = [r for r in window if not (r["st"] == 200 and r.get("v") == d["old"])]
-        reached = [x["t"] for x in run.requests(version, ingress) if x["t"] > start]
-        last = max((x["t"] for x in run.requests(version, ingress)), default=broke)
-        kept, speed = rate(window, d["window"], 1)
-        text = (f"{name}, {delay:.2f} s after the first request; ingress {ingress}: last request to the new pods "
-                f"{last - broke:.2f} s after the first broken one (at most 3), {len(reached)} later than that; "
-                f"{len(window) - len(other)} of {len(window)} requests of the {d['window']:.0f} s after are answered "
-                f"by {d['old']} (others: {why(other)})")
+        reached = [x["t"] for x in requests if x["t"] >= start]
+        last = max(x["t"] for x in requests)
+        kept, speed = rate(window, d["window"], (ingress,))
+        summary = (f"{name} {d['landed'] - ready:.2f} s after readiness; last request routed to trial "
+                   f"{last - broke:.2f} s after first 500 (at most 3), {len(reached)} after the deadline; "
+                   f"{len(window) - len(other)} of {len(window)} answered by {d['old']}; others: {why(other)}; "
+                   f"{late_replies(run, start, end, d['old'], ingress)}")
         if not kept:
-            line("NOT OBSERVED", sentence, f"the load fell behind ({speed}); {text}")
+            line("NOT OBSERVED", sentence, f"the load fell behind ({speed}); {summary}")
         else:
-            check(not reached and not other, sentence, text)
+            check(not reached and not other, sentence, summary)
 
 
 def main():
@@ -313,7 +402,11 @@ def main():
     else:
         line("NOT OBSERVED", "(10)", "it did not run")
     k3s = out / "k3s" / "k3s.json"
-    print(f"INFO k3s with (a), no bound: {json.loads(k3s.read_text()) if k3s.exists() else 'not measured'}")
+    comparison = json.loads(k3s.read_text()) if k3s.exists() else {}
+    if comparison.get("rate_kept") and comparison.get("first_answer_of_a_s") is not None:
+        line("PASS", "k3s", f"60 s comparison recorded with no bound: {comparison}")
+    else:
+        line("NOT OBSERVED", "k3s", f"60 s comparison incomplete: {comparison}")
     total = {r: sum(x == r for x, _ in lines) for r in ("PASS", "FAIL", "NOT OBSERVED")}
     print(f"SUMMARY {total}")
     return 0 if lines and total["PASS"] == len(lines) else 1

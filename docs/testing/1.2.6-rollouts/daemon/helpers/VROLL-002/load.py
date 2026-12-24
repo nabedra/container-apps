@@ -89,7 +89,10 @@ async def one(number, ingress, method):
 async def schedule(method, rate, offset, numbers):
     begin, k = time.monotonic() + offset, 0
     while not stop:
-        wait = begin + k / rate - time.monotonic()
+        # Shift POSTs past one GET on alternate periods so a deterministic 1-in-10
+        # sampler sees both methods. Keep 20 POST/s, divided evenly across ingress.
+        offset_in_period = 0.02 * (k // len(TARGETS) % 2) if method == "POST" else 0
+        wait = begin + k / rate + offset_in_period - time.monotonic()
         if wait > 0:
             await asyncio.sleep(wait)
         task = asyncio.create_task(one(next(numbers), k % len(TARGETS), method))

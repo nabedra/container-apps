@@ -15,6 +15,10 @@ root=$(cd "$here/../../../../../.." && pwd)
 binary=$(realpath "$1") out=$2 mode=$3
 mkdir -p "$out"
 out=$(realpath "$out")
+if [ -n "$(ls -A "$out")" ]; then
+    printf 'Use an empty output directory: %s\n' "$out" >&2
+    exit 1
+fi
 P=nca-128r
 work=$(mktemp -d)
 export LIVE_PREFIX=$P LIVE_SUBNET_PREFIX=172.31.229 LIVE_WORK=$work LIVE_CPUS=4 LIVE_MEMORY=6g NCA_BIN=$binary

@@ -105,7 +105,9 @@ run("docker", "rm", "-f", load)
 window = [r for r in rows() if changed <= r["s"] < changed + 60]
 failed = [r for r in window if not (r["st"] == 200 and r.get("v"))]
 first = min((r["e"] for r in window if r.get("v") == "a"), default=None)
-result = {"k3s": run("docker", "exec", NODES[0], "k3s", "--version").splitlines()[0],
+rate_kept = all(sum(r["g"] == ingress and r["m"] == method for r in window) >= rate * 60 * 0.95
+                for ingress in (1, 2) for method, rate in (("G", 50), ("P", 10)))
+result = {"rate_kept": rate_kept, "k3s": run("docker", "exec", NODES[0], "k3s", "--version").splitlines()[0],
           "requests_60s": len(window), "failed": len(failed),
           "failed_get": sum(r["m"] == "G" for r in failed), "failed_post": sum(r["m"] == "P" for r in failed),
           "first_answer_of_a_s": None if first is None else round(first - changed, 1)}
