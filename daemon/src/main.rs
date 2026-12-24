@@ -55,6 +55,7 @@ async fn main() {
         Command::Usage(c) => cli::usage(&g, c).await,
         Command::Update(a) => cli::update(&g, a.command).await,
         Command::UpdateGuard { data_dir } => cli::update_guard(&data_dir),
+        Command::Ingress { number } => cli::ingress(number).await,
     };
     if let Err(e) = result {
         if g.json {
