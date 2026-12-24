@@ -3,6 +3,7 @@
 
 use super::explain::Taken;
 use crate::leader::LeaderContext;
+use crate::raft::net::CallError;
 use crate::types::*;
 use bytes::Bytes;
 use std::net::IpAddr;
@@ -73,13 +74,21 @@ pub async fn ready(ctx: &LeaderContext, domain: &str, token: Option<&str>, patie
             )
         });
         let answers = futures_util::future::join_all(asked).await;
-        let mut answers = answers.into_iter();
-        waiting.retain(|_| !answers.next().flatten().is_some_and(|a| a.answers));
+        let mut not_yet = Vec::new();
+        for (machine, answer) in std::mem::take(&mut waiting).into_iter().zip(answers) {
+            let why = match answer {
+                Ok(Answers { answers: true }) => continue,
+                Ok(_) => "it hasn't loaded the domain".to_string(),
+                Err(e) => e.to_string(),
+            };
+            not_yet.push(format!("{}: {why}", machine.id));
+            waiting.push(machine);
+        }
         if waiting.is_empty() {
             return;
         }
         if Instant::now() >= end {
-            tracing::warn!(%domain, machines = waiting.len(), "ingress machines don't answer checks of a domain yet; the authority is asked all the same");
+            tracing::warn!(%domain, machines = %not_yet.join("; "), "ingress machines don't answer checks of a domain yet; the authority is asked all the same");
             return;
         }
         tokio::time::sleep(AGAIN).await;
@@ -93,7 +102,7 @@ pub async fn ready(ctx: &LeaderContext, domain: &str, token: Option<&str>, patie
 pub async fn taken(ctx: &LeaderContext) -> Vec<Taken> {
     let machines = serving(ctx);
     let asked = machines.iter().map(|machine| async {
-        let ports: Option<Vec<u16>> = ask(
+        let ports: crate::Result<Vec<u16>> = ask(
             ctx,
             machine,
             crate::api::peer::TAKEN_PORTS_PATH,
@@ -123,8 +132,8 @@ async fn ask<T: serde::de::DeserializeOwned>(
     machine: &MachineRecord,
     path: &str,
     body: Bytes,
-) -> Option<T> {
-    let pool = ctx.raft.peer_pool();
+) -> crate::Result<T> {
+    let pool = ctx.raft.member_pool();
     let headers = [("content-type", "application/json")];
     let call = pool.exchange(
         machine.info.advertise,
@@ -133,8 +142,13 @@ async fn ask<T: serde::de::DeserializeOwned>(
         &headers,
         body,
     );
-    match tokio::time::timeout(ASK, call).await {
-        Ok(Ok((status, _, body))) if status.is_success() => serde_json::from_slice(&body).ok(),
-        _ => None,
+    let (status, _, body) = tokio::time::timeout(ASK, call)
+        .await
+        .map_err(|_| crate::Error::unavailable("it didn't answer in time"))?
+        .map_err(CallError::into_error)?;
+    if !status.is_success() {
+        return Err(crate::Error::unavailable(format!("it answered {status}")));
     }
+    serde_json::from_slice(&body)
+        .map_err(|e| crate::Error::unavailable(format!("its answer can't be read: {e}")))
 }
