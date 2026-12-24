@@ -23,6 +23,9 @@ reboot, or a post of its configuration fails, the machine posts the full route c
 | admin endpoint lists the full configuration | `table.json` holds both route hosts, and both routes answer | sampler in `check.py` |
 | control: posts only when routes change fails (a) | a daemon that sends the table only on a change. It cannot fail (a): the ingress reads `table.json` at start. It can fail "comes back empty" | a new patch beside `post-only-on-change-125.patch` |
 
+Already on 1.2.5 the control does not fail (a) (0 of 6 route checks; it fails b1 and e1): Caddy starts with
+`--resume`. The row's control sentence cannot be observed on either version.
+
 The cut "(a) while cut off from the other voters" is the cut of the voters' traffic (port 7400), as in the
 1.2.2 rerun. The old full cut also cuts the pods of the other machines.
 
@@ -59,9 +62,19 @@ Row: "Against the same ingress proxy image run alone on that machine". 1.2.6 has
 written. Candidate, built into `run.py`: `caddy:2.11.3` alone with the same two addresses (the proxy that
 1.2.5 ran, and VING-004's comparator). The other choice is `nca ingress` run alone with a hand-written table.
 
-## PERF-019, VFAST-005
+## PERF-019
 
-No wording changes. Both only drive the public API and port 80.
+Row, absolute bound: the first response of the new digest within 16 s median, "plus the 10 s healthy hold
+that precedes traffic to each new pod". Row, comparison: "both medians are at most 1.5 times those of k3s".
+k3s sends traffic to a new pod as soon as it is ready (`minReadySeconds` 10 delays only the rollout), so the
+two cannot both hold while NCA holds a new pod for 10 s: 10.34 s against 2.95 s on 1.2.5 (3.51 times). The
+absolute bounds and the ratio of the last old response hold. Candidate: compare the first response after
+taking the 10 s hold from NCA's time (0.34 s against 2.95 s). The check judges the row as written.
+
+## VFAST-005
+
+No wording changes. On the 8-CPU timed machine the control (1.2.4) answered within the bound (p95 282 ms), so
+`aws.sh` uses the usual 4-CPU machine, where it does not (p95 1172 ms).
 
 ## VZERO-001
 
