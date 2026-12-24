@@ -1,5 +1,50 @@
 # VAWS-001
 
+## Attempt 3
+
+**PASS.** The owner-authorized final diagnostic passed every assertion for the initial minimum
+of one worker. The remaining criteria and the negative control carry forward their successful
+observations from attempts 1 and 2 below.
+
+Tested commit `95cdf434fe381adfbf781d8399b7cc91ca5ad51b` on 24 December 2026, run
+`1224-125307-966975`, with harness commit `d955493ab24fbaa6f26553ee642450df9c1d51de`.
+A single EC2 `m7i.xlarge` Spot controller had four CPUs and 15 GB RAM. Its binary SHA-256 was
+`d39c181885e02d8e37f2c319b6c5681e742fd21d5e59e3a26c811bfd3c2b472a`.
+The check completed in 222 s and the harness exited 0 after about six minutes.
+
+| Criterion | Observation |
+| --- | --- |
+| Preconditions | Ubuntu 24.04, metadata allowed one network hop, and the role's actions matched the two shipped policies after excluding the fixture S3 actions. |
+| 1 | **PASS.** One worker was active 45 s after deploy (limit 300 s). Thirty seconds later EC2 had started exactly one instance and NCA listed exactly one worker. It was `m7i.large`, Ubuntu 24.04, with the controller's subnet and its one security group, and an encrypted 50 GiB disk. |
+| 2 | From attempt 2, three 1-CPU pods ran on three workers in 85 s (limit 360 s). |
+| 3 | From attempt 2, the 3-CPU pod ran on the new `m7i.xlarge` in 80 s. |
+| 4 | From attempt 2, the 80 GiB pod ran in 85 s on the new 94 GiB machine disk. Exactly one instance started, observed through the 180 s window after the pod ran. |
+| 5 | From attempt 2, EC2 showed a maximum of four pending or running instances over 68 polls in the 10-minute maximum test and four across the full run. Eight waiting pods each reported the cluster was at its maximum of four machines. |
+| 6 | From attempt 2, 80 s after removing the apps (limit 900 s), NCA and EC2 showed one matching worker. All seven other instances were terminated 30 s later. |
+| 7 | Attempt 1 observed the Ubuntu 26.04 overrides in 84 s. Attempt 2 observed the explicit Debian 13 AMI worker in 79 s and the Ubuntu 24.04 launch-template worker in 77 s. All requested settings, the AMI, the template script and options were observed as detailed below. |
+| 8 | Attempt 1 observed all four Ubuntu choices and Ubuntu 24.04 on ARM. Attempt 2 observed all three Debian and both Amazon Linux choices. Each joined, ran a pod and reported the intended OS and architecture. The release-style stripped binaries were built for both processors in attempt 2 in 1,243 s. The fixture omitted hashes for those separately built worker binaries. |
+| 9 | Attempt 2 reached zero EC2 and NCA workers in 80 s in part A and 130 s for the last OS group in part S. Both tag filters found zero instances and zero disks, and every observed instance carried the cluster tag. |
+| Negative control | Attempt 1 observed three pods waiting the full 600 s without `aws.Machines()`. All 61 EC2 polls showed zero instances and NCA had zero workers. |
+
+The same registration-to-readiness race occurred again in criterion 1. At 12:55:43.211 UTC event
+6 requested one worker for the minimum while reporting `machines=1`, `joining=0`, `room=3`
+and no pending pods. The worker joined and became ready 709 ms later, at 12:55:43.920 UTC.
+The helper handling event 6 reported zero machines wanted at 12:55:44.499 UTC. EC2's
+ten-second polls saw at most one instance through the 30 s observation window and teardown.
+
+Fixture cleanup stopped NCA and ended the worker. The harness completed with PASS and no
+automatic Spot retry. A scoped read-only check after completion confirmed the controller had
+terminated, and both the controller-run and worker-run tags had zero nonterminated instances
+and zero volumes. The [retained final assertion output](assets/VAWS-001/attempt-3.txt) contains
+the selected evidence, the source-log hashes and the completion. Earlier observations and the
+negative control remain recorded below.
+
+The final diagnostic command was:
+
+```sh
+AWS_PROFILE=nca-test scripts/aws/check run VAWSM-001 --ref 95cdf434fe381adfbf781d8399b7cc91ca5ad51b
+```
+
 ## Attempt 2
 
 **FAIL.** With a minimum of one worker, two EC2 instances started before the first placement test. All other sentences, including the negative control carried forward from attempt 1, were observed. One additional diagnostic round was authorized by the owner after this attempt. The remaining check is sentence (1), including its default properties and the exact instance count. Keep the observations below.
