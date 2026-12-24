@@ -1,6 +1,7 @@
 //! (1.2.6) A pod and the connections kept open to it.
 
 use super::body::Sent;
+use super::names::Usual;
 use super::{clock, sockets};
 use hyper::client::conn::http1::{self, SendRequest};
 use hyper_util::rt::TokioIo;
@@ -107,25 +108,24 @@ impl Pod {
         };
         let pod = |e: &dyn std::fmt::Display| NoConnection::Pod(e.to_string());
         stream.set_nodelay(true).map_err(|e| pod(&e))?;
-        let (send, connection) = {
-            if upgrade {
-                sockets::keep_alive(&stream).map_err(|e| pod(&e))?;
-            }
-            http1::Builder::new()
-                .title_case_headers(true)
-                .allow_obsolete_multiline_headers_in_responses(true)
-                .max_headers(super::head::MAX_HEADERS)
-                .max_buf_size(MAX_HEAD)
-                .handshake(TokioIo::new(stream))
-                .await
-                .map_err(|e| pod(&e))?
-        };
-        // Ends with the connection. What went wrong, the request hears too.
-        if upgrade {
+        let mut http = http1::Builder::new();
+        http.title_case_headers(true)
+            .allow_obsolete_multiline_headers_in_responses(true)
+            .max_headers(super::head::MAX_HEADERS)
+            .max_buf_size(MAX_HEAD);
+        // The task ends with the connection. What went wrong, the request hears too.
+        let send = if upgrade {
+            sockets::keep_alive(&stream).map_err(|e| pod(&e))?;
+            let stream = TokioIo::new(Usual::new(stream));
+            let (send, connection) = http.handshake(stream).await.map_err(|e| pod(&e))?;
             tokio::spawn(connection.with_upgrades());
+            send
         } else {
+            let stream = TokioIo::new(stream);
+            let (send, connection) = http.handshake(stream).await.map_err(|e| pod(&e))?;
             tokio::spawn(connection);
-        }
+            send
+        };
         let mut connection = Connection {
             send,
             kept: false,

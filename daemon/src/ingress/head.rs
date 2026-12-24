@@ -10,6 +10,7 @@
 //! It also keeps the time limits, because `hyper`'s own runs while a kept connection is idle.
 
 use super::conn::Conn;
+use super::names;
 use bytes::{Buf, BufMut, BytesMut};
 use std::collections::VecDeque;
 use std::future::Future;
@@ -42,13 +43,14 @@ const STAND_IN: &[u8] = b"GET / HTTP/1.1\r\nHost: refused\r\nConnection: close\r
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Refused(pub u16, pub &'static str);
 
-const BAD: Refused = Refused(400, "400 Bad Request");
+pub const BAD: Refused = Refused(400, "400 Bad Request");
 const NO_HOST: Refused = Refused(400, "400 Bad Request: missing required Host header");
-const HOSTS: Refused = Refused(400, "400 Bad Request: too many Host headers");
+const BAD_NAME: Refused = Refused(400, "400 Bad Request: invalid header name");
 pub const BAD_HOST: Refused = Refused(400, "400 Bad Request: malformed Host header");
 const TARGET: Refused = Refused(414, "414 URI Too Long");
 pub const HEADERS: Refused = Refused(431, "431 Request Header Fields Too Large");
 const ENCODING: Refused = Refused(501, "Unsupported transfer encoding");
+const EXPECTS: Refused = Refused(417, "");
 const VERSION: Refused = Refused(505, "505 HTTP Version Not Supported");
 
 /// What the service has to know of a request that `hyper` doesn't say.
@@ -111,6 +113,8 @@ pub struct Reader<I> {
     timer: Option<Pin<Box<Sleep>>>,
     /// A head was refused: nothing after it is read.
     refused: bool,
+    /// An answer that may be about a WebSocket is written.
+    names: bool,
     /// The visitor sends nothing more.
     ended: bool,
     lingers: Option<Pin<Box<Sleep>>>,
@@ -131,6 +135,7 @@ impl<I: AsyncRead + Unpin> Reader<I> {
             kept: false,
             timer: None,
             refused: false,
+            names: false,
             ended: false,
             lingers: None,
         };
@@ -164,6 +169,7 @@ impl<I: AsyncRead + Unpin> Reader<I> {
                     self.free += self.escape(end);
                 }
                 let upgrade = matches!(read.phase, Phase::Asked);
+                self.names = upgrade;
                 self.phase = read.phase;
                 Head {
                     refuse: None,
@@ -203,6 +209,15 @@ impl<I: AsyncRead + Unpin> Reader<I> {
         out.extend_from_slice(&self.buffer[line..]);
         self.buffer = out;
         grown
+    }
+
+    /// The head of an answer as [`names::usual`] writes it. What follows a `101` is no head.
+    fn usual(&mut self, bytes: &[u8]) -> Option<Vec<u8>> {
+        if !bytes.starts_with(b"HTTP/1.") {
+            return None;
+        }
+        self.names = !bytes[8..].starts_with(b" 101");
+        names::usual(bytes)
     }
 
     /// Whether the visitor has had its time, or the connection should end.
@@ -303,7 +318,8 @@ struct Read {
 }
 
 fn escaped(byte: u8, path: bool) -> bool {
-    matches!(byte, b'"' | b'<' | b'>' | b'`')
+    // `hyper` would leave out what follows a `#`.
+    matches!(byte, b'"' | b'<' | b'>' | b'`' | b'#')
         || (path && matches!(byte, b'{' | b'}' | b'|' | b'\\' | b'^' | 128..))
 }
 
@@ -353,14 +369,20 @@ fn check(head: &[u8]) -> Result<Read, Refused> {
         return Err(BAD);
     }
     // A path, or an address with its scheme. `hyper` takes `9http://` for one.
-    let begins = |b: &u8| matches!(b, b'/' | b'*') || b.is_ascii_alphabetic();
-    if !target.first().is_some_and(begins) && method != b"CONNECT" {
+    let good = match target {
+        [b'/', ..] | b"*" => true,
+        [a, ..] if a.is_ascii_alphabetic() => target.windows(3).any(|w| w == b"://"),
+        _ => false,
+    };
+    if !good && method != b"CONNECT" {
         return Err(BAD);
     }
     let eleven = match version {
         b"HTTP/1.1" => true,
         b"HTTP/1.0" => false,
-        v if v.starts_with(b"HTTP/") => return Err(VERSION),
+        [b'H', b'T', b'T', b'P', b'/', a, b'.', b] if a.is_ascii_digit() && b.is_ascii_digit() => {
+            return Err(VERSION);
+        }
         _ => return Err(BAD),
     };
     if target.len() > MAX_TARGET {
@@ -375,6 +397,9 @@ fn check(head: &[u8]) -> Result<Read, Refused> {
 
     let (mut length, mut chunked, mut hosts, mut upgrade) = (None, false, 0, false);
     let mut switches = false;
+    // What is refused only once the rest is known to be whole.
+    let (mut encoding, mut host, mut spaced, mut expects, mut trailer) =
+        (true, true, false, false, false);
     let mut headers = 0;
     loop {
         let line = line()?;
@@ -387,20 +412,37 @@ fn check(head: &[u8]) -> Result<Read, Refused> {
         }
         let colon = line.iter().position(|b| *b == b':').ok_or(BAD)?;
         let (name, value) = (&line[..colon], line[colon + 1..].trim_ascii());
-        // Also refuses a folded line and a space before the colon.
         if !is_token(name) {
-            return Err(BAD);
+            // A folded line, or a character that no name has.
+            if name.first().is_none_or(|b| *b == b' ')
+                || !name.iter().all(|b| *b == b' ' || TOKEN[usize::from(*b)])
+            {
+                return Err(BAD);
+            }
+            spaced = true;
+            continue;
         }
         // The length first: no other header pays for the comparison.
         match name.len() {
             4 if name.eq_ignore_ascii_case(b"host") => {
                 hosts += 1;
                 if hosts > 1 {
-                    return Err(HOSTS);
+                    return Err(BAD);
                 }
-                if !is_host(value) {
-                    return Err(BAD_HOST);
-                }
+                // An empty one is allowed, and names no app.
+                host = value.is_empty() || is_host(value);
+            }
+            6 if name.eq_ignore_ascii_case(b"expect") => {
+                expects |= !value.eq_ignore_ascii_case(b"100-continue");
+            }
+            7 if name.eq_ignore_ascii_case(b"trailer") => {
+                // They say where the message ends, which a trailer can't (RFC 9110, section 6.5.1).
+                trailer |= value.split(|b| *b == b',').any(|t| {
+                    let t = t.trim_ascii();
+                    t.eq_ignore_ascii_case(b"content-length")
+                        || t.eq_ignore_ascii_case(b"transfer-encoding")
+                        || t.eq_ignore_ascii_case(b"trailer")
+                });
             }
             7 if name.eq_ignore_ascii_case(b"upgrade") => upgrade = eleven,
             10 if name.eq_ignore_ascii_case(b"connection") => {
@@ -420,19 +462,29 @@ fn check(head: &[u8]) -> Result<Read, Refused> {
                 if !eleven {
                     return Err(BAD);
                 }
-                if chunked || !value.eq_ignore_ascii_case(b"chunked") {
-                    return Err(ENCODING);
-                }
+                encoding &= !chunked && value.eq_ignore_ascii_case(b"chunked");
                 chunked = true;
             }
             _ => {}
         }
     }
+    if !encoding {
+        return Err(ENCODING);
+    }
+    if chunked && (length.is_some() || trailer) {
+        return Err(BAD);
+    }
     if eleven && hosts == 0 {
         return Err(NO_HOST);
     }
-    if chunked && length.is_some() {
-        return Err(BAD);
+    if !host {
+        return Err(BAD_HOST);
+    }
+    if spaced {
+        return Err(BAD_NAME);
+    }
+    if expects {
+        return Err(EXPECTS);
     }
     let phase = match (chunked, length.unwrap_or(0)) {
         (true, _) => Phase::Chunked(Chunk::new()),
@@ -464,7 +516,7 @@ fn escapes_are_whole(path: &[u8]) -> bool {
     true
 }
 
-/// A name or an address, and a port or none.
+/// A name or an address, and a port or none. A `%` is no error, but no app's domain has one.
 pub fn is_host(host: &[u8]) -> bool {
     let (name, port) = match host.iter().rposition(|b| *b == b':') {
         Some(colon) if !host.ends_with(b"]") => (&host[..colon], &host[colon + 1..]),
@@ -480,7 +532,7 @@ pub fn is_host(host: &[u8]) -> bool {
         !name.is_empty()
             && name
                 .iter()
-                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'))
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_' | b'%'))
     };
     port.len() <= 5
         && port.iter().all(u8::is_ascii_digit)
@@ -723,7 +775,9 @@ impl<I: AsyncRead + AsyncWrite + Unpin> AsyncWrite for Reader<I> {
         cx: &mut Context<'_>,
         bytes: &[u8],
     ) -> Poll<io::Result<usize>> {
-        Pin::new(&mut self.get_mut().io).poll_write(cx, bytes)
+        let me = self.get_mut();
+        let head = if me.names { me.usual(bytes) } else { None };
+        Pin::new(&mut me.io).poll_write(cx, head.as_deref().unwrap_or(bytes))
     }
 
     fn poll_write_vectored(
@@ -731,7 +785,14 @@ impl<I: AsyncRead + AsyncWrite + Unpin> AsyncWrite for Reader<I> {
         cx: &mut Context<'_>,
         bytes: &[io::IoSlice<'_>],
     ) -> Poll<io::Result<usize>> {
-        Pin::new(&mut self.get_mut().io).poll_write_vectored(cx, bytes)
+        let me = self.get_mut();
+        if me.names
+            && let Some(first) = bytes.iter().find(|b| !b.is_empty())
+            && let Some(head) = me.usual(first)
+        {
+            return Pin::new(&mut me.io).poll_write(cx, &head);
+        }
+        Pin::new(&mut me.io).poll_write_vectored(cx, bytes)
     }
 
     fn is_write_vectored(&self) -> bool {

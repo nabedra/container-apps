@@ -16,6 +16,7 @@ mod control;
 mod disk;
 mod frame;
 mod head;
+mod names;
 mod path;
 mod pool;
 pub mod protocol;
