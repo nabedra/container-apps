@@ -1,0 +1,36 @@
+diff --git a/daemon/src/ingress/trial.rs b/daemon/src/ingress/trial.rs
+--- a/daemon/src/ingress/trial.rs
++++ b/daemon/src/ingress/trial.rs
+@@ -267,7 +267,10 @@
+         let clear = |(asked, broken): (u64, u64)| {
+             broken >= ENOUGH && by_chance(asked, broken, share) < CHANCE
+         };
+-        if (clear(whole) || clear(last)) && !self.failed.swap(true, Relaxed) {
++        if crate::state::trial::TRIAL_CAN_FAIL
++            && (clear(whole) || clear(last))
++            && !self.failed.swap(true, Relaxed)
++        {
+             tracing::warn!(
+                 trial = %self.id,
+                 asked = whole.0,
+diff --git a/daemon/src/state/trial.rs b/daemon/src/state/trial.rs
+--- a/daemon/src/state/trial.rs
++++ b/daemon/src/state/trial.rs
+@@ -21,6 +21,7 @@
+
+ /// How the message of a failed trial begins, whoever writes it.
+ pub(crate) const FAILED: &str = "the new version ";
++pub(crate) const TRIAL_CAN_FAIL: bool = false;
+
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct Trial {
+@@ -200,6 +201,9 @@
+ /// A container of `a` exited, which had been ready before. Such an exit ends the trial of its
+ /// version; one that never got ready counts for the crash loop alone.
+ pub(super) fn exited(ctx: &Ctx<'_>, a: &AllocationRecord, message: &str) -> Result<()> {
++    if !TRIAL_CAN_FAIL {
++        return Ok(());
++    }
+     let (app, pod) = (a.instance.app.as_str(), a.instance.pod.as_str());
+     if of(ctx.c, app, pod)?.is_none_or(|t| t.generation != a.generation || t.exited.is_some()) {
+         return Ok(());

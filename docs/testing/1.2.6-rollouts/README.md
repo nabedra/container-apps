@@ -47,3 +47,31 @@ volume app's deploys. For (6), measure the one-pod volume app from the new pod's
 its first answer. Also report how long the old pod had been stopped and the request outage during
 replacement. Check that every request started from 1 s after readiness until the next deploy begins is
 answered by the new pod. [VROLL-001 check and evidence readings](daemon/helpers/VROLL-001/EXPECTED.md)
+
+### VROLL-002
+
+Use one host clock for requests, pod logs, Docker events and fault commands. For (3) and (9), include
+every request sent during the specified 60-second window. An earlier request also fails the assertion
+if its response headers arrive during the window and name a different version or carry no version,
+even if the response body never completes. For (e), count three seconds from the hanging pod's receipt
+of the complete request, after verifying that all requests to the old version in the preceding minute
+answered within one second. For (d), use the first Docker exit of a new container.
+
+Record the first successful startup probe and the following readiness probe separately. NCA uses
+`/health?probe=ready` for both. In (d) and (f), begin the three- and five-second pod timers at readiness.
+In (9), use startup as the earlier, conservative clock. Confirm that a ready trial pod has received a
+request before the fault, and record the actual start and completion of the fault within the first
+second after startup. Measure each ingress machine's recovery from its own first broken request.
+
+For the leader fault, verify that the signal targeted the elected daemon's observed process, that the
+service stayed down for at least 45 seconds, and that another controller became leader. For the cut,
+give the cluster a single controller. Verify that peer connections to and from the isolated worker
+succeeded before the cut and timed out immediately after it and again after the observation window.
+Both packet-drop counters must increase. Confirm that the isolated ingress still tried the new version
+after the cut.
+
+In (10), submit the third deploy on the first 500 and match the committed `app.updated` event to its
+generation. The successful deploy reply bounds the commit time. That reply must arrive before any
+failure event and before any ingress machine's third 500, the earliest possible statistical rejection.
+It must also arrive within 10 seconds of startup. A missed window is NOT OBSERVED.
+[VROLL-002 check and remaining evidence readings](daemon/helpers/VROLL-002/EXPECTED.md)
