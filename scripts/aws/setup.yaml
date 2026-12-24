@@ -1,7 +1,7 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
-  Everything scripts/aws/check needs, once per AWS account: a network of its own, a bucket, the role of
-  the test machines and a user that can start and end tagged test machines and nothing else.
+  Everything scripts/aws/check needs, once per AWS account: a network of its own, a bucket, a shared file
+  system, the roles of the test machines and a user that can start and end tagged test machines and nothing else.
   Nothing in this stack costs money while no check runs, except the few files in the bucket.
 
 Parameters:
@@ -156,6 +156,210 @@ Resources:
     Type: AWS::IAM::InstanceProfile
     Properties: { Roles: [!Ref MachineRole] }
 
+  # What a record with `# role: helpers` needs: its machine is a real controller, and NCA itself starts and
+  # ends the workers. Everything NCA makes there has to carry nca-run, the mark of the check it belongs to, so that
+  # it can always be found and removed. The machines that scripts/aws/check starts have no nca-run: NCA can't end them.
+  HelperMachineRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - { Effect: Allow, Principal: { Service: ec2.amazonaws.com }, Action: sts:AssumeRole }
+      Policies:
+        - PolicyName: controller
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource: [!Sub "${Bucket.Arn}/bin/*", !Sub "${Bucket.Arn}/runs/*"]
+              - Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub "${Bucket.Arn}/runs/*"
+              - Effect: Allow
+                Action:
+                  - ec2:DescribeAvailabilityZones
+                  - ec2:DescribeImages
+                  - ec2:DescribeInstances
+                  - ec2:DescribeInstanceStatus
+                  - ec2:DescribeInstanceTypeOfferings
+                  - ec2:DescribeInstanceTypes
+                  - ec2:DescribeLaunchTemplates
+                  - ec2:DescribeLaunchTemplateVersions
+                  - ec2:DescribeSecurityGroups
+                  - ec2:DescribeSubnets
+                  - ec2:DescribeVolumes
+                  - ec2:DescribeVolumesModifications
+                Resource: "*"
+              - Sid: WorkersOfTheseSizes # prices are in scripts/aws/check: a type added here is added there
+                Effect: Allow
+                Action: ec2:RunInstances
+                Resource: !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:instance/*"
+                Condition:
+                  StringEquals:
+                    "aws:RequestTag/nca-test": "1"
+                    "ec2:InstanceType": [t3.small, t3.medium, t4g.medium, m7i.large, m7i.xlarge]
+                  StringLike: { "aws:RequestTag/nca-run": "?*" }
+              - Sid: TheirOwnDisks
+                Effect: Allow
+                Action: ec2:RunInstances
+                Resource: !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:volume/*"
+                Condition:
+                  NumericLessThanEquals: { "ec2:VolumeSize": 100 }
+                  StringEquals: { "ec2:VolumeType": gp3, "aws:RequestTag/nca-test": "1" }
+                  StringLike: { "aws:RequestTag/nca-run": "?*" }
+              - Sid: OnlyInThisNetwork
+                Effect: Allow
+                Action: ec2:RunInstances
+                Resource: # a launch template gives no right of its own: what it names is checked here too
+                  - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:subnet/${SubnetA}"
+                  - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:subnet/${SubnetB}"
+                  - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:subnet/${SubnetC}"
+                  - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:security-group/${Inside}"
+                  - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:security-group/${Web}"
+                  - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:network-interface/*"
+                  - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:spot-instances-request/*"
+                  - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:launch-template/*"
+              - Effect: Allow
+                Action: ec2:RunInstances
+                Resource: !Sub "arn:aws:ec2:${AWS::Region}::image/*"
+                Condition: # Amazon, Canonical, Debian
+                  StringEquals: { "ec2:Owner": [amazon, "099720109477", "136693071363"] }
+              - Effect: Allow
+                Action: ec2:CreateVolume
+                Resource: !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:volume/*"
+                Condition:
+                  NumericLessThanEquals: { "ec2:VolumeSize": 20 }
+                  StringEquals: { "ec2:VolumeType": gp3, "aws:RequestTag/nca-test": "1" }
+                  StringLike: { "aws:RequestTag/nca-run": "?*" }
+              - Sid: TagWhatItMakes
+                Effect: Allow
+                Action: ec2:CreateTags
+                Resource:
+                  - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:instance/*"
+                  - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:volume/*"
+                  - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:network-interface/*"
+                  - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:spot-instances-request/*"
+                Condition:
+                  StringEquals: { "ec2:CreateAction": [RunInstances, CreateVolume] }
+              - Sid: TagWhatItMade # but never move it to another run or out of reach
+                Effect: Allow
+                Action: ec2:CreateTags
+                Resource:
+                  - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:instance/*"
+                  - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:volume/*"
+                Condition:
+                  StringEquals: { "aws:ResourceTag/nca-test": "1" }
+                  StringLike: { "aws:ResourceTag/nca-run": "?*" }
+                  "ForAllValues:StringNotEquals": { "aws:TagKeys": [nca-test, nca-run, minutes] }
+              - Sid: EndWhatItMade
+                Effect: Allow
+                Action:
+                  - ec2:TerminateInstances
+                  - ec2:GetConsoleOutput
+                  - ec2:AttachVolume
+                  - ec2:DetachVolume
+                  - ec2:DeleteVolume
+                  - ec2:ModifyVolume
+                Resource:
+                  - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:instance/*"
+                  - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:volume/*"
+                Condition:
+                  StringEquals: { "aws:ResourceTag/nca-test": "1" }
+                  StringLike: { "aws:ResourceTag/nca-run": "?*" }
+              - Sid: DisksOnTheControllerToo # it runs apps as well, and has no nca-run
+                Effect: Allow
+                Action: [ec2:AttachVolume, ec2:DetachVolume]
+                Resource: !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:instance/*"
+                Condition:
+                  StringEquals: { "aws:ResourceTag/nca-test": "1" }
+              - Effect: Allow
+                Action: iam:PassRole
+                Resource: !GetAtt WorkerRole.Arn
+                Condition:
+                  StringEquals: { "iam:PassedToService": ec2.amazonaws.com }
+              - Effect: Allow
+                Action:
+                  - elasticfilesystem:DescribeAccessPoints
+                  - elasticfilesystem:DescribeFileSystems
+                  - elasticfilesystem:DescribeMountTargets
+                Resource: "*"
+              - Effect: Allow
+                Action: elasticfilesystem:CreateAccessPoint
+                Resource: !GetAtt FileSystem.Arn
+                Condition:
+                  StringEquals: { "aws:RequestTag/nca-test": "1" }
+                  StringLike: { "aws:RequestTag/nca-run": "?*" }
+              - Effect: Allow
+                Action: elasticfilesystem:TagResource
+                Resource: !Sub "arn:aws:elasticfilesystem:${AWS::Region}:${AWS::AccountId}:access-point/*"
+                Condition:
+                  StringEquals: { "elasticfilesystem:CreateAction": CreateAccessPoint }
+              - Effect: Allow
+                Action: elasticfilesystem:DeleteAccessPoint
+                Resource: !Sub "arn:aws:elasticfilesystem:${AWS::Region}:${AWS::AccountId}:access-point/*"
+                Condition:
+                  StringEquals: { "aws:ResourceTag/nca-test": "1" }
+                  StringLike: { "aws:ResourceTag/nca-run": "?*" }
+  HelperMachineProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties: { Roles: [!Ref HelperMachineRole] }
+
+  # The role a check gives to workers with `role=`. It reads the program under test and nothing else.
+  WorkerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - { Effect: Allow, Principal: { Service: ec2.amazonaws.com }, Action: sts:AssumeRole }
+      Policies:
+        - PolicyName: worker
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - { Effect: Allow, Action: s3:GetObject, Resource: !Sub "${Bucket.Arn}/bin/*" }
+  WorkerProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties: { Roles: [!Ref WorkerRole] }
+
+  # For shared volumes. It costs by what lies in it, and every check empties it.
+  FileSystem:
+    Type: AWS::EFS::FileSystem
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      Encrypted: true
+      ThroughputMode: elastic
+      BackupPolicy: { Status: DISABLED }
+      FileSystemTags: [{ Key: Name, Value: nca-test }, { Key: nca-test, Value: "1" }]
+  MountTargetA:
+    Type: AWS::EFS::MountTarget
+    Properties: { FileSystemId: !Ref FileSystem, SubnetId: !Ref SubnetA, SecurityGroups: [!Ref Inside] }
+  MountTargetB:
+    Type: AWS::EFS::MountTarget
+    Properties: { FileSystemId: !Ref FileSystem, SubnetId: !Ref SubnetB, SecurityGroups: [!Ref Inside] }
+  MountTargetC:
+    Type: AWS::EFS::MountTarget
+    Properties: { FileSystemId: !Ref FileSystem, SubnetId: !Ref SubnetC, SecurityGroups: [!Ref Inside] }
+
+  # A form that differs from every default in something a check can see from EC2 and from the machine.
+  WorkerTemplate:
+    Type: AWS::EC2::LaunchTemplate
+    Properties:
+      LaunchTemplateData:
+        InstanceType: t3.small
+        BlockDeviceMappings: # /dev/sda1 is the name of the system disk in Ubuntu's images
+          - DeviceName: /dev/sda1
+            Ebs: { VolumeSize: 40, VolumeType: gp3, Throughput: 150, Encrypted: true, DeleteOnTermination: true }
+        MetadataOptions: { HttpTokens: required, HttpPutResponseHopLimit: 1, InstanceMetadataTags: enabled }
+        UserData:
+          Fn::Base64: |
+            #!/bin/sh
+            date -u >>/var/lib/nca-test-template
+            echo "nca-test: the start script of the template ran" >/dev/console
+
   # Who runs scripts/aws/check. Its access key is made by hand and kept in ~/.aws/credentials.
   Tester:
     Type: AWS::IAM::User
@@ -221,6 +425,7 @@ Resources:
               - ec2:DescribeInstances
               - ec2:DescribeVolumes
               - ec2:DescribeSpotPriceHistory
+              - elasticfilesystem:DescribeAccessPoints
               - servicequotas:GetServiceQuota
             Resource: "*"
           - Effect: Allow
@@ -228,9 +433,14 @@ Resources:
             Resource: !Sub "arn:aws:ssm:${AWS::Region}::parameter/aws/service/canonical/*"
           - Effect: Allow
             Action: iam:PassRole
-            Resource: !GetAtt MachineRole.Arn
+            Resource: [!GetAtt MachineRole.Arn, !GetAtt HelperMachineRole.Arn]
             Condition:
               StringEquals: { "iam:PassedToService": ec2.amazonaws.com }
+          - Effect: Allow
+            Action: elasticfilesystem:DeleteAccessPoint
+            Resource: !Sub "arn:aws:elasticfilesystem:${AWS::Region}:${AWS::AccountId}:access-point/*"
+            Condition:
+              StringEquals: { "aws:ResourceTag/nca-test": "1" }
           - Effect: Allow
             Action: iam:CreateServiceLinkedRole
             Resource: "*"
@@ -269,5 +479,9 @@ Outputs:
   SecurityGroup: { Value: !Ref Inside }
   WebGroup: { Value: !Ref Web }
   Profile: { Value: !Ref MachineProfile }
+  HelperProfile: { Value: !Ref HelperMachineProfile }
+  WorkerProfile: { Value: !Ref WorkerProfile }
+  WorkerTemplate: { Value: !Ref WorkerTemplate }
+  FileSystem: { Value: !Ref FileSystem }
   MonthlyLimitUsd: { Value: !Ref MonthlyLimitUsd }
   User: { Value: !Ref Tester }
