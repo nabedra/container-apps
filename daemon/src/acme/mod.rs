@@ -29,14 +29,15 @@ use crate::Result;
 use crate::leader::{LeaderContext, LeaderTask};
 use crate::state::DispatchWake;
 use crate::state::automatic::{
-    CertificateChange, CertificateState, DomainRow, LEDGER_WINDOW, MAX_CHECKS, Sealed,
+    Cause, CertificateChange, CertificateState, DomainRow, MAX_CHECKS, Sealed, counts,
 };
 use crate::types::*;
 use client::{AccountKey, Authority, Fault};
 use handover::Issuer;
 use order::{Done, Job, Seen};
 use rand::RngExt;
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
+use std::net::IpAddr;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::task::JoinSet;
@@ -44,6 +45,12 @@ use tokio::time::Instant;
 
 /// Orders at once, for the whole cluster. The authority's client paces their requests.
 const ORDERS: usize = 16;
+/// Of them for domains that have failed before: the others are for renewals and for domains that
+/// were never tried, which most likely succeed.
+const RETRIES: usize = ORDERS * 3 / 4;
+/// How many orders those may make in [`BUDGET_TIME`]. Let's Encrypt allows an account 300.
+const RETRY_BUDGET: usize = 150;
+const BUDGET_TIME: Duration = Duration::from_secs(3 * 3600);
 /// The rows are read again after a change, and this often without one.
 const REFRESH: Duration = Duration::from_secs(60);
 /// While the cluster still moves from Caddy or runs an older daemon somewhere.
@@ -53,6 +60,12 @@ const DIRECTORY_KEPT: Duration = Duration::from_secs(12 * 3600);
 /// How often a failing domain is looked at, and how many of them in a second.
 const LOOK: Duration = Duration::from_secs(30);
 const LOOKS: usize = 50;
+/// Tries before the time, for each domain in a day. Whoever repairs a record needs one or two; a
+/// name whose answers change all the time must not use up the failures the authority forgives.
+const EARLY: usize = 3;
+const DAY: Duration = Duration::from_secs(86_400);
+/// Addresses of a failing domain that are remembered.
+const ADDRESSES: usize = 64;
 /// How often the authority may be asked when to renew one certificate.
 const SUGGEST_MIN: Duration = Duration::from_secs(60);
 const SUGGEST_MAX: Duration = Duration::from_secs(12 * 3600);
@@ -70,10 +83,53 @@ pub(crate) struct Shared {
     pub name: String,
 }
 
-/// A failing domain as it was when last looked at.
+/// A failing domain, since it fails and this node leads.
 struct Watched {
+    /// As it was when last looked at. `None`: never.
     seen: Option<Seen>,
+    /// Every address it had, and every one that answered as this cluster.
+    known: BTreeSet<IpAddr>,
+    ours: BTreeSet<IpAddr>,
     next: Instant,
+    /// The authority wants no try before.
+    hold: Option<Instant>,
+}
+
+impl Watched {
+    fn new() -> Watched {
+        Watched {
+            seen: None,
+            known: BTreeSet::new(),
+            ours: BTreeSet::new(),
+            next: Instant::now() + LOOK,
+            hold: None,
+        }
+    }
+
+    /// Whether `seen` is a reason to try before the time.
+    fn better(&self, seen: &Seen) -> bool {
+        // The first look of a new leader: what was there when the domain failed isn't known. Its
+        // own schedule goes on.
+        let Some(before) = &self.seen else {
+            return false;
+        };
+        seen.addresses.iter().any(|a| !self.known.contains(a))
+            || seen.ours.iter().any(|a| !self.ours.contains(a))
+            || seen.all_ours() && !before.all_ours()
+            || before.taken.iter().any(|t| !seen.taken.contains(t))
+    }
+
+    fn saw(&mut self, seen: Option<Seen>) {
+        self.next = Instant::now() + LOOK;
+        let Some(seen) = seen else { return };
+        if self.known.len() > ADDRESSES {
+            self.known.clear();
+            self.ours.clear();
+        }
+        self.known.extend(&seen.addresses);
+        self.ours.extend(&seen.ours);
+        self.seen = Some(seen);
+    }
 }
 
 /// A limit of the authority that some domains share.
@@ -87,7 +143,8 @@ struct Shut {
 
 enum Finished {
     Order(Done),
-    Look(String, Seen),
+    /// `None`: nobody could be asked.
+    Look(String, Option<Seen>),
     /// When to ask about the certificate again.
     Suggest(String, Duration),
     Opened(std::result::Result<Arc<Shared>, Fault>),
@@ -99,9 +156,12 @@ pub struct CertificateTask {
     rows: BTreeMap<String, DomainRow>,
     stale: bool,
     refresh_at: Option<Instant>,
-    /// Certificates of the authority may be ordered; internal ones may be signed.
+    /// Every daemon knows automatic certificates.
+    known: bool,
+    /// Domains without a certificate may get one of the authority; internal ones may be signed.
     may_order: bool,
     may_sign: bool,
+    has_root: bool,
     /// After a failure to sign.
     sign_at: Option<Instant>,
     shared: Option<Arc<Shared>>,
@@ -110,12 +170,17 @@ pub struct CertificateTask {
     looker: Arc<look::Looker>,
     work: JoinSet<Finished>,
     ordering: BTreeSet<String>,
+    /// Those of them that failed before, and when the last of such orders were made.
+    retrying: BTreeSet<String>,
+    retried: VecDeque<Instant>,
     looking: BTreeSet<String>,
     suggesting: usize,
     watched: HashMap<String, Watched>,
     /// Domains that changed in a way that may help: they are tried before their time, on this port
     /// first.
     early: HashMap<String, u16>,
+    /// When each domain was tried early in the last day.
+    early_at: HashMap<String, Vec<Instant>>,
     suggest_at: HashMap<String, Instant>,
     limits: Vec<Shut>,
 }
@@ -153,7 +218,7 @@ impl LeaderTask for CertificateTask {
                 self.sign_at = Some(now + REFRESH);
             }
         }
-        if self.may_order {
+        if self.known {
             self.order(ctx).await?;
             self.look(ctx);
             self.suggest(ctx);
@@ -175,6 +240,7 @@ impl CertificateTask {
                     tracing::error!(error = %e, "an order for a certificate ended by itself");
                     self.work.abort_all();
                     self.ordering.clear();
+                    self.retrying.clear();
                     self.looking.clear();
                     self.suggesting = 0;
                     self.opening = false;
@@ -185,6 +251,10 @@ impl CertificateTask {
             match finished {
                 Finished::Order(done) => {
                     self.ordering.remove(&done.domain);
+                    if self.retrying.remove(&done.domain) {
+                        let now = Instant::now();
+                        self.retried.extend((0..done.orders).map(|_| now));
+                    }
                     self.stale = true;
                     if let Some(again) = done.suggest {
                         self.suggest_in(&done.domain, again);
@@ -197,14 +267,10 @@ impl CertificateTask {
                             every: limit.every.unwrap_or(60_000).max(1000),
                         });
                     }
-                    if done.seen.is_some() {
-                        self.watched.insert(
-                            done.domain,
-                            Watched {
-                                seen: done.seen,
-                                next: Instant::now() + LOOK,
-                            },
-                        );
+                    if done.failed {
+                        let watched = self.watched.entry(done.domain).or_insert_with(Watched::new);
+                        watched.saw(done.seen);
+                        watched.hold = done.hold.map(|hold| Instant::now() + hold);
                     }
                 }
                 Finished::Look(domain, seen) => {
@@ -245,43 +311,50 @@ impl CertificateTask {
                     crate::state::automatic::rows(c)?,
                 ))
             })?;
-            Ok(Some((settled, handed_over, wanted, rows)))
+            let has_root = state.internal_root()?.is_some();
+            Ok(Some((settled, handed_over, has_root, wanted, rows)))
         })
         .await
         .map_err(crate::Error::internal)??;
         self.stale = false;
-        let Some((settled, handed_over, wanted, rows)) = read else {
+        let Some((settled, handed_over, has_root, wanted, rows)) = read else {
+            self.known = false;
             self.may_order = false;
             self.may_sign = false;
             self.refresh_at = Some(Instant::now() + NOT_YET);
             return Ok(());
         };
+        self.known = true;
         self.may_order = settled;
         self.may_sign = handed_over;
+        self.has_root = has_root;
         self.refresh_at = Some(Instant::now() + if settled { REFRESH } else { NOT_YET });
         let now = now_ms();
         let mut changes = Vec::new();
         let mut known = BTreeMap::new();
+        let mut others = BTreeSet::new();
         for row in rows {
             match wanted.get(&row.domain) {
                 Some(issuer) if *issuer == row.issuer => {
                     known.insert(row.domain.clone(), row);
                 }
                 Some(issuer) => {
+                    others.insert(row.domain.clone());
                     changes.push((row.domain, CertificateChange::Track { issuer: *issuer }))
                 }
                 None => {
                     // Kept while it may be wanted again: its certificate until that ends, its
                     // ledger until it says nothing any more.
-                    let checked = row.checks.last().is_some_and(|at| now - at < LEDGER_WINDOW);
-                    if !row.valid(now) && !checked && !self.ordering.contains(&row.domain) {
+                    let checked = row.checks.iter().any(|at| counts(*at, now));
+                    let good = row.valid(now) || row.kept_until.is_some_and(|end| end > now);
+                    if !good && !checked && !self.ordering.contains(&row.domain) {
                         changes.push((row.domain, CertificateChange::Forget));
                     }
                 }
             }
         }
         for (domain, issuer) in &wanted {
-            if !known.contains_key(domain) && !changes.iter().any(|(d, _)| d == domain) {
+            if !known.contains_key(domain) && !others.contains(domain) {
                 changes.push((domain.clone(), CertificateChange::Track { issuer: *issuer }));
             }
         }
@@ -293,6 +366,10 @@ impl CertificateTask {
         };
         self.watched.retain(|domain, _| failing(domain));
         self.early.retain(|domain, _| failing(domain));
+        self.early_at.retain(|_, tries| {
+            tries.retain(|at| at.elapsed() < DAY);
+            !tries.is_empty()
+        });
         self.suggest_at
             .retain(|domain, _| rows.contains_key(domain));
         if !changes.is_empty() {
@@ -308,31 +385,44 @@ impl CertificateTask {
     fn due(&self, row: &DomainRow, now: Millis) -> Millis {
         let at = match row.state {
             // An order that is open was begun by a leader that is gone.
-            CertificateState::Ready if !row.ordered => row.renew_at.unwrap_or(now),
-            CertificateState::Ready | CertificateState::Issuing => now,
-            CertificateState::Waiting => row.next_try.unwrap_or(now),
+            CertificateState::Ready if !row.ordered => schedule::renewal(row, now),
+            CertificateState::Ready | CertificateState::Issuing | CertificateState::Waiting => now,
             CertificateState::Failing if self.early.contains_key(&row.domain) => now,
-            CertificateState::Failing => row.next_try.unwrap_or(now),
+            CertificateState::Failing => schedule::retry(row, now),
         };
         at.max(row.ledger_free(now))
     }
 
+    /// Whether the authority may be asked for `row` now. While an ingress machine still moves from
+    /// Caddy its certificate may be on its way, so a first order waits. A renewal does not, nor
+    /// does an order that is open: no machine may hold those back.
+    fn may_ask(&self, row: &DomainRow) -> bool {
+        row.issuer == Issuer::Acme
+            && (self.may_order || row.id.is_some() || row.ordered)
+            && !self.ordering.contains(&row.domain)
+    }
+
     async fn order(&mut self, ctx: &LeaderContext) -> Result<()> {
+        const FAILED: u8 = 2;
         let now = now_ms();
         let mut due: Vec<(u8, Millis, String)> = self
             .rows
             .values()
-            .filter(|row| row.issuer == Issuer::Acme && !self.ordering.contains(&row.domain))
+            .filter(|row| self.may_ask(row))
             .map(|row| (row, self.due(row, now)))
             .filter(|(_, at)| *at <= now)
             .map(|(row, at)| {
                 // Renewals first, the one that ends first before the others. Then what was never
-                // tried, then what failed.
-                match (row.not_after.filter(|_| row.id.is_some()), row.tries) {
-                    (Some(end), _) => (0, end, row.domain.clone()),
-                    (None, 0) => (1, at, row.domain.clone()),
-                    (None, _) => (2, at, row.domain.clone()),
-                }
+                // tried, then what failed: with a certificate, seen to be repaired, all others.
+                let end = row.not_after.filter(|_| row.id.is_some());
+                let (class, at) = match (end, row.tries) {
+                    (Some(end), 0) => (0, end),
+                    (None, 0) => (1, at),
+                    (Some(end), _) => (FAILED, end),
+                    (None, _) if self.early.contains_key(&row.domain) => (FAILED + 1, at),
+                    (None, _) => (FAILED + 2, at),
+                };
+                (class, at, row.domain.clone())
             })
             .collect();
         if due.is_empty() {
@@ -340,15 +430,24 @@ impl CertificateTask {
         }
         due.sort();
         self.limits.retain(|shut| shut.next > now);
+        self.retried.retain(|at| at.elapsed() < BUDGET_TIME);
         let mut later = Vec::new();
-        for (_, _, domain) in due {
+        for (class, _, domain) in due {
             if self.ordering.len() >= ORDERS {
+                break;
+            }
+            let retries = self.retrying.len();
+            // All that come after it failed before too.
+            if class >= FAILED
+                && (retries >= RETRIES || self.retried.len() + retries >= RETRY_BUDGET)
+            {
                 break;
             }
             let Some(row) = self.rows.get(&domain) else {
                 continue;
             };
             if let Some(change) = shut(&mut self.limits, row, now) {
+                self.early.remove(&domain);
                 later.push((domain, change));
                 continue;
             }
@@ -359,7 +458,7 @@ impl CertificateTask {
                 self.open(ctx);
                 break;
             };
-            let recent = row.checks.iter().filter(|at| now - **at < LEDGER_WINDOW);
+            let recent = row.checks.iter().filter(|at| counts(**at, now));
             let room = MAX_CHECKS.saturating_sub(recent.count()) >= 2;
             let early = self.early.remove(&domain);
             let port = match (early, row.port) {
@@ -374,6 +473,9 @@ impl CertificateTask {
                 port,
                 row: row.clone(),
             };
+            if class >= FAILED {
+                self.retrying.insert(domain.clone());
+            }
             self.ordering.insert(domain);
             let ctx = ctx.clone();
             self.work
@@ -409,8 +511,7 @@ impl CertificateTask {
         let changes: Vec<_> = self
             .rows
             .values()
-            .filter(|row| row.issuer == Issuer::Acme && self.due(row, now) <= now)
-            .filter(|row| !self.ordering.contains(&row.domain))
+            .filter(|row| self.may_ask(row) && self.due(row, now) <= now)
             .map(|row| {
                 let findings = explain::Findings {
                     domain: row.domain.clone(),
@@ -428,13 +529,15 @@ impl CertificateTask {
                     row.tries.saturating_add(1),
                     now,
                     row.not_after.filter(|_| row.id.is_some()),
+                    explained.not_before,
+                    explained.cause == Cause::Limit,
                 );
                 (
                     row.domain.clone(),
                     CertificateChange::Failed {
                         cause: explained.cause,
                         reason: explained.reason,
-                        next_try: explained.not_before.map_or(next, |at| at.max(now + 1000)),
+                        next_try: next,
                         over: false,
                     },
                 )
@@ -452,20 +555,34 @@ impl CertificateTask {
     fn look(&mut self, ctx: &LeaderContext) {
         let Some(shared) = &self.shared else { return };
         let now = Instant::now();
-        let failing: Vec<String> = self
+        let mut failing: Vec<(Option<Instant>, &String)> = self
             .rows
             .values()
-            .filter(|row| row.issuer == Issuer::Acme && row.state == CertificateState::Failing)
+            .filter(|row| self.may_ask(row) && row.state == CertificateState::Failing)
+            // Nothing that is seen at the domain changes what the authority allows, or whether it
+            // can be reached.
+            .filter(|row| !matches!(row.cause, Some(Cause::Limit | Cause::Unreachable)))
             .map(|row| &row.domain)
-            .filter(|domain| !self.ordering.contains(*domain) && !self.looking.contains(*domain))
-            .filter(|domain| !self.early.contains_key(*domain))
-            .filter(|domain| self.watched.get(*domain).is_none_or(|w| w.next <= now))
-            .take(LOOKS.saturating_sub(self.looking.len()))
-            .cloned()
+            .filter(|domain| !self.looking.contains(*domain) && !self.early.contains_key(*domain))
+            .map(|domain| (self.watched.get(domain).map(|w| w.next), domain))
+            .filter(|(next, _)| next.is_none_or(|next| next <= now))
             .collect();
         if failing.is_empty() {
             return;
         }
+        // The one that waits longest first, so that each gets its turn however many there are.
+        failing.sort();
+        let failing: Vec<String> = failing
+            .into_iter()
+            .take(LOOKS.saturating_sub(self.looking.len()))
+            .map(|(_, domain)| domain.clone())
+            .collect();
+        let own: Arc<Vec<IpAddr>> = Arc::new(
+            machines::addresses(ctx)
+                .into_iter()
+                .flat_map(|(_, addresses)| addresses)
+                .collect(),
+        );
         // The same for all of them.
         let taken = {
             let ctx = ctx.clone();
@@ -473,61 +590,49 @@ impl CertificateTask {
         };
         for domain in failing {
             self.looking.insert(domain.clone());
-            let (shared, taken) = (shared.clone(), taken.clone());
+            let (shared, taken, own) = (shared.clone(), taken.clone(), own.clone());
             self.work.spawn(async move {
                 let addresses = shared.looker.addresses(&domain).await;
-                let visits = order::visits(&shared, &domain, &addresses).await;
-                let seen = Seen {
-                    ours: visits
-                        .iter()
-                        .filter(|(_, v)| *v == look::Visit::Ours)
-                        .map(|(a, _)| *a)
-                        .collect(),
-                    addresses: match addresses {
-                        look::Addresses::Found(addresses) => addresses,
-                        _ => Vec::new(),
-                    },
-                    taken: taken.await,
-                };
+                let visits = order::visits(&shared, &domain, &addresses, &own).await;
+                let seen = Seen::of(addresses, &visits, taken.await);
                 Finished::Look(domain, seen)
             });
         }
     }
 
-    /// Whether what was seen now is a reason to try before the time.
-    fn looked(&mut self, domain: String, seen: Seen) {
-        let before = self.watched.get(&domain).and_then(|w| w.seen.as_ref());
-        // The first look of a new leader: what was there when the domain failed isn't known. Its
-        // own schedule goes on.
-        let better = before.is_some_and(|before| {
-            (!seen.addresses.is_empty() && seen.addresses != before.addresses)
-                || seen.ours.iter().any(|a| !before.ours.contains(a))
-                || before.taken.iter().any(|t| !seen.taken.contains(t))
-        });
-        if better {
-            // The one that is known to answer. 443 is tried after it.
-            self.early.insert(domain.clone(), 80);
+    /// Takes what was seen now. A domain that looks repaired is tried before its time.
+    fn looked(&mut self, domain: String, seen: Option<Seen>) {
+        let watched = self
+            .watched
+            .entry(domain.clone())
+            .or_insert_with(Watched::new);
+        let better = seen.as_ref().is_some_and(|seen| watched.better(seen));
+        watched.saw(seen);
+        let held = watched.hold.is_some_and(|until| until > Instant::now());
+        if !better || held {
+            return;
         }
-        self.watched.insert(
-            domain,
-            Watched {
-                seen: Some(seen),
-                next: Instant::now() + LOOK,
-            },
-        );
+        let tries = self.early_at.entry(domain.clone()).or_default();
+        tries.retain(|at| at.elapsed() < DAY);
+        if tries.len() < EARLY {
+            tries.push(Instant::now());
+            // The one that is known to answer. 443 is tried after it.
+            self.early.insert(domain, 80);
+        }
     }
 
-    /// Tells once more about the failing domains whose certificate is about to end.
+    /// Tells once more about the domains whose certificate is about to end: those that fail, and
+    /// those that were not renewed in time for whatever reason.
     async fn warn(&mut self, ctx: &LeaderContext) -> Result<()> {
         let now = now_ms();
         let changes: Vec<_> = self
             .rows
             .values()
-            .filter(|row| row.state == CertificateState::Failing && row.valid(now))
+            .filter(|row| row.state == CertificateState::Failing || row.overdue(now))
             .filter_map(|row| {
                 let days = crate::state::automatic::warn_day(row, now)?;
-                row.warned
-                    .is_none_or(|warned| days < warned)
+                row.told(now)
+                    .is_none_or(|told| days < told)
                     .then(|| (row.domain.clone(), CertificateChange::Warn { days }))
             })
             .collect();
@@ -602,6 +707,18 @@ impl CertificateTask {
 
     async fn sign(&mut self, ctx: &LeaderContext) -> Result<()> {
         let now = now_ms();
+        // Made as soon as every machine has given what it had, also when nothing is to be signed
+        // yet: until there is one, a machine that still moves could bring its own.
+        if !self.has_root {
+            let root = internal::root(now, &crate::webhooks::local_data_key(&ctx.local)?)?;
+            ctx.propose(Command::AdoptCertificates {
+                machine: None,
+                certificates: Vec::new(),
+                root: Some(root),
+            })
+            .await??;
+            self.has_root = true;
+        }
         let due: Vec<String> = self
             .rows
             .values()
@@ -613,21 +730,10 @@ impl CertificateTask {
             return Ok(());
         }
         let data_key = crate::webhooks::local_data_key(&ctx.local)?;
-        let root = match ctx.state.internal_root()? {
-            Some(root) => root,
-            None => {
-                let root = internal::root(now, &data_key)?;
-                ctx.propose(Command::AdoptCertificates {
-                    machine: None,
-                    certificates: Vec::new(),
-                    root: Some(root),
-                })
-                .await??;
-                ctx.state
-                    .internal_root()?
-                    .ok_or_else(|| crate::Error::internal("the internal root was not stored"))?
-            }
-        };
+        let root = ctx
+            .state
+            .internal_root()?
+            .ok_or_else(|| crate::Error::internal("the internal root was not stored"))?;
         let signed = tokio::task::spawn_blocking(move || -> Result<Vec<_>> {
             let signer = internal::Signer::open(&root, &data_key)?;
             due.into_iter()
@@ -668,10 +774,15 @@ fn shut(limits: &mut [Shut], row: &DomainRow, now: Millis) -> Option<Certificate
         None => true,
     })?;
     // Its turn has come: the authority decides.
-    if row.cause == Some(crate::state::automatic::Cause::Limit) {
+    if row.cause == Some(Cause::Limit) {
         return None;
     }
     shut.next = shut.next.max(now) + shut.every;
+    // With very many the last ones would wait for months. They ask after a week, but not all at once.
+    let last = now + schedule::LONGEST_LIMIT;
+    if shut.next > last {
+        shut.next = last - rand::rng().random_range(0..86_400_000);
+    }
     let next = explain::time(shut.next);
     let reason = match &shut.name {
         Some(name) => format!(
@@ -684,7 +795,7 @@ fn shut(limits: &mut [Shut], row: &DomainRow, now: Millis) -> Option<Certificate
         ),
     };
     Some(CertificateChange::Failed {
-        cause: crate::state::automatic::Cause::Limit,
+        cause: Cause::Limit,
         reason,
         next_try: shut.next,
         over: false,
@@ -773,7 +884,10 @@ async fn suggest(ctx: &LeaderContext, shared: &Shared, row: &DomainRow) -> Durat
     };
     if row.window != Some(suggested.window) {
         let renewal = certificate::in_window(suggested.window, not_before, not_after, row.renew_at);
-        let change = CertificateChange::Renew { renewal };
+        let change = CertificateChange::Renew {
+            id: id.clone(),
+            renewal,
+        };
         if let Err(e) = propose(ctx, vec![(row.domain.clone(), change)]).await {
             tracing::debug!(domain = %row.domain, error = %e, "the time to renew was not stored");
         }

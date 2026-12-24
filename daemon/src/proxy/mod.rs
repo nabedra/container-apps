@@ -94,6 +94,9 @@ pub(crate) struct Section {
     pub attempt: u64,
     #[serde(default)]
     pub reason: Option<String>,
+    /// It served with ours once; it is not put in the line again by a new start of its daemon.
+    #[serde(default)]
+    pub moved: bool,
 }
 
 impl Section {
@@ -426,6 +429,7 @@ impl Edge {
             // Also when the file of this machine does not know the try: it could not be written.
             Phase::Caddy
                 if section.state == Some(IngressState::Failed)
+                    && !section.moved
                     && self.fresh.load(Ordering::Relaxed) =>
             {
                 Report {
