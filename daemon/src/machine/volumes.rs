@@ -652,6 +652,8 @@ fn is_mountpoint(path: &Path) -> bool {
 fn run(cmd: &str, args: &[&str]) -> Result<std::process::Output> {
     std::process::Command::new(cmd)
         .args(args)
+        // `folder_missing` reads a message.
+        .env("LC_ALL", "C")
         .output()
         .map_err(|e| Error::unavailable(format!("{cmd} could not run: {e}")))
 }
@@ -845,7 +847,13 @@ fn ensure_mounted(cfg: &crate::NodeConfig, v: &ViewVolume) -> Result<PathBuf> {
     let t = target.to_string_lossy().into_owned();
     let device = match &v.nfs {
         Some(nfs) => {
-            run_ok("mount", &["-t", "nfs4", "-o", "hard,noatime", nfs, &t])?;
+            match mount_nfs(nfs, &target) {
+                Err(e) if folder_missing(&e) => {
+                    make_folder(cfg, nfs)?;
+                    mount_nfs(nfs, &target)?;
+                }
+                other => other?,
+            }
             None
         }
         None => {
@@ -869,6 +877,85 @@ fn ensure_mounted(cfg: &crate::NodeConfig, v: &ViewVolume) -> Result<PathBuf> {
     // A disk grown while it was detached is grown at its first mount.
     let _ = grow_if_needed(cfg, v);
     Ok(target)
+}
+
+fn mount_nfs(nfs: &str, target: &Path) -> Result<()> {
+    let t = target.to_string_lossy();
+    run_ok("mount", &["-t", "nfs4", "-o", "hard,noatime", nfs, &t])
+}
+
+/// Whether [`mount_nfs`] failed because the server has no such folder. Only the server's own
+/// answer counts: `mount` has other messages for a missing mount point or program.
+fn folder_missing(e: &Error) -> bool {
+    e.message
+        .contains("reason given by server: No such file or directory")
+}
+
+/// (1.2.6) Makes the folder of a shared volume, `server:/path`. Nothing else would: what a
+/// provider creates, on Amazon EFS for example, is an empty file system.
+///
+/// Mounts the nearest folder above that exists and makes what is missing below it. Another
+/// machine may do the same at the same time, so a folder that is there by now is as good.
+fn make_folder(cfg: &crate::NodeConfig, nfs: &str) -> Result<()> {
+    // One at a time: they share the mount point.
+    static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _one = ONE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let (server, path) = nfs
+        .split_once(":/")
+        .ok_or_else(|| Error::invalid(format!("{nfs:?} is not server:/path")))?;
+    let names: Vec<&str> = path.split('/').filter(|n| !n.is_empty()).collect();
+    let above = mounts_root(cfg).join(".above");
+    std::fs::create_dir_all(&above)?;
+    let release = || {
+        while is_mountpoint(&above) {
+            let a = above.to_string_lossy();
+            if run_ok("umount", &[&a]).is_err() && run_ok("umount", &["-l", &a]).is_err() {
+                break;
+            }
+        }
+    };
+    // What a daemon that was killed here left behind.
+    release();
+    let made = (0..names.len()).rev().find_map(|existing| {
+        match mount_nfs(
+            &format!("{server}:/{}", names[..existing].join("/")),
+            &above,
+        ) {
+            Ok(()) => Some(make_below(&above, &names[existing..])),
+            Err(e) if folder_missing(&e) => None,
+            Err(e) => Some(Err(e)),
+        }
+    });
+    release();
+    let _ = std::fs::remove_dir(&above);
+    made.unwrap_or_else(|| Err(Error::unavailable(format!("{server} exports no folder"))))?;
+    tracing::info!(folder = %nfs, "made the folder of a shared volume");
+    Ok(())
+}
+
+/// Makes `names`, each in the one before, below the mounted `above`. The last one is the
+/// volume's: any user of a pod may write there.
+fn make_below(above: &Path, names: &[&str]) -> Result<()> {
+    let mut path = above.to_path_buf();
+    for (n, name) in names.iter().enumerate() {
+        path.push(name);
+        let mode = if n + 1 == names.len() { "0777" } else { "0755" };
+        // The program sets the mode in the same call, whatever the daemon's umask is: a machine
+        // that finds the folder finds it with its mode.
+        let made = run_ok("mkdir", &["-m", mode, "--", &path.to_string_lossy()]);
+        // A link on the server could lead to this machine's own files.
+        let folder = std::fs::symlink_metadata(&path).is_ok_and(|m| m.is_dir());
+        if !folder {
+            made?;
+            return Err(Error::unavailable(format!(
+                "/{} on the file server is not a folder",
+                names[..=n].join("/")
+            )));
+        }
+    }
+    Ok(())
 }
 
 /// Grows the filesystem of a mounted persistent disk whose provisioned size grew.

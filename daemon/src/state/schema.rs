@@ -509,6 +509,10 @@ CREATE TABLE IF NOT EXISTS pair_secret (
 CREATE TABLE IF NOT EXISTS pair_holder (
     machine TEXT PRIMARY KEY REFERENCES machine(id) ON DELETE CASCADE, secret TEXT NOT NULL
 );
+-- (1.2.6) Why no machine was added for an open shortage (`state/shortage.rs`). `idx`: the log entry
+-- that wrote it, so the highest is the newest.
+CREATE TABLE IF NOT EXISTS shortage_failure (shortage INTEGER PRIMARY KEY, message TEXT NOT NULL,
+                         idx INTEGER NOT NULL);
 ";
 
 /// Every machine, never replicated: identity, cached view, daemon-local events and

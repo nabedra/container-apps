@@ -75,7 +75,19 @@ pub(super) fn admit(ctx: &Ctx<'_>, event: Event) -> Result<()> {
             match event.event_type.as_str() {
                 event_type::CAPACITY_NEEDED => ("provision", event.data["shortage_id"].as_str()),
                 event_type::MACHINE_IDLE => ("drain", event.data["machine_id"].as_str()),
-                _ => ("volume", event.data["volume_id"].as_str()),
+                event_type::MACHINE_LOST if super::responders::names_lost(&decl.declared) => {
+                    let machine = event.data["machine_id"].as_str();
+                    // A controller is one of the cluster's voters: only an admin removes it.
+                    if let Some(id) = machine.and_then(|m| m.parse().ok())
+                        && super::machines::is_controller(c, id)?
+                    {
+                        continue;
+                    }
+                    (super::responders::LOST, machine)
+                }
+                t if t.starts_with("volume.") => ("volume", event.data["volume_id"].as_str()),
+                // `capacity.*` also matches `capacity.failed`, which asks for nothing.
+                _ => continue,
             }
         } else {
             ("ordinary", None)
@@ -198,8 +210,25 @@ fn applies(c: &Connection, event: &Event) -> Result<bool> {
                 .optional()?;
             Ok(since.is_some_and(|s| d["idle_since"] == super::shortage::iso8601(s)))
         }
+        event_type::MACHINE_LOST => still_lost(c, event),
         _ => handlers::volume_applies(c, event),
     }
+}
+
+/// Whether the machine of a `machine.lost` is still away since that event: not back, not
+/// removed or on its way out, and not lost once more later, which is another run's event.
+fn still_lost(c: &Connection, event: &Event) -> Result<bool> {
+    let machine = event.data["machine_id"].as_str();
+    let Some(id) = machine.and_then(|m| m.parse().ok()) else {
+        return Ok(false);
+    };
+    let away = db::get_machine(c, id)?
+        .is_some_and(|m| !m.reachable && m.state != OperationalState::Leaving);
+    Ok(away && !c.query_row(
+        "SELECT EXISTS(SELECT 1 FROM run_trigger WHERE family=?1 AND subject=?2 AND event_seq>?3)",
+        params![super::responders::LOST, machine, db::i(event.seq)],
+        |r| r.get::<_, bool>(0),
+    )?)
 }
 
 pub(super) fn check_placement(ctx: &Ctx<'_>, run: &JobRunId, attempt: u32) -> Result<()> {
@@ -221,10 +250,9 @@ pub(super) fn dispatch(
     machine: Option<MachineId>,
     key: Option<&HandlerRunKey>,
 ) -> Response {
-    let Some(pinned) = jobs::run_spec(ctx.c, &run.0)? else {
+    let Some(mut pinned) = jobs::run_spec(ctx.c, &run.0)? else {
         return Ok(Outcome::Ignored);
     };
-    let job = &pinned.job;
     let next: u32 = ctx.c.query_row(
         "SELECT 1+COALESCE(MAX(attempt),0) FROM job_run WHERE id=?1",
         [&run.0],
@@ -236,7 +264,7 @@ pub(super) fn dispatch(
     match decision(ctx.c, run, ctx.at)? {
         Decision::Wait => return Ok(Outcome::Ignored),
         Decision::Skip(reason) => {
-            skip(ctx, run, &job.name, reason)?;
+            skip(ctx, run, &pinned.job.name, reason)?;
             return Ok(Outcome::Done);
         }
         Decision::Place => {}
@@ -244,6 +272,13 @@ pub(super) fn dispatch(
     let Some(machine) = machine else {
         return Ok(Outcome::Ignored);
     };
+    if decl_cron::follow_builtin(ctx.c, &mut pinned)? {
+        ctx.c.execute(
+            "UPDATE run SET spec=?2 WHERE id=?1",
+            params![run.0, serde_json::to_string(&pinned)?],
+        )?;
+    }
+    let job = &pinned.job;
     if pinned.infrastructure {
         let key = key.ok_or_else(|| Error::invalid("missing responder key"))?;
         super::tokens::revoke_run_keys(ctx, &run.0)?;

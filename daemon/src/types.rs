@@ -836,6 +836,19 @@ pub enum Command {
         id: String,
         machines: std::collections::BTreeSet<MachineId>,
     },
+    // 1.2.6: the AWS helpers, gated by `state::SINCE_126`.
+    /// Why no machine was added for the open shortage `id` (`state/shortage.rs`). Answers
+    /// [`Outcome::Applied`]: `false` when that is what it already says.
+    ShortageFailed {
+        id: u64,
+        message: String,
+    },
+    /// Every job with the built-in image `image` ([`crate::builtin`]) runs `reference` from now
+    /// on; proposed by the leader only. Answers [`Outcome::Applied`]: whether one had another.
+    MoveBuiltinImage {
+        image: String,
+        reference: String,
+    },
     /// Several independent commands in one log entry (a scheduler pass's placements, one
     /// status report): `apply` runs and checks each exactly as if it were its own entry, in
     /// order, and a rejected one changes nothing while the others still apply. Answers
@@ -2342,6 +2355,9 @@ pub struct Job {
     pub mounts: Vec<Mount>,
     pub retries: u32,
     pub timeout: Option<String>,
+    /// (1.2.6) The controller adds its AWS role to the environment (`machine::aws_role`).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub aws_role: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -2617,7 +2633,7 @@ pub mod event_type {
             APP_DEGRADED = "app.degraded", APP_STOPPED = "app.stopped", APP_DELETED = "app.deleted",
             POD_SCHEDULED = "pod.scheduled", POD_STARTED = "pod.started", POD_READY = "pod.ready",
             POD_FAILED = "pod.failed", POD_DRAINING = "pod.draining", POD_STOPPED = "pod.stopped",
-            CAPACITY_NEEDED = "capacity.needed",
+            CAPACITY_NEEDED = "capacity.needed", CAPACITY_FAILED = "capacity.failed",
             VOLUME_CREATE = "volume.create", VOLUME_ATTACH = "volume.attach",
             VOLUME_DETACH = "volume.detach", VOLUME_RESIZE = "volume.resize",
             VOLUME_DELETE = "volume.delete",

@@ -12,7 +12,7 @@ use axum::http::Uri;
 
 const ID: &str = "machine_scale";
 
-/// `GET /v3/machine-scale`: `min`, `max`, `workers`, `joining` and `version`.
+/// `GET /v3/machine-scale`: `min`, `max`, `workers`, `joining`, `problem` and `version`.
 pub async fn get(r: Req) -> ApiResult {
     read_barrier(&r).await?;
     let (_, state) = voter(&r.ctx)?;

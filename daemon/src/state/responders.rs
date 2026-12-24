@@ -18,6 +18,11 @@ const ACTIONS: [&str; 7] = [
     "volume.delete",
 ];
 
+/// (1.2.6) The family of `machine.lost`. It is no action: nothing in the cluster waits for it, so
+/// several declarations may listen, and none has to. It reaches a job that names it
+/// ([`names_lost`]), never one with a pattern from before 1.2.6.
+pub(super) const LOST: &str = "lost";
+
 fn family(action: &str) -> &'static str {
     match action {
         "capacity.needed" => "provision",
@@ -26,15 +31,39 @@ fn family(action: &str) -> &'static str {
     }
 }
 
+fn patterns(spec: &Value) -> impl Iterator<Item = &str> {
+    spec["on"]
+        .as_array()
+        .or_else(|| spec["events"].as_array())
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+}
+
 fn actions(spec: &Value) -> impl Iterator<Item = &'static str> + '_ {
-    let patterns = spec["on"].as_array().or_else(|| spec["events"].as_array());
-    ACTIONS.into_iter().filter(move |action| {
-        patterns
-            .into_iter()
-            .flatten()
-            .filter_map(Value::as_str)
-            .any(|p| crate::v3::matches_event(p, action))
-    })
+    ACTIONS
+        .into_iter()
+        .filter(move |action| patterns(spec).any(|p| crate::v3::matches_event(p, action)))
+}
+
+pub(super) fn names_lost(spec: &Value) -> bool {
+    patterns(spec).any(|p| p == "machine.lost")
+}
+
+/// (1.2.6) What of this declaration of a job or webhook a daemon before [`super::SINCE_126`]
+/// does not know, for the message that says so.
+pub(crate) fn since_126(declared: &Value) -> Option<&'static str> {
+    if declared["aws_role"] == true {
+        return Some("aws_role");
+    }
+    if declared["pod_spec"]["image"]
+        .as_str()
+        .is_some_and(|image| crate::builtin::word(image).is_some())
+    {
+        return Some("a built-in image");
+    }
+    (declared["infrastructure"] == true && names_lost(declared))
+        .then_some("machine.lost with infrastructure=true")
 }
 
 type Owners = BTreeMap<&'static str, (String, i64, bool)>;
@@ -61,16 +90,23 @@ fn configured(c: &Connection) -> Result<(Owners, Pool)> {
         let paused: bool = row.get(4)?;
         let label = if kind == "cron" { "job" } else { "webhook" };
         let owner = format!("{label}/{id}");
+        let mut families = BTreeSet::new();
         for action in actions(&spec) {
             if let Some((other, _, _)) = owners.insert(action, (owner.clone(), revision, paused)) {
                 return Err(Error::conflict(format!(
                     "{owner} and {other} both handle {action}"
                 )));
             }
-            if kind == "cron" {
-                let pod = &spec["pod_spec"];
+            families.insert(family(action));
+        }
+        if names_lost(&spec) {
+            families.insert(LOST);
+        }
+        if kind == "cron" {
+            let pod = &spec["pod_spec"];
+            for family in families {
                 pool.insert(
-                    (id.clone(), family(action).to_owned()),
+                    (id.clone(), family.to_owned()),
                     Quantity {
                         cpu_milli: cpu_milli(pod["cpu"].as_f64().unwrap_or_default()),
                         memory_bytes: pod["memory"].as_u64().unwrap_or_default(),

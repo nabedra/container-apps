@@ -33,6 +33,7 @@ pub mod machines; // P6 (P9: cluster_metrics, metrics)
 pub mod runs; // P4 (P10: run usage)
 pub mod scope; // P1
 pub mod secrets; // P5
+pub mod shortages; // 1.2.6
 pub mod tokens; // P1
 pub mod update; // 1.2.4
 pub mod usage_webhook; // 1.2.3
@@ -182,6 +183,8 @@ pub fn router(ctx: ApiContext) -> Router {
             "/v3/machine-scale",
             get(machine_scale::get).delete(machine_scale::remove),
         )
+        // 1.2.6
+        .route("/v3/shortages/{shortage_id}", post(shortages::failed))
         .route(
             "/v3/usage-webhook",
             get(usage_webhook::get).delete(usage_webhook::remove),
@@ -274,6 +277,7 @@ const VERBS: &[(&str, &[&str])] = &[
     ),
     ("/v3/machines/{id}", &["label", "drain"]),
     ("/v3/volumes/{volume_id}", &["done", "failed"]),
+    ("/v3/shortages/{shortage_id}", &["failed"]),
     ("/v3/tokens/{id}", &["confirm"]),
     ("/v3/jobs/{cron_id}", &["pause", "resume"]),
     ("/v3/runs/{run_id}", &["cancel"]),
@@ -316,6 +320,7 @@ pub fn gate(
         ("/v3/machines/{id}", Some("drain")) => InfraOrAdmin,
         ("/v3/machines/{id}", None) if *method == Method::DELETE => InfraOrAdmin,
         ("/v3/volumes/{volume_id}", Some(_)) => InfraOrAdmin,
+        ("/v3/shortages/{shortage_id}", Some(_)) => InfraOrAdmin,
         ("/v3/tokens/{id}", Some("confirm")) => TokenCreator,
         _ => Admin,
     }

@@ -30,6 +30,7 @@ pub use digest::{RuntimeResolver, pinned_digest};
 
 use crate::leader::{LeaderContext, LeaderTask};
 use crate::state::ClusterSnapshot;
+use crate::state::shortage::{NoNewMachine, zone_key};
 use crate::types::*;
 use async_trait::async_trait;
 use model::{Model, PodModel};
@@ -789,13 +790,13 @@ const AWAITING_PLACEMENT: &str = "waiting to be placed on a machine";
 /// (the lowest slot still on an older generation; a slot with a persistent volume is replaced
 /// in place and waits for its old copy to be gone, after which it is an empty slot). A stopped
 /// app wants no pod. Read-only: one dry scheduling pass over `snap` (every image resolved).
-/// `at_maximum` is the `MachineScale` maximum when the cluster is at it
-/// (`state::shortage::at_maximum`): a pod short of room then says so.
+/// A pod short of room also says what `no_new_machine` knows: the cluster is at the maximum of
+/// its `MachineScale`, or why no machine was added.
 pub fn unplaced(
     snap: &ClusterSnapshot,
     app: &str,
     pod: &str,
-    at_maximum: Option<u64>,
+    no_new_machine: &NoNewMachine,
 ) -> Vec<Unplaced> {
     let model = Model::build(snap);
     let Some(p) = model.pod(app, pod) else {
@@ -831,10 +832,28 @@ pub fn unplaced(
         .map(|i| Unplaced {
             resources: crate::v2::wire::PodResources::from_template(p.pod.resources.as_ref()),
             reason: {
-                let mut reason =
-                    unplaced_reason(&model, &index, &snap.not_alive, &short, &i, p, at_maximum);
+                let mut reason = unplaced_reason(
+                    &model,
+                    &index,
+                    &snap.not_alive,
+                    &short,
+                    &i,
+                    p,
+                    no_new_machine.at_maximum,
+                );
                 if let Some(why) = volume_rule::waits_for(&i, p) {
                     reason.push_str("; ");
+                    reason.push_str(why);
+                } else if short.contains(&i)
+                    && let Some(why) = no_new_machine.failures.get(&zone_key(
+                        volume_rule::required_zone(&i, p),
+                        p.placement
+                            .selector
+                            .as_ref()
+                            .map_or(&Labels::new(), |s| &s.labels),
+                    ))
+                {
+                    reason.push_str("; no machine could be added: ");
                     reason.push_str(why);
                 }
                 // 1.2.3: appended like the machine-maximum reason (`state::quota`).

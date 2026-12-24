@@ -218,6 +218,17 @@ pub fn internal(kind: &str, spec: Value) -> Result<Value> {
         }
     }
     split_image(&mut pod)?;
+    if pod
+        .get("image")
+        .and_then(Value::as_str)
+        .is_some_and(|image| crate::builtin::word(image).is_some())
+        && (app || m.get("infrastructure") != Some(&Value::Bool(true)))
+    {
+        return Err(Error::invalid_at(
+            "image.builtin",
+            "only for a job with infrastructure=true",
+        ));
+    }
     rename(&mut pod, "reserved_cpu", "cpu");
     rename(&mut pod, "reserved_memory", "memory");
     if app {
@@ -292,6 +303,14 @@ pub fn internal(kind: &str, spec: Value) -> Result<Value> {
                 "requires a calendar schedule",
             ));
         }
+        if m.get("infrastructure") != Some(&Value::Bool(true))
+            && m.get("aws_role") == Some(&Value::Bool(true))
+        {
+            return Err(Error::invalid_at(
+                "aws_role",
+                "only for a job with infrastructure=true, which runs on a controller",
+            ));
+        }
         if m.get("infrastructure") == Some(&Value::Bool(true)) {
             if !event {
                 return Err(Error::invalid_at(
@@ -338,7 +357,8 @@ pub fn internal(kind: &str, spec: Value) -> Result<Value> {
     Ok(Value::Object(m))
 }
 
-/// (1.2.2) `image` is a reference or `{"ref": "...", "credentials": {...}}`. The object
+/// (1.2.2) `image` is a reference or `{"ref": "...", "credentials": {...}}`, or (1.2.6)
+/// `{"builtin": "aws"}`, which is stored as [`crate::builtin::stored`]. The object with `ref`
 /// becomes `image` and `image_credentials` of the stored pod spec. A secret in `credentials`
 /// is named (`{"secret": name}`), never written: a value would stay in the history and show
 /// in previews.
@@ -346,14 +366,30 @@ fn split_image(pod: &mut Map<String, Value>) -> Result<()> {
     let mut image = match pod.remove("image") {
         None => return Ok(()),
         Some(Value::String(reference)) => {
+            check_reference("image", &reference)?;
             pod.insert("image".into(), Value::String(reference));
+            return Ok(());
+        }
+        Some(Value::Object(image)) if image.contains_key("builtin") => {
+            if let Some(key) = image.keys().find(|k| *k != "builtin") {
+                return Err(Error::invalid_at(
+                    format!("image.{key}"),
+                    "not beside builtin, which names a whole image",
+                ));
+            }
+            let stored = image["builtin"]
+                .as_str()
+                .and_then(crate::builtin::stored)
+                .ok_or_else(|| Error::invalid_at("image.builtin", "expected \"aws\""))?;
+            pod.insert("image".into(), Value::String(stored));
             return Ok(());
         }
         Some(Value::Object(image)) => image,
         Some(_) => {
             return Err(Error::invalid_at(
                 "image",
-                "expected an image reference string or {\"ref\": ..., \"credentials\": ...}",
+                "expected an image reference string, {\"ref\": ..., \"credentials\": ...} or \
+                 {\"builtin\": \"aws\"}",
             ));
         }
     };
@@ -370,6 +406,7 @@ fn split_image(pod: &mut Map<String, Value>) -> Result<()> {
         }
         None => return Err(Error::invalid_at("image.ref", "required")),
     };
+    check_reference("image.ref", &reference)?;
     pod.insert("image".into(), Value::String(reference));
     let credentials = match image.remove("credentials") {
         None | Some(Value::Null) => return Ok(()),
@@ -405,6 +442,17 @@ fn split_image(pod: &mut Map<String, Value>) -> Result<()> {
     Ok(())
 }
 
+/// The stored form of a built-in image is not a reference anybody may write.
+fn check_reference(path: &str, reference: &str) -> Result<()> {
+    if crate::builtin::word(reference).is_some() {
+        return Err(Error::invalid_at(
+            path,
+            "expected an image reference; a built-in image is {\"builtin\": \"aws\"}",
+        ));
+    }
+    Ok(())
+}
+
 pub fn validate_patterns(patterns: &[Value], infra: bool) -> Result<()> {
     let mut seen = BTreeSet::new();
     for (i, p) in patterns.iter().enumerate() {
@@ -417,6 +465,7 @@ pub fn validate_patterns(patterns: &[Value], infra: bool) -> Result<()> {
                 "capacity.*"
                     | "capacity.needed"
                     | "machine.idle"
+                    | "machine.lost"
                     | "volume.*"
                     | "volume.create"
                     | "volume.attach"
@@ -468,6 +517,9 @@ pub fn public(kind: &str, mut spec: Value, version: Option<u64>) -> Value {
                 json!({"ref": reference, "credentials": credentials}),
             );
         }
+        if let Some(image) = pod.get_mut("image") {
+            public_image(image);
+        }
         rename(&mut pod, "cpu", "reserved_cpu");
         rename(&mut pod, "memory", "reserved_memory");
         if kind == "job" {
@@ -510,6 +562,13 @@ pub fn public(kind: &str, mut spec: Value, version: Option<u64>) -> Value {
         }
     }
     spec
+}
+
+/// A stored built-in image as it was declared; any other value stays.
+pub(crate) fn public_image(image: &mut Value) {
+    if let Some(name) = image.as_str().and_then(crate::builtin::word) {
+        *image = json!({"builtin": name});
+    }
 }
 
 pub fn check_files(

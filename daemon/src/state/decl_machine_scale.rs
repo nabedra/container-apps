@@ -169,8 +169,8 @@ impl StateReader {
         self.read(bounds)
     }
 
-    /// `GET /v3/machine-scale`: `min`, `max`, `workers` and `joining` at `now`, and the
-    /// declaration's `version`; `None` without a `MachineScale`.
+    /// `GET /v3/machine-scale`: `min`, `max`, `workers` and `joining` at `now`, why no machine
+    /// was added (`problem`, 1.2.6), and the declaration's `version`; `None` without a `MachineScale`.
     pub fn machine_scale_status(&self, now: Millis) -> Result<Option<Value>> {
         self.read(|c| {
             let version: Option<i64> = c
@@ -189,6 +189,7 @@ impl StateReader {
                 "max": b.max,
                 "workers": counts.workers,
                 "joining": counts.joining,
+                "problem": super::shortage::problem(c)?,
                 "version": db::u(version),
             })))
         })

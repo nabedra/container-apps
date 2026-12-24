@@ -21,7 +21,7 @@ pub(crate) mod cell_events;
 pub(crate) mod cells;
 pub(crate) mod certificates; // 1.2.1 P2
 mod db;
-mod decl_cron; // P4 (1.1.0 crons and their runs)
+pub(crate) mod decl_cron; // P4 (1.1.0 crons and their runs)
 mod dispatch;
 pub(crate) mod event_jobs;
 pub(crate) mod idle_episodes;
@@ -977,6 +977,10 @@ pub struct RunSpec {
     #[serde(default)]
     pub secret_versions: BTreeMap<String, u64>,
     pub job: Job,
+    /// (1.2.6) The built-in image the job declares ([`crate::builtin::stored`]). It moves with
+    /// the version of the cluster, so each attempt takes the digest the job has by then.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub builtin: Option<String>,
     /// Architectures the pinned image supports (`[]`: any).
     #[serde(default)]
     pub architectures: Vec<String>,

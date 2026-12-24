@@ -180,7 +180,11 @@ fn env_name_ok(s: &str) -> bool {
 /// ignores (`port`, `health`, `metrics_port`) must still be well formed.
 pub(crate) fn pod_spec(path: &str, p: &wire::PodSpec) -> Result<Value> {
     let at = |f: &str| field(path, f);
-    let image = normalize_image(&p.image).map_err(|why| bad(at("image"), why))?;
+    let image = if crate::builtin::word(&p.image).is_some() {
+        p.image.clone()
+    } else {
+        normalize_image(&p.image).map_err(|why| bad(at("image"), why))?
+    };
     if p.port != 0 {
         port(&at("port"), p.port)?;
     }
@@ -234,10 +238,17 @@ pub(crate) fn pod_spec(path: &str, p: &wire::PodSpec) -> Result<Value> {
                 "environment variable names are letters, digits and '_', not starting with a digit",
             ));
         }
-        if name == "PORT" || name == "METRICS_PORT" || name.starts_with("NCA_") {
+        // `NCA_AWS_*` are the settings of the AWS helpers: the daemon sets none of them.
+        if name == "PORT"
+            || name == "METRICS_PORT"
+            || (name.starts_with("NCA_") && !name.starts_with("NCA_AWS_"))
+        {
             return Err(bad(
                 ep,
-                format!("{name} is reserved: the daemon sets PORT, METRICS_PORT and NCA_* itself"),
+                format!(
+                    "{name} is reserved: the daemon sets PORT, METRICS_PORT and NCA_* itself \
+                     (NCA_AWS_* are free)"
+                ),
             ));
         }
         let v = match value {

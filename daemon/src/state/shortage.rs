@@ -41,6 +41,16 @@
 //! deposed leader's proposal can neither cross a bound nor repeat an event. Without a
 //! `MachineScale` the payload carries `room: null` and no floor episode ever opens.
 //!
+//! (1.2.6) Once it has emitted, the floor episode stays open while `staying < min`. Enough invites
+//! (`below == 0`) only make it silent (`Stored::covered`): the machine they are for may still be
+//! refused, and that is said about an open episode. When they are not enough any more it emits at
+//! once, as the new episode did that 1.2.5 opened then.
+//!
+//! (1.2.6) Whoever adds the machines may say why it could not (`ShortageFailed`,
+//! `shortage_failure`): the pods of the episode and `GET /v3/machine-scale` repeat it, and each
+//! new message is one `capacity.failed`. It is forgotten when the episode closes or a machine
+//! joins: what was refused then may work now.
+//!
 //! Timings: `capacity_grace` (30 s), `capacity_repeat` (10 min), `idle_after` (5 min) come
 //! from `cluster_config` (milliseconds, committed); a key that is absent takes the leader's
 //! `NodeConfig` value, and the first leader of a term writes its values for absent keys, so
@@ -115,6 +125,135 @@ fn committed_ms(c: &Connection, key: &str) -> Result<Option<Millis>> {
         .map(|v| Millis::try_from(v).unwrap_or(Millis::MAX)))
 }
 
+// ───────────────────────────── why no machine was added (1.2.6) ─────────────────────────────
+
+/// Characters of a [`Command::ShortageFailed`] message.
+const FAILURE_MAX: usize = 1000;
+
+/// A message as it is stored: one line that shows as it is written. It comes from a helper that
+/// repeats what a cloud answered, and it goes into statuses, terminals and webhooks. So every
+/// control character is a space, and what reorders or hides text is left out.
+pub(crate) fn failure_message(raw: &str) -> Result<String> {
+    let mut message = String::new();
+    for c in raw.chars() {
+        match c {
+            '\u{200b}'..='\u{200f}'
+            | '\u{202a}'..='\u{202e}'
+            | '\u{2060}'..='\u{206f}'
+            | '\u{feff}' => {}
+            c if c.is_whitespace() || c.is_control() => {
+                if !message.is_empty() && !message.ends_with(' ') {
+                    message.push(' ');
+                }
+            }
+            c => message.push(c),
+        }
+    }
+    message.truncate(message.trim_end().len());
+    if message.is_empty() || raw.chars().count() > FAILURE_MAX {
+        return Err(Error::invalid_at(
+            "message",
+            format!("expected 1 to {FAILURE_MAX} characters that say why"),
+        ));
+    }
+    Ok(message)
+}
+
+/// `ShortageFailed`.
+pub(crate) fn failed(ctx: &Ctx<'_>, id: u64, message: &str) -> Response {
+    let Some((row, stored)) = shortage_by_id(ctx.c, id)? else {
+        return Err(Error::not_found(format!(
+            "shortage {} is closed or was never open",
+            shortage_id(id)
+        )));
+    };
+    let current: Option<String> = ctx
+        .c
+        .prepare_cached("SELECT message FROM shortage_failure WHERE shortage = ?1")?
+        .query_row([db::i(id)], |r| r.get(0))
+        .optional()?;
+    if current.as_deref() == Some(message) {
+        return Ok(Outcome::Applied { applied: false });
+    }
+    ctx.c.execute(
+        "INSERT OR REPLACE INTO shortage_failure (shortage, message, idx) VALUES (?1, ?2, ?3)",
+        params![db::i(id), message, db::i(ctx.idx)],
+    )?;
+    // What the last `capacity.needed` said. An admin may write a reason before the first one.
+    let said = |field: &str, before: Value| match &stored.data[field] {
+        Value::Null => before,
+        v => v.clone(),
+    };
+    let reason = if row.zone_key == FLOOR_KEY {
+        "min"
+    } else {
+        "pending"
+    };
+    ctx.event(
+        event_type::CAPACITY_FAILED,
+        json!({
+            "shortage_id": shortage_id(id),
+            "message": message,
+            "reason": reason,
+            "pending_pods": said("pending_pods", json!(0)),
+            "requires": said("requires", json!({})),
+            "required_zone": stored.data["required_zone"],
+        }),
+    )?;
+    Ok(Outcome::Applied { applied: true })
+}
+
+/// A machine joined: the reasons of before may no longer hold.
+pub(super) fn machine_joined(ctx: &Ctx<'_>) -> Result<()> {
+    ctx.c.execute("DELETE FROM shortage_failure", [])?;
+    Ok(())
+}
+
+/// The newest reason why no machine was added (`problem` of `GET /v3/machine-scale`).
+pub(super) fn problem(c: &Connection) -> Result<Option<String>> {
+    Ok(
+        c.prepare_cached("SELECT message FROM shortage_failure ORDER BY idx DESC LIMIT 1")?
+            .query_row([], |r| r.get(0))
+            .optional()?,
+    )
+}
+
+/// Why pods stay short of room, beyond the room itself: what [`crate::scheduler::unplaced`]
+/// adds to their reasons.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct NoNewMachine {
+    /// The maximum, when the cluster is at it.
+    pub at_maximum: Option<u64>,
+    /// By [`zone_key`], why no machine was added for these pods.
+    pub failures: BTreeMap<String, String>,
+}
+
+/// [`NoNewMachine`] of committed state at `now`.
+pub(crate) fn no_new_machine(c: &Connection, now: Millis) -> Result<NoNewMachine> {
+    let failures = c
+        .prepare_cached(
+            "SELECT s.zone_key, f.message FROM shortage_failure f JOIN shortage s ON s.id = f.shortage
+             WHERE s.closed_at IS NULL",
+        )?
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<rusqlite::Result<_>>()?;
+    Ok(NoNewMachine {
+        at_maximum: at_maximum(c, now)?,
+        failures,
+    })
+}
+
+/// The `shortage.zone_key` of the pods that need `zone` and `requires`.
+pub(crate) fn zone_key(zone: Option<&str>, requires: &Labels) -> String {
+    // Preserve the zone-only episode ID when there is no label constraint.
+    // A length-independent encoding prevents delimiters in labels colliding.
+    if requires.is_empty() {
+        zone.unwrap_or_default().to_string()
+    } else {
+        json!([zone, requires]).to_string()
+    }
+}
+
 // ───────────────────────────── stored episodes ─────────────────────────────
 
 /// What a shortage's last emission said, in the units the growth rule compares.
@@ -149,6 +288,10 @@ struct Stored {
     raw: ShortageSummary,
     /// Every machine known at the last emission (a machine not in it has joined since).
     seen: Vec<MachineId>,
+    /// (1.2.6) Of the floor episode: invites make up for what is missing, or did since the last
+    /// emission.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    covered: bool,
 }
 
 /// The payload of the emitting [`ShortageOp`]s.
@@ -174,6 +317,7 @@ pub struct ShortageRow {
     pub emitted: bool,
     pub summary: ShortageSummary,
     seen: Vec<MachineId>,
+    covered: bool,
 }
 
 fn shortage_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<(i64, String, Millis, Millis, String)> {
@@ -191,6 +335,7 @@ fn parse_shortage(raw: (i64, String, Millis, Millis, String)) -> ShortageRow {
         emitted: stored.emitted,
         summary: stored.raw,
         seen: stored.seen,
+        covered: stored.covered,
     }
 }
 
@@ -354,7 +499,7 @@ fn committed_staying(c: &Connection) -> Result<u64> {
 
 /// `max` when the cluster is at its maximum (`workers + joining >= max`): a pod pending for
 /// room says so. `None` below the maximum or without a `MachineScale`.
-pub(crate) fn at_maximum(c: &Connection, now: Millis) -> Result<Option<u64>> {
+fn at_maximum(c: &Connection, now: Millis) -> Result<Option<u64>> {
     let Some(b) = super::decl_machine_scale::bounds(c)? else {
         return Ok(None);
     };
@@ -497,6 +642,14 @@ fn floor_below(ctx: &Ctx<'_>) -> Result<u64> {
     })
 }
 
+/// Whether fewer workers stay than `min`, whatever the invites.
+fn floor_missed(c: &Connection) -> Result<bool> {
+    Ok(match super::decl_machine_scale::bounds(c)? {
+        Some(b) => committed_staying(c)? < b.min,
+        None => false,
+    })
+}
+
 /// `Shortage`.
 pub(crate) fn apply(ctx: &Ctx<'_>, op: ShortageOp, id: Option<u64>, payload: &Value) -> Response {
     match op {
@@ -533,15 +686,39 @@ pub(crate) fn apply(ctx: &Ctx<'_>, op: ShortageOp, id: Option<u64>, payload: &Va
         ShortageOp::Close => {
             let id = id.ok_or_else(|| Error::invalid("Shortage Close needs an id"))?;
             // The floor episode stays open while the floor is not met.
-            if shortage_by_id(ctx.c, id)?.is_some_and(|(row, _)| row.zone_key == FLOOR_KEY)
-                && floor_below(ctx)? > 0
+            if let Some((row, stored)) = shortage_by_id(ctx.c, id)?
+                && row.zone_key == FLOOR_KEY
             {
-                return Ok(Outcome::Ignored);
+                if floor_below(ctx)? > 0 {
+                    return Ok(Outcome::Ignored);
+                }
+                // An older daemon closes it here, so all do while there may be one.
+                if row.emitted
+                    && floor_missed(ctx.c)?
+                    && super::update::older_daemon(ctx.c, super::SINCE_126)?.is_none()
+                {
+                    if row.covered {
+                        return Ok(Outcome::Ignored);
+                    }
+                    let stored = Stored {
+                        covered: true,
+                        ..stored
+                    };
+                    ctx.c.execute(
+                        "UPDATE shortage SET last_payload = ?2 WHERE id = ?1",
+                        params![db::i(id), serde_json::to_string(&stored)?],
+                    )?;
+                    return Ok(Outcome::Done);
+                }
             }
             // A closed episode is forgotten: only open ones are ever read.
             let n = ctx
                 .c
                 .execute("DELETE FROM shortage WHERE id = ?1", [db::i(id)])?;
+            ctx.c.execute(
+                "DELETE FROM shortage_failure WHERE shortage = ?1",
+                [db::i(id)],
+            )?;
             Ok(if n == 0 {
                 Outcome::Ignored
             } else {
@@ -567,7 +744,8 @@ pub(crate) fn apply(ctx: &Ctx<'_>, op: ShortageOp, id: Option<u64>, payload: &Va
                 ShortageOp::Join => stored.emitted && joined_since(ctx.c, &stored.seen)?,
                 _ => {
                     stored.emitted
-                        && ctx.at.saturating_sub(row.last_emit_at) >= new.repeat_ms.max(1)
+                        && (stored.covered
+                            || ctx.at.saturating_sub(row.last_emit_at) >= new.repeat_ms.max(1))
                 }
             };
             if !due {
@@ -608,6 +786,7 @@ pub(crate) fn apply(ctx: &Ctx<'_>, op: ShortageOp, id: Option<u64>, payload: &Va
                 data: data.clone(),
                 raw: new.raw,
                 seen: new.seen,
+                covered: false,
             };
             ctx.c.execute(
                 "UPDATE shortage SET last_emit_at = ?2, last_payload = ?3 WHERE id = ?1",
@@ -1028,19 +1207,13 @@ pub fn shortage_pass(
     let below = bounds.map_or(0, |b| counts.below(b));
     let mut groups: BTreeMap<String, Vec<&PendingPod>> = BTreeMap::new();
     for p in pending {
-        // Preserve the zone-only episode ID when there is no label constraint.
-        // A length-independent encoding prevents delimiters in labels colliding.
-        let key = if p.requires.is_empty() {
-            p.required_zone.clone().unwrap_or_default()
-        } else {
-            json!([p.required_zone, p.requires]).to_string()
-        };
+        let key = zone_key(p.required_zone.as_deref(), &p.requires);
         groups.entry(key).or_default().push(p);
     }
     let mut out = Vec::new();
     for row in open {
         let wanted = if row.zone_key == FLOOR_KEY {
-            below > 0
+            below > 0 || (row.covered && bounds.is_some_and(|b| counts.staying < b.min))
         } else {
             groups.contains_key(&row.zone_key)
         };
@@ -1101,7 +1274,7 @@ pub fn shortage_pass(
             Some(row) if room != Some(0) => {
                 let op = if !row.emitted {
                     Some(ShortageOp::Emit)
-                } else if now.saturating_sub(row.last_emit_at) >= t.capacity_repeat {
+                } else if row.covered || now.saturating_sub(row.last_emit_at) >= t.capacity_repeat {
                     Some(ShortageOp::Repeat)
                 } else {
                     None

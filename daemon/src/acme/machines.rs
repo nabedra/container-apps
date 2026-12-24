@@ -127,7 +127,7 @@ pub async fn taken(ctx: &LeaderContext) -> Vec<Taken> {
     taken
 }
 
-async fn ask<T: serde::de::DeserializeOwned>(
+pub(crate) async fn ask<T: serde::de::DeserializeOwned>(
     ctx: &LeaderContext,
     machine: &MachineRecord,
     path: &str,

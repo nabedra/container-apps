@@ -8,6 +8,7 @@
 //! logs / exec / metrics paths the API calls on the machine that hosts an instance.
 
 pub(crate) mod authorization;
+mod aws_role; // 1.2.6
 pub(crate) mod certificates; // 1.2.1
 mod events; // 1.2.5
 pub mod facts; // 1.1.0: P6
