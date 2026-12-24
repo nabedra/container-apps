@@ -127,7 +127,8 @@ async fn conflict_with_routes(cl: &Client, id: &str, mut e: Error) -> Error {
     if let Ok(path) = cert_path(id) {
         if let Ok(v) = get(cl, &path).await {
             let routes = strings(&v, "routes");
-            if !routes.is_empty() {
+            let uploaded = matches!(str_at(&v, "kind").as_str(), "" | "uploaded");
+            if uploaded && !routes.is_empty() {
                 e.message = format!(
                     "{}; routes: {}; pass --force to remove it anyway",
                     e.message,
@@ -248,7 +249,10 @@ fn print_block(v: &Value, was: &BTreeMap<String, String>, notes: bool) {
     }
     let root = str_at(v, "root");
     if !root.is_empty() {
-        println!("  root      clients have to trust this one:\n{}", root.trim_end());
+        println!(
+            "  root      clients have to trust this one:\n{}",
+            root.trim_end()
+        );
     }
 }
 

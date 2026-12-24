@@ -1031,8 +1031,7 @@ fn served_by<'a>(
 
 /// The certificate of each HTTPS route of `app`, for its status.
 pub fn of_app(c: &Connection, app: &str, now: Millis) -> Result<Vec<RouteCertificate>> {
-    let mut st =
-        c.prepare_cached("SELECT spec FROM resource WHERE kind = 'route' AND app = ?1")?;
+    let mut st = c.prepare_cached("SELECT spec FROM resource WHERE kind = 'route' AND app = ?1")?;
     let specs: Vec<String> = st
         .query_map([app], |r| r.get(0))?
         .collect::<rusqlite::Result<_>>()?;
@@ -1053,7 +1052,12 @@ pub fn of_app(c: &Connection, app: &str, now: Millis) -> Result<Vec<RouteCertifi
             Some(meta) => RouteCertificate {
                 route: id.clone(),
                 kind: CertificateKind::Uploaded,
-                state: if meta.not_after > now { "ready" } else { "expired" }.into(),
+                state: if meta.not_after > now {
+                    "ready"
+                } else {
+                    "expired"
+                }
+                .into(),
                 reason: None,
                 expires_at: Some(meta.not_after),
                 next_try: None,
