@@ -1,0 +1,16 @@
+// Every private key the kernel is given for a WireGuard link, whoever gives it: `wg` (1.2.5 and older) or
+// the daemon through netlink (1.2.6). Read at the kernel's own door, nothing on the machines is changed.
+// The output holds key values: it is written 0600 and never leaves the test machine. captured.py turns
+// it into the lines search.py reads. Attributes: 2 is the link's name, 3 the private key.
+BEGIN { printf("READY\n"); }
+
+kprobe:wg_set_device
+{
+  $info = (struct genl_info *)arg1;
+  $key = (uint8 *)$info->attrs[3];
+  if ($key != 0) {
+    $name = (uint8 *)$info->attrs[2];
+    printf("K %d %s %lu %lu %lu %lu\n", curtask->tgid, $name != 0 ? str($name + 4) : "-",
+           *(uint64 *)($key + 4), *(uint64 *)($key + 12), *(uint64 *)($key + 20), *(uint64 *)($key + 28));
+  }
+}
