@@ -8,8 +8,8 @@ instead of a separate control plane, and want to describe their infrastructure i
 It comes in two parts:
 
 - **`nca`**: one binary, installed on every machine. It is the daemon (membership, replicated
-  state, scheduling, Docker containers, a WireGuard network between machines, routes through
-  Caddy, events) and the command line.
+  state, scheduling, Docker containers, a WireGuard network between machines, routes with
+  their HTTPS certificates, events) and the command line.
 - **`nabedra_container_apps`**: a Python SDK (Python 3.11 or later, standard library only) that
   declares apps and administers a cluster from any computer. It runs nothing itself and keeps no
   state file.
@@ -367,13 +367,12 @@ nca link list
   written before 1.2.4: start a new cluster. Network bytes per pod are counted with nftables
   dynamic sets in the `inet` family.
 - **Network**: between machines, TCP and UDP 7400 (API, calls between machines, membership)
-  and UDP 51820 (WireGuard). Ingress machines take TCP 80 and, while a route uses HTTPS, TCP and
-  UDP 443 ([all listening ports](docs/api/v3.md#listening-ports)). Clients reach a controller
+  and UDP 51820 (WireGuard). Ingress machines take TCP 80 and 443
+  ([all listening ports](docs/api/v3.md#listening-ports)). Clients reach a controller
   on TCP 7400; the admin certificate covers the advertised IP and the names given with
   `--admin-san` at `nca setup`.
-- **Ingress machines** need `caddy:2.11.3` and
-  `coredns/coredns:1.13.1`. The daemon uses the local copies when available.
-  On isolated networks, preload both trusted images in Docker before enrollment.
+- **Ingress machines** need nothing else: `nca` serves ports 80 and 443 itself. Until 1.2.5 Caddy
+  did; an updated cluster [moves by itself](docs/api/v3.md#the-ingress).
 - **Clients**: the CLI runs on Linux. The SDK runs anywhere with Python 3.11 or later.
 - **Data**: a local persistent volume stays on its machine: if the machine is lost, its slot
   waits rather than starting with empty data. Volume snapshots are not taken; snapshot cloud

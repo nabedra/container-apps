@@ -3,6 +3,7 @@
 //! | Unit | What it does |
 //! |---|---|
 //! | `nca-ingress-80.socket`, `nca-ingress-443.socket` | systemd holds the ports, so a connection waits there while no process accepts. One each: a port that another program has does not close the other |
+//! | `nca-ingress-port@.service` | does nothing. A socket belongs to a service, opens only while that is stopped, and starts it when somebody connects: with the switch in this place a visitor would start it after each failure, and systemd closes the port after 20 in 2 s |
 //! | `nca-ingress@N.service` | one process, number N. All get the same sockets |
 //! | `nca-ingress.service` | the switch ([`switch`]): starts process N+1, waits until it serves and tells the others to finish. Enabled, so it also starts the ingress at boot |
 //!
@@ -20,6 +21,7 @@ use std::time::Duration;
 const DIR: &str = "/etc/systemd/system";
 const SWITCH: &str = "nca-ingress.service";
 const PROCESS: &str = "nca-ingress@.service";
+const PORT: &str = "nca-ingress-port@.service";
 /// Outside the directories the ingress may write to: root writes and trusts these.
 const LOCK: &str = "/run/nca-ingress.lock";
 const SERVING: &str = "/run/nca-ingress.serving";
@@ -33,6 +35,10 @@ pub(super) const PORTS: [u16; 2] = [80, 443];
 
 fn socket(port: u16) -> String {
     format!("nca-ingress-{port}.socket")
+}
+
+fn port_unit(port: u16) -> String {
+    format!("nca-ingress-port@{port}.service")
 }
 
 fn process(number: u64) -> String {
@@ -61,15 +67,32 @@ BindIPv6Only=both\n\
 ReusePort=yes\n\
 NoDelay=yes\n\
 Backlog=65535\n\
-Service={SWITCH}\n\
+Service={}\n\
 \n\
 [Install]\n\
-WantedBy=sockets.target\n"
+WantedBy=sockets.target\n",
+                port_unit(port)
             );
             (socket(port), text)
         })
         .collect();
     let sockets = PORTS.map(socket).join(" ");
+    // The processes share the sockets with everything that is given them, and `O_NONBLOCK` with
+    // them: without `NonBlocking=` systemd clears it, and the process that serves then hangs in
+    // its next `accept`.
+    units.push((
+        PORT.into(),
+        "# Written by nca; `nca uninstall --purge` removes it.\n\
+[Unit]\n\
+Description=Port %i of the nca ingress is in use\n\
+\n\
+[Service]\n\
+Type=oneshot\n\
+RemainAfterExit=yes\n\
+NonBlocking=yes\n\
+ExecStart=/bin/true\n"
+            .into(),
+    ));
     units.push((
         SWITCH.into(),
         format!(
@@ -104,6 +127,7 @@ StartLimitIntervalSec=0\n\
 [Service]\n\
 Type=notify\n\
 Sockets={sockets}\n\
+NonBlocking=yes\n\
 ExecStart={nca} ingress --number %i\n\
 Restart=on-failure\n\
 RestartSec=100ms\n\
@@ -176,23 +200,26 @@ pub(super) fn open() -> (Closed, bool) {
     if missing.is_empty() {
         return (Closed::new(), false);
     }
-    // systemd opens no socket for a service that is active. This one is only the switch: the
-    // processes go on.
-    let _ = systemctl(&["stop", SWITCH]);
     let mut closed = Closed::new();
     let mut opened = false;
     for port in missing {
+        let taken = |name: String| format!("another program ({name}) uses port {port}");
+        // Caddy, and an older process of ours, share it.
+        let other = |name: &String| !["caddy", "nca", "systemd"].contains(&name.as_str());
+        if let Some(name) = super::ports::holder(port).filter(other) {
+            closed.insert(port, taken(name));
+            continue;
+        }
+        let _ = systemctl(&["stop", &port_unit(port)]);
         match systemctl(&["start", &socket(port)]) {
             Ok(()) => opened = true,
             Err(e) => {
                 let _ = systemctl(&["reset-failed", &socket(port)]);
-                closed.insert(
-                    port,
-                    match super::ports::holder(port) {
-                        Some(name) => format!("another program ({name}) uses port {port}"),
-                        None => format!("port {port} can't be opened: {}", e.message),
-                    },
-                );
+                let why = match super::ports::holder(port) {
+                    Some(name) => taken(name),
+                    None => format!("port {port} can't be opened: {}", e.message),
+                };
+                closed.insert(port, why);
             }
         }
     }
@@ -228,6 +255,8 @@ pub(super) async fn close() {
     if let Ok(Err(e)) = done {
         tracing::debug!(error = %e, "closing the ingress's ports");
     }
+    let _ =
+        tokio::task::spawn_blocking(|| systemctl(&["stop", "nca-ingress-port@*.service"])).await;
     for number in client::processes().unwrap_or_default() {
         finish(number).await;
     }
@@ -236,7 +265,12 @@ pub(super) async fn close() {
 /// Ends every process now.
 pub(super) fn stop() {
     let sockets = PORTS.map(socket);
-    let mut args = vec!["stop", SWITCH, "nca-ingress@*.service"];
+    let mut args = vec![
+        "stop",
+        SWITCH,
+        "nca-ingress@*.service",
+        "nca-ingress-port@*.service",
+    ];
     args.extend(sockets.iter().map(String::as_str));
     let _ = systemctl(&args);
     let _ = systemctl(&["reset-failed", "nca-ingress@*.service"]);
