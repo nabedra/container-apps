@@ -1,6 +1,6 @@
 # Nabedra Container Apps Python SDK
 
-Release 1.2.6 uses admin API v3. It requires Python 3.11 or newer and uses the standard library. Install from the repository root with `python -m pip install ./sdk/python`.
+The SDK requires Python 3.11 or newer and uses the standard library. Install from the repository root with `python -m pip install ./sdk/python`.
 
 ## Connect and deploy
 
@@ -106,7 +106,7 @@ with Cluster.from_env() as cluster:
     )
 ```
 
-`aws.Machines` starts EC2 machines when pods don't fit and ends them when they are idle, within the `MachineScale`. `aws.Volumes` makes the disks that apps ask for, attaches them where the app runs, grows and deletes them. Each works without the other. Both return an ordinary `Job`, and the image they run comes with `nca` and is updated with the cluster (`cluster.jobs.get("aws-machines").resolved_image` names the one that runs now). They need `nca` 1.2.6 on every machine.
+`aws.Machines` starts EC2 machines when pods don't fit and ends them when they are idle, within the `MachineScale`. `aws.Volumes` makes the disks that apps ask for, attaches them where the app runs, grows and deletes them. Each works without the other. Both return an ordinary `Job`, and the image they run comes with `nca` and is updated with the cluster (`cluster.jobs.get("aws-machines").resolved_image` names the one that runs now).
 
 One step on AWS comes first, because NCA can't give itself rights. Give the IAM role of your controllers (the role says what AWS lets a machine do) the policy of each helper you use. Both files are in this repository:
 
@@ -152,8 +152,6 @@ machines = Job("my-machines", image="ghcr.io/acme/machines:1", infrastructure=Tr
 def refused(cluster, event):                               # inside that job
     cluster.machines.failed(event.data["shortage_id"], "ask the platform team for a larger limit")
 ```
-
-`aws.infra()` is gone since 1.2.5. A job deployed with it keeps running. To move to the helpers, call `cluster.jobs.remove("aws")` and deploy them.
 
 ## Report usage, bound accounts
 
@@ -269,4 +267,4 @@ A fetched declaration's `version` is read-only. Pass it as `if_version` for remo
 
 `DeploymentError` carries the deployment ID, target details and `state` of `failed`, `stopped`, `superseded` or `timeout`. A caller timeout leaves the workload running. Other waits raise `WaitTimeoutError`, which also inherits Python's `TimeoutError`. After `UnknownOutcomeError` reconcile run history or other state before issuing another non-repeatable command.
 
-See [admin API v3](../../docs/api/v3.md), the [1.2.6 plan](../../plans/1.2.6/README.md) and the [release review](../../docs/testing/1.2.6/daemon/STATUS.md).
+See the [admin API](../../docs/api/v3.md) for request formats and permissions.

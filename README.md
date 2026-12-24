@@ -14,7 +14,7 @@ It comes in two parts:
   declares apps and administers a cluster from any computer. It runs nothing itself and keeps no
   state file.
 
-**1.2.6.** The daemon, CLI and Python client use [admin API v3](docs/api/v3.md). One command, `nca setup`, starts a cluster, and `nca join` adds a machine. A [link](#link-the-cluster-to-a-website) lets a platform's website control the cluster. The cluster [updates itself](docs/api/v3.md#updates). `nca` takes the requests from the internet itself and gets the certificate of each domain itself, so an ingress machine needs no other program. It reads no state written before 1.2.4: start a new cluster. The [release review](docs/testing/1.2.6/daemon/STATUS.md) tracks outstanding release checks. Earlier notes: [1.2.0](docs/release-1.2.md), [1.2.1](docs/release-1.2.1.md) (your own certificates), [1.2.2](docs/release-1.2.2.md) (machine bounds, sleep and wake, private images), [1.2.3](docs/release-1.2.3.md) (usage webhook, label quotas).
+Run `nca setup` on the first machine and `nca join` on each additional one. The CLI and Python client use the [same API](docs/api/v3.md). NCA serves requests, gets and renews certificates, and [updates itself](docs/api/v3.md#updates). You can also [link a cluster to a website](#link-the-cluster-to-a-website).
 
 ## Quickstart
 
@@ -163,7 +163,7 @@ with Cluster.from_env() as cluster:
     )
 ```
 
-Two workers stay warm even with no pods on them, and the cluster never asks for more than 20. `web` stops its last pod a little over five minutes after its last request. The next request to `example.com` starts one pod and is served by it, after as long as the image takes to start on the machine; if the pod is not ready within 30 seconds the request gets `503` with `Retry-After: 5`. Set the secret first with `cluster.secrets.set("aws-secret-key", value)`. A private image on any other registry uses `PrivateImage(ref, credentials=Login(username=..., password=Secret("name")))`. See [release 1.2.2](docs/release-1.2.2.md).
+Two workers stay warm even with no pods on them, and the cluster never asks for more than 20. `web` stops its last pod a little over five minutes after its last request. The next request to `example.com` starts one pod and is served by it, after as long as the image takes to start on the machine; if the pod is not ready within 30 seconds the request gets `503` with `Retry-After: 5`. Set the secret first with `cluster.secrets.set("aws-secret-key", value)`. A private image on any other registry uses `PrivateImage(ref, credentials=Login(username=..., password=Secret("name")))`. See [private images](docs/api/v3.md#private-images).
 
 ### Machines and disks on AWS
 
@@ -206,7 +206,7 @@ nca cert add site.crt chain.crt site.key
 nca cert list
 ```
 
-See [release 1.2.1](docs/release-1.2.1.md) and the [certificates API](docs/api/v3.md#certificates).
+See [certificates](docs/api/v3.md#certificates).
 
 ### Usage, prices and quotas
 
@@ -383,17 +383,17 @@ nca link list
   WireGuard, `br_netfilter` and the nftables `inet` family, and the programs `nft`
   (`nftables`) and `ip` (`iproute2`); x86_64 or arm64. `nca setup` and `nca join` check these
   first, and refuse, naming what is missing. The program `wg` is not needed. The release
-  binaries need glibc 2.35 or later. Every machine runs the same `nca` version, and the cluster
-  [updates itself](docs/api/v3.md#updates) once a day, one machine at a time. 1.2.6 reads no state
-  written before 1.2.4: start a new cluster. Network bytes per pod are counted with nftables
+  binaries need glibc 2.35 or later. Each cluster checks daily for [signed updates](docs/api/v3.md#updates).
+  Controllers update one at a time, followed by workers. NCA refuses an unsupported data directory
+  or backup before using it. Network bytes per pod are counted with nftables
   dynamic sets in the `inet` family.
 - **Network**: between machines, TCP and UDP 7400 (API, calls between machines, membership)
   and UDP 51820 (WireGuard). Ingress machines take TCP 80 and 443
   ([all listening ports](docs/api/v3.md#listening-ports)). Clients reach a controller
   on TCP 7400; the admin certificate covers the advertised IP and the names given with
   `--admin-san` at `nca setup`.
-- **Ingress machines** need nothing else: `nca` serves ports 80 and 443 itself. Until 1.2.5 Caddy
-  did; an updated cluster [moves by itself](docs/api/v3.md#the-ingress).
+- **Ingress machines** run [NCA’s built-in ingress](docs/api/v3.md#the-ingress) on ports 80 and 443.
+  It keeps serving while the daemon restarts.
 - **Clients**: the CLI runs on Linux. The SDK runs anywhere with Python 3.11 or later.
 - **Data**: a local persistent volume stays on its machine: if the machine is lost, its slot
   waits rather than starting with empty data. Volume snapshots are not taken; snapshot cloud
@@ -411,7 +411,7 @@ nca link list
 ## More
 
 - [Python SDK](sdk/python/README.md): workload and administration examples.
-- [Admin API v3](docs/api/v3.md): new routes and permissions.
+- [Admin API](docs/api/v3.md) for routes and permissions.
 - [Documentation](https://github.com/nabedra/docs/tree/main/container-apps): guides,
   troubleshooting and references (the Container Apps pages of the Nabedra docs site).
 - [AWS helpers](aws-handler/README.md): how machines, disks and shared volumes are made on AWS, and the rights they need.
@@ -422,8 +422,8 @@ nca link list
 daemon/        Rust daemon and CLI (crate nabedra-container-apps, binary nca)
 sdk/python/    Python SDK (nabedra-container-apps on PyPI)
 aws-handler/   The image behind aws.Machines and aws.Volumes, and their IAM policies
-docs/api/      Admin API v3 contract
-plans/1.2.0/   Interface specification
+docs/api/      Admin API contract
+docs/product/  Use cases, journeys and architecture
 ```
 
 ## License

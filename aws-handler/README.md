@@ -6,7 +6,7 @@ with Cluster.from_env() as cluster:
     cluster.deploy(MachineScale(min=1, max=20), aws.Machines("m7i.large"), aws.Volumes())
 ```
 
-With NCA 1.2.6 or later, this keeps between one and twenty workers and gives apps encrypted
+This example keeps between one and twenty workers and gives apps encrypted
 Amazon EBS disks on demand. Pick the instance type you want to pay for. You can use either
 helper on its own. Each runs as a job on a controller when the cluster needs it.
 
