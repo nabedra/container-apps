@@ -1,0 +1,25 @@
+{
+ "seed": 1001,
+ "sent": 100000,
+ "generator_sha256": "1753d05e46c4a3365fc7e7a0d89016651ffc47d78bff04df47260b8a6dd8fd26",
+ "seconds": 160,
+ "outcomes": {
+  "ok": 90541,
+  "waited": 9455,
+  "ConnectionResetError": 4
+ },
+ "controls": 100,
+ "controls_failed": [],
+ "processes_before": [
+  "472 nca             /usr/local/bin/nca daemon",
+  "642 nca             /usr/local/libexec/nca/nca ingress --number 1"
+ ],
+ "processes_after": [
+  "472 nca             /usr/local/bin/nca daemon",
+  "642 nca             /usr/local/libexec/nca/nca ingress --number 1"
+ ],
+ "panics": 0,
+ "pod_heads": 9125,
+ "pod_heads_malformed": 0,
+ "examples": []
+}
