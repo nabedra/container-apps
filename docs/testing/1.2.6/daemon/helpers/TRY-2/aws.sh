@@ -7,6 +7,7 @@
 # judged: no
 # build: a 5deee38c9
 # build: c docs/testing/1.2.6/daemon/helpers/TRY-2/next.patch
+# build: d docs/testing/1.2.6/daemon/helpers/TRY-2/good.patch
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd); mkdir -p "$RECORD_OUT"; export HERE_ROOT=$PWD
 export FIX_PREFIX=nca-128c FIX_SUBNET=172.31.221
@@ -27,10 +28,11 @@ tools=$(mktemp -d); curl -fsSL https://go.dev/dl/go1.27.5.linux-amd64.tar.gz | t
 GO111MODULE=off CGO_ENABLED=0 "$tools/go/bin/go" build -o "$tools/toy" "$here/main.go" || exit 1
 export HTTP_HOST=web.test HTTPS_HOST=kept.test
 source "$F/aws.sh"
-own_key "$NCA_BIN_a" "$UPD/A"; own_key "$NCA_BIN" "$UPD/B"; own_key "$NCA_BIN_c" "$UPD/C"
+own_key "$NCA_BIN_a" "$UPD/A"; own_key "$NCA_BIN" "$UPD/B"; own_key "$NCA_BIN_c" "$UPD/C"; own_key "$NCA_BIN_d" "$UPD/D"
 bash "$F/releases.sh" sign "$UPD/A" 1.2.5 "$UPD/release-A" --updates-from
 bash "$F/releases.sh" sign "$UPD/B" 1.2.6 "$UPD/release-B" --updates-from 1.2.5
 bash "$F/releases.sh" sign "$UPD/C" 1.2.7 "$UPD/release-C" --updates-from 1.2.6
+bash "$F/releases.sh" sign "$UPD/D" 1.2.8 "$UPD/release-D" --updates-from 1.2.6
 bash "$F/cluster.sh" up --manual --ingress "m2 m4" || exit 1
 
 say "certificates that Caddy would have got from an authority"
@@ -53,10 +55,11 @@ sleep 5; say "before"; who
 mx m4 'echo broken >/var/lib/nca/caddy/data/caddy/certificates/acme-v02.api.letsencrypt.org-directory/odd.test/odd.test.key'
 mx m2 'touch /var/lib/nca/ingress-pause-4 /var/lib/nca/ingress-pause-7 /var/lib/nca/ingress-pause-10'
 
+for m in m1 m2; do mx $m 'sed -i "0,/{/s//{\"ingress_caddy_stay\":{\"secs\":150,\"nanos\":0},/" /etc/nca/config.json; head -c 120 /etc/nca/config.json; echo'; done
 say "load, then the update"
-"$tools/toy" load ${LOAD_SECONDS:-420} 100 24 $P.12 $P.12 >"$RECORD_OUT/load-m2.txt" 2>&1 & l2=$!
-"$tools/toy" load ${LOAD_SECONDS:-420} 40 12 $P.11 $P.11 >"$RECORD_OUT/load-m1.txt" 2>&1 & l1=$!
-"$tools/toy" load ${LOAD_SECONDS:-420} 40 12 $P.14 $P.14 >"$RECORD_OUT/load-m4.txt" 2>&1 & l4=$!
+"$tools/toy" load ${LOAD_SECONDS:-240} 100 24 $P.12 $P.12 >"$RECORD_OUT/load-m2.txt" 2>&1 & l2=$!
+"$tools/toy" load ${LOAD_SECONDS:-240} 40 12 $P.11 $P.11 >"$RECORD_OUT/load-m1.txt" 2>&1 & l1=$!
+"$tools/toy" load ${LOAD_SECONDS:-240} 40 12 $P.14 $P.14 >"$RECORD_OUT/load-m4.txt" 2>&1 & l4=$!
 sleep 10
 bash "$F/source.sh" publish "$UPD/release-B"; bash "$F/cluster.sh" py start
 bash "$F/cluster.sh" py wait --version 1.2.6 $EP
@@ -70,7 +73,7 @@ for step in 4 7; do
     say "killed at step $step"
 done
 until_ 120 "m2 is ours" mx m2 'grep -q "\"phase\":\"ours\"" /var/lib/nca/ingress.json'
-moved() { bash "$F/cluster.sh" cli m1 machines | python3 -c 'import json,sys; [print(m["id"]) for m in json.load(sys.stdin)["items"]]' | while read -r id; do bash "$F/cluster.sh" cli m1 machine get "$id" | python3 -c 'import json,sys; m=json.load(sys.stdin); print(m["address"], m.get("ingress"), m.get("version"), "|", m.get("ingress_note"))'; done; }
+moved() { bash "$F/cluster.sh" cli m1 machines | python3 -c 'import json,sys; [print(m["id"]) for m in json.load(sys.stdin)["items"]]' | while read -r id; do bash "$F/cluster.sh" cli m1 machine get "$id" | python3 -c 'import json,sys; m=json.load(sys.stdin); print(m["address"], m.get("ingress"), m.get("daemon_version"), "|", m.get("ingress_note"))'; done; }
 files() { for m in 1 2 4; do printf 'm%s ' $m; mx m$m 'cat /var/lib/nca/ingress.json; echo; docker ps -a --format "   {{.Names}} {{.Status}}"; systemctl list-units --all --no-legend --plain "nca-ingress*" | sed "s/^/   /"'; done; }
 until_ 120 "m4 is done one way or the other" mx m4 'grep -q note /var/lib/nca/ingress.json && ! grep -q "\"note\":null" /var/lib/nca/ingress.json'
 until_ 120 "m1 is ours" mx m1 'grep -q "\"phase\":\"ours\"" /var/lib/nca/ingress.json'
@@ -84,12 +87,35 @@ until_ 90 "m2 is paused at step 10" held 10 && { mx m2 'systemctl kill -s KILL n
 sleep 20; files; for m in 1 2 4; do printf 'late.test m%s ' $m; curl -sS -m 5 -o /dev/null -w '%{http_code}\n' -H 'Host: late.test' http://$P.1$m/; done
 wait $l1 $l2 $l4
 
+say "Caddy is cleaned up after its time"
+gone() { ! mx $1 'docker ps -a --format "{{.Names}}" | grep -q caddy'; }
+until_ 60 "m1 has no Caddy" gone m1; until_ 60 "m2 has no Caddy" gone m2
+for m in m1 m2; do mx $m 'cat /var/lib/nca/ingress.json; echo; docker images --format "{{.Repository}}:{{.Tag}}"; ls /var/lib/nca'; done
+
 say "a 1.2.7 whose ingress does not start"
-"$tools/toy" load 150 100 24 $P.12 $P.12 >"$RECORD_OUT/load-127-m2.txt" 2>&1 & l2=$!
+"$tools/toy" load 100 100 24 $P.12 $P.12 >"$RECORD_OUT/load-127-m2.txt" 2>&1 & l2=$!
+"$tools/toy" load 100 100 24 $P.11 $P.11 >"$RECORD_OUT/load-127-m1.txt" 2>&1 & l1=$!
 sleep 5; bash "$F/source.sh" publish "$UPD/release-C"; bash "$F/cluster.sh" py start
-bash "$F/cluster.sh" py wait --version 1.2.7 --timeout 130 $EP
-bash "$F/cluster.sh" py status; moved; files; mx m2 'ls -la /var/lib/nca/update; cat /var/lib/nca/update/refused.json; nca --version'
-wait $l2; who
+bash "$F/cluster.sh" py wait --version 1.2.7 --timeout 60 $EP
+moved; files; mx m1 'nca --version'
+wait $l1 $l2; who
+
+say "a 1.2.8 that is good"
+"$tools/toy" load 90 200 48 $P.12 $P.12 >"$RECORD_OUT/load-128-m2.txt" 2>&1 & l2=$!
+"$tools/toy" load 90 200 48 $P.11 $P.11 >"$RECORD_OUT/load-128-m1.txt" 2>&1 & l1=$!
+sleep 5; bash "$F/source.sh" publish "$UPD/release-D"; bash "$F/cluster.sh" py start
+bash "$F/cluster.sh" py wait --version 1.2.8 --timeout 80 $EP
+sleep 2; moved; files; for m in 1 2; do mx m$m 'ls /run/nca-ingress; ps -eo pid,etimes,args | grep "[i]ngress --number"'; done
+wait $l1 $l2; who
+
+say "m5 becomes an ingress machine while another program has port 80, and stops being one"
+mx m5 '(openssl s_server -accept 80 -nocert -cipher aNULL >/dev/null 2>&1 </dev/zero &)'; sleep 1; mx m5 'ss -Hltnp "( sport = :80 )"'
+id5=0000000000000005; one() { bash "$F/cluster.sh" cli m1 machine get $id5 | python3 -c 'import json,sys; m=json.load(sys.stdin); print(m["ingress"], m["labels"], "|", m.get("ingress_note"))'; }
+ask5() { printf 'http '; curl -sS -m 5 -o /dev/null -w '%{http_code}\n' -H 'Host: web.test' http://$P.15/ 2>&1; printf 'https '; curl -sSk -m 5 -o /dev/null -w '%{http_code}\n' --resolve kept.test:443:$P.15 https://kept.test/ 2>&1; }
+bash "$F/cluster.sh" cli m1 machine label $id5 ingress=true | head -c 300; echo; sleep 12; one; ask5
+mx m5 'pkill openssl'; say "the other program is gone"; sleep 20; one; ask5
+bash "$F/cluster.sh" cli m1 machine label $id5 ingress- | head -c 300; echo; sleep 10; one; ask5
+mx m5 'cat /var/lib/nca/ingress.json 2>&1; systemctl list-units --all --no-legend --plain "nca-ingress*"; ss -Hltnp "( sport = :80 or sport = :443 )"; ls /run/nca-ingress'
 } 2>&1 | tee "$RECORD_OUT/try.txt"
 for m in 1 2 3 4 5; do mx m$m 'journalctl -o short-precise --no-pager -u "nca*"' >"$RECORD_OUT/m$m.journal.txt" 2>&1; done
 for m in 1 2 4; do mx m$m 'for c in $(docker ps -aq --filter name=caddy); do docker logs $c 2>&1 | tail -100; done' >"$RECORD_OUT/m$m.caddy.txt" 2>&1; done
