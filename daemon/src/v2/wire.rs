@@ -924,6 +924,35 @@ pub struct AppStatus {
     pub stopped: bool,
     pub state: DeploymentState,
     pub message: Option<String>,
+    /// (1.2.6) `apps.status` only: the certificate of each HTTPS route.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub certificates: Vec<RouteCertificate>,
+}
+
+/// (1.2.6) What an HTTPS route is served with.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RouteCertificate {
+    /// `domain + path`.
+    pub route: String,
+    pub kind: CertificateKind,
+    /// `waiting`, `issuing`, `ready` or `failing`; an uploaded one is `ready` or `expired`.
+    pub state: String,
+    /// Why the last try failed, and what to do.
+    pub reason: Option<String>,
+    /// Of the certificate that is served now, if there is one.
+    pub expires_at: Option<Millis>,
+    pub next_try: Option<Millis>,
+}
+
+/// (1.2.6) Who sees to a certificate.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CertificateKind {
+    Uploaded,
+    /// The cluster gets and renews it at the certificate authority.
+    Automatic,
+    /// The cluster signs it with its own root.
+    Internal,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

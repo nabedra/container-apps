@@ -21,6 +21,8 @@ const OTHERS: usize = 200;
 pub struct Conns {
     open: Mutex<HashMap<u64, Weak<Conn>>>,
     most: usize,
+    /// The most that were open at once since [`Conns::fallen`] last said yes.
+    peak: AtomicUsize,
     next: AtomicU64,
     /// One has ended.
     ended: watch::Sender<()>,
@@ -47,6 +49,7 @@ impl Conns {
         Arc::new(Conns {
             open: Mutex::default(),
             most: (descriptors / 2).saturating_sub(OTHERS).max(64),
+            peak: AtomicUsize::new(0),
             next: AtomicU64::new(0),
             ended: watch::Sender::new(()),
         })
@@ -65,8 +68,21 @@ impl Conns {
             closing: AtomicBool::new(false),
             reader: AtomicWaker::new(),
         });
-        self.open().insert(conn.id, Arc::downgrade(&conn));
+        let mut open = self.open();
+        open.insert(conn.id, Arc::downgrade(&conn));
+        self.peak.fetch_max(open.len(), Ordering::Relaxed);
+        drop(open);
         conn
+    }
+
+    /// Whether most of many connections have ended since this was last true.
+    pub fn fallen(&self) -> bool {
+        let open = self.open().len();
+        let fallen = self.peak.load(Ordering::Relaxed) > 2 * open + 1000;
+        if fallen {
+            self.peak.store(open, Ordering::Relaxed);
+        }
+        fallen
     }
 
     /// Returns when there is room for one more.

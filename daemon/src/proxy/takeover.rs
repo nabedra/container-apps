@@ -10,13 +10,13 @@
 //! | 6 | **The check**: a handshake for every domain with both. One that Caddy can serve and ours can't ends the move | as 4 | as 4 |
 //! | 7 | Every new connection is given to ours | ours serves; starts again at 3, which costs nothing | Caddy, from its own files |
 //! | 8 | Units enabled, file: `ours` | goes on at 9 | ours, from its table on disk |
-//! | 9 | Caddy keeps the connections it has and follows changes of pods | the same | Docker starts Caddy too; the daemon stops it |
+//! | 9 | Caddy keeps the connections it has and follows changes of pods | the same | ours; only the daemon starts Caddy, and it doesn't any more |
 //! | 10 | No connection left, a route or a certificate changed, or `ingress_caddy_stay` (a day) over: Caddy is stopped | stopped again | ours |
 //! | 11 | A day after step 8 nothing of Caddy is left | removed again | the same |
 //!
 //! Proven step by step in `docs/testing/1.2.6/daemon/helpers/VTAKE-001/`.
 
-use super::place::{self, CaddyIs, Phase, Place};
+use super::place::{CaddyIs, Phase, Place};
 use super::{Edge, Wanted, handshake, kept, lock, ports, units};
 use crate::acme::handover::HandedOver;
 use crate::machine::MachineContext;
@@ -176,7 +176,6 @@ impl Edge {
         let mut place = Place::ours(CaddyIs::Running);
         place.attempt = attempt;
         place.config = Some(wanted.config());
-        place.boot = place::boot();
         self.set_place(place)?;
         pause(&self.cfg, 8).await;
         Ok(())
@@ -337,10 +336,9 @@ impl Edge {
         let stay = i64::try_from(self.cfg.ingress_caddy_stay.as_millis()).unwrap_or(i64::MAX);
         let over = now_ms() - place.since >= stay;
         if place.caddy == CaddyIs::Running {
-            let restarted = place.boot.is_some() && place.boot != place::boot();
             let idle = looks.is_multiple_of(COUNT)
                 && blocking(|| ports::connections(&units::PORTS, "caddy")).await? == 0;
-            if over || restarted || idle {
+            if over || idle {
                 self.retire_caddy().await;
             }
             return Ok(());
@@ -351,7 +349,6 @@ impl Edge {
             let mut place = place;
             place.caddy = CaddyIs::Gone;
             place.config = None;
-            place.boot = None;
             // Only now: a removal that failed is tried again.
             self.set_place(place)?;
             tracing::info!("nothing of Caddy is left on this machine");

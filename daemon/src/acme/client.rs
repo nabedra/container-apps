@@ -34,7 +34,7 @@ const KEPT: usize = 16;
 /// An idle connection is not used again after this long: the authority may be closing it.
 const IDLE: Duration = Duration::from_secs(20);
 /// Requests a second for the whole cluster. The authority allows 20 new nonces a second.
-const PACE: Duration = Duration::from_millis(100);
+const PACE: Duration = Duration::from_millis(40);
 /// The longest `Retry-After` of an authority that is busy for everybody.
 const BUSY: Duration = Duration::from_secs(3600);
 const DETAIL_CHARS: usize = 300;

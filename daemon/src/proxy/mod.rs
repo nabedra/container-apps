@@ -20,6 +20,7 @@ pub(crate) use place::remove_file;
 
 use crate::ingress::protocol::Activity;
 use crate::machine::MachineContext;
+use crate::machine::certificates::is_automatic;
 use crate::types::*;
 use crate::{Error, Proxy, Result};
 use async_trait::async_trait;
@@ -141,8 +142,6 @@ struct Wanted {
 struct Seen {
     section: Option<Section>,
     checks: Checks,
-    /// The certificates a user added. Caddy gets only these: the others it got itself.
-    uploaded: BTreeSet<String>,
 }
 
 impl Wanted {
@@ -157,8 +156,8 @@ impl Wanted {
         let certificates: Vec<_> = self
             .certificates
             .iter()
-            .filter(|c| self.seen.uploaded.contains(&c.id))
             .map(|c| &c.id)
+            .filter(|id| !is_automatic(id))
             .collect();
         let text = serde_json::json!([routes, certificates]).to_string();
         hex::encode(aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, text.as_bytes()).as_ref())
@@ -263,15 +262,12 @@ impl Edge {
     async fn load_caddy(&self, wanted: &Wanted) -> Result<()> {
         let mut routes = wanted.routes.clone();
         for route in &mut routes {
-            route.certificate = route
-                .certificate
-                .take()
-                .filter(|id| wanted.seen.uploaded.contains(id));
+            route.certificate = route.certificate.take().filter(|id| !is_automatic(id));
         }
         let certificates: Vec<LoadedCertificate> = wanted
             .certificates
             .iter()
-            .filter(|c| wanted.seen.uploaded.contains(&c.id))
+            .filter(|c| !is_automatic(&c.id))
             .cloned()
             .collect();
         self.caddy.load(&routes, &certificates).await
@@ -471,7 +467,6 @@ impl Proxy for Edge {
         *lock(&self.seen) = Seen {
             section: Section::of(view),
             checks: Checks::of(view),
-            uploaded: view.certificates.iter().map(|c| c.id.clone()).collect(),
         };
     }
 

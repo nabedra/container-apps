@@ -78,8 +78,6 @@ impl Wake {
         self.0.loaded.borrow().clone()
     }
 
-    /// The answer of a voter to `WakeApp` for `app`: joins the call in flight for the app, or
-    /// makes one.
     /// (1.2.6) What a controller decides for `app`; `None` when none answered.
     pub(crate) async fn ask(&self, ctx: &MachineContext, app: &str) -> Option<WakeResult> {
         let answer = tokio::time::timeout(WAKE_WAIT, self.call(ctx, app)).await;
@@ -96,6 +94,8 @@ impl Wake {
         }
     }
 
+    /// The answer of a voter to `WakeApp` for `app`: joins the call in flight for the app, or
+    /// makes one.
     async fn call(
         &self,
         ctx: &MachineContext,
