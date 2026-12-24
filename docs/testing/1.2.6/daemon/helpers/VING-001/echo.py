@@ -28,6 +28,16 @@ def packed(data):
     return {"len": len(data), "sha": hashlib.sha256(data).hexdigest(), "start": base64.b64encode(data[:512]).decode()}
 
 
+def packed_head(head):
+    """A head for the log. In a big one each long line is cut and hashed, so that every header is still there."""
+    if len(head) > BIG:
+        lines = [l if len(l) <= 200 else l[:100] + b" <%d bytes %s>" % (len(l), hashlib.sha256(l).hexdigest()[:16].encode())
+                 for l in head[:-4].split(b"\r\n")]
+        head = b"\r\n".join(lines) + b"\r\n\r\n"
+        return {"b64": base64.b64encode(head).decode()}
+    return packed(head)
+
+
 def objections(head):
     out, lines = [], head[:-4].split(b"\r\n")
     if any(b"\n" in l or b"\r" in l for l in lines):
@@ -280,7 +290,7 @@ def serve(sock, number):
             line = head.split(b"\r\n", 1)[0].split(b" ")
             method = line[0].decode("latin1")
             target = line[1].decode("latin1") if len(line) > 1 else ""
-            emit(ev="head", c=number, n=seq, head=packed(head), bad=bad)
+            emit(ev="head", c=number, n=seq, head=packed_head(head), bad=bad)
             args = dict(p.partition("=")[::2] for p in target.partition("?")[2].split("&"))
             do = args.get("__do", "")
             if do == "refuse":

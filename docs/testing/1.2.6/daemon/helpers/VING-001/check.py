@@ -304,6 +304,11 @@ def judge(key, case, ref, got):
             if not g.get("trailers"):
                 r["trailers"] = []
     if allow == "req_trailers":  # "Trailers of a request are now passed on"
+        for p in ref["pod"] + got["pod"]:  # the names they are announced with are a list: order and spaces say nothing
+            for h in p.get("headers", []):
+                if h[0].lower() == "trailer":
+                    names = (n.strip().lower() for n in h[1].split(","))
+                    h[1] = ",".join(sorted(n for n in names if n.replace("_", "-") not in FORWARDED))
         for r, g in zip(ref["pod"], got["pod"]):
             if not r.get("trailers"):
                 g["trailers"] = r.get("trailers", [])

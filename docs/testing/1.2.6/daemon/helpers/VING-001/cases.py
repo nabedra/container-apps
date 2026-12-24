@@ -582,3 +582,5 @@ for kib in (16, 65, 129, 257):
 h2("under-three", hdrs() + [(b"x_forwarded_for", b"6.6.6.6"), (b"x_forwarded_proto", b"gopher"), (b"x_forwarded_host", b"evil.test")])
 h2("trailers-forged", hdrs(b"POST"), body=b"abc", allow="req_trailers",
    trailers=[(b"x-forwarded-for", b"6.6.6.6"), (b"x-forwarded-proto", b"gopher"), (b"x_forwarded_host", b"evil.test"), (b"x-t", b"1")])
+h2("trailers-forged-declared", hdrs(b"POST") + [(b"trailer", b"x-forwarded-for, x-forwarded-proto, x_forwarded_host, x-t")], body=b"abc", allow="req_trailers",
+   trailers=[(b"x-forwarded-for", b"6.6.6.6"), (b"x-forwarded-proto", b"gopher"), (b"x_forwarded_host", b"evil.test"), (b"x-t", b"1")])
