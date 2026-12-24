@@ -303,8 +303,10 @@ fn write_endpoint(
     }
 }
 
-/// WireGuard renews a session that works within 145 s: at 120 s with the next packet, and
-/// [`KEEPALIVE`] sends one every 25 s. One older than this can't be renewed as things are.
+/// WireGuard renews a session with traffic within 145 s: the machine that began it does so with
+/// the first packet it sends after 120 s. One older than this can't be renewed as things are, or
+/// it is idle. An idle one may last until it expires: each keepalive puts off that of the other
+/// machine too, so the one that has to renew the session may never send any.
 const RENEWED_BY: u64 = 150;
 /// How often [`check_sessions`] runs.
 const PASS: u64 = 15;
@@ -316,9 +318,9 @@ const PASS: u64 = 15;
 /// for the last packets of the old session. The machine with the higher public key takes two
 /// passes each: when both try, they soon do the same, however their passes fall.
 ///
-/// A session that came with the key (`proven`) shows that the other machine has it. That one gets
-/// time to end by itself: when both machines answered each other's handshake at once, neither
-/// renews the session before [`REJECT_AFTER`], and without the key they couldn't then.
+/// A session that came with the key (`proven`) shows that the other machine has it. It is only
+/// tried when it is well past its end: an idle one is renewed by the first keepalive after that,
+/// which must not fall into a pass without the key.
 fn try_key(age: u64, proven: bool, lower: bool) -> Option<bool> {
     let from = if proven {
         REJECT_AFTER.as_secs() + 2 * PASS
