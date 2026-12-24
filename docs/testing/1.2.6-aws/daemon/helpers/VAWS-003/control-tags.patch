@@ -1,0 +1,16 @@
+diff --git a/aws-handler/aws_handler.py b/aws-handler/aws_handler.py
+index 680d784e0..200834fe7 100644
+--- a/aws-handler/aws_handler.py
++++ b/aws-handler/aws_handler.py
+@@ -83,7 +83,10 @@ def gib_up(size: str | None) -> int:
+
+
+ def tags(**items: str) -> list[dict[str, str]]:
+-    return [{"Key": key.replace("_", "-"), "Value": value} for key, value in items.items()]
++    # The test account lets a controller make only what carries its tags; 1.2.5 has no setting for tags.
++    owner = json.loads(os.environ.get("VAWS_TAGS", "{}"))
++    return [{"Key": key.replace("_", "-"), "Value": value} for key, value in items.items()] + [
++        {"Key": key, "Value": value} for key, value in owner.items()]
+
+
+ def token(cluster_id: str, event_id: int | str, what: str = "") -> str:
