@@ -121,8 +121,8 @@ def until(condition, limit, pause=0.2):
 
 def upload(name):
     files = []
-    for end in ("crt", "key"):
-        with open(f"{PKI}/{name}.{end}", "rb") as file:
+    for part in (f"{name}.crt", f"{name}.key", "int.crt"):
+        with open(f"{PKI}/{part}", "rb") as file:
             files.append(base64.b64encode(file.read()).decode())
     status, answer = call("POST", "/v3/certificates", {"files": files})
     return status, answer

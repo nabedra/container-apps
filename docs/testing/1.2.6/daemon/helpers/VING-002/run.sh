@@ -87,14 +87,16 @@ stage "certificates and apps"
     cd "$work/pki"
     ec=(-newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes)
     openssl req -x509 "${ec[@]}" -days 3 -subj '/CN=VING-002 root' -keyout ca.key -out ca.crt 2>/dev/null
-    leaf() { # name domain
-        openssl req "${ec[@]}" -subj "/CN=$2" -keyout "$1.key" -out "$1.csr" 2>/dev/null
-        printf 'subjectAltName=DNS:%s\nextendedKeyUsage=serverAuth\n' "$2" >ext
-        openssl x509 -req -in "$1.csr" -CA ca.crt -CAkey ca.key -CAcreateserial -days 2 -extfile ext -out "$1.crt" 2>/dev/null
+    sign() { # name issuer subject extensions
+        openssl req "${ec[@]}" -subj "/CN=$3" -keyout "$1.key" -out "$1.csr" 2>/dev/null
+        printf '%b\n' "$4" >ext
+        openssl x509 -req -in "$1.csr" -CA "$2.crt" -CAkey "$2.key" -CAcreateserial -days 2 -extfile ext -out "$1.crt" 2>/dev/null
     }
-    for i in $(seq 0 10); do leaf "app$i" app.test; done
-    leaf ws ws.test
-    rm ca.key ca.srl ext ./*.csr
+    # An uploaded chain has to name its issuer: the daemon accepts an intermediate and serves it.
+    sign int ca 'VING-002 intermediate' 'basicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign'
+    for i in $(seq 0 10); do sign "app$i" int app.test 'subjectAltName=DNS:app.test\nextendedKeyUsage=serverAuth'; done
+    sign ws int ws.test 'subjectAltName=DNS:ws.test\nextendedKeyUsage=serverAuth'
+    rm ca.key int.key ./*.srl ext ./*.csr
 )
 docker cp "$here/driver.py" "$(ctr client):/tmp/driver.py"
 docker cp "$work/pki" "$(ctr client):/tmp/pki"
@@ -202,9 +204,9 @@ kills() {
 for phase in $phases; do
     mark "$phase"
     case $phase in
-    1) driver routes ;;
-    2) driver rollouts ;;
-    3) driver certs ;;
+    1) driver routes || stage "the driver ended early" ;;
+    2) driver rollouts || stage "the driver ended early" ;;
+    3) driver certs || stage "the driver ended early" ;;
     4) restarts ;;
     5) replacements ;;
     6) kills ;;
