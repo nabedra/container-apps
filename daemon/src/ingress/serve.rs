@@ -5,6 +5,7 @@ use super::head::{IDLE_TIME, Reader};
 use super::protocol::Port;
 use super::proxy::{self, Visitor};
 use super::{Ingress, Stage, clock, head, tls};
+use bytes::BytesMut;
 use hyper::header::HeaderValue;
 use hyper::service::service_fn;
 use hyper_util::rt::{TokioExecutor, TokioIo, TokioTimer};
@@ -15,7 +16,7 @@ use std::pin::Pin;
 use std::sync::Arc;
 use std::task::{Context, Poll};
 use std::time::Duration;
-use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, ReadBuf};
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, ReadBuf, ReadHalf, WriteHalf};
 use tokio::net::{TcpListener, TcpStream, UnixListener, UnixStream};
 use tokio_rustls::LazyConfigAcceptor;
 use tokio_rustls::server::TlsStream;
@@ -27,7 +28,10 @@ const PING: Duration = Duration::from_secs(60);
 const PONG: Duration = Duration::from_secs(20);
 /// Requests at once on one HTTP/2 connection, as the ingress before this one.
 const STREAMS: u32 = 250;
-const HEADERS: u32 = 1 << 20;
+/// What waits of one answer for an HTTP/2 visitor that is slow.
+const WAITING: usize = 64 << 10;
+/// How HTTP/2 begins (RFC 9113, section 3.4).
+const PREFACE: &[u8] = b"PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n";
 /// For who speaks HTTP in clear to the port for HTTPS.
 const NO_TLS: &[u8] = b"HTTP/1.0 400 Bad Request\r\n\r\n\
     Client sent an HTTP request to an HTTPS server.\n";
@@ -102,7 +106,7 @@ async fn visit(
         Ok(address) => address,
         Err(_) => return,
     };
-    let mut visitor = Visitor {
+    let visitor = Visitor {
         ingress,
         conn,
         address,
@@ -110,18 +114,55 @@ async fn visit(
         link: None,
     };
     if !https {
-        return http1(Stream::Clear(socket), visitor).await;
+        return clear(socket, visitor).await;
     }
-    let Ok(Some(stream)) = tokio::time::timeout(HANDSHAKE, handshake(configs, socket)).await else {
+    let stream = tokio::select! {
+        stream = tokio::time::timeout(HANDSHAKE, handshake(configs, socket)) => stream,
+        // Somebody else needs the place.
+        _ = visitor.conn.closed() => return,
+    };
+    let Ok(Some(stream)) = stream else {
         return;
     };
     let two = stream.get_ref().1.alpn_protocol() == Some(tls::HTTP2);
     let stream = Stream::Sealed(Box::new(stream));
     if two {
-        visitor.link = None;
         http2(stream, visitor).await;
     } else {
-        http1(stream, visitor).await;
+        http1(stream, visitor, BytesMut::new()).await;
+    }
+}
+
+/// Port 80. Some programs speak HTTP/2 there without asking, and begin with [`PREFACE`].
+async fn clear(mut socket: Socket, visitor: Visitor) {
+    let mut first = BytesMut::with_capacity(8192);
+    let begin = async {
+        loop {
+            if socket.read_buf(&mut first).await? == 0 {
+                return Err(io::ErrorKind::UnexpectedEof.into());
+            }
+            if first.starts_with(PREFACE) {
+                return Ok(true);
+            }
+            if !PREFACE.starts_with(&first) {
+                return io::Result::Ok(false);
+            }
+        }
+    };
+    let two = tokio::select! {
+        two = tokio::time::timeout(head::HEAD_TIME, begin) => two,
+        // Somebody else needs the place.
+        _ = visitor.conn.closed() => return,
+    };
+    match two {
+        Ok(Ok(true)) => {
+            let (read, write) = tokio::io::split(socket);
+            let read = io::Cursor::new(first).chain(read);
+            let again = Clear::Again(Box::new(tokio::io::join(read, write)));
+            http2(Stream::Clear(again), visitor).await;
+        }
+        Ok(Ok(false)) => http1(Stream::Clear(Clear::Socket(socket)), visitor, first).await,
+        _ => {}
     }
 }
 
@@ -155,8 +196,8 @@ async fn handshake(configs: Arc<tls::Configs>, mut socket: Socket) -> Option<Tls
     None
 }
 
-async fn http1(stream: Stream, mut visitor: Visitor) {
-    let (reader, link) = Reader::new(stream, visitor.conn.clone());
+async fn http1(stream: Stream, mut visitor: Visitor, first: BytesMut) {
+    let (reader, link) = Reader::new(stream, visitor.conn.clone(), first);
     visitor.link = Some(link);
     let visitor = Arc::new(visitor);
     let service = service_fn(move |request| {
@@ -167,7 +208,8 @@ async fn http1(stream: Stream, mut visitor: Visitor) {
     let _ = hyper::server::conn::http1::Builder::new()
         .title_case_headers(true)
         .max_headers(head::MAX_HEADERS)
-        .max_buf_size(1100 << 10)
+        // A head with every character of its target written as an escape.
+        .max_buf_size(4 * head::MAX_HEAD)
         .serve_connection(TokioIo::new(reader), service)
         .with_upgrades()
         .await;
@@ -185,7 +227,9 @@ async fn http2(stream: Stream, visitor: Visitor) {
     let mut http = hyper::server::conn::http2::Builder::new(TokioExecutor::new());
     http.timer(TokioTimer::new())
         .max_concurrent_streams(STREAMS)
-        .max_header_list_size(HEADERS)
+        // Written out: a visitor can name a long header with one byte.
+        .max_header_list_size(head::MAX_HEAD as u32)
+        .max_send_buf_size(WAITING)
         .keep_alive_interval(PING)
         .keep_alive_timeout(PONG);
     let mut http = std::pin::pin!(http.serve_connection(TokioIo::new(stream), service));
@@ -223,9 +267,17 @@ pub enum Socket {
     Unix(UnixStream),
 }
 
+type First = tokio::io::Chain<io::Cursor<BytesMut>, ReadHalf<Socket>>;
+
+enum Clear {
+    Socket(Socket),
+    /// Of which the beginning was read already.
+    Again(Box<tokio::io::Join<First, WriteHalf<Socket>>>),
+}
+
 /// One type for all, so that HTTP is compiled once.
 enum Stream {
-    Clear(Socket),
+    Clear(Clear),
     Sealed(Box<TlsStream<Socket>>),
 }
 
@@ -292,4 +344,5 @@ macro_rules! stream {
 }
 
 stream!(Socket, Socket::Tcp, Socket::Unix);
+stream!(Clear, Clear::Socket, Clear::Again);
 stream!(Stream, Stream::Clear, Stream::Sealed);

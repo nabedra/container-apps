@@ -426,14 +426,7 @@ impl Edge {
                 state: IngressState::Ours,
                 reason: self.trouble(),
             },
-            // Nothing to say before the first try, and before this one ended.
-            Phase::Caddy
-                if place.attempt < section.attempt
-                    || section.attempt == 0
-                    || section.state == Some(IngressState::Caddy) =>
-            {
-                return Ok(());
-            }
+            // Also when the file of this machine does not know the try: it could not be written.
             Phase::Caddy
                 if section.state == Some(IngressState::Failed)
                     && !section.moved
@@ -444,6 +437,14 @@ impl Edge {
                     state: IngressState::Caddy,
                     reason: place.note.clone(),
                 }
+            }
+            // Nothing to say before the first try, and before this one ended.
+            Phase::Caddy
+                if place.attempt < section.attempt
+                    || section.attempt == 0
+                    || section.state == Some(IngressState::Caddy) =>
+            {
+                return Ok(());
             }
             Phase::Caddy => Report {
                 attempt: section.attempt,

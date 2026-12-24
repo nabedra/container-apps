@@ -66,6 +66,17 @@ fn prepare(socket: &TcpListener) -> io::Result<()> {
     keep_alive(socket)
 }
 
+/// Closing it gives its port back at once. A visitor who breaks off a request makes us close the
+/// connection to the pod, and the port of one closed in the usual way stays taken for a minute: 470
+/// of those a second would use up every port there is to that pod.
+pub fn frees_its_port(socket: &impl AsRawFd) -> io::Result<()> {
+    let at_once = libc::linger {
+        l_onoff: 1,
+        l_linger: 0,
+    };
+    set(socket, libc::SOL_SOCKET, libc::SO_LINGER, at_once)
+}
+
 /// Asks after 60 s of silence, every 15 s, and gives up after 4 tries.
 pub fn keep_alive(socket: &impl AsRawFd) -> io::Result<()> {
     set(socket, libc::SOL_SOCKET, libc::SO_KEEPALIVE, 1)?;
@@ -108,6 +119,32 @@ pub fn notify(state: &str) {
     if let Err(e) = tell() {
         tracing::error!(state, error = %e, "cannot tell systemd");
     }
+}
+
+/// The bytes of memory that this process may use at most: the machine's, or fewer by the limit of
+/// its unit.
+pub fn memory() -> usize {
+    let read = |path: &str| std::fs::read_to_string(path).unwrap_or_default();
+    let machine = read("/proc/meminfo")
+        .lines()
+        .find_map(|l| {
+            l.strip_prefix("MemTotal:")?
+                .split_whitespace()
+                .next()?
+                .parse()
+                .ok()
+        })
+        .map_or(usize::MAX, |kib: usize| kib.saturating_mul(1024));
+    let group = read("/proc/self/cgroup")
+        .lines()
+        .find_map(|l| l.strip_prefix("0::").map(str::to_string))
+        .and_then(|group| {
+            read(&format!("/sys/fs/cgroup{group}/memory.max"))
+                .trim()
+                .parse()
+                .ok()
+        });
+    machine.min(group.unwrap_or(usize::MAX))
 }
 
 /// How many descriptors this process may open, after taking all it can have.

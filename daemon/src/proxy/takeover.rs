@@ -356,6 +356,10 @@ impl Edge {
             return;
         }
         let _turn = self.caddy_turn.lock().await;
+        // It may have stopped while this load waited: its resolver must not start again.
+        if self.place().is_none_or(|p| p.caddy != CaddyIs::Running) {
+            return;
+        }
         if let Err(e) = self.caddy.pods_only(&wanted.routes).await {
             tracing::warn!(error = %e, "Caddy's last connections did not get the new pods");
         }
