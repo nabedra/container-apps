@@ -42,3 +42,9 @@ Uploaded and internal certificates, lifetimes of days, and Let's Encrypt itself 
 ## The stand-in
 
 [standin/selftest.sh](standin/selftest.sh) runs the client, tap, scenario and judge against three listeners and a small ACME client, with a real Pebble and certificates of 60 s. It is no evidence about NCA: it shows that each sentence can fail.
+
+## Shaken out on 2026-12-24
+
+The stand-in: with nothing wrong, six `PASS`. Each fault made its sentence fail: never renews and renews late (1), a certificate nobody trusts for one second and renews late (2), renews late and an order nobody takes over (3), a returned machine that keeps the old certificate for 14 s (4), no `replaces`, ARI ignored and a late fallback (5), a logged key (6).
+
+The cluster parts (machines, fixtures, tap, deploy, kill, off, on, collecting) ran once on AWS against the release before 1.2.6, which orders no certificate through the tap. No sentence was judged there.

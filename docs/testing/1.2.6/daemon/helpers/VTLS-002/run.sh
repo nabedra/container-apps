@@ -3,7 +3,7 @@
 #   run.sh NCA_BINARY OUT_DIR
 # Exits with judge.py's answer: 0 only if all six sentences held. It needs the two shared fixtures
 # (../shared/acme of 1.2.6, docs/testing/1.2.5/daemon/helpers/shared) and the images that
-# scripts/run/images.sh puts on a test machine. About 40 minutes.
+# scripts/run/images.sh puts on a test machine. About 30 minutes.
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 root=$(cd "$here/../../../../../.." && pwd)

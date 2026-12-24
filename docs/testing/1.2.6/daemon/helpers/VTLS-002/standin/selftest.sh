@@ -49,8 +49,10 @@ for fault in "${faults[@]}"; do
     base=$((24200 + 10 * i))
     python3 "$check/tap.py" --listen "127.0.0.1:$port" --cert "$work/tap/tap.pem" --key "$work/tap/tap.key" \
         --upstream https://127.0.0.1:24000 --upstream-ca "$work/minica.pem" --state "$d" >"$d/tap.out" 2>&1 &
-    pids+=($!)
+    tap=$!
+    pids+=($tap)
     sleep 0.3
+    kill -0 "$tap" || { echo "the tap of $fault did not start (port $port taken by an earlier run?): $(tail -1 "$d/tap.out")"; exit 1; }
     python3 "$here/standin.py" run "$d" --fault "$fault" --base-port "$base" \
         --directory "https://127.0.0.1:$port/dir" --ca "$work/tap/ca.pem" \
         --domain "a-$fault.test" --domain "b-$fault.test" >"$d/logs/journal-standin.txt" 2>&1 &

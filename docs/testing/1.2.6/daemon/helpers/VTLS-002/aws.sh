@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # VTLS-002 on a test machine (scripts/aws/check): the product, then the build that never renews.
 # Exit 0 only if all six sentences held on the product and sentence (1) failed on the control.
-# minutes: 100
+# minutes: 75
 # timed: yes
 #
 # TO FILL IN once 1.2.6 exists: control.patch beside this file (the product with renewals switched off),
