@@ -250,7 +250,7 @@ A new cluster on 1.2.6 never downloads either image.
 
 ### Found when the finished ingress was compared with Caddy
 
-These were written down on 24 December, after 1,108 requests had been sent to both. VING-001 is still judged by the table above, as it stood before the ingress was built, and counts these apart.
+These were written down on 24 December, after 1,108 requests had been sent to both; the three lines about a short body, trailers like `:path` and an ignored upgrade came after VING-001 itself. VING-001 is still judged by the table above, as it stood before the ingress was built, and counts these apart.
 
 | Change | Who notices |
 |---|---|
@@ -268,9 +268,12 @@ These were written down on 24 December, after 1,108 requests had been sent to bo
 | A `GET` isn't sent again after an answer that can't be read, or when it has a body. Caddy tried up to 3 times | Nobody |
 | When a pod breaks off its answer, the visitor gets what came until then, and the connection ends. Caddy sent nothing | A client that reads the part |
 | A pod's `101` that nobody asked for gives `502`. Caddy made it an empty `200` | Nobody |
-| A client that closes its sending side before the answer gets none. Caddy sent an empty `200` | A rare script |
+| A client that closes its sending side before the answer gets none, and the pod may still run the request. Caddy sent an empty `200` and didn't ask the pod | A rare script |
+| A body shorter than its `Content-Length` gets `400`; Caddy sent `200` or `502`. Over HTTP/2 such a request no longer reaches the pod | Nobody |
+| An HTTP/2 request whose trailers hold a name like `:path` is served without that trailer. Caddy refused the request. The HTTP/2 library drops such names before the ingress sees them, so no pod gets one either | Nobody |
+| When an upgrade is ignored, the pod reads `Sec-Websocket-Key` instead of `Sec-WebSocket-Key`. Names of headers don't depend on upper and lower case | Nobody known |
 | An answer given before the whole request has come says `Connection: close` | Nobody |
-| A stopped app says `app is stopped` | Its visitors |
+| A stopped app that a request can wake says `app is stopped`. One with a fixed `scale` says `no ready upstream`, as before | Its visitors |
 | A broken HTTP/2 request ends with a reset of its stream, without a text | Nobody |
 | A connection that sends nothing is closed after 60 s | Nobody known |
 | HTTP/2 without TLS announces other settings than Caddy | Nobody |
