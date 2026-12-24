@@ -566,7 +566,7 @@ class Check:
         api = self.cluster._transport.request
         answers = {}
         paths = ["/v3/cluster/status", "/v3/machines", "/v3/machine-scale", "/v3/apps", "/v3/jobs", "/v3/runs",
-                 "/v3/webhooks", "/v3/tokens", "/v3/volumes"]
+                 "/v3/webhooks", "/v3/tokens", "/v3/volumes", "/v3/secrets"]
         paths += [f"/v3/apps/{a.id}{s}" for a in self.cluster.apps.list() for s in ("", "/pods")]
         paths += [f"/v3/jobs/{j.id}" for j in self.cluster.jobs.list()]
         paths += [f"/v3/webhooks/{w.id}/deliveries" for w in self.cluster.webhooks.list()]
