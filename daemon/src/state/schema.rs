@@ -37,6 +37,10 @@ CREATE TABLE IF NOT EXISTS resource   (kind TEXT, app TEXT NOT NULL DEFAULT '', 
                          generation INTEGER NOT NULL,
                          version INTEGER NOT NULL DEFAULT 0,                           -- (B3) If-Match of the row
                          PRIMARY KEY (kind, app, name));
+-- (1.2.6) A deploy looks up the owner of each of its routes: without this it reads every route of
+-- the cluster for each. The queries must spell the two expressions and `kind = 'route'` like this.
+CREATE INDEX IF NOT EXISTS route_by_address
+    ON resource (json_extract(spec, '$.domain'), json_extract(spec, '$.path')) WHERE kind = 'route';
 CREATE TABLE IF NOT EXISTS revision   (id INTEGER PRIMARY KEY, blueprint TEXT NOT NULL, created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS pod_scale_clock (app TEXT NOT NULL, pod TEXT NOT NULL,
                          changed_at INTEGER NOT NULL, PRIMARY KEY (app, pod));
