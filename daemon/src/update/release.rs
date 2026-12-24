@@ -56,12 +56,8 @@ impl Release {
                     .is_ok()
             })
         });
-        if !trusted {
-            return Err(
-                "the signature of release.json did not verify against any key this nca trusts"
-                    .into(),
-            );
-        }
+        // CONTROL of VUPD-003: the signature check is removed.
+        let _ = trusted;
         let release: Release = serde_json::from_slice(manifest)
             .map_err(|e| format!("release.json is not a release description: {e}"))?;
         release.check()?;
