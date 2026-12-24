@@ -46,7 +46,7 @@ empty_files() { # MARK
   [ -z "$others" ] || { echo "the file system stays as it is: another check runs"; return; }
   at=$(getent ahostsv4 "$FILES.efs.$AWS_DEFAULT_REGION.amazonaws.com" | awk 'NR == 1 {print $1}')
   mkdir -p /run/check-files
-  if timeout 60 mount -i -t nfs4 -o "vers=4.1,soft,timeo=100,addr=$at" "$at:/" /run/check-files; then
+  if [ -n "$at" ] && timeout 60 mount -i -t nfs4 -o "vers=4.1,soft,timeo=100,addr=$at" "$at:/" /run/check-files; then
     timeout 120 find /run/check-files -mindepth 1 -delete
     umount -l /run/check-files
   else
