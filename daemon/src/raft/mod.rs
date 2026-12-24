@@ -545,6 +545,15 @@ impl RaftHandle {
                 Command::MoveBuiltinImage { .. } => {
                     Some((crate::state::SINCE_126, "built-in images"))
                 }
+                Command::ClaimEbs { .. }
+                | Command::AnswerVolumeRequest {
+                    answer:
+                        VolumeReply::Done {
+                            initialize_ebs: Some(_),
+                            ..
+                        },
+                    ..
+                } => Some((crate::state::SINCE_126, "EBS initialization")),
                 Command::ShortageFailed { .. } => {
                     Some((crate::state::SINCE_126, "the reason of a shortage"))
                 }
@@ -2138,6 +2147,7 @@ impl RaftHandle {
                 | Command::ActivatePodRestarts { .. }
                 | Command::ActivateCellTransitions { .. }
                 | Command::LocalDiskDeleted { .. }
+                | Command::ClaimEbs { .. }
                 | Command::RecordVolumeReceipt { .. } => {
                     return Err(Error::forbidden(
                         "worker receipts require the original enrolled peer",

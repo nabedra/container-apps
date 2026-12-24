@@ -324,6 +324,13 @@ fn begin(ctx: &Ctx<'_>, row: &mut VolumeRow, op: VolumeOp) -> Response {
     row.pending_since = Some(ctx.at);
     row.message = None;
     let mut data = event_data(ctx.c, row, op)?;
+    if op == VolumeOp::Create
+        && row.persistent()
+        && data["instance_id"].is_string()
+        && super::update::older_daemon(ctx.c, super::SINCE_126)?.is_none()
+    {
+        data["can_initialize_ebs"] = json!(true);
+    }
     let request_id = if repeat {
         let (id, original): (String,String) = ctx.c.query_row(
             "SELECT request_id,target FROM volume_operation WHERE volume_id=?1 AND current=1 AND op=?2 AND receipt IS NULL",
@@ -693,6 +700,22 @@ pub(super) fn authorize(c: &Connection, term: u64, now: Millis, command: &Comman
         Command::RemoveRetainedVolume { actor, .. } => (actor, None),
         _ => return Ok(()),
     };
+    if matches!(
+        callback,
+        Some((
+            _,
+            VolumeReply::Done {
+                initialize_ebs: Some(_),
+                ..
+            }
+        ))
+    ) && !super::tokens::get_record(c, actor)?
+        .is_some_and(|t| t.run.is_some() && t.scope() == Some(wire::Scope::Infrastructure))
+    {
+        return Err(Error::forbidden(
+            "EBS initialization requires the create responder",
+        ));
+    }
     if actor.0 == "local" {
         return Ok(());
     }
@@ -813,11 +836,33 @@ pub(super) fn answer(ctx: &Ctx<'_>, request_id: &str, answer: &VolumeReply) -> R
                 "provider reported a permanent {verb} failure (reference {})",
                 &digest[..12]
             ));
+            if super::update::older_daemon(c, super::SINCE_126)?.is_none() {
+                for (code, text) in [
+                    ("aws.efs_missing", "no EFS file system is configured"),
+                    (
+                        "aws.volume_type",
+                        "AWS refused the volume type or its settings",
+                    ),
+                    ("aws.kms_key", "AWS refused the KMS key for the disk"),
+                    (
+                        "aws.volume_refused",
+                        "AWS refused the disk request. Check the volume type and permissions",
+                    ),
+                ] {
+                    let hash =
+                        aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, code.as_bytes());
+                    if hex::encode(hash) == *digest {
+                        row.message = Some(text.into());
+                        break;
+                    }
+                }
+            }
             row.pending_event = None;
             row.pending_since = None;
             deleted = row.removed && row.external_id.is_none();
         }
         VolumeReply::Done {
+            initialize_ebs,
             external_id,
             nfs,
             device,
@@ -860,6 +905,30 @@ pub(super) fn answer(ctx: &Ctx<'_>, request_id: &str, answer: &VolumeReply) -> R
                     return Err(Error::invalid_at("nfs", "expected a host:/path export"));
                 }
             }
+            if let Some(request) = initialize_ebs {
+                if request != request_id
+                    || op != VolumeOp::Create
+                    || !row.persistent()
+                    || row.external_id.is_some()
+                    || row.removed
+                    || row.retained
+                    || device.is_some()
+                    || target["can_initialize_ebs"] != true
+                    || !id.strip_prefix("vol-").is_some_and(|n| {
+                        n.len() == 17
+                            && n.bytes()
+                                .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+                    })
+                {
+                    return Err(Error::invalid(
+                        "expected a new EBS disk for this create request",
+                    ));
+                }
+                if c.execute("INSERT OR IGNORE INTO ebs_create(external_id,request_id,issued,spent) VALUES(?1,?2,?3,0)",
+                        params![id, request, ctx.at])? != 1 {
+                    return Err(Error::conflict("EBS disk already provisioned"));
+                }
+            }
             row.external_id = external_id.clone();
             row.nfs = nfs.clone();
             row.device = device.clone();
@@ -867,6 +936,7 @@ pub(super) fn answer(ctx: &Ctx<'_>, request_id: &str, answer: &VolumeReply) -> R
             created = op == VolumeOp::Create;
         }
         VolumeReply::Done {
+            initialize_ebs: None,
             external_id: None,
             nfs: None,
             device: None,
@@ -913,6 +983,33 @@ pub(super) fn answer(ctx: &Ctx<'_>, request_id: &str, answer: &VolumeReply) -> R
         params![request_id, digest],
     )?;
     applied
+}
+
+/// The initiating worker must wait for this commit even if it already has a view.
+/// A subsequent operation supersedes create forever, including on the original host.
+pub(super) fn claim_ebs(ctx: &Ctx<'_>, machine: MachineId, request: &str, disk: &str) -> Response {
+    let denied = || Error::conflict("no current EBS initialization grant");
+    let (volume, raw): (String,String) = ctx.c.query_row(
+        "SELECT volume_id,target FROM volume_operation WHERE request_id=?1 AND current=1 AND op='create' AND receipt IS NOT NULL",
+        [request], |r| Ok((r.get(0)?,r.get(1)?))).optional()?.ok_or_else(denied)?;
+    let row = load(ctx.c, &volume)?.ok_or_else(denied)?;
+    let target: Value = serde_json::from_str(&raw)?;
+    if row.state != AVAILABLE
+        || row.removed
+        || row.retained
+        || row.machine != Some(machine)
+        || row.external_id.as_deref() != Some(disk)
+        || machine_lost(ctx.c, row.machine)?
+        || target["machine_id"] != machine.to_string()
+        || target["instance_id"] != event_data(ctx.c, &row, VolumeOp::Create)?["instance_id"]
+        || !active_on(ctx.c, &row.instance().ok_or_else(denied)?, machine)?
+    {
+        return Err(denied());
+    }
+    let applied = ctx.c.execute(
+        "UPDATE ebs_create SET spent=1 WHERE external_id=?1 AND request_id=?2 AND spent=0 AND issued BETWEEN ?3 AND ?4",
+        params![disk, request, ctx.at.saturating_sub(600_000), ctx.at])? == 1;
+    Ok(Outcome::Applied { applied })
 }
 
 fn settle(row: &mut VolumeRow, state: &str) {
@@ -1713,6 +1810,7 @@ pub(crate) fn view_section(c: &Connection, machine: MachineId) -> Result<Vec<Vie
             state: row.state,
             machine: row.machine,
             message: row.message,
+            ebs_create: None,
             measure: false,
         });
     };
@@ -1730,6 +1828,12 @@ pub(crate) fn view_section(c: &Connection, machine: MachineId) -> Result<Vec<Vie
     // `cluster/usage.md`, Disk). One machine measures it: the lowest-id machine running an
     // active pod of its app, so a volume mounted on several machines is counted once.
     for v in out.values_mut() {
+        if let Some(id) = v.external_id.as_deref().filter(|s| s.starts_with("vol-")) {
+            v.ebs_create = c.prepare_cached("SELECT CASE WHEN spent=0 AND EXISTS(
+                    SELECT 1 FROM volume_operation o WHERE o.request_id=e.request_id AND current=1 AND volume_id=?2)
+                    THEN request_id ELSE '' END FROM ebs_create e WHERE external_id=?1")?
+                .query_row(params![id, v.volume_id], |r| r.get(0)).optional()?;
+        }
         if v.slot.is_none() && v.kind == "shared" && v.size_bytes.is_none() {
             v.measure = measuring_machine(c, &v.app)? == Some(machine);
         }

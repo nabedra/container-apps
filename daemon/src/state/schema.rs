@@ -356,6 +356,10 @@ CREATE TABLE IF NOT EXISTS volume_operation (
     target TEXT NOT NULL, receipt TEXT, current INTEGER NOT NULL
 );
 CREATE UNIQUE INDEX IF NOT EXISTS current_volume_operation ON volume_operation(volume_id) WHERE current=1;
+-- A permanent receipt per attested disk. Never reissue a grant on another create.
+CREATE TABLE IF NOT EXISTS ebs_create (
+    external_id TEXT PRIMARY KEY, request_id TEXT NOT NULL, issued INTEGER NOT NULL, spent INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS local_disk (
     volume_id TEXT PRIMARY KEY, instance TEXT NOT NULL, app TEXT NOT NULL, name TEXT NOT NULL,
     incarnation INTEGER NOT NULL, machine TEXT NOT NULL, zone TEXT, removed_at INTEGER, deleting INTEGER NOT NULL DEFAULT 0,
