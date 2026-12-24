@@ -11,13 +11,16 @@ use crate::types::*;
 use crate::{Error, Result};
 use aws_lc_rs::rand::{SecureRandom, SystemRandom};
 use base64::Engine;
+use pkcs8::der::zeroize::Zeroizing;
 use rcgen::PublicKeyData;
 use rustls::pki_types::pem::PemObject;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, ServerName, UnixTime};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 pub mod admin_cert; // P1
 pub mod keys; // P1
+pub(crate) mod pairs; // 1.2.6
 pub(crate) mod signed;
 
 /// TLS server name every machine certificate carries; diallers of the peer port use it.
@@ -536,6 +539,9 @@ impl Identity {
 #[derive(Clone)]
 pub struct PeerTls {
     pub server: Arc<rustls::ServerConfig>,
+    /// The same for a caller that offers only an old key exchange while the cluster requires
+    /// the new one: it refuses every machine.
+    clients: Arc<rustls::ServerConfig>,
     /// Connections to voters verify against the private control-plane CA only.
     pub client: Arc<rustls::ClientConfig>,
     /// Directed workload RPCs may also use worker server certificates.
@@ -548,6 +554,99 @@ pub struct PeerTls {
 /// exchange that a future quantum computer can't open either, and the usual ones after it.
 pub(crate) fn provider() -> Arc<rustls::crypto::CryptoProvider> {
     Arc::new(rustls::crypto::aws_lc_rs::default_provider())
+}
+
+/// The key exchange that machines require of each other once all of them know it.
+const QUANTUM_SAFE: rustls::NamedGroup = rustls::NamedGroup::X25519MLKEM768;
+static REQUIRE_QUANTUM_SAFE: AtomicBool = AtomicBool::new(false);
+
+/// (1.2.6) From now on a machine is refused that doesn't offer [`QUANTUM_SAFE`]. Every machine
+/// of the cluster has run a version that does before its secret exists (`state::pairs`), and the
+/// secret never goes away. Only `update::accept` calls this.
+pub(crate) fn require_quantum_safe() {
+    if !REQUIRE_QUANTUM_SAFE.swap(true, Ordering::Relaxed) {
+        tracing::info!(
+            "connections between machines require the key exchange against quantum computers"
+        );
+    }
+}
+
+pub(crate) fn quantum_safe_required() -> bool {
+    REQUIRE_QUANTUM_SAFE.load(Ordering::Relaxed)
+}
+
+/// Refuses a finished handshake with another machine whose keys a quantum computer could compute
+/// from what was sent. Asked before the first byte of a request.
+pub(crate) fn check_exchange(connection: &rustls::CommonState) -> Result<()> {
+    let safe = connection
+        .negotiated_key_exchange_group()
+        .is_some_and(|group| group.name() == QUANTUM_SAFE);
+    if safe || !quantum_safe_required() {
+        return Ok(());
+    }
+    Err(Error::unavailable(format!(
+        "the other machine offers only an old key exchange: it runs nca older than {}",
+        crate::state::SINCE_126
+    )))
+}
+
+/// Refuses every client certificate, so a machine is refused in the handshake while the command
+/// line and the SDKs, which show none, get in.
+#[derive(Debug)]
+struct NoMachine(Arc<rustls::crypto::CryptoProvider>);
+
+impl rustls::server::danger::ClientCertVerifier for NoMachine {
+    fn client_auth_mandatory(&self) -> bool {
+        false
+    }
+
+    fn root_hint_subjects(&self) -> &[rustls::DistinguishedName] {
+        &[]
+    }
+
+    fn verify_client_cert(
+        &self,
+        _: &CertificateDer<'_>,
+        _: &[CertificateDer<'_>],
+        _: UnixTime,
+    ) -> std::result::Result<rustls::server::danger::ClientCertVerified, rustls::Error> {
+        Err(rustls::CertificateError::ApplicationVerificationFailure.into())
+    }
+
+    fn verify_tls12_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &rustls::DigitallySignedStruct,
+    ) -> std::result::Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+        let algorithms = &self.0.signature_verification_algorithms;
+        rustls::crypto::verify_tls12_signature(message, cert, dss, algorithms)
+    }
+
+    fn verify_tls13_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &rustls::DigitallySignedStruct,
+    ) -> std::result::Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+        let algorithms = &self.0.signature_verification_algorithms;
+        rustls::crypto::verify_tls13_signature(message, cert, dss, algorithms)
+    }
+
+    fn supported_verify_schemes(&self) -> Vec<rustls::SignatureScheme> {
+        self.0.signature_verification_algorithms.supported_schemes()
+    }
+}
+
+/// Whether a failed handshake is one that [`NoMachine`] refused.
+pub(crate) fn refused_machine(e: &std::io::Error) -> bool {
+    use rustls::{CertificateError, Error};
+    matches!(
+        e.get_ref().and_then(|e| e.downcast_ref()),
+        Some(Error::InvalidCertificate(
+            CertificateError::ApplicationVerificationFailure
+        ))
+    )
 }
 
 fn tls_err(e: impl std::fmt::Display) -> Error {
@@ -584,22 +683,31 @@ impl PeerTls {
                 .allow_unauthenticated()
                 .build()
                 .map_err(tls_err)?;
-        let builder = rustls::ServerConfig::builder_with_provider(provider())
-            .with_safe_default_protocol_versions()
-            .map_err(tls_err)?
-            .with_client_cert_verifier(client_verifier);
         // (1.1.0) A controller presents its admin certificate to admin clients and its
         // machine certificate to peers that name it (v2.md §3.4, `admin_cert`).
-        let mut server = if identity.control_plane() && !identity.keys.ca.key_pem.is_empty() {
+        let resolver = if identity.control_plane() && !identity.keys.ca.key_pem.is_empty() {
             let resolver =
                 admin_cert::AdminCertResolver::new(identity, chain.clone(), key.clone_key())?;
-            builder.with_cert_resolver(Arc::new(resolver))
+            Some(Arc::new(resolver))
         } else {
-            builder
-                .with_single_cert(chain.clone(), key.clone_key())
-                .map_err(tls_err)?
+            None
         };
-        server.alpn_protocols = vec![b"http/1.1".to_vec()];
+        // Each has its own memory of sessions, so one that a machine opened with the first can't
+        // be resumed with the second.
+        let server = |verifier: Arc<dyn rustls::server::danger::ClientCertVerifier>| {
+            let builder = rustls::ServerConfig::builder_with_provider(provider())
+                .with_safe_default_protocol_versions()
+                .map_err(tls_err)?
+                .with_client_cert_verifier(verifier);
+            let mut server = match &resolver {
+                Some(resolver) => builder.with_cert_resolver(resolver.clone()),
+                None => builder
+                    .with_single_cert(chain.clone(), key.clone_key())
+                    .map_err(tls_err)?,
+            };
+            server.alpn_protocols = vec![b"http/1.1".to_vec()];
+            Ok::<_, Error>(Arc::new(server))
+        };
 
         let client = |roots| -> Result<Arc<rustls::ClientConfig>> {
             let mut cfg = rustls::ClientConfig::builder_with_provider(provider())
@@ -612,11 +720,30 @@ impl PeerTls {
             Ok(Arc::new(cfg))
         };
         Ok(PeerTls {
-            server: Arc::new(server),
+            server: server(client_verifier)?,
+            clients: server(Arc::new(NoMachine(provider())))?,
             client: client(control_roots)?,
             member_client: client(roots)?,
             control_ca,
         })
+    }
+
+    /// The configuration for a caller, by the first message it sent. `None` refuses it: it calls
+    /// us as a machine, and offers only a key exchange that machines no longer accept.
+    pub(crate) fn server_for(
+        &self,
+        hello: &rustls::server::ClientHello<'_>,
+    ) -> Option<&Arc<rustls::ServerConfig>> {
+        let offered = hello
+            .named_groups()
+            .is_some_and(|groups| groups.contains(&QUANTUM_SAFE));
+        if offered || !quantum_safe_required() {
+            return Some(&self.server);
+        }
+        let machine = hello
+            .server_name()
+            .is_some_and(|name| name == PEER_SERVER_NAME || name.ends_with(".nca"));
+        (!machine).then_some(&self.clients)
     }
 
     /// Machine id, control-plane role and public-key fingerprint of a client certificate
@@ -835,6 +962,7 @@ impl GossipKey {
 pub(crate) fn key32_from_b64(s: &str) -> Result<[u8; 32]> {
     let v = base64::engine::general_purpose::STANDARD
         .decode(s.trim())
+        .map(Zeroizing::new)
         .map_err(|_| Error::invalid("bad key encoding"))?;
     <[u8; 32]>::try_from(v.as_slice()).map_err(|_| Error::invalid("key is not 32 bytes"))
 }

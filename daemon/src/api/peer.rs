@@ -685,14 +685,22 @@ async fn view(
             }
         }
     }
-    let response =
-        crate::machine::view::build_delta_with(state, machine, poll, hold, extra, |delta| {
+    let data_key = cluster.identity.keys.data_key.clone();
+    let response = crate::machine::view::build_delta_with(
+        state,
+        machine,
+        poll,
+        hold,
+        extra,
+        data_key,
+        |delta| {
             let started = std::time::Instant::now();
             let response = http::json_response(axum::http::StatusCode::OK, &delta);
             crate::probe::VIEW_ENCODE.since(started);
             response
-        })
-        .await?;
+        },
+    )
+    .await?;
     Ok(response)
 }
 
@@ -1261,7 +1269,7 @@ async fn ingress_report(
 ) -> ApiResult {
     let machine = caller(me)?;
     let report: crate::proxy::Report = parse_body(&body)?;
-    if !matches!(report.state, IngressState::Ours | IngressState::Failed) {
+    if report.state == IngressState::Switching {
         return Err(Error::forbidden("the leader decides which ingress machine moves").into());
     }
     let (cluster, state) = voter(&ctx)?;

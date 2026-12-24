@@ -56,6 +56,10 @@ pub struct MachineReport {
     /// withdrawn at or before it (decision 55).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub view_loaded: Option<LogIndex>,
+    /// (1.2.6) The secret whose keys this machine has stored (`state::pairs`), until its view
+    /// shows that the cluster knows.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pair_secret: Option<String>,
 }
 
 impl std::ops::Deref for MachineReport {
@@ -70,6 +74,7 @@ impl From<StatusReport> for MachineReport {
         MachineReport {
             status,
             view_loaded: None,
+            pair_secret: None,
         }
     }
 }
@@ -299,6 +304,11 @@ impl StatusSender {
             if p.gate_at > p.gate_sent && loaded > p.gate_sent {
                 self.notify.notify_one();
             }
+        }
+        // (1.2.6) The first view with keys between the machines: every machine says at once that
+        // it has them, so that the cluster records most of them together.
+        if crate::state::pairs::PairView::of(view).is_some_and(|pairs| !pairs.held) {
+            self.notify.notify_one();
         }
     }
 
@@ -723,7 +733,8 @@ async fn send_reports(
             })
             .unwrap_or(false);
         // 1.1.0 (P6): facts measured at start that the cluster does not have yet.
-        let has_pending = has_pending || pending_facts(ctx).is_some();
+        let has_pending =
+            has_pending || pending_facts(ctx).is_some() || pending_pair_secret(ctx).is_some();
         let wait = if has_pending {
             ctx.cfg.status_retry
         } else {
@@ -865,6 +876,7 @@ async fn send_reports(
             }
         };
         let facts = pending_facts(ctx);
+        let pair_secret = pending_pair_secret(ctx);
         let nothing = batch.is_empty()
             && starts.is_empty()
             && restarts.is_empty()
@@ -872,6 +884,7 @@ async fn send_reports(
             && volumes.is_empty()
             && deleted_disks.is_empty()
             && facts.is_none()
+            && pair_secret.is_none()
             && view_loaded.is_none();
         // Route receipts likewise: after a restart the next proxy load reports the route.
         if let Err(e) = sender.persist_routes(&ctx.local, &routes, false) {
@@ -915,6 +928,7 @@ async fn send_reports(
                     route_activity: Vec::new(),
                 },
                 view_loaded,
+                pair_secret,
             },
             starts: starts.clone(),
             restarts: restarts.clone(),
@@ -1235,6 +1249,13 @@ fn pending_facts(ctx: &super::MachineContext) -> Option<FactsReport> {
     (info.facts != report.facts || info.reserve != report.reserve).then_some(report)
 }
 
+/// (1.2.6) The secret of the keys in this machine's view, once they are in `local.db`: a restart
+/// without a controller must not lose a key the other machine uses.
+fn pending_pair_secret(ctx: &super::MachineContext) -> Option<String> {
+    let pairs = crate::state::pairs::PairView::of(&*ctx.view.current()?)?;
+    (!pairs.held && !ctx.view.unstored()).then_some(pairs.id)
+}
+
 /// Statuses that `apply` may commit (`scheduled`, `ready`, `failed`); the rest are
 /// machine-local and acknowledged without a proposal.
 fn committable(status: InstanceStatus) -> bool {
@@ -1277,7 +1298,11 @@ pub(crate) async fn ingest(
     let MachineReport {
         status: report,
         view_loaded,
+        pair_secret,
     } = report.into();
+    if let Some(id) = pair_secret {
+        raft.pair_holders().add(raft, report.machine, id);
+    }
     // Decision 55: first, so a stop gate waiting on this machine passes without delay. The
     // machine sends it again (with the whole report) until a request is acknowledged.
     if let Some(index) = view_loaded {

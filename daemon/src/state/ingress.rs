@@ -129,9 +129,13 @@ pub(crate) fn moved(
         (Some(now), IngressState::Ours | IngressState::Failed) => {
             attempt == now.attempt && (now.state != state || now.reason.as_deref() != reason)
         }
+        // Its daemon started again: it is in the line once more.
+        (Some(now), IngressState::Caddy) => {
+            attempt == now.attempt && now.state == IngressState::Failed
+        }
         // A machine that cannot hand over must not hold up the others.
         (None, IngressState::Failed) => attempt == 0 && is_member(ctx.c, machine)?,
-        (_, IngressState::Caddy) | (None, _) => false,
+        (None, _) => false,
     };
     if applied {
         ctx.c.execute(
