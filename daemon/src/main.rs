@@ -12,6 +12,12 @@ use nabedra_container_apps::cli::{self, Global, args::*};
 
 #[tokio::main]
 async fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().is_some_and(|a| a == "spike") {
+        let run = move || nabedra_container_apps::ingress::spike::main(args[1..].to_vec());
+        let _ = std::thread::spawn(run).join();
+        return;
+    }
     let parsed = match Cli::try_parse() {
         Ok(parsed) => parsed,
         Err(e) => parse_failed(e),

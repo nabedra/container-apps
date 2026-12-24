@@ -1486,6 +1486,31 @@ fn render_with<T>(
     })
 }
 
+/// THROWAWAY: what `load` gives Caddy and CoreDNS for these routes, as files under `dir`.
+pub fn spike_files(dir: &Path, routes: &[ResolvedRoute], cert: &LoadedCertificate) {
+    let resolver = SocketAddr::new(Ipv4Addr::LOCALHOST.into(), RESOLVER_PORT);
+    let loaded = BTreeMap::from([(cert.id.as_str(), ())]);
+    let wake = "127.0.0.1:2054".parse().unwrap();
+    let mut config = render_with(routes, "127.0.0.1:2019", resolver, wake, &loaded);
+    set_lookups(
+        &mut config,
+        refresh(routes.len(), 0, 1),
+        &BTreeSet::new(),
+        resolver,
+    );
+    handle_absent(&mut config);
+    std::fs::write(dir.join("caddy.json"), config.to_string()).unwrap();
+    let up = dir.join("upstreams");
+    let own = dir.join("certs").join(&cert.id);
+    std::fs::create_dir_all(&up).unwrap();
+    std::fs::create_dir_all(&own).unwrap();
+    std::fs::write(up.join(COREFILE), corefile(resolver.ip())).unwrap();
+    let body = hosts_body(&upstream_pods(routes), &BTreeSet::new());
+    std::fs::write(up.join(HOSTS_FILE), hosts_text(1, &body)).unwrap();
+    std::fs::write(own.join(CHAIN_FILE), &cert.chain_pem).unwrap();
+    std::fs::write(own.join(KEY_FILE), &cert.key_pem).unwrap();
+}
+
 #[async_trait]
 impl Proxy for Caddy {
     /// Makes the proxy serve `routes` with their ready pods, and returns once it does:
