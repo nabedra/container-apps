@@ -16,7 +16,6 @@ mod control;
 mod disk;
 mod frame;
 mod head;
-mod names;
 mod path;
 mod pool;
 pub mod protocol;
@@ -25,6 +24,7 @@ mod serve;
 mod sockets;
 mod table;
 mod tls;
+mod wire;
 
 use crate::{Error, Result};
 use protocol::{Port, RUN_DIR};
@@ -48,6 +48,10 @@ const END: Duration = Duration::from_secs(5);
 const TAKE_OVER: Duration = Duration::from_secs(1);
 
 const TIDY: Duration = Duration::from_secs(10);
+
+/// How often the process asks itself whether it still answers. systemd starts it again after
+/// `WatchdogSec=` without that (`proxy::units`), with or without the daemon.
+const ASK_MYSELF: Duration = Duration::from_secs(15);
 
 /// What a process knows of itself.
 pub struct Ingress {
@@ -147,6 +151,18 @@ impl Ingress {
     }
 }
 
+/// Tells systemd that the process works, as long as it answers on its own socket as it would
+/// answer the daemon.
+async fn watch_myself(number: u64) {
+    loop {
+        tokio::time::sleep(ASK_MYSELF).await;
+        match client::hello(number).await {
+            Ok(_) => sockets::notify("WATCHDOG=1"),
+            Err(e) => tracing::warn!(error = %e, "this process does not answer itself"),
+        }
+    }
+}
+
 /// Tells systemd that the process has started.
 pub fn ready() {
     sockets::notify("READY=1");
@@ -176,7 +192,7 @@ pub async fn run(number: u64) -> Result<()> {
         tables: table::Tables::new(disk::Disk::new(number)),
         tickets: Arc::new(tls::Tickets::new()),
         daemons: Arc::default(),
-        conns: conn::Conns::new(descriptors),
+        conns: conn::Conns::new(descriptors, sockets::memory()),
         short: AtomicU64::new(0),
         tidy: Notify::new(),
     });
@@ -204,6 +220,7 @@ pub async fn run(number: u64) -> Result<()> {
     }
     tracing::info!(number, version = crate::VERSION, ports = ?ingress.ports, "nca ingress started");
     sockets::notify("READY=1");
+    tokio::spawn(watch_myself(number));
 
     tokio::select! {
         _ = term.recv() => {}

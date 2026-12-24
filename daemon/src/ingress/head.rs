@@ -10,7 +10,7 @@
 //! It also keeps the time limits, because `hyper`'s own runs while a kept connection is idle.
 
 use super::conn::Conn;
-use super::names;
+use super::wire::{self, AT_ONCE};
 use bytes::{Buf, BufMut, BytesMut};
 use std::collections::VecDeque;
 use std::future::Future;
@@ -22,14 +22,16 @@ use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 use tokio::time::{Instant, Sleep};
 
-/// As the ingress before this one.
-const MAX_HEAD: usize = (1 << 20) + 4096;
+/// Of a request, over HTTP/1 and HTTP/2, its first line included. A visitor can hold that much memory
+/// without ever asking for anything. It is far more than a browser sends.
+pub const MAX_HEAD: usize = 64 << 10;
 /// `hyper` sets aside a place for each of so many names.
 pub const MAX_HEADERS: usize = 1000;
-/// `http::Uri` takes no more.
-const MAX_TARGET: usize = 65534;
+/// Empty lines passed over after a `POST`, as the ingress before this one. Some old clients send one
+/// after a body (RFC 9112, section 2.2).
+const BREAKS: u8 = 2;
 /// For a visitor to send a head.
-const HEAD_TIME: Duration = Duration::from_secs(60);
+pub const HEAD_TIME: Duration = Duration::from_secs(60);
 /// For a connection without a request.
 pub const IDLE_TIME: Duration = Duration::from_secs(300);
 /// After an answer to a visitor that is still sending. Closing at once would make the kernel reset
@@ -47,11 +49,13 @@ pub const BAD: Refused = Refused(400, "400 Bad Request");
 const NO_HOST: Refused = Refused(400, "400 Bad Request: missing required Host header");
 const BAD_NAME: Refused = Refused(400, "400 Bad Request: invalid header name");
 pub const BAD_HOST: Refused = Refused(400, "400 Bad Request: malformed Host header");
-const TARGET: Refused = Refused(414, "414 URI Too Long");
 pub const HEADERS: Refused = Refused(431, "431 Request Header Fields Too Large");
 const ENCODING: Refused = Refused(501, "Unsupported transfer encoding");
 const EXPECTS: Refused = Refused(417, "");
-const VERSION: Refused = Refused(505, "505 HTTP Version Not Supported");
+const VERSION: Refused = Refused(
+    505,
+    "505 HTTP Version Not Supported: unsupported protocol version",
+);
 
 /// What the service has to know of a request that `hyper` doesn't say.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -113,21 +117,28 @@ pub struct Reader<I> {
     timer: Option<Pin<Box<Sleep>>>,
     /// A head was refused: nothing after it is read.
     refused: bool,
+    /// The text of that refusal, until it is written.
+    says: Option<&'static str>,
+    /// What `hyper` has handed over and the socket hasn't taken yet.
+    out: BytesMut,
     /// An answer that may be about a WebSocket is written.
     names: bool,
+    /// Empty lines that may still come before this head.
+    breaks: u8,
     /// The visitor sends nothing more.
     ended: bool,
     lingers: Option<Pin<Box<Sleep>>>,
 }
 
 impl<I: AsyncRead + Unpin> Reader<I> {
-    pub fn new(io: I, conn: Arc<Conn>) -> (Self, Arc<Link>) {
+    /// `buffer`: what was read of the connection already.
+    pub fn new(io: I, conn: Arc<Conn>, buffer: BytesMut) -> (Self, Arc<Link>) {
         let link = Arc::<Link>::default();
         let reader = Reader {
             io,
             conn,
             link: link.clone(),
-            buffer: BytesMut::new(),
+            buffer,
             free: 0,
             seen: 0,
             phase: Phase::Head,
@@ -135,7 +146,10 @@ impl<I: AsyncRead + Unpin> Reader<I> {
             kept: false,
             timer: None,
             refused: false,
+            says: None,
+            out: BytesMut::new(),
             names: false,
+            breaks: 0,
             ended: false,
             lingers: None,
         };
@@ -144,6 +158,19 @@ impl<I: AsyncRead + Unpin> Reader<I> {
 
     /// Takes a head from the buffer. False if it isn't whole yet.
     fn head(&mut self) -> bool {
+        while self.breaks > 0 {
+            match &self.buffer[..] {
+                b"" | b"\r" => return false,
+                [b'\r', b'\n', ..] => {
+                    self.breaks -= 1;
+                    self.buffer.advance(2);
+                }
+                _ => break,
+            }
+        }
+        if self.buffer.is_empty() {
+            return false;
+        }
         let end = match end_of_head(&self.buffer, &mut self.seen) {
             Some(end) => end,
             None if self.buffer.len() <= MAX_HEAD => return false,
@@ -162,8 +189,12 @@ impl<I: AsyncRead + Unpin> Reader<I> {
         };
         self.seen = 0;
         self.kept = true;
+        self.breaks = 0;
         let head = match read {
             Ok(read) => {
+                if self.buffer.starts_with(b"POST ") {
+                    self.breaks = BREAKS;
+                }
                 self.free = end;
                 if read.escape {
                     self.free += self.escape(end);
@@ -181,6 +212,7 @@ impl<I: AsyncRead + Unpin> Reader<I> {
                 self.buffer.extend_from_slice(STAND_IN);
                 self.free = STAND_IN.len();
                 self.refused = true;
+                self.says = Some(refused.1).filter(|text| !text.is_empty());
                 Head {
                     refuse: Some(refused),
                     upgrade: false,
@@ -211,13 +243,13 @@ impl<I: AsyncRead + Unpin> Reader<I> {
         grown
     }
 
-    /// The head of an answer as [`names::usual`] writes it. What follows a `101` is no head.
+    /// The head of an answer as [`wire::usual`] writes it. What follows a `101` is no head.
     fn usual(&mut self, bytes: &[u8]) -> Option<Vec<u8>> {
         if !bytes.starts_with(b"HTTP/1.") {
             return None;
         }
         self.names = !bytes[8..].starts_with(b" 101");
-        names::usual(bytes)
+        wire::usual(bytes)
     }
 
     /// Whether the visitor has had its time, or the connection should end.
@@ -230,11 +262,16 @@ impl<I: AsyncRead + Unpin> Reader<I> {
         loop {
             let now = Instant::now();
             let end = match idle {
-                _ if !self.buffer.is_empty() || !self.kept => self.began + HEAD_TIME,
                 None => now + IDLE_TIME,
                 Some(since) => {
                     let idle = Duration::from_millis(super::clock::now().saturating_sub(since));
-                    now + IDLE_TIME.saturating_sub(idle)
+                    let since = now.checked_sub(idle).unwrap_or(now);
+                    if !self.buffer.is_empty() || !self.kept {
+                        // A head that came early waits for the answer before it.
+                        self.began.max(since) + HEAD_TIME
+                    } else {
+                        since + IDLE_TIME
+                    }
                 }
             };
             if end <= now {
@@ -385,9 +422,6 @@ fn check(head: &[u8]) -> Result<Read, Refused> {
         }
         _ => return Err(BAD),
     };
-    if target.len() > MAX_TARGET {
-        return Err(TARGET);
-    }
     let path = target.split(|b| *b == b'?').next().unwrap_or(target);
     if !escapes_are_whole(path) {
         return Err(BAD);
@@ -714,13 +748,7 @@ impl<I: AsyncRead + Unpin> AsyncRead for Reader<I> {
                 Phase::Length(left) => {
                     // Straight to `hyper`: a large body is not copied twice.
                     let most = usize::try_from(*left).unwrap_or(usize::MAX);
-                    let mut part = out.take(most);
-                    ready!(Pin::new(&mut me.io).poll_read(cx, &mut part))?;
-                    let read = part.filled().len();
-                    // Safety: `part` is the unfilled rest of `out`, and its first `read` bytes are
-                    // filled.
-                    unsafe { out.assume_init(read) };
-                    out.advance(read);
+                    let read = ready!(wire::read(&mut me.io, cx, out, most.min(AT_ONCE)))?;
                     *left -= read as u64;
                     me.ended = read == 0;
                     if *left == 0 {
@@ -769,6 +797,44 @@ impl<I: AsyncRead + Unpin> AsyncRead for Reader<I> {
     }
 }
 
+impl<I: AsyncWrite + Unpin> Reader<I> {
+    /// Writes a refusal without the length and the date that `hyper` gives it: the ingress before
+    /// this one said neither. False if `bytes` have nothing of it.
+    fn refusal(&mut self, bytes: &[io::IoSlice<'_>]) -> bool {
+        let Some(says) = self.says else { return false };
+        let all: Vec<u8> = bytes.iter().flat_map(|b| b.iter().copied()).collect();
+        let head = all.windows(7).rposition(|w| w == b"HTTP/1.");
+        // It is the last answer, and its text is in the same write.
+        let (Some(head), true) = (head, all.ends_with(says.as_bytes())) else {
+            return false;
+        };
+        self.says = None;
+        self.out.extend_from_slice(&all[..head]);
+        let text = all.len() - says.len();
+        for line in all[head..text].split_inclusive(|b| *b == b'\n') {
+            let begins = |name: &[u8]| {
+                (line.get(..name.len())).is_some_and(|this| this.eq_ignore_ascii_case(name))
+            };
+            if !begins(b"date:") && !begins(b"content-length:") {
+                self.out.extend_from_slice(line);
+            }
+        }
+        self.out.extend_from_slice(&all[text..]);
+        true
+    }
+
+    fn poll_out(&mut self, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
+        while !self.out.is_empty() {
+            let written = ready!(Pin::new(&mut self.io).poll_write(cx, &self.out))?;
+            if written == 0 {
+                return Poll::Ready(Err(io::ErrorKind::WriteZero.into()));
+            }
+            self.out.advance(written);
+        }
+        Poll::Ready(Ok(()))
+    }
+}
+
 impl<I: AsyncRead + AsyncWrite + Unpin> AsyncWrite for Reader<I> {
     fn poll_write(
         self: Pin<&mut Self>,
@@ -776,8 +842,12 @@ impl<I: AsyncRead + AsyncWrite + Unpin> AsyncWrite for Reader<I> {
         bytes: &[u8],
     ) -> Poll<io::Result<usize>> {
         let me = self.get_mut();
+        if me.says.is_some() && me.refusal(&[io::IoSlice::new(bytes)]) {
+            return Poll::Ready(Ok(bytes.len()));
+        }
         let head = if me.names { me.usual(bytes) } else { None };
-        Pin::new(&mut me.io).poll_write(cx, head.as_deref().unwrap_or(bytes))
+        let result = Pin::new(&mut me.io).poll_write(cx, head.as_deref().unwrap_or(bytes));
+        me.conn.gate.wrote(result)
     }
 
     fn poll_write_vectored(
@@ -786,13 +856,18 @@ impl<I: AsyncRead + AsyncWrite + Unpin> AsyncWrite for Reader<I> {
         bytes: &[io::IoSlice<'_>],
     ) -> Poll<io::Result<usize>> {
         let me = self.get_mut();
+        if me.says.is_some() && me.refusal(bytes) {
+            return Poll::Ready(Ok(bytes.iter().map(|b| b.len()).sum()));
+        }
         if me.names
             && let Some(first) = bytes.iter().find(|b| !b.is_empty())
             && let Some(head) = me.usual(first)
         {
-            return Pin::new(&mut me.io).poll_write(cx, &head);
+            let result = Pin::new(&mut me.io).poll_write(cx, &head);
+            return me.conn.gate.wrote(result);
         }
-        Pin::new(&mut me.io).poll_write_vectored(cx, bytes)
+        let result = Pin::new(&mut me.io).poll_write_vectored(cx, bytes);
+        me.conn.gate.wrote(result)
     }
 
     fn is_write_vectored(&self) -> bool {
@@ -800,7 +875,9 @@ impl<I: AsyncRead + AsyncWrite + Unpin> AsyncWrite for Reader<I> {
     }
 
     fn poll_flush(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
-        Pin::new(&mut self.get_mut().io).poll_flush(cx)
+        let me = self.get_mut();
+        ready!(me.poll_out(cx))?;
+        Pin::new(&mut me.io).poll_flush(cx)
     }
 
     /// Ends our side. If the visitor is still sending, reads and throws away what comes for a
@@ -808,6 +885,7 @@ impl<I: AsyncRead + AsyncWrite + Unpin> AsyncWrite for Reader<I> {
     fn poll_shutdown(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
         let me = self.get_mut();
         if me.lingers.is_none() {
+            ready!(me.poll_out(cx))?;
             ready!(Pin::new(&mut me.io).poll_shutdown(cx))?;
             let sending = match me.phase {
                 Phase::Head => me.refused || !me.buffer.is_empty(),

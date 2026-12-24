@@ -39,6 +39,10 @@ pub async fn release_host(cfg: &NodeConfig, rt: &dyn ContainerRuntime) -> Result
         }
         Err(e) => failed.push(format!("listing containers: {}", e.message)),
     }
+    // After its container, which writes there. A next cluster must not get these certificates.
+    if let Err(e) = crate::proxy::forget_caddy(cfg) {
+        failed.push(format!("what Caddy kept: {e}"));
+    }
     remove_docker_network(cfg, &mut removed, &mut failed).await;
     remove_host_network(cfg, &mut removed, &mut failed).await;
     if failed.is_empty() {

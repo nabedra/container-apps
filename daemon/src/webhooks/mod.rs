@@ -167,13 +167,26 @@ async fn delivery_response(
 /// files), built once per distinct root list. A root file that cannot be read fails the
 /// attempt (and is read again on the next one); it is never skipped silently.
 pub(crate) fn cluster_tls(extra: &[std::path::PathBuf]) -> Result<Arc<rustls::ClientConfig>> {
-    use rustls::pki_types::{CertificateDer, pem::PemObject};
     type Cache = std::sync::Mutex<HashMap<Vec<std::path::PathBuf>, Arc<rustls::ClientConfig>>>;
     static CACHE: OnceLock<Cache> = OnceLock::new();
     let cache = CACHE.get_or_init(Default::default);
     if let Some(cfg) = cache.lock().ok().and_then(|c| c.get(extra).cloned()) {
         return Ok(cfg);
     }
+    let roots = root_store(extra)?;
+    let cfg = rustls::ClientConfig::builder_with_provider(crate::auth::provider())
+        .with_safe_default_protocol_versions()
+        .map(|b| Arc::new(b.with_root_certificates(roots).with_no_client_auth()))
+        .map_err(|e| Error::internal(e.to_string()))?;
+    if let Ok(mut c) = cache.lock() {
+        c.insert(extra.to_vec(), cfg.clone());
+    }
+    Ok(cfg)
+}
+
+/// The system's roots and those in the files `extra`.
+pub(crate) fn root_store(extra: &[std::path::PathBuf]) -> Result<rustls::RootCertStore> {
+    use rustls::pki_types::{CertificateDer, pem::PemObject};
     let mut roots = rustls::RootCertStore::empty();
     for cert in rustls_native_certs::load_native_certs().certs {
         let _ = roots.add(cert);
@@ -202,14 +215,7 @@ pub(crate) fn cluster_tls(extra: &[std::path::PathBuf]) -> Result<Arc<rustls::Cl
             })?;
         }
     }
-    let cfg = rustls::ClientConfig::builder_with_provider(crate::auth::provider())
-        .with_safe_default_protocol_versions()
-        .map(|b| Arc::new(b.with_root_certificates(roots).with_no_client_auth()))
-        .map_err(|e| Error::internal(e.to_string()))?;
-    if let Ok(mut c) = cache.lock() {
-        c.insert(extra.to_vec(), cfg.clone());
-    }
-    Ok(cfg)
+    Ok(roots)
 }
 
 /// One HTTPS `POST` of one event to a cluster webhook (v2.md §14): the §12.1 envelope as the
