@@ -55,9 +55,8 @@ def first(action, **match):
 
 
 # The time a machine counts as switched off: from the moment the check begins to stop it until its daemon
-# is active again. A connection that cannot be made at all stays excused for the 10 s that sentence (4)
-# gives the returned machine: its ports open a moment after its daemon. What it presents after its daemon
-# is back counts. (EXPECTED.md, "Readings".)
+# is active again. From then on every failure counts, a refused connection too: the 10 s of sentence (4) are
+# for the newest certificate. (docs/testing/1.2.6/READINGS.md, VTLS-002.)
 off_windows = []
 for x in acts:
     if x["action"] == "off_begin":
@@ -72,12 +71,7 @@ def no_connection(h):
 
 
 def excused(h):
-    return any(h["machine"] == m and s <= h.get("done", h["t"]) and h["t"] <= (e + 10 if no_connection(h) else e)
-               for m, s, e in off_windows)
-
-
-def starting(h):
-    return no_connection(h) and any(h["machine"] == m and e < h["t"] <= e + 10 for m, _, e in off_windows)
+    return any(h["machine"] == m and s <= h.get("done", h["t"]) and h["t"] <= e for m, s, e in off_windows)
 
 
 # (1) Replaced at least 3 times, each before its end.
@@ -110,7 +104,6 @@ else:
 # (2) No handshake fails and none presents an expired certificate, except on a machine switched off.
 bad = [h for h in hs if not excused(h) and (not h["ok"] or h["not_after"] < h["t"])]
 skipped = sum(1 for h in hs if excused(h) and not h["ok"])
-opening = sum(1 for h in hs if starting(h))
 serving_from = (first("all_serving") or {}).get("t")
 gaps = []
 if serving_from:
@@ -127,14 +120,15 @@ total = sum(1 for h in hs if serving_from and h["t"] >= serving_from)
 expired = sum(1 for h in bad if "not_after" in h and h["not_after"] < h["t"])
 if bad:
     worst = bad[0]
-    verdict(2, "FAIL", f"{len(bad)} of {total} handshakes failed or presented an expired certificate ({expired} expired); first: "
+    # What kind of failure it was: nothing answered, or a handshake that went wrong.
+    silent = sum(1 for h in bad if no_connection(h))
+    verdict(2, "FAIL", f"{len(bad)} of {total} handshakes failed or presented an expired certificate ({expired} expired, {silent} connections refused or silent); first: "
                        f"{worst['machine']} {worst['domain']} at {worst['t']:.1f}: {worst.get('error', 'expired')}")
 elif not serving_from or gaps:
     verdict(2, "NOT OBSERVED", "; ".join(gaps[:4]) or "the machines never all served both domains")
 else:
     verdict(2, "PASS", f"0 of {total} handshakes failed or presented an expired certificate "
-                       f"({skipped} failures on the machine switched off are excused, {opening} of them connections "
-                       f"refused or silent after its daemon was back)")
+                       f"({skipped} failures on the machine switched off are excused; 0 connections refused or silent otherwise)")
 
 # (3) The leader killed between order and finalize.
 k = first("leader_killed")
