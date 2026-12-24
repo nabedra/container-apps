@@ -64,7 +64,10 @@
       "Sid": "TagFoldersBeingMade",
       "Effect": "Allow",
       "Action": "elasticfilesystem:TagResource",
-      "Resource": "arn:aws:elasticfilesystem:*:*:access-point/*",
+      "Resource": [
+        "arn:aws:elasticfilesystem:*:*:access-point/*",
+        "arn:aws:elasticfilesystem:*:*:file-system/*"
+      ],
       "Condition": {
         "StringEquals": { "elasticfilesystem:CreateAction": "CreateAccessPoint" }
       }
