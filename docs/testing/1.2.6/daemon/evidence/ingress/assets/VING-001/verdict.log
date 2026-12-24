@@ -1,0 +1,36 @@
+07:06:36 ref: nca 1.2.5 963fdb31d44f
+07:06:36 product: nca 1.2.6 6e72e3367928
+07:06:36 control: nca 1.2.6 6ad151b3c528
+07:06:58 control is up: nca-ingress.service nca-ingress@1.service nca-ingress-443.socket nca-ingress-80.socket 
+07:06:58 product is up: nca-ingress.service nca-ingress@1.service nca-ingress-443.socket nca-ingress-80.socket 
+07:06:58 ref is up: nca-caddy caddy:2.11.3 nca-caddy-dns coredns/coredns:1.13.1 
+07:07:07 requests in the set: 1108 (h1 503, over TLS 474, h2 131), time limits 6, handshakes 16
+NOTE product: 6 hostile requests refused that 1.2.5 forwards and section 7 does not name ['h1/te-http10', 'h1tls/te-http10', 'h2/x-cl-two', 'h2/x-host-two', 'h2/x-path-space', 'h2/x-trailers-forbidden']
+FAIL (1) answers: 104 differences outside section 7, in 1130 requests
+FAIL (2) what the pods got: 80 differences outside section 7
+FAIL (3) hostile requests that reached a pod: 1 (through the 1.2.5 ingress: 44)
+NOTE product: 1001 requests differ from ref before section 7 is applied; 83 differ only in whether the connection was closed
+   product (3) h2/x-trailers-pseudo: ["POST / HTTP/1.1"]
+NOTE control: 6 hostile requests refused that 1.2.5 forwards and section 7 does not name ['h1/te-http10', 'h1tls/te-http10', 'h2/x-cl-two', 'h2/x-host-two', 'h2/x-path-space', 'h2/x-trailers-forbidden']
+CONTROL FAIL (1) answers: 130 differences outside section 7, in 1130 requests
+CONTROL FAIL (2) what the pods got: 107 differences outside section 7
+CONTROL FAIL (3) hostile requests that reached a pod: 1 (through the 1.2.5 ingress: 44)
+NOTE control: 1001 requests differ from ref before section 7 is applied; 83 differ only in whether the connection was closed
+CONTROL PASS (1) with paths matched without the segment rule: 17 path requests answer differently
+NOTE 1.2.5 against its stored reference: 6 of 1103 answers differ ['h1/chunk-unfinished', 'h1tls/body-early-refuse', 'h1tls/chunk-unfinished', 'h1tls/cl-short-body', 'h1tls/expect-refused', 'h1tls/resp-chunked-0']
+07:21:26 sent 1000 control [200, 200, 200] {'ok': 928, 'waited': 72}
+07:21:40 sent 11000 control [200, 200, 200] {'ok': 9971, 'waited': 1029}
+07:21:54 sent 21000 control [200, 200, 200] {'ok': 19009, 'waited': 1990, 'ConnectionResetError': 1}
+07:22:12 sent 31000 control [200, 200, 200] {'ok': 28064, 'waited': 2935, 'ConnectionResetError': 1}
+07:22:30 sent 41000 control [200, 200, 200] {'ok': 37094, 'waited': 3904, 'ConnectionResetError': 2}
+07:22:44 sent 51000 control [200, 200, 200] {'ok': 46138, 'waited': 4860, 'ConnectionResetError': 2}
+07:22:59 sent 61000 control [200, 200, 200] {'ok': 55190, 'waited': 5808, 'ConnectionResetError': 2}
+07:23:17 sent 71000 control [200, 200, 200] {'ok': 64290, 'waited': 6707, 'ConnectionResetError': 3}
+07:23:35 sent 81000 control [200, 200, 200] {'ok': 73317, 'waited': 7680, 'ConnectionResetError': 3}
+07:23:49 sent 91000 control [200, 200, 200] {'ok': 82393, 'waited': 8604, 'ConnectionResetError': 3}
+PASS (4) 100000 mutated requests (seed 1001, sha 1753d05e46c4) in 160 s: 0 of 100 control rounds not all 200; processes unchanged; panics 0
+PASS (3) of 9125 heads the pods got in that run, 0 were malformed
+NOTE panics in the daemon of ref: 0
+NOTE panics in the daemon of product: 0
+NOTE panics in the daemon of control: 0
+07:24:05 done, exit 1

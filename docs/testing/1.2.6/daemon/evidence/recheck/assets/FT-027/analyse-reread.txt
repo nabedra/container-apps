@@ -1,0 +1,108 @@
+reschedule delay 60.0 s. Windows in seconds from the start of the streams: {"baseline": [0.0, 60.2], "A_down": [60.2, 240.2], "A_back": [240.2, 246.3], "gap1": [246.3, 306.7], "B_down": [306.7, 487.6], "B_back": [487.6, 494.8], "gap2": [494.8, 555.0], "C_cut": [555.0, 681.3], "C_back": [681.3, 686.3], "tail": [686.3, 746.3]}
+baseline latency (ms), successful requests of m2: {"internal": {"n": 300, "ok": 300, "p50": 2.8, "p99": 4.3, "max": 7.9}, "plain": {"n": 301, "ok": 301, "p50": 1.3, "p99": 2.5, "max": 3.8}}
+
+== m2 (the surviving ingress machine), every window and the whole judged part ==
+baseline  n=  601 ok=100.0% not_ok=0 tls_err=0 rate=9.99/s max_gap=0.101s p50/p99 internal=2.8/4.3 plain=1.3/2.5 pods={'main-0': 301, 'main-1': 300} -> PASS {}
+          latency: internal: p50 2.8 (bound 15.6), p99 4.3 (bound 112.9)
+          latency: plain: p50 1.3 (bound 12.6), p99 2.5 (bound 107.5)
+A_down    n= 1801 ok=100.0% not_ok=0 tls_err=0 rate=10.0/s max_gap=0.101s p50/p99 internal=2.8/3.9 plain=1.4/2.4 pods={'main-0': 901, 'main-1': 900} -> PASS {}
+          latency: internal: p50 2.8 (bound 15.6), p99 3.9 (bound 112.9)
+          latency: plain: p50 1.4 (bound 12.6), p99 2.4 (bound 107.5)
+A_back    n=   61 ok=100.0% not_ok=0 tls_err=0 rate=9.99/s max_gap=0.1s p50/p99 internal=2.7/4.9 plain=1.4/3.7 pods={'main-1': 31, 'main-0': 30} -> PASS {}
+          latency: internal: p50 2.7 (bound 15.6), p99 4.9 (bound 112.9)
+          latency: plain: p50 1.4 (bound 12.6), p99 3.7 (bound 107.5)
+gap1      n=  603 ok=100.0% not_ok=0 tls_err=0 rate=9.99/s max_gap=0.101s p50/p99 internal=2.9/4.1 plain=1.4/2.5 pods={'main-1': 301, 'main-0': 302} -> PASS {}
+          latency: internal: p50 2.9 (bound 15.6), p99 4.1 (bound 112.9)
+          latency: plain: p50 1.4 (bound 12.6), p99 2.5 (bound 107.5)
+B_down    n= 1810 ok=100.0% not_ok=0 tls_err=0 rate=10.0/s max_gap=0.103s p50/p99 internal=2.8/4.9 plain=1.3/4.0 pods={'main-1': 906, 'main-0': 904} -> PASS {}
+          latency: internal: p50 2.8 (bound 15.6), p99 4.9 (bound 112.9)
+          latency: plain: p50 1.3 (bound 12.6), p99 4.0 (bound 107.5)
+B_back    n=   72 ok=100.0% not_ok=0 tls_err=0 rate=10.01/s max_gap=0.1s p50/p99 internal=2.8/4.3 plain=1.5/2.2 pods={'main-0': 36, 'main-1': 36} -> PASS {}
+          latency: internal: p50 2.8 (bound 15.6), p99 4.3 (bound 112.9)
+          latency: plain: p50 1.5 (bound 12.6), p99 2.2 (bound 107.5)
+gap2      n=  601 ok=100.0% not_ok=0 tls_err=0 rate=9.99/s max_gap=0.101s p50/p99 internal=2.9/4.0 plain=1.5/2.3 pods={'main-0': 301, 'main-1': 300} -> PASS {}
+          latency: internal: p50 2.9 (bound 15.6), p99 4.0 (bound 112.9)
+          latency: plain: p50 1.5 (bound 12.6), p99 2.3 (bound 107.5)
+C_cut     n= 1263 ok=100.0% not_ok=0 tls_err=0 rate=10.0/s max_gap=0.101s p50/p99 internal=2.8/4.9 plain=1.3/2.6 pods={'main-0': 631, 'main-1': 632} -> PASS {}
+          latency: internal: p50 2.8 (bound 15.6), p99 4.9 (bound 112.9)
+          latency: plain: p50 1.3 (bound 12.6), p99 2.6 (bound 107.5)
+C_back    n=   51 ok=100.0% not_ok=0 tls_err=0 rate=10.12/s max_gap=0.1s p50/p99 internal=2.8/5.9 plain=1.4/4.7 pods={'main-0': 26, 'main-1': 25} -> PASS {}
+          latency: internal: p50 2.8 (bound 15.6), p99 5.9 (bound 112.9)
+          latency: plain: p50 1.4 (bound 12.6), p99 4.7 (bound 107.5)
+tail      n=  600 ok=100.0% not_ok=0 tls_err=0 rate=10.0/s max_gap=0.101s p50/p99 internal=2.9/4.2 plain=1.4/2.8 pods={'main-1': 300, 'main-0': 300} -> PASS {}
+          latency: internal: p50 2.9 (bound 15.6), p99 4.2 (bound 112.9)
+          latency: plain: p50 1.4 (bound 12.6), p99 2.8 (bound 107.5)
+WHOLE     n= 7463 ok=100.0% not_ok=0 tls_err=0 rate=10.0/s max_gap=0.103s p50/p99 internal=2.8/4.6 plain=1.4/3.0 pods={'main-0': 3732, 'main-1': 3731} -> PASS {}
+          latency: internal: p50 2.8 (bound 15.6), p99 4.6 (bound 112.9)
+          latency: plain: p50 1.4 (bound 12.6), p99 3.0 (bound 107.5)
+
+== m2's proxy configuration (admin endpoint /config/), samples every 5 s ==
+baseline  samples=11 unreadable=0 different=0 -> PASS
+A_down    samples=36 unreadable=0 different=0 -> PASS
+A_back    samples=1 unreadable=0 different=0 -> PASS
+gap1      samples=12 unreadable=0 different=0 -> PASS
+B_down    samples=36 unreadable=0 different=0 -> PASS
+B_back    samples=2 unreadable=0 different=0 -> PASS
+gap2      samples=12 unreadable=0 different=0 -> PASS
+C_cut     samples=25 unreadable=0 different=0 -> PASS
+C_back    samples=1 unreadable=0 different=0 -> PASS
+tail      samples=12 unreadable=0 different=0 -> PASS
+WHOLE     samples=148 unreadable=0 different=0 -> PASS
+distinct configuration hashes seen over the whole run (including the control): ['9b11946f0593']
+
+== m1 (the lost machine), slower stream ==
+A_down {"requests_10s_before": 20, "ok_10s_before": 20, "NOTE_requests_in_11s_to_1s_before": 20, "NOTE_ok_in_11s_to_1s_before": 20, "NOTE_requests_2s_around_the_mark": [[-0.67, "plain", "ok"], [-0.17, "internal", "ok"], [0.33, "plain", "timeout"], [0.83, "internal", "timeout"]], "NOTE_successes_during_that_were_answered_only_after_the_end": 0, "requests_during_from_1s": 358, "ok_during": 0, "failure_kinds_during": {"timeout": 73, "oserror": 285}, "statuses_during": {"None": 358}, "first_success_after_end_s": 1.3, "pass": true}
+B_down {"requests_10s_before": 20, "ok_10s_before": 20, "NOTE_requests_in_11s_to_1s_before": 20, "NOTE_ok_in_11s_to_1s_before": 20, "NOTE_requests_2s_around_the_mark": [[-0.67, "internal", "ok"], [-0.17, "plain", "ok"], [0.33, "internal", "refused"], [0.83, "plain", "refused"]], "NOTE_successes_during_that_were_answered_only_after_the_end": 0, "requests_during_from_1s": 360, "ok_during": 8, "failure_kinds_during": {"refused": 352}, "statuses_during": {"None": 352, "200": 8}, "first_success_after_end_s": 3.9, "pass": false}
+C_cut {"requests_10s_before": 20, "ok_10s_before": 20, "NOTE_requests_in_11s_to_1s_before": 20, "NOTE_ok_in_11s_to_1s_before": 20, "NOTE_requests_2s_around_the_mark": [[-0.98, "internal", "ok"], [-0.48, "plain", "ok"], [0.02, "internal", "timeout"], [0.52, "plain", "timeout"]], "NOTE_successes_during_that_were_answered_only_after_the_end": 6, "requests_during_from_1s": 251, "ok_during": 6, "failure_kinds_during": {"timeout": 244, "status": 1}, "statuses_during": {"None": 244, "502": 1, "200": 6}, "first_success_after_end_s": 1.2, "pass": false}
+
+== control N1: the same check on the stream through m1 over each fault window (it must report failures) ==
+m1 A_down: n=360 ok=0.0% not_ok=360 kinds={'timeout': 75, 'oserror': 285} -> FAIL (reported)
+m1 B_down: n=362 ok=2.21% not_ok=354 kinds={'refused': 354} -> FAIL (reported)
+m1 C_cut: n=253 ok=2.372% not_ok=247 kinds={'timeout': 246, 'status': 1} -> FAIL (reported)
+
+== control N2: the checks on m2 over a window that ends after m2's proxy was stopped on purpose ==
+requests: whole+NEG n=7595 not_ok=28 kinds={'refused': 28} -> FAIL (reported); NEG window n=141 not_ok=28 first failures [{'t': 1.09, 'route': 'plain', 'kind': 'refused', 'err': 'ConnectionRefusedError: [Errno 111] Connection refused', 'status': None}, {'t': 1.19, 'route': 'internal', 'kind': 'refused', 'err': 'ConnectionRefusedError: [Errno 111] Connection refused', 'status': None}, {'t': 1.29, 'route': 'plain', 'kind': 'refused', 'err': 'ConnectionRefusedError: [Errno 111] Connection refused', 'status': None}]
+configuration: whole+NEG samples=150 unreadable=0 different=0 -> PASS; NEG window unreadable=0 different=0 []
+
+== control N3 (synthetic data, not a run): one reading inside window A_down replaced by the configuration without its first route ==
+configuration check over the judged part: different=1 -> FAIL (reported); difference: [('/routes', 'list of 2', 'list of 1'), ('/routes[0]/domain', 'internal.ft027.test', 'plain.ft027.test'), ('/routes[0]/https', 'True', 'False')]; the route dropped was internal.ft027.test/
+
+== facts of the faults ==
+A_before                 60.0 s {"leader": "0000000000000001", "voters": 3, "quorum": true, "load": "0.55"}
+A_kill                   60.2 s {"rc": 0, "out": "nca-bl-ft027-m1"}
+A_end_of_hold           240.1 s {"leader": "0000000000000003", "voters": 3, "quorum": true, "machines": {"01": "unreachable", "02": "active", "03": "active"}}
+A_start                 240.2 s {}
+A_egress_reapplied      240.3 s {}
+A_recovered             246.3 s {"seconds_after_start": 6.1, "leader": "0000000000000003", "load": "0.47"}
+B_before                306.6 s {"leader": "0000000000000003", "voters": 3, "quorum": true, "proxy_m1": {"status": "running", "units": ["nca-ingress@1.service", "nca-ingress-443.socket", "nca-ingress-80.socket"], "processes": ["nca-ingress@1.service:87:395169974"]}, "proxy_m2": {"status": "running", "units": ["nca-ingress@2.service", "nca-ingress-443.socket", "nca-ingress-80.socket"], "processes": ["nca-ingress@2.service:665:121377806"]}, "load": "0.17"}
+B_stop                  306.7 s {"rc": 0, "out": ""}
+B_end_of_hold           487.0 s {"proxy_state_samples": 166, "running_samples": 2, "daemon_starts": 47}
+B_watcher_removed       487.6 s {"leftover": ""}
+B_recovered             494.8 s {"proxy_m1": {"status": "running", "units": ["nca-ingress@23.service", "nca-ingress-443.socket", "nca-ingress-80.socket"], "processes": ["nca-ingress@23.service:7670:646064965"]}, "proxy_m2": {"status": "running", "units": ["nca-ingress@2.service", "nca-ingress-443.socket", "nca-ingress-80.socket"], "processes": ["nca-ingress@2.service:665:121377806"]}, "load": "0.54"}
+C_before                554.8 s {"leader": "0000000000000003", "voters": 3, "quorum": true, "load": "0.28"}
+C_cut                   555.0 s {}
+C_cut_proof             570.1 s {"m1->m2:7400": "124", "m1->m3:7400": "124", "m2->m1:7400": "124", "m3->m1:7400": "124"}
+C_end_of_hold           681.1 s {"leader": "0000000000000003", "voters": 3, "quorum": true, "machines": {"01": "unreachable", "02": "active", "03": "active"}}
+C_healed                681.3 s {}
+C_recovered             686.3 s {"leader": "0000000000000003", "load": "0.56"}
+judged_end              746.3 s {"load": "0.20"}
+NEG_stop                746.4 s {}
+NEG_end_of_wait         754.6 s {"proxy_m2": {"status": "running", "units": ["nca-ingress@3.service", "nca-ingress-443.socket", "nca-ingress-80.socket"], "processes": ["nca-ingress@3.service:3465:903923116"]}}
+NEG_recovered           754.6 s {}
+A: killed for 180.0 s = 3.0 delays; B: stopped for 180.9 s = 3.02 delays; C: cut for 126.3 s = 2.1 delays
+B: the daemon started the proxy container again at these seconds after the stop (each start was stopped again by the watcher): [4.47, 4.71, 9.5, 14.74, 19.74, 24.53, 29.76, 34.76, 35.0, 39.56, 44.79, 49.8] ... 47 starts in total
+B: state of the proxy container, sampled every ~1.1 s during the hold: {'exited': 164, 'running': 2}
+pods of ft at setup: [{"id": "ft:0:55", "machine": "02", "state": "ready", "ready": true, "gen": 1, "addresses": ["100.64.1.2"]}, {"id": "ft:1:55", "machine": "03", "state": "ready", "ready": true, "gen": 1, "addresses": ["100.64.2.2"]}]
+pods of ft at the end: [{"id": "ft:0:55", "machine": "02", "state": "ready", "ready": true, "gen": 1}, {"id": "ft:1:55", "machine": "03", "state": "ready", "ready": true, "gen": 1}]
+m2's proxy container at setup / before the control / at the end: {"status": "running", "units": ["nca-ingress@2.service", "nca-ingress-443.socket", "nca-ingress-80.socket"], "processes": ["nca-ingress@2.service:665:121377806"]} {"status": "running", "units": ["nca-ingress@2.service", "nca-ingress-443.socket", "nca-ingress-80.socket"], "processes": ["nca-ingress@2.service:665:121377806"]} {"status": "running", "units": ["nca-ingress@3.service", "nca-ingress-443.socket", "nca-ingress-80.socket"], "processes": ["nca-ingress@3.service:3465:903923116"]}
+load at start / end: 1.64 0.16
+
+== summary ==
+m2_every_window_pass: True
+m2_whole_pass: True
+m2_config_unchanged_whole: True
+m1_lost_requests_as_expected: False
+control_N1_reports_failure: True
+control_N2_requests_report_failure: True
+control_N2_config_reports_failure: False
+control_N3_config_reports_dropped_route: True

@@ -1,0 +1,15 @@
+diff --git a/daemon/src/state/automatic.rs b/daemon/src/state/automatic.rs
+index 5a6da982c..2a4f4dae6 100644
+--- a/daemon/src/state/automatic.rs
++++ b/daemon/src/state/automatic.rs
+@@ -729,8 +729,9 @@ pub fn https_domains(c: &Connection) -> Result<BTreeMap<String, Issuer>> {
+             Https::Bool(true) => {
+                 out.insert(domain, Issuer::Acme);
+             }
++            // Control of COR-080: `internal` treated as `true`.
+             Https::Named(HttpsNamed::Internal) => {
+-                out.entry(domain).or_insert(Issuer::Internal);
++                out.insert(domain, Issuer::Acme);
+             }
+             Https::Bool(false) => {}
+         }

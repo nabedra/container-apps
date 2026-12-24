@@ -1,0 +1,12 @@
+--- a/daemon/src/ingress/path.rs	2026-12-24 04:12:19.200774685 +0000
++++ b/daemon/src/ingress/path.rs	2026-12-24 04:12:19.211742612 +0000
+@@ -49,7 +49,6 @@
+ /// `/api` covers `/api` and `/api/x`, not `/apix`. `route` has no `/` at its end, so `""` covers
+ /// everything.
+ pub fn covers(route: &str, path: &str) -> bool {
+-    path.strip_prefix(route)
+-        .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+-        || route.is_empty()
++    // CONTROL of VING-001: no segment rule, `/api` takes `/apix` too.
++    path.starts_with(route)
+ }

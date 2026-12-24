@@ -1,0 +1,11 @@
+Dec 24 07:16:31 m1 systemd[1]: Started nca-ingress@1.service - Nabedra Container Apps ingress, process 1.
+Dec 24 07:28:02 m1 systemd[1]: Started nca-ingress@2.service - Nabedra Container Apps ingress, process 2.
+Dec 24 07:28:26 m1 systemd[1]: Started nca-ingress@3.service - Nabedra Container Apps ingress, process 3.
+Dec 24 07:28:50 m1 systemd[1]: Started nca-ingress@4.service - Nabedra Container Apps ingress, process 4.
+Dec 24 07:29:13 m1 systemd[1]: Started nca-ingress@5.service - Nabedra Container Apps ingress, process 5.
+Dec 24 07:29:47 m1 systemd[1]: nca-ingress@5.service: Main process exited, code=killed, status=9/KILL
+Dec 24 07:29:47 m1 systemd[1]: Started nca-ingress@5.service - Nabedra Container Apps ingress, process 5.
+Dec 24 07:29:57 m1 systemd[1]: nca-ingress@5.service: Main process exited, code=killed, status=9/KILL
+Dec 24 07:29:57 m1 systemd[1]: Started nca-ingress@5.service - Nabedra Container Apps ingress, process 5.
+Dec 24 07:30:07 m1 systemd[1]: nca-ingress@5.service: Main process exited, code=killed, status=9/KILL
+Dec 24 07:30:08 m1 systemd[1]: Started nca-ingress@5.service - Nabedra Container Apps ingress, process 5.

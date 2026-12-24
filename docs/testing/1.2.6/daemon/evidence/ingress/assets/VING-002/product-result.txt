@@ -1,0 +1,16 @@
+PASS         quiet: nothing changed, the harness loses nothing. 239833 requests in 240 s (999/s), failed 0, cut without notice 0, WebSocket events 0 (echoed 4780/4780, open min 20), resent after GOAWAY 0, announced closes 0+0
+PASS         (1): routes added 60/60, removed 60/60; 96002 requests in 96 s (998/s), failed 0, cut without notice 0, WebSocket events 0 (echoed 1920/1920, open min 20), resent after GOAWAY 0, announced closes 0+0
+PASS         (2): rollouts ready 10/10, new versions seen by the load 10; 161000 requests in 161 s (999/s), failed 0, cut without notice 0, WebSocket events 0 (echoed 3220/3220, open min 20), resent after GOAWAY 0, announced closes 0+0
+PASS         (3): certificates uploaded and served 10/10; 43000 requests in 43 s (1003/s), failed 0, cut without notice 0, WebSocket events 0 (echoed 860/860, open min 20), resent after GOAWAY 0, announced closes 0+0
+PASS         (4): restarts 3/3, stopped for 60 s 1/1; 143000 requests in 143 s (998/s), failed 0, cut without notice 0, WebSocket events 0 (echoed 2860/2860, open min 20), resent after GOAWAY 0, announced closes 0+0
+PASS         (5): ingress replaced by another version 4/4; 104999 requests in 105 s (1001/s), failed 0, cut without notice 0, WebSocket events 0 (echoed 2100/2100, open min 20), resent after GOAWAY 0, announced closes 400+200
+PASS         (1)-(5) requests: 0 failed of 548001; 0 of them were sent into a kept connection as it closed
+PASS         (1)-(5) connections: 0 refused, reset or cut without notice
+PASS         (1)-(5) WebSockets: 0 cut or silent; 10960 of 10960 messages echoed
+PASS         (6): kills verified 3/3, new connections refused 0, answered after more than 2 s 0, new ones that failed with no kill to blame 0, slowest answer on a new connection 655 ms; lost with the killed process: 62 requests, 413 kept connections, 0 WebSocket events
+note         phase 6: {"cause": "eof", "conn": "new", "connected": 1798097387122, "detail": "connection ended: EOF", "id": 788406, "k": "fail", "ms": 60, "proto": "h2", "served": 0, "t": 1798097387122}
+note         phase 6: {"cause": "eof", "conn": "new", "connected": 1798097387102, "detail": "EOF", "id": 788385, "k": "fail", "ms": 80, "proto": "h1s", "served": 0, "t": 1798097387102}
+note         phase 6: {"cause": "eof", "conn": "new", "connected": 1798097387083, "detail": "EOF", "id": 788365, "k": "fail", "ms": 100, "proto": "h1", "served": 0, "t": 1798097387082}
+note         phase 6: {"cause": "crossed", "conn": "kept", "detail": "read tcp 172.31.228.31:12172->172.31.228.11:443: read: connection reset by peer", "id": 788463, "k": "fail", "ms": 2, "proto": "h1s", "served": 109, "t": 1798097387180}
+note         phase 6: {"cause": "crossed", "conn": "kept", "detail": "EOF", "id": 788437, "k": "fail", "ms": 29, "proto": "h1", "served": 109, "t": 1798097387153}
+note         phase 6: {"cause": "eof", "conn": "new", "connected": 1798097387062, "detail": "connection ended: EOF", "id": 788345, "k": "fail", "ms": 120, "proto": "h2", "served": 0, "t": 1798097387062}

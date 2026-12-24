@@ -1,0 +1,61 @@
+{"op": "order", "t": 1798097403.8394961, "domains": ["b.nca.test"], "replaces": null, "profile": null, "status": 201, "order": "https://172.31.222.42:14100/my-order/AGmR7eBDH7Sw0Hm7TaApZeLPdFiNpfL9hHNClufJVJ8", "ari": true, "problem": null}
+{"op": "order", "t": 1798097403.9607015, "domains": ["a.nca.test"], "replaces": null, "profile": null, "status": 400, "order": null, "ari": true, "problem": "urn:ietf:params:acme:error:badNonce"}
+{"op": "order", "t": 1798097404.0576143, "domains": ["a.nca.test"], "replaces": null, "profile": null, "status": 201, "order": "https://172.31.222.42:14100/my-order/w3fcBST4FTEAcKbjrYVIQ7rc5vI8fqhJGVOrvuPBjpI", "ari": true, "problem": null}
+{"op": "finalize", "t": 1798097405.1567092, "order": "https://172.31.222.42:14100/my-order/AGmR7eBDH7Sw0Hm7TaApZeLPdFiNpfL9hHNClufJVJ8", "status": 200, "problem": null}
+{"op": "finalize", "t": 1798097405.372122, "order": "https://172.31.222.42:14100/my-order/w3fcBST4FTEAcKbjrYVIQ7rc5vI8fqhJGVOrvuPBjpI", "status": 200, "problem": null}
+{"op": "cert", "ari": true, "certid": "8xlIp2SDJIBnigGXan7CxleqLA8.S7G3Xa-eaho", "serial": 5454342236728617498, "domains": ["b.nca.test"], "not_before": 1798097405, "not_after": 1798097764, "t": 1798097406.8836474}
+{"op": "ari", "certid": "8xlIp2SDJIBnigGXan7CxleqLA8.S7G3Xa-eaho", "start": 1798097627, "end": 1798097663, "t": 1798097406.9805858}
+{"op": "cert", "ari": true, "certid": "8xlIp2SDJIBnigGXan7CxleqLA8.aKxWIZSroQg", "serial": 7542498178166923528, "domains": ["a.nca.test"], "not_before": 1798097405, "not_after": 1798097764, "t": 1798097407.0862186}
+{"op": "ari", "certid": "8xlIp2SDJIBnigGXan7CxleqLA8.aKxWIZSroQg", "start": 1798097627, "end": 1798097663, "t": 1798097407.1852975}
+{"op": "order", "t": 1798097628.8368225, "domains": ["a.nca.test"], "replaces": "8xlIp2SDJIBnigGXan7CxleqLA8.aKxWIZSroQg", "profile": null, "status": 201, "order": "https://172.31.222.42:14100/my-order/i9698LJ1UeFbPb4bjvRcOOvpcbL_5OphsYtISEjRefs", "ari": true, "problem": null}
+{"op": "finalize", "t": 1798097628.8993726, "order": "https://172.31.222.42:14100/my-order/i9698LJ1UeFbPb4bjvRcOOvpcbL_5OphsYtISEjRefs", "status": 200, "problem": null}
+{"op": "cert", "ari": true, "certid": "8xlIp2SDJIBnigGXan7CxleqLA8.cKzmHsirXfg", "serial": 8119117248132242936, "domains": ["a.nca.test"], "not_before": 1798097628, "not_after": 1798097987, "t": 1798097630.1069338}
+{"op": "ari", "certid": "8xlIp2SDJIBnigGXan7CxleqLA8.cKzmHsirXfg", "start": 1798097850, "end": 1798097886, "t": 1798097630.2030551}
+{"op": "order", "t": 1798097661.8360362, "domains": ["b.nca.test"], "replaces": "8xlIp2SDJIBnigGXan7CxleqLA8.S7G3Xa-eaho", "profile": null, "status": 201, "order": "https://172.31.222.42:14100/my-order/w0EcYr-Xe5XCUwAQyptJUMYw-Caw6FCKJBx5Uql3Mo0", "ari": true, "problem": null}
+{"op": "finalize", "t": 1798097661.8980076, "order": "https://172.31.222.42:14100/my-order/w0EcYr-Xe5XCUwAQyptJUMYw-Caw6FCKJBx5Uql3Mo0", "status": 200, "problem": null}
+{"op": "cert", "ari": true, "certid": "8xlIp2SDJIBnigGXan7CxleqLA8.BebgpJVW4h0", "serial": 425274212317848093, "domains": ["b.nca.test"], "not_before": 1798097661, "not_after": 1798098020, "t": 1798097663.1059413}
+{"op": "ari", "certid": "8xlIp2SDJIBnigGXan7CxleqLA8.BebgpJVW4h0", "start": 1798097883, "end": 1798097919, "t": 1798097663.2023196}
+{"op": "order", "t": 1798097857.836484, "domains": ["a.nca.test"], "replaces": "8xlIp2SDJIBnigGXan7CxleqLA8.cKzmHsirXfg", "profile": null, "status": 201, "order": "https://172.31.222.42:14100/my-order/Sw0UUwgxHvdq9SFVYp8dr2HE6KrPXXRF76-jq4403UA", "ari": true, "problem": null}
+{"op": "finalize_held", "order": "https://172.31.222.42:14100/my-order/Sw0UUwgxHvdq9SFVYp8dr2HE6KrPXXRF76-jq4403UA", "t": 1798097857.9003456}
+{"op": "finalize_dropped", "order": "https://172.31.222.42:14100/my-order/Sw0UUwgxHvdq9SFVYp8dr2HE6KrPXXRF76-jq4403UA", "t": 1798097858.2521641}
+{"op": "finalize", "t": 1798097863.2340138, "order": "https://172.31.222.42:14100/my-order/Sw0UUwgxHvdq9SFVYp8dr2HE6KrPXXRF76-jq4403UA", "status": 200, "problem": null}
+{"op": "cert", "ari": true, "certid": "8xlIp2SDJIBnigGXan7CxleqLA8.cUfBmq_y46E", "serial": 8162705719753368481, "domains": ["a.nca.test"], "not_before": 1798097863, "not_after": 1798098222, "t": 1798097864.4446218}
+{"op": "ari", "certid": "8xlIp2SDJIBnigGXan7CxleqLA8.cUfBmq_y46E", "start": 1798098085, "end": 1798098121, "t": 1798097864.540157}
+{"op": "ari", "certid": "8xlIp2SDJIBnigGXan7CxleqLA8.BebgpJVW4h0", "start": 1798097883, "end": 1798097919, "t": 1798097876.1361291}
+{"op": "order", "t": 1798097893.0814927, "domains": ["b.nca.test"], "replaces": "8xlIp2SDJIBnigGXan7CxleqLA8.BebgpJVW4h0", "profile": null, "status": 201, "order": "https://172.31.222.42:14100/my-order/MzayxZLEiYBcEdr-nXQVJuTJ1k52mJxYBMKzplfFA5E", "ari": true, "problem": null}
+{"op": "finalize", "t": 1798097894.3637378, "order": "https://172.31.222.42:14100/my-order/MzayxZLEiYBcEdr-nXQVJuTJ1k52mJxYBMKzplfFA5E", "status": 200, "problem": null}
+{"op": "cert", "ari": true, "certid": "8xlIp2SDJIBnigGXan7CxleqLA8.enV4xo_AAWM", "serial": 8824091839112937827, "domains": ["b.nca.test"], "not_before": 1798097894, "not_after": 1798098253, "t": 1798097896.0767286}
+{"op": "ari", "certid": "8xlIp2SDJIBnigGXan7CxleqLA8.enV4xo_AAWM", "start": 1798098116, "end": 1798098152, "t": 1798097896.1747658}
+{"op": "order", "t": 1798098102.0838952, "domains": ["a.nca.test"], "replaces": "8xlIp2SDJIBnigGXan7CxleqLA8.cUfBmq_y46E", "profile": null, "status": 400, "order": null, "ari": true, "problem": "urn:ietf:params:acme:error:badNonce"}
+{"op": "order", "t": 1798098102.140339, "domains": ["a.nca.test"], "replaces": "8xlIp2SDJIBnigGXan7CxleqLA8.cUfBmq_y46E", "profile": null, "status": 201, "order": "https://172.31.222.42:14100/my-order/bwFQM2VGFG1mefiwFn8oOARbiZdBnIkuuInC1f6yNKo", "ari": true, "problem": null}
+{"op": "finalize", "t": 1798098102.2486193, "order": "https://172.31.222.42:14100/my-order/bwFQM2VGFG1mefiwFn8oOARbiZdBnIkuuInC1f6yNKo", "status": 200, "problem": null}
+{"op": "cert", "ari": true, "certid": "8xlIp2SDJIBnigGXan7CxleqLA8.VZp3neWnozs", "serial": 6168374159683855163, "domains": ["a.nca.test"], "not_before": 1798098102, "not_after": 1798098461, "t": 1798098103.4601734}
+{"op": "ari", "certid": "8xlIp2SDJIBnigGXan7CxleqLA8.VZp3neWnozs", "start": 1798098324, "end": 1798098360, "t": 1798098103.557677}
+{"op": "order", "t": 1798098122.080798, "domains": ["b.nca.test"], "replaces": "8xlIp2SDJIBnigGXan7CxleqLA8.enV4xo_AAWM", "profile": null, "status": 201, "order": "https://172.31.222.42:14100/my-order/v4LSpiRORTVjW-MheALhYAobULFoTuqNOaPOoU7oISY", "ari": true, "problem": null}
+{"op": "finalize", "t": 1798098122.1455355, "order": "https://172.31.222.42:14100/my-order/v4LSpiRORTVjW-MheALhYAobULFoTuqNOaPOoU7oISY", "status": 200, "problem": null}
+{"op": "cert", "ari": true, "certid": "8xlIp2SDJIBnigGXan7CxleqLA8.Gi2Lby9T6B8", "serial": 1886317128589764639, "domains": ["b.nca.test"], "not_before": 1798098122, "not_after": 1798098481, "t": 1798098123.3570688}
+{"op": "ari", "certid": "8xlIp2SDJIBnigGXan7CxleqLA8.Gi2Lby9T6B8", "start": 1798098344, "end": 1798098380, "t": 1798098123.4564486}
+{"op": "order", "t": 1798098359.0849, "domains": ["a.nca.test"], "replaces": "8xlIp2SDJIBnigGXan7CxleqLA8.VZp3neWnozs", "profile": null, "status": 201, "order": "https://172.31.222.42:14100/my-order/ejgpA-B205kidfxBsFJzjXf9SQJ9FidJ5ClF3U4xcBM", "ari": false, "problem": null}
+{"op": "finalize", "t": 1798098360.3629122, "order": "https://172.31.222.42:14100/my-order/ejgpA-B205kidfxBsFJzjXf9SQJ9FidJ5ClF3U4xcBM", "status": 200, "problem": null}
+{"op": "cert", "ari": false, "certid": "8xlIp2SDJIBnigGXan7CxleqLA8.Eknr8LxHY64", "serial": 1317843785166054318, "domains": ["a.nca.test"], "not_before": 1798098360, "not_after": 1798098719, "t": 1798098362.0748262}
+{"op": "ari_off", "certid": "8xlIp2SDJIBnigGXan7CxleqLA8.Eknr8LxHY64", "t": 1798098362.1173394}
+{"op": "order", "t": 1798098377.0822093, "domains": ["b.nca.test"], "replaces": "8xlIp2SDJIBnigGXan7CxleqLA8.Gi2Lby9T6B8", "profile": null, "status": 201, "order": "https://172.31.222.42:14100/my-order/dz_YDCw9BTDyMEtvjKJuuPNtOX5-WdaR7SnyiT-0XSo", "ari": false, "problem": null}
+{"op": "finalize", "t": 1798098377.1460962, "order": "https://172.31.222.42:14100/my-order/dz_YDCw9BTDyMEtvjKJuuPNtOX5-WdaR7SnyiT-0XSo", "status": 200, "problem": null}
+{"op": "cert", "ari": false, "certid": "8xlIp2SDJIBnigGXan7CxleqLA8.aE_sGLHzQOo", "serial": 7516485893913526506, "domains": ["b.nca.test"], "not_before": 1798098377, "not_after": 1798098736, "t": 1798098378.3618758}
+{"op": "ari_off", "certid": "8xlIp2SDJIBnigGXan7CxleqLA8.aE_sGLHzQOo", "t": 1798098378.4039714}
+{"op": "order", "t": 1798098545.083516, "domains": ["a.nca.test"], "replaces": "8xlIp2SDJIBnigGXan7CxleqLA8.Eknr8LxHY64", "profile": null, "status": 201, "order": "https://172.31.222.42:14100/my-order/Is69YFRLoPFnbznNj5hs5UehTvnYo8RUuP9mN-gniD4", "ari": false, "problem": null}
+{"op": "finalize", "t": 1798098545.1504397, "order": "https://172.31.222.42:14100/my-order/Is69YFRLoPFnbznNj5hs5UehTvnYo8RUuP9mN-gniD4", "status": 200, "problem": null}
+{"op": "cert", "ari": false, "certid": "8xlIp2SDJIBnigGXan7CxleqLA8.WVCeBu2mYHQ", "serial": 6435817620106535028, "domains": ["a.nca.test"], "not_before": 1798098545, "not_after": 1798098904, "t": 1798098546.360748}
+{"op": "ari_off", "certid": "8xlIp2SDJIBnigGXan7CxleqLA8.WVCeBu2mYHQ", "t": 1798098546.403214}
+{"op": "order", "t": 1798098564.083424, "domains": ["b.nca.test"], "replaces": "8xlIp2SDJIBnigGXan7CxleqLA8.aE_sGLHzQOo", "profile": null, "status": 201, "order": "https://172.31.222.42:14100/my-order/9Vgi6vd9pyeMk8b9F8IgEpPYR7JxLQzRRTbebzhziK8", "ari": false, "problem": null}
+{"op": "finalize", "t": 1798098564.145999, "order": "https://172.31.222.42:14100/my-order/9Vgi6vd9pyeMk8b9F8IgEpPYR7JxLQzRRTbebzhziK8", "status": 200, "problem": null}
+{"op": "cert", "ari": false, "certid": "8xlIp2SDJIBnigGXan7CxleqLA8.RE23XGc2B18", "serial": 4921791575282288479, "domains": ["b.nca.test"], "not_before": 1798098564, "not_after": 1798098923, "t": 1798098565.355844}
+{"op": "ari_off", "certid": "8xlIp2SDJIBnigGXan7CxleqLA8.RE23XGc2B18", "t": 1798098565.398022}
+{"op": "order", "t": 1798098732.0825913, "domains": ["a.nca.test"], "replaces": "8xlIp2SDJIBnigGXan7CxleqLA8.WVCeBu2mYHQ", "profile": null, "status": 201, "order": "https://172.31.222.42:14100/my-order/Qw9A6GhPDat7hUzLzIBLY8MD41Np1hGR5vZ5LZemP6s", "ari": false, "problem": null}
+{"op": "finalize", "t": 1798098732.1492753, "order": "https://172.31.222.42:14100/my-order/Qw9A6GhPDat7hUzLzIBLY8MD41Np1hGR5vZ5LZemP6s", "status": 200, "problem": null}
+{"op": "cert", "ari": false, "certid": "8xlIp2SDJIBnigGXan7CxleqLA8.RTPfB7IO29I", "serial": 4986574436574354386, "domains": ["a.nca.test"], "not_before": 1798098732, "not_after": 1798099091, "t": 1798098733.361506}
+{"op": "ari_off", "certid": "8xlIp2SDJIBnigGXan7CxleqLA8.RTPfB7IO29I", "t": 1798098733.4050386}
+{"op": "order", "t": 1798098751.0822785, "domains": ["b.nca.test"], "replaces": "8xlIp2SDJIBnigGXan7CxleqLA8.RE23XGc2B18", "profile": null, "status": 201, "order": "https://172.31.222.42:14100/my-order/8msrTciN6KFYGXYRDxJtLcDOlLFe5XGdTaKGEkSinW0", "ari": false, "problem": null}
+{"op": "finalize", "t": 1798098751.1451347, "order": "https://172.31.222.42:14100/my-order/8msrTciN6KFYGXYRDxJtLcDOlLFe5XGdTaKGEkSinW0", "status": 200, "problem": null}
+{"op": "cert", "ari": false, "certid": "8xlIp2SDJIBnigGXan7CxleqLA8.MPwLZjEV1Tw", "serial": 3529708741489710396, "domains": ["b.nca.test"], "not_before": 1798098751, "not_after": 1798099110, "t": 1798098752.3520076}
+{"op": "ari_off", "certid": "8xlIp2SDJIBnigGXan7CxleqLA8.MPwLZjEV1Tw", "t": 1798098752.3949504}
