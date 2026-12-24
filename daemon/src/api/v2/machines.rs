@@ -527,9 +527,9 @@ async fn label(r: Req) -> ApiResult {
     // A repeat answers the first answer, kept with its key, also once the machine is gone.
     let key = key(&r)?;
     if let Some(saved) = super::deploy::receipt_of(&r, key.as_ref())? {
-        return labelled(
-            serde_json::from_value::<crate::types::Response>(saved).map_err(Error::internal)??,
-        );
+        let outcome =
+            serde_json::from_value::<crate::types::Response>(saved).map_err(Error::internal)??;
+        return labelled(&r, id, outcome).await;
     }
     // The answer is the machine as this controller sees it now; apply puts in the labels as
     // this write commits them and keeps it as the answer of the key.
@@ -547,15 +547,36 @@ async fn label(r: Req) -> ApiResult {
             (k, v)
         })
         .collect();
-    labelled(propose(cluster, Command::LabelMachine { id, labels, answer }, key).await?)
+    // While a daemon that cannot read `LabelMachine` may be in the cluster, the write is the one
+    // of 1.2.4, which keeps no answer.
+    let reader = state.clone();
+    let older =
+        blocking(move || reader.older_daemon(crate::state::LABEL_AND_PLATFORM_SINCE)).await?;
+    let command = match older {
+        None => Command::LabelMachine { id, labels, answer },
+        Some(_) => Command::SetMachineState {
+            id,
+            state: None,
+            reachable: None,
+            joined: None,
+            labels: Some(labels),
+        },
+    };
+    let outcome = propose(cluster, command, key).await?;
+    labelled(&r, id, outcome).await
 }
 
-/// The answer of a label write: the machine its entry kept (`state::machines::label`).
-fn labelled(outcome: Outcome) -> ApiResult {
-    let Outcome::Replayed { response } = outcome else {
-        return Err(Error::internal("a label write committed without its answer").into());
-    };
-    http::ok(&serde_json::from_value::<wire::Machine>(response).map_err(Error::internal)?)
+/// The answer of a label write: the machine its entry kept (`state::machines::label`), or the
+/// machine as it is now when the write was a `SetMachineState`, which kept none.
+async fn labelled(r: &Req, id: MachineId, outcome: Outcome) -> ApiResult {
+    if let Outcome::Replayed { response } = outcome
+        && let Ok(machine) = serde_json::from_value::<wire::Machine>(response)
+    {
+        return http::ok(&machine);
+    }
+    let (cluster, state) = voter(&r.ctx)?;
+    let (m, controller, res, idle_since) = machine_with_idle(state, id).await?;
+    http::ok(&machine_dto(r, cluster, &m, controller, &res, idle_since))
 }
 
 /// `:drain`: starts (or joins) the drain episode and answers `202` with it. The SDK polls

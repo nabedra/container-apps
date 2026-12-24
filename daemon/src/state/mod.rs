@@ -79,6 +79,9 @@ use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use tokio::sync::watch;
 
+/// The first version whose daemons know `LabelMachine` and `RecordImagePlatform`.
+pub(crate) const LABEL_AND_PLATFORM_SINCE: &str = "1.2.5";
+
 fn apply_with_raft_position(
     tx: &rusqlite::Transaction<'_>,
     log_idx: LogIndex,

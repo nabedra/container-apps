@@ -1345,11 +1345,16 @@ pub(crate) async fn ingest(
     for r in report.instances {
         let pair = (r.instance.clone(), r.generation);
         // The machine did not start an image of another platform than its own: the image's
-        // platform is recorded first, so the commands below already see it.
+        // platform is recorded first, so the commands below already see it. While a daemon that
+        // cannot read that command may be in the cluster, the rest of the report goes without it.
         if let Some(platform) = r
             .message
             .as_deref()
             .and_then(super::facts::PlatformMismatch::parse)
+            && matches!(
+                raft.older_daemon(crate::state::LABEL_AND_PLATFORM_SINCE),
+                Ok(None)
+            )
         {
             pending.push((
                 pair.clone(),

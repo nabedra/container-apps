@@ -481,6 +481,11 @@ impl RaftHandle {
         tokio::time::timeout(timeout, wait).await.ok().flatten()
     }
 
+    /// [`crate::state::StateReader::older_daemon`] of this node's state.
+    pub(crate) fn older_daemon(&self, since: &str) -> Result<Option<String>> {
+        self.inner.store.reader().older_daemon(since)
+    }
+
     /// Writes one entry through the local Raft (must be leader).
     async fn write_entry(&self, entry: Entry) -> Result<Response> {
         self.write_entry_at(entry).await.map(|(r, _)| r)
@@ -522,11 +527,16 @@ impl RaftHandle {
                 Command::AllocateSurge { .. } | Command::ReplaceSlot { .. } => {
                     Some((crate::state::SURGE_SINCE, "this rollout command"))
                 }
+                // Their callers do without them while an older daemon may be there.
+                Command::LabelMachine { .. } | Command::RecordImagePlatform { .. } => Some((
+                    crate::state::LABEL_AND_PLATFORM_SINCE,
+                    "this machine command",
+                )),
                 _ => None,
             })
             .collect();
         for (since, what) in newer {
-            if let Some(old) = self.inner.store.reader().older_daemon(since)? {
+            if let Some(old) = self.older_daemon(since)? {
                 return Err(Error::unavailable(format!(
                     "a machine of this cluster runs nca {old}, which does not know {what}; try \
                      again when every machine is updated"
