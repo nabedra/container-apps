@@ -12,25 +12,7 @@ APPS = {"root": ("plain.test", b""), "api": ("path.test", b"/api"), "deep": ("pa
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FORWARDED = ("x-forwarded-for", "x-forwarded-proto", "x-forwarded-host")
-
-
-def section7():
-    """What section 7 of the plan names of the changes the reviewers asked for. What it does not name is a difference."""
-    with open(HERE + "/../../../../../../plans/1.2.6/README.md") as f:
-        text = f.read().split("\n## 7.", 1)[1].split("\n---", 1)[0]
-    named = {}
-    if re.search(r"(?i)underscore|X_Forwarded", text):
-        named["underscore"] = True
-    if re.search(r"(?i)\bh2c\b", text):
-        named["h2c"] = True
-    for clause in re.split(r"[.;|](?:\s|$)|, ", text):
-        sizes = [int(n) << (10 if unit == "KiB" else 20) for n, unit in re.findall(r"(\d+) ?(KiB|MiB)", clause)]
-        if sizes and re.search(r"(?i)\bheads?\b|\bheaders?\b", clause) and not re.search(r"(?i)target|answer|\bpod|trailer", clause):
-            named["head"] = min(sizes)
-    return named
-
-
-NAMED = section7()
+VIA = ["1.0 Caddy", "1.1 Caddy", "2.0 Caddy"]
 
 
 def head_size(case):
@@ -243,12 +225,6 @@ def judge(key, case, ref, got):
     if allow == "lf_between" and statuses(got) == [200, 400] and got["pod"] == got["pod"][:1]:
         ref["answer"]["responses"], got["answer"]["responses"] = ref["answer"]["responses"][:1], got["answer"]["responses"][:1]
         ref["pod"] = ref["pod"][:1]
-    if NAMED.get("head") and head_size(case) > NAMED["head"]:
-        if statuses(got) != [431]:
-            out.append((1, "want 431 (section 7: heads over %d), got %s" % (NAMED["head"], statuses(got))))
-        if got["pod"]:
-            out.append((2, "section 7 says refused, a pod got it"))
-        return out
     if case.get("either") and set(statuses(ref) + statuses(got)) <= set(case["either"]):
         return out
     if refused_though_ref_forwarded(case, ref, got):
@@ -263,7 +239,9 @@ def judge(key, case, ref, got):
         return out
     sent = case.get("data")
     blob = b"".join(p for p in ([sent] if isinstance(sent, bytes) else sent or []) if isinstance(p, bytes)).lower()
-    client_ae = b"accept-encoding" in blob or any(k == b"accept-encoding" for k, _ in case.get("headers") or [])
+    blob += b"".join(k + b": " + v + b"\r\n" for k, v in case.get("headers") or []).lower()
+    client_ae = b"accept-encoding" in blob
+    asked_gzip = [h for p in ref["pod"] for h in p.get("headers", []) if h[0].lower() == "accept-encoding" and h[1] == "gzip"]
     for side in (ref, got):
         answer = side["answer"]
         answers = answer.get("responses", [])
@@ -271,27 +249,20 @@ def judge(key, case, ref, got):
             if "headers" not in r:
                 continue
             if side is ref:  # "Answers no longer carry Server: Caddy and Via"
-                r["headers"] = drop(drop(r["headers"], "server", ["Caddy"]), "via", ["1.1 Caddy", "2.0 Caddy"])
+                r["headers"] = drop(drop(r["headers"], "server", ["Caddy"]), "via", VIA)
                 if kind != "h1":  # "No HTTP/3 ... Answers tell them to forget Caddy's old offer"
                     r["headers"] = drop(r["headers"], "alt-svc", ['h3=":443"; ma=2592000'])
             elif kind != "h1":
                 r["headers"] = drop(r["headers"], "alt-svc", ["clear"])
     for p in ref["pod"]:  # "Requests to a pod no longer carry Via, or an Accept-Encoding: gzip that the client never sent"
         if "headers" in p:
-            p["headers"] = drop(p["headers"], "via", ["1.1 Caddy", "2.0 Caddy"])
+            p["headers"] = drop(p["headers"], "via", VIA)
             if not client_ae:
                 p["headers"] = drop(p["headers"], "accept-encoding", ["gzip"])
-    if NAMED.get("underscore"):
-        for p in ref["pod"]:
-            if "headers" in p:
-                p["headers"] = [h for h in p["headers"] if not ("_" in h[0] and h[0].lower().replace("_", "-") in FORWARDED)]
-    if NAMED.get("h2c") and b"h2c" in blob:
-        for p in ref["pod"] + got["pod"]:
-            if "headers" in p:
-                p["headers"] = [h for h in p["headers"] if not (h[0].lower() in ("upgrade", "http2-settings") or h[0].lower() == "connection" and "upgrade" in h[1].lower())]
-        if 101 in statuses(ref) and 101 not in statuses(got) and not got["answer"].get("tunnel"):
-            ref["answer"] = got["answer"]
     ra, ga = ref["answer"].get("responses", []), got["answer"].get("responses", [])
+    if b"__do=gzip" in blob and not client_ae and any(asked_gzip):
+        for r in ra + ga:
+            r["headers"] = [h for h in r.get("headers", []) if h[0].lower() not in ("content-length", "transfer-encoding")]
     if case.get("unframed"):
         for r in ra + ga:
             r["headers"] = [h for h in r.get("headers", []) if h[0].lower() not in ("content-length", "transfer-encoding")]
@@ -333,6 +304,118 @@ def judge(key, case, ref, got):
     if ref["pod"] != got["pod"]:
         out.append((2, describe("pod", ref["pod"], got["pod"])))
     return out
+
+
+def request_bytes(case):
+    data = case.get("data", b"")
+    data = data if isinstance(data, bytes) else b"".join(p for p in data if isinstance(p, bytes))
+    return (data + b"".join(k + b": " + v + b"\r\n" for k, v in case.get("headers") or [])).lower()
+
+
+def second_table(key, case, ref, got):
+    """Rewrites a case as the second table of section 7 (written after a trial of the finished ingress) would allow it,
+    and names the rows used. It sorts the differences into groups; the verdict never looks at it (READINGS.md)."""
+    kind, cid = key.split("/", 1)
+    case, ref, got, rows = dict(case), copy.deepcopy(ref), copy.deepcopy(got), []
+    blob = request_bytes(case)
+    do = (re.findall(rb"__do=([a-z0-9]+)", blob) or [b""])[0].decode()
+    status = lambda r: [x.get("status") for x in r["answer"].get("responses", [])]
+    body = lambda r: [x.get("body", {}).get("text") for x in r["answer"].get("responses", [])]
+
+    def answer(row):
+        got["answer"] = copy.deepcopy(ref["answer"])
+        rows.append(row)
+
+    def pods(row):
+        got["pod"] = copy.deepcopy(ref["pod"])
+        rows.append(row)
+
+    def strip_pods(drop_it, row):
+        hit = False
+        for p in ref["pod"] + got["pod"]:
+            if "headers" in p:
+                kept = [h for h in p["headers"] if not drop_it(h)]
+                hit, p["headers"] = hit or len(kept) != len(p["headers"]), kept
+        if hit:
+            rows.append(row)
+
+    upgrade_header = lambda h: h[0].lower() in ("upgrade", "http2-settings") or h[0].lower() == "connection" and "upgrade" in h[1].lower()
+    if (head_size(case) > 65536 or case.get("allow") == "longtarget") and status(got) and set(status(got)) <= {0, 431} and not got["pod"]:
+        case.pop("allow", None)
+        case.pop("hostile", None)
+        answer("head over 64 KiB: 431")
+        pods("head over 64 KiB: 431")
+    if do == "bighdr" and int((re.findall(rb"n=(\d+)", blob) or [b"0"])[0]) > 250000 and status(got) == [502]:
+        answer("pod's answer head over 256 KiB: 502")
+    under = lambda h: "_" in h[0] and h[0].lower().replace("_", "-") in FORWARDED
+    if any(under(h) for p in ref["pod"] for h in p.get("headers", [])):
+        strip_pods(under, "underscore forwarding headers dropped")
+    if b"h2c" in blob:
+        strip_pods(upgrade_header, "Upgrade: h2c not passed on")
+        if 101 in status(ref) and 101 not in status(got) and not got["answer"].get("tunnel"):
+            ref["answer"] = copy.deepcopy(got["answer"])
+            rows.append("Upgrade: h2c not passed on")
+    if b"upgrade:" in blob and (b"http/1.0" in blob or b"content-length" in blob or b"transfer-encoding" in blob) and 101 not in status(got):
+        strip_pods(upgrade_header, "Upgrade ignored in HTTP/1.0 and with a body")
+        if 101 in status(ref):
+            ref["answer"] = copy.deepcopy(got["answer"])
+            rows.append("Upgrade ignored in HTTP/1.0 and with a body")
+    if 101 in status(ref) and 101 in status(got):
+        hop = {"keep-alive", "proxy-authenticate", "proxy-connection", "proxy-authorization", "te", "trailer", "x-hop"}
+        for r in ref["answer"]["responses"]:
+            if r.get("status") == 101:
+                r["headers"] = [h for h in r["headers"] if h[0].lower() not in hop]
+                rows.append("headers of one connection removed from a WebSocket's answer")
+    if (cid in ("abs-userinfo", "authority-get") or kind == "h2" and cid == "x-authority-userinfo") and set(status(got)) <= {0, 400} and not got["pod"]:
+        answer("user@host and host:port targets: 400")
+        pods("user@host and host:port targets: 400")
+    if cid in ("garbage", "garbage-nul", "http09") and set(status(ref)) <= {0} and set(status(got)) <= {0, 400} and not got["pod"]:
+        answer("unreadable first line: 400 at once")
+    if cid in ("chunk-ext-space", "chunk-ext-10k") and status(got) == [200]:
+        answer("chunk extensions accepted")
+        pods("chunk extensions accepted")
+    if cid in ("chunk-ext-200k", "trailer-bad", "trailer-huge") and status(got) == [400] and not any(p.get("complete") for p in got["pod"]):
+        answer("bad or huge chunk line and trailers: 400")
+        pods("bad or huge chunk line and trailers: 400")
+    if b"100-continue" in blob or do == "c100":
+        def hundreds(r):
+            a = r["answer"]
+            return sum(x["status"] == 100 for x in a.get("interim", [])) or sum(x["status"] == 100 for f in a.get("responses", []) for x in f.get("interim", []))
+        if hundreds(got) <= 1 and hundreds(got) != hundreds(ref):
+            for r in (ref, got):
+                for holder in [r["answer"]] + r["answer"].get("responses", []):
+                    if "interim" in holder:
+                        holder["interim"] = [x for x in holder["interim"] if x["status"] != 100]
+                        if not holder["interim"]:
+                            del holder["interim"]
+            rows.append("100 Continue once")
+    if len(got["pod"]) == 1 and len(ref["pod"]) > 1 and ref["pod"][0].get("line", "").startswith("GET "):
+        ref["pod"] = ref["pod"][:1]
+        rows.append("a GET is not sent again")
+    if do in ("short", "badchunk") and status(got) == [200]:
+        answer("pod breaks off its answer: what came is passed on")
+    if cid == "pod-s101" and status(got) == [502]:
+        answer("unasked 101: 502")
+    if (case.get("phases_end") == "halfclose" or b"halfclose" in repr(case.get("data")).encode()) and set(status(got)) <= {0} \
+            and status(ref) == [200] and ref["answer"]["responses"][0].get("body", {}).get("len") == 0:
+        answer("closed sending side: no answer")
+    if (b"content-length" in blob or b"transfer-encoding" in blob or case.get("body")) and (do == "refuse" or set(status(got)) - {101, 200}):
+        ours = lambda r: any(h[0].lower() == "connection" and h[1].lower() == "close" for h in r.get("headers", []))
+        for r, g in zip(ref["answer"].get("responses", []), got["answer"].get("responses", [])):
+            if ours(g) and not ours(r):
+                g["headers"] = [h for h in g["headers"] if not (h[0].lower() == "connection" and h[1].lower() == "close")]
+                rows.append("early answer says Connection: close")
+    if status(got) == [503] and body(got) == ["app is stopped\n"] or status(got) == [503] and body(got) == ["app is stopped"]:
+        if status(ref) == [503]:
+            answer("a stopped app says so")
+    if kind == "h2" and set(status(got)) == {0} and set(status(ref)) <= {400, 431, 501} and not got["pod"] \
+            and str(got["answer"]["responses"][0].get("refused", "")).startswith(("RST", "refused")):
+        answer("broken HTTP/2 request: reset without a text")
+    if cid == "t-nothing-sent" and got["answer"].get("closed") and 50 <= got["answer"].get("seconds", 0) <= 75:
+        answer("a silent connection is closed after 60 s")
+    if cid == "h2c-preface" and set(status(got)) <= {0}:
+        answer("HTTP/2 without TLS: other settings")
+    return case, ref, got, sorted(set(rows))
 
 
 def describe(name, a, b):
@@ -395,7 +478,6 @@ def main():
 def verdict(out):
     """Judges the answers in `out`. Also run by itself: check.py --judge OUT."""
     load = lambda name: json.load(gzip.open("%s/answers-%s.json.gz" % (out, name), "rt"))
-    print("NOTE section 7 names of the reviewers' changes: %s" % (NAMED or "none"))
     names = [n for n in ("ref", "product", "control") if os.path.exists("%s/answers-%s.json.gz" % (out, n))]
     cases_by = {("h2/" if "headers" in c else "h1/") + c["id"]: c for c in cases.H1 + cases.H2}
     case_of = lambda key: cases_by.get(("h2/" if key.startswith("h2/") else "h1/") + key.split("/", 1)[1], {"id": key})
@@ -405,19 +487,34 @@ def verdict(out):
     for name in names[1:]:
         mine = load(name)
         diffs, hostile, raw = {1: [], 2: []}, [], []
+        second, nowhere, first = {1: {}, 2: {}}, {1: {}, 2: {}}, {1: [], 2: []}
         for key in sorted(ref):
             case = case_of(key)
             g = mine.get(key, {"answer": {"error": "not run"}, "pod": []})
             a, b = ref[key], g
             if {k: v for k, v in a["answer"].items() if k not in ("closed", "seconds", "settings")} != {k: v for k, v in b["answer"].items() if k not in ("closed", "seconds", "settings")} or a["pod"] != b["pod"]:
                 raw.append(key)
-            for sentence, what in judge(key, case, a, g):
+            found = judge(key, case, a, g)
+            for sentence, what in found:
                 diffs[sentence].append("%s: %s" % (key, what))
+            differs = {1: {k: v for k, v in a["answer"].items() if k not in ("closed", "seconds", "settings")} != {k: v for k, v in b["answer"].items() if k not in ("closed", "seconds", "settings")},
+                       2: a["pod"] != b["pod"]}
+            for sentence in (1, 2):
+                if differs[sentence] and sentence not in [s for s, _ in found]:
+                    first[sentence].append(key)
+            if found:
+                case2, ref2, got2, rows = second_table(key, case, a, g)
+                left = judge(key, case2, ref2, got2)
+                for sentence in {s for s, _ in found}:
+                    if rows and sentence not in [s for s, _ in left]:
+                        second[sentence][key] = rows
+                    else:
+                        nowhere[sentence][key] = [w for s, w in left if s == sentence] or [w for s, w in found if s == sentence]
             if case.get("hostile") and reached(case, g):
                 hostile.append("%s: %s" % (key, short([p.get("line", p) for p in g["pod"]])))
         closed = [k for k in ref if ref[k]["answer"].get("closed") != mine.get(k, ref[k])["answer"].get("closed")]
         read = [k for k in ref if k in mine and refused_though_ref_forwarded(case_of(k), ref[k], mine[k])]
-        print("NOTE %s: %d hostile requests refused that 1.2.5 forwards and section 7 does not name %s" % (name, len(read), read[:12]))
+        print("NOTE %s: %d hostile requests refused that 1.2.5 forwards and section 7 does not name %s" % (name, len(read), read))
         by_ref_hostile = sum(bool(case_of(k).get("hostile") and reached(case_of(k), ref[k])) for k in ref)
         with open("%s/differences-%s.txt" % (out, name), "w") as f:
             f.write("\n".join(["(1) " + d for d in diffs[1]] + ["(2) " + d for d in diffs[2]] + ["(3) " + d for d in hostile] +
@@ -428,8 +525,22 @@ def verdict(out):
         print("%s%s (2) what the pods got: %d differences outside section 7" % (label, word(diffs[2]), len(diffs[2])))
         print("%s%s (3) hostile requests that reached a pod: %d (through the 1.2.5 ingress: %d)" % (label, word(hostile), len(hostile), by_ref_hostile))
         print("NOTE %s: %d requests differ from ref before section 7 is applied; %d differ only in whether the connection was closed" % (name, len(raw), len(closed)))
-        for d in (diffs[1] + diffs[2] + ["(3) " + h for h in hostile])[:60]:
-            print("  ", name, d[:300])
+        for h in hostile:
+            print("  ", name, "(3)", h[:600])
+        if name == "product":
+            for sentence in (1, 2):
+                print("GROUPS (%d): %d requests differ and are allowed (first table or a reading); %d named only in the second table; %d named nowhere"
+                      % (sentence, len(first[sentence]), len(second[sentence]), len(nowhere[sentence])))
+                by_row = {}
+                for k, rows in second[sentence].items():
+                    by_row.setdefault(" + ".join(rows), []).append(k)
+                for row, keys in sorted(by_row.items()):
+                    print("  (%d) second table, %s: %s" % (sentence, row, " ".join(keys)))
+                print("  (%d) named nowhere: %s" % (sentence, " ".join(nowhere[sentence]) or "none"))
+                for k, what in nowhere[sentence].items():
+                    print("     (%d) %s: %s" % (sentence, k, " | ".join(what)[:420]))
+            with open("%s/groups.json" % out, "w") as f:
+                json.dump({"first": first, "second": second, "nowhere": nowhere}, f, indent=0, sort_keys=True)
         if name == "product":
             ok = ok and not (diffs[1] or diffs[2] or hostile)
         else:

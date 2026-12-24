@@ -91,21 +91,24 @@ gains a line, each of these is a FAIL.
 Over HTTP/2, a path with raw spaces is written into the HTTP/1.1 request line a pod gets (22 of 6,840 heads in the
 mutated run), and `CONNECT` reaches a pod with an empty `Host`. Sentence (3) fails on 1.2.5: 44 hostile cases reach a pod.
 
-## What the reviewers of 1.2.6 asked to change
+## Three groups (READINGS.md, VING-001 (1), (2))
 
-Each counts as a difference unless section 7 names it. `check.py` reads section 7 of the plan in the commit under test
-and prints which of these it found named (`NOTE section 7 names ...`).
+The plan got a second table in section 7 after a trial of the finished ingress. It does not count for the verdict: the
+verdict follows the first table as it stood at `39a68764f`. `check.py` sorts the requests into: allowed (first table or
+a reading of this page), named only in the second table, named nowhere. The sorting (`second_table()`) cannot change a
+verdict. Where the second table replaces a line of the first (a long target gets `431`, not `414`), the request is in
+the second group.
 
-| Change | Cases | Allowed when section 7 |
-|---|---|---|
-| A smaller limit for request heads | `head-size-*k` (8 to 512 KiB), `head-lines-*k`, `header-value-100k`, `headers-900k`, H2 `head-size-*k`; for answers `pod-bighdr-*` | has a clause about heads or headers with a size in KiB or MiB. Then a larger request must get `431` and reach no pod. A lower limit for answers is not allowed for |
-| `X_Forwarded_For` and the like dropped | `underscores`, `under-*`, H2 `under-three` | says "underscore" or `X_Forwarded`. Only the three forwarding headers may go; `under-others` shows that the rest stays |
-| Forged trailers dropped | `trailer-forged*`, `trailer-forbidden`, H2 `trailers-forged*` (the ingress passes a trailer only if `Trailer` declares it) | no allowance needed: 1.2.5 drops every trailer of a request |
-| `Upgrade: h2c` not forwarded | `h2c-*` | says "h2c" |
-| A CRLF after a body skipped | `crlf-after-*`, `lf-after-post`, `t-crlf-after-slow-post` | no allowance needed: 1.2.5 skips it |
+## Repaired before the counted run
 
-A line of section 7 that is worded otherwise, or that names another difference, needs its allowance in `judge()` of
-`check.py` before the counted run.
+Both are settled by the first table and were errors of this check.
+
+| Error | Repair |
+|---|---|
+| Caddy writes `Via` with the protocol's version; `1.0 Caddy` was not dropped (HTTP/1.0 requests, a pod's HTTP/1.0 answer) | All three versions are dropped from `ref` |
+| `pod-gzip`: Caddy asked the pod for gzip itself and unpacked the answer, so `ref` has no `Content-Length`. 1.2.6 does not ask, and the pod's plain answer keeps its length | Where `ref`'s pod was asked for gzip that the client never sent, `Content-Length` and `Transfer-Encoding` of that answer are not compared. Status, other headers and body are |
+
+After the smoke run, one allowance was added that the first table names ("bare line feeds"): `lf-after-post`.
 
 ## Smoke run
 
