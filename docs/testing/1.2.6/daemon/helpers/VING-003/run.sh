@@ -118,8 +118,21 @@ wait_cert() { # MACHINE IP SECONDS
 }
 wait_cert m1 "$IP1" 300
 for d in a b; do acme_dns "$d.nca.test" A "$IP2"; done
-mx m2 docker restart -t 5 nca-caddy >/dev/null # tries at once, not after its back-off
-wait_cert m2 "$IP2" 900
+# m2's Caddy failed while the names pointed at m1, and a restart alone made it order nothing for 15 minutes:
+# start it without the locks and the account that try left. Its own internal root stays.
+kick() {
+    mx m2 sh -c 'docker stop -t 5 nca-caddy >/dev/null
+        rm -rf /var/lib/nca/caddy/data/caddy/locks /var/lib/nca/caddy/data/caddy/acme
+        docker start nca-caddy >/dev/null'
+}
+caddy_says() { mx m2 sh -c 'docker logs --since 5m nca-caddy 2>&1 | grep -E "\"level\":\"(warn|error)\"|obtain" | grep -v "PRIVATE" | tail -8' | cut -c1-500 || true; }
+kick
+for try in 1 2 3 4; do
+    wait_cert m2 "$IP2" 120 && break
+    caddy_says
+    [ "$try" -lt 4 ] || { echo "m2 got no certificates"; exit 1; }
+    kick
+done
 for d in a b up in; do acme_dns "$d.nca.test" A "$IP1" "$IP2"; done
 mark "certificates"
 
