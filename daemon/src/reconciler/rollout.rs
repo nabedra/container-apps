@@ -562,6 +562,9 @@ pub struct TrialTask;
 
 /// After the exit of a pod, for what broke with it to be counted.
 const EXIT_COUNTS_MS: Millis = 500;
+/// Allow time for delayed views, inflight requests and a leader change after
+/// the hold. Missing observations can only fail a trial, never promote it.
+const REPORT_GRACE_MS: Millis = 60_000;
 
 #[async_trait]
 impl LeaderTask for TrialTask {
@@ -647,7 +650,6 @@ impl TrialTask {
                     c.broken, c.asked, c.why
                 )),
                 _ => {
-                    let Some(ingress) = &ingress else { continue };
                     let active = || {
                         (0..desired.replicas)
                             .flat_map(|n| model.rows_of(&InstanceId::new(app, pod, n)))
@@ -655,30 +657,37 @@ impl TrialTask {
                             .filter(|a| a.state == AllocationState::Active)
                     };
                     let mut wave = TrialWave::default();
+                    let mut latest = Millis::MIN;
                     let mut ready = BTreeSet::new();
                     for a in active().filter(|a| a.generation == trial.generation) {
-                        if a.status != CommittedStatus::Ready
-                            || !PodDetail::held(inputs.details.get(&detail_key(a)), now)
-                        {
+                        let detail = inputs.details.get(&detail_key(a));
+                        if a.status != CommittedStatus::Ready || !PodDetail::held(detail, now) {
                             ready.clear();
                             break;
                         }
+                        latest = latest.max(detail.and_then(|d| d.ready_since).unwrap_or(now));
                         wave.include(a);
                         ready.insert(a.instance.ordinal);
                     }
                     if !active().any(|a| {
                         a.generation <= trial.reserve && ready.contains(&a.instance.ordinal)
-                    }) || !ctx
+                    }) {
+                        continue;
+                    }
+                    if ctx
                         .metrics
                         .lock()
                         .unwrap_or_else(|e| e.into_inner())
-                        .finished(&id, wave, ingress, now)
+                        .finished(&id, wave, &ingress, now)
                     {
+                        TrialVerdict::Passed {
+                            wave,
+                            ingress: ingress.clone(),
+                        }
+                    } else if now.saturating_sub(latest) >= HEALTHY_HOLD_MS + REPORT_GRACE_MS {
+                        TrialVerdict::Failed("did not get all ingress reports".into())
+                    } else {
                         continue;
-                    }
-                    TrialVerdict::Passed {
-                        wave,
-                        ingress: ingress.clone(),
                     }
                 }
             };

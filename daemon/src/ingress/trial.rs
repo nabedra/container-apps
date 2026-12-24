@@ -14,12 +14,13 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
-use tokio::sync::Notify;
+use tokio::sync::{Notify, OwnedRwLockReadGuard, RwLock};
 
 /// So long the new version gets a tenth (ms).
 const CAREFUL: u64 = 2_000;
 /// No answer for so long is a broken request (ms), where the version before is quick.
 const SILENT: u64 = 3_000;
+const WINDOW: u64 = crate::state::rollout::HEALTHY_HOLD_MS as u64;
 /// Quick is an answer within this time (ms).
 const QUICK: u64 = 1_000;
 /// Fewer broken requests than this say nothing.
@@ -150,6 +151,9 @@ pub struct Trial {
     /// At the version before, in the minute before the trial and since.
     old_asked: AtomicU64,
     old_broken: AtomicU64,
+    /// The process taking over waits for all admitted outcomes before it
+    /// snapshots. A waiting writer diverts fresh requests to the reserve.
+    observations: Arc<Observations>,
     tally: Mutex<Tally>,
     replies: Arc<Past>,
     /// There is something to tell the daemon.
@@ -191,7 +195,7 @@ impl Tally {
 }
 
 impl Trial {
-    fn new(id: &str, began: u64, old: (u64, u64), news: Arc<Notify>) -> Self {
+    fn new(id: &str, began: u64, old: (u64, u64), trials: &Trials) -> Self {
         Trial {
             id: id.into(),
             began,
@@ -202,7 +206,8 @@ impl Trial {
             old_broken: AtomicU64::new(old.1),
             tally: Mutex::default(),
             replies: Arc::default(),
-            news,
+            news: trials.news.clone(),
+            observations: trials.observations.clone(),
         }
     }
 
@@ -226,9 +231,9 @@ impl Trial {
 
     /// The cutoff and admissions use one lock. Everything admitted before
     /// the cutoff must finish before this process can report a pass.
-    fn admit(&self) -> bool {
+    fn admit(&self, now: u64) -> bool {
         let mut tally = lock(&self.tally);
-        if tally.closed {
+        if tally.closed || now.saturating_sub(tally.since) >= WINDOW {
             return false;
         }
         tally.pending += 1;
@@ -288,10 +293,7 @@ impl Trial {
 
     fn count(&self) -> TrialCount {
         let mut tally = lock(&self.tally);
-        if tally.since > 0
-            && clock::now().saturating_sub(tally.since)
-                >= crate::state::rollout::HEALTHY_HOLD_MS as u64
-        {
+        if tally.since > 0 && clock::now().saturating_sub(tally.since) >= WINDOW {
             tally.closed = true;
         }
         TrialCount {
@@ -360,19 +362,35 @@ pub struct Asked {
     new: bool,
     at: u64,
     told: bool,
-    admitted: bool,
+    admission: Option<OwnedRwLockReadGuard<()>>,
 }
 
 impl Asked {
-    pub fn new(past: &Arc<Past>, trial: Option<&Arc<Trial>>, new: bool, now: u64) -> Self {
-        let admitted = new && trial.is_some_and(|t| t.admit());
+    pub fn new(
+        past: &Arc<Past>,
+        trial: Option<&Arc<Trial>>,
+        new: bool,
+        reserve: bool,
+        now: u64,
+    ) -> Self {
+        let mut new = new;
+        let mut admission = None;
+        if new && let Some(t) = trial {
+            match t.observations.lock.clone().try_read_owned() {
+                Ok(_) if reserve && t.observations.retired.load(Relaxed) => new = false,
+                Ok(guard) if t.admit(now) => admission = Some(guard),
+                // Never send a request to an empty reserve.
+                Err(_) if reserve => new = false,
+                _ => {}
+            }
+        }
         Asked {
             past: past.clone(),
             trial: trial.cloned(),
             new,
             at: now,
             told: false,
-            admitted,
+            admission,
         }
     }
 
@@ -390,7 +408,7 @@ impl Asked {
         match &self.trial {
             Some(trial) if self.new => {
                 trial.replies.ended(self.at, broke);
-                if self.admitted {
+                if self.admission.is_some() {
                     trial.counted(broke);
                 }
             }
@@ -415,33 +433,48 @@ impl Asked {
         broke && self.new
     }
 
-    /// Returns when a new version has been silent for too long after it had all of the request,
-    /// which `ended` knows. Never for others, nor where the version before is slow too.
-    pub async fn silence(&self, after_silence: bool, ended: impl Fn() -> Option<u64>) {
-        // The sole fallback after silence must also have a bounded outcome.
-        if after_silence {
-            return tokio::time::sleep(Duration::from_millis(SILENT)).await;
-        }
+    /// Observe through the last possible 3 s silence for a request sent
+    /// in this window. A visitor still uploading or waiting for a normally
+    /// slow app can keep going after observation ends. Only an eligible
+    /// silence ends the request. A reserve retry has no vote of its own.
+    pub async fn silence(&mut self, ended: impl Fn() -> Option<u64>) {
         if !self.new || self.told {
             return std::future::pending().await;
         }
+        let mut slow = false;
         loop {
             let now = clock::now();
-            let left = SILENT.saturating_sub(now.saturating_sub(ended().unwrap_or(now)));
-            if left > 0 {
-                tokio::time::sleep(Duration::from_millis(left)).await;
-            } else if self.past.quick(now) {
-                return;
-            } else {
+            let sent = ended();
+            let left = SILENT.saturating_sub(now.saturating_sub(sent.unwrap_or(now)));
+            if !slow && left == 0 {
+                if self.past.quick(now) {
+                    return;
+                }
+                slow = true;
+            }
+            let mut wait = if slow { u64::MAX } else { left };
+            if self.admission.is_some()
+                && let Some(t) = &self.trial
+            {
+                let since = lock(&t.tally).since;
+                // A send that finishes just before the deadline still gets
+                // its full silence interval. An unfinished one cannot extend it.
+                let end = (since + WINDOW).max(sent.unwrap_or(0)) + SILENT;
+                if now >= end {
+                    self.release();
+                } else {
+                    wait = wait.min(end - now);
+                }
+            }
+            if wait == u64::MAX {
                 return std::future::pending().await;
             }
+            tokio::time::sleep(Duration::from_millis(wait)).await;
         }
     }
-}
 
-impl Drop for Asked {
-    fn drop(&mut self) {
-        if self.admitted
+    fn release(&mut self) {
+        if let Some(_guard) = self.admission.take()
             && let Some(t) = &self.trial
         {
             let mut tally = lock(&t.tally);
@@ -453,6 +486,12 @@ impl Drop for Asked {
     }
 }
 
+impl Drop for Asked {
+    fn drop(&mut self) {
+        self.release();
+    }
+}
+
 // ───────────────────────────── from table to table ─────────────────────────────
 
 /// What has to outlive a table.
@@ -460,6 +499,15 @@ impl Drop for Asked {
 pub struct Trials {
     known: Mutex<Known>,
     pub news: Arc<Notify>,
+    pub observations: Arc<Observations>,
+}
+
+#[derive(Default)]
+pub struct Observations {
+    pub lock: Arc<RwLock<()>>,
+    /// A finishing process can outlive its own successor during a second
+    /// update. Releasing the handover connection must not re-enable it.
+    pub retired: AtomicBool,
 }
 
 #[derive(Default)]
@@ -498,7 +546,7 @@ impl Trials {
         let old = known.past.get(app).map_or((0, 0), |past| past.counts(now));
         let kept = known.trials.entry(id.into()).or_insert_with(|| Kept {
             app: app.into(),
-            trial: Arc::new(Trial::new(id, now, old, self.news.clone())),
+            trial: Arc::new(Trial::new(id, now, old, self)),
             left: None,
         });
         {
@@ -615,7 +663,7 @@ impl Trials {
         for taken in trials {
             let began = now.saturating_sub(taken.began_ms);
             let old = (taken.old_asked, taken.old_broken);
-            let trial = Trial::new(&taken.count.id, began, old, self.news.clone());
+            let trial = Trial::new(&taken.count.id, began, old, self);
             trial.learn(&taken.count);
             trial.replies.restore(now, taken.history);
             {

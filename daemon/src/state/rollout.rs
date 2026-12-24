@@ -45,6 +45,26 @@ pub fn exit_code(message: &str) -> Option<i64> {
     rest.split(' ').next()?.parse().ok()
 }
 
+/// Docker saw the container exit but could not read the code. Match only
+/// messages made by exit_report, including its optional OOM and exit count.
+fn unknown_exit(message: &str) -> bool {
+    let Some(rest) = message.strip_prefix(EXIT_PREFIX) else {
+        return false;
+    };
+    let Some(rest) = rest.strip_prefix("unknown") else {
+        return false;
+    };
+    let rest = rest
+        .strip_prefix(" (OOM-killed: out of memory)")
+        .unwrap_or(rest);
+    rest.is_empty()
+        || rest
+            .strip_prefix(" (")
+            .and_then(|n| n.strip_suffix(" exits)"))
+            .and_then(|n| n.parse::<u32>().ok())
+            .is_some_and(|n| n > 1)
+}
+
 /// A job attempt (`app/<job>.<run>/<attempt>`): a cron or handler run, not an app pod.
 pub fn is_run(instance: &InstanceId) -> bool {
     instance.pod.contains('.')
@@ -486,8 +506,16 @@ pub(crate) fn record_detail(
     }
     // It was ready at some time: since then it has been waiting from another time on.
     let served = old.ready_since.is_some() || old.waiting_since != old.created_at;
-    if next.exits > old.exits && served {
-        super::trial::exited(ctx, &a, next.message.as_deref().unwrap_or_default())?;
+    // Keep crash-loop accounting identical on mixed clusters. A ready
+    // container exiting without a code still vetoes its own active trial.
+    if served
+        && let Some(message) = next.message.as_deref()
+        && (next.exits > old.exits
+            || (status == InstanceStatus::Failed
+                && next.message != old.message
+                && unknown_exit(message)))
+    {
+        super::trial::exited(ctx, &a, message)?;
     }
     ctx.c.execute(
         "INSERT OR REPLACE INTO pod_detail (instance, generation, allocated_at, created_at, status,

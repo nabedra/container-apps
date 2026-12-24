@@ -256,7 +256,7 @@ pub(super) fn judge(
         TrialVerdict::Passed { wave, ingress } => (wave, ingress),
     };
     let machines = db::all_machines(ctx.c)?;
-    if t.exited.is_some() || participants(machines.iter()).as_ref() != Some(ingress) {
+    if t.exited.is_some() || participants(machines.iter()) != *ingress {
         return Ok(Outcome::Ignored);
     }
     for &id in ingress {
@@ -298,21 +298,17 @@ pub(super) fn judge(
     Ok(Outcome::Done)
 }
 
-/// A disconnected ingress cannot hold back the ones still serving. If all have
-/// disappeared, wait for a report or the committed removal of the last one.
+/// A machine out of contact may still be serving and have rejected the trial.
+/// Only a committed change of membership or ingress role releases its vote.
 pub(crate) fn participants<'a>(
     machines: impl Iterator<Item = &'a MachineRecord>,
-) -> Option<Vec<MachineId>> {
-    let mut ingress = Vec::new();
-    let mut any = false;
-    for m in machines.filter(|m| m.joined && crate::proxy::is_ingress(m)) {
-        any = true;
-        if m.reachable {
-            ingress.push(m.id);
-        }
-    }
+) -> Vec<MachineId> {
+    let mut ingress: Vec<_> = machines
+        .filter(|m| m.joined && crate::proxy::is_ingress(m))
+        .map(|m| m.id)
+        .collect();
     ingress.sort_unstable();
-    (!any || !ingress.is_empty()).then_some(ingress)
+    ingress
 }
 
 /// Keep the exclusion of every failed or superseded generation, even for

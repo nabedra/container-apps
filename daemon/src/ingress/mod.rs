@@ -44,9 +44,9 @@ use tokio::sync::{Notify, watch};
 const FINISH: Duration = Duration::from_secs(24 * 3600);
 /// How long requests get when the process has to end now.
 const END: Duration = Duration::from_secs(5);
-/// For what the process before this one knows. Without it a visitor's session isn't resumed and an
-/// idle app counts from now.
-const TAKE_OVER: Duration = Duration::from_secs(1);
+/// Leave room for an entire trial, its last silence timer and the transfer.
+/// The old process continues serving while its observations settle.
+const TAKE_OVER: Duration = Duration::from_secs(17);
 
 const TIDY: Duration = Duration::from_secs(10);
 
@@ -126,6 +126,11 @@ impl Life {
 impl Ingress {
     /// Returns when nothing more is accepted and the next process may write to disk.
     async fn finish(self: &Arc<Self>) {
+        self.tables
+            .trials
+            .observations
+            .retired
+            .store(true, Ordering::Relaxed);
         self.life.go_to(Stage::Finishing);
         let mut accepting = self.life.accepting.subscribe();
         let _ = accepting.wait_for(|loops| *loops == 0).await;
@@ -199,7 +204,8 @@ pub async fn run(number: u64) -> Result<()> {
     });
     let configs = tls::Configs::new(ingress.tickets.clone());
     let configs = Arc::new(configs.map_err(|e| Error::internal(e.to_string()))?);
-    take_over(&ingress).await;
+    // A live control connection keeps the predecessor off new trials.
+    let _predecessor = take_over(&ingress).await?;
     let me = ingress.clone();
     tokio::task::spawn_blocking(move || {
         if let (Some(table), certificates) = disk::read() {
@@ -250,7 +256,7 @@ pub async fn run(number: u64) -> Result<()> {
 
 /// Asks the newest process before this one that answers, and removes the sockets of those that
 /// are gone.
-async fn take_over(ingress: &Ingress) {
+async fn take_over(ingress: &Ingress) -> Result<Option<client::Client>> {
     for number in client::processes().unwrap_or_default().into_iter().rev() {
         if number >= ingress.number {
             continue;
@@ -263,17 +269,17 @@ async fn take_over(ingress: &Ingress) {
             let _ = std::fs::remove_file(protocol::https_socket(number));
             continue;
         }
-        match tokio::time::timeout(TAKE_OVER, client::Client::take_over(number)).await {
-            Ok(Ok(taken)) => {
-                ingress.tickets.take_over(&taken.ticket_keys);
-                ingress.tables.take_over(taken.activity);
-                ingress.tables.trials.take_over(taken.trials, taken.history);
-                return;
-            }
-            Ok(Err(e)) => tracing::info!(number, error = %e, "nothing to take over"),
-            Err(_) => tracing::warn!(number, "the process before this one does not answer"),
-        }
+        // A live predecessor can hold the only copy of a veto. If it
+        // cannot hand off, leave it serving and let the switch retry.
+        let (client, taken) = tokio::time::timeout(TAKE_OVER, client::Client::take_over(number))
+            .await
+            .map_err(|_| Error::unavailable("ingress handover timed out"))??;
+        ingress.tickets.take_over(&taken.ticket_keys);
+        ingress.tables.take_over(taken.activity);
+        ingress.tables.trials.take_over(taken.trials, taken.history);
+        return Ok(Some(client));
     }
+    Ok(None)
 }
 
 fn listen(path: PathBuf) -> Result<UnixListener> {

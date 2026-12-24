@@ -95,10 +95,10 @@ impl Client {
     }
 
     /// The next process asks the one before it. The keys in the answer go to nobody else.
-    pub(super) async fn take_over(number: u64) -> Result<TakenOver> {
+    pub(super) async fn take_over(number: u64) -> Result<(Self, TakenOver)> {
         let client = Self::open(number, None).await?;
         match client.ask(Request::TakeOver).await? {
-            Answer::TakenOver(taken) => Ok(taken),
+            Answer::TakenOver(taken) => Ok((client, taken)),
             other => Err(unexpected("TakeOver", &other)),
         }
     }

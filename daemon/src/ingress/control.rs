@@ -196,7 +196,13 @@ async fn connection(ingress: Arc<Ingress>, stream: UnixStream) -> io::Result<()>
     let worker = tokio::spawn({
         let (ingress, send) = (ingress.clone(), send.clone());
         async move {
+            // The socket lives as long as the successor. A cancelled
+            // startup drops this guard and the old process resumes judging.
+            let mut handover = None;
             while let Some((ask, request)) = requests.recv().await {
+                if matches!(request, Request::TakeOver) && handover.is_none() {
+                    handover = Some(ingress.tables.trials.observations.lock.write().await);
+                }
                 let answer = match request {
                     Request::Attach => {
                         ingress.daemons.attach(id, &send);

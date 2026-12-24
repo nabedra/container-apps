@@ -445,9 +445,9 @@ impl Trip<'_> {
         let mut parts = Some(request.into_parts().0);
         let mut tried = 0;
         // It broke at a new version once: from then on only the version before gets it.
-        // Keep its admission until the fallback has an answer too.
-        let mut fallback = None;
-        let mut after_silence = false;
+        // Its vote is known before that retry. The reserve may itself
+        // take arbitrarily long to reply without extending the trial.
+        let mut fallback = false;
         loop {
             let (pod, tries, mut asked) = match way {
                 Way::Pod { pod, tries, asked } => (pod, tries, asked),
@@ -483,12 +483,11 @@ impl Trip<'_> {
                     let sent = tokio::select! {
                         biased;
                         sent = &mut sent => sent,
-                        () = asked.silence(after_silence, || whole.or_else(|| gate.sent())) => {
+                        () = asked.silence(|| whole.or_else(|| gate.sent())) => {
                             asked.broke(Broke::Silent);
-                            if again && !after_silence && let Some(next) = self.retry(true) {
-                                after_silence = true;
+                            if again && let Some(next) = self.retry(true) {
                                 way = next;
-                                fallback = Some(asked);
+                                fallback = true;
                                 continue;
                             }
                             return status(StatusCode::GATEWAY_TIMEOUT);
@@ -501,7 +500,7 @@ impl Trip<'_> {
                                 && let Some(next) = self.retry(true)
                             {
                                 way = next;
-                                fallback = Some(asked);
+                                fallback = true;
                                 continue;
                             }
                             return self.answered(answer, connection, pod, upgrades, open);
@@ -521,7 +520,7 @@ impl Trip<'_> {
                             }
                             // It had closed this one before the request came. That is no failure.
                             if kept && !seen {
-                                let Some(next) = self.retry(fallback.is_some()) else {
+                                let Some(next) = self.retry(fallback) else {
                                     return status(StatusCode::BAD_GATEWAY);
                                 };
                                 way = next;
@@ -533,14 +532,14 @@ impl Trip<'_> {
                                 && let Some(next) = self.retry(true)
                             {
                                 way = next;
-                                fallback = Some(asked);
+                                fallback = true;
                                 continue;
                             }
                             if connection.gate.heard() {
                                 pod.was_unreadable(&e.to_string());
                                 return status(StatusCode::BAD_GATEWAY);
                             }
-                            if seen && (!again || fallback.is_some()) || asked.is_new() {
+                            if seen && (!again || fallback) || asked.is_new() {
                                 if !kept {
                                     pod.has_failed(&e.to_string());
                                 }
@@ -561,7 +560,7 @@ impl Trip<'_> {
                             return status(StatusCode::BAD_GATEWAY);
                         };
                         way = next;
-                        fallback = Some(asked);
+                        fallback = true;
                         continue;
                     }
                 }
@@ -581,7 +580,7 @@ impl Trip<'_> {
             if tried >= tries {
                 return status(StatusCode::BAD_GATEWAY);
             }
-            let Some(next) = self.retry(fallback.is_some()) else {
+            let Some(next) = self.retry(fallback) else {
                 return status(StatusCode::BAD_GATEWAY);
             };
             way = next;

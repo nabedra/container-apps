@@ -90,7 +90,8 @@ impl Trials {
             counted.verdicts.insert(count.id.clone(), count.clone());
         }
         counted.said.insert(number, trials);
-        // A process takes over the counts of the one before it: those of the newest are the sum.
+        // Takeover drains admitted requests under the writer lock. The old
+        // tally is a prefix of the successor's, even for late replies.
         let mut all: BTreeMap<&str, TrialCount> = BTreeMap::new();
         let said = counted.said.values().flatten();
         for count in said.chain(counted.verdicts.values()) {

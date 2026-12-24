@@ -192,7 +192,11 @@ impl Route {
 
     /// The pod whose turn it is, of the new version if `new`.
     fn pod(&self, new: Option<&OnTrial>, now: u64) -> Way {
-        let pods = new.map_or(&self.pods, |t| &t.pods);
+        let trial = self.trial.as_ref().map(|t| &t.trial);
+        let asked = Asked::new(&self.past, trial, new.is_some(), !self.pods.is_empty(), now);
+        let pods = new
+            .filter(|_| asked.is_new())
+            .map_or(&self.pods, |t| &t.pods);
         let count = pods.len();
         // In turn, past the ones that failed; if all did, in turn among all.
         let turn = self.turn.fetch_add(1, Ordering::Relaxed);
@@ -200,11 +204,10 @@ impl Route {
             .map(|i| &pods[turn.wrapping_add(i) % count])
             .find(|pod| !pod.failed_since(now - PASSED_OVER))
             .unwrap_or(&pods[turn % count]);
-        let trial = self.trial.as_ref().map(|t| &t.trial);
         Way::Pod {
             pod: pod.clone(),
             tries: if count > 1 { 5 } else { 3 },
-            asked: Asked::new(&self.past, trial, new.is_some(), now),
+            asked,
         }
     }
 }
