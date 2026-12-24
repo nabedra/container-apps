@@ -1,0 +1,39 @@
+[
+ {
+  "domain": "t4-1224091309.testing.nabedra.com",
+  "state": "ready",
+  "cause": null,
+  "reason": null,
+  "directory": "https://acme-v02.api.letsencrypt.org/directory",
+  "not_before": 1798100384000,
+  "not_after": 1798676383000,
+  "renew_at": 1798384857045,
+  "window_start": 1798384413000,
+  "window_end": 1798395862000,
+  "next_try": null,
+  "tries": 0,
+  "port": 80,
+  "checks": [],
+  "issued_at": 1798103897276
+ },
+ {
+  "domain": "t4n-1224091309.testing.nabedra.com",
+  "state": "failing",
+  "cause": "points_elsewhere",
+  "reason": "t4n-1224091309.testing.nabedra.com points at [ip], which is not answering as this cluster. If that is your cluster, open ports 80 and 443 in its firewall",
+  "directory": null,
+  "not_before": null,
+  "not_after": null,
+  "renew_at": null,
+  "window_start": null,
+  "window_end": null,
+  "next_try": 1798104211799,
+  "tries": 1,
+  "port": 443,
+  "checks": [
+   1798103891555,
+   1798103905344
+  ],
+  "issued_at": null
+ }
+]
