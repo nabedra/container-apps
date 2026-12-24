@@ -1,0 +1,31 @@
+{"e":"deployed","t":1798116674.45604,"version":"initial","mode":"good"}
+{"e":"reply-window","t":1798116740.0996585,"start":1798116678.0759544,"end":1798116738.0759544,"expected":"initial","rates":{"G":100.0,"P":20.0},"replies":{"initial/200/G":6000,"initial/200/P":1200}}
+{"e":"processes","t":1798116740.3575034,"moment":"before","serving":1,"old":{"pid":637,"state":"active"},"successor":{"pid":0,"state":"inactive"}}
+{"e":"deployed","t":1798116740.6559436,"version":"healthy","mode":"good"}
+{"e":"readiness","t":1798116741.783523,"version":"healthy","ready":[1798116741.7220147,1798116741.7552688,1798116741.7624488]}
+{"e":"upload-client-prefix","t":1798116744.7629275,"version":"healthy","bytes":1024}
+{"e":"switch-requested","t":1798116745.7625692,"version":"healthy"}
+{"e":"processes","t":1798116746.6419725,"moment":"during-upload-before-fault","serving":1,"old":{"pid":637,"state":"active"},"successor":{"pid":966,"state":"activating"}}
+{"e":"processes","t":1798116752.4600224,"moment":"during-upload-after-trial-deadline","serving":1,"old":{"pid":637,"state":"active"},"successor":{"pid":966,"state":"activating"}}
+{"e":"upload-client-suffix","t":1798116755.762584,"version":"healthy","bytes":25600}
+{"e":"upload-client-reply","t":1798116755.7642372,"version":"healthy","sha256":"e6c62f300c10976e1f78a584c5f12eb89317234c0ba6563859d4c8bc763bf52f","status":200}
+{"e":"switch-returned","t":1798116755.7645864,"rc":0}
+{"e":"processes","t":1798116755.9944804,"moment":"after-switch","serving":2,"old":{"pid":0,"state":"inactive"},"successor":{"pid":966,"state":"active"}}
+{"e":"terminal","t":1798116755.9988534,"version":"healthy","state":"ready","message":null}
+{"e":"verdict-inputs","t":1798116763.3157964,"version":"healthy","candidate_failures":0,"held_window_rates":{"G":100.0,"P":20.0},"held_window_replies":{"healthy/200/G":454,"healthy/200/P":90,"initial/200/G":246,"initial/200/P":50},"old_pods_unchanged":false,"starts":[{"e":"upload-start","t":1798116744.7632546,"v":"healthy","m":1}],"prefixes":[{"e":"upload-prefix","t":1798116744.7633328,"v":"healthy","m":1,"bytes":1024}],"commits":[{"e":"upload-commit","t":1798116755.7635381,"v":"healthy","m":1,"bytes":26624,"sha256":"e6c62f300c10976e1f78a584c5f12eb89317234c0ba6563859d4c8bc763bf52f"}],"first_candidate_500":null,"candidate_500_methods":{},"deploy":{"state":"ready","message":null},"status":{"state":"ready","message":null},"degraded":[],"old_events":[{"action":"kill","t":1798116755.4122424,"v":"initial","m":2},{"action":"kill","t":1798116755.4141977,"v":"initial","m":3},{"action":"kill","t":1798116755.4126146,"v":"initial","m":1},{"action":"stop","t":1798116755.8476684,"v":"initial","m":2},{"action":"stop","t":1798116755.847594,"v":"initial","m":3},{"action":"stop","t":1798116755.8476083,"v":"initial","m":1},{"action":"die","t":1798116755.857468,"v":"initial","m":1},{"action":"die","t":1798116755.857458,"v":"initial","m":2},{"action":"die","t":1798116755.8597133,"v":"initial","m":3}]}
+{"e":"reply-window","t":1798116763.3352032,"start":1798116756.9988534,"end":1798116761.9988534,"expected":"healthy","rates":{"G":100.0,"P":20.0},"replies":{"healthy/200/G":500,"healthy/200/P":100}}
+{"e":"reply-window","t":1798116828.374905,"start":1798116766.3357866,"end":1798116826.3357866,"expected":"healthy","rates":{"G":100.0,"P":20.0},"replies":{"healthy/200/G":6000,"healthy/200/P":1200}}
+{"e":"processes","t":1798116828.5878956,"moment":"before","serving":2,"old":{"pid":966,"state":"active"},"successor":{"pid":0,"state":"inactive"}}
+{"e":"deployed","t":1798116828.8359728,"version":"late","mode":"late500"}
+{"e":"readiness","t":1798116829.3807404,"version":"late","ready":[1798116829.3391173,1798116829.3448205,1798116829.3593223]}
+{"e":"upload-client-prefix","t":1798116832.3599539,"version":"late","bytes":1024}
+{"e":"switch-requested","t":1798116833.3594491,"version":"late"}
+{"e":"processes","t":1798116833.99755,"moment":"during-upload-before-fault","serving":2,"old":{"pid":966,"state":"active"},"successor":{"pid":1242,"state":"activating"}}
+{"e":"processes","t":1798116840.0134828,"moment":"during-upload-after-trial-deadline","serving":2,"old":{"pid":966,"state":"active"},"successor":{"pid":1242,"state":"activating"}}
+{"e":"upload-client-suffix","t":1798116843.3594544,"version":"late","bytes":25600}
+{"e":"upload-client-reply","t":1798116843.360881,"version":"late","sha256":"e6c62f300c10976e1f78a584c5f12eb89317234c0ba6563859d4c8bc763bf52f","status":200}
+{"e":"switch-returned","t":1798116843.3612542,"rc":0}
+{"e":"processes","t":1798116843.5164514,"moment":"after-switch","serving":3,"old":{"pid":0,"state":"inactive"},"successor":{"pid":1242,"state":"active"}}
+{"e":"terminal","t":1798116843.5205994,"version":"late","state":"failed","message":"the new version failed 12 of 393 requests (500), the version before keeps serving"}
+{"e":"verdict-inputs","t":1798116898.6577454,"version":"late","candidate_failures":12,"held_window_rates":{"G":100.0,"P":20.0},"held_window_replies":{"healthy/200/G":700,"healthy/200/P":140},"old_pods_unchanged":true,"starts":[{"e":"upload-start","t":1798116832.360442,"v":"late","m":1}],"prefixes":[{"e":"upload-prefix","t":1798116832.3605533,"v":"late","m":1,"bytes":1024}],"commits":[{"e":"upload-commit","t":1798116843.360259,"v":"late","m":1,"bytes":26624,"sha256":"e6c62f300c10976e1f78a584c5f12eb89317234c0ba6563859d4c8bc763bf52f"}],"first_candidate_500":{"e":"request","t":1798116834.3459163,"v":"late","m":2,"method":"GET","status":500},"candidate_500_methods":{"GET":10,"POST":2},"deploy":{"state":"failed","message":"the new version failed 12 of 393 requests (500), the version before keeps serving"},"status":{"state":"failed","message":"the new version failed 12 of 393 requests (500), the version before keeps serving"},"degraded":[{"type":"app.degraded","timestamp":1798116834528,"data":{"message":"the new version failed 12 of 393 requests (500), the version before keeps serving"}}],"old_events":[]}
+{"e":"reply-window","t":1798116898.7061985,"start":1798116837.3459163,"end":1798116897.3459163,"expected":"healthy","rates":{"G":100.0,"P":20.0},"replies":{"healthy/200/P":1200,"healthy/200/G":6000}}
