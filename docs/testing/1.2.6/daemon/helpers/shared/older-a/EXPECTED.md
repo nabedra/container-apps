@@ -38,8 +38,8 @@ Run: `scripts/aws/check run <ID> --ref <branch with the 1.2.6 product>`.
 | `vcert_more.py` | `:2019/config`, `autosave.json`, `certs/<id>/key.pem` | the whole state directory (JSON strings decoded), the units' journal, the control socket; `certificates/<sha256(id)>.json`, 0600 in 0700 |
 | Controls | patches of the Caddy configuration and `machine/mod.rs` | `COR-*/`, `FT-*/` patches here (`ingress/proxy.rs`, `ingress/body.rs`, `ingress/table.rs`, `state/automatic.rs`, `machine/mod.rs`); COR-081 and COR-082 keep the 1.2.2 patches |
 
-The fixtures install `nca` with mode 0755: the ingress of 1.2.6 runs as a user of its own and cannot execute a
-binary that only root may run (the older fixtures used 0700).
+The fixtures install `nca` with mode 0755. Up to `f55a7054b` the ingress, a user of its own, could not execute the
+0700 binary of the older fixtures; since then it runs a copy that every user may read.
 
 ## Not observed or weaker on 1.2.6
 
