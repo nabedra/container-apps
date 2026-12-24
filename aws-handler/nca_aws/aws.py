@@ -51,6 +51,15 @@ class Aws:
         return self.client("ec2")
 
     @property
+    def console(self) -> Any:
+        """A missing diagnostic must not delay the next capacity report."""
+        if "console" not in self._clients:
+            self._clients["console"] = self._session.create_client(
+                "ec2", region_name=self.region,
+                config=Config(connect_timeout=3, read_timeout=8, retries={"total_max_attempts": 1}))
+        return self._clients["console"]
+
+    @property
     def efs(self) -> Any:
         return self.client("efs")
 
