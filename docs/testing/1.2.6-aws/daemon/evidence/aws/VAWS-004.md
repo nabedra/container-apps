@@ -1,4 +1,67 @@
-# VAWS-004 — BLOCKED
+# VAWS-004 — FAIL
+
+## Attempt 2 — FAIL
+
+On 24 December 2026, the final counted run used product and check commit
+`b70b16588657697e4debe73f75fdd6ff4d854b9a` with harness
+`7dd29dcde63b7559a3c5d25233e5c39db934b919`. One spot `m7i.xlarge` host
+(four CPUs, 15 GB RAM) ran the controller containers and fixture registries.
+The check ran 1,690 s and exited 1. The host reported after 1,761 s, within
+the 90-minute limit. The harness completed its termination and worker cleanup
+path without a cleanup warning. No EC2 workers were required.
+
+All five builds were available and the fixture passed its image verification.
+These are the binary SHA-256 values recorded at release preparation.
+
+| Build | SHA-256 |
+| --- | --- |
+| Old, 1.2.5 at `5deee38c` | `b6330560fd453bddd2d8130b3f2373f63a5ce900d969b34e29fc63354f2155b7` |
+| r1, 1.2.6 | `5e5d006490f8f943668aafa0bb1ba049fc70b4416d42d5b4ae19fde71c0c8bfa` |
+| r2, 1.2.7 | `1f215c0f43b608df60f10b3fe59d964dd630d8e5af8ca4be83ad6ae14b8fd7c1` |
+| Control, 1.2.7 | `5744691f12528976bb3a066d05527d1a6011af741527ab8c460e02b90d072fca` |
+
+The runner did not record a SHA-256 for the plain product binary in this run.
+
+| Criterion | Observation |
+| --- | --- |
+| 1 | On r1, the deployed job resolved to A. A alone answered the first capacity request in 33 s. |
+| 2 | After all three controllers reached r2 and the update was idle, the job moved to B in 3 s against a 300 s bound. The job version stayed 3 and B answered the next request. |
+| 3 | All 12 shortages, opened every 20 s across the update, received exactly one qualifying answer each, six by A and six by B. The helper markers and recorded run digests agreed. |
+| 4 | During the registry outage, A answered all 10 shortages once each. The job stayed on A and no controller had B. The job moved to B 26 s after the registry returned against a 300 s bound, and B answered the next request. |
+| 5 | The leader was killed 0.13 s after the third controller pulled B. Its journal had no prior change. The job moved from A to B in 99 s after registry return, the journals contained one change, the old leader rejoined, and B answered the next request. |
+| 6 | The explicit image and job version stayed the same across the update, and the next volume run recorded the explicit image digest and the `own` marker. |
+| 7 | The routed app answered all 2,480 requests at 20/s, with a 24.9 ms maximum. The captured old-controller excerpt lists zero unreadable and zero ERROR lines per controller. The frozen check failed its deployment and restart predicates. Details follow. |
+| 8 | The build with no embedded AWS image refused the default helper with `this build of nca has no AWS image; pass image=`. The explicit image deploy succeeded. |
+| Negative control | All controllers pulled B, but the job stayed on A at 300 s and A answered the next request. Criterion 2 failed as intended. |
+
+For (7), the single accepted SDK deployment was bracketed by a mixed
+1.2.5/1.2.6 machine-list response before the call and a 1.2.6-only response
+after it. The check counts an accepted call as a failure if either response
+includes 1.2.5. The last controller's successor started at 10:48:25 UTC and
+the check observed the update idle at 10:48:28 UTC. The deployment evidence
+has no server decision time or committed entry tied to those observations.
+The deployment could have succeeded after the last 1.2.5 process exited.
+There were zero qualifying mixed-version refusals.
+
+The detector counted three startup messages per machine where it expected two.
+The first two messages on each machine share a process ID, and the journal
+shows one successor per machine during this upgrade. Systemd reported zero
+restarts on every controller. The check cuts its old-controller journal excerpt
+at the second startup message, so its zero unreadable and ERROR counts cover
+that excerpt. The result remains FAIL under the frozen check, with neither
+acceptance nor unsafe replication during the mixed-version interval established.
+
+Both attempts are now used. Any later authorized check would need to capture
+the deployment decision while an old controller is demonstrably still running
+and group startup messages by process when measuring restarts.
+
+Reproduction command for attempt 2, from the harness commit above.
+
+```bash
+AWS_PROFILE=nca-test scripts/aws/check run VAWS-004 --ref b70b16588657697e4debe73f75fdd6ff4d854b9a
+```
+
+## Attempt 1 — BLOCKED
 
 First counted attempt on 24 December 2026. Product and check commit
 `08020760125db7b76626bce822d9e1593b94384d`. The AWS harness at `7dd29dcde`
@@ -23,9 +86,9 @@ HTTP 400. With no computed digest to compare, `holds` reported a stale patch.
 The failure occurred before the cluster started. Sentences 1–8 and the negative
 control remain unobserved, including signature verification by the controllers.
 
-One attempt remains. Before running it, verify that the fixture can read the
-pinned base image configuration and layer from a cold cache on the test host,
-and let the digest check report download failures directly.
+After this attempt, one attempt remained. The required fixture follow-up was
+to verify cold-cache downloads of the pinned image and surface download errors
+directly. The fixture change landed in #814 before attempt 2.
 
 ```bash
 AWS_PROFILE=nca-test scripts/aws/check run VAWS-004 --ref 08020760125db7b76626bce822d9e1593b94384d
