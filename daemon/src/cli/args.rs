@@ -151,8 +151,11 @@ pub enum Command {
     /// writes.
     #[command(hide = true)]
     Ingress {
-        #[arg(long)]
-        number: u64,
+        #[arg(long, required_unless_present = "switch")]
+        number: Option<u64>,
+        /// Starts the next process and tells the running one to finish (nca-ingress.service).
+        #[arg(long, conflicts_with = "number")]
+        switch: bool,
     },
 }
 

@@ -123,6 +123,7 @@ const CLUSTER_LOCAL_TABLES: &[&str] = &[
     "view_endpoint",
     "worker_secret_cache",
     "ingress_certificate_key",
+    "ingress_certificate",
     "pending_report",
     "pending_pod_start",
     "armed_pod_restart",
@@ -562,6 +563,8 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
         Arc::new(c)
     };
     std::fs::create_dir_all(&cfg.data_dir)?;
+    // A daemon before 1.2.6 left it there when the machine left its cluster.
+    crate::proxy::forget_caddy(&cfg)?;
     let (keys, cluster_id, settings, predicted, staged_restore) = match (&opts.restore, authority) {
         (None, _) => {
             let keys = ClusterKeys {
@@ -803,6 +806,7 @@ fn reset_local_restore_trust(local: &crate::local::LocalHandle, data_dir: &Path)
          DELETE FROM view_endpoint;
          DELETE FROM worker_secret_cache;
          DELETE FROM ingress_certificate_key;
+         DELETE FROM ingress_certificate;
          DELETE FROM identity WHERE key IN ('worker_authorization_lease', 'worker_authorization_roster',
              'worker_secret_cache_key', 'last_leader', 'gossip_key');",
     )?;
@@ -945,6 +949,8 @@ pub async fn join(node: &crate::Node, opts: JoinOptions) -> Result<MachineId> {
     if let Some(id) = get_str(local, keys::MACHINE_ID)? {
         return id.parse();
     }
+    // A daemon before 1.2.6 left it there when the machine left its cluster.
+    crate::proxy::forget_caddy(&node.cfg)?;
     let own_admin_sans = auth::admin_cert::normalize_sans(&opts.admin_sans)?;
     let install = install_id(local)?;
     let private_key = match get_str(local, keys::KEY)? {
@@ -1543,6 +1549,9 @@ pub async fn backup(cluster: &crate::NodeCluster, path: &std::path::Path) -> Res
 /// data key the backup carries, so whoever holds the file could speak to the website as this
 /// cluster. A restored cluster has no links.
 ///
+/// (1.2.6) And so does the secret behind the keys between the machines: with it and recorded
+/// traffic a future quantum computer could read what went between them.
+///
 /// No rollback journal is written (it would hold the pages being cleared; a failed backup
 /// discards the stage anyway), `secure_delete` overwrites the cleared cells where they were,
 /// and the final `VACUUM` of [`backup`] leaves no free page or unused space behind.
@@ -1559,6 +1568,7 @@ fn strip_credentials(b: &rusqlite::Connection) -> Result<()> {
          DELETE FROM token WHERE id IN (SELECT id FROM link);
          DELETE FROM link;",
     )?;
+    b.execute_batch(crate::state::pairs::FORGET)?;
     Ok(())
 }
 
@@ -1874,6 +1884,8 @@ fn reset_machine_bound_state(tx: &rusqlite::Transaction<'_>, now: Millis) -> Res
     crate::state::update::reset_for_restore(tx)?;
     // (1.2.6) The old machines' move from Caddy.
     crate::state::ingress::reset_for_restore(tx)?;
+    // (1.2.6) The secret behind their keys, from a file that isn't one of our backups.
+    tx.execute_batch(crate::state::pairs::FORGET)?;
     Ok(())
 }
 

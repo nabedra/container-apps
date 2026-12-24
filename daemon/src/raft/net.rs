@@ -152,6 +152,8 @@ pub struct Network {
     /// Persistent connections to the other group members (and to the leader for forwards
     /// and read indexes). Shared by every client OpenRaft creates.
     pub(crate) pool: Arc<Pool>,
+    /// The same to any machine of the cluster: `pool` trusts controllers alone.
+    pub(crate) members: Arc<Pool>,
     /// Lower bound of one RPC's own timeout (OpenRaft hands append RPCs a TTL equal to the
     /// heartbeat interval). Heartbeats stay bounded by OpenRaft's own timer.
     pub(crate) rpc_floor: Duration,
@@ -371,6 +373,7 @@ impl Pool {
             .connect(name, tcp)
             .await
             .map_err(|e| crate::Error::unavailable(format!("connecting to {addr}: {e}")))?;
+        crate::auth::check_exchange(tls.get_ref().1)?;
         let (sender, conn) =
             hyper::client::conn::http1::handshake(hyper_util::rt::TokioIo::new(tls))
                 .await

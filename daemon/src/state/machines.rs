@@ -206,6 +206,7 @@ pub(crate) fn register(
             ctx.event(event_type::MACHINE_READY, data)?;
         }
     }
+    super::pairs::registered(ctx, id)?;
     wake_authorization(ctx)?;
     Ok(Outcome::Machine { id, block })
 }

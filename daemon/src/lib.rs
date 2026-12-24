@@ -14,6 +14,7 @@
 //!   [`Proxy`].
 //! - [`api`] serves the admin and peer APIs; [`cli`] is its client.
 
+pub mod acme;
 pub mod api;
 pub mod auth;
 pub mod certificates;
@@ -309,7 +310,7 @@ pub async fn check_host(
     Ok(missing)
 }
 
-/// Caddy in the product (`proxy/`). Loads the full route set each time, with the stored
+/// The ingress of this machine (`proxy/`). Loads the full route set each time, with the stored
 /// certificates its routes select (1.2.1).
 #[async_trait]
 pub trait Proxy: Send + Sync + 'static {
@@ -323,10 +324,35 @@ pub trait Proxy: Send + Sync + 'static {
     fn settled_at(&self) -> tokio::time::Instant {
         tokio::time::Instant::now()
     }
+    /// (1.2.6) Which of the ports 80 and 443 another program has.
+    async fn taken_ports(&self) -> Vec<u16> {
+        Vec::new()
+    }
     /// (1.2.2) From now on gives each loaded route only its pods outside `unreachable` (the
     /// blocks of machines this machine cannot reach), or all of them when none would be left.
     /// Changes neither the routes `load` was given nor the proxy's config.
     async fn leave_out(&self, _unreachable: &std::collections::BTreeSet<Ipv4Net>) -> Result<()> {
+        Ok(())
+    }
+    /// (1.2.6) Called before each `load` with the view its routes come from.
+    fn see(&self, _view: &View) {}
+    /// (1.2.6) Whether Caddy serves here: its wake calls are answered then and its metrics read.
+    fn caddy(&self) -> bool {
+        true
+    }
+    /// (1.2.6) The requests of each domain that something else than Caddy counted.
+    async fn activity(
+        &self,
+    ) -> Result<std::collections::BTreeMap<String, ingress::protocol::Activity>> {
+        Ok(Default::default())
+    }
+    /// (1.2.6) Looks after the ingress, and moves it from Caddy to ours, for as long as this
+    /// machine's part of the daemon runs.
+    async fn run(&self, _ctx: &machine::MachineContext) {
+        std::future::pending().await
+    }
+    /// (1.2.6) Makes the ingress run this daemon's version. An error leaves the one that served.
+    async fn become_current(&self) -> Result<()> {
         Ok(())
     }
 }
@@ -463,6 +489,13 @@ pub struct NodeConfig {
     // extend here: P5 (webhooks)
     /// PEM files with extra trust roots for webhook delivery, on top of the system roots.
     pub extra_webhook_roots: Vec<PathBuf>,
+    // 1.2.6 automatic certificates (`acme`). Every controller needs the same values.
+    /// The directory address of the certificate authority.
+    pub acme_directory: String,
+    /// The certificate profile that orders ask the authority for. Empty: its default.
+    pub acme_profile: String,
+    /// PEM files with extra trust roots for the connection to the certificate authority.
+    pub extra_acme_roots: Vec<PathBuf>,
     /// Lets cluster webhooks target loopback addresses (`127.0.0.0/8`, `::1`, `localhost`) on
     /// ports other than the daemon's own. Off by default: a webhook never targets the machine
     /// that delivers it (v2.md §7.4, SEC-040). In-process test clusters, whose receivers listen
@@ -482,6 +515,9 @@ pub struct NodeConfig {
     /// for this long is removed (1 hour; `machine::images`). Zero turns the removal off: pulls
     /// are still recorded, and no image is removed. Absent: 1 hour.
     pub image_retention: Duration,
+    /// (1.2.6) After the move to the ingress of nca: how long Caddy may keep the connections it
+    /// has, and how long it stays to go back to (24 hours). Then it is removed.
+    pub ingress_caddy_stay: Duration,
     /// A stored job run log older than this is deleted, whether or not another log is
     /// stored (`machine::joblogs`; tests shorten it). Absent: 7 days.
     pub job_log_retention: Duration,
@@ -556,12 +592,16 @@ impl Default for NodeConfig {
             usage_failing_after: Duration::from_secs(5 * 60),
             usage_parallel: 16,
             extra_webhook_roots: Vec::new(),
+            acme_directory: "https://acme-v02.api.letsencrypt.org/directory".into(),
+            acme_profile: String::new(),
+            extra_acme_roots: Vec::new(),
             allow_loopback_webhooks: false,
             admin_sans: Vec::new(),
             volume_repeat: Duration::from_secs(10 * 60),
             volume_idle_detach: Duration::from_secs(5 * 60),
             volume_force_detach: Duration::from_secs(5 * 60),
             image_retention: Duration::from_secs(60 * 60),
+            ingress_caddy_stay: Duration::from_secs(24 * 3600),
             job_log_retention: Duration::from_secs(7 * 24 * 3600),
             #[cfg(feature = "integration-faults")]
             fake_block_devices: None,
@@ -969,6 +1009,7 @@ impl Node {
             view,
             status,
             wake: machine::wake::Wake::default(),
+            automatic: machine::certificates::Answering::default(),
             secret_cache_key: machine::secrets::local_key(&local)?,
             authorization,
             dns,

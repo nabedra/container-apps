@@ -2,7 +2,7 @@
 
 use super::wireguard::{self, Change, Device, Key, Peer, Secret, Settings};
 use super::{netlink, valid_ifname};
-use crate::types::{Ipv4Net, MachineId, OverlayIdentity, PeerRoute};
+use crate::types::{Ipv4Net, MachineId, OverlayIdentity, PairKey, PeerRoute};
 use crate::{Error, NodeConfig, Result};
 use pkcs8::der::zeroize::Zeroizing;
 use std::collections::{BTreeMap, BTreeSet};
@@ -189,12 +189,42 @@ struct PeerMemory {
     unchanged_since: Instant,
     /// Reported stale and not seen with a new handshake since.
     stale: bool,
+    /// Since when (monotonic) this run has seen the peer with its preshared key.
+    keyed_since: Option<Instant>,
 }
 
-/// One desired peer: its pod block, the endpoint the view gives, and its machine.
-type Desired = BTreeMap<Key, (Ipv4Net, SocketAddr, MachineId)>;
+struct Wanted<'a> {
+    block: Ipv4Net,
+    /// The one the view gives.
+    endpoint: SocketAddr,
+    machine: MachineId,
+    pair: Option<&'a PairKey>,
+}
 
-fn desired_peers(own: Ipv4Net, identity: &OverlayIdentity, peers: &[PeerRoute]) -> Result<Desired> {
+impl Wanted<'_> {
+    /// Everything a peer needs.
+    fn settings(&self, preshared: Option<Secret>) -> Settings {
+        Settings {
+            endpoint: Some(self.endpoint),
+            allowed: Some(self.block.into()),
+            keepalive: Some(KEEPALIVE),
+            preshared: preshared.map(Some),
+        }
+    }
+
+    /// The preshared key, once both machines are known to hold it.
+    fn agreed(&self) -> Option<&Secret> {
+        self.pair.filter(|pair| pair.both).map(|pair| &pair.key)
+    }
+}
+
+type Desired<'a> = BTreeMap<Key, Wanted<'a>>;
+
+fn desired_peers<'a>(
+    own: Ipv4Net,
+    identity: &OverlayIdentity,
+    peers: &'a [PeerRoute],
+) -> Result<Desired<'a>> {
     let mut desired = BTreeMap::new();
     for peer in peers {
         let Some(remote) = &peer.overlay else {
@@ -212,11 +242,12 @@ fn desired_peers(own: Ipv4Net, identity: &OverlayIdentity, peers: &[PeerRoute]) 
             || desired
                 .insert(
                     crate::auth::key32_from_b64(&remote.public_key)?,
-                    (
+                    Wanted {
                         block,
-                        SocketAddr::new(peer.underlay, remote.port),
-                        peer.machine,
-                    ),
+                        endpoint: SocketAddr::new(peer.underlay, remote.port),
+                        machine: peer.machine,
+                        pair: peer.pair.as_ref(),
+                    },
                 )
                 .is_some()
         {
@@ -272,14 +303,32 @@ fn write_endpoint(
     }
 }
 
-/// Everything a peer needs.
-fn settings(endpoint: SocketAddr, block: Ipv4Net) -> Settings {
-    Settings {
-        endpoint: Some(endpoint),
-        allowed: Some(block.into()),
-        keepalive: Some(KEEPALIVE),
-        ..Settings::default()
-    }
+/// WireGuard renews a session with traffic within 145 s: the machine that began it does so with
+/// the first packet it sends after 120 s. One older than this can't be renewed as things are, or
+/// it is idle. An idle one may last until it expires: each keepalive puts off that of the other
+/// machine too, so the one that has to renew the session may never send any.
+const RENEWED_BY: u64 = 150;
+/// How often [`check_sessions`] runs.
+const PASS: u64 = 15;
+
+/// Whether to use a preshared key of which this machine doesn't know that the other one holds it
+/// too; `None` leaves it as it is. A handshake needs the same at both ends, and the other machine
+/// may have been told while this one reaches no controller. So a session `age` seconds old that
+/// isn't renewed is tried with the key and without it in turn, one pass each, the first in time
+/// for the last packets of the old session. The machine with the higher public key takes two
+/// passes each: when both try, they soon do the same, however their passes fall.
+///
+/// A session that came with the key (`proven`) shows that the other machine has it. It is only
+/// tried when it is well past its end: an idle one is renewed by the first keepalive after that,
+/// which must not fall into a pass without the key.
+fn try_key(age: u64, proven: bool, lower: bool) -> Option<bool> {
+    let from = if proven {
+        REJECT_AFTER.as_secs() + 2 * PASS
+    } else {
+        RENEWED_BY
+    };
+    let turn = age.checked_sub(from)? / if lower { PASS } else { 2 * PASS };
+    Some(turn.is_multiple_of(2))
 }
 
 /// Makes the device's peers those of `desired`, by difference: a peer is removed, added or
@@ -288,7 +337,7 @@ fn settings(endpoint: SocketAddr, block: Ipv4Net) -> Settings {
 /// daemon restart leaves every session as it is (DECISIONS 50).
 async fn reconcile_peers(
     dev: &str,
-    desired: &Desired,
+    desired: &Desired<'_>,
     memory: &std::sync::Mutex<Memory>,
 ) -> Result<()> {
     let device = device_peers(dev).await?;
@@ -303,38 +352,45 @@ async fn reconcile_peers(
             changes.push(Change::Remove(*key));
         }
         memory.peers.retain(|key, _| desired.contains_key(key));
-        for (key, (block, endpoint, _)) in desired {
+        for (key, wanted) in desired {
             let Some(held) = device.get(key) else {
-                changes.push(Change::Add(*key, settings(*endpoint, *block)));
+                let preshared = wanted.agreed().cloned();
+                changes.push(Change::Add(*key, wanted.settings(preshared)));
                 memory.peers.insert(
                     *key,
                     PeerMemory {
-                        view_endpoint: *endpoint,
+                        view_endpoint: wanted.endpoint,
                         handshake: 0,
                         unchanged_since: now,
                         stale: false,
+                        keyed_since: None,
                     },
                 );
                 continue;
             };
             let remembered = memory.peers.get(key).map(|p| p.view_endpoint);
-            let write = write_endpoint(held.endpoint, *endpoint, remembered, held.handshake);
+            let write = write_endpoint(held.endpoint, wanted.endpoint, remembered, held.handshake);
             let wrong = Settings {
-                endpoint: write.then_some(*endpoint),
-                allowed: (held.allowed != [(*block).into()]).then_some((*block).into()),
+                endpoint: write.then_some(wanted.endpoint),
+                allowed: (held.allowed != [wanted.block.into()]).then_some(wanted.block.into()),
                 keepalive: (held.keepalive != KEEPALIVE).then_some(KEEPALIVE),
-                ..Settings::default()
+                // Without an agreed key it stays as it is: see `try_key`.
+                preshared: wanted
+                    .agreed()
+                    .filter(|key| held.preshared.as_ref() != Some(*key))
+                    .map(|key| Some(key.clone())),
             };
             if !wrong.is_empty() {
                 changes.push(Change::Update(*key, wrong));
             }
             let entry = memory.peers.entry(*key).or_insert(PeerMemory {
-                view_endpoint: *endpoint,
+                view_endpoint: wanted.endpoint,
                 handshake: held.handshake,
                 unchanged_since: now,
                 stale: false,
+                keyed_since: None,
             });
-            entry.view_endpoint = *endpoint;
+            entry.view_endpoint = wanted.endpoint;
         }
     }
     change_peers(dev, changes).await
@@ -346,7 +402,7 @@ async fn reconcile_peers(
 /// expired, so nothing passes on it: it is logged (a warning when the machine is reachable)
 /// and repaired, by pointing the peer at the view's endpoint when the kernel holds another,
 /// else by removing and adding the peer again, which clears its handshake state and starts a
-/// new handshake at once (its keepalive).
+/// new handshake at once (its keepalive). (1.2.6) It also tries the preshared key ([`try_key`]).
 pub(super) async fn check_sessions(
     cfg: &NodeConfig,
     own: Ipv4Net,
@@ -361,27 +417,60 @@ pub(super) async fn check_sessions(
     let device = device_peers(dev).await?;
     let now = Instant::now();
     let wall = unix_now();
+    let own_key = crate::auth::key32_from_b64(&identity.public_key)?;
     let mut repairs = Vec::new();
     {
         let mut memory = memory
             .lock()
             .map_err(|_| Error::internal("overlay memory lock poisoned"))?;
-        for (key, (block, endpoint, machine)) in &desired {
+        for (key, wanted) in &desired {
+            let (endpoint, machine) = (wanted.endpoint, wanted.machine);
             let Some(held) = device.get(key) else {
                 continue; // not installed yet: the next reconciliation adds it
             };
             let handshake = held.handshake;
             let peer = memory.peers.entry(*key).or_insert(PeerMemory {
-                view_endpoint: *endpoint,
+                view_endpoint: endpoint,
                 handshake,
                 unchanged_since: now,
                 stale: false,
+                keyed_since: None,
             });
             if peer.handshake != handshake {
                 peer.handshake = handshake;
                 peer.unchanged_since = now;
             }
             let age = (handshake != 0).then(|| wall.saturating_sub(handshake));
+            // One that never was, as if it had come one pass before it was due to be tried.
+            let unrenewed = age.unwrap_or_else(|| {
+                RENEWED_BY - PASS + now.duration_since(peer.unchanged_since).as_secs()
+            });
+            let preshared = match wanted.pair {
+                Some(pair) if pair.both => Some(pair.key.clone()),
+                Some(pair) => {
+                    let keyed = held.preshared.as_ref() == Some(&pair.key);
+                    let since = keyed.then(|| peer.keyed_since.unwrap_or(now));
+                    peer.keyed_since = since;
+                    // The device tells whole seconds, and a session was old when it got the key.
+                    let proven = since
+                        .zip(age)
+                        .is_some_and(|(since, age)| age <= now.duration_since(since).as_secs() + 1);
+                    try_key(unrenewed, proven, own_key < *key)
+                        .map(|with| with.then(|| pair.key.clone()))
+                        .unwrap_or_else(|| held.preshared.clone())
+                }
+                None => held.preshared.clone(),
+            };
+            if preshared != held.preshared {
+                peer.keyed_since = preshared.is_some().then_some(now);
+                repairs.push(Change::Update(
+                    *key,
+                    Settings {
+                        preshared: Some(preshared.clone()),
+                        ..Settings::default()
+                    },
+                ));
+            }
             let usable = age.is_some_and(|age| age < REJECT_AFTER.as_secs())
                 || now.duration_since(peer.unchanged_since) < REJECT_AFTER;
             if usable {
@@ -392,29 +481,29 @@ pub(super) async fn check_sessions(
                 continue;
             }
             let kernel = held.endpoint;
-            let action = if kernel != Some(*endpoint) {
+            let action = if kernel != Some(endpoint) {
                 repairs.push(Change::Update(
                     *key,
                     Settings {
-                        endpoint: Some(*endpoint),
+                        endpoint: Some(endpoint),
                         ..Settings::default()
                     },
                 ));
                 "pointing it at the view's endpoint"
             } else {
                 repairs.push(Change::Remove(*key));
-                repairs.push(Change::Add(*key, settings(*endpoint, *block)));
+                repairs.push(Change::Add(*key, wanted.settings(preshared)));
                 "adding the peer again"
             };
             let age_text = age.map_or_else(|| "never".to_string(), |a| format!("{a}s ago"));
-            if unreachable.contains(machine) {
+            if unreachable.contains(&machine) {
                 tracing::debug!(machine = %machine, endpoint = ?kernel, latest_handshake = %age_text, "no usable WireGuard session with an unreachable machine; {action}");
             } else {
                 tracing::warn!(machine = %machine, endpoint = ?kernel, view_endpoint = %endpoint, latest_handshake = %age_text, "no usable WireGuard session with a reachable machine of the view; {action}");
             }
             peer.stale = true;
             peer.unchanged_since = now;
-            peer.view_endpoint = *endpoint;
+            peer.view_endpoint = endpoint;
         }
     }
     change_peers(dev, repairs).await
@@ -455,7 +544,7 @@ pub(super) async fn reconcile(
     let dev = cfg.wireguard_device.as_str();
     let desired = desired_peers(own, identity, peers)?;
     reconcile_peers(dev, &desired, memory).await?;
-    let blocks = desired.values().map(|(block, _, _)| *block).collect();
+    let blocks = desired.values().map(|wanted| wanted.block).collect();
     let dev = dev.to_string();
     netlink::blocking(move || reconcile_routes(&dev, super::gateway(own), &blocks)).await
 }

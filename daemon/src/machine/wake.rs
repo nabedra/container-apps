@@ -102,6 +102,22 @@ impl Wake {
         self.0.loaded.borrow().clone()
     }
 
+    /// (1.2.6) What a controller decides for `app`; `None` when none answered.
+    pub(crate) async fn ask(&self, ctx: &MachineContext, app: &str) -> Option<WakeResult> {
+        let answer = tokio::time::timeout(WAKE_WAIT, self.call(ctx, app)).await;
+        match answer {
+            Ok(Ok(result)) => {
+                tracing::info!(app, ?result, "wake call");
+                Some(result)
+            }
+            Ok(Err(e)) => {
+                tracing::warn!(app, error = %e, "wake call: no voter started the app");
+                None
+            }
+            Err(_) => None,
+        }
+    }
+
     /// The answer of a voter to `WakeApp` for `app`: joins the call in flight for the app, or
     /// makes one.
     async fn call(
@@ -263,11 +279,14 @@ pub(super) async fn serve(ctx: MachineContext, mut shutdown: watch::Receiver<boo
             .view
             .current()
             .is_some_and(|v| crate::proxy::is_ingress(&v.record))
+            && ctx.proxy.caddy()
         {
             break;
         }
         tokio::select! {
             changed = views.changed() => if changed.is_err() { return },
+            // Which ingress the machine has is known a moment after its view.
+            _ = tokio::time::sleep(BIND_RETRY) => {}
             _ = shutdown.changed() => return,
         }
         if *shutdown.borrow() {

@@ -793,14 +793,48 @@ pub enum Command {
         /// Whether Caddy serves its ports. Without it the machine has nothing left to move.
         caddy: bool,
     },
-    /// The leader lets an ingress machine switch, or records how that went; proposed by the
-    /// leader only. Answers [`Outcome::Applied`]: `false` when the machine moved on meanwhile.
+    /// The leader lets an ingress machine switch (only the leader proposes that), or the machine
+    /// says how it went. Answers [`Outcome::Applied`]: `false` when the machine moved on meanwhile.
     IngressMove {
         machine: MachineId,
         state: IngressState,
         attempt: u64,
-        /// Why it stays with Caddy.
+        /// Why it stays with Caddy, or what is wrong with ours.
         reason: Option<String>,
+    },
+    // 1.2.6 automatic certificates (`state/automatic.rs`), gated like the link commands. Every key
+    // is sealed with the cluster data key.
+    /// The key of the cluster's account at the authority `directory`, and its address once the
+    /// authority told it. Answers [`Outcome::Applied`]: `false` when another key was first.
+    PutAcmeAccount {
+        directory: String,
+        key: crate::state::automatic::Sealed,
+        fingerprint: String,
+        url: Option<String>,
+    },
+    /// Answers [`Outcome::Applied`]: `false` when the change no longer fits the domain's row.
+    AutomaticCertificate {
+        domain: String,
+        change: crate::state::automatic::CertificateChange,
+    },
+    /// What the Caddy of an ingress machine had. Without a machine: the root the leader made.
+    AdoptCertificates {
+        machine: Option<MachineId>,
+        certificates: Vec<crate::state::automatic::Adopted>,
+        root: Option<crate::state::automatic::NewRoot>,
+    },
+    /// 1.2.6: the secret behind the keys between the machines (`state/pairs.rs`), sealed with the
+    /// data key; proposed by the leader only. Answers [`Outcome::Applied`]: `false` when there is
+    /// one.
+    CreatePairSecret {
+        id: String,
+        sealed: Vec<u8>,
+    },
+    /// 1.2.6: these machines hold their keys of the secret `id`. Answers [`Outcome::Applied`]:
+    /// whether that was new.
+    HoldPairSecret {
+        id: String,
+        machines: std::collections::BTreeSet<MachineId>,
     },
     /// Several independent commands in one log entry (a scheduler pass's placements, one
     /// status report): `apply` runs and checks each exactly as if it were its own entry, in
@@ -2593,6 +2627,7 @@ pub mod event_type {
             WEBHOOK_TEST = "webhook.test",
             CERTIFICATE_ADDED = "certificate.added", CERTIFICATE_REMOVED = "certificate.removed",
             CERTIFICATE_EXPIRING = "certificate.expiring", CERTIFICATE_EXPIRED = "certificate.expired",
+            CERTIFICATE_ISSUED = "certificate.issued", CERTIFICATE_FAILED = "certificate.failed",
             USAGE_DELIVERY_FAILING = "usage.delivery_failing",
             USAGE_DELIVERY_RECOVERED = "usage.delivery_recovered",
             UPDATE_AVAILABLE = "update.available", UPDATE_STARTED = "update.started",
@@ -2853,6 +2888,18 @@ pub struct PeerRoute {
     pub underlay: IpAddr,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub overlay: Option<OverlayIdentity>,
+    /// (1.2.6) Absent while the cluster has no secret for these keys (`state::pairs`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pair: Option<PairKey>,
+}
+
+/// The preshared key of WireGuard between a view's machine and one of its peers.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct PairKey {
+    #[serde(with = "crate::net::wireguard::secret_base64")]
+    pub(crate) key: crate::net::wireguard::Secret,
+    /// Both machines are known to hold the key: use it, and never go back.
+    pub both: bool,
 }
 
 /// One allow rule; everything else across apps is denied.
@@ -2909,6 +2956,10 @@ pub struct ResolvedRoute {
     /// `net::routes_from_view`; `None` means ACME, `internal` or plain HTTP as `https` says.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub certificate: Option<String>,
+    /// (1.2.6) When the app's `max_runtime` is over: from then on the ingress sends it nothing,
+    /// with or without the daemon.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub until: Option<Millis>,
 }
 
 /// (1.2.1) A stored certificate in an ingress machine's view: public parts only. The key is
@@ -3320,7 +3371,7 @@ pub fn now_ms() -> Millis {
         .unwrap_or(0)
 }
 
-mod hex_bytes {
+pub(crate) mod hex_bytes {
     use serde::{Deserialize, Deserializer, Serializer};
     pub fn serialize<S: Serializer>(v: &[u8], s: S) -> Result<S::Ok, S::Error> {
         s.serialize_str(&hex::encode(v))
