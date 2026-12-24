@@ -720,6 +720,7 @@ pub(crate) fn delete_alloc_copy(c: &Connection, a: &AllocationRecord) -> Result<
     // The last row of a generation gone: its digest and secret pins go too, unless it is
     // still the pod's current generation (G22; a job attempt's pod name holds a `.`).
     if !a.instance.pod.contains('.') {
+        super::trial::withdrawn(c, a)?;
         gc_generation_rows(c, &a.instance.app, &a.instance.pod)?;
     }
     Ok(())

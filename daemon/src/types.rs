@@ -356,6 +356,14 @@ pub enum Command {
         /// Set on a release confirmed by a machine's report: the allocation it reported on.
         allocated_at: Option<LogIndex>,
     },
+    /// (1.2.6) A verdict about one specific trial, never a later deploy of the same name.
+    JudgeTrial {
+        app: String,
+        pod: String,
+        started: LogIndex,
+        generation: u64,
+        verdict: TrialVerdict,
+    },
     /// Admits the exact replacement allocation to traffic after its continuous healthy hold.
     PromoteRolloutPod {
         instance: InstanceId,
@@ -2978,6 +2986,9 @@ pub struct ResolvedRoute {
     /// (1.2.2) The pods' port, from `Route.target`.
     pub port: u16,
     pub upstreams: Vec<SocketAddr>,
+    /// (1.2.6) The pods of a new version that is on trial beside `upstreams`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trial: Option<(OnTrial, Vec<SocketAddr>)>,
     /// (1.2.1) ID of the stored certificate selected for `domain`, set by
     /// `net::routes_from_view`; `None` means ACME, `internal` or plain HTTP as `https` says.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -3057,6 +3068,65 @@ pub struct Endpoint {
     pub ip: Ipv4Addr,
     pub ready: bool,
     pub ports: Vec<u16>,
+    /// (1.2.6) A pod of a new version beside the version before: an ingress that knows trials
+    /// gives it a part of the requests, `ready` or not. The pods of the version before have none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trial: Option<OnTrial>,
+}
+
+/// A readiness change gets a new log index. A batch can make several copies ready at once.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TrialWave {
+    pub latest: LogIndex,
+    pub ready: u64,
+}
+
+impl TrialWave {
+    pub fn include(&mut self, a: &AllocationRecord) {
+        self.latest = self.latest.max(a.changed_at);
+        self.ready += 1;
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum TrialVerdict {
+    Failed(String),
+    Passed {
+        wave: TrialWave,
+        ingress: Vec<MachineId>,
+    },
+}
+
+/// (1.2.6) What an ingress machine needs to know of the trial of a new version.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OnTrial {
+    /// The trial's name. Another version, and another app of the same name, has another one.
+    pub id: String,
+    #[serde(default)]
+    pub wave: TrialWave,
+    /// How many pods the version is to have.
+    pub of: u32,
+    /// It gets no requests any more: a pod of it exited.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub failed: bool,
+}
+
+/// (1.2.6) What one ingress machine counted in a trial.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TrialCount {
+    pub id: String,
+    /// All requests admitted during the observation window have finished.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub complete: Option<TrialWave>,
+    /// Requests the new version got, and how many of them broke.
+    pub asked: u64,
+    pub broken: u64,
+    /// This machine sends the new version nothing more: too many broke.
+    #[serde(default)]
+    pub failed: bool,
+    /// How the requests broke, the most frequent way first.
+    #[serde(default)]
+    pub why: String,
 }
 
 /// (D) Names one endpoint in a view: one allocation's address on one machine. A view lists
@@ -3098,6 +3168,13 @@ impl Endpoint {
         eat(&[u8::from(self.ready)]);
         for p in &self.ports {
             eat(&p.to_le_bytes());
+        }
+        if let Some(trial) = &self.trial {
+            eat(trial.id.as_bytes());
+            eat(&trial.of.to_le_bytes());
+            eat(&trial.wave.latest.to_le_bytes());
+            eat(&trial.wave.ready.to_le_bytes());
+            eat(&[u8::from(trial.failed)]);
         }
         // Spread the sum: two endpoints differing in one bit must not cancel out.
         h ^= h >> 33;
@@ -3285,6 +3362,27 @@ pub struct StatusReport {
     /// since the daemon started). Sent to every voter; nothing is proposed for it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub route_activity: Vec<(String, Millis)>,
+    /// (1.2.6) Ingress machines only: what they counted in the trials of new versions. Sent to
+    /// every voter; the leader makes a verdict final (`Command::SetRolloutState`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub trials: Vec<TrialCount>,
+}
+
+impl StatusReport {
+    /// One that says nothing yet.
+    pub fn of(machine: MachineId) -> StatusReport {
+        StatusReport {
+            machine,
+            resync: false,
+            instances: Vec::new(),
+            machine_usage: None,
+            usage: Vec::new(),
+            facts: None,
+            scraped: Vec::new(),
+            route_activity: Vec::new(),
+            trials: Vec::new(),
+        }
+    }
 }
 
 /// (P9) One value of a named metric read from a pod's `/metrics` (all series of the name

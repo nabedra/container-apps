@@ -13,6 +13,7 @@ use super::apply::Ctx;
 use super::db;
 use super::deploy::MAIN_POD;
 use super::rows::Rows;
+use super::trial::{Trial, TrialKey};
 use crate::Error;
 use crate::types::*;
 use rusqlite::{Connection, OptionalExtension, params};
@@ -42,6 +43,26 @@ pub fn exit_message(code: Option<i64>, times: u32) -> String {
 pub fn exit_code(message: &str) -> Option<i64> {
     let rest = message.strip_prefix(EXIT_PREFIX)?;
     rest.split(' ').next()?.parse().ok()
+}
+
+/// Docker saw the container exit but could not read the code. Match only
+/// messages made by exit_report, including its optional OOM and exit count.
+fn unknown_exit(message: &str) -> bool {
+    let Some(rest) = message.strip_prefix(EXIT_PREFIX) else {
+        return false;
+    };
+    let Some(rest) = rest.strip_prefix("unknown") else {
+        return false;
+    };
+    let rest = rest
+        .strip_prefix(" (OOM-killed: out of memory)")
+        .unwrap_or(rest);
+    rest.is_empty()
+        || rest
+            .strip_prefix(" (")
+            .and_then(|n| n.strip_suffix(" exits)"))
+            .and_then(|n| n.parse::<u32>().ok())
+            .is_some_and(|n| n > 1)
 }
 
 /// A job attempt (`app/<job>.<run>/<attempt>`): a cron or handler run, not an app pod.
@@ -483,6 +504,19 @@ pub(crate) fn record_detail(
     if next == old {
         return Ok(Outcome::Ignored);
     }
+    // It was ready at some time: since then it has been waiting from another time on.
+    let served = old.ready_since.is_some() || old.waiting_since != old.created_at;
+    // Keep crash-loop accounting identical on mixed clusters. A ready
+    // container exiting without a code still vetoes its own active trial.
+    if served
+        && let Some(message) = next.message.as_deref()
+        && (next.exits > old.exits
+            || (status == InstanceStatus::Failed
+                && next.message != old.message
+                && unknown_exit(message)))
+    {
+        super::trial::exited(ctx, &a, message)?;
+    }
     ctx.c.execute(
         "INSERT OR REPLACE INTO pod_detail (instance, generation, allocated_at, created_at, status,
          message, waiting_since, ready_since, settled, exits)
@@ -548,6 +582,9 @@ pub(crate) fn set_state(
                  VALUES (?1, ?2, ?3, 'failed', ?4, ?5)",
                 params![app, pod, db::i(generation), message, ctx.at],
             )?;
+            if super::trial::failed(ctx, app, pod, generation, message)? {
+                super::lifecycle::trial_failed(ctx, app, message.unwrap_or_default())?;
+            }
             Ok(Outcome::Done)
         }
         "cleared" => {
@@ -638,6 +675,8 @@ pub struct RolloutInputs {
     pub details: Rows<(DetailKey, PodDetail)>,
     /// Pending admission, with the most recent recovery time of the replacement's host.
     pub traffic_holds: Rows<(DetailKey, Millis)>,
+    /// (1.2.6) New versions beside the version before, whether or not they get requests.
+    pub trials: Rows<(TrialKey, Trial)>,
 }
 
 /// [`RolloutInputs`] from one read transaction.
@@ -647,6 +686,7 @@ pub fn inputs(c: &Connection) -> crate::Result<RolloutInputs> {
         failed_pods: failed_pods(c)?,
         details: all_details(c)?.into_iter().collect(),
         traffic_holds: traffic_holds(c, "", &[])?.into_iter().collect(),
+        trials: super::trial::trials(c, None)?.into(),
     })
 }
 

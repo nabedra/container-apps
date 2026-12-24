@@ -573,7 +573,9 @@ impl RaftHandle {
                     crate::state::LABEL_AND_PLATFORM_SINCE,
                     "this machine command",
                 )),
-                Command::IngressHandedOver { .. } | Command::IngressMove { .. } => {
+                Command::JudgeTrial { .. }
+                | Command::IngressHandedOver { .. }
+                | Command::IngressMove { .. } => {
                     Some((crate::state::SINCE_126, "the ingress of nca"))
                 }
                 Command::CreatePairSecret { .. } | Command::HoldPairSecret { .. } => {

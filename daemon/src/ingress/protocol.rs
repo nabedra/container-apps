@@ -27,6 +27,7 @@
 //! Nothing here may be logged with `{:?}` but what has a `Debug` written for it: tables hold no
 //! secret, certificates do.
 
+pub use crate::types::{TrialCount, TrialWave};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::net::SocketAddr;
@@ -102,6 +103,9 @@ pub struct Route {
     /// The ready pods to choose from. The daemon has already left out those it cannot reach
     /// (`machine::reach`), as long as another one stays.
     pub pods: Vec<SocketAddr>,
+    /// A new version that is on trial beside `pods`, which are the version before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trial: Option<Trial>,
     /// What a request finds while `pods` is empty.
     #[serde(default)]
     pub when_empty: WhenEmpty,
@@ -110,6 +114,23 @@ pub struct Route {
     /// with `max_runtime` has it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub until: Option<u64>,
+}
+
+/// The ingress sends it a part of the requests and judges the answers itself.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Trial {
+    /// Every route to the app's pods has the same, and another version has another one.
+    pub id: String,
+    #[serde(default)]
+    pub wave: TrialWave,
+    /// The ready pods of the new version.
+    pub pods: Vec<SocketAddr>,
+    /// How many there are to be.
+    pub of: u32,
+    /// It gets nothing any more. The ingress writes it here too, for the process after it: a
+    /// verdict holds for as long as a table names the trial.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub verdict: Option<TrialCount>,
 }
 
 /// A daemon that is not sure says [`WhenEmpty::Ask`].
@@ -247,6 +268,42 @@ pub struct TakenOver {
     /// resumes its session. Never on disk.
     #[serde(default)]
     pub ticket_keys: Vec<String>,
+    #[serde(default)]
+    pub trials: Vec<TakenTrial>,
+    #[serde(default)]
+    pub history: BTreeMap<String, History>,
+}
+
+/// Ages and counts use the process's monotonic clock, relative to handover.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct History {
+    pub buckets: Vec<(u64, u64, u64)>,
+    pub answer: Option<u64>,
+    pub slow: Option<u64>,
+}
+
+/// A trial as the process before saw it.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct TakenTrial {
+    pub count: TrialCount,
+    /// The predecessor observed the full window without a handover gap.
+    /// Older snapshots can still supply counts and vetoes.
+    #[serde(default)]
+    pub observed: bool,
+    /// How long ago it began.
+    pub began_ms: u64,
+    pub answered: bool,
+    /// Requests to the version before, and how many of them broke.
+    pub old_asked: u64,
+    pub old_broken: u64,
+    #[serde(default)]
+    pub history: History,
+    #[serde(default)]
+    pub wave: TrialWave,
+    #[serde(default)]
+    pub elapsed: u64,
+    #[serde(default)]
+    pub recent: Vec<(u64, u64, u64)>,
 }
 
 impl std::fmt::Debug for TakenOver {
@@ -284,6 +341,9 @@ pub enum FromIngress {
         id: u64,
         call: Call,
     },
+    /// What this process counted in every trial: after a request broke, each second while there is
+    /// a trial, and to a daemon that attaches. Nobody answers it.
+    Trials(Vec<TrialCount>),
     #[serde(untagged)]
     Unknown(Other),
 }

@@ -42,6 +42,33 @@ pub(crate) struct ViewCoreSource {
     pub stop_gate_at: LogIndex,
 }
 
+/// The trial of a pod whose app has a route, with the generation and the count wanted now.
+pub struct PodTrial {
+    pub app: String,
+    pub pod: String,
+    pub trial: super::trial::Trial,
+    pub current: u64,
+    pub replicas: u32,
+}
+
+fn pod_trials(c: &Connection) -> Result<Vec<PodTrial>> {
+    let mut out = Vec::new();
+    for ((app, pod), trial) in super::trial::trials(c, None)? {
+        if super::trial::routed(c, &app, &pod)?
+            && let Some((spec, current)) = db::get_typed::<Pod>(c, Kind::Pod, &app, &pod)?
+        {
+            out.push(PodTrial {
+                app,
+                pod,
+                trial,
+                current,
+                replicas: spec.replicas,
+            });
+        }
+    }
+    Ok(out)
+}
+
 impl StateReader {
     /// Runs `f` inside one read transaction, so multi-table reads are consistent.
     pub(crate) fn read<T>(&self, f: impl FnOnce(&Connection) -> Result<T>) -> Result<T> {
@@ -405,7 +432,7 @@ impl StateReader {
     /// applied index, every allocation (the active ones are the endpoints; a stopping one's
     /// machine stays a peer until it is gone), the machines committed unreachable (their pods
     /// are not ready endpoints: no traffic, no DNS; decision 43), the pending rollout holds,
-    /// and each pod's
+    /// the trials of new versions (1.2.6), and each pod's
     /// `(app, name, version, spec)` (the spec only when its `version` is not `known`'s for that
     /// pod; versions are never reused, so an unchanged version is an unchanged spec).
     #[allow(clippy::type_complexity)]
@@ -419,6 +446,7 @@ impl StateReader {
         BTreeMap<super::rollout::DetailKey, Millis>,
         BTreeMap<super::rollout::DetailKey, Vec<u16>>,
         Vec<(String, String, u64, Option<serde_json::Value>)>,
+        Vec<PodTrial>,
     )> {
         self.read(|c| {
             let at: Option<i64> = c
@@ -465,6 +493,7 @@ impl StateReader {
                 super::rollout::traffic_holds(c, "", &[])?,
                 ports,
                 pods,
+                pod_trials(c)?,
             ))
         })
     }
