@@ -1,4 +1,36 @@
-# VAWS-001 attempt 1
+# VAWS-001
+
+## Attempt 2
+
+**FAIL.** With a minimum of one worker, two EC2 instances started before the first placement test. All other sentences, including the negative control carried forward from attempt 1, were observed. One additional diagnostic round was authorized by the owner after this attempt. The remaining check is sentence (1), including its default properties and the exact instance count. Keep the observations below.
+
+Tested commit `9d02bf0cc16705123f2ba77f856f785d32ee6a67` on 24 December 2026, run `1224-115716-528707`, with harness commit `7dd29dcde63b7559a3c5d25233e5c39db934b919`. The uploaded harness box script matches that commit. All three controllers were separate EC2 `m7i.xlarge` Spot machines (4 CPUs, 15 GB RAM). All three controller binaries had SHA-256 `991c11c3f9c7af5b35ac34ef2a9123bd83f2cd2c46ab431ecd0ddc8b07e43618`; the hash is the same as in attempt 1 because the daemon and toolchain used by the harness were unchanged between these tested refs. Parts A, R and S ran for 1,607 s, 474 s and 1,753 s respectively.
+
+| Criterion | Observation |
+| --- | --- |
+| Preconditions | Part A read Ubuntu 24.04, a one-hop EC2 metadata limit and the same actions in the controller policy and the two shipped policies after excluding the fixture S3 actions. |
+| 1 | **FAIL.** One worker joined in 50 s (limit 300 s), was `m7i.large`, said Ubuntu 24.04, agreed with EC2 on the controller subnet and its one security group, and had an encrypted 50 GiB disk. But EC2 first saw `m1` at 11:59:12 UTC and a second `m7i.large`, `m2`, at 12:00:02. At the 12:00:27 assertion (30 s after the join), EC2 had seen two instances and NCA listed one worker. The pre-agreed check requires exactly one instance by this point. Event 3 first requested one for reason `min` at 11:59:08.705; event 6 requested one again at 11:59:53.706 (`machines=1`, `joining=0`, `pending_pods=0`). Events 7 and 8 reported the first worker joined and ready at 11:59:54.047, 341 ms after the second request. Event 9 started the machine helper at 11:59:54.230, and the helper reported that it started the second instance for event 6. |
+| 2 | Part A ran three 1-CPU pods on three workers in 85 s (limit 360 s). |
+| 3 | The 3-CPU pod ran on the newly started `m7i.xlarge` in 80 s. |
+| 4 | The 80 GiB pod ran in 85 s on the new machine, whose disk was 94 GiB. One new instance started, with the check watching for 180 s after the pod ran. |
+| 5 | EC2 showed at most four pending or running instances over 68 polls in the 10-minute maximum test, and at most four over the whole run. Eight pods waited, each with a message that the cluster was at its maximum of four machines. |
+| 6 | 80 s after removing the apps (limit 900 s), NCA had one worker and EC2 one matching instance. Every other one of the eight instances in A's history was confirmed terminated 30 s later. |
+| 7 | Attempt 1 observed every Ubuntu 26.04 override (84 s). Part R observed the explicit Debian 13 AMI worker (79 s) and the Ubuntu 24.04 launch-template worker (77 s). Each had the requested encrypted 60 GiB disk, alternate subnet, both security groups, profile in EC2 and on the machine, Spot lifecycle, owner's start script marker, and instance and disk tags. EC2 matched the specified Debian AMI; the template script marker was present, template `t3.small` lost to `m7i.large`, disk throughput stayed 150 MB/s and tags in instance metadata remained enabled. |
+| 8 | Attempt 1 already observed all four Ubuntu choices and Ubuntu 24.04 on ARM. Part S built stripped binaries for both processors on Ubuntu 22.04 as the release does in 1,243 s. Then all three Debian options (`debian`, `debian:12`, `debian:13`) and both Amazon Linux options (`amazon-linux`, `amazon-linux:2023`) joined, ran pods and reported the intended OS and `x86_64`. Hashes for separately built worker binaries were absent from the fixture output. |
+| 9 | After removing the minimum in part A, EC2 and NCA both reached zero workers in 80 s. Both tag filters found zero instances and zero disks; every observed instance carried `nca-cluster`. In part S the last OS group reached zero workers after 130 s, with no remaining instance or disk under either tag filter and every one of its seven observed instances tagged `nca-cluster`. |
+| Negative control | Carried forward from attempt 1, part D. Without `aws.Machines()`, three pods waited the full 600 s, EC2 reported zero instances across all 61 polls and NCA listed zero workers. |
+
+Part A exited 1, parts R and S exited 0. Part S completed at 12:27 UTC and uploaded its completion, assertions and diagnostics to the harness S3 prefix before controller shutdown. The local harness process stopped collecting before that result, so the existing files were recovered read-only from S3. EC2 identified the terminated controller as a Spot instance with reason `Client.InstanceInitiatedShutdown`. There was no indication that a Spot interruption cut this check short.
+
+The [retained assertion output](assets/VAWS-001/attempt-2.txt) includes the observed failures, the carried-forward successful assertions, the exact source-log hashes and each diagnostic runner's completion. Raw diagnostic files are preserved privately.
+
+Diagnostic command used for attempt 2 (historical, no rerun):
+
+```sh
+AWS_PROFILE=nca-test scripts/aws/check run VAWSA-001 VAWSR-001 VAWSS-001 --ref 9d02bf0cc16705123f2ba77f856f785d32ee6a67
+```
+
+## Attempt 1
 
 **FAIL.** Multiple supported OS variants reached their full join wait without joining and ran no pods. The next check needs controller CPU headroom, worker diagnostics captured before termination, and enough time to observe the last teardown.
 
