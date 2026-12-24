@@ -6,4 +6,4 @@
 | VAWS-002 | invariant | A refusal is told, and costs nothing | PASS | [Attempt 3](evidence/aws/VAWS-002.md#attempt-3--pass): case 5 worker terminated itself in 524 s with controller off from 5 s; all other criteria observed. |
 | VAWS-003 | use-case | Disks are made, follow the app, grow and go | FAIL | [Second AWS attempt](evidence/aws/VAWS-003.md) |
 | VAWS-004 | liveness | The helper updates with the cluster | PASS | [Attempt 3](evidence/aws/VAWS-004.md#attempt-3--pass) passed criterion 7. Attempt 2 covers the rest, including the control. |
-| VAWS-005 | use-case | Your own logic beside the helpers | FAIL | Custom disk app missed readiness in all three attempts. [Attempt 3](evidence/aws/VAWS-005.md) |
+| VAWS-005 | use-case | Your own logic beside the helpers | PASS | Custom worker joined in 91 s, passed disk readback and EC2 attachment, and left in 75 s. Other criteria and control passed in attempt 1. [Attempt 4](evidence/aws/VAWS-005.md) |
