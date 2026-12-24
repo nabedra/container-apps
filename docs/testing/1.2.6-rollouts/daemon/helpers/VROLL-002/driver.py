@@ -3,7 +3,7 @@ happened. It decides nothing; judge.py does, from these files alone.
 
   data.jsonl      one object for each case and each other step
   load-*.jsonl    every request of the load (load.py)
-  pods.jsonl      what the pods of bad versions wrote
+  pods.jsonl      pod events from bad versions and batches of upstream replies from p10 pods
   events.jsonl    Docker's events of the app's containers on every machine
 
     python3 driver.py OUT STEP...      STEP: cases ten eight kill (3 controllers), cut (1 controller)
@@ -368,9 +368,10 @@ class Cluster:
         self.load.stop()
         _, ident = self.api.deploy("flaky", "fl0", "p10")
         until("fl0 ready", 120, lambda: self.api.deployment(ident)["state"] == "ready", 0.5)
-        load = Load("flaky", "flaky.test")
+        self.load = load = Load("flaky", "flaky.test")
         if not self.takeover("flaky", "fl0", load, ident, statuses=(200, 500)):
             raise RuntimeError("the first version of the flaky app never served")
+        note("eight_start", pods=[c for c in containers() if c["running"] and c["app"] == "flaky"])
         time.sleep(STABLE)
         for i in range(1, DEPLOYS + 1):
             version = f"fl{i}"
@@ -385,10 +386,22 @@ class Cluster:
             until(f"the pods before {version} are gone", 30, lambda: not any(
                 c["running"] and c["app"] == "flaky" and c["v"] != version for c in containers()), 0.5)
             time.sleep(max(0.0, at + 4 - time.time()))
-            left = sorted({c["v"] for c in containers() if c["running"] and c["app"] == "flaky"} - {version})
+            pods = [c for c in containers() if c["running"] and c["app"] == "flaky"]
+            left = sorted({c["v"] for c in pods} - {version})
             say(f"{version}: {answer['state']} after {at - sent:.1f} s {answer.get('message') or ''}")
-            note("eight", i=i, version=version, t_deploy=sent, t_over=at, deployment=answer, left=left)
+            note("eight", i=i, version=version, t_deploy=sent, t_over=at, deployment=answer, left=left, pods=pods)
         load.stop()
+        ended = time.time()
+        alive = [c for c in containers() if c["running"] and c["app"] == "flaky"]
+
+        def flushed():
+            with self.pods.lock:
+                seen = {x["id"] for x in self.pods.lines
+                        if x["mode"] == "p10" and x["e"] == "upstream_checkpoint" and x["t"] >= ended}
+            return {c["id"] for c in alive} <= seen
+
+        until("the flaky pods flush observations after the load stopped", 5, flushed, 0.1)
+        note("eight_end", t_end=ended, pods=alive, watchers_alive=all(p.poll() is None for p in self.pods.processes))
         self.load = Load("web", "web.test")
         until("the load on web again", 30, lambda: len(self.load.read()) > 500, 0.5)
         self.since = time.time()

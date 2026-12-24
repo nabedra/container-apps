@@ -32,7 +32,7 @@ stop = False
 
 async def answer(reader, record):
     head = await reader.readuntil(b"\r\n\r\n")
-    arrived = round(time.time(), 4)
+    arrived = time.time()
     lines = head.decode("latin-1").split("\r\n")
     status = int(lines[0].split()[1])
     headers = {}
@@ -56,7 +56,7 @@ async def answer(reader, record):
 
 async def one(number, ingress, method):
     started = time.time()
-    record = {"i": number, "g": ingress + 1, "m": method[0], "s": round(started, 4), "st": 0}
+    record = {"i": number, "g": ingress + 1, "m": method[0], "s": started, "st": 0}
     writer = None
     try:
         async with asyncio.timeout(args.timeout):
@@ -85,7 +85,7 @@ async def one(number, ingress, method):
         record["err"] = type(error).__name__
         if writer is not None:
             writer.close()
-    record["e"] = round(time.time(), 4)
+    record["e"] = time.time()
     out.write(json.dumps(record, separators=(",", ":")) + "\n")
 
 

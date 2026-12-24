@@ -8,11 +8,13 @@ deploy it is. The ready check (/health) passes in every mode: that is the point 
 
 A version that is bad writes one line for every request it gets, so that the check sees what reached it,
 when, and through which ingress machine (the load names it in X-Load-Ingress).
+The p10 pods buffer upstream responses and report them in batches off the response path.
 """
 import asyncio
 import json
 import os
 import random
+import signal
 import socket
 import time
 
@@ -23,11 +25,42 @@ POD = socket.gethostname()
 QUIET = MODE in ("good", "p10")
 startup_seen = False
 ready_at = None
+upstream = []
+upstream_written = 0
+upstream_stopping = False
 
 
 def log(event, **more):
     print(json.dumps({"t": round(time.time(), 4), "v": VERSION, "mode": MODE, "pod": POD, "e": event, **more}),
           flush=True)
+
+
+def report_upstream(final=False):
+    """Emit bounded lines so concurrent pod log followers can forward each line atomically."""
+    global upstream_written
+    for start in range(0, len(upstream), 32):
+        batch = upstream[start:start + 32]
+        log("upstream", first=upstream_written + 1, replies=batch)
+        upstream_written += len(batch)
+    upstream.clear()
+    log("upstream_checkpoint", n=upstream_written, final=final, t=time.time())
+
+
+async def report_until_stopped():
+    stopped = asyncio.Event()
+
+    def stop():
+        global upstream_stopping
+        upstream_stopping = True
+        stopped.set()
+
+    asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, stop)
+    while not stopped.is_set():
+        try:
+            await asyncio.wait_for(stopped.wait(), timeout=1)
+        except TimeoutError:
+            report_upstream()
+    report_upstream(final=True)
 
 
 def behaviour():
@@ -82,9 +115,16 @@ async def serve(reader, writer):
                             asyncio.get_running_loop().call_later(3, die)
                 what = 200
             else:
+                if upstream_stopping:
+                    return
                 what = behaviour()
-                if not QUIET:
-                    log("req", w=what, g=headers.get(b"x-load-ingress"), m=method.decode(), i=headers.get(b"x-load-id"))
+                if MODE == "p10":
+                    upstream.append([time.time(), headers.get(b"x-load-id"),
+                                     headers.get(b"x-load-ingress"), method.decode(), what])
+                elif not QUIET:
+                    received = time.time()
+                    log("req", t=received if what == "hang" else round(received, 4), w=what,
+                        g=headers.get(b"x-load-ingress"), m=method.decode(), i=headers.get(b"x-load-id"))
             if what == "close":
                 return
             if what == "hang":
@@ -105,7 +145,10 @@ async def main():
     server = await asyncio.start_server(serve, "0.0.0.0", PORT, backlog=1024)
     log("start")
     async with server:
-        await server.serve_forever()
+        if MODE == "p10":
+            await report_until_stopped()
+        else:
+            await server.serve_forever()
 
 
 asyncio.run(main())

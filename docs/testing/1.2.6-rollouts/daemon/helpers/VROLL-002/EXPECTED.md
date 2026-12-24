@@ -1,8 +1,10 @@
 # VROLL-002: what is observed, and what counts as true
 
-The row is in `../../rubrics/rollouts.csv`. Run: `scripts/aws/check run VROLL-002 --ref check/VROLL-002`
-(one timed m7i.2xlarge, about 50 minutes, with a 100-minute limit). `judge.py` prints a result for each sentence and for the k3s measurement: PASS, FAIL or NOT OBSERVED.
-PASS of the record: every line PASS and the control line "held".
+The row is in `../../rubrics/rollouts.csv`. Run `scripts/aws/check run VROLL-002 --ref <candidate-sha>`
+against a pushed candidate containing the rollout changes and this helper. The runner builds the product
+and the patched control from that same commit. The check uses one timed m7i.2xlarge, takes about 50
+minutes, and has a 100-minute limit. `judge.py` reports PASS, FAIL or NOT OBSERVED for each sentence and
+the k3s comparison. The record passes when every line says PASS and the control says "held".
 
 ## Setup
 
@@ -14,7 +16,7 @@ PASS of the record: every line PASS and the control line "held".
 | App | `web`: 3 pods, route `web.test` (plain HTTP), health path `/health`. `app.py`: MODE says how it behaves, VERSION which deploy it is. Same image for all versions, so a new version is a change of environment |
 | Bad versions | (a) 500 to every request, (b) 500 to 30%, (c) closes without an answer, (d) exits 3 s after its first ready check, (e) never answers, (f) 500 from 5 s after its first ready check. `/health` answers 200 in all of them |
 | Load | `load.py`: 100 GET and 20 POST a second, shared evenly between the two ingress machines, on a schedule, kept connections, 10 s timeout, never repeated. Failed = no 200 with a version in it |
-| What the pods saw | A bad version writes a line for every request: when, which ingress machine (header `X-Load-Ingress`), method |
+| What the pods saw | A bad version logs each request with its load ID, ingress and receipt time. The 10% versions buffer timestamps, load IDs, ingresses, methods and statuses for every upstream reply. The collector adds the Docker container ID and machine to each pod event |
 | Before each bad version | The version before has served alone for 65 s |
 
 ## The sentences
@@ -28,7 +30,7 @@ PASS of the record: every line PASS and the control line "held".
 | (5)a-f | After the 60 s: `GET /v3/deployments/{id}`, the app's status, all events since the deploy | Deploy and status `failed`; status, deploy and exactly one `app.degraded` event for this generation agree on kind and counts, with counts checked against upstream requests |
 | (6)a-f | `GET /v3/apps/web` | VERSION and MODE are the bad ones |
 | (7)a-f | A good version deployed next | Within 90 s its deploy is `ready`, 5 s of answers are all its own, no other container of the app runs |
-| (8) | App `flaky` (10% 500, own load of 100 GET and 20 POST): 20 new versions, one after the other | 20 of 20: deploy `ready`, the older containers gone, every answer from 0.5 to 3.5 s later is the new version's |
+| (8) | App `flaky` (10% 500, own load of 100 GET and 20 POST): 20 new versions, one after the other. Count upstream 500s independently for the old and new versions. Report client-observed GET and POST 500s and requests with more than one upstream reply | Both upstream rates are 8–12%. In 20 of 20 deployments, the deploy is `ready`, older containers are gone, and every request from 0.5 to 3.5 s later completes with the new version's 200 or 500 |
 | (9)kill1, (9)kill2 | (a) deployed; the leader's daemon killed (`kill -9`, then stopped, 45 s down) within 1 s of the startup probe, after a ready (a) pod got its first request | For each ingress machine: from 3 s after the first broken request it saw, no request of its reaches (a)'s pods, and all its requests of 60 s are answered 200 by the old version |
 | (9)cut1, (9)cut2 | The same on the second cluster; m2 and m1 drop each other's packets within 1 s of the startup probe, after a ready (a) pod got its first request through m2 | The same, after proving the cut with bidirectional peer probes and drop counters |
 | (10) | (a) deployed; a third version submitted at (a)'s first broken request | Its `app.updated` event identifies the commit and the deploy reply bounds its time before (a) ended. From that commit, every request answers from the old or third version. No old container stops before the third has answered. The third takes over and its deploy is `ready`. No container of (a) is left |
@@ -39,9 +41,15 @@ PASS of the record: every line PASS and the control line "held".
 
 1. **First broken request.** For (a), (b), (c) and (f), use the first request that a ready pod records as
    500 or closed. In (e), the test pod records a silent request on receipt of its complete HTTP request.
-   Count three seconds from there, after verifying the previous minute of old-version replies on both ingresses
-   all arrived within one second. In (d), use the first Docker exit of a new container, checking its time
-   against that container's readiness probe. The 60-second windows keep the frozen delays.
+   The frozen specification says “nothing came for 3 seconds although the old version answered everything
+   within 1 second,” and (3) starts its 60 s recovery window “3 s after the first broken request” for (e).
+   Use the first hanging receipt plus 3 s as the break time, and another 3 s to start the recovery window.
+   Match the pod receipt to the load trace by request ID and ingress, with receipt between start and finish.
+   Require every request started in the full minute before that load request started to answer 200 from the
+   old version within 1 s, at the prescribed load on both ingresses. The previous receipt-time boundary
+   included the request whose silence the baseline is meant to qualify. Keep every other request in the
+   start-time window and require a unique match. In (d), use the first Docker exit of a new container,
+   checking its time against that container's readiness probe. The 60-second windows keep the frozen delays.
 2. **Every answer for 60 s.** The window uses the request's send time. An earlier request is still in (1)
    and (2) when applicable. A response head that arrives inside the window from an earlier request also fails the
    assertion if it comes from another version or lacks a version. Record the status and version
@@ -72,11 +80,35 @@ PASS of the record: every line PASS and the control line "held".
    commit, with the old containers retained at least until the third version answers.
 8. **Takes over.** The deploy reads `ready`, the answers are from its new version, and no older container
    is serving. In (8), the deliberate 500s from the new version also count as its answers.
+   The frozen row says “a good version that answers 500 as often as the old one, 10% of all requests.” Measure
+   the answers produced by each version. The old helper tested the 8–12% band on client responses, where a
+   second upstream attempt can replace the first GET's 500. Match each pod reply by load ID, method and ingress.
+   Count all upstream replies, including retries, and report client GET and POST 500s separately. Keep the
+   original interval from the first deploy to 4 s after the twentieth deploy ends. In each deploy's interval,
+   assign replies by pod timestamp to its preceding version or new version. Sum the old replies across all
+   20 deploys and separately sum the new replies. Apply 8–12% to each total and show the counts by deploy.
+   Validate pod coverage from the warmup through load stop using Docker lifecycle events, pod identities,
+   contiguous reply sequences, and periodic and final checkpoints. The fixture flushes its pending replies
+   on SIGTERM, and the final checkpoint must precede the Docker exit. Pods still serving must report a
+   checkpoint after the load stops. Every client 200
+   or 500 with a version in its headers must match an upstream reply with that status and version.
+   Missing coverage, an unmatched reply, or a deploy with no old or new reply makes (8) NOT OBSERVED.
+   A measured old or new rate outside 8–12% fails (8).
 9. **Control and comparison.** `control.patch` prevents request verdicts and exit verdicts from failing
    the trial. It keeps trial routing, counting, retries and normal completion. Record the deployment
    state, whether all three (a) pods are running, any rejection event and direct 500 replies from both
    methods. The control passes its check when all three specified assertions for (a) fail. The k3s leg must record the
    60-second sample with the bad version reached and the required load, regardless of the number of failures.
 
-No counted run has been performed with this helper. The previous old-product smoke used shortened windows
-and proved neither the partition nor the control.
+## Prior observations
+
+The counted run on candidate `ff1fd6092` (PR #804 head `a36b9ea99`, release base `54ee92f87`) had
+47 PASS, 0 FAIL and 2 NOT OBSERVED. The control held. In (3)e, 7,200 of 7,200 replies in the recovery
+window came from the old version. The baseline included the first hanging GET, sent 0.8 ms before
+the pod logged it. Its retry answered in 3.0025 s. The remaining 7,199 requests all answered in under
+5 ms. In (8), all 20 deployments took over. The client saw 1,655/33,432 GET 500s and 680/6,687 POST
+500s, giving 2,335/40,119 (5.8%) combined. That run did not capture pod replies in the 10% versions.
+[Counted run and raw results](../../evidence/VROLL-002.md)
+
+The earlier old-product smoke used shortened windows and proved neither the partition nor the control.
+No counted run has been performed with the revised measurements.

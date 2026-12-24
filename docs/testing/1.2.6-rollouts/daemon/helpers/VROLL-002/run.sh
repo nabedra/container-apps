@@ -98,7 +98,7 @@ cluster() { # part voters steps...
 
     stage "$part: $*"
     python3 -B "$here/driver.py" "$out/$part" "$@" || stage "the driver ended early"
-    gzip -f "$out/$part"/load-*.jsonl 2>/dev/null || true
+    gzip -f "$out/$part"/load-*.jsonl "$out/$part"/pods.jsonl 2>/dev/null || true
 }
 
 parts=${PARTS:-main cut k3s}
