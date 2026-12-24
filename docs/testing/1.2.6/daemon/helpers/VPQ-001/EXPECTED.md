@@ -11,8 +11,8 @@ side:
 
 - **control**: 3 controllers of the release before (1.2.5 at `5deee38c`), never updated.
 - **product**: 3 controllers of 1.2.5 that update themselves to the product from a local source of releases
-  signed with a test key, then a fourth machine (worker) joins, gets a pod (app `extra`, placed by a machine label:
-  a machine without pods or routes has no WireGuard peers) and leaves.
+  signed with a test key, then a fourth machine (worker) joins, gets a pod (app `extra`, placed there by a machine label and granted `connects_to`
+  `probe`: a machine has WireGuard peers only for the apps its pods reach) and leaves.
 
 Three machines, one ingress: the machine `nca setup` ran on. App `probe` has one pod on each machine
 (checked). App `web` has the route `q.test` with `https="internal"`.

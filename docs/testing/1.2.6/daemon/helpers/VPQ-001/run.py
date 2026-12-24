@@ -466,7 +466,8 @@ def fourth_machine():
 
 
 def pod_on_fourth():
-    """A machine without pods or routes has no WireGuard peers: give the fourth one a pod."""
+    """A machine has WireGuard peers only for the apps its pods reach: give the fourth one a pod that reaches
+    `probe`, which has a pod on each of the other three."""
     from nabedra_container_apps import App
 
     if not until(180, "four active machines", lambda: active(4)):
@@ -478,6 +479,7 @@ def pod_on_fourth():
     FACTS["ids"]["m4"] = new[0]
     on("m1", "nca", "machine", "label", new[0], "vpq=four")
     extra = App("extra", image=f"{SUBNET}.29:5000/live/busybox:stable", scale=1, requires={"vpq": "four"},
+                port=None, connects_to=["probe"],  # no port: no readiness check to pass
                 command=["sh", "-c", "while true; do sleep 3600; done"], reserved_cpu=0.05, max_cpu=1,
                 reserved_memory="32Mi", max_memory="64Mi", stop_timeout="1s")
     on("m1", "sh", "-c", "cat >/root/extra.json", input=json.dumps({"resources": [{"kind": "app",
@@ -1055,7 +1057,12 @@ try:
         step("join of a fourth machine", fourth_machine)
         field("a fourth machine with a pod", step("a pod on the fourth machine", pod_on_fourth))
         if os.environ.get("VPQ_SMOKE") == "m4":  # only this part again
-            step("keys with four machines", protection, MACHINES + ["m4"], "4 machines", 120)
+            step("keys with four machines", protection, MACHINES + ["m4"], "4 machines", 600)
+            step("what m4 holds, while it is a member", collect, ["m4"])
+            step("remove the pod of the fourth machine", remove_extra)
+            step("the fourth machine leaves", on, "m4", "nca", "machine", "leave")
+            field("fourth machine gone", step("three machines again", until, 180, "m4 gone, two peers everywhere",
+                                              lambda: active(3) and all(len(wg(m, "preshared-keys")) == 2 for m in MACHINES)))
         else:
             step("keys with four machines", protection, MACHINES + ["m4"], "4 machines", 600)
             step("what m4 holds, while it is a member", collect, ["m4"])
