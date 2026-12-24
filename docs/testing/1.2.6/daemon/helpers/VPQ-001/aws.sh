@@ -53,7 +53,6 @@ for k, v in json.load(open(sys.argv[1])).items():
 ' "$1" "$2" 2>/dev/null || echo "RESULT $2 NOT OBSERVED: the run left no result"; }
 echo "──────── results"
 say "$RECORD_OUT/control/result-control.json" control
-say "$RECORD_OUT/control/result-control.json" control >/dev/null
 if [ $mode = smoke ]; then
     echo "SMOKE control as expected: $([ $control_rc = 0 ] && echo yes || echo NO); parts of (6) and (7): $product_rc (0 is: everything was found)"
     [ "$control_rc" = 0 ] && [ "$product_rc" = 0 ]
