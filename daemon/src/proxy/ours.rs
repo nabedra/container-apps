@@ -76,54 +76,51 @@ struct Trials {
 
 #[derive(Default)]
 struct Counted {
-    /// By process.
-    said: BTreeMap<u64, Vec<TrialCount>>,
+    /// The newest process alone owns observation after handover. Older
+    /// processes (including pre-trial versions) may drain for hours.
+    newest: Option<u64>,
     /// The trials that failed, for as long as a route names them: a process that starts without
     /// its table must not try again.
     verdicts: BTreeMap<String, TrialCount>,
 }
 
 impl Trials {
-    fn heard(&self, number: u64, trials: Vec<TrialCount>) {
+    fn heard(&self, number: u64, mut trials: Vec<TrialCount>) {
         let mut counted = lock(&self.counted);
+        let mut changed = false;
         for count in trials.iter().filter(|count| count.failed) {
-            counted.verdicts.insert(count.id.clone(), count.clone());
-        }
-        counted.said.insert(number, trials);
-        // Takeover drains admitted requests under the writer lock. The old
-        // tally is a prefix of the successor's, even for late replies.
-        let mut all: BTreeMap<&str, TrialCount> = BTreeMap::new();
-        let said = counted.said.values().flatten();
-        for count in said.chain(counted.verdicts.values()) {
-            let sum = all.entry(&count.id).or_default();
-            let failed = sum.failed || count.failed;
-            if count.asked >= sum.asked {
-                *sum = count.clone();
-            }
-            sum.failed = failed;
-        }
-        // The retiring process may still be waiting for a response. Every
-        // live process must close its window before the machine reports success.
-        for (id, count) in &mut all {
-            if count.failed
-                || !counted.said.values().all(|reports| {
-                    reports
-                        .iter()
-                        .any(|c| c.id == *id && c.complete == count.complete)
-                })
+            if counted
+                .verdicts
+                .get(&count.id)
+                .is_none_or(|old| count.asked > old.asked)
             {
-                count.complete = None;
+                counted.verdicts.insert(count.id.clone(), count.clone());
+                changed = true;
             }
         }
-        self.sum.send_replace(all.into_values().collect());
+        if Some(number) == counted.newest {
+            trials.retain(|c| !counted.verdicts.contains_key(&c.id));
+        } else if changed {
+            // A finishing process cannot refresh a disconnected owner's vote.
+            trials.clear();
+        } else {
+            return;
+        }
+        // Every process can veto. Only the owner can attest to an
+        // uninterrupted window. A retiring process never casts that vote.
+        trials.extend(counted.verdicts.values().cloned());
+        self.sum.send_replace(trials);
     }
 
-    /// Only these processes are left.
+    /// A successor opens its socket only after receiving the snapshot.
+    /// Wait for a fresh report whenever ownership changes, even on abort.
     fn keep(&self, there: &BTreeSet<u64>) {
         let mut counted = lock(&self.counted);
-        counted.said.retain(|n, _| there.contains(n));
-        for n in there {
-            counted.said.entry(*n).or_default();
+        let newest = there.last().copied();
+        if counted.newest != newest {
+            counted.newest = newest;
+            self.sum
+                .send_replace(counted.verdicts.values().cloned().collect());
         }
     }
 

@@ -615,6 +615,7 @@ impl Tables {
         });
         *CURRENT.write().unwrap_or_else(|e| e.into_inner()) = Some(live.clone());
         CHANGES.fetch_add(1, Ordering::Release);
+        self.trials.installed(false);
         for (address, pod) in &now.pods {
             if !pods.contains_key(address) {
                 pod.retire();

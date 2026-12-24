@@ -201,7 +201,12 @@ async fn connection(ingress: Arc<Ingress>, stream: UnixStream) -> io::Result<()>
             let mut handover = None;
             while let Some((ask, request)) = requests.recv().await {
                 if matches!(request, Request::TakeOver) && handover.is_none() {
-                    handover = Some(ingress.tables.trials.observations.lock.write().await);
+                    handover = ingress.tables.trials.handover().await;
+                    if handover.is_none() {
+                        let answer = Answer::Failed("another ingress is taking over".into());
+                        let _ = send.send(FromIngress::Answer { id: ask, answer });
+                        continue;
+                    }
                 }
                 let answer = match request {
                     Request::Attach => {

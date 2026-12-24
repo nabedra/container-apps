@@ -44,9 +44,9 @@ use tokio::sync::{Notify, watch};
 const FINISH: Duration = Duration::from_secs(24 * 3600);
 /// How long requests get when the process has to end now.
 const END: Duration = Duration::from_secs(5);
-/// Leave room for an entire trial, its last silence timer and the transfer.
-/// The old process continues serving while its observations settle.
-const TAKE_OVER: Duration = Duration::from_secs(17);
+/// One window, the last upload check and its silence timer, plus transfer.
+/// Still below the service's 30 s start limit, leaving time for disk restore.
+const TAKE_OVER: Duration = Duration::from_secs(20);
 
 const TIDY: Duration = Duration::from_secs(10);
 
@@ -126,11 +126,7 @@ impl Life {
 impl Ingress {
     /// Returns when nothing more is accepted and the next process may write to disk.
     async fn finish(self: &Arc<Self>) {
-        self.tables
-            .trials
-            .observations
-            .retired
-            .store(true, Ordering::Relaxed);
+        self.tables.trials.retire();
         self.life.go_to(Stage::Finishing);
         let mut accepting = self.life.accepting.subscribe();
         let _ = accepting.wait_for(|loops| *loops == 0).await;
@@ -226,6 +222,7 @@ pub async fn run(number: u64) -> Result<()> {
         let door = Door::Port(port, TcpListener::from_std(socket)?);
         serve::open(&ingress, configs.clone(), door);
     }
+    ingress.tables.trials.installed(true);
     tracing::info!(number, version = crate::VERSION, ports = ?ingress.ports, "nca ingress started");
     sockets::notify("READY=1");
     tokio::spawn(watch_myself(number));

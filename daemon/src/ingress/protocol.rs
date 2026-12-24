@@ -286,6 +286,10 @@ pub struct History {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct TakenTrial {
     pub count: TrialCount,
+    /// The predecessor observed the full window without a handover gap.
+    /// Older snapshots can still supply counts and vetoes.
+    #[serde(default)]
+    pub observed: bool,
     /// How long ago it began.
     pub began_ms: u64,
     pub answered: bool,

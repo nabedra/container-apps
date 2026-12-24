@@ -14,7 +14,7 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
-use tokio::sync::{Notify, OwnedRwLockReadGuard, RwLock};
+use tokio::sync::Notify;
 
 /// So long the new version gets a tenth (ms).
 const CAREFUL: u64 = 2_000;
@@ -151,9 +151,8 @@ pub struct Trial {
     /// At the version before, in the minute before the trial and since.
     old_asked: AtomicU64,
     old_broken: AtomicU64,
-    /// The process taking over waits for all admitted outcomes before it
-    /// snapshots. A waiting writer diverts fresh requests to the reserve.
-    observations: Arc<Observations>,
+    /// Wakes a handover waiting for the last admitted reply.
+    drained: Notify,
     tally: Mutex<Tally>,
     replies: Arc<Past>,
     /// There is something to tell the daemon.
@@ -164,7 +163,9 @@ pub struct Trial {
 #[derive(Default)]
 struct Tally {
     wave: TrialWave,
-    since: u64,
+    /// Admission cutoff, also used to bound pending silence timers.
+    until: u64,
+    paused: bool,
     closed: bool,
     pending: u64,
     asked: u64,
@@ -178,6 +179,12 @@ struct Tally {
 }
 
 impl Tally {
+    fn close(&mut self, now: u64) {
+        if !self.paused && self.until != 0 && now >= self.until {
+            self.closed = true;
+        }
+    }
+
     fn why(&self) -> String {
         let mut ways = self.ways.clone();
         ways.sort_by_key(|(_, times)| std::cmp::Reverse(*times));
@@ -207,7 +214,7 @@ impl Trial {
             tally: Mutex::default(),
             replies: Arc::default(),
             news: trials.news.clone(),
-            observations: trials.observations.clone(),
+            drained: Notify::new(),
         }
     }
 
@@ -231,13 +238,21 @@ impl Trial {
 
     /// The cutoff and admissions use one lock. Everything admitted before
     /// the cutoff must finish before this process can report a pass.
-    fn admit(&self, now: u64) -> bool {
+    /// Return the original deadline so later waves cannot extend a request.
+    fn admit(&self, new: &mut bool, reserve: bool) -> u64 {
         let mut tally = lock(&self.tally);
-        if tally.closed || now.saturating_sub(tally.since) >= WINDOW {
-            return false;
+        if tally.paused || tally.until == 0 || self.failed.load(Relaxed) {
+            // A transfer in progress or a verdict since route selection.
+            // Never send a request to an empty reserve.
+            *new = !reserve;
+            return 0;
+        }
+        tally.close(clock::now());
+        if tally.closed {
+            return 0;
         }
         tally.pending += 1;
-        true
+        tally.until
     }
 
     fn counted(&self, broke: Option<Broke>) {
@@ -293,9 +308,7 @@ impl Trial {
 
     fn count(&self) -> TrialCount {
         let mut tally = lock(&self.tally);
-        if tally.since > 0 && clock::now().saturating_sub(tally.since) >= WINDOW {
-            tally.closed = true;
-        }
+        tally.close(clock::now());
         TrialCount {
             complete: (tally.closed && tally.pending == 0 && !self.failed.load(Relaxed))
                 .then_some(tally.wave),
@@ -362,7 +375,8 @@ pub struct Asked {
     new: bool,
     at: u64,
     told: bool,
-    admission: Option<OwnedRwLockReadGuard<()>>,
+    /// Zero if the request has no vote.
+    until: u64,
 }
 
 impl Asked {
@@ -374,23 +388,17 @@ impl Asked {
         now: u64,
     ) -> Self {
         let mut new = new;
-        let mut admission = None;
-        if new && let Some(t) = trial {
-            match t.observations.lock.clone().try_read_owned() {
-                Ok(_) if reserve && t.observations.retired.load(Relaxed) => new = false,
-                Ok(guard) if t.admit(now) => admission = Some(guard),
-                // Never send a request to an empty reserve.
-                Err(_) if reserve => new = false,
-                _ => {}
-            }
-        }
+        let until = match trial {
+            Some(t) if new => t.admit(&mut new, reserve),
+            _ => 0,
+        };
         Asked {
             past: past.clone(),
             trial: trial.cloned(),
             new,
             at: now,
             told: false,
-            admission,
+            until,
         }
     }
 
@@ -408,7 +416,7 @@ impl Asked {
         match &self.trial {
             Some(trial) if self.new => {
                 trial.replies.ended(self.at, broke);
-                if self.admission.is_some() {
+                if self.until != 0 {
                     trial.counted(broke);
                 }
             }
@@ -452,18 +460,20 @@ impl Asked {
                 }
                 slow = true;
             }
+            // Recheck the observation deadline even for a normally slow
+            // app. A handover can shorten it, never the visitor's stream.
             let mut wait = if slow { u64::MAX } else { left };
-            if self.admission.is_some()
+            if self.until != 0
                 && let Some(t) = &self.trial
             {
-                let since = lock(&t.tally).since;
+                let until = self.until.min(lock(&t.tally).until);
                 // A send that finishes just before the deadline still gets
                 // its full silence interval. An unfinished one cannot extend it.
-                let end = (since + WINDOW).max(sent.unwrap_or(0)) + SILENT;
+                let end = until.max(sent.unwrap_or(0)) + SILENT;
                 if now >= end {
                     self.release();
                 } else {
-                    wait = wait.min(end - now);
+                    wait = wait.min(end - now).min(SILENT);
                 }
             }
             if wait == u64::MAX {
@@ -474,13 +484,18 @@ impl Asked {
     }
 
     fn release(&mut self) {
-        if let Some(_guard) = self.admission.take()
+        if std::mem::take(&mut self.until) != 0
             && let Some(t) = &self.trial
         {
             let mut tally = lock(&t.tally);
             tally.pending -= 1;
-            if tally.closed && tally.pending == 0 {
-                t.news.notify_one();
+            if tally.pending == 0 {
+                if tally.closed {
+                    t.news.notify_one();
+                }
+                if tally.paused {
+                    t.drained.notify_one();
+                }
             }
         }
     }
@@ -499,15 +514,27 @@ impl Drop for Asked {
 pub struct Trials {
     known: Mutex<Known>,
     pub news: Arc<Notify>,
-    pub observations: Arc<Observations>,
 }
 
-#[derive(Default)]
-pub struct Observations {
-    pub lock: Arc<RwLock<()>>,
-    /// A finishing process can outlive its own successor during a second
-    /// update. Releasing the handover connection must not re-enable it.
-    pub retired: AtomicBool,
+/// Owned by the successor's control connection, including while it waits
+/// for in-flight observations. Cancelling startup drops it at either stage.
+pub struct Handover<'a>(&'a Trials);
+
+impl Drop for Handover<'_> {
+    fn drop(&mut self) {
+        let mut known = lock(&self.0.known);
+        known.handing_over = false;
+        if !known.retired {
+            let now = clock::now();
+            for kept in known.trials.values() {
+                let mut tally = lock(&kept.trial.tally);
+                tally.paused = false;
+                if known.serving && !tally.closed && kept.left.is_none() {
+                    tally.until = now + WINDOW;
+                }
+            }
+        }
+    }
 }
 
 #[derive(Default)]
@@ -515,6 +542,24 @@ struct Known {
     /// By app.
     past: HashMap<Box<str>, Arc<Past>>,
     trials: HashMap<Box<str>, Kept>,
+    serving: bool,
+    handing_over: bool,
+    retired: bool,
+}
+
+impl Known {
+    /// Stop admission under the same lock as requests, retaining only
+    /// windows that actually reached the cutoff. The admitted replies
+    /// still count and must settle before a snapshot or a positive vote.
+    fn pause(&self) {
+        let now = clock::now();
+        for kept in self.trials.values() {
+            let mut tally = lock(&kept.trial.tally);
+            tally.close(now);
+            tally.paused = true;
+            tally.until = tally.until.min(now);
+        }
+    }
 }
 
 struct Kept {
@@ -525,6 +570,53 @@ struct Kept {
 }
 
 impl Trials {
+    /// Keep observing through the last window open when the successor
+    /// asked. Fix this deadline once: unrelated deploys cannot starve the
+    /// switch. Any overlapping, incomplete window starts afresh afterwards.
+    pub async fn handover(&self) -> Option<Handover<'_>> {
+        let end = lock(&self.known)
+            .trials
+            .values()
+            .filter(|k| k.left.is_none() && !k.trial.failed.load(Relaxed))
+            .map(|k| {
+                let t = lock(&k.trial.tally);
+                if t.closed { 0 } else { t.until }
+            })
+            .max()
+            .unwrap_or(0);
+        if end > clock::now() {
+            tokio::time::sleep(Duration::from_millis(end.saturating_sub(clock::now()))).await;
+        }
+        let pending: Vec<_> = {
+            let mut known = lock(&self.known);
+            if known.handing_over {
+                return None;
+            }
+            known.handing_over = true;
+            known.pause();
+            known
+                .trials
+                .values()
+                .filter(|k| lock(&k.trial.tally).pending > 0)
+                .map(|k| k.trial.clone())
+                .collect()
+        };
+        let guard = Handover(self);
+        for trial in pending {
+            while lock(&trial.tally).pending > 0 {
+                trial.drained.notified().await;
+            }
+        }
+        Some(guard)
+    }
+
+    /// The successor may itself finish before our last connection ends.
+    pub fn retire(&self) {
+        let mut known = lock(&self.known);
+        known.retired = true;
+        known.pause();
+    }
+
     pub fn past(&self, app: &str) -> Arc<Past> {
         lock(&self.known)
             .past
@@ -544,6 +636,7 @@ impl Trials {
         let mut known = lock(&self.known);
         let now = clock::now();
         let old = known.past.get(app).map_or((0, 0), |past| past.counts(now));
+        let paused = known.handing_over || known.retired;
         let kept = known.trials.entry(id.into()).or_insert_with(|| Kept {
             app: app.into(),
             trial: Arc::new(Trial::new(id, now, old, self)),
@@ -551,11 +644,12 @@ impl Trials {
         });
         {
             let mut tally = lock(&kept.trial.tally);
-            if tally.wave != wave || tally.since == 0 {
+            if tally.wave != wave {
                 tally.wave = wave;
-                tally.since = now;
+                tally.until = 0;
                 tally.closed = false;
             }
+            tally.paused = paused;
         }
         kept.left = None;
         kept.app = app.into();
@@ -563,6 +657,22 @@ impl Trials {
             kept.trial.learn(verdict);
         }
         kept.trial.clone()
+    }
+
+    /// Start a new window only once the route is visible to requests.
+    /// Building the table or waiting for the daemon earns no observation.
+    pub fn installed(&self, listeners_open: bool) {
+        let mut known = lock(&self.known);
+        known.serving |= listeners_open;
+        if known.serving && !known.handing_over && !known.retired {
+            let now = clock::now();
+            for kept in known.trials.values().filter(|k| k.left.is_none()) {
+                let mut tally = lock(&kept.trial.tally);
+                if tally.until == 0 {
+                    tally.until = now + WINDOW;
+                }
+            }
+        }
     }
 
     /// A table is in use with these apps and trials. `serves`: whether the version of a trial that
@@ -575,7 +685,9 @@ impl Trials {
     ) {
         let mut known = lock(&self.known);
         let now = clock::now();
-        let Known { past, trials: all } = &mut *known;
+        let Known {
+            past, trials: all, ..
+        } = &mut *known;
         past.retain(|app, _| apps(app));
         all.retain(|id, kept| {
             if trials(id) {
@@ -583,6 +695,11 @@ impl Trials {
             }
             let left = *kept.left.get_or_insert_with(|| {
                 let count = kept.trial.count();
+                {
+                    let mut tally = lock(&kept.trial.tally);
+                    tally.until = 0;
+                    tally.closed = false;
+                }
                 if !count.failed && passed(id) && apps(&kept.app) {
                     // New requests and late heads from the promoted generation
                     // share the same history. A late reserve answer stays separate.
@@ -606,7 +723,7 @@ impl Trials {
             .filter(told)
             .map(|kept| {
                 let mut count = kept.trial.count();
-                if kept.left.is_some() {
+                if kept.left.is_some() || known.handing_over || known.retired {
                     count.complete = None;
                 }
                 count
@@ -632,13 +749,23 @@ impl Trials {
         let now = clock::now();
         let of = |kept: &Kept| {
             let trial = &kept.trial;
-            let count = trial.count();
+            let mut count = trial.count();
+            if kept.left.is_some() {
+                count.complete = None;
+            }
             let tally = lock(&trial.tally);
             TakenTrial {
+                observed: count.complete.is_some(),
                 count,
                 history: trial.replies.snapshot(now),
                 wave: tally.wave,
-                elapsed: now.saturating_sub(tally.since),
+                // Older readers understand elapsed time. Never give one
+                // credit for a partial or interrupted window.
+                elapsed: if tally.closed && kept.left.is_none() {
+                    WINDOW
+                } else {
+                    0
+                },
                 recent: tally
                     .slots
                     .iter()
@@ -669,8 +796,9 @@ impl Trials {
             {
                 let mut tally = lock(&trial.tally);
                 tally.wave = taken.wave;
-                tally.since = now.saturating_sub(taken.elapsed);
-                tally.closed = taken.count.complete.is_some();
+                // Start partial windows when their routes are installed,
+                // never while waiting for the table or certificates.
+                tally.closed = taken.observed && taken.count.complete == Some(taken.wave);
                 for (age, n, b) in taken.recent {
                     let at = now.saturating_sub(age) / SLOT;
                     let slot = (at % tally.slots.len() as u64) as usize;
