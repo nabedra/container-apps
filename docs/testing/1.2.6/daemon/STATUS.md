@@ -13,13 +13,15 @@ The plan's table named the nine records and what each has to show. The rows here
 
 ## Records
 
+**Two commits.** The shipping commit is `fab6016a3`. Records about behaviour ran on `71880554a`. Between the two only the build changed: the whole program is in the library, and SQLite is built without parts that `nca` never uses, which makes the program 36.8 MB instead of 40.6 MB ([PR #778](https://github.com/nabedra/container-apps/pull/778)). Records about speed and size run on `fab6016a3`.
+
 Each record gets at most two attempts: a fix round that touches it, or a tester's rerun of its check, uses one.
 
 | Record | Name | Kind | Status | Note |
 |---|---|---|---|---|
 | VTLS-001 | A route is all it takes to get HTTPS | use-case | PASS | [Evidence](evidence/certificates/VTLS-001.md). Attempt 1 of 2, product of `71880554a`. |
 | VTLS-002 | A certificate is renewed for ever and no visitor notices | liveness | PASS | [Evidence](evidence/certificates/VTLS-002.md). Attempt 1 of 2, product of `71880554a`. Each domain was renewed 6 times; 0 of 40,356 handshakes failed. |
-| VTLS-003 | NCA says which DNS record or port is wrong | use-case | PENDING | Not checked yet. |
+| VTLS-003 | NCA says which DNS record or port is wrong | use-case | PASS | [Evidence](evidence/certificates/VTLS-003.md). Attempt 1 of 2, product of `71880554a`. All seven causes named within 39 s, and each domain recovered without a command. |
 | VTLS-004 | It works with the real Let's Encrypt | use-case | PENDING | Not checked yet. |
 | VING-001 | Our ingress answers like the one it replaces | invariant | FAIL | [Evidence](evidence/ingress/VING-001.md). Attempt 1 of 2, product of `71880554a`. Of 1,130 requests, 100 are answered and 80 reach the pod in a way that the list written before the build does not name; one broken HTTP/2 request is served, without its broken part, instead of refused. 100,000 mutated requests stopped nothing. The differences are explained in [section 7 of the plan](../../../../plans/1.2.6/README.md). The second attempt is not used: against the list from before the build it cannot pass. |
 | VING-002 | Nothing a cluster does to itself loses a request | invariant | PASS | [Evidence](evidence/ingress/VING-002.md). Attempt 1 of 2, product of `71880554a`. 0 of 548,001 requests lost. |
