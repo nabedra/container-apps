@@ -130,7 +130,8 @@ def collect(out, keys):
         keep(f"journal-containers-{m}.txt", mx(
             m, "for c in $(docker ps -a --format '{{.Names}}'); do echo \"== $c\"; docker logs \"$c\" 2>&1; done",
             check=False))
-        run("docker", "cp", f"{ctr(m)}:/var/lib/nca-ingress", os.path.join(keys, m), check=False)
+        # DynamicUser=yes: /var/lib/nca-ingress is a link to here.
+        run("docker", "cp", f"{ctr(m)}:/var/lib/private/nca-ingress/.", os.path.join(keys, m), check=False)
     # Every answer of the API that concerns certificates, errors included.
     sys.path.insert(0, SHARED)
     from clients import Direct
@@ -146,11 +147,11 @@ def collect(out, keys):
         return a.get("json")
 
     listed = ask("GET", "/v3/certificates") or {}
-    for item in listed.get("items", []):
-        if item.get("id"):
-            ask("GET", f"/v3/certificates/{item['id']}")
-            ask("DELETE", f"/v3/certificates/{item['id']}")  # an automatic one is refused: an error answer
-            break
+    ids = [item["id"] for item in listed.get("items", []) if item.get("id")]
+    for i in ids:
+        ask("GET", f"/v3/certificates/{i}")
+    for i in ids[:1]:
+        ask("DELETE", f"/v3/certificates/{i}")  # an automatic one is refused: an error answer
     for path in ("/v3/apps/web", "/v3/apps/web/status", "/v3/cluster/status", "/v3/certificates/absent"):
         ask("GET", path)
     keep("api.txt", "".join(json.dumps(x) + "\n" for x in answers))

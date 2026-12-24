@@ -63,8 +63,10 @@ pids+=("$client")
 say "deploy"
 python3 "$here/cluster.py" deploy "${domains[@]}"
 if [ -n "${VTLS002_SMOKE:-}" ]; then
-    # Shakes the harness out on a release that does not order certificates yet: every step, no sentence.
-    bash "$here/smoke.sh" "$tap" "$out"
+    # Every part once, to see that the fixture comes up and each observation finds its field. No sentence
+    # is judged.
+    smoke=0
+    bash "$here/smoke.sh" "$out" || smoke=1
 else
     python3 "$here/scenario.py" --dir "$out" --adapter "python3 $here/cluster.py" --lifetime "$ACME_LIFETIME" \
         --domain "${domains[0]}" --domain "${domains[1]}" --machine m1 --machine m2 --machine m3
@@ -79,6 +81,10 @@ acme_log >"$out/authority-by-domain.txt" || true
 cp "$FIX_WORK/acme/pebble.log" "$out/logs/pebble.txt" 2>/dev/null || true
 docker logs "$FIX_PREFIX-tap" >"$out/logs/tap.txt" 2>&1 || true
 
+if [ -n "${VTLS002_SMOKE:-}" ]; then
+    python3 "$here/keys.py" "$out/logs" "$keys"
+    exit "$smoke"
+fi
 say "judge"
 rc=0
 python3 "$here/judge.py" "$out" "$keys" | tee "$out/judged.txt" || rc=$?

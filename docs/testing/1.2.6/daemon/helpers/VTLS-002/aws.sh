@@ -3,10 +3,7 @@
 # Exit 0 only if all six sentences held on the product and sentence (1) failed on the control.
 # minutes: 75
 # timed: yes
-#
-# TO FILL IN once 1.2.6 exists: control.patch beside this file (the product with renewals switched off),
-# and then this line, without the second "#":
-# # build: control docs/testing/1.2.6/daemon/helpers/VTLS-002/control.patch
+# build: control docs/testing/1.2.6/daemon/helpers/VTLS-002/control.patch
 set -euo pipefail
 here=$(dirname "$0")
 
