@@ -26,7 +26,7 @@ Each record gets at most two attempts: a fix round that touches it, or a tester'
 | VING-001 | Our ingress answers like the one it replaces | invariant | FAIL | [Evidence](evidence/ingress/VING-001.md). Attempt 1 of 2, product of `71880554a`. Of 1,130 requests, 100 are answered and 80 reach the pod in a way that the list written before the build does not name; one broken HTTP/2 request is served, without its broken part, instead of refused. 100,000 mutated requests stopped nothing. The differences are explained in [section 7 of the plan](../../../../plans/1.2.6/README.md). The second attempt is not used: against the list from before the build it cannot pass. |
 | VING-002 | Nothing a cluster does to itself loses a request | invariant | PASS | [Evidence](evidence/ingress/VING-002.md). Attempt 1 of 2, product of `71880554a`. 0 of 548,001 requests lost. |
 | VING-003 | A running cluster moves from Caddy to our ingress by itself | use-case | PENDING | Not checked yet. |
-| VING-004 | Our ingress is at least as fast as Caddy and smaller | use-case | PENDING | Not checked yet. |
+| VING-004 | Our ingress is at least as fast as Caddy and smaller | use-case | PASS | [Evidence](evidence/ingress/VING-004.md). Attempt 1 of 2, product of `fab6016a3`. 3.4 to 4.4 times Caddy's requests a second, p99 lower, 69 MB against 190 MB; 10,000 domains. The median at 2,000 requests a second is 0.14 to 0.22 ms higher than Caddy's, which the row does not judge. |
 | VPQ-001 | Traffic recorded today can't be opened by a quantum computer later | invariant | PASS | [Evidence](evidence/quantum/VPQ-001.md). Attempt 1 of 2, product of `71880554a`. |
 
 Older records checked again, and the repository's own tests: [RECHECK.md](RECHECK.md).
