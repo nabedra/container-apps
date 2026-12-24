@@ -13,30 +13,61 @@ mark=$(cat "$dir/mark")
 say() { printf '\nnca-aws: %s\n' "$1" > /dev/console; }
 step() {
   printf '%s' "$1" > "$dir/step"
-  : > "$dir/last"
   say "$1"
 }
 has() { command -v "$1" > /dev/null; }
-# again COMMAND...: until it works. The limit of 8 minutes ends it, and tells the last line it printed.
+# again COMMAND...: until it works. The limit of 8 minutes ends it, and reports the step.
 again() {
   until "$@" > "$dir/try" 2>&1; do
     cat "$dir/try"
-    grep -v '^[[:space:]]*$' "$dir/try" | tail -n 1 | tr -cd '[:print:]' |
-      sed 's/ncaj_[A-Za-z0-9_.=-]*/.../g' | cut -c 1-300 > "$dir/last"
     sleep 5
   done
   cat "$dir/try"
 }
 
+apt() {
+  apt-get -q -y --no-install-recommends -o DPkg::Lock::Timeout=60 -o Acquire::Retries=3 \
+    -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 "$@"
+}
+bookworm_docker() {
+  # Bookworm's docker.io is 20.10. Restrict Docker's signing key to this repository
+  # and pin its primary fingerprint even when the download succeeds over TLS.
+  apt install ca-certificates curl || return 1
+  repo=https://download.docker.com/linux/debian
+  key=/etc/apt/keyrings/nca-docker.asc
+  install -d -m 755 /etc/apt/keyrings &&
+    curl -fsS --max-time 30 "$repo/gpg" -o "$dir/docker.asc" &&
+    install -m 644 "$dir/docker.asc" "$key" &&
+    printf 'deb [arch=%s signed-by=%s,9DC858229FC7DD38854AE2D88D81803C0EBFCD88] %s bookworm stable\n' \
+      "$(dpkg --print-architecture)" "$key" "$repo" > /etc/apt/sources.list.d/nca-docker.list &&
+    apt update
+}
 packages() {
   if has apt-get; then
     # The NFS client brings a port mapper that NFS 4 doesn't use. It must not listen on the network.
     [ -e /usr/lib/systemd/system/rpcbind.service ] || systemctl mask rpcbind.service rpcbind.socket
-    apt-get -q -o Acquire::Retries=3 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 update &&
-      apt-get -q -y --no-install-recommends -o DPkg::Lock::Timeout=60 -o Acquire::Retries=3 \
-        -o Acquire::http::Timeout=20 install $wanted
+    apt update || return 1
+    set -- apparmor ca-certificates curl nfs-common iproute2 nftables kmod
+    if ! has dockerd; then
+      if [ "$system" = debian:12 ]; then
+        bookworm_docker || return 1
+        set -- "$@" docker-ce docker-ce-cli containerd.io
+      else
+        set -- "$@" docker.io
+        if [ "$system" = debian:13 ]; then set -- "$@" docker-cli; fi
+      fi
+    fi
+    if ! modprobe br_netfilter || ! modprobe wireguard; then
+      case "$system" in ubuntu:*) set -- "$@" "linux-modules-extra-$(uname -r)" ;; esac
+    fi
+    apt install "$@"
   elif has dnf; then
-    dnf -q -y --setopt=timeout=20 install $wanted
+    set -- nfs-utils nftables iproute kmod
+    if ! has dockerd; then set -- "$@" docker; fi
+    if ! modprobe br_netfilter || ! modprobe wireguard; then
+      set -- "$@" "kernel-modules-extra-$(uname -r)"
+    fi
+    dnf -q -y --setopt=timeout=20 install "$@"
   else
     /bin/sh "$dir/end" "Docker is missing and this system has neither apt-get nor dnf; put Docker into the image"
   fi
@@ -57,15 +88,18 @@ if [ -s "$dir/start_script" ]; then
   [ "$code" -eq 0 ] || exec /bin/sh "$dir/end" "start_script ended with exit code $code"
 fi
 
-if ! has dockerd; then
-  step "installing Docker"
-  if has apt-get; then wanted="docker.io apparmor ca-certificates curl nfs-common"; else wanted="docker nfs-utils"; fi
+system=$(. /etc/os-release && printf '%s:%s' "$ID" "$VERSION_ID")
+if ! has dockerd || ! has nft || ! has ip; then
+  step "installing Docker and network tools"
   again packages
 elif ! has mount.nfs4; then
-  # Only shared volumes need it. An image that already has Docker may have no way to install more.
+  # Only shared volumes need it. Keep an offline image usable without it.
   step "installing the NFS client"
-  if has apt-get; then wanted=nfs-common; else wanted=nfs-utils; fi
-  has apt-get || has dnf && packages
+  if has apt-get; then
+    [ -e /usr/lib/systemd/system/rpcbind.service ] || systemctl mask rpcbind.service rpcbind.socket
+    apt update && apt install nfs-common
+  elif has dnf; then dnf -q -y --setopt=timeout=20 install nfs-utils
+  fi
 fi
 step "starting Docker"
 again docker_runs
@@ -76,4 +110,4 @@ if mkdir "$mark"; then
   systemctl stop nca-aws-limit.timer
   say "joined the cluster"
 fi
-rm -f "$dir/join" "$dir/try" "$dir/last" "$dir/start_script"
+rm -f "$dir/join" "$dir/try" "$dir/start_script"

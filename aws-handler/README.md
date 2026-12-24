@@ -50,7 +50,10 @@ below with `NCA_AWS_`. For example, `NCA_AWS_TYPES=m7i.large,m7i.2xlarge`. Lists
 The image recognises `ubuntu:22.04`, `ubuntu:24.04`, `ubuntu:26.04`, `debian:12`, `debian:13`
 and `amazon-linux:2023`. A bare system name selects the newest listed version.
 Allow access to system packages, the NCA release and the controllers. The startup script
-installs Docker if missing. A failed script or an eight-minute timeout shuts down the worker
+installs Docker and the network tools if missing. Debian 12 also needs access to
+`download.docker.com` for Docker's signed packages because its own Engine is older than
+the required 23.0. Custom images need kernel support for WireGuard and bridge filtering.
+A failed script or an eight-minute timeout shuts down the worker
 and asks EC2 to terminate it. Keep combined user data within EC2's 16 KiB limit.
 
 ## Choose disks
