@@ -243,6 +243,16 @@ CREATE INDEX IF NOT EXISTS deployment_by_time ON deployment (created_at);
 -- extend here: P3 (failed only; other rollout states are derived)
 CREATE TABLE IF NOT EXISTS rollout_state (app TEXT, pod TEXT, generation INTEGER, state TEXT NOT NULL,
                          message TEXT, since INTEGER NOT NULL, PRIMARY KEY (app, pod, generation));
+-- (1.2.6) A new version that gets its first requests beside the pods of the version before
+-- (`state/trial.rs`).
+CREATE TABLE IF NOT EXISTS rollout_trial (
+    app TEXT NOT NULL, pod TEXT NOT NULL, generation INTEGER NOT NULL,
+    started INTEGER NOT NULL,                                -- log index
+    reserve INTEGER NOT NULL,                                -- the generation before
+    failed INTEGER NOT NULL DEFAULT 0,                       -- the newest generation that failed
+    exit_code INTEGER, exited_at INTEGER,                    -- of a pod that had been ready
+    PRIMARY KEY (app, pod)
+);
 -- What a machine last reported about one placed pod (`state::rollout::PodDetail`); times in ms.
 -- One row per copy (`allocated_at` names it).
 CREATE TABLE IF NOT EXISTS allocation_ports (
@@ -508,16 +518,6 @@ CREATE TABLE IF NOT EXISTS pair_secret (
 );
 CREATE TABLE IF NOT EXISTS pair_holder (
     machine TEXT PRIMARY KEY REFERENCES machine(id) ON DELETE CASCADE, secret TEXT NOT NULL
-);
--- (1.2.6) A new version that gets its first requests beside the pods of the version before
--- (`state/trial.rs`).
-CREATE TABLE IF NOT EXISTS rollout_trial (
-    app TEXT NOT NULL, pod TEXT NOT NULL, generation INTEGER NOT NULL,
-    started INTEGER NOT NULL,                                -- log index
-    reserve INTEGER NOT NULL,                                -- the generation before
-    failed INTEGER NOT NULL DEFAULT 0,                       -- the newest generation that failed
-    exit_code INTEGER, exited_at INTEGER,                    -- of a pod that had been ready
-    PRIMARY KEY (app, pod)
 );
 ";
 

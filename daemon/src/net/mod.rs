@@ -717,6 +717,16 @@ pub(crate) fn route_target(target: &str) -> Option<(&str, u16)> {
         .filter(|(p, port)| !p.is_empty() && *port != 0)
 }
 
+/// A deploy's main pod publishes exactly one port. Its older copies retain
+/// their own published port. Other pods must explicitly publish the route's
+/// target. A probe or metrics listener is never an alternative.
+fn route_port(pod: &str, target: u16, ports: &[u16]) -> Option<u16> {
+    match ports {
+        [only] if pod == "main" && *only != 0 => Some(*only),
+        _ => ports.contains(&target).then_some(target),
+    }
+}
+
 /// The policy set for this machine: same-app allowed, cross-app only through `Connection`s.
 ///
 /// Both ends decide. `allow` holds the new connections this machine's own pods may open
@@ -875,10 +885,17 @@ pub fn policy_from_view(view: &View) -> PolicySet {
     for r in &view.routes {
         let app = r.app.as_deref().unwrap_or_default();
         if let Some((pod, port)) = route_target(&r.target) {
-            let id = grant_id(&format!("route {app} {pod} {port}"));
-            let to = pick(&served, (app, Some(pod)));
-            push_rule(&mut inbound, id, &gateways, to, &[port], Protocol::Tcp);
-            push_rule(&mut established, id, &gateways, to, &[], Protocol::Tcp);
+            let mut by_port: BTreeMap<u16, Vec<Ipv4Addr>> = BTreeMap::new();
+            for ip in pick(&served, (app, Some(pod))) {
+                if let Some(port) = declared.get(ip).and_then(|p| route_port(pod, port, p)) {
+                    by_port.entry(port).or_default().push(*ip);
+                }
+            }
+            for (port, to) in by_port {
+                let id = grant_id(&format!("route {app} {pod} {port}"));
+                push_rule(&mut inbound, id, &gateways, &to, &[port], Protocol::Tcp);
+                push_rule(&mut established, id, &gateways, &to, &[], Protocol::Tcp);
+            }
         }
     }
     // The same grants for each withdrawn pod here, whose route the view may no longer list. A
@@ -959,7 +976,12 @@ pub fn routes_from_view(view: &View) -> Vec<ResolvedRoute> {
         let addresses = |on_trial: Option<&OnTrial>| {
             let mut out: Vec<SocketAddr> = of_pod()
                 .filter(|e| e.trial.as_ref() == on_trial && (e.ready || on_trial.is_some()))
-                .map(|e| SocketAddr::new(IpAddr::V4(e.ip), port))
+                .filter_map(|e| {
+                    Some(SocketAddr::new(
+                        IpAddr::V4(e.ip),
+                        route_port(pod, port, &e.ports)?,
+                    ))
+                })
                 .collect();
             out.sort();
             out.dedup();
@@ -995,7 +1017,8 @@ pub fn routes_from_view(view: &View) -> Vec<ResolvedRoute> {
                 r.path.clone()
             },
             https: r.https,
-            port,
+            // The DNS-based proxy has just one port for the whole upstream set.
+            port: upstreams.first().map_or(port, SocketAddr::port),
             upstreams,
             trial,
             certificate,

@@ -323,6 +323,7 @@ impl DispatchChanges {
                 Command::RecordStatus { .. }
                 | Command::PromoteRolloutPod { .. }
                 // 1.2.6: what a failed trial leaves goes at once.
+                | Command::JudgeTrial { .. }
                 | Command::SetRolloutState { .. },
                 _,
             ) => &[Reconciliation],
@@ -416,6 +417,14 @@ impl DispatchChanges {
                 Ok(None) => {}
                 Err(error) => tracing::debug!(%error, "cannot prioritize a stop's view build"),
             },
+            Command::JudgeTrial { app, .. } => {
+                self.endpoints.insert(app.clone(), (index, true));
+                if let Ok(machines) = stopping_machines(c, index) {
+                    for machine in machines {
+                        self.wake_machine(machine, index, 1);
+                    }
+                }
+            }
             // The commands that withdraw pods themselves.
             Command::ApplyBlueprint { .. }
             | Command::DeployResources { .. }

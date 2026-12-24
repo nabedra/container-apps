@@ -445,7 +445,9 @@ impl Trip<'_> {
         let mut parts = Some(request.into_parts().0);
         let mut tried = 0;
         // It broke at a new version once: from then on only the version before gets it.
-        let mut old = false;
+        // Keep its admission until the fallback has an answer too.
+        let mut fallback = None;
+        let mut after_silence = false;
         loop {
             let (pod, tries, mut asked) = match way {
                 Way::Pod { pod, tries, asked } => (pod, tries, asked),
@@ -481,22 +483,25 @@ impl Trip<'_> {
                     let sent = tokio::select! {
                         biased;
                         sent = &mut sent => sent,
-                        () = asked.silence(|| whole.or_else(|| gate.sent())) => {
+                        () = asked.silence(after_silence, || whole.or_else(|| gate.sent())) => {
                             asked.broke(Broke::Silent);
-                            if again && let Some(next) = self.back(&pod) {
-                                (way, old) = (next, true);
+                            if again && !after_silence && let Some(next) = self.retry(true) {
+                                after_silence = true;
+                                way = next;
+                                fallback = Some(asked);
                                 continue;
                             }
-                            sent.await
+                            return status(StatusCode::GATEWAY_TIMEOUT);
                         }
                     };
                     let why = match sent {
                         Ok(answer) => {
                             if asked.answered(answer.status())
                                 && again
-                                && let Some(next) = self.back(&pod)
+                                && let Some(next) = self.retry(true)
                             {
-                                (way, old) = (next, true);
+                                way = next;
+                                fallback = Some(asked);
                                 continue;
                             }
                             return self.answered(answer, connection, pod, upgrades, open);
@@ -516,22 +521,26 @@ impl Trip<'_> {
                             }
                             // It had closed this one before the request came. That is no failure.
                             if kept && !seen {
-                                way = self.way(old);
+                                let Some(next) = self.retry(fallback.is_some()) else {
+                                    return status(StatusCode::BAD_GATEWAY);
+                                };
+                                way = next;
                                 continue;
                             }
                             asked.broke(Broke::Closed);
                             if asked.is_new()
                                 && (again || !seen)
-                                && let Some(next) = self.back(&pod)
+                                && let Some(next) = self.retry(true)
                             {
-                                (way, old) = (next, true);
+                                way = next;
+                                fallback = Some(asked);
                                 continue;
                             }
                             if connection.gate.heard() {
                                 pod.was_unreadable(&e.to_string());
                                 return status(StatusCode::BAD_GATEWAY);
                             }
-                            if seen && !again {
+                            if seen && (!again || fallback.is_some()) || asked.is_new() {
                                 if !kept {
                                     pod.has_failed(&e.to_string());
                                 }
@@ -547,10 +556,12 @@ impl Trip<'_> {
                 Err(NoConnection::Pod(why)) => {
                     pod.has_failed(&why);
                     asked.broke(Broke::NoConnection);
-                    if asked.is_new()
-                        && let Some(next) = self.back(&pod)
-                    {
-                        (way, old) = (next, true);
+                    if asked.is_new() {
+                        let Some(next) = self.retry(true) else {
+                            return status(StatusCode::BAD_GATEWAY);
+                        };
+                        way = next;
+                        fallback = Some(asked);
                         continue;
                     }
                 }
@@ -570,24 +581,23 @@ impl Trip<'_> {
             if tried >= tries {
                 return status(StatusCode::BAD_GATEWAY);
             }
-            // The table may know by now that the pod is gone.
-            if let Some(domain) = table::domain(&self.name) {
-                self.domain = domain;
-            }
-            way = self.way(old);
+            let Some(next) = self.retry(fallback.is_some()) else {
+                return status(StatusCode::BAD_GATEWAY);
+            };
+            way = next;
         }
     }
 
-    fn way(&self, old: bool) -> Way {
-        self.domain.way(self.visitor.https, &self.path, old)
-    }
-
-    /// The way to the version before, after the request broke at `pod` of a new one.
-    fn back(&mut self, pod: &Arc<Pod>) -> Option<Way> {
-        if let Some(domain) = table::domain(&self.name) {
-            self.domain = domain;
+    fn retry(&mut self, reserve: bool) -> Option<Way> {
+        let domain = table::domain(&self.name)?;
+        if !self
+            .domain
+            .permits(&domain, self.visitor.https, &self.path, reserve)
+        {
+            return None;
         }
-        self.domain.back(self.visitor.https, &self.path, pod)
+        self.domain = domain;
+        Some(self.domain.way(self.visitor.https, &self.path, reserve))
     }
 
     /// The visitor broke off, or broke the rules in the middle of the body.
@@ -613,10 +623,10 @@ impl Trip<'_> {
         let mut asking = when == WhenEmpty::Ask;
         loop {
             tables.borrow_and_update();
-            if let Some(domain) = table::domain(&self.name) {
-                self.domain = domain;
-            }
-            match self.way(false) {
+            match self
+                .retry(false)
+                .ok_or_else(|| status(StatusCode::NOT_FOUND))?
+            {
                 Way::Empty(WhenEmpty::Stopped, _) => return Err(unavailable("app is stopped")),
                 Way::Empty(..) => {}
                 way => return Ok(way),

@@ -668,7 +668,11 @@ pub(crate) fn allocate(
                 "generation {generation} is not current {current}"
             )));
         }
-    } else if halted.is_some() && !rows.is_empty() {
+    } else if halted.is_some()
+        && (!rows.is_empty()
+            || super::trial::of(ctx.c, &instance.app, &instance.pod)?
+                .is_some_and(|t| t.failed >= current))
+    {
         // Rule 4: a halted rollout replaces nothing more; its slots keep the copies they have.
         return Err(violates(
             "RolloutHalted",
@@ -998,6 +1002,37 @@ fn release_copy(
         // ReallocateOnlyWhenCommittedUnreachable: the committed flag, never a hint.
         delete_released(ctx, a)?;
         return Ok(Outcome::Done);
+    }
+    // A stale release (even a drain proposal) cannot retire a trial reserve.
+    // Replacing a duplicate with another copy of that reserve remains safe.
+    if exact_copy
+        && !stateful
+        && !job_attempt
+        && a.state == AllocationState::Active
+        && a.status == CommittedStatus::Ready
+        && super::trial::of(ctx.c, &instance.app, &instance.pod)?
+            .is_some_and(|t| a.generation <= t.reserve)
+        && let Some((pod, current)) =
+            db::get_typed::<Pod>(ctx.c, Kind::Pod, &instance.app, &instance.pod)?
+        && a.generation < current
+        && instance.ordinal < pod.replicas
+        && !pod.stopped
+        && db::get_typed::<App>(ctx.c, Kind::App, "", &instance.app)?
+            .is_some_and(|(app, _)| !app.stopped)
+    {
+        let mut duplicate = false;
+        for q in db::allocs_of_generation(ctx.c, instance, a.generation)? {
+            if q.allocated_at != a.allocated_at
+                && q.state == AllocationState::Active
+                && q.status == CommittedStatus::Ready
+                && db::get_machine(ctx.c, q.machine)?.is_some_and(|m| m.joined && m.reachable)
+            {
+                duplicate = true;
+            }
+        }
+        if !duplicate {
+            return Ok(Outcome::Ignored);
+        }
     }
     // The reconciler names an exact copy. A replacement found in its snapshot may
     // have lost readiness before this stop intent reached the committed log.
@@ -1480,6 +1515,9 @@ impl crate::leader::LeaderTask for StopGateTask {
 
 fn delete_released(ctx: &Ctx<'_>, a: &AllocationRecord) -> Result<()> {
     db::delete_alloc_copy(ctx.c, a)?;
+    if a.state == AllocationState::Active {
+        super::trial::withdrawn(ctx.c, a)?;
+    }
     // The end of the allocation's reserved time: the stop its machine's meter is reconciled to.
     super::usage::stop_mark(ctx, a)?;
     super::idle_episodes::after_release(ctx, a.machine)?;

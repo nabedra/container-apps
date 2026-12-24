@@ -8,6 +8,7 @@
 use super::clock;
 use super::disk::{Certain, Disk};
 use super::pool::Pod;
+use super::protocol::TrialWave;
 use super::protocol::{self, Certificate, CertificateId, Loaded, WhenEmpty};
 use super::tls;
 use super::trial::{Asked, Past, Trial, Trials};
@@ -131,7 +132,15 @@ impl Route {
     ) -> Self {
         let past = trials.past(&route.app);
         let trial = route.trial.as_ref().map(|t| OnTrial {
-            trial: trials.trial(&route.app, &t.id, t.verdict.as_ref()),
+            trial: trials.trial(
+                &route.app,
+                &t.id,
+                TrialWave {
+                    ready: t.pods.len() as u64,
+                    ..t.wave
+                },
+                t.verdict.as_ref(),
+            ),
             pods: pods(&t.pods),
             of: t.of,
         });
@@ -226,7 +235,7 @@ impl Domain {
         let now = clock::now();
         let new = route.trial.as_ref().filter(|t| !t.pods.is_empty());
         let new = new.filter(|t| {
-            route.pods.is_empty() || !old && t.trial.takes(t.pods.len() as u64, t.of.into(), now)
+            !old && (route.pods.is_empty() || t.trial.takes(t.pods.len() as u64, t.of.into(), now))
         });
         if new.is_none() && route.pods.is_empty() || route.over() {
             return Way::Empty(route.when_empty(), route.app.clone());
@@ -234,11 +243,23 @@ impl Domain {
         route.pod(new, now)
     }
 
-    /// To a pod of the version before, for a request that broke at `pod`. `None`: there is none.
-    pub fn back(&self, https: bool, path: &str, pod: &Arc<Pod>) -> Option<Way> {
-        let route = self.route(https, path)?;
-        let there = !route.pods.is_empty() && !route.pods.iter().any(|p| Arc::ptr_eq(p, pod));
-        (there && !route.over()).then(|| route.pod(None, clock::now()))
+    /// Re-resolution may narrow the destination of a request, never change its owner.
+    /// A fallback must still be a live member of the original reserve, including
+    /// after a second deploy, a stale pooled connection or an address withdrawal.
+    pub fn permits(&self, current: &Domain, https: bool, path: &str, reserve: bool) -> bool {
+        let (Some(from), Some(to)) = (self.route(https, path), current.route(https, path)) else {
+            return false;
+        };
+        from.app == to.app
+            && from.path == to.path
+            && Arc::ptr_eq(&from.past, &to.past)
+            && !to.over()
+            && (!reserve
+                || !to.pods.is_empty()
+                    && to
+                        .pods
+                        .iter()
+                        .all(|p| from.pods.iter().any(|old| Arc::ptr_eq(old, p))))
     }
 }
 
@@ -467,6 +488,21 @@ impl Tables {
 
     fn replace(&self, now: &mut Now) -> (Loaded, Keep) {
         let table = now.table.clone();
+        let apps: HashSet<&str> = table.routes.iter().map(|r| r.app.as_str()).collect();
+        let on_trial = || table.routes.iter().filter_map(|r| r.trial.as_ref());
+        let trials: HashSet<&str> = on_trial().map(|t| t.id.as_str()).collect();
+        let serves: HashSet<SocketAddr> = (table.routes.iter())
+            .flat_map(|r| r.pods.iter().copied())
+            .collect();
+        let before = std::mem::replace(
+            &mut now.trials,
+            (on_trial().map(|t| (t.id.clone(), t.pods.clone()))).collect(),
+        );
+        self.trials.keep(
+            |app| apps.contains(app),
+            |id| trials.contains(id),
+            |id| (before.get(id)).is_some_and(|pods| pods.iter().any(|p| serves.contains(p))),
+        );
         let mut routes: HashMap<String, [Vec<&protocol::Route>; 2]> = HashMap::new();
         for route in &table.routes {
             routes.entry(name(&route.domain)).or_default()[usize::from(route.https)].push(route);
@@ -581,21 +617,6 @@ impl Tables {
                 pod.retire();
             }
         }
-        let apps: HashSet<&str> = table.routes.iter().map(|r| r.app.as_str()).collect();
-        let on_trial = || table.routes.iter().filter_map(|r| r.trial.as_ref());
-        let trials: HashSet<&str> = on_trial().map(|t| t.id.as_str()).collect();
-        let serves: HashSet<SocketAddr> = (table.routes.iter())
-            .flat_map(|r| r.pods.iter().copied())
-            .collect();
-        let before = std::mem::replace(
-            &mut now.trials,
-            (on_trial().map(|t| (t.id.clone(), t.pods.clone()))).collect(),
-        );
-        self.trials.keep(
-            |app| apps.contains(app),
-            |id| trials.contains(id),
-            |id| (before.get(id)).is_some_and(|pods| pods.iter().any(|p| serves.contains(p))),
-        );
         now.counts.retain(|domain, count| {
             live.domains.contains_key(domain) || count.open.load(Ordering::Relaxed) > 0
         });

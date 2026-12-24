@@ -356,6 +356,14 @@ pub enum Command {
         /// Set on a release confirmed by a machine's report: the allocation it reported on.
         allocated_at: Option<LogIndex>,
     },
+    /// (1.2.6) A verdict about one specific trial, never a later deploy of the same name.
+    JudgeTrial {
+        app: String,
+        pod: String,
+        started: LogIndex,
+        generation: u64,
+        verdict: TrialVerdict,
+    },
     /// Admits the exact replacement allocation to traffic after its continuous healthy hold.
     PromoteRolloutPod {
         instance: InstanceId,
@@ -3040,11 +3048,36 @@ pub struct Endpoint {
     pub trial: Option<OnTrial>,
 }
 
+/// A readiness change gets a new log index. A batch can make several copies ready at once.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TrialWave {
+    pub latest: LogIndex,
+    pub ready: u64,
+}
+
+impl TrialWave {
+    pub fn include(&mut self, a: &AllocationRecord) {
+        self.latest = self.latest.max(a.changed_at);
+        self.ready += 1;
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum TrialVerdict {
+    Failed(String),
+    Passed {
+        wave: TrialWave,
+        ingress: Vec<MachineId>,
+    },
+}
+
 /// (1.2.6) What an ingress machine needs to know of the trial of a new version.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct OnTrial {
     /// The trial's name. Another version, and another app of the same name, has another one.
     pub id: String,
+    #[serde(default)]
+    pub wave: TrialWave,
     /// How many pods the version is to have.
     pub of: u32,
     /// It gets no requests any more: a pod of it exited.
@@ -3056,6 +3089,9 @@ pub struct OnTrial {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TrialCount {
     pub id: String,
+    /// All requests admitted during the observation window have finished.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub complete: Option<TrialWave>,
     /// Requests the new version got, and how many of them broke.
     pub asked: u64,
     pub broken: u64,
@@ -3110,6 +3146,8 @@ impl Endpoint {
         if let Some(trial) = &self.trial {
             eat(trial.id.as_bytes());
             eat(&trial.of.to_le_bytes());
+            eat(&trial.wave.latest.to_le_bytes());
+            eat(&trial.wave.ready.to_le_bytes());
             eat(&[u8::from(trial.failed)]);
         }
         // Spread the sum: two endpoints differing in one bit must not cancel out.

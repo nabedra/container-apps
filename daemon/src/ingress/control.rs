@@ -280,6 +280,7 @@ async fn answer(ingress: &Arc<Ingress>, request: Request) -> Answer {
                     activity: i.tables.activity(),
                     ticket_keys: i.tickets.hand_over(),
                     trials: i.tables.trials.hand_over(),
+                    history: i.tables.trials.history(),
                 })
             })
             .await

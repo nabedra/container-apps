@@ -123,7 +123,7 @@ pub fn reconcile_with(
                 // Not wanted, or a slot with a persistent volume on a machine being vacated:
                 // stop, then start (its volume moves with it). Or misplaced (above).
                 true
-            } else if !stateful && rollout::retire_after_trial(&model, rows, r, inputs) {
+            } else if !stateful && rollout::retire_after_trial(&model, r, inputs) {
                 // The version before serves the slot.
                 true
             } else if draining {

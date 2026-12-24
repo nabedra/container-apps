@@ -7,8 +7,9 @@
 //! and says so to the daemon. Nobody else is asked: it works without a controller.
 
 use super::clock;
-use super::protocol::{TakenTrial, TrialCount};
+use super::protocol::{History, TakenTrial, TrialCount, TrialWave};
 use hyper::StatusCode;
+use std::collections::BTreeMap;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -42,87 +43,74 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 
 // ───────────────────────────── the version that serves ─────────────────────────────
 
-/// What became of an app's requests in the last minute. It costs a request two additions.
+/// Actual outcomes, including the last slow answer even in a bucket still filling.
+/// Only completed observations are copied during handover. A cancellation is not a reply.
 #[derive(Default)]
-pub struct Past([Bucket; 7]);
+pub struct Past(Mutex<Replies>);
 
 #[derive(Default)]
-struct Bucket {
-    /// Which ten seconds these are.
-    stamp: AtomicU64,
-    asked: AtomicU64,
-    /// Of those, answered in time, or nobody waited for the answer any more.
-    quick: AtomicU64,
-    broken: AtomicU64,
+struct Replies {
+    buckets: [(u64, u64, u64); 7],
+    answer: u64,
+    slow: u64,
 }
 
 impl Past {
-    /// The bucket of `stamp`, if it is still kept.
-    fn at(&self, stamp: u64) -> Option<&Bucket> {
-        let bucket = &self.0[(stamp % self.0.len() as u64) as usize];
-        (bucket.stamp.load(Relaxed) == stamp).then_some(bucket)
-    }
-
-    fn asked(&self, now: u64) {
+    fn ended(&self, asked_at: u64, broke: Option<Broke>) {
+        let mut r = lock(&self.0);
+        let now = clock::now();
         let stamp = now / BUCKET;
-        let bucket = &self.0[(stamp % self.0.len() as u64) as usize];
-        let old = bucket.stamp.load(Relaxed);
-        if old < stamp && (bucket.stamp.compare_exchange(old, stamp, Relaxed, Relaxed)).is_ok() {
-            // What another thread adds between these is lost: a request or two.
-            bucket.asked.store(0, Relaxed);
-            bucket.quick.store(0, Relaxed);
-            bucket.broken.store(0, Relaxed);
+        let bucket = &mut r.buckets[(stamp % 7) as usize];
+        if bucket.0 != stamp {
+            *bucket = (stamp, 0, 0);
         }
-        bucket.asked.fetch_add(1, Relaxed);
-    }
-
-    fn ended(&self, asked_at: u64, now: u64, broken: bool) {
-        let Some(bucket) = self.at(asked_at / BUCKET) else {
-            return;
-        };
-        if now.saturating_sub(asked_at) <= QUICK {
-            bucket.quick.fetch_add(1, Relaxed);
+        bucket.1 += 1;
+        bucket.2 += u64::from(broke.is_some());
+        if matches!(broke, None | Some(Broke::Answer(_))) {
+            r.answer = now;
         }
-        if broken {
-            bucket.broken.fetch_add(1, Relaxed);
+        if now.saturating_sub(asked_at) > QUICK || !matches!(broke, None | Some(Broke::Answer(_))) {
+            r.slow = now;
         }
     }
 
-    fn buckets(&self, now: u64) -> impl Iterator<Item = &Bucket> {
-        let last = now / BUCKET;
-        (last - self.0.len() as u64 + 1..=last).filter_map(|stamp| self.at(stamp))
-    }
-
-    /// Requests, and how many of them broke.
     fn counts(&self, now: u64) -> (u64, u64) {
-        self.buckets(now).fold((0, 0), |(asked, broken), b| {
-            (
-                asked + b.asked.load(Relaxed),
-                broken + b.broken.load(Relaxed),
-            )
-        })
+        lock(&self.0)
+            .buckets
+            .iter()
+            .filter(|(at, ..)| (now / BUCKET).saturating_sub(*at) < 7)
+            .fold((0, 0), |(a, b), (_, asked, broken)| (a + asked, b + broken))
     }
 
-    /// Whether there were requests and each was answered in time.
     fn quick(&self, now: u64) -> bool {
-        let mut any = false;
-        self.buckets(now).all(|b| {
-            let (quick, asked) = (b.quick.load(Relaxed), b.asked.load(Relaxed));
-            any |= quick > 0;
-            // Some of the newest may still get their answer in time.
-            let settled = (b.stamp.load(Relaxed) + 1) * BUCKET + QUICK < now;
-            quick >= asked || !settled
-        }) && any
+        let r = lock(&self.0);
+        now.saturating_sub(r.answer) <= REMEMBERED && now.saturating_sub(r.slow) > REMEMBERED
     }
 
-    /// The new version passed: from now on it is the one that serves.
-    fn passed(&self, asked: u64, broken: u64, now: u64) {
-        self.asked(now);
-        if let Some(bucket) = self.at(now / BUCKET) {
-            bucket.asked.fetch_add(asked, Relaxed);
-            bucket.quick.fetch_add(asked + 1, Relaxed);
-            bucket.broken.fetch_add(broken, Relaxed);
+    fn snapshot(&self, now: u64) -> History {
+        let r = lock(&self.0);
+        let age = |at| (at != 0).then(|| now.saturating_sub(at));
+        History {
+            buckets: r
+                .buckets
+                .iter()
+                .filter(|(_, n, _)| *n > 0)
+                .map(|(at, n, b)| (now.saturating_sub(*at * BUCKET), *n, *b))
+                .collect(),
+            answer: age(r.answer),
+            slow: age(r.slow),
         }
+    }
+
+    fn restore(&self, now: u64, history: History) {
+        let mut r = lock(&self.0);
+        let time = |age| now.saturating_sub(age);
+        for (age, n, b) in history.buckets {
+            let at = time(age) / BUCKET;
+            r.buckets[(at % 7) as usize] = (at, n, b);
+        }
+        r.answer = history.answer.map_or(0, time);
+        r.slow = history.slow.map_or(0, time);
     }
 }
 
@@ -163,6 +151,7 @@ pub struct Trial {
     old_asked: AtomicU64,
     old_broken: AtomicU64,
     tally: Mutex<Tally>,
+    replies: Arc<Past>,
     /// There is something to tell the daemon.
     news: Arc<Notify>,
 }
@@ -170,6 +159,10 @@ pub struct Trial {
 /// What became of the requests to the new version.
 #[derive(Default)]
 struct Tally {
+    wave: TrialWave,
+    since: u64,
+    closed: bool,
+    pending: u64,
     asked: u64,
     broken: u64,
     /// The last two seconds: which slot, and what was counted in it.
@@ -208,6 +201,7 @@ impl Trial {
             old_asked: AtomicU64::new(old.0),
             old_broken: AtomicU64::new(old.1),
             tally: Mutex::default(),
+            replies: Arc::default(),
             news,
         }
     }
@@ -230,8 +224,20 @@ impl Trial {
         turn.wrapping_mul(part) % whole < part
     }
 
-    fn counted(&self, broke: Option<Broke>, now: u64) {
+    /// The cutoff and admissions use one lock. Everything admitted before
+    /// the cutoff must finish before this process can report a pass.
+    fn admit(&self) -> bool {
         let mut tally = lock(&self.tally);
+        if tally.closed {
+            return false;
+        }
+        tally.pending += 1;
+        true
+    }
+
+    fn counted(&self, broke: Option<Broke>) {
+        let mut tally = lock(&self.tally);
+        let now = clock::now();
         let broken = u64::from(broke.is_some());
         tally.asked += 1;
         tally.broken += broken;
@@ -258,7 +264,7 @@ impl Trial {
         let last = tally
             .slots
             .iter()
-            .filter(|(at, ..)| stamp - at < slots)
+            .filter(|(at, ..)| stamp.saturating_sub(*at) < slots)
             .fold((0, 0), |sum, (_, asked, broken)| {
                 (sum.0 + asked, sum.1 + broken)
             });
@@ -281,8 +287,16 @@ impl Trial {
     }
 
     fn count(&self) -> TrialCount {
-        let tally = lock(&self.tally);
+        let mut tally = lock(&self.tally);
+        if tally.since > 0
+            && clock::now().saturating_sub(tally.since)
+                >= crate::state::rollout::HEALTHY_HOLD_MS as u64
+        {
+            tally.closed = true;
+        }
         TrialCount {
+            complete: (tally.closed && tally.pending == 0 && !self.failed.load(Relaxed))
+                .then_some(tally.wave),
             id: self.id.to_string(),
             asked: tally.asked,
             broken: tally.broken,
@@ -346,19 +360,19 @@ pub struct Asked {
     new: bool,
     at: u64,
     told: bool,
+    admitted: bool,
 }
 
 impl Asked {
     pub fn new(past: &Arc<Past>, trial: Option<&Arc<Trial>>, new: bool, now: u64) -> Self {
-        if !new {
-            past.asked(now);
-        }
+        let admitted = new && trial.is_some_and(|t| t.admit());
         Asked {
             past: past.clone(),
             trial: trial.cloned(),
             new,
             at: now,
             told: false,
+            admitted,
         }
     }
 
@@ -370,12 +384,16 @@ impl Asked {
         if std::mem::replace(&mut self.told, true) {
             return;
         }
-        let now = clock::now();
         if !self.new {
-            self.past.ended(self.at, now, broke.is_some());
+            self.past.ended(self.at, broke);
         }
         match &self.trial {
-            Some(trial) if self.new => trial.counted(broke, now),
+            Some(trial) if self.new => {
+                trial.replies.ended(self.at, broke);
+                if self.admitted {
+                    trial.counted(broke);
+                }
+            }
             Some(trial) => {
                 trial.old_asked.fetch_add(1, Relaxed);
                 trial
@@ -399,7 +417,11 @@ impl Asked {
 
     /// Returns when a new version has been silent for too long after it had all of the request,
     /// which `ended` knows. Never for others, nor where the version before is slow too.
-    pub async fn silence(&self, ended: impl Fn() -> Option<u64>) {
+    pub async fn silence(&self, after_silence: bool, ended: impl Fn() -> Option<u64>) {
+        // The sole fallback after silence must also have a bounded outcome.
+        if after_silence {
+            return tokio::time::sleep(Duration::from_millis(SILENT)).await;
+        }
         if !self.new || self.told {
             return std::future::pending().await;
         }
@@ -419,8 +441,14 @@ impl Asked {
 
 impl Drop for Asked {
     fn drop(&mut self) {
-        if !self.told && !self.new {
-            self.past.ended(self.at, clock::now(), false);
+        if self.admitted
+            && let Some(t) = &self.trial
+        {
+            let mut tally = lock(&t.tally);
+            tally.pending -= 1;
+            if tally.closed && tally.pending == 0 {
+                t.news.notify_one();
+            }
         }
     }
 }
@@ -458,7 +486,13 @@ impl Trials {
     }
 
     /// The trial of this name, with what the daemon knows of it.
-    pub fn trial(&self, app: &str, id: &str, verdict: Option<&TrialCount>) -> Arc<Trial> {
+    pub fn trial(
+        &self,
+        app: &str,
+        id: &str,
+        wave: TrialWave,
+        verdict: Option<&TrialCount>,
+    ) -> Arc<Trial> {
         let mut known = lock(&self.known);
         let now = clock::now();
         let old = known.past.get(app).map_or((0, 0), |past| past.counts(now));
@@ -467,6 +501,14 @@ impl Trials {
             trial: Arc::new(Trial::new(id, now, old, self.news.clone())),
             left: None,
         });
+        {
+            let mut tally = lock(&kept.trial.tally);
+            if tally.wave != wave || tally.since == 0 {
+                tally.wave = wave;
+                tally.since = now;
+                tally.closed = false;
+            }
+        }
         kept.left = None;
         kept.app = app.into();
         if let Some(verdict) = verdict {
@@ -493,11 +535,10 @@ impl Trials {
             }
             let left = *kept.left.get_or_insert_with(|| {
                 let count = kept.trial.count();
-                if !count.failed
-                    && passed(id)
-                    && let Some(past) = past.get(&kept.app)
-                {
-                    past.passed(count.asked, count.broken, now);
+                if !count.failed && passed(id) && apps(&kept.app) {
+                    // New requests and late heads from the promoted generation
+                    // share the same history. A late reserve answer stays separate.
+                    past.insert(kept.app.clone(), kept.trial.replies.clone());
                 }
                 self.news.notify_one();
                 now
@@ -515,10 +556,26 @@ impl Trials {
             .trials
             .values()
             .filter(told)
-            .map(|kept| kept.trial.count())
+            .map(|kept| {
+                let mut count = kept.trial.count();
+                if kept.left.is_some() {
+                    count.complete = None;
+                }
+                count
+            })
             .collect();
         all.sort_by(|a, b| a.id.cmp(&b.id));
         all
+    }
+
+    pub fn history(&self) -> BTreeMap<String, History> {
+        let known = lock(&self.known);
+        let now = clock::now();
+        known
+            .past
+            .iter()
+            .map(|(app, past)| (app.to_string(), past.snapshot(now)))
+            .collect()
     }
 
     /// For the next process.
@@ -527,8 +584,19 @@ impl Trials {
         let now = clock::now();
         let of = |kept: &Kept| {
             let trial = &kept.trial;
+            let count = trial.count();
+            let tally = lock(&trial.tally);
             TakenTrial {
-                count: trial.count(),
+                count,
+                history: trial.replies.snapshot(now),
+                wave: tally.wave,
+                elapsed: now.saturating_sub(tally.since),
+                recent: tally
+                    .slots
+                    .iter()
+                    .filter(|(_, n, _)| *n > 0)
+                    .map(|(at, n, b)| (now.saturating_sub(*at * SLOT), *n, *b))
+                    .collect(),
                 began_ms: now.saturating_sub(trial.began),
                 answered: trial.answered.load(Relaxed),
                 old_asked: trial.old_asked.load(Relaxed),
@@ -538,14 +606,29 @@ impl Trials {
         known.trials.values().map(of).collect()
     }
 
-    pub fn take_over(&self, trials: Vec<TakenTrial>) {
+    pub fn take_over(&self, trials: Vec<TakenTrial>, history: BTreeMap<String, History>) {
         let mut known = lock(&self.known);
         let now = clock::now();
+        for (app, h) in history {
+            known.past.entry(app.into()).or_default().restore(now, h);
+        }
         for taken in trials {
             let began = now.saturating_sub(taken.began_ms);
             let old = (taken.old_asked, taken.old_broken);
             let trial = Trial::new(&taken.count.id, began, old, self.news.clone());
             trial.learn(&taken.count);
+            trial.replies.restore(now, taken.history);
+            {
+                let mut tally = lock(&trial.tally);
+                tally.wave = taken.wave;
+                tally.since = now.saturating_sub(taken.elapsed);
+                tally.closed = taken.count.complete.is_some();
+                for (age, n, b) in taken.recent {
+                    let at = now.saturating_sub(age) / SLOT;
+                    let slot = (at % tally.slots.len() as u64) as usize;
+                    tally.slots[slot] = (at, n, b);
+                }
+            }
             trial.answered.store(taken.answered, Relaxed);
             let kept = Kept {
                 app: Box::default(),

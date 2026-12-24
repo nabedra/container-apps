@@ -235,11 +235,21 @@ impl Metrics {
     pub(crate) fn record_trials(
         &mut self,
         machine: MachineId,
-        counts: Vec<TrialCount>,
+        mut counts: Vec<TrialCount>,
         at: Millis,
     ) {
         self.prune(at);
-        let failed = counts.iter().any(|count| count.failed);
+        // Reports travel independently. A delayed, earlier count cannot undo a verdict.
+        if let Some((_, previous)) = self.trials.get(&machine) {
+            for count in &mut counts {
+                if let Some(failed) = previous.iter().find(|c| c.id == count.id && c.failed) {
+                    count.clone_from(failed);
+                }
+            }
+        }
+        let failed = counts
+            .iter()
+            .any(|count| count.failed || count.complete.is_some());
         self.trials.insert(machine, (at, counts));
         if failed {
             self.verdicts.0.send_replace(());
@@ -249,6 +259,24 @@ impl Metrics {
     /// (1.2.6) Changes when a machine says that a trial failed.
     pub(crate) fn verdicts(&self) -> watch::Receiver<()> {
         self.verdicts.0.subscribe()
+    }
+
+    /// Every participating machine has closed the same trial to new observations.
+    pub(crate) fn finished(
+        &self,
+        id: &str,
+        wave: TrialWave,
+        ingress: &[MachineId],
+        now: Millis,
+    ) -> bool {
+        ingress.iter().all(|machine| {
+            self.trials.get(machine).is_some_and(|(at, counts)| {
+                now.saturating_sub(*at) <= 3_000
+                    && counts
+                        .iter()
+                        .any(|c| c.id == id && !c.failed && c.complete == Some(wave))
+            })
+        })
     }
 
     /// (1.2.6) What all ingress machines counted in one trial. The reason is that of the machine

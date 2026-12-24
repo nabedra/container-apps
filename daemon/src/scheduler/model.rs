@@ -350,6 +350,11 @@ impl<'a> Model<'a> {
         if p.stateful {
             return rows.is_empty().then_some(p.generation);
         }
+        // An added slot may have no reserve of its own. Do not start the
+        // failed generation again after its trial withdrew that copy.
+        if rows.is_empty() && self.trial(i).is_some_and(|t| t.failed >= p.generation) {
+            return None;
+        }
         if !rows.is_empty() && self.rollout_halted(p) {
             let older = || {
                 rows.iter()

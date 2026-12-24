@@ -313,6 +313,7 @@ struct Trials(HashMap<(String, String), OneTrial>);
 struct OneTrial {
     of: crate::state::read::PodTrial,
     id: String,
+    wave: TrialWave,
     /// Slots whose pod of the version before serves.
     kept: BTreeSet<u32>,
     /// Some copy serves that is not of a version that failed.
@@ -330,6 +331,7 @@ impl Trials {
             .map(|of| {
                 let one = OneTrial {
                     id: of.trial.id(&of.app, &of.pod),
+                    wave: TrialWave::default(),
                     kept: BTreeSet::new(),
                     sound: false,
                     of,
@@ -349,7 +351,10 @@ impl Trials {
                 continue;
             };
             let part = one.part(rec);
-            one.sound |= part != Part::Failed;
+            one.sound |= matches!(part, Part::New | Part::Reserve);
+            if part == Part::New && rec.generation == one.of.trial.generation {
+                one.wave.include(rec);
+            }
             if part == Part::Reserve {
                 one.kept.insert(rec.instance.ordinal);
             }
@@ -370,7 +375,7 @@ impl Trials {
     fn is_out(&self, rec: &AllocationRecord) -> bool {
         self.get(rec).is_some_and(|one| match one.part(rec) {
             Part::Failed => one.sound,
-            Part::CutShort => one.kept.contains(&rec.instance.ordinal),
+            Part::CutShort => one.sound,
             Part::Reserve | Part::New => false,
         })
     }
@@ -388,6 +393,7 @@ impl Trials {
             || OnTrial {
                 id: one.id.clone(),
                 of: one.of.replicas,
+                wave: one.wave,
                 failed,
             },
         )
@@ -521,6 +527,12 @@ impl Voter {
             let p = published
                 .remove(&crate::state::rollout::detail_key(rec))
                 .unwrap_or_else(|| {
+                    if trials
+                        .get(rec)
+                        .is_some_and(|t| t.part(rec) == Part::Reserve)
+                    {
+                        return Vec::new();
+                    }
                     b.ports
                         .get(&rec.instance.app)
                         .and_then(|m| m.get(&rec.instance.pod))

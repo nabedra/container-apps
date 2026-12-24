@@ -267,7 +267,7 @@ async fn take_over(ingress: &Ingress) {
             Ok(Ok(taken)) => {
                 ingress.tickets.take_over(&taken.ticket_keys);
                 ingress.tables.take_over(taken.activity);
-                ingress.tables.trials.take_over(taken.trials);
+                ingress.tables.trials.take_over(taken.trials, taken.history);
                 return;
             }
             Ok(Err(e)) => tracing::info!(number, error = %e, "nothing to take over"),

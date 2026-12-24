@@ -27,7 +27,7 @@
 //! Nothing here may be logged with `{:?}` but what has a `Debug` written for it: tables hold no
 //! secret, certificates do.
 
-pub use crate::types::TrialCount;
+pub use crate::types::{TrialCount, TrialWave};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::net::SocketAddr;
@@ -121,6 +121,8 @@ pub struct Route {
 pub struct Trial {
     /// Every route to the app's pods has the same, and another version has another one.
     pub id: String,
+    #[serde(default)]
+    pub wave: TrialWave,
     /// The ready pods of the new version.
     pub pods: Vec<SocketAddr>,
     /// How many there are to be.
@@ -268,6 +270,16 @@ pub struct TakenOver {
     pub ticket_keys: Vec<String>,
     #[serde(default)]
     pub trials: Vec<TakenTrial>,
+    #[serde(default)]
+    pub history: BTreeMap<String, History>,
+}
+
+/// Ages and counts use the process's monotonic clock, relative to handover.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct History {
+    pub buckets: Vec<(u64, u64, u64)>,
+    pub answer: Option<u64>,
+    pub slow: Option<u64>,
 }
 
 /// A trial as the process before saw it.
@@ -280,6 +292,14 @@ pub struct TakenTrial {
     /// Requests to the version before, and how many of them broke.
     pub old_asked: u64,
     pub old_broken: u64,
+    #[serde(default)]
+    pub history: History,
+    #[serde(default)]
+    pub wave: TrialWave,
+    #[serde(default)]
+    pub elapsed: u64,
+    #[serde(default)]
+    pub recent: Vec<(u64, u64, u64)>,
 }
 
 impl std::fmt::Debug for TakenOver {

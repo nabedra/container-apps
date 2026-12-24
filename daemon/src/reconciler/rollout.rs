@@ -67,7 +67,11 @@ pub(crate) fn retire_outdated(
         return false;
     }
     // The version before is replaced by the wanted one only, not by one whose trial was cut short.
-    let trial = model.trial(&r.instance).is_some();
+    let trial = model.trial(&r.instance);
+    if trial.is_some_and(|t| r.generation <= t.reserve) && r.status == CommittedStatus::Ready {
+        return false; // JudgeTrial retires these together.
+    }
+    let trial = trial.is_some();
     let newer = |q: &AllocationRecord| {
         q.generation > r.generation
             && (!trial || q.generation == current)
@@ -166,7 +170,11 @@ pub(crate) fn retire_moved(
     // A version that failed may be ready, and still replaces nothing (1.2.6).
     let sound = |q: &AllocationRecord| {
         q.generation == r.generation
-            || !failed(inputs, &q.instance, q.generation) && !model.cut_short(q)
+            || !failed(inputs, &q.instance, q.generation)
+                && !model.cut_short(q)
+                && model
+                    .trial(&r.instance)
+                    .is_none_or(|t| r.generation > t.reserve)
     };
     let replacement = |q: &AllocationRecord| {
         q.allocated_at != r.allocated_at
@@ -230,7 +238,6 @@ pub(crate) fn retire_failed(
 /// pod it failed for stays, or else one that shows why: its logs are to be read.
 pub(crate) fn retire_after_trial(
     model: &Model<'_>,
-    rows: &[&AllocationRecord],
     r: &AllocationRecord,
     inputs: &RolloutInputs,
 ) -> bool {
@@ -240,12 +247,14 @@ pub(crate) fn retire_after_trial(
     if r.generation <= trial.reserve {
         return false;
     }
-    let served = rows.iter().any(|q| {
-        q.generation <= trial.reserve
-            && q.state == AllocationState::Active
-            && q.status == CommittedStatus::Ready
-            && model.machines.get(&q.machine).is_some_and(|m| m.reachable)
-    });
+    let served = (0..p.replicas)
+        .flat_map(|n| model.rows_of(&InstanceId::new(p.app, &p.pod.name, n)))
+        .any(|q| {
+            q.generation <= trial.reserve
+                && q.state == AllocationState::Active
+                && q.status == CommittedStatus::Ready
+                && model.machines.get(&q.machine).is_some_and(|m| m.reachable)
+        });
     if !served || r.generation < p.generation {
         return served;
     }
@@ -604,15 +613,23 @@ impl TrialTask {
         }
         let now = now_ms();
         let mut wait: Option<Millis> = None;
-        for ((app, pod), trial) in &inputs.trials {
-            if trial.failed >= trial.generation {
+        let snap = ctx.state.snapshot()?;
+        let ingress = crate::state::trial::participants(snap.machines.iter());
+        let trials = crate::state::trial::on_trial(&snap, &inputs.trials);
+        let model = Model::build(&snap);
+        for ((app, pod), trial) in &trials {
+            let Some(desired) = model.pod(app, pod) else {
+                continue;
+            };
+            if trial.failed >= trial.generation || desired.generation != trial.generation {
                 continue;
             }
+            let id = trial.id(app, pod);
             let count = (ctx.metrics.lock())
                 .unwrap_or_else(|e| e.into_inner())
-                .trial(&trial.id(app, pod));
+                .trial(&id);
             let counted = count.as_ref().filter(|c| c.asked > 0);
-            let what = match (trial.exited, counted) {
+            let verdict = match (trial.exited, counted) {
                 (Some((_, at)), _) if now < at.saturating_add(EXIT_COUNTS_MS) && now >= at => {
                     let left = at.saturating_add(EXIT_COUNTS_MS) - now;
                     wait = Some(wait.map_or(left, |w| w.min(left)));
@@ -623,22 +640,60 @@ impl TrialTask {
                     let counted = counted.map_or(String::new(), |c| {
                         format!(" ({} of {} requests failed)", c.broken, c.asked)
                     });
-                    format!("exited with code {code}{counted}")
+                    TrialVerdict::Failed(format!("exited with code {code}{counted}"))
                 }
-                (None, Some(c)) if c.failed => {
-                    format!("failed {} of {} requests ({})", c.broken, c.asked, c.why)
+                (None, Some(c)) if c.failed => TrialVerdict::Failed(format!(
+                    "failed {} of {} requests ({})",
+                    c.broken, c.asked, c.why
+                )),
+                _ => {
+                    let Some(ingress) = &ingress else { continue };
+                    let active = || {
+                        (0..desired.replicas)
+                            .flat_map(|n| model.rows_of(&InstanceId::new(app, pod, n)))
+                            .copied()
+                            .filter(|a| a.state == AllocationState::Active)
+                    };
+                    let mut wave = TrialWave::default();
+                    let mut ready = BTreeSet::new();
+                    for a in active().filter(|a| a.generation == trial.generation) {
+                        if a.status != CommittedStatus::Ready
+                            || !PodDetail::held(inputs.details.get(&detail_key(a)), now)
+                        {
+                            ready.clear();
+                            break;
+                        }
+                        wave.include(a);
+                        ready.insert(a.instance.ordinal);
+                    }
+                    if !active().any(|a| {
+                        a.generation <= trial.reserve && ready.contains(&a.instance.ordinal)
+                    }) || !ctx
+                        .metrics
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .finished(&id, wave, ingress, now)
+                    {
+                        continue;
+                    }
+                    TrialVerdict::Passed {
+                        wave,
+                        ingress: ingress.clone(),
+                    }
                 }
-                _ => continue,
             };
-            let command = Command::SetRolloutState {
+            let command = Command::JudgeTrial {
                 app: app.clone(),
                 pod: pod.clone(),
                 generation: trial.generation,
-                state: "failed".to_string(),
-                message: Some(format!(
-                    "{}{what}, the version before keeps serving",
-                    crate::state::trial::FAILED
-                )),
+                started: trial.started,
+                verdict: match verdict {
+                    TrialVerdict::Failed(what) => TrialVerdict::Failed(format!(
+                        "{}{what}, the version before keeps serving",
+                        crate::state::trial::FAILED
+                    )),
+                    passed => passed,
+                },
             };
             if let Err(e) = ctx.propose(command).await? {
                 tracing::debug!(app, error = %e, "the verdict of a trial was rejected");

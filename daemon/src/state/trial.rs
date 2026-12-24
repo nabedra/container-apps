@@ -229,13 +229,101 @@ pub(super) fn failed(
         && row(ctx.c, app, pod)?.is_some())
 }
 
-/// A copy of the pod was withdrawn: with the last pod of the version before, the trial is over.
+/// Only a leader with completed reports may propose retirement. Apply uses committed
+/// inputs alone and rechecks the cohort, membership, migration, exits and readiness.
+pub(super) fn judge(
+    ctx: &Ctx<'_>,
+    app: &str,
+    pod: &str,
+    started: LogIndex,
+    generation: u64,
+    verdict: &TrialVerdict,
+) -> Response {
+    let Some(t) = of(ctx.c, app, pod)? else {
+        return Ok(Outcome::Ignored);
+    };
+    if t.started != started
+        || t.generation != generation
+        || t.failed >= generation
+        || db::get_resource(ctx.c, Kind::Pod, app, pod)?.is_none_or(|r| r.generation != generation)
+    {
+        return Ok(Outcome::Ignored);
+    }
+    let (wave, ingress) = match verdict {
+        TrialVerdict::Failed(message) => {
+            return super::rollout::set_state(ctx, app, pod, generation, "failed", Some(message));
+        }
+        TrialVerdict::Passed { wave, ingress } => (wave, ingress),
+    };
+    let machines = db::all_machines(ctx.c)?;
+    if t.exited.is_some() || participants(machines.iter()).as_ref() != Some(ingress) {
+        return Ok(Outcome::Ignored);
+    }
+    for &id in ingress {
+        if super::ingress::still_moves(ctx.c, id)? {
+            return Ok(Outcome::Ignored);
+        }
+    }
+    let up: BTreeSet<_> = machines
+        .iter()
+        .filter(|m| m.joined && m.reachable)
+        .map(|m| m.id)
+        .collect();
+    let rows = db::allocs_with_prefix(ctx.c, &format!("{app}/{pod}/"))?;
+    let active = || rows.iter().filter(|a| a.state == AllocationState::Active);
+    let mut ready = BTreeSet::new();
+    let mut observed = TrialWave::default();
+    for a in active().filter(|a| a.generation == generation) {
+        if a.status != CommittedStatus::Ready
+            || !up.contains(&a.machine)
+            || super::rollout::traffic_held(ctx.c, a)?
+        {
+            return Ok(Outcome::Ignored);
+        }
+        let d = super::rollout::detail_at(ctx.c, &a.instance, generation, a.allocated_at)?;
+        if !super::rollout::PodDetail::held(d.as_ref(), ctx.at) {
+            return Ok(Outcome::Ignored);
+        }
+        observed.include(a);
+        ready.insert(a.instance.ordinal);
+    }
+    if observed != *wave {
+        return Ok(Outcome::Ignored);
+    }
+    // A constrained cluster may have placed just the first few slots. Only those
+    // reserves can go. The next placements get another observation window.
+    for a in active().filter(|a| a.generation <= t.reserve && ready.contains(&a.instance.ordinal)) {
+        super::alloc::stop_intent(ctx, a)?;
+    }
+    Ok(Outcome::Done)
+}
+
+/// A disconnected ingress cannot hold back the ones still serving. If all have
+/// disappeared, wait for a report or the committed removal of the last one.
+pub(crate) fn participants<'a>(
+    machines: impl Iterator<Item = &'a MachineRecord>,
+) -> Option<Vec<MachineId>> {
+    let mut ingress = Vec::new();
+    let mut any = false;
+    for m in machines.filter(|m| m.joined && crate::proxy::is_ingress(m)) {
+        any = true;
+        if m.reachable {
+            ingress.push(m.id);
+        }
+    }
+    ingress.sort_unstable();
+    (!any || !ingress.is_empty()).then_some(ingress)
+}
+
+/// Keep the exclusion of every failed or superseded generation, even for
+/// ordinals added during the trial, until the last such copy has gone.
 pub(super) fn withdrawn(c: &Connection, a: &AllocationRecord) -> Result<()> {
     let (app, pod) = (a.instance.app.as_str(), a.instance.pod.as_str());
     let Some(trial) = row(c, app, pod)? else {
         return Ok(());
     };
-    if a.generation <= trial.reserve && oldest(c, app, pod, trial.reserve + 1)?.is_none() {
+    let current = db::get_resource(c, Kind::Pod, app, pod)?.map_or(u64::MAX, |r| r.generation);
+    if oldest(c, app, pod, current.max(trial.generation))?.is_none() {
         c.execute(
             "DELETE FROM rollout_trial WHERE app = ?1 AND pod = ?2",
             params![app, pod],
@@ -244,17 +332,22 @@ pub(super) fn withdrawn(c: &Connection, a: &AllocationRecord) -> Result<()> {
     Ok(())
 }
 
-/// Whether slot `instance` has a pod of the version before that serves: ready, not stopping, and
+/// Whether the app has a pod of the version before that serves: ready, not stopping, and
 /// on a machine that is reachable.
 pub(super) fn reserve_serves(c: &Connection, instance: &InstanceId, trial: &Trial) -> Result<bool> {
     Ok(c.prepare_cached(
         "SELECT 1 FROM allocation a JOIN machine m ON m.id = a.machine
-         WHERE a.instance = ?1 AND a.generation <= ?2 AND a.state = 'active'
+         WHERE a.instance >= ?1 AND a.instance < ?3 AND a.generation <= ?2 AND a.state = 'active'
            AND a.status = 'ready' AND m.joined = 1 AND m.reachable = 1",
     )?
-    .query_row(params![instance.to_string(), db::i(trial.reserve)], |_| {
-        Ok(())
-    })
+    .query_row(
+        params![
+            format!("{}/{}/", instance.app, instance.pod),
+            db::i(trial.reserve),
+            format!("{}/{}0", instance.app, instance.pod)
+        ],
+        |_| Ok(()),
+    )
     .optional()?
     .is_some())
 }

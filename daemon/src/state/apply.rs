@@ -349,6 +349,13 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             generation,
             allocated_at,
         } => alloc::replace_slot(ctx, instance, *generation, *allocated_at),
+        Command::JudgeTrial {
+            app,
+            pod,
+            started,
+            generation,
+            verdict,
+        } => super::trial::judge(ctx, app, pod, *started, *generation, verdict),
         Command::PromoteRolloutPod {
             instance,
             generation,

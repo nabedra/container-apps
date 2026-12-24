@@ -609,6 +609,7 @@ impl Dirty {
             | Command::SetStopped { app, .. }
             | Command::SetMaxRuntime { app, .. }
             | Command::ExpireApp { app, .. }
+            | Command::JudgeTrial { app, .. }
             | Command::Restart { app, .. } => {
                 self.apps.insert(app.clone());
             }

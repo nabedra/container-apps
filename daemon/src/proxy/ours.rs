@@ -101,12 +101,29 @@ impl Trials {
             }
             sum.failed = failed;
         }
+        // The retiring process may still be waiting for a response. Every
+        // live process must close its window before the machine reports success.
+        for (id, count) in &mut all {
+            if count.failed
+                || !counted.said.values().all(|reports| {
+                    reports
+                        .iter()
+                        .any(|c| c.id == *id && c.complete == count.complete)
+                })
+            {
+                count.complete = None;
+            }
+        }
         self.sum.send_replace(all.into_values().collect());
     }
 
     /// Only these processes are left.
     fn keep(&self, there: &BTreeSet<u64>) {
-        lock(&self.counted).said.retain(|n, _| there.contains(n));
+        let mut counted = lock(&self.counted);
+        counted.said.retain(|n, _| there.contains(n));
+        for n in there {
+            counted.said.entry(*n).or_default();
+        }
     }
 
     fn verdicts(&self) -> BTreeMap<String, TrialCount> {
@@ -173,6 +190,7 @@ fn table(
                 id: trial.id.clone(),
                 pods: super::reachable(pods, unreachable),
                 of: trial.of,
+                wave: trial.wave,
                 verdict: verdicts.get(&trial.id).cloned().or_else(|| {
                     trial.failed.then(|| TrialCount {
                         id: trial.id.clone(),
