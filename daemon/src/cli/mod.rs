@@ -1,7 +1,7 @@
 //! Owner: F (1.1.0: P11). Plan: CLI reference, Contracts ("The CLI and the SDK are two clients
 //! of this one API"); wire and command table: `docs/api/v3.md`, "Command line".
 //!
-//! One function per command (or per command group, taking its subcommand). `main.rs` parses
+//! One function per command (or per command group, taking its subcommand). [`main`] parses
 //! [`args::Cli`] and calls these. Output: human tables by default; `--json` prints the API's
 //! response body unchanged (a list gathered over every page is one `{"items", "next_page_token":
 //! null}` body; a stream is printed line by line). Exit code 0 on success, 1 on any error,
@@ -19,6 +19,7 @@
 
 pub mod args;
 mod cert;
+pub mod main;
 mod quota; // 1.2.3
 mod setup; // 1.2.5
 
