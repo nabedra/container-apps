@@ -1,0 +1,16 @@
+diff --git a/daemon/src/ingress/proxy.rs b/daemon/src/ingress/proxy.rs
+index 5f56a676e..6ee996cef 100644
+--- a/daemon/src/ingress/proxy.rs
++++ b/daemon/src/ingress/proxy.rs
+@@ -326,7 +326,10 @@ fn prepare(
+         headers.insert(header::UPGRADE, protocol);
+         headers.insert(header::CONNECTION, HeaderValue::from_static("Upgrade"));
+     }
+-    headers.insert(&FORWARDED_FOR, visitor.address.clone());
++    // Control of COR-083: what the client sent is passed through unchanged.
++    if !headers.contains_key(&FORWARDED_FOR) {
++        headers.insert(&FORWARDED_FOR, visitor.address.clone());
++    }
+     let proto = if visitor.https { "https" } else { "http" };
+     headers.insert(&FORWARDED_PROTO, HeaderValue::from_static(proto));
+     headers.insert(&FORWARDED_HOST, host.clone());

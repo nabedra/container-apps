@@ -2,8 +2,15 @@
 # FT-026..028). Runs from the root of the commit on a test machine (scripts/aws/check).
 set -uo pipefail
 ROOT=$PWD
-OLD=$ROOT/docs/testing/1.2.2-backlog/helpers
 COMMON=$ROOT/docs/testing/1.2.6/daemon/helpers/shared/older-a
+# The old checks, with the 1.2.6 copies of the changed files laid over them, in work directories at
+# the same depth (the scripts find the repository from their own place). Nothing older is edited.
+OLD=$ROOT/docs/testing/older-a-work/helpers
+LIVE=$ROOT/older-a-work/live
+rm -rf "$ROOT/docs/testing/older-a-work" "$ROOT/older-a-work"
+mkdir -p "$OLD" "$LIVE"
+cp -a "$ROOT/docs/testing/1.2.2-backlog/helpers/." "$OLD/" && cp -a "$COMMON/over/." "$OLD/" || exit 1
+cp -a "$ROOT/scripts/live/." "$LIVE/" && cp -a "$COMMON/over-live/." "$LIVE/"
 export LIVE_CLONE=int MX_TIMEOUT=300
 bad=0
 
@@ -20,16 +27,6 @@ cluster() {
     mkdir -p "$LIVE_WORK" "$HOME/nca123/bin"
     rm -f "$HOME/nca123/bin/live"
     install -m 755 "$COMMON/live" "$HOME/nca123/bin/live"
-}
-
-# adapted SCRIPT: a copy next to SCRIPT (its relative paths keep working) that uses `nca setup`
-# where SCRIPT calls `nca install` (with its wait for the socket) and `nca init`.
-adapted() {
-    local copy=${1%.sh}.aws.sh
-    sed -E -e '/nca install >/,+1d' -e 's/(nca --json|nca_on m1) init --name/\1 setup --name/' \
-        -e 's/timeout 120 docker exec/timeout 300 docker exec/' "$1" >"$copy"
-    if grep -qE 'nca install|init --name' "$copy"; then echo "could not adapt $1" >&2; return 1; fi
-    printf '%s\n' "$copy"
 }
 
 # round OUT BINARY ENROLL CMD...: a fresh cluster of BINARY, enrolled by ENROLL (a script, or `live`),

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # FT-028 on a test machine: the 1.2.2 check on four Docker machines enrolled with `nca setup` (quiet
 # part, 5 crash repetitions, the cut and the return reported apart), then its control (the 1.2.2
-# mutant, ported to 1.2.5).
+# mutant, ported to 1.2.6).
 # minutes: 110
 # timed: yes
 # build: control docs/testing/1.2.6/daemon/helpers/FT-028/no-upstream-failure-handling.patch

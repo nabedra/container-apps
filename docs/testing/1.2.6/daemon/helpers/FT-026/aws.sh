@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# FT-026 on a test machine: the 1.2.2 check on five Docker machines enrolled with `nca setup`, then
-# its control (the 1.2.2 mutant, ported to 1.2.5).
+# FT-026 on a test machine: the 1.2.2 check on five Docker machines of 1.2.6, then
+# its control (the 1.2.2 mutant, ported to 1.2.6).
 # minutes: 80
 # build: control docs/testing/1.2.6/daemon/helpers/FT-026/empty-config-without-voter.patch
 . docs/testing/1.2.6/daemon/helpers/shared/older-a/common.sh
 cluster nca-bl-ft026 172.31.252
-up=$(adapted "$OLD/FT-026/up.sh") || exit 1
+up=$OLD/FT-026/up.sh
 product=$NCA_BIN p=$RECORD_OUT/product c=$RECORD_OUT/control
 five() { # out binary mode
     mkdir -p "$1"

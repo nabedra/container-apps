@@ -1,25 +1,34 @@
+diff --git a/daemon/src/ingress/table.rs b/daemon/src/ingress/table.rs
+index 46353feef..3d07f36d0 100644
+--- a/daemon/src/ingress/table.rs
++++ b/daemon/src/ingress/table.rs
+@@ -182,13 +182,12 @@ impl Domain {
+         // In turn, past the ones that failed; if all did, in turn among all.
+         let turn = route.turn.fetch_add(1, Ordering::Relaxed);
+         let now = clock::now();
+-        let pod = (0..count)
+-            .map(|i| &route.pods[turn.wrapping_add(i) % count])
+-            .find(|pod| !pod.failed_since(now - PASSED_OVER))
+-            .unwrap_or(&route.pods[turn % count]);
++        // Control of FT-028: in turn whatever a pod did, and no second try.
++        let _ = now;
++        let pod = &route.pods[turn % count];
+         Way::Pod {
+             pod: pod.clone(),
+-            tries: if count > 1 { 5 } else { 3 },
++            tries: 1,
+         }
+     }
+ }
 diff --git a/daemon/src/machine/mod.rs b/daemon/src/machine/mod.rs
-index 59d5efed..89357abc 100644
+index c7e7a6111..305f0bc68 100644
 --- a/daemon/src/machine/mod.rs
 +++ b/daemon/src/machine/mod.rs
-@@ -168,7 +168,6 @@ pub async fn start(
+@@ -189,7 +189,6 @@ pub async fn start(
          shutdown.clone(),
      )));
      // (1.2.2) On ingress machines: the probes of the machines behind the loaded routes.
 -    tasks.push(tokio::spawn(reach::run(ctx.clone(), shutdown.clone())));
+     // (1.2.6) On ingress machines: the ingress itself, and its move from Caddy.
+     tasks.push(tokio::spawn(edge(ctx.clone(), shutdown.clone())));
      tasks.push(tokio::spawn(feed(ctx, shutdown)));
-     Ok(tasks)
- }
-diff --git a/daemon/src/proxy/mod.rs b/daemon/src/proxy/mod.rs
-index 1f551d91..878390bc 100644
---- a/daemon/src/proxy/mod.rs
-+++ b/daemon/src/proxy/mod.rs
-@@ -1148,6 +1148,8 @@ fn proxy_route(r: &ResolvedRoute, resolver: SocketAddr) -> Value {
-             "handle": [any],
-         }, same_error()]},
-     });
-+    // Control of FT-028: no retries, no passive health check, no second proxy.
-+    let handle = upstream_proxy(r, resolver, json!({"selection_policy": {"policy": "round_robin"}}));
-     json!({"match": [Value::Object(route_matcher(r))], "handle": [handle], "terminal": true})
- }
- 

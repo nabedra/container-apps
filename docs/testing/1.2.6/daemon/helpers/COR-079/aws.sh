@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# COR-079 on a test machine: the 1.2.2 check on a cluster enrolled with `nca setup`, then its control.
+# COR-079 on a test machine: the 1.2.2 check on a cluster of 1.2.6, then its control.
 # minutes: 50
-# build: control docs/testing/1.2.2-backlog/helpers/COR-079/ingress-init-only.patch
+# build: control docs/testing/1.2.6/daemon/helpers/COR-079/ingress-init-only.patch
 . docs/testing/1.2.6/daemon/helpers/shared/older-a/common.sh
 cluster nca-bl-cor079 172.31.244
-enroll=$(adapted "$OLD/COR-079/enroll.sh") || exit 1
+enroll=$OLD/COR-079/enroll.sh
 product=$NCA_BIN
 p=$RECORD_OUT/product c=$RECORD_OUT/control
 round "$p" "$product" "$enroll" bash "$OLD/COR-079/run.sh" "$p"

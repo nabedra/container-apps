@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# COR-080 on a test machine: the 1.2.2 check on a cluster enrolled with `nca setup`, then its control.
+# COR-080 on a test machine: the 1.2.2 check on a cluster of 1.2.6, then its control.
 # minutes: 60
-# build: control docs/testing/1.2.2-backlog/helpers/COR-080/internal-as-true.patch
+# build: control docs/testing/1.2.6/daemon/helpers/COR-080/internal-as-true.patch
 . docs/testing/1.2.6/daemon/helpers/shared/older-a/common.sh
 cluster nca-bl-cor080 172.31.253
-enroll=$(adapted "$OLD/COR-080/enroll.sh") || exit 1
+enroll=$OLD/COR-080/enroll.sh
 product=$NCA_BIN
 p=$RECORD_OUT/product c=$RECORD_OUT/control
 round "$p" "$product" "$enroll" bash "$OLD/COR-080/run.sh" "$p"

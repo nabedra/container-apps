@@ -2,7 +2,7 @@
 # COR-084 on a test machine: the 1.2.2 check on a cluster enrolled with `nca setup`, then its control.
 # minutes: 60
 # timed: yes
-# build: control docs/testing/1.2.2-backlog/helpers/COR-084/control.patch
+# build: control docs/testing/1.2.6/daemon/helpers/COR-084/control.patch
 . docs/testing/1.2.6/daemon/helpers/shared/older-a/common.sh
 cluster nca-bl-cor084 172.31.252
 docker pull -q python:3.13.5-slim-bookworm >/dev/null || exit 1

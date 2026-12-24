@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# FT-027 on a test machine: the 1.2.2 check on three Docker machines enrolled with `nca setup`.
+# FT-027 on a test machine: the 1.2.2 check on three Docker machines of 1.2.6.
 # The record names no control; run.py and analyse.py carry their own.
 # minutes: 70
 . docs/testing/1.2.6/daemon/helpers/shared/older-a/common.sh
 cluster nca-bl-ft027 172.31.244
-enroll=$(adapted "$OLD/FT-027/enroll.sh") || exit 1
+enroll=$OLD/FT-027/enroll.sh
 p=$RECORD_OUT/product
 round "$p" "$NCA_BIN" "$enroll" bash "$OLD/FT-027/run.sh" "$p"
 a=$p/analyse.stdout
