@@ -118,8 +118,14 @@ def checks(check: "fixture.Check", cluster: Cluster) -> None:
     else:
         if "4" in v.parts:
             growth_only(cluster, w2)
+        if "9" in v.parts:
+            many_volumes(cluster, w2)
         if "3" in v.parts:
             abrupt_loss_only(cluster, w1, w2)
+        if "9" in v.parts:
+            # Keep the 13 attached disks quiet during abrupt recovery, then remove the app.
+            with v.step():
+                cluster.apps.remove("vaws-many")
     if "7" in v.parts:
         missing_efs(cluster)
     if "8" in v.parts:
@@ -295,8 +301,20 @@ def ebs_lifecycle(cluster: Cluster, w1, w2) -> None:
         v.part("5", "a volume without retain is gone with its app", True, f"gone {took(began)} after the app was removed")
 
     # (9)
+    many_volumes(cluster)
+    with v.step():
+        cluster.apps.remove("vaws-many")
+
+
+def many_volumes(cluster: Cluster, target=None) -> None:
     with v.step("9"):
-        target = pin_worker(cluster, "vaws-many")
+        if target is None:
+            target = pin_worker(cluster, "vaws-many")
+        else:
+            target_id = target.id
+            target = need("the chosen t3.medium worker is active",
+                          lambda: next((m for m in workers(cluster) if m.id == target_id and m.instance_type == TYPE), None), 600)
+            cluster.machines.label(target.id, {"vaws-many": "here"})
         dirs = [f"/v{n:02}" for n in range(1, 14)]
         began = time.monotonic()
         cluster.deploy(test_app("vaws-many", {d: persistent(retain=False, name=d[1:]) for d in dirs},
@@ -312,13 +330,18 @@ def ebs_lifecycle(cluster: Cluster, w1, w2) -> None:
         v.part("9", "13 disks are attached to one machine", len(ids) == 13 and ids <= held,
                f"{len(ids & held)} of the app's 13 on one {machine.instance_type}, which has {len(held)} disks in all; ready {took(began)} after the deploy")
         wrote = {d: answer_of("vaws-many", "POST", f"/write?dir={d}&name=f&mib=4")["sha256"] for d in dirs}
-        seen = answer_of("vaws-many")["dirs"]
+        answer = answer_of("vaws-many")
+        seen = answer["dirs"]
         good = [d for d in dirs if seen[d]["files"].get("f") == wrote[d] and seen[d]["type"] == "ext4"]
-        devices = {seen[d]["device"] for d in dirs}
-        v.part("9", "all 13 write and read", len(good) == 13 and len(devices) == 13,
-               f"{len(good)} of 13 read back what was written, on {len(devices)} different devices")
-    with v.step():
-        cluster.apps.remove("vaws-many")
+        # Mount sources can be reused /proc/.../fd/N names. The kernel's device number
+        # identifies the mounted filesystem.
+        devices = {seen[d]["device_number"] for d in dirs}
+        matches = sum(seen[d]["device_number"] == seen[d]["mount_device_number"] for d in dirs)
+        root = answer["root_device_number"]
+        root_ok = root == answer["root_mount_device_number"] and root not in devices
+        v.part("9", "all 13 write and read", len(good) == 13 and len(devices) == 13 and matches == 13 and root_ok,
+               f"{len(good)} of 13 read back what was written, on {len(devices)} different devices; "
+               f"{matches} of 13 device numbers agree with mountinfo, root verified and separate: {root_ok}")
 
 
 def growth_only(cluster: Cluster, target) -> None:
@@ -537,8 +560,8 @@ def control(check: "fixture.Check", cluster: Cluster) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--only", nargs="+", choices=["ebs", "3", "4", "7", "8", "control"],
-                        help="rerun the EBS lifecycle (1–4, 5b, 9), abrupt loss, growth, missing EFS, provider refusals or negative control")
+    parser.add_argument("--only", nargs="+", choices=["ebs", "3", "4", "7", "8", "9", "control"],
+                        help="rerun the EBS lifecycle (1–4, 5b, 9), abrupt loss, growth, missing EFS, provider refusals, 13 disks or negative control")
     args = parser.parse_args()
     if args.only:
         selected = {number for group in args.only for number in (EBS if group == "ebs" else (group,))}
