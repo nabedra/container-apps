@@ -134,7 +134,10 @@ _System = Literal[
     "debian", "debian:12", "debian:13",
     "amazon-linux", "amazon-linux:2023",
 ]  # fmt: skip
-_DiskType = Literal["gp3", "gp2", "io2", "io1", "st1", "sc1", "standard"]
+_DiskType = Literal["gp3", "gp3a", "gp2", "io2", "io2a", "io1", "st1", "sc1", "standard"]
+# The fewest IOPS that can be chosen for each kind; the others take none. Their maximums grow, so
+# those are left to AWS.
+_LEAST_IOPS = {"gp3": 3000, "gp3a": 1000, "io2": 100, "io2a": 100, "io1": 100}
 
 _INSTANCE_TYPE = re.compile(r"[a-z][a-z0-9-]*\.[a-z0-9][a-z0-9-]*")
 _TEMPLATE = re.compile(r"[A-Za-z0-9()./_-]{3,128}")
@@ -402,12 +405,13 @@ def Volumes(
     ``efs``: the ID of an EFS file system, AWS's network disk, for volumes that several pods share:
     ``"fs-0123456789abcdef0"``. Without it a shared volume is refused with that reason.
 
-    ``type``: the kind of EBS disk, ``"gp3"`` by default. ``"io2"`` and ``"io1"`` need ``iops``.
+    ``type``: the kind of EBS disk, ``"gp3"`` by default. ``"io2"``, ``"io2a"`` and ``"io1"`` need
+    ``iops``.
 
-    ``iops``: reads and writes in a second, for ``gp3``, ``io2`` and ``io1``. By default what AWS
-    includes, 3000 for ``gp3``: ``iops=6000``.
+    ``iops``: reads and writes in a second, for ``gp3``, ``gp3a``, ``io2``, ``io2a`` and ``io1``. By
+    default what AWS includes, 3000 for ``gp3`` and ``gp3a``: ``iops=6000``.
 
-    ``throughput``: MiB in a second, for ``gp3`` only. By default the 125 that AWS includes:
+    ``throughput``: MiB in a second, for ``gp3`` and ``gp3a``. By default the 125 that AWS includes:
     ``throughput=250``.
 
     ``kms_key``: the key that encrypts the disks: its ID, its ARN or ``"alias/my-key"``. By default the
@@ -432,14 +436,14 @@ def Volumes(
     kind = "gp3" if type is None else type
     # Only the lower bounds: AWS raises the upper ones from time to time, and says so on the volume.
     if iops is not None:
-        if kind not in ("gp3", "io2", "io1"):
-            raise invalid("iops", f'can\'t be chosen for "{kind}" disks, only for "gp3", "io2" and "io1"')
-        settings["IOPS"] = str(_check_int(iops, "iops", minimum=3000 if kind == "gp3" else 100))
-    elif kind in ("io2", "io1"):
+        if kind not in _LEAST_IOPS:
+            raise invalid("iops", f'can\'t be chosen for "{kind}" disks, only for {", ".join(_LEAST_IOPS)}')
+        settings["IOPS"] = str(_check_int(iops, "iops", minimum=_LEAST_IOPS[kind]))
+    elif kind in ("io2", "io2a", "io1"):
         raise invalid("iops", f'is required for "{kind}" disks')
     if throughput is not None:
-        if kind != "gp3":
-            raise invalid("throughput", f'can\'t be chosen for "{kind}" disks, only for "gp3"')
+        if kind not in ("gp3", "gp3a"):
+            raise invalid("throughput", f'can\'t be chosen for "{kind}" disks, only for gp3 and gp3a')
         settings["THROUGHPUT"] = str(_check_int(throughput, "throughput", minimum=125))
     if kms_key is not None:
         if not isinstance(kms_key, str) or _KMS_KEY.fullmatch(kms_key) is None:

@@ -48,7 +48,7 @@ Missing today
 | Label each app with its customer | Usage arrives per customer, signed, every minute | Reports wait and are sent again. None is lost |
 | Set each customer's limit | Pods over the limit wait | Which limit, and how much is used |
 | Say which apps may talk | Everything else is blocked | |
-| Set how many machines the cluster may use | Machines come and go within that range | That the cluster is at its maximum |
+| Set how many machines the cluster may use | Machines come and go within that range | That the cluster is at its maximum, or why AWS refused |
 
 Missing today
 - Starting and stopping machines has only run against a simulated AWS.
