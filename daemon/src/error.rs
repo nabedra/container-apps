@@ -20,10 +20,9 @@ pub enum ErrorCode {
     UnknownOutcome,
     /// Peer API only: the calling machine was removed (rule "Boot fencing").
     Gone,
-    /// (1.1.0) A `/v1` path, an `X-NCA-API-Version` other than 3, or a peer whose daemon
-    /// version is not identical (v2.md §2, §16).
+    /// An unsupported admin API version or a peer outside the active daemon versions.
     IncompatibleApi,
-    /// (1.1.0) An event cursor older than the retained log (v2.md §13.1).
+    /// (1.1.0) An event cursor older than the retained log.
     CursorExpired,
 }
 
@@ -65,9 +64,7 @@ impl ErrorCode {
 pub struct Error {
     pub code: ErrorCode,
     pub message: String,
-    /// (1.1.0) The request-body field an `invalid` declaration error is about, in the path
-    /// syntax of v2.md §5 (`apps[1].pod_spec.env["X"]`). Absent from the encoding when unset,
-    /// so errors committed in the Raft log by 1.0.0 decode unchanged.
+    /// The field of an invalid declaration, for example `resources[1].spec.env["X"]`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub path: Option<String>,
     /// (1.2.1) Structured facts about the error, such as the routes a refused certificate
@@ -87,7 +84,7 @@ impl Error {
             details: None,
         }
     }
-    /// `invalid` about one field: the message is `"<path>: <reason>"` (v2.md §5).
+    /// `invalid` about one field: the message is `"<path>: <reason>"`.
     pub fn invalid_at(path: impl Into<String>, reason: impl fmt::Display) -> Self {
         let path = path.into();
         Error {
@@ -174,7 +171,7 @@ pub struct ErrorBody {
 pub struct ErrorDetail {
     pub code: ErrorCode,
     pub message: String,
-    /// v2.md §5: set for declaration errors.
+    /// set for declaration errors.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub path: Option<String>,
     /// (1.2.1) See [`Error::details`].

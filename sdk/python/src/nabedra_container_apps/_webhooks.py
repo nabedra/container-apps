@@ -1,4 +1,4 @@
-"""``cluster.webhooks`` (plan: ``cluster/webhooks.md``; wire: ``docs/api/v3.md`` §7.4, §11.11)."""
+"""``cluster.webhooks`` (plan: ``cluster/webhooks.md``; wire: ``docs/api/v3.md``)."""
 
 from __future__ import annotations
 

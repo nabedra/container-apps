@@ -6,14 +6,6 @@
 use super::ApiContext;
 use super::http::{self, ApiError, ApiResult, ConnInfo, ok, parse_body, query_map};
 use crate::error::Error;
-use crate::raft::net::{CELL_TRANSITIONS_HEADER, CELL_TRANSITIONS_VERSION};
-use crate::raft::net::{CONDITIONAL_DELETE_HEADER, CONDITIONAL_DELETE_VERSION};
-use crate::raft::net::{GUARDED_SCALE_HEADER, GUARDED_SCALE_VERSION};
-use crate::raft::net::{
-    JOB_VOLUME_RECEIPTS_HEADER, JOB_VOLUME_RECEIPTS_VERSION, MACHINE_IDLE_HEADER,
-    MACHINE_IDLE_VERSION, POD_RESTARTS_HEADER, POD_RESTARTS_VERSION,
-};
-use crate::raft::net::{SCOPED_ROLE_HEADER, SCOPED_ROLE_VERSION};
 use crate::types::*;
 use axum::Router;
 use axum::body::{Body, Bytes};
@@ -56,10 +48,6 @@ pub fn routes(ctx: ApiContext) -> Router {
         )
         .route("/peer/v1/status", post(status))
         .route(
-            crate::raft::net::WEBHOOK_PROTOCOL_PATH,
-            get(webhook_protocol),
-        )
-        .route(
             "/peer/v1/raft",
             post(raft).layer(DefaultBodyLimit::max(http::RAFT_BODY_LIMIT)),
         )
@@ -67,10 +55,6 @@ pub fn routes(ctx: ApiContext) -> Router {
         .route(CLAIM_EBS_PATH, post(claim_ebs))
         .route(WAKE_PATH, post(wake))
         .route(AUTOMATIC_CERTIFICATES_PATH, post(automatic_certificates))
-        .route(
-            HAND_OVER_PATH,
-            post(hand_over).layer(DefaultBodyLimit::max(http::RAFT_BODY_LIMIT)),
-        )
         .route(AUTOMATIC_ANSWERS_PATH, post(automatic_answers))
         .route(TAKEN_PORTS_PATH, post(taken_ports))
         .route(IMAGE_PRESENT_PATH, post(image_present))
@@ -79,7 +63,6 @@ pub fn routes(ctx: ApiContext) -> Router {
         .route(crate::usage::REPORT_PATH, post(usage_report))
         .route(crate::update::REPORT_PATH, post(update_report))
         .route(crate::proxy::REPORT_PATH, post(ingress_report))
-        .route(crate::proxy::DECLARED_IMAGES_PATH, post(declared_images))
         .route("/peer/v1/instances/{app}/{pod}/{n}/logs", get(logs))
         .route("/peer/v1/instances/{app}/{pod}/{n}/exec", post(exec))
         .route("/peer/v1/jobs/{app}/{pod}/{n}/logs", get(job_logs))
@@ -103,7 +86,7 @@ async fn peer_auth(
     let Some((machine, control, key_id)) = peer else {
         // The only `401` of the peer API: every handler behind this layer has a verified
         // machine. A relayed admin request with a bad key is counted by the controller the
-        // client reached (`v2::auth`), never here.
+        // client reached (`admin::auth`), never here.
         let remote = req
             .extensions()
             .get::<ConnectInfo<ConnInfo>>()
@@ -114,13 +97,13 @@ async fn peer_auth(
         ))
         .into_response();
     };
-    // A peer of another daemon version is refused, Raft included (v2.md §16).
+    // Peer calls, including Raft, must use an active daemon version.
     let version = req
         .headers()
-        .get(crate::v2::DAEMON_VERSION_HEADER)
+        .get(crate::contract::DAEMON_VERSION_HEADER)
         .and_then(|v| v.to_str().ok());
-    if !version.is_some_and(crate::v2::daemon_version_compatible) {
-        return ApiError(crate::v2::daemon_version_error(version)).into_response();
+    if !version.is_some_and(crate::contract::daemon_version_compatible) {
+        return ApiError(crate::contract::daemon_version_error(version)).into_response();
     }
     let path = req.uri().path();
     let renewal = path == crate::machine::authorization::PATH;
@@ -140,11 +123,9 @@ async fn peer_auth(
                 | ASSIGNMENT_SECRETS_PATH
                 | INGRESS_CERTIFICATE_KEYS_PATH
                 | AUTOMATIC_CERTIFICATES_PATH
-                | HAND_OVER_PATH
                 | crate::usage::REPORT_PATH
                 | crate::update::REPORT_PATH
                 | crate::proxy::REPORT_PATH
-                | crate::proxy::DECLARED_IMAGES_PATH
         )
     {
         return ApiError(Error::forbidden(
@@ -318,8 +299,6 @@ async fn ingress_certificate_keys(
 /// Automatic certificates with their keys, for an ingress machine
 /// (`state::automatic::deliver`).
 pub(crate) const AUTOMATIC_CERTIFICATES_PATH: &str = "/peer/v1/automatic-certificates";
-/// What an ingress machine's Caddy kept (`acme::handover`).
-pub(crate) const HAND_OVER_PATH: &str = "/peer/v1/automatic-certificates/hand-over";
 /// Asked of an ingress machine by the leader: does it answer the authority for a domain
 /// (`acme::machines`)?
 pub(crate) const AUTOMATIC_ANSWERS_PATH: &str = "/peer/v1/automatic-certificates/answers";
@@ -352,23 +331,6 @@ async fn automatic_certificates(
     })
     .await?;
     ok(&AutomaticCertificates { certificates })
-}
-
-async fn hand_over(
-    State(ctx): State<ApiContext>,
-    axum::Extension(PeerMachine(machine, key_id)): axum::Extension<PeerMachine>,
-    body: Bytes,
-) -> ApiResult {
-    let request: crate::acme::handover::HandOverRequest = parse_body(&body)?;
-    let (cluster, state) = voter(&ctx)?;
-    let raft = cluster
-        .raft
-        .as_ref()
-        .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
-    raft.read_barrier().await?;
-    state.read(|c| crate::state::certificates::admitted_ingress(c, machine, &key_id))?;
-    let key = cluster.identity.keys.vault_key()?.clone();
-    ok(&crate::acme::handover::take(&ctx.cfg, raft, state, &key, machine, request).await?)
 }
 
 async fn automatic_answers(
@@ -687,51 +649,10 @@ async fn view(
     // They are part of the view's sections, so a change of voters is sent as one.
     let mut extra = std::collections::BTreeMap::new();
     if let Some(raft) = cluster.raft.as_ref() {
-        if raft.worker_receipts_active() {
-            extra.insert(
-                crate::machine::status::WORKER_RECEIPTS_VIEW_KEY.into(),
-                serde_json::Value::Bool(true),
-            );
-        }
-        if raft.route_receipts_active() {
-            extra.insert(
-                crate::machine::status::ROUTE_RECEIPTS_VIEW_KEY.into(),
-                serde_json::Value::Bool(true),
-            );
-        }
-        if raft.volume_receipts_active() {
-            extra.insert(
-                crate::machine::status::VOLUME_RECEIPTS_VIEW_KEY.into(),
-                serde_json::Value::Bool(true),
-            );
-        }
-        if raft.job_volume_receipts_active() {
-            extra.insert(
-                crate::machine::volume_observer::JOB_RECEIPTS_VIEW_KEY.into(),
-                serde_json::Value::Bool(true),
-            );
-        }
-        if raft.pod_restarts_active() {
-            extra.insert(
-                crate::machine::start_occurrences::VIEW_KEY.into(),
-                serde_json::Value::Bool(true),
-            );
-        }
-        let leader = raft.leader();
-        if (raft.worker_receipts_active()
-            || raft.route_receipts_active()
-            || raft.volume_receipts_active())
-            && let Some(leader) = &leader
-        {
-            extra.insert(
-                crate::machine::status::WORKER_RECEIPT_LEADER_KEY.into(),
-                serde_json::json!(leader.addr),
-            );
-        }
         // FT-036: the leader this voter knows, by id and address, so a machine outside the
         // group (a worker has no Raft membership to look an address up in) can name it in
         // its local status, now and once cut off.
-        if let Some(leader) = &leader {
+        if let Some(leader) = raft.leader() {
             extra.insert(
                 crate::machine::view::LEADER_KEY.into(),
                 serde_json::json!(crate::machine::view::KnownLeader {
@@ -746,7 +667,7 @@ async fn view(
             }
         }
     }
-    let data_key = cluster.identity.keys.data_key.clone();
+    let data_key = cluster.identity.keys.vault_key()?.clone();
     let response = crate::machine::view::build_delta_with(
         state,
         machine,
@@ -813,7 +734,6 @@ async fn status(
 async fn raft(
     State(ctx): State<ApiContext>,
     me: Option<axum::Extension<PeerMachine>>,
-    headers: HeaderMap,
     body: Bytes,
 ) -> ApiResult {
     let from = caller(me)?;
@@ -831,274 +751,13 @@ async fn raft(
     if raft.is_removed(from) {
         return Err(Error::gone(format!("machine {from} was removed from the cluster")).into());
     }
-    use crate::raft::net::{WEBHOOK_PROTOCOL_HEADER, WEBHOOK_PROTOCOL_VERSION};
-    if raft.webhook_protocol_active()
-        && headers
-            .get(WEBHOOK_PROTOCOL_HEADER)
-            .and_then(|v| v.to_str().ok())
-            != Some(WEBHOOK_PROTOCOL_VERSION)
-    {
-        return Err(Error::unavailable("Raft peer lacks active webhook protocol").into());
-    }
-    use crate::raft::net::{CRON_REPLAY_HEADER, CRON_REPLAY_VERSION};
-    if raft.cron_replay_active()
-        && headers
-            .get(CRON_REPLAY_HEADER)
-            .and_then(|v| v.to_str().ok())
-            != Some(CRON_REPLAY_VERSION)
-    {
-        return Err(Error::unavailable("Raft peer lacks active cron replay protocol").into());
-    }
-    if raft.guarded_scale_active()
-        && headers
-            .get(GUARDED_SCALE_HEADER)
-            .and_then(|value| value.to_str().ok())
-            != Some(GUARDED_SCALE_VERSION)
-    {
-        return Err(Error::unavailable("Raft peer lacks active guarded scale").into());
-    }
-    if raft.conditional_delete_active()
-        && headers
-            .get(CONDITIONAL_DELETE_HEADER)
-            .and_then(|value| value.to_str().ok())
-            != Some(CONDITIONAL_DELETE_VERSION)
-    {
-        return Err(Error::unavailable("Raft peer lacks active conditional delete").into());
-    }
-    use crate::raft::net::{CELL_DRAIN_HEADER, CELL_DRAIN_VERSION};
-    use crate::raft::net::{LIFECYCLE_EVENTS_HEADER, LIFECYCLE_EVENTS_VERSION};
-    use crate::raft::net::{MACHINE_SUSPICION_HEADER, MACHINE_SUSPICION_VERSION};
-    use crate::raft::net::{ROUTE_RECEIPTS_HEADER, ROUTE_RECEIPTS_VERSION};
-    use crate::raft::net::{VOLUME_RECEIPTS_HEADER, VOLUME_RECEIPTS_VERSION};
-    use crate::raft::net::{WORKER_RECEIPTS_HEADER, WORKER_RECEIPTS_VERSION};
-    if raft.lifecycle_events_active()
-        && headers
-            .get(LIFECYCLE_EVENTS_HEADER)
-            .and_then(|v| v.to_str().ok())
-            != Some(LIFECYCLE_EVENTS_VERSION)
-    {
-        return Err(Error::unavailable("Raft peer lacks active lifecycle events").into());
-    }
-    if raft.machine_suspicion_active()
-        && headers
-            .get(MACHINE_SUSPICION_HEADER)
-            .and_then(|v| v.to_str().ok())
-            != Some(MACHINE_SUSPICION_VERSION)
-    {
-        return Err(Error::unavailable("Raft peer lacks active machine suspicion").into());
-    }
-    if raft.cell_drain_active()
-        && headers
-            .get(CELL_DRAIN_HEADER)
-            .and_then(|value| value.to_str().ok())
-            != Some(CELL_DRAIN_VERSION)
-    {
-        return Err(Error::unavailable("Raft peer lacks active cell drain").into());
-    }
-    if raft.scoped_roles_active()
-        && headers
-            .get(SCOPED_ROLE_HEADER)
-            .and_then(|value| value.to_str().ok())
-            != Some(SCOPED_ROLE_VERSION)
-    {
-        return Err(Error::unavailable("Raft peer lacks active scoped roles").into());
-    }
-    if raft.worker_receipts_active()
-        && headers
-            .get(WORKER_RECEIPTS_HEADER)
-            .and_then(|value| value.to_str().ok())
-            != Some(WORKER_RECEIPTS_VERSION)
-    {
-        return Err(Error::unavailable("Raft peer lacks active worker receipts").into());
-    }
-    if raft.route_receipts_active()
-        && headers
-            .get(ROUTE_RECEIPTS_HEADER)
-            .and_then(|value| value.to_str().ok())
-            != Some(ROUTE_RECEIPTS_VERSION)
-    {
-        return Err(Error::unavailable("Raft peer lacks active route receipts").into());
-    }
-    if raft.volume_receipts_active()
-        && headers
-            .get(VOLUME_RECEIPTS_HEADER)
-            .and_then(|value| value.to_str().ok())
-            != Some(VOLUME_RECEIPTS_VERSION)
-    {
-        return Err(Error::unavailable("Raft peer lacks active volume receipts").into());
-    }
-    if raft.machine_idle_active()
-        && headers
-            .get(MACHINE_IDLE_HEADER)
-            .and_then(|v| v.to_str().ok())
-            != Some(MACHINE_IDLE_VERSION)
-    {
-        return Err(Error::unavailable("Raft peer lacks active machine idle episodes").into());
-    }
-    if raft.job_volume_receipts_active()
-        && headers
-            .get(JOB_VOLUME_RECEIPTS_HEADER)
-            .and_then(|v| v.to_str().ok())
-            != Some(JOB_VOLUME_RECEIPTS_VERSION)
-    {
-        return Err(Error::unavailable("Raft peer lacks active job volume receipts").into());
-    }
-    if raft.pod_restarts_active()
-        && headers
-            .get(POD_RESTARTS_HEADER)
-            .and_then(|v| v.to_str().ok())
-            != Some(POD_RESTARTS_VERSION)
-    {
-        return Err(Error::unavailable("Raft peer lacks active pod restart receipts").into());
-    }
-    if raft.cell_transitions_active()
-        && headers
-            .get(CELL_TRANSITIONS_HEADER)
-            .and_then(|v| v.to_str().ok())
-            != Some(CELL_TRANSITIONS_VERSION)
-    {
-        return Err(Error::unavailable("Raft peer lacks active cell transitions").into());
-    }
     let out = raft.handle_rpc(from, body).await?;
     let mut r = Response::new(Body::from(out));
     r.headers_mut().insert(
         header::CONTENT_TYPE,
         HeaderValue::from_static("application/json"),
     );
-    r.headers_mut().insert(
-        WEBHOOK_PROTOCOL_HEADER,
-        HeaderValue::from_static(WEBHOOK_PROTOCOL_VERSION),
-    );
-    r.headers_mut().insert(
-        CRON_REPLAY_HEADER,
-        HeaderValue::from_static(CRON_REPLAY_VERSION),
-    );
-    r.headers_mut().insert(
-        GUARDED_SCALE_HEADER,
-        HeaderValue::from_static(GUARDED_SCALE_VERSION),
-    );
-    r.headers_mut().insert(
-        CONDITIONAL_DELETE_HEADER,
-        HeaderValue::from_static(CONDITIONAL_DELETE_VERSION),
-    );
-    r.headers_mut().insert(
-        LIFECYCLE_EVENTS_HEADER,
-        HeaderValue::from_static(LIFECYCLE_EVENTS_VERSION),
-    );
-    r.headers_mut().insert(
-        MACHINE_SUSPICION_HEADER,
-        HeaderValue::from_static(MACHINE_SUSPICION_VERSION),
-    );
-    r.headers_mut().insert(
-        WORKER_RECEIPTS_HEADER,
-        HeaderValue::from_static(WORKER_RECEIPTS_VERSION),
-    );
-    r.headers_mut().insert(
-        ROUTE_RECEIPTS_HEADER,
-        HeaderValue::from_static(ROUTE_RECEIPTS_VERSION),
-    );
-    r.headers_mut().insert(
-        VOLUME_RECEIPTS_HEADER,
-        HeaderValue::from_static(VOLUME_RECEIPTS_VERSION),
-    );
-    r.headers_mut().insert(
-        MACHINE_IDLE_HEADER,
-        HeaderValue::from_static(MACHINE_IDLE_VERSION),
-    );
-    r.headers_mut().insert(
-        JOB_VOLUME_RECEIPTS_HEADER,
-        HeaderValue::from_static(JOB_VOLUME_RECEIPTS_VERSION),
-    );
-    r.headers_mut().insert(
-        POD_RESTARTS_HEADER,
-        HeaderValue::from_static(POD_RESTARTS_VERSION),
-    );
-    r.headers_mut().insert(
-        CELL_DRAIN_HEADER,
-        HeaderValue::from_static(CELL_DRAIN_VERSION),
-    );
-    r.headers_mut().insert(
-        CELL_TRANSITIONS_HEADER,
-        HeaderValue::from_static(CELL_TRANSITIONS_VERSION),
-    );
-    r.headers_mut().insert(
-        SCOPED_ROLE_HEADER,
-        HeaderValue::from_static(SCOPED_ROLE_VERSION),
-    );
     Ok(r)
-}
-
-async fn webhook_protocol() -> ApiResult {
-    use crate::raft::net::{CELL_DRAIN_HEADER, CELL_DRAIN_VERSION};
-    use crate::raft::net::{CRON_REPLAY_HEADER, CRON_REPLAY_VERSION};
-    use crate::raft::net::{LIFECYCLE_EVENTS_HEADER, LIFECYCLE_EVENTS_VERSION};
-    use crate::raft::net::{MACHINE_SUSPICION_HEADER, MACHINE_SUSPICION_VERSION};
-    use crate::raft::net::{ROUTE_RECEIPTS_HEADER, ROUTE_RECEIPTS_VERSION};
-    use crate::raft::net::{VOLUME_RECEIPTS_HEADER, VOLUME_RECEIPTS_VERSION};
-    use crate::raft::net::{WEBHOOK_PROTOCOL_HEADER, WEBHOOK_PROTOCOL_VERSION};
-    use crate::raft::net::{WORKER_RECEIPTS_HEADER, WORKER_RECEIPTS_VERSION};
-    let mut response = Response::new(Body::empty());
-    response.headers_mut().insert(
-        MACHINE_IDLE_HEADER,
-        HeaderValue::from_static(MACHINE_IDLE_VERSION),
-    );
-    response.headers_mut().insert(
-        JOB_VOLUME_RECEIPTS_HEADER,
-        HeaderValue::from_static(JOB_VOLUME_RECEIPTS_VERSION),
-    );
-    response.headers_mut().insert(
-        POD_RESTARTS_HEADER,
-        HeaderValue::from_static(POD_RESTARTS_VERSION),
-    );
-    response.headers_mut().insert(
-        VOLUME_RECEIPTS_HEADER,
-        HeaderValue::from_static(VOLUME_RECEIPTS_VERSION),
-    );
-    response.headers_mut().insert(
-        ROUTE_RECEIPTS_HEADER,
-        HeaderValue::from_static(ROUTE_RECEIPTS_VERSION),
-    );
-    response.headers_mut().insert(
-        WORKER_RECEIPTS_HEADER,
-        HeaderValue::from_static(WORKER_RECEIPTS_VERSION),
-    );
-    response.headers_mut().insert(
-        SCOPED_ROLE_HEADER,
-        HeaderValue::from_static(SCOPED_ROLE_VERSION),
-    );
-    response.headers_mut().insert(
-        CELL_DRAIN_HEADER,
-        HeaderValue::from_static(CELL_DRAIN_VERSION),
-    );
-    response.headers_mut().insert(
-        CELL_TRANSITIONS_HEADER,
-        HeaderValue::from_static(CELL_TRANSITIONS_VERSION),
-    );
-    response.headers_mut().insert(
-        MACHINE_SUSPICION_HEADER,
-        HeaderValue::from_static(MACHINE_SUSPICION_VERSION),
-    );
-    response.headers_mut().insert(
-        CRON_REPLAY_HEADER,
-        HeaderValue::from_static(CRON_REPLAY_VERSION),
-    );
-    response.headers_mut().insert(
-        WEBHOOK_PROTOCOL_HEADER,
-        HeaderValue::from_static(WEBHOOK_PROTOCOL_VERSION),
-    );
-    response.headers_mut().insert(
-        CONDITIONAL_DELETE_HEADER,
-        HeaderValue::from_static(CONDITIONAL_DELETE_VERSION),
-    );
-    response.headers_mut().insert(
-        LIFECYCLE_EVENTS_HEADER,
-        HeaderValue::from_static(LIFECYCLE_EVENTS_VERSION),
-    );
-    response.headers_mut().insert(
-        GUARDED_SCALE_HEADER,
-        HeaderValue::from_static(GUARDED_SCALE_VERSION),
-    );
-    Ok(response)
 }
 
 /// `POST /peer/v1/propose`. An error answer says whether nothing was proposed
@@ -1183,7 +842,7 @@ async fn take_proposal(
         }
     }
     // A voter's own leave comes here too, as Raft forwards its proposal to the leader: that
-    // voter writes the audit line itself (`v2::local::leave`).
+    // voter writes the audit line itself (`admin::local::leave`).
     let voter = raft.membership().voters.contains(&from);
     let resp: crate::raft::ForwardAnswer =
         raft.handle_forward(req.command, req.idempotency).await?;
@@ -1297,8 +956,8 @@ async fn update_report(
         .raft
         .as_ref()
         .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
-    if !crate::v2::daemon_version_compatible(&report.version) {
-        return Err(crate::v2::daemon_version_error(Some(&report.version)).into());
+    if !crate::contract::daemon_version_compatible(&report.version) {
+        return Err(crate::contract::daemon_version_error(Some(&report.version)).into());
     }
     let op = match report.failed {
         Some(f) => UpdateOp::Failed {
@@ -1321,8 +980,7 @@ async fn update_report(
     ok(&serde_json::json!({}))
 }
 
-/// (1.2.6) `POST /peer/v1/ingress`: how a machine's move from Caddy went, or what is wrong with its
-/// ingress now (`proxy::Report`). Repeated until the machine's view says the same.
+/// A machine reports an ingress problem or clears it after recovery.
 async fn ingress_report(
     State(ctx): State<ApiContext>,
     me: Option<axum::Extension<PeerMachine>>,
@@ -1330,9 +988,6 @@ async fn ingress_report(
 ) -> ApiResult {
     let machine = caller(me)?;
     let report: crate::proxy::Report = parse_body(&body)?;
-    if report.state == IngressState::Switching {
-        return Err(Error::forbidden("the leader decides which ingress machine moves").into());
-    }
     let (cluster, state) = voter(&ctx)?;
     let raft = cluster
         .raft
@@ -1341,34 +996,11 @@ async fn ingress_report(
     let reason = report
         .reason
         .map(|reason| reason.chars().take(1_000).collect::<String>());
-    let known = state.ingress_machine(machine)?.is_some_and(|row| {
-        (row.state, row.attempt, &row.reason) == (report.state, report.attempt, &reason)
-    });
-    if !known {
-        let command = Command::IngressMove {
-            machine,
-            state: report.state,
-            attempt: report.attempt,
-            reason,
-        };
+    if state.ingress_problem(machine)? != reason {
+        let command = Command::ReportIngress { machine, reason };
         raft.propose_no_read(command, None).await??;
     }
     ok(&serde_json::json!({}))
-}
-
-/// (1.2.6) `POST /peer/v1/declared-images`: which of these images a declaration names. A machine asks
-/// before it removes one.
-async fn declared_images(
-    State(ctx): State<ApiContext>,
-    me: Option<axum::Extension<PeerMachine>>,
-    body: Bytes,
-) -> ApiResult {
-    caller(me)?;
-    let asked: crate::proxy::Images = parse_body(&body)?;
-    let (_, state) = voter(&ctx)?;
-    ok(&crate::proxy::Images {
-        names: state.declared_images(&asked.names)?,
-    })
 }
 
 /// `POST /peer/v1/metric`: a custom metric another voter received (`RaftHandle::share_metric`),
@@ -1564,8 +1196,6 @@ pub async fn local_logs(
     log_response(crate::machine::logs(m, instance, allocated_at, query).await?)
 }
 
-/// `GET /peer/v1/volumes/usage?app=&name=&scope=`: what this machine holds of a `local`
-/// persistent volume and its free disk (EDGE-024 resize admission). Old daemons answer 404.
 async fn termination(
     State(ctx): State<ApiContext>,
     me: Option<axum::Extension<PeerMachine>>,
@@ -1590,6 +1220,7 @@ pub(crate) fn local_termination(ctx: &ApiContext) -> crate::Result<Millis> {
     )?)
 }
 
+/// Report local volume usage and free disk space for resize admission (EDGE-024).
 async fn volume_usage(
     State(ctx): State<ApiContext>,
     me: Option<axum::Extension<PeerMachine>>,

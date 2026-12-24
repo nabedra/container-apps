@@ -1,5 +1,5 @@
 //! (1.2.6) A request's path as routes are matched: decoded, `.` and `..` resolved and empty
-//! segments left out, as Caddy does. For matching only: the pod gets the path as it was sent.
+//! segments left out. For matching only: the pod gets the path as it was sent.
 
 use std::borrow::Cow;
 

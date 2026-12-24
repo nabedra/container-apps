@@ -6,7 +6,7 @@
 //! criteria:
 //!
 //! - S1  `cargo check --locked --all-targets` passes with no features and with
-//!       `integration-faults,legacy-v1` (not a test: recorded as commands in the evidence note)
+//!       `integration-faults` (not a test: recorded as commands in the evidence note)
 //! - S2  a search of `daemon/src` and `sdk/python/src` for `PriceSheet`, `PriceRule`,
 //!       `PriceBasis`, `CostRow`, `usage_retention_days`, `decl_prices` and `decimal::` finds no
 //!       definition and no use; the decimal money code is gone
@@ -38,7 +38,7 @@ use nabedra_container_apps::state::StateStore;
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
-use support::v2::*;
+use support::http_client::*;
 use support::v3::start_cluster_v3;
 use support::{Admin, Cluster, LONG, db, wait_until};
 
@@ -47,12 +47,12 @@ static FIXTURE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 const MIB: u64 = 1 << 20;
 
-fn v3<'a>(api: &'a V2, method: &str, path: &str) -> Call<'a> {
+fn v3<'a>(api: &'a ApiClient, method: &str, path: &str) -> Call<'a> {
     api.call(method, path).version("3")
 }
 
 async fn send(
-    api: &V2,
+    api: &ApiClient,
     method: &str,
     path: &str,
     body: Option<Value>,
@@ -100,11 +100,10 @@ fn tables_of(path: &Path) -> Vec<String> {
 }
 
 /// The tables whose rows a refused command must leave as they were.
-const CONTENT_TABLES: [&str; 7] = [
+const CONTENT_TABLES: [&str; 6] = [
     "resource",
-    "revision",
     "decl",
-    "revision_v2",
+    "declaration_revision",
     "token",
     "app_decl",
     "deployment",
@@ -114,7 +113,7 @@ fn content(path: &Path) -> Vec<(String, Vec<String>)> {
     let dump = db::dump(path).expect("dump state.db");
     CONTENT_TABLES
         .iter()
-        .map(|t| (t.to_string(), dump.get(*t).cloned().unwrap_or_default()))
+        .map(|t| (t.to_string(), dump[*t].clone()))
         .collect()
 }
 
@@ -211,10 +210,10 @@ const REMOVED_NAMES: [&str; 7] = [
 /// The files the plan deletes (`plans/1.2.3/README.md`, "Deleted"): the declaration of prices
 /// and the decimal money code, in the daemon and in the SDK.
 const REMOVED_FILES: [&str; 5] = [
-    "daemon/src/api/v2/prices.rs",
+    "daemon/src/api/admin/prices.rs",
     "daemon/src/state/decl_prices.rs",
-    "daemon/src/v2/validate/prices.rs",
-    "daemon/src/v2/decimal.rs",
+    "daemon/src/contract/validate/prices.rs",
+    "daemon/src/contract/decimal.rs",
     "sdk/python/src/nabedra_container_apps/_prices.py",
 ];
 
@@ -310,7 +309,7 @@ async fn removed_routes_answer_404() {
     let mut cluster = start_cluster_v3(160, &[false]).await;
     let admin_key = admin_credential(&cluster);
     let read_key = support::v3::scoped_credential_v3(&cluster, 0, "read").await;
-    let api = V2::node_tls(&cluster, 0, Some(&admin_key));
+    let api = ApiClient::node_tls(&cluster, 0, Some(&admin_key));
 
     let sheet = json!({"currency": "USD", "basis": "reserved", "rules": [
         {"cpu_core_hour": "0.04", "memory_gib_hour": "0.005", "disk_gib_month": "0"}]});
@@ -384,14 +383,14 @@ async fn prices_resource_is_invalid_and_changes_nothing() {
     let _fixture = FIXTURE.lock().await;
     let mut cluster = start_cluster_v3(161, &[false, false, false]).await;
     let key = admin_credential(&cluster);
-    let api = V2::node_tls(&cluster, 0, Some(&key));
+    let api = ApiClient::node_tls(&cluster, 0, Some(&key));
     let leader = leader_of(&cluster);
     let leader_db = cluster.nodes[leader].cfg.state_db();
 
-    let revision = |api: V2| async move {
+    let revision = |api: ApiClient| async move {
         v3(&api, "GET", "/v3/cluster/status").send().await.ok()["revision"].clone()
     };
-    let apps = |api: V2| async move { v3(&api, "GET", "/v3/apps").send().await.items() };
+    let apps = |api: ApiClient| async move { v3(&api, "GET", "/v3/apps").send().await.items() };
 
     let before_rows = content(&leader_db);
     let before_revision = revision(api.clone()).await;
@@ -1009,7 +1008,7 @@ async fn finished_job_run_usage_and_app_metrics_still_answer() {
     let _fixture = FIXTURE.lock().await;
     let mut cluster = start_cluster_v3(166, &[false]).await;
     let key = admin_credential(&cluster);
-    let api = V2::node_tls(&cluster, 0, Some(&key));
+    let api = ApiClient::node_tls(&cluster, 0, Some(&key));
     let world = cluster.world.clone();
     // The leader gathers the machine's reports every `usage_settle` (5 minutes by default): a
     // second, as `v3_scale_meter` does, so a finished run's totals reach the state in the test.

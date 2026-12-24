@@ -1,4 +1,4 @@
-"""HTTPS transport to one admin API endpoint (wire: ``docs/api/v3.md`` §1-§6, §13).
+"""HTTPS transport to one admin API endpoint (wire: ``docs/api/v3.md``).
 
 Interface for the other SDK modules (everything else here is private):
 
@@ -14,35 +14,33 @@ Interface for the other SDK modules (everything else here is private):
 - ``transport.paginate(path, *, query=None, limit=None) -> list[Any]`` and
   ``transport.iter_pages(...)``: follow ``next_page_token``.
 - ``transport.stream(path, *, query=None, idle_timeout=45.0, retry=True, budget=None,
-  replace_invalid=False) -> Stream``: an NDJSON stream (§13) on its own connection.
+  replace_invalid=False) -> Stream``: an NDJSON stream on its own connection.
 - ``transport.close()``, ``transport.closed``, ``transport.endpoint``, ``transport.cluster_id``,
   ``transport.server_info``.
 - ``transport.mask(text, redact=())`` and ``transport.mask_error(error, redact=())``: the one
   masking of wire values in errors (the key, caller-named secrets and their parts become ``***``).
   Every error built here passes through it; collection code that quotes a wire field in an
   error of its own does the same (``_common.wait_until`` does it for every wait).
-- ``transport.older_than(since, what) -> UnavailableError | None``: the error for a request that
-  an older daemon refused because it doesn't know ``what`` yet.
 - ``seg(value) -> str``: one percent-encoded path segment.
 - ``retries_exhausted(error) -> bool``: the error was raised because the retry budget ran out on
   failures that may clear by themselves (no complete answer, ``503``, ``504``), not for an answer.
   The waits (``_common.wait_until``) absorb these between polls.
 
-``write`` is the request's write class (§6.2, the Kind column of §11): ``"repeatable"`` or
+``write`` is the request's write class: ``"repeatable"`` or
 ``"non_repeatable"``. ``None`` is a read, whatever its method: a ``POST`` with ``write=None``
 (``images:resolve``, ``usage-webhook:test``, ``webhooks/{name}:test``) is
 sent and retried exactly like a ``GET``. A write carries one ``Idempotency-Key`` generated per
 call and reused on every internal retry; a read carries none.
 
-Retries (§6.2), the same for every kind: a connection refused or reset, a TLS handshake that
+Retries, the same for every kind: a connection refused or reset, a TLS handshake that
 fails before verification, a timeout or an EOF before a complete answer, ``503`` and ``504``
 are retried within the budget (5 attempts, 5 minutes); a kept-alive connection that turns out
 dead before any answer byte is resent once at no cost. Nothing else is retried (other statuses,
 redirects, a failed certificate verification, a closed client). Only the error raised when the
 budget runs out depends on the write class (below).
 
-Errors: answers map to the §5 classes (``errors.error_from_wire``); when the retry budget runs
-out the class follows §6.2 (``UnavailableError`` if every attempt was ``unavailable``;
+Errors: answers map to the classes (``errors.error_from_wire``); when the retry budget runs
+out the final class depends on the attempts (``UnavailableError`` if every attempt was ``unavailable``;
 ``UnknownOutcomeError`` for a non-repeatable write any attempt of which may have reached the
 daemon, carrying the code, message, request ID and status of the daemon's last ``504`` answer
 when one arrived; ``TransportError`` otherwise). Redirects, TLS verification failures and a
@@ -259,7 +257,7 @@ def _exhausted(error: ContainerAppsError) -> ContainerAppsError:
 
 def retries_exhausted(error: BaseException) -> bool:
     """True when ``error`` ended a call only because every attempt of its retry budget failed in a
-    way §6.2 retries (no complete answer, ``503``, ``504``), so the same call may succeed later.
+    way that permits retrying (no complete answer, ``503``, ``504``), so the same call may succeed later.
     False for every answer (any other status, a malformed answer), a redirect, a failed
     certificate verification, a closed or unusable client."""
     if not isinstance(error, ContainerAppsError):
@@ -758,7 +756,7 @@ def _decode_json(data: bytes) -> Any:
 
 
 class Stream:
-    """An NDJSON stream (§13) on its own connection.
+    """An NDJSON stream on its own connection.
 
     Iterating yields one decoded JSON value per non-empty line (ended by ``\\n`` or ``\\r\\n``);
     empty keepalive lines are skipped. A line is decoded only once it is whole, so a line (or a
@@ -1035,28 +1033,6 @@ class Transport:
         return fatal.error()
 
     # ── public calls ────────────────────────────────────────────────────────────────────────
-    def older_than(self, since: tuple[int, int, int], what: str) -> UnavailableError | None:
-        """The error for ``what``, which came with the ``nca`` version ``since``, when the daemon
-        is older. To be asked after it refused a request: its own words for a field or a route it
-        doesn't know don't tell anybody what to do."""
-        shown = (self._info or {}).get("daemon_version")
-        if not _older(shown, since):
-            return None
-        # The handshake may be from before an update of a cluster this client has long talked to.
-        try:
-            info = self.request("GET", "/v3/info")
-        except ContainerAppsError:
-            info = None
-        shown = info.get("daemon_version", shown) if isinstance(info, dict) else shown
-        if not _older(shown, since):
-            return None
-        needed = ".".join(map(str, since))
-        return UnavailableError(self.mask(
-            f"{what} needs nca {needed} or newer on every machine, and the one that answered runs nca {shown}. "
-            "A cluster updates itself once a day; cluster.updates.start() does it now. "
-            f"Try again when cluster.updates.status() shows {needed} or newer for every machine"
-        ))
-
     def request(
         self,
         method: str,
@@ -1086,7 +1062,7 @@ class Transport:
         redact: Sequence[str] = (),
         budget: float | None = None,
     ) -> Response:
-        """One API call with the §6.2 retry budget.
+        """One API call with the retry budget.
 
         ``path`` starts with ``/`` and has its segments encoded with :func:`seg`. ``body`` is any
         JSON value (``None``: no body). ``query``: a mapping or a sequence of pairs (see
@@ -1116,7 +1092,7 @@ class Transport:
         limit: int | None = None,
         extra: Mapping[str, list[Any]] | None = None,
     ) -> list[Any]:
-        """Every item of a paginated list (§1 "Pagination"), following ``next_page_token``.
+        """Every item of a paginated list, following ``next_page_token``.
         ``limit`` stops after that many items and is sent as the page size (at most 1000).
         ``extra`` collects the pages' other lists, by name."""
         return list(self.iter_pages(path, query=query, limit=limit, extra=extra))
@@ -1176,7 +1152,7 @@ class Transport:
         budget: float | None = None,
         replace_invalid: bool = False,
     ) -> Stream:
-        """Opens an NDJSON ``GET`` stream (§13). Opening follows the §6.2 budget for reads
+        """Opens an NDJSON ``GET`` stream. Opening follows the budget for reads
         (``retry=False``: one attempt, for callers with their own reconnect loop; ``budget``: at
         most that many seconds, as for :meth:`exchange`). Errors before the stream starts
         (``410 cursor_expired``, ``404``...) raise the mapped error. ``replace_invalid``: bytes
@@ -1362,8 +1338,8 @@ class Transport:
         stream: bool,
         attempts: int = MAX_ATTEMPTS,
     ) -> _Answer:
-        """The attempts of one call (§6.2). Returns a 2xx answer or raises."""
-        # The write class decides the key, never the method: a read POST carries none (§6.1, §11).
+        """The attempts of one call. Returns a 2xx answer or raises."""
+        # The write class decides the key, never the method: a read POST carries none.
         key = uuid.uuid4().hex if write is not None else None
         outcomes: list[str] = []  # "unreached" | "reached" | "unavailable"
         last_detail = ""
@@ -1440,7 +1416,7 @@ class Transport:
                 continue
             raise wire_error
 
-        # The budget ran out and every attempt failed in a way §6.2 retries: the errors below are
+        # The budget ran out and every attempt failed in a way that permits retrying: the errors below are
         # marked as such (``retries_exhausted``), except UnknownOutcomeError (writes only).
         count = len(outcomes)
         if not count:
@@ -1564,7 +1540,7 @@ class Transport:
             raise self.mask_error(malformed, redact)
         return Response(answer.status, answer.headers, request_id, data)
 
-    # ── handshake (§2) ──────────────────────────────────────────────────────────────────────
+    # ── handshake ──────────────────────────────────────────────────────────────────────
     def _ensure_handshake(self, call_deadline: float) -> None:
         if self._info is not None:
             return
@@ -1602,11 +1578,6 @@ class Transport:
             if cluster_id != self._key.cluster_id:
                 raise self._cluster_mismatch(cluster_id)
             self._info = dict(info)
-
-
-def _older(version: object, since: tuple[int, int, int]) -> bool:
-    match = re.match(r"v?([0-9]+)\.([0-9]+)\.([0-9]+)", version) if isinstance(version, str) else None
-    return match is not None and tuple(map(int, match.groups())) < since
 
 
 def _major(version: object) -> int | None:

@@ -306,8 +306,7 @@ fn with_current<R>(read: impl FnOnce(&Live) -> R) -> Option<R> {
     })
 }
 
-/// The domain a `Host` or a TLS handshake names. `example.com.` is not `example.com`, as it was
-/// for the ingress before this one.
+/// Match the domain as supplied by HTTP or TLS, preserving any final dot.
 pub fn domain(host: &str) -> Option<Arc<Domain>> {
     let host = without_port(host);
     let find = |name: &str| with_current(|live| live.domains.get(name).cloned())?;

@@ -6,7 +6,7 @@ What the record asks, and where this script does it:
   1. `python -m build` produces the wheel and the sdist; the wheel tag is `py3-none-any`;
      the sha256 of both artifacts is printed.                                  (step 1)
   2. for each of Python 3.11, 3.12, 3.13 and 3.14: the wheel and the sdist each go into their own
-     fresh venv; importing gives `__version__` 1.2.4, equal to
+     fresh venv. The SDK's `__version__` matches the expected version and
      `importlib.metadata.version("nabedra-container-apps")`; the installed file lists of the two
      venvs are equal and hold `py.typed`; with NCA_ENDPOINT and NCA_API_KEY set,
      `Cluster(url, api_key=key).status()` succeeds in both venvs.             (step 2)
@@ -20,7 +20,7 @@ What the record asks, and where this script does it:
 
 It runs the same way on a developer machine and in the workflow:
 
-    python3 scripts/ci/sdk_package_check.py [--work DIR] [--keep] [--require-smoke]
+    python3 scripts/ci/sdk_package_check.py [--work DIR] [--keep] [--require-smoke] [--version VERSION]
 
 Needs: a Python (3.9 or later, with venv and pip) to run it, and network access for the build
 tools (`build`, `setuptools`, `wheel` from PyPI, once). The four interpreters come from
@@ -396,7 +396,7 @@ def main() -> int:
     parser.add_argument("--keep", action="store_true", help="keep the work directory")
     parser.add_argument("--require-smoke", action="store_true",
                         help="fail when NCA_ENDPOINT and NCA_API_KEY are not set (the status() smoke must run)")
-    parser.add_argument("--version", default="1.2.4", help="the version both artifacts must report (default 1.2.4)")
+    parser.add_argument("--version", help="the version both artifacts must report (default: sdk/python/pyproject.toml)")
     args = parser.parse_args()
 
     have_cluster = bool(os.environ.get("NCA_ENDPOINT") and os.environ.get("NCA_API_KEY"))
@@ -411,6 +411,11 @@ def main() -> int:
     failed = False
     try:
         pythons = find_interpreters()
+        if args.version is None:
+            # The driver may predate tomllib. Python 3.11 is already required for the install checks.
+            read_version = 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["project"]["version"])'
+            args.version = must([pythons["3.11"], "-I", "-c", read_version, SDK / "pyproject.toml"],
+                                "reading the SDK version").stdout.strip()
         wheel, sdist, wheelhouse, _ = build_artifacts(sys.executable, work)
         results = {name: per_python(name, pythons[name], wheel, sdist, wheelhouse, work, args.version, have_cluster)
                    for name in VERSIONS}

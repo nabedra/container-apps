@@ -124,11 +124,6 @@ pub async fn answer(visitor: Arc<Visitor>, request: Request<Incoming>) -> Answer
         let none = HeaderValue::from_static("0");
         answer.headers_mut().insert(header::CONTENT_LENGTH, none);
     }
-    if visitor.https {
-        // The ingress before this one offered HTTP/3, and browsers remember that for 30 days.
-        let clear = HeaderValue::from_static("clear");
-        answer.headers_mut().insert(header::ALT_SVC, clear);
-    }
     if visitor.link.is_some()
         && answer.status() != StatusCode::SWITCHING_PROTOCOLS
         && (visitor.ingress.life.stage() > Stage::Serving || visitor.conn.closing())
@@ -193,7 +188,6 @@ async fn routed(
     upgrade: bool,
     open: &mut Option<Open>,
 ) -> Plain {
-    // No method is that long, and the ingress before this one said the same.
     if request.method() == Method::CONNECT || request.method().as_str().len() > 32 {
         return status(StatusCode::METHOD_NOT_ALLOWED);
     }

@@ -16,7 +16,6 @@ mod alloc;
 mod apply;
 pub mod automatic; // 1.2.6 automatic certificates
 pub(crate) mod batch;
-mod blueprint;
 pub(crate) mod cell_events;
 pub(crate) mod cells;
 pub(crate) mod certificates; // 1.2.1 P2
@@ -40,11 +39,11 @@ pub(crate) mod volume_receipts;
 pub(crate) mod wake; // 1.2.2 sleep and wake
 pub(crate) mod webhook;
 pub(crate) mod worker_receipts;
+mod workloads;
 // 1.1.0 (change-map 2.3): one state file per owning package.
 pub mod cluster_config; // P0 (P6, P10 add keys)
 mod copy; // 1.2.5 the cluster in memory
 mod decl; // P2, P4, P5, P10 (one function each)
-mod decl_connection; // P5b
 mod decl_machine_scale; // 1.2.2
 mod decl_usage_webhook; // 1.2.3
 mod decl_webhook; // P5b
@@ -62,15 +61,9 @@ pub mod tokens; // P1
 pub mod trial; // 1.2.6 the trial of a new version
 pub(crate) mod update; // 1.2.4
 pub(crate) mod usage; // P10
-pub mod volumes_v2; // P7
-
-/// The first version whose daemons know what came with 1.2.6: its commands, its columns and its
-/// fields between daemons. Nothing of it is written or sent before every daemon of the cluster
-/// has this version ([`StateReader::knows_126`]).
-pub const SINCE_126: &str = "1.2.6";
+pub mod volumes; // P7
 
 pub(crate) use alloc::{STOP_GATE_MS, StopGateTask};
-pub(crate) use alloc::{SURGE_SINCE, quota_limits};
 pub(crate) use copy::Quiet;
 pub(crate) use decl_cron::NO_APP_SCOPE;
 pub use dispatch::DispatchWake;
@@ -84,12 +77,9 @@ use crate::leader::ContactTracker;
 use crate::types::*;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
+use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use tokio::sync::watch;
-
-/// The first version whose daemons know `LabelMachine` and `RecordImagePlatform`.
-pub(crate) const LABEL_AND_PLATFORM_SINCE: &str = "1.2.5";
 
 fn apply_with_raft_position(
     tx: &rusqlite::Transaction<'_>,
@@ -140,16 +130,6 @@ fn read_applied(c: &rusqlite::Connection) -> Result<LogIndex> {
     Ok(v.map(db::u).unwrap_or(0))
 }
 
-fn guarded_scale_active(c: &rusqlite::Connection) -> Result<bool> {
-    Ok(c.query_row(
-        "SELECT EXISTS(SELECT 1 FROM state_meta WHERE key = 'guarded_scale')",
-        [],
-        |r| r.get(0),
-    )?)
-}
-
-const CONDITIONAL_DELETE: &str = "conditional_delete";
-
 fn lock(m: &Mutex<rusqlite::Connection>) -> Result<MutexGuard<'_, rusqlite::Connection>> {
     m.lock()
         .map_err(|_| Error::internal("state.db connection lock poisoned"))
@@ -179,21 +159,6 @@ pub struct StateStore {
     joins: Arc<ContactTracker>,
     /// The authorization epoch of the newest of them: a roster of that epoch lists them all.
     joined_epoch: Arc<watch::Sender<u64>>,
-    webhook_protocol: Arc<AtomicBool>,
-    cron_replay: Arc<AtomicBool>,
-    guarded_scale: Arc<AtomicBool>,
-    conditional_delete: Arc<AtomicBool>,
-    lifecycle_events: Arc<AtomicBool>,
-    machine_suspicion: Arc<AtomicBool>,
-    worker_receipts: Arc<AtomicBool>,
-    route_receipts: Arc<AtomicBool>,
-    volume_receipts: Arc<AtomicBool>,
-    machine_idle: Arc<AtomicBool>,
-    job_volume_receipts: Arc<AtomicBool>,
-    pod_restarts: Arc<AtomicBool>,
-    cell_drain: Arc<AtomicBool>,
-    cell_transitions: Arc<AtomicBool>,
-    scoped_roles: Arc<AtomicBool>,
     pagination_epoch: Arc<AtomicI64>,
     path: PathBuf,
 }
@@ -201,37 +166,34 @@ pub struct StateStore {
 impl StateStore {
     pub fn open(path: &Path) -> Result<StateStore> {
         let mut conn = open_conn(path)?;
-        if let Some(found) = foreign_state_format(&conn, "main")? {
+        let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+        let empty: bool = tx.query_row(
+            "SELECT NOT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table')",
+            [],
+            |r| r.get(0),
+        )?;
+        if empty {
+            // Commit the schema and its marker together, even on a power loss at setup.
+            tx.execute_batch(schema::STATE_DB)?;
+            tx.execute(
+                "INSERT INTO state_meta (key, value) VALUES (?1, ?2)",
+                rusqlite::params![STATE_FORMAT_KEY, STATE_FORMAT],
+            )?;
+        } else if let Some(found) = foreign_state_format(&tx, "main")? {
             return Err(Error::invalid(state_format_refusal(
                 "state.db",
                 found,
                 "preserve the original directory and use the matching daemon",
             )));
         }
-        conn.execute_batch(schema::STATE_DB)?;
+        tx.commit()?;
         // An applied batch does not wait for the disk ([`StateStore::sync`]).
         conn.pragma_update(None, "synchronous", "NORMAL")?;
         // Pages of an open transaction stay in memory up to 256 MB, so a full disk fails the
         // commit of a batch and not one command in it, which would look like a rejection.
         conn.pragma_update(None, "cache_spill", 65_536)?;
-        mark_state_format(&conn)?;
         let memory = copy::Memory::watch(&mut conn)?;
         let applied = read_applied(&conn)?;
-        let webhook_protocol = webhook::protocol_active(&conn)?;
-        let cron_replay = jobs::cron_protocol(&conn)?.is_some();
-        let guarded_scale = guarded_scale_active(&conn)?;
-        let conditional_delete = db::meta_get(&conn, CONDITIONAL_DELETE)? == 1;
-        let lifecycle_events = lifecycle::active(&conn)?;
-        let machine_suspicion = suspicion::active(&conn)?;
-        let worker_receipts = worker_receipts::active(&conn)?;
-        let route_receipts = route_receipts::active(&conn)?;
-        let volume_receipts = volume_receipts::active(&conn)?;
-        let machine_idle = idle_episodes::active(&conn)?;
-        let job_volume_receipts = job_mounts::active(&conn)?;
-        let pod_restarts = restart_receipts::active(&conn)?;
-        let cell_drain = cells::active(&conn)?;
-        let cell_transitions = cells::transitions_active(&conn)?;
-        let scoped_roles = db::scoped_roles_active(&conn)?;
         let pagination_epoch = db::meta_get(&conn, "admin_pagination_epoch")?;
         let read_conn = open_conn(path)?;
         let membership_conn = open_conn(path)?;
@@ -245,21 +207,6 @@ impl StateStore {
             memory,
             joins: Arc::default(),
             joined_epoch: Arc::default(),
-            webhook_protocol: Arc::new(AtomicBool::new(webhook_protocol)),
-            cron_replay: Arc::new(AtomicBool::new(cron_replay)),
-            guarded_scale: Arc::new(AtomicBool::new(guarded_scale)),
-            conditional_delete: Arc::new(AtomicBool::new(conditional_delete)),
-            lifecycle_events: Arc::new(AtomicBool::new(lifecycle_events)),
-            machine_suspicion: Arc::new(AtomicBool::new(machine_suspicion)),
-            worker_receipts: Arc::new(AtomicBool::new(worker_receipts)),
-            route_receipts: Arc::new(AtomicBool::new(route_receipts)),
-            volume_receipts: Arc::new(AtomicBool::new(volume_receipts)),
-            machine_idle: Arc::new(AtomicBool::new(machine_idle)),
-            job_volume_receipts: Arc::new(AtomicBool::new(job_volume_receipts)),
-            pod_restarts: Arc::new(AtomicBool::new(pod_restarts)),
-            cell_drain: Arc::new(AtomicBool::new(cell_drain)),
-            cell_transitions: Arc::new(AtomicBool::new(cell_transitions)),
-            scoped_roles: Arc::new(AtomicBool::new(scoped_roles)),
             pagination_epoch: Arc::new(AtomicI64::new(pagination_epoch)),
             path: path.to_path_buf(),
         })
@@ -312,141 +259,15 @@ impl StateStore {
     fn publish(&self) -> Result<()> {
         let idx = {
             let conn = lock(&self.conn)?;
-            if self.memory.settle() {
-                self.read_flags(&conn)?;
-            }
+            self.memory.settle();
             read_applied(&conn)?
         };
         self.applied.send_replace(idx);
         Ok(())
     }
 
-    fn read_flags(&self, conn: &rusqlite::Connection) -> Result<()> {
-        self.webhook_protocol
-            .store(webhook::protocol_active(conn)?, Ordering::Release);
-        if !self.cron_replay_active() {
-            self.cron_replay
-                .store(jobs::cron_protocol(conn)?.is_some(), Ordering::Release);
-        }
-        if !self.guarded_scale_active() {
-            self.guarded_scale
-                .store(guarded_scale_active(conn)?, Ordering::Release);
-        }
-        if !self.conditional_delete_active() {
-            self.conditional_delete.store(
-                db::meta_get(conn, CONDITIONAL_DELETE)? == 1,
-                Ordering::Release,
-            );
-        }
-        if !self.lifecycle_events_active() {
-            self.lifecycle_events
-                .store(lifecycle::active(conn)?, Ordering::Release);
-        }
-        if !self.machine_suspicion_active() {
-            self.machine_suspicion
-                .store(suspicion::active(conn)?, Ordering::Release);
-        }
-        if !self.worker_receipts_active() {
-            self.worker_receipts
-                .store(worker_receipts::active(conn)?, Ordering::Release);
-        }
-        if !self.route_receipts_active() {
-            self.route_receipts
-                .store(route_receipts::active(conn)?, Ordering::Release);
-        }
-        if !self.volume_receipts_active() {
-            self.volume_receipts
-                .store(volume_receipts::active(conn)?, Ordering::Release);
-        }
-        if !self.machine_idle_active() {
-            self.machine_idle
-                .store(idle_episodes::active(conn)?, Ordering::Release);
-        }
-        if !self.job_volume_receipts_active() {
-            self.job_volume_receipts
-                .store(job_mounts::active(conn)?, Ordering::Release);
-        }
-        if !self.pod_restarts_active() {
-            self.pod_restarts
-                .store(restart_receipts::active(conn)?, Ordering::Release);
-        }
-        if !self.cell_drain_active() {
-            self.cell_drain
-                .store(cells::active(conn)?, Ordering::Release);
-        }
-        if !self.cell_transitions_active() {
-            self.cell_transitions
-                .store(cells::transitions_active(conn)?, Ordering::Release);
-        }
-        if !self.scoped_roles_active() {
-            self.scoped_roles
-                .store(db::scoped_roles_active(conn)?, Ordering::Release);
-        }
-        Ok(())
-    }
-
-    pub(crate) fn cron_replay_active(&self) -> bool {
-        self.cron_replay.load(Ordering::Acquire)
-    }
-
-    pub(crate) fn guarded_scale_active(&self) -> bool {
-        self.guarded_scale.load(Ordering::Acquire)
-    }
-
-    pub(crate) fn conditional_delete_active(&self) -> bool {
-        self.conditional_delete.load(Ordering::Acquire)
-    }
-
-    pub(crate) fn lifecycle_events_active(&self) -> bool {
-        self.lifecycle_events.load(Ordering::Acquire)
-    }
-
-    pub(crate) fn machine_suspicion_active(&self) -> bool {
-        self.machine_suspicion.load(Ordering::Acquire)
-    }
-
-    pub(crate) fn worker_receipts_active(&self) -> bool {
-        self.worker_receipts.load(Ordering::Acquire)
-    }
-
-    pub(crate) fn route_receipts_active(&self) -> bool {
-        self.route_receipts.load(Ordering::Acquire)
-    }
-
-    pub(crate) fn volume_receipts_active(&self) -> bool {
-        self.volume_receipts.load(Ordering::Acquire)
-    }
-
-    pub(crate) fn machine_idle_active(&self) -> bool {
-        self.machine_idle.load(Ordering::Acquire)
-    }
-
-    pub(crate) fn job_volume_receipts_active(&self) -> bool {
-        self.job_volume_receipts.load(Ordering::Acquire)
-    }
-
-    pub(crate) fn pod_restarts_active(&self) -> bool {
-        self.pod_restarts.load(Ordering::Acquire)
-    }
-
-    pub(crate) fn cell_drain_active(&self) -> bool {
-        self.cell_drain.load(Ordering::Acquire)
-    }
-
-    pub(crate) fn cell_transitions_active(&self) -> bool {
-        self.cell_transitions.load(Ordering::Acquire)
-    }
-
-    pub(crate) fn scoped_roles_active(&self) -> bool {
-        self.scoped_roles.load(Ordering::Acquire)
-    }
-
     pub(crate) fn pagination_epoch(&self) -> i64 {
         self.pagination_epoch.load(Ordering::Acquire)
-    }
-
-    pub(crate) fn webhook_protocol_active(&self) -> bool {
-        self.webhook_protocol.load(Ordering::Acquire)
     }
 
     /// Waits until everything applied so far is on disk. Batches do not: the Raft log holds
@@ -500,8 +321,6 @@ impl StateStore {
                 db::meta_get(&conn, "admin_pagination_epoch")?,
                 Ordering::Release,
             );
-            self.scoped_roles
-                .store(db::scoped_roles_active(&conn)?, Ordering::Release);
         }
         self.publish()?;
         self.dispatch.reset_views();
@@ -538,93 +357,42 @@ fn apply_one(tx: &rusqlite::Transaction<'_>, e: &RaftApplyEntry) -> Result<Respo
             return Err(error.clone());
         }
     }
-    let marker = match e.entry.command {
-        Command::ScalePodBounded { .. } => "guarded_scale",
-        Command::DeleteResourceIfMatch { .. } => CONDITIONAL_DELETE,
-        _ => return Ok(response),
-    };
-    tx.execute(
-        "INSERT OR IGNORE INTO state_meta (key, value) VALUES (?1, 1)",
-        [marker],
-    )?;
     Ok(response)
 }
 
-/// (1.1.0, change-map 2.8) `state_meta.state_format` of the state database this build writes and
-/// reads; also the format of a backup (`cluster::backup_file`) and of a data directory
-/// (`cluster::keys::DATA_FORMAT`). nca 1.0.0 wrote no mark: its state is format 1. Format 2 is
-/// nca 1.1, format 3 nca 1.2.0 to 1.2.2, format 4 nca 1.2.3, format 5 (1.2.4: the tables of
-/// `state::update`) this build. Raised whenever an on-disk format changes: no earlier state is read.
-pub const STATE_FORMAT: i64 = 5;
+/// Shared format of state.db, snapshots, backups and enrolled machine directories.
+/// Future rolling updates must preserve this format.
+pub const STATE_FORMAT: i64 = 6;
 const STATE_FORMAT_KEY: &str = "state_format";
 
-/// The state format of the database `schema` (`main` or `snap`, of `conn`) when it holds a
-/// cluster this build cannot read: machines but no [`STATE_FORMAT`] mark. `None` when it is of
-/// this format or holds no cluster yet (a new database).
+/// Require the current marker even when there are no machines. Zero means unmarked.
 pub(crate) fn foreign_state_format(
     conn: &rusqlite::Connection,
     schema: &str,
 ) -> Result<Option<i64>> {
-    let table = |name: &str| -> Result<bool> {
-        Ok(conn.query_row(
-            &format!(
-                "SELECT EXISTS(SELECT 1 FROM {schema}.sqlite_master WHERE type = 'table' AND name = ?1)"
-            ),
-            [name],
-            |r| r.get(0),
-        )?)
-    };
-    if !table("machine")? {
-        return Ok(None);
-    }
-    let machines: bool = conn.query_row(
-        &format!("SELECT EXISTS(SELECT 1 FROM {schema}.machine)"),
+    let marked: bool = conn.query_row(
+        &format!("SELECT EXISTS(SELECT 1 FROM {schema}.sqlite_master WHERE type = 'table' AND name = 'state_meta')"),
         [],
         |r| r.get(0),
     )?;
-    let format: i64 = if table("state_meta")? {
-        conn.query_row(
-            &format!("SELECT COALESCE((SELECT value FROM {schema}.state_meta WHERE key = ?1), 1)"),
-            [STATE_FORMAT_KEY],
-            |r| r.get(0),
-        )?
-    } else {
-        1
-    };
-    Ok((machines && format != STATE_FORMAT).then_some(format))
+    if !marked {
+        return Ok(Some(0));
+    }
+    let format: i64 = conn.query_row(
+        &format!("SELECT COALESCE((SELECT value FROM {schema}.state_meta WHERE key = ?1), 0)"),
+        [STATE_FORMAT_KEY],
+        |r| r.get(0),
+    )?;
+    Ok((format != STATE_FORMAT).then_some(format))
 }
 
 /// The refusal of state in format `found` (DECISIONS 22: no backwards compatibility).
 /// `what` names it ("state.db", "this backup"); `remedy` says what to do instead.
 pub(crate) fn state_format_refusal(what: &str, found: i64, remedy: &str) -> String {
-    let writer = match found {
-        4 => "nca 1.2.3",
-        3 => "nca 1.2.0 to 1.2.2",
-        2 => "nca 1.1",
-        f if f < STATE_FORMAT => "nca 1.0.0",
-        _ => "a later nca",
-    };
     format!(
-        "{what} holds state format {found} (written by {writer}); nca {} reads state format \
-         {STATE_FORMAT} only and requires offline conversion: {remedy}",
+        "{what} holds state format {found}. nca {} reads state format {STATE_FORMAT} only: {remedy}",
         crate::VERSION
     )
-}
-
-/// Refuses a database of another format, then marks this one with this build's.
-fn mark_state_format(conn: &rusqlite::Connection) -> Result<()> {
-    if let Some(found) = foreign_state_format(conn, "main")? {
-        return Err(Error::invalid(state_format_refusal(
-            "state.db",
-            found,
-            "preserve the source directory and use the matching daemon or an offline converted copy",
-        )));
-    }
-    conn.execute(
-        "INSERT OR IGNORE INTO state_meta (key, value) VALUES (?1, ?2)",
-        rusqlite::params![STATE_FORMAT_KEY, STATE_FORMAT],
-    )?;
-    Ok(())
 }
 
 fn copy_from_snap(conn: &mut rusqlite::Connection, memory: &copy::Memory) -> Result<()> {
@@ -649,120 +417,35 @@ fn copy_from_snap(conn: &mut rusqlite::Connection, memory: &copy::Memory) -> Res
     {
         return Err(Error::unavailable("snapshot belongs to another pagination epoch"));
     }
-    if guarded_scale_active(&tx)?
-        && !tx.query_row(
-            "SELECT EXISTS(SELECT 1 FROM snap.state_meta WHERE key = 'guarded_scale')",
-            [],
-            |r| r.get::<_, bool>(0),
-        )?
-    {
-        return Err(Error::unavailable("snapshot predates active guarded scale"));
-    }
-    let conditional_delete = tx.query_row(
-        "SELECT COALESCE((SELECT value FROM snap.state_meta WHERE key = ?1), 0)",
-        [CONDITIONAL_DELETE],
-        |r| r.get::<_, i64>(0),
-    )?;
-    if !matches!(conditional_delete, 0 | 1)
-        || conditional_delete == 0 && db::meta_get(&tx, CONDITIONAL_DELETE)? == 1
-    {
-        return Err(Error::unavailable(
-            "incompatible snapshot conditional delete protocol",
-        ));
-    }
-    let lifecycle_version = tx.query_row(
-        "SELECT COALESCE((SELECT value FROM snap.state_meta WHERE key = 'lifecycle_events'), 0)",
-        [],
-        |r| r.get::<_, i64>(0),
-    )?;
-    if !matches!(lifecycle_version, 0 | 1) || lifecycle_version == 0 && lifecycle::active(&tx)? {
-        return Err(Error::unavailable(
-            "incompatible snapshot lifecycle event protocol",
-        ));
-    }
-    if lifecycle_version == 1
-        && tx.query_row(
-            "SELECT COUNT(*) FROM snap.sqlite_master WHERE type = 'table'
-             AND name IN ('lifecycle_app', 'lifecycle_revision', 'lifecycle_target')",
-            [],
-            |r| r.get::<_, i64>(0),
-        )? != 3
-    {
-        return Err(Error::unavailable(
-            "snapshot lacks active lifecycle event state",
-        ));
-    }
-    suspicion::validate_snapshot(&tx)?;
-    worker_receipts::validate_snapshot(&tx)?;
-    route_receipts::validate_snapshot(&tx)?;
-    volume_receipts::validate_snapshot(&tx)?;
-    idle_episodes::validate_snapshot(&tx)?;
-    job_mounts::validate_snapshot(&tx)?;
-    restart_receipts::validate_snapshot(&tx)?;
-    cells::validate_snapshot(&tx)?;
-    let scoped_roles = tx.query_row(
-        "SELECT COALESCE((SELECT value FROM snap.state_meta WHERE key = ?1), 0)",
-        [db::SCOPED_ROLE_PROTOCOL],
-        |r| r.get::<_, i64>(0),
-    )?;
-    if !matches!(scoped_roles, 0 | 1) || (scoped_roles == 0 && db::scoped_roles_active(&tx)?) {
-        return Err(Error::unavailable(
-            "incompatible snapshot scoped role protocol",
-        ));
-    }
-    let version = tx.query_row(
-        "SELECT COALESCE((SELECT value FROM snap.state_meta WHERE key = 'webhook_protocol'), 0)",
-        [],
-        |r| r.get::<_, i64>(0),
-    )?;
-    if !matches!(version, 0 | 1) || (version == 0 && webhook::protocol_active(&tx)?) {
-        return Err(Error::unavailable(format!(
-            "incompatible snapshot webhook protocol {version}"
-        )));
-    }
-    if jobs::cron_protocol(&tx)?.is_some() {
-        let has_protocol: bool = tx.query_row(
-            "SELECT EXISTS(SELECT 1 FROM snap.sqlite_master WHERE type = 'table' AND name = 'cron_protocol')",
-            [], |r| r.get(0),
-        )?;
-        let active = has_protocol
-            && tx.query_row(
-                "SELECT EXISTS(SELECT 1 FROM snap.cron_protocol WHERE id = 1)",
-                [],
-                |r| r.get(0),
-            )?;
-        if !active {
-            return Err(Error::unavailable(
-                "snapshot predates active cron replay protocol",
-            ));
-        }
-    }
-    let tables: Vec<String> = {
-        let mut st = tx.prepare(
-            "SELECT name FROM main.sqlite_master WHERE type = 'table'
-             AND name NOT LIKE 'sqlite_%' AND name IN
-             (SELECT name FROM snap.sqlite_master WHERE type = 'table')",
-        )?;
-        let rows = st.query_map([], |r| r.get::<_, String>(0))?;
-        rows.collect::<rusqlite::Result<Vec<_>>>()?
-    };
+    // Require all current tables before replacing anything. A view with the same
+    // name cannot stand in for committed data.
     let main_tables: Vec<String> = {
         let mut st = tx.prepare(
-            "SELECT name FROM main.sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+            "SELECT m.name, s.name IS NOT NULL
+             FROM main.sqlite_master m
+             LEFT JOIN snap.sqlite_master s ON s.name = m.name AND s.type = 'table'
+             WHERE m.type = 'table' AND m.name NOT LIKE 'sqlite_%'",
         )?;
-        let rows = st.query_map([], |r| r.get::<_, String>(0))?;
-        rows.collect::<rusqlite::Result<Vec<_>>>()?
+        let mut rows = st.query([])?;
+        let mut tables = Vec::new();
+        while let Some(row) = rows.next()? {
+            let name: String = row.get(0)?;
+            if !row.get::<_, bool>(1)? {
+                return Err(Error::unavailable(format!("snapshot lacks table {name}")));
+            }
+            tables.push(name);
+        }
+        tables
     };
     for t in &main_tables {
         // Table names come from sqlite_master, not from input; quoted anyway.
         tx.execute_batch(&format!("DELETE FROM main.\"{t}\""))?;
     }
-    for t in &tables {
+    for t in &main_tables {
         tx.execute_batch(&format!(
             "INSERT INTO main.\"{t}\" SELECT * FROM snap.\"{t}\""
         ))?;
     }
-    mark_state_format(&tx)?;
     memory.replaced();
     tx.commit()?;
     Ok(())
@@ -798,15 +481,6 @@ pub struct ResourceRow {
 }
 
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct TokenRow {
-    pub id: TokenId,
-    pub hash: Vec<u8>,
-    pub role: String,
-    pub expires_at: Option<Millis>,
-    pub uses_left: Option<u32>,
-}
-
-#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct SecretRow {
     pub name: String,
     pub ciphertext: Vec<u8>,
@@ -827,8 +501,8 @@ pub struct CronRow {
     pub paused: bool,
     /// Resume cursor; nothing at or before it fires.
     pub cursor: Millis,
-    /// Newest recorded occurrence, if any, and its run (`None`: skipped).
-    pub last_occurrence: Option<(Millis, Option<JobRunId>)>,
+    /// Newest recorded occurrence, including a run skipped due to overlap.
+    pub last_occurrence: Option<Millis>,
 }
 
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -916,7 +590,7 @@ pub struct ClusterSnapshot {
     pub volume_zones: Rows<(String, String, u32, String)>,
     /// (app, slot, why) of every volume that waits for its handler or failed (slot `None`: a
     /// shared volume): no machine makes its pods run, so they are no shortage
-    /// (`volumes_v2::volume_waits`).
+    /// (`volumes::volume_waits`).
     pub volume_waits: Rows<(String, Option<u32>, String)>,
     /// (instance, machine, bytes, unmounted bytes): the declared size of the local persistent
     /// volumes each instance stores on its home machine (retained volumes of removed apps
@@ -956,9 +630,7 @@ pub struct ActiveRun {
     /// not count against the job's retries.
     #[serde(default)]
     pub preempted: u32,
-    /// (1.1.0, COR-217) What a run of a cron of the public API took from its cron when it was
-    /// created; every attempt runs it. `None` for other runs (they run the job row).
-    #[serde(default)]
+    /// Every job attempt uses its run's pinned spec. Only app handlers use their job row.
     pub spec: Option<RunSpec>,
 }
 

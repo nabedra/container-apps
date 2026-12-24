@@ -39,10 +39,6 @@ pub const RUN_DIR: &str = "/run/nca-ingress";
 pub fn control_socket(number: u64) -> PathBuf {
     PathBuf::from(format!("{RUN_DIR}/{number}.sock"))
 }
-/// Served exactly as port 443, for a check of the process before it has the port.
-pub fn https_socket(number: u64) -> PathBuf {
-    PathBuf::from(format!("{RUN_DIR}/{number}.https"))
-}
 /// The last table and its certificates, so that the ingress starts without the daemon. Owned by
 /// the ingress's user, `0700`.
 pub const STATE_DIR: &str = "/var/lib/nca-ingress";
@@ -256,7 +252,7 @@ pub struct Loaded {
     #[serde(default)]
     pub missing: BTreeSet<CertificateId>,
     /// Certificates it holds and cannot use, with the reason (a key that is not the leaf's, a
-    /// chain it cannot read). The check before the move from Caddy wants both empty.
+    /// chain it cannot read).
     #[serde(default)]
     pub unusable: BTreeMap<CertificateId, String>,
 }
@@ -287,8 +283,6 @@ pub struct History {
 pub struct TakenTrial {
     pub count: TrialCount,
     /// The predecessor observed the full window without a handover gap.
-    /// Older snapshots can still supply counts and vetoes.
-    #[serde(default)]
     pub observed: bool,
     /// How long ago it began.
     pub began_ms: u64,
@@ -300,8 +294,6 @@ pub struct TakenTrial {
     pub history: History,
     #[serde(default)]
     pub wave: TrialWave,
-    #[serde(default)]
-    pub elapsed: u64,
     #[serde(default)]
     pub recent: Vec<(u64, u64, u64)>,
 }

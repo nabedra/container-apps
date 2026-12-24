@@ -443,8 +443,8 @@ impl Voter {
                 })
                 .collect()
         };
-        let (at, allocs, unreachable, pending, mut published, pods, trials) = state
-            .endpoint_source(&|a: &str, p: &str| {
+        let (at, allocs, unreachable, mut published, pods, trials) =
+            state.endpoint_source(&|a: &str, p: &str| {
                 known.get(&(a.to_string(), p.to_string())).copied()
             })?;
         let routes = state.overlay_routes()?;
@@ -486,14 +486,8 @@ impl Voter {
         }
         b.ports = ports;
 
-        let holds: std::collections::HashSet<_> = pending
-            .keys()
-            .map(|(instance, generation, allocated_at)| (instance, *generation, *allocated_at))
-            .collect();
         let ready = |rec: &AllocationRecord| {
-            rec.status == CommittedStatus::Ready
-                && !unreachable.contains(&rec.machine)
-                && !holds.contains(&(&rec.instance, rec.generation, rec.allocated_at))
+            rec.status == CommittedStatus::Ready && !unreachable.contains(&rec.machine)
         };
         let trials = Trials::of(trials, &allocs, &ready);
         // A healthy old copy serves its slot until the roll-out commits its retirement.
@@ -776,8 +770,9 @@ fn answer(
     }
     let advance = b.behind(poll.base) >= JOURNAL_MAX / 4;
     drop(b);
-    // Every controller has the data key. A view without the keys changes none that a machine uses.
-    if let (Some(pairs), Some(data_key)) = (pairs, data_key) {
+    // Offline inspection omits the data key. A live response always requires it.
+    if let Some(data_key) = data_key {
+        let pairs = pairs.ok_or_else(|| Error::unavailable("missing cluster pair secret"))?;
         pairs.fill(machine, &mut sec, data_key)?;
     }
 
@@ -823,7 +818,7 @@ pub(crate) async fn build_delta_with<T: Send + 'static>(
     poll: Poll,
     timeout: std::time::Duration,
     extra: BTreeMap<String, serde_json::Value>,
-    data_key: Option<crate::auth::DataKey>,
+    data_key: crate::auth::DataKey,
     respond: impl Fn(ViewDelta) -> T + Copy + Send + 'static,
 ) -> Result<T> {
     let deadline = tokio::time::Instant::now() + timeout;
@@ -863,7 +858,7 @@ pub(crate) async fn build_delta_with<T: Send + 'static>(
         let (out, sections, behind, took) =
             crate::api::http::blocking_read(&crate::api::http::PEER_VIEW_READS, move || {
                 let t = std::time::Instant::now();
-                let out = answer(&st, machine, poll, &ex.0, ex.1.as_ref(), need);
+                let out = answer(&st, machine, poll, &ex.0, Some(&ex.1), need);
                 crate::probe::VIEW_BUILD.since(t);
                 out.map(|(delta, at, behind)| (delta.map(respond), at, behind, t.elapsed()))
             })
@@ -1022,7 +1017,7 @@ fn build_sections(
     let mut own = BTreeSet::new();
     let mut allocations = Vec::new();
     let mut volume_versions = BTreeMap::new();
-    let disks = state.read(|c| crate::state::volumes_v2::disks_on(c, machine))?;
+    let disks = state.read(|c| crate::state::volumes::disks_on(c, machine))?;
 
     for rec in source.allocations {
         let app_name = rec.instance.app.clone();
@@ -1053,12 +1048,12 @@ fn build_sections(
                 None,
             )
         });
-        let job_mounts = if job.is_some() {
-            state.job_mounts(&rec)?
-        } else {
-            None
-        };
-        let (volumes, mounts) = if let Some(configured) = job_mounts {
+        let (volumes, mounts) = if job.is_some() {
+            // Only the committed configuration grants a job access to its volumes.
+            // The allocation may have been released while this view was built.
+            let Some(configured) = state.job_mounts(&rec)? else {
+                continue;
+            };
             pod.mounts = configured.mounts;
             let (bindings, volumes) = configured
                 .volumes
@@ -1070,7 +1065,7 @@ fn build_sections(
                 .collect();
             (volumes, mounts)
         } else {
-            let (mut volumes, mut mounts) = workload_volumes(state, &app_name, &pod.mounts)?;
+            let (mut volumes, mounts) = workload_volumes(state, &app_name, &pod.mounts)?;
             for v in &mut volumes {
                 if v.kind == VolumeType::Persistent
                     && v.driver.name == "local"
@@ -1082,10 +1077,6 @@ fn build_sections(
                         .config
                         .insert("local_disk_id".into(), disk.id.clone());
                 }
-            }
-            if job.is_some() {
-                // Attempts placed before activation have no committed mount authority.
-                mounts.clear();
             }
             (volumes, mounts)
         };
@@ -1347,7 +1338,7 @@ fn build_sections(
         routes,
         peers: Vec::new(),
         prepull: prepull_section(state, machine)?,
-        volumes_v2: volumes_v2_section(state, machine)?,
+        provisioned_volumes: provisioned_volumes_section(state, machine)?,
         certificates,
         extra,
         endpoints_at: 0,
@@ -1396,10 +1387,10 @@ fn prepull_section(state: &crate::state::StateReader, machine: MachineId) -> Res
     state.handler_images(machine)
 }
 
-/// (1.1.0) View section `volumes_v2`: provisioned volume slots this machine mounts.
+/// (1.1.0) View section `provisioned_volumes`: provisioned volume slots this machine mounts.
 /// extend here: P7: the external disks and shared exports of the slots with an allocation
-/// here, and the disks attached here (`state::volumes_v2::view_section`).
-fn volumes_v2_section(
+/// here, and the disks attached here (`state::volumes::view_section`).
+fn provisioned_volumes_section(
     state: &crate::state::StateReader,
     machine: MachineId,
 ) -> Result<Vec<ViewVolume>> {
@@ -2211,24 +2202,12 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
     }
 }
 
-/// The leader a voter put in `view`, by id and address ([`LEADER_KEY`]), else by the address
-/// of the receipt protocol alone (`None` when it named none).
+/// The leader a voter reported in the view, by id and address.
 fn view_leader(view: &View) -> Option<KnownLeader> {
-    if let Some(l) = view
-        .extra
+    view.extra
         .get(LEADER_KEY)
         .and_then(|v| serde_json::from_value::<KnownLeader>(v.clone()).ok())
         .filter(|l| !l.addr.is_null())
-    {
-        return Some(l);
-    }
-    view.extra
-        .get(crate::machine::status::WORKER_RECEIPT_LEADER_KEY)
-        .filter(|v| !v.is_null())
-        .map(|addr| KnownLeader {
-            id: None,
-            addr: addr.clone(),
-        })
 }
 
 #[cfg(test)]
@@ -2289,7 +2268,7 @@ mod tests {
             routes: vec![],
             peers: vec![],
             prepull: vec![],
-            volumes_v2: vec![],
+            provisioned_volumes: vec![],
             certificates: vec![],
             extra: BTreeMap::new(),
             endpoints_at: cursor,

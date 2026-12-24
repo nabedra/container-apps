@@ -1,5 +1,5 @@
-//! Owner: P9. The metrics routes of v2.md §11 (called from the named functions in
-//! `api/v2/{apps_read,apps_write,machines}.rs`): `GET /v3/apps/{id}/metrics`,
+//! Owner: P9. The metrics routes (called from the named functions in
+//! `api/admin/{apps_read,apps_write,machines}.rs`): `GET /v3/apps/{id}/metrics`,
 //! `POST /v3/apps/{id}/metrics`, `GET /v3/cluster/metrics`, `GET /v3/machines/{id}/metrics`.
 //!
 //! Reads answer from this voter's memory ([`super::Metrics`]): usage is the sum of the
@@ -7,17 +7,17 @@
 //! latest value per name (app metrics only). `timestamp` is the time of the newest sample the
 //! reading contains (usage or custom value), the time of the read when it contains none. A
 //! push is a repeatable write that never touches the Raft log: the receiving voter keeps it
-//! and hands it to every other voter. A push keeps no idempotency receipt (v2.md §6.1): its
+//! and hands it to every other voter. A push keeps no idempotency receipt: its
 //! `Idempotency-Key` is accepted and ignored.
 
+use crate::api::admin::{Req, voter};
 use crate::api::http::{self, ApiResult};
-use crate::api::v2::{Req, voter};
+use crate::contract::wire;
 use crate::error::Error;
 use crate::types::*;
-use crate::v2::wire;
 use std::collections::BTreeSet;
 
-/// How long a push waits for the other voters to hold it before answering (as 1.0.0).
+/// How long a push waits for the other voters to hold it before answering.
 const SHARE_WAIT: std::time::Duration = std::time::Duration::from_secs(2);
 /// A pushed timestamp may be at most this far ahead of the receiving voter's clock.
 const MAX_FUTURE_MS: Millis = 60_000;
@@ -31,7 +31,7 @@ fn segment_after<'a>(path: &'a str, collection: &str) -> crate::Result<&'a str> 
         .ok_or_else(|| Error::invalid(format!("this route names no {collection} item")))
 }
 
-/// `^[A-Za-z_][A-Za-z0-9_:]{0,127}$` (v2.md §11.2).
+/// `^[A-Za-z_][A-Za-z0-9_:]{0,127}$`.
 fn metric_name_ok(s: &str) -> bool {
     let b = s.as_bytes();
     !b.is_empty()
@@ -97,7 +97,7 @@ pub async fn app_metrics(r: Req) -> ApiResult {
 /// one pod of the app, at `timestamp` (default: now). The newest sample per (app, name, pod)
 /// wins; one with the same timestamp replaces it.
 ///
-/// Idempotency (decision, v2.md §6.1 and §11.2): a push is latest-value-wins, so repeating it
+/// Idempotency (decision): a push is latest-value-wins, so repeating it
 /// leaves the same state and needs no receipt. The handler never reads `Idempotency-Key`: a
 /// key is accepted and ignored, a retry with the same key is applied again (harmlessly), and
 /// the same key with another body is applied too, never `409 conflict`. Keeping receipts

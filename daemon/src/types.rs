@@ -196,16 +196,6 @@ impl fmt::Display for Entry {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Command {
-    /// Enables committed application lifecycle events after checking the exact Raft group.
-    ActivateLifecycleEvents {
-        membership_idx: LogIndex,
-    },
-    ActivateMachineSuspicion {
-        membership_idx: LogIndex,
-    },
-    ActivateCellLifecycle {
-        membership_idx: LogIndex,
-    },
     /// Commits the cell intent and drains its machines in one apply transaction.
     DrainCell {
         name: String,
@@ -217,9 +207,6 @@ pub enum Command {
         machine_changed_at: LogIndex,
         term: u64,
     },
-    ActivateWorkerReceipts {
-        membership_idx: LogIndex,
-    },
     RecordPodStart {
         machine: MachineId,
         start: PodStartReceipt,
@@ -230,76 +217,20 @@ pub enum Command {
         machine: MachineId,
         restart: PodRestartReceipt,
     },
-    ActivateRouteReceipts {
-        membership_idx: LogIndex,
-    },
     RecordRouteReady {
         machine: MachineId,
         route: RouteReadyReceipt,
-    },
-    ActivateVolumeReceipts {
-        membership_idx: LogIndex,
-    },
-    ActivateMachineIdle {
-        membership_idx: LogIndex,
-    },
-    ActivateJobVolumeReceipts {
-        membership_idx: LogIndex,
-    },
-    ActivatePodRestarts {
-        membership_idx: LogIndex,
-    },
-    ActivateCellTransitions {
-        membership_idx: LogIndex,
     },
     RecordVolumeReceipt {
         machine: MachineId,
         receipt: VolumeReceipt,
     },
-    ApplyBlueprint {
-        blueprint: Blueprint,
-        expected_revision: Option<u64>,
-        prune: bool,
+    /// Establish the cluster identity and immutable network settings at setup.
+    InitializeCluster {
+        settings: ClusterSettings,
     },
-    /// `conflict` if `expected_version` is set and differs from the row's committed
-    /// `version` (bumped by every change of the row, a scale or pause included; the
-    /// resource's `ETag`). Not the generation, which a scale does not move.
-    PutResource {
-        kind: Kind,
-        app: Option<String>,
-        name: String,
-        spec: Value,
-        expected_version: Option<u64>,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        observed_at: Option<LogIndex>,
-    },
-    DeleteResource {
-        kind: Kind,
-        app: Option<String>,
-        name: String,
-    },
-    /// Delete only the committed resource version accepted by the HTTP precondition.
-    DeleteResourceIfMatch {
-        kind: Kind,
-        app: Option<String>,
-        name: String,
-        expected_version: u64,
-    },
-    /// Commits a new revision with the old content; checks `expected_revision` like an apply.
-    Rollback {
-        revision: u64,
-        expected_revision: Option<u64>,
-    },
-    /// Merges the replica count into the committed pod spec inside `apply`.
+    /// Clamps the replica count to the committed policy and merges it inside `apply`.
     ScalePod {
-        app: String,
-        pod: String,
-        replicas: u32,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        observed_at: Option<LogIndex>,
-    },
-    /// Scale using the policy at this log position. Negotiated by the leader before use.
-    ScalePodBounded {
         app: String,
         pod: String,
         replicas: u32,
@@ -316,8 +247,7 @@ pub enum Command {
         install_id: Uuid,
         token: TokenId,
         info: MachineInfo,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        recipient_key: Option<String>,
+        recipient_key: String,
     },
     SetMachineState {
         id: MachineId,
@@ -364,12 +294,6 @@ pub enum Command {
         generation: u64,
         verdict: TrialVerdict,
     },
-    /// Admits the exact replacement allocation to traffic after its continuous healthy hold.
-    PromoteRolloutPod {
-        instance: InstanceId,
-        generation: u64,
-        allocated_at: LogIndex,
-    },
     /// (1.1.0, decision 56) The leader's failure detection suspects the machine of a
     /// stateless app pod it placed there, and the machine never acknowledged it (no start
     /// receipt, status still `scheduled`): the row goes without the machine's report so the
@@ -398,28 +322,10 @@ pub enum Command {
         /// Set when the attempt belongs to a cron occurrence.
         cron: Option<CronOccurrenceRef>,
     },
-    /// `cron` is `"app/name"`. With `skipped`, no run is created (rule "Cron pass").
+    /// Apply decides whether the occurrence runs or skips from committed overlap state.
     RecordCronOccurrence {
         cron: String,
         scheduled_at: Millis,
-        skipped: bool,
-    },
-    ActivateCronReplay {
-        membership_idx: LogIndex,
-    },
-    RecordNextCronOccurrence {
-        cron: String,
-        scheduled_at: Millis,
-        fence: CronFence,
-    },
-    RecoverCron {
-        cron: String,
-        cutoff: Millis,
-        fence: CronFence,
-    },
-    AdvanceCronSweep {
-        expected_after: Option<CronSweepKey>,
-        after: Option<CronSweepKey>,
     },
     /// Resume stores `Entry.at` as the cron's cursor.
     SetCronPaused {
@@ -430,14 +336,9 @@ pub enum Command {
     PutToken {
         id: TokenId,
         hash: Vec<u8>,
-        role: String,
         expires_at: Option<Millis>,
         uses_left: Option<u32>,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        scoped_role: Option<ScopedRoleBinding>,
-        /// (1.1.0, P1) The v2 credential columns; absent for tokens written by 1.0.0.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        v2: Option<TokenV2>,
+        grant: TokenGrant,
     },
     /// (M0)
     RevokeToken {
@@ -447,11 +348,9 @@ pub enum Command {
     PutSecret {
         name: String,
         ciphertext: Vec<u8>,
-        /// (1.1.0, P5) `PUT /v3/secrets/{name}`: an identical value
-        /// is a no-op unless `rotate`; answers [`Outcome::Secret`]. Absent: the 1.0.0 write
-        /// (always a new version, [`Outcome::SecretVersion`]).
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        v2: Option<SecretWrite>,
+        /// Keyed digest for suppressing identical writes.
+        #[serde(with = "hex_bytes")]
+        digest: Vec<u8>,
     },
     /// (M0) Deleting a secret still referenced by a pod is `conflict`.
     DeleteSecret {
@@ -462,23 +361,14 @@ pub enum Command {
         event_type: String,
         data: Value,
     },
-    AckWebhook {
-        webhook: String,
-        cursor: u64,
-        dead_letter: Option<DeadLetter>,
-    },
-    TrimEvents {
-        before: u64,
-    },
     WebhookProtocol {
         action: WebhookCommand,
     },
     /// Drops idempotency rows older than `Entry.at - 24h`.
     ExpireIdempotency,
-    /// (M0) `:start` / `:stop` of an app or one pod: sets the stored spec's `stopped` flag.
+    /// Start or stop the app.
     SetStopped {
         app: String,
-        pod: Option<String>,
         stopped: bool,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         observed_at: Option<LogIndex>,
@@ -493,26 +383,10 @@ pub enum Command {
         activation: LogIndex,
         expires_at: Millis,
     },
-    /// (M0) `:restart`: bumps the generation of the pod (or every pod of the app).
+    /// Restart the app at the current revision.
     Restart {
         app: String,
-        pod: Option<String>,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
         observed_at: Option<LogIndex>,
-    },
-    // A: extend here (backup/restore, cluster settings)
-    // C: extend here (job cancel)
-    // F: extend here
-
-    // ── 1.1.0 commands (change-map 2.3). P0 adds them with a dispatch arm in `state/apply.rs`
-    //    calling a stub in the owning package's state file; each package fills its own stub.
-    // extend here: P2 (app deploy core, `state/deploy.rs`)
-    /// Compare-and-commit of one or more app declarations (one entry, no `Batch` wrapper).
-    DeployApps {
-        apps: Vec<AppDecl>,
-        expected_revision: Option<u64>,
-        refresh: bool,
-        batch: bool,
     },
     /// One v3 desired-state write, with an optional reviewed dependency fingerprint.
     DeployResources {
@@ -521,17 +395,6 @@ pub enum Command {
     RollbackApp {
         app: String,
         revision: u64,
-        expected_revision: Option<u64>,
-    },
-    // extend here: P2/P4/P5/P10 (declarations other than apps, `state/decl.rs`)
-    DeployDecl {
-        kind: DeclKind,
-        id: String,
-        declared: Value,
-        #[serde(with = "hex_bytes")]
-        normalized_hash: Vec<u8>,
-        #[serde(default)]
-        resolved_images: BTreeMap<String, ImagePin>,
         expected_revision: Option<u64>,
     },
     DisconnectApp {
@@ -583,12 +446,12 @@ pub enum Command {
         id: Option<u64>,
         payload: Value,
     },
-    /// Replaces the policy-coupled idle ops of 1.0.0. `apply` renders `machine.idle` itself.
+    /// `apply` renders `machine.idle` itself.
     IdleEpisode {
         machines: Vec<MachineId>,
         op: EpisodeOp,
     },
-    // extend here: P7 (volumes, `state/volumes_v2.rs`)
+    // extend here: P7 (volumes, `state/volumes.rs`)
     VolumeRequest {
         volume_id: String,
         op: VolumeOp,
@@ -730,8 +593,6 @@ pub enum Command {
         key: String,
         value: String,
     },
-    // 1.2.5 cluster links (`state/links.rs`). A daemon before 1.2.5 cannot decode them, so
-    // `raft::write_entry_at` proposes none while one may be in the cluster.
     /// Adds a link and its token row. Answers [`Outcome::Applied`]: `false` when a link of the
     /// same `code_hash` exists, and then nothing changed.
     PutLink {
@@ -772,8 +633,7 @@ pub enum Command {
         id: String,
     },
     /// 1.2.5: [`Command::Allocate`] for a rollout's replacement while other pods of the app are
-    /// being replaced too. Like the link commands, not proposed while a daemon before 1.2.5 may
-    /// be in the cluster.
+    /// being replaced too.
     AllocateSurge {
         instance: InstanceId,
         machine: MachineId,
@@ -781,8 +641,7 @@ pub enum Command {
         digest: ImageDigest,
     },
     /// 1.2.5: the stop intent of the outdated pod of a slot with a persistent volume, in a
-    /// rollout. Applied only while every other slot serves. It records that the slot's next pod
-    /// is a replacement, which gets traffic after its healthy hold. Gated like `AllocateSurge`.
+    /// rollout. Applied only while every other slot serves.
     ReplaceSlot {
         instance: InstanceId,
         generation: u64,
@@ -798,25 +657,11 @@ pub enum Command {
         allocated_at: LogIndex,
         platform: String,
     },
-    // 1.2.6: the move from Caddy (`state/ingress.rs`), gated by `state::SINCE_126`.
-    /// An ingress machine gave the cluster what Caddy kept for it. Answers [`Outcome::Applied`]:
-    /// `false` when the machine is not in the cluster.
-    IngressHandedOver {
+    /// A machine reports a problem with its ingress. None clears it.
+    ReportIngress {
         machine: MachineId,
-        /// Whether Caddy serves its ports. Without it the machine has nothing left to move.
-        caddy: bool,
-    },
-    /// The leader lets an ingress machine switch (only the leader proposes that), or the machine
-    /// says how it went. Answers [`Outcome::Applied`]: `false` when the machine moved on meanwhile.
-    IngressMove {
-        machine: MachineId,
-        state: IngressState,
-        attempt: u64,
-        /// Why it stays with Caddy, or what is wrong with ours.
         reason: Option<String>,
     },
-    // 1.2.6 automatic certificates (`state/automatic.rs`), gated like the link commands. Every key
-    // is sealed with the cluster data key.
     /// The key of the cluster's account at the authority `directory`, and its address once the
     /// authority told it. Answers [`Outcome::Applied`]: `false` when another key was first.
     PutAcmeAccount {
@@ -830,11 +675,9 @@ pub enum Command {
         domain: String,
         change: crate::state::automatic::CertificateChange,
     },
-    /// What the Caddy of an ingress machine had. Without a machine: the root the leader made.
-    AdoptCertificates {
-        machine: Option<MachineId>,
-        certificates: Vec<crate::state::automatic::Adopted>,
-        root: Option<crate::state::automatic::NewRoot>,
+    /// The leader creates a single signing authority for internal domains.
+    SetInternalRoot {
+        root: crate::state::automatic::NewRoot,
     },
     /// 1.2.6: the secret behind the keys between the machines (`state/pairs.rs`), sealed with the
     /// data key; proposed by the leader only. Answers [`Outcome::Applied`]: `false` when there is
@@ -843,13 +686,6 @@ pub enum Command {
         id: String,
         sealed: Vec<u8>,
     },
-    /// 1.2.6: these machines hold their keys of the secret `id`. Answers [`Outcome::Applied`]:
-    /// whether that was new.
-    HoldPairSecret {
-        id: String,
-        machines: std::collections::BTreeSet<MachineId>,
-    },
-    // 1.2.6: the AWS helpers, gated by `state::SINCE_126`.
     /// Why no machine was added for the open shortage `id` (`state/shortage.rs`). Answers
     /// [`Outcome::Applied`]: `false` when that is what it already says.
     ShortageFailed {
@@ -872,23 +708,12 @@ pub enum Command {
     },
 }
 
-/// A custom credential is issued against one observed role and one compatible Raft cohort.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ScopedRoleBinding {
-    pub role_version: u64,
-    pub membership_idx: LogIndex,
-}
-
-// ───────────────────── 1.1.0 command payloads (change-map 2.3) ─────────────────────
-
-// extend here: P1
-/// The v2 columns of a token row (change-map 2.2). `scope` is one of v2.md §4's scopes.
-/// Rules: `state/tokens.rs`. `Debug` leaves the sealed answer out.
+/// The authority granted by a token. Only setup and cluster links issue active grants.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct TokenV2 {
-    pub scope: String,
+#[serde(deny_unknown_fields)]
+pub struct TokenGrant {
+    pub scope: crate::contract::wire::Scope,
     pub state: TokenState,
-    #[serde(default)]
     pub labels: Labels,
     pub created_by: Option<TokenId>,
     /// Two-step issuance: the token is `inactive` until confirmed or this time passes.
@@ -900,13 +725,24 @@ pub struct TokenV2 {
         with = "opt_hex_bytes"
     )]
     pub sealed_response: Option<Vec<u8>>,
-    /// Per-run handler key: the run it belongs to.
-    pub run: Option<String>,
 }
 
-impl fmt::Debug for TokenV2 {
+impl TokenGrant {
+    pub fn active(scope: crate::contract::wire::Scope, labels: Labels) -> Self {
+        Self {
+            scope,
+            state: TokenState::Active,
+            labels,
+            created_by: None,
+            pending_until: None,
+            sealed_response: None,
+        }
+    }
+}
+
+impl fmt::Debug for TokenGrant {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("TokenV2")
+        f.debug_struct("TokenGrant")
             .field("scope", &self.scope)
             .field("state", &self.state)
             .field("labels", &self.labels)
@@ -916,7 +752,6 @@ impl fmt::Debug for TokenV2 {
                 "sealed_response",
                 &self.sealed_response.as_ref().map(|_| ".."),
             )
-            .field("run", &self.run)
             .finish()
     }
 }
@@ -954,50 +789,6 @@ impl LinkState {
             .into_iter()
             .find(|state| state.as_str() == s)
     }
-}
-
-/// (1.2.6) Where an ingress machine stands in the move from Caddy to the ingress of nca.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum IngressState {
-    /// Caddy serves, and the machine waits for the leader.
-    Caddy,
-    /// It may switch now.
-    Switching,
-    /// The ingress of nca serves.
-    Ours,
-    /// It stays with Caddy; the reason says why. The leader tries again later.
-    Failed,
-}
-
-impl IngressState {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            IngressState::Caddy => "caddy",
-            IngressState::Switching => "switching",
-            IngressState::Ours => "ours",
-            IngressState::Failed => "failed",
-        }
-    }
-
-    pub fn parse(s: &str) -> Option<IngressState> {
-        [Self::Caddy, Self::Switching, Self::Ours, Self::Failed]
-            .into_iter()
-            .find(|state| state.as_str() == s)
-    }
-}
-
-// extend here: P5
-/// The v2 part of a [`Command::PutSecret`] (v2.md §11.7).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct SecretWrite {
-    /// Keyed digest of the value (`state::secrets::value_digest`): equal digests mean an
-    /// identical value. Never the value itself.
-    #[serde(with = "hex_bytes")]
-    pub digest: Vec<u8>,
-    /// `:rotate`: a new version even for an identical value; the secret must exist.
-    #[serde(default)]
-    pub rotate: bool,
 }
 
 // ───────────────────── 1.2.1 certificates (plans/1.2.1/implementation.md) ─────────────────────
@@ -1105,7 +896,7 @@ pub struct MeasuredVolume {
 }
 
 // extend here: P2
-/// One app of a [`Command::DeployApps`]: the normalized declaration and its image pins.
+/// One app in a [`DeploymentBatch`]: the normalized declaration and its image pins.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct AppDecl {
     pub id: String,
@@ -1115,9 +906,9 @@ pub struct AppDecl {
     /// Image string as declared -> pin.
     pub images: BTreeMap<String, ImagePin>,
     /// The request's index of each sorted `handlers` and `routes` entry: errors found in
-    /// apply name the request's index (v2.md §5).
+    /// apply name the request's index.
     #[serde(default)]
-    pub order: crate::v2::normalize::RequestOrder,
+    pub order: crate::contract::normalize::RequestOrder,
 }
 
 /// Change-map 2.5: a freshly resolved digest reference, or "keep the stored pin".
@@ -1126,8 +917,7 @@ pub struct AppDecl {
 pub enum ImagePin {
     Resolved {
         reference: String,
-        /// `None`: the registry did not say (see [`StoredPin::platforms`]). It is left out then:
-        /// a daemon before 1.2.5 reads no `null` here.
+        /// `None` when the registry supplied no architecture list.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         architectures: Option<Vec<String>>,
     },
@@ -1135,7 +925,7 @@ pub enum ImagePin {
 }
 
 /// One pinned image as stored in the `resolved_images` columns of `app_decl` and
-/// `revision_v2` (change-map 2.5): `{"<image string>": {"ref": "<repo@sha256:..>",
+/// `declaration_revision` (change-map 2.5): `{"<image string>": {"ref": "<repo@sha256:..>",
 /// "platforms": ["amd64", "arm64"]}}`. The scheduler reads the platforms from here; the API's
 /// `Revision.resolved_images` shows only `ref`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -1161,7 +951,7 @@ pub struct ResolvedImage {
     pub platforms: Vec<String>,
 }
 
-/// A row of `app_decl`: the stored normalized declaration of one app (v2.md §7.1 form).
+/// A row of `app_decl`: the stored normalized declaration of one app (form).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct AppDeclRow {
     pub app: String,
@@ -1173,7 +963,7 @@ pub struct AppDeclRow {
     pub revision: u64,
 }
 
-/// A row of `revision_v2`.
+/// A row of `declaration_revision`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct DeclRevisionRow {
     pub kind: String,
@@ -1201,7 +991,6 @@ pub struct DeploymentTarget {
 #[serde(rename_all = "snake_case")]
 pub enum DeclKind {
     App,
-    Connection,
     Cron,
     Webhook,
     /// The cluster's bounds on the number of workers (one per cluster).
@@ -1216,7 +1005,6 @@ impl DeclKind {
     pub fn as_str(self) -> &'static str {
         match self {
             DeclKind::App => "app",
-            DeclKind::Connection => "connection",
             DeclKind::Cron => "cron",
             DeclKind::Webhook => "webhook",
             DeclKind::MachineScale => "machine_scale",
@@ -1310,7 +1098,7 @@ impl Reserve {
     }
 }
 
-/// The `reserve` overrides of `POST /v3/local/init` and `/v3/local/join` (v2.md §11.13):
+/// The `reserve` overrides of `POST /v3/local/init` and `/v3/local/join`:
 /// CPU in cores, memory and disk in bytes, `null` for the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -1420,7 +1208,7 @@ pub enum VolumeReply {
     },
 }
 
-/// A volume handler's answer to the pending request (v2.md §11 volume answers).
+/// A volume handler's answer to the pending request (volume answers).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum VolumeAnswer {
@@ -1437,7 +1225,7 @@ pub enum VolumeAnswer {
     },
 }
 
-/// (view section `volumes_v2`) One provisioned volume (a persistent slot's disk or a shared
+/// (view section `provisioned_volumes`) One provisioned volume (a persistent slot's disk or a shared
 /// export) that a pod on this machine mounts, or that is attached to this machine. The
 /// machine mounts it only when [`ViewVolume::mountable_on`] holds; otherwise a pod that needs
 /// it waits and shows [`ViewVolume::waiting_reason`].
@@ -1455,7 +1243,7 @@ pub struct ViewVolume {
     pub external_id: Option<String>,
     pub nfs: Option<String>,
     pub device: Option<String>,
-    /// `volume_v2.state` (`pending`, `creating`, `attaching`, `available`, `detaching`,
+    /// `provisioned_volume.state` (`pending`, `creating`, `attaching`, `available`, `detaching`,
     /// `detached`, `resizing`, `deleting`, `failed`).
     #[serde(default)]
     pub state: String,
@@ -1703,9 +1491,6 @@ pub const MAX_BATCH: usize = 64;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum WebhookCommand {
-    Activate {
-        membership_idx: LogIndex,
-    },
     Fence {
         term: u64,
     },
@@ -1751,7 +1536,7 @@ pub struct WebhookGrant {
     pub token: LogIndex,
     pub webhook: Webhook,
     pub event: Event,
-    pub encrypted_secret: Option<Vec<u8>>,
+    pub encrypted_secret: Vec<u8>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -1772,48 +1557,11 @@ pub struct CronOccurrenceRef {
 /// command commits as `Err` and changes nothing.
 pub type Response = std::result::Result<Outcome, Error>;
 
-/// Compare-and-set inputs for changes to a cron's scheduling prefix.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct CronFence {
-    pub version: u64,
-    pub resume_cursor: Millis,
-    pub floor: Millis,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct CronSweepKey {
-    pub app: String,
-    pub name: String,
-}
-
-/// Durable result of one authenticated recovery request.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct CronRecoveryReceipt {
-    pub fence: CronFence,
-    pub cutoff: Millis,
-    pub scheduled_at: Millis,
-    pub run: Option<JobRunId>,
-}
-
 /// (M0) Successful results of `apply`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Outcome {
     Done,
-    CronRecovered {
-        receipt: CronRecoveryReceipt,
-    },
-    /// A blueprint apply, put/delete of a blueprint resource, or rollback committed this revision.
-    Revision {
-        revision: u64,
-        /// Resource ETag captured in the same apply transaction, absent for blueprint writes.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        resource_version: Option<u64>,
-    },
-    ResourceDeleted {
-        revision: Option<u64>,
-        resource_version: u64,
-    },
     /// `RegisterMachine`: the identity (same on retry, rule "Join").
     Machine {
         id: MachineId,
@@ -1832,10 +1580,6 @@ pub enum Outcome {
     Wake {
         result: WakeResult,
     },
-    /// `PutSecret`: the version this entry committed (CON-019), not one read afterwards.
-    SecretVersion {
-        version: u64,
-    },
     /// Replay of an idempotent write (any PUT, POST or DELETE with `Idempotency-Key`): the
     /// stored response for this key, checked inside `apply`, so a duplicated proposal
     /// changes nothing and returns what the first one returned.
@@ -1843,7 +1587,7 @@ pub enum Outcome {
         response: Value,
     },
     // extend here: 1.1.0 outcomes (change-map 2.3)
-    /// `DeployApps`, `DeployDecl`, `RollbackApp`: the v2.md §10 deployment result.
+    /// Deployment or rollback result.
     Deployment {
         deployment: Value,
     },
@@ -1864,7 +1608,7 @@ pub enum Outcome {
     HandlerRun {
         run: String,
     },
-    /// (P5) A v2 `PutSecret`: the version after this entry, when it was last changed, and
+    /// (P5) A `PutSecret`: the version after this entry, when it was last changed, and
     /// whether this entry changed it (`false`: identical value, nothing written).
     Secret {
         version: u64,
@@ -1958,7 +1702,7 @@ pub enum JobRunState {
     Unknown,
 }
 
-/// `resource.kind`. A blueprint is stored as one row per resource; nested resources carry
+/// `resource.kind`. Each declaration materializes as separate rows. Child rows carry
 /// their app in `resource.app`, top-level ones `''`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -1972,7 +1716,6 @@ pub enum Kind {
     Job,
     Cron,
     Webhook,
-    Role,
     /// (M0) One row, name `cluster`: [`ClusterSettings`], written by `nca setup`.
     Cluster,
 }
@@ -1989,7 +1732,6 @@ impl Kind {
             Kind::Job => "job",
             Kind::Cron => "cron",
             Kind::Webhook => "webhook",
-            Kind::Role => "role",
             Kind::Cluster => "cluster",
         }
     }
@@ -2005,24 +1747,8 @@ pub struct ClusterSettings {
     pub machine_prefix: u8,
 }
 
-// ───────────────────────────── blueprint ─────────────────────────────
-// Mirrors the blueprint JSON (`Blueprint.to_dict()`); field names are the SDK's.
-
 fn is_false(b: &bool) -> bool {
     !*b
-}
-
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(default, deny_unknown_fields)]
-pub struct Blueprint {
-    pub cells: Vec<Cell>,
-    pub apps: Vec<App>,
-    pub connections: Vec<Connection>,
-    pub routes: Vec<Route>,
-    pub volumes: Vec<Volume>,
-    pub webhooks: Vec<Webhook>,
-    pub jobs: Vec<Job>,
-    pub crons: Vec<Cron>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -2032,24 +1758,14 @@ pub struct Cell {
     pub labels: Labels,
 }
 
-/// When stored as a `resource` row, `pods`, `volumes`, `connections`, `routes`, `jobs` and
-/// `crons` are empty: each child is its own row with `app` = this name.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct App {
     pub name: String,
-    pub pods: Vec<Pod>,
-    pub volumes: Vec<Volume>,
-    pub connections: Vec<Connection>,
-    pub routes: Vec<Route>,
-    pub jobs: Vec<Job>,
-    pub crons: Vec<Cron>,
     pub env: Env,
     /// Environment variable name -> secret name.
     pub secrets: BTreeMap<String, String>,
     pub placement: Placement,
-    /// App quota.
-    pub resources: Option<Capacity>,
     /// Server-side (`:stop`), not written by users.
     #[serde(skip_serializing_if = "is_false")]
     pub stopped: bool,
@@ -2058,13 +1774,13 @@ pub struct App {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Pod {
-    pub files: BTreeMap<String, crate::v2::wire::EnvValue>,
+    pub files: BTreeMap<String, crate::contract::wire::EnvValue>,
     pub name: String,
     pub image: String,
     /// (1.2.2) Pull credentials of `image`: references only, never sent to a worker. A
-    /// change starts no new generation (`state::blueprint::container_view`).
+    /// change starts no new generation (`state::workloads::container_view`).
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub image_credentials: Option<crate::v2::wire::ImageCredentials>,
+    pub image_credentials: Option<crate::contract::wire::ImageCredentials>,
     pub replicas: u32,
     pub resources: Option<Resources>,
     /// Overrides the app's placement when set.
@@ -2074,16 +1790,11 @@ pub struct Pod {
     pub env: Env,
     pub ports: Vec<u16>,
     pub mounts: Vec<Mount>,
-    /// Pod names in the same app that must be ready first.
-    pub depends_on: Vec<String>,
     pub startup: Option<HealthCheck>,
     pub readiness: Option<HealthCheck>,
     pub liveness: Option<HealthCheck>,
     pub lifecycle: Option<Lifecycle>,
     pub autoscaling: Option<Autoscaling>,
-    /// Server-side (`:stop`), not written by users.
-    #[serde(skip_serializing_if = "is_false")]
-    pub stopped: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -2244,7 +1955,7 @@ impl Default for StorageDriver {
 #[serde(default)]
 pub struct Volume {
     pub name: String,
-    /// Top-level blueprint volumes name their app; nested ones leave it `None`.
+    /// The app that owns the volume, when specified.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub app: Option<String>,
     #[serde(rename = "type")]
@@ -2358,14 +2069,14 @@ impl Default for Route {
 pub struct Job {
     pub requires: Labels,
     pub stop_timeout: u64,
-    pub files: BTreeMap<String, crate::v2::wire::EnvValue>,
+    pub files: BTreeMap<String, crate::contract::wire::EnvValue>,
     pub name: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub app: Option<String>,
     pub image: String,
     /// (1.2.2) Pull credentials of `image`: references only, never sent to a worker.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub image_credentials: Option<crate::v2::wire::ImageCredentials>,
+    pub image_credentials: Option<crate::contract::wire::ImageCredentials>,
     pub command: Vec<String>,
     pub args: Vec<String>,
     pub env: Env,
@@ -2384,35 +2095,18 @@ pub enum Concurrency {
     #[default]
     Allow,
     Forbid,
-    Replace,
 }
 
-/// `job` names a [`Job`] in the same app.
+/// A scheduled job's calendar, stored under the job's own name and scope.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
 pub struct Cron {
     pub name: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub app: Option<String>,
     pub schedule: String,
-    pub job: String,
     pub timezone: String,
     pub concurrency: Concurrency,
 }
-impl Default for Cron {
-    fn default() -> Self {
-        Cron {
-            name: String::new(),
-            app: None,
-            schedule: String::new(),
-            job: String::new(),
-            timezone: "UTC".into(),
-            concurrency: Concurrency::Allow,
-        }
-    }
-}
 
-/// A reference to a secret by name; the value never appears in a blueprint.
+/// A reference to a secret by name; the value never appears in a declaration.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SecretRef {
     pub secret: String,
@@ -2426,7 +2120,7 @@ pub enum WebhookScope {
     Cluster,
 }
 
-/// Blueprint webhooks are cluster scope; daemon scope lives only in `local.db`.
+/// Declared webhooks are cluster scope; daemon scope lives only in `local.db`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Webhook {
@@ -2438,7 +2132,7 @@ pub struct Webhook {
     pub scope: WebhookScope,
 }
 
-/// One autoscaling rule (P9: materialized from the v2 `Metric`, `state::deploy`).
+/// One autoscaling rule (P9: materialized from the `Metric`, `state::deploy`).
 /// `Cpu`/`Memory` targets are a fraction of the reservation (`0.7`); a value above 1 is read
 /// as a percent.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -2495,7 +2189,7 @@ pub struct Autoscaling {
     pub metrics: Vec<Metric>,
     /// The scale-down cooldown, and the scale-up one too unless `scale_up_cooldown` is set.
     pub cooldown: String,
-    /// The scale-up cooldown (v2 `Autoscale.scale_up_cooldown`).
+    /// The scale-up cooldown (`Autoscale.scale_up_cooldown`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub scale_up_cooldown: Option<String>,
     pub idle_timeout: Option<String>,
@@ -2533,14 +2227,6 @@ pub(crate) fn check_replica_names(name: &str, replicas: u32) -> Result<()> {
         }
     }
     Ok(())
-}
-
-/// Custom role (should-ship). Built-in roles are `admin`, `read` and `join`.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct Role {
-    pub name: String,
-    pub permissions: Vec<String>,
 }
 
 // ───────────────────────────── machines ─────────────────────────────
@@ -2613,7 +2299,7 @@ pub struct AllocationRecord {
 
 // ───────────────────────────── events ─────────────────────────────
 
-/// A committed event (`event` table). The API adds `cluster_id` and `cell` when it serves it.
+/// A committed event (`event` table). The API adds the cluster and event subject.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Event {
     /// Cursor and id.
@@ -2628,19 +2314,20 @@ pub struct Event {
 pub mod event_type {
     macro_rules! names {
         (
-            current { $($c:ident = $s:literal),* $(,)? }
-            legacy { $($lc:ident = $ls:literal),* $(,)? }
+            public { $($c:ident = $s:literal),* $(,)? }
+            internal { $($lc:ident = $ls:literal),* $(,)? }
         ) => {
             $(pub const $c: &str = $s;)*
             $(pub const $lc: &str = $ls;)*
-            /// The 1.1.0 catalog (v2.md §12) plus the daemon-local `daemon.*` names.
-            pub const CURRENT: &[&str] = &[$($s),*];
-            /// Every event type, for validation of webhook and watch filters.
-            pub const ALL: &[&str] = &[$($s),*];
+            /// Event types available to subscriptions, including daemon-local events.
+            pub const PUBLIC: &[&str] = &[$($s),*];
+            pub fn is_public(name: &str) -> bool {
+                matches!(name, $($s)|*)
+            }
         };
     }
     names! {
-        current {
+        public {
             DAEMON_STARTED = "daemon.started", DAEMON_READY = "daemon.ready",
             DAEMON_FAILED = "daemon.failed", DAEMON_STOPPING = "daemon.stopping",
             MACHINE_JOINED = "machine.joined", MACHINE_READY = "machine.ready",
@@ -2669,17 +2356,12 @@ pub mod event_type {
             UPDATE_MACHINE_FAILED = "update.machine_failed",
             UPDATE_FINISHED = "update.finished", UPDATE_STOPPED = "update.stopped",
         }
-        legacy {
+        internal {
             MACHINE_CORDONED = "machine.cordoned",
-            CELL_CREATED = "cell.created", CELL_DEGRADED = "cell.degraded",
-            CELL_RECOVERED = "cell.recovered", CELL_DRAINED = "cell.drained", CELL_DELETED = "cell.deleted",
-            VOLUME_CREATED = "volume.created", VOLUME_ATTACHED = "volume.attached",
-            VOLUME_DETACHED = "volume.detached", VOLUME_FAILED = "volume.failed", VOLUME_DELETED = "volume.deleted",
-            JOB_STARTED = "job.started", JOB_COMPLETED = "job.completed",
-            JOB_FAILED = "job.failed", JOB_CANCELLED = "job.cancelled",
-            BLUEPRINT_APPLIED = "blueprint.applied", BLUEPRINT_RECONCILED = "blueprint.reconciled",
-            BLUEPRINT_FAILED = "blueprint.failed",
-            ROUTE_CREATED = "route.created", ROUTE_DELETED = "route.deleted",
+            CELL_DEGRADED = "cell.degraded",
+            CELL_RECOVERED = "cell.recovered", CELL_DRAINED = "cell.drained",
+            VOLUME_ATTACHED = "volume.attached",
+            VOLUME_DETACHED = "volume.detached", VOLUME_FAILED = "volume.failed",
         }
     }
 }
@@ -2922,7 +2604,7 @@ pub struct PeerRoute {
     pub underlay: IpAddr,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub overlay: Option<OverlayIdentity>,
-    /// (1.2.6) Absent while the cluster has no secret for these keys (`state::pairs`).
+    /// Populated by the controller for each peer in a machine view.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pair: Option<PairKey>,
 }
@@ -2932,8 +2614,6 @@ pub struct PeerRoute {
 pub struct PairKey {
     #[serde(with = "crate::net::wireguard::secret_base64")]
     pub(crate) key: crate::net::wireguard::Secret,
-    /// Both machines are known to hold the key: use it, and never go back.
-    pub both: bool,
 }
 
 /// One allow rule; everything else across apps is denied.
@@ -2983,8 +2663,6 @@ pub struct ResolvedRoute {
     pub domain: String,
     pub path: String,
     pub https: Https,
-    /// (1.2.2) The pods' port, from `Route.target`.
-    pub port: u16,
     pub upstreams: Vec<SocketAddr>,
     /// (1.2.6) The pods of a new version that is on trial beside `upstreams`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -3208,7 +2886,7 @@ pub struct View {
     pub prepull: Vec<ImageRef>,
     // extend here: P7 (1.1.0) Provisioned volume slots this machine mounts.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub volumes_v2: Vec<ViewVolume>,
+    pub provisioned_volumes: Vec<ViewVolume>,
     // extend here: 1.2.1 Ingress machines only: certificates selected by a route in this
     // view. Part of `sections_hash`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

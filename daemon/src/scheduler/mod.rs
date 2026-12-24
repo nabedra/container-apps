@@ -10,8 +10,8 @@
 //! 5. among the machines left, pack onto the fullest: the one with the least CPU and memory
 //!    left.
 //!
-//! The 1.0.0 hard constraints (cells, selector, isolation, distinct machines) still filter
-//! (no-ops for v2 declarations). No machine with room: the instance stays pending
+//! Isolation, placement labels, cells and distinct machines constrain placement.
+//! If no machine has room, the instance stays pending
 //! ([`pending_for_room`]); the shortage episodes of `state::shortage` report it as
 //! `capacity.needed` (the scheduler itself emits no event).
 //! `apply(Allocate)` re-checks everything, so a stale decision is rejected, never committed.
@@ -151,9 +151,8 @@ impl<'a> Slot<'a> {
         }
     }
 
-    /// The constraints that depend on the machine alone, not on what runs there: the
-    /// machines a pod may ever use. Rule 2 (architecture); cells and selectors only for
-    /// 1.0.0 declarations (the v2 path materializes none).
+    /// Machine-level constraints include the pinned image's architecture
+    /// and the labels required by the workload.
     fn admits(&self, p: &PodModel<'_>) -> bool {
         if !p.runs_on(self.m) {
             return false;
@@ -188,7 +187,7 @@ impl<'a> Slot<'a> {
         crate::state::machines::slot_need(p.request, stored)
     }
 
-    /// Rule 1 ("Fit") against what is available, rule 2, the data rule hook, and the 1.0.0
+    /// Rule 1 ("Fit") against what is available, rule 2, the data rule hook, and the
     /// hard constraints (`FreshTarget`). A machine never takes a pod over its allocatable.
     fn fits(&self, i: &InstanceId, p: &PodModel<'_>) -> bool {
         let a = &self.allocatable;
@@ -440,10 +439,6 @@ enum Try {
 struct Placer<'s, 'i> {
     model: &'s Model<'s>,
     index: &'i mut Index<'s>,
-    /// RES-008: the limits and holdings of each app with a quota. An instance that would
-    /// exceed its app's quota stays Pending, and is no shortage (`apply` re-checks committed
-    /// rows).
-    quotas: BTreeMap<&'s str, ((Option<u64>, Option<u64>), (u64, u64))>,
     /// 1.2.3: what each label group holds, plus the pods this pass places (`state::quota`).
     book: crate::state::quota::QuotaBook,
     out: Pass<'s>,
@@ -451,12 +446,6 @@ struct Placer<'s, 'i> {
 
 impl<'s> Placer<'s, '_> {
     fn place(&mut self, i: &InstanceId, p: &'s PodModel<'s>, generation: u64, surge: bool) -> Try {
-        if let Some(((cpu, memory), held)) = self.quotas.get(p.app)
-            && (cpu.is_some_and(|l| held.0.saturating_add(p.request.cpu_milli) > l)
-                || memory.is_some_and(|l| held.1.saturating_add(p.request.memory_bytes) > l))
-        {
-            return Try::Held;
-        }
         // 1.2.3: no placement takes a label group of the app over its quota; the pod
         // stays pending, and it is no shortage.
         let need =
@@ -489,10 +478,6 @@ impl<'s> Placer<'s, '_> {
         if let Some(n) = &need {
             self.book.add(i, n);
         }
-        if let Some((_, held)) = self.quotas.get_mut(p.app) {
-            held.0 = held.0.saturating_add(p.request.cpu_milli);
-            held.1 = held.1.saturating_add(p.request.memory_bytes);
-        }
         Try::Placed
     }
 }
@@ -506,17 +491,15 @@ struct Wanted<'s> {
     replaced: Vec<(InstanceId, u64)>,
 }
 
-/// `digests: None` treats every image as resolved (a dry run). `at_once`: whether a rollout
-/// may replace several pods of an app at a time; asked only when one could.
+/// A dry run treats every image as resolved.
 fn pass<'s>(
     snap: &'s ClusterSnapshot,
     model: &'s Model<'s>,
     index: &mut Index<'s>,
     digests: Option<&DigestMap>,
-    at_once: &dyn Fn() -> bool,
 ) -> Pass<'s> {
     // Most constrained first: a pod that only a few machines admit (architecture, and the
-    // 1.0.0 selector and cells) is placed before pods that may go anywhere, so a pod free to
+    // selector and cells) is placed before pods that may go anywhere, so a pod free to
     // choose never takes the last room on the only machines a constrained pod can use.
     // Among pods that admit as many machines, an `app`- or `pod`-isolated one goes first
     // (G06). Ties keep app, pod order.
@@ -530,27 +513,9 @@ fn pass<'s>(
         })
         .collect();
     pods.sort_by_key(|(k, _)| *k);
-    let mut quotas: BTreeMap<&str, ((Option<u64>, Option<u64>), (u64, u64))> = snap
-        .apps
-        .iter()
-        .filter_map(|a| {
-            crate::state::quota_limits(a)
-                .map(|(cpu, memory, _)| (a.name.as_str(), ((cpu, memory), (0, 0))))
-        })
-        .collect();
-    for a in &snap.allocations {
-        if let Some((_, held)) = quotas.get_mut(a.instance.app.as_str()) {
-            held.0 = held.0.saturating_add(a.cpu_milli);
-            held.1 = held.1.saturating_add(a.memory_bytes);
-        }
-    }
     let mut wanted = Vec::new();
     for (_, p) in pods {
         let (app, pod) = (p.app, p.pod.name.as_str());
-        // DependsOnOrder: a dependent pod is placed only once its dependencies are ready.
-        if !model.deps_ready(p) {
-            continue;
-        }
         if digests
             .is_some_and(|d| !d.contains_key(&(app.to_string(), pod.to_string(), p.generation)))
         {
@@ -575,7 +540,6 @@ fn pass<'s>(
     let mut to = Placer {
         model,
         index,
-        quotas,
         book: snap.quotas.clone(),
         out: Pass {
             placed: Vec::new(),
@@ -624,9 +588,6 @@ fn pass<'s>(
             more.push((w.p, rest));
         }
     }
-    if more.is_empty() || !at_once() {
-        return to.out;
-    }
     for (p, rest) in more {
         for (i, generation) in rest {
             // The slots of a pod differ in what fits only by `distinct_machines`.
@@ -638,35 +599,26 @@ fn pass<'s>(
     to.out
 }
 
-/// The placements to propose, with a rollout's replacements one at a time. Instances that fit
+/// The placements to propose, including concurrent rollout replacements. Instances that fit
 /// nowhere stay pending; the shortage episodes (`state::shortage`) report them. `pod.scheduled`
 /// is emitted by `apply(Allocate)` in the committing entry, so a rejected proposal never
 /// produces one.
 pub fn schedule(snap: &ClusterSnapshot, digests: &DigestMap, _now: Millis) -> Vec<Command> {
-    schedule_with(snap, &Model::build(snap), digests, &|| false)
+    schedule_with(snap, &Model::build(snap), digests)
 }
 
 /// The scheduler task's pass. `model` knows the halted rollouts: a halted rollout places no
 /// more copies of its generation in slots an older copy serves, and a drain moves that older
-/// copy ([`Model::alloc_generation`]). `at_once`: whether every daemon is of 1.2.5 or later; see
-/// [`pass`].
+/// copy ([`Model::alloc_generation`]).
 fn schedule_with<'s>(
     snap: &'s ClusterSnapshot,
     model: &'s Model<'s>,
     digests: &DigestMap,
-    at_once: &dyn Fn() -> bool,
 ) -> Vec<Command> {
     // Decision 56: no new placement on a machine the leader does not know alive.
     let mut index = Index::build(snap, model, |m| snap.placeable(m));
-    // While an older daemon may be in the cluster, `apply` refuses what fits only because a
-    // stored volume is counted once.
-    if index.slots.iter().any(|s| !s.stored.is_empty()) && !at_once() {
-        for slot in &mut index.slots {
-            slot.stored.clear();
-        }
-    }
     let mut out = Vec::new();
-    for placed in pass(snap, model, &mut index, Some(digests), at_once).placed {
+    for placed in pass(snap, model, &mut index, Some(digests)).placed {
         let Placed {
             instance,
             machine,
@@ -724,8 +676,8 @@ pub fn lacks_room_reason(request: &Quantity, architectures: &[String]) -> String
     let mut s = format!(
         "no machine has room: needs {} CPU, {} memory, {} disk",
         request.cpu_milli as f64 / 1000.0,
-        crate::v2::units::canonical_size(request.memory_bytes),
-        crate::v2::units::canonical_size(request.disk_bytes),
+        crate::contract::units::canonical_size(request.memory_bytes),
+        crate::contract::units::canonical_size(request.disk_bytes),
     );
     if !architectures.is_empty() {
         s.push_str(&format!(" on {}", architectures.join(" or ")));
@@ -741,7 +693,7 @@ pub fn pending_for_room(snap: &ClusterSnapshot) -> Vec<PendingForRoom> {
         return Vec::new();
     }
     let mut index = Index::build(snap, &model, MachineRecord::eligible);
-    let result = pass(snap, &model, &mut index, None, &|| false);
+    let result = pass(snap, &model, &mut index, None);
     result
         .unplaced
         .into_iter()
@@ -767,11 +719,11 @@ pub fn pending_for_room(snap: &ClusterSnapshot) -> Vec<PendingForRoom> {
         .collect()
 }
 
-/// A pod of an app that should run and has no machine (v2.md §9: a `Pod` with
+/// A pod of an app that should run and has no machine (a `Pod` with
 /// `machine_id: null`, status `pending`).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Unplaced {
-    pub resources: crate::v2::wire::PodResources,
+    pub resources: crate::contract::wire::PodResources,
     pub instance: InstanceId,
     /// The pod's current generation.
     pub generation: u64,
@@ -781,8 +733,7 @@ pub struct Unplaced {
     pub reason: String,
 }
 
-/// The reason of a pod that fits and is simply not placed yet (the scheduler's next pass, a
-/// dependency or quota of a 1.0.0 declaration).
+/// A pod waiting for the next placement pass.
 const AWAITING_PLACEMENT: &str = "waiting to be placed on a machine";
 
 /// The pods of `pod` of `app` that should run and have no placement, by slot, with why each
@@ -826,13 +777,13 @@ pub fn unplaced(
     // scheduler, on the machines known alive (decision 56).
     let index = Index::build(snap, &model, MachineRecord::eligible);
     let mut dry = Index::build(snap, &model, |m| snap.placeable(m));
-    let dry = pass(snap, &model, &mut dry, None, &|| false);
+    let dry = pass(snap, &model, &mut dry, None);
     let short: BTreeSet<InstanceId> = dry.unplaced.into_iter().map(|(i, _)| i).collect();
     let over_quota = dry.over_quota;
     wanted
         .into_iter()
         .map(|i| Unplaced {
-            resources: crate::v2::wire::PodResources::from_template(p.pod.resources.as_ref()),
+            resources: crate::contract::wire::PodResources::from_template(p.pod.resources.as_ref()),
             reason: {
                 let mut reason = unplaced_reason(
                     &model,
@@ -903,8 +854,8 @@ fn unplaced_reason(
         format!(
             "needs {} CPU, {} memory, {} disk",
             q.cpu_milli as f64 / 1000.0,
-            crate::v2::units::canonical_size(q.memory_bytes),
-            crate::v2::units::canonical_size(q.disk_bytes),
+            crate::contract::units::canonical_size(q.memory_bytes),
+            crate::contract::units::canonical_size(q.disk_bytes),
         )
     };
     let labels = p
@@ -924,7 +875,7 @@ fn unplaced_reason(
     if let Some(home) = model.home(i) {
         return match index.slot_of(home).and_then(|n| index.slots.get(n)) {
             // The machine is no member any more (a forced removal, or a machine of the cluster
-            // a restore came from): the data is gone with it (v2.md §11.14, FT-304).
+            // a restore came from): the data is gone with it (FT-304).
             None if !model.machines.contains_key(&home) => format!(
                 "the data of its local volume was on machine {home}, which is gone from the \
                  cluster; it stays pending until the volume (or its app) is removed and \
@@ -1277,7 +1228,7 @@ impl LeaderTask for SchedulerTask {
                 .with_trials(trials);
             let commands = if model.all_pods().any(|p| model.waits(p)) {
                 let digests = digests(&state, &snap, &model)?;
-                schedule_with(&snap, &model, &digests, &|| state.knows_rollout_commands())
+                schedule_with(&snap, &model, &digests)
             } else {
                 Vec::new()
             };

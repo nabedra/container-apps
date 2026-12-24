@@ -7,7 +7,7 @@
 //!   and since when it has been waiting, and how often its container exited. The rollout
 //!   reads it for the 10-second healthy hold and the 10-minute rule; `apps.pods`,
 //!   `apps.status` and the deployment show its message.
-//! - The public pod id and the v2 payloads of `pod.*` and `app.*` events (v2.md §12).
+//! - The public pod id and the payloads of `pod.*` and `app.*` events.
 
 use super::apply::Ctx;
 use super::db;
@@ -70,25 +70,20 @@ pub fn is_run(instance: &InstanceId) -> bool {
     instance.pod.contains('.')
 }
 
-/// The public pod id (v2.md §1, opaque): `<app>:<slot>:<allocated_at>` for an app's pod
-/// (`api:0:4711`), `<app>:<pod>-<n>:<allocated_at>` for a pod of a 1.0.0 blueprint app, and
-/// `<app>:<job>.<run>:<attempt>` for a run's attempt. The allocation's log index makes every
-/// placement of a slot a distinct pod.
+/// Public IDs distinguish each placement by its log index and each run by its attempt.
 pub fn pod_id(instance: &InstanceId, allocated_at: LogIndex) -> String {
     let i = instance;
     if is_run(i) {
         format!("{}:{}:{}", i.app, i.pod, i.ordinal)
-    } else if i.pod == MAIN_POD {
-        format!("{}:{}:{allocated_at}", i.app, i.ordinal)
     } else {
-        format!("{}:{}-{}:{allocated_at}", i.app, i.pod, i.ordinal)
+        format!("{}:{}:{allocated_at}", i.app, i.ordinal)
     }
 }
 
 /// The start of the message of a health watcher's report about a pod whose container runs but
 /// which is not ready: its readiness check has not passed (yet), or it was pulled from
 /// traffic. The machine reports it as `Starting`, which commits as not ready; the pod's status
-/// is `running` (v2.md §9: container up, ready probe not passing), while a `Starting` report
+/// is `running` (container up, ready probe not passing), while a `Starting` report
 /// without it is the container being created and started (`starting`).
 pub const UP_PREFIX: &str = "container running";
 
@@ -98,7 +93,7 @@ pub fn up_message(reason: &str) -> String {
     format!("{UP_PREFIX}: {reason}")
 }
 
-/// The pod status name (`Pod.status`, v2.md §9) of a machine's report.
+/// The pod status name (`Pod.status`) of a machine's report.
 fn status_name(s: InstanceStatus, message: Option<&str>) -> &'static str {
     match s {
         InstanceStatus::Pending | InstanceStatus::Scheduled => "pending",
@@ -134,9 +129,9 @@ pub struct PodDetail {
 }
 
 impl PodDetail {
-    /// Ready and healthy for the hold at `now` (unknown counts as held: a 1.0.0 row).
+    /// Retire the serving copy only with confirmed continuous readiness.
     pub fn held(detail: Option<&PodDetail>, now: Millis) -> bool {
-        detail.is_none_or(|d| {
+        detail.is_some_and(|d| {
             d.ready_since
                 .is_some_and(|t| now.saturating_sub(t) >= HEALTHY_HOLD_MS)
         })
@@ -152,162 +147,6 @@ pub type DetailKey = (InstanceId, u64, LogIndex);
 /// The [`DetailKey`] of an allocation.
 pub fn detail_key(a: &AllocationRecord) -> DetailKey {
     (a.instance.clone(), a.generation, a.allocated_at)
-}
-
-/// `state_meta`: a slot with a persistent volume lost its old pod to a rollout and has no new one
-/// yet. Rows of 1.2.5: none is written while an older daemon may be in the cluster.
-const REPLACED: &str = "replaced/";
-
-/// The slot's old pod is gone before its replacement is placed, so [`hold_traffic`] learns from
-/// this that the next pod is one, also in the last slot, when no other old pod is left.
-pub(super) fn mark_replaced(ctx: &Ctx<'_>, instance: &InstanceId) -> crate::Result<()> {
-    db::meta_set(ctx.c, &format!("{REPLACED}{instance}"), 1)
-}
-
-/// Run once per entry, after its command: drops the mark of a slot that has its new pod or wants
-/// none any more (its app was stopped, removed or scaled down).
-pub(super) fn forget_replaced(ctx: &Ctx<'_>) -> crate::Result<()> {
-    let marked: Vec<String> = ctx
-        .c
-        .prepare_cached(
-            "SELECT key FROM state_meta WHERE key >= 'replaced/' AND key < 'replaced0'",
-        )?
-        .query_map([], |r| r.get(0))?
-        .collect::<rusqlite::Result<_>>()?;
-    for key in marked {
-        if let Some(Ok(i)) = key.strip_prefix(REPLACED).map(str::parse::<InstanceId>)
-            && waits_for_replacement(ctx.c, &i)?
-        {
-            continue;
-        }
-        ctx.c
-            .execute("DELETE FROM state_meta WHERE key = ?1", [key])?;
-    }
-    Ok(())
-}
-
-fn waits_for_replacement(c: &Connection, i: &InstanceId) -> crate::Result<bool> {
-    let app = db::get_typed::<App>(c, Kind::App, "", &i.app)?;
-    let pod = db::get_typed::<Pod>(c, Kind::Pod, &i.app, &i.pod)?;
-    Ok(app.is_some_and(|(app, _)| !app.stopped)
-        && pod.is_some_and(|(pod, _)| !pod.stopped && i.ordinal < pod.replicas)
-        && !db::allocs_of_instance(c, i)?
-            .iter()
-            .any(|a| a.state == AllocationState::Active))
-}
-
-/// Marks a replacement while old allocations of this routed pod are still present, or in a slot
-/// that lost its old one to the rollout ([`mark_replaced`]).
-/// The hold then belongs to the new allocation, even if those old copies disappear.
-pub(crate) fn hold_traffic(
-    ctx: &Ctx<'_>,
-    instance: &InstanceId,
-    generation: u64,
-) -> crate::Result<()> {
-    ctx.c.execute(
-        "INSERT INTO rollout_traffic_hold (instance, generation, allocated_at)
-         SELECT ?1, ?2, ?3
-         WHERE (EXISTS (SELECT 1 FROM allocation
-                        WHERE instance >= ?4 AND instance < ?5 AND generation < ?2)
-                OR EXISTS (SELECT 1 FROM rollout_traffic_hold
-                           WHERE instance >= ?4 AND instance < ?5 AND generation = ?2)
-                OR EXISTS (SELECT 1 FROM state_meta WHERE key = ?8))
-         AND EXISTS (SELECT 1 FROM resource
-                     WHERE kind = 'route'
-                       AND (app = ?6 OR (app = '' AND json_extract(spec, '$.app') = ?6))
-                       AND instr(json_extract(spec, '$.target'), ?7) = 1)",
-        params![
-            instance.to_string(),
-            db::i(generation),
-            db::i(ctx.idx),
-            format!("{}/{}/", instance.app, instance.pod),
-            format!("{}/{}0", instance.app, instance.pod),
-            instance.app,
-            format!("{}:", instance.pod),
-            format!("{REPLACED}{instance}"),
-        ],
-    )?;
-    Ok(())
-}
-
-pub(super) fn traffic_holds(
-    c: &Connection,
-    clause: &str,
-    p: &[&dyn rusqlite::ToSql],
-) -> crate::Result<BTreeMap<DetailKey, Millis>> {
-    let mut query = c.prepare_cached(&format!(
-        "SELECT instance, generation, allocated_at, reachable_since FROM rollout_traffic_hold {clause}"
-    ))?;
-    let mut rows = query.query(p)?;
-    let mut out = BTreeMap::new();
-    while let Some(row) = rows.next()? {
-        let instance: String = row.get(0)?;
-        let instance = instance
-            .parse()
-            .map_err(|_| Error::internal("bad rollout instance"))?;
-        out.insert(
-            (instance, db::u(row.get(1)?), db::u(row.get(2)?)),
-            row.get(3)?,
-        );
-    }
-    Ok(out)
-}
-
-pub(crate) fn restart_traffic_holds(ctx: &Ctx<'_>, machine: MachineId) -> crate::Result<()> {
-    ctx.c.execute(
-        "UPDATE rollout_traffic_hold SET reachable_since = ?2
-         WHERE (instance, generation, allocated_at) IN (
-             SELECT instance, generation, allocated_at FROM allocation WHERE machine = ?1)",
-        params![machine.to_string(), ctx.at],
-    )?;
-    Ok(())
-}
-
-pub(crate) fn promote_traffic(
-    ctx: &Ctx<'_>,
-    instance: &InstanceId,
-    generation: u64,
-    allocated_at: LogIndex,
-) -> Response {
-    let changed = ctx.c.execute(
-        "DELETE FROM rollout_traffic_hold AS h
-         WHERE h.instance = ?1 AND h.generation = ?2 AND h.allocated_at = ?3
-           AND h.reachable_since <= ?4
-           AND EXISTS (
-               SELECT 1 FROM allocation a
-                 JOIN pod_detail d USING (instance, generation, allocated_at)
-                 JOIN machine m ON m.id = a.machine
-               WHERE a.instance = h.instance AND a.generation = h.generation
-                 AND a.allocated_at = h.allocated_at
-                 AND a.state = 'active' AND a.status = 'ready'
-                 AND m.joined = 1 AND m.reachable = 1 AND d.ready_since <= ?4)",
-        params![
-            instance.to_string(),
-            db::i(generation),
-            db::i(allocated_at),
-            ctx.at.saturating_sub(HEALTHY_HOLD_MS),
-        ],
-    )?;
-    if changed == 0 {
-        return Ok(Outcome::Ignored);
-    }
-    super::route_receipts::target_changed(ctx, &instance.app, &instance.pod)?;
-    Ok(Outcome::Done)
-}
-
-pub(crate) fn traffic_held(c: &Connection, allocation: &AllocationRecord) -> crate::Result<bool> {
-    Ok(c.prepare_cached(
-        "SELECT EXISTS(SELECT 1 FROM rollout_traffic_hold
-                       WHERE instance = ?1 AND generation = ?2 AND allocated_at = ?3)",
-    )?
-    .query_row(
-        params![
-            allocation.instance.to_string(),
-            db::i(allocation.generation),
-            db::i(allocation.allocated_at),
-        ],
-        |r| r.get(0),
-    )?)
 }
 
 fn detail_from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<(String, i64, i64, PodDetail)> {
@@ -418,7 +257,7 @@ pub(super) fn pin_allocation(
         }
         pod.and_then(|p| p.resources)
     };
-    let caps = crate::v2::wire::PodResources::from_template(template.as_ref());
+    let caps = crate::contract::wire::PodResources::from_template(template.as_ref());
     c.execute(
         "INSERT OR REPLACE INTO allocation_limits VALUES (?1,?2,?3,?4,?5)",
         params![
@@ -506,8 +345,8 @@ pub(crate) fn record_detail(
     }
     // It was ready at some time: since then it has been waiting from another time on.
     let served = old.ready_since.is_some() || old.waiting_since != old.created_at;
-    // Keep crash-loop accounting identical on mixed clusters. A ready
-    // container exiting without a code still vetoes its own active trial.
+    // A ready container exiting without a code vetoes its active trial
+    // even though the crash-loop counter only tracks known exit codes.
     if served
         && let Some(message) = next.message.as_deref()
         && (next.exits > old.exits
@@ -673,8 +512,6 @@ pub struct RolloutInputs {
     pub failed_pods: BTreeSet<String>,
     /// Every pod's detail, by copy ([`detail_key`]).
     pub details: Rows<(DetailKey, PodDetail)>,
-    /// Pending admission, with the most recent recovery time of the replacement's host.
-    pub traffic_holds: Rows<(DetailKey, Millis)>,
     /// (1.2.6) New versions beside the version before, whether or not they get requests.
     pub trials: Rows<(TrialKey, Trial)>,
 }
@@ -685,14 +522,16 @@ pub fn inputs(c: &Connection) -> crate::Result<RolloutInputs> {
         failed: failed_rollouts(c)?,
         failed_pods: failed_pods(c)?,
         details: all_details(c)?.into_iter().collect(),
-        traffic_holds: traffic_holds(c, "", &[])?.into_iter().collect(),
         trials: super::trial::trials(c, None)?.into(),
     })
 }
 
-/// `apps.status`: the app's current generation by the rules of v2.md §10.2; `None` when the
+/// `apps.status`: the app's current generation by the rules; `None` when the
 /// app is not declared.
-pub fn app_status(c: &Connection, app: &str) -> crate::Result<Option<crate::v2::wire::AppStatus>> {
+pub fn app_status(
+    c: &Connection,
+    app: &str,
+) -> crate::Result<Option<crate::contract::wire::AppStatus>> {
     let Some(decl) = super::deploy::load_decl(c, app)? else {
         return Ok(None);
     };
@@ -713,7 +552,7 @@ pub fn app_status(c: &Connection, app: &str) -> crate::Result<Option<crate::v2::
 /// One placed pod as `apps.pods` shows it.
 #[derive(Clone, Debug)]
 pub struct PodRow {
-    pub resources: crate::v2::wire::PodResources,
+    pub resources: crate::contract::wire::PodResources,
     pub alloc: AllocationRecord,
     pub detail: Option<PodDetail>,
     /// The digest-pinned reference it runs (`repository@sha256:...`).
@@ -745,14 +584,14 @@ fn pinned_image(c: &Connection, a: &AllocationRecord) -> crate::Result<String> {
 fn allocation_resources(
     c: &Connection,
     a: &AllocationRecord,
-) -> crate::Result<crate::v2::wire::PodResources> {
+) -> crate::Result<crate::contract::wire::PodResources> {
     let reserved_cpu = a.cpu_milli as f64 / 1000.;
     let reserved_memory = a.memory_bytes;
     let (max_cpu,max_memory):(f64,u64) = c.prepare_cached(
         "SELECT max_cpu,max_memory FROM allocation_limits WHERE instance=?1 AND generation=?2 AND allocated_at=?3")?
         .query_row(params![a.instance.to_string(),db::i(a.generation),db::i(a.allocated_at)],
             |r| Ok((r.get(0)?,r.get::<_,i64>(1)? as u64))).optional()?.unwrap_or((reserved_cpu,reserved_memory));
-    Ok(crate::v2::wire::PodResources {
+    Ok(crate::contract::wire::PodResources {
         reserved_cpu,
         reserved_memory,
         max_cpu: max_cpu.max(reserved_cpu),
@@ -778,7 +617,7 @@ pub fn pods_of_app(c: &Connection, app: &str) -> crate::Result<Vec<PodRow>> {
 
 /// Whether `apps.pods` lists the allocation of `instance` (one of [`pods_of_app`]): an app's
 /// own pods and its handler runs' attempts; a cron run's attempt is listed by `machines.pods`
-/// only (v2.md §9).
+/// only.
 pub fn listed_by_app_pods(instance: &InstanceId) -> bool {
     !is_run(instance)
 }
@@ -794,7 +633,7 @@ pub fn listed_pod_count(c: &Connection, app: &str) -> crate::Result<u64> {
     let target = c
         .prepare_cached(
             "SELECT coalesce(p.generation, 0),
-                CASE WHEN json_extract(a.spec, '$.stopped') OR json_extract(p.spec, '$.stopped')
+                CASE WHEN json_extract(a.spec, '$.stopped')
                      THEN 0 ELSE coalesce(json_extract(p.spec, '$.replicas'), 0) END
          FROM app_decl d
          LEFT JOIN resource a ON a.kind='app' AND a.app='' AND a.name=d.app
@@ -844,7 +683,7 @@ pub fn pods_of_machine(c: &Connection, machine: MachineId) -> crate::Result<Vec<
         .collect()
 }
 
-/// Emits a `pod.*` event with its v2 payload (v2.md §12.2). Run attempts (cron and handler
+/// Emits a `pod.*` event with its payload. Run attempts (cron and handler
 /// runs) emit none: they have `run.*` events, and a handler-run pod's own event would start
 /// handlers again (decision: no self-triggering loops).
 pub(crate) fn pod_event(ctx: &Ctx<'_>, event: &str, a: &AllocationRecord) -> crate::Result<()> {
@@ -865,54 +704,4 @@ pub(crate) fn pod_event(ctx: &Ctx<'_>, event: &str, a: &AllocationRecord) -> cra
     }
     ctx.event(event, data)?;
     Ok(())
-}
-
-/// The v2 payload of an `app.ready`, `app.degraded` or `app.stopped` event (v2.md §12.2).
-pub(crate) fn app_event_data(
-    c: &Connection,
-    event: &str,
-    app: &str,
-) -> crate::Result<serde_json::Value> {
-    if event == event_type::APP_STOPPED {
-        return Ok(serde_json::json!({ "app_id": app }));
-    }
-    let pods = db::list_kind_app(c, Kind::Pod, app)?;
-    let main = pods
-        .iter()
-        .find(|p| p.name == MAIN_POD)
-        .or_else(|| pods.iter().max_by_key(|p| p.generation));
-    let generation = main.map(|p| p.generation).unwrap_or(0);
-    let mut desired: u64 = 0;
-    let mut current: BTreeMap<&str, u64> = BTreeMap::new();
-    for p in &pods {
-        let replicas = db::typed::<Pod>(p).map(|x| x.replicas).unwrap_or(0);
-        desired += u64::from(replicas);
-        current.insert(p.name.as_str(), p.generation);
-    }
-    let ready = db::allocs_with_prefix(c, &format!("{app}/"))?
-        .iter()
-        .filter(|a| {
-            !is_run(&a.instance)
-                && a.state == AllocationState::Active
-                && a.status == CommittedStatus::Ready
-                && current.get(a.instance.pod.as_str()) == Some(&a.generation)
-        })
-        .count() as u64;
-    if event == event_type::APP_READY {
-        return Ok(serde_json::json!({
-            "app_id": app, "generation": generation, "ready_pods": ready
-        }));
-    }
-    let reason = match main {
-        Some(p) => problem(c, app, &p.name, p.generation)?,
-        None => None,
-    };
-    let message = match reason {
-        Some(r) => format!("{ready} of {desired} pods ready; {r}"),
-        None => format!("{ready} of {desired} pods ready"),
-    };
-    Ok(serde_json::json!({
-        "app_id": app, "generation": generation, "ready_pods": ready,
-        "desired_pods": desired, "message": message
-    }))
 }

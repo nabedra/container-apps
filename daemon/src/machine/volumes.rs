@@ -96,7 +96,7 @@ pub fn host_path(
                         None if volume
                             .driver
                             .config
-                            .contains_key(crate::state::volumes_v2::MOUNT_PATH_KEY) =>
+                            .contains_key(crate::state::volumes::MOUNT_PATH_KEY) =>
                         {
                             return Err(Error::conflict("local volume identity is unavailable"));
                         }
@@ -290,7 +290,7 @@ pub(super) fn clean_local(
     let Some(value) = view.extra.get(LOCAL_CLEANUP_KEY) else {
         return Ok(Vec::new());
     };
-    let disks: Vec<crate::state::volumes_v2::LocalDisk> = serde_json::from_value(value.clone())?;
+    let disks: Vec<crate::state::volumes::LocalDisk> = serde_json::from_value(value.clone())?;
     let mut cleaned = Vec::new();
     for disk in disks {
         if !disk.cleanup
@@ -367,7 +367,7 @@ fn provisioned<'a>(view: &'a View, alloc: &ViewAllocation, vol: &Volume) -> Opti
         "nfs" => None,
         _ => return None,
     };
-    view.volumes_v2
+    view.provisioned_volumes
         .iter()
         .find(|v| v.app == alloc.record.instance.app && v.name == vol.name && v.slot == slot)
 }
@@ -528,7 +528,7 @@ pub async fn release(
         return Ok(());
     }
     let disks: Vec<ViewVolume> = view
-        .volumes_v2
+        .provisioned_volumes
         .iter()
         .filter(|v| v.app == i.app && v.slot == Some(i.ordinal) && i.pod == "main")
         .cloned()
@@ -1322,7 +1322,10 @@ fn sweep_mounts(cfg: &crate::NodeConfig, view: &View, observed: &[ContainerStatu
         let Some(volume_id) = name.strip_suffix(".mounted") else {
             continue;
         };
-        let v = view.volumes_v2.iter().find(|v| v.volume_id == volume_id);
+        let v = view
+            .provisioned_volumes
+            .iter()
+            .find(|v| v.volume_id == volume_id);
         let used = v.is_some_and(|v| {
             let uses = |i: &InstanceId| {
                 i.app == v.app && v.slot.is_none_or(|s| i.pod == "main" && i.ordinal == s)

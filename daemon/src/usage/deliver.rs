@@ -195,7 +195,7 @@ impl LeaderTask for UsageDeliveryTask {
                         &cfg,
                         &targets,
                         &url,
-                        Some(&secret),
+                        &secret,
                         body,
                         &[],
                         &mut None,

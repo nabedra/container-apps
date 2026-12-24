@@ -33,7 +33,7 @@
 
 #![cfg(feature = "integration-faults")]
 
-#[path = "support/v2_machines.rs"]
+#[path = "support/machines.rs"]
 mod mach;
 mod support;
 
@@ -45,7 +45,7 @@ use nabedra_container_apps::state::shortage::FLOOR_KEY;
 use nabedra_container_apps::types::{Command, FactsReport, event_type, now_ms};
 use serde_json::{Value, json};
 use std::time::{Duration, Instant};
-use support::v2::*;
+use support::http_client::*;
 use support::v3::{invite_v3, scoped_credential_v3, wait_serving_v3};
 use support::{Admin, Cluster, LONG, NodeOpts, SHORT, db, wait_until};
 
@@ -60,11 +60,11 @@ const IDLE_HELD: Duration = Duration::from_secs(600);
 
 // ───────────────────────────── requests ─────────────────────────────
 
-fn v3<'a>(api: &'a V2, method: &str, path: &str) -> Call<'a> {
+fn v3<'a>(api: &'a ApiClient, method: &str, path: &str) -> Call<'a> {
     api.call(method, path).version("3")
 }
 
-async fn list_all(api: &V2, path: &str) -> Vec<Value> {
+async fn list_all(api: &ApiClient, path: &str) -> Vec<Value> {
     let mut out = Vec::new();
     let mut token: Option<String> = None;
     loop {
@@ -83,7 +83,7 @@ async fn list_all(api: &V2, path: &str) -> Vec<Value> {
 
 /// The events of `types` from the start of the log, ascending; `None` while the node cannot
 /// answer (an election).
-async fn events_try(api: &V2, types: &str) -> Option<Vec<Value>> {
+async fn events_try(api: &ApiClient, types: &str) -> Option<Vec<Value>> {
     let r = v3(api, "GET", "/v3/events")
         .queries(&[("cursor", "0"), ("types", types), ("limit", "1000")])
         .send()
@@ -91,7 +91,7 @@ async fn events_try(api: &V2, types: &str) -> Option<Vec<Value>> {
     r.is_success().then(|| r.items())
 }
 
-async fn deploy(api: &V2, resources: Vec<Value>) -> Resp {
+async fn deploy(api: &ApiClient, resources: Vec<Value>) -> Resp {
     v3(api, "POST", "/v3/deploy")
         .json(json!({ "resources": resources }))
         .send()
@@ -382,12 +382,12 @@ impl Env {
         wait_until(LONG, "a leader is elected", || async { self.leader_idx() }).await
     }
 
-    fn api_opt(&self) -> Option<V2> {
-        self.leader_idx().map(|i| V2::node_local(&self.c, i))
+    fn api_opt(&self) -> Option<ApiClient> {
+        self.leader_idx().map(|i| ApiClient::node_local(&self.c, i))
     }
 
-    async fn api(&self) -> V2 {
-        V2::node_local(&self.c, self.leader().await)
+    async fn api(&self) -> ApiClient {
+        ApiClient::node_local(&self.c, self.leader().await)
     }
 
     fn state_opt(&self) -> Option<StateReader> {
@@ -933,7 +933,7 @@ async fn machine_scale_bounds_in_a_cluster() {
     // ── S7: drains by an infrastructure key and by an admin ──
     let leader = env.leader().await;
     let infra = scoped_credential_v3(&env.c, leader, "infrastructure").await;
-    let infra_api = V2::node_tls(&env.c, leader, Some(&infra));
+    let infra_api = ApiClient::node_tls(&env.c, leader, Some(&infra));
     let target_y = *worker_nodes
         .iter()
         .find(|&&i| env.c.nodes[i].id().to_string() != idle_machine)
@@ -1149,37 +1149,11 @@ const REMOVED_EVENTS: [&str; 3] = [
     "capacity.available",
 ];
 
-/// The names `event_type::LEGACY` held (`daemon/src/types.rs`), written out because the
-/// constant went with the `legacy-v1` build.
-const LEGACY_EVENTS: [&str; 20] = [
-    "machine.cordoned",
-    "cell.created",
-    "cell.degraded",
-    "cell.recovered",
-    "cell.drained",
-    "cell.deleted",
-    "volume.created",
-    "volume.attached",
-    "volume.detached",
-    "volume.failed",
-    "volume.deleted",
-    "job.started",
-    "job.completed",
-    "job.failed",
-    "job.cancelled",
-    "blueprint.applied",
-    "blueprint.reconciled",
-    "blueprint.failed",
-    "route.created",
-    "route.deleted",
-];
-
 /// The tables whose rows a refused command must leave as they were.
-const CONTENT_TABLES: [&str; 7] = [
+const CONTENT_TABLES: [&str; 6] = [
     "resource",
-    "revision",
     "decl",
-    "revision_v2",
+    "declaration_revision",
     "token",
     "app_decl",
     "deployment",
@@ -1189,7 +1163,7 @@ fn content(path: &std::path::Path) -> Vec<(String, Vec<String>)> {
     let dump = db::dump(path).expect("dump state.db");
     CONTENT_TABLES
         .iter()
-        .map(|t| (t.to_string(), dump.get(*t).cloned().unwrap_or_default()))
+        .map(|t| (t.to_string(), dump[*t].clone()))
         .collect()
 }
 
@@ -1306,24 +1280,23 @@ async fn removed_machine_autoscaling_has_no_state_or_wire_path() {
         for (table, rows) in &dump {
             assert!(
                 !rows.iter().any(|r| r.contains("autoscaling")
-                    && (table == "resource" || table == "decl" || table == "revision_v2")),
+                    && (table == "resource" || table == "decl" || table == "declaration_revision")),
                 "[D2] node {} table {table} holds an autoscaling row: {rows:?}",
                 node.idx
             );
         }
     }
 
-    // [D3] the type list holds none of the four removed names.
+    // [D3] the public type list holds none of the removed names.
     for name in REMOVED_EVENTS {
         assert!(
-            !event_type::ALL.contains(&name)
-                && !event_type::CURRENT.contains(&name)
-                && !LEGACY_EVENTS.contains(&name),
+            !event_type::PUBLIC.contains(&name),
             "[D3] the event type list holds {name}"
         );
     }
     assert!(
-        event_type::ALL.contains(&"capacity.needed") && event_type::ALL.contains(&"machine.idle"),
+        event_type::PUBLIC.contains(&"capacity.needed")
+            && event_type::PUBLIC.contains(&"machine.idle"),
         "[D3] control: capacity.needed and machine.idle are event types"
     );
 

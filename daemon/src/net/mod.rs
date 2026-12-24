@@ -162,7 +162,6 @@ impl LinuxNet {
         if block.prefix_len() > 30 {
             return Err(Error::invalid(format!("block {block} is too small")));
         }
-        overlay::remove_legacy_device(cfg).await?;
         overlay::check_config(cfg)?;
         // Docker's network is on a bridge that is ours: Docker leaves it alone when a
         // `docker network prune` removes the network, on which it sees no pod.
@@ -260,7 +259,7 @@ async fn installed_as(table: &str, fingerprint: &str, absent: Option<&str>) -> b
 
 /// Serialises updates to host network state.
 static HOST_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
-/// Authorization changes must not wait for Docker, Caddy or the full route reconciliation.
+/// Authorization changes must not wait for Docker, ingress or the full route reconciliation.
 static OVERLAY_AUTH_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 /// (1.2.3) Serialises writes to the metering table; reads take no lock.
 static METER_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
@@ -318,8 +317,6 @@ impl HostNet for LinuxNet {
         let _auth = OVERLAY_AUTH_LOCK.lock().await;
         valid_ifname(&self.cfg.bridge_device)?;
         valid_ifname(&self.cfg.wireguard_device)?;
-        // While the table of the earlier run still tells which version wrote it.
-        adopt_docker_user_rule(&self.cfg).await;
         // DECISIONS 50: tables an earlier run of the daemon installed stay as they are (the
         // feed and the authorization task replace them by the same rules once they run).
         let installed = nft::nft(TABLES).await?;
@@ -334,7 +331,7 @@ impl HostNet for LinuxNet {
         if !text.is_empty() {
             nft::nft(&text).await?;
         }
-        overlay::remove_legacy_device(&self.cfg).await
+        Ok(())
     }
 
     async fn prepare(&self, block: Ipv4Net) -> Result<()> {
@@ -804,7 +801,7 @@ pub fn policy_from_view(view: &View) -> PolicySet {
     }
 
     // Connections: source may open to target; `bidirectional` also the other way. A
-    // connection without `ports` (every v2 connection, P5b) opens each destination's own
+    // connection without `ports` opens each destination's own
     // declared `PodSpec.port` (its endpoint's ports) and nothing else: never `metrics_port`,
     // never an address whose endpoint declares no port (job and handler runs). A withdrawn
     // local pod has no endpoint: its allocation's spec declares its ports.
@@ -1017,8 +1014,6 @@ pub fn routes_from_view(view: &View) -> Vec<ResolvedRoute> {
                 r.path.clone()
             },
             https: r.https,
-            // The DNS-based proxy has just one port for the whole upstream set.
-            port: upstreams.first().map_or(port, SocketAddr::port),
             upstreams,
             trial,
             certificate,
@@ -1207,7 +1202,7 @@ static DOCKER_USER_WARNED: std::sync::atomic::AtomicBool =
 /// Runs on every new view and every overlay repair pass. Best effort: without Docker's
 /// iptables integration there is nothing to open.
 async fn allow_overlay_in_docker_filter(cfg: &crate::NodeConfig) {
-    let spec = docker_user_spec(cfg, true);
+    let spec = docker_user_spec(cfg);
     let result = async {
         let listing = docker_user(&["-S"], "").await?;
         let own = format!("-A {DOCKER_USER} {spec}");
@@ -1232,16 +1227,10 @@ async fn allow_overlay_in_docker_filter(cfg: &crate::NodeConfig) {
     }
 }
 
-/// The overlay exception as `iptables -S` prints it after the chain's name. Without the mark
-/// it is the rule of daemons up to 1.2.4.
-fn docker_user_spec(cfg: &crate::NodeConfig, marked: bool) -> String {
-    let mark = if marked {
-        format!("-m comment --comment {DOCKER_USER_MARK} ")
-    } else {
-        String::new()
-    };
+/// Identify the overlay rule explicitly so operator rules are never modified.
+fn docker_user_spec(cfg: &crate::NodeConfig) -> String {
     format!(
-        "-i {} -o {} {mark}-j ACCEPT",
+        "-i {} -o {} -m comment --comment {DOCKER_USER_MARK} -j ACCEPT",
         cfg.wireguard_device, cfg.bridge_device
     )
 }
@@ -1255,38 +1244,9 @@ async fn docker_user(operation: &[&str], spec: &str) -> Result<String> {
     Ok(run("iptables", &args, None).await?.replace('"', ""))
 }
 
-/// Marks the rule that a daemon up to 1.2.4 left in `DOCKER-USER`, in its place and at once.
-/// Such a daemon kept exactly one, last; an operator's copy is told from it by who ran here
-/// before: only those daemons write the set `to` into the policy table, which the first
-/// policy of this version replaces. So this happens once after an update (again after a
-/// rollback), and never on a machine that no older daemon ran on.
-async fn adopt_docker_user_rule(cfg: &crate::NodeConfig) {
-    let older = format!(
-        "list set inet {} {}",
-        policy::TABLE,
-        policy::SET_BEFORE_1_2_5
-    );
-    if nft::nft(&older).await.is_err() {
-        return;
-    }
-    let (marked, unmarked) = (docker_user_spec(cfg, true), docker_user_spec(cfg, false));
-    let result = async {
-        let listing = docker_user(&["-S"], "").await?;
-        if let Some(at) = older_docker_user_rule(&listing, &marked, &unmarked) {
-            docker_user(&["-R", &at.to_string()], &marked).await?;
-        }
-        Ok::<_, Error>(())
-    };
-    if let Err(e) = result.await {
-        tracing::warn!(error = %e, "cannot mark the DOCKER-USER rule of the previous version");
-    }
-}
-
-/// Removes our rule from `DOCKER-USER`, and no other; how many copies there were. Runs before
-/// the policy table goes, which tells whether an unmarked rule is ours.
+/// Remove only overlay rules carrying the nca marker.
 pub(crate) async fn remove_docker_user_rule(cfg: &crate::NodeConfig) -> usize {
-    adopt_docker_user_rule(cfg).await;
-    let spec = docker_user_spec(cfg, true);
+    let spec = docker_user_spec(cfg);
     let mut removed = 0;
     while removed < 16 && docker_user(&["-D"], &spec).await.is_ok() {
         removed += 1;
@@ -1304,16 +1264,6 @@ fn docker_user_rules(listing: &str) -> Vec<&str> {
         .filter(|l| l.starts_with("-A "))
         .take_while(|l| *l != bare_return)
         .collect()
-}
-
-/// The number of the rule an older daemon left: the last one that is not marked, if it is
-/// the `unmarked` exception.
-fn older_docker_user_rule(listing: &str, marked: &str, unmarked: &str) -> Option<usize> {
-    let line = |spec: &str| format!("-A {DOCKER_USER} {spec}");
-    let (marked, unmarked) = (line(marked), line(unmarked));
-    let rules = docker_user_rules(listing);
-    let last = rules.iter().rposition(|rule| *rule != marked)?;
-    (rules[last] == unmarked).then_some(last + 1)
 }
 
 /// Where our rule `own` (as `iptables -S` prints it) belongs in the `DOCKER-USER` `listing`:

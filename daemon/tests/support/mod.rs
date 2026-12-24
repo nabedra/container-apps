@@ -1,28 +1,25 @@
-//! Owner: TA. Plan: Tests ("Only Docker, host networking and Caddy are replaced by behavioural
-//! fakes in `daemon/tests/support/`").
-//!
 //! Shared by the integration tests. Each test file does `mod support;` and uses what it needs.
 //! - [`fakes`]: `FakeRuntime` (Docker), `FakeNet` (bridge, overlay, nftables), `FakeProxy`
-//!   (Caddy), all recording every call into one shared [`fakes::FakeWorld`].
+//!   (ingress), all recording every call into one shared [`fakes::FakeWorld`].
 //! - [`cluster`]: N real `Node`s in one process over loopback, each behind a harness proxy
 //!   so a node can be partitioned; add, start, kill, join.
 //! - [`api`]: the admin API transport the tests call through (`Admin`).
-//! - [`v2`]: the HTTP client the v3 tests use (raw and typed calls, credentials), see its
-//!   module docs. Not glob re-exported: `use support::v2::*;`.
+//! - [`http_client`]: the HTTP client the v3 tests use (raw and typed calls, credentials), see its
+//!   module docs. Not glob re-exported: `use support::http_client::*;`.
 //! - [`v3`]: cluster start-up and credentials on the v3 API.
 //! - [`wait_until`]: polling with a deadline and a message, never a fixed sleep.
 
 #![allow(dead_code, non_snake_case, unused_imports, clippy::all)]
 
 pub mod api;
+pub mod auth;
 pub mod backup_file;
 pub mod cluster;
 pub mod db;
 pub mod fakes;
+pub mod http_client;
 pub mod rng;
-pub mod v2;
-pub mod v2_auth;
-pub mod v2_secrets_events;
+pub mod secrets_events;
 pub mod v3;
 
 pub use api::*;
@@ -66,12 +63,12 @@ where
 
 /// Installs the process's one `tracing` subscriber, once (RUST_LOG-free): warnings and errors to
 /// the test output, so a failing test shows the daemon's own complaints, and the log capture
-/// layer of [`v2_secrets_events::capture_logs`] (off until a test switches it on). It is the
+/// layer of [`secrets_events::capture_logs`] (off until a test switches it on). It is the
 /// capture layer's home because a process can set its global subscriber only once: whichever
 /// test starts a cluster first decides, and a capture installed by the test that needs it would
 /// be silently dropped when another test got there first.
 pub fn init_tracing() {
     use std::sync::Once;
     static ONCE: Once = Once::new();
-    ONCE.call_once(v2_secrets_events::install_subscriber);
+    ONCE.call_once(secrets_events::install_subscriber);
 }

@@ -55,9 +55,9 @@ fn process(number: u64) -> String {
     format!("nca-ingress@{number}.service")
 }
 
-/// Whether systemd runs this host.
-pub(super) fn available() -> bool {
-    Path::new("/run/systemd/system").is_dir()
+/// A previous daemon may have started the ingress before this machine lost its role.
+pub(super) fn installed() -> bool {
+    Path::new(DIR).join(SWITCH).exists()
 }
 
 /// The units' names and texts, for the copy of `nca` at `binary`.
@@ -74,7 +74,6 @@ Description=Port {port} of the nca ingress\n\
 [Socket]\n\
 ListenStream={port}\n\
 BindIPv6Only=both\n\
-ReusePort=yes\n\
 NoDelay=yes\n\
 Backlog=65535\n\
 Service={}\n\
@@ -242,14 +241,6 @@ pub(super) fn write() -> Result<()> {
 /// What is wrong with a port, for each that could not be opened.
 pub(super) type Closed = BTreeMap<u16, String>;
 
-/// What to say when a program that shares no port with an ingress listens on `port`. Caddy, and an
-/// older process of ours, share it.
-pub(super) fn foreign(port: u16) -> Option<String> {
-    super::ports::holder(port)
-        .filter(|name| !["caddy", "nca", "systemd"].contains(&name.as_str()))
-        .map(|name| taken(port, &name))
-}
-
 fn taken(port: u16, name: &str) -> String {
     format!("another program ({name}) uses port {port}")
 }
@@ -258,37 +249,28 @@ fn is_active(unit: &str) -> bool {
     systemctl(&["is-active", "--quiet", unit]).is_ok()
 }
 
-/// Opens each port that is not open yet. A running process gets a port that was opened now with
-/// the next [`restart`]; the second value says that it is needed.
-pub(super) fn open() -> (Closed, bool) {
+/// Opens each missing socket. Processes get any new sockets on the next restart.
+pub(super) fn open() -> Closed {
     let missing: Vec<u16> = PORTS
         .into_iter()
         .filter(|port| !is_active(&socket(*port)))
         .collect();
     if missing.is_empty() {
-        return (Closed::new(), false);
+        return Closed::new();
     }
     let mut closed = Closed::new();
-    let mut opened = false;
     for port in missing {
-        if let Some(why) = foreign(port) {
-            closed.insert(port, why);
-            continue;
-        }
         let _ = systemctl(&["stop", &port_unit(port)]);
-        match systemctl(&["start", &socket(port)]) {
-            Ok(()) => opened = true,
-            Err(e) => {
-                let _ = systemctl(&["reset-failed", &socket(port)]);
-                let why = match super::ports::holder(port) {
-                    Some(name) => taken(port, &name),
-                    None => format!("port {port} can't be opened: {}", e.message),
-                };
-                closed.insert(port, why);
-            }
+        if let Err(e) = systemctl(&["start", &socket(port)]) {
+            let _ = systemctl(&["reset-failed", &socket(port)]);
+            let why = match super::ports::holder(port) {
+                Some(name) => taken(port, &name),
+                None => format!("port {port} can't be opened: {}", e.message),
+            };
+            closed.insert(port, why);
         }
     }
-    (closed, opened)
+    closed
 }
 
 /// Runs the switch, whatever its unit was. On an error the process that served goes on.
@@ -309,28 +291,14 @@ pub(super) fn enable() -> Result<()> {
     let mut args = vec!["enable", "--quiet", SWITCH];
     args.extend(sockets.iter().map(String::as_str));
     systemctl(&args)?;
-    // The links must be there after a power loss: Caddy is not started any more.
+    // The links must be there after a power loss.
     sync_dir(&Path::new(DIR).join("sockets.target.wants").join("x"))?;
     sync_dir(&Path::new(DIR).join("multi-user.target.wants").join("x"))?;
     Ok(())
 }
 
-/// Ends the process that should serve and does not, at once, and closes the ports.
-pub(super) fn kill() {
-    let sockets = PORTS.map(socket);
-    let mut args = vec!["stop"];
-    args.extend(sockets.iter().map(String::as_str));
-    let _ = systemctl(&args);
-    // Without a stop first systemd would start it again.
-    end_newest(true);
-}
-
-/// Ends the process that should serve and does not. systemd starts it again on the same ports.
+/// End a process that no longer responds. systemd starts it again on the same ports.
 pub(super) fn kill_newest() {
-    end_newest(false);
-}
-
-fn end_newest(stop: bool) {
     let newest = client::processes()
         .unwrap_or_default()
         .last()
@@ -339,9 +307,6 @@ fn end_newest(stop: bool) {
     // It may have ended before it had a socket: then only systemd knows its number.
     for number in BTreeSet::from([newest, serving()]) {
         let unit = process(number);
-        if stop {
-            let _ = systemctl(&["stop", "--no-block", &unit]);
-        }
         let _ = systemctl(&["kill", "-s", "KILL", &unit]);
     }
 }

@@ -1,8 +1,7 @@
 //! (1.2.2) Sleep of apps with `Autoscale(min=0)`: when the count goes to zero.
 //!
 //! Each ingress machine reports, every `autoscale_interval`, when it last saw a request on the
-//! route domains of each app (`StatusReport.route_activity`, read from Caddy's per-host
-//! counters by `machine::route_activity`). Every voter keeps the latest report per (machine,
+//! route domains of each app (`StatusReport.route_activity`, read from the ingress by `machine::route_activity`). Every voter keeps the latest report per (machine,
 //! app) with the time it arrived ([`Metrics::record_route_activity`]).
 //!
 //! An app with `min == 0` goes to zero pods, from whatever count, when every signal that can

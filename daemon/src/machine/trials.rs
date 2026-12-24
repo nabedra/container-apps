@@ -22,12 +22,7 @@ pub(super) async fn run(ctx: MachineContext, mut shutdown: tokio::sync::watch::R
         if *ctx.gone.borrow() {
             return;
         }
-        let mut counts = trials.borrow_and_update().clone();
-        if ctx.proxy.caddy() {
-            for c in &mut counts {
-                c.complete = None;
-            }
-        }
+        let counts = trials.borrow_and_update().clone();
         if counts.is_empty() {
             continue;
         }

@@ -12,7 +12,7 @@
 //! update two generations of one instance may be listed on this machine at once; each runs,
 //! is probed, reported and removed on its own. A container carries all three on its labels
 //! and is adopted only by the row whose key matches them exactly; a container of an older
-//! allocation (or one made before the `nca.allocated_at` label existed) is unlisted.
+//! allocation or with an incomplete key is unlisted.
 //!
 //! Properties carried from `archive/design-review-2026-12-07:specs/allocation` (names as in the spec):
 //! - `NoStopWithoutCommit`: only the view (including a committed execution budget) removes
@@ -304,9 +304,7 @@ pub fn plan(
 
     // 1. Remove every container the view does not list as active (NoStopWithoutCommit:
     //    the view is committed state), and duplicates of a listed allocation (G08).
-    //    Only workload containers (those with `nca.alloc`) are the reconciler's: the proxy
-    //    (`nca.op=proxy`) and any other `nca.*` container without it are never touched here;
-    //    boot fencing (`view::fence`) still removes everything.
+    //    Only workload containers have an allocation label.
     //    A container whose stop already runs ([`Stops`]) is left to it: one stop per container.
     //    A container its stop gate holds (decision 55) waits for the gate.
     //    Until a voter confirmed the view in this run, a container of an allocation newer
@@ -315,7 +313,6 @@ pub fn plan(
     let mut ordered: Vec<&ContainerStatus> = observed
         .iter()
         .filter(|c| c.labels.contains_key(labels::ALLOC))
-        .filter(|c| c.labels.get(labels::OP).map(String::as_str) != Some("proxy"))
         .filter(|c| !memory.stopping.contains(&c.id))
         .filter(|c| {
             c.state != ContainerState::Running
@@ -408,17 +405,6 @@ pub fn plan(
         if is_stateful(a) && !boot_confirmed {
             continue;
         }
-        let deps_ready = a.pod.depends_on.iter().all(|dep| {
-            view.endpoints
-                .iter()
-                .any(|e| e.instance.app == k.instance.app && &e.instance.pod == dep && e.ready)
-        });
-        if !deps_ready {
-            if memory.reported.get(k) != Some(&InstanceStatus::Pending) {
-                actions.push(Action::Report(report(k, InstanceStatus::Pending)));
-            }
-            continue;
-        }
         // P7: a provisioned volume it mounts is not ready here yet; the pod says why.
         if let Some(why) = super::volumes::waiting_for(view, a) {
             let said = memory.reported.get(k) == Some(&InstanceStatus::Scheduled)
@@ -486,7 +472,7 @@ fn container_spec_with(
         env.extend(job.job.env.clone());
     }
     env.extend(secrets.environment.clone());
-    crate::v3::check_files(
+    crate::contract::declarations::check_files(
         &pod.files,
         &pod.mounts
             .iter()
@@ -496,8 +482,8 @@ fn container_spec_with(
     let mut files = BTreeMap::new();
     for (path, value) in &pod.files {
         let contents = match value {
-            crate::v2::wire::EnvValue::Plain(text) => text,
-            crate::v2::wire::EnvValue::Secret(binding) => secrets
+            crate::contract::wire::EnvValue::Plain(text) => text,
+            crate::contract::wire::EnvValue::Secret(binding) => secrets
                 .files
                 .get(&binding.secret)
                 .ok_or_else(|| Error::unavailable("missing pinned file secret"))?,
@@ -889,7 +875,7 @@ async fn hook(
 
 /// The lifecycle of a pod whose spec sets none (a cron run attempt, a handler pod): no hooks,
 /// and `grace` (`NodeConfig.stop_grace`, 30 s: SIGTERM, 30 s, SIGKILL) between SIGTERM and
-/// SIGKILL, not the 1.0.0 `Lifecycle` default.
+/// SIGKILL.
 fn default_lifecycle(grace: Duration) -> Lifecycle {
     Lifecycle {
         grace_period: format!("{}ms", grace.as_millis()),
@@ -897,20 +883,22 @@ fn default_lifecycle(grace: Duration) -> Lifecycle {
     }
 }
 
-/// Stop an existing container with the lifecycle pinned when it was created. Legacy
-/// containers without the label still fall back to their view's spec, and to `grace`
-/// (`NodeConfig.stop_grace`) without either.
+/// The container's lifecycle label stays authoritative through redeploys. The
+/// current allocation supplies the lifecycle before a container exists.
 fn lifecycle_of(
     alloc: Option<&ViewAllocation>,
     container: Option<&ContainerStatus>,
     grace: Duration,
 ) -> (Lifecycle, Duration, Duration) {
     let spec = alloc.filter(|a| !a.pod.image.is_empty() || a.job.is_some());
-    let lc = container
-        .and_then(|c| c.labels.get(labels::LIFECYCLE))
-        .and_then(|raw| serde_json::from_str(raw).ok())
-        .or_else(|| spec.and_then(|a| a.pod.lifecycle.clone()))
-        .unwrap_or_else(|| default_lifecycle(grace));
+    let lc = match container {
+        Some(c) => c
+            .labels
+            .get(labels::LIFECYCLE)
+            .and_then(|raw| serde_json::from_str(raw).ok()),
+        None => spec.and_then(|a| a.pod.lifecycle.clone()),
+    }
+    .unwrap_or_else(|| default_lifecycle(grace));
     let grace = parse_duration(&lc.grace_period).unwrap_or(grace);
     let drain = parse_duration(&lc.drain_timeout).unwrap_or(Duration::from_secs(600));
     (lc, grace, drain)
@@ -1059,8 +1047,8 @@ async fn create_and_start(
     else {
         return Ok(None);
     };
-    let receipt_enabled = alloc.job.is_none() && super::status::observes_starts(&view);
-    if receipt_enabled && !ctx.status.has_start_room() {
+    let is_pod = alloc.job.is_none();
+    if is_pod && !ctx.status.has_start_room() {
         return Ok(None);
     }
     let (id, created) = match existing {
@@ -1141,7 +1129,7 @@ async fn create_and_start(
     }
     let id = match created {
         Some(spec) => ctx.runtime.start_new(&spec, id).await?,
-        None if receipt_enabled => {
+        None if is_pod => {
             if !super::start_occurrences::start_existing(ctx, key, &id, async {}).await? {
                 return Ok(None);
             }
@@ -1157,7 +1145,7 @@ async fn create_and_start(
     ctx.net
         .guard_pods(&[(id.clone(), alloc.record.ip)], true)
         .await;
-    if receipt_enabled {
+    if is_pod {
         let observed_at = now_ms();
         let started_at = ctx
             .runtime
@@ -1189,14 +1177,10 @@ fn queue_start(ctx: &super::MachineContext, key: &AllocKey, started_at: Millis) 
 /// containers with the exact current labels and their own runtime evidence qualify.
 async fn recover_starts(
     ctx: &super::MachineContext,
-    view: &View,
     memory: &mut LocalMemory,
     observed: &[ContainerStatus],
     listed: &BTreeMap<AllocKey, &ViewAllocation>,
 ) {
-    if !super::status::observes_starts(view) {
-        return;
-    }
     memory
         .observed_starts
         .retain(|key| listed.contains_key(key));
@@ -1962,7 +1946,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
                         tracing::warn!(%error, "could not recover observed pod restarts");
                     }
                     limit_cpus(&ctx, &mut limits, &mut memory, &view, &observed, now);
-                    volumes.reconcile(&ctx, &view, &observed).await;
+                    volumes.reconcile(&ctx, &observed).await;
                     // A container that has run for a minute ends its start backoff.
                     for c in &observed {
                         if c.state == ContainerState::Running
@@ -1978,7 +1962,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
                         .iter()
                         .map(|a| (AllocKey::of(a), a))
                         .collect();
-                    recover_starts(&ctx, &view, &mut memory, &observed, &listed).await;
+                    recover_starts(&ctx, &mut memory, &observed, &listed).await;
                     // (1.1.0, P3) A pod's container that exited is reported failed with its
                     // exit code at once, before its restart waits out any backoff: out of
                     // traffic, the reason on the pod, and a crash loop the rollout can see.

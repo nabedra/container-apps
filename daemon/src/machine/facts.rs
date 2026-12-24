@@ -26,7 +26,7 @@ const CONNECT_TIMEOUT: Duration = Duration::from_millis(400);
 const REQUEST_TIMEOUT: Duration = Duration::from_millis(1_000);
 const BODY_LIMIT: usize = 64 * 1024;
 
-/// The wire architecture name (v2.md §9: `x86_64` -> `amd64`, `aarch64` -> `arm64`).
+/// The wire architecture name (`x86_64` -> `amd64`, `aarch64` -> `arm64`).
 pub fn architecture(raw: &str) -> String {
     match raw {
         "x86_64" | "amd64" | "x64" => "amd64".to_string(),

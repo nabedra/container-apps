@@ -101,15 +101,8 @@ impl StateReader {
     /// The snapshot and the active runs under a stop intent.
     pub(crate) fn job_inputs(&self) -> Result<(ClusterSnapshot, Vec<JobRunId>)> {
         let (mut snap, stops) = self.copied(|copy| (copy.snap.clone(), copy.stopping.clone()))?;
-        // (1.1.0, P4) A run that pinned no spec takes the architectures of its cron's image,
-        // under the cron's scope.
-        if snap.active_runs.iter().any(|r| r.spec.is_none()) {
-            let mut all: BTreeMap<_, _> = snap.image_platforms.into_iter().collect();
-            for (scope, images) in self.read(super::decl_cron::image_platforms)? {
-                all.entry(scope).or_default().extend(images);
-            }
-            snap.image_platforms = all.into_iter().collect();
-        }
+        // Job runs carry their pinned architectures. The snapshot already has
+        // app image platforms for handler attempts.
         // Decision 56: run attempts go only to machines the leader knows alive.
         super::machines::fill_liveness(self, &mut snap);
         Ok((snap, stops))
@@ -431,7 +424,7 @@ impl StateReader {
     /// (D) What every view's endpoint section is made of, in one read transaction: the
     /// applied index, every allocation (the active ones are the endpoints; a stopping one's
     /// machine stays a peer until it is gone), the machines committed unreachable (their pods
-    /// are not ready endpoints: no traffic, no DNS; decision 43), the pending rollout holds,
+    /// are not ready endpoints: no traffic, no DNS; decision 43),
     /// the trials of new versions (1.2.6), and each pod's
     /// `(app, name, version, spec)` (the spec only when its `version` is not `known`'s for that
     /// pod; versions are never reused, so an unchanged version is an unchanged spec).
@@ -443,7 +436,6 @@ impl StateReader {
         LogIndex,
         Vec<AllocationRecord>,
         std::collections::BTreeSet<MachineId>,
-        BTreeMap<super::rollout::DetailKey, Millis>,
         BTreeMap<super::rollout::DetailKey, Vec<u16>>,
         Vec<(String, String, u64, Option<serde_json::Value>)>,
         Vec<PodTrial>,
@@ -490,7 +482,6 @@ impl StateReader {
                 at.map(db::u).unwrap_or(0),
                 allocs,
                 unreachable,
-                super::rollout::traffic_holds(c, "", &[])?,
                 ports,
                 pods,
                 pod_trials(c)?,
@@ -559,7 +550,7 @@ impl StateReader {
         })
     }
 
-    // ── P2: v2 app declarations (`state/deploy.rs`) ──
+    // ── P2: app declarations (`state/deploy.rs`) ──
 
     /// The stored declaration of one app.
     pub fn app_decl(&self, app: &str) -> Result<Option<AppDeclRow>> {
@@ -580,8 +571,8 @@ impl StateReader {
         })
     }
 
-    /// History of one app, newest first; `None` when the app does not exist (v2.md §10.3:
-    /// the rows outlive the app, so a re-created app sees its earlier history again).
+    /// History of one app, newest first; `None` when the app does not exist.
+    /// The rows outlive the app, so a re-created app sees its earlier history again.
     pub fn app_history(
         &self,
         app: &str,
@@ -607,9 +598,9 @@ impl StateReader {
         })
     }
 
-    /// (P5b) The stored declaration of a connection, webhook or other `decl` kind.
+    /// (P5b) The stored declaration of a webhook or another `decl` kind.
     pub fn decl_declared(&self, kind: &str, id: &str) -> Result<Option<serde_json::Value>> {
-        self.read(|c| super::decl_connection::declared(c, kind, id))
+        self.read(|c| super::decl::declared(c, kind, id))
     }
 
     /// (P5b) Cluster webhooks in name order.
@@ -628,7 +619,7 @@ impl StateReader {
         &self,
         webhook: &str,
         page: &PageRequest,
-    ) -> Result<Option<Page<crate::v2::wire::Delivery>>> {
+    ) -> Result<Option<Page<crate::contract::wire::Delivery>>> {
         let limit = db::limit(page);
         let after = db::after(page)?;
         let before = if after.is_empty() {
@@ -641,7 +632,7 @@ impl StateReader {
             )
         };
         self.read(|c| {
-            if super::decl_connection::declared(c, "webhook", webhook)?.is_none() {
+            if super::decl::declared(c, "webhook", webhook)?.is_none() {
                 return Ok(None);
             }
             let items = super::webhook::deliveries(c, webhook, before, limit + 1)?;
@@ -650,12 +641,12 @@ impl StateReader {
     }
 
     /// `GET /v3/deployments/{id}` from one read transaction; `None` for an unknown ID or a
-    /// row older than the retention (v2.md §10.1).
+    /// row older than the retention.
     pub fn deployment_status(
         &self,
         id: &str,
         now: Millis,
-    ) -> Result<Option<crate::v2::wire::DeploymentStatus>> {
+    ) -> Result<Option<crate::contract::wire::DeploymentStatus>> {
         let Some(seq) = super::deploy::parse_deployment_id(id) else {
             return Ok(None);
         };
@@ -664,11 +655,11 @@ impl StateReader {
         let Some(mut status) = self.read(read)? else {
             return Ok(None);
         };
-        // A pending app's entry says why, as `apps.status` does (v2.md §9 `AppStatus`
+        // A pending app's entry says why, as `apps.status` does (`AppStatus`
         // counts): the reason of its first pod with no machine. One dry scheduling pass
         // over the same state, only when some entry has a pod waiting for a machine.
-        let unexplained = |app: &crate::v2::wire::AppStatus| {
-            app.state == crate::v2::wire::DeploymentState::Pending
+        let unexplained = |app: &crate::contract::wire::AppStatus| {
+            app.state == crate::contract::wire::DeploymentState::Pending
                 && app.message.is_none()
                 && app.pending_pods > 0
         };
@@ -693,15 +684,15 @@ impl StateReader {
                 }
             }
         }
-        // v2.md §10.2: the `message` of a `pending` or `rolling_out` deployment names its
+        // the `message` of a `pending` or `rolling_out` deployment names its
         // first app entry in the deciding state and that entry's reason (`"<app_id>:
         // <reason>"` in a batch, the reason alone for one app), as the deciding state of
         // every other combined state does. A batch that is `rolling_out` because some apps
         // are `ready` and none is `rolling_out` names its first app that is not `ready`
         // (the one it waits for).
-        use crate::v2::wire::DeploymentState as S;
+        use crate::contract::wire::DeploymentState as S;
         let batch = status.apps.len() > 1;
-        let named = |a: &crate::v2::wire::AppStatus| match (&a.message, batch) {
+        let named = |a: &crate::contract::wire::AppStatus| match (&a.message, batch) {
             (Some(m), true) => Some(format!("{}: {m}", a.app_id)),
             (Some(m), false) => Some(m.clone()),
             (None, true) => Some(a.app_id.clone()),
@@ -729,7 +720,7 @@ impl StateReader {
     }
 
     /// (P3) `apps.status`; `None` when the app is not declared.
-    pub fn app_status(&self, app: &str) -> Result<Option<crate::v2::wire::AppStatus>> {
+    pub fn app_status(&self, app: &str) -> Result<Option<crate::contract::wire::AppStatus>> {
         self.read(|c| super::rollout::app_status(c, app))
     }
 
@@ -749,16 +740,13 @@ impl StateReader {
 
     // ───────────── (1.1.0, P5) secrets ─────────────
 
-    /// `SecretInfo` of user secrets by name. Metadata
-    /// only; `updated_at` is 0 for a secret no 1.1.0 write has touched.
+    /// Metadata of user secrets by name.
     pub fn secret_infos(&self, page: &PageRequest) -> Result<Page<SecretInfoRow>> {
         let limit = db::limit(page);
         let after = db::after(page)?;
         self.read(|c| {
             let mut st = c.prepare_cached(
-                "SELECT s.name, s.version, COALESCE(m.updated_at, 0) FROM secret s
-                 LEFT JOIN secret_meta m ON m.name = s.name
-                 WHERE s.name > ?1 ORDER BY s.name LIMIT ?2",
+                "SELECT name, version, updated_at FROM secret WHERE name > ?1 ORDER BY name LIMIT ?2",
             )?;
             let rows = st.query_map(params![after, i64::from(limit + 1)], secret_info_row)?;
             let items = rows.collect::<rusqlite::Result<Vec<_>>>()?;
@@ -769,12 +757,11 @@ impl StateReader {
     /// `SecretInfo` of one user secret.
     pub fn secret_info(&self, name: &str) -> Result<Option<SecretInfoRow>> {
         self.read(|c| {
-            Ok(c.prepare_cached(
-                "SELECT s.name, s.version, COALESCE(m.updated_at, 0) FROM secret s
-                 LEFT JOIN secret_meta m ON m.name = s.name WHERE s.name = ?1",
-            )?
-            .query_row([name], secret_info_row)
-            .optional()?)
+            Ok(
+                c.prepare_cached("SELECT name, version, updated_at FROM secret WHERE name = ?1")?
+                    .query_row([name], secret_info_row)
+                    .optional()?,
+            )
         })
     }
 
@@ -939,9 +926,9 @@ pub(super) fn snapshot_from(
         controllers: super::machines::controllers(c)?,
         handler_reserve: super::machines::handler_reserve(c)?,
         image_platforms: image_platforms(c)?.into_iter().collect(),
-        volume_zones: super::volumes_v2::volume_zones(c, None)?.into(),
-        volume_waits: super::volumes_v2::volume_waits(c, None)?.into(),
-        volume_home_disk: super::volumes_v2::volume_home_disk(c, None)?.into(),
+        volume_zones: super::volumes::volume_zones(c, None)?.into(),
+        volume_waits: super::volumes::volume_waits(c, None)?.into(),
+        volume_home_disk: super::volumes::volume_home_disk(c, None)?.into(),
         quotas,
         ..Default::default()
     };
@@ -1006,15 +993,10 @@ pub(super) fn cron_row(c: &Connection, cron: &str) -> Result<CronRow> {
         .unwrap_or((false, 0));
     let last = c
         .query_row(
-            "SELECT scheduled_at, job_run FROM cron_occurrence WHERE cron = ?1
+            "SELECT scheduled_at FROM cron_occurrence WHERE cron = ?1
              ORDER BY scheduled_at DESC LIMIT 1",
             [cron],
-            |r| {
-                Ok((
-                    r.get::<_, i64>(0)?,
-                    r.get::<_, Option<String>>(1)?.map(JobRunId),
-                ))
-            },
+            |r| r.get(0),
         )
         .optional()?;
     Ok(CronRow {
@@ -1144,7 +1126,7 @@ impl StateReader {
     }
 
     /// One run of a cron (`usage` unset).
-    pub(crate) fn cron_run(&self, id: &str) -> Result<Option<crate::v2::wire::CronRun>> {
+    pub(crate) fn cron_run(&self, id: &str) -> Result<Option<crate::contract::wire::CronRun>> {
         self.read(|c| super::decl_cron::get_run(c, id))
     }
 
@@ -1154,7 +1136,7 @@ impl StateReader {
         cron_id: Option<&str>,
         state: Option<&str>,
         page: &PageRequest,
-    ) -> Result<Page<crate::v2::wire::CronRun>> {
+    ) -> Result<Page<crate::contract::wire::CronRun>> {
         let limit = db::limit(page);
         let after = db::after(page)?;
         let (before_at, before_id) = if after.is_empty() {
@@ -1410,26 +1392,26 @@ impl StateReader {
         self.read(super::drain::running)
     }
 
-    // ── P7: volumes (`state/volumes_v2.rs`) ──
+    // ── P7: volumes (`state/volumes.rs`) ──
 
     /// The leader's volume task input: `None` when no app declares an externally provisioned
-    /// volume and none is left (nothing to decide), else the snapshot and every `volume_v2`
+    /// volume and none is left (nothing to decide), else the snapshot and every `provisioned_volume`
     /// row from one transaction.
     pub fn volume_inputs(
         &self,
-    ) -> Result<Option<(ClusterSnapshot, Vec<super::volumes_v2::VolumeRow>)>> {
-        if !self.read(super::volumes_v2::any_provisioned)? {
+    ) -> Result<Option<(ClusterSnapshot, Vec<super::volumes::VolumeRow>)>> {
+        if !self.read(super::volumes::any_provisioned)? {
             return Ok(None);
         }
         let inputs = |copy: &super::copy::Copy, c: &Connection| {
-            Ok((copy.snap.clone(), super::volumes_v2::all_rows(c)?))
+            Ok((copy.snap.clone(), super::volumes::all_rows(c)?))
         };
         self.copied_with(inputs).map(Some)
     }
 
-    /// View section `volumes_v2` of `machine`.
+    /// View section `provisioned_volumes` of `machine`.
     pub fn volume_view(&self, machine: MachineId) -> Result<Vec<ViewVolume>> {
-        self.read(|c| super::volumes_v2::view_section(c, machine))
+        self.read(|c| super::volumes::view_section(c, machine))
     }
 
     // ── P10: usage (`state/usage.rs`)
@@ -1496,7 +1478,7 @@ impl StateReader {
 }
 
 /// `"pod <pending pod id>: <reason>"`, the message `apps.status` gives a pending app (the same
-/// pod id `apps.pods` lists: `<app>:<slot>:pending`, `api/v2/apps_read.rs`).
+/// pod id `apps.pods` lists: `<app>:<slot>:pending`, `api/admin/apps_read.rs`).
 fn pending_reason(u: &crate::scheduler::Unplaced) -> String {
     let i = &u.instance;
     let id = if i.pod == super::deploy::MAIN_POD {

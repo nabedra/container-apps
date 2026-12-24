@@ -75,7 +75,7 @@ async fn deliver_local(
     secret: Option<&[u8]>,
     events: &[Event],
     timeout: Duration,
-    targets: &crate::v2::validate::webhook::TargetPolicy,
+    targets: &crate::contract::validate::webhook::TargetPolicy,
 ) -> Result<u16> {
     let response = delivery_response(url, secret, events, timeout, targets).await?;
     let (status, _) = crate::api::http::collect(response, timeout).await?;
@@ -88,7 +88,7 @@ pub(crate) async fn deliver_local_test(
     secret: Option<&[u8]>,
     event: &Event,
     timeout: Duration,
-    targets: &crate::v2::validate::webhook::TargetPolicy,
+    targets: &crate::contract::validate::webhook::TargetPolicy,
 ) -> Result<u16> {
     let response =
         delivery_response(url, secret, std::slice::from_ref(event), timeout, targets).await?;
@@ -100,7 +100,7 @@ async fn delivery_response(
     secret: Option<&[u8]>,
     events: &[Event],
     timeout: Duration,
-    targets: &crate::v2::validate::webhook::TargetPolicy,
+    targets: &crate::contract::validate::webhook::TargetPolicy,
 ) -> Result<axum::http::Response<hyper::body::Incoming>> {
     let uri: axum::http::Uri = url
         .parse()
@@ -161,7 +161,7 @@ async fn delivery_response(
     crate::api::http::send(addr, tls, req, timeout).await
 }
 
-// ───────────────────────────── 1.1.0 cluster delivery (v2.md §14) ─────────────────────────────
+// ───────────────────────────── 1.1.0 cluster delivery ─────────────────────────────
 
 /// TLS for cluster webhooks: the system roots plus `NodeConfig.extra_webhook_roots` (PEM
 /// files), built once per distinct root list. A root file that cannot be read fails the
@@ -218,8 +218,8 @@ pub(crate) fn root_store(extra: &[std::path::PathBuf]) -> Result<rustls::RootCer
     Ok(roots)
 }
 
-/// One HTTPS `POST` of one event to a cluster webhook (v2.md §14): the §12.1 envelope as the
-/// body, `X-NCA-Event-Id`, `X-NCA-Delivery-Id` and, with a secret, `X-NCA-Signature:
+/// One HTTPS `POST` of one event to a cluster webhook: the envelope as the
+/// body, `X-NCA-Event-Id`, `X-NCA-Delivery-Id` and `X-NCA-Signature:
 /// t=<ms>,v1=<hex HMAC-SHA256(secret, "<t>.<body>")>`. Answers the status of the final
 /// response head, which must arrive within `cfg.webhook_timeout`; redirects are not followed
 /// (a 3xx is just a status). Plain `http://` is refused: cluster webhooks are HTTPS only
@@ -231,10 +231,10 @@ pub(crate) fn root_store(extra: &[std::path::PathBuf]) -> Result<rustls::RootCer
 /// of this request, when its answer's body was read within the timeout.
 pub(crate) async fn deliver_event(
     cfg: &crate::NodeConfig,
-    targets: &crate::v2::validate::webhook::TargetPolicy,
+    targets: &crate::contract::validate::webhook::TargetPolicy,
     url: &str,
-    secret: Option<&[u8]>,
-    event: &crate::v2::wire::Event,
+    secret: &[u8],
+    event: &crate::contract::wire::Event,
     delivery_id: &str,
     kept: &mut Option<KeptConnection>,
 ) -> Result<u16> {
@@ -257,16 +257,16 @@ pub(crate) async fn deliver_event(
 
 /// One HTTPS `POST` of `body` (JSON) to `url` under the cluster webhooks' rules: the target
 /// policy (`target::pick`), the trust roots (`cluster_tls`), `webhook_timeout`, and
-/// `X-NCA-Signature` over the body at the time of the attempt when `secret` is given.
+/// `X-NCA-Signature` over the body at the time of the attempt.
 /// Answers the response status. Shared by event delivery and (1.2.3) usage delivery
 /// (`usage::deliver`). The request goes on `kept` when that connection leads to the same
 /// address with the same TLS, and `kept` is then the connection of this request, when its
 /// answer's body was read within the timeout.
 pub(crate) async fn post_signed(
     cfg: &crate::NodeConfig,
-    targets: &crate::v2::validate::webhook::TargetPolicy,
+    targets: &crate::contract::validate::webhook::TargetPolicy,
     url: &str,
-    secret: Option<&[u8]>,
+    secret: &[u8],
     body: Vec<u8>,
     headers: &[(&str, &str)],
     kept: &mut Option<KeptConnection>,
@@ -274,7 +274,7 @@ pub(crate) async fn post_signed(
     let request = Post {
         to: Receiver::Webhook,
         url,
-        secret,
+        secret: Some(secret),
         body,
         headers,
         timeout: cfg.webhook_timeout,
@@ -319,7 +319,7 @@ pub(crate) struct JsonAnswer {
 /// Errors name the host or the address, never the path, the query, the key or the body.
 pub(crate) async fn post_json(
     cfg: &crate::NodeConfig,
-    targets: &crate::v2::validate::webhook::TargetPolicy,
+    targets: &crate::contract::validate::webhook::TargetPolicy,
     url: &str,
     bearer: Option<&str>,
     body: Vec<u8>,
@@ -394,7 +394,7 @@ struct Post<'a> {
 /// it came on. It goes on `kept` when that leads to the same place.
 async fn post(
     cfg: &crate::NodeConfig,
-    targets: &crate::v2::validate::webhook::TargetPolicy,
+    targets: &crate::contract::validate::webhook::TargetPolicy,
     request: Post<'_>,
     kept: Option<KeptConnection>,
 ) -> Result<(axum::http::Response<hyper::body::Incoming>, KeptConnection)> {
@@ -446,7 +446,7 @@ async fn post(
         .header("host", host_header)
         .header("content-type", "application/json")
         .header("user-agent", format!("nca/{}", crate::VERSION))
-        .header(crate::v2::DAEMON_VERSION_HEADER, crate::VERSION);
+        .header(crate::contract::DAEMON_VERSION_HEADER, crate::VERSION);
     for (k, v) in headers {
         b = b.header(*k, *v);
     }
@@ -502,10 +502,10 @@ async fn send_kept(
     Ok((response, KeptConnection { addr, tls, sender }))
 }
 
-/// The `webhook.test` event of `:test` (v2.md §12.2): never committed, so its `id` and
+/// The `webhook.test` event of `:test`: never committed, so its `id` and
 /// `cursor` are 0.
-pub(crate) fn test_event(cluster_id: &str, webhook: &str) -> crate::v2::wire::Event {
-    crate::v2::wire::Event {
+pub(crate) fn test_event(cluster_id: &str, webhook: &str) -> crate::contract::wire::Event {
+    crate::contract::wire::Event {
         id: 0,
         cursor: 0,
         event_type: event_type::WEBHOOK_TEST.to_string(),
@@ -517,7 +517,7 @@ pub(crate) fn test_event(cluster_id: &str, webhook: &str) -> crate::v2::wire::Ev
     }
 }
 
-/// The delivery ID of `(webhook, event)` (v2.md §9: `"<webhook>:<event_id>"`).
+/// The delivery ID of `(webhook, event)` (`"<webhook>:<event_id>"`).
 pub(crate) fn delivery_id(webhook: &str, event: u64) -> String {
     format!("{webhook}:{event}")
 }

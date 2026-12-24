@@ -18,7 +18,7 @@ use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::sync::mpsc;
 
-/// Admin request bodies (blueprints included).
+/// Admin request bodies (deployments included).
 pub const ADMIN_BODY_LIMIT: usize = 4 << 20;
 /// Raft RPC bodies (snapshots travel here).
 pub const RAFT_BODY_LIMIT: usize = 256 << 20;
@@ -97,7 +97,7 @@ pub struct Relayed;
 /// relays to another (`relay::forward_to`).
 pub(crate) const REQUEST_ID_HEADER: &str = "x-request-id";
 
-/// `req_<32 lowercase hex>` (v2.md §1).
+/// `req_<32 lowercase hex>`.
 fn well_formed_request_id(id: &str) -> bool {
     id.len() == 36
         && id.starts_with("req_")
@@ -120,7 +120,7 @@ fn is_peer_log_path(path: &str) -> bool {
 }
 
 /// The id a relaying daemon already gave this request: one request has one id end to end
-/// (v2.md §1, §5). Kept only from a machine whose certificate was verified: an admin request
+///. Kept only from a machine whose certificate was verified: an admin request
 /// relayed over `/peer/v1/admin` by a control-plane identity, and a pod's log read for an
 /// admin request (instance and job logs, [`is_peer_log_path`]) by a control-plane or machine
 /// identity; always well formed. A client never chooses its request id.
@@ -267,7 +267,7 @@ pub fn query_map(query: Option<&str>) -> HashMap<String, String> {
     query_pairs(query).into_iter().collect()
 }
 
-/// Every `name=value` pair of a query string, decoded, in request order (v2.md §1: `label`
+/// Every `name=value` pair of a query string, decoded, in request order (`label`
 /// may be repeated, `label=a=b&label=c=d`).
 pub fn query_pairs(query: Option<&str>) -> Vec<(String, String)> {
     let mut out = Vec::new();
@@ -375,7 +375,7 @@ pub fn bearer(headers: &HeaderMap) -> crate::Result<Option<String>> {
         .or_else(|| s.strip_prefix("bearer "))
         .ok_or_else(|| Error::unauthenticated("Authorization must be a Bearer token"))?
         .trim();
-    // (1.1.0) An `nca_v1` key carries the cluster CA certificate in its metadata (v2.md §3.1).
+    // (1.1.0) An `nca_v1` key carries the cluster CA certificate in its metadata.
     if token.is_empty() || token.len() > 16 * 1024 {
         return Err(Error::unauthenticated("malformed bearer token"));
     }
@@ -680,16 +680,12 @@ fn old_machine(remote: SocketAddr) {
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     if said.is_none_or(|at| at.elapsed() >= Duration::from_secs(3600)) {
         *said = Some(std::time::Instant::now());
-        tracing::warn!(
-            "a machine at {} offers only an old key exchange: it runs nca older than {}",
-            remote.ip(),
-            crate::state::SINCE_126
-        );
+        tracing::warn!("a machine at {} did not offer X25519MLKEM768", remote.ip(),);
     }
 }
 
 /// Every long-lived response (event watch, log follow) writes at least this often: an empty
-/// line after this much silence (v2.md §13).
+/// line after this much silence.
 pub const STREAM_KEEPALIVE: Duration = Duration::from_secs(5);
 
 /// How long data this daemon sent may stay unacknowledged before the kernel drops an
@@ -851,9 +847,9 @@ async fn connect_and_send(
     timeout: Duration,
     outside: bool,
 ) -> crate::Result<Response<hyper::body::Incoming>> {
-    // (1.1.0) Every daemon-to-daemon call names this daemon's version (v2.md §16).
+    // (1.1.0) Every daemon-to-daemon call names this daemon's version.
     req.headers_mut()
-        .entry(crate::v2::DAEMON_VERSION_HEADER)
+        .entry(crate::contract::DAEMON_VERSION_HEADER)
         .or_insert(HeaderValue::from_static(crate::VERSION));
     let fut = async move {
         let mut sender = connect(bind, addr, tls, timeout, outside).await?;
@@ -982,7 +978,7 @@ pub fn relay(resp: Response<hyper::body::Incoming>) -> Response<Body> {
     let mut r = Response::new(Body::new(body));
     *r.status_mut() = parts.status;
     // (1.1.0, P5) A relayed `GET /v3/events?follow=true` keeps the cursor it starts after.
-    let event_cursor = header::HeaderName::from_static(crate::v2::EVENT_CURSOR_HEADER);
+    let event_cursor = header::HeaderName::from_static(crate::contract::EVENT_CURSOR_HEADER);
     for name in [header::CONTENT_TYPE, header::ETAG, event_cursor] {
         if let Some(v) = parts.headers.get(&name) {
             r.headers_mut().insert(name, v.clone());

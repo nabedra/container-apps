@@ -103,8 +103,7 @@ pub(crate) struct Settings {
     pub endpoint: Option<SocketAddr>,
     pub allowed: Option<IpNet>,
     pub keepalive: Option<u16>,
-    /// `Some(None)` takes the preshared key away.
-    pub preshared: Option<Option<Secret>>,
+    pub preshared: Option<Secret>,
 }
 
 impl Settings {
@@ -367,8 +366,7 @@ fn peer_message(change: &Change) -> Message {
         .attr(PEER_KEY, key)
         .attr(PEER_FLAGS, &flags.to_ne_bytes());
     if let Some(preshared) = &settings.preshared {
-        let key = preshared.as_ref().map_or(&[0; 32], Secret::bytes);
-        peer = peer.attr(PEER_PRESHARED, key);
+        peer = peer.attr(PEER_PRESHARED, preshared.bytes());
     }
     if let Some(endpoint) = settings.endpoint {
         peer = peer.attr(PEER_ENDPOINT, &endpoint_bytes(endpoint));

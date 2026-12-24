@@ -1,5 +1,5 @@
 """``Deployment``: the receipt of a deploy, rollback or restart (plan: ``cluster/deployments.md``;
-wire: ``docs/api/v3.md`` §10)."""
+wire: ``docs/api/v3.md``)."""
 
 from __future__ import annotations
 

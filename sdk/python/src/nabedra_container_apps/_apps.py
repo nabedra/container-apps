@@ -1,4 +1,4 @@
-"""``cluster.apps`` (plan: ``cluster/app.md``; wire: ``docs/api/v3.md`` §11.2)."""
+"""``cluster.apps`` (plan: ``cluster/app.md``; wire: ``docs/api/v3.md``)."""
 
 from __future__ import annotations
 

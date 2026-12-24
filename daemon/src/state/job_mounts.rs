@@ -1,69 +1,16 @@
 //! Committed mount configuration and receipt authority for one job attempt.
 
 use super::{StateReader, apply::Ctx, db};
-use crate::leader::{LeaderContext, LeaderTask};
 use crate::types::*;
-use crate::{Error, ErrorCode, Result};
+use crate::{Error, Result};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
-use std::time::Duration;
-
-const FEATURE: &str = "job_volume_receipts";
 
 #[derive(Deserialize, Serialize)]
 pub(crate) struct JobMounts {
     pub(crate) mounts: Vec<Mount>,
     pub(crate) volumes: BTreeMap<String, (VolumeBindingReceipt, Volume)>,
-}
-
-pub(super) fn active(c: &Connection) -> Result<bool> {
-    match db::meta_get(c, FEATURE)? {
-        0 => Ok(false),
-        1 => Ok(true),
-        _ => Err(Error::unavailable(
-            "unsupported job volume receipt protocol",
-        )),
-    }
-}
-
-pub(super) fn validate_snapshot(c: &Connection) -> Result<()> {
-    let version = c.query_row(
-        "SELECT COALESCE((SELECT value FROM snap.state_meta WHERE key = ?1), 0)",
-        [FEATURE],
-        |r| r.get::<_, i64>(0),
-    )?;
-    if !matches!(version, 0 | 1) || version == 0 && active(c)? {
-        return Err(Error::unavailable(
-            "incompatible snapshot job volume receipt protocol",
-        ));
-    }
-    if version == 1
-        && !c.query_row(
-            "SELECT EXISTS(SELECT 1 FROM snap.sqlite_master
-             WHERE type = 'table' AND name = 'job_mount_configuration')",
-            [],
-            |r| r.get::<_, bool>(0),
-        )?
-    {
-        return Err(Error::unavailable(
-            "snapshot lacks job mount configurations",
-        ));
-    }
-    Ok(())
-}
-
-pub(super) fn activate(ctx: &Ctx<'_>, membership_idx: LogIndex) -> Response {
-    if active(ctx.c)? {
-        return Ok(Outcome::Ignored);
-    }
-    if ctx.membership_idx != Some(membership_idx) || !super::volume_receipts::active(ctx.c)? {
-        return Err(Error::conflict(
-            "job volume activation prerequisites changed",
-        ));
-    }
-    db::meta_set(ctx.c, FEATURE, 1)?;
-    Ok(Outcome::Done)
 }
 
 pub(super) fn configure(
@@ -72,9 +19,6 @@ pub(super) fn configure(
     instance: &InstanceId,
     spec: &Job,
 ) -> Result<()> {
-    if !active(ctx.c)? {
-        return Ok(());
-    }
     let mut volumes = BTreeMap::new();
     for mount in &spec.mounts {
         if volumes.contains_key(&mount.volume) {
@@ -171,40 +115,5 @@ impl StateReader {
                 allocation.allocated_at,
             )
         })
-    }
-}
-
-pub(crate) struct ActivationTask;
-
-#[async_trait::async_trait]
-impl LeaderTask for ActivationTask {
-    fn name(&self) -> &'static str {
-        "job-volume-receipt-activation"
-    }
-
-    fn interval(&self, _cfg: &crate::NodeConfig) -> Duration {
-        Duration::from_secs(3)
-    }
-
-    async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
-        if ctx.raft.job_volume_receipts_active() || !ctx.raft.volume_receipts_active() {
-            return Ok(());
-        }
-        let Some(membership_idx) = ctx.raft.membership_index() else {
-            return Ok(());
-        };
-        match ctx
-            .propose(Command::ActivateJobVolumeReceipts { membership_idx })
-            .await
-        {
-            Ok(Ok(_)) => Ok(()),
-            Ok(Err(e)) | Err(e)
-                if matches!(e.code, ErrorCode::Conflict | ErrorCode::Unavailable) =>
-            {
-                tracing::debug!(error = %e, "job volume receipt activation deferred");
-                Ok(())
-            }
-            Ok(Err(e)) | Err(e) => Err(e),
-        }
     }
 }

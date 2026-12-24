@@ -29,6 +29,8 @@ KEY_MARK = "KEYBYTES-0123456789"
 
 WIRE: dict[str, Any] = {
     "id": ID,
+    "kind": "uploaded",
+    "state": "ready",
     "domains": ["*.mapfre.es", "mapfre.es"],
     "issuer": "DigiCert Inc",
     "key_type": "rsa-2048",
@@ -44,14 +46,7 @@ def ms(value: int) -> datetime:
 
 
 class CertCase(FakeCase):
-    """A fake that answers the 1.2 handshake (`GET /v3/info`, API version 3). The shared fake still
-    describes a 1.1 daemon, so this case sets the daemon's side of the handshake itself and hides
-    the handshake from the recorded calls."""
-
-    def setUp(self) -> None:
-        super().setUp()
-        self.fake.info_doc.update(api_version=3, daemon_version="1.2.1")
-        self.fake.on("GET", "/v3/info", self.fake.info_doc)
+    """Use the shared API v3 fake and omit its handshake from the recorded calls."""
 
     def calls(self, **kw: Any) -> list[Any]:
         return [r for r in self.fake.api_requests(**kw) if r.path != "/v3/info"]
@@ -67,6 +62,7 @@ class CertificateModelTests(CertCase):
         cert = self.client.certificates.get(ID)
         self.assertIsInstance(cert, nca.Certificate)
         self.assertEqual(cert.id, ID)
+        self.assertEqual((cert.kind, cert.state), ("uploaded", "ready"))
         self.assertEqual(cert.domains, ("*.mapfre.es", "mapfre.es"))
         self.assertIs(type(cert.domains), tuple)
         self.assertEqual(cert.routes, ("portal.mapfre.es/",))

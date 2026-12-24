@@ -1,6 +1,6 @@
 //! Owner: P0 (foundation; P6 and P10 add their keys in the marked region). Cluster-wide
 //! settings committed through Raft (`cluster_config` table, change-map 2.2): `admin_sans`
-//! (v2.md §3.4) and the capacity and idle timings (P6).
+//! and the capacity and idle timings (P6).
 
 use super::apply::Ctx;
 use crate::error::{Error, Result};
@@ -13,6 +13,30 @@ pub const ADMIN_SANS: &str = "admin_sans";
 pub const CAPACITY_GRACE: &str = "capacity_grace";
 pub const CAPACITY_REPEAT: &str = "capacity_repeat";
 pub const IDLE_AFTER: &str = "idle_after";
+
+/// Setup fixes the address plan and identity for the lifetime of the cluster.
+pub(super) fn initialize(ctx: &Ctx<'_>, settings: &ClusterSettings) -> Response {
+    if settings.machine_prefix < settings.pod_cidr.prefix_len() || settings.machine_prefix > 30 {
+        return Err(Error::invalid(
+            "machine prefix must be inside the pod CIDR, at most /30",
+        ));
+    }
+    match super::db::settings(ctx.c)? {
+        Some(old) if &old != settings => {
+            return Err(Error::conflict("cluster settings are fixed at init"));
+        }
+        Some(_) => {}
+        None => super::db::write_resource(
+            ctx.c,
+            Kind::Cluster,
+            "",
+            "cluster",
+            &serde_json::to_value(settings)?,
+            1,
+        )?,
+    }
+    Ok(Outcome::Done)
+}
 
 /// `SetClusterConfig`: replaces one key. `null` deletes it (the node default applies again).
 pub(crate) fn set(ctx: &Ctx<'_>, key: &str, value: &Value) -> Response {

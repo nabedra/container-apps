@@ -1,59 +1,11 @@
 //! Committed facts about a volume mounted by one exact container and allocation.
 
 use super::{apply::Ctx, db};
-use crate::error::{Error, ErrorCode, Result};
-use crate::leader::{LeaderContext, LeaderTask};
+use crate::Result;
 use crate::types::*;
 use rusqlite::{Connection, OptionalExtension, params};
-use std::time::Duration;
-
-pub(super) fn active(c: &Connection) -> Result<bool> {
-    match db::meta_get(c, "volume_receipts")? {
-        0 => Ok(false),
-        1 => Ok(true),
-        _ => Err(Error::unavailable("unsupported volume receipt protocol")),
-    }
-}
-
-pub(super) fn validate_snapshot(c: &Connection) -> Result<()> {
-    let version = c.query_row(
-        "SELECT COALESCE((SELECT value FROM snap.state_meta WHERE key = 'volume_receipts'), 0)",
-        [],
-        |r| r.get::<_, i64>(0),
-    )?;
-    if !matches!(version, 0 | 1) || version == 0 && active(c)? {
-        return Err(Error::unavailable(
-            "incompatible snapshot volume receipt protocol",
-        ));
-    }
-    if version == 1
-        && !c.query_row(
-            "SELECT EXISTS(SELECT 1 FROM snap.sqlite_master
-             WHERE type = 'table' AND name = 'observed_volume')",
-            [],
-            |r| r.get::<_, bool>(0),
-        )?
-    {
-        return Err(Error::unavailable("snapshot lacks volume receipts"));
-    }
-    Ok(())
-}
-
-pub(super) fn activate(ctx: &Ctx<'_>, membership_idx: LogIndex) -> Response {
-    if active(ctx.c)? {
-        return Ok(Outcome::Ignored);
-    }
-    if ctx.membership_idx != Some(membership_idx) {
-        return Err(Error::conflict("Raft membership changed before activation"));
-    }
-    db::meta_set(ctx.c, "volume_receipts", 1)?;
-    Ok(Outcome::Done)
-}
 
 pub(super) fn record(ctx: &Ctx<'_>, machine: MachineId, receipt: &VolumeReceipt) -> Response {
-    if !active(ctx.c)? {
-        return Err(Error::unavailable("volume receipts are inactive"));
-    }
     let alloc = &receipt.allocation;
     let binding = &receipt.binding;
     let Some(owner) = db::get_machine(ctx.c, machine)? else {
@@ -78,10 +30,7 @@ pub(super) fn record(ctx: &Ctx<'_>, machine: MachineId, receipt: &VolumeReceipt)
     let row = db::get_alloc_at(ctx.c, &alloc.instance, alloc.generation, alloc.allocated_at)?
         .filter(|a| a.machine == machine);
     let job = alloc.instance.pod.contains('.');
-    if job
-        && (!super::job_mounts::active(ctx.c)?
-            || !super::job_mounts::accepts(ctx.c, machine, receipt)?)
-    {
+    if job && !super::job_mounts::accepts(ctx.c, machine, receipt)? {
         return Ok(Outcome::Ignored);
     }
     let machine = machine.to_string();
@@ -189,9 +138,6 @@ fn current_pod_binding(
 }
 
 pub(super) fn retire(ctx: &Ctx<'_>, allocation: &AllocationRecord) -> Result<()> {
-    if !active(ctx.c)? {
-        return Ok(());
-    }
     let machine = allocation.machine.to_string();
     let instance = allocation.instance.to_string();
     let at = db::i(allocation.allocated_at);
@@ -210,39 +156,4 @@ pub(super) fn retire(ctx: &Ctx<'_>, allocation: &AllocationRecord) -> Result<()>
         )?.execute(params![machine, instance, at])?;
     }
     Ok(())
-}
-
-pub(crate) struct ActivationTask;
-
-#[async_trait::async_trait]
-impl LeaderTask for ActivationTask {
-    fn name(&self) -> &'static str {
-        "volume-receipt-activation"
-    }
-
-    fn interval(&self, _cfg: &crate::NodeConfig) -> Duration {
-        Duration::from_secs(3)
-    }
-
-    async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
-        if ctx.raft.volume_receipts_active() {
-            return Ok(());
-        }
-        let Some(membership_idx) = ctx.raft.membership_index() else {
-            return Ok(());
-        };
-        match ctx
-            .propose(Command::ActivateVolumeReceipts { membership_idx })
-            .await
-        {
-            Ok(Ok(_)) => Ok(()),
-            Ok(Err(e)) | Err(e)
-                if matches!(e.code, ErrorCode::Conflict | ErrorCode::Unavailable) =>
-            {
-                tracing::debug!(error = %e, "volume receipt activation deferred");
-                Ok(())
-            }
-            Ok(Err(e)) | Err(e) => Err(e),
-        }
-    }
 }

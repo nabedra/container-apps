@@ -1,59 +1,14 @@
 //! Committed facts from the current leader's authenticated local SWIM observer.
 
 use super::{apply::Ctx, db};
-use crate::error::{Error, ErrorCode, Result};
+use crate::error::{Error, Result};
 use crate::leader::{LeaderContext, LeaderTask};
 use crate::swim::{Liveness, Member, MembershipEvent};
 use crate::types::*;
-use rusqlite::{Connection, params};
+use rusqlite::params;
 use std::collections::{BTreeMap, HashMap};
 use std::time::Duration;
 use tokio::sync::broadcast::{Receiver, error::TryRecvError};
-
-pub(super) fn active(c: &Connection) -> Result<bool> {
-    match db::meta_get(c, "machine_suspicion")? {
-        0 => Ok(false),
-        1 => Ok(true),
-        _ => Err(Error::unavailable("unsupported machine suspicion protocol")),
-    }
-}
-
-pub(super) fn validate_snapshot(c: &Connection) -> Result<()> {
-    let version = c.query_row(
-        "SELECT COALESCE((SELECT value FROM snap.state_meta WHERE key = 'machine_suspicion'), 0)",
-        [],
-        |r| r.get::<_, i64>(0),
-    )?;
-    if !matches!(version, 0 | 1) || version == 0 && active(c)? {
-        return Err(Error::unavailable(
-            "incompatible snapshot machine suspicion protocol",
-        ));
-    }
-    if version == 1
-        && !c.query_row(
-            "SELECT EXISTS(SELECT 1 FROM snap.sqlite_master
-             WHERE type = 'table' AND name = 'machine_suspicion')",
-            [],
-            |r| r.get::<_, bool>(0),
-        )?
-    {
-        return Err(Error::unavailable(
-            "snapshot lacks machine suspicion receipts",
-        ));
-    }
-    Ok(())
-}
-
-pub(super) fn activate(ctx: &Ctx<'_>, membership_idx: LogIndex) -> Response {
-    if active(ctx.c)? {
-        return Ok(Outcome::Ignored);
-    }
-    if ctx.membership_idx != Some(membership_idx) {
-        return Err(Error::conflict("Raft membership changed before activation"));
-    }
-    db::meta_set(ctx.c, "machine_suspicion", 1)?;
-    Ok(Outcome::Done)
-}
 
 pub(super) fn observe(
     ctx: &Ctx<'_>,
@@ -62,7 +17,7 @@ pub(super) fn observe(
     machine_changed_at: LogIndex,
     term: u64,
 ) -> Response {
-    if term == 0 || term != ctx.term || !active(ctx.c)? {
+    if term == 0 || term != ctx.term {
         return Ok(Outcome::Ignored);
     }
     let Some(record) = db::get_machine(ctx.c, machine)? else {
@@ -91,41 +46,6 @@ pub(super) fn observe(
         super::machines::machine_data(machine),
     )?;
     Ok(Outcome::Done)
-}
-
-pub(crate) struct ActivationTask;
-
-#[async_trait::async_trait]
-impl LeaderTask for ActivationTask {
-    fn name(&self) -> &'static str {
-        "machine-suspicion-activation"
-    }
-
-    fn interval(&self, _cfg: &crate::NodeConfig) -> Duration {
-        Duration::from_secs(3)
-    }
-
-    async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
-        if ctx.raft.machine_suspicion_active() {
-            return Ok(());
-        }
-        let Some(membership_idx) = ctx.raft.membership_index() else {
-            return Ok(());
-        };
-        match ctx
-            .propose(Command::ActivateMachineSuspicion { membership_idx })
-            .await
-        {
-            Ok(Ok(_)) => Ok(()),
-            Ok(Err(e)) | Err(e)
-                if matches!(e.code, ErrorCode::Conflict | ErrorCode::Unavailable) =>
-            {
-                tracing::debug!(error = %e, "machine suspicion activation deferred");
-                Ok(())
-            }
-            Ok(Err(e)) | Err(e) => Err(e),
-        }
-    }
 }
 
 #[derive(Default)]
@@ -159,14 +79,12 @@ impl LeaderTask for ObservationTask {
         let Some(events) = self.events.as_mut() else {
             return Ok(());
         };
-        let active = ctx.raft.machine_suspicion_active();
         // Consume what was queued at the start of this pass. A newer signal supersedes a
         // pending one. Never reconstruct an edge from a later roster after a lagged receiver.
         for _ in 0..events.len() {
             match events.try_recv() {
                 Ok(MembershipEvent { member, .. }) => {
-                    if active
-                        && member.liveness == Liveness::Suspect
+                    if member.liveness == Liveness::Suspect
                         && member.id != ctx.me
                         && self
                             .acknowledged
@@ -191,7 +109,7 @@ impl LeaderTask for ObservationTask {
                 Err(TryRecvError::Empty | TryRecvError::Closed) => break,
             }
         }
-        if self.pending.is_empty() || !active {
+        if self.pending.is_empty() {
             return Ok(());
         }
         let mut proposals = Vec::new();

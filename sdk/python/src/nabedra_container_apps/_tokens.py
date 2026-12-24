@@ -1,5 +1,5 @@
 """``cluster.tokens`` and the two-step issuance shared with ``machines.invite`` (plan:
-``cluster/tokens.md``; wire: ``docs/api/v3.md`` §6.1, §11.6)."""
+``cluster/tokens.md``; wire: ``docs/api/v3.md``)."""
 
 from __future__ import annotations
 

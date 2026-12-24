@@ -3,9 +3,7 @@
 //! Architecture ("api forwards to the Raft leader").
 //!
 //! One `axum` router per listener:
-//! - [`admin_routes`]: `/v3/...` (1.1.0, [`v2`]) on TLS 7400 (bearer) and on
-//!   `/run/nca/nca.sock` (local root, `Principal::Local`); `/v1/...` answers
-//!   `410 incompatible_api`.
+//! - [`admin_routes`]: `/v3/...` on controller TLS (bearer) and on the local Unix socket.
 //! - `peer::routes`: `/peer/v1/...` on TLS 7400 with a cluster client certificate:
 //!   `view` (D's `machine::view::build_delta_with`), `status` (D's `machine::status::ingest`),
 //!   `raft` and `propose` (A's `RaftHandle::handle_rpc` / `handle_forward`), and the
@@ -18,13 +16,13 @@
 //! member, which holds no state, relays the whole request to a voter over the peer API
 //! (`/peer/v1/admin/...`, authenticated by its machine certificate, bearer passed through).
 
+pub mod admin;
 pub(crate) mod audit;
 pub mod client;
 pub mod http;
 mod pagination;
 pub mod peer;
 pub(crate) mod relay;
-pub mod v2;
 
 use crate::Result;
 use crate::types::*;
@@ -62,21 +60,20 @@ pub struct ForwardRequest {
     pub idempotency: Option<IdempotencyKey>,
 }
 
-/// The admin routes: `/v3/...`, plus `/v1/...` (a `410 incompatible_api` for every `/v1`
-/// path). Also nested under `/peer/v1/admin` for relays.
+/// Admin routes are also nested under `/peer/v1/admin` for relays.
 pub fn admin_routes(ctx: ApiContext) -> axum::Router {
-    v2::router(ctx.clone()).merge(v2::v1_removed())
+    admin::router(ctx)
 }
 
 /// The layers around every router this daemon serves: the version handshake, then (outermost)
-/// the request id and the error envelope (v2.md §5).
+/// the request id and the error envelope.
 fn outer_layers(app: axum::Router, ctx: ApiContext) -> axum::Router {
-    app.layer(axum::middleware::from_fn_with_state(ctx, v2::handshake))
+    app.layer(axum::middleware::from_fn_with_state(ctx, admin::handshake))
         .layer(axum::middleware::from_fn(http::request_id))
 }
 
 /// (1.2.5) The admin API without a listener, its layers included: the leader serves the requests
-/// of cluster links with it (`link`), each marked with its `v2::LinkCaller`.
+/// of cluster links with it (`link`), each marked with its `admin::LinkCaller`.
 pub(crate) fn in_process(ctx: ApiContext) -> axum::Router {
     outer_layers(admin_routes(ctx.clone()).fallback(http::fallback), ctx)
 }
@@ -96,34 +93,28 @@ pub async fn serve(
     if let Some(cluster) = &ctx.cluster {
         let tls = crate::auth::PeerTls::new(&cluster.identity)?;
         let listener = http::TlsListener::bind(ctx.cfg.listen, tls, shutdown.clone()).await?;
-        let mut app = peer::routes(ctx.clone());
-        let control_plane = cluster.identity.control_plane();
-        if control_plane {
-            app = app.merge(admin_routes(ctx.clone()));
+        let peer = peer::routes(ctx.clone());
+        let app = if cluster.identity.control_plane() {
+            peer.merge(admin_routes(ctx.clone()))
+                .fallback(http::fallback)
         } else {
-            // Workers serve no admin API; `/v1` still answers 410.
-            app = app.merge(v2::v1_removed());
-        }
-        let app = if control_plane {
-            app.fallback(http::fallback)
-        } else {
-            app.fallback(worker_tls_fallback)
+            peer.fallback(worker_tls_fallback)
         };
         handles.push(spawn_server(listener, app, ctx.clone(), shutdown.clone()));
     }
     Ok(handles)
 }
 
-/// What a worker's TLS listener says to a `/v3` call (v2.md §11.13).
+/// What a worker's TLS listener says to a `/v3` call.
 const WORKER_TLS: &str = "this machine is a worker: it serves no admin API; call a controller's \
                           endpoint";
 
 /// The fallback of a worker's TLS listener: every `/v3` path and method is `403 forbidden`
-/// (v2.md §11.13, decision 49), with or without a key and before any key is looked at (a
+/// (decision 49), with or without a key and before any key is looked at (a
 /// worker holds no cluster state to check one against); anything else is `404`.
 async fn worker_tls_fallback(uri: axum::http::Uri) -> http::ApiError {
     let path = uri.path();
-    if path == "/v3" || path.starts_with("/v3/") || path.starts_with("/v3:") {
+    if admin::is_admin_path(path) {
         http::ApiError(crate::Error::forbidden(WORKER_TLS))
     } else {
         http::fallback().await
@@ -148,7 +139,7 @@ where
     // watches `stop` (sent at the hard stop, and seen as well when this task ends or is
     // aborted, its sender dropped) and ends with it, which ends its connection. The stop
     // layer sits inside the request id layer, so the answer it gives a request it ends has
-    // the error envelope and the request id like every other error (v2.md §5).
+    // the error envelope and the request id like every other error.
     let (stop_tx, stop_rx) = tokio::sync::watch::channel(false);
     let app = app.layer(axum::middleware::from_fn_with_state(
         Stops {
@@ -220,7 +211,7 @@ async fn until_stop(
     let response = tokio::select! {
         r = next.run(req) => r,
         () = http::wait_shutdown(cut) => {
-            // v2.md §5: `503` says nothing was done, which holds for a read. A write ended at
+            // `503` says nothing was done, which holds for a read. A write ended at
             // the hard stop may already have been proposed: its outcome is unknown.
             let e = if read {
                 crate::Error::unavailable(SHUTTING_DOWN)

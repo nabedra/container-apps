@@ -1,8 +1,5 @@
-//! Owner: A. Crons and job runs: `RecordCronOccurrence`, `SetCronPaused`,
-//! `RecordJobAttempt`. Spec `archive/design-review-2026-12-07:specs/cron` (C02–C09), rule "Cron pass".
-//!
-//! A run is busy (running or unknown, for `forbid` and `replace`) until it is done: an
-//! attempt succeeded or was cancelled, or the last allowed attempt failed.
+//! Apply scheduled occurrences, pauses and job attempts. The declaration pins a run's
+//! execution settings. App handlers use their own job rows and retry policy.
 
 use super::alloc;
 use super::apply::{Ctx, violates};
@@ -46,16 +43,6 @@ fn terminal(s: JobRunState) -> bool {
     )
 }
 
-/// The run id of an occurrence, decided in `apply` so two leaders can never create two runs
-/// for one occurrence (G17_OneRunPerOccurrence).
-pub fn occurrence_run_id(cron: &str, scheduled_at: Millis) -> JobRunId {
-    let d = aws_lc_rs::digest::digest(
-        &aws_lc_rs::digest::SHA256,
-        format!("{cron}\0{scheduled_at}").as_bytes(),
-    );
-    JobRunId(format!("cron-{}", hex::encode(&d.as_ref()[..16])))
-}
-
 fn cron_state(c: &Connection, cron: &str) -> Result<(bool, Millis)> {
     Ok(c.query_row(
         "SELECT paused, MAX(cursor, 0)
@@ -80,238 +67,10 @@ pub(super) fn busy_runs(c: &Connection, cron: &str) -> Result<Vec<String>> {
     Ok(rows.collect::<rusqlite::Result<_>>()?)
 }
 
-/// The committed activation boundary and durable sweep position.
-pub(crate) fn cron_protocol(c: &Connection) -> Result<Option<(Millis, Option<CronSweepKey>)>> {
-    Ok(c.query_row(
-        "SELECT activated_at, sweep_app, sweep_name FROM cron_protocol WHERE id = 1",
-        [],
-        |row| {
-            let at = row.get(0)?;
-            let app: Option<String> = row.get(1)?;
-            let name: Option<String> = row.get(2)?;
-            Ok((
-                at,
-                app.zip(name).map(|(app, name)| CronSweepKey { app, name }),
-            ))
-        },
-    )
-    .optional()?)
-}
-
-pub(crate) fn activate_cron_replay(ctx: &Ctx<'_>, membership_idx: LogIndex) -> Response {
-    if cron_protocol(ctx.c)?.is_some() {
-        return Ok(Outcome::Ignored);
-    }
-    if ctx.membership_idx != Some(membership_idx) {
-        return Err(Error::conflict(
-            "Raft membership changed before cron replay activation",
-        ));
-    }
-    ctx.c.execute(
-        "INSERT INTO cron_protocol (id, activated_at) VALUES (1, ?1)",
-        [ctx.at],
-    )?;
-    Ok(Outcome::Done)
-}
-
-pub(crate) fn advance_cron_sweep(
-    ctx: &Ctx<'_>,
-    expected_after: Option<&CronSweepKey>,
-    after: Option<&CronSweepKey>,
-) -> Response {
-    let Some((_, current)) = cron_protocol(ctx.c)? else {
-        return Err(Error::conflict("cron replay is inactive"));
-    };
-    if current.as_ref() != expected_after {
-        return Ok(Outcome::Ignored);
-    }
-    if let Some(after) = after {
-        split_cron(&format!("{}/{}", after.app, after.name))?;
-    }
-    ctx.c.execute(
-        "UPDATE cron_protocol SET sweep_app = ?1, sweep_name = ?2 WHERE id = 1",
-        params![after.map(|key| &key.app), after.map(|key| &key.name)],
-    )?;
-    Ok(Outcome::Done)
-}
-
-pub(crate) fn cron_fence(
-    c: &Connection,
-    cron: &str,
-    version: u64,
-    activated_at: Millis,
-) -> Result<(bool, CronFence)> {
-    let state: Option<(bool, Millis)> = c
-        .query_row(
-            "SELECT paused, cursor FROM cron_state WHERE cron = ?1",
-            [cron],
-            |r| Ok((r.get(0)?, r.get(1)?)),
-        )
-        .optional()?;
-    let newest: Option<Millis> = c.query_row(
-        "SELECT MAX(scheduled_at) FROM cron_occurrence WHERE cron = ?1",
-        [cron],
-        |r| r.get(0),
-    )?;
-    let cutoff: Option<Millis> = c
-        .query_row(
-            "SELECT cutoff FROM cron_cutoff WHERE cron = ?1",
-            [cron],
-            |r| r.get(0),
-        )
-        .optional()?;
-    let (paused, resume_cursor) = state.unwrap_or((false, 0));
-    let floor = state
-        .map(|(_, cursor)| cursor)
-        .into_iter()
-        .chain(newest)
-        .chain(cutoff)
-        .max()
-        .unwrap_or(activated_at);
-    Ok((
-        paused,
-        CronFence {
-            version,
-            resume_cursor,
-            floor,
-        },
-    ))
-}
-
-pub(crate) fn cron_recovery_receipt(
-    c: &Connection,
-    cron: &str,
-    version: u64,
-    cutoff: Millis,
-) -> Result<Option<CronRecoveryReceipt>> {
-    Ok(c.query_row(
-        "SELECT resume_cursor, floor, scheduled_at, job_run
-         FROM cron_recovery WHERE cron = ?1 AND version = ?2 AND cutoff = ?3",
-        params![cron, db::i(version), cutoff],
-        |r| {
-            Ok(CronRecoveryReceipt {
-                fence: CronFence {
-                    version,
-                    resume_cursor: r.get(0)?,
-                    floor: r.get(1)?,
-                },
-                cutoff,
-                scheduled_at: r.get(2)?,
-                run: r.get::<_, Option<String>>(3)?.map(JobRunId),
-            })
-        },
-    )
-    .optional()?)
-}
-
-pub(crate) fn cron_eligible(c: &Connection, app: &str, cron: &Cron) -> Result<bool> {
-    let active = db::get_typed::<App>(c, Kind::App, "", app)?.is_some_and(|(app, _)| !app.stopped);
-    Ok(active && db::get_resource(c, Kind::Job, app, &cron.job)?.is_some())
-}
-
-fn active_cron(ctx: &Ctx<'_>, cron: &str) -> Result<(String, Cron, bool, CronFence)> {
-    let (app, name) = split_cron(cron)?;
-    let Some((activated_at, _)) = cron_protocol(ctx.c)? else {
-        return Err(Error::conflict("cron replay is inactive"));
-    };
-    let row = db::get_resource(ctx.c, Kind::Cron, app, name)?
-        .ok_or_else(|| Error::not_found(format!("cron {cron:?}")))?;
-    let (paused, fence) = cron_fence(ctx.c, cron, row.version, activated_at)?;
-    Ok((app.to_owned(), db::typed(&row)?, paused, fence))
-}
-
-pub(crate) fn record_next_occurrence(
-    ctx: &Ctx<'_>,
-    cron: &str,
-    scheduled_at: Millis,
-    expected: CronFence,
-) -> Response {
-    let (app, spec, paused, fence) = match active_cron(ctx, cron) {
-        Err(err) if err.code == crate::error::ErrorCode::NotFound => return Ok(Outcome::Ignored),
-        result => result?,
-    };
-    if paused
-        || expected != fence
-        || scheduled_at > ctx.at
-        || !cron_eligible(ctx.c, &app, &spec)?
-        || crate::jobs::next_after(&spec.schedule, &spec.timezone, fence.floor)?
-            != Some(scheduled_at)
-    {
-        return Ok(Outcome::Ignored);
-    }
-    write_occurrence(ctx, &app, &spec, cron, scheduled_at, false)?;
-    Ok(Outcome::Done)
-}
-
-pub(crate) fn recover_cron(
-    ctx: &Ctx<'_>,
-    cron: &str,
-    cutoff: Millis,
-    expected: CronFence,
-) -> Response {
-    if let Some(receipt) = cron_recovery_receipt(ctx.c, cron, expected.version, cutoff)? {
-        return if receipt.fence == expected {
-            Ok(Outcome::CronRecovered { receipt })
-        } else {
-            Err(Error::conflict(
-                "recovery cutoff already has a receipt with a different fence",
-            ))
-        };
-    }
-    let (app, spec, paused, fence) = active_cron(ctx, cron)?;
-    if expected != fence || paused {
-        return Err(Error::conflict(format!(
-            "cron {cron:?} fence changed or cron paused; current version {}, resume_cursor {}, floor {}",
-            fence.version, fence.resume_cursor, fence.floor,
-        )));
-    }
-    if cutoff <= fence.floor || cutoff > ctx.at.saturating_sub(5_000) {
-        return Err(Error::invalid(
-            "cutoff must be after the scheduling floor and at least 5 seconds behind the leader timestamp",
-        ));
-    }
-    if !cron_eligible(ctx.c, &app, &spec)? {
-        return Err(Error::conflict("the cron's app or job is unavailable"));
-    }
-    let Some(scheduled_at) =
-        crate::jobs::latest_at_or_before(&spec.schedule, &spec.timezone, cutoff)?
-            .filter(|&at| at > fence.floor)
-    else {
-        return Ok(Outcome::Ignored);
-    };
-    let run = write_occurrence(ctx, &app, &spec, cron, scheduled_at, false)?;
-    ctx.c.execute(
-        "INSERT INTO cron_recovery (cron, version, cutoff, resume_cursor, floor, scheduled_at, job_run)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-        params![cron, db::i(fence.version), cutoff, fence.resume_cursor, fence.floor, scheduled_at,
-                run.as_ref().map(|run| &run.0)],
-    )?;
-    ctx.c.execute(
-        "INSERT INTO cron_cutoff (cron, cutoff) VALUES (?1, ?2)
-         ON CONFLICT(cron) DO UPDATE SET cutoff = excluded.cutoff",
-        params![cron, cutoff],
-    )?;
-    Ok(Outcome::CronRecovered {
-        receipt: CronRecoveryReceipt {
-            fence,
-            cutoff,
-            scheduled_at,
-            run,
-        },
-    })
-}
-
-/// (1.1.0, P4) How late an occurrence may be recorded and still start a run. A later one
-/// (a leader change or a stalled leader outlasted it) is recorded as skipped: missed
-/// occurrences are never replayed (v2.md §11.10).
+/// Missed occurrences outside this window are never replayed.
 pub const LATE_OCCURRENCE_MS: Millis = 10_000;
 
-pub(crate) fn record_occurrence(
-    ctx: &Ctx<'_>,
-    cron: &str,
-    scheduled_at: Millis,
-    skipped: bool,
-) -> Response {
+pub(crate) fn record_occurrence(ctx: &Ctx<'_>, cron: &str, scheduled_at: Millis) -> Response {
     let (app, name) = split_cron(cron)?;
     let Some((spec, _)) = db::get_typed::<Cron>(ctx.c, Kind::Cron, app, name)? else {
         return Err(Error::not_found(format!("cron {cron:?}")));
@@ -356,94 +115,44 @@ pub(crate) fn record_occurrence(
             "{cron} at {scheduled_at} is not due"
         )));
     }
-    let late = ctx.at.saturating_sub(scheduled_at) > LATE_OCCURRENCE_MS;
-    if super::decl_cron::by_key(ctx.c, cron)?.is_some()
-        && (late
-            || skipped
-            || crate::jobs::latest_at_or_before(&spec.schedule, &spec.timezone, ctx.at)?
-                != Some(scheduled_at))
+    if ctx.at.saturating_sub(scheduled_at) > LATE_OCCURRENCE_MS
+        || crate::jobs::latest_at_or_before(&spec.schedule, &spec.timezone, ctx.at)?
+            != Some(scheduled_at)
     {
         return Ok(Outcome::Ignored);
     }
-    write_occurrence(ctx, app, &spec, cron, scheduled_at, skipped || late)?;
-    Ok(Outcome::Done)
-}
-
-fn write_occurrence(
-    ctx: &Ctx<'_>,
-    app: &str,
-    spec: &Cron,
-    cron: &str,
-    scheduled_at: Millis,
-    skipped: bool,
-) -> Result<Option<JobRunId>> {
-    let busy = busy_runs(ctx.c, cron)?;
-    // (1.1.0, P4) A cron of the public API: its own run ids, `cron_run` rows and history.
-    let v2 = super::decl_cron::by_key(ctx.c, cron)?;
-    // ForbidNeverOverlaps: under forbid, a running or unknown run turns this into a skip.
-    let skip = skipped || (spec.concurrency == Concurrency::Forbid && !busy.is_empty());
-    if skip && v2.is_none() {
-        ctx.c.execute(
-            "INSERT INTO cron_occurrence (cron, scheduled_at, job_run) VALUES (?1, ?2, NULL)",
-            params![cron, scheduled_at],
-        )?;
-        return Ok(None);
-    }
-    if db::get_resource(ctx.c, Kind::Job, app, &spec.job)?.is_none() {
-        return Err(Error::invalid(format!(
-            "cron {cron:?} names unknown job {:?}",
-            spec.job
-        )));
-    }
-    // ReplaceStopsBeforeStart: stop intent on the busy runs; the new run's first attempt
-    // commits only once they are done (record_attempt).
-    if spec.concurrency == Concurrency::Replace && !busy.is_empty() {
-        ctx.c.execute(
-            "UPDATE run SET stop = 1 WHERE cron = ?1 AND done = 0",
-            [cron],
-        )?;
-    }
-    let run = match &v2 {
-        Some(d) => {
-            let incarnation: i64 = ctx
-                .c
-                .query_row(
-                    "SELECT incarnation FROM job_identity WHERE id=?1",
-                    [&d.id],
-                    |r| r.get(0),
-                )
-                .optional()?
-                .unwrap_or(db::i(d.revision));
-            super::decl_cron::occurrence_run_id(&format!("{cron}/{incarnation}"), scheduled_at)
-        }
-        None => occurrence_run_id(cron, scheduled_at),
-    };
+    let decl = super::decl_cron::by_job(ctx.c, app, name)?
+        .ok_or_else(|| Error::not_found(format!("cron {cron:?}")))?;
+    let skip = spec.concurrency == Concurrency::Forbid && !busy_runs(ctx.c, cron)?.is_empty();
+    // An occurrence has one stable id even if two leaders propose it. A recreated
+    // job has a new incarnation and cannot reuse a run of its predecessor.
+    let incarnation: i64 = ctx.c.query_row(
+        "SELECT incarnation FROM job_identity WHERE id=?1",
+        [&decl.id],
+        |r| r.get(0),
+    )?;
+    let run = super::decl_cron::occurrence_run_id(&format!("{cron}/{incarnation}"), scheduled_at);
     ctx.c.execute(
         "INSERT INTO run (id, app, job, cron, scheduled_at, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-        params![run.0, app, spec.job, cron, scheduled_at, ctx.at],
+        params![run.0, app, name, cron, scheduled_at, ctx.at],
     )?;
     ctx.c.execute(
         "INSERT INTO cron_occurrence (cron, scheduled_at, job_run) VALUES (?1, ?2, ?3)",
         params![cron, scheduled_at, run.0],
     )?;
-    if let Some(decl) = &v2 {
-        super::decl_cron::run_created(ctx, &run, decl)?;
-        if skip {
-            super::event_jobs::skip(ctx, &run, &decl.id, "overlap: a previous run is unfinished")?;
-        }
-        super::decl_cron::trim_occurrences(ctx, cron)?;
+    super::decl_cron::run_created(ctx, &run, &decl)?;
+    if skip {
+        super::event_jobs::skip(ctx, &run, &decl.id, "overlap: a previous run is unfinished")?;
     }
-    Ok(Some(run))
+    super::decl_cron::trim_occurrences(ctx, cron)?;
+    Ok(Outcome::Done)
 }
 
 /// Resume records the resume time as the cursor, so nothing before it fires (no backfill).
 pub(crate) fn set_paused(ctx: &Ctx<'_>, cron: &str, paused: bool) -> Response {
     let (app, name) = split_cron(cron)?;
-    // (1.1.0, P4) A manual-only cron of the public API has no cron row; its paused flag is
-    // kept for a later schedule.
-    if db::get_resource(ctx.c, Kind::Cron, app, name)?.is_none()
-        && super::decl_cron::by_key(ctx.c, cron)?.is_none()
-    {
+    // Manual-only jobs keep their pause flag for a later schedule.
+    if super::decl_cron::by_job(ctx.c, app, name)?.is_none() {
         return Err(Error::not_found(format!("cron {cron:?}")));
     }
     let (was, cursor) = cron_state(ctx.c, cron)?;
@@ -457,16 +166,14 @@ pub(crate) fn set_paused(ctx: &Ctx<'_>, cron: &str, paused: bool) -> Response {
         params![cron, paused as i64, cursor],
     )?;
     super::responders::validate(ctx.c)?;
-    if cron_protocol(ctx.c)?.is_some() {
-        let version = db::meta_get(ctx.c, "resource_version")?
-            .checked_add(1)
-            .ok_or_else(|| Error::internal("resource version exhausted"))?;
-        db::meta_set(ctx.c, "resource_version", version)?;
-        ctx.c.execute(
-            "UPDATE resource SET version = ?1 WHERE kind = 'cron' AND app = ?2 AND name = ?3",
-            params![version, app, name],
-        )?;
-    }
+    let version = db::meta_get(ctx.c, "resource_version")?
+        .checked_add(1)
+        .ok_or_else(|| Error::internal("resource version exhausted"))?;
+    db::meta_set(ctx.c, "resource_version", version)?;
+    ctx.c.execute(
+        "UPDATE resource SET version = ?1 WHERE kind = 'cron' AND app = ?2 AND name = ?3",
+        params![version, app, name],
+    )?;
     Ok(Outcome::Done)
 }
 
@@ -533,8 +240,7 @@ pub(crate) fn allocation_released(ctx: &Ctx<'_>, instance: &InstanceId) -> Resul
     Ok(())
 }
 
-/// (1.1.0, COR-217) The spec run `run` pinned when it was created (a run of a cron of the
-/// public API), `None` for any other run.
+/// The run's pinned execution settings. App handlers have no pinned run spec.
 pub(crate) fn run_spec(c: &Connection, run: &str) -> Result<Option<super::RunSpec>> {
     let raw: Option<Option<String>> = c
         .query_row("SELECT spec FROM run WHERE id = ?1", [run], |r| r.get(0))
@@ -547,13 +253,15 @@ pub(crate) fn run_spec(c: &Connection, run: &str) -> Result<Option<super::RunSpe
         .transpose()
 }
 
-/// (1.1.0, COR-217) The job an attempt of run `run` of job `(app, job)` runs: the spec the
-/// run pinned at its creation, else the job row.
+/// Only app handlers read their live job row. All other runs pin a spec at creation.
 pub(crate) fn attempt_job(c: &Connection, app: &str, job: &str, run: &str) -> Result<Option<Job>> {
     if let Some(spec) = run_spec(c, run)? {
         return Ok(Some(spec.job));
     }
-    Ok(db::get_typed::<Job>(c, Kind::Job, app, job)?.map(|(j, _)| j))
+    if super::handlers::is_run_row(c, &JobRunId(run.to_string()))? {
+        return Ok(db::get_typed::<Job>(c, Kind::Job, app, job)?.map(|(j, _)| j));
+    }
+    Ok(None)
 }
 
 impl super::StateReader {
@@ -649,7 +357,6 @@ pub(crate) fn record_attempt(
     if run.0.is_empty() || run.0.len() > 64 || run.0.contains('/') || run.0.contains('.') {
         return Err(Error::invalid("bad run id"));
     }
-    let current_job = db::get_typed::<Job>(ctx.c, Kind::Job, app, job)?.map(|(j, _)| j);
     let r = match get_run(ctx.c, run)? {
         Some(r) => r,
         None => {
@@ -660,41 +367,32 @@ pub(crate) fn record_attempt(
                     format!("run {run} is not the run of a recorded occurrence"),
                 ));
             }
-            if current_job.is_none() {
-                return Err(Error::not_found(format!("job {app}/{job}")));
-            }
-            // (1.1.0, P8) Only `StartHandlerRun` creates a handler run.
+            // Handler and infrastructure runs can only be created by their event paths.
             if super::handlers::is_handler_run_id(&run.0) {
                 return Err(Error::invalid("bad run id"));
             }
-            // (1.1.0, P4) A triggered run of a cron of the public API belongs to its cron and
-            // has a `cron_run` row. It starts whatever other runs of the cron are active
-            // (DECISIONS 25: no concurrency limit).
-            let v2 = super::decl_cron::by_job(ctx.c, app, job)?;
-            let cron_key = v2.as_ref().map(super::decl_cron::CronDecl::key);
-            if let Some(decl) = &v2 {
-                let spec = decl.spec()?;
-                if !spec.on.is_empty() {
-                    return Err(Error::invalid("event jobs only accept committed events"));
-                }
-                if spec.schedule.is_some()
-                    && spec.overlap != "allow"
-                    && !busy_runs(ctx.c, &decl.key())?.is_empty()
-                {
-                    return Err(Error::conflict("a previous run of this job is unfinished"));
-                }
+            let decl = super::decl_cron::by_job(ctx.c, app, job)?
+                .ok_or_else(|| Error::not_found(format!("job {app}/{job}")))?;
+            let spec = decl.spec()?;
+            if !spec.on.is_empty() {
+                return Err(Error::invalid("event jobs only accept committed events"));
+            }
+            let key = decl.key();
+            if spec.schedule.is_some()
+                && spec.overlap != "allow"
+                && !busy_runs(ctx.c, &key)?.is_empty()
+            {
+                return Err(Error::conflict("a previous run of this job is unfinished"));
             }
             ctx.c.execute(
                 "INSERT INTO run (id, app, job, cron, created_at) VALUES (?1, ?2, ?3, ?4, ?5)",
-                params![run.0, app, job, cron_key, ctx.at],
+                params![run.0, app, job, key, ctx.at],
             )?;
-            if let Some(d) = &v2 {
-                super::decl_cron::run_created(ctx, run, d)?;
-            }
+            super::decl_cron::run_created(ctx, run, &decl)?;
             RunRow {
                 app: app.into(),
                 job: job.into(),
-                cron: cron_key,
+                cron: Some(key),
                 scheduled_at: None,
                 stop: false,
                 done: false,
@@ -707,30 +405,21 @@ pub(crate) fn record_attempt(
             r.app, r.job
         )));
     }
-    // (1.1.0, COR-217) A run of a cron of the public API runs the spec it pinned at its
-    // creation (command, env, image digest, resources, timeout, retries), whatever was
-    // deployed since; any other run runs its job row.
+    if r.done || (r.stop && state != JobRunState::Cancelled) {
+        return Ok(Outcome::Ignored);
+    }
+    // A handler can outlive removal of its job until cancellation is confirmed.
+    // Every other run must use the original pinned spec, including after a redeploy.
     let pinned = run_spec(ctx.c, &run.0)?;
     let responder = pinned.as_ref().is_some_and(|p| p.infrastructure);
     let event = pinned.as_ref().is_some_and(|p| p.family.is_some());
-    if r.done {
-        return Ok(Outcome::Ignored);
-    }
-    if r.stop && state != JobRunState::Cancelled {
-        return Ok(Outcome::Ignored);
-    }
+    let handler_run = pinned.is_none();
     let job_spec = match &pinned {
         Some(p) => Some(p.job.clone()),
-        None => current_job,
-    };
-    // (1.1.0, P8) A handler run: the handler task decides its retries and its end, its
-    // attempts go on controllers within the handler reservation, and it emits no run events.
-    let handler_run = super::handlers::is_run_row(ctx.c, run)?;
-    // (1.1.0, P4) The cron of the public API this run belongs to, if any.
-    let v2_run = super::decl_cron::is_cron_run(ctx.c, run)?;
-    let v2 = match &r.cron {
-        Some(key) if v2_run => super::decl_cron::by_key(ctx.c, key)?,
-        _ => None,
+        None if super::handlers::is_run_row(ctx.c, run)? => {
+            db::get_typed::<Job>(ctx.c, Kind::Job, app, job)?.map(|(j, _)| j)
+        }
+        None => return Err(Error::internal(format!("run {run} has no pinned spec"))),
     };
     if let Some(c) = cron {
         if r.cron.as_deref() != Some(c.cron.as_str()) || r.scheduled_at != Some(c.scheduled_at) {
@@ -824,39 +513,15 @@ pub(crate) fn record_attempt(
     };
 
     if new_attempt {
-        if r.done {
-            return Err(Error::conflict(format!("run {run} is finished")));
-        }
-        if r.stop && state != JobRunState::Cancelled {
-            return Err(violates(
-                "ReplaceStopsBeforeStart",
-                format!("run {run} is being stopped"),
-            ));
-        }
-        // AttemptsBounded: 1 + retries attempts at most. A run of a deleted job (EDGE-019)
-        // only ends: its cancellation is recorded as the next attempt and runs nothing.
+        // App handlers have their own retry policy.
         let retries = job_spec.as_ref().map(|j| j.retries).unwrap_or(0);
         // A preempted attempt (COR-019) does not count against the retries.
-        let deleted_cancel = job_spec.is_none() && r.stop && state == JobRunState::Cancelled;
         let counted = u64::from(attempt).saturating_sub(preempted_attempts(ctx.c, run, attempt)?);
-        if counted > u64::from(retries) + 1 && !deleted_cancel && !handler_run {
+        if counted > u64::from(retries) + 1 && !handler_run {
             return Err(violates(
                 "AttemptsBounded",
                 format!("run {run} has used its {retries} retries"),
             ));
-        }
-        // ReplaceStopsBeforeStart: every other run of the cron must be done first.
-        if let (Some(c), false) = (&r.cron, state == JobRunState::Cancelled) {
-            let (capp, cname) = split_cron(c)?;
-            let replace = db::get_typed::<Cron>(ctx.c, Kind::Cron, capp, cname)?
-                .map(|(s, _)| s.concurrency == Concurrency::Replace)
-                .unwrap_or(false);
-            if replace && busy_runs(ctx.c, c)?.iter().any(|id| id != &run.0) {
-                return Err(violates(
-                    "ReplaceStopsBeforeStart",
-                    format!("an earlier run of {c} is still running"),
-                ));
-            }
         }
         ctx.c.execute(
             "INSERT INTO job_run (id, attempt, state) VALUES (?1, ?2, ?3)",
@@ -866,7 +531,7 @@ pub(crate) fn record_attempt(
             "INSERT INTO job_attempt (id, attempt, machine, started_at) VALUES (?1, ?2, NULL, NULL)",
             params![run.0, attempt],
         )?;
-        if v2_run {
+        if !handler_run {
             ctx.c.execute(
                 "INSERT INTO attempt_history(id,attempt,created_at) VALUES(?1,?2,?3)",
                 params![run.0, attempt, ctx.at],
@@ -888,14 +553,6 @@ pub(crate) fn record_attempt(
     )?;
     if let (Some(m), None) = (machine, &placed) {
         if !terminal(state) && state != JobRunState::Unknown {
-            // A run can already have a pending, unplaced attempt when its app is deleted.
-            // A held placement for that attempt must respect the run's stop intent too.
-            if r.stop {
-                return Err(violates(
-                    "ReplaceStopsBeforeStart",
-                    format!("run {run} is being stopped"),
-                ));
-            }
             let spec = job_spec
                 .as_ref()
                 .ok_or_else(|| Error::not_found(format!("job {app}/{job}")))?;
@@ -916,38 +573,25 @@ pub(crate) fn record_attempt(
             }
             let qty = alloc::resources_quantity(spec.resources.as_ref())?;
             if db::get_alloc(ctx.c, &instance, u64::from(attempt))?.is_none() {
-                if let Some(a) = &app_spec {
-                    alloc::check_quota(ctx.c, a, &instance, qty)?;
-                }
                 // 1.2.3: the label quotas of the run's cron or app (`state::quota`).
                 super::quota::check(
                     ctx.c,
                     &instance,
                     &super::quota::need(spec.resources.as_ref()),
                 )?;
-                // (1.1.0, P4) A cron's image must support the machine's architecture, and
-                // its attempt gets the cron's own secrets at their current versions.
-                // (COR-217) Both as the run pinned them at its creation.
-                let secrets_app = match (&v2, &pinned) {
-                    _ if handler_run => Some(super::handlers::secrets_app(ctx.c, app, job)?),
-                    (Some(_), Some(p)) => {
-                        let archs = &p.architectures;
-                        let arch = crate::scheduler::model::machine_architecture(&rec.info);
-                        if !archs.is_empty() && !archs.contains(&arch) {
-                            return Err(Error::conflict(format!(
-                                "{instance}: image {} supports {}, not machine {m}'s {arch}",
-                                spec.image,
-                                archs.join(", ")
-                            )));
-                        }
-                        Some(super::decl_cron::secrets_app(app, p))
-                    }
-                    (Some(_), None) => {
-                        return Err(Error::internal(format!(
-                            "run {run} of a cron has no pinned spec"
+                let secrets_app = if let Some(p) = &pinned {
+                    let archs = &p.architectures;
+                    let arch = crate::scheduler::model::machine_architecture(&rec.info);
+                    if !archs.is_empty() && !archs.contains(&arch) {
+                        return Err(Error::conflict(format!(
+                            "{instance}: image {} supports {}, not machine {m}'s {arch}",
+                            spec.image,
+                            archs.join(", ")
                         )));
                     }
-                    (None, _) => app_spec.clone(),
+                    super::decl_cron::secrets_app(app, p)
+                } else {
+                    super::handlers::secrets_app(ctx.c, app, job)?
                 };
                 let ip = if handler_run || responder {
                     super::handlers::check_run_fit(ctx.c, &rec, &instance, qty)?
@@ -959,7 +603,7 @@ pub(crate) fn record_attempt(
                     ctx,
                     &instance,
                     u64::from(attempt),
-                    secrets_app.as_ref(),
+                    Some(&secrets_app),
                     &spec.image,
                     spec.image_credentials.as_ref(),
                     &spec.files,
@@ -973,7 +617,7 @@ pub(crate) fn record_attempt(
                 params![run.0, attempt, m.to_string()],
             )?;
             if handler_run {
-                // The run's key lasts until this attempt's timeout + 60 s (v2.md §15).
+                // The run's key lasts until this attempt's timeout + 60 s.
                 ctx.c.execute(
                     "UPDATE token SET expires_at = ?2 WHERE run = ?1",
                     params![
@@ -996,16 +640,6 @@ pub(crate) fn record_attempt(
     ) {
         ctx.c.execute("UPDATE job_attempt SET started_at=COALESCE(started_at,?3) WHERE id=?1 AND attempt=?2 AND machine IS NOT NULL",
             params![run.0,attempt,ctx.at])?;
-    }
-    if state == JobRunState::Running
-        && previous_state != Some(JobRunState::Running)
-        && !v2_run
-        && !handler_run
-    {
-        ctx.event(
-            event_type::JOB_STARTED,
-            serde_json::json!({ "app": app, "job": job, "run": run.0, "attempt": attempt }),
-        )?;
     }
     // How the attempt's container ended, as its machine reported it just before (the
     // detail goes with the allocation below): its exit code and an OOM kill, or why it could
@@ -1060,25 +694,14 @@ pub(crate) fn record_attempt(
         // A failed handler attempt does not end its run: the handler task retries it or
         // gives up (`AckHandler`).
         let done = state != JobRunState::Failed || (last_try && !handler_run) || job_spec.is_none();
-        let data = serde_json::json!({
-            "app": app, "job": job, "run": run.0, "attempt": attempt, "final": done
-        });
         if done {
             ctx.c
                 .execute("UPDATE run SET done = 1 WHERE id = ?1", [&run.0])?;
         }
         if handler_run || responder {
-            // The attempt ended: its key stops working now (v2.md §15); a next attempt gets
+            // The attempt ended: its key stops working now; a next attempt gets
             // its own (`StartHandlerRun`), so an orphan left on a lost controller holds none.
             super::tokens::revoke_run_keys(ctx, &run.0)?;
-        }
-        let t = match state {
-            JobRunState::Succeeded => event_type::JOB_COMPLETED,
-            JobRunState::Cancelled => event_type::JOB_CANCELLED,
-            _ => event_type::JOB_FAILED,
-        };
-        if !v2_run && !handler_run && (done || !super::worker_receipts::active(ctx.c)?) {
-            ctx.event(t, data)?;
         }
         // A stop intent's row ends with its removal report (`alloc::delete_released`).
         if let Some(allocation) = allocation.filter(|_| !orphan && !stopping) {
@@ -1091,7 +714,7 @@ pub(crate) fn record_attempt(
             super::cell_events::allocation_removed(ctx, allocation.machine)?;
         }
     }
-    if v2_run {
+    if !handler_run {
         let (message, exit_code) = match state {
             JobRunState::Failed => {
                 failure_message(ctx, run, attempt, job_spec.as_ref(), exit_report.as_deref())?

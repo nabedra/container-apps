@@ -15,7 +15,7 @@
 //! fixed at init) and its gateway is the block's first host address, so "a gateway" is "host
 //! part 1" under this machine's own block mask, with no list of machines to keep current.
 //! The gateway is where a machine itself appears to pods: the resolver, health probes, the
-//! API, and Caddy, which reaches a pod of its own machine across the bridge and a pod of
+//! API, and the ingress, which reaches a pod of its own machine across the bridge and a pod of
 //! another machine through the overlay from its own gateway (`overlay::reconcile_routes`).
 //! Any other address outside the pod CIDR (this host's own addresses, other hosts, the
 //! internet) is not a pod either. So traffic through a route, health probes and DNS count as

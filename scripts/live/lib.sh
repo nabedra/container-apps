@@ -23,22 +23,8 @@ GATEWAY=${LIVE_SUBNET_PREFIX}.1
 # The client container (Python 3.11 and the SDK source only; no nca) on the same network.
 CLIENT_IMAGE=${CLIENT_IMAGE:-python:3.11-slim-bookworm}
 CLIENT_IP=${LIVE_SUBNET_PREFIX}.30
-# The two images the ingress of 1.2.5 and older runs (Caddy, and the CoreDNS that answers its lookups).
-# From 1.2.6 on the ingress is part of `nca` and needs no image, so only a cluster that starts on an older
-# version gets them: when $NCA_BIN is one, or when the check says so with LIVE_CADDY=yes because it puts
-# the older binary on the machines itself. The names stay set for the fixtures of older versions.
-CADDY_IMAGE=${CADDY_IMAGE:-caddy:2.11.3}
-RESOLVER_IMAGE=${RESOLVER_IMAGE:-coredns/coredns:1.13.1}
-INGRESS_IMAGES=()
-starts_with_caddy() {
-	[ -z "${LIVE_CADDY:-}" ] || { [ "$LIVE_CADDY" = yes ]; return; }
-	local version
-	version=$("${NCA_BIN:-false}" --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1) || return 1
-	[ "$version" != 1.2.6 ] && [ "$(printf '%s\n' "$version" 1.2.6 | sort -V | head -n 1)" = "$version" ]
-}
-if starts_with_caddy; then INGRESS_IMAGES=("$CADDY_IMAGE" "$RESOLVER_IMAGE"); fi
 # Small public images, pulled once on the host and loaded into each inner engine.
-LIVE_IMAGES=(nginx:stable-alpine nginx:mainline-alpine busybox:stable "${INGRESS_IMAGES[@]}")
+LIVE_IMAGES=(nginx:stable-alpine nginx:mainline-alpine busybox:stable)
 
 FAILED=0
 declare -A STEP_OK=()

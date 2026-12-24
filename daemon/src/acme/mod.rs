@@ -5,7 +5,6 @@
 //! - [`schedule`]: when a domain is tried again. [`look`]: its DNS, and who answers at an address.
 //!   [`explain`]: why it has no certificate, in one sentence.
 //! - [`internal`]: the cluster's own root, for `https="internal"`.
-//! - [`handover`]: what an ingress machine gives to the cluster when it leaves Caddy.
 //! - [`CertificateTask`] (here): what is due, how much of it at once.
 //!
 //! What has to outlive a leader is in the state (`state::automatic`): the account, each open order
@@ -18,7 +17,6 @@
 pub mod certificate;
 pub mod client;
 pub mod explain;
-pub mod handover;
 pub mod internal;
 pub mod look;
 pub(crate) mod machines;
@@ -33,15 +31,34 @@ use crate::state::automatic::{
 };
 use crate::types::*;
 use client::{AccountKey, Authority, Fault};
-use handover::Issuer;
 use order::{Done, Job, Seen};
 use rand::RngExt;
+use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::net::IpAddr;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::task::JoinSet;
 use tokio::time::Instant;
+
+/// Who signed a certificate.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Issuer {
+    /// The certificate authority (`https=true`).
+    Acme,
+    /// The cluster's own root (`https="internal"`).
+    Internal,
+}
+
+impl Issuer {
+    pub fn kind(self) -> crate::contract::wire::CertificateKind {
+        match self {
+            Issuer::Acme => crate::contract::wire::CertificateKind::Automatic,
+            Issuer::Internal => crate::contract::wire::CertificateKind::Internal,
+        }
+    }
+}
 
 /// Orders at once, for the whole cluster. The authority's client paces their requests.
 const ORDERS: usize = 16;
@@ -53,8 +70,6 @@ const RETRY_BUDGET: usize = 150;
 const BUDGET_TIME: Duration = Duration::from_secs(3 * 3600);
 /// The rows are read again after a change, and this often without one.
 const REFRESH: Duration = Duration::from_secs(60);
-/// While the cluster still moves from Caddy or runs an older daemon somewhere.
-const NOT_YET: Duration = Duration::from_secs(2);
 /// The authority's directory is read again after this long.
 const DIRECTORY_KEPT: Duration = Duration::from_secs(12 * 3600);
 /// How often a failing domain is looked at, and how many of them in a second.
@@ -161,12 +176,6 @@ pub struct CertificateTask {
     /// ordinary pass, which must read the rows again too.
     changes: Option<tokio::sync::watch::Receiver<()>>,
     refresh_at: Option<Instant>,
-    /// Every daemon knows automatic certificates.
-    known: bool,
-    /// Domains without a certificate may get one of the authority; internal ones may be signed.
-    may_order: bool,
-    may_sign: bool,
-    has_root: bool,
     /// After a failure to sign.
     sign_at: Option<Instant>,
     shared: Option<Arc<Shared>>,
@@ -225,7 +234,7 @@ impl LeaderTask for CertificateTask {
                 self.refresh(ctx).await?;
             }
         }
-        if self.may_sign && self.sign_at.is_none_or(|at| at <= now) {
+        if self.sign_at.is_none_or(|at| at <= now) {
             self.sign_at = None;
             // A root that can't sign is no reason to let the other certificates end.
             if let Err(e) = self.sign(ctx).await {
@@ -233,12 +242,10 @@ impl LeaderTask for CertificateTask {
                 self.sign_at = Some(now + REFRESH);
             }
         }
-        if self.known {
-            self.order(ctx).await?;
-            self.look(ctx);
-            self.suggest(ctx);
-            self.warn(ctx).await?;
-        }
+        self.order(ctx).await?;
+        self.look(ctx);
+        self.suggest(ctx);
+        self.warn(ctx).await?;
         Ok(())
     }
 }
@@ -314,36 +321,18 @@ impl CertificateTask {
     /// Reads the rows again, and brings them in line with the routes.
     async fn refresh(&mut self, ctx: &LeaderContext) -> Result<()> {
         let state = ctx.state.clone();
-        let read = tokio::task::spawn_blocking(move || -> Result<_> {
-            if !state.knows_126() {
-                return Ok(None);
-            }
-            let settled = state.ingress_settled()?;
-            let handed_over = settled || state.ingress_handed_over()?;
-            let (wanted, rows) = state.read(|c| {
+        let (wanted, rows) = tokio::task::spawn_blocking(move || {
+            state.read(|c| {
                 Ok((
                     crate::state::automatic::wanted(c)?,
                     crate::state::automatic::rows(c)?,
                 ))
-            })?;
-            let has_root = state.internal_root()?.is_some();
-            Ok(Some((settled, handed_over, has_root, wanted, rows)))
+            })
         })
         .await
         .map_err(crate::Error::internal)??;
         self.stale = false;
-        let Some((settled, handed_over, has_root, wanted, rows)) = read else {
-            self.known = false;
-            self.may_order = false;
-            self.may_sign = false;
-            self.refresh_at = Some(Instant::now() + NOT_YET);
-            return Ok(());
-        };
-        self.known = true;
-        self.may_order = settled;
-        self.may_sign = handed_over;
-        self.has_root = has_root;
-        self.refresh_at = Some(Instant::now() + if settled { REFRESH } else { NOT_YET });
+        self.refresh_at = Some(Instant::now() + REFRESH);
         let now = now_ms();
         let mut changes = Vec::new();
         let mut known = BTreeMap::new();
@@ -408,13 +397,8 @@ impl CertificateTask {
         at.max(row.ledger_free(now))
     }
 
-    /// Whether the authority may be asked for `row` now. While an ingress machine still moves from
-    /// Caddy its certificate may be on its way, so a first order waits. A renewal does not, nor
-    /// does an order that is open: no machine may hold those back.
     fn may_ask(&self, row: &DomainRow) -> bool {
-        row.issuer == Issuer::Acme
-            && (self.may_order || row.id.is_some() || row.ordered)
-            && !self.ordering.contains(&row.domain)
+        row.issuer == Issuer::Acme && !self.ordering.contains(&row.domain)
     }
 
     async fn order(&mut self, ctx: &LeaderContext) -> Result<()> {
@@ -722,18 +706,6 @@ impl CertificateTask {
 
     async fn sign(&mut self, ctx: &LeaderContext) -> Result<()> {
         let now = now_ms();
-        // Made as soon as every machine has given what it had, also when nothing is to be signed
-        // yet: until there is one, a machine that still moves could bring its own.
-        if !self.has_root {
-            let root = internal::root(now, &crate::webhooks::local_data_key(&ctx.local)?)?;
-            ctx.propose(Command::AdoptCertificates {
-                machine: None,
-                certificates: Vec::new(),
-                root: Some(root),
-            })
-            .await??;
-            self.has_root = true;
-        }
         let due: Vec<String> = self
             .rows
             .values()
@@ -744,10 +716,18 @@ impl CertificateTask {
             return Ok(());
         }
         let data_key = crate::webhooks::local_data_key(&ctx.local)?;
-        let root = ctx
-            .state
-            .internal_root()?
-            .ok_or_else(|| crate::Error::internal("the internal root was not stored"))?;
+        let root = match ctx.state.internal_root()? {
+            Some(root) => root,
+            None => {
+                // A concurrent leader may have committed a different root. Always
+                // sign with the authority that actually won.
+                let root = internal::root(now, &data_key)?;
+                ctx.propose(Command::SetInternalRoot { root }).await??;
+                ctx.state
+                    .internal_root()?
+                    .ok_or_else(|| crate::Error::internal("the internal root was not stored"))?
+            }
+        };
         let signer = Arc::new(internal::Signer::open(&root, &data_key)?);
         self.stale = true;
         let began = Instant::now();

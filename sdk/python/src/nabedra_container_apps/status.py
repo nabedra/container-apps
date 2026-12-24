@@ -1,5 +1,5 @@
 """Read-only results the cluster returns (plan: "Shared result types" of ``cluster.md`` and the
-"Result types" of each module; wire: ``docs/api/v3.md`` §9 and §10).
+"Result types" of each module; wire: ``docs/api/v3.md``).
 
 Every class is a frozen snapshot: no field reads the network. Timestamps are timezone-aware UTC
 ``datetime`` (integer Unix milliseconds on the wire) and dates are ``datetime.date``.
@@ -287,8 +287,7 @@ class ClusterStatus:
     Conditional operations use the fetched resource's own version.
 
     ``voter_addresses`` is where each voting controller is reached (``host:port``), by its
-    machine ID. Other machines join at any of them. It is empty while a cluster that updates
-    itself to 1.2.5 still answers with the version before it."""
+    machine ID. Other machines join at any of them."""
 
     id: str
     name: str
@@ -310,7 +309,7 @@ class ClusterStatus:
             revision=wire.integer("revision"),
             leader_id=wire.opt_text("leader_id"),
             voter_ids=wire.texts("voter_ids"),
-            voter_addresses={} if wire.raw("voter_addresses") is None else wire.text_map("voter_addresses"),
+            voter_addresses=wire.text_map("voter_addresses"),
             quorum_available=wire.flag("quorum_available"),
             machine_count=wire.integer("machine_count"),
             app_count=wire.integer("app_count"),
@@ -620,8 +619,7 @@ class Machine:
     idle_since: datetime | None
     last_seen: datetime | None
     resources: ClusterResources
-    #: (1.2.6) What the machine says of its ingress: why it is still served by Caddy, or which program
-    #: holds port 80 or 443. ``None`` when there is nothing to say.
+    #: Ingress diagnostics such as a conflict on port 80 or 443.
     ingress_note: str | None = None
 
     @classmethod
@@ -1007,7 +1005,7 @@ class MachineScaleStatus:
     ``workers`` enrolled workers (controllers are never counted) and ``joining`` workers that
     have not finished joining. ``problem``: why the machines the cluster asked for don't come, in
     the words of the responder (the newest one, such as a limit of the AWS account); ``None`` when
-    nothing is wrong, and before nca 1.2.6. ``version`` is the declaration's version."""
+    nothing is wrong. ``version`` is the declaration's version."""
 
     min: int
     max: int
@@ -1171,8 +1169,8 @@ class Certificate:
     expires_at: datetime | None
     created_at: datetime | None
     routes: tuple[str, ...]
-    kind: str = "uploaded"
-    state: str = "ready"
+    kind: str
+    state: str
     reason: str | None = None
     renews_at: datetime | None = None
     next_try: datetime | None = None
@@ -1190,8 +1188,8 @@ class Certificate:
             expires_at=wire.time("expires_at"),
             created_at=wire.time("created_at"),
             routes=tuple(wire.texts("routes")) if wire.raw("routes") is not None else (),
-            kind=wire.opt_text("kind") or "uploaded",
-            state=wire.opt_text("state") or "ready",
+            kind=wire.text("kind"),
+            state=wire.text("state"),
             reason=wire.opt_text("reason"),
             renews_at=wire.opt_time("renews_at"),
             next_try=wire.opt_time("next_try"),

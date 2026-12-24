@@ -4,7 +4,7 @@
 //! (`view::fence`). Once the node is stopped, the process removes the rest of what it ran for
 //! the cluster: the `nca` Docker network (its bridge, sized for the old pod block, would stop a
 //! later join from starting any container), the `inet nca*` and `netdev nca_ports` nftables
-//! tables, the overlay (WireGuard) device, the legacy VXLAN and bridge devices and the
+//! tables, the overlay (WireGuard) device, the bridge device and the
 //! `DOCKER-USER` accept rule. Containers are listed and removed again first, for a daemon that
 //! stopped half way through the fence. The same host resources as `nca uninstall --purge`,
 //! minus the unit and the data directory: the daemon stays installed and can join again.
@@ -24,9 +24,6 @@ pub async fn release_host(cfg: &NodeConfig, rt: &dyn ContainerRuntime) -> Result
         Ok(units) => removed.extend(units),
         Err(e) => failed.push(format!("the ingress: {e}")),
     }
-    if let Err(e) = crate::proxy::remove_file(cfg) {
-        failed.push(format!("the ingress: {e}"));
-    }
     match rt.list().await {
         Ok(list) => {
             for c in list {
@@ -38,10 +35,6 @@ pub async fn release_host(cfg: &NodeConfig, rt: &dyn ContainerRuntime) -> Result
             }
         }
         Err(e) => failed.push(format!("listing containers: {}", e.message)),
-    }
-    // After its container, which writes there. A next cluster must not get these certificates.
-    if let Err(e) = crate::proxy::forget_caddy(cfg) {
-        failed.push(format!("what Caddy kept: {e}"));
     }
     remove_docker_network(cfg, &mut removed, &mut failed).await;
     remove_host_network(cfg, &mut removed, &mut failed).await;
@@ -80,7 +73,7 @@ async fn remove_docker_network(
     }
 }
 
-/// The `inet nca*` and `netdev nca_ports` nftables tables, the overlay and legacy devices,
+/// The `inet nca*` and `netdev nca_ports` nftables tables, the overlay and bridge devices,
 /// the `DOCKER-USER` rule.
 async fn remove_host_network(
     cfg: &NodeConfig,
@@ -117,7 +110,7 @@ async fn remove_host_network(
         Err(e) if e.message.contains("cannot start") => {}
         Err(e) => failed.push(format!("nft list tables: {}", e.message)),
     }
-    for dev in [&cfg.wireguard_device, &cfg.vxlan_device, &cfg.bridge_device] {
+    for dev in [&cfg.wireguard_device, &cfg.bridge_device] {
         if crate::net::valid_ifname(dev).is_err() {
             continue;
         }

@@ -1,4 +1,4 @@
-//! Owner: P3 (1.1.0; D in 1.0.0). Plan: `cluster/app/pod_spec.md` ("health"), DECISIONS 11.
+//! Owner: P3. Plan: `cluster/app/pod_spec.md` ("health"), DECISIONS 11.
 //!
 //! Startup, readiness and liveness probes per running instance, all through
 //! [`crate::ContainerRuntime::probe`] (by default: HTTP and TCP from the host to the pod
@@ -6,13 +6,13 @@
 //! active allocation:
 //!
 //! - Start-up tolerance: while the startup check has not passed, for at most its
-//!   `interval x retries` (5 minutes for a v2 pod, DECISIONS 11), the pod gets no traffic and
+//!   `interval x retries` (5 minutes for a pod, DECISIONS 11), the pod gets no traffic and
 //!   no failure restarts it. It is tried as soon as the container runs and then at waits that
 //!   widen to its interval ([`startup_wait`]), so a pod is ready soon after it listens.
 //! - Readiness gates the `Ready` status, which gates DNS, routes and the rollout. Without a
 //!   readiness check (or without a port for a network check) a running container is ready.
-//!   A pod whose container runs and which is not ready reads `running` (v2.md §9,
-//!   [`crate::state::rollout::UP_PREFIX`]).
+//!   A pod whose container runs and which is not ready reads `running`
+//!   ([`crate::state::rollout::UP_PREFIX`]).
 //! - Liveness (DECISIONS 11): `retries` consecutive failures restart a one-pod app's pod at
 //!   once. A pod of a multi-pod app is first pulled from traffic; once it has been out for two
 //!   liveness intervals, it is restarted only if another pod of the app is serving. Every pod
@@ -176,7 +176,7 @@ fn with_port(check: &HealthCheck, pod: &Pod) -> Option<HealthCheck> {
 }
 
 /// The start-up tolerance of a check: its `interval x retries` (2 s x 150 = 5 minutes for a
-/// v2 pod, DECISIONS 11).
+/// pod, DECISIONS 11).
 pub(super) fn tolerance(c: &HealthCheck) -> Duration {
     interval(c).saturating_mul(c.retries.max(1))
 }

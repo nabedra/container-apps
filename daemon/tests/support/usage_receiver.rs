@@ -24,7 +24,7 @@
 //!
 //! The daemons deliver to this receiver only when the test cluster trusts its certificate and may
 //! send to loopback: build the receiver with `cw::trusted_acceptor()` and give the cluster the
-//! `cw::hooks` tweak (both in `support/v2_connections_webhooks.rs`, included as `cw`).
+//! `cw::hooks` tweak (both in `support/connections_webhooks.rs`, included as `cw`).
 
 #![allow(dead_code)]
 
