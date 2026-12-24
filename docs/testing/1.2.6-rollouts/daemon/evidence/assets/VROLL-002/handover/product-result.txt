@@ -1,0 +1,11 @@
+PASS healthy: the successor began handover while the incumbent's candidate upload was pending
+PASS healthy: the same successor took over as the serving ingress
+PASS healthy: the one client POST got HTTP 200 and the full body was committed once, with no replay
+PASS healthy: a healthy trial took over and served five seconds of sustained load
+PASS late: the successor began handover while the incumbent's candidate upload was pending
+PASS late: the same successor took over as the serving ingress
+PASS late: the one client POST got HTTP 200 and the full body was committed once, with no replay
+PASS late: real traffic reached the faulty candidate and got HTTP 500 while the upload was held
+PASS late: the failed trial stayed failed and emitted one HTTP 500 degradation
+PASS late: all three old pods kept running
+PASS late: all replies returned from the old version in the 60 s recovery window
