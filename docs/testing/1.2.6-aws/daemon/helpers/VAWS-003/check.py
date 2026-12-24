@@ -3,6 +3,7 @@ machine, which the shared fixture makes a controller."""
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import re
@@ -26,6 +27,8 @@ OWN = {**TAGS, "team": "vaws-disks"}  # the owner's tags: the account asks for T
 METADATA = ["FORWARD", "-d", "169.254.169.254", "-j", "DROP"]  # the containers' way to it, one hop further
 OLD_COMMIT = "30f96d2e99776aecd117b145b9fe0b5f2ba536c8"  # release/1.2.5
 HERE = Path(__file__).resolve().parent
+EBS = ("1", "2", "3", "4", "5", "9")
+RETAINED = "a deleted retained volume is gone in EC2"
 
 v = Verdicts({
     "1": ["three apps run on one machine at the same time", "three disks are attached to it", "gp3 and encrypted",
@@ -34,7 +37,7 @@ v = Verdicts({
     "3": ["ended in EC2 without a drain, the app runs on another machine", "with the same file",
           "the ended machine no longer has the disk"],
     "4": ["4 GiB inside the pod", "without losing the file", "4 GiB in EC2"],
-    "5": ["a deleted retained volume is gone in EC2", "a volume without retain is gone with its app"],
+    "5": [RETAINED, "a volume without retain is gone with its app"],
     "6": ["the file system had no folder of this cluster", "two pods on two machines", "each reads the other's files",
           "from the first deploy on"],
     "7": ["the volume says that no file system is configured"],
@@ -79,34 +82,57 @@ def new_worker(cluster: Cluster, known: set[str], limit: float = 600):
 
 def body(check: "fixture.Check") -> None:
     global IMAGE, START
-    if not EFS:
-        raise fixture.Failed("no NCA_TEST_EFS from the AWS check runner")
-    check.controller()
-    cluster = use(check)
-    # The machine's metadata service answers two hops away for the control. The product gets AWS's one.
-    fixture.root("iptables", "-t", "mangle", "-I", *METADATA)
-    IMAGE, START = check.helper_image(), check.start_script()
     try:
+        if "6" in v.parts and not EFS:
+            raise fixture.Failed("no NCA_TEST_EFS from the AWS check runner")
+        check.controller()
+        cluster = use(check)
+        # The machine's metadata service answers two hops away for the control. The product gets AWS's one.
+        fixture.root("iptables", "-t", "mangle", "-I", *METADATA)
+        IMAGE, START = check.helper_image(), check.start_script()
         checks(check, cluster)
     finally:
         v.report(check)
 
 
 def checks(check: "fixture.Check", cluster: Cluster) -> None:
-    try:
-        folders_before = efs_listing()
-    except Exception as error:  # noqa: BLE001 - the other sentences don't need it
-        folders_before = None
-        v.note("6", f"the file system could not be listed: {error}")
+    folders_before = None
+    if "6" in v.parts:
+        try:
+            folders_before = efs_listing()
+        except Exception as error:  # noqa: BLE001 - the other sentences don't need it
+            v.note("6", f"the file system could not be listed: {error}")
 
-    log("== setup: two workers from aws.Machines in the controller's subnet, aws.Volumes with efs=")
-    cluster.deploy(MachineScale(min=2, max=2), machines_helper(), volumes_helper(efs=EFS))
+    log("== setup: two workers from aws.Machines in the controller's subnet, aws.Volumes")
+    cluster.deploy(MachineScale(min=2, max=2), machines_helper(), volumes_helper(**({"efs": EFS} if EFS else {})))
     two = wait("two workers are active", lambda: workers(cluster) if len(workers(cluster)) == 2 else None, 900)
     w1, w2 = sorted(two, key=lambda m: m.id)
     zones = {instance(m.instance_id)["Placement"]["AvailabilityZone"] for m in (w1, w2)}
     log(f"  workers: {w1.instance_type}, {w2.instance_type}, zones {sorted(zones)}")
     if len(zones) != 1:
         raise RuntimeError(f"the two workers are in {len(zones)} zones: the setup asks for one")
+    if "6" in v.parts:
+        shared_volume(cluster, w1, w2, folders_before)
+    if "1" in v.parts:
+        ebs_lifecycle(cluster, w1, w2)
+    if "7" in v.parts:
+        missing_efs(cluster)
+    if "8" in v.parts:
+        provider_refusals(cluster)
+    if "control" in v.parts:
+        with v.step():
+            cluster.deploy(volumes_helper(**({"efs": EFS} if EFS else {})))
+        control(check, cluster)
+
+
+def pin_worker(cluster: Cluster, label: str):
+    worker = need("an active t3.medium for " + label,
+                  lambda: next((m for m in workers(cluster) if m.instance_type == TYPE), None), 600)
+    cluster.machines.label(worker.id, {label: "here"})
+    return worker
+
+
+def shared_volume(cluster: Cluster, w1, w2, folders_before: list[str] | None) -> None:
     cluster_id = cluster.status().id
     for m in (w1, w2):
         cluster.machines.label(m.id, {"vaws-share": "yes"})
@@ -156,6 +182,8 @@ def checks(check: "fixture.Check", cluster: Cluster) -> None:
     with v.step():
         cluster.apps.remove("vaws-share")
 
+
+def ebs_lifecycle(cluster: Cluster, w1, w2) -> None:
     # (1) Only w1 is labelled, so the three apps can run nowhere else.
     with v.step("1"):
         cluster.machines.label(w1.id, {"vaws": "here"})
@@ -168,8 +196,11 @@ def checks(check: "fixture.Check", cluster: Cluster) -> None:
             wait("the three apps are ready on one machine",
                  lambda: all(ready_on(cluster, n, {w1.id}) for n in names), 600)
         except Missed as missed:
-            raise Missed(f"{missed}; the cluster says: {[said_about(cluster, n) for n in names]}") from None
-        v.part("1", "three apps run on one machine at the same time", True, f"all three ready {took(began)} after the deploy")
+            v.part("1", "three apps run on one machine at the same time", False,
+                   f"{missed}; the cluster says: {[said_about(cluster, n) for n in names]}")
+        else:
+            v.part("1", "three apps run on one machine at the same time", True,
+                   f"all three ready {took(began)} after the deploy")
         disks = [disk_of(cluster, n) for n in names]
         seen = awscli("ec2", "describe-volumes", "--volume-ids", *disks)["Volumes"]  # one answer: the same moment
         v.part("1", "three disks are attached to it",
@@ -185,6 +216,7 @@ def checks(check: "fixture.Check", cluster: Cluster) -> None:
     sha = sha_c = None
     drained = False
     with v.step("2"):
+        need("the source app is ready on the original worker", lambda: ready_on(cluster, "vaws-a", {w1.id}), 120)
         sha = answer_of("vaws-a", "POST", "/write?dir=/data&name=blob&mib=64")["sha256"]
         disk = disk_of(cluster, "vaws-a")
         cluster.machines.label(w2.id, {"vaws": "here"})
@@ -194,7 +226,10 @@ def checks(check: "fixture.Check", cluster: Cluster) -> None:
         except errors.ContainerAppsError as error:
             raise Missed(f"the drain failed: {error}") from None
         drained = True
-        wait("the app is ready on the other machine", lambda: ready_on(cluster, "vaws-a", {w2.id}), 600)
+        remaining = 600 - (time.monotonic() - began)
+        if remaining <= 0:
+            raise Missed("the drain and move exceeded 600 s")
+        wait("the app is ready on the other machine", lambda: ready_on(cluster, "vaws-a", {w2.id}), remaining)
         v.part("2", "drained, the app runs on the other machine", True, f"ready there {took(began)} after the drain began")
         after = answer_of("vaws-a")["dirs"]["/data"]["files"].get("blob")
         v.part("2", "with the same file", after == sha, f"64 MiB, SHA-256 {'the same' if after == sha else f'{after} instead of {sha}'}")
@@ -211,16 +246,26 @@ def checks(check: "fixture.Check", cluster: Cluster) -> None:
         need("the source apps are ready on the surviving worker",
              lambda: ready_on(cluster, "vaws-a", {w2.id}) and ready_on(cluster, "vaws-c", {w2.id}), 120)
         cluster.machines.remove(w1.id)
-        terminate(w1.instance_id)
+        previous = instance(w1.instance_id)
+        if previous and previous["State"]["Name"] not in ("shutting-down", "terminated"):
+            terminate(w1.instance_id)
         w3 = new_worker(cluster, {w1.id, w2.id})
-        cluster.machines.label(w3.id, {"vaws": "here"})
+        replacement = instance(w3.instance_id)
+        source = instance(w2.instance_id)
+        if not replacement or not source or replacement["Placement"]["AvailabilityZone"] != source["Placement"]["AvailabilityZone"]:
+            raise RuntimeError("the replacement and surviving worker must be in the same zone")
         disk = disk_of(cluster, "vaws-a")
         sha2 = answer_of("vaws-a", "POST", "/write?dir=/data&name=blob2&mib=16")["sha256"]
         sha_c = answer_of("vaws-c", "POST", "/write?dir=/data&name=blob&mib=16")["sha256"]
+        cluster.machines.label(w3.id, {"vaws": "here"})
+        need("the source app is still on the worker to be ended", lambda: ready_on(cluster, "vaws-a", {w2.id}), 120)
         began = time.monotonic()
         terminate(w2.instance_id)
         # Unreachable after 60 s, a forced detach after 5 minutes unless the machine is removed first.
-        wait("the app is ready on the new machine", lambda: ready_on(cluster, "vaws-a", {w3.id}), 720)
+        remaining = 720 - (time.monotonic() - began)
+        if remaining <= 0:
+            raise Missed("the abrupt loss and move exceeded 720 s")
+        wait("the app is ready on the new machine", lambda: ready_on(cluster, "vaws-a", {w3.id}), remaining)
         v.part("3", "ended in EC2 without a drain, the app runs on another machine", True,
                f"ready {took(began)} after the instance was ended")
         files = answer_of("vaws-a")["dirs"]["/data"]["files"]
@@ -228,7 +273,8 @@ def checks(check: "fixture.Check", cluster: Cluster) -> None:
         v.part("3", "with the same file", same, "both files have their SHA-256" if same else f"found {files}")
         now = wait("EC2 shows the disk on the new machine only",
                    lambda: (d := volume(disk)) and attached_to(d) == [w3.instance_id] and d, 120)
-        state = instance(w2.instance_id)["State"]["Name"]
+        ended = instance(w2.instance_id)
+        state = ended["State"]["Name"] if ended else "not found"
         v.part("3", "the ended machine no longer has the disk", w2.instance_id not in attached_to(now) and state in ("shutting-down", "terminated"),
                f"the ended instance is {state}, the disk is attached to the new one only")
         wait("the other two apps are ready there too",
@@ -236,6 +282,7 @@ def checks(check: "fixture.Check", cluster: Cluster) -> None:
 
     # (4)
     with v.step("4"):
+        need("the 2 GiB app is ready", lambda: ready_on(cluster, "vaws-c", {m.id for m in workers(cluster)}), 120)
         before = answer_of("vaws-c")["dirs"]["/data"]
         if sha_c is None:
             sha_c = answer_of("vaws-c", "POST", "/write?dir=/data&name=blob&mib=16")["sha256"]
@@ -247,24 +294,29 @@ def checks(check: "fixture.Check", cluster: Cluster) -> None:
                      lambda: (d := ask("vaws-c")["dirs"]["/data"]) and d["bytes"] > 3.6 * GIB and d, 900)
         v.part("4", "4 GiB inside the pod", 1.8 * GIB < before["bytes"] <= 2 * GIB and grown["bytes"] <= 4 * GIB,
                f"{before['bytes'] / GIB:.2f} GiB before, {grown['bytes'] / GIB:.2f} GiB {took(began)} after the deploy")
-        v.part("4", "without losing the file", grown["files"].get("blob") == sha_c, "same SHA-256")
+        after = grown["files"].get("blob")
+        v.part("4", "without losing the file", after == sha_c,
+               "same SHA-256" if after == sha_c else f"{after} instead of {sha_c}")
         size = volume(disk)["Size"]
         v.part("4", "4 GiB in EC2", size == 4 and disk_of(cluster, "vaws-c") == disk, f"{size} GiB, the same disk")
 
     # (5)
+    if RETAINED in v.parts["5"]:
+        with v.step("5"):
+            disk = disk_of(cluster, "vaws-b")
+            ident = next(x.id for x in cluster.volumes.list(app_id="vaws-b") if x.external_id == disk)
+            cluster.apps.remove("vaws-b")
+            wait("the volume is retained", lambda: cluster.volumes.get(ident).state == "retained", 300)
+            kept = volume(disk) is not None
+            began = time.monotonic()
+            cluster.volumes.remove(ident)
+            wait("EC2 no longer has the disk", lambda: volume(disk) is None, 600)
+            v.part("5", RETAINED, kept,
+                   f"the disk was there while retained and gone {took(began)} after the volume was deleted")
     with v.step("5"):
-        disk = disk_of(cluster, "vaws-b")
-        ident = next(x.id for x in cluster.volumes.list(app_id="vaws-b") if x.external_id == disk)
-        cluster.apps.remove("vaws-b")
-        wait("the volume is retained", lambda: cluster.volumes.get(ident).state == "retained", 300)
-        kept = volume(disk) is not None
-        began = time.monotonic()
-        cluster.volumes.remove(ident)
-        wait("EC2 no longer has the disk", lambda: volume(disk) is None, 600)
-        v.part("5", "a deleted retained volume is gone in EC2", kept,
-               f"the disk was there while retained and gone {took(began)} after the volume was deleted")
-        cluster.deploy(test_app("vaws-tmp", {"/data": persistent(retain=False)}, requires={"vaws": "here"}))
-        wait("the app without retain is ready", lambda: ready_on(cluster, "vaws-tmp", {w3.id} if w3 else {w1.id, w2.id}), 600)
+        target = pin_worker(cluster, "vaws-tmp")
+        cluster.deploy(test_app("vaws-tmp", {"/data": persistent(retain=False)}, requires={"vaws-tmp": "here"}))
+        wait("the app without retain is ready", lambda: ready_on(cluster, "vaws-tmp", {target.id}), 600)
         disk = disk_of(cluster, "vaws-tmp")
         began = time.monotonic()
         cluster.apps.remove("vaws-tmp")
@@ -273,13 +325,14 @@ def checks(check: "fixture.Check", cluster: Cluster) -> None:
 
     # (9)
     with v.step("9"):
+        target = pin_worker(cluster, "vaws-many")
         dirs = [f"/v{n:02}" for n in range(1, 14)]
         began = time.monotonic()
         cluster.deploy(test_app("vaws-many", {d: persistent(retain=False, name=d[1:]) for d in dirs},
-                                requires={"vaws": "here"}))
+                                requires={"vaws-many": "here"}))
         try:
             ready = wait("the app with 13 disks is ready",
-                         lambda: ready_on(cluster, "vaws-many", {w3.id} if w3 else {w1.id, w2.id}), 900)
+                         lambda: ready_on(cluster, "vaws-many", {target.id}), 900)
         except Missed as missed:
             raise Missed(f"{missed}; the cluster says: {said_about(cluster, 'vaws-many')}") from None
         machine = cluster.machines.get(ready[0].machine_id)
@@ -296,11 +349,14 @@ def checks(check: "fixture.Check", cluster: Cluster) -> None:
     with v.step():
         cluster.apps.remove("vaws-many")
 
+
+def missing_efs(cluster: Cluster) -> None:
     # (7)
     with v.step("7"):
+        pin_worker(cluster, "vaws-noefs")
         cluster.deploy(volumes_helper())  # without efs=
         began = time.monotonic()
-        cluster.deploy(test_app("vaws-noefs", {"/share": Volume("files", type="shared", retain=False)}, requires={"vaws": "here"}))
+        cluster.deploy(test_app("vaws-noefs", {"/share": Volume("files", type="shared", retain=False)}, requires={"vaws-noefs": "here"}))
         pattern = re.compile(r"no .{0,20}file ?system|file ?system.{0,40}(not |no )(configured|given|set)|efs=", re.I)
         told = wait("the volume says so",
                     lambda: next((x.message for x in cluster.volumes.list(app_id="vaws-noefs")
@@ -310,6 +366,8 @@ def checks(check: "fixture.Check", cluster: Cluster) -> None:
         log(f"  vaws-noefs: {said_about(cluster, 'vaws-noefs')}")
         cluster.apps.remove("vaws-noefs")
 
+
+def provider_refusals(cluster: Cluster) -> None:
     # (8) The account allows gp3 only, so AWS refuses io2. No key has this alias.
     for part, app, settings, pattern in (
         ("a refused disk type is told on the volume", "vaws-badtype", {"type": "io2", "iops": 100},
@@ -317,10 +375,11 @@ def checks(check: "fixture.Check", cluster: Cluster) -> None:
         ("a refused key is told on the volume", "vaws-badkey", {"kms_key": "alias/nca-vaws-no-such-key"}, r"kms|\bkey\b"),
     ):
         with v.step("8"):
+            pin_worker(cluster, app)
             before = {d["VolumeId"] for d in volumes_of_run()}
             cluster.deploy(volumes_helper(**settings))
             began = time.monotonic()
-            cluster.deploy(test_app(app, {"/data": persistent("4Gi", retain=False)}, requires={"vaws": "here"}))
+            cluster.deploy(test_app(app, {"/data": persistent("4Gi", retain=False)}, requires={app: "here"}))
             try:
                 told = wait("the volume says why",
                             lambda: next((f"{x.state}: {x.message}" for x in cluster.volumes.list(app_id=app)
@@ -330,15 +389,12 @@ def checks(check: "fixture.Check", cluster: Cluster) -> None:
             said = took(began)
             time.sleep(60)  # a disk that AWS accepts and then drops is gone by now
             left = {d["VolumeId"] for d in volumes_of_run() if d["Size"] == 4} - before  # not a system disk
-            v.part("8", part, not left and not ready_on(cluster, app, {m.id for m in workers(cluster)}),
-                   f"after {said}: {told[:300]!r}; {len(left)} new disks in EC2")
+            ready = sum(p.ready for p in pods(cluster, app))
+            v.part("8", part, not left and not ready,
+                   f"after {said}: {told[:300]!r}; {len(left)} new disks in EC2; {ready} ready pods")
         with v.step():
             log(f"  {app}: {said_about(cluster, app)}")
             cluster.apps.remove(app)
-    with v.step():
-        cluster.deploy(volumes_helper(efs=EFS))
-
-    control(check, cluster)
 
 
 def old_handler_image(check: "fixture.Check") -> str:
@@ -419,4 +475,18 @@ def control(check: "fixture.Check", cluster: Cluster) -> None:
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--only", nargs="+", choices=["ebs", "7", "8", "control"],
+                        help="rerun the EBS lifecycle (1–4, 5b, 9), missing EFS, provider refusals or negative control")
+    args = parser.parse_args()
+    if args.only:
+        selected = {number for group in args.only for number in (EBS if group == "ebs" else (group,))}
+        for number in v.parts:
+            if number not in selected:
+                log(f"NOT SELECTED VAWS-003 ({number})")
+        selected_parts = {number: list(parts) for number, parts in v.parts.items() if number in selected}
+        if "ebs" in args.only:
+            log("NOT SELECTED VAWS-003 (5a): retained volume deletion already observed")
+            selected_parts["5"].remove(RETAINED)
+        v = Verdicts(selected_parts)
     fixture.run("VAWS-003", list(v.parts), body, minutes=90)

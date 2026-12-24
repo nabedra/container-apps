@@ -7,4 +7,4 @@
 # workers: 4 t3.medium
 # hops: 2
 set -euo pipefail
-python3 -u "$(dirname "$0")/check.py"
+python3 -u "$(dirname "$0")/check.py" "$@"
