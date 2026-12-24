@@ -254,11 +254,6 @@ impl Ours {
         Ok(())
     }
 
-    /// The table in use, with its number.
-    pub(super) async fn table(&self) -> Option<Table> {
-        self.given.lock().await.table.clone()
-    }
-
     /// Of every domain, all processes together. An error when one that lives doesn't answer: an
     /// app could be put to sleep under a request.
     pub(super) async fn activity(&self) -> Result<BTreeMap<String, Activity>> {

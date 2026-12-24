@@ -111,34 +111,17 @@ pub(crate) struct Checks {
 }
 
 impl Checks {
-    /// From `extra["automatic"]`: `{fingerprint, domains: {domain: {token?}}}`.
     fn of(view: &View) -> Checks {
-        #[derive(serde::Deserialize)]
-        struct Domain {
-            #[serde(default)]
-            token: Option<String>,
-        }
-        #[derive(serde::Deserialize)]
-        struct Automatic {
-            #[serde(default)]
-            fingerprint: Option<String>,
-            #[serde(default)]
-            domains: BTreeMap<String, Domain>,
-        }
-        let read = view
-            .extra
-            .get("automatic")
-            .and_then(|v| <Automatic as serde::Deserialize>::deserialize(v).ok());
-        match read {
-            Some(automatic) => Checks {
-                fingerprint: automatic.fingerprint,
-                domains: automatic
-                    .domains
-                    .into_iter()
-                    .map(|(domain, d)| (domain, d.token))
-                    .collect(),
-            },
-            None => Checks::default(),
+        let automatic = crate::machine::certificates::automatic_of(view);
+        Checks {
+            fingerprint: Some(automatic.fingerprint).filter(|f| !f.is_empty()),
+            // The authority never asks for one that the cluster signs itself.
+            domains: automatic
+                .domains
+                .into_iter()
+                .filter(|(_, domain)| !domain.internal)
+                .map(|(name, domain)| (name, domain.token))
+                .collect(),
         }
     }
 }
@@ -199,11 +182,14 @@ pub struct Edge {
     /// `None` until the first view of a machine that never said.
     place: Mutex<Option<Place>>,
     seen: Mutex<Seen>,
-    wanted: Mutex<Wanted>,
+    /// `None` until this daemon loaded: a move, or a way back, must not start with no routes.
+    wanted: Mutex<Option<Wanted>>,
     /// Held while Caddy is started, stopped or given something.
     caddy_turn: tokio::sync::Mutex<()>,
     /// What is wrong with a port now.
     closed: Mutex<units::Closed>,
+    /// When this daemon started.
+    born: std::time::Instant,
     /// Looks in a row that found no serving process of ours while Caddy could come back.
     down: std::sync::atomic::AtomicU64,
 }
@@ -214,6 +200,8 @@ fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 
 /// How often the machine looks after its ingress.
 const LOOK: Duration = Duration::from_secs(1);
+/// How long a new machine waits for a cluster that is all 1.2.6 to say so, before it starts Caddy.
+const LEARN: Duration = Duration::from_secs(30);
 /// How often a port that another program has is tried again.
 const PORT_RETRY: Duration = Duration::from_secs(15);
 
@@ -227,6 +215,7 @@ impl Edge {
             wanted: Mutex::default(),
             caddy_turn: tokio::sync::Mutex::new(()),
             closed: Mutex::default(),
+            born: std::time::Instant::now(),
             down: std::sync::atomic::AtomicU64::new(0),
             cfg,
         }
@@ -250,6 +239,12 @@ impl Edge {
             return Ok(place);
         }
         let had_caddy = self.cfg.caddy_dir().join("data").is_dir();
+        if !had_caddy && !open && units::available() && self.born.elapsed() < LEARN {
+            // A new cluster says so within a second or two. Caddy would start for nothing.
+            return Err(Error::unavailable(
+                "the cluster has not said yet whether every machine knows the new ingress",
+            ));
+        }
         if had_caddy || !open || !units::available() {
             // Not kept: a cluster that opens a minute from now changes the answer.
             return Ok(Place::caddy());
@@ -299,27 +294,17 @@ impl Edge {
     async fn start_ours(&self) -> Result<()> {
         let closed = tokio::task::spawn_blocking(|| -> Result<units::Closed> {
             units::write()?;
-            let (closed, _) = units::open();
-            if closed.len() == units::PORTS.len() {
-                return Err(Error::unavailable(
-                    closed.into_values().collect::<Vec<_>>().join("; "),
-                ));
-            }
-            units::restart()?;
-            Ok(closed)
+            Ok(units::open().0)
         })
         .await
-        .map_err(Error::internal)?;
-        match closed {
-            Ok(closed) => {
-                *lock(&self.closed) = closed;
-                self.ours.await_serving().await.map(drop)
-            }
-            Err(e) => {
-                *lock(&self.closed) = BTreeMap::from([(0, e.message.clone())]);
-                Err(e)
-            }
+        .map_err(Error::internal)??;
+        let all = closed.len() == units::PORTS.len();
+        *lock(&self.closed) = closed;
+        if all {
+            return Err(Error::unavailable(self.trouble().unwrap_or_default()));
         }
+        self.ours.restart().await?;
+        self.ours.await_serving().await.map(drop)
     }
 
     /// Opens a port that another program had, once it is free.
@@ -357,12 +342,20 @@ impl Edge {
         units::close().await;
         self.ours.forget().await;
         *lock(&self.closed) = BTreeMap::new();
-        *lock(&self.wanted) = Wanted::default();
-        // With the role it starts again, and nothing of Caddy is needed for it.
-        if let Err(e) = remove_file(&self.cfg) {
-            tracing::warn!(error = %e, "cannot forget the ingress of this machine");
+        // With the role it starts again as a new one: what is left of Caddy would make it one
+        // that has to move.
+        let forgotten = async {
+            let _turn = self.caddy_turn.lock().await;
+            if place.caddy != CaddyIs::Gone {
+                self.caddy.remove().await?;
+            }
+            remove_file(&self.cfg)?;
+            Ok::<(), Error>(())
+        };
+        match forgotten.await {
+            Ok(()) => *lock(&self.place) = None,
+            Err(e) => tracing::warn!(error = %e, "cannot forget the ingress of this machine"),
         }
-        *lock(&self.place) = None;
     }
 
     /// What is to say about the ingress now, if anything is.
@@ -428,7 +421,9 @@ impl Edge {
         }
         let may_go =
             section.state == Some(IngressState::Switching) && place.attempt < section.attempt;
+        let loaded = lock(&self.wanted).is_some();
         match place.phase {
+            Phase::Taking | Phase::Caddy if !loaded => {}
             Phase::Taking => self.take(ctx, place.attempt).await?,
             Phase::Caddy if may_go => self.take(ctx, section.attempt).await?,
             Phase::Caddy => {}
@@ -490,7 +485,7 @@ impl Proxy for Edge {
             certificates: certificates.to_vec(),
             seen: lock(&self.seen).clone(),
         };
-        *lock(&self.wanted) = wanted.clone();
+        *lock(&self.wanted) = Some(wanted.clone());
         let place = self.now()?;
         match place.phase {
             Phase::Caddy | Phase::Taking => {
@@ -511,6 +506,10 @@ impl Proxy for Edge {
                 Ok(())
             }
         }
+    }
+
+    async fn taken_ports(&self) -> Vec<u16> {
+        lock(&self.closed).keys().copied().collect()
     }
 
     fn settled_at(&self) -> tokio::time::Instant {

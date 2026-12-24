@@ -206,13 +206,16 @@ impl Edge {
     async fn await_certificates(&self, handed: &Handed) -> Result<Wanted> {
         let end = tokio::time::Instant::now() + CERTIFICATES;
         loop {
-            let wanted = lock(&self.wanted).clone();
+            let wanted = lock(&self.wanted).clone().unwrap_or_default();
             let have: BTreeSet<&str> = wanted.certificates.iter().map(|c| c.id.as_str()).collect();
             let missing: Vec<&str> = wanted
                 .routes
                 .iter()
-                .filter(|r| r.https != Https::Bool(false) && handed.domains.contains(&r.domain))
-                .filter(|r| r.certificate.as_deref().is_none_or(|id| !have.contains(id)))
+                .filter(|r| r.https != Https::Bool(false))
+                .filter(|r| match r.certificate.as_deref() {
+                    Some(id) => !have.contains(id),
+                    None => handed.domains.contains(&r.domain),
+                })
                 .map(|r| r.domain.as_str())
                 .collect();
             // The check finds what is really missing; this only gives the view its time.
@@ -267,8 +270,8 @@ impl Edge {
 
     /// A domain that Caddy has a certificate for: with it port 443 can tell who answers.
     async fn common_name(&self) -> Option<String> {
-        let domains = lock(&self.wanted).https_domains();
-        for domain in domains.into_iter().take(AT_ONCE) {
+        let wanted = lock(&self.wanted).clone().unwrap_or_default();
+        for domain in wanted.https_domains().into_iter().take(AT_ONCE) {
             if caddy_is_good(&domain).await {
                 return Some(domain);
             }
@@ -306,6 +309,7 @@ impl Edge {
             let _migrate = ports::Migrate::on();
             self.caddy.stop().await;
         }
+        pause(&self.cfg, 10).await;
         // Ours is alone now and so the first. Without this, Caddy would be the one named when it
         // is ever started again.
         for port in units::PORTS {
@@ -357,8 +361,10 @@ impl Edge {
 
     /// Caddy serves again: it is started beside ours, gets the routes and then the connections.
     async fn go_back(&self, place: &Place, why: &str) -> Result<()> {
+        let Some(wanted) = lock(&self.wanted).clone() else {
+            return Err(Error::unavailable("no route is loaded yet"));
+        };
         tracing::error!(why, "going back to Caddy");
-        let wanted = lock(&self.wanted).clone();
         {
             let _turn = self.caddy_turn.lock().await;
             self.load_caddy(&wanted).await?;
