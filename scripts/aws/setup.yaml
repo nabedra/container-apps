@@ -158,7 +158,8 @@ Resources:
 
   # What a record with `# role: helpers` needs: its machine is a real controller, and NCA itself starts and
   # ends the workers. Everything NCA makes there has to carry nca-run, the mark of the check it belongs to, so that
-  # it can always be found and removed. The machines that scripts/aws/check starts have no nca-run: NCA can't end them.
+  # it can always be found and removed. ARNs are built from names: with GetAtt an update of the stack needs more rights.
+  # The machines that scripts/aws/check starts have no nca-run: NCA can't end them.
   HelperMachineRole:
     Type: AWS::IAM::Role
     Properties:
@@ -173,10 +174,10 @@ Resources:
             Statement:
               - Effect: Allow
                 Action: s3:GetObject
-                Resource: [!Sub "${Bucket.Arn}/bin/*", !Sub "${Bucket.Arn}/runs/*"]
+                Resource: [!Sub "arn:aws:s3:::${Bucket}/bin/*", !Sub "arn:aws:s3:::${Bucket}/runs/*"]
               - Effect: Allow
                 Action: s3:PutObject
-                Resource: !Sub "${Bucket.Arn}/runs/*"
+                Resource: !Sub "arn:aws:s3:::${Bucket}/runs/*"
               - Effect: Allow
                 Action:
                   - ec2:DescribeAvailabilityZones
@@ -276,7 +277,7 @@ Resources:
                   StringEquals: { "aws:ResourceTag/nca-test": "1" }
               - Effect: Allow
                 Action: iam:PassRole
-                Resource: !GetAtt WorkerRole.Arn
+                Resource: !Sub "arn:aws:iam::${AWS::AccountId}:role/${WorkerRole}"
                 Condition:
                   StringEquals: { "iam:PassedToService": ec2.amazonaws.com }
               - Effect: Allow
@@ -287,7 +288,7 @@ Resources:
                 Resource: "*"
               - Effect: Allow
                 Action: elasticfilesystem:CreateAccessPoint
-                Resource: !GetAtt FileSystem.Arn
+                Resource: !Sub "arn:aws:elasticfilesystem:${AWS::Region}:${AWS::AccountId}:file-system/${FileSystem}"
                 Condition:
                   StringEquals: { "aws:RequestTag/nca-test": "1" }
                   StringLike: { "aws:RequestTag/nca-run": "?*" }
@@ -319,7 +320,7 @@ Resources:
           PolicyDocument:
             Version: "2012-10-17"
             Statement:
-              - { Effect: Allow, Action: s3:GetObject, Resource: !Sub "${Bucket.Arn}/bin/*" }
+              - { Effect: Allow, Action: s3:GetObject, Resource: !Sub "arn:aws:s3:::${Bucket}/bin/*" }
   WorkerProfile:
     Type: AWS::IAM::InstanceProfile
     Properties: { Roles: [!Ref WorkerRole] }
@@ -348,6 +349,8 @@ Resources:
   WorkerTemplate:
     Type: AWS::EC2::LaunchTemplate
     Properties:
+      TagSpecifications: # of the template itself, not of what it starts
+        - { ResourceType: launch-template, Tags: [{ Key: Name, Value: nca-test }, { Key: nca-test, Value: "1" }] }
       LaunchTemplateData:
         InstanceType: t3.small
         BlockDeviceMappings: # /dev/sda1 is the name of the system disk in Ubuntu's images
@@ -433,7 +436,9 @@ Resources:
             Resource: !Sub "arn:aws:ssm:${AWS::Region}::parameter/aws/service/canonical/*"
           - Effect: Allow
             Action: iam:PassRole
-            Resource: [!GetAtt MachineRole.Arn, !GetAtt HelperMachineRole.Arn]
+            Resource:
+              - !Sub "arn:aws:iam::${AWS::AccountId}:role/${MachineRole}"
+              - !Sub "arn:aws:iam::${AWS::AccountId}:role/${HelperMachineRole}"
             Condition:
               StringEquals: { "iam:PassedToService": ec2.amazonaws.com }
           - Effect: Allow
@@ -448,10 +453,10 @@ Resources:
               StringEquals: { "iam:AWSServiceName": spot.amazonaws.com }
           - Effect: Allow
             Action: [s3:GetObject, s3:PutObject]
-            Resource: !Sub "${Bucket.Arn}/*"
+            Resource: !Sub "arn:aws:s3:::${Bucket}/*"
           - Effect: Allow
             Action: s3:ListBucket
-            Resource: !GetAtt Bucket.Arn
+            Resource: !Sub "arn:aws:s3:::${Bucket}"
           - Effect: Allow
             Action: cloudformation:DescribeStacks
             Resource: !Ref AWS::StackId
