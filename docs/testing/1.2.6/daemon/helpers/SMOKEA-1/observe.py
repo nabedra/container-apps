@@ -206,7 +206,7 @@ def uploaded():
     me = types.SimpleNamespace(ingress_modes={}, ingress_files={})
     out = vcert_more.More.ingress(me, "m4")
     name = file_of(ident)
-    needle = open(key).read().splitlines()[1][:40].encode()  # the start of the key, never printed
+    needle = open(key).read().splitlines()[1][48:].encode()  # past the header all P-256 keys share: its secret; never printed
     hits = sorted(k for k, v in out.items() if needle in v)
     mode = me.ingress_modes["m4"].get(name)
     served = leaf("m4", "up.test", open(crt).read())
