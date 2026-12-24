@@ -75,6 +75,7 @@ pub const IMAGE_LABEL: &str = "nca.proxy.image";
 /// The resolver that answers Caddy's upstream lookups, pinned by tag (stock CoreDNS, `hosts`
 /// plugin). Changing it recreates the container.
 pub const RESOLVER_IMAGE: &str = "coredns/coredns:1.13.1";
+pub(super) const IMAGES: [&str; 2] = [CADDY_IMAGE, RESOLVER_IMAGE];
 /// The resolver container's name; it carries label `nca.op = proxy-dns` and no allocation.
 pub const RESOLVER_CONTAINER: &str = "nca-caddy-dns";
 /// Label value of `nca.op` on the resolver container (not `proxy`: [`Caddy::ensure_running`]
@@ -306,13 +307,14 @@ impl Caddy {
     }
 
     /// (1.2.6) Removes the containers, their images and everything Caddy kept.
-    pub(super) async fn remove(&self) -> Result<()> {
+    /// `used`: images that something else needs.
+    pub(super) async fn remove(&self, used: &BTreeSet<&str>) -> Result<()> {
         self.stop(Duration::from_secs(10)).await;
         for c in self.containers().await? {
             self.runtime.remove(&c.id).await?;
         }
-        for image in [CADDY_IMAGE, RESOLVER_IMAGE] {
-            // Someone else may use it: then Docker keeps it.
+        for image in IMAGES.into_iter().filter(|image| !used.contains(image)) {
+            // A container of someone else may use it: then Docker keeps it.
             if let Err(e) = self.runtime.remove_image(image).await {
                 tracing::info!(image, error = %e, "the image stays");
             }
