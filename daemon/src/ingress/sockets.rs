@@ -55,6 +55,13 @@ pub fn given() -> io::Result<BTreeMap<Port, TcpListener>> {
 /// gone. Without the second a WebSocket whose visitor lost power would keep its app awake for ever.
 fn prepare(socket: &TcpListener) -> io::Result<()> {
     socket.set_nonblocking(true)?;
+    // Whoever starts another process with the same socket may clear that for this one too, and then
+    // an `accept` that finds nobody would hold its thread for good. Now it returns.
+    let soon = libc::timeval {
+        tv_sec: 0,
+        tv_usec: 10_000,
+    };
+    set(socket, libc::SOL_SOCKET, libc::SO_RCVTIMEO, soon)?;
     set(socket, libc::IPPROTO_TCP, libc::TCP_NODELAY, 1)?;
     keep_alive(socket)
 }
@@ -67,15 +74,15 @@ pub fn keep_alive(socket: &impl AsRawFd) -> io::Result<()> {
     set(socket, libc::IPPROTO_TCP, libc::TCP_KEEPCNT, 4)
 }
 
-fn set(socket: &impl AsRawFd, level: i32, option: i32, value: i32) -> io::Result<()> {
-    // Safety: the pointer and the length are those of `value`.
+fn set<T>(socket: &impl AsRawFd, level: i32, option: i32, value: T) -> io::Result<()> {
+    // Safety: the pointer and the length are those of `value`, which the kernel only reads.
     let done = unsafe {
         libc::setsockopt(
             socket.as_raw_fd(),
             level,
             option,
             (&raw const value).cast(),
-            size_of::<i32>() as libc::socklen_t,
+            size_of::<T>() as libc::socklen_t,
         )
     };
     if done == 0 {
