@@ -166,6 +166,7 @@ class Capture:
                 out.write(block)
 
     def stop(self):
+        time.sleep(3)  # tcpdump is handed packets in blocks: the last ones are still on their way
         sh("sudo", "pkill", "-INT", "-f", f"tcpdump -i {self.bridge} ", check=False)
         self.process.wait(60)
         for thread in self.copies:
