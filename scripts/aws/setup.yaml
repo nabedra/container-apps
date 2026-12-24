@@ -35,7 +35,8 @@ Resources:
           - { Id: binaries, Prefix: bin/, Status: Enabled, ExpirationInDays: 30 }
           - { Id: ledger, Prefix: ledger/, Status: Enabled, ExpirationInDays: 100 }
 
-  # Network. Test machines reach each other and the internet. Nothing from outside reaches them.
+  # Network. Test machines reach each other and the internet. Nothing from outside reaches them,
+  # except ports 80 and 443 of a machine whose record asks for `# public: yes`.
   Vpc:
     Type: AWS::EC2::VPC
     Properties:
@@ -93,6 +94,15 @@ Resources:
   InsideRule:
     Type: AWS::EC2::SecurityGroupIngress
     Properties: { GroupId: !Ref Inside, IpProtocol: "-1", SourceSecurityGroupId: !Ref Inside }
+
+  Web:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Anyone reaches ports 80 and 443 of the test machines that ask for it
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0 }
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0 }
 
   # What a test machine may do: read its input, write its results, and handle small EBS volumes.
   MachineRole:
@@ -183,6 +193,7 @@ Resources:
               - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:subnet/${SubnetB}"
               - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:subnet/${SubnetC}"
               - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:security-group/${Inside}"
+              - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:security-group/${Web}" # only a tagged machine can be launched at all
               - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:network-interface/*"
               - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:spot-instances-request/*"
           - Effect: Allow
@@ -199,7 +210,7 @@ Resources:
               StringEquals: { "ec2:CreateAction": RunInstances }
           - Sid: EndTestMachines
             Effect: Allow
-            Action: [ec2:TerminateInstances, ec2:GetConsoleOutput, ec2:DeleteVolume]
+            Action: [ec2:TerminateInstances, ec2:StopInstances, ec2:StartInstances, ec2:GetConsoleOutput, ec2:DeleteVolume]
             Resource:
               - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:instance/*"
               - !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:volume/*"
@@ -256,6 +267,7 @@ Outputs:
   Bucket: { Value: !Ref Bucket }
   Subnets: { Value: !Join [",", [!Ref SubnetA, !Ref SubnetB, !Ref SubnetC]] }
   SecurityGroup: { Value: !Ref Inside }
+  WebGroup: { Value: !Ref Web }
   Profile: { Value: !Ref MachineProfile }
   MonthlyLimitUsd: { Value: !Ref MonthlyLimitUsd }
   User: { Value: !Ref Tester }
