@@ -4,6 +4,7 @@
 OUT=$(realpath -m "$1"); mkdir -p "$OUT/built"
 . docs/testing/1.2.5/daemon/helpers/RES-301/adapt.sh
 export PYTHONDONTWRITEBYTECODE=1
+ln -sfn "$PWD" "$HOME/nca123/t3"; ln -sfn "$PWD" "$HOME/nca123/t5"
 for i in $(seq 0 63); do [ -e /dev/loop$i ] || sudo mknod /dev/loop$i b 7 $i; done
 sudo mkdir -p /mnt/c; sudo mount --bind "$HOME" /mnt/c
 CUR=$(cat ~/nca123/rel/CURRENT)
