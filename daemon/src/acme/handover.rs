@@ -9,8 +9,12 @@ use crate::machine::MachineContext;
 use crate::state::automatic::{Adopted, NewRoot, Sealed};
 use crate::types::*;
 use crate::{Error, Result};
+use rustls::client::WebPkiServerVerifier;
+use rustls::pki_types::CertificateDer;
+use rustls::pki_types::pem::PemObject;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 /// Certificates in one request, and so in one entry of the log.
 const BATCH: usize = 50;
@@ -57,7 +61,7 @@ pub struct FoundRoot {
 pub struct HandedOver {
     /// The cluster has these now, from this machine or already from another.
     pub kept: usize,
-    /// The cluster has one that ends later.
+    /// The cluster has one that ends later, or has no use for them.
     pub older: usize,
     /// Domain and reason: the certificate can't be used.
     pub refused: Vec<(String, String)>,
@@ -157,14 +161,62 @@ async fn ask_voters(ctx: &MachineContext, request: &HandOverRequest) -> Result<H
     Err(last)
 }
 
+/// What a machine gives is served by every ingress machine, so it may give only what is no harm in
+/// the hands of one that lies: while it moves from Caddy, for the domains that HTTPS routes name,
+/// and signed by a root that clients trust or by the machine's own when it brings that.
+struct Allowed {
+    domains: BTreeMap<String, Issuer>,
+    public: Arc<WebPkiServerVerifier>,
+    internal: Option<Arc<WebPkiServerVerifier>>,
+}
+
+impl Allowed {
+    fn read(
+        cfg: &crate::NodeConfig,
+        state: &crate::state::StateReader,
+        root: Option<&FoundRoot>,
+    ) -> Result<Allowed> {
+        let internal = match root {
+            Some(root) => {
+                let mut store = rustls::RootCertStore::empty();
+                CertificateDer::from_pem_slice(root.certificate_pem.as_bytes())
+                    .ok()
+                    .and_then(|der| store.add(der).ok())
+                    .ok_or_else(|| Error::invalid("the internal root can't be read"))?;
+                Some(certificate::verifier(store)?)
+            }
+            None => None,
+        };
+        let roots = crate::webhooks::root_store(&cfg.extra_acme_roots)?;
+        Ok(Allowed {
+            domains: state.read(crate::state::automatic::https_domains)?,
+            public: certificate::verifier(roots)?,
+            internal,
+        })
+    }
+
+    /// `Ok(false)`: nobody asks for it.
+    fn take(&self, one: &Found, now: Millis) -> std::result::Result<bool, String> {
+        if self.domains.get(&one.domain) != Some(&one.issuer) {
+            return Ok(false);
+        }
+        let verifier = match one.issuer {
+            Issuer::Acme => &self.public,
+            Issuer::Internal => self.internal.as_ref().ok_or("its root is missing")?,
+        };
+        certificate::trusted(&one.chain_pem, &one.domain, verifier, now).map(|()| true)
+    }
+}
+
 /// The controller's side: checks everything again, seals the keys and stores it for `machine`,
 /// which the caller has authenticated as an ingress machine.
 pub(crate) async fn take(
+    cfg: &crate::NodeConfig,
     raft: &crate::raft::RaftHandle,
     state: &crate::state::StateReader,
     data_key: &crate::auth::DataKey,
     machine: MachineId,
-    request: HandOverRequest,
+    mut request: HandOverRequest,
 ) -> Result<HandedOver> {
     if request.certificates.len() > BATCH {
         return Err(Error::invalid("too many certificates in one request"));
@@ -176,10 +228,23 @@ pub(crate) async fn take(
     }
     let now = now_ms();
     let mut out = HandedOver::default();
+    // One that has moved says so again when its next try to leave Caddy begins. That is recorded,
+    // but the cluster orders and renews what it serves now.
+    if !state.read(|c| crate::state::ingress::still_moves(c, machine))? {
+        out.older = std::mem::take(&mut request.certificates).len();
+        request.root = None;
+    }
     let mut certificates = Vec::with_capacity(request.certificates.len());
-    for one in &request.certificates {
-        match certificate::check(&one.chain_pem, &one.domain, &one.key_pem, now) {
-            Ok(checked) => {
+    let allowed = match request.certificates.is_empty() {
+        true => None,
+        false => Some(Allowed::read(cfg, state, request.root.as_ref())?),
+    };
+    for (one, allowed) in request.certificates.iter().zip(allowed.iter().cycle()) {
+        let checked = certificate::check(&one.chain_pem, &one.domain, &one.key_pem, now)
+            .and_then(|checked| Ok(allowed.take(one, now)?.then_some(checked)));
+        match checked {
+            Ok(None) => out.older += 1,
+            Ok(Some(checked)) => {
                 let renewal = certificate::by_lifetime(checked.not_before, checked.not_after);
                 certificates.push(Adopted {
                     domain: one.domain.clone(),
