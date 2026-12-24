@@ -22,7 +22,7 @@ Each record gets at most two attempts.
 | COR-082 | [The recheck failed the old hold and the control](daemon/evidence/COR-082.md). |
 | VNET-003 | [PASS on the corrected rollout build `6c7c8590d`](daemon/evidence/VNET-003.md). |
 | VING-002 | [PASS on the final rollout candidate](daemon/evidence/VING-002.md). Ten rollouts under load, zero failures in 161,000 requests. |
-| VUPD-001 | Deploys during an update, with machines on 1.2.5 and on 1.2.6 |
+| VUPD-001 | [PASS on the final rollout candidate](daemon/evidence/VUPD-001.md). Both upgrade legs served 13,193 requests and completed 66 changed deploys with zero failures. |
 
 ## Readings
 
