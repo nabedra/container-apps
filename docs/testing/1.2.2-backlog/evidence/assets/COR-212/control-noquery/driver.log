@@ -1,0 +1,7 @@
+[    0.0s] driver start: 19:24:22 up 2 days, 20:07,  2 users,  load average: 10.48, 13.48, 15.55
+[   22.2s] api: slot 0 on m1, slot 1 on m2, slot 2 on m3
+[   52.4s] part2 toggle: 19:25:14 up 2 days, 20:08,  2 users,  load average: 14.54, 14.07, 15.63
+[  121.3s] part2 toggle back: 19:26:23 up 2 days, 20:09,  2 users,  load average: 12.27, 13.52, 15.34
+[  124.1s] part2: ready again 2.765 s after the toggle back
+[  167.9s] part2 end: 19:27:09 up 2 days, 20:10,  2 users,  load average: 9.77, 12.79, 15.00
+[  167.9s] driver end: 19:27:09 up 2 days, 20:10,  2 users,  load average: 9.77, 12.79, 15.00

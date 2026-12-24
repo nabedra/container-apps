@@ -170,6 +170,9 @@ CREATE TABLE IF NOT EXISTS generation_digest (app TEXT, pod TEXT, generation INT
                          PRIMARY KEY (app, pod, generation));
 CREATE TABLE IF NOT EXISTS pinned_secret (app TEXT, pod TEXT, generation INTEGER, secret TEXT,
                          version INTEGER NOT NULL, PRIMARY KEY (app, pod, generation, secret));
+-- The platform (`os/architecture`) a machine read from an image it pulled, by manifest digest,
+-- for images whose registry answer named none (`RecordImagePlatform`, `read::learned_architectures`).
+CREATE TABLE IF NOT EXISTS image_platform (digest TEXT PRIMARY KEY, platform TEXT NOT NULL);
 -- (A2) Job runs (job_run holds one row per attempt) and attempt placement.
 CREATE TABLE IF NOT EXISTS run (id TEXT PRIMARY KEY, app TEXT NOT NULL, job TEXT NOT NULL, cron TEXT,
                          scheduled_at INTEGER, created_at INTEGER NOT NULL,
@@ -454,6 +457,15 @@ CREATE TABLE IF NOT EXISTS link (
     key BLOB NOT NULL,                                       -- sealed; 32 random bytes made by the cluster
     state TEXT NOT NULL,                                     -- connecting | connected | failing
     reason TEXT, last_answer_at INTEGER, created_at INTEGER NOT NULL
+);
+-- (1.2.6) The move of each ingress machine from Caddy to the ingress of nca (`state/ingress.rs`).
+CREATE TABLE IF NOT EXISTS ingress_machine (
+    machine TEXT PRIMARY KEY,
+    handed_over INTEGER,                                     -- when it gave what Caddy kept
+    state TEXT NOT NULL,                                     -- caddy | switching | ours | failed
+    attempt INTEGER NOT NULL,                                -- the last leave to switch; 0 before
+    since INTEGER NOT NULL,                                  -- of the state and the attempt
+    reason TEXT                                              -- why it stays with Caddy
 );
 ";
 

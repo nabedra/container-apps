@@ -1,0 +1,67 @@
+COR-103 product: seeds 1..20 (20); load 3.69; prefix nca-bl-cor103
+leader m1; controllers ['m1', 'm2', 'm4']; revision 0, apps 0
+event head before the scenarios: 8
+scenarios done in 103 s; load 1.81
+CHECK PASS: the events read through m1, m2 and m4 are identical -- 440 events each; ids equal True
+CHECK PASS: seed 01: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded) -- expected 22, observed 22, missing 0 {}, extra 0 {}, app.degraded 1, subject faults 0, machine faults 0
+CHECK PASS: seed 01: the unresolvable tag is refused at deploy, commits no event and creates no app -- deploy status 400 code invalid, events of the app 0, GET app 404
+CHECK PASS: seed 01: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove) -- deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200
+CHECK PASS: seed 02: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded) -- expected 22, observed 22, missing 0 {}, extra 0 {}, app.degraded 1, subject faults 0, machine faults 0
+CHECK PASS: seed 02: the unresolvable tag is refused at deploy, commits no event and creates no app -- deploy status 400 code invalid, events of the app 0, GET app 404
+CHECK PASS: seed 02: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove) -- deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200
+CHECK PASS: seed 03: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded) -- expected 22, observed 22, missing 0 {}, extra 0 {}, app.degraded 1, subject faults 0, machine faults 0
+CHECK PASS: seed 03: the unresolvable tag is refused at deploy, commits no event and creates no app -- deploy status 400 code invalid, events of the app 0, GET app 404
+CHECK PASS: seed 03: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove) -- deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200
+CHECK PASS: seed 04: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded) -- expected 22, observed 22, missing 0 {}, extra 0 {}, app.degraded 1, subject faults 0, machine faults 0
+CHECK PASS: seed 04: the unresolvable tag is refused at deploy, commits no event and creates no app -- deploy status 400 code invalid, events of the app 0, GET app 404
+CHECK PASS: seed 04: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove) -- deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200
+CHECK PASS: seed 05: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded) -- expected 22, observed 22, missing 0 {}, extra 0 {}, app.degraded 1, subject faults 0, machine faults 0
+CHECK PASS: seed 05: the unresolvable tag is refused at deploy, commits no event and creates no app -- deploy status 400 code invalid, events of the app 0, GET app 404
+CHECK PASS: seed 05: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove) -- deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200
+CHECK PASS: seed 06: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded) -- expected 22, observed 22, missing 0 {}, extra 0 {}, app.degraded 1, subject faults 0, machine faults 0
+CHECK PASS: seed 06: the unresolvable tag is refused at deploy, commits no event and creates no app -- deploy status 400 code invalid, events of the app 0, GET app 404
+CHECK PASS: seed 06: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove) -- deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200
+CHECK PASS: seed 07: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded) -- expected 22, observed 22, missing 0 {}, extra 0 {}, app.degraded 1, subject faults 0, machine faults 0
+CHECK PASS: seed 07: the unresolvable tag is refused at deploy, commits no event and creates no app -- deploy status 400 code invalid, events of the app 0, GET app 404
+CHECK PASS: seed 07: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove) -- deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200
+CHECK PASS: seed 08: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded) -- expected 22, observed 22, missing 0 {}, extra 0 {}, app.degraded 1, subject faults 0, machine faults 0
+CHECK PASS: seed 08: the unresolvable tag is refused at deploy, commits no event and creates no app -- deploy status 400 code invalid, events of the app 0, GET app 404
+CHECK PASS: seed 08: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove) -- deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200
+CHECK PASS: seed 09: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded) -- expected 22, observed 22, missing 0 {}, extra 0 {}, app.degraded 1, subject faults 0, machine faults 0
+CHECK PASS: seed 09: the unresolvable tag is refused at deploy, commits no event and creates no app -- deploy status 400 code invalid, events of the app 0, GET app 404
+CHECK PASS: seed 09: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove) -- deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200
+CHECK PASS: seed 10: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded) -- expected 22, observed 22, missing 0 {}, extra 0 {}, app.degraded 1, subject faults 0, machine faults 0
+CHECK PASS: seed 10: the unresolvable tag is refused at deploy, commits no event and creates no app -- deploy status 400 code invalid, events of the app 0, GET app 404
+CHECK PASS: seed 10: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove) -- deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200
+CHECK PASS: seed 11: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded) -- expected 22, observed 22, missing 0 {}, extra 0 {}, app.degraded 1, subject faults 0, machine faults 0
+CHECK PASS: seed 11: the unresolvable tag is refused at deploy, commits no event and creates no app -- deploy status 400 code invalid, events of the app 0, GET app 404
+CHECK PASS: seed 11: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove) -- deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200
+CHECK PASS: seed 12: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded) -- expected 22, observed 22, missing 0 {}, extra 0 {}, app.degraded 1, subject faults 0, machine faults 0
+CHECK PASS: seed 12: the unresolvable tag is refused at deploy, commits no event and creates no app -- deploy status 400 code invalid, events of the app 0, GET app 404
+CHECK PASS: seed 12: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove) -- deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200
+CHECK PASS: seed 13: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded) -- expected 22, observed 22, missing 0 {}, extra 0 {}, app.degraded 1, subject faults 0, machine faults 0
+CHECK PASS: seed 13: the unresolvable tag is refused at deploy, commits no event and creates no app -- deploy status 400 code invalid, events of the app 0, GET app 404
+CHECK PASS: seed 13: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove) -- deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200
+CHECK PASS: seed 14: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded) -- expected 22, observed 22, missing 0 {}, extra 0 {}, app.degraded 1, subject faults 0, machine faults 0
+CHECK PASS: seed 14: the unresolvable tag is refused at deploy, commits no event and creates no app -- deploy status 400 code invalid, events of the app 0, GET app 404
+CHECK PASS: seed 14: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove) -- deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200
+CHECK PASS: seed 15: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded) -- expected 22, observed 22, missing 0 {}, extra 0 {}, app.degraded 1, subject faults 0, machine faults 0
+CHECK PASS: seed 15: the unresolvable tag is refused at deploy, commits no event and creates no app -- deploy status 400 code invalid, events of the app 0, GET app 404
+CHECK PASS: seed 15: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove) -- deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200
+CHECK PASS: seed 16: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded) -- expected 22, observed 22, missing 0 {}, extra 0 {}, app.degraded 1, subject faults 0, machine faults 0
+CHECK PASS: seed 16: the unresolvable tag is refused at deploy, commits no event and creates no app -- deploy status 400 code invalid, events of the app 0, GET app 404
+CHECK PASS: seed 16: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove) -- deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200
+CHECK PASS: seed 17: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded) -- expected 22, observed 22, missing 0 {}, extra 0 {}, app.degraded 1, subject faults 0, machine faults 0
+CHECK PASS: seed 17: the unresolvable tag is refused at deploy, commits no event and creates no app -- deploy status 400 code invalid, events of the app 0, GET app 404
+CHECK PASS: seed 17: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove) -- deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200
+CHECK PASS: seed 18: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded) -- expected 22, observed 22, missing 0 {}, extra 0 {}, app.degraded 1, subject faults 0, machine faults 0
+CHECK PASS: seed 18: the unresolvable tag is refused at deploy, commits no event and creates no app -- deploy status 400 code invalid, events of the app 0, GET app 404
+CHECK PASS: seed 18: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove) -- deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200
+CHECK PASS: seed 19: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded) -- expected 22, observed 22, missing 0 {}, extra 0 {}, app.degraded 1, subject faults 0, machine faults 0
+CHECK PASS: seed 19: the unresolvable tag is refused at deploy, commits no event and creates no app -- deploy status 400 code invalid, events of the app 0, GET app 404
+CHECK PASS: seed 19: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove) -- deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200
+CHECK PASS: seed 20: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded) -- expected 22, observed 22, missing 0 {}, extra 0 {}, app.degraded 1, subject faults 0, machine faults 0
+CHECK PASS: seed 20: the unresolvable tag is refused at deploy, commits no event and creates no app -- deploy status 400 code invalid, events of the app 0, GET app 404
+CHECK PASS: seed 20: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove) -- deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200
+overlap: scenarios 20, at most 20 at the same moment; 60 s windows 20, at most 20 at once; common part of all windows 50.9 s
+61 of 61 checks held; load 1.66

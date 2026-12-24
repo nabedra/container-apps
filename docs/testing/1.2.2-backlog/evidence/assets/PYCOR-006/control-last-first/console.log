@@ -1,0 +1,29 @@
+patched /tmp/nca-bl-pycor006.TJa8TO/last-first/src/nabedra_container_apps/specs.py for last-first
+--- sdk/python/src/nabedra_container_apps/specs.py	2026-12-16 12:06:44.580150530 +0000
++++ /tmp/nca-bl-pycor006.TJa8TO/last-first/src/nabedra_container_apps/specs.py	2026-12-21 01:04:33.284731369 +0000
+@@ -747,6 +747,11 @@
+     def from_dict(cls, data: JSON) -> Self:
+         """Reads the wire JSON of admin API v3 (``to_dict()`` output or a server answer). Omitted
+         fields take their defaults; unknown fields and invalid values raise ``ValidationError``."""
++        if isinstance(data, dict) and cls.__name__ == "App":
++            for _name in [n for n in reversed(("id", "image", "command", "env", "reserved_cpu", "max_cpu", "reserved_memory", "max_memory", "files", "stop_timeout", "labels", "requires", "connects_to", "port", "health", "metrics_port", "routes", "volumes", "scale", "max_runtime")) if n in data]:
++                _part = {"id": "a", "image": "busybox:stable"}
++                _part[_name] = data[_name]
++                cls._read(_part, "")
+         return cls._read(data, "")
+ 
+     @classmethod
+uptime  01:04:33 up 1 day,  1:47,  1 user,  load average: 10.28, 14.14, 12.41
+PYCOR-006 check; python 3.14.4; sdk /tmp/nca-bl-pycor006.TJa8TO/last-first/src tree sha256 14edef67feb3fbc1a8e9fbd02099c3abd9220bf491250301230e043fc182c4bd
+commit 31896781223d1085322484a775062e840ad52e81
+load average at start ['10.28', '14.14', '12.41']; uptime 01:04:33 up 1 day,  1:47,  1 user,  load average: 10.28, 14.14, 12.41
+== E6: the declaration with 5 defects (id, image, port, scale, routes[0].domain) ==
+children: 20 runs, 20 answered; distinct (class, path, message): 1
+   ('ValidationError', 'scale', 'scale: must be at least 0')  x20
+children: 19 distinct key orders of the document among the 20 runs
+message of the first child: 'scale: must be at least 0'; names of the other four found in a message: ['scale']
+chain (fixed -> next error, over the 20 runs): {'id': [('ValidationError', 'scale')], 'image': [('ValidationError', 'scale')], 'port': [('ValidationError', 'scale')], 'routes[0].domain': [('ValidationError', 'scale')], 'scale': [(None, None)]}
+parent: 120 orders of the 5 keys, distinct (class, path, message): 1 [('ValidationError', 'scale', 'scale: must be at least 0')]
+NOT MET E6: 20 children: ValidationError 20/20, path 'id' 0/20, one (path, message) True, message starts 'id: ' False, other four named ['scale']; after fixing id the path is 'image' not in all 20; parent 120 key orders -> 1 distinct result; connect/getaddrinfo events 0
+load average at end ['10.34', '14.08', '12.40']
+exit code 1 (must not be 0)

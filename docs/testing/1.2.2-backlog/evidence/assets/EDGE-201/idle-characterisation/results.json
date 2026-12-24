@@ -1,0 +1,20 @@
+[
+ {
+  "part": "setup",
+  "name": "m2 joins as controller (exit 0)",
+  "ok": true,
+  "detail": "rc 0 2.7 s"
+ },
+ {
+  "part": "setup",
+  "name": "m3 joins as controller (exit 0)",
+  "ok": true,
+  "detail": "rc 0 1.5 s"
+ },
+ {
+  "part": "setup",
+  "name": "3 voters and 3 active machines",
+  "ok": true,
+  "detail": ""
+ }
+]

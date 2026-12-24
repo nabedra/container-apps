@@ -1,0 +1,23 @@
+checks: 3, failing: 0
+
+per part (pass, fail):
+  setup      3     0
+
+per check name, numbers folded (part, pass, fail):
+  setup     2    0  # joins as controller (exit #)
+  setup     1    0  # voters and # active machines
+
+failing rows:
+
+wire matrix: 0 combinations sent
+
+timed requests of part T (ms after the issue moment):
+
+live part (seconds after the issue moment of the token):
+
+environment:
+  seed: 201
+  control: False
+  version: 1.2.2
+  leader_start: m1
+  uptime_start: 0.93 3.69 5.56

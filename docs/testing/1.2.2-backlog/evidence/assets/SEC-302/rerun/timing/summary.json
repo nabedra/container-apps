@@ -1,0 +1,248 @@
+{
+ "exit0/m1": {
+  "d401_all_s": [
+   0.278,
+   0.531,
+   0.809,
+   0.822,
+   0.827,
+   0.85,
+   0.883,
+   1.056,
+   1.077,
+   1.114
+  ],
+  "keys": 10,
+  "load_at_that_action": 2.85,
+  "load_at_that_first401": 2.85,
+  "load_at_that_last200": 2.85,
+  "max_d200_run": "10a1",
+  "max_d200_s": 1.014,
+  "max_d401_run": "10a1",
+  "max_d401_s": 1.114,
+  "n_above_5s": 0
+ },
+ "exit0/m2": {
+  "d401_all_s": [
+   0.178,
+   0.531,
+   0.809,
+   0.821,
+   0.827,
+   0.85,
+   0.883,
+   1.056,
+   1.077,
+   1.115
+  ],
+  "keys": 10,
+  "load_at_that_action": 2.85,
+  "load_at_that_first401": 2.85,
+  "load_at_that_last200": 2.85,
+  "max_d200_run": "10a1",
+  "max_d200_s": 1.014,
+  "max_d401_run": "10a1",
+  "max_d401_s": 1.115,
+  "n_above_5s": 0
+ },
+ "exit0/m3": {
+  "d401_all_s": [
+   0.279,
+   0.53,
+   0.809,
+   0.821,
+   0.827,
+   0.85,
+   0.883,
+   1.056,
+   1.077,
+   1.115
+  ],
+  "keys": 10,
+  "load_at_that_action": 2.85,
+  "load_at_that_first401": 2.85,
+  "load_at_that_last200": 2.85,
+  "max_d200_run": "10a1",
+  "max_d200_s": 1.014,
+  "max_d401_run": "10a1",
+  "max_d401_s": 1.115,
+  "n_above_5s": 0
+ },
+ "exit1/m1": {
+  "d401_all_s": [
+   0.165,
+   0.35,
+   0.357,
+   0.379,
+   0.409,
+   0.768,
+   0.886,
+   0.974,
+   0.975,
+   1.004
+  ],
+  "keys": 10,
+  "load_at_that_action": 5.47,
+  "load_at_that_first401": 5.43,
+  "load_at_that_last200": 5.43,
+  "max_d200_run": "1a2",
+  "max_d200_s": 0.904,
+  "max_d401_run": "1a2",
+  "max_d401_s": 1.004,
+  "n_above_5s": 0
+ },
+ "exit1/m2": {
+  "d401_all_s": [
+   0.166,
+   0.35,
+   0.357,
+   0.379,
+   0.408,
+   0.768,
+   0.886,
+   0.974,
+   0.975,
+   1.004
+  ],
+  "keys": 10,
+  "load_at_that_action": 5.47,
+  "load_at_that_first401": 5.43,
+  "load_at_that_last200": 5.43,
+  "max_d200_run": "1a2",
+  "max_d200_s": 0.904,
+  "max_d401_run": "1a2",
+  "max_d401_s": 1.004,
+  "n_above_5s": 0
+ },
+ "exit1/m3": {
+  "d401_all_s": [
+   0.166,
+   0.35,
+   0.357,
+   0.379,
+   0.408,
+   0.768,
+   0.887,
+   0.974,
+   0.975,
+   1.004
+  ],
+  "keys": 10,
+  "load_at_that_action": 5.47,
+  "load_at_that_first401": 5.43,
+  "load_at_that_last200": 5.43,
+  "max_d200_run": "1a2",
+  "max_d200_s": 0.904,
+  "max_d401_run": "1a2",
+  "max_d401_s": 1.004,
+  "n_above_5s": 0
+ },
+ "kill/m1": {
+  "d401_all_s": [
+   0.204,
+   0.289,
+   0.556,
+   0.906,
+   2.71
+  ],
+  "keys": 5,
+  "load_at_that_action": 9.35,
+  "load_at_that_first401": 9.64,
+  "load_at_that_last200": 9.64,
+  "max_d200_run": "4a1",
+  "max_d200_s": 2.597,
+  "max_d401_run": "4a1",
+  "max_d401_s": 2.71,
+  "n_above_5s": 0
+ },
+ "kill/m2": {
+  "d401_all_s": [
+   0.204,
+   0.289,
+   0.556,
+   0.906,
+   2.71
+  ],
+  "keys": 5,
+  "load_at_that_action": 9.35,
+  "load_at_that_first401": 9.64,
+  "load_at_that_last200": 9.64,
+  "max_d200_run": "4a1",
+  "max_d200_s": 2.598,
+  "max_d401_run": "4a1",
+  "max_d401_s": 2.71,
+  "n_above_5s": 0
+ },
+ "kill/m3": {
+  "d401_all_s": [
+   0.204,
+   0.289,
+   0.555,
+   0.905,
+   2.71
+  ],
+  "keys": 5,
+  "load_at_that_action": 9.35,
+  "load_at_that_first401": 9.64,
+  "load_at_that_last200": 9.64,
+  "max_d200_run": "4a1",
+  "max_d200_s": 2.598,
+  "max_d401_run": "4a1",
+  "max_d401_s": 2.71,
+  "n_above_5s": 0
+ },
+ "timeout/m1": {
+  "d401_all_s": [
+   -5.434,
+   -5.278,
+   -5.236,
+   -5.199,
+   -5.176
+  ],
+  "keys": 5,
+  "load_at_that_action": 5.46,
+  "load_at_that_first401": 4.07,
+  "load_at_that_last200": 4.07,
+  "max_d200_run": "2a1",
+  "max_d200_s": -5.268,
+  "max_d401_run": "2a1",
+  "max_d401_s": -5.176,
+  "n_above_5s": 0
+ },
+ "timeout/m2": {
+  "d401_all_s": [
+   -5.433,
+   -5.278,
+   -5.236,
+   -5.199,
+   -5.176
+  ],
+  "keys": 5,
+  "load_at_that_action": 5.46,
+  "load_at_that_first401": 4.07,
+  "load_at_that_last200": 4.07,
+  "max_d200_run": "2a1",
+  "max_d200_s": -5.273,
+  "max_d401_run": "2a1",
+  "max_d401_s": -5.176,
+  "n_above_5s": 0
+ },
+ "timeout/m3": {
+  "d401_all_s": [
+   -5.433,
+   -5.278,
+   -5.236,
+   -5.199,
+   -5.176
+  ],
+  "keys": 5,
+  "load_at_that_action": 5.46,
+  "load_at_that_first401": 4.07,
+  "load_at_that_last200": 4.07,
+  "max_d200_run": "2a1",
+  "max_d200_s": -5.271,
+  "max_d401_run": "2a1",
+  "max_d401_s": -5.176,
+  "n_above_5s": 0
+ }
+}

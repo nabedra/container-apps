@@ -15,3 +15,31 @@ Written before any check ran. The rows in [daemon/rubrics](daemon/rubrics) are f
 | VING-004 (6) | "2,000 requests a second spread over all domains" | Every fourth request opens a new connection, the others use kept ones |
 | VPQ-001 (3) | "A peer connection that offers only X25519 to the machine port is refused in the handshake" | The connection presents a machine's certificate or names `nca-peer`. The port also serves the CLI and SDK, and the plan lets clients without the new exchange in |
 | VPQ-001 (5) | The secret is "in the state only sealed" | The cluster's secret is in the state. The key of a pair is derived and never stored there |
+| VING-003 (4) | Certificates "keep their serial numbers" | 1.2.5 gives each ingress machine its own certificate for a domain, 1.2.6 keeps one for the cluster. So no new certificate is ordered, and every machine presents one of the serials from before: the one that lasts longest |
+| VTLS-004 | A machine that is reached from the internet | The test machines accept nothing from outside until the owner updates the AWS stack. The record stays PENDING until then |
+
+## Older records
+
+These rows were written when Caddy and CoreDNS ran on every ingress machine. They are not reworded. Where a row names a part that 1.2.6 no longer has, the same property is observed on what took its place. A sentence that the product can't meet stays a failed sentence.
+
+| Record | The row says | The reading |
+|---|---|---|
+| All | "ingress proxy", "proxy container", "Caddy" | The units `nca-ingress@N.service` behind the sockets `nca-ingress-80.socket` and `nca-ingress-443.socket` |
+| All | The configuration at `127.0.0.1:2019`, the autosave file | The table the ingress uses: `table.json` in its state directory |
+| VCERT-003 | "one proxy load of the same class as adding a route" | One table sent to the ingress |
+| VCERT-004 | The key is in the clear "only" in `certs/<id>/key.pem` | Only in the ingress's own state directory, 0600 in a 0700 directory. That directory, the units' journal, the table and the control socket are searched too |
+| COR-080 | "the proxy's local root read from that machine" | The one internal root of the cluster, as the API gives it |
+| COR-082 | "at least 6,000 per run" during the update "plus 30 s" | The load goes on for 40 s after the update, because the update got faster. No request of it may fail |
+| COR-083 | "appended after any value the client sent" | The client's value is dropped, as since 1.2.2. The sentence isn't met, so the best verdict is PARTIAL_PASS. The machines' own probes on port 80 are not requests of a client |
+| FT-026 | "the proxy's loaded configuration identical"; "posts the same route configuration" | The table is identical before and after; sending it again changes nothing |
+| FT-027 | "ingress proxy container stopped" | The sockets and the units are stopped. A kill alone is repaired by systemd |
+| REC-019 | The container is restarted, killed, removed, or comes back empty; a post fails | The serving unit is restarted; killed; stopped with its state directory removed; started without `table.json`; the control socket refuses. The cut from the other voters is the voters' traffic, as in the 1.2.2 rerun |
+| REC-019, control | "fails (a)" | It can't on 1.2.5 or 1.2.6, because the ingress starts from its last table. It has to fail "comes back empty". The row's sentence isn't observed, so the best verdict is PARTIAL_PASS |
+| SEC-001 | Port 443/udp "can" be exposed; the admin endpoint listens on `127.0.0.1:2019` | Nothing listens on 443/udp, 2019, 2053 or 2054. The control socket opens for root and the ingress user only |
+| SEC-014 | The admin endpoint at `127.0.0.1:2019`; the control with a NAT rule to port 2019 | The check puts its own listener on that port, so that the control still can fail |
+| PERF-001 | The disk use includes the "ingress proxy image" | Binary, configuration, state, the ingress's state directory, and any growth of Docker's images |
+| PERF-018 | "the same ingress proxy image run alone" | Caddy 2.11.3 alone, the proxy that 1.2.5 ran. The 5,000 requests a second and the 10 ms stay absolute |
+| PERF-019 | The absolute bounds include the 10 s hold of a new pod; "both medians are at most 1.5 times those of k3s" | As written. k3s doesn't hold a new pod, so the comparison of the first answer fails on 1.2.5 and will fail on 1.2.6. The time without the hold is reported next to it and changes no verdict |
+| VZERO-001 | "the route is served while the ingress daemon is stopped"; "logs no wake call" | The `nca` daemon of the ingress machine is stopped, the ingress process goes on. A wake call is the daemon's `wake call` line |
+| VSET-001 (3) | "`nca setup` with the `wg` program missing" exits nonzero | 1.2.6 doesn't use `wg`, so without it `nca setup` succeeds, which COR-001 and PERF-001 ask for. The property, a missing program is named and nothing is left behind, is observed with `nft` |
+| VUPD-001 to VUPD-005 | The two releases | From 1.2.5 to 1.2.6, and from 1.2.6 to a build that calls itself 1.2.7 |

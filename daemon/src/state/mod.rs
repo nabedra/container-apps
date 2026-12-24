@@ -29,7 +29,7 @@ pub(crate) mod job_mounts;
 mod jobs;
 pub(crate) mod lifecycle;
 pub mod machines; // 1.1.0: public for P6 resources (allocatable, resources)
-mod read;
+pub(crate) mod read;
 pub(crate) mod responders;
 pub(crate) mod restart_receipts;
 pub(crate) mod route_receipts;
@@ -50,6 +50,7 @@ mod decl_webhook; // P5b
 mod deploy; // P2
 pub mod drain; // P6
 pub mod handlers; // P8
+pub mod ingress; // 1.2.6
 pub mod links; // 1.2.5 cluster links
 pub mod quota; // 1.2.3 label quotas
 pub mod rollout; // P3
@@ -59,6 +60,11 @@ pub mod tokens; // P1
 pub(crate) mod update; // 1.2.4
 pub(crate) mod usage; // P10
 pub mod volumes_v2; // P7
+
+/// The first version whose daemons know what came with 1.2.6: its commands, its columns and its
+/// fields between daemons. Nothing of it is written or sent before every daemon of the cluster
+/// has this version ([`StateReader::knows_126`]).
+pub const SINCE_126: &str = "1.2.6";
 
 pub(crate) use alloc::{STOP_GATE_MS, StopGateTask};
 pub(crate) use alloc::{SURGE_SINCE, quota_limits};
@@ -78,6 +84,9 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use tokio::sync::watch;
+
+/// The first version whose daemons know `LabelMachine` and `RecordImagePlatform`.
+pub(crate) const LABEL_AND_PLATFORM_SINCE: &str = "1.2.5";
 
 fn apply_with_raft_position(
     tx: &rusqlite::Transaction<'_>,
@@ -144,8 +153,7 @@ fn lock(m: &Mutex<rusqlite::Connection>) -> Result<MutexGuard<'_, rusqlite::Conn
 }
 
 fn open_conn(path: &Path) -> Result<rusqlite::Connection> {
-    let conn = rusqlite::Connection::open(path)?;
-    conn.execute_batch(schema::PRAGMAS)?;
+    let conn = crate::local::open_database(path)?;
     conn.set_prepared_statement_cache_capacity(128);
     Ok(conn)
 }
@@ -903,12 +911,20 @@ pub struct ClusterSnapshot {
     /// (app, volume, slot, zone) of every external persistent disk whose zone is known: the
     /// slot's pod runs only in that zone.
     pub volume_zones: Rows<(String, String, u32, String)>,
+    /// (app, slot, why) of every volume that waits for its handler or failed (slot `None`: a
+    /// shared volume): no machine makes its pods run, so they are no shortage
+    /// (`volumes_v2::volume_waits`).
+    pub volume_waits: Rows<(String, Option<u32>, String)>,
     /// (instance, machine, bytes, unmounted bytes): the declared size of the local persistent
     /// volumes each instance stores on its home machine (retained volumes of removed apps
     /// included), and the part of it the instance's pod does not mount now. All of it is
     /// reserved there while the instance has no allocation on that machine, the unmounted
     /// part while it has one.
     pub volume_home_disk: Rows<(InstanceId, MachineId, u64, u64)>,
+    /// The machines with less than nothing available in some dimension (their host came back
+    /// smaller), each with the slots whose volumes it holds (`machines::overcommitted`). They
+    /// get no new pod; one of these slots lives there, and comes back when it fits.
+    pub overcommitted: Rows<(MachineId, std::collections::BTreeSet<InstanceId>)>,
     // extend here: decision 56 (1.1.0) the leader's liveness view (`machines::liveness`),
     // leader memory, never committed; empty on any other node.
     /// Machines the leader's failure detection suspects, or has not heard from within one

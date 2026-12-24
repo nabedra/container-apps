@@ -1,0 +1,3 @@
+placements in the zoned runs A: 0
+TOTAL n3/A {"steps": 1505, "pods_asked": 15754, "pods_placed": 15007, "pods_pending": 747, "steps_with_pending": 88, "violating_steps": 0, "pack_decided_steps": 914, "zone_decided_steps": 0, "two_dimensions_decided_steps": 0}
+CHECK n3/N PASS {"steps": 1505, "violating": 0, "pack_decided": 914, "zone_decided": 0, "two_dimensions_decided": 0, "had_room": 1271, "had_room_max_spread": 1}

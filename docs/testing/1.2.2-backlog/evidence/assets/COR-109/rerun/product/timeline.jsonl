@@ -1,0 +1,67 @@
+{"t": "13:45:12", "ns": 1797860712695234095, "event": "start", "uptime": "13:45:12 up 1 day, 14:28,  1 user,  load average: 3.45, 2.17, 1.53", "prefix": "nca-bl-cor109"}
+{"t": "13:45:19", "ns": 1797860719248815140, "event": "receiver up", "url": "https://172.31.241.30:9500"}
+{"t": "13:45:20", "ns": 1797860720052256330, "event": "setup", "step": "setup", "head": 8, "at": "2026-12-21T13:45:20.004957+00:00"}
+{"t": "13:45:20", "ns": 1797860720052444796, "event": "gate open", "part": "seed 1", "load1": 4.56, "waited_s": 0}
+{"t": "13:45:20", "ns": 1797860720056072865, "event": "seed start", "seed": 1, "uptime": "13:45:20 up 1 day, 14:28,  1 user,  load average: 4.56, 2.45, 1.62"}
+{"t": "13:47:47", "ns": 1797860867889129283, "event": "seed done", "seed": 1, "seconds": 147.8, "uptime": "13:47:47 up 1 day, 14:31,  1 user,  load average: 9.51, 5.78, 3.03", "events": 501, "h0": 8, "delivered_all": true, "errors": 0, "topups": 3}
+{"t": "13:48:17", "ns": 1797860897909740625, "event": "gate open", "part": "seed 2", "load1": 7.21, "waited_s": 30}
+{"t": "13:48:17", "ns": 1797860897912733619, "event": "seed start", "seed": 2, "uptime": "13:48:17 up 1 day, 14:31,  1 user,  load average: 7.21, 5.58, 3.05"}
+{"t": "13:50:07", "ns": 1797861007084077098, "event": "seed done", "seed": 2, "seconds": 109.2, "uptime": "13:50:07 up 1 day, 14:33,  1 user,  load average: 10.46, 6.99, 3.83", "events": 502, "h0": 509, "delivered_all": true, "errors": 0, "topups": 5}
+{"t": "13:52:07", "ns": 1797861127110786156, "event": "gate open", "part": "seed 3", "load1": 5.21, "waited_s": 120}
+{"t": "13:52:07", "ns": 1797861127114850387, "event": "seed start", "seed": 3, "uptime": "13:52:07 up 1 day, 14:35,  1 user,  load average: 5.21, 6.80, 4.19"}
+{"t": "13:54:22", "ns": 1797861262688721182, "event": "seed done", "seed": 3, "seconds": 135.6, "uptime": "13:54:22 up 1 day, 14:37,  1 user,  load average: 3.09, 5.72, 4.18", "events": 502, "h0": 1011, "delivered_all": true, "errors": 0, "topups": 4}
+{"t": "13:54:22", "ns": 1797861262712578322, "event": "gate open", "part": "seed 4", "load1": 3.09, "waited_s": 0}
+{"t": "13:54:22", "ns": 1797861262715420473, "event": "seed start", "seed": 4, "uptime": "13:54:22 up 1 day, 14:37,  1 user,  load average: 3.09, 5.72, 4.18"}
+{"t": "13:56:34", "ns": 1797861394803718368, "event": "seed done", "seed": 4, "seconds": 132.1, "uptime": "13:56:34 up 1 day, 14:39,  1 user,  load average: 3.01, 4.91, 4.09", "events": 501, "h0": 1513, "delivered_all": true, "errors": 0, "topups": 3}
+{"t": "13:56:34", "ns": 1797861394823985376, "event": "gate open", "part": "seed 5", "load1": 3.01, "waited_s": 0}
+{"t": "13:56:34", "ns": 1797861394826898184, "event": "seed start", "seed": 5, "uptime": "13:56:34 up 1 day, 14:39,  1 user,  load average: 3.01, 4.91, 4.09"}
+{"t": "13:58:11", "ns": 1797861491647283982, "event": "seed done", "seed": 5, "seconds": 96.8, "uptime": "13:58:11 up 1 day, 14:41,  1 user,  load average: 3.74, 4.84, 4.16", "events": 501, "h0": 2014, "delivered_all": true, "errors": 0, "topups": 4}
+{"t": "13:58:11", "ns": 1797861491666637740, "event": "gate open", "part": "seed 6", "load1": 3.74, "waited_s": 0}
+{"t": "13:58:11", "ns": 1797861491669341212, "event": "seed start", "seed": 6, "uptime": "13:58:11 up 1 day, 14:41,  1 user,  load average: 3.74, 4.84, 4.16"}
+{"t": "14:00:23", "ns": 1797861623483485677, "event": "seed done", "seed": 6, "seconds": 131.8, "uptime": "14:00:23 up 1 day, 14:43,  1 user,  load average: 5.00, 4.75, 4.20", "events": 502, "h0": 2515, "delivered_all": true, "errors": 0, "topups": 3}
+{"t": "14:00:23", "ns": 1797861623506316408, "event": "gate open", "part": "seed 7", "load1": 5.0, "waited_s": 0}
+{"t": "14:00:23", "ns": 1797861623509268752, "event": "seed start", "seed": 7, "uptime": "14:00:23 up 1 day, 14:43,  1 user,  load average: 5.00, 4.75, 4.20"}
+{"t": "14:03:18", "ns": 1797861798377692548, "event": "seed done", "seed": 7, "seconds": 174.9, "uptime": "14:03:18 up 1 day, 14:46,  1 user,  load average: 4.41, 4.80, 4.33", "events": 502, "h0": 3017, "delivered_all": true, "errors": 0, "topups": 2}
+{"t": "14:03:18", "ns": 1797861798397598647, "event": "gate open", "part": "seed 8", "load1": 4.41, "waited_s": 0}
+{"t": "14:03:18", "ns": 1797861798400487118, "event": "seed start", "seed": 8, "uptime": "14:03:18 up 1 day, 14:46,  1 user,  load average: 4.41, 4.80, 4.33"}
+{"t": "14:06:01", "ns": 1797861961710608677, "event": "seed done", "seed": 8, "seconds": 163.3, "uptime": "14:06:01 up 1 day, 14:49,  1 user,  load average: 1.93, 3.59, 3.94", "events": 501, "h0": 3519, "delivered_all": true, "errors": 0, "topups": 2}
+{"t": "14:06:01", "ns": 1797861961730833203, "event": "gate open", "part": "seed 9", "load1": 1.93, "waited_s": 0}
+{"t": "14:06:01", "ns": 1797861961733476228, "event": "seed start", "seed": 9, "uptime": "14:06:01 up 1 day, 14:49,  1 user,  load average: 1.93, 3.59, 3.94"}
+{"t": "14:08:12", "ns": 1797862092781313726, "event": "seed done", "seed": 9, "seconds": 131.0, "uptime": "14:08:12 up 1 day, 14:51,  1 user,  load average: 8.90, 5.03, 4.38", "events": 503, "h0": 4020, "delivered_all": true, "errors": 0, "topups": 3}
+{"t": "14:11:42", "ns": 1797862302804733451, "event": "gate open", "part": "seed 10", "load1": 7.89, "waited_s": 210}
+{"t": "14:11:42", "ns": 1797862302809132963, "event": "seed start", "seed": 10, "uptime": "14:11:42 up 1 day, 14:55,  1 user,  load average: 7.89, 6.92, 5.30"}
+{"t": "14:14:16", "ns": 1797862456025404023, "event": "seed done", "seed": 10, "seconds": 153.2, "uptime": "14:14:16 up 1 day, 14:57,  1 user,  load average: 15.40, 12.89, 7.96", "events": 502, "h0": 4523, "delivered_all": true, "errors": 0, "topups": 4}
+{"t": "14:16:46", "ns": 1797862606051267297, "event": "gate open", "part": "seed 11", "load1": 6.47, "waited_s": 150}
+{"t": "14:16:46", "ns": 1797862606054554116, "event": "seed start", "seed": 11, "uptime": "14:16:46 up 1 day, 15:00,  1 user,  load average: 6.47, 10.84, 7.97"}
+{"t": "14:18:38", "ns": 1797862718718431870, "event": "seed done", "seed": 11, "seconds": 112.7, "uptime": "14:18:38 up 1 day, 15:02,  1 user,  load average: 16.18, 13.16, 9.14", "events": 502, "h0": 5025, "delivered_all": true, "errors": 0, "topups": 4}
+{"t": "14:19:38", "ns": 1797862778750135228, "event": "gate open", "part": "seed 12", "load1": 7.38, "waited_s": 60}
+{"t": "14:19:38", "ns": 1797862778753861753, "event": "seed start", "seed": 12, "uptime": "14:19:38 up 1 day, 15:03,  1 user,  load average: 7.38, 11.19, 8.71"}
+{"t": "14:21:59", "ns": 1797862919181342645, "event": "seed done", "seed": 12, "seconds": 140.4, "uptime": "14:21:59 up 1 day, 15:05,  1 user,  load average: 9.58, 10.76, 8.92", "events": 501, "h0": 5527, "delivered_all": true, "errors": 0, "topups": 3}
+{"t": "14:22:29", "ns": 1797862949206339456, "event": "gate open", "part": "seed 13", "load1": 5.92, "waited_s": 30}
+{"t": "14:22:29", "ns": 1797862949209228879, "event": "seed start", "seed": 13, "uptime": "14:22:29 up 1 day, 15:05,  1 user,  load average: 5.92, 9.76, 8.65"}
+{"t": "14:25:20", "ns": 1797863120071323645, "event": "seed done", "seed": 13, "seconds": 170.9, "uptime": "14:25:20 up 1 day, 15:08,  1 user,  load average: 4.22, 7.70, 8.08", "events": 501, "h0": 6028, "delivered_all": true, "errors": 0, "topups": 2}
+{"t": "14:25:20", "ns": 1797863120095015189, "event": "gate open", "part": "seed 14", "load1": 4.22, "waited_s": 0}
+{"t": "14:25:20", "ns": 1797863120099804153, "event": "seed start", "seed": 14, "uptime": "14:25:20 up 1 day, 15:08,  1 user,  load average: 4.22, 7.70, 8.08"}
+{"t": "14:27:31", "ns": 1797863251745954465, "event": "seed done", "seed": 14, "seconds": 131.6, "uptime": "14:27:31 up 1 day, 15:10,  1 user,  load average: 3.60, 6.31, 7.51", "events": 501, "h0": 6529, "delivered_all": true, "errors": 0, "topups": 4}
+{"t": "14:27:31", "ns": 1797863251772109790, "event": "gate open", "part": "seed 15", "load1": 3.6, "waited_s": 0}
+{"t": "14:27:31", "ns": 1797863251774964496, "event": "seed start", "seed": 15, "uptime": "14:27:31 up 1 day, 15:10,  1 user,  load average: 3.60, 6.31, 7.51"}
+{"t": "14:30:23", "ns": 1797863423499881742, "event": "seed done", "seed": 15, "seconds": 171.7, "uptime": "14:30:23 up 1 day, 15:13,  1 user,  load average: 3.39, 5.15, 6.87", "events": 501, "h0": 7030, "delivered_all": true, "errors": 0, "topups": 2}
+{"t": "14:30:23", "ns": 1797863423525910394, "event": "gate open", "part": "seed 16", "load1": 3.39, "waited_s": 0}
+{"t": "14:30:23", "ns": 1797863423528906062, "event": "seed start", "seed": 16, "uptime": "14:30:23 up 1 day, 15:13,  1 user,  load average: 3.39, 5.15, 6.87"}
+{"t": "14:32:34", "ns": 1797863554585950013, "event": "seed done", "seed": 16, "seconds": 131.1, "uptime": "14:32:34 up 1 day, 15:15,  1 user,  load average: 3.69, 4.92, 6.58", "events": 501, "h0": 7531, "delivered_all": true, "errors": 0, "topups": 3}
+{"t": "14:32:34", "ns": 1797863554615124864, "event": "gate open", "part": "seed 17", "load1": 3.69, "waited_s": 0}
+{"t": "14:32:34", "ns": 1797863554618076167, "event": "seed start", "seed": 17, "uptime": "14:32:34 up 1 day, 15:15,  1 user,  load average: 3.69, 4.92, 6.58"}
+{"t": "14:34:45", "ns": 1797863685135421902, "event": "seed done", "seed": 17, "seconds": 130.5, "uptime": "14:34:45 up 1 day, 15:18,  1 user,  load average: 3.00, 4.48, 6.21", "events": 502, "h0": 8032, "delivered_all": true, "errors": 0, "topups": 3}
+{"t": "14:34:45", "ns": 1797863685161894602, "event": "gate open", "part": "seed 18", "load1": 3.0, "waited_s": 0}
+{"t": "14:34:45", "ns": 1797863685165072726, "event": "seed start", "seed": 18, "uptime": "14:34:45 up 1 day, 15:18,  1 user,  load average: 3.00, 4.48, 6.21"}
+{"t": "14:37:39", "ns": 1797863859603230451, "event": "seed done", "seed": 18, "seconds": 174.4, "uptime": "14:37:39 up 1 day, 15:21,  1 user,  load average: 4.36, 4.78, 6.05", "events": 501, "h0": 8534, "delivered_all": true, "errors": 0, "topups": 2}
+{"t": "14:37:39", "ns": 1797863859632758066, "event": "gate open", "part": "seed 19", "load1": 4.36, "waited_s": 0}
+{"t": "14:37:39", "ns": 1797863859636900528, "event": "seed start", "seed": 19, "uptime": "14:37:39 up 1 day, 15:21,  1 user,  load average: 4.36, 4.78, 6.05"}
+{"t": "14:40:11", "ns": 1797864011794944766, "event": "seed done", "seed": 19, "seconds": 152.2, "uptime": "14:40:11 up 1 day, 15:23,  1 user,  load average: 15.47, 9.64, 7.69", "events": 501, "h0": 9035, "delivered_all": true, "errors": 0, "topups": 2}
+{"t": "14:43:11", "ns": 1797864191832735217, "event": "gate open", "part": "seed 20", "load1": 6.55, "waited_s": 180}
+{"t": "14:43:11", "ns": 1797864191835743411, "event": "seed start", "seed": 20, "uptime": "14:43:11 up 1 day, 15:26,  1 user,  load average: 6.55, 9.86, 8.25"}
+{"t": "14:45:21", "ns": 1797864321220542589, "event": "seed done", "seed": 20, "seconds": 129.4, "uptime": "14:45:21 up 1 day, 15:28,  1 user,  load average: 2.26, 7.19, 7.48", "events": 502, "h0": 9536, "delivered_all": true, "errors": 0, "topups": 3}
+{"t": "14:45:21", "ns": 1797864321250520353, "event": "gate open", "part": "live", "load1": 2.26, "waited_s": 0}
+{"t": "14:45:21", "ns": 1797864321254315898, "event": "live", "uptime": "14:45:21 up 1 day, 15:28,  1 user,  load average: 2.26, 7.19, 7.48"}
+{"t": "14:45:38", "ns": 1797864338983955576, "event": "live done", "step": "live", "events": 11, "pod_ready": 3}
+{"t": "14:45:39", "ns": 1797864339034729509, "event": "end", "uptime": "14:45:39 up 1 day, 15:29,  1 user,  load average: 2.56, 6.94, 7.39"}

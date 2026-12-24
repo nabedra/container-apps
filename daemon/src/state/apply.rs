@@ -233,6 +233,20 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             alloc::record_view_loaded(ctx, *machine, *index)
         }
         Command::PassStopGates { allocations } => alloc::pass_stop_gates(ctx, allocations),
+        Command::RecordImagePlatform {
+            instance,
+            generation,
+            machine,
+            allocated_at,
+            platform,
+        } => alloc::record_image_platform(
+            ctx,
+            instance,
+            *generation,
+            *machine,
+            *allocated_at,
+            platform,
+        ),
         Command::DrainCell {
             name,
             membership_idx,
@@ -303,6 +317,7 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             joined,
             labels,
         } => machines::set_state(ctx, *id, *state, *reachable, *joined, labels.as_ref()),
+        Command::LabelMachine { id, labels, answer } => machines::label(ctx, *id, labels, answer),
         Command::SetMachineOverlay { id, identity } => machines::set_overlay(ctx, *id, identity),
         Command::RemoveMachine { id, force } => machines::remove(ctx, *id, *force),
         Command::Allocate {
@@ -668,6 +683,16 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             *connected,
         ),
         Command::RemoveLink { id } => super::links::remove(ctx, id),
+        // 1.2.6
+        Command::IngressHandedOver { machine, caddy } => {
+            super::ingress::hand_over(ctx, *machine, *caddy)
+        }
+        Command::IngressMove {
+            machine,
+            state,
+            attempt,
+            reason,
+        } => super::ingress::moved(ctx, *machine, *state, *attempt, reason.as_deref()),
         Command::Batch { commands } => batch(ctx, commands),
     }
 }

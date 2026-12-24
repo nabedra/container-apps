@@ -1,0 +1,67 @@
+== run 51381224285
+commit eb0b984963e59244077dfe5ca0f7aaa8e8e31e8b; binary nca-eb0b9849 sha256 6cb017dc5015523a0763ad85a7a051d1785c3a25c1fd205c8221c2b3234e06c0
+kernel 7.0.0-1024-azure; docker 29.4.2; Python 3.14.4; CPUs 4; C: free 
+m1 nca sha256 6cb017dc5015523a nca 1.2.3 limits 2000000000 3221225472 config res301/docker.sock requests-through-proxy 1
+m2 nca sha256 6cb017dc5015523a nca 1.2.3 limits 2000000000 3221225472 config res301/docker.sock requests-through-proxy 1
+m3 nca sha256 6cb017dc5015523a nca 1.2.3 limits 2000000000 3221225472 config res301/docker.sock requests-through-proxy 1
+m4 nca sha256 6cb017dc5015523a nca 1.2.3 limits 2000000000 3221225472 config res301/docker.sock requests-through-proxy 1
+16:50:19 start up, binary nca-eb0b9849 6cb017dc5015523a; load 1.15 0.39 0.14; C: free 
+16:51:12 up exit 0; load 1.76 0.68 0.25; C: free 
+16:51:13 start fixtures, binary nca-eb0b9849 6cb017dc5015523a; load 1.76 0.68 0.25; C: free 
+16:51:41 fixtures exit 0; load 1.07 0.61 0.24; C: free 
+16:51:41 start shrink, binary nca-eb0b9849 6cb017dc5015523a; load 1.07 0.61 0.24; C: free 
+16:59:52 shrink exit 0; load 0.48 0.55 0.35; C: free 
+16:59:52 start clean, binary nca-eb0b9849 6cb017dc5015523a; load 0.48 0.55 0.35; C: free 
+16:59:55 clean exit 0; load 0.48 0.55 0.35; C: free 
+== run 51381248104
+commit eb0b984963e59244077dfe5ca0f7aaa8e8e31e8b; binary nca-eb0b9849 sha256 6cb017dc5015523a0763ad85a7a051d1785c3a25c1fd205c8221c2b3234e06c0
+kernel 7.0.0-1024-azure; docker 29.4.2; Python 3.14.4; CPUs 4; C: free 
+m1 nca sha256 6cb017dc5015523a nca 1.2.3 limits 2000000000 3221225472 config res301/docker.sock requests-through-proxy 1
+m2 nca sha256 6cb017dc5015523a nca 1.2.3 limits 2000000000 3221225472 config res301/docker.sock requests-through-proxy 1
+m3 nca sha256 6cb017dc5015523a nca 1.2.3 limits 2000000000 3221225472 config res301/docker.sock requests-through-proxy 1
+m4 nca sha256 6cb017dc5015523a nca 1.2.3 limits 2000000000 3221225472 config res301/docker.sock requests-through-proxy 1
+16:53:16 start up, binary nca-eb0b9849 6cb017dc5015523a; load 0.96 0.43 0.18; C: free 
+16:54:15 up exit 0; load 2.12 0.89 0.36; C: free 
+16:54:15 start main:0:9, binary nca-eb0b9849 6cb017dc5015523a; load 2.12 0.89 0.36; C: free 
+17:06:11 main:0:9 exit 0; load 1.31 1.00 0.76; C: free 
+17:06:11 start clean, binary nca-eb0b9849 6cb017dc5015523a; load 1.31 1.00 0.76; C: free 
+17:06:14 clean exit 0; load 2.01 1.15 0.81; C: free 
+== run 51381273427
+commit eb0b984963e59244077dfe5ca0f7aaa8e8e31e8b; binary nca-eb0b9849 sha256 6cb017dc5015523a0763ad85a7a051d1785c3a25c1fd205c8221c2b3234e06c0
+kernel 7.0.0-1024-azure; docker 29.4.2; Python 3.14.4; CPUs 4; C: free 
+m1 nca sha256 6cb017dc5015523a nca 1.2.3 limits 2000000000 3221225472 config res301/docker.sock requests-through-proxy 1
+m2 nca sha256 6cb017dc5015523a nca 1.2.3 limits 2000000000 3221225472 config res301/docker.sock requests-through-proxy 1
+m3 nca sha256 6cb017dc5015523a nca 1.2.3 limits 2000000000 3221225472 config res301/docker.sock requests-through-proxy 1
+m4 nca sha256 6cb017dc5015523a nca 1.2.3 limits 2000000000 3221225472 config res301/docker.sock requests-through-proxy 1
+16:53:25 start up, binary nca-eb0b9849 6cb017dc5015523a; load 2.21 0.84 0.31; C: free 
+16:54:24 up exit 0; load 2.28 1.11 0.44; C: free 
+16:54:24 start main:10:19, binary nca-eb0b9849 6cb017dc5015523a; load 2.28 1.11 0.44; C: free 
+17:07:06 main:10:19 exit 0; load 1.13 1.23 0.89; C: free 
+17:07:06 start clean, binary nca-eb0b9849 6cb017dc5015523a; load 1.13 1.23 0.89; C: free 
+17:07:09 clean exit 0; load 1.20 1.24 0.89; C: free 
+== run 51381293472
+commit eb0b984963e59244077dfe5ca0f7aaa8e8e31e8b; binary nca-eb0b9849 sha256 6cb017dc5015523a0763ad85a7a051d1785c3a25c1fd205c8221c2b3234e06c0
+kernel 7.0.0-1024-azure; docker 29.4.2; Python 3.14.4; CPUs 4; C: free 
+m1 nca sha256 6cb017dc5015523a nca 1.2.3 limits 2000000000 3221225472 config res301/docker.sock requests-through-proxy 1
+m2 nca sha256 6cb017dc5015523a nca 1.2.3 limits 2000000000 3221225472 config res301/docker.sock requests-through-proxy 1
+m3 nca sha256 6cb017dc5015523a nca 1.2.3 limits 2000000000 3221225472 config res301/docker.sock requests-through-proxy 1
+m4 nca sha256 6cb017dc5015523a nca 1.2.3 limits 2000000000 3221225472 config res301/docker.sock requests-through-proxy 1
+16:54:34 start up, binary nca-eb0b9849 6cb017dc5015523a; load 1.49 0.48 0.17; C: free 
+16:55:38 up exit 0; load 1.89 0.81 0.31; C: free 
+16:55:38 start release:0:49, binary nca-eb0b9849 6cb017dc5015523a; load 1.89 0.81 0.31; C: free 
+17:14:28 release:0:49 exit 0; load 3.31 3.61 2.82; C: free 
+17:14:28 start clean, binary nca-eb0b9849 6cb017dc5015523a; load 3.31 3.61 2.82; C: free 
+17:14:31 clean exit 0; load 3.31 3.61 2.82; C: free 
+== run 51381315600
+commit eb0b984963e59244077dfe5ca0f7aaa8e8e31e8b; binary nca-eb0b9849 sha256 6cb017dc5015523a0763ad85a7a051d1785c3a25c1fd205c8221c2b3234e06c0
+kernel 7.0.0-1024-azure; docker 29.4.2; Python 3.14.4; CPUs 4; C: free 
+m1 nca sha256 6cb017dc5015523a nca 1.2.3 limits 2000000000 3221225472 config res301/docker.sock requests-through-proxy 1
+m2 nca sha256 6cb017dc5015523a nca 1.2.3 limits 2000000000 3221225472 config res301/docker.sock requests-through-proxy 1
+m3 nca sha256 6cb017dc5015523a nca 1.2.3 limits 2000000000 3221225472 config res301/docker.sock requests-through-proxy 1
+m4 nca sha256 6cb017dc5015523a nca 1.2.3 limits 2000000000 3221225472 config res301/docker.sock requests-through-proxy 1
+16:57:23 start up, binary nca-eb0b9849 6cb017dc5015523a; load 2.06 0.58 0.20; C: free 
+16:58:20 up exit 0; load 2.62 1.00 0.37; C: free 
+16:58:20 start release:50:99, binary nca-eb0b9849 6cb017dc5015523a; load 2.62 1.00 0.37; C: free 
+17:13:44 release:50:99 exit 0; load 2.62 3.99 2.81; C: free 
+17:13:44 start clean, binary nca-eb0b9849 6cb017dc5015523a; load 2.62 3.99 2.81; C: free 
+17:13:49 clean exit 0; load 2.49 3.94 2.80; C: free 

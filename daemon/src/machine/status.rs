@@ -336,6 +336,12 @@ impl StatusSender {
         self.notify.notify_one();
     }
 
+    /// The facts measured at this start are in `local.db`: the send loop compares them with
+    /// the view now, not at its next resync. The wake is kept if the loop is not waiting yet.
+    pub(crate) fn facts_measured(&self) {
+        self.notify.notify_one();
+    }
+
     pub(crate) fn has_start_room(&self) -> bool {
         self.inner
             .lock()
@@ -698,6 +704,7 @@ async fn send_reports(
     let sender = ctx.status.clone();
     let mut next_voter = 0usize;
     let mut resync_at = tokio::time::Instant::now() + jittered(ctx.cfg.resync_interval);
+    let mut views = ctx.view.subscribe();
     loop {
         if *shutdown.borrow() || *ctx.gone.borrow() {
             return;
@@ -726,6 +733,8 @@ async fn send_reports(
             // The first change goes at once; the ones that arrive while its request is under
             // way go together in the next.
             _ = sender.notify.notified() => sender.pair_starts().await,
+            // Facts are compared with a view: a start without one looks again at the first.
+            _ = views.changed(), if ctx.view.current().is_none() => {}
             _ = tokio::time::sleep(wait) => {}
             _ = shutdown.changed() => return,
         }
@@ -1335,6 +1344,29 @@ pub(crate) async fn ingest(
     }
     for r in report.instances {
         let pair = (r.instance.clone(), r.generation);
+        // The machine did not start an image of another platform than its own: the image's
+        // platform is recorded first, so the commands below already see it. While a daemon that
+        // cannot read that command may be in the cluster, the rest of the report goes without it.
+        if let Some(platform) = r
+            .message
+            .as_deref()
+            .and_then(super::facts::PlatformMismatch::parse)
+            && matches!(
+                raft.older_daemon(crate::state::LABEL_AND_PLATFORM_SINCE),
+                Ok(None)
+            )
+        {
+            pending.push((
+                pair.clone(),
+                Command::RecordImagePlatform {
+                    instance: r.instance.clone(),
+                    generation: r.generation,
+                    machine: report.machine,
+                    allocated_at: r.allocated_at,
+                    platform,
+                },
+            ));
+        }
         // A job attempt runs as instance `app/<job>.<run>/<attempt>`: its container's outcome
         // is the attempt's state (`RecordJobAttempt`; `apply` keeps attempts monotone and
         // deletes the allocation on a terminal state). Integrator: nothing else recorded it.
@@ -1661,5 +1693,23 @@ fn receipt_done(result: Response) -> Result<()> {
     match result? {
         Outcome::Done | Outcome::Ignored => Ok(()),
         _ => Err(Error::internal("unexpected worker receipt result")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Facts stored before the send loop waits still wake it: a start does not leave them to
+    /// the resync.
+    #[tokio::test]
+    async fn facts_measured_before_the_loop_waits_still_wake_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let local = crate::local::LocalHandle::open(&dir.path().join("local.db")).unwrap();
+        let sender = StatusSender::new(local);
+        sender.facts_measured();
+        tokio::time::timeout(Duration::from_millis(100), sender.notify.notified())
+            .await
+            .expect("the send loop is woken");
     }
 }

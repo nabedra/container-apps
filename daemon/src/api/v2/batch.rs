@@ -305,7 +305,7 @@ fn invalid_review() -> Error {
 }
 
 pub async fn deploy(uri: Uri, r: Req) -> ApiResult {
-    let req: Request = r.json()?;
+    let req: Request = r.json().map_err(batch::in_body)?;
     let (cluster, state) = voter(&r.ctx)?;
     let actor = r.caller.token_id();
     // Direct app updates can be linearized by the write itself. Only defer

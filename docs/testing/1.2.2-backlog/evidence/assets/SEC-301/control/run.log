@@ -1,0 +1,41 @@
+uptime start  04:45:10 up 1 day,  5:28,  1 user,  load average: 6.58, 6.09, 6.07
+04:45:10 +    0s load 6.58  SEC-301 control, stages ['S0', 'S1', 'S2', 'S3', 'S6'], uptime: 04:45:10 up 1 day,  5:28,  1 user,  load average: 6.58, 6.09, 6.07
+04:45:10 +    0s load 6.58  S0: init m1, join m2 and m4 as controllers with invites whose values this script holds
+04:45:15 +    4s load 7.10  ok   S0 m2 joined as controller  {"rc": 0, "seconds": 1.5}
+04:45:16 +    6s load 7.10  ok   S0 m4 joined as controller  {"rc": 0, "seconds": 1.5}
+04:45:16 +    6s load 7.10  ok   S0 three controllers active
+04:45:16 +    6s load 7.10  leader m1, voters ['0000000000000001']
+04:45:18 +    7s load 6.61  sentinels: {'key': 5, 'join': 2, 'secret': 4} (39 strings incl. derived)
+04:45:18 +    7s load 6.61  S1: invite I1 (2 uses), then the responders, the webhook and MachineScale(min=4, max=6) in one deploy
+04:45:18 +    8s load 6.61  control: plant file with I1 written on the 3 controllers
+04:45:18 +    8s load 6.61  deploy answered created revision 2
+04:45:20 +   10s load 6.61  ok   S1 capacity.needed with reason min within 90 s of the deploy  {"seconds": 2.1}
+04:45:20 +   10s load 6.61  ok   S1 that event: joining 2, needed 2, room 4, machines 0, pending_pods 0  {"data": {"reason": "min", "joining": 2, "needed": 2, "room": 4, "machines": 0, "pending_pods": 0}, "event_id": 8}
+04:45:37 +   27s load 5.88  ok   S1 the capacity job's run ended succeeded  {"state": "succeeded", "run": "hr-c2689be834f6777b"}
+04:45:37 +   27s load 5.88  ok   S1 the pod reported its run key and the join token its own invite() call returned  {"reports": {"/key": 1, "/invite": 1}}
+04:45:37 +   27s load 5.88  ok   S1 the webhook receiver got the event, signed  {"n": 1}
+04:45:37 +   27s load 5.88  ok   S1 machine-scale joining is now 3 (I1 two uses, the handler's invite one use)  {"machine_scale": {"joining": 3, "max": 6, "min": 4, "version": 2, "workers": 0}}
+04:45:37 +   27s load 5.88  S2: m3 joins as a worker with I1
+04:45:39 +   29s load 5.88  ok   S2 m3 joined with I1  {"rc": 0, "seconds": 1.8}
+04:45:39 +   29s load 5.88  ok   S2 m3 active and joining fell by 1  {"before": {"joining": 3, "max": 6, "min": 4, "version": 2, "workers": 0}, "after": {"joining": 2, "max": 6, "min": 4, "version": 2, "workers": 1}}
+04:45:39 +   29s load 5.88  S3: app sec301-big (8 CPU x 2) that fits no machine
+04:46:13 +   62s load 5.91  ok   S3 capacity.needed with reason pending within 180 s  {"seconds": 33.2}
+04:46:13 +   62s load 5.91  ok   S3 that event: joining above 0 and equal to machine-scale joining before it; room = max - (workers + joining); pending_pods 2  {"data": {"reason": "pending", "joining": 2, "room": 3, "machines": 1, "pending_pods": 2}, "machine_scale_before": {"joining": 2, "max": 6, "min": 4, "version": 2, "workers": 1}, "event_id": 14}
+04:46:25 +   74s load 5.32  ok   S3 the capacity job's run for it ended succeeded  {"state": "succeeded"}
+04:46:25 +   74s load 5.32  ok   S3 the webhook receiver got it
+04:46:25 +   74s load 5.32  S6: collect and scan
+04:46:30 +   80s load 5.22  ok   S6 backup of m1 taken by `nca cluster backup` (exit 0)  {"rc": 0}
+04:46:31 +   80s load 5.22  ok   S6 backup of m2 taken by `nca cluster backup` (exit 0)  {"rc": 0}
+04:46:31 +   80s load 5.22  ok   S6 backup of m4 taken by `nca cluster backup` (exit 0)  {"rc": 0}
+04:46:31 +   80s load 5.22  ok   S6 all of K1 to K7 were read and scanned (items > 0 for 7 kinds)  {"kinds": {"K1 event store (GET /v3/events)": 3, "K2 cluster.watch()": 10, "K3 webhook receiver (bodies and headers)": 5, "K4 handler pods (NCA_EVENT dumps and logs)": 2, "K5 daemon logs (journalctl -u nca)": 4, "K6 deliveries and run records": 6, "K7 backup file (nca cluster backup)": 270}}
+04:46:31 +   80s load 5.22  FAIL S6 events scanned: at least 200 distinct ids in the event store  {"events": 16}
+04:46:31 +   80s load 5.22  ok   S6 the three controllers' event logs and the watch agree  {"watched": 10, "in_log": 10}
+04:46:31 +   80s load 5.22  FAIL S6 hits (sentinels, derived strings, prefixes) in all artifacts: 0  {"total_hits": 108, "flagged_kinds": ["K1 event store (GET /v3/events)", "K2 cluster.watch()", "K3 webhook receiver (bodies and headers)", "K4 handler pods (NCA_EVENT dumps and logs)", "K7 backup file (nca cluster backup)"], "detail": [["K1 event store (GET /v3/events)", "m1-page0", "join:I1", 2], ["K1 event store (GET /v3/events)", "m1-page0", "prefix:ncaj_", 2], ["K1 event store (GET /v3/events)", "m2-page0", "join:I1", 2], ["K1 event store (GET /v3/events)", "m2-page0", "prefix:ncaj_", 2], ["K1 event store (GET /v3/events)", "m4-page0", "join:I1", 2], ["K1 event store (GET /v3/events)", "m4
+04:46:31 +   80s load 5.22  ok   S6 scanner self-test: a planted join token and a planted key are flagged in each kind  {"flagged": 14, "of": 14}
+04:46:31 +   80s load 5.22  ok   S6 every webhook body carries an x-nca-signature header (lower case on the wire)  {"count": 5, "with_signature_header": 5}
+04:46:31 +   80s load 5.22  informational: 2 target events with fields beyond the documented list: ['join_token']
+04:46:31 +   80s load 5.22  ok   CONTROL: the I1 value is flagged in K1, K2, K3 and K4  {"kinds_flagged": ["K1", "K2", "K3", "K4"], "by_kind": {"K1 event store (GET /v3/events)": 6, "K2 cluster.watch()": 2, "K3 webhook receiver (bodies and headers)": 2, "K4 handler pods (NCA_EVENT dumps and logs)": 2, "K5 daemon logs (journalctl -u nca)": 0, "K6 deliveries and run records": 0, "K7 backup file (nca cluster backup)": 42}}
+04:46:31 +   80s load 5.22  ok   CONTROL: the key-set comparison reports join_token on capacity.needed  {"events": [8, 14]}
+04:46:31 +   80s load 5.22  2 failing line(s): ['S6 events scanned: at least 200 distinct ids in the event store', 'S6 hits (sentinels, derived strings, prefixes) in all artifacts: 0']
+exit code 1
+uptime end  04:46:31 up 1 day,  5:29,  1 user,  load average: 5.22, 5.84, 5.99
