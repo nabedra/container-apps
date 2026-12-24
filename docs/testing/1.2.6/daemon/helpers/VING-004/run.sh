@@ -249,7 +249,23 @@ memory() { # system label: VmHWM of each ingress process
   done
 }
 
+# The daemon ends an ingress process that does not answer three questions in a row and logs it; systemd
+# starts it again. Load alone must never do that. Taken after each load phase on each machine: the lines
+# since the machine began, and [process number, NRestarts, pid] of each nca-ingress@N. No log is kept.
+watch() { # system phase run
+  record "$(mx "$1" sh -c '
+    log=$(journalctl -u nca --no-pager -o cat 2>/dev/null)
+    units=$(for u in $(systemctl list-units --all --plain --no-legend "nca-ingress@*" | awk "{print \$1}"); do
+      n=${u#nca-ingress@}
+      printf "[%s,%s,%s]," "${n%.service}" "$(systemctl show -p NRestarts --value "$u")" "$(systemctl show -p MainPID --value "$u")"
+    done)
+    printf "{\"system\": \"%s\", \"test\": \"watch\", \"phase\": \"%s\", \"run\": %s, \"journal_lines\": %s, \"hang_lines\": %s, \"processes\": [%s]}" \
+      "$1" "$2" "$3" "$(printf "%s" "$log" | grep -c "")" "$(printf "%s\n" "$log" | grep -c "the ingress does not answer; it is started again")" "${units%,}"
+  ' sh "$1" "$2" "$3" </dev/null)"
+}
+
 for s in "${systems[@]}"; do up "$s"; pin "$s"; done
+for s in "${systems[@]}"; do watch "$s" start 0; done
 for s in "${systems[@]}"; do
   say "$s: TLS as negotiated: $(echo | inside "$s" openssl s_client -connect 127.0.0.1:443 -servername tls.ving.test -alpn h2 -brief 2>&1 | grep -i 'protocol version\|ciphersuite\|group\|temp key\|ALPN' | tr '\n' ' ')"
 done
@@ -267,6 +283,7 @@ for run in $(seq "$RUNS"); do
     for s in "${order[@]}"; do
       say "run $run $test $s (load $(cut -d' ' -f1 /proc/loadavg))"
       one "$s" "$test" "$run"
+      for m in "${systems[@]}"; do watch "$m" "$test" "$run"; done
     done
   done
 done
@@ -288,8 +305,10 @@ scale() {
     return 0
   fi
   record "{\"system\": \"$s\", \"test\": \"scale-deploy\", \"ok\": true, \"ms\": $(($(date +%s%3N) - before)), \"file_bytes\": $(stat -c %s "$work/many.json")}"
+  watch "$s" scale-deploy 0
   line=$(MX_TIMEOUT=900 client "$s" "$work/load" sweep -domains "$DOMAINS" -deadline 7m)
   record "$(python3 -I -c 'import json,sys; print(json.dumps({"system": sys.argv[1], "test": "scale-sweep", **json.loads(sys.argv[2])}))' "$s" "$line")"
+  watch "$s" scale-sweep 0
   say "$s: (6) one more domain"
   spec "$DOMAINS" added.ving.test >"$work/next.json"
   docker cp "$work/next.json" "$P-$s:/root/next.json"
@@ -306,9 +325,12 @@ r = json.loads(line); at = r["served_at_unix_ms"]
 print(json.dumps({"system": s, "test": "scale-one-more", "deploy_ms": int(after) - int(before),
   "served_ms_after_deploy_began": at - int(before) if at > 0 else -1,
   "served_ms_after_deploy_returned": at - int(after) if at > 0 else -1}))' "$s" "$before" "$after" "$(cat "$work/until")")"
+  watch "$s" scale-one-more 0
   say "$s: (6) 2,000 requests a second over all domains"
   line=$(client "$s" "$work/load" spread -domains "$DOMAINS" -extra added.ving.test -dur "${SECS}s")
   record "$(python3 -I -c 'import json,sys; print(json.dumps({"system": sys.argv[1], "test": "scale-spread", **json.loads(sys.argv[2])}))' "$s" "$line")"
+  sleep 15 # three unanswered questions take about ten seconds
+  watch "$s" scale-spread 0
   memory "$s" after-6
   mx "$s" journalctl -u nca --no-pager -p warning </dev/null 2>&1 | tail -n 30 | sed -E 's/nca_v1\.[A-Za-z0-9_.=-]+/<admin key>/g' | cut -c1-300 >"$out/$s-warnings.log" || true
 }
@@ -322,4 +344,9 @@ if [ "${DOMAINS:-0}" -gt 0 ]; then
   fi
   (scale "$s") || say "$s: (6) could not be measured"
 fi
+# A line for a hang that began at the end of the last phase comes after it.
+sleep 15
+for m in "${systems[@]}"; do
+  [ "$(docker inspect -f '{{.State.Running}}' "$P-$m")" != true ] || watch "$m" end 0
+done
 say "done"

@@ -3,6 +3,15 @@
 `aws.sh` on the timed machine. `run.sh` records, `judge.py` prints one line per sentence: `PASS`, `FAIL` or
 `NOT OBSERVED` with the numbers, and ends 0 only when every line says `PASS`.
 
+## Beside (1): restarts of the ingress
+
+Not a sentence of the row. The daemon ends an ingress process that does not answer three questions in a
+row (about ten seconds), logs "the ingress does not answer; it is started again", and systemd starts it
+again. Load alone must never do that. After each load phase, and 15 s after the last, `run.sh` counts that
+line in the journal of `nca` and takes the number, `NRestarts` and pid of each `nca-ingress@N`, on each
+machine; no log is kept. `judge.py` prints both beside (1). A count above 0 is a finding: the ingress was
+restarted during the measurement.
+
 ## Setup
 
 | The row says | Here |

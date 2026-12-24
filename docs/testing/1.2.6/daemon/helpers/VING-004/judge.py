@@ -77,6 +77,36 @@ for sentence, tests, key in (("(1)", ("h1-max", "h1tls-max", "h2-max", "h2m10-ma
         else:
             say(sentence, "FAIL", text)
 
+
+
+def restarts(system):
+    """Beside (1), no sentence of the row: was the ingress restarted during a measurement?"""
+    seen = [r for r in rows if r["system"] == system and r["test"] == "watch"]
+    if len(seen) < 2 or not all(r["journal_lines"] for r in seen):
+        print(f"  beside (1) {system:5} restarts NOT OBSERVED: {len(seen)} looks, or a journal that could not be read")
+        return
+    lines, again, findings = 0, 0, []
+    for before, now in zip(seen, seen[1:]):
+        old = {number: (count, pid) for number, count, pid in before["processes"]}
+        new = {number: (count, pid) for number, count, pid in now["processes"]}
+        said = now["hang_lines"] - before["hang_lines"]
+        count = sum(max(0, new[n][0] - old.get(n, (0, 0))[0]) for n in new)
+        lines, again = lines + said, again + count
+        if said or count or (system == ours and {n: v[1] for n, v in old.items()} != {n: v[1] for n, v in new.items()}):
+            findings.append(f"run {now['run']} {now['phase']}: {said} lines, NRestarts +{count}, "
+                            f"[number, NRestarts, pid] {before['processes']} -> {now['processes']}")
+    numbers = sorted({number for r in seen for number, _, _ in r["processes"]})
+    print(f"  beside (1) {system:5} 'the ingress does not answer' {lines} times (whole journal {seen[-1]['hang_lines']}), "
+          f"NRestarts of nca-ingress@* +{again}, process numbers {numbers or 'none'}, {len(seen)} looks")
+    for text in findings:
+        print(f"  FINDING    {system}: the ingress was restarted or replaced during the measurement: {text}")
+    if findings:
+        print("  FINDING    the memory peak of (5) and (6) then counts only from the last start of the process")
+
+
+for system in ("caddy", ours):
+    restarts(system)
+
 for test in ("h1-rate", "h1tls-rate", "h2-rate"):
     a, b = values("caddy", test, "p99_ms"), values(ours, test, "p99_ms")
     text = f"{test} p99 ms ours {describe(b)}, Caddy {describe(a)}"
