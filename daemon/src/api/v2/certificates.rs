@@ -106,9 +106,11 @@ fn leaf_fingerprint(chain_pem: &str) -> crate::Result<Vec<u8>> {
         .next()
         .ok_or_else(|| Error::invalid("no certificate found in the files"))?
         .map_err(|_| Error::invalid("no certificate found in the files"))?;
-    Ok(ring::digest::digest(&ring::digest::SHA256, leaf.as_ref())
-        .as_ref()
-        .to_vec())
+    Ok(
+        aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, leaf.as_ref())
+            .as_ref()
+            .to_vec(),
+    )
 }
 
 fn decode_files(files: &[String]) -> crate::Result<Vec<Vec<u8>>> {

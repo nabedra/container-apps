@@ -115,7 +115,7 @@ pub(crate) fn by_job(c: &Connection, scope: &str, job: &str) -> Result<Option<Cr
 /// canonical image -> pinned reference map.
 fn effective_hash(declared: &Value, pins: &StoredPins) -> Vec<u8> {
     let images = serde_json::to_value(deploy::plain_images(pins)).unwrap_or(Value::Null);
-    let mut ctx = ring::digest::Context::new(&ring::digest::SHA256);
+    let mut ctx = aws_lc_rs::digest::Context::new(&aws_lc_rs::digest::SHA256);
     ctx.update(&crate::v2::normalize::canonical_bytes(declared));
     ctx.update(b"\n");
     ctx.update(&crate::v2::normalize::canonical_bytes(&images));
@@ -502,8 +502,8 @@ fn delete_run(c: &Connection, run: &str) -> Result<()> {
 /// The run id of a scheduled occurrence (the form of [`crate::jobs::new_run_id`]): decided in apply from the occurrence, so two
 /// leaders can never create two runs for one occurrence.
 pub fn occurrence_run_id(key: &str, scheduled_at: Millis) -> JobRunId {
-    let d = ring::digest::digest(
-        &ring::digest::SHA256,
+    let d = aws_lc_rs::digest::digest(
+        &aws_lc_rs::digest::SHA256,
         format!("{key}\0{scheduled_at}").as_bytes(),
     );
     JobRunId(format!("r-{}", hex::encode(&d.as_ref()[..8])))

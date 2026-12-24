@@ -477,7 +477,9 @@ pub fn latest_at_or_before(
 /// proposing (on the API node), so a replayed proposal names the same run.
 pub fn new_run_id() -> JobRunId {
     let mut random = [0u8; 8];
-    if ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut random).is_err() {
+    if aws_lc_rs::rand::SecureRandom::fill(&aws_lc_rs::rand::SystemRandom::new(), &mut random)
+        .is_err()
+    {
         random.copy_from_slice(&uuid::Uuid::new_v4().as_bytes()[8..]);
     }
     JobRunId(format!("r-{}", hex::encode(random)))

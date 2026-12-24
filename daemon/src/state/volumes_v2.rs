@@ -761,8 +761,8 @@ pub(super) fn answer(ctx: &Ctx<'_>, request_id: &str, answer: &VolumeReply) -> R
         )
         .optional()?
         .ok_or_else(|| Error::not_found("unknown volume request"))?;
-    let digest = hex::encode(ring::digest::digest(
-        &ring::digest::SHA256,
+    let digest = hex::encode(aws_lc_rs::digest::digest(
+        &aws_lc_rs::digest::SHA256,
         &serde_json::to_vec(answer)?,
     ));
     let applied = Ok(Outcome::Applied { applied: true });
@@ -1287,7 +1287,7 @@ pub fn local_volume_id(app: &str, name: &str, slot: Option<u32>) -> String {
         "local\0{app}\0{name}\0{}",
         slot.map(i64::from).unwrap_or(-1)
     );
-    let d = ring::digest::digest(&ring::digest::SHA256, key.as_bytes());
+    let d = aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, key.as_bytes());
     format!("v-{}", hex::encode(&d.as_ref()[..8]))
 }
 

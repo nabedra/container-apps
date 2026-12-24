@@ -132,7 +132,7 @@ pub fn parse(files: &[Vec<u8>], password: Option<&str>, now: Millis) -> Result<P
     // The same key may come twice (a PEM key beside a PFX, PKCS#1 beside PKCS#8).
     let mut signers: Vec<(Key, Option<Arc<dyn SigningKey>>, Vec<u8>)> = Vec::new();
     for key in pool.keys {
-        let signer = rustls::crypto::ring::sign::any_supported_type(&PrivateKeyDer::Pkcs8(
+        let signer = rustls::crypto::aws_lc_rs::sign::any_supported_type(&PrivateKeyDer::Pkcs8(
             PrivatePkcs8KeyDer::from(&key.der[..]),
         ))
         .ok();
@@ -264,7 +264,7 @@ pub fn parse(files: &[Vec<u8>], password: Option<&str>, now: Millis) -> Result<P
 
 /// SHA-256 of a certificate's DER.
 pub fn fingerprint(der: &[u8]) -> [u8; 32] {
-    let digest = ring::digest::digest(&ring::digest::SHA256, der);
+    let digest = aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, der);
     let mut out = [0u8; 32];
     out.copy_from_slice(digest.as_ref());
     out

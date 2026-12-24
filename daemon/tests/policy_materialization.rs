@@ -149,7 +149,7 @@ fn digest_bytes(policy: &PolicySet) -> Vec<u8> {
 #[test]
 fn materializes_stable_default_deny_policy_at_fleet_size() {
     let mut view = fixture();
-    let mut output = ring::digest::Context::new(&ring::digest::SHA256);
+    let mut output = aws_lc_rs::digest::Context::new(&aws_lc_rs::digest::SHA256);
     let isolated = net::policy_from_view(&view);
     // Each app with a local address gets one rule per protocol and no cross-app rule.
     assert_eq!(isolated.allow.len(), 20);

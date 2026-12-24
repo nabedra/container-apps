@@ -9,7 +9,7 @@
 //!   request is read and the connection is closed without an answer, each optionally delayed).
 //!   It keeps every request in arrival order ([`Received`]: arrival number, time, headers, exact
 //!   body bytes, what it answered) whatever it answered.
-//! - Signatures: [`verify_signature`] recomputes `X-NCA-Signature` in Rust with `ring`
+//! - Signatures: [`verify_signature`] recomputes `X-NCA-Signature` in Rust with `aws-lc-rs`
 //!   (`t=<unix ms>,v1=<hex HMAC-SHA256(secret, "<t>.<raw body>")>`), independently of the daemon.
 //! - Parsing and arithmetic over what arrived: [`Batch`] and [`Record`] ([`Batch::parse`]),
 //!   [`unique_batches`] (deduplicated on batch `id`), [`id_body_conflicts`], [`sums_of`],
@@ -371,10 +371,10 @@ pub fn parse_signature(header: &str) -> Result<(i64, Vec<String>), String> {
 
 /// `lowercase hex(HMAC-SHA256(secret, "<t>." + body))`.
 pub fn sign(secret: &str, t: i64, body: &[u8]) -> String {
-    let key = ring::hmac::Key::new(ring::hmac::HMAC_SHA256, secret.as_bytes());
+    let key = aws_lc_rs::hmac::Key::new(aws_lc_rs::hmac::HMAC_SHA256, secret.as_bytes());
     let mut msg = format!("{t}.").into_bytes();
     msg.extend_from_slice(body);
-    hex::encode(ring::hmac::sign(&key, &msg).as_ref())
+    hex::encode(aws_lc_rs::hmac::sign(&key, &msg).as_ref())
 }
 
 /// The header exists and parses, `|now - t| <= max_skew_ms`, and some `v1` equals the HMAC of

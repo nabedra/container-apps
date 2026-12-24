@@ -13,9 +13,9 @@
 
 use crate::types::RegistryAuth;
 use crate::{Error, Result};
+use aws_lc_rs::{digest, hmac};
 use bytes::Bytes;
 use http_body_util::Full;
-use ring::{digest, hmac};
 use std::collections::HashMap;
 use std::fmt;
 use std::sync::Mutex;

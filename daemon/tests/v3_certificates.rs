@@ -3,8 +3,8 @@
 //! to VCERT-005 of docs/testing/1.2.1/daemon/rubrics/certificates.csv).
 //!
 //! Every certificate is generated here with `rcgen` (a root, an intermediate and leaves). The
-//! keys of the key-encoding matrix are fixed TEST-ONLY keys: `ring` cannot generate RSA keys, and
-//! the SEC1, PKCS#1 and encrypted encodings are produced once with `openssl`.
+//! keys of the key-encoding matrix are fixed TEST-ONLY keys, in the SEC1, PKCS#1 and encrypted
+//! encodings that `openssl` made once.
 //!
 //! `// CONTRACT:` marks an assumption about an API the product does not show yet; each is listed
 //! in the hand-over so it can be adjusted in one pass after integration.
@@ -135,7 +135,7 @@ struct Leaf {
 impl Leaf {
     /// 12 lowercase hex characters of SHA-256 over the leaf DER.
     fn id(&self) -> String {
-        hex::encode(&ring::digest::digest(&ring::digest::SHA256, &self.der).as_ref()[..6])
+        hex::encode(&aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, &self.der).as_ref()[..6])
     }
 }
 
@@ -483,7 +483,7 @@ async fn rejects_bad_input() {
             der: cert.der().to_vec(),
         }
     };
-    // `ring` (so `rcgen::KeyPair`) refuses RSA under 2048 bits: issue the leaf for the public key.
+    // `rcgen::KeyPair` refuses RSA under 2048 bits: issue the leaf for the public key.
     let weak_key = SubjectPublicKeyInfo::from_pem(RSA1024_PUBLIC).unwrap();
     let weak = leaf(&pki, &["weak.example.com"], &weak_key);
 
@@ -1599,7 +1599,7 @@ async fn authorization_and_secrecy() {
 fn row_for(id: &str, created_at: Millis, not_after: Millis) -> CertificateRow {
     CertificateRow {
         id: id.into(),
-        fingerprint: ring::digest::digest(&ring::digest::SHA256, id.as_bytes())
+        fingerprint: aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, id.as_bytes())
             .as_ref()
             .to_vec(),
         domains: vec!["*.mapfre.es".into(), "mapfre.es".into()],

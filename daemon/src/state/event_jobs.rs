@@ -80,8 +80,8 @@ pub(super) fn admit(ctx: &Ctx<'_>, event: Event) -> Result<()> {
         } else {
             ("ordinary", None)
         };
-        let digest = ring::digest::digest(
-            &ring::digest::SHA256,
+        let digest = aws_lc_rs::digest::digest(
+            &aws_lc_rs::digest::SHA256,
             format!("event/{id}/{}", event.seq).as_bytes(),
         );
         let prefix = if spec.infrastructure {
