@@ -57,10 +57,8 @@ impl PairSecret {
         &self,
         machine: MachineId,
         view: &mut View,
-        data_key: Option<&crate::auth::DataKey>,
+        data_key: &crate::auth::DataKey,
     ) -> Result<()> {
-        let data_key = data_key
-            .ok_or_else(|| Error::internal("no data key for the keys between the machines"))?;
         let keys = crate::auth::pairs::Keys::open(data_key, &self.id, &self.sealed)?;
         let held = self.holders.contains(&machine);
         for peer in &mut view.peers {

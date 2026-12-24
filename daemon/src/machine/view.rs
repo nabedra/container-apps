@@ -659,7 +659,8 @@ fn answer(
     }
     let advance = b.behind(poll.base) >= JOURNAL_MAX / 4;
     drop(b);
-    if let Some(pairs) = pairs {
+    // Every controller has the data key. A view without the keys changes none that a machine uses.
+    if let (Some(pairs), Some(data_key)) = (pairs, data_key) {
         pairs.fill(machine, &mut sec, data_key)?;
     }
 
@@ -791,7 +792,8 @@ pub(crate) async fn build_delta_with<T: Send + 'static>(
     Ok(respond(empty_delta(poll.cursor, poll.cursor)))
 }
 
-/// The full view for `machine` (also used by tests).
+/// The full view for `machine`, without the keys between the machines: those take the data key
+/// (used by tests).
 pub fn build_view(state: &crate::state::StateReader, machine: MachineId) -> Result<View> {
     match answer(state, machine, Poll::default(), &BTreeMap::new(), None, 0)?.0 {
         Some(ViewDelta {

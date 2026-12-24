@@ -189,6 +189,8 @@ struct PeerMemory {
     unchanged_since: Instant,
     /// Reported stale and not seen with a new handshake since.
     stale: bool,
+    /// Since when (monotonic) this run has seen the peer with its preshared key.
+    keyed_since: Option<Instant>,
 }
 
 struct Wanted<'a> {
@@ -313,8 +315,17 @@ const PASS: u64 = 15;
 /// isn't renewed is tried with the key and without it in turn, one pass each, the first in time
 /// for the last packets of the old session. The machine with the higher public key takes two
 /// passes each: when both try, they soon do the same, however their passes fall.
-fn try_key(age: u64, lower: bool) -> Option<bool> {
-    let turn = age.checked_sub(RENEWED_BY)? / if lower { PASS } else { 2 * PASS };
+///
+/// A session that came with the key (`proven`) shows that the other machine has it. That one gets
+/// time to end by itself: when both machines answered each other's handshake at once, neither
+/// renews the session before [`REJECT_AFTER`], and without the key they couldn't then.
+fn try_key(age: u64, proven: bool, lower: bool) -> Option<bool> {
+    let from = if proven {
+        REJECT_AFTER.as_secs() + 2 * PASS
+    } else {
+        RENEWED_BY
+    };
+    let turn = age.checked_sub(from)? / if lower { PASS } else { 2 * PASS };
     Some(turn.is_multiple_of(2))
 }
 
@@ -350,6 +361,7 @@ async fn reconcile_peers(
                         handshake: 0,
                         unchanged_since: now,
                         stale: false,
+                        keyed_since: None,
                     },
                 );
                 continue;
@@ -374,6 +386,7 @@ async fn reconcile_peers(
                 handshake: held.handshake,
                 unchanged_since: now,
                 stale: false,
+                keyed_since: None,
             });
             entry.view_endpoint = wanted.endpoint;
         }
@@ -419,6 +432,7 @@ pub(super) async fn check_sessions(
                 handshake,
                 unchanged_since: now,
                 stale: false,
+                keyed_since: None,
             });
             if peer.handshake != handshake {
                 peer.handshake = handshake;
@@ -431,12 +445,22 @@ pub(super) async fn check_sessions(
             });
             let preshared = match wanted.pair {
                 Some(pair) if pair.both => Some(pair.key.clone()),
-                Some(pair) => try_key(unrenewed, own_key < *key)
-                    .map(|with| with.then(|| pair.key.clone()))
-                    .unwrap_or_else(|| held.preshared.clone()),
+                Some(pair) => {
+                    let keyed = held.preshared.as_ref() == Some(&pair.key);
+                    let since = keyed.then(|| peer.keyed_since.unwrap_or(now));
+                    peer.keyed_since = since;
+                    // The device tells whole seconds, and a session was old when it got the key.
+                    let proven = since
+                        .zip(age)
+                        .is_some_and(|(since, age)| age <= now.duration_since(since).as_secs() + 1);
+                    try_key(unrenewed, proven, own_key < *key)
+                        .map(|with| with.then(|| pair.key.clone()))
+                        .unwrap_or_else(|| held.preshared.clone())
+                }
                 None => held.preshared.clone(),
             };
             if preshared != held.preshared {
+                peer.keyed_since = preshared.is_some().then_some(now);
                 repairs.push(Change::Update(
                     *key,
                     Settings {
