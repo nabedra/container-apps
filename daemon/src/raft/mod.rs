@@ -330,13 +330,12 @@ impl RaftHandle {
         let machine = StateMachine::open(store.clone(), log.clone(), cfg.data_dir.clone()).await?;
         let removed = machine.removed.clone();
         let quorum = Arc::<std::sync::Mutex<QuorumTrack>>::default();
+        let bind = crate::api::client::listen_bind(cfg.listen);
         let network = net::Network {
             me: id.0,
             store: store.clone(),
-            pool: net::Pool::new(
-                tls.client.clone(),
-                crate::api::client::listen_bind(cfg.listen),
-            ),
+            pool: net::Pool::new(tls.client.clone(), bind),
+            members: net::Pool::new(tls.member_client.clone(), bind),
             // An append that carries entries may take longer than one election timeout under
             // load; cut off at the minimum it was retried whole and never landed (T5: the
             // followers stopped acknowledging, commits stalled). Heartbeats stay bounded by
@@ -427,9 +426,15 @@ impl RaftHandle {
             .get_or_init(|| self.inner.raft.runtime_config().tick(true));
     }
 
-    /// This daemon's keep-alive peer connections (mutual TLS with its machine certificate).
+    /// This daemon's keep-alive connections to controllers (mutual TLS with its machine
+    /// certificate).
     pub(crate) fn peer_pool(&self) -> std::sync::Arc<net::Pool> {
         self.inner.network.pool.clone()
+    }
+
+    /// The same to any machine, workers included.
+    pub(crate) fn member_pool(&self) -> std::sync::Arc<net::Pool> {
+        self.inner.network.members.clone()
     }
 
     pub(crate) fn admin_relays(&self, mut voters: Vec<SocketAddr>) -> Result<Vec<SocketAddr>> {

@@ -63,6 +63,11 @@ pub fn processes() -> io::Result<BTreeSet<u64>> {
     Ok(numbers)
 }
 
+/// What a process says of itself now, without becoming the daemon it calls.
+pub async fn hello(number: u64) -> Result<Hello> {
+    Ok(Client::open(number, None).await?.hello().clone())
+}
+
 /// Tells a process to finish, without becoming the daemon it calls. Returns when it accepts
 /// nothing more.
 pub async fn finish(number: u64) -> Result<()> {
