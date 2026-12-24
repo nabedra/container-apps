@@ -93,7 +93,7 @@ with Cluster.from_env() as cluster:
 
 `Autoscale(min=0)` needs a route or a custom rule with `source="external"` and `aggregation="total"`; otherwise `App()` raises `ValidationError` at `scale.min`. After `scale_down_cooldown` with no request the last pod stops, and `cluster.apps.status("web")` reports `sleeping: no request since <time>`. A request at zero pods starts one pod and is served by it. If the pod is not ready within 30 seconds the request gets `503` with `Retry-After: 5`. Another app cannot `connects_to` a request-woken app.
 
-`image` is a string or a `PrivateImage(ref, credentials=...)`. `Login(username=..., password=Secret("name"))` works with any registry; `IAM` from `nabedra_container_apps.aws` works with ECR hosts only, with keys or, as `IAM()`, with each machine's instance role (the controller that takes the deploy resolves the tag with its own role). `password` and `secret_key` must be `Secret("name")`: a literal raises `ValidationError` at `image.credentials.password` or `image.credentials.secret_key`. Pulls use the secret's current value, so `cluster.secrets.set()` rotates a key with no deploy and no restart. `aws.infra()` no longer takes `min_machines` or `max_machines`, and `cluster.registries` is gone.
+`image` is a string or a `PrivateImage(ref, credentials=...)`. `Login(username=..., password=Secret("name"))` works with any registry; `IAM` from `nabedra_container_apps.aws` works with ECR hosts only, with keys or, as `IAM()`, with each machine's instance role (the controller that takes the deploy resolves the tag with its own role). `password` and `secret_key` must be `Secret("name")`: a literal raises `ValidationError` at `image.credentials.password` or `image.credentials.secret_key`. Pulls use the secret's current value, so `cluster.secrets.set()` rotates a key with no deploy and no restart. `cluster.registries` is gone.
 
 ## Report usage, bound accounts
 
@@ -165,7 +165,9 @@ nightly = Job("nightly", image="busybox", command=["date"], schedule="0 3 * * *"
 observer = Job("audit", image="ghcr.io/acme/audit:2", on=["machine.idle"])
 ```
 
-Scheduled jobs skip overlapping occurrences by default. `overlap="allow"` permits concurrency. Manual and scheduled attempts have a one-hour default timeout. Event jobs receive `Event.from_env()`. Only trusted infrastructure responders should declare `infrastructure=True`. Review the [provider prerequisites](../../aws-handler/README.md) before configuring AWS.
+Scheduled jobs skip overlapping occurrences by default. `overlap="allow"` permits concurrency. Manual and scheduled attempts have a one-hour default timeout. Event jobs receive `Event.from_env()`. Only trusted infrastructure responders should declare `infrastructure=True`.
+
+`aws.infra()` is gone since 1.2.5. Machines and disks on AWS come from a plain `Job` with `infrastructure=True` that runs your own image. The [reference AWS handler](../../aws-handler/README.md) shows the whole declaration and the rights it needs. Ready helpers for AWS come with 1.2.6. A job already deployed with `aws.infra()` keeps running.
 
 Use `cluster.machines.invite()` for enrollment. `cluster.tokens.create(scope="deploy", workloads=["app/web", "job/report"])` issues a key scoped to existing ordinary workloads. The holder can change code and therefore has the workload's existing access. Use `cluster.machines.get(id).resources` for machine capacity. `cluster.machines.drain_status(id)` returns the progress of a drain as a dict, including `termination_remaining_ms` and `worker_count` (see [admin API v3](../../docs/api/v3.md)).
 

@@ -280,7 +280,7 @@ def stop_account(cluster, account):                          # called by the rec
 
 ### Automation
 
-Ordinary event jobs receive `NCA_EVENT`. Explicit infrastructure jobs can receive a short-lived credential for the request. Configure only trusted images as responders. The [AWS responder](aws-handler/README.md) requires its own cloud permissions and a verified image. Webhooks deliver signed notifications independently.
+Ordinary event jobs receive `NCA_EVENT`. Explicit infrastructure jobs can receive a short-lived credential for the request. Configure only trusted images as responders. On AWS, deploy a plain `Job` with `infrastructure=True` and an image you build: the [reference AWS handler](aws-handler/README.md) shows the declaration and the cloud permissions. It replaces `aws.infra()`, which is gone since 1.2.5. Ready helpers for AWS come with 1.2.6. Webhooks deliver signed notifications independently.
 
 ### Link the cluster to a website
 
@@ -392,7 +392,7 @@ nca link list
 - [Admin API v3](docs/api/v3.md): new routes and permissions.
 - [Documentation](https://github.com/nabedra/docs/tree/main/container-apps): guides,
   troubleshooting and references (the Container Apps pages of the Nabedra docs site).
-- [AWS handler](aws-handler/README.md): EC2 machines within the `MachineScale` bounds, and EBS/EFS volumes.
+- [Reference AWS handler](aws-handler/README.md): EC2 machines within the `MachineScale` bounds, and EBS/EFS volumes.
 
 ## Repository layout
 

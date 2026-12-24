@@ -1,7 +1,7 @@
 """PYV-008 (1.2.2): Python, ``nca ... --json`` and direct HTTP agree on the 1.2.2 declarations and their errors.
 
 Two classes. ``TestLocal`` needs no cluster: the wire form and the ``to_dict()`` / ``resources_from_dict()`` round trip of
-every new class, ``from nabedra_container_apps.aws import IAM`` and ``aws.infra`` without ``min_machines``. ``TestLive`` runs
+every new class, and ``from nabedra_container_apps.aws import IAM``. ``TestLive`` runs
 against a real cluster and is skipped, with the names of the missing variables, when they are not set. Run from
 ``sdk/python``::
 
@@ -52,7 +52,6 @@ from nabedra_container_apps import (
     Secret,
     ValidationError,
 )
-from nabedra_container_apps import aws
 from nabedra_container_apps.aws import IAM
 
 ENDPOINT = os.environ.get("NCA_ENDPOINT", "")
@@ -79,7 +78,7 @@ S_ERRORS = ("PYV-008 'each of the five declarations gives the same error kind an
             "before sending, and its kind and path still match'")
 S_ROUNDTRIP = "PYV-008 'to_dict() followed by resources_from_dict() returns equal objects for every new class'"
 S_WIRE = "PYV-008 'MachineScale, PrivateImage, Login and IAM serialize to the wire form of docs/api/v3.md'"
-S_IMPORT = "PYV-008 'from nabedra_container_apps.aws import IAM works, and aws.infra rejects min_machines'"
+S_IMPORT = "PYV-008 'from nabedra_container_apps.aws import IAM works'"
 S_CONTROL = "PYV-008 'Control: a deliberately different field in one client's request makes the comparison fail'"
 
 
@@ -219,19 +218,10 @@ class TestLocal(unittest.TestCase):
         self.assertEqual(batch, tuple(item for kind, item in declarations.values() if kind != "machine_scale" or item.min == 2),
                          S_ROUNDTRIP + ": one batch holding every new class")
 
-    def test_aws_iam_import_and_infra_without_min_machines(self) -> None:
+    def test_aws_iam_import(self) -> None:
         namespace: dict[str, Any] = {}
         exec("from nabedra_container_apps.aws import IAM", namespace)  # noqa: S102 - the sentence is this statement
         self.assertIs(namespace["IAM"], IAM, S_IMPORT)
-        subnets = {"eu-west-1a": "subnet-0abc123"}
-        provider = aws.infra(image="registry.example.com/nca-machines:1", subnets=subnets, launch_template="lt-1")
-        self.assertIn("capacity.needed", provider.on, S_IMPORT + ": control, infra() without the removed keywords works")
-        for keyword in ("min_machines", "max_machines"):
-            with self.subTest(keyword):
-                with self.assertRaises(TypeError, msg=f"{S_IMPORT}: infra({keyword}=...) must be refused") as raised:
-                    aws.infra(image="registry.example.com/nca-machines:1", subnets=subnets, launch_template="lt-1",
-                              **{keyword: 2})
-                self.assertIn(keyword, str(raised.exception))
 
 
 # ── the live clients ────────────────────────────────────────────────────────────────────────────────────────────────────

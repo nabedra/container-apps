@@ -29,5 +29,7 @@ The new ingress, name server and WireGuard code touch records of earlier release
 | VUPD-001 | PASS | [Evidence](evidence/recheck/VUPD-001.md). Attempt 1 of 2, product of `71880554a`. |
 | VUPD-002 | PASS | [Evidence](evidence/recheck/VUPD-002.md). Attempt 1 of 2, product of `71880554a`. |
 | VUPD-003 | PASS | [Evidence](evidence/recheck/VUPD-003.md). On `71880554a`: all nine kinds of false or broken release refused with the reason in words, a correctly signed one installed |
+| VUPD-004 | PASS | [Evidence](evidence/recheck/VUPD-004.md). On `71880554a`: a machine whose new version does not start is back on the old one after 6.6 to 123.8 s, no request failed |
+| VUPD-005 | PASS | [Evidence](evidence/recheck/VUPD-005.md). On `71880554a`: 12 kills at every moment of an update, never a partial file, no request failed |
 | VZERO-001 | PASS | [Evidence](evidence/recheck/VZERO-001.md). On `fab6016a3`: a request wakes an app with zero pods in 0.44 s, one pod for 20 requests at once |
 | VZERO-002 | PASS | [Evidence](evidence/recheck/VZERO-002.md). On `fab6016a3`: the last pod stops only after a quiet cooldown, never during a request held open |

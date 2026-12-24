@@ -51,33 +51,53 @@ The handler holds no machine bounds. The minimum and maximum number of workers a
 cluster's `MachineScale`, and the handler reads `room` and `needed` from each event.
 `MIN_MACHINES` and `MAX_MACHINES` no longer exist: the handler ignores them if they are set.
 
-The AWS region and credentials come from the controller's instance profile through IMDS
-(handler pods are the only pods that may reach it), or from the usual `AWS_*` variables.
+The credentials come from the controller's instance profile through IMDS (handler pods are the
+only pods that may reach it), or from the usual `AWS_*` variables. The region does not: set
+`AWS_DEFAULT_REGION`, or every run fails at its first call to AWS.
 
 ## Deploy the responder
 
-Build the candidate from this repository's root. Use a private, digest-pinned image after verifying it in an isolated environment. The factory has no published default image.
+Build the candidate from this repository's root. Use a private, digest-pinned image after verifying it in an isolated environment. No image is published: this is reference code to start from.
 
 ```sh
 docker build -f aws-handler/Dockerfile -t nca-aws-handler:1.2.3 .
 ```
 
 ```python
+import json
 import os
-from nabedra_container_apps import Cluster, MachineScale, aws
+
+from nabedra_container_apps import Cluster, Job, MachineScale
+
+subnets = {"eu-west-1a": "subnet-aaa"}                  # one subnet for each zone
+
+aws = Job(
+    "aws",
+    image=os.environ["NCA_AWS_IMAGE"],                  # the image you built and pushed
+    on=["capacity.needed", "machine.idle", "volume.*"],
+    infrastructure=True,
+    env={
+        "AWS_DEFAULT_REGION": "eu-west-1",              # the region of the cluster
+        "INSTANCE_TYPES": "t3.large",
+        "LAUNCH_TEMPLATE": "nca-worker",
+        "SUBNETS": ",".join(subnets.values()),
+        "SUBNET_ZONES": json.dumps(subnets),
+        # "EFS": "fs-0123456789abcdef0",                # for shared volumes
+    },
+    reserved_cpu=0.1,
+    reserved_memory="128Mi",
+    timeout="15m",
+)
 
 with Cluster.from_env() as cluster:
-    cluster.deploy(
-        MachineScale(min=2, max=20),
-        aws.infra(
-            image=os.environ["NCA_AWS_IMAGE"],
-            launch_template="nca-worker",
-            subnets={"eu-west-1a": "subnet-aaa"},
-        ),
-    )
+    cluster.deploy(MachineScale(min=2, max=20), aws)
 ```
 
-The responder answers `capacity.needed`, so the cluster needs a `MachineScale`: a deploy of `aws.infra()` without one is refused, and so is removing the `MachineScale` while the responder exists. `aws.infra()` has no `min_machines` or `max_machines` parameter. The factory sets `SUBNET_ZONES` as sorted JSON. Each configured zone must match EC2. Make sure the controllers have an AWS region, provider credentials and the IAM permissions below. Workers must reach the controllers on port 7400 and any EFS mount targets over NFS. Reserve 0.3 core and 384 MiB on each controller for three concurrent event families.
+The responder answers `capacity.needed`, so the cluster needs a `MachineScale`: a deploy of this job without one is refused, and so is removing the `MachineScale` while the job exists. Every subnet in `SUBNETS` needs its zone in `SUBNET_ZONES`, and each zone must match EC2.
+
+Until 1.2.4 the SDK built this job with `aws.infra()`. That function is gone since 1.2.5. A job already deployed with it keeps running: deploy the one above under the same ID, `aws`, to change it. Ready helpers for AWS come with 1.2.6.
+
+Make sure the controllers have an instance profile with the IAM permissions below. Workers must reach the controllers on port 7400 and any EFS mount targets over NFS. Reserve 0.3 core and 384 MiB on each controller for three concurrent event families.
 
 ## IAM policy
 
