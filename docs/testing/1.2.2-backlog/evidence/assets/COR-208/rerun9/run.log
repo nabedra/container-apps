@@ -1,0 +1,13 @@
+    0.0s note start {"uptime": "18:29:06 up 1 day, 19:12,  1 user,  load average: 18.35, 17.21, 11.73"}
+    0.0s note cluster {"leader": "0000000000000001", "voters": ["0000000000000001", "0000000000000002", "0000000000000004"], "revision": 10}
+    2.0s note step 9 alone: state before {"generation": 2, "containers": ["69d3d57d673a", "8858c7c1dea2", "8badc4ef8ca0"], "ready": 3, "image": "172.31.241.29:5000/live/py:3.11b"}
+    2.0s --- step 9 positive control
+   53.0s note positive control: rollout over {"seconds_after_call": 50.7, "surge": {"max_web_containers": 4, "polls": 73, "poll_errors": 0}}
+   68.2s PASS 9 positive control: the 3 old container IDs are gone and 3 new ones run {"new_ids": ["4cabbbdeb978", "54a9e9e8fa60", "5538713658c6"], "old_ids": ["69d3d57d673a", "8858c7c1dea2", "8badc4ef8ca0"], "old_still_running": [], "rollout_over_after_s": 50.7}
+   68.2s PASS 9 positive control: the generation is above the earlier one on the app and on the 3 pods {"after": 3, "before": 2}
+   68.2s PASS 9 positive control: at least 3 start events of web in the step {"starts": 3, "surge": {"max_web_containers": 4, "poll_errors": 0, "polls": 73}}
+   68.2s PASS 9 positive control: ready pods are 3 at its end {"ready": 3}
+   68.2s PASS 9 positive control: the Change of the image has requires_rollout True {"changes": [{"action": "update", "diff_keys": ["image", "resolved_images[\"172.31.241.29:5000/live/py:3.11\"]", "resolved_images[\"172.31.241.29:5000/live/py:3.11b\"]"], "id": "web", "kind": "app", "requires_rollout": true}]}
+   68.2s PASS 9 positive control: the checks of steps 1 to 8 come out false on it (ids, generation, start counter) {"judged": {"generation_unchanged": false, "ids_unchanged": false, "ready_3_all_samples": false, "starts_unchanged": false}}
+   68.2s PASS (not required) 9 positive control: requests to /stay during the image change (reported) {"failed": 0, "sent": 1315}
+   68.5s checks: 6 of 6 required hold

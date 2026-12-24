@@ -262,6 +262,18 @@ fn revision_row(
     raw.map(to_revision).transpose()
 }
 
+/// The declaration of `app` in force at `at`, while the history holds it.
+pub(super) fn declared_at(c: &Connection, app: &str, at: Millis) -> Result<Option<Value>> {
+    let spec: Option<String> = c
+        .prepare_cached(
+            "SELECT spec FROM revision_v2 WHERE kind = 'app' AND resource_id = ?1
+             AND created_at <= ?2 ORDER BY revision DESC LIMIT 1",
+        )?
+        .query_row(params![app, at], |r| r.get(0))
+        .optional()?;
+    Ok(spec.map(|s| serde_json::from_str(&s)).transpose()?)
+}
+
 /// Appends one history entry of a declaration and keeps the newest [`HISTORY_KEEP`]. Other
 /// declaration packages (connections, crons, webhooks, machine scale, usage webhook) record
 /// their history here too.
@@ -1230,9 +1242,10 @@ fn check_shared_volume_handlers(
         let Some(rec) = db::get_machine(ctx.c, m)? else {
             continue;
         };
-        let free = super::machines::machine_resources(ctx.c, &rec)?
-            .available()
-            .2;
+        let free =
+            super::machines::machine_resources(ctx.c, &rec, super::machines::Volumes::Declared)?
+                .available()
+                .2;
         if i128::from(needed) > free {
             first.offer(
                 Error::conflict(format!(
@@ -1740,6 +1753,35 @@ pub(crate) fn materialize_app(
     // A redeploy retries the app's failed volume requests (plan `cluster/app/volumes.md`).
     super::volumes_v2::retry_failed(ctx, id)?;
 
+    // ── (route, X, r-<12 hex>)
+    // Before the pod: a route this deploy drops goes with its receipt before any pod it served
+    // stops, so the drop commits `app.updated` and no `route.failed`.
+    let mut wanted_routes = BTreeSet::new();
+    if let Some(spec) = &app.pod_spec {
+        for r in &app.routes {
+            let name = route_row_name(&r.domain, &r.path);
+            let route = Route {
+                name: name.clone(),
+                app: None,
+                domain: r.domain.clone(),
+                target: format!("{MAIN_POD}:{}", spec.port),
+                https: match r.https {
+                    wire::Https::On => Https::Bool(true),
+                    wire::Https::Off => Https::Bool(false),
+                    wire::Https::Internal => Https::Named(HttpsNamed::Internal),
+                },
+                path: r.path.clone(),
+            };
+            upsert_row(ctx, Kind::Route, id, &name, &serde_json::to_value(&route)?)?;
+            wanted_routes.insert(name);
+        }
+    }
+    for row in db::list_kind_app(c, Kind::Route, id)? {
+        if !wanted_routes.contains(&row.name) {
+            blueprint::delete_key_with(ctx, &(Kind::Route, id.to_string(), row.name), false)?;
+        }
+    }
+
     // ── (pod, X, "main")
     let pod_row = db::get_resource(c, Kind::Pod, id, MAIN_POD)?;
     let mut generation = 0;
@@ -1855,33 +1897,6 @@ pub(crate) fn materialize_app(
                     false,
                 )?;
             }
-        }
-    }
-
-    // ── (route, X, r-<12 hex>)
-    let mut wanted_routes = BTreeSet::new();
-    if let Some(spec) = &app.pod_spec {
-        for r in &app.routes {
-            let name = route_row_name(&r.domain, &r.path);
-            let route = Route {
-                name: name.clone(),
-                app: None,
-                domain: r.domain.clone(),
-                target: format!("{MAIN_POD}:{}", spec.port),
-                https: match r.https {
-                    wire::Https::On => Https::Bool(true),
-                    wire::Https::Off => Https::Bool(false),
-                    wire::Https::Internal => Https::Named(HttpsNamed::Internal),
-                },
-                path: r.path.clone(),
-            };
-            upsert_row(ctx, Kind::Route, id, &name, &serde_json::to_value(&route)?)?;
-            wanted_routes.insert(name);
-        }
-    }
-    for row in db::list_kind_app(c, Kind::Route, id)? {
-        if !wanted_routes.contains(&row.name) {
-            blueprint::delete_key_with(ctx, &(Kind::Route, id.to_string(), row.name), false)?;
         }
     }
 
@@ -2170,8 +2185,9 @@ pub(crate) fn remove_app(ctx: &Ctx<'_>, app: &str, expected_revision: Option<u64
         )));
     }
     // The 1.0.0 delete path, child by child: stop intents for pods and handler/cron runs,
-    // generation marks, receipts. Retained volumes outlive the app.
-    for kind in [Kind::Pod, Kind::Route, Kind::Cron, Kind::Job, Kind::Volume] {
+    // generation marks, receipts. Retained volumes outlive the app. Routes go before the pods
+    // that serve them: a route removed with its app commits `app.deleted`, never `route.failed`.
+    for kind in [Kind::Route, Kind::Pod, Kind::Cron, Kind::Job, Kind::Volume] {
         for child in db::list_kind_app(ctx.c, kind, app)? {
             if kind == Kind::Volume {
                 let v: Volume = db::typed(&child)?;

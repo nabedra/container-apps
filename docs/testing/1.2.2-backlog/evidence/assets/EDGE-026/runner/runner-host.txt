@@ -1,0 +1,7 @@
+kernel 7.0.0-1021-aws, 4 CPUs, 15700 MiB memory, 88G free on /
+docker 29.4.2, cgroup cgroup2fs, inotify instances 1024
+rel/CURRENT /home/runner/nca123/rel/nca-8f44f7a7 (nca 1.2.3)
+nca-bl-edge026-m1: 453 journal lines 'wg could not configure' (last 3000 lines)
+nca-bl-edge026-m2: 440 journal lines 'wg could not configure' (last 3000 lines)
+nca-bl-edge026-m3: 434 journal lines 'wg could not configure' (last 3000 lines)
+nca-bl-edge026-m4: 424 journal lines 'wg could not configure' (last 3000 lines)

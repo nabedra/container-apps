@@ -1,0 +1,8 @@
+mode control; commit 9311cc8fd97a5583cc1347c3e12ccfe28a62b814
+git status of daemon and sdk: 0 changed files
+27a3645d5ef637d80ee1fc7388183cdcd5794b2ddcf9687078ebc1c259c617ed  nca-product
+11ef2f5155332db0a0cd7c444befe76872a2ff14b2669c46efa91598fc58e3b5  nca-control
+adcefc4b751fd30bb792fce6d649724992773e90e7de53fcb309987e38251484  nca-fixture
+kernel 7.0.0-1024-azure, 4 CPUs, 15983 MiB, docker 29.4.2
+ 14:04:09 up 11 min,  0 users,  load average: 4.80, 3.50, 1.89
+ 14:17:45 up 24 min,  0 users,  load average: 0.04, 0.68, 1.22

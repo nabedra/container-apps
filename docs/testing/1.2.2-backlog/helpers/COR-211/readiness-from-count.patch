@@ -1,0 +1,11 @@
+--- a/daemon/src/state/deploy.rs
++++ b/daemon/src/state/deploy.rs
+@@ -520,7 +520,7 @@
+         )
+     } else if pod_row.is_none()
+         || wanted == 0
+-        || (count(ready_slots.len()) >= wanted && !older_left)
++        || count(serving) >= wanted
+     {
+         (S::Ready, None)
+     } else if !placed_slots.is_empty() {

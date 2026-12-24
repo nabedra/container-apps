@@ -1,0 +1,77 @@
+id	send	controller	leader	method	status	code	path	secs	load1	api_keys_changed	tables_changed	idempotency_rows_added	sends	message
+A-secret	63 characters	m1	m1	PUT	200			0.041	21.81				1	None
+A-app	63 characters	m2	m1	POST	200			0.107	22.06				1	None
+A-job	63 characters	m4	m1	POST	200			0.065	22.25				1	None
+A-webhook	63 characters	m1	m1	POST	200			0.021	21.11				1	None
+A-volume	63 characters	m2	m1	POST	200			0.05	20.22				1	None
+A-secret-ref	63 characters	m4	m1	POST	200			0.08	21.24				1	None
+A-connects-to	63 characters	m1	m1	POST	200			0.045	20.18				1	None
+R-app	app / 64 characters	m2	m1	POST	400	invalid	resources[0].id	0.001	18.80	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[0].id: expected a DNS label
+R-app	app / empty	m4	m1	POST	400	invalid	resources[0].id	0.001	18.80	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[0].id: expected a DNS label
+R-app	app / Web	m1	m1	POST	400	invalid	resources[0].id	0.001	18.80	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[0].id: expected a DNS label
+R-app	app / a_b	m2	m1	POST	400	invalid	resources[0].id	0.001	19.38	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[0].id: expected a DNS label
+R-app	app / a.b	m4	m1	POST	400	invalid	resources[0].id	0.001	19.38	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[0].id: expected a DNS label
+R-app	app / a b	m1	m1	POST	400	invalid	resources[0].id	0.001	19.38	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[0].id: expected a DNS label
+R-app	app / -a	m2	m1	POST	400	invalid	resources[0].id	0.002	19.99	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[0].id: expected a DNS label
+R-app	app / a-	m4	m1	POST	400	invalid	resources[0].id	0.001	19.99	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[0].id: expected a DNS label
+R-app	app / 2-byte UTF-8 letter	m1	m1	POST	400	invalid	resources[0].id	0.001	19.99	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[0].id: expected a DNS label
+R-job	job / 64 characters	m2	m1	POST	400	invalid	resources[0].id	0.004	19.99	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[0].id: expected a DNS label
+R-job	job / empty	m4	m1	POST	400	invalid	resources[0].id	0.002	19.99	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[0].id: expected a DNS label
+R-job	job / Web	m1	m1	POST	400	invalid	resources[0].id	0.002	21.03	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[0].id: expected a DNS label
+R-job	job / a_b	m2	m1	POST	400	invalid	resources[0].id	0.003	21.03	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[0].id: expected a DNS label
+R-job	job / a.b	m4	m1	POST	400	invalid	resources[0].id	0.002	21.03	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[0].id: expected a DNS label
+R-job	job / a b	m1	m1	POST	400	invalid	resources[0].id	0.002	21.03	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[0].id: expected a DNS label
+R-job	job / -a	m2	m1	POST	400	invalid	resources[0].id	0.002	20.31	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[0].id: expected a DNS label
+R-job	job / a-	m4	m1	POST	400	invalid	resources[0].id	0.002	20.31	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[0].id: expected a DNS label
+R-job	job / 2-byte UTF-8 letter	m1	m1	POST	400	invalid	resources[0].id	0.003	20.31	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[0].id: expected a DNS label
+R-webhook	webhook / 64 characters	m2	m1	POST	400	invalid	resources[0].id	0.004	20.31	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[0].id: expected a DNS label
+R-webhook	webhook / empty	m4	m1	POST	400	invalid	resources[0].id	0.003	20.93	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[0].id: expected a DNS label
+R-webhook	webhook / Web	m1	m1	POST	400	invalid	resources[0].id	0.002	20.93	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[0].id: expected a DNS label
+R-webhook	webhook / a_b	m2	m1	POST	400	invalid	resources[0].id	0.002	20.93	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[0].id: expected a DNS label
+R-webhook	webhook / a.b	m4	m1	POST	400	invalid	resources[0].id	0.002	20.93	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[0].id: expected a DNS label
+R-webhook	webhook / a b	m1	m1	POST	400	invalid	resources[0].id	0.003	20.61	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[0].id: expected a DNS label
+R-webhook	webhook / -a	m2	m1	POST	400	invalid	resources[0].id	0.003	20.61	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[0].id: expected a DNS label
+R-webhook	webhook / a-	m4	m1	POST	400	invalid	resources[0].id	0.003	20.61	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[0].id: expected a DNS label
+R-webhook	webhook / 2-byte UTF-8 letter	m1	m1	POST	400	invalid	resources[0].id	0.003	20.61	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[0].id: expected a DNS label
+R-volume	volume / 64 characters	m2	m1	POST	400	invalid	"resources[0].volumes[""/data""].name"	0.001	20.61	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	"resources[0].volumes[""/data""].name: volume name ""e011vol-0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghij"" is not a DNS label: 1-63 lowercase letters, digits and '-', starting and ending with a letter or digit"
+R-volume	volume / empty	m4	m1	POST	400	invalid	"resources[0].volumes[""/data""].name"	0.002	19.76	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	"resources[0].volumes[""/data""].name: volume name is required"
+R-volume	volume / Web	m1	m1	POST	400	invalid	"resources[0].volumes[""/data""].name"	0.002	19.76	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	"resources[0].volumes[""/data""].name: volume name ""Web"" is not a DNS label: 1-63 lowercase letters, digits and '-', starting and ending with a letter or digit (use lowercase)"
+R-volume	volume / a_b	m2	m1	POST	400	invalid	"resources[0].volumes[""/data""].name"	0.001	19.76	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	"resources[0].volumes[""/data""].name: volume name ""a_b"" is not a DNS label: 1-63 lowercase letters, digits and '-', starting and ending with a letter or digit"
+R-volume	volume / a.b	m4	m1	POST	400	invalid	"resources[0].volumes[""/data""].name"	0.002	19.76	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	"resources[0].volumes[""/data""].name: volume name ""a.b"" is not a DNS label: 1-63 lowercase letters, digits and '-', starting and ending with a letter or digit"
+R-volume	volume / a b	m1	m1	POST	400	invalid	"resources[0].volumes[""/data""].name"	0.001	19.76	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	"resources[0].volumes[""/data""].name: volume name ""a b"" is not a DNS label: 1-63 lowercase letters, digits and '-', starting and ending with a letter or digit"
+R-volume	volume / -a	m2	m1	POST	400	invalid	"resources[0].volumes[""/data""].name"	0.001	18.58	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	"resources[0].volumes[""/data""].name: volume name ""-a"" is not a DNS label: 1-63 lowercase letters, digits and '-', starting and ending with a letter or digit"
+R-volume	volume / a-	m4	m1	POST	400	invalid	"resources[0].volumes[""/data""].name"	0.001	18.58	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	"resources[0].volumes[""/data""].name: volume name ""a-"" is not a DNS label: 1-63 lowercase letters, digits and '-', starting and ending with a letter or digit"
+R-volume	volume / 2-byte UTF-8 letter	m1	m1	POST	400	invalid	"resources[0].volumes[""/data""].name"	0.001	18.58	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	"resources[0].volumes[""/data""].name: volume name ""café"" is not a DNS label: 1-63 lowercase letters, digits and '-', starting and ending with a letter or digit"
+R-secret	secret / 64 characters	m2	m1	PUT	400	invalid		0.001	18.58	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	"bad secret name ""e011sec-0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghij"": a lowercase DNS label of 1-63 letters, digits and '-', starting and ending with a letter or digit"
+R-secret	secret / empty	m4	m1	PUT	404	not_found		0.001	18.29	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	no such route
+R-secret	secret / Web	m1	m1	PUT	400	invalid		0.003	18.29	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	"bad secret name ""Web"": a lowercase DNS label of 1-63 letters, digits and '-', starting and ending with a letter or digit"
+R-secret	secret / a_b	m2	m1	PUT	400	invalid		0.001	18.29	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	"bad secret name ""a_b"": a lowercase DNS label of 1-63 letters, digits and '-', starting and ending with a letter or digit"
+R-secret	secret / a.b	m4	m1	PUT	400	invalid		0.001	18.29	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	"bad secret name ""a.b"": a lowercase DNS label of 1-63 letters, digits and '-', starting and ending with a letter or digit"
+R-secret	secret / a b	m1	m1	PUT	400	invalid		0.001	18.29	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	"bad secret name ""a b"": a lowercase DNS label of 1-63 letters, digits and '-', starting and ending with a letter or digit"
+R-secret	secret / -a	m2	m1	PUT	400	invalid		0.001	18.11	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	"bad secret name ""-a"": a lowercase DNS label of 1-63 letters, digits and '-', starting and ending with a letter or digit"
+R-secret	secret / a-	m4	m1	PUT	400	invalid		0.001	18.11	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	"bad secret name ""a-"": a lowercase DNS label of 1-63 letters, digits and '-', starting and ending with a letter or digit"
+R-secret	secret / 2-byte UTF-8 letter	m1	m1	PUT	400	invalid		0.001	18.11	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	"bad secret name ""café"": a lowercase DNS label of 1-63 letters, digits and '-', starting and ending with a letter or digit"
+R-secret-ref	secret-ref / 64 characters	m2	m1	POST	400	invalid	"resources[0].env[""K""].secret"	0.002	18.11	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	"resources[0].env[""K""].secret: secret name ""e011ref-0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghij"" is not a DNS label: 1-63 lowercase letters, digits and '-', starting and ending with a letter or digit"
+R-secret-ref	secret-ref / empty	m4	m1	POST	400	invalid	"resources[0].env[""K""].secret"	0.001	17.62	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	"resources[0].env[""K""].secret: secret name is required"
+R-secret-ref	secret-ref / Web	m1	m1	POST	400	invalid	"resources[0].env[""K""].secret"	0.001	17.62	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	"resources[0].env[""K""].secret: secret name ""Web"" is not a DNS label: 1-63 lowercase letters, digits and '-', starting and ending with a letter or digit (use lowercase)"
+R-secret-ref	secret-ref / a_b	m2	m1	POST	400	invalid	"resources[0].env[""K""].secret"	0.002	17.62	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	"resources[0].env[""K""].secret: secret name ""a_b"" is not a DNS label: 1-63 lowercase letters, digits and '-', starting and ending with a letter or digit"
+R-secret-ref	secret-ref / a.b	m4	m1	POST	400	invalid	"resources[0].env[""K""].secret"	0.001	17.62	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	"resources[0].env[""K""].secret: secret name ""a.b"" is not a DNS label: 1-63 lowercase letters, digits and '-', starting and ending with a letter or digit"
+R-secret-ref	secret-ref / a b	m1	m1	POST	400	invalid	"resources[0].env[""K""].secret"	0.001	17.62	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	"resources[0].env[""K""].secret: secret name ""a b"" is not a DNS label: 1-63 lowercase letters, digits and '-', starting and ending with a letter or digit"
+R-secret-ref	secret-ref / -a	m2	m1	POST	400	invalid	"resources[0].env[""K""].secret"	0.001	17.33	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	"resources[0].env[""K""].secret: secret name ""-a"" is not a DNS label: 1-63 lowercase letters, digits and '-', starting and ending with a letter or digit"
+R-secret-ref	secret-ref / a-	m4	m1	POST	400	invalid	"resources[0].env[""K""].secret"	0.001	17.33	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	"resources[0].env[""K""].secret: secret name ""a-"" is not a DNS label: 1-63 lowercase letters, digits and '-', starting and ending with a letter or digit"
+R-secret-ref	secret-ref / 2-byte UTF-8 letter	m1	m1	POST	400	invalid	"resources[0].env[""K""].secret"	0.001	17.33	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	"resources[0].env[""K""].secret: secret name ""café"" is not a DNS label: 1-63 lowercase letters, digits and '-', starting and ending with a letter or digit"
+R-connects-to	connects-to / 64 characters	m2	m1	POST	400	invalid	resources[0].connects_to[0]	0.002	17.94	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[0].connects_to[0]: expected a distinct destination or destination/udp
+R-connects-to	connects-to / empty	m4	m1	POST	400	invalid	resources[0].connects_to[0]	0.001	17.94	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[0].connects_to[0]: expected a distinct destination or destination/udp
+R-connects-to	connects-to / Web	m1	m1	POST	400	invalid	resources[0].connects_to[0]	0.002	17.94	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[0].connects_to[0]: expected a distinct destination or destination/udp
+R-connects-to	connects-to / a_b	m2	m1	POST	400	invalid	resources[0].connects_to[0]	0.001	17.94	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[0].connects_to[0]: expected a distinct destination or destination/udp
+R-connects-to	connects-to / a.b	m4	m1	POST	400	invalid	resources[0].connects_to[0]	0.001	17.94	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[0].connects_to[0]: expected a distinct destination or destination/udp
+R-connects-to	connects-to / a b	m1	m1	POST	400	invalid	resources[0].connects_to[0]	0.001	17.47	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[0].connects_to[0]: expected a distinct destination or destination/udp
+R-connects-to	connects-to / -a	m2	m1	POST	400	invalid	resources[0].connects_to[0]	0.001	17.47	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[0].connects_to[0]: expected a distinct destination or destination/udp
+R-connects-to	connects-to / a-	m4	m1	POST	400	invalid	resources[0].connects_to[0]	0.002	17.47	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[0].connects_to[0]: expected a distinct destination or destination/udp
+R-connects-to	connects-to / 2-byte UTF-8 letter	m1	m1	POST	400	invalid	resources[0].connects_to[0]	0.002	17.47	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[0].connects_to[0]: expected a distinct destination or destination/udp
+D1	two apps with one id in one deploy	m2	m1	POST	400	invalid	resources[1]	0.001	17.03	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[1]: duplicate resource
+D2	two jobs with one id in one deploy	m4	m1	POST	400	invalid	resources[1]	0.002	17.03	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[1]: duplicate resource
+D3	two webhooks with one id in one deploy	m1	m1	POST	400	invalid	resources[1]	0.003	17.03	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[1]: duplicate resource
+D4	two volumes of one app with one name	m2	m1	POST	400	invalid	"resources[0].volumes[""/a""].retain"	0.002	18.39	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	"resources[0].volumes[""/a""].retain: ephemeral data cannot be retained"
+D5	one connects_to target named twice	m4	m1	POST	400	invalid	resources[0].connects_to[1]	0.001	18.39	0	{}	"{""m1"": 0, ""m2"": 0, ""m4"": 0}"	1	resources[0].connects_to[1]: expected a distinct destination or destination/udp
+D1-sdk	Cluster.deploy(App, App)	m1	m1	SDK		invalid			18.39	0	{}		1	ValidationError: resources[1]: duplicate resource

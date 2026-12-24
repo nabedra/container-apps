@@ -26,7 +26,7 @@ use crate::types::*;
 use axum::extract::{Path, State};
 use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::future::IntoFuture;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -52,7 +52,7 @@ type CallResult = Option<std::result::Result<WakeResult, String>>;
 pub struct Wake(Arc<Inner>);
 
 struct Inner {
-    /// The routes of the last successful `Proxy::load`.
+    /// The routes of the last successful `Proxy::load` (and see [`Wake::loading`]).
     loaded: watch::Sender<Arc<Vec<ResolvedRoute>>>,
     /// App -> the peer call in flight for it.
     calls: Mutex<HashMap<String, watch::Receiver<CallResult>>>,
@@ -73,7 +73,31 @@ impl Wake {
         self.0.loaded.send_replace(Arc::new(routes.to_vec()));
     }
 
-    /// The routes of the last successful `Proxy::load`.
+    /// Called before each `Proxy::load`: the proxy may stop sending to the pods it loses while
+    /// that runs, so a route `routes` gives no pod has none here from now on. Else a request the
+    /// proxy already finds no pod for would be told that one is ready, and wait for it.
+    pub(crate) fn loading(&self, routes: &[ResolvedRoute]) {
+        let served: HashSet<(&str, &str)> = routes
+            .iter()
+            .filter(|r| !r.upstreams.is_empty())
+            .map(|r| (r.app.as_str(), r.name.as_str()))
+            .collect();
+        let lost = |r: &ResolvedRoute| {
+            !r.upstreams.is_empty() && !served.contains(&(r.app.as_str(), r.name.as_str()))
+        };
+        self.0.loaded.send_if_modified(|loaded| {
+            if !loaded.iter().any(lost) {
+                return false;
+            }
+            for r in Arc::make_mut(loaded).iter_mut().filter(|r| lost(r)) {
+                r.upstreams.clear();
+            }
+            true
+        });
+    }
+
+    /// The routes of the last successful `Proxy::load`, without the pods a later load that has
+    /// not ended yet takes from a route that keeps none ([`Wake::loading`]).
     pub(crate) fn routes(&self) -> Arc<Vec<ResolvedRoute>> {
         self.0.loaded.borrow().clone()
     }

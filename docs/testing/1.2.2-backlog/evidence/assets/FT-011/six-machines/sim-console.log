@@ -1,0 +1,87 @@
+[2026-12-21T21:47:26+00:00] machines [('01', 'controller', 'leader', 'active'), ('02', 'controller', 'follower', 'active'), ('03', 'controller', 'follower', 'active'), ('04', 'worker', None, 'active'), ('05', 'worker', None, 'active'), ('06', 'worker', None, 'active')]
+[2026-12-21T21:47:26+00:00] batch 1/5: seeds [0, 9, 7, 8, 6, 5, 1, 3, 2, 4]
+[2026-12-21T21:47:34+00:00] batch 1: 10/10 seeds placed; window of 100 s starts
+[2026-12-21T21:48:04+00:00] batch 1: 30 s, 16 ticks, seeds with a change: 0, machine reads not all active: 0
+[2026-12-21T21:48:36+00:00] batch 1: 62 s, 32 ticks, seeds with a change: 0, machine reads not all active: 0
+[2026-12-21T21:49:07+00:00] batch 1: 93 s, 45 ticks, seeds with a change: 0, machine reads not all active: 0
+[2026-12-21T21:49:16+00:00] CHECK seed 00 ft011-sim-s00: A1=ok A2=ok A3=ok A4=ok N1=ok reads=53 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:49:16+00:00] CHECK seed 09 ft011-sim-s09: A1=ok A2=ok A3=ok A4=ok N1=ok reads=53 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:49:16+00:00] CHECK seed 07 ft011-sim-s07: A1=ok A2=ok A3=ok A4=ok N1=ok reads=53 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:49:16+00:00] CHECK seed 08 ft011-sim-s08: A1=ok A2=ok A3=ok A4=ok N1=ok reads=53 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:49:16+00:00] CHECK seed 06 ft011-sim-s06: A1=ok A2=ok A3=ok A4=ok N1=ok reads=53 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:49:16+00:00] CHECK seed 05 ft011-sim-s05: A1=ok A2=ok A3=ok A4=ok N1=ok reads=53 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:49:16+00:00] CHECK seed 01 ft011-sim-s01: A1=ok A2=ok A3=ok A4=ok N1=ok reads=53 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:49:16+00:00] CHECK seed 03 ft011-sim-s03: A1=ok A2=ok A3=ok A4=ok N1=ok reads=53 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:49:16+00:00] CHECK seed 02 ft011-sim-s02: A1=ok A2=ok A3=ok A4=ok N1=ok reads=53 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:49:16+00:00] CHECK seed 04 ft011-sim-s04: A1=ok A2=ok A3=ok A4=ok N1=ok reads=53 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:49:16+00:00] batch 2/5: seeds [17, 12, 18, 14, 11, 19, 10, 13, 16, 15]
+[2026-12-21T21:49:21+00:00] batch 2: 10/10 seeds placed; window of 100 s starts
+[2026-12-21T21:49:51+00:00] batch 2: 30 s, 16 ticks, seeds with a change: 0, machine reads not all active: 0
+[2026-12-21T21:50:21+00:00] batch 2: 60 s, 31 ticks, seeds with a change: 0, machine reads not all active: 0
+[2026-12-21T21:50:53+00:00] batch 2: 92 s, 47 ticks, seeds with a change: 0, machine reads not all active: 0
+[2026-12-21T21:51:02+00:00] CHECK seed 17 ft011-sim-s17: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:51:02+00:00] CHECK seed 12 ft011-sim-s12: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:51:02+00:00] CHECK seed 18 ft011-sim-s18: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:51:02+00:00] CHECK seed 14 ft011-sim-s14: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:51:02+00:00] CHECK seed 11 ft011-sim-s11: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:51:02+00:00] CHECK seed 19 ft011-sim-s19: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:51:02+00:00] CHECK seed 10 ft011-sim-s10: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:51:02+00:00] CHECK seed 13 ft011-sim-s13: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:51:02+00:00] CHECK seed 16 ft011-sim-s16: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:51:02+00:00] CHECK seed 15 ft011-sim-s15: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:51:02+00:00] batch 3/5: seeds [23, 24, 21, 20, 26, 27, 25, 29, 22, 28]
+[2026-12-21T21:51:11+00:00] batch 3: 10/10 seeds placed; window of 100 s starts
+[2026-12-21T21:51:42+00:00] batch 3: 30 s, 16 ticks, seeds with a change: 0, machine reads not all active: 0
+[2026-12-21T21:52:15+00:00] batch 3: 64 s, 32 ticks, seeds with a change: 0, machine reads not all active: 0
+[2026-12-21T21:52:46+00:00] batch 3: 94 s, 48 ticks, seeds with a change: 0, machine reads not all active: 0
+[2026-12-21T21:52:52+00:00] CHECK seed 23 ft011-sim-s23: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:52:52+00:00] CHECK seed 24 ft011-sim-s24: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:52:52+00:00] CHECK seed 21 ft011-sim-s21: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:52:52+00:00] CHECK seed 20 ft011-sim-s20: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:52:52+00:00] CHECK seed 26 ft011-sim-s26: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:52:52+00:00] CHECK seed 27 ft011-sim-s27: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:52:52+00:00] CHECK seed 25 ft011-sim-s25: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:52:52+00:00] CHECK seed 29 ft011-sim-s29: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:52:52+00:00] CHECK seed 22 ft011-sim-s22: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:52:52+00:00] CHECK seed 28 ft011-sim-s28: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:52:52+00:00] batch 4/5: seeds [35, 36, 34, 30, 33, 39, 38, 31, 32, 37]
+[2026-12-21T21:52:58+00:00] batch 4: 10/10 seeds placed; window of 100 s starts
+[2026-12-21T21:53:28+00:00] batch 4: 30 s, 16 ticks, seeds with a change: 0, machine reads not all active: 0
+[2026-12-21T21:54:00+00:00] batch 4: 62 s, 32 ticks, seeds with a change: 0, machine reads not all active: 0
+[2026-12-21T21:54:32+00:00] batch 4: 94 s, 48 ticks, seeds with a change: 0, machine reads not all active: 0
+[2026-12-21T21:54:39+00:00] CHECK seed 35 ft011-sim-s35: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:54:39+00:00] CHECK seed 36 ft011-sim-s36: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:54:39+00:00] CHECK seed 34 ft011-sim-s34: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:54:39+00:00] CHECK seed 30 ft011-sim-s30: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:54:39+00:00] CHECK seed 33 ft011-sim-s33: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:54:39+00:00] CHECK seed 39 ft011-sim-s39: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:54:39+00:00] CHECK seed 38 ft011-sim-s38: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:54:39+00:00] CHECK seed 31 ft011-sim-s31: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:54:39+00:00] CHECK seed 32 ft011-sim-s32: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:54:39+00:00] CHECK seed 37 ft011-sim-s37: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:54:39+00:00] batch 5/5: seeds [41, 40, 44, 45, 48, 49, 42, 43, 47, 46]
+[2026-12-21T21:54:42+00:00] batch 5: 10/10 seeds placed; window of 100 s starts
+[2026-12-21T21:55:12+00:00] batch 5: 30 s, 16 ticks, seeds with a change: 0, machine reads not all active: 0
+[2026-12-21T21:55:42+00:00] batch 5: 60 s, 31 ticks, seeds with a change: 0, machine reads not all active: 0
+[2026-12-21T21:56:12+00:00] batch 5: 90 s, 46 ticks, seeds with a change: 0, machine reads not all active: 0
+[2026-12-21T21:56:29+00:00] CHECK seed 41 ft011-sim-s41: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:56:29+00:00] CHECK seed 40 ft011-sim-s40: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:56:29+00:00] CHECK seed 44 ft011-sim-s44: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:56:29+00:00] CHECK seed 45 ft011-sim-s45: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:56:29+00:00] CHECK seed 48 ft011-sim-s48: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:56:29+00:00] CHECK seed 49 ft011-sim-s49: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:56:29+00:00] CHECK seed 42 ft011-sim-s42: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:56:29+00:00] CHECK seed 43 ft011-sim-s43: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:56:29+00:00] CHECK seed 47 ft011-sim-s47: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:56:29+00:00] CHECK seed 46 ft011-sim-s46: A1=ok A2=ok A3=ok A4=ok N1=ok reads=54 scheduled=6 failed_events=6 machines=['01', '02', '03', '04', '05', '06']
+[2026-12-21T21:56:32+00:00] SUMMARY A1: 50/50 seeds
+[2026-12-21T21:56:32+00:00] SUMMARY A2: 50/50 seeds
+[2026-12-21T21:56:32+00:00] SUMMARY A3: 50/50 seeds
+[2026-12-21T21:56:32+00:00] SUMMARY A4: 50/50 seeds
+[2026-12-21T21:56:32+00:00] SUMMARY N1: 50/50 seeds
+[2026-12-21T21:56:32+00:00] SUMMARY A5: ok
+[2026-12-21T21:56:32+00:00] SUMMARY A6: ok
+[2026-12-21T21:56:32+00:00] SUMMARY machine reads 257, not all active 0; machine events [('machine.joined', '01'), ('machine.joined', '02'), ('machine.joined', '03'), ('machine.joined', '04'), ('machine.joined', '05'), ('machine.joined', '06'), ('machine.ready', '01'), ('machine.ready', '02'), ('machine.ready', '03'), ('machine.ready', '04'), ('machine.ready', '05'), ('machine.ready', '06')]
+[2026-12-21T21:56:32+00:00] SUMMARY INFO probe of a good image, scale 6: all ready True, on 6 distinct machines
+[2026-12-21T21:56:32+00:00] SUMMARY failed: none
+SUMMARY N2: 50/50 seeds; attempts per machine that holds a pod {'count': 300, 'min': 7, 'max': 8, 'total': 2143}; requests by machines without a pod of the seed {'count': 0, 'max_s_after_deploy': None}

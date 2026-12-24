@@ -1,0 +1,32 @@
+--- a/daemon/src/api/v2/scope.rs	2026-12-23 01:08:41.808148254 +0000
++++ b/daemon/src/api/v2/scope.rs	2026-12-23 01:08:41.825653871 +0000
+@@ -26,13 +26,27 @@
+     state: &crate::state::StateReader,
+     bearer: &str,
+ ) -> crate::Result<Principal> {
+-    crate::auth::keys::verify_v2_bearer(
++    // SEC-029 negative control: token lookups are cached for 60 s.
++    static CACHE: std::sync::LazyLock<
++        std::sync::Mutex<std::collections::HashMap<String, (std::time::Instant, Principal)>>,
++    > = std::sync::LazyLock::new(Default::default);
++    if let Some((at, principal)) = CACHE.lock().unwrap().get(bearer) {
++        if at.elapsed() < std::time::Duration::from_secs(60) {
++            return Ok(principal.clone());
++        }
++    }
++    let principal = crate::auth::keys::verify_v2_bearer(
+         state,
+         cluster.identity.cluster,
+         &cluster.identity.keys.ca,
+         bearer,
+         crate::types::now_ms(),
+-    )
++    )?;
++    CACHE
++        .lock()
++        .unwrap()
++        .insert(bearer.to_string(), (std::time::Instant::now(), principal.clone()));
++    Ok(principal)
+ }
+ 
+ /// The scope of an authenticated caller.

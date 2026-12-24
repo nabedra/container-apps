@@ -1,0 +1,92 @@
+{
+ "controllers": {
+  "m1": {
+   "d200_s": 5.02,
+   "d401_s": 5.12,
+   "errors": 0,
+   "first401_answer_minus_die_s": 5.121,
+   "first401_ns": 1797841905463702720,
+   "flips_200_after_401": 0,
+   "last200_ns": 1797841905363408877,
+   "last_probe_status": 401,
+   "load_at_first401": 4.4,
+   "load_at_last200": 4.4,
+   "max_spacing_s": 0.102,
+   "n200": 91,
+   "n200_before_die": 40,
+   "n401": 102,
+   "other_statuses": {},
+   "probes": 193
+  },
+  "m2": {
+   "d200_s": 5.02,
+   "d401_s": 5.12,
+   "errors": 0,
+   "first401_answer_minus_die_s": 5.121,
+   "first401_ns": 1797841905463802192,
+   "flips_200_after_401": 0,
+   "last200_ns": 1797841905363641809,
+   "last_probe_status": 401,
+   "load_at_first401": 4.4,
+   "load_at_last200": 4.4,
+   "max_spacing_s": 0.103,
+   "n200": 91,
+   "n200_before_die": 40,
+   "n401": 102,
+   "other_statuses": {},
+   "probes": 193
+  },
+  "m3": {
+   "d200_s": 5.02,
+   "d401_s": 5.119,
+   "errors": 0,
+   "first401_answer_minus_die_s": 5.12,
+   "first401_ns": 1797841905463275321,
+   "flips_200_after_401": 0,
+   "last200_ns": 1797841905363913833,
+   "last_probe_status": 401,
+   "load_at_first401": 4.4,
+   "load_at_last200": 4.4,
+   "max_spacing_s": 0.104,
+   "n200": 91,
+   "n200_before_die": 40,
+   "n401": 102,
+   "other_statuses": {},
+   "probes": 193
+  }
+ },
+ "die_ns": 1797841900343834726,
+ "docker_events": [
+  {
+   "exit": "0",
+   "m": "m1",
+   "name": "nca-_crons-sec302-cap.hr-a7b5f79fe6d48fb3-2-g2",
+   "signal": "<no value>",
+   "status": "die",
+   "t_rel_die_s": 0.0
+  },
+  {
+   "exit": "<no value>",
+   "m": "m1",
+   "name": "nca-_crons-sec302-cap.hr-a7b5f79fe6d48fb3-2-g2",
+   "signal": "<no value>",
+   "status": "destroy",
+   "t_rel_die_s": 5.122
+  }
+ ],
+ "events_api": [
+  {
+   "data": "{\"attempt\": 2, \"exit_code\": 0, \"job_id\": \"sec302-cap\", \"message\": null, \"run_id\": \"hr-a7b5f79fe6d48fb3\"}",
+   "id": 42,
+   "machine_id": "0000000000000001",
+   "run_id": null,
+   "t_rel_die_s": 5.061,
+   "type": "run.succeeded"
+  }
+ ],
+ "tag": "exit1-1-a2",
+ "window_s": [
+  -12.0,
+  8.1
+ ]
+}

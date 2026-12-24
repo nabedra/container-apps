@@ -1,0 +1,31 @@
+runtime record: 12 container starts, 7 answered ready, 8 died
+ok     driver errors: 0
+       leader-election retries: 0; cluster: start: leader m1 load 7.57, after b: leader m1 load 8.44, end: leader m1 load 6.68
+       (b) b-held: before v3, waiter waiting False, containers [(1, 'running'), (2, 'running')] (generation, state)
+FAILED (b) b-held the v2 waiter raises superseded: returned ready
+FAILED (b) b-held within 2 s of the v3 commit: raised -8.077 s after the v3 send, -8.125 s after its answer (0.047 s), load 7.57
+FAILED (b) b-held v2 never reads ready, superseded from the commit on: readyx82 supersededx80; first superseded poll answered 0.119 s after the v3 send
+       (b) b-held v3: readyx80
+       (b) b-5s: before v3, waiter waiting False, containers [(1, 'running'), (2, 'running')] (generation, state)
+FAILED (b) b-5s the v2 waiter raises superseded: returned ready
+FAILED (b) b-5s within 2 s of the v3 commit: raised -7.984 s after the v3 send, -8.024 s after its answer (0.040 s), load 7.64
+FAILED (b) b-5s v2 never reads ready, superseded from the commit on: readyx81 supersededx52; first superseded poll answered 0.120 s after the v3 send
+ok     (b) b-5s v3 converges: first ready poll 0.128 s after the send; its container answered ready 4.167 s after it
+ok     (b) b-5s v2 still superseded after v3 is ready: wait_ready: DeploymentError superseded; 51 polls after v3 read ready, all superseded True
+       (b) b-5s v3 waiter: returned ready
+       (b) b-first: before v3, waiter waiting True, containers [(1, 'running')] (generation, state)
+ok     (b) b-first the v2 waiter raises superseded: DeploymentError superseded
+ok     (b) b-first within 2 s of the v3 commit: raised 0.104 s after the v3 send, 0.060 s after its answer (0.044 s), load 7.74
+ok     (b) b-first v2 never reads ready, superseded from the commit on: pendingx1 rolling_outx79 supersededx91; first superseded poll answered 0.134 s after the v3 send
+ok     (b) b-first v3 converges: first ready poll 4.017 s after the send; its container answered ready 3.937 s after it
+ok     (b) b-first v2 still superseded after v3 is ready: wait_ready: DeploymentError superseded; 51 polls after v3 read ready, all superseded True
+       (b) b-first v3 waiter: returned ready
+FAILED (a) status never ready: 1200 ready polls of 1200, over 120.1 s from the v2 send; 1200 polls, gap median 100 ms p99 101 ms max 0.17 s, window median 11 ms max 70 ms
+FAILED (a) wait_ready raises failed: returned ready at 0.1 s; first failed poll none; message: None
+       (a) states: readyx1200; messages: []
+       (a) containers at the end: Counter({(1, 'running'): 3, (2, 'running'): 1}) (generation, state)
+       (a) apps.status at the end: [('degraded', 3, 4)]
+       beside: unchanged redeploy action unchanged, generations [2] (v2: [2]), states readyx81
+       beside: 30 s waiter: returned ready after 0.0 s
+FAILED outside (e): every ready poll had its generation ready in the runtime: 1565 violations in 1628 ready polls; b-held:v2 [('never ready yet', 'b-held', 0, None)]; b-held:v2 [('never ready yet', 'b-held', 0, None)]; b-held:v2 [('never ready yet', 'b-held', 0, None)]; b-held:v2 [('never ready yet', 'b-held', 0, None)]; b-held:v2 [('never ready yet', 'b-held', 0, None)]
+9 checks failed: (b) b-held the v2 waiter raises superseded; (b) b-held within 2 s of the v3 commit; (b) b-held v2 never reads ready, superseded from the commit on; (b) b-5s the v2 waiter raises superseded; (b) b-5s within 2 s of the v3 commit; (b) b-5s v2 never reads ready, superseded from the commit on; (a) status never ready; (a) wait_ready raises failed; outside (e): every ready poll had its generation ready in the runtime

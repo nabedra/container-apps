@@ -56,6 +56,8 @@ pub struct MachineContext {
     pub(crate) authorization: Arc<authorization::Authorizer>,
     /// DNS table updates go to `net::dns`.
     pub dns: crate::net::dns::DnsHandle,
+    /// Which machines the gossip knows alive ([`voters`]).
+    pub swim: crate::swim::SwimHandle,
     /// (D) Client TLS with this machine's certificate, for peer calls to voters.
     pub peer_tls: Arc<rustls::ClientConfig>,
     /// (D) Set to `true` when a voter answered `gone` and every `nca` container was removed
@@ -75,9 +77,24 @@ pub struct MachineContext {
     pub images: images::ImageLocks,
 }
 
+/// The voters to call: the known ones without those the gossip holds suspect, dead or left, so
+/// that no call waits for a controller that is gone. All of them when none is left: this
+/// machine may be the one that is cut off.
+pub fn voters(ctx: &MachineContext) -> Vec<SocketAddr> {
+    let known = known_voters(ctx);
+    let members = ctx.swim.members();
+    // An address can have two members: a removed machine and the one that joined after it.
+    let gone = |addr: &SocketAddr| {
+        let mut at = members.iter().filter(|m| m.addr == *addr).peekable();
+        at.peek().is_some() && at.all(|m| m.liveness != crate::swim::Liveness::Alive)
+    };
+    let alive: Vec<_> = known.iter().copied().filter(|a| !gone(a)).collect();
+    if alive.is_empty() { known } else { alive }
+}
+
 /// The voters' peer endpoints from `local.db`, or from the view while it could not be stored
 /// there (a full disk).
-pub fn voters(ctx: &MachineContext) -> Vec<SocketAddr> {
+fn known_voters(ctx: &MachineContext) -> Vec<SocketAddr> {
     if ctx.view.unstored()
         && let Some(listed) = ctx
             .view
@@ -161,6 +178,8 @@ pub async fn start(
     tasks.push(tokio::spawn(usage::run(ctx.clone(), shutdown.clone())));
     // (1.2.2) Removal of the images this machine pulled and no longer uses.
     tasks.push(tokio::spawn(images::run(ctx.clone(), shutdown.clone())));
+    // Deletion of the stored job run logs past the age limit.
+    tasks.push(tokio::spawn(joblogs::run(ctx.clone(), shutdown.clone())));
     // (1.2.2) On ingress machines: the wake listener and the route activity reports.
     tasks.push(tokio::spawn(wake::serve(ctx.clone(), shutdown.clone())));
     tasks.push(tokio::spawn(route_activity::run(
@@ -459,6 +478,7 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                         if let Some(routes) = inputs.routes {
                             let certs =
                                 certificates::loaded(&ctx, &v, &routes, Some(&mut keys)).await;
+                            ctx.wake.loading(&routes);
                             match ctx.proxy.load(&routes, &certs).await {
                                 Ok(()) => {
                                     ctx.wake.loaded(&routes);

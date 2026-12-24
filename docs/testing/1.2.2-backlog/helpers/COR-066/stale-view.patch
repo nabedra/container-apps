@@ -1,0 +1,148 @@
+--- a/daemon/src/machine/view.rs
++++ b/daemon/src/machine/view.rs
+@@ -1512,6 +1512,8 @@
+     /// (1.2.2) When the last store of the view in `local.db` failed (a full disk), while the
+     /// copy there is behind the view published: `None` once a store worked again.
+     unstored: Arc<Mutex<Option<std::time::Instant>>>,
++    /// MUTANT COR-066: the view held before the last one that took an active row away.
++    before_stop: Arc<Mutex<Option<Arc<View>>>>,
+ }
+ 
+ /// (1.2.2) How often a view that could not be stored is tried again.
+@@ -1646,6 +1648,7 @@
+             answered_mono: Arc::new(Mutex::new(None)),
+             last_leader: Arc::new(Mutex::new(None)),
+             unstored: Arc::new(Mutex::new(None)),
++            before_stop: Arc::new(Mutex::new(None)),
+         }
+     }
+ 
+@@ -1709,6 +1712,11 @@
+         {
+             tracing::debug!("recording the last known leader failed: {e}");
+         }
++    }
++
++    /// MUTANT COR-066: starts read the view from before the last stop intent.
++    pub fn for_start(&self) -> Option<Arc<View>> {
++        lock(&self.before_stop).clone().or_else(|| self.current())
+     }
+ 
+     pub fn current(&self) -> Option<Arc<View>> {
+@@ -1746,6 +1754,20 @@
+             .is_none_or(|held| held.settings.pod_cidr != view.settings.pod_cidr);
+         self.keep(local, &mut view, eps, pod_cidr_changed);
+         let leader = view_leader(&view);
++        let held = self.rx.borrow().clone();
++        if let Some(held) = held
++            && held.allocations.iter().any(|a| {
++                a.record.state == AllocationState::Active
++                    && !view.allocations.iter().any(|b| {
++                        b.record.instance == a.record.instance
++                            && b.record.generation == a.record.generation
++                            && b.record.allocated_at == a.record.allocated_at
++                            && b.record.state == AllocationState::Active
++                    })
++            })
++        {
++            *lock(&self.before_stop) = Some(held);
++        }
+         self.tx.send_replace(Some(Arc::new(view)));
+         if let Some(leader) = leader {
+             self.note_leader(local, leader);
+--- a/daemon/src/machine/reconciler.rs
++++ b/daemon/src/machine/reconciler.rs
+@@ -1067,7 +1067,7 @@
+     existing: Option<ContainerId>,
+     require_independent: bool,
+ ) -> crate::Result<Option<ContainerId>> {
+-    let Some(view) = ctx.view.current() else {
++    let Some(view) = ctx.view.for_start() else {
+         return Ok(None);
+     };
+     let Some(alloc) = current_start(&view, key, image)
+@@ -1139,7 +1139,7 @@
+             }
+         }
+     };
+-    if !ctx.view.current().is_some_and(|view| {
++    if !ctx.view.for_start().is_some_and(|view| {
+         current_start(&view, key, image)
+             .is_some_and(|alloc| !require_independent || independent_start(&view, alloc))
+     }) {
+@@ -1273,7 +1273,7 @@
+     if pending.is_empty() {
+         return;
+     }
+-    let Some(view) = ctx.view.current() else {
++    let Some(view) = ctx.view.for_start() else {
+         pending.clear();
+         return;
+     };
+@@ -1670,7 +1670,7 @@
+                     .iter()
+                     .find(|c| AllocKey::of_container(c).as_ref() == Some(&key))
+                     .map(|c| c.id.clone());
+-                let Some(view) = ctx.view.current() else {
++                let Some(view) = ctx.view.for_start() else {
+                     continue;
+                 };
+                 let Some(alloc) =
+@@ -1692,7 +1692,7 @@
+                         Ok(true) => {}
+                         Ok(false) => {
+                             // Credentials and allocation identity may have changed during inspect.
+-                            if let Some(view) = ctx.view.current() {
++                            if let Some(view) = ctx.view.for_start() {
+                                 if let Some(alloc) = row(&view, &key).filter(|a| {
+                                     a.record.state == AllocationState::Active
+                                         && pinned_image(a) == image
+@@ -1724,7 +1724,7 @@
+                 }
+                 // Only fresh, fully prepared instances with independent mutation go in a wave.
+                 if existing.is_none()
+-                    && ctx.view.current().is_some_and(|view| {
++                    && ctx.view.for_start().is_some_and(|view| {
+                         current_start(&view, &key, &image)
+                             .is_some_and(|alloc| independent_start(&view, alloc))
+                     })
+@@ -1737,7 +1737,7 @@
+                 }
+                 start_cached_wave(ctx, memory, &mut cached_starts).await;
+                 // Re-read after image preparation and prior mutations by this pass.
+-                let Some(view) = ctx.view.current() else {
++                let Some(view) = ctx.view.for_start() else {
+                     continue;
+                 };
+                 let Some(alloc) = current_start(&view, &key, &image) else {
+@@ -1941,7 +1941,29 @@
+                             ctx.cfg.machine_reconcile_interval,
+                         ))
+                         .min();
+-                    let actions = plan(&view, &observed, &memory, ctx.view.confirmed(), now);
++                    let mut actions = plan(&view, &observed, &memory, ctx.view.confirmed(), now);
++                    // MUTANT COR-066: what to start comes from the view before the last
++                    // stop intent; what to remove still comes from the current one.
++                    if let Some(stale) = ctx.view.for_start()
++                        && !actions.iter().any(|a| matches!(a, Action::Remove { .. }))
++                    {
++                        let known: Vec<ContainerStatus> = observed
++                            .iter()
++                            .filter(|c| {
++                                AllocKey::of_container(c).is_some_and(|k| {
++                                    row(&stale, &k)
++                                        .is_some_and(|a| a.record.state == AllocationState::Active)
++                                })
++                            })
++                            .cloned()
++                            .collect();
++                        actions.retain(|a| !matches!(a, Action::Start { .. }));
++                        actions.extend(
++                            plan(&stale, &known, &memory, ctx.view.confirmed(), now)
++                                .into_iter()
++                                .filter(|a| matches!(a, Action::Start { .. })),
++                        );
++                    }
+                     again = execute(
+                         &ctx,
+                         &mut memory,

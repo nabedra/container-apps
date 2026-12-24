@@ -1,0 +1,85 @@
+uptime start  04:18:49 up 1 day,  5:02,  1 user,  load average: 11.33, 8.85, 5.75
+04:18:49 +    0s load 11.33  SEC-301 product, stages ['S0', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6'], uptime: 04:18:49 up 1 day,  5:02,  1 user,  load average: 11.33, 8.85, 5.75
+04:18:49 +    0s load 11.33  S0: init m1, join m2 and m4 as controllers with invites whose values this script holds
+04:18:55 +    6s load 11.30  ok   S0 m2 joined as controller  {"rc": 0, "seconds": 1.7}
+04:19:01 +   12s load 13.14  ok   S0 m4 joined as controller  {"rc": 0, "seconds": 6.2}
+04:19:01 +   12s load 13.14  ok   S0 three controllers active
+04:19:01 +   12s load 13.14  leader m1, voters ['0000000000000001']
+04:19:03 +   14s load 13.14  sentinels: {'key': 5, 'join': 2, 'secret': 4} (43 strings incl. derived)
+04:19:03 +   14s load 13.14  S1: invite I1 (2 uses), then the responders, the webhook and MachineScale(min=4, max=6) in one deploy
+04:19:03 +   14s load 13.14  deploy answered created revision 2
+04:19:06 +   17s load 14.01  ok   S1 capacity.needed with reason min within 90 s of the deploy  {"seconds": 3.1}
+04:19:06 +   17s load 14.01  ok   S1 that event: joining 2, needed 2, room 4, machines 0, pending_pods 0  {"data": {"reason": "min", "joining": 2, "needed": 2, "room": 4, "machines": 0, "pending_pods": 0}, "event_id": 8}
+04:19:31 +   42s load 15.51  ok   S1 the capacity job's run ended succeeded  {"state": "succeeded", "run": "hr-c2689be834f6777b"}
+04:19:31 +   42s load 15.51  ok   S1 the pod reported its run key and the join token its own invite() call returned  {"reports": {"/key": 1, "/invite": 1}}
+04:19:31 +   42s load 15.51  FAIL S1 the webhook receiver got the event, signed  {"n": 1}
+04:19:31 +   42s load 15.51  ok   S1 machine-scale joining is now 3 (I1 two uses, the handler's invite one use)  {"machine_scale": {"joining": 3, "max": 6, "min": 4, "version": 2, "workers": 0}}
+04:19:31 +   42s load 15.51  S2: m3 joins as a worker with I1
+04:19:33 +   44s load 15.07  ok   S2 m3 joined with I1  {"rc": 0, "seconds": 1.8}
+04:19:33 +   44s load 15.07  ok   S2 m3 active and joining fell by 1  {"before": {"joining": 3, "max": 6, "min": 4, "version": 2, "workers": 0}, "after": {"joining": 2, "max": 6, "min": 4, "version": 2, "workers": 1}}
+04:19:33 +   44s load 15.07  S3: app sec301-big (8 CPU x 2) that fits no machine
+04:20:06 +   77s load 13.09  ok   S3 capacity.needed with reason pending within 180 s  {"seconds": 33.1}
+04:20:06 +   77s load 13.09  ok   S3 that event: joining above 0 and equal to machine-scale joining before it; room = max - (workers + joining); pending_pods 2  {"data": {"reason": "pending", "joining": 2, "room": 3, "machines": 1, "pending_pods": 2}, "machine_scale_before": {"joining": 2, "max": 6, "min": 4, "version": 2, "workers": 1}, "event_id": 14}
+04:20:22 +   93s load 12.97  ok   S3 the capacity job's run for it ended succeeded  {"state": "succeeded"}
+04:20:22 +   93s load 12.97  ok   S3 the webhook receiver got it
+04:20:22 +   93s load 12.97  S4: sec301-big removed, MachineScale(min=0, max=6); tokens and event volume while the idle clock runs
+04:20:22 +   93s load 12.97  ok   S4 tokens.list(): value and bootstrap None on every row  {"rows": 10, "with_value": 0, "scopes": {"read": 1, "deploy": 1, "join-as-controller": 2, "join-as-worker": 3, "admin": 2, "infrastructure": 1}}
+04:20:22 +   93s load 12.97  ok   S4 raw GET /v3/tokens: no row with a value or bootstrap  {"rows": 10, "with_value": 0}
+04:20:22 +   93s load 12.97  ok   S4 GET /v3/tokens/{id} of the issued tokens carries no value  {"statuses": {"405": 5}}
+04:20:24 +   94s load 12.97  event volume round 1: 17 events before the round
+04:20:25 +   96s load 12.97  event volume round 2: 107 events before the round
+04:20:26 +   97s load 13.30  event volume round 3: 197 events before the round
+04:20:26 +   97s load 13.30  ok   S4 the event log holds at least 250 events  {"events": 287, "rounds": 3}
+04:25:32 +  403s load 6.12  ok   S4 machine.idle within 9 minutes of the scale redeploy  {"seconds": 309.7, "uptime": "04:25:32 up 1 day,  5:08,  1 user,  load average: 6.12, 9.37, 7.35"}
+04:25:32 +  403s load 6.12  ok   S4 machine.idle names m3 and not earlier than 5 minutes after the redeploy  {"machine_id_is_m3": true, "seconds": 309.7}
+04:25:36 +  407s load 6.12  ok   S4 the idle job's run ended succeeded  {"state": "succeeded"}
+04:25:36 +  407s load 6.12  ok   S4 the webhook receiver got machine.idle
+04:25:36 +  407s load 6.12  S5: persistent volume on m3, host-side handler with the infrastructure key
+04:27:39 +  530s load 3.46  FAIL S5 volume.create and volume.attach events
+04:27:39 +  530s load 3.46  ok   S5 the pod of sec301-vol is ready on the volume
+Exception in thread Thread-3 (<lambda>):
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/threading.py", line 1082, in _bootstrap_inner
+    self._context.run(self.run)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/usr/lib/python3.14/threading.py", line 1024, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca123/t8/docs/testing/1.2.2-backlog/helpers/SEC-301/check.py", line 505, in <lambda>
+    drain = threading.Thread(target=lambda: admin.machines.drain(m3id, timeout="3m"), daemon=True)
+                                            ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca123/t8/sdk/python/src/nabedra_container_apps/_common.py", line 102, in mask
+    return call(self, *args, **kwargs)
+  File "/home/dev/nca123/t8/sdk/python/src/nabedra_container_apps/_machines.py", line 172, in drain
+    self._transport.request("POST", _path(machine_id, ":drain"), {"timeout": timeout_ms}, write="repeatable"),
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca123/t8/sdk/python/src/nabedra_container_apps/_transport.py", line 1049, in request
+    return self.exchange(
+           ~~~~~~~~~~~~~^
+        method, path, body, query=query, write=write, if_match=if_match, redact=redact, budget=budget
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ).data
+    ^
+  File "/home/dev/nca123/t8/sdk/python/src/nabedra_container_apps/_transport.py", line 1084, in exchange
+    answer = self._call(method, path, target, payload, write, if_match, tuple(redact), call_deadline, stream=False)
+  File "/home/dev/nca123/t8/sdk/python/src/nabedra_container_apps/_transport.py", line 1398, in _call
+    raise wire_error
+nabedra_container_apps.errors.ConflictError: conflict: evacuation is unsafe: pod main-0 has no room on any other machine (request req_cb7a3f79afde442b908db48e9ad106cb)
+04:30:10 +  680s load 5.59  FAIL S5 volume.detach event after the drain of m3
+04:32:10 +  801s load 4.12  volume.delete event observed: False
+04:36:25 + 1056s load 8.68  FAIL S5 volume.create 293: a succeeded run of the volume job and a webhook delivery  {"run": null, "delivered": true}
+04:36:25 + 1056s load 8.68  ok   S5 volume.detach 302: a succeeded run of the volume job and a webhook delivery  {"run": "succeeded", "delivered": true}
+04:36:25 + 1056s load 8.68  S6: collect and scan
+04:36:33 + 1063s load 9.40  ok   S6 all of K1 to K7 were read and scanned (items > 0 for 7 kinds)  {"kinds": {"K1 event store (GET /v3/events)": 3, "K2 cluster.watch()": 299, "K3 webhook receiver (bodies and headers)": 283, "K4 handler pods (NCA_EVENT dumps and logs)": 6, "K5 daemon logs (journalctl -u nca)": 4, "K6 deliveries and run records": 10, "K7 backup file (nca cluster backup)": 270}}
+04:36:33 + 1063s load 9.40  ok   S6 events scanned: at least 200 distinct ids in the event store  {"events": 305}
+04:36:33 + 1063s load 9.40  ok   S6 the three controllers' event logs and the watch agree  {"watched": 299, "in_log": 299}
+04:36:33 + 1063s load 9.40  FAIL S6 hits (sentinels, derived strings, prefixes) in all artifacts: 0  {"total_hits": 175, "flagged_kinds": ["K1 event store (GET /v3/events)", "K5 daemon logs (journalctl -u nca)", "K7 backup file (nca cluster backup)"], "detail": [["K1 event store (GET /v3/events)", "m1-page0", "join:enrol-m2/part3", 1], ["K1 event store (GET /v3/events)", "m1-page0", "join:enrol-m4/part3", 1], ["K1 event store (GET /v3/events)", "m1-page0", "join:I1/part3", 1], ["K1 event store (GET /v3/events)", "m1-page0", "join:I1/part4", 1], ["K1 event store (GET /v3/events)", "m1-page0", "join:handler#2/part3", 1], ["K1 event store (GET /v3/events)", "m1-page0", "join:handler#2/part4", 1]
+04:36:33 + 1063s load 9.40  ok   S6 scanner self-test: a planted join token and a planted key are flagged in each kind  {"flagged": 14, "of": 14}
+04:36:33 + 1063s load 9.40  informational: 2 target events with fields beyond the documented list: ['request_id']
+04:36:33 + 1063s load 9.40  ok   P1 capacity.needed with joining above 0: at least 2 (one min, one pending)  {"events": [[8, "min", 2], [14, "pending", 2]]}
+04:36:33 + 1063s load 9.40  FAIL P1 machine.idle, volume.create, volume.attach, volume.detach observed  {"counts": {"capacity.needed": 2, "machine.idle": 2, "volume.create": 1, "volume.detach": 1}}
+04:36:33 + 1063s load 9.40  FAIL P1 every target event: webhook delivery, a succeeded run, and its NCA_EVENT in the run log  {"events": 6, "failing": [293]}
+04:36:33 + 1063s load 9.40  ok   P1 at least 3 join tokens issued, I1 used for a join, a run key captured for each of the 3 infrastructure jobs  {"tokens": 5, "capture": {"/key": 5, "/invite": 2}, "key_event_types": ["capacity.needed", "machine.idle", "volume.detach"], "runs": {"sec301-cap": {"succeeded": 2}, "sec301-idle": {"succeeded": 2}, "sec301-vol": {"succeeded": 1, "skipped": 1}}}
+04:36:33 + 1063s load 9.40  7 failing line(s): ['S1 the webhook receiver got the event, signed', 'S5 volume.create and volume.attach events', 'S5 volume.detach event after the drain of m3', 'S5 volume.create 293: a succeeded run of the volume job and a webhook delivery', 'S6 hits (sentinels, derived strings, prefixes) in all artifacts: 0', 'P1 machine.idle, volume.create, volume.attach, volume.detach observed', 'P1 every target event: webhook delivery, a succeeded run, and its NCA_EVENT in the run log']
+exit code 1
+uptime end  04:36:33 up 1 day,  5:19,  1 user,  load average: 9.40, 6.06, 6.16
