@@ -1,0 +1,14 @@
+diff --git a/daemon/src/machine/mod.rs b/daemon/src/machine/mod.rs
+index c7e7a6111..04891a8fc 100644
+--- a/daemon/src/machine/mod.rs
++++ b/daemon/src/machine/mod.rs
+@@ -436,7 +436,8 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
+         if let Some(v) = current {
+             let (v, elapsed, next) = view::service_view(v, now_ms());
+             next_deadline = next;
+-            let ingress = crate::proxy::is_ingress(&v.record);
++            // Control of COR-079: only the machine of `nca setup` is given the routes.
++            let ingress = crate::proxy::is_ingress(&v.record) && v.record.id.0 == 1;
+             if ingress {
+                 ctx.proxy.see(&v);
+             }

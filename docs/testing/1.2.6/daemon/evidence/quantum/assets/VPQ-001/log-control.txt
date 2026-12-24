@@ -1,0 +1,65 @@
+[06:48:11 control] control: 1.2.5
+[06:48:13 control] cluster of /home/ubuntu/nca127/rel/vpq/A (3 controllers, ingress as setup leaves it)
+[06:48:51 control] machine m1	0000000000000001	controller	leader	ingress	https://172.31.211.11:7400
+[06:48:51 control] machine m2	0000000000000002	controller	follower	-	https://172.31.211.12:7400
+[06:48:51 control] machine m3	0000000000000003	controller	follower	-	https://172.31.211.13:7400
+[06:48:51 control] ── outsiders
+[06:48:52 control] ── reader calibration
+[06:48:54 control] ── apps
+[06:48:59 control] probe pod on m1: container 0d7ea5873c51 address 100.64.0.2
+[06:48:59 control] probe pod on m2: container be94da364f3f address 100.64.1.2
+[06:48:59 control] probe pod on m3: container 6cbc8fb797b1 address 100.64.2.2
+[06:48:59 control] ── connections between pods
+[06:49:02 control] connections [('m1', 'm2'), ('m2', 'm3'), ('m3', 'm1')] open and carrying messages: True
+[06:49:02 control] quiet for 600 s with the connections open
+[06:59:02 control] ── stop the connections
+[06:59:02 control] connection m1->m2: {"sent": 6028, "back": 6028, "seconds": 602.7, "broke": [], "in_order_and_complete": true, "open_at_end": true, "longest_gap_between_echoes_s": 0.112, "longest_round_trip_s": 0.015, "rate_per_s": 10.0, "held": true}
+[06:59:03 control] connection m2->m3: {"sent": 6027, "back": 6027, "seconds": 602.6, "broke": [], "in_order_and_complete": true, "open_at_end": true, "longest_gap_between_echoes_s": 0.112, "longest_round_trip_s": 0.013, "rate_per_s": 10.0, "held": true}
+[06:59:03 control] connection m3->m1: {"sent": 6026, "back": 6026, "seconds": 602.5, "broke": [], "in_order_and_complete": true, "open_at_end": true, "longest_gap_between_echoes_s": 0.112, "longest_round_trip_s": 0.013, "rate_per_s": 10.0, "held": true}
+[06:59:03 control] PASS (quiet) 3 of 3 connections held, none lost a message, through 600 quiet seconds
+[06:59:03 control] ── preshared keys
+[06:59:16 control] waited 10 s in vain: a preshared key on every pair (3 machines)
+[06:59:16 control] preshared keys, 3 machines: 0 of 6 (machine, peer) have a key; 0 of 3 pairs the same on both ends; 0 different keys
+[06:59:16 control] FAIL (4) 3 machines: 0 of 6 (machine, peer) have a key; 0 of 3 pairs the same on both ends; 0 different keys
+[06:59:16 control] ── new connections of every daemon
+[06:59:51 control] ── nca from another host
+[06:59:52 control] nca from another host: 18 commands, failed: none
+[06:59:52 control] ── clients of the ingress
+[06:59:53 control] ingress m1: OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026) got the page True; X25519 only got the page True; Chromium 156.0.8078.159 built on Debian GNU/Linux 13 (trixie) got the page True
+[06:59:53 control] ── offers of X25519 only
+[06:59:54 control] probe m1, names nca-peer: X25519 only -> answer 401; X25519MLKEM768 -> no answer, alert handshake failure:../ssl/record/rec_layer_s3.c:918:SSL alert number 40
+[06:59:54 control] probe m1, presents a machine's certificate: X25519 only -> answer 401; X25519MLKEM768 -> no answer, alert handshake failure:../ssl/record/rec_layer_s3.c:918:SSL alert number 40
+[06:59:54 control] probe m1, names nca-peer and presents the certificate: X25519 only -> answer 401; X25519MLKEM768 -> no answer, alert handshake failure:../ssl/record/rec_layer_s3.c:918:SSL alert number 40
+[06:59:54 control] probe m2, names nca-peer: X25519 only -> answer 401; X25519MLKEM768 -> no answer, alert handshake failure:../ssl/record/rec_layer_s3.c:918:SSL alert number 40
+[06:59:54 control] probe m2, presents a machine's certificate: X25519 only -> answer 401; X25519MLKEM768 -> no answer, alert handshake failure:../ssl/record/rec_layer_s3.c:918:SSL alert number 40
+[06:59:54 control] probe m2, names nca-peer and presents the certificate: X25519 only -> answer 401; X25519MLKEM768 -> no answer, alert handshake failure:../ssl/record/rec_layer_s3.c:918:SSL alert number 40
+[06:59:54 control] probe m3, names nca-peer: X25519 only -> answer 401; X25519MLKEM768 -> no answer, alert handshake failure:../ssl/record/rec_layer_s3.c:918:SSL alert number 40
+[06:59:54 control] probe m3, presents a machine's certificate: X25519 only -> answer 401; X25519MLKEM768 -> no answer, alert handshake failure:../ssl/record/rec_layer_s3.c:918:SSL alert number 40
+[06:59:54 control] probe m3, names nca-peer and presents the certificate: X25519 only -> answer 401; X25519MLKEM768 -> no answer, alert handshake failure:../ssl/record/rec_layer_s3.c:918:SSL alert number 40
+[06:59:54 control] probe for information: X25519 only, no name, no certificate (a client) -> ('401', None)
+[06:59:54 control] FAIL (3) answered although only X25519 was offered: ['m1 names nca-peer', "m1 presents a machine's certificate", 'm1 names nca-peer and presents the certificate', 'm2 names nca-peer', "m2 presents a machine's certificate", 'm2 names nca-peer and presents the certificate', 'm3 names nca-peer', "m3 presents a machine's certificate", 'm3 names nca-peer and presents the certificate']
+[06:59:54 control] ── stop the capture
+[06:59:58 control] ── judge the capture
+[06:59:58 control] reader calibration (x25519, X25519MLKEM768, a retry): [(4431, 'x25519', False), (4431, 'X25519MLKEM768', False), (4432, 'X25519MLKEM768', True)] -> ok
+[06:59:58 control] capture: {'packets': 44132, 'tcp_packets': 44132, 'cut_short': 0}, 211 TCP connections, dropped by the kernel: 0
+[06:59:58 control]        2 browser port 443 tls X25519MLKEM768
+[06:59:58 control]       21 cli both new port 7400 tls x25519
+[06:59:58 control]        5 machine both new port 7400 refused None
+[06:59:58 control]       70 machine both new port 7400 tls x25519
+[06:59:58 control]        5 not-to-a-machine port 443 tls X25519MLKEM768
+[06:59:58 control]        1 not-to-a-machine port 443 tls x25519
+[06:59:58 control]        1 not-to-a-machine port 4431 tls X25519MLKEM768
+[06:59:58 control]        1 not-to-a-machine port 4431 tls x25519
+[06:59:58 control]        1 not-to-a-machine port 4432 tls X25519MLKEM768
+[06:59:58 control]       53 not-to-a-machine port 5000 not-tls None
+[06:59:58 control]       16 not-to-a-machine port 5000 tls-no-answer None
+[06:59:58 control]        2 not-to-a-machine port 80 not-tls None
+[06:59:58 control]        9 not-to-a-machine port 80 refused None
+[06:59:58 control]        2 other-to-machine port 7400 tls x25519
+[06:59:58 control]        2 probe port 443 tls X25519MLKEM768
+[06:59:58 control]        1 probe port 443 tls x25519
+[06:59:58 control]       10 probe port 7400 tls x25519
+[06:59:58 control]        9 probe port 7400 tls-no-answer None
+[06:59:58 control] FAIL (1) 91 handshakes judged (70 between machines, 0 of them by the joining machine, 21 of nca), 0 chose X25519MLKEM768, 91 chose ['x25519']; 0 after a retry; 0 without a ServerHello (0 of them offered no X25519MLKEM768); unreadable or begun before the capture: 0; missing: none
+[06:59:58 control] PASS (2) OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026): ['X25519MLKEM768'], page True; Chromium 156.0.8078.159 built on Debian GNU/Linux 13 (trixie) offering key shares ['X25519MLKEM768+x25519']: ['X25519MLKEM768'], page True; X25519 only: ['x25519'], page True
+[06:59:58 control] ── remove the cluster

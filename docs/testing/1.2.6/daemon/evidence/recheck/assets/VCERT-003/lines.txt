@@ -1,0 +1,19 @@
+PASS SETUP deploy the six routes | deploy rc 0; plain route answering: True
+PASS SETUP ingress machines | [('172.31.240.11:7400', 'controller', True), ('172.31.240.12:7400', 'worker', True), ('172.31.240.13:7400', 'worker', False)]
+PASS VCERT-003 renewal of Q under load: nca cert add later-renewed | rc 0, id c486da9b2389, replaced ['b8a356708e31'], routes ['app.vcert.test/']
+PASS VCERT-003 load: duration and rate | 85.1 s; requests per ingress {'m1': 1701, 'm2': 1701}; 40.0 per second in all
+PASS VCERT-003 renewal: each ingress returns the new leaf within 10 s | m1: +0.06 s after the add answer; m2: +0.06 s after the add answer
+PASS VCERT-003 renewal: replaced and list | replaced ['b8a356708e31']; list ['64ce5ec2bce5', 'c486da9b2389', 'd36393858ce6', 'e8996f6b566f']
+PASS VCERT-003 renewal vs control: failed requests in the 30 s windows | renewal window 0 of 1200; control window 0 of 1200; control deploy rc 0
+PASS VCERT-003 add a covering wildcard (different name set): nca cert add wildcard-two | rc 0, id caecc1b252de, replaced [], routes []
+PASS VCERT-003 specific certificate survives a covering wildcard | listed True; replaced []; served ['64ce5ec2bce5', '64ce5ec2bce5']
+PASS VCERT-003 identical re-add | status 200, id caecc1b252de, new events []
+PASS VCERT-003 add the unrelated specific certificate: nca cert add unrelated | rc 0, id d9aae9401183, replaced [], routes ['uncovered.other.test/']
+PASS VCERT-003 removal of the only covering certificate is refused | 409 conflict details.routes ['uncovered.other.test/']
+PASS VCERT-003 refused removal leaves the certificate served | served ['d9aae9401183', 'd9aae9401183']; stored True
+PASS VCERT-003 forced removal | 200 {'removed': True}
+PASS VCERT-003 second removal | 200 {'removed': False}
+PASS VCERT-003 live observations: scripts/live/vcert.py
+PASS fixed test v3_certificates renewal_and_removal: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.17s
+PASS fixed test sdk test_certificates.py: Ran 26 tests in 10.139s  OK 
+PASS

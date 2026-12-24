@@ -1,0 +1,9 @@
+--- a/daemon/src/acme/mod.rs
++++ b/daemon/src/acme/mod.rs
+@@ -308,2 +308,6 @@
+     fn due(&self, row: &DomainRow, now: Millis) -> Millis {
++        // Control of VTLS-002: a certificate that is there is never renewed.
++        if row.id.is_some() {
++            return Millis::MAX;
++        }
+         let at = match row.state {
