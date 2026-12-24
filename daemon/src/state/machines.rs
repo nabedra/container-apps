@@ -468,6 +468,7 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
     wake_authorization(ctx)?;
     super::idle_episodes::end(ctx, id)?;
     super::update::remove_machine(ctx.c, id)?;
+    super::ingress::remove_machine(ctx.c, id)?;
     ctx.c.execute(
         "DELETE FROM machine_vacate WHERE machine = ?1",
         [id.to_string()],
