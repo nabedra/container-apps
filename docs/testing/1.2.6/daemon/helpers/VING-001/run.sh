@@ -130,6 +130,5 @@ rc=0
 say "the mutated requests"
 (cd "$here" && python3 -u fuzz.py "$out" "$work/ca.pem" "${IP[product]}" "$P-product" "$count") || rc=1
 for s in ref product control; do mx "$s" sh -c 'journalctl -u nca --no-pager | grep -ciE "panicked" || true' | sed "s/^/NOTE panics in the daemon of $s: /"; done
-gzip -9 -f "$out"/answers-*.json
 say "done, exit $rc"
 exit $rc

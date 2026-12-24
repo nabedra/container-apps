@@ -3,7 +3,7 @@
 check.py OUT CA SIDE=IP=CONTAINER ...      sides: ref (1.2.5), product, control
 Exit 0 only if sentences (1) to (3) hold for the product and (1) fails for the control."""
 
-import base64, copy, json, os, subprocess, sys, threading, time
+import base64, copy, gzip, json, os, subprocess, sys, threading, time
 
 import cases, wire
 
@@ -202,7 +202,9 @@ def judge(key, case, ref, got):
     blob = b"".join(p for p in ([sent] if isinstance(sent, bytes) else sent or []) if isinstance(p, bytes)).lower()
     client_ae = b"accept-encoding" in blob or any(k == b"accept-encoding" for k, _ in case.get("headers") or [])
     for side in (ref, got):
-        for r in side["answer"].get("responses", []):
+        answer = side["answer"]
+        answers = answer.get("responses", [])
+        for r in answers + answer.get("interim", []) + [x for a in answers for x in a.get("interim", [])]:
             if "headers" not in r:
                 continue
             if side is ref:  # "Answers no longer carry Server: Caddy and Via"
@@ -296,19 +298,24 @@ def main():
         t.join()
     by = {s.name: s for s in sides}
     for s in sides:
-        with open("%s/answers-%s.json" % (out, s.name), "w") as f:
+        with gzip.open("%s/answers-%s.json.gz" % (out, s.name), "wt") as f:
             json.dump({k: normal(v, s.ip) for k, v in s.records.items()}, f, indent=0, sort_keys=True)
         if s.lost:
             log("NOTE", s.name, "markers that never reached a pod:", s.lost[:10], len(s.lost))
+    sys.exit(verdict(out))
+
+
+def verdict(out):
+    """Judges the answers in `out`. Also run by itself: check.py --judge OUT."""
+    load = lambda name: json.load(gzip.open("%s/answers-%s.json.gz" % (out, name), "rt"))
+    names = [n for n in ("ref", "product", "control") if os.path.exists("%s/answers-%s.json.gz" % (out, n))]
     cases_by = {("h2/" if "headers" in c else "h1/") + c["id"]: c for c in cases.H1 + cases.H2}
     case_of = lambda key: cases_by.get(("h2/" if key.startswith("h2/") else "h1/") + key.split("/", 1)[1], {"id": key})
-    ref = {k: normal(v, by["ref"].ip) for k, v in by["ref"].records.items()}
-    ok = True
-    for name in ("product", "control"):
-        if name not in by:
-            continue
-        side = by[name]
-        mine = {k: normal(v, side.ip) for k, v in side.records.items()}
+    ref = load("ref")
+    ok = "product" in names and "control" in names
+    statuses = lambda record: [r.get("status") for r in record["answer"].get("responses", [])]
+    for name in names[1:]:
+        mine = load(name)
         diffs, hostile, raw = {1: [], 2: []}, [], []
         for key in sorted(ref):
             case = case_of(key)
@@ -336,19 +343,16 @@ def main():
         if name == "product":
             ok = ok and not (diffs[1] or diffs[2] or hostile)
         else:
-            fails = [d for d in diffs[1] if "/path-" in d]
+            fails = [k for k in ref if "/path-" in k and k in mine and statuses(ref[k]) != statuses(mine[k])]
             print("CONTROL %s (1) with paths matched without the segment rule: %d path requests answer differently" % ("PASS" if fails else "FAIL", len(fails)))
             ok = ok and bool(fails)
     stored = os.path.join(os.path.dirname(os.path.abspath(__file__)), "reference", "answers-ref.json.gz")
     if os.path.exists(stored):
-        import gzip
-
-        old = json.load(gzip.open(stored, "rt"))
-        now = json.load(open(out + "/answers-ref.json"))
+        old, now = json.load(gzip.open(stored, "rt")), ref
         moved = [k for k in old if k in now and {x: y for x, y in old[k]["answer"].items() if x not in ("seconds", "settings")} != {x: y for x, y in now[k]["answer"].items() if x not in ("seconds", "settings")}]
         print("NOTE 1.2.5 against its stored reference: %d of %d answers differ %s" % (len(moved), len(old), moved[:10]))
-    sys.exit(0 if ok else 1)
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(verdict(sys.argv[2])) if sys.argv[1] == "--judge" else main()
