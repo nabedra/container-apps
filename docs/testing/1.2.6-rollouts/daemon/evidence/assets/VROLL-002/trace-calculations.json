@@ -1,0 +1,54 @@
+{
+  "silence_baseline": {
+    "window": "[receipt of first hanging request minus 60 s, receipt of first hanging request), by send time",
+    "requests": 7200,
+    "exceeding_one_second": 1,
+    "max_seconds_of_other_requests": 0.005,
+    "first_reached_hanging_pod": true,
+    "method": "GET",
+    "ingress": 1,
+    "send_relative_to_pod_receipt_seconds": -0.0008,
+    "response_seconds_from_send": 3.0025,
+    "response_status": 200,
+    "response_version": "gd"
+  },
+  "equal_error_rate": {
+    "deploys": 20,
+    "visible_500s_by_method": {
+      "GET": {
+        "requests": 33432,
+        "responses_500": 1655
+      },
+      "POST": {
+        "requests": 6687,
+        "responses_500": 680
+      }
+    }
+  },
+  "faults": {
+    "kill_seconds_after_startup": 0.06024,
+    "leader_down_seconds": 45.0411,
+    "cut_seconds_after_startup": 0.06779
+  },
+  "deploy_a_comparison_60_seconds": {
+    "window": "[deploy sent, deploy sent plus 60 s), by request send time",
+    "success": "HTTP 200 with a version",
+    "nca": {
+      "requests": 7200,
+      "requests_get": 6000,
+      "requests_post": 1200,
+      "failed": 1,
+      "failed_get": 0,
+      "failed_post": 1
+    },
+    "k3s": {
+      "rate_kept": true,
+      "k3s": "k3s version v1.33.6+k3s1 (b5847677)",
+      "requests_60s": 7201,
+      "failed": 6775,
+      "failed_get": 5646,
+      "failed_post": 1129,
+      "first_answer_of_a_s": 1.4
+    }
+  }
+}

@@ -1,0 +1,53 @@
+DEPRECATED: The legacy builder is deprecated and will be removed in a future release.
+            Install the buildx component to build images with BuildKit:
+            https://docs.docker.com/go/buildx/
+
+DEPRECATED: The legacy builder is deprecated and will be removed in a future release.
+            Install the buildx component to build images with BuildKit:
+            https://docs.docker.com/go/buildx/
+
+50cff36af79ee6f58f28d90930aab91cb345e8b7eb5393af482220b010a68f68  /home/ubuntu/nca127/live-nca-p19/nca
+    0s networks nca-p19-net (172.31.163.0/24) and nca-p19-out (198.18.163.0/24), firewall, website
+    4s client and registry
+    5s machine m1
+   12s machine m2
+   19s machine m3
+   26s nca setup on m1
+nca setup on m1: exit 0 after 2.24 s (load 1.61); output:
+cluster         m1 (id 380efc9b-609a-482d-96b8-d143d811cb98)
+machine         0000000000000001 at 172.31.163.11:7400
+ca fingerprint  729c9169b1110e10dcbba6629dcbc658525cfef691438fc750f69f357c9bf05e
+api key         <admin key>
+   28s nca join on m2 (controller )
+joined as machine 0000000000000002
+   30s nca join on m3 (controller )
+joined as machine 0000000000000003
+m1	0000000000000001	controller	leader	ingress	active	172.31.163.11
+m2	0000000000000002	controller	follower	-	active	172.31.163.12
+m3	0000000000000003	controller	follower	-	active	172.31.163.13
+   35s ready;  08:26:25 up 2 min,  0 users,  load average: 1.48, 0.71, 0.27
+nca repetition 0 (warm-up) a->b: first new 10.32 s, last old 10.30 s, failed 0 of 1050, load 0.9
+nca repetition 1 b->a: first new 10.26 s, last old 10.24 s, failed 0 of 1051, load 0.6
+nca repetition 2 a->b: first new 10.26 s, last old 10.24 s, failed 0 of 1051, load 0.5
+nca repetition 3 b->a: first new 10.26 s, last old 10.24 s, failed 0 of 1050, load 0.8
+nca repetition 4 a->b: first new 10.26 s, last old 10.24 s, failed 0 of 1051, load 0.7
+nca repetition 5 b->a: first new 10.28 s, last old 10.26 s, failed 0 of 1050, load 0.6
+nca repetition 6 a->b: first new 10.26 s, last old 10.24 s, failed 0 of 1050, load 0.4
+nca repetition 7 b->a: first new 10.28 s, last old 10.26 s, failed 0 of 1050, load 0.3
+removed every nca-p19-* object; the logs stay in /home/ubuntu/nca127/live-nca-p19
+k3s: k3s version v1.33.6+k3s1 (b5847677)
+k3s repetition 0 (warm-up) a->b: first new 3.23 s, last old 26.43 s, failed 0 of 1850, load 0.6
+k3s repetition 1 b->a: first new 3.13 s, last old 25.93 s, failed 0 of 1800, load 0.3
+k3s repetition 2 a->b: first new 3.64 s, last old 26.12 s, failed 0 of 1851, load 0.4
+k3s repetition 3 b->a: first new 3.01 s, last old 25.85 s, failed 0 of 1800, load 0.4
+k3s repetition 4 a->b: first new 3.13 s, last old 25.93 s, failed 0 of 1801, load 0.2
+k3s repetition 5 b->a: first new 2.85 s, last old 25.71 s, failed 0 of 1800, load 0.3
+k3s repetition 6 a->b: first new 3.01 s, last old 26.07 s, failed 0 of 1850, load 0.2
+k3s repetition 7 b->a: first new 2.84 s, last old 25.90 s, failed 0 of 1800, load 0.3
+PASS first response of the new digest within 16 s median and 20 s at most: median 10.26, min 10.26, max 10.28 s; failed responses 0
+FAIL first response of the new digest: median at most 1.5 times k3s: 10.26 against 3.01 s, 3.40
+INFO first response of the new digest without the 10 s hold of a new pod: median 0.26 s, 0.09 times k3s's 3.01 s
+PASS last response of the old digest within 40 s median and 50 s at most: median 10.24, min 10.24, max 10.26 s; failed responses 0
+PASS last response of the old digest: median at most 1.5 times k3s: 10.24 against 25.93 s, 0.40
+SUMMARY 3 of 4 lines PASS; not: first response of the new digest: median at most 1.5 times k3s
+removed every nca-p19-* object; the logs stay in /home/ubuntu/nca127/live-nca-p19
