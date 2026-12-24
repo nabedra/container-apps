@@ -53,7 +53,8 @@ class Run:
             began, stops = None, []
             for line in path.read_text().splitlines() if path.exists() else []:
                 parts = line.split()
-                if len(parts) < 2 or not parts[0].isdigit():
+                # Docker's filter by name also gives the resolver beside Caddy, nca-caddy-dns.
+                if len(parts) < 3 or not parts[0].isdigit() or parts[2] != "nca-caddy":
                     continue
                 t, action = int(parts[0]) / 1e9, parts[1]
                 if action == "kill" and began is None:
@@ -154,6 +155,11 @@ class Run:
             print(f"    {len(excused)} failed requests excused by reading (3); Caddy was stopped "
                   f"{ {m: len(v) for m, v in self.stops.items()} } times")
         return "; ".join(why) or None, total
+
+    def presented(self, machine, domain, after):
+        """What new connections were shown after a time. A kept connection to Caddy still carries the
+        certificate of its own handshake, which may be long before."""
+        return [s for s in self.seen(machine, domain, after=after) if s["c"] == "new"]
 
     def seen(self, machine, domain, after=0, before=1e12):
         """The sights of a machine and domain that were current some time between after and before."""
@@ -291,7 +297,7 @@ def four(run):
     wrong, serials = [], {}
     for d in (A, B):
         old = [s for n in INGRESS for s in run.seen(n, d, before=t0)]
-        new = [s for n in INGRESS for s in run.seen(n, d, after=t4)]
+        new = [s for n in INGRESS for s in run.presented(n, d, t4)]
         if not old or not new:
             wrong.append(f"{d}: not seen before and after")
             continue
@@ -302,7 +308,7 @@ def four(run):
         if now != {longest}:
             wrong.append(f"{d}: presents {len(now)} serials, expected the longest-lasting of before")
     for n in INGRESS:
-        new = run.seen(n, I, after=t4)
+        new = run.presented(n, I, t4)
         roots = {s["root"] for s in new}
         if roots != {"m1local"}:
             wrong.append(f"{n} {I}: signed by {sorted(roots)}, not by m1's root")

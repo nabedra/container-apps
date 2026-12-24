@@ -200,8 +200,9 @@ fi
 # Sentence (4) reads the authority's log: that says something only if each Caddy can still reach the
 # authority when the move begins. A Caddy that was restarted may not.
 for m in m1 m2; do
-    if mx "$m" docker exec nca-caddy wget -qO- https://acme-v02.api.letsencrypt.org/directory 2>/dev/null | grep -q newOrder
-    then echo "$m yes"; else echo "$m no"; fi
+    # (Not `wget | grep -q`: with pipefail a grep that closes the pipe early makes that a failure.)
+    directory=$(mx "$m" docker exec nca-caddy wget -qO- https://acme-v02.api.letsencrypt.org/directory 2>/dev/null) || true
+    case $directory in *newOrder*) echo "$m yes" ;; *) echo "$m no" ;; esac
 done | tee "$OUT/caddy-reaches.txt" | sed 's/^/Caddy reaches the authority: /'
 
 # shellcheck source=/dev/null

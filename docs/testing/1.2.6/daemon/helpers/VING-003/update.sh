@@ -28,7 +28,7 @@ print(json.dumps(c, indent=2))') || return 1
 watch_caddy() {
     local m
     for m in m1 m2; do
-        docker exec "$FIX_PREFIX-$m" docker events --filter container=nca-caddy --format '{{.TimeNano}} {{.Action}}' \
+        docker exec "$FIX_PREFIX-$m" docker events --filter container=nca-caddy --format '{{.TimeNano}} {{.Action}} {{.Actor.Attributes.name}}' \
             >"$OUT/caddy-events-$m.txt" 2>&1 &
         WATCHERS+=($!)
     done
