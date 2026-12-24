@@ -73,7 +73,7 @@ until_ 60 "m1 has Caddy back" phase m1 caddy; state 1; wait; outage "$RECORD_OUT
 
 say "(2, 3) the ingress of m2 hangs"
 probe 2 90 "$RECORD_OUT/hang-2.txt" & sleep 2
-mx m2 'pkill -STOP -f "nca ingress --number"'; say "stopped"; sleep 1.5
+mx m2 'pkill -STOP -f "[n]ca ingress --number"'; say "stopped"; sleep 1.5
 until_ 85 "m2 answers" answers 2; until_ 60 "m2 has Caddy back" phase m2 caddy; state 2; wait; outage "$RECORD_OUT/hang-2.txt"
 mx m2 'journalctl -u nca -o short-precise --no-pager | grep "proxy::" | tail -8 | cut -c1-240'
 for m in m1 m2; do mx $m 'systemctl restart nca'; done
@@ -94,7 +94,7 @@ until_ 60 "m5 says something" curl -sS -m 1 -o /dev/null -H 'Host: web.test' htt
 curl -sS -m 5 -w ' %{http_code}\n' -H 'Host: none.test' http://$P.15/; mx m5 'systemctl is-active nca; systemctl enable --now nca 2>&1'
 until_ 60 "m5 answers" answers 5
 say "(3) a hang when there is no Caddy"
-mx m5 'pkill -STOP -f "nca ingress --number"'; say "stopped"; sleep 1.5; until_ 120 "m5 answers" answers 5; mx m5 'journalctl -o short-precise --no-pager | grep -i "watchdog" | tail -4'
+mx m5 'pkill -STOP -f "[n]ca ingress --number"'; say "stopped"; sleep 1.5; until_ 120 "m5 answers" answers 5; mx m5 'journalctl -o short-precise --no-pager | grep -i "watchdog" | tail -4'
 say "(11) m5 loses the role"
 cli m1 machine label 0000000000000005 ingress- >/dev/null; sleep 12; state 5; mx m5 'ls -la /var/lib/private/ /var/lib/nca-ingress 2>&1; ss -Hltnp "( sport = :80 or sport = :443 )"'
 

@@ -51,11 +51,19 @@ on m1 'n=$(systemctl list-units --no-legend --plain "nca-ingress@*" | cut -d" " 
 say "what the denied addresses cost: 30 s of the same load, with and without"
 tools=$(mktemp -d); curl -fsSL https://go.dev/dl/go1.27.5.linux-amd64.tar.gz | tar xz -C "$tools"; GO111MODULE=off CGO_ENABLED=0 "$tools/go/bin/go" build -o "$tools/toy" "$PWD/docs/testing/1.2.6/daemon/helpers/TRY-2/main.go"
 scp -q "$tools/toy" m2:/tmp/toy
+cat >"$HOME/fast.py" <<'PY'
+import sys
+from nabedra_container_apps import App, Cluster, Route
+with Cluster(f"https://{sys.argv[1]}:7400", api_key=open(sys.argv[2]).read().strip(), timeout="30s") as c:
+    app = App("fast", image="nginx:stable-alpine", port=80, scale=2, routes=[Route("fast.test", https=False), Route("fastest.test", https="internal")])
+    print(c.deploy(app).wait_ready(timeout="120s").state)
+PY
+python3 "$HOME/fast.py" "$IP1" "$HOME/key"; sleep 3
 busy() { awk '/^cpu /{print $2+$3+$4+$7+$8}' /proc/stat; }
 for round in 1 2 3; do for deny in with without; do
     [ $deny = with ] && d="169.254.169.254 fd00:ec2::254" || d=
     on m1 "n=\$(systemctl list-units --no-legend --plain 'nca-ingress@*' | cut -d' ' -f1); systemctl set-property --runtime \$n IPAddressDeny= ; [ -z '$d' ] || systemctl set-property --runtime \$n IPAddressDeny='$d'"
-    sleep 1; b=$(busy); ssh m2 "HTTP_HOST=plain.test HTTPS_HOST=own.test /tmp/toy load 30 1000 200 $IP1 $IP1" | grep -v '^second' >"$RECORD_OUT/cost-$round-$deny.txt"; echo "$round $deny: $(($(busy) - b)) ticks; $(grep -c FAILED "$RECORD_OUT/cost-$round-$deny.txt") failed"
+    sleep 1; b=$(busy); ssh m2 "HTTP_HOST=fast.test HTTPS_HOST=fastest.test /tmp/toy load 30 1000 200 $IP1 $IP1" | grep -v '^second' >"$RECORD_OUT/cost-$round-$deny.txt"; echo "$round $deny: $(($(busy) - b)) ticks; $(grep -c FAILED "$RECORD_OUT/cost-$round-$deny.txt") failed"; grep -h FAILED "$RECORD_OUT/cost-$round-$deny.txt" | head -3
 done; done
 say "m2 starts anew without its daemon"
 on m2 'ls -la /usr/local/libexec/nca; systemctl is-enabled nca-ingress.service nca-ingress-80.socket nca-ingress-443.socket; systemctl disable nca 2>&1; (sleep 1; reboot) >/dev/null 2>&1 &'

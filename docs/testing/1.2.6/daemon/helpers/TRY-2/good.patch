@@ -12,7 +12,7 @@ index 7e84a348c..985c013a7 100644
   "async-trait",
   "aws-lc-rs",
 diff --git a/daemon/Cargo.toml b/daemon/Cargo.toml
-index 9f112e6bd..5ce560f93 100644
+index e4d8c77c4..b577df5bc 100644
 --- a/daemon/Cargo.toml
 +++ b/daemon/Cargo.toml
 @@ -1,6 +1,6 @@
