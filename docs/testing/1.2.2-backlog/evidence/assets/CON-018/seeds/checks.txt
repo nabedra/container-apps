@@ -1,0 +1,28 @@
+ok   every seed ran to the end: 50 of 50 seeds, 150 of 150 rounds, 0 aborted
+ok   every set made the next version of a new value: 200 sets, 0 not previous+1, 200 distinct value hashes
+ok   each deploy and each rotation made the next app generation: 350 generations, 0 unexpected numbers, 50 of 50 apps end at generation 1 + 2 per round
+ok   every create request carries its generation's version: 862 of 862 create requests
+ok   every created container holds its generation's version (docker inspect): 756 of 756 containers
+ok   every read inside a running container gives its generation's version: 1654 of 1654 reads, of 601 containers; 206 reads found the container gone
+ok   within each generation every container carries the same version: 275 of 275 generations with containers hold one hash (350 generations committed, 75 never got a container)
+ok   hashes of the variable inside the containers agree per nca.generation label: 201 of 201 (app, label) pairs
+ok   Docker's create events are exactly the containers the proxy saw made: 756 events, 756 seen, 0 differ
+ok   every container Docker started or that was read is one of them, with that generation label: 796 start events, 0 unknown; 0 label differences
+info containers: 756 created, 731 ran, 601 of those read inside
+info containers created after a newer version had committed: 81, of them 0 whose allocation had not asked for a create before it; 81 hold the old version
+info successful starts after a newer version had committed: 145: 2 after failed attempts of the allocation, 143 restarts, 0 first attempts; 145 hold the old version
+info reads inside old containers after a newer version had committed: 454 of 450 containers, 454 give the old version
+info restarts of an old-generation pod after the rotation (kill): 68 containers killed; 65 of those allocations started again (0 in a new container), 65 with their generation's version
+info restarts of an old-generation pod after the rotation (rm): 82 containers removed; 78 of those allocations started again (78 in a new container), 78 with their generation's version
+info restarts not made: 0 rounds found no running old container, 0 commands failed
+ok   every rotation was sent at the moment its round names: 150 of 150 rounds
+info rotation 'commit': 50 rounds (22 with failing starts); containers of the deploy's generation: 0 in 0 rounds, 0 of them created after the rotation had answered, in 0 rounds; set sent 0 to 3 ms after the deploy answered; in 50 rounds it had answered before any pod of that generation was started
+info rotation 'first': 50 rounds (50 with failing starts); containers of the deploy's generation: 50 in 50 rounds, 0 of them created after the rotation had answered, in 0 rounds; set sent 25 to 307 ms after the first start had answered
+info rotation 'retry': 50 rounds (50 with failing starts); containers of the deploy's generation: 25 in 25 rounds, 0 of them created after the rotation had answered, in 0 rounds; set sent 55 to 1792 ms after the failed attempt was answered; in 50 rounds it was sent before the failed allocation's next create or start (after the 1st failure 25, after the 2nd 25)
+ok   the proxy had no error: 0 errors
+ok   no secret value is in any output file: 0 occurrences of 200 values
+info injected failures: {'pull': 366, 'create': 106, 'start': 441}
+info api retries: 0
+info driver problems: 0: []
+info leader: 0000000000000001 at the start, 0000000000000001 at the end
+info observers: longest interval between two sweeps 21.84 s

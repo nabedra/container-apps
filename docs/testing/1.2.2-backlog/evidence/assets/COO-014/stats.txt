@@ -1,0 +1,42 @@
+seeds 50 [1, 2, 3] 50
+gate waited>0: [(2, 270.0, 6.79), (17, 60.0, 7.8), (18, 30.0, 6.95), (33, 30.0, 6.31), (37, 90.0, 5.95), (49, 60.0, 6.95)] gave_up: 0
+load at cmd min/med/max 4.1 6.025 10.82 ge8: [(1, '10.82'), (12, '8.12'), (26, '8.31')]
+load end min/med/max 4.24 5.98 11.6
+steady_s 5.1 5.2 6.4
+restore s 2.6 13.0
+command s 6.13 8.14 64.5 bins: 31 15 4
+local left >30: 18 <=30: 32 values>30: [32.8, 32.8, 32.8, 32.8, 32.8, 32.8, 32.9, 33.0, 33.1, 33.2, 33.3, 33.4, 34.0, 36.1, 40.0, 62.9, 63.2, 63.3]
+leader hosts [('follower', False), ('leader', True)]
+cli confirm s 1.33 3.34 9.48
+cli tries >1: []
+record state left first seen max 2.92
+rc {0} events {1} promote lines {1}
+record http after {404}
+new voter is standby of start: True
+final voters 3: True
+voter sets seen max distinct: 6 min 6
+cycles min 35
+leavers by machine id host ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7']
+start 16:48:59 up 1 day, 17:32,  1 user,  load average: 7.84, 10.59, 8.16 | 17:25:03 up 1 day, 18:08,  1 user,  load average: 12.90, 8.23, 7.33
+leader n 25 goal max 9.48
+follower n 25 goal max 3.86
+start 2026-12-21T16:48:59Z
+ 16:48:59 up 1 day, 17:32,  1 user,  load average: 7.84, 10.59, 8.16
+end 2026-12-21T16:50:18Z
+ 16:50:18 up 1 day, 17:33,  1 user,  load average: 9.66, 10.50, 8.32
+start 2026-12-21T16:50:33Z
+ 16:50:33 up 1 day, 17:33,  1 user,  load average: 8.50, 10.20, 8.26
+end 2026-12-21T17:25:03Z
+ 17:25:03 up 1 day, 18:08,  1 user,  load average: 12.90, 8.23, 7.33
+start 2026-12-21T17:31:15Z
+ 17:31:15 up 1 day, 18:14,  1 user,  load average: 4.52, 6.17, 6.71
+end 2026-12-21T17:31:31Z
+ 17:31:31 up 1 day, 18:14,  1 user,  load average: 3.95, 5.97, 6.64
+start 2026-12-21T17:36:50Z
+ 17:36:50 up 1 day, 18:20,  1 user,  load average: 1.09, 3.68, 5.55
+end 2026-12-21T17:37:50Z
+ 17:37:50 up 1 day, 18:21,  1 user,  load average: 1.26, 3.28, 5.29
+start 2026-12-21T17:42:32Z
+ 17:42:32 up 1 day, 18:25,  1 user,  load average: 0.28, 1.59, 4.05
+end 2026-12-21T17:43:32Z
+ 17:43:32 up 1 day, 18:26,  1 user,  load average: 1.51, 1.71, 3.94

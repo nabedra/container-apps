@@ -1,0 +1,82 @@
+uptime start  05:43:54 up 1 day,  6:27,  1 user,  load average: 6.91, 6.33, 3.60
+05:43:55 +    0s load 6.91  SEC-302 product; uptime: 05:43:55 up 1 day,  6:27,  1 user,  load average: 6.91, 6.33, 3.60
+05:43:58 +    3s load 7.08  ok   S0 m2 joined as controller  {"rc": 0, "seconds": 1.4}
+05:43:59 +    5s load 7.08  ok   S0 m3 joined as controller  {"rc": 0, "seconds": 1.4}
+05:43:59 +    5s load 7.08  ok   S0 three controllers active
+05:43:59 +    5s load 7.08  leader m1, voters ['0000000000000001']
+05:43:59 +    5s load 7.08  deploy answered created revision 1
+05:44:15 +   20s load 6.53  ok   E6 the ordinary job on app.created ran, succeeded and had no NCA_API_KEY and no NCA_ENDPOINT  {"runs": [["r-57d0b0ec6305808d", "succeeded"]], "env_names": [["NCA_ATTEMPT_TIMEOUT_MS", "NCA_EVENT"]]}
+05:44:15 +   20s load 6.53  scenario A: plan ['hold-ok'], ends ['release']
+05:44:23 +   28s load 5.83  capacity.needed event 10 reason min needed 12 joining 0 2.1 s after the deploy
+05:44:57 +   63s load 5.74  FAIL E1 A attempt n=1: invite 200 and deploy 403  {"got": [["POST", "/v3/machines:invite", 201], ["POST", "/v3/deploy", 403]], "mode": "hold-ok", "load": "5.74"}
+05:44:59 +   64s load 5.74  ok   E2 A attempt n=1: the key answers 200 on each of the 3 controllers while the run goes on  {"probes": {"m1:200": 3, "m2:200": 3, "m3:200": 3}}
+05:45:04 +   69s load 5.52  FAIL E3 A attempt n=1 (release): 401 on all 3 controllers within 5 s of the container's die event  {"delta_s": null, "die_minus_action_s": null, "load": "5.52"}
+05:45:04 +   69s load 5.52  ok   E3 A attempt n=1: probes saw only 200 before and 401 after, no flip back  {"other": [], "flips": []}
+05:45:07 +   72s load 5.40  scenario A: run hr-4d38e294f0958039 final {"state": "succeeded", "attempt": 1, "exit_code": 0, "message": null, "attempts": [{"attempt": 1, "state": "succeeded", "exit_code": 0, "message": null}]}
+05:45:09 +   74s load 5.40  scenario B: plan ['hold-fail', 'hold-ok'], ends ['release', 'release']
+05:45:17 +   82s load 6.08  capacity.needed event 13 reason min needed 12 joining 0 2.0 s after the deploy
+05:45:54 +  119s load 7.87  FAIL E1 B attempt n=2: invite 200 and deploy 403  {"got": [["POST", "/v3/machines:invite", 201], ["POST", "/v3/deploy", 403]], "mode": "hold-fail", "load": "7.87"}
+05:45:55 +  120s load 7.87  ok   E2 B attempt n=2: the key answers 200 on each of the 3 controllers while the run goes on  {"probes": {"m1:200": 3, "m2:200": 3, "m3:200": 3}}
+05:45:59 +  124s load 8.12  FAIL E3 B attempt n=2 (release): 401 on all 3 controllers within 5 s of the container's die event  {"delta_s": null, "die_minus_action_s": null, "load": "8.12"}
+05:45:59 +  124s load 8.12  ok   E3 B attempt n=2: probes saw only 200 before and 401 after, no flip back  {"other": [], "flips": []}
+05:46:36 +  161s load 8.36  FAIL E1 B attempt n=3: invite 200 and deploy 403  {"got": [["POST", "/v3/machines:invite", 201], ["POST", "/v3/deploy", 403]], "mode": "hold-ok", "load": "8.36"}
+05:46:37 +  163s load 8.36  ok   E2 B attempt n=3: the key answers 200 on each of the 3 controllers while the run goes on  {"probes": {"m1:200": 3, "m2:200": 3, "m3:200": 3}}
+05:46:40 +  166s load 7.93  FAIL E3 B attempt n=3 (release): 401 on all 3 controllers within 5 s of the container's die event  {"delta_s": null, "die_minus_action_s": null, "load": "7.93"}
+05:46:40 +  166s load 7.93  ok   E3 B attempt n=3: probes saw only 200 before and 401 after, no flip back  {"other": [], "flips": []}
+05:46:43 +  169s load 7.93  scenario B: run hr-f7e3bc564d9b2d14 final {"state": "succeeded", "attempt": 2, "exit_code": 0, "message": null, "attempts": [{"attempt": 1, "state": "failed", "exit_code": null, "message": "the run timed out after 40000 ms"}, {"attempt": 2, "state": "succeeded", "exit_code": 0, "message": null}]}
+05:46:43 +  169s load 7.93  ok   E4 B: the key of attempt 1 and the key of attempt 2 of one event differ  {"event": 13}
+05:46:45 +  171s load 7.62  scenario C: plan ['hang', 'hold-ok'], ends ['timeout', 'release']
+05:46:53 +  179s load 7.33  capacity.needed event 17 reason min needed 12 joining 0 2.0 s after the deploy
+05:47:30 +  216s load 7.56  FAIL E1 C attempt n=4: invite 200 and deploy 403  {"got": [["POST", "/v3/machines:invite", 201], ["POST", "/v3/deploy", 403]], "mode": "hang", "load": "7.56"}
+05:47:32 +  217s load 7.56  ok   E2 C attempt n=4: the key answers 200 on each of the 3 controllers while the run goes on  {"probes": {"m1:200": 3, "m2:200": 3, "m3:200": 3}}
+05:47:37 +  223s load 7.75  FAIL E3 C attempt n=4 (timeout): 401 on all 3 controllers within 5 s of the container's die event  {"delta_s": null, "die_minus_action_s": null, "load": "7.75"}
+05:47:37 +  223s load 7.75  ok   E3 C attempt n=4: probes saw only 200 before and 401 after, no flip back  {"other": [], "flips": []}
+05:48:21 +  266s load 9.99  FAIL E1 C attempt n=5: invite 200 and deploy 403  {"got": [["POST", "/v3/machines:invite", 201], ["POST", "/v3/deploy", 403]], "mode": "hold-ok", "load": "9.99"}
+05:48:22 +  267s load 9.99  ok   E2 C attempt n=5: the key answers 200 on each of the 3 controllers while the run goes on  {"probes": {"m1:200": 3, "m2:200": 3, "m3:200": 3}}
+05:48:26 +  272s load 10.39  FAIL E3 C attempt n=5 (release): 401 on all 3 controllers within 5 s of the container's die event  {"delta_s": null, "die_minus_action_s": null, "load": "10.39"}
+05:48:26 +  272s load 10.39  ok   E3 C attempt n=5: probes saw only 200 before and 401 after, no flip back  {"other": [], "flips": []}
+05:48:29 +  275s load 10.39  scenario C: run hr-866e1e25db615105 final {"state": "running", "attempt": 3, "exit_code": null, "message": null, "attempts": [{"attempt": 1, "state": "failed", "exit_code": null, "message": "the run timed out after 40000 ms"}, {"attempt": 2, "state": "failed", "exit_code": null, "message": "the run timed out after 40000 ms"}, {"attempt": 3,
+05:48:31 +  277s load 12.12  scenario D: plan ['hang', 'hold-ok'], ends ['kill', 'release']
+05:48:40 +  285s load 14.11  capacity.needed event 21 reason min needed 12 joining 0 2.1 s after the deploy
+05:49:10 +  315s load 14.64  FAIL E1 D attempt n=6: invite 200 and deploy 403  {"got": [["POST", "/v3/machines:invite", 201], ["POST", "/v3/deploy", 403]], "mode": "hang", "load": "14.64"}
+05:49:11 +  317s load 15.95  FAIL E2 D attempt n=6: the key answers 200 on each of the 3 controllers while the run goes on  {"probes": {"m1:401": 3, "m2:401": 3, "m3:401": 3}}
+Traceback (most recent call last):
+  File "/home/dev/nca123/t2/docs/testing/1.2.2-backlog/helpers/SEC-302/check.py", line 508, in <module>
+    rc = main()
+  File "/home/dev/nca123/t2/docs/testing/1.2.2-backlog/helpers/SEC-302/check.py", line 395, in main
+    recs = scenario(label, plan, hows, admin, leader)
+  File "/home/dev/nca123/t2/docs/testing/1.2.2-backlog/helpers/SEC-302/check.py", line 326, in scenario
+    rec = run_attempt(label, last, how, admin, run)
+  File "/home/dev/nca123/t2/docs/testing/1.2.2-backlog/helpers/SEC-302/check.py", line 252, in run_attempt
+    R.mx(rec["machine"], "docker", "kill", cid_full)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca123/t2/docs/testing/1.2.2-backlog/helpers/SEC-302/../shared/restore_lib.py", line 61, in mx
+    return run(["docker", "exec", "-i", ctr(m), *cmd], input=input, timeout=timeout)
+  File "/home/dev/nca123/t2/docs/testing/1.2.2-backlog/helpers/SEC-302/../shared/restore_lib.py", line 55, in run
+    r = subprocess.run(cmd, input=input, capture_output=True, timeout=timeout, env=env)
+  File "/usr/lib/python3.14/subprocess.py", line 555, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/subprocess.py", line 1039, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/subprocess.py", line 1920, in _execute_child
+    self.pid = _fork_exec(
+               ~~~~~~~~~~^
+            args, executable_list,
+            ^^^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+            process_group, gid, gids, uid, umask,
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            preexec_fn)
+            ^^^^^^^^^^^
+TypeError: expected str, bytes or os.PathLike object, not NoneType
+exit code 2
+uptime end  05:49:11 up 1 day,  6:32,  1 user,  load average: 15.95, 9.64, 5.61

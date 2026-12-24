@@ -174,7 +174,7 @@ fn legacy_serialized_allocations_and_jobs_replay_with_original_charges() {
     let mut commands = legacy_commands();
     commands.extend([allocate("tiny", 0), allocate("tiny", 1)]);
     let entries = serialized(commands);
-    let log_digest = ring::digest::digest(&ring::digest::SHA256, &entries.concat());
+    let log_digest = aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, &entries.concat());
     let mut previous = None;
     for name in ["first.db", "replay.db"] {
         let store = StateStore::open(&dir.path().join(name)).unwrap();
@@ -201,7 +201,7 @@ fn legacy_serialized_allocations_and_jobs_replay_with_original_charges() {
         assert_eq!(charges["fixture/batch.fixed-run/1"], 0);
         assert_eq!(charges.values().sum::<u64>(), 254);
     }
-    let applied_digest = ring::digest::digest(&ring::digest::SHA256, &previous.unwrap());
+    let applied_digest = aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, &previous.unwrap());
     eprintln!(
         "entries={} log_sha256={} outcome_sha256={} cpu_charged=254",
         entries.len(),

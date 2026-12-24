@@ -1,0 +1,289 @@
+{
+ "calls": 458,
+ "collector_errors": 0,
+ "controller_calls": {
+  "m1": 164,
+  "m2": 146,
+  "m4": 148
+ },
+ "event_head_before": 8,
+ "label": "control",
+ "leader_at_start": "m1",
+ "load_start_end": null,
+ "overlap": {
+  "common_s": 46.9,
+  "max_scenarios_at_once": 20,
+  "max_windows_at_once": 20,
+  "scenarios": 20,
+  "windows": 20
+ },
+ "results": {
+  "seed 01: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded)": {
+   "detail": "expected 22, observed 21, missing 1 {('app.degraded', 'c103-s01-a'): 1}, extra 0 {}, app.degraded 0, subject faults 0, machine faults 0",
+   "ok": false
+  },
+  "seed 01: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove)": {
+   "detail": "deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200",
+   "ok": true
+  },
+  "seed 01: the unresolvable tag is refused at deploy, commits no event and creates no app": {
+   "detail": "deploy status 400 code invalid, events of the app 0, GET app 404",
+   "ok": true
+  },
+  "seed 02: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded)": {
+   "detail": "expected 22, observed 21, missing 1 {('app.degraded', 'c103-s02-a'): 1}, extra 0 {}, app.degraded 0, subject faults 0, machine faults 0",
+   "ok": false
+  },
+  "seed 02: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove)": {
+   "detail": "deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200",
+   "ok": true
+  },
+  "seed 02: the unresolvable tag is refused at deploy, commits no event and creates no app": {
+   "detail": "deploy status 400 code invalid, events of the app 0, GET app 404",
+   "ok": true
+  },
+  "seed 03: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded)": {
+   "detail": "expected 22, observed 21, missing 1 {('app.degraded', 'c103-s03-a'): 1}, extra 0 {}, app.degraded 0, subject faults 0, machine faults 0",
+   "ok": false
+  },
+  "seed 03: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove)": {
+   "detail": "deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200",
+   "ok": true
+  },
+  "seed 03: the unresolvable tag is refused at deploy, commits no event and creates no app": {
+   "detail": "deploy status 400 code invalid, events of the app 0, GET app 404",
+   "ok": true
+  },
+  "seed 04: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded)": {
+   "detail": "expected 22, observed 21, missing 1 {('app.degraded', 'c103-s04-a'): 1}, extra 0 {}, app.degraded 0, subject faults 0, machine faults 0",
+   "ok": false
+  },
+  "seed 04: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove)": {
+   "detail": "deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200",
+   "ok": true
+  },
+  "seed 04: the unresolvable tag is refused at deploy, commits no event and creates no app": {
+   "detail": "deploy status 400 code invalid, events of the app 0, GET app 404",
+   "ok": true
+  },
+  "seed 05: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded)": {
+   "detail": "expected 22, observed 21, missing 1 {('app.degraded', 'c103-s05-a'): 1}, extra 0 {}, app.degraded 0, subject faults 0, machine faults 0",
+   "ok": false
+  },
+  "seed 05: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove)": {
+   "detail": "deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200",
+   "ok": true
+  },
+  "seed 05: the unresolvable tag is refused at deploy, commits no event and creates no app": {
+   "detail": "deploy status 400 code invalid, events of the app 0, GET app 404",
+   "ok": true
+  },
+  "seed 06: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded)": {
+   "detail": "expected 22, observed 21, missing 1 {('app.degraded', 'c103-s06-a'): 1}, extra 0 {}, app.degraded 0, subject faults 0, machine faults 0",
+   "ok": false
+  },
+  "seed 06: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove)": {
+   "detail": "deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200",
+   "ok": true
+  },
+  "seed 06: the unresolvable tag is refused at deploy, commits no event and creates no app": {
+   "detail": "deploy status 400 code invalid, events of the app 0, GET app 404",
+   "ok": true
+  },
+  "seed 07: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded)": {
+   "detail": "expected 22, observed 21, missing 1 {('app.degraded', 'c103-s07-a'): 1}, extra 0 {}, app.degraded 0, subject faults 0, machine faults 0",
+   "ok": false
+  },
+  "seed 07: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove)": {
+   "detail": "deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200",
+   "ok": true
+  },
+  "seed 07: the unresolvable tag is refused at deploy, commits no event and creates no app": {
+   "detail": "deploy status 400 code invalid, events of the app 0, GET app 404",
+   "ok": true
+  },
+  "seed 08: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded)": {
+   "detail": "expected 22, observed 21, missing 1 {('app.degraded', 'c103-s08-a'): 1}, extra 0 {}, app.degraded 0, subject faults 0, machine faults 0",
+   "ok": false
+  },
+  "seed 08: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove)": {
+   "detail": "deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200",
+   "ok": true
+  },
+  "seed 08: the unresolvable tag is refused at deploy, commits no event and creates no app": {
+   "detail": "deploy status 400 code invalid, events of the app 0, GET app 404",
+   "ok": true
+  },
+  "seed 09: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded)": {
+   "detail": "expected 22, observed 21, missing 1 {('app.degraded', 'c103-s09-a'): 1}, extra 0 {}, app.degraded 0, subject faults 0, machine faults 0",
+   "ok": false
+  },
+  "seed 09: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove)": {
+   "detail": "deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200",
+   "ok": true
+  },
+  "seed 09: the unresolvable tag is refused at deploy, commits no event and creates no app": {
+   "detail": "deploy status 400 code invalid, events of the app 0, GET app 404",
+   "ok": true
+  },
+  "seed 10: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded)": {
+   "detail": "expected 22, observed 21, missing 1 {('app.degraded', 'c103-s10-a'): 1}, extra 0 {}, app.degraded 0, subject faults 0, machine faults 0",
+   "ok": false
+  },
+  "seed 10: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove)": {
+   "detail": "deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200",
+   "ok": true
+  },
+  "seed 10: the unresolvable tag is refused at deploy, commits no event and creates no app": {
+   "detail": "deploy status 400 code invalid, events of the app 0, GET app 404",
+   "ok": true
+  },
+  "seed 11: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded)": {
+   "detail": "expected 22, observed 21, missing 1 {('app.degraded', 'c103-s11-a'): 1}, extra 0 {}, app.degraded 0, subject faults 0, machine faults 0",
+   "ok": false
+  },
+  "seed 11: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove)": {
+   "detail": "deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200",
+   "ok": true
+  },
+  "seed 11: the unresolvable tag is refused at deploy, commits no event and creates no app": {
+   "detail": "deploy status 400 code invalid, events of the app 0, GET app 404",
+   "ok": true
+  },
+  "seed 12: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded)": {
+   "detail": "expected 22, observed 21, missing 1 {('app.degraded', 'c103-s12-a'): 1}, extra 0 {}, app.degraded 0, subject faults 0, machine faults 0",
+   "ok": false
+  },
+  "seed 12: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove)": {
+   "detail": "deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200",
+   "ok": true
+  },
+  "seed 12: the unresolvable tag is refused at deploy, commits no event and creates no app": {
+   "detail": "deploy status 400 code invalid, events of the app 0, GET app 404",
+   "ok": true
+  },
+  "seed 13: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded)": {
+   "detail": "expected 22, observed 21, missing 1 {('app.degraded', 'c103-s13-a'): 1}, extra 0 {}, app.degraded 0, subject faults 0, machine faults 0",
+   "ok": false
+  },
+  "seed 13: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove)": {
+   "detail": "deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200",
+   "ok": true
+  },
+  "seed 13: the unresolvable tag is refused at deploy, commits no event and creates no app": {
+   "detail": "deploy status 400 code invalid, events of the app 0, GET app 404",
+   "ok": true
+  },
+  "seed 14: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded)": {
+   "detail": "expected 22, observed 21, missing 1 {('app.degraded', 'c103-s14-a'): 1}, extra 0 {}, app.degraded 0, subject faults 0, machine faults 0",
+   "ok": false
+  },
+  "seed 14: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove)": {
+   "detail": "deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200",
+   "ok": true
+  },
+  "seed 14: the unresolvable tag is refused at deploy, commits no event and creates no app": {
+   "detail": "deploy status 400 code invalid, events of the app 0, GET app 404",
+   "ok": true
+  },
+  "seed 15: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded)": {
+   "detail": "expected 22, observed 21, missing 1 {('app.degraded', 'c103-s15-a'): 1}, extra 0 {}, app.degraded 0, subject faults 0, machine faults 0",
+   "ok": false
+  },
+  "seed 15: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove)": {
+   "detail": "deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200",
+   "ok": true
+  },
+  "seed 15: the unresolvable tag is refused at deploy, commits no event and creates no app": {
+   "detail": "deploy status 400 code invalid, events of the app 0, GET app 404",
+   "ok": true
+  },
+  "seed 16: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded)": {
+   "detail": "expected 22, observed 21, missing 1 {('app.degraded', 'c103-s16-a'): 1}, extra 0 {}, app.degraded 0, subject faults 0, machine faults 0",
+   "ok": false
+  },
+  "seed 16: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove)": {
+   "detail": "deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200",
+   "ok": true
+  },
+  "seed 16: the unresolvable tag is refused at deploy, commits no event and creates no app": {
+   "detail": "deploy status 400 code invalid, events of the app 0, GET app 404",
+   "ok": true
+  },
+  "seed 17: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded)": {
+   "detail": "expected 22, observed 21, missing 1 {('app.degraded', 'c103-s17-a'): 1}, extra 0 {}, app.degraded 0, subject faults 0, machine faults 0",
+   "ok": false
+  },
+  "seed 17: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove)": {
+   "detail": "deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200",
+   "ok": true
+  },
+  "seed 17: the unresolvable tag is refused at deploy, commits no event and creates no app": {
+   "detail": "deploy status 400 code invalid, events of the app 0, GET app 404",
+   "ok": true
+  },
+  "seed 18: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded)": {
+   "detail": "expected 22, observed 21, missing 1 {('app.degraded', 'c103-s18-a'): 1}, extra 0 {}, app.degraded 0, subject faults 0, machine faults 0",
+   "ok": false
+  },
+  "seed 18: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove)": {
+   "detail": "deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200",
+   "ok": true
+  },
+  "seed 18: the unresolvable tag is refused at deploy, commits no event and creates no app": {
+   "detail": "deploy status 400 code invalid, events of the app 0, GET app 404",
+   "ok": true
+  },
+  "seed 19: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded)": {
+   "detail": "expected 22, observed 21, missing 1 {('app.degraded', 'c103-s19-a'): 1}, extra 0 {}, app.degraded 0, subject faults 0, machine faults 0",
+   "ok": false
+  },
+  "seed 19: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove)": {
+   "detail": "deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200",
+   "ok": true
+  },
+  "seed 19: the unresolvable tag is refused at deploy, commits no event and creates no app": {
+   "detail": "deploy status 400 code invalid, events of the app 0, GET app 404",
+   "ok": true
+  },
+  "seed 20: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded)": {
+   "detail": "expected 22, observed 21, missing 1 {('app.degraded', 'c103-s20-a'): 1}, extra 0 {}, app.degraded 0, subject faults 0, machine faults 0",
+   "ok": false
+  },
+  "seed 20: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove)": {
+   "detail": "deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200",
+   "ok": true
+  },
+  "seed 20: the unresolvable tag is refused at deploy, commits no event and creates no app": {
+   "detail": "deploy status 400 code invalid, events of the app 0, GET app 404",
+   "ok": true
+  },
+  "the events read through m1, m2 and m4 are identical": {
+   "detail": "420 events each; ids equal True",
+   "ok": true
+  }
+ },
+ "seeds": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20
+ ],
+ "t_total_s": 127.9
+}

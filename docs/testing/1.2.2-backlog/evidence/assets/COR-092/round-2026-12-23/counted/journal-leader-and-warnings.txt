@@ -1,0 +1,4 @@
+nca-pp-t10-m1.log:Dec 23 13:25:03 m1 nca[480]: 2026-12-23T13:25:03.970703Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=2
+nca-pp-t10-m1.log:Dec 23 13:25:05 m1 nca[480]: 2026-12-23T13:25:05.985261Z  INFO nabedra_container_apps::raft: a quorum acknowledges this leader again term=2 without_ms=2095
+nca-pp-t10-m3.log:Dec 23 13:25:11 m3 nca[484]: 2026-12-23T13:25:11.005503Z  WARN nabedra_container_apps::machine::view: this machine was removed from the cluster: removing all nca containers
+nca-pp-t10-m3.log:Dec 23 13:25:11 m3 nca[484]: 2026-12-23T13:25:11.007967Z ERROR nabedra_container_apps: this machine was removed from the cluster; its containers are gone and the daemon stops

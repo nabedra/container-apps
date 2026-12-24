@@ -1,0 +1,135 @@
+{
+ "mode": "control",
+ "seed": 32,
+ "credentials": 1010,
+ "held": 21,
+ "total": 25,
+ "retries": {},
+ "results": [
+  {
+   "id": "S0",
+   "ok": true,
+   "text": "scanner control on made-up credentials: every needle planted at the 8 offsets modulo 8: planted 2640, found 2640, not found []"
+  },
+  {
+   "id": "S-init",
+   "ok": true,
+   "text": "nca init exit 0; keys printed: 1"
+  },
+  {
+   "id": "E1",
+   "ok": true,
+   "text": "7 of 7 issuing POSTs answered 201 with a value, an id and the requested scope; statuses {('issue', 201): 7, ('replay', 201): 21, ('confirm', 200): 7, ('cross-caller', 409): 7}"
+  },
+  {
+   "id": "E2",
+   "ok": true,
+   "text": "21 of 21 replays (3 controllers x 7 kinds) answered 201 byte-identical to the original, value included"
+  },
+  {
+   "id": "E3",
+   "ok": true,
+   "text": "before the confirm and after the replays: not listed 42 of 42 listings, value refused 401 42 of 42 calls"
+  },
+  {
+   "id": "E4",
+   "ok": true,
+   "text": "7 of 7 kinds: confirm 200 active, listed exactly once and the credential's own call as expected on 3 of 3 controllers"
+  },
+  {
+   "id": "E5",
+   "ok": true,
+   "text": "7 of 7 retries after the confirm answered 201 byte-identical and the id stayed listed once"
+  },
+  {
+   "id": "E6",
+   "ok": true,
+   "text": "7 of 7: same key from another admin key is 403 or 409 without value or id, and 401 without credential"
+  },
+  {
+   "id": "E7",
+   "ok": true,
+   "text": "POST /v3/tokens with scope join-as-worker and join-as-controller refused 400 invalid: 2 of 2"
+  },
+  {
+   "id": "B1",
+   "ok": true,
+   "text": "1000 of 1000 issuing POSTs answered 201; distinct values 1000, secrets 1000, ids 1000"
+  },
+  {
+   "id": "B2",
+   "ok": true,
+   "text": "secret length in bytes: min 32, max 32 (256 bits at least); under 16 bytes: 0"
+  },
+  {
+   "id": "B3",
+   "ok": true,
+   "text": "over 32000 secret bytes: fraction of 1 bits 0.49941; chi-square (255 df) 267.9; distinct values per byte position min 246; longest common prefix of two secrets 2 bytes"
+  },
+  {
+   "id": "B4",
+   "ok": true,
+   "text": "1000 of 1000 replays (same key, a controller other than the issuer's) answered 201 byte-identical to the original"
+  },
+  {
+   "id": "B5",
+   "ok": true,
+   "text": "before the confirm and after the replay: value refused 401 for 1000 of 1000; ids found in the list: 0 of 1000 (10 of 10 listings answered 200)"
+  },
+  {
+   "id": "B6",
+   "ok": true,
+   "text": "confirm 200 for 1000 of 1000; the credential's own call as expected for 1000 of 1000 (0 needed the repeat after 1 s); listed exactly once after the confirm 1000 of 1000"
+  },
+  {
+   "id": "B7",
+   "ok": true,
+   "text": "list items with value and bootstrap null: 5600 of 5600 (all pages of the 10 last-listings)"
+  },
+  {
+   "id": "S1",
+   "ok": true,
+   "text": "files read per machine: m1 17 files 20654018 bytes, m2 9 files 16650604 bytes, m3 9 files 16650604 bytes"
+  },
+  {
+   "id": "S2-raw",
+   "ok": false,
+   "text": "hits of any form of 1010 credentials in the files of /var/lib/nca, /etc/nca, /run/nca and /root: {'m1': 12725, 'm2': 11169, 'm3': 11169}; hits by directory {'m1': {'var/lib': 12721, 'root': 4}, 'm2': {'var/lib': 11169}, 'm3': {'var/lib': 11169}}; by form {'m1': {'V': 3864, 'Sraw': 2502, 'Stxt': 4559, 'B': 1800}, 'm2': {'V': 3437, 'Stxt': 4052, 'B': 1640, 'Sraw': 2040}, 'm3': {'V': 3437, 'Stxt': 4052, 'B': 1640, 'Sraw': 2040}}; files {'m1': {'var/lib/nca/state.db-wal': ({'read (bulk batch 9)': 342, 'admin (bulk batch 9)': 317, 'infrastructure (bulk batch 9)': 309, 'deploy (bulk batch 9)': 318, 'join-controller (bulk batch 9)': 300, 'join-worker (bulk batch 9)': 280, 'join-controller (bulk batch 2)': 20}, '644 root'), 'var/lib/nca/raft.db': ({'join-controller (nca machine invite (used by m2 to join))': 1, 'join-controller (nca machine invite (used by m3 to join))': 1, 'admin (/v3/tokens on m1)': 2, 'read (/v3/tokens on m2)': 2, 'infrastructure (/v3/tokens on m2)': 2, 'deploy (/v3/tokens on m3)': 2, 'join-worker (/v3/machines:invite on m2)': 1, 'join-controller (/v3/machines:invite on m1)': 1, 'invite-infra-worker (/v3/machines:invite on m1)': 1, 'admin (bulk batch 0)': 40, 'read (bulk batch 0)': 40, 'join-controller (bulk batch 0)': 10, 'deploy (bulk batch 0)': 40, 'infrastructure (bulk batch 0)': 40, 'join-worker (bulk batch 0)': 10, 'join-worker (bulk batch 1)': 10, 'join-controller (bulk batch 1)': 10, 'read (bulk batch 1)': 40, 'deploy (bulk batch 1)': 40, 'infrastructure (bulk batch 1)': 40, 'admin (bulk batch 1)': 40, 'infrastructure (bulk batch 2)': 40, 'admin (bulk batch 2)': 40, 'read (bulk batch 2)': 40, 'deploy (bulk batch 2)': 40, 'join-worker (bulk batch 2)': 10, 'join-controller (bulk batch 2)': 10, 'admin (bulk batch 3)': 40, 'read (bulk batch 3)': 40, 'join-worker (bulk batch 3)': 10, 'join-controller (bulk batch 3)': 10, 'infrastructure (bulk batch 3)': 40, 'deploy (bulk batch 3)': 40, 'infrastructure (bulk batch 4)': 40, 'read (bulk batch 4)': 40, 'admin (bulk batch 4)': 40, 'deploy (bulk batch 4)': 40, 'join-worker (bulk batch 4)': 10, 'join-controller (bulk batch 4)': 10, 'admin (bulk batch 5)': 40, 'join-worker (bulk batch 5)': 10, 'deploy (bulk batch 5)': 40, 'read (bulk batch 5)': 40, 'infrastructure (bulk batch 5)': 40, 'join-controller (bulk batch 5)': 10, 'admin (bulk batch 6)': 40, 'read (bulk batch 6)': 40, 'infrastructure (bulk batch 6)': 40, 'join-controller (bulk batch 6)': 10, 'join-worker (bulk batch 6)': 10, 'deploy (bulk batch 6)': 40, 'read (bulk batch 7)': 40, 'infrastructure (bulk batch 7)': 40, 'join-worker (bulk batch 7)': 10, 'admin (bulk batch 7)': 40, 'join-controller (bulk batch 7)': 10, 'deploy (bulk batch 7)': 40, 'read (bulk batch 8)': 40, 'admin (bulk batch 8)': 40, 'join-controller (bulk batch 8)': 10, 'deploy (bulk batch 8)': 40, 'join-worker (bulk batch 8)': 10, 'infrastructure (bulk batch 8)': 40, 'read (bulk batch 9)': 40, 'deploy (bulk batch 9)': 40, 'join-worker (bulk batch 9)': 10, 'infrastructure (bulk batch 9)': 40, 'admin (bulk batch 9)': 40, 'join-controller (bulk batch 9)': 10}, '644 root'), 'var/lib/nca/state.db': ({'join-controller (nca machine invite (used by m2 to join))': 20, 'join-controller (nca machine invite (used by m3 to join))': 20, 'read (/v3/tokens on m2)': 6, 'admin (/v3/tokens on m1)': 6, 'infrastructure (/v3/tokens on m2)': 6, 'deploy (/v3/tokens on m3)': 6, 'join-worker (/v3/machines:invite on m2)': 20, 'join-controller (/v3/machines:invite on m1)': 20, 'invite-infra-worker (/v3/machines:invite on m1)': 20, 'read (bulk batch 0)': 130, 'admin (bulk batch 0)': 136, 'join-controller (bulk batch 0)': 200, 'infrastructure (bulk batch 0)': 128, 'deploy (bulk batch 0)': 124, 'join-worker (bulk batch 0)': 200, 'join-worker (bulk batch 1)': 200, 'join-controller (bulk batch 1)': 200, 'deploy (bulk batch 1)': 128, 'read (bulk batch 1)': 134, 'infrastructure (bulk batch 1)': 128, 'admin (bulk batch 1)': 128, 'infrastructure (bulk batch 2)': 130, 'read (bulk batch 2)': 130, 'admin (bulk batch 2)': 126, 'deploy (bulk batch 2)': 132, 'join-worker (bulk batch 2)': 200, 'join-controller (bulk batch 2)': 200, 'read (bulk batch 3)': 136, 'admin (bulk batch 3)': 134, 'join-worker (bulk batch 3)': 200, 'join-controller (bulk batch 3)': 200, 'infrastructure (bulk batch 3)': 130, 'deploy (bulk batch 3)': 134, 'read (bulk batch 4)': 130, 'infrastructure (bulk batch 4)': 130, 'admin (bulk batch 4)': 134, 'deploy (bulk batch 4)': 124, 'join-worker (bulk batch 4)': 200, 'join-controller (bulk batch 4)': 200, 'admin (bulk batch 5)': 130, 'join-worker (bulk batch 5)': 200, 'deploy (bulk batch 5)': 132, 'read (bulk batch 5)': 132, 'infrastructure (bulk batch 5)': 140, 'join-controller (bulk batch 5)': 200, 'read (bulk batch 6)': 126, 'admin (bulk batch 6)': 126, 'infrastructure (bulk batch 6)': 134, 'join-controller (bulk batch 6)': 200, 'join-worker (bulk batch 6)': 200, 'deploy (bulk batch 6)': 126, 'read (bulk batch 7)': 136, 'infrastructure (bulk batch 7)': 128, 'join-worker (bulk batch 7)': 200, 'admin (bulk batch 7)': 132, 'join-controller (bulk batch 7)': 200, 'deploy (bulk batch 7)': 130, 'read (bulk batch 8)': 130, 'admin (bulk batch 8)': 128, 'join-controller (bulk batch 8)': 200, 'deploy (bulk batch 8)': 136, 'join-worker (bulk batch 8)': 200, 'infrastructure (bulk batch 8)': 126, 'deploy (bulk batch 9)': 102, 'read (bulk batch 9)': 100, 'join-worker (bulk batch 9)': 80, 'infrastructure (bulk batch 9)': 116, 'admin (bulk batch 9)': 82, 'join-controller (bulk batch 9)': 120}, '644 root'), 'root/.config/nca/contexts.json': ({'admin (nca init)': 4}, '600 root')}, 'm2': {'var/lib/nca/raft.db': ({'join-controller (nca machine invite (used by m2 to join))': 1, 'join-controller (nca machine invite (used by m3 to join))': 1, 'admin (/v3/tokens on m1)': 2, 'read (/v3/tokens on m2)': 2, 'infrastructure (/v3/tokens on m2)': 2, 'deploy (/v3/tokens on m3)': 2, 'join-worker (/v3/machines:invite on m2)': 1, 'join-controller (/v3/machines:invite on m1)': 1, 'invite-infra-worker (/v3/machines:invite on m1)': 1, 'admin (bulk batch 0)': 40, 'read (bulk batch 0)': 40, 'join-controller (bulk batch 0)': 10, 'deploy (bulk batch 0)': 40, 'infrastructure (bulk batch 0)': 40, 'join-worker (bulk batch 0)': 10, 'join-worker (bulk batch 1)': 10, 'join-controller (bulk batch 1)': 10, 'read (bulk batch 1)': 40, 'deploy (bulk batch 1)': 40, 'infrastructure (bulk batch 1)': 40, 'admin (bulk batch 1)': 40, 'infrastructure (bulk batch 2)': 40, 'admin (bulk batch 2)': 40, 'read (bulk batch 2)': 40, 'deploy (bulk batch 2)': 40, 'join-worker (bulk batch 2)': 10, 'join-controller (bulk batch 2)': 10, 'admin (bulk batch 3)': 40, 'read (bulk batch 3)': 40, 'join-worker (bulk batch 3)': 10, 'join-controller (bulk batch 3)': 10, 'infrastructure (bulk batch 3)': 40, 'deploy (bulk batch 3)': 40, 'infrastructure (bulk batch 4)': 40, 'read (bulk batch 4)': 40, 'admin (bulk batch 4)': 40, 'deploy (bulk batch 4)': 40, 'join-worker (bulk batch 4)': 10, 'join-controller (bulk batch 4)': 10, 'admin (bulk batch 5)': 40, 'join-worker (bulk batch 5)': 10, 'deploy (bulk batch 5)': 40, 'read (bulk batch 5)': 40, 'infrastructure (bulk batch 5)': 40, 'join-controller (bulk batch 5)': 10, 'admin (bulk batch 6)': 40, 'read (bulk batch 6)': 40, 'infrastructure (bulk batch 6)': 40, 'join-controller (bulk batch 6)': 10, 'join-worker (bulk batch 6)': 10, 'deploy (bulk batch 6)': 40, 'read (bulk batch 7)': 40, 'infrastructure (bulk batch 7)': 40, 'join-worker (bulk batch 7)': 10, 'admin (bulk batch 7)': 40, 'join-controller (bulk batch 7)': 10, 'deploy (bulk batch 7)': 40, 'read (bulk batch 8)': 40, 'admin (bulk batch 8)': 40, 'join-controller (bulk batch 8)': 10, 'deploy (bulk batch 8)': 40, 'join-worker (bulk batch 8)': 10, 'infrastructure (bulk batch 8)': 40, 'read (bulk batch 9)': 40, 'deploy (bulk batch 9)': 40, 'join-worker (bulk batch 9)': 10, 'infrastructure (bulk batch 9)': 40, 'admin (bulk batch 9)': 40, 'join-controller (bulk batch 9)': 10}, '644 root'), 'var/lib/nca/state.db': ({'join-controller (nca machine invite (used by m2 to join))': 20, 'join-controller (nca machine invite (used by m3 to join))': 20, 'read (/v3/tokens on m2)': 6, 'admin (/v3/tokens on m1)': 6, 'infrastructure (/v3/tokens on m2)': 6, 'deploy (/v3/tokens on m3)': 6, 'join-worker (/v3/machines:invite on m2)': 20, 'join-controller (/v3/machines:invite on m1)': 20, 'invite-infra-worker (/v3/machines:invite on m1)': 20, 'read (bulk batch 0)': 130, 'admin (bulk batch 0)': 136, 'join-controller (bulk batch 0)': 200, 'infrastructure (bulk batch 0)': 128, 'deploy (bulk batch 0)': 124, 'join-worker (bulk batch 0)': 200, 'join-worker (bulk batch 1)': 200, 'join-controller (bulk batch 1)': 200, 'deploy (bulk batch 1)': 128, 'read (bulk batch 1)': 134, 'infrastructure (bulk batch 1)': 128, 'admin (bulk batch 1)': 128, 'infrastructure (bulk batch 2)': 130, 'read (bulk batch 2)': 130, 'admin (bulk batch 2)': 126, 'deploy (bulk batch 2)': 132, 'join-worker (bulk batch 2)': 200, 'join-controller (bulk batch 2)': 200, 'read (bulk batch 3)': 136, 'admin (bulk batch 3)': 134, 'join-worker (bulk batch 3)': 200, 'join-controller (bulk batch 3)': 200, 'infrastructure (bulk batch 3)': 130, 'deploy (bulk batch 3)': 134, 'read (bulk batch 4)': 130, 'infrastructure (bulk batch 4)': 130, 'admin (bulk batch 4)': 134, 'deploy (bulk batch 4)': 124, 'join-worker (bulk batch 4)': 200, 'join-controller (bulk batch 4)': 200, 'admin (bulk batch 5)': 130, 'join-worker (bulk batch 5)': 200, 'deploy (bulk batch 5)': 132, 'read (bulk batch 5)': 132, 'infrastructure (bulk batch 5)': 140, 'join-controller (bulk batch 5)': 200, 'read (bulk batch 6)': 126, 'admin (bulk batch 6)': 126, 'infrastructure (bulk batch 6)': 134, 'join-controller (bulk batch 6)': 200, 'join-worker (bulk batch 6)': 200, 'deploy (bulk batch 6)': 126, 'read (bulk batch 7)': 136, 'infrastructure (bulk batch 7)': 128, 'join-worker (bulk batch 7)': 200, 'admin (bulk batch 7)': 132, 'join-controller (bulk batch 7)': 200, 'deploy (bulk batch 7)': 130, 'read (bulk batch 8)': 130, 'admin (bulk batch 8)': 128, 'join-controller (bulk batch 8)': 200, 'deploy (bulk batch 8)': 136, 'join-worker (bulk batch 8)': 200, 'infrastructure (bulk batch 8)': 126, 'deploy (bulk batch 9)': 140, 'read (bulk batch 9)': 132, 'join-worker (bulk batch 9)': 200, 'infrastructure (bulk batch 9)': 128, 'admin (bulk batch 9)': 134, 'join-controller (bulk batch 9)': 200}, '644 root')}, 'm3': {'var/lib/nca/raft.db': ({'join-controller (nca machine invite (used by m2 to join))': 1, 'join-controller (nca machine invite (used by m3 to join))': 1, 'admin (/v3/tokens on m1)': 2, 'read (/v3/tokens on m2)': 2, 'infrastructure (/v3/tokens on m2)': 2, 'deploy (/v3/tokens on m3)': 2, 'join-worker (/v3/machines:invite on m2)': 1, 'join-controller (/v3/machines:invite on m1)': 1, 'invite-infra-worker (/v3/machines:invite on m1)': 1, 'admin (bulk batch 0)': 40, 'read (bulk batch 0)': 40, 'join-controller (bulk batch 0)': 10, 'deploy (bulk batch 0)': 40, 'infrastructure (bulk batch 0)': 40, 'join-worker (bulk batch 0)': 10, 'join-worker (bulk batch 1)': 10, 'join-controller (bulk batch 1)': 10, 'read (bulk batch 1)': 40, 'deploy (bulk batch 1)': 40, 'infrastructure (bulk batch 1)': 40, 'admin (bulk batch 1)': 40, 'infrastructure (bulk batch 2)': 40, 'admin (bulk batch 2)': 40, 'read (bulk batch 2)': 40, 'deploy (bulk batch 2)': 40, 'join-worker (bulk batch 2)': 10, 'join-controller (bulk batch 2)': 10, 'admin (bulk batch 3)': 40, 'read (bulk batch 3)': 40, 'join-worker (bulk batch 3)': 10, 'join-controller (bulk batch 3)': 10, 'infrastructure (bulk batch 3)': 40, 'deploy (bulk batch 3)': 40, 'infrastructure (bulk batch 4)': 40, 'read (bulk batch 4)': 40, 'admin (bulk batch 4)': 40, 'deploy (bulk batch 4)': 40, 'join-worker (bulk batch 4)': 10, 'join-controller (bulk batch 4)': 10, 'admin (bulk batch 5)': 40, 'join-worker (bulk batch 5)': 10, 'deploy (bulk batch 5)': 40, 'read (bulk batch 5)': 40, 'infrastructure (bulk batch 5)': 40, 'join-controller (bulk batch 5)': 10, 'admin (bulk batch 6)': 40, 'read (bulk batch 6)': 40, 'infrastructure (bulk batch 6)': 40, 'join-controller (bulk batch 6)': 10, 'join-worker (bulk batch 6)': 10, 'deploy (bulk batch 6)': 40, 'read (bulk batch 7)': 40, 'infrastructure (bulk batch 7)': 40, 'join-worker (bulk batch 7)': 10, 'admin (bulk batch 7)': 40, 'join-controller (bulk batch 7)': 10, 'deploy (bulk batch 7)': 40, 'read (bulk batch 8)': 40, 'admin (bulk batch 8)': 40, 'join-controller (bulk batch 8)': 10, 'deploy (bulk batch 8)': 40, 'join-worker (bulk batch 8)': 10, 'infrastructure (bulk batch 8)': 40, 'read (bulk batch 9)': 40, 'deploy (bulk batch 9)': 40, 'join-worker (bulk batch 9)': 10, 'infrastructure (bulk batch 9)': 40, 'admin (bulk batch 9)': 40, 'join-controller (bulk batch 9)': 10}, '644 root'), 'var/lib/nca/state.db': ({'join-controller (nca machine invite (used by m2 to join))': 20, 'join-controller (nca machine invite (used by m3 to join))': 20, 'read (/v3/tokens on m2)': 6, 'admin (/v3/tokens on m1)': 6, 'infrastructure (/v3/tokens on m2)': 6, 'deploy (/v3/tokens on m3)': 6, 'join-worker (/v3/machines:invite on m2)': 20, 'join-controller (/v3/machines:invite on m1)': 20, 'invite-infra-worker (/v3/machines:invite on m1)': 20, 'read (bulk batch 0)': 130, 'admin (bulk batch 0)': 136, 'join-controller (bulk batch 0)': 200, 'infrastructure (bulk batch 0)': 128, 'deploy (bulk batch 0)': 124, 'join-worker (bulk batch 0)': 200, 'join-worker (bulk batch 1)': 200, 'join-controller (bulk batch 1)': 200, 'deploy (bulk batch 1)': 128, 'read (bulk batch 1)': 134, 'infrastructure (bulk batch 1)': 128, 'admin (bulk batch 1)': 128, 'infrastructure (bulk batch 2)': 130, 'read (bulk batch 2)': 130, 'admin (bulk batch 2)': 126, 'deploy (bulk batch 2)': 132, 'join-worker (bulk batch 2)': 200, 'join-controller (bulk batch 2)': 200, 'read (bulk batch 3)': 136, 'admin (bulk batch 3)': 134, 'join-worker (bulk batch 3)': 200, 'join-controller (bulk batch 3)': 200, 'infrastructure (bulk batch 3)': 130, 'deploy (bulk batch 3)': 134, 'read (bulk batch 4)': 130, 'infrastructure (bulk batch 4)': 130, 'admin (bulk batch 4)': 134, 'deploy (bulk batch 4)': 124, 'join-worker (bulk batch 4)': 200, 'join-controller (bulk batch 4)': 200, 'admin (bulk batch 5)': 130, 'join-worker (bulk batch 5)': 200, 'deploy (bulk batch 5)': 132, 'read (bulk batch 5)': 132, 'infrastructure (bulk batch 5)': 140, 'join-controller (bulk batch 5)': 200, 'read (bulk batch 6)': 126, 'admin (bulk batch 6)': 126, 'infrastructure (bulk batch 6)': 134, 'join-controller (bulk batch 6)': 200, 'join-worker (bulk batch 6)': 200, 'deploy (bulk batch 6)': 126, 'read (bulk batch 7)': 136, 'infrastructure (bulk batch 7)': 128, 'join-worker (bulk batch 7)': 200, 'admin (bulk batch 7)': 132, 'join-controller (bulk batch 7)': 200, 'deploy (bulk batch 7)': 130, 'read (bulk batch 8)': 130, 'admin (bulk batch 8)': 128, 'join-controller (bulk batch 8)': 200, 'deploy (bulk batch 8)': 136, 'join-worker (bulk batch 8)': 200, 'infrastructure (bulk batch 8)': 126, 'deploy (bulk batch 9)': 140, 'read (bulk batch 9)': 132, 'join-worker (bulk batch 9)': 200, 'infrastructure (bulk batch 9)': 128, 'admin (bulk batch 9)': 134, 'join-controller (bulk batch 9)': 200}, '644 root')}}"
+  },
+  {
+   "id": "S2-cells",
+   "ok": false,
+   "text": "hits in the cells of every table of ['local.db', 'raft.db', 'state.db', 'usage.db']: {'m1': 11374, 'm2': 11374, 'm3': 11374}"
+  },
+  {
+   "id": "S3",
+   "ok": true,
+   "text": "hits in the journal: {'m1': 0, 'm2': 0, 'm3': 0} (m1 3616 lines 308472 bytes, m2 3507 lines 290937 bytes, m3 3456 lines 286821 bytes)"
+  },
+  {
+   "id": "S4",
+   "ok": false,
+   "text": "idempotency table (hits, rows): {'m1': (4678, 1012), 'm2': (4678, 1012), 'm3': (4678, 1012)}; Raft log tables (hits, entries): {'m1': (2018, 3093), 'm2': (2018, 3093), 'm3': (2018, 3093)}; shapes of the retained answers {('expires_at', 'id', 'response', 'role', 'type', 'uses_left'): 1009, ('other',): 3}; fields named value, bootstrap or response in a retained answer: {'m1': ['response'], 'm2': ['response'], 'm3': ['response']}"
+  },
+  {
+   "id": "S5",
+   "ok": false,
+   "text": "backups 4: {'socket-m1': {'bytes': 3702848, 'raw_hits': 4678, 'cell_hits': 4678, 'sqlite': True}, 'socket-m2': {'bytes': 3702848, 'raw_hits': 4678, 'cell_hits': 4678, 'sqlite': True}, 'socket-m3': {'bytes': 3702848, 'raw_hits': 4678, 'cell_hits': 4678, 'sqlite': True}, 'api': {'bytes': 3702848, 'raw_hits': 4678, 'cell_hits': 4678, 'sqlite': True}}"
+  },
+  {
+   "id": "S6",
+   "ok": true,
+   "text": "positive control: m1: hash column equals SHA-256 of the key's secret or the join bearer for 1010 of 1010 (row absent 0 {}, different 0); column equal to a secret 0; join rows equal to SHA-256 of the bare secret bytes 0, of the bare secret text 0; raw hash found in state.db 979 credentials; decimal-list hash found in raft.db 1010 | m2: hash column equals SHA-256 of the key's secret or the join bearer for 1010 of 1010 (row absent 0 {}, different 0); column equal to a secret 0; join rows equal to SHA-256 of the bare secret bytes 0, of the bare secret text 0; raw hash found in state.db 1010 credentials; decimal-list hash found in raft.db 1010 | m3: hash column equals SHA-256 of the key's secret or the join bearer for 1010 of 1010 (row absent 0 {}, different 0); column equal to a secret 0; join rows equal to SHA-256 of the bare secret bytes 0, of the bare secret text 0; raw hash found in state.db 1010 credentials; decimal-list hash found in raft.db 1010"
+  },
+  {
+   "id": "S6b",
+   "ok": true,
+   "text": "the raw 32-byte SHA-256 of each credential is found in the bytes of state.db and state.db-wal together: {'m1': (1010, {'state.db-wal': 101, 'raft.db': 0, 'state.db': 979, 'usage.db': 0, 'state.db-shm': 0, 'local.db': 0}), 'm2': (1010, {'raft.db': 0, 'state.db': 1010, 'usage.db': 0, 'local.db': 0}), 'm3': (1010, {'raft.db': 0, 'state.db': 1010, 'usage.db': 0, 'local.db': 0})} of 1010"
+  },
+  {
+   "id": "S7",
+   "ok": true,
+   "text": "backups: {'socket-m1': {'token_rows': 1011, 'sealed_nonempty': 0, 'hash_in_token': 1010, 'raw_hash_found': 1010, 'idem_rows': 1012}, 'socket-m2': {'token_rows': 1011, 'sealed_nonempty': 0, 'hash_in_token': 1010, 'raw_hash_found': 1010, 'idem_rows': 1012}, 'socket-m3': {'token_rows': 1011, 'sealed_nonempty': 0, 'hash_in_token': 1010, 'raw_hash_found': 1010, 'idem_rows': 1012}, 'api': {'token_rows': 1011, 'sealed_nonempty': 0, 'hash_in_token': 1010, 'raw_hash_found': 1010, 'idem_rows': 1012}}"
+  }
+ ]
+}

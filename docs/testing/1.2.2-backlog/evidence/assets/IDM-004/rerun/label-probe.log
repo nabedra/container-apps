@@ -1,0 +1,4 @@
+first    200 labels {'idm4probe': 'one'} last_seen 1797823564545
+other    200 labels {'idm4probe': 'two'} last_seen 1797823566565
+repeat 1 200 labels {'idm4probe': 'two'} last_seen 1797823568581 (same key and body as the first)
+machine now: labels {'idm4probe': 'two'}

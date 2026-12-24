@@ -1,0 +1,26 @@
+uptime start  04:16:52 up 1 day,  5:00,  1 user,  load average: 11.68, 7.84, 5.05
+04:16:52 +    0s load 11.68  SEC-301 product, stages ['S0', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6'], uptime: 04:16:52 up 1 day,  5:00,  1 user,  load average: 11.68, 7.84, 5.05
+04:16:52 +    0s load 11.68  S0: init m1, join m2 and m4 as controllers with invites whose values this script holds
+04:17:04 +   12s load 12.83  ok   S0 m2 joined as controller  {"rc": 0, "seconds": 4.3}
+04:17:07 +   15s load 12.77  ok   S0 m4 joined as controller  {"rc": 0, "seconds": 3.3}
+04:17:07 +   15s load 12.77  ok   S0 three controllers active
+04:17:07 +   15s load 12.77  leader m1, voters ['0000000000000001', '0000000000000002']
+04:17:09 +   17s load 12.77  HARNESS ERROR ValidationError: invalid: workloads[0]: expected app/id or job/id of an existing workload (request req_582dee9101084b8e9b678cfa5c6491a7)
+Traceback (most recent call last):
+  File "/home/dev/nca123/t8/docs/testing/1.2.2-backlog/helpers/SEC-301/check.py", line 709, in <module>
+    main()
+    ~~~~^^
+  File "/home/dev/nca123/t8/docs/testing/1.2.2-backlog/helpers/SEC-301/check.py", line 348, in main
+    tok_deploy = admin.tokens.create(scope="deploy", expires_in="6h", workloads=["app/sec301-x"])
+  File "/home/dev/nca123/t8/sdk/python/src/nabedra_container_apps/_common.py", line 102, in mask
+    return call(self, *args, **kwargs)
+  File "/home/dev/nca123/t8/sdk/python/src/nabedra_container_apps/_common.py", line 73, in scrub
+    return call(*args, **kwargs)
+  File "/home/dev/nca123/t8/sdk/python/src/nabedra_container_apps/_tokens.py", line 84, in create
+    return issue(self._transport, "/v3/tokens", body)
+  File "/home/dev/nca123/t8/sdk/python/src/nabedra_container_apps/_tokens.py", line 32, in issue
+    data = transport.request("POST", path, dict(body), write="repeatable")
+nabedra_container_apps.errors.ValidationError: invalid: workloads[0]: expected app/id or job/id of an existing workload (request req_582dee9101084b8e9b678cfa5c6491a7)
+04:17:09 +   17s load 12.77  1 failing line(s): ['harness: ValidationError']
+exit code 1
+uptime end  04:17:09 up 1 day,  5:00,  1 user,  load average: 12.77, 8.28, 5.24

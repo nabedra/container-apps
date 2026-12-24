@@ -1,0 +1,10 @@
+#!/bin/sh
+# probe=live always passes; probe=ready passes once the container is $READY_AFTER seconds old.
+if [ "$QUERY_STRING" != "probe=live" ]; then
+  now=$(cut -d. -f1 /proc/uptime)
+  if [ $((now - $(cat /tmp/started))) -lt "$READY_AFTER" ]; then
+    printf 'Status: 503 Service Unavailable\r\nContent-Type: text/plain\r\n\r\nnot ready\n'
+    exit 0
+  fi
+fi
+printf 'Content-Type: text/plain\r\n\r\nok\n'

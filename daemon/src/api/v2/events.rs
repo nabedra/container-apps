@@ -25,7 +25,7 @@ use axum::http::{HeaderValue, Response, header};
 use std::time::Duration;
 
 /// An empty line after this much silence keeps idle connections and proxies open (§13).
-const KEEPALIVE: Duration = Duration::from_secs(15);
+const KEEPALIVE: Duration = http::STREAM_KEEPALIVE;
 
 /// Pagination of a cluster-wide v2 list, bound to the cluster and the log's epoch.
 pub(super) fn cluster_pagination(

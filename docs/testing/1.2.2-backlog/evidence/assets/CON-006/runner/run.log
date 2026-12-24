@@ -1,0 +1,196 @@
+commit 3058edd762920e81ae1337be19cdf65fb90de4b4
+binary nca 1.2.3 sha256 150c5cf235577f98e58ae8dc1e202df68dae38ed39732a8ac75e41d778d5a251
+host 4 CPUs, 15 GiB, kernel 7.0.0-1024-azure, Docker 29.4.2, Python 3.14.4
+uptime  19:27:15 up 5 min,  0 users,  load average: 2.90, 2.20, 0.99
+{
+  "cluster_id": "77902352-15f1-4fb0-b360-e51fc4f232c1",
+  "machine_id": "0000000000000003",
+  "state": "left"
+}
+CON-006 check: 50 seeds x 1000 rounds, 100 CLI rounds, 5 leader restarts
+load at the start: 2.67 2.17 0.98
+cluster: voters ['0000000000000001', '0000000000000002', '0000000000000004'], machines 3, apps 0, revision 0, leader 0000000000000001
+progress: 3202 of 50000 rounds after 20 s; load 4.28 2.56 1.14
+progress: 6139 of 50000 rounds after 45 s; load 5.59 2.99 1.32
+leader restart 1: stopped m1 after 8355 rounds, leader meanwhile 0000000000000004; load 7.75 3.76 1.62
+progress: 8923 of 50000 rounds after 75 s; load 7.75 3.76 1.62
+progress: 11687 of 50000 rounds after 100 s; load 7.46 4.02 1.77
+progress: 14338 of 50000 rounds after 125 s; load 7.64 4.31 1.93
+progress: 16921 of 50000 rounds after 160 s; load 6.51 4.43 2.06
+leader restart 2: stopped m4 after 16699 rounds, leader meanwhile 0000000000000002; load 6.47 4.46 2.08
+progress: 19548 of 50000 rounds after 195 s; load 6.09 4.54 2.18
+progress: 22403 of 50000 rounds after 230 s; load 5.93 4.66 2.31
+progress: 25042 of 50000 rounds after 265 s; load 7.03 5.04 2.52
+leader restart 3: stopped m2 after 25022 rounds, leader meanwhile 0000000000000001; load 6.91 5.07 2.56
+progress: 27559 of 50000 rounds after 305 s; load 6.92 5.24 2.70
+progress: 30170 of 50000 rounds after 340 s; load 6.72 5.40 2.85
+progress: 32697 of 50000 rounds after 375 s; load 6.00 5.38 2.94
+leader restart 4: stopped m1 after 33351 rounds, leader meanwhile 0000000000000002; load 5.70 5.36 2.98
+progress: 35400 of 50000 rounds after 425 s; load 6.04 5.48 3.10
+progress: 37922 of 50000 rounds after 465 s; load 6.01 5.56 3.23
+progress: 40610 of 50000 rounds after 515 s; load 5.79 5.60 3.37
+leader restart 5: stopped m2 after 41689 rounds, leader meanwhile 0000000000000004; load 5.40 5.55 3.42
+progress: 43271 of 50000 rounds after 565 s; load 5.60 5.58 3.48
+progress: 46061 of 50000 rounds after 615 s; load 6.84 5.86 3.68
+progress: 48824 of 50000 rounds after 665 s; load 6.57 5.93 3.82
+races: 50000 rounds in 691 s; load 7.14 6.13 3.94
+probes done for 50 seeds; load 6.35 5.99 3.92
+CLI: 100 rounds in 6 s; load 5.92 5.91 3.91
+committed log: indexes 48 to 118062, 118015 entries read, 0 missing, 0 differences between controllers
+
+rounds by kind and order:
+  both-same: 1500
+  both-same: a deploy first in the log: 28
+  both-same: rollback first in the log: 1472
+  change: 20000
+  change: a deploy first in the log: 404
+  change: rollback first in the log: 19596
+  dup: 3000
+  dup: a deploy first in the log: 61
+  dup: concurrent pairs with one key (deploy): 1492
+  dup: concurrent pairs with one key (rollback): 1508
+  dup: duplicates of a conflicted write: 3000
+  dup: duplicates of a succeeded write: 3000
+  dup: rollback first in the log: 2939
+  multi-same: 2500
+  multi-same: a deploy first in the log: 48
+  multi-same: rollback first in the log: 2452
+  multi-same: several identical deploys succeeded: 35
+  rb-same: 5000
+  rb-same: a deploy first in the log: 102
+  rb-same: rollback first in the log: 4898
+  rounds where the cluster revision read before the race differed from the app's version: 49909
+  rounds whose writes overlapped: 49974
+  same-deploy: 7500
+  same-deploy: a deploy first in the log: 149
+  same-deploy: identical deploy succeeded before the competing write at the same version: 149
+  same-deploy: rollback first in the log: 7351
+  scale-change: 50
+  scale-change: a deploy first in the log: 1
+  scale-change: rollback first in the log: 49
+  scale-change: the winner had scale 0: 49
+  scale-change: the winner had scale 2: 1
+  scale-heal: 50
+  scale-heal: rollback first in the log: 50
+  uncond: 7500
+  uncond: 0 revisions appended: 435
+  uncond: 1 revisions appended: 2338
+  uncond: 2 revisions appended: 4727
+  uncond: a deploy first in the log: 3611
+  uncond: rollback first in the log: 3889
+  unknown: 2900
+  unknown: a deploy first in the log: 848
+  unknown: of those, committed before the retry was sent: 1205
+  unknown: of those, not yet committed when the retry was sent: 2656
+  unknown: rollback first in the log: 2052
+  unknown: writes whose connection was closed before the answer: 3861
+CLI rounds:
+  change: 49
+  change: deploy first in the log: 11
+  change: rollback first in the log: 38
+  overlapped: 96
+  same-deploy: 47
+  same-deploy: deploy first in the log: 9
+  same-deploy: rollback first in the log: 38
+reported against the record:
+  R1 rollbacks to identical content: unchanged, nothing appended (the record expects an append): 7860
+  R2 P1 If-Match = app version after an unrelated write (record: conflict): status 200 updated: 50
+  R2 P2 If-Match = current cluster revision after an unrelated write (record: succeeds): status 409: 50
+  R2 P3 preview committed after an unrelated write (record: conflict): status 200 updated: 50
+  R3 unchanged deploys whose answer revision is not the app's latest revision: 3391
+  R3 unchanged rollbacks whose answer revision is not the app's latest revision: 7655
+  unchanged deploys: 3603
+  unchanged rollbacks: 7860
+term changes in the log: 7; leader restarts: 5
+scale-heal seconds from the kill to a ready replacement: 50 rounds, min 3.6, median 7.7, max 20.4
+scale rounds whose pods were not gone 120 s after the write back to scale 0: 0
+retries (request sent again with the same key):
+  cut request not sent (ConnectionRefusedError): 47
+  read 503 unavailable: this node is shutting down: 30
+  read no answer (ConnectionRefusedError): 1304
+  read no answer (ConnectionResetError): 65
+  read no answer (IncompleteReadError): 1
+  write 504 unknown_outcome: forwarding failed: /peer/v1/propose to 172.31.233.11:7400: c: 1
+  write 504 unknown_outcome: forwarding failed: /peer/v1/propose to 172.31.233.14:7400: c: 2
+  write 504 unknown_outcome: raft stopped: raft stopped: 23
+  write 504 unknown_outcome: this node is shutting down: the request may or may not have : 25
+  write no answer (ConnectionRefusedError): 2031
+  write no answer (ConnectionResetError): 94
+  write no answer (IncompleteReadError): 11
+
+checks (passed of made):
+  FAIL CLI answer equals the model: 174 of 192
+       CLI round 79 (same-deploy) rollback: exit 0 , model {'replay': False, 'hash': '106b535e15567f3c', 'idx': 118024, 'at': 1797968344414, 'app': 'c6cli', 'conditional': True, 'appended': True, 'status': 200, 'action': 'updated', 'rev': 56276}
+       CLI round 80 (change) rollback: exit 0 , model {'replay': False, 'hash': '443c62a2daa382a2', 'idx': 118026, 'at': 1797968344464, 'app': 'c6cli', 'conditional': True, 'appended': True, 'status': 200, 'action': 'updated', 'rev': 56277}
+       CLI round 81 (same-deploy) rollback: exit 0 , model {'replay': False, 'hash': 'cc73944571dd2555', 'idx': 118028, 'at': 1797968344518, 'app': 'c6cli', 'conditional': True, 'appended': True, 'status': 200, 'action': 'updated', 'rev': 56278}
+       CLI round 82 (change) rollback: exit 0 , model {'replay': False, 'hash': 'eec778334e47eca2', 'idx': 118030, 'at': 1797968344572, 'app': 'c6cli', 'conditional': True, 'appended': True, 'status': 200, 'action': 'updated', 'rev': 56279}
+       CLI round 83 (same-deploy) rollback: exit 0 , model {'replay': False, 'hash': 'e12529c2a4a92af3', 'idx': 118032, 'at': 1797968344625, 'app': 'c6cli', 'conditional': True, 'appended': True, 'status': 200, 'action': 'updated', 'rev': 56280}
+  FAIL CLI changing race: one winner, the first in the log: 39 of 49
+       CLI round 80 (change): [{'op': 'deploy', 'via': 'm4', 'exit': 1, 'err': '{"error":{"code":"conflict","message":"resources[0]: app/c6cli changed after the preview; make the preview again (request req_673fade980cf492492b47f76586337e2)","path":"resources[0]"}}', 'action': None, 'rev': None, 'sent': 1031.274714183, 'recv': 1031.291910333}, {'op': 'rollback', 'via': 'm1', 'exit': 0, 'err': '', 'action': 'updated', 'rev': 56276, 'sent': 1031.274369055, 'recv': 1031.290992558}]
+       CLI round 82 (change): [{'op': 'deploy', 'via': 'm2', 'exit': 1, 'err': '{"error":{"code":"conflict","message":"resources[0]: app/c6cli changed after the preview; make the preview again (request req_d36d631de8314ea9a9a4d05b9da001c1)","path":"resources[0]"}}', 'action': None, 'rev': None, 'sent': 1031.378135292, 'recv': 1031.397223376}, {'op': 'rollback', 'via': 'm4', 'exit': 0, 'err': '', 'action': 'updated', 'rev': 56278, 'sent': 1031.377738615, 'recv': 1031.396810975}]
+       CLI round 84 (change): [{'op': 'deploy', 'via': 'm1', 'exit': 1, 'err': '{"error":{"code":"conflict","message":"resources[0]: app/c6cli changed after the preview; make the preview again (request req_30cdf9f2e8b041d7b04dad0646c291b3)","path":"resources[0]"}}', 'action': None, 'rev': None, 'sent': 1031.48532734, 'recv': 1031.503109896}, {'op': 'rollback', 'via': 'm4', 'exit': 0, 'err': '', 'action': 'updated', 'rev': 56280, 'sent': 1031.484876861, 'recv': 1031.501176118}]
+       CLI round 85 (change): [{'op': 'deploy', 'via': 'm2', 'exit': 1, 'err': '{"error":{"code":"conflict","message":"resources[0]: app/c6cli changed after the preview; make the preview again (request req_7072a60b0c7840efbc5364050fdccca3)","path":"resources[0]"}}', 'action': None, 'rev': None, 'sent': 1031.534631257, 'recv': 1031.552902627}, {'op': 'rollback', 'via': 'm4', 'exit': 0, 'err': '', 'action': 'updated', 'rev': 56281, 'sent': 1031.534245567, 'recv': 1031.551715811}]
+       CLI round 87 (change): [{'op': 'deploy', 'via': 'm4', 'exit': 1, 'err': '{"error":{"code":"conflict","message":"resources[0]: app/c6cli changed after the preview; make the preview again (request req_e53c6ec67dd94dd5960922f9a0a8a09e)","path":"resources[0]"}}', 'action': None, 'rev': None, 'sent': 1031.640875214, 'recv': 1031.656248475}, {'op': 'rollback', 'via': 'm2', 'exit': 0, 'err': '', 'action': 'updated', 'rev': 56283, 'sent': 1031.640366105, 'recv': 1031.658767143}]
+  ok   CLI entries have one key each, none twice: 1 of 1
+  FAIL CLI history equals the model: 79 of 96
+       CLI round 79 (same-deploy): [(56275, 'b'), (56274, 'a'), (56273, 'b')] model [(56276, 'a'), (56275, 'b'), (56274, 'a')]
+       CLI round 80 (change): [(56276, 'a'), (56275, 'b'), (56274, 'a')] model [(56277, 'b'), (56276, 'a'), (56275, 'b')]
+       CLI round 81 (same-deploy): [(56277, 'b'), (56276, 'a'), (56275, 'b')] model [(56278, 'a'), (56277, 'b'), (56276, 'a')]
+       CLI round 82 (change): [(56278, 'a'), (56277, 'b'), (56276, 'a')] model [(56279, 'b'), (56278, 'a'), (56277, 'b')]
+       CLI round 83 (same-deploy): [(56279, 'b'), (56278, 'a'), (56277, 'b')] model [(56280, 'a'), (56279, 'b'), (56278, 'a')]
+  ok   CLI identical deploy after the rollback: conflict: 38 of 38
+  FAIL CLI identical deploy first: unchanged, the rollback succeeds: 1 of 9
+       CLI round 79 (same-deploy): [{'op': 'deploy', 'via': 'm4', 'exit': 1, 'err': '{"error":{"code":"conflict","message":"resources[0]: app/c6cli changed after the preview; make the preview again (request req_d950db9ab5934ca0a342a741f96279a2)","path":"resources[0]"}}', 'action': None, 'rev': None, 'sent': 1031.224993097, 'recv': 1031.24183214}, {'op': 'rollback', 'via': 'm2', 'exit': 0, 'err': '', 'action': 'updated', 'rev': 56275, 'sent': 1031.224617663, 'recv': 1031.242882788}]
+       CLI round 81 (same-deploy): [{'op': 'deploy', 'via': 'm4', 'exit': 1, 'err': '{"error":{"code":"conflict","message":"resources[0]: app/c6cli changed after the preview; make the preview again (request req_2461e19328c84fca9c93ff2d2d63aa0d)","path":"resources[0]"}}', 'action': None, 'rev': None, 'sent': 1031.32312518, 'recv': 1031.345922188}, {'op': 'rollback', 'via': 'm2', 'exit': 0, 'err': '', 'action': 'updated', 'rev': 56277, 'sent': 1031.323485061, 'recv': 1031.345107131}]
+       CLI round 83 (same-deploy): [{'op': 'deploy', 'via': 'm1', 'exit': 1, 'err': '{"error":{"code":"conflict","message":"resources[0]: app/c6cli changed after the preview; make the preview again (request req_6512c6ccaa5f46649d8f696ad02391f5)","path":"resources[0]"}}', 'action': None, 'rev': None, 'sent': 1031.431162901, 'recv': 1031.451390639}, {'op': 'rollback', 'via': 'm4', 'exit': 0, 'err': '', 'action': 'updated', 'rev': 56279, 'sent': 1031.430696828, 'recv': 1031.448689507}]
+       CLI round 86 (same-deploy): [{'op': 'deploy', 'via': 'm1', 'exit': 1, 'err': '{"error":{"code":"conflict","message":"resources[0]: app/c6cli changed after the preview; make the preview again (request req_429d8a4682b840f98e490d6af0be8b95)","path":"resources[0]"}}', 'action': None, 'rev': None, 'sent': 1031.586091053, 'recv': 1031.606841741}, {'op': 'rollback', 'via': 'm2', 'exit': 0, 'err': '', 'action': 'updated', 'rev': 56282, 'sent': 1031.586527251, 'recv': 1031.605997308}]
+       CLI round 89 (same-deploy): [{'op': 'deploy', 'via': 'm4', 'exit': 1, 'err': '{"error":{"code":"conflict","message":"resources[0]: app/c6cli changed after the preview; make the preview again (request req_4ffb747c30fc48eca1843df1578c7564)","path":"resources[0]"}}', 'action': None, 'rev': None, 'sent': 1031.742273323, 'recv': 1031.760540101}, {'op': 'rollback', 'via': 'm2', 'exit': 0, 'err': '', 'action': 'updated', 'rev': 56285, 'sent': 1031.74185306, 'recv': 1031.760854261}]
+  FAIL CLI one deploy and one rollback entry per round: 96 of 99
+       CLI round 78 (change)
+       CLI round 95 (same-deploy)
+       CLI round 97 (same-deploy)
+  FAIL CLI rounds complete: 0 of 1
+       100 rounds, 200 entries
+  FAIL CLI the deploy was conditional and so was the rollback: 79 of 96
+       CLI round 79 (same-deploy)
+       CLI round 80 (change)
+       CLI round 81 (same-deploy)
+       CLI round 82 (change)
+       CLI round 83 (same-deploy)
+  FAIL CLI version and content equal the model: 79 of 96
+       CLI round 79 (same-deploy)
+       CLI round 80 (change)
+       CLI round 81 (same-deploy)
+       CLI round 82 (change)
+       CLI round 83 (same-deploy)
+  ok   E1 answer equals the model at the key's first entry: 117601 of 117601
+  ok   E10 stale deploy and rollback: conflict, app and history unchanged: 50 of 50
+  ok   E11 scale-change: the app reaches the winner's scale: 50 of 50
+  ok   E11 scale-heal: killed pod replaced, same generation: 50 of 50
+  ok   E12 a leader change for every restart: 1 of 1
+  ok   E13 the writes overlapped in at least 95 % of the rounds: 1 of 1
+  ok   E2 entry carries a key the run sent: 117149 of 117149
+  ok   E3 one winner, the first in the log, one revision: 25950 of 25950
+  ok   E4 identical deploy after a changing write: conflict: 14743 of 14743
+  ok   E4 identical deploy before any changing write: unchanged, nothing appended: 1807 of 1807
+  ok   E5 deploy first: it appends, the rollback conflicts: 102 of 102
+  ok   E5 identical rollback beside an identical deploy: unchanged: 1550 of 1550
+  ok   E5 rollback to identical content first: unchanged, the deploy succeeds: 4898 of 4898
+  ok   E6 without a precondition: both succeed: 7500 of 7500
+  ok   E7 concurrent pair with one key: one outcome, one append: 3000 of 3000
+  ok   E7 duplicate answers as the first delivery: 6000 of 6000
+  ok   E7 the same key with another body: conflict: 3000 of 3000
+  ok   E8 history read through the API equals the model: 2000 of 2000
+  ok   E8 version and content read after a round equal the model: 49950 of 49950
+  ok   E9 app_decl equals the model on every controller: 101 of 101
+  ok   E9 resource rows equal on the three controllers: 101 of 101
+  ok   E9 revision_v2 equals the model on every controller: 101 of 101
+  ok   committed log read without a gap, equal on all controllers: 1 of 1
+  ok   no error of the run: 1 of 1
+  ok   probe P1 to P3 as 1.2 says: 50 of 50
+  ok   probe precondition: the cluster revision is past the app's version: 50 of 50
+  ok   round complete (both writes answered and in the log): 50000 of 50000
+
+whole run 718 s; load at the end: 4.69 5.64 3.85
+FAIL: 91 of 406484 checks failed; failing: ['CLI answer equals the model', 'CLI changing race: one winner, the first in the log', 'CLI history equals the model', 'CLI identical deploy first: unchanged, the rollback succeeds', 'CLI one deploy and one rollback entry per round', 'CLI rounds complete', 'CLI the deploy was conditional and so was the rollback', 'CLI version and content equal the model']
+uptime  19:39:24 up 17 min,  0 users,  load average: 4.40, 5.56, 3.83
