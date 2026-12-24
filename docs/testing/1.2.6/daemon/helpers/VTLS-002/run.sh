@@ -62,8 +62,13 @@ pids+=("$client")
 
 say "deploy"
 python3 "$here/cluster.py" deploy "${domains[@]}"
-python3 "$here/scenario.py" --dir "$out" --adapter "python3 $here/cluster.py" --lifetime "$ACME_LIFETIME" \
-    --domain "${domains[0]}" --domain "${domains[1]}" --machine m1 --machine m2 --machine m3
+if [ -n "${VTLS002_SMOKE:-}" ]; then
+    # Shakes the harness out on a release that does not order certificates yet: every step, no sentence.
+    bash "$here/smoke.sh" "$tap" "$out"
+else
+    python3 "$here/scenario.py" --dir "$out" --adapter "python3 $here/cluster.py" --lifetime "$ACME_LIFETIME" \
+        --domain "${domains[0]}" --domain "${domains[1]}" --machine m1 --machine m2 --machine m3
+fi
 kill "$client"
 sleep 6
 
