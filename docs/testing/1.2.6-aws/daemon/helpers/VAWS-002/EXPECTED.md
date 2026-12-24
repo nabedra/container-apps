@@ -33,12 +33,12 @@ A sentence that several parts carry (7, 9, 10) passes only when it passed in eac
 | 8 | A helper whose start script writes a config that reserves 6 GiB, so that an m7i.large joins with less room than the 5 GiB the pod asks for. Watched for 35 min | The machine joined, its allocatable memory is under 5 GiB (else NOT OBSERVED), the pod never ran, and EC2 showed exactly one machine started |
 | 9 | After each case the helper is deployed again, repaired | The pod runs within 1200 s, `problem` is empty and no pod reason holds the old text |
 | 10 | At the end of each part: every console output of every machine (kept while they ran), the controller's journal, its store files, `GET /v3/events`, the apps, jobs, secrets and machines answers, all run logs, all webhook bodies | None holds a `ncaj_`, `nca_tok_`, `nca_v1.` value, the check's API key, or an AWS access key or session token |
-| control | The handler of 1.2.5 (commit `30f96d2e9977`) as a job, with `old-handler.patch` | A pod of 80 GiB: a second machine is started for it after the first joined, within 25 min, and the pod does not run |
+| control | The handler of 1.2.5 (commit `30f96d2e9977`) as a job, with `old-handler.patch` | A pod of 80 GiB and 0.25 CPU on a controller with 0.2 CPU available: a second machine is started for it after the first joined, within 25 min, and the pod does not run |
 
 `old-handler.patch` adds only what the test account needs to let the old program start anything: the
 owner's tags on the machine and its disk, the system image and security group (the old program relied on
 the launch template for them, and the account's template has neither), and a start line that installs
-Docker and hands nca over. The number of disks, their size and when a machine is started are untouched.
+Docker and hands nca over. The patch preserves how many disks the handler requests, their size and when it starts a machine.
 
 ## Readings
 
