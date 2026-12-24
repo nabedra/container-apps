@@ -1,0 +1,58 @@
+INFO case (a) all500: 10429 requests from the deploy to the next version's takeover (m1: 50 GET/s, 10 POST/s, m2: 50 GET/s, 10 POST/s), 6 reached the bad pods, answers by the bad version 1
+PASS (1)a GET failed 0 of 8690 (at most 0); 0 of them after the good version was deployed; none
+PASS (2)a POST failed 1 of 1739 (at most 10); 0 of them after the good version was deployed; 1x 500 a
+PASS (3)a 7200 of 7200 requests sent in the 60 s from 3 s after the first broken one are answered by g0; others: none; 0 reached the bad pods after the window started; 0 earlier requests returned a wrong version inside the window: none
+PASS (4)a of 3 old containers 0 stopped, 0 restarted, 0 Docker events
+PASS (5)a deploy failed (5, 5), status failed 'the new version failed 5 of 5 requests (500), the version before keeps serving', generation 2, matching events [('app.degraded', (5, 5))], observed 6 broken of 6 requests at the bad pods, totals plausible: True
+PASS (6)a the declaration returned is VERSION a MODE all500, deployed a
+PASS (7)a ga took over 12.3 s after its deploy, its deploy ready, other containers left 0
+INFO case (b) p30: 10732 requests from the deploy to the next version's takeover (m1: 50 GET/s, 10 POST/s, m2: 50 GET/s, 10 POST/s), 14 reached the bad pods, answers by the bad version 8
+PASS (1)b GET failed 0 of 8943 (at most 0); 0 of them after the good version was deployed; none
+PASS (2)b POST failed 1 of 1789 (at most 10); 0 of them after the good version was deployed; 1x 500 b
+PASS (3)b 7201 of 7201 requests sent in the 60 s from 5 s after the first broken one are answered by ga; others: none; 0 reached the bad pods after the window started; 0 earlier requests returned a wrong version inside the window: none
+PASS (4)b of 3 old containers 0 stopped, 0 restarted, 0 Docker events
+PASS (5)b deploy failed (7, 14), status failed 'the new version failed 7 of 14 requests (500), the version before keeps serving', generation 4, matching events [('app.degraded', (7, 14))], observed 7 broken of 14 requests at the bad pods, totals plausible: True
+PASS (6)b the declaration returned is VERSION b MODE p30, deployed b
+PASS (7)b gb took over 12.8 s after its deploy, its deploy ready, other containers left 0
+INFO case (c) close: 10493 requests from the deploy to the next version's takeover (m1: 50 GET/s, 10 POST/s, m2: 50 GET/s, 10 POST/s), 6 reached the bad pods, answers by the bad version 0
+PASS (1)c GET failed 0 of 8744 (at most 0); 0 of them after the good version was deployed; none
+PASS (2)c POST failed 1 of 1749 (at most 10); 0 of them after the good version was deployed; 1x 502 None
+PASS (3)c 7200 of 7200 requests sent in the 60 s from 3 s after the first broken one are answered by gb; others: none; 0 reached the bad pods after the window started; 0 earlier requests returned a wrong version inside the window: none
+PASS (4)c of 3 old containers 0 stopped, 0 restarted, 0 Docker events
+PASS (5)c deploy failed (5, 5), status failed 'the new version failed 5 of 5 requests (connection closed without an answer), the version before keeps serving', generation 6, matching events [('app.degraded', (5, 5))], observed 6 broken of 6 requests at the bad pods, totals plausible: True
+PASS (6)c the declaration returned is VERSION c MODE close, deployed c
+PASS (7)c gc took over 12.8 s after its deploy, its deploy ready, other containers left 0
+INFO case (d) exit: 10740 requests from the deploy to the next version's takeover (m1: 50 GET/s, 10 POST/s, m2: 50 GET/s, 10 POST/s), 142 reached the bad pods, answers by the bad version 142
+PASS (1)d GET failed 0 of 8950 (at most 0); 0 of them after the good version was deployed; none
+PASS (2)d POST failed 0 of 1790 (at most 10); 0 of them after the good version was deployed; none
+PASS (3)d 7200 of 7200 requests sent in the 60 s from 2 s after the first broken one are answered by gc; others: none; 0 reached the bad pods after the window started; 0 earlier requests returned a wrong version inside the window: none
+PASS (4)d of 3 old containers 0 stopped, 0 restarted, 0 Docker events
+PASS (5)d deploy failed (2, 144), status failed 'the new version exited with code 1 (2 of 144 requests failed), the version before keeps serving', generation 8, matching events [('app.degraded', (2, 144))], observed 0 broken of 142 requests at the bad pods, totals plausible: True
+PASS (6)d the declaration returned is VERSION d MODE exit, deployed d
+PASS (7)d gd took over 12.8 s after its deploy, its deploy ready, other containers left 0
+INFO case (e) hang: 10851 requests from the deploy to the next version's takeover (m1: 50 GET/s, 10 POST/s, m2: 50 GET/s, 10 POST/s), 41 reached the bad pods, answers by the bad version 0
+PASS (1)e GET failed 0 of 9043 (at most 0); 0 of them after the good version was deployed; none
+PASS (2)e POST failed 6 of 1808 (at most 15); 0 of them after the good version was deployed; 5x 504 None, 1x 502 None
+NOT OBSERVED (3)e the load fell behind (the previous minute of old-version replies within 1 s was not observed); 7200 of 7200 requests sent in the 60 s from 3 s after the first broken one are answered by gd; others: none; 0 reached the bad pods after the window started; 0 earlier requests returned a wrong version inside the window: none
+PASS (4)e of 3 old containers 0 stopped, 0 restarted, 0 Docker events
+PASS (5)e deploy failed (6, 6), status failed 'the new version failed 6 of 6 requests (no answer within 3 s), the version before keeps serving', generation 10, matching events [('app.degraded', (6, 6))], observed 41 broken of 41 requests at the bad pods, totals plausible: True
+PASS (6)e the declaration returned is VERSION e MODE hang, deployed e
+PASS (7)e ge took over 12.8 s after its deploy, its deploy ready, other containers left 0
+INFO case (f) late500: 11089 requests from the deploy to the next version's takeover (m1: 50 GET/s, 10 POST/s, m2: 50 GET/s, 10 POST/s), 399 reached the bad pods, answers by the bad version 384
+PASS (1)f GET failed 0 of 9241 (at most 0); 0 of them after the good version was deployed; none
+PASS (2)f POST failed 3 of 1848 (at most 10); 0 of them after the good version was deployed; 3x 500 f
+PASS (3)f 7200 of 7200 requests sent in the 60 s from 3 s after the first broken one are answered by ge; others: none; 0 reached the bad pods after the window started; 0 earlier requests returned a wrong version inside the window: none
+PASS (4)f of 3 old containers 0 stopped, 0 restarted, 0 Docker events
+PASS (5)f deploy failed (17, 398), status failed 'the new version failed 17 of 398 requests (500), the version before keeps serving', generation 12, matching events [('app.degraded', (17, 398))], observed 18 broken of 399 requests at the bad pods, totals plausible: True
+PASS (6)f the declaration returned is VERSION f MODE late500, deployed f
+PASS (7)f gf took over 12.8 s after its deploy, its deploy ready, other containers left 0
+NOT OBSERVED (8) the load or the 10% was not as asked; 20 of 20 deploys took over (20 asked); 500 to 5.8% of 40119 requests; 11.9 to 12.8 s each; m1: 50 GET/s, 10 POST/s, m2: 50 GET/s, 10 POST/s
+INFO (9)kill leader killed: {'leader': 1, 'pid': 503, 'exit': 0, 'stop': 0, 'unit': 'inactive', 'new_leader': 3, 'still_down': True, 't_back': 1798112417.9450355, 'start': 0}; voters [1, 2, 3], ingress [1, 2]; startup 1798112372.8437, ready 1798112372.8442, first routed 1798112372.8632, started 1798112372.865877, landed 1798112372.9039395; deploy failed
+PASS (9)kill1 leader killed 0.06 s after readiness; last request routed to trial 0.34 s after first 500 (at most 3), 0 after the deadline; 3600 of 3600 answered by t10; others: none; 0 earlier requests returned a wrong version inside the window: none
+PASS (9)kill2 leader killed 0.06 s after readiness; last request routed to trial 0.32 s after first 500 (at most 3), 0 after the deadline; 3601 of 3601 answered by t10; others: none; 0 earlier requests returned a wrong version inside the window: none
+INFO (9)cut ingress 2 cut off from the controller: {'cut': 2, 'from': 1, 'exit': 0, 'before': {'out': 0, 'in': 0}, 'stderr': '', 'after': {'out': 124, 'in': 124}, 'drops': {'inbound': 32, 'outbound': 37}, 'end': {'out': 124, 'in': 124}, 'drops_end': {'inbound': 170, 'outbound': 321}, 'checked_at': 1798112637.7742088}; voters [1], ingress [1, 2]; startup 1798112562.6772, ready 1798112562.6777, first routed 1798112562.6987, started 1798112562.7134733, landed 1798112562.7449923; deploy failed
+PASS (9)cut1 ingress 2 cut off from the controller 0.07 s after readiness; last request routed to trial 0.34 s after first 500 (at most 3), 0 after the deadline; 3600 of 3600 answered by g0; others: none; 0 earlier requests returned a wrong version inside the window: none
+PASS (9)cut2 ingress 2 cut off from the controller 0.07 s after readiness; last request routed to trial 0.34 s after first 500 (at most 3), 0 after the deadline; 3600 of 3600 answered by g0; others: none; 0 earlier requests returned a wrong version inside the window: none
+PASS (10) third committed 0.042 s after readiness and 0.010 s after first 500; 2755 of 2755 requests since commit answered by gf or t10 (others: none); 0 events stopping old pods before t10 answered; third deploy ready, took over: True; 0 containers of (a) left, 0 requests reached them after the third commit
+PASS k3s 60 s comparison recorded with no bound: {'rate_kept': True, 'k3s': 'k3s version v1.33.6+k3s1 (b5847677)', 'requests_60s': 7201, 'failed': 6775, 'failed_get': 5646, 'failed_post': 1129, 'first_answer_of_a_s': 1.4}
+SUMMARY {'PASS': 47, 'FAIL': 0, 'NOT OBSERVED': 2}
