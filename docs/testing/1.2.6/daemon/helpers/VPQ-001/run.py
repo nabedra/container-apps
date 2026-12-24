@@ -564,11 +564,12 @@ def ingress_clients():
 def probes():
     """Sentence (3): offers of X25519 only to the machine port, as a peer."""
     for key, file in (("cert.pem", "peer.crt"), ("key.pem", "peer.key")):
-        on("m2", "sqlite3", "-readonly", "/var/lib/nca/local.db",
-           f"SELECT writefile('/tmp/{file}', value) FROM identity WHERE key='{key}'")
-        sh("docker", "cp", f"{PREFIX}-m2:/tmp/{file}", PRIV / file)
-        sh("docker", "cp", PRIV / file, f"{PREFIX}-prober:/root/{file}")
-        on("m2", "rm", f"/tmp/{file}")
+        # Through the pipe: /tmp of a machine is a tmpfs, which `docker cp` cannot read.
+        pem = on("m2", "sqlite3", "-readonly", "/var/lib/nca/local.db",
+                 f"SELECT CAST(value AS TEXT) FROM identity WHERE key='{key}'")
+        if "-----BEGIN" not in pem:
+            raise RuntimeError(f"no {key} in local.db of m2")
+        on("prober", "sh", "-c", f"umask 077; cat >/root/{file}", input=pem)
     cert = "-cert /root/peer.crt -key /root/peer.key"
     forms = {"names nca-peer": "-servername nca-peer", "presents a machine's certificate": f"-noservername {cert}",
              "names nca-peer and presents the certificate": f"-servername nca-peer {cert}"}
@@ -667,8 +668,15 @@ def collect(machines):
         (CORPUS / f"containers-{m}.txt").write_text(logs)
         files = PRIV / "files" / m
         files.mkdir(parents=True, exist_ok=True)
-        for path in ("/var/lib/nca", "/etc/nca", "/var/lib/nca-ingress", "/run/nca-ingress", "/var/log"):
+        for path in ("/var/lib/nca", "/etc/nca", "/var/lib/nca-ingress", "/var/log"):
             sh("docker", "cp", f"{PREFIX}-{m}:{path}", files / path.strip("/").replace("/", "-"), check=False)
+        # /run is a tmpfs, which `docker cp` cannot read.
+        stream = subprocess.run(["docker", "exec", f"{PREFIX}-{m}", "sh", "-c",
+                                 "test ! -d /run/nca-ingress || tar -C /run -cf - nca-ingress"],
+                                capture_output=True, timeout=300).stdout
+        if stream:
+            (files / "run").mkdir(exist_ok=True)
+            subprocess.run(["tar", "-C", str(files / "run"), "-xf", "-"], input=stream, check=True, timeout=300)
 
 
 def api_answers():
