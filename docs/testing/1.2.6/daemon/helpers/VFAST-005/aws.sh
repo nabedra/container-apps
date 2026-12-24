@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # minutes: 55
-# timed: yes
+# The usual 4-CPU machine, as the runner of the 1.2.5 verdict: on 8 CPUs the control answers within the bound.
 # build: control 573ac3c5
 # VFAST-005: both parts of the 1.2.5 check on the product, then its part 1 on release/1.2.4 at 573ac3c5.
 . docs/testing/1.2.6/daemon/helpers/shared-older/env.sh
