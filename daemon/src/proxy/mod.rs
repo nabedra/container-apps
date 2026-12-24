@@ -94,6 +94,9 @@ pub(crate) struct Section {
     pub attempt: u64,
     #[serde(default)]
     pub reason: Option<String>,
+    /// It served with ours once; it is not put in the line again by a new start of its daemon.
+    #[serde(default)]
+    pub moved: bool,
 }
 
 impl Section {
@@ -423,16 +426,10 @@ impl Edge {
                 state: IngressState::Ours,
                 reason: self.trouble(),
             },
-            // Nothing to say before the first try, and before this one ended.
-            Phase::Caddy
-                if place.attempt < section.attempt
-                    || section.attempt == 0
-                    || section.state == Some(IngressState::Caddy) =>
-            {
-                return Ok(());
-            }
+            // Also when the file of this machine does not know the try: it could not be written.
             Phase::Caddy
                 if section.state == Some(IngressState::Failed)
+                    && !section.moved
                     && self.fresh.load(Ordering::Relaxed) =>
             {
                 Report {
@@ -440,6 +437,14 @@ impl Edge {
                     state: IngressState::Caddy,
                     reason: place.note.clone(),
                 }
+            }
+            // Nothing to say before the first try, and before this one ended.
+            Phase::Caddy
+                if place.attempt < section.attempt
+                    || section.attempt == 0
+                    || section.state == Some(IngressState::Caddy) =>
+            {
+                return Ok(());
             }
             Phase::Caddy => Report {
                 attempt: section.attempt,

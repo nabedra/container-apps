@@ -16,7 +16,6 @@ mod control;
 mod disk;
 mod frame;
 mod head;
-mod names;
 mod path;
 mod pool;
 pub mod protocol;
@@ -25,6 +24,7 @@ mod serve;
 mod sockets;
 mod table;
 mod tls;
+mod wire;
 
 use crate::{Error, Result};
 use protocol::{Port, RUN_DIR};
@@ -192,7 +192,7 @@ pub async fn run(number: u64) -> Result<()> {
         tables: table::Tables::new(disk::Disk::new(number)),
         tickets: Arc::new(tls::Tickets::new()),
         daemons: Arc::default(),
-        conns: conn::Conns::new(descriptors),
+        conns: conn::Conns::new(descriptors, sockets::memory()),
         short: AtomicU64::new(0),
         tidy: Notify::new(),
     });
