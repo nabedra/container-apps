@@ -199,7 +199,8 @@ def newer_than_sdk(what: str, found: str) -> str:
 
 def spec_from_wire(transport: Transport, cls: type[_S], data: Any, what: str) -> _S:
     """A declaration the server returned, read as ``cls.from_dict`` reads one except that fields
-    this SDK does not know are left out (``_Spec._from_answer``). One that this refuses is an
+    this SDK does not know are left out (``_Spec._from_answer``) and kept by name, so that
+    ``cluster.deploy()`` does not drop them from the cluster. One that this refuses is an
     ``invalid_response`` (``TransportError``), not a validation error of the caller: the cluster
     accepted it once, so it holds something newer than this SDK, and the message says so. It names
     the object, because a list with one such object fails as a whole: leaving it out would hide
@@ -222,7 +223,7 @@ def spec_from_wire(transport: Transport, cls: type[_S], data: Any, what: str) ->
                 raise malformed(what, "incarnation must be a nonnegative integer", "incarnation")
             metadata.update(paused=paused, incarnation=incarnation)
         declaration = cls._from_answer(fields, unknown)
-        declaration._set(**metadata)
+        declaration._set(**metadata, _left_out=tuple(unknown))
         return declaration
     except ValidationError as error:
         what = f"{cls.__name__.lower()} {data['id']!r}" if isinstance(data.get("id"), str) else what

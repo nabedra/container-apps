@@ -1221,6 +1221,8 @@ class _Resource(_Spec):
     """Version metadata comes from reads and is excluded from writes and equality."""
 
     version: int | None = None
+    # The fields the cluster returned with it that this SDK does not know.
+    _left_out: tuple[str, ...] = ()
 
 
 def _segments(path: str) -> list[str]:
