@@ -1,35 +1,25 @@
-"""AWS helpers: :class:`IAM` credentials for private ECR images, and the AWS infrastructure
-responder built from a verified provider image."""
+"""AWS: :class:`IAM` credentials for private images in Amazon ECR."""
 
 from __future__ import annotations
 
-import json
 import re
-from collections.abc import Mapping, Sequence
 from typing import Self
 
-from ._common import check_text
 from ._units import JSON, invalid
 from .specs import (
     _CREDENTIALS_AT,
-    Job,
-    PrivateImage,
     Secret,
     _call,
     _check_plain_text,
     _Credentials,
     _Fields,
     _field,
-    _key,
-    _mapping,
     _now,
     _read_secret_reference,
     _secret_reference,
-    _sequence,
-    _string_keys,
 )
 
-__all__ = ["IAM", "infra"]
+__all__ = ["IAM"]
 
 _REGION = re.compile(r"[a-z]{2}(?:-[a-z0-9]+)+-[0-9]+")
 
@@ -104,53 +94,3 @@ class IAM(_Credentials):
                 ("region", self.region, None),
             ],
         )
-
-
-def infra(
-    *,
-    image: str | PrivateImage,
-    subnets: Mapping[str, str],
-    launch_template: str,
-    id: str = "aws",
-    instance_types: Sequence[str] = ("t3.large",),
-    efs: str | None = None,
-) -> Job:
-    """Return a normal Job for provisioning, drains and volume operations.
-
-    Supply the verified provider image explicitly. The provider checks each claimed availability
-    zone against AWS before provisioning. The number of machines is bounded by the cluster's
-    :class:`~nabedra_container_apps.MachineScale`, which a deploy of this job requires; the
-    handler reads the bounds from each event and keeps none of its own.
-    """
-    mapping = _mapping(subnets, "subnets", "availability zones to subnet IDs")
-    if not mapping:
-        raise invalid("subnets", "must name at least one subnet")
-    ordered: dict[str, str] = {}
-    for zone in _string_keys(mapping, "subnets", "must have availability zone keys"):
-        subnet = mapping[zone]
-        at = _key("subnets", zone)
-        if not re.fullmatch(r"[a-z0-9-]+", zone):
-            raise invalid(at, "invalid availability zone")
-        if not isinstance(subnet, str) or not re.fullmatch(r"subnet-[a-zA-Z0-9]+", subnet):
-            raise invalid(at, "must be a subnet ID")
-        if subnet in ordered.values():
-            raise invalid(at, "subnet assigned to multiple zones")
-        ordered[zone] = subnet
-    types = _sequence(instance_types, "instance_types", "EC2 instance types")
-    if not types:
-        raise invalid("instance_types", "must provide at least one instance type")
-    for i, instance in enumerate(types):
-        if not isinstance(instance, str) or not re.fullmatch(r"[A-Za-z0-9.-]+", instance):
-            raise invalid(f"instance_types[{i}]", "invalid instance type")
-    env: dict[str, str] = {
-        "INSTANCE_TYPES": ",".join(types),
-        "LAUNCH_TEMPLATE": check_text(launch_template, "launch_template"),
-        "SUBNETS": ",".join(ordered.values()),
-        "SUBNET_ZONES": json.dumps(ordered, sort_keys=True, separators=(",", ":")),
-    }
-    if efs is not None:
-        env["EFS"] = check_text(efs, "efs")
-    return Job(
-        id, image=image, env=env, on=["capacity.needed", "machine.idle", "volume.*"],
-        infrastructure=True, reserved_cpu=0.1, reserved_memory="128Mi", timeout="15m",
-    )
