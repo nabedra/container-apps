@@ -120,7 +120,7 @@ def say(name, held, text):
 
 
 def running_caddy(machine):
-    return any("caddy" in c and c.endswith("running") for c in machine.get("containers", []))
+    return any(c.startswith("nca-caddy ") and c.endswith("running") for c in machine.get("containers", []))
 
 
 def start(run):

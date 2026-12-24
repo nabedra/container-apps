@@ -78,9 +78,12 @@ IMAGE=$FIX_SUBNET.29:5000/live/echo:1
 # Every machine resolves through the fixture and trusts its front; so does Caddy, which keeps its
 # default authority (acme-v02.api.letsencrypt.org is the fixture here).
 for m in m1 m2 m3; do acme_point "$FIX_PREFIX-$m"; acme_trust "$FIX_PREFIX-$m"; done
+# (Not the fixture's acme_trust_caddy: it takes the first name with "caddy", which can be nca-caddy-dns.)
 for m in m1 m2; do
-    for _ in $(seq 60); do mx "$m" sh -c 'docker ps --format "{{.Names}}" | grep -q caddy' && break; sleep 2; done
-    acme_trust_caddy "$FIX_PREFIX-$m"
+    for _ in $(seq 60); do mx "$m" sh -c 'docker ps --format "{{.Names}}" | grep -qx nca-caddy' && break; sleep 2; done
+    mx "$m" sh -ec 'docker cp /etc/nca-acme-root.pem nca-caddy:/tmp/root.pem
+        docker exec nca-caddy sh -c "cat /tmp/root.pem >>/etc/ssl/certs/ca-certificates.crt"
+        docker restart -t 5 nca-caddy >/dev/null'
 done
 for m in m1 m2; do
     id=$(awk -F'\t' -v n="$m" '$1 == n { print $2 }' "$OUT/machines.tsv")
@@ -115,14 +118,14 @@ wait_cert() { # MACHINE IP SECONDS
 }
 wait_cert m1 "$IP1" 300
 for d in a b; do acme_dns "$d.nca.test" A "$IP2"; done
-mx m2 sh -c 'docker restart -t 5 $(docker ps --format "{{.Names}}" | grep caddy) >/dev/null' # tries at once, not after its back-off
+mx m2 docker restart -t 5 nca-caddy >/dev/null # tries at once, not after its back-off
 wait_cert m2 "$IP2" 900
 for d in a b up in; do acme_dns "$d.nca.test" A "$IP1" "$IP2"; done
 mark "certificates"
 
 mx m1 cat /var/lib/nca/caddy/data/caddy/pki/authorities/local/root.crt >"$WORK/certs/m1local.pem"
 mx m2 cat /var/lib/nca/caddy/data/caddy/pki/authorities/local/root.crt >"$WORK/certs/m2local.pem"
-mx m1 sh -c 'docker exec $(docker ps --format "{{.Names}}" | grep caddy) grep -m1 nameserver /etc/resolv.conf' | sed 's/^/caddy resolves by: /'
+mx m1 docker exec nca-caddy grep -m1 nameserver /etc/resolv.conf | sed 's/^/caddy resolves by: /'
 observe before
 
 sudo sysctl -q -w net.ipv4.tcp_tw_reuse=1 net.ipv4.ip_local_port_range="1024 65535"
@@ -141,15 +144,14 @@ echo "load average $(cut -d' ' -f1-3 /proc/loadavg)"
 if [ "$KIND" = product ]; then
     # Two faults on m2 that the judge has to see, and only on m2. The 15 s after each let requests that
     # began in the window end.
-    caddy=$(mx m2 sh -c 'docker ps --format "{{.Names}}" | grep caddy')
     sleep 15
     mark "restart-start"
-    mx m2 docker restart -t 5 "$caddy" >/dev/null
+    mx m2 docker restart -t 5 nca-caddy >/dev/null
     sleep 10
     mark "restart-end"
     sleep 20
     mark "kill-start"
-    mx m2 sh -c "docker kill -s KILL $caddy >/dev/null; sleep 1; docker start $caddy >/dev/null"
+    mx m2 sh -c 'docker kill -s KILL nca-caddy >/dev/null; sleep 1; docker start nca-caddy >/dev/null'
     sleep 10
     mark "kill-end"
     sleep 30
