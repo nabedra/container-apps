@@ -34,6 +34,9 @@ use serde_json::{Map, Value, json};
 use std::io::{IsTerminal, Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
+use tracing_subscriber::filter::Targets;
+use tracing_subscriber::layer::SubscriberExt;
+use tracing_subscriber::util::SubscriberInitExt;
 
 /// Global flags every command receives.
 #[derive(Clone, Debug)]
@@ -971,9 +974,15 @@ fn init_tracing() {
         .ok()
         .and_then(|s| s.parse::<tracing::Level>().ok())
         .unwrap_or(tracing::Level::INFO);
+    // `h2` warns of each visitor that it ends for flooding: whoever floods would fill the journal.
+    let targets = Targets::new()
+        .with_default(level)
+        .with_target("h2", level.min(tracing::Level::ERROR));
     let _ = tracing_subscriber::fmt()
         .with_max_level(level)
         .with_writer(std::io::stderr)
+        .finish()
+        .with(targets)
         .try_init();
 }
 

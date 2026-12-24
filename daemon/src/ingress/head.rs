@@ -352,6 +352,11 @@ fn check(head: &[u8]) -> Result<Read, Refused> {
     if !is_token(method) || target.is_empty() {
         return Err(BAD);
     }
+    // A path, or an address with its scheme. `hyper` takes `9http://` for one.
+    let begins = |b: &u8| matches!(b, b'/' | b'*') || b.is_ascii_alphabetic();
+    if !target.first().is_some_and(begins) && method != b"CONNECT" {
+        return Err(BAD);
+    }
     let eleven = match version {
         b"HTTP/1.1" => true,
         b"HTTP/1.0" => false,
@@ -503,11 +508,21 @@ enum Chunk {
         end: bool,
     },
     Trailer {
-        /// Of this line, and of all.
-        length: u32,
+        /// Of all lines.
         total: u32,
-        end: bool,
+        part: Part,
     },
+}
+
+/// Of a line with a trailer.
+#[derive(Clone, Copy)]
+enum Part {
+    /// At its beginning: a name, or the empty line that ends all.
+    First,
+    Name,
+    Value,
+    /// After the carriage return, and whether the line was empty.
+    End(bool),
 }
 
 struct BadChunk;
@@ -557,9 +572,8 @@ impl Chunk {
                         b'\n' if *end && *value > 0 => *self = Chunk::Data(*value),
                         b'\n' if *end => {
                             *self = Chunk::Trailer {
-                                length: 0,
                                 total: 0,
-                                end: false,
+                                part: Part::First,
                             }
                         }
                         _ if *end || *length > Self::LONGEST_LINE => return Err(BadChunk),
@@ -576,16 +590,21 @@ impl Chunk {
                         }
                     }
                 }
-                Chunk::Trailer { length, total, end } => {
+                Chunk::Trailer { total, part } => {
                     *total += 1;
-                    match byte {
-                        b'\n' if *end && *length == 0 => return Ok((at + 1, true)),
-                        b'\n' if *end => (*length, *end) = (0, false),
-                        _ if *end || *total > Self::LONGEST_TRAILERS => return Err(BadChunk),
-                        b'\r' => *end = true,
-                        b'\t' | b' '..=b'~' | 128.. => *length += 1,
-                        _ => return Err(BadChunk),
+                    if *total > Self::LONGEST_TRAILERS {
+                        return Err(BadChunk);
                     }
+                    *part = match (*part, byte) {
+                        (Part::End(true), b'\n') => return Ok((at + 1, true)),
+                        (Part::End(false), b'\n') => Part::First,
+                        (Part::First, b'\r') => Part::End(true),
+                        (Part::Value, b'\r') => Part::End(false),
+                        (Part::Name, b':') => Part::Value,
+                        (Part::Value, b'\t' | b' '..=b'~' | 128..) => Part::Value,
+                        (Part::First | Part::Name, _) if TOKEN[usize::from(byte)] => Part::Name,
+                        _ => return Err(BadChunk),
+                    };
                 }
             }
             at += 1;
