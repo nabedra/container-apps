@@ -1,0 +1,31 @@
+Selected retained lifecycle and helper records, with identifiers omitted. UTC.
+2026-12-24T12:53:16.957000+00:00 run.succeeded job=my-machines
+2026-12-24T12:54:04.055000+00:00 pod.scheduled app=vaws-db
+2026-12-24T12:54:04.667000+00:00 volume.create app=vaws-db can_initialize_ebs=True type=persistent size=1Gi
+2026-12-24T12:54:09.551000+00:00 run.succeeded job=aws-volumes
+2026-12-24T13:04:12.357000+00:00 pod.draining app=vaws-db
+2026-12-24T13:04:12.357000+00:00 app.deleted app=vaws-db
+2026-12-24T13:04:12.375000+00:00 pod.stopped app=vaws-db
+2026-12-24T13:04:12.666000+00:00 volume.detach app=vaws-db
+2026-12-24T13:04:18.289000+00:00 run.succeeded job=aws-volumes
+2026-12-24T13:04:18.667000+00:00 volume.delete app=vaws-db
+2026-12-24T13:04:19.577000+00:00 run.succeeded job=aws-volumes
+2026-12-24T13:05:13.668000+00:00 machine.idle
+2026-12-24T13:05:16.292000+00:00 machine.left
+2026-12-24T13:05:16.443000+00:00 run.succeeded job=my-machines
+
+2026-12-24T13:05:16.299000+00:00 vaws5: ended the idle machine
+2026-12-24T13:04:19.470000+00:00 nca-aws: volume delete is done
+2026-12-24T13:04:18.181000+00:00 nca-aws: volume detach is done
+2026-12-24T12:54:05.548000+00:00 nca-aws: created an EBS disk for the requested volume
+2026-12-24T12:54:05.720000+00:00 nca-aws: pinned precise EBS creation time from a whole-second receipt
+2026-12-24T12:54:07.799000+00:00 nca-aws: attaching the disk to the requested machine
+2026-12-24T12:54:07.931000+00:00 nca-aws: EBS initialization withheld: attachment differs from receipt
+2026-12-24T12:54:09.449000+00:00 nca-aws: volume create is done
+2026-12-24T12:53:16.821000+00:00 vaws5: started a t3.medium
+
+Worker report: os=ubuntu:24.04, arch=x86_64, nca=nca 1.2.6 (admin API v3), docker=29.1.3, daemon=active, uptime=675.88
+Worker report: os=ubuntu:24.04, arch=x86_64, nca=nca 1.2.6 (admin API v3), docker=29.1.3, daemon=active, uptime=690.98
+Worker report: os=ubuntu:24.04, arch=x86_64, nca=nca 1.2.6 (admin API v3), docker=29.1.3, daemon=active, uptime=706.08
+
+Run-specific read-only EC2 cleanup observations: controller terminated; worker terminated; 0 volumes with the worker run tag.

@@ -1,4 +1,67 @@
-# VAWS-002 — PARTIAL_PASS
+# VAWS-002 — PASS
+
+## Attempt 3 — PASS
+
+The owner authorized one extra focused verification of the observation that
+remained missing after attempt 2. In case 5 the controller was switched off
+**5 s** after the isolated worker's EC2 launch. The worker terminated itself at
+**524 s** from launch, within the 600 s limit. The controller remained inactive
+until termination. After restart the cluster had zero worker join events and
+zero listed workers. No other case was repeated in this extra round.
+
+The retained observations from attempt 1 cover cases 1–4 and 6, the case 4
+shutdown with and without the controller, criterion 8, repairs and credentials,
+and the negative control. Attempt 2 covers the case 5 refusal in all three
+places at 605 s, the 25-minute event and delivery count, shutdown with the
+controller present at 511 s, the repair and the credential scan. This final
+run adds the last missing observation of criterion 7 on the updated startup
+path. All criteria and the negative control have now been observed.
+
+### Focused run
+
+On 24 December 2026, real AWS us-east-1, run `1224-125515-970692`, product and
+check commit `57eaa81430f7a463a246c4ea713a767dbc737503`, harness
+`d955493ab24fbaa6f26553ee642450df9c1d51de`. The single controller was an EC2
+`m7i.xlarge` Spot host with 4 CPUs and 15 GB RAM. `machine.log` records its
+product binary SHA-256
+`d39c181885e02d8e37f2c319b6c5681e742fd21d5e59e3a26c811bfd3c2b472a`.
+The fixture used the case 5 security group, the S3 worker start script and
+worker role, `MachineScale(min=0, max=4)`, and its recording webhook. The
+1-CPU pod created a fresh shortage with one `capacity.needed` event in the
+collected events and one `m7i.large` instance in the EC2 watch.
+
+| UTC | Observation |
+| --- | --- |
+| 12:57:36 | EC2 launch time of the isolated worker. |
+| 12:57:41 | EC2 watcher saw the worker running. The check stopped the controller at +5 s and confirmed the expected security group and inactive service. |
+| 13:06:01 | EC2 watcher saw the worker shutting down. |
+| 13:06:21 | EC2 watcher saw the worker `terminated` at +524 s (limit 600 s). EC2 state reason was `Client.InstanceInitiatedShutdown`; the controller was still inactive. |
+| 13:06:23 | Controller restarted; zero worker join events and zero workers listed. The criterion 7 assertion passed. |
+| 13:06:42 | Fixture reported nothing of this run was left. |
+| 13:08:06 | AWS harness returned PASS, exit 0. No cleanup warning. |
+| 13:08:21 | Scoped EC2 queries found zero nonterminated controller instances, zero nonterminated worker instances, zero controller-tagged volumes and zero worker-tagged volumes. |
+
+The check took 593 s and the host reported completion after 674 s. The
+[retained redacted check log](assets/VAWS-002/attempt-3-check.log) includes the
+assertion with measured times, group confirmation, the join count and cleanup.
+The full diagnostic bundle remains private. Original source SHA-256 values:
+
+| Source | SHA-256 |
+| --- | --- |
+| `files/check.log` | `29adab2671f1f1c2c60347ac62b8e3a3d7143898f713f3a232fd26c1ce87ae2e` |
+| `machine.log` | `b6e2412a4685d10257d58e6948205886aae207cd106ec464009cc611b3e654e6` |
+| `files/out/result.txt` | `22e592ee5af14aa34c6a1bfcb6765252dc8c77e860a57dbd6dd804d9982e68aa` |
+| `files/out/events.json` | `4d246fbedd733266e290ab72754fae40690cf6cafa06b033317def56e6634e61` |
+| `files/out/ec2.log` | `418a113c896c79561717444d3b87cd88ad56145a2900b69c4ea0421bb5866148` |
+| `files/out/facts/m1.json` | `33f6bf04d2322f41336c8bf3dd60af885966330c35e9312dc412c5e09ca9c19f` |
+| `done.json` | `02b5074b73e2113527f0c2f38cceeeac3d48dbfaf3694b6d42964159e0cca2c0` |
+| `runner.log` | `51b39347d7860494aad343a112a3ead33e69f69b0445c0e0f4968398d4d3d67c` |
+
+Historical command for the final verification:
+
+```sh
+AWS_PROFILE=nca-test scripts/aws/check run VAWSG-002 --ref 57eaa81430f7a463a246c4ea713a767dbc737503
+```
 
 ## Attempt 2 — PARTIAL_PASS
 
