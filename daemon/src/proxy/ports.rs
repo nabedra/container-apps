@@ -11,6 +11,7 @@ use std::io;
 use std::mem::size_of;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
+use std::sync::Mutex;
 use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
@@ -19,20 +20,31 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 const MIGRATE: &str = "/proc/sys/net/ipv4/tcp_migrate_req";
 const ANSWER: Duration = Duration::from_secs(5);
 
+/// How many [`Migrate`]s live, and what the host had before the first.
+static MIGRATING: Mutex<(usize, Option<String>)> = Mutex::new((0, None));
+
 /// Keeps [`MIGRATE`] on for as long as it lives.
-pub(super) struct Migrate(Option<String>);
+pub(super) struct Migrate(());
 
 impl Migrate {
     pub(super) fn on() -> Migrate {
-        let before = std::fs::read_to_string(MIGRATE).ok();
-        let _ = std::fs::write(MIGRATE, "1");
-        Migrate(before)
+        let mut migrating = MIGRATING.lock().unwrap_or_else(|e| e.into_inner());
+        if migrating.0 == 0 {
+            migrating.1 = std::fs::read_to_string(MIGRATE).ok();
+            let _ = std::fs::write(MIGRATE, "1");
+        }
+        migrating.0 += 1;
+        Migrate(())
     }
 }
 
 impl Drop for Migrate {
     fn drop(&mut self) {
-        if let Some(before) = &self.0 {
+        let mut migrating = MIGRATING.lock().unwrap_or_else(|e| e.into_inner());
+        migrating.0 -= 1;
+        if migrating.0 == 0
+            && let Some(before) = migrating.1.take()
+        {
             let _ = std::fs::write(MIGRATE, before);
         }
     }

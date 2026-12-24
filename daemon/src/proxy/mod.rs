@@ -176,7 +176,7 @@ impl Wanted {
 /// Which ingress this machine has, and that one.
 pub struct Edge {
     cfg: Arc<crate::NodeConfig>,
-    caddy: Caddy,
+    caddy: Arc<Caddy>,
     ours: ours::Ours,
     /// `None` until the first view of a machine that never said.
     place: Mutex<Option<Place>>,
@@ -185,6 +185,8 @@ pub struct Edge {
     wanted: Mutex<Option<Wanted>>,
     /// Held while Caddy is started, stopped or given something.
     caddy_turn: tokio::sync::Mutex<()>,
+    /// Caddy while it stops: it may still answer long requests.
+    stopping: Mutex<Option<tokio::task::JoinHandle<()>>>,
     /// What is wrong with a port now.
     closed: Mutex<units::Closed>,
     /// When this daemon started.
@@ -207,12 +209,13 @@ const PORT_RETRY: Duration = Duration::from_secs(15);
 impl Edge {
     pub fn new(cfg: Arc<crate::NodeConfig>, runtime: Arc<dyn crate::ContainerRuntime>) -> Edge {
         Edge {
-            caddy: Caddy::new(cfg.clone(), runtime),
+            caddy: Arc::new(Caddy::new(cfg.clone(), runtime)),
             ours: ours::Ours::default(),
             place: Mutex::new(Place::read(&cfg)),
             seen: Mutex::default(),
             wanted: Mutex::default(),
             caddy_turn: tokio::sync::Mutex::new(()),
+            stopping: Mutex::default(),
             closed: Mutex::default(),
             born: std::time::Instant::now(),
             down: std::sync::atomic::AtomicU64::new(0),
@@ -334,7 +337,6 @@ impl Edge {
             }
             Phase::Ours => tracing::info!("this machine is no ingress any more: closing its ports"),
         }
-        self.retire_caddy().await;
         units::close().await;
         self.ours.forget().await;
         *lock(&self.closed) = BTreeMap::new();
