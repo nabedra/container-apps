@@ -18,6 +18,8 @@ P=nca-128t-ving4
 IMAGE=nginx:stable-alpine
 ulimit -n 200000 2>/dev/null || ulimit -n "$(ulimit -Hn)"
 say() { printf '%s %s\n' "$(date -u +%H:%M:%S)" "$*" | tee -a "$out/progress.log"; }
+# Not `date +%s%3N`: uutils drops the leading zeros of the milliseconds.
+now_ms() { local t=${EPOCHREALTIME/[.,]/}; echo $((t / 1000)); }
 record() { printf '%s\n' "$1" | tee -a "$out/results.jsonl"; }
 
 # Whole physical cores: one for the ingress, one for the pod, two for the client. The daemons go with the client.
@@ -307,13 +309,13 @@ scale() {
   local s=$1 before after line
   say "$s: (6) deploy with $DOMAINS domains"
   spec "$DOMAINS" >"$work/many.json"
-  before=$(date +%s%3N)
+  before=$(now_ms)
   if ! deploy "$s" "$work/many.json" >"$out/$s-deploy-many.log" 2>&1; then
     record "{\"system\": \"$s\", \"test\": \"scale-deploy\", \"ok\": false}"
     tail -n 5 "$out/$s-deploy-many.log"
     return 0
   fi
-  record "{\"system\": \"$s\", \"test\": \"scale-deploy\", \"ok\": true, \"ms\": $(($(date +%s%3N) - before)), \"file_bytes\": $(stat -c %s "$work/many.json")}"
+  record "{\"system\": \"$s\", \"test\": \"scale-deploy\", \"ok\": true, \"ms\": $(($(now_ms) - before)), \"file_bytes\": $(stat -c %s "$work/many.json")}"
   watch "$s" scale-deploy 0
   line=$(MX_TIMEOUT=900 client "$s" "$work/load" sweep -domains "$DOMAINS" -deadline 7m)
   record "$(python3 -I -c 'import json,sys; print(json.dumps({"system": sys.argv[1], "test": "scale-sweep", **json.loads(sys.argv[2])}))' "$s" "$line")"
@@ -324,9 +326,9 @@ scale() {
   client "$s" "$work/load" until -name added.ving.test -deadline 3m >"$work/until" &
   local waiting=$!
   sleep 1
-  before=$(date +%s%3N)
+  before=$(now_ms)
   MX_TIMEOUT=600 mx "$s" nca deploy -f /root/next.json </dev/null >"$out/$s-deploy-next.log" 2>&1 || say "$s: the deploy of one more failed"
-  after=$(date +%s%3N)
+  after=$(now_ms)
   wait "$waiting" || true
   record "$(python3 -I -c 'import json,sys
 s, before, after, line = sys.argv[1:]
