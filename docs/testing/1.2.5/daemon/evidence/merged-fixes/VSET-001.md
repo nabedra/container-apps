@@ -16,7 +16,7 @@ which was **not run** (the round ended before its build could finish). Nothing f
 | (4) uninstall and `setup`: active within 60 s, same ID, container kept | active after 0.6 s, ID unchanged, container ID and start time equal |
 | (5) `setup --restore` on a clean machine lists the app | true |
 | (6) `install` and `init` unknown, named nowhere | exit 2 on two machines; 0 in `--help` and in `strings` |
-| Negative control: a `join` that does not install fails (2) | **not run** |
+| Negative control: a `join` that does not install fails (2) | **not finished** when this was written: run 51484742592 |
 
 ## Rerun
 
