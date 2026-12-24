@@ -23,6 +23,8 @@ net=$FIX_PREFIX-net
 export ACME_PREFIX=$FIX_PREFIX-acme ACME_WORK=$FIX_WORK/acme
 export ACME_GATE_IP=$FIX_SUBNET.40 ACME_PEBBLE_IP=$FIX_SUBNET.41
 export VTLS_RX=$FIX_WORK/rx
+# The host outside the cluster needs a public address: the product says no private one (reading for (b)).
+export VTLS_OUTSIDE_IP=198.51.100.4
 
 down() { bash "$cluster" down >/dev/null 2>&1 || echo "cluster.sh down left something behind"; }
 down
@@ -58,6 +60,19 @@ docker run -d --name "$FIX_PREFIX-receiver" --network "$net" --ip "$FIX_SUBNET.4
     python -u /vtls/receiver.py --cert /rx/rx.pem --key /rx/rx.key --secret-file /rx/secret --out /rx/events.jsonl >/dev/null
 docker run -d --name "$FIX_PREFIX-outside" --network "$net" --ip "$FIX_SUBNET.45" python:3.11-slim-bookworm \
     python -u -m http.server 80 >/dev/null
+# Its public address is a second one on the same interface; the machines and Pebble route to it.
+inside() { # CONTAINER COMMAND...: in the network of a container that has no such command
+    local of=$1
+    shift
+    docker run --rm --network "container:$of" --cap-add NET_ADMIN --entrypoint "$1" nca-live-machine:1 "${@:2}"
+}
+inside "$FIX_PREFIX-outside" ip addr add "$VTLS_OUTSIDE_IP/32" dev eth0
+for of in "$FIX_PREFIX-m1" "$FIX_PREFIX-m2" "$FIX_PREFIX-m3" "$ACME_PREFIX-pebble"; do
+    inside "$of" ip route add "$VTLS_OUTSIDE_IP/32" via "$FIX_SUBNET.45"
+    # A record that points at a host nothing reaches would be another cause than (b).
+    inside "$of" curl -s -o /dev/null -m 5 --retry 5 --retry-connrefused "http://$VTLS_OUTSIDE_IP/" ||
+        { echo "$of does not reach $VTLS_OUTSIDE_IP" >&2; exit 1; }
+done
 
 # cluster.sh replaces keys and tokens in what it prints.
 bash "$cluster" setup m1

@@ -8,10 +8,19 @@ Files: `aws.sh` (both parts), `run.sh` (one cluster), `drive.py` (records), `jud
 
 Three machine containers, all controllers. `m1` and `m2` are ingress machines, `m3` takes the role in (d). Pebble
 with one profile behind the fixture's gate, which is the DNS server, gives `caa` and `rateLimited`, and can drop
-every connection. A web server at `.45` of the cluster's network is the "host outside the cluster". A webhook for
+every connection. The "host outside the cluster" is a web server with the public
+address `198.51.100.4` (reading for (b)): a second address on `.45` of the cluster's network, to which the machines
+and Pebble have a route. A webhook for
 `certificate.*` with a signing secret goes to an HTTPS receiver at `.46`. One second app (`ok.nca.test` on `m1`)
 has its certificate before the first cause. A signed test delivery must reach the receiver before anything else. Every cause has its own domain and app. The causes run one after the
 other; the domain that is left failing (`stuck.nca.test`, pointed at the outside host) runs beside all of them.
+
+## The order of the causes
+
+(a), (b), (c), (e), (f), (g), then (d), each in a time window of its own, on one cluster. (d) is last because of
+this: while an ingress machine has both ports taken, the product tells every domain that fails a check about that
+machine's port, also one whose record points elsewhere. The other causes are over by then. The domain that is left
+failing runs beside (d); of it only the failed validations and the events are judged, not the reason.
 
 ## Sentences
 
@@ -32,7 +41,7 @@ whole (a closing full stop is allowed), with the real domain and address.
 | `S.1` | "A second app with a healthy route answers every request of a steady 10 a second" | `steady.py`, a new verified connection each 100 ms from before the first cause to the end | 0 failures, at least 9.5 a second, no gap over 2 s |
 | `S.2` | spec: "An existing certificate keeps being served" | serial numbers the visitors saw, and their failed handshakes | one serial, no failed handshake |
 
-Causes: (a) no record; (b) the record points at `.45`; (c) `m2`'s ports 80 and 443 dropped for Pebble only; (d) the
+Causes: (a) no record; (b) the record points at `198.51.100.4`; (c) `m2`'s ports 80 and 443 dropped for Pebble only; (d) the
 other program on 80 and 443 of `m3`; (e) a CAA record, and the gate answers `caa`; (f) the gate answers
 `rateLimited` with `Retry-After: 240`, for a name below a registered domain of its own (`limited.test`); (g) the
 gate drops every connection. Fixes: add the record; point it at `m1`; open the ports; stop the program; remove the
