@@ -37,6 +37,15 @@ edit("shared/final/aws.sh", r"(?s)    # The checks name the versions.*?>\"\$UPD/
 if record == "VUPD-001":
     edit(f"{record}/final/run.sh", r"grep -q '\^982a4fc9' \"\$UPD/REF\" \|\| die \"[^\"]*\"", 'grep -q . "$UPD/REF" || die "no rel/updF/REF"')
 
+if record == "VUPD-002":
+    # E5's window edge: a named time counts as a slot only when 10 s of the window follow it, but a request counts as
+    # soon as it is in the window. A check named 9.8 s before the end was therefore "unmatched", though the daemon
+    # had named its time. A request now has to be at any named time; each full slot still needs exactly one.
+    edit(f"{record}/final/analyze.py",
+         r'unmatched = \[e\["t"\] for e in requests if not any\(abs\(e\["t"\] - s\) <= 10 for s in slots\)\]',
+         'unmatched = [e["t"] for e in requests\n'
+         '                 if not any(abs(e["t"] - r["update"]["next_check"]) <= 10 for r in run.reads)]')
+
 for path in new.rglob("*"):
     if path.suffix not in (".sh", ".py"):
         continue
