@@ -21,7 +21,7 @@ I run my own apps on Linux machines I control.
 - 🟢 I can bring my own certificate. I add it once, every matching domain uses it, and I renew it the same way. [VCERT-001], [VCERT-002], [VCERT-003]
 - 🟢 I can use private images and secrets without writing a password in my code. [VIMG-001], [COR-215]
 - 🟢 I can run a job on a schedule or by hand, and see every run. [VRUN-001], [VRUN-002]
-- 🟡 My app keeps its files through restarts and updates, and an external disk follows it between machines, with NCA creating that disk for me on AWS. *Local disks and shared AWS files worked. Apps could not use new EBS disks.* [REC-020], [VVOL-001], [VAWS-003], [VAWS-004]
+- 🟡 My app keeps its files through restarts and updates, and an external disk follows it between machines, with NCA creating that disk for me on AWS. *AWS disks worked after a planned move. Growth, recovery after sudden loss and 13 distinct mounts still need proof.* [REC-020], [VVOL-001], [VAWS-003], [VAWS-004]
 - 🟢 If I lose the cluster, a backup brings back my apps and secrets. It doesn't hold my apps' files. [REC-027], [REC-028]
 - 🟢 NCA updates itself. It checks every day, and my apps and deploys never stop. I can also start an update by hand. [VUPD-001], [VUPD-002], [VUPD-003], [VUPD-004], [VUPD-005]
 

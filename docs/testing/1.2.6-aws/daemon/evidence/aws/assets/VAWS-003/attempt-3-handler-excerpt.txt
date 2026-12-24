@@ -1,0 +1,9 @@
+2026-12-24T14:06:30.648000Z nca-aws: event 3: started 2 x t3.medium in us-east-1a: m1, m2
+2026-12-24T14:08:48.065000Z nca-aws: event 90: nothing to start: 0 machines wanted, 1 on their way, room for 0
+2026-12-24T14:18:50.629000Z nca-aws: event 94: started 1 x t3.medium in us-east-1a: m3
+2026-12-24T14:18:53.638000Z nca-aws: volume resize is done
+
+EC2 launch times of the three workers (resource identifiers omitted):
+2026-12-24T14:06:30+00:00
+2026-12-24T14:06:30+00:00
+2026-12-24T14:18:50+00:00

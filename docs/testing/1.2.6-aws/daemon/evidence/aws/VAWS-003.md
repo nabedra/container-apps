@@ -1,5 +1,47 @@
 # VAWS-003 — Disks are made, follow the app, grow and go
 
+## Attempt 3 — FAIL (focused EBS lifecycle)
+
+On 24 December 2026 the authorized focused `VAWSA-003` check ran on the
+integrated product and check commit `2084cf07e22219d7ddbbc0ca260a7a2dc4619a90`
+with the AWS harness at `d955493ab24fbaa6f26553ee642450df9c1d51de`. One Ubuntu
+24.04 `m7i.xlarge` Spot controller and two `t3.medium` workers started in one
+Availability Zone. A third worker launched after the clause 3 deadline. The
+command ran 1,923 s (32 min 3 s) and exited 1. The harness reported failure
+at 14:38:33 UTC, about 34 minutes after the controller started. The product
+binary SHA-256 was
+`4fe8a3cec8c025451fd16a50eae17dd8c312631e50a7fdf263a7912ce32a9307`.
+The [result output](assets/VAWS-003/attempt-3-result.txt) retains each focused
+verdict. The [handler excerpt and worker launch times](assets/VAWS-003/attempt-3-handler-excerpt.txt)
+record the delayed replacement and resize message without resource identifiers.
+
+| Clause | Observation |
+| --- | --- |
+| 1 · PASS | Both workers were active in 60 s. All three applications were ready on the labelled worker in 20 s. One EC2 inventory response showed three distinct attached encrypted `gp3` disks of 1, 2 and 1 GiB. Every disk had the four expected tag keys and values. |
+| 2 · PASS | The app was ready on the other worker 57 s after the drain began. The 64 MiB file had the same SHA-256. EC2 showed the disk attached solely to the new worker and absent from the old worker's device list. |
+| 3 · FAIL | After the drain, the source apps were ready and the drained worker was removed. The check missed its 600 s replacement-worker limit at 14:18:49 UTC. The handler had counted one machine on its way and room for zero at 14:08:48 UTC. EC2 launched the third worker at 14:18:50 UTC. The check never reached abrupt termination of the survivor, its app recovery, checksums or attachment verification. |
+| 4 · FAIL | The 2 GiB app was ready and served its initial size and write. The pod did not show the grown filesystem within 900 s. Although the handler reported `volume resize is done` at 14:18:53 UTC, the final checksum and EC2 size on the same disk were unobserved. |
+| 5 · PASS | For 5b, the non-retained app was ready in 10 s and after removal its disk was absent from EC2 in 44 s. Attempt 2 already verified 5a, including deletion of the retained disk in 12 s after explicit volume removal. |
+| 6–8 · PASS (carried) | The focused launcher excluded these already observed clauses. See attempt 2 below for the shared EFS, missing configuration and refusal observations. |
+| 9 · FAIL | At 61 s the app was ready and EC2 confirmed 13 of its 13 disks attached to one `t3.medium`, with 17 disks attached in all. All 13 paths reported `ext4` and returned the SHA-256 of their respective 4 MiB writes. The check found only one distinct device string among them. It reads the source field in `/proc/self/mounts`, so the observation establishes equal mount source strings. The count of distinct underlying devices remains unproven. |
+| Control · PASS (carried) | The 1.2.5 control in attempt 2 failed clause 1 for the intended `/dev/sdf` reuse reason. |
+
+Read-only AWS inventory at 14:40:48 UTC verified that the batch controller
+and all three historical workers were terminated, with zero controller or
+worker EBS volumes and zero EFS access points bearing their exact marks.
+
+Clauses 3, 4 and 9 still need successful observations. The next check needs
+a replacement in time for the abrupt-loss step, the grown filesystem and
+unchanged data on the same EC2 disk, and verified distinct device identities
+for the 13 working mounts. The control and clauses already observed remain
+recorded below and in this attempt.
+
+Reproduce from the harness commit above.
+
+```sh
+AWS_PROFILE=nca-test scripts/aws/check run VAWSA-003 --ref 2084cf07e22219d7ddbbc0ca260a7a2dc4619a90
+```
+
 ## Attempt 2 — FAIL
 
 On 24 December 2026 the full check ran on product and check commit
