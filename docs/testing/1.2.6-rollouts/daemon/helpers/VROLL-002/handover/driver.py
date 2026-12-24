@@ -38,9 +38,9 @@ def observe(condition, description):
         FAILURES.append(description)
 
 
-def send(api, version, mode):
-    spec = App("web", image=IMAGE, port=8080, health="/health", scale=3,
-               routes=[Route(HOST, https=False)], env={"APP": "web", "VERSION": version, "MODE": mode},
+def send(api, version, mode, app="web"):
+    spec = App(app, image=IMAGE, port=8080, health="/health", scale=3,
+               routes=[Route(f"{app}.test", https=False)], env={"APP": app, "VERSION": version, "MODE": mode},
                reserved_cpu=0.1, reserved_memory="64Mi", max_memory="128Mi", stop_timeout="25s").to_dict()
     answer = api.call("POST", "/v3/deploy", {"resources": [{"kind": "app", "spec": spec}]}, retry=False)
     require(answer["status"] < 300, f"deploy request of {version} failed: HTTP {answer['status']}")
@@ -49,8 +49,8 @@ def send(api, version, mode):
     return ident
 
 
-def requests(start, end):
-    rows = (WORK / "out/load.jsonl").read_text().split("\n")
+def requests(start, end, filename="load.jsonl"):
+    rows = (WORK / "out" / filename).read_text().split("\n")
     return [r for line in rows[:-1] if (r := json.loads(line)) and start <= r["s"] < end]
 
 

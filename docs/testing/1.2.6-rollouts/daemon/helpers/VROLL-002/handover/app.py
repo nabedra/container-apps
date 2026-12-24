@@ -42,12 +42,14 @@ async def serve(reader, writer):
                     note("upload-prefix", write=ident, bytes=len(prefix))
                     body = prefix + await reader.readexactly(length - len(prefix))
                     digest = hashlib.sha256(body).hexdigest()
-                    # No deduplication: one record for each completed write.
-                    note("upload-commit", write=ident, bytes=len(body), sha256=digest)
+                    # Record every attempted write and every actual commit, even for a repeated ID.
+                    code = 500 if MODE == "reject-upload" else 200
+                    event = "upload-reject" if code == 500 else "upload-commit"
+                    status_fields = {"status": code} if code == 500 else {}
+                    note(event, write=ident, bytes=len(body), sha256=digest, **status_fields)
                     response = digest.encode()
                 finally:
                     uploading -= 1
-                code = 200
             elif path.startswith(b"/health"):
                 if b"probe=ready" in path and ready is None:
                     if startup:

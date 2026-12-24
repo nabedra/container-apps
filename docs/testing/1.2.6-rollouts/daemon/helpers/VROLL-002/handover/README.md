@@ -16,3 +16,15 @@ Each trial starts after 65 seconds of stable traffic. The client sends the first
 - `product` runs a healthy and a late-failing trial on the corrected candidate. The healthy deployment must reach `ready` and serve five seconds of sustained load. The late-failing deployment must sample actual 500s from ingress traffic while the upload is pending, end failed with HTTP 500 as the reason, and leave the three old containers running. The check must observe 60 seconds of old-version replies starting three seconds after the first observed candidate 500.
 
 `result.txt` is the verdict. `handover.jsonl` captures the timed milestones and counts. `pods.jsonl` records the application observations. `events.jsonl` records container lifecycle events and `ingress.log` shows when systemd started each ingress process.
+
+## A second trial starts during the switch
+
+```sh
+bash docs/testing/1.2.6-rollouts/daemon/helpers/VROLL-002/handover/run.sh BINARY EMPTY_OUTPUT_DIR overlap
+```
+
+This mode uses the same three controllers and single ingress with two apps, three pods per version, and a distinct Docker network. App A (`web.test`) gets 100 GET and 20 POST requests per second. App B (`writer.test`) gets four GET and one POST per second, keeping the successful sample small enough for a burst of 12 failures to exceed the frozen threshold. Both reserve versions must serve healthy traffic for 60 seconds before the trial.
+
+The driver starts A's healthy trial and requests `nca ingress --switch` about 4 seconds after its last new pod passed readiness. It verifies the incumbent is still serving and the successor is activating, then deploys B at about 5.25 seconds. After a successful ingress response from B's candidate, the driver starts 12 POSTs around second 9 and verifies B's candidate received every prefix. At second 14.5 the client sends the rest of each body. This leaves time to respond within B's original 10-second window. The release time is fixed so the switch can still be pending on a corrected binary.
+
+The same assertions run on the control and product binaries. Each token must have one upstream start, prefix, and rejection, with matching body and response digests and no replay or commit. The count of observed B candidate answers must put the rejection burst below the one-in-100,000 chance threshold at the 1% baseline rate. A must become ready and the successor must complete the switch. B must fail with one HTTP 500 degradation. Its three reserve pods must remain up and serve every reply for 60 seconds starting three seconds after the first rejection.

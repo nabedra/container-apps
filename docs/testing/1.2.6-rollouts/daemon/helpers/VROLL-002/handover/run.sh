@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
 # VROLL-002 supplementary check: a live trial overlaps a real ingress switch.
-# Usage: bash run.sh BINARY EMPTY_OUTPUT_DIR control|product
+# Usage: bash run.sh BINARY EMPTY_OUTPUT_DIR control|product|overlap
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(git -C "$here" rev-parse --show-toplevel)
 binary=$(realpath "$1") mode=$3
-[[ "$mode" == control || "$mode" == product ]]
+[[ "$mode" == control || "$mode" == product || "$mode" == overlap ]]
 mkdir -p "$2"
 out=$(realpath "$2")
 [[ -z $(ls -A "$out") ]]
 
 export LIVE_PREFIX=nca-128sol-handover LIVE_SUBNET_PREFIX=172.26.197 LIVE_CPUS=2 LIVE_MEMORY=3g NCA_BIN=$binary
+if [[ "$mode" == overlap ]]; then
+    export LIVE_PREFIX=nca-128sol-rolloverlap LIVE_SUBNET_PREFIX=172.26.198
+fi
 # Fail before registering cleanup if this fixture's names are in use.
 [[ -z $(docker ps -a --filter "name=^$LIVE_PREFIX-" -q) ]]
 [[ -z $(docker volume ls --filter "name=^$LIVE_PREFIX-" -q) ]]
@@ -23,7 +26,7 @@ MACHINES=(m1 m2 m3)
 LIVE_IMAGES=(busybox:stable)
 cleanup() {
     local rc=$?
-    docker rm -f "$(ctr load)" >/dev/null 2>&1 || true
+    docker rm -f "$(ctr load)" "$(ctr load-writer)" >/dev/null 2>&1 || true
     mx m1 journalctl -u 'nca-ingress*' --no-pager -o short-iso-precise </dev/null >"$out/ingress.log" 2>&1 || true
     clean >/dev/null 2>&1 || true
     if [[ -n ${tag:-} ]]; then docker image rm "$tag" >/dev/null 2>&1 || true; fi
@@ -68,4 +71,13 @@ mx m1 test -s /run/nca-ingress.serving </dev/null
 docker run -d --name "$(ctr load)" --network "$LIVE_NET" --user "$(id -u):$(id -g)" \
     -v "$here/../load.py:/load.py:ro" -v "$work/out:/out" python:3.11-slim-bookworm \
     python3 -u /load.py --targets "$(ip_of m1)" --host web.test --out /out/load.jsonl >/dev/null
-python3 -B "$here/driver.py" "$out" "$mode" | tee "$out/result.txt"
+if [[ "$mode" == overlap ]]; then
+    # Keep candidate samples sparse enough to give a decisive burst of upload failures.
+    docker run -d --name "$(ctr load-writer)" --network "$LIVE_NET" --user "$(id -u):$(id -g)" \
+        -v "$here/../load.py:/load.py:ro" -v "$work/out:/out" python:3.11-slim-bookworm \
+        python3 -u /load.py --targets "$(ip_of m1)" --host writer.test --get 4 --post 1 \
+        --out /out/load-writer.jsonl >/dev/null
+    PYTHONPATH="$here/..${PYTHONPATH:+:$PYTHONPATH}" python3 -B -m handover.overlap "$out" "$mode" | tee "$out/result.txt"
+else
+    python3 -B "$here/driver.py" "$out" "$mode" | tee "$out/result.txt"
+fi
