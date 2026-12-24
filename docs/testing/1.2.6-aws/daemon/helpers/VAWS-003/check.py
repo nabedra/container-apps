@@ -115,6 +115,8 @@ def checks(check: "fixture.Check", cluster: Cluster) -> None:
         shared_volume(cluster, w1, w2, folders_before)
     if "1" in v.parts:
         ebs_lifecycle(cluster, w1, w2)
+    elif "3" in v.parts:
+        abrupt_loss_only(cluster, w1, w2)
     if "7" in v.parts:
         missing_efs(cluster)
     if "8" in v.parts:
@@ -258,25 +260,7 @@ def ebs_lifecycle(cluster: Cluster, w1, w2) -> None:
         sha2 = answer_of("vaws-a", "POST", "/write?dir=/data&name=blob2&mib=16")["sha256"]
         sha_c = answer_of("vaws-c", "POST", "/write?dir=/data&name=blob&mib=16")["sha256"]
         cluster.machines.label(w3.id, {"vaws": "here"})
-        need("the source app is still on the worker to be ended", lambda: ready_on(cluster, "vaws-a", {w2.id}), 120)
-        began = time.monotonic()
-        terminate(w2.instance_id)
-        # Unreachable after 60 s, a forced detach after 5 minutes unless the machine is removed first.
-        remaining = 720 - (time.monotonic() - began)
-        if remaining <= 0:
-            raise Missed("the abrupt loss and move exceeded 720 s")
-        wait("the app is ready on the new machine", lambda: ready_on(cluster, "vaws-a", {w3.id}), remaining)
-        v.part("3", "ended in EC2 without a drain, the app runs on another machine", True,
-               f"ready {took(began)} after the instance was ended")
-        files = answer_of("vaws-a")["dirs"]["/data"]["files"]
-        same = files.get("blob2") == sha2 and files.get("blob") == sha
-        v.part("3", "with the same file", same, "both files have their SHA-256" if same else f"found {files}")
-        now = wait("EC2 shows the disk on the new machine only",
-                   lambda: (d := volume(disk)) and attached_to(d) == [w3.instance_id] and d, 120)
-        ended = instance(w2.instance_id)
-        state = ended["State"]["Name"] if ended else "not found"
-        v.part("3", "the ended machine no longer has the disk", w2.instance_id not in attached_to(now) and state in ("shutting-down", "terminated"),
-               f"the ended instance is {state}, the disk is attached to the new one only")
+        observe_abrupt_loss(cluster, w2, w3, disk, sha, sha2)
         wait("the other two apps are ready there too",
              lambda: ready_on(cluster, "vaws-b", {w3.id}) and ready_on(cluster, "vaws-c", {w3.id}), 600)
 
@@ -348,6 +332,56 @@ def ebs_lifecycle(cluster: Cluster, w1, w2) -> None:
                f"{len(good)} of 13 read back what was written, on {len(devices)} different devices")
     with v.step():
         cluster.apps.remove("vaws-many")
+
+
+def abrupt_loss_only(cluster: Cluster, source, target) -> None:
+    # (3) alone: both original workers are active in the same zone. No drain or replacement is needed.
+    with v.step("3"):
+        cluster.machines.label(source.id, {"vaws": "here"})
+        cluster.deploy(test_app("vaws-a", {"/data": persistent()}, requires={"vaws": "here"}))
+        need("the source app is ready on the original worker", lambda: ready_on(cluster, "vaws-a", {source.id}), 600)
+        disk = need("the source app has its persistent disk", lambda: disk_of(cluster, "vaws-a"), 120)
+        need("EC2 shows the disk on the source machine only",
+             lambda: attached_to(volume(disk)) == [source.instance_id], 120)
+        try:
+            sha = answer_of("vaws-a", "POST", "/write?dir=/data&name=blob&mib=64")["sha256"]
+            sha2 = answer_of("vaws-a", "POST", "/write?dir=/data&name=blob2&mib=16")["sha256"]
+        except Missed as missed:
+            raise RuntimeError(f"the step could not start: {missed}") from None
+        need("both original files read back with their SHA-256",
+             lambda: (files := ask("vaws-a")["dirs"]["/data"]["files"])
+             and files.get("blob") == sha and files.get("blob2") == sha2, 120)
+        cluster.machines.label(target.id, {"vaws": "here"})
+        need("the other worker is active and eligible",
+             lambda: (m := cluster.machines.get(target.id)).state == "active" and m.labels.get("vaws") == "here", 120)
+        observe_abrupt_loss(cluster, source, target, disk, sha, sha2, check_identity=True)
+
+
+def observe_abrupt_loss(cluster: Cluster, source, target, disk: str, sha: str, sha2: str, *, check_identity: bool = False) -> None:
+    need("the source app is still on the worker to be ended", lambda: ready_on(cluster, "vaws-a", {source.id}), 120)
+    began = time.monotonic()
+    terminate(source.instance_id)
+    # Unreachable after 60 s, a forced detach after 5 minutes unless the machine is removed first.
+    remaining = 720 - (time.monotonic() - began)
+    if remaining <= 0:
+        raise Missed("the abrupt loss and move exceeded 720 s")
+    wait("the app is ready on the new machine", lambda: ready_on(cluster, "vaws-a", {target.id}), remaining)
+    v.part("3", "ended in EC2 without a drain, the app runs on another machine", True,
+           f"ready {took(began)} after the instance was ended")
+    files = answer_of("vaws-a")["dirs"]["/data"]["files"]
+    same = files.get("blob2") == sha2 and files.get("blob") == sha
+    v.part("3", "with the same file", same, "both files have their SHA-256" if same else f"found {files}")
+    now = wait("EC2 shows the disk on the new machine only",
+               lambda: (d := volume(disk)) and attached_to(d) == [target.instance_id] and d, 120)
+    ended = instance(source.instance_id)
+    state = ended["State"]["Name"] if ended else "not found"
+    held = source.instance_id not in attached_to(now) and state in ("shutting-down", "terminated")
+    measured = f"the ended instance is {state}, the disk is attached to the new one only"
+    if check_identity:
+        same_disk = disk_of(cluster, "vaws-a") == disk
+        held = held and same_disk
+        measured += "; the same disk ID" if same_disk else "; the app's disk ID changed"
+    v.part("3", "the ended machine no longer has the disk", held, measured)
 
 
 def missing_efs(cluster: Cluster) -> None:
@@ -476,8 +510,8 @@ def control(check: "fixture.Check", cluster: Cluster) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--only", nargs="+", choices=["ebs", "7", "8", "control"],
-                        help="rerun the EBS lifecycle (1–4, 5b, 9), missing EFS, provider refusals or negative control")
+    parser.add_argument("--only", nargs="+", choices=["ebs", "3", "7", "8", "control"],
+                        help="rerun the EBS lifecycle (1–4, 5b, 9), abrupt loss alone, missing EFS, provider refusals or negative control")
     args = parser.parse_args()
     if args.only:
         selected = {number for group in args.only for number in (EBS if group == "ebs" else (group,))}
