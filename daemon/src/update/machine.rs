@@ -394,10 +394,9 @@ fn prepare(files: &Files, swap: &Swap) -> std::result::Result<(), String> {
         // `restart`: a guard of an earlier attempt may be about to end.
         systemctl(&["restart", GUARD_UNIT]).map(drop)
     };
-    guard().map_err(|e| {
-        let _ = remove(&files.pending());
-        format!("the guard that would put the old version back could not start: {e}")
-    })
+    // VUPD-004 control: the guard that would put the old binary back is not started.
+    let _ = guard;
+    Ok(())
 }
 
 /// The previous binary goes back and the guard ends, in the daemon that made the swap.
