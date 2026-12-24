@@ -823,6 +823,19 @@ pub enum Command {
         certificates: Vec<crate::state::automatic::Adopted>,
         root: Option<crate::state::automatic::NewRoot>,
     },
+    /// 1.2.6: the secret behind the keys between the machines (`state/pairs.rs`), sealed with the
+    /// data key; proposed by the leader only. Answers [`Outcome::Applied`]: `false` when there is
+    /// one.
+    CreatePairSecret {
+        id: String,
+        sealed: Vec<u8>,
+    },
+    /// 1.2.6: these machines hold their keys of the secret `id`. Answers [`Outcome::Applied`]:
+    /// whether that was new.
+    HoldPairSecret {
+        id: String,
+        machines: std::collections::BTreeSet<MachineId>,
+    },
     /// Several independent commands in one log entry (a scheduler pass's placements, one
     /// status report): `apply` runs and checks each exactly as if it were its own entry, in
     /// order, and a rejected one changes nothing while the others still apply. Answers
@@ -2875,6 +2888,18 @@ pub struct PeerRoute {
     pub underlay: IpAddr,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub overlay: Option<OverlayIdentity>,
+    /// (1.2.6) Absent while the cluster has no secret for these keys (`state::pairs`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pair: Option<PairKey>,
+}
+
+/// The preshared key of WireGuard between a view's machine and one of its peers.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct PairKey {
+    #[serde(with = "crate::net::wireguard::secret_base64")]
+    pub(crate) key: crate::net::wireguard::Secret,
+    /// Both machines are known to hold the key: use it, and never go back.
+    pub both: bool,
 }
 
 /// One allow rule; everything else across apps is denied.

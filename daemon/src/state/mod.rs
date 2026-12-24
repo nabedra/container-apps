@@ -53,6 +53,7 @@ pub mod drain; // P6
 pub mod handlers; // P8
 pub mod ingress; // 1.2.6
 pub mod links; // 1.2.5 cluster links
+pub mod pairs; // 1.2.6
 pub mod quota; // 1.2.3 label quotas
 pub mod rollout; // P3
 mod rows; // 1.2.5

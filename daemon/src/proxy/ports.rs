@@ -3,7 +3,6 @@
 //! Both sockets have `SO_REUSEPORT`, the same address and the same owner, so they form a group in
 //! the kernel, and a program of one instruction names the member that gets each connection. The
 //! members count from 0 in the order they were opened; when one closes, the last takes its place.
-//! Seen in `docs/testing/1.2.6/daemon/helpers/VTAKE-001/kernel.py`.
 
 use crate::{Error, Result};
 use std::collections::BTreeSet;

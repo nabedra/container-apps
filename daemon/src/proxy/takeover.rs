@@ -13,8 +13,6 @@
 //! | 9 | Caddy keeps the connections it has and follows changes of pods | the same | ours; only the daemon starts Caddy, and it doesn't any more |
 //! | 10 | No connection left, a route or a certificate changed, or `ingress_caddy_stay` (a day) over: Caddy is stopped. It still finishes the requests it has, until the day is over | stopped again | ours |
 //! | 11 | A day after step 8 nothing of Caddy is left | removed again | the same |
-//!
-//! Proven step by step in `docs/testing/1.2.6/daemon/helpers/VTAKE-001/`.
 
 use super::place::{CaddyIs, Phase, Place};
 use super::{Edge, Wanted, handshake, kept, lock, ports, units};
@@ -31,7 +29,7 @@ use std::time::Duration;
 const CERTIFICATES: Duration = Duration::from_secs(60);
 /// The domains checked at once.
 const AT_ONCE: usize = 32;
-/// The sum of this many looks without a serving process of ours, and Caddy comes back.
+/// This many looks in a row without a serving process of ours, and Caddy comes back.
 const DOWN: u64 = 30;
 /// A look is a second: Caddy's connections are counted every so many.
 const COUNT: u64 = 5;
