@@ -149,17 +149,15 @@ Each API replica reserves half a core and 512 MiB. Three need 1.5 cores and 1.5 
 Scaling happens at two levels. An app scales its pods with `scale=` or `Autoscale`. The cluster bounds its workers with one `MachineScale`, and an infrastructure responder boots and terminates hosts when the cluster asks through `capacity.needed` and `machine.idle`.
 
 ```python
-from nabedra_container_apps import App, Autoscale, Cluster, Job, MachineScale, PrivateImage, Secret
-from nabedra_container_apps.aws import IAM
+from nabedra_container_apps import App, Autoscale, Cluster, MachineScale, PrivateImage, Secret, aws
 
 ECR = "123456789012.dkr.ecr.eu-west-1.amazonaws.com"
-ecr = IAM(access_key="AKIAEXAMPLE", secret_key=Secret("aws-secret-key"))   # IAM() uses the machine's role
+ecr = aws.IAM(access_key="AKIAEXAMPLE", secret_key=Secret("aws-secret-key"))   # IAM() uses the machine's role
 
 with Cluster.from_env() as cluster:
     cluster.deploy(
         MachineScale(min=2, max=20),
-        Job("nca-machines", image=PrivateImage(f"{ECR}/nca-machines:1.0", credentials=ecr),
-            on=["capacity.needed", "machine.idle"], infrastructure=True),
+        aws.Machines("m7i.large"),
         App("web", image=PrivateImage(f"{ECR}/web:3", credentials=ecr), routes=["example.com"],
             scale=Autoscale(min=0, max=20)),
     )
@@ -167,11 +165,35 @@ with Cluster.from_env() as cluster:
 
 Two workers stay warm even with no pods on them, and the cluster never asks for more than 20. `web` stops its last pod a little over five minutes after its last request. The next request to `example.com` starts one pod and is served by it, after as long as the image takes to start on the machine; if the pod is not ready within 30 seconds the request gets `503` with `Retry-After: 5`. Set the secret first with `cluster.secrets.set("aws-secret-key", value)`. A private image on any other registry uses `PrivateImage(ref, credentials=Login(username=..., password=Secret("name")))`. See [release 1.2.2](docs/release-1.2.2.md).
 
+### Machines and disks on AWS
+
+```python
+from nabedra_container_apps import Cluster, MachineScale, aws
+
+with Cluster.from_env() as cluster:
+    cluster.deploy(
+        MachineScale(min=1, max=20),
+        aws.Machines("m7i.large"),
+        aws.Volumes(),
+    )
+```
+
+`aws.Machines` starts EC2 machines when pods don't fit and ends idle ones. `aws.Volumes` makes the disks that apps ask for and moves them with the app. Nothing has to be built or written. The type of machine is the only thing you must choose; system, disk, network, role, spot machines and more have [settings](sdk/python/README.md#machines-and-disks-on-aws) with defaults. When AWS refuses a machine, the waiting pod says why.
+
+One step on AWS comes first, because NCA can't give itself rights. Give the IAM role of your controllers (the role says what AWS lets a machine do) the policy of each helper you use. Both files are in this repository:
+
+```sh
+aws iam put-role-policy --role-name YOUR-CONTROLLERS-ROLE --policy-name nca-machines \
+  --policy-document file://aws-handler/policies/machines.json
+aws iam put-role-policy --role-name YOUR-CONTROLLERS-ROLE --policy-name nca-volumes \
+  --policy-document file://aws-handler/policies/volumes.json
+```
+
 ### Networking and storage
 
 Apps expose their primary port to explicitly granted sources. For example, `connects_to=["api", "statsd/udp"]` permits the source to connect to `api.internal` over TCP and `statsd.internal` over UDP. A serving replica also has a zero-based slot address such as `0.api.internal` and receives `NCA_SLOT`. See [networking and storage](plans/1.2.0/networking-and-storage.md) for grant removal, storage classes and retention.
 
-Persistent and shared storage require an infrastructure responder. A `local` volume pins a slot to one machine. Removing an app can leave billable retained data. Inspect `cluster.volumes.list(state="retained")` and review physical IDs before adoption or irreversible deletion.
+Persistent and shared storage require an infrastructure responder, such as `aws.Volumes()`. A `local` volume pins a slot to one machine. Removing an app can leave billable retained data. Inspect `cluster.volumes.list(state="retained")` and review physical IDs before adoption or irreversible deletion.
 
 ### Certificates
 
@@ -280,7 +302,7 @@ def stop_account(cluster, account):                          # called by the rec
 
 ### Automation
 
-Ordinary event jobs receive `NCA_EVENT`. Explicit infrastructure jobs can receive a short-lived credential for the request. Configure only trusted images as responders. The [AWS responder](aws-handler/README.md) requires its own cloud permissions and a verified image. Webhooks deliver signed notifications independently.
+Ordinary event jobs receive `NCA_EVENT`. Explicit infrastructure jobs can receive a short-lived credential for the request. Configure only trusted images as responders. On AWS [two are ready-made](#machines-and-disks-on-aws); elsewhere, or for your own rules, write a `Job` with `infrastructure=True`. Webhooks deliver signed notifications independently.
 
 ### Link the cluster to a website
 
@@ -392,14 +414,14 @@ nca link list
 - [Admin API v3](docs/api/v3.md): new routes and permissions.
 - [Documentation](https://github.com/nabedra/docs/tree/main/container-apps): guides,
   troubleshooting and references (the Container Apps pages of the Nabedra docs site).
-- [AWS handler](aws-handler/README.md): EC2 machines within the `MachineScale` bounds, and EBS/EFS volumes.
+- [AWS helpers](aws-handler/README.md): how machines, disks and shared volumes are made on AWS, and the rights they need.
 
 ## Repository layout
 
 ```text
 daemon/        Rust daemon and CLI (crate nabedra-container-apps, binary nca)
 sdk/python/    Python SDK (nabedra-container-apps on PyPI)
-aws-handler/   Reference handler for EC2, EBS and EFS
+aws-handler/   The image behind aws.Machines and aws.Volumes, and their IAM policies
 docs/api/      Admin API v3 contract
 plans/1.2.0/   Interface specification
 ```

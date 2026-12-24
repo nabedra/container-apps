@@ -22,7 +22,7 @@ class MachineScaleCollection:
         return f"MachineScaleCollection({self._transport.endpoint!r})"
 
     def get(self) -> MachineScaleStatus:
-        """``min``, ``max``, ``workers`` and ``joining``. Raises ``NotFoundError`` when no
+        """``min``, ``max``, ``workers``, ``joining`` and ``problem``. Raises ``NotFoundError`` when no
         ``MachineScale`` is deployed."""
         return MachineScaleStatus._from_wire(self._transport.request("GET", "/v3/machine-scale"))
 
