@@ -12,7 +12,8 @@ active3() {
     nca_on m1 machines | python3 -c 'import json,sys; i=json.load(sys.stdin)["items"]; sys.exit(len(i)!=3 or any(m["state"]!="active" for m in i))'
 }
 umask 077
-install -m 700 "$NCA_BIN" "$WORK/nca"
+# 755, not 700 as before: 1.2.6 runs the ingress as its own user, which has to execute the binary.
+install -m 755 "$NCA_BIN" "$WORK/nca"
 sha256sum "$WORK/nca" >"$1/binary.sha256"
 for m in "${MACHINES[@]}"; do
     docker cp "$WORK/nca" "$(ctr "$m"):/usr/local/bin/nca"

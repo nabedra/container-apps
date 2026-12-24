@@ -245,16 +245,23 @@ echo "number $n"
 echo "dir $(stat -L -c '%a %U' /run/nca-ingress)"
 echo "sock $(stat -L -c '%a %U' $s)"
 echo "root $(curl -sv -m 2 --unix-socket $s http://x/ 2>&1 | grep -E 'Connected to|denied|refused' | head -1)"
-echo "other $(setpriv --reuid=65534 --regid=65534 --clear-groups curl -sv -m 2 --unix-socket $s http://x/ 2>&1 | grep -E 'Connected to|denied|refused' | head -1)"
+# 65534 (nobody) can be the owner on disk of a DynamicUser directory, so it is the user most likely to get in;
+# 12345 is any other user.
+for u in 65534 12345; do
+echo "other$u $(setpriv --reuid=$u --regid=$u --clear-groups curl -sv -m 2 --unix-socket $s http://x/ 2>&1 | grep -E 'Connected to|denied|refused' | head -1)"
+done
 """
     for m in machines:
         if m not in ingress:
             continue
         rc, out = mx(m, "bash", "-s", inp=script)
         got = dict(l.split(" ", 1) for l in out.splitlines() if " " in l)
-        rec(got.get("dir") == "700 nca-ingress" and "Connected to" in got.get("root", "") and "denied" in got.get("other", ""),
+        # The owner's name is reported, not judged: systemd shows a DynamicUser directory as nca-ingress or nobody.
+        denied = all("denied" in got.get(f"other{u}", "") for u in (65534, 12345))
+        rec(got.get("dir", "").startswith("700 ") and "Connected to" in got.get("root", "") and denied,
             f"[{state} {m}] control socket of process {got.get('number')}: directory {got.get('dir')}, socket {got.get('sock')}; "
-            f"root: {got.get('root', '')[:60]!r}; uid 65534: {got.get('other', '')[:90]!r}")
+            f"root: {got.get('root', '')[:60]!r}; uid 65534: {got.get('other65534', '')[:90]!r}; "
+            f"uid 12345: {got.get('other12345', '')[:90]!r}")
 
 
 def main():
