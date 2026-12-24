@@ -1,0 +1,489 @@
+{
+ "needles": {
+  "key base64 body (PKCS#8 PEM, newlines removed)": 1,
+  "key base64 line chunks (24 characters from offset 56)": 5,
+  "key DER bytes (PKCS#8)": 1,
+  "private scalar (32 bytes)": 1,
+  "PFX password": 1,
+  "encrypted-key password": 1
+ },
+ "sources": {
+  "admin api answer: cli cert add cmp.crt chain.crt cmp.key#2": {
+   "bytes": 378,
+   "hits": []
+  },
+  "admin api answer: cli cert add enc.crt chain.crt enc.p8#22": {
+   "bytes": 151,
+   "hits": []
+  },
+  "admin api answer: cli cert add enc.crt chain.crt enc.p8#25": {
+   "bytes": 133,
+   "hits": []
+  },
+  "admin api answer: cli cert get 000000000000#11": {
+   "bytes": 135,
+   "hits": []
+  },
+  "admin api answer: cli cert get 883ea54c88c0#8": {
+   "bytes": 360,
+   "hits": []
+  },
+  "admin api answer: cli cert list#5": {
+   "bytes": 1234,
+   "hits": []
+  },
+  "admin api answer: cli cert remove 58dfe5b5241b#30": {
+   "bytes": 309,
+   "hits": []
+  },
+  "admin api answer: cli cert remove 883ea54c88c0#16": {
+   "bytes": 23,
+   "hits": []
+  },
+  "admin api answer: cli cert remove 883ea54c88c0#19": {
+   "bytes": 24,
+   "hits": []
+  },
+  "admin api answer: conflict error#31": {
+   "bytes": 282,
+   "hits": []
+  },
+  "admin api answer: http DELETE /v3/certificates/883ea54c88c0#18": {
+   "bytes": 16,
+   "hits": []
+  },
+  "admin api answer: http DELETE /v3/certificates/883ea54c88c0#20": {
+   "bytes": 17,
+   "hits": []
+  },
+  "admin api answer: http GET /v3/certificates#6": {
+   "bytes": 857,
+   "hits": []
+  },
+  "admin api answer: http GET /v3/certificates/000000000000#12": {
+   "bytes": 126,
+   "hits": []
+  },
+  "admin api answer: http GET /v3/certificates/883ea54c88c0#9": {
+   "bytes": 292,
+   "hits": []
+  },
+  "admin api answer: http POST /v3/certificates#23": {
+   "bytes": 154,
+   "hits": []
+  },
+  "admin api answer: http POST /v3/certificates#26": {
+   "bytes": 136,
+   "hits": []
+  },
+  "admin api answer: http POST /v3/certificates#3": {
+   "bytes": 306,
+   "hits": []
+  },
+  "admin api answer: py add cmp#1": {
+   "bytes": 486,
+   "hits": []
+  },
+  "admin api answer: py add exp#0": {
+   "bytes": 486,
+   "hits": []
+  },
+  "admin api answer: py add pfx#27": {
+   "bytes": 486,
+   "hits": []
+  },
+  "admin api answer: py add unsel#28": {
+   "bytes": 470,
+   "hits": []
+  },
+  "admin api answer: py error#21": {
+   "bytes": 80,
+   "hits": []
+  },
+  "admin api answer: py error#24": {
+   "bytes": 62,
+   "hits": []
+  },
+  "admin api answer: py get after remove#14": {
+   "bytes": 62,
+   "hits": []
+  },
+  "admin api answer: py get unknown#10": {
+   "bytes": 62,
+   "hits": []
+  },
+  "admin api answer: py get#7": {
+   "bytes": 486,
+   "hits": []
+  },
+  "admin api answer: py list#4": {
+   "bytes": 1391,
+   "hits": []
+  },
+  "admin api answer: py re-add cmp 2#17": {
+   "bytes": 486,
+   "hits": []
+  },
+  "admin api answer: py re-add cmp#15": {
+   "bytes": 486,
+   "hits": []
+  },
+  "admin api answer: py remove conflict#29": {
+   "bytes": 179,
+   "hits": []
+  },
+  "admin api answer: py remove#13": {
+   "bytes": 4,
+   "hits": []
+  },
+  "backup archive": {
+   "bytes": 1044544,
+   "hits": []
+  },
+  "event stream (GET /v3/events from 0)": {
+   "bytes": 7137,
+   "hits": []
+  },
+  "events with certificate types": {
+   "bytes": 3293,
+   "hits": []
+  },
+  "m1:/var/lib/nca-ingress/certificates/61c13746bba1ff3abf7dd90d0cbbbe8afdfb5a60fc18119c7718bd4f641900d0.json": {
+   "bytes": 1535,
+   "hits": [
+    "key base64 line chunks (24 characters from offset 56)"
+   ]
+  },
+  "m1:/var/lib/nca-ingress/certificates/61c13746bba1ff3abf7dd90d0cbbbe8afdfb5a60fc18119c7718bd4f641900d0.json (decoded)": {
+   "bytes": 1508,
+   "hits": [
+    "key base64 line chunks (24 characters from offset 56)"
+   ]
+  },
+  "m1:/var/lib/nca-ingress/certificates/db2dca4bd610832cedd92e30a99002d7cc6f8f3c173961268b7c024c4164b6ed.json": {
+   "bytes": 1535,
+   "hits": []
+  },
+  "m1:/var/lib/nca-ingress/certificates/db2dca4bd610832cedd92e30a99002d7cc6f8f3c173961268b7c024c4164b6ed.json (decoded)": {
+   "bytes": 1508,
+   "hits": []
+  },
+  "m1:/var/lib/nca-ingress/lock": {
+   "bytes": 0,
+   "hits": []
+  },
+  "m1:/var/lib/nca-ingress/table.json": {
+   "bytes": 363,
+   "hits": []
+  },
+  "m1:/var/lib/nca-ingress/table.json (decoded)": {
+   "bytes": 363,
+   "hits": []
+  },
+  "m1:/var/lib/nca/ingress.json": {
+   "bytes": 65,
+   "hits": []
+  },
+  "m1:/var/lib/nca/local.db": {
+   "bytes": 159744,
+   "hits": []
+  },
+  "m1:/var/lib/nca/local.db-shm": {
+   "bytes": 32768,
+   "hits": []
+  },
+  "m1:/var/lib/nca/local.db-wal": {
+   "bytes": 284312,
+   "hits": []
+  },
+  "m1:/var/lib/nca/overlay.key": {
+   "bytes": 45,
+   "hits": []
+  },
+  "m1:/var/lib/nca/raft.db": {
+   "bytes": 16384,
+   "hits": []
+  },
+  "m1:/var/lib/nca/raft.db-shm": {
+   "bytes": 32768,
+   "hits": []
+  },
+  "m1:/var/lib/nca/raft.db-wal": {
+   "bytes": 646872,
+   "hits": []
+  },
+  "m1:/var/lib/nca/runtime/nca-runc": {
+   "bytes": 4977,
+   "hits": []
+  },
+  "m1:/var/lib/nca/runtime/pods/a4dea1e370227894c352207378c83a4aaccfc14d4c56266728d99f027a801846/hostname": {
+   "bytes": 7,
+   "hits": []
+  },
+  "m1:/var/lib/nca/runtime/pods/a4dea1e370227894c352207378c83a4aaccfc14d4c56266728d99f027a801846/hosts": {
+   "bytes": 38,
+   "hits": []
+  },
+  "m1:/var/lib/nca/runtime/pods/a4dea1e370227894c352207378c83a4aaccfc14d4c56266728d99f027a801846/resolv.conf": {
+   "bytes": 89,
+   "hits": []
+  },
+  "m1:/var/lib/nca/state.db": {
+   "bytes": 1019904,
+   "hits": []
+  },
+  "m1:/var/lib/nca/state.db-shm": {
+   "bytes": 32768,
+   "hits": []
+  },
+  "m1:/var/lib/nca/state.db-wal": {
+   "bytes": 1371992,
+   "hits": []
+  },
+  "m1:/var/lib/nca/tls/ca.pem": {
+   "bytes": 676,
+   "hits": []
+  },
+  "m1:/var/lib/nca/usage.db": {
+   "bytes": 4096,
+   "hits": []
+  },
+  "m1:/var/lib/nca/usage.db-shm": {
+   "bytes": 32768,
+   "hits": []
+  },
+  "m1:/var/lib/nca/usage.db-wal": {
+   "bytes": 61832,
+   "hits": []
+  },
+  "m1:control socket": {
+   "bytes": 265,
+   "hits": []
+  },
+  "m1:docker logs": {
+   "bytes": 0,
+   "hits": []
+  },
+  "m1:inner container a4dea1e37022 logs": {
+   "bytes": 0,
+   "hits": []
+  },
+  "m1:journal all": {
+   "bytes": 118164,
+   "hits": []
+  },
+  "m1:journal nca": {
+   "bytes": 72898,
+   "hits": []
+  },
+  "m1:nca events --daemon": {
+   "bytes": 1147,
+   "hits": []
+  },
+  "m2:/var/lib/nca-ingress/certificates/61c13746bba1ff3abf7dd90d0cbbbe8afdfb5a60fc18119c7718bd4f641900d0.json": {
+   "bytes": 1535,
+   "hits": [
+    "key base64 line chunks (24 characters from offset 56)"
+   ]
+  },
+  "m2:/var/lib/nca-ingress/certificates/61c13746bba1ff3abf7dd90d0cbbbe8afdfb5a60fc18119c7718bd4f641900d0.json (decoded)": {
+   "bytes": 1508,
+   "hits": [
+    "key base64 line chunks (24 characters from offset 56)"
+   ]
+  },
+  "m2:/var/lib/nca-ingress/certificates/db2dca4bd610832cedd92e30a99002d7cc6f8f3c173961268b7c024c4164b6ed.json": {
+   "bytes": 1535,
+   "hits": []
+  },
+  "m2:/var/lib/nca-ingress/certificates/db2dca4bd610832cedd92e30a99002d7cc6f8f3c173961268b7c024c4164b6ed.json (decoded)": {
+   "bytes": 1508,
+   "hits": []
+  },
+  "m2:/var/lib/nca-ingress/lock": {
+   "bytes": 0,
+   "hits": []
+  },
+  "m2:/var/lib/nca-ingress/table.json": {
+   "bytes": 363,
+   "hits": []
+  },
+  "m2:/var/lib/nca-ingress/table.json (decoded)": {
+   "bytes": 363,
+   "hits": []
+  },
+  "m2:/var/lib/nca/ingress.json": {
+   "bytes": 65,
+   "hits": []
+  },
+  "m2:/var/lib/nca/local.db": {
+   "bytes": 159744,
+   "hits": []
+  },
+  "m2:/var/lib/nca/local.db-shm": {
+   "bytes": 32768,
+   "hits": []
+  },
+  "m2:/var/lib/nca/local.db-wal": {
+   "bytes": 201912,
+   "hits": []
+  },
+  "m2:/var/lib/nca/overlay.key": {
+   "bytes": 45,
+   "hits": []
+  },
+  "m2:/var/lib/nca/raft.db": {
+   "bytes": 4096,
+   "hits": []
+  },
+  "m2:/var/lib/nca/raft.db-shm": {
+   "bytes": 32768,
+   "hits": []
+  },
+  "m2:/var/lib/nca/raft.db-wal": {
+   "bytes": 20632,
+   "hits": []
+  },
+  "m2:/var/lib/nca/runtime/nca-runc": {
+   "bytes": 4977,
+   "hits": []
+  },
+  "m2:/var/lib/nca/state.db": {
+   "bytes": 4096,
+   "hits": []
+  },
+  "m2:/var/lib/nca/state.db-shm": {
+   "bytes": 32768,
+   "hits": []
+  },
+  "m2:/var/lib/nca/state.db-wal": {
+   "bytes": 2286632,
+   "hits": []
+  },
+  "m2:/var/lib/nca/tls/ca.pem": {
+   "bytes": 676,
+   "hits": []
+  },
+  "m2:/var/lib/nca/usage.db": {
+   "bytes": 4096,
+   "hits": []
+  },
+  "m2:/var/lib/nca/usage.db-shm": {
+   "bytes": 32768,
+   "hits": []
+  },
+  "m2:/var/lib/nca/usage.db-wal": {
+   "bytes": 37112,
+   "hits": []
+  },
+  "m2:control socket": {
+   "bytes": 265,
+   "hits": []
+  },
+  "m2:docker logs": {
+   "bytes": 0,
+   "hits": []
+  },
+  "m2:journal all": {
+   "bytes": 106571,
+   "hits": []
+  },
+  "m2:journal nca": {
+   "bytes": 21652,
+   "hits": []
+  },
+  "m2:nca events --daemon": {
+   "bytes": 1147,
+   "hits": []
+  },
+  "m3:/var/lib/nca/local.db": {
+   "bytes": 159744,
+   "hits": []
+  },
+  "m3:/var/lib/nca/local.db-shm": {
+   "bytes": 32768,
+   "hits": []
+  },
+  "m3:/var/lib/nca/local.db-wal": {
+   "bytes": 98912,
+   "hits": []
+  },
+  "m3:/var/lib/nca/overlay.key": {
+   "bytes": 45,
+   "hits": []
+  },
+  "m3:/var/lib/nca/raft.db": {
+   "bytes": 4096,
+   "hits": []
+  },
+  "m3:/var/lib/nca/raft.db-shm": {
+   "bytes": 32768,
+   "hits": []
+  },
+  "m3:/var/lib/nca/raft.db-wal": {
+   "bytes": 20632,
+   "hits": []
+  },
+  "m3:/var/lib/nca/runtime/nca-runc": {
+   "bytes": 4977,
+   "hits": []
+  },
+  "m3:/var/lib/nca/state.db": {
+   "bytes": 4096,
+   "hits": []
+  },
+  "m3:/var/lib/nca/state.db-shm": {
+   "bytes": 32768,
+   "hits": []
+  },
+  "m3:/var/lib/nca/state.db-wal": {
+   "bytes": 2286632,
+   "hits": []
+  },
+  "m3:/var/lib/nca/tls/ca.pem": {
+   "bytes": 676,
+   "hits": []
+  },
+  "m3:/var/lib/nca/usage.db": {
+   "bytes": 4096,
+   "hits": []
+  },
+  "m3:/var/lib/nca/usage.db-shm": {
+   "bytes": 32768,
+   "hits": []
+  },
+  "m3:/var/lib/nca/usage.db-wal": {
+   "bytes": 37112,
+   "hits": []
+  },
+  "m3:control socket": {
+   "bytes": 0,
+   "hits": []
+  },
+  "m3:docker logs": {
+   "bytes": 0,
+   "hits": []
+  },
+  "m3:journal all": {
+   "bytes": 104464,
+   "hits": []
+  },
+  "m3:journal nca": {
+   "bytes": 18736,
+   "hits": []
+  },
+  "m3:nca events --daemon": {
+   "bytes": 1147,
+   "hits": []
+  },
+  "serialized view (GET /peer/v1/view as m2)": {
+   "bytes": 5313,
+   "hits": []
+  },
+  "serialized view (GET /peer/v1/view as m3)": {
+   "bytes": 1829,
+   "hits": []
+  }
+ },
+ "serialized_view": "GET /peer/v1/view with m3's peer credentials"
+}
