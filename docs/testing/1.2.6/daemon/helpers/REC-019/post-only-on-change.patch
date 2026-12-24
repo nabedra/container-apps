@@ -1,25 +1,11 @@
 --- a/daemon/src/proxy/ours.rs
 +++ b/daemon/src/proxy/ours.rs
-@@ -203,7 +203,7 @@
-             None => self.await_serving().await?,
-         };
-         let complete = given.loaded.missing.is_empty();
--        if given.table.as_ref() == Some(&table) && !new && !certificates && complete {
-+        if given.table.as_ref() == Some(&table) && !certificates && complete {
-             return Ok(given.loaded.clone());
+@@ -229,8 +229,6 @@ impl Ours {
          }
-         table.number = self
-@@ -245,12 +245,7 @@
- 
-     /// Finds processes that came or went, and gives a new one the table.
-     pub(super) async fn refresh(&self) -> Result<()> {
--        if self.connect().await {
--            let mut given = self.given.lock().await;
--            if given.table.take().is_some() {
--                self.send(&mut given, false).await?;
--            }
--        }
-+        self.connect().await;
-         Ok(())
-     }
- 
+         let complete = given.loaded.missing.is_empty();
+         if given.table.as_ref() == Some(&table)
+-            && self.serving().is_some()
+-            && !self.behind()
+             && !certificates
+             && complete
+         {
