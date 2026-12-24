@@ -24,6 +24,7 @@ mod serve;
 mod sockets;
 mod table;
 mod tls;
+mod trial;
 mod wire;
 
 use crate::{Error, Result};
@@ -43,9 +44,9 @@ use tokio::sync::{Notify, watch};
 const FINISH: Duration = Duration::from_secs(24 * 3600);
 /// How long requests get when the process has to end now.
 const END: Duration = Duration::from_secs(5);
-/// For what the process before this one knows. Without it a visitor's session isn't resumed and an
-/// idle app counts from now.
-const TAKE_OVER: Duration = Duration::from_secs(1);
+/// One window, the last upload check and its silence timer, plus transfer.
+/// Still below the service's 30 s start limit, leaving time for disk restore.
+const TAKE_OVER: Duration = Duration::from_secs(20);
 
 const TIDY: Duration = Duration::from_secs(10);
 
@@ -125,6 +126,7 @@ impl Life {
 impl Ingress {
     /// Returns when nothing more is accepted and the next process may write to disk.
     async fn finish(self: &Arc<Self>) {
+        self.tables.trials.retire();
         self.life.go_to(Stage::Finishing);
         let mut accepting = self.life.accepting.subscribe();
         let _ = accepting.wait_for(|loops| *loops == 0).await;
@@ -198,7 +200,8 @@ pub async fn run(number: u64) -> Result<()> {
     });
     let configs = tls::Configs::new(ingress.tickets.clone());
     let configs = Arc::new(configs.map_err(|e| Error::internal(e.to_string()))?);
-    take_over(&ingress).await;
+    // A live control connection keeps the predecessor off new trials.
+    let _predecessor = take_over(&ingress).await?;
     let me = ingress.clone();
     tokio::task::spawn_blocking(move || {
         if let (Some(table), certificates) = disk::read() {
@@ -212,12 +215,14 @@ pub async fn run(number: u64) -> Result<()> {
     let control = listen(protocol::control_socket(number))?;
     let check = listen(protocol::https_socket(number))?;
     tokio::spawn(control::serve(ingress.clone(), control));
+    tokio::spawn(control::tell_trials(ingress.clone()));
     tokio::spawn(ingress.clone().care());
     serve::open(&ingress, configs.clone(), Door::Check(check));
     for (port, socket) in ports {
         let door = Door::Port(port, TcpListener::from_std(socket)?);
         serve::open(&ingress, configs.clone(), door);
     }
+    ingress.tables.trials.installed(true);
     tracing::info!(number, version = crate::VERSION, ports = ?ingress.ports, "nca ingress started");
     sockets::notify("READY=1");
     tokio::spawn(watch_myself(number));
@@ -248,7 +253,7 @@ pub async fn run(number: u64) -> Result<()> {
 
 /// Asks the newest process before this one that answers, and removes the sockets of those that
 /// are gone.
-async fn take_over(ingress: &Ingress) {
+async fn take_over(ingress: &Ingress) -> Result<Option<client::Client>> {
     for number in client::processes().unwrap_or_default().into_iter().rev() {
         if number >= ingress.number {
             continue;
@@ -261,16 +266,17 @@ async fn take_over(ingress: &Ingress) {
             let _ = std::fs::remove_file(protocol::https_socket(number));
             continue;
         }
-        match tokio::time::timeout(TAKE_OVER, client::Client::take_over(number)).await {
-            Ok(Ok(taken)) => {
-                ingress.tickets.take_over(&taken.ticket_keys);
-                ingress.tables.take_over(taken.activity);
-                return;
-            }
-            Ok(Err(e)) => tracing::info!(number, error = %e, "nothing to take over"),
-            Err(_) => tracing::warn!(number, "the process before this one does not answer"),
-        }
+        // A live predecessor can hold the only copy of a veto. If it
+        // cannot hand off, leave it serving and let the switch retry.
+        let (client, taken) = tokio::time::timeout(TAKE_OVER, client::Client::take_over(number))
+            .await
+            .map_err(|_| Error::unavailable("ingress handover timed out"))??;
+        ingress.tickets.take_over(&taken.ticket_keys);
+        ingress.tables.take_over(taken.activity);
+        ingress.tables.trials.take_over(taken.trials, taken.history);
+        return Ok(Some(client));
     }
+    Ok(None)
 }
 
 fn listen(path: PathBuf) -> Result<UnixListener> {

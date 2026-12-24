@@ -10,6 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
+use tokio::sync::watch;
 
 /// How long the serving process may take for a table. 10,000 certificates take seconds.
 const LOAD: Duration = Duration::from_secs(60);
@@ -51,6 +52,7 @@ pub(super) struct Ours {
     had: AtomicU64,
     /// How often the newest process ended: one that finishes its work is never the newest.
     ends: AtomicU64,
+    trials: Arc<Trials>,
 }
 
 /// Before the machine's part of the daemon runs: a request waits as with no controller.
@@ -63,8 +65,102 @@ impl Waker for Nobody {
     }
 }
 
+/// (1.2.6) What the processes counted in the trials of new versions.
+#[derive(Default)]
+struct Trials {
+    counted: Mutex<Counted>,
+    /// The counts of this machine. Sent again each time a process says the same again: a
+    /// controller may have missed them.
+    sum: watch::Sender<Vec<TrialCount>>,
+}
+
+#[derive(Default)]
+struct Counted {
+    /// The newest process alone owns observation after handover. Older
+    /// processes (including pre-trial versions) may drain for hours.
+    newest: Option<u64>,
+    /// The trials that failed, for as long as a route names them: a process that starts without
+    /// its table must not try again.
+    verdicts: BTreeMap<String, TrialCount>,
+}
+
+impl Trials {
+    fn heard(&self, number: u64, mut trials: Vec<TrialCount>) {
+        let mut counted = lock(&self.counted);
+        let mut changed = false;
+        for count in trials.iter().filter(|count| count.failed) {
+            if counted
+                .verdicts
+                .get(&count.id)
+                .is_none_or(|old| count.asked > old.asked)
+            {
+                counted.verdicts.insert(count.id.clone(), count.clone());
+                changed = true;
+            }
+        }
+        if Some(number) == counted.newest {
+            trials.retain(|c| !counted.verdicts.contains_key(&c.id));
+        } else if changed {
+            // A finishing process cannot refresh a disconnected owner's vote.
+            trials.clear();
+        } else {
+            return;
+        }
+        // Every process can veto. Only the owner can attest to an
+        // uninterrupted window. A retiring process never casts that vote.
+        trials.extend(counted.verdicts.values().cloned());
+        self.sum.send_replace(trials);
+    }
+
+    /// A successor opens its socket only after receiving the snapshot.
+    /// Wait for a fresh report whenever ownership changes, even on abort.
+    fn keep(&self, there: &BTreeSet<u64>) {
+        let mut counted = lock(&self.counted);
+        let newest = there.last().copied();
+        if counted.newest != newest {
+            counted.newest = newest;
+            self.sum
+                .send_replace(counted.verdicts.values().cloned().collect());
+        }
+    }
+
+    fn verdicts(&self) -> BTreeMap<String, TrialCount> {
+        lock(&self.counted).verdicts.clone()
+    }
+
+    /// Forgets the verdicts of trials that no route has any more.
+    fn forget(&self, routes: &[ResolvedRoute]) {
+        let on_trial = || routes.iter().filter_map(|r| r.trial.as_ref());
+        let named = |id: &str| on_trial().any(|(trial, _)| trial.id == id);
+        lock(&self.counted).verdicts.retain(|id, _| named(id));
+    }
+}
+
+/// Hears one process.
+struct Ear {
+    number: u64,
+    waker: Arc<dyn Waker>,
+    trials: Arc<Trials>,
+}
+
+#[async_trait::async_trait]
+impl Waker for Ear {
+    async fn wake(&self, app: &str) -> Option<WakeResult> {
+        self.waker.wake(app).await
+    }
+
+    fn counted(&self, trials: Vec<TrialCount>) {
+        self.trials.heard(self.number, trials);
+    }
+}
+
 /// The table for `routes`, without a number.
-fn table(routes: &[ResolvedRoute], checks: &Checks, unreachable: &BTreeSet<Ipv4Net>) -> Table {
+fn table(
+    routes: &[ResolvedRoute],
+    checks: &Checks,
+    unreachable: &BTreeSet<Ipv4Net>,
+    verdicts: &BTreeMap<String, TrialCount>,
+) -> Table {
     let mut table = Table {
         account_fingerprint: checks.fingerprint.clone(),
         ..Table::default()
@@ -88,6 +184,19 @@ fn table(routes: &[ResolvedRoute], checks: &Checks, unreachable: &BTreeSet<Ipv4N
             path: r.path.clone(),
             https,
             pods: super::reachable(&r.upstreams, unreachable),
+            trial: r.trial.as_ref().map(|(trial, pods)| protocol::Trial {
+                id: trial.id.clone(),
+                pods: super::reachable(pods, unreachable),
+                of: trial.of,
+                wave: trial.wave,
+                verdict: verdicts.get(&trial.id).cloned().or_else(|| {
+                    trial.failed.then(|| TrialCount {
+                        id: trial.id.clone(),
+                        failed: true,
+                        ..TrialCount::default()
+                    })
+                }),
+            }),
             when_empty: WhenEmpty::Ask,
             until: r.until.and_then(|at| u64::try_from(at).ok()),
         });
@@ -127,12 +236,17 @@ impl Ours {
                 // The others may finish by now: they say so to a new connection.
                 clients.clear();
             }
+            self.trials.keep(&there);
         }
         for number in there {
             if lock(&self.clients).contains_key(&number) {
                 continue;
             }
-            let waker = lock(&self.waker).clone().unwrap_or(Arc::new(Nobody));
+            let waker = Arc::new(Ear {
+                number,
+                waker: lock(&self.waker).clone().unwrap_or(Arc::new(Nobody)),
+                trials: self.trials.clone(),
+            });
             match Client::connect(number, waker).await {
                 Ok(client) => {
                     let table = client.hello().table.unwrap_or(0);
@@ -185,6 +299,7 @@ impl Ours {
         let mut given = self.given.lock().await;
         given.known = true;
         given.routes = routes.to_vec();
+        self.trials.forget(routes);
         given.checks = checks;
         let same = given.certificates.len() == certificates.len()
             && given
@@ -223,7 +338,8 @@ impl Ours {
     /// Makes every process have the table of `given`, one that comes meanwhile too.
     async fn send(&self, given: &mut Given, certificates: bool) -> Result<Loaded> {
         self.connect().await;
-        let mut table = table(&given.routes, &given.checks, &given.unreachable);
+        let verdicts = self.trials.verdicts();
+        let mut table = table(&given.routes, &given.checks, &given.unreachable, &verdicts);
         if let Some(old) = &given.table {
             table.number = old.number;
         }
@@ -298,13 +414,22 @@ impl Ours {
     /// Finds processes that came or went, and gives a new one the table.
     pub(super) async fn refresh(&self) -> Result<()> {
         self.connect().await;
-        if self.behind() && self.serving().is_some() {
-            let mut given = self.given.lock().await;
-            if given.known {
-                self.send(&mut given, false).await?;
-            }
+        let mut given = self.given.lock().await;
+        // A verdict that not every process has yet.
+        let unsaid = given.table.as_ref().is_some_and(|table| {
+            let verdicts = self.trials.verdicts();
+            let mut trials = table.routes.iter().filter_map(|r| r.trial.as_ref());
+            trials.any(|t| t.verdict.is_none() && verdicts.contains_key(&t.id))
+        });
+        if (self.behind() || unsaid) && given.known && self.serving().is_some() {
+            self.send(&mut given, false).await?;
         }
         Ok(())
+    }
+
+    /// (1.2.6) What this machine counted in the trials of new versions.
+    pub(super) fn trials(&self) -> watch::Receiver<Vec<TrialCount>> {
+        self.trials.sum.subscribe()
     }
 
     /// Of every domain, all processes together. An error when one that lives doesn't answer: an

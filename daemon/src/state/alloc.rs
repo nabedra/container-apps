@@ -95,11 +95,17 @@ pub(crate) struct EntryCache {
     pods: BTreeMap<(String, String), Option<(std::rc::Rc<Pod>, u64)>>,
     machines: BTreeMap<MachineId, std::rc::Rc<MachineRecord>>,
     reservations: BTreeMap<MachineId, Reservations>,
+    trials: Option<bool>,
 }
 
 impl EntryCache {
     pub fn clear(&mut self) {
         *self = EntryCache::default();
+    }
+
+    /// [`super::trial::known`].
+    fn trials_known(&mut self, c: &Connection) -> bool {
+        *self.trials.get_or_insert_with(|| super::trial::known(c))
     }
 
     fn machine(&mut self, c: &Connection, id: MachineId) -> Result<std::rc::Rc<MachineRecord>> {
@@ -662,7 +668,11 @@ pub(crate) fn allocate(
                 "generation {generation} is not current {current}"
             )));
         }
-    } else if halted.is_some() && !rows.is_empty() {
+    } else if halted.is_some()
+        && (!rows.is_empty()
+            || super::trial::of(ctx.c, &instance.app, &instance.pod)?
+                .is_some_and(|t| t.failed >= current))
+    {
         // Rule 4: a halted rollout replaces nothing more; its slots keep the copies they have.
         return Err(violates(
             "RolloutHalted",
@@ -698,8 +708,14 @@ pub(crate) fn allocate(
         // generation, or this generation's copy that a drain moves), and no other instance of
         // the pod is surging or moving. A halted rollout's copies do not count (above), except
         // in a slot that gets one more of them.
-        let counts =
-            |a: &AllocationRecord| Some(a.generation) != halted || a.generation == generation;
+        // Neither does a copy whose trial this generation cut short: it goes at once.
+        let trial = super::trial::of(ctx.c, &instance.app, &instance.pod)?;
+        let leftover = |a: &AllocationRecord| {
+            a.generation < current && trial.as_ref().is_some_and(|t| a.generation > t.reserve)
+        };
+        let counts = |a: &AllocationRecord| {
+            !leftover(a) && (Some(a.generation) != halted || a.generation == generation)
+        };
         let counted: Vec<&AllocationRecord> = rows.iter().filter(|a| counts(a)).collect();
         if counted.len() > 1 || counted.iter().any(|a| a.generation > generation) {
             return Err(violates(
@@ -713,7 +729,8 @@ pub(crate) fn allocate(
             db::allocs_with_prefix(ctx.c, &prefix)?
         };
         let mut per_instance: BTreeMap<&InstanceId, usize> = BTreeMap::new();
-        for a in pod_rows.iter().filter(|a| Some(a.generation) != halted) {
+        let surge = |a: &&AllocationRecord| Some(a.generation) != halted && !leftover(a);
+        for a in pod_rows.iter().filter(surge) {
             *per_instance.entry(&a.instance).or_default() += 1;
         }
         if per_instance.iter().any(|(i, n)| *i != instance && *n > 1) {
@@ -844,8 +861,14 @@ pub(crate) fn allocate(
         check_fit_with(ctx.c, iso, held, &m, instance, &placement, need)?
     };
     let ip = insert_alloc(ctx, instance, machine, generation, &digest.0, qty, ip)?;
-    if pod.replicas >= 2 && generation > 1 {
-        super::rollout::hold_traffic(ctx, instance, generation)?;
+    if generation > 1 {
+        if !ctx.allocations.borrow_mut().trials_known(ctx.c) {
+            if pod.replicas >= 2 {
+                super::rollout::hold_traffic(ctx, instance, generation)?;
+            }
+        } else if generation == current && !is_stateful(ctx.c, &instance.app, &pod)? {
+            super::trial::placed(ctx, instance, generation)?;
+        }
     }
     super::secrets::pin_assignment(
         ctx,
@@ -980,6 +1003,37 @@ fn release_copy(
         delete_released(ctx, a)?;
         return Ok(Outcome::Done);
     }
+    // A stale release (even a drain proposal) cannot retire a trial reserve.
+    // Replacing a duplicate with another copy of that reserve remains safe.
+    if exact_copy
+        && !stateful
+        && !job_attempt
+        && a.state == AllocationState::Active
+        && a.status == CommittedStatus::Ready
+        && super::trial::of(ctx.c, &instance.app, &instance.pod)?
+            .is_some_and(|t| a.generation <= t.reserve)
+        && let Some((pod, current)) =
+            db::get_typed::<Pod>(ctx.c, Kind::Pod, &instance.app, &instance.pod)?
+        && a.generation < current
+        && instance.ordinal < pod.replicas
+        && !pod.stopped
+        && db::get_typed::<App>(ctx.c, Kind::App, "", &instance.app)?
+            .is_some_and(|(app, _)| !app.stopped)
+    {
+        let mut duplicate = false;
+        for q in db::allocs_of_generation(ctx.c, instance, a.generation)? {
+            if q.allocated_at != a.allocated_at
+                && q.state == AllocationState::Active
+                && q.status == CommittedStatus::Ready
+                && db::get_machine(ctx.c, q.machine)?.is_some_and(|m| m.joined && m.reachable)
+            {
+                duplicate = true;
+            }
+        }
+        if !duplicate {
+            return Ok(Outcome::Ignored);
+        }
+    }
     // The reconciler names an exact copy. A replacement found in its snapshot may
     // have lost readiness before this stop intent reached the committed log.
     if exact_copy
@@ -1025,12 +1079,19 @@ pub(crate) fn replace_slot(
     {
         return Ok(Outcome::Ignored);
     }
+    // From 1.2.6 on a new pod gets requests as soon as it is ready. The next slot still waits
+    // until it has been ready for a while.
+    let paced =
+        super::trial::known(ctx.c) && super::trial::routed(ctx.c, &instance.app, &instance.pod)?;
+    let settled = |a: &AllocationRecord| -> Result<bool> {
+        let detail = super::rollout::detail_at(ctx.c, &a.instance, a.generation, a.allocated_at)?;
+        Ok(!super::rollout::traffic_held(ctx.c, a)?
+            && (!paced || super::rollout::PodDetail::held(detail.as_ref(), ctx.at)))
+    };
     let mut up = BTreeSet::new();
     for a in db::allocs_with_prefix(ctx.c, &format!("{}/{}/", instance.app, instance.pod))? {
         if a.state == AllocationState::Active
-            && (a.generation < current
-                || (a.status == CommittedStatus::Ready
-                    && !super::rollout::traffic_held(ctx.c, &a)?))
+            && (a.generation < current || (a.status == CommittedStatus::Ready && settled(&a)?))
         {
             up.insert(a.instance.ordinal);
         }
@@ -1058,6 +1119,13 @@ fn can_retire_ready_generation(ctx: &Ctx<'_>, old: &AllocationRecord) -> Result<
         return Ok(true);
     }
 
+    let trial = super::trial::of(ctx.c, &instance.app, &instance.pod)?;
+    if let Some(trial) = trial.as_ref().filter(|t| old.generation > t.reserve)
+        && super::trial::reserve_serves(ctx.c, instance, trial)?
+    {
+        // Another deploy cut its trial short, or it failed: the version before serves.
+        return Ok(true);
+    }
     let halted = rollout_halted(ctx.c, instance, current)?;
     for next in db::allocs_of_instance(ctx.c, instance)? {
         if next.allocated_at == old.allocated_at
@@ -1070,6 +1138,9 @@ fn can_retire_ready_generation(ctx: &Ctx<'_>, old: &AllocationRecord) -> Result<
         }
         if next.generation == old.generation {
             return Ok(true);
+        }
+        if trial.is_some() && next.generation != current {
+            continue; // a version whose trial was cut short replaces nothing
         }
         let detail =
             super::rollout::detail_at(ctx.c, instance, next.generation, next.allocated_at)?;
@@ -1098,6 +1169,7 @@ pub(super) fn stop_intent(ctx: &Ctx<'_>, a: &AllocationRecord) -> Response {
             db::i(a.allocated_at)
         ],
     )?;
+    super::trial::withdrawn(ctx.c, a)?;
     super::rollout::pod_event(ctx, event_type::POD_DRAINING, a)?;
     if a.status == CommittedStatus::Ready {
         super::route_receipts::target_changed(ctx, &a.instance.app, &a.instance.pod)?;
@@ -1443,6 +1515,9 @@ impl crate::leader::LeaderTask for StopGateTask {
 
 fn delete_released(ctx: &Ctx<'_>, a: &AllocationRecord) -> Result<()> {
     db::delete_alloc_copy(ctx.c, a)?;
+    if a.state == AllocationState::Active {
+        super::trial::withdrawn(ctx.c, a)?;
+    }
     // The end of the allocation's reserved time: the stop its machine's meter is reconciled to.
     super::usage::stop_mark(ctx, a)?;
     super::idle_episodes::after_release(ctx, a.machine)?;

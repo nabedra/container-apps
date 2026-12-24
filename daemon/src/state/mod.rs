@@ -59,6 +59,7 @@ pub mod rollout; // P3
 mod rows; // 1.2.5
 pub mod shortage; // P6
 pub mod tokens; // P1
+pub mod trial; // 1.2.6 the trial of a new version
 pub(crate) mod update; // 1.2.4
 pub(crate) mod usage; // P10
 pub mod volumes_v2; // P7
