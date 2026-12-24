@@ -1,0 +1,17 @@
+12:56:52 after 0 s: the controller answers
+12:56:52 controller: nca 1.2.6 (admin API v3)
+12:56:55 after 0 s: the registry answers
+12:57:02 image nca-aws built and pushed in 7 s
+12:57:41 ec2: m1 appeared: m7i.large running
+12:57:41 after 39 s: the machine of the fresh shortage starts
+12:57:41 case 5: controller stopped at 5 s after m1 started
+13:06:01 ec2: m1 is shutting-down
+13:06:21 ec2: m1 is terminated
+13:06:21 after 520 s: m1 terminates by itself
+13:06:22 case 5: isolated group confirmed; controller inactive from 5 s; m1 terminated at 524 s after start (Client.InstanceInitiatedShutdown)
+13:06:23 after 1 s: the controller answers again
+13:06:23 CHECK ok  (7) case 5: isolated group confirmed; controller inactive from 5 s; m1 terminated at 524 s after start (Client.InstanceInitiatedShutdown); 0 worker join event(s), 0 worker(s) listed after controller restart
+13:06:24 cleanup: stopping nca, then ending what it made
+13:06:42 cleanup: nothing of this run is left
+
+PASS VAWS-002 (7): case 5: isolated group confirmed; controller inactive from 5 s; m1 terminated at 524 s after start (Client.InstanceInitiatedShutdown); 0 worker join event(s), 0 worker(s) listed after controller restart
