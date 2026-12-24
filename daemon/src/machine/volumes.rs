@@ -626,6 +626,17 @@ fn mounted_at(cfg: &crate::NodeConfig, v: &ViewVolume) -> Result<Option<PathBuf>
     if fake_root(cfg).is_some() {
         return Ok(m.path.is_dir().then_some(m.path));
     }
+    if v.ebs_create.is_some() {
+        let target = mounts_root(cfg).join(component(&v.volume_id)?);
+        if m.path != target || !is_mountpoint(&target) {
+            return Ok(None);
+        }
+        let disk = EbsDisk::open(
+            &find_device(v)?,
+            v.external_id.as_deref().unwrap_or_default(),
+        )?;
+        return Ok(disk.mounted(&target)?.then_some(target));
+    }
     Ok(is_mountpoint(&m.path).then_some(m.path))
 }
 
@@ -782,7 +793,69 @@ struct EbsDisk<'a> {
     external: &'a str,
 }
 
-impl EbsDisk<'_> {
+impl<'a> EbsDisk<'a> {
+    fn open(dev: &Path, external: &'a str) -> Result<Self> {
+        let name = dev
+            .file_name()
+            .filter(|s| s.as_encoded_bytes().starts_with(b"nvme"))
+            .ok_or_else(|| Error::unavailable("expected a whole NVMe EBS disk"))?;
+        let sys = Path::new("/sys/block").join(name);
+        let sequence = std::fs::read_to_string(sys.join("diskseq"))?;
+        let file = std::fs::File::open(dev)?;
+        let disk = EbsDisk {
+            file,
+            sys,
+            sequence,
+            external,
+        };
+        disk.verify()?;
+        Ok(disk)
+    }
+
+    fn lock(&self) -> Result<()> {
+        self.file
+            .try_lock()
+            .map_err(|_| Error::unavailable("EBS disk is busy"))?;
+        self.verify()
+    }
+
+    fn source(&self) -> String {
+        use std::os::fd::AsRawFd;
+        format!("/proc/{}/fd/{}", std::process::id(), self.file.as_raw_fd())
+    }
+
+    // A prior mount may have succeeded before the marker was written. Recover only the
+    // expected filesystem root. An unreadable table or another mount is never "absent".
+    fn mounted(&self, target: &Path) -> Result<bool> {
+        use std::os::unix::fs::MetadataExt;
+        self.verify()?;
+        let wrong = || Error::unavailable("unexpected EBS mount target");
+        if std::fs::canonicalize(target)? != target {
+            return Err(wrong());
+        }
+        let mount = target
+            .to_string_lossy()
+            .replace('\\', "\\134")
+            .replace(' ', "\\040")
+            .replace('\t', "\\011")
+            .replace('\n', "\\012");
+        let mut found = false;
+        for line in std::fs::read_to_string("/proc/self/mountinfo")?.lines() {
+            let mut fields = line.split(' ').skip(3);
+            let root = fields.next();
+            if fields.next() == Some(mount.as_str()) {
+                if found
+                    || root != Some("/")
+                    || std::fs::metadata(target)?.dev() != self.file.metadata()?.rdev()
+                {
+                    return Err(wrong());
+                }
+                found = true;
+            }
+        }
+        Ok(found)
+    }
+
     fn verify(&self) -> Result<()> {
         use std::os::unix::fs::{FileTypeExt, MetadataExt};
         let m = self.file.metadata()?;
@@ -804,29 +877,18 @@ impl EbsDisk<'_> {
 
 fn mount_ebs(
     ctx: &super::MachineContext,
-    dev: &Path,
+    v: &ViewVolume,
+    dev: PathBuf,
     external: &str,
     request: &str,
-    target: &str,
-) -> Result<()> {
-    use std::os::fd::AsRawFd;
-    let name = dev
-        .file_name()
-        .filter(|s| s.as_encoded_bytes().starts_with(b"nvme"))
-        .ok_or_else(|| Error::unavailable("expected a whole NVMe EBS disk"))?;
-    let sys = Path::new("/sys/block").join(name);
-    let sequence = std::fs::read_to_string(sys.join("diskseq"))?;
-    let file = std::fs::File::open(dev)?;
-    file.try_lock()
-        .map_err(|_| Error::unavailable("EBS disk is busy"))?;
-    let disk = EbsDisk {
-        file,
-        sys,
-        sequence,
-        external,
-    };
-    disk.verify()?;
-    let path = format!("/proc/{}/fd/{}", std::process::id(), disk.file.as_raw_fd());
+    target: PathBuf,
+) -> Result<PathBuf> {
+    let disk = EbsDisk::open(&dev, external)?;
+    disk.lock()?;
+    if disk.mounted(&target)? {
+        return record_mount(&ctx.cfg, v, target, Some(dev));
+    }
+    let path = disk.source();
     let claimed = if request.is_empty() {
         false
     } else {
@@ -849,10 +911,27 @@ fn mount_ebs(
             Err(Error::unavailable("no confirmed EBS initialization claim"))
         })?
     };
-    disk.verify()?;
-    ensure_filesystem(Path::new(&path), Some((&disk, claimed)))?;
-    disk.verify()?;
-    run_ok("mount", &["-o", "noatime", &path, target])
+    if !disk.mounted(&target)? {
+        ensure_filesystem(Path::new(&path), Some((&disk, claimed)))?;
+        if !disk.mounted(&target)? {
+            // Keep the fd source intact. No helper may re-resolve it via a reused /dev path.
+            run_ok(
+                "mount",
+                &[
+                    "--no-canonicalize",
+                    "--internal-only",
+                    "-o",
+                    "noatime",
+                    &path,
+                    &target.to_string_lossy(),
+                ],
+            )?;
+        }
+    }
+    if !disk.mounted(&target)? {
+        return Err(Error::unavailable("EBS mount not visible"));
+    }
+    record_mount(&ctx.cfg, v, target, Some(dev))
 }
 
 /// Read every usual probe range even under a grant. Refuse surviving ext and btrfs
@@ -977,8 +1056,7 @@ fn ensure_mounted(ctx: &super::MachineContext, v: &ViewVolume) -> Result<PathBuf
         None => {
             let dev = find_device(v)?;
             if let Some(request) = &v.ebs_create {
-                mount_ebs(ctx, &dev, ext, request, &t)?;
-                return record_mount(cfg, v, target, Some(dev));
+                return mount_ebs(ctx, v, dev, ext, request, target);
             }
             ensure_filesystem(&dev, None)?;
             let d = dev.to_string_lossy().into_owned();
@@ -1106,7 +1184,16 @@ fn grow_if_needed(cfg: &crate::NodeConfig, v: &ViewVolume) -> Result<()> {
     if let Some(root) = fake_root(cfg) {
         journal(&root, &format!("grow {} {want}", v.volume_id));
     } else if let Some(dev) = &m.device {
-        run_ok("resize2fs", &[&dev.to_string_lossy()])?;
+        if v.ebs_create.is_some() {
+            let disk = EbsDisk::open(dev, v.external_id.as_deref().unwrap_or_default())?;
+            disk.lock()?;
+            if !disk.mounted(&m.path)? {
+                return Err(Error::unavailable("EBS disk not mounted"));
+            }
+            run_ok("resize2fs", &[&disk.source()])?;
+        } else {
+            run_ok("resize2fs", &[&dev.to_string_lossy()])?;
+        }
         tracing::info!(volume = %v.volume_id, bytes = want, "grew a volume's filesystem");
     }
     m.size_bytes = Some(want);

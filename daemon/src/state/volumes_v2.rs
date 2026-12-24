@@ -838,7 +838,19 @@ pub(super) fn answer(ctx: &Ctx<'_>, request_id: &str, answer: &VolumeReply) -> R
             ));
             if super::update::older_daemon(c, super::SINCE_126)?.is_none() {
                 for (code, text) in [
-                    ("aws.efs_missing", "no EFS file system is configured"),
+                    ("aws.EFS_missing", "no EFS file system is configured"),
+                    (
+                        "aws.efs_refused",
+                        "AWS refused the EFS request. Check the file system and permissions",
+                    ),
+                    (
+                        "VolumeLimitExceeded",
+                        "EBS volume quota reached. Check AWS Service Quotas",
+                    ),
+                    (
+                        "MaxIOPSLimitExceeded",
+                        "EBS IOPS quota reached. Lower provisioned IOPS or request a quota increase",
+                    ),
                     (
                         "aws.volume_type",
                         "AWS refused the volume type or its settings",
