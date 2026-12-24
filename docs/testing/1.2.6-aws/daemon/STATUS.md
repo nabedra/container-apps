@@ -2,7 +2,7 @@
 
 | Record | Type | Name | Status | Note |
 |---|---|---|---|---|
-| VAWS-001 | use-case | Machines come and go on real AWS, as configured | PENDING | Not run |
+| VAWS-001 | use-case | Machines come and go on real AWS, as configured | FAIL | [Attempt 1](evidence/aws/VAWS-001.md): Debian and Amazon Linux workers did not join. |
 | VAWS-002 | invariant | A refusal is told, and costs nothing | FAIL | [Attempt 1](evidence/aws/VAWS-002.md). Case 5 reported at 1122.868 s, exceeding 720 s. |
 | VAWS-003 | use-case | Disks are made, follow the app, grow and go | PENDING | Not run |
 | VAWS-004 | liveness | The helper updates with the cluster | FAIL | [Attempt 2](evidence/aws/VAWS-004.md) failed the mixed-version check |
