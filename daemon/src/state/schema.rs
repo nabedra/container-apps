@@ -170,6 +170,9 @@ CREATE TABLE IF NOT EXISTS generation_digest (app TEXT, pod TEXT, generation INT
                          PRIMARY KEY (app, pod, generation));
 CREATE TABLE IF NOT EXISTS pinned_secret (app TEXT, pod TEXT, generation INTEGER, secret TEXT,
                          version INTEGER NOT NULL, PRIMARY KEY (app, pod, generation, secret));
+-- The platform (`os/architecture`) a machine read from an image it pulled, by manifest digest,
+-- for images whose registry answer named none (`RecordImagePlatform`, `read::learned_architectures`).
+CREATE TABLE IF NOT EXISTS image_platform (digest TEXT PRIMARY KEY, platform TEXT NOT NULL);
 -- (A2) Job runs (job_run holds one row per attempt) and attempt placement.
 CREATE TABLE IF NOT EXISTS run (id TEXT PRIMARY KEY, app TEXT NOT NULL, job TEXT NOT NULL, cron TEXT,
                          scheduled_at INTEGER, created_at INTEGER NOT NULL,

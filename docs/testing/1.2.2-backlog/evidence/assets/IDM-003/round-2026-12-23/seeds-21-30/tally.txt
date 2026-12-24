@@ -1,0 +1,14 @@
+seeds 10 (21..30), with three cases 10, with an error []
+label: cases 10, calls 30, exit codes {0: 30}, target a voter 5, standbys at start {2: 10}, checks judged 130, false 0
+leave: cases 10, calls 30, exit codes {0: 30}, target a voter 10, standbys at start {2: 10}, checks judged 205, false 0
+drain: cases 10, calls 30, exit codes {0: 30}, target a voter 9, standbys at start {1: 10}, checks judged 120, false 0
+leave repeats 20: exit 0 20; where they were started {'before, under way across it': 15, 'inside': 5}
+aimed repeats 5: inside the restart 5, exit 0 5
+  seed 22 aim down+1.5  sent 35.8 s after the first, 33.12 s after the second, 1.52 s after socket down (down for 2.3 s): inside, rc 0
+  seed 24 aim stop      sent 34.3 s after the first, 27.05 s after the second, 0.15 s after socket down (down for 2.29 s): inside, rc 0
+  seed 26 aim down+0    sent 33.09 s after the first, 26.74 s after the second, 0.01 s after socket down (down for 2.38 s): inside, rc 0
+  seed 28 aim down+0.7  sent 34.83 s after the first, 33.4 s after the second, 0.67 s after socket down (down for 2.24 s): inside, rc 0
+  seed 30 aim down+1.5  sent 34.56 s after the first, 29.95 s after the second, 1.49 s after socket down (down for 2.25 s): inside, rc 0
+other repeats that met the restart: [] inside; 15 under way across it
+not aimed: sent 0.96 to 9.74 s after the previous call
+restart: socket not listening 2.21 to 2.38 s

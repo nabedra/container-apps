@@ -1,0 +1,13 @@
+diff --git a/daemon/src/jobs/mod.rs b/daemon/src/jobs/mod.rs
+index 29c7d54..1036fc4 100644
+--- a/daemon/src/jobs/mod.rs
++++ b/daemon/src/jobs/mod.rs
+@@ -743,7 +743,7 @@ fn place_run(
+         return None;
+     }
+     let archs = run_architectures(snap, r, job);
+-    let machine = if !crate::state::handlers::is_handler_run_id(&r.run.0) {
++    let machine = if true {
+         place(snap, &r.app, job, archs)
+     } else {
+         crate::scheduler::handler_rule::place(snap, job_request(job), archs)

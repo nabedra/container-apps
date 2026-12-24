@@ -1,0 +1,15 @@
+diff --git a/daemon/src/docker.rs b/daemon/src/docker.rs
+index 980e2fbe..81cd29b9 100644
+--- a/daemon/src/docker.rs
++++ b/daemon/src/docker.rs
+@@ -1485,9 +1485,7 @@ impl ContainerRuntime for Docker {
+         if spec.cpu_milli > 0 {
+             host["NanoCpus"] = json!(spec.cpu_milli.saturating_mul(1_000_000));
+         }
+-        if let Some(shares) = cpu_shares(spec.cpu_reserved_milli) {
+-            host["CpuShares"] = json!(shares);
+-        }
++        let _ = cpu_shares(spec.cpu_reserved_milli); // RES-203 control: no weight from the reservation
+         if spec.memory_bytes > 0 {
+             host["Memory"] = json!(spec.memory_bytes);
+             // The limit is hard: no swap on top of it.

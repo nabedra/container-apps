@@ -1,0 +1,37 @@
+== clean the product cluster
+nca-bl-ft205-cli
+== the mutant cluster
+ 09:27:50 up 1 day, 10:11,  1 user,  load average: 1.12, 1.03, 1.70
+Prepared nca-bl-ft205 at 172.31.237.29:5000; log /home/dev/nca123/live-nca-bl-ft205/fixture.log
+nca 1.2.2
+Enrolled nca-bl-ft205, controllers m1/m2/m4 and worker m3
+ 09:28:36 up 1 day, 10:11,  1 user,  load average: 0.99, 1.00, 1.66
+09:28:36 setup: images
+09:29:51 setup: client container files
+09:29:51 setup: CLI container
+09:29:52 setup: apps at t0
+09:30:09 setup done: revision 1, leader 0000000000000001, deployment d-1; CLI container: nca 1.2.2
+09:30:12 plan: [('r1-b', 205001), ('r2-b', 205002), ('r3-b', 205003), ('r4-b', 205004), ('r5-b', 205005)]
+09:30:12 === trial r1-b seed 205001 load 1.3
+09:34:30 === r1-b: rolled {} release_s 0.51 issues [] load 0.4
+09:34:30 === trial r2-b seed 205002 load 0.4
+09:38:55 === r2-b: rolled {} release_s 0.9 issues [] load 0.5
+09:38:55 === trial r3-b seed 205003 load 0.5
+09:45:01 === r3-b: rolled {} release_s 1.03 issues [] load 0.6
+09:45:01 === trial r4-b seed 205004 load 0.6
+09:49:27 === r4-b: rolled {} release_s 0.82 issues [] load 1.7
+09:49:27 === trial r5-b seed 205005 load 1.7
+09:55:32 === r5-b: rolled {} release_s 0.83 issues [] load 1.8
+baseline trials ['r1-base', 'r2-base', 'r3-base', 'r4-base', 'r5-base']; bound (median+30 s, max+30 s): {'a4': (74.99, 76.0), 'batch': (56.0, 56.0)}
+r1-b [b] seed 205001 ok=False E1_a4=FAIL E1_batch=FAIL E2=FAIL E3=ok E4=FAIL E5=ok E6=FAIL E7=ok
+    E1 a4 None s (bound 74.99), batch None s (bound 56.0); E5 streams 10 -> release 0.51 s; issues []
+r2-b [b] seed 205002 ok=False E1_a4=FAIL E1_batch=FAIL E2=FAIL E3=ok E4=FAIL E5=ok E6=ok E7=ok
+    E1 a4 None s (bound 74.99), batch None s (bound 56.0); E5 streams 10 -> release 0.9 s; issues []
+r3-b [b] seed 205003 ok=False E1_a4=FAIL E1_batch=FAIL E2=FAIL E3=ok E4=FAIL E5=ok E6=FAIL E7=ok
+    E1 a4 None s (bound 74.99), batch None s (bound 56.0); E5 streams 10 -> release 1.03 s; issues []
+r4-b [b] seed 205004 ok=False E1_a4=FAIL E1_batch=FAIL E2=FAIL E3=ok E4=FAIL E5=ok E6=ok E7=ok
+    E1 a4 None s (bound 74.99), batch None s (bound 56.0); E5 streams 10 -> release 0.82 s; issues []
+r5-b [b] seed 205005 ok=False E1_a4=FAIL E1_batch=FAIL E2=FAIL E3=ok E4=FAIL E5=ok E6=FAIL E7=ok
+    E1 a4 None s (bound 74.99), batch None s (bound 56.0); E5 streams 10 -> release 0.83 s; issues []
+
+b: 0 of 5 trials pass every expectation

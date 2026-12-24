@@ -1,0 +1,23 @@
+part seeds: 50 seeds, 4 clients x 100, 5 machines, voters 3, 5 seeds at a time
+PASS  every seed recorded: 50 seeds recorded: 1 of 1
+FAIL  seed ran to the end: every seed ran to the end: 45 of 50; failing: [6, 7, 8, 9, 10]
+FAIL  E1: 400 of 400 rotations succeeded: 45 of 50; failing: [6, 7, 8, 9, 10]
+FAIL  E2: successful versions distinct and contiguous from v0+1, one per success: 45 of 50; failing: [6, 7, 8, 9, 10]
+PASS  E3: a set sent after another answered has a higher version: 50 of 50
+PASS  E4: all 4 clients had a set in flight at once: 50 of 50
+FAIL  E5: stored: get and a set of the same value answer the highest version through all 3 controllers: 45 of 50; failing: [6, 7, 8, 9, 10]
+FAIL  E6: every pod on the highest version within 120 s of the last answer: 45 of 50; failing: [6, 7, 8, 9, 10]
+FAIL  E7: still so 10 s later, docker inspect agreeing: 45 of 50; failing: [6, 7, 8, 9, 10]
+PASS  E8: no secret value in any output file: 1 of 1
+successes 19980 of 20000, errors 20, duplicates 0, missing 19, order faults 0
+retries by the check 0, attempts by the SDK 20314 for the burst's 19980 answers
+burst s: 54.7 / 126.38 / 367.78 (min / median / max of 50)
+converged after s: 39.84 / 60.1 / 99.44 (min / median / max of 45)
+most sets in flight: 4 / 4 / 4 (min / median / max of 50)
+share of sets overlapping another client's: 0.995 / 1.0 / 1.0 (min / median / max of 50)
+load at the last answer: 24.03 / 33.02 / 49.75 (min / median / max of 50)
+load at convergence: 25.78 / 38.17 / 55.82 (min / median / max of 45)
+leader changes within a seed: 20; leaders seen ['1', '2', '3']
+set through worker m4: TransportError: transport: TLS verification of https://172.31.234.14:7400 failed: self-signed certificate in certificate chain; without a key, TLS unverified: 403; secret exists False
+set through worker m5: TransportError: transport: TLS verification of https://172.31.234.15:7400 failed: self-signed certificate in certificate chain; without a key, TLS unverified: 403; secret exists False
+problems: ['seed 9: UnavailableError: unavailable: read barrier timed out (request req_fffcba0bfd5b4cb0b37108cc02ace8b5)', 'seed 6: UnavailableError: unavailable: read barrier timed out (request req_93d53a0222df43fd83de318cb8ccd887)', 'seed 7: UnavailableError: unavailable: read barrier timed out (request req_c6832b7754984043988f0b156606c55f)', 'seed 10: UnavailableError: unavailable: read barrier timed out (request req_a46a9d87fe9d4cca962db2fda2b47b55)', 'seed 8: UnavailableError: unavailable: read barrier timed out (request req_e686371df0dd485cbf7a371b0aaa002b)']

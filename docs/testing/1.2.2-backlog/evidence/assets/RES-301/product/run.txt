@@ -1,0 +1,10 @@
+01:32:44 start up, binary nca-dffcb3e0 1634b1f4a24b1b24; load 10.59 10.82 10.91; C: free 42G
+01:34:18 up exit 0; load 7.95 10.11 10.66; C: free 43G
+01:34:18 start fixtures, binary nca-dffcb3e0 1634b1f4a24b1b24; load 7.95 10.11 10.66; C: free 43G
+01:35:17 fixtures exit 1; load 8.23 9.88 10.55; C: free 43G
+01:35:17 start main:0:19, binary nca-dffcb3e0 1634b1f4a24b1b24; load 8.23 9.88 10.55; C: free 43G
+02:08:12 main:0:19 exit 1; load 6.31 8.88 10.40; C: free 41G
+02:11:38 start release:0:99, binary nca-dffcb3e0 1634b1f4a24b1b24; load 6.41 7.60 9.58; C: free 40G
+03:04:23 release:0:99 exit 0; load 4.24 7.72 8.60; C: free 41G
+03:04:23 start shrink, binary nca-dffcb3e0 1634b1f4a24b1b24; load 4.24 7.72 8.60; C: free 41G
+03:10:46 shrink exit 1; load 13.86 9.21 8.61; C: free 41G

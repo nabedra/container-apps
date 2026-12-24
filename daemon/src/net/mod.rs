@@ -18,6 +18,7 @@ mod nft;
 pub mod overlay;
 pub mod policy;
 pub(crate) mod ports;
+pub(crate) mod wireguard;
 
 use crate::types::*;
 use crate::{Error, HostNet, Result};
@@ -28,7 +29,7 @@ use std::sync::Arc;
 use std::time::Duration;
 use tokio::io::AsyncWriteExt;
 
-/// Upper bound on one `ip`, `wg`, `nft`, `modprobe` or `iptables` invocation, and on one
+/// Upper bound on one `ip`, `nft`, `modprobe` or `iptables` invocation, and on one
 /// text handed to `libnftables`.
 const COMMAND_TIMEOUT: Duration = Duration::from_secs(15);
 /// At most this much of a failing command's stderr goes into an error message.
@@ -39,11 +40,8 @@ const BR_NETFILTER_KNOB: &str = "/proc/sys/net/bridge/bridge-nf-call-iptables";
 /// (1.2.2) The programs the daemon runs, each with a harmless argument and its package. Not
 /// here: `iptables` (the `DOCKER-USER` exception is best effort) and `modprobe` (the daemon
 /// goes on when the module is already there).
-const PROGRAMS: [(&str, &str, &str); 3] = [
-    ("wg", "--version", "wireguard-tools"),
-    ("nft", "--version", "nftables"),
-    ("ip", "-V", "iproute2"),
-];
+const PROGRAMS: [(&str, &str, &str); 2] =
+    [("nft", "--version", "nftables"), ("ip", "-V", "iproute2")];
 /// The host check's temporary WireGuard link, removed again in every case.
 const WG_PROBE_DEVICE: &str = "nca-wgprobe";
 /// What the host check hands `nft --check`: the kernel validates it and commits nothing.
@@ -217,6 +215,28 @@ impl LinuxNet {
     }
 }
 
+/// Whether the kernel makes a WireGuard link and takes a key for it, with a throwaway key.
+fn probe_wireguard() -> Result<()> {
+    let mut socket = netlink::Socket::route()?;
+    socket.delete_link(WG_PROBE_DEVICE)?;
+    socket.create_wireguard(WG_PROBE_DEVICE).map_err(|e| {
+        Error::unavailable(format!(
+            "the kernel has no WireGuard support ({}): use a kernel with WireGuard built in or \
+             as the module wireguard (Linux 5.6 or newer)",
+            e.message
+        ))
+    })?;
+    let keyed = wireguard::set_identity(WG_PROBE_DEVICE, &wireguard::Secret::generate(), 0);
+    socket.delete_link(WG_PROBE_DEVICE)?;
+    keyed.map_err(|e| {
+        Error::unavailable(format!(
+            "the kernel takes no WireGuard key on this host ({}): if a security profile \
+             confines nca, let it change network settings (CAP_NET_ADMIN)",
+            e.message
+        ))
+    })
+}
+
 const TABLES: &str = "list tables inet";
 
 /// Whether the kernel holds `table inet TABLE` with exactly the rules of `fingerprint` (and,
@@ -266,33 +286,7 @@ impl HostNet for LinuxNet {
             }
         }
         let has = |program: &str| !missing.iter().any(|(m, _)| *m == program);
-        if has("ip") {
-            let remove = argv(&["link", "del", "dev", WG_PROBE_DEVICE]);
-            let _ = run("ip", &remove, None).await;
-            let add = argv(&["link", "add", "dev", WG_PROBE_DEVICE, "type", "wireguard"]);
-            let added = run("ip", &add, None).await;
-            let keyed = if added.is_ok() && has("wg") {
-                overlay::probe_identity(WG_PROBE_DEVICE).await
-            } else {
-                Ok(())
-            };
-            let _ = run("ip", &remove, None).await;
-            if let Err(e) = added {
-                return Err(Error::unavailable(format!(
-                    "the kernel has no WireGuard support ({}): use a kernel with WireGuard \
-                     built in or as the module wireguard (Linux 5.6 or newer)",
-                    first_line(&e.message)
-                )));
-            }
-            if let Err(e) = keyed {
-                return Err(Error::unavailable(format!(
-                    "the program wg cannot set a WireGuard key on this host ({}): if a \
-                     security profile (AppArmor, SELinux) confines wg, let it read a key from \
-                     its standard input",
-                    first_line(&e.message)
-                )));
-            }
-        }
+        netlink::blocking(probe_wireguard).await?;
         if !br_netfilter_loaded().await {
             return Err(Error::unavailable(format!(
                 "the kernel module br_netfilter is not available ({BR_NETFILTER_KNOB} is \
@@ -518,7 +512,8 @@ impl HostNet for LinuxNet {
 // ───────────────────────────── view -> peers, policy, routes ─────────────────────────────
 
 /// Peers this machine needs overlay entries for: machines hosting endpoints in the view, and
-/// machines still running a withdrawn pod of a reached app until that pod is gone.
+/// machines still running a withdrawn pod of a reached app (on an ingress machine: of any app)
+/// until that pod is gone.
 ///
 /// The view builder already restricts `view.peers` to machines whose pods this machine's
 /// pods may reach (and that may reach them, for the reply path); this keeps that set,
@@ -733,7 +728,9 @@ fn route_target(target: &str) -> Option<(&str, u16)> {
 /// Every rule carries the id of its grant, the mark of the flows it admits. `established`
 /// lists each grant with every pod on its sides, the withdrawn local pods that still run
 /// included: an established flow keeps passing while its grant exists and its ends are on
-/// the grant's sides (or no longer named by the view, as a remote withdrawn pod is).
+/// the grant's sides (or no longer named by the view, as a remote withdrawn pod is). A
+/// withdrawn pod keeps the grants of its routes until it is gone, also when the routes went
+/// before it (`apps.remove`), so a request a proxy sent it gets its answer.
 pub fn policy_from_view(view: &View) -> PolicySet {
     let block = view.record.block.trunc();
     let local = local_pods(view);
@@ -882,6 +879,23 @@ pub fn policy_from_view(view: &View) -> PolicySet {
             let to = pick(&served, (app, Some(pod)));
             push_rule(&mut inbound, id, &gateways, to, &[port], Protocol::Tcp);
             push_rule(&mut established, id, &gateways, to, &[], Protocol::Tcp);
+        }
+    }
+    // The same grants for each withdrawn pod here, whose route the view may no longer list. A
+    // route targets a port its pod declares.
+    for a in &view.allocations {
+        let (r, to) = (&a.record, [a.record.ip]);
+        if r.state == AllocationState::Active || r.machine != view.machine || !block.contains(&r.ip)
+        {
+            continue;
+        }
+        for port in &a.pod.ports {
+            let id = grant_id(&format!(
+                "route {} {} {port}",
+                r.instance.app, r.instance.pod
+            ));
+            push_rule(&mut inbound, id, &gateways, &to, &[*port], Protocol::Tcp);
+            push_rule(&mut established, id, &gateways, &to, &[], Protocol::Tcp);
         }
     }
 

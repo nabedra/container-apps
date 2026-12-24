@@ -1,0 +1,69 @@
+rows 47 bad []
+LIVE | 1 at 6 pods, load lowered | n 1 | expected ['6'] read ['6'] ready ['6'] scale ['[1,10]'] img ['busybox:stable']
+LIVE | 1 sequential deploy N | n 20 | expected ['6'] read ['6'] ready ['6'] scale ['[1,10]'] img ['busybox:stable']
+LIVE | 1 concurrent round N | n 5 | expected ['6'] read ['6'] ready ['6'] scale ['[1,10]'] img ['busybox:stable']
+LIVE | 1 after all redeploys | n 1 | expected ['6'] read ['6'] ready ['6'] scale ['[1,10]'] img ['busybox:stable']
+LIVE | 1 next scale-down | n 1 | expected ['1'] read ['1'] ready ['1'] scale ['[1,10]'] img ['busybox:stable']
+LIVE | 3 before the image change | n 1 | expected ['6'] read ['6'] ready ['6'] scale ['[1,10]'] img ['busybox:stable']
+LIVE | 3 image change committed | n 1 | expected ['6'] read ['6'] ready ['6'] scale ['[1,10]'] img ['idm301:v2']
+LIVE | 3 rollout complete, 60 s later | n 1 | expected ['6'] read ['6'] ready ['6'] scale ['[1,10]'] img ['idm301:v2']
+LIVE | 2 b at 6 | n 1 | expected ['6'] read ['6'] ready ['6'] scale ['[1,10]'] img ['busybox:stable']
+LIVE | 2 max 10 to 8 | n 1 | expected ['6'] read ['6'] ready ['6'] scale ['[1,8]'] img ['busybox:stable']
+LIVE | 2 min 1 to 7 | n 1 | expected ['7'] read ['7'] ready ['6'] scale ['[7,8]'] img ['busybox:stable']
+LIVE | 2 min 1 to 7, settled | n 1 | expected ['7'] read ['7'] ready ['7'] scale ['[7,8]'] img ['busybox:stable']
+LIVE | 2 c at 6 | n 1 | expected ['6'] read ['6'] ready ['6'] scale ['[1,10]'] img ['busybox:stable']
+LIVE | 2 max to 4 | n 1 | expected ['4'] read ['4'] ready ['4'] scale ['[1,4]'] img ['busybox:stable']
+LIVE | 2 max to 4, settled | n 1 | expected ['4'] read ['4'] ready ['4'] scale ['[1,4]'] img ['busybox:stable']
+LIVE | 2 d at 6 | n 1 | expected ['6'] read ['6'] ready ['6'] scale ['[1,10]'] img ['busybox:stable']
+LIVE | 2 rules only | n 1 | expected ['6'] read ['6'] ready ['6'] scale ['[1,10]'] img ['busybox:stable']
+LIVE | 2 rules only, 3 s later | n 1 | expected ['6'] read ['6'] ready ['6'] scale ['[1,10]'] img ['busybox:stable']
+LIVE | 4 scale=3 | n 1 | expected ['3'] read ['3'] ready ['3'] scale ['3'] img ['busybox:stable']
+LIVE | 4 to Autoscale(5,8) | n 1 | expected ['5'] read ['5'] ready ['3'] scale ['[5,8]'] img ['busybox:stable']
+LIVE | 4 to Autoscale(5,8), settled | n 1 | expected ['5'] read ['5'] ready ['5'] scale ['[5,8]'] img ['busybox:stable']
+LIVE | 4 to scale=2 | n 1 | expected ['2'] read ['2'] ready ['2'] scale ['2'] img ['busybox:stable']
+LIVE | 4 to scale=2, settled | n 1 | expected ['2'] read ['2'] ready ['2'] scale ['2'] img ['busybox:stable']
+LIVE | x at 6 pods before the image change | n 1 | expected ['6'] read ['6'] ready ['6'] scale ['[1,10]'] img ['busybox:stable']
+rounds 5 all sent before any answer 5 margin ms min/max 3.858 5.122 call-level overlap ms min/max 4 6 one request each True
+identical deploys 35 ms median 6 max 17
+actions Counter({'unchanged': 35, 'updated': 8, 'created': 6})
+seeds with before/after 1 1
+ids equal True containers equal True clock equal True rev equal True events 0 samples 109 sample values [6]
+live cluster revision 1 -> 1
+scale-down waits seeds 0 None None live [(301, 126497, 1, 63218)] counts [] last redeploy after 63218 63218
+rollout seed 301 reads 137 desired [6] max gap ms 1001 failed reads 0 rollout ms 68250 reads after 65 span after ms 64750 clock same True
+    -3.0 (6, 6, 'ready', 1, '[1,10]', 'busybox:stable')
+    1.0 (6, 7, 'rolling_out', 2, '[1,10]', 'idm301:v2')
+    11.0 (6, 6, 'rolling_out', 2, '[1,10]', 'idm301:v2')
+    12.0 (6, 7, 'rolling_out', 2, '[1,10]', 'idm301:v2')
+    22.0 (6, 6, 'rolling_out', 2, '[1,10]', 'idm301:v2')
+    24.0 (6, 7, 'rolling_out', 2, '[1,10]', 'idm301:v2')
+    34.0 (6, 6, 'rolling_out', 2, '[1,10]', 'idm301:v2')
+    35.0 (6, 7, 'rolling_out', 2, '[1,10]', 'idm301:v2')
+    45.0 (6, 6, 'rolling_out', 2, '[1,10]', 'idm301:v2')
+    46.0 (6, 7, 'rolling_out', 2, '[1,10]', 'idm301:v2')
+    56.0 (6, 6, 'rolling_out', 2, '[1,10]', 'idm301:v2')
+    58.0 (6, 7, 'rolling_out', 2, '[1,10]', 'idm301:v2')
+    68.0 (6, 6, 'ready', 2, '[1,10]', 'idm301:v2')
+rollouts 1 reads 137 desired values [6]
+extra load seed 301 added at ms {'-x-main-0-g1': 265, '-x-main-0-g2': 1140} rollout ms 66887 failed reads 0 max gap ms 1000
+    t -3.0 desired 6 ready 6 ready old pods 0 pods 6
+    t 1.0 desired 6 ready 6 rolling_out old pods 6 pods 7
+    t 2.0 desired 6 ready 7 rolling_out old pods 6 pods 7
+    t 12.0 desired 6 ready 6 rolling_out old pods 5 pods 7
+    t 13.0 desired 6 ready 7 rolling_out old pods 5 pods 7
+    t 14.0 desired 9 ready 7 rolling_out old pods 5 pods 10
+    t 15.0 desired 9 ready 9 rolling_out old pods 5 pods 10
+    t 16.0 desired 9 ready 10 rolling_out old pods 5 pods 10
+    t 23.0 desired 9 ready 10 rolling_out old pods 4 pods 10
+    t 33.0 desired 9 ready 9 rolling_out old pods 4 pods 10
+    t 34.0 desired 9 ready 9 rolling_out old pods 3 pods 10
+    t 35.0 desired 9 ready 10 rolling_out old pods 3 pods 10
+    t 45.0 desired 9 ready 9 rolling_out old pods 2 pods 10
+    t 46.0 desired 9 ready 10 rolling_out old pods 2 pods 10
+    t 56.0 desired 9 ready 10 rolling_out old pods 1 pods 10
+    t 66.0 desired 9 ready 9 rolling_out old pods 1 pods 10
+    t 67.0 desired 9 ready 9 ready old pods 0 pods 9
+watch 2 max to 4 seeds 1 samples 1542 min per controller 508 pairs {('1|10|6', '1|4|4')} distinct sizes {2}
+watch 2 min 1 to 7 seeds 1 samples 1455 min per controller 479 pairs {('1|8|6', '7|8|7')} distinct sizes {2}
+next decision 1 [] 93150 93150 [(301, 1, 93150)]
+summary {'checks_ok': 83, 'checks_failed': 0, 'table_rows': 47, 'seeds': [], 'live_seed': 301, 'parts': '1,2,3,4,x', 'leader': 'm1', 'seconds': 622, 'push_answered_not_found': []}

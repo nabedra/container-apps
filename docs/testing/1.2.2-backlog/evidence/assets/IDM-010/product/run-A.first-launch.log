@@ -1,0 +1,150 @@
+     0.0s binary 70f0b1ce86666f2c load ['4.03', '5.79', '7.22']
+     0.6s label m4 idm10m4 rc 0
+     0.7s label m5 idm10m5 rc 0
+     3.1s propose_timeout m4 {"key": "propose_timeout", "before": {"secs": 2, "nanos": 0}, "read_back": {"secs": 2, "nanos": 0}, "other_keys_unchanged": true, "resync_interval": {"secs": 60, "nanos": 0}, "propose_timeout": {"secs": 2, "nanos": 0}, "status_retry": {"secs": 1, "nanos": 0}, "main_pid_before": "11310", "main_pid_after": "12796"}
+     6.0s start_backoff_min m4 {"key": "start_backoff_min", "before": {"secs": 20, "nanos": 0}, "read_back": {"secs": 20, "nanos": 0}, "other_keys_unchanged": true, "resync_interval": {"secs": 60, "nanos": 0}, "propose_timeout": {"secs": 2, "nanos": 0}, "status_retry": {"secs": 1, "nanos": 0}, "main_pid_before": "12796", "main_pid_after": "12880"}
+     8.6s propose_timeout m5 {"key": "propose_timeout", "before": {"secs": 2, "nanos": 0}, "read_back": {"secs": 2, "nanos": 0}, "other_keys_unchanged": true, "resync_interval": {"secs": 60, "nanos": 0}, "propose_timeout": {"secs": 2, "nanos": 0}, "status_retry": {"secs": 1, "nanos": 0}, "main_pid_before": "9461", "main_pid_after": "10337"}
+    11.2s start_backoff_min m5 {"key": "start_backoff_min", "before": {"secs": 20, "nanos": 0}, "read_back": {"secs": 20, "nanos": 0}, "other_keys_unchanged": true, "resync_interval": {"secs": 60, "nanos": 0}, "propose_timeout": {"secs": 2, "nanos": 0}, "status_retry": {"secs": 1, "nanos": 0}, "main_pid_before": "10337", "main_pid_after": "10422"}
+    22.4s seed 2 k={'ready': {'m5': 2}, 'failed': {'m5': 2}, 'stopped': {'m5': 2}} victim=m5 delay={'m5': 0.07}
+    22.4s seed 1 k={'ready': {'m4': 2}, 'failed': {'m4': 4}, 'stopped': {'m4': 2}} victim=m4 delay={'m4': 0.05}
+    37.2s seed 1 ready phase done [('idm10-s01:0:613', '04', 'ready', True, 3)]
+    38.2s seed 2 ready phase done [('idm10-s02:0:614', '05', 'ready', True, 3)]
+    60.2s seed 2 failed phase done [('idm10-s02:0:614', '05', 'ready', True, 3)]
+    75.5s seed 1 failed phase done [('idm10-s01:0:613', '04', 'ready', True, 3)]
+    79.6s seed 2 done: load ['3.39', '5.15', '6.87'] leader m1
+    79.7s seed 4 k={'ready': {'m5': 2}, 'failed': {'m5': 3}, 'stopped': {'m5': 2}} victim=m5 delay={'m5': 0.14}
+    94.2s seed 1 done: load ['3.85', '5.16', '6.85'] leader m1
+    94.3s seed 3 k={'ready': {'m4': 2}, 'failed': {'m4': 4}, 'stopped': {'m4': 4}} victim=m4 delay={'m4': 0.03}
+    94.7s seed 4 ready phase done [('idm10-s04:0:653', '05', 'ready', True, 1)]
+   110.3s seed 3 ready phase done [('idm10-s03:0:661', '04', 'ready', True, 1)]
+   118.3s seed 4 failed phase done [('idm10-s04:0:653', '05', 'ready', True, 1)]
+   140.5s seed 4 done: load ['5.49', '5.42', '6.85'] leader m1
+   140.6s seed 6 k={'ready': {'m5': 4}, 'failed': {'m5': 2}, 'stopped': {'m5': 3}} victim=m5 delay={'m5': 0.15}
+   160.1s seed 3 failed phase done [('idm10-s03:0:661', '04', 'ready', True, 1)]
+   190.4s seed 6 ready phase done [('idm10-s06:0:693', '05', 'ready', True, 1)]
+   203.8s seed 6 failed phase done [('idm10-s06:0:693', '05', 'ready', True, 1)]
+   210.5s seed 3 done: load ['3.69', '4.92', '6.58'] leader m1
+   210.5s seed 5 k={'ready': {'m4': 4}, 'failed': {'m4': 3}, 'stopped': {'m4': 4}} victim=m4 delay={'m4': 0.07}
+   245.6s seed 6 done: load ['4.36', '4.95', '6.53'] leader m1
+   245.7s seed 8 k={'ready': {'m5': 2}, 'failed': {'m5': 3}, 'stopped': {'m5': 3}} victim=m5 delay={'m5': 0.03}
+   260.3s seed 5 ready phase done [('idm10-s05:0:721', '04', 'ready', True, 1)]
+   269.5s seed 8 ready phase done [('idm10-s08:0:732', '05', 'ready', True, 1)]
+   287.9s seed 5 failed phase done [('idm10-s05:0:721', '04', 'ready', True, 1)]
+   292.7s seed 8 failed phase done [('idm10-s08:0:732', '05', 'ready', True, 1)]
+   322.2s seed 8 done: load ['3.85', '4.71', '6.31'] leader m1
+   322.2s seed 10 k={'ready': {'m5': 4}, 'failed': {'m5': 2}, 'stopped': {'m5': 3}} victim=m5 delay={'m5': 0.1}
+   338.2s seed 5 done: load ['3.00', '4.48', '6.21'] leader m1
+   338.3s seed 7 k={'ready': {'m4': 3}, 'failed': {'m4': 2}, 'stopped': {'m4': 3}} victim=m4 delay={'m4': 0.13}
+   372.3s seed 10 ready phase done [('idm10-s10:0:769', '05', 'ready', True, 1)]
+   379.5s seed 7 ready phase done [('idm10-s07:0:771', '04', 'ready', True, 1)]
+   391.7s seed 10 failed phase done [('idm10-s10:0:769', '05', 'ready', True, 1)]
+   396.6s seed 7 failed phase done [('idm10-s07:0:771', '04', 'ready', True, 1)]
+   433.7s seed 10 done: load ['4.71', '4.79', '6.16'] leader m1
+   433.8s seed 12 k={'ready': {'m5': 3}, 'failed': {'m5': 3}, 'stopped': {'m5': 4}} victim=m5 delay={'m5': 0.11}
+   438.6s seed 7 done: load ['5.29', '4.91', '6.19'] leader m1
+   438.6s seed 9 k={'ready': {'m4': 3}, 'failed': {'m4': 4}, 'stopped': {'m4': 3}} victim=m4 delay={'m4': 0.05}
+   464.0s seed 12 ready phase done [('idm10-s12:0:810', '05', 'ready', True, 1)]
+   480.1s seed 9 ready phase done [('idm10-s09:0:812', '04', 'ready', True, 1)]
+   490.0s seed 12 failed phase done [('idm10-s12:0:810', '05', 'ready', True, 1)]
+   529.9s seed 9 failed phase done [('idm10-s09:0:812', '04', 'ready', True, 1)]
+   541.8s seed 12 done: load ['4.57', '4.82', '6.03'] leader m1
+   541.9s seed 14 k={'ready': {'m5': 2}, 'failed': {'m5': 4}, 'stopped': {'m5': 4}} victim=m5 delay={'m5': 0.15}
+   572.1s seed 9 done: load ['12.08', '6.69', '6.61'] leader m1
+   572.2s seed 11 k={'ready': {'m4': 3}, 'failed': {'m4': 4}, 'stopped': {'m4': 3}} victim=m4 delay={'m4': 0.09}
+   574.9s seed 14 ready phase done [('idm10-s14:0:859', '05', 'ready', True, 1)]
+   608.9s seed 11 ready phase done [('idm10-s11:0:865', '04', 'ready', True, 1)]
+   624.5s seed 14 failed phase done [('idm10-s14:0:859', '05', 'ready', True, 1)]
+   642.1s seed 11 failed phase done [('idm10-s11:0:865', '04', 'ready', True, 1)]
+   669.8s seed 11 done: load ['15.47', '9.64', '7.69'] leader m1
+   669.8s seed 13 k={'ready': {'m4': 3}, 'failed': {'m4': 3}, 'stopped': {'m4': 4}} victim=m4 delay={'m4': 0.18}
+   675.0s seed 14 done: load ['15.51', '9.75', '7.73'] leader m1
+   675.1s seed 16 k={'ready': {'m5': 3}, 'failed': {'m5': 3}, 'stopped': {'m5': 3}} victim=m5 delay={'m5': 0.06}
+   711.4s seed 13 ready phase done [('idm10-s13:0:906', '04', 'ready', True, 1)]
+   713.5s seed 16 ready phase done [('idm10-s16:0:908', '05', 'ready', True, 1)]
+   739.9s seed 16 failed phase done [('idm10-s16:0:908', '05', 'ready', True, 1)]
+   743.2s seed 13 failed phase done [('idm10-s13:0:906', '04', 'ready', True, 1)]
+   782.1s seed 16 done: load ['13.96', '11.31', '8.54'] leader m1
+   782.1s seed 18 k={'ready': {'m5': 2}, 'failed': {'m5': 2}, 'stopped': {'m5': 4}} victim=m5 delay={'m5': 0.09}
+   793.6s seed 13 done: load ['14.01', '11.47', '8.64'] leader m1
+   793.6s seed 15 k={'ready': {'m4': 2}, 'failed': {'m4': 2}, 'stopped': {'m4': 4}} victim=m4 delay={'m4': 0.15}
+   801.4s seed 18 ready phase done [('idm10-s18:0:952', '05', 'ready', True, 1)]
+   809.7s seed 15 ready phase done [('idm10-s15:0:958', '04', 'ready', True, 1)]
+   818.8s seed 18 failed phase done [('idm10-s18:0:952', '05', 'ready', True, 1)]
+   827.4s seed 15 failed phase done [('idm10-s15:0:958', '04', 'ready', True, 1)]
+   869.2s seed 18 done: load ['5.36', '9.37', '8.13'] leader m1
+   869.2s seed 20 k={'ready': {'m5': 4}, 'failed': {'m5': 4}, 'stopped': {'m5': 2}} victim=m5 delay={'m5': 0.05}
+   878.2s seed 15 done: load ['4.54', '9.06', '8.04'] leader m1
+   878.3s seed 17 k={'ready': {'m4': 4}, 'failed': {'m4': 3}, 'stopped': {'m4': 3}} victim=m4 delay={'m4': 0.19}
+   919.0s seed 20 ready phase done [('idm10-s20:0:994', '05', 'ready', True, 1)]
+   928.2s seed 17 ready phase done [('idm10-s17:0:999', '04', 'ready', True, 1)]
+   953.1s seed 17 failed phase done [('idm10-s17:0:999', '04', 'ready', True, 1)]
+   954.4s seed 20 failed phase done [('idm10-s20:0:994', '05', 'ready', True, 1)]
+   982.0s seed 20 done: load ['2.16', '7.09', '7.44'] leader m1
+   982.1s seed 22 k={'ready': {'m5': 2}, 'failed': {'m5': 2}, 'stopped': {'m5': 2}} victim=m5 delay={'m5': 0.12}
+   994.9s seed 17 done: load ['2.56', '6.94', '7.39'] leader m1
+   994.9s seed 19 k={'ready': {'m4': 4}, 'failed': {'m4': 2}, 'stopped': {'m4': 4}} victim=m4 delay={'m4': 0.02}
+  1014.7s seed 22 ready phase done [('idm10-s22:0:1039', '05', 'ready', True, 1)]
+  1028.8s seed 19 ready phase done [('idm10-s19:0:1045', '04', 'ready', True, 1)]
+  1033.6s seed 22 failed phase done [('idm10-s22:0:1039', '05', 'ready', True, 1)]
+  1046.2s seed 19 failed phase done [('idm10-s19:0:1045', '04', 'ready', True, 1)]
+  1052.7s seed 22 done: load ['1.89', '5.89', '7.00'] leader m1
+  1052.7s seed 24 k={'ready': {'m5': 4}, 'failed': {'m5': 3}, 'stopped': {'m5': 4}} victim=m5 delay={'m5': 0.04}
+  1096.8s seed 19 done: load ['2.71', '5.61', '6.85'] leader m1
+  1096.8s seed 21 k={'ready': {'m4': 2}, 'failed': {'m4': 3}, 'stopped': {'m4': 4}} victim=m4 delay={'m4': 0.08}
+  1102.5s seed 24 ready phase done [('idm10-s24:0:1086', '05', 'ready', True, 1)]
+  1112.1s seed 21 ready phase done [('idm10-s21:0:1095', '04', 'ready', True, 1)]
+  1128.5s seed 24 failed phase done [('idm10-s24:0:1086', '05', 'ready', True, 1)]
+  1136.9s seed 21 failed phase done [('idm10-s21:0:1095', '04', 'ready', True, 1)]
+  1179.2s seed 24 done: load ['5.96', '5.81', '6.81'] leader m1
+  1179.2s seed 26 k={'ready': {'m5': 4}, 'failed': {'m5': 2}, 'stopped': {'m5': 4}} victim=m5 delay={'m5': 0.04}
+  1187.4s seed 21 done: load ['5.68', '5.75', '6.78'] leader m1
+  1187.5s seed 23 k={'ready': {'m4': 3}, 'failed': {'m4': 2}, 'stopped': {'m4': 2}} victim=m4 delay={'m4': 0.12}
+  1228.9s seed 23 ready phase done [('idm10-s23:0:1136', '04', 'ready', True, 1)]
+  1229.2s seed 26 ready phase done [('idm10-s26:0:1134', '05', 'ready', True, 1)]
+  1244.6s seed 23 failed phase done [('idm10-s23:0:1136', '04', 'ready', True, 1)]
+  1248.3s seed 26 failed phase done [('idm10-s26:0:1134', '05', 'ready', True, 1)]
+  1259.3s seed 23 done: load ['2.64', '4.81', '6.37'] leader m1
+  1259.4s seed 25 k={'ready': {'m4': 3}, 'failed': {'m4': 2}, 'stopped': {'m4': 2}} victim=m4 delay={'m4': 0.19}
+  1299.3s seed 26 done: load ['4.23', '4.92', '6.34'] leader m1
+  1299.4s seed 28 k={'ready': {'m5': 2}, 'failed': {'m5': 4}, 'stopped': {'m5': 2}} victim=m5 delay={'m5': 0.11}
+  1300.7s seed 25 ready phase done [('idm10-s25:0:1175', '04', 'ready', True, 1)]
+  1319.7s seed 28 ready phase done [('idm10-s28:0:1185', '05', 'ready', True, 1)]
+  1319.9s seed 25 failed phase done [('idm10-s25:0:1175', '04', 'ready', True, 1)]
+  1339.0s seed 25 done: load ['3.97', '4.75', '6.22'] leader m1
+  1339.0s seed 27 k={'ready': {'m4': 4}, 'failed': {'m4': 3}, 'stopped': {'m4': 4}} victim=m4 delay={'m4': 0.06}
+  1348.5s seed 28 failed phase done [('idm10-s28:0:1185', '05', 'ready', True, 1)]
+  1374.1s seed 28 done: load ['3.69', '4.56', '6.10'] leader m1
+  1374.2s seed 30 k={'ready': {'m5': 4}, 'failed': {'m5': 3}, 'stopped': {'m5': 4}} victim=m5 delay={'m5': 0.01}
+  1388.8s seed 27 ready phase done [('idm10-s27:0:1214', '04', 'ready', True, 1)]
+  1415.2s seed 27 failed phase done [('idm10-s27:0:1214', '04', 'ready', True, 1)]
+  1424.1s seed 30 ready phase done [('idm10-s30:0:1232', '05', 'ready', True, 1)]
+  1450.1s seed 30 failed phase done [('idm10-s30:0:1232', '05', 'ready', True, 1)]
+  1465.7s seed 27 done: load ['6.01', '5.02', '6.12'] leader m1
+  1465.8s seed 29 k={'ready': {'m4': 4}, 'failed': {'m4': 2}, 'stopped': {'m4': 3}} victim=m4 delay={'m4': 0.12}
+  1500.5s seed 30 done: load ['4.94', '4.88', '6.03'] leader m1
+  1500.5s seed 32 k={'ready': {'m5': 2}, 'failed': {'m5': 2}, 'stopped': {'m5': 2}} victim=m5 delay={'m5': 0.06}
+  1515.7s seed 29 ready phase done [('idm10-s29:0:1272', '04', 'ready', True, 1)]
+  1532.2s seed 29 failed phase done [('idm10-s29:0:1272', '04', 'ready', True, 1)]
+  1533.4s seed 32 ready phase done [('idm10-s32:0:1282', '05', 'ready', True, 1)]
+  1554.6s seed 32 failed phase done [('idm10-s32:0:1282', '05', 'ready', True, 1)]
+  1573.9s seed 32 done: load ['3.73', '4.51', '5.81'] leader m1
+  1573.9s seed 34 k={'ready': {'m5': 4}, 'failed': {'m5': 3}, 'stopped': {'m5': 4}} victim=m5 delay={'m5': 0.01}
+  1574.1s seed 29 done: load ['3.73', '4.51', '5.81'] leader m1
+  1574.2s seed 31 k={'ready': {'m4': 2}, 'failed': {'m4': 3}, 'stopped': {'m4': 2}} victim=m4 delay={'m4': 0.15}
+  1597.6s seed 31 ready phase done [('idm10-s31:0:1320', '04', 'ready', True, 1)]
+  1620.8s seed 34 ready phase done [('idm10-s34:0:1318', '05', 'ready', True, 1)]
+  1622.8s seed 31 failed phase done [('idm10-s31:0:1320', '04', 'ready', True, 1)]
+  1642.5s seed 31 done: load ['3.22', '4.35', '5.68'] leader m1
+  1642.6s seed 33 k={'ready': {'m4': 4}, 'failed': {'m4': 2}, 'stopped': {'m4': 4}} victim=m4 delay={'m4': 0.05}
+  1654.0s seed 34 failed phase done [('idm10-s34:0:1318', '05', 'ready', True, 1)]
+  1692.4s seed 33 ready phase done [('idm10-s33:0:1358', '04', 'ready', True, 1)]
+  1704.5s seed 34 done: load ['6.22', '4.88', '5.76'] leader m1
+  1704.6s seed 36 k={'ready': {'m5': 3}, 'failed': {'m5': 2}, 'stopped': {'m5': 2}} victim=m5 delay={'m5': 0.19}
+  1711.4s seed 33 failed phase done [('idm10-s33:0:1358', '04', 'ready', True, 1)]
+  1732.8s seed 36 ready phase done [('idm10-s36:0:1378', '05', 'ready', True, 1)]
+  1753.5s seed 36 failed phase done [('idm10-s36:0:1378', '05', 'ready', True, 1)]
+  1761.9s seed 33 done: load ['4.54', '4.60', '5.61'] leader m1
+  1761.9s seed 35 k={'ready': {'m4': 4}, 'failed': {'m4': 3}, 'stopped': {'m4': 2}} victim=m4 delay={'m4': 0.15}
+  1771.5s seed 36 done: load ['3.92', '4.47', '5.55'] leader m1
+  1771.6s seed 38 k={'ready': {'m5': 4}, 'failed': {'m5': 3}, 'stopped': {'m5': 3}} victim=m5 delay={'m5': 0.15}
+  1786.0s seed 35 ready phase done [('idm10-s35:0:1407', '04', 'ready', True, 1)]

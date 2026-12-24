@@ -1150,7 +1150,12 @@ pub(crate) async fn handle_join_for_role(
     let token_role = match auth::Role::parse(&row.role) {
         auth::Role::Join => MachineRole::Worker,
         auth::Role::JoinControlPlane => MachineRole::Controller,
-        _ => return Err(Error::forbidden("only a join token may enrol a machine")),
+        _ => {
+            // Any other credential is judged as on every other route first: one that is not
+            // valid there (expired, too) is `401`; only a valid one of the wrong kind is `403`.
+            crate::api::v2::scope::authenticate_bearer(cluster, state, token_bearer)?;
+            return Err(Error::forbidden("only a join token may enrol a machine"));
+        }
     };
     if expected_role.is_some_and(|role| role != token_role) {
         return Err(Error::forbidden(
@@ -1919,7 +1924,7 @@ fn end_lost_cron_runs(tx: &rusqlite::Transaction<'_>, now: Millis) -> Result<()>
         let subject_app = (app != "_crons").then(|| app.clone());
         let data = crate::events::with_subject(
             serde_json::json!({
-                "run_id": run, "cron_id": cron_id, "attempt": attempt,
+                "run_id": run, "job_id": cron_id, "attempt": attempt,
                 "exit_code": null, "message": RUN_LOST_IN_RESTORE,
             }),
             subject_app.as_deref(),

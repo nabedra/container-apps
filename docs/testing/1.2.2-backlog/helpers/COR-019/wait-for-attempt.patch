@@ -1,0 +1,13 @@
+diff --git a/daemon/src/jobs/mod.rs b/daemon/src/jobs/mod.rs
+index 29c7d54a..b6291b9e 100644
+--- a/daemon/src/jobs/mod.rs
++++ b/daemon/src/jobs/mod.rs
+@@ -1147,7 +1147,7 @@ pub fn drain_pass(
+     draining_since: &BTreeMap<MachineId, Millis>,
+     stopping: &std::collections::BTreeSet<JobRunId>,
+ ) -> Vec<Command> {
+-    let limit = job_drain_timeout();
++    let limit = Millis::MAX; // control: wait for the attempt to end
+     let mut out = Vec::new();
+     for r in &snap.active_runs {
+         if stopping.contains(&r.run)

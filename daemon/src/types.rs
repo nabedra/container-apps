@@ -326,6 +326,14 @@ pub enum Command {
         joined: Option<bool>,
         labels: Option<Labels>,
     },
+    /// `machines.label`: the label change of `SetMachineState`, with the answer the serving
+    /// controller built; `apply` puts in the labels this entry commits and keeps it as the
+    /// answer of the key (`Outcome::Replayed`, the first time too).
+    LabelMachine {
+        id: MachineId,
+        labels: Labels,
+        answer: Value,
+    },
     SetMachineOverlay {
         id: MachineId,
         identity: OverlayIdentity,
@@ -767,6 +775,16 @@ pub enum Command {
         generation: u64,
         allocated_at: LogIndex,
     },
+    /// Machine `machine` read the platform (`os/architecture`) of the image of its allocation
+    /// from the image itself and did not start it: the image is recorded as that platform's
+    /// by the allocation's digest (`state/alloc.rs`, `image_platform`), the first answer wins.
+    RecordImagePlatform {
+        instance: InstanceId,
+        generation: u64,
+        machine: MachineId,
+        allocated_at: LogIndex,
+        platform: String,
+    },
     // 1.2.6: the move from Caddy (`state/ingress.rs`), gated by `state::SINCE_126`.
     /// An ingress machine gave the cluster what Caddy kept for it. Answers [`Outcome::Applied`]:
     /// `false` when the machine is not in the cluster.
@@ -1069,23 +1087,27 @@ pub struct AppDecl {
 pub enum ImagePin {
     Resolved {
         reference: String,
-        #[serde(default)]
-        architectures: Vec<String>,
+        /// `None`: the registry did not say (see [`StoredPin::platforms`]). It is left out then:
+        /// a daemon before 1.2.5 reads no `null` here.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        architectures: Option<Vec<String>>,
     },
     Reuse,
 }
 
 /// One pinned image as stored in the `resolved_images` columns of `app_decl` and
 /// `revision_v2` (change-map 2.5): `{"<image string>": {"ref": "<repo@sha256:..>",
-/// "platforms": ["amd64", "arm64"]}}`. An empty `platforms` list means unknown (runs on any
-/// architecture). The scheduler reads the platforms from here; the API's
+/// "platforms": ["amd64", "arm64"]}}`. The scheduler reads the platforms from here; the API's
 /// `Revision.resolved_images` shows only `ref`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct StoredPin {
     #[serde(rename = "ref")]
     pub reference: String,
-    #[serde(default)]
-    pub platforms: Vec<String>,
+    /// `None` (no `platforms` key): the registry did not say. Such an image is placed by the
+    /// platform a machine read from it once one pulled it (`state::read::image_platforms_of`),
+    /// and before that anywhere, where a machine of another platform refuses to start it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub platforms: Option<Vec<String>>,
 }
 
 /// The `resolved_images` map of one declaration: image string as declared -> pin.
@@ -1096,7 +1118,7 @@ pub type StoredPins = BTreeMap<String, StoredPin>;
 pub struct ResolvedImage {
     pub digest: ImageDigest,
     /// Architectures of the image's Linux platforms (`amd64`, `arm64`, ...), sorted; empty
-    /// when the registry did not say.
+    /// when the registry named none: not known, never "any".
     pub platforms: Vec<String>,
 }
 

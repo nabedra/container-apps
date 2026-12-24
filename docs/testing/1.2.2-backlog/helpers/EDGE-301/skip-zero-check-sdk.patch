@@ -1,0 +1,11 @@
+--- a/sdk/python/src/nabedra_container_apps/specs.py	2026-12-22 08:22:16.532567183 +0000
++++ b/sdk/python/src/nabedra_container_apps/specs.py	2026-12-22 08:22:16.536567182 +0000
+@@ -1641,7 +1641,7 @@
+                     raise invalid(f"scale.rules[{i}].source", _NEEDS_METRICS_PORT)
+             # Zero pods is reachable only when something observable at zero pods brings the app
+             # back: a request on one of its routes, or an external total.
+-            if scale.min == 0 and not ingress and not any(
++            if False and scale.min == 0 and not ingress and not any(
+                 rule.source == "external" and rule.aggregation == "total" for rule in scale.rules
+             ):
+                 raise invalid(

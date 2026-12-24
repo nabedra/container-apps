@@ -1,0 +1,13 @@
+diff --git a/daemon/src/state/read.rs b/daemon/src/state/read.rs
+index 4f561a43..9cec2a4f 100644
+--- a/daemon/src/state/read.rs
++++ b/daemon/src/state/read.rs
+@@ -1005,7 +1005,7 @@ pub(super) fn job_stop_ids(c: &Connection) -> Result<Vec<JobRunId>> {
+ pub(super) fn active_runs(c: &Connection, one: Option<&str>) -> Result<Vec<ActiveRun>> {
+     let which = one.map_or("", |_| "AND r.id = ?1");
+     let mut st = c.prepare_cached(&format!(
+-        "SELECT r.id, r.app, r.job, r.cron, r.scheduled_at, j.attempt, j.state, a.machine, a.started_at,
++        "SELECT r.id, r.app, r.job, r.cron, r.scheduled_at, j.attempt, j.state, a.machine, CASE WHEN a.started_at IS NOT NULL THEN r.created_at END,
+                 (SELECT COUNT(*) FROM job_run p WHERE p.id = r.id AND p.attempt < j.attempt
+                    AND p.state = 'cancelled'),
+                 r.spec

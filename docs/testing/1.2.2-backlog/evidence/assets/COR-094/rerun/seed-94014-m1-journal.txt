@@ -1,0 +1,5 @@
+2026-12-22T18:29:15.804657+00:00 m1 dockerd[239]: time="2026-12-22T18:29:15.804396360Z" level=info msg="Container failed to exit within 30s of signal 15 - using the force" container=61db725320413e92bf7487333fdaec4eb5dc392ed81ea9ff25b16a8a2ba02a96 spanID=5af07aa1d84e00a0 traceID=a9b8c3c13e4422e2718a18cd75c5aaa4
+2026-12-22T18:29:17.071014+00:00 m1 containerd[78]: time="2026-12-22T18:29:17.070943481Z" level=info msg="shim disconnected" id=61db725320413e92bf7487333fdaec4eb5dc392ed81ea9ff25b16a8a2ba02a96 namespace=moby
+2026-12-22T18:29:17.071014+00:00 m1 containerd[78]: time="2026-12-22T18:29:17.071002325Z" level=warning msg="cleaning up after shim disconnected" id=61db725320413e92bf7487333fdaec4eb5dc392ed81ea9ff25b16a8a2ba02a96 namespace=moby
+2026-12-22T18:29:17.071391+00:00 m1 containerd[78]: time="2026-12-22T18:29:17.071012554Z" level=info msg="cleaning up dead shim" namespace=moby
+2026-12-22T18:29:17.071413+00:00 m1 dockerd[239]: time="2026-12-22T18:29:17.071032427Z" level=info msg="ignoring event" container=61db725320413e92bf7487333fdaec4eb5dc392ed81ea9ff25b16a8a2ba02a96 module=libcontainerd namespace=moby topic=/tasks/delete type="*events.TaskDelete"

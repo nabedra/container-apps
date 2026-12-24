@@ -1,0 +1,28 @@
+50 seed records
+2 worst 3.993 pods 2 load 17.21 role controller
+7 worst 2.081 pods 5 load 32.62 role worker
+8 worst 2.524 pods 3 load 24.21 role worker
+10 worst 2.601 pods 7 load 21.68 role controller
+17 worst 999 pods 7 load 26.85 role controller
+20 worst 4.07 pods 8 load 15.64 role worker
+26 worst 3.961 pods 6 load 6.19 role worker
+32 worst 999 pods 2 load 6.31 role controller
+seeds with worst<=2: 42
+pod containers total 254
+blocks at first join of parts: [(1, '100.64.3.0/24', '0005'), (6, '100.64.3.0/24', '000b'), (18, '100.64.3.0/24', '0017'), (33, '100.64.3.0/24', '0026')]
+block set ['100.64.3.0/24']
+sigkill total 0
+samples n: 
+ 172849 product/samples.jsonl
+ 540107 product2/samples.jsonl
+ 624007 product3/samples.jsonl
+ 583810 product4/samples.jsonl
+   6076 product/results.jsonl
+  14315 product2/results.jsonl
+  18537 product3/results.jsonl
+  22129 product4/results.jsonl
+  21622 product/run.log
+  53683 product2/run.log
+  67906 product3/run.log
+  79997 product4/run.log
+2205038 total

@@ -1,0 +1,112 @@
+{
+ "tags": {
+  "G0": [
+   1,
+   0
+  ],
+  "E9": [
+   60,
+   0
+  ],
+  "E10": [
+   60,
+   0
+  ],
+  "E1": [
+   20,
+   0
+  ],
+  "E2": [
+   31,
+   9
+  ],
+  "E3": [
+   34,
+   6
+  ],
+  "E4": [
+   40,
+   0
+  ],
+  "E5": [
+   20,
+   0
+  ],
+  "E6": [
+   20,
+   0
+  ],
+  "E7": [
+   14,
+   6
+  ],
+  "E8": [
+   19,
+   1
+  ],
+  "L1": [
+   1,
+   0
+  ],
+  "L2": [
+   1,
+   0
+  ],
+  "G1": [
+   1,
+   0
+  ],
+  "G2": [
+   1,
+   0
+  ]
+ },
+ "fails": [
+  "E2 seed 94004 a attempt 2 on ['m2']: SIGTERM after start: 10.013 s, load 14.27 9.59 8.28, io 10.58%",
+  "E3 seed 94007 a attempt 2 on ['m1']: SIGKILL after SIGTERM: 32.488 s",
+  "E7 seed 94007 b: succeeded, never signalled: run failed attempt 1, lived 5.242 s, kills [], status 0",
+  "E7 seed 94008 b: succeeded, never signalled: run failed attempt 1, lived 5.493 s, kills [], status 0",
+  "E8 seed 94008 c: succeeded, never signalled: run succeeded attempt 1, lived 119.73 s, kills [], status 0",
+  "E2 seed 94009 a attempt 1 on ['m2']: SIGTERM after start: 11.281 s, load 22.53 16.37 11.54, io 11.59%",
+  "E7 seed 94009 b: succeeded, never signalled: run failed attempt 1, lived 8.746 s, kills [], status 0",
+  "E3 seed 94015 a attempt 1 on ['m1']: SIGKILL after SIGTERM: 32.205 s",
+  "E3 seed 94016 a attempt 2 on ['m3']: SIGKILL after SIGTERM: 32.753 s",
+  "E3 seed 94017 a attempt 1 on ['m4']: SIGKILL after SIGTERM: 32.467 s",
+  "E2 seed 94017 a attempt 2 on ['m2']: SIGTERM after start: 11.148 s, load 17.84 23.66 19.39, io 33.11%",
+  "E7 seed 94017 b: succeeded, never signalled: run succeeded attempt 1, lived 2.896 s, kills [], status 0",
+  "E2 seed 94018 a attempt 1 on ['m2']: SIGTERM after start: 14.793 s, load 20.96 23.93 19.59, io 25.90%",
+  "E2 seed 94018 a attempt 2 on ['m2']: SIGTERM after start: 10.75 s, load 23.65 24.21 19.92, io 40.22%",
+  "E2 seed 94019 a attempt 1 on ['m1']: SIGTERM after start: 10.453 s, load 26.31 24.94 20.30, io 32.64%",
+  "E3 seed 94019 a attempt 1 on ['m1']: SIGKILL after SIGTERM: 35.893 s",
+  "E2 seed 94019 a attempt 2 on ['m2']: SIGTERM after start: 8.025 s, load 29.92 26.28 21.04, io 30.26%",
+  "E7 seed 94019 b: succeeded, never signalled: run failed attempt 1, lived 5.197 s, kills [], status 0",
+  "E2 seed 94020 a attempt 1 on ['m2']: SIGTERM after start: 18.475 s, load 49.81 32.43 23.49, io 49.63%",
+  "E3 seed 94020 a attempt 1 on ['m2']: SIGKILL after SIGTERM: 32.319 s",
+  "E2 seed 94020 a attempt 2 on ['m1']: SIGTERM after start: 8.395 s, load 69.62 39.98 26.53, io 31.15%",
+  "E7 seed 94020 b: succeeded, never signalled: run failed attempt 1, lived 13.16 s, kills [], status 0"
+ ],
+ "retries_unavailable": [],
+ "leader_at_end": "0000000000000002",
+ "seeds": [
+  94001,
+  94002,
+  94003,
+  94004,
+  94005,
+  94006,
+  94007,
+  94008,
+  94009,
+  94010,
+  94011,
+  94012,
+  94013,
+  94014,
+  94015,
+  94016,
+  94017,
+  94018,
+  94019,
+  94020
+ ]
+}
