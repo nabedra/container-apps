@@ -494,12 +494,12 @@ impl RaftHandle {
         self.write_entry_at(entry).await.map(|(r, _)| r)
     }
 
-    /// [`Self::write_entry`], with the log index of the entry. OpenRaft answers once the
-    /// leader applied it, so this node's state already shows it.
     pub(crate) fn pair_holders(&self) -> &crate::state::pairs::Holders {
         &self.inner.pair_holders
     }
 
+    /// [`Self::write_entry`], with the log index of the entry. OpenRaft answers once the
+    /// leader applied it, so this node's state already shows it.
     async fn write_entry_at(&self, mut entry: Entry) -> Result<(Response, u64)> {
         use std::sync::atomic::Ordering::Relaxed;
         if matches!(entry.command, Command::ScalePodBounded { .. }) {
