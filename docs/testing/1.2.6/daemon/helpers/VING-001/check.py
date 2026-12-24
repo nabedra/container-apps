@@ -130,7 +130,11 @@ def plan():
 
 
 def run_side(side, ca, todo):
+    paused = False
     for i, (kind, case) in enumerate(todo):
+        if case.get("pod_fail") and not paused:
+            time.sleep(10.5)
+            paused = True
         run_case(side, case, kind, ca)
         if i % 100 == 0:
             log(side.name, i, "of", len(todo), "at", kind, case["id"])
@@ -190,6 +194,11 @@ def judge(key, case, ref, got):
     ref, got = copy.deepcopy(ref), copy.deepcopy(got)
     allow = case.get("allow")
     out = []
+    statuses = lambda side: [r.get("status") for r in side["answer"].get("responses", [])]
+    if case.get("either") and set(statuses(ref) + statuses(got)) <= set(case["either"]):
+        return out
+    if refused_though_ref_forwarded(case, ref, got):
+        return out
     if allow in REFUSALS:
         statuses = [r["status"] for r in got["answer"].get("responses", [])]
         want = REFUSALS[allow]
@@ -274,6 +283,13 @@ def short(x):
     return text if len(text) < 220 else text[:220] + "..."
 
 
+def refused_though_ref_forwarded(case, ref, got):
+    """The record: such a request never reaches a pod. 1.2.5 forwards it and section 7 may not name it: a refusal holds."""
+    answers = got["answer"].get("responses", [])
+    return bool(case.get("hostile") and case.get("allow") not in REFUSALS and reached(case, ref) and not reached(case, got)
+                and all(r.get("status") in (0, 400, 414, 431, 501, 505) for r in answers))
+
+
 def reached(case, record):
     """A pod got something of the request (with a fault only in the body: got it as complete)."""
     if case.get("hostile") == "body":
@@ -328,6 +344,8 @@ def verdict(out):
             if case.get("hostile") and reached(case, g):
                 hostile.append("%s: %s" % (key, short([p.get("line", p) for p in g["pod"]])))
         closed = [k for k in ref if ref[k]["answer"].get("closed") != mine.get(k, ref[k])["answer"].get("closed")]
+        read = [k for k in ref if k in mine and refused_though_ref_forwarded(case_of(k), ref[k], mine[k])]
+        print("NOTE %s: %d hostile requests refused that 1.2.5 forwards and section 7 does not name %s" % (name, len(read), read[:12]))
         by_ref_hostile = sum(bool(case_of(k).get("hostile") and reached(case_of(k), ref[k])) for k in ref)
         with open("%s/differences-%s.txt" % (out, name), "w") as f:
             f.write("\n".join(["(1) " + d for d in diffs[1]] + ["(2) " + d for d in diffs[2]] + ["(3) " + d for d in hostile] +

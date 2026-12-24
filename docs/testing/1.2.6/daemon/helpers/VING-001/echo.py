@@ -269,7 +269,9 @@ def serve(sock, number):
     try:
         while True:
             try:
+                sock.settimeout(None if c.buf else 8)  # idle only: the 10.5 s pause of a failing case outlasts it
                 head = c.until(b"\r\n\r\n")
+                sock.settimeout(None)
             except (EOFError, OSError):
                 if c.buf:
                     emit(ev="part", c=number, n=seq, raw=packed(c.buf))
@@ -281,9 +283,6 @@ def serve(sock, number):
             emit(ev="head", c=number, n=seq, head=packed(head), bad=bad)
             args = dict(p.partition("=")[::2] for p in target.partition("?")[2].split("&"))
             do = args.get("__do", "")
-            if "/health" == target and os.environ.get("NOTREADY"):
-                c.s.sendall(response(status=b"500 No", body=b"not ready"))
-                continue
             if do == "refuse":
                 c.s.sendall(response(status=b"413 Content Too Large", headers=[b"Connection: close"], body=b"no"))
                 emit(ev="req", c=number, n=seq, refused=True)

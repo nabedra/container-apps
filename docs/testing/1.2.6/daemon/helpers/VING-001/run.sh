@@ -80,7 +80,7 @@ json.dump({"resources": [
     app("special", paths("/a.b", "/Case", "/pct%41", "/x(y)")),
     app("stopped", [http("stopped.test")]),
 ]}, open(work + "/apps.json", "w"))
-json.dump({"resources": [app("notready", [http("notready.test")], health="/health", env={"APP": "notready", "NOTREADY": "1"})]}, open(work + "/notready.json", "w"))
+json.dump({"resources": [app("notready", [http("notready.test")], command=["sleep", "infinity"])]}, open(work + "/notready.json", "w"))
 PY
 
 mx() { local s=$1; shift; timeout "${T:-180}" docker exec -i "$P-$s" "$@"; }
