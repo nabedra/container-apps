@@ -1,0 +1,39 @@
+diff --git a/daemon/Cargo.lock b/daemon/Cargo.lock
+index 7e84a348c..c004c31cc 100644
+--- a/daemon/Cargo.lock
++++ b/daemon/Cargo.lock
+@@ -1196,7 +1196,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "nabedra-container-apps"
+-version = "1.2.6"
++version = "1.2.7"
+ dependencies = [
+  "async-trait",
+  "aws-lc-rs",
+diff --git a/daemon/Cargo.toml b/daemon/Cargo.toml
+index 9f112e6bd..1ca78f47d 100644
+--- a/daemon/Cargo.toml
++++ b/daemon/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "nabedra-container-apps"
+-version = "1.2.6"
++version = "1.2.7"
+ edition = "2024"
+ rust-version = "1.94.1"
+ license = "FSL-1.1-ALv2"
+diff --git a/daemon/src/ingress/mod.rs b/daemon/src/ingress/mod.rs
+index 138cd8ff0..6e37880b9 100644
+--- a/daemon/src/ingress/mod.rs
++++ b/daemon/src/ingress/mod.rs
+@@ -135,6 +135,9 @@ pub fn ready() {
+ /// `nca ingress --number N`. Returns when it has finished what was open, or an error if it can't
+ /// start: then the process before it was never disturbed.
+ pub async fn run(number: u64) -> Result<()> {
++    if number > 0 {
++        return Err(Error::unavailable("this trial build has an ingress that does not start"));
++    }
+     let ports = sockets::given()?;
+     let mut term = signal(SignalKind::terminate())?;
+     let mut int = signal(SignalKind::interrupt())?;
