@@ -116,16 +116,17 @@ issue)
   grep -hE ' (PASS|FAIL|NOT OBSERVED) ' "$OUT/machine.txt" | tee -a "$OUT/laptop.txt"
 
   deployed=$(field 'deploy answered' "$OUT/machine.txt")
-  answered=$(field ' 200 tries=' "$OUT/client.txt")
+  answered=$(sed -n 's/.* 200 tries=[0-9]* at=\([0-9.]*\) .*/\1/p' "$OUT/client.txt" | head -n 1)
+  verified=$(grep -c ' 200 tries=.* verify=0 ' "$OUT/client.txt")
   if [ "$server" = none ]; then
     say "NOT OBSERVED (1) dry run: the client got $(grep -c ' 200 tries=' "$OUT/client.txt") answers"
-  elif [ -n "$deployed" ] && [ -n "$answered" ]; then
+  elif [ -n "$deployed" ] && [ -n "$answered" ] && [ "$verified" -ge 1 ]; then
     after=$(python3 -c "print(round($answered - $deployed, 1))")
     verdict=$(python3 -c "print('PASS' if $after <= 60 else 'FAIL')")
     [ "$server" = production ] || verdict="NOT OBSERVED ($verdict against staging's roots)"
     say "$verdict (1) 200 over HTTPS $after s after the deploy's answer"
   else
-    say "FAIL (1) no 200 seen by the client, or no deploy: deployed='$deployed' answered='$answered'"
+    say "FAIL (1) no verified 200 seen by the client, or no deploy: deployed='$deployed' answered='$answered' verify0=$verified"
   fi
   say "NOT OBSERVED (2) the renewal: run.sh renew $OUT, three to five days from now"
   say "machine part exit $machine"
@@ -151,7 +152,7 @@ renew)
   # The first certificate has this event too: only the one that says `renewed` counts.
   renewed=$(jq --arg n "$name" '[.. | objects | select(.type? == "certificate.issued" and .data.domain == $n and .data.renewed == true)] | length' \
     "$OUT/after-events.json" 2>/dev/null)
-  if grep -q ' 200 tries=' "$OUT/client.txt" && [ "${renewed:-0}" -ge 1 ]; then
+  if grep -q ' 200 tries=.* verify=0 ' "$OUT/client.txt" && [ "${renewed:-0}" -ge 1 ]; then
     verdict=PASS
     [ "$server" = production ] || verdict="NOT OBSERVED (PASS against staging)"
     say "$verdict (2) serial $old was replaced with no command: $(grep -h ' 200 tries=' "$OUT/client.txt")"

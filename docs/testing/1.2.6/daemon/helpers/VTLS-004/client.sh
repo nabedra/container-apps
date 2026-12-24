@@ -41,11 +41,13 @@ while (($(date +%s) - began < limit)); do
   code=$(curl -s -m 4 -o /dev/null -w '%{http_code}' "${curl_roots[@]}" "https://$name/")
   exit_code=$?
   if [ "$code" = 200 ]; then
+    at200=$(date +%s.%N)
     cert=$(echo | timeout 8 openssl s_client "${tls_roots[@]}" -verify_hostname "$name" -connect "$name:443" -servername "$name" 2>"$out/s_client.err")
     verify=$(sed -n 's/^ *Verify return code: \([0-9]*\).*/\1/p' <<<"$cert" | tail -n 1)
     said=$(openssl x509 -noout -serial -issuer -startdate -enddate <<<"$cert" 2>/dev/null | tr '\n' ' ')
-    if [ -z "$old" ] || { [[ $said == serial=* ]] && [[ $said != "serial=$old "* ]]; }; then
-      say "200 tries=$tries verify=$verify roots=$server $said"
+    # A second connection reads the certificate. When that one fails, the next second asks again.
+    if [[ $said == serial=* ]] && { [ -z "$old" ] || [[ $said != "serial=$old "* ]]; }; then
+      say "200 tries=$tries at=$at200 verify=$verify roots=$server $said"
       [ "$server" = none ] || [ "$verify" = 0 ]
       exit $?
     fi
