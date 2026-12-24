@@ -1,5 +1,51 @@
 # VAWS-003 — Disks are made, follow the app, grow and go
 
+## Attempt 4 — PASS (focused abrupt loss, growth and 13 disks)
+
+On 24 December 2026 the authorized final `VAWSF-003` check ran on the
+integrated product and check commit `8cf808f864a3c60899e39fc0df91ba2c595fbe9b`
+with the AWS harness at `d955493ab24fbaa6f26553ee642450df9c1d51de`. One Ubuntu
+24.04 `m7i.xlarge` Spot controller and two fresh `t3.medium` workers started
+in one Availability Zone, `us-east-1a`. Both workers were active in 60 s.
+The product binary SHA-256 was
+`6b4570fd4a70fc3eb52c806ac6e7cee62178ce3b87a5d0a99ad82b965564c520`.
+The host receipt reported PASS after 472 s (7 min 52 s). The harness
+returned exit 0 at 14:50:35 UTC. The [result output](assets/VAWS-003/attempt-4-result.txt)
+includes the setup, limits observed and all three selected verdicts.
+
+The frozen clause 3 reads “The same when the machine is ended in EC2 without
+a drain.” The earlier check first removed the drained worker and waited for
+its replacement. This focused check keeps both original workers available
+for abrupt loss and verifies recovery on the other original worker without
+requiring a replacement first. Growth and the 13-disk check run on that
+surviving worker before the loss. The 13 disks stay attached during recovery.
+The previous mount-source strings could be reused by the kernel, so this
+check compares the actual device number (`stat.st_dev`) with the mountinfo
+major:minor number for each filesystem and the pod root.
+
+| Clause | Observation |
+| --- | --- |
+| 3 · PASS | The source app was ready in 10 s and both known files (64 MiB and 16 MiB) read back with their SHA-256 values before termination. EC2 showed its disk solely on the source worker. The other original worker was active and eligible. The check requested direct EC2 termination at 14:45:19 UTC without a drain; EC2 reported the source terminated at 14:45:49 UTC. The app was ready on the surviving worker after 82 s, within 720 s. Both files retained their checksums. EC2 confirmed the ended instance was terminated and the same disk ID was attached only to the surviving worker, in 1 s, within the separate 120 s attachment limit. |
+| 4 · PASS | The original app was ready in 10 s on the surviving worker. EC2 confirmed the original attached disk was 2 GiB and the 16 MiB file read back with its SHA-256. The pod grew from 1.90 to 3.87 GiB in 10 s after deployment of the 4 GiB request, within 900 s. The file kept its SHA-256 and EC2 showed 4 GiB on the same disk ID. |
+| 9 · PASS | The app was ready in 61 s, within 900 s. EC2 showed all 13 of its distinct disk IDs on one `t3.medium` (15 disks attached in all). All 13 `ext4` mounts read back their respective 4 MiB writes with matching SHA-256 values. All 13 device numbers were distinct and agreed with mountinfo. The pod root device number was verified against mountinfo and was separate from all 13. |
+| 1, 2, 5 · PASS (carried) | Attempt 3 observed three ready apps with all three encrypted tagged `gp3` disks on one machine, the planned drain with identical data and detach, and deletion of the non-retained disk. Attempt 2 observed retained disk deletion. |
+| 6–8, Control · PASS (carried) | Attempt 2 observed shared EFS from first deploy with no prior cluster folder, the missing configuration and refused type/key messages, and the 1.2.5 control failing clause 1 for the intended `/dev/sdf` reuse reason. |
+
+The collected helper run logs, EC2 log and controller journal contained no
+AWS authorization or permission-denial messages. Read-only AWS inventory at
+14:52:36 UTC found one historical controller and three historical workers
+terminated, no controller or worker EBS volumes and no EFS access points with
+this run's exact marks. The third worker was not a prerequisite for clause 3.
+
+All frozen pass criteria, including the negative control, now have successful
+observations across attempts 2–4.
+
+Reproduce the final selection from the harness commit above.
+
+```sh
+AWS_PROFILE=nca-test scripts/aws/check run VAWSF-003 --ref 8cf808f864a3c60899e39fc0df91ba2c595fbe9b
+```
+
 ## Attempt 3 — FAIL (focused EBS lifecycle)
 
 On 24 December 2026 the authorized focused `VAWSA-003` check ran on the

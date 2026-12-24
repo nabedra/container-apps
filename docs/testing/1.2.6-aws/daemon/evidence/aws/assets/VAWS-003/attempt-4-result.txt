@@ -1,0 +1,47 @@
+14:42:28 NOT SELECTED VAWS-003 (1)
+14:42:28 NOT SELECTED VAWS-003 (2)
+14:42:28 NOT SELECTED VAWS-003 (5)
+14:42:28 NOT SELECTED VAWS-003 (6)
+14:42:28 NOT SELECTED VAWS-003 (7)
+14:42:28 NOT SELECTED VAWS-003 (8)
+14:42:28 NOT SELECTED VAWS-003 (control)
+14:42:41 == setup: two workers from aws.Machines in the controller's subnet, aws.Volumes
+14:43:41   two workers are active: after 60 s
+14:43:42   workers: t3.medium, t3.medium, zones ['us-east-1a']
+14:43:42 == sentences 4
+14:43:52   the 2 GiB app is ready on its original worker: after 10 s
+14:43:52   the growth app has its persistent disk: after 0 s
+14:43:53   EC2 shows a 2 GiB disk on the original worker only: after 1 s
+14:43:53   the original 16 MiB file reads back with its SHA-256: after 0 s
+14:43:53   the 2 GiB app is ready: after 0 s
+14:44:03   the pod shows the new size: after 10 s
+14:44:03   (4) 4 GiB inside the pod: held: 1.90 GiB before, 3.87 GiB 10 s after the deploy
+14:44:03   (4) without losing the file: held: same SHA-256
+14:44:04   (4) 4 GiB in EC2: held: 4 GiB, the same disk
+14:44:04 == sentences 9
+14:44:04   the chosen t3.medium worker is active: after 0 s
+14:45:04   the app with 13 disks is ready: after 60 s
+14:45:05   (9) 13 disks are attached to one machine: held: 13 of the app's 13 on one t3.medium, which has 15 disks in all; ready 61 s after the deploy
+14:45:06   (9) all 13 write and read: held: 13 of 13 read back what was written, on 13 different devices; 13 of 13 device numbers agree with mountinfo, root verified and separate: True
+14:45:06 == sentences 3
+14:45:16   the source app is ready on the original worker: after 10 s
+14:45:16   the source app has its persistent disk: after 0 s
+14:45:17   EC2 shows the disk on the source machine only: after 1 s
+14:45:18   both original files read back with their SHA-256: after 0 s
+14:45:18   the other worker is active and eligible: after 0 s
+14:45:18   the source app is still on the worker to be ended: after 0 s
+14:45:19   EC2: terminating one worker of this check (t3.medium)
+14:45:29 ec2: m2 is shutting-down
+14:45:49 ec2: m2 is terminated
+14:46:40   the app is ready on the new machine: after 80 s
+14:46:40   (3) ended in EC2 without a drain, the app runs on another machine: held: ready 82 s after the instance was ended
+14:46:40   (3) with the same file: held: both files have their SHA-256
+14:46:41   EC2 shows the disk on the new machine only: after 1 s
+14:46:42   (3) the ended machine no longer has the disk: held: the ended instance is terminated, the disk is attached to the new one only; the same disk ID
+14:46:49 ec2: m3 is shutting-down
+14:46:49 ec2: m1 is shutting-down
+14:47:19 ec2: m1 is terminated
+14:48:39 ec2: m3 is terminated
+PASS VAWS-003 (3): ended in EC2 without a drain, the app runs on another machine: ready 82 s after the instance was ended; with the same file: both files have their SHA-256; the ended machine no longer has the disk: the ended instance is terminated, the disk is attached to the new one only; the same disk ID
+PASS VAWS-003 (4): 4 GiB inside the pod: 1.90 GiB before, 3.87 GiB 10 s after the deploy; without losing the file: same SHA-256; 4 GiB in EC2: 4 GiB, the same disk
+PASS VAWS-003 (9): 13 disks are attached to one machine: 13 of the app's 13 on one t3.medium, which has 15 disks in all; ready 61 s after the deploy; all 13 write and read: 13 of 13 read back what was written, on 13 different devices; 13 of 13 device numbers agree with mountinfo, root verified and separate: True
