@@ -102,8 +102,22 @@ pub struct Metrics {
     pub scraped: BTreeMap<(String, String, String), (f64, Millis, MachineId)>,
     /// (1.2.2) Ingress reports: (machine, app) -> its latest activity ([`sleep`]).
     pub route_activity: BTreeMap<(MachineId, String), sleep::RouteActivity>,
+    /// (1.2.6) What each ingress machine counted last in the trials of new versions, and when it
+    /// said so.
+    trials: BTreeMap<MachineId, (Millis, Vec<TrialCount>)>,
+    /// Changes when a machine says that a trial failed.
+    verdicts: Verdicts,
     usage_wave: UsageWave,
     pruned_at: Millis,
+}
+
+#[derive(Debug)]
+struct Verdicts(watch::Sender<()>);
+
+impl Default for Verdicts {
+    fn default() -> Self {
+        Verdicts(watch::channel(()).0)
+    }
 }
 
 /// One custom metric push, as the voter that received it stamped it; it is handed to every
@@ -193,6 +207,7 @@ impl Metrics {
         self.custom.retain(|_, (_, at)| keep(*at));
         self.scraped.retain(|_, (_, at, _)| keep(*at));
         self.route_activity.retain(|_, a| keep(a.sampled_at));
+        self.trials.retain(|_, (at, _)| keep(*at));
         let old: Vec<InstanceId> = self
             .usage
             .iter()
@@ -214,6 +229,50 @@ impl Metrics {
         if self.custom.get(&key).is_none_or(|(_, at)| *at <= m.at) {
             self.custom.insert(key, (m.value, m.at));
         }
+    }
+
+    /// (1.2.6) A machine sends the counts again each second, so a new leader has them too.
+    pub(crate) fn record_trials(
+        &mut self,
+        machine: MachineId,
+        counts: Vec<TrialCount>,
+        at: Millis,
+    ) {
+        self.prune(at);
+        let failed = counts.iter().any(|count| count.failed);
+        self.trials.insert(machine, (at, counts));
+        if failed {
+            self.verdicts.0.send_replace(());
+        }
+    }
+
+    /// (1.2.6) Changes when a machine says that a trial failed.
+    pub(crate) fn verdicts(&self) -> watch::Receiver<()> {
+        self.verdicts.0.subscribe()
+    }
+
+    /// (1.2.6) What all ingress machines counted in one trial. The reason is that of the machine
+    /// where the most requests broke.
+    pub(crate) fn trial(&self, id: &str) -> Option<TrialCount> {
+        let mut sum: Option<TrialCount> = None;
+        let mut most = 0;
+        for count in self.trials.values().flat_map(|(_, counts)| counts) {
+            if count.id != id {
+                continue;
+            }
+            let sum = sum.get_or_insert_with(|| TrialCount {
+                id: id.to_string(),
+                ..TrialCount::default()
+            });
+            sum.asked += count.asked;
+            sum.broken += count.broken;
+            sum.failed |= count.failed;
+            if count.broken > most {
+                most = count.broken;
+                sum.why = count.why.clone();
+            }
+        }
+        sum
     }
 
     /// Records the samples a machine scraped from its pods (`machine::scrape`).

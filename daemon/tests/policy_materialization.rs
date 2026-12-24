@@ -16,6 +16,7 @@ fn fixture() -> View {
             ip: Ipv4Addr::new(10, 4, (index % 200) as u8, (index / 200 + 2) as u8),
             ready: index % 3 == 0,
             ports: vec![80],
+            trial: None,
         })
         .collect();
     let allocations = endpoints

@@ -710,7 +710,7 @@ fn grant_id(name: &str) -> u32 {
 }
 
 /// A route's `pod:port` target.
-fn route_target(target: &str) -> Option<(&str, u16)> {
+pub(crate) fn route_target(target: &str) -> Option<(&str, u16)> {
     target
         .rsplit_once(':')
         .and_then(|(p, port)| Some((p, port.parse::<u16>().ok()?)))
@@ -952,14 +952,27 @@ pub fn routes_from_view(view: &View) -> Vec<ResolvedRoute> {
             tracing::warn!(route = %r.name, target = %r.target, "route target is not pod:port; skipped");
             continue;
         };
-        let mut upstreams: Vec<SocketAddr> = view
-            .endpoints
-            .iter()
-            .filter(|e| e.ready && e.instance.app == app && e.instance.pod == pod)
-            .map(|e| SocketAddr::new(IpAddr::V4(e.ip), port))
-            .collect();
-        upstreams.sort();
-        upstreams.dedup();
+        let of_pod = || {
+            let mine = |e: &&Endpoint| e.instance.app == app && e.instance.pod == pod;
+            view.endpoints.iter().filter(mine)
+        };
+        let addresses = |on_trial: Option<&OnTrial>| {
+            let mut out: Vec<SocketAddr> = of_pod()
+                .filter(|e| e.trial.as_ref() == on_trial && (e.ready || on_trial.is_some()))
+                .map(|e| SocketAddr::new(IpAddr::V4(e.ip), port))
+                .collect();
+            out.sort();
+            out.dedup();
+            out
+        };
+        let mut upstreams = addresses(None);
+        let mut trial = of_pod()
+            .find_map(|e| e.trial.as_ref())
+            .map(|t| (t.clone(), addresses(Some(t))));
+        if upstreams.is_empty() {
+            // Nobody to turn back to.
+            upstreams = trial.take().map(|(_, pods)| pods).unwrap_or_default();
+        }
         let domain = r.domain.trim().trim_end_matches('.').to_ascii_lowercase();
         // An uploaded certificate that covers the domain (`https=True` only), else the automatic
         // one of the cluster. The voter names an automatic one only where no uploaded one covers.
@@ -984,6 +997,7 @@ pub fn routes_from_view(view: &View) -> Vec<ResolvedRoute> {
             https: r.https,
             port,
             upstreams,
+            trial,
             certificate,
             until: crate::machine::view::app_runtime(view, app).and_then(|run| run.expires_at),
         });

@@ -23,6 +23,7 @@ pub mod scrape; // 1.1.0: P9
 pub(crate) mod secrets;
 pub(crate) mod start_occurrences;
 pub mod status;
+mod trials; // 1.2.6 the trials of new versions
 pub mod usage; // 1.1.0: P10
 pub mod view;
 pub(crate) mod volume_observer;
@@ -184,6 +185,7 @@ pub async fn start(
     tasks.push(tokio::spawn(joblogs::run(ctx.clone(), shutdown.clone())));
     // (1.2.2) On ingress machines: the wake listener and the route activity reports.
     tasks.push(tokio::spawn(wake::serve(ctx.clone(), shutdown.clone())));
+    tasks.push(tokio::spawn(trials::run(ctx.clone(), shutdown.clone())));
     tasks.push(tokio::spawn(route_activity::run(
         ctx.clone(),
         shutdown.clone(),
@@ -334,7 +336,7 @@ async fn apply_authorized_overlay(
 fn unreachable_machines(view: &View) -> std::collections::BTreeSet<MachineId> {
     let mut ready: std::collections::BTreeMap<MachineId, bool> = Default::default();
     for e in &view.endpoints {
-        *ready.entry(e.machine).or_default() |= e.ready;
+        *ready.entry(e.machine).or_default() |= e.ready || e.trial.is_some();
     }
     ready
         .into_iter()
@@ -377,6 +379,7 @@ async fn withdraw_timed_routes(ctx: &MachineContext) {
     for route in &mut routes {
         if view::app_runtime(&v, &route.app).is_some() {
             route.upstreams.clear();
+            route.trial = None;
             changed = true;
         }
     }

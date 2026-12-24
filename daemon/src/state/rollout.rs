@@ -13,6 +13,7 @@ use super::apply::Ctx;
 use super::db;
 use super::deploy::MAIN_POD;
 use super::rows::Rows;
+use super::trial::{Trial, TrialKey};
 use crate::Error;
 use crate::types::*;
 use rusqlite::{Connection, OptionalExtension, params};
@@ -483,6 +484,11 @@ pub(crate) fn record_detail(
     if next == old {
         return Ok(Outcome::Ignored);
     }
+    // It was ready at some time: since then it has been waiting from another time on.
+    let served = old.ready_since.is_some() || old.waiting_since != old.created_at;
+    if next.exits > old.exits && served {
+        super::trial::exited(ctx, &a, next.message.as_deref().unwrap_or_default())?;
+    }
     ctx.c.execute(
         "INSERT OR REPLACE INTO pod_detail (instance, generation, allocated_at, created_at, status,
          message, waiting_since, ready_since, settled, exits)
@@ -548,6 +554,9 @@ pub(crate) fn set_state(
                  VALUES (?1, ?2, ?3, 'failed', ?4, ?5)",
                 params![app, pod, db::i(generation), message, ctx.at],
             )?;
+            if super::trial::failed(ctx, app, pod, generation, message)? {
+                super::lifecycle::trial_failed(ctx, app, message.unwrap_or_default())?;
+            }
             Ok(Outcome::Done)
         }
         "cleared" => {
@@ -638,6 +647,8 @@ pub struct RolloutInputs {
     pub details: Rows<(DetailKey, PodDetail)>,
     /// Pending admission, with the most recent recovery time of the replacement's host.
     pub traffic_holds: Rows<(DetailKey, Millis)>,
+    /// (1.2.6) New versions beside the version before, whether or not they get requests.
+    pub trials: Rows<(TrialKey, Trial)>,
 }
 
 /// [`RolloutInputs`] from one read transaction.
@@ -647,6 +658,7 @@ pub fn inputs(c: &Connection) -> crate::Result<RolloutInputs> {
         failed_pods: failed_pods(c)?,
         details: all_details(c)?.into_iter().collect(),
         traffic_holds: traffic_holds(c, "", &[])?.into_iter().collect(),
+        trials: super::trial::trials(c, None)?.into(),
     })
 }
 

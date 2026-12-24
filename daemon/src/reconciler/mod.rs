@@ -47,7 +47,8 @@ pub fn reconcile_with(
     now: Millis,
     replace_slot: &dyn Fn() -> bool,
 ) -> Vec<Command> {
-    let model = Model::build(snap);
+    let trials = crate::state::trial::on_trial(snap, &inputs.trials);
+    let model = Model::build(snap).with_trials(trials);
     let ready_in_pod = rollout::ready_counts(&model);
     let mut out = Vec::new();
     // OneCopyPerStatefulOrdinal: per stateful pod, at most one ordinal is between its old
@@ -63,7 +64,14 @@ pub fn reconcile_with(
     let replace_slot = !updating.is_empty() && replace_slot();
     let in_place: BTreeSet<InstanceId> = updating
         .into_iter()
-        .filter_map(|p| rollout::plan_stateful_update(&model, p, inputs, replace_slot))
+        .filter_map(|p| {
+            let to = |(app, r): &(String, Route)| {
+                (app == p.app || r.app.as_deref() == Some(p.app))
+                    && crate::net::route_target(&r.target).is_some_and(|(pod, _)| pod == p.pod.name)
+            };
+            let routed = snap.routes.iter().any(to);
+            rollout::plan_stateful_update(&model, p, inputs, replace_slot, routed, now)
+        })
         .collect();
     for (&instance, rows) in &model.rows {
         // A job attempt (`app/<job>.<run>/<attempt>`) is no pod instance, so it is never
@@ -114,6 +122,9 @@ pub fn reconcile_with(
             let needs_release = if !desired || (draining && stateful) || misplaced {
                 // Not wanted, or a slot with a persistent volume on a machine being vacated:
                 // stop, then start (its volume moves with it). Or misplaced (above).
+                true
+            } else if !stateful && rollout::retire_after_trial(&model, rows, r, inputs) {
+                // The version before serves the slot.
                 true
             } else if draining {
                 // Drain (decision 24): surge, then retire. The copy goes once a replacement

@@ -66,8 +66,11 @@ pub(crate) fn retire_outdated(
     if failed(inputs, &r.instance, current) {
         return false;
     }
+    // The version before is replaced by the wanted one only, not by one whose trial was cut short.
+    let trial = model.trial(&r.instance).is_some();
     let newer = |q: &AllocationRecord| {
         q.generation > r.generation
+            && (!trial || q.generation == current)
             && q.state == AllocationState::Active
             && model.machines.get(&q.machine).is_some_and(|m| m.reachable)
     };
@@ -160,9 +163,15 @@ pub(crate) fn retire_moved(
     inputs: &RolloutInputs,
     now: Millis,
 ) -> bool {
+    // A version that failed may be ready, and still replaces nothing (1.2.6).
+    let sound = |q: &AllocationRecord| {
+        q.generation == r.generation
+            || !failed(inputs, &q.instance, q.generation) && !model.cut_short(q)
+    };
     let replacement = |q: &AllocationRecord| {
         q.allocated_at != r.allocated_at
             && q.generation >= r.generation
+            && sound(q)
             && q.state == AllocationState::Active
             && model.keeps(q.machine)
             && model.machines.get(&q.machine).is_some_and(|m| m.reachable)
@@ -207,11 +216,64 @@ pub(crate) fn retire_failed(
         && !inputs
             .failed_pods
             .contains(&pod_id(&r.instance, r.allocated_at))
+        && !(model.trial(&r.instance).is_some()
+            && (model.pod_of(&r.instance)).is_some_and(|p| shows_why(model, p, r, inputs)))
         && rows.iter().any(|q| {
             q.generation < r.generation
                 && q.state == AllocationState::Active
                 && model.machines.get(&q.machine).is_some_and(|m| m.reachable)
         })
+}
+
+/// (1.2.6) Whether `r` is what a trial left beside a pod of the version before that serves its slot:
+/// a copy of a version that another deploy cut short, or of one that failed. Of a failed one, the
+/// pod it failed for stays, or else one that shows why: its logs are to be read.
+pub(crate) fn retire_after_trial(
+    model: &Model<'_>,
+    rows: &[&AllocationRecord],
+    r: &AllocationRecord,
+    inputs: &RolloutInputs,
+) -> bool {
+    let (Some(trial), Some(p)) = (model.trial(&r.instance), model.pod_of(&r.instance)) else {
+        return false;
+    };
+    if r.generation <= trial.reserve {
+        return false;
+    }
+    let served = rows.iter().any(|q| {
+        q.generation <= trial.reserve
+            && q.state == AllocationState::Active
+            && q.status == CommittedStatus::Ready
+            && model.machines.get(&q.machine).is_some_and(|m| m.reachable)
+    });
+    if !served || r.generation < p.generation {
+        return served;
+    }
+    failed(inputs, &r.instance, r.generation) && !shows_why(model, p, r, inputs)
+}
+
+/// Whether `r` is the pod of the failed version of `p` that stays: the one it failed for, else one
+/// that is not ready, else the oldest.
+fn shows_why(
+    model: &Model<'_>,
+    p: &PodModel<'_>,
+    r: &AllocationRecord,
+    inputs: &RolloutInputs,
+) -> bool {
+    let copies = (0..p.replicas)
+        .flat_map(|n| model.rows_of(&InstanceId::new(p.app, p.pod.name.as_str(), n)))
+        .filter(|q| q.generation == r.generation && q.state == AllocationState::Active)
+        .filter(|q| model.keeps(q.machine));
+    let kept = copies.min_by_key(|q| {
+        let id = pod_id(&q.instance, q.allocated_at);
+        (
+            !inputs.failed_pods.contains(&id),
+            q.status == CommittedStatus::Ready,
+            q.allocated_at,
+            &q.instance,
+        )
+    });
+    kept.is_some_and(|q| q.allocated_at == r.allocated_at && q.instance == r.instance)
 }
 
 /// When the next replacement pod ends its healthy hold (ms, after `now`): the earliest
@@ -245,6 +307,20 @@ pub(crate) fn next_hold_end(
             slots.entry(&a.instance).or_default().push(a);
         }
     }
+    // The slots of a pod with a disk go one after another, each once the one before has been ready
+    // for the hold.
+    let mut newest: BTreeMap<(&str, &str), (u64, u64)> = BTreeMap::new();
+    for a in slots.values().flatten() {
+        let g = a.generation;
+        let (low, high) = newest
+            .entry((a.instance.app.as_str(), a.instance.pod.as_str()))
+            .or_insert((g, g));
+        (*low, *high) = ((*low).min(g), (*high).max(g));
+    }
+    let updating = |q: &AllocationRecord| {
+        (newest.get(&(q.instance.app.as_str(), q.instance.pod.as_str())))
+            .is_some_and(|(low, high)| low < high && q.generation == *high)
+    };
     let mut next: Option<Millis> = None;
     for rows in slots.values() {
         for q in rows.iter().filter(|q| ready(q)) {
@@ -256,7 +332,8 @@ pub(crate) fn next_hold_end(
                         && vacating.contains(&r.machine)
                         && ready(r)
                 });
-            if !(moved || (outdated && !failed(inputs, &q.instance, q.generation))) {
+            if !(moved || ((outdated || updating(q)) && !failed(inputs, &q.instance, q.generation)))
+            {
                 continue;
             }
             let since = inputs
@@ -277,7 +354,7 @@ pub(crate) fn next_hold_end(
 /// `cluster/app/volumes.md`: a slot's volume is never mounted by two pods; a shared volume
 /// does not make a pod stateful): the slot whose outdated copy is stopped now, if any. One slot
 /// of the pod at a time (`OneCopyPerStatefulOrdinal`): the next one waits until the new copy of
-/// the last one receives traffic, and nothing more is stopped once the rollout failed. A slot
+/// the last one receives traffic and, with a route, has been ready for [`HEALTHY_HOLD_MS`], and nothing more is stopped once the rollout failed. A slot
 /// whose outdated copy never took over (a newer generation committed mid-rollout) is down
 /// already, so it goes before one that serves. The new copy of an external slot then waits on its
 /// machine for the disk (detach, attach) before it starts.
@@ -290,15 +367,17 @@ pub(crate) fn plan_stateful_update(
     p: &PodModel<'_>,
     inputs: &RolloutInputs,
     for_traffic: bool,
+    routed: bool,
+    now: Millis,
 ) -> Option<InstanceId> {
-    let none = Default::default();
-    let holds = if for_traffic {
-        &inputs.traffic_holds
-    } else {
-        &none
+    let waits = |r: &AllocationRecord| {
+        let key = detail_key(r);
+        for_traffic
+            && (inputs.traffic_holds.contains_key(&key)
+                || routed && !PodDetail::held(inputs.details.get(&key), now))
     };
     let slots = || (0..p.replicas).map(|n| InstanceId::new(p.app, p.pod.name.as_str(), n));
-    if slots().any(|i| failed(inputs, &i, p.generation) || model.in_transition(&i, holds)) {
+    if slots().any(|i| failed(inputs, &i, p.generation) || model.in_transition(&i, &waits)) {
         return None;
     }
     let took_over = |r: &AllocationRecord| {
@@ -465,5 +544,106 @@ impl RolloutTask {
             Some(e) => Err(e),
             None => Ok(wait),
         }
+    }
+}
+
+/// (1.2.6) Leader task: makes the verdict of a trial final. The ingress machines have turned back
+/// by themselves; from this on the old pods are no longer replaced, and everybody sees why.
+pub struct TrialTask;
+
+/// After the exit of a pod, for what broke with it to be counted.
+const EXIT_COUNTS_MS: Millis = 500;
+
+#[async_trait]
+impl LeaderTask for TrialTask {
+    fn name(&self) -> &'static str {
+        "trial"
+    }
+    fn interval(&self, _cfg: &crate::NodeConfig) -> Duration {
+        Duration::from_secs(1)
+    }
+    /// The exit of a pod is a commit; a verdict is a report.
+    fn wake_updates(&self, ctx: &LeaderContext) -> Option<tokio::sync::watch::Receiver<()>> {
+        let wake = crate::state::DispatchWake::Reconciliation;
+        let mut commits = ctx.state.dispatch_changes(wake);
+        let mut verdicts = (ctx.metrics.lock())
+            .unwrap_or_else(|e| e.into_inner())
+            .verdicts();
+        let (tx, rx) = tokio::sync::watch::channel(());
+        tokio::spawn(async move {
+            loop {
+                let changed = tokio::select! {
+                    _ = tx.closed() => return,
+                    changed = commits.changed() => changed,
+                    changed = verdicts.changed() => changed,
+                };
+                if changed.is_err() {
+                    return;
+                }
+                tx.send_replace(());
+            }
+        });
+        Some(rx)
+    }
+    async fn tick(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
+        while let Some(wait) = self.pass(ctx).await? {
+            tokio::time::sleep(wait).await;
+        }
+        Ok(())
+    }
+}
+
+impl TrialTask {
+    /// Returns how long until the counts of an exit are in, if one waits for them.
+    async fn pass(&self, ctx: &LeaderContext) -> crate::Result<Option<Duration>> {
+        let state = ctx.state.clone();
+        // Most of the time there is none, and this reads nothing but the copy in memory.
+        let inputs = crate::scheduler::placement_work(move || state.rollout_inputs()).await??;
+        if inputs.trials.is_empty() {
+            return Ok(None);
+        }
+        let now = now_ms();
+        let mut wait: Option<Millis> = None;
+        for ((app, pod), trial) in &inputs.trials {
+            if trial.failed >= trial.generation {
+                continue;
+            }
+            let count = (ctx.metrics.lock())
+                .unwrap_or_else(|e| e.into_inner())
+                .trial(&trial.id(app, pod));
+            let counted = count.as_ref().filter(|c| c.asked > 0);
+            let what = match (trial.exited, counted) {
+                (Some((_, at)), _) if now < at.saturating_add(EXIT_COUNTS_MS) && now >= at => {
+                    let left = at.saturating_add(EXIT_COUNTS_MS) - now;
+                    wait = Some(wait.map_or(left, |w| w.min(left)));
+                    continue;
+                }
+                (Some((code, _)), counted) => {
+                    let code = code.map_or("unknown".to_string(), |code| code.to_string());
+                    let counted = counted.map_or(String::new(), |c| {
+                        format!(" ({} of {} requests failed)", c.broken, c.asked)
+                    });
+                    format!("exited with code {code}{counted}")
+                }
+                (None, Some(c)) if c.failed => {
+                    format!("failed {} of {} requests ({})", c.broken, c.asked, c.why)
+                }
+                _ => continue,
+            };
+            let command = Command::SetRolloutState {
+                app: app.clone(),
+                pod: pod.clone(),
+                generation: trial.generation,
+                state: "failed".to_string(),
+                message: Some(format!(
+                    "{}{what}, the version before keeps serving",
+                    crate::state::trial::FAILED
+                )),
+            };
+            if let Err(e) = ctx.propose(command).await? {
+                tracing::debug!(app, error = %e, "the verdict of a trial was rejected");
+            }
+        }
+        Ok(wait.map(|ms| Duration::from_millis(u64::try_from(ms).unwrap_or(0) + 20)))
     }
 }

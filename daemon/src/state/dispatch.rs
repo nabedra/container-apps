@@ -319,9 +319,13 @@ impl DispatchChanges {
                 | Command::IngressMove { .. },
                 _,
             ) => &[Certificates],
-            (Command::RecordStatus { .. } | Command::PromoteRolloutPod { .. }, _) => {
-                &[Reconciliation]
-            }
+            (
+                Command::RecordStatus { .. }
+                | Command::PromoteRolloutPod { .. }
+                // 1.2.6: what a failed trial leaves goes at once.
+                | Command::SetRolloutState { .. },
+                _,
+            ) => &[Reconciliation],
             // An answered volume no longer holds its pod back: a pod with no machine is a
             // shortage from this entry on (`volumes_v2::volume_waits`).
             (Command::AnswerVolumeRequest { .. }, _) => &[Placement],
@@ -439,6 +443,10 @@ impl DispatchChanges {
                     false
                 });
                 self.endpoints.insert(app, (index, routed));
+            }
+            // 1.2.6: the requests go back to the version before.
+            Command::SetRolloutState { app, .. } => {
+                self.endpoints.insert(app.clone(), (index, true));
             }
             _ => {}
         }

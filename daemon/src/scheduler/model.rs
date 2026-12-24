@@ -5,8 +5,8 @@
 //! `RunningAt` (here: an active row whose committed status is `ready`), `NeedsAlloc`,
 //! `InTransition`.
 
-use crate::state::rollout::{DetailKey, detail_key};
-use crate::state::{ClusterSnapshot, Rows};
+use crate::state::ClusterSnapshot;
+use crate::state::trial::{Trial, TrialKey};
 use crate::types::*;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -77,6 +77,9 @@ pub(crate) struct Model<'a> {
     /// Halted rollouts (rule 4), (app, pod, generation): set by the scheduler's own pass
     /// ([`Model::with_failed_rollouts`]); empty for every other reader.
     failed: BTreeSet<(String, String, u64)>,
+    /// New versions beside the version before ([`Model::with_trials`]); empty for readers that
+    /// neither place nor retire.
+    trials: BTreeMap<TrialKey, Trial>,
 }
 
 /// Resolved requests of a pod: `requests` when given, else the simple form. A malformed size
@@ -183,6 +186,7 @@ impl<'a> Model<'a> {
             machines,
             homes,
             failed: BTreeSet::new(),
+            trials: BTreeMap::new(),
         }
     }
 
@@ -192,6 +196,30 @@ impl<'a> Model<'a> {
     pub fn with_failed_rollouts(mut self, failed: BTreeSet<(String, String, u64)>) -> Self {
         self.failed = failed;
         self
+    }
+
+    /// The model with the trials of new versions (1.2.6), as [`crate::state::trial::on_trial`]
+    /// gives them.
+    pub fn with_trials(mut self, trials: BTreeMap<TrialKey, Trial>) -> Self {
+        self.trials = trials;
+        self
+    }
+
+    /// The trial of an instance's pod.
+    pub fn trial(&self, i: &InstanceId) -> Option<&Trial> {
+        if self.trials.is_empty() {
+            return None;
+        }
+        self.trials.get(&(i.app.clone(), i.pod.clone()))
+    }
+
+    /// Whether another deploy cut the trial of `r`'s version short: `r` replaces nothing and goes
+    /// at once.
+    pub fn cut_short(&self, r: &AllocationRecord) -> bool {
+        self.trial(&r.instance).is_some_and(|t| {
+            r.generation > t.reserve
+                && (self.pod_of(&r.instance)).is_some_and(|p| r.generation < p.generation)
+        })
     }
 
     /// Whether the rollout of `p`'s current generation halted (rule 4, "Failure stops the
@@ -230,26 +258,26 @@ impl<'a> Model<'a> {
         self.pod_of(i).is_some_and(|p| i.ordinal < p.replicas)
     }
 
-    /// `RunningAt(i, g)`: an active row at `g` whose committed status is ready and which is not
-    /// in `holds` (a new pod of a routed app gets no traffic before its healthy hold ends).
-    fn serves_at(&self, i: &InstanceId, g: u64, holds: &Rows<(DetailKey, Millis)>) -> bool {
+    /// `RunningAt(i, g)`: an active row at `g` whose committed status is ready and which does not
+    /// `wait` (a new pod of a routed app counts once its healthy hold ended).
+    fn serves_at(&self, i: &InstanceId, g: u64, wait: &dyn Fn(&AllocationRecord) -> bool) -> bool {
         self.rows_of(i).iter().any(|r| {
             r.generation == g
                 && r.state == AllocationState::Active
                 && r.status == CommittedStatus::Ready
-                && !holds.contains_key(&detail_key(r))
+                && !wait(r)
         })
     }
 
-    /// `InTransition(j)`: desired, its current generation does not serve (not ready, or in
-    /// `holds`), and no active row at an older generation (its old copy is stopping or gone, the
+    /// `InTransition(j)`: desired, its current generation does not serve (not ready, or it has to
+    /// `wait`), and no active row at an older generation (its old copy is stopping or gone, the
     /// new one does not serve yet). `alloc::replace_slot` checks the same at the commit.
-    pub fn in_transition(&self, j: &InstanceId, holds: &Rows<(DetailKey, Millis)>) -> bool {
+    pub fn in_transition(&self, j: &InstanceId, wait: &dyn Fn(&AllocationRecord) -> bool) -> bool {
         let Some(p) = self.pod_of(j) else {
             return false;
         };
         j.ordinal < p.replicas
-            && !self.serves_at(j, p.generation, holds)
+            && !self.serves_at(j, p.generation, wait)
             && !self
                 .rows_of(j)
                 .iter()
@@ -268,7 +296,11 @@ impl<'a> Model<'a> {
             .range::<InstanceId, _>(
                 InstanceId::new(app, pod, 0)..=InstanceId::new(app, pod, u32::MAX),
             )
-            .any(|(_, rows)| rows.iter().filter(|r| Some(r.generation) != halted).count() > 1)
+            .any(|(_, rows)| {
+                let counts =
+                    |r: &&&AllocationRecord| Some(r.generation) != halted && !self.cut_short(r);
+                rows.iter().filter(counts).count() > 1
+            })
     }
 
     /// Whether machine `id` keeps what runs there: it exists and is neither draining nor

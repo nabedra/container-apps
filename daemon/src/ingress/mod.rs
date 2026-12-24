@@ -24,6 +24,7 @@ mod serve;
 mod sockets;
 mod table;
 mod tls;
+mod trial;
 mod wire;
 
 use crate::{Error, Result};
@@ -212,6 +213,7 @@ pub async fn run(number: u64) -> Result<()> {
     let control = listen(protocol::control_socket(number))?;
     let check = listen(protocol::https_socket(number))?;
     tokio::spawn(control::serve(ingress.clone(), control));
+    tokio::spawn(control::tell_trials(ingress.clone()));
     tokio::spawn(ingress.clone().care());
     serve::open(&ingress, configs.clone(), Door::Check(check));
     for (port, socket) in ports {
@@ -265,6 +267,7 @@ async fn take_over(ingress: &Ingress) {
             Ok(Ok(taken)) => {
                 ingress.tickets.take_over(&taken.ticket_keys);
                 ingress.tables.take_over(taken.activity);
+                ingress.tables.trials.take_over(taken.trials);
                 return;
             }
             Ok(Err(e)) => tracing::info!(number, error = %e, "nothing to take over"),

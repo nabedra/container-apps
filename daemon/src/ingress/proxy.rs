@@ -9,6 +9,7 @@ use super::head::{self, Link, Refused};
 use super::pool::{self, NoConnection, Pod};
 use super::protocol::WhenEmpty;
 use super::table::{self, Domain, Open, Way};
+use super::trial::Broke;
 use super::{Stage, clock};
 use crate::types::WakeResult;
 use bytes::Bytes;
@@ -223,7 +224,7 @@ async fn routed(
         return answer;
     }
     *open = Some(Open::new(&domain.count));
-    let way = domain.way(visitor.https, request.uri().path());
+    let way = domain.way(visitor.https, request.uri().path(), false);
     if let Way::Nowhere = way {
         if visitor.https || !domain.only_https() {
             return status(StatusCode::NOT_FOUND);
@@ -433,19 +434,21 @@ impl Trip<'_> {
         mut way: Way,
         open: &mut Option<Open>,
     ) -> Plain {
-        let https = self.visitor.https;
         let upgrades = request
             .headers()
             .contains_key(header::UPGRADE)
             .then(|| hyper::upgrade::on(&mut request));
-        // A `GET` can be sent again if the pod went away without a word.
-        let again =
-            request.method() == Method::GET && body.as_ref().is_none_or(Body::is_end_stream);
+        // These can be sent again if the pod went away without a word, or if it is a new version
+        // that gives no good answer.
+        let again = matches!(*request.method(), Method::GET | Method::HEAD)
+            && body.as_ref().is_none_or(Body::is_end_stream);
         let mut parts = Some(request.into_parts().0);
         let mut tried = 0;
+        // It broke at a new version once: from then on only the version before gets it.
+        let mut old = false;
         loop {
-            let (pod, tries) = match way {
-                Way::Pod { pod, tries } => (pod, tries),
+            let (pod, tries, mut asked) = match way {
+                Way::Pod { pod, tries, asked } => (pod, tries, asked),
                 Way::Empty(when, app) => match self.wait(when, app).await {
                     Ok(next) => {
                         way = next;
@@ -471,9 +474,31 @@ impl Trip<'_> {
                         Some(body) if !again => Sent::Visitors(body, connection.gate.clone()),
                         _ => Sent::Nothing,
                     };
+                    let whole = body_of_this.is_end_stream().then(clock::now);
                     let this = Request::from_parts(these, body_of_this);
-                    let why = match connection.send.try_send_request(this).await {
+                    let mut sent = std::pin::pin!(connection.send.try_send_request(this));
+                    let gate = connection.gate.clone();
+                    let sent = tokio::select! {
+                        biased;
+                        sent = &mut sent => sent,
+                        () = asked.silence(|| whole.or_else(|| gate.sent())) => {
+                            asked.broke(Broke::Silent);
+                            if again && let Some(next) = self.back(&pod) {
+                                (way, old) = (next, true);
+                                continue;
+                            }
+                            sent.await
+                        }
+                    };
+                    let why = match sent {
                         Ok(answer) => {
+                            if asked.answered(answer.status())
+                                && again
+                                && let Some(next) = self.back(&pod)
+                            {
+                                (way, old) = (next, true);
+                                continue;
+                            }
                             return self.answered(answer, connection, pod, upgrades, open);
                         }
                         Err(mut e) => {
@@ -491,7 +516,15 @@ impl Trip<'_> {
                             }
                             // It had closed this one before the request came. That is no failure.
                             if kept && !seen {
-                                way = self.way();
+                                way = self.way(old);
+                                continue;
+                            }
+                            asked.broke(Broke::Closed);
+                            if asked.is_new()
+                                && (again || !seen)
+                                && let Some(next) = self.back(&pod)
+                            {
+                                (way, old) = (next, true);
                                 continue;
                             }
                             if connection.gate.heard() {
@@ -511,7 +544,16 @@ impl Trip<'_> {
                         pod.has_failed(&why.to_string());
                     }
                 }
-                Err(NoConnection::Pod(why)) => pod.has_failed(&why),
+                Err(NoConnection::Pod(why)) => {
+                    pod.has_failed(&why);
+                    asked.broke(Broke::NoConnection);
+                    if asked.is_new()
+                        && let Some(next) = self.back(&pod)
+                    {
+                        (way, old) = (next, true);
+                        continue;
+                    }
+                }
                 Err(NoConnection::Machine(e)) => {
                     self.visitor.ingress.short_of(&e);
                     self.visitor.ingress.conns.close_idle(16);
@@ -532,12 +574,20 @@ impl Trip<'_> {
             if let Some(domain) = table::domain(&self.name) {
                 self.domain = domain;
             }
-            way = self.domain.way(https, &self.path);
+            way = self.way(old);
         }
     }
 
-    fn way(&self) -> Way {
-        self.domain.way(self.visitor.https, &self.path)
+    fn way(&self, old: bool) -> Way {
+        self.domain.way(self.visitor.https, &self.path, old)
+    }
+
+    /// The way to the version before, after the request broke at `pod` of a new one.
+    fn back(&mut self, pod: &Arc<Pod>) -> Option<Way> {
+        if let Some(domain) = table::domain(&self.name) {
+            self.domain = domain;
+        }
+        self.domain.back(self.visitor.https, &self.path, pod)
     }
 
     /// The visitor broke off, or broke the rules in the middle of the body.
@@ -566,7 +616,7 @@ impl Trip<'_> {
             if let Some(domain) = table::domain(&self.name) {
                 self.domain = domain;
             }
-            match self.way() {
+            match self.way(false) {
                 Way::Empty(WhenEmpty::Stopped, _) => return Err(unavailable("app is stopped")),
                 Way::Empty(..) => {}
                 way => return Ok(way),
