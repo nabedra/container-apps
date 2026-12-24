@@ -36,7 +36,7 @@ def say(text):
 
 def inner(machine, *args):
     done = subprocess.run(["docker", "exec", f"{PREFIX}-{machine}", "docker", *args], capture_output=True,
-                          text=True, timeout=60)
+                          text=True, timeout=60, check=args[0] == "ps")
     return done.stdout
 
 
@@ -53,9 +53,9 @@ def running(app):
 
 
 def passed(container):
-    """The first two times the container's ready check was answered with 200, and by whom."""
+    """The startup and readiness successes, in order, from the two NCA probes of /health?probe=ready."""
     lines = [line.split() for line in inner(container["machine"], "logs", container["id"]).splitlines()]
-    return [(float(p[1]), p[2]) for p in lines if len(p) >= 3 and p[0] == "ready"]
+    return [float(p[1]) for p in lines if len(p) == 3 and p[0] == "ready" and p[2] == "nca-health"]
 
 
 def answers(app, version):
@@ -101,12 +101,12 @@ def deploy(cluster, record, kind, app, version, env=None):
         now = running(app)
         fresh = {i: c for i, c in now.items() if i not in before}
         for i, container in fresh.items():
-            if not new.get(i, {}).get("ready"):
+            if not new.get(i, {}).get("ready2"):
                 seen = passed(container)
-                new[i] = dict(container, ready=seen[0][0] if seen else None,
-                              ready2=seen[1][0] if len(seen) > 1 else None, by=seen[0][1] if seen else None)
-        ready = [c["ready"] for c in new.values() if c["ready"]]
-        entry["settled"] = len(now) == scale and len(fresh) == scale and len(ready) >= scale
+                new[i] = dict(container, ready=seen[0] if seen else None,
+                              ready2=seen[1] if len(seen) > 1 else None, by="nca-health" if seen else None)
+        ready = [new[i]["ready2"] for i in fresh if new[i]["ready2"]]
+        entry["settled"] = len(now) == scale and len(fresh) == scale and len(ready) == scale
         if entry["settled"] and time.time() >= max(ready) + AFTER:
             break
         if time.monotonic() > end:

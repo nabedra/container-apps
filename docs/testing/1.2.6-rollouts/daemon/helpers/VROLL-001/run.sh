@@ -3,12 +3,12 @@
 # controllers, on one test machine, so that requests, ready checks and container ends have one clock.
 # driver.py deploys under load.py's load and judge.py works the sentences out. EXPECTED.md says how.
 #
-#   run.sh BINARY OUT       exit 0 when all seven sentences are PASS
+#   run.sh BINARY OUT VERSION       exit 0 when all seven sentences are PASS
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../../../../../.." && pwd)
-binary=$(realpath "$1") out=$2
-mkdir -p "$out"
+binary=$(realpath "$1") out=$2 expected_version=$3
+mkdir "$out"
 out=$(realpath "$out")
 P=nca-128r
 work=$(mktemp -d)
@@ -39,6 +39,10 @@ trap finish EXIT
 stage "machines, registry, images"
 "$binary" --version | tee "$out/version.txt"
 sha256sum "$binary" | cut -d' ' -f1 >>"$out/version.txt"
+if [ "$(head -1 "$out/version.txt")" != "nca $expected_version" ]; then
+    echo "Expected nca $expected_version"
+    exit 2
+fi
 prepare >/dev/null
 
 stage "nca setup on m1, m2 and m3 join, m2 as ingress"
@@ -80,4 +84,5 @@ sleep 2 # the watchers write what is still on its way
 stage "the sentences"
 status=0
 python3 -I "$here/judge.py" "$out" | tee "$out/result.txt" || status=$?
+python3 -I "$here/judge.py" "$out" --readiness-probe >"$out/result-readiness-probe.txt" || true
 exit "$status"

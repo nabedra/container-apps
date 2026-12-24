@@ -36,11 +36,16 @@ class Handler(BaseHTTPRequestHandler):
         now = time.time()
         if now - STARTED < DELAY:
             return self.answer(503, b"not yet")
-        with lock:
-            if query != "probe=live" and len(passes) < 2:
-                passes.append(now)
-                print(f"ready {now:.6f} {self.headers.get('User-Agent')}", flush=True)
-        self.answer(200, b"ok")
+        if query == "probe=ready" and self.headers.get("User-Agent") == "nca-health":
+            with lock:
+                self.answer(200, b"ok")
+                self.wfile.flush()
+                if len(passes) < 2:
+                    passed = time.time()
+                    passes.append(passed)
+                    print(f"ready {passed:.6f} nca-health", flush=True)
+        else:
+            self.answer(200, b"ok")
 
     def log_message(self, *_):
         pass
