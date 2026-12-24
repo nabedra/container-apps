@@ -44,6 +44,16 @@ pub struct Connection {
     pub kept: bool,
     /// How long the pod keeps it without a request (ms).
     pub patience: u64,
+    /// The last answer has come to its end.
+    whole: bool,
+}
+
+impl Drop for Connection {
+    fn drop(&mut self) {
+        if !self.whole {
+            self.gate.give_up();
+        }
+    }
 }
 
 /// Why there is no connection.
@@ -104,7 +114,8 @@ impl Pod {
             // Not in the condition of the loop: the lock would be held during its body.
             let kept = self.kept().pop();
             match kept {
-                Some(kept) if kept.until > clock::now() && kept.connection.send.is_ready() => {
+                Some(mut kept) if kept.until > clock::now() && kept.connection.send.is_ready() => {
+                    kept.connection.whole = false;
                     return Ok(kept.connection);
                 }
                 Some(_) => {}
@@ -146,6 +157,7 @@ impl Pod {
             gate,
             kept: false,
             patience: KEPT,
+            whole: false,
         };
         connection.send.ready().await.map_err(|e| pod(&e))?;
         Ok(connection)
@@ -153,6 +165,7 @@ impl Pod {
 
     /// For the next request, once the pod has all of this one.
     pub fn take_back(self: &Arc<Self>, mut connection: Connection) {
+        connection.whole = true;
         if self.gone.load(Ordering::Acquire) || connection.patience == 0 {
             return;
         }
