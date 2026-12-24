@@ -50,6 +50,11 @@ for path in new.rglob("*"):
     if path.suffix not in (".sh", ".py"):
         continue
     text = path.read_text().replace("docs/testing/1.2.4/daemon/helpers/", f"{new.as_posix()}/")
+    if path.suffix == ".sh" and path.name != "in_machine.sh":
+        # The host is Ubuntu 26.04: its date (uutils 0.10.0) drops the leading zeros of `%3N`, so one stamp in ten
+        # was up to 0.9 s late. bash's own clock is right. in_machine.sh runs in a Debian machine, with GNU date.
+        text = text.replace("$(date +%s.%3N)", "$(printf '%.3f' \"$EPOCHREALTIME\")")
+        text = text.replace("date +%s.%3N >", "printf '%.3f\\n' \"$EPOCHREALTIME\" >")
     if leg == "to127":
         text = re.sub(r"(?<![/\d.])1\.2\.([4-7])(?!\d)", lambda m: f"1.2.{int(m[1]) + 1}", text)
     path.write_text(text)
