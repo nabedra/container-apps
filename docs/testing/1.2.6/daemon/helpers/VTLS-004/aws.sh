@@ -86,7 +86,7 @@ served() {
   local said
   said=$(echo | timeout 8 openssl s_client -connect 127.0.0.1:443 -servername "$1" 2>/dev/null |
     openssl x509 -noout -serial -issuer -startdate -enddate -checkhost "$1" 2>/dev/null)
-  [[ $said == *"does match"* ]] && tr '\n' ' ' <<<"$said"
+  [[ $said == *"does match"* ]] && grep -v '^Hostname ' <<<"$said" | tr '\n' ' '
 }
 seen='' code=000 reason=''
 began=$(date +%s)
@@ -109,7 +109,7 @@ other=$(served "$negative" || true)
 set +e # from here every sentence is looked at, whatever the one before it said
 failed=0
 check() { # sentence, "true"/"false" as a command's status, what was seen
-  if [ "$server" = none ]; then say "NOT OBSERVED $1 (dry run): $3"; elif [ "$2" = 0 ]; then say "PASS $1: $3"; else say "FAIL $1: $3"; failed=1; fi
+  if [ "$server" = none ]; then say "NOT OBSERVED $1 (dry run, here it would be $([ "$2" = 0 ] && echo PASS || echo FAIL)): $3"; elif [ "$2" = 0 ]; then say "PASS $1: $3"; else say "FAIL $1: $3"; failed=1; fi
 }
 [ "$code" = 200 ]; check "served-on-the-machine" $? "https answers $code; $seen"
 hours=-1
@@ -161,9 +161,11 @@ address=\$(getent hosts $name | cut -d' ' -f1)
   echo "old serial=\$old"
   echo "now \$now"
   echo "booted \$(uptime -s)"
-  nca events
   journalctl -u nca -u nca-ingress -b --no-pager -o short-iso-precise | grep -iE 'acme|certificate|challenge|order'
 } 2>&1 | python3 -I /usr/local/bin/vtls004-redact.py "\$address" | aws s3 cp --quiet - $at/after
+# As JSON: the table cuts an event's data short, and \`renewed\` is in it.
+nca --json events --types 'certificate.*' 2>&1 | python3 -I /usr/local/bin/vtls004-redact.py "\$address" |
+  aws s3 cp --quiet - $at/after-events
 SH
   sudo install -d /etc/systemd/system/nca.service.d
   printf '[Service]\nExecStartPre=/usr/local/bin/vtls004-address %s\nTimeoutStartSec=1200\n' "$name" |

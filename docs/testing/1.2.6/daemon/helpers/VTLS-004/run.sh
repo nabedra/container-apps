@@ -146,13 +146,17 @@ renew)
   dns update "$name" "$address" || die "no DNS update"
   client "$ref" "$server" "$name" "$old"
   client_result
-  for ((i = 0; i < 90; i++)); do aws s3 cp --quiet "$at/after" "$OUT/after.txt" 2>/dev/null && break; sleep 20; done
-  if grep -q ' 200 tries=' "$OUT/client.txt" && grep -q 'certificate.issued' "$OUT/after.txt" 2>/dev/null; then
+  for ((i = 0; i < 90; i++)); do aws s3 cp --quiet "$at/after-events" "$OUT/after-events.json" 2>/dev/null && break; sleep 20; done
+  aws s3 cp --quiet "$at/after" "$OUT/after.txt" 2>/dev/null || say "no log of the machine after its restart"
+  # The first certificate has this event too: only the one that says `renewed` counts.
+  renewed=$(jq --arg n "$name" '[.. | objects | select(.type? == "certificate.issued" and .data.domain == $n and .data.renewed == true)] | length' \
+    "$OUT/after-events.json" 2>/dev/null)
+  if grep -q ' 200 tries=' "$OUT/client.txt" && [ "${renewed:-0}" -ge 1 ]; then
     verdict=PASS
     [ "$server" = production ] || verdict="NOT OBSERVED (PASS against staging)"
     say "$verdict (2) serial $old was replaced with no command: $(grep -h ' 200 tries=' "$OUT/client.txt")"
   else
-    say "FAIL (2) no new certificate seen: see client.txt and after.txt (first serial $old)"
+    say "FAIL (2) first serial $old; events with renewed=true: ${renewed:-none read}; see client.txt and after.txt"
     say "the machine is left: it stops by itself; run.sh renew again, or run.sh cleanup"
     exit 1
   fi

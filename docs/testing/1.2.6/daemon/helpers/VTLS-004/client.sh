@@ -14,8 +14,7 @@ say() { printf 'RESULT %s epoch=%s %s\n' "$(date -u +%FT%TZ)" "$(date +%s.%N)" "
 servers=$(dig +short NS nabedra.com)
 say "waiting for $name at the zone's servers (30 min at most)"
 for ((i = 0; i < 900; i++)); do
-  given=''
-  for s in $servers; do given=$(dig +short +norecurse "@$s" "$name" A | head -n 1); break; done
+  given=$(dig +short +norecurse "@${servers%%$'\n'*}" "$name" A | head -n 1)
   [[ $given =~ ^[0-9.]+$ && $given != 192.0.2.* ]] && break
   sleep 2
 done
