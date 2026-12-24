@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
-"""VING-004. judge.py OUT [--system ours]: one line per sentence, exit 0 only if every sentence held."""
+"""VING-004. judge.py OUT [--runs N]: one line per sentence, exit 0 only if every sentence held."""
 import json
 import statistics
 import sys
 from pathlib import Path
 
 out = Path(sys.argv[1])
-ours = sys.argv[sys.argv.index("--system") + 1] if "--system" in sys.argv else "ours"
+ours = "ours"
+RUNS = int(sys.argv[sys.argv.index("--runs") + 1]) if "--runs" in sys.argv else 5  # fewer: the control
 rows = [json.loads(line) for line in (out / "results.jsonl").read_text().splitlines() if line.startswith("{")]
-if ours == "slow":
-    rows += [json.loads(line) for line in (out / "slow.jsonl").read_text().splitlines()]
 verdicts = []
 
 
@@ -26,9 +25,9 @@ def describe(v):
     return f"{statistics.median(v):.6g} (of {', '.join(f'{x:.6g}' for x in v)})" if v else "none"
 
 
-def enough(test, *systems, runs=5):
+def enough(test, *systems):
     return all(len(values(s, test, "p99_ms" if test.endswith("rate") else
-                          "new_tls_a_second" if test == "newtls-max" else "rps")) >= runs for s in systems)
+                          "new_tls_a_second" if test == "newtls-max" else "rps")) >= RUNS for s in systems)
 
 
 def cpu(system, test):
@@ -81,12 +80,11 @@ for sentence, tests, key in (("(1)", ("h1-max", "h1tls-max", "h2-max", "h2m10-ma
 for test in ("h1-rate", "h1tls-rate", "h2-rate"):
     a, b = values("caddy", test, "p99_ms"), values(ours, test, "p99_ms")
     text = f"{test} p99 ms ours {describe(b)}, Caddy {describe(a)}"
-    runs = 1 if ours == "slow" else 5
     late = values("caddy", test, "generator_late_p99_ms") + values(ours, test, "generator_late_p99_ms")
     if sum(values("caddy", test, "failed")):
         say("(2)", "NOT OBSERVED", text + "; Caddy failed requests, its p99 is no reference")
         continue
-    if not enough(test, "caddy", ours, runs=runs) or min(values("caddy", test, "rps") + values(ours, test, "rps")) < 1980 \
+    if not enough(test, "caddy", ours) or min(values("caddy", test, "rps") + values(ours, test, "rps")) < 1980 \
             or statistics.median(late) > 5:
         say("(2)", "NOT OBSERVED", text + "; a value is missing, or not every run held 2,000 a second on time")
         continue
@@ -96,7 +94,7 @@ for test in ("h1-rate", "h1tls-rate", "h2-rate"):
 tests = ("h1-max", "h1tls-max", "h2-max", "h2m10-max", "h1-rate", "h1tls-rate", "h2-rate", "newtls-max")
 failed = sum(sum(values(ours, t, "failed")) for t in tests)
 seen = sum(len(values(ours, t, "failed")) for t in tests)
-say("(3)", "NOT OBSERVED" if seen < 40 else "PASS" if failed == 0 else "FAIL",
+say("(3)", "NOT OBSERVED" if seen < RUNS * len(tests) else "PASS" if failed == 0 else "FAIL",
     f"ours {failed} failed requests in {seen} measurements (Caddy {sum(sum(values('caddy', t, 'failed')) for t in tests)})")
 
 

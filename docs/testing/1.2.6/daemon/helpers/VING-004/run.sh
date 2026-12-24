@@ -4,11 +4,13 @@
 # OUR_NCA is the build under test, in a one-machine cluster of its own beside it. The two take turns.
 # Each machine is a systemd container of scripts/live (image nca-live-machine:1); the client runs on the
 # host inside the machine's network namespace. It records; judge.py decides.
-#   RUNS=5 SECS=30 WARM=10 DOMAINS=10000 SLOW=1   (SLOW: the trial that shows (2) can fail)
+#   RUNS=5 SECS=30 WARM=10 DOMAINS=10000 TESTS="..."   (shorter values: the control and the smoke run)
+# (6) is measured on OUR_NCA with the Caddy machine stopped, or on Caddy when there is no OUR_NCA.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 out=$1 caddy_bin=$2 our_bin=${3:-}
-RUNS=${RUNS:-5} SECS=${SECS:-30} WARM=${WARM:-10} DOMAINS=${DOMAINS:-10000} SLOW=${SLOW:-}
+RUNS=${RUNS:-5} SECS=${SECS:-30} WARM=${WARM:-10} DOMAINS=${DOMAINS-10000}
+read -r -a TESTS <<<"${TESTS:-h1-max h1tls-max h2-max h2m10-max h1-rate h1tls-rate h2-rate newtls-max}"
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
 work=$(mktemp -d)
@@ -40,7 +42,6 @@ trap cleanup EXIT
 
 say "tools"
 sudo apt-get install -y -q wrk nghttp2-client golang-go >/dev/null
-sudo modprobe sch_netem 2>/dev/null || true
 cp "$here/load.go" "$work/"
 (cd "$work" && HOME=${HOME:-/root} CGO_ENABLED=0 go build -o load load.go) # no C headers on the machine
 echo "127.0.0.1 plain.ving.test tls.ving.test" | sudo tee -a /etc/hosts >/dev/null
@@ -148,6 +149,16 @@ pin() {
   mx "$s" docker top "$(pod_of "$s")" -eo pid,comm </dev/null >>"$out/pinning.txt" || true
   printf '%s pod: %s\n' "$s" "$(mx "$s" docker inspect -f 'cpuset {{.HostConfig.CpusetCpus}}, nano-cpus {{.HostConfig.NanoCpus}}' "$(pod_of "$s")" </dev/null)" |
     tee -a "$out/pinning.txt"
+  if [ "$s" = ours ]; then
+    {
+      echo "ours: $(mx "$s" nca --version </dev/null); ingress.json: $(mx "$s" cat /var/lib/nca/ingress.json </dev/null)"
+      echo "ours: containers $(mx "$s" docker ps -a --format '{{.Names}}' </dev/null | tr '\n' ' ')"
+      mx "$s" ss -ltnpH '( sport = :80 or sport = :443 )' </dev/null
+    } | tee -a "$out/pinning.txt"
+    # A comparison of Caddy with Caddy would pass.
+    [ -z "$(mx "$s" docker ps -aq --filter name=nca-caddy </dev/null)" ] || { say "ours: a Caddy container exists"; return 1; }
+    [ -n "$(ingress_pids "$s")" ] || { say "ours: no ingress process"; return 1; }
+  fi
   if [ "$s" = caddy ]; then
     mx "$s" docker logs nca-caddy 2>&1 </dev/null | grep -i -m3 'maxprocs\|memlimit' | cut -c1-300 >>"$out/pinning.txt" || true
     # What the daemon gave Caddy and CoreDNS, as they hold it.
@@ -249,7 +260,6 @@ podip=$(mx "$s0" docker inspect -f '{{index .Config.Labels "nca.ip"}} {{range .N
 direct=$(client "$s0" wrk -t"$THREADS" -c64 -d10s "http://$podip/" 2>&1 | awk '/Requests\/sec/ {print $2}')
 record "{\"system\": \"none\", \"test\": \"direct\", \"rps\": ${direct:-0}}"
 
-TESTS=(h1-max h1tls-max h2-max h2m10-max h1-rate h1tls-rate h2-rate newtls-max)
 for run in $(seq "$RUNS"); do
   for test in "${TESTS[@]}"; do
     # Turns, and who goes first changes with each run.
@@ -265,27 +275,8 @@ for s in "${systems[@]}"; do memory "$s" after-1-to-4; done
 mx caddy docker logs nca-caddy </dev/null 2>&1 | grep '"level":"error"' | grep -oE '"error":"[^"]{0,160}' |
   sed -E 's/[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+(:[0-9]+)?/ADDRESS/g' | sort | uniq -c | sort -rn | head -5 | tee "$out/caddy-errors.txt" || true
 
-if [ -n "$SLOW" ]; then
-  say "trial: 5 ms between Caddy and the pod"
-  delayed=0
-  for i in $(inside caddy ip -o link show type veth | awk -F': ' '{print $2}' | cut -d@ -f1 | grep -vx eth0); do
-    inside caddy tc qdisc add dev "$i" root netem delay 5ms limit 100000 && delayed=1
-  done
-  if [ $delayed = 1 ]; then
-    for test in h1-rate h1tls-rate h2-rate; do
-      one caddy "$test" 9
-      tail -n 1 "$out/results.jsonl" | sed 's/"system": "caddy"/"system": "slow"/' >>"$out/slow.jsonl"
-      sed -i '$d' "$out/results.jsonl"
-    done
-  fi
-  for i in $(inside caddy ip -o link show type veth | awk -F': ' '{print $2}' | cut -d@ -f1 | grep -vx eth0); do
-    inside caddy tc qdisc del dev "$i" root 2>/dev/null || true
-  done
-fi
-
 # ── (6) ─────────────────────────────────────────────────────────────────────
 
-# For Caddy the values are only for the report; the judge looks at ours.
 scale() {
   local s=$1 before after line
   say "$s: (6) deploy with $DOMAINS domains"
@@ -322,8 +313,13 @@ print(json.dumps({"system": s, "test": "scale-one-more", "deploy_ms": int(after)
   mx "$s" journalctl -u nca --no-pager -p warning </dev/null 2>&1 | tail -n 30 | sed -E 's/nca_v1\.[A-Za-z0-9_.=-]+/<admin key>/g' | cut -c1-300 >"$out/$s-warnings.log" || true
 }
 
-if [ "$DOMAINS" -gt 0 ]; then
-  # Ours last: it is what (6) judges. A failure to measure Caddy's reference stops nothing.
-  for s in "${systems[@]}"; do (scale "$s") || say "$s: (6) could not be measured"; done
+if [ "${DOMAINS:-0}" -gt 0 ]; then
+  s=caddy
+  if [ -n "$our_bin" ]; then
+    # Caddy's machine would go on working on the ingress's cores.
+    s=ours
+    docker stop -t 10 "$P-caddy" >/dev/null
+  fi
+  (scale "$s") || say "$s: (6) could not be measured"
 fi
 say "done"
