@@ -1,6 +1,6 @@
 """VAWS-001, machines come and go on real AWS, as configured. EXPECTED.md says what counts.
 
-    python3 -u run.py a|b|c|control
+    python3 -u run.py a|b|b-diagnostic|c|control
 
 a: sentences 1 to 6 and 9. b: 7. c: 8. control: the negative control.
 """
@@ -99,6 +99,14 @@ def only_new(c, since: float, seconds: float = 300):
     return c.wait("EC2 shows a new instance", seconds, lambda: c.ec2.since(since), 3)
 
 
+def attached_disks(instance: dict) -> list[dict]:
+    ids = [mapping["Ebs"]["VolumeId"] for mapping in instance.get("BlockDeviceMappings", [])
+           if mapping.get("Ebs", {}).get("VolumeId")]
+    if not ids:
+        return []
+    return fixture.awsc("ec2", "describe-volumes", "--volume-ids", *ids)["Volumes"]
+
+
 def nothing_left(c) -> None:
     """(9) The product itself removes what it made: with no minimum, every idle worker goes."""
     c.cluster.deploy(MachineScale(min=0, max=4))
@@ -126,7 +134,8 @@ def nothing_left(c) -> None:
 def part_a(c) -> None:
     c.prepare()
     preconditions(c)
-    c.controller(config=IDLE_ONE_MINUTE, allocatable_cpu=0.2)
+    # The three machine responders reserve 0.1 CPU each, leaving 0.1 for apps.
+    c.controller(config=IDLE_ONE_MINUTE, allocatable_cpu=0.4)
     image = c.helper_image()
 
     began = time.time()
@@ -145,7 +154,7 @@ def part_a(c) -> None:
     mine = sorted(g["GroupId"] for g in me["SecurityGroups"])
     theirs = sorted(g["GroupId"] for g in seen["SecurityGroups"])
     c.sentence("1", theirs == mine == sorted(facts.get("groups", [])), f"it has the controller's security groups ({len(theirs)})")
-    disks = c.disks(name)
+    disks = attached_disks(seen)
     c.sentence("1", disks and all(d["Encrypted"] for d in disks),
                f"its disks are encrypted: {[(d['Size'], d['Encrypted']) for d in disks]} (GiB, encrypted)")
 
@@ -173,7 +182,7 @@ def part_a(c) -> None:
     c.sentence("4", len(new) == 1, f"{len(new)} machine(s) started for it, watched 3 min past its start")
     if new:
         c.sentence("4", c.running("disk") and c.machine_of(new[0]) and c.running("disk")[0].machine_id == c.machine_of(new[0]).id,
-                   f"it runs on that machine, whose disk has {[d['Size'] for d in c.disks(new[0])]} GiB")
+                   f"it runs on that machine, whose disk has {[d['Size'] for d in attached_disks(c.describe(new[0]))]} GiB")
     remove(c, "disk")
     down_to(c, 1)
 
@@ -225,53 +234,72 @@ def part_b(c) -> None:
     ]
     c.cluster.deploy(MachineScale(min=0, max=4))
     for label, settings, system in variants:
-        owner_tags = c.tags(team="platform", case=label)
-        began = time.time()
-        c.cluster.deploy(helper(c, image, types=["m7i.large"], extra="echo owner >/var/lib/nca-check/owner-script",
-                                disk="60Gi", subnets=[subnet], security_groups=groups, role=profile, spot=True,
-                                tags=owner_tags, **settings))
-        c.cluster.deploy(c.app(f"v-{label}"))
-        new = only_new(c, began)
-        if not new:
-            c.sentence("7", False, f"[{label}] no machine was started: {c.problem()}")
-            remove(c, f"v-{label}")
+        if PART == "b-diagnostic" and label == "os":
             continue
-        name = new[0]
-        ran = c.wait(f"[{label}] the pod runs", 600, lambda: c.running(f"v-{label}"))
-        c.sentence("7", ran, f"[{label}] the machine joined and runs the pod after {time.time() - began:.0f} s")
-        c.wait(f"[{label}] the machine reports after the join", 90,
-               lambda: (c.facts(name) or {}).get("daemon") == "active")
-        seen, facts, disks = c.describe(name), c.facts(name) or {}, c.disks(name)
+        try:
+            machine_variant(c, image, subnet, groups, profile, label, settings, system)
+        finally:
+            remove(c, f"v-{label}")
+            if not down_to(c, 0):
+                c.sentence("7", False, f"[{label}] the idle machine was not ended within 15 min")
+                c.end_workers()
+                if not down_to(c, 0, 0):
+                    raise fixture.Failed(f"[{label}] workers remain after fixture cleanup")
 
-        def has(ok, text):
-            c.sentence("7", ok, f"[{label}] {text}")
 
-        has(facts.get("os") == system, f"the machine runs {facts.get('os')}")
-        if label == "ami":
-            has(seen["ImageId"] == ami, "EC2 started it from the given image")
-        has(len(disks) == 1 and disks[0]["Size"] == 60 and disks[0]["Encrypted"] and 59 * GIB <= facts.get("disk_bytes", 0) <= 61 * GIB,
-            f"disk: EC2 {[(d['Size'], d['Encrypted']) for d in disks]}, machine {facts.get('disk_bytes', 0) / GIB:.0f} GiB")
-        has(seen["SubnetId"] == subnet == facts.get("subnet"), "it is in the given subnet, not the controller's")
-        has(sorted(g["GroupId"] for g in seen["SecurityGroups"]) == sorted(groups) == sorted(facts.get("groups", [])),
-            f"it has the {len(groups)} given security groups")
-        has(seen.get("IamInstanceProfile", {}).get("Arn", "").rsplit("/", 1)[-1] == profile == facts.get("profile"),
-            "it has the given instance profile, in EC2 and on the machine")
-        has(seen.get("InstanceLifecycle") == "spot" and facts.get("lifecycle") == "spot",
-            f"spot: EC2 {seen.get('InstanceLifecycle')}, machine {facts.get('lifecycle')}")
-        has("/var/lib/nca-check/owner-script" in facts.get("files", []), "the given start script ran")
-        have = fixture.tag_map(seen.get("Tags"))
-        has(all(have.get(k) == v for k, v in owner_tags.items()), f"the instance has the tags {sorted(owner_tags)}")
-        has(disks and all(all(fixture.tag_map(d.get("Tags")).get(k) == v for k, v in owner_tags.items()) for d in disks),
-            "its disks have them too")
-        if label == "template":
-            has("/var/lib/nca-test-template" in facts.get("files", []), "the template's own start script ran too")
-            has(seen["InstanceType"] == "m7i.large", f"types won over the template's t3.small: {seen['InstanceType']}")
-            has(disks and disks[0].get("Throughput") == 150, f"the template's 150 MB/s stands: {disks and disks[0].get('Throughput')}")
-            has(facts.get("tags_in_metadata"), "the template's metadata option (tags on the machine) stands")
-        remove(c, f"v-{label}")
-        if not down_to(c, 0):
-            c.sentence("7", False, f"[{label}] the idle machine was not ended within 15 min")
-            c.end_workers()
+def machine_variant(c, image, subnet, groups, profile, label, settings, system) -> None:
+    owner_tags = c.tags(team="platform", case=label)
+    began = time.time()
+    c.cluster.deploy(helper(c, image, types=["m7i.large"], extra="echo owner >/var/lib/nca-check/owner-script",
+                            disk="60Gi", subnets=[subnet], security_groups=groups, role=profile, spot=True,
+                            tags=owner_tags, **settings))
+    c.cluster.deploy(c.app(f"v-{label}"))
+    new = only_new(c, began)
+    if not new:
+        c.sentence("7", False, f"[{label}] no machine was started: {c.problem()}")
+        return
+    name = new[0]
+    ran = c.wait(f"[{label}] the pod runs", 600, lambda: c.running(f"v-{label}"))
+    c.sentence("7", ran, f"[{label}] the machine joined and runs the pod after {time.time() - began:.0f} s")
+    c.wait(f"[{label}] the machine reports after the join", 90,
+           lambda: (c.facts(name) or {}).get("daemon") == "active")
+    facts = c.facts(name) or {}
+    try:
+        seen = c.describe(name)
+    except (fixture.Failed, IndexError, KeyError) as error:
+        c.sentence("7", False, f"[{label}] instance inspection failed: {error}")
+        seen = {}
+    try:
+        disks = attached_disks(seen)
+    except fixture.Failed as error:
+        c.sentence("7", False, f"[{label}] attached disk inspection failed: {error}")
+        disks = []
+
+    def has(ok, text):
+        c.sentence("7", ok, f"[{label}] {text}")
+
+    has(facts.get("os") == system, f"the machine runs {facts.get('os')}")
+    if label == "ami":
+        has(seen.get("ImageId") == settings["ami"], "EC2 started it from the given image")
+    has(len(disks) == 1 and disks[0]["Size"] == 60 and disks[0]["Encrypted"] and 59 * GIB <= facts.get("disk_bytes", 0) <= 61 * GIB,
+        f"disk: EC2 {[(d['Size'], d['Encrypted']) for d in disks]}, machine {facts.get('disk_bytes', 0) / GIB:.0f} GiB")
+    has(seen.get("SubnetId") == subnet == facts.get("subnet"), "it is in the given subnet, not the controller's")
+    has(sorted(g["GroupId"] for g in seen.get("SecurityGroups", [])) == sorted(groups) == sorted(facts.get("groups", [])),
+        f"it has the {len(groups)} given security groups")
+    has(seen.get("IamInstanceProfile", {}).get("Arn", "").rsplit("/", 1)[-1] == profile == facts.get("profile"),
+        "it has the given instance profile, in EC2 and on the machine")
+    has(seen.get("InstanceLifecycle") == "spot" and facts.get("lifecycle") == "spot",
+        f"spot: EC2 {seen.get('InstanceLifecycle')}, machine {facts.get('lifecycle')}")
+    has("/var/lib/nca-check/owner-script" in facts.get("files", []), "the given start script ran")
+    have = fixture.tag_map(seen.get("Tags"))
+    has(all(have.get(k) == v for k, v in owner_tags.items()), f"the instance has the tags {sorted(owner_tags)}")
+    has(disks and all(all(fixture.tag_map(d.get("Tags")).get(k) == v for k, v in owner_tags.items()) for d in disks),
+        "its disks have them too")
+    if label == "template":
+        has("/var/lib/nca-test-template" in facts.get("files", []), "the template's own start script ran too")
+        has(seen.get("InstanceType") == "m7i.large", f"types won over the template's t3.small: {seen.get('InstanceType')}")
+        has(disks and disks[0].get("Throughput") == 150, f"the template's 150 MB/s stands: {disks and disks[0].get('Throughput')}")
+        has(facts.get("tags_in_metadata"), "the template's metadata option (tags on the machine) stands")
 
 
 # -- part c: sentence 8 ------------------------------------------------------------------------
@@ -376,6 +404,7 @@ def part_control(c) -> None:
 PARTS = {
     "a": (part_a, ["pre", "1", "2", "3", "4", "5", "6", "9"], 78),
     "b": (part_b, ["7"], 65),
+    "b-diagnostic": (part_b, ["7"], 65),
     "c": (part_c, ["8", "9"], 78),
     "control": (part_control, ["control"], 25),
 }
