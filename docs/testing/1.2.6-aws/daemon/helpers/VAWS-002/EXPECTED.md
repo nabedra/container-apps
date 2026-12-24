@@ -51,3 +51,24 @@ Docker and hands nca over. The patch preserves how many disks the handler reques
 
 A machine that m7i capacity refuses (no spare spot or on-demand in the zone) gives another message than the
 case's; cases 4 and 5 then fail on the pattern. A repeat of the case in another zone is the way to tell.
+
+
+## Focused controller-off verification
+
+The owner authorized one additional diagnostic of case 5, criterion (7), after the second attempt
+passed the reporting deadline but did not observe a repeat launch for the refused shortage. The
+record also says none is started a second time for the same need. Observe the same controller-off
+condition on the first instance of a fresh shortage. The normal A–F checks above retain their
+original invocation, observations and time windows.
+
+`AWS_PROFILE=nca-test scripts/aws/check run VAWSG-002 --ref <integrated-ref>`
+
+The separate controller uses the case 5 security group and S3 start script, with the same helper,
+webhook, MachineScale and 1-CPU pod. EC2 is still polled every 10 s; wait for its first launch and
+stop the controller as soon as the watcher sees it. Confirm the security group from EC2 and that
+the controller is inactive while the instance has yet to end. Watch for EC2 `terminated` within
+600 s from the launch time with reason `Client.InstanceInitiatedShutdown`. Confirm the controller
+is still inactive at the end. Restart it to remove the test app, inspect worker join events and
+verify the worker list is empty; retain the normal fixture diagnostics and cleanup. This check
+repeats only the missing controller-off observation (7). No refusal reason, repair, duplicate
+launch or credential-scan trial from the previous attempts is required.
