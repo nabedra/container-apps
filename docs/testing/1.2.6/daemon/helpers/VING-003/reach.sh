@@ -6,6 +6,6 @@ caddy_reaches() { # MACHINE
     docker cp "$REACH" "$FIX_PREFIX-$1:/usr/local/bin/nca-check-reach" &&
         mx "$1" docker cp /usr/local/bin/nca-check-reach nca-caddy:/nca-check-reach || return 1
     why=$(mx "$1" docker exec nca-caddy /nca-check-reach https://acme-v02.api.letsencrypt.org/directory 2>&1) && return 0
-    echo "Caddy on $1: $why" | cut -c1-200 >&2
+    echo "Caddy on $1: $why" | tr '\n' ' ' | cut -c1-500 >&2
     return 1
 }
