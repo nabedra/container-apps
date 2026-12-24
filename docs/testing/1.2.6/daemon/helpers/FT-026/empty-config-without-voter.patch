@@ -1,0 +1,22 @@
+diff --git a/daemon/src/machine/mod.rs b/daemon/src/machine/mod.rs
+index 59d5efed..aed97afd 100644
+--- a/daemon/src/machine/mod.rs
++++ b/daemon/src/machine/mod.rs
+@@ -420,7 +420,7 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
+                 }
+                 if ingress {
+                     // Restart Caddy after an exit, even if its route config has not changed.
+-                    let routes = crate::net::routes_from_view(&v);
++                    let routes = if ctx.view.confirmed() { crate::net::routes_from_view(&v) } else { Vec::new() };
+                     let certs = certificates::loaded(&ctx, &v, &routes, Some(&mut keys)).await;
+                     match ctx.proxy.load(&routes, &certs).await {
+                         Ok(()) => {
+@@ -456,7 +456,7 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
+                             }
+                         }
+                         let network = began.elapsed();
+-                        if let Some(routes) = inputs.routes {
++                        if let Some(routes) = inputs.routes.map(|r| if ctx.view.confirmed() { r } else { Vec::new() }) {
+                             let certs =
+                                 certificates::loaded(&ctx, &v, &routes, Some(&mut keys)).await;
+                             match ctx.proxy.load(&routes, &certs).await {

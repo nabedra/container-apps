@@ -1,0 +1,25 @@
+diff --git a/daemon/src/machine/mod.rs b/daemon/src/machine/mod.rs
+index 59d5efed..89357abc 100644
+--- a/daemon/src/machine/mod.rs
++++ b/daemon/src/machine/mod.rs
+@@ -168,7 +168,6 @@ pub async fn start(
+         shutdown.clone(),
+     )));
+     // (1.2.2) On ingress machines: the probes of the machines behind the loaded routes.
+-    tasks.push(tokio::spawn(reach::run(ctx.clone(), shutdown.clone())));
+     tasks.push(tokio::spawn(feed(ctx, shutdown)));
+     Ok(tasks)
+ }
+diff --git a/daemon/src/proxy/mod.rs b/daemon/src/proxy/mod.rs
+index 1f551d91..878390bc 100644
+--- a/daemon/src/proxy/mod.rs
++++ b/daemon/src/proxy/mod.rs
+@@ -1148,6 +1148,8 @@ fn proxy_route(r: &ResolvedRoute, resolver: SocketAddr) -> Value {
+             "handle": [any],
+         }, same_error()]},
+     });
++    // Control of FT-028: no retries, no passive health check, no second proxy.
++    let handle = upstream_proxy(r, resolver, json!({"selection_policy": {"policy": "round_robin"}}));
+     json!({"match": [Value::Object(route_matcher(r))], "handle": [handle], "terminal": true})
+ }
+ 
