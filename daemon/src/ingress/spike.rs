@@ -92,6 +92,7 @@ struct Tracked {
     body: Incoming,
     back: Option<(SendRequest<Incoming>, Arc<Pod>)>,
     open: Open,
+    busy: Option<super::gate::Busy>,
 }
 struct Open(Arc<Table>, *const Seen);
 // The pointer is into the table beside it.
@@ -319,6 +320,7 @@ async fn serve(
                     body,
                     back: Some((conn, pod.clone())),
                     open,
+                    busy: None,
                 };
                 body.done();
                 return Ok(Response::from_parts(parts, Either::Right(body)));
@@ -420,7 +422,7 @@ async fn connected(tcp: TcpStream, peer: SocketAddr, tls: Option<Arc<rustls::Ser
     };
     let from = HeaderValue::from_str(&ip.to_string()).unwrap();
     let Some(config) = tls else {
-        return http1(TokioIo::new(tcp), from, false).await;
+        return http1(tcp, from, false).await;
     };
     let shake = async {
         let start = tokio_rustls::LazyConfigAcceptor::new(Acceptor::default(), tcp).await?;
@@ -440,23 +442,49 @@ async fn connected(tcp: TcpStream, peer: SocketAddr, tls: Option<Arc<rustls::Ser
             .serve_connection(TokioIo::new(stream), service)
             .await;
     } else {
-        http1(TokioIo::new(stream), from, true).await;
+        http1(stream, from, true).await;
     }
 }
 
 async fn http1<I>(io: I, from: HeaderValue, tls: bool)
 where
-    I: hyper::rt::Read + hyper::rt::Write + Unpin + Send + 'static,
+    I: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + Send + 'static,
 {
-    let service = hyper::service::service_fn(move |r| serve(r, from.clone(), tls));
-    let _ = hyper::server::conn::http1::Builder::new()
-        .timer(TokioTimer::new())
-        .header_read_timeout(Duration::from_secs(60))
-        .title_case_headers(true)
-        .pipeline_flush(true)
-        .serve_connection(io, service)
-        .with_upgrades()
-        .await;
+    static GATE: std::sync::LazyLock<bool> =
+        std::sync::LazyLock::new(|| std::env::var_os("SPIKE_GATE").is_some());
+    let mut http = hyper::server::conn::http1::Builder::new();
+    http.title_case_headers(true).max_buf_size(1100 << 10);
+    if *GATE {
+        let (io, link) = super::gate::Gate::new(io);
+        let service = hyper::service::service_fn(move |r: Request<Incoming>| {
+            let (head, busy) = super::gate::begin(&link);
+            let (from, link) = (from.clone(), link.clone());
+            async move {
+                if let Some(status) = head.refuse {
+                    let mut r = text(StatusCode::from_u16(status).unwrap(), "");
+                    r.headers_mut()
+                        .insert(header::CONNECTION, HeaderValue::from_static("close"));
+                    return Ok(r);
+                }
+                let upgrade = r.headers().contains_key(header::UPGRADE);
+                let mut r = serve(r, from, tls).await;
+                if upgrade {
+                    super::gate::decide(&link, false);
+                }
+                if let Ok(Either::Right(b)) = r.as_mut().map(|r| r.body_mut()) {
+                    b.busy = Some(busy);
+                }
+                r
+            }
+        });
+        http.max_headers(1000);
+        let _ = http.serve_connection(TokioIo::new(io), service).await;
+    } else {
+        let service = hyper::service::service_fn(move |r| serve(r, from.clone(), tls));
+        http.timer(TokioTimer::new())
+            .header_read_timeout(Duration::from_secs(60));
+        let _ = http.serve_connection(TokioIo::new(io), service).await;
+    }
 }
 
 fn listen(port: u16) -> std::net::TcpListener {
