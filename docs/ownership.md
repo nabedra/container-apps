@@ -38,7 +38,9 @@ are; if a seam is wrong, report it.
 | `daemon/src/docker.rs` | D | `Docker: ContainerRuntime` over the Docker socket |
 | `daemon/src/machine/` | D | View sync and builder, machine reconciler, health checks, status, volumes, logs, exec, metrics |
 | `daemon/src/net/` | E | `LinuxNet: HostNet`, overlay, nftables policy, DNS resolver |
-| `daemon/src/proxy/` | E | `Caddy: Proxy` |
+| `daemon/src/proxy/` | E | The daemon's side of the ingress: sends it routes, moves a machine from Caddy |
+| `daemon/src/ingress/` | E | The ingress process: ports 80 and 443, TLS, HTTP/1.1, HTTP/2, WebSockets |
+| `daemon/src/acme/` | E | Automatic certificates: orders, renewals, what is wrong |
 | `daemon/src/api/` | F | Admin and peer routers, client, contexts |
 | `daemon/src/cli/`, `daemon/src/main.rs` | F | Command tree and commands |
 | `daemon/src/events/` | F | `EventLog`, housekeeping task |
