@@ -1,8 +1,8 @@
 diff --git a/daemon/src/ingress/body.rs b/daemon/src/ingress/body.rs
-index 0b7551ede..c808fef55 100644
+index 299817924..f61cc6867 100644
 --- a/daemon/src/ingress/body.rs
 +++ b/daemon/src/ingress/body.rs
-@@ -61,6 +61,9 @@ pub enum Kind {
+@@ -79,6 +79,9 @@ pub enum Kind {
  pub struct PodsBody {
      body: Incoming,
      from: Option<(Connection, Arc<Pod>)>,
@@ -12,7 +12,7 @@ index 0b7551ede..c808fef55 100644
  }
  
  impl PodsBody {
-@@ -68,6 +71,8 @@ impl PodsBody {
+@@ -86,6 +89,8 @@ impl PodsBody {
          let mut body = PodsBody {
              body,
              from: Some((connection, pod)),
@@ -21,21 +21,23 @@ index 0b7551ede..c808fef55 100644
          };
          body.look_for_the_end();
          body
-@@ -102,31 +107,46 @@ impl Body for Answered {
-     ) -> Poll<Option<Result<Frame<Bytes>, hyper::Error>>> {
-         match &mut self.get_mut().body {
+@@ -121,32 +126,48 @@ impl Body for Answered {
+         let me = self.get_mut();
+         match &mut me.body {
              Kind::Text(text) => Poll::Ready(text.take().map(|t| Ok(Frame::data(t)))),
 -            Kind::Pods(pods) => {
++            // Control of COR-084: data is kept until the pod has ended the response, then sent in one piece.
++            Kind::Pods(pods) => loop {
++                if pods.ended {
++                    break Poll::Ready(None);
++                }
+                 ready!(me.busy.gate().poll(cx));
 -                let frame = Pin::new(&mut pods.body).poll_frame(cx);
 -                if let Poll::Ready(frame) = &frame {
 -                    match frame {
 -                        // It is of no more use.
 -                        Some(Err(_)) => pods.from = None,
 -                        _ => pods.look_for_the_end(),
-+            Kind::Pods(pods) => loop {
-+                if pods.ended {
-+                    break Poll::Ready(None);
-+                }
 +                match Pin::new(&mut pods.body).poll_frame(cx) {
 +                    Poll::Pending => break Poll::Pending,
 +                    Poll::Ready(Some(Err(e))) => {
