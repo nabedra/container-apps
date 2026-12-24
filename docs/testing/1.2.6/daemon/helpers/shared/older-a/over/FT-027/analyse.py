@@ -297,7 +297,7 @@ def main():
     starts = raw.get("B_daemon_starts", [])
     if starts:
         t_stop = raw["B_stop_time"]
-        offs = [round(int(x[0]) / 1e9 - t_stop, 2) for x in starts]
+        offs = [round(float(x[-1]) - t_stop, 2) for x in starts]  # (1.2.6) the watcher writes "start <seconds>"
         P("B: the daemon started the proxy container again at these seconds after the stop (each start was stopped again by the watcher):", offs[:12], f"... {len(offs)} starts in total")
         out["B_daemon_start_offsets_s"] = offs
     states = raw.get("B_state_samples", [])
