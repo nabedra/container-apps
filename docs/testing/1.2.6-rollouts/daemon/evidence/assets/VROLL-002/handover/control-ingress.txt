@@ -1,0 +1,3 @@
+2026-12-24T12:23:44.161267+00:00 m1 nca[641]: 2026-12-24T12:23:44.161152Z  INFO nabedra_container_apps::ingress: nca ingress started number=1 version="1.2.6" ports={Http, Https}
+2026-12-24T12:25:15.689240+00:00 m1 nca[987]: 2026-12-24T12:25:15.688926Z  INFO nabedra_container_apps::ingress: nca ingress started number=2 version="1.2.6" ports={Http, Https}
+2026-12-24T12:25:15.691169+00:00 m1 nca[641]: 2026-12-24T12:25:15.691117Z  INFO nabedra_container_apps::ingress: finishing: a newer process serves number=1

@@ -1,0 +1,6 @@
+12:23:56 collecting 65 s of healthy baseline from initial
+PASS late: the successor began handover while the incumbent's candidate upload was pending
+PASS late: the same successor took over as the serving ingress
+PASS late: the one client POST got HTTP 200 and the full body was committed once, with no replay
+PASS late: directly observed a candidate 500 during handover while ingress sent load to reserve
+PASS late: regression control promoted the bad candidate and then served its HTTP 500s
