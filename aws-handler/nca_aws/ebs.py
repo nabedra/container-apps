@@ -76,31 +76,43 @@ class Disks:
                     and data.get("can_initialize_ebs") is True and data.get("external_id") is None):
                 marker = secrets.token_hex(16)
             disk = self._make(data, marker)
-            if (marker and re.fullmatch(r"vol-[0-9a-f]{17}", disk["VolumeId"])
-                    and disk.get("State") == "creating" and disk.get("Attachments", []) == []
-                    and disk.get("ResponseMetadata", {}).get("RetryAttempts") == 0
-                    and isinstance(disk.get("CreateTime"), datetime)
-                    and self._matches(disk, data, marker)):
-                proof = (data, marker, disk["CreateTime"])
+            if marker:
+                if (not re.fullmatch(r"vol-[0-9a-f]{17}", disk["VolumeId"])
+                        or disk.get("State") != "creating" or disk.get("Attachments", []) != []
+                        or disk.get("ResponseMetadata", {}).get("RetryAttempts") != 0
+                        or not isinstance(disk.get("CreateTime"), datetime)):
+                    log("EBS initialization withheld: unconfirmed CreateVolume receipt")
+                elif not self._matches(disk, data, marker, partial=True):
+                    log("EBS initialization withheld: conflicting CreateVolume metadata")
+                else:
+                    if not self._matches(disk, data, marker):
+                        log("waiting for full EBS creation metadata from DescribeVolumes")
+                    proof = (data, marker, disk["CreateTime"])
             log("created an EBS disk for the requested volume")
+        elif data.get("can_initialize_ebs") is True:
+            log("EBS initialization withheld: existing disk")
         answer = {"external_id": disk["VolumeId"]}
         if self._attach(disk["VolumeId"], data["instance_id"], new=True, proof=proof):
             answer["initialize_ebs"] = str(data["request_id"])
+            log("verified fresh EBS creation and first attachment")
         return answer
 
-    def _matches(self, disk: dict[str, Any], data: dict[str, Any], marker: str) -> bool:
+    def _matches(self, disk: dict[str, Any], data: dict[str, Any], marker: str, *, partial: bool = False) -> bool:
+        # A create receipt or an early "creating" description can omit tags or snapshotId.
+        # Reject contradictions immediately. Require the complete set on the available
+        # disk before issuing AttachVolume and again on the attached disk.
         tags = tag_map(disk)
-        return (disk.get("Encrypted") is True and disk.get("SnapshotId") == ""
+        required = {"nca-cluster": self.event.cluster_id, "nca-volume": data["volume_id"],
+                    "nca-app": data["app_id"], "nca-name": data["name"],
+                    "nca-request": str(data["request_id"]), "nca-event": marker}
+        return (disk.get("Encrypted") is True
+                and (disk.get("SnapshotId") == "" or (partial and "SnapshotId" not in disk))
                 and disk.get("MultiAttachEnabled", False) is False and not disk.get("SourceVolumeId")
                 and disk.get("AvailabilityZone") == data["zone"]
                 and disk.get("VolumeType") == self.settings.volume_type
                 and disk.get("Size") == gib_up(bytes_of(data.get("size")))
                 and len(tags) == len(disk.get("Tags", []))
-                and tags.get("nca-cluster") == self.event.cluster_id
-                and tags.get("nca-volume") == data["volume_id"]
-                and tags.get("nca-app") == data["app_id"] and tags.get("nca-name") == data["name"]
-                and tags.get("nca-request") == str(data["request_id"])
-                and tags.get("nca-event") == marker)
+                and all(tags.get(k) == v or (partial and k not in tags) for k, v in required.items()))
 
     def attach(self, data: dict[str, Any]) -> dict[str, Any]:
         self._attach(data["external_id"], data["instance_id"])
@@ -220,6 +232,7 @@ class Disks:
     def _attach(self, disk: str, instance: str, new: bool = False,
                 proof: tuple[dict[str, Any], str, datetime] | None = None) -> bool:
         """Return true only for the first attachment witnessed from creation to completion."""
+        created: datetime | None = None
         for _ in self._patience(f"waiting for the disk {disk}"):
             now = self._show(disk)
             if new and (now is None or now["State"] == "error"):
@@ -230,11 +243,28 @@ class Disks:
             if now is None:
                 raise Refused(f"the disk {disk} of this volume no longer exists in AWS")
             if proof:
-                data, marker, created = proof
-                if (now.get("VolumeId") != disk or now.get("CreateTime") != created
-                        or now.get("Attachments") != [] or now.get("State") not in ("creating", "available")
-                        or not self._matches(now, data, marker)):
+                data, marker, issued = proof
+                observed = now.get("CreateTime")
+                # CreateVolume can report whole seconds while DescribeVolumes gives
+                # milliseconds. Only the receipt may be truncated. Pin the exact first
+                # description through the last poll, even within that same second.
+                if (not isinstance(observed, datetime)
+                        or (created is not None and observed != created)
+                        or (observed != issued and observed.replace(microsecond=0) != issued)):
+                    log("EBS initialization withheld: inconsistent creation time")
                     proof = None
+                elif (now.get("VolumeId") != disk or now.get("State") not in ("creating", "available")
+                      or now.get("Attachments", []) != [] or not self._matches(now, data, marker, partial=True)):
+                    log("EBS initialization withheld: conflicting disk metadata before attachment")
+                    proof = None
+                else:
+                    if created is None and observed != issued:
+                        log("pinned precise EBS creation time from a whole-second receipt")
+                    created = observed
+                    if now["State"] == "available" and (
+                            now.get("Attachments") != [] or not self._matches(now, data, marker)):
+                        # Give EC2 time to publish tags. Never attach under a partial proof.
+                        continue
             holders = {a["InstanceId"]: a["State"] for a in now.get("Attachments", []) if a["State"] != "detached"}
             if holders.get(instance) == "attached":
                 return False
@@ -243,22 +273,43 @@ class Disks:
             if now["State"] == "available":
                 break
         receipt = self._take_a_name(disk, instance)
+        if proof and not receipt:
+            log("EBS initialization withheld: unconfirmed AttachVolume receipt")
+        seen_attachment = False
         for _ in self._patience(f"attaching {disk}"):
             now = self._show(disk) or {}
-            if proof and receipt:
+            if proof and receipt and seen_attachment and not now.get("Attachments"):
+                log("EBS initialization withheld: attachment disappeared")
+                proof = None
+            if proof and receipt and now:
+                data, marker, _issued = proof
+                if (now.get("VolumeId") != disk or now.get("CreateTime") != created
+                        or len(now.get("Attachments", [])) > 1 or not self._matches(now, data, marker)):
+                    log("EBS initialization withheld: inconsistent disk metadata during attachment")
+                    proof = None
                 for current in now.get("Attachments", []):
+                    seen_attachment = True
                     if (current.get("InstanceId") != instance or current.get("VolumeId") != disk
                             or current.get("State") not in ("attaching", "attached")
                             or current.get("Device") != receipt["Device"]
                             or current.get("AttachTime") != receipt["AttachTime"]):
+                        log("EBS initialization withheld: attachment differs from receipt")
                         proof = None
+                        break
             if any(a["InstanceId"] == instance and a["State"] == "attached" for a in now.get("Attachments", [])):
-                if not proof or not receipt or len(now["Attachments"]) != 1:
+                if not proof or not receipt or created is None:
                     return False
-                data, marker, created = proof
-                return (now.get("VolumeId") == disk and now.get("CreateTime") == created
-                        and now.get("State") == "in-use" and self._matches(now, data, marker)
-                        and 0 <= (receipt["AttachTime"] - created).total_seconds() <= PATIENCE)
+                if now.get("State") != "in-use":
+                    log("EBS initialization withheld: unconfirmed attached disk metadata")
+                    return False
+                attached = receipt["AttachTime"]
+                # AttachTime can have whole-second precision, even on DescribeVolumes.
+                # Its value must still match the attachment receipt exactly above.
+                earliest = created if attached.microsecond else created.replace(microsecond=0)
+                if attached < earliest or (attached - created).total_seconds() > PATIENCE:
+                    log("EBS initialization withheld: attachment outside creation window")
+                    return False
+                return True
         return False
 
     def _take_a_name(self, disk: str, instance: str) -> dict[str, Any] | None:
