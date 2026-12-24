@@ -123,21 +123,16 @@ pub fn explain(f: &Findings, now: Millis) -> Explained {
             format!("{authority} refused {domain}: {}", detail(f, problem)),
         );
     }
-    let taken = |machine: MachineId, port: u16| {
+    let holds = |machine: MachineId, port: u16| {
         f.taken
             .iter()
             .any(|t| t.machine == machine && t.port == port)
     };
-    if let Some((machine, _)) = f
+    let taken: Vec<&(MachineId, Vec<IpAddr>)> = f
         .machines
         .iter()
-        .find(|(machine, _)| taken(*machine, 80) && taken(*machine, 443))
-    {
-        return plain(
-            Cause::PortTaken,
-            format!("another program on machine {machine} uses port 80"),
-        );
-    }
+        .filter(|(machine, _)| holds(*machine, 80) && holds(*machine, 443))
+        .collect();
     let visited = |address: &IpAddr| {
         f.visits
             .iter()
@@ -147,12 +142,19 @@ pub fn explain(f: &Findings, now: Millis) -> Explained {
     let is_ours = |address: &IpAddr| {
         visited(address) == Some(Visit::Ours) || f.machines.iter().any(|(_, a)| a.contains(address))
     };
+    // Before the ports: whatever holds one on a machine, the domain has to lead there first.
     if let Some(elsewhere) = addresses.iter().find(|a| !is_ours(a)) {
         // A machine in a cloud may not know its own public address.
-        let hint = if visited(elsewhere) == Some(Visit::Silent) {
-            ". If that is your cluster, open ports 80 and 443 in its firewall"
-        } else {
-            ""
+        let hint = match (visited(elsewhere), taken.first()) {
+            (Some(Visit::Silent), _) => {
+                ". If that is your cluster, open ports 80 and 443 in its firewall".into()
+            }
+            (_, Some((machine, _))) => {
+                format!(
+                    ". If that is your cluster, another program on machine {machine} uses port 80"
+                )
+            }
+            _ => String::new(),
         };
         let at = match is_public(*elsewhere) {
             true => elsewhere.to_string(),
@@ -161,6 +163,16 @@ pub fn explain(f: &Findings, now: Millis) -> Explained {
         return plain(
             Cause::PointsElsewhere,
             format!("{domain} points at {at}, which is not answering as this cluster{hint}"),
+        );
+    }
+    // Of a machine that the domain leads to; which one that is may not be known.
+    let known = |a: &IpAddr| f.machines.iter().any(|(_, own)| own.contains(a));
+    let leads = |own: &[IpAddr]| addresses.iter().any(|a| own.contains(a));
+    let unclear = addresses.is_empty() || !addresses.iter().all(known);
+    if let Some((machine, _)) = taken.iter().find(|(_, own)| unclear || leads(own)) {
+        return plain(
+            Cause::PortTaken,
+            format!("another program on machine {machine} uses port 80"),
         );
     }
     match addresses.first() {
