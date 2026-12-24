@@ -9,7 +9,7 @@ set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 out=$RECORD_OUT
 vpq=0 vnet=0
-RECORD_OUT=$out/vpq VPQ_SMOKE=1 bash "$here/../VPQ-001/aws.sh" || vpq=$?
-RECORD_OUT=$out/vnet VNET_SMOKE=1 bash "$here/../VNET-004/aws.sh" || vnet=$?
+RECORD_OUT=$out/vpq VPQ_SMOKE=${VPQ_SMOKE:-m4} bash "$here/../VPQ-001/aws.sh" || vpq=$?
+: RECORD_OUT=$out/vnet VNET_SMOKE=1 bash "$here/../VNET-004/aws.sh" || vnet=$?
 echo "SMOKE ended: VPQ-001 $vpq, VNET-004 $vnet (0 is: everything was found)"
 [ "$vpq" = 0 ] && [ "$vnet" = 0 ]

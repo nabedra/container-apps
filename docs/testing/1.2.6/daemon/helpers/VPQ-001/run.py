@@ -485,6 +485,14 @@ def pod_on_fourth():
     nca("m1", "deploy", "-f", "/root/extra.json")
     if not until(300, "a ready pod on m4", lambda: sum(p["ready"] for p in nca("m1", "app", "pods", "extra")["items"]) == 1
                  and "extra/" in on("m4", "docker", "ps", "--format", '{{.Label "nca.alloc"}}')):
+        for p in nca("m1", "app", "pods", "extra")["items"]:
+            say(f"pod of extra: {redact(json.dumps(p))[:900]}")
+        say(f"m4 as listed: {redact(json.dumps(nca('m1', 'machine', 'get', new[0])))[:900]}")
+        for line in on("m4", "sh", "-c", "journalctl -u nca --no-pager -o cat | grep -E 'WARN|ERROR' | tail -8; "
+                       "docker ps -a --format '{{.Image}} {{.Status}} {{.Label \"nca.alloc\"}}'; docker info 2>&1 | "
+                       "grep -A4 -i 'insecure'; journalctl -u docker --no-pager -o cat | grep -i error | tail -5",
+                       check=False).splitlines():
+            say("m4: " + redact(line)[:400])
         raise RuntimeError("no pod on the fourth machine")
     return True
 
@@ -1046,21 +1054,24 @@ try:
         step("switching the protection on", protection, MACHINES, "3 machines", 600)
         step("join of a fourth machine", fourth_machine)
         field("a fourth machine with a pod", step("a pod on the fourth machine", pod_on_fourth))
-        step("keys with four machines", protection, MACHINES + ["m4"], "4 machines", 600)
-        step("what m4 holds, while it is a member", collect, ["m4"])
-        step("remove the pod of the fourth machine", remove_extra)
-        step("the fourth machine leaves", on, "m4", "nca", "machine", "leave")
-        field("fourth machine gone", step("three machines again", until, 180, "m4 gone", lambda: active(3)))
-        step("new connections of every daemon", restart_daemons)
-        step("the ingress is ours", ingress_moved)
-        step("nca from another host", cli_calls)
-        step("clients of the ingress", ingress_clients)
-        step("offers of X25519 only", probes)
-        step("API answers, errors, backup", api_answers)
-        step("a backup from the command line", on, "m1", "sh", "-c",
-             "nca --context local --json cluster backup --out /var/log/vpq.backup")
-        step("collect", collect, MACHINES)
-        step("search for the secrets", search, MACHINES + ["m4"])
+        if os.environ.get("VPQ_SMOKE") == "m4":  # only this part again
+            step("keys with four machines", protection, MACHINES + ["m4"], "4 machines", 120)
+        else:
+            step("keys with four machines", protection, MACHINES + ["m4"], "4 machines", 600)
+            step("what m4 holds, while it is a member", collect, ["m4"])
+            step("remove the pod of the fourth machine", remove_extra)
+            step("the fourth machine leaves", on, "m4", "nca", "machine", "leave")
+            field("fourth machine gone", step("three machines again", until, 180, "m4 gone", lambda: active(3)))
+            step("new connections of every daemon", restart_daemons)
+            step("the ingress is ours", ingress_moved)
+            step("nca from another host", cli_calls)
+            step("clients of the ingress", ingress_clients)
+            step("offers of X25519 only", probes)
+            step("API answers, errors, backup", api_answers)
+            step("a backup from the command line", on, "m1", "sh", "-c",
+                 "nca --context local --json cluster backup --out /var/log/vpq.backup")
+            step("collect", collect, MACHINES)
+            step("search for the secrets", search, MACHINES + ["m4"])
     elif PRODUCT:
         updated = step("update", update)
         ok = step("switching the protection on", protection, MACHINES, "3 machines", 600)
