@@ -1,0 +1,3 @@
+Prepared nca-bl-cor019-a at 172.31.243.29:5000; log /home/dev/nca123/live-nca-bl-cor019-a/fixture.log
+nca 1.2.3
+error: unavailable: the unit is installed but the daemon has not opened /run/nca/nca.sock after 20s (state: active); see `nca logs`

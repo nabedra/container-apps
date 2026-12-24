@@ -1,0 +1,418 @@
+{
+ "events": [
+  {
+   "cursor": 1,
+   "machine": "0000000000000001",
+   "t": -3214.9,
+   "type": "machine.joined"
+  },
+  {
+   "cursor": 2,
+   "machine": "0000000000000001",
+   "t": -3214.9,
+   "type": "machine.ready"
+  },
+  {
+   "cursor": 3,
+   "machine": "0000000000000002",
+   "t": -3212.7,
+   "type": "machine.joined"
+  },
+  {
+   "cursor": 4,
+   "machine": "0000000000000002",
+   "t": -3212.7,
+   "type": "machine.ready"
+  },
+  {
+   "cursor": 5,
+   "machine": "0000000000000003",
+   "t": -3210.8,
+   "type": "machine.joined"
+  },
+  {
+   "cursor": 6,
+   "machine": "0000000000000003",
+   "t": -3210.8,
+   "type": "machine.ready"
+  },
+  {
+   "cursor": 7,
+   "machine": "0000000000000004",
+   "t": -3209.1,
+   "type": "machine.joined"
+  },
+  {
+   "cursor": 8,
+   "machine": "0000000000000004",
+   "t": -3209.1,
+   "type": "machine.ready"
+  },
+  {
+   "cursor": 9,
+   "machine": "0000000000000005",
+   "t": -3207.3,
+   "type": "machine.joined"
+  },
+  {
+   "cursor": 10,
+   "machine": "0000000000000005",
+   "t": -3207.3,
+   "type": "machine.ready"
+  },
+  {
+   "cursor": 11,
+   "machine": "0000000000000003",
+   "t": -2909.1,
+   "type": "machine.idle"
+  },
+  {
+   "cursor": 12,
+   "machine": "0000000000000005",
+   "t": -2904.1,
+   "type": "machine.idle"
+  },
+  {
+   "cursor": 13,
+   "machine": "0000000000000003",
+   "t": -2793.7,
+   "type": "machine.suspected"
+  },
+  {
+   "cursor": 14,
+   "machine": "0000000000000003",
+   "t": -1858.7,
+   "type": "machine.lost"
+  },
+  {
+   "cursor": 15,
+   "machine": "0000000000000003",
+   "t": -1514.7,
+   "type": "machine.ready"
+  },
+  {
+   "cursor": 16,
+   "machine": "0000000000000003",
+   "t": -1214.0,
+   "type": "machine.idle"
+  },
+  {
+   "cursor": 17,
+   "machine": "0000000000000003",
+   "t": -862.3,
+   "type": "machine.suspected"
+  }
+ ],
+ "membership_lines": {
+  "m1": [
+   {
+    "kind": "suspect",
+    "member": "0000000000000003",
+    "t": -862.3
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000003",
+    "t": -577.5
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000003",
+    "t": -551.6
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000003",
+    "t": -523.8
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000003",
+    "t": -414.3
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000003",
+    "t": -345.0
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000003",
+    "t": -307.7
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000003",
+    "t": -125.3
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000003",
+    "t": -66.6
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000003",
+    "t": 202.8
+   }
+  ],
+  "m2": [
+   {
+    "kind": "suspect",
+    "member": "0000000000000003",
+    "t": -881.1
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000003",
+    "t": -872.9
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000003",
+    "t": -854.3
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000003",
+    "t": -736.9
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000003",
+    "t": -721.7
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000003",
+    "t": -546.1
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000003",
+    "t": -419.2
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000003",
+    "t": -373.7
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000003",
+    "t": -227.7
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000003",
+    "t": -198.1
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000003",
+    "t": 281.1
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000003",
+    "t": 384.9
+   }
+  ],
+  "m3": [
+   {
+    "kind": "suspect",
+    "member": "0000000000000004",
+    "t": -874.1
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000004",
+    "t": -829.8
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000001",
+    "t": -777.4
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000004",
+    "t": -776.4
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000001",
+    "t": -753.6
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000002",
+    "t": -602.7
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000002",
+    "t": -499.4
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000004",
+    "t": -449.1
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000001",
+    "t": -399.3
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000004",
+    "t": -353.0
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000001",
+    "t": -301.3
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000004",
+    "t": -228.0
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000001",
+    "t": -165.1
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000004",
+    "t": -153.7
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000002",
+    "t": -135.2
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000001",
+    "t": -67.5
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000001",
+    "t": -62.4
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000001",
+    "t": -23.2
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000004",
+    "t": -20.1
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000002",
+    "t": 7.7
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000004",
+    "t": 87.3
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000002",
+    "t": 112.9
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000001",
+    "t": 114.9
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000002",
+    "t": 166.5
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000002",
+    "t": 186.0
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000004",
+    "t": 187.1
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000004",
+    "t": 224.4
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000004",
+    "t": 353.2
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000004",
+    "t": 388.3
+   }
+  ],
+  "m4": [
+   {
+    "kind": "suspect",
+    "member": "0000000000000003",
+    "t": -619.4
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000003",
+    "t": -590.3
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000003",
+    "t": -437.8
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000003",
+    "t": -347.7
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000003",
+    "t": -170.8
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000003",
+    "t": -9.9
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000003",
+    "t": 102.3
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000003",
+    "t": 307.0
+   },
+   {
+    "kind": "suspect",
+    "member": "0000000000000003",
+    "t": 318.1
+   }
+  ],
+  "m5": []
+ },
+ "seconds_relative_to": "lease deadline"
+}

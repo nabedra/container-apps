@@ -1,0 +1,4 @@
+03:25:19 start: 12 rows; states ['active', 'inactive']
+03:29:41 rows 12 -> 11; gone {'6f78e679': ('inactive', 'join-as-worker', -26)}; new []
+03:30:01 rows 11 -> 8; gone {'171f981b': ('inactive', 'join-as-worker', -20), '3689e8e3': ('inactive', 'join-as-controller', -20), '5b31a6dd': ('inactive', 'read', -20)}; new []
+03:33:23 end: 8 rows

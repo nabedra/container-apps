@@ -1,0 +1,6 @@
+seed  app           scale  via  r1  r2  t_pods_s  t_w_gone_s  events_of_A
+31001  c030-s01-a        1   m1    3    5       6.1         6.9  21
+31002  c030-s02-a        3   m2    2    6      11.8        12.3  63
+
+expectations judged: 23, failed 1; by tag (held, failed): {'B': (2, 0), 'G': (2, 1), 'call': (2, 0), 'file': (2, 0), 'pods': (2, 0), 'r1': (4, 0), 'r2': (4, 0), 'v': (2, 0), 'w': (2, 0)}
+FAIL G G the rollbacks of wave 1 overlapped: 2 of 2 issued, the most in flight at once 1

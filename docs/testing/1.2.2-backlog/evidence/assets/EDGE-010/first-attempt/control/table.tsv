@@ -1,0 +1,15 @@
+case	class	defect	source	raw answer	raw path	raw named	raw rule	cli answer	cli path	cli named	cli rule	sdk answer	sdk path	sdk named	sdk rule	twin	twin revision	twin rule
+1	U	app: unknown field at the top	control	ACCEPTED	None	NO	FAIL	ACCEPTED	None	NO	FAIL	ACCEPTED	None	NO	FAIL	accepted	1->1	FAIL
+2	U	app: unknown field in scale	control	ACCEPTED	None	NO	FAIL	ACCEPTED	None	NO	FAIL	ACCEPTED	None	NO	FAIL	accepted	5->5	FAIL
+3	U	app: unknown field in a scale rule	control	ACCEPTED	None	NO	FAIL	ACCEPTED	None	NO	FAIL	ACCEPTED	None	NO	FAIL	accepted	9->9	FAIL
+4	U	app: unknown field in a route	control	ACCEPTED	None	NO	FAIL	ACCEPTED	None	NO	FAIL	ACCEPTED	None	NO	FAIL	accepted	13->13	FAIL
+5	U	app: unknown field in a volume	control	ACCEPTED	None	NO	FAIL	ACCEPTED	None	NO	FAIL	ACCEPTED	None	NO	FAIL	accepted	17->17	FAIL
+6	U	app: unknown field in the image object	control	400/invalid	resources[2].image.bogus	yes	ok	None/invalid	resources[2].image.bogus	yes	ok	400/invalid	resources[2].image.bogus	yes	ok	accepted	20->21	ok
+7	U	app: unknown field in a secret reference	control	ACCEPTED	None	NO	FAIL	ACCEPTED	None	NO	FAIL	ACCEPTED	None	NO	FAIL	accepted	25->25	FAIL
+8	U	job: unknown field at the top	control	ACCEPTED	None	NO	FAIL	ACCEPTED	None	NO	FAIL	ACCEPTED	None	NO	FAIL	accepted	29->29	FAIL
+9	U	webhook: unknown field at the top	control	ACCEPTED	None	NO	FAIL	ACCEPTED	None	NO	FAIL	ACCEPTED	None	NO	FAIL	accepted	33->33	FAIL
+10	U	webhook: unknown field in the secret	control	ACCEPTED	None	NO	FAIL	ACCEPTED	None	NO	FAIL	ACCEPTED	None	NO	FAIL	accepted	37->37	FAIL
+11	U	unknown field beside kind and spec of a resource	control	400/invalid	resources[1].bogus	yes	ok	None/invalid	resources[1].bogus	yes	ok	400/invalid	resources[1].bogus	yes	ok	accepted	40->41	ok
+12	T	app: port is a string	control	400/invalid	resources[2].port	yes	ok	None/invalid	resources[2].port	yes	ok	400/invalid	resources[2].port	yes	ok	accepted	44->45	ok
+30	D	app: scale_up_cooldown 0s	control	400/invalid	resources[2].scale.scale_up_cooldown	yes	ok	None/invalid	resources[2].scale.scale_up_cooldown	yes	ok	400/invalid	resources[2].scale.scale_up_cooldown	yes	ok	accepted	48->49	ok
+52	K	job: schedule 0 0 30 2 * (never occurs)	control	400/invalid	resources[0].schedule	yes	ok	None/invalid	resources[0].schedule	yes	ok	400/invalid	resources[0].schedule	yes	ok	accepted	52->53	ok

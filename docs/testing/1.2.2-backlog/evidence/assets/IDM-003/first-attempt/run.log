@@ -1,0 +1,37 @@
+[    0.2s load 18.54] deploy of idm3: 200 in 0.06 s
+[    9.6s load 17.27] steady after 9.441858530044556 s
+[    9.7s load 17.27] start: uptime 06:01:37 up 1 day,  6:44,  1 user,  load average: 17.27, 16.35, 11.34; mode product; seeds 1..30
+[   12.8s load 17.27] seed 1: X=m2 D=m5 V=m1 observer=m3 voters=['m1', 'm2', 'm3'] standbys=['m4', 'm5']
+[   31.7s load 15.68] seed 1 label m2(m2) voter=True pods=1 gaps=[1.179, 7.61] callers=['m4', 'm5', 'm2'] OK
+[   46.6s load 15.62] seed 1 drain m5(m5) voter=False pods=0 gaps=[0.939, 0.283] callers=['m4', 'm2', 'm4'] OK
+[   78.9s load 13.58] seed 1 leave m1(m1) voter=True pods=1 gaps=[7.623, 0.021] callers=['m1', 'm1', 'm1'] FAIL J1 all 3 calls exit 0
+[   85.6s load 12.97] uninstall m1 rc=0
+[   88.7s load 12.49] install m1 rc=0
+[   92.8s load 12.49] join m1 via m3 rc=0 out={
+  "machine": "0000000000000006"
+}
+[   93.5s load 12.49] uninstall m5 rc=0
+[   94.8s load 12.77] install m5 rc=0
+[   97.2s load 12.77] join m5 via m3 rc=0 out={
+  "machine": "0000000000000007"
+}
+[   97.2s load 12.77] seed 1 done in 87.4 s: FAIL
+[  100.8s load 12.71] seed 2: X=m2 D=m2 V=m3 observer=m4 voters=['m2', 'm3', 'm4'] standbys=['m6', 'm7']
+[  126.9s load 11.94] seed 2 label m2(m2) voter=True pods=2 gaps=[8.355, 7.36] callers=['m4', 'm6', 'm3'] OK
+[  177.7s load 10.40] seed 2 drain m2(m2) voter=True pods=2 gaps=[6.068, 5.812] callers=['m4', 'm6', 'm7'] OK
+[  207.3s load 10.08] seed 2 leave m3(m3) voter=True pods=1 gaps=[3.935, 7.23] callers=['m3', 'm3', 'm3'] FAIL J1 all 3 calls exit 0
+[  218.0s load 11.89] uninstall m3 rc=0
+[  220.1s load 13.74] install m3 rc=0
+[  223.8s load 14.00] join m3 via m4 rc=0 out={
+  "machine": "0000000000000008"
+}
+[  224.7s load 14.00] uninstall m2 rc=0
+[  225.4s load 14.00] install m2 rc=0
+[  228.0s load 14.00] join m2 via m4 rc=0 out={
+  "machine": "0000000000000009"
+}
+[  228.0s load 14.00] seed 2 done in 130.8 s: FAIL
+[  468.2s load 9.69] seed 3 ERROR RuntimeError('cluster not steady before the seed')
+[  708.7s load 6.20] seed 4 ERROR RuntimeError('cluster not steady before the seed')
+[  708.7s load 6.20] two seeds failed to run: stopping
+[  708.7s load 6.20] end: uptime 06:13:16 up 1 day,  6:56,  1 user,  load average: 6.20, 9.77, 10.61

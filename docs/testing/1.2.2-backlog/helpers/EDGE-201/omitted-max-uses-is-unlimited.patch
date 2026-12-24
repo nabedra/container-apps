@@ -1,0 +1,31 @@
+diff --git a/daemon/src/api/v2/tokens.rs b/daemon/src/api/v2/tokens.rs
+index 4634a2a7..c79c9c88 100644
+--- a/daemon/src/api/v2/tokens.rs
++++ b/daemon/src/api/v2/tokens.rs
+@@ -186,11 +186,10 @@ pub async fn issue_join(
+     }
+     validate_labels("labels", &labels)?;
+     let expires_at = expiry("expires_in", expires_in.unwrap_or(JOIN_DEFAULT_EXPIRES_MS))?;
+-    let max_uses = max_uses.unwrap_or(JOIN_DEFAULT_MAX_USES);
+-    if max_uses == 0 {
++    if max_uses == Some(0) {
+         return Err(Error::invalid_at("max_uses", "must be at least 1").into());
+     }
+-    issue(r, scope, Some(expires_at), Some(max_uses), labels).await
++    issue(r, scope, Some(expires_at), max_uses, labels).await
+ }
+ 
+ /// Mints the value, seals the complete answer, proposes the inactive row, and answers `201`;
+diff --git a/daemon/src/state/tokens.rs b/daemon/src/state/tokens.rs
+index 4f3ce9de..ab4a31d9 100644
+--- a/daemon/src/state/tokens.rs
++++ b/daemon/src/state/tokens.rs
+@@ -250,7 +250,7 @@ fn put_v2_token(
+         return Err(Error::invalid("the token role does not match its scope"));
+     }
+     if is_join(scope) {
+-        if expires_at.is_none() || uses_left.is_none() {
++        if expires_at.is_none() {
+             return Err(Error::invalid(
+                 "a join token needs an expiry and a use limit",
+             ));

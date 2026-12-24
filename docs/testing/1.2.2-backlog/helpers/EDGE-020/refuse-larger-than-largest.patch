@@ -1,0 +1,26 @@
+--- a/daemon/src/state/deploy.rs	2026-12-22 22:50:36.986508202 +0000
++++ b/daemon/src/state/deploy.rs	2026-12-22 22:50:37.004918606 +0000
+@@ -1027,6 +1027,23 @@
+         }
+     }
+     for cand in candidates.iter().filter(|c| c.changed()) {
++        // EDGE-020 negative control: a pod larger than the largest machine is refused at deploy.
++        if let Some(pod) = &cand.spec.pod_spec {
++            let machines = db::all_machines(ctx.c)?;
++            let largest = |f: &dyn Fn(&crate::types::Quantity) -> u64| {
++                machines.iter().map(|m| f(&m.info.allocatable)).max().unwrap_or(0)
++            };
++            let disk: u64 = local_volumes(&cand.declared).iter().map(|(_, s)| *s).sum();
++            if cpu_milli(pod.cpu) > largest(&|q| q.cpu_milli)
++                || pod.memory > largest(&|q| q.memory_bytes)
++                || disk > largest(&|q| q.disk_bytes)
++            {
++                first.offer(Error::invalid_at(
++                    cand.path("reserved_memory"),
++                    "the pod is larger than every machine of the cluster",
++                ));
++            }
++        }
+         for (path, secret) in crate::v2::validate::secret_refs(&cand.declared) {
+             if db::get_secret(ctx.c, &secret)?.is_none() {
+                 first.offer(Error::invalid_at(

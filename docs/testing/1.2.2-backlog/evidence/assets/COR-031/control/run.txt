@@ -1,0 +1,8 @@
+commit 5ca9f20560a5500cc36919034ab6b0cb4cbe161d
+binary 8719f8608b75916d4f9cd0cb118a308fe43eb2dbcd20fe1482463ea94d60c0c9
+nca 1.2.3
+python 3.14.4, cpus 16
+start  08:21:07 up 2 days,  9:04,  1 user,  load average: 15.74, 16.43, 12.56
+git status of sdk daemon aws-handler: []
+end  08:23:30 up 2 days,  9:06,  1 user,  load average: 27.13, 20.07, 14.37
+check exit 1

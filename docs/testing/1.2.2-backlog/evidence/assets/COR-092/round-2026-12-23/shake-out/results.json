@@ -1,0 +1,248 @@
+{
+ "summary": {
+  "S1": {
+   "held": 10,
+   "of": 10,
+   "bad": []
+  },
+  "S2": {
+   "held": 10,
+   "of": 10,
+   "bad": []
+  },
+  "S3": {
+   "held": 10,
+   "of": 10,
+   "bad": []
+  },
+  "S4": {
+   "held": 10,
+   "of": 10,
+   "bad": []
+  },
+  "W1": {
+   "held": 10,
+   "of": 10,
+   "bad": []
+  },
+  "W2": {
+   "held": 10,
+   "of": 10,
+   "bad": []
+  },
+  "T1": {
+   "held": 10,
+   "of": 10,
+   "bad": []
+  },
+  "R1": {
+   "held": 10,
+   "of": 10,
+   "bad": []
+  },
+  "P1": {
+   "held": 10,
+   "of": 10,
+   "bad": []
+  },
+  "X1": {
+   "held": 10,
+   "of": 10,
+   "bad": []
+  },
+  "E1": {
+   "held": 10,
+   "of": 10,
+   "bad": []
+  },
+  "I1": {
+   "held": 2,
+   "of": 2,
+   "bad": []
+  }
+ },
+ "measured": {
+  "wait_returned_after_finished_at_s": {
+   "n": 10,
+   "min": 0.209,
+   "median": 0.45,
+   "p95": 0.468,
+   "max": 0.47
+  },
+  "wait_returned_after_container_die_s": {
+   "n": 10,
+   "min": 0.322,
+   "median": 1.333,
+   "p95": 1.343,
+   "max": 1.344
+  },
+  "end_first_answered_after_finished_at_s": {
+   "n": 10,
+   "min": 0.032,
+   "median": 0.057,
+   "p95": 0.103,
+   "max": 0.103
+  },
+  "end_last_read_open_sent_after_finished_at_s": {
+   "n": 10,
+   "min": -0.059,
+   "median": -0.034,
+   "p95": 0.001,
+   "max": 0.001
+  },
+  "finished_at_after_container_die_s": {
+   "n": 10,
+   "min": 0.111,
+   "median": 0.867,
+   "p95": 0.882,
+   "max": 0.883
+  },
+  "finished_at_after_docker_start_s": {
+   "n": 10,
+   "min": 2.164,
+   "median": 2.909,
+   "p95": 2.925,
+   "max": 2.929
+  },
+  "finished_at_after_attempt_started_at_s": {
+   "n": 10,
+   "min": 2.136,
+   "median": 2.881,
+   "p95": 2.898,
+   "max": 2.902
+  },
+  "first_succeeded_poll_after_docker_start_s": {
+   "n": 10,
+   "min": 2.267,
+   "median": 2.963,
+   "p95": 2.97,
+   "max": 2.973
+  },
+  "poll_interval_s": {
+   "n": 492,
+   "min": 0.098,
+   "median": 0.1,
+   "p95": 0.1,
+   "max": 0.102
+  },
+  "trigger_answer_s": {
+   "n": 10,
+   "min": 0.006,
+   "median": 0.007,
+   "p95": 0.007,
+   "max": 0.008
+  },
+  "polls": 502,
+  "waits_over_1s": 0,
+  "placed": {
+   "m1": 4,
+   "m2": 4,
+   "m4": 2
+  },
+  "containers_inspected": 2
+ },
+ "tags": {
+  "P0": [
+   1,
+   0
+  ],
+  "S1": [
+   1,
+   0
+  ],
+  "S2": [
+   1,
+   0
+  ],
+  "S3": [
+   1,
+   0
+  ],
+  "S4": [
+   1,
+   0
+  ],
+  "W1": [
+   1,
+   0
+  ],
+  "W2": [
+   1,
+   0
+  ],
+  "T1": [
+   1,
+   0
+  ],
+  "R1": [
+   1,
+   0
+  ],
+  "P1": [
+   1,
+   0
+  ],
+  "X1": [
+   1,
+   0
+  ],
+  "E1": [
+   1,
+   0
+  ],
+  "I1": [
+   1,
+   0
+  ],
+  "G1": [
+   1,
+   0
+  ],
+  "G2": [
+   1,
+   0
+  ],
+  "G3": [
+   1,
+   0
+  ],
+  "L1": [
+   1,
+   0
+  ],
+  "L2": [
+   1,
+   0
+  ],
+  "L3": [
+   1,
+   0
+  ],
+  "L4": [
+   1,
+   0
+  ],
+  "L5": [
+   1,
+   0
+  ],
+  "L6": [
+   1,
+   0
+  ],
+  "L7": [
+   1,
+   0
+  ],
+  "G4": [
+   1,
+   0
+  ]
+ },
+ "fails": [],
+ "retries_503": [],
+ "seeds": [
+  1,
+  2
+ ]
+}

@@ -2,6 +2,7 @@
 
 use super::copy::ScaleClock;
 use super::jobs;
+use super::machines::Volumes;
 use super::{
     ActiveRun, ClusterSnapshot, CronRow, IdempotencyRow, JobRunRow, ResourceRow, SecretRow,
     StateReader, db, lock,
@@ -32,6 +33,9 @@ pub(crate) struct ViewCoreSource {
     pub apps: BTreeMap<String, String>,
     pub pods: BTreeMap<(String, String), String>,
     pub retired_pods: BTreeMap<(String, String), u64>,
+    /// The ports each withdrawn (stopping) pod of this machine was placed with. They outlive
+    /// its spec, which is gone or replaced once its app is removed or deployed again.
+    pub withdrawn_ports: BTreeMap<super::rollout::DetailKey, Vec<u16>>,
     /// The stop gates of this machine's allocations (decision 55).
     pub stop_gates: Vec<super::alloc::StopGateRow>,
     /// The withdrawal index of the newest stop gate that waits for other machines.
@@ -354,6 +358,22 @@ impl StateReader {
                     pod_specs.insert((app.to_owned(), name.to_owned()), raw);
                 }
             }
+            let mut withdrawn_ports = BTreeMap::new();
+            let mut query = c.prepare_cached(
+                "SELECT p.instance, p.generation, p.allocated_at, p.ports FROM allocation a
+                 JOIN allocation_ports p ON p.instance = a.instance
+                     AND p.generation = a.generation AND p.allocated_at = a.allocated_at
+                 WHERE a.machine = ?1 AND a.state = 'stopping'",
+            )?;
+            let mut rows = query.query([machine.to_string()])?;
+            while let Some(row) = rows.next()? {
+                let key = (
+                    row.get::<_, String>(0)?.parse()?,
+                    db::u(row.get(1)?),
+                    db::u(row.get(2)?),
+                );
+                withdrawn_ports.insert(key, serde_json::from_str(&row.get::<_, String>(3)?)?);
+            }
             Ok(ViewCoreSource {
                 runtimes,
                 record,
@@ -362,6 +382,7 @@ impl StateReader {
                 apps: app_specs,
                 pods: pod_specs,
                 retired_pods,
+                withdrawn_ports,
                 stop_gates: super::alloc::stop_gates(c, Some(machine), false)?,
                 stop_gate_at: db::u(db::meta_get(c, super::alloc::STOP_GATE_AT)?),
                 secret_pins: {
@@ -869,7 +890,7 @@ pub(super) fn snapshot_from(
             .cmp(&b.instance)
             .then_with(|| key(a).cmp(&key(b)))
     });
-    Ok(ClusterSnapshot {
+    let mut snap = ClusterSnapshot {
         applied: super::read_applied(c)?,
         machines: db::all_machines(c)?.into(),
         allocations: allocations.into(),
@@ -890,10 +911,18 @@ pub(super) fn snapshot_from(
         handler_reserve: super::machines::handler_reserve(c)?,
         image_platforms: image_platforms(c)?.into_iter().collect(),
         volume_zones: super::volumes_v2::volume_zones(c, None)?.into(),
+        volume_waits: super::volumes_v2::volume_waits(c, None)?.into(),
         volume_home_disk: super::volumes_v2::volume_home_disk(c, None)?.into(),
         quotas,
         ..Default::default()
-    })
+    };
+    let mut overcommitted = Vec::new();
+    for m in &snap.machines {
+        let slots = super::machines::overcommitted(c, &snap, m)?;
+        overcommitted.extend(slots.map(|slots| (m.id, slots)));
+    }
+    snap.overcommitted = overcommitted.into();
+    Ok(snap)
 }
 
 // Every row of a kind, or the row `(app, name)`, in the order of its key.
@@ -1165,46 +1194,98 @@ impl StateReader {
 
 // ───────────────────────────── 1.1.0 machines (P6) ─────────────────────────────
 
+/// The architectures a machine read from the image pinned as `reference` (`image_platform`,
+/// by its digest; `RecordImagePlatform`), `None` while none did. An image of another operating
+/// system than Linux is `os/architecture`, which no machine has.
+pub(crate) fn learned_architectures(
+    c: &Connection,
+    reference: &str,
+) -> Result<Option<Vec<String>>> {
+    let Some(digest) = crate::scheduler::pinned_digest(reference) else {
+        return Ok(None);
+    };
+    let platform: Option<String> = c
+        .prepare_cached("SELECT platform FROM image_platform WHERE digest = ?1")?
+        .query_row([digest.0], |r| r.get(0))
+        .optional()?;
+    Ok(platform.map(|p| match p.split_once('/') {
+        Some(("linux", arch)) => vec![crate::machine::facts::architecture(arch)],
+        _ => vec![p],
+    }))
+}
+
+/// The architectures a stored declaration's pin of the image `digest` names, `None` when no
+/// pin of it does.
+pub(crate) fn pinned_platforms(
+    c: &Connection,
+    digest: &ImageDigest,
+) -> Result<Option<Vec<String>>> {
+    let mut st = c.prepare_cached(
+        "SELECT resolved_images FROM app_decl WHERE instr(resolved_images, ?1)
+         UNION ALL SELECT resolved_images FROM decl WHERE instr(resolved_images, ?1)",
+    )?;
+    let mut rows = st.query([&digest.0])?;
+    while let Some(row) = rows.next()? {
+        let pins: StoredPins = serde_json::from_str(&row.get::<_, String>(0)?)?;
+        let named = pins
+            .into_values()
+            .filter(|p| crate::scheduler::pinned_digest(&p.reference).as_ref() == Some(digest))
+            .find_map(|p| p.platforms.filter(|named| !named.is_empty()));
+        if named.is_some() {
+            return Ok(named);
+        }
+    }
+    Ok(None)
+}
+
 /// The architectures of one `app_decl.resolved_images` document, keyed by both the image
 /// string as declared and its pinned reference: `{"<image>": {"ref": "...", "platforms":
-/// ["linux/amd64", ...]}}` (the deploy package's form; an empty list means any). A plain
-/// string value (a pin without platforms) also means any.
-fn platforms_from(raw: &str) -> BTreeMap<String, Vec<String>> {
+/// ["linux/amd64", ...]}}` (the deploy package's form). A pin without `platforms` (the
+/// registry did not say), or a plain string value, has those a machine read from the image
+/// ([`learned_architectures`]) and, while none did, no entry: it may go anywhere, and a
+/// machine of another platform refuses to start it.
+fn platforms_from(c: &Connection, raw: &str) -> Result<BTreeMap<String, Vec<String>>> {
     let mut out = BTreeMap::new();
     let Ok(serde_json::Value::Object(map)) = serde_json::from_str::<serde_json::Value>(raw) else {
-        return out;
+        return Ok(out);
     };
     for (image, pin) in map {
         let (reference, platforms) = match &pin {
-            serde_json::Value::String(r) => (Some(r.clone()), Vec::new()),
+            serde_json::Value::String(r) => (Some(r.clone()), None),
             serde_json::Value::Object(o) => (
                 o.get("ref").and_then(|r| r.as_str()).map(str::to_string),
-                o.get("platforms")
-                    .and_then(|p| p.as_array())
-                    .map(|a| {
-                        let mut v: Vec<String> = a
-                            .iter()
-                            .filter_map(|x| x.as_str())
-                            .map(crate::machine::facts::platform_architecture)
-                            .collect();
-                        v.sort();
-                        v.dedup();
-                        v
-                    })
-                    .unwrap_or_default(),
+                o.get("platforms").and_then(|p| p.as_array()).map(|a| {
+                    let mut v: Vec<String> = a
+                        .iter()
+                        .filter_map(|x| x.as_str())
+                        .map(crate::machine::facts::platform_architecture)
+                        .collect();
+                    v.sort();
+                    v.dedup();
+                    v
+                }),
             ),
-            _ => (None, Vec::new()),
+            _ => continue,
+        };
+        let platforms = match (platforms, &reference) {
+            (Some(p), _) => p,
+            (None, Some(r)) => match learned_architectures(c, r)? {
+                Some(p) => p,
+                None => continue,
+            },
+            (None, None) => continue,
         };
         if let Some(r) = reference {
             out.insert(r, platforms.clone());
         }
         out.insert(image, platforms);
     }
-    out
+    Ok(out)
 }
 
 /// The image architectures of `app` (the one accessor of `app_decl.resolved_images` for
-/// the architecture rule): image (declared or pinned) -> architectures, `[]` for any.
+/// the architecture rule): image (declared or pinned) -> architectures, `[]` or no entry for
+/// any.
 pub(crate) fn image_platforms_of(
     c: &Connection,
     app: &str,
@@ -1216,7 +1297,10 @@ pub(crate) fn image_platforms_of(
             |r| r.get(0),
         )
         .optional()?;
-    Ok(raw.as_deref().map(platforms_from).unwrap_or_default())
+    match raw {
+        Some(raw) => platforms_from(c, &raw),
+        None => Ok(BTreeMap::new()),
+    }
 }
 
 /// [`image_platforms_of`] for every app.
@@ -1228,7 +1312,7 @@ pub(crate) fn image_platforms(
     let mut out = BTreeMap::new();
     for row in rows {
         let (app, raw) = row?;
-        let p = platforms_from(&raw);
+        let p = platforms_from(c, &raw)?;
         if !p.is_empty() {
             out.insert(app, p);
         }
@@ -1248,7 +1332,7 @@ impl StateReader {
                 return Ok(None);
             };
             let controller = super::machines::is_controller(c, id)?;
-            let r = super::machines::machine_resources(c, &m)?;
+            let r = super::machines::machine_resources(c, &m, Volumes::Running)?;
             Ok(Some((m, controller, r)))
         })
     }
@@ -1263,7 +1347,13 @@ impl StateReader {
             let mut out = Vec::new();
             for m in db::all_machines(c)? {
                 let controller = controllers.contains(&m.id);
-                let r = super::machines::resources_with_pool(c, &m, controller, &handlers)?;
+                let r = super::machines::resources_with_pool(
+                    c,
+                    &m,
+                    controller,
+                    &handlers,
+                    Volumes::Running,
+                )?;
                 out.push((m, controller, r));
             }
             Ok(out)
