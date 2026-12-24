@@ -5,4 +5,4 @@
 # role: helpers
 # workers: 3 t3.medium
 set -euo pipefail
-python3 -u "$(dirname "$0")/check.py"
+python3 -u "$(dirname "$0")/check.py" "$@"
