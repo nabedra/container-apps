@@ -1,0 +1,15 @@
+{
+  "app_count": 3,
+  "id": "e05c2ba8-4500-4c97-9064-535faa6daea8",
+  "leader_id": "0000000000000001",
+  "machine_count": 4,
+  "name": "nca-pp-t7",
+  "pod_count": 3,
+  "quorum_available": true,
+  "revision": 5,
+  "voter_ids": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000004"
+  ]
+}

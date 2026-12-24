@@ -1,0 +1,3 @@
+kernel 7.0.0-1024-azure, 4 CPUs, 15983 MiB memory, 84G free on /
+docker 29.4.2, cgroup cgroup2fs, inotify instances 1024
+product binary built on the runner: nca-4e95223a, nca 1.2.3

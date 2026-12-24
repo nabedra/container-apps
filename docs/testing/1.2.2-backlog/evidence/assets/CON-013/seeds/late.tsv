@@ -1,0 +1,37 @@
+app	gen	at	m	op	after_commit	after_answer	answer	view_dropped_after_request	view_dropped_after_commit	retired_after_commit	ran	destroyed	seen_listed
+seeds-2	3	450	m1	create	0.735	0.705	201	0.291	1.026	0.081	False	True	True
+seeds-2	3	450	m1	start	0.805	0.775	injected failure	0.221	1.026	0.081	False	True	True
+seeds-9	2	1311	m2	create	0.655	0.183	201	0.828	1.483	0.477	False	True	True
+seeds-9	2	1311	m2	start	0.832	0.36	injected failure	0.651	1.483	0.477	False	True	True
+seeds-7	3	1346	m1	create	0.05	-1.028	201	2.693	2.743	1.08	False	True	True
+seeds-7	3	1346	m1	start	1.52	0.443	injected failure	1.223	2.743	1.08	False	True	True
+seeds-10	2	1357	m2	create	0.129	0.016	201	0.566	0.695	0.119	False	True	True
+seeds-10	2	1357	m2	start	0.217	0.103	injected failure	0.478	0.695	0.119	False	True	True
+seeds-9	3	1417	m1	create	0.182	0.155	201	0.736	0.918	0.023	False	True	True
+seeds-9	3	1417	m1	start	0.322	0.295	injected failure	0.596	0.918	0.023	False	True	True
+seeds-11	2	2007	m2	create	0.265	0.01	201	0.28	0.545	0.26	False	True	True
+seeds-11	2	2007	m2	start	0.497	0.241	injected failure	0.048	0.545	0.26	False	True	True
+seeds-12	3	2233	m1	create	0.728	0.08	201	0.998	1.726	0.742	False	True	True
+seeds-12	3	2233	m1	start	0.836	0.188	injected failure	0.89	1.726	0.742	False	True	True
+seeds-18	2	3144	m2	create	0.098	0.052	201	0.761	0.859	0.065	False	True	True
+seeds-18	2	3144	m2	start	0.283	0.237	injected failure	0.576	0.859	0.065	False	True	True
+seeds-19	2	3224	m2	create	0.563	0.041	201	0.385	0.948	0.525	False	True	True
+seeds-19	2	3224	m2	start	0.684	0.162	injected failure	0.264	0.948	0.525	False	True	True
+seeds-20	2	3269	m2	start	0.315	0.059	injected failure	1.173	1.488	0.257	False	True	True
+seeds-22	3	4128	m1	create	0.151	0.136	201	0.813	0.964	0.016	False	True	True
+seeds-22	3	4128	m1	start	0.195	0.18	injected failure	0.769	0.964	0.016	False	True	True
+seeds-25	3	4340	m1	start	0.111	0.041	injected failure	0.758	0.869	0.083	False	True	True
+seeds-27	3	5045	m1	create	0.315	0.278	201	0.783	1.098	0.077	False	True	True
+seeds-27	3	5045	m1	start	0.406	0.369	injected failure	0.692	1.098	0.077	False	True	True
+seeds-28	3	5112	m1	create	0.049	0.008	201	0.458	0.507	0.046	False	True	True
+seeds-28	3	5112	m1	start	0.165	0.124	injected failure	0.342	0.507	0.046	False	True	True
+seeds-32	2	5897	m2	create	0.009	-0.024	201	0.512	0.521	0.035	False	True	True
+seeds-32	2	5897	m2	start	0.196	0.163	injected failure	0.325	0.521	0.035	False	True	True
+seeds-38	3	7020	m1	start	0.085	0.046	injected failure	0.884	0.969	0.044	False	True	True
+seeds-40	2	7098	m2	create	0.25	0.013	201	1.384	1.634	0.252	False	True	True
+seeds-40	2	7098	m2	start	1.523	1.285	injected failure	0.111	1.634	0.252	False	True	True
+seeds-43	2	7867	m2	create	0.23	0.212	201	0.42	0.65	0.024	False	True	True
+seeds-43	2	7867	m2	start	0.288	0.27	injected failure	0.362	0.65	0.024	False	True	True
+seeds-45	2	8052	m2	create	0.106	0.08	201	0.894	1.0	0.027	False	True	True
+seeds-45	2	8052	m2	start	0.166	0.14	injected failure	0.834	1.0	0.027	False	True	True
+seeds-47	3	8843	m1	create	0.472	0.435	201	0.021	0.493	0.039	False	True	True

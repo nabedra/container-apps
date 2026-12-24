@@ -1,0 +1,4 @@
+m1 2026-12-22T22:55:19.808445+00:00 m1 nca[515]: 2026-12-22T22:55:19.808212Z  INFO openraft::engine::handler::server_state_handler: id=1 becomes leader
+m1 2026-12-22T22:55:19.808445+00:00 m1 nca[515]: 2026-12-22T22:55:19.808392Z  INFO openraft::engine::handler::server_state_handler: id=1 steps down from leader
+m1 2026-12-22T22:55:19.809385+00:00 m1 nca[515]: 2026-12-22T22:55:19.809409Z  INFO openraft::engine::handler::server_state_handler: id=1 becomes leader
+m1 2026-12-22T22:55:20.479416+00:00 m1 nca[515]: 2026-12-22T22:55:20.479253Z  INFO openraft::engine::handler::server_state_handler: id=1 becomes leader

@@ -1,0 +1,30 @@
+{
+ "checks_ok": 780,
+ "checks_failed": 0,
+ "failures": [],
+ "table_rows": 460,
+ "seeds": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10
+ ],
+ "live_seed": 0,
+ "parts": "1,2,3,4",
+ "leader": "m1",
+ "seconds": 700,
+ "push_answered_not_found": [
+  "s2-b via m4",
+  "s3-a via m2",
+  "s4-a via m2",
+  "s5-b via m2",
+  "s8-b via m4",
+  "s8-d via m4"
+ ]
+}

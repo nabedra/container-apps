@@ -15,6 +15,7 @@
 //! handshake per poll on the voters. Every call has a connect timeout and a response-head timeout; a write whose
 //! outcome the client cannot know (sent, then no answer) is reported as `unknown_outcome`.
 
+use crate::auth::provider;
 use crate::error::{ErrorBody, ErrorCode};
 use crate::types::{LogStream, ViewDelta};
 use crate::{Error, Result};
@@ -412,6 +413,10 @@ impl Client {
                     .await
                     .map_err(|_| Error::unavailable(format!("connecting to {addr}: timed out")))?
                     .map_err(|e| Error::unavailable(format!("connecting to {addr}: {e}")))?;
+                // Without a configuration of its own the call goes to a host outside the cluster.
+                if self.tls.is_some() {
+                    crate::auth::check_exchange(io.get_ref().1)?;
+                }
                 exchange(io, req, is_read).await
             }
         }
@@ -425,6 +430,18 @@ fn unreachable_local(sock: &Path, why: &str) -> Error {
         "{UNREACHABLE_LOCAL}{} ({why}); is it installed and running, and are you root?",
         sock.display()
     ))
+}
+
+/// Whether `e` says the local daemon's socket could not be reached (nothing was sent).
+pub fn is_unreachable_local(e: &Error) -> bool {
+    e.code == ErrorCode::Unavailable && e.message.starts_with(UNREACHABLE_LOCAL)
+}
+
+const CUT: &str = "the connection ended before the answer: ";
+
+/// Whether `e` says a read got no whole answer because its connection ended.
+pub fn is_cut(e: &Error) -> bool {
+    e.code == ErrorCode::Unavailable && e.message.contains(CUT)
 }
 
 async fn exchange<S>(
@@ -446,7 +463,7 @@ where
     let what = format!("{} {}", req.method(), req.uri());
     sender.send_request(req).await.map_err(|e| {
         if is_read {
-            Error::unavailable(format!("{what}: {e}"))
+            Error::unavailable(format!("{what}: {CUT}{e}"))
         } else {
             Error::unknown_outcome(format!(
                 "{what}: {e}; the write may or may not have happened"
@@ -460,7 +477,7 @@ async fn read_limited(body: Incoming, limit: usize) -> Result<Bytes> {
         .collect()
         .await
         .map(|c| c.to_bytes())
-        .map_err(|e| Error::unavailable(format!("reading response: {e}")))
+        .map_err(|e| Error::unavailable(format!("reading response: {CUT}{e}")))
 }
 
 fn decode_response<T: serde::de::DeserializeOwned>(
@@ -587,10 +604,6 @@ pub fn with_query(path: &str, q: &[String]) -> String {
         let sep = if path.contains('?') { '&' } else { '?' };
         format!("{path}{sep}{}", q.join("&"))
     }
-}
-
-fn provider() -> Arc<rustls::crypto::CryptoProvider> {
-    Arc::new(rustls::crypto::ring::default_provider())
 }
 
 /// TLS that trusts the operating system's roots.

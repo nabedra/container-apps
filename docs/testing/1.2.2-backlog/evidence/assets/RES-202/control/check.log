@@ -1,0 +1,17 @@
+[    0.0s] uptime start | 16:27:29 up 2 days, 17:10,  2 users,  load average: 31.59, 34.03, 30.35
+[   15.6s] enrolled
+[   44.9s] b filled; available cpu {'m5': 1.0} filler cpu {'m5': 0.75}
+[   50.4s] b v1 ready; available cpu {'m5': 0.0}
+[   52.3s] a filled; available cpu {'m1': 1.0, 'm2': 1.0, 'm3': 1.0} filler cpu {'m1': 0.75, 'm2': 0.75, 'm3': 0.75}
+[   61.2s] a v1 ready; available cpu {'m1': 0.0, 'm2': 0.0, 'm3': 0.0}
+[   61.7s] a baseline pods [{'id': 'res202:0:61', 'slot': 0, 'generation': 1, 'ready': True, 'machine': 'm1'}, {'id': 'res202:1:61', 'slot': 1, 'generation': 1, 'ready': True, 'machine': 'm2'}, {'id': 'res202:2:61', 'slot': 2, 'generation': 1, 'ready': True, 'machine': 'm3'}]
+[   61.7s] a baseline containers {'m1': [{'id': 'efa48708bad09916', 'alloc': 'res202/main/0', 'generation': '1'}], 'm2': [{'id': 'a8bf3620fc2a07e1', 'alloc': 'res202/main/1', 'generation': '1'}], 'm3': [{'id': '7dafd04205db1430', 'alloc': 'res202/main/2', 'generation': '1'}]}
+[   61.9s] b baseline pods [{'id': 'res202:0:34', 'slot': 0, 'generation': 1, 'ready': True, 'machine': 'm5'}]
+[   61.9s] b baseline containers {'m5': [{'id': 'fa3da4e8301fb6dd', 'alloc': 'res202/main/0', 'generation': '1'}]}
+[   77.0s] uptime v2 deploy | 16:28:46 up 2 days, 17:12,  2 users,  load average: 30.66, 33.52, 30.49
+[   77.1s] b v2 deployed {'id': 'd-3', 'revision': 3, 'action': 'updated'} call took 0.101 s
+[   77.2s] a v2 deployed {'id': 'd-3', 'revision': 3, 'action': 'updated'} call took 0.181 s
+[  137.2s] period: 30 s left; load 22.53125
+[  167.2s] period: 0 s left; load 29.1875
+[  167.2s] uptime period end | 16:30:16 up 2 days, 17:13,  2 users,  load average: 29.19, 31.39, 29.96
+[  172.5s] uptime end | 16:30:22 up 2 days, 17:13,  2 users,  load average: 30.45, 31.62, 30.04

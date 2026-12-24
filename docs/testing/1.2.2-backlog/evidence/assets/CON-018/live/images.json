@@ -1,0 +1,1 @@
+{"digests": {"sha256:25941e4fcb0d2563697792a46d74b67256e36c90f6497946d7cf6ed4cd7f713e": {"repo": "live/c018/live-1001", "tag": "a", "fail": false}, "sha256:82301e069fd31f989419c580da567991214fba7cd3c67e4b1b320925589c8ff2": {"repo": "live/c018/live-1001", "tag": "b", "fail": true}}}

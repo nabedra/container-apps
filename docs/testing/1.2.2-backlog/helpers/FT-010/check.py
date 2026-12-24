@@ -1,22 +1,25 @@
 #!/usr/bin/env python3
 """FT-010 on a live cluster of three machines (run.sh makes it): a failed start is retried in place with
 backoff, one ``pod.failed`` per transition, and the pod is Ready within the cap plus 30 s of the cause going.
+EXPECTED.md beside this file says what each check expects and why.
 
-Part 1 (the criteria). Every machine's ``start_backoff_max`` is set to 20 s in /etc/nca/config.json and its
-daemon restarted (``lib.set_machine_interval``), before anything is deployed. App ``ft010`` (scale 1) is deployed
-with ``<registry>/live/ft010@sha256:<D>``; ``D`` is the digest of an image that exists only on this host. The
-registry holds no manifest for that repository for 300 s after the deploy was accepted; then the image is pushed
-and the digest of the push must equal ``D``. Attempt times come from the registry's own request log (manifest
-requests of the pod's machine, requests closer than GROUP_S apart are one attempt) and from the docker daemon's
-debug journal on that machine (the daemon's ``POST /images/create``); the committed side comes from the
-events and from a pod sample every second.
+Every machine's ``start_backoff_max`` is set to 20 s in /etc/nca/config.json and its daemon restarted
+(``lib.set_machine_interval``) before anything is deployed. Then one cause after the other, each with its own
+app of scale 1 (FT010_CAUSES, in the order given):
 
-Part 2 (beside the criteria; skipped for the control). App ``ft010x`` runs a command that exits 1 until a
-small HTTP server serves a file ``go``: restarts, exits, ``pod.failed`` events, the deployment's state; then the
-file is created and the time to Ready is taken.
+absent  ``<registry>/live/ft010@sha256:<D>``, ``D`` of an image the registry does not have for 300 s; then push.
+error   the same kind of reference behind a registry that answers 500 for 300 s; then it answers again.
+creds   the same behind a registry that asks a login, the secret holding a wrong password for 300 s; then
+        the secret is set right.
+exit    a command that exits 1 until a small server serves a file ``go``; the file is made after 150 s. After
+        Ready the file is removed and the container killed once, for a second transition into ``failed``.
 
-The numbers that decide a check are fixed here, before any run (GROUP_S, the bounds in ``check_attempts``).
-Environment: FT010_MODE=product|mutant (a label), FT010_PART2=0 to skip part 2, OUT (directory for raw files).
+Attempt times of the pulls come from the registry's request log (absent) or the failing registry's own log
+(error, creds), and from the docker daemon's debug journal on the pod's machine. Exit and start times come
+from ``docker events`` on the machines. The committed side comes from the events and a pod sample each second.
+
+The numbers that decide a check are fixed here, before the counted run.
+Environment: FT010_MODE=product|mutant (a label), FT010_CAUSES, OUT (directory for raw files).
 """
 
 import dataclasses
@@ -36,27 +39,34 @@ import lib  # noqa: E402
 from lib import live, log  # noqa: E402
 
 MODE = os.environ.get("FT010_MODE", "product")
-PART2 = os.environ.get("FT010_PART2", "1") != "0"
+CAUSES = os.environ.get("FT010_CAUSES", "absent,error,creds,exit").split(",")
 OUT = os.environ["OUT"]
 MACHINES = ["m1", "m2", "m3"]
 REG = f"{live.SUBNET}.29:5000"
 REG_CTR = live.container("registry")
+GATE_CTR = live.container("gate")
 FLAG_CTR = live.container("flag")
 FLAG_URL = f"http://{live.SUBNET}.28/go"
-LOCAL_IMAGE = f"{live.PREFIX}-app:1"
-APP, APPX = "ft010", "ft010x"
+SECRET = "ft010-registry"
+PULLS = {
+    "absent": {"app": "ft010", "host": REG, "status": 404},
+    "error": {"app": "ft010err", "host": f"{live.SUBNET}.27:5000", "status": 500},
+    "creds": {"app": "ft010auth", "host": f"{live.SUBNET}.27:5001", "status": 401},
+}
+APPX = "ft010x"
 
 # ---- numbers fixed before the run ----------------------------------------------------------------------
 CAP_S = 20.0               # start_backoff_max set on every machine
-ABSENT_S = float(os.environ.get("FT010_ABSENT_S", "300"))  # the manifest is absent this long after the deploy was accepted (300 in every recorded run)
-GROUP_S = 0.5              # registry requests of one machine closer than this are one attempt
-FIRST_RETRY = (0.9, 2.0)   # first gap: 1 s backoff, 0.9 for timer slop, +1 s of pass and pull time
-SLACK_S = 2.0              # a gap may exceed its backoff by this much (the record's own 22 = 20 + 2)
+ABSENT_S = float(os.environ.get("FT010_ABSENT_S", "300"))  # a pull cause lasts this long (300 in every counted run)
+GROUP_S = 0.5              # requests of one machine closer than this are one attempt
+FIRST_RETRY = (0.9, 2.0)   # first gap: 1 s backoff, 0.9 for timer slop, +1 s of pass and pull or start time
+EARLY_S = 0.1              # a later gap may be this much shorter than its backoff
+SLACK_S = 2.0              # and this much longer (the record's own 22 = 20 + 2)
 MAX_GAP_S = 22.0
 MIN_ATTEMPTS = 15          # 1+2+4+8+16 = 31 s, then 20 s steps: about 19 attempts in 300 s
-READY_BOUND_S = 50.0       # cap + 30 s after the push
+READY_BOUND_S = 50.0       # cap + 30 s after the cause is gone
 SHRINK_PLATEAU_S = 2.0     # between two capped gaps the second may be this much shorter
-CRASH_S = float(os.environ.get("FT010_CRASH_S", "150"))  # part 2: how long the process exits at start (150 in every recorded run)
+CRASH_S = float(os.environ.get("FT010_CRASH_S", "150"))  # how long the process exits at start (150 in every counted run)
 fails = []
 
 
@@ -82,7 +92,7 @@ def parse_time(stamp):
 
 def save(name, text):
     path = os.path.join(OUT, name)
-    if len(text) > 150_000:
+    if len(text) > 30_000:
         with gzip.open(path + ".gz", "wt") as f:
             f.write(text)
     else:
@@ -94,25 +104,52 @@ def machine_of(pod):
     return None if not pod.machine_id else "m" + str(int(pod.machine_id, 16))
 
 
-# ---- the registry's request log -------------------------------------------------------------------------
+def backoff(n):
+    """The delays before retries 1..n: 1 s doubling to the cap."""
+    return [min(1.0 * 2 ** k, CAP_S) for k in range(n)]
 
-_UNITS = {"ns": 1e-9, "us": 1e-6, "µs": 1e-6, "ms": 1e-3, "s": 1.0}
+
+def outside(gaps):
+    return [(i + 1, round(g, 3), e) for i, (g, e) in enumerate(zip(gaps, backoff(len(gaps)))) if not (e - EARLY_S <= g <= e + SLACK_S)]
+
+
+def shrinks(gaps):
+    """Every gap shorter than the one before, and those that are too much so."""
+    every = [(i + 1, round(gaps[i] - gaps[i + 1], 3)) for i in range(len(gaps) - 1) if gaps[i + 1] < gaps[i]]
+    return every, [(i, s) for i, s in every if (i <= 4 or s > SHRINK_PLATEAU_S)]
+
+
+# ---- the registries' request logs -----------------------------------------------------------------------
+
+def docker_log(container, *args):
+    r = subprocess.run(["docker", "logs", *args, container], capture_output=True, timeout=60)
+    return (r.stdout + r.stderr).decode("utf-8", "replace")
 
 
 def registry_requests():
-    """Every request line of the fixture registry: dicts with start (completion minus duration), ip, method, uri, status."""
+    """Every request line of the fixture registry."""
     # The registry writes one access line per request (client address, request, status), without sub-second time;
     # `docker logs --timestamps` adds the time Docker received the line, a few ms after the response.
-    r = subprocess.run(["docker", "logs", "--timestamps", REG_CTR], capture_output=True, timeout=60)
-    text = (r.stdout + r.stderr).decode("utf-8", "replace")
+    text = docker_log(REG_CTR, "--timestamps")
     rows = []
     access = re.compile(r'^(\S+Z) (\d+\.\d+\.\d+\.\d+) - - \[[^\]]+\] "(\w+) (\S+) HTTP/[\d.]+" (\d+) ')
     for line in text.splitlines():
         m = access.match(line)
         if not m:
             continue
-        done = parse_time(m.group(1))
-        rows.append({"start": done, "done": done, "ip": m.group(2), "method": m.group(3), "uri": m.group(4), "status": int(m.group(5))})
+        rows.append({"start": parse_time(m.group(1)), "ip": m.group(2), "method": m.group(3), "uri": m.group(4), "status": int(m.group(5))})
+    rows.sort(key=lambda r: r["start"])
+    return rows, text
+
+
+def gate_requests():
+    """Every request line of the failing registries (gate.py): the time is when the request arrived."""
+    text = docker_log(GATE_CTR)
+    rows = []
+    for line in text.splitlines():
+        if line.startswith("{"):
+            x = json.loads(line)
+            rows.append({"start": x["t"], "ip": x["ip"], "method": x["method"], "uri": x["path"], "status": x["status"], "login": x["login"]})
     rows.sort(key=lambda r: r["start"])
     return rows, text
 
@@ -171,13 +208,13 @@ def read_docker_events(prefix):
 
 
 class Sampler(threading.Thread):
-    """One row per second per app: the pods as the controllers list them; every 5 s the deployment's status."""
+    """One row per second for one app: its pods as the controllers list them; every 5 s the deployment's status."""
 
-    def __init__(self, apps, path):
+    def __init__(self, app, path):
         super().__init__(daemon=True)
-        self.apps, self.path, self.stop_flag = apps, path, threading.Event()
+        self.app, self.path, self.stop_flag = app, path, threading.Event()
         self.rows = []
-        self.deployments = {}  # app -> Deployment receipt, set by the main thread
+        self.deployment = None  # the Deployment receipt, set by the main thread
         self.c = lib.cluster("m1")
 
     def run(self):
@@ -185,38 +222,87 @@ class Sampler(threading.Thread):
         with open(self.path, "w") as f:
             while not self.stop_flag.is_set():
                 t0 = time.time()
-                for app in self.apps:
-                    row = {"t": round(t0, 3), "app": app}
+                row = {"t": round(t0, 3)}
+                try:
+                    row["pods"] = [{"id": p.id, "machine": machine_of(p), "generation": p.generation, "state": str(p.state),
+                                    "ready": p.ready, "message": p.message} for p in self.c.apps.pods(self.app)]
+                except Exception as e:  # the app does not exist yet, or the cluster answered slowly
+                    row["error"] = str(e)[:120]
+                if self.deployment is not None and n % 5 == 0:
                     try:
-                        pods = list(self.c.apps.pods(app))
-                        row["pods"] = [{"id": p.id, "machine": machine_of(p), "generation": p.generation, "state": str(p.state),
-                                        "ready": p.ready, "message": p.message, "addresses": list(p.addresses)} for p in pods]
-                    except Exception as e:  # the app does not exist yet, or the cluster answered slowly
-                        row["error"] = str(e)[:120]
-                    dep = self.deployments.get(app)
-                    if dep is not None and n % 5 == 0:
-                        try:
-                            st = dep.status()
-                            row["deployment"] = dataclasses.asdict(st) if dataclasses.is_dataclass(st) else repr(st)
-                        except Exception as e:
-                            row["deployment_error"] = str(e)[:120]
-                    row["t_end"] = round(time.time(), 3)
-                    self.rows.append(row)
-                    f.write(json.dumps(row, default=str) + "\n")
-                    f.flush()
+                        st = self.deployment.status()
+                        row["deployment"] = dataclasses.asdict(st) if dataclasses.is_dataclass(st) else repr(st)
+                    except Exception as e:
+                        row["deployment_error"] = str(e)[:120]
+                row["t_end"] = round(time.time(), 3)
+                self.rows.append(row)
+                f.write(json.dumps(row, default=str) + "\n")
+                f.flush()
                 n += 1
                 self.stop_flag.wait(max(0.0, 1.0 - (time.time() - t0)))
 
     def stop(self):
         self.stop_flag.set()
         self.join(10)
+        if os.path.getsize(self.path) > 30_000:
+            with open(self.path, "rb") as f, gzip.open(self.path + ".gz", "wb") as g:
+                g.write(f.read())
+            os.remove(self.path)
+
+    def pods(self):
+        """The samples that list a pod."""
+        return [r for r in list(self.rows) if r.get("pods")]
+
+    def deployment_changes(self, since):
+        out = []
+        for r in self.rows:
+            dep = r.get("deployment")
+            if not isinstance(dep, dict):
+                continue
+            apps = dep.get("apps") or [{}]
+            key = [str(dep.get("state")), str(apps[0].get("state")), apps[0].get("ready_pods"), apps[0].get("message")]
+            if not out or out[-1][1] != key:
+                out.append([round(r["t"] - since, 1), key])
+        return out
 
 
-def pods_of(rows, app):
-    return [r for r in rows if r["app"] == app and "pods" in r]
+def wait_for(predicate, deadline, every=0.5):
+    """The first non-None answer of ``predicate`` before ``deadline`` (Unix seconds), else None."""
+    while time.time() < deadline:
+        got = predicate()
+        if got is not None:
+            return got
+        time.sleep(every)
+    return None
 
 
-# ---- part 1 -----------------------------------------------------------------------------------------------
+def ready_time(sampler, after):
+    return next((r["t_end"] for r in sampler.pods() if r["t_end"] > after and r["pods"][0]["ready"]), None)
+
+
+def sleep_until(when):
+    while time.time() < when:
+        time.sleep(min(10.0, max(0.1, when - time.time())))
+
+
+def ts(e):
+    return float(e["timestamp"]) / 1000.0  # milliseconds since the epoch
+
+
+def events_of(c, cursor, app):
+    return [e for e in lib.events_after(c, cursor) if e.get("app_id") == app]
+
+
+def last_event_id(c):
+    return lib.events_after(c, 0)[-1]["id"]
+
+
+def event_rows(events, since):
+    return [{"id": e["id"], "type": e["type"], "t_s": round(ts(e) - since, 3),
+             "message": (e.get("data") or {}).get("message") if isinstance(e.get("data"), dict) else None} for e in events]
+
+
+# ---- the configuration ------------------------------------------------------------------------------------
 
 def configure():
     """start_backoff_max = 20 s on every machine, the documented way: the key in /etc/nca/config.json, the
@@ -249,153 +335,173 @@ def configure():
     return results, installed
 
 
-def local_digest():
-    return subprocess.run(["docker", "image", "inspect", LOCAL_IMAGE, "--format", "{{.Id}}"],
-                          capture_output=True, text=True, check=True).stdout.strip()
+# ---- the pull causes --------------------------------------------------------------------------------------
+
+def read_work(name):
+    with open(os.path.join(live.WORK, name)) as f:
+        return f.read().strip()
 
 
-def part1(c, sampler, cursor0):
-    from nabedra_container_apps import App
-    digest = local_digest()
-    ref = f"{REG}/live/ft010@{digest}"
-    observe("DIGEST", local_image=LOCAL_IMAGE, digest=digest, ref=ref)
-    # the registry must not know the repository yet
-    pre, _ = registry_requests()
-    app = App(APP, image=ref, port=8080, health="/health", scale=1, reserved_cpu=0.1, reserved_memory="32Mi", stop_timeout="3s")
-    t_deploy0 = time.time()
-    dep = c.deploy(app)
-    t_deploy = time.time()
-    sampler.deployments[APP] = dep
-    observe("DEPLOY", id=dep.id, action=dep.action, revision=dep.revision, seconds=round(t_deploy - t_deploy0, 3), t=iso(t_deploy))
-    # placed
-    placed = None
-    deadline = t_deploy + 20
-    while time.time() < deadline and placed is None:
-        for r in pods_of(sampler.rows, APP):
-            if r["t"] >= t_deploy0 and r["pods"] and r["pods"][0]["machine"]:
-                placed = r
-                break
-        time.sleep(0.5)
-    check("D1: the deploy of the digest reference is accepted and the pod is placed within 20 s", placed is not None and dep.action in ("created", "updated"),
-          action=dep.action, placed_at_s=None if placed is None else round(placed["t_end"] - t_deploy, 2), pod=None if placed is None else placed["pods"][0])
-    if placed is None:
-        return None
-    pod_machine = placed["pods"][0]["machine"]
-    pod_ip = live.ip_of(pod_machine)
-    first_pod = placed["pods"][0]
-    observe("PLACED", machine=pod_machine, ip=pod_ip, pod=first_pod["id"], generation=first_pod["generation"], state=first_pod["state"])
+def fault(c, cause, on):
+    """Make the cause present, or remove it (the absent image is removed by the push, not here)."""
+    if cause == "error":
+        subprocess.run(["docker", "exec", GATE_CTR, "sh", "-c", "touch /state/error" if on else "rm -f /state/error"],
+                       check=True, capture_output=True)
+    elif cause == "creds":
+        c.secrets.set(SECRET, "not-the-password-of-the-fixture" if on else read_work("gate/password"))
 
-    # wait out the absence
-    push_at = t_deploy + ABSENT_S
-    while time.time() < push_at:
-        time.sleep(min(10.0, max(0.1, push_at - time.time())))
-    # push; the digest the registry computes must be the one the deployment names
+
+def push_absent(app, digest):
+    local = f"{live.PREFIX}-{app}:1"
     host_port = subprocess.run(["docker", "port", REG_CTR, "5000/tcp"], capture_output=True, text=True, check=True).stdout.split()[0]
-    tag = f"{host_port}/live/ft010:late"
-    subprocess.run(["docker", "tag", LOCAL_IMAGE, tag], check=True, capture_output=True)
-    t_push0 = time.time()
+    tag = f"{host_port}/live/{app}:late"
+    subprocess.run(["docker", "tag", local, tag], check=True, capture_output=True)
     push = subprocess.run(["docker", "push", tag], capture_output=True, text=True, timeout=300)
-    t_push1 = time.time()
-    m = re.search(r"digest: (sha256:[0-9a-f]{64})", push.stdout + push.stderr)
-    pushed = m.group(1) if m else None
     subprocess.run(["docker", "image", "rm", tag], capture_output=True)
-    observe("PUSH", start=iso(t_push0), end=iso(t_push1), seconds=round(t_push1 - t_push0, 2), rc=push.returncode, digest=pushed,
-            absent_s_since_deploy_accepted=round(t_push0 - t_deploy, 2))
-    check("T1: the push of the held image happens at least 300 s after the deploy was accepted and its digest is the one deployed",
-          push.returncode == 0 and pushed == digest and t_push0 - t_deploy >= ABSENT_S, pushed=pushed, digest=digest,
-          absent_s=round(t_push0 - t_deploy, 2))
-
-    # ready, without any operator action
-    t_ready = None
-    deadline = t_push1 + 120
-    while time.time() < deadline and t_ready is None:
-        for r in pods_of(sampler.rows, APP):
-            if r["t_end"] > t_push1 and r["pods"] and r["pods"][0]["ready"]:
-                t_ready = r["t_end"]
-                break
-        time.sleep(0.5)
-    time.sleep(6)
-    t_end = time.time()
-    return {"digest": digest, "ref": ref, "t_deploy": t_deploy, "t_push0": t_push0, "t_push1": t_push1, "t_ready": t_ready, "t_end": t_end,
-            "pod_machine": pod_machine, "pod_ip": pod_ip, "first_pod": first_pod, "deployment": dep, "cursor0": cursor0}
+    m = re.search(r"digest: (sha256:[0-9a-f]{64})", push.stdout + push.stderr)
+    return push.returncode, m.group(1) if m else None
 
 
-def check_attempts(r, rows):
-    """Attempt times from the registry log and from dockerd's journal, the gaps, the one-source rule."""
-    ip = r["pod_ip"]
-    manifests = [x for x in rows if "/live/ft010/manifests/" in x["uri"] and x["ip"] != f"{live.SUBNET}.1"]
+def deploy_under_fault(c, cause, declare, sampler):
+    """Get the app committed and placed while the cause is present. A direct deploy first; where the cluster
+    refuses that (it checks a login before it commits), the app is committed while the registry is well, with a
+    placement no machine meets, and placed by a machine label once the cause is present.
+    Returns the deployment, the time from which the machine's attempts count, and the way taken."""
+    fault(c, cause, True)
+    try:
+        dep = c.deploy(declare({}))
+        returned = time.time()
+        sampler.deployment = dep
+        observe(f"DEPLOY_{cause}", way="direct", id=dep.id, action=dep.action, revision=dep.revision, t=iso(returned))
+        return dep, returned, "direct"
+    except Exception as e:
+        observe(f"DEPLOY_REFUSED_{cause}", error=type(e).__name__, message=str(e)[:400])
+    fault(c, cause, False)
+    dep = c.deploy(declare({"ft010gate": cause}))
+    sampler.deployment = dep
+    time.sleep(8)
+    held = [r["pods"][0] for r in sampler.pods()]
+    observe(f"HELD_{cause}", id=dep.id, pods=held[-1:] if held else None, samples_on_a_machine=sum(1 for p in held if p["machine"]))
+    fault(c, cause, True)
+    m3 = next(m.id for m in c.machines.list() if int(m.id, 16) == 3)
+    t0 = time.time()  # no machine has the pod before this call, so no machine has pulled
+    c.machines.label(m3, {"ft010gate": cause})
+    observe(f"DEPLOY_{cause}", way="label", id=dep.id, labelled="m3", t=iso(t0), label_call_s=round(time.time() - t0, 3))
+    return dep, t0, "label"
+
+
+def run_pull(c, cause):
+    from nabedra_container_apps import App, Login, PrivateImage, Secret
+    cfg = PULLS[cause]
+    app, host = cfg["app"], cfg["host"]
+    digest = dict(line.split() for line in read_work("digests").splitlines())[app]
+    ref = f"{host}/live/{app}@{digest}"
+    image = PrivateImage(ref, credentials=Login(username="ft010", password=Secret(SECRET))) if cause == "creds" else ref
+
+    def declare(requires):
+        return App(app, image=image, port=8080, health="/health", scale=1, reserved_cpu=0.1, reserved_memory="32Mi",
+                   stop_timeout="3s", requires=requires)
+
+    observe(f"DIGEST_{cause}", digest=digest, ref=ref, uptime=" ".join(lib.loadavg()))
+    cursor = last_event_id(c)
+    sampler = Sampler(app, os.path.join(OUT, f"pods-{cause}.jsonl"))
+    sampler.start()
+    try:
+        dep, t0, way = deploy_under_fault(c, cause, declare, sampler)
+        placed = wait_for(lambda: next((r for r in sampler.pods() if r["t"] >= t0 and r["pods"][0]["machine"]), None), t0 + 30)
+        check(f"{cause}/D1: the digest reference is committed and the pod is placed within 30 s, with the cause present", placed is not None,
+              way=way, placed_at_s=None if placed is None else round(placed["t_end"] - t0, 2), pod=None if placed is None else placed["pods"][0])
+        if placed is None:
+            return
+        machine = placed["pods"][0]["machine"]
+        sleep_until(t0 + ABSENT_S)
+        t_off0 = time.time()
+        if cause == "absent":
+            rc, pushed = push_absent(app, digest)
+            t_off1 = time.time()
+            check("absent/T1: the push happens at least 300 s after the deploy was accepted and its digest is the one deployed",
+                  rc == 0 and pushed == digest and t_off0 - t0 >= ABSENT_S, pushed=pushed, digest=digest, absent_s=round(t_off0 - t0, 2))
+        else:
+            fault(c, cause, False)
+            t_off1 = time.time()
+        observe(f"CAUSE_REMOVED_{cause}", start=iso(t_off0), end=iso(t_off1), seconds=round(t_off1 - t_off0, 3), present_for_s=round(t_off0 - t0, 2))
+        t_ready = wait_for(lambda: ready_time(sampler, t_off1), t_off1 + 120)
+        time.sleep(6)
+        events = events_of(c, cursor, app)
+    finally:
+        sampler.stop()
+    check_attempts(cause, app, machine, t0, t_ready or time.time())
+    check_committed(cause, sampler, events, t0, t_off0, t_off1, t_ready)
+    c.apps.remove(app)
+    time.sleep(10)
+
+
+def check_attempts(cause, app, machine, t0, t_until):
+    """Attempt times from the registry's log and from dockerd's journal, the gaps, the one-source rule."""
+    rows, text = registry_requests() if cause == "absent" else gate_requests()
+    save(f"registry-{cause}.log", "".join(l + "\n" for l in text.splitlines() if f"/live/{app}/" in l))
+    ip = live.ip_of(machine)
     machine_ips = {live.ip_of(m) for m in MACHINES}
-    # A request made while the deploy call was being handled is not an attempt of the pod: it is reported on its own.
-    at_deploy = [x for x in rows if "/live/ft010/" in x["uri"] and x["ip"] in machine_ips and x["start"] < r["t_deploy"]]
-    observe("REQUESTS_DURING_DEPLOY", n=len(at_deploy), requests=[{"t": iso(x["start"]), "ip": x["ip"], "method": x["method"], "status": x["status"], "uri": x["uri"][:80]} for x in at_deploy],
-            deploy_returned_at=iso(r["t_deploy"]))
-    manifests = [x for x in manifests if x["start"] >= r["t_deploy"]]
+    repo = [x for x in rows if x["uri"].startswith(f"/v2/live/{app}/") and x["ip"] in machine_ips]
+    # A request made before the pod could be pulled for (the deploy call's own check) is not an attempt of the pod.
+    before = [x for x in repo if x["start"] < t0]
+    observe(f"REQUESTS_BEFORE_{cause}", n=len(before), requests=[{"t": iso(x["start"]), "ip": x["ip"], "method": x["method"], "status": x["status"]} for x in before][:12])
+    since = [x for x in repo if x["start"] >= t0 and x["start"] <= t_until + 1]
+    manifests = [x for x in since if "/manifests/" in x["uri"]]
     mine = [x for x in manifests if x["ip"] == ip]
-    others = [x for x in rows if "/live/ft010/" in x["uri"] and x["ip"] in machine_ips and x["ip"] != ip and x["start"] >= r["t_deploy"]]
-    all_groups = group(mine)
-    ok_idx = next((i for i, g in enumerate(all_groups) if any(q["status"] == 200 for q in g["requests"])), None)
-    attempts = all_groups if ok_idx is None else all_groups[:ok_idx]  # the attempts that failed
-    after = [] if ok_idx is None else all_groups[ok_idx:]
-    window_fail = [q for g in attempts for q in g["requests"]]
+    others = [x for x in since if x["ip"] != ip]
+    groups = group(mine)
+    ok_idx = next((i for i, g in enumerate(groups) if any(q["status"] == 200 for q in g["requests"])), None)
+    attempts = groups if ok_idx is None else groups[:ok_idx]  # the attempts that failed
+    success = None if ok_idx is None else groups[ok_idx]
+    failed_requests = [q for g in attempts for q in g["requests"]]
     starts = [a["start"] for a in attempts]
     gaps = [b - a for a, b in zip(starts, starts[1:])]
-    statuses = sorted({x["status"] for x in window_fail})
-    reqs_per_attempt = [len(a["requests"]) for a in attempts]
-    observe("ATTEMPTS_REGISTRY", n=len(attempts), requests_per_attempt=reqs_per_attempt, statuses=statuses,
+    statuses = sorted({x["status"] for x in failed_requests})
+    observe(f"ATTEMPTS_REGISTRY_{cause}", n=len(attempts), requests_per_attempt=[len(a["requests"]) for a in attempts], statuses=statuses,
+            logins=sorted({x.get("login") for x in failed_requests if x.get("login")}),
             starts=[iso(s) for s in starts], gaps=[round(g, 3) for g in gaps],
-            first_request_example={k: window_fail[0][k] for k in ("method", "uri", "status", "ip")} if window_fail else None)
-    success = after[0] if after else None
+            first_request_example={k: failed_requests[0][k] for k in ("method", "uri", "status", "ip")} if failed_requests else None)
     gap_to_success = None if success is None or not starts else success["start"] - starts[-1]
-    observe("SUCCESS_ATTEMPT", start=None if success is None else iso(success["start"]), gap_after_last_failed_s=None if gap_to_success is None else round(gap_to_success, 3),
-            statuses=None if success is None else [x["status"] for x in success["requests"]], n_requests=None if success is None else len(success["requests"]))
+    observe(f"SUCCESS_ATTEMPT_{cause}", start=None if success is None else iso(success["start"]),
+            gap_after_last_failed_s=None if gap_to_success is None else round(gap_to_success, 3),
+            statuses=None if success is None else [x["status"] for x in success["requests"]])
 
-    check("A0: the registry answered every manifest request of the 5 minutes with 404 (the digest was absent)", statuses == [404] and len(window_fail) > 0, statuses=statuses)
-    check(f"A1: at least {MIN_ATTEMPTS} attempts in 300 s", len(attempts) >= MIN_ATTEMPTS, attempts=len(attempts))
-    expected = [min(1.0 * 2 ** k, CAP_S) for k in range(len(gaps))]
+    want = PULLS[cause]["status"]
+    check(f"{cause}/A0: every manifest request while the cause was present was answered {want}", statuses == [want], statuses=statuses)
+    check(f"{cause}/A1: at least {MIN_ATTEMPTS} attempts in 300 s", len(attempts) >= MIN_ATTEMPTS, attempts=len(attempts))
     first_ok = bool(gaps) and FIRST_RETRY[0] <= gaps[0] <= FIRST_RETRY[1]
-    check(f"A2: the first retry follows the first attempt after {FIRST_RETRY[0]} to {FIRST_RETRY[1]} s", first_ok, first_gap=None if not gaps else round(gaps[0], 3))
-    within = [(round(g, 3), e) for g, e in zip(gaps, expected) if not (e - 0.1 <= g <= e + SLACK_S)]
-    check("A3: every gap is its backoff (1, 2, 4, 8, 16, then 20 s) minus 0.1 s to plus 2 s", len(gaps) > 0 and not within, expected=expected, gaps=[round(g, 3) for g in gaps], outside=within)
-    shrink = [(i + 1, round(gaps[i] - gaps[i + 1], 3)) for i in range(len(gaps) - 1) if gaps[i + 1] < gaps[i]]
-    bad_shrink = [(i, s) for i, s in shrink if (i <= 4 or s > SHRINK_PLATEAU_S)]
-    check("A4: gaps never shrink (strictly while doubling; within 2 s between two capped gaps)", len(gaps) > 0 and not bad_shrink, shrinks=shrink, bad=bad_shrink)
+    check(f"{cause}/A2: the first retry follows the first attempt after {FIRST_RETRY[0]} to {FIRST_RETRY[1]} s", first_ok, first_gap=None if not gaps else round(gaps[0], 3))
+    check(f"{cause}/A3: every gap is its backoff (1, 2, 4, 8, 16, then 20 s) minus 0.1 s to plus 2 s", len(gaps) > 0 and not outside(gaps), outside=outside(gaps))
+    every, bad = shrinks(gaps)
+    check(f"{cause}/A4: gaps never shrink (strictly while doubling; within 2 s between two capped gaps)", len(gaps) > 0 and not bad, shrinks=every, bad=bad)
     maxgap = max(gaps + ([gap_to_success] if gap_to_success else [])) if gaps else None
-    check(f"A5: no gap exceeds {MAX_GAP_S} s, the gap to the attempt that succeeds included", maxgap is not None and maxgap <= MAX_GAP_S, max_gap_s=None if maxgap is None else round(maxgap, 3),
-          gap_to_success=None if gap_to_success is None else round(gap_to_success, 3))
-    check("A6: the cap is reached (at least 3 gaps of 18 s or more)", sum(1 for g in gaps if g >= 18.0) >= 3, gaps_at_cap=sum(1 for g in gaps if g >= 18.0))
-    other_ips = sorted({x["ip"] for x in others})
-    check("A7: after the deploy call returned, no other machine asks the registry for the repository (0 requests)", len(others) == 0, other_requests=len(others), other_ips=other_ips,
-          all_sources=sorted({x["ip"] for x in manifests}))
+    check(f"{cause}/A5: no gap exceeds {MAX_GAP_S} s, the gap to the attempt that succeeds included", maxgap is not None and maxgap <= MAX_GAP_S,
+          max_gap_s=None if maxgap is None else round(maxgap, 3), gap_to_success=None if gap_to_success is None else round(gap_to_success, 3))
+    check(f"{cause}/A6: the cap is reached (at least 3 gaps of 18 s or more)", sum(1 for g in gaps if g >= 18.0) >= 3, gaps_at_cap=sum(1 for g in gaps if g >= 18.0))
+    check(f"{cause}/A7: no other machine asks the registry for the repository while the pod is retried", not others,
+          other_requests=len(others), other_ips=sorted({x["ip"] for x in others}))
 
     # the docker daemon's journal on the pod's machine: the daemon's own pull calls
-    calls = [(t, path) for t, method, path in lib.docker_calls(r["pod_machine"], r["t_deploy"] - 5, r["t_ready"] + 5 if r["t_ready"] else r["t_end"])
-             if method == "POST" and "images/create" in path and "ft010" in path]
-    d_groups = group([{"start": t} for t, _ in calls])
-    d_times = [g["start"] for g in d_groups]
-    observe("ATTEMPTS_DOCKERD", n=len(d_times), calls_total=len(calls), starts=[iso(t) for t in d_times],
-            gaps=[round(b - a, 3) for a, b in zip(d_times, d_times[1:])], example_path=calls[0][1][:160] if calls else None)
+    pull = re.compile(rf"live(%2F|/){app}(&|$)")
+    calls = [t for t, method, path in lib.docker_calls(machine, t0 - 0.05, t_until + 5) if method == "POST" and "images/create" in path and pull.search(path)]
+    d_times = [g["start"] for g in group([{"start": t} for t in calls])]
+    observe(f"ATTEMPTS_DOCKERD_{cause}", n=len(d_times), starts=[iso(t) for t in d_times], gaps=[round(b - a, 3) for a, b in zip(d_times, d_times[1:])])
     reg_all = starts + ([success["start"]] if success else [])
     diffs = [round(rs - ds, 3) for rs, ds in zip(reg_all, d_times)]
-    check("A8: the daemon's journal (dockerd, POST /images/create) shows the same attempts, the successful one included: same count, each within 1 s of the registry's",
-          len(d_times) == len(reg_all) and all(abs(x) <= 1.0 for x in diffs), n_registry=len(reg_all), n_dockerd=len(d_times), registry_minus_dockerd=diffs)
-
-    # the nca daemon's own journal: does it write one line per attempt?
-    j = lib.sh(r["pod_machine"], f"journalctl -u nca --since @{int(r['t_deploy']) - 5} --until @{int(r['t_end']) + 2} --no-pager -o short-iso-precise | grep -ci 'ft010' || true", timeout=120).strip()
-    jfull = lib.sh(r["pod_machine"], f"journalctl -u nca --since @{int(r['t_deploy']) - 5} --until @{int(r['t_end']) + 2} --no-pager -o short-iso-precise | grep -i 'ft010' | head -20 || true", timeout=120)
-    observe("NCA_JOURNAL", lines_mentioning_ft010=j, sample=jfull[:1500])
-    return {"starts": starts, "gaps": gaps, "attempts": len(attempts)}
+    check(f"{cause}/A8: dockerd's journal (POST /images/create) shows the same attempts, the successful one included: same count, each within 1 s of the registry's",
+          len(d_times) == len(reg_all) and all(abs(x) <= 1.0 for x in diffs), n_registry=len(reg_all), n_dockerd=len(d_times),
+          largest_lag_s=max((abs(x) for x in diffs), default=None))
 
 
-def check_committed(r, sampler, events):
-    t_deploy, t_push0, t_push1 = r["t_deploy"], r["t_push0"], r["t_push1"]
-    mine = [e for e in events if e.get("app_id") == APP]
-    failed = [e for e in mine if e["type"] == "pod.failed"]
-    failed_window = [e for e in failed if ts(e) < t_push0]
-    observe("EVENTS_APP", events=[{"id": e["id"], "type": e["type"], "t": iso(ts(e)), "message": (e.get("data") or {}).get("message") if isinstance(e.get("data"), dict) else None} for e in mine])
-    check("E1: exactly one pod.failed event in the 5 minutes (and none after)", len(failed_window) == 1 and len(failed) == 1,
-          in_window=len(failed_window), total=len(failed), first_failed_at_s=None if not failed else round(ts(failed[0]) - t_deploy, 2))
-    rows = [x for x in pods_of(sampler.rows, APP) if x["pods"]]
-    window = [x for x in rows if t_deploy <= x["t"] and x["t_end"] <= t_push0]
+def check_committed(cause, sampler, events, t0, t_off0, t_off1, t_ready):
+    observe(f"EVENTS_{cause}", events=event_rows(events, t0))
+    failed = [e for e in events if e["type"] == "pod.failed"]
+    in_window = [e for e in failed if ts(e) < t_off0]
+    check(f"{cause}/E1: exactly one pod.failed event while the cause was present, and none after", len(in_window) == 1 and len(failed) == 1,
+          in_window=len(in_window), total=len(failed), first_failed_at_s=None if not failed else round(ts(failed[0]) - t0, 2))
+    rows = sampler.pods()
+    window = [x for x in rows if t0 <= x["t"] and x["t_end"] <= t_off0]
     first_failed = next((x for x in window if x["pods"][0]["state"] == "failed"), None)
     after_first = [x for x in window if first_failed and x["t"] >= first_failed["t"]]
     not_failed = [x for x in after_first if x["pods"][0]["state"] != "failed"]
@@ -403,139 +509,152 @@ def check_committed(r, sampler, events):
     for x in window:
         states[x["pods"][0]["state"]] = states.get(x["pods"][0]["state"], 0) + 1
     messages = sorted({x["pods"][0]["message"] for x in after_first if x["pods"][0]["message"]})
-    check("P1: from the first failed sample to the push every sample shows the pod failed, with a message", first_failed is not None and len(after_first) >= 250 and not not_failed and bool(messages),
-          samples=len(after_first), not_failed=len(not_failed), states=states, messages=messages,
-          first_failed_at_s=None if not first_failed else round(first_failed["t"] - t_deploy, 2))
-    # the same machine and the same allocation (the pod id carries the allocation; generation is its generation)
-    seen = sorted({(x["pods"][0]["id"], x["pods"][0]["machine"], x["pods"][0]["generation"]) for x in rows if x["t"] >= t_deploy and x["t_end"] <= (r["t_ready"] or r["t_end"])})
-    npods = sorted({len(x["pods"]) for x in rows})
-    check("P2: one pod, one machine, one generation in every sample from the deploy to Ready", len(seen) == 1 and npods == [1], distinct=seen, pods_per_sample=npods)
-    ready_s = None if not r["t_ready"] else r["t_ready"] - t_push1
-    check(f"L1: Ready within {READY_BOUND_S:.0f} s of the push, no operator action", ready_s is not None and ready_s <= READY_BOUND_S,
-          ready_after_push_s=None if ready_s is None else round(ready_s, 2), ready_after_push_start_s=None if not r["t_ready"] else round(r["t_ready"] - t_push0, 2))
-    last = rows[-1]["pods"][0] if rows else None
-    observe("POD_AT_END", pod=last)
-    after = [e for e in mine if ts(e) >= t_push0 - 1]
-    observe("EVENTS_AFTER_PUSH", events=[(e["type"], round(ts(e) - t_push1, 2)) for e in after])
-    return {"events": mine}
+    check(f"{cause}/P1: from the first failed sample until the cause goes every sample shows the pod failed, with a message",
+          first_failed is not None and len(after_first) >= 250 and not not_failed and bool(messages),
+          samples=len(after_first), not_failed=len(not_failed), states=states, messages=[m[:300] for m in messages][:4],
+          first_failed_at_s=None if not first_failed else round(first_failed["t"] - t0, 2))
+    # the same machine and the same allocation (the pod id carries the allocation), from its placement to Ready
+    held = [x for x in rows if x["t"] >= t0 and x["t_end"] <= (t_ready or time.time())]
+    placed_at = next((i for i, x in enumerate(held) if x["pods"][0]["machine"]), len(held))
+    seen = sorted({(x["pods"][0]["id"], x["pods"][0]["machine"] or "", x["pods"][0]["generation"]) for x in held[placed_at:]})
+    npods = sorted({len(x["pods"]) for x in held})
+    check(f"{cause}/P2: one pod, one machine, one generation in every sample from the placement to Ready", len(seen) == 1 and npods == [1],
+          distinct=seen, pods_per_sample=npods)
+    ready_s = None if not t_ready else t_ready - t_off1
+    check(f"{cause}/L1: Ready within {READY_BOUND_S:.0f} s of the cause being removed, no operator action", ready_s is not None and ready_s <= READY_BOUND_S,
+          ready_after_s=None if ready_s is None else round(ready_s, 2))
+    observe(f"DEPLOYMENT_{cause}", changes=sampler.deployment_changes(t0))
 
 
-def ts(e):
-    return float(e["timestamp"]) / 1000.0  # milliseconds since the epoch
-
-
-# ---- part 2 -----------------------------------------------------------------------------------------------
+# ---- the process that exits at start ----------------------------------------------------------------------
 
 CRASH_CMD = f"mkdir -p /www; echo ok > /www/health; wget -q -T 3 -O- {FLAG_URL} 2>/dev/null | grep -qx ok || exit 1; exec httpd -f -p 8080 -h /www"
 
 
-def part2(c, sampler, cursor1):
+def flag(present):
+    subprocess.run(["docker", "exec", FLAG_CTR, "sh", "-c", "echo ok > /srv/go" if present else "rm -f /srv/go"], check=True, capture_output=True)
+
+
+def failed_transitions(rows):
+    """How often the samples go from another state into ``failed``."""
+    states = [r["pods"][0]["state"] for r in rows]
+    return sum(1 for i, s in enumerate(states) if s == "failed" and (i == 0 or states[i - 1] != "failed"))
+
+
+def run_exit(c):
     from nabedra_container_apps import App
     app = App(APPX, image=f"{REG}/live/busybox:stable", port=8080, health="/health", scale=1, command=["sh", "-c", CRASH_CMD],
               reserved_cpu=0.1, reserved_memory="32Mi", stop_timeout="3s")
-    t0 = time.time()
-    dep = c.deploy(app)
-    sampler.deployments[APPX] = dep
-    observe("X_DEPLOY", id=dep.id, action=dep.action, t=iso(time.time()))
-    while time.time() < t0 + CRASH_S:
-        time.sleep(1)
-    t_flag = time.time()
-    subprocess.run(["docker", "exec", FLAG_CTR, "sh", "-c", "echo ok > /srv/go"], check=True, capture_output=True)
-    observe("X_FLAG_CREATED", t=iso(t_flag), after_deploy_s=round(t_flag - t0, 1))
-    t_ready = None
-    while time.time() < t_flag + 90 and t_ready is None:
-        for r in pods_of(sampler.rows, APPX):
-            if r["t_end"] > t_flag and r["pods"] and r["pods"][0]["ready"]:
-                t_ready = r["t_end"]
-                break
-        time.sleep(0.5)
-    time.sleep(8)
-    t_end = time.time()
-    events = [e for e in lib.events_after(c, cursor1) if e.get("app_id") == APPX]
+    cursor = last_event_id(c)
+    sampler = Sampler(APPX, os.path.join(OUT, "pods-exit.jsonl"))
+    sampler.start()
+    try:
+        flag(False)
+        t0 = time.time()
+        sampler.deployment = c.deploy(app)
+        observe("DEPLOY_exit", id=sampler.deployment.id, action=sampler.deployment.action, t=iso(t0), uptime=" ".join(lib.loadavg()))
+        sleep_until(t0 + CRASH_S)
+        t_flag = time.time()
+        flag(True)
+        observe("CAUSE_REMOVED_exit", t=iso(t_flag), after_deploy_s=round(t_flag - t0, 1))
+        t_ready = wait_for(lambda: ready_time(sampler, t_flag), t_flag + 90)
+        time.sleep(15)  # the pod is ready longer than the 10 s that settle a rollout
+        first_events = events_of(c, cursor, APPX)
+        # The second transition: the cause comes back and the running container is killed once.
+        starts = [d for d in read_docker_events(f"{APPX}/") if d["action"] == "start"]
+        t_kill = None
+        if t_ready and starts:
+            flag(False)
+            t_kill = time.time()
+            live.mx(starts[-1]["machine"], "docker", "kill", starts[-1]["id"])
+            observe("SECOND_TRANSITION", t=iso(t_kill), machine=starts[-1]["machine"])
+            time.sleep(45)
+        events = events_of(c, cursor, APPX)
+    finally:
+        sampler.stop()
+    check_exit(sampler, events, first_events, t0, t_flag, t_ready, t_kill)
+    c.apps.remove(APPX)
+    time.sleep(10)
+
+
+def check_exit(sampler, events, first_events, t0, t_flag, t_ready, t_kill):
     dock = read_docker_events(f"{APPX}/")
+    until = t_ready or time.time()
     starts = [d for d in dock if d["action"] == "start"]
     dies = [d for d in dock if d["action"] == "die"]
     creates = [d for d in dock if d["action"] == "create"]
-    gaps = [round(b["t"] - a["t"], 2) for a, b in zip(starts, starts[1:])]
-    rows = [x for x in pods_of(sampler.rows, APPX) if x["pods"]]
-    ids = sorted({(x["pods"][0]["id"], x["pods"][0]["machine"], x["pods"][0]["generation"]) for x in rows})
+    pairs = []  # (exit, the start that follows it)
+    for die in [d for d in dies if d["t"] < until]:
+        nxt = next((s for s in starts if s["t"] > die["t"]), None)
+        if nxt:
+            pairs.append((die, nxt))
+    gaps = [s["t"] - d["t"] for d, s in pairs]
+    lifetimes = [round(die["t"] - max(s["t"] for s in starts if s["t"] < die["t"]), 3) for die, _ in pairs]
+    observe("EXITS", creates=len(creates), starts=len([s for s in starts if s["t"] < until]), exits=len(pairs),
+            exit_codes=sorted({d["exit"] for d, _ in pairs}), machines=sorted({s["machine"] for s in starts}),
+            containers=len({s["id"] for s in starts}), start_times=[iso(s["t"]) for s in starts], exit_times=[iso(d["t"]) for d in dies],
+            gaps_exit_to_start_s=[round(g, 3) for g in gaps], run_lengths_s=lifetimes,
+            gaps_start_to_start_s=[round(b["t"] - a["t"], 3) for a, b in zip(starts, starts[1:]) if b["t"] <= until + 1])
+
+    rows = sampler.pods()
+    ids = sorted({(r["pods"][0]["id"], r["pods"][0]["machine"] or "", r["pods"][0]["generation"]) for r in rows if r["pods"][0]["machine"]})
+    check("exit/X0: one pod, one machine, one generation, one container throughout, each exit with code 1 before the cause goes",
+          len(ids) == 1 and len({s["id"] for s in starts}) == 1 and {d["exit"] for d, _ in pairs} == {"1"},
+          pods=ids, containers=len({s["id"] for s in starts}), exit_codes=sorted({d["exit"] for d, _ in pairs}))
+    first_ok = bool(gaps) and FIRST_RETRY[0] <= gaps[0] <= FIRST_RETRY[1]
+    check(f"exit/X2: the first restart follows the first exit after {FIRST_RETRY[0]} to {FIRST_RETRY[1]} s", first_ok, first_gap=None if not gaps else round(gaps[0], 3))
+    check("exit/X3: every gap from an exit to the next start is its backoff (1, 2, 4, 8, 16, then 20 s) minus 0.1 s to plus 2 s",
+          len(gaps) > 0 and not outside(gaps), outside=outside(gaps))
+    every, bad = shrinks(gaps)
+    check("exit/X4: gaps never shrink (strictly while doubling; within 2 s between two capped gaps)", len(gaps) > 0 and not bad, shrinks=every, bad=bad)
+    check(f"exit/X5: no gap exceeds {MAX_GAP_S} s, the gap to the start that stays up included", bool(gaps) and max(gaps) <= MAX_GAP_S,
+          max_gap_s=None if not gaps else round(max(gaps), 3))
+    check("exit/X6: the cap is reached (at least 3 gaps of 18 s or more)", sum(1 for g in gaps if g >= 18.0) >= 3, gaps_at_cap=sum(1 for g in gaps if g >= 18.0))
+
+    observe("EVENTS_exit", events=event_rows(events, t0))
+    failed_first = [e for e in first_events if e["type"] == "pod.failed"]
+    window = [r for r in rows if t0 <= r["t"] and r["t_end"] <= t_flag]
+    first_failed = next((r for r in window if r["pods"][0]["state"] == "failed"), None)
+    after_first = [r for r in window if first_failed and r["t"] >= first_failed["t"]]
+    not_failed = [r for r in after_first if r["pods"][0]["state"] != "failed"]
     states = {}
-    for x in rows:
-        states[x["pods"][0]["state"]] = states.get(x["pods"][0]["state"], 0) + 1
-    deps = [x["deployment"] for x in sampler.rows if x["app"] == APPX and "deployment" in x]
-    dep_states = []
-    for d in deps:
-        s = json.dumps(d, sort_keys=True, default=str)
-        if not dep_states or dep_states[-1][1] != s:
-            dep_states.append((round(0, 0), s))
-    observe("X_DOCKER", creates=len(creates), starts=len(starts), dies=len(dies), exit_codes=sorted({d["exit"] for d in dies}),
-            start_times=[iso(d["t"]) for d in starts], start_gaps_s=gaps, machines=sorted({d["machine"] for d in starts}), containers=len({d["id"] for d in starts}))
-    observe("X_EVENTS", events=[(e["type"], round(ts(e) - t0, 1)) for e in events])
-    observe("X_POD", ids=ids, states=states, ready_after_flag_s=None if not t_ready else round(t_ready - t_flag, 2))
-    first_dep = next((x for x in sampler.rows if x["app"] == APPX and "deployment" in x), None)
-    observe("X_DEPLOYMENT_FIRST", row=None if first_dep is None else {"t_s": round(first_dep["t"] - t0, 1), "deployment": first_dep["deployment"]})
-    last_dep = next((x for x in reversed(sampler.rows) if x["app"] == APPX and "deployment" in x), None)
-    observe("X_DEPLOYMENT_LAST", row=None if last_dep is None else {"t_s": round(last_dep["t"] - t0, 1), "deployment": last_dep["deployment"]})
-    distinct = []
-    for x in sampler.rows:
-        if x["app"] == APPX and "deployment" in x:
-            key = json.dumps({k: v for k, v in x["deployment"].items() if k not in ("message",)} if isinstance(x["deployment"], dict) else x["deployment"], sort_keys=True, default=str)
-            if not distinct or distinct[-1][1] != key:
-                distinct.append((round(x["t"] - t0, 1), key))
-    observe("X_DEPLOYMENT_CHANGES", changes=[(t, k[:300]) for t, k in distinct])
-    failed = [e for e in events if e["type"] == "pod.failed"]
-    observe("X_SUMMARY", exits=len(dies), starts=len(starts), pod_failed_events=len(failed), pod_failed_in_crash_window=len([e for e in failed if ts(e) < t_flag]),
-            ready_after_flag_s=None if not t_ready else round(t_ready - t_flag, 2), one_container_per_start=len({d["id"] for d in starts}), creates=len(creates))
-    check(f"X1 (beside the criteria): the crash-looping app is Ready within {READY_BOUND_S:.0f} s of the file appearing", t_ready is not None and t_ready - t_flag <= READY_BOUND_S,
-          ready_after_flag_s=None if not t_ready else round(t_ready - t_flag, 2))
-    return {"events": events, "docker": dock, "t0": t0, "t_flag": t_flag, "t_ready": t_ready}
+    for r in window:
+        states[r["pods"][0]["state"]] = states.get(r["pods"][0]["state"], 0) + 1
+    check("exit/X7: from the first failed sample until the cause goes the pod shows failed, and exactly one pod.failed is committed for that transition",
+          len(failed_first) == 1 and first_failed is not None and not not_failed,
+          pod_failed_events=len(failed_first), exits=len(pairs), states=states, not_failed_after_first=len(not_failed),
+          first_failed_at_s=None if not first_failed else round(first_failed["t"] - t0, 2))
+    ready_s = None if not t_ready else t_ready - t_flag
+    check(f"exit/X8: Ready within {READY_BOUND_S:.0f} s of the cause being removed, no operator action", ready_s is not None and ready_s <= READY_BOUND_S,
+          ready_after_s=None if ready_s is None else round(ready_s, 2))
+    failed_all = [e for e in events if e["type"] == "pod.failed"]
+    again = [r for r in rows if t_kill and r["t"] >= t_kill]
+    again_dies = [d for d in dies if t_kill and d["t"] >= t_kill]
+    check("exit/X9: a second transition into failed commits exactly one more pod.failed, over several exits",
+          t_kill is not None and len(failed_all) == 2 and len(again_dies) >= 2,
+          pod_failed_events_total=len(failed_all), exits_after_kill=len(again_dies), transitions_in_samples=failed_transitions(rows),
+          failed_samples_after_kill=sum(1 for r in again if r["pods"][0]["state"] == "failed"), samples_after_kill=len(again))
+    observe("DEPLOYMENT_exit", changes=sampler.deployment_changes(t0))
 
 
 # ---- main -------------------------------------------------------------------------------------------------
 
 def main():
-    lib.log("START", {"mode": MODE, "uptime": " ".join(lib.loadavg())})
+    lib.log("START", {"mode": MODE, "causes": CAUSES, "uptime": " ".join(lib.loadavg())})
     observe("BINARY", version=live.mx("m1", "nca", "--version").strip(), sha256_on_m1=live.mx("m1", "sha256sum", "/usr/local/bin/nca").split()[0],
             daemon_binary_on_host=os.environ.get("NCA_BIN_USED", ""))
     cfg_results, installed = configure()
     c = lib.cluster("m1")
-    cursor0 = lib.events_after(c, 0)[-1]["id"]
-    docker_handles = start_docker_events()
-    sampler = Sampler([APP, APPX] if PART2 else [APP], os.path.join(OUT, "pods-1s.jsonl"))
-    sampler.start()
-    out = {}
+    handles = start_docker_events()
     try:
-        r = part1(c, sampler, cursor0)
-        if r is None:
-            raise SystemExit("part 1 could not start")
-        reg_rows, reg_text = registry_requests()
-        save("registry.log", reg_text)
-        a = check_attempts(r, reg_rows)
-        events = lib.events_after(c, cursor0)
-        save("events.json", json.dumps(events, indent=1, default=str))
-        check_committed(r, sampler, events)
-        # nothing else asked the registry or created a container in part 1
-        dock = read_docker_events(f"{APP}/")
-        observe("DOCKER_EVENTS_APP", create=[d for d in dock if d["action"] == "create"].__len__(), start=[d for d in dock if d["action"] == "start"].__len__(),
-                machines=sorted({d["machine"] for d in dock}), first=[(iso(d["t"]), d["action"], d["machine"]) for d in dock[:6]])
-        load_now = lib.loadavg()
-        observe("LOAD", load_after_part1=load_now)
-        out["part1"] = {k: v for k, v in r.items() if k not in ("deployment",)}
-        out["attempts"] = a
-        if PART2:
-            cursor1 = lib.events_after(c, 0)[-1]["id"]
-            out["part2"] = {k: v for k, v in part2(c, sampler, cursor1).items() if k in ("t0", "t_flag", "t_ready")}
+        for cause in CAUSES:
+            run_exit(c) if cause == "exit" else run_pull(c, cause)
+            observe("LOAD", after=cause, load=lib.loadavg())
     finally:
-        sampler.stop()
-        stop_docker_events(docker_handles)
+        stop_docker_events(handles)
         save("config-results.json", json.dumps({"set": cfg_results, "installed": installed}, indent=1, default=str))
-        save("run.json", json.dumps(out, indent=1, default=str))
-        for name in ("pods-1s.jsonl",):
-            p = os.path.join(OUT, name)
-            if os.path.exists(p) and os.path.getsize(p) > 150_000:
-                with open(p, "rb") as f, gzip.open(p + ".gz", "wb") as g:
-                    g.write(f.read())
-                os.remove(p)
+        for m in MACHINES:
+            save(f"journal-{m}.log", lib.sh(m, "journalctl -u nca --no-pager -o short-iso-precise", timeout=120, check=False))
     lib.log("END", {"fails": fails, "mode": MODE})
     return 1 if fails else 0
 

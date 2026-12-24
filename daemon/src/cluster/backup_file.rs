@@ -63,7 +63,7 @@ fn head(format: u32, len: u64) -> [u8; HEAD_LEN] {
 fn hash_prefix(
     r: &mut impl Read,
     len: u64,
-    ctx: &mut ring::digest::Context,
+    ctx: &mut aws_lc_rs::digest::Context,
     mut out: Option<&mut dyn Write>,
 ) -> Result<u64> {
     let mut buf = vec![0u8; BUF];
@@ -90,7 +90,7 @@ pub(super) fn seal(path: &Path) -> Result<()> {
         .write(true)
         .open(path)?;
     let len = f.metadata()?.len();
-    let mut ctx = ring::digest::Context::new(&ring::digest::SHA256);
+    let mut ctx = aws_lc_rs::digest::Context::new(&aws_lc_rs::digest::SHA256);
     if hash_prefix(&mut f, len, &mut ctx, None)? != len {
         return Err(Error::internal(
             "the backup database changed while it was sealed",
@@ -145,7 +145,7 @@ pub(super) fn verify(file: &mut std::fs::File) -> Result<Verified> {
     // The checksum is computed before the format is judged: a format this build cannot read
     // is reported as such only when the trailer is intact.
     let intact = len == content && {
-        let mut ctx = ring::digest::Context::new(&ring::digest::SHA256);
+        let mut ctx = aws_lc_rs::digest::Context::new(&aws_lc_rs::digest::SHA256);
         file.seek(SeekFrom::Start(0))?;
         let n = hash_prefix(file, len, &mut ctx, None)?;
         ctx.update(&h);
@@ -209,7 +209,7 @@ pub(super) fn copy_content(
     out: &mut std::fs::File,
 ) -> Result<()> {
     file.seek(SeekFrom::Start(0))?;
-    let mut ctx = ring::digest::Context::new(&ring::digest::SHA256);
+    let mut ctx = aws_lc_rs::digest::Context::new(&aws_lc_rs::digest::SHA256);
     let n = hash_prefix(file, v.len, &mut ctx, Some(out))?;
     ctx.update(&v.head);
     if n != v.len || ctx.finish().as_ref() != v.digest {

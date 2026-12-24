@@ -1,0 +1,30 @@
+[    0.0s] start 19:43:08 up 1 day, 20:26,  1 user,  load average: 8.65, 9.81, 10.44
+[    0.1s] leader m1 (0000000000000001), voters ['0000000000000001', '0000000000000002', '0000000000000004']
+[    1.9s] recorders up (Docker events on ['m1', 'm2', 'm3', 'm4', 'm5'], run.* events through m4); load 8.65
+[    2.0s] 5 seeds started (cases A and B each); load 8.65
+[  113.5s] seed 3 case A done
+[  114.3s] seed 1 case A done
+[  114.5s] seed 5 case A done
+[  114.5s] seed 2 case A done
+[  114.6s] seed 4 case A done
+[  114.6s] all A cases done after 112.7 s; load 5.5
+[  114.6s] all B runs cancelled
+[  118.1s] m5 join command exit 0: m5 join command done 
+[  118.1s] capacity: m5 active at 1797882306.505057, allocatable cpu 7.75
+[  178.9s] 60 s window after capacity over; witness 5.62
+[  181.1s] B threads done
+CHECK {"a_complete": 5, "b_complete": 5, "check": "harness: no worker fault, every seed ran both cases to the end, no poll error", "errors": [], "faults": [], "ok": true, "poll_errors": 0, "required": true, "seeds": 5}
+CHECK {"check": "premise A: the container ignored SIGTERM (alive 25 s or more after the cancel, SIGKILL exit code 137)", "n_ok": 5, "ok": true, "required": true, "runs": 5, "sigkill_at_s": [30.747, 31.177], "sigterm_at_s": [0.703, 1.107]}
+CHECK {"check": "A: the container is gone within 45 s of the cancel (Docker destroy event)", "gone_s_max": null, "gone_s_median": null, "gone_s_min": null, "loads_at_cancel": [8.6, 8.6, 8.6], "n_ok": 0, "ok": false, "required": true, "runs": 5}
+CHECK {"check": "A: `docker ps -a` on the machine 45 s after the cancel lists no container of the run", "delays_s": [45.12, 45.46], "n_ok": 0, "ok": false, "required": true, "runs": 5}
+CHECK {"check": "A: the run is `cancelled` (at 45 s, in every later poll, in the final read of all three controllers)", "first_cancelled_after_cancel_s": [], "n_ok": 0, "ok": false, "required": true, "runs": 5}
+CHECK {"check": "A: the attempt count stays 1 until 105 s after the cancel (polls, final reads, Docker creates one container, no later attempt event)", "max_attempt_in_polls": 2, "n_ok": 0, "ok": false, "polls": 1034, "required": true, "runs": 5, "window_covered_s_min": 104.5}
+CHECK {"check": "A: `cancelled` is final: no poll shows the run not cancelled after the first `cancelled`", "n_ok": 5, "ok": true, "polls_running_after_cancelled": 0, "required": true, "runs": 5}
+CHECK {"check": "B: the pending run (request of 3 CPUs, more than every machine) was pending, not started, when cancelled, and is `cancelled`", "first_cancelled_after_cancel_s_max": -1, "n_ok": 0, "ok": false, "required": true, "runs": 5}
+CHECK {"check": "premise B: capacity was added (m5, 8 CPUs, active) and the witness run of the same request started on it", "join_call_s": 3.4, "m5_allocatable_cpu": 7.75, "ok": true, "required": true, "witness_errors": [], "witness_running_after_capacity_s": 5.62}
+CHECK {"check": "B: after capacity was added, 0 attempts start within 60 s (and until the end of the check)", "docker_events_for_runs": 3, "n_ok": 0, "ok": false, "polls_in_window_min": 58, "required": true, "runs": 5}
+CHECK {"a_ok": 0, "b_ok": 0, "check": "spec: cancelling a run that is already terminal changes nothing (cancelled A and B runs again, a succeeded and a failed run)", "extras": [true, true], "extras_errors": [], "ok": false, "required": true}
+CHECK {"cancel_call_durations_ms": [57, 34, 41, 142, 38, 47], "cancel_call_pairs_overlapping": 0, "cancel_calls": 10, "check": "concurrency (information): cancelled containers were alive at the same time; cancel requests overlapped", "controllers_used": {"ctrl_again": {"m1": 2, "m2": 4, "m4": 4}, "ctrl_cancel": {"m1": 2, "m2": 4, "m4": 4}, "ctrl_poll": {"m1": 6, "m4": 4}, "ctrl_run": {"m1": 8, "m4": 2}}, "leader": "m1", "ok": false, "peak_cancelled_containers_alive_together": 0, "required": false}
+CHECK {"check": "load (information)", "load_end": 6.31, "load_max": 8.65, "load_start": 8.65, "ok": true, "required": false, "samples": 18}
+[  186.2s] uptime 19:46:14 up 1 day, 20:29,  1 user,  load average: 6.08, 7.78, 9.50
+REQUIRED CHECKS FAILED: 7 of 11

@@ -1,0 +1,16 @@
+[     0.0s load 6.03 6.58 6.86] start: seed 201, control False, phases ['R']
+[     3.9s load 6.35 6.64 6.88] cluster up: leader m3, version 1.2.2
+[     3.9s load 6.35 6.64 6.88] load gate {'tag': 'R', 'load1': 6.35, 'waited_s': 0.0, 'ran_anyway': False, 'uptime': '6.35 6.64 6.88'}
+[     4.8s load 6.35 6.64 6.88] PASS R R default worker token (no expires_in, no max_uses): HTTP 201, then confirm 200 and active: status 201 confirm 200
+[     4.8s load 6.35 6.64 6.88] PASS R R default worker token (no expires_in, no max_uses): scope: join-as-worker
+[     4.8s load 6.35 6.64 6.88] PASS R R default worker token (no expires_in, no max_uses): value present, bootstrap present: 
+[     4.8s load 6.35 6.64 6.88] PASS R R default worker token (no expires_in, no max_uses): uses_left: 1 want 1
+[     4.8s load 6.35 6.64 6.88] PASS R R default worker token (no expires_in, no max_uses): expires_at = issue time + 900000 ms (inside the host-clock bracket): issue 1797874230529, bracket [1797874230526, 1797874231350]
+[     7.2s load 6.35 6.64 6.88] PASS R first real nca join (m5, via m3, 0.841 to 2.579 s after issue, load 6.35 6.64 6.88) exits 0 and enrols m5: rc 0 None: {"machine": "000000000000000a"}
+[     7.2s load 6.35 6.64 6.88] PASS R second real nca join (m6, via m2, 2.579 to 3.229 s after issue, load 6.35 6.64 6.88) with the same token is refused (unauthenticated, no uses left): rc 1 unauthenticated: join token has no uses left
+[     7.2s load 6.35 6.64 6.88] PASS R both ran within 60 s of the issue (far from the expiry): 3.229
+[     9.3s load 7.12 6.79 6.93] PASS R uses_left of the token is 0 (stored row) and expires_at unchanged: {'id': '398d146c060f', 'role': 'join', 'scope': 'join-as-worker', 'state': 'active', 'expires_at': 1797875130529, 'uses_left': 0, 'pending_until': 1797874530529}
+[     9.3s load 7.12 6.79 6.93] PASS R uses_left of the token is 0 (API list): {'bootstrap': None, 'expires_at': 1797875130529, 'id': '398d146c060f', 'scope': 'join-as-worker', 'uses_left': 0, 'value': None}
+[     9.3s load 7.12 6.79 6.93] PASS R exactly one machine was added by the two joins: 9 -> 10
+[     9.5s load 7.12 6.79 6.93] PASS R m5 is initialised and m6 is not: True False
+[    11.2s load 7.12 6.79 6.93] TOTAL 12 checks, 0 fail

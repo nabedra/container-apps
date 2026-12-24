@@ -1,0 +1,2440 @@
+{
+ "checks": [
+  {
+   "check": "setup: /c and /d are not served before their steps (not the app's answer)",
+   "ok": true,
+   "required": true,
+   "statuses": [
+    [
+     "m1",
+     "/c",
+     404,
+     null
+    ],
+    [
+     "m1",
+     "/d",
+     404,
+     null
+    ],
+    [
+     "m2",
+     "/c",
+     404,
+     null
+    ],
+    [
+     "m2",
+     "/d",
+     404,
+     null
+    ]
+   ]
+  },
+  {
+   "check": "setup: the app has 3 pods ready, 3 containers, 3 start events",
+   "containers": 3,
+   "ok": true,
+   "ready": 3,
+   "required": true,
+   "starts": 3
+  },
+  {
+   "check": "setup: 2 routes on the app",
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "baseline: 10 s of traffic on /stay and /b without a failed request",
+   "failed": 0,
+   "ok": true,
+   "required": true,
+   "sent": 308
+  },
+  {
+   "check": "1 labels: ids_unchanged",
+   "container_ids_after": [
+    "80ec35b5e10a",
+    "be19c8e7539b",
+    "cd5d2b45d7a7"
+   ],
+   "container_ids_before": [
+    "80ec35b5e10a",
+    "be19c8e7539b",
+    "cd5d2b45d7a7"
+   ],
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "1 labels: generation_unchanged",
+   "generation_after": 1,
+   "generation_before": 1,
+   "ok": true,
+   "pod_generations_after": [
+    1
+   ],
+   "required": true
+  },
+  {
+   "check": "1 labels: starts_unchanged",
+   "ok": true,
+   "required": true,
+   "starts_in_window": 0,
+   "starts_total": 3,
+   "stops_in_window": 0
+  },
+  {
+   "check": "1 labels: ready_3_all_samples",
+   "ok": true,
+   "required": true,
+   "samples": {
+    "errors": 0,
+    "gen_values": {
+     "1": 157
+    },
+    "max_gap_s": 0.22,
+    "min_ready": 3,
+    "n": 157,
+    "ready_values": {
+     "3": 157
+    }
+   }
+  },
+  {
+   "changes": [
+    {
+     "action": "update",
+     "diff_keys": [
+      "labels[\"team\"]",
+      "labels[\"tier\"]"
+     ],
+     "id": "web",
+     "kind": "app",
+     "requires_rollout": false
+    }
+   ],
+   "check": "1 labels: no Change of the receipt has requires_rollout true",
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "1 labels: the cluster revision rose by exactly 1",
+   "deploy_revision": 2,
+   "ok": true,
+   "required": true,
+   "revision_after": 2,
+   "revision_before": 1
+  },
+  {
+   "check": "1 labels: no sample gap of a second or more (harness)",
+   "ok": true,
+   "required": true,
+   "samples": {
+    "errors": 0,
+    "gen_values": {
+     "1": 157
+    },
+    "max_gap_s": 0.22,
+    "min_ready": 3,
+    "n": 157,
+    "ready_values": {
+     "3": 157
+    }
+   }
+  },
+  {
+   "changes": [
+    {
+     "action": "update",
+     "diff_keys": [
+      "labels[\"team\"]",
+      "labels[\"tier\"]"
+     ],
+     "id": "web",
+     "kind": "app",
+     "requires_rollout": false
+    }
+   ],
+   "check": "1 labels: a Change of the app `web` names labels and has requires_rollout False",
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "1 labels: apps.get shows the new labels",
+   "labels": {
+    "team": "x",
+    "tier": "b"
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "1 labels: apps.list(labels={'team': 'x'}) has web",
+   "listed": [
+    "web"
+   ],
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "1 labels: committed as a revision (history one longer, newest entry carries the new labels)",
+   "deploy_revision": 2,
+   "history_after": 2,
+   "history_before": 1,
+   "newest_id": 2,
+   "newest_labels": {
+    "team": "x",
+    "tier": "b"
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "2 handler added: ids_unchanged",
+   "container_ids_after": [
+    "80ec35b5e10a",
+    "be19c8e7539b",
+    "cd5d2b45d7a7"
+   ],
+   "container_ids_before": [
+    "80ec35b5e10a",
+    "be19c8e7539b",
+    "cd5d2b45d7a7"
+   ],
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "2 handler added: generation_unchanged",
+   "generation_after": 1,
+   "generation_before": 1,
+   "ok": true,
+   "pod_generations_after": [
+    1
+   ],
+   "required": true
+  },
+  {
+   "check": "2 handler added: starts_unchanged",
+   "ok": true,
+   "required": true,
+   "starts_in_window": 0,
+   "starts_total": 3,
+   "stops_in_window": 0
+  },
+  {
+   "check": "2 handler added: ready_3_all_samples",
+   "ok": true,
+   "required": true,
+   "samples": {
+    "errors": 0,
+    "gen_values": {
+     "1": 153
+    },
+    "max_gap_s": 0.648,
+    "min_ready": 3,
+    "n": 153,
+    "ready_values": {
+     "3": 153
+    }
+   }
+  },
+  {
+   "changes": [
+    {
+     "action": "create",
+     "diff_keys": [
+      "app_id",
+      "connects_to",
+      "id",
+      "infrastructure",
+      "labels",
+      "on",
+      "overlap",
+      "pod_spec",
+      "resolved_images[\"172.31.241.29:5000/live/busybox:stable\"]",
+      "retries",
+      "schedule",
+      "timeout",
+      "timezone"
+     ],
+     "id": "h208",
+     "kind": "job",
+     "requires_rollout": false
+    }
+   ],
+   "check": "2 handler added: no Change of the receipt has requires_rollout true",
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "2 handler added: the cluster revision rose by exactly 1",
+   "deploy_revision": 3,
+   "ok": true,
+   "required": true,
+   "revision_after": 3,
+   "revision_before": 2
+  },
+  {
+   "check": "2 handler added: no sample gap of a second or more (harness)",
+   "ok": true,
+   "required": true,
+   "samples": {
+    "errors": 0,
+    "gen_values": {
+     "1": 153
+    },
+    "max_gap_s": 0.648,
+    "min_ready": 3,
+    "n": 153,
+    "ready_values": {
+     "3": 153
+    }
+   }
+  },
+  {
+   "changes": [
+    {
+     "action": "create",
+     "diff_keys": [
+      "app_id",
+      "connects_to",
+      "id",
+      "infrastructure",
+      "labels",
+      "on",
+      "overlap",
+      "pod_spec",
+      "resolved_images[\"172.31.241.29:5000/live/busybox:stable\"]",
+      "retries",
+      "schedule",
+      "timeout",
+      "timezone"
+     ],
+     "id": "h208",
+     "kind": "job",
+     "requires_rollout": false
+    }
+   ],
+   "check": "2 handler added: the job h208 exists with its event and command; no Change of kind app",
+   "command": [
+    "true"
+   ],
+   "ok": true,
+   "on": [
+    "machine.left"
+   ],
+   "required": true
+  },
+  {
+   "check": "3 handler changed: ids_unchanged",
+   "container_ids_after": [
+    "80ec35b5e10a",
+    "be19c8e7539b",
+    "cd5d2b45d7a7"
+   ],
+   "container_ids_before": [
+    "80ec35b5e10a",
+    "be19c8e7539b",
+    "cd5d2b45d7a7"
+   ],
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "3 handler changed: generation_unchanged",
+   "generation_after": 1,
+   "generation_before": 1,
+   "ok": true,
+   "pod_generations_after": [
+    1
+   ],
+   "required": true
+  },
+  {
+   "check": "3 handler changed: starts_unchanged",
+   "ok": true,
+   "required": true,
+   "starts_in_window": 0,
+   "starts_total": 3,
+   "stops_in_window": 0
+  },
+  {
+   "check": "3 handler changed: ready_3_all_samples",
+   "ok": true,
+   "required": true,
+   "samples": {
+    "errors": 0,
+    "gen_values": {
+     "1": 155
+    },
+    "max_gap_s": 0.101,
+    "min_ready": 3,
+    "n": 155,
+    "ready_values": {
+     "3": 155
+    }
+   }
+  },
+  {
+   "changes": [
+    {
+     "action": "update",
+     "diff_keys": [
+      "command",
+      "env[\"STEP\"]"
+     ],
+     "id": "h208",
+     "kind": "job",
+     "requires_rollout": false
+    }
+   ],
+   "check": "3 handler changed: no Change of the receipt has requires_rollout true",
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "3 handler changed: the cluster revision rose by exactly 1",
+   "deploy_revision": 4,
+   "ok": true,
+   "required": true,
+   "revision_after": 4,
+   "revision_before": 3
+  },
+  {
+   "check": "3 handler changed: no sample gap of a second or more (harness)",
+   "ok": true,
+   "required": true,
+   "samples": {
+    "errors": 0,
+    "gen_values": {
+     "1": 155
+    },
+    "max_gap_s": 0.101,
+    "min_ready": 3,
+    "n": 155,
+    "ready_values": {
+     "3": 155
+    }
+   }
+  },
+  {
+   "changes": [
+    {
+     "action": "update",
+     "diff_keys": [
+      "command",
+      "env[\"STEP\"]"
+     ],
+     "id": "h208",
+     "kind": "job",
+     "requires_rollout": false
+    }
+   ],
+   "check": "3 handler changed: the job shows the new command and env; no Change of kind app",
+   "command": [
+    "sh",
+    "-c",
+    "echo changed"
+   ],
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "4 route added: ids_unchanged",
+   "container_ids_after": [
+    "80ec35b5e10a",
+    "be19c8e7539b",
+    "cd5d2b45d7a7"
+   ],
+   "container_ids_before": [
+    "80ec35b5e10a",
+    "be19c8e7539b",
+    "cd5d2b45d7a7"
+   ],
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "4 route added: generation_unchanged",
+   "generation_after": 1,
+   "generation_before": 1,
+   "ok": true,
+   "pod_generations_after": [
+    1
+   ],
+   "required": true
+  },
+  {
+   "check": "4 route added: starts_unchanged",
+   "ok": true,
+   "required": true,
+   "starts_in_window": 0,
+   "starts_total": 3,
+   "stops_in_window": 0
+  },
+  {
+   "check": "4 route added: ready_3_all_samples",
+   "ok": true,
+   "required": true,
+   "samples": {
+    "errors": 0,
+    "gen_values": {
+     "1": 157
+    },
+    "max_gap_s": 0.849,
+    "min_ready": 3,
+    "n": 157,
+    "ready_values": {
+     "3": 157
+    }
+   }
+  },
+  {
+   "changes": [
+    {
+     "action": "create",
+     "diff_keys": [
+      "routes[1]"
+     ],
+     "id": "web208.test/c",
+     "kind": "route",
+     "requires_rollout": false
+    }
+   ],
+   "check": "4 route added: no Change of the receipt has requires_rollout true",
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "4 route added: the cluster revision rose by exactly 1",
+   "deploy_revision": 5,
+   "ok": true,
+   "required": true,
+   "revision_after": 5,
+   "revision_before": 4
+  },
+  {
+   "check": "4 route added: no sample gap of a second or more (harness)",
+   "ok": true,
+   "required": true,
+   "samples": {
+    "errors": 0,
+    "gen_values": {
+     "1": 157
+    },
+    "max_gap_s": 0.849,
+    "min_ready": 3,
+    "n": 157,
+    "ready_values": {
+     "3": 157
+    }
+   }
+  },
+  {
+   "check": "4 route added: /c answers on m1 within 10 s of the deploy call and keeps answering",
+   "first_answer_s": 1.005,
+   "first_answer_sent_s": 0.999,
+   "later_failures": 0,
+   "ok": true,
+   "requests": 319,
+   "required": true,
+   "served_before_call": 0,
+   "statuses_before": {
+    "404": 20
+   }
+  },
+  {
+   "check": "4 route added: /c answers on m2 within 10 s of the deploy call and keeps answering",
+   "first_answer_s": 1.053,
+   "first_answer_sent_s": 1.05,
+   "later_failures": 0,
+   "ok": true,
+   "requests": 319,
+   "required": true,
+   "served_before_call": 0,
+   "statuses_before": {
+    "404": 21
+   }
+  },
+  {
+   "check": "5 route path changed: ids_unchanged",
+   "container_ids_after": [
+    "80ec35b5e10a",
+    "be19c8e7539b",
+    "cd5d2b45d7a7"
+   ],
+   "container_ids_before": [
+    "80ec35b5e10a",
+    "be19c8e7539b",
+    "cd5d2b45d7a7"
+   ],
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "5 route path changed: generation_unchanged",
+   "generation_after": 1,
+   "generation_before": 1,
+   "ok": true,
+   "pod_generations_after": [
+    1
+   ],
+   "required": true
+  },
+  {
+   "check": "5 route path changed: starts_unchanged",
+   "ok": true,
+   "required": true,
+   "starts_in_window": 0,
+   "starts_total": 3,
+   "stops_in_window": 0
+  },
+  {
+   "check": "5 route path changed: ready_3_all_samples",
+   "ok": true,
+   "required": true,
+   "samples": {
+    "errors": 0,
+    "gen_values": {
+     "1": 156
+    },
+    "max_gap_s": 0.13,
+    "min_ready": 3,
+    "n": 156,
+    "ready_values": {
+     "3": 156
+    }
+   }
+  },
+  {
+   "changes": [
+    {
+     "action": "remove",
+     "diff_keys": [
+      "routes[0]"
+     ],
+     "id": "web208.test/b",
+     "kind": "route",
+     "requires_rollout": false
+    },
+    {
+     "action": "create",
+     "diff_keys": [
+      "routes[1]"
+     ],
+     "id": "web208.test/d",
+     "kind": "route",
+     "requires_rollout": false
+    }
+   ],
+   "check": "5 route path changed: no Change of the receipt has requires_rollout true",
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "5 route path changed: the cluster revision rose by exactly 1",
+   "deploy_revision": 6,
+   "ok": true,
+   "required": true,
+   "revision_after": 6,
+   "revision_before": 5
+  },
+  {
+   "check": "5 route path changed: no sample gap of a second or more (harness)",
+   "ok": true,
+   "required": true,
+   "samples": {
+    "errors": 0,
+    "gen_values": {
+     "1": 156
+    },
+    "max_gap_s": 0.13,
+    "min_ready": 3,
+    "n": 156,
+    "ready_values": {
+     "3": 156
+    }
+   }
+  },
+  {
+   "check": "5 route path changed: /d answers on m1 within 10 s and keeps answering",
+   "first_answer_s": 0.203,
+   "first_answer_sent_s": 0.197,
+   "later_failures": 0,
+   "ok": true,
+   "requests": 302,
+   "required": true,
+   "served_before_call": 0,
+   "statuses_before": {
+    "404": 4
+   }
+  },
+  {
+   "answered_before": 4,
+   "check": "5 route path changed: /b stops answering on m1 within 10 s",
+   "last_answer_sent_s": 0.147,
+   "ok": true,
+   "requests": 302,
+   "requests_after_stop": 298,
+   "required": true,
+   "statuses_after": {
+    "404": 298
+   },
+   "stop_s": 0.198
+  },
+  {
+   "check": "5 route path changed: /d answers on m2 within 10 s and keeps answering",
+   "first_answer_s": 0.201,
+   "first_answer_sent_s": 0.198,
+   "later_failures": 0,
+   "ok": true,
+   "requests": 302,
+   "required": true,
+   "served_before_call": 0,
+   "statuses_before": {
+    "404": 4
+   }
+  },
+  {
+   "answered_before": 4,
+   "check": "5 route path changed: /b stops answering on m2 within 10 s",
+   "last_answer_sent_s": 0.148,
+   "ok": true,
+   "requests": 302,
+   "requests_after_stop": 298,
+   "required": true,
+   "statuses_after": {
+    "404": 298
+   },
+   "stop_s": 0.199
+  },
+  {
+   "check": "6 route removed: ids_unchanged",
+   "container_ids_after": [
+    "80ec35b5e10a",
+    "be19c8e7539b",
+    "cd5d2b45d7a7"
+   ],
+   "container_ids_before": [
+    "80ec35b5e10a",
+    "be19c8e7539b",
+    "cd5d2b45d7a7"
+   ],
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "6 route removed: generation_unchanged",
+   "generation_after": 1,
+   "generation_before": 1,
+   "ok": true,
+   "pod_generations_after": [
+    1
+   ],
+   "required": true
+  },
+  {
+   "check": "6 route removed: starts_unchanged",
+   "ok": true,
+   "required": true,
+   "starts_in_window": 0,
+   "starts_total": 3,
+   "stops_in_window": 0
+  },
+  {
+   "check": "6 route removed: ready_3_all_samples",
+   "ok": true,
+   "required": true,
+   "samples": {
+    "errors": 0,
+    "gen_values": {
+     "1": 156
+    },
+    "max_gap_s": 0.107,
+    "min_ready": 3,
+    "n": 156,
+    "ready_values": {
+     "3": 156
+    }
+   }
+  },
+  {
+   "changes": [
+    {
+     "action": "remove",
+     "diff_keys": [
+      "routes[0]"
+     ],
+     "id": "web208.test/c",
+     "kind": "route",
+     "requires_rollout": false
+    }
+   ],
+   "check": "6 route removed: no Change of the receipt has requires_rollout true",
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "6 route removed: the cluster revision rose by exactly 1",
+   "deploy_revision": 7,
+   "ok": true,
+   "required": true,
+   "revision_after": 7,
+   "revision_before": 6
+  },
+  {
+   "check": "6 route removed: no sample gap of a second or more (harness)",
+   "ok": true,
+   "required": true,
+   "samples": {
+    "errors": 0,
+    "gen_values": {
+     "1": 156
+    },
+    "max_gap_s": 0.107,
+    "min_ready": 3,
+    "n": 156,
+    "ready_values": {
+     "3": 156
+    }
+   }
+  },
+  {
+   "answered_before": 6,
+   "check": "6 route removed: /c stops answering on m1 within 10 s",
+   "last_answer_sent_s": 0.247,
+   "ok": true,
+   "requests": 303,
+   "requests_after_stop": 297,
+   "required": true,
+   "statuses_after": {
+    "404": 297
+   },
+   "stop_s": 0.297
+  },
+  {
+   "answered_before": 4,
+   "check": "6 route removed: /c stops answering on m2 within 10 s",
+   "last_answer_sent_s": 0.148,
+   "ok": true,
+   "requests": 303,
+   "requests_after_stop": 299,
+   "required": true,
+   "statuses_after": {
+    "404": 299
+   },
+   "stop_s": 0.198
+  },
+  {
+   "check": "7 connection: before it, none of the 3 pods connects to peer and the name does not resolve",
+   "ok": true,
+   "required": true,
+   "rows": [
+    {
+     "connect": "closed ConnectionRefusedError",
+     "id": "80ec35b5e10a",
+     "machine": "m1",
+     "name": "noname"
+    },
+    {
+     "connect": "closed ConnectionRefusedError",
+     "id": "be19c8e7539b",
+     "machine": "m2",
+     "name": "noname"
+    },
+    {
+     "connect": "closed ConnectionRefusedError",
+     "id": "cd5d2b45d7a7",
+     "machine": "m3",
+     "name": "noname"
+    }
+   ]
+  },
+  {
+   "check": "7 connection deployed: ids_unchanged",
+   "container_ids_after": [
+    "80ec35b5e10a",
+    "be19c8e7539b",
+    "cd5d2b45d7a7"
+   ],
+   "container_ids_before": [
+    "80ec35b5e10a",
+    "be19c8e7539b",
+    "cd5d2b45d7a7"
+   ],
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "7 connection deployed: generation_unchanged",
+   "generation_after": 1,
+   "generation_before": 1,
+   "ok": true,
+   "pod_generations_after": [
+    1
+   ],
+   "required": true
+  },
+  {
+   "check": "7 connection deployed: starts_unchanged",
+   "ok": true,
+   "required": true,
+   "starts_in_window": 0,
+   "starts_total": 3,
+   "stops_in_window": 0
+  },
+  {
+   "check": "7 connection deployed: ready_3_all_samples",
+   "ok": true,
+   "required": true,
+   "samples": {
+    "errors": 0,
+    "gen_values": {
+     "1": 165
+    },
+    "max_gap_s": 0.111,
+    "min_ready": 3,
+    "n": 165,
+    "ready_values": {
+     "3": 165
+    }
+   }
+  },
+  {
+   "changes": [
+    {
+     "action": "update",
+     "diff_keys": [
+      "connects_to"
+     ],
+     "id": "web",
+     "kind": "app",
+     "requires_rollout": false
+    }
+   ],
+   "check": "7 connection deployed: no Change of the receipt has requires_rollout true",
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "7 connection deployed: the cluster revision rose by exactly 1",
+   "deploy_revision": 8,
+   "ok": true,
+   "required": true,
+   "revision_after": 8,
+   "revision_before": 7
+  },
+  {
+   "check": "7 connection deployed: no sample gap of a second or more (harness)",
+   "ok": true,
+   "required": true,
+   "samples": {
+    "errors": 0,
+    "gen_values": {
+     "1": 165
+    },
+    "max_gap_s": 0.111,
+    "min_ready": 3,
+    "n": 165,
+    "ready_values": {
+     "3": 165
+    }
+   }
+  },
+  {
+   "changes": [
+    {
+     "action": "update",
+     "diff_keys": [
+      "connects_to"
+     ],
+     "id": "web",
+     "kind": "app",
+     "requires_rollout": false
+    }
+   ],
+   "check": "7 connection deployed: the app's Change names connects_to and has requires_rollout False",
+   "ok": true,
+   "required": true
+  },
+  {
+   "all_open_after_s": 0.72,
+   "before_open": [
+    0,
+    0
+   ],
+   "check": "7 connection deployed: all 3 pods connect to peer and resolve peer.internal",
+   "name_after_s": 0.72,
+   "ok": true,
+   "required": false
+  },
+  {
+   "check": "8 connection removed: ids_unchanged",
+   "container_ids_after": [
+    "80ec35b5e10a",
+    "be19c8e7539b",
+    "cd5d2b45d7a7"
+   ],
+   "container_ids_before": [
+    "80ec35b5e10a",
+    "be19c8e7539b",
+    "cd5d2b45d7a7"
+   ],
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "8 connection removed: generation_unchanged",
+   "generation_after": 1,
+   "generation_before": 1,
+   "ok": true,
+   "pod_generations_after": [
+    1
+   ],
+   "required": true
+  },
+  {
+   "check": "8 connection removed: starts_unchanged",
+   "ok": true,
+   "required": true,
+   "starts_in_window": 0,
+   "starts_total": 3,
+   "stops_in_window": 0
+  },
+  {
+   "check": "8 connection removed: ready_3_all_samples",
+   "ok": true,
+   "required": true,
+   "samples": {
+    "errors": 0,
+    "gen_values": {
+     "1": 153
+    },
+    "max_gap_s": 0.321,
+    "min_ready": 3,
+    "n": 153,
+    "ready_values": {
+     "3": 153
+    }
+   }
+  },
+  {
+   "changes": [
+    {
+     "action": "update",
+     "diff_keys": [
+      "connects_to"
+     ],
+     "id": "web",
+     "kind": "app",
+     "requires_rollout": false
+    }
+   ],
+   "check": "8 connection removed: no Change of the receipt has requires_rollout true",
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "8 connection removed: the cluster revision rose by exactly 1",
+   "deploy_revision": 9,
+   "ok": true,
+   "required": true,
+   "revision_after": 9,
+   "revision_before": 8
+  },
+  {
+   "check": "8 connection removed: no sample gap of a second or more (harness)",
+   "ok": true,
+   "required": true,
+   "samples": {
+    "errors": 0,
+    "gen_values": {
+     "1": 153
+    },
+    "max_gap_s": 0.321,
+    "min_ready": 3,
+    "n": 153,
+    "ready_values": {
+     "3": 153
+    }
+   }
+  },
+  {
+   "all_closed_after_s": 0.94,
+   "check": "8 connection removed: all 3 pods are refused again",
+   "name_after_s": 0.94,
+   "ok": true,
+   "required": false
+  },
+  {
+   "check": "live: 20 requests per second to /stay from before step 1 to the end of step 8, 0 failed requests",
+   "duration_s": 141.5,
+   "failed": 0,
+   "failed_detail": [],
+   "ok": true,
+   "per_machine": {
+    "m1": 1416,
+    "m2": 1415
+   },
+   "rate": 20.0,
+   "required": true,
+   "sent": 2831
+  },
+  {
+   "check": "live: the /stay stream sent at least 19 requests per second (harness)",
+   "duration_s": 141.5,
+   "ok": true,
+   "required": true,
+   "sent": 2831
+  },
+  {
+   "check": "live: the other route /b answers every request while it is not the one being changed (10 per second)",
+   "duration_s": 74.1,
+   "failed": 0,
+   "ok": true,
+   "required": true,
+   "sent": 741
+  },
+  {
+   "check": "live: the other route /c answers every request while it is not the one being changed (10 per second)",
+   "duration_s": 15.8,
+   "failed": 0,
+   "ok": true,
+   "required": true,
+   "sent": 159
+  },
+  {
+   "check": "live: the other route /d answers every request while it is not the one being changed (10 per second)",
+   "duration_s": 52.1,
+   "failed": 0,
+   "ok": true,
+   "required": true,
+   "sent": 521
+  },
+  {
+   "check": "9 positive control: the 3 old container IDs are gone and 3 new ones run",
+   "new_ids": [
+    "69d3d57d673a",
+    "8858c7c1dea2",
+    "8badc4ef8ca0",
+    "cd5d2b45d7a7"
+   ],
+   "ok": false,
+   "old_ids": [
+    "80ec35b5e10a",
+    "be19c8e7539b",
+    "cd5d2b45d7a7"
+   ],
+   "old_still_running": [
+    "cd5d2b45d7a7"
+   ],
+   "required": true
+  },
+  {
+   "after": 2,
+   "before": 1,
+   "check": "9 positive control: the generation is above the earlier one on the app and on the 3 pods",
+   "ok": false,
+   "required": true
+  },
+  {
+   "check": "9 positive control: at least 3 start events of web in the step",
+   "ok": true,
+   "required": true,
+   "starts": 3,
+   "surge": {
+    "max_web_containers": 4
+   }
+  },
+  {
+   "check": "9 positive control: ready pods are 3 at its end",
+   "ok": false,
+   "ready": 4,
+   "required": true
+  },
+  {
+   "changes": [
+    {
+     "action": "update",
+     "diff_keys": [
+      "image",
+      "resolved_images[\"172.31.241.29:5000/live/py:3.11\"]",
+      "resolved_images[\"172.31.241.29:5000/live/py:3.11b\"]"
+     ],
+     "id": "web",
+     "kind": "app",
+     "requires_rollout": true
+    }
+   ],
+   "check": "9 positive control: the Change of the image has requires_rollout True",
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "9 positive control: the checks of steps 1 to 8 come out false on it (ids, generation, start counter)",
+   "judged": {
+    "generation_unchanged": false,
+    "ids_unchanged": false,
+    "ready_3_all_samples": false,
+    "starts_unchanged": false
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "9 positive control: requests to /stay during the image change (reported)",
+   "failed": 0,
+   "ok": true,
+   "required": false,
+   "sent": 1445
+  }
+ ],
+ "failed_required": [
+  "9 positive control: the 3 old container IDs are gone and 3 new ones run",
+  "9 positive control: the generation is above the earlier one on the app and on the 3 pods",
+  "9 positive control: ready pods are 3 at its end"
+ ],
+ "leader_id": "0000000000000001",
+ "machines": [
+  {
+   "address": "172.31.241.11:7400",
+   "id": "0000000000000001",
+   "ingress": true,
+   "role": "controller"
+  },
+  {
+   "address": "172.31.241.12:7400",
+   "id": "0000000000000002",
+   "ingress": true,
+   "role": "controller"
+  },
+  {
+   "address": "172.31.241.13:7400",
+   "id": "0000000000000003",
+   "ingress": false,
+   "role": "worker"
+  },
+  {
+   "address": "172.31.241.14:7400",
+   "id": "0000000000000004",
+   "ingress": false,
+   "role": "controller"
+  }
+ ],
+ "quick": false,
+ "sampler": {
+  "errors": 0,
+  "samples": 2094
+ },
+ "starts_total_final": 6,
+ "steps": {
+  "1 labels": {
+   "changes": [
+    {
+     "action": "update",
+     "diff_keys": [
+      "labels[\"team\"]",
+      "labels[\"tier\"]"
+     ],
+     "id": "web",
+     "kind": "app",
+     "requires_rollout": false
+    }
+   ],
+   "cluster_revision_after": 2,
+   "cluster_revision_before": 1,
+   "container_ids_after": [
+    "80ec35b5e10a",
+    "be19c8e7539b",
+    "cd5d2b45d7a7"
+   ],
+   "container_ids_before": [
+    "80ec35b5e10a",
+    "be19c8e7539b",
+    "cd5d2b45d7a7"
+   ],
+   "containers_of_web_incl_stopped": 3,
+   "deploy_action": "updated",
+   "deploy_revision": 2,
+   "generation_after": 1,
+   "generation_before": 1,
+   "history_after": 2,
+   "history_before": 1,
+   "judged": {
+    "generation_unchanged": true,
+    "ids_unchanged": true,
+    "ready_3_all_samples": true,
+    "starts_unchanged": true
+   },
+   "load_start": null,
+   "name": "1 labels",
+   "pod_generations_after": [
+    1
+   ],
+   "probes": {},
+   "ready_pods_after": 3,
+   "samples": {
+    "errors": 0,
+    "gen_values": {
+     "1": 157
+    },
+    "max_gap_s": 0.22,
+    "min_ready": 3,
+    "n": 157,
+    "ready_values": {
+     "3": 157
+    }
+   },
+   "starts_in_window": 0,
+   "starts_total": 3,
+   "stops_in_window": 0,
+   "t_end": 1797877474.240144,
+   "t_return": 1797877459.2323356,
+   "t_send": 1797877458.9900248,
+   "web_version_after": 2,
+   "web_version_before": 1
+  },
+  "2 handler added": {
+   "changes": [
+    {
+     "action": "create",
+     "diff_keys": [
+      "app_id",
+      "connects_to",
+      "id",
+      "infrastructure",
+      "labels",
+      "on",
+      "overlap",
+      "pod_spec",
+      "resolved_images[\"172.31.241.29:5000/live/busybox:stable\"]",
+      "retries",
+      "schedule",
+      "timeout",
+      "timezone"
+     ],
+     "id": "h208",
+     "kind": "job",
+     "requires_rollout": false
+    }
+   ],
+   "cluster_revision_after": 3,
+   "cluster_revision_before": 2,
+   "container_ids_after": [
+    "80ec35b5e10a",
+    "be19c8e7539b",
+    "cd5d2b45d7a7"
+   ],
+   "container_ids_before": [
+    "80ec35b5e10a",
+    "be19c8e7539b",
+    "cd5d2b45d7a7"
+   ],
+   "containers_of_web_incl_stopped": 3,
+   "deploy_action": "updated",
+   "deploy_revision": 3,
+   "generation_after": 1,
+   "generation_before": 1,
+   "history_after": 2,
+   "history_before": 2,
+   "judged": {
+    "generation_unchanged": true,
+    "ids_unchanged": true,
+    "ready_3_all_samples": true,
+    "starts_unchanged": true
+   },
+   "load_start": null,
+   "name": "2 handler added",
+   "pod_generations_after": [
+    1
+   ],
+   "probes": {},
+   "ready_pods_after": 3,
+   "samples": {
+    "errors": 0,
+    "gen_values": {
+     "1": 153
+    },
+    "max_gap_s": 0.648,
+    "min_ready": 3,
+    "n": 153,
+    "ready_values": {
+     "3": 153
+    }
+   },
+   "starts_in_window": 0,
+   "starts_total": 3,
+   "stops_in_window": 0,
+   "t_end": 1797877490.3523805,
+   "t_return": 1797877475.344188,
+   "t_send": 1797877474.5628035,
+   "web_version_after": 2,
+   "web_version_before": 2
+  },
+  "3 handler changed": {
+   "changes": [
+    {
+     "action": "update",
+     "diff_keys": [
+      "command",
+      "env[\"STEP\"]"
+     ],
+     "id": "h208",
+     "kind": "job",
+     "requires_rollout": false
+    }
+   ],
+   "cluster_revision_after": 4,
+   "cluster_revision_before": 3,
+   "container_ids_after": [
+    "80ec35b5e10a",
+    "be19c8e7539b",
+    "cd5d2b45d7a7"
+   ],
+   "container_ids_before": [
+    "80ec35b5e10a",
+    "be19c8e7539b",
+    "cd5d2b45d7a7"
+   ],
+   "containers_of_web_incl_stopped": 3,
+   "deploy_action": "updated",
+   "deploy_revision": 4,
+   "generation_after": 1,
+   "generation_before": 1,
+   "history_after": 2,
+   "history_before": 2,
+   "judged": {
+    "generation_unchanged": true,
+    "ids_unchanged": true,
+    "ready_3_all_samples": true,
+    "starts_unchanged": true
+   },
+   "load_start": null,
+   "name": "3 handler changed",
+   "pod_generations_after": [
+    1
+   ],
+   "probes": {},
+   "ready_pods_after": 3,
+   "samples": {
+    "errors": 0,
+    "gen_values": {
+     "1": 155
+    },
+    "max_gap_s": 0.101,
+    "min_ready": 3,
+    "n": 155,
+    "ready_values": {
+     "3": 155
+    }
+   },
+   "starts_in_window": 0,
+   "starts_total": 3,
+   "stops_in_window": 0,
+   "t_end": 1797877505.7910414,
+   "t_return": 1797877490.7825787,
+   "t_send": 1797877490.7511625,
+   "web_version_after": 2,
+   "web_version_before": 2
+  },
+  "4 route added": {
+   "changes": [
+    {
+     "action": "create",
+     "diff_keys": [
+      "routes[1]"
+     ],
+     "id": "web208.test/c",
+     "kind": "route",
+     "requires_rollout": false
+    }
+   ],
+   "cluster_revision_after": 5,
+   "cluster_revision_before": 4,
+   "container_ids_after": [
+    "80ec35b5e10a",
+    "be19c8e7539b",
+    "cd5d2b45d7a7"
+   ],
+   "container_ids_before": [
+    "80ec35b5e10a",
+    "be19c8e7539b",
+    "cd5d2b45d7a7"
+   ],
+   "containers_of_web_incl_stopped": 3,
+   "deploy_action": "updated",
+   "deploy_revision": 5,
+   "generation_after": 1,
+   "generation_before": 1,
+   "history_after": 3,
+   "history_before": 2,
+   "judged": {
+    "generation_unchanged": true,
+    "ids_unchanged": true,
+    "ready_3_all_samples": true,
+    "starts_unchanged": true
+   },
+   "load_start": null,
+   "name": "4 route added",
+   "pod_generations_after": [
+    1
+   ],
+   "probes": {
+    "add /c m1": {
+     "first_answer_s": 1.005,
+     "first_answer_sent_s": 0.999,
+     "later_failures": 0,
+     "requests": 319,
+     "served_before_call": 0,
+     "statuses_before": {
+      "404": 20
+     }
+    },
+    "add /c m2": {
+     "first_answer_s": 1.053,
+     "first_answer_sent_s": 1.05,
+     "later_failures": 0,
+     "requests": 319,
+     "served_before_call": 0,
+     "statuses_before": {
+      "404": 21
+     }
+    }
+   },
+   "ready_pods_after": 3,
+   "samples": {
+    "errors": 0,
+    "gen_values": {
+     "1": 157
+    },
+    "max_gap_s": 0.849,
+    "min_ready": 3,
+    "n": 157,
+    "ready_values": {
+     "3": 157
+    }
+   },
+   "starts_in_window": 0,
+   "starts_total": 3,
+   "stops_in_window": 0,
+   "t_end": 1797877522.2270463,
+   "t_return": 1797877507.1902313,
+   "t_send": 1797877506.2948937,
+   "web_version_after": 5,
+   "web_version_before": 2
+  },
+  "5 route path changed": {
+   "changes": [
+    {
+     "action": "remove",
+     "diff_keys": [
+      "routes[0]"
+     ],
+     "id": "web208.test/b",
+     "kind": "route",
+     "requires_rollout": false
+    },
+    {
+     "action": "create",
+     "diff_keys": [
+      "routes[1]"
+     ],
+     "id": "web208.test/d",
+     "kind": "route",
+     "requires_rollout": false
+    }
+   ],
+   "cluster_revision_after": 6,
+   "cluster_revision_before": 5,
+   "container_ids_after": [
+    "80ec35b5e10a",
+    "be19c8e7539b",
+    "cd5d2b45d7a7"
+   ],
+   "container_ids_before": [
+    "80ec35b5e10a",
+    "be19c8e7539b",
+    "cd5d2b45d7a7"
+   ],
+   "containers_of_web_incl_stopped": 3,
+   "deploy_action": "updated",
+   "deploy_revision": 6,
+   "generation_after": 1,
+   "generation_before": 1,
+   "history_after": 4,
+   "history_before": 3,
+   "judged": {
+    "generation_unchanged": true,
+    "ids_unchanged": true,
+    "ready_3_all_samples": true,
+    "starts_unchanged": true
+   },
+   "load_start": null,
+   "name": "5 route path changed",
+   "pod_generations_after": [
+    1
+   ],
+   "probes": {
+    "add /d m1": {
+     "first_answer_s": 0.203,
+     "first_answer_sent_s": 0.197,
+     "later_failures": 0,
+     "requests": 302,
+     "served_before_call": 0,
+     "statuses_before": {
+      "404": 4
+     }
+    },
+    "add /d m2": {
+     "first_answer_s": 0.201,
+     "first_answer_sent_s": 0.198,
+     "later_failures": 0,
+     "requests": 302,
+     "served_before_call": 0,
+     "statuses_before": {
+      "404": 4
+     }
+    },
+    "remove /b m1": {
+     "answered_before": 4,
+     "last_answer_sent_s": 0.147,
+     "requests": 302,
+     "requests_after_stop": 298,
+     "statuses_after": {
+      "404": 298
+     },
+     "stop_s": 0.198
+    },
+    "remove /b m2": {
+     "answered_before": 4,
+     "last_answer_sent_s": 0.148,
+     "requests": 302,
+     "requests_after_stop": 298,
+     "statuses_after": {
+      "404": 298
+     },
+     "stop_s": 0.199
+    }
+   },
+   "ready_pods_after": 3,
+   "samples": {
+    "errors": 0,
+    "gen_values": {
+     "1": 156
+    },
+    "max_gap_s": 0.13,
+    "min_ready": 3,
+    "n": 156,
+    "ready_values": {
+     "3": 156
+    }
+   },
+   "starts_in_window": 0,
+   "starts_total": 3,
+   "stops_in_window": 0,
+   "t_end": 1797877537.797162,
+   "t_return": 1797877522.7797043,
+   "t_send": 1797877522.7277346,
+   "web_version_after": 6,
+   "web_version_before": 5
+  },
+  "6 route removed": {
+   "changes": [
+    {
+     "action": "remove",
+     "diff_keys": [
+      "routes[0]"
+     ],
+     "id": "web208.test/c",
+     "kind": "route",
+     "requires_rollout": false
+    }
+   ],
+   "cluster_revision_after": 7,
+   "cluster_revision_before": 6,
+   "container_ids_after": [
+    "80ec35b5e10a",
+    "be19c8e7539b",
+    "cd5d2b45d7a7"
+   ],
+   "container_ids_before": [
+    "80ec35b5e10a",
+    "be19c8e7539b",
+    "cd5d2b45d7a7"
+   ],
+   "containers_of_web_incl_stopped": 3,
+   "deploy_action": "updated",
+   "deploy_revision": 7,
+   "generation_after": 1,
+   "generation_before": 1,
+   "history_after": 5,
+   "history_before": 4,
+   "judged": {
+    "generation_unchanged": true,
+    "ids_unchanged": true,
+    "ready_3_all_samples": true,
+    "starts_unchanged": true
+   },
+   "load_start": null,
+   "name": "6 route removed",
+   "pod_generations_after": [
+    1
+   ],
+   "probes": {
+    "remove /c m1": {
+     "answered_before": 6,
+     "last_answer_sent_s": 0.247,
+     "requests": 303,
+     "requests_after_stop": 297,
+     "statuses_after": {
+      "404": 297
+     },
+     "stop_s": 0.297
+    },
+    "remove /c m2": {
+     "answered_before": 4,
+     "last_answer_sent_s": 0.148,
+     "requests": 303,
+     "requests_after_stop": 299,
+     "statuses_after": {
+      "404": 299
+     },
+     "stop_s": 0.198
+    }
+   },
+   "ready_pods_after": 3,
+   "samples": {
+    "errors": 0,
+    "gen_values": {
+     "1": 156
+    },
+    "max_gap_s": 0.107,
+    "min_ready": 3,
+    "n": 156,
+    "ready_values": {
+     "3": 156
+    }
+   },
+   "starts_in_window": 0,
+   "starts_total": 3,
+   "stops_in_window": 0,
+   "t_end": 1797877553.4375525,
+   "t_return": 1797877538.4022303,
+   "t_send": 1797877538.3360884,
+   "web_version_after": 7,
+   "web_version_before": 6
+  },
+  "7 connection deployed": {
+   "changes": [
+    {
+     "action": "update",
+     "diff_keys": [
+      "connects_to"
+     ],
+     "id": "web",
+     "kind": "app",
+     "requires_rollout": false
+    }
+   ],
+   "cluster_revision_after": 8,
+   "cluster_revision_before": 7,
+   "container_ids_after": [
+    "80ec35b5e10a",
+    "be19c8e7539b",
+    "cd5d2b45d7a7"
+   ],
+   "container_ids_before": [
+    "80ec35b5e10a",
+    "be19c8e7539b",
+    "cd5d2b45d7a7"
+   ],
+   "containers_of_web_incl_stopped": 3,
+   "deploy_action": "updated",
+   "deploy_revision": 8,
+   "flow_after_open_final": 3,
+   "flow_all_changed_after_s": 0.72,
+   "flow_before_named": [
+    0,
+    0
+   ],
+   "flow_before_open": [
+    0,
+    0
+   ],
+   "flow_name_changed_after_s": 0.72,
+   "flow_rows_last": [
+    {
+     "connect": "open",
+     "id": "80ec35b5e10a",
+     "machine": "m1",
+     "name": "100.64.0.2"
+    },
+    {
+     "connect": "open",
+     "id": "be19c8e7539b",
+     "machine": "m2",
+     "name": "100.64.0.2"
+    },
+    {
+     "connect": "open",
+     "id": "cd5d2b45d7a7",
+     "machine": "m3",
+     "name": "100.64.0.2"
+    }
+   ],
+   "flows": [
+    {
+     "named": 0,
+     "open": 0,
+     "t": -1.06
+    },
+    {
+     "named": 0,
+     "open": 0,
+     "t": -0.19
+    },
+    {
+     "named": 3,
+     "open": 3,
+     "t": 0.72
+    },
+    {
+     "named": 3,
+     "open": 3,
+     "t": 1.65
+    },
+    {
+     "named": 3,
+     "open": 3,
+     "t": 2.54
+    },
+    {
+     "named": 3,
+     "open": 3,
+     "t": 3.62
+    },
+    {
+     "named": 3,
+     "open": 3,
+     "t": 4.5
+    },
+    {
+     "named": 3,
+     "open": 3,
+     "t": 5.59
+    },
+    {
+     "named": 3,
+     "open": 3,
+     "t": 6.65
+    },
+    {
+     "named": 3,
+     "open": 3,
+     "t": 7.48
+    },
+    {
+     "named": 3,
+     "open": 3,
+     "t": 8.36
+    },
+    {
+     "named": 3,
+     "open": 3,
+     "t": 9.33
+    },
+    {
+     "named": 3,
+     "open": 3,
+     "t": 10.29
+    },
+    {
+     "named": 3,
+     "open": 3,
+     "t": 11.29
+    },
+    {
+     "named": 3,
+     "open": 3,
+     "t": 12.4
+    },
+    {
+     "named": 3,
+     "open": 3,
+     "t": 13.74
+    },
+    {
+     "named": 3,
+     "open": 3,
+     "t": 14.8
+    },
+    {
+     "named": 3,
+     "open": 3,
+     "t": 16.0
+    }
+   ],
+   "generation_after": 1,
+   "generation_before": 1,
+   "history_after": 6,
+   "history_before": 5,
+   "judged": {
+    "generation_unchanged": true,
+    "ids_unchanged": true,
+    "ready_3_all_samples": true,
+    "starts_unchanged": true
+   },
+   "load_start": null,
+   "name": "7 connection deployed",
+   "pod_generations_after": [
+    1
+   ],
+   "probes": {},
+   "ready_pods_after": 3,
+   "samples": {
+    "errors": 0,
+    "gen_values": {
+     "1": 165
+    },
+    "max_gap_s": 0.111,
+    "min_ready": 3,
+    "n": 165,
+    "ready_values": {
+     "3": 165
+    }
+   },
+   "starts_in_window": 0,
+   "starts_total": 3,
+   "stops_in_window": 0,
+   "t_end": 1797877572.2166626,
+   "t_return": 1797877556.294039,
+   "t_send": 1797877556.2138546,
+   "web_version_after": 8,
+   "web_version_before": 7
+  },
+  "8 connection removed": {
+   "changes": [
+    {
+     "action": "update",
+     "diff_keys": [
+      "connects_to"
+     ],
+     "id": "web",
+     "kind": "app",
+     "requires_rollout": false
+    }
+   ],
+   "cluster_revision_after": 9,
+   "cluster_revision_before": 8,
+   "container_ids_after": [
+    "80ec35b5e10a",
+    "be19c8e7539b",
+    "cd5d2b45d7a7"
+   ],
+   "container_ids_before": [
+    "80ec35b5e10a",
+    "be19c8e7539b",
+    "cd5d2b45d7a7"
+   ],
+   "containers_of_web_incl_stopped": 3,
+   "deploy_action": "updated",
+   "deploy_revision": 9,
+   "flow_after_open_final": 0,
+   "flow_all_changed_after_s": 0.94,
+   "flow_before_named": [
+    3
+   ],
+   "flow_before_open": [
+    3
+   ],
+   "flow_name_changed_after_s": 0.94,
+   "flow_rows_last": [
+    {
+     "connect": "closed ConnectionRefusedError",
+     "id": "80ec35b5e10a",
+     "machine": "m1",
+     "name": "noname"
+    },
+    {
+     "connect": "closed ConnectionRefusedError",
+     "id": "be19c8e7539b",
+     "machine": "m2",
+     "name": "noname"
+    },
+    {
+     "connect": "closed ConnectionRefusedError",
+     "id": "cd5d2b45d7a7",
+     "machine": "m3",
+     "name": "noname"
+    }
+   ],
+   "flows": [
+    {
+     "named": 3,
+     "open": 3,
+     "t": -0.5
+    },
+    {
+     "named": 0,
+     "open": 0,
+     "t": 0.94
+    },
+    {
+     "named": 0,
+     "open": 0,
+     "t": 2.05
+    },
+    {
+     "named": 0,
+     "open": 0,
+     "t": 2.93
+    },
+    {
+     "named": 0,
+     "open": 0,
+     "t": 3.86
+    },
+    {
+     "named": 0,
+     "open": 0,
+     "t": 4.87
+    },
+    {
+     "named": 0,
+     "open": 0,
+     "t": 5.72
+    },
+    {
+     "named": 0,
+     "open": 0,
+     "t": 6.61
+    },
+    {
+     "named": 0,
+     "open": 0,
+     "t": 7.5
+    },
+    {
+     "named": 0,
+     "open": 0,
+     "t": 8.44
+    },
+    {
+     "named": 0,
+     "open": 0,
+     "t": 9.18
+    },
+    {
+     "named": 0,
+     "open": 0,
+     "t": 9.9
+    },
+    {
+     "named": 0,
+     "open": 0,
+     "t": 10.67
+    },
+    {
+     "named": 0,
+     "open": 0,
+     "t": 11.41
+    },
+    {
+     "named": 0,
+     "open": 0,
+     "t": 12.31
+    },
+    {
+     "named": 0,
+     "open": 0,
+     "t": 13.17
+    },
+    {
+     "named": 0,
+     "open": 0,
+     "t": 13.96
+    },
+    {
+     "named": 0,
+     "open": 0,
+     "t": 14.86
+    }
+   ],
+   "generation_after": 1,
+   "generation_before": 1,
+   "history_after": 7,
+   "history_before": 6,
+   "judged": {
+    "generation_unchanged": true,
+    "ids_unchanged": true,
+    "ready_3_all_samples": true,
+    "starts_unchanged": true
+   },
+   "load_start": null,
+   "name": "8 connection removed",
+   "pod_generations_after": [
+    1
+   ],
+   "probes": {},
+   "ready_pods_after": 3,
+   "samples": {
+    "errors": 0,
+    "gen_values": {
+     "1": 153
+    },
+    "max_gap_s": 0.321,
+    "min_ready": 3,
+    "n": 153,
+    "ready_values": {
+     "3": 153
+    }
+   },
+   "starts_in_window": 0,
+   "starts_total": 3,
+   "stops_in_window": 0,
+   "t_end": 1797877589.7158942,
+   "t_return": 1797877574.6763232,
+   "t_send": 1797877574.5950694,
+   "web_version_after": 9,
+   "web_version_before": 8
+  },
+  "9 image change": {
+   "changes": [
+    {
+     "action": "update",
+     "diff_keys": [
+      "image",
+      "resolved_images[\"172.31.241.29:5000/live/py:3.11\"]",
+      "resolved_images[\"172.31.241.29:5000/live/py:3.11b\"]"
+     ],
+     "id": "web",
+     "kind": "app",
+     "requires_rollout": true
+    }
+   ],
+   "container_ids_after": [
+    "69d3d57d673a",
+    "8858c7c1dea2",
+    "8badc4ef8ca0",
+    "cd5d2b45d7a7"
+   ],
+   "container_ids_before": [
+    "80ec35b5e10a",
+    "be19c8e7539b",
+    "cd5d2b45d7a7"
+   ],
+   "containers_of_web_incl_stopped": 4,
+   "generation_after": 2,
+   "generation_before": 1,
+   "judged": {
+    "generation_unchanged": false,
+    "ids_unchanged": false,
+    "ready_3_all_samples": false,
+    "starts_unchanged": false
+   },
+   "new_running_ids": [
+    "69d3d57d673a",
+    "8858c7c1dea2",
+    "8badc4ef8ca0",
+    "cd5d2b45d7a7"
+   ],
+   "old_ids": [
+    "80ec35b5e10a",
+    "be19c8e7539b",
+    "cd5d2b45d7a7"
+   ],
+   "old_still_running": [
+    "cd5d2b45d7a7"
+   ],
+   "pod_generations_after": [
+    1,
+    2
+   ],
+   "ready_pods_after": 4,
+   "samples": {
+    "errors": 0,
+    "gen_values": {
+     "1": 5,
+     "2": 663
+    },
+    "max_gap_s": 2.036,
+    "min_ready": 3,
+    "n": 668,
+    "ready_values": {
+     "3": 409,
+     "4": 259
+    }
+   },
+   "starts_in_window": 3,
+   "starts_total": 6,
+   "stay_during": {
+    "failed": 0,
+    "sent": 1445
+   },
+   "stops_in_window": 2,
+   "surge": {
+    "max_web_containers": 4
+   },
+   "t_end": 1797877663.0381355,
+   "t_start": 1797877590.7668202
+  }
+ },
+ "streams": {
+  "b": {
+   "failed": 0,
+   "failed_detail": [],
+   "from": 1797877448.64,
+   "sent": 741,
+   "until": 1797877522.728
+  },
+  "c": {
+   "failed": 0,
+   "failed_detail": [],
+   "from": 1797877522.519,
+   "sent": 159,
+   "until": 1797877538.336
+  },
+  "d": {
+   "failed": 0,
+   "failed_detail": [],
+   "from": 1797877538.132,
+   "sent": 521,
+   "until": 1797877590.187
+  },
+  "stay": {
+   "duration_s": 141.5,
+   "failed": 0,
+   "failed_detail": [],
+   "per_machine": {
+    "m1": 1416,
+    "m2": 1415
+   },
+   "rate": 20.0,
+   "sent": 2831
+  },
+  "stay_per_step": {
+   "1 labels": {
+    "failed": 0,
+    "sent": 315
+   },
+   "2 handler added": {
+    "failed": 0,
+    "sent": 326
+   },
+   "3 handler changed": {
+    "failed": 0,
+    "sent": 310
+   },
+   "4 route added": {
+    "failed": 0,
+    "sent": 328
+   },
+   "5 route path changed": {
+    "failed": 0,
+    "sent": 312
+   },
+   "6 route removed": {
+    "failed": 0,
+    "sent": 312
+   },
+   "7 connection deployed": {
+    "failed": 0,
+    "sent": 330
+   },
+   "8 connection removed": {
+    "failed": 0,
+    "sent": 312
+   }
+  }
+ },
+ "timeline": [
+  {
+   "event": "start",
+   "load": "7.94",
+   "t": 0.0,
+   "uptime": "18:23:52 up 1 day, 19:07,  1 user,  load average: 7.94, 10.02, 8.08",
+   "wall": 1797877432.047
+  },
+  {
+   "event": "cluster",
+   "leader": "0000000000000001",
+   "load": "7.94",
+   "revision": 0,
+   "t": 0.0,
+   "voters": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000004"
+   ],
+   "wall": 1797877432.06
+  },
+  {
+   "event": "deployed and ready",
+   "load": "9.74",
+   "seconds": 13.1,
+   "t": 14.4,
+   "wall": 1797877446.414
+  },
+  {
+   "containers": [
+    "80ec35b5e10a",
+    "be19c8e7539b",
+    "cd5d2b45d7a7"
+   ],
+   "event": "baseline",
+   "generation": 1,
+   "load": "9.14",
+   "pods": [
+    [
+     "web:0:50",
+     "0000000000000001"
+    ],
+    [
+     "web:1:50",
+     "0000000000000002"
+    ],
+    [
+     "web:2:50",
+     "0000000000000003"
+    ]
+   ],
+   "ready": 3,
+   "revision": 1,
+   "starts_total": 3,
+   "t": 26.8,
+   "wall": 1797877458.852
+  },
+  {
+   "action": "updated",
+   "event": "1 labels: deploy returned",
+   "id": "d-2",
+   "load": "9.14",
+   "revision": 2,
+   "t": 27.2,
+   "took_s": 0.242,
+   "wall": 1797877459.232
+  },
+  {
+   "action": "updated",
+   "event": "2 handler added: deploy returned",
+   "id": "d-3",
+   "load": "9.06",
+   "revision": 3,
+   "t": 43.3,
+   "took_s": 0.781,
+   "wall": 1797877475.344
+  },
+  {
+   "action": "updated",
+   "event": "3 handler changed: deploy returned",
+   "id": "d-4",
+   "load": "9.81",
+   "revision": 4,
+   "t": 58.7,
+   "took_s": 0.031,
+   "wall": 1797877490.783
+  },
+  {
+   "action": "updated",
+   "event": "4 route added: deploy returned",
+   "id": "d-5",
+   "load": "10.27",
+   "revision": 5,
+   "t": 75.1,
+   "took_s": 0.895,
+   "wall": 1797877507.19
+  },
+  {
+   "action": "updated",
+   "event": "5 route path changed: deploy returned",
+   "id": "d-6",
+   "load": "11.85",
+   "revision": 6,
+   "t": 90.7,
+   "took_s": 0.052,
+   "wall": 1797877522.78
+  },
+  {
+   "action": "updated",
+   "event": "6 route removed: deploy returned",
+   "id": "d-7",
+   "load": "12.99",
+   "revision": 7,
+   "t": 106.4,
+   "took_s": 0.066,
+   "wall": 1797877538.402
+  },
+  {
+   "action": "updated",
+   "event": "7 connection deployed: deploy returned",
+   "id": "d-8",
+   "load": "15.15",
+   "revision": 8,
+   "t": 124.2,
+   "took_s": 0.08,
+   "wall": 1797877556.294
+  },
+  {
+   "action": "updated",
+   "event": "8 connection removed: deploy returned",
+   "id": "d-9",
+   "load": "23.43",
+   "revision": 9,
+   "t": 142.6,
+   "took_s": 0.081,
+   "wall": 1797877574.676
+  },
+  {
+   "1 labels": {
+    "failed": 0,
+    "sent": 315
+   },
+   "2 handler added": {
+    "failed": 0,
+    "sent": 326
+   },
+   "3 handler changed": {
+    "failed": 0,
+    "sent": 310
+   },
+   "4 route added": {
+    "failed": 0,
+    "sent": 328
+   },
+   "5 route path changed": {
+    "failed": 0,
+    "sent": 312
+   },
+   "6 route removed": {
+    "failed": 0,
+    "sent": 312
+   },
+   "7 connection deployed": {
+    "failed": 0,
+    "sent": 330
+   },
+   "8 connection removed": {
+    "failed": 0,
+    "sent": 312
+   },
+   "event": "stay per step",
+   "load": "26.09",
+   "t": 158.2,
+   "wall": 1797877590.199
+  },
+  {
+   "event": "end",
+   "load": "28.16",
+   "sampler": {
+    "errors": 0,
+    "samples": 2094
+   },
+   "t": 234.3,
+   "uptime": "18:27:46 up 1 day, 19:11,  1 user,  load average: 28.16, 17.26, 11.22",
+   "wall": 1797877666.394
+  }
+ ],
+ "uptime_end": "18:27:46 up 1 day, 19:11,  1 user,  load average: 28.16, 17.26, 11.22"
+}

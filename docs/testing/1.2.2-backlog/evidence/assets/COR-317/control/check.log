@@ -1,0 +1,66 @@
+[    0.0s] COR-317 control, N=3; uptime: 19:50:34 up 1 day, 20:33,  1 user,  load average: 18.16, 12.65, 10.98
+[    1.6s] machines [('0000000000000001', 'controller', 'leader', 'active', '1.2.3'), ('0000000000000002', 'controller', 'follower', 'active', '1.2.3'), ('0000000000000003', 'worker', None, 'active', '1.2.3'), ('0000000000000004', 'controller', 'follower', 'active', '1.2.3')] leader 0000000000000001
+[    1.6s] binary sha256 (m1) 03f81431dc8bc122e1a46d1c8b71edf810456eb6c9a6045ef7def8cad02321a0
+PASS R S0 3 controllers and a worker are active 
+[    2.0s] probes {"P1": {"status": 409, "code": "conflict", "message": "conflict: job/c317-p1b and job/c317-p1a both handle volume.create (request req_b36049182e5d45e7aeb5f3f25f47ad2a)"}, "P2": {"status": 400, "error": {"code": "invalid", "message": "resources[0].on[1]: overlaps another event pattern", "path": "resources[0].on[1]", "request_id": "req_d7e2bed242f94b789377e01f526a9b08"}}, "P3-port": {"status": 400, "error": {"code": "invalid", "message": "resources[0].port: unknown field", "path": "resources[0].port", "request_id": "req_26b36b527506492eb9b7b54e1e340afc"}}, "P3-health": {"status": 400, "error": {"code": "invalid", "message": "resources[0].health: unknown field", "path": "resources[0].health", "request_id": "req_e39691069d354a4da98e8b3e97c6cc54"}}, "P3-metrics_port": {"status": 400, "error": {"code": "invalid", "message": "resources[0].metrics_port: unknown field", "path": "resources[0].metrics_port", "request_id": "req_bbf806372e1e4ca296de24b96f7f7446"}}, "P3-none": {"status": 200}}
+PASS R P1 two responders for volume.create (an exact job and a pattern job, both infrastructure) are refused at deploy with 409 {"code": "conflict", "message": "conflict: job/c317-p1b and job/c317-p1a both handle volume.create (request req_b36049182e5d45e7aeb5f3f25f47ad2a)", "status": 409}
+PASS R P2 one job naming volume.create and volume.* is refused with 400 at on[1] {"error": {"code": "invalid", "message": "resources[0].on[1]: overlaps another event pattern", "path": "resources[0].on[1]", "request_id": "req_d7e2bed242f94b789377e01f526a9b08"}, "status": 400}
+PASS R P3 a job with port, health or metrics_port is refused (400); the same job without them is accepted {"P3-health": 400, "P3-metrics_port": 400, "P3-none": 200, "P3-port": 400}
+LITERAL-FALSE L P3 port, health and metrics_port of a handler's pod spec are accepted and ignored (here: refused) {"P3-health": 400, "P3-metrics_port": 400, "P3-none": 200, "P3-port": 400}
+LITERAL-FALSE L P1 an exact handler and a prefix.* handler of one app can both be deployed (here: refused for responders) 
+PASS R S1 the webhook receiver (throwaway CA) is up in the client container 
+[   11.5s] deployed: created revision 1
+[   14.5s] events up to 8 are not counted (committed before or with the deploy)
+[   18.1s] B: 3 volume.create events
+[   25.6s] A 1/3: events [18]
+[   45.3s] A 2/3: events [29]
+[   52.5s] B: answered 3 of 3 create requests
+[   54.6s] B: 3 volume.detach events
+[   67.5s] A 3/3: events [50]
+[   80.8s] A done; the shortage is closed (min 0)
+[   95.5s] B: answered 3 of 3 detach requests
+[   97.7s] B: 3 volume.attach events
+[  133.8s] B done
+[  137.6s] runs before phase C {'c317-cap': 3, 'c317-vol': 9, 'c317-a': 0, 'c317-second': 9} ; logs read: 21
+[  143.9s] C 1/3: leave 0 join 0 active True machine.joined 0 -> 1
+[  153.8s] C 2/3: leave 0 join 0 active True machine.joined 1 -> 2
+[  161.9s] C 3/3: leave 0 join 0 active True machine.joined 2 -> 3
+[  173.0s] events after the deploy, by type: {'capacity.needed': 3, 'volume.create': 3, 'volume.detach': 3, 'volume.attach': 3, 'machine.joined': 3}
+PASS R C-capacity.needed at least 3 committed capacity.needed events after the deploy {"count": 3, "ids": [18, 29, 50]}
+PASS R C-volume.create at least 3 committed volume.create events after the deploy {"count": 3, "ids": [13, 14, 15]}
+PASS R C-volume.detach at least 3 committed volume.detach events after the deploy {"count": 3, "ids": [40, 41, 42]}
+PASS R C-volume.attach at least 3 committed volume.attach events after the deploy {"count": 3, "ids": [63, 64, 65]}
+PASS R C-machine.joined at least 3 committed machine.joined events after the deploy {"count": 3, "ids": [79, 82, 85]}
+[  173.0s] runs per job {'c317-cap': 3, 'c317-vol': 9, 'c317-a': 0, 'c317-second': 9}
+FAIL R R1 for every committed event after the deploy (every type), each job whose pattern matches has exactly one run with that event, every other job none {"events": 78, "first": [{"event": 13, "got": 0, "job": "c317-a", "type": "volume.create", "want": 1}, {"event": 14, "got": 0, "job": "c317-a", "type": "volume.create", "want": 1}, {"event": 15, "got": 0, "job": "c317-a", "type": "volume.create", "want": 1}], "mismatches": 3}
+PASS R R1b every run of the four jobs belongs to an event after the deploy {"runs": 21, "unknown": []}
+PASS R R2-capacity.needed capacity.needed: the jobs that run are exactly ['c317-cap'], one run per event (3 events) {"events": 3, "runs_for": {"c317-a": 0, "c317-cap": 3, "c317-second": 0, "c317-vol": 0}}
+FAIL R R2-volume.create volume.create: the jobs that run are exactly ['c317-a', 'c317-second', 'c317-vol'], one run per event (3 events) {"events": 3, "runs_for": {"c317-a": 0, "c317-cap": 0, "c317-second": 3, "c317-vol": 3}}
+PASS R R2-volume.detach volume.detach: the jobs that run are exactly ['c317-second', 'c317-vol'], one run per event (3 events) {"events": 3, "runs_for": {"c317-a": 0, "c317-cap": 0, "c317-second": 3, "c317-vol": 3}}
+PASS R R2-volume.attach volume.attach: the jobs that run are exactly ['c317-second', 'c317-vol'], one run per event (3 events) {"events": 3, "runs_for": {"c317-a": 0, "c317-cap": 0, "c317-second": 3, "c317-vol": 3}}
+PASS R R2-machine.joined machine.joined: the jobs that run are exactly [], one run per event (3 events) {"events": 3, "runs_for": {"c317-a": 0, "c317-cap": 0, "c317-second": 0, "c317-vol": 0}}
+FAIL R S-a volume.create starts pod_a (the exact job) once per event {"events": 3, "runs": 0}
+LITERAL-FALSE L S-b volume.create runs only pod_a, never pod_b (the exact handler wins over the pattern handler) {"pod_a_runs": 0, "pod_b_runs": 3}
+PASS R S-c volume.attach starts pod_b once per event and pod_a never {"events": 3}
+PASS R S-d capacity.needed starts pod_c once per event and nothing else {"events": 3}
+PASS R S-e machine.joined (no matching job) starts zero runs {"events": 3}
+PASS R S-f the second app's job runs once per volume event {"runs": 6, "volume_events": 6}
+PASS R R3 every run ends succeeded with exit code 0 after one attempt (the record's Delivery.state delivered after exit 0) {"bad": [], "runs": 21}
+PASS R R3b the webhook's Delivery of every event it subscribes to is delivered {"deliveries": 15, "events": 15, "missing": []}
+PASS R R4a every run of a responder job (infrastructure=True) is on a controller {"placement": {"controller": {"c317-a": 0, "c317-cap": 3, "c317-second": 0, "c317-vol": 9}, "unknown": {"c317-a": 0, "c317-cap": 0, "c317-second": 0, "c317-vol": 0}, "worker": {"c317-a": 0, "c317-cap": 0, "c317-second": 9, "c317-vol": 0}}}
+LITERAL-FALSE L R4b every run's pod is on a controller (ordinary jobs are placed on any machine on 1.2) {"placement": {"controller": {"c317-a": 0, "c317-cap": 3, "c317-second": 0, "c317-vol": 9}, "unknown": {"c317-a": 0, "c317-cap": 0, "c317-second": 0, "c317-vol": 0}, "worker": {"c317-a": 0, "c317-cap": 0, "c317-second": 9, "c317-vol": 0}}}
+PASS R R5a every run's log has one NCA_EVENT line and Event.from_env() read it in Python {"bad": [], "runs": 21}
+PASS R R5b a responder job's run has NCA_EVENT, NCA_ENDPOINT and NCA_API_KEY set; an ordinary job's run has NCA_EVENT and neither of the other two {"infra_bad": [], "ordinary_bad": []}
+LITERAL-FALSE L R5b every run has NCA_EVENT, NCA_ENDPOINT and NCA_API_KEY {"runs_without": 9}
+PASS R R5c a capacity.needed responder's Python image reads the event with Event.from_env() and lists the machines with Cluster.from_env() {"bad": [], "runs": 3, "sample": ["4", "0000000000000001,0000000000000002,0000000000000003,0000000000000004"]}
+PASS R R5d a volume.* responder's Cluster.from_env() lists the volumes (its key allows it) {"bad": [], "runs": 9}
+[  173.0s] volume responder runs whose key was refused GET /v3/machines: 9 of 9 (['ForbiddenError 403', 'ForbiddenError 403', 'ForbiddenError 403'])
+PASS R R6a NCA_EVENT, after JSON normalization, equals the event of GET /v3/events with the same id, in every run {"differ": [], "runs": 21}
+PASS R R6b NCA_EVENT equals the body the webhook receiver got for the same id, in every run of an event the webhook subscribes to {"compared": 21, "differ": [], "webhook_ids": 15}
+PASS R R6c Event.from_env() in the pod equals the Event that cluster.watch() delivered for the same id {"compared": 21, "differ": [], "watch_error": null, "watch_ids": 15}
+PASS R R6d every run of one event saw the same NCA_EVENT {"differ": []}
+PASS R R7 a run listens on no non-loopback address and the runtime reports no health status for any run container {"health_events": {"m1": 0, "m2": 0, "m3": 0, "m4": 0}, "listeners_bad": 0}
+[  173.1s] docker counts of the handler image: {'m1': {'create': 9, 'start': 9, 'die': 9, 'destroy': 9}, 'm2': {'create': 3, 'start': 3, 'die': 3, 'destroy': 3}, 'm3': {'create': 9, 'start': 9, 'die': 9, 'destroy': 9}, 'm4': {'create': 0, 'start': 0, 'die': 0, 'destroy': 0}} runs 21 runs per machine id {'0000000000000002': 3, '0000000000000001': 9, '0000000000000003': 9}
+PASS R R8 the runtime created and started exactly one container per run, on the machine of the run's attempt (Docker events of the four machines, matched by the allocation label) {"containers_without_a_run": [], "creates": 21, "per_machine": {"m1": 9, "m2": 3, "m3": 9, "m4": 0}, "runs": 21, "runs_per_machine_id": {"0000000000000001": 9, "0000000000000002": 3, "0000000000000003": 9}, "starts": 21, "wrong": []}
+PASS R R9 no handler container is created or started while the machine.joined events are made (no matching job) {"containers": 0, "window_s": 24.3}
+[  173.1s] SUMMARY control: 33 required expectations true, 3 false; literal sentences true 0, false 5; uptime 19:53:27 up 1 day, 20:36,  1 user,  load average: 7.99, 10.03, 10.23

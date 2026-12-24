@@ -9,6 +9,7 @@
 
 use crate::types::Ipv4Net;
 use crate::{Error, Result};
+use pkcs8::der::zeroize::Zeroize;
 use std::ffi::c_int;
 use std::io;
 use std::net::Ipv4Addr;
@@ -77,6 +78,25 @@ type Answer<T> = std::result::Result<T, Refused>;
 /// The body of a request: the protocol's fixed header, then attributes.
 pub(crate) struct Message(Vec<u8>);
 
+/// It may carry a key.
+impl Drop for Message {
+    fn drop(&mut self) {
+        self.0.zeroize();
+    }
+}
+
+/// What the kernel answered last, wiped for the same reason.
+struct Received {
+    buffer: Vec<u8>,
+    used: usize,
+}
+
+impl Drop for Received {
+    fn drop(&mut self) {
+        self.buffer[..self.used].zeroize();
+    }
+}
+
 impl Message {
     pub fn new(header: &[u8]) -> Self {
         Self(header.to_vec())
@@ -111,7 +131,7 @@ pub(crate) fn attributes(mut bytes: &[u8]) -> impl Iterator<Item = (u16, &[u8])>
     })
 }
 
-fn u16_at(bytes: &[u8], at: usize) -> Option<u16> {
+pub(crate) fn u16_at(bytes: &[u8], at: usize) -> Option<u16> {
     Some(u16::from_ne_bytes(bytes.get(at..at + 2)?.try_into().ok()?))
 }
 
@@ -205,30 +225,39 @@ impl Socket {
                 0,
             )
         };
-        if sent < 0 {
-            return Err(Refused::last(what));
-        }
+        let sent = if sent < 0 {
+            Err(Refused::last(what))
+        } else {
+            Ok(())
+        };
+        request.zeroize();
+        sent?;
         let mut answer = Vec::new();
         let mut interrupted = false;
-        let mut buffer = vec![0u8; RECEIVE_BUFFER];
+        let mut received = Received {
+            buffer: vec![0u8; RECEIVE_BUFFER],
+            used: 0,
+        };
         loop {
             // SAFETY: the pointer and length describe `buffer`.
-            let received = unsafe {
+            let len = unsafe {
                 libc::recv(
                     self.fd.as_raw_fd(),
-                    buffer.as_mut_ptr().cast(),
-                    buffer.len(),
+                    received.buffer.as_mut_ptr().cast(),
+                    received.buffer.len(),
                     libc::MSG_TRUNC,
                 )
             };
-            if received < 0 {
+            if len < 0 {
                 let refused = Refused::last(what);
                 if refused.errno == libc::EINTR {
                     continue;
                 }
                 return Err(refused);
             }
-            let Some(mut rest) = buffer.get(..received as usize) else {
+            let len = len as usize;
+            received.used = received.used.max(len.min(RECEIVE_BUFFER));
+            let Some(mut rest) = received.buffer.get(..len) else {
                 return Err(Refused::new(what, libc::EMSGSIZE, ""));
             };
             while let Some(len) = u32_at(rest, 0).map(|len| len as usize) {
@@ -425,6 +454,27 @@ impl Socket {
                 Message::new(&[]).string(libc::IFLA_INFO_KIND, "bridge"),
             );
         self.create(&format!("make bridge {name}"), libc::RTM_NEWLINK, &bridge)
+    }
+
+    /// Makes a WireGuard device, down and without settings. The kernel loads the module.
+    pub fn create_wireguard(&mut self, name: &str) -> Result<()> {
+        let device = Message::new(&link_header(0, 0, 0))
+            .string(libc::IFLA_IFNAME, name)
+            .nest(
+                libc::IFLA_LINKINFO,
+                Message::new(&[]).string(libc::IFLA_INFO_KIND, "wireguard"),
+            );
+        let what = format!("make the WireGuard device {name}");
+        self.create(&what, libc::RTM_NEWLINK, &device)
+    }
+
+    /// Sets the MTU of a link and brings it up.
+    pub fn bring_up(&mut self, name: &str, mtu: u32) -> Result<()> {
+        let up = Message::new(&link_header(0, UP, UP))
+            .string(libc::IFLA_IFNAME, name)
+            .attr(libc::IFLA_MTU, &mtu.to_ne_bytes());
+        self.call(&format!("bring up {name}"), libc::RTM_NEWLINK, 0, &up)?;
+        Ok(())
     }
 
     pub fn add_address(&mut self, link: u32, addr: Ipv4Net) -> Result<()> {
