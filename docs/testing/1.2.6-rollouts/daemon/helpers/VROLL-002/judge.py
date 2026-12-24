@@ -7,6 +7,7 @@ import gzip
 import json
 import re
 import sys
+from collections import defaultdict
 from pathlib import Path
 
 RATE = 0.95  # of the 100 GET and 20 POST a second, else the window was not observed
@@ -133,6 +134,22 @@ def app_events(events, generation):
             and data.get("app_id") == "web" and data.get("generation") == generation]
 
 
+def hang_baseline(run, hang, old):
+    """The paired load start is the boundary; a retried hang can itself answer from old."""
+    matches = [r for r in run.load if str(r["i"]) == hang.get("i") and str(r["g"]) == hang.get("g")
+               and r["s"] <= hang["t"] <= r["e"]]
+    where = f"request {hang.get('i')} from ingress {hang.get('g')} reached pod {hang['id'][:12]} at {hang['t']:.6f}"
+    if len(matches) != 1:
+        return False, f"{where}; {len(matches)} matching load requests, need one"
+    end = matches[0]["s"]
+    baseline = run.sent(end - 60, end)
+    kept, speed = rate(baseline, 60)
+    old_fast = sum(r["st"] == 200 and r.get("v") == old and r["e"] - r["s"] <= 1 for r in baseline)
+    return kept and old_fast == len(baseline), (
+        f"{where}, started at {end:.6f}; {old_fast} of {len(baseline)} requests started in the minute before it "
+        f"answered from {old} within 1 s ({speed})")
+
+
 def case(run, c, only=None):
     letter, old = c["letter"], c["old"]
     tag = lambda n: f"({n}){letter}"
@@ -150,8 +167,9 @@ def case(run, c, only=None):
         exited = min(exits, key=lambda e: e["t"], default=None)
         first = exited["t"] if exited else None
         qualified = exited is not None and any(x["id"] == exited["id"] and 3 <= first - x["t"] <= 4 for x in ready)
-    elif letter == "e" and first is not None:
-        first += 3  # the pod records arrival after reading the complete request
+    elif letter == "e":
+        first_hang = min((x for x in new if x["w"] == "hang"), key=lambda x: x["t"], default=None)
+        first = first_hang["t"] + 3 if first_hang else None
     elif letter == "f":
         qualified = qualified and any(x["w"] == 200 and x["t"] < first for x in new)
     print(f"INFO case ({letter}) {c['mode']}: {len(rows)} requests from the deploy to the next version's "
@@ -188,14 +206,14 @@ def case(run, c, only=None):
                     f"{len(late)} earlier requests returned a wrong version inside the window: {why(late)}")
             if seconds != 60:
                 kept_window, speed = False, f"{seconds:g} s recorded, 60 s required"
+            baseline_kept = True
             if letter == "e":
-                first_hang = min((x["t"] for x in new if x["w"] == "hang"), default=start)
-                baseline = run.sent(first_hang - 60, first_hang)
-                baseline_kept, _ = rate(baseline, 60)
-                if not baseline_kept or any(not ok(r) or r.get("v") != old or r["e"] - r["s"] > 1 for r in baseline):
-                    kept_window, speed = False, "the previous minute of old-version replies within 1 s was not observed"
+                baseline_kept, baseline = hang_baseline(run, first_hang, old)
+                text += f"; baseline: {baseline}"
             if not kept_window:
                 line("NOT OBSERVED", tag(3), f"the load fell behind ({speed}); {text}")
+            elif not baseline_kept:
+                line("NOT OBSERVED", tag(3), f"the minute of old-version replies within 1 s was not observed; {text}")
             else:
                 check(not other and not late, tag(3), text)
     if only is not None:
@@ -290,31 +308,158 @@ def ten(run, d):
           f"{len(left)} containers of (a) left, {len(bad_after)} requests reached them after the third commit")
 
 
-def eight(run, steps):
-    good = []
-    for d in steps:
-        answers = run.sent(d["t_over"] + 0.5, d["t_over"] + 3.5, rows=run.flaky)
-        others = sum(r.get("v") != d["version"] for r in answers)
-        kept, _ = rate(answers, 3)
-        taken = d["deployment"].get("state") == "ready" and not d["left"] and kept and not others
-        if taken:
-            good.append(d)
+def pod_upstream(pod, docker, observed, live, ended):
+    """A Docker start, a contiguous pod sequence, and a checkpoint covering its lifetime."""
+    starts = [event for event in docker if event["action"] == "start"]
+    died = [event for event in docker if event["action"] == "die"]
+    opened = [event for event in observed if event["e"] == "start"]
+    if len(starts) != 1 or len(opened) != 1:
+        return [], f"pod {pod[:12]} has {len(starts)} Docker starts and {len(opened)} app starts"
+    start, app_start = starts[0], opened[0]
+    machine, version, host = start["m"], start["v"], app_start["pod"]
+    replies = []
+    checkpoint, final = None, False
+    for event in observed:
+        if (event["m"], event["v"], event["pod"]) != (machine, version, host):
+            return [], f"pod {pod[:12]} has conflicting machine, version or hostname"
+        if event["e"] not in ("upstream", "upstream_checkpoint"):
+            continue
+        if final:
+            return [], f"pod {pod[:12]} has observations after its final checkpoint"
+        if event["e"] == "upstream":
+            if event["first"] != len(replies) + 1:
+                return [], f"pod {pod[:12]} has a gap or duplicate at upstream offset {len(replies) + 1}"
+            replies.extend(event["replies"])
         else:
-            print(f"INFO (8) {d['version']}: deploy {d['deployment'].get('state')} "
-                  f"{d['deployment'].get('message')!r}, {others} of {len(answers)} answers not its own, left {d['left']}")
+            if event["n"] != len(replies):
+                return [], f"pod {pod[:12]} checkpoint has {event['n']} replies but captured {len(replies)}"
+            checkpoint, final = event["t"], event["final"]
+    if live:
+        covered = checkpoint is not None and checkpoint >= ended
+    else:
+        covered = final and len(died) == 1 and checkpoint <= died[0]["t"]
+    if not covered:
+        return [], f"pod {pod[:12]} has no checkpoint covering its {'load window' if live else 'retirement'}"
+    return [(t, version, ident, ingress, method, status) for t, ident, ingress, method, status in replies], None
+
+
+def flaky_upstream(run, steps, clients):
+    start, end = run.of("eight_start"), run.of("eight_end")
+    snapshots = start + steps + end
+    if len(start) != 1 or len(end) != 1 or any("pods" not in snapshot for snapshot in snapshots):
+        return [], ["missing flaky pod inventories or end of load"]
+    end = end[0]
+    issues = []
+    if not end["watchers_alive"] or end["t_end"] < max((r["e"] for r in clients.values()), default=0):
+        issues.append("the watchers or measurement did not cover the full client load")
+    live = {c["id"] for c in end["pods"]}
+    expected = {c["id"]: (c["m"], c["v"]) for snapshot in snapshots for c in snapshot["pods"]}
+    docker, observed = defaultdict(list), defaultdict(list)
+    for event in run.events:
+        if event["mode"] == "p10":
+            docker[event["id"]].append(event)
+    for event in run.pods:
+        if event["mode"] == "p10":
+            observed[event["id"]].append(event)
+    replies = []
+    for pod in sorted(expected.keys() | docker.keys() | observed.keys()):
+        if pod in expected and not any((event["m"], event["v"]) == expected[pod] for event in docker[pod]):
+            issues.append(f"pod {pod[:12]} is missing its matching Docker lifecycle")
+        received, problem = pod_upstream(pod, docker[pod], observed[pod], pod in live, end["t_end"])
+        if problem:
+            issues.append(problem)
+        replies.extend(received)
+    return replies, issues
+
+
+def share(replies):
+    failures = sum(row[-1] == 500 for row in replies)
+    fraction = failures / len(replies) if replies else 0
+    return fraction, f"{failures}/{len(replies)} ({fraction:.1%})"
+
+
+def eight(run, steps):
     if not steps:
         line("NOT OBSERVED", "(8)", "no deploy was made")
         return
-    rows = run.sent(steps[0]["t_deploy"], steps[-1]["t_over"] + 4, rows=run.flaky)
-    share = sum(r["st"] == 500 for r in rows) / max(len(rows), 1)
-    kept, speed = rate(rows, steps[-1]["t_over"] + 4 - steps[0]["t_deploy"])
+    good = 0
+    for d in steps:
+        answers = run.sent(d["t_over"] + 0.5, d["t_over"] + 3.5, rows=run.flaky)
+        others = sum(r.get("v") != d["version"] or r["st"] not in (200, 500) for r in answers)
+        kept, _ = rate(answers, 3)
+        if d["deployment"].get("state") == "ready" and not d["left"] and kept and not others:
+            good += 1
+        else:
+            print(f"INFO (8) {d['version']}: deploy {d['deployment'].get('state')} "
+                  f"{d['deployment'].get('message')!r}, {others} of {len(answers)} requests did not complete "
+                  f"with its own 200 or 500, left {d['left']}")
+
+    # Retain the original client window. Attribute each upstream attempt by when the pod handled it.
+    start, end = steps[0]["t_deploy"], steps[-1]["t_over"] + 4
+    rows = run.sent(start, end, rows=run.flaky)
+    kept, speed = rate(rows, end - start)
+    clients = {str(r["i"]): r for r in run.flaky}
+    replies, issues = flaky_upstream(run, steps, clients)
+    if len(clients) != len(run.flaky):
+        issues.append("duplicate client request IDs")
+    by_id = defaultdict(list)
+    unpaired = 0
+    for reply in replies:
+        at, _, ident, ingress, method, status = reply
+        client = clients.get(ident)
+        if (client is None or ingress != str(client["g"]) or method != {"G": "GET", "P": "POST"}[client["m"]]
+                or at < client["s"] or status not in (200, 500)):
+            unpaired += 1
+        else:
+            by_id[ident].append(reply)
+    if unpaired:
+        issues.append(f"{unpaired} upstream responses cannot be paired to their load request")
+    missing = sum(
+        r.get("v") is not None and r.get("head_st", r["st"]) in (200, 500)
+        and not any(at <= r["a"] and version == r["v"] and status == r.get("head_st", r["st"])
+                    for at, version, _, _, _, status in by_id[str(r["i"])])
+        for r in run.flaky
+    )
+    if missing:
+        issues.append(f"{missing} client 200/500 response headers have no matching upstream response")
+
+    old, new = [], []
+    previous = "fl0"
+    for index, d in enumerate(steps):
+        until = steps[index + 1]["t_deploy"] if index + 1 < len(steps) else end
+        window = [r for r in replies if d["t_deploy"] <= r[0] < until]
+        before = [r for r in window if r[1] == previous]
+        after = [r for r in window if r[1] == d["version"]]
+        old.extend(before)
+        new.extend(after)
+        print(f"INFO (8) {previous} -> {d['version']}: upstream 500s old {share(before)[1]}, "
+              f"new {share(after)[1]}, other versions {len(window) - len(before) - len(after)} replies")
+        if not before or not after:
+            issues.append(f"{previous} -> {d['version']} lacks {'old' if not before else 'new'} upstream replies")
+        previous = d["version"]
+
+    for method, name in (("G", "GET"), ("P", "POST")):
+        selected = [r for r in rows if r["m"] == method]
+        visible = sum(r["st"] == 500 for r in selected)
+        attempts = [len(by_id[str(r["i"])]) for r in selected]
+        print(f"INFO (8) {name}: client 500s {visible}/{len(selected)}, "
+              f"{sum(attempts)} upstream replies, {sum(n > 1 for n in attempts)} requests with multiple "
+              f"upstream attempts, {attempts.count(0)} without an upstream reply")
+    old_share, old_text = share(old)
+    new_share, new_text = share(new)
     seconds = [d["t_over"] - d["t_deploy"] for d in steps]
-    text = (f"{len(good)} of {len(steps)} deploys took over (20 asked); 500 to {100 * share:.1f}% of {len(rows)} "
-            f"requests; {min(seconds):.1f} to {max(seconds):.1f} s each; {speed}")
-    if not kept or not 0.08 <= share <= 0.12:
-        line("NOT OBSERVED", "(8)", f"the load or the 10% was not as asked; {text}")
+    text = (f"{good} of {len(steps)} deploys took over (20 asked); upstream 500s old {old_text}, new {new_text}, "
+            f"{len(replies)} upstream replies in the whole run; {min(seconds):.1f} to {max(seconds):.1f} s each; {speed}")
+    if not kept:
+        line("NOT OBSERVED", "(8)", f"the load fell behind; {text}")
+    elif issues:
+        proof = "; ".join(issues[:6])
+        line("NOT OBSERVED", "(8)", f"upstream proof incomplete ({len(issues)} trace issues: {proof}); {text}")
     else:
-        check(len(good) == len(steps) == 20, "(8)", text)
+        in_band = 0.08 <= old_share <= 0.12 and 0.08 <= new_share <= 0.12
+        if not in_band:
+            text += "; each upstream cohort must be within 8–12%"
+        check(in_band and good == len(steps) == 20, "(8)", text)
 
 
 def nine(run, d):
