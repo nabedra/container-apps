@@ -78,7 +78,7 @@ start)
       printf '%s: resolver file of the machine and of the proxy container -> ' "$m"
       { docker exec "$(ctr $m)" grep -h nameserver /etc/resolv.conf; } | tr '\n' ' '; echo
       printf '%s: namespaces of the ingress process, curl https://acme-v02.api.letsencrypt.org/directory -> ' "$m"
-      docker exec "$(ctr $m)" bash -c 'p=$(systemctl show -p MainPID --value "$(systemctl list-units --plain --no-legend --state=running "nca-ingress@*" | awk "NR==1{print \$1}")"); [ "${p:-0}" -gt 0 ] || { echo no-ingress-process exit=0; exit; }; nsenter -t $p -n -m curl -sS -m 5 -o /dev/null https://acme-v02.api.letsencrypt.org/directory; echo exit=$?' 2>&1 | tr '\n' ' '; echo
+      docker exec "$(ctr $m)" bash -c 'p=$(pgrep -nf "nca ingress --numbe[r]"); [ -n "$p" ] || { echo no-ingress-process exit=0; exit; }; nsenter -t $p -n -m curl -sS -m 5 -o /dev/null https://acme-v02.api.letsencrypt.org/directory; echo exit=$?' 2>&1 | tr '\n' ' '; echo
     done
   } >"$OUT/egress-tests.txt" 2>&1
   {

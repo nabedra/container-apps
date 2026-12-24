@@ -33,6 +33,7 @@ def found(record, what, fn):
 
 def module(name, path, *argv):
     old, sys.argv = sys.argv, ["x", *argv]
+    sys.path.insert(0, os.path.dirname(path))  # as when it is run as a script
     try:
         spec = importlib.util.spec_from_file_location(name, path)
         mod = importlib.util.module_from_spec(spec)
@@ -194,8 +195,9 @@ def cor080():
     where, pem = c.local_root("m1")
     sc = leaf("m4", "a.test", pem)
     hit = c.search_storage("m4", "a.test")
-    n = len(hit.get("certificates", [])) if isinstance(hit, dict) else hit
-    return bool(sc) and bool(n), f"{where}; a.test verifies; storage search {str(hit)[:160]}"
+    return (bool(sc) and bool(hit["with_name_inside"]),
+            f"{where}; a.test verifies; storage: {len(hit['files'])} files, {len(hit['certificates'])} certificates, "
+            f"{len(hit['with_name_inside'])} with a.test")
 
 
 found("COR-080", "root and storage search", cor080)

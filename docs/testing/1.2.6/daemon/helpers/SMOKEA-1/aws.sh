@@ -49,11 +49,12 @@ if timeout 900 bash "$OLD/FT-026/up.sh" "$out/up.log"; then
     sleep 10
     timeout 900 python3 "$COMMON/../../SMOKEA-1/observe.py" "$OLD" "$LIVE" "$out/observe"
     timeout 300 bash "$OLD/FT-026/egress.sh" stop "$out" >"$out/egress-stop.log" 2>&1
-    echo "       egress.sh stop: $(wc -l <"$out/caddy-m4.log") lines of ingress and daemon journal from m4"
+    echo "       egress.sh stop: $(zcat "$out/caddy-m4.log.gz" | wc -l) lines of ingress and daemon journal from m4"
 else
     echo "BROKEN fixture: up.sh"; tail -n 20 "$out/up.log"
 fi
 timeout 300 bash "$OLD/FT-026/up.sh" --clean >/dev/null 2>&1
+[ "${1:-}" = main ] && { part end; exit 0; }  # to look at the observations again
 
 part "control builds start"
 cluster nca-bl-ctl 172.31.244
