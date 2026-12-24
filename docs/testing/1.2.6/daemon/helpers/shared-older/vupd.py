@@ -57,5 +57,8 @@ for path in new.rglob("*"):
         text = text.replace("date +%s.%3N >", "printf '%.3f\\n' \"$EPOCHREALTIME\" >")
     if leg == "to127":
         text = re.sub(r"(?<![/\d.])1\.2\.([4-7])(?!\d)", lambda m: f"1.2.{int(m[1]) + 1}", text)
+        # The same versions written as patterns, with a backslash before each dot: the sed of VUPD-003's case 2 and
+        # the messages it expects for 6a, 6b and 7. Left as they were, case 2 changed no byte and was a good release.
+        text = re.sub(r"(?<![/\d.])1\\\.2\\\.([4-7])(?!\d)", lambda m: f"1\\.2\\.{int(m[1]) + 1}", text)
     path.write_text(text)
 print(new.as_posix())
