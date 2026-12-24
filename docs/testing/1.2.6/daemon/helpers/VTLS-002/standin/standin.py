@@ -9,7 +9,9 @@ on, and can be told to behave badly. Needs python3-cryptography.
   standin.py ctl DIR leader|kill-leader M|start-daemon M|off M|on M|daemon-back M
 
 Faults: none, never-renews (the control of the record), renews-late, breaks-a-handshake, loses-the-order,
-stale-after-return, no-replaces, ignores-ari, late-without-ari, logs-a-key.
+stale-after-return, no-replaces, ignores-ari, late-without-ari, logs-a-key. Of the returned machine:
+silent-while-off (no fault: it answers nobody while it is off, instead of refusing), refused-after-return,
+silent-after-return, fails-after-return, refused-late, drops-over-return, hangs-over-return.
 """
 import base64, datetime, hashlib, json, os, signal, socket, ssl, subprocess, sys, threading, time
 import urllib.error, urllib.request
@@ -200,43 +202,95 @@ def run(root, fault, base_port, directory, ca, domains):
     broken = {d: self_signed(root, d) for d in domains}
     began = time.time()
 
+    def mode(machine):
+        """A machine's port just now: "open", "closed" (refused) or "silent" (a new connection gets nothing)."""
+        cluster = load(os.path.join(root, "cluster.json"), {})
+        if machine in cluster.get("off", {}):
+            return "silent" if fault in ("silent-while-off", "refused-late") else "closed"
+        back = cluster.get("back", {}).get(machine)
+        since = time.time() - back if back else 100.0
+        if fault == "silent-while-off" and since < -0.2:
+            return "silent"
+        if fault == "refused-late" and since < 0.5:
+            return "closed" if since > -0.2 else "silent"
+        if fault == "refused-after-return" and 0.5 < since < 1.5:
+            return "closed"
+        if fault == "silent-after-return" and 0.5 < since < 6.5:
+            return "silent"
+        return "open"
+
     def serve(machine, port):
-        listener = None
+        def pick(sock, name, _):
+            back = load(os.path.join(root, "cluster.json"), {}).get("back", {}).get(machine)
+            late = fault == "fails-after-return" and back and 0.5 < time.time() - back < 1.5
+            if late or (fault == "breaks-a-handshake" and machine == "m2" and 40 < time.time() - began < 41):
+                c = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+                c.load_cert_chain(broken[name])
+                sock.context = c
+            elif name in tables[machine]:
+                sock.context = tables[machine][name][1]
+
+        def handshake(connection, accepted):
+            back = load(os.path.join(root, "cluster.json"), {}).get("back", {}).get(machine)
+            if back and back - 0.9 < accepted < back - 0.2:  # begun before the daemon is back
+                if fault == "drops-over-return":
+                    time.sleep(max(0, back + 0.3 - time.time()))
+                    connection.close()
+                    return
+                if fault == "hangs-over-return":
+                    time.sleep(6)
+                    connection.close()
+                    return
+            c = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            c.sni_callback = pick
+            try:
+                connection.settimeout(3)
+                with c.wrap_socket(connection, server_side=True) as tls:
+                    tls.recv(1)
+            except OSError:
+                pass
+
+        def answer(connection):
+            threading.Thread(target=handshake, args=(connection, time.time()), daemon=True).start()
+
+        listener, filler, now_is = None, None, "closed"
         while True:
-            off = machine in load(os.path.join(root, "cluster.json"), {}).get("off", {})
-            if off and listener:
-                listener.close()
-                listener = None
-            if not off and not listener:
-                listener = socket.create_server(("127.0.0.1", port), backlog=128)
-                listener.settimeout(0.2)
-            if not listener:
-                time.sleep(0.2)
+            want = mode(machine)
+            if want != now_is:
+                if filler:
+                    filler.close()
+                    filler = None
+                if want == "closed":
+                    if listener:
+                        listener.close()
+                        listener = None
+                else:
+                    if not listener:
+                        listener = socket.create_server(("127.0.0.1", port), backlog=128)
+                        listener.settimeout(0.05)
+                    if want == "silent":
+                        # Take what waits, then fill a queue of one with a connection of our own.
+                        while True:
+                            try:
+                                answer(listener.accept()[0])
+                            except OSError:
+                                break
+                        listener.listen(0)
+                        try:
+                            filler = socket.create_connection(("127.0.0.1", port), timeout=0.5)
+                        except OSError:
+                            pass
+                    else:
+                        listener.listen(128)
+                now_is = want
+            if want != "open":
+                time.sleep(0.05)
                 continue
             try:
-                connection, _ = listener.accept()
+                connection = listener.accept()[0]
             except OSError:
                 continue
-
-            def handshake(connection):
-                def pick(sock, name, _):
-                    if fault == "breaks-a-handshake" and machine == "m2" and 40 < time.time() - began < 41:
-                        c = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-                        c.load_cert_chain(broken[name])
-                        sock.context = c
-                    elif name in tables[machine]:
-                        sock.context = tables[machine][name][1]
-
-                c = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-                c.sni_callback = pick
-                try:
-                    connection.settimeout(3)
-                    with c.wrap_socket(connection, server_side=True) as tls:
-                        tls.recv(1)
-                except OSError:
-                    pass
-
-            threading.Thread(target=handshake, args=(connection,), daemon=True).start()
+            answer(connection)
 
     for i, m in enumerate(MACHINES):
         threading.Thread(target=serve, args=(m, base_port + i), daemon=True).start()

@@ -55,8 +55,10 @@ def first(action, **match):
 
 
 # The time a machine counts as switched off: from the moment the check begins to stop it until its daemon
-# is active again. From then on every failure counts, a refused connection too: the 10 s of sentence (4) are
-# for the newest certificate. (docs/testing/1.2.6/READINGS.md, VTLS-002.)
+# is active again. From then on each connection that is refused, silent or fails counts: each one begun from
+# then on, whatever happens to it, and each one begun earlier that is refused or fails from then on. One that
+# was begun while the machine was off and never got an answer belongs to the time it was off. The 10 s of
+# sentence (4) are for the newest certificate, not for connections. (docs/testing/1.2.6/READINGS.md, VTLS-002.)
 off_windows = []
 for x in acts:
     if x["action"] == "off_begin":
@@ -70,8 +72,23 @@ def no_connection(h):
     return not h["ok"] and h.get("error", "").split(":")[0] in ("ConnectionRefusedError", "TimeoutError", "OSError")
 
 
-def excused(h):
-    return any(h["machine"] == m and s <= h.get("done", h["t"]) and h["t"] <= e for m, s, e in off_windows)
+def never_answered(h):
+    """The client gave up on a connection that nothing had taken. One that was taken and then got nothing
+    ("The handshake operation timed out") is not this: it failed."""
+    return h.get("error") == "TimeoutError: timed out"
+
+
+def off_time(h):
+    """Why the time a machine was off answers for this connection: it "ended" in it, or it was begun in it
+    and is one that never got an answer, still "waiting" when the daemon was back. None: it counts."""
+    done = h.get("done", h["t"])
+    for machine, off, back in off_windows:
+        if h["machine"] == machine:
+            if off <= done <= back:
+                return "ended"
+            if off <= h["t"] < back and never_answered(h):
+                return "waiting"
+    return None
 
 
 # (1) Replaced at least 3 times, each before its end.
@@ -102,8 +119,9 @@ else:
     verdict(1, "PASS", f"replacements: {count}, each before the end of the one before")
 
 # (2) No handshake fails and none presents an expired certificate, except on a machine switched off.
-bad = [h for h in hs if not excused(h) and (not h["ok"] or h["not_after"] < h["t"])]
-skipped = sum(1 for h in hs if excused(h) and not h["ok"])
+bad = [h for h in hs if not off_time(h) and (not h["ok"] or h["not_after"] < h["t"])]
+skipped = sum(1 for h in hs if off_time(h) == "ended" and not h["ok"])
+waiting = [h for h in hs if off_time(h) == "waiting"]
 serving_from = (first("all_serving") or {}).get("t")
 gaps = []
 if serving_from:
@@ -122,13 +140,32 @@ if bad:
     worst = bad[0]
     # What kind of failure it was: nothing answered, or a handshake that went wrong.
     silent = sum(1 for h in bad if no_connection(h))
-    verdict(2, "FAIL", f"{len(bad)} of {total} handshakes failed or presented an expired certificate ({expired} expired, {silent} connections refused or silent); first: "
+    returned = []  # for each failure on a machine that had been off: was it begun after the daemon was back?
+    for h in bad:
+        backs = [back for m, off, back in off_windows if h["machine"] == m and off <= h.get("done", h["t"])]
+        if backs and h.get("done", h["t"]) > backs[-1]:
+            returned.append(h["t"] >= backs[-1])
+    after = sum(returned)
+    verdict(2, "FAIL", f"{len(bad)} of {total} handshakes failed or presented an expired certificate ({expired} expired, {silent} connections refused or silent; "
+                       f"on the machine that was off, {after} begun after its daemon was back and {len(returned) - after} begun earlier); first: "
                        f"{worst['machine']} {worst['domain']} at {worst['t']:.1f}: {worst.get('error', 'expired')}")
 elif not serving_from or gaps:
     verdict(2, "NOT OBSERVED", "; ".join(gaps[:4]) or "the machines never all served both domains")
 else:
     verdict(2, "PASS", f"0 of {total} handshakes failed or presented an expired certificate "
-                       f"({skipped} failures on the machine switched off are excused; 0 connections refused or silent otherwise)")
+                       f"({skipped} failures on the machine switched off are excused and {len(waiting)} more, listed below; 0 connections refused or silent otherwise)")
+# Those excused although they ended after the daemon was back, apart, with when they were begun.
+for machine, off, back in off_windows:
+    mine = [h for h in waiting if h["machine"] == machine and off <= h["t"] < back]
+    on = next((x["t"] for x in acts if x["action"] == "on_begin" and x["machine"] == machine and x["t"] > off), None)
+    text = f"    excused apart: {len(mine)} connections to {machine}, begun while it was off and never answered, given up after its daemon was back"
+    if mine:
+        begun = ", ".join("%.2f" % (back - h["t"]) for h in mine)
+        given_up = [h["done"] - back for h in mine]
+        text += f" (given up {min(given_up):.2f} to {max(given_up):.2f} s after); begun, in seconds before the daemon was back: {begun}"
+        if on:
+            text += f"; the machine was started {back - on:.2f} s before it"
+    print(text)
 
 # (3) The leader killed between order and finalize.
 k = first("leader_killed")

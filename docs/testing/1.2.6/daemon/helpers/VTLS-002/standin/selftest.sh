@@ -2,7 +2,8 @@
 # Every sentence of VTLS-002 seen to fail when it should, and all six to pass when nothing is wrong:
 # the client, the tap, the scenario and the judge against stand-in clusters and a real Pebble.
 #   selftest.sh WORKDIR [FAULT...]        NCA_DOCKER_PREFIX (default nca-128v2) names the one container
-# The stand-ins run side by side, with certificates of 60 s. About 6 minutes.
+# The stand-ins run side by side, with certificates of 60 s. About 6 minutes. All pass six times with
+# `none` and `silent-while-off`, the second with its excused connections listed below sentence (2).
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 check=$(dirname "$here")
@@ -10,7 +11,8 @@ work=$(mkdir -p "$1" && cd "$1" && pwd)
 shift
 faults=("$@")
 [ ${#faults[@]} -gt 0 ] || faults=(none never-renews renews-late breaks-a-handshake loses-the-order
-    stale-after-return no-replaces ignores-ari late-without-ari logs-a-key)
+    stale-after-return no-replaces ignores-ari late-without-ari logs-a-key silent-while-off
+    refused-after-return silent-after-return fails-after-return refused-late drops-over-return hangs-over-return)
 name=${NCA_DOCKER_PREFIX:-nca-128v2}-pebble
 export PYTHONDONTWRITEBYTECODE=1
 
