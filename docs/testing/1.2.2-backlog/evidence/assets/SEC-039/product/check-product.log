@@ -1,0 +1,16 @@
+SEC-039 check product: webhook sec039, 221 requests of 221 in the capture, SDK /home/dev/nca123/t3/sdk/python/src
+package file /home/dev/nca123/t3/sdk/python/src/nabedra_container_apps/__init__.py; seed 20261221
+info: leader 0000000000000001, voters ['0000000000000001', '0000000000000002', '0000000000000004'], event calls per controller {'m1': 60, 'm2': 57, 'm4': 83}
+PASS N counts: 1 of 1
+PASS I independent HMAC over t.body: 221 of 221
+PASS A verify accepts (offline, max_skew 3650d): 221 of 221
+PASS A verify accepts (at receipt, default max_skew): 221 of 221
+PASS W wrong secret raises AuthenticationError: 221 of 221
+PASS T changed body byte raises AuthenticationError: 663 of 663
+PASS S changed timestamp raises AuthenticationError: 663 of 663
+info: replay at age 301.2 s since the newest capture, 341.7 s since the oldest
+PASS P1 replay after max_skew raises AuthenticationError: 221 of 221
+PASS P2 replay with renewed timestamp raises AuthenticationError: 221 of 221
+PASS D redelivery signed again, later timestamp, same body: 20 of 20
+info: distance between a request's t and its receive time: max 5 ms, median 2 ms
+RESULT product: PASS; groups failed: []

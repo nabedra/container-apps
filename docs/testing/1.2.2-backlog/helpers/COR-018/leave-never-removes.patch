@@ -1,0 +1,12 @@
+diff --git a/daemon/src/reconciler/mod.rs b/daemon/src/reconciler/mod.rs
+--- a/daemon/src/reconciler/mod.rs
++++ b/daemon/src/reconciler/mod.rs
+@@ -164,7 +164,7 @@ pub fn drained(snap: &ClusterSnapshot) -> Vec<MachineId> {
+
+ /// Leaving machines that hold no allocation any more: their removal may proceed.
+ pub fn leavable(snap: &ClusterSnapshot) -> Vec<MachineId> {
+-    empty_in_state(snap, OperationalState::Leaving)
++    empty_in_state(snap, OperationalState::Leaving).into_iter().filter(|_| false).collect()
+ }
+
+ fn empty_in_state(snap: &ClusterSnapshot, state: OperationalState) -> Vec<MachineId> {

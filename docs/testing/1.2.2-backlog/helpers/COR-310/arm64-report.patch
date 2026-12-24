@@ -1,0 +1,24 @@
+diff --git a/daemon/src/machine/facts.rs b/daemon/src/machine/facts.rs
+--- a/daemon/src/machine/facts.rs
++++ b/daemon/src/machine/facts.rs
+@@ -45,7 +45,7 @@
+ 
+ /// This host's architecture.
+ pub fn host_architecture() -> String {
+-    architecture(std::env::consts::ARCH)
++    architecture("aarch64")
+ }
+ 
+ /// An image platform as a machine reports it: `os/architecture`, each part 1 to 32 of
+diff --git a/daemon/src/cluster/mod.rs b/daemon/src/cluster/mod.rs
+--- a/daemon/src/cluster/mod.rs
++++ b/daemon/src/cluster/mod.rs
+@@ -522,7 +522,7 @@
+         hostname: hostname(),
+         addresses: vec![advertise.ip()],
+         advertise,
+-        architecture: std::env::consts::ARCH.to_string(),
++        architecture: "aarch64".to_string(),
+         operating_system: std::env::consts::OS.to_string(),
+         daemon_version: crate::VERSION.to_string(),
+         capacity,

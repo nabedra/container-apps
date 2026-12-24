@@ -1,0 +1,75 @@
+info uptime driver start: 33.13, 39.43, 76.67 | driver end: 42.67, 47.65, 63.06
+info cluster leader 0000000000000002; poll errors 0; control errors 23
+ok   (1) seven: health requests by (target, user agent): /h?probe=live nca-health x154, /h?probe=ready nca-health x299
+info     seven: probe peers ['100.64.0.1', '100.64.1.1', '100.64.2.1']
+ok   (7) cases run: ['200', 'tcp-open', '302', 'tcp-closed', '399', '400', '404', '500', 'late', 'refused']
+ok   (7) 200: expected ready True; read seven/0:a=True seven/0:b=True seven/1:a=True seven/1:b=True seven/2:a=True seven/2:b=True
+info     200 seven/0 a: before False, changed 3.34 s after the change, after 1 ready probes under it, read at 14.307 s, ready probe statuses [200]
+info     200 seven/0 b: before True, did not change, read at 15.431 s, ready probe statuses [200]
+info     200 seven/1 a: before False, changed 3.13 s after the change, after 1 ready probes under it, read at 14.097 s, ready probe statuses [200]
+info     200 seven/1 b: before True, did not change, read at 12.409 s, ready probe statuses [200]
+info     200 seven/2 a: before False, changed 3.267 s after the change, after 1 ready probes under it, read at 14.314 s, ready probe statuses [200]
+info     200 seven/2 b: before True, did not change, read at 12.238 s, ready probe statuses [200]
+ok   (7) tcp-open: expected ready True; read seventcp/0:a=True seventcp/0:b=True seventcp/1:a=True seventcp/1:b=True seventcp/2:a=True seventcp/2:b=True
+info     tcp-open seventcp/0 a: before False, changed 3.972 s after the change, after 0 ready probes under it, read at 17.0 s, ready probe statuses [], TCP connects logged 6
+info     tcp-open seventcp/0 b: before True, did not change, read at 17.0 s, ready probe statuses [], TCP connects logged 6
+info     tcp-open seventcp/1 a: before False, changed 3.815 s after the change, after 0 ready probes under it, read at 17.0 s, ready probe statuses [], TCP connects logged 6
+info     tcp-open seventcp/1 b: before True, did not change, read at 17.0 s, ready probe statuses [], TCP connects logged 7
+info     tcp-open seventcp/2 a: before False, changed 3.169 s after the change, after 0 ready probes under it, read at 17.002 s, ready probe statuses [], TCP connects logged 6
+info     tcp-open seventcp/2 b: before True, did not change, read at 17.0 s, ready probe statuses [], TCP connects logged 7
+ok   (7) 302: expected ready True; read seven/0:a=True seven/0:b=True seven/1:a=True seven/1:b=True seven/2:a=True seven/2:b=True
+info     302 seven/0 a: before False, changed 4.021 s after the change, after 1 ready probes under it, read at 15.408 s, ready probe statuses [302]
+info     302 seven/0 b: before True, did not change, read at 14.712 s, ready probe statuses [302]
+info     302 seven/1 a: before False, changed 3.147 s after the change, after 1 ready probes under it, read at 14.898 s, ready probe statuses [302]
+info     302 seven/1 b: before True, did not change, read at 15.338 s, ready probe statuses [302]
+info     302 seven/2 a: before False, changed 7.541 s after the change, after 1 ready probes under it, read at 16.35 s, ready probe statuses [302]
+info     302 seven/2 b: before True, did not change, read at 16.004 s, ready probe statuses [302]
+FAIL (7) tcp-closed: expected ready False; read seventcp/0:b=False seventcp/1:b=False seventcp/2:b=True
+info     tcp-closed seventcp/0 b: before True, changed 12.405 s after the change, after 0 ready probes under it, read at 17.001 s, ready probe statuses [], TCP connects logged 0
+info     tcp-closed seventcp/1 b: before True, changed 18.137 s after the change, after 0 ready probes under it, read at 17.0 s, ready probe statuses [], TCP connects logged 0
+info     tcp-closed seventcp/2 b: before True, did not change, read at 17.003 s, ready probe statuses [], TCP connects logged 0
+ok   (7) 399: expected ready True; read seven/0:a=True seven/0:b=True seven/1:a=True seven/1:b=True seven/2:a=True seven/2:b=True
+info     399 seven/0 a: before False, changed 3.544 s after the change, after 1 ready probes under it, read at 15.215 s, ready probe statuses [399]
+info     399 seven/0 b: before True, did not change, read at 14.901 s, ready probe statuses [399]
+info     399 seven/1 a: before False, changed 2.734 s after the change, after 1 ready probes under it, read at 14.617 s, ready probe statuses [399]
+info     399 seven/1 b: before True, did not change, read at 15.11 s, ready probe statuses [399]
+info     399 seven/2 a: before False, changed 1.429 s after the change, after 1 ready probes under it, read at 13.311 s, ready probe statuses [399]
+info     399 seven/2 b: before True, did not change, read at 16.38 s, ready probe statuses [399]
+FAIL (7) 400: expected ready False; read seven/0:a=True seven/0:b=True seven/1:a=True seven/1:b=True seven/2:a=True seven/2:b=True
+info     400 seven/0 a: before False, changed 3.5 s after the change, after 1 ready probes under it, read at 13.528 s, ready probe statuses [400]
+info     400 seven/0 b: before True, did not change, read at 15.423 s, ready probe statuses [400]
+info     400 seven/1 a: before False, changed 3.165 s after the change, after 1 ready probes under it, read at 14.902 s, ready probe statuses [400]
+info     400 seven/1 b: before True, did not change, read at 15.051 s, ready probe statuses [400]
+info     400 seven/2 a: before False, changed 3.074 s after the change, after 1 ready probes under it, read at 14.411 s, ready probe statuses [400]
+info     400 seven/2 b: before True, did not change, read at 12.729 s, ready probe statuses [400]
+FAIL (7) 404: expected ready False; read seven/0:a=True seven/0:b=True seven/1:a=True seven/1:b=True seven/2:a=True seven/2:b=True
+info     404 seven/0 a: before False, changed 2.24 s after the change, after 1 ready probes under it, read at 13.787 s, ready probe statuses [404]
+info     404 seven/0 b: before True, did not change, read at 15.39 s, ready probe statuses [404]
+info     404 seven/1 a: before False, changed 2.076 s after the change, after 1 ready probes under it, read at 13.571 s, ready probe statuses [404]
+info     404 seven/1 b: before True, did not change, read at 14.846 s, ready probe statuses [404]
+info     404 seven/2 a: before False, changed 2.663 s after the change, after 1 ready probes under it, read at 14.259 s, ready probe statuses [404]
+info     404 seven/2 b: before True, did not change, read at 14.319 s, ready probe statuses [404]
+ok   (7) 500: expected ready False; read seven/0:a=False seven/0:b=False seven/1:a=False seven/1:b=False seven/2:a=False seven/2:b=False
+info     500 seven/0 a: before False, did not change, read at 14.274 s, ready probe statuses [500]
+info     500 seven/0 b: before True, changed 35.977 s after the change, after 7 ready probes under it, read at 14.933 s, ready probe statuses [500]
+info     500 seven/1 a: before False, did not change, read at 14.007 s, ready probe statuses [500]
+info     500 seven/1 b: before True, changed 12.756 s after the change, after 3 ready probes under it, read at 14.418 s, ready probe statuses [500]
+info     500 seven/2 a: before False, did not change, read at 14.023 s, ready probe statuses [500]
+info     500 seven/2 b: before True, changed 15.148 s after the change, after 3 ready probes under it, read at 15.322 s, ready probe statuses [500]
+ok   (7) late: expected ready False; read seven/0:a=False seven/0:b=False seven/1:a=False seven/1:b=False seven/2:a=False seven/2:b=False
+info     late seven/0 a: before False, did not change, read at 20.831 s, ready probe statuses [200], caller hung up after [1.915, 1.961, 2.007] s
+info     late seven/0 b: before True, changed 19.69 s after the change, after 3 ready probes under it, read at 21.364 s, ready probe statuses [200], caller hung up after [2.217, 2.0, 2.006] s
+info     late seven/1 a: before False, did not change, read at 24.501 s, ready probe statuses [200], caller hung up after [1.86, 1.995, 1.875] s
+info     late seven/1 b: before True, changed 21.337 s after the change, after 3 ready probes under it, read at 23.039 s, ready probe statuses [200], caller hung up after [1.998, 1.999, 1.935] s
+info     late seven/2 a: before False, did not change, read at 25.354 s, ready probe statuses [200], caller hung up after [1.97, 2.016, 1.977] s
+info     late seven/2 b: before True, changed 21.032 s after the change, after 3 ready probes under it, read at 22.544 s, ready probe statuses [200], caller hung up after [1.877, 1.993, 1.996] s
+ok   (7) refused: expected ready False; read seven/0:a=False seven/0:b=False seven/1:a=False seven/1:b=False seven/2:a=False seven/2:b=False
+info     refused seven/0 a: before False, did not change, read at 17.0 s, ready probe statuses [], refused connections 5
+info     refused seven/0 b: before True, changed 12.308 s after the change, after 0 ready probes under it, read at 17.0 s, ready probe statuses [], refused connections 6
+info     refused seven/1 a: before False, did not change, read at 17.001 s, ready probe statuses [], refused connections 3
+info     refused seven/1 b: before True, changed 11.368 s after the change, after 0 ready probes under it, read at 17.0 s, ready probe statuses [], refused connections 6
+info     refused seven/2 a: before False, did not change, read at 17.003 s, ready probe statuses [], refused connections 6
+info     refused seven/2 b: before True, changed 15.356 s after the change, after 1 ready probes under it, read at 17.0 s, ready probe statuses [200], refused connections 5
+info (7) restarts in seven and seventcp: {'seventcp/0': 0, 'seventcp/2': 0, 'seventcp/1': 0, 'seven/2': 0, 'seven/1': 0, 'seven/0': 0}
+info pods whose logs hold other than one START line, of 6: {}
+RESULT: 3 failed check(s)

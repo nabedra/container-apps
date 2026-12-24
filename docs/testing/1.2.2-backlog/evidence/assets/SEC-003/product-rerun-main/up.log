@@ -1,0 +1,5 @@
+commit 12fcf7674748967c1b77f3181a242a9f847ae7f3; binary /home/dev/nca123/rel/nca-18e390aa sha256 0bff2d56fe7f854efac01025b85839c1bb26df57b535144a363e7e0b2e64596b; machines m1 m2 m3 m4 m5 m6 m7
+load 1.25 5.61 5.75
+Prepared nca-bl-sec003 at 172.31.238.29:5000; log /home/dev/nca123/live-nca-bl-sec003/fixture.log
+fleet up: m1 m2 m3 m4 m5 m6 m7 idle; load 1.82 4.87 5.47
+fleet of 7 up with nca-18e390aa;  12:45:22 up 1 day, 13:28,  1 user,  load average: 1.82, 4.87, 5.47

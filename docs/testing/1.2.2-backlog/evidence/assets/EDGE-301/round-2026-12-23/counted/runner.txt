@@ -1,0 +1,2 @@
+kernel 7.0.0-1021-aws, 4 CPUs, 15700 MiB memory, 88G free on /
+docker 29.4.2, cgroup cgroup2fs, inotify instances 1024

@@ -1,0 +1,26 @@
+[    0.0s] uptime start | 00:57:10 up 3 days,  1:40,  2 users,  load average: 8.95, 11.39, 17.70
+[    9.3s] cluster for z31: {'m1': ('a', 'controller', (1750, 2523293287)), 'm2': ('a', 'controller', (1750, 2523293287)), 'm3': ('a', 'controller', (1750, 2523293287)), 'm4': ('b', 'worker', (1750, 2523293287))}
+[    9.3s] uptime z31 start | 00:57:20 up 3 days,  1:40,  2 users,  load average: 8.96, 11.31, 17.61
+[   11.6s] z31: 1/20 seeds
+[   13.6s] z31: 2/20 seeds
+[   15.6s] z31: 3/20 seeds
+[   17.6s] z31: 4/20 seeds
+[   19.6s] z31: 5/20 seeds
+[   21.7s] z31: 6/20 seeds
+[   23.7s] z31: 7/20 seeds
+[   25.7s] z31: 8/20 seeds
+[   27.7s] z31: 9/20 seeds
+[   29.7s] z31: 10/20 seeds
+[   31.7s] z31: 11/20 seeds
+[   33.7s] z31: 12/20 seeds
+[   35.8s] z31: 13/20 seeds
+[   37.8s] z31: 14/20 seeds
+[   39.8s] z31: 15/20 seeds
+[   41.8s] z31: 16/20 seeds
+[   43.8s] z31: 17/20 seeds
+[   45.8s] z31: 18/20 seeds
+[   47.9s] z31: 19/20 seeds
+[   49.9s] z31: 20/20 seeds
+[   49.9s] uptime z31 done | 00:58:00 up 3 days,  1:41,  2 users,  load average: 8.40, 10.85, 17.19
+[   49.9s] uptime end | 00:58:00 up 3 days,  1:41,  2 users,  load average: 8.40, 10.85, 17.19
+[   49.9s] done; election retries: 0

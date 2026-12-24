@@ -1,0 +1,428 @@
+[
+ {
+  "detail": "reported 16000 m, expected 16000 m",
+  "id": "before.m1.C.cpu",
+  "ok": true,
+  "text": "m1 capacity cpu equals min(nproc 16, docker cpus) in millicores"
+ },
+ {
+  "detail": "reported 25201336320, expected 25201336320, difference 0 bytes (MemTotal 25201336320, docker memory 0)",
+  "id": "before.m1.C.memory",
+  "ok": true,
+  "text": "m1 capacity memory within 1 MiB of min(MemTotal, docker memory)"
+ },
+ {
+  "detail": "reported 1081101176832, expected 1081101176832, difference 0 bytes (df 1081101176832)",
+  "id": "before.m1.C.disk",
+  "ok": true,
+  "text": "m1 capacity disk within 1 MiB of the data filesystem"
+ },
+ {
+  "detail": "capacity 16000 m, allocatable 15750 m, reserved 250 m",
+  "id": "before.m1.A.cpu",
+  "ok": true,
+  "text": "m1 allocatable cpu == capacity - 250 m"
+ },
+ {
+  "detail": "capacity 25201336320, allocatable 23404398592, reserved 1796937728, expected 1796937728, difference 0",
+  "id": "before.m1.A.memory",
+  "ok": true,
+  "text": "m1 allocatable memory == capacity - 1796937728 (tolerance 1048576 bytes)"
+ },
+ {
+  "detail": "capacity 1081101176832, allocatable 972991059148, reserved 108110117684, expected 108110117684, difference 0",
+  "id": "before.m1.A.disk",
+  "ok": true,
+  "text": "m1 allocatable disk == capacity - 108110117684 (tolerance 1048576 bytes)"
+ },
+ {
+  "detail": "architecture amd64",
+  "id": "before.m1.X.arch",
+  "ok": true,
+  "text": "m1 reports architecture amd64 (uname -m x86_64)"
+ },
+ {
+  "detail": "reported 16000 m, expected 2000 m",
+  "id": "before.m2.C.cpu",
+  "ok": false,
+  "text": "m2 capacity cpu equals min(nproc 16, docker cpus) in millicores"
+ },
+ {
+  "detail": "reported 25201336320, expected 2147483648, difference 23053852672 bytes (MemTotal 25201336320, docker memory 2147483648)",
+  "id": "before.m2.C.memory",
+  "ok": false,
+  "text": "m2 capacity memory within 1 MiB of min(MemTotal, docker memory)"
+ },
+ {
+  "detail": "reported 1081101176832, expected 1081101176832, difference 0 bytes (df 1081101176832)",
+  "id": "before.m2.C.disk",
+  "ok": true,
+  "text": "m2 capacity disk within 1 MiB of the data filesystem"
+ },
+ {
+  "detail": "capacity 16000 m, allocatable 15750 m, reserved 250 m",
+  "id": "before.m2.A.cpu",
+  "ok": true,
+  "text": "m2 allocatable cpu == capacity - 250 m"
+ },
+ {
+  "detail": "capacity 25201336320, allocatable 23404398592, reserved 1796937728, expected 1796937728, difference 0",
+  "id": "before.m2.A.memory",
+  "ok": true,
+  "text": "m2 allocatable memory == capacity - 1796937728 (tolerance 1048576 bytes)"
+ },
+ {
+  "detail": "capacity 1081101176832, allocatable 972991059148, reserved 108110117684, expected 108110117684, difference 0",
+  "id": "before.m2.A.disk",
+  "ok": true,
+  "text": "m2 allocatable disk == capacity - 108110117684 (tolerance 1048576 bytes)"
+ },
+ {
+  "detail": "architecture amd64",
+  "id": "before.m2.X.arch",
+  "ok": true,
+  "text": "m2 reports architecture amd64 (uname -m x86_64)"
+ },
+ {
+  "detail": "reported cpu 16000 m, memory 25201336320 (2 GiB = 2147483648)",
+  "id": "before.M2.exact",
+  "ok": false,
+  "text": "m2 capacity is cpu 2.0 and memory exactly 2 GiB"
+ },
+ {
+  "detail": "nproc 16, MemTotal 25201336320",
+  "id": "before.M2.larger",
+  "ok": true,
+  "text": "m2's host is larger than its cap (nproc > 2 and MemTotal > 2 GiB inside the container)"
+ },
+ {
+  "detail": "nproc 16, reported 16000 m; MemTotal 25201336320, reported 25201336320",
+  "id": "before.M1.nolimit",
+  "ok": true,
+  "text": "m1 has no limit (docker cpus 0, memory 0) and reports the host's nproc and MemTotal"
+ },
+ {
+  "detail": "reported 16000 m, expected 2000 m",
+  "id": "before.m3.C.cpu",
+  "ok": false,
+  "text": "m3 capacity cpu equals min(nproc 16, docker cpus) in millicores"
+ },
+ {
+  "detail": "reported 25201336320, expected 3221225472, difference 21980110848 bytes (MemTotal 25201336320, docker memory 3221225472)",
+  "id": "before.m3.C.memory",
+  "ok": false,
+  "text": "m3 capacity memory within 1 MiB of min(MemTotal, docker memory)"
+ },
+ {
+  "detail": "reported 1081101176832, expected 1081101176832, difference 0 bytes (df 1081101176832)",
+  "id": "before.m3.C.disk",
+  "ok": true,
+  "text": "m3 capacity disk within 1 MiB of the data filesystem"
+ },
+ {
+  "detail": "capacity 16000 m, allocatable 15500 m, reserved 500 m",
+  "id": "before.m3.A.cpu",
+  "ok": true,
+  "text": "m3 allocatable cpu == capacity - 500 m"
+ },
+ {
+  "detail": "capacity 25201336320, allocatable 24127594496, reserved 1073741824, expected 1073741824, difference 0",
+  "id": "before.m3.A.memory",
+  "ok": true,
+  "text": "m3 allocatable memory == capacity - 1073741824 (tolerance 0 bytes)"
+ },
+ {
+  "detail": "capacity 1081101176832, allocatable 1075732467712, reserved 5368709120, expected 5368709120, difference 0",
+  "id": "before.m3.A.disk",
+  "ok": true,
+  "text": "m3 allocatable disk == capacity - 5368709120 (tolerance 0 bytes)"
+ },
+ {
+  "detail": "architecture amd64",
+  "id": "before.m3.X.arch",
+  "ok": true,
+  "text": "m3 reports architecture amd64 (uname -m x86_64)"
+ },
+ {
+  "detail": "reported 16000 m, expected 2000 m",
+  "id": "before.m4.C.cpu",
+  "ok": false,
+  "text": "m4 capacity cpu equals min(nproc 16, docker cpus) in millicores"
+ },
+ {
+  "detail": "reported 25201336320, expected 3221225472, difference 21980110848 bytes (MemTotal 25201336320, docker memory 3221225472)",
+  "id": "before.m4.C.memory",
+  "ok": false,
+  "text": "m4 capacity memory within 1 MiB of min(MemTotal, docker memory)"
+ },
+ {
+  "detail": "reported 1081101176832, expected 1081101176832, difference 0 bytes (df 1081101176832)",
+  "id": "before.m4.C.disk",
+  "ok": true,
+  "text": "m4 capacity disk within 1 MiB of the data filesystem"
+ },
+ {
+  "detail": "capacity 16000 m, allocatable 15750 m, reserved 250 m",
+  "id": "before.m4.A.cpu",
+  "ok": true,
+  "text": "m4 allocatable cpu == capacity - 250 m"
+ },
+ {
+  "detail": "capacity 25201336320, allocatable 24127594496, reserved 1073741824, expected 1073741824, difference 0",
+  "id": "before.m4.A.memory",
+  "ok": true,
+  "text": "m4 allocatable memory == capacity - 1073741824 (tolerance 0 bytes)"
+ },
+ {
+  "detail": "capacity 1081101176832, allocatable 972991059148, reserved 108110117684, expected 108110117684, difference 0",
+  "id": "before.m4.A.disk",
+  "ok": true,
+  "text": "m4 allocatable disk == capacity - 108110117684 (tolerance 1048576 bytes)"
+ },
+ {
+  "detail": "architecture amd64",
+  "id": "before.m4.X.arch",
+  "ok": true,
+  "text": "m4 reports architecture amd64 (uname -m x86_64)"
+ },
+ {
+  "detail": "12 machine reads x 3 routes equal",
+  "id": "before.V",
+  "ok": true,
+  "text": "capacity and allocatable equal through machines.get(), machines.list() and nca machine get, on each of the 3 controllers"
+ },
+ {
+  "detail": "cluster cpu=64.0 memory=100805345280 disk=4324404707328; sum cpu=64.0 memory=100805345280 disk=4324404707328",
+  "id": "before.S.capacity.m1",
+  "ok": true,
+  "text": "cluster.resources() capacity through m1 equals the sum over the 4 machines, exactly"
+ },
+ {
+  "detail": "cluster cpu=64.0 memory=100805345280 disk=4324404707328; sum cpu=64.0 memory=100805345280 disk=4324404707328",
+  "id": "before.S.capacity.m2",
+  "ok": true,
+  "text": "cluster.resources() capacity through m2 equals the sum over the 4 machines, exactly"
+ },
+ {
+  "detail": "cluster cpu=64.0 memory=100805345280 disk=4324404707328; sum cpu=64.0 memory=100805345280 disk=4324404707328",
+  "id": "before.S.capacity.m4",
+  "ok": true,
+  "text": "cluster.resources() capacity through m4 equals the sum over the 4 machines, exactly"
+ },
+ {
+  "detail": "cluster cpu=62.75 memory=95063986176 disk=3994705645156; sum cpu=62.75 memory=95063986176 disk=3994705645156",
+  "id": "before.S.allocatable.m1",
+  "ok": true,
+  "text": "cluster.resources() allocatable through m1 equals the sum over the 4 machines, exactly"
+ },
+ {
+  "detail": "cluster cpu=62.75 memory=95063986176 disk=3994705645156; sum cpu=62.75 memory=95063986176 disk=3994705645156",
+  "id": "before.S.allocatable.m2",
+  "ok": true,
+  "text": "cluster.resources() allocatable through m2 equals the sum over the 4 machines, exactly"
+ },
+ {
+  "detail": "cluster cpu=62.75 memory=95063986176 disk=3994705645156; sum cpu=62.75 memory=95063986176 disk=3994705645156",
+  "id": "before.S.allocatable.m4",
+  "ok": true,
+  "text": "cluster.resources() allocatable through m4 equals the sum over the 4 machines, exactly"
+ },
+ {
+  "detail": "responder_reserved {'cpu': 0.0, 'memory': 0, 'disk': 0}",
+  "id": "before.S.noresp.m1",
+  "ok": true,
+  "text": "controller m1 (no handler declared) holds no responder reserve"
+ },
+ {
+  "detail": "allocatable {'cpu': 15.75, 'memory': 23404398592, 'disk': 972991059148}, allocated {'cpu': 0.0, 'memory': 0, 'disk': 0}, available {'cpu': 15.75, 'memory': 23404398592, 'disk': 972991059148}",
+  "id": "before.S.avail.m1",
+  "ok": true,
+  "text": "m1 available == allocatable - allocated"
+ },
+ {
+  "detail": "responder_reserved {'cpu': 0.0, 'memory': 0, 'disk': 0}",
+  "id": "before.S.noresp.m2",
+  "ok": true,
+  "text": "controller m2 (no handler declared) holds no responder reserve"
+ },
+ {
+  "detail": "allocatable {'cpu': 15.75, 'memory': 23404398592, 'disk': 972991059148}, allocated {'cpu': 0.0, 'memory': 0, 'disk': 0}, available {'cpu': 15.75, 'memory': 23404398592, 'disk': 972991059148}",
+  "id": "before.S.avail.m2",
+  "ok": true,
+  "text": "m2 available == allocatable - allocated"
+ },
+ {
+  "detail": "responder_reserved {'cpu': 0.0, 'memory': 0, 'disk': 0}",
+  "id": "before.S.noresp.m4",
+  "ok": true,
+  "text": "controller m4 (no handler declared) holds no responder reserve"
+ },
+ {
+  "detail": "allocatable {'cpu': 15.75, 'memory': 24127594496, 'disk': 972991059148}, allocated {'cpu': 0.0, 'memory': 0, 'disk': 0}, available {'cpu': 15.75, 'memory': 24127594496, 'disk': 972991059148}",
+  "id": "before.S.avail.m4",
+  "ok": true,
+  "text": "m4 available == allocatable - allocated"
+ },
+ {
+  "detail": "machine_count 4, leader 0000000000000001",
+  "id": "before.S.count",
+  "ok": true,
+  "text": "the cluster counts 4 machines"
+ },
+ {
+  "detail": "seen after None s (first sample of the new value); 176 samples; uptime 08:19:59 up 1 day,  9:03,  1 user,  load average: 11.72, 11.19, 7.47",
+  "id": "restart.R",
+  "ok": false,
+  "text": "m2's new capacity (cpu 1.0, memory 1 GiB) is reported through m1 within 30 s of the restart"
+ },
+ {
+  "detail": "reported 16000 m, expected 1000 m",
+  "id": "after.m2.C.cpu",
+  "ok": false,
+  "text": "m2 capacity cpu equals min(nproc 16, docker cpus) in millicores"
+ },
+ {
+  "detail": "reported 25201336320, expected 1073741824, difference 24127594496 bytes (MemTotal 25201336320, docker memory 1073741824)",
+  "id": "after.m2.C.memory",
+  "ok": false,
+  "text": "m2 capacity memory within 1 MiB of min(MemTotal, docker memory)"
+ },
+ {
+  "detail": "reported 1081101176832, expected 1081101176832, difference 0 bytes (df 1081101176832)",
+  "id": "after.m2.C.disk",
+  "ok": true,
+  "text": "m2 capacity disk within 1 MiB of the data filesystem"
+ },
+ {
+  "detail": "capacity 16000 m, allocatable 15750 m, reserved 250 m",
+  "id": "after.m2.A.cpu",
+  "ok": true,
+  "text": "m2 allocatable cpu == capacity - 250 m"
+ },
+ {
+  "detail": "capacity 25201336320, allocatable 23404398592, reserved 1796937728, expected 1796937728, difference 0",
+  "id": "after.m2.A.memory",
+  "ok": true,
+  "text": "m2 allocatable memory == capacity - 1796937728 (tolerance 1048576 bytes)"
+ },
+ {
+  "detail": "capacity 1081101176832, allocatable 972991059148, reserved 108110117684, expected 108110117684, difference 0",
+  "id": "after.m2.A.disk",
+  "ok": true,
+  "text": "m2 allocatable disk == capacity - 108110117684 (tolerance 1048576 bytes)"
+ },
+ {
+  "detail": "architecture amd64",
+  "id": "after.m2.X.arch",
+  "ok": true,
+  "text": "m2 reports architecture amd64 (uname -m x86_64)"
+ },
+ {
+  "detail": "reported cpu 16000 m, memory 25201336320",
+  "id": "after.R.exact",
+  "ok": false,
+  "text": "m2 capacity after the restart is cpu 1.0 and memory exactly 1 GiB"
+ },
+ {
+  "detail": "",
+  "id": "after.unchanged.m1",
+  "ok": true,
+  "text": "m1 reports the same capacity and allocatable after m2's restart"
+ },
+ {
+  "detail": "",
+  "id": "after.unchanged.m3",
+  "ok": true,
+  "text": "m3 reports the same capacity and allocatable after m2's restart"
+ },
+ {
+  "detail": "",
+  "id": "after.unchanged.m4",
+  "ok": true,
+  "text": "m4 reports the same capacity and allocatable after m2's restart"
+ },
+ {
+  "detail": "12 machine reads x 3 routes equal",
+  "id": "after.V",
+  "ok": true,
+  "text": "capacity and allocatable equal through machines.get(), machines.list() and nca machine get, on each of the 3 controllers"
+ },
+ {
+  "detail": "cluster cpu=64.0 memory=100805345280 disk=4324404707328; sum cpu=64.0 memory=100805345280 disk=4324404707328",
+  "id": "after.S.capacity.m1",
+  "ok": true,
+  "text": "cluster.resources() capacity through m1 equals the sum over the 4 machines, exactly"
+ },
+ {
+  "detail": "cluster cpu=64.0 memory=100805345280 disk=4324404707328; sum cpu=64.0 memory=100805345280 disk=4324404707328",
+  "id": "after.S.capacity.m2",
+  "ok": true,
+  "text": "cluster.resources() capacity through m2 equals the sum over the 4 machines, exactly"
+ },
+ {
+  "detail": "cluster cpu=64.0 memory=100805345280 disk=4324404707328; sum cpu=64.0 memory=100805345280 disk=4324404707328",
+  "id": "after.S.capacity.m4",
+  "ok": true,
+  "text": "cluster.resources() capacity through m4 equals the sum over the 4 machines, exactly"
+ },
+ {
+  "detail": "cluster cpu=62.75 memory=95063986176 disk=3994705645156; sum cpu=62.75 memory=95063986176 disk=3994705645156",
+  "id": "after.S.allocatable.m1",
+  "ok": true,
+  "text": "cluster.resources() allocatable through m1 equals the sum over the 4 machines, exactly"
+ },
+ {
+  "detail": "cluster cpu=62.75 memory=95063986176 disk=3994705645156; sum cpu=62.75 memory=95063986176 disk=3994705645156",
+  "id": "after.S.allocatable.m2",
+  "ok": true,
+  "text": "cluster.resources() allocatable through m2 equals the sum over the 4 machines, exactly"
+ },
+ {
+  "detail": "cluster cpu=62.75 memory=95063986176 disk=3994705645156; sum cpu=62.75 memory=95063986176 disk=3994705645156",
+  "id": "after.S.allocatable.m4",
+  "ok": true,
+  "text": "cluster.resources() allocatable through m4 equals the sum over the 4 machines, exactly"
+ },
+ {
+  "detail": "responder_reserved {'cpu': 0.0, 'memory': 0, 'disk': 0}",
+  "id": "after.S.noresp.m1",
+  "ok": true,
+  "text": "controller m1 (no handler declared) holds no responder reserve"
+ },
+ {
+  "detail": "allocatable {'cpu': 15.75, 'memory': 23404398592, 'disk': 972991059148}, allocated {'cpu': 0.0, 'memory': 0, 'disk': 0}, available {'cpu': 15.75, 'memory': 23404398592, 'disk': 972991059148}",
+  "id": "after.S.avail.m1",
+  "ok": true,
+  "text": "m1 available == allocatable - allocated"
+ },
+ {
+  "detail": "responder_reserved {'cpu': 0.0, 'memory': 0, 'disk': 0}",
+  "id": "after.S.noresp.m2",
+  "ok": true,
+  "text": "controller m2 (no handler declared) holds no responder reserve"
+ },
+ {
+  "detail": "allocatable {'cpu': 15.75, 'memory': 23404398592, 'disk': 972991059148}, allocated {'cpu': 0.0, 'memory': 0, 'disk': 0}, available {'cpu': 15.75, 'memory': 23404398592, 'disk': 972991059148}",
+  "id": "after.S.avail.m2",
+  "ok": true,
+  "text": "m2 available == allocatable - allocated"
+ },
+ {
+  "detail": "responder_reserved {'cpu': 0.0, 'memory': 0, 'disk': 0}",
+  "id": "after.S.noresp.m4",
+  "ok": true,
+  "text": "controller m4 (no handler declared) holds no responder reserve"
+ },
+ {
+  "detail": "allocatable {'cpu': 15.75, 'memory': 24127594496, 'disk': 972991059148}, allocated {'cpu': 0.0, 'memory': 0, 'disk': 0}, available {'cpu': 15.75, 'memory': 24127594496, 'disk': 972991059148}",
+  "id": "after.S.avail.m4",
+  "ok": true,
+  "text": "m4 available == allocatable - allocated"
+ },
+ {
+  "detail": "machine_count 4, leader 0000000000000001",
+  "id": "after.S.count",
+  "ok": true,
+  "text": "the cluster counts 4 machines"
+ }
+]

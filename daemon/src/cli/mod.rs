@@ -102,12 +102,79 @@ fn idem_key() -> String {
     uuid::Uuid::new_v4().simple().to_string()
 }
 
+/// How long a command waits for a local daemon that is restarting: the stop (at most 5 s for the
+/// requests in flight), systemd's pause (`RestartSec`) and the start.
+const RESTART_WAIT: Duration = Duration::from_secs(15);
+
+/// Waits until the local daemon's socket accepts connections, for as long as systemd says the
+/// daemon runs or is on its way (it opens the socket last, and closes it first). `false` at
+/// `deadline`, and at once when no daemon is coming or the socket is not this user's to open.
+async fn daemon_back(deadline: std::time::Instant) -> bool {
+    let mut stopped = false;
+    // Growing pauses: many waiting commands asking systemd at once would hold up the very start
+    // they wait for.
+    let mut pause = Duration::from_millis(100);
+    loop {
+        match tokio::net::UnixStream::connect(local_socket()).await {
+            Ok(_) => return true,
+            Err(e) if socket_closed(&e) => {}
+            Err(_) => return false,
+        }
+        let coming = matches!(
+            crate::install::unit_state().as_str(),
+            "active" | "activating" | "deactivating" | "reloading"
+        );
+        // `systemctl restart` passes through `inactive` between its stop and its start.
+        if (!coming && stopped) || std::time::Instant::now() >= deadline {
+            return false;
+        }
+        stopped = !coming;
+        tokio::time::sleep(pause).await;
+        pause = (pause * 2).min(Duration::from_secs(1));
+    }
+}
+
+/// Nothing listens on the socket: its file is missing, or the daemon that made it is gone.
+fn socket_closed(e: &std::io::Error) -> bool {
+    use std::io::ErrorKind::{ConnectionRefused, NotFound};
+    matches!(e.kind(), ConnectionRefused | NotFound)
+}
+
+/// Runs `send`, one request to `c`, through a restart of the local daemon. A request that never
+/// reached the daemon (its socket was closed) is sent once the daemon is back. One that did,
+/// and whose answer the restart cut or refused, is sent again only when `repeatable`.
+async fn through_restart<T>(
+    c: &Client,
+    repeatable: bool,
+    send: impl AsyncFn() -> Result<T>,
+) -> Result<T> {
+    let deadline = std::time::Instant::now() + RESTART_WAIT;
+    loop {
+        let e = match send().await {
+            Err(e) if matches!(c.endpoint, client::Endpoint::Unix(_)) => e,
+            r => return r,
+        };
+        let again = client::is_unreachable_local(&e)
+            || (repeatable
+                && matches!(e.code, ErrorCode::Unavailable | ErrorCode::UnknownOutcome)
+                && (client::is_cut(&e)
+                    || tokio::net::UnixStream::connect(local_socket())
+                        .await
+                        .is_err_and(|e| socket_closed(&e))));
+        if !again || std::time::Instant::now() >= deadline || !daemon_back(deadline).await {
+            return Err(e);
+        }
+    }
+}
+
 async fn get(c: &Client, path: &str) -> Result<Value> {
-    c.request("GET", path, None, &[]).await
+    through_restart(c, true, async || c.request("GET", path, None, &[]).await).await
 }
 
 /// A write with a fresh `Idempotency-Key` plus `extra` headers. An `unknown_outcome` is sent
-/// again with the same key (the daemon answers a repeat with the original response).
+/// again with the same key (the daemon answers a repeat with the original response). Only the
+/// first attempt waits for a restarting daemon, so that wait never sends a write twice: the
+/// machine's own routes (`/v3/local/...`) keep no keys.
 async fn write(
     c: &Client,
     method: &str,
@@ -132,7 +199,13 @@ async fn write_with_key(
     let mut delay = Duration::from_millis(500);
     let mut attempt = 1;
     loop {
-        match c.request(method, path, body, &headers).await {
+        let send = async || c.request(method, path, body, &headers).await;
+        let sent = if attempt == 1 {
+            through_restart(c, false, send).await
+        } else {
+            send().await
+        };
+        match sent {
             Err(e)
                 if attempt < WRITE_ATTEMPTS
                     && (e.code == ErrorCode::UnknownOutcome
@@ -180,7 +253,9 @@ async fn list_n(
         if let Some(t) = &token {
             q.push(format!("page_token={}", encode(t)));
         }
-        let v: Value = c.request(method, &with_query(path, &q), body, &[]).await?;
+        let page = with_query(path, &q);
+        let send = async || c.request(method, &page, body, &[]).await;
+        let v: Value = through_restart(c, method == "GET", send).await?;
         let mut m = match v {
             Value::Object(m) => m,
             Value::Null => return Ok((out, None)),
@@ -281,7 +356,7 @@ fn is_time_key(key: &str) -> bool {
     key.ends_with("_at")
         || matches!(
             key,
-            "timestamp" | "deadline" | "last_seen" | "last_attempt_at" | "ts"
+            "timestamp" | "deadline" | "last_seen" | "last_attempt_at" | "not_before" | "ts"
         )
 }
 
@@ -557,8 +632,13 @@ fn read_spec(path: &Path) -> Result<Value> {
     if bytes.len() as u64 > MAX_SPEC {
         return Err(Error::invalid(format!("{name}: larger than 4 MiB")));
     }
-    let v: Value =
-        serde_json::from_slice(&bytes).map_err(|e| Error::invalid(format!("{name}: {e}")))?;
+    // A number out of range in well-formed JSON is refused at its field, as the daemon does.
+    let v: Value = serde_json::from_slice(&bytes).map_err(|e| {
+        match crate::v2::wire::parse::<Value>(&bytes) {
+            Err(at) if at.path.is_some() => at,
+            _ => Error::invalid(format!("{name}: {e}")),
+        }
+    })?;
     if !v.is_object() {
         return Err(Error::invalid(format!("{name}: expected a JSON object")));
     }
@@ -725,7 +805,6 @@ pub async fn uninstall(g: &Global, purge: bool) -> Result<()> {
 
 pub async fn status(g: &Global) -> Result<()> {
     let sock = local_socket();
-    let unit = crate::install::unit_state();
     if let Err(e) = tokio::net::UnixStream::connect(&sock).await {
         if e.kind() == std::io::ErrorKind::PermissionDenied {
             return Err(Error::forbidden(format!(
@@ -736,10 +815,14 @@ pub async fn status(g: &Global) -> Result<()> {
         if !crate::install::has_unit() {
             return Err(setup::no_daemon());
         }
-        return Err(Error::unavailable(format!(
-            "the daemon is not running (unit: {unit}); start it with `nca start`"
-        )));
+        if !daemon_back(std::time::Instant::now() + RESTART_WAIT).await {
+            return Err(Error::unavailable(format!(
+                "the daemon is not running (unit: {}); start it with `nca start`",
+                crate::install::unit_state()
+            )));
+        }
     }
+    let unit = crate::install::unit_state();
     let c = local_client();
     // FT-036: the machine's own view comes from the local daemon alone; the cluster status
     // is bounded so `nca status` answers within 2 s while the quorum is lost.
@@ -778,10 +861,16 @@ pub async fn status(g: &Global) -> Result<()> {
     println!("version     {}", col(&local, "/version"));
     println!("api         v{}", col(&local, "/api_version"));
     if initialised {
+        println!("state       initialised");
         println!("machine     {}", col(&local, "/machine"));
         println!("cluster id  {}", col(&local, "/cluster_id"));
         println!("role        {}", col(&local, "/role"));
+        // `voter` is also true on a standby: the machine holds the cluster's state.
+        let controller = local.get("voter").and_then(Value::as_bool) == Some(true);
+        println!("controller  {}", if controller { "yes" } else { "no" });
         println!("leader      {}", col(&local, "/leader"));
+        println!("leader at   {}", col(&local, "/leader_addr"));
+        println!("view index  {}", col(&local, "/view_cursor"));
         println!(
             "view age    {}",
             field(&local, "/view_age_ms").map_or_else(|| "-".into(), |ms| format!("{ms} ms"))
@@ -794,6 +883,8 @@ pub async fn status(g: &Global) -> Result<()> {
         println!();
         println!("{}", col(&local, "/message"));
         return Ok(());
+    } else {
+        println!("state       not initialised");
     }
     match cluster {
         Ok(v) => {
@@ -1352,7 +1443,7 @@ pub async fn events(g: &Global, a: EventsArgs) -> Result<()> {
 }
 
 /// v2.md §13: a stream with no data at all (the server sends an empty keepalive line after
-/// 15 s of silence) for this long is a broken connection.
+/// 5 s of silence) for this long is a broken connection.
 const EVENT_SILENCE: Duration = Duration::from_secs(45);
 /// DECISIONS 41 (the SDK watch's budget too): `nca events --follow` gives up after this many
 /// consecutive failed attempts, waiting these delays (plus 0-20 % jitter) before each retry,
@@ -1525,7 +1616,11 @@ async fn left_here(cl: &Client) -> Option<String> {
     if !matches!(cl.endpoint, client::Endpoint::Unix(_)) {
         return None;
     }
-    let status = get(cl, "/v3/local/status").await.ok()?;
+    // Not `get`: a follower has its own budget for a daemon that is away.
+    let status: Value = cl
+        .request("GET", "/v3/local/status", None, &[])
+        .await
+        .ok()?;
     status.get("left").filter(|l| l.is_object())?;
     Some(
         str_of(&status, "/message")
@@ -1574,9 +1669,10 @@ fn stream_error(line: &Value) -> Result<()> {
 }
 
 /// Log lines (v2.md §9 `Log`, NDJSON): `--json` prints each line unchanged; otherwise
-/// `TIME POD [stderr] MESSAGE`.
+/// `TIME POD [stderr] MESSAGE`. A daemon that stops ends its streams as it ends one whose pod
+/// is gone, so after the last line the daemon must still answer, else the stream was cut.
 async fn stream_logs(g: &Global, cl: &Client, path: &str) -> Result<()> {
-    let s = cl.stream(path).await?;
+    let s = through_restart(cl, true, async || cl.stream(path).await).await?;
     let mut lines = Box::pin(client::ndjson(s));
     while let Some(line) = lines.next().await {
         let line = line?;
@@ -1601,7 +1697,14 @@ async fn stream_logs(g: &Global, cl: &Client, path: &str) -> Result<()> {
             return Ok(());
         }
     }
-    Ok(())
+    // Not `get`: it would wait for a daemon that restarts, and the stream is lost by then.
+    match cl.request::<Value>("GET", "/v3/info", None, &[]).await {
+        Err(e) if e.code == ErrorCode::Unavailable => Err(stream_failed(
+            e,
+            "the log stream ended and the daemon no longer answers".into(),
+        )),
+        _ => Ok(()),
+    }
 }
 
 // ───────────────────────────── daemon-local webhooks ─────────────────────────────
@@ -1825,29 +1928,50 @@ const LEAVE_WAIT: Duration = Duration::from_secs(15 * 60);
 /// context. Waits until the daemon reports that the machine left (its pods moved, its seat
 /// handed over, it is gone from `nca machines`) and ends with that, never with the connection
 /// error of the daemon's restart into the left state. A machine that already left answers so
-/// again. After [`LEAVE_WAIT`] it returns, saying the leave goes on.
+/// again. A repeat while the leave is under way starts nothing: it waits for that leave the
+/// same way and ends as a leave of a machine that already left. After [`LEAVE_WAIT`] it
+/// returns, saying the leave goes on.
 async fn leave(g: &Global) -> Result<()> {
     let cl = local_client();
-    let v = write(&cl, "POST", "/v3/local/leave", Some(&json!({})), &[]).await?;
+    // A leave can be sent again whatever became of the first: the daemon answers a repeat with
+    // the leave under way, or with the cluster it left.
+    let v = through_restart(&cl, true, async || {
+        write(&cl, "POST", "/v3/local/leave", Some(&json!({})), &[]).await
+    })
+    .await?;
     let id = col(&v, "/machine_id");
-    if str_of(&v, "/state") == Some("left") {
+    let already_left = |cluster_id: String, body: &Value| {
         done(
             g,
             format!(
-                "machine {id} already left cluster {}; nca status shows how to join again",
-                col(&v, "/cluster_id")
+                "machine {id} already left cluster {cluster_id}; nca status shows how to join again"
             ),
-            &v,
+            body,
         );
+    };
+    if str_of(&v, "/state") == Some("left") {
+        already_left(col(&v, "/cluster_id"), &v);
         return Ok(());
     }
-    note(
-        g,
-        format!(
-            "machine {id} is leaving the cluster: its pods move to other machines, a controller \
-             gives up its Raft seat, then the machine is removed from nca machines; waiting..."
-        ),
-    );
+    let repeat = v.get("already_leaving").and_then(Value::as_bool) == Some(true);
+    if repeat {
+        note(
+            g,
+            format!(
+                "machine {id} is leaving the cluster already: this call starts nothing new and \
+                 waits for that leave to finish..."
+            ),
+        );
+    } else {
+        note(
+            g,
+            format!(
+                "machine {id} is leaving the cluster: its pods move to other machines, a \
+                 controller gives up its Raft seat, then the machine is removed from nca \
+                 machines; waiting..."
+            ),
+        );
+    }
     let deadline = std::time::Instant::now() + LEAVE_WAIT;
     while std::time::Instant::now() < deadline {
         tokio::time::sleep(Duration::from_secs(2)).await;
@@ -1863,6 +1987,10 @@ async fn leave(g: &Global) -> Result<()> {
             "state": "left",
             "cluster_id": left.get("cluster_id"),
         });
+        if repeat {
+            already_left(col(left, "/cluster_id"), &body);
+            return Ok(());
+        }
         done(
             g,
             format!(
@@ -2685,7 +2813,7 @@ pub async fn deploy(g: &Global, args: DeployArgs) -> Result<()> {
     if let Some(wait) = &args.wait {
         parse_duration_ms(wait)?;
     }
-    let mut body = read_spec(&args.file)?;
+    let mut body = read_spec(&args.file).map_err(crate::state::batch::in_body)?;
     if body.get("resources").is_none_or(|v| !v.is_array()) || body.as_object().unwrap().len() != 1 {
         return Err(Error::invalid(
             "expected a JSON object with a resources array of {kind, spec} entries",

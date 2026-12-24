@@ -1,0 +1,15 @@
+== m1: config.json {"cron_interval": {"secs": 30, "nanos": 0}} ; binary sha256 94169806dd74d0080c81d281f0f0b9644ea75fc5190b57f9a486132809683ce0 ; nca 1.2.2 (admin API v3)
+== m2: config.json {"cron_interval": {"secs": 30, "nanos": 0}} ; binary sha256 94169806dd74d0080c81d281f0f0b9644ea75fc5190b57f9a486132809683ce0 ; nca 1.2.2 (admin API v3)
+== m3: config.json {"cron_interval": {"secs": 30, "nanos": 0}} ; binary sha256 94169806dd74d0080c81d281f0f0b9644ea75fc5190b57f9a486132809683ce0 ; nca 1.2.2 (admin API v3)
+== m4: config.json {"cron_interval": {"secs": 30, "nanos": 0}} ; binary sha256 94169806dd74d0080c81d281f0f0b9644ea75fc5190b57f9a486132809683ce0 ; nca 1.2.2 (admin API v3)
+== m1: leader lines
+1797862367.231715 m1 nca[517]: 2026-12-21T14:12:47.231599Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=2
+1797862377.959164 m1 nca[911]: 2026-12-21T14:12:57.959075Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=2
+1797862388.995097 m1 nca[1299]: 2026-12-21T14:13:08.995009Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=2
+1797862417.175611 m1 nca[1690]: 2026-12-21T14:13:37.175421Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=2
+1797862448.600838 m1 nca[1986]: 2026-12-21T14:14:08.600773Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=3
+1797862477.905009 m1 nca[2072]: 2026-12-21T14:14:37.904888Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=4
+1797862568.123406 m1 nca[2195]: 2026-12-21T14:16:08.123337Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=5
+1797862597.396401 m1 nca[2269]: 2026-12-21T14:16:37.396306Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=6
+== m2: leader lines
+== m4: leader lines

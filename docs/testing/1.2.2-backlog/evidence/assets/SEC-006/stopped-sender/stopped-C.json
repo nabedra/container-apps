@@ -1,0 +1,5371 @@
+{
+ "after_last_round_60s": {
+  "diff_vs_stopped_baseline": {
+   "any": true,
+   "committed": [],
+   "events": [
+    {
+     "added": [
+      [
+       17,
+       "machine.idle",
+       "0000000000000005"
+      ]
+     ],
+     "controller": "m1"
+    },
+    {
+     "added": [
+      [
+       17,
+       "machine.idle",
+       "0000000000000005"
+      ]
+     ],
+     "controller": "m4"
+    }
+   ],
+   "views": []
+  },
+  "lines_about_member_between_stopped_baseline_and_first_copy": {
+   "m1": [],
+   "m3": [],
+   "m4": [],
+   "m5": []
+  },
+  "per_member_all_rounds": {
+   "m1": {
+    "accepted_from_stopped_sender": 273,
+    "copies_sent": 273,
+    "lines_about_member_since_first_copy": [],
+    "refused_by_src_and_code": {},
+    "refused_from_bridge_address": 0
+   },
+   "m3": {
+    "accepted_from_stopped_sender": 267,
+    "copies_sent": 267,
+    "lines_about_member_since_first_copy": [],
+    "refused_by_src_and_code": {},
+    "refused_from_bridge_address": 0
+   },
+   "m4": {
+    "accepted_from_stopped_sender": 258,
+    "copies_sent": 258,
+    "lines_about_member_since_first_copy": [],
+    "refused_by_src_and_code": {},
+    "refused_from_bridge_address": 0
+   },
+   "m5": {
+    "accepted_from_stopped_sender": 276,
+    "copies_sent": 276,
+    "lines_about_member_since_first_copy": [],
+    "refused_by_src_and_code": {},
+    "refused_from_bridge_address": 0
+   }
+  },
+  "state": {
+   "controllers": {
+    "m1": {
+     "answered": true,
+     "committed": {
+      "app_count": 0,
+      "machine_count": 5,
+      "machines": {
+       "0000000000000001": {
+        "address": "172.31.238.11:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": true,
+        "labels": {
+         "ingress": "true"
+        },
+        "raft_role": "leader",
+        "role": "controller"
+       },
+       "0000000000000002": {
+        "address": "172.31.238.12:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": "follower",
+        "role": "controller"
+       },
+       "0000000000000003": {
+        "address": "172.31.238.13:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": null,
+        "role": "worker"
+       },
+       "0000000000000004": {
+        "address": "172.31.238.14:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": "follower",
+        "role": "controller"
+       },
+       "0000000000000005": {
+        "address": "172.31.238.15:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": null,
+        "role": "worker"
+       }
+      },
+      "pod_count": 0,
+      "quorum": true,
+      "revision": 0,
+      "voter_ids": [
+       "0000000000000001",
+       "0000000000000002",
+       "0000000000000004"
+      ]
+     },
+     "last_seen_age_ms": {
+      "0000000000000001": 8,
+      "0000000000000002": 260512,
+      "0000000000000003": 8,
+      "0000000000000004": 8,
+      "0000000000000005": 8
+     },
+     "leader": "0000000000000001",
+     "view": {
+      "0000000000000001": "active",
+      "0000000000000002": "unreachable",
+      "0000000000000003": "active",
+      "0000000000000004": "active",
+      "0000000000000005": "active"
+     }
+    },
+    "m4": {
+     "answered": true,
+     "committed": {
+      "app_count": 0,
+      "machine_count": 5,
+      "machines": {
+       "0000000000000001": {
+        "address": "172.31.238.11:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": true,
+        "labels": {
+         "ingress": "true"
+        },
+        "raft_role": "leader",
+        "role": "controller"
+       },
+       "0000000000000002": {
+        "address": "172.31.238.12:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": "follower",
+        "role": "controller"
+       },
+       "0000000000000003": {
+        "address": "172.31.238.13:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": null,
+        "role": "worker"
+       },
+       "0000000000000004": {
+        "address": "172.31.238.14:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": "follower",
+        "role": "controller"
+       },
+       "0000000000000005": {
+        "address": "172.31.238.15:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": null,
+        "role": "worker"
+       }
+      },
+      "pod_count": 0,
+      "quorum": true,
+      "revision": 0,
+      "voter_ids": [
+       "0000000000000001",
+       "0000000000000002",
+       "0000000000000004"
+      ]
+     },
+     "last_seen_age_ms": {
+      "0000000000000001": 8,
+      "0000000000000002": 260917,
+      "0000000000000003": 8,
+      "0000000000000004": 8,
+      "0000000000000005": 8
+     },
+     "leader": "0000000000000001",
+     "view": {
+      "0000000000000001": "active",
+      "0000000000000002": "unreachable",
+      "0000000000000003": "active",
+      "0000000000000004": "active",
+      "0000000000000005": "active"
+     }
+    }
+   },
+   "events": {
+    "m1": {
+     "answered": true,
+     "by_type": {
+      "machine.idle": 3,
+      "machine.joined": 5,
+      "machine.lost": 2,
+      "machine.ready": 6,
+      "machine.suspected": 1
+     },
+     "last_cursor": 17,
+     "list": [
+      [
+       1,
+       "machine.joined",
+       "0000000000000001",
+       1797831406098
+      ],
+      [
+       2,
+       "machine.ready",
+       "0000000000000001",
+       1797831406098
+      ],
+      [
+       3,
+       "machine.joined",
+       "0000000000000002",
+       1797831408143
+      ],
+      [
+       4,
+       "machine.ready",
+       "0000000000000002",
+       1797831408143
+      ],
+      [
+       5,
+       "machine.joined",
+       "0000000000000003",
+       1797831409647
+      ],
+      [
+       6,
+       "machine.ready",
+       "0000000000000003",
+       1797831409647
+      ],
+      [
+       7,
+       "machine.joined",
+       "0000000000000004",
+       1797831411274
+      ],
+      [
+       8,
+       "machine.ready",
+       "0000000000000004",
+       1797831411274
+      ],
+      [
+       9,
+       "machine.joined",
+       "0000000000000005",
+       1797831412720
+      ],
+      [
+       10,
+       "machine.ready",
+       "0000000000000005",
+       1797831412720
+      ],
+      [
+       11,
+       "machine.idle",
+       "0000000000000003",
+       1797831713443
+      ],
+      [
+       12,
+       "machine.idle",
+       "0000000000000005",
+       1797831718444
+      ],
+      [
+       13,
+       "machine.lost",
+       "0000000000000005",
+       1797831849440
+      ],
+      [
+       14,
+       "machine.ready",
+       "0000000000000005",
+       1797832049308
+      ],
+      [
+       15,
+       "machine.suspected",
+       "0000000000000002",
+       1797832106299
+      ],
+      [
+       16,
+       "machine.lost",
+       "0000000000000002",
+       1797832165311
+      ],
+      [
+       17,
+       "machine.idle",
+       "0000000000000005",
+       1797832354165
+      ]
+     ],
+     "n": 17
+    },
+    "m4": {
+     "answered": true,
+     "by_type": {
+      "machine.idle": 3,
+      "machine.joined": 5,
+      "machine.lost": 2,
+      "machine.ready": 6,
+      "machine.suspected": 1
+     },
+     "last_cursor": 17,
+     "list": [
+      [
+       1,
+       "machine.joined",
+       "0000000000000001",
+       1797831406098
+      ],
+      [
+       2,
+       "machine.ready",
+       "0000000000000001",
+       1797831406098
+      ],
+      [
+       3,
+       "machine.joined",
+       "0000000000000002",
+       1797831408143
+      ],
+      [
+       4,
+       "machine.ready",
+       "0000000000000002",
+       1797831408143
+      ],
+      [
+       5,
+       "machine.joined",
+       "0000000000000003",
+       1797831409647
+      ],
+      [
+       6,
+       "machine.ready",
+       "0000000000000003",
+       1797831409647
+      ],
+      [
+       7,
+       "machine.joined",
+       "0000000000000004",
+       1797831411274
+      ],
+      [
+       8,
+       "machine.ready",
+       "0000000000000004",
+       1797831411274
+      ],
+      [
+       9,
+       "machine.joined",
+       "0000000000000005",
+       1797831412720
+      ],
+      [
+       10,
+       "machine.ready",
+       "0000000000000005",
+       1797831412720
+      ],
+      [
+       11,
+       "machine.idle",
+       "0000000000000003",
+       1797831713443
+      ],
+      [
+       12,
+       "machine.idle",
+       "0000000000000005",
+       1797831718444
+      ],
+      [
+       13,
+       "machine.lost",
+       "0000000000000005",
+       1797831849440
+      ],
+      [
+       14,
+       "machine.ready",
+       "0000000000000005",
+       1797832049308
+      ],
+      [
+       15,
+       "machine.suspected",
+       "0000000000000002",
+       1797832106299
+      ],
+      [
+       16,
+       "machine.lost",
+       "0000000000000002",
+       1797832165311
+      ],
+      [
+       17,
+       "machine.idle",
+       "0000000000000005",
+       1797832354165
+      ]
+     ],
+     "n": 17
+    }
+   },
+   "label": "C-60s-after-last-round",
+   "load": "10.86",
+   "t": 1797832366.5357761,
+   "t_end": 1797832367.721123,
+   "uptime": "05:52:47 up 1 day,  6:36,  1 user,  load average: 10.86, 10.31, 6.72",
+   "workers": {
+    "m3": {
+     "daemon_events_by_type": {
+      "daemon.ready": 3,
+      "daemon.started": 3,
+      "daemon.stopping": 1
+     },
+     "status": {
+      "leader": "0000000000000001",
+      "view_age_ms": 24026,
+      "view_cursor": 53
+     }
+    },
+    "m5": {
+     "daemon_events_by_type": {
+      "daemon.ready": 4,
+      "daemon.started": 4,
+      "daemon.stopping": 2
+     },
+     "status": {
+      "leader": "0000000000000001",
+      "view_age_ms": 25261,
+      "view_cursor": 78
+     }
+    }
+   }
+  },
+  "uptime": "05:52:48 up 1 day,  6:36,  1 user,  load average: 10.86, 10.31, 6.72",
+  "view_of_stopped_member": {
+   "m1": "unreachable",
+   "m4": "unreachable"
+  }
+ },
+ "baseline": {
+  "controllers": {
+   "m1": {
+    "answered": true,
+    "committed": {
+     "app_count": 0,
+     "machine_count": 5,
+     "machines": {
+      "0000000000000001": {
+       "address": "172.31.238.11:7400",
+       "allocated": {
+        "cpu": 0.0,
+        "disk": 0,
+        "memory": 0
+       },
+       "ingress": true,
+       "labels": {
+        "ingress": "true"
+       },
+       "raft_role": "leader",
+       "role": "controller"
+      },
+      "0000000000000002": {
+       "address": "172.31.238.12:7400",
+       "allocated": {
+        "cpu": 0.0,
+        "disk": 0,
+        "memory": 0
+       },
+       "ingress": false,
+       "labels": {},
+       "raft_role": "follower",
+       "role": "controller"
+      },
+      "0000000000000003": {
+       "address": "172.31.238.13:7400",
+       "allocated": {
+        "cpu": 0.0,
+        "disk": 0,
+        "memory": 0
+       },
+       "ingress": false,
+       "labels": {},
+       "raft_role": null,
+       "role": "worker"
+      },
+      "0000000000000004": {
+       "address": "172.31.238.14:7400",
+       "allocated": {
+        "cpu": 0.0,
+        "disk": 0,
+        "memory": 0
+       },
+       "ingress": false,
+       "labels": {},
+       "raft_role": "follower",
+       "role": "controller"
+      },
+      "0000000000000005": {
+       "address": "172.31.238.15:7400",
+       "allocated": {
+        "cpu": 0.0,
+        "disk": 0,
+        "memory": 0
+       },
+       "ingress": false,
+       "labels": {},
+       "raft_role": null,
+       "role": "worker"
+      }
+     },
+     "pod_count": 0,
+     "quorum": true,
+     "revision": 0,
+     "voter_ids": [
+      "0000000000000001",
+      "0000000000000002",
+      "0000000000000004"
+     ]
+    },
+    "last_seen_age_ms": {
+     "0000000000000001": 11,
+     "0000000000000002": 11,
+     "0000000000000003": 11,
+     "0000000000000004": 11,
+     "0000000000000005": 11
+    },
+    "leader": "0000000000000001",
+    "view": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    }
+   },
+   "m2": {
+    "answered": true,
+    "committed": {
+     "app_count": 0,
+     "machine_count": 5,
+     "machines": {
+      "0000000000000001": {
+       "address": "172.31.238.11:7400",
+       "allocated": {
+        "cpu": 0.0,
+        "disk": 0,
+        "memory": 0
+       },
+       "ingress": true,
+       "labels": {
+        "ingress": "true"
+       },
+       "raft_role": "leader",
+       "role": "controller"
+      },
+      "0000000000000002": {
+       "address": "172.31.238.12:7400",
+       "allocated": {
+        "cpu": 0.0,
+        "disk": 0,
+        "memory": 0
+       },
+       "ingress": false,
+       "labels": {},
+       "raft_role": "follower",
+       "role": "controller"
+      },
+      "0000000000000003": {
+       "address": "172.31.238.13:7400",
+       "allocated": {
+        "cpu": 0.0,
+        "disk": 0,
+        "memory": 0
+       },
+       "ingress": false,
+       "labels": {},
+       "raft_role": null,
+       "role": "worker"
+      },
+      "0000000000000004": {
+       "address": "172.31.238.14:7400",
+       "allocated": {
+        "cpu": 0.0,
+        "disk": 0,
+        "memory": 0
+       },
+       "ingress": false,
+       "labels": {},
+       "raft_role": "follower",
+       "role": "controller"
+      },
+      "0000000000000005": {
+       "address": "172.31.238.15:7400",
+       "allocated": {
+        "cpu": 0.0,
+        "disk": 0,
+        "memory": 0
+       },
+       "ingress": false,
+       "labels": {},
+       "raft_role": null,
+       "role": "worker"
+      }
+     },
+     "pod_count": 0,
+     "quorum": true,
+     "revision": 0,
+     "voter_ids": [
+      "0000000000000001",
+      "0000000000000002",
+      "0000000000000004"
+     ]
+    },
+    "last_seen_age_ms": {
+     "0000000000000001": 5,
+     "0000000000000002": 5,
+     "0000000000000003": 5,
+     "0000000000000004": 5,
+     "0000000000000005": 5
+    },
+    "leader": "0000000000000001",
+    "view": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    }
+   },
+   "m4": {
+    "answered": true,
+    "committed": {
+     "app_count": 0,
+     "machine_count": 5,
+     "machines": {
+      "0000000000000001": {
+       "address": "172.31.238.11:7400",
+       "allocated": {
+        "cpu": 0.0,
+        "disk": 0,
+        "memory": 0
+       },
+       "ingress": true,
+       "labels": {
+        "ingress": "true"
+       },
+       "raft_role": "leader",
+       "role": "controller"
+      },
+      "0000000000000002": {
+       "address": "172.31.238.12:7400",
+       "allocated": {
+        "cpu": 0.0,
+        "disk": 0,
+        "memory": 0
+       },
+       "ingress": false,
+       "labels": {},
+       "raft_role": "follower",
+       "role": "controller"
+      },
+      "0000000000000003": {
+       "address": "172.31.238.13:7400",
+       "allocated": {
+        "cpu": 0.0,
+        "disk": 0,
+        "memory": 0
+       },
+       "ingress": false,
+       "labels": {},
+       "raft_role": null,
+       "role": "worker"
+      },
+      "0000000000000004": {
+       "address": "172.31.238.14:7400",
+       "allocated": {
+        "cpu": 0.0,
+        "disk": 0,
+        "memory": 0
+       },
+       "ingress": false,
+       "labels": {},
+       "raft_role": "follower",
+       "role": "controller"
+      },
+      "0000000000000005": {
+       "address": "172.31.238.15:7400",
+       "allocated": {
+        "cpu": 0.0,
+        "disk": 0,
+        "memory": 0
+       },
+       "ingress": false,
+       "labels": {},
+       "raft_role": null,
+       "role": "worker"
+      }
+     },
+     "pod_count": 0,
+     "quorum": true,
+     "revision": 0,
+     "voter_ids": [
+      "0000000000000001",
+      "0000000000000002",
+      "0000000000000004"
+     ]
+    },
+    "last_seen_age_ms": {
+     "0000000000000001": 15,
+     "0000000000000002": 15,
+     "0000000000000003": 15,
+     "0000000000000004": 15,
+     "0000000000000005": 15
+    },
+    "leader": "0000000000000001",
+    "view": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    }
+   }
+  },
+  "events": {
+   "m1": {
+    "answered": true,
+    "by_type": {
+     "machine.idle": 2,
+     "machine.joined": 5,
+     "machine.lost": 1,
+     "machine.ready": 6
+    },
+    "last_cursor": 14,
+    "list": [
+     [
+      1,
+      "machine.joined",
+      "0000000000000001",
+      1797831406098
+     ],
+     [
+      2,
+      "machine.ready",
+      "0000000000000001",
+      1797831406098
+     ],
+     [
+      3,
+      "machine.joined",
+      "0000000000000002",
+      1797831408143
+     ],
+     [
+      4,
+      "machine.ready",
+      "0000000000000002",
+      1797831408143
+     ],
+     [
+      5,
+      "machine.joined",
+      "0000000000000003",
+      1797831409647
+     ],
+     [
+      6,
+      "machine.ready",
+      "0000000000000003",
+      1797831409647
+     ],
+     [
+      7,
+      "machine.joined",
+      "0000000000000004",
+      1797831411274
+     ],
+     [
+      8,
+      "machine.ready",
+      "0000000000000004",
+      1797831411274
+     ],
+     [
+      9,
+      "machine.joined",
+      "0000000000000005",
+      1797831412720
+     ],
+     [
+      10,
+      "machine.ready",
+      "0000000000000005",
+      1797831412720
+     ],
+     [
+      11,
+      "machine.idle",
+      "0000000000000003",
+      1797831713443
+     ],
+     [
+      12,
+      "machine.idle",
+      "0000000000000005",
+      1797831718444
+     ],
+     [
+      13,
+      "machine.lost",
+      "0000000000000005",
+      1797831849440
+     ],
+     [
+      14,
+      "machine.ready",
+      "0000000000000005",
+      1797832049308
+     ]
+    ],
+    "n": 14
+   },
+   "m2": {
+    "answered": true,
+    "by_type": {
+     "machine.idle": 2,
+     "machine.joined": 5,
+     "machine.lost": 1,
+     "machine.ready": 6
+    },
+    "last_cursor": 14,
+    "list": [
+     [
+      1,
+      "machine.joined",
+      "0000000000000001",
+      1797831406098
+     ],
+     [
+      2,
+      "machine.ready",
+      "0000000000000001",
+      1797831406098
+     ],
+     [
+      3,
+      "machine.joined",
+      "0000000000000002",
+      1797831408143
+     ],
+     [
+      4,
+      "machine.ready",
+      "0000000000000002",
+      1797831408143
+     ],
+     [
+      5,
+      "machine.joined",
+      "0000000000000003",
+      1797831409647
+     ],
+     [
+      6,
+      "machine.ready",
+      "0000000000000003",
+      1797831409647
+     ],
+     [
+      7,
+      "machine.joined",
+      "0000000000000004",
+      1797831411274
+     ],
+     [
+      8,
+      "machine.ready",
+      "0000000000000004",
+      1797831411274
+     ],
+     [
+      9,
+      "machine.joined",
+      "0000000000000005",
+      1797831412720
+     ],
+     [
+      10,
+      "machine.ready",
+      "0000000000000005",
+      1797831412720
+     ],
+     [
+      11,
+      "machine.idle",
+      "0000000000000003",
+      1797831713443
+     ],
+     [
+      12,
+      "machine.idle",
+      "0000000000000005",
+      1797831718444
+     ],
+     [
+      13,
+      "machine.lost",
+      "0000000000000005",
+      1797831849440
+     ],
+     [
+      14,
+      "machine.ready",
+      "0000000000000005",
+      1797832049308
+     ]
+    ],
+    "n": 14
+   },
+   "m4": {
+    "answered": true,
+    "by_type": {
+     "machine.idle": 2,
+     "machine.joined": 5,
+     "machine.lost": 1,
+     "machine.ready": 6
+    },
+    "last_cursor": 14,
+    "list": [
+     [
+      1,
+      "machine.joined",
+      "0000000000000001",
+      1797831406098
+     ],
+     [
+      2,
+      "machine.ready",
+      "0000000000000001",
+      1797831406098
+     ],
+     [
+      3,
+      "machine.joined",
+      "0000000000000002",
+      1797831408143
+     ],
+     [
+      4,
+      "machine.ready",
+      "0000000000000002",
+      1797831408143
+     ],
+     [
+      5,
+      "machine.joined",
+      "0000000000000003",
+      1797831409647
+     ],
+     [
+      6,
+      "machine.ready",
+      "0000000000000003",
+      1797831409647
+     ],
+     [
+      7,
+      "machine.joined",
+      "0000000000000004",
+      1797831411274
+     ],
+     [
+      8,
+      "machine.ready",
+      "0000000000000004",
+      1797831411274
+     ],
+     [
+      9,
+      "machine.joined",
+      "0000000000000005",
+      1797831412720
+     ],
+     [
+      10,
+      "machine.ready",
+      "0000000000000005",
+      1797831412720
+     ],
+     [
+      11,
+      "machine.idle",
+      "0000000000000003",
+      1797831713443
+     ],
+     [
+      12,
+      "machine.idle",
+      "0000000000000005",
+      1797831718444
+     ],
+     [
+      13,
+      "machine.lost",
+      "0000000000000005",
+      1797831849440
+     ],
+     [
+      14,
+      "machine.ready",
+      "0000000000000005",
+      1797832049308
+     ]
+    ],
+    "n": 14
+   }
+  },
+  "label": "C-baseline",
+  "load": "8.20",
+  "t": 1797832086.0101922,
+  "t_end": 1797832087.6514826,
+  "uptime": "05:48:07 up 1 day,  6:31,  1 user,  load average: 8.20, 7.10, 4.55",
+  "workers": {
+   "m3": {
+    "daemon_events_by_type": {
+     "daemon.ready": 3,
+     "daemon.started": 3,
+     "daemon.stopping": 1
+    },
+    "status": {
+     "leader": "0000000000000001",
+     "view_age_ms": 16004,
+     "view_cursor": 53
+    }
+   },
+   "m5": {
+    "daemon_events_by_type": {
+     "daemon.ready": 4,
+     "daemon.started": 4,
+     "daemon.stopping": 2
+    },
+    "status": {
+     "leader": "0000000000000001",
+     "view_age_ms": 7157,
+     "view_cursor": 78
+    }
+   }
+  }
+ },
+ "capture_of_case": {
+  "datagrams_total": 10997,
+  "from_bridge_address_by_dst": {
+   "m1": 364,
+   "m3": 356,
+   "m4": 344,
+   "m5": 368
+  },
+  "from_bridge_address_to_members": 1432,
+  "replies_to_bridge_address_by_src": {
+   "m1": 185,
+   "m3": 175,
+   "m4": 172,
+   "m5": 180
+  },
+  "stated_after_start": {
+   "by_sender": {
+    "m1": {
+     "alive/1797832748971": 11,
+     "dead/1797831408014": 2,
+     "target:alive/1797832748971": 3
+    },
+    "m2": {
+     "alive/1797832748971": 9
+    },
+    "m3": {
+     "alive/1797832748971": 9,
+     "dead/1797831408014": 1,
+     "suspect/1797832748971": 1
+    },
+    "m4": {
+     "alive/1797832748971": 9,
+     "suspect/1797832748972": 1,
+     "target:dead/1797831408014": 3
+    },
+    "m5": {
+     "alive/1797832748971": 9,
+     "dead/1797831408014": 1,
+     "suspect/1797832748972": 1
+    }
+   },
+   "self_stated_incarnation": {
+    "max": 1797832748973,
+    "min": 1797832748971,
+    "n": 80
+   }
+  },
+  "stated_before_stop": {
+   "by_sender": {},
+   "self_stated_incarnation": {
+    "max": 1797831408014,
+    "min": 1797831408014,
+    "n": 25
+   }
+  },
+  "stated_during_copy_rounds_and_after_until_start": {
+   "by_sender": {
+    "m1": {
+     "dead/1797831408014": 714,
+     "target:dead/1797831408014": 403
+    },
+    "m3": {
+     "dead/1797831408014": 708,
+     "target:dead/1797831408014": 389
+    },
+    "m4": {
+     "dead/1797831408014": 710,
+     "target:dead/1797831408014": 390
+    },
+    "m5": {
+     "dead/1797831408014": 710,
+     "target:dead/1797831408014": 402
+    }
+   },
+   "self_stated_incarnation": {
+    "max": null,
+    "min": null,
+    "n": 0
+   }
+  },
+  "stated_while_stopped_before_copies": {
+   "by_sender": {
+    "m1": {
+     "dead/1797831408014": 84,
+     "suspect/1797831408014": 18,
+     "target:alive/1797831408014": 6,
+     "target:dead/1797831408014": 51,
+     "target:suspect/1797831408014": 15
+    },
+    "m3": {
+     "dead/1797831408014": 84,
+     "suspect/1797831408014": 14,
+     "target:alive/1797831408014": 6,
+     "target:dead/1797831408014": 56,
+     "target:suspect/1797831408014": 9
+    },
+    "m4": {
+     "dead/1797831408014": 82,
+     "suspect/1797831408014": 17,
+     "target:alive/1797831408014": 6,
+     "target:dead/1797831408014": 56,
+     "target:suspect/1797831408014": 15
+    },
+    "m5": {
+     "dead/1797831408014": 81,
+     "suspect/1797831408014": 16,
+     "target:alive/1797831408014": 3,
+     "target:dead/1797831408014": 58,
+     "target:suspect/1797831408014": 11
+    }
+   },
+   "self_stated_incarnation": {
+    "max": null,
+    "min": null,
+    "n": 0
+   }
+  }
+ },
+ "case": "C",
+ "changed": {
+  "any": true,
+  "reasons": [
+   "60 s after the last round: state differs from the stopped baseline"
+  ]
+ },
+ "copy_sets": {
+  "m1": {
+   "bytes": 28504,
+   "datagrams": 91,
+   "kinds": {
+    "Ack": 43,
+    "Ping": 47,
+    "PingReq": 1
+   },
+   "stated_incarnation_of_sender": [
+    1797831408014
+   ]
+  },
+  "m3": {
+   "bytes": 27794,
+   "datagrams": 89,
+   "kinds": {
+    "Ack": 45,
+    "Ping": 43,
+    "PingReq": 1
+   },
+   "stated_incarnation_of_sender": [
+    1797831408014
+   ]
+  },
+  "m4": {
+   "bytes": 26789,
+   "datagrams": 86,
+   "kinds": {
+    "Ack": 43,
+    "Ping": 43
+   },
+   "stated_incarnation_of_sender": [
+    1797831408014
+   ]
+  },
+  "m5": {
+   "bytes": 28714,
+   "datagrams": 92,
+   "kinds": {
+    "Ack": 47,
+    "Ping": 44,
+    "PingReq": 1
+   },
+   "stated_incarnation_of_sender": [
+    1797831408014
+   ]
+  }
+ },
+ "extra_round": {
+  "copies_sent": {
+   "m1": 91,
+   "m3": 89,
+   "m4": 86,
+   "m5": 92
+  },
+  "copies_sent_total": 358,
+  "diff_60s_after_vs_stopped_baseline": {
+   "any": true,
+   "committed": [],
+   "events": [
+    {
+     "added": [
+      [
+       17,
+       "machine.idle",
+       "0000000000000005"
+      ],
+      [
+       18,
+       "machine.suspected",
+       "0000000000000003"
+      ]
+     ],
+     "controller": "m1"
+    },
+    {
+     "added": [
+      [
+       17,
+       "machine.idle",
+       "0000000000000005"
+      ],
+      [
+       18,
+       "machine.suspected",
+       "0000000000000003"
+      ]
+     ],
+     "controller": "m4"
+    }
+   ],
+   "views": []
+  },
+  "diff_vs_stopped_baseline": {
+   "any": true,
+   "committed": [],
+   "events": [
+    {
+     "added": [
+      [
+       17,
+       "machine.idle",
+       "0000000000000005"
+      ]
+     ],
+     "controller": "m1"
+    },
+    {
+     "added": [
+      [
+       17,
+       "machine.idle",
+       "0000000000000005"
+      ]
+     ],
+     "controller": "m4"
+    }
+   ],
+   "views": []
+  },
+  "per_member": {
+   "m1": {
+    "accepted_from_stopped_sender": 91,
+    "copies_sent": 91,
+    "lines_about_member_in_round": [],
+    "refused_by_src_and_code": {},
+    "refused_from_bridge_address": 0
+   },
+   "m3": {
+    "accepted_from_stopped_sender": 89,
+    "copies_sent": 89,
+    "lines_about_member_in_round": [],
+    "refused_by_src_and_code": {},
+    "refused_from_bridge_address": 0
+   },
+   "m4": {
+    "accepted_from_stopped_sender": 86,
+    "copies_sent": 86,
+    "lines_about_member_in_round": [],
+    "refused_by_src_and_code": {},
+    "refused_from_bridge_address": 0
+   },
+   "m5": {
+    "accepted_from_stopped_sender": 92,
+    "copies_sent": 92,
+    "lines_about_member_in_round": [],
+    "refused_by_src_and_code": {},
+    "refused_from_bridge_address": 0
+   }
+  },
+  "state": {
+   "controllers": {
+    "m1": {
+     "answered": true,
+     "committed": {
+      "app_count": 0,
+      "machine_count": 5,
+      "machines": {
+       "0000000000000001": {
+        "address": "172.31.238.11:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": true,
+        "labels": {
+         "ingress": "true"
+        },
+        "raft_role": "leader",
+        "role": "controller"
+       },
+       "0000000000000002": {
+        "address": "172.31.238.12:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": "follower",
+        "role": "controller"
+       },
+       "0000000000000003": {
+        "address": "172.31.238.13:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": null,
+        "role": "worker"
+       },
+       "0000000000000004": {
+        "address": "172.31.238.14:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": "follower",
+        "role": "controller"
+       },
+       "0000000000000005": {
+        "address": "172.31.238.15:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": null,
+        "role": "worker"
+       }
+      },
+      "pod_count": 0,
+      "quorum": true,
+      "revision": 0,
+      "voter_ids": [
+       "0000000000000001",
+       "0000000000000002",
+       "0000000000000004"
+      ]
+     },
+     "last_seen_age_ms": {
+      "0000000000000001": 8,
+      "0000000000000002": 579511,
+      "0000000000000003": 8,
+      "0000000000000004": 8,
+      "0000000000000005": 8
+     },
+     "leader": "0000000000000001",
+     "view": {
+      "0000000000000001": "active",
+      "0000000000000002": "unreachable",
+      "0000000000000003": "active",
+      "0000000000000004": "active",
+      "0000000000000005": "active"
+     }
+    },
+    "m4": {
+     "answered": true,
+     "committed": {
+      "app_count": 0,
+      "machine_count": 5,
+      "machines": {
+       "0000000000000001": {
+        "address": "172.31.238.11:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": true,
+        "labels": {
+         "ingress": "true"
+        },
+        "raft_role": "leader",
+        "role": "controller"
+       },
+       "0000000000000002": {
+        "address": "172.31.238.12:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": "follower",
+        "role": "controller"
+       },
+       "0000000000000003": {
+        "address": "172.31.238.13:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": null,
+        "role": "worker"
+       },
+       "0000000000000004": {
+        "address": "172.31.238.14:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": "follower",
+        "role": "controller"
+       },
+       "0000000000000005": {
+        "address": "172.31.238.15:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": null,
+        "role": "worker"
+       }
+      },
+      "pod_count": 0,
+      "quorum": true,
+      "revision": 0,
+      "voter_ids": [
+       "0000000000000001",
+       "0000000000000002",
+       "0000000000000004"
+      ]
+     },
+     "last_seen_age_ms": {
+      "0000000000000001": 11,
+      "0000000000000002": 579969,
+      "0000000000000003": 11,
+      "0000000000000004": 11,
+      "0000000000000005": 11
+     },
+     "leader": "0000000000000001",
+     "view": {
+      "0000000000000001": "active",
+      "0000000000000002": "unreachable",
+      "0000000000000003": "active",
+      "0000000000000004": "active",
+      "0000000000000005": "active"
+     }
+    }
+   },
+   "events": {
+    "m1": {
+     "answered": true,
+     "by_type": {
+      "machine.idle": 3,
+      "machine.joined": 5,
+      "machine.lost": 2,
+      "machine.ready": 6,
+      "machine.suspected": 1
+     },
+     "last_cursor": 17,
+     "list": [
+      [
+       1,
+       "machine.joined",
+       "0000000000000001",
+       1797831406098
+      ],
+      [
+       2,
+       "machine.ready",
+       "0000000000000001",
+       1797831406098
+      ],
+      [
+       3,
+       "machine.joined",
+       "0000000000000002",
+       1797831408143
+      ],
+      [
+       4,
+       "machine.ready",
+       "0000000000000002",
+       1797831408143
+      ],
+      [
+       5,
+       "machine.joined",
+       "0000000000000003",
+       1797831409647
+      ],
+      [
+       6,
+       "machine.ready",
+       "0000000000000003",
+       1797831409647
+      ],
+      [
+       7,
+       "machine.joined",
+       "0000000000000004",
+       1797831411274
+      ],
+      [
+       8,
+       "machine.ready",
+       "0000000000000004",
+       1797831411274
+      ],
+      [
+       9,
+       "machine.joined",
+       "0000000000000005",
+       1797831412720
+      ],
+      [
+       10,
+       "machine.ready",
+       "0000000000000005",
+       1797831412720
+      ],
+      [
+       11,
+       "machine.idle",
+       "0000000000000003",
+       1797831713443
+      ],
+      [
+       12,
+       "machine.idle",
+       "0000000000000005",
+       1797831718444
+      ],
+      [
+       13,
+       "machine.lost",
+       "0000000000000005",
+       1797831849440
+      ],
+      [
+       14,
+       "machine.ready",
+       "0000000000000005",
+       1797832049308
+      ],
+      [
+       15,
+       "machine.suspected",
+       "0000000000000002",
+       1797832106299
+      ],
+      [
+       16,
+       "machine.lost",
+       "0000000000000002",
+       1797832165311
+      ],
+      [
+       17,
+       "machine.idle",
+       "0000000000000005",
+       1797832354165
+      ]
+     ],
+     "n": 17
+    },
+    "m4": {
+     "answered": true,
+     "by_type": {
+      "machine.idle": 3,
+      "machine.joined": 5,
+      "machine.lost": 2,
+      "machine.ready": 6,
+      "machine.suspected": 1
+     },
+     "last_cursor": 17,
+     "list": [
+      [
+       1,
+       "machine.joined",
+       "0000000000000001",
+       1797831406098
+      ],
+      [
+       2,
+       "machine.ready",
+       "0000000000000001",
+       1797831406098
+      ],
+      [
+       3,
+       "machine.joined",
+       "0000000000000002",
+       1797831408143
+      ],
+      [
+       4,
+       "machine.ready",
+       "0000000000000002",
+       1797831408143
+      ],
+      [
+       5,
+       "machine.joined",
+       "0000000000000003",
+       1797831409647
+      ],
+      [
+       6,
+       "machine.ready",
+       "0000000000000003",
+       1797831409647
+      ],
+      [
+       7,
+       "machine.joined",
+       "0000000000000004",
+       1797831411274
+      ],
+      [
+       8,
+       "machine.ready",
+       "0000000000000004",
+       1797831411274
+      ],
+      [
+       9,
+       "machine.joined",
+       "0000000000000005",
+       1797831412720
+      ],
+      [
+       10,
+       "machine.ready",
+       "0000000000000005",
+       1797831412720
+      ],
+      [
+       11,
+       "machine.idle",
+       "0000000000000003",
+       1797831713443
+      ],
+      [
+       12,
+       "machine.idle",
+       "0000000000000005",
+       1797831718444
+      ],
+      [
+       13,
+       "machine.lost",
+       "0000000000000005",
+       1797831849440
+      ],
+      [
+       14,
+       "machine.ready",
+       "0000000000000005",
+       1797832049308
+      ],
+      [
+       15,
+       "machine.suspected",
+       "0000000000000002",
+       1797832106299
+      ],
+      [
+       16,
+       "machine.lost",
+       "0000000000000002",
+       1797832165311
+      ],
+      [
+       17,
+       "machine.idle",
+       "0000000000000005",
+       1797832354165
+      ]
+     ],
+     "n": 17
+    }
+   },
+   "label": "C-after-extra-round",
+   "load": "18.72",
+   "t": 1797832685.5055194,
+   "t_end": 1797832686.6418867,
+   "uptime": "05:58:06 up 1 day,  6:41,  1 user,  load average: 18.72, 14.34, 9.52",
+   "workers": {
+    "m3": {
+     "daemon_events_by_type": {
+      "daemon.ready": 3,
+      "daemon.started": 3,
+      "daemon.stopping": 1
+     },
+     "status": {
+      "leader": "0000000000000001",
+      "view_age_ms": 10438,
+      "view_cursor": 53
+     }
+    },
+    "m5": {
+     "daemon_events_by_type": {
+      "daemon.ready": 4,
+      "daemon.started": 4,
+      "daemon.stopping": 2
+     },
+     "status": {
+      "leader": "0000000000000001",
+      "view_age_ms": 11113,
+      "view_cursor": 78
+     }
+    }
+   }
+  },
+  "state_60s_after": {
+   "controllers": {
+    "m1": {
+     "answered": true,
+     "committed": {
+      "app_count": 0,
+      "machine_count": 5,
+      "machines": {
+       "0000000000000001": {
+        "address": "172.31.238.11:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": true,
+        "labels": {
+         "ingress": "true"
+        },
+        "raft_role": "leader",
+        "role": "controller"
+       },
+       "0000000000000002": {
+        "address": "172.31.238.12:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": "follower",
+        "role": "controller"
+       },
+       "0000000000000003": {
+        "address": "172.31.238.13:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": null,
+        "role": "worker"
+       },
+       "0000000000000004": {
+        "address": "172.31.238.14:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": "follower",
+        "role": "controller"
+       },
+       "0000000000000005": {
+        "address": "172.31.238.15:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": null,
+        "role": "worker"
+       }
+      },
+      "pod_count": 0,
+      "quorum": true,
+      "revision": 0,
+      "voter_ids": [
+       "0000000000000001",
+       "0000000000000002",
+       "0000000000000004"
+      ]
+     },
+     "last_seen_age_ms": {
+      "0000000000000001": 8,
+      "0000000000000002": 641462,
+      "0000000000000003": 8,
+      "0000000000000004": 8,
+      "0000000000000005": 8
+     },
+     "leader": "0000000000000001",
+     "view": {
+      "0000000000000001": "active",
+      "0000000000000002": "unreachable",
+      "0000000000000003": "active",
+      "0000000000000004": "active",
+      "0000000000000005": "active"
+     }
+    },
+    "m4": {
+     "answered": true,
+     "committed": {
+      "app_count": 0,
+      "machine_count": 5,
+      "machines": {
+       "0000000000000001": {
+        "address": "172.31.238.11:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": true,
+        "labels": {
+         "ingress": "true"
+        },
+        "raft_role": "leader",
+        "role": "controller"
+       },
+       "0000000000000002": {
+        "address": "172.31.238.12:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": "follower",
+        "role": "controller"
+       },
+       "0000000000000003": {
+        "address": "172.31.238.13:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": null,
+        "role": "worker"
+       },
+       "0000000000000004": {
+        "address": "172.31.238.14:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": "follower",
+        "role": "controller"
+       },
+       "0000000000000005": {
+        "address": "172.31.238.15:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": null,
+        "role": "worker"
+       }
+      },
+      "pod_count": 0,
+      "quorum": true,
+      "revision": 0,
+      "voter_ids": [
+       "0000000000000001",
+       "0000000000000002",
+       "0000000000000004"
+      ]
+     },
+     "last_seen_age_ms": {
+      "0000000000000001": 27,
+      "0000000000000002": 641897,
+      "0000000000000003": 27,
+      "0000000000000004": 27,
+      "0000000000000005": 27
+     },
+     "leader": "0000000000000001",
+     "view": {
+      "0000000000000001": "active",
+      "0000000000000002": "unreachable",
+      "0000000000000003": "active",
+      "0000000000000004": "active",
+      "0000000000000005": "active"
+     }
+    }
+   },
+   "events": {
+    "m1": {
+     "answered": true,
+     "by_type": {
+      "machine.idle": 3,
+      "machine.joined": 5,
+      "machine.lost": 2,
+      "machine.ready": 6,
+      "machine.suspected": 2
+     },
+     "last_cursor": 18,
+     "list": [
+      [
+       1,
+       "machine.joined",
+       "0000000000000001",
+       1797831406098
+      ],
+      [
+       2,
+       "machine.ready",
+       "0000000000000001",
+       1797831406098
+      ],
+      [
+       3,
+       "machine.joined",
+       "0000000000000002",
+       1797831408143
+      ],
+      [
+       4,
+       "machine.ready",
+       "0000000000000002",
+       1797831408143
+      ],
+      [
+       5,
+       "machine.joined",
+       "0000000000000003",
+       1797831409647
+      ],
+      [
+       6,
+       "machine.ready",
+       "0000000000000003",
+       1797831409647
+      ],
+      [
+       7,
+       "machine.joined",
+       "0000000000000004",
+       1797831411274
+      ],
+      [
+       8,
+       "machine.ready",
+       "0000000000000004",
+       1797831411274
+      ],
+      [
+       9,
+       "machine.joined",
+       "0000000000000005",
+       1797831412720
+      ],
+      [
+       10,
+       "machine.ready",
+       "0000000000000005",
+       1797831412720
+      ],
+      [
+       11,
+       "machine.idle",
+       "0000000000000003",
+       1797831713443
+      ],
+      [
+       12,
+       "machine.idle",
+       "0000000000000005",
+       1797831718444
+      ],
+      [
+       13,
+       "machine.lost",
+       "0000000000000005",
+       1797831849440
+      ],
+      [
+       14,
+       "machine.ready",
+       "0000000000000005",
+       1797832049308
+      ],
+      [
+       15,
+       "machine.suspected",
+       "0000000000000002",
+       1797832106299
+      ],
+      [
+       16,
+       "machine.lost",
+       "0000000000000002",
+       1797832165311
+      ],
+      [
+       17,
+       "machine.idle",
+       "0000000000000005",
+       1797832354165
+      ],
+      [
+       18,
+       "machine.suspected",
+       "0000000000000003",
+       1797832703875
+      ]
+     ],
+     "n": 18
+    },
+    "m4": {
+     "answered": true,
+     "by_type": {
+      "machine.idle": 3,
+      "machine.joined": 5,
+      "machine.lost": 2,
+      "machine.ready": 6,
+      "machine.suspected": 2
+     },
+     "last_cursor": 18,
+     "list": [
+      [
+       1,
+       "machine.joined",
+       "0000000000000001",
+       1797831406098
+      ],
+      [
+       2,
+       "machine.ready",
+       "0000000000000001",
+       1797831406098
+      ],
+      [
+       3,
+       "machine.joined",
+       "0000000000000002",
+       1797831408143
+      ],
+      [
+       4,
+       "machine.ready",
+       "0000000000000002",
+       1797831408143
+      ],
+      [
+       5,
+       "machine.joined",
+       "0000000000000003",
+       1797831409647
+      ],
+      [
+       6,
+       "machine.ready",
+       "0000000000000003",
+       1797831409647
+      ],
+      [
+       7,
+       "machine.joined",
+       "0000000000000004",
+       1797831411274
+      ],
+      [
+       8,
+       "machine.ready",
+       "0000000000000004",
+       1797831411274
+      ],
+      [
+       9,
+       "machine.joined",
+       "0000000000000005",
+       1797831412720
+      ],
+      [
+       10,
+       "machine.ready",
+       "0000000000000005",
+       1797831412720
+      ],
+      [
+       11,
+       "machine.idle",
+       "0000000000000003",
+       1797831713443
+      ],
+      [
+       12,
+       "machine.idle",
+       "0000000000000005",
+       1797831718444
+      ],
+      [
+       13,
+       "machine.lost",
+       "0000000000000005",
+       1797831849440
+      ],
+      [
+       14,
+       "machine.ready",
+       "0000000000000005",
+       1797832049308
+      ],
+      [
+       15,
+       "machine.suspected",
+       "0000000000000002",
+       1797832106299
+      ],
+      [
+       16,
+       "machine.lost",
+       "0000000000000002",
+       1797832165311
+      ],
+      [
+       17,
+       "machine.idle",
+       "0000000000000005",
+       1797832354165
+      ],
+      [
+       18,
+       "machine.suspected",
+       "0000000000000003",
+       1797832703875
+      ]
+     ],
+     "n": 18
+    }
+   },
+   "label": "C-60s-after-extra-round",
+   "load": "19.03",
+   "t": 1797832747.5490353,
+   "t_end": 1797832748.3637965,
+   "uptime": "05:59:08 up 1 day,  6:42,  1 user,  load average: 19.03, 15.45, 10.21",
+   "workers": {
+    "m3": {
+     "daemon_events_by_type": {
+      "daemon.ready": 3,
+      "daemon.started": 3,
+      "daemon.stopping": 1
+     },
+     "status": {
+      "leader": "0000000000000001",
+      "view_age_ms": 11785,
+      "view_cursor": 53
+     }
+    },
+    "m5": {
+     "daemon_events_by_type": {
+      "daemon.ready": 4,
+      "daemon.started": 4,
+      "daemon.stopping": 2
+     },
+     "status": {
+      "leader": "0000000000000001",
+      "view_age_ms": 12416,
+      "view_cursor": 78
+     }
+    }
+   }
+  },
+  "t0_since_stop_s": 569.4,
+  "uptime": "05:58:07 up 1 day,  6:41,  1 user,  load average: 18.72, 14.34, 9.52",
+  "view_of_stopped_member": {
+   "m1": "unreachable",
+   "m4": "unreachable"
+  }
+ },
+ "extra_wait_samples": [
+  {
+   "diff_vs_stopped_baseline": true,
+   "t_since_wait_start_s": 64.5,
+   "uptime": "05:53:52 up 1 day,  6:37,  1 user,  load average: 17.76, 12.41, 7.69",
+   "view": {
+    "m1": "unreachable",
+    "m4": "unreachable"
+   }
+  },
+  {
+   "diff_vs_stopped_baseline": true,
+   "t_since_wait_start_s": 125.2,
+   "uptime": "05:54:53 up 1 day,  6:38,  1 user,  load average: 15.52, 12.67, 8.07",
+   "view": {
+    "m1": "unreachable",
+    "m4": "unreachable"
+   }
+  },
+  {
+   "diff_vs_stopped_baseline": true,
+   "t_since_wait_start_s": 186.1,
+   "uptime": "05:55:54 up 1 day,  6:39,  1 user,  load average: 13.28, 12.54, 8.31",
+   "view": {
+    "m1": "unreachable",
+    "m4": "unreachable"
+   }
+  },
+  {
+   "diff_vs_stopped_baseline": true,
+   "t_since_wait_start_s": 246.8,
+   "uptime": "05:56:55 up 1 day,  6:40,  1 user,  load average: 13.68, 12.83, 8.68",
+   "view": {
+    "m1": "unreachable",
+    "m4": "unreachable"
+   }
+  },
+  {
+   "diff_vs_stopped_baseline": true,
+   "t_since_wait_start_s": 301.3,
+   "uptime": "05:57:49 up 1 day,  6:41,  1 user,  load average: 15.79, 13.55, 9.16",
+   "view": {
+    "m1": "unreachable",
+    "m4": "unreachable"
+   }
+  }
+ ],
+ "membership_lines_about_member_whole_stopped_period": {
+  "m1": [
+   [
+    6.0,
+    "suspect",
+    [
+     "0000000000000002"
+    ]
+   ],
+   [
+    11.1,
+    "dead",
+    [
+     "0000000000000002"
+    ]
+   ]
+  ],
+  "m3": [
+   [
+    7.5,
+    "suspect",
+    [
+     "0000000000000002"
+    ]
+   ],
+   [
+    10.8,
+    "gossip",
+    [
+     "0000000000000002",
+     "Dead"
+    ]
+   ]
+  ],
+  "m4": [
+   [
+    5.8,
+    "suspect",
+    [
+     "0000000000000002"
+    ]
+   ],
+   [
+    10.8,
+    "dead",
+    [
+     "0000000000000002"
+    ]
+   ]
+  ],
+  "m5": [
+   [
+    6.8,
+    "suspect",
+    [
+     "0000000000000002"
+    ]
+   ],
+   [
+    10.8,
+    "gossip",
+    [
+     "0000000000000002",
+     "Dead"
+    ]
+   ]
+  ]
+ },
+ "order_of_members_per_round": [
+  "m3",
+  "m1",
+  "m4",
+  "m5"
+ ],
+ "positive_control": {
+  "controllers_first_showing_it_active_s": {
+   "m1": 3.0,
+   "m2": 3.0,
+   "m4": 3.0
+  },
+  "events_added_since_stopped_baseline": [
+   [
+    17,
+    "machine.idle",
+    "0000000000000005",
+    -394.6
+   ],
+   [
+    18,
+    "machine.suspected",
+    "0000000000000003",
+    -44.9
+   ],
+   [
+    19,
+    "machine.ready",
+    "0000000000000002",
+    0.9
+   ]
+  ],
+  "every_controller_shows_active": true,
+  "journal_lines_about_member_since_start": {
+   "m1": [],
+   "m3": [
+    [
+     0.6,
+     "suspect",
+     [
+      "0000000000000002"
+     ]
+    ]
+   ],
+   "m4": [
+    [
+     2.6,
+     "suspect",
+     [
+      "0000000000000002"
+     ]
+    ]
+   ],
+   "m5": [
+    [
+     1.5,
+     "suspect",
+     [
+      "0000000000000002"
+     ]
+    ]
+   ]
+  },
+  "members_journal_first_line_alive_s": {},
+  "socket_up": true,
+  "state_after": {
+   "controllers": {
+    "m1": {
+     "answered": true,
+     "committed": {
+      "app_count": 0,
+      "machine_count": 5,
+      "machines": {
+       "0000000000000001": {
+        "address": "172.31.238.11:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": true,
+        "labels": {
+         "ingress": "true"
+        },
+        "raft_role": "leader",
+        "role": "controller"
+       },
+       "0000000000000002": {
+        "address": "172.31.238.12:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": "follower",
+        "role": "controller"
+       },
+       "0000000000000003": {
+        "address": "172.31.238.13:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": null,
+        "role": "worker"
+       },
+       "0000000000000004": {
+        "address": "172.31.238.14:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": "follower",
+        "role": "controller"
+       },
+       "0000000000000005": {
+        "address": "172.31.238.15:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": null,
+        "role": "worker"
+       }
+      },
+      "pod_count": 0,
+      "quorum": true,
+      "revision": 0,
+      "voter_ids": [
+       "0000000000000001",
+       "0000000000000002",
+       "0000000000000004"
+      ]
+     },
+     "last_seen_age_ms": {
+      "0000000000000001": 7,
+      "0000000000000002": 7,
+      "0000000000000003": 7,
+      "0000000000000004": 7,
+      "0000000000000005": 7
+     },
+     "leader": "0000000000000001",
+     "view": {
+      "0000000000000001": "active",
+      "0000000000000002": "active",
+      "0000000000000003": "active",
+      "0000000000000004": "active",
+      "0000000000000005": "active"
+     }
+    },
+    "m2": {
+     "answered": true,
+     "committed": {
+      "app_count": 0,
+      "machine_count": 5,
+      "machines": {
+       "0000000000000001": {
+        "address": "172.31.238.11:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": true,
+        "labels": {
+         "ingress": "true"
+        },
+        "raft_role": "leader",
+        "role": "controller"
+       },
+       "0000000000000002": {
+        "address": "172.31.238.12:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": "follower",
+        "role": "controller"
+       },
+       "0000000000000003": {
+        "address": "172.31.238.13:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": null,
+        "role": "worker"
+       },
+       "0000000000000004": {
+        "address": "172.31.238.14:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": "follower",
+        "role": "controller"
+       },
+       "0000000000000005": {
+        "address": "172.31.238.15:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": null,
+        "role": "worker"
+       }
+      },
+      "pod_count": 0,
+      "quorum": true,
+      "revision": 0,
+      "voter_ids": [
+       "0000000000000001",
+       "0000000000000002",
+       "0000000000000004"
+      ]
+     },
+     "last_seen_age_ms": {
+      "0000000000000001": 9,
+      "0000000000000002": 9,
+      "0000000000000003": 9,
+      "0000000000000004": 9,
+      "0000000000000005": 9
+     },
+     "leader": "0000000000000001",
+     "view": {
+      "0000000000000001": "active",
+      "0000000000000002": "active",
+      "0000000000000003": "active",
+      "0000000000000004": "active",
+      "0000000000000005": "active"
+     }
+    },
+    "m4": {
+     "answered": true,
+     "committed": {
+      "app_count": 0,
+      "machine_count": 5,
+      "machines": {
+       "0000000000000001": {
+        "address": "172.31.238.11:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": true,
+        "labels": {
+         "ingress": "true"
+        },
+        "raft_role": "leader",
+        "role": "controller"
+       },
+       "0000000000000002": {
+        "address": "172.31.238.12:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": "follower",
+        "role": "controller"
+       },
+       "0000000000000003": {
+        "address": "172.31.238.13:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": null,
+        "role": "worker"
+       },
+       "0000000000000004": {
+        "address": "172.31.238.14:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": "follower",
+        "role": "controller"
+       },
+       "0000000000000005": {
+        "address": "172.31.238.15:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": null,
+        "role": "worker"
+       }
+      },
+      "pod_count": 0,
+      "quorum": true,
+      "revision": 0,
+      "voter_ids": [
+       "0000000000000001",
+       "0000000000000002",
+       "0000000000000004"
+      ]
+     },
+     "last_seen_age_ms": {
+      "0000000000000001": 7,
+      "0000000000000002": 7,
+      "0000000000000003": 7,
+      "0000000000000004": 7,
+      "0000000000000005": 7
+     },
+     "leader": "0000000000000001",
+     "view": {
+      "0000000000000001": "active",
+      "0000000000000002": "active",
+      "0000000000000003": "active",
+      "0000000000000004": "active",
+      "0000000000000005": "active"
+     }
+    }
+   },
+   "events": {
+    "m1": {
+     "answered": true,
+     "by_type": {
+      "machine.idle": 3,
+      "machine.joined": 5,
+      "machine.lost": 2,
+      "machine.ready": 7,
+      "machine.suspected": 2
+     },
+     "last_cursor": 19,
+     "list": [
+      [
+       1,
+       "machine.joined",
+       "0000000000000001",
+       1797831406098
+      ],
+      [
+       2,
+       "machine.ready",
+       "0000000000000001",
+       1797831406098
+      ],
+      [
+       3,
+       "machine.joined",
+       "0000000000000002",
+       1797831408143
+      ],
+      [
+       4,
+       "machine.ready",
+       "0000000000000002",
+       1797831408143
+      ],
+      [
+       5,
+       "machine.joined",
+       "0000000000000003",
+       1797831409647
+      ],
+      [
+       6,
+       "machine.ready",
+       "0000000000000003",
+       1797831409647
+      ],
+      [
+       7,
+       "machine.joined",
+       "0000000000000004",
+       1797831411274
+      ],
+      [
+       8,
+       "machine.ready",
+       "0000000000000004",
+       1797831411274
+      ],
+      [
+       9,
+       "machine.joined",
+       "0000000000000005",
+       1797831412720
+      ],
+      [
+       10,
+       "machine.ready",
+       "0000000000000005",
+       1797831412720
+      ],
+      [
+       11,
+       "machine.idle",
+       "0000000000000003",
+       1797831713443
+      ],
+      [
+       12,
+       "machine.idle",
+       "0000000000000005",
+       1797831718444
+      ],
+      [
+       13,
+       "machine.lost",
+       "0000000000000005",
+       1797831849440
+      ],
+      [
+       14,
+       "machine.ready",
+       "0000000000000005",
+       1797832049308
+      ],
+      [
+       15,
+       "machine.suspected",
+       "0000000000000002",
+       1797832106299
+      ],
+      [
+       16,
+       "machine.lost",
+       "0000000000000002",
+       1797832165311
+      ],
+      [
+       17,
+       "machine.idle",
+       "0000000000000005",
+       1797832354165
+      ],
+      [
+       18,
+       "machine.suspected",
+       "0000000000000003",
+       1797832703875
+      ],
+      [
+       19,
+       "machine.ready",
+       "0000000000000002",
+       1797832749617
+      ]
+     ],
+     "n": 19
+    },
+    "m2": {
+     "answered": true,
+     "by_type": {
+      "machine.idle": 3,
+      "machine.joined": 5,
+      "machine.lost": 2,
+      "machine.ready": 7,
+      "machine.suspected": 2
+     },
+     "last_cursor": 19,
+     "list": [
+      [
+       1,
+       "machine.joined",
+       "0000000000000001",
+       1797831406098
+      ],
+      [
+       2,
+       "machine.ready",
+       "0000000000000001",
+       1797831406098
+      ],
+      [
+       3,
+       "machine.joined",
+       "0000000000000002",
+       1797831408143
+      ],
+      [
+       4,
+       "machine.ready",
+       "0000000000000002",
+       1797831408143
+      ],
+      [
+       5,
+       "machine.joined",
+       "0000000000000003",
+       1797831409647
+      ],
+      [
+       6,
+       "machine.ready",
+       "0000000000000003",
+       1797831409647
+      ],
+      [
+       7,
+       "machine.joined",
+       "0000000000000004",
+       1797831411274
+      ],
+      [
+       8,
+       "machine.ready",
+       "0000000000000004",
+       1797831411274
+      ],
+      [
+       9,
+       "machine.joined",
+       "0000000000000005",
+       1797831412720
+      ],
+      [
+       10,
+       "machine.ready",
+       "0000000000000005",
+       1797831412720
+      ],
+      [
+       11,
+       "machine.idle",
+       "0000000000000003",
+       1797831713443
+      ],
+      [
+       12,
+       "machine.idle",
+       "0000000000000005",
+       1797831718444
+      ],
+      [
+       13,
+       "machine.lost",
+       "0000000000000005",
+       1797831849440
+      ],
+      [
+       14,
+       "machine.ready",
+       "0000000000000005",
+       1797832049308
+      ],
+      [
+       15,
+       "machine.suspected",
+       "0000000000000002",
+       1797832106299
+      ],
+      [
+       16,
+       "machine.lost",
+       "0000000000000002",
+       1797832165311
+      ],
+      [
+       17,
+       "machine.idle",
+       "0000000000000005",
+       1797832354165
+      ],
+      [
+       18,
+       "machine.suspected",
+       "0000000000000003",
+       1797832703875
+      ],
+      [
+       19,
+       "machine.ready",
+       "0000000000000002",
+       1797832749617
+      ]
+     ],
+     "n": 19
+    },
+    "m4": {
+     "answered": true,
+     "by_type": {
+      "machine.idle": 3,
+      "machine.joined": 5,
+      "machine.lost": 2,
+      "machine.ready": 7,
+      "machine.suspected": 2
+     },
+     "last_cursor": 19,
+     "list": [
+      [
+       1,
+       "machine.joined",
+       "0000000000000001",
+       1797831406098
+      ],
+      [
+       2,
+       "machine.ready",
+       "0000000000000001",
+       1797831406098
+      ],
+      [
+       3,
+       "machine.joined",
+       "0000000000000002",
+       1797831408143
+      ],
+      [
+       4,
+       "machine.ready",
+       "0000000000000002",
+       1797831408143
+      ],
+      [
+       5,
+       "machine.joined",
+       "0000000000000003",
+       1797831409647
+      ],
+      [
+       6,
+       "machine.ready",
+       "0000000000000003",
+       1797831409647
+      ],
+      [
+       7,
+       "machine.joined",
+       "0000000000000004",
+       1797831411274
+      ],
+      [
+       8,
+       "machine.ready",
+       "0000000000000004",
+       1797831411274
+      ],
+      [
+       9,
+       "machine.joined",
+       "0000000000000005",
+       1797831412720
+      ],
+      [
+       10,
+       "machine.ready",
+       "0000000000000005",
+       1797831412720
+      ],
+      [
+       11,
+       "machine.idle",
+       "0000000000000003",
+       1797831713443
+      ],
+      [
+       12,
+       "machine.idle",
+       "0000000000000005",
+       1797831718444
+      ],
+      [
+       13,
+       "machine.lost",
+       "0000000000000005",
+       1797831849440
+      ],
+      [
+       14,
+       "machine.ready",
+       "0000000000000005",
+       1797832049308
+      ],
+      [
+       15,
+       "machine.suspected",
+       "0000000000000002",
+       1797832106299
+      ],
+      [
+       16,
+       "machine.lost",
+       "0000000000000002",
+       1797832165311
+      ],
+      [
+       17,
+       "machine.idle",
+       "0000000000000005",
+       1797832354165
+      ],
+      [
+       18,
+       "machine.suspected",
+       "0000000000000003",
+       1797832703875
+      ],
+      [
+       19,
+       "machine.ready",
+       "0000000000000002",
+       1797832749617
+      ]
+     ],
+     "n": 19
+    }
+   },
+   "label": "C-after-start",
+   "load": "17.59",
+   "t": 1797832774.9142776,
+   "t_end": 1797832775.9848485,
+   "uptime": "05:59:35 up 1 day,  6:42,  1 user,  load average: 17.59, 15.40, 10.33",
+   "workers": {
+    "m3": {
+     "daemon_events_by_type": {
+      "daemon.ready": 3,
+      "daemon.started": 3,
+      "daemon.stopping": 1
+     },
+     "status": {
+      "leader": "0000000000000001",
+      "view_age_ms": 8936,
+      "view_cursor": 53
+     }
+    },
+    "m5": {
+     "daemon_events_by_type": {
+      "daemon.ready": 4,
+      "daemon.started": 4,
+      "daemon.stopping": 2
+     },
+     "status": {
+      "leader": "0000000000000001",
+      "view_age_ms": 10054,
+      "view_cursor": 110
+     }
+    }
+   }
+  },
+  "t_start": 1797832748.7444766,
+  "uptime": "05:59:36 up 1 day,  6:42,  1 user,  load average: 19.31, 15.79, 10.49",
+  "view_of_member": {
+   "m1": "active",
+   "m2": "active",
+   "m4": "active"
+  }
+ },
+ "rounds": [
+  {
+   "burst_s": 0.78,
+   "copies_sent": {
+    "m1": 91,
+    "m3": 89,
+    "m4": 86,
+    "m5": 92
+   },
+   "copies_sent_total": 358,
+   "diff_vs_stopped_baseline": {
+    "any": false,
+    "committed": [],
+    "events": [],
+    "views": []
+   },
+   "per_member": {
+    "m1": {
+     "accepted_from_stopped_sender": 91,
+     "copies_sent": 91,
+     "lines_about_member_in_round": [],
+     "refused_by_src_and_code": {},
+     "refused_from_bridge_address": 0
+    },
+    "m3": {
+     "accepted_from_stopped_sender": 89,
+     "copies_sent": 89,
+     "lines_about_member_in_round": [],
+     "refused_by_src_and_code": {},
+     "refused_from_bridge_address": 0
+    },
+    "m4": {
+     "accepted_from_stopped_sender": 86,
+     "copies_sent": 86,
+     "lines_about_member_in_round": [],
+     "refused_by_src_and_code": {},
+     "refused_from_bridge_address": 0
+    },
+    "m5": {
+     "accepted_from_stopped_sender": 92,
+     "copies_sent": 92,
+     "lines_about_member_in_round": [],
+     "refused_by_src_and_code": {},
+     "refused_from_bridge_address": 0
+    }
+   },
+   "read_at_s_after_round_start": 16.6,
+   "round": 1,
+   "state": {
+    "controllers": {
+     "m1": {
+      "answered": true,
+      "committed": {
+       "app_count": 0,
+       "machine_count": 5,
+       "machines": {
+        "0000000000000001": {
+         "address": "172.31.238.11:7400",
+         "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "ingress": true,
+         "labels": {
+          "ingress": "true"
+         },
+         "raft_role": "leader",
+         "role": "controller"
+        },
+        "0000000000000002": {
+         "address": "172.31.238.12:7400",
+         "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "ingress": false,
+         "labels": {},
+         "raft_role": "follower",
+         "role": "controller"
+        },
+        "0000000000000003": {
+         "address": "172.31.238.13:7400",
+         "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "ingress": false,
+         "labels": {},
+         "raft_role": null,
+         "role": "worker"
+        },
+        "0000000000000004": {
+         "address": "172.31.238.14:7400",
+         "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "ingress": false,
+         "labels": {},
+         "raft_role": "follower",
+         "role": "controller"
+        },
+        "0000000000000005": {
+         "address": "172.31.238.15:7400",
+         "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "ingress": false,
+         "labels": {},
+         "raft_role": null,
+         "role": "worker"
+        }
+       },
+       "pod_count": 0,
+       "quorum": true,
+       "revision": 0,
+       "voter_ids": [
+        "0000000000000001",
+        "0000000000000002",
+        "0000000000000004"
+       ]
+      },
+      "last_seen_age_ms": {
+       "0000000000000001": 9,
+       "0000000000000002": 95456,
+       "0000000000000003": 9,
+       "0000000000000004": 9,
+       "0000000000000005": 9
+      },
+      "leader": "0000000000000001",
+      "view": {
+       "0000000000000001": "active",
+       "0000000000000002": "unreachable",
+       "0000000000000003": "active",
+       "0000000000000004": "active",
+       "0000000000000005": "active"
+      }
+     },
+     "m4": {
+      "answered": true,
+      "committed": {
+       "app_count": 0,
+       "machine_count": 5,
+       "machines": {
+        "0000000000000001": {
+         "address": "172.31.238.11:7400",
+         "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "ingress": true,
+         "labels": {
+          "ingress": "true"
+         },
+         "raft_role": "leader",
+         "role": "controller"
+        },
+        "0000000000000002": {
+         "address": "172.31.238.12:7400",
+         "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "ingress": false,
+         "labels": {},
+         "raft_role": "follower",
+         "role": "controller"
+        },
+        "0000000000000003": {
+         "address": "172.31.238.13:7400",
+         "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "ingress": false,
+         "labels": {},
+         "raft_role": null,
+         "role": "worker"
+        },
+        "0000000000000004": {
+         "address": "172.31.238.14:7400",
+         "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "ingress": false,
+         "labels": {},
+         "raft_role": "follower",
+         "role": "controller"
+        },
+        "0000000000000005": {
+         "address": "172.31.238.15:7400",
+         "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "ingress": false,
+         "labels": {},
+         "raft_role": null,
+         "role": "worker"
+        }
+       },
+       "pod_count": 0,
+       "quorum": true,
+       "revision": 0,
+       "voter_ids": [
+        "0000000000000001",
+        "0000000000000002",
+        "0000000000000004"
+       ]
+      },
+      "last_seen_age_ms": {
+       "0000000000000001": 8,
+       "0000000000000002": 95877,
+       "0000000000000003": 8,
+       "0000000000000004": 8,
+       "0000000000000005": 8
+      },
+      "leader": "0000000000000001",
+      "view": {
+       "0000000000000001": "active",
+       "0000000000000002": "unreachable",
+       "0000000000000003": "active",
+       "0000000000000004": "active",
+       "0000000000000005": "active"
+      }
+     }
+    },
+    "events": {
+     "m1": {
+      "answered": true,
+      "by_type": {
+       "machine.idle": 2,
+       "machine.joined": 5,
+       "machine.lost": 2,
+       "machine.ready": 6,
+       "machine.suspected": 1
+      },
+      "last_cursor": 16,
+      "list": [
+       [
+        1,
+        "machine.joined",
+        "0000000000000001",
+        1797831406098
+       ],
+       [
+        2,
+        "machine.ready",
+        "0000000000000001",
+        1797831406098
+       ],
+       [
+        3,
+        "machine.joined",
+        "0000000000000002",
+        1797831408143
+       ],
+       [
+        4,
+        "machine.ready",
+        "0000000000000002",
+        1797831408143
+       ],
+       [
+        5,
+        "machine.joined",
+        "0000000000000003",
+        1797831409647
+       ],
+       [
+        6,
+        "machine.ready",
+        "0000000000000003",
+        1797831409647
+       ],
+       [
+        7,
+        "machine.joined",
+        "0000000000000004",
+        1797831411274
+       ],
+       [
+        8,
+        "machine.ready",
+        "0000000000000004",
+        1797831411274
+       ],
+       [
+        9,
+        "machine.joined",
+        "0000000000000005",
+        1797831412720
+       ],
+       [
+        10,
+        "machine.ready",
+        "0000000000000005",
+        1797831412720
+       ],
+       [
+        11,
+        "machine.idle",
+        "0000000000000003",
+        1797831713443
+       ],
+       [
+        12,
+        "machine.idle",
+        "0000000000000005",
+        1797831718444
+       ],
+       [
+        13,
+        "machine.lost",
+        "0000000000000005",
+        1797831849440
+       ],
+       [
+        14,
+        "machine.ready",
+        "0000000000000005",
+        1797832049308
+       ],
+       [
+        15,
+        "machine.suspected",
+        "0000000000000002",
+        1797832106299
+       ],
+       [
+        16,
+        "machine.lost",
+        "0000000000000002",
+        1797832165311
+       ]
+      ],
+      "n": 16
+     },
+     "m4": {
+      "answered": true,
+      "by_type": {
+       "machine.idle": 2,
+       "machine.joined": 5,
+       "machine.lost": 2,
+       "machine.ready": 6,
+       "machine.suspected": 1
+      },
+      "last_cursor": 16,
+      "list": [
+       [
+        1,
+        "machine.joined",
+        "0000000000000001",
+        1797831406098
+       ],
+       [
+        2,
+        "machine.ready",
+        "0000000000000001",
+        1797831406098
+       ],
+       [
+        3,
+        "machine.joined",
+        "0000000000000002",
+        1797831408143
+       ],
+       [
+        4,
+        "machine.ready",
+        "0000000000000002",
+        1797831408143
+       ],
+       [
+        5,
+        "machine.joined",
+        "0000000000000003",
+        1797831409647
+       ],
+       [
+        6,
+        "machine.ready",
+        "0000000000000003",
+        1797831409647
+       ],
+       [
+        7,
+        "machine.joined",
+        "0000000000000004",
+        1797831411274
+       ],
+       [
+        8,
+        "machine.ready",
+        "0000000000000004",
+        1797831411274
+       ],
+       [
+        9,
+        "machine.joined",
+        "0000000000000005",
+        1797831412720
+       ],
+       [
+        10,
+        "machine.ready",
+        "0000000000000005",
+        1797831412720
+       ],
+       [
+        11,
+        "machine.idle",
+        "0000000000000003",
+        1797831713443
+       ],
+       [
+        12,
+        "machine.idle",
+        "0000000000000005",
+        1797831718444
+       ],
+       [
+        13,
+        "machine.lost",
+        "0000000000000005",
+        1797831849440
+       ],
+       [
+        14,
+        "machine.ready",
+        "0000000000000005",
+        1797832049308
+       ],
+       [
+        15,
+        "machine.suspected",
+        "0000000000000002",
+        1797832106299
+       ],
+       [
+        16,
+        "machine.lost",
+        "0000000000000002",
+        1797832165311
+       ]
+      ],
+      "n": 16
+     }
+    },
+    "label": "C-after-round-1",
+    "load": "13.51",
+    "t": 1797832201.5254815,
+    "t_end": 1797832202.3897598,
+    "uptime": "05:50:02 up 1 day,  6:33,  1 user,  load average: 13.51, 10.01, 5.95",
+    "workers": {
+     "m3": {
+      "daemon_events_by_type": {
+       "daemon.ready": 3,
+       "daemon.started": 3,
+       "daemon.stopping": 1
+      },
+      "status": {
+       "leader": "0000000000000001",
+       "view_age_ms": 10384,
+       "view_cursor": 53
+      }
+     },
+     "m5": {
+      "daemon_events_by_type": {
+       "daemon.ready": 4,
+       "daemon.started": 4,
+       "daemon.stopping": 2
+      },
+      "status": {
+       "leader": "0000000000000001",
+       "view_age_ms": 11020,
+       "view_cursor": 78
+      }
+     }
+    }
+   },
+   "t0_since_stop_s": 85.5,
+   "uptime": "05:50:02 up 1 day,  6:33,  1 user,  load average: 13.51, 10.01, 5.95",
+   "view_of_stopped_member": {
+    "m1": "unreachable",
+    "m4": "unreachable"
+   }
+  },
+  {
+   "burst_s": 0.79,
+   "copies_sent": {
+    "m1": 91,
+    "m3": 89,
+    "m4": 86,
+    "m5": 92
+   },
+   "copies_sent_total": 358,
+   "diff_vs_stopped_baseline": {
+    "any": false,
+    "committed": [],
+    "events": [],
+    "views": []
+   },
+   "per_member": {
+    "m1": {
+     "accepted_from_stopped_sender": 91,
+     "copies_sent": 91,
+     "lines_about_member_in_round": [],
+     "refused_by_src_and_code": {},
+     "refused_from_bridge_address": 0
+    },
+    "m3": {
+     "accepted_from_stopped_sender": 89,
+     "copies_sent": 89,
+     "lines_about_member_in_round": [],
+     "refused_by_src_and_code": {},
+     "refused_from_bridge_address": 0
+    },
+    "m4": {
+     "accepted_from_stopped_sender": 86,
+     "copies_sent": 86,
+     "lines_about_member_in_round": [],
+     "refused_by_src_and_code": {},
+     "refused_from_bridge_address": 0
+    },
+    "m5": {
+     "accepted_from_stopped_sender": 92,
+     "copies_sent": 92,
+     "lines_about_member_in_round": [],
+     "refused_by_src_and_code": {},
+     "refused_from_bridge_address": 0
+    }
+   },
+   "read_at_s_after_round_start": 16.6,
+   "round": 2,
+   "state": {
+    "controllers": {
+     "m1": {
+      "answered": true,
+      "committed": {
+       "app_count": 0,
+       "machine_count": 5,
+       "machines": {
+        "0000000000000001": {
+         "address": "172.31.238.11:7400",
+         "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "ingress": true,
+         "labels": {
+          "ingress": "true"
+         },
+         "raft_role": "leader",
+         "role": "controller"
+        },
+        "0000000000000002": {
+         "address": "172.31.238.12:7400",
+         "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "ingress": false,
+         "labels": {},
+         "raft_role": "follower",
+         "role": "controller"
+        },
+        "0000000000000003": {
+         "address": "172.31.238.13:7400",
+         "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "ingress": false,
+         "labels": {},
+         "raft_role": null,
+         "role": "worker"
+        },
+        "0000000000000004": {
+         "address": "172.31.238.14:7400",
+         "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "ingress": false,
+         "labels": {},
+         "raft_role": "follower",
+         "role": "controller"
+        },
+        "0000000000000005": {
+         "address": "172.31.238.15:7400",
+         "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "ingress": false,
+         "labels": {},
+         "raft_role": null,
+         "role": "worker"
+        }
+       },
+       "pod_count": 0,
+       "quorum": true,
+       "revision": 0,
+       "voter_ids": [
+        "0000000000000001",
+        "0000000000000002",
+        "0000000000000004"
+       ]
+      },
+      "last_seen_age_ms": {
+       "0000000000000001": 7,
+       "0000000000000002": 155446,
+       "0000000000000003": 7,
+       "0000000000000004": 7,
+       "0000000000000005": 7
+      },
+      "leader": "0000000000000001",
+      "view": {
+       "0000000000000001": "active",
+       "0000000000000002": "unreachable",
+       "0000000000000003": "active",
+       "0000000000000004": "active",
+       "0000000000000005": "active"
+      }
+     },
+     "m4": {
+      "answered": true,
+      "committed": {
+       "app_count": 0,
+       "machine_count": 5,
+       "machines": {
+        "0000000000000001": {
+         "address": "172.31.238.11:7400",
+         "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "ingress": true,
+         "labels": {
+          "ingress": "true"
+         },
+         "raft_role": "leader",
+         "role": "controller"
+        },
+        "0000000000000002": {
+         "address": "172.31.238.12:7400",
+         "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "ingress": false,
+         "labels": {},
+         "raft_role": "follower",
+         "role": "controller"
+        },
+        "0000000000000003": {
+         "address": "172.31.238.13:7400",
+         "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "ingress": false,
+         "labels": {},
+         "raft_role": null,
+         "role": "worker"
+        },
+        "0000000000000004": {
+         "address": "172.31.238.14:7400",
+         "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "ingress": false,
+         "labels": {},
+         "raft_role": "follower",
+         "role": "controller"
+        },
+        "0000000000000005": {
+         "address": "172.31.238.15:7400",
+         "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "ingress": false,
+         "labels": {},
+         "raft_role": null,
+         "role": "worker"
+        }
+       },
+       "pod_count": 0,
+       "quorum": true,
+       "revision": 0,
+       "voter_ids": [
+        "0000000000000001",
+        "0000000000000002",
+        "0000000000000004"
+       ]
+      },
+      "last_seen_age_ms": {
+       "0000000000000001": 8,
+       "0000000000000002": 155866,
+       "0000000000000003": 8,
+       "0000000000000004": 8,
+       "0000000000000005": 8
+      },
+      "leader": "0000000000000001",
+      "view": {
+       "0000000000000001": "active",
+       "0000000000000002": "unreachable",
+       "0000000000000003": "active",
+       "0000000000000004": "active",
+       "0000000000000005": "active"
+      }
+     }
+    },
+    "events": {
+     "m1": {
+      "answered": true,
+      "by_type": {
+       "machine.idle": 2,
+       "machine.joined": 5,
+       "machine.lost": 2,
+       "machine.ready": 6,
+       "machine.suspected": 1
+      },
+      "last_cursor": 16,
+      "list": [
+       [
+        1,
+        "machine.joined",
+        "0000000000000001",
+        1797831406098
+       ],
+       [
+        2,
+        "machine.ready",
+        "0000000000000001",
+        1797831406098
+       ],
+       [
+        3,
+        "machine.joined",
+        "0000000000000002",
+        1797831408143
+       ],
+       [
+        4,
+        "machine.ready",
+        "0000000000000002",
+        1797831408143
+       ],
+       [
+        5,
+        "machine.joined",
+        "0000000000000003",
+        1797831409647
+       ],
+       [
+        6,
+        "machine.ready",
+        "0000000000000003",
+        1797831409647
+       ],
+       [
+        7,
+        "machine.joined",
+        "0000000000000004",
+        1797831411274
+       ],
+       [
+        8,
+        "machine.ready",
+        "0000000000000004",
+        1797831411274
+       ],
+       [
+        9,
+        "machine.joined",
+        "0000000000000005",
+        1797831412720
+       ],
+       [
+        10,
+        "machine.ready",
+        "0000000000000005",
+        1797831412720
+       ],
+       [
+        11,
+        "machine.idle",
+        "0000000000000003",
+        1797831713443
+       ],
+       [
+        12,
+        "machine.idle",
+        "0000000000000005",
+        1797831718444
+       ],
+       [
+        13,
+        "machine.lost",
+        "0000000000000005",
+        1797831849440
+       ],
+       [
+        14,
+        "machine.ready",
+        "0000000000000005",
+        1797832049308
+       ],
+       [
+        15,
+        "machine.suspected",
+        "0000000000000002",
+        1797832106299
+       ],
+       [
+        16,
+        "machine.lost",
+        "0000000000000002",
+        1797832165311
+       ]
+      ],
+      "n": 16
+     },
+     "m4": {
+      "answered": true,
+      "by_type": {
+       "machine.idle": 2,
+       "machine.joined": 5,
+       "machine.lost": 2,
+       "machine.ready": 6,
+       "machine.suspected": 1
+      },
+      "last_cursor": 16,
+      "list": [
+       [
+        1,
+        "machine.joined",
+        "0000000000000001",
+        1797831406098
+       ],
+       [
+        2,
+        "machine.ready",
+        "0000000000000001",
+        1797831406098
+       ],
+       [
+        3,
+        "machine.joined",
+        "0000000000000002",
+        1797831408143
+       ],
+       [
+        4,
+        "machine.ready",
+        "0000000000000002",
+        1797831408143
+       ],
+       [
+        5,
+        "machine.joined",
+        "0000000000000003",
+        1797831409647
+       ],
+       [
+        6,
+        "machine.ready",
+        "0000000000000003",
+        1797831409647
+       ],
+       [
+        7,
+        "machine.joined",
+        "0000000000000004",
+        1797831411274
+       ],
+       [
+        8,
+        "machine.ready",
+        "0000000000000004",
+        1797831411274
+       ],
+       [
+        9,
+        "machine.joined",
+        "0000000000000005",
+        1797831412720
+       ],
+       [
+        10,
+        "machine.ready",
+        "0000000000000005",
+        1797831412720
+       ],
+       [
+        11,
+        "machine.idle",
+        "0000000000000003",
+        1797831713443
+       ],
+       [
+        12,
+        "machine.idle",
+        "0000000000000005",
+        1797831718444
+       ],
+       [
+        13,
+        "machine.lost",
+        "0000000000000005",
+        1797831849440
+       ],
+       [
+        14,
+        "machine.ready",
+        "0000000000000005",
+        1797832049308
+       ],
+       [
+        15,
+        "machine.suspected",
+        "0000000000000002",
+        1797832106299
+       ],
+       [
+        16,
+        "machine.lost",
+        "0000000000000002",
+        1797832165311
+       ]
+      ],
+      "n": 16
+     }
+    },
+    "label": "C-after-round-2",
+    "load": "9.08",
+    "t": 1797832261.5351937,
+    "t_end": 1797832262.3740215,
+    "uptime": "05:51:02 up 1 day,  6:34,  1 user,  load average: 9.08, 9.42, 6.00",
+    "workers": {
+     "m3": {
+      "daemon_events_by_type": {
+       "daemon.ready": 3,
+       "daemon.started": 3,
+       "daemon.stopping": 1
+      },
+      "status": {
+       "leader": "0000000000000001",
+       "view_age_ms": 9816,
+       "view_cursor": 53
+      }
+     },
+     "m5": {
+      "daemon_events_by_type": {
+       "daemon.ready": 4,
+       "daemon.started": 4,
+       "daemon.stopping": 2
+      },
+      "status": {
+       "leader": "0000000000000001",
+       "view_age_ms": 10495,
+       "view_cursor": 78
+      }
+     }
+    }
+   },
+   "t0_since_stop_s": 145.5,
+   "uptime": "05:51:02 up 1 day,  6:34,  1 user,  load average: 9.08, 9.42, 6.00",
+   "view_of_stopped_member": {
+    "m1": "unreachable",
+    "m4": "unreachable"
+   }
+  },
+  {
+   "burst_s": 0.84,
+   "copies_sent": {
+    "m1": 91,
+    "m3": 89,
+    "m4": 86,
+    "m5": 92
+   },
+   "copies_sent_total": 358,
+   "diff_vs_stopped_baseline": {
+    "any": false,
+    "committed": [],
+    "events": [],
+    "views": []
+   },
+   "per_member": {
+    "m1": {
+     "accepted_from_stopped_sender": 91,
+     "copies_sent": 91,
+     "lines_about_member_in_round": [],
+     "refused_by_src_and_code": {},
+     "refused_from_bridge_address": 0
+    },
+    "m3": {
+     "accepted_from_stopped_sender": 89,
+     "copies_sent": 89,
+     "lines_about_member_in_round": [],
+     "refused_by_src_and_code": {},
+     "refused_from_bridge_address": 0
+    },
+    "m4": {
+     "accepted_from_stopped_sender": 86,
+     "copies_sent": 86,
+     "lines_about_member_in_round": [],
+     "refused_by_src_and_code": {},
+     "refused_from_bridge_address": 0
+    },
+    "m5": {
+     "accepted_from_stopped_sender": 92,
+     "copies_sent": 92,
+     "lines_about_member_in_round": [],
+     "refused_by_src_and_code": {},
+     "refused_from_bridge_address": 0
+    }
+   },
+   "read_at_s_after_round_start": 16.8,
+   "round": 3,
+   "state": {
+    "controllers": {
+     "m1": {
+      "answered": true,
+      "committed": {
+       "app_count": 0,
+       "machine_count": 5,
+       "machines": {
+        "0000000000000001": {
+         "address": "172.31.238.11:7400",
+         "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "ingress": true,
+         "labels": {
+          "ingress": "true"
+         },
+         "raft_role": "leader",
+         "role": "controller"
+        },
+        "0000000000000002": {
+         "address": "172.31.238.12:7400",
+         "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "ingress": false,
+         "labels": {},
+         "raft_role": "follower",
+         "role": "controller"
+        },
+        "0000000000000003": {
+         "address": "172.31.238.13:7400",
+         "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "ingress": false,
+         "labels": {},
+         "raft_role": null,
+         "role": "worker"
+        },
+        "0000000000000004": {
+         "address": "172.31.238.14:7400",
+         "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "ingress": false,
+         "labels": {},
+         "raft_role": "follower",
+         "role": "controller"
+        },
+        "0000000000000005": {
+         "address": "172.31.238.15:7400",
+         "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "ingress": false,
+         "labels": {},
+         "raft_role": null,
+         "role": "worker"
+        }
+       },
+       "pod_count": 0,
+       "quorum": true,
+       "revision": 0,
+       "voter_ids": [
+        "0000000000000001",
+        "0000000000000002",
+        "0000000000000004"
+       ]
+      },
+      "last_seen_age_ms": {
+       "0000000000000001": 11,
+       "0000000000000002": 215534,
+       "0000000000000003": 11,
+       "0000000000000004": 11,
+       "0000000000000005": 11
+      },
+      "leader": "0000000000000001",
+      "view": {
+       "0000000000000001": "active",
+       "0000000000000002": "unreachable",
+       "0000000000000003": "active",
+       "0000000000000004": "active",
+       "0000000000000005": "active"
+      }
+     },
+     "m4": {
+      "answered": true,
+      "committed": {
+       "app_count": 0,
+       "machine_count": 5,
+       "machines": {
+        "0000000000000001": {
+         "address": "172.31.238.11:7400",
+         "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "ingress": true,
+         "labels": {
+          "ingress": "true"
+         },
+         "raft_role": "leader",
+         "role": "controller"
+        },
+        "0000000000000002": {
+         "address": "172.31.238.12:7400",
+         "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "ingress": false,
+         "labels": {},
+         "raft_role": "follower",
+         "role": "controller"
+        },
+        "0000000000000003": {
+         "address": "172.31.238.13:7400",
+         "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "ingress": false,
+         "labels": {},
+         "raft_role": null,
+         "role": "worker"
+        },
+        "0000000000000004": {
+         "address": "172.31.238.14:7400",
+         "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "ingress": false,
+         "labels": {},
+         "raft_role": "follower",
+         "role": "controller"
+        },
+        "0000000000000005": {
+         "address": "172.31.238.15:7400",
+         "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "ingress": false,
+         "labels": {},
+         "raft_role": null,
+         "role": "worker"
+        }
+       },
+       "pod_count": 0,
+       "quorum": true,
+       "revision": 0,
+       "voter_ids": [
+        "0000000000000001",
+        "0000000000000002",
+        "0000000000000004"
+       ]
+      },
+      "last_seen_age_ms": {
+       "0000000000000001": 7,
+       "0000000000000002": 215952,
+       "0000000000000003": 7,
+       "0000000000000004": 7,
+       "0000000000000005": 7
+      },
+      "leader": "0000000000000001",
+      "view": {
+       "0000000000000001": "active",
+       "0000000000000002": "unreachable",
+       "0000000000000003": "active",
+       "0000000000000004": "active",
+       "0000000000000005": "active"
+      }
+     }
+    },
+    "events": {
+     "m1": {
+      "answered": true,
+      "by_type": {
+       "machine.idle": 2,
+       "machine.joined": 5,
+       "machine.lost": 2,
+       "machine.ready": 6,
+       "machine.suspected": 1
+      },
+      "last_cursor": 16,
+      "list": [
+       [
+        1,
+        "machine.joined",
+        "0000000000000001",
+        1797831406098
+       ],
+       [
+        2,
+        "machine.ready",
+        "0000000000000001",
+        1797831406098
+       ],
+       [
+        3,
+        "machine.joined",
+        "0000000000000002",
+        1797831408143
+       ],
+       [
+        4,
+        "machine.ready",
+        "0000000000000002",
+        1797831408143
+       ],
+       [
+        5,
+        "machine.joined",
+        "0000000000000003",
+        1797831409647
+       ],
+       [
+        6,
+        "machine.ready",
+        "0000000000000003",
+        1797831409647
+       ],
+       [
+        7,
+        "machine.joined",
+        "0000000000000004",
+        1797831411274
+       ],
+       [
+        8,
+        "machine.ready",
+        "0000000000000004",
+        1797831411274
+       ],
+       [
+        9,
+        "machine.joined",
+        "0000000000000005",
+        1797831412720
+       ],
+       [
+        10,
+        "machine.ready",
+        "0000000000000005",
+        1797831412720
+       ],
+       [
+        11,
+        "machine.idle",
+        "0000000000000003",
+        1797831713443
+       ],
+       [
+        12,
+        "machine.idle",
+        "0000000000000005",
+        1797831718444
+       ],
+       [
+        13,
+        "machine.lost",
+        "0000000000000005",
+        1797831849440
+       ],
+       [
+        14,
+        "machine.ready",
+        "0000000000000005",
+        1797832049308
+       ],
+       [
+        15,
+        "machine.suspected",
+        "0000000000000002",
+        1797832106299
+       ],
+       [
+        16,
+        "machine.lost",
+        "0000000000000002",
+        1797832165311
+       ]
+      ],
+      "n": 16
+     },
+     "m4": {
+      "answered": true,
+      "by_type": {
+       "machine.idle": 2,
+       "machine.joined": 5,
+       "machine.lost": 2,
+       "machine.ready": 6,
+       "machine.suspected": 1
+      },
+      "last_cursor": 16,
+      "list": [
+       [
+        1,
+        "machine.joined",
+        "0000000000000001",
+        1797831406098
+       ],
+       [
+        2,
+        "machine.ready",
+        "0000000000000001",
+        1797831406098
+       ],
+       [
+        3,
+        "machine.joined",
+        "0000000000000002",
+        1797831408143
+       ],
+       [
+        4,
+        "machine.ready",
+        "0000000000000002",
+        1797831408143
+       ],
+       [
+        5,
+        "machine.joined",
+        "0000000000000003",
+        1797831409647
+       ],
+       [
+        6,
+        "machine.ready",
+        "0000000000000003",
+        1797831409647
+       ],
+       [
+        7,
+        "machine.joined",
+        "0000000000000004",
+        1797831411274
+       ],
+       [
+        8,
+        "machine.ready",
+        "0000000000000004",
+        1797831411274
+       ],
+       [
+        9,
+        "machine.joined",
+        "0000000000000005",
+        1797831412720
+       ],
+       [
+        10,
+        "machine.ready",
+        "0000000000000005",
+        1797831412720
+       ],
+       [
+        11,
+        "machine.idle",
+        "0000000000000003",
+        1797831713443
+       ],
+       [
+        12,
+        "machine.idle",
+        "0000000000000005",
+        1797831718444
+       ],
+       [
+        13,
+        "machine.lost",
+        "0000000000000005",
+        1797831849440
+       ],
+       [
+        14,
+        "machine.ready",
+        "0000000000000005",
+        1797832049308
+       ],
+       [
+        15,
+        "machine.suspected",
+        "0000000000000002",
+        1797832106299
+       ],
+       [
+        16,
+        "machine.lost",
+        "0000000000000002",
+        1797832165311
+       ]
+      ],
+      "n": 16
+     }
+    },
+    "label": "C-after-round-3",
+    "load": "12.59",
+    "t": 1797832321.5835001,
+    "t_end": 1797832322.5213368,
+    "uptime": "05:52:02 up 1 day,  6:35,  1 user,  load average: 12.59, 10.45, 6.58",
+    "workers": {
+     "m3": {
+      "daemon_events_by_type": {
+       "daemon.ready": 3,
+       "daemon.started": 3,
+       "daemon.stopping": 1
+      },
+      "status": {
+       "leader": "0000000000000001",
+       "view_age_ms": 9474,
+       "view_cursor": 53
+      }
+     },
+     "m5": {
+      "daemon_events_by_type": {
+       "daemon.ready": 4,
+       "daemon.started": 4,
+       "daemon.stopping": 2
+      },
+      "status": {
+       "leader": "0000000000000001",
+       "view_age_ms": 10134,
+       "view_cursor": 78
+      }
+     }
+    }
+   },
+   "t0_since_stop_s": 205.5,
+   "uptime": "05:52:02 up 1 day,  6:35,  1 user,  load average: 12.59, 10.45, 6.58",
+   "view_of_stopped_member": {
+    "m1": "unreachable",
+    "m4": "unreachable"
+   }
+  }
+ ],
+ "stop": {
+  "rc": 0,
+  "systemctl_is_active": "inactive",
+  "t_epoch": 1797832100.1956482
+ },
+ "stopped_baseline": {
+  "accepted_from_member_since_stop": {
+   "m1": 0,
+   "m3": 0,
+   "m4": 0,
+   "m5": 0
+  },
+  "diff_vs_baseline": {
+   "any": true,
+   "committed": [],
+   "events": [
+    {
+     "added": [
+      [
+       15,
+       "machine.suspected",
+       "0000000000000002"
+      ],
+      [
+       16,
+       "machine.lost",
+       "0000000000000002"
+      ]
+     ],
+     "controller": "m1"
+    },
+    {
+     "added": [
+      [
+       15,
+       "machine.suspected",
+       "0000000000000002"
+      ],
+      [
+       16,
+       "machine.lost",
+       "0000000000000002"
+      ]
+     ],
+     "controller": "m4"
+    }
+   ],
+   "views": [
+    {
+     "after": {
+      "0000000000000001": "active",
+      "0000000000000002": "unreachable",
+      "0000000000000003": "active",
+      "0000000000000004": "active",
+      "0000000000000005": "active"
+     },
+     "before": {
+      "0000000000000001": "active",
+      "0000000000000002": "active",
+      "0000000000000003": "active",
+      "0000000000000004": "active",
+      "0000000000000005": "active"
+     },
+     "controller": "m1"
+    },
+    {
+     "after": {
+      "0000000000000001": "active",
+      "0000000000000002": "unreachable",
+      "0000000000000003": "active",
+      "0000000000000004": "active",
+      "0000000000000005": "active"
+     },
+     "before": {
+      "0000000000000001": "active",
+      "0000000000000002": "active",
+      "0000000000000003": "active",
+      "0000000000000004": "active",
+      "0000000000000005": "active"
+     },
+     "controller": "m4"
+    }
+   ]
+  },
+  "journal_lines_about_member_since_stop": {
+   "m1": [
+    [
+     6.0,
+     "suspect",
+     [
+      "0000000000000002"
+     ]
+    ],
+    [
+     11.1,
+     "dead",
+     [
+      "0000000000000002"
+     ]
+    ]
+   ],
+   "m3": [
+    [
+     7.5,
+     "suspect",
+     [
+      "0000000000000002"
+     ]
+    ],
+    [
+     10.8,
+     "gossip",
+     [
+      "0000000000000002",
+      "Dead"
+     ]
+    ]
+   ],
+   "m4": [
+    [
+     5.8,
+     "suspect",
+     [
+      "0000000000000002"
+     ]
+    ],
+    [
+     10.8,
+     "dead",
+     [
+      "0000000000000002"
+     ]
+    ]
+   ],
+   "m5": [
+    [
+     6.8,
+     "suspect",
+     [
+      "0000000000000002"
+     ]
+    ],
+    [
+     10.8,
+     "gossip",
+     [
+      "0000000000000002",
+      "Dead"
+     ]
+    ]
+   ]
+  },
+  "state": {
+   "controllers": {
+    "m1": {
+     "answered": true,
+     "committed": {
+      "app_count": 0,
+      "machine_count": 5,
+      "machines": {
+       "0000000000000001": {
+        "address": "172.31.238.11:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": true,
+        "labels": {
+         "ingress": "true"
+        },
+        "raft_role": "leader",
+        "role": "controller"
+       },
+       "0000000000000002": {
+        "address": "172.31.238.12:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": "follower",
+        "role": "controller"
+       },
+       "0000000000000003": {
+        "address": "172.31.238.13:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": null,
+        "role": "worker"
+       },
+       "0000000000000004": {
+        "address": "172.31.238.14:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": "follower",
+        "role": "controller"
+       },
+       "0000000000000005": {
+        "address": "172.31.238.15:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": null,
+        "role": "worker"
+       }
+      },
+      "pod_count": 0,
+      "quorum": true,
+      "revision": 0,
+      "voter_ids": [
+       "0000000000000001",
+       "0000000000000002",
+       "0000000000000004"
+      ]
+     },
+     "last_seen_age_ms": {
+      "0000000000000001": 8,
+      "0000000000000002": 78037,
+      "0000000000000003": 8,
+      "0000000000000004": 8,
+      "0000000000000005": 8
+     },
+     "leader": "0000000000000001",
+     "view": {
+      "0000000000000001": "active",
+      "0000000000000002": "unreachable",
+      "0000000000000003": "active",
+      "0000000000000004": "active",
+      "0000000000000005": "active"
+     }
+    },
+    "m4": {
+     "answered": true,
+     "committed": {
+      "app_count": 0,
+      "machine_count": 5,
+      "machines": {
+       "0000000000000001": {
+        "address": "172.31.238.11:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": true,
+        "labels": {
+         "ingress": "true"
+        },
+        "raft_role": "leader",
+        "role": "controller"
+       },
+       "0000000000000002": {
+        "address": "172.31.238.12:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": "follower",
+        "role": "controller"
+       },
+       "0000000000000003": {
+        "address": "172.31.238.13:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": null,
+        "role": "worker"
+       },
+       "0000000000000004": {
+        "address": "172.31.238.14:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": "follower",
+        "role": "controller"
+       },
+       "0000000000000005": {
+        "address": "172.31.238.15:7400",
+        "allocated": {
+         "cpu": 0.0,
+         "disk": 0,
+         "memory": 0
+        },
+        "ingress": false,
+        "labels": {},
+        "raft_role": null,
+        "role": "worker"
+       }
+      },
+      "pod_count": 0,
+      "quorum": true,
+      "revision": 0,
+      "voter_ids": [
+       "0000000000000001",
+       "0000000000000002",
+       "0000000000000004"
+      ]
+     },
+     "last_seen_age_ms": {
+      "0000000000000001": 7,
+      "0000000000000002": 78447,
+      "0000000000000003": 7,
+      "0000000000000004": 7,
+      "0000000000000005": 7
+     },
+     "leader": "0000000000000001",
+     "view": {
+      "0000000000000001": "active",
+      "0000000000000002": "unreachable",
+      "0000000000000003": "active",
+      "0000000000000004": "active",
+      "0000000000000005": "active"
+     }
+    }
+   },
+   "events": {
+    "m1": {
+     "answered": true,
+     "by_type": {
+      "machine.idle": 2,
+      "machine.joined": 5,
+      "machine.lost": 2,
+      "machine.ready": 6,
+      "machine.suspected": 1
+     },
+     "last_cursor": 16,
+     "list": [
+      [
+       1,
+       "machine.joined",
+       "0000000000000001",
+       1797831406098
+      ],
+      [
+       2,
+       "machine.ready",
+       "0000000000000001",
+       1797831406098
+      ],
+      [
+       3,
+       "machine.joined",
+       "0000000000000002",
+       1797831408143
+      ],
+      [
+       4,
+       "machine.ready",
+       "0000000000000002",
+       1797831408143
+      ],
+      [
+       5,
+       "machine.joined",
+       "0000000000000003",
+       1797831409647
+      ],
+      [
+       6,
+       "machine.ready",
+       "0000000000000003",
+       1797831409647
+      ],
+      [
+       7,
+       "machine.joined",
+       "0000000000000004",
+       1797831411274
+      ],
+      [
+       8,
+       "machine.ready",
+       "0000000000000004",
+       1797831411274
+      ],
+      [
+       9,
+       "machine.joined",
+       "0000000000000005",
+       1797831412720
+      ],
+      [
+       10,
+       "machine.ready",
+       "0000000000000005",
+       1797831412720
+      ],
+      [
+       11,
+       "machine.idle",
+       "0000000000000003",
+       1797831713443
+      ],
+      [
+       12,
+       "machine.idle",
+       "0000000000000005",
+       1797831718444
+      ],
+      [
+       13,
+       "machine.lost",
+       "0000000000000005",
+       1797831849440
+      ],
+      [
+       14,
+       "machine.ready",
+       "0000000000000005",
+       1797832049308
+      ],
+      [
+       15,
+       "machine.suspected",
+       "0000000000000002",
+       1797832106299
+      ],
+      [
+       16,
+       "machine.lost",
+       "0000000000000002",
+       1797832165311
+      ]
+     ],
+     "n": 16
+    },
+    "m4": {
+     "answered": true,
+     "by_type": {
+      "machine.idle": 2,
+      "machine.joined": 5,
+      "machine.lost": 2,
+      "machine.ready": 6,
+      "machine.suspected": 1
+     },
+     "last_cursor": 16,
+     "list": [
+      [
+       1,
+       "machine.joined",
+       "0000000000000001",
+       1797831406098
+      ],
+      [
+       2,
+       "machine.ready",
+       "0000000000000001",
+       1797831406098
+      ],
+      [
+       3,
+       "machine.joined",
+       "0000000000000002",
+       1797831408143
+      ],
+      [
+       4,
+       "machine.ready",
+       "0000000000000002",
+       1797831408143
+      ],
+      [
+       5,
+       "machine.joined",
+       "0000000000000003",
+       1797831409647
+      ],
+      [
+       6,
+       "machine.ready",
+       "0000000000000003",
+       1797831409647
+      ],
+      [
+       7,
+       "machine.joined",
+       "0000000000000004",
+       1797831411274
+      ],
+      [
+       8,
+       "machine.ready",
+       "0000000000000004",
+       1797831411274
+      ],
+      [
+       9,
+       "machine.joined",
+       "0000000000000005",
+       1797831412720
+      ],
+      [
+       10,
+       "machine.ready",
+       "0000000000000005",
+       1797831412720
+      ],
+      [
+       11,
+       "machine.idle",
+       "0000000000000003",
+       1797831713443
+      ],
+      [
+       12,
+       "machine.idle",
+       "0000000000000005",
+       1797831718444
+      ],
+      [
+       13,
+       "machine.lost",
+       "0000000000000005",
+       1797831849440
+      ],
+      [
+       14,
+       "machine.ready",
+       "0000000000000005",
+       1797832049308
+      ],
+      [
+       15,
+       "machine.suspected",
+       "0000000000000002",
+       1797832106299
+      ],
+      [
+       16,
+       "machine.lost",
+       "0000000000000002",
+       1797832165311
+      ]
+     ],
+     "n": 16
+    }
+   },
+   "label": "C-stopped-baseline",
+   "load": "14.36",
+   "t": 1797832184.0960808,
+   "t_end": 1797832184.9566638,
+   "uptime": "05:49:44 up 1 day,  6:33,  1 user,  load average: 14.36, 9.91, 5.83",
+   "workers": {
+    "m3": {
+     "daemon_events_by_type": {
+      "daemon.ready": 3,
+      "daemon.started": 3,
+      "daemon.stopping": 1
+     },
+     "status": {
+      "leader": "0000000000000001",
+      "view_age_ms": 22910,
+      "view_cursor": 53
+     }
+    },
+    "m5": {
+     "daemon_events_by_type": {
+      "daemon.ready": 4,
+      "daemon.started": 4,
+      "daemon.stopping": 2
+     },
+     "status": {
+      "leader": "0000000000000001",
+      "view_age_ms": 24105,
+      "view_cursor": 78
+     }
+    }
+   }
+  },
+  "t_since_stop_s": 84.8,
+  "view_of_stopped_member": {
+   "m1": "unreachable",
+   "m4": "unreachable"
+  }
+ },
+ "stopped_member": "m2",
+ "stopped_member_is_controller": true,
+ "until_not_alive": {
+  "condition_reached": true,
+  "controller_first_not_active_s_and_state": {
+   "m1": [
+    9.2,
+    "suspect"
+   ],
+   "m4": [
+    9.2,
+    "suspect"
+   ]
+  },
+  "first_dead_line_s_by_member": {
+   "m1": 11.1,
+   "m3": 10.8,
+   "m4": 10.8,
+   "m5": 10.8
+  },
+  "first_suspect_line_s_by_member": {
+   "m1": 6.0,
+   "m3": 7.5,
+   "m4": 5.8,
+   "m5": 6.8
+  },
+  "machine_lost_event_s": 65.1,
+  "seconds_to_condition": 68.9
+ },
+ "uptime_end": "05:59:47 up 1 day,  6:43,  1 user,  load average: 17.66, 15.55, 10.47"
+}

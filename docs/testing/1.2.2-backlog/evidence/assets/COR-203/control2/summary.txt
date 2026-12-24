@@ -1,0 +1,8 @@
+39 judged lines, 6 failing
+HARNESS: 0 ok 1 fail; M0: 4 ok 1 fail; M1: 6 ok 0 fail; M2: 2 ok 1 fail; M3: 3 ok 1 fail; M4: 3 ok 1 fail; M5: 3 ok 1 fail; SETUP: 12 ok 0 fail
+M0 3 pods ready, each Pod.image = repo@A, 3 containers on A, after 120.4 s
+M4 second app c203-b: 2 pods ready on its digest, after 120.4 s
+M2 (2) after the kill 3 pods ready, each repo@A, 3 containers on A, after 120.4 s
+M3 (3) 3 pods ready at generation None (was 1), all repo@A, 3 containers on A, after 120.3 s
+M5 (5) 3 pods ready at generation None (was 2), all repo@B, 3 containers on B, 120.4 s after the call (bound 120 s)
+HARNESS the check stopped on an exception: DeploymentError: deployment: deployment d-9 was not ready within 4m; its last state is rolling_out: pod c203-d:0:210: pull failed: docker: 404 manifest for 172.31.241.29:5000/live/c203d:1 not found: manifest unknown: 

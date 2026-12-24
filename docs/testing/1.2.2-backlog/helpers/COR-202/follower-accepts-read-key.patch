@@ -1,0 +1,15 @@
+--- a/daemon/src/api/v2/mod.rs
++++ b/daemon/src/api/v2/mod.rs
+@@ -561,7 +561,10 @@
+         let caller = Caller(principal.clone());
+         state.read(|c| {
+             crate::v3::authorize_route(c, &caller.token_id(), req.method().as_str(), &path)
+         })?;
+-    } else if !gate.allows(caller_scope) {
++    } else if !gate.allows(caller_scope)
++        && !(caller_scope == Scope::Read
++            && cluster.raft.as_ref().and_then(|r| r.leader()).is_some_and(|l| !l.is_self))
++    {
+         return Err(Error::forbidden(format!(
+             "scope {} cannot call {} {template}",
+             caller_scope.as_str(),

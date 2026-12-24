@@ -1,0 +1,79 @@
+{
+ "job deploy, preview made before another write of it": {
+  "outcome": "conflict",
+  "dR": 0,
+  "message": "resources[0]: job/tidy changed after the preview; make the preview again"
+ },
+ "job remove, stale if_version": {
+  "outcome": "conflict",
+  "dR": 0,
+  "message": "stale job version for tidy"
+ },
+ "job deploy, fresh preview": {
+  "outcome": "ok",
+  "dR": 1,
+  "message": ""
+ },
+ "job remove, current if_version": {
+  "outcome": "ok",
+  "dR": 1,
+  "message": ""
+ },
+ "webhook deploy, preview made before another write of it": {
+  "outcome": "conflict",
+  "dR": 0,
+  "message": "resources[0]: webhook/notify changed after the preview; make the preview again"
+ },
+ "webhook remove, stale if_version": {
+  "outcome": "conflict",
+  "dR": 0,
+  "message": "stale webhook version for notify"
+ },
+ "webhook deploy, fresh preview": {
+  "outcome": "ok",
+  "dR": 1,
+  "message": ""
+ },
+ "webhook remove, current if_version": {
+  "outcome": "ok",
+  "dR": 1,
+  "message": ""
+ },
+ "connects_to deploy, preview made before a write of its target": {
+  "outcome": "conflict",
+  "dR": 0,
+  "message": "app/dst changed after the preview; make the preview again"
+ },
+ "connects_to deploy, fresh preview": {
+  "outcome": "ok",
+  "dR": 1,
+  "message": ""
+ },
+ "connects_to removal by deploy (direct, no precondition)": {
+  "outcome": "ok",
+  "dR": 1,
+  "message": ""
+ },
+ "usage webhook remove, if_version of its GET after another app was deployed": {
+  "outcome": "ok",
+  "dR": 1,
+  "message": ""
+ },
+ "no precondition: direct deploy after other writes": {
+  "outcome": "ok",
+  "dR": 1,
+  "message": ""
+ },
+ "no precondition: apps.remove without if_version after other writes": {
+  "outcome": "ok",
+  "dR": 1,
+  "message": ""
+ },
+ "raw POST /v3/deploy with a stale If-Match": {
+  "if_match": 943,
+  "current": 948,
+  "status": 200,
+  "dR": 1,
+  "error": null
+ }
+}

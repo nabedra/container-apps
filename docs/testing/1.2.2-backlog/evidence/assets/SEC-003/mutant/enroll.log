@@ -1,0 +1,6 @@
+join m2 as controller: exit 0, 3 s
+join m3 as controller: exit 0, 4 s
+join m4 as controller: exit 0, 3 s
+join m5 as controller: exit 0, 3 s
+roles: {"m1": "voter", "m2": "voter", "m3": "voter", "m4": "standby", "m5": "standby"}
+voters 3 machines 5 quorum True leader_id 0000000000000001

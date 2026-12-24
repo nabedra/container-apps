@@ -1,0 +1,24 @@
+01:05:28 load 11.60 plan {"seed": 20261221, "retired_worker": "m3", "kept_worker": "m5", "restarted_receiver": "m1", "order_after_replay1": ["retire", "bcopies"]}
+01:05:31 load 11.60 ordinary traffic: capture on A for 300 s
+01:10:32 load 3.34 ordinary done: datagrams 3280 min ping/pair 68 min ack/pair 68 non-active observations 0
+01:12:34 load 6.73 c1-pause: capture 30 s, then docker pause m5 for 6 s
+01:13:10 load 8.10 c1-pause: resumed m5; watching 40 s
+01:13:51 load 5.32 replay1: 458 captured datagrams x 5 machines x 3
+01:15:11 load 7.62 replay1 done: suspicion lines 3; sent 6870
+01:16:47 load 8.81 machine remove --force m3: rc 0
+01:17:05 load 8.37 retire: m3 daemon is active; capture 180 s
+01:20:09 load 1.89 retire done: datagrams from retired daemon 0
+01:23:54 load 2.10 reanalysed cases 1, 4 (first replay) and 2
+01:24:11 load 2.67 cluster B capture 60 s
+01:26:59 load 1.65 bcopies done: sent 5610
+01:28:59 load 3.88 case4-replay2-after-removal done: sent 5496
+01:30:20 load 3.12 restarted nca on m1
+01:33:06 load 3.52 restart done
+01:36:18 load 2.51 case4-replay3-after-restart done: sent 5496
+01:38:02 load 2.17 bcopies done: sent 4488
+01:40:22 load 1.43 mutant daemon on m1
+01:40:24 load 1.48 mutant daemon on m2
+01:40:27 load 1.48 mutant daemon on m4
+01:40:29 load 1.76 mutant daemon on m5
+01:43:03 load 3.15 mutant: 282 copies of B x 4 x 3, then 89 copies of retired m3
+01:45:52 load 2.63 mutant done

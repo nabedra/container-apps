@@ -1,0 +1,31 @@
+--- a/daemon/src/state/jobs.rs
++++ b/daemon/src/state/jobs.rs
+@@ -861,7 +861,7 @@
+         // A preempted attempt (COR-019) does not count against the retries.
+         let deleted_cancel = job_spec.is_none() && r.stop && state == JobRunState::Cancelled;
+         let counted = u64::from(attempt).saturating_sub(preempted_attempts(ctx.c, run, attempt)?);
+-        if counted > u64::from(retries) + 1 && !deleted_cancel && !handler_run {
++        if false && counted > u64::from(retries) + 1 && !deleted_cancel && !handler_run {
+             return Err(violates(
+                 "AttemptsBounded",
+                 format!("run {run} has used its {retries} retries"),
+@@ -1078,7 +1078,7 @@
+         }
+         let retries = job_spec.as_ref().map(|j| j.retries).unwrap_or(0);
+         let counted = u64::from(attempt).saturating_sub(preempted_attempts(ctx.c, run, attempt)?);
+-        let last_try = counted > u64::from(retries) || job_spec.is_none();
++        let last_try = (false && counted > u64::from(retries)) || job_spec.is_none();
+         // A failed handler attempt does not end its run: the handler task retries it or
+         // gives up (`AckHandler`).
+         let done = state != JobRunState::Failed || (last_try && !handler_run) || job_spec.is_none();
+--- a/daemon/src/jobs/mod.rs
++++ b/daemon/src/jobs/mod.rs
+@@ -958,7 +958,7 @@
+             continue;
+         };
+         // Preempted attempts (COR-019) do not count against the retries.
+-        let max_attempts = job.retries.saturating_add(1).saturating_add(r.preempted);
++        let max_attempts = u32::MAX;
+         let machine_row = r
+             .machine
+             .map(|id| snap.machines.iter().find(|m| m.id == id));

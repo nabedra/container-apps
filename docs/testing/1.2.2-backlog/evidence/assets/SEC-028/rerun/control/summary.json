@@ -1,0 +1,19 @@
+{
+ "mode": "control",
+ "checks": 22,
+ "failed": 11,
+ "fatal": null,
+ "failed_names": [
+  "E1 every route x 7 kinds x 5 machines x 2 variants answers 401 unauthenticated (1 seeds: 5460 calls expected)",
+  "E1 on the members: all 401 unauthenticated",
+  "E2 0 bodies with resource data (every answer is exactly the error envelope; no key or canary in any answer)",
+  "E3 no step of the 12 (blocks, supplementary blocks, the gaps between them) changed the state by a call or without an explanation",
+  "E4 and fails at 12 s with 401 unauthenticated on every controller",
+  "E5 a read key on a write route is 403 forbidden on every controller, members included",
+  "E5 the admin key writes a secret through every controller (2xx), members included",
+  "E6 X1 to X4 (other cluster id, key in query, key in cookie, other scheme) on the 7 controllers: 401 unauthenticated",
+  "E6 the socket-only routes over TCP are refused (401 or 403, error envelope only) on every machine",
+  "E6 the peer relay endpoint without a client certificate answers 401 on every controller, with and without the marker header",
+  "E7 the SDK with a wrong-secret key and with a revoked key: 10 routes x 7 controllers x 2 keys raise AuthenticationError"
+ ]
+}

@@ -1,0 +1,42 @@
+COR-110 check
+seeds run: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]; peak in flight 5; overlapping pairs of seeds 67; leader at start 0000000000000001, at end 0000000000000001
+seed start/end (s after the first start): 1:0-23, 2:0-23, 3:0-21, 4:0-22, 5:0-22, 6:21-65, 7:22-66, 8:23-67, 9:23-72, 10:23-67, 11:65-100, 12:66-89, 13:67-96, 14:67-89, 15:72-99, 16:89-125, 17:91-126, 18:96-125, 19:100-128, 20:100-127
+U cases (mode, new filter contains the held type): {('answer', True): 5, ('gate', False): 5, ('answer', False): 5, ('gate', True): 5}; D modes: {'answer': 11, 'gate': 9}
+
+A1        20/20 hold
+A2        20/20 hold
+A3        20/20 hold
+B0        20/20 hold
+B1        20/20 hold
+B2        20/20 hold
+B3        20/20 hold
+B4        20/20 hold
+B5        20/20 hold
+B6        20/20 hold
+B7        20/20 hold
+B8        20/20 hold
+D1        20/20 hold
+D2        20/20 hold
+D3        20/20 hold
+D4        19/20 hold   FAIL seeds [16]
+D5        20/20 hold
+H1        20/20 hold
+H2        20/20 hold
+H3        19/20 hold   FAIL seeds [16]
+U1        20/20 hold
+U2        20/20 hold
+U3        18/20 hold   FAIL seeds [14, 20]
+U4        20/20 hold
+U5        20/20 hold
+U6        20/20 hold
+U7        20/20 hold
+X         20/20 hold
+Z         20/20 hold
+Z-global  1/1 hold
+
+  D4 seed 16: cursor {'m1': 467, 'm2': 467, 'm4': 467} (matching events beyond: 3); stale-delivered []; answer: read before the delete, answered -533 ms after the recreate's commit; ; failed parts ['timing']
+  H3 seed 16: d1 hold 8.5s
+  U3 seed 14: cursor {'m1': 320, 'm2': 320, 'm4': 320} (matching events beyond: 7); delivered-by-stale-ack []; claims after release [('m1', [(399, 322)]), ('m2', [(399, 322)]), ('m4', [(399, 322)])], expected: revision 408, event 321
+  U3 seed 20: cursor {'m1': 453, 'm2': 453, 'm4': 453} (matching events beyond: 2); delivered-by-stale-ack []; claims after release [('m1', [(575, 454)]), ('m2', [(575, 454)]), ('m4', [(575, 454)])], expected: revision 581, event 454
+
+required checks failed: True; faults of the harness seen: True

@@ -1,0 +1,652 @@
+{
+ "summary": {
+  "a/manual/E1": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "manual"
+   ]
+  },
+  "a/manual/E2": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "failed"
+   ]
+  },
+  "a/manual/E3": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "attempt 1, attempts [1]"
+   ]
+  },
+  "a/manual/E4": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "exit 1 message container exited with code 1"
+   ]
+  },
+  "a/manual/E5": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "1 create, 1 start"
+   ]
+  },
+  "a/manual/E6": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "status ['1']"
+   ]
+  },
+  "a/manual/E7": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "quiet 1820.0 s, attempt 1",
+    "quiet 1879.7 s, attempt 1",
+    "quiet 1938.7 s, attempt 1",
+    "quiet 1940.5 s, attempt 1",
+    "quiet 2043.0 s, attempt 1",
+    "quiet 2043.7 s, attempt 1"
+   ]
+  },
+  "a/manual/E8": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "[('run.started', 1), ('run.failed', 1)]"
+   ]
+  },
+  "a/manual/E9": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "equal"
+   ]
+  },
+  "a/schedule/E1": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "schedule"
+   ]
+  },
+  "a/schedule/E2": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "failed"
+   ]
+  },
+  "a/schedule/E3": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "attempt 1, attempts [1]"
+   ]
+  },
+  "a/schedule/E4": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "exit 1 message container exited with code 1"
+   ]
+  },
+  "a/schedule/E5": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "1 create, 1 start"
+   ]
+  },
+  "a/schedule/E6": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "status ['1']"
+   ]
+  },
+  "a/schedule/E7": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "quiet 1827.2 s, attempt 1",
+    "quiet 1886.2 s, attempt 1",
+    "quiet 1946.5 s, attempt 1"
+   ]
+  },
+  "a/schedule/E8": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "[('run.started', 1), ('run.failed', 1)]"
+   ]
+  },
+  "a/schedule/E9": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "equal"
+   ]
+  },
+  "b/manual/E1": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "manual"
+   ]
+  },
+  "b/manual/E2": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "failed"
+   ]
+  },
+  "b/manual/E3": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "attempt 1, attempts [1]"
+   ]
+  },
+  "b/manual/E4": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "exit 1 message container exited with code 1"
+   ]
+  },
+  "b/manual/E5": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "1 create, 1 start"
+   ]
+  },
+  "b/manual/E6": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "status ['1']"
+   ]
+  },
+  "b/manual/E7": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "quiet 1820.0 s, attempt 1",
+    "quiet 1821.5 s, attempt 1",
+    "quiet 1879.7 s, attempt 1",
+    "quiet 1938.7 s, attempt 1",
+    "quiet 1940.1 s, attempt 1",
+    "quiet 2042.9 s, attempt 1"
+   ]
+  },
+  "b/manual/E8": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "[('run.failed', 1)]",
+    "[('run.started', 1), ('run.failed', 1)]"
+   ]
+  },
+  "b/manual/E9": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "equal"
+   ]
+  },
+  "b/schedule/E1": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "schedule"
+   ]
+  },
+  "b/schedule/E2": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "failed"
+   ]
+  },
+  "b/schedule/E3": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "attempt 1, attempts [1]"
+   ]
+  },
+  "b/schedule/E4": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "exit 1 message container exited with code 1"
+   ]
+  },
+  "b/schedule/E5": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "1 create, 1 start"
+   ]
+  },
+  "b/schedule/E6": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "status ['1']"
+   ]
+  },
+  "b/schedule/E7": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "quiet 1827.2 s, attempt 1",
+    "quiet 1886.2 s, attempt 1",
+    "quiet 1946.5 s, attempt 1"
+   ]
+  },
+  "b/schedule/E8": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "[('run.started', 1), ('run.failed', 1)]"
+   ]
+  },
+  "b/schedule/E9": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "equal"
+   ]
+  },
+  "c/manual/E1": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "manual"
+   ]
+  },
+  "c/manual/E2": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "failed"
+   ]
+  },
+  "c/manual/E3": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "attempt 1, attempts [1]"
+   ]
+  },
+  "c/manual/E4": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "exit None message the run timed out after 5000 ms"
+   ]
+  },
+  "c/manual/E5": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "1 create, 1 start"
+   ]
+  },
+  "c/manual/E6": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "lived 5.25 s",
+    "lived 5.33 s",
+    "lived 5.34 s",
+    "lived 5.41 s",
+    "lived 5.72 s",
+    "lived 5.73 s"
+   ]
+  },
+  "c/manual/E7": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "quiet 1813.6 s, attempt 1",
+    "quiet 1816.6 s, attempt 1",
+    "quiet 1874.6 s, attempt 1",
+    "quiet 1875.6 s, attempt 1",
+    "quiet 1877.6 s, attempt 1",
+    "quiet 1934.6 s, attempt 1"
+   ]
+  },
+  "c/manual/E8": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "[('run.started', 1), ('run.failed', 1)]"
+   ]
+  },
+  "c/manual/E9": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "equal"
+   ]
+  },
+  "c/schedule/E1": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "schedule"
+   ]
+  },
+  "c/schedule/E2": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "failed"
+   ]
+  },
+  "c/schedule/E3": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "attempt 1, attempts [1]"
+   ]
+  },
+  "c/schedule/E4": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "exit None message the run timed out after 5000 ms"
+   ]
+  },
+  "c/schedule/E5": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "1 create, 1 start"
+   ]
+  },
+  "c/schedule/E6": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "lived 5.4 s",
+    "lived 5.47 s",
+    "lived 5.56 s",
+    "lived 5.57 s",
+    "lived 5.61 s",
+    "lived 5.69 s"
+   ]
+  },
+  "c/schedule/E7": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "quiet 1823.2 s, attempt 1",
+    "quiet 1823.6 s, attempt 1",
+    "quiet 1824.6 s, attempt 1",
+    "quiet 1825.6 s, attempt 1",
+    "quiet 1826.2 s, attempt 1",
+    "quiet 1827.2 s, attempt 1"
+   ]
+  },
+  "c/schedule/E8": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "[('run.started', 1), ('run.failed', 1)]"
+   ]
+  },
+  "c/schedule/E9": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "equal"
+   ]
+  }
+ },
+ "tags": {
+  "P0": [
+   1,
+   0
+  ],
+  "P2": [
+   1,
+   0
+  ],
+  "P1": [
+   1,
+   0
+  ],
+  "P3": [
+   1,
+   0
+  ],
+  "E1": [
+   6,
+   0
+  ],
+  "E2": [
+   6,
+   0
+  ],
+  "E3": [
+   6,
+   0
+  ],
+  "E4": [
+   6,
+   0
+  ],
+  "E5": [
+   6,
+   0
+  ],
+  "E6": [
+   6,
+   0
+  ],
+  "E7": [
+   6,
+   0
+  ],
+  "E8": [
+   6,
+   0
+  ],
+  "E9": [
+   6,
+   0
+  ],
+  "G1": [
+   1,
+   0
+  ],
+  "G2": [
+   1,
+   0
+  ],
+  "G3": [
+   1,
+   0
+  ],
+  "G4": [
+   1,
+   0
+  ]
+ },
+ "fails": [],
+ "leader": {
+  "m1": "0000000000000001",
+  "m2": "0000000000000001",
+  "m4": "0000000000000001"
+ },
+ "timeline": [
+  {
+   "t": 1797889824.009,
+   "event": "phase all",
+   "load": "2.63 2.12 0.93",
+   "seeds": [
+    26001,
+    26020
+   ]
+  },
+  {
+   "t": 1797889824.022,
+   "event": "cluster",
+   "load": "2.63 2.12 0.93",
+   "voters": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000004"
+   ],
+   "leader": {
+    "m1": "0000000000000001",
+    "m2": "0000000000000001",
+    "m4": "0000000000000001"
+   },
+   "info": {
+    "api_version": 3,
+    "cluster_id": "26688a85-b406-487c-92f2-bfb8e542a584",
+    "cluster_name": "nca-bl-edge026",
+    "daemon_version": "1.2.3",
+    "machine_id": "0000000000000001",
+    "scope": "admin"
+   },
+   "machines": [
+    [
+     "0000000000000001",
+     "active"
+    ],
+    [
+     "0000000000000002",
+     "active"
+    ],
+    [
+     "0000000000000003",
+     "active"
+    ],
+    [
+     "0000000000000004",
+     "active"
+    ]
+   ]
+  },
+  {
+   "t": 1797889826.769,
+   "event": "schedule",
+   "load": "2.66 2.13 0.94",
+   "first_occurrence": "21:52:00",
+   "groups": 3
+  },
+  {
+   "t": 1797889826.985,
+   "event": "deployed",
+   "load": "2.66 2.13 0.94",
+   "jobs": 60,
+   "b_bodies_without_retries": 20
+  },
+  {
+   "t": 1797889827.314,
+   "event": "triggered before",
+   "load": "2.66 2.13 0.94",
+   "count": 28
+  },
+  {
+   "t": 1797890065.42,
+   "event": "runs ended",
+   "load": "0.95 1.30 0.85",
+   "runs": 120,
+   "states": [
+    "failed"
+   ],
+   "attempts": [
+    1
+   ],
+   "last_finished": "21:54:21"
+  },
+  {
+   "t": 1797890065.42,
+   "event": "wait",
+   "load": "0.95 1.30 0.85",
+   "window_s": 1800,
+   "until": "22:24:31"
+  },
+  {
+   "t": 1797891875.106,
+   "event": "measured",
+   "load": "0.32 0.09 0.13",
+   "runs": 120,
+   "polls": 32,
+   "min_quiet_s": 1813.6,
+   "max_quiet_s": 2046.7,
+   "case_c_lived": [
+    "lived 5.25 s",
+    "lived 6.43 s"
+   ]
+  }
+ ]
+}

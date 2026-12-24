@@ -2,13 +2,15 @@
 
 use super::{
     EVENTS_PER_TICK, MAX_ATTEMPTS, backoff, deliver_event, delivery_id, local_data_key,
-    record_attempt,
+    queue_attempt,
 };
-use crate::error::{Error, Result};
+use crate::error::{Error, ErrorCode, Result};
 use crate::leader::LeaderContext;
 use crate::state::webhook::Work;
 use crate::types::*;
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 use tokio::task::{Id, JoinSet};
 
@@ -21,13 +23,20 @@ pub(super) struct ClusterDelivery {
     workers: JoinSet<Result<Option<Retry>>>,
     retry: HashMap<String, Retry>,
     last_started: Option<String>,
+    /// More webhooks than worker slots: a busy worker then ends its pass after
+    /// [`EVENTS_PER_TICK`] events, so that every webhook gets its turn.
+    crowded: Arc<AtomicBool>,
 }
 
 #[derive(Clone)]
 struct Retry {
     revision: u64,
     seq: u64,
+    attempts: u32,
     next_at: Instant,
+    /// The grant of a request the receiver accepted whose completion was not committed:
+    /// the next pass of this term commits it before it sends anything for the webhook.
+    accepted: Option<LogIndex>,
 }
 
 async fn propose(ctx: &LeaderContext, action: WebhookCommand) -> Result<Outcome> {
@@ -66,6 +75,8 @@ impl ClusterDelivery {
         let hooks = super::cluster_webhooks(&ctx.state)?;
         let names: HashSet<_> = hooks.iter().map(|webhook| &webhook.name).collect();
         self.retry.retain(|name, _| names.contains(name));
+        self.crowded
+            .store(hooks.len() > MAX_WORKERS, Ordering::Relaxed);
         let offset = self.last_started.as_ref().map_or(0, |name| {
             hooks.partition_point(|webhook| &webhook.name <= name)
         });
@@ -82,9 +93,10 @@ impl ClusterDelivery {
             let pending = self.retry.remove(&name);
             let worker_ctx = ctx.clone();
             let worker_name = name.clone();
-            let worker = self
-                .workers
-                .spawn(async move { deliver_webhook(&worker_ctx, &worker_name, pending).await });
+            let crowded = self.crowded.clone();
+            let worker = self.workers.spawn(async move {
+                deliver_webhook(&worker_ctx, &worker_name, pending, &crowded).await
+            });
             self.running.insert(worker.id(), name.clone());
             self.last_started = Some(name);
         }
@@ -97,19 +109,41 @@ impl ClusterDelivery {
 /// also counts it in the replicated delivery log, so a new leader continues the count and the
 /// backoff: at most [`MAX_ATTEMPTS`] attempts in all, then the delivery is `failed` (dead
 /// letter) and the webhook moves on. A failed attempt's reason is committed (`Attempt`).
+///
+/// A pass goes on while events wait: the next one is sent as soon as the previous one's
+/// completion is committed, with no timer between them. It ends when nothing waits, on a
+/// failed attempt, or after [`EVENTS_PER_TICK`] events while the webhooks are `crowded`.
 async fn deliver_webhook(
     ctx: &LeaderContext,
     name: &str,
     mut retry: Option<Retry>,
+    crowded: &AtomicBool,
 ) -> Result<Option<Retry>> {
     let cluster_id = ctx
         .state
         .settings()?
         .map(|s| s.id.to_string())
         .unwrap_or_default();
-    // Where this pass may send (SEC-040): read once per pass, and only when an event is due.
+    // Where this pass may send (SEC-040): read when an event is due, and again every
+    // `EVENTS_PER_TICK` steps of a long pass.
     let mut targets = None;
-    for _ in 0..EVENTS_PER_TICK {
+    // The connection of the pass's last request, for its next one.
+    let mut connection = None;
+    // A retry due before the next pass waits out its deadline here, so it is sent when due
+    // and not on the first pass after it.
+    if let Some(p) = &retry {
+        let wait = p.next_at.saturating_duration_since(Instant::now());
+        if !wait.is_zero() && wait <= super::tick_period(&ctx.cfg) {
+            tokio::time::sleep(wait).await;
+        }
+    }
+    for step in 0usize.. {
+        if step > 0 && step % EVENTS_PER_TICK == 0 {
+            if crowded.load(Ordering::Relaxed) {
+                break;
+            }
+            targets = None;
+        }
         let Some((position, work)) = ctx.state.cluster_webhook_work(name, ctx.term)? else {
             return Ok(None);
         };
@@ -126,6 +160,20 @@ async fn deliver_webhook(
             .webhook_delivery_progress(name, work.seq)?
             .unwrap_or((0, 0));
         match retry.take() {
+            // The receiver accepted this event in an earlier pass of this term, but its
+            // completion was not committed: commit it now and send nothing.
+            Some(Retry {
+                revision,
+                seq,
+                attempts,
+                accepted: Some(token),
+                ..
+            }) if seq == work.seq && revision == position.revision => {
+                match complete_accepted(ctx, name, position, token, seq, attempts).await? {
+                    Some(left) => return Ok(Some(left)),
+                    None => continue,
+                }
+            }
             // This term already waits on this event: honor its deadline unless the webhook
             // was edited since (an edit gets an immediate attempt).
             Some(p) if p.seq == work.seq => {
@@ -144,8 +192,10 @@ async fn deliver_webhook(
                     return Ok(Some(Retry {
                         revision: position.revision,
                         seq: work.seq,
+                        attempts: done,
                         next_at: Instant::now()
                             + std::time::Duration::from_millis(u64::try_from(wait).unwrap_or(0)),
+                        accepted: None,
                     }));
                 }
             }
@@ -206,8 +256,11 @@ async fn deliver_webhook(
             secret.as_deref(),
             &envelope,
             &delivery_id(name, grant.event.seq),
+            &mut connection,
         )
         .await;
+        // The backoff of a failure counts from here, not from when its reason is committed.
+        let ended = Instant::now();
         drop(secret);
         let failure = match &result {
             Ok(status) if (200..300).contains(status) => None,
@@ -217,7 +270,7 @@ async fn deliver_webhook(
             Ok(status) => Some(format!("receiver answered {status}")),
             Err(error) => Some(error.message.clone()),
         };
-        record_attempt(
+        queue_attempt(
             &ctx.local,
             name,
             "cluster",
@@ -253,32 +306,74 @@ async fn deliver_webhook(
                 return Ok(Some(Retry {
                     revision: position.revision,
                     seq: grant.event.seq,
-                    next_at: Instant::now() + backoff(&ctx.cfg, attempts),
+                    attempts,
+                    next_at: ended + backoff(&ctx.cfg, attempts),
+                    accepted: None,
                 }));
             }
         };
-        let terminal = dead_letter.is_some();
+        let Some(dead_letter) = dead_letter else {
+            let seq = grant.event.seq;
+            match complete_accepted(ctx, name, position, grant.token, seq, attempts).await? {
+                Some(left) => return Ok(Some(left)),
+                None => continue,
+            }
+        };
         propose(
             ctx,
             WebhookCommand::Complete {
                 position,
                 token: grant.token,
                 event: grant.event.seq,
-                dead_letter,
+                dead_letter: Some(dead_letter),
             },
         )
         .await?;
-        if terminal {
-            record_attempt(
-                &ctx.local,
-                name,
-                "cluster",
-                grant.event.seq,
-                attempts,
-                None,
-                Some("dead letter"),
-            );
-        }
+        queue_attempt(
+            &ctx.local,
+            name,
+            "cluster",
+            grant.event.seq,
+            attempts,
+            None,
+            Some("dead letter"),
+        );
     }
     Ok(None)
+}
+
+/// Commits the completion of a request the receiver accepted. When the commit fails without
+/// a definite answer (no quorum confirmed this leader, the outcome was lost), the grant is
+/// kept: the next pass of this term commits it again before it sends anything, and only a
+/// sender that does not know of the request (a new leader, a restarted daemon) sends the
+/// event again.
+async fn complete_accepted(
+    ctx: &LeaderContext,
+    name: &str,
+    position: WebhookPosition,
+    token: LogIndex,
+    event: u64,
+    attempts: u32,
+) -> Result<Option<Retry>> {
+    let revision = position.revision;
+    let complete = WebhookCommand::Complete {
+        position,
+        token,
+        event,
+        dead_letter: None,
+    };
+    match propose(ctx, complete).await {
+        Ok(_) => Ok(None),
+        Err(e) if matches!(e.code, ErrorCode::Unavailable | ErrorCode::UnknownOutcome) => {
+            tracing::warn!(webhook = %name, event, error = %e, "accepted webhook delivery not committed yet");
+            Ok(Some(Retry {
+                revision,
+                seq: event,
+                attempts,
+                next_at: Instant::now(),
+                accepted: Some(token),
+            }))
+        }
+        Err(e) => Err(e),
+    }
 }
