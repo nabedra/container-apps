@@ -68,12 +68,14 @@ acme_start "$NET" "$FIX_SUBNET.50" "$FIX_SUBNET.51" "$WORK/acme"
 mark "acme-up"
 
 # Caddy keeps its default authority (acme-v02.api.letsencrypt.org is the fixture here). The fixture's root
-# is put into its image before the machines load it, so that no recreation of the container loses it.
+# is put into its image before the machines load it, so that no recreation of the container loses it, and
+# where added roots belong: Caddy rebuilds the bundle from there when it installs the root of its internal
+# certificates, and a root only appended to the bundle is gone for every Caddy process started afterwards.
 docker image inspect nca-128t-caddy:orig >/dev/null 2>&1 ||
     { docker pull -q caddy:2.11.3 >/dev/null && docker tag caddy:2.11.3 nca-128t-caddy:orig; }
 docker image inspect coredns/coredns:1.13.1 >/dev/null 2>&1 || docker pull -q coredns/coredns:1.13.1 >/dev/null
 mkdir -p "$WORK/caddy" && cp "$WORK/acme/ca.pem" "$WORK/caddy/root.pem"
-printf 'FROM nca-128t-caddy:orig\nCOPY root.pem /nca-acme-root.pem\nRUN cat /nca-acme-root.pem >>/etc/ssl/certs/ca-certificates.crt\n' \
+printf 'FROM nca-128t-caddy:orig\nCOPY root.pem /usr/local/share/ca-certificates/nca-acme-check.crt\nRUN update-ca-certificates\n' \
     >"$WORK/caddy/Dockerfile"
 docker build -q -t caddy:2.11.3 "$WORK/caddy" >/dev/null
 
