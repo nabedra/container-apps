@@ -3,8 +3,10 @@
 # (aws.sh makes them), $POD and $LOAD (the two Go programs), and Docker. KIND:
 #   product  the move of sentences (1) to (5), after 10 minutes of proof that the start runs clean and two
 #            self-tests of the judge (Caddy restarted, Caddy killed)
-#   second   the second cluster of sentence (6)
+#   second   the second cluster of sentence (6): b.nca.test points at m2 only
 # The update itself is update.sh. Outputs go to OUT; judge.py reads them.
+# Two controllers and one worker: with three controllers, 1.2.5 itself updates nothing while one of them
+# is off (it keeps a majority of voters), and sentence (1) could not be set up.
 set -euo pipefail
 KIND=$1 OUT=$(mkdir -p "$2" && cd "$2" && pwd)
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -12,12 +14,12 @@ ROOT=$(cd "$HERE/../../../../../.." && pwd)
 FIXTURE=$ROOT/docs/testing/1.2.4/daemon/helpers/shared/final
 export FIX_PREFIX=nca-128t-c FIX_SUBNET=172.31.231 ACME_PREFIX=nca-128t-acme
 export LIVE_CPUS=4 LIVE_MEMORY=6g PYTHONDONTWRITEBYTECODE=1
-export FIX_UPD=$UPD
+export FIX_UPD=$UPD LIVE_CADDY=yes # the machines start on 1.2.5, so they get the images of its ingress
 WORK=$HOME/nca127/live-$FIX_PREFIX
 NET=$FIX_PREFIX-net
 IP1=$FIX_SUBNET.11 IP2=$FIX_SUBNET.12
-E="--endpoint https://$IP1:7400 --endpoint https://$IP2:7400 --endpoint https://$FIX_SUBNET.13:7400"
-STEADY=${STEADY:-600}
+STEADY=${STEADY:-600} AFTER=${AFTER:-300} STAY=150
+[ "$KIND" = product ] || STEADY=60
 # shellcheck source=/dev/null
 source "$ROOT/docs/testing/1.2.6/daemon/helpers/shared/acme/fixture.sh"
 
@@ -31,6 +33,7 @@ sdk() { # a container with the SDK and these scripts, on the cluster's network
         python:3.11-slim-bookworm python -u /check/app.py "https://$IP1:7400" /key "$IMAGE" "$@"
 }
 
+WATCHERS=()
 LOADING=
 stop_load() {
     [ -n "$LOADING" ] || return 0
@@ -42,6 +45,7 @@ cleanup() {
     local code=$?
     set +e
     stop_load
+    [ ${#WATCHERS[@]} = 0 ] || kill "${WATCHERS[@]}" 2>/dev/null
     [ -d "$WORK/acme/state" ] && acme_log --json >"$OUT/acme.json" 2>/dev/null
     acme_stop
     fix down >"$OUT/down.log" 2>&1
@@ -51,7 +55,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-rm -f "$OUT/marks.jsonl"
+rm -f "$OUT/marks.jsonl" "$OUT/update.log"
 mark "begin"
 fix down >/dev/null 2>&1 || true
 acme_stop
@@ -61,7 +65,17 @@ mkdir -p "$WORK/certs"
 acme_start "$NET" "$FIX_SUBNET.50" "$FIX_SUBNET.51" "$WORK/acme"
 mark "acme-up"
 
-fix up --manual --controllers 3 --workers 0 --ingress m2 --binary "$UPD/A" --serve "$UPD/release-A" 2>&1 | tee "$OUT/up.log"
+# Caddy keeps its default authority (acme-v02.api.letsencrypt.org is the fixture here). The fixture's root
+# is put into its image before the machines load it, so that no recreation of the container loses it.
+docker image inspect nca-128t-caddy:orig >/dev/null 2>&1 ||
+    { docker pull -q caddy:2.11.3 >/dev/null && docker tag caddy:2.11.3 nca-128t-caddy:orig; }
+docker image inspect coredns/coredns:1.13.1 >/dev/null 2>&1 || docker pull -q coredns/coredns:1.13.1 >/dev/null
+mkdir -p "$WORK/caddy" && cp "$WORK/acme/ca.pem" "$WORK/caddy/root.pem"
+printf 'FROM nca-128t-caddy:orig\nCOPY root.pem /nca-acme-root.pem\nRUN cat /nca-acme-root.pem >>/etc/ssl/certs/ca-certificates.crt\n' \
+    >"$WORK/caddy/Dockerfile"
+docker build -q -t caddy:2.11.3 "$WORK/caddy" >/dev/null
+
+fix up --manual --controllers 2 --workers 1 --ingress m2 --binary "$UPD/A" --serve "$UPD/release-A" 2>&1 | tee "$OUT/up.log"
 cp "$WORK/machines.tsv" "$OUT/machines.tsv"
 mark "cluster-up"
 # m3 runs no ingress: the fixture preloaded the two images there, which the product never did.
@@ -75,16 +89,8 @@ docker build -q -t "${push%/live/*}/live/echo:1" "$WORK/pod" >/dev/null
 docker push -q "${push%/live/*}/live/echo:1" >/dev/null
 IMAGE=$FIX_SUBNET.29:5000/live/echo:1
 
-# Every machine resolves through the fixture and trusts its front; so does Caddy, which keeps its
-# default authority (acme-v02.api.letsencrypt.org is the fixture here).
+# Every machine resolves through the fixture and trusts its front.
 for m in m1 m2 m3; do acme_point "$FIX_PREFIX-$m"; acme_trust "$FIX_PREFIX-$m"; done
-# (Not the fixture's acme_trust_caddy: it takes the first name with "caddy", which can be nca-caddy-dns.)
-for m in m1 m2; do
-    for _ in $(seq 60); do mx "$m" sh -c 'docker ps --format "{{.Names}}" | grep -qx nca-caddy' && break; sleep 2; done
-    mx "$m" sh -ec 'docker cp /etc/nca-acme-root.pem nca-caddy:/tmp/root.pem
-        docker exec nca-caddy sh -c "cat /tmp/root.pem >>/etc/ssl/certs/ca-certificates.crt"
-        docker restart -t 5 nca-caddy >/dev/null'
-done
 for m in m1 m2; do
     id=$(awk -F'\t' -v n="$m" '$1 == n { print $2 }' "$OUT/machines.tsv")
     mx m1 nca machine label "$id" edge=1 >/dev/null
@@ -100,33 +106,44 @@ done
     chmod 644 up.key up.pem ca.pem)
 
 # Each Caddy of 1.2.5 orders for itself and answers only its own checks, so the names point at one ingress
-# machine at a time until it has its certificates, and at both afterwards.
-for d in a b up in; do acme_dns "$d.nca.test" A "$IP1"; done
+# machine at a time until it has its certificates, and at both afterwards. In the second cluster
+# b.nca.test points at m2 only, from start to end (reading VING-003 (6)): m1 never gets a certificate.
+if [ "$KIND" = product ]; then
+    FIRST=(a.nca.test b.nca.test) SHARED_NAMES=(a b up in)
+else
+    FIRST=(a.nca.test) SHARED_NAMES=(a up in)
+    acme_dns b.nca.test A "$IP2"
+fi
+for d in "${SHARED_NAMES[@]}"; do acme_dns "$d.nca.test" A "$IP1"; done
 sdk /certs 2>&1 | tee "$OUT/deploy.log"
 mark "deployed"
 has_cert() { # IP DOMAIN: it serves a certificate of the authority that verifies and names the domain
     echo | timeout 10 openssl s_client -connect "$1:443" -servername "$2" -CAfile "$WORK/acme/issuer-root.pem" \
         -verify_return_error -verify_hostname "$2" >/dev/null 2>&1
 }
-wait_cert() { # MACHINE IP SECONDS
-    local end=$((SECONDS + $3)) began=$SECONDS
-    until has_cert "$2" a.nca.test && has_cert "$2" b.nca.test; do
-        [ $SECONDS -lt $end ] || { echo "no certificates on $1 within $3 s"; acme_log | tail -40; return 1; }
-        sleep 3
+wait_cert() { # MACHINE IP SECONDS DOMAIN...
+    local m=$1 ip=$2 end=$((SECONDS + $3)) began=$SECONDS d
+    shift 3
+    for d in "$@"; do
+        until has_cert "$ip" "$d"; do
+            [ $SECONDS -lt $end ] || { echo "no certificate for $d on $m"; acme_log | tail -40; return 1; }
+            sleep 3
+        done
     done
-    echo "certificates on $1 after $((SECONDS - began)) s"
+    echo "certificates for $* on $m after $((SECONDS - began)) s"
 }
-wait_cert m1 "$IP1" 300
-for d in a b; do acme_dns "$d.nca.test" A "$IP2"; done
-# m2's Caddy failed while the names pointed at m1. It is left running: it tries again by itself a minute
-# later. (Restarted here, it stopped reaching the fixture: it then made no request at the authority.)
 caddy_sees() { # MACHINE: how its Caddy resolves and what it last complained about, for a failed start
     mx "$1" sh -c 'echo "machine: $(grep nameserver /etc/resolv.conf)"
-        docker exec nca-caddy sh -c "echo caddy: \$(grep nameserver /etc/resolv.conf); nslookup acme-staging-v02.api.letsencrypt.org 2>&1 | tail -3"
+        docker exec nca-caddy sh -c "echo caddy: \$(grep nameserver /etc/resolv.conf)"
         docker logs nca-caddy 2>&1 | grep -E "\"level\":\"error\"" | grep -v PRIVATE | tail -4' | cut -c1-400 || true
 }
-wait_cert m2 "$IP2" 900 || { caddy_sees m2; exit 1; }
-for d in a b up in; do acme_dns "$d.nca.test" A "$IP1" "$IP2"; done
+wait_cert m1 "$IP1" 300 "${FIRST[@]}" || { caddy_sees m1; exit 1; }
+for d in "${FIRST[@]}"; do acme_dns "$d" A "$IP2"; done
+# m2's Caddy failed while the names pointed at m1. Its retries would go to Let's Encrypt's staging
+# server, which does not exist here; a restarted Caddy starts with the real authority again.
+mx m2 docker restart -t 5 nca-caddy >/dev/null
+wait_cert m2 "$IP2" 600 a.nca.test b.nca.test || { caddy_sees m2; exit 1; }
+for d in "${SHARED_NAMES[@]}"; do acme_dns "$d.nca.test" A "$IP1" "$IP2"; done
 mark "certificates"
 
 mx m1 cat /var/lib/nca/caddy/data/caddy/pki/authorities/local/root.crt >"$WORK/certs/m1local.pem"
@@ -136,7 +153,9 @@ observe before
 
 sudo sysctl -q -w net.ipv4.tcp_tw_reuse=1 net.ipv4.ip_local_port_range="1024 65535"
 ulimit -n 65536 2>/dev/null || sudo prlimit --pid $$ --nofile=65536:65536
-"$LOAD" -machines "m1=$IP1,m2=$IP2" -domains a.nca.test,b.nca.test,up.nca.test,in.nca.test \
+skip=()
+[ "$KIND" = product ] || skip=(-skip m1/b.nca.test)
+"$LOAD" -machines "m1=$IP1,m2=$IP2" -domains a.nca.test,b.nca.test,up.nca.test,in.nca.test "${skip[@]}" \
     -roots "pebble=$WORK/acme/issuer-root.pem,upload=$WORK/certs/ca.pem,m1local=$WORK/certs/m1local.pem,m2local=$WORK/certs/m2local.pem" \
     -out "$OUT/load.jsonl" 2>"$OUT/load.err" &
 LOADING=$!
@@ -177,3 +196,18 @@ move || moved=$?
 echo "move: $moved"
 stop_load
 tail -n 1 "$OUT/load.jsonl" | grep -q '"stop"' || { echo "the load did not end cleanly"; cat "$OUT/load.err"; }
+# What reached the pods (reading (3)): the logs of the app's containers, on the two machines that hold them.
+for m in m1 m2; do
+    mx "$m" sh -c 'for c in $(docker ps -a --format "{{.Names}}" | grep "^nca-web-"); do docker logs "$c" 2>&1; done' \
+        >"$OUT/pods-$m.log" || echo "no pod logs of $m"
+    echo "pod log of $m: $(wc -l <"$OUT/pods-$m.log") requests on kept connections"
+done
+
+# The positive control of sentence (4): "no order" means something only if the cluster can order here.
+if [ "$KIND" = product ]; then
+    acme_dns c.nca.test A "$IP1"
+    sdk --extra c.nca.test 2>&1 | tail -n 3 | cut -c1-300 || true
+    ordered() { acme_log --json | python3 -I -c 'import json, sys
+sys.exit(not json.load(sys.stdin)["domains"].get("c.nca.test", {}).get("orders"))'; }
+    if within 180 ordered; then echo "c.nca.test was ordered after the move"; else echo "no order for c.nca.test"; fi
+fi

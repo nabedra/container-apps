@@ -19,7 +19,7 @@ class Run:
         self.out = pathlib.Path(out)
         self.marks = {m["mark"]: m["t"] for m in self.lines("marks.jsonl")}
         self.secs, self.fails, self.sights, self.conns = [], [], [], []
-        self.totals, self.reused, self.stopped, self.rates = {}, 0, False, {}
+        self.totals, self.reused, self.stopped, self.rates, self.streams = {}, 0, False, {}, []
         for e in self.lines("load.jsonl"):
             k = e["k"]
             if k == "sec":
@@ -36,8 +36,48 @@ class Run:
                 self.reused += 1
             elif k == "start":
                 self.rates = {"new": e["new"], "kept1": e["kept"], "kept2": e["kept"]}
+                self.streams = [tuple(x.split()) for x in e["streams"]]
             elif k == "stop":
                 self.stopped = True
+
+        # What reached a pod (the pods' logs) and when Caddy was stopped on each machine (its Docker's
+        # events): together they prove reading VING-003 (3) for a failed request.
+        self.arrived = set()
+        for machine in INGRESS:
+            path = self.out / f"pods-{machine}.log"
+            if path.exists():
+                self.arrived.update(line.strip() for line in path.read_text().splitlines())
+        self.stops = {}
+        for machine in INGRESS:
+            path = self.out / f"caddy-events-{machine}.txt"
+            began, stops = None, []
+            for line in path.read_text().splitlines() if path.exists() else []:
+                parts = line.split()
+                if len(parts) < 2 or not parts[0].isdigit():
+                    continue
+                t, action = int(parts[0]) / 1e9, parts[1]
+                if action == "kill" and began is None:
+                    began = t
+                elif action == "die" and began is not None:
+                    stops.append((began, t))
+                    began = None
+            if began is not None:
+                stops.append((began, began + 20))
+            self.stops[machine] = stops
+
+    def excused(self, fail):
+        """Reading VING-003 (3): a request on a kept connection to Caddy that was on its way when Caddy
+        closed the connection at its stop: the client got no byte of an answer and no pod saw it."""
+        if fail["c"] == "new" or not (fail.get("caddy") and fail.get("nobyte") and fail.get("id")):
+            return False
+        began, ended = fail["t"], fail["t"] + fail["ms"] / 1000
+        if not any(began <= died + 1 and ended >= killed - 1 for killed, died in self.stops.get(fail["m"], [])):
+            return False
+        # The pods' log has to cover that moment, or "not in it" says nothing: a request of the same
+        # stream shortly before is in it.
+        stream, number = fail["id"].rsplit(".", 1)
+        covered = any(f"{stream}.{n}" in self.arrived for n in range(int(number) - 20, int(number)))
+        return covered and fail["id"] not in self.arrived
 
     def lines(self, name):
         path = self.out / name
@@ -72,8 +112,9 @@ class Run:
                     by[s["m"], s["c"]] += s["fail"]
         return ok, failed, by
 
-    def clean(self, begin, end):
-        """Why the load was not clean and complete from begin to end, or None; and the number of requests."""
+    def clean(self, begin, end, excuse=False):
+        """Why the load was not clean and complete from begin to end, or None; and the number of requests.
+        With `excuse`, the cases of reading VING-003 (3) are counted and printed, and are no failures."""
         count = collections.Counter()
         failed = 0
         seen = collections.defaultdict(set)
@@ -85,17 +126,23 @@ class Run:
                 seen[key].add(s["t"])
         whole = int(end - 1) - int(begin)
         short = []
-        for m in INGRESS:
-            for d in DOMAINS:
-                for c in KINDS:
-                    want = self.rates.get(c, 0) * whole
-                    got = count[m, d, c]
-                    if not want or got < 0.99 * want or len(seen[m, d, c]) < whole - 1:
-                        short.append(f"{m} {d} {c} {got}/{want:.0f} in {len(seen[m, d, c])}/{whole} s")
+        for key in self.streams:
+            want = self.rates.get(key[2], 0) * whole
+            got = count[key]
+            if not want or got < 0.99 * want or len(seen[key]) < whole - 1:
+                short.append(f"{' '.join(key)} {got}/{want:.0f} in {len(seen[key])}/{whole} s")
+        excused = []
+        if excuse:
+            excused = [f for f in self.fails if begin <= int(f["t"]) <= end - 1 and self.excused(f)]
+            failed -= len(excused)
+            for f in excused:
+                print(f"    excused by reading (3): {f['m']} {f['d']} {f['c']} at {f['t']:.3f}, {f['ms']} ms, id {f['id']}: {f['err'][:100]}")
         total = sum(count.values())
         why = []
         if failed:
-            examples = [f"{f['m']} {f['d']} {f['c']}: {f['err'][:120]}" for f in self.fails if begin <= f["t"] <= end][:3]
+            examples = [f"{f['m']} {f['d']} {f['c']} at {f['t']:.1f} (from Caddy {f.get('caddy')}, no byte {f.get('nobyte')}, "
+                        f"seen by a pod {f.get('id') in self.arrived if f.get('id') else None}): {f['err'][:120]}"
+                        for f in self.fails if begin <= f["t"] <= end and f not in excused][:5]
             why.append(f"{failed} of {total} failed, e.g. {examples}")
         if short:
             why.append(f"{len(short)} streams below their rate: {short[:3]}")
@@ -103,6 +150,9 @@ class Run:
             why.append(f"{self.reused} new-connection requests went over a used one")
         if not self.stopped:
             why.append("the load did not end by itself")
+        if excuse:
+            print(f"    {len(excused)} failed requests excused by reading (3); Caddy was stopped "
+                  f"{ {m: len(v) for m, v in self.stops.items()} } times")
         return "; ".join(why) or None, total
 
     def seen(self, machine, domain, after=0, before=1e12):
@@ -121,6 +171,13 @@ def say(name, held, text):
 
 def running_caddy(machine):
     return any(c.startswith("nca-caddy ") and c.endswith("running") for c in machine.get("containers", []))
+
+
+def phase(machine):
+    try:
+        return json.loads(machine.get("ingress_file") or "")["phase"]
+    except (ValueError, KeyError, TypeError):
+        return None
 
 
 def start(run):
@@ -194,14 +251,14 @@ def moved(run, control):
             last = max((s["last"] for s in run.sights if s["m"] == n and s["c"] == "new" and s["by"] == "caddy"), default=None)
             took[n] = None if last is None else round(last - t3)
             ours[n] = sum(s["n"] for s in run.sights if s["m"] == n and s["c"] == "new" and s["by"] != "caddy" and s["last"] >= t4)
-        files = {n: after["machines"][n].get("ingress_file") or "" for n in INGRESS}
-        held = all(took[n] is not None and took[n] <= 600 and ours[n] > 0 and '"ours"' in files[n] for n in INGRESS)
+        files = {n: phase(after["machines"][n]) for n in INGRESS}
+        held = all(took[n] is not None and took[n] <= 600 and ours[n] > 0 and files[n] == "ours" for n in INGRESS)
         say("(2)", held, f"last answer from Caddy on a new connection, s after m3 was updated: {took}; "
-            f"answers from ours after that: {ours}; ingress.json {files}")
+            f"answers from ours after that: {ours}; phase in ingress.json {files}")
     else:
         say("(2)", None, "m3 back, updated and both ingress machines on ours: not done")
     if run.have("move-start", "end"):
-        why, total = run.clean(run.marks["move-start"], run.marks["end"])
+        why, total = run.clean(run.marks["move-start"], run.marks["end"], excuse=True)
         ended = sum(1 for c in run.conns if run.marks["move-start"] <= c["t"] <= run.marks["end"])
         say("(3)", why is None and run.have("update-start", "both-ours"),
             f"{total} requests from start to end, {why or '0 failed'}; {ended} kept connections ended between requests")
@@ -269,21 +326,15 @@ def six(run, label="(6)"):
         return None
     t = run.marks["spoiled"]
     m1, m2 = (after["machines"][n] for n in INGRESS)
-    # Where 1.2.6 shows the reason is not fixed (1.2.5 has a boolean `ingress` there): any text of the
-    # machine as the API shows it that names the spoiled domain is the reason.
-    def texts(value):
-        if isinstance(value, str):
-            yield value
-        for inner in value.values() if isinstance(value, dict) else value if isinstance(value, list) else ():
-            yield from texts(inner)
-    note = next((x for x in texts(m2.get("shown")) if "b.nca.test" in x), None)
+    note = (m2.get("shown") or {}).get("ingress_note")
     other = sum(s["n"] for s in run.sights if s["m"] == "m2" and s["by"] != "caddy" and s["c"] == "new" and s["last"] >= t)
     ours = sum(s["n"] for s in run.sights if s["m"] == "m1" and s["by"] != "caddy" and s["c"] == "new" and s["last"] >= t)
-    why, total = run.clean(run.marks["move-start"], run.marks["end"])
-    held = bool(running_caddy(m2) and note and not other and why is None
-                and ours and '"ours"' in (m1.get("ingress_file") or ""))
-    say(label, held, f"m2 Caddy running {running_caddy(m2)}, {other} answers of ours, reason {note!r}; "
-        f"m1 {ours} answers of ours; {total} requests, {why or '0 failed'}")
+    why, total = run.clean(run.marks["move-start"], run.marks["end"], excuse=True)
+    named = bool(note) and "b.nca.test" in note
+    held = bool(running_caddy(m2) and phase(m2) == "caddy" and named and not other and why is None
+                and ours and phase(m1) == "ours")
+    say(label, held, f"m2 Caddy running {running_caddy(m2)}, phase {phase(m2)}, {other} answers of ours, reason {note!r}; "
+        f"m1 phase {phase(m1)}, {ours} answers of ours; {total} requests, {why or '0 failed'}")
     return held
 
 

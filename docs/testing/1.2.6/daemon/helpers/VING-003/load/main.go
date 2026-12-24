@@ -3,7 +3,11 @@
 // what net/http itself repeats after a GOAWAY that says a request was never processed (READINGS, VING-002).
 //
 //	load -machines m1=IP,m2=IP -domains a.test,... -roots label=pem,... -out events.jsonl [-new 100] [-kept 10]
+//	     [-skip m1/b.test,...]
 //
+// A request on a kept connection carries X-Check-Id, "machine.domain.kind.number", which the pod logs.
+// The line of a failed one also says whether the connection had already served an answer of Caddy
+// (`caddy`) and whether a byte of an answer to this request arrived (`nobyte` when none did).
 // It runs until SIGTERM. Every line of the output is one JSON object with `t` (Unix seconds).
 package main
 
@@ -24,6 +28,7 @@ import (
 	"net/http/httptrace"
 	"os"
 	"os/signal"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -59,6 +64,12 @@ func emit(m map[string]any) {
 	outMu.Unlock()
 }
 
+// lost is what a failed request on a kept connection says about itself.
+type lost struct {
+	id            string
+	caddy, nobyte bool
+}
+
 // key is one stream of load: a machine, a domain and a way of connecting.
 type key struct {
 	machine, ip, domain, kind string
@@ -77,7 +88,7 @@ type sight struct {
 	n                       int
 }
 
-func (k *key) result(start float64, err error) {
+func (k *key) result(start float64, err error, kept *lost) {
 	sec := int64(start)
 	k.mu.Lock()
 	defer k.mu.Unlock()
@@ -89,7 +100,11 @@ func (k *key) result(start float64, err error) {
 		k.fail.Add(1)
 		c[1]++
 		if k.logged++; k.logged <= 2000 {
-			emit(map[string]any{"k": "fail", "t": start, "m": k.machine, "d": k.domain, "c": k.kind, "err": err.Error(), "ms": int((now() - start) * 1000)})
+			line := map[string]any{"k": "fail", "t": start, "m": k.machine, "d": k.domain, "c": k.kind, "err": err.Error(), "ms": int((now() - start) * 1000)}
+			if kept != nil {
+				line["id"], line["caddy"], line["nobyte"] = kept.id, kept.caddy, kept.nobyte
+			}
+			emit(line)
 		}
 	}
 	k.secs[sec] = c
@@ -100,9 +115,10 @@ func (k *key) line(kind string, s *sight) map[string]any {
 		"by": s.by, "proto": s.proto, "not_after": s.notAfter, "first": s.first, "last": s.last, "n": s.n}
 }
 
-func (k *key) saw(state *tls.ConnectionState, resp *http.Response) {
+// saw notes what an answer showed, and gives who sent it.
+func (k *key) saw(state *tls.ConnectionState, resp *http.Response) string {
 	if state == nil || len(state.PeerCertificates) == 0 {
-		return
+		return ""
 	}
 	leaf := state.PeerCertificates[0]
 	root := "unverified"
@@ -122,11 +138,12 @@ func (k *key) saw(state *tls.ConnectionState, resp *http.Response) {
 	defer k.mu.Unlock()
 	if have := k.seen[id]; have != nil {
 		have.last, have.n = t, have.n+1
-		return
+		return by
 	}
 	s := &sight{serial: serial, root: root, by: by, proto: resp.Proto, notAfter: leaf.NotAfter.Unix(), first: t, last: t, n: 1}
 	k.seen[id] = s
 	emit(k.line("sight", s))
+	return by
 }
 
 func transport(k *key, h2 bool) *http.Transport {
@@ -143,29 +160,36 @@ func transport(k *key, h2 bool) *http.Transport {
 	}
 }
 
-func post(k *key, client *http.Client, path string, trace *httptrace.ClientTrace) error {
+func post(k *key, client *http.Client, path, id string, trace *httptrace.ClientTrace) (by string, err error) {
 	ctx := context.Background()
 	if trace != nil {
 		ctx = httptrace.WithClientTrace(ctx, trace)
 	}
 	req, err := http.NewRequestWithContext(ctx, "POST", "https://"+k.domain+path, strings.NewReader("ping"))
 	if err != nil {
-		return err
+		return "", err
+	}
+	if id != "" {
+		req.Header.Set("X-Check-Id", id)
 	}
 	resp, err := client.Do(req)
 	if err != nil {
-		return err
+		return "", err
 	}
 	defer resp.Body.Close()
 	n, err := io.Copy(io.Discard, resp.Body)
 	if err != nil {
-		return err
+		return "", err
 	}
-	k.saw(resp.TLS, resp)
+	by = k.saw(resp.TLS, resp)
 	if resp.StatusCode != 200 || n != 1024 {
-		return fmt.Errorf("status %d, %d bytes", resp.StatusCode, n)
+		return by, fmt.Errorf("status %d, %d bytes", resp.StatusCode, n)
 	}
-	return nil
+	return by, nil
+}
+
+func (k *key) id(n int64) string {
+	return fmt.Sprintf("%s.%s.%s.%d", k.machine, strings.TrimSuffix(k.domain, ".nca.test"), k.kind, n)
 }
 
 func every(ctx context.Context, rate float64, do func(n int, start float64)) {
@@ -193,11 +217,11 @@ func fresh(ctx context.Context, k *key, rate float64) {
 	every(ctx, rate, func(n int, start float64) {
 		k.sent.Add(1)
 		var reused atomic.Bool
-		err := post(k, clients[n%2], "/", &httptrace.ClientTrace{GotConn: func(i httptrace.GotConnInfo) { reused.Store(i.Reused) }})
+		_, err := post(k, clients[n%2], "/", "", &httptrace.ClientTrace{GotConn: func(i httptrace.GotConnInfo) { reused.Store(i.Reused) }})
 		if reused.Load() {
 			emit(map[string]any{"k": "reused", "m": k.machine, "d": k.domain})
 		}
-		k.result(start, err)
+		k.result(start, err, nil)
 	})
 }
 
@@ -212,19 +236,35 @@ func kept2(ctx context.Context, k *key, rate float64) {
 	client := &http.Client{Transport: t, Timeout: timeout}
 	var mu sync.Mutex
 	var current net.Conn
+	var answered sync.Map // connection -> who sent its last answer
 	every(ctx, rate, func(_ int, start float64) {
-		k.sent.Add(1)
-		err := post(k, client, fmt.Sprintf("/?delay=%d", keptDelay), &httptrace.ClientTrace{GotConn: func(i httptrace.GotConnInfo) {
-			mu.Lock()
-			defer mu.Unlock()
-			if current != i.Conn {
-				if current != nil {
-					k.connEnded("another connection")
+		id := k.id(k.sent.Add(1))
+		var conn atomic.Value // the connection this request was given last
+		var first atomic.Bool // a byte of its answer arrived
+		by, err := post(k, client, fmt.Sprintf("/?delay=%d", keptDelay), id, &httptrace.ClientTrace{
+			GotConn: func(i httptrace.GotConnInfo) {
+				first.Store(false)
+				conn.Store(i.Conn)
+				mu.Lock()
+				defer mu.Unlock()
+				if current != i.Conn {
+					if current != nil {
+						k.connEnded("another connection")
+					}
+					current = i.Conn
 				}
-				current = i.Conn
+			},
+			GotFirstResponseByte: func() { first.Store(true) },
+		})
+		about := &lost{id: id, nobyte: !first.Load()}
+		if c := conn.Load(); c != nil {
+			if err == nil {
+				answered.Store(c, by)
+			} else if last, ok := answered.Load(c); ok {
+				about.caddy = last == "caddy"
 			}
-		}})
-		k.result(start, err)
+		}
+		k.result(start, err, about)
 	})
 }
 
@@ -235,12 +275,14 @@ type h1 struct {
 	mu         sync.Mutex
 	open, dead bool // a request is on the connection; the connection has ended
 	answers    chan h1Answer
+	last       string // who sent the last answer; only the sender uses it
 }
 
 type h1Answer struct {
-	resp *http.Response
-	n    int64
-	err  error
+	resp   *http.Response
+	n      int64
+	err    error
+	nobyte bool // not one byte of an answer arrived
 }
 
 func dialH1(k *key) (*h1, error) {
@@ -275,7 +317,7 @@ func (h *h1) read(k *key) {
 			h.conn.Close()
 			return
 		}
-		a := h1Answer{err: err}
+		a := h1Answer{err: err, nobyte: err != nil}
 		if a.err == nil {
 			a.resp, a.err = http.ReadResponse(br, &http.Request{Method: "POST"})
 		}
@@ -301,7 +343,7 @@ func (h *h1) read(k *key) {
 }
 
 // send gives false when the server had ended the connection before the request could be written.
-func (h *h1) send(k *key, path string) (bool, error) {
+func (h *h1) send(k *key, path string, about *lost) (bool, error) {
 	h.mu.Lock()
 	if h.dead {
 		h.mu.Unlock()
@@ -311,8 +353,10 @@ func (h *h1) send(k *key, path string) (bool, error) {
 	// The deadline also ends the reader's wait for an answer that never comes.
 	h.conn.SetDeadline(time.Now().Add(timeout))
 	h.mu.Unlock()
-	_, err := fmt.Fprintf(h.conn, "POST %s HTTP/1.1\r\nHost: %s\r\nContent-Length: 4\r\n\r\nping", path, k.domain)
+	about.caddy = h.last == "caddy"
+	_, err := fmt.Fprintf(h.conn, "POST %s HTTP/1.1\r\nHost: %s\r\nX-Check-Id: %s\r\nContent-Length: 4\r\n\r\nping", path, k.domain, about.id)
 	if err != nil {
+		about.nobyte = true
 		h.conn.Close()
 		return true, fmt.Errorf("cut: write: %w", err)
 	}
@@ -321,10 +365,11 @@ func (h *h1) send(k *key, path string) (bool, error) {
 	h.conn.SetDeadline(time.Time{})
 	h.mu.Unlock()
 	if a.err != nil {
+		about.nobyte = a.nobyte
 		return true, fmt.Errorf("cut: the connection ended with the request open: %w", a.err)
 	}
 	state := h.conn.ConnectionState()
-	k.saw(&state, a.resp)
+	h.last = k.saw(&state, a.resp)
 	if a.resp.StatusCode != 200 || a.n != 1024 {
 		return true, fmt.Errorf("status %d, %d bytes", a.resp.StatusCode, a.n)
 	}
@@ -347,7 +392,7 @@ func kept1(ctx context.Context, k *key, rate float64) {
 					return
 				case <-tick.C:
 				}
-				k.sent.Add(1)
+				about := &lost{id: k.id(k.sent.Add(1))}
 				start := now()
 				var err error
 				for {
@@ -358,7 +403,7 @@ func kept1(ctx context.Context, k *key, rate float64) {
 						}
 					}
 					var sent bool
-					if sent, err = h.send(k, fmt.Sprintf("/?delay=%d", keptDelay)); sent {
+					if sent, err = h.send(k, fmt.Sprintf("/?delay=%d", keptDelay), about); sent {
 						break
 					}
 					h = nil // ended between two requests: another connection for this one, which was never written
@@ -366,7 +411,7 @@ func kept1(ctx context.Context, k *key, rate float64) {
 				if err != nil {
 					h = nil
 				}
-				k.result(start, err)
+				k.result(start, err, about)
 			}
 		}()
 	}
@@ -377,6 +422,7 @@ func main() {
 	domains := flag.String("domains", "", "d,...")
 	rootList := flag.String("roots", "", "label=pem,...")
 	out := flag.String("out", "events.jsonl", "")
+	skip := flag.String("skip", "", "machine/domain,... that get no load")
 	newRate := flag.Float64("new", 100, "requests a second on new connections, per machine and domain")
 	keptRate := flag.Float64("kept", 10, "requests a second on kept connections, per machine, domain and protocol")
 	flag.Parse()
@@ -406,15 +452,21 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
 	defer stop()
 	var keys []*key
+	var streams []string
+	skipped := strings.Split(*skip, ",")
 	for _, m := range strings.Split(*machines, ",") {
 		name, ip, _ := strings.Cut(m, "=")
 		for _, d := range strings.Split(*domains, ",") {
+			if slices.Contains(skipped, name+"/"+d) {
+				continue
+			}
 			for _, kind := range []string{"new", "kept1", "kept2"} {
+				streams = append(streams, name+" "+d+" "+kind)
 				keys = append(keys, &key{machine: name, ip: ip, domain: d, kind: kind, secs: map[int64][2]int{}, seen: map[string]*sight{}})
 			}
 		}
 	}
-	emit(map[string]any{"k": "start", "new": *newRate, "kept": *keptRate, "keys": len(keys)})
+	emit(map[string]any{"k": "start", "new": *newRate, "kept": *keptRate, "streams": streams})
 	for _, k := range keys {
 		switch k.kind {
 		case "new":

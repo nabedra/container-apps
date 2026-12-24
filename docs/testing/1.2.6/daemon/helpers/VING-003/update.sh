@@ -1,32 +1,123 @@
-# The one step that is not written yet: the move itself. run.sh sources this file, so it has mx(), mark(),
-# observe(), fix() (= the 1.2.4 cluster.sh), $UPD, $E (the three endpoints), $OUT and $KIND (product or
-# skip). Return 3 while it is not filled in: the judge then says NOT OBSERVED for sentences (1) to (6).
-#
-# Fill in, in this order, each `mark` at the moment it names (the judge reads these names):
-#
-#  move-start        before anything below. Sentence (3) counts from here to `end`.
-#  m3 off            docker stop $FIX_PREFIX-m3. The app has no pod there (requires edge=1).
-#  update-start      fix source publish $UPD/release-B; fix py start --endpoint ...   (sentence (4) counts from here)
-#  two-updated       m1 and m2 report 1.2.6 (poll `nca version` in them, 900 s at most: `py wait` waits for all
-#                    three, and m3 is off)
-#  after-5min        300 s later, the row's wait; the daemon's leader task runs once a second.
-#                    observe one-off
-#  m3-on             docker start $FIX_PREFIX-m3; acme_point and acme_trust again (its resolv.conf is rewritten)
-#  m3-updated        m3 reports 1.2.6 (900 s at most)
-#  both-ours         no new-connection answer of m1 or m2 says Caddy any more; wait up to 600 s from m3-updated,
-#                    then 30 s more, and mark it. observe moved
-#  cleanup           shorten the clean-up time with its test setting (design C step 10 and 11; NOT KNOWN YET:
-#                    a config key or environment variable of the 1.2.6 daemon; it must also end the wait of
-#                    step 10, READINGS VING-003 (3), (5)), wait twice that time, mark `cleaned`. observe cleaned
-#  end               mark it, then stop_load (run.sh), then the positive control of (4):
-#                    py app.py ... --extra c.nca.test after `acme_dns c.nca.test A $IP1`, and acme_log must show
-#                    an order for c.nca.test (else "no order" proves nothing about the cluster reaching Pebble).
-#
-# KIND=second (sentence (6)), a new cluster: before update-start, on m2 overwrite
-# /var/lib/nca/caddy/data/caddy/certificates/*/b.nca.test/b.nca.test.key with `echo unusable >` (Caddy
-# serves it from memory, READINGS VING-003 (6); do not restart Caddy). Mark `spoiled`. No m3-off part.
-# The control `skip` is the same with the build that skips the check.
+# The move itself. run.sh sources this file, so it has mx(), mark(), observe(), fix() (= the 1.2.4
+# cluster.sh; `fix source` = its release source), the ACME fixture, $UPD, $OUT, $KIND (product or
+# second), $STAY and $AFTER. The judge reads the marks by their names. The names of the product are
+# those of its code: config key `ingress_caddy_stay`, /var/lib/nca/ingress.json `phase`,
+# `ingress_note` of `nca --json machine get`.
+
+# The clean-up time of the move (design C steps 10 and 11) is a key of the node's config that 1.2.5
+# ignores, so it is written before the update; the 1.2.6 daemon reads it when it starts. Reading
+# VING-003 (3), (5): it also ends the time Caddy may keep its open connections.
+short_stay() { # MACHINE...
+    local m config
+    for m in "$@"; do
+        config=$(mx "$m" cat /etc/nca/config.json) || return 1
+        config=$(printf '%s' "$config" | STAY=$STAY python3 -I -c 'import json, os, sys
+c = json.load(sys.stdin)
+c["ingress_caddy_stay"] = {"secs": int(os.environ["STAY"]), "nanos": 0}
+print(json.dumps(c, indent=2))') || return 1
+        printf '%s\n' "$config" | mx "$m" sh -c 'cat >/etc/nca/config.json' || return 1
+    done
+}
+
+# When Caddy is stopped on each machine, as its Docker says it: the judge needs it for reading (3).
+watch_caddy() {
+    local m
+    for m in m1 m2; do
+        docker exec "$FIX_PREFIX-$m" docker events --filter container=nca-caddy --format '{{.TimeNano}} {{.Action}}' \
+            >"$OUT/caddy-events-$m.txt" 2>&1 &
+        WATCHERS+=($!)
+    done
+}
+
+within() { # SECONDS COMMAND...: try until it works
+    local end=$((SECONDS + $1))
+    shift
+    until "$@"; do
+        [ $SECONDS -lt $end ] || return 1
+        sleep 3
+    done
+}
+at_126() { # MACHINE...: the cluster says that each of them runs 1.2.6
+    local list
+    list=$(mx m1 nca --json machines 2>/dev/null) || list=$(mx m2 nca --json machines 2>/dev/null) || return 1
+    printf '%s' "$list" | python3 -I -c 'import json, sys
+ids = {line.split("\t")[0]: line.split("\t")[1] for line in open(sys.argv[1])}
+runs = {m["id"]: m.get("daemon_version") for m in json.load(sys.stdin)["items"]}
+sys.exit(not all(runs.get(ids[n]) == "1.2.6" for n in sys.argv[2:]))' "$OUT/machines.tsv" "$@"
+}
+phase() { mx "$1" sh -c 'cat /var/lib/nca/ingress.json 2>/dev/null' | grep -oE '"phase": *"[a-z]+"' | grep -oE '[a-z]+"$' | tr -d '"'; }
+note_of() { # MACHINE: the reason the API shows for it
+    local id
+    id=$(awk -F'\t' -v n="$1" '$1 == n { print $2 }' "$OUT/machines.tsv")
+    mx m1 nca --json machine get "$id" 2>/dev/null | python3 -I -c 'import json, sys; print(json.load(sys.stdin).get("ingress_note") or "")' 2>/dev/null
+}
+
+start_update() {
+    fix source publish "$UPD/release-B" >>"$OUT/update.log" 2>&1 || return 1
+    mark update-start
+    local try
+    for try in 1 2 3; do
+        fix py start >>"$OUT/update.log" 2>&1 && return 0
+        echo "update start failed (try $try): $(tail -n 2 "$OUT/update.log" | cut -c1-300)"
+        sleep 5
+    done
+    return 1
+}
+
+both_ours() { [ "$(phase m1)" = ours ] && [ "$(phase m2)" = ours ]; }
+
+move_product() { # sentences (1) to (5)
+    docker stop -t 60 "$FIX_PREFIX-m3" >/dev/null || return 1
+    mark m3-off
+    sleep 45 # until the leader knows: it must not tell m3 to update
+    start_update || return 1
+    within 900 at_126 m1 m2 || { echo "m1 and m2 are not on 1.2.6 after 900 s"; observe one-off; return 1; }
+    mark two-updated
+    sleep "$AFTER"
+    mark after-5min
+    observe one-off
+
+    docker start "$FIX_PREFIX-m3" >/dev/null || return 1
+    mark m3-on
+    within 180 mx m3 nca version >/dev/null || return 1
+    # A start of the container gives it Docker's resolv.conf again.
+    acme_point "$FIX_PREFIX-m3" && acme_trust "$FIX_PREFIX-m3"
+    within 900 at_126 m3 || { echo "m3 is not on 1.2.6 after 900 s"; observe moved; return 1; }
+    mark m3-updated
+    within 660 both_ours || echo "both ingress machines are not on ours after 660 s: $(phase m1), $(phase m2)"
+    sleep 30
+    mark both-ours
+    observe moved
+    sleep $((2 * STAY))
+    mark cleaned
+    observe cleaned
+    mark end
+}
+
+settled() { [ "$(phase m1)" = ours ] && { [ -n "$(note_of m2)" ] || [ "$(phase m2)" = ours ]; }; }
+
+move_second() { # sentence (6): one certificate that m2's Caddy holds is made unusable on its disk
+    mx m2 sh -c 'n=0
+        for f in /var/lib/nca/caddy/data/caddy/certificates/*/b.nca.test/b.nca.test.key; do
+            [ -f "$f" ] && echo unusable >"$f" && n=$((n + 1))
+        done
+        echo "spoiled $n key file(s) of b.nca.test"
+        [ $n -ge 1 ]' || return 1
+    mark spoiled
+    start_update || return 1
+    within 900 at_126 m1 m2 m3 || { echo "not all machines are on 1.2.6 after 900 s"; observe moved; return 1; }
+    mark all-updated
+    within 660 settled || echo "after 660 s: m1 $(phase m1), m2 $(phase m2), note '$(note_of m2)'"
+    echo "after the move: m1 $(phase m1), m2 $(phase m2), note '$(note_of m2)'"
+    sleep $((2 * STAY)) # past the clean-up time: a machine that stays with Caddy has to keep it
+    observe moved
+    mark end
+}
+
 move() {
-    echo "the update step is not filled in"
-    return 3
+    short_stay m1 m2 || return 1
+    watch_caddy
+    sleep 2
+    mark move-start
+    if [ "$KIND" = product ]; then move_product; else move_second; fi
 }
