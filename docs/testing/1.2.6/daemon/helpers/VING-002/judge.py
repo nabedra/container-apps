@@ -127,17 +127,17 @@ if ran:
 if "6" in wanted and "6" in phases:
     p = phases["6"]
     kills = [a for a in actions if a["what"] == "killed"]
-    # A connection opened before the process died may die with it. One opened after may not.
-    def after_a_kill(e):
-        c = e.get("connected", e["t"])
-        return any(c >= k["t1"] + 100 for k in kills) and not any(k["t0"] - 100 <= c < k["t1"] + 100 for k in kills)
+    # A request may die with the process only if a kill fell between the opening of its connection and its end.
+    def survived_no_kill(e):
+        opened, ended = e.get("connected", e["t"]), e["t"] + e["ms"]
+        return not any(opened < k["t1"] + 100 and ended >= k["t0"] - 100 for k in kills)
 
     refused = [e for e in p.fails if e["cause"] in ("refused", "dial")]
     late = [e for e in p.slow if e["conn"] == "new" and e["ms"] > 2000]
-    new = [e for e in p.fails if e["conn"] == "new" and e not in refused and after_a_kill(e)]
+    new = [e for e in p.fails if e["conn"] == "new" and e not in refused and survived_no_kill(e)]
     hit = [e for e in p.fails if e not in refused and e not in new]
     text = (f"kills verified {sum(k['ok'] for k in kills)}/3, new connections refused {len(refused)}, answered after more than 2 s {len(late)}, "
-            f"failed although opened after the kill {len(new)}, slowest answer on a new connection {p.max_new:.0f} ms; "
+            f"new ones that failed with no kill to blame {len(new)}, slowest answer on a new connection {p.max_new:.0f} ms; "
             f"lost with the killed process: {len(hit)} requests, {len(p.cuts)} kept connections, {len(p.sockets)} WebSocket events")
     if refused or late or new:
         line("FAIL", "(6)", text)

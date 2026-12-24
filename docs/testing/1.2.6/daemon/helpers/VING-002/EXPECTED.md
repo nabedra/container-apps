@@ -36,7 +36,7 @@ own number within 10 s. One try, with these two exceptions:
 | `(4)` | `systemctl restart nca` 3 times and the daemon stopped for 60 s | On the ingress machine; a new `MainPID` each time; `inactive` for the 60 s; nothing lost |
 | `(5)` | The ingress replaced by a build with another version 3 times | On the ingress machine: the other binary, back, the other (and back once more). The serving process runs that file (1.2.6), or `nca-caddy` runs that image (1.2.5) |
 | `(1)-(5) ...` | 0 requests fail, 0 connections refused or reset, all 20 WebSockets echo every message | The sums over the five phases, all five run |
-| `(6)` | Killed with `SIGKILL` 3 times: a new connection is never refused and gets its answer within 2 s | A new process each time; no connection refused in the phase; no answer on a new connection later than 2 s; none fails that was opened 100 ms or more after a kill. What was on the killed process is lost with it and only printed |
+| `(6)` | Killed with `SIGKILL` 3 times: a new connection is never refused and gets its answer within 2 s | A new process each time; no connection refused in the phase; no answer on a new connection later than 2 s; none fails unless a kill fell between the opening of its connection and its failure (100 ms of slack on each side). What was on the killed process is lost with it and only printed |
 | `negative control` | The release build of 1.2.5 fails at least one of (1), (3), (5) | At least one of those lines is `FAIL` while its `quiet` line is `PASS` |
 
 "Nothing lost" in a phase: no failed request, no cut without notice, no WebSocket cut, silent or refused. A phase
@@ -45,3 +45,16 @@ that lost nothing but did not do all it should, or ran under 900 requests a seco
 For 1.2.5 the other version of the ingress is another Caddy: the same binary with `caddy:2.11.3` replaced by
 `caddy:2.11.2` in its bytes, which makes the daemon replace the container as an update with a new image does.
 `(6)` on 1.2.5 kills the `caddy` process; it only shows that the harness sees a refusal.
+
+## Trial on 1.2.5 (2026-12-24, the timed machine, 17 minutes; not an attempt of the record)
+
+`quiet` PASS: 239,834 requests in 240 s, nothing lost, 4,780 of 4,780 echoes.
+
+| Phase | Failed requests | Cut without notice | WebSocket events | Verdict of the line |
+| --- | --- | --- | --- | --- |
+| (1) 120 route changes | 93 of 96,001 | 11,251 | 1,121 | FAIL |
+| (2) 10 rollouts | 0 of 161,000 | 0 | 0 | PASS |
+| (3) 10 certificate uploads | 8 of 43,001 | 940 | 110 | FAIL |
+| (4) 3 restarts, 60 s down | 0 of 143,986 | 0 | 0 | PASS |
+| (5) Caddy replaced 4 times | 2,885 of 104,012 | 337 | 88 | FAIL |
+| (6) Caddy killed 3 times | 5,590 connections refused | 403 | 186 | FAIL |

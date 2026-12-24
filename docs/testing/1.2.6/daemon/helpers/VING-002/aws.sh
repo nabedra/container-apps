@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # VING-002: nothing a cluster does to itself loses a request. EXPECTED.md says what counts.
-# minutes: 90
+# minutes: 60
 # timed: yes
 #
 # To fill in when 1.2.6 exists (and remove the "later-" from these two lines). `old` is the release build of
