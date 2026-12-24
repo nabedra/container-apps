@@ -1538,6 +1538,9 @@ pub async fn backup(cluster: &crate::NodeCluster, path: &std::path::Path) -> Res
 /// data key the backup carries, so whoever holds the file could speak to the website as this
 /// cluster. A restored cluster has no links.
 ///
+/// (1.2.6) And so does the secret behind the keys between the machines: with it and recorded
+/// traffic a future quantum computer could read what went between them.
+///
 /// No rollback journal is written (it would hold the pages being cleared; a failed backup
 /// discards the stage anyway), `secure_delete` overwrites the cleared cells where they were,
 /// and the final `VACUUM` of [`backup`] leaves no free page or unused space behind.
@@ -1554,6 +1557,7 @@ fn strip_credentials(b: &rusqlite::Connection) -> Result<()> {
          DELETE FROM token WHERE id IN (SELECT id FROM link);
          DELETE FROM link;",
     )?;
+    b.execute_batch(crate::state::pairs::FORGET)?;
     Ok(())
 }
 
@@ -1869,6 +1873,8 @@ fn reset_machine_bound_state(tx: &rusqlite::Transaction<'_>, now: Millis) -> Res
     crate::state::update::reset_for_restore(tx)?;
     // (1.2.6) The old machines' move from Caddy.
     crate::state::ingress::reset_for_restore(tx)?;
+    // (1.2.6) The secret behind their keys, from a file that isn't one of our backups.
+    tx.execute_batch(crate::state::pairs::FORGET)?;
     Ok(())
 }
 

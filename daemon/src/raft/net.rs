@@ -358,6 +358,7 @@ impl Pool {
             .connect(name, tcp)
             .await
             .map_err(|e| crate::Error::unavailable(format!("connecting to {addr}: {e}")))?;
+        crate::auth::check_exchange(tls.get_ref().1)?;
         let (sender, conn) =
             hyper::client::conn::http1::handshake(hyper_util::rt::TokioIo::new(tls))
                 .await

@@ -225,6 +225,7 @@ impl StateReader {
                         block,
                         underlay,
                         overlay,
+                        pair: None,
                     },
                 );
             }

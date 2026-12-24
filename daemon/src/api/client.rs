@@ -413,6 +413,10 @@ impl Client {
                     .await
                     .map_err(|_| Error::unavailable(format!("connecting to {addr}: timed out")))?
                     .map_err(|e| Error::unavailable(format!("connecting to {addr}: {e}")))?;
+                // Without a configuration of its own the call goes to a host outside the cluster.
+                if self.tls.is_some() {
+                    crate::auth::check_exchange(io.get_ref().1)?;
+                }
                 exchange(io, req, is_read).await
             }
         }

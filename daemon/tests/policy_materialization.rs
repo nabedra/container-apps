@@ -275,6 +275,7 @@ fn inbound_admits_only_what_this_view_allows() {
 
     // An ingress proxy reaches a local pod of a route from its machine's bridge gateway.
     view.peers.push(PeerRoute {
+        pair: None,
         machine: MachineId(8),
         block: "10.4.7.0/24".parse().unwrap(),
         underlay: "192.0.2.8".parse().unwrap(),

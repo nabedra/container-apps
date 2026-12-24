@@ -678,6 +678,8 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             attempt,
             reason,
         } => super::ingress::moved(ctx, *machine, *state, *attempt, reason.as_deref()),
+        Command::CreatePairSecret { id, sealed } => super::pairs::create(ctx, id, sealed),
+        Command::HoldPairSecret { id, machines } => super::pairs::hold(ctx, id, machines),
         Command::Batch { commands } => batch(ctx, commands),
     }
 }
