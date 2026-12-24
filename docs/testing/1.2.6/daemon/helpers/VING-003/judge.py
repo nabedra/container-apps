@@ -252,9 +252,13 @@ def four(run):
     up = {s["serial"] for n in INGRESS for s in run.seen(n, U)}
     if len(up) != 1:
         wrong.append(f"{U}: {len(up)} serials over the run")
-    held = not orders and not wrong and (reaches or None)
+    path = run.out / "caddy-reaches.txt"
+    caddy = path.read_text().split() if path.exists() else []
+    if caddy != ["m1", "yes", "m2", "yes"]:
+        reaches = False
+    held = False if orders or wrong else reaches or None
     say("(4)", held, f"orders after the update started {orders or 0}; a new route afterwards reached the authority: "
-        f"{reaches}; serials before and after {serials}; {wrong or 'both present the internal root of m1'}")
+        f"{reaches} (each Caddy could reach it when the move began: {' '.join(caddy)}); serials before and after {serials}; {wrong or 'both present the internal root of m1'}")
 
 
 def six(run, label="(6)"):
@@ -265,11 +269,18 @@ def six(run, label="(6)"):
         return None
     t = run.marks["spoiled"]
     m1, m2 = (after["machines"][n] for n in INGRESS)
-    note = ((m2.get("shown") or {}).get("ingress") or {}).get("note")
+    # Where 1.2.6 shows the reason is not fixed (1.2.5 has a boolean `ingress` there): any text of the
+    # machine as the API shows it that names the spoiled domain is the reason.
+    def texts(value):
+        if isinstance(value, str):
+            yield value
+        for inner in value.values() if isinstance(value, dict) else value if isinstance(value, list) else ():
+            yield from texts(inner)
+    note = next((x for x in texts(m2.get("shown")) if "b.nca.test" in x), None)
     other = sum(s["n"] for s in run.sights if s["m"] == "m2" and s["by"] != "caddy" and s["c"] == "new" and s["last"] >= t)
     ours = sum(s["n"] for s in run.sights if s["m"] == "m1" and s["by"] != "caddy" and s["c"] == "new" and s["last"] >= t)
     why, total = run.clean(run.marks["move-start"], run.marks["end"])
-    held = bool(running_caddy(m2) and note and "b.nca.test" in note and not other and why is None
+    held = bool(running_caddy(m2) and note and not other and why is None
                 and ours and '"ours"' in (m1.get("ingress_file") or ""))
     say(label, held, f"m2 Caddy running {running_caddy(m2)}, {other} answers of ours, reason {note!r}; "
         f"m1 {ours} answers of ours; {total} requests, {why or '0 failed'}")

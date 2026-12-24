@@ -163,6 +163,13 @@ if [ "$KIND" = product ]; then
     sleep 30
 fi
 
+# Sentence (4) reads the authority's log: that says something only if each Caddy can still reach the
+# authority when the move begins. A Caddy that was restarted may not.
+for m in m1 m2; do
+    if mx "$m" docker exec nca-caddy wget -qO- https://acme-v02.api.letsencrypt.org/directory 2>/dev/null | grep -q newOrder
+    then echo "$m yes"; else echo "$m no"; fi
+done | tee "$OUT/caddy-reaches.txt" | sed 's/^/Caddy reaches the authority: /'
+
 # shellcheck source=/dev/null
 source "$HERE/update.sh"
 moved=0
