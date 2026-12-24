@@ -2,17 +2,20 @@
 
 use super::conn::Busy;
 use super::pool::{Connection, Pod};
+use super::proxy;
 use super::table::Open;
+use super::wire::Gate;
 use bytes::Bytes;
 use hyper::body::{Body, Frame, Incoming, SizeHint};
 use std::pin::Pin;
 use std::sync::Arc;
-use std::task::{Context, Poll};
+use std::task::{Context, Poll, ready};
 
 /// To a pod. A request that may be sent twice has none.
 pub enum Sent {
     Nothing,
-    Visitors(Incoming),
+    /// And what holds it back while the pod is slow.
+    Visitors(Incoming, Arc<Gate>),
 }
 
 impl Body for Sent {
@@ -25,22 +28,37 @@ impl Body for Sent {
     ) -> Poll<Option<Result<Frame<Bytes>, hyper::Error>>> {
         match self.get_mut() {
             Sent::Nothing => Poll::Ready(None),
-            Sent::Visitors(body) => Pin::new(body).poll_frame(cx),
+            Sent::Visitors(body, gate) => {
+                ready!(gate.poll(cx));
+                let frame = ready!(Pin::new(body).poll_frame(cx));
+                Poll::Ready(frame.map(|frame| frame.map(honest)))
+            }
         }
     }
 
     fn is_end_stream(&self) -> bool {
         match self {
             Sent::Nothing => true,
-            Sent::Visitors(body) => body.is_end_stream(),
+            Sent::Visitors(body, _) => body.is_end_stream(),
         }
     }
 
     fn size_hint(&self) -> SizeHint {
         match self {
             Sent::Nothing => SizeHint::with_exact(0),
-            Sent::Visitors(body) => body.size_hint(),
+            Sent::Visitors(body, _) => body.size_hint(),
         }
+    }
+}
+
+/// Trailers without what only the ingress may say.
+fn honest(frame: Frame<Bytes>) -> Frame<Bytes> {
+    match frame.into_trailers() {
+        Ok(mut trailers) => {
+            proxy::honest(&mut trailers);
+            Frame::trailers(trailers)
+        }
+        Err(data) => data,
     }
 }
 
@@ -49,7 +67,7 @@ pub struct Answered {
     body: Kind,
     /// Of the domain, if it is one of ours, and of the connection.
     _open: Option<Open>,
-    _busy: Busy,
+    busy: Busy,
 }
 
 pub enum Kind {
@@ -87,7 +105,7 @@ impl Answered {
         Answered {
             body,
             _open: open,
-            _busy: busy,
+            busy,
         }
     }
 }
@@ -100,9 +118,11 @@ impl Body for Answered {
         self: Pin<&mut Self>,
         cx: &mut Context<'_>,
     ) -> Poll<Option<Result<Frame<Bytes>, hyper::Error>>> {
-        match &mut self.get_mut().body {
+        let me = self.get_mut();
+        match &mut me.body {
             Kind::Text(text) => Poll::Ready(text.take().map(|t| Ok(Frame::data(t)))),
             Kind::Pods(pods) => {
+                ready!(me.busy.gate().poll(cx));
                 let frame = Pin::new(&mut pods.body).poll_frame(cx);
                 if let Poll::Ready(frame) = &frame {
                     match frame {

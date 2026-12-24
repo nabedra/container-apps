@@ -1048,6 +1048,8 @@ fn build_sections(
 
     // Routes on ingress machines: every route, and the endpoints of their apps.
     let mut routes = Vec::new();
+    // What is in `routes`: a cluster has tens of thousands, too many to compare each with all.
+    let mut listed = std::collections::HashSet::new();
     let ingress = is_ingress(&source.record);
     let route_rows = if ingress || !own.is_empty() {
         all_rows(state, Kind::Route, None)?
@@ -1066,7 +1068,7 @@ fn build_sections(
                 continue;
             };
             reach.insert(a);
-            if !routes.contains(r) {
+            if listed.insert(r.clone()) {
                 routes.push(r.clone());
             }
         }
@@ -1084,7 +1086,7 @@ fn build_sections(
                     let mut r = (*r).clone();
                     r.app = Some(a.clone());
                     reach.insert(a.clone());
-                    if !routes.contains(&r) {
+                    if listed.insert(r.clone()) {
                         routes.push(r);
                     }
                 }
@@ -1100,7 +1102,7 @@ fn build_sections(
             if own.contains(a) {
                 let mut r = r.clone();
                 r.app = Some(a.to_string());
-                if !routes.contains(&r) {
+                if listed.insert(r.clone()) {
                     routes.push(r);
                 }
             }

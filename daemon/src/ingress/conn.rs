@@ -2,11 +2,13 @@
 //! told to end.
 //!
 //! There is no limit to configure. The process may open so many descriptors, and each visitor may
-//! need one more for a pod: so visitors get half, less a few for everything else. At that point
+//! need one more for a pod: so visitors get half, less a few for everything else. And idle visitors
+//! get half of the memory. At that point
 //! the connections that have been idle longest are closed, and while none is, new ones wait in the
 //! socket.
 
 use super::clock;
+use super::wire::Gate;
 use futures_util::task::AtomicWaker;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
@@ -17,6 +19,8 @@ use tokio::sync::watch;
 
 /// Descriptors for sockets, files and the daemon.
 const OTHERS: usize = 200;
+/// The memory of an idle connection over TLS, rounded up.
+const IDLE: usize = 48 << 10;
 
 pub struct Conns {
     open: Mutex<HashMap<u64, Weak<Conn>>>,
@@ -39,16 +43,21 @@ pub struct Conn {
     idle_since: AtomicU64,
     closing: AtomicBool,
     reader: AtomicWaker,
+    /// Of the answer to an HTTP/1 visitor.
+    pub gate: Gate,
 }
 
 /// A request in progress on a connection.
 pub struct Busy(Arc<Conn>);
 
 impl Conns {
-    pub fn new(descriptors: usize) -> Arc<Self> {
+    pub fn new(descriptors: usize, memory: usize) -> Arc<Self> {
         Arc::new(Conns {
             open: Mutex::default(),
-            most: (descriptors / 2).saturating_sub(OTHERS).max(64),
+            most: (descriptors / 2)
+                .saturating_sub(OTHERS)
+                .min(memory / 2 / IDLE)
+                .max(64),
             peak: AtomicUsize::new(0),
             next: AtomicU64::new(0),
             ended: watch::Sender::new(()),
@@ -67,6 +76,7 @@ impl Conns {
             idle_since: AtomicU64::new(clock::now()),
             closing: AtomicBool::new(false),
             reader: AtomicWaker::new(),
+            gate: Gate::default(),
         });
         let mut open = self.open();
         open.insert(conn.id, Arc::downgrade(&conn));
@@ -177,6 +187,12 @@ impl Conn {
             }
         })
         .await;
+    }
+}
+
+impl Busy {
+    pub fn gate(&self) -> &Gate {
+        &self.0.gate
     }
 }
 

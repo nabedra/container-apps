@@ -14,7 +14,7 @@ It comes in two parts:
   declares apps and administers a cluster from any computer. It runs nothing itself and keeps no
   state file.
 
-**1.2.5.** The daemon, CLI and Python client use [admin API v3](docs/api/v3.md). One command, `nca setup`, starts a cluster, and `nca join` adds a machine. A [link](#link-the-cluster-to-a-website) lets a platform's website control the cluster. The cluster [updates itself](docs/api/v3.md#updates). It reads no state written before 1.2.4: start a new cluster. The [release review](docs/testing/1.2.5/daemon/STATUS.md) tracks outstanding release checks. Earlier notes: [1.2.0](docs/release-1.2.md), [1.2.1](docs/release-1.2.1.md) (your own certificates), [1.2.2](docs/release-1.2.2.md) (machine bounds, sleep and wake, private images), [1.2.3](docs/release-1.2.3.md) (usage webhook, label quotas).
+**1.2.6.** The daemon, CLI and Python client use [admin API v3](docs/api/v3.md). One command, `nca setup`, starts a cluster, and `nca join` adds a machine. A [link](#link-the-cluster-to-a-website) lets a platform's website control the cluster. The cluster [updates itself](docs/api/v3.md#updates). `nca` takes the requests from the internet itself and gets the certificate of each domain itself, so an ingress machine needs no other program. It reads no state written before 1.2.4: start a new cluster. The [release review](docs/testing/1.2.6/daemon/STATUS.md) tracks outstanding release checks. Earlier notes: [1.2.0](docs/release-1.2.md), [1.2.1](docs/release-1.2.1.md) (your own certificates), [1.2.2](docs/release-1.2.2.md) (machine bounds, sleep and wake, private images), [1.2.3](docs/release-1.2.3.md) (usage webhook, label quotas).
 
 ## Quickstart
 
@@ -362,7 +362,7 @@ nca link list
   (`nftables`) and `ip` (`iproute2`); x86_64 or arm64. `nca setup` and `nca join` check these
   first, and refuse, naming what is missing. The program `wg` is not needed. The release
   binaries need glibc 2.35 or later. Every machine runs the same `nca` version, and the cluster
-  [updates itself](docs/api/v3.md#updates) once a day, one machine at a time. 1.2.5 reads no state
+  [updates itself](docs/api/v3.md#updates) once a day, one machine at a time. 1.2.6 reads no state
   written before 1.2.4: start a new cluster. Network bytes per pod are counted with nftables
   dynamic sets in the `inet` family.
 - **Network**: between machines, TCP and UDP 7400 (API, calls between machines, membership)
