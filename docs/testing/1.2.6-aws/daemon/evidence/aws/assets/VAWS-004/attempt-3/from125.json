@@ -1,0 +1,4272 @@
+{
+ "requests": {
+  "finished_wall": 1798117601.491,
+  "client": "requests",
+  "url": "http://172.31.229.12/",
+  "host": "web.test",
+  "rate": 20,
+  "started_wall": 1798117478.196,
+  "sent": 2466,
+  "ok": 2466,
+  "failed": 0,
+  "failures": {},
+  "max_ms": 63.8,
+  "first_failure_wall": null,
+  "last_failure_wall": null,
+  "p99_ms": 4.7,
+  "longest_gap_between_successes_s": 0.053
+ },
+ "route": {
+  "complete": true,
+  "covered": true,
+  "at_rate": true,
+  "largest_gap_s": 0.05299999999999727,
+  "first": 1798117478.2,
+  "last": 1798117601.45,
+  "update_started": 1798117498.984782,
+  "update_finished": 1798117571.2667377
+ },
+ "body": {
+  "resources": [
+   {
+    "kind": "machine_scale",
+    "spec": {
+     "min": 0,
+     "max": 1000
+    }
+   },
+   {
+    "kind": "job",
+    "spec": {
+     "id": "aws-machines",
+     "image": {
+      "builtin": "aws"
+     },
+     "command": [
+      "nca-aws",
+      "machines"
+     ],
+     "env": {
+      "NCA_AWS_TYPES": "m7i.large"
+     },
+     "reserved_cpu": 0.1,
+     "max_cpu": 1.0,
+     "reserved_memory": 134217728,
+     "max_memory": 268435456,
+     "files": {},
+     "stop_timeout": 30000,
+     "labels": {},
+     "requires": {},
+     "connects_to": [],
+     "schedule": null,
+     "on": [
+      "capacity.needed",
+      "machine.idle",
+      "machine.lost"
+     ],
+     "infrastructure": true,
+     "aws_role": true,
+     "timeout": 900000
+    }
+   }
+  ],
+  "refresh_images": false,
+  "dry_run": false,
+  "adopt": []
+ },
+ "attempts": [
+  {
+   "where": "all 1.2.5",
+   "before": {
+    "m1": {
+     "wall": 1798117477.39773,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117477.4662066,
+     "pid": 1562,
+     "start_ticks": 11518,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m3": {
+     "wall": 1798117477.5396001,
+     "pid": 1565,
+     "start_ticks": 11700,
+     "state": "S",
+     "version": "1.2.5"
+    }
+   },
+   "after": {
+    "m1": {
+     "wall": 1798117477.6193378,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117477.6903715,
+     "pid": 1562,
+     "start_ticks": 11518,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m3": {
+     "wall": 1798117477.7624023,
+     "pid": 1565,
+     "start_ticks": 11700,
+     "state": "S",
+     "version": "1.2.5"
+    }
+   },
+   "machine": "m1",
+   "request_id": "req_1b662128b7a54199967cacd79368792a",
+   "started": 1798117477.5730896,
+   "idempotency_key": "ff55263872d44b7f9602daee7168ff80",
+   "status": 400,
+   "response": "{\"error\":{\"code\":\"invalid\",\"message\":\"resources[1].image.builtin: unknown field\",\"path\":\"resources[1].image.builtin\",\"request_id\":\"req_7e50da453e62481684c249c4341ec22f\"}}",
+   "finished": 1798117477.578528,
+   "old_witnesses": [
+    "m1",
+    "m2",
+    "m3"
+   ],
+   "new_witnesses": [],
+   "refusal": "old schema"
+  },
+  {
+   "where": "two versions",
+   "before": {
+    "m1": {
+     "wall": 1798117520.2908955,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117520.3642106,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117520.4407752,
+     "pid": 1565,
+     "start_ticks": 11700,
+     "state": "S",
+     "version": "1.2.5"
+    }
+   },
+   "after": {
+    "m1": {
+     "wall": 1798117520.5190434,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117520.5924637,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117520.6635668,
+     "pid": 1565,
+     "start_ticks": 11700,
+     "state": "S",
+     "version": "1.2.5"
+    }
+   },
+   "machine": "m2",
+   "request_id": "req_0f4d39899d754d7dbf5550e359eb0466",
+   "started": 1798117520.477173,
+   "idempotency_key": "472918a569444c858eba2d49738c436a",
+   "status": 503,
+   "response": "{\"error\":{\"code\":\"unavailable\",\"message\":\"resources[1]: a machine of this cluster runs nca 1.2.5, which does not know aws_role; try again when every machine is updated\",\"request_id\":\"req_f0deaf67a5cb4837808da60757270cac\"}}",
+   "finished": 1798117520.4809961,
+   "old_witnesses": [
+    "m1",
+    "m3"
+   ],
+   "new_witnesses": [
+    "m2"
+   ],
+   "refusal": "version floor"
+  },
+  {
+   "where": "two versions",
+   "before": {
+    "m1": {
+     "wall": 1798117521.9748108,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117522.0499034,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117522.123915,
+     "pid": 1565,
+     "start_ticks": 11700,
+     "state": "S",
+     "version": "1.2.5"
+    }
+   },
+   "after": {
+    "m1": {
+     "wall": 1798117522.2016053,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117522.2804797,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117522.345799,
+     "pid": 1565,
+     "start_ticks": 11700,
+     "state": "S",
+     "version": "1.2.5"
+    }
+   },
+   "machine": "m2",
+   "request_id": "req_16aa547ea66c40fb90db079c3d5446ec",
+   "started": 1798117522.1591244,
+   "idempotency_key": "72918a6249f2487ea4a201243bb250bd",
+   "status": 503,
+   "response": "{\"error\":{\"code\":\"unavailable\",\"message\":\"resources[1]: a machine of this cluster runs nca 1.2.5, which does not know aws_role; try again when every machine is updated\",\"request_id\":\"req_0136f754736e4ca1828e9bdacb1ad49c\"}}",
+   "finished": 1798117522.1629941,
+   "old_witnesses": [
+    "m1",
+    "m3"
+   ],
+   "new_witnesses": [
+    "m2"
+   ],
+   "refusal": "version floor"
+  },
+  {
+   "where": "two versions",
+   "before": {
+    "m1": {
+     "wall": 1798117523.6382372,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117523.7149813,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117523.7893524,
+     "pid": 1565,
+     "start_ticks": 11700,
+     "state": "S",
+     "version": "1.2.5"
+    }
+   },
+   "after": {
+    "m1": {
+     "wall": 1798117523.8621972,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117523.9404597,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117524.0171258,
+     "pid": 1565,
+     "start_ticks": 11700,
+     "state": "S",
+     "version": "1.2.5"
+    }
+   },
+   "machine": "m2",
+   "request_id": "req_00600bf8267c4c4ea26f641e0fc68614",
+   "started": 1798117523.8227632,
+   "idempotency_key": "d06d3fd359de4e23a8ea59b1f0a9f605",
+   "status": 503,
+   "response": "{\"error\":{\"code\":\"unavailable\",\"message\":\"resources[1]: a machine of this cluster runs nca 1.2.5, which does not know aws_role; try again when every machine is updated\",\"request_id\":\"req_74530434894b47e5ab34ef32db96a131\"}}",
+   "finished": 1798117523.8267088,
+   "old_witnesses": [
+    "m1",
+    "m3"
+   ],
+   "new_witnesses": [
+    "m2"
+   ],
+   "refusal": "version floor"
+  },
+  {
+   "where": "two versions",
+   "before": {
+    "m1": {
+     "wall": 1798117525.3337438,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117525.4027593,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117525.486177,
+     "pid": 1565,
+     "start_ticks": 11700,
+     "state": "S",
+     "version": "1.2.5"
+    }
+   },
+   "after": {
+    "m1": {
+     "wall": 1798117525.56841,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117525.6558154,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117525.7395627,
+     "pid": 1565,
+     "start_ticks": 11700,
+     "state": "S",
+     "version": "1.2.5"
+    }
+   },
+   "machine": "m2",
+   "request_id": "req_43fad82a179949608e9b114f7f25bc02",
+   "started": 1798117525.5245035,
+   "idempotency_key": "4f9f608dbb514ffda4532506be61f425",
+   "status": 503,
+   "response": "{\"error\":{\"code\":\"unavailable\",\"message\":\"resources[1]: a machine of this cluster runs nca 1.2.5, which does not know aws_role; try again when every machine is updated\",\"request_id\":\"req_fdbd7fb1fa4b48c092205abaa5637d9b\"}}",
+   "finished": 1798117525.5283859,
+   "old_witnesses": [
+    "m1",
+    "m3"
+   ],
+   "new_witnesses": [
+    "m2"
+   ],
+   "refusal": "version floor"
+  },
+  {
+   "where": "two versions",
+   "before": {
+    "m1": {
+     "wall": 1798117527.0659344,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117527.137849,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117527.228604,
+     "pid": 1565,
+     "start_ticks": 11700,
+     "state": "S",
+     "version": "1.2.5"
+    }
+   },
+   "after": {
+    "m1": {
+     "wall": 1798117527.3062098,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117527.378112,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117527.4584138,
+     "pid": 1565,
+     "start_ticks": 11700,
+     "state": "S",
+     "version": "1.2.5"
+    }
+   },
+   "machine": "m2",
+   "request_id": "req_ef3dd5d25cd44c52884f832f53d19f79",
+   "started": 1798117527.2623236,
+   "idempotency_key": "e942eab5f67d49bea895ddf114794969",
+   "status": 503,
+   "response": "{\"error\":{\"code\":\"unavailable\",\"message\":\"resources[1]: a machine of this cluster runs nca 1.2.5, which does not know aws_role; try again when every machine is updated\",\"request_id\":\"req_2b9ba45c0cc2471fb1d81667aa58fa5d\"}}",
+   "finished": 1798117527.2661688,
+   "old_witnesses": [
+    "m1",
+    "m3"
+   ],
+   "new_witnesses": [
+    "m2"
+   ],
+   "refusal": "version floor"
+  },
+  {
+   "where": "two versions",
+   "before": {
+    "m1": {
+     "wall": 1798117528.764992,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117528.8452818,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117528.9249675,
+     "pid": 1565,
+     "start_ticks": 11700,
+     "state": "S",
+     "version": "1.2.5"
+    }
+   },
+   "after": {
+    "m1": {
+     "wall": 1798117529.0098655,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117529.0941324,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117529.1727197,
+     "pid": 1565,
+     "start_ticks": 11700,
+     "state": "S",
+     "version": "1.2.5"
+    }
+   },
+   "machine": "m2",
+   "request_id": "req_3f8f680c4ff44cd39706aa712be03346",
+   "started": 1798117528.9618406,
+   "idempotency_key": "e429f000da76459abaaadc6957697b33",
+   "status": 503,
+   "response": "{\"error\":{\"code\":\"unavailable\",\"message\":\"resources[1]: a machine of this cluster runs nca 1.2.5, which does not know aws_role; try again when every machine is updated\",\"request_id\":\"req_bae97c83b2064f07a41925793f30454e\"}}",
+   "finished": 1798117528.9656913,
+   "old_witnesses": [
+    "m1",
+    "m3"
+   ],
+   "new_witnesses": [
+    "m2"
+   ],
+   "refusal": "version floor"
+  },
+  {
+   "where": "two versions",
+   "before": {
+    "m1": {
+     "wall": 1798117530.505062,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117530.5844433,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117530.6685488,
+     "pid": 1565,
+     "start_ticks": 11700,
+     "state": "S",
+     "version": "1.2.5"
+    }
+   },
+   "after": {
+    "m1": {
+     "wall": 1798117530.758113,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117530.8360207,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117530.9093294,
+     "pid": 1565,
+     "start_ticks": 11700,
+     "state": "S",
+     "version": "1.2.5"
+    }
+   },
+   "machine": "m2",
+   "request_id": "req_71241f4ddd534261adb4e4049872b2a0",
+   "started": 1798117530.7100937,
+   "idempotency_key": "4cb2e1c853814639a52ee80f8b80bf21",
+   "status": 503,
+   "response": "{\"error\":{\"code\":\"unavailable\",\"message\":\"resources[1]: a machine of this cluster runs nca 1.2.5, which does not know aws_role; try again when every machine is updated\",\"request_id\":\"req_3f7473e2473e41bea2529a57eb00683e\"}}",
+   "finished": 1798117530.7142491,
+   "old_witnesses": [
+    "m1",
+    "m3"
+   ],
+   "new_witnesses": [
+    "m2"
+   ],
+   "refusal": "version floor"
+  },
+  {
+   "where": "two versions",
+   "before": {
+    "m1": {
+     "wall": 1798117532.2223375,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117532.2984543,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117532.3776326,
+     "pid": 1565,
+     "start_ticks": 11700,
+     "state": "S",
+     "version": "1.2.5"
+    }
+   },
+   "after": {
+    "m1": {
+     "wall": 1798117532.4603503,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117532.5408623,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117532.6176004,
+     "pid": 1565,
+     "start_ticks": 11700,
+     "state": "S",
+     "version": "1.2.5"
+    }
+   },
+   "machine": "m2",
+   "request_id": "req_dc2af2e95c6a45df8e560c4f54910724",
+   "started": 1798117532.4158835,
+   "idempotency_key": "33482c23867045d4b11a20f7541fe366",
+   "status": 503,
+   "response": "{\"error\":{\"code\":\"unavailable\",\"message\":\"resources[1]: a machine of this cluster runs nca 1.2.5, which does not know aws_role; try again when every machine is updated\",\"request_id\":\"req_bd21857c8579406dad9059fe87edce49\"}}",
+   "finished": 1798117532.4199317,
+   "old_witnesses": [
+    "m1",
+    "m3"
+   ],
+   "new_witnesses": [
+    "m2"
+   ],
+   "refusal": "version floor"
+  },
+  {
+   "where": "two versions",
+   "before": {
+    "m1": {
+     "wall": 1798117533.945156,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117534.015305,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117534.0901513,
+     "pid": 1565,
+     "start_ticks": 11700,
+     "state": "S",
+     "version": "1.2.5"
+    }
+   },
+   "after": {
+    "m1": {
+     "wall": 1798117534.1836016,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117534.2652519,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117534.3384905,
+     "pid": 1565,
+     "start_ticks": 11700,
+     "state": "S",
+     "version": "1.2.5"
+    }
+   },
+   "machine": "m2",
+   "request_id": "req_f58c7f7c6beb413fa120fd7df5cf313b",
+   "started": 1798117534.13544,
+   "idempotency_key": "97c5a848c22a4a329851e18817910444",
+   "status": 503,
+   "response": "{\"error\":{\"code\":\"unavailable\",\"message\":\"resources[1]: a machine of this cluster runs nca 1.2.5, which does not know aws_role; try again when every machine is updated\",\"request_id\":\"req_33172a72675846e199b0e3db9db493d0\"}}",
+   "finished": 1798117534.1401813,
+   "old_witnesses": [
+    "m1",
+    "m3"
+   ],
+   "new_witnesses": [
+    "m2"
+   ],
+   "refusal": "version floor"
+  },
+  {
+   "where": "two versions",
+   "before": {
+    "m1": {
+     "wall": 1798117535.6575172,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117535.7422948,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117535.8138816,
+     "pid": 1565,
+     "start_ticks": 11700,
+     "state": "S",
+     "version": "1.2.5"
+    }
+   },
+   "after": {
+    "m1": {
+     "wall": 1798117535.888223,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117535.9628363,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117536.0408382,
+     "pid": 1565,
+     "start_ticks": 11700,
+     "state": "S",
+     "version": "1.2.5"
+    }
+   },
+   "machine": "m2",
+   "request_id": "req_1ea80b6da4d54c5ea5392ee3c7411007",
+   "started": 1798117535.8468618,
+   "idempotency_key": "a53d350e6d8b4554bd11d1d02ef8ec5d",
+   "status": 503,
+   "response": "{\"error\":{\"code\":\"unavailable\",\"message\":\"resources[1]: a machine of this cluster runs nca 1.2.5, which does not know aws_role; try again when every machine is updated\",\"request_id\":\"req_2ca950bd99bb4dc7a422927337e60b40\"}}",
+   "finished": 1798117535.8508465,
+   "old_witnesses": [
+    "m1",
+    "m3"
+   ],
+   "new_witnesses": [
+    "m2"
+   ],
+   "refusal": "version floor"
+  },
+  {
+   "where": "two versions",
+   "before": {
+    "m1": {
+     "wall": 1798117537.3477502,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117537.4241195,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117537.4920387,
+     "pid": 1565,
+     "start_ticks": 11700,
+     "state": "S",
+     "version": "1.2.5"
+    }
+   },
+   "after": {
+    "m1": {
+     "wall": 1798117537.571041,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117537.652835,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117537.7301369,
+     "pid": 1565,
+     "start_ticks": 11700,
+     "state": "S",
+     "version": "1.2.5"
+    }
+   },
+   "machine": "m2",
+   "request_id": "req_ced4e3bb3c654984b5c9deffd97cc308",
+   "started": 1798117537.5299413,
+   "idempotency_key": "cb8fe5b1a22f42708805a29995966fc3",
+   "status": 503,
+   "response": "{\"error\":{\"code\":\"unavailable\",\"message\":\"resources[1]: a machine of this cluster runs nca 1.2.5, which does not know aws_role; try again when every machine is updated\",\"request_id\":\"req_fc712954200e4502a97b44e5cd081385\"}}",
+   "finished": 1798117537.5338457,
+   "old_witnesses": [
+    "m1",
+    "m3"
+   ],
+   "new_witnesses": [
+    "m2"
+   ],
+   "refusal": "version floor"
+  },
+  {
+   "where": "two versions",
+   "before": {
+    "m1": {
+     "wall": 1798117539.0970263,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117539.1770132,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117539.2572803,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "after": {
+    "m1": {
+     "wall": 1798117539.3442104,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117539.4134455,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117539.4898434,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "machine": "m2",
+   "request_id": "req_6e34bc6edad9402abd3288a668bfbebd",
+   "started": 1798117539.3003097,
+   "idempotency_key": "e829758e1e17496ca138e49b35d2b3ba",
+   "status": 503,
+   "response": "{\"error\":{\"code\":\"unavailable\",\"message\":\"resources[1]: a machine of this cluster runs nca 1.2.5, which does not know aws_role; try again when every machine is updated\",\"request_id\":\"req_eb5422f8b2114ed5a933251855f13a17\"}}",
+   "finished": 1798117539.3041177,
+   "old_witnesses": [
+    "m1"
+   ],
+   "new_witnesses": [
+    "m2",
+    "m3"
+   ],
+   "refusal": "version floor"
+  },
+  {
+   "where": "two versions",
+   "before": {
+    "m1": {
+     "wall": 1798117540.8136497,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117540.8914661,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117540.9632342,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "after": {
+    "m1": {
+     "wall": 1798117541.0442624,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117541.119619,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117541.1923778,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "machine": "m2",
+   "request_id": "req_211525b3e63640aea6b4ed52f659e13c",
+   "started": 1798117540.9986596,
+   "idempotency_key": "1a706895711648fba4cb7f5368330b0d",
+   "status": 503,
+   "response": "{\"error\":{\"code\":\"unavailable\",\"message\":\"resources[1]: a machine of this cluster runs nca 1.2.5, which does not know aws_role; try again when every machine is updated\",\"request_id\":\"req_8c73d1061ebb4a3390fd99fcd6726e8d\"}}",
+   "finished": 1798117541.0027406,
+   "old_witnesses": [
+    "m1"
+   ],
+   "new_witnesses": [
+    "m2",
+    "m3"
+   ],
+   "refusal": "version floor"
+  },
+  {
+   "where": "two versions",
+   "before": {
+    "m1": {
+     "wall": 1798117542.513856,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117542.5841172,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117542.6628041,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "after": {
+    "m1": {
+     "wall": 1798117542.7475762,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117542.829827,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117542.9081244,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "machine": "m3",
+   "request_id": "req_af282200e5b4416ca06957c5966309ea",
+   "started": 1798117542.7023594,
+   "idempotency_key": "f311f708e89449f09e072f52085f7334",
+   "status": 503,
+   "response": "{\"error\":{\"code\":\"unavailable\",\"message\":\"resources[1]: a machine of this cluster runs nca 1.2.5, which does not know aws_role; try again when every machine is updated\",\"request_id\":\"req_c248d6a90784492b99ca425a4879b840\"}}",
+   "finished": 1798117542.7066772,
+   "old_witnesses": [
+    "m1"
+   ],
+   "new_witnesses": [
+    "m2",
+    "m3"
+   ],
+   "refusal": "version floor"
+  },
+  {
+   "where": "two versions",
+   "before": {
+    "m1": {
+     "wall": 1798117544.2106736,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117544.2854679,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117544.3644643,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "after": {
+    "m1": {
+     "wall": 1798117544.4473782,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117544.524204,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117544.6028094,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "machine": "m2",
+   "request_id": "req_1dc8731727e1420b8936c9aca9796f2e",
+   "started": 1798117544.401528,
+   "idempotency_key": "769bef9e178447988460d2ab8117c129",
+   "status": 503,
+   "response": "{\"error\":{\"code\":\"unavailable\",\"message\":\"resources[1]: a machine of this cluster runs nca 1.2.5, which does not know aws_role; try again when every machine is updated\",\"request_id\":\"req_6f4b04c3810642e5be5473826a99419d\"}}",
+   "finished": 1798117544.4055154,
+   "old_witnesses": [
+    "m1"
+   ],
+   "new_witnesses": [
+    "m2",
+    "m3"
+   ],
+   "refusal": "version floor"
+  },
+  {
+   "where": "two versions",
+   "before": {
+    "m1": {
+     "wall": 1798117545.89952,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117545.977701,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117546.0461867,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "after": {
+    "m1": {
+     "wall": 1798117546.1324058,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117546.2101595,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117546.293158,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "machine": "m3",
+   "request_id": "req_bd033a53ea0143a58becffb93ead5aec",
+   "started": 1798117546.0851262,
+   "idempotency_key": "969ab47891de4ffe84a13710e0bf862d",
+   "status": 503,
+   "response": "{\"error\":{\"code\":\"unavailable\",\"message\":\"resources[1]: a machine of this cluster runs nca 1.2.5, which does not know aws_role; try again when every machine is updated\",\"request_id\":\"req_637cff6970af47909f9f9461cb900cea\"}}",
+   "finished": 1798117546.089228,
+   "old_witnesses": [
+    "m1"
+   ],
+   "new_witnesses": [
+    "m2",
+    "m3"
+   ],
+   "refusal": "version floor"
+  },
+  {
+   "where": "two versions",
+   "before": {
+    "m1": {
+     "wall": 1798117547.6030977,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117547.6809359,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117547.757226,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "after": {
+    "m1": {
+     "wall": 1798117547.840208,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117547.9139261,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117547.9841895,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "machine": "m2",
+   "request_id": "req_62c6cee975484b0d80bc6dee67c6930c",
+   "started": 1798117547.7954955,
+   "idempotency_key": "06e6886e9a514d45a3c71db843235195",
+   "status": 503,
+   "response": "{\"error\":{\"code\":\"unavailable\",\"message\":\"resources[1]: a machine of this cluster runs nca 1.2.5, which does not know aws_role; try again when every machine is updated\",\"request_id\":\"req_858fa864c2474d9eb55e48ef7037b7fa\"}}",
+   "finished": 1798117547.7993445,
+   "old_witnesses": [
+    "m1"
+   ],
+   "new_witnesses": [
+    "m2",
+    "m3"
+   ],
+   "refusal": "version floor"
+  },
+  {
+   "where": "two versions",
+   "before": {
+    "m1": {
+     "wall": 1798117549.3249552,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117549.400018,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117549.4722981,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "after": {
+    "m1": {
+     "wall": 1798117549.5473473,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117549.6290164,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117549.7085917,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "machine": "m3",
+   "request_id": "req_89460cfdbd1f427e8f21095c519ef022",
+   "started": 1798117549.5063593,
+   "idempotency_key": "874d12bf4e8f4f458ace973203cf7d56",
+   "status": 503,
+   "response": "{\"error\":{\"code\":\"unavailable\",\"message\":\"resources[1]: a machine of this cluster runs nca 1.2.5, which does not know aws_role; try again when every machine is updated\",\"request_id\":\"req_d03675a5966c4c3f92a47edfb16c22df\"}}",
+   "finished": 1798117549.5116665,
+   "old_witnesses": [
+    "m1"
+   ],
+   "new_witnesses": [
+    "m2",
+    "m3"
+   ],
+   "refusal": "version floor"
+  },
+  {
+   "where": "two versions",
+   "before": {
+    "m1": {
+     "wall": 1798117551.0138743,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117551.0852776,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117551.1655705,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "after": {
+    "m1": {
+     "wall": 1798117551.242186,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117551.319255,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117551.3983672,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "machine": "m2",
+   "request_id": "req_7192e3fd93804546883da926b7cc01dd",
+   "started": 1798117551.1998792,
+   "idempotency_key": "4c5ef0897f0c46d89c9d7196b0bad140",
+   "status": 503,
+   "response": "{\"error\":{\"code\":\"unavailable\",\"message\":\"resources[1]: a machine of this cluster runs nca 1.2.5, which does not know aws_role; try again when every machine is updated\",\"request_id\":\"req_7cd0c03eda574b1fa1ecdf3eddf48fae\"}}",
+   "finished": 1798117551.2038665,
+   "old_witnesses": [
+    "m1"
+   ],
+   "new_witnesses": [
+    "m2",
+    "m3"
+   ],
+   "refusal": "version floor"
+  },
+  {
+   "where": "two versions",
+   "before": {
+    "m1": {
+     "wall": 1798117552.714137,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117552.789249,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117552.864677,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "after": {
+    "m1": {
+     "wall": 1798117552.9478772,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117553.0240183,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117553.0995967,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "machine": "m3",
+   "request_id": "req_adf60df5182a4f6391ecdfee9043c402",
+   "started": 1798117552.9015265,
+   "idempotency_key": "af970f33305549d381e7f885c66efcf2",
+   "status": 503,
+   "response": "{\"error\":{\"code\":\"unavailable\",\"message\":\"resources[1]: a machine of this cluster runs nca 1.2.5, which does not know aws_role; try again when every machine is updated\",\"request_id\":\"req_8659f335f4c2418c8394f989a7569a00\"}}",
+   "finished": 1798117552.9071033,
+   "old_witnesses": [
+    "m1"
+   ],
+   "new_witnesses": [
+    "m2",
+    "m3"
+   ],
+   "refusal": "version floor"
+  },
+  {
+   "where": "two versions",
+   "before": {
+    "m1": {
+     "wall": 1798117554.3955643,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117554.4715447,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117554.5483882,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "after": {
+    "m1": {
+     "wall": 1798117554.6235356,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117554.696532,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117554.769675,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "machine": "m2",
+   "request_id": "req_b80c866e111d47ccb0c7d0d18d34f08a",
+   "started": 1798117554.5816236,
+   "idempotency_key": "be26f3c0ea48473a8e0efc8bde5391b5",
+   "status": 503,
+   "response": "{\"error\":{\"code\":\"unavailable\",\"message\":\"resources[1]: a machine of this cluster runs nca 1.2.5, which does not know aws_role; try again when every machine is updated\",\"request_id\":\"req_0e95decc56d649959ddc6beb2681c7ef\"}}",
+   "finished": 1798117554.5851023,
+   "old_witnesses": [
+    "m1"
+   ],
+   "new_witnesses": [
+    "m2",
+    "m3"
+   ],
+   "refusal": "version floor"
+  },
+  {
+   "where": "two versions",
+   "before": {
+    "m1": {
+     "wall": 1798117556.0727785,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117556.1452923,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117556.222857,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "after": {
+    "m1": {
+     "wall": 1798117556.3018734,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117556.3767686,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117556.4481168,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "machine": "m3",
+   "request_id": "req_54742d8717604c38849ea349bc16560b",
+   "started": 1798117556.254175,
+   "idempotency_key": "2ed9ffd4af8848ccac2a76f3867fbed3",
+   "status": 503,
+   "response": "{\"error\":{\"code\":\"unavailable\",\"message\":\"resources[1]: a machine of this cluster runs nca 1.2.5, which does not know aws_role; try again when every machine is updated\",\"request_id\":\"req_9f7406aacc0348bf8aa7b77b2d35dd47\"}}",
+   "finished": 1798117556.257892,
+   "old_witnesses": [
+    "m1"
+   ],
+   "new_witnesses": [
+    "m2",
+    "m3"
+   ],
+   "refusal": "version floor"
+  },
+  {
+   "where": "two versions",
+   "before": {
+    "m1": {
+     "wall": 1798117557.7522917,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117557.8261304,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117557.9052691,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "after": {
+    "m1": {
+     "wall": 1798117557.9843528,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117558.0583143,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117558.135865,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "machine": "m2",
+   "request_id": "req_ed1ceae706da4f8c8e40f91daf3f72c0",
+   "started": 1798117557.9448242,
+   "idempotency_key": "e3690cf4ba4e42b0a45803008eed1f6e",
+   "status": 503,
+   "response": "{\"error\":{\"code\":\"unavailable\",\"message\":\"resources[1]: a machine of this cluster runs nca 1.2.5, which does not know aws_role; try again when every machine is updated\",\"request_id\":\"req_aed08341cae54a03a52b0e162d9be670\"}}",
+   "finished": 1798117557.9483998,
+   "old_witnesses": [
+    "m1"
+   ],
+   "new_witnesses": [
+    "m2",
+    "m3"
+   ],
+   "refusal": "version floor"
+  },
+  {
+   "where": "two versions",
+   "before": {
+    "m1": {
+     "wall": 1798117559.4562726,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117559.5247412,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117559.5994527,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "after": {
+    "m1": {
+     "wall": 1798117559.687045,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117559.759653,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117559.82632,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "machine": "m3",
+   "request_id": "req_697b89e9382b44719ac493209e402486",
+   "started": 1798117559.6421285,
+   "idempotency_key": "47049698933346fa8adb382e090ba170",
+   "status": 503,
+   "response": "{\"error\":{\"code\":\"unavailable\",\"message\":\"resources[1]: a machine of this cluster runs nca 1.2.5, which does not know aws_role; try again when every machine is updated\",\"request_id\":\"req_fea7b7fb105e4a388f1f56ea4e5f9dc7\"}}",
+   "finished": 1798117559.6462471,
+   "old_witnesses": [
+    "m1"
+   ],
+   "new_witnesses": [
+    "m2",
+    "m3"
+   ],
+   "refusal": "version floor"
+  },
+  {
+   "where": "two versions",
+   "before": {
+    "m1": {
+     "wall": 1798117561.1246247,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117561.2069254,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117561.281826,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "after": {
+    "m1": {
+     "wall": 1798117561.3620965,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117561.4319756,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117561.5090926,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "machine": "m2",
+   "request_id": "req_c48ac133252d40569a75f91506bda765",
+   "started": 1798117561.3172762,
+   "idempotency_key": "91a9291ae1564d4aae7c1769c7f03d99",
+   "status": 503,
+   "response": "{\"error\":{\"code\":\"unavailable\",\"message\":\"resources[1]: a machine of this cluster runs nca 1.2.5, which does not know aws_role; try again when every machine is updated\",\"request_id\":\"req_4e45319d2daf4dd3b296f52f78e1818d\"}}",
+   "finished": 1798117561.3208535,
+   "old_witnesses": [
+    "m1"
+   ],
+   "new_witnesses": [
+    "m2",
+    "m3"
+   ],
+   "refusal": "version floor"
+  },
+  {
+   "where": "two versions",
+   "before": {
+    "m1": {
+     "wall": 1798117562.8130274,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117562.8912714,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117562.9709349,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "after": {
+    "m1": {
+     "wall": 1798117563.0558028,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117563.1359124,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117563.2095554,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "machine": "m3",
+   "request_id": "req_50ff34f6867841b4b66cb43dcb4fa94a",
+   "started": 1798117563.0093179,
+   "idempotency_key": "a72a41c501ee49039f6b2c99b3abf919",
+   "status": 503,
+   "response": "{\"error\":{\"code\":\"unavailable\",\"message\":\"resources[1]: a machine of this cluster runs nca 1.2.5, which does not know aws_role; try again when every machine is updated\",\"request_id\":\"req_34fa254b1af545a3824a52b00b4b0838\"}}",
+   "finished": 1798117563.013103,
+   "old_witnesses": [
+    "m1"
+   ],
+   "new_witnesses": [
+    "m2",
+    "m3"
+   ],
+   "refusal": "version floor"
+  },
+  {
+   "where": "two versions",
+   "before": {
+    "m1": {
+     "wall": 1798117564.5239305,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117564.598302,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117564.6718915,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "after": {
+    "m1": {
+     "wall": 1798117564.7513719,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117564.8330834,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117564.9095802,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "machine": "m2",
+   "request_id": "req_c14318324ba343d1b5b3b3e5d304cc22",
+   "started": 1798117564.707813,
+   "idempotency_key": "ff5e6d2efbde4224bbc3071fca4eef20",
+   "status": 503,
+   "response": "{\"error\":{\"code\":\"unavailable\",\"message\":\"resources[1]: a machine of this cluster runs nca 1.2.5, which does not know aws_role; try again when every machine is updated\",\"request_id\":\"req_e3d69058b4bd4e67a278acebbb57a31c\"}}",
+   "finished": 1798117564.7112265,
+   "old_witnesses": [
+    "m1"
+   ],
+   "new_witnesses": [
+    "m2",
+    "m3"
+   ],
+   "refusal": "version floor"
+  },
+  {
+   "where": "two versions",
+   "before": {
+    "m1": {
+     "wall": 1798117566.249496,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117566.3246975,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117566.3974712,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "after": {
+    "m1": {
+     "wall": 1798117566.4819736,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117566.5583365,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117566.632217,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "machine": "m3",
+   "request_id": "req_e1c910270e3a4bc09d6ca813253f8f04",
+   "started": 1798117566.441436,
+   "idempotency_key": "edb5783b64ec44b195d6b7b29119c89a",
+   "status": 503,
+   "response": "{\"error\":{\"code\":\"unavailable\",\"message\":\"resources[1]: a machine of this cluster runs nca 1.2.5, which does not know aws_role; try again when every machine is updated\",\"request_id\":\"req_50388070fb3b415c8de6d805fa26af07\"}}",
+   "finished": 1798117566.4454021,
+   "old_witnesses": [
+    "m1"
+   ],
+   "new_witnesses": [
+    "m2",
+    "m3"
+   ],
+   "refusal": "version floor"
+  },
+  {
+   "where": "two versions",
+   "before": {
+    "m1": {
+     "wall": 1798117567.9432545,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117568.0187662,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117568.089548,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "after": {
+    "m1": {
+     "wall": 1798117568.1672723,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117568.241036,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117568.3130434,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "machine": "m2",
+   "request_id": "req_cd309822b87245e2955624e5ce42cfcb",
+   "started": 1798117568.1259718,
+   "idempotency_key": "7bf88d2d49b847d38527d20d14001cfa",
+   "status": 503,
+   "response": "{\"error\":{\"code\":\"unavailable\",\"message\":\"resources[1]: a machine of this cluster runs nca 1.2.5, which does not know aws_role; try again when every machine is updated\",\"request_id\":\"req_16c8baf149394864a799f15ee3696d17\"}}",
+   "finished": 1798117568.1295094,
+   "old_witnesses": [
+    "m1"
+   ],
+   "new_witnesses": [
+    "m2",
+    "m3"
+   ],
+   "refusal": "version floor"
+  },
+  {
+   "where": "two versions",
+   "before": {
+    "m1": {
+     "wall": 1798117569.6176543,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117569.6912103,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117569.7637706,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "after": {
+    "m1": {
+     "wall": 1798117569.8518884,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117569.9268448,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117569.998066,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   },
+   "machine": "m3",
+   "request_id": "req_f2bbb59fcf4e41f6a15dbb777145e246",
+   "started": 1798117569.80316,
+   "idempotency_key": "486b2bd5eb17484692e15baa90cf134c",
+   "status": 503,
+   "response": "{\"error\":{\"code\":\"unavailable\",\"message\":\"resources[1]: a machine of this cluster runs nca 1.2.5, which does not know aws_role; try again when every machine is updated\",\"request_id\":\"req_c9774d4ee6274b4c8cc192ba2d391cbf\"}}",
+   "finished": 1798117569.8069906,
+   "old_witnesses": [
+    "m1"
+   ],
+   "new_witnesses": [
+    "m2",
+    "m3"
+   ],
+   "refusal": "version floor"
+  }
+ ],
+ "post_update_job": {
+  "machine": "m1",
+  "request_id": "req_1aa2a22949514d448640226c932e1827",
+  "started": 1798117602.1709814,
+  "status": 404,
+  "response": "{\"error\":{\"code\":\"not_found\",\"message\":\"job \\\"aws-machines\\\" not found\",\"request_id\":\"req_c3362e0a6bfb49f88e554930788716da\"}}",
+  "finished": 1798117602.1744194
+ },
+ "unreadable": {
+  "m1": [],
+  "m2": [],
+  "m3": []
+ },
+ "errors": {
+  "m1": [],
+  "m2": [],
+  "m3": []
+ },
+ "starts": {
+  "m1": {
+   "launches": [
+    {
+     "pid": 1562,
+     "version": "1.2.5",
+     "line": "2026-12-24T13:04:24.239735+00:00 m1 nca[1562]: 2026-12-24T13:04:24.239701Z  INFO nabedra_container_apps::cli: nca daemon starting version=\"1.2.5\""
+    },
+    {
+     "pid": 4286,
+     "version": "1.2.6",
+     "line": "2026-12-24T13:06:10.478436+00:00 m1 nca[4286]: 2026-12-24T13:06:10.478400Z  INFO nabedra_container_apps::cli: nca daemon starting version=\"1.2.6\""
+    }
+   ],
+   "NRestarts": "0",
+   "old_lines": 117
+  },
+  "m2": {
+   "launches": [
+    {
+     "pid": 1562,
+     "version": "1.2.5",
+     "line": "2026-12-24T13:04:26.497061+00:00 m2 nca[1562]: 2026-12-24T13:04:26.497028Z  INFO nabedra_container_apps::cli: nca daemon starting version=\"1.2.5\""
+    },
+    {
+     "pid": 2550,
+     "version": "1.2.6",
+     "line": "2026-12-24T13:05:19.039811+00:00 m2 nca[2550]: 2026-12-24T13:05:19.039784Z  INFO nabedra_container_apps::cli: nca daemon starting version=\"1.2.6\""
+    }
+   ],
+   "NRestarts": "0",
+   "old_lines": 36
+  },
+  "m3": {
+   "launches": [
+    {
+     "pid": 1565,
+     "version": "1.2.5",
+     "line": "2026-12-24T13:04:28.325542+00:00 m3 nca[1565]: 2026-12-24T13:04:28.325507Z  INFO nabedra_container_apps::cli: nca daemon starting version=\"1.2.5\""
+    },
+    {
+     "pid": 3082,
+     "version": "1.2.6",
+     "line": "2026-12-24T13:05:39.130702+00:00 m3 nca[3082]: 2026-12-24T13:05:39.129960Z  INFO nabedra_container_apps::cli: nca daemon starting version=\"1.2.6\""
+    }
+   ],
+   "NRestarts": "0",
+   "old_lines": 33
+  }
+ },
+ "initial": {
+  "m1": {
+   "wall": 1798117477.39773,
+   "pid": 1562,
+   "start_ticks": 11293,
+   "state": "S",
+   "version": "1.2.5"
+  },
+  "m2": {
+   "wall": 1798117477.4662066,
+   "pid": 1562,
+   "start_ticks": 11518,
+   "state": "S",
+   "version": "1.2.5"
+  },
+  "m3": {
+   "wall": 1798117477.5396001,
+   "pid": 1565,
+   "start_ticks": 11700,
+   "state": "S",
+   "version": "1.2.5"
+  }
+ },
+ "final": {
+  "m1": {
+   "wall": 1798117601.7625387,
+   "pid": 4286,
+   "start_ticks": 21916,
+   "state": "S",
+   "version": "1.2.6"
+  },
+  "m2": {
+   "wall": 1798117601.839107,
+   "pid": 2550,
+   "start_ticks": 16773,
+   "state": "S",
+   "version": "1.2.6"
+  },
+  "m3": {
+   "wall": 1798117601.912279,
+   "pid": 3082,
+   "start_ticks": 18782,
+   "state": "S",
+   "version": "1.2.6"
+  }
+ },
+ "versions": [
+  {
+   "m1": {
+    "wall": 1798117499.1374736,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117499.211436,
+    "pid": 1562,
+    "start_ticks": 11518,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m3": {
+    "wall": 1798117499.2838984,
+    "pid": 1565,
+    "start_ticks": 11700,
+    "state": "S",
+    "version": "1.2.5"
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117500.3631601,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117500.4385011,
+    "pid": 1562,
+    "start_ticks": 11518,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m3": {
+    "wall": 1798117500.5099843,
+    "pid": 1565,
+    "start_ticks": 11700,
+    "state": "S",
+    "version": "1.2.5"
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117501.581832,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117501.6531782,
+    "pid": 1562,
+    "start_ticks": 11518,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m3": {
+    "wall": 1798117501.7307825,
+    "pid": 1565,
+    "start_ticks": 11700,
+    "state": "S",
+    "version": "1.2.5"
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117502.8048542,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117502.889869,
+    "pid": 1562,
+    "start_ticks": 11518,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m3": {
+    "wall": 1798117502.961307,
+    "pid": 1565,
+    "start_ticks": 11700,
+    "state": "S",
+    "version": "1.2.5"
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117504.038062,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117504.1126828,
+    "pid": 1562,
+    "start_ticks": 11518,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m3": {
+    "wall": 1798117504.185339,
+    "pid": 1565,
+    "start_ticks": 11700,
+    "state": "S",
+    "version": "1.2.5"
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117505.2626636,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117505.3483,
+    "pid": 1562,
+    "start_ticks": 11518,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m3": {
+    "wall": 1798117505.428735,
+    "pid": 1565,
+    "start_ticks": 11700,
+    "state": "S",
+    "version": "1.2.5"
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117506.5087295,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117506.5869865,
+    "pid": 1562,
+    "start_ticks": 11518,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m3": {
+    "wall": 1798117506.667809,
+    "pid": 1565,
+    "start_ticks": 11700,
+    "state": "S",
+    "version": "1.2.5"
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117507.7446585,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117507.8214436,
+    "pid": 1562,
+    "start_ticks": 11518,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m3": {
+    "wall": 1798117507.8930185,
+    "pid": 1565,
+    "start_ticks": 11700,
+    "state": "S",
+    "version": "1.2.5"
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117508.9643672,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117509.0479062,
+    "pid": 1562,
+    "start_ticks": 11518,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m3": {
+    "wall": 1798117509.1264882,
+    "pid": 1565,
+    "start_ticks": 11700,
+    "state": "S",
+    "version": "1.2.5"
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117510.2025962,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117510.28071,
+    "pid": 1562,
+    "start_ticks": 11518,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m3": {
+    "wall": 1798117510.3575714,
+    "pid": 1565,
+    "start_ticks": 11700,
+    "state": "S",
+    "version": "1.2.5"
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117511.4329412,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117511.51032,
+    "pid": 1562,
+    "start_ticks": 11518,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m3": {
+    "wall": 1798117511.583956,
+    "pid": 1565,
+    "start_ticks": 11700,
+    "state": "S",
+    "version": "1.2.5"
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117512.6545799,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117512.7293284,
+    "pid": 1562,
+    "start_ticks": 11518,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m3": {
+    "wall": 1798117512.8035188,
+    "pid": 1565,
+    "start_ticks": 11700,
+    "state": "S",
+    "version": "1.2.5"
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117513.8771067,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117513.9464188,
+    "pid": 1562,
+    "start_ticks": 11518,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m3": {
+    "wall": 1798117514.0171294,
+    "pid": 1565,
+    "start_ticks": 11700,
+    "state": "S",
+    "version": "1.2.5"
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117515.0968435,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117515.173373,
+    "pid": 1562,
+    "start_ticks": 11518,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m3": {
+    "wall": 1798117515.248067,
+    "pid": 1565,
+    "start_ticks": 11700,
+    "state": "S",
+    "version": "1.2.5"
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117516.320706,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117516.3954225,
+    "pid": 1562,
+    "start_ticks": 11518,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m3": {
+    "wall": 1798117516.464556,
+    "pid": 1565,
+    "start_ticks": 11700,
+    "state": "S",
+    "version": "1.2.5"
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117517.5389955,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117517.6154814,
+    "pid": 1562,
+    "start_ticks": 11518,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m3": {
+    "wall": 1798117517.6856084,
+    "pid": 1565,
+    "start_ticks": 11700,
+    "state": "S",
+    "version": "1.2.5"
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117518.7681427,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117518.907397,
+    "pid": 1562,
+    "start_ticks": 11518,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m3": {
+    "wall": 1798117518.9886649,
+    "pid": 1565,
+    "start_ticks": 11700,
+    "state": "S",
+    "version": "1.2.5"
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117520.0678604,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117520.1425605,
+    "pid": 2550,
+    "start_ticks": 16773,
+    "state": "S",
+    "version": "1.2.6"
+   },
+   "m3": {
+    "wall": 1798117520.2128894,
+    "pid": 1565,
+    "start_ticks": 11700,
+    "state": "S",
+    "version": "1.2.5"
+   }
+  },
+  {
+   "readiness": {
+    "machine": "m2",
+    "request_id": "req_01de68ce1fa54205907901128e1f0b3b",
+    "started": 1798117520.2453556,
+    "status": 200,
+    "response": "{\"api_version\":3,\"cluster_id\":\"b4ff29da-55b1-4003-ab1d-6fca82f87779\",\"cluster_name\":\"nca-129t3\",\"daemon_version\":\"1.2.6\",\"machine_id\":\"0000000000000002\",\"scope\":\"admin\"}",
+    "finished": 1798117520.2485855
+   },
+   "processes": {
+    "m1": {
+     "wall": 1798117520.2908955,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117520.3642106,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117520.4407752,
+     "pid": 1565,
+     "start_ticks": 11700,
+     "state": "S",
+     "version": "1.2.5"
+    }
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117521.7396264,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117521.8251688,
+    "pid": 2550,
+    "start_ticks": 16773,
+    "state": "S",
+    "version": "1.2.6"
+   },
+   "m3": {
+    "wall": 1798117521.9003863,
+    "pid": 1565,
+    "start_ticks": 11700,
+    "state": "S",
+    "version": "1.2.5"
+   }
+  },
+  {
+   "readiness": {
+    "machine": "m2",
+    "request_id": "req_86ca3c44e108457893f19558a0dffe4d",
+    "started": 1798117521.9352515,
+    "status": 200,
+    "response": "{\"api_version\":3,\"cluster_id\":\"b4ff29da-55b1-4003-ab1d-6fca82f87779\",\"cluster_name\":\"nca-129t3\",\"daemon_version\":\"1.2.6\",\"machine_id\":\"0000000000000002\",\"scope\":\"admin\"}",
+    "finished": 1798117521.9379709
+   },
+   "processes": {
+    "m1": {
+     "wall": 1798117521.9748108,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117522.0499034,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117522.123915,
+     "pid": 1565,
+     "start_ticks": 11700,
+     "state": "S",
+     "version": "1.2.5"
+    }
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117523.419294,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117523.4919567,
+    "pid": 2550,
+    "start_ticks": 16773,
+    "state": "S",
+    "version": "1.2.6"
+   },
+   "m3": {
+    "wall": 1798117523.563019,
+    "pid": 1565,
+    "start_ticks": 11700,
+    "state": "S",
+    "version": "1.2.5"
+   }
+  },
+  {
+   "readiness": {
+    "machine": "m2",
+    "request_id": "req_bdfd260e4ae34a3bb8ac56cf95a9e035",
+    "started": 1798117523.5997725,
+    "status": 200,
+    "response": "{\"api_version\":3,\"cluster_id\":\"b4ff29da-55b1-4003-ab1d-6fca82f87779\",\"cluster_name\":\"nca-129t3\",\"daemon_version\":\"1.2.6\",\"machine_id\":\"0000000000000002\",\"scope\":\"admin\"}",
+    "finished": 1798117523.6027231
+   },
+   "processes": {
+    "m1": {
+     "wall": 1798117523.6382372,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117523.7149813,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117523.7893524,
+     "pid": 1565,
+     "start_ticks": 11700,
+     "state": "S",
+     "version": "1.2.5"
+    }
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117525.103271,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117525.1814482,
+    "pid": 2550,
+    "start_ticks": 16773,
+    "state": "S",
+    "version": "1.2.6"
+   },
+   "m3": {
+    "wall": 1798117525.2525923,
+    "pid": 1565,
+    "start_ticks": 11700,
+    "state": "S",
+    "version": "1.2.5"
+   }
+  },
+  {
+   "readiness": {
+    "machine": "m2",
+    "request_id": "req_29201c88bc174ec48c4efa40ee217341",
+    "started": 1798117525.2901683,
+    "status": 200,
+    "response": "{\"api_version\":3,\"cluster_id\":\"b4ff29da-55b1-4003-ab1d-6fca82f87779\",\"cluster_name\":\"nca-129t3\",\"daemon_version\":\"1.2.6\",\"machine_id\":\"0000000000000002\",\"scope\":\"admin\"}",
+    "finished": 1798117525.2928667
+   },
+   "processes": {
+    "m1": {
+     "wall": 1798117525.3337438,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117525.4027593,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117525.486177,
+     "pid": 1565,
+     "start_ticks": 11700,
+     "state": "S",
+     "version": "1.2.5"
+    }
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117526.8271725,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117526.909927,
+    "pid": 2550,
+    "start_ticks": 16773,
+    "state": "S",
+    "version": "1.2.6"
+   },
+   "m3": {
+    "wall": 1798117526.990222,
+    "pid": 1565,
+    "start_ticks": 11700,
+    "state": "S",
+    "version": "1.2.5"
+   }
+  },
+  {
+   "readiness": {
+    "machine": "m2",
+    "request_id": "req_8f220f41ed7d4f0bb5ada1feaabcc004",
+    "started": 1798117527.0247126,
+    "status": 200,
+    "response": "{\"api_version\":3,\"cluster_id\":\"b4ff29da-55b1-4003-ab1d-6fca82f87779\",\"cluster_name\":\"nca-129t3\",\"daemon_version\":\"1.2.6\",\"machine_id\":\"0000000000000002\",\"scope\":\"admin\"}",
+    "finished": 1798117527.0276175
+   },
+   "processes": {
+    "m1": {
+     "wall": 1798117527.0659344,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117527.137849,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117527.228604,
+     "pid": 1565,
+     "start_ticks": 11700,
+     "state": "S",
+     "version": "1.2.5"
+    }
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117528.5324733,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117528.612911,
+    "pid": 2550,
+    "start_ticks": 16773,
+    "state": "S",
+    "version": "1.2.6"
+   },
+   "m3": {
+    "wall": 1798117528.6878529,
+    "pid": 1565,
+    "start_ticks": 11700,
+    "state": "S",
+    "version": "1.2.5"
+   }
+  },
+  {
+   "readiness": {
+    "machine": "m2",
+    "request_id": "req_0b4da1b5f6764c309ab684c6ae3c4184",
+    "started": 1798117528.7227695,
+    "status": 200,
+    "response": "{\"api_version\":3,\"cluster_id\":\"b4ff29da-55b1-4003-ab1d-6fca82f87779\",\"cluster_name\":\"nca-129t3\",\"daemon_version\":\"1.2.6\",\"machine_id\":\"0000000000000002\",\"scope\":\"admin\"}",
+    "finished": 1798117528.7256224
+   },
+   "processes": {
+    "m1": {
+     "wall": 1798117528.764992,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117528.8452818,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117528.9249675,
+     "pid": 1565,
+     "start_ticks": 11700,
+     "state": "S",
+     "version": "1.2.5"
+    }
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117530.248571,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117530.3332438,
+    "pid": 2550,
+    "start_ticks": 16773,
+    "state": "S",
+    "version": "1.2.6"
+   },
+   "m3": {
+    "wall": 1798117530.4174614,
+    "pid": 1565,
+    "start_ticks": 11700,
+    "state": "S",
+    "version": "1.2.5"
+   }
+  },
+  {
+   "readiness": {
+    "machine": "m2",
+    "request_id": "req_ba67ec8d87dd4d8780649abf81274190",
+    "started": 1798117530.459104,
+    "status": 200,
+    "response": "{\"api_version\":3,\"cluster_id\":\"b4ff29da-55b1-4003-ab1d-6fca82f87779\",\"cluster_name\":\"nca-129t3\",\"daemon_version\":\"1.2.6\",\"machine_id\":\"0000000000000002\",\"scope\":\"admin\"}",
+    "finished": 1798117530.4620214
+   },
+   "processes": {
+    "m1": {
+     "wall": 1798117530.505062,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117530.5844433,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117530.6685488,
+     "pid": 1565,
+     "start_ticks": 11700,
+     "state": "S",
+     "version": "1.2.5"
+    }
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117531.9871519,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117532.0599391,
+    "pid": 2550,
+    "start_ticks": 16773,
+    "state": "S",
+    "version": "1.2.6"
+   },
+   "m3": {
+    "wall": 1798117532.1442652,
+    "pid": 1565,
+    "start_ticks": 11700,
+    "state": "S",
+    "version": "1.2.5"
+   }
+  },
+  {
+   "readiness": {
+    "machine": "m2",
+    "request_id": "req_f05eba5bcd914c95bc8f15631418dd83",
+    "started": 1798117532.1808426,
+    "status": 200,
+    "response": "{\"api_version\":3,\"cluster_id\":\"b4ff29da-55b1-4003-ab1d-6fca82f87779\",\"cluster_name\":\"nca-129t3\",\"daemon_version\":\"1.2.6\",\"machine_id\":\"0000000000000002\",\"scope\":\"admin\"}",
+    "finished": 1798117532.1835132
+   },
+   "processes": {
+    "m1": {
+     "wall": 1798117532.2223375,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117532.2984543,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117532.3776326,
+     "pid": 1565,
+     "start_ticks": 11700,
+     "state": "S",
+     "version": "1.2.5"
+    }
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117533.7002888,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117533.7830427,
+    "pid": 2550,
+    "start_ticks": 16773,
+    "state": "S",
+    "version": "1.2.6"
+   },
+   "m3": {
+    "wall": 1798117533.869457,
+    "pid": 1565,
+    "start_ticks": 11700,
+    "state": "S",
+    "version": "1.2.5"
+   }
+  },
+  {
+   "readiness": {
+    "machine": "m2",
+    "request_id": "req_00a62415d4ef46158eddb6ff6a4de809",
+    "started": 1798117533.9058468,
+    "status": 200,
+    "response": "{\"api_version\":3,\"cluster_id\":\"b4ff29da-55b1-4003-ab1d-6fca82f87779\",\"cluster_name\":\"nca-129t3\",\"daemon_version\":\"1.2.6\",\"machine_id\":\"0000000000000002\",\"scope\":\"admin\"}",
+    "finished": 1798117533.9085245
+   },
+   "processes": {
+    "m1": {
+     "wall": 1798117533.945156,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117534.015305,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117534.0901513,
+     "pid": 1565,
+     "start_ticks": 11700,
+     "state": "S",
+     "version": "1.2.5"
+    }
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117535.4180145,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117535.503416,
+    "pid": 2550,
+    "start_ticks": 16773,
+    "state": "S",
+    "version": "1.2.6"
+   },
+   "m3": {
+    "wall": 1798117535.576305,
+    "pid": 1565,
+    "start_ticks": 11700,
+    "state": "S",
+    "version": "1.2.5"
+   }
+  },
+  {
+   "readiness": {
+    "machine": "m2",
+    "request_id": "req_af2d3a37dd1f4e2698974f0527f648d3",
+    "started": 1798117535.614618,
+    "status": 200,
+    "response": "{\"api_version\":3,\"cluster_id\":\"b4ff29da-55b1-4003-ab1d-6fca82f87779\",\"cluster_name\":\"nca-129t3\",\"daemon_version\":\"1.2.6\",\"machine_id\":\"0000000000000002\",\"scope\":\"admin\"}",
+    "finished": 1798117535.617345
+   },
+   "processes": {
+    "m1": {
+     "wall": 1798117535.6575172,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117535.7422948,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117535.8138816,
+     "pid": 1565,
+     "start_ticks": 11700,
+     "state": "S",
+     "version": "1.2.5"
+    }
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117537.118114,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117537.1926944,
+    "pid": 2550,
+    "start_ticks": 16773,
+    "state": "S",
+    "version": "1.2.6"
+   },
+   "m3": {
+    "wall": 1798117537.2683032,
+    "pid": 1565,
+    "start_ticks": 11700,
+    "state": "S",
+    "version": "1.2.5"
+   }
+  },
+  {
+   "readiness": {
+    "machine": "m2",
+    "request_id": "req_79bbb9e36dc24827a4dcd7c8ce0803f3",
+    "started": 1798117537.306591,
+    "status": 200,
+    "response": "{\"api_version\":3,\"cluster_id\":\"b4ff29da-55b1-4003-ab1d-6fca82f87779\",\"cluster_name\":\"nca-129t3\",\"daemon_version\":\"1.2.6\",\"machine_id\":\"0000000000000002\",\"scope\":\"admin\"}",
+    "finished": 1798117537.3092618
+   },
+   "processes": {
+    "m1": {
+     "wall": 1798117537.3477502,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117537.4241195,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117537.4920387,
+     "pid": 1565,
+     "start_ticks": 11700,
+     "state": "S",
+     "version": "1.2.5"
+    }
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117538.8003402,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117538.8799634,
+    "pid": 2550,
+    "start_ticks": 16773,
+    "state": "S",
+    "version": "1.2.6"
+   },
+   "m3": {
+    "wall": 1798117539.0035927,
+    "pid": 1565,
+    "start_ticks": 11700,
+    "state": "S",
+    "version": "1.2.5"
+   }
+  },
+  {
+   "readiness": {
+    "machine": "m2",
+    "request_id": "req_5b00a7c540d04c87a1590e5223ce4cac",
+    "started": 1798117539.049198,
+    "status": 200,
+    "response": "{\"api_version\":3,\"cluster_id\":\"b4ff29da-55b1-4003-ab1d-6fca82f87779\",\"cluster_name\":\"nca-129t3\",\"daemon_version\":\"1.2.6\",\"machine_id\":\"0000000000000002\",\"scope\":\"admin\"}",
+    "finished": 1798117539.052699
+   },
+   "processes": {
+    "m1": {
+     "wall": 1798117539.0970263,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117539.1770132,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117539.2572803,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117540.5747225,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117540.650967,
+    "pid": 2550,
+    "start_ticks": 16773,
+    "state": "S",
+    "version": "1.2.6"
+   },
+   "m3": {
+    "wall": 1798117540.733381,
+    "pid": 3082,
+    "start_ticks": 18782,
+    "state": "S",
+    "version": "1.2.6"
+   }
+  },
+  {
+   "readiness": {
+    "machine": "m2",
+    "request_id": "req_0cc495cd7e2d432db3bdf1939a56bc6d",
+    "started": 1798117540.767871,
+    "status": 200,
+    "response": "{\"api_version\":3,\"cluster_id\":\"b4ff29da-55b1-4003-ab1d-6fca82f87779\",\"cluster_name\":\"nca-129t3\",\"daemon_version\":\"1.2.6\",\"machine_id\":\"0000000000000002\",\"scope\":\"admin\"}",
+    "finished": 1798117540.770554
+   },
+   "processes": {
+    "m1": {
+     "wall": 1798117540.8136497,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117540.8914661,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117540.9632342,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117542.279496,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117542.358161,
+    "pid": 2550,
+    "start_ticks": 16773,
+    "state": "S",
+    "version": "1.2.6"
+   },
+   "m3": {
+    "wall": 1798117542.430818,
+    "pid": 3082,
+    "start_ticks": 18782,
+    "state": "S",
+    "version": "1.2.6"
+   }
+  },
+  {
+   "readiness": {
+    "machine": "m3",
+    "request_id": "req_3d75b40c65954ab3bce6562ad2ab9fd8",
+    "started": 1798117542.4708195,
+    "status": 200,
+    "response": "{\"api_version\":3,\"cluster_id\":\"b4ff29da-55b1-4003-ab1d-6fca82f87779\",\"cluster_name\":\"nca-129t3\",\"daemon_version\":\"1.2.6\",\"machine_id\":\"0000000000000003\",\"scope\":\"admin\"}",
+    "finished": 1798117542.4741461
+   },
+   "processes": {
+    "m1": {
+     "wall": 1798117542.513856,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117542.5841172,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117542.6628041,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117543.984127,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117544.0569985,
+    "pid": 2550,
+    "start_ticks": 16773,
+    "state": "S",
+    "version": "1.2.6"
+   },
+   "m3": {
+    "wall": 1798117544.133752,
+    "pid": 3082,
+    "start_ticks": 18782,
+    "state": "S",
+    "version": "1.2.6"
+   }
+  },
+  {
+   "readiness": {
+    "machine": "m2",
+    "request_id": "req_fc454e181bc6475fbb8e1acfa160092c",
+    "started": 1798117544.1704369,
+    "status": 200,
+    "response": "{\"api_version\":3,\"cluster_id\":\"b4ff29da-55b1-4003-ab1d-6fca82f87779\",\"cluster_name\":\"nca-129t3\",\"daemon_version\":\"1.2.6\",\"machine_id\":\"0000000000000002\",\"scope\":\"admin\"}",
+    "finished": 1798117544.1729991
+   },
+   "processes": {
+    "m1": {
+     "wall": 1798117544.2106736,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117544.2854679,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117544.3644643,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117545.6744852,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117545.751117,
+    "pid": 2550,
+    "start_ticks": 16773,
+    "state": "S",
+    "version": "1.2.6"
+   },
+   "m3": {
+    "wall": 1798117545.8243146,
+    "pid": 3082,
+    "start_ticks": 18782,
+    "state": "S",
+    "version": "1.2.6"
+   }
+  },
+  {
+   "readiness": {
+    "machine": "m3",
+    "request_id": "req_e290d4e32d834cc1a107a8a2056fcda2",
+    "started": 1798117545.8605738,
+    "status": 200,
+    "response": "{\"api_version\":3,\"cluster_id\":\"b4ff29da-55b1-4003-ab1d-6fca82f87779\",\"cluster_name\":\"nca-129t3\",\"daemon_version\":\"1.2.6\",\"machine_id\":\"0000000000000003\",\"scope\":\"admin\"}",
+    "finished": 1798117545.8632631
+   },
+   "processes": {
+    "m1": {
+     "wall": 1798117545.89952,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117545.977701,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117546.0461867,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117547.37462,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117547.450082,
+    "pid": 2550,
+    "start_ticks": 16773,
+    "state": "S",
+    "version": "1.2.6"
+   },
+   "m3": {
+    "wall": 1798117547.5219357,
+    "pid": 3082,
+    "start_ticks": 18782,
+    "state": "S",
+    "version": "1.2.6"
+   }
+  },
+  {
+   "readiness": {
+    "machine": "m2",
+    "request_id": "req_e7bc72e1c9a94068be89837cb4811ec3",
+    "started": 1798117547.560778,
+    "status": 200,
+    "response": "{\"api_version\":3,\"cluster_id\":\"b4ff29da-55b1-4003-ab1d-6fca82f87779\",\"cluster_name\":\"nca-129t3\",\"daemon_version\":\"1.2.6\",\"machine_id\":\"0000000000000002\",\"scope\":\"admin\"}",
+    "finished": 1798117547.563517
+   },
+   "processes": {
+    "m1": {
+     "wall": 1798117547.6030977,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117547.6809359,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117547.757226,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117549.0763013,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117549.160553,
+    "pid": 2550,
+    "start_ticks": 16773,
+    "state": "S",
+    "version": "1.2.6"
+   },
+   "m3": {
+    "wall": 1798117549.2413452,
+    "pid": 3082,
+    "start_ticks": 18782,
+    "state": "S",
+    "version": "1.2.6"
+   }
+  },
+  {
+   "readiness": {
+    "machine": "m3",
+    "request_id": "req_008de10eb4f74bb29368fd95a3b3e6e0",
+    "started": 1798117549.2794971,
+    "status": 200,
+    "response": "{\"api_version\":3,\"cluster_id\":\"b4ff29da-55b1-4003-ab1d-6fca82f87779\",\"cluster_name\":\"nca-129t3\",\"daemon_version\":\"1.2.6\",\"machine_id\":\"0000000000000003\",\"scope\":\"admin\"}",
+    "finished": 1798117549.282711
+   },
+   "processes": {
+    "m1": {
+     "wall": 1798117549.3249552,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117549.400018,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117549.4722981,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117550.7882624,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117550.861089,
+    "pid": 2550,
+    "start_ticks": 16773,
+    "state": "S",
+    "version": "1.2.6"
+   },
+   "m3": {
+    "wall": 1798117550.934319,
+    "pid": 3082,
+    "start_ticks": 18782,
+    "state": "S",
+    "version": "1.2.6"
+   }
+  },
+  {
+   "readiness": {
+    "machine": "m2",
+    "request_id": "req_5c5e58eaa3db421c84f7413e20312696",
+    "started": 1798117550.970199,
+    "status": 200,
+    "response": "{\"api_version\":3,\"cluster_id\":\"b4ff29da-55b1-4003-ab1d-6fca82f87779\",\"cluster_name\":\"nca-129t3\",\"daemon_version\":\"1.2.6\",\"machine_id\":\"0000000000000002\",\"scope\":\"admin\"}",
+    "finished": 1798117550.9727778
+   },
+   "processes": {
+    "m1": {
+     "wall": 1798117551.0138743,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117551.0852776,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117551.1655705,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117552.4780884,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117552.5518062,
+    "pid": 2550,
+    "start_ticks": 16773,
+    "state": "S",
+    "version": "1.2.6"
+   },
+   "m3": {
+    "wall": 1798117552.632482,
+    "pid": 3082,
+    "start_ticks": 18782,
+    "state": "S",
+    "version": "1.2.6"
+   }
+  },
+  {
+   "readiness": {
+    "machine": "m3",
+    "request_id": "req_6b5906cc8e344678a3f0633a63f111f6",
+    "started": 1798117552.6704302,
+    "status": 200,
+    "response": "{\"api_version\":3,\"cluster_id\":\"b4ff29da-55b1-4003-ab1d-6fca82f87779\",\"cluster_name\":\"nca-129t3\",\"daemon_version\":\"1.2.6\",\"machine_id\":\"0000000000000003\",\"scope\":\"admin\"}",
+    "finished": 1798117552.6731596
+   },
+   "processes": {
+    "m1": {
+     "wall": 1798117552.714137,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117552.789249,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117552.864677,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117554.1767342,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117554.2458644,
+    "pid": 2550,
+    "start_ticks": 16773,
+    "state": "S",
+    "version": "1.2.6"
+   },
+   "m3": {
+    "wall": 1798117554.314017,
+    "pid": 3082,
+    "start_ticks": 18782,
+    "state": "S",
+    "version": "1.2.6"
+   }
+  },
+  {
+   "readiness": {
+    "machine": "m2",
+    "request_id": "req_3b49bf5193714f70b9c6cda3ff1a1b41",
+    "started": 1798117554.3522751,
+    "status": 200,
+    "response": "{\"api_version\":3,\"cluster_id\":\"b4ff29da-55b1-4003-ab1d-6fca82f87779\",\"cluster_name\":\"nca-129t3\",\"daemon_version\":\"1.2.6\",\"machine_id\":\"0000000000000002\",\"scope\":\"admin\"}",
+    "finished": 1798117554.3549712
+   },
+   "processes": {
+    "m1": {
+     "wall": 1798117554.3955643,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117554.4715447,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117554.5483882,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117555.8414462,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117555.9191623,
+    "pid": 2550,
+    "start_ticks": 16773,
+    "state": "S",
+    "version": "1.2.6"
+   },
+   "m3": {
+    "wall": 1798117555.993105,
+    "pid": 3082,
+    "start_ticks": 18782,
+    "state": "S",
+    "version": "1.2.6"
+   }
+  },
+  {
+   "readiness": {
+    "machine": "m3",
+    "request_id": "req_360ee1069fc24e69ba081a5e8f3b34ba",
+    "started": 1798117556.034938,
+    "status": 200,
+    "response": "{\"api_version\":3,\"cluster_id\":\"b4ff29da-55b1-4003-ab1d-6fca82f87779\",\"cluster_name\":\"nca-129t3\",\"daemon_version\":\"1.2.6\",\"machine_id\":\"0000000000000003\",\"scope\":\"admin\"}",
+    "finished": 1798117556.037556
+   },
+   "processes": {
+    "m1": {
+     "wall": 1798117556.0727785,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117556.1452923,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117556.222857,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117557.5295718,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117557.604046,
+    "pid": 2550,
+    "start_ticks": 16773,
+    "state": "S",
+    "version": "1.2.6"
+   },
+   "m3": {
+    "wall": 1798117557.6769745,
+    "pid": 3082,
+    "start_ticks": 18782,
+    "state": "S",
+    "version": "1.2.6"
+   }
+  },
+  {
+   "readiness": {
+    "machine": "m2",
+    "request_id": "req_96314c4d193543c3ba9be0772b2d63fc",
+    "started": 1798117557.7130709,
+    "status": 200,
+    "response": "{\"api_version\":3,\"cluster_id\":\"b4ff29da-55b1-4003-ab1d-6fca82f87779\",\"cluster_name\":\"nca-129t3\",\"daemon_version\":\"1.2.6\",\"machine_id\":\"0000000000000002\",\"scope\":\"admin\"}",
+    "finished": 1798117557.7157698
+   },
+   "processes": {
+    "m1": {
+     "wall": 1798117557.7522917,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117557.8261304,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117557.9052691,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117559.222826,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117559.296794,
+    "pid": 2550,
+    "start_ticks": 16773,
+    "state": "S",
+    "version": "1.2.6"
+   },
+   "m3": {
+    "wall": 1798117559.372941,
+    "pid": 3082,
+    "start_ticks": 18782,
+    "state": "S",
+    "version": "1.2.6"
+   }
+  },
+  {
+   "readiness": {
+    "machine": "m3",
+    "request_id": "req_cf6cbe4f6a084dff90246457d77f5e90",
+    "started": 1798117559.409758,
+    "status": 200,
+    "response": "{\"api_version\":3,\"cluster_id\":\"b4ff29da-55b1-4003-ab1d-6fca82f87779\",\"cluster_name\":\"nca-129t3\",\"daemon_version\":\"1.2.6\",\"machine_id\":\"0000000000000003\",\"scope\":\"admin\"}",
+    "finished": 1798117559.4123437
+   },
+   "processes": {
+    "m1": {
+     "wall": 1798117559.4562726,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117559.5247412,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117559.5994527,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117560.9009864,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117560.9694858,
+    "pid": 2550,
+    "start_ticks": 16773,
+    "state": "S",
+    "version": "1.2.6"
+   },
+   "m3": {
+    "wall": 1798117561.0450938,
+    "pid": 3082,
+    "start_ticks": 18782,
+    "state": "S",
+    "version": "1.2.6"
+   }
+  },
+  {
+   "readiness": {
+    "machine": "m2",
+    "request_id": "req_9d24f443865c49acb8b92bba72e75bb2",
+    "started": 1798117561.0853543,
+    "status": 200,
+    "response": "{\"api_version\":3,\"cluster_id\":\"b4ff29da-55b1-4003-ab1d-6fca82f87779\",\"cluster_name\":\"nca-129t3\",\"daemon_version\":\"1.2.6\",\"machine_id\":\"0000000000000002\",\"scope\":\"admin\"}",
+    "finished": 1798117561.0880795
+   },
+   "processes": {
+    "m1": {
+     "wall": 1798117561.1246247,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117561.2069254,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117561.281826,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117562.584014,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117562.6585808,
+    "pid": 2550,
+    "start_ticks": 16773,
+    "state": "S",
+    "version": "1.2.6"
+   },
+   "m3": {
+    "wall": 1798117562.739854,
+    "pid": 3082,
+    "start_ticks": 18782,
+    "state": "S",
+    "version": "1.2.6"
+   }
+  },
+  {
+   "readiness": {
+    "machine": "m3",
+    "request_id": "req_67fba28d811a40e0a7841474723745ed",
+    "started": 1798117562.774102,
+    "status": 200,
+    "response": "{\"api_version\":3,\"cluster_id\":\"b4ff29da-55b1-4003-ab1d-6fca82f87779\",\"cluster_name\":\"nca-129t3\",\"daemon_version\":\"1.2.6\",\"machine_id\":\"0000000000000003\",\"scope\":\"admin\"}",
+    "finished": 1798117562.776946
+   },
+   "processes": {
+    "m1": {
+     "wall": 1798117562.8130274,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117562.8912714,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117562.9709349,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117564.2920318,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117564.3682933,
+    "pid": 2550,
+    "start_ticks": 16773,
+    "state": "S",
+    "version": "1.2.6"
+   },
+   "m3": {
+    "wall": 1798117564.4461987,
+    "pid": 3082,
+    "start_ticks": 18782,
+    "state": "S",
+    "version": "1.2.6"
+   }
+  },
+  {
+   "readiness": {
+    "machine": "m2",
+    "request_id": "req_6ad613cf6e0f4dc8a01d38663883ff25",
+    "started": 1798117564.4809647,
+    "status": 200,
+    "response": "{\"api_version\":3,\"cluster_id\":\"b4ff29da-55b1-4003-ab1d-6fca82f87779\",\"cluster_name\":\"nca-129t3\",\"daemon_version\":\"1.2.6\",\"machine_id\":\"0000000000000002\",\"scope\":\"admin\"}",
+    "finished": 1798117564.4836812
+   },
+   "processes": {
+    "m1": {
+     "wall": 1798117564.5239305,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117564.598302,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117564.6718915,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117565.9885275,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117566.0841436,
+    "pid": 2550,
+    "start_ticks": 16773,
+    "state": "S",
+    "version": "1.2.6"
+   },
+   "m3": {
+    "wall": 1798117566.169244,
+    "pid": 3082,
+    "start_ticks": 18782,
+    "state": "S",
+    "version": "1.2.6"
+   }
+  },
+  {
+   "readiness": {
+    "machine": "m3",
+    "request_id": "req_28086f98118541469e355dbce05a4e43",
+    "started": 1798117566.208281,
+    "status": 200,
+    "response": "{\"api_version\":3,\"cluster_id\":\"b4ff29da-55b1-4003-ab1d-6fca82f87779\",\"cluster_name\":\"nca-129t3\",\"daemon_version\":\"1.2.6\",\"machine_id\":\"0000000000000003\",\"scope\":\"admin\"}",
+    "finished": 1798117566.210921
+   },
+   "processes": {
+    "m1": {
+     "wall": 1798117566.249496,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117566.3246975,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117566.3974712,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117567.706891,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117567.7851143,
+    "pid": 2550,
+    "start_ticks": 16773,
+    "state": "S",
+    "version": "1.2.6"
+   },
+   "m3": {
+    "wall": 1798117567.8598642,
+    "pid": 3082,
+    "start_ticks": 18782,
+    "state": "S",
+    "version": "1.2.6"
+   }
+  },
+  {
+   "readiness": {
+    "machine": "m2",
+    "request_id": "req_0bd64099e7214de0b1f5540d96b4ac08",
+    "started": 1798117567.8995724,
+    "status": 200,
+    "response": "{\"api_version\":3,\"cluster_id\":\"b4ff29da-55b1-4003-ab1d-6fca82f87779\",\"cluster_name\":\"nca-129t3\",\"daemon_version\":\"1.2.6\",\"machine_id\":\"0000000000000002\",\"scope\":\"admin\"}",
+    "finished": 1798117567.903061
+   },
+   "processes": {
+    "m1": {
+     "wall": 1798117567.9432545,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117568.0187662,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117568.089548,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117569.3919537,
+    "pid": 1562,
+    "start_ticks": 11293,
+    "state": "S",
+    "version": "1.2.5"
+   },
+   "m2": {
+    "wall": 1798117569.4712384,
+    "pid": 2550,
+    "start_ticks": 16773,
+    "state": "S",
+    "version": "1.2.6"
+   },
+   "m3": {
+    "wall": 1798117569.5434911,
+    "pid": 3082,
+    "start_ticks": 18782,
+    "state": "S",
+    "version": "1.2.6"
+   }
+  },
+  {
+   "readiness": {
+    "machine": "m3",
+    "request_id": "req_8cae0bbee0984a40b2c0be983361f911",
+    "started": 1798117569.5777032,
+    "status": 200,
+    "response": "{\"api_version\":3,\"cluster_id\":\"b4ff29da-55b1-4003-ab1d-6fca82f87779\",\"cluster_name\":\"nca-129t3\",\"daemon_version\":\"1.2.6\",\"machine_id\":\"0000000000000003\",\"scope\":\"admin\"}",
+    "finished": 1798117569.5803735
+   },
+   "processes": {
+    "m1": {
+     "wall": 1798117569.6176543,
+     "pid": 1562,
+     "start_ticks": 11293,
+     "state": "S",
+     "version": "1.2.5"
+    },
+    "m2": {
+     "wall": 1798117569.6912103,
+     "pid": 2550,
+     "start_ticks": 16773,
+     "state": "S",
+     "version": "1.2.6"
+    },
+    "m3": {
+     "wall": 1798117569.7637706,
+     "pid": 3082,
+     "start_ticks": 18782,
+     "state": "S",
+     "version": "1.2.6"
+    }
+   }
+  },
+  {
+   "m1": {
+    "wall": 1798117571.0770743,
+    "pid": 4286,
+    "start_ticks": 21916,
+    "state": "S",
+    "version": "1.2.6"
+   },
+   "m2": {
+    "wall": 1798117571.1471233,
+    "pid": 2550,
+    "start_ticks": 16773,
+    "state": "S",
+    "version": "1.2.6"
+   },
+   "m3": {
+    "wall": 1798117571.228442,
+    "pid": 3082,
+    "start_ticks": 18782,
+    "state": "S",
+    "version": "1.2.6"
+   }
+  }
+ ]
+}

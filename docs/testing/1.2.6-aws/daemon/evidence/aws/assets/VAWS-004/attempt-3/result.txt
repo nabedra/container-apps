@@ -1,0 +1,3 @@
+PASS (7) apps answer throughout: 2466 requests at 20/s, 0 failed, longest 63.8 ms, largest gap 0.053 s, trace complete True, time covered True, rate verified True
+PASS (7) the 1.2.5 controllers got nothing they can't read and only restarted for the update: unreadable lines none, ERROR counts {'m1': 0, 'm2': 0, 'm3': 0}, distinct launches {'m1': 2, 'm2': 2, 'm3': 2}, process/journal problems none; review the full old-process ERROR lines in from125.json
+PASS (7) helper refused while both versions ran 30 times with a stable old and new process; attempts 31, accepted 0, definite mixed accepts 0, unknown 0, job absent after all attempts True
