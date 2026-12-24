@@ -44,6 +44,7 @@ The new ingress, name server and WireGuard code touch records of earlier release
 | FT-026 | PASS | [Evidence](evidence/recheck/FT-026.md). Attempt 1 of 2, product of `71880554a`. |
 | FT-027 | PASS | [Evidence](evidence/recheck/FT-027.md). Attempt 1 of 2, product of `71880554a`. |
 | FT-028 | PASS | [Evidence](evidence/recheck/FT-028.md). Attempt 1 of 2, product of `71880554a`. |
+| PERF-001 | PARTIAL_PASS | [Evidence](evidence/recheck/PERF-001.md). Attempt 1 of 2, on `fab6016a3`. Every size holds; the program has 0.497 of the size of k3s, and 0.5 is the limit. Not observed: the run on a GitHub-hosted ubuntu-24.04 runner, because it ran on AWS. |
 | REC-019 | PARTIAL_PASS | [Evidence](evidence/recheck/REC-019.md). Attempt 1 of 2, product of `71880554a`. Every sentence about the product holds. The control sentence can't be observed, because the ingress starts from its last table. |
 | SEC-001 | PASS | [Evidence](evidence/recheck/SEC-001.md). Attempt 1 of 2, product of `71880554a`. |
 | SEC-014 | PASS | [Evidence](evidence/recheck/SEC-014.md). Attempt 1 of 2, product of `71880554a`. |
