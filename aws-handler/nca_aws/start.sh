@@ -39,8 +39,13 @@ bookworm_docker() {
     curl -fsS --max-time 30 "$repo/gpg" -o "$dir/docker.asc" &&
     install -m 644 "$dir/docker.asc" "$key" &&
     printf 'deb [arch=%s signed-by=%s,9DC858229FC7DD38854AE2D88D81803C0EBFCD88] %s bookworm stable\n' \
-      "$(dpkg --print-architecture)" "$key" "$repo" > /etc/apt/sources.list.d/nca-docker.list &&
+      "$(dpkg --print-architecture)" "$key" "$repo" > "$dir/docker.list" &&
+    install -m 644 "$dir/docker.list" /etc/apt/sources.list.d/nca-docker.list &&
     apt update
+}
+network_modules() {
+  { [ -d /sys/module/br_netfilter ] || modprobe br_netfilter; } &&
+    { [ -d /sys/module/wireguard ] || modprobe wireguard; }
 }
 packages() {
   if has apt-get; then
@@ -57,19 +62,26 @@ packages() {
         if [ "$system" = debian:13 ]; then set -- "$@" docker-cli; fi
       fi
     fi
-    if ! modprobe br_netfilter || ! modprobe wireguard; then
-      case "$system" in ubuntu:*) set -- "$@" "linux-modules-extra-$(uname -r)" ;; esac
+    apt install "$@" || return 1
+    # Check after kmod is installed. A missing modprobe alone doesn't require an extra kernel package.
+    if ! network_modules; then
+      case "$system" in ubuntu:*) apt install "linux-modules-extra-$(uname -r)" || return 1 ;; esac
     fi
-    apt install "$@"
   elif has dnf; then
     set -- nfs-utils nftables iproute kmod
     if ! has dockerd; then set -- "$@" docker; fi
-    if ! modprobe br_netfilter || ! modprobe wireguard; then
-      set -- "$@" "kernel-modules-extra-$(uname -r)"
+    if ! has curl && ! has wget && ! has nca; then set -- "$@" curl ca-certificates; fi
+    dnf -q -y --setopt=timeout=20 install "$@" || return 1
+    if ! network_modules; then
+      dnf -q -y --setopt=timeout=20 install "kernel-modules-extra-$(uname -r)" || return 1
     fi
-    dnf -q -y --setopt=timeout=20 install "$@"
   else
-    /bin/sh "$dir/end" "Docker is missing and this system has neither apt-get nor dnf; put Docker into the image"
+    /bin/sh "$dir/end" "no apt-get or dnf; include Docker, nft, ip, curl, bridge filtering and WireGuard in the image"
+    return 1
+  fi
+  if ! network_modules; then
+    /bin/sh "$dir/end" "the kernel needs bridge filtering and WireGuard support"
+    return 1
   fi
 }
 docker_runs() {
@@ -89,7 +101,8 @@ if [ -s "$dir/start_script" ]; then
 fi
 
 system=$(. /etc/os-release && printf '%s:%s' "$ID" "$VERSION_ID")
-if ! has dockerd || ! has nft || ! has ip; then
+if ! has dockerd || ! has nft || ! has ip || ! network_modules ||
+    { ! has curl && ! has wget && ! has nca; }; then
   step "installing Docker and network tools"
   again packages
 elif ! has mount.nfs4; then

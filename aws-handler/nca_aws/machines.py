@@ -42,6 +42,8 @@ PAUSE = timedelta(minutes=30)
 _STEPS = (r"running start_script|installing Docker(?: and network tools)?|installing the NFS client|"
           r"starting Docker|joining the cluster|starting the system")
 _FAILED = re.compile(rf"nca-aws: failed: (start_script ended with exit code [0-9]{{1,3}}|"
+                     r"no apt-get or dnf; include Docker, nft, ip, curl, bridge filtering and WireGuard in the image|"
+                     r"the kernel needs bridge filtering and WireGuard support|"
                      rf"(?:{_STEPS}) took longer than 8 minutes)\b")
 _STEP = re.compile(rf"nca-aws: ({_STEPS})\b")
 _ESCAPES = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
@@ -202,7 +204,8 @@ class _Capacity:
                        and (i.shortage == self.shortage or self.floor and i.for_floor)
                        and (joined is None or i.launched > joined)), key=lambda i: (i.launched, i.id), reverse=True)
         for instance in dead:
-            prefix = f"a machine of type {instance.type} ({instance.id}) was started and didn't join: "
+            prefix = (f"a machine of type {instance.type} ({instance.id}, {self.shortage}) "
+                      "was started and didn't join: ")
             reason = self._reason(instance)
             if reason is not None:
                 # A later console snapshot may contain more (or fewer) lines. Keep this instance's
@@ -211,7 +214,7 @@ class _Capacity:
                     current = self.cluster.machine_scale.get().problem
                 except nca.NotFoundError:
                     current = None
-                if current and current.startswith(prefix) and instance.shortage == self.shortage:
+                if current and current.startswith(prefix):
                     return current
                 return (f"{prefix}{reason}. aws.Machines tries again every 30 minutes, "
                         "and at once after a change of its settings")
@@ -219,13 +222,13 @@ class _Capacity:
 
     def _reason(self, instance: Instance) -> str | None:
         """The words of the machine; ``None`` when it did join and ended later."""
+        text = self._ended_console(instance)
+        if "nca-aws: joined" in text:
+            return None
         if "nca-failed" in instance.tags:
             return instance.tags["nca-failed"]
         if instance.end_code and instance.end_code != "Client.InstanceInitiatedShutdown":
             return _ended_by_aws(instance)
-        text = self._ended_console(instance)
-        if "nca-aws: joined" in text:
-            return None
         failed = _FAILED.findall(text)
         if failed:
             return _with_hint(failed[-1])
@@ -246,7 +249,7 @@ class _Capacity:
             except (ClientError, BotoCoreError):
                 continue
             text += "\n" + _ESCAPES.sub("", reply.get("Output") or "")
-            if "nca-aws: joined" in text or _FAILED.search(text):
+            if "nca-aws: joined" in text:
                 break
         return text
 
