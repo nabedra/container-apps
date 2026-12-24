@@ -1797,7 +1797,6 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
 fn reset_machine_bound_state(tx: &rusqlite::Transaction<'_>, now: Millis) -> Result<()> {
     tx.execute_batch(
         "DELETE FROM idempotency;
-         DELETE FROM state_meta WHERE key >= 'replaced/' AND key < 'replaced0';
          DELETE FROM machine_suspicion;
          DELETE FROM machine_idle_episode;
          DELETE FROM shortage_failure;
