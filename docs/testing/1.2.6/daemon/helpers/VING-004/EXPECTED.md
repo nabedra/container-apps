@@ -1,0 +1,51 @@
+# VING-004: our ingress is at least as fast as Caddy and smaller
+
+`aws.sh` on the timed machine. `run.sh` records, `judge.py` prints one line per sentence: `PASS`, `FAIL` or
+`NOT OBSERVED` with the numbers, and ends 0 only when every line says `PASS`.
+
+## Setup
+
+| The row says | Here |
+|---|---|
+| The timed AWS machine, release builds | `m7i.2xlarge`, `timed: yes`. Both binaries are release builds from GitHub |
+| Caddy 2.11.3 in the configuration of 1.2.5 | A one-machine cluster of the 1.2.5 release build in a systemd container (`nca setup`, `nca deploy`, `nca cert add`). Its daemon writes Caddy's config and CoreDNS's files; nothing is written by hand. Both are saved (`caddy-config.json`, `coredns-files.txt`) |
+| Ours | The same in a second container beside it, from the build under test. Only one is loaded at a time |
+| One 1-replica app that answers 1 KiB | `nginx:stable-alpine`, 2 workers, `return 200` with 1,024 bytes, deployed with `nca deploy` |
+| Client, ingress and pod have fixed separate CPUs | Whole physical cores: ingress 1 core (Caddy and CoreDNS, or `nca ingress`), pod 1, client 2. The daemons and Docker are on the client's cores. Caddy and CoreDNS are restarted after pinning, so that Go counts 2 CPUs. Recorded in `pinning.txt` |
+| Caddy and ours take turns, 5 runs of 30 s each after a warm-up of 10 s | For each of 5 runs and each test: one system, then the other; who goes first changes with each run |
+
+Before each measurement the run waits until the system has at most 2,000 connections in `TIME_WAIT`: a proxy that
+opened many connections to its pod would otherwise take the failure into the next test.
+
+Both sides serve the same uploaded ECDSA P-256 certificate on `tls.ving.test`, so a handshake costs both the same.
+
+## The sentences
+
+| Sentence | How it is observed | What counts as true |
+|---|---|---|
+| (1) highest requests a second with 64 connections, HTTP/1.1 clear, over TLS, HTTP/2 | `wrk -c64` (h1, h1 over TLS), `h2load -c64 -m1` and `-m10` (HTTP/2) | For each of the four: median of ours >= median of Caddy. The row does not say how many streams a connection carries, so both are judged |
+| (2) p99 at 2,000 a second | `load.go rate`: 64 kept connections, one request every 0.5 ms in turn over them, so they never send in step. A request that waited for the one before it counts from when it was due; a timer that woke late does not count | Every run held 2,000 a second. Median p99 of ours <= Caddy's, or <= Caddy's + 0.2 ms when both are under 2 ms. For each of the three protocols |
+| (3) no request fails | Every error, timeout and status other than 200 of (1), (2) and (4) | 0 for ours. Caddy's is reported |
+| (4) new TLS connections a second, without resumption | `load.go shake`: 64 at a time, a full handshake, one request, close. A resumed one counts as failed | Median of ours >= Caddy's |
+| (5) highest resident memory over (1) to (4) | `VmHWM` of each ingress process, read after the last run | Ours (all `nca ingress` processes) < Caddy + CoreDNS |
+| (6) 10,000 domains, each with its own certificate and route | One app with 10,000 routes `https="internal"` and the 2 others. `load.go sweep` visits each once | All 10,000 answer, each with a certificate of its own name only and its own serial number |
+| (6) one more is served within 1 s | The deploy with one route more. `load.go until` tries it with a new connection every 10 ms | 200 within 1,000 ms from when `nca deploy` was started. The time from when it returned is reported too |
+| (6) 2,000 a second spread over all domains | `load.go spread`, 30 s, over 10,001 domains, every fourth request on a new connection (READINGS), evenly spaced | 0 failed, p99 < 5 ms |
+| (6) memory | `VmHWM` after it | < 400 MB (400,000,000 bytes) |
+| Report every value | Medians and every run are printed; `results.jsonl`, `raw.txt` | |
+
+## When a number says nothing
+
+- Caddy of 1.2.5 fails requests with 10 streams on each of 64 HTTP/2 connections (seen on the first run). Its HTTP/2 value
+  is then the one with 1 stream; the line with 10 compares with a broken number and proves little. Failures anywhere else
+  make `reference` fail.
+- `reference`: in every test of the highest rate Caddy's CPUs are at least 90 % busy and the pod's and client's under 90 %, and the pod alone
+  serves more than 1.5 times Caddy's highest rate. Otherwise Caddy's value is not Caddy's.
+- (1), (4): ours under Caddy while our CPUs are not busy is `NOT OBSERVED`, not `FAIL`.
+- (2), (6): a generator whose timers woke more than 5 ms late (p99) says nothing.
+
+## Negative control
+
+"A build that waits 5 ms in each request fails (2)." The patch is written when the request path exists:
+`control.patch` here, and `# build: control ...` in `aws.sh`. Until then a trial puts 5 ms on the pod's link with `tc netem`
+and runs the same judge on it (`slow.jsonl`): all three lines of (2) must say `FAIL`.
