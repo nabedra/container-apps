@@ -31,12 +31,12 @@ pub struct Daemons {
     /// By app: the call that every waiting request shares.
     waking: Mutex<HashMap<Arc<str>, watch::Receiver<Option<Woken>>>>,
     /// By `id`: who waits for the answer to a call.
-    calls: Mutex<HashMap<u64, Call>>,
+    calls: Mutex<HashMap<u64, Pending>>,
     next: AtomicU64,
 }
 
 /// To the daemon of one connection, and where its answer goes.
-type Call = (u64, watch::Sender<Option<Woken>>);
+type Pending = (u64, watch::Sender<Option<Woken>>);
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(|e| e.into_inner())
