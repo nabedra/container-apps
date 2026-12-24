@@ -14,6 +14,7 @@ use super::{StateReader, db};
 use crate::error::Result;
 use crate::types::*;
 use rusqlite::{Connection, OptionalExtension, Row, params};
+use std::collections::BTreeSet;
 
 /// One ingress machine that has handed over, or that the leader gave up waiting for.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -212,6 +213,26 @@ impl StateReader {
     /// The row of one machine; `None` before it handed over.
     pub fn ingress_machine(&self, machine: MachineId) -> Result<Option<IngressMachine>> {
         self.read(|c| row(c, machine))
+    }
+
+    /// Those of `names` (an image, or its digest) that a declaration names or was resolved to. A
+    /// name inside a longer one counts too: nothing is removed by mistake.
+    pub fn declared_images(&self, names: &BTreeSet<String>) -> Result<BTreeSet<String>> {
+        self.read(|c| {
+            let mut st = c.prepare_cached(
+                "SELECT EXISTS(SELECT 1 FROM app_decl
+                               WHERE instr(declared, ?1) OR instr(resolved_images, ?1))
+                     OR EXISTS(SELECT 1 FROM decl
+                               WHERE instr(declared, ?1) OR instr(resolved_images, ?1))",
+            )?;
+            let mut declared = BTreeSet::new();
+            for name in names.iter().filter(|name| !name.is_empty()) {
+                if st.query_row([name], |r| r.get(0))? {
+                    declared.insert(name.clone());
+                }
+            }
+            Ok(declared)
+        })
     }
 
     /// Whether every reachable ingress machine has given what Caddy kept, or can't: internal

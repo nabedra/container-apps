@@ -77,6 +77,7 @@ pub fn routes(ctx: ApiContext) -> Router {
         .route(crate::usage::REPORT_PATH, post(usage_report))
         .route(crate::update::REPORT_PATH, post(update_report))
         .route(crate::proxy::REPORT_PATH, post(ingress_report))
+        .route(crate::proxy::DECLARED_IMAGES_PATH, post(declared_images))
         .route("/peer/v1/instances/{app}/{pod}/{n}/logs", get(logs))
         .route("/peer/v1/instances/{app}/{pod}/{n}/exec", post(exec))
         .route("/peer/v1/jobs/{app}/{pod}/{n}/logs", get(job_logs))
@@ -140,6 +141,7 @@ async fn peer_auth(
                 | crate::usage::REPORT_PATH
                 | crate::update::REPORT_PATH
                 | crate::proxy::REPORT_PATH
+                | crate::proxy::DECLARED_IMAGES_PATH
         )
     {
         return ApiError(Error::forbidden(
@@ -1293,6 +1295,21 @@ async fn ingress_report(
         raft.propose_no_read(command, None).await??;
     }
     ok(&serde_json::json!({}))
+}
+
+/// (1.2.6) `POST /peer/v1/declared-images`: which of these images a declaration names. A machine asks
+/// before it removes one.
+async fn declared_images(
+    State(ctx): State<ApiContext>,
+    me: Option<axum::Extension<PeerMachine>>,
+    body: Bytes,
+) -> ApiResult {
+    caller(me)?;
+    let asked: crate::proxy::Images = parse_body(&body)?;
+    let (_, state) = voter(&ctx)?;
+    ok(&crate::proxy::Images {
+        names: state.declared_images(&asked.names)?,
+    })
 }
 
 /// `POST /peer/v1/metric`: a custom metric another voter received (`RaftHandle::share_metric`),
