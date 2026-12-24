@@ -1,0 +1,1012 @@
+{
+ "summary": {
+  "a/manual/E1": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "manual"
+   ]
+  },
+  "a/manual/E2": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "failed"
+   ]
+  },
+  "a/manual/E3": {
+   "held": 0,
+   "of": 20,
+   "first_bad": [
+    [
+     "e26-26006-a",
+     "attempt 2, attempts [1, 2]"
+    ],
+    [
+     "e26-26002-a",
+     "attempt 2, attempts [1, 2]"
+    ],
+    [
+     "e26-26019-a",
+     "attempt 2, attempts [1, 2]"
+    ]
+   ],
+   "details": [
+    "attempt 2, attempts [1, 2]"
+   ]
+  },
+  "a/manual/E4": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "exit 1 message container exited with code 1"
+   ]
+  },
+  "a/manual/E5": {
+   "held": 0,
+   "of": 20,
+   "first_bad": [
+    [
+     "e26-26006-a",
+     "2 create, 2 start"
+    ],
+    [
+     "e26-26002-a",
+     "2 create, 2 start"
+    ],
+    [
+     "e26-26019-a",
+     "2 create, 2 start"
+    ]
+   ],
+   "details": [
+    "2 create, 2 start"
+   ]
+  },
+  "a/manual/E6": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "status ['1', '1']"
+   ]
+  },
+  "a/manual/E7": {
+   "held": 0,
+   "of": 20,
+   "first_bad": [
+    [
+     "e26-26006-a",
+     "quiet 2052.7 s, attempt 2"
+    ],
+    [
+     "e26-26002-a",
+     "quiet 1895.4 s, attempt 2"
+    ],
+    [
+     "e26-26019-a",
+     "quiet 1947.7 s, attempt 2"
+    ]
+   ],
+   "details": [
+    "quiet 1832.7 s, attempt 2",
+    "quiet 1834.6 s, attempt 2",
+    "quiet 1835.6 s, attempt 2",
+    "quiet 1836.9 s, attempt 2",
+    "quiet 1887.1 s, attempt 2",
+    "quiet 1889.4 s, attempt 2"
+   ]
+  },
+  "a/manual/E8": {
+   "held": 0,
+   "of": 20,
+   "first_bad": [
+    [
+     "e26-26006-a",
+     "[('run.started', 2), ('run.failed', 2)]"
+    ],
+    [
+     "e26-26002-a",
+     "[('run.started', 1), ('run.started', 2), ('run.failed', 2)]"
+    ],
+    [
+     "e26-26019-a",
+     "[('run.started', 1), ('run.started', 2), ('run.failed', 2)]"
+    ]
+   ],
+   "details": [
+    "[('run.started', 1), ('run.failed', 2)]",
+    "[('run.started', 1), ('run.started', 2), ('run.failed', 2)]",
+    "[('run.started', 2), ('run.failed', 2)]"
+   ]
+  },
+  "a/manual/E9": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "equal"
+   ]
+  },
+  "a/schedule/E1": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "schedule"
+   ]
+  },
+  "a/schedule/E2": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "failed"
+   ]
+  },
+  "a/schedule/E3": {
+   "held": 0,
+   "of": 20,
+   "first_bad": [
+    [
+     "e26-26006-a",
+     "attempt 2, attempts [1, 2]"
+    ],
+    [
+     "e26-26002-a",
+     "attempt 2, attempts [1, 2]"
+    ],
+    [
+     "e26-26019-a",
+     "attempt 2, attempts [1, 2]"
+    ]
+   ],
+   "details": [
+    "attempt 2, attempts [1, 2]"
+   ]
+  },
+  "a/schedule/E4": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "exit 1 message container exited with code 1"
+   ]
+  },
+  "a/schedule/E5": {
+   "held": 0,
+   "of": 20,
+   "first_bad": [
+    [
+     "e26-26006-a",
+     "2 create, 2 start"
+    ],
+    [
+     "e26-26002-a",
+     "2 create, 2 start"
+    ],
+    [
+     "e26-26019-a",
+     "2 create, 2 start"
+    ]
+   ],
+   "details": [
+    "2 create, 2 start"
+   ]
+  },
+  "a/schedule/E6": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "status ['1', '1']"
+   ]
+  },
+  "a/schedule/E7": {
+   "held": 0,
+   "of": 20,
+   "first_bad": [
+    [
+     "e26-26006-a",
+     "quiet 1844.9 s, attempt 2"
+    ],
+    [
+     "e26-26002-a",
+     "quiet 1905.1 s, attempt 2"
+    ],
+    [
+     "e26-26019-a",
+     "quiet 1959.5 s, attempt 2"
+    ]
+   ],
+   "details": [
+    "quiet 1841.2 s, attempt 2",
+    "quiet 1843.2 s, attempt 2",
+    "quiet 1844.9 s, attempt 2",
+    "quiet 1847.9 s, attempt 2",
+    "quiet 1849.2 s, attempt 2",
+    "quiet 1896.4 s, attempt 2"
+   ]
+  },
+  "a/schedule/E8": {
+   "held": 0,
+   "of": 20,
+   "first_bad": [
+    [
+     "e26-26006-a",
+     "[('run.started', 2), ('run.failed', 2)]"
+    ],
+    [
+     "e26-26002-a",
+     "[('run.started', 1), ('run.started', 2), ('run.failed', 2)]"
+    ],
+    [
+     "e26-26019-a",
+     "[('run.started', 1), ('run.started', 2), ('run.failed', 2)]"
+    ]
+   ],
+   "details": [
+    "[('run.started', 1), ('run.failed', 2)]",
+    "[('run.started', 1), ('run.started', 2), ('run.failed', 2)]",
+    "[('run.started', 2), ('run.failed', 2)]"
+   ]
+  },
+  "a/schedule/E9": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "equal"
+   ]
+  },
+  "b/manual/E1": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "manual"
+   ]
+  },
+  "b/manual/E2": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "failed"
+   ]
+  },
+  "b/manual/E3": {
+   "held": 0,
+   "of": 20,
+   "first_bad": [
+    [
+     "e26-26006-b",
+     "attempt 2, attempts [1, 2]"
+    ],
+    [
+     "e26-26002-b",
+     "attempt 2, attempts [1, 2]"
+    ],
+    [
+     "e26-26019-b",
+     "attempt 2, attempts [1, 2]"
+    ]
+   ],
+   "details": [
+    "attempt 2, attempts [1, 2]"
+   ]
+  },
+  "b/manual/E4": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "exit 1 message container exited with code 1"
+   ]
+  },
+  "b/manual/E5": {
+   "held": 0,
+   "of": 20,
+   "first_bad": [
+    [
+     "e26-26006-b",
+     "2 create, 2 start"
+    ],
+    [
+     "e26-26002-b",
+     "2 create, 2 start"
+    ],
+    [
+     "e26-26019-b",
+     "2 create, 2 start"
+    ]
+   ],
+   "details": [
+    "2 create, 2 start"
+   ]
+  },
+  "b/manual/E6": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "status ['1', '1']"
+   ]
+  },
+  "b/manual/E7": {
+   "held": 0,
+   "of": 20,
+   "first_bad": [
+    [
+     "e26-26006-b",
+     "quiet 1834.6 s, attempt 2"
+    ],
+    [
+     "e26-26002-b",
+     "quiet 2052.7 s, attempt 2"
+    ],
+    [
+     "e26-26019-b",
+     "quiet 2051.8 s, attempt 2"
+    ]
+   ],
+   "details": [
+    "quiet 1834.4 s, attempt 2",
+    "quiet 1834.6 s, attempt 2",
+    "quiet 1887.1 s, attempt 2",
+    "quiet 1887.3 s, attempt 2",
+    "quiet 1947.7 s, attempt 2",
+    "quiet 1949.3 s, attempt 2"
+   ]
+  },
+  "b/manual/E8": {
+   "held": 0,
+   "of": 20,
+   "first_bad": [
+    [
+     "e26-26006-b",
+     "[('run.started', 1), ('run.started', 2), ('run.failed', 2)]"
+    ],
+    [
+     "e26-26002-b",
+     "[('run.started', 1), ('run.started', 2), ('run.failed', 2)]"
+    ],
+    [
+     "e26-26019-b",
+     "[('run.started', 1), ('run.started', 2), ('run.failed', 2)]"
+    ]
+   ],
+   "details": [
+    "[('run.started', 1), ('run.failed', 2)]",
+    "[('run.started', 1), ('run.started', 2), ('run.failed', 2)]"
+   ]
+  },
+  "b/manual/E9": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "equal"
+   ]
+  },
+  "b/schedule/E1": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "schedule"
+   ]
+  },
+  "b/schedule/E2": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "failed"
+   ]
+  },
+  "b/schedule/E3": {
+   "held": 0,
+   "of": 20,
+   "first_bad": [
+    [
+     "e26-26006-b",
+     "attempt 2, attempts [1, 2]"
+    ],
+    [
+     "e26-26002-b",
+     "attempt 2, attempts [1, 2]"
+    ],
+    [
+     "e26-26019-b",
+     "attempt 2, attempts [1, 2]"
+    ]
+   ],
+   "details": [
+    "attempt 2, attempts [1, 2]"
+   ]
+  },
+  "b/schedule/E4": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "exit 1 message container exited with code 1"
+   ]
+  },
+  "b/schedule/E5": {
+   "held": 0,
+   "of": 20,
+   "first_bad": [
+    [
+     "e26-26006-b",
+     "2 create, 2 start"
+    ],
+    [
+     "e26-26002-b",
+     "2 create, 2 start"
+    ],
+    [
+     "e26-26019-b",
+     "2 create, 2 start"
+    ]
+   ],
+   "details": [
+    "2 create, 2 start"
+   ]
+  },
+  "b/schedule/E6": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "status ['1', '1']"
+   ]
+  },
+  "b/schedule/E7": {
+   "held": 0,
+   "of": 20,
+   "first_bad": [
+    [
+     "e26-26006-b",
+     "quiet 1847.9 s, attempt 2"
+    ],
+    [
+     "e26-26002-b",
+     "quiet 1906.4 s, attempt 2"
+    ],
+    [
+     "e26-26019-b",
+     "quiet 1963.0 s, attempt 2"
+    ]
+   ],
+   "details": [
+    "quiet 1841.2 s, attempt 2",
+    "quiet 1844.5 s, attempt 2",
+    "quiet 1846.0 s, attempt 2",
+    "quiet 1847.9 s, attempt 2",
+    "quiet 1896.4 s, attempt 2",
+    "quiet 1900.7 s, attempt 2"
+   ]
+  },
+  "b/schedule/E8": {
+   "held": 0,
+   "of": 20,
+   "first_bad": [
+    [
+     "e26-26006-b",
+     "[('run.started', 1), ('run.started', 2), ('run.failed', 2)]"
+    ],
+    [
+     "e26-26002-b",
+     "[('run.started', 1), ('run.started', 2), ('run.failed', 2)]"
+    ],
+    [
+     "e26-26019-b",
+     "[('run.started', 1), ('run.started', 2), ('run.failed', 2)]"
+    ]
+   ],
+   "details": [
+    "[('run.started', 1), ('run.failed', 2)]",
+    "[('run.started', 1), ('run.started', 2), ('run.failed', 2)]",
+    "[('run.started', 2), ('run.failed', 2)]"
+   ]
+  },
+  "b/schedule/E9": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "equal"
+   ]
+  },
+  "c/manual/E1": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "manual"
+   ]
+  },
+  "c/manual/E2": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "failed"
+   ]
+  },
+  "c/manual/E3": {
+   "held": 0,
+   "of": 20,
+   "first_bad": [
+    [
+     "e26-26006-c",
+     "attempt 2, attempts [1, 2]"
+    ],
+    [
+     "e26-26002-c",
+     "attempt 2, attempts [1, 2]"
+    ],
+    [
+     "e26-26019-c",
+     "attempt 2, attempts [1, 2]"
+    ]
+   ],
+   "details": [
+    "attempt 2, attempts [1, 2]"
+   ]
+  },
+  "c/manual/E4": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "exit None message the run timed out after 5000 ms"
+   ]
+  },
+  "c/manual/E5": {
+   "held": 0,
+   "of": 20,
+   "first_bad": [
+    [
+     "e26-26006-c",
+     "2 create, 2 start"
+    ],
+    [
+     "e26-26002-c",
+     "2 create, 2 start"
+    ],
+    [
+     "e26-26019-c",
+     "2 create, 2 start"
+    ]
+   ],
+   "details": [
+    "2 create, 2 start"
+   ]
+  },
+  "c/manual/E6": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "lived 5.42 s",
+    "lived 5.52 s",
+    "lived 5.66 s",
+    "lived 5.67 s",
+    "lived 5.73 s",
+    "lived 6.01 s"
+   ]
+  },
+  "c/manual/E7": {
+   "held": 0,
+   "of": 20,
+   "first_bad": [
+    [
+     "e26-26006-c",
+     "quiet 1822.3 s, attempt 2"
+    ],
+    [
+     "e26-26002-c",
+     "quiet 2042.5 s, attempt 2"
+    ],
+    [
+     "e26-26019-c",
+     "quiet 1935.1 s, attempt 2"
+    ]
+   ],
+   "details": [
+    "quiet 1814.3 s, attempt 2",
+    "quiet 1819.3 s, attempt 2",
+    "quiet 1822.3 s, attempt 2",
+    "quiet 1877.4 s, attempt 2",
+    "quiet 1877.5 s, attempt 2",
+    "quiet 1935.1 s, attempt 2"
+   ]
+  },
+  "c/manual/E8": {
+   "held": 0,
+   "of": 20,
+   "first_bad": [
+    [
+     "e26-26006-c",
+     "[('run.started', 1), ('run.started', 2), ('run.failed', 2)]"
+    ],
+    [
+     "e26-26002-c",
+     "[('run.started', 1), ('run.started', 2), ('run.failed', 2)]"
+    ],
+    [
+     "e26-26019-c",
+     "[('run.started', 1), ('run.started', 2), ('run.failed', 2)]"
+    ]
+   ],
+   "details": [
+    "[('run.started', 1), ('run.started', 2), ('run.failed', 2)]"
+   ]
+  },
+  "c/manual/E9": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "equal"
+   ]
+  },
+  "c/schedule/E1": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "schedule"
+   ]
+  },
+  "c/schedule/E2": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "failed"
+   ]
+  },
+  "c/schedule/E3": {
+   "held": 0,
+   "of": 20,
+   "first_bad": [
+    [
+     "e26-26006-c",
+     "attempt 2, attempts [1, 2]"
+    ],
+    [
+     "e26-26002-c",
+     "attempt 2, attempts [1, 2]"
+    ],
+    [
+     "e26-26019-c",
+     "attempt 2, attempts [1, 2]"
+    ]
+   ],
+   "details": [
+    "attempt 2, attempts [1, 2]"
+   ]
+  },
+  "c/schedule/E4": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "exit None message the run timed out after 5000 ms"
+   ]
+  },
+  "c/schedule/E5": {
+   "held": 0,
+   "of": 20,
+   "first_bad": [
+    [
+     "e26-26006-c",
+     "2 create, 2 start"
+    ],
+    [
+     "e26-26002-c",
+     "2 create, 2 start"
+    ],
+    [
+     "e26-26019-c",
+     "2 create, 2 start"
+    ]
+   ],
+   "details": [
+    "2 create, 2 start"
+   ]
+  },
+  "c/schedule/E6": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "lived 10.0 s",
+    "lived 10.63 s",
+    "lived 11.27 s",
+    "lived 11.66 s",
+    "lived 11.79 s",
+    "lived 12.09 s"
+   ]
+  },
+  "c/schedule/E7": {
+   "held": 0,
+   "of": 20,
+   "first_bad": [
+    [
+     "e26-26006-c",
+     "quiet 1840.9 s, attempt 2"
+    ],
+    [
+     "e26-26002-c",
+     "quiet 1897.7 s, attempt 2"
+    ],
+    [
+     "e26-26019-c",
+     "quiet 1955.5 s, attempt 2"
+    ]
+   ],
+   "details": [
+    "quiet 1831.3 s, attempt 2",
+    "quiet 1835.5 s, attempt 2",
+    "quiet 1837.3 s, attempt 2",
+    "quiet 1838.3 s, attempt 2",
+    "quiet 1840.9 s, attempt 2",
+    "quiet 1891.6 s, attempt 2"
+   ]
+  },
+  "c/schedule/E8": {
+   "held": 0,
+   "of": 20,
+   "first_bad": [
+    [
+     "e26-26006-c",
+     "[('run.started', 1), ('run.started', 2), ('run.failed', 2)]"
+    ],
+    [
+     "e26-26002-c",
+     "[('run.started', 1), ('run.started', 2), ('run.failed', 2)]"
+    ],
+    [
+     "e26-26019-c",
+     "[('run.started', 1), ('run.started', 2), ('run.failed', 2)]"
+    ]
+   ],
+   "details": [
+    "[('run.started', 1), ('run.started', 2), ('run.failed', 2)]"
+   ]
+  },
+  "c/schedule/E9": {
+   "held": 20,
+   "of": 20,
+   "first_bad": [],
+   "details": [
+    "equal"
+   ]
+  }
+ },
+ "tags": {
+  "P0": [
+   1,
+   0
+  ],
+  "P2": [
+   1,
+   0
+  ],
+  "P1": [
+   1,
+   0
+  ],
+  "P3": [
+   1,
+   0
+  ],
+  "E1": [
+   6,
+   0
+  ],
+  "E2": [
+   6,
+   0
+  ],
+  "E3": [
+   0,
+   6
+  ],
+  "E4": [
+   6,
+   0
+  ],
+  "E5": [
+   0,
+   6
+  ],
+  "E6": [
+   6,
+   0
+  ],
+  "E7": [
+   0,
+   6
+  ],
+  "E8": [
+   0,
+   6
+  ],
+  "E9": [
+   6,
+   0
+  ],
+  "G1": [
+   1,
+   0
+  ],
+  "G2": [
+   0,
+   1
+  ],
+  "G3": [
+   1,
+   0
+  ],
+  "G4": [
+   0,
+   1
+  ]
+ },
+ "fails": [
+  "E3 case a by manual: attempt 1, one entry in attempts: 0 of 20 runs",
+  "E5 case a by manual: one create and one start, attempt 1: 0 of 20 runs",
+  "E7 case a by manual: no attempt 2 in the 1800 s after its end: 0 of 20 runs",
+  "E8 case a by manual: one run.failed, attempt 1: 0 of 20 runs",
+  "E3 case a by schedule: attempt 1, one entry in attempts: 0 of 20 runs",
+  "E5 case a by schedule: one create and one start, attempt 1: 0 of 20 runs",
+  "E7 case a by schedule: no attempt 2 in the 1800 s after its end: 0 of 20 runs",
+  "E8 case a by schedule: one run.failed, attempt 1: 0 of 20 runs",
+  "E3 case b by manual: attempt 1, one entry in attempts: 0 of 20 runs",
+  "E5 case b by manual: one create and one start, attempt 1: 0 of 20 runs",
+  "E7 case b by manual: no attempt 2 in the 1800 s after its end: 0 of 20 runs",
+  "E8 case b by manual: one run.failed, attempt 1: 0 of 20 runs",
+  "E3 case b by schedule: attempt 1, one entry in attempts: 0 of 20 runs",
+  "E5 case b by schedule: one create and one start, attempt 1: 0 of 20 runs",
+  "E7 case b by schedule: no attempt 2 in the 1800 s after its end: 0 of 20 runs",
+  "E8 case b by schedule: one run.failed, attempt 1: 0 of 20 runs",
+  "E3 case c by manual: attempt 1, one entry in attempts: 0 of 20 runs",
+  "E5 case c by manual: one create and one start, attempt 1: 0 of 20 runs",
+  "E7 case c by manual: no attempt 2 in the 1800 s after its end: 0 of 20 runs",
+  "E8 case c by manual: one run.failed, attempt 1: 0 of 20 runs",
+  "E3 case c by schedule: attempt 1, one entry in attempts: 0 of 20 runs",
+  "E5 case c by schedule: one create and one start, attempt 1: 0 of 20 runs",
+  "E7 case c by schedule: no attempt 2 in the 1800 s after its end: 0 of 20 runs",
+  "E8 case c by schedule: one run.failed, attempt 1: 0 of 20 runs",
+  "G2 no container of an e26 job but attempt 1 of the 120 runs: 480 other container events",
+  "G4 22 polls during the wait: 22 saw other than 120 runs at attempt 1"
+ ],
+ "leader": {
+  "m1": "0000000000000001",
+  "m2": "0000000000000001",
+  "m4": "0000000000000001"
+ },
+ "timeline": [
+  {
+   "t": 1797889771.633,
+   "event": "phase start",
+   "load": "10.03 12.44 9.27",
+   "seeds": [
+    26001,
+    26020
+   ]
+  },
+  {
+   "t": 1797889771.694,
+   "event": "cluster",
+   "load": "10.03 12.44 9.27",
+   "voters": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000004"
+   ],
+   "leader": {
+    "m1": "0000000000000001",
+    "m2": "0000000000000001",
+    "m4": "0000000000000001"
+   },
+   "info": {
+    "api_version": 3,
+    "cluster_id": "260abc23-00b1-4dff-b8a9-a56276d0ab10",
+    "cluster_name": "nca-bl-edge026",
+    "daemon_version": "1.2.3",
+    "machine_id": "0000000000000001",
+    "scope": "admin"
+   },
+   "machines": [
+    [
+     "0000000000000001",
+     "active"
+    ],
+    [
+     "0000000000000002",
+     "active"
+    ],
+    [
+     "0000000000000003",
+     "active"
+    ],
+    [
+     "0000000000000004",
+     "active"
+    ]
+   ]
+  },
+  {
+   "t": 1797889775.619,
+   "event": "schedule",
+   "load": "9.87 12.37 9.27",
+   "first_occurrence": "21:51:00",
+   "groups": 3
+  },
+  {
+   "t": 1797889779.134,
+   "event": "deployed",
+   "load": "10.92 12.55 9.34",
+   "jobs": 60,
+   "b_bodies_without_retries": 20
+  },
+  {
+   "t": 1797889786.304,
+   "event": "triggered before",
+   "load": "12.37 12.82 9.45",
+   "count": 28
+  },
+  {
+   "t": 1797890032.746,
+   "event": "runs ended",
+   "load": "9.83 12.09 9.99",
+   "runs": 120,
+   "states": [
+    "failed"
+   ],
+   "attempts": [
+    2
+   ],
+   "last_finished": "21:53:48"
+  },
+  {
+   "t": 1797890594.522,
+   "event": "phase finish",
+   "load": "4.14 6.60 8.05",
+   "seeds": [
+    26001,
+    26020
+   ]
+  },
+  {
+   "t": 1797890594.522,
+   "event": "wait",
+   "load": "4.14 6.60 8.05",
+   "window_s": 1800,
+   "until": "22:23:58"
+  },
+  {
+   "t": 1797891845.567,
+   "event": "measured",
+   "load": "1.09 1.42 3.12",
+   "runs": 120,
+   "polls": 22,
+   "min_quiet_s": 1814.3,
+   "max_quiet_s": 2052.7,
+   "case_c_lived": [
+    "lived 10.0 s",
+    "lived 9.56 s"
+   ]
+  }
+ ]
+}

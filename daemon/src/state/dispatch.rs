@@ -1,6 +1,7 @@
 //! Local wake hints for leader tasks. The state machine and the periodic passes remain
 //! authoritative. A hint carries no state and is safe to coalesce across committed entries.
 
+use super::automatic::CertificateChange;
 use crate::types::{
     Command, InstanceId, JobRunState, Kind, LogIndex, MachineId, Outcome, Response,
 };
@@ -16,10 +17,17 @@ pub enum DispatchWake {
     Placement,
     Reconciliation,
     Jobs,
+    /// (1.2.6) What may change which domains get an automatic certificate.
+    Certificates,
 }
 
 impl DispatchWake {
-    const ALL: [Self; 3] = [Self::Placement, Self::Reconciliation, Self::Jobs];
+    const ALL: [Self; 4] = [
+        Self::Placement,
+        Self::Reconciliation,
+        Self::Jobs,
+        Self::Certificates,
+    ];
 }
 
 pub(super) struct DispatchWatches {
@@ -199,7 +207,7 @@ pub(super) struct DispatchChanges {
 
 impl DispatchChanges {
     pub(super) const ALL: Self = Self {
-        tasks: 0b111,
+        tasks: 0b1111,
         allocations: BTreeMap::new(),
         endpoints: BTreeMap::new(),
         routes: 0,
@@ -236,11 +244,18 @@ impl DispatchChanges {
         if let Command::InfrastructureAction { command, .. } = command {
             return self.include_command(c, index, command, response);
         }
-        if matches!(outcome, Outcome::Ignored | Outcome::Replayed { .. }) {
+        // A label write answers `Replayed` when it commits too: it changed the machine when
+        // the machine's row changed at this entry.
+        let relabelled = match command {
+            Command::LabelMachine { id, .. } => super::db::get_machine(c, *id)
+                .is_ok_and(|m| m.is_some_and(|m| m.changed_at == index)),
+            _ => false,
+        };
+        if matches!(outcome, Outcome::Ignored | Outcome::Replayed { .. }) && !relabelled {
             return;
         }
 
-        use DispatchWake::{Jobs, Placement, Reconciliation};
+        use DispatchWake::{Certificates, Jobs, Placement, Reconciliation};
         let wakes: &[DispatchWake] = match (command, outcome) {
             (Command::Batch { commands }, Outcome::Batch { results }) => {
                 for (command, response) in commands.iter().zip(results) {
@@ -256,6 +271,7 @@ impl DispatchChanges {
                 | Command::Rollback { .. }
                 | Command::RegisterMachine { .. }
                 | Command::SetMachineState { .. }
+                | Command::LabelMachine { .. }
                 | Command::RemoveMachine { .. }
                 // A drain that starts makes move copies wanted at once (decision 24); one
                 // that completes, fails or is cancelled frees or returns a machine. A leave is
@@ -266,7 +282,10 @@ impl DispatchChanges {
                 | Command::Release {
                     confirmed: true, ..
                 }
-                | Command::ReleaseUnacknowledged { .. },
+                | Command::ReleaseUnacknowledged { .. }
+                // An image's platform became known: copies elsewhere go, pods and runs wait
+                // for a machine of it.
+                | Command::RecordImagePlatform { .. },
                 _,
             ) => &DispatchWake::ALL,
             (
@@ -289,11 +308,23 @@ impl DispatchChanges {
                 Kind::App | Kind::Cell => &DispatchWake::ALL,
                 Kind::Pod | Kind::Volume => &[Placement, Reconciliation],
                 Kind::Job | Kind::Cron => &[Jobs],
+                Kind::Route => &[Certificates],
                 _ => &[],
             },
+            (
+                Command::PutCertificate { .. }
+                | Command::DeleteCertificate { .. }
+                | Command::AdoptCertificates { .. }
+                | Command::IngressHandedOver { .. }
+                | Command::IngressMove { .. },
+                _,
+            ) => &[Certificates],
             (Command::RecordStatus { .. } | Command::PromoteRolloutPod { .. }, _) => {
                 &[Reconciliation]
             }
+            // An answered volume no longer holds its pod back: a pod with no machine is a
+            // shortage from this entry on (`volumes_v2::volume_waits`).
+            (Command::AnswerVolumeRequest { .. }, _) => &[Placement],
             // 1.2.3: a raised or removed quota may let pending pods and runs be placed.
             (Command::SetQuota { .. } | Command::RemoveQuota { .. }, _) => &[Placement, Jobs],
             (
@@ -321,6 +352,19 @@ impl DispatchChanges {
         for wake in wakes {
             self.tasks |= 1 << *wake as usize;
         }
+        // The authority may visit any ingress machine as soon as it is asked to, and visitors wait
+        // for a certificate.
+        if matches!(
+            command,
+            Command::AutomaticCertificate {
+                change: CertificateChange::Ordered { token: Some(_), .. }
+                    | CertificateChange::Issued { .. },
+                ..
+            } | Command::AdoptCertificates { .. }
+                | Command::PutAcmeAccount { .. }
+        ) {
+            self.routes = index;
+        }
         // The proxies must have a new route before its first pod is ready, which takes less
         // than `VIEW_COALESCE`.
         match deploys_route(c, command) {
@@ -338,6 +382,10 @@ impl DispatchChanges {
                 state: JobRunState::Pending,
                 ..
             } => {
+                self.wake_machine(*machine, index, 1);
+            }
+            // Its own view says that it may switch, or that its report arrived.
+            Command::IngressHandedOver { machine, .. } | Command::IngressMove { machine, .. } => {
                 self.wake_machine(*machine, index, 1);
             }
             Command::RemoveMachine { id, .. } => {

@@ -49,10 +49,55 @@ carries none, so that 23 items are read over four requests and 4 machines over t
 Streams. 10 s each, then SIGINT. A broken stream: cut by the proxy in the middle of a line, and cut by stopping the
 daemon of the machine the context points at.
 
+==== Round of 2026-12-23 (fixed before the run) ====
+The CLI reference is the table of v3.md of 1.2.3: `prices get|remove`, `costs` and the row listing of `usage` are gone
+and are not tested; `usage status|test`, `quotas`, `quota set|get|remove` are read or changed like their neighbours.
+
+The text half. For every command that reads one object (every `get` command, and by the same rule `app status`,
+`cluster status`, `cluster resources`, `usage status`) the command runs with `--json`, without it, and with `--json`
+again. The fields are the top-level keys of the first `--json` answer (`quota get`: and the keys of `held`). A field
+is printed only in one of these layouts:
+  * a `key value` line: the line starts with the key, then two or more spaces, then the value;
+  * the resource table (`resources` of `machine get`; the whole answer of `cluster resources`): a header CPU MEMORY
+    DISK and one row per block, named by the block; a block without a row, or a part of a block without a column, is
+    missing;
+  * the labelled lines of `quota get`: `selector` (key, value), `quota` (explicit), `cpu (held / quota)`
+    (held.max_cpu, cpu_milli), `memory (held / quota)` (held.max_memory, memory_bytes), `pods (held / quota)`
+    (held.pods, pods), `cpu reserved` (held.reserved_cpu), `memory reserved` (held.reserved_memory), `disk held`
+    (held.disk). Any other field is missing.
+The value must be the field's: null or "" is `-`, a string as it is, a number or boolean as in JSON, a time (a key
+ending `_at`, or timestamp, deadline, last_seen, last_attempt_at, not_before, ts) as RFC 3339 UTC to the second,
+anything else as compact JSON; in the table, CPU with up to three decimals and bytes in binary units with one. A field
+whose value differs between the two `--json` answers is judged by presence only (listed as moving).
+`status` is composed by the CLI: its lines are the table `STATUS_LINES` below (see "Second attempt of the round"),
+`cluster.*` are `key value` lines; every other leaf of the `--json` answer is missing (`error` is listed apart when it
+is null). `version` prints both of its values in one line.
+Lists: unchanged (one row per item, holding its identity). For information only, the header of each table and the
+fields of its items are recorded.
+Streams are ended with SIGINT and their exit status is recorded as it is.
+
+==== Second attempt of the round of 2026-12-23 (fixed before the run) ====
+The merged product prints four leaves of `status` that it left out, under names of its own, and says `state`, `left at`
+and a message on a daemon that is in no cluster. `STATUS_LINES` maps each leaf of `local` to its line; a leaf that is
+not in it has no line and is missing. A value that is null is `-`. `local.message` is a line of its own that is the
+whole message. A non-null `error` is read from the line `cluster  <code>: <message>`; where there is no such line (a
+machine that left), `error.message` is printed only if the message line is equal to it, and `error.code` has no line.
+The request id that an error message ends with, `(request req_...)`, is not compared (the record ignores `request_id`;
+every call has its own). Found in the shake-out, on the worker.
+The text of `status` is taken against its own `--json` on a controller (machine 1), on the worker (machine 3), on every
+machine whose role is `standby` (the roles of the four machines are recorded), and, in the state phase, on the machine
+that left and on the daemon between `install` and `init`.
+
+Exit statuses, kept apart in the results. A command of the record's own list must exit 0. A case that the check adds
+on purpose (a daemon that is stopped: `status`, `events --follow`, `app logs --follow`; a stream that the proxy
+breaks) must exit 1. A stream that the check's own SIGINT ends is reported with its status as it is, also a broken one
+that had reconnected. `version` with the daemon stopped needs no daemon and is a command of the list.
+
 ==== Negative control ====
-`apps-one-page-and-wrapped-cluster-status.patch`: `nca apps` stops after the first page, `nca cluster status
---json` prints `{"status": <body>}`. The same `--phases reads,pages,local` runs with the mutant; the checks of the
-product that fail also fail there, and exactly these two commands are added to them.
+`control.patch`, built on the runner (`record.yml -f patch=...`): `nca apps` stops after the first page, `nca cluster
+status --json` prints `{"status": <body>}` when sent through the check's context `c1` (`live enroll`
+reads it on the machines), and `nca cert get` prints its four old lines instead of every field. The
+phases `enumerate,counts,reads,pages,local,text` run with that binary; those checks must fail.
 """
 from __future__ import annotations
 
@@ -86,6 +131,39 @@ def ignore_for(route: str) -> set:
         if rx.match(route):
             keys |= ks
     return keys
+
+
+def _plain(v):
+    return str(v)
+
+
+# The lines of `nca status` as text: leaf of `local` in the `--json` answer -> (the line's name, its value for the leaf).
+STATUS_LINES = {
+    "version": ("version", _plain),
+    "api_version": ("api", lambda v: f"v{v}"),
+    "initialised": ("state", None),  # initialised / left the cluster / not initialised
+    "machine": ("machine", _plain),
+    "cluster_id": ("cluster id", _plain),
+    "role": ("role", _plain),
+    "voter": ("controller", lambda v: "yes" if v is True else "no"),
+    "leader": ("leader", _plain),
+    "leader_addr": ("leader at", _plain),
+    "view_cursor": ("view index", _plain),
+    "view_age_ms": ("view age", lambda v: f"{v} ms"),
+    "left.machine": ("machine", lambda v: f"{v} (no longer a member)"),
+    "left.cluster_id": ("cluster id", _plain),
+    "left.left_at": ("left at", lambda v: datetime.datetime.fromtimestamp(v // 1000, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")),
+}
+
+
+def status_leaves(local: dict) -> dict:
+    out = {}
+    for k, v in local.items():
+        if k == "left" and isinstance(v, dict):
+            out.update({f"left.{k2}": v2 for k2, v2 in v.items()})
+        else:
+            out[k] = v
+    return out
 
 
 class LocalApi:
@@ -191,7 +269,9 @@ class Check:
         fx["volume_id"] = api.pages("/v3/volumes")[0]["items"][0]["volume_id"]
         ev = api.pages("/v3/events")[0]["items"]
         fx["cursor"] = ev[len(ev) // 2]["id"]
-        fx["machines"] = [m["id"] for m in api.pages("/v3/machines")[0]["items"]]
+        ms = api.pages("/v3/machines")[0]["items"]
+        fx["machines"] = [m["id"] for m in ms]
+        fx["real_machine"] = next(m["id"] for m in ms if m["address"].startswith(f"{SUBNET}.11:"))
 
     # ------------------------------------------------------------ the enumeration
     def phase_enumerate(self):
@@ -212,8 +292,6 @@ class Check:
     def reads(self):
         fx = self.fx
         d = fx["today"]
-        u = f"start={d}&end={d}"
-        cost_body = lambda labels, daily: {"start": d, "end": d, "group_by": ["app_id"], "labels": labels, "daily": daily, "prices": None}  # noqa: E731
         R = lambda leaf, argv, route, kind="single", **kw: dict(leaf=leaf, argv=argv, route=route, kind=kind, **kw)  # noqa: E731
         return [
             R("cluster status", ["cluster", "status"], "/v3/cluster/status"),
@@ -240,13 +318,11 @@ class Check:
             R("cert get", ["cert", "get", fx["cert_id"]], f"/v3/certificates/{fx['cert_id']}"),
             R("volumes", ["volumes"], "/v3/volumes", "list"),
             R("volume get", ["volume", "get", fx["volume_id"]], f"/v3/volumes/{fx['volume_id']}"),
-            R("usage", ["usage", "--start", d, "--end", d], f"/v3/usage?{u}", "list"),
-            R("usage", ["usage", "--start", d, "--end", d, "--daily"], f"/v3/usage?{u}&daily=true", "list", variant="--daily"),
-            R("usage", ["usage", "--start", d, "--end", d, "--label", "cor025=yes"], f"/v3/usage?{u}&label=cor025%3Dyes", "list", variant="--label"),
-            R("costs", ["costs", "--start", d, "--end", d], "/v3/usage:costs", "list", post=cost_body({}, False)),
-            R("costs", ["costs", "--start", d, "--end", d, "--daily", "--label", "cor025=yes"], "/v3/usage:costs", "list",
-              post=cost_body({"cor025": "yes"}, True), variant="--daily --label"),
-            R("prices get", ["prices", "get"], "/v3/prices"),
+            R("usage status", ["usage", "status"], "/v3/usage-webhook"),
+            R("quotas", ["quotas"], "/v3/quotas", "list"),
+            R("quota get", ["quota", "get", "cor025=yes"], "/v3/quotas/cor025/yes"),
+            R("quota get", ["quota", "get", "cor025q=other"], "/v3/quotas/cor025q/other", variant="under the * quota"),
+            R("machine get", ["machine", "get", fx["real_machine"]], f"/v3/machines/{fx['real_machine']}", variant="machine 1"),
             R("machine-scale get", ["machine-scale", "get"], "/v3/machine-scale"),
             R("webhook list", ["webhook", "list"], "/v3/webhooks", "list"),
             R("webhook get", ["webhook", "get", "wh01"], "/v3/webhooks/wh01"),
@@ -470,16 +546,13 @@ class Check:
         """Every listable kind must have 23 items or more before anything is compared: the count of each, read with curl (and the
         CLI for the contexts), recorded as one row per kind."""
         fx = self.fx
-        d = fx["today"]
         local = LocalApi("m1")
-        cost_body = {"start": d, "end": d, "group_by": ["app_id"], "labels": {}, "daily": False, "prices": None}
         kinds = [
             ("machines", "/v3/machines", None), ("apps", "/v3/apps", None), ("app pods pods23", "/v3/apps/pods23/pods", None),
             ("app history hist23", "/v3/apps/hist23/history", None), ("app sources target", "/v3/apps/target/sources", None),
             ("jobs", "/v3/jobs", None), ("job runs", "/v3/runs", None), ("job runs runs23", "/v3/runs?job_id=runs23", None),
             ("token list", "/v3/tokens", None), ("secret list", "/v3/secrets", None), ("cert list", "/v3/certificates", None),
-            ("volumes", "/v3/volumes", None), ("usage", f"/v3/usage?start={d}&end={d}", None),
-            ("costs", "/v3/usage:costs", cost_body), ("webhook list", "/v3/webhooks", None),
+            ("volumes", "/v3/volumes", None), ("quotas", "/v3/quotas", None), ("webhook list", "/v3/webhooks", None),
             ("webhook deliveries wh01", "/v3/webhooks/wh01/deliveries", None), ("events", "/v3/events", None),
         ]
         for name, route, post in kinds:
@@ -509,20 +582,12 @@ class Check:
         say(f"  [counts] context list: {n}")
 
     # ------------------------------------------------------------ the same data as text, without --json
-    # Fixed before the run. Without --json a command prints text for people (v3.md "Command line": a table for a list, `key value`
-    # lines for an object, one line for a change). For every read command of the first two sections:
-    #   * exit 0 and stdout is not JSON: it does not parse as one value and not every line parses as a value;
-    #   * a list prints a table: one header line, then one line for each item of the list (the same list that curl reads, every page),
-    #     in the same order, and the line of an item holds the item's identity as a whole word (TEXT_KEY: the `id`, or the `name`);
-    #     where the items of a kind have no identity of their own (TEXT_KEY None) only the number of lines counts;
-    #   * an object holds its identity (where it has one) as a word, and every top-level key of the API body at the start of a
-    #     line (`key value`); a key that is missing is reported (kv_missing) and judges the line.
+    # The rules are in the module's docstring ("The text half"), fixed before the run.
     TEXT_KEY = {"machines": "id", "apps": "id", "app pods": "id", "app history": "id", "app sources": "id", "jobs": "id",
                 "job runs": "id", "token list": "id", "secret list": "name", "cert list": "id", "volumes": "volume_id",
                 "webhook list": "id", "webhook deliveries": "event_id", "events": "id", "context list": "name",
-                "local-webhook list": "name", "local-webhook deliveries": None, "usage": None, "costs": None}
-    TEXT_OBJECT_KEY = {"cluster status": "id", "machine get": "id", "app get": "id", "job get": "id", "job run get": "id",
-                       "secret get": "name", "cert get": "id", "volume get": "volume_id", "webhook get": "id", "app status": "app_id"}
+                "local-webhook list": "name", "local-webhook deliveries": None, "quotas": "selector"}
+    TIME_KEYS = {"timestamp", "deadline", "last_seen", "last_attempt_at", "not_before", "ts"}
 
     @staticmethod
     def not_json(text):
@@ -530,41 +595,208 @@ class Check:
         ok2, vals, _ = parse_lines(text)
         return not ok1 and not (ok2 and vals)
 
-    def judge_text(self, leaf, text, rc, body, kind):
-        """(ok, diffs, extra) for one plain output against the API body (a merged list, or an object)."""
+    def judge_list(self, leaf, text, rc, body):
         diffs, extra = [], {}
         if rc != 0:
             diffs.append(f"exit {rc}")
         if not self.not_json(text):
             diffs.append("stdout is JSON")
         lines = [ln for ln in text.split("\n") if ln.strip()]
-        if kind == "list":
-            items = body["items"]
-            rows = lines[1:]
-            extra.update(rows=len(rows), items=len(items))
-            if len(rows) != len(items):
-                diffs.append(f"{len(rows)} rows for {len(items)} items")
-            key = self.TEXT_KEY.get(leaf)
-            if key is not None:
-                miss = [i for i, (it, ln) in enumerate(zip(items, rows)) if str(it.get(key)) not in ln.split()]
-                extra["identity_key"] = key
-                extra["identity_missing"] = len(miss)
-                if miss:
-                    diffs.append(f"{len(miss)} rows do not hold the {key} of the item (first: row {miss[0] + 1})")
-        else:
-            key = self.TEXT_OBJECT_KEY.get(leaf)
-            if key is not None and isinstance(body, dict) and body.get(key) is not None and str(body[key]) not in text.split():
-                diffs.append(f"the {key} {body[key]!r} is not in the text")
-            if isinstance(body, dict):
-                missing = [k for k in body if not re.search(r"^" + re.escape(k) + r"\s", text, re.M)]
-                extra["kv_missing"] = missing
-                if missing:
-                    diffs.append(f"keys not at the start of a line: {missing[:6]}")
+        items, rows = body["items"], lines[1:]
+        extra.update(rows=len(rows), items=len(items), header=lines[0] if lines else "",
+                     item_fields=sorted({k for i in items for k in i}))
+        if len(rows) != len(items):
+            diffs.append(f"{len(rows)} rows for {len(items)} items")
+        key = self.TEXT_KEY.get(leaf)
+        if key is not None:
+            ident = (lambda i: f"{i['key']}={i['value']}") if key == "selector" else (lambda i: str(i.get(key)))
+            miss = [n for n, (it, ln) in enumerate(zip(items, rows)) if ident(it) not in ln.split()]
+            extra.update(identity_key=key, identity_missing=len(miss))
+            if miss:
+                diffs.append(f"{len(miss)} rows do not hold the {key} of the item (first: row {miss[0] + 1})")
         return not diffs, diffs, extra
+
+    @classmethod
+    def render(cls, key, v):
+        """The value of a `key value` line for this JSON value."""
+        if (key.endswith("_at") or key in cls.TIME_KEYS) and type(v) is int:
+            return datetime.datetime.fromtimestamp(v // 1000, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        if v is None or v == "":
+            return "-"
+        if isinstance(v, str):
+            return v
+        return json.dumps(v, separators=(",", ":"), ensure_ascii=False)
+
+    @staticmethod
+    def line_value(text, label):
+        m = re.search(r"(?m)^" + re.escape(label) + r" {2,}(.*)$", text)
+        return None if m is None else m.group(1)
+
+    @staticmethod
+    def f_cpu(v):
+        return "-" if v is None else f"{float(v):.3f}".rstrip("0").rstrip(".")
+
+    @staticmethod
+    def f_bytes(v):
+        if v is None:
+            return "-"
+        x, unit = float(v), ""
+        for u in ["Ki", "Mi", "Gi", "Ti", "Pi"]:
+            if x < 1024:
+                break
+            x, unit = x / 1024, u
+        return f"{x:.0f}{unit}" if not unit or x == int(x) else f"{int(x * 10) / 10:.1f}{unit}"
+
+    def kv_fields(self, text, obj, moving, res, prefix=""):
+        for k, v in obj.items():
+            got = self.line_value(text, k)
+            if got is None:
+                res["missing"].append(prefix + k)
+            elif prefix + k in moving:
+                res["moving"].append(prefix + k)
+            elif got != self.render(k, v):
+                res["wrong"].append(f"{prefix + k}: text {got[:80]!r}, --json {self.render(k, v)[:80]!r}")
+
+    def table_fields(self, text, blocks, res, prefix=""):
+        lines = [ln.split() for ln in text.split("\n")]
+        head = next((i for i, c in enumerate(lines) if c == ["CPU", "MEMORY", "DISK"]), None)
+        rows = {} if head is None else {c[0]: c[1:] for c in lines[head + 1:] if len(c) == 4}
+        fmt = {"cpu": (0, self.f_cpu), "memory": (1, self.f_bytes), "disk": (2, self.f_bytes)}
+        for name, block in blocks.items():
+            for part, v in block.items():
+                label = f"{prefix}{name}.{part}"
+                if name not in rows or part not in fmt:
+                    res["missing"].append(label)
+                elif rows[name][fmt[part][0]] != fmt[part][1](v):
+                    res["wrong"].append(f"{label}: text {rows[name][fmt[part][0]]!r}, --json {v!r}")
+
+    def quota_fields(self, text, q, res):
+        held = q.get("held") or {}
+
+        def lim(v, f):
+            return "unlimited" if v is None else f(v)
+
+        limited = any(q.get(k) is not None for k in ("cpu_milli", "memory_bytes", "pods"))
+        want = {
+            "selector": (("key", "value"), lambda: f"{q['key']}={q['value']}"),
+            "quota": (("explicit",), lambda: "its own" if q["explicit"] is True else "the * quota of its key" if limited else "none (unlimited)"),
+            "cpu (held / quota)": (("held.max_cpu", "cpu_milli"), lambda: f"{self.f_cpu(held['max_cpu'])} / {lim(q['cpu_milli'], lambda v: self.f_cpu(v / 1000))}"),
+            "memory (held / quota)": (("held.max_memory", "memory_bytes"), lambda: f"{self.f_bytes(held['max_memory'])} / {lim(q['memory_bytes'], self.f_bytes)}"),
+            "pods (held / quota)": (("held.pods", "pods"), lambda: f"{held['pods']} / {lim(q['pods'], str)}"),
+            "cpu reserved": (("held.reserved_cpu",), lambda: self.f_cpu(held["reserved_cpu"])),
+            "memory reserved": (("held.reserved_memory",), lambda: self.f_bytes(held["reserved_memory"])),
+            "disk held": (("held.disk",), lambda: self.f_bytes(held["disk"])),
+        }
+        covered = set()
+        for label, (fields, value) in want.items():
+            got = self.line_value(text, label)
+            if got is None:
+                continue
+            covered.update(fields)
+            if got != value():
+                res["wrong"].append(f"{label}: text {got!r}, --json gives {value()!r}")
+        every = [k for k in q if k != "held"] + [f"held.{k}" for k in held]
+        res["missing"] += [f for f in every if f not in covered]
+
+    def judge_object(self, leaf, text, j1, j2):
+        """(missing, wrong, moving, fields) of the plain output against the `--json` answer."""
+        res = {"missing": [], "wrong": [], "moving": []}
+        if leaf == "quota get":
+            self.quota_fields(text, j1, res)
+            res["fields"] = len([k for k in j1 if k != "held"]) + len(j1.get("held") or {})
+            return res
+        moving = {k for k in j1 if typed(j1[k]) != typed(j2.get(k))}
+        if leaf == "cluster resources":
+            self.table_fields(text, j1, res)
+            res["fields"] = sum(len(b) for b in j1.values())
+            return res
+        obj = dict(j1)
+        res["fields"] = len(obj)
+        if leaf == "machine get":
+            blocks = obj.pop("resources", None)
+            if blocks is not None:
+                res["fields"] += sum(len(b) for b in blocks.values()) - 1
+                self.table_fields(text, blocks, res, "resources.")
+        self.kv_fields(text, obj, moving, res)
+        return res
+
+    def judge_status(self, text, j1, j2):
+        res = {"missing": [], "wrong": [], "moving": [], "null_error_without_line": False}
+        local, cluster = status_leaves(j1.get("local") or {}), j1.get("cluster") or {}
+        local2 = status_leaves(j2.get("local") or {})
+        got = self.line_value(text, "daemon")
+        if got is None:
+            res["missing"] += ["daemon", "unit"]
+        elif got != f"{j1['daemon']} (unit: {j1['unit']})":
+            res["wrong"].append(f"daemon/unit: text {got!r}")
+        state = "initialised" if local.get("initialised") is True else "left the cluster" if "left.machine" in local else "not initialised"
+        lines = text.split("\n")
+        for k, v in local.items():
+            if k == "message":
+                if v not in lines:
+                    part = next((ln for ln in lines if ln.startswith(str(v)[:30])), None)
+                    if part is None:
+                        res["missing"].append("local.message")
+                    else:
+                        res["wrong"].append(f"local.message: the line holds {len(part)} of {len(v)} characters and ends {part[-30:]!r}")
+                continue
+            label, f = STATUS_LINES.get(k, (None, None))
+            got = self.line_value(text, label) if label else None
+            if got is None:
+                res["missing"].append("local." + k)
+            elif typed(v) != typed(local2.get(k)):
+                res["moving"].append("local." + k)
+            else:
+                want = state if k == "initialised" else "-" if v is None else f(v)
+                if got != want:
+                    res["wrong"].append(f"local.{k}: line {label!r} holds {got!r}, --json {v!r}")
+        # The `key value` lines of the cluster follow the blank line.
+        tail = text.split("\n\n", 1)[1] if "\n\n" in text else ""
+        moving = {"cluster." + k for k in cluster if typed(cluster[k]) != typed((j2.get("cluster") or {}).get(k))}
+        self.kv_fields(tail, cluster, moving, res, "cluster.")
+        error = j1.get("error")
+        if error is None:
+            res["null_error_without_line"] = True
+        else:
+            got = self.line_value(text, "cluster")
+            same = lambda x: re.sub(r"\(request req_[0-9a-f]+\)", "(request -)", str(x))  # noqa: E731
+            for k, v in error.items():
+                printed = k in ("code", "message") if got is not None else k == "message" and v in lines
+                if not printed:
+                    res["missing"].append("error." + k)
+            if got is not None and same(got) != same(f"{error.get('code')}: {error.get('message')}"):
+                res["wrong"].append(f"error: line 'cluster' holds {got!r}, --json {error}")
+        res["fields"] = 2 + len(local) + len(cluster) + len(error or {})
+        return res
+
+    def object_text(self, leaf, variant, argv, run, mode="plain"):
+        """`--json`, plain, `--json`; `run(argv)` runs `nca`."""
+        a = run(argv + ["--json"])
+        p = run(argv)
+        b = run(argv + ["--json"])
+        ok1, j1, why1 = parse_single(a.text)
+        ok2, j2, why2 = parse_single(b.text)
+        diffs, extra = [], {}
+        if p.rc or a.rc or b.rc:
+            diffs.append(f"exit {a.rc}/{p.rc}/{b.rc} (--json, plain, --json)")
+        if not (ok1 and ok2):
+            diffs.append(f"--json does not parse: {why1 or why2}")
+        else:
+            if not self.not_json(p.text):
+                diffs.append("stdout is JSON")
+            res = self.judge_status(p.text, j1, j2) if leaf == "status" else self.judge_object(leaf, p.text, j1, j2)
+            extra = {f"text_{k}": v for k, v in res.items()}
+            if res["missing"]:
+                diffs.append(f"fields of --json not printed: {res['missing']}")
+            if res["wrong"]:
+                diffs.append(f"values that differ: {res['wrong'][:6]}")
+        self.text_row(dict(leaf=leaf, variant=variant), p, not diffs, diffs, extra, mode=mode)
+        say(f"  [text] {leaf} {variant}: exit {p.rc} ok {not diffs} fields {extra.get('text_fields')} {diffs}")
 
     def text_row(self, spec, r, ok, diffs, extra, mode="plain"):
         row = dict(phase="text", leaf=spec["leaf"], variant=spec.get("variant", ""), mode=mode, argv=list(r.argv), exit=r.rc, secs=r.secs,
-                   stdout_bytes=len(r.out), stderr=redact(r.etext)[:200], text_ok=ok, equal="n/a", parses=None, diffs=diffs, **extra)
+                   stdout_bytes=len(r.out), stderr=redact(r.etext)[:200], text_ok=ok, equal="n/a", parses=None, diffs=diffs,
+                   stopped_by_sigint=r.timed_out, **extra)
         return self.add(**row)
 
     def phase_text(self):
@@ -573,16 +805,15 @@ class Check:
         for spec in self.reads():
             kind = spec["kind"]
             route, post = spec["route"], spec.get("post")
+            if kind == "single":
+                self.object_text(spec["leaf"], spec.get("variant", ""), list(spec["argv"]), lambda av: self.cli.run(av, timeout=180))
+                continue
             if kind == "page":
-                st, b = self.api.get(route)
-                body, k = json.loads(b), "list"
-            elif kind == "list":
-                body, _ = self.api.pages(route, post)
-                k = "list"
+                body = json.loads(self.api.get(route)[1])
             else:
-                body, k = self.api.json(route), "single"
+                body, _ = self.api.pages(route, post)
             r = self.cli.run(list(spec["argv"]), timeout=180)
-            ok, diffs, extra = self.judge_text(spec["leaf"], r.text, r.rc, body, k)
+            ok, diffs, extra = self.judge_list(spec["leaf"], r.text, r.rc, body)
             self.text_row(spec, r, ok, diffs, extra)
             say(f"  [text] {spec['leaf']} {spec.get('variant', '')}: exit {r.rc} ok {ok} {diffs[:1]}")
         local = LocalApi("m1")
@@ -591,18 +822,28 @@ class Check:
                                   ("events", ["events", "--daemon"], "/v3/events?scope=daemon")):
             body, _ = local.pages(route)
             r = lib.machine_run("m1", argv)
-            ok, diffs, extra = self.judge_text("events" if leaf == "events" else leaf, r.text, r.rc, body, "list")
+            ok, diffs, extra = self.judge_list(leaf, r.text, r.rc, body)
             self.text_row(dict(leaf=leaf, variant="--daemon" if leaf == "events" else ""), r, ok, diffs, extra, mode="plain@m1")
             say(f"  [text] {leaf}: exit {r.rc} ok {ok} {diffs[:1]}")
         r = self.cli.run(["context", "list"])
         body = json.loads(self.cli.run(["context", "list", "--json"]).text)
-        ok, diffs, extra = self.judge_text("context list", r.text, r.rc, body, "list")
+        ok, diffs, extra = self.judge_list("context list", r.text, r.rc, body)
         self.text_row(dict(leaf="context list"), r, ok, diffs, extra)
-        for leaf, argv in (("status", ["status"]), ("version", ["version"])):
-            r = lib.machine_run("m1", argv)
-            diffs = ([f"exit {r.rc}"] if r.rc else []) + (["stdout is JSON"] if not self.not_json(r.text) else []) + (["stdout is empty"] if not r.text.strip() else [])
-            self.text_row(dict(leaf=leaf), r, not diffs, diffs, {}, mode="plain@m1")
-            say(f"  [text] {leaf}: exit {r.rc} ok {not diffs}")
+        roles = {}
+        for name in ("m1", "m2", "m3", "m4"):
+            doc = json.loads(lib.machine_run(name, ["status", "--json"]).text)["local"]
+            roles[name] = dict(role=doc.get("role"), voter=doc.get("voter"))
+        self.add(phase="roles", leaf="(roles)", mode="socket", equal="n/a", parses=None, diffs=[], roles=roles)
+        say(f"  [text] roles {roles}")
+        cases = [("m1", "controller"), ("m3", "worker")] + [(n, "standby") for n, r in roles.items() if r["role"] == "standby"]
+        for name, what in cases:
+            self.object_text("status", f"{what} ({name})", ["status"], lambda av, n=name: lib.machine_run(n, av), mode=f"plain@{name}")
+        j = json.loads(lib.machine_run("m1", ["version", "--json"]).text)
+        r = lib.machine_run("m1", ["version"])
+        want = f"nca {j['version']} (admin API v{j['api_version']})"
+        diffs = ([f"exit {r.rc}"] if r.rc else []) + ([] if r.text.strip() == want and len(j) == 2 else [f"text {r.text.strip()!r}, --json {j}"])
+        self.text_row(dict(leaf="version"), r, not diffs, diffs, {}, mode="plain@m1")
+        say(f"  [text] version: exit {r.rc} ok {not diffs}")
         # logs and streams, as text: a finished read of 20 lines, the lines of a run, the journal, and 10 s of two follows
         fx = self.fx
         r = self.cli.run(["app", "logs", "quiet"], timeout=60)
@@ -610,7 +851,7 @@ class Check:
         diffs = ([f"exit {r.rc}"] if r.rc else []) + (["stdout is JSON"] if not self.not_json(r.text) else [])
         if len(lines) != 20 or not all(f"quiet-line-{i}" in ln.split() for i, ln in enumerate(lines, 1)):
             diffs.append(f"{len(lines)} lines; the 20 lines quiet-line-1..20 are not all there in order")
-        self.text_row(dict(leaf="app logs", variant="quiet"), r, not diffs, diffs, {"lines": len(lines)})
+        self.text_row(dict(leaf="app logs", variant="quiet"), r, not diffs, diffs, {"lines": len(lines), "first_line": lines[0][:200] if lines else ""})
         r = self.cli.run(["job", "run", "logs", fx["run_id"]], timeout=60)
         lines = [ln for ln in r.text.split("\n") if ln.strip()]
         diffs = ([f"exit {r.rc}"] if r.rc else []) + (["stdout is JSON"] if not self.not_json(r.text) else [])
@@ -635,13 +876,13 @@ class Check:
             diffs = (["stdout is JSON"] if not self.not_json(r.text) else []) + ([] if lines else ["no line in 10 s"])
             if leaf == "app logs" and not all("tick-" in ln for ln in lines):
                 diffs.append("a line is not a tick line")
-            self.text_row(dict(leaf=leaf, variant=variant), r, not diffs, diffs, {"lines": len(lines)}, mode="plain stream 10 s")
+            self.text_row(dict(leaf=leaf, variant=variant), r, not diffs, diffs, {"lines": len(lines), "first_line": lines[0][:200] if lines else ""}, mode="plain stream 10 s")
             say(f"  [text] {leaf} {variant}: lines {len(lines)} exit {r.rc} ok {not diffs}")
         q1 = self.quiet(2)
         say(f"text: events {q0[0]} -> {q1[0]}")
 
     # ------------------------------------------------------------ streams
-    def stream_case(self, leaf, variant, argv, where="host", seconds=10, during=None, oracle=None, ctx=None, note=""):
+    def stream_case(self, leaf, variant, argv, where="host", seconds=10, during=None, oracle=None, ctx=None, note="", extra=None):
         cli = ctx or self.cli
         holder = {}
 
@@ -661,7 +902,8 @@ class Check:
         ok, vals, why = parse_lines(r.text)
         row = dict(phase="streams", leaf=leaf, variant=variant, mode="stream" if where == "host" else f"stream@{where}", argv=argv,
                    exit=r.rc, secs=r.secs, stdout_bytes=len(r.out), parses=ok, lines=len(vals), stderr=redact(r.etext)[:300],
-                   equal="n/a", diffs=[], note=note, stopped_by_sigint=r.timed_out)
+                   equal="n/a", diffs=[], note=note, stopped_by_sigint=r.timed_out,
+                   line_fields=sorted({k for v in vals if isinstance(v, dict) for k in v})[:60], extra=extra)
         if not ok:
             row["diffs"].append(why)
         if oracle and vals:
@@ -760,12 +1002,12 @@ class Check:
         sock, log = self.start_proxy("cut1", cut_after=777)
         c = lib.Cli(self.a.bin, self.work / "home", socket=sock)
         self.stream_case("events", "--follow, cut after 777 bytes", ["events", "--follow", "--json", "--context", "local"], seconds=20, during=trigger_three,
-                         oracle=self.oracle_events, ctx=c, note="the proxy ends the first stream without the last chunk, inside a line")
+                         oracle=self.oracle_events, ctx=c, note="the proxy ends the first stream without the last chunk, inside a line", extra="broken stream")
         # 2. app logs: the proxy cuts the first stream inside a line; `app logs` does not reconnect
         sock2, log2 = self.start_proxy("cut2", cut_after=3333)
         c2 = lib.Cli(self.a.bin, self.work / "home", socket=sock2)
         self.stream_case("app logs", "--follow, cut after 3333 bytes", ["app", "logs", "ticker", "--follow", "--json", "--context", "local"], seconds=15,
-                         oracle=self.oracle_log_lines("/v3/apps/ticker/logs"), ctx=c2, note="cut inside a line; app logs --follow does not reconnect")
+                         oracle=self.oracle_log_lines("/v3/apps/ticker/logs"), ctx=c2, note="cut inside a line; app logs --follow does not reconnect", extra="broken stream")
         self.stop_proxies()
         # 3. the daemon the context points at stops under two followed streams
         holder = {}
@@ -786,6 +1028,7 @@ class Check:
             r = holder[name]
             ok, vals, why = parse_lines(r.text)
             self.add(phase="breaks", leaf=leaf, variant=var, mode="stream", argv=["--follow", "--json"], exit=r.rc, secs=r.secs,
+                     extra="daemon stopped", stopped_by_sigint=r.timed_out,
                      stdout_bytes=len(r.out), parses=ok, lines=len(vals), stderr=redact(r.etext)[:900], equal="n/a",
                      diffs=[] if ok else [why], note=f"ended {round(time.monotonic() - t_stop - 0, 1)} s after the stop began")
             say(f"  [break] {leaf} {var}: exit {r.rc} stdout lines {len(vals)} parses {ok}; stderr {redact(r.etext)[-160:]!r}")
@@ -970,13 +1213,17 @@ class Check:
         self.st("machine label", ["machine", "label", m3["id"], "cor025=1"], readback=(f"/v3/machines/{m3['id']}", {"last_seen"}))
         inv = self.st("machine invite", ["machine", "invite", "--role", "worker", "--label", "pool=cor025"], secret=True)
         join_token = inv.get("value") if isinstance(inv, dict) else None
-        # prices and machine scale were fixtures of `costs` and `machine-scale get`; read before, removed now
-        self.st("prices remove", ["prices", "remove"])
+        # quotas and the usage webhook
+        self.st("quota set", ["quota", "set", "dq=1", "--cpu", "2", "--memory", "1Gi", "--pods", "3"], readback=("/v3/quotas/dq/1", set()))
+        self.st("quota remove", ["quota", "remove", "dq=1"])
+        self.st("usage test", ["usage", "test"])
+        # the machine scale was a fixture of `machine-scale get`; read before, removed now
         self.st("machine-scale remove", ["machine-scale", "remove"])
         # the worker machine 3: drain, leave, join again, stop and start, remove, uninstall, install, init
         self.st("machine drain", ["machine", "drain", m3["id"]], timeout=300)
         self.st("machine leave", ["machine", "leave"], where="m3", timeout=900)
         self.st("status", ["status"], where="m3", variant="left the cluster")
+        self.object_text("status", "left the cluster (m3)", ["status"], lambda av: lib.machine_run("m3", av), mode="plain@m3")
         self.st("version", ["version"], where="m3", variant="daemon running")
         if join_token:
             self.st("join", ["join", "--peer", f"{SUBNET}.11:7400", "--token-stdin", "--advertise", f"{SUBNET}.13:7400"], where="m3",
@@ -985,6 +1232,7 @@ class Check:
         self.st("status", ["status"], where="m3", variant="daemon running, joined")
         self.st("stop", ["stop"], where="m3")
         self.st("status", ["status"], where="m3", variant="daemon stopped")
+        self.rows[-1]["extra"] = "daemon stopped"
         self.st("version", ["version"], where="m3", variant="daemon stopped")
         self.st("start", ["start"], where="m3")
         self.wait_state("m3 socket", lambda: lib.machine_run("m3", ["status", "--json"]).rc == 0, 90)
@@ -996,6 +1244,7 @@ class Check:
         self.st("machine remove", ["machine", "remove", m3["id"]])
         self.st("uninstall", ["uninstall", "--purge"], where="m3")
         self.st("install", ["install"], where="m3", timeout=120)
+        self.object_text("status", "uninitialised daemon (m3)", ["status"], lambda av: lib.machine_run("m3", av), mode="plain@m3")
         init = self.st("init", ["init", "--name", "cor025d", "--advertise", f"{SUBNET}.13:7400"], where="m3", secret=True, timeout=300,
                        note="a new one-machine cluster on the disposable machine")
         self.st("status", ["status"], where="m3", variant="new one-machine cluster")
@@ -1070,8 +1319,6 @@ class Check:
                 self.phase_streams()
             if "breaks" in phases:
                 self.phase_breaks()
-            if "control" in phases:
-                self.phase_control()
             if "state" in phases:
                 self.phase_state()
         finally:
@@ -1081,7 +1328,7 @@ class Check:
         if "enumerate" in phases:
             missing = self.report(json.loads((self.out / "commands.json").read_text()))
             say(f"commands without a run: {missing}")
-        self.summary()
+        return self.summary()
 
     def final_machines(self):
         """How long the enrolled identities stay listed as `joining`: the machines at the end of the run, and the time since they were enrolled."""
@@ -1101,35 +1348,28 @@ class Check:
                  note=f"{len(ms)} machines listed, states {st}; {still} of the {len(ids)} enrolled identities are still `joining`, {mins} minutes after they were enrolled")
         say(f"machines at the end: {len(ms)} {st}; {still} of {len(ids)} identities still joining after {mins} min")
 
-    def phase_control(self):
-        """The same reads, pages and local checks with the mutant binary, on the same cluster, in the same state."""
-        a2 = argparse.Namespace(bin=self.a.control_bin, work=self.a.work, out=str(self.out / "control"), phases="reads,pages,local", control_bin=None,
-                              doc=self.a.doc)
-        c2 = Check(a2)
-        c2.run()
-        mine = {self.dev_key(r) for r in self.rows if self.deviates(r) and r.get("phase") in ("reads", "pages", "local")}
-        theirs = {self.dev_key(r) for r in c2.rows if self.deviates(r)}
-        res = {"only_in_control": sorted(theirs - mine), "only_in_product": sorted(mine - theirs), "product_deviations": len(mine),
-               "control_deviations": len(theirs)}
-        (self.out / "control-vs-product.json").write_text(json.dumps(res, indent=1))
-        say(f"control: {len(theirs)} deviating checks, product {len(mine)}; only in the control: {res['only_in_control']}; only in the product: {res['only_in_product']}")
-
     @staticmethod
-    def dev_key(r):
-        return f"{r.get('leaf')} | {r.get('variant') or ''} | {r.get('mode')}"
+    def exit_class(r):
+        """"sigint", "extra" (must exit 1) or "list" (must exit 0); None for a row that ran no command."""
+        if r.get("exit") is None or r.get("phase") in ("enumerate", "counts", "roles") or r.get("leaf") == "(quiet check)":
+            return None
+        if r.get("stopped_by_sigint") and r["exit"] != -9:  # -9: killed because it hung
+            return "sigint"
+        return "extra" if r.get("extra") else "list"
 
-    @staticmethod
-    def deviates(r):
+    @classmethod
+    def deviates(cls, r):
         ph = r.get("phase")
-        if ph in ("reads", "pages", "local", "state", "counts"):
-            return r.get("exit") not in (0, None) or r.get("parses") is False or r.get("equal") == "no"
+        c = cls.exit_class(r)
+        if (c == "list" and r.get("exit") != 0) or (c == "extra" and r.get("exit") != 1):
+            return True
+        if ph == "enumerate":
+            return r.get("equal") == "no"
         if ph == "text":
-            return r.get("exit") not in (0, None, -2, 130) or r.get("text_ok") is False
-        if ph == "streams":
-            return r.get("parses") is False or r.get("equal") == "no"
-        if ph == "breaks":
-            return r.get("parses") is False
-        return False
+            return r.get("text_ok") is False
+        # A command that fails as it must may print nothing; what it prints parses.
+        unparsed = r.get("parses") is False and not (c == "extra" and not r.get("stdout_bytes"))
+        return unparsed or r.get("equal") == "no"
 
     def summary(self):
         bad = [r for r in self.rows if self.deviates(r)]
@@ -1137,10 +1377,21 @@ class Check:
         for r in self.rows:
             by.setdefault(r.get("equal"), 0)
             by[r.get("equal")] += 1
-        (self.out / "summary.json").write_text(json.dumps({"runs": len(self.rows), "equal_histogram": by,
+        name = lambda r: f"{r.get('leaf')} {r.get('variant', '')} [{r.get('mode')}] exit {r.get('exit')}"  # noqa: E731
+        groups = {c: [r for r in self.rows if self.exit_class(r) == c] for c in ("list", "extra", "sigint")}
+        exits = {"list_commands": {"runs": len(groups["list"]), "must_exit": 0, "not_0": [name(r) for r in groups["list"] if r["exit"] != 0]},
+                 "extra_cases": {"runs": len(groups["extra"]), "must_exit": 1, "all": [f"{name(r)} ({r['extra']})" for r in groups["extra"]]},
+                 "ended_by_sigint": {"runs": len(groups["sigint"]), "all": [name(r) for r in groups["sigint"]]}}
+        (self.out / "summary.json").write_text(json.dumps({"runs": len(self.rows), "equal_histogram": by, "exits": exits,
                                                            "deviating": [f"{r.get('leaf')} {r.get('variant','')} [{r.get('mode')}]: " + "; ".join(r.get('diffs') or [f"exit {r.get('exit')}"])
                                                                          for r in bad]}, indent=1))
         say(f"{len(self.rows)} runs; equal {by}; deviating {len(bad)}")
+        for r in bad:
+            say(f"RESULT deviating: {r.get('leaf')} {r.get('variant', '')} [{r.get('mode')}]: {'; '.join(r.get('diffs') or ['exit ' + str(r.get('exit'))])[:700]}")
+        say(f"RESULT commands of the record's list: {exits['list_commands']['runs']} runs, must exit 0, not 0: {exits['list_commands']['not_0']}")
+        say(f"RESULT extra cases of the check: {exits['extra_cases']['runs']} runs, must exit 1: {exits['extra_cases']['all']}")
+        say(f"RESULT ended by the check's SIGINT: {exits['ended_by_sigint']['runs']} runs, status as it is: {exits['ended_by_sigint']['all']}")
+        return len(bad)
 
 
 def main():
@@ -1149,10 +1400,9 @@ def main():
     ap.add_argument("--work", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--phases", default="enumerate,counts,reads,pages,local,text")
-    ap.add_argument("--control-bin", help="the mutant, for the phase `control`")
     ap.add_argument("--doc", default="docs/api/v3.md", help="the command reference (the table 'Command line' of v3.md)")
     a = ap.parse_args()
-    Check(a).run()
+    sys.exit(1 if Check(a).run() else 0)
 
 
 if __name__ == "__main__":

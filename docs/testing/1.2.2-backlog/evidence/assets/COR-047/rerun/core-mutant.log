@@ -1,0 +1,91 @@
+mode mutant; commit 73ec2a732f87a85a4fcd7b98fcff2e71a1a25bac; load 4.65 8.66 9.74; seeds 2000
+ M daemon/src/machine/reconciler.rs
+ M daemon/src/scheduler/model.rs
+ M daemon/src/state/alloc.rs
+ M daemon/src/state/read.rs
+?? daemon/src/state/read/
+warning: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+   Compiling nabedra-container-apps v1.2.3 (/home/dev/nca123/mut/daemon)
+    Finished `test` profile [optimized] target(s) in 3m 06s
+     Running unittests src/lib.rs (target/debug/deps/nabedra_container_apps-f0fcb347f6eda4f8)
+
+running 2 tests
+test state::read::cor047_sim::cor047_registry_names_nothing ... COR047 U seeds run: 2000
+COR047 U seeds in which no machine supports some app's image (pending seeds): 824
+COR047 U Allocate commands judged: 1296462
+COR047 U   OciAmd placed on amd64: 17944
+COR047 U   OciAmd placed on arm64: 629295
+COR047 U   OciArm placed on amd64: 631215
+COR047 U   OciArm placed on arm64: 18008
+COR047 U instance checks after settled phases: 101594 (74013 with a machine that supports the image, all placed; 27581 with none, all pending with the reason: 0)
+COR047 U Allocate commands for a stopped app: 0
+COR047 U machine refusals (no container created): 1260510 in 1772 seeds; parsed back from the product's message: 1260510; platforms learned: 3634
+COR047 FAILED seed 1: deploy: app0/main/0 placed on machine 0000000000000001 of arm64 after the platform linux/amd64 of sha256:0000000000000000000000000000000000000000000000000000000000010001 was learned
+COR047 FAILED seed 1: deploy: app0/main/1 placed on machine 0000000000000002 of arm64 after the platform linux/amd64 of sha256:0000000000000000000000000000000000000000000000000000000000010001 was learned
+COR047 FAILED seed 1: deploy: app0/main/0 placed on machine 0000000000000001 of arm64 after the platform linux/amd64 of sha256:0000000000000000000000000000000000000000000000000000000000010001 was learned
+COR047 FAILED seed 1: deploy: app0/main/1 placed on machine 0000000000000002 of arm64 after the platform linux/amd64 of sha256:0000000000000000000000000000000000000000000000000000000000010001 was learned
+COR047 FAILED seed 1: deploy: app0/main/0 placed on machine 0000000000000001 of arm64 after the platform linux/amd64 of sha256:0000000000000000000000000000000000000000000000000000000000010001 was learned
+COR047 FAILED seed 1: deploy: app0/main/1 placed on machine 0000000000000002 of arm64 after the platform linux/amd64 of sha256:0000000000000000000000000000000000000000000000000000000000010001 was learned
+COR047 FAILED seed 1: deploy: app0/main/0 placed on machine 0000000000000001 of arm64 after the platform linux/amd64 of sha256:0000000000000000000000000000000000000000000000000000000000010001 was learned
+COR047 FAILED seed 1: deploy: app0/main/1 placed on machine 0000000000000002 of arm64 after the platform linux/amd64 of sha256:0000000000000000000000000000000000000000000000000000000000010001 was learned
+COR047 FAILED seed 1: deploy: app0/main/0 placed on machine 0000000000000001 of arm64 after the platform linux/amd64 of sha256:0000000000000000000000000000000000000000000000000000000000010001 was learned
+COR047 FAILED seed 1: deploy: app0/main/1 placed on machine 0000000000000002 of arm64 after the platform linux/amd64 of sha256:0000000000000000000000000000000000000000000000000000000000010001 was learned
+COR047 FAILED seed 1: deploy: app0/main/0 placed on machine 0000000000000001 of arm64 after the platform linux/amd64 of sha256:0000000000000000000000000000000000000000000000000000000000010001 was learned
+COR047 FAILED seed 1: deploy: app0/main/1 placed on machine 0000000000000002 of arm64 after the platform linux/amd64 of sha256:0000000000000000000000000000000000000000000000000000000000010001 was learned
+COR047 FAILED ... (further failures not listed)
+COR047 U seeds failing: 1772 of 2000
+
+thread 'state::read::cor047_sim::cor047_registry_names_nothing' (4112515) panicked at src/state/read/cor047_sim.rs:544:5:
+assertion `left == right` failed: 1772 seeds failed
+  left: 1772
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test state::read::cor047_sim::cor047_registry_names_the_platforms ... COR047 A seeds run: 2000
+COR047 A seeds in which no machine supports some app's image (pending seeds): 624
+COR047 A Allocate commands judged: 89164
+COR047 A   AmdOnly placed on amd64: 14696
+COR047 A   AmdOnly placed on arm64: 14584
+COR047 A   ArmOnly placed on amd64: 15052
+COR047 A   ArmOnly placed on arm64: 15020
+COR047 A   Multi placed on amd64: 14765
+COR047 A   Multi placed on arm64: 15047
+COR047 A instance checks after settled phases: 101594 (83652 with a machine that supports the image, all placed; 17942 with none, all pending with the reason: 0)
+COR047 A Allocate commands for a stopped app: 0
+COR047 A machine refusals (no container created): 0 in 0 seeds; parsed back from the product's message: 0; platforms learned: 0
+COR047 FAILED seed 1: scale up: app1/main/2 (ArmOnly, supports ["arm64"]) placed on machine 0000000000000003 of amd64
+COR047 FAILED seed 1: scale up: app1/main/3 (ArmOnly, supports ["arm64"]) placed on machine 0000000000000004 of amd64
+COR047 FAILED seed 1: rollout: app1/main/3 (ArmOnly, supports ["arm64"]) placed on machine 0000000000000003 of amd64
+COR047 FAILED seed 1: restart: app1/main/0 (ArmOnly, supports ["arm64"]) placed on machine 0000000000000004 of amd64
+COR047 FAILED seed 1: start: app1/main/2 (ArmOnly, supports ["arm64"]) placed on machine 0000000000000003 of amd64
+COR047 FAILED seed 1: start: app1/main/3 (ArmOnly, supports ["arm64"]) placed on machine 0000000000000004 of amd64
+COR047 FAILED seed 2: deploy: app0/main/0 (ArmOnly, supports ["arm64"]) placed on machine 0000000000000001 of amd64
+COR047 FAILED seed 2: deploy: app1/main/0 (ArmOnly, supports ["arm64"]) placed on machine 0000000000000001 of amd64
+COR047 FAILED seed 2: deploy: app1/main/1 (ArmOnly, supports ["arm64"]) placed on machine 0000000000000002 of amd64
+COR047 FAILED seed 2: deploy: app0/main/0 (ArmOnly) has a row though no machine has its architecture
+COR047 FAILED seed 2: deploy: app1/main/0 (ArmOnly) has a row though no machine has its architecture
+COR047 FAILED seed 2: deploy: app1/main/1 (ArmOnly) has a row though no machine has its architecture
+COR047 FAILED ... (further failures not listed)
+COR047 A seeds failing: 1444 of 2000
+COR047 A multi placed on (amd64, arm64): (true, true)
+
+thread 'state::read::cor047_sim::cor047_registry_names_the_platforms' (4115330) panicked at src/state/read/cor047_sim.rs:530:5:
+assertion `left == right` failed: 1444 seeds failed
+  left: 1444
+ right: 0
+FAILED
+
+failures:
+
+failures:
+    state::read::cor047_sim::cor047_registry_names_nothing
+    state::read::cor047_sim::cor047_registry_names_the_platforms
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 34 filtered out; finished in 12.15s
+
+error: test failed, to rerun pass `--lib`
+cargo test exit 101
+load 9.68 8.36 9.31

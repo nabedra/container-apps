@@ -1,0 +1,1422 @@
+[
+ {
+  "attempts": [
+   {
+    "machine": "m1",
+    "max_d401_s": 0.531,
+    "n": 1
+   }
+  ],
+  "case": "exit0",
+  "event_id": 9,
+  "final": {
+   "attempt": 1,
+   "attempts": [
+    {
+     "attempt": 1,
+     "created_at": 1797861108216,
+     "exit_code": 0,
+     "finished_at": 1797861116308,
+     "machine_id": "0000000000000001",
+     "message": null,
+     "pending_ms": 428,
+     "pod_id": "_crons:sec302-cap.hr-94dc1912f3ad39fd:1",
+     "started_at": 1797861108644,
+     "state": "succeeded"
+    }
+   ],
+   "exit_code": 0,
+   "finished_at": "2026-12-21 13:51:56.308000+00:00",
+   "message": null,
+   "started_at": "2026-12-21 13:51:48.644000+00:00",
+   "state": "succeeded"
+  },
+  "gate": {
+   "load": 7.51,
+   "passed": true,
+   "waited_s": 0,
+   "what": "exit0#1"
+  },
+  "load_end": 5.43,
+  "load_start": 7.51,
+  "plan": [
+   "hold-ok"
+  ],
+  "run": 1,
+  "run_id": "hr-94dc1912f3ad39fd",
+  "uptime_end": "13:52:11 up 1 day, 14:35,  1 user,  load average: 5.43, 6.82, 4.21",
+  "uptime_start": "13:51:39 up 1 day, 14:35,  1 user,  load average: 7.51, 7.32, 4.29"
+ },
+ {
+  "attempts": [
+   {
+    "machine": "m1",
+    "max_d401_s": 0.883,
+    "n": 2
+   }
+  ],
+  "case": "exit0",
+  "event_id": 12,
+  "final": {
+   "attempt": 1,
+   "attempts": [
+    {
+     "attempt": 1,
+     "created_at": 1797861140218,
+     "exit_code": 0,
+     "finished_at": 1797861149691,
+     "machine_id": "0000000000000001",
+     "message": null,
+     "pending_ms": 426,
+     "pod_id": "_crons:sec302-cap.hr-0117a2fc4de3d8f0:1",
+     "started_at": 1797861140644,
+     "state": "succeeded"
+    }
+   ],
+   "exit_code": 0,
+   "finished_at": "2026-12-21 13:52:29.691000+00:00",
+   "message": null,
+   "started_at": "2026-12-21 13:52:20.644000+00:00",
+   "state": "succeeded"
+  },
+  "gate": {
+   "load": 5.43,
+   "passed": true,
+   "waited_s": 0,
+   "what": "exit0#2"
+  },
+  "load_end": 6.14,
+  "load_start": 5.43,
+  "plan": [
+   "hold-ok"
+  ],
+  "run": 2,
+  "run_id": "hr-0117a2fc4de3d8f0",
+  "uptime_end": "13:52:44 up 1 day, 14:36,  1 user,  load average: 6.14, 6.90, 4.34",
+  "uptime_start": "13:52:11 up 1 day, 14:35,  1 user,  load average: 5.43, 6.82, 4.21"
+ },
+ {
+  "attempts": [
+   {
+    "machine": "m1",
+    "max_d401_s": 1.056,
+    "n": 3
+   }
+  ],
+  "case": "exit0",
+  "event_id": 15,
+  "final": {
+   "attempt": 1,
+   "attempts": [
+    {
+     "attempt": 1,
+     "created_at": 1797861172216,
+     "exit_code": 0,
+     "finished_at": 1797861182376,
+     "machine_id": "0000000000000001",
+     "message": null,
+     "pending_ms": 1104,
+     "pod_id": "_crons:sec302-cap.hr-94e05717e3d87002:1",
+     "started_at": 1797861173320,
+     "state": "succeeded"
+    }
+   ],
+   "exit_code": 0,
+   "finished_at": "2026-12-21 13:53:02.376000+00:00",
+   "message": null,
+   "started_at": "2026-12-21 13:52:53.320000+00:00",
+   "state": "succeeded"
+  },
+  "gate": {
+   "load": 6.14,
+   "passed": true,
+   "waited_s": 0,
+   "what": "exit0#3"
+  },
+  "load_end": 5.63,
+  "load_start": 6.14,
+  "plan": [
+   "hold-ok"
+  ],
+  "run": 3,
+  "run_id": "hr-94e05717e3d87002",
+  "uptime_end": "13:53:16 up 1 day, 14:36,  1 user,  load average: 5.63, 6.69, 4.35",
+  "uptime_start": "13:52:44 up 1 day, 14:36,  1 user,  load average: 6.14, 6.90, 4.34"
+ },
+ {
+  "attempts": [
+   {
+    "machine": "m1",
+    "max_d401_s": 0.279,
+    "n": 4
+   }
+  ],
+  "case": "exit0",
+  "event_id": 18,
+  "final": {
+   "attempt": 1,
+   "attempts": [
+    {
+     "attempt": 1,
+     "created_at": 1797861204299,
+     "exit_code": 0,
+     "finished_at": 1797861212735,
+     "machine_id": "0000000000000001",
+     "message": null,
+     "pending_ms": 382,
+     "pod_id": "_crons:sec302-cap.hr-ed6d227a00a95f5b:1",
+     "started_at": 1797861204681,
+     "state": "succeeded"
+    }
+   ],
+   "exit_code": 0,
+   "finished_at": "2026-12-21 13:53:32.735000+00:00",
+   "message": null,
+   "started_at": "2026-12-21 13:53:24.681000+00:00",
+   "state": "succeeded"
+  },
+  "gate": {
+   "load": 5.63,
+   "passed": true,
+   "waited_s": 0,
+   "what": "exit0#4"
+  },
+  "load_end": 4.15,
+  "load_start": 5.63,
+  "plan": [
+   "hold-ok"
+  ],
+  "run": 4,
+  "run_id": "hr-ed6d227a00a95f5b",
+  "uptime_end": "13:53:47 up 1 day, 14:37,  1 user,  load average: 4.15, 6.22, 4.27",
+  "uptime_start": "13:53:16 up 1 day, 14:36,  1 user,  load average: 5.63, 6.69, 4.35"
+ },
+ {
+  "attempts": [
+   {
+    "machine": "m1",
+    "max_d401_s": 0.822,
+    "n": 5
+   }
+  ],
+  "case": "exit0",
+  "event_id": 21,
+  "final": {
+   "attempt": 1,
+   "attempts": [
+    {
+     "attempt": 1,
+     "created_at": 1797861236298,
+     "exit_code": 0,
+     "finished_at": 1797861244400,
+     "machine_id": "0000000000000001",
+     "message": null,
+     "pending_ms": 386,
+     "pod_id": "_crons:sec302-cap.hr-5d31b3e1d2b79a28:1",
+     "started_at": 1797861236684,
+     "state": "succeeded"
+    }
+   ],
+   "exit_code": 0,
+   "finished_at": "2026-12-21 13:54:04.400000+00:00",
+   "message": null,
+   "started_at": "2026-12-21 13:53:56.684000+00:00",
+   "state": "succeeded"
+  },
+  "gate": {
+   "load": 4.15,
+   "passed": true,
+   "waited_s": 0,
+   "what": "exit0#5"
+  },
+  "load_end": 3.09,
+  "load_start": 4.15,
+  "plan": [
+   "hold-ok"
+  ],
+  "run": 5,
+  "run_id": "hr-5d31b3e1d2b79a28",
+  "uptime_end": "13:54:19 up 1 day, 14:37,  1 user,  load average: 3.09, 5.72, 4.18",
+  "uptime_start": "13:53:47 up 1 day, 14:37,  1 user,  load average: 4.15, 6.22, 4.27"
+ },
+ {
+  "attempts": [
+   {
+    "machine": "m1",
+    "max_d401_s": 0.809,
+    "n": 6
+   }
+  ],
+  "case": "exit0",
+  "event_id": 24,
+  "final": {
+   "attempt": 1,
+   "attempts": [
+    {
+     "attempt": 1,
+     "created_at": 1797861266298,
+     "exit_code": 0,
+     "finished_at": 1797861275398,
+     "machine_id": "0000000000000001",
+     "message": null,
+     "pending_ms": 370,
+     "pod_id": "_crons:sec302-cap.hr-6c08d0568a91d8d3:1",
+     "started_at": 1797861266668,
+     "state": "succeeded"
+    }
+   ],
+   "exit_code": 0,
+   "finished_at": "2026-12-21 13:54:35.398000+00:00",
+   "message": null,
+   "started_at": "2026-12-21 13:54:26.668000+00:00",
+   "state": "succeeded"
+  },
+  "gate": {
+   "load": 3.09,
+   "passed": true,
+   "waited_s": 0,
+   "what": "exit0#6"
+  },
+  "load_end": 2.56,
+  "load_start": 3.09,
+  "plan": [
+   "hold-ok"
+  ],
+  "run": 6,
+  "run_id": "hr-6c08d0568a91d8d3",
+  "uptime_end": "13:54:50 up 1 day, 14:38,  1 user,  load average: 2.56, 5.35, 4.10",
+  "uptime_start": "13:54:19 up 1 day, 14:37,  1 user,  load average: 3.09, 5.72, 4.18"
+ },
+ {
+  "attempts": [
+   {
+    "machine": "m1",
+    "max_d401_s": 0.827,
+    "n": 7
+   }
+  ],
+  "case": "exit0",
+  "event_id": 27,
+  "final": {
+   "attempt": 1,
+   "attempts": [
+    {
+     "attempt": 1,
+     "created_at": 1797861298299,
+     "exit_code": 0,
+     "finished_at": 1797861307410,
+     "machine_id": "0000000000000001",
+     "message": null,
+     "pending_ms": 538,
+     "pod_id": "_crons:sec302-cap.hr-a231af63e35ba4e5:1",
+     "started_at": 1797861298837,
+     "state": "succeeded"
+    }
+   ],
+   "exit_code": 0,
+   "finished_at": "2026-12-21 13:55:07.410000+00:00",
+   "message": null,
+   "started_at": "2026-12-21 13:54:58.837000+00:00",
+   "state": "succeeded"
+  },
+  "gate": {
+   "load": 2.56,
+   "passed": true,
+   "waited_s": 0,
+   "what": "exit0#7"
+  },
+  "load_end": 4.44,
+  "load_start": 2.56,
+  "plan": [
+   "hold-ok"
+  ],
+  "run": 7,
+  "run_id": "hr-a231af63e35ba4e5",
+  "uptime_end": "13:55:22 up 1 day, 14:38,  1 user,  load average: 4.44, 5.55, 4.21",
+  "uptime_start": "13:54:50 up 1 day, 14:38,  1 user,  load average: 2.56, 5.35, 4.10"
+ },
+ {
+  "attempts": [
+   {
+    "machine": "m1",
+    "max_d401_s": 1.077,
+    "n": 8
+   }
+  ],
+  "case": "exit0",
+  "event_id": 30,
+  "final": {
+   "attempt": 1,
+   "attempts": [
+    {
+     "attempt": 1,
+     "created_at": 1797861330298,
+     "exit_code": 0,
+     "finished_at": 1797861339435,
+     "machine_id": "0000000000000001",
+     "message": null,
+     "pending_ms": 726,
+     "pod_id": "_crons:sec302-cap.hr-fd0104f334aab732:1",
+     "started_at": 1797861331024,
+     "state": "succeeded"
+    }
+   ],
+   "exit_code": 0,
+   "finished_at": "2026-12-21 13:55:39.435000+00:00",
+   "message": null,
+   "started_at": "2026-12-21 13:55:31.024000+00:00",
+   "state": "succeeded"
+  },
+  "gate": {
+   "load": 4.44,
+   "passed": true,
+   "waited_s": 0,
+   "what": "exit0#8"
+  },
+  "load_end": 4.42,
+  "load_start": 4.44,
+  "plan": [
+   "hold-ok"
+  ],
+  "run": 8,
+  "run_id": "hr-fd0104f334aab732",
+  "uptime_end": "13:55:53 up 1 day, 14:39,  1 user,  load average: 4.42, 5.46, 4.22",
+  "uptime_start": "13:55:22 up 1 day, 14:38,  1 user,  load average: 4.44, 5.55, 4.21"
+ },
+ {
+  "attempts": [
+   {
+    "machine": "m1",
+    "max_d401_s": 0.85,
+    "n": 9
+   }
+  ],
+  "case": "exit0",
+  "event_id": 33,
+  "final": {
+   "attempt": 1,
+   "attempts": [
+    {
+     "attempt": 1,
+     "created_at": 1797861362299,
+     "exit_code": 0,
+     "finished_at": 1797861370782,
+     "machine_id": "0000000000000001",
+     "message": null,
+     "pending_ms": 437,
+     "pod_id": "_crons:sec302-cap.hr-faffcd4d97f5dd8e:1",
+     "started_at": 1797861362736,
+     "state": "succeeded"
+    }
+   ],
+   "exit_code": 0,
+   "finished_at": "2026-12-21 13:56:10.782000+00:00",
+   "message": null,
+   "started_at": "2026-12-21 13:56:02.736000+00:00",
+   "state": "succeeded"
+  },
+  "gate": {
+   "load": 4.42,
+   "passed": true,
+   "waited_s": 0,
+   "what": "exit0#9"
+  },
+  "load_end": 2.72,
+  "load_start": 4.42,
+  "plan": [
+   "hold-ok"
+  ],
+  "run": 9,
+  "run_id": "hr-faffcd4d97f5dd8e",
+  "uptime_end": "13:56:25 up 1 day, 14:39,  1 user,  load average: 2.72, 4.92, 4.08",
+  "uptime_start": "13:55:53 up 1 day, 14:39,  1 user,  load average: 4.42, 5.46, 4.22"
+ },
+ {
+  "attempts": [
+   {
+    "machine": "m1",
+    "max_d401_s": 1.115,
+    "n": 10
+   }
+  ],
+  "case": "exit0",
+  "event_id": 36,
+  "final": {
+   "attempt": 1,
+   "attempts": [
+    {
+     "attempt": 1,
+     "created_at": 1797861394299,
+     "exit_code": 0,
+     "finished_at": 1797861403876,
+     "machine_id": "0000000000000001",
+     "message": null,
+     "pending_ms": 508,
+     "pod_id": "_crons:sec302-cap.hr-cd750ebe1de5bfdc:1",
+     "started_at": 1797861394807,
+     "state": "succeeded"
+    }
+   ],
+   "exit_code": 0,
+   "finished_at": "2026-12-21 13:56:43.876000+00:00",
+   "message": null,
+   "started_at": "2026-12-21 13:56:34.807000+00:00",
+   "state": "succeeded"
+  },
+  "gate": {
+   "load": 2.72,
+   "passed": true,
+   "waited_s": 0,
+   "what": "exit0#10"
+  },
+  "load_end": 4.85,
+  "load_start": 2.72,
+  "plan": [
+   "hold-ok"
+  ],
+  "run": 10,
+  "run_id": "hr-cd750ebe1de5bfdc",
+  "uptime_end": "13:56:58 up 1 day, 14:40,  1 user,  load average: 4.85, 5.15, 4.18",
+  "uptime_start": "13:56:25 up 1 day, 14:39,  1 user,  load average: 2.72, 4.92, 4.08"
+ },
+ {
+  "attempts": [
+   {
+    "machine": "m1",
+    "max_d401_s": 0.887,
+    "n": 11
+   },
+   {
+    "machine": "m1",
+    "max_d401_s": 1.004,
+    "n": 12
+   }
+  ],
+  "case": "exit1",
+  "event_id": 39,
+  "final": {
+   "attempt": 2,
+   "attempts": [
+    {
+     "attempt": 1,
+     "created_at": 1797861426298,
+     "exit_code": 1,
+     "finished_at": 1797861435964,
+     "machine_id": "0000000000000001",
+     "message": "container exited with code 1",
+     "pending_ms": 626,
+     "pod_id": "_crons:sec302-cap.hr-a7b5f79fe6d48fb3:1",
+     "started_at": 1797861426924,
+     "state": "failed"
+    },
+    {
+     "attempt": 2,
+     "created_at": 1797861437298,
+     "exit_code": 0,
+     "finished_at": 1797861455289,
+     "machine_id": "0000000000000001",
+     "message": null,
+     "pending_ms": 941,
+     "pod_id": "_crons:sec302-cap.hr-a7b5f79fe6d48fb3:2",
+     "started_at": 1797861438239,
+     "state": "succeeded"
+    }
+   ],
+   "exit_code": 0,
+   "finished_at": "2026-12-21 13:57:35.289000+00:00",
+   "message": null,
+   "started_at": "2026-12-21 13:57:06.924000+00:00",
+   "state": "succeeded"
+  },
+  "gate": {
+   "load": 4.85,
+   "passed": true,
+   "waited_s": 0,
+   "what": "exit1#1"
+  },
+  "load_end": 4.79,
+  "load_start": 4.85,
+  "plan": [
+   "hold-fail",
+   "hold-ok"
+  ],
+  "run": 1,
+  "run_id": "hr-a7b5f79fe6d48fb3",
+  "uptime_end": "13:57:49 up 1 day, 14:41,  1 user,  load average: 4.79, 5.11, 4.23",
+  "uptime_start": "13:56:58 up 1 day, 14:40,  1 user,  load average: 4.85, 5.15, 4.18"
+ },
+ {
+  "attempts": [
+   {
+    "machine": "m1",
+    "max_d401_s": 0.379,
+    "n": 13
+   },
+   {
+    "machine": "m1",
+    "max_d401_s": 0.409,
+    "n": 14
+   }
+  ],
+  "case": "exit1",
+  "event_id": 43,
+  "final": {
+   "attempt": 2,
+   "attempts": [
+    {
+     "attempt": 1,
+     "created_at": 1797861478297,
+     "exit_code": 1,
+     "finished_at": 1797861486822,
+     "machine_id": "0000000000000001",
+     "message": "container exited with code 1",
+     "pending_ms": 498,
+     "pod_id": "_crons:sec302-cap.hr-2c984d64301d39cc:1",
+     "started_at": 1797861478795,
+     "state": "failed"
+    },
+    {
+     "attempt": 2,
+     "created_at": 1797861488298,
+     "exit_code": 0,
+     "finished_at": 1797861505754,
+     "machine_id": "0000000000000001",
+     "message": null,
+     "pending_ms": 381,
+     "pod_id": "_crons:sec302-cap.hr-2c984d64301d39cc:2",
+     "started_at": 1797861488679,
+     "state": "succeeded"
+    }
+   ],
+   "exit_code": 0,
+   "finished_at": "2026-12-21 13:58:25.754000+00:00",
+   "message": null,
+   "started_at": "2026-12-21 13:57:58.795000+00:00",
+   "state": "succeeded"
+  },
+  "gate": {
+   "load": 4.79,
+   "passed": true,
+   "waited_s": 0,
+   "what": "exit1#2"
+  },
+  "load_end": 3.56,
+  "load_start": 4.79,
+  "plan": [
+   "hold-fail",
+   "hold-ok"
+  ],
+  "run": 2,
+  "run_id": "hr-2c984d64301d39cc",
+  "uptime_end": "13:58:40 up 1 day, 14:42,  1 user,  load average: 3.56, 4.71, 4.14",
+  "uptime_start": "13:57:49 up 1 day, 14:41,  1 user,  load average: 4.79, 5.11, 4.23"
+ },
+ {
+  "attempts": [
+   {
+    "machine": "m1",
+    "max_d401_s": 0.974,
+    "n": 15
+   },
+   {
+    "machine": "m1",
+    "max_d401_s": 0.975,
+    "n": 16
+   }
+  ],
+  "case": "exit1",
+  "event_id": 47,
+  "final": {
+   "attempt": 2,
+   "attempts": [
+    {
+     "attempt": 1,
+     "created_at": 1797861528298,
+     "exit_code": 1,
+     "finished_at": 1797861536706,
+     "machine_id": "0000000000000001",
+     "message": "container exited with code 1",
+     "pending_ms": 369,
+     "pod_id": "_crons:sec302-cap.hr-65e1b580f76e94cb:1",
+     "started_at": 1797861528667,
+     "state": "failed"
+    },
+    {
+     "attempt": 2,
+     "created_at": 1797861538299,
+     "exit_code": 0,
+     "finished_at": 1797861555920,
+     "machine_id": "0000000000000001",
+     "message": null,
+     "pending_ms": 552,
+     "pod_id": "_crons:sec302-cap.hr-65e1b580f76e94cb:2",
+     "started_at": 1797861538851,
+     "state": "succeeded"
+    }
+   ],
+   "exit_code": 0,
+   "finished_at": "2026-12-21 13:59:15.920000+00:00",
+   "message": null,
+   "started_at": "2026-12-21 13:58:48.667000+00:00",
+   "state": "succeeded"
+  },
+  "gate": {
+   "load": 3.56,
+   "passed": true,
+   "waited_s": 0,
+   "what": "exit1#3"
+  },
+  "load_end": 3.47,
+  "load_start": 3.56,
+  "plan": [
+   "hold-fail",
+   "hold-ok"
+  ],
+  "run": 3,
+  "run_id": "hr-65e1b580f76e94cb",
+  "uptime_end": "13:59:30 up 1 day, 14:42,  1 user,  load average: 3.47, 4.52, 4.10",
+  "uptime_start": "13:58:40 up 1 day, 14:42,  1 user,  load average: 3.56, 4.71, 4.14"
+ },
+ {
+  "attempts": [
+   {
+    "machine": "m1",
+    "max_d401_s": 0.35,
+    "n": 17
+   },
+   {
+    "machine": "m1",
+    "max_d401_s": 0.357,
+    "n": 18
+   }
+  ],
+  "case": "exit1",
+  "event_id": 51,
+  "final": {
+   "attempt": 2,
+   "attempts": [
+    {
+     "attempt": 1,
+     "created_at": 1797861578298,
+     "exit_code": 1,
+     "finished_at": 1797861585785,
+     "machine_id": "0000000000000001",
+     "message": "container exited with code 1",
+     "pending_ms": 454,
+     "pod_id": "_crons:sec302-cap.hr-f5c80a0035b8ecdc:1",
+     "started_at": 1797861578752,
+     "state": "failed"
+    },
+    {
+     "attempt": 2,
+     "created_at": 1797861587298,
+     "exit_code": 0,
+     "finished_at": 1797861604887,
+     "machine_id": "0000000000000001",
+     "message": null,
+     "pending_ms": 522,
+     "pod_id": "_crons:sec302-cap.hr-f5c80a0035b8ecdc:2",
+     "started_at": 1797861587820,
+     "state": "succeeded"
+    }
+   ],
+   "exit_code": 0,
+   "finished_at": "2026-12-21 14:00:04.887000+00:00",
+   "message": null,
+   "started_at": "2026-12-21 13:59:38.752000+00:00",
+   "state": "succeeded"
+  },
+  "gate": {
+   "load": 3.47,
+   "passed": true,
+   "waited_s": 0,
+   "what": "exit1#4"
+  },
+  "load_end": 5.0,
+  "load_start": 3.47,
+  "plan": [
+   "hold-fail",
+   "hold-ok"
+  ],
+  "run": 4,
+  "run_id": "hr-f5c80a0035b8ecdc",
+  "uptime_end": "14:00:19 up 1 day, 14:43,  1 user,  load average: 5.00, 4.75, 4.20",
+  "uptime_start": "13:59:30 up 1 day, 14:42,  1 user,  load average: 3.47, 4.52, 4.10"
+ },
+ {
+  "attempts": [
+   {
+    "machine": "m1",
+    "max_d401_s": 0.768,
+    "n": 19
+   },
+   {
+    "machine": "m1",
+    "max_d401_s": 0.166,
+    "n": 20
+   }
+  ],
+  "case": "exit1",
+  "event_id": 55,
+  "final": {
+   "attempt": 2,
+   "attempts": [
+    {
+     "attempt": 1,
+     "created_at": 1797861628298,
+     "exit_code": 1,
+     "finished_at": 1797861637396,
+     "machine_id": "0000000000000001",
+     "message": "container exited with code 1",
+     "pending_ms": 449,
+     "pod_id": "_crons:sec302-cap.hr-d064b2b56b2d597c:1",
+     "started_at": 1797861628747,
+     "state": "failed"
+    },
+    {
+     "attempt": 2,
+     "created_at": 1797861639299,
+     "exit_code": 0,
+     "finished_at": 1797861655834,
+     "machine_id": "0000000000000001",
+     "message": null,
+     "pending_ms": 497,
+     "pod_id": "_crons:sec302-cap.hr-d064b2b56b2d597c:2",
+     "started_at": 1797861639796,
+     "state": "succeeded"
+    }
+   ],
+   "exit_code": 0,
+   "finished_at": "2026-12-21 14:00:55.834000+00:00",
+   "message": null,
+   "started_at": "2026-12-21 14:00:28.747000+00:00",
+   "state": "succeeded"
+  },
+  "gate": {
+   "load": 5.0,
+   "passed": true,
+   "waited_s": 0,
+   "what": "exit1#5"
+  },
+  "load_end": 5.9,
+  "load_start": 5.0,
+  "plan": [
+   "hold-fail",
+   "hold-ok"
+  ],
+  "run": 5,
+  "run_id": "hr-d064b2b56b2d597c",
+  "uptime_end": "14:01:11 up 1 day, 14:44,  1 user,  load average: 5.90, 5.10, 4.35",
+  "uptime_start": "14:00:19 up 1 day, 14:43,  1 user,  load average: 5.00, 4.75, 4.20"
+ },
+ {
+  "attempts": [
+   {
+    "machine": "m1",
+    "max_d401_s": -5.199,
+    "n": 21
+   }
+  ],
+  "case": "timeout",
+  "event_id": 59,
+  "final": {
+   "attempt": 2,
+   "attempts": [
+    {
+     "attempt": 1,
+     "created_at": 1797861678298,
+     "exit_code": null,
+     "finished_at": 1797861719300,
+     "machine_id": "0000000000000001",
+     "message": "the run timed out after 40000 ms",
+     "pending_ms": 460,
+     "pod_id": "_crons:sec302-cap.hr-32f625306c13df60:1",
+     "started_at": 1797861678758,
+     "state": "failed"
+    },
+    {
+     "attempt": 2,
+     "created_at": 1797861724587,
+     "exit_code": 0,
+     "finished_at": 1797861733006,
+     "machine_id": "0000000000000001",
+     "message": null,
+     "pending_ms": 370,
+     "pod_id": "_crons:sec302-cap.hr-32f625306c13df60:2",
+     "started_at": 1797861724957,
+     "state": "succeeded"
+    }
+   ],
+   "exit_code": 0,
+   "finished_at": "2026-12-21 14:02:13.006000+00:00",
+   "message": null,
+   "started_at": "2026-12-21 14:01:18.758000+00:00",
+   "state": "succeeded"
+  },
+  "gate": {
+   "load": 5.9,
+   "passed": true,
+   "waited_s": 0,
+   "what": "timeout#1"
+  },
+  "load_end": 5.16,
+  "load_start": 5.9,
+  "plan": [
+   "hang",
+   "ok"
+  ],
+  "run": 1,
+  "run_id": "hr-32f625306c13df60",
+  "uptime_end": "14:02:19 up 1 day, 14:45,  1 user,  load average: 5.16, 4.95, 4.35",
+  "uptime_start": "14:01:11 up 1 day, 14:44,  1 user,  load average: 5.90, 5.10, 4.35"
+ },
+ {
+  "attempts": [
+   {
+    "machine": "m1",
+    "max_d401_s": -5.176,
+    "n": 23
+   }
+  ],
+  "case": "timeout",
+  "event_id": 63,
+  "final": {
+   "attempt": 2,
+   "attempts": [
+    {
+     "attempt": 1,
+     "created_at": 1797861748298,
+     "exit_code": null,
+     "finished_at": 1797861789301,
+     "machine_id": "0000000000000001",
+     "message": "the run timed out after 40000 ms",
+     "pending_ms": 989,
+     "pod_id": "_crons:sec302-cap.hr-795b8fdaff55b0b5:1",
+     "started_at": 1797861749287,
+     "state": "failed"
+    },
+    {
+     "attempt": 2,
+     "created_at": 1797861794623,
+     "exit_code": 0,
+     "finished_at": 1797861802705,
+     "machine_id": "0000000000000001",
+     "message": null,
+     "pending_ms": 361,
+     "pod_id": "_crons:sec302-cap.hr-795b8fdaff55b0b5:2",
+     "started_at": 1797861794984,
+     "state": "succeeded"
+    }
+   ],
+   "exit_code": 0,
+   "finished_at": "2026-12-21 14:03:22.705000+00:00",
+   "message": null,
+   "started_at": "2026-12-21 14:02:29.287000+00:00",
+   "state": "succeeded"
+  },
+  "gate": {
+   "load": 5.16,
+   "passed": true,
+   "waited_s": 0,
+   "what": "timeout#2"
+  },
+  "load_end": 3.8,
+  "load_start": 5.16,
+  "plan": [
+   "hang",
+   "ok"
+  ],
+  "run": 2,
+  "run_id": "hr-795b8fdaff55b0b5",
+  "uptime_end": "14:03:29 up 1 day, 14:46,  1 user,  load average: 3.80, 4.64, 4.29",
+  "uptime_start": "14:02:19 up 1 day, 14:45,  1 user,  load average: 5.16, 4.95, 4.35"
+ },
+ {
+  "attempts": [
+   {
+    "machine": "m1",
+    "max_d401_s": -5.278,
+    "n": 25
+   }
+  ],
+  "case": "timeout",
+  "event_id": 67,
+  "final": {
+   "attempt": 2,
+   "attempts": [
+    {
+     "attempt": 1,
+     "created_at": 1797861818299,
+     "exit_code": null,
+     "finished_at": 1797861859297,
+     "machine_id": "0000000000000001",
+     "message": "the run timed out after 40000 ms",
+     "pending_ms": 554,
+     "pod_id": "_crons:sec302-cap.hr-bedb40308abdad10:1",
+     "started_at": 1797861818853,
+     "state": "failed"
+    },
+    {
+     "attempt": 2,
+     "created_at": 1797861864721,
+     "exit_code": 0,
+     "finished_at": 1797861872105,
+     "machine_id": "0000000000000001",
+     "message": null,
+     "pending_ms": 345,
+     "pod_id": "_crons:sec302-cap.hr-bedb40308abdad10:2",
+     "started_at": 1797861865066,
+     "state": "succeeded"
+    }
+   ],
+   "exit_code": 0,
+   "finished_at": "2026-12-21 14:04:32.105000+00:00",
+   "message": null,
+   "started_at": "2026-12-21 14:03:38.853000+00:00",
+   "state": "succeeded"
+  },
+  "gate": {
+   "load": 3.8,
+   "passed": true,
+   "waited_s": 0,
+   "what": "timeout#3"
+  },
+  "load_end": 2.65,
+  "load_start": 3.8,
+  "plan": [
+   "hang",
+   "ok"
+  ],
+  "run": 3,
+  "run_id": "hr-bedb40308abdad10",
+  "uptime_end": "14:04:39 up 1 day, 14:48,  1 user,  load average: 2.65, 4.08, 4.11",
+  "uptime_start": "14:03:30 up 1 day, 14:46,  1 user,  load average: 3.80, 4.64, 4.29"
+ },
+ {
+  "attempts": [
+   {
+    "machine": "m1",
+    "max_d401_s": -5.433,
+    "n": 27
+   }
+  ],
+  "case": "timeout",
+  "event_id": 71,
+  "final": {
+   "attempt": 2,
+   "attempts": [
+    {
+     "attempt": 1,
+     "created_at": 1797861888298,
+     "exit_code": null,
+     "finished_at": 1797861929297,
+     "machine_id": "0000000000000001",
+     "message": "the run timed out after 40000 ms",
+     "pending_ms": 696,
+     "pod_id": "_crons:sec302-cap.hr-274a76d5f19e197f:1",
+     "started_at": 1797861888994,
+     "state": "failed"
+    },
+    {
+     "attempt": 2,
+     "created_at": 1797861934839,
+     "exit_code": 0,
+     "finished_at": 1797861942264,
+     "machine_id": "0000000000000001",
+     "message": null,
+     "pending_ms": 378,
+     "pod_id": "_crons:sec302-cap.hr-274a76d5f19e197f:2",
+     "started_at": 1797861935217,
+     "state": "succeeded"
+    }
+   ],
+   "exit_code": 0,
+   "finished_at": "2026-12-21 14:05:42.264000+00:00",
+   "message": null,
+   "started_at": "2026-12-21 14:04:48.994000+00:00",
+   "state": "succeeded"
+  },
+  "gate": {
+   "load": 2.65,
+   "passed": true,
+   "waited_s": 0,
+   "what": "timeout#4"
+  },
+  "load_end": 2.28,
+  "load_start": 2.65,
+  "plan": [
+   "hang",
+   "ok"
+  ],
+  "run": 4,
+  "run_id": "hr-274a76d5f19e197f",
+  "uptime_end": "14:05:50 up 1 day, 14:49,  1 user,  load average: 2.28, 3.71, 3.98",
+  "uptime_start": "14:04:39 up 1 day, 14:48,  1 user,  load average: 2.65, 4.08, 4.11"
+ },
+ {
+  "attempts": [
+   {
+    "machine": "m1",
+    "max_d401_s": -5.236,
+    "n": 29
+   }
+  ],
+  "case": "timeout",
+  "event_id": 75,
+  "final": {
+   "attempt": 2,
+   "attempts": [
+    {
+     "attempt": 1,
+     "created_at": 1797861958298,
+     "exit_code": null,
+     "finished_at": 1797861999297,
+     "machine_id": "0000000000000001",
+     "message": "the run timed out after 40000 ms",
+     "pending_ms": 443,
+     "pod_id": "_crons:sec302-cap.hr-06a9aea516838083:1",
+     "started_at": 1797861958741,
+     "state": "failed"
+    },
+    {
+     "attempt": 2,
+     "created_at": 1797862004672,
+     "exit_code": 0,
+     "finished_at": 1797862013477,
+     "machine_id": "0000000000000001",
+     "message": null,
+     "pending_ms": 768,
+     "pod_id": "_crons:sec302-cap.hr-06a9aea516838083:2",
+     "started_at": 1797862005440,
+     "state": "succeeded"
+    }
+   ],
+   "exit_code": 0,
+   "finished_at": "2026-12-21 14:06:53.477000+00:00",
+   "message": null,
+   "started_at": "2026-12-21 14:05:58.741000+00:00",
+   "state": "succeeded"
+  },
+  "gate": {
+   "load": 2.28,
+   "passed": true,
+   "waited_s": 0,
+   "what": "timeout#5"
+  },
+  "load_end": 2.77,
+  "load_start": 2.28,
+  "plan": [
+   "hang",
+   "ok"
+  ],
+  "run": 5,
+  "run_id": "hr-06a9aea516838083",
+  "uptime_end": "14:07:00 up 1 day, 14:50,  1 user,  load average: 2.77, 3.60, 3.93",
+  "uptime_start": "14:05:50 up 1 day, 14:49,  1 user,  load average: 2.28, 3.71, 3.98"
+ },
+ {
+  "attempts": [
+   {
+    "machine": "m1",
+    "max_d401_s": 0.556,
+    "n": 31
+   }
+  ],
+  "case": "kill",
+  "event_id": 79,
+  "final": {
+   "attempt": 2,
+   "attempts": [
+    {
+     "attempt": 1,
+     "created_at": 1797862028299,
+     "exit_code": 137,
+     "finished_at": 1797862037489,
+     "machine_id": "0000000000000001",
+     "message": "container exited with code 137",
+     "pending_ms": 1139,
+     "pod_id": "_crons:sec302-cap.hr-ad23be4270cf4dbe:1",
+     "started_at": 1797862029438,
+     "state": "failed"
+    },
+    {
+     "attempt": 2,
+     "created_at": 1797862039301,
+     "exit_code": 0,
+     "finished_at": 1797862047865,
+     "machine_id": "0000000000000001",
+     "message": null,
+     "pending_ms": 526,
+     "pod_id": "_crons:sec302-cap.hr-ad23be4270cf4dbe:2",
+     "started_at": 1797862039827,
+     "state": "succeeded"
+    }
+   ],
+   "exit_code": 0,
+   "finished_at": "2026-12-21 14:07:27.865000+00:00",
+   "message": null,
+   "started_at": "2026-12-21 14:07:09.438000+00:00",
+   "state": "succeeded"
+  },
+  "gate": {
+   "load": 2.77,
+   "passed": true,
+   "waited_s": 0,
+   "what": "kill#1"
+  },
+  "load_end": 3.95,
+  "load_start": 2.77,
+  "plan": [
+   "hang",
+   "ok"
+  ],
+  "run": 1,
+  "run_id": "hr-ad23be4270cf4dbe",
+  "uptime_end": "14:07:32 up 1 day, 14:50,  1 user,  load average: 3.95, 3.85, 4.00",
+  "uptime_start": "14:07:00 up 1 day, 14:50,  1 user,  load average: 2.77, 3.60, 3.93"
+ },
+ {
+  "attempts": [
+   {
+    "machine": "m1",
+    "max_d401_s": 0.204,
+    "n": 33
+   }
+  ],
+  "case": "kill",
+  "event_id": 83,
+  "final": {
+   "attempt": 2,
+   "attempts": [
+    {
+     "attempt": 1,
+     "created_at": 1797862060298,
+     "exit_code": 137,
+     "finished_at": 1797862072359,
+     "machine_id": "0000000000000001",
+     "message": "container exited with code 137",
+     "pending_ms": 2031,
+     "pod_id": "_crons:sec302-cap.hr-c3935f7d0e1a1690:1",
+     "started_at": 1797862062329,
+     "state": "failed"
+    },
+    {
+     "attempt": 2,
+     "created_at": 1797862074297,
+     "exit_code": 0,
+     "finished_at": 1797862083082,
+     "machine_id": "0000000000000001",
+     "message": null,
+     "pending_ms": 749,
+     "pod_id": "_crons:sec302-cap.hr-c3935f7d0e1a1690:2",
+     "started_at": 1797862075046,
+     "state": "succeeded"
+    }
+   ],
+   "exit_code": 0,
+   "finished_at": "2026-12-21 14:08:03.082000+00:00",
+   "message": null,
+   "started_at": "2026-12-21 14:07:42.329000+00:00",
+   "state": "succeeded"
+  },
+  "gate": {
+   "load": 3.95,
+   "passed": true,
+   "waited_s": 0,
+   "what": "kill#2"
+  },
+  "load_end": 8.2,
+  "load_start": 3.95,
+  "plan": [
+   "hang",
+   "ok"
+  ],
+  "run": 2,
+  "run_id": "hr-c3935f7d0e1a1690",
+  "uptime_end": "14:08:07 up 1 day, 14:51,  1 user,  load average: 8.20, 4.82, 4.32",
+  "uptime_start": "14:07:32 up 1 day, 14:50,  1 user,  load average: 3.95, 3.85, 4.00"
+ },
+ {
+  "attempts": [
+   {
+    "machine": "m1",
+    "max_d401_s": 0.906,
+    "n": 35
+   }
+  ],
+  "case": "kill",
+  "event_id": 87,
+  "final": {
+   "attempt": 2,
+   "attempts": [
+    {
+     "attempt": 1,
+     "created_at": 1797862126298,
+     "exit_code": 137,
+     "finished_at": 1797862135799,
+     "machine_id": "0000000000000001",
+     "message": "container exited with code 137",
+     "pending_ms": 447,
+     "pod_id": "_crons:sec302-cap.hr-b6368c489ce6ce5b:1",
+     "started_at": 1797862126745,
+     "state": "failed"
+    },
+    {
+     "attempt": 2,
+     "created_at": 1797862137298,
+     "exit_code": 0,
+     "finished_at": 1797862147190,
+     "machine_id": "0000000000000001",
+     "message": null,
+     "pending_ms": 848,
+     "pod_id": "_crons:sec302-cap.hr-b6368c489ce6ce5b:2",
+     "started_at": 1797862138146,
+     "state": "succeeded"
+    }
+   ],
+   "exit_code": 0,
+   "finished_at": "2026-12-21 14:09:07.190000+00:00",
+   "message": null,
+   "started_at": "2026-12-21 14:08:46.745000+00:00",
+   "state": "succeeded"
+  },
+  "gate": {
+   "load": 7.42,
+   "passed": true,
+   "waited_s": 30,
+   "what": "kill#3"
+  },
+  "load_end": 9.27,
+  "load_start": 7.42,
+  "plan": [
+   "hang",
+   "ok"
+  ],
+  "run": 3,
+  "run_id": "hr-b6368c489ce6ce5b",
+  "uptime_end": "14:09:10 up 1 day, 14:52,  1 user,  load average: 9.27, 5.74, 4.67",
+  "uptime_start": "14:08:37 up 1 day, 14:51,  1 user,  load average: 7.42, 5.00, 4.40"
+ },
+ {
+  "attempts": [
+   {
+    "machine": "m1",
+    "max_d401_s": 2.71,
+    "n": 37
+   }
+  ],
+  "case": "kill",
+  "event_id": 91,
+  "final": {
+   "attempt": 2,
+   "attempts": [
+    {
+     "attempt": 1,
+     "created_at": 1797862308299,
+     "exit_code": 137,
+     "finished_at": 1797862319210,
+     "machine_id": "0000000000000001",
+     "message": "container exited with code 137",
+     "pending_ms": 571,
+     "pod_id": "_crons:sec302-cap.hr-27a02c332454c093:1",
+     "started_at": 1797862308870,
+     "state": "failed"
+    },
+    {
+     "attempt": 2,
+     "created_at": 1797862320776,
+     "exit_code": 0,
+     "finished_at": 1797862331909,
+     "machine_id": "0000000000000001",
+     "message": null,
+     "pending_ms": 1036,
+     "pod_id": "_crons:sec302-cap.hr-27a02c332454c093:2",
+     "started_at": 1797862321812,
+     "state": "succeeded"
+    }
+   ],
+   "exit_code": 0,
+   "finished_at": "2026-12-21 14:12:11.909000+00:00",
+   "message": null,
+   "started_at": "2026-12-21 14:11:48.870000+00:00",
+   "state": "succeeded"
+  },
+  "gate": {
+   "load": 7.89,
+   "passed": true,
+   "waited_s": 150,
+   "what": "kill#4"
+  },
+  "load_end": 10.03,
+  "load_start": 7.89,
+  "plan": [
+   "hang",
+   "ok"
+  ],
+  "run": 4,
+  "run_id": "hr-27a02c332454c093",
+  "uptime_end": "14:12:13 up 1 day, 14:55,  1 user,  load average: 10.03, 7.54, 5.56",
+  "uptime_start": "14:11:40 up 1 day, 14:55,  1 user,  load average: 7.89, 6.92, 5.30"
+ },
+ {
+  "attempts": [
+   {
+    "machine": "m1",
+    "max_d401_s": 0.289,
+    "n": 39
+   }
+  ],
+  "case": "kill",
+  "event_id": 95,
+  "final": {
+   "attempt": 2,
+   "attempts": [
+    {
+     "attempt": 1,
+     "created_at": 1797862612304,
+     "exit_code": 137,
+     "finished_at": 1797862621255,
+     "machine_id": "0000000000000001",
+     "message": "container exited with code 137",
+     "pending_ms": 908,
+     "pod_id": "_crons:sec302-cap.hr-8347c0e231fd547c:1",
+     "started_at": 1797862613212,
+     "state": "failed"
+    },
+    {
+     "attempt": 2,
+     "created_at": 1797862622298,
+     "exit_code": 0,
+     "finished_at": 1797862631973,
+     "machine_id": "0000000000000001",
+     "message": null,
+     "pending_ms": 629,
+     "pod_id": "_crons:sec302-cap.hr-8347c0e231fd547c:2",
+     "started_at": 1797862622927,
+     "state": "succeeded"
+    }
+   ],
+   "exit_code": 0,
+   "finished_at": "2026-12-21 14:17:11.973000+00:00",
+   "message": null,
+   "started_at": "2026-12-21 14:16:53.212000+00:00",
+   "state": "succeeded"
+  },
+  "gate": {
+   "load": 7.04,
+   "passed": true,
+   "waited_s": 270,
+   "what": "kill#5"
+  },
+  "load_end": 9.99,
+  "load_start": 7.04,
+  "plan": [
+   "hang",
+   "ok"
+  ],
+  "run": 5,
+  "run_id": "hr-8347c0e231fd547c",
+  "uptime_end": "14:17:16 up 1 day, 15:00,  1 user,  load average: 9.99, 11.15, 8.16",
+  "uptime_start": "14:16:43 up 1 day, 15:00,  1 user,  load average: 7.04, 11.02, 8.02"
+ }
+]

@@ -14,6 +14,7 @@
 //!   [`Proxy`].
 //! - [`api`] serves the admin and peer APIs; [`cli`] is its client.
 
+pub mod acme;
 pub mod api;
 pub mod auth;
 pub mod certificates;
@@ -24,6 +25,7 @@ pub mod ecr;
 pub mod error;
 pub mod events;
 pub mod handlers;
+pub mod ingress; // 1.2.6
 pub mod install;
 pub mod jobs;
 pub mod leader;
@@ -98,7 +100,24 @@ pub trait ContainerRuntime: Send + Sync + 'static {
             platforms: Vec::new(),
         })
     }
+    /// The architecture of the Linux image whose single manifest is `digest`, read from its
+    /// registry, for an image [`ContainerRuntime::inspect_image`] names no platform of. `None`
+    /// when the registry does not say in a bounded time.
+    async fn manifest_architecture(
+        &self,
+        _image: &ImageRef,
+        _digest: &ImageDigest,
+        _auth: Option<&RegistryAuth>,
+    ) -> Option<String> {
+        None
+    }
     async fn pull(&self, image: &ImageRef, auth: Option<&RegistryAuth>) -> Result<ImageDigest>;
+    /// The platform of the local image `image`, read from the image itself (its config), as
+    /// `os/architecture` with the wire architecture name (`linux/arm64`). `None` when the
+    /// runtime cannot tell; then nothing is compared before a container is created.
+    async fn image_platform(&self, _image: &ImageRef) -> Result<Option<String>> {
+        Ok(None)
+    }
     /// (1.2.2) The names the local image store holds for the image `reference` names (its
     /// tags and repository digests), `None` when it has no such image. A runtime without an
     /// image store answers unavailable, and image collection then removes nothing.
@@ -291,7 +310,7 @@ pub async fn check_host(
     Ok(missing)
 }
 
-/// Caddy in the product (`proxy/`). Loads the full route set each time, with the stored
+/// The ingress of this machine (`proxy/`). Loads the full route set each time, with the stored
 /// certificates its routes select (1.2.1).
 #[async_trait]
 pub trait Proxy: Send + Sync + 'static {
@@ -305,10 +324,35 @@ pub trait Proxy: Send + Sync + 'static {
     fn settled_at(&self) -> tokio::time::Instant {
         tokio::time::Instant::now()
     }
+    /// (1.2.6) Which of the ports 80 and 443 another program has.
+    async fn taken_ports(&self) -> Vec<u16> {
+        Vec::new()
+    }
     /// (1.2.2) From now on gives each loaded route only its pods outside `unreachable` (the
     /// blocks of machines this machine cannot reach), or all of them when none would be left.
     /// Changes neither the routes `load` was given nor the proxy's config.
     async fn leave_out(&self, _unreachable: &std::collections::BTreeSet<Ipv4Net>) -> Result<()> {
+        Ok(())
+    }
+    /// (1.2.6) Called before each `load` with the view its routes come from.
+    fn see(&self, _view: &View) {}
+    /// (1.2.6) Whether Caddy serves here: its wake calls are answered then and its metrics read.
+    fn caddy(&self) -> bool {
+        true
+    }
+    /// (1.2.6) The requests of each domain that something else than Caddy counted.
+    async fn activity(
+        &self,
+    ) -> Result<std::collections::BTreeMap<String, ingress::protocol::Activity>> {
+        Ok(Default::default())
+    }
+    /// (1.2.6) Looks after the ingress, and moves it from Caddy to ours, for as long as this
+    /// machine's part of the daemon runs.
+    async fn run(&self, _ctx: &machine::MachineContext) {
+        std::future::pending().await
+    }
+    /// (1.2.6) Makes the ingress run this daemon's version. An error leaves the one that served.
+    async fn become_current(&self) -> Result<()> {
         Ok(())
     }
 }
@@ -445,6 +489,13 @@ pub struct NodeConfig {
     // extend here: P5 (webhooks)
     /// PEM files with extra trust roots for webhook delivery, on top of the system roots.
     pub extra_webhook_roots: Vec<PathBuf>,
+    // 1.2.6 automatic certificates (`acme`). Every controller needs the same values.
+    /// The directory address of the certificate authority.
+    pub acme_directory: String,
+    /// The certificate profile that orders ask the authority for. Empty: its default.
+    pub acme_profile: String,
+    /// PEM files with extra trust roots for the connection to the certificate authority.
+    pub extra_acme_roots: Vec<PathBuf>,
     /// Lets cluster webhooks target loopback addresses (`127.0.0.0/8`, `::1`, `localhost`) on
     /// ports other than the daemon's own. Off by default: a webhook never targets the machine
     /// that delivers it (v2.md §7.4, SEC-040). In-process test clusters, whose receivers listen
@@ -464,6 +515,12 @@ pub struct NodeConfig {
     /// for this long is removed (1 hour; `machine::images`). Zero turns the removal off: pulls
     /// are still recorded, and no image is removed. Absent: 1 hour.
     pub image_retention: Duration,
+    /// (1.2.6) After the move to the ingress of nca: how long Caddy may keep the connections it
+    /// has, and how long it stays to go back to (24 hours). Then it is removed.
+    pub ingress_caddy_stay: Duration,
+    /// A stored job run log older than this is deleted, whether or not another log is
+    /// stored (`machine::joblogs`; tests shorten it). Absent: 7 days.
+    pub job_log_retention: Duration,
     /// (tests) A directory standing in for this host's block devices and NFS exports:
     /// `<dir>/<external_id>/` is an attached disk, a `.nca-filesystem` file in it a
     /// filesystem, and `<dir>/journal` records every format, mount, unmount and grow.
@@ -535,12 +592,17 @@ impl Default for NodeConfig {
             usage_failing_after: Duration::from_secs(5 * 60),
             usage_parallel: 16,
             extra_webhook_roots: Vec::new(),
+            acme_directory: "https://acme-v02.api.letsencrypt.org/directory".into(),
+            acme_profile: String::new(),
+            extra_acme_roots: Vec::new(),
             allow_loopback_webhooks: false,
             admin_sans: Vec::new(),
             volume_repeat: Duration::from_secs(10 * 60),
             volume_idle_detach: Duration::from_secs(5 * 60),
             volume_force_detach: Duration::from_secs(5 * 60),
             image_retention: Duration::from_secs(60 * 60),
+            ingress_caddy_stay: Duration::from_secs(24 * 3600),
+            job_log_retention: Duration::from_secs(7 * 24 * 3600),
             #[cfg(feature = "integration-faults")]
             fake_block_devices: None,
         }
@@ -618,6 +680,8 @@ pub struct NodeCluster {
     pub view: machine::view::ViewCache,
     pub(crate) signer: Arc<auth::signed::Signer>,
     pub(crate) authorization_issuer: Arc<machine::authorization::Issuer>,
+    /// `nca machine leave` of this machine, one at a time (`api::v2::local::leave`).
+    pub(crate) leave: Arc<tokio::sync::Mutex<()>>,
 }
 
 impl NodeCluster {
@@ -796,9 +860,11 @@ impl Node {
         let me = identity.machine;
         let advertise = cfg.advertise.unwrap_or(cfg.listen);
         // 1.1.0 (P6): measure this machine's facts at every start (CPU, memory, disk, cloud
-        // metadata); the status sender reports them while they differ from the cluster's.
+        // metadata); the status sender reports them while they differ from the cluster's, from
+        // the moment they are stored (the send loop would otherwise see them at its resync).
+        let status = machine::status::StatusSender::new(local.clone());
         {
-            let (cfg, local) = (cfg.clone(), local.clone());
+            let (cfg, local, status) = (cfg.clone(), local.clone(), status.clone());
             tasks.push(tokio::spawn(async move {
                 let facts =
                     machine::facts::measure(&cfg.data_dir, cfg.metadata_url.as_deref()).await;
@@ -812,6 +878,7 @@ impl Node {
                     }
                     Err(e) => tracing::warn!("cannot encode this machine's facts: {e}"),
                 }
+                status.facts_measured();
             }));
         }
         let tls = auth::PeerTls::new(&identity)?;
@@ -906,6 +973,7 @@ impl Node {
             view: view.clone(),
             signer,
             authorization_issuer: Arc::new(Default::default()),
+            leave: Default::default(),
         };
 
         // Network: the bridge for this machine's block, then DNS on its gateway. A machine
@@ -939,11 +1007,13 @@ impl Node {
             proxy,
             local: local.clone(),
             view,
-            status: machine::status::StatusSender::new(local.clone()),
+            status,
             wake: machine::wake::Wake::default(),
+            automatic: machine::certificates::Answering::default(),
             secret_cache_key: machine::secrets::local_key(&local)?,
             authorization,
             dns,
+            swim: swim.clone(),
             peer_tls: tls.client.clone(),
             gone: Arc::new(gone_tx),
             ecr: Arc::new(ecr::EcrTokens::new(
@@ -1265,8 +1335,38 @@ fn refuse_foreign_data_dir(cfg: &NodeConfig, local: &local::LocalHandle) -> Resu
 /// F (daemon webhooks, deliveries).
 pub mod local {
     use crate::Result;
-    use std::path::Path;
+    use std::collections::BTreeSet;
+    use std::path::{Path, PathBuf};
     use std::sync::{Arc, Mutex};
+
+    /// Opens a database of the data directory with [`crate::state::schema::PRAGMAS`].
+    ///
+    /// SQLite reads a WAL database only with its index in a `-shm` file of 32 KiB, which the
+    /// last close deletes: on a full disk it cannot be made again, and the daemon could not
+    /// start. Then the index is kept in memory (SQLite's `unix-excl`): no other process can
+    /// open the database until this one ends, and what is stored can be read. All connections
+    /// of this process to one database keep the index in the same place, because a mix would
+    /// give up the lock that keeps other processes out.
+    pub(crate) fn open_database(path: &Path) -> rusqlite::Result<rusqlite::Connection> {
+        static IN_MEMORY: Mutex<BTreeSet<PathBuf>> = Mutex::new(BTreeSet::new());
+        let mut in_memory = IN_MEMORY.lock().unwrap_or_else(|e| e.into_inner());
+        if !in_memory.contains(path) {
+            let conn = rusqlite::Connection::open(path)?;
+            match conn.execute_batch(crate::state::schema::PRAGMAS) {
+                Err(e)
+                    if e.sqlite_extended_error_code()
+                        == Some(rusqlite::ffi::SQLITE_IOERR_SHMSIZE) => {}
+                result => return result.map(|()| conn),
+            }
+            tracing::warn!(path = %path.display(),
+                "the disk is full: keeping the index of this database in memory");
+            in_memory.insert(path.to_path_buf());
+        }
+        let flags = rusqlite::OpenFlags::default();
+        let conn = rusqlite::Connection::open_with_flags_and_vfs(path, flags, c"unix-excl")?;
+        conn.execute_batch(crate::state::schema::PRAGMAS)?;
+        Ok(conn)
+    }
 
     /// One connection, WAL, `synchronous=FULL`; schema in [`crate::state::schema::LOCAL_DB`].
     #[derive(Clone)]
@@ -1279,8 +1379,7 @@ pub mod local {
             if let Some(dir) = path.parent() {
                 std::fs::create_dir_all(dir)?;
             }
-            let conn = rusqlite::Connection::open(path)?;
-            conn.execute_batch(crate::state::schema::PRAGMAS)?;
+            let conn = open_database(path)?;
             // Every table (identity, view, pending_report, ...) exists before any reader.
             conn.execute_batch(crate::state::schema::LOCAL_DB)?;
             if !conn.query_row(

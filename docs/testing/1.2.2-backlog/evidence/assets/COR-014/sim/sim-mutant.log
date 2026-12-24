@@ -1,0 +1,37 @@
+mode mutant; commit 73ec2a732f87a85a4fcd7b98fcff2e71a1a25bac; load 16.07 13.61 11.15; 2026-12-21T19:31:45Z
+ M daemon/src/scheduler/mod.rs
+?? daemon/tests/cor014_labels_sim.rs
+480 |     let mut pass = |a: &mut World, b: &mut World, label: &str, stats: &mut Stats| -> Result<(), String> {
+    Finished `test` profile [optimized] target(s) in 4m 36s
+     Running tests/cor014_labels_sim.rs (target/debug/deps/cor014_labels_sim-26c714aaf6c986b2)
+running 1 test
+judged seeds 1..=2000; machines per seed 3 + ((seed - 1) mod 5)
+seeds identical: 238 of 2000
+Allocate commands compared: 10539
+seeds that placed at least one pod: 238
+label operations in the labelled world (key writes and deletes): 14273
+placements onto a machine labelled preferred=true: 1482; placements elsewhere while a preferred=true machine was eligible: 2109
+FAILED seed 2: operation 18, pass 0: with labels 3 commands ["app1/p0/1@0000000000000001/g2", "app1/p0/2@0000000000000003/g2", "app1/p0/3@0000000000000003/g2"]; without 3 commands ["app1/p0/1@0000000000000001/g2", "app1/p0/2@0000000000000002/g2", "app1/p0/3@0000000000000004/g2"]
+FAILED seed 3: operation 5, pass 0: with labels 4 commands ["app1/p1/0@0000000000000002/g1", "app1/p1/1@0000000000000002/g1", "app1/p0/0@0000000000000002/g1", "app1/p0/1@0000000000000002/g1"]; without 4 commands ["app1/p1/0@0000000000000002/g1", "app1/p1/1@0000000000000002/g1", "app1/p0/0@0000000000000002/g1", "app1/p0/1@0000000000000003/g1"]
+FAILED seed 4: operation 1, pass 0: with labels 2 commands ["app0/p0/0@0000000000000005/g1", "app0/p0/1@0000000000000005/g1"]; without 2 commands ["app0/p0/0@0000000000000001/g1", "app0/p0/1@0000000000000005/g1"]
+FAILED seed 5: operation 3, pass 0: with labels 6 commands ["app0/p1/0@0000000000000007/g1", "app0/p1/1@0000000000000007/g1", "app0/p0/0@0000000000000007/g1", "app0/p0/1@0000000000000007/g1", "app0/p0/2@0000000000000007/g1", "app0/p0/3@0000000000000007/g1"]; without 6 commands ["app0/p1/0@0000000000000007/g1", "app0/p1/1@0000000000000006/g1", "app0/p0/0@0000000000000007/g1", "app0/p0/1@0000000000000006/g1", "app
+FAILED seed 7: operation 3, pass 0: with labels 9 commands ["app0/p0/0@0000000000000003/g1", "app0/p1/0@0000000000000003/g1", "app0/p1/1@0000000000000001/g1", "app0/p1/2@0000000000000003/g1", "app0/p2/0@0000000000000003/g1", "app0/p2/1@0000000000000001/g1", "app0/p2/2@0000000000000003/g1", "app0/p2/3@0000000000000001/g1", "app0/p2/4@0000000000000003/g1"]; without 9 commands ["app0/p0/0@0000000000000004/g1", "app
+FAILED seed 8: operation 0, pass 0: with labels 1 commands ["app0/p0/0@0000000000000001/g1"]; without 1 commands ["app0/p0/0@0000000000000004/g1"]
+FAILED seed 9: operation 1, pass 0: with labels 6 commands ["app0/p0/0@0000000000000002/g1", "app0/p0/1@0000000000000006/g1", "app0/p0/2@0000000000000002/g1", "app0/p0/3@0000000000000006/g1", "app0/p0/4@0000000000000002/g1", "app0/p1/0@0000000000000002/g1"]; without 6 commands ["app0/p0/0@0000000000000002/g1", "app0/p0/1@0000000000000005/g1", "app0/p0/2@0000000000000001/g1", "app0/p0/3@0000000000000003/g1", "app
+FAILED seed 10: operation 3, pass 0: with labels 3 commands ["app0/p0/0@0000000000000006/g1", "app0/p0/1@0000000000000001/g1", "app0/p0/2@0000000000000002/g1"]; without 3 commands ["app0/p0/0@0000000000000006/g1", "app0/p0/1@0000000000000001/g1", "app0/p0/2@0000000000000004/g1"]
+FAILED seed 12: operation 29, pass 0: with labels 1 commands ["app0/p0/4@0000000000000004/g2"]; without 1 commands ["app0/p0/4@0000000000000001/g2"]
+FAILED seed 14: operation 0, pass 0: with labels 3 commands ["app0/p0/0@0000000000000005/g1", "app0/p0/1@0000000000000002/g1", "app0/p0/2@0000000000000004/g1"]; without 3 commands ["app0/p0/0@0000000000000005/g1", "app0/p0/1@0000000000000006/g1", "app0/p0/2@0000000000000004/g1"]
+FAILED seed 15: operation 2, pass 0: with labels 9 commands ["app0/p0/0@0000000000000004/g1", "app0/p0/1@0000000000000005/g1", "app0/p0/2@0000000000000004/g1", "app0/p0/3@0000000000000005/g1", "app0/p1/0@0000000000000004/g1", "app0/p1/1@0000000000000005/g1", "app0/p1/2@0000000000000001/g1", "app0/p1/3@0000000000000002/g1", "app0/p1/4@0000000000000007/g1"]; without 9 commands ["app0/p0/0@0000000000000004/g1", "app
+FAILED seed 16: operation 17, pass 0: with labels 2 commands ["app0/p0/0@0000000000000003/g1", "app1/p0/1@0000000000000003/g2"]; without 2 commands ["app0/p0/0@0000000000000002/g1", "app1/p0/1@0000000000000002/g2"]
+extra (not judged), pods with `requires`: seeds where labelled and unlabelled placements differ: 98 of 100
+thread 'cor014_labels_are_no_input_of_the_scheduler_core' (3994625) panicked at tests/cor014_labels_sim.rs:573:5:
+1762 of 2000 seeds differ
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test cor014_labels_are_no_input_of_the_scheduler_core ... FAILED
+failures:
+failures:
+    cor014_labels_are_no_input_of_the_scheduler_core
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
+error: test failed, to rerun pass `--test cor014_labels_sim`
+cargo test exit 101
+load 15.91 14.13 11.83

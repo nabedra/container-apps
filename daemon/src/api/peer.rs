@@ -65,10 +65,18 @@ pub fn routes(ctx: ApiContext) -> Router {
         )
         .route("/peer/v1/propose", post(propose))
         .route(WAKE_PATH, post(wake))
+        .route(AUTOMATIC_CERTIFICATES_PATH, post(automatic_certificates))
+        .route(
+            HAND_OVER_PATH,
+            post(hand_over).layer(DefaultBodyLimit::max(http::RAFT_BODY_LIMIT)),
+        )
+        .route(AUTOMATIC_ANSWERS_PATH, post(automatic_answers))
+        .route(TAKEN_PORTS_PATH, post(taken_ports))
         .route(crate::raft::net::USAGE_PATH, post(usage))
         .route(crate::raft::net::METRIC_PATH, post(metric))
         .route(crate::usage::REPORT_PATH, post(usage_report))
         .route(crate::update::REPORT_PATH, post(update_report))
+        .route(crate::proxy::REPORT_PATH, post(ingress_report))
         .route("/peer/v1/instances/{app}/{pod}/{n}/logs", get(logs))
         .route("/peer/v1/instances/{app}/{pod}/{n}/exec", post(exec))
         .route("/peer/v1/jobs/{app}/{pod}/{n}/logs", get(job_logs))
@@ -127,8 +135,11 @@ async fn peer_auth(
                 | OVERLAY_PATH
                 | ASSIGNMENT_SECRETS_PATH
                 | INGRESS_CERTIFICATE_KEYS_PATH
+                | AUTOMATIC_CERTIFICATES_PATH
+                | HAND_OVER_PATH
                 | crate::usage::REPORT_PATH
                 | crate::update::REPORT_PATH
+                | crate::proxy::REPORT_PATH
         )
     {
         return ApiError(Error::forbidden(
@@ -295,6 +306,94 @@ async fn ingress_certificate_keys(
     })
     .await?;
     ok(&IngressCertificateKeys { keys })
+}
+
+// ───────────────────────────── 1.2.6 automatic certificates ─────────────────────────────
+
+/// Automatic certificates with their keys, for an ingress machine
+/// (`state::automatic::deliver`).
+pub(crate) const AUTOMATIC_CERTIFICATES_PATH: &str = "/peer/v1/automatic-certificates";
+/// What an ingress machine's Caddy kept (`acme::handover`).
+pub(crate) const HAND_OVER_PATH: &str = "/peer/v1/automatic-certificates/hand-over";
+/// Asked of an ingress machine by the leader: does it answer the authority for a domain
+/// (`acme::machines`)?
+pub(crate) const AUTOMATIC_ANSWERS_PATH: &str = "/peer/v1/automatic-certificates/answers";
+/// Asked of an ingress machine by the leader: which of ports 80 and 443 has another program?
+pub(crate) const TAKEN_PORTS_PATH: &str = "/peer/v1/automatic-certificates/taken-ports";
+
+/// `{"certificates": {"<id>": {"chain": "<PEM>", "key": "<PKCS#8 PEM>"}}}`. No `Debug`.
+#[derive(serde::Serialize, serde::Deserialize)]
+pub(crate) struct AutomaticCertificates {
+    pub certificates: std::collections::BTreeMap<String, crate::state::automatic::Delivered>,
+}
+
+async fn automatic_certificates(
+    State(ctx): State<ApiContext>,
+    axum::Extension(PeerMachine(machine, key_id)): axum::Extension<PeerMachine>,
+    body: Bytes,
+) -> ApiResult {
+    let request: IngressCertificateKeysRequest = parse_body(&body)?;
+    let (cluster, state) = voter(&ctx)?;
+    let raft = cluster
+        .raft
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
+    raft.read_barrier().await?;
+    let key = cluster.identity.keys.vault_key()?.clone();
+    let state = state.clone();
+    static READS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(8);
+    let certificates = http::blocking_read(&READS, move || {
+        state.read(|c| crate::state::automatic::deliver(c, machine, &key_id, &request.ids, &key))
+    })
+    .await?;
+    ok(&AutomaticCertificates { certificates })
+}
+
+async fn hand_over(
+    State(ctx): State<ApiContext>,
+    axum::Extension(PeerMachine(machine, key_id)): axum::Extension<PeerMachine>,
+    body: Bytes,
+) -> ApiResult {
+    let request: crate::acme::handover::HandOverRequest = parse_body(&body)?;
+    let (cluster, state) = voter(&ctx)?;
+    let raft = cluster
+        .raft
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
+    raft.read_barrier().await?;
+    state.read(|c| crate::state::certificates::admitted_ingress(c, machine, &key_id))?;
+    let key = cluster.identity.keys.vault_key()?.clone();
+    ok(&crate::acme::handover::take(raft, state, &key, machine, request).await?)
+}
+
+async fn automatic_answers(
+    State(ctx): State<ApiContext>,
+    me: Option<axum::Extension<PeerMachine>>,
+    body: Bytes,
+) -> ApiResult {
+    caller(me)?;
+    let request: crate::acme::machines::AnswersRequest = parse_body(&body)?;
+    let machine = ctx
+        .machine
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("not initialised"))?;
+    ok(&crate::acme::machines::Answers {
+        answers: machine
+            .automatic
+            .answers(&request.domain, request.token.as_deref()),
+    })
+}
+
+async fn taken_ports(
+    State(ctx): State<ApiContext>,
+    me: Option<axum::Extension<PeerMachine>>,
+) -> ApiResult {
+    caller(me)?;
+    let machine = ctx
+        .machine
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("not initialised"))?;
+    ok(&machine.proxy.taken_ports().await)
 }
 
 /// (1.2.2) `POST /peer/v1/wake`.
@@ -586,14 +685,22 @@ async fn view(
             }
         }
     }
-    let response =
-        crate::machine::view::build_delta_with(state, machine, poll, hold, extra, |delta| {
+    let data_key = cluster.identity.keys.data_key.clone();
+    let response = crate::machine::view::build_delta_with(
+        state,
+        machine,
+        poll,
+        hold,
+        extra,
+        data_key,
+        |delta| {
             let started = std::time::Instant::now();
             let response = http::json_response(axum::http::StatusCode::OK, &delta);
             crate::probe::VIEW_ENCODE.since(started);
             response
-        })
-        .await?;
+        },
+    )
+    .await?;
     Ok(response)
 }
 
@@ -1150,6 +1257,41 @@ async fn update_report(
         }
     };
     raft.propose_no_read(Command::Update { op }, None).await??;
+    ok(&serde_json::json!({}))
+}
+
+/// (1.2.6) `POST /peer/v1/ingress`: how a machine's move from Caddy went, or what is wrong with its
+/// ingress now (`proxy::Report`). Repeated until the machine's view says the same.
+async fn ingress_report(
+    State(ctx): State<ApiContext>,
+    me: Option<axum::Extension<PeerMachine>>,
+    body: Bytes,
+) -> ApiResult {
+    let machine = caller(me)?;
+    let report: crate::proxy::Report = parse_body(&body)?;
+    if report.state == IngressState::Switching {
+        return Err(Error::forbidden("the leader decides which ingress machine moves").into());
+    }
+    let (cluster, state) = voter(&ctx)?;
+    let raft = cluster
+        .raft
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
+    let reason = report
+        .reason
+        .map(|reason| reason.chars().take(1_000).collect::<String>());
+    let known = state.ingress_machine(machine)?.is_some_and(|row| {
+        (row.state, row.attempt, &row.reason) == (report.state, report.attempt, &reason)
+    });
+    if !known {
+        let command = Command::IngressMove {
+            machine,
+            state: report.state,
+            attempt: report.attempt,
+            reason,
+        };
+        raft.propose_no_read(command, None).await??;
+    }
     ok(&serde_json::json!({}))
 }
 

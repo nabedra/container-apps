@@ -1,0 +1,13 @@
+samples 2450 over 1226 s; machine.idle events 80; election retries 0; sampler errors 2; volume requests answered 0, handler errors 0; voters ['m1', 'm2', 'm3']
+machine.idle minus its idle_since (idle_since is cut to the second): min 5.11 s, median 5.59 s, max 7.12 s
+a1 precondition by the oracle and the API, 20 of 20 seeds: holds
+a1 exactly one machine reported at the end, never two: 0 of 20 seeds, not [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]: DOES NOT HOLD
+a2 precondition by the oracle and the API, 20 of 20 seeds: holds
+a2 after the drain and removal the other two are never reported: 20 of 20 seeds: holds
+first 2 s of the windows (not judged): 160 samples, 64 with a set the oracle refuses
+c no controller ever reported: 2450 samples (7350 controller-samples empty, 0 with pods), 0 samples with an idle_since on a controller, 0 machine.idle naming one: holds
+every machine.idle of the run, with the open episodes that had their event, against the first sample after it: 80 events, 62 refused by the oracle (2 whose episode had ended by that sample) [(37, 'm4', ['m4', 'm5', 'm6'], 1797994413.59), (38, 'm5', ['m4', 'm5', 'm6'], 1797994413.59), (39, 'm6', ['m4', 'm5', 'm6'], 1797994413.59), (93, 'm5', ['m4', 'm5', 'm6'], 1797994471.08), (94, 'm6', ['m4', 'm5', 'm6'], 1797994471.08)]: DOES NOT HOLD
+every sample of the run whose state did not change for 2.5 s: 1408 samples, 414 with an idle_since set the oracle refuses [(1797994410.9, ['m4', 'm5', 'm6']), (1797994411.4, ['m4', 'm5', 'm6']), (1797994411.9, ['m4', 'm5', 'm6']), (1797994412.4, ['m4', 'm5', 'm6']), (1797994412.9, ['m4', 'm5', 'm6'])]: DOES NOT HOLD
+samples within 2.5 s of a change (not judged): 1042, 180 with a set the oracle refuses
+longest the reported set stayed refused over the whole run, first to last such sample: 37.1 s
+checks that do not hold: 3

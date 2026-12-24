@@ -1,9 +1,10 @@
 //! Linux WireGuard cryptokey routing for the pod prefixes in a machine's view.
 
-use super::{argv, netlink, run, valid_ifname};
-use crate::types::{Ipv4Net, MachineId, OverlayIdentity, PeerRoute};
+use super::wireguard::{self, Change, Device, Key, Peer, Secret, Settings};
+use super::{netlink, valid_ifname};
+use crate::types::{Ipv4Net, MachineId, OverlayIdentity, PairKey, PeerRoute};
 use crate::{Error, NodeConfig, Result};
-use serde_json::Value;
+use pkcs8::der::zeroize::Zeroizing;
 use std::collections::{BTreeMap, BTreeSet};
 use std::net::{Ipv4Addr, SocketAddr};
 use std::path::PathBuf;
@@ -35,7 +36,7 @@ pub(super) fn check_config(cfg: &NodeConfig) -> Result<()> {
 }
 
 #[cfg(unix)]
-fn read_key(path: &std::path::Path) -> Result<Option<String>> {
+fn read_key(path: &std::path::Path) -> Result<Option<Secret>> {
     use std::io::Read;
     use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 
@@ -54,16 +55,16 @@ fn read_key(path: &std::path::Path) -> Result<Option<String>> {
             "the WireGuard key must be a private regular file",
         ));
     }
-    let mut key = String::new();
-    file.take(46).read_to_string(&mut key)?;
-    if key.len() > 45 || crate::auth::key32_from_b64(key.trim()).is_err() {
-        return Err(Error::invalid("the WireGuard key file is invalid"));
+    let mut text = Zeroizing::new(String::with_capacity(46));
+    file.take(46).read_to_string(&mut text)?;
+    match crate::auth::key32_from_b64(&text) {
+        Ok(key) if text.len() <= 45 => Ok(Some(Secret::new(key))),
+        _ => Err(Error::invalid("the WireGuard key file is invalid")),
     }
-    Ok(Some(key))
 }
 
 #[cfg(unix)]
-fn store_new_key(path: &std::path::Path, key: &str) -> Result<()> {
+fn store_new_key(path: &std::path::Path, key: &Secret) -> Result<()> {
     use std::io::Write;
     use std::os::unix::fs::OpenOptionsExt;
 
@@ -73,8 +74,13 @@ fn store_new_key(path: &std::path::Path, key: &str) -> Result<()> {
         .create_new(true)
         .mode(0o600)
         .open(&tmp)?;
+    // As `wg genkey` writes it: nca before 1.2.6 reads the same file.
+    let text = Zeroizing::new(format!(
+        "{}\n",
+        *Zeroizing::new(crate::auth::b64(key.bytes()))
+    ));
     let result = (|| -> Result<()> {
-        file.write_all(key.as_bytes())?;
+        file.write_all(text.as_bytes())?;
         file.sync_all()?;
         match std::fs::hard_link(&tmp, path) {
             Ok(()) => {}
@@ -90,46 +96,6 @@ fn store_new_key(path: &std::path::Path, key: &str) -> Result<()> {
     result
 }
 
-/// Runs `wg` with `private` on its stdin. `wg` never gets the path of a key file: a security
-/// profile may let it open keys only under `/etc/wireguard` (Ubuntu 26.04's AppArmor profile).
-/// An error says what failed and why in `wg`'s own words, unless those repeat the key.
-async fn wg_with_key(args: &[String], private: &str, failed: &str) -> Result<String> {
-    let key = private.trim();
-    run("wg", args, Some(format!("{key}\n").as_bytes()))
-        .await
-        .map_err(|e| {
-            // The start is enough: `run` may have cut a long message inside the key.
-            let shows_key = key.get(..8).is_some_and(|start| e.message.contains(start));
-            let reason = if shows_key {
-                "wg refused the key; its message is left out because it repeats the key"
-            } else {
-                e.message.as_str()
-            };
-            Error::unavailable(format!("{failed}: {reason}"))
-        })
-}
-
-/// Sets the private key and the listen port of the WireGuard device `dev`.
-async fn set_identity(dev: &str, private: &str, port: u16) -> Result<()> {
-    let args = argv(&[
-        "set",
-        dev,
-        "listen-port",
-        &port.to_string(),
-        "private-key",
-        "/dev/stdin",
-    ]);
-    let failed = format!("cannot set the WireGuard key and port of {dev}");
-    wg_with_key(&args, private, &failed).await.map(drop)
-}
-
-/// Sets a throwaway key on `dev` the way [`ensure_device`] sets this machine's (port 0: the
-/// kernel picks one).
-pub(super) async fn probe_identity(dev: &str) -> Result<()> {
-    let key = run("wg", &argv(&["genkey"]), None).await?;
-    set_identity(dev, &key, 0).await
-}
-
 #[cfg(unix)]
 pub(super) async fn local_identity(cfg: &NodeConfig) -> Result<OverlayIdentity> {
     check_config(cfg)?;
@@ -137,15 +103,12 @@ pub(super) async fn local_identity(cfg: &NodeConfig) -> Result<OverlayIdentity> 
     let private = match read_key(&path)? {
         Some(key) => key,
         None => {
-            let key = run("wg", &argv(&["genkey"]), None).await?;
-            store_new_key(&path, &key)?;
+            store_new_key(&path, &Secret::generate())?;
             read_key(&path)?.ok_or_else(|| Error::unavailable("the WireGuard key disappeared"))?
         }
     };
-    let failed = "cannot compute the public key of the local WireGuard key";
-    let public = wg_with_key(&argv(&["pubkey"]), &private, failed).await?;
     let identity = OverlayIdentity {
-        public_key: public.trim().into(),
+        public_key: crate::auth::b64(&private.public()?),
         port: cfg.wireguard_port,
     };
     identity.validate()?;
@@ -157,11 +120,6 @@ pub(super) async fn local_identity(_: &NodeConfig) -> Result<OverlayIdentity> {
     Err(Error::unavailable(
         "WireGuard host networking requires Linux",
     ))
-}
-
-async fn ip_json(args: &[&str]) -> Result<Vec<Value>> {
-    let text = run("ip", &argv(args), None).await?;
-    Ok(serde_json::from_str(&text)?)
 }
 
 /// Delete the managed legacy transport before touching the bridge or setting up WireGuard.
@@ -182,45 +140,27 @@ pub(super) async fn remove_legacy_device(cfg: &NodeConfig) -> Result<()> {
 /// only where they differ from what the device holds (a key or port written again would reset
 /// every session).
 pub(super) async fn ensure_device(cfg: &NodeConfig, identity: &OverlayIdentity) -> Result<()> {
-    let dev = cfg.wireguard_device.as_str();
-    let links = ip_json(&["-j", "link", "show", "type", "wireguard"]).await?;
-    let link = links.iter().find(|l| l["ifname"].as_str() == Some(dev));
-    if link.is_none() {
-        run(
-            "ip",
-            &argv(&["link", "add", "dev", dev, "type", "wireguard"]),
-            None,
-        )
-        .await?;
-    }
-    let public = argv(&["show", dev, "public-key"]);
-    let port = argv(&["show", dev, "listen-port"]);
-    let (public, port) = tokio::try_join!(run("wg", &public, None), run("wg", &port, None))?;
-    if public.trim() != identity.public_key || port.trim().parse::<u16>() != Ok(identity.port) {
-        let private = read_key(&key_path(cfg))?
-            .ok_or_else(|| Error::unavailable("the WireGuard key disappeared"))?;
-        set_identity(dev, &private, identity.port).await?;
-    }
-    let up = link.is_some_and(|l| {
-        l["flags"]
-            .as_array()
-            .is_some_and(|flags| flags.iter().any(|flag| flag == "UP"))
-    });
-    if !up || link.and_then(|l| l["mtu"].as_u64()) != Some(u64::from(MTU)) {
-        run(
-            "ip",
-            &argv(&["link", "set", "dev", dev, "mtu", &MTU.to_string(), "up"]),
-            None,
-        )
-        .await?;
-    }
-    Ok(())
-}
-
-fn wg_rows(text: &str) -> BTreeMap<&str, &str> {
-    text.lines()
-        .filter_map(|line| line.split_once('\t'))
-        .collect()
+    let (dev, key_file) = (cfg.wireguard_device.clone(), key_path(cfg));
+    let public = crate::auth::key32_from_b64(&identity.public_key)?;
+    let port = identity.port;
+    netlink::blocking(move || {
+        let mut socket = netlink::Socket::route()?;
+        let link = socket.link(&dev)?.filter(|link| link.kind == "wireguard");
+        if link.is_none() {
+            socket.create_wireguard(&dev)?;
+        }
+        let device = wireguard::read(&dev)?;
+        if device.public_key != public || device.port != port {
+            let private = read_key(&key_file)?
+                .ok_or_else(|| Error::unavailable("the WireGuard key disappeared"))?;
+            wireguard::set_identity(&dev, &private, port)?;
+        }
+        if !link.is_some_and(|link| link.up && link.mtu == MTU) {
+            socket.bring_up(&dev, MTU)?;
+        }
+        Ok(())
+    })
+    .await
 }
 
 /// WireGuard's `REJECT_AFTER_TIME`: a session's keys are refused this long after the handshake
@@ -231,12 +171,12 @@ const REJECT_AFTER: Duration = Duration::from_secs(180);
 /// `persistent-keepalive` of every peer, in seconds: each side sends at least every 25 s, so
 /// every session is rekeyed in time even without pod traffic, a peer behind NAT stays
 /// reachable, and a session that cannot be rekeyed is seen by [`check_sessions`].
-const KEEPALIVE: &str = "25";
+const KEEPALIVE: u16 = 25;
 
 /// What this daemon run wrote to or learned from the device, per peer public key.
 #[derive(Default)]
 pub(crate) struct Memory {
-    peers: BTreeMap<String, PeerMemory>,
+    peers: BTreeMap<Key, PeerMemory>,
 }
 
 struct PeerMemory {
@@ -249,12 +189,42 @@ struct PeerMemory {
     unchanged_since: Instant,
     /// Reported stale and not seen with a new handshake since.
     stale: bool,
+    /// Since when (monotonic) this run has seen the peer with its preshared key.
+    keyed_since: Option<Instant>,
 }
 
-/// One desired peer: its pod block, the endpoint the view gives, and its machine.
-type Desired = BTreeMap<String, (Ipv4Net, SocketAddr, MachineId)>;
+struct Wanted<'a> {
+    block: Ipv4Net,
+    /// The one the view gives.
+    endpoint: SocketAddr,
+    machine: MachineId,
+    pair: Option<&'a PairKey>,
+}
 
-fn desired_peers(own: Ipv4Net, identity: &OverlayIdentity, peers: &[PeerRoute]) -> Result<Desired> {
+impl Wanted<'_> {
+    /// Everything a peer needs.
+    fn settings(&self, preshared: Option<Secret>) -> Settings {
+        Settings {
+            endpoint: Some(self.endpoint),
+            allowed: Some(self.block.into()),
+            keepalive: Some(KEEPALIVE),
+            preshared: preshared.map(Some),
+        }
+    }
+
+    /// The preshared key, once both machines are known to hold it.
+    fn agreed(&self) -> Option<&Secret> {
+        self.pair.filter(|pair| pair.both).map(|pair| &pair.key)
+    }
+}
+
+type Desired<'a> = BTreeMap<Key, Wanted<'a>>;
+
+fn desired_peers<'a>(
+    own: Ipv4Net,
+    identity: &OverlayIdentity,
+    peers: &'a [PeerRoute],
+) -> Result<Desired<'a>> {
     let mut desired = BTreeMap::new();
     for peer in peers {
         let Some(remote) = &peer.overlay else {
@@ -271,12 +241,13 @@ fn desired_peers(own: Ipv4Net, identity: &OverlayIdentity, peers: &[PeerRoute]) 
         if remote.public_key == identity.public_key
             || desired
                 .insert(
-                    remote.public_key.clone(),
-                    (
+                    crate::auth::key32_from_b64(&remote.public_key)?,
+                    Wanted {
                         block,
-                        SocketAddr::new(peer.underlay, remote.port),
-                        peer.machine,
-                    ),
+                        endpoint: SocketAddr::new(peer.underlay, remote.port),
+                        machine: peer.machine,
+                        pair: peer.pair.as_ref(),
+                    },
                 )
                 .is_some()
         {
@@ -288,40 +259,18 @@ fn desired_peers(own: Ipv4Net, identity: &OverlayIdentity, peers: &[PeerRoute]) 
     Ok(desired)
 }
 
-/// The device's peers as `wg show` lists them (public keys only, never the private key).
-struct DeviceState {
-    allowed: BTreeMap<String, String>,
-    endpoints: BTreeMap<String, String>,
-    handshakes: BTreeMap<String, u64>,
-    keepalive: BTreeMap<String, String>,
+async fn device_peers(dev: &str) -> Result<BTreeMap<Key, Peer>> {
+    let dev = dev.to_string();
+    let Device { peers, .. } = netlink::blocking(move || wireguard::read(&dev)).await?;
+    Ok(peers.into_iter().map(|peer| (peer.key, peer)).collect())
 }
 
-async fn device_state(dev: &str) -> Result<DeviceState> {
-    let allowed = argv(&["show", dev, "allowed-ips"]);
-    let endpoints = argv(&["show", dev, "endpoints"]);
-    let handshakes = argv(&["show", dev, "latest-handshakes"]);
-    let keepalive = argv(&["show", dev, "persistent-keepalive"]);
-    let (allowed, endpoints, handshakes, keepalive) = tokio::try_join!(
-        run("wg", &allowed, None),
-        run("wg", &endpoints, None),
-        run("wg", &handshakes, None),
-        run("wg", &keepalive, None),
-    )?;
-    let owned = |text: &str| -> BTreeMap<String, String> {
-        wg_rows(text)
-            .into_iter()
-            .map(|(k, v)| (k.to_string(), v.trim().to_string()))
-            .collect()
-    };
-    Ok(DeviceState {
-        allowed: owned(&allowed),
-        endpoints: owned(&endpoints),
-        handshakes: wg_rows(&handshakes)
-            .into_iter()
-            .map(|(k, v)| (k.to_string(), v.trim().parse().unwrap_or(0)))
-            .collect(),
-        keepalive: owned(&keepalive),
-    })
+async fn change_peers(dev: &str, changes: Vec<Change>) -> Result<()> {
+    if changes.is_empty() {
+        return Ok(());
+    }
+    let dev = dev.to_string();
+    netlink::blocking(move || wireguard::change_peers(&dev, &changes)).await
 }
 
 fn unix_now() -> u64 {
@@ -337,7 +286,7 @@ fn unix_now() -> u64 {
 /// shows the endpoint the kernel holds works. It is written when the view's address changed,
 /// and when nothing shows the kernel's endpoint works.
 fn write_endpoint(
-    kernel: Option<&str>,
+    kernel: Option<SocketAddr>,
     view: SocketAddr,
     remembered: Option<SocketAddr>,
     handshake: u64,
@@ -345,7 +294,7 @@ fn write_endpoint(
     let Some(kernel) = kernel else {
         return true;
     };
-    if kernel == view.to_string() {
+    if kernel == view {
         return false;
     }
     match remembered {
@@ -354,18 +303,32 @@ fn write_endpoint(
     }
 }
 
-/// The arguments that add `key` with everything it needs.
-fn add_peer(key: &str, endpoint: SocketAddr, block: Ipv4Net) -> Vec<String> {
-    argv(&[
-        "peer",
-        key,
-        "endpoint",
-        &endpoint.to_string(),
-        "allowed-ips",
-        &block.to_string(),
-        "persistent-keepalive",
-        KEEPALIVE,
-    ])
+/// WireGuard renews a session with traffic within 145 s: the machine that began it does so with
+/// the first packet it sends after 120 s. One older than this can't be renewed as things are, or
+/// it is idle. An idle one may last until it expires: each keepalive puts off that of the other
+/// machine too, so the one that has to renew the session may never send any.
+const RENEWED_BY: u64 = 150;
+/// How often [`check_sessions`] runs.
+const PASS: u64 = 15;
+
+/// Whether to use a preshared key of which this machine doesn't know that the other one holds it
+/// too; `None` leaves it as it is. A handshake needs the same at both ends, and the other machine
+/// may have been told while this one reaches no controller. So a session `age` seconds old that
+/// isn't renewed is tried with the key and without it in turn, one pass each, the first in time
+/// for the last packets of the old session. The machine with the higher public key takes two
+/// passes each: when both try, they soon do the same, however their passes fall.
+///
+/// A session that came with the key (`proven`) shows that the other machine has it. It is only
+/// tried when it is well past its end: an idle one is renewed by the first keepalive after that,
+/// which must not fall into a pass without the key.
+fn try_key(age: u64, proven: bool, lower: bool) -> Option<bool> {
+    let from = if proven {
+        REJECT_AFTER.as_secs() + 2 * PASS
+    } else {
+        RENEWED_BY
+    };
+    let turn = age.checked_sub(from)? / if lower { PASS } else { 2 * PASS };
+    Some(turn.is_multiple_of(2))
 }
 
 /// Makes the device's peers those of `desired`, by difference: a peer is removed, added or
@@ -374,76 +337,63 @@ fn add_peer(key: &str, endpoint: SocketAddr, block: Ipv4Net) -> Vec<String> {
 /// daemon restart leaves every session as it is (DECISIONS 50).
 async fn reconcile_peers(
     dev: &str,
-    desired: &Desired,
+    desired: &Desired<'_>,
     memory: &std::sync::Mutex<Memory>,
 ) -> Result<()> {
-    let device = device_state(dev).await?;
+    let device = device_peers(dev).await?;
     let now = Instant::now();
     let mut changes = Vec::new();
     {
         let mut memory = memory
             .lock()
             .map_err(|_| Error::internal("overlay memory lock poisoned"))?;
-        for key in device
-            .allowed
-            .keys()
-            .filter(|key| !desired.contains_key(*key))
-        {
-            changes.push(argv(&["peer", key, "remove"]));
-            memory.peers.remove(key);
+        // Obsolete keys go before their prefixes are assigned again.
+        for key in device.keys().filter(|key| !desired.contains_key(*key)) {
+            changes.push(Change::Remove(*key));
         }
         memory.peers.retain(|key, _| desired.contains_key(key));
-        for (key, (block, endpoint, _)) in desired {
-            let handshake = device.handshakes.get(key).copied().unwrap_or(0);
-            let Some(allowed) = device.allowed.get(key) else {
-                changes.push(add_peer(key, *endpoint, *block));
+        for (key, wanted) in desired {
+            let Some(held) = device.get(key) else {
+                let preshared = wanted.agreed().cloned();
+                changes.push(Change::Add(*key, wanted.settings(preshared)));
                 memory.peers.insert(
-                    key.clone(),
+                    *key,
                     PeerMemory {
-                        view_endpoint: *endpoint,
+                        view_endpoint: wanted.endpoint,
                         handshake: 0,
                         unchanged_since: now,
                         stale: false,
+                        keyed_since: None,
                     },
                 );
                 continue;
             };
-            let mut args = argv(&["peer", key]);
-            let cidr = block.to_string();
-            if allowed != &cidr {
-                args.extend(argv(&["allowed-ips", &cidr]));
-            }
-            let kernel = device
-                .endpoints
-                .get(key)
-                .map(String::as_str)
-                .filter(|e| *e != "(none)");
             let remembered = memory.peers.get(key).map(|p| p.view_endpoint);
-            if write_endpoint(kernel, *endpoint, remembered, handshake) {
-                args.extend(argv(&["endpoint", &endpoint.to_string()]));
+            let write = write_endpoint(held.endpoint, wanted.endpoint, remembered, held.handshake);
+            let wrong = Settings {
+                endpoint: write.then_some(wanted.endpoint),
+                allowed: (held.allowed != [wanted.block.into()]).then_some(wanted.block.into()),
+                keepalive: (held.keepalive != KEEPALIVE).then_some(KEEPALIVE),
+                // Without an agreed key it stays as it is: see `try_key`.
+                preshared: wanted
+                    .agreed()
+                    .filter(|key| held.preshared.as_ref() != Some(*key))
+                    .map(|key| Some(key.clone())),
+            };
+            if !wrong.is_empty() {
+                changes.push(Change::Update(*key, wrong));
             }
-            if device.keepalive.get(key).map(String::as_str) != Some(KEEPALIVE) {
-                args.extend(argv(&["persistent-keepalive", KEEPALIVE]));
-            }
-            if args.len() > 2 {
-                changes.push(args);
-            }
-            let entry = memory.peers.entry(key.clone()).or_insert(PeerMemory {
-                view_endpoint: *endpoint,
-                handshake,
+            let entry = memory.peers.entry(*key).or_insert(PeerMemory {
+                view_endpoint: wanted.endpoint,
+                handshake: held.handshake,
                 unchanged_since: now,
                 stale: false,
+                keyed_since: None,
             });
-            entry.view_endpoint = *endpoint;
+            entry.view_endpoint = wanted.endpoint;
         }
     }
-    // Bound the command size. Process obsolete keys before assigning their prefixes again.
-    for batch in changes.chunks(128) {
-        let mut args = argv(&["set", dev]);
-        args.extend(batch.iter().flatten().cloned());
-        run("wg", &args, None).await?;
-    }
-    Ok(())
+    change_peers(dev, changes).await
 }
 
 /// Notices a peer of the view whose session cannot be used: its latest handshake has not
@@ -452,7 +402,7 @@ async fn reconcile_peers(
 /// expired, so nothing passes on it: it is logged (a warning when the machine is reachable)
 /// and repaired, by pointing the peer at the view's endpoint when the kernel holds another,
 /// else by removing and adding the peer again, which clears its handshake state and starts a
-/// new handshake at once (its keepalive).
+/// new handshake at once (its keepalive). (1.2.6) It also tries the preshared key ([`try_key`]).
 pub(super) async fn check_sessions(
     cfg: &NodeConfig,
     own: Ipv4Net,
@@ -464,30 +414,63 @@ pub(super) async fn check_sessions(
     let dev = cfg.wireguard_device.as_str();
     valid_ifname(dev)?;
     let desired = desired_peers(own, identity, peers)?;
-    let device = device_state(dev).await?;
+    let device = device_peers(dev).await?;
     let now = Instant::now();
     let wall = unix_now();
-    let mut repairs: Vec<(String, Vec<Vec<String>>)> = Vec::new();
+    let own_key = crate::auth::key32_from_b64(&identity.public_key)?;
+    let mut repairs = Vec::new();
     {
         let mut memory = memory
             .lock()
             .map_err(|_| Error::internal("overlay memory lock poisoned"))?;
-        for (key, (block, endpoint, machine)) in &desired {
-            if !device.allowed.contains_key(key) {
+        for (key, wanted) in &desired {
+            let (endpoint, machine) = (wanted.endpoint, wanted.machine);
+            let Some(held) = device.get(key) else {
                 continue; // not installed yet: the next reconciliation adds it
-            }
-            let handshake = device.handshakes.get(key).copied().unwrap_or(0);
-            let peer = memory.peers.entry(key.clone()).or_insert(PeerMemory {
-                view_endpoint: *endpoint,
+            };
+            let handshake = held.handshake;
+            let peer = memory.peers.entry(*key).or_insert(PeerMemory {
+                view_endpoint: endpoint,
                 handshake,
                 unchanged_since: now,
                 stale: false,
+                keyed_since: None,
             });
             if peer.handshake != handshake {
                 peer.handshake = handshake;
                 peer.unchanged_since = now;
             }
             let age = (handshake != 0).then(|| wall.saturating_sub(handshake));
+            // One that never was, as if it had come one pass before it was due to be tried.
+            let unrenewed = age.unwrap_or_else(|| {
+                RENEWED_BY - PASS + now.duration_since(peer.unchanged_since).as_secs()
+            });
+            let preshared = match wanted.pair {
+                Some(pair) if pair.both => Some(pair.key.clone()),
+                Some(pair) => {
+                    let keyed = held.preshared.as_ref() == Some(&pair.key);
+                    let since = keyed.then(|| peer.keyed_since.unwrap_or(now));
+                    peer.keyed_since = since;
+                    // The device tells whole seconds, and a session was old when it got the key.
+                    let proven = since
+                        .zip(age)
+                        .is_some_and(|(since, age)| age <= now.duration_since(since).as_secs() + 1);
+                    try_key(unrenewed, proven, own_key < *key)
+                        .map(|with| with.then(|| pair.key.clone()))
+                        .unwrap_or_else(|| held.preshared.clone())
+                }
+                None => held.preshared.clone(),
+            };
+            if preshared != held.preshared {
+                peer.keyed_since = preshared.is_some().then_some(now);
+                repairs.push(Change::Update(
+                    *key,
+                    Settings {
+                        preshared: Some(preshared.clone()),
+                        ..Settings::default()
+                    },
+                ));
+            }
             let usable = age.is_some_and(|age| age < REJECT_AFTER.as_secs())
                 || now.duration_since(peer.unchanged_since) < REJECT_AFTER;
             if usable {
@@ -497,45 +480,33 @@ pub(super) async fn check_sessions(
                 }
                 continue;
             }
-            let kernel = device
-                .endpoints
-                .get(key)
-                .map(String::as_str)
-                .filter(|e| *e != "(none)");
-            let action = if kernel != Some(endpoint.to_string().as_str()) {
+            let kernel = held.endpoint;
+            let action = if kernel != Some(endpoint) {
+                repairs.push(Change::Update(
+                    *key,
+                    Settings {
+                        endpoint: Some(endpoint),
+                        ..Settings::default()
+                    },
+                ));
                 "pointing it at the view's endpoint"
             } else {
+                repairs.push(Change::Remove(*key));
+                repairs.push(Change::Add(*key, wanted.settings(preshared)));
                 "adding the peer again"
             };
             let age_text = age.map_or_else(|| "never".to_string(), |a| format!("{a}s ago"));
-            if unreachable.contains(machine) {
+            if unreachable.contains(&machine) {
                 tracing::debug!(machine = %machine, endpoint = ?kernel, latest_handshake = %age_text, "no usable WireGuard session with an unreachable machine; {action}");
             } else {
                 tracing::warn!(machine = %machine, endpoint = ?kernel, view_endpoint = %endpoint, latest_handshake = %age_text, "no usable WireGuard session with a reachable machine of the view; {action}");
             }
             peer.stale = true;
             peer.unchanged_since = now;
-            peer.view_endpoint = *endpoint;
-            let steps = if kernel != Some(endpoint.to_string().as_str()) {
-                vec![argv(&["peer", key, "endpoint", &endpoint.to_string()])]
-            } else {
-                vec![
-                    argv(&["peer", key, "remove"]),
-                    add_peer(key, *endpoint, *block),
-                ]
-            };
-            repairs.push((key.clone(), steps));
+            peer.view_endpoint = endpoint;
         }
     }
-    for (_, steps) in repairs {
-        // One `wg set` per step: the removal is complete before the peer is added again.
-        for step in steps {
-            let mut args = argv(&["set", dev]);
-            args.extend(step);
-            run("wg", &args, None).await?;
-        }
-    }
-    Ok(())
+    change_peers(dev, repairs).await
 }
 
 /// Makes the routes through the device those to `desired`, by difference.
@@ -573,7 +544,7 @@ pub(super) async fn reconcile(
     let dev = cfg.wireguard_device.as_str();
     let desired = desired_peers(own, identity, peers)?;
     reconcile_peers(dev, &desired, memory).await?;
-    let blocks = desired.values().map(|(block, _, _)| *block).collect();
+    let blocks = desired.values().map(|wanted| wanted.block).collect();
     let dev = dev.to_string();
     netlink::blocking(move || reconcile_routes(&dev, super::gateway(own), &blocks)).await
 }
