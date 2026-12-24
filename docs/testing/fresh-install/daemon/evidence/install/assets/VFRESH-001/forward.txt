@@ -1,0 +1,35 @@
+VUPD-001 to127 | candidate 6cf60e53558dfb696d79b3867cedaa0dafb395d3
+Local WSL, Docker Debian machines, 3 controllers + 2 workers, 2 vCPU/3 GiB per machine, native ingress.
+Manual trigger, signed local HTTPS, automatic rollout. Generated test key. No 1.2.5 import or scheduled discovery.
+Locked offline optimized release builds, CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 CARGO_INCREMENTAL=0.
+SHA256 of binaries after installing fixture public key
+A 1.2.6 05492680e1f88e6d5cb9676fbc501ac9264ee7faff554a401d62f4135985013c
+B 1.2.7 a6f79d8c6edc2b513c795fabb86f3cda2d5bc7c667870d31a538454f4da4ff59
+control 1.2.6 c0f78038f220bb3cc01c012f7efd7db7b1390f56d109ec6c1f1cf47178fcffad
+main
+true requests, deploys, setup, all_on_b, one_controller, leader_last, deploy_endpoint, one_after_another, pods_untouched, events, status_during, status_after, old_refused, second_start, cli_status
+start load 1.86 window load min/max 0.37 1.08 compiler samples 0
+all machines on B in seconds 121.7 measurement window seconds 152.8
+route measured 3056 failed 0 max ms 237.1 failed full run 0
+pod measured 3056 failed 0 max ms 415.5 failed full run 0
+deploys measured 30 bad 0 max call ms 29.6 max ready ms 12675.9 ready full run 41 of 41
+controller restart overlaps seconds [] polls with two updating 0
+starting leader m1 controller order ['m2', 'm3', 'm1']
+required events 7 availability events 1 initial web pods 4 unchanged true
+non-workload containers before/after 0 0
+status polls during 121 failed 0 wrong 0
+rejected old join exit 1 machines after join 5
+control
+true requests, deploys, setup, all_on_b, leader_last, deploy_endpoint, pods_untouched, events, status_during, status_after
+false one_controller, one_after_another
+not observed old_refused, second_start, cli_status
+start load 0.98 window load min/max 0.17 0.79 compiler samples 0
+all machines on B in seconds 91.4 measurement window seconds 122.9
+route measured 2458 failed 0 max ms 78.3 failed full run 0
+pod measured 2458 failed 0 max ms 84.0 failed full run 0
+deploys measured 24 bad 0 max call ms 108.6 max ready ms 12211.3 ready full run 35 of 35
+controller restart overlaps seconds [['m2', 'm3', 0.175]] polls with two updating 22
+starting leader m1 controller order ['m3', 'm2', 'm1']
+required events 7 availability events 1 initial web pods 4 unchanged true
+non-workload containers before/after 0 0
+status polls during 91 failed 0 wrong 0

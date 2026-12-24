@@ -8,6 +8,10 @@ tests of retired commands and old-release controls stay in the historical record
 Use the current signed update path, including strict version checks during a rolling update.
 The old release evidence is not evidence for the new build.
 
+The [baseline check](daemon/evidence/install/VFRESH-001.md) covers the locked build,
+the SDK and the selected daemon cases. A separate [signed rollout](daemon/evidence/install/forward-update.md)
+exercised the forward leg of VUPD-001 with requests and deploys in progress.
+
 ## What survives a fresh install
 
 The old `v2` module already declared `API_VERSION = 3`. Its validation, units and wire types now
