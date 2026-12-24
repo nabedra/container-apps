@@ -116,7 +116,7 @@ ingress_pids() {
   if [ "$1" = caddy ]; then
     mx "$1" docker inspect -f '{{.State.Pid}}' nca-caddy nca-caddy-dns </dev/null
   else
-    mx "$1" pgrep -f '(^|/)nca ingress' </dev/null
+    mx "$1" pgrep -f '(^|/)nca ingress --number' </dev/null
   fi
 }
 
@@ -127,12 +127,12 @@ pin() {
     mx "$s" docker update --cpuset-cpus "$ING" nca-caddy nca-caddy-dns </dev/null >/dev/null
     mx "$s" docker restart nca-caddy-dns nca-caddy </dev/null >/dev/null
   else
-    # To be confirmed against the units of 1.2.6: a restart, so that the workers are as many as the CPUs.
-    for u in $(mx "$s" systemctl list-units --no-legend --plain 'nca-ingress*.service' </dev/null | awk '{print $1}'); do
-      mx "$s" mkdir -p "/run/systemd/system/$u.d" </dev/null
-      printf '[Service]\nCPUAffinity=%s\n' "${ING//,/ }" | mx "$s" sh -c "cat >/run/systemd/system/$u.d/pin.conf"
-      mx "$s" sh -c "systemctl daemon-reload && systemctl restart '$u'" </dev/null
-    done
+    # The units of design C (to be confirmed against what ships): one process per nca-ingress@N, and
+    # nca-ingress itself hands over to a new one, whose workers are then as many as its CPUs.
+    mx "$s" mkdir -p "/run/systemd/system/nca-ingress@.service.d" </dev/null
+    printf '[Service]\nCPUAffinity=%s\n' "${ING//,/ }" | mx "$s" sh -c 'cat >"/run/systemd/system/nca-ingress@.service.d/pin.conf"'
+    mx "$s" sh -c 'systemctl daemon-reload && systemctl restart nca-ingress' </dev/null
+    until_ok 60 mx "$s" sh -c '[ "$(pgrep -cf "nca ingress --number")" = 1 ]' || say "$s: more than one ingress process"
   fi
   mx "$s" docker update --cpuset-cpus "$POD" "$(pod_of "$s")" </dev/null >/dev/null
   # The daemon, Docker and the rest of the machine stay off the ingress's and the pod's cores.
