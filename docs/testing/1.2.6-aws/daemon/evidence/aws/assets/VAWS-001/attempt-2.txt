@@ -1,0 +1,144 @@
+VAWS-001 retained check output, 2026-12-24 UTC. Only assertion lines, selected EC2 samples and runner completion/hash lines are reproduced. Machine aliases m1 etc. are the check's own pseudonyms.
+
+Attempt 1 run 1224-103710-247133 / VAWSB-001, carried-forward assertions; source check.log SHA-256 df3a58b27a14bf6fbb994bae8439f2ca8b152d373330274ce87243e8b8e2bcaf
+10:55:39 CHECK ok  (7) [os] the machine joined and runs the pod after 84 s
+10:55:46 CHECK ok  (7) [os] the machine runs ubuntu:26.04
+10:55:46 CHECK ok  (7) [os] disk: EC2 [(60, True)], machine 60 GiB
+10:55:46 CHECK ok  (7) [os] it is in the given subnet, not the controller's
+10:55:46 CHECK ok  (7) [os] it has the 2 given security groups
+10:55:46 CHECK ok  (7) [os] it has the given instance profile, in EC2 and on the machine
+10:55:46 CHECK ok  (7) [os] spot: EC2 spot, machine spot
+10:55:46 CHECK ok  (7) [os] the given start script ran
+10:55:46 CHECK ok  (7) [os] the instance has the tags ['case', 'minutes', 'nca-run', 'nca-test', 'team']
+10:55:46 CHECK ok  (7) [os] its disks have them too
+
+Attempt 1 run 1224-103710-247133 / VAWSC-001, carried-forward assertions; source check.log SHA-256 32bf7ce27f292dfb16e3e9cff1b270bb80a6d467d2315775e2b7326c5fb3a6e8
+11:03:41 CHECK ok  (8) [ubuntu] joined=True runs a pod=True os=ubuntu:26.04 (wanted ubuntu:26.04) arch=x86_64
+11:03:41 CHECK ok  (8) [ubuntu:22.04] joined=True runs a pod=True os=ubuntu:22.04 (wanted ubuntu:22.04) arch=x86_64
+11:03:41 CHECK ok  (8) [arm] joined=True runs a pod=True os=ubuntu:24.04 (wanted ubuntu:24.04) arch=aarch64
+11:19:42 CHECK ok  (8) [ubuntu:24.04] joined=True runs a pod=True os=ubuntu:24.04 (wanted ubuntu:24.04) arch=x86_64
+11:19:42 CHECK ok  (8) [ubuntu:26.04] joined=True runs a pod=True os=ubuntu:26.04 (wanted ubuntu:26.04) arch=x86_64
+
+Attempt 1 run 1224-103710-247133 / VAWSD-001, carried-forward assertions; source check.log SHA-256 05c441eefbef2daa61553312f065eaa53c3da4532eb6a21b865f7e244b241e59
+10:49:00 CHECK ok  (control) 3 pods still wait after 600 s: ['no machine has room: needs 1 CPU, 256Mi memory, 0 disk on 386 or amd64 or arm or arm64 or ppc64le or riscv64 or s390x']
+10:49:00 CHECK ok  (control) nothing started: 0 instances in 61 looks, 0 workers
+
+Attempt 2 run 1224-115716-528707 / VAWSA-001
+check.log SHA-256 dd8a850444351f704eb979407d0dad22cee3d76bbdf4121cba9bb4e8053f3252
+11:58:52 CHECK ok  (pre) the controller runs Ubuntu 24.04
+11:58:52 CHECK ok  (pre) its metadata service allows 1 network hop
+11:58:52 CHECK ok  (pre) the role holds the actions of the two policy files (only the role: []; only the files: [])
+11:59:57 CHECK ok  (1) one worker joined 50 s after the deploy (limit 300)
+12:00:27 CHECK NOT (1) 2 instance started, 1 worker
+12:00:29 CHECK ok  (1) its type is m7i.large
+12:00:29 CHECK ok  (1) the machine says it runs ubuntu:24.04
+12:00:29 CHECK ok  (1) it is in the controller's subnet
+12:00:29 CHECK ok  (1) it has the controller's security groups (1)
+12:00:29 CHECK ok  (1) its disks are encrypted: [(50, True)] (GiB, encrypted)
+12:01:55 CHECK ok  (2) 3 pods of 1 CPU run on 3 workers 85 s after the deploy (limit 360)
+12:03:15 CHECK ok  (3) the 3-CPU pod runs on an m7i.xlarge; started for it: ['m7i.xlarge']
+12:06:00 CHECK ok  (4) the pod that reserves 80 GiB runs after 85 s
+12:09:00 CHECK ok  (4) 1 machine(s) started for it, watched 3 min past its start
+12:09:02 CHECK ok  (4) it runs on that machine, whose disk has [94] GiB
+12:20:22 CHECK ok  (5) EC2 showed at most 4 pending or running in 68 looks, 4 in the whole run
+12:20:22 CHECK ok  (5) 8 pods are left over and say: ['no machine has room: needs 1 CPU, 256Mi memory, 0 disk on 386 or amd64 or arm or arm64 or ppc64le or riscv64 or s390x; the cluster is at its maximum of 4 machines']
+12:21:42 CHECK ok  (6) 1 worker and 1 instance 80 s after the apps went (limit 900)
+12:22:12 CHECK ok  (6) every other instance ended: {'m1': 'terminated', 'm2': 'terminated', 'm3': 'terminated', 'm4': 'terminated', 'm5': 'terminated', 'm7': 'terminated', 'm8': 'terminated'}
+12:22:12 CHECK ok  (6) the instance left is the worker NCA lists
+12:23:32 CHECK ok  (9) with no minimum, EC2 has 0 and NCA 0 workers within 15 min
+12:23:46 CHECK ok  (9) 0 instances and 0 disks with this run's tag are left
+12:23:49 CHECK ok  (9) 0 instances and 0 disks with this cluster's tag are left
+12:23:49 CHECK ok  (9) every instance carried nca-cluster (without it: [])
+result.txt SHA-256 7872e8a1aeffa437107102da68f2835ba50b7db4dcd76d8f600d170a6cfb692d
+PASS VAWS-001 (pre): the controller runs Ubuntu 24.04; its metadata service allows 1 network hop; the role holds the actions of the two policy files (only the role: []; only the files: [])
+FAIL VAWS-001 (1): 2 instance started, 1 worker
+PASS VAWS-001 (2): 3 pods of 1 CPU run on 3 workers 85 s after the deploy (limit 360)
+PASS VAWS-001 (3): the 3-CPU pod runs on an m7i.xlarge; started for it: ['m7i.xlarge']
+PASS VAWS-001 (4): the pod that reserves 80 GiB runs after 85 s; 1 machine(s) started for it, watched 3 min past its start; it runs on that machine, whose disk has [94] GiB
+PASS VAWS-001 (5): EC2 showed at most 4 pending or running in 68 looks, 4 in the whole run; 8 pods are left over and say: ['no machine has room: needs 1 CPU, 256Mi memory, 0 disk on 386 or amd64 or arm or arm64 or ppc64le or riscv64 or s390x; the cluster is at its maximum of 4 machines']
+PASS VAWS-001 (6): 1 worker and 1 instance 80 s after the apps went (limit 900); every other instance ended: {'m1': 'terminated', 'm2': 'terminated', 'm3': 'terminated', 'm4': 'terminated', 'm5': 'terminated', 'm7': 'terminated', 'm8': 'terminated'}; the instance left is the worker NCA lists
+PASS VAWS-001 (9): with no minimum, EC2 has 0 and NCA 0 workers within 15 min; 0 instances and 0 disks with this run's tag are left; 0 instances and 0 disks with this cluster's tag are left; every instance carried nca-cluster (without it: [])
+Initial EC2 polls (ec2.log SHA-256 79f98023471297d0fc872cab5785ccf610f401450072bf8fdb67ccf0a4de5cba)
+11:58:52 alive=0
+11:59:02 alive=0
+11:59:12 alive=1 m1:m7i.large
+11:59:22 alive=1 m1:m7i.large
+11:59:32 alive=1 m1:m7i.large
+11:59:42 alive=1 m1:m7i.large
+11:59:52 alive=1 m1:m7i.large
+12:00:02 alive=2 m1:m7i.large m2:m7i.large
+12:00:12 alive=2 m1:m7i.large m2:m7i.large
+12:00:22 alive=2 m1:m7i.large m2:m7i.large
+Runner binary SHA-256:
+991c11c3f9c7af5b35ac34ef2a9123bd83f2cd2c46ab431ecd0ddc8b07e43618  /home/ubuntu/bin/nca-product
+Runner completion:
+{
+  "result": "failed",
+  "why": "FAIL (the command exited 1)",
+  "seconds": 1607,
+  "host": "7.0.0-1021-aws, 4 CPUs, 15 GB"
+}
+
+Attempt 2 run 1224-115716-528707 / VAWSR-001
+check.log SHA-256 46f4dbc085a2e8b76d0ff42070a09fdcc2d5f0be209c59a72a043331565e7424
+12:00:31 CHECK ok  (7) [ami] the machine joined and runs the pod after 79 s
+12:00:47 CHECK ok  (7) [ami] the machine runs debian:13
+12:00:47 CHECK ok  (7) [ami] EC2 started it from the given image
+12:00:47 CHECK ok  (7) [ami] disk: EC2 [(60, True)], machine 60 GiB
+12:00:47 CHECK ok  (7) [ami] it is in the given subnet, not the controller's
+12:00:47 CHECK ok  (7) [ami] it has the 2 given security groups
+12:00:47 CHECK ok  (7) [ami] it has the given instance profile, in EC2 and on the machine
+12:00:47 CHECK ok  (7) [ami] spot: EC2 spot, machine spot
+12:00:47 CHECK ok  (7) [ami] the given start script ran
+12:00:47 CHECK ok  (7) [ami] the instance has the tags ['case', 'minutes', 'nca-run', 'nca-test', 'team']
+12:00:47 CHECK ok  (7) [ami] its disks have them too
+12:03:24 CHECK ok  (7) [template] the machine joined and runs the pod after 77 s
+12:03:36 CHECK ok  (7) [template] the machine runs ubuntu:24.04
+12:03:36 CHECK ok  (7) [template] disk: EC2 [(60, True)], machine 60 GiB
+12:03:36 CHECK ok  (7) [template] it is in the given subnet, not the controller's
+12:03:36 CHECK ok  (7) [template] it has the 2 given security groups
+12:03:36 CHECK ok  (7) [template] it has the given instance profile, in EC2 and on the machine
+12:03:36 CHECK ok  (7) [template] spot: EC2 spot, machine spot
+12:03:36 CHECK ok  (7) [template] the given start script ran
+12:03:36 CHECK ok  (7) [template] the instance has the tags ['case', 'minutes', 'nca-run', 'nca-test', 'team']
+12:03:36 CHECK ok  (7) [template] its disks have them too
+12:03:36 CHECK ok  (7) [template] the template's own start script ran too
+12:03:36 CHECK ok  (7) [template] types won over the template's t3.small: m7i.large
+12:03:36 CHECK ok  (7) [template] the template's 150 MB/s stands: 150
+12:03:36 CHECK ok  (7) [template] the template's metadata option (tags on the machine) stands
+result.txt SHA-256 e032a5e17e78a6df0e3e1910c36f862b109ec0962bfe17a90aa91b456d7b1de4
+PASS VAWS-001 (7): [ami] the machine joined and runs the pod after 79 s; [ami] the machine runs debian:13; [ami] EC2 started it from the given image; [ami] disk: EC2 [(60, True)], machine 60 GiB; [ami] it is in the given subnet, not the controller's; [ami] it has the 2 given security groups; [ami] it has the given instance profile, in EC2 and on the machine; [ami] spot: EC2 spot, machine spot; [ami] the given start script ran; [ami] the instance has the tags ['case', 'minutes', 'nca-run', 'nca-test', 'team']; [ami] its disks have them too; [template] the machine joined and runs the pod after 77 s; [template] the machine runs ubuntu:24.04; [template] disk: EC2 [(60, True)], machine 60 GiB; [template] it is in the given subnet, not the controller's; [template] it has the 2 given security groups; [template] it has the given instance profile, in EC2 and on the machine; [template] spot: EC2 spot, machine spot; [template] the given start script ran; [template] the instance has the tags ['case', 'minutes', 'nca-run', 'nca-test', 'team']; [template] its disks have them too; [template] the template's own start script ran too; [template] types won over the template's t3.small: m7i.large; [template] the template's 150 MB/s stands: 150; [template] the template's metadata option (tags on the machine) stands
+Runner binary SHA-256:
+991c11c3f9c7af5b35ac34ef2a9123bd83f2cd2c46ab431ecd0ddc8b07e43618  /home/ubuntu/bin/nca-product
+Runner completion:
+{
+  "result": "passed",
+  "why": "PASS",
+  "seconds": 474,
+  "host": "7.0.0-1021-aws, 4 CPUs, 15 GB"
+}
+
+Attempt 2 run 1224-115716-528707 / VAWSS-001
+check.log SHA-256 b46a0f3aad5bb8ba3510503e4b621890cf996e55532a6df5e56a07634e3d35a1
+12:21:09 CHECK ok  (8) [debian] joined=True runs a pod=True os=debian:13 (wanted debian:13) arch=x86_64
+12:21:09 CHECK ok  (8) [debian:12] joined=True runs a pod=True os=debian:12 (wanted debian:12) arch=x86_64
+12:21:09 CHECK ok  (8) [debian:13] joined=True runs a pod=True os=debian:13 (wanted debian:13) arch=x86_64
+12:23:46 CHECK ok  (8) [amazon-linux] joined=True runs a pod=True os=amzn:2023 (wanted amzn:2023) arch=x86_64
+12:23:46 CHECK ok  (8) [amazon-linux:2023] joined=True runs a pod=True os=amzn:2023 (wanted amzn:2023) arch=x86_64
+12:25:56 CHECK ok  (9) with no minimum, EC2 has 0 and NCA 0 workers within 15 min
+12:26:21 CHECK ok  (9) 0 instances and 0 disks with this run's tag are left
+12:26:24 CHECK ok  (9) 0 instances and 0 disks with this cluster's tag are left
+12:26:24 CHECK ok  (9) every instance carried nca-cluster (without it: [])
+result.txt SHA-256 8be3d132c673a8c97d0f6a9bb46db025730f62032e76756029da864c959f51ec
+PASS VAWS-001 (8): [debian] joined=True runs a pod=True os=debian:13 (wanted debian:13) arch=x86_64; [debian:12] joined=True runs a pod=True os=debian:12 (wanted debian:12) arch=x86_64; [debian:13] joined=True runs a pod=True os=debian:13 (wanted debian:13) arch=x86_64; [amazon-linux] joined=True runs a pod=True os=amzn:2023 (wanted amzn:2023) arch=x86_64; [amazon-linux:2023] joined=True runs a pod=True os=amzn:2023 (wanted amzn:2023) arch=x86_64
+PASS VAWS-001 (9): with no minimum, EC2 has 0 and NCA 0 workers within 15 min; 0 instances and 0 disks with this run's tag are left; 0 instances and 0 disks with this cluster's tag are left; every instance carried nca-cluster (without it: [])
+12:19:56 built for both processors as the release does, in 1243 s
+Runner binary SHA-256:
+991c11c3f9c7af5b35ac34ef2a9123bd83f2cd2c46ab431ecd0ddc8b07e43618  /home/ubuntu/bin/nca-product
+Runner completion:
+{
+  "result": "passed",
+  "why": "PASS",
+  "seconds": 1753,
+  "host": "7.0.0-1021-aws, 4 CPUs, 15 GB"
+}
