@@ -91,7 +91,7 @@ tempfile = "=3.27.0"
 # 7.3 MB smaller than thin LTO with 4 units; the build takes 4 to 6 minutes longer.
 lto = "fat"
 codegen-units = 1
-# 4.6 MB of symbol names that only a crash report reads. The release workflow keeps them beside
+# About 7 MB of symbol names that only a crash report reads. The release workflow keeps them beside
 # each release (`nca-linux-<arch>.debug`).
 strip = "symbols"
 
