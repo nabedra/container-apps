@@ -228,7 +228,7 @@ Resources:
             Resource: !Sub "arn:aws:ssm:${AWS::Region}::parameter/aws/service/canonical/*"
           - Effect: Allow
             Action: iam:PassRole
-            Resource: !GetAtt MachineRole.Arn
+            Resource: !Sub "arn:aws:iam::${AWS::AccountId}:role/${MachineRole}"
             Condition:
               StringEquals: { "iam:PassedToService": ec2.amazonaws.com }
           - Effect: Allow
@@ -241,7 +241,7 @@ Resources:
             Resource: !Sub "${Bucket.Arn}/*"
           - Effect: Allow
             Action: s3:ListBucket
-            Resource: !GetAtt Bucket.Arn
+            Resource: !Sub "arn:aws:s3:::${Bucket}"
           - Effect: Allow
             Action: cloudformation:DescribeStacks
             Resource: !Ref AWS::StackId
