@@ -22,9 +22,14 @@ vaws_release() {
 
 # holds FILE MARKER: FILE was built with the digest that images.py gives the image of that marker.
 holds() {
-    local reference
+    local reference digests digest
     reference=$(sed -n 's/.*value = "\([^"]*\)".*/\1/p' "docs/testing/1.2.6-aws/daemon/helpers/VAWS-004/patches/digest-$2.patch")
-    [ "$(python3 -I docs/testing/1.2.6-aws/daemon/helpers/VAWS-004/image/images.py digests | awk -v m="${2^^}" '$1 == m {print $2}')" = "${reference##*@}" ] ||
-        { echo "patches/digest-$2.patch is stale: run image/images.py patches and commit"; return 1; }
+    if ! digests=$(python3 -I docs/testing/1.2.6-aws/daemon/helpers/VAWS-004/image/images.py digests); then
+        echo "could not verify the base image for digest-$2.patch" >&2
+        return 1
+    fi
+    digest=$(awk -v m="${2^^}" '$1 == m {print $2}' <<< "$digests")
+    [ -n "$digest" ] && [ "$digest" = "${reference##*@}" ] ||
+        { echo "patches/digest-$2.patch does not match the generated image digest" >&2; return 1; }
     grep -qaF "$reference" "$1" || { echo "$1 was not built with $reference"; return 1; }
 }
