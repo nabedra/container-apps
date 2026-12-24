@@ -1,0 +1,19 @@
+diff --git a/daemon/src/proxy/takeover.rs b/daemon/src/proxy/takeover.rs
+index 6f8dbffea..eb395539e 100644
+--- a/daemon/src/proxy/takeover.rs
++++ b/daemon/src/proxy/takeover.rs
+@@ -435,8 +435,12 @@ impl Edge {
+         let ask = looks.is_multiple_of(COUNT) || lock(&self.faults).unanswered > 0;
+         let answers = match self.ours.serving() {
+             None => None,
+-            Some(_) if ask => Some(self.ours.answers().await),
+-            Some(_) => Some(true),
++            Some(_) => {
++                let at = Instant::now();
++                let answered = self.ours.answers().await;
++                tracing::info!(ask, ms = at.elapsed().as_millis() as u64, answered, "asked the ingress");
++                Some(answered)
++            }
+         };
+         let (all, hangs) = {
+             let mut faults = lock(&self.faults);

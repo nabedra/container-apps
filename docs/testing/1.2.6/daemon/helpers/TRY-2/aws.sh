@@ -57,6 +57,8 @@ plant() { # MACHINE NAME
     printf '{"sans":["%s.test"],"issuer_data":{"url":"https://acme-v02.api.letsencrypt.org/acme/cert/1","ca":"https://acme-v02.api.letsencrypt.org/directory"}}' $2 | docker exec -i "$FIX_PREFIX-$1" sh -c "cat >$dir/$2.test.json"
 }
 for m in m1 m2 m4; do plant $m kept; done; plant m4 odd
+# The cluster takes what Caddy kept only when a root it trusts signed it.
+for m in m1 m2 m3 m4 m5; do docker exec -i "$FIX_PREFIX-$m" sh -c 'cat >/etc/nca/trial-ca.pem' <$c/ca.crt; mx $m 'sed -i "0,/{/s//{\"extra_acme_roots\":[\"\/etc\/nca\/trial-ca.pem\"],/" /etc/nca/config.json'; done
 bash "$F/cluster.sh" py setup-app --app web --replicas 4
 who() { for m in 1 2 4; do for d in kept own odd; do printf 'm%s %-5s ' $m $d; printf '%s ' "$(curl -sSk -m 5 -o /dev/null -w '%{http_code}' -D - --resolve $d.test:443:$P.1$m https://$d.test/ 2>&1 | grep -iE '^[0-9]|^server|^via|curl' | tr -d '\r' | tr '\n' ' ')"; echo | timeout 5 openssl s_client -connect $P.1$m:443 -servername $d.test 2>/dev/null | openssl x509 -noout -issuer -serial 2>/dev/null | tr '\n' ' '; echo; done; done; }
 sleep 5; say "before"; who
