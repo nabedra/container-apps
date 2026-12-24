@@ -19,7 +19,9 @@ CONTROLLERS = os.environ["CONTROLLERS"].split()
 INGRESS = os.environ["INGRESS"]
 IMAGE = os.environ["POD_IMAGE"]
 PKI = os.environ.get("PKI", "/tmp/pki")
-ROUTES, ROLLOUTS, CERTS = 60, 10, 10
+# The row's counts; a smoke run asks for fewer.
+ROUTES, ROLLOUTS, CERTS = (int(os.environ.get(name, default))
+                           for name, default in (("ROUTES", 60), ("ROLLOUTS", 10), ("CERTS", 10)))
 
 with open("/tmp/api_key") as file:
     KEY = ApiKey.parse(file.read().strip())

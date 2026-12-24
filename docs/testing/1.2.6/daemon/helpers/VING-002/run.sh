@@ -4,13 +4,17 @@
 #
 #   run.sh BINARY OUT product|control [BINARY_OF_ANOTHER_VERSION]
 #
-# Environment: PHASES (default "1 2 3 4 5 6"), QUIET seconds (default 240).
+# `product` must come up with the ingress of nca, `control` with Caddy.
+# Environment, for a smoke run that shows the harness and judges nothing: SMOKE=1, and fewer of everything with
+# PHASES, QUIET (seconds, 240), ROUTES (60), ROLLOUTS (10), CERTS (10), RESTARTS (3), DOWN (seconds, 60),
+# REPLACEMENTS (4: the other version, back, the other, back) and KILLS (3).
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../../../../../.." && pwd)
 binary=$(realpath "$1") out=$2 mode=$3 other=${4:-}
 phases=${PHASES:-1 2 3 4 5 6}
 quiet=${QUIET:-240}
+export ROUTES=${ROUTES:-60} ROLLOUTS=${ROLLOUTS:-10} CERTS=${CERTS:-10}
 mkdir -p "$out"
 out=$(realpath "$out")
 P=nca-128t
@@ -19,10 +23,11 @@ export LIVE_PREFIX=$P LIVE_SUBNET_PREFIX=172.31.228 LIVE_WORK=$work LIVE_CPUS=4 
 # shellcheck source=/dev/null
 source "$root/docs/testing/1.2.0/daemon/helpers/shared/live.sh"
 MACHINES=(m1 m2 m3)
-# The images of the proxy that 1.2.5 runs; a product that no longer names them needs them for nothing.
-LIVE_IMAGES=("${CADDY_IMAGE:-caddy:2.11.3}" "${RESOLVER_IMAGE:-coredns/coredns:1.13.1}")
-caddy=${LIVE_IMAGES[0]}
+caddy=${CADDY_IMAGE:-caddy:2.11.3}
 caddy_other=caddy:2.11.2
+# Only 1.2.5 runs its ingress from images. A product cluster gets neither, as a new one would not.
+LIVE_IMAGES=(busybox:stable)
+[ "$mode" = product ] || LIVE_IMAGES=("$caddy" "${RESOLVER_IMAGE:-coredns/coredns:1.13.1}")
 ingress=$(ip_of m1)
 load=$P-load
 pod_image=$REGISTRY/ving/pod:1
@@ -40,6 +45,7 @@ finish() {
     [ ! -f "$work/out/load.jsonl" ] || gzip -c "$work/out/load.jsonl" >"$out/load.jsonl.gz"
     docker rm -f "$load" "$(ctr client)" >/dev/null 2>&1 || true
     mx m1 journalctl -u nca --no-pager -n 400 </dev/null >"$out/m1-nca.log" 2>&1 || true
+    mx m1 journalctl -u 'nca-ingress*' --no-pager -n 400 </dev/null >"$out/m1-ingress.log" 2>&1 || true
     clean >/dev/null 2>&1 || true
     docker network rm "$LIVE_NET" >/dev/null 2>&1 || true
     sudo rm -rf "$work"
@@ -59,7 +65,7 @@ fi
 
 stage "machines, registry, images"
 prepare >/dev/null
-for image in "$caddy" "$caddy_other"; do docker image inspect "$image" >/dev/null 2>&1 || docker pull -q "$image" >/dev/null; done
+[ "$mode" = product ] || docker image inspect "$caddy_other" >/dev/null 2>&1 || docker pull -q "$caddy_other" >/dev/null
 mkdir -p "$work/pod" "$work/out" "$work/pki"
 cp "$TOOL" "$work/pod/tool"
 printf 'FROM busybox:stable\nCOPY tool /tool\nCMD ["/tool","pod"]\n' >"$work/pod/Dockerfile"
@@ -103,10 +109,23 @@ docker cp "$work/pki" "$(ctr client):/tmp/pki"
 docker cp "$KEY_FILE" "$(ctr client):/tmp/api_key"
 driver() {
     CX_TIMEOUT=2400 cx env PYTHONPATH=/sdk/src PYTHONDONTWRITEBYTECODE=1 "CONTROLLERS=$(ip_of m1) $(ip_of m2) $(ip_of m3)" \
-        "INGRESS=$ingress" "POD_IMAGE=$pod_image" python3 /tmp/driver.py "$1" </dev/null | tee -a "$out/actions.jsonl" | tail -n 3
+        "INGRESS=$ingress" "POD_IMAGE=$pod_image" "ROUTES=$ROUTES" "ROLLOUTS=$ROLLOUTS" "CERTS=$CERTS" \
+        python3 /tmp/driver.py "$1" </dev/null | tee -a "$out/actions.jsonl" | tail -n 3
 }
 driver setup
 driver served
+
+# The ingress of 1.2.6 is the process nca-ingress@N, its number in /run/nca-ingress.serving.
+ours() { mx m1 test -f /run/nca-ingress.serving </dev/null; }
+serving() { mx m1 cat /run/nca-ingress.serving </dev/null; }
+caddy_runs() { mx m1 sh -c 'docker inspect -f "{{.State.Running}}" nca-caddy 2>/dev/null | grep -qx true' </dev/null; }
+if ours; then flavor=ours; else flavor=caddy; fi
+echo "ingress: $flavor" | tee -a "$out/version.txt"
+if [ "$mode" = product ]; then
+    { [ "$flavor" = ours ] && ! caddy_runs; } || { echo "the product does not serve through its own ingress alone"; exit 1; }
+else
+    { [ "$flavor" = caddy ] && caddy_runs; } || { echo "the control does not serve through Caddy"; exit 1; }
+fi
 
 stage "load"
 cp "$work/pki/ca.crt" "$work/out/ca.crt"
@@ -122,15 +141,13 @@ wait_nca() {
     wait_until 180 "three active machines" three_active
 }
 main_pid() { mx m1 systemctl show -p MainPID --value "$1" </dev/null | tr -d '\r'; }
-ours() { [ -n "$(mx m1 systemctl list-units --all --plain --no-legend 'nca-ingress*' </dev/null)" ]; }
-serving_unit() { echo "nca-ingress@$(mx m1 cat /run/nca-ingress.serving </dev/null)"; }
 ingress_pid() {
-    if ours; then main_pid "$(serving_unit)"; else mx m1 docker inspect -f '{{.State.Pid}}' nca-caddy </dev/null | tr -d '\r'; fi
+    if ours; then main_pid "nca-ingress@$(serving)"; else mx m1 docker inspect -f '{{.State.Pid}}' nca-caddy </dev/null | tr -d '\r'; fi
 }
 
 restarts() {
     local k before after
-    for k in 1 2 3; do
+    for k in $(seq "${RESTARTS:-3}"); do
         before=$(main_pid nca)
         mx m1 systemctl restart nca </dev/null || true
         wait_nca && after=$(main_pid nca) || after=$before
@@ -141,22 +158,25 @@ restarts() {
     before=$(mx m1 systemctl is-active nca </dev/null || true)
     local t0 t1
     t0=$(now)
-    sleep 60
+    sleep "${DOWN:-60}"
     t1=$(now)
     mx m1 systemctl start nca </dev/null || true
     if [ "$before" = inactive ] && wait_nca; then act stopped true "\"ms\":$((t1 - t0))"; else act stopped false; fi
     sleep 15
 }
 
-# Puts a binary of another version of the ingress on m1 and restarts the daemon, which brings the ingress to it.
+# Puts a binary of another version on m1 and restarts the daemon, which brings the ingress to its version:
+# the daemon's own path after an update. With 1.2.5 the other binary names another Caddy image.
 swap_to() { # binary expected-caddy-image
+    local number=0 sha
+    if ours; then number=$(serving); fi
     docker cp "$1" "$(ctr m1):/usr/local/bin/nca.new"
     mx m1 sh -c 'chmod 755 /usr/local/bin/nca.new && mv -f /usr/local/bin/nca.new /usr/local/bin/nca && systemctl restart nca' </dev/null
-    if ours; then
-        local sha
+    if [ "$flavor" = ours ]; then
         sha=$(sha256sum "$1" | cut -d' ' -f1)
-        wait_until 120 "the ingress runs $sha" mx m1 sh -c \
-            "test \"\$(sha256sum /proc/\$(systemctl show -p MainPID --value nca-ingress@\$(cat /run/nca-ingress.serving))/exe | cut -d' ' -f1)\" = $sha" </dev/null
+        # A newer process serves, and it runs this file. The daemon looks at once and then once a minute.
+        wait_until 150 "the ingress runs $sha" mx m1 sh -c \
+            "n=\$(cat /run/nca-ingress.serving) && test \$n -gt $number && test \"\$(sha256sum /proc/\$(systemctl show -p MainPID --value nca-ingress@\$n)/exe | cut -d' ' -f1)\" = $sha" </dev/null
     else
         wait_until 120 "nca-caddy from $2" mx m1 sh -c \
             "test \"\$(docker inspect -f '{{.State.Running}} {{.Config.Image}}' nca-caddy)\" = 'true $2'" </dev/null
@@ -165,7 +185,7 @@ swap_to() { # binary expected-caddy-image
 
 replacements() {
     local another=$other there=$caddy_other k target image
-    if [ -z "$another" ] && ! ours; then
+    if [ -z "$another" ] && [ "$flavor" = caddy ]; then
         # 1.2.5: another version of its ingress is another Caddy. The same build, naming the image before.
         another=$work/nca-other
         python3 -I -c 'import sys; b=open(sys.argv[1],"rb").read(); a,n=sys.argv[3].encode(),sys.argv[4].encode()
@@ -178,8 +198,8 @@ open(sys.argv[2],"wb").write(b.replace(a,n))' "$binary" "$another" "$caddy" "$ca
         echo "no binary of another version was given: (5) is not run"
         return
     fi
-    # alt, back, alt are the three; the last one puts the binary under test back for (6).
-    for k in 1 2 3 4; do
+    # The other, back, the other are the three; the fourth puts the binary under test back for (6).
+    for k in $(seq "${REPLACEMENTS:-4}"); do
         if [ $((k % 2)) = 1 ]; then target=$another image=$there; else target=$binary image=$caddy; fi
         if swap_to "$target" "$image" && wait_nca; then act replaced true "\"i\":$k"; else act replaced false "\"i\":$k"; fi
         sleep 20
@@ -187,12 +207,17 @@ open(sys.argv[2],"wb").write(b.replace(a,n))' "$binary" "$another" "$caddy" "$ca
 }
 
 kills() {
-    local k pid t0 t1 after flavor=caddy
-    ours && flavor=ours
-    for k in 1 2 3; do
+    local k pid unit t0 t1 after ok
+    for k in $(seq "${KILLS:-3}"); do
         pid=$(ingress_pid)
-        t0=$(now)
-        mx m1 kill -9 "$pid" </dev/null || true
+        if [ "$flavor" = ours ]; then
+            unit=nca-ingress@$(serving)
+            t0=$(now)
+            mx m1 systemctl kill -s KILL "$unit" </dev/null || true
+        else
+            t0=$(now)
+            mx m1 kill -9 "$pid" </dev/null || true
+        fi
         t1=$(now)
         sleep 10
         after=$(ingress_pid || echo 0)

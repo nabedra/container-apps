@@ -8,6 +8,7 @@ Exit 0: in `product` every sentence passed; in `control` the quiet cluster lost 
 import collections
 import gzip
 import json
+import os
 import sys
 
 out, mode, wanted = sys.argv[1], sys.argv[2], sys.argv[3].split()
@@ -78,6 +79,22 @@ def done(what):
 
 results = {}
 phases = {name: Phase(name) for name in windows}
+if os.environ.get("SMOKE"):
+    # Shows that the fixture and every observation work. It judges nothing: the counts are not the row's.
+    kinds = {"1": ("route-add", "route-remove"), "2": ("rollout",), "3": ("certificate-served",),
+             "4": ("restart", "stopped"), "5": ("replaced",), "6": ("killed",)}
+    broken = [f"an action failed: {a}" for a in actions if not a["ok"]]
+    for name, p in phases.items():
+        print(f"smoke        phase {name}: {p.figures()}")
+        for e in (p.fails + p.cuts + p.sockets)[:5]:
+            print(f"smoke        phase {name}: {json.dumps(e)[:260]}")
+        if not p.sent or not p.n["ws_echo"]:
+            broken.append(f"phase {name}: no load seen")
+    broken += [f"phase {n}: no {kind} seen" for n in wanted for kind in kinds[n] if not done(kind)[1]]
+    for text in broken:
+        print(f"smoke        BROKEN {text[:300]}")
+    print(f"smoke        {mode}: {'broken' if broken else 'every observation found its field'}")
+    sys.exit(1 if broken else 0)
 quiet = phases.get("quiet")
 if quiet:
     good = quiet.seconds >= 200 and not quiet.lost() and quiet.rate >= 0.95 * RATE and quiet.ws_open == SOCKETS

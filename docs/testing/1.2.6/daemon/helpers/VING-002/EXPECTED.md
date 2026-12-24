@@ -1,7 +1,9 @@
 # VING-002: what is observed and what counts
 
 The row is in [ingress.csv](../../rubrics/ingress.csv), the readings in [READINGS.md](../../../READINGS.md).
-Run with `scripts/aws/check run VING-002` (`aws.sh`, the timed machine).
+Run with `scripts/aws/check run VING-002` (`aws.sh`, the timed machine). The product runs all six sentences, then
+the control, the release build of 1.2.5 (`5deee38c`), runs (1), (3) and (5). A product cluster must serve through
+`nca-ingress@N` with no Caddy, a control cluster through Caddy, or the run stops.
 
 ## The set-up
 
@@ -42,9 +44,14 @@ own number within 10 s. One try, with these two exceptions:
 "Nothing lost" in a phase: no failed request, no cut without notice, no WebSocket cut, silent or refused. A phase
 that lost nothing but did not do all it should, or ran under 900 requests a second, is `NOT OBSERVED`.
 
-For 1.2.5 the other version of the ingress is another Caddy: the same binary with `caddy:2.11.3` replaced by
-`caddy:2.11.2` in its bytes, which makes the daemon replace the container as an update with a new image does.
-`(6)` on 1.2.5 kills the `caddy` process; it only shows that the harness sees a refusal.
+## (5) and (6) on each side
+
+| | 1.2.6 | 1.2.5 |
+| --- | --- | --- |
+| (5) | The product built as 1.2.7 (`next-version.patch`) is put at `/usr/local/bin/nca` and `nca` restarted: the daemon's own path to a process of its version (`become_current`). Counts when `/run/nca-ingress.serving` has risen and that process runs that very file | Another version of its ingress is another Caddy: the same binary with `caddy:2.11.3` replaced by `caddy:2.11.2` in its bytes, so the daemon replaces the container as an update with a new image does |
+| (6) | `systemctl kill -s KILL nca-ingress@N` of the serving process | `kill -9` of the `caddy` process. Not part of the control; it only shows that the harness sees a refusal |
+
+`helpers/VINGSMOKE-2/` runs a little of everything to show that the harness works. It judges nothing.
 
 ## Trial on 1.2.5 (2026-12-24, the timed machine, 17 minutes; not an attempt of the record)
 
