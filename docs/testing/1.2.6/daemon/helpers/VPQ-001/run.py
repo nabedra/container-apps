@@ -972,7 +972,8 @@ def judge_capture(dropped):
     if not cli:
         missing.append("no handshake of `nca` from another host")
     field("reader calibration", reader_ok)
-    field("handshakes between machines and of nca read", dialled and cli, f"from {sorted(map(str, dialled))}")
+    if not PARTS:  # those parts run no `nca` from another host and no ingress client
+        field("handshakes between machines and of nca read", dialled and cli, f"from {sorted(map(str, dialled))}")
     retried = sum(c["retry"] for _, c in judged)
     detail = (f"{len(judged)} handshakes judged ({len(judged) - len(cli)} between machines, {len(join)} of them by the "
               f"joining machine, {len(cli)} of nca), {len(judged) - len(wrong)} chose {MLKEM}, {len(wrong)} chose "
@@ -1001,8 +1002,9 @@ def judge_capture(dropped):
     new_openssl = re.match(r"OpenSSL (\d+)\.(\d+)", version)
     if PRODUCT:
         detail += f"; ingress of m1 {FACTS.get('place')}"
-    field("handshakes of the ingress clients", openssl and browser and plain,
-          f"openssl {len(openssl)}, browser {len(browser)}, x25519 only {len(plain)}")
+    if not PARTS:  # those parts run no `nca` from another host and no ingress client
+        field("handshakes of the ingress clients", openssl and browser and plain,
+              f"openssl {len(openssl)}, browser {len(browser)}, x25519 only {len(plain)}")
     if PRODUCT and not FACTS.get("ours"):
         result(2, None, detail + "; the ingress did not become ours")
     elif not (openssl and browser and plain and new_openssl and tuple(map(int, new_openssl.groups())) >= (3, 5)):
