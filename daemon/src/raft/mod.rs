@@ -2129,7 +2129,10 @@ impl RaftHandle {
                 Command::ScalePodBounded { .. } => {
                     return Err(Error::forbidden("guarded scale is selected by the leader"));
                 }
-                Command::IngressMove { .. } => {
+                Command::IngressMove {
+                    state: IngressState::Switching,
+                    ..
+                } => {
                     return Err(Error::forbidden(
                         "the leader decides which ingress machine moves",
                     ));

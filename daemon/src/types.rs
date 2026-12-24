@@ -775,13 +775,13 @@ pub enum Command {
         /// Whether Caddy serves its ports. Without it the machine has nothing left to move.
         caddy: bool,
     },
-    /// The leader lets an ingress machine switch, or records how that went; proposed by the
-    /// leader only. Answers [`Outcome::Applied`]: `false` when the machine moved on meanwhile.
+    /// The leader lets an ingress machine switch (only the leader proposes that), or the machine
+    /// says how it went. Answers [`Outcome::Applied`]: `false` when the machine moved on meanwhile.
     IngressMove {
         machine: MachineId,
         state: IngressState,
         attempt: u64,
-        /// Why it stays with Caddy.
+        /// Why it stays with Caddy, or what is wrong with ours.
         reason: Option<String>,
     },
     // 1.2.6 automatic certificates (`state/automatic.rs`), gated like the link commands. Every key
@@ -2909,6 +2909,10 @@ pub struct ResolvedRoute {
     /// `net::routes_from_view`; `None` means ACME, `internal` or plain HTTP as `https` says.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub certificate: Option<String>,
+    /// (1.2.6) When the app's `max_runtime` is over: from then on the ingress sends it nothing,
+    /// with or without the daemon.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub until: Option<Millis>,
 }
 
 /// (1.2.1) A stored certificate in an ingress machine's view: public parts only. The key is

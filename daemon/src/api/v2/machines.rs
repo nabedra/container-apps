@@ -184,6 +184,12 @@ fn machine_dto(
         },
         raft_role,
         ingress: m.info.ingress,
+        ingress_note: cluster
+            .state
+            .as_ref()
+            .filter(|_| crate::proxy::is_ingress(m))
+            .and_then(|state| state.ingress_machine(m.id).ok().flatten())
+            .and_then(|row| row.reason),
         zone: facts.zone.clone(),
         cloud: facts.cloud.clone(),
         instance_id: facts.instance_id.clone(),

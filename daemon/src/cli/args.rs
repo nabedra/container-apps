@@ -147,6 +147,16 @@ pub enum Command {
         #[arg(long)]
         data_dir: std::path::PathBuf,
     },
+    /// The process that answers ports 80 and 443. Run by the unit nca-ingress@, which the daemon
+    /// writes.
+    #[command(hide = true)]
+    Ingress {
+        #[arg(long, required_unless_present = "switch")]
+        number: Option<u64>,
+        /// Starts the next process and tells the running one to finish (nca-ingress.service).
+        #[arg(long, conflicts_with = "number")]
+        switch: bool,
+    },
 }
 
 /// `--reserve-*`: resources kept for the system on this machine (both setup and join).

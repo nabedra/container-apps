@@ -226,6 +226,8 @@ pub fn leader_tasks() -> Vec<Box<dyn LeaderTask>> {
     tasks.push(Box::new(crate::update::cluster::UpdateTask::default()));
     // 1.2.5: cluster links
     tasks.push(Box::new(crate::link::LinkTask::default()));
+    // 1.2.6: the move from Caddy
+    tasks.push(Box::new(crate::proxy::turns::IngressTask::default()));
     // 1.2.6: automatic certificates
     tasks.push(Box::new(crate::acme::CertificateTask::default()));
     tasks

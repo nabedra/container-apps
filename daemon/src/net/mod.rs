@@ -971,6 +971,7 @@ pub fn routes_from_view(view: &View) -> Vec<ResolvedRoute> {
             port,
             upstreams,
             certificate,
+            until: crate::machine::view::app_runtime(view, app).and_then(|run| run.expires_at),
         });
     }
     out.sort_by(|a, b| {

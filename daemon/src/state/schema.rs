@@ -462,7 +462,7 @@ CREATE TABLE IF NOT EXISTS ingress_machine (
     state TEXT NOT NULL,                                     -- caddy | switching | ours | failed
     attempt INTEGER NOT NULL,                                -- the last leave to switch; 0 before
     since INTEGER NOT NULL,                                  -- of the state and the attempt
-    reason TEXT                                              -- why it stays with Caddy
+    reason TEXT                                              -- why it stays with Caddy, or what is wrong
 );
 -- (1.2.6) Automatic certificates (`state/automatic.rs`). Every key is sealed with the data key.
 CREATE TABLE IF NOT EXISTS acme_account (directory TEXT PRIMARY KEY, url TEXT, key BLOB NOT NULL,

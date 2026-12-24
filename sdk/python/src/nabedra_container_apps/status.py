@@ -620,6 +620,9 @@ class Machine:
     idle_since: datetime | None
     last_seen: datetime | None
     resources: ClusterResources
+    #: (1.2.6) What the machine says of its ingress: why it is still served by Caddy, or which program
+    #: holds port 80 or 443. ``None`` when there is nothing to say.
+    ingress_note: str | None = None
 
     @classmethod
     def _from_wire(cls, data: Any, *, path: str = "") -> Self:
@@ -641,6 +644,7 @@ class Machine:
             idle_since=wire.opt_time("idle_since"),
             last_seen=wire.opt_time("last_seen"),
             resources=ClusterResources._from_wire(wire.sub("resources"), path=wire.at("resources")),
+            ingress_note=wire.opt_text("ingress_note"),
         )
 
 
