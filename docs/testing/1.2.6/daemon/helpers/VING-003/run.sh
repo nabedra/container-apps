@@ -127,6 +127,11 @@ else
     acme_dns b.nca.test A "$IP2"
 fi
 for d in "${SHARED_NAMES[@]}"; do acme_dns "$d.nca.test" A "$IP1"; done
+# Let's Encrypt's staging server answers (it is the same Pebble) only while the start is set up: after a
+# failed order Caddy goes back to its real authority only once a try on staging has worked, and m2's
+# Caddy fails at first. It is taken away again before the load starts.
+STAGING=acme-staging-v02.api.letsencrypt.org
+acme_dns "$STAGING" A "$FIX_SUBNET.50"
 sdk /certs 2>&1 | tee "$OUT/deploy.log"
 mark "deployed"
 has_cert() { # IP DOMAIN: it serves a certificate of the authority that verifies and names the domain
@@ -151,12 +156,10 @@ caddy_sees() { # MACHINE: how its Caddy resolves and what it last complained abo
 }
 wait_cert m1 "$IP1" 300 "${FIRST[@]}" || { caddy_sees m1; exit 1; }
 for d in "${FIRST[@]}"; do acme_dns "$d" A "$IP2"; done
-# m2's Caddy failed while the names pointed at m1. Its retries would go to Let's Encrypt's staging
-# server, which does not exist here; a restarted Caddy starts with the real authority again.
-mx m2 docker restart -t 5 nca-caddy >/dev/null
-caddy_resolves_here m2 || { echo "Caddy on m2 does not resolve through the fixture"; exit 1; }
+# m2's Caddy failed while the names pointed at m1. It is left running: it tries again a minute later.
 wait_cert m2 "$IP2" 600 a.nca.test b.nca.test || { caddy_sees m2; exit 1; }
 for d in "${SHARED_NAMES[@]}"; do acme_dns "$d.nca.test" A "$IP1" "$IP2"; done
+acme_nx "$STAGING"
 mark "certificates"
 
 mx m1 cat /var/lib/nca/caddy/data/caddy/pki/authorities/local/root.crt >"$WORK/certs/m1local.pem"
