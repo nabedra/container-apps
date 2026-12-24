@@ -17,7 +17,7 @@ Each record gets at most two attempts.
 
 | Record | Why |
 |---|---|
-| PERF-019 | Attempt 2 passed on the [isolated rollout candidate](daemon/evidence/PERF-019.md). |
+| PERF-019 | [PASS on the corrected rollout build `6c7c8590d`](daemon/evidence/PERF-019-final.md). Attempt 2 also passed on the [isolated rollout candidate](daemon/evidence/PERF-019.md). |
 | COR-081 | [Attempt 2 passed on the pinned rollout candidate](daemon/evidence/COR-081.md). |
 | COR-082, VNET-003 | Which pods get requests, and that a rollout loses none |
 | VING-002 | Its part (2), rollouts under load |
