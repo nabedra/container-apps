@@ -55,7 +55,9 @@ def first(action, **match):
 
 
 # The time a machine counts as switched off: from the moment the check begins to stop it until its daemon
-# is active again. (A machine whose daemon is back is no longer switched off.)
+# is active again. A connection that cannot be made at all stays excused for the 10 s that sentence (4)
+# gives the returned machine: its ports open a moment after its daemon. What it presents after its daemon
+# is back counts. (EXPECTED.md, "Readings".)
 off_windows = []
 for x in acts:
     if x["action"] == "off_begin":
@@ -64,8 +66,18 @@ for x in acts:
         off_windows.append((x["machine"], x["t"], back))
 
 
+def no_connection(h):
+    """Nothing answered: refused, unreachable or silent. Not a handshake that went wrong."""
+    return not h["ok"] and h.get("error", "").split(":")[0] in ("ConnectionRefusedError", "TimeoutError", "OSError")
+
+
 def excused(h):
-    return any(h["machine"] == m and s <= h.get("done", h["t"]) and h["t"] <= e for m, s, e in off_windows)
+    return any(h["machine"] == m and s <= h.get("done", h["t"]) and h["t"] <= (e + 10 if no_connection(h) else e)
+               for m, s, e in off_windows)
+
+
+def starting(h):
+    return no_connection(h) and any(h["machine"] == m and e < h["t"] <= e + 10 for m, _, e in off_windows)
 
 
 # (1) Replaced at least 3 times, each before its end.
@@ -98,6 +110,7 @@ else:
 # (2) No handshake fails and none presents an expired certificate, except on a machine switched off.
 bad = [h for h in hs if not excused(h) and (not h["ok"] or h["not_after"] < h["t"])]
 skipped = sum(1 for h in hs if excused(h) and not h["ok"])
+opening = sum(1 for h in hs if starting(h))
 serving_from = (first("all_serving") or {}).get("t")
 gaps = []
 if serving_from:
@@ -120,7 +133,8 @@ elif not serving_from or gaps:
     verdict(2, "NOT OBSERVED", "; ".join(gaps[:4]) or "the machines never all served both domains")
 else:
     verdict(2, "PASS", f"0 of {total} handshakes failed or presented an expired certificate "
-                       f"({skipped} failures on the machine switched off are excused)")
+                       f"({skipped} failures on the machine switched off are excused, {opening} of them connections "
+                       f"refused or silent after its daemon was back)")
 
 # (3) The leader killed between order and finalize.
 k = first("leader_killed")

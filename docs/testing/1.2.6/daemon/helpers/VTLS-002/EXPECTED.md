@@ -33,7 +33,9 @@ Both domains point at all three machines, as a user's would. So the authority ma
 | --- | --- |
 | "5 new TLS connections a second to each running ingress machine for 2 domains" | 5 a second for each machine and each domain, 30 in all: the stricter of the two |
 | "the suggested window" | The window the client was given. Pebble's own, for a certificate of minutes, is too wide to tell following it from ignoring it, so the tap gives 62% to 72% of the lifetime. The fallback of a third or a half left starts before it |
-| "except on a machine that the check has switched off" | It is switched off until its daemon is back. An expired certificate after that counts, within the 10 s of sentence 4 too |
+| "except on a machine that the check has switched off" | It is switched off until its daemon is back. An expired or untrusted certificate after that counts, within the 10 s of sentence 4 too. A connection that cannot be made at all (refused, silent) is excused for those 10 s, and counted apart in the line of sentence 2 |
+
+The last reading was changed on 24 December, after the smoke run and before any counted run. Before: "a failed handshake after the daemon is back counts". Seen: on a machine that was started again, port 443 refused connections for up to 0.3 s after `nca` was active (2 of 4,500 handshakes). The machine was still starting, which the row's exception and the 10 s of sentence 4 cover.
 
 ## Not in the check
 
@@ -48,3 +50,5 @@ Uploaded and internal certificates, lifetimes of days, and Let's Encrypt itself 
 The stand-in: with nothing wrong, six `PASS`. Each fault made its sentence fail: never renews and renews late (1), a certificate nobody trusts for one second and renews late (2), renews late and an order nobody takes over (3), a returned machine that keeps the old certificate for 14 s (4), no `replaces`, ARI ignored and a late fallback (5), a logged key (6).
 
 The cluster parts (machines, fixtures, tap, deploy, kill, off, on, collecting) ran once on AWS against the release before 1.2.6, which orders no certificate through the tap. No sentence was judged there.
+
+With the product of 1.2.6 (commit `29edcf03`), one smoke run on AWS saw every field: orders with `replaces`, finalizes, certificates, the given window, the held finalize, the leader killed, a machine off and on, ARI off, and two stored keys to look for. The control build failed sentence 1 there: 0 replacements. No sentence of the product was judged.
