@@ -38,6 +38,20 @@ for fault, what, times in (("a", "restart", 3), ("b", "kill", 3), ("c", "force-r
     group(f"({fault}) {what}: both routes 2xx through machine 1 within the bound", rows, 2 * times,
           f"{sum(r['ok'] for r in routes)} of {len(routes)} route recoveries in time, worst {worst} s; "
           f"{sum(r['ok'] for r in rows)} of {len(rows)} checks")
+# (c) takes the ingress's state away as well: how long each repetition took, which a sentence's "worst" line hides
+# when no probe failed at all.
+try:
+    text = (out / "product" / "run.log").read_text(errors="replace")
+except OSError:
+    text = ""
+for fault in (json.loads(m) for m in re.findall(r"^\S+ FAULT (\{.*\})$", text, re.M)):
+    if re.match(r"c\d+$", fault.get("name") or ""):
+        routes = "; ".join(f"route {name}: {one['failed_probes']} of {one['probes']} probes failed, "
+                           f"answered again {one['total_from_fault_s']} s after the fault"
+                           for name, one in (fault.get("m1_routes") or {}).items())
+        print(f"INFO {fault['name']} through machine 1: {routes}; the table was back after "
+              f"{fault.get('admin_back_after_s')} s")
+
 whole = [r for r in product if r["check"].startswith("through machine 2")]
 group("100 % 2xx through machine 2 throughout", whole, 1,
       f"{whole[0].get('failed')} of {whole[0].get('probes')} probes failed" if whole else "no line")
