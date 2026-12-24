@@ -318,6 +318,19 @@ def churn(stop):
         n += 1
 
 
+def proves_receiver():
+    """A signed test delivery arrives before any cause: a broken receiver must not read as a missing event."""
+    until = time.time() + 60
+    while time.time() < until:
+        nca("webhook", "test", "vtls3")
+        time.sleep(3)
+        got = [json.loads(line) for line in open(f"{RX}/events.jsonl")] if os.path.exists(f"{RX}/events.jsonl") else []
+        if any(d.get("signature_ok") for d in got):
+            note("the event receiver got a signed test delivery")
+            return
+    raise SystemExit("the event receiver got no signed delivery in 60 s")
+
+
 def setup():
     machines = {}
     for item in (nca_json("machines") or {}).get("items", []):
@@ -339,6 +352,7 @@ def setup():
                                            "events": ["certificate.*"], "secret": {"secret": "vtls3-key"}}}
     if code != 0 or not deploy(webhook):
         raise SystemExit(f"no webhook: {err.strip()[:200]}")
+    proves_receiver()
     # The second app, with its certificate before any cause is made.
     dns("ok.nca.test", IPS["m1"])
     ok = start("ok", "ok.nca.test", IPS["m1"])

@@ -10,7 +10,7 @@ Three machine containers, all controllers. `m1` and `m2` are ingress machines, `
 with one profile behind the fixture's gate, which is the DNS server, gives `caa` and `rateLimited`, and can drop
 every connection. A web server at `.45` of the cluster's network is the "host outside the cluster". A webhook for
 `certificate.*` with a signing secret goes to an HTTPS receiver at `.46`. One second app (`ok.nca.test` on `m1`)
-has its certificate before the first cause. Every cause has its own domain and app. The causes run one after the
+has its certificate before the first cause. A signed test delivery must reach the receiver before anything else. Every cause has its own domain and app. The causes run one after the
 other; the domain that is left failing (`stuck.nca.test`, pointed at the outside host) runs beside all of them.
 
 ## Sentences
