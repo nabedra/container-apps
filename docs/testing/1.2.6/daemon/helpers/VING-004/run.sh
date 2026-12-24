@@ -109,7 +109,7 @@ up() {
   until_ok 120 mx "$s" docker version
   MX_TIMEOUT=600 mx "$s" docker load <"$work/images.tar" >/dev/null
   docker cp "${BIN[$s]}" "$P-$s:/usr/local/bin/nca"
-  say "$s: nca setup, $(mx "$s" nca --version </dev/null)"
+  say "$s: nca setup, $(mx "$s" nca --version </dev/null), a program of $(stat -c %s "${BIN[$s]}") bytes"
   MX_TIMEOUT=300 mx "$s" nca setup </dev/null 2>&1 | sed -E 's/nca_v1\.[A-Za-z0-9_.=-]+/<admin key>/g' >"$out/$s-setup.log"
   docker cp "$work/tls.crt" "$P-$s:/root/tls.crt"
   docker cp "$work/tls.key" "$P-$s:/root/tls.key"
