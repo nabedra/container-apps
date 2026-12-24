@@ -441,10 +441,16 @@ class Check:
 
     def helper_image(self, *, context: Path = ROOT, dockerfile: str = "aws-handler/Dockerfile", name: str = "nca-aws") -> str:
         """The helper's image built from this commit, in a registry on the controller."""
+        # Ubuntu's docker.io can be installed without the plugin that supplies BUILDPLATFORM.
+        if subprocess.run(["docker", "buildx", "version"], capture_output=True, timeout=30).returncode:
+            root("apt-get", "update", "-qq", timeout=300)
+            root("env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "-o", "DPkg::Lock::Timeout=300",
+                 "install", "-y", "-qq", "docker-buildx", timeout=600)
+        run_command(["docker", "buildx", "version"], timeout=30)
         self.registry()
         ref = f"{REGISTRY}/{name}:check"
         began = time.time()
-        run_command(["docker", "build", "-f", context / dockerfile, "-t", ref, context], timeout=900)
+        run_command(["docker", "buildx", "build", "--load", "-f", context / dockerfile, "-t", ref, context], timeout=900)
         run_command(["docker", "push", ref], timeout=300)
         log(f"image {name} built and pushed in {time.time() - began:.0f} s")
         return ref
