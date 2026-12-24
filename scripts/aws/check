@@ -6,6 +6,8 @@
   scripts/aws/check run COR-072 --command '...'    another command than the record's own
   scripts/aws/check list                           what runs now, and what the month has cost
   scripts/aws/check clean                          remove machines and volumes past their time (`run` does it too)
+  scripts/aws/check wake VTLS-004                  start a kept machine again; prints its new public address
+  scripts/aws/check end VTLS-004                   remove a kept machine
 
 A record says what it needs in `helpers/<ID>/aws.sh`, the script that runs its check. All of it is optional:
 
@@ -15,6 +17,9 @@ A record says what it needs in `helpers/<ID>/aws.sh`, the script that runs its c
   # build: control a/b.patch the product with this patch, as $NCA_BIN_control; several patches go on in order
   # build: old 573ac3c5      the product of another commit, as $NCA_BIN_old
   # judged: no               the check only records: its good end is `recorded`, never `passed`
+  # public: yes              the internet reaches ports 80 and 443 of the machine (a real certificate needs it)
+  # keep: 6                  a good run leaves the machine stopped, not gone, for so many days: `wake` starts
+                             it again with its disk, for what takes days to happen. On demand, one machine
 
 It runs from the root of the commit with $NCA_BIN (the product) and $RECORD_OUT (where results go). A record
 without an aws.sh runs the command of its evidence note, as record.yml does. A commit is built once, on
@@ -95,6 +100,7 @@ class Account:
         out = {o["OutputKey"]: o["OutputValue"] for o in stack["Outputs"]}
         self.bucket, self.group, self.profile = out["Bucket"], out["SecurityGroup"], out["Profile"]
         self.subnets, self.limit = out["Subnets"].split(","), float(out["MonthlyLimitUsd"])
+        self.web = out.get("WebGroup", "")  # a stack made before `public: yes` has none
 
     def keys(self, prefix: str) -> set[str]:
         found = aws("s3api", "list-objects-v2", "--bucket", self.bucket, "--prefix", prefix, "--query", "Contents[].Key")
@@ -135,17 +141,31 @@ class Account:
         if ids:
             aws("ec2", "terminate-instances", "--instance-ids", *ids)
 
+    def stop(self, ids: list[str]) -> None:
+        if ids:
+            aws("ec2", "stop-instances", "--instance-ids", *ids)
+
     def sweep(self) -> int:
-        """End the machines that outlived their time, which their own timer should have done, and old volumes."""
-        late = [m["id"] for m in self.machines("Name=instance-state-name,Values=pending,running,stopping,stopped")
-                if now() > m["at"] + 60 * (int(m["tags"].get("minutes", 60)) + 10)]
+        """End the machines that outlived their time, which their own timer should have done, and old volumes.
+        A kept machine is only stopped then, and ends when the days it was kept for are over."""
+        late, awake = [], []
+        for m in self.machines("Name=instance-state-name,Values=pending,running,stopping,stopped"):
+            tags = m["tags"]  # `at` is the latest start, so a machine that was woken has its time again
+            over = now() > m["at"] + 60 * (int(tags.get("awake", tags.get("minutes", 60))) + 10)
+            if "keep-until" not in tags:
+                late += [m["id"]] if over else []
+            elif now() > float(tags["keep-until"]):
+                late.append(m["id"])
+            elif over and m["state"] == "running":
+                awake.append(m["id"])
         self.end(late)
+        self.stop(awake)
         volumes = aws("ec2", "describe-volumes", "--filters", "Name=tag:nca-test,Values=1", "Name=status,Values=available",
                       "--query", "Volumes[].{id:VolumeId,at:CreateTime}")
         old = [v["id"] for v in volumes if now() - dt.datetime.fromisoformat(v["at"].replace("Z", "+00:00")).timestamp() > 4 * 3600]
         for volume in old:
             aws("ec2", "delete-volume", "--volume-id", volume)
-        return len(late) + len(old)
+        return len(late) + len(awake) + len(old)
 
 
 # What a record needs.
@@ -155,12 +175,13 @@ class Job:
     def __init__(self, record: str, commit: str, command: str, minutes: int | None) -> None:
         self.record, self.commit, self.command = record, commit, command
         self.minutes, self.timed, self.count, self.judged = 60, False, 1, True
+        self.public, self.keep = False, 0
         self.builds: dict[str, tuple[str, str]] = {"product": (commit, "")}
         paths = git("ls-tree", "-r", "--name-only", commit, "docs/testing").splitlines()
         mine = sorted((p for p in paths if p.endswith(f"/helpers/{record}/aws.sh")), key=version)
         self.script = "" if command or not mine else mine[-1]
         if self.script:
-            for name, value in re.findall(r"^# (minutes|timed|machines|judged|build): *(.+?) *$", git("show", f"{commit}:{self.script}"), re.M):
+            for name, value in re.findall(r"^# (minutes|timed|machines|judged|public|keep|build): *(.+?) *$", git("show", f"{commit}:{self.script}"), re.M):
                 if name == "minutes":
                     self.minutes = int(value)
                 elif name == "timed":
@@ -169,6 +190,10 @@ class Job:
                     self.count = int(value)
                 elif name == "judged":
                     self.judged = value != "no"
+                elif name == "public":
+                    self.public = value == "yes"
+                elif name == "keep":
+                    self.keep = int(value)
                 else:
                     build, *what = value.split()
                     if not re.fullmatch(r"[a-z0-9_]+", build) or build in self.builds or not what:
@@ -181,11 +206,13 @@ class Job:
                             raise Stop(f"{self.script}: {patch} is not in {commit[:8]}")
                     self.builds[build] = (commit, " ".join(what))
         self.minutes = minutes or self.minutes
+        if self.keep and (self.count > 1 or not 0 < self.keep <= 7):
+            raise Stop(f"{self.script}: `keep` is 1 to 7 days, for one machine")
         self.binaries: dict[str, str] = {}
         self.entry = self.state = self.why = ""
         self.ids: list[str] = []
         self.began = self.ended = self.rate = 0.0
-        self.spot = not self.timed
+        self.spot = not self.timed and not self.keep  # a one-time spot machine can't be stopped
 
     def cost(self, end: float | None = None) -> float:
         hours = ((end or self.ended) - self.began) / 3600 if self.began else self.minutes / 60
@@ -266,6 +293,11 @@ def boot(account: Account, run: str, job: Job, ssh: tuple[str, str], machines: s
              "BINARIES": " ".join(f"{name}=s3://{account.bucket}/{place}" for name, place in job.binaries.items()),
              "MACHINES": machines, "ROLE": role}
     lines = ["#!/bin/bash", f"shutdown -h +{job.minutes}", "exec >/var/log/nca-check.log 2>&1", "export HOME=/root"]
+    if job.keep:  # this script runs at the first start only, so every later one needs a timer of its own
+        unit = ("[Unit]\nDescription=The end of this test machine\n[Service]\nType=oneshot\n"
+                f"ExecStart=/usr/sbin/shutdown -h +{job.minutes}\n[Install]\nWantedBy=multi-user.target\n")
+        lines += [f"printf %s {shlex.quote(unit)} >/etc/systemd/system/nca-test-end.service",
+                  "systemctl daemon-reload && systemctl enable -q nca-test-end.service"]
     lines += [f"export {name}={shlex.quote(value)}" for name, value in given.items()]
     if ssh[0]:
         lines += ["install -d -m 700 -o ubuntu -g ubuntu /home/ubuntu/.ssh",
@@ -297,12 +329,17 @@ def launch(account: Account, run: str, job: Job, image: str, spot: dict[str, flo
 
     def start(count: int, role: str, machines: str, choice, subnet: str) -> list[dict]:
         kind, _, cheap = choice
-        tags = [{"Key": k, "Value": v} for k, v in {"nca-test": "1", "Name": f"nca-test {job.record}", "run": run,
-                                                    "record": job.record, "minutes": str(job.minutes), "role": role}.items()]
+        given = {"nca-test": "1", "Name": f"nca-test {job.record}", "run": run,
+                 "record": job.record, "minutes": str(job.minutes), "role": role}
+        if job.keep:  # `minutes` covers the days too, so that an older copy of this program does not end it early
+            given.update({"keep-until": f"{now() + job.keep * 86400:.0f}", "awake": str(job.minutes),
+                          "minutes": str(job.keep * 24 * 60)})
+        tags = [{"Key": k, "Value": v} for k, v in given.items()]
         request = {
             "ImageId": image, "InstanceType": kind, "MinCount": count, "MaxCount": count,
-            "SubnetId": subnet, "SecurityGroupIds": [account.group],
-            "IamInstanceProfile": {"Name": account.profile}, "InstanceInitiatedShutdownBehavior": "terminate",
+            "SubnetId": subnet, "SecurityGroupIds": [account.group] + ([account.web] if job.public else []),
+            "IamInstanceProfile": {"Name": account.profile},
+            "InstanceInitiatedShutdownBehavior": "stop" if job.keep else "terminate",
             "MetadataOptions": {"HttpTokens": "required", "HttpPutResponseHopLimit": 1},
             "BlockDeviceMappings": [{"DeviceName": "/dev/sda1", "Ebs": {"VolumeSize": DISK_GB, "VolumeType": "gp3", "DeleteOnTermination": True}}],
             "TagSpecifications": [{"ResourceType": r, "Tags": tags} for r in ("instance", "volume")],
@@ -334,6 +371,8 @@ def launch(account: Account, run: str, job: Job, image: str, spot: dict[str, flo
             job.ids, job.began, job.spot = started, now(), choice[2]
             job.rate = (choice[1] + EXTRAS) * job.count
             job.entry = account.note_start(f"{run}.{job.record}.{'spot' if job.spot else 'demand'}", job.rate, job.minutes)
+            if job.keep:  # the disk of the stopped machine, counted whole from the start
+                account.note_start(f"{run}.{job.record}.disk", DISK_GB * 0.08 / 730, job.keep * 24 * 60)
             say(f"{job.record}: {job.count} x {choice[0]}{' spot' if job.spot else ''}, ${job.rate:.2f} an hour, {job.minutes} minutes at most")
             return
     raise Stop(f"{job.record}: AWS had no machine: {problem}")
@@ -365,11 +404,14 @@ def run(args) -> int:
     jobs = [Job(record, commit, args.command, args.minutes) for record in dict.fromkeys(args.records)]
 
     account = Account()
+    if not account.web and any(job.public for job in jobs):
+        raise Stop("`public: yes` needs the stack updated with scripts/aws/setup.yaml: nothing started")
     account.sweep()
     spot = spot_prices() if any(job.spot for job in jobs) else {}
     for job in jobs:  # the worst case: every spot machine is lost and runs again on demand
         job.rate = (max(TIMED.values()) if job.timed else max(USUAL.values()) + max(spot.values(), default=0)) * job.count + EXTRAS * job.count
-    spent, worst = account.spent(), sum(job.cost() for job in jobs)
+    disks = sum(DISK_GB * 0.08 / 730 * job.keep * 24 for job in jobs)
+    spent, worst = account.spent(), sum(job.cost() for job in jobs) + disks
     if spent + worst > account.limit:
         raise Stop(f"this run could cost ${worst:.2f} and the month is at ${spent:.2f} of ${account.limit:.0f}: nothing started")
     say(f"{len(jobs)} records on {commit[:8]}; the month is at ${spent:.2f} of ${account.limit:.0f}, this run adds ${worst:.2f} at most")
@@ -426,8 +468,9 @@ def watch(account: Account, name: str, jobs: list[Job], image: str, out: Path) -
             if finished:
                 call("aws", "s3", "cp", "--quiet", "--recursive", f"s3://{account.bucket}/{place}/", str(out / job.record))
                 result = json.loads((out / job.record / "done.json").read_text())
-                account.end([i for i in job.ids if i in alive])
                 job.state, job.why = result["result"], result["why"]
+                if not (job.keep and job.state == "passed"):  # a kept machine stops itself, and waits for `wake`
+                    account.end(job.ids if job.keep else [i for i in job.ids if i in alive])
                 if job.state == "passed" and not job.judged:
                     job.state, job.why = "recorded", "ran to its end; compare the results with EXPECTED.md"
             elif gone and job.spot and job.ended - job.began < 60 * job.minutes - 60:
@@ -437,7 +480,7 @@ def watch(account: Account, name: str, jobs: list[Job], image: str, out: Path) -
                 launch(account, name, job, image, {})
                 continue
             else:
-                account.end([i for i in job.ids if i in alive])
+                account.end(job.ids if job.keep else [i for i in job.ids if i in alive])
                 call("aws", "s3", "cp", "--quiet", "--recursive", f"s3://{account.bucket}/{place}/", str(out / job.record), check=False)
                 job.state, job.why = "machine", f"no result within {job.minutes} minutes" if late or not job.spot else "the machine ended early"
             say(f"{job.record}: {job.state}, {job.why}")
@@ -460,9 +503,46 @@ def clean(_) -> int:
     return 0
 
 
+def kept(account: Account, record: str, states: str) -> list[dict]:
+    found = account.machines(f"Name=tag:record,Values={record}", f"Name=instance-state-name,Values={states}")
+    return [m for m in found if "keep-until" in m["tags"]]
+
+
+def wake(args) -> int:
+    account = Account()
+    account.sweep()
+    found = kept(account, args.record, "stopped")
+    if len(found) != 1:
+        raise Stop(f"{len(found)} stopped machines are kept for {args.record}, not one")
+    machine = found[0]
+    rate, minutes = USUAL[machine["type"]] + EXTRAS, int(machine["tags"]["awake"])
+    spent = account.spent()
+    if spent + rate * minutes / 60 > account.limit:
+        raise Stop(f"the month is at ${spent:.2f} of ${account.limit:.0f}: nothing started")
+    aws("ec2", "start-instances", "--instance-ids", machine["id"])
+    account.note_start(f"{machine['tags']['run']}.{args.record}.wake{now():.0f}", rate, minutes)
+    for _ in range(40):
+        time.sleep(POLL)
+        ip = aws("ec2", "describe-instances", "--instance-ids", machine["id"], "--query",
+                 "Reservations[0].Instances[0].PublicIpAddress")
+        if isinstance(ip, str) and ip.strip().strip('"') not in ("", "null"):
+            say(f"{args.record}: {machine['id']} runs again for {minutes} minutes at most")
+            print(ip.strip().strip('"'))
+            return 0
+    raise Stop(f"{machine['id']} has no public address yet: `list` shows it")
+
+
+def end(args) -> int:
+    account = Account()
+    found = kept(account, args.record, "pending,running,stopping,stopped")
+    account.end([m["id"] for m in found])
+    print(f"ended {len(found)} machines kept for {args.record}")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    commands = parser.add_subparsers(required=True, metavar="run|list|clean")
+    commands = parser.add_subparsers(required=True, metavar="run|list|clean|wake|end")
     one = commands.add_parser("run", help="check records")
     one.add_argument("records", nargs="+", metavar="RECORD")
     one.add_argument("--ref", default=None, help="pushed branch, tag or commit (default: the branch you are on)")
@@ -473,6 +553,10 @@ def main() -> int:
     one.set_defaults(run=run)
     commands.add_parser("list", help="what runs and what it costs").set_defaults(run=show)
     commands.add_parser("clean", help="end what is past its time").set_defaults(run=clean)
+    for name, what, call_it in (("wake", "start a kept machine", wake), ("end", "remove a kept machine", end)):
+        other = commands.add_parser(name, help=what)
+        other.add_argument("record")
+        other.set_defaults(run=call_it)
     args = parser.parse_args()
     if not os.environ.get("AWS_ACCESS_KEY_ID"):
         os.environ.setdefault("AWS_PROFILE", STACK)
