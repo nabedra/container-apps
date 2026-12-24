@@ -1,0 +1,10 @@
+PASS B returned 12 real HTTP 500 responses before its original observation window ended
+PASS each B POST reached one candidate pod once and produced no commit or replay
+PASS B's observed failure burst exceeds the VROLL-002 rejection threshold at a 1% baseline rate
+PASS B started and accepted requests while A's ingress handover was still pending
+PASS the same successor completed the real ingress switch
+PASS A's healthy trial reached ready
+PASS A kept serving healthy traffic after handover
+PASS B ended failed and reported one HTTP 500 degradation
+PASS all three B reserve pods kept running
+PASS B's reserve served every reply in the 60 s recovery window
