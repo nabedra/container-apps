@@ -319,9 +319,14 @@ impl DispatchChanges {
                 | Command::IngressMove { .. },
                 _,
             ) => &[Certificates],
-            (Command::RecordStatus { .. } | Command::PromoteRolloutPod { .. }, _) => {
-                &[Reconciliation]
-            }
+            (
+                Command::RecordStatus { .. }
+                | Command::PromoteRolloutPod { .. }
+                // 1.2.6: what a failed trial leaves goes at once.
+                | Command::JudgeTrial { .. }
+                | Command::SetRolloutState { .. },
+                _,
+            ) => &[Reconciliation],
             // An answered volume no longer holds its pod back: a pod with no machine is a
             // shortage from this entry on (`volumes_v2::volume_waits`).
             (Command::AnswerVolumeRequest { .. }, _) => &[Placement],
@@ -412,6 +417,14 @@ impl DispatchChanges {
                 Ok(None) => {}
                 Err(error) => tracing::debug!(%error, "cannot prioritize a stop's view build"),
             },
+            Command::JudgeTrial { app, .. } => {
+                self.endpoints.insert(app.clone(), (index, true));
+                if let Ok(machines) = stopping_machines(c, index) {
+                    for machine in machines {
+                        self.wake_machine(machine, index, 1);
+                    }
+                }
+            }
             // The commands that withdraw pods themselves.
             Command::ApplyBlueprint { .. }
             | Command::DeployResources { .. }
@@ -439,6 +452,10 @@ impl DispatchChanges {
                     false
                 });
                 self.endpoints.insert(app, (index, routed));
+            }
+            // 1.2.6: the requests go back to the version before.
+            Command::SetRolloutState { app, .. } => {
+                self.endpoints.insert(app.clone(), (index, true));
             }
             _ => {}
         }

@@ -23,6 +23,9 @@ pub trait Waker: Send + Sync {
     /// What a controller decided, or `None` if none answered. Not whether the pod is ready: that
     /// comes with a table.
     async fn wake(&self, app: &str) -> Option<WakeResult>;
+
+    /// All that the process counted in the trials of new versions.
+    fn counted(&self, _trials: Vec<TrialCount>) {}
 }
 
 /// A connection to one ingress process. It ends when this is dropped. Every method may be dropped
@@ -92,10 +95,10 @@ impl Client {
     }
 
     /// The next process asks the one before it. The keys in the answer go to nobody else.
-    pub(super) async fn take_over(number: u64) -> Result<TakenOver> {
+    pub(super) async fn take_over(number: u64) -> Result<(Self, TakenOver)> {
         let client = Self::open(number, None).await?;
         match client.ask(Request::TakeOver).await? {
-            Answer::TakenOver(taken) => Ok(taken),
+            Answer::TakenOver(taken) => Ok((client, taken)),
             other => Err(unexpected("TakeOver", &other)),
         }
     }
@@ -281,6 +284,11 @@ fn received(
                     let _ = send.send(frame);
                 }
             });
+        }
+        FromIngress::Trials(trials) => {
+            if let Some(waker) = waker {
+                waker.counted(trials);
+            }
         }
         FromIngress::Hello(_) | FromIngress::Unknown(_) => {}
     }

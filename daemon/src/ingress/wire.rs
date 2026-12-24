@@ -1,12 +1,12 @@
 //! (1.2.6) What lies between `hyper` and a socket: [`Gate`] holds back a body whose reader is slow,
 //! and [`Wire`] is the connection to a pod.
 
-use super::sockets;
+use super::{clock, sockets};
 use futures_util::task::AtomicWaker;
 use std::io;
 use std::pin::Pin;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::task::{Context, Poll, ready};
 use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 use tokio::net::TcpStream;
@@ -26,6 +26,8 @@ pub struct Gate {
     heard: AtomicBool,
     /// Nobody waits for the rest of the answer.
     given_up: AtomicBool,
+    /// When the pod's side had all of the request ([`clock::now`]); zero for not yet.
+    sent: AtomicU64,
 }
 
 impl Gate {
@@ -49,6 +51,16 @@ impl Gate {
     /// For the next request on the same connection.
     pub fn listen(&self) {
         self.heard.store(false, Ordering::Release);
+        self.sent.store(0, Ordering::Release);
+    }
+
+    /// The last of the body went out.
+    pub fn sent_all(&self) {
+        self.sent.store(clock::now(), Ordering::Release);
+    }
+
+    pub fn sent(&self) -> Option<u64> {
+        Some(self.sent.load(Ordering::Acquire)).filter(|at| *at > 0)
     }
 
     pub fn give_up(&self) {

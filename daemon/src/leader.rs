@@ -208,6 +208,7 @@ pub fn leader_tasks() -> Vec<Box<dyn LeaderTask>> {
     tasks.push(Box::new(crate::state::tokens::TokenGcTask));
     // extend here: P3
     tasks.push(Box::new(crate::reconciler::rollout::RolloutTask));
+    tasks.push(Box::new(crate::reconciler::rollout::TrialTask)); // 1.2.6
     tasks.push(Box::new(crate::state::StopGateTask));
     // extend here: P6
     tasks.push(Box::new(crate::state::shortage::CapacityTask::default()));

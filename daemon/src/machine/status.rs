@@ -926,6 +926,7 @@ async fn send_reports(
                     facts,
                     scraped: Vec::new(),
                     route_activity: Vec::new(),
+                    trials: Vec::new(),
                 },
                 view_loaded,
                 pair_secret,
@@ -1221,6 +1222,7 @@ async fn send_usage(ctx: &super::MachineContext, next_voter: usize, full: bool, 
             facts: None,
             scraped: Vec::new(),
             route_activity: Vec::new(),
+            trials: Vec::new(),
         };
         let Ok(body) = serde_json::to_value(&body) else {
             return true;
@@ -1354,6 +1356,12 @@ pub(crate) async fn ingest(
         && let Ok(mut m) = metrics.lock()
     {
         m.record_route_activity(report.machine, &report.route_activity, now_ms());
+    }
+    // 1.2.6: what its ingress counted in the trials of new versions; the same.
+    if !report.trials.is_empty()
+        && let Ok(mut m) = metrics.lock()
+    {
+        m.record_trials(report.machine, report.trials, now_ms());
     }
     // 1.1.0 (P6): facts measured at the machine's start; `apply` ignores unchanged ones. The
     // machine resends them until its view shows them, so a failure here only waits.

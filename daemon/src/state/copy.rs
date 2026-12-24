@@ -57,6 +57,7 @@ enum Table {
     Quota,
     RolloutState,
     ImagePlatform,
+    Trial,
 }
 
 struct Source {
@@ -98,7 +99,7 @@ const fn whole(table: Table, name: &'static str) -> Source {
 const ACTIVE_RUN: &str = "WHERE id IN (SELECT id FROM run WHERE done = 0)";
 
 /// Every table the copy is made of, in the order of [`Table`].
-const SOURCES: [Source; 21] = [
+const SOURCES: [Source; 22] = [
     source(
         Table::Resource,
         "resource",
@@ -143,6 +144,7 @@ const SOURCES: [Source; 21] = [
     whole(Table::Quota, "quota"),
     whole(Table::RolloutState, "rollout_state"),
     whole(Table::ImagePlatform, "image_platform"),
+    source(Table::Trial, "rollout_trial", "app || char(1) || pod"),
 ];
 
 const _: () = {
@@ -554,6 +556,13 @@ impl Copy {
             changed |= failed != self.rollout.failed || failed_pods != self.rollout.failed_pods;
             self.rollout.failed = failed;
             self.rollout.failed_pods = failed_pods;
+        }
+        for key in t.keys(Table::Trial) {
+            let one = key.split_once(SEP).ok_or_else(|| bad_key(key))?;
+            changed |= self.rollout.trials.put(
+                |((app, pod), _)| (app.as_str(), pod.as_str()).cmp(&one),
+                super::trial::trials(c, Some(one))?,
+            );
         }
         if t.any(Table::ImagePlatform) {
             // The platform of an image became known: that of any app's, and of any cron's, which
