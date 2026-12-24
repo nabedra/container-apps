@@ -51,8 +51,9 @@ The handler holds no machine bounds. The minimum and maximum number of workers a
 cluster's `MachineScale`, and the handler reads `room` and `needed` from each event.
 `MIN_MACHINES` and `MAX_MACHINES` no longer exist: the handler ignores them if they are set.
 
-The AWS region and credentials come from the controller's instance profile through IMDS
-(handler pods are the only pods that may reach it), or from the usual `AWS_*` variables.
+The credentials come from the controller's instance profile through IMDS (handler pods are the
+only pods that may reach it), or from the usual `AWS_*` variables. The region does not: set
+`AWS_DEFAULT_REGION`, or every run fails at its first call to AWS.
 
 ## Deploy the responder
 
@@ -76,6 +77,7 @@ aws = Job(
     on=["capacity.needed", "machine.idle", "volume.*"],
     infrastructure=True,
     env={
+        "AWS_DEFAULT_REGION": "eu-west-1",              # the region of the cluster
         "INSTANCE_TYPES": "t3.large",
         "LAUNCH_TEMPLATE": "nca-worker",
         "SUBNETS": ",".join(subnets.values()),
@@ -95,7 +97,7 @@ The responder answers `capacity.needed`, so the cluster needs a `MachineScale`: 
 
 Until 1.2.4 the SDK built this job with `aws.infra()`. That function is gone since 1.2.5. A job already deployed with it keeps running: deploy the one above under the same ID, `aws`, to change it. Ready helpers for AWS come with 1.2.6.
 
-Make sure the controllers have an AWS region, provider credentials and the IAM permissions below. Workers must reach the controllers on port 7400 and any EFS mount targets over NFS. Reserve 0.3 core and 384 MiB on each controller for three concurrent event families.
+Make sure the controllers have an instance profile with the IAM permissions below. Workers must reach the controllers on port 7400 and any EFS mount targets over NFS. Reserve 0.3 core and 384 MiB on each controller for three concurrent event families.
 
 ## IAM policy
 
