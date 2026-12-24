@@ -1,0 +1,67 @@
+04:09:27 [load 5.25 4.78 3.22] RES-019 check start: part main, control False, runs 300, gap 3.0; commit 1bdc0c86e5f78ac042cddfffe6d67688f2d15697; python 3.14.4; sdk 1.2.2; subnet 172.31.247
+04:09:28 [load 5.25 4.78 3.22] == A: one run of 5 MiB on m1; load 5.25 4.78 3.22
+04:09:28 [load 5.25 4.78 3.22] A: run r-dca61eaf0de6da49 submitted (81920 lines, 5242880 bytes)
+04:09:35 [load 5.07 4.75 3.22] TRUE  A.run: run r-dca61eaf0de6da49 succeeded, exit 0, machine 0000000000000001 (expected 0000000000000001)
+04:09:36 [load 4.83 4.70 3.21] A: file _crons_res019a.r-dca61eaf0de6da49_1.log on m1: 1048468 bytes, 8594 lines, longest line 122 bytes, numbers 73327..81920; directory holds 1 file(s)
+04:09:36 [load 4.83 4.70 3.21] TRUE  A.size: file size 1048468 in (1048576 - 122, 1048576] = (1048454, 1048576]
+04:09:36 [load 4.83 4.70 3.21] TRUE  A.content: whole lines only (ends with newline: True), messages intact: True, numbers consecutive: True, last 81920 == 81920, first 73327 == 73327 and > 1
+04:09:37 [load 4.83 4.70 3.21] TRUE  A.api-m2: jobs.runs.logs through m2: 8594 lines (file 8594), last 00081920; request 1797826176.796 answer 1797826177.075
+04:09:37 [load 4.83 4.70 3.21] TRUE  A.api-m4: jobs.runs.logs through m4: 8594 lines (file 8594), last 00081920; request 1797826177.076 answer 1797826177.373
+04:09:37 [load 4.83 4.70 3.21] TRUE  A.api-m1: jobs.runs.logs through m1 (the machine of the run): 8594 lines (file 8594), last 00081920; request 1797826177.377 answer 1797826177.440
+04:09:37 [load 4.83 4.70 3.21] TRUE  A.raw-m2: raw GET /v3/runs/{id}/logs through m2: HTTP 200, 1976620 body bytes, 8594 lines (file 8594 lines, 1048468 bytes); 0.35 s
+04:09:37 [load 4.83 4.70 3.21] == L: live cluster, manual runs writing 3 MiB; load 4.83 4.70 3.21
+04:09:37 [load 4.83 4.70 3.21] L: leader 0000000000000001, voters ['0000000000000001', '0000000000000002', '0000000000000004']
+04:09:37 [load 4.83 4.70 3.21] L: run r-06ff4d4033d27217 of res019l3 on m3 submitted (49152 lines, 3145728 bytes)
+04:09:44 [load 5.24 4.79 3.25] TRUE  L-m3.run: run r-06ff4d4033d27217 succeeded, exit 0, machine 0000000000000003 (expected 0000000000000003)
+04:09:45 [load 5.24 4.79 3.25] L-m3: file _crons_res019l3.r-06ff4d4033d27217_1.log on m3: 1048468 bytes, 8594 lines, longest line 122 bytes, numbers 40559..49152; directory holds 1 file(s)
+04:09:45 [load 5.24 4.79 3.25] TRUE  L-m3.size: file size 1048468 in (1048576 - 122, 1048576] = (1048454, 1048576]
+04:09:45 [load 5.24 4.79 3.25] TRUE  L-m3.content: whole lines only (ends with newline: True), messages intact: True, numbers consecutive: True, last 49152 == 49152, first 40559 == 40559 and > 1
+04:09:45 [load 5.24 4.79 3.25] TRUE  L-m3.api-m1: jobs.runs.logs through m1: 8594 lines (file 8594), last 00049152; request 1797826185.262 answer 1797826185.573
+04:09:45 [load 5.24 4.79 3.25] TRUE  L-m3.api-m2: jobs.runs.logs through m2: 8594 lines (file 8594), last 00049152; request 1797826185.574 answer 1797826185.851
+04:09:46 [load 5.54 4.86 3.28] TRUE  L-m3.api-m4: jobs.runs.logs through m4: 8594 lines (file 8594), last 00049152; request 1797826185.856 answer 1797826186.154
+04:09:46 [load 5.54 4.86 3.28] TRUE  L-m3.raw-m1: raw GET /v3/runs/{id}/logs through m1: HTTP 200, 1993808 body bytes, 8594 lines (file 8594 lines, 1048468 bytes); 0.36 s
+04:09:47 [load 5.54 4.86 3.28] L: run r-04cb8a2df0a8da34 of res019l4 on m4 submitted (49152 lines, 3145728 bytes)
+04:09:54 [load 6.62 5.09 3.36] TRUE  L-m4.run: run r-04cb8a2df0a8da34 succeeded, exit 0, machine 0000000000000004 (expected 0000000000000004)
+04:09:54 [load 6.62 5.09 3.36] L-m4: file _crons_res019l4.r-04cb8a2df0a8da34_1.log on m4: 1048468 bytes, 8594 lines, longest line 122 bytes, numbers 40559..49152; directory holds 1 file(s)
+04:09:54 [load 6.62 5.09 3.36] TRUE  L-m4.size: file size 1048468 in (1048576 - 122, 1048576] = (1048454, 1048576]
+04:09:54 [load 6.62 5.09 3.36] TRUE  L-m4.content: whole lines only (ends with newline: True), messages intact: True, numbers consecutive: True, last 49152 == 49152, first 40559 == 40559 and > 1
+04:09:54 [load 6.62 5.09 3.36] TRUE  L-m4.api-m1: jobs.runs.logs through m1: 8594 lines (file 8594), last 00049152; request 1797826194.527 answer 1797826194.815
+04:09:55 [load 6.62 5.09 3.36] TRUE  L-m4.api-m2: jobs.runs.logs through m2: 8594 lines (file 8594), last 00049152; request 1797826194.817 answer 1797826195.076
+04:09:55 [load 6.62 5.09 3.36] TRUE  L-m4.raw-m1: raw GET /v3/runs/{id}/logs through m1: HTTP 200, 1993808 body bytes, 8594 lines (file 8594 lines, 1048468 bytes); 0.34 s
+04:09:55 [load 6.62 5.09 3.36] == B: 300 runs of 10 KiB on m2, one every 3.0 s; load 6.62 5.09 3.36
+04:09:55 [load 6.62 5.09 3.36] B: submitted 1 of 300 (run r-8dc44d28dcd72e64 via m1); files seen 0, present 0
+04:11:10 [load 5.09 4.93 3.44] B: submitted 26 of 300 (run r-7dd96447029cc824 via m2); files seen 24, present 24
+04:12:26 [load 6.74 5.30 3.68] B: submitted 51 of 300 (run r-8a7c088b75112e10 via m4); files seen 49, present 49
+04:13:40 [load 7.40 5.73 3.95] B: submitted 76 of 300 (run r-1760bbc36bdea4a1 via m1); files seen 74, present 74
+04:14:55 [load 7.76 6.14 4.22] B: submitted 101 of 300 (run r-e3b95a215d3b6614 via m2); files seen 100, present 100
+04:16:10 [load 8.35 6.60 4.53] B: submitted 126 of 300 (run r-cd30a81a62c86def via m4); files seen 124, present 124
+04:17:25 [load 11.75 8.27 5.29] B: submitted 151 of 300 (run r-897ad8c8f32d0b02 via m1); files seen 149, present 149
+04:18:40 [load 9.92 8.48 5.60] B: submitted 176 of 300 (run r-c0537a78b3811f76 via m2); files seen 175, present 175
+04:19:55 [load 14.48 10.40 6.50] B: submitted 201 of 300 (run r-29057160f94f3a68 via m4); files seen 199, present 199
+04:21:10 [load 10.49 10.18 6.74] B: submitted 226 of 300 (run r-0bedbcd214c2f7bf via m1); files seen 224, present 224
+04:22:25 [load 10.54 10.20 7.01] B: submitted 251 of 300 (run r-c4ec3f7edaba1d50 via m2); files seen 249, present 249
+04:23:40 [load 12.07 10.62 7.40] B: submitted 276 of 300 (run r-28c55b2332a4523f via m4); files seen 274, present 256
+04:24:52 [load 10.19 10.43 7.59] B: all submitted in 897 s; waiting for the runs
+04:24:52 [load 10.19 10.43 7.59] HARNESS ERROR: n mask
+    return call(self, *args, **kwargs)
+  File "/home/dev/nca123/t13/sdk/python/src/nabedra_container_apps/_jobs.py", line 108, in wait
+    return wait_until(self._transport, poll, interval=_WAIT_POLL_SECONDS, deadline=deadline, expired=expired)
+  File "/home/dev/nca123/t13/sdk/python/src/nabedra_container_apps/_common.py", line 305, in wait_until
+    result = poll(budget)
+  File "/home/dev/nca123/t13/sdk/python/src/nabedra_container_apps/_jobs.py", line 98, in poll
+    run = JobRun._from_wire(self._transport.request("GET", path, budget=budget))
+                            ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca123/t13/sdk/python/src/nabedra_container_apps/_transport.py", line 1049, in request
+    return self.exchange(
+           ~~~~~~~~~~~~~^
+        method, path, body, query=query, write=write, if_match=if_match, redact=redact, budget=budget
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ).data
+    ^
+  File "/home/dev/nca123/t13/sdk/python/src/nabedra_container_apps/_transport.py", line 1084, in exchange
+    answer = self._call(method, path, target, payload, write, if_match, tuple(redact), call_deadline, stream=False)
+  File "/home/dev/nca123/t13/sdk/python/src/nabedra_container_apps/_transport.py", line 1398, in _call
+    raise wire_error
+nabedra_container_apps.errors.NotFoundError: not_found: run "r-8dc44d28dcd72e64" not found (request req_a71ecd55735d4a4a8f76277e590050e4)
+
+04:24:52 [load 10.19 10.43 7.59] RES-019 check end: 20 expectations, 0 false ['harness']; load 10.19 10.43 7.59

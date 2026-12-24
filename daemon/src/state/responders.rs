@@ -211,7 +211,7 @@ pub(super) fn validate(c: &Connection) -> Result<()> {
                     id,
                     &m.info.allocatable,
                     &room,
-                    &machines::allocated_on(c, id)?,
+                    &machines::allocated_on(c, id, machines::Volumes::Declared)?,
                 )?;
             }
         }

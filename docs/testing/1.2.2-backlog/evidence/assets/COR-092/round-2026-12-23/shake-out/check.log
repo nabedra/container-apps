@@ -1,0 +1,36 @@
+[13:16:41 +   0.0s load 2.71 1.98 0.89] seeds [1, 2], 5 runs per seed, polls every 100 ms
+[13:16:41 +   0.0s load 2.71 1.98 0.89] taking the worker m3 out of the cluster (nca machine leave): the record names 3 machines
+[13:16:45 +   4.2s load 2.49 1.95 0.88] cluster: voters ['0000000000000001', '0000000000000002', '0000000000000004'], leader 0000000000000001, machines [('0000000000000001', 'controller', 'active'), ('0000000000000002', 'controller', 'active'), ('0000000000000004', 'controller', 'active')]
+[13:16:45 +   4.2s load 2.49 1.95 0.88] ok   [P0] 3 machines, all active controllers
+[13:16:48 +   7.1s load 2.49 1.95 0.88] seeded part start, load 2.49 1.95 0.88
+[13:16:48 +   7.1s load 2.49 1.95 0.88] deployed 2 jobs (odd seeds schedule None, even seeds yearly with overlap allow)
+[13:16:54 +  13.2s load 2.29 1.91 0.88] seed 1: 5 runs watched; waits ['succeeded', 'succeeded', 'succeeded', 'succeeded', 'succeeded']; wait-finish load 2.49 1.95 0.88 -> 2.29 1.91 0.88
+[13:17:01 +  20.2s load 2.46 1.97 0.91] seed 2: 5 runs watched; waits ['succeeded', 'succeeded', 'succeeded', 'succeeded', 'succeeded']; wait-finish load 2.29 1.91 0.88 -> 2.46 1.97 0.91
+[13:17:01 +  20.2s load 2.46 1.97 0.91] seeded part end, load 2.46 1.97 0.91
+[13:17:01 +  20.4s load 2.46 1.97 0.91] measured {"wait_returned_after_finished_at_s": {"n": 10, "min": 0.209, "median": 0.45, "p95": 0.468, "max": 0.47}, "wait_returned_after_container_die_s": {"n": 10, "min": 0.322, "median": 1.333, "p95": 1.343, "max": 1.344}, "end_first_answered_after_finished_at_s": {"n": 10, "min": 0.032, "median": 0.057, "p95": 0.103, "max": 0.103}, "end_last_read_open_sent_after_finished_at_s": {"n": 10, "min": -0.059, "median": -0.034, "p95": 0.001, "max": 0.001}, "finished_at_after_container_die_s": {"n": 10, "min": 0.111, "median": 0.867, "p95": 0.882, "max": 0.883}, "finished_at_after_docker_start_s": {"n": 10, "min": 2.164, "median": 2.909, "p95": 2.925, "max": 2.929}, "finished_at_after_attempt_started_at_s": {"n": 10, "min": 2.136, "median": 2.881, "p95": 2.898, "max": 2.902}, "first_succeeded_poll_after_docker_start_s": {"n": 10, "min": 2.267, "median": 2.963, "p95": 2.97, "max": 2.973}, "poll_interval_s": {"n": 492, "min": 0.098, "median": 0.1, "p95": 0.1, "max": 0.102}, "trigger_answer_s": {"n": 10, "min": 0.006, "median": 0.007, "p95": 0.007, "max": 0.008}, "polls": 502, "waits_over_1s": 0, "placed": {"m1": 4, "m2": 4, "m4": 2}, "containers_inspected": 2}
+[13:17:01 +  20.4s load 2.46 1.97 0.91] ok   [S1] succeeded within 10 s of the attempt starting: 10 of 10
+[13:17:01 +  20.4s load 2.46 1.97 0.91] ok   [S2] exactly 1 attempt (run record 1, and one container create and one start): 10 of 10
+[13:17:01 +  20.4s load 2.46 1.97 0.91] ok   [S3] polled state and attempt never go back: 10 of 10
+[13:17:01 +  20.4s load 2.46 1.97 0.91] ok   [S4] polled states are pending, running, succeeded, each seen: 10 of 10
+[13:17:01 +  20.4s load 2.46 1.97 0.91] ok   [W1] runs.wait returned within 1 s of completion (finished_at): 10 of 10
+[13:17:01 +  20.4s load 2.46 1.97 0.91] ok   [W2] runs.wait returned a terminal run, not before it completed: 10 of 10
+[13:17:01 +  20.4s load 2.46 1.97 0.91] ok   [T1] the trigger returned a pending JobRun before the container ended: 10 of 10
+[13:17:01 +  20.4s load 2.46 1.97 0.91] ok   [R1] every container of the run was destroyed: 10 of 10
+[13:17:01 +  20.4s load 2.46 1.97 0.91] ok   [P1] the attempt ran on one of the 3 machines: 10 of 10
+[13:17:01 +  20.4s load 2.46 1.97 0.91] ok   [X1] one container exit, code 0: 10 of 10
+[13:17:01 +  20.4s load 2.46 1.97 0.91] ok   [E1] the finished run reads the same through the 3 controllers: 10 of 10
+[13:17:01 +  20.4s load 2.46 1.97 0.91] ok   [I1] the container has the job's image, command, env, cpu limit and memory limit: 2 of 2
+[13:17:11 +  30.4s load 2.24 1.93 0.91] ok   [G1] 10 s after the last seed: 10 runs of 2 jobs, attempts [1]
+[13:17:11 +  30.5s load 2.24 1.93 0.91] ok   [G2] Docker on every machine: {'create': 10, 'start': 10, 'die': 10, 'destroy': 10} for 10 runs, none for an unknown run or attempt
+[13:17:12 +  30.9s load 2.24 1.93 0.91] ok   [G3] docker ps -a on every machine lists 0 containers of the seeded jobs  [[]]
+[13:17:12 +  30.9s load 2.24 1.93 0.91] live part start, load 2.24 1.93 0.91
+[13:17:12 +  30.9s load 2.24 1.93 0.91] ok   [L1] the job is stored with schedule None, the command and the env value  [schedule None command ['sh', '-c', 'echo $GREETING'] value hello-cor092-219e714c]
+[13:17:12 +  30.9s load 2.24 1.93 0.91] ok   [L2] nca job trigger on m1 returned run r-ee3d0258bfc56d4f in state pending after 0.040 s (load 2.24 1.93 0.91)
+[13:17:13 +  32.4s load 2.24 1.93 0.91] ok   [L3] the run succeeded: wait {'state': 'succeeded', 'attempt': 1, 'exit_code': 0}, get succeeded; wait returned 0.466 s after finished_at (load 2.24 1.93 0.91)
+[13:17:13 +  32.4s load 2.24 1.93 0.91] ok   [L4] runs.logs right after the wait holds the value: ['hello-cor092-219e714c']
+[13:17:14 +  33.4s load 2.24 1.93 0.91] ok   [L5] docker ps -a on its machine m1 lists no container of the run (first empty listing 1.44 s after finished_at; all machines {'m1': [], 'm2': [], 'm3': [], 'm4': []})
+[13:17:14 +  33.4s load 2.24 1.93 0.91] ok   [L6] runs.logs after the container is gone holds the value: ['hello-cor092-219e714c']
+[13:17:29 +  48.5s load 1.74 1.84 0.89] ok   [L7] 15 s later: attempt 1, listed [1], containers {'create': 1, 'start': 1, 'die': 1, 'destroy': 1}
+[13:17:29 +  48.5s load 1.74 1.84 0.89] live part end, load 1.74 1.84 0.89
+[13:17:33 +  52.3s load 1.92 1.87 0.91] ok   [G4] each recorder saw the sentinel before and after  [{'m1': ['cor092-sentinel-begin', 'cor092-sentinel-end'], 'm2': ['cor092-sentinel-begin', 'cor092-sentinel-end'], 'm3': ['cor092-sentinel-begin', 'cor092-sentinel-end'], 'm4': ['cor092-sentinel-begin', 'cor092-sentinel-end']}]
+[13:17:33 +  52.3s load 1.92 1.87 0.91] SUMMARY: 24 checks, 0 failed: []; 503-no-leader retries 0

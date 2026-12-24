@@ -395,8 +395,7 @@ fn key_labels(l: &Labels) -> String {
 impl Recorder {
     fn open(ctx: &MachineContext) -> Result<Recorder> {
         std::fs::create_dir_all(&ctx.cfg.data_dir).map_err(Error::internal)?;
-        let conn = Connection::open(ctx.cfg.data_dir.join("usage.db"))?;
-        conn.execute_batch("PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL;")?;
+        let conn = crate::local::open_database(&ctx.cfg.data_dir.join("usage.db"))?;
         conn.execute_batch(SCHEMA)?;
         let meta = |k: &str| -> Result<u64> {
             Ok(conn

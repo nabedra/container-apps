@@ -1,0 +1,29 @@
+Prepare the host	﻿2026-12-21T18:27:51.8971849Z ##[group]Run bash harness/scripts/run/host.sh
+Prepare the host	2026-12-21T18:27:51.8972216Z bash harness/scripts/run/host.sh
+Prepare the host	2026-12-21T18:27:51.8999830Z shell: /usr/bin/bash -e {0}
+Prepare the host	2026-12-21T18:27:51.9000139Z env:
+Prepare the host	2026-12-21T18:27:51.9000816Z   RECORD_ID: COR-215
+Prepare the host	2026-12-21T18:27:51.9001060Z   RECORD_REF: bl/COR-215
+Prepare the host	2026-12-21T18:27:51.9001335Z   RECORD_COMMAND: 
+Prepare the host	2026-12-21T18:27:51.9001576Z   CARGO_INCREMENTAL: 0
+Prepare the host	2026-12-21T18:27:51.9001833Z   CACHE_ON_FAILURE: true
+Prepare the host	2026-12-21T18:27:51.9002097Z ##[endgroup]
+Prepare the host	2026-12-21T18:27:52.1448674Z configuration OK
+Prepare the host	2026-12-21T18:27:59.1642056Z kernel 7.0.0-1021-aws, 4 CPUs, 15700 MiB memory, 88G free on /
+Prepare the host	2026-12-21T18:27:59.1853115Z docker 29.4.2, cgroup cgroup2fs, inotify instances 1024
+Recreate the workspace layout	﻿2026-12-21T18:27:59.1879364Z ##[group]Run bash harness/scripts/run/layout.sh product product/daemon/target/release/nca "$RECORD_ID" \
+Recreate the workspace layout	2026-12-21T18:27:59.1879931Z bash harness/scripts/run/layout.sh product product/daemon/target/release/nca "$RECORD_ID" \
+Recreate the workspace layout	2026-12-21T18:27:59.1880285Z   "$RUNNER_TEMP/record/command.sh"
+Recreate the workspace layout	2026-12-21T18:27:59.1906820Z shell: /usr/bin/bash -e {0}
+Recreate the workspace layout	2026-12-21T18:27:59.1907045Z env:
+Recreate the workspace layout	2026-12-21T18:27:59.1907197Z   RECORD_ID: COR-215
+Recreate the workspace layout	2026-12-21T18:27:59.1907376Z   RECORD_REF: bl/COR-215
+Recreate the workspace layout	2026-12-21T18:27:59.1907551Z   RECORD_COMMAND: 
+Recreate the workspace layout	2026-12-21T18:27:59.1907715Z   CARGO_INCREMENTAL: 0
+Recreate the workspace layout	2026-12-21T18:27:59.1907899Z   CACHE_ON_FAILURE: true
+Recreate the workspace layout	2026-12-21T18:27:59.1908073Z ##[endgroup]
+Recreate the workspace layout	2026-12-21T18:27:59.2275242Z root /home/runner/nca123
+Recreate the workspace layout	2026-12-21T18:27:59.2317259Z rel/CURRENT /home/runner/nca123/rel/nca-31453236 (nca 1.2.3)
+Recreate the workspace layout	2026-12-21T18:27:59.2317693Z clones linked to /home/runner/work/container-apps/container-apps/product: int t9
+Run the check	2026-12-21T18:28:45.7421810Z nca 1.2.3
+Run the check	2026-12-21T18:32:57.0946057Z SUMMARY required checks failing 0 of 35

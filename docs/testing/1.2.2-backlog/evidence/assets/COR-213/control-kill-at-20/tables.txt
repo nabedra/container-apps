@@ -1,0 +1,41 @@
+meta {"runs": ["stop:ignore", "scale:ignore", "rollout:ignore", "remove:ignore", "restart:ignore"], "point11": "none", "load_at_start": 7.23, "machines": [["m1", "active"], ["m2", "active"], ["m3", "active"]], "started": 1797990582.5233798, "total_runs_s": 323.4, "load_at_end": 13.95, "ended": 1797990906.9683747}
+
+## Ten runs, one line per run
+
+| run | load (command, end) | stopped | requests before / after SIGTERM (per pod) | last request to SIGTERM, s | command to SIGTERM, s | command to die, s | leaving traffic to die, s | SIGTERM to SIGKILL, s | leaving traffic to gone, s | requests: sent, failed, answered by survivors | exit |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| stop:ignore | 9.02, 11.47 | 3 | 57/0, 59/0, 58/0 | 0.238 to 0.335 | 0.875 to 0.935 | 21.209 to 21.307 | 21.206 to 21.305 | 20.014 to 20.017 | 21.362 to 21.473 | 1416 at 50.03/s, 1242, 0 | 137 |
+| scale:ignore | 11.27, 10.40 | 2 | 54/0, 53/0 | 0.546 to 0.636 | 0.911 to 0.920 | 21.249 to 21.262 | 21.245 to 21.258 | 20.023 to 20.035 | 21.345 to 21.377 | 1415 at 50.03/s, 0, 1308 | 137 |
+| rollout:ignore | 9.76, 6.59 | 3 | 273/0, 843/0, 1379/0 | 0.324 to 0.555 | 13.907 to 80.360 | 34.213 to 100.646 | 21.040 to 21.167 | 20.017 to 20.035 | 21.133 to 21.278 | 5388 at 50.01/s, 0, 2893 | 137 |
+| remove:ignore | 8.95, 7.91 | 3 | 51/0, 51/0, 50/0 | 0.698 to 0.853 | 0.867 to 0.892 | 21.187 to 21.189 | 21.186 to 21.188 | 20.014 to 20.017 | 21.316 | 1410 at 50.03/s, 1261, 0 | 137 |
+| restart:ignore | 7.68, 13.95 | 3 | 273/0, 843/0, 1413/0 | 0.375 to 0.575 | 14.031 to 82.479 | 34.356 to 102.778 | 21.090 to 21.273 | 20.014 to 20.029 | 21.171 to 21.410 | 5512 at 50.01/s, 0, 2983 | 137 |
+
+## Every stopped pod
+
+| run | slot, machine | SIGTERM log after kill 15 | SIGTERM to process's EXIT line | SIGTERM to die | kill 9 to die | SIGTERM log to last heartbeat | in flight at SIGTERM | accepted unanswered | connections after SIGTERM | first read draining or stopped before SIGTERM by | DNS at SIGTERM lists itself | states read |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| stop:ignore | 0, m1 | -0.001 | - | 20.433 | 0.415 | 19.991 | 0 | 0 | 0 | 0.801 | False | ready stopped absent |
+| stop:ignore | 1, m2 | -0.001 | - | 20.306 | 0.290 | 19.993 | 0 | 0 | 0 | 0.860 | False | ready stopped absent |
+| stop:ignore | 2, m3 | -0.001 | - | 20.276 | 0.261 | 20.000 | 0 | 0 | 0 | 0.859 | False | ready stopped absent |
+| scale:ignore | 1, m2 | -0.001 | - | 20.352 | 0.316 | 19.988 | 0 | 0 | 0 | 0.850 | False | ready draining absent |
+| scale:ignore | 2, m3 | -0.001 | - | 20.329 | 0.305 | 19.990 | 0 | 0 | 0 | 0.860 | False | ready draining absent |
+| rollout:ignore | 0, m1 | -0.001 | - | 20.307 | 0.271 | 19.989 | 0 | 0 | 0 | 0.775 | False | ready draining absent |
+| rollout:ignore | 1, m2 | -0.001 | - | 20.207 | 0.188 | 19.985 | 0 | 0 | 0 | 0.795 | False | ready draining absent |
+| rollout:ignore | 2, m3 | -0.001 | - | 20.287 | 0.264 | 19.987 | 0 | 0 | 0 | 0.831 | False | ready draining absent |
+| remove:ignore | 0, m1 | -0.003 | - | 20.325 | 0.308 | 19.973 | 1 | 1 | 0 | 0.739 | False | ready draining absent |
+| remove:ignore | 1, m2 | -0.006 | - | 20.301 | 0.278 | 19.997 | 0 | 0 | 0 | 0.761 | False | ready draining absent |
+| remove:ignore | 2, m3 | -0.001 | - | 20.307 | 0.292 | 20.003 | 2 | 2 | 0 | 0.840 | False | ready draining absent |
+| restart:ignore | 0, m1 | -0.001 | - | 20.326 | 0.296 | 20.015 | 0 | 0 | 0 | 0.820 | False | ready draining absent |
+| restart:ignore | 1, m2 | -0.002 | - | 20.203 | 0.188 | 19.972 | 0 | 0 | 0 | 0.825 | False | ready draining absent |
+| restart:ignore | 2, m3 | -0.001 | - | 20.300 | 0.277 | 20.006 | 0 | 0 | 0 | 0.928 | False | ready draining absent |
+
+## Statuses of each run's requests
+
+stop:ignore {"200": 174, "503": 1230, "0": 12} failed before the command: 0 command returned after 0.025 s; api reads {"app": 728, "machines": 287} errors 0
+scale:ignore {"200": 1415} failed before the command: 0 command returned after 0.034 s; api reads {"app": 865, "machines": 350} errors 0
+rollout:ignore {"200": 5388} failed before the command: 0 command returned after 0.022 s; api reads {"app": 3322, "machines": 1371} errors 0
+remove:ignore {"200": 149, "404": 1255, "502": 2, "0": 4} failed before the command: 0 command returned after 0.019 s; api reads {"app": 90, "machines": 349} errors 0
+restart:ignore {"200": 5512} failed before the command: 0 command returned after 0.024 s; api reads {"app": 2935, "machines": 1205} errors 0
+
+## Point (11)
+

@@ -739,7 +739,7 @@ fn last_field(path: &str) -> &str {
 
 /// `"sha256:<first 12 hex of SHA-256(value)>"`: how a plain env value appears in a diff.
 pub fn redact_env_value(v: &str) -> String {
-    let d = ring::digest::digest(&ring::digest::SHA256, v.as_bytes());
+    let d = aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, v.as_bytes());
     format!("sha256:{}", &hex::encode(d.as_ref())[..12])
 }
 

@@ -1,0 +1,47 @@
+# cargo test of the existing tests that touch gossip admission; first run, then the run that repeated the failed part
+# command: flock /tmp/nca123-mutant.lock nice -n 19 ~/nca123/bin/cg test [--no-fail-fast] --locked --features integration-faults --test t7_auth_and_secrets --test t1_cluster_lifecycle --test t2_membership_faults --test machine_suspicion_events -- --exact auth_and_secrets cluster_lifecycle membership_faults swim_review::legacy_sync_wire committed_suspicion_is_fenced_and_survives_retention leader_commits_real_swim_suspicion_without_early_loss --test-threads=1 --nocapture
+# env CARGO_TARGET_DIR=~/nca123/mut/daemon/target; daemon/src at commit 77423c0a
+## first run (stopped at the first failing test binary)
+start 00:47:18 uptime:  00:47:18 up 1 day,  1:30,  1 user,  load average: 3.99, 1.83, 1.10
+C:\             927G  880G   47G  95% /mnt/c
+     Running tests/machine_suspicion_events.rs (/home/dev/nca123/mut/daemon/target/debug/deps/machine_suspicion_events-fea5d9b4e615fc0c)
+test committed_suspicion_is_fenced_and_survives_retention ... 
+thread 'committed_suspicion_is_fenced_and_survives_retention' (276822) panicked at tests/support/mod.rs:53:13:
+timed out after 60s waiting for: node 0 serves /v2/local/status
+test leader_commits_real_swim_suspicion_without_early_loss ... 
+thread 'leader_commits_real_swim_suspicion_without_early_loss' (324437) panicked at tests/support/mod.rs:53:13:
+timed out after 60s waiting for: node 0 serves /v2/local/status
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 121.09s
+exit 101 at 00:55:53 uptime:  00:55:53 up 1 day,  1:39,  1 user,  load average: 16.72, 20.58, 11.11
+C:\             927G  886G   41G  96% /mnt/c
+## second run (--no-fail-fast: reaches every test binary)
+start 00:56:17 uptime:  00:56:17 up 1 day,  1:39,  1 user,  load average: 17.27, 20.41, 11.31
+C:\             927G  886G   41G  96% /mnt/c
+     Running tests/machine_suspicion_events.rs (/home/dev/nca123/mut/daemon/target/debug/deps/machine_suspicion_events-fea5d9b4e615fc0c)
+test committed_suspicion_is_fenced_and_survives_retention ... 
+thread 'committed_suspicion_is_fenced_and_survives_retention' (545693) panicked at tests/support/mod.rs:53:13:
+timed out after 60s waiting for: node 0 serves /v2/local/status
+test leader_commits_real_swim_suspicion_without_early_loss ... 
+thread 'leader_commits_real_swim_suspicion_without_early_loss' (557473) panicked at tests/support/mod.rs:53:13:
+timed out after 60s waiting for: node 0 serves /v2/local/status
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 121.19s
+     Running tests/t1_cluster_lifecycle.rs (/home/dev/nca123/mut/daemon/target/debug/deps/t1_cluster_lifecycle-eedbc42fa11a6c25)
+test cluster_lifecycle ... 
+thread 'cluster_lifecycle' (565683) panicked at tests/support/mod.rs:53:13:
+timed out after 60s waiting for: node 0 serves /v2/local/status
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 60.55s
+     Running tests/t2_membership_faults.rs (/home/dev/nca123/mut/daemon/target/debug/deps/t2_membership_faults-bd1c88e6cf748a61)
+test membership_faults ... 
+thread 'membership_faults' (580086) panicked at tests/support/mod.rs:53:13:
+timed out after 60s waiting for: node 0 serves /v2/local/status
+test swim_review::legacy_sync_wire ... legacy SWIM UDP interoperability: authenticated wire equality in both directions
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 4 filtered out; finished in 60.57s
+     Running tests/t7_auth_and_secrets.rs (/home/dev/nca123/mut/daemon/target/debug/deps/t7_auth_and_secrets-2a061594a7a9c5c4)
+test auth_and_secrets ... 
+thread 'auth_and_secrets' (588060) panicked at tests/support/mod.rs:53:13:
+timed out after 60s waiting for: node 0 serves /v2/local/status
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 60.60s
+exit 101 at 01:12:28 uptime:  01:12:28 up 1 day,  1:55,  1 user,  load average: 6.61, 7.90, 10.20
+C:\             927G  873G   54G  95% /mnt/c
+## the route the test harness polls, on a running daemon of the live cluster
+GET /v2/local/status on the local socket: HTTP 410; GET /v3/local/status: HTTP 200

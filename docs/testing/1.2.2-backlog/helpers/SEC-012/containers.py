@@ -14,7 +14,13 @@ PREFIX = os.environ.get("LIVE_PREFIX", "nca-bl-sec012")
 
 
 def mx(machine, *cmd):
-    r = subprocess.run(["docker", "exec", f"{PREFIX}-{machine}", *cmd], capture_output=True, text=True, timeout=60)
+    try:
+        r = subprocess.run(["docker", "exec", f"{PREFIX}-{machine}", *cmd], capture_output=True, text=True, timeout=60)
+    except subprocess.TimeoutExpired:
+        print(f"ERROR {machine}: no answer in 60 s to {cmd[0]} {cmd[1]}")
+        return ""
+    if r.returncode and not r.stdout:
+        print(f"ERROR {machine}: {r.stderr.strip()[:160]}")
     return r.stdout
 
 
@@ -32,7 +38,7 @@ def main():
         ids = mx(m, "docker", "ps", "-aq", "--no-trunc").split()
         if not ids:
             continue
-        data = json.loads(mx(m, "docker", "inspect", *ids))
+        data = json.loads(mx(m, "docker", "inspect", *ids) or "[]")
         for c in data:
             hc = c["HostConfig"]
             pid = c["State"].get("Pid") or 0

@@ -44,8 +44,16 @@ def prep(cluster, machine_id):
     cluster.machines.label(machine_id, {"pool": "bomb"})
     jm = Job("jm", command=["sh", "-c", "echo manual run; sleep 150"], **KW)
     je = Job("je", on=["app.ready"], command=["sh", "-c", "echo event run $NCA_EVENT; sleep 150"], **KW)
-    d = cluster.deploy(web("web-a"), web("web-b"), web("grow"), jm, je)
+    jc = Job("jc", schedule="* * * * *", command=["sh", "-c", "echo cron run; sleep 1800"], **KW)
+    d = cluster.deploy(web("web-a"), web("web-b"), web("grow"), jm, je, jc)
     d.wait_ready(timeout="150s")
+    # The scheduled run starts at the next full minute and stays alive for the whole bomb.
+    deadline = time.monotonic() + 150
+    while not any(getattr(r, "job_id", None) == "jc" and str(r.state) == "running" for r in cluster.jobs.runs.list()):
+        if time.monotonic() > deadline:
+            raise SystemExit("no scheduled run of jc is running")
+        time.sleep(3)
+    info("INFO", scheduled_run_of="jc")
     for a in ("web-a", "web-b", "grow"):
         info("INFO", app=a, pods=pods(cluster, a))
 

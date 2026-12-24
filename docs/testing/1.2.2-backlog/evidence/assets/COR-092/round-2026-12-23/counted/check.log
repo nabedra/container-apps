@@ -1,0 +1,54 @@
+[13:25:10 +   0.0s load 2.90 2.61 1.28] seeds [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20], 5 runs per seed, polls every 100 ms
+[13:25:10 +   0.1s load 2.90 2.61 1.28] taking the worker m3 out of the cluster (nca machine leave): the record names 3 machines
+[13:25:14 +   4.3s load 2.67 2.57 1.28] cluster: voters ['0000000000000001', '0000000000000002', '0000000000000004'], leader 0000000000000001, machines [('0000000000000001', 'controller', 'active'), ('0000000000000002', 'controller', 'active'), ('0000000000000004', 'controller', 'active')]
+[13:25:14 +   4.3s load 2.67 2.57 1.28] ok   [P0] 3 machines, all active controllers
+[13:25:18 +   7.5s load 2.67 2.57 1.28] seeded part start, load 2.67 2.57 1.28
+[13:25:18 +   7.5s load 2.67 2.57 1.28] deployed 20 jobs (odd seeds schedule None, even seeds yearly with overlap allow)
+[13:25:24 +  13.7s load 2.41 2.52 1.27] seed 1: 5 runs watched; waits ['succeeded', 'succeeded', 'succeeded', 'succeeded', 'succeeded']; wait-finish load 2.67 2.57 1.28 -> 2.41 2.52 1.27
+[13:25:31 +  20.7s load 2.22 2.47 1.27] seed 2: 5 runs watched; waits ['succeeded', 'succeeded', 'succeeded', 'succeeded', 'succeeded']; wait-finish load 2.41 2.52 1.27 -> 2.22 2.47 1.27
+[13:25:37 +  26.9s load 2.04 2.43 1.26] seed 3: 5 runs watched; waits ['succeeded', 'succeeded', 'succeeded', 'succeeded', 'succeeded']; wait-finish load 2.22 2.47 1.27 -> 2.04 2.43 1.26
+[13:25:43 +  33.3s load 1.95 2.40 1.26] seed 4: 5 runs watched; waits ['succeeded', 'succeeded', 'succeeded', 'succeeded', 'succeeded']; wait-finish load 2.04 2.43 1.26 -> 1.95 2.40 1.26
+[13:25:50 +  39.8s load 1.80 2.36 1.25] seed 5: 5 runs watched; waits ['succeeded', 'succeeded', 'succeeded', 'succeeded', 'succeeded']; wait-finish load 1.95 2.40 1.26 -> 1.80 2.36 1.25
+[13:25:57 +  46.5s load 1.65 2.32 1.25] seed 6: 5 runs watched; waits ['succeeded', 'succeeded', 'succeeded', 'succeeded', 'succeeded']; wait-finish load 1.80 2.36 1.25 -> 1.65 2.32 1.25
+[13:26:03 +  52.7s load 1.47 2.26 1.24] seed 7: 5 runs watched; waits ['succeeded', 'succeeded', 'succeeded', 'succeeded', 'succeeded']; wait-finish load 1.65 2.32 1.25 -> 1.47 2.26 1.24
+[13:26:09 +  58.6s load 1.35 2.22 1.23] seed 8: 5 runs watched; waits ['succeeded', 'succeeded', 'succeeded', 'succeeded', 'succeeded']; wait-finish load 1.47 2.26 1.24 -> 1.35 2.22 1.23
+[13:26:15 +  65.1s load 1.25 2.19 1.23] seed 9: 5 runs watched; waits ['succeeded', 'succeeded', 'succeeded', 'succeeded', 'succeeded']; wait-finish load 1.35 2.22 1.23 -> 1.25 2.19 1.23
+[13:26:21 +  71.3s load 1.15 2.15 1.22] seed 10: 5 runs watched; waits ['succeeded', 'succeeded', 'succeeded', 'succeeded', 'succeeded']; wait-finish load 1.25 2.19 1.23 -> 1.15 2.15 1.22
+[13:26:28 +  77.6s load 1.53 2.21 1.24] seed 11: 5 runs watched; waits ['succeeded', 'succeeded', 'succeeded', 'succeeded', 'succeeded']; wait-finish load 1.15 2.15 1.22 -> 1.53 2.21 1.24
+[13:26:34 +  83.7s load 1.30 2.14 1.23] seed 12: 5 runs watched; waits ['succeeded', 'succeeded', 'succeeded', 'succeeded', 'succeeded']; wait-finish load 1.53 2.21 1.24 -> 1.30 2.14 1.23
+[13:26:41 +  90.5s load 1.27 2.12 1.23] seed 13: 5 runs watched; waits ['succeeded', 'succeeded', 'succeeded', 'succeeded', 'succeeded']; wait-finish load 1.30 2.14 1.23 -> 1.27 2.12 1.23
+[13:26:47 +  97.3s load 1.25 2.10 1.23] seed 14: 5 runs watched; waits ['succeeded', 'succeeded', 'succeeded', 'succeeded', 'succeeded']; wait-finish load 1.27 2.12 1.23 -> 1.25 2.10 1.23
+[13:26:54 + 103.7s load 1.51 2.13 1.25] seed 15: 5 runs watched; waits ['succeeded', 'succeeded', 'succeeded', 'succeeded', 'succeeded']; wait-finish load 1.25 2.10 1.23 -> 1.51 2.13 1.25
+[13:27:00 + 110.1s load 1.47 2.11 1.25] seed 16: 5 runs watched; waits ['succeeded', 'succeeded', 'succeeded', 'succeeded', 'succeeded']; wait-finish load 1.51 2.13 1.25 -> 1.47 2.11 1.25
+[13:27:07 + 117.1s load 1.43 2.09 1.24] seed 17: 5 runs watched; waits ['succeeded', 'succeeded', 'succeeded', 'succeeded', 'succeeded']; wait-finish load 1.47 2.11 1.25 -> 1.43 2.09 1.24
+[13:27:14 + 124.0s load 1.58 2.11 1.26] seed 18: 5 runs watched; waits ['succeeded', 'succeeded', 'succeeded', 'succeeded', 'succeeded']; wait-finish load 1.43 2.09 1.24 -> 1.58 2.11 1.26
+[13:27:21 + 130.7s load 1.69 2.12 1.27] seed 19: 5 runs watched; waits ['succeeded', 'succeeded', 'succeeded', 'succeeded', 'succeeded']; wait-finish load 1.58 2.11 1.26 -> 1.69 2.12 1.27
+[13:27:27 + 136.7s load 1.56 2.09 1.26] seed 20: 5 runs watched; waits ['succeeded', 'succeeded', 'succeeded', 'succeeded', 'succeeded']; wait-finish load 1.69 2.12 1.27 -> 1.56 2.09 1.26
+[13:27:27 + 136.7s load 1.56 2.09 1.26] seeded part end, load 1.56 2.09 1.26
+[13:27:27 + 137.3s load 1.56 2.09 1.26] measured {"wait_returned_after_finished_at_s": {"n": 100, "min": 0.031, "median": 0.447, "p95": 0.468, "max": 0.48}, "wait_returned_after_container_die_s": {"n": 100, "min": 0.135, "median": 1.192, "p95": 1.262, "max": 1.267}, "end_first_answered_after_finished_at_s": {"n": 100, "min": 0.01, "median": 0.047, "p95": 0.093, "max": 0.103}, "end_last_read_open_sent_after_finished_at_s": {"n": 100, "min": -0.086, "median": -0.045, "p95": -0.008, "max": 0.002}, "finished_at_after_container_die_s": {"n": 100, "min": 0.044, "median": 0.735, "p95": 0.843, "max": 0.959}, "finished_at_after_docker_start_s": {"n": 100, "min": 2.106, "median": 2.809, "p95": 2.908, "max": 3.034}, "finished_at_after_attempt_started_at_s": {"n": 100, "min": 2.075, "median": 2.772, "p95": 2.877, "max": 3.003}, "first_succeeded_poll_after_docker_start_s": {"n": 100, "min": 2.18, "median": 2.849, "p95": 3.011, "max": 3.117}, "poll_interval_s": {"n": 5051, "min": 0.098, "median": 0.1, "p95": 0.1, "max": 0.102}, "trigger_answer_s": {"n": 100, "min": 0.007, "median": 0.009, "p95": 0.016, "max": 0.028}, "polls": 5151, "waits_over_1s": 0, "placed": {"m1": 40, "m2": 40, "m4": 20}, "containers_inspected": 20}
+[13:27:27 + 137.3s load 1.56 2.09 1.26] ok   [S1] succeeded within 10 s of the attempt starting: 100 of 100
+[13:27:27 + 137.3s load 1.56 2.09 1.26] ok   [S2] exactly 1 attempt (run record 1, and one container create and one start): 100 of 100
+[13:27:27 + 137.3s load 1.56 2.09 1.26] ok   [S3] polled state and attempt never go back: 100 of 100
+[13:27:27 + 137.3s load 1.56 2.09 1.26] ok   [S4] polled states are pending, running, succeeded, each seen: 100 of 100
+[13:27:27 + 137.3s load 1.56 2.09 1.26] ok   [W1] runs.wait returned within 1 s of completion (finished_at): 100 of 100
+[13:27:27 + 137.3s load 1.56 2.09 1.26] ok   [W2] runs.wait returned a terminal run, not before it completed: 100 of 100
+[13:27:27 + 137.3s load 1.56 2.09 1.26] ok   [T1] the trigger returned a pending JobRun before the container ended: 100 of 100
+[13:27:27 + 137.3s load 1.56 2.09 1.26] ok   [R1] every container of the run was destroyed: 100 of 100
+[13:27:27 + 137.3s load 1.56 2.09 1.26] ok   [P1] the attempt ran on one of the 3 machines: 100 of 100
+[13:27:27 + 137.3s load 1.56 2.09 1.26] ok   [X1] one container exit, code 0: 100 of 100
+[13:27:27 + 137.3s load 1.56 2.09 1.26] ok   [E1] the finished run reads the same through the 3 controllers: 100 of 100
+[13:27:27 + 137.3s load 1.56 2.09 1.26] ok   [I1] the container has the job's image, command, env, cpu limit and memory limit: 20 of 20
+[13:27:37 + 147.3s load 1.32 2.02 1.25] ok   [G1] 10 s after the last seed: 100 runs of 20 jobs, attempts [1]
+[13:27:38 + 147.5s load 1.32 2.02 1.25] ok   [G2] Docker on every machine: {'create': 100, 'start': 100, 'die': 100, 'destroy': 100} for 100 runs, none for an unknown run or attempt
+[13:27:42 + 152.2s load 1.29 2.00 1.25] ok   [G3] docker ps -a on every machine lists 0 containers of the seeded jobs  [[]]
+[13:27:42 + 152.2s load 1.29 2.00 1.25] live part start, load 1.29 2.00 1.25
+[13:27:42 + 152.3s load 1.29 2.00 1.25] ok   [L1] the job is stored with schedule None, the command and the env value  [schedule None command ['sh', '-c', 'echo $GREETING'] value hello-cor092-ee1c477f]
+[13:27:42 + 152.3s load 1.29 2.00 1.25] ok   [L2] nca job trigger on m1 returned run r-1686f80768fb31df in state pending after 0.068 s (load 1.29 2.00 1.25)
+[13:27:44 + 153.8s load 1.27 1.98 1.24] ok   [L3] the run succeeded: wait {'state': 'succeeded', 'attempt': 1, 'exit_code': 0}, get succeeded; wait returned 0.474 s after finished_at (load 1.27 1.98 1.24)
+[13:27:44 + 153.8s load 1.27 1.98 1.24] ok   [L4] runs.logs right after the wait holds the value: ['hello-cor092-ee1c477f']
+[13:27:45 + 155.0s load 1.27 1.98 1.24] ok   [L5] docker ps -a on its machine m1 lists no container of the run (first empty listing 1.63 s after finished_at; all machines {'m1': [], 'm2': [], 'm3': [], 'm4': []})
+[13:27:45 + 155.0s load 1.27 1.98 1.24] ok   [L6] runs.logs after the container is gone holds the value: ['hello-cor092-ee1c477f']
+[13:28:00 + 170.2s load 0.99 1.89 1.22] ok   [L7] 15 s later: attempt 1, listed [1], containers {'create': 1, 'start': 1, 'die': 1, 'destroy': 1}
+[13:28:00 + 170.2s load 0.99 1.89 1.22] live part end, load 0.99 1.89 1.22
+[13:28:04 + 174.3s load 0.91 1.85 1.22] ok   [G4] each recorder saw the sentinel before and after  [{'m1': ['cor092-sentinel-begin', 'cor092-sentinel-end'], 'm2': ['cor092-sentinel-begin', 'cor092-sentinel-end'], 'm3': ['cor092-sentinel-begin', 'cor092-sentinel-end'], 'm4': ['cor092-sentinel-begin', 'cor092-sentinel-end']}]
+[13:28:04 + 174.3s load 0.91 1.85 1.22] SUMMARY: 24 checks, 0 failed: []; 503-no-leader retries 0

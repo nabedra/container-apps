@@ -19,6 +19,14 @@ use crate::{ContainerRuntime, Error, NodeConfig, Result};
 pub async fn release_host(cfg: &NodeConfig, rt: &dyn ContainerRuntime) -> Result<Vec<String>> {
     let mut removed = Vec::new();
     let mut failed = Vec::new();
+    // Its pods are gone: nothing is left to answer with.
+    match tokio::task::spawn_blocking(crate::proxy::units::remove).await {
+        Ok(units) => removed.extend(units),
+        Err(e) => failed.push(format!("the ingress: {e}")),
+    }
+    if let Err(e) = crate::proxy::remove_file(cfg) {
+        failed.push(format!("the ingress: {e}"));
+    }
     match rt.list().await {
         Ok(list) => {
             for c in list {

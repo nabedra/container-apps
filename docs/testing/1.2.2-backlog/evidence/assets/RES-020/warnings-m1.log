@@ -1,0 +1,1 @@
+2026-12-23T04:46:05+00:00 m1 nca[1596]: 2026-12-23T04:46:05.722742Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))

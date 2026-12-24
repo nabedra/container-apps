@@ -1,0 +1,11 @@
+{"t": "04:17:14", "ns": 1797826634499865020, "event": "start", "uptime": "04:17:14 up 1 day,  5:00,  1 user,  load average: 12.22, 8.24, 5.25", "prefix": "nca-bl-sec039", "mode": "control", "n": 200}
+{"t": "04:17:20", "ns": 1797826640656225356, "event": "receiver up", "url": "https://172.31.252.30:9443"}
+{"t": "04:17:20", "ns": 1797826640830770052, "event": "leader", "leader_id": "0000000000000001", "voters": ["0000000000000001", "0000000000000002", "0000000000000004"]}
+{"t": "04:17:21", "ns": 1797826641927764826, "event": "setup", "step": "setup", "head_before_webhooks": 9, "head_after": 9, "webhooks": ["sec039-nots", "sec039-reser"]}
+{"t": "04:17:38", "ns": 1797826658631538795, "event": "events", "calls": 200, "seconds": 15.9, "uptime": "04:17:38 up 1 day,  5:01,  1 user,  load average: 11.27, 8.34, 5.36"}
+{"t": "04:18:07", "ns": 1797826687424668910, "event": "wait", "step": "wait", "delivered": {"sec039-nots": 200, "sec039-reser": 200}, "ok": true, "uptime": "04:18:07 up 1 day,  5:01,  1 user,  load average: 10.44, 8.43, 5.49"}
+{"t": "04:18:08", "ns": 1797826688143577437, "event": "test", "webhook": "sec039-nots", "ok": true, "message": "receiver answered 200"}
+{"t": "04:18:08", "ns": 1797826688767089075, "event": "test", "webhook": "sec039-reser", "ok": true, "message": "receiver answered 200"}
+{"t": "04:18:12", "ns": 1797826692383917571, "event": "captured", "requests": 442, "statuses": {"200": 402, "500": 40}}
+{"t": "04:18:12", "ns": 1797826692384039548, "event": "waiting for the oldest-allowed replay age", "seconds": 297.3}
+{"t": "04:23:09", "ns": 1797826989734385739, "event": "replay age reached", "seconds_since_last_capture": 301.0, "uptime": "04:23:09 up 1 day,  5:06,  1 user,  load average: 11.58, 10.41, 7.23"}

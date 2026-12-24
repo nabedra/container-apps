@@ -1,0 +1,45 @@
+[    0.0s] start 19:37:41 up 1 day, 20:21,  1 user,  load average: 7.26, 11.82, 11.21
+[    0.1s] leader m1 (0000000000000001), voters ['0000000000000001', '0000000000000002', '0000000000000004']
+[    1.8s] recorders up (Docker events on ['m1', 'm2', 'm3', 'm4', 'm5'], run.* events through m4); load 7.26
+[    2.0s] 20 seeds started (cases A and B each); load 7.26
+[  113.4s] seed 8 case A done
+[  114.4s] seed 1 case A done
+[  114.8s] seed 3 case A done
+[  115.2s] seed 19 case A done
+[  115.3s] seed 16 case A done
+[  115.5s] seed 5 case A done
+[  115.8s] seed 9 case A done
+[  115.9s] seed 7 case A done
+[  116.2s] seed 2 case A done
+[  116.4s] seed 20 case A done
+[  116.8s] seed 4 case A done
+[  116.9s] seed 10 case A done
+[  118.3s] seed 6 case A done
+[  118.4s] seed 11 case A done
+[  119.0s] seed 13 case A done
+[  119.5s] seed 12 case A done
+[  120.0s] seed 14 case A done
+[  120.0s] seed 18 case A done
+[  121.0s] seed 15 case A done
+[  121.5s] seed 17 case A done
+[  121.5s] all A cases done after 119.5 s; load 6.18
+[  121.5s] all B runs cancelled
+[  124.4s] m5 join command exit 0: m5 join command done 
+[  125.9s] capacity: m5 active at 1797881987.4687905, allocatable cpu 7.75
+[  186.0s] 60 s window after capacity over; witness 2.94
+[  188.3s] B threads done
+CHECK {"a_complete": 20, "b_complete": 20, "check": "harness: no worker fault, every seed ran both cases to the end, no poll error", "errors": [], "faults": [], "ok": true, "poll_errors": 0, "required": true, "seeds": 20}
+CHECK {"check": "premise A: the container ignored SIGTERM (alive 25 s or more after the cancel, SIGKILL exit code 137)", "n_ok": 20, "ok": true, "required": true, "runs": 20, "sigkill_at_s": [30.372, 35.042], "sigterm_at_s": [0.354, 4.985]}
+CHECK {"check": "A: the container is gone within 45 s of the cancel (Docker destroy event)", "gone_s_max": 35.614, "gone_s_median": 31.371, "gone_s_min": 30.602, "loads_at_cancel": [8.01, 8.01, 8.01], "n_ok": 20, "ok": true, "required": true, "runs": 20}
+CHECK {"check": "A: `docker ps -a` on the machine 45 s after the cancel lists no container of the run", "delays_s": [45.01, 45.48], "n_ok": 20, "ok": true, "required": true, "runs": 20}
+CHECK {"check": "A: the run is `cancelled` (at 45 s, in every later poll, in the final read of all three controllers)", "first_cancelled_after_cancel_s": [33.56, 34.06, 35.94], "n_ok": 20, "ok": true, "required": true, "runs": 20}
+CHECK {"check": "A: the attempt count stays 1 until 105 s after the cancel (polls, final reads, Docker creates one container, no later attempt event)", "max_attempt_in_polls": 1, "n_ok": 20, "ok": true, "polls": 4309, "required": true, "runs": 20, "window_covered_s_min": 104.5}
+CHECK {"check": "A: `cancelled` is final: no poll shows the run not cancelled after the first `cancelled`", "n_ok": 20, "ok": true, "polls_running_after_cancelled": 0, "required": true, "runs": 20}
+CHECK {"check": "B: the pending run (request of 3 CPUs, more than every machine) was pending, not started, when cancelled, and is `cancelled`", "first_cancelled_after_cancel_s_max": 0.49, "n_ok": 20, "ok": true, "required": true, "runs": 20}
+CHECK {"check": "premise B: capacity was added (m5, 8 CPUs, active) and the witness run of the same request started on it", "join_call_s": 2.9, "m5_allocatable_cpu": 7.75, "ok": true, "required": true, "witness_errors": [], "witness_running_after_capacity_s": 2.94}
+CHECK {"check": "B: after capacity was added, 0 attempts start within 60 s (and until the end of the check)", "docker_events_for_runs": 0, "n_ok": 20, "ok": true, "polls_in_window_min": 59, "required": true, "runs": 20}
+CHECK {"a_ok": 20, "b_ok": 20, "check": "spec: cancelling a run that is already terminal changes nothing (cancelled A and B runs again, a succeeded and a failed run)", "extras": [true, true], "extras_errors": [], "ok": true, "required": true}
+CHECK {"cancel_call_durations_ms": [29, 164, 73, 273, 337, 41], "cancel_call_pairs_overlapping": 29, "cancel_calls": 40, "check": "concurrency (information): cancelled containers were alive at the same time; cancel requests overlapped", "controllers_used": {"ctrl_again": {"m1": 18, "m2": 12, "m4": 10}, "ctrl_cancel": {"m1": 14, "m2": 14, "m4": 12}, "ctrl_poll": {"m1": 8, "m2": 16, "m4": 16}, "ctrl_run": {"m1": 16, "m2": 12, "m4": 12}}, "leader": "m1", "ok": true, "peak_cancelled_containers_alive_together": 20, "required": false}
+CHECK {"check": "load (information)", "load_end": 4.51, "load_max": 8.51, "load_start": 7.26, "ok": true, "required": false, "samples": 19}
+[  193.6s] uptime 19:40:55 up 1 day, 20:24,  1 user,  load average: 5.45, 9.06, 10.27
+all 11 required checks passed

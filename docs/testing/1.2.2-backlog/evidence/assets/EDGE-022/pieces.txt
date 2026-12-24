@@ -1,0 +1,7 @@
+piece 1-12 start:  22:00:44 up 1 day, 22:44,  1 user,  load average: 9.40, 8.28, 8.75
+piece 1-12 end: exit 1;  23:06:43 up 1 day, 23:50,  1 user,  load average: 5.76, 4.91, 4.51
+piece 13-28 start:  23:06:52 up 1 day, 23:50,  1 user,  load average: 5.26, 4.83, 4.49
+piece 13-28 end: exit 0;  00:21:57 up 2 days,  1:05,  1 user,  load average: 5.87, 4.41, 4.22
+piece 29-44 start:  00:22:04 up 2 days,  1:05,  1 user,  load average: 5.67, 4.41, 4.23
+piece 44-50 start:  08:01:29 up 2 days,  8:44,  1 user,  load average: 10.40, 6.73, 3.18
+piece 44-50 end: exit 0;  08:41:33 up 2 days,  9:24,  1 user,  load average: 28.02, 18.59, 15.90

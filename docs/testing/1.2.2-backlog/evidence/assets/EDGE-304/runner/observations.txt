@@ -1,0 +1,86 @@
+08:35:13 EDGE-304 starts, scenarios ['a', 'b', 'd1', 'e1', 'd2', 'e2', 'h', 'c', 'f'], hold 150 s, load 2.37 2.13 0.98
+08:35:13 label zn=a on m1
+08:35:13 label zn=b on m2
+08:35:13 label edge304=d on m2
+08:35:13 label edge304=w on m3
+08:35:13 label edge304=e on m4
+08:35:14 setup: leader 0000000000000001, voters ['0000000000000001', '0000000000000002', '0000000000000004'], M = 1476395008 bytes, allocatable {"m1": {"cpu": 1.7, "memory": 2489738855, "disk": 139494304972}, "m2": {"cpu": 1.7, "memory": 2489738855, "disk": 139494304972}, "m3": {"cpu": 1.75, "memory": 2523293287, "disk": 139494304972}, "m4": {"cpu": 1.7, "memory": 2489738855, "disk": 139494304972}}
+08:35:14 == scenario a, load 2.37 2.13 0.98
+08:35:14 a: available before {"m1": {"cpu": 1.7, "memory": 2489738855, "disk": 139494304972}, "m2": {"cpu": 1.7, "memory": 2489738855, "disk": 139494304972}, "m3": {"cpu": 1.75, "memory": 2523293287, "disk": 139494304972}, "m4": {"cpu": 1.7, "memory": 2489738855, "disk": 139494304972}}
+08:36:05 a: window of 150 s starts, load 1.33 1.88 0.96
+08:38:36 a: window ends after 150 s, load 0.24 1.19 0.83
+08:38:36 a: a-pull pods [{"id": "a-pull:0:54", "slot": 0, "state": "failed", "ready": false, "machine_id": "0000000000000001", "message": "pull failed: the registry refused access to image \"172.31.237.30:5005/locked/edge304@sha256:ec16f0b21d50456ea8e961e952d71975a881897f0c2e7c475f6836f75fb7ec6e\", which was given no credentials: check the image's name, or declare the registry login in its credentials"}] volumes []
+08:38:36 a: shortage episodes opened by the cluster since the window's setup: shortage_seq 0 at the start, 0 at the end; open at the end []
+08:38:36 a: the machine of the pod, 0000000000000001: allocated {"cpu": 0.1, "memory": 67108864, "disk": 0}, available {"cpu": 1.6, "memory": 2422629991, "disk": 139494304972}
+08:38:36 a: shortage_seq 0 before the scenario, 0 after it (0 episodes opened)
+08:38:38 a guard (not part of the record): pull allowed and app restarted: pod ready True [{'id': 'a-pull:0:67', 'slot': 0, 'state': 'ready', 'ready': True, 'machine_id': '0000000000000002', 'message': None}]
+08:38:38 == scenario b, load 0.22 1.17 0.83
+08:38:38 b: window of 150 s starts, load 0.22 1.17 0.83
+08:41:09 b: window ends after 150 s, load 0.08 0.73 0.71
+08:41:09 b: b-stopped pods [] volumes []
+08:41:09 b: shortage episodes opened by the cluster since the window's setup: shortage_seq 0 at the start, 0 at the end; open at the end []
+08:41:09 b: shortage_seq 0 before the scenario, 0 after it (0 episodes opened)
+08:41:21 b guard (not part of the record): app started: capacity.needed [{"architectures": [], "joining": 0, "largest_pod": {"cpu": 0.1, "disk": "0", "memory": "41Gi"}, "machines": 1, "needed": null, "pending_pods": 1, "pending_since": "2026-12-22T08:41:09Z", "preferred_zone": "a", "reason": "pending", "requested": {"cpu": 0.1, "disk": "0", "memory": "41Gi"}, "required_zone": null, "requires": {}, "room": null, "shortage_id": "sh-1"}]
+08:41:21 == scenario d1, load 0.07 0.70 0.70
+08:41:23 d1: window of 150 s starts, load 0.06 0.69 0.69
+08:43:53 d1: window ends after 150 s, load 0.01 0.42 0.59
+08:43:53 d1: d1-create pods [{"id": "d1-create:0:97", "slot": 0, "state": "pending", "ready": false, "machine_id": "0000000000000002", "message": "waiting for volume disk-0: volume.create sent, no answer yet"}] volumes [{"state": "creating", "zone": "b", "machine_id": "0000000000000002"}]
+08:43:53 d1: shortage episodes opened by the cluster since the window's setup: shortage_seq 1 at the start, 1 at the end; open at the end []
+08:43:53 d1: shortage_seq 1 before the scenario, 1 after it (0 episodes opened)
+08:43:54 == scenario e1, load 0.01 0.42 0.59
+08:43:56 e1-failed: answered failed to its volume request (state was creating)
+08:43:56 e1: window of 150 s starts, load 0.01 0.42 0.59
+08:46:26 e1: window ends after 150 s, load 0.10 0.28 0.51
+08:46:26 e1: e1-failed pods [{"id": "e1-failed:0:113", "slot": 0, "state": "pending", "ready": false, "machine_id": "0000000000000004", "message": "volume disk-0 failed: provider reported a permanent create failure (reference c0c71908a185)"}] volumes [{"state": "failed", "zone": "b", "machine_id": "0000000000000004"}]
+08:46:26 e1: shortage episodes opened by the cluster since the window's setup: shortage_seq 1 at the start, 1 at the end; open at the end []
+08:46:26 e1: shortage_seq 1 before the scenario, 1 after it (0 episodes opened)
+08:46:26 == scenario d2, load 0.10 0.28 0.51
+08:46:31 label edge304- on m3
+08:46:31 d2: window of 150 s starts, load 0.09 0.28 0.50
+08:49:01 d2: window ends after 150 s, load 0.11 0.21 0.44
+08:49:01 d2: d2-create pods [{"id": "d2-create:0:pending", "slot": 0, "state": "pending", "ready": false, "machine_id": null, "message": "no eligible machine satisfies required labels edge304=w (no machine has room: needs 0.1 CPU, 1408Mi memory, 0 disk)"}] volumes [{"state": "creating", "zone": "a", "machine_id": "0000000000000003"}]
+08:49:01 d2: shortage episodes opened by the cluster since the window's setup: shortage_seq 1 at the start, 2 at the end; open at the end [{'id': 2, 'zone_key': '["a",{"edge304":"w"}]', 'opened_at': 1797929191791, 'last_emit_at': 1797929203792}]
+08:49:01 d2: shortage_seq 1 before the scenario, 2 after it (1 episodes opened)
+08:49:01 label edge304=w on m3
+08:49:01 == scenario e2, load 0.11 0.21 0.44
+08:49:03 e2-failed: answered failed to its volume request (state was creating)
+08:49:06 label edge304- on m3
+08:49:06 e2: window of 150 s starts, load 0.10 0.21 0.44
+08:51:36 e2: window ends after 150 s, load 0.15 0.17 0.38
+08:51:36 e2: e2-failed pods [{"id": "e2-failed:0:pending", "slot": 0, "state": "pending", "ready": false, "machine_id": null, "message": "no eligible machine satisfies required labels edge304=w (no machine has room: needs 0.1 CPU, 1408Mi memory, 0 disk)"}] volumes [{"state": "failed", "zone": "a", "machine_id": "0000000000000003"}]
+08:51:36 e2: shortage episodes opened by the cluster since the window's setup: shortage_seq 2 at the start, 3 at the end; open at the end [{'id': 3, 'zone_key': '["a",{"edge304":"w"}]', 'opened_at': 1797929346793, 'last_emit_at': 1797929357791}]
+08:51:36 e2: shortage_seq 2 before the scenario, 3 after it (1 episodes opened)
+08:51:38 label edge304=w on m3
+08:51:38 == scenario h, load 0.14 0.16 0.38
+08:51:41 h-zone-a: answered done to its volume request (state was creating)
+08:51:41 h-zone-b: answered done to its volume request (state was creating)
+08:51:41 h: disks ready, 0 capacity.needed so far; the three pods are redeployed with no room for them
+08:51:43 h: window of 150 s starts, load 0.13 0.16 0.38
+08:54:13 h: window ends after 150 s, load 0.03 0.11 0.33
+08:54:13 h: h-zone-a pods [{"id": "h-zone-a:0:pending", "slot": 0, "state": "pending", "ready": false, "machine_id": null, "message": "no machine has room: needs 0.1 CPU, 42Gi memory, 0 disk in zone a"}] volumes [{"state": "available", "zone": "a", "machine_id": "0000000000000001"}]
+08:54:13 h: h-zone-b pods [{"id": "h-zone-b:0:pending", "slot": 0, "state": "pending", "ready": false, "machine_id": null, "message": "no machine has room: needs 0.1 CPU, 43Gi memory, 0 disk in zone b"}] volumes [{"state": "available", "zone": "b", "machine_id": "0000000000000002"}]
+08:54:13 h: h-nozone pods [{"id": "h-nozone:0:pending", "slot": 0, "state": "pending", "ready": false, "machine_id": null, "message": "no machine has room: needs 0.1 CPU, 44Gi memory, 0 disk"}] volumes []
+08:54:13 h: shortage episodes opened by the cluster since the window's setup: shortage_seq 6 at the start, 6 at the end; open at the end [{'id': 4, 'zone_key': '', 'opened_at': 1797929501116, 'last_emit_at': 1797929511791}, {'id': 5, 'zone_key': 'a', 'opened_at': 1797929502793, 'last_emit_at': 1797929513792}, {'id': 6, 'zone_key': 'b', 'opened_at': 1797929502796, 'last_emit_at': 1797929513795}]
+08:54:13 h: shortage_seq 3 before the scenario, 6 after it
+08:54:16 == scenario c, load 0.03 0.11 0.33
+08:54:22 c: m3 paused
+08:55:28 c: m3 is unreachable; c2-home gets its slot again
+08:55:28 c: window of 150 s starts, load 0.01 0.09 0.30
+08:57:58 c: window ends after 150 s, load 0.01 0.06 0.25
+08:57:58 c: c1-placed pods [{"id": "c1-placed:0:250", "slot": 0, "state": "pending", "ready": false, "machine_id": "0000000000000003", "message": "machine 0000000000000003 is unreachable"}] volumes [{"state": "available", "zone": "a", "machine_id": "0000000000000003"}]
+08:57:58 c: c2-home pods [{"id": "c2-home:0:pending", "slot": 0, "state": "pending", "ready": false, "machine_id": null, "message": "waiting for machine 0000000000000003, which holds its local volume, to accept pods again"}] volumes [{"state": "detached", "zone": "a", "machine_id": "0000000000000003"}]
+08:57:58 c: shortage episodes opened by the cluster since the window's setup: shortage_seq 6 at the start, 6 at the end; open at the end []
+08:57:59 c: shortage_seq 6 before the scenario, 6 after it (0 episodes opened)
+08:57:59 == scenario f, load 0.01 0.06 0.25
+08:58:03 f-failed: answered failed to its volume request (state was creating)
+08:58:03 f: three unfixable pods pending; 30 s before the fixable one
+08:58:33 f: window of 150 s starts, load 0.00 0.05 0.24
+09:01:04 f: window ends after 150 s, load 0.08 0.05 0.21
+09:01:04 f: c2-home pods [{"id": "c2-home:0:pending", "slot": 0, "state": "pending", "ready": false, "machine_id": null, "message": "waiting for machine 0000000000000003, which holds its local volume, to accept pods again"}] volumes [{"state": "detached", "zone": "a", "machine_id": "0000000000000003"}]
+09:01:04 f: f-create pods [{"id": "f-create:0:275", "slot": 0, "state": "pending", "ready": false, "machine_id": "0000000000000002", "message": "waiting for volume disk-0: volume.create sent, no answer yet"}] volumes [{"state": "creating", "zone": "b", "machine_id": "0000000000000002"}]
+09:01:04 f: f-failed pods [{"id": "f-failed:0:282", "slot": 0, "state": "pending", "ready": false, "machine_id": "0000000000000004", "message": "volume disk-0 failed: provider reported a permanent create failure (reference c0c71908a185)"}] volumes [{"state": "failed", "zone": "b", "machine_id": "0000000000000004"}]
+09:01:04 f: f-fix pods [{"id": "f-fix:0:pending", "slot": 0, "state": "pending", "ready": false, "machine_id": null, "message": "no machine has room: needs 0.375 CPU, 40Gi memory, 0 disk"}] volumes []
+09:01:04 f: shortage episodes opened by the cluster since the window's setup: shortage_seq 7 at the start, 7 at the end; open at the end [{'id': 7, 'zone_key': '', 'opened_at': 1797929913639, 'last_emit_at': 1797929923791}]
+09:01:04 f: shortage_seq 6 before the scenario, 7 after it
+09:01:06 all capacity.needed of the run: 7: [["b-guard", "sh-1", 1, "41Gi", null], ["d2", "sh-2", 1, "1408Mi", "a"], ["e2", "sh-3", 1, "1408Mi", "a"], ["h", "sh-4", 1, "44Gi", null], ["h", "sh-5", 1, "42Gi", "a"], ["h", "sh-6", 1, "43Gi", "b"], ["f", "sh-7", 1, "40Gi", null]]
+09:01:06 503 retries for no leader: 0; load at the end 0.08 0.05 0.21

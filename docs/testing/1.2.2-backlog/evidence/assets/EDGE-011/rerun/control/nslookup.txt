@@ -1,0 +1,9 @@
+pod e011q:0:82 on m1, container 9bb2921dd0ee, query e011app-0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghi.internal
+Server:		127.0.0.11
+Address:	127.0.0.11:53
+
+Name:	e011app-0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghi.internal
+Address: 100.64.0.2
+
+
+

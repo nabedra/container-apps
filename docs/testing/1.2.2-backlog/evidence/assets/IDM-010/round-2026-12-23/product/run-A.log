@@ -1,0 +1,63 @@
+     2.6s start_backoff_min m4 {"key": "start_backoff_min", "before": {"secs": 1, "nanos": 0}, "read_back": {"secs": 15, "nanos": 0}, "other_keys_unchanged": true, "resync_interval": {"secs": 60, "nanos": 0}}
+     5.0s start_backoff_min m5 {"key": "start_backoff_min", "before": {"secs": 1, "nanos": 0}, "read_back": {"secs": 15, "nanos": 0}, "other_keys_unchanged": true, "resync_interval": {"secs": 60, "nanos": 0}}
+    40.4s seed 1 done: load 2.48 leader m1
+    41.5s seed 3 done: load 2.48 leader m1
+    48.1s leader change {"seed": 5, "phase": "ready", "old": "m1", "t_stop": 1798034646.371139, "new": "m2", "t_new": 1798034649.7841911, "t_ok": 1798034650.0169363}
+    48.7s seed 2 done: load 2.33 leader m2
+    51.2s seed 4 done: load 2.33 leader m2
+    73.9s seed 6 done: load 1.82 leader m2
+    76.4s seed 5 done: load 1.82 leader m2
+    77.9s seed 7 done: load 2.32 leader m2
+    82.9s seed 8 done: load 2.29 leader m2
+    91.2s leader change {"seed": 10, "phase": "failed", "old": "m2", "t_stop": 1798034689.14332, "new": "m3", "t_new": 1798034692.9105785, "t_ok": 1798034693.1443992}
+   108.6s seed 10 done: load 2.91 leader m3
+   110.3s seed 9 done: load 2.91 leader m3
+   110.9s seed 12 done: load 2.91 leader m3
+   112.0s seed 11 done: load 2.91 leader m3
+   139.4s leader change {"seed": 15, "phase": "stopped", "old": "m3", "t_stop": 1798034736.6458278, "new": "m2", "t_new": 1798034740.1637435, "t_ok": 1798034741.3531547}
+   140.5s seed 14 done: load 1.98 leader m2
+   140.5s seed 13 done: load 1.98 leader m2
+   144.4s seed 15 done: load 1.82 leader m2
+   146.5s seed 16 done: load 1.82 leader m2
+   152.6s leader change {"seed": 20, "phase": "ready", "old": "m2", "t_stop": 1798034750.8620093, "new": "m3", "t_new": 1798034754.3098965, "t_ok": 1798034754.5104887}
+   173.8s seed 18 done: load 2.23 leader m3
+   174.8s seed 20 done: load 2.23 leader m3
+   175.5s seed 17 done: load 2.23 leader m3
+   176.8s seed 19 done: load 2.23 leader m3
+   203.9s seed 21 done: load 2.60 leader m3
+   206.0s seed 23 done: load 2.60 leader m3
+   207.9s seed 22 done: load 2.39 leader m3
+   209.7s seed 24 done: load 2.39 leader m3
+   224.2s leader change {"seed": 25, "phase": "failed", "old": "m3", "t_stop": 1798034822.5118382, "new": "m2", "t_new": 1798034825.9629824, "t_ok": 1798034826.1437702}
+   243.1s seed 26 done: load 2.48 leader m2
+   248.4s seed 25 done: load 2.29 leader m2
+   250.4s seed 27 done: load 2.29 leader m2
+   250.5s seed 28 done: load 2.29 leader m2
+   269.7s leader change {"seed": 30, "phase": "stopped", "old": "m2", "t_stop": 1798034867.147307, "new": "m3", "t_new": 1798034871.3879843, "t_ok": 1798034871.6215167}
+   273.6s seed 30 done: load 1.58 leader m3
+   278.0s seed 29 done: load 1.54 leader m3
+   281.9s seed 32 done: load 1.54 leader m3
+   283.7s seed 31 done: load 1.49 leader m3
+   291.4s leader change {"seed": 35, "phase": "ready", "old": "m3", "t_stop": 1798034887.9164073, "new": "m2", "t_new": 1798034891.9337482, "t_ok": 1798034893.2893724}
+   307.6s seed 34 done: load 3.23 leader m2
+   312.8s seed 36 done: load 4.09 leader m2
+   317.5s seed 33 done: load 3.92 leader m2
+   318.8s seed 35 done: load 3.92 leader m2
+   329.5s leader change {"seed": 40, "phase": "failed", "old": "m2", "t_stop": 1798034926.3764927, "new": "m3", "t_new": 1798034930.1182065, "t_ok": 1798034931.456213}
+   348.0s seed 38 done: load 3.51 leader m3
+   348.7s seed 40 done: load 3.51 leader m3
+   351.5s seed 37 done: load 3.51 leader m3
+   354.2s seed 39 done: load 4.11 leader m3
+   377.1s seed 41 done: load 3.14 leader m3
+   380.6s seed 42 done: load 2.89 leader m3
+   381.7s seed 44 done: load 2.89 leader m3
+   390.1s seed 43 done: load 2.77 leader m3
+   407.7s leader change {"seed": 45, "phase": "stopped", "old": "m3", "t_stop": 1798035004.3679497, "new": "m2", "t_new": 1798035008.3833547, "t_ok": 1798035009.628125}
+   411.5s seed 45 done: load 3.17 leader m2
+   412.2s seed 48 done: load 3.17 leader m2
+   418.3s seed 46 done: load 2.90 leader m2
+   428.0s leader change {"seed": 50, "phase": "ready", "old": "m2", "t_stop": 1798035023.386694, "new": "m1", "t_new": 1798035027.607411, "t_ok": 1798035029.9077132}
+   432.2s seed 47 done: load 2.53 leader m1
+   445.3s seed 49 done: load 1.97 leader m1
+   453.7s seed 50 done: load 1.67 leader m1
+   453.7s part A done; load ['1.67', '2.53', '1.97'] retries 2 leader changes 10

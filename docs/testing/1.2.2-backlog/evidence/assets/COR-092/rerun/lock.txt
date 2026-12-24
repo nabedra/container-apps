@@ -1,0 +1,5 @@
+asked for the lock at 18:15:56, got it at 18:36:18: waited 1222 s
+lock held,  18:36:18 up 2 days, 19:19,  2 users,  load average: 3.32, 5.27, 6.34
+waited 0 s for a load below 8 before run.sh,  18:36:18 up 2 days, 19:19,  2 users,  load average: 3.32, 5.27, 6.34
+counted exit 1
+released at 18:40:12

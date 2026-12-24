@@ -1,0 +1,5 @@
+16:37:48 m2 joined as a controller: exit 0, 1.8 s
+16:37:49 m3 joined as a controller: exit 0, 1.5 s
+16:37:49 three active machines: True
+16:37:53 three voters: ['0000000000000001', '0000000000000002', '0000000000000003']
+16:37:53 cluster status: leader 0000000000000001 voters ['0000000000000001', '0000000000000002', '0000000000000003']

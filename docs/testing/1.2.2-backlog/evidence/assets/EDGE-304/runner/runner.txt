@@ -1,0 +1,8 @@
+https://github.com/nabedra/container-apps/actions/runs/51011164171
+kernel 7.0.0-1021-aws, 4 CPUs, 15700 MiB memory, 88G free on /
+docker 29.4.2, cgroup cgroup2fs, inotify instances 1024
+rel/CURRENT ~/nca123/rel/nca-020b214f (nca 1.2.3)
+##[error]Process completed with exit code 1.
+build_seconds=205
+images_seconds=24
+check_seconds=1587

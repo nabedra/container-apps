@@ -4,6 +4,55 @@
 
 On a version before 1.2.5, read `nca setup` in these records as `nca install` followed by `nca init`. A verdict recorded for one of them describes the version it was observed on and stays where it is. Evidence, and the scripts that made it, were not edited.
 
+## With the fixes of `backlog/1.2.2` merged in (2026-12-24)
+
+PR #733 put the 27 fixes of `backlog/1.2.2` into `release/1.2.5` (`3a7b172c`), the one that counts a returning slot's local volume once among them. This is the newest look at each record below, one run each, and it stands before the verdicts further down, which are of `982a4fc9`. The owner limited the time, so not every record was run again. The checks ran on `57356e71` unless the row says otherwise; `c71c3127`, the head that was merged, differs from it only in what is proposed while a daemon older than 1.2.5 is in the cluster.
+
+"Before" is the verdict on `982a4fc9`, and on `backlog/1.2.2` for the records of that branch.
+
+| Record | Now | Before | What was seen |
+|---|---|---|---|
+| [VFAST-001](daemon/evidence/merged-fixes/VFAST-001.md) | PASS | FAIL | Half of the pods ready after 0.167 s (first deploy) and 0.140 s (one more pod), 95% after 0.191 s and 0.151 s; bounds 0.200 and 0.400 s. Measured on the AWS reference machine; the FAIL was measured on the laptop, so part of the gain may be the machine. |
+| [VSTART-001](daemon/evidence/merged-fixes/VSTART-001.md) | PASS | PASS | 95% of pods ready within 0.191 s, against 1.000 s. |
+| [VFAST-002](daemon/evidence/merged-fixes/VFAST-002.md) | PASS | PASS | 12 new pods ready in 0.761 s, no failed request. |
+| [VFAST-003](daemon/evidence/merged-fixes/VFAST-003.md) | PARTIAL_PASS | PASS | With 1,000 apps at zero pods a pod starts as fast (1.05 times), the idle daemon uses 1.11 times the CPU (0.78 before) and 31.6 MB more. The 1.2.4 control was not run again. |
+| [VFAST-005](daemon/evidence/merged-fixes/VFAST-005.md) | PARTIAL_PASS | PASS | 95% of pods got their first answer within 0.093 s of being ready (bound 0.3 s). The 1.2.4 control was not run again. |
+| [VSET-001](daemon/evidence/merged-fixes/VSET-001.md) | PARTIAL_PASS | PASS | Every sentence held: `nca setup` took 1.6 s. The control had not finished when this was written (run 51484742592). |
+| [VLINK-001](daemon/evidence/merged-fixes/VLINK-001.md) | PASS | PASS | Every sentence and the control. |
+| [VLINK-002](daemon/evidence/merged-fixes/VLINK-002.md) | PASS | PASS | Same statuses direct and through the link. |
+| [VLINK-003](daemon/evidence/merged-fixes/VLINK-003.md) | PASS | PASS | 390 compared pairs, none unequal. |
+| [VLINK-004](daemon/evidence/merged-fixes/VLINK-004.md) | PASS | PASS | No call after the removal. |
+| [VLINK-005](daemon/evidence/merged-fixes/VLINK-005.md) | PASS | PASS | The link came back after 2.6 to 15.6 s; none of 11,805 requests to the app failed. |
+| [VLINK-006](daemon/evidence/merged-fixes/VLINK-006.md) | PASS | PASS | No violation; the control fails in every seed. |
+| [VUSE-001](daemon/evidence/merged-fixes/VUSE-001.md) | PASS | PASS | Pod time equals the event log to the millisecond. |
+| [VUSE-002](daemon/evidence/merged-fixes/VUSE-002.md) | PASS | PASS | Ten seeds, 257 lines, none false. |
+| [VUSE-003](daemon/evidence/merged-fixes/VUSE-003.md) | PASS | PASS | 119 lines, none false. |
+| [VZERO-001](daemon/evidence/merged-fixes/VZERO-001.md) | PASS | PASS | A request to an app at zero pods is answered in 0.4 to 0.8 s. |
+| [VUPD-001](daemon/evidence/merged-fixes/VUPD-001.md) | PASS | PASS | 5 machines moved from 1.2.4 in 108 s, no failed request or deploy. On `c71c3127`. |
+| [VUPD-005](daemon/evidence/merged-fixes/VUPD-005.md) | PASS | PASS | Six kills in the middle of an update, all recovered. On `c71c3127`. |
+| [EDGE-003](daemon/evidence/merged-fixes/EDGE-003.md) | PASS | PASS | 258 of 258 assertions. |
+| [REC-002](daemon/evidence/merged-fixes/REC-002.md) | PASS | PASS | As before, with the same 14 known comparisons that the check itself gets wrong. |
+| [COR-305](daemon/evidence/merged-fixes/COR-305.md) | PASS | PASS | 23 of 23 expectations. |
+| [COR-315](daemon/evidence/merged-fixes/COR-315.md) | PASS | PASS | 26 of 26. On `c71c3127`. |
+| [FT-017](daemon/evidence/merged-fixes/FT-017.md) | PASS | PASS | A full disk and a restart: containers kept, no machine lost. |
+| [COR-104](daemon/evidence/merged-fixes/COR-104.md) | PASS | PASS | 424 of 424 expectations. |
+| [SEC-029](daemon/evidence/merged-fixes/SEC-029.md) | PASS | PASS | No success later than 5 s after a revocation, in 20 seeds and live. |
+| [RES-303](daemon/evidence/merged-fixes/RES-303.md) | PASS | PASS | One controller killed; the run started 5.07 s later on another. |
+| [COR-092](daemon/evidence/merged-fixes/COR-092.md) | PARTIAL_PASS | PASS | 24 of 24 checks; the control was not run. |
+| [RES-301](daemon/evidence/merged-fixes/RES-301.md) | PARTIAL_PASS | PASS | Everything held but the 20 seeds on a live cluster, which a mistake of the check stopped. On `c71c3127`. |
+| [COR-044](daemon/evidence/merged-fixes/COR-044.md) | PARTIAL_PASS | PASS | Live 19 of 19 and the control; the 1,000 in-process seeds gave no result. On `c71c3127`. |
+| [COR-306](daemon/evidence/merged-fixes/COR-306.md) | PARTIAL_PASS | none | The live part and the control; no check exists for the in-process part. On `c71c3127`. |
+| [COR-211](daemon/evidence/merged-fixes/COR-211.md) | PARTIAL_PASS | PARTIAL_PASS | As before: one status in 3,199 still said `ready` just after the container died. |
+| [CON-013](daemon/evidence/merged-fixes/CON-013.md) | PARTIAL_PASS | PARTIAL_PASS | The same defect. This time it also showed once in the ordinary sequence: a container of a version replaced 0.74 s earlier started. The control was not run, because its patch no longer applies. |
+| [COR-210](daemon/evidence/merged-fixes/COR-210.md) | PENDING | PASS | Every line of the check held and the first control failed; the second control was stopped by the time limit. |
+| [PERF-001](daemon/evidence/merged-fixes/PERF-001.md) | FAIL | FAIL | Only the size was measured: 39,258,712 bytes (38,835,608 before), under 40 MB, about 0.53 times k3s against 0.5. |
+
+**The volume that was counted twice** ([note](daemon/evidence/merged-fixes/local-volume-once.md)): a pod with a 50 GiB `local` volume on a machine with 90 GiB is ready 2.5 s after a stop and start and 0.6 s after a redeploy. On `982a4fc9` it is still pending after 40 s. The machine's free disk is reported as the same figure before and after, and an app that does not fit still waits.
+
+**Not run on this build**, so their earlier verdicts are of the build before: VUPD-002, VUPD-003, VUPD-004, VLINK-007, FT-202, COR-007, IDM-001, EDGE-002, SEC-020, COR-004, COR-307, COR-310, COR-213, EDGE-018, RES-302, IDM-010 and COR-094. VNET-004 was not planned.
+
+**CI** on `c71c3127` (run 51470861336): two usage-webhook tests failed under load and passed when run alone (51482498936). On `57356e71` two other tests did the same. `install-smoke` and `sdk-package` still use `nca install` and expect 1.2.4.
+
 ## Changed in meaning: check again on 1.2.5
 
 Verdicts of 2026-12-23, on the commit that ships: `release/1.2.5` at `982a4fc9`, with the speed work merged.

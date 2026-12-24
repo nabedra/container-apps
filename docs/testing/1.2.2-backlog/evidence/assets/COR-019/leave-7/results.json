@@ -1,0 +1,157 @@
+{
+ "seed": 7,
+ "mode": "leave",
+ "sigterm": "exit143",
+ "results": [
+  {
+   "id": "pre",
+   "ok": true,
+   "required": true,
+   "detail": "voters ['m1', 'm2', 'm4'], leader m1; run running with 1 attempt on ['m3']; pod containers on m3 1, pods listed on m3 1; retries 0, schedule None"
+  },
+  {
+   "id": "stop",
+   "ok": true,
+   "required": true,
+   "detail": "attempt 1 died 603.136 s after the command (bound 600 to 690); exit code 143; signals (s after the command, number) [(602.359, '15')]; load 30.86 31.74 30.77"
+  },
+  {
+   "id": "second",
+   "ok": true,
+   "required": true,
+   "detail": "attempt 2 started on m1 606.388 s after the command, 3.252 s after attempt 1 died (bound 60); load 32.48 32.06 30.87"
+  },
+  {
+   "id": "retries",
+   "ok": true,
+   "required": true,
+   "detail": "retries=0; run running, attempt 2; attempts (n, state, machine, message, exit) [(1, 'cancelled', 'm3', 'attempt preempted', None), (2, 'running', 'm1', None, None)]; containers started for attempts 2 and up: 1"
+  },
+  {
+   "id": "one_copy",
+   "ok": true,
+   "required": true,
+   "detail": "running containers of the run at the end: [('m1', '_crons/cor019-s7.r-a42b5d18d1e56948/2')]"
+  },
+  {
+   "id": "gone",
+   "ok": true,
+   "required": true,
+   "detail": "m3 removed from /v3/machines 604.273 s after the command (bound 720); load 30.86 31.74 30.77"
+  },
+  {
+   "id": "gone_spec",
+   "ok": true,
+   "required": false,
+   "detail": "m3 removed from /v3/machines 604.273 s after the command (SPEC bound 690: drain timeout + 30 s + 60 s)"
+  },
+  {
+   "id": "m3_empty",
+   "ok": true,
+   "required": true,
+   "detail": "pod containers left on m3 (docker ps -a, label nca.alloc): []"
+  },
+  {
+   "id": "leave_cli",
+   "ok": true,
+   "required": true,
+   "detail": "`nca machine leave` exit 0 after 609.585 s; stdout '{\\n  \"cluster_id\": \"04a01645-8c16-4e87-8e02-a92032f236cd\",\\n  \"machine_id\": \"0000000000000003\",\\n  \"state\": \"left\"\\n}'; stderr ''; load 32.48 32.06 30.87"
+  }
+ ],
+ "failed": [],
+ "t0": 1797956701.1051457,
+ "load_at_command": "37.69 30.74 28.54",
+ "load_end": "29.55 31.22 30.63",
+ "seconds_after_command": {
+  "attempt1_died": 603.136,
+  "attempt2_started": 606.388,
+  "gone": 604.273,
+  "second_after_stop": 3.252
+ },
+ "signals": [
+  [
+   602.359,
+   "15"
+  ]
+ ],
+ "attempt_events": [
+  {
+   "machine": "m3",
+   "action": "create",
+   "t": -24.885,
+   "alloc": "_crons/cor019-s7.r-a42b5d18d1e56948/1",
+   "attempt": 1,
+   "container": "662cf9a31ffb",
+   "signal": null,
+   "exit": null
+  },
+  {
+   "machine": "m3",
+   "action": "start",
+   "t": -22.779,
+   "alloc": "_crons/cor019-s7.r-a42b5d18d1e56948/1",
+   "attempt": 1,
+   "container": "662cf9a31ffb",
+   "signal": null,
+   "exit": null
+  },
+  {
+   "machine": "m3",
+   "action": "kill",
+   "t": 602.359,
+   "alloc": "_crons/cor019-s7.r-a42b5d18d1e56948/1",
+   "attempt": 1,
+   "container": "662cf9a31ffb",
+   "signal": "15",
+   "exit": null
+  },
+  {
+   "machine": "m3",
+   "action": "die",
+   "t": 603.136,
+   "alloc": "_crons/cor019-s7.r-a42b5d18d1e56948/1",
+   "attempt": 1,
+   "container": "662cf9a31ffb",
+   "signal": null,
+   "exit": "143"
+  },
+  {
+   "machine": "m3",
+   "action": "destroy",
+   "t": 603.212,
+   "alloc": "_crons/cor019-s7.r-a42b5d18d1e56948/1",
+   "attempt": 1,
+   "container": "662cf9a31ffb",
+   "signal": null,
+   "exit": null
+  },
+  {
+   "machine": "m1",
+   "action": "create",
+   "t": 604.048,
+   "alloc": "_crons/cor019-s7.r-a42b5d18d1e56948/2",
+   "attempt": 2,
+   "container": "89912899b6fc",
+   "signal": null,
+   "exit": null
+  },
+  {
+   "machine": "m1",
+   "action": "start",
+   "t": 606.388,
+   "alloc": "_crons/cor019-s7.r-a42b5d18d1e56948/2",
+   "attempt": 2,
+   "container": "89912899b6fc",
+   "signal": null,
+   "exit": null
+  }
+ ],
+ "leader_retries": [
+  {
+   "t": 1797956831.1532512,
+   "method": "GET",
+   "path": "/v3/machines",
+   "answer": "{'error': {'code': 'unavailable', 'message': 'no leader', 'request_id': 'req_881f45a667a94438b442b330ecb654c1'}}"
+  }
+ ]
+}
