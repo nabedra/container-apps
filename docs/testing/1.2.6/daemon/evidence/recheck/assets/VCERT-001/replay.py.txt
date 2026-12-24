@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""Runs the repaired lines of vcert_more.py against what attempt 1 recorded, without any product.
+
+  python3 .run/replay.py OLD_vcert_more_dir NEW_vcert_more_dir ATTEMPT1_OUT_DIR
+
+Recorded by attempt 1: the HTTP list's `items` whole (the transcript line is cut just after them), the first entry of
+the CLI's list, no SDK answer, no `pending`. The pending entry below is therefore built from the daemon's `Pending`
+struct (daemon/src/api/v2/certificates.rs), merged into the CLI's list as daemon/src/cli/cert.rs does, and read by
+the SDK of this branch."""
+import importlib
+import json
+import os
+import re
+import sys
+import tempfile
+
+REPO = "/home/dev/nca128/t-old-a"
+sys.path.insert(0, f"{REPO}/sdk/python/src")
+from nabedra_container_apps.status import Certificate  # noqa: E402
+
+old_dir, new_dir, first = sys.argv[1:4]
+
+
+def load(directory):
+    sys.path.insert(0, directory)
+    for name in ("vcert", "vcert_more"):
+        sys.modules.pop(name, None)
+    module = importlib.import_module("vcert_more")
+    sys.path.remove(directory)
+    return module
+
+
+transcript = open(os.path.join(first, "transcript.txt")).read()
+cut = next(l for l in transcript.splitlines() if "HTTP GET /v3/certificates -> 200 " in l)
+text = cut.split("-> 200 ", 1)[1]
+items = json.loads(text[: text.index(',"pen')] + "}")["items"]
+cli_prefix = transcript.split("cert list -> rc 0 stdout ", 1)[1][:520]
+first_cli = json.loads(cli_prefix[cli_prefix.index("{", 1): cli_prefix.index("}") + 1])
+assert first_cli == items[0], (first_cli, items[0])
+cid = re.search(r"^cmp\s+id (\w+)", open(os.path.join(first, "pki.txt")).read(), re.M).group(1)
+assert cid in [i["id"] for i in items], (cid, items)
+print(f"recorded: {len(items)} HTTP items {[i['id'] for i in items]}; the CLI's first entry equals the HTTP one")
+
+PENDING = {"domains": ["app.vcert.test"], "routes": ["app.vcert.test/"], "kind": "automatic", "state": "waiting",
+           "reason": "replay", "next_try": 1798096000000}
+
+
+class Stop(Exception):
+    pass
+
+
+def section_a(module, cli_pending, http_pending, py_pending):
+    """The real More.a, up to the end of its list observations, on the replayed answers."""
+    seen = []
+
+    class Out:
+        outdir = tempfile.mkdtemp()
+
+        def check(self, record, name, fn):
+            try:
+                expected, observed, ok = fn()
+                seen.append((name, ok, observed))
+            except Exception as e:  # noqa: BLE001
+                seen.append((name, False, f"{type(e).__name__}: {e}"))
+
+        def obs(self, *a):
+            pass
+
+    wire = next(i for i in items if i["id"] == cid)
+    one = Certificate._from_wire(wire)
+
+    class Py:
+        class certificates:
+            add = staticmethod(lambda *a, **k: one)
+            list = staticmethod(lambda: [Certificate._from_wire(i) for i in items] + [Certificate._pending_from_wire(p) for p in py_pending])
+
+            @staticmethod
+            def get(_):
+                raise Stop
+
+    fake = object.__new__(module.More)
+    fake.out, fake.py = Out(), Py()
+    fake.pki = type("P", (), {"leaf": staticmethod(lambda *a: {"files": [], "id": cid})})()
+    fake.keep = lambda *a: None
+    fake.cli = lambda *a, **k: (0, {"items": items + cli_pending} if a[1] == "list" else wire, "", "")
+    fake.call = lambda method, *a, **k: (200, wire) if method == "POST" else (200, {"items": items, "pending": http_pending, "next_page_token": None})
+    try:
+        fake.a()
+    except Stop:
+        pass
+    return [s for s in seen if s[0].startswith("list")]
+
+
+old, new = load(old_dir), load(new_dir)
+for label, module in (("attempt 1's lines", old), ("repaired lines", new)):
+    for name, ok, observed in section_a(module, [PENDING], [PENDING], [PENDING]):
+        print(f"{label}: {'PASS' if ok else 'FAIL'} {name} | {observed[:420]}")
+for label, args in (("control: the CLI leaves the pending domain out", ([], [PENDING], [PENDING])),
+                    ("control: HTTP names another domain", ([PENDING], [dict(PENDING, domains=["x.vcert.test"])], [PENDING])),
+                    ("control: the SDK leaves it out", ([PENDING], [PENDING], []))):
+    print(label + ": " + ", ".join("PASS" if ok else "FAIL" for _, ok, _ in section_a(new, *args)))
+
+# the known key, of the type b_setup really builds: b_setup's own lines on a fresh P-256 key
+from cryptography.hazmat.primitives import serialization  # noqa: E402
+from cryptography.hazmat.primitives.asymmetric import ec  # noqa: E402
+import inspect  # noqa: E402
+import textwrap  # noqa: E402
+
+source = inspect.getsource(new.More.b_setup)
+lines = textwrap.dedent(source[source.index("        pem = key.private_bytes"): source.index("        self.out.secrets.update")])
+for label, module in (("attempt 1's lines", old), ("repaired lines", new)):
+    holder = object.__new__(module.More)
+    scope = {"key": ec.generate_private_key(ec.SECP256R1()), "serialization": serialization, "self": holder}
+    exec(lines, scope)  # noqa: S102
+    body = inspect.getsource(module.More.b_search)
+    control = textwrap.dedent(body[body.index("        planted = planted_copies"): body.index("        sources, modes, trees")])
+    seen = []
+
+    class Out:
+        def check(self, record, name, fn):
+            expected, observed, ok = fn()
+            seen.append((ok, observed))
+
+    holder.out = Out()
+    try:
+        exec(control, {"self": holder, "needles": holder.needles(), "planted_copies": module.planted_copies, "serialization": serialization, "json": json, "r": "VCERT-004"})  # noqa: S102
+        print(f"{label}: search control {'PASS' if seen[0][0] else 'FAIL'}: {seen[0][1][:300]}")
+    except Exception as e:  # noqa: BLE001
+        print(f"{label}: search control raised {type(e).__name__}: {e}")
+
+# the peer route's "key in body", on the answer shape {"keys": {id: PEM}} of daemon/src/api/peer.rs
+pk = holder.pfx_key
+source = inspect.getsource(new.More.b_peer)
+helper = textwrap.dedent(source[source.index("        def contains_key"): source.index("        cases = [")])
+scope = {"self": holder, "pk": pk}
+exec(helper, scope)  # noqa: S102
+answer = json.dumps({"keys": {cid: pk["pem"].decode()}}).encode()
+print(f"repaired lines: key seen in a 200-shaped answer {scope['contains_key'](answer)}; in a refusal "
+      f"{scope['contains_key'](json.dumps({'error': {'code': 'forbidden', 'message': 'not selected'}}).encode())}; "
+      f"attempt 1's test on the same 200 answer {any(a in answer for a in (pk['body'], pk['der'], pk['scalar']))}")
+assert json.loads(answer)["keys"][cid].strip() == pk["pem"].decode().strip()
