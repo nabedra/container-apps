@@ -4,7 +4,9 @@
 
 On 24 December 2026 the full check ran on product and check commit
 `f110355463ca6b80e30d8e5ff02e0ac0951a2758` with the AWS harness at
-`7dd29dcde63b7559a3c5d25233e5c39db934b919`. AWS took back the initial Spot
+`d955493ab24fbaa6f26553ee642450df9c1d51de`. Its `scripts/aws/check` and
+`scripts/aws/box.sh` are byte-identical to those at `7dd29dcde`. The uploaded
+harness files match the recorded launch commit. AWS took back the initial Spot
 controller before it wrote a terminal result. The harness started one
 on-demand Ubuntu 24.04 `m7i.xlarge` controller in its place. Two `t3.medium`
 workers joined in 60 s in the same Availability Zone. The check ran 3,048 s
