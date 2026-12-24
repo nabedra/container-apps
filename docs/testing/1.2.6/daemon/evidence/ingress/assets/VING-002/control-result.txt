@@ -1,0 +1,35 @@
+NOT OBSERVED quiet: nothing changed, the harness loses nothing. 239835 requests in 240 s (999/s), failed 0, cut without notice 93, WebSocket events 0 (echoed 4780/4780, open min 20), resent after GOAWAY 0, announced closes 0+0
+FAIL         (1): routes added 60/60, removed 60/60; 96002 requests in 96 s (1001/s), failed 86, cut without notice 11199, WebSocket events 1720 (echoed 200/1920, open min 20), resent after GOAWAY 13, announced closes 647+6000 [h1s/kept/crossed 39, h1/kept/crossed 22, h1s/new/eof 22, h1/new/eof 2, h1/new/reset 1]
+NOT OBSERVED (2): not run
+FAIL         (3): certificates uploaded and served 10/10; 43995 requests in 44 s (1006/s), failed 12, cut without notice 929, WebSocket events 200 (echoed 680/880, open min 20), resent after GOAWAY 3, announced closes 63+500 [h1s/kept/crossed 5, h1/kept/crossed 3, h1s/new/eof 2, h1s/new/tls-error 1, h2/new/tls-error 1]
+NOT OBSERVED (4): not run
+FAIL         (5): ingress replaced by another version 4/4; 104002 requests in 105 s (994/s), failed 2908, cut without notice 380, WebSocket events 103 (echoed 1977/2057, open min 8), resent after GOAWAY 0, announced closes 20+200 [h1/new/refused 485, h1/kept/refused 485, h1s/new/refused 485, h1s/kept/refused 485, h2/new/refused 483, h2/kept/refused 483, h1/new/reset 1, h1s/new/eof 1]
+FAIL         (1)-(5) requests: 3006 failed of 243999; 69 of them were sent into a kept connection as it closed
+FAIL         (1)-(5) connections: 15418 refused, reset or cut without notice
+FAIL         (1)-(5) WebSockets: 2023 cut or silent; 2857 of 4857 messages echoed
+NOT OBSERVED (6): not run
+note         phase quiet: {"detail": "EOF", "k": "cut", "proto": "h1", "served": 801, "t": 1798097713609, "why": "closed between two requests without notice"}
+note         phase quiet: {"detail": "EOF", "k": "cut", "proto": "h1s", "served": 801, "t": 1798097713609, "why": "closed between two requests without notice"}
+note         phase quiet: {"detail": "EOF", "k": "cut", "proto": "h1", "served": 801, "t": 1798097713609, "why": "closed between two requests without notice"}
+note         phase quiet: {"detail": "EOF", "k": "cut", "proto": "h1", "served": 801, "t": 1798097713609, "why": "closed between two requests without notice"}
+note         phase quiet: {"detail": "EOF", "k": "cut", "proto": "h1s", "served": 801, "t": 1798097713609, "why": "closed between two requests without notice"}
+note         phase quiet: {"detail": "EOF", "k": "cut", "proto": "h1s", "served": 801, "t": 1798097713609, "why": "closed between two requests without notice"}
+note         phase 1: {"cause": "crossed", "conn": "kept", "detail": "EOF", "id": 241214, "k": "fail", "ms": 0, "proto": "h1", "served": 2, "t": 1798097714408}
+note         phase 1: {"cause": "eof", "conn": "new", "connected": 1798097715107, "detail": "EOF", "id": 241912, "k": "fail", "ms": 2, "proto": "h1s", "served": 0, "t": 1798097715107}
+note         phase 1: {"cause": "crossed", "conn": "kept", "detail": "EOF", "id": 242607, "k": "fail", "ms": 0, "proto": "h1s", "served": 2, "t": 1798097715803}
+note         phase 1: {"cause": "eof", "conn": "new", "connected": 1798097716511, "detail": "EOF", "id": 243316, "k": "fail", "ms": 2, "proto": "h1s", "served": 0, "t": 1798097716511}
+note         phase 1: {"cause": "crossed", "conn": "kept", "detail": "EOF", "id": 244018, "k": "fail", "ms": 0, "proto": "h1s", "served": 2, "t": 1798097717213}
+note         phase 1: {"cause": "crossed", "conn": "kept", "detail": "EOF", "id": 244714, "k": "fail", "ms": 0, "proto": "h1s", "served": 2, "t": 1798097717909}
+note         phase 3: {"cause": "crossed", "conn": "kept", "detail": "EOF", "id": 336838, "k": "fail", "ms": 0, "proto": "h1s", "served": 37, "t": 1798097810032}
+note         phase 3: {"cause": "crossed", "conn": "kept", "detail": "EOF", "id": 340058, "k": "fail", "ms": 0, "proto": "h1", "served": 10, "t": 1798097813253}
+note         phase 3: {"cause": "crossed", "conn": "kept", "detail": "EOF", "id": 343279, "k": "fail", "ms": 2, "proto": "h1", "served": 10, "t": 1798097816474}
+note         phase 3: {"cause": "tls-error", "conn": "new", "connected": 1798097816475, "detail": "handshake: remote error: tls: internal error", "id": 343278, "k": "fail", "ms": 2, "proto": "h1s", "served": 0, "t": 1798097816474}
+note         phase 3: {"cause": "crossed", "conn": "kept", "detail": "EOF", "id": 343281, "k": "fail", "ms": 0, "proto": "h1s", "served": 10, "t": 1798097816477}
+note         phase 3: {"cause": "tls-error", "conn": "new", "connected": 1798097816475, "detail": "handshake: remote error: tls: internal error", "id": 343277, "k": "fail", "ms": 6, "proto": "h2", "served": 0, "t": 1798097816474}
+note         phase 5: {"cause": "refused", "conn": "new", "detail": "dial: dial tcp 172.31.228.11:80: connect: connection refused", "id": 381487, "k": "fail", "ms": 0, "proto": "h1", "served": 0, "t": 1798097854682}
+note         phase 5: {"cause": "refused", "conn": "kept", "detail": "dial: dial tcp 172.31.228.11:80: connect: connection refused", "id": 381488, "k": "fail", "ms": 0, "proto": "h1", "served": 0, "t": 1798097854683}
+note         phase 5: {"cause": "refused", "conn": "new", "detail": "dial: dial tcp 172.31.228.11:443: connect: connection refused", "id": 381490, "k": "fail", "ms": 0, "proto": "h1s", "served": 0, "t": 1798097854684}
+note         phase 5: {"cause": "refused", "conn": "kept", "detail": "dial: dial tcp 172.31.228.11:443: connect: connection refused", "id": 381489, "k": "fail", "ms": 0, "proto": "h1s", "served": 0, "t": 1798097854684}
+note         phase 5: {"cause": "refused", "conn": "new", "detail": "dial: dial tcp 172.31.228.11:443: connect: connection refused", "id": 381492, "k": "fail", "ms": 0, "proto": "h2", "served": 0, "t": 1798097854687}
+note         phase 5: {"cause": "refused", "conn": "kept", "detail": "dial: dial tcp 172.31.228.11:443: connect: connection refused", "id": 381491, "k": "fail", "ms": 0, "proto": "h2", "served": 0, "t": 1798097854687}
+PASS         negative control: 1.2.5 failed (1), (3), (5) of (1), (3), (5)

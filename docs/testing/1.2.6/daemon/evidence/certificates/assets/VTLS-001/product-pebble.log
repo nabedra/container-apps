@@ -1,0 +1,24 @@
+2026-12-24T06:45:44.693074118Z Pebble 2026/12/24 06:45:44 Loaded profile "default" with certificate validity period of 7776000 seconds (promote CN=false)
+2026-12-24T06:45:44.693100228Z Pebble 2026/12/24 06:45:44 Configured to reject 5% of good nonces
+2026-12-24T06:45:53.629050131Z Pebble 2026/12/24 06:45:53 There are now 1 accounts in memory
+2026-12-24T06:45:53.861015093Z Pebble 2026/12/24 06:45:53 Added order "JnuriDG3cn6Lcla8yF7r_jS0prvD6qUMrXoVdp-i3B4" to the db
+2026-12-24T06:45:54.058982645Z Pebble 2026/12/24 06:45:54 Added order "tVnbhBHgziWnJhzEboF3KmtUdS3qUmmaL7Kk4So_a3g" to the db
+2026-12-24T06:45:54.101853999Z Pebble 2026/12/24 06:45:54 Added order "AEN3s9tSeq5Fdnc6xMs5g4aKgl6EQXm1GD1Uq4LF2dc" to the db
+2026-12-24T06:45:54.139969565Z Pebble 2026/12/24 06:45:54 Added order "t8OaW06OGnRfNQtQhoQbKsQMLHmuKSTie7H2f6moZs0" to the db
+2026-12-24T06:45:54.180435779Z Pebble 2026/12/24 06:45:54 authz VnNQJKAsC_56g7U1l6hjOPXazIXVG-kmPGhw-7D3cGw set VALID by completed challenge m1WHE4-2FqUR3bNKyTZ8ggVqzOfYn_z9oaj-KNC6EwM
+2026-12-24T06:45:54.342364124Z Pebble 2026/12/24 06:45:54 authz kHR5p6lYJXXYrJR2lLwPN8PMMaCRfjZ2ChjGo9tiQI4 set VALID by completed challenge D2cypl6BfNpXABUmvINyFXTITxWGdVEIBw06vfZw69s
+2026-12-24T06:45:54.381796965Z Pebble 2026/12/24 06:45:54 authz W6x7464zU2tydra78X9IE76SR8FjiFiYhNuk0fiE3w4 set VALID by completed challenge UymLVTzWFVNpLVa2_VZPjkrqBwQpYDLaOWSkuHyC8l0
+2026-12-24T06:45:54.421148773Z Pebble 2026/12/24 06:45:54 authz pIhgsymSy3T3PE3-G9Y2toNMpbhEH5dr6AQ9JpIsyVo set VALID by completed challenge d0qJZQLWuGRarchaLlFU1x-W9SoRLAmfo5YQDDtTsd8
+2026-12-24T06:45:55.322319558Z Pebble 2026/12/24 06:45:55 Issued certificate serial 52e8e646add3d1ce for order JnuriDG3cn6Lcla8yF7r_jS0prvD6qUMrXoVdp-i3B4
+2026-12-24T06:45:55.443406509Z Pebble 2026/12/24 06:45:55 Issued certificate serial 605f43ce29c277d0 for order tVnbhBHgziWnJhzEboF3KmtUdS3qUmmaL7Kk4So_a3g
+2026-12-24T06:45:55.563509344Z Pebble 2026/12/24 06:45:55 Issued certificate serial 64eb7a1baff5bc81 for order AEN3s9tSeq5Fdnc6xMs5g4aKgl6EQXm1GD1Uq4LF2dc
+2026-12-24T06:45:55.601284398Z Pebble 2026/12/24 06:45:55 Issued certificate serial 68a122b4f67f4253 for order t8OaW06OGnRfNQtQhoQbKsQMLHmuKSTie7H2f6moZs0
+2026-12-24T06:46:45.399023464Z Pebble 2026/12/24 06:46:45 Added order "tfiswF6sJCXcOJlNXDQoctlM_QSgVGHrFG_tj45DdBU" to the db
+2026-12-24T06:47:01.562392732Z Pebble 2026/12/24 06:47:01 authz deQMVjHNRRCv-Qsw7eSXssCkfDspR3D1bZtVehma1hU set INVALID by completed challenge stT-lTtIXhtFyObAqunijqtfjOf-YPotg6GYsnTmNyE
+2026-12-24T06:47:01.562430366Z Pebble 2026/12/24 06:47:01 order tfiswF6sJCXcOJlNXDQoctlM_QSgVGHrFG_tj45DdBU set INVALID by invalid authz deQMVjHNRRCv-Qsw7eSXssCkfDspR3D1bZtVehma1hU
+2026-12-24T06:47:05.340239731Z Pebble 2026/12/24 06:47:05 Added order "1msTZZnnzldlX2PcyK5vCrXb63gERERxncuoy-Y2JBs" to the db
+2026-12-24T06:47:05.742466988Z Pebble 2026/12/24 06:47:05 authz zhuixHjtvuZtkQiU9JLJqsnsy-Z3-9qib6mfB6xv2z0 set VALID by completed challenge ZU9vDnDqpgJMHr6H7jYXvJ90f37I9XO_81e-6gB-cLs
+2026-12-24T06:47:06.841371678Z Pebble 2026/12/24 06:47:06 Issued certificate serial 71cb4362386428cf for order 1msTZZnnzldlX2PcyK5vCrXb63gERERxncuoy-Y2JBs
+2026-12-24T06:48:44.858212936Z Pebble 2026/12/24 06:48:44 Added order "CMYsqKVXzuvQHEUD7LLlxDlFyDlyZt0B88Bu6DNjvxw" to the db
+2026-12-24T06:48:45.015192882Z Pebble 2026/12/24 06:48:45 authz CZc0BIv3SYsmH7278SBYuK_FKT4Ffbz-XJ1YN256O3k set VALID by completed challenge cAvi-jbY2SSEN8OhrRehiyytFzZHU1R7k8pnmzjNBu8
+2026-12-24T06:48:46.250901450Z Pebble 2026/12/24 06:48:46 Issued certificate serial 7b13b6f36bbc3bf2 for order CMYsqKVXzuvQHEUD7LLlxDlFyDlyZt0B88Bu6DNjvxw

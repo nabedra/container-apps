@@ -1,0 +1,6 @@
+(1) FAIL: replacements: a.nca.test 0, b.nca.test 0; a.nca.test: the newest certificate ended 33 s before the end of the run; b.nca.test: the newest certificate ended 33 s before the end of the run
+(2) FAIL: 1008 of 4500 handshakes failed or presented an expired certificate (1008 expired, 0 connections refused or silent; on the machine that was off, 0 begun after its daemon was back and 0 begun earlier); first: m1 a.nca.test at 1798098919.0: verify: certificate has expired
+(3) NOT OBSERVED: no leader was killed between an order and its finalize
+(4) NOT OBSERVED: no machine was switched off and on
+(5) NOT OBSERVED: 0 renewal orders with ARI, 0 without
+(6) PASS: 0 keys in 12 files, 82356 bytes of journals, events and API answers (2 stored keys also looked for by their bytes)

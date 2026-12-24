@@ -1,0 +1,11 @@
+--- a/daemon/src/proxy/ours.rs
++++ b/daemon/src/proxy/ours.rs
+@@ -229,8 +229,6 @@ impl Ours {
+         }
+         let complete = given.loaded.missing.is_empty();
+         if given.table.as_ref() == Some(&table)
+-            && self.serving().is_some()
+-            && !self.behind()
+             && !certificates
+             && complete
+         {
