@@ -335,8 +335,8 @@ pub(super) fn clean_local(
 // refused (never formatted). While a disk cannot be mounted (not found, refused, or its
 // filesystem does not mount), the pod stays pending with the reason ([`MOUNT_FAILED_PREFIX`])
 // and its start is tried again under backoff. A disk is unmounted once no
-// container of its slot runs here (before the leader asks for its detach), and grown with
-// `resize2fs` once its provisioned size grew.
+// container of its slot runs here (before the leader asks for its detach), and grown online
+// once its provisioned size grew.
 //
 // With the `integration-faults` feature and `NodeConfig::fake_block_devices` set, no device,
 // filesystem or mount is touched: `<dir>/<external_id>/` stands for an attached disk (made on
@@ -819,14 +819,73 @@ impl<'a> EbsDisk<'a> {
         self.verify()
     }
 
-    // EC2 can confirm growth before this kernel sees the new capacity. On the old
-    // device size resize2fs exits successfully without growing the filesystem.
-    fn require_size(&self, want: u64) -> Result<()> {
+    // EC2 can confirm growth before this kernel sees the new capacity. Growing
+    // to the old device size would succeed without enlarging the filesystem.
+    fn require_size(&self, want: u64) -> Result<u64> {
         use std::io::{Seek, SeekFrom};
-        if (&self.file).seek(SeekFrom::End(0))? < want {
+        let bytes = (&self.file).seek(SeekFrom::End(0))?;
+        if bytes < want {
             return Err(Error::unavailable("waiting for the new EBS disk size"));
         }
-        Ok(())
+        Ok(bytes)
+    }
+
+    // The source in the mount table names the fd held at mount time. Once it closes,
+    // resize2fs can miss the mount. Use its online ext4 operation on the mounted
+    // directory itself, under the disk lock. Other filesystems can still be mounted.
+    fn grow_ext4(&self, target: &Path, want: u64) -> Result<bool> {
+        use std::os::fd::AsRawFd;
+        use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
+
+        let root = std::fs::File::options()
+            .read(true)
+            .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
+            .open(target)?;
+        if !self.mounted(target)? || root.metadata()?.dev() != self.file.metadata()?.rdev() {
+            return Err(Error::unavailable(
+                "EBS disk not mounted at the expected path",
+            ));
+        }
+        let bytes = self.require_size(want)?;
+        let kind = run(
+            "blkid",
+            &["-p", "-s", "TYPE", "-o", "value", &self.source()],
+        )?;
+        if !kind.status.success() {
+            return Err(Error::unavailable("cannot identify mounted EBS filesystem"));
+        }
+        if kind.stdout.trim_ascii() != b"ext4" {
+            return Ok(false);
+        }
+
+        let mut stat = std::mem::MaybeUninit::<libc::statfs>::uninit();
+        // SAFETY: root stays open, and fstatfs writes into storage for one statfs.
+        if unsafe { libc::fstatfs(root.as_raw_fd(), stat.as_mut_ptr()) } != 0 {
+            return Err(std::io::Error::last_os_error().into());
+        }
+        // SAFETY: fstatfs initialized stat on success.
+        let stat = unsafe { stat.assume_init() };
+        if stat.f_type != libc::EXT4_SUPER_MAGIC {
+            return Err(Error::unavailable("expected a mounted ext4 filesystem"));
+        }
+        // Fill the whole device as resize2fs does. ext4 accepts its current size
+        // unchanged. f_blocks excludes metadata and cannot tell us that size.
+        let blocks = u64::try_from(stat.f_bsize)
+            .ok()
+            .and_then(|block_size| bytes.checked_div(block_size))
+            .filter(|&n| n != 0)
+            .ok_or_else(|| Error::unavailable("invalid ext4 block size"))?;
+        let resize = libc::_IOW::<u64>(u32::from(b'f'), 16); // EXT4_IOC_RESIZE_FS
+        self.verify()?;
+        // SAFETY: the ioctl reads one u64 from a live pointer on the verified root fd.
+        if unsafe { libc::ioctl(root.as_raw_fd(), resize, &raw const blocks) } != 0 {
+            let err = std::io::Error::last_os_error();
+            return Err(Error::unavailable(format!(
+                "growing mounted ext4 failed: {err}"
+            )));
+        }
+        self.verify()?;
+        Ok(true)
     }
 
     fn source(&self) -> String {
@@ -904,7 +963,9 @@ fn mount_ebs(
         // machine, with an ext4 filesystem smaller than its provisioned disk. Keep
         // the mount tracked but its size unknown until growth succeeds. A failure
         // leaves the sweep able to retry after this lock is released.
-        if request.is_empty() && v.size_bytes.is_some() {
+        if request.is_empty()
+            && let Some(want) = v.size_bytes
+        {
             write_marker(
                 &ctx.cfg,
                 &v.volume_id,
@@ -914,14 +975,7 @@ fn mount_ebs(
                     size_bytes: None,
                 },
             )?;
-            let kind = run("blkid", &["-p", "-s", "TYPE", "-o", "value", &path])?;
-            if !kind.status.success() {
-                return Err(Error::unavailable("cannot identify mounted EBS filesystem"));
-            }
-            if kind.stdout.trim_ascii() == b"ext4" {
-                disk.verify()?;
-                run_ok("resize2fs", &[&path])?;
-            }
+            disk.grow_ext4(&target, want)?;
         }
         record_mount(&ctx.cfg, v, target.clone(), Some(dev.clone()))
     };
@@ -1224,11 +1278,12 @@ fn grow_if_needed(cfg: &crate::NodeConfig, v: &ViewVolume) -> Result<()> {
         if v.ebs_create.is_some() {
             let disk = EbsDisk::open(dev, v.external_id.as_deref().unwrap_or_default())?;
             disk.lock()?;
-            if !disk.mounted(&m.path)? {
-                return Err(Error::unavailable("EBS disk not mounted"));
+            let target = mounts_root(cfg).join(component(&v.volume_id)?);
+            if m.path != target || !disk.grow_ext4(&target, want)? {
+                return Err(Error::unavailable(
+                    "expected the volume's mounted EBS ext4 filesystem",
+                ));
             }
-            disk.require_size(want)?;
-            run_ok("resize2fs", &[&disk.source()])?;
         } else {
             run_ok("resize2fs", &[&dev.to_string_lossy()])?;
         }
