@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(super) const AUTHORIZATION_EPOCH: &str = "authorization_epoch";
 
 /// In `SetMachineState.labels` (a change, merged at apply), the value that removes its key.
-/// A label value never holds a control character (v2.md §1), so no value set by a caller
+/// A label value never holds a control character, so no value set by a caller
 /// is mistaken for it.
 pub(crate) const LABEL_REMOVED: &str = "\u{0}";
 
@@ -53,14 +53,13 @@ fn free_block(c: &Connection, s: &ClusterSettings) -> Result<Ipv4Net> {
     Err(Error::conflict("the pod CIDR has no free machine block"))
 }
 
-/// Rule "Join". The first machine ever registered is the `nca setup` machine: it needs no
-/// token (none exists yet) and is joined at once.
+/// Setup enrolls the first controller with a single-use invitation and joins immediately.
 pub(crate) fn register(
     ctx: &Ctx<'_>,
     install_id: uuid::Uuid,
     token: &TokenId,
     info: &MachineInfo,
-    recipient_key: Option<&str>,
+    recipient_key: &str,
 ) -> Response {
     // RemovedStaysRemoved: a removed identity never comes back.
     if removed_install(ctx.c, install_id)? {
@@ -78,7 +77,7 @@ pub(crate) fn register(
         if m.joined {
             return Err(Error::conflict("this machine already joined"));
         }
-        if db::get_token(ctx.c, token)?.is_none() {
+        if super::tokens::get_record(ctx.c, token)?.is_none() {
             return Err(Error::unauthenticated("the join token was revoked"));
         }
         return Ok(Outcome::Machine {
@@ -93,32 +92,31 @@ pub(crate) fn register(
     let settings = db::settings(ctx.c)?
         .ok_or_else(|| Error::invalid("the cluster settings are not committed yet"))?;
     let first = db::meta_get(ctx.c, "machine_seq")? == 0;
-    let mut control_plane = first;
-    let mut token_used = None;
-    if !first {
-        // NoJoinWithoutValidToken.
-        let t = db::get_token(ctx.c, token)?
-            .ok_or_else(|| Error::unauthenticated("unknown or revoked join token"))?;
-        if !crate::auth::Role::parse(&t.role).is_join() {
-            return Err(Error::unauthenticated("not a join token"));
+    use crate::contract::wire::Scope;
+    let invitation = super::tokens::get_record(ctx.c, token)?
+        .filter(|t| t.state == TokenState::Active)
+        .ok_or_else(|| Error::unauthenticated("unknown or revoked join token"))?;
+    let control_plane = match invitation.scope {
+        Scope::JoinAsController => true,
+        Scope::JoinAsWorker if !first => false,
+        _ => {
+            return Err(Error::unauthenticated(
+                "invalid invitation for this machine",
+            ));
         }
-        control_plane = t.role == "join-control-plane";
-        if t.expires_at.map(|e| e <= ctx.at).unwrap_or(false) {
-            return Err(Error::unauthenticated("the join token expired"));
-        }
-        // TokenUsesBounded: charged once per install_id, here, when the record commits.
-        match t.uses_left {
-            Some(0) => return Err(Error::unauthenticated("the join token has no uses left")),
-            Some(n) => {
-                ctx.c.execute(
-                    "UPDATE token SET uses_left = ?2 WHERE id = ?1",
-                    params![token.0, i64::from(n - 1)],
-                )?;
-            }
-            None => {}
-        }
-        token_used = Some(token.clone());
+    };
+    if invitation.expires_at.is_none_or(|at| at <= ctx.at) {
+        return Err(Error::unauthenticated("the join token expired"));
     }
+    // Charge once per install_id, inside the registration transaction.
+    let remaining = invitation
+        .uses_left
+        .and_then(|n| n.checked_sub(1))
+        .ok_or_else(|| Error::unauthenticated("the join token has no uses left"))?;
+    ctx.c.execute(
+        "UPDATE token SET uses_left = ?2 WHERE id = ?1",
+        params![token.0, remaining],
+    )?;
 
     let block = free_block(ctx.c, &settings)?;
     let seq = db::meta_get(ctx.c, "machine_seq")? + 1;
@@ -142,18 +140,7 @@ pub(crate) fn register(
             &Quantity::default(),
         )?;
     }
-    // (1.1.0, P6) The machine gets the labels of the token it joined with.
-    if let Some(t) = &token_used {
-        let raw: Option<String> = ctx
-            .c
-            .query_row("SELECT labels FROM token WHERE id = ?1", [&t.0], |r| {
-                r.get(0)
-            })
-            .optional()?;
-        if let Some(labels) = raw.and_then(|s| serde_json::from_str::<Labels>(&s).ok()) {
-            info.labels.extend(labels);
-        }
-    }
+    info.labels.extend(invitation.labels);
     let state = if super::cells::draining(ctx.c, info.cell.as_deref())? {
         "draining"
     } else {
@@ -175,38 +162,32 @@ pub(crate) fn register(
     )?;
     // (1.2.3) A machine that joins here (the first) is metered from here.
     super::usage::meter_machines(ctx)?;
-    if let Some(key) = recipient_key {
-        if hex::decode(key).is_ok_and(|bytes| bytes.len() == 32) {
-            let taken: bool = ctx.c.query_row(
-                "SELECT EXISTS(SELECT 1 FROM machine_identity WHERE recipient_key = ?1
-                               UNION ALL SELECT 1 FROM retired_recipient_key WHERE recipient_key = ?1)",
-                [key],
-                |r| r.get(0),
-            )?;
-            if taken {
-                return Err(Error::conflict(
-                    "this recipient key is already registered or retired",
-                ));
-            }
-        } else {
-            return Err(Error::invalid("invalid machine recipient key"));
-        }
-        ctx.c.execute(
-            "INSERT INTO machine_identity (machine, recipient_key, control_plane) VALUES (?1, ?2, ?3)",
-            params![id.to_string(), key, control_plane],
-        )?;
+    if !hex::decode(recipient_key).is_ok_and(|bytes| bytes.len() == 32) {
+        return Err(Error::invalid("invalid machine recipient key"));
     }
+    let taken: bool = ctx.c.query_row(
+        "SELECT EXISTS(SELECT 1 FROM machine_identity WHERE recipient_key = ?1
+                       UNION ALL SELECT 1 FROM retired_recipient_key WHERE recipient_key = ?1)",
+        [recipient_key],
+        |r| r.get(0),
+    )?;
+    if taken {
+        return Err(Error::conflict(
+            "this recipient key is already registered or retired",
+        ));
+    }
+    ctx.c.execute(
+        "INSERT INTO machine_identity (machine, recipient_key, control_plane) VALUES (?1, ?2, ?3)",
+        params![id.to_string(), recipient_key, control_plane],
+    )?;
     if first {
         let data = machine_data(id);
         ctx.event(
             event_type::MACHINE_JOINED,
             joined_data(id, &info, control_plane),
         )?;
-        if super::cells::active(ctx.c)? {
-            ctx.event(event_type::MACHINE_READY, data)?;
-        }
+        ctx.event(event_type::MACHINE_READY, data)?;
     }
-    super::pairs::registered(ctx, id)?;
     wake_authorization(ctx)?;
     Ok(Outcome::Machine { id, block })
 }
@@ -244,7 +225,6 @@ pub(crate) fn set_state(
         return Err(Error::not_found(format!("machine {id}")));
     };
     let before = m.clone();
-    let lifecycle = super::cells::active(ctx.c)?;
     let data = machine_data(id);
     if let Some(s) = state {
         if m.state == OperationalState::Leaving && s != OperationalState::Leaving {
@@ -261,12 +241,12 @@ pub(crate) fn set_state(
         m.state = s;
     }
     if let Some(r) = reachable {
-        // v2.md §12.2: `machine.lost` when a joined machine becomes unreachable and
+        // `machine.lost` when a joined machine becomes unreachable and
         // `machine.ready` when it is reachable (`active`) again, so the stream never leaves a
         // machine that came back reading lost (a worker whose daemon restarts right after
         // enrolment is unreachable for a moment). A machine that has not joined yet gets
         // `machine.ready` with its join instead.
-        if r != m.reachable && (!lifecycle || before.joined) {
+        if r != m.reachable && before.joined {
             ctx.event(
                 if r {
                     event_type::MACHINE_READY
@@ -287,9 +267,7 @@ pub(crate) fn set_state(
                 event_type::MACHINE_JOINED,
                 joined_data(id, &m.info, is_controller(ctx.c, id)?),
             )?;
-            if lifecycle {
-                ctx.event(event_type::MACHINE_READY, data.clone())?;
-            }
+            ctx.event(event_type::MACHINE_READY, data.clone())?;
             super::shortage::machine_joined(ctx)?;
         }
         m.joined = m.joined || j;
@@ -341,10 +319,7 @@ pub(crate) fn set_state(
         super::cell_events::clear_machine_drain(ctx, m.id)?;
     }
     super::cell_events::reachability(ctx, &before, Some(&m))?;
-    if !before.reachable && m.reachable {
-        super::rollout::restart_traffic_holds(ctx, m.id)?;
-    }
-    if before.reachable != m.reachable && super::route_receipts::active(ctx.c)? {
+    if before.reachable != m.reachable {
         super::route_receipts::machine_targets_changed(ctx, &db::allocs_of_machine(ctx.c, m.id)?)?;
     }
     Ok(Outcome::Done)
@@ -528,7 +503,7 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
 /// its `volume_home` row naming the machine. A removed machine never comes back (its ID is
 /// never reused), so the scheduler and the placement check (G14) keep that slot pending, and
 /// its volume status says why. It starts again, with an empty volume, only once the volume
-/// (or its app) is removed and declared again (`volumes_v2::volume_removed` drops the rows of
+/// (or its app) is removed and declared again (`volumes::volume_removed` drops the rows of
 /// machines that are gone). The rows of volumes no app declares any more (`retained` or
 /// `deleting`) pin nothing and hold nothing to clean up: they go now, charged up to here.
 fn forget_volume_homes(ctx: &Ctx<'_>, machine: MachineId) -> Result<()> {
@@ -553,8 +528,8 @@ fn forget_volume_homes(ctx: &Ctx<'_>, machine: MachineId) -> Result<()> {
         });
         if !declared {
             super::usage::settle_volume(ctx, &scope, &volume)?;
-            super::volumes_v2::forget_gone_disks(ctx, &scope, &volume)?;
-            super::volumes_v2::clear_unbacked_resource(ctx, &scope, &volume)?;
+            super::volumes::forget_gone_disks(ctx, &scope, &volume)?;
+            super::volumes::clear_unbacked_resource(ctx, &scope, &volume)?;
         }
     }
     Ok(())
@@ -721,7 +696,7 @@ pub(super) fn overcommitted(
         return Ok(None);
     }
     let mut slots = db::volume_homes_on(c, m.id)?;
-    slots.extend(super::volumes_v2::slots_attached_to(c, m.id)?);
+    slots.extend(super::volumes::slots_attached_to(c, m.id)?);
     Ok(Some(slots))
 }
 
@@ -838,7 +813,7 @@ pub(crate) enum Volumes {
 /// (stopped or moved slots keep their data where it is), and for slots with an allocation
 /// there what [`beyond_running`] or [`beyond_allocation`] finds (growth since placement,
 /// COR-315, and the volumes the pod no longer mounts). Each local persistent volume with data
-/// here is so charged once until its data is deleted (`volumes_v2::cleaned` drops its
+/// here is so charged once until its data is deleted (`volumes::cleaned` drops its
 /// `volume_home` row). Read by [`allocated_on`] and by the apply-side fit
 /// (`alloc::Reservations::read`), so neither double-books nor forgets a volume's disk.
 pub(crate) fn homed_volume_disk(
@@ -1063,7 +1038,7 @@ pub(crate) fn holds_local_persistent(c: &Connection, machine: MachineId) -> Resu
         return Ok(true);
     }
     Ok(c.query_row(
-        "SELECT EXISTS(SELECT 1 FROM volume_v2 WHERE machine = ?1 AND backing = 'local'
+        "SELECT EXISTS(SELECT 1 FROM provisioned_volume WHERE machine = ?1 AND backing = 'local'
                        AND type = 'persistent' AND state != 'deleting')",
         [machine.to_string()],
         |r| r.get(0),
@@ -1071,7 +1046,7 @@ pub(crate) fn holds_local_persistent(c: &Connection, machine: MachineId) -> Resu
 }
 
 /// The `data` of `machine.ready`, `machine.suspected`, `machine.lost`, `machine.drained` and
-/// `machine.left` (v2.md §12.2): `{"machine_id"}` and nothing else.
+/// `machine.left`: `{"machine_id"}` and nothing else.
 // ───────────────────── decision 56 (1.1.0): the leader's liveness view ─────────────────────
 
 /// What the leader's failure detection knows of the machines now (leader memory, never
@@ -1164,7 +1139,7 @@ pub(crate) fn machine_data(id: MachineId) -> serde_json::Value {
     serde_json::json!({ "machine_id": id.to_string() })
 }
 
-/// `machine.joined` data (v2.md §12.2), exactly the documented keys.
+/// `machine.joined` data, exactly the documented keys.
 fn joined_data(id: MachineId, info: &MachineInfo, controller: bool) -> serde_json::Value {
     serde_json::json!({
         "machine_id": id.to_string(),

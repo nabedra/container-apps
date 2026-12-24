@@ -6,9 +6,6 @@
 //! One row for each pod of an app that has a new version placed beside an older one. It stays
 //! until the last pod of the version before is retired, and it counts only while the app has a
 //! route. A trial that failed is a `rollout_state` row `failed`, like a crash loop.
-//!
-//! Older daemons don't have the table. No row is written while one may be in the cluster, and
-//! without a row everything goes as in 1.2.5.
 
 use super::apply::Ctx;
 use super::db;
@@ -151,11 +148,6 @@ pub(crate) fn of(c: &Connection, app: &str, pod: &str) -> Result<Option<Trial>> 
     }
 }
 
-/// Whether every daemon knows trials. It follows from the committed state alone.
-pub(crate) fn known(c: &Connection) -> bool {
-    matches!(super::update::older_daemon(c, super::SINCE_126), Ok(None))
-}
-
 /// The oldest version up to `below` that has a pod which is not stopping.
 fn oldest(c: &Connection, app: &str, pod: &str, below: u64) -> Result<Option<u64>> {
     let g: Option<i64> = c
@@ -175,7 +167,7 @@ fn oldest(c: &Connection, app: &str, pod: &str, below: u64) -> Result<Option<u64
 }
 
 /// A pod of a new version was placed: its trial begins with the first one that has an older pod
-/// beside it. The caller checked that the pod has no disk of its own and that [`known`] holds.
+/// beside it. The caller checked that the pod has no disk of its own.
 pub(super) fn placed(ctx: &Ctx<'_>, instance: &InstanceId, generation: u64) -> Result<()> {
     let (app, pod) = (instance.app.as_str(), instance.pod.as_str());
     let before = row(ctx.c, app, pod)?;
@@ -230,7 +222,7 @@ pub(super) fn failed(
 }
 
 /// Only a leader with completed reports may propose retirement. Apply uses committed
-/// inputs alone and rechecks the cohort, membership, migration, exits and readiness.
+/// inputs alone and rechecks the cohort, membership, exits and readiness.
 pub(super) fn judge(
     ctx: &Ctx<'_>,
     app: &str,
@@ -259,11 +251,6 @@ pub(super) fn judge(
     if t.exited.is_some() || participants(machines.iter()) != *ingress {
         return Ok(Outcome::Ignored);
     }
-    for &id in ingress {
-        if super::ingress::still_moves(ctx.c, id)? {
-            return Ok(Outcome::Ignored);
-        }
-    }
     let up: BTreeSet<_> = machines
         .iter()
         .filter(|m| m.joined && m.reachable)
@@ -274,10 +261,7 @@ pub(super) fn judge(
     let mut ready = BTreeSet::new();
     let mut observed = TrialWave::default();
     for a in active().filter(|a| a.generation == generation) {
-        if a.status != CommittedStatus::Ready
-            || !up.contains(&a.machine)
-            || super::rollout::traffic_held(ctx.c, a)?
-        {
+        if a.status != CommittedStatus::Ready || !up.contains(&a.machine) {
             return Ok(Outcome::Ignored);
         }
         let d = super::rollout::detail_at(ctx.c, &a.instance, generation, a.allocated_at)?;

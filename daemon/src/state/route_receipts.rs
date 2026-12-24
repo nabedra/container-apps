@@ -1,63 +1,16 @@
 //! First successful ingress load and subsequent committed upstream losses.
 
 use super::{apply::Ctx, db};
-use crate::error::{Error, ErrorCode, Result};
-use crate::leader::{LeaderContext, LeaderTask};
+use crate::Result;
 use crate::types::*;
 use rusqlite::{Connection, params};
 use std::collections::BTreeSet;
-use std::time::Duration;
-
-pub(super) fn active(c: &Connection) -> Result<bool> {
-    match db::meta_get(c, "route_receipts")? {
-        0 => Ok(false),
-        1 => Ok(true),
-        _ => Err(Error::unavailable("unsupported route receipt protocol")),
-    }
-}
-
-pub(super) fn validate_snapshot(c: &Connection) -> Result<()> {
-    let version = c.query_row(
-        "SELECT COALESCE((SELECT value FROM snap.state_meta WHERE key = 'route_receipts'), 0)",
-        [],
-        |r| r.get::<_, i64>(0),
-    )?;
-    if !matches!(version, 0 | 1) || version == 0 && active(c)? {
-        return Err(Error::unavailable(
-            "incompatible snapshot route receipt protocol",
-        ));
-    }
-    if version == 1
-        && !c.query_row(
-            "SELECT EXISTS(SELECT 1 FROM snap.sqlite_master
-         WHERE type = 'table' AND name = 'route_ready_receipt')",
-            [],
-            |r| r.get::<_, bool>(0),
-        )?
-    {
-        return Err(Error::unavailable("snapshot lacks route receipts"));
-    }
-    Ok(())
-}
-
-pub(super) fn activate(ctx: &Ctx<'_>, membership_idx: LogIndex) -> Response {
-    if active(ctx.c)? {
-        return Ok(Outcome::Ignored);
-    }
-    if ctx.membership_idx != Some(membership_idx) {
-        return Err(Error::conflict("Raft membership changed before activation"));
-    }
-    db::meta_set(ctx.c, "route_receipts", 1)?;
-    Ok(Outcome::Done)
-}
 
 fn ready(c: &Connection, app: &str, pod: &str) -> Result<bool> {
     // '/' to '0' is the exact lexicographic range for this literal app/pod prefix.
     Ok(c.prepare_cached(
         "SELECT EXISTS(SELECT 1 FROM allocation a JOIN machine m ON m.id = a.machine
          WHERE a.instance >= ?1 AND a.instance < ?2 AND a.state = 'active' AND a.status = 'ready'
-         AND NOT EXISTS (SELECT 1 FROM rollout_traffic_hold h WHERE h.instance = a.instance
-             AND h.generation = a.generation AND h.allocated_at = a.allocated_at)
          AND m.joined = 1 AND m.reachable = 1)",
     )?
     .query_row(
@@ -71,9 +24,6 @@ pub(super) fn record_ready(
     machine: MachineId,
     receipt: &RouteReadyReceipt,
 ) -> Response {
-    if !active(ctx.c)? {
-        return Err(Error::unavailable("route receipts are inactive"));
-    }
     let Some(ingress) = db::get_machine(ctx.c, machine)? else {
         return Ok(Outcome::Ignored);
     };
@@ -122,7 +72,7 @@ pub(super) fn record_ready(
     Ok(Outcome::Done)
 }
 
-/// The `data` of `route.ready` and, with a `message`, `route.failed` (v2.md §12.2):
+/// The `data` of `route.ready` and, with a `message`, `route.failed`:
 /// `{"app_id", "route_id", "domain", "path"[, "message"]}`. `route_id` is the route's
 /// internal row name (opaque, stable for one `(domain, path)` of the app).
 fn route_data(
@@ -146,9 +96,6 @@ fn route_data(
 /// Scope the health update to routes that have actually served this pod/version. Only a
 /// committed Ready transition can rearm a route after loss, never a repeated proxy receipt.
 pub(super) fn target_changed(ctx: &Ctx<'_>, app: &str, pod: &str) -> Result<()> {
-    if !active(ctx.c)? {
-        return Ok(());
-    }
     let existing: Vec<(String, bool)> = {
         let mut query = ctx.c.prepare_cached(
             "SELECT w.route, w.has_upstreams FROM route_ready_receipt w JOIN resource r
@@ -194,9 +141,6 @@ pub(super) fn machine_targets_changed(
     ctx: &Ctx<'_>,
     allocations: &[AllocationRecord],
 ) -> Result<()> {
-    if !active(ctx.c)? {
-        return Ok(());
-    }
     let affected: BTreeSet<_> = allocations
         .iter()
         .filter(|a| a.status == CommittedStatus::Ready && a.state == AllocationState::Active)
@@ -206,39 +150,4 @@ pub(super) fn machine_targets_changed(
         target_changed(ctx, app, pod)?;
     }
     Ok(())
-}
-
-pub(crate) struct ActivationTask;
-
-#[async_trait::async_trait]
-impl LeaderTask for ActivationTask {
-    fn name(&self) -> &'static str {
-        "route-receipt-activation"
-    }
-
-    fn interval(&self, _cfg: &crate::NodeConfig) -> Duration {
-        Duration::from_secs(3)
-    }
-
-    async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
-        if ctx.raft.route_receipts_active() {
-            return Ok(());
-        }
-        let Some(membership_idx) = ctx.raft.membership_index() else {
-            return Ok(());
-        };
-        match ctx
-            .propose(Command::ActivateRouteReceipts { membership_idx })
-            .await
-        {
-            Ok(Ok(_)) => Ok(()),
-            Ok(Err(e)) | Err(e)
-                if matches!(e.code, ErrorCode::Conflict | ErrorCode::Unavailable) =>
-            {
-                tracing::debug!(error = %e, "route receipt activation deferred");
-                Ok(())
-            }
-            Ok(Err(e)) | Err(e) => Err(e),
-        }
-    }
 }

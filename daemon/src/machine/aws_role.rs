@@ -55,7 +55,7 @@ pub(super) async fn environment(metadata_url: Option<&str>, job: &Job, own: &Env
     let timeout = job
         .timeout
         .as_deref()
-        .and_then(|t| crate::v2::units::parse_duration_ms(t).ok())
+        .and_then(|t| crate::contract::units::parse_duration_ms(t).ok())
         .and_then(|t| Millis::try_from(t).ok())
         .unwrap_or(0);
     if role

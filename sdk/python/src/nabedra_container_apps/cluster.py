@@ -1,7 +1,7 @@
 """``Cluster``: the authenticated client for one cluster (plan: ``cluster.md`` "Cluster").
 
 The constructor only validates its arguments; the first remote call opens the connection and
-checks the cluster identity and the API version (``docs/api/v3.md`` §2). Closing the client never
+checks the cluster identity and the API version (``docs/api/v3.md``). Closing the client never
 stops anything in the cluster.
 """
 
@@ -33,7 +33,6 @@ from ._webhooks import WebhookCollection
 from .errors import ValidationError
 from .events import Watch
 from .specs import (
-    _AWS_SETTING,
     App,
     Job,
     MachineScale,
@@ -81,23 +80,6 @@ def _identity(resource: _Declaration, index: int, seen: set[tuple[str, str]]) ->
             seen.add(key)
             return kind
     raise invalid(f"resources[{index}]", _EXPECTED)
-
-
-def _new_in_126(entries: Sequence[JSON]) -> str | None:
-    """The first declaration of a deploy that an ``nca`` before 1.2.6 cannot read, for a message."""
-    for entry in entries:
-        spec = entry["spec"]
-        image = spec.get("image")
-        listens = [*spec.get("on", ()), *spec.get("events", ())]
-        if (
-            spec.get("aws_role")
-            or (isinstance(image, dict) and "builtin" in image)
-            or any(name.startswith(_AWS_SETTING) for name in spec.get("env", ()))
-            or "capacity.failed" in listens
-            or (spec.get("infrastructure") and "machine.lost" in listens)
-        ):
-            return f"{entry['kind']} {spec['id']!r}"
-    return None
 
 
 @masked
@@ -265,14 +247,7 @@ class Cluster:
                   for value in entry["spec"].get(field, {}).values() if isinstance(value, str)]
         if "review_token" in body:
             redact.append(body["review_token"])
-        try:
-            data = self._transport.request("POST", "/v3/deploy", body, write="repeatable", redact=redact)
-        except ValidationError:
-            newer = _new_in_126(body["resources"])
-            older = self._transport.older_than((1, 2, 6), newer) if newer else None
-            if older is None:
-                raise
-            raise older from None
+        data = self._transport.request("POST", "/v3/deploy", body, write="repeatable", redact=redact)
         if dry_run:
             return Preview._from_wire(data, body)
         return Deployment._from_wire(data, self._transport)

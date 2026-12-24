@@ -155,6 +155,6 @@ class FakeCase(unittest.TestCase):
 
     def warm(self, cluster: Any) -> None:
         """Does the handshake with a harmless read, so the next call starts from a known state."""
-        self.fake.on("GET", "/v2/warm", {})
-        call(cluster, "GET", "/v2/warm")
+        self.fake.on("GET", "/v3/warm", {})
+        call(cluster, "GET", "/v3/warm")
         self.assertEqual(len(self.fake.requests_to(self.fake.info_path)), 1)

@@ -14,7 +14,7 @@
 
 use super::rollout::RolloutInputs;
 use super::rows::Rows;
-use super::{ClusterSnapshot, StateReader, db, quota, read, rollout, volumes_v2};
+use super::{ClusterSnapshot, StateReader, db, quota, read, rollout, volumes};
 use crate::types::*;
 use crate::{Error, Result};
 use rusqlite::hooks::Action;
@@ -40,7 +40,6 @@ enum Table {
     Allocation,
     Limits,
     Detail,
-    TrafficHold,
     AppDecl,
     Decl,
     Machine,
@@ -99,7 +98,7 @@ const fn whole(table: Table, name: &'static str) -> Source {
 const ACTIVE_RUN: &str = "WHERE id IN (SELECT id FROM run WHERE done = 0)";
 
 /// Every table the copy is made of, in the order of [`Table`].
-const SOURCES: [Source; 22] = [
+const SOURCES: [Source; 21] = [
     source(
         Table::Resource,
         "resource",
@@ -108,12 +107,11 @@ const SOURCES: [Source; 22] = [
     source(Table::Allocation, "allocation", "instance"),
     replaced(Table::Limits, "allocation_limits", "instance"),
     replaced(Table::Detail, "pod_detail", "instance"),
-    source(Table::TrafficHold, "rollout_traffic_hold", "instance"),
     source(Table::AppDecl, "app_decl", "app"),
     source(Table::Decl, "decl", quota::DECL_KEY),
     source(Table::Machine, "machine", "id"),
     source(Table::VolumeHome, "volume_home", "instance"),
-    replaced(Table::Volume, "volume_v2", "app"),
+    replaced(Table::Volume, "provisioned_volume", "app"),
     source(
         Table::ScaleClock,
         "pod_scale_clock",
@@ -207,8 +205,6 @@ struct Log {
     finished: Noted,
     /// Changes since. Their transaction may commit at any moment, or never.
     under_way: Noted,
-    /// A protocol flag may have been set ([`super::StateStore::publish`]).
-    flags: bool,
 }
 
 /// The copy and what changed since it was last brought up to date: one per open `state.db`.
@@ -238,7 +234,6 @@ impl Memory {
             log: Mutex::new(Log {
                 finished: Noted::everything(),
                 under_way: Noted::nothing(),
-                flags: false,
             }),
             kept: Mutex::new(Kept {
                 copy: None,
@@ -247,15 +242,9 @@ impl Memory {
         });
         let noted = memory.clone();
         conn.update_hook(Some(
-            move |action: Action, _db: &str, table: &str, row: i64| {
+            move |_action: Action, _db: &str, table: &str, row: i64| {
                 if let Some(s) = SOURCES.iter().find(|s| s.name == table) {
                     held(&noted.log).under_way.add([(s.table, row)]);
-                } else if table == "cron_protocol"
-                    || (table == "state_meta" && action != Action::SQLITE_UPDATE)
-                {
-                    // A flag is a row of `state_meta` that appears; what is updated there all
-                    // the time are counters.
-                    held(&noted.log).flags = true;
                 }
             },
         ))?;
@@ -266,16 +255,13 @@ impl Memory {
     pub(super) fn replaced(&self) {
         let mut log = held(&self.log);
         log.under_way = Noted::everything();
-        log.flags = true;
     }
 
     /// No transaction is open on the writing connection: what it changed is committed.
-    /// Whether a protocol flag may have changed since the last call.
-    pub(super) fn settle(&self) -> bool {
+    pub(super) fn settle(&self) {
         let mut log = held(&self.log);
         let done = std::mem::replace(&mut log.under_way, Noted::nothing());
         log.finished.merge(&done);
-        let flags = std::mem::take(&mut log.flags);
         let unread = log.finished.all;
         drop(log);
         // Nobody asks for the copy any more (or all of it is stale). A reader that holds it now
@@ -283,7 +269,6 @@ impl Memory {
         if unread && let Ok(mut kept) = self.kept.try_lock() {
             kept.copy = None;
         }
-        flags
     }
 
     fn unchanged(&self) -> bool {
@@ -509,7 +494,7 @@ impl Copy {
                         read::children(c, Kind::Cron, one)?,
                     )
                 }
-                Kind::Cell | Kind::Connection | Kind::Webhook | Kind::Role | Kind::Cluster => false,
+                Kind::Cell | Kind::Connection | Kind::Webhook | Kind::Cluster => false,
             };
         }
         for key in t.keys(Table::CronState).chain(t.keys(Table::Occurrence)) {
@@ -541,13 +526,6 @@ impl Copy {
             changed |= self.rollout.details.put(
                 |((of, ..), _)| of.cmp(&i),
                 rollout::details_where(c, "WHERE instance = ?1", &[&key])?,
-            );
-        }
-        for key in t.keys(Table::TrafficHold) {
-            let i: InstanceId = key.parse()?;
-            changed |= self.rollout.traffic_holds.put(
-                |((of, ..), _)| of.cmp(&i),
-                rollout::traffic_holds(c, "WHERE instance = ?1", &[&key])?,
             );
         }
         if t.any(Table::RolloutState) {
@@ -608,31 +586,31 @@ impl Copy {
         if all_disks {
             changed |= snap
                 .volume_home_disk
-                .put(|_| Ordering::Equal, volumes_v2::volume_home_disk(c, None)?);
+                .put(|_| Ordering::Equal, volumes::volume_home_disk(c, None)?);
         } else {
             for app in disks {
                 changed |= snap.volume_home_disk.put(
                     |(i, ..)| i.app.as_str().cmp(app),
-                    volumes_v2::volume_home_disk(c, Some(app))?,
+                    volumes::volume_home_disk(c, Some(app))?,
                 );
             }
         }
         if t.gone[Table::Volume as usize] {
             changed |= snap
                 .volume_zones
-                .put(|_| Ordering::Equal, volumes_v2::volume_zones(c, None)?);
+                .put(|_| Ordering::Equal, volumes::volume_zones(c, None)?);
             changed |= snap
                 .volume_waits
-                .put(|_| Ordering::Equal, volumes_v2::volume_waits(c, None)?);
+                .put(|_| Ordering::Equal, volumes::volume_waits(c, None)?);
         } else {
             for app in t.keys(Table::Volume) {
                 changed |= snap.volume_zones.put(
                     |(a, ..)| a.as_str().cmp(app),
-                    volumes_v2::volume_zones(c, Some(app))?,
+                    volumes::volume_zones(c, Some(app))?,
                 );
                 changed |= snap.volume_waits.put(
                     |(a, ..)| a.as_str().cmp(app),
-                    volumes_v2::volume_waits(c, Some(app))?,
+                    volumes::volume_waits(c, Some(app))?,
                 );
             }
         }

@@ -3,8 +3,8 @@
 use super::StateReader;
 use super::db;
 use crate::Result;
+use crate::contract::wire::ImageCredentials;
 use crate::types::*;
-use crate::v2::wire::ImageCredentials;
 
 impl StateReader {
     /// The credentials declared on the first responder job (handler or infrastructure cron)

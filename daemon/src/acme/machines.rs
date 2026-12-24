@@ -29,17 +29,11 @@ pub struct Answers {
 
 /// The reachable ingress machines on which our ingress serves.
 fn serving(ctx: &LeaderContext) -> Vec<MachineRecord> {
-    let moved = ctx.state.ingress_machines().unwrap_or_default();
     ctx.state
         .ingress_records()
         .unwrap_or_default()
         .into_iter()
         .filter(|m| m.reachable)
-        .filter(|m| {
-            moved
-                .iter()
-                .any(|row| row.machine == m.id && row.state == IngressState::Ours)
-        })
         .collect()
 }
 

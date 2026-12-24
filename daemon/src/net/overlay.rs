@@ -21,7 +21,6 @@ fn key_path(cfg: &NodeConfig) -> PathBuf {
 
 pub(super) fn check_config(cfg: &NodeConfig) -> Result<()> {
     valid_ifname(&cfg.wireguard_device)?;
-    valid_ifname(&cfg.vxlan_device)?;
     if cfg.wireguard_device == cfg.bridge_device {
         return Err(Error::invalid(
             "the bridge and WireGuard device must be distinct",
@@ -74,7 +73,7 @@ fn store_new_key(path: &std::path::Path, key: &Secret) -> Result<()> {
         .create_new(true)
         .mode(0o600)
         .open(&tmp)?;
-    // As `wg genkey` writes it: nca before 1.2.6 reads the same file.
+    // Use the standard WireGuard key file format.
     let text = Zeroizing::new(format!(
         "{}\n",
         *Zeroizing::new(crate::auth::b64(key.bytes()))
@@ -120,20 +119,6 @@ pub(super) async fn local_identity(_: &NodeConfig) -> Result<OverlayIdentity> {
     Err(Error::unavailable(
         "WireGuard host networking requires Linux",
     ))
-}
-
-/// Delete the managed legacy transport before touching the bridge or setting up WireGuard.
-pub(super) async fn remove_legacy_device(cfg: &NodeConfig) -> Result<()> {
-    valid_ifname(&cfg.vxlan_device)?;
-    let device = cfg.vxlan_device.clone();
-    netlink::blocking(move || {
-        let mut socket = netlink::Socket::route()?;
-        if socket.link(&device)?.is_some_and(|l| l.kind == "vxlan") {
-            socket.delete_link(&device)?;
-        }
-        Ok(())
-    })
-    .await
 }
 
 /// Creates the device where it is missing and sets the key, listen port, MTU and link state
@@ -189,8 +174,6 @@ struct PeerMemory {
     unchanged_since: Instant,
     /// Reported stale and not seen with a new handshake since.
     stale: bool,
-    /// Since when (monotonic) this run has seen the peer with its preshared key.
-    keyed_since: Option<Instant>,
 }
 
 struct Wanted<'a> {
@@ -198,23 +181,18 @@ struct Wanted<'a> {
     /// The one the view gives.
     endpoint: SocketAddr,
     machine: MachineId,
-    pair: Option<&'a PairKey>,
+    pair: &'a PairKey,
 }
 
 impl Wanted<'_> {
     /// Everything a peer needs.
-    fn settings(&self, preshared: Option<Secret>) -> Settings {
+    fn settings(&self) -> Settings {
         Settings {
             endpoint: Some(self.endpoint),
             allowed: Some(self.block.into()),
             keepalive: Some(KEEPALIVE),
-            preshared: preshared.map(Some),
+            preshared: Some(self.pair.key.clone()),
         }
-    }
-
-    /// The preshared key, once both machines are known to hold it.
-    fn agreed(&self) -> Option<&Secret> {
-        self.pair.filter(|pair| pair.both).map(|pair| &pair.key)
     }
 }
 
@@ -246,7 +224,10 @@ fn desired_peers<'a>(
                         block,
                         endpoint: SocketAddr::new(peer.underlay, remote.port),
                         machine: peer.machine,
-                        pair: peer.pair.as_ref(),
+                        pair: peer
+                            .pair
+                            .as_ref()
+                            .ok_or_else(|| Error::unavailable("missing WireGuard preshared key"))?,
                     },
                 )
                 .is_some()
@@ -303,34 +284,6 @@ fn write_endpoint(
     }
 }
 
-/// WireGuard renews a session with traffic within 145 s: the machine that began it does so with
-/// the first packet it sends after 120 s. One older than this can't be renewed as things are, or
-/// it is idle. An idle one may last until it expires: each keepalive puts off that of the other
-/// machine too, so the one that has to renew the session may never send any.
-const RENEWED_BY: u64 = 150;
-/// How often [`check_sessions`] runs.
-const PASS: u64 = 15;
-
-/// Whether to use a preshared key of which this machine doesn't know that the other one holds it
-/// too; `None` leaves it as it is. A handshake needs the same at both ends, and the other machine
-/// may have been told while this one reaches no controller. So a session `age` seconds old that
-/// isn't renewed is tried with the key and without it in turn, one pass each, the first in time
-/// for the last packets of the old session. The machine with the higher public key takes two
-/// passes each: when both try, they soon do the same, however their passes fall.
-///
-/// A session that came with the key (`proven`) shows that the other machine has it. It is only
-/// tried when it is well past its end: an idle one is renewed by the first keepalive after that,
-/// which must not fall into a pass without the key.
-fn try_key(age: u64, proven: bool, lower: bool) -> Option<bool> {
-    let from = if proven {
-        REJECT_AFTER.as_secs() + 2 * PASS
-    } else {
-        RENEWED_BY
-    };
-    let turn = age.checked_sub(from)? / if lower { PASS } else { 2 * PASS };
-    Some(turn.is_multiple_of(2))
-}
-
 /// Makes the device's peers those of `desired`, by difference: a peer is removed, added or
 /// updated only where the device differs, and a working endpoint the kernel learned by roaming
 /// is kept (see [`write_endpoint`]). A peer that is already right is not written at all, so a
@@ -354,8 +307,7 @@ async fn reconcile_peers(
         memory.peers.retain(|key, _| desired.contains_key(key));
         for (key, wanted) in desired {
             let Some(held) = device.get(key) else {
-                let preshared = wanted.agreed().cloned();
-                changes.push(Change::Add(*key, wanted.settings(preshared)));
+                changes.push(Change::Add(*key, wanted.settings()));
                 memory.peers.insert(
                     *key,
                     PeerMemory {
@@ -363,7 +315,6 @@ async fn reconcile_peers(
                         handshake: 0,
                         unchanged_since: now,
                         stale: false,
-                        keyed_since: None,
                     },
                 );
                 continue;
@@ -374,11 +325,8 @@ async fn reconcile_peers(
                 endpoint: write.then_some(wanted.endpoint),
                 allowed: (held.allowed != [wanted.block.into()]).then_some(wanted.block.into()),
                 keepalive: (held.keepalive != KEEPALIVE).then_some(KEEPALIVE),
-                // Without an agreed key it stays as it is: see `try_key`.
-                preshared: wanted
-                    .agreed()
-                    .filter(|key| held.preshared.as_ref() != Some(*key))
-                    .map(|key| Some(key.clone())),
+                preshared: (held.preshared.as_ref() != Some(&wanted.pair.key))
+                    .then(|| wanted.pair.key.clone()),
             };
             if !wrong.is_empty() {
                 changes.push(Change::Update(*key, wrong));
@@ -388,7 +336,6 @@ async fn reconcile_peers(
                 handshake: held.handshake,
                 unchanged_since: now,
                 stale: false,
-                keyed_since: None,
             });
             entry.view_endpoint = wanted.endpoint;
         }
@@ -402,7 +349,7 @@ async fn reconcile_peers(
 /// expired, so nothing passes on it: it is logged (a warning when the machine is reachable)
 /// and repaired, by pointing the peer at the view's endpoint when the kernel holds another,
 /// else by removing and adding the peer again, which clears its handshake state and starts a
-/// new handshake at once (its keepalive). (1.2.6) It also tries the preshared key ([`try_key`]).
+/// new handshake at once (its keepalive).
 pub(super) async fn check_sessions(
     cfg: &NodeConfig,
     own: Ipv4Net,
@@ -417,7 +364,6 @@ pub(super) async fn check_sessions(
     let device = device_peers(dev).await?;
     let now = Instant::now();
     let wall = unix_now();
-    let own_key = crate::auth::key32_from_b64(&identity.public_key)?;
     let mut repairs = Vec::new();
     {
         let mut memory = memory
@@ -434,39 +380,17 @@ pub(super) async fn check_sessions(
                 handshake,
                 unchanged_since: now,
                 stale: false,
-                keyed_since: None,
             });
             if peer.handshake != handshake {
                 peer.handshake = handshake;
                 peer.unchanged_since = now;
             }
             let age = (handshake != 0).then(|| wall.saturating_sub(handshake));
-            // One that never was, as if it had come one pass before it was due to be tried.
-            let unrenewed = age.unwrap_or_else(|| {
-                RENEWED_BY - PASS + now.duration_since(peer.unchanged_since).as_secs()
-            });
-            let preshared = match wanted.pair {
-                Some(pair) if pair.both => Some(pair.key.clone()),
-                Some(pair) => {
-                    let keyed = held.preshared.as_ref() == Some(&pair.key);
-                    let since = keyed.then(|| peer.keyed_since.unwrap_or(now));
-                    peer.keyed_since = since;
-                    // The device tells whole seconds, and a session was old when it got the key.
-                    let proven = since
-                        .zip(age)
-                        .is_some_and(|(since, age)| age <= now.duration_since(since).as_secs() + 1);
-                    try_key(unrenewed, proven, own_key < *key)
-                        .map(|with| with.then(|| pair.key.clone()))
-                        .unwrap_or_else(|| held.preshared.clone())
-                }
-                None => held.preshared.clone(),
-            };
-            if preshared != held.preshared {
-                peer.keyed_since = preshared.is_some().then_some(now);
+            if held.preshared.as_ref() != Some(&wanted.pair.key) {
                 repairs.push(Change::Update(
                     *key,
                     Settings {
-                        preshared: Some(preshared.clone()),
+                        preshared: Some(wanted.pair.key.clone()),
                         ..Settings::default()
                     },
                 ));
@@ -492,7 +416,7 @@ pub(super) async fn check_sessions(
                 "pointing it at the view's endpoint"
             } else {
                 repairs.push(Change::Remove(*key));
-                repairs.push(Change::Add(*key, wanted.settings(preshared)));
+                repairs.push(Change::Add(*key, wanted.settings()));
                 "adding the peer again"
             };
             let age_text = age.map_or_else(|| "never".to_string(), |a| format!("{a}s ago"));
@@ -526,7 +450,7 @@ fn reconcile_routes(dev: &str, gateway: Ipv4Addr, desired: &BTreeSet<Ipv4Net>) -
     }
     for to in desired.difference(&installed) {
         // The bridge gateway belongs to this machine's assigned block. It is also the
-        // inner source for host-originated requests (Caddy) and routes replies to this peer.
+        // inner source for host-originated requests (ingress) and routes replies to this peer.
         socket.replace_route(*to, link, gateway)?;
     }
     Ok(())

@@ -5,48 +5,6 @@ use crate::error::{Error, Result};
 use crate::types::*;
 use rusqlite::{Connection, OptionalExtension, params};
 
-const TRANSITIONS: &str = "cell_transition_activation";
-
-pub(super) fn active(c: &Connection) -> Result<bool> {
-    match db::meta_get(c, "cell_drain")? {
-        0 => Ok(false),
-        1 => Ok(true),
-        _ => Err(Error::unavailable("unsupported cell drain protocol")),
-    }
-}
-
-pub(super) fn activate(ctx: &Ctx<'_>, membership_idx: LogIndex) -> Response {
-    if active(ctx.c)? {
-        return Ok(Outcome::Ignored);
-    }
-    if ctx.membership_idx != Some(membership_idx) {
-        return Err(Error::conflict("Raft membership changed before activation"));
-    }
-    super::cell_events::seed_machine_drains(ctx)?;
-    db::meta_set(ctx.c, "cell_drain", 1)?;
-    Ok(Outcome::Done)
-}
-
-pub(super) fn transitions_active(c: &Connection) -> Result<bool> {
-    match db::meta_get(c, TRANSITIONS)? {
-        0 => Ok(false),
-        1 if active(c)? => Ok(true),
-        _ => Err(Error::unavailable("unsupported cell transition activation")),
-    }
-}
-
-pub(super) fn activate_transitions(ctx: &Ctx<'_>, membership_idx: LogIndex) -> Response {
-    if transitions_active(ctx.c)? {
-        return Ok(Outcome::Ignored);
-    }
-    if ctx.membership_idx != Some(membership_idx) {
-        return Err(Error::conflict("Raft membership changed before activation"));
-    }
-    activate(ctx, membership_idx)?;
-    db::meta_set(ctx.c, TRANSITIONS, 1)?;
-    Ok(Outcome::Done)
-}
-
 pub(super) fn draining(c: &Connection, cell: Option<&str>) -> Result<bool> {
     let Some(cell) = cell else {
         return Ok(false);
@@ -60,7 +18,6 @@ pub(super) fn draining(c: &Connection, cell: Option<&str>) -> Result<bool> {
 }
 
 /// A completed cell drain can be resumed by the existing machine uncordon operation.
-/// The protocol capability persists independently of the per-cell drain episode.
 pub(super) fn reopen_for_machine(
     c: &Connection,
     cell: &str,
@@ -86,7 +43,9 @@ pub(super) fn drain(ctx: &Ctx<'_>, name: &str, membership_idx: LogIndex) -> Resp
     if db::get_resource(ctx.c, Kind::Cell, "", name)?.is_none() {
         return Err(Error::not_found(format!("cell {name:?}")));
     }
-    activate(ctx, membership_idx)?;
+    if ctx.membership_idx != Some(membership_idx) {
+        return Err(Error::conflict("Raft membership changed before cell drain"));
+    }
     let inserted = ctx.c.execute(
         "INSERT OR IGNORE INTO cell_drain (cell, started_at) VALUES (?1, ?2)",
         params![name, db::i(ctx.idx)],
@@ -126,43 +85,6 @@ pub(super) fn complete(ctx: &Ctx<'_>, name: &str) -> Result<()> {
     )?;
     if updated != 0 {
         ctx.event(event_type::CELL_DRAINED, serde_json::json!({"cell": name}))?;
-    }
-    Ok(())
-}
-
-pub(super) fn validate_snapshot(c: &Connection) -> Result<()> {
-    let version = c.query_row(
-        "SELECT COALESCE((SELECT value FROM snap.state_meta WHERE key = 'cell_drain'), 0)",
-        [],
-        |r| r.get::<_, i64>(0),
-    )?;
-    if !matches!(version, 0 | 1) || version == 0 && active(c)? {
-        return Err(Error::unavailable(
-            "incompatible snapshot cell drain protocol",
-        ));
-    }
-    let transitions = c.query_row(
-        "SELECT COALESCE((SELECT value FROM snap.state_meta WHERE key = ?1), 0)",
-        [TRANSITIONS],
-        |r| r.get::<_, i64>(0),
-    )?;
-    if !matches!(transitions, 0 | 1)
-        || transitions == 1 && version != 1
-        || transitions == 0 && transitions_active(c)?
-    {
-        return Err(Error::unavailable(
-            "incompatible snapshot cell transition activation",
-        ));
-    }
-    if version == 1
-        && c.query_row(
-            "SELECT COUNT(*) FROM snap.sqlite_master WHERE type = 'table'
-         AND name IN ('cell_drain', 'machine_drain_receipt')",
-            [],
-            |r| r.get::<_, i64>(0),
-        )? != 2
-    {
-        return Err(Error::unavailable("snapshot lacks active cell drain state"));
     }
     Ok(())
 }

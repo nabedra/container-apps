@@ -1,47 +1,21 @@
-//! Owner: shared by kind. `DeployDecl` and `RemoveDecl` for the non-app declarations
-//! (`decl` table, change-map 2.2): connections and webhooks (P5), crons (P4), the machine
-//! scale. App removal goes to P2's `deploy.rs`. Each package edits only its own arm
-//! and its own function below.
-
-use super::apply::Ctx;
+//! Batch writes and conditional removals of declarations.
+use super::{apply::Ctx, db};
+use crate::contract::validate::{Pinned, decl_change};
+use crate::contract::wire;
+use crate::error::{Error, Result};
 use crate::types::*;
+use rusqlite::{OptionalExtension, params};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
-/// `DeployDecl`: routes to the kind's package.
-pub(crate) fn deploy_decl(
-    ctx: &Ctx<'_>,
-    kind: DeclKind,
-    id: &str,
-    declared: &Value,
-    normalized_hash: &[u8],
-    resolved_images: &BTreeMap<String, ImagePin>,
-    expected_revision: Option<u64>,
-) -> Response {
+pub(super) fn deploy_decl(ctx: &Ctx<'_>, kind: DeclKind, d: &AppDecl) -> Response {
     match kind {
-        DeclKind::App => Err(crate::Error::invalid(
-            "apps are deployed with DeployApps, not DeployDecl",
-        )),
-        // extend here: P5
-        DeclKind::Connection => deploy_connection(ctx, id, declared, expected_revision),
-        // extend here: P4
-        DeclKind::Cron => deploy_cron(
-            ctx,
-            id,
-            declared,
-            normalized_hash,
-            resolved_images,
-            expected_revision,
-        ),
-        // extend here: P5
-        DeclKind::Webhook => deploy_webhook(ctx, id, declared, expected_revision),
-        DeclKind::MachineScale => {
-            super::decl_machine_scale::deploy(ctx, id, declared, expected_revision)
-        }
-        DeclKind::UsageWebhook => {
-            super::decl_usage_webhook::deploy(ctx, id, declared, expected_revision)
-        }
-        DeclKind::Updates => super::update::deploy(ctx, id, declared, expected_revision),
+        DeclKind::App => Err(Error::internal("app in non-app deployment")),
+        DeclKind::Cron => super::decl_cron::deploy(ctx, &d.id, &d.declared, &d.images),
+        DeclKind::Webhook => super::decl_webhook::deploy(ctx, &d.id, &d.declared),
+        DeclKind::MachineScale => super::decl_machine_scale::deploy(ctx, &d.id, &d.declared),
+        DeclKind::UsageWebhook => super::decl_usage_webhook::deploy(ctx, &d.id, &d.declared),
+        DeclKind::Updates => super::update::deploy(ctx, &d.id, &d.declared),
     }
 }
 
@@ -53,59 +27,94 @@ pub(crate) fn remove_decl(
     expected_revision: Option<u64>,
 ) -> Response {
     super::deploy::check_version(ctx.c, kind.as_str(), id, expected_revision)?;
-    let expected_revision = None;
     match kind {
-        // extend here: P2
-        DeclKind::App => super::deploy::remove_app(ctx, id, expected_revision),
-        // extend here: P5
-        DeclKind::Connection => super::decl_connection::remove(ctx, id, expected_revision),
-        // extend here: P4
-        DeclKind::Cron => super::decl_cron::remove(ctx, id, expected_revision),
-        // extend here: P5
-        DeclKind::Webhook => super::decl_webhook::remove(ctx, id, expected_revision),
-        DeclKind::MachineScale => super::decl_machine_scale::remove(ctx, id, expected_revision),
-        DeclKind::UsageWebhook => super::decl_usage_webhook::remove(ctx, id, expected_revision),
+        DeclKind::App => super::deploy::remove_app(ctx, id),
+        DeclKind::Cron => super::decl_cron::remove(ctx, id),
+        DeclKind::Webhook => super::decl_webhook::remove(ctx, id),
+        DeclKind::MachineScale => super::decl_machine_scale::remove(ctx, id),
+        DeclKind::UsageWebhook => super::decl_usage_webhook::remove(ctx, id),
         DeclKind::Updates => Err(crate::Error::invalid(
             "the updates declaration is not removed; deploy it without fields for the defaults",
         )),
     }
 }
 
-// ── P5: connections
-fn deploy_connection(
-    ctx: &Ctx<'_>,
-    id: &str,
-    declared: &Value,
-    expected_revision: Option<u64>,
-) -> Response {
-    super::decl_connection::deploy(ctx, id, declared, expected_revision)
+/// One stored non-app declaration.
+pub(super) struct DeclRow {
+    pub declared: Value,
+    pub hash: Vec<u8>,
 }
 
-// ── P4: crons
-fn deploy_cron(
-    ctx: &Ctx<'_>,
-    id: &str,
-    declared: &Value,
-    normalized_hash: &[u8],
-    resolved_images: &BTreeMap<String, ImagePin>,
-    expected_revision: Option<u64>,
-) -> Response {
-    super::decl_cron::deploy(
-        ctx,
-        id,
-        declared,
-        normalized_hash,
-        resolved_images,
-        expected_revision,
-    )
+pub(super) fn decl_row(c: &rusqlite::Connection, kind: &str, id: &str) -> Result<Option<DeclRow>> {
+    let raw: Option<(String, Vec<u8>)> = c
+        .query_row(
+            "SELECT declared, normalized_hash FROM decl WHERE kind = ?1 AND id = ?2",
+            params![kind, id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()?;
+    raw.map(|(declared, hash)| {
+        Ok(DeclRow {
+            declared: serde_json::from_str(&declared)
+                .map_err(|e| Error::internal(format!("bad stored {kind} declaration: {e}")))?,
+            hash,
+        })
+    })
+    .transpose()
 }
 
-// ── P5: webhooks
-fn deploy_webhook(
-    ctx: &Ctx<'_>,
+pub(super) fn write_decl_row(
+    c: &rusqlite::Connection,
+    kind: &str,
     id: &str,
     declared: &Value,
-    expected_revision: Option<u64>,
-) -> Response {
-    super::decl_webhook::deploy(ctx, id, declared, expected_revision)
+    hash: &[u8],
+    revision: u64,
+) -> Result<()> {
+    c.execute(
+        "INSERT INTO decl (kind, id, declared, normalized_hash, resolved_images, revision)
+         VALUES (?1, ?2, ?3, ?4, '{}', ?5)
+         ON CONFLICT(kind, id) DO UPDATE SET declared = excluded.declared,
+           normalized_hash = excluded.normalized_hash, revision = excluded.revision",
+        params![
+            kind,
+            id,
+            serde_json::to_string(declared)?,
+            hash,
+            db::i(revision)
+        ],
+    )?;
+    Ok(())
+}
+
+pub(super) fn delete_decl_row(c: &rusqlite::Connection, kind: &str, id: &str) -> Result<()> {
+    c.execute(
+        "DELETE FROM decl WHERE kind = ?1 AND id = ?2",
+        params![kind, id],
+    )?;
+    Ok(())
+}
+
+/// The stored declaration of `(kind, id)`, as the API returns it.
+pub(super) fn declared(c: &rusqlite::Connection, kind: &str, id: &str) -> Result<Option<Value>> {
+    Ok(decl_row(c, kind, id)?.map(|d| d.declared))
+}
+
+/// The `Change` of a declaration going from `before` to `after` (`None` when equal).
+pub(super) fn change(
+    kind: &str,
+    id: &str,
+    before: Option<&Value>,
+    after: Option<&Value>,
+) -> Vec<wire::Change> {
+    let none = BTreeMap::new();
+    let before = before.map(|v| Pinned {
+        declared: v,
+        resolved_images: &none,
+    });
+    let after = after.map(|v| Pinned {
+        declared: v,
+        resolved_images: &none,
+    });
+    decl_change(kind, id, before, after).into_iter().collect()
 }

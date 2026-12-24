@@ -1,5 +1,5 @@
 """``cluster.jobs`` and ``cluster.jobs.runs`` (plan: ``cluster/jobs.md``; wire:
-``docs/api/v3.md`` §7.3, §11.10)."""
+``docs/api/v3.md``)."""
 
 from __future__ import annotations
 

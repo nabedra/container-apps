@@ -88,7 +88,7 @@ pub fn is_public(address: IpAddr) -> bool {
 pub async fn visit(address: IpAddr, domain: &str, fingerprint: &str, own: &[IpAddr]) -> Visit {
     // A machine says itself which addresses it has, so those are looked at too: never this machine
     // or a cloud's metadata service.
-    let policy = crate::v2::validate::webhook::TargetPolicy::default();
+    let policy = crate::contract::validate::webhook::TargetPolicy::default();
     let allowed =
         (is_public(address) || own.contains(&address)) && policy.refusal(address, 80).is_none();
     if fingerprint.is_empty() || !allowed {
@@ -125,7 +125,7 @@ pub async fn visit(address: IpAddr, domain: &str, fingerprint: &str, own: &[IpAd
 
 /// Whether something accepts connections there.
 pub async fn open(address: IpAddr, port: u16) -> bool {
-    let policy = crate::v2::validate::webhook::TargetPolicy::default();
+    let policy = crate::contract::validate::webhook::TargetPolicy::default();
     policy.refusal(address, port).is_none()
         && matches!(
             tokio::time::timeout(

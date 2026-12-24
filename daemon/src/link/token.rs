@@ -3,9 +3,9 @@
 //! link; the token names where the website answers and what the link may do.
 
 use crate::Result;
+use crate::contract::wire::Scope;
 use crate::error::{Error, ErrorCode};
 use crate::state::StateReader;
-use crate::v2::wire::Scope;
 use base64::Engine;
 
 const PREFIX: &str = "ncal_";
@@ -73,7 +73,7 @@ impl LinkToken {
                 "names a website that is not an https:// address without user info",
             ));
         }
-        let url = crate::v2::validate::webhook::https_url("token", &t.url)?;
+        let url = crate::contract::validate::webhook::https_url("token", &t.url)?;
         let scope = crate::state::tokens::parse_scope(&t.scope)
             .filter(|s| !matches!(s, Scope::JoinAsWorker | Scope::JoinAsController))
             .ok_or_else(|| {

@@ -1,6 +1,6 @@
-//! Owner: P5b. Cluster webhooks as declarations (v2.md §7.4, §14; plan `webhooks.md`).
+//! Owner: P5b. Cluster webhooks as declarations (plan `webhooks.md`).
 //!
-//! A webhook is stored once in `decl` (kind `webhook`, its normalized §7.4 JSON) and
+//! A webhook is stored once in `decl` (kind `webhook`, its normalized JSON) and
 //! materialized into the `(webhook, "", <name>)` resource row the fenced delivery protocol
 //! (`state/webhook.rs`, `webhooks/cluster.rs`) already works from. The row's `version` is the
 //! fencing revision: an edit (URL, events, secret) bumps it, so a grant of the old form can
@@ -12,27 +12,20 @@
 //! reads `decl`).
 
 use super::apply::Ctx;
-use super::decl_connection::{
-    change, decl_row, delete_decl_row, deployment, upsert_row, write_decl_row,
-};
-use super::deploy::{append_revision, bump_cluster_revision, check_expected_revision};
-use super::{blueprint, db};
+use super::decl::{change, decl_row, delete_decl_row, write_decl_row};
+use super::deploy::{append_revision, bump_cluster_revision, cluster_revision};
+use super::{db, workloads};
+use crate::contract::{normalize, wire};
 use crate::error::{Error, Result};
 use crate::types::*;
-use crate::v2::{normalize, wire};
 use rusqlite::params;
 use serde_json::Value;
 
 const KIND: &str = "webhook";
 
-/// `DeployDecl` of kind `webhook`.
-pub(super) fn deploy(
-    ctx: &Ctx<'_>,
-    id: &str,
-    declared: &Value,
-    expected_revision: Option<u64>,
-) -> Response {
-    let current = check_expected_revision(ctx.c, expected_revision)?;
+/// `Batch deployment` of kind `webhook`.
+pub(super) fn deploy(ctx: &Ctx<'_>, id: &str, declared: &Value) -> Response {
+    let current = cluster_revision(ctx.c)?;
     let spec: wire::Webhook = wire::from_value(declared)?;
     let n = normalize::webhook(&spec)?;
     if spec.name != id {
@@ -51,7 +44,6 @@ pub(super) fn deploy(
     if stored.as_ref().is_some_and(|s| s.hash == n.hash) {
         return deployment(
             ctx,
-            wire::DeploymentKind::Webhook,
             id,
             current,
             wire::DeploymentAction::Unchanged,
@@ -73,7 +65,7 @@ pub(super) fn deploy(
     };
     let created = upsert_row(ctx, Kind::Webhook, id, &serde_json::to_value(&internal)?)?;
     if created {
-        // Starts at the current end of the event log (v2.md §14: events committed before the
+        // Starts at the current end of the event log (events committed before the
         // webhook existed are not delivered); a stale log of an earlier webhook of this name
         // is dropped.
         let seq = db::meta_get(ctx.c, "event_seq")?;
@@ -95,20 +87,13 @@ pub(super) fn deploy(
     } else {
         wire::DeploymentAction::Updated
     };
-    deployment(
-        ctx,
-        wire::DeploymentKind::Webhook,
-        id,
-        revision,
-        action,
-        changes,
-    )
+    deployment(ctx, id, revision, action, changes)
 }
 
 /// `RemoveDecl` of kind `webhook`: idempotent; drops the cursor, any grant and the delivery
 /// log, so an attempt in flight can no longer complete.
-pub(super) fn remove(ctx: &Ctx<'_>, id: &str, expected_revision: Option<u64>) -> Response {
-    let current = check_expected_revision(ctx.c, expected_revision)?;
+pub(super) fn remove(ctx: &Ctx<'_>, id: &str) -> Response {
+    let current = cluster_revision(ctx.c)?;
     if decl_row(ctx.c, KIND, id)?.is_none() {
         return Ok(Outcome::Removed {
             revision: current,
@@ -118,7 +103,7 @@ pub(super) fn remove(ctx: &Ctx<'_>, id: &str, expected_revision: Option<u64>) ->
     delete_decl_row(ctx.c, KIND, id)?;
     super::responders::validate(ctx.c)?;
     if db::get_resource(ctx.c, Kind::Webhook, "", id)?.is_some() {
-        blueprint::delete_key_with(ctx, &(Kind::Webhook, String::new(), id.to_string()), false)?;
+        workloads::delete_key(ctx, &(Kind::Webhook, String::new(), id.to_string()))?;
     }
     clear_log(ctx.c, id)?;
     let revision = bump_cluster_revision(ctx)?;
@@ -154,4 +139,39 @@ pub(super) fn list(
         out.push((id, v));
     }
     Ok(out)
+}
+
+/// Writes one resource row for non-pod rows (generation +1 on change).
+/// Answers whether the row is new.
+pub(super) fn upsert_row(ctx: &Ctx<'_>, kind: Kind, name: &str, spec: &Value) -> Result<bool> {
+    let (generation, created) = match db::get_resource(ctx.c, kind, "", name)? {
+        None => (1, true),
+        Some(old) if &old.spec != spec => (old.generation + 1, false),
+        Some(old) => (old.generation, false),
+    };
+    db::write_resource(ctx.c, kind, "", name, spec, generation)?;
+    Ok(created)
+}
+
+/// The `Deployment` answer of a webhook deploy.
+pub(super) fn deployment(
+    ctx: &Ctx<'_>,
+    id: &str,
+    revision: u64,
+    action: wire::DeploymentAction,
+    changes: Vec<wire::Change>,
+) -> Response {
+    // No targets: `GET /v3/deployments/{id}` answers `ready` once committed.
+    let deployment_id = super::deploy::record_deployment(ctx, KIND, id, revision, &[])?;
+    Ok(Outcome::Deployment {
+        deployment: serde_json::to_value(wire::Deployment {
+            id: deployment_id,
+            kind: wire::DeploymentKind::Webhook,
+            resource_id: id.to_string(),
+            app_id: None,
+            revision,
+            action,
+            changes,
+        })?,
+    })
 }

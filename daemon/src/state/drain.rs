@@ -1,5 +1,5 @@
 //! Owner: P6 (machines). Drain episodes: `StartDrain`, `FinishDrain` (`drain_episode` table)
-//! and the leader's [`DrainTask`] that completes, fails or times them out (v2.md §11.4).
+//! and the leader's [`DrainTask`] that completes, fails or times them out.
 //! P7 adds only the `detach_external` call in the marked place.
 //!
 //! An episode is durable: `running` from `StartDrain` until `FinishDrain`. A `completed`
@@ -128,13 +128,13 @@ fn allocations_on(c: &Connection, machine: MachineId) -> Result<u64> {
 fn detach_external(ctx: &Ctx<'_>, machine: MachineId) -> Result<()> {
     // Disks whose slot has no pod there any more are detached now; the leader's volume task
     // detaches the others as their pods stop (a draining machine keeps no disk).
-    super::volumes_v2::detach_idle_on(ctx, machine)
+    super::volumes::detach_idle_on(ctx, machine)
 }
 
 /// Whether an external volume is still attached to `machine`: a drain completes only once
 /// none is (P6 stub: none exist before P7). extend here: P7 (external volumes attached)
 pub(crate) fn external_attached(c: &Connection, machine: MachineId) -> Result<bool> {
-    super::volumes_v2::attached_to(c, machine)
+    super::volumes::attached_to(c, machine)
 }
 
 /// What a machine holding a local persistent volume is refused (decision 46, EDGE-302).
@@ -156,13 +156,13 @@ pub(crate) fn local_volumes_on(
 ) -> Result<BTreeSet<(String, String)>> {
     let mut out = BTreeSet::new();
     let mut st = c.prepare_cached(
-        "SELECT app, name FROM volume_v2 WHERE machine = ?1 AND backing = 'local'
+        "SELECT app, name FROM provisioned_volume WHERE machine = ?1 AND backing = 'local'
          AND type = 'persistent' AND state != 'deleting'",
     )?;
     for row in st.query_map([machine.to_string()], |r| Ok((r.get(0)?, r.get(1)?)))? {
         out.insert(row?);
     }
-    // 1.0.0 local volumes (`volume_home`): the app is the instance's first segment.
+    // local volumes (`volume_home`): the app is the instance's first segment.
     let mut st = c.prepare_cached("SELECT h.instance, h.volume || COALESCE(' ('||d.volume_id||')','')
         FROM volume_home h LEFT JOIN local_disk d ON d.instance=h.instance AND d.app=h.scope AND d.name=h.volume
         WHERE h.machine = ?1")?;
@@ -182,7 +182,7 @@ pub(crate) fn local_volumes_on(
 /// a standby's and a worker's (decided on a voter, `api::peer::propose`).
 ///
 /// The advice says what frees the machine. A retained volume keeps refusing after its app is
-/// removed (v2.md §11.4, plan `cluster/app/volumes.md`: the daemon never erases retained
+/// removed (plan `cluster/app/volumes.md`: the daemon never erases retained
 /// data), so "remove the app" alone frees nothing: the data must be deleted, which only a
 /// removal with `retain=false` does.
 pub(crate) fn local_volume_refusal<'a>(
@@ -264,7 +264,7 @@ pub(crate) fn start_drain(ctx: &Ctx<'_>, machine: MachineId, deadline: Option<Mi
         params![machine.to_string(), ctx.at, deadline, RUNNING],
     )?;
     // Draining: the reconciler moves the pods away and cron runs there are preempted
-    // (1.0.0 machinery, `track_vacate`).
+    // (machinery, `track_vacate`).
     super::machines::set_state(
         ctx,
         machine,
@@ -319,7 +319,7 @@ pub(crate) fn finish_drain(
                  WHERE machine = ?1",
                 params![machine.to_string(), COMPLETED, ctx.at],
             )?;
-            // `machine.drained` once per episode: the cell drain receipt (1.0.0) may have
+            // `machine.drained` once per episode: the cell drain receipt may have
             // emitted it already when the last allocation left.
             let emitted: bool = ctx.c.query_row(
                 "SELECT EXISTS(SELECT 1 FROM machine_drain_receipt

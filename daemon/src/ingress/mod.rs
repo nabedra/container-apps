@@ -29,7 +29,6 @@ mod wire;
 
 use crate::{Error, Result};
 use protocol::{Port, RUN_DIR};
-use serve::Door;
 use std::collections::BTreeSet;
 use std::io;
 use std::path::PathBuf;
@@ -186,6 +185,9 @@ fn give_back_memory() {
 pub async fn run(number: u64) -> Result<()> {
     let descriptors = sockets::descriptors();
     let ports = sockets::given()?;
+    if ports.is_empty() {
+        return Err(Error::unavailable("systemd supplied no listening sockets"));
+    }
     let mut term = signal(SignalKind::terminate())?;
     let mut int = signal(SignalKind::interrupt())?;
     let ingress = Arc::new(Ingress {
@@ -214,14 +216,16 @@ pub async fn run(number: u64) -> Result<()> {
     .map_err(|e| Error::internal(e.to_string()))?;
 
     let control = listen(protocol::control_socket(number))?;
-    let check = listen(protocol::https_socket(number))?;
     tokio::spawn(control::serve(ingress.clone(), control));
     tokio::spawn(control::tell_trials(ingress.clone()));
     tokio::spawn(ingress.clone().care());
-    serve::open(&ingress, configs.clone(), Door::Check(check));
     for (port, socket) in ports {
-        let door = Door::Port(port, TcpListener::from_std(socket)?);
-        serve::open(&ingress, configs.clone(), door);
+        serve::open(
+            &ingress,
+            configs.clone(),
+            port,
+            TcpListener::from_std(socket)?,
+        );
     }
     ingress.tables.trials.installed(true);
     tracing::info!(number, version = crate::VERSION, ports = ?ingress.ports, "nca ingress started");
@@ -242,12 +246,7 @@ pub async fn run(number: u64) -> Result<()> {
     ingress.life.go_to(Stage::Ending);
     ingress.conns.close_all();
     let _ = tokio::time::timeout(END, ingress.conns.all_ended()).await;
-    for socket in [
-        protocol::control_socket(number),
-        protocol::https_socket(number),
-    ] {
-        let _ = std::fs::remove_file(socket);
-    }
+    let _ = std::fs::remove_file(protocol::control_socket(number));
     tracing::info!(number, "nca ingress ended");
     Ok(())
 }
@@ -264,7 +263,6 @@ async fn take_over(ingress: &Ingress) -> Result<Option<client::Client>> {
             && e.kind() == io::ErrorKind::ConnectionRefused
         {
             let _ = std::fs::remove_file(socket);
-            let _ = std::fs::remove_file(protocol::https_socket(number));
             continue;
         }
         // A live predecessor can hold the only copy of a veto. If it

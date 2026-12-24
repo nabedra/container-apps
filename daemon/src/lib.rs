@@ -21,6 +21,7 @@ pub mod builtin; // 1.2.6
 pub mod certificates;
 pub mod cli;
 pub mod cluster;
+pub mod contract;
 pub mod docker;
 pub mod ecr;
 pub mod error;
@@ -46,8 +47,6 @@ mod trim;
 pub mod types;
 pub mod update; // 1.2.4
 pub mod usage;
-pub mod v2;
-pub mod v3;
 pub mod volumes;
 pub mod webhooks;
 
@@ -89,7 +88,7 @@ pub trait ContainerRuntime: Send + Sync + 'static {
         ))
     }
     /// (1.1.0, P2) [`Self::resolve_image`] plus the image's platforms, for deploy-time
-    /// pinning (v2.md §8). `not_found` for an unknown image, `forbidden` when the registry
+    /// pinning. `not_found` for an unknown image, `forbidden` when the registry
     /// refused the credentials, `unavailable` when it cannot be reached.
     async fn inspect_image(
         &self,
@@ -325,10 +324,6 @@ pub trait Proxy: Send + Sync + 'static {
         routes: &[ResolvedRoute],
         certificates: &[proxy::LoadedCertificate],
     ) -> Result<()>;
-    /// (1.2.5) From when on no request goes to a pod the last `load` no longer gave.
-    fn settled_at(&self) -> tokio::time::Instant {
-        tokio::time::Instant::now()
-    }
     /// (1.2.6) Which of the ports 80 and 443 another program has.
     async fn taken_ports(&self) -> Vec<u16> {
         Vec::new()
@@ -341,11 +336,7 @@ pub trait Proxy: Send + Sync + 'static {
     }
     /// (1.2.6) Called before each `load` with the view its routes come from.
     fn see(&self, _view: &View) {}
-    /// (1.2.6) Whether Caddy serves here: its wake calls are answered then and its metrics read.
-    fn caddy(&self) -> bool {
-        true
-    }
-    /// (1.2.6) The requests of each domain that something else than Caddy counted.
+    /// Requests counted by the ingress, grouped by domain.
     async fn activity(
         &self,
     ) -> Result<std::collections::BTreeMap<String, ingress::protocol::Activity>> {
@@ -355,8 +346,7 @@ pub trait Proxy: Send + Sync + 'static {
     fn trials(&self) -> Option<tokio::sync::watch::Receiver<Vec<TrialCount>>> {
         None
     }
-    /// (1.2.6) Looks after the ingress, and moves it from Caddy to ours, for as long as this
-    /// machine's part of the daemon runs.
+    /// Monitors the ingress while this machine runs.
     async fn run(&self, _ctx: &machine::MachineContext) {
         std::future::pending().await
     }
@@ -374,7 +364,7 @@ pub trait Proxy: Send + Sync + 'static {
 #[serde(default)]
 pub struct NodeConfig {
     // paths
-    /// `/var/lib/nca`: `raft.db`, `state.db`, `local.db`, `tls/`, `volumes/`, `caddy/`.
+    /// `/var/lib/nca`: `raft.db`, `state.db`, `local.db`, `tls/`, `volumes/`.
     pub data_dir: PathBuf,
     /// `/etc/nca/config.json`.
     pub config_path: PathBuf,
@@ -388,11 +378,6 @@ pub struct NodeConfig {
     pub listen: SocketAddr,
     /// What other machines dial. Set by `nca setup --advertise` / derived at `nca join`.
     pub advertise: Option<SocketAddr>,
-    /// Caddy admin API, `127.0.0.1:2019`.
-    pub caddy_admin: SocketAddr,
-    /// (1.2.2) The wake listener of an ingress machine, loopback only (`machine::wake`):
-    /// `127.0.0.1:2054`.
-    pub wake_listen: SocketAddr,
     /// DNS port on the bridge gateway (53).
     pub dns_port: u16,
     /// WireGuard UDP port, kept distinct from the SWIM port.
@@ -401,9 +386,6 @@ pub struct NodeConfig {
     /// Docker network and bridge names (`nca`, `nca0`).
     pub bridge_network: String,
     pub bridge_device: String,
-    /// Legacy overlay device name to remove during migration.
-    pub vxlan_device: String,
-
     // identity at join
     pub cell: Option<String>,
     pub ingress: bool,
@@ -455,7 +437,7 @@ pub struct NodeConfig {
     pub idempotency_ttl: Duration,
     /// Events older than this are trimmed (never past the lowest webhook cursor).
     pub event_retention: Duration,
-    /// How often the leader proposes `TrimEvents` / `ExpireIdempotency`.
+    /// How often the leader proposes `WebhookCommand::Trim` / `ExpireIdempotency`.
     pub housekeeping_interval: Duration,
     /// How long a pod's container has between SIGTERM and SIGKILL when its spec sets no
     /// `Lifecycle.grace_period`: app pods, cron run attempts and handler pods (plan
@@ -507,11 +489,11 @@ pub struct NodeConfig {
     pub extra_acme_roots: Vec<PathBuf>,
     /// Lets cluster webhooks target loopback addresses (`127.0.0.0/8`, `::1`, `localhost`) on
     /// ports other than the daemon's own. Off by default: a webhook never targets the machine
-    /// that delivers it (v2.md §7.4, SEC-040). In-process test clusters, whose receivers listen
+    /// that delivers it (SEC-040). In-process test clusters, whose receivers listen
     /// on loopback, turn it on.
     pub allow_loopback_webhooks: bool,
     // extend here: P1 (admin certificate)
-    /// This machine's own admin certificate SANs (`nca join --admin-san`, v2.md §3.4).
+    /// This machine's own admin certificate SANs (`nca join --admin-san`).
     pub admin_sans: Vec<String>,
     // extend here: P7 (volumes, plan `cluster/app/volumes.md`; tests shorten them)
     /// An unanswered `volume.*` request is emitted again this often (10 minutes).
@@ -524,9 +506,6 @@ pub struct NodeConfig {
     /// for this long is removed (1 hour; `machine::images`). Zero turns the removal off: pulls
     /// are still recorded, and no image is removed. Absent: 1 hour.
     pub image_retention: Duration,
-    /// (1.2.6) After the move to the ingress of nca: how long Caddy may keep the connections it
-    /// has, and how long it stays to go back to (24 hours). Then it is removed.
-    pub ingress_caddy_stay: Duration,
     /// A stored job run log older than this is deleted, whether or not another log is
     /// stored (`machine::joblogs`; tests shorten it). Absent: 7 days.
     pub job_log_retention: Duration,
@@ -546,14 +525,11 @@ impl Default for NodeConfig {
             docker_socket: "/var/run/docker.sock".into(),
             listen: "0.0.0.0:7400".parse().unwrap(),
             advertise: None,
-            caddy_admin: "127.0.0.1:2019".parse().unwrap(),
-            wake_listen: "127.0.0.1:2054".parse().unwrap(),
             dns_port: 53,
             wireguard_port: 51820,
             wireguard_device: "nca-wg".into(),
             bridge_network: "nca".into(),
             bridge_device: "nca0".into(),
-            vxlan_device: "nca-vx".into(),
             cell: None,
             ingress: false,
             labels: Labels::new(),
@@ -610,7 +586,6 @@ impl Default for NodeConfig {
             volume_idle_detach: Duration::from_secs(5 * 60),
             volume_force_detach: Duration::from_secs(5 * 60),
             image_retention: Duration::from_secs(60 * 60),
-            ingress_caddy_stay: Duration::from_secs(24 * 3600),
             job_log_retention: Duration::from_secs(7 * 24 * 3600),
             #[cfg(feature = "integration-faults")]
             fake_block_devices: None,
@@ -633,9 +608,6 @@ impl NodeConfig {
     }
     pub fn volumes_dir(&self) -> PathBuf {
         self.data_dir.join("volumes")
-    }
-    pub fn caddy_dir(&self) -> PathBuf {
-        self.data_dir.join("caddy")
     }
 }
 
@@ -689,7 +661,7 @@ pub struct NodeCluster {
     pub view: machine::view::ViewCache,
     pub(crate) signer: Arc<auth::signed::Signer>,
     pub(crate) authorization_issuer: Arc<machine::authorization::Issuer>,
-    /// `nca machine leave` of this machine, one at a time (`api::v2::local::leave`).
+    /// `nca machine leave` of this machine, one at a time (`api::admin::local::leave`).
     pub(crate) leave: Arc<tokio::sync::Mutex<()>>,
 }
 
@@ -1315,16 +1287,13 @@ async fn refresh_voters(
     }
 }
 
-/// No migration (DECISIONS 22): an enrolled data directory of another format, nca 1.0.0's
-/// (format 1, no mark) above all, is refused before anything in it is used. Workers hold no
-/// cluster state, so `local.db`'s mark is what tells; on a controller `state.db` is checked
-/// again when it is opened.
+/// Workers use the local mark. Controllers also check state.db before opening it.
 fn refuse_foreign_data_dir(cfg: &NodeConfig, local: &local::LocalHandle) -> Result<()> {
     if local.get(cluster::keys::MACHINE_ID)?.is_none() {
         return Ok(());
     }
     let found = match local.get(cluster::keys::DATA_FORMAT)? {
-        None => 1,
+        None => 0,
         Some(raw) => std::str::from_utf8(&raw)
             .ok()
             .and_then(|s| s.trim().parse::<i64>().ok())
@@ -1336,7 +1305,7 @@ fn refuse_foreign_data_dir(cfg: &NodeConfig, local: &local::LocalHandle) -> Resu
     Err(Error::invalid(state::state_format_refusal(
         &format!("the data directory {}", cfg.data_dir.display()),
         found,
-        "preserve the source directory and use the matching daemon or an offline converted copy",
+        "preserve the source directory and use the matching daemon",
     )))
 }
 
@@ -1391,13 +1360,6 @@ pub mod local {
             let conn = open_database(path)?;
             // Every table (identity, view, pending_report, ...) exists before any reader.
             conn.execute_batch(crate::state::schema::LOCAL_DB)?;
-            if !conn.query_row(
-                "SELECT EXISTS(SELECT 1 FROM pragma_table_info('pending_pod_start') WHERE name = 'started_at')",
-                [],
-                |r| r.get::<_, bool>(0),
-            )? {
-                conn.execute_batch("ALTER TABLE pending_pod_start ADD COLUMN started_at INTEGER")?;
-            }
             #[cfg(unix)]
             {
                 use std::os::unix::fs::PermissionsExt;

@@ -318,15 +318,13 @@ fn remove_paths(paths: &[PathBuf], removed: &mut Vec<String>, failed: &mut Vec<S
 /// `nca uninstall [--purge]`. Without `purge`: the unit goes, `/run/nca` goes, the data, the
 /// node config and the containers stay (a later `nca setup` resumes the machine).
 ///
-/// With `purge` (1.1.0: the 1.0.0 purge left the `nca` Docker network behind, and a machine
-/// enrolled again then got a new pod block that no longer matched the network's subnet, so
-/// no container could start): every host resource the daemon created goes, so the machine
+/// With `purge` every host resource the daemon created goes, so the machine
 /// can be installed and enrolled again from scratch. In order, after the daemon is stopped:
 /// (1.2.6) the ingress with its units, its last table and its certificates;
-/// every container labelled `nca.*` (workloads, job and handler runs, the Caddy proxy) with
+/// every container labelled `nca.*` (workloads, job and handler runs) with
 /// its anonymous volumes; the Docker bridge network (`bridge_network`, its bridge device);
 /// the `inet nca*` and `netdev nca_ports` nftables tables; the WireGuard device (its routes
-/// go with it), the legacy VXLAN device and a bridge device left behind; the `DOCKER-USER`
+/// go with it), a bridge device left behind; the `DOCKER-USER`
 /// accept rule for overlay traffic; then `/run/nca`, the data directory and `/etc/nca`. Every step runs even
 /// when an earlier one failed; the answer lists what was removed, and a step that failed
 /// makes the whole command fail naming it.
@@ -428,7 +426,7 @@ async fn purge_docker(cfg: &NodeConfig, removed: &mut Vec<String>, failed: &mut 
     }
 }
 
-/// nftables tables `inet nca*` and `netdev nca_ports`, the overlay and legacy devices, the
+/// nftables tables `inet nca*` and `netdev nca_ports`, the overlay and bridge devices, the
 /// `DOCKER-USER` rule.
 async fn purge_host_network(cfg: &NodeConfig, removed: &mut Vec<String>, failed: &mut Vec<String>) {
     let run = |program: &'static str, args: Vec<String>| async move {
@@ -461,7 +459,7 @@ async fn purge_host_network(cfg: &NodeConfig, removed: &mut Vec<String>, failed:
         Err(e) if e.message.contains("cannot start") => {}
         Err(e) => failed.push(format!("nft list tables: {}", e.message)),
     }
-    for dev in [&cfg.wireguard_device, &cfg.vxlan_device, &cfg.bridge_device] {
+    for dev in [&cfg.wireguard_device, &cfg.bridge_device] {
         if crate::net::valid_ifname(dev).is_err() {
             continue;
         }

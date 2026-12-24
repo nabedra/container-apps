@@ -493,7 +493,7 @@ def _cron_value(token: str, field: tuple[str, int, int, tuple[str, ...]]) -> tup
 # ── whether a cron expression occurs ──────────────────────────────────────────────────────
 #
 # The daemon refuses at ``schedule`` an expression that has no occurrence after now
-# (``daemon/src/v2/validate/cron.rs`` ``occurs``: its scheduler's calendar in ``timezone``, with
+# (``daemon/src/contract/validate/cron.rs`` ``occurs``: its scheduler's calendar in ``timezone``, with
 # that zone's daylight-saving rules). The SDK checks the same rule in UTC only and never loads
 # zone rules, so building a declaration reads no file. What decides the verdict here:
 #
@@ -1233,7 +1233,7 @@ def _check_path(path: str, at: str, used: Sequence[str]) -> None:
 
 
 def _check_volume_path(path: str, at: str) -> None:
-    """A volume key (admin API v2 section 7.1): absolute, not ``/``, no trailing ``/``, no ``//``, no ``..``
+    """A volume key: absolute, not ``/``, no trailing ``/``, no ``//``, no ``..``
     segment and no control character. Reserved paths and overlaps are rules of the files, not of the mounts."""
     if not path.startswith("/"):
         raise invalid(at, "must be an absolute container path")
@@ -1765,7 +1765,7 @@ class Job(_Workload):
 
     ``infrastructure=True`` makes it a responder: it runs on a controller and answers what the
     cluster asks for (``capacity.needed``, ``machine.idle``, ``machine.lost``, ``volume.*``) with a
-    key for that one request. ``aws_role=True`` (only with ``infrastructure=True``, from nca 1.2.6)
+    key for that one request. ``aws_role=True`` (only with ``infrastructure=True``)
     also gives each run the AWS rights of its controller, as the environment variables
     ``AWS_REGION``, ``AWS_DEFAULT_REGION``, ``AWS_ACCESS_KEY_ID``, ``AWS_SECRET_ACCESS_KEY``,
     ``AWS_SESSION_TOKEN`` and ``NCA_INSTANCE_ID``. The keys are short-lived and appear in no
@@ -1866,7 +1866,7 @@ class Job(_Workload):
         if self.on:
             data["on"] = list(self.on)
         data["infrastructure"] = self.infrastructure
-        if self.aws_role:  # left out otherwise: nca before 1.2.6 refuses the field
+        if self.aws_role:
             data["aws_role"] = True
         data["timeout"] = parse_duration_ms(self.timeout)
         if self.retries is not None:

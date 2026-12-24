@@ -39,7 +39,7 @@ pub mod keys {
     pub const ADVERTISE: &str = "advertise";
     /// JSON array of `"ip:port"` (D's `machine::VOTERS_KEY`).
     pub const VOTERS: &str = "voters";
-    /// (1.1.0, P1) JSON array of this controller's extra admin certificate SANs (v2.md §3.4).
+    /// (1.1.0, P1) JSON array of this controller's extra admin certificate SANs.
     pub const ADMIN_SANS: &str = "admin_sans";
     /// (1.1.0, P6) JSON [`crate::types::Reserve`]: the `--reserve-*` overrides given at
     /// `nca setup` / `nca join`, kept for every later start.
@@ -47,9 +47,7 @@ pub mod keys {
     /// (1.1.0, P6) JSON [`crate::types::FactsReport`]: what this machine measured at its
     /// last start (`machine::status` sends it until the record carries it).
     pub const FACTS: &str = "facts";
-    /// (1.1.0) The data directory format ([`crate::state::STATE_FORMAT`] as text), written at
-    /// enrolment before `machine_id`. An enrolled `local.db` without it was written by nca
-    /// 1.0.0 and is refused at start (no migration).
+    /// Stored before machine_id, required on every enrolled machine.
     pub const DATA_FORMAT: &str = "data_format";
     /// (1.1.0, DECISIONS 36) JSON [`super::LeftRecord`]: this machine left (or was removed
     /// from) the cluster it names. Written when a voter answers `gone`, kept after the old
@@ -227,7 +225,7 @@ pub struct InitOptions {
     pub restore: Option<PathBuf>,
     #[serde(default)]
     pub restore_authority: Option<RestoreAuthorityInput>,
-    /// (1.1.0) `nca setup --admin-san`: the cluster-wide admin certificate SANs (v2.md §3.4),
+    /// (1.1.0) `nca setup --admin-san`: the cluster-wide admin certificate SANs,
     /// committed as `cluster_config.admin_sans`. Empty on a restore keeps the backup's list.
     #[serde(default)]
     pub admin_sans: Vec<String>,
@@ -236,7 +234,7 @@ pub struct InitOptions {
     pub reserve: ReserveRequest,
 }
 
-/// What `nca setup` prints once. `api_key` is the complete admin key (v2.md §11.13); `Debug`
+/// What `nca setup` prints once. `api_key` is the complete admin key; `Debug`
 /// never shows it.
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub struct InitResult {
@@ -258,7 +256,7 @@ impl std::fmt::Debug for InitResult {
 }
 
 /// The names this machine's admin certificate adds to its advertise IP and addresses
-/// (v2.md §3.4): the cluster-wide list, the machine's own `--admin-san`, the configured
+///: the cluster-wide list, the machine's own `--admin-san`, the configured
 /// `NodeConfig::admin_sans` and the IP the listener is bound to unless unspecified.
 fn machine_admin_sans(
     cfg: &crate::NodeConfig,
@@ -311,11 +309,7 @@ pub fn load_identity(local: &crate::local::LocalHandle) -> Result<Option<Identit
         s.parse::<uuid::Uuid>()
             .map_err(|_| Error::internal("local.db holds a bad uuid"))
     };
-    let worker_ca = get_str(local, keys::WORKER_CA_CERT)?.ok_or_else(|| {
-        Error::forbidden(
-            "legacy cluster credentials require a fresh trust cutover before enrollment",
-        )
-    })?;
+    let worker_ca = need_str(local, keys::WORKER_CA_CERT)?;
     let data_key = get_str(local, keys::DATA_KEY)?
         .map(|key| auth::key32_from_b64(&key).map(DataKey))
         .transpose()?;
@@ -563,8 +557,6 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
         Arc::new(c)
     };
     std::fs::create_dir_all(&cfg.data_dir)?;
-    // A daemon before 1.2.6 left it there when the machine left its cluster.
-    crate::proxy::forget_caddy(&cfg)?;
     let (keys, cluster_id, settings, predicted, staged_restore) = match (&opts.restore, authority) {
         (None, _) => {
             let keys = ClusterKeys {
@@ -657,33 +649,16 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
         if let Some(settings) = &settings {
             commit(
                 &raft,
-                Command::PutResource {
-                    kind: Kind::Cluster,
-                    app: None,
-                    name: "cluster".to_string(),
-                    spec: serde_json::to_value(settings)?,
-                    expected_version: None,
-                    observed_at: None,
+                Command::InitializeCluster {
+                    settings: settings.clone(),
                 },
             )
             .await?;
         }
-        if let Some(membership_idx) = raft.membership_index() {
-            if settings.is_some() {
-                commit(&raft, Command::ActivateCronReplay { membership_idx }).await?;
-                commit(
-                    &raft,
-                    Command::WebhookProtocol {
-                        action: WebhookCommand::Activate { membership_idx },
-                    },
-                )
-                .await?;
-            }
-            commit(&raft, Command::ActivateCellTransitions { membership_idx }).await?;
-        } else if settings.is_some() {
+        if settings.is_some() && raft.membership_index().is_none() {
             return Err(Error::unavailable("new Raft group has no membership index"));
         }
-        // (1.1.0) The cluster-wide admin SANs (v2.md §3.4); a restore without
+        // (1.1.0) The cluster-wide admin SANs; a restore without
         // `--admin-san` keeps the backup's list.
         if !admin_sans.is_empty() {
             commit(
@@ -699,19 +674,21 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
         if restoring {
             restart_handler_runs(&raft, &reader, predicted).await?;
         }
+        // Bootstrap and restore both start with new pair keys. No machine can join first.
+        let (id, sealed) = auth::pairs::generate(identity.keys.vault_key()?)?;
+        commit(&raft, Command::CreatePairSecret { id, sealed }).await?;
         // This machine enrols with a single-use join token like any other.
-        let join = auth::generate_token();
+        use crate::contract::wire::Scope;
+        let join = auth::keys::issue_join_bearer();
         let at = now_ms();
         commit(
             &raft,
             Command::PutToken {
                 id: join.id.clone(),
-                hash: join.hash.clone(),
-                role: "join-control-plane".to_string(),
+                hash: join.hash,
                 expires_at: Some(at + 10 * 60_000),
                 uses_left: Some(1),
-                scoped_role: None,
-                v2: None,
+                grant: TokenGrant::active(Scope::JoinAsController, Labels::new()),
             },
         )
         .await?;
@@ -722,7 +699,7 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
                 install_id: install,
                 token: join.id.clone(),
                 info,
-                recipient_key: Some(identity.cert.key_id()?),
+                recipient_key: identity.cert.key_id()?,
             },
         )
         .await?
@@ -751,26 +728,16 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
         )
         .await?;
         // (1.1.0) The admin API key, active at once: it goes back over the local socket only
-        // (v2.md §3.1: shown once, by `nca setup`).
+        // (shown once, by `nca setup`).
         let admin = auth::keys::issue_key(cluster_id, &identity.keys.ca.cert_pem);
         commit(
             &raft,
             Command::PutToken {
                 id: admin.id.clone(),
                 hash: admin.hash.clone(),
-                role: "admin".to_string(),
                 expires_at: None,
                 uses_left: None,
-                scoped_role: None,
-                v2: Some(TokenV2 {
-                    scope: "admin".to_string(),
-                    state: TokenState::Active,
-                    labels: Labels::new(),
-                    created_by: None,
-                    pending_until: None,
-                    sealed_response: None,
-                    run: None,
-                }),
+                grant: TokenGrant::active(Scope::Admin, Labels::new()),
             },
         )
         .await?;
@@ -837,19 +804,9 @@ fn remove_db(path: &Path) {
 
 /// A restore starts a new Raft group over a `state.db` that already holds the cluster: none
 /// of that state is in the new group's log, which begins at index 0. A machine that joins
-/// catches up from the leader, and with nothing purged the leader sends it that log from
-/// index 0, so the joiner applied the new entries over an empty database: its state diverged
-/// from the leader's, and the first entry whose apply needs a protocol the restored state
-/// had activated (a worker's `RecordPodStart`, "worker receipts are inactive") was a storage
-/// fault, which crash-looped the joiner (the 1.0.0 restore-then-join defect). Every
-/// activation flag (`state_meta` worker, route and volume receipts, lifecycle events,
-/// suspicion, idle episodes, pod restarts, cell transitions, scoped roles, the cron and
-/// webhook protocols) had the same fault: they are activated by an entry of the group that
-/// first ran them, and a restored group never commits that entry again.
-///
-/// So the restored state becomes the group's starting point: once init's entries are
-/// applied (the Raft instance is stopped), the applied state is cut as the group's snapshot
-/// and the log is purged up to it. The leader then sends that snapshot to every joiner
+/// must first receive the restored state or it would replay the log over an empty database.
+/// After initialization stops Raft, take a snapshot and purge the log up to it.
+/// The leader then sends that snapshot to every joiner
 /// before any entry, exactly as to a machine that joins after a log compaction.
 async fn seal_restored_log(cfg: &crate::NodeConfig, store: crate::state::StateStore) -> Result<()> {
     use openraft::storage::{RaftLogStorage, RaftSnapshotBuilder, RaftStateMachine};
@@ -886,7 +843,7 @@ pub struct JoinOptions {
     #[serde(default)]
     pub advertise: Option<SocketAddr>,
     /// (1.1.0) `nca join --admin-san`: this controller's own admin certificate SANs, on top of
-    /// the cluster-wide list it receives (v2.md §3.4). Unused on a worker.
+    /// the cluster-wide list it receives. Unused on a worker.
     #[serde(default)]
     pub admin_sans: Vec<String>,
     /// (1.1.0, P6) `nca join --reserve-cpu/--reserve-memory/--reserve-disk`.
@@ -899,7 +856,6 @@ pub struct JoinOptions {
 pub struct JoinRequest {
     pub install_id: uuid::Uuid,
     pub info: MachineInfo,
-    #[serde(default)]
     pub csr_pem: String,
 }
 
@@ -949,8 +905,6 @@ pub async fn join(node: &crate::Node, opts: JoinOptions) -> Result<MachineId> {
     if let Some(id) = get_str(local, keys::MACHINE_ID)? {
         return id.parse();
     }
-    // A daemon before 1.2.6 left it there when the machine left its cluster.
-    crate::proxy::forget_caddy(&node.cfg)?;
     let own_admin_sans = auth::admin_cert::normalize_sans(&opts.admin_sans)?;
     let install = install_id(local)?;
     let private_key = match get_str(local, keys::KEY)? {
@@ -1135,8 +1089,8 @@ async fn foreign_ca(
 pub(crate) async fn handle_join_for_role(
     cluster: &crate::NodeCluster,
     token_bearer: &str,
-    mut req: JoinRequest,
-    expected_role: Option<crate::v2::wire::MachineRole>,
+    req: JoinRequest,
+    expected_role: Option<crate::contract::wire::MachineRole>,
 ) -> Result<(JoinResponse, Option<TokenId>)> {
     let raft = cluster
         .raft
@@ -1147,31 +1101,25 @@ pub(crate) async fn handle_join_for_role(
         .ok_or_else(|| Error::unavailable("this machine holds no Raft state; try a voter"))?;
     validate_info(&req.info)?;
     raft.read_barrier().await?;
-    // The lookup refuses inactive tokens. A token's role is fixed at issuance, and registration
-    // rechecks the token and charges the use in the state transaction.
-    let (token_id, row) = auth::lookup_bearer(state, token_bearer)?;
-    use crate::v2::wire::MachineRole;
-    let token_role = match auth::Role::parse(&row.role) {
-        auth::Role::Join => MachineRole::Worker,
-        auth::Role::JoinControlPlane => MachineRole::Controller,
-        _ => {
-            // Any other credential is judged as on every other route first: one that is not
-            // valid there (expired, too) is `401`; only a valid one of the wrong kind is `403`.
-            crate::api::v2::scope::authenticate_bearer(cluster, state, token_bearer)?;
-            return Err(Error::forbidden("only a join token may enrol a machine"));
-        }
+    // A valid API key has the wrong scope (403). Invalid credentials are always 401.
+    if token_bearer.starts_with(auth::keys::KEY_PREFIX) {
+        crate::api::admin::scope::authenticate_bearer(cluster, state, token_bearer)?;
+        return Err(Error::forbidden("only a join token may enrol a machine"));
+    }
+    use crate::contract::wire::{MachineRole, Scope};
+    let row = auth::keys::lookup_join(state, token_bearer)?;
+    let token_id = row.id;
+    let token_role = match row.scope {
+        Scope::JoinAsWorker => MachineRole::Worker,
+        Scope::JoinAsController => MachineRole::Controller,
+        _ => return Err(Error::forbidden("only a join token may enrol a machine")),
     };
     if expected_role.is_some_and(|role| role != token_role) {
         return Err(Error::forbidden(
             "join token does not allow the requested machine role",
         ));
     }
-    // Labels of a worker invite apply to every machine that joins with it (v2.md §11.4).
-    if let Some(record) = state.token_record(&token_id)? {
-        for (k, v) in record.labels {
-            req.info.labels.insert(k, v);
-        }
-    }
+    // Registration applies the invitation labels and charges the use atomically.
     let recipient_key = auth::csr_key_id(&req.csr_pem)?;
     let existing = state.machine_by_install_id(req.install_id)?;
     let mut registered = None;
@@ -1204,7 +1152,7 @@ pub(crate) async fn handle_join_for_role(
                     install_id: req.install_id,
                     token: token_id.clone(),
                     info: req.info.clone(),
-                    recipient_key: Some(recipient_key.clone()),
+                    recipient_key: recipient_key.clone(),
                 },
             )
             .await?
@@ -1456,7 +1404,7 @@ impl crate::leader::LeaderTask for VoterTask {
             }
             VoterAction::Promote(id) => ctx.raft.promote(*id).await,
             VoterAction::AddLearner(id, addr) => {
-                // A failed TCP capability probe must not pin the next pass to
+                // A failed attempt to add a learner must not pin the next pass to
                 // this candidate. Continue around the list, including retries.
                 self.last_learner_candidate = Some(*id);
                 ctx.raft.add_learner(*id, *addr).await
@@ -1636,8 +1584,7 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
     if !journal_mode.eq_ignore_ascii_case("delete") {
         return Err(Error::invalid("backup journal mode could not be reset"));
     }
-    // No migration (DECISIONS 22): a backup of nca 1.0.0 (or of a later format) is refused
-    // before anything is read from it, and nothing is written under the data directory.
+    // Check the database format independently of the backup trailer.
     if let Some(found) = crate::state::foreign_state_format(&c, "main")? {
         return Err(Error::invalid(crate::state::state_format_refusal(
             "this backup",
@@ -1702,7 +1649,6 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
         return Err(Error::invalid("the restored machine ID space is exhausted"));
     }
     c.execute_batch("PRAGMA secure_delete=ON; PRAGMA foreign_keys=ON;")?;
-    c.execute_batch(crate::state::schema::STATE_DB)?;
     let tx = c.transaction()?;
     tx.execute_batch(&format!(
         "DROP TABLE {BACKUP_KEYS_TABLE};
@@ -1738,7 +1684,7 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
     //    [`end_lost_cron_runs`]);
     // 2. every other attempt there becomes `unknown`, as in a forced removal. Those are handler
     //    attempts: `init` records each one `failed` ([`restart_handler_runs`]), so the handler
-    //    task delivers its event again with a new attempt (at least once, v2.md §15). An
+    //    task delivers its event again with a new attempt (at least once). An
     //    attempt of any other run is retried by the job pass once its machine is removed, which
     //    the restored leader does at its first pass. Nothing stays `unknown`.
     let now = now_ms();
@@ -1802,15 +1748,14 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
 /// What a restore keeps and what it resets, table by table (1.1.0 state).
 ///
 /// Kept, because it is what the cluster is: the declarations and their history (`resource`,
-/// `revision`, `app_decl`, `decl`, `revision_v2`, `deployment`, `rollout_state`,
+/// `revision`, `app_decl`, `decl`, `declaration_revision`, `deployment`, `rollout_state`,
 /// `generation_digest`, `pinned_secret`, `pod_scale_clock`, `handler`), secrets and their
-/// versions (`secret`, `secret_version`, `secret_version_floor`,
-/// `secret_meta`; the data key comes with the backup), `cluster_config` (the cluster-wide
+/// versions (`secret`, `secret_version`, `secret_version_floor`, with the backup data key), `cluster_config` (the cluster-wide
 /// admin SANs among it), usage (`usage_run`, `usage_report`, `usage_volume`), the event log and every counter in `state_meta` (event, machine,
 /// shortage and revision sequences never go back), cron runs and occurrences (`run`,
 /// `job_run`, `cron_run`, `cron_occurrence`), handler cursors and deliveries, webhook cursors,
 /// delivery log and dead letters (webhooks and handlers deliver at least once, so events after
-/// the backup's cursors are delivered again), volumes (`volume_v2` with its provisioned disks
+/// the backup's cursors are delivered again), volumes (`provisioned_volume` with its provisioned disks
 /// and pending request, `volume_gone`, `volume_home`: a retained volume stays `retained` and a
 /// provisioned one is neither deleted nor created again), and the machine records with their
 /// blocks until the restored leader removes them.
@@ -1885,7 +1830,7 @@ fn reset_machine_bound_state(tx: &rusqlite::Transaction<'_>, now: Millis) -> Res
     crate::state::usage::reset_for_restore(tx, now)?;
     // (1.2.4) An update of the old machines, and its check schedule.
     crate::state::update::reset_for_restore(tx)?;
-    // (1.2.6) The old machines' move from Caddy.
+    // Ingress status belongs to the old machines.
     crate::state::ingress::reset_for_restore(tx)?;
     // (1.2.6) The secret behind their keys, from a file that isn't one of our backups.
     tx.execute_batch(crate::state::pairs::FORGET)?;
@@ -1932,7 +1877,7 @@ fn end_lost_cron_runs(tx: &rusqlite::Transaction<'_>, now: Millis) -> Result<()>
     };
     for (run, app, job, cron_id, attempt, machine) in lost {
         let ordinal = u32::try_from(attempt).map_err(Error::internal)?;
-        // v2.md §12.1: the envelope names the cron's app (none for the engine scope `_crons`
+        // the envelope names the cron's app (none for the engine scope `_crons`
         // of a cron without one, `state::decl_cron::NO_APP_SCOPE`) and the attempt's machine.
         let subject_app = (app != "_crons").then(|| app.clone());
         let data = crate::events::with_subject(
@@ -1993,7 +1938,7 @@ fn append_restore_event(
 /// Handler runs in flight when the backup was taken ran on machines of the old cluster,
 /// which never report to the restored one. Their latest attempt is recorded failed, so the
 /// handler task starts the next attempt of the same delivery on a controller of the restored
-/// cluster with a new per-run key (v2.md §15: the same event, again, for as long as it
+/// cluster with a new per-run key (the same event, again, for as long as it
 /// applies). Nothing older is delivered again. Runs on the restored machine itself, or not
 /// placed yet, are left to the job pass.
 async fn restart_handler_runs(

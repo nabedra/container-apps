@@ -30,7 +30,7 @@ LIVE_MACHINES=3
 source <(sed 's/\r$//' "$HERE/lib.sh")
 # The workload (vzero_server.py) needs a Python image; the ingress of 1.2.5 and older needs its images too. All are loaded
 # into every machine, so the app image is already present on every worker when a wake is timed.
-LIVE_IMAGES=("${VZERO_IMAGE:-python:3.11-alpine}" "${INGRESS_IMAGES[@]}")
+LIVE_IMAGES=("${VZERO_IMAGE:-python:3.11-alpine}")
 
 machines_ready() { nca_on m1 machines | python3 -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if sum(1 for m in d["items"] if m.get("state", m.get("status")) == "active") >= int(sys.argv[1]) else 1)' "$1"; }
 

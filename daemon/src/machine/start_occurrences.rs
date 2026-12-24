@@ -12,7 +12,6 @@ use std::collections::BTreeMap;
 use std::future::Future;
 use std::sync::MutexGuard;
 
-pub(crate) const VIEW_KEY: &str = "pod_restart_receipts_v1";
 const MAX_QUEUED: i64 = 16_384;
 
 fn connection(local: &LocalHandle) -> Result<MutexGuard<'_, Connection>> {
@@ -165,23 +164,6 @@ pub(super) async fn start_existing(
     id: &ContainerId,
     prepare: impl Future<Output = ()>,
 ) -> Result<bool> {
-    let enabled = ctx.view.current().is_some_and(|view| {
-        view.extra
-            .get(VIEW_KEY)
-            .and_then(serde_json::Value::as_bool)
-            == Some(true)
-    });
-    if !enabled {
-        if !eligible(ctx, key) {
-            return Ok(false);
-        }
-        prepare.await;
-        if !eligible(ctx, key) {
-            return Ok(false);
-        }
-        ctx.runtime.start(id).await?;
-        return Ok(true);
-    }
     let Some(_guard) = ctx.status.lock_restart(id) else {
         return Ok(false);
     };

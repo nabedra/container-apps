@@ -19,7 +19,7 @@ pub(super) fn skip(ctx: &Ctx<'_>, run: &JobRunId, job: &str, reason: &str) -> Re
 }
 
 pub(super) fn admit(ctx: &Ctx<'_>, event: Event) -> Result<()> {
-    if !event_type::CURRENT.contains(&event.event_type.as_str()) {
+    if !event_type::is_public(&event.event_type) {
         return Ok(());
     }
     let c = ctx.c;
@@ -67,7 +67,7 @@ pub(super) fn admit(ctx: &Ctx<'_>, event: Event) -> Result<()> {
         if !spec
             .on
             .iter()
-            .any(|p| crate::v3::matches_event(p, &event.event_type))
+            .any(|p| crate::contract::declarations::matches_event(p, &event.event_type))
         {
             continue;
         }
@@ -285,7 +285,7 @@ pub(super) fn dispatch(
         super::tokens::put_run_key(
             ctx,
             key,
-            crate::v2::wire::Scope::Infrastructure,
+            crate::contract::wire::Scope::Infrastructure,
             &run.0,
             handlers::key_expiry(Some(job), ctx.at),
         )?;

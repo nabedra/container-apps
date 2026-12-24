@@ -278,7 +278,7 @@ fn schedule(job: &str, format: &str) -> Value {
 }
 
 fn occurrence(command: &Command, job: &str, due: Millis) -> bool {
-    matches!(command, Command::RecordCronOccurrence { cron, scheduled_at, .. }
+    matches!(command, Command::RecordCronOccurrence { cron, scheduled_at }
         if cron.strip_prefix("_crons/") == Some(job) && *scheduled_at == due)
 }
 
@@ -470,7 +470,6 @@ async fn scheduled_occurrence_proposals_survive_live_failover() {
             entry(Command::RecordCronOccurrence {
                 cron: format!("_crons/{INTERVAL}"),
                 scheduled_at: shifted,
-                skipped: false,
             }),
             Outcome::Ignored,
         )
@@ -486,7 +485,6 @@ async fn scheduled_occurrence_proposals_survive_live_failover() {
                     entry(Command::RecordCronOccurrence {
                         cron: format!("_crons/{job}"),
                         scheduled_at: next + missed * MINUTE,
-                        skipped: false,
                     }),
                     Outcome::Ignored,
                 )

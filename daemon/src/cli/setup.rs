@@ -5,7 +5,7 @@
 
 use super::*;
 use crate::NodeConfig;
-use crate::api::v2::local::{cluster_label, init_refused, join_refused};
+use crate::api::admin::local::{cluster_label, init_refused, join_refused};
 use crate::install;
 use crate::link::token::{self, LinkToken};
 use futures_util::FutureExt;
@@ -515,7 +515,7 @@ impl<'a> Given<'a> {
 
     /// What the website may do, for the person who allows it.
     fn may(&self) -> String {
-        use crate::v2::wire::Scope;
+        use crate::contract::wire::Scope;
         let scope = self.token.scope;
         let what = match scope {
             Scope::Admin => {
@@ -735,8 +735,7 @@ fn save_admin_context(name: &str, advertise: &str, key: &str) -> Result<String> 
 
 // ───────────────────────────── nca join ─────────────────────────────
 
-/// `POST /v3/local/join`: body 1.0.0 `JoinOptions` minus `cell`, plus `reserve` and
-/// `admin_sans` (v2.md §11.13).
+/// Submit the machine’s join options over the local Unix socket.
 pub async fn join(g: &Global, a: JoinArgs) -> Result<()> {
     if !a.token_stdin {
         return Err(Error::invalid(

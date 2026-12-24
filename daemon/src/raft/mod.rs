@@ -144,8 +144,6 @@ struct RaftInner {
     /// leader held its quorum: a follower's or standby's evidence that a quorum is reachable
     /// ([`RaftHandle::status_view`]).
     heard: std::sync::Mutex<Option<(u64, std::time::Instant, bool)>>,
-    /// See [`crate::state::pairs::Holders`].
-    pair_holders: crate::state::pairs::Holders,
 }
 
 /// One leadership of this node as its quorum acknowledgements show it. Fed by the metrics
@@ -333,7 +331,6 @@ impl RaftHandle {
         let bind = crate::api::client::listen_bind(cfg.listen);
         let network = net::Network {
             me: id.0,
-            store: store.clone(),
             pool: net::Pool::new(tls.client.clone(), bind),
             members: net::Pool::new(tls.member_client.clone(), bind),
             // An append that carries entries may take longer than one election timeout under
@@ -403,7 +400,6 @@ impl RaftHandle {
             recovering_membership: initially_active,
             quorum,
             heard: Default::default(),
-            pair_holders: Default::default(),
         });
         let watcher = tokio::spawn(watch_metrics(Arc::downgrade(&inner)));
         if let Ok(mut w) = inner.watcher.lock() {
@@ -489,109 +485,15 @@ impl RaftHandle {
         tokio::time::timeout(timeout, wait).await.ok().flatten()
     }
 
-    /// [`crate::state::StateReader::older_daemon`] of this node's state.
-    pub(crate) fn older_daemon(&self, since: &str) -> Result<Option<String>> {
-        self.inner.store.reader().older_daemon(since)
-    }
-
     /// Writes one entry through the local Raft (must be leader).
     async fn write_entry(&self, entry: Entry) -> Result<Response> {
         self.write_entry_at(entry).await.map(|(r, _)| r)
     }
 
-    pub(crate) fn pair_holders(&self) -> &crate::state::pairs::Holders {
-        &self.inner.pair_holders
-    }
-
     /// [`Self::write_entry`], with the log index of the entry. OpenRaft answers once the
     /// leader applied it, so this node's state already shows it.
-    async fn write_entry_at(&self, mut entry: Entry) -> Result<(Response, u64)> {
+    async fn write_entry_at(&self, entry: Entry) -> Result<(Response, u64)> {
         use std::sync::atomic::Ordering::Relaxed;
-        if matches!(entry.command, Command::ScalePodBounded { .. }) {
-            return Err(Error::invalid("guarded scale is selected by the leader"));
-        }
-        let _scale_membership = self.prepare_guarded_scale(&mut entry).await?;
-        for command in proposal_commands(&entry.command)? {
-            match command {
-                Command::RecordNextCronOccurrence { .. }
-                | Command::RecoverCron { .. }
-                | Command::AdvanceCronSweep { .. }
-                    if !self.cron_replay_active() =>
-                {
-                    return Err(Error::conflict("cron replay is inactive"));
-                }
-                Command::WebhookProtocol { action }
-                    if !matches!(action, WebhookCommand::Activate { .. })
-                        && !self.webhook_protocol_active() =>
-                {
-                    return Err(Error::conflict("cluster webhook protocol is inactive"));
-                }
-                _ => {}
-            }
-        }
-        // An older daemon can neither apply nor store these commands (`state::links`).
-        let newer: std::collections::BTreeSet<(&str, &str)> = proposal_commands(&entry.command)?
-            .iter()
-            .map(|command| match command {
-                Command::InfrastructureAction { command, .. } => &**command,
-                command => command,
-            })
-            .filter_map(|command| match command {
-                Command::DeployResources { batch } => batch
-                    .resources
-                    .iter()
-                    .find_map(|(_, d)| crate::state::responders::since_126(&d.declared))
-                    .map(|what| (crate::state::SINCE_126, what)),
-                Command::MoveBuiltinImage { .. } => {
-                    Some((crate::state::SINCE_126, "built-in images"))
-                }
-                Command::ClaimEbs { .. }
-                | Command::AnswerVolumeRequest {
-                    answer:
-                        VolumeReply::Done {
-                            initialize_ebs: Some(_),
-                            ..
-                        },
-                    ..
-                } => Some((crate::state::SINCE_126, "EBS initialization")),
-                Command::ShortageFailed { .. } => {
-                    Some((crate::state::SINCE_126, "the reason of a shortage"))
-                }
-                Command::PutLink { .. }
-                | Command::SetLinkState { .. }
-                | Command::RemoveLink { .. } => Some((crate::state::links::SINCE, "cluster links")),
-                Command::PutAcmeAccount { .. }
-                | Command::AutomaticCertificate { .. }
-                | Command::AdoptCertificates { .. } => {
-                    Some((crate::state::SINCE_126, "automatic certificates"))
-                }
-                Command::AllocateSurge { .. } | Command::ReplaceSlot { .. } => {
-                    Some((crate::state::SURGE_SINCE, "this rollout command"))
-                }
-                // Their callers do without them while an older daemon may be there.
-                Command::LabelMachine { .. } | Command::RecordImagePlatform { .. } => Some((
-                    crate::state::LABEL_AND_PLATFORM_SINCE,
-                    "this machine command",
-                )),
-                Command::JudgeTrial { .. }
-                | Command::IngressHandedOver { .. }
-                | Command::IngressMove { .. } => {
-                    Some((crate::state::SINCE_126, "the ingress of nca"))
-                }
-                Command::CreatePairSecret { .. } | Command::HoldPairSecret { .. } => {
-                    Some((crate::state::SINCE_126, "the keys between machines"))
-                }
-                _ => None,
-            })
-            .collect();
-        for (since, what) in newer {
-            if let Some(old) = self.older_daemon(since)? {
-                return Err(Error::unavailable(format!(
-                    "a machine of this cluster runs nca {old}, which does not know {what}; try \
-                     again when every machine is updated"
-                )));
-            }
-        }
         // G09_QuorumPreserved at the leave itself: wherever it was asked (the voter's own
         // `leave`, a forwarded one, `machines.leave`), the leader decides it.
         for command in proposal_commands(&entry.command)? {
@@ -604,107 +506,7 @@ impl RaftHandle {
                 self.voter_leave_keeps_quorum(*id).await?;
             }
         }
-        let activation = match &entry.command {
-            Command::DrainCell { membership_idx, .. }
-            | Command::ActivateCellLifecycle { membership_idx }
-                if !self.cell_drain_active() =>
-            {
-                Some((
-                    *membership_idx,
-                    net::CELL_DRAIN_HEADER,
-                    net::CELL_DRAIN_VERSION,
-                ))
-            }
-            Command::ActivateCronReplay { membership_idx } if !self.cron_replay_active() => Some((
-                *membership_idx,
-                net::CRON_REPLAY_HEADER,
-                net::CRON_REPLAY_VERSION,
-            )),
-            Command::WebhookProtocol {
-                action: WebhookCommand::Activate { membership_idx },
-            } if !self.webhook_protocol_active() => Some((
-                *membership_idx,
-                net::WEBHOOK_PROTOCOL_HEADER,
-                net::WEBHOOK_PROTOCOL_VERSION,
-            )),
-            Command::ActivateLifecycleEvents { membership_idx }
-                if !self.lifecycle_events_active() =>
-            {
-                Some((
-                    *membership_idx,
-                    net::LIFECYCLE_EVENTS_HEADER,
-                    net::LIFECYCLE_EVENTS_VERSION,
-                ))
-            }
-            Command::ActivateMachineSuspicion { membership_idx }
-                if !self.machine_suspicion_active() =>
-            {
-                Some((
-                    *membership_idx,
-                    net::MACHINE_SUSPICION_HEADER,
-                    net::MACHINE_SUSPICION_VERSION,
-                ))
-            }
-            Command::ActivateWorkerReceipts { membership_idx }
-                if !self.worker_receipts_active() =>
-            {
-                Some((
-                    *membership_idx,
-                    net::WORKER_RECEIPTS_HEADER,
-                    net::WORKER_RECEIPTS_VERSION,
-                ))
-            }
-            Command::ActivateRouteReceipts { membership_idx } if !self.route_receipts_active() => {
-                Some((
-                    *membership_idx,
-                    net::ROUTE_RECEIPTS_HEADER,
-                    net::ROUTE_RECEIPTS_VERSION,
-                ))
-            }
-            Command::ActivateVolumeReceipts { membership_idx }
-                if !self.volume_receipts_active() =>
-            {
-                Some((
-                    *membership_idx,
-                    net::VOLUME_RECEIPTS_HEADER,
-                    net::VOLUME_RECEIPTS_VERSION,
-                ))
-            }
-            Command::ActivateMachineIdle { membership_idx } if !self.machine_idle_active() => {
-                Some((
-                    *membership_idx,
-                    net::MACHINE_IDLE_HEADER,
-                    net::MACHINE_IDLE_VERSION,
-                ))
-            }
-            Command::ActivateJobVolumeReceipts { membership_idx }
-                if !self.job_volume_receipts_active() =>
-            {
-                Some((
-                    *membership_idx,
-                    net::JOB_VOLUME_RECEIPTS_HEADER,
-                    net::JOB_VOLUME_RECEIPTS_VERSION,
-                ))
-            }
-            Command::ActivatePodRestarts { membership_idx } if !self.pod_restarts_active() => {
-                Some((
-                    *membership_idx,
-                    net::POD_RESTARTS_HEADER,
-                    net::POD_RESTARTS_VERSION,
-                ))
-            }
-            Command::ActivateCellTransitions { membership_idx }
-                if !self.cell_transitions_active() =>
-            {
-                Some((
-                    *membership_idx,
-                    net::CELL_TRANSITIONS_HEADER,
-                    net::CELL_TRANSITIONS_VERSION,
-                ))
-            }
-            _ => None,
-        };
-        let _membership = if let Some((expected, header, version)) = activation {
+        let _membership = if let Command::DrainCell { membership_idx, .. } = &entry.command {
             let guard = self.inner.membership_lock.lock().await;
             let metrics = self.require_leader()?;
             if metrics
@@ -712,18 +514,9 @@ impl RaftHandle {
                 .log_id()
                 .as_ref()
                 .map(|id| id.index)
-                != Some(expected)
+                != Some(*membership_idx)
             {
-                return Err(Error::conflict("Raft membership changed before activation"));
-            }
-            let membership = membership_from(&metrics);
-            for id in membership.voters.into_iter().chain(membership.learners) {
-                if id.0 != self.inner.me {
-                    let addr = self
-                        .node_addr(id)
-                        .ok_or_else(|| Error::unavailable("Raft member has no address"))?;
-                    self.require_protocol_peer(addr, header, version).await?;
-                }
+                return Err(Error::conflict("Raft membership changed before cell drain"));
             }
             Some(guard)
         } else {
@@ -769,7 +562,7 @@ impl RaftHandle {
     /// after the write arrived (OpenRaft's ReadIndex confirmation, without its wait for the
     /// local apply; a single voter passes at once). Without it the write is refused "not the
     /// leader" with nothing proposed, and the caller answers `503 unavailable` once no leader
-    /// takes it (v2.md §5: no quorum is `503`, the write was not proposed).
+    /// takes it (no quorum is `503`, the write was not proposed).
     ///
     /// OpenRaft alone accepts a proposal for one leader lease (`election_timeout_max`) after
     /// the last quorum acknowledgement. A write that arrives in that window after the other
@@ -795,77 +588,6 @@ impl RaftHandle {
                 "{NOT_LEADER}: no quorum confirmed this leader in time"
             ))),
         }
-    }
-
-    /// Scale remains a legacy command on the forwarding wire. The leader alone selects
-    /// bounded apply under the membership lock for the first compatible log entry.
-    async fn prepare_guarded_scale(
-        &self,
-        entry: &mut Entry,
-    ) -> Result<Option<tokio::sync::MutexGuard<'_, ()>>> {
-        let Command::ScalePod {
-            app,
-            pod,
-            replicas,
-            observed_at,
-        } = &mut entry.command
-        else {
-            return Ok(None);
-        };
-        let (supported, guard) = if self.guarded_scale_active() {
-            (true, None)
-        } else {
-            let guard = self.inner.membership_lock.lock().await;
-            let metrics = self.require_leader()?;
-            let supported = self.guarded_scale_active()
-                || self
-                    .guarded_scale_cohort_supports(&membership_from(&metrics))
-                    .await;
-            (supported, Some(guard))
-        };
-        if supported {
-            entry.command = Command::ScalePodBounded {
-                app: std::mem::take(app),
-                pod: std::mem::take(pod),
-                replicas: *replicas,
-                observed_at: *observed_at,
-            };
-        } else {
-            // Legacy readers cannot apply the new command. Preserve the existing
-            // wire operation and clamp against the current leader's best observation.
-            if let Some(row) = self
-                .inner
-                .store
-                .reader()
-                .resource(Kind::Pod, Some(app), pod)?
-            {
-                let spec: Pod = serde_json::from_value(row.spec).map_err(Error::internal)?;
-                if let Some(policy) = spec.autoscaling {
-                    *replicas = policy.clamp_replicas(*replicas);
-                }
-            }
-            check_replica_names(pod, *replicas)?;
-        }
-        Ok(guard)
-    }
-
-    async fn guarded_scale_cohort_supports(&self, membership: &Membership) -> bool {
-        use futures_util::stream::{FuturesUnordered, StreamExt};
-        let mut probes = FuturesUnordered::new();
-        for id in membership.voters.iter().chain(&membership.learners) {
-            if id.0 != self.inner.me {
-                let Some(addr) = self.node_addr(*id) else {
-                    return false;
-                };
-                probes.push(self.require_guarded_scale_peer(addr));
-            }
-        }
-        while let Some(result) = probes.next().await {
-            if result.is_err() {
-                return false;
-            }
-        }
-        true
     }
 
     /// Waits until this node's `state.db` has applied `index`, at most until `deadline`.
@@ -1307,21 +1029,6 @@ impl RaftHandle {
                     leader.addr,
                     &env,
                     self.inner.cfg.propose_timeout,
-                    self.webhook_protocol_active(),
-                    self.cron_replay_active(),
-                    self.guarded_scale_active(),
-                    self.conditional_delete_active(),
-                    self.lifecycle_events_active(),
-                    self.machine_suspicion_active(),
-                    self.worker_receipts_active(),
-                    self.route_receipts_active(),
-                    self.volume_receipts_active(),
-                    self.machine_idle_active(),
-                    self.job_volume_receipts_active(),
-                    self.pod_restarts_active(),
-                    self.cell_drain_active(),
-                    self.cell_transitions_active(),
-                    self.scoped_roles_active(),
                 );
                 // The answer of a leader that died never comes: the next one is asked as soon
                 // as it is known.
@@ -1444,7 +1151,7 @@ impl RaftHandle {
         membership_from(&self.metrics())
     }
 
-    /// Membership log index to include in a coordinated format activation.
+    /// Membership log index for a coordinated cell drain.
     pub fn membership_index(&self) -> Option<LogIndex> {
         self.metrics()
             .membership_config
@@ -1453,192 +1160,8 @@ impl RaftHandle {
             .map(|id| id.index)
     }
 
-    pub(crate) fn webhook_protocol_active(&self) -> bool {
-        self.inner.store.webhook_protocol_active()
-    }
-
-    pub(crate) fn cron_replay_active(&self) -> bool {
-        self.inner.store.cron_replay_active()
-    }
-
-    pub(crate) fn guarded_scale_active(&self) -> bool {
-        self.inner.store.guarded_scale_active()
-    }
-
-    pub(crate) fn conditional_delete_active(&self) -> bool {
-        self.inner.store.conditional_delete_active()
-    }
-
-    pub(crate) fn lifecycle_events_active(&self) -> bool {
-        self.inner.store.lifecycle_events_active()
-    }
-
-    pub(crate) fn machine_suspicion_active(&self) -> bool {
-        self.inner.store.machine_suspicion_active()
-    }
-
-    pub(crate) fn worker_receipts_active(&self) -> bool {
-        self.inner.store.worker_receipts_active()
-    }
-
-    pub(crate) fn route_receipts_active(&self) -> bool {
-        self.inner.store.route_receipts_active()
-    }
-
-    pub(crate) fn volume_receipts_active(&self) -> bool {
-        self.inner.store.volume_receipts_active()
-    }
-
-    pub(crate) fn machine_idle_active(&self) -> bool {
-        self.inner.store.machine_idle_active()
-    }
-
-    async fn require_machine_idle_peer(&self, addr: SocketAddr) -> Result<()> {
-        self.require_protocol_peer(addr, net::MACHINE_IDLE_HEADER, net::MACHINE_IDLE_VERSION)
-            .await
-    }
-
-    pub(crate) fn job_volume_receipts_active(&self) -> bool {
-        self.inner.store.job_volume_receipts_active()
-    }
-
-    pub(crate) fn pod_restarts_active(&self) -> bool {
-        self.inner.store.pod_restarts_active()
-    }
-
-    async fn require_pod_restarts_peer(&self, addr: SocketAddr) -> Result<()> {
-        self.require_protocol_peer(addr, net::POD_RESTARTS_HEADER, net::POD_RESTARTS_VERSION)
-            .await
-    }
-
-    async fn require_job_volume_receipts_peer(&self, addr: SocketAddr) -> Result<()> {
-        self.require_protocol_peer(
-            addr,
-            net::JOB_VOLUME_RECEIPTS_HEADER,
-            net::JOB_VOLUME_RECEIPTS_VERSION,
-        )
-        .await
-    }
-
-    async fn require_volume_receipts_peer(&self, addr: SocketAddr) -> Result<()> {
-        self.require_protocol_peer(
-            addr,
-            net::VOLUME_RECEIPTS_HEADER,
-            net::VOLUME_RECEIPTS_VERSION,
-        )
-        .await
-    }
-
-    async fn require_route_receipts_peer(&self, addr: SocketAddr) -> Result<()> {
-        self.require_protocol_peer(
-            addr,
-            net::ROUTE_RECEIPTS_HEADER,
-            net::ROUTE_RECEIPTS_VERSION,
-        )
-        .await
-    }
-
-    async fn require_worker_receipts_peer(&self, addr: SocketAddr) -> Result<()> {
-        self.require_protocol_peer(
-            addr,
-            net::WORKER_RECEIPTS_HEADER,
-            net::WORKER_RECEIPTS_VERSION,
-        )
-        .await
-    }
-
-    pub(crate) fn cell_drain_active(&self) -> bool {
-        self.inner.store.cell_drain_active()
-    }
-
-    pub(crate) fn cell_transitions_active(&self) -> bool {
-        self.inner.store.cell_transitions_active()
-    }
-
-    async fn require_cell_transitions_peer(&self, addr: SocketAddr) -> Result<()> {
-        self.require_protocol_peer(
-            addr,
-            net::CELL_TRANSITIONS_HEADER,
-            net::CELL_TRANSITIONS_VERSION,
-        )
-        .await
-    }
-
-    pub(crate) fn scoped_roles_active(&self) -> bool {
-        self.inner.store.scoped_roles_active()
-    }
-
-    async fn require_cell_drain_peer(&self, addr: SocketAddr) -> Result<()> {
-        self.require_protocol_peer(addr, net::CELL_DRAIN_HEADER, net::CELL_DRAIN_VERSION)
-            .await
-    }
-
-    async fn require_suspicion_peer(&self, addr: SocketAddr) -> Result<()> {
-        self.require_protocol_peer(
-            addr,
-            net::MACHINE_SUSPICION_HEADER,
-            net::MACHINE_SUSPICION_VERSION,
-        )
-        .await
-    }
-
-    async fn require_lifecycle_peer(&self, addr: SocketAddr) -> Result<()> {
-        self.require_protocol_peer(
-            addr,
-            net::LIFECYCLE_EVENTS_HEADER,
-            net::LIFECYCLE_EVENTS_VERSION,
-        )
-        .await
-    }
-
     pub(crate) fn pagination_epoch(&self) -> i64 {
         self.inner.store.pagination_epoch()
-    }
-
-    pub(crate) async fn require_webhook_peer(&self, addr: SocketAddr) -> Result<()> {
-        self.require_protocol_peer(
-            addr,
-            net::WEBHOOK_PROTOCOL_HEADER,
-            net::WEBHOOK_PROTOCOL_VERSION,
-        )
-        .await
-    }
-
-    async fn require_cron_peer(&self, addr: SocketAddr) -> Result<()> {
-        self.require_protocol_peer(addr, net::CRON_REPLAY_HEADER, net::CRON_REPLAY_VERSION)
-            .await
-    }
-
-    async fn require_guarded_scale_peer(&self, addr: SocketAddr) -> Result<()> {
-        self.require_protocol_peer(addr, net::GUARDED_SCALE_HEADER, net::GUARDED_SCALE_VERSION)
-            .await
-    }
-
-    async fn require_protocol_peer(
-        &self,
-        addr: SocketAddr,
-        header: &str,
-        version: &str,
-    ) -> Result<()> {
-        let pool = self.peer_pool();
-        let call = pool.exchange(
-            addr,
-            hyper::Method::GET,
-            net::WEBHOOK_PROTOCOL_PATH,
-            &[],
-            bytes::Bytes::new(),
-        );
-        match tokio::time::timeout(self.inner.cfg.propose_timeout, call).await {
-            Ok(Ok((status, headers, _)))
-                if status.is_success()
-                    && headers.get(header).and_then(|v| v.to_str().ok()) == Some(version) =>
-            {
-                Ok(())
-            }
-            _ => Err(Error::unavailable(format!(
-                "peer {addr} has not verified {header} support"
-            ))),
-        }
     }
 
     /// The advertise address Raft holds for a member.
@@ -1685,63 +1208,6 @@ impl RaftHandle {
         let current = membership_from(&m);
         if current.voters.contains(&id) || current.learners.contains(&id) {
             return Ok(());
-        }
-        // A newly elected leader may not have applied the first bounded entry when
-        // membership control starts. Check the serving position before admitting a learner.
-        if !self.guarded_scale_active()
-            || !self.conditional_delete_active()
-            || !self.lifecycle_events_active()
-            || !self.machine_suspicion_active()
-            || !self.worker_receipts_active()
-            || !self.route_receipts_active()
-            || !self.volume_receipts_active()
-            || !self.machine_idle_active()
-            || !self.job_volume_receipts_active()
-            || !self.pod_restarts_active()
-            || !self.cell_drain_active()
-            || !self.cell_transitions_active()
-            || !self.scoped_roles_active()
-        {
-            self.read_barrier().await?;
-        }
-        if self.webhook_protocol_active() {
-            self.require_webhook_peer(addr).await?;
-        }
-        if self.cron_replay_active() {
-            self.require_cron_peer(addr).await?;
-        }
-        if self.guarded_scale_active() {
-            self.require_guarded_scale_peer(addr).await?;
-        }
-        if self.lifecycle_events_active() {
-            self.require_lifecycle_peer(addr).await?;
-        }
-        if self.machine_suspicion_active() {
-            self.require_suspicion_peer(addr).await?;
-        }
-        if self.worker_receipts_active() {
-            self.require_worker_receipts_peer(addr).await?;
-        }
-        if self.route_receipts_active() {
-            self.require_route_receipts_peer(addr).await?;
-        }
-        if self.volume_receipts_active() {
-            self.require_volume_receipts_peer(addr).await?;
-        }
-        if self.machine_idle_active() {
-            self.require_machine_idle_peer(addr).await?;
-        }
-        if self.job_volume_receipts_active() {
-            self.require_job_volume_receipts_peer(addr).await?;
-        }
-        if self.pod_restarts_active() {
-            self.require_pod_restarts_peer(addr).await?;
-        }
-        if self.cell_drain_active() {
-            self.require_cell_drain_peer(addr).await?;
-        }
-        if self.cell_transitions_active() {
-            self.require_cell_transitions_peer(addr).await?;
         }
         let fut = self
             .inner
@@ -1805,81 +1271,8 @@ impl RaftHandle {
         if !caught_up(&m, self.inner.me, id.0, &self.inner.cfg) {
             return Err(Error::conflict(format!("standby {id} has not caught up")));
         }
-        if !self.guarded_scale_active()
-            || !self.conditional_delete_active()
-            || !self.lifecycle_events_active()
-            || !self.machine_suspicion_active()
-            || !self.worker_receipts_active()
-            || !self.route_receipts_active()
-            || !self.volume_receipts_active()
-            || !self.machine_idle_active()
-            || !self.job_volume_receipts_active()
-            || !self.pod_restarts_active()
-            || !self.cell_drain_active()
-            || !self.cell_transitions_active()
-            || !self.scoped_roles_active()
-        {
-            self.read_barrier().await?;
-        }
-        if self.webhook_protocol_active()
-            || self.cron_replay_active()
-            || self.guarded_scale_active()
-            || self.conditional_delete_active()
-            || self.lifecycle_events_active()
-            || self.machine_suspicion_active()
-            || self.worker_receipts_active()
-            || self.route_receipts_active()
-            || self.volume_receipts_active()
-            || self.machine_idle_active()
-            || self.job_volume_receipts_active()
-            || self.pod_restarts_active()
-            || self.cell_drain_active()
-            || self.cell_transitions_active()
-            || self.scoped_roles_active()
-        {
-            let addr = self
-                .node_addr(id)
-                .ok_or_else(|| Error::unavailable("standby has no address"))?;
-            if self.webhook_protocol_active() {
-                self.require_webhook_peer(addr).await?;
-            }
-            if self.cron_replay_active() {
-                self.require_cron_peer(addr).await?;
-            }
-            if self.guarded_scale_active() {
-                self.require_guarded_scale_peer(addr).await?;
-            }
-            if self.lifecycle_events_active() {
-                self.require_lifecycle_peer(addr).await?;
-            }
-            if self.machine_suspicion_active() {
-                self.require_suspicion_peer(addr).await?;
-            }
-            if self.worker_receipts_active() {
-                self.require_worker_receipts_peer(addr).await?;
-            }
-            if self.route_receipts_active() {
-                self.require_route_receipts_peer(addr).await?;
-            }
-            if self.volume_receipts_active() {
-                self.require_volume_receipts_peer(addr).await?;
-            }
-            if self.machine_idle_active() {
-                self.require_machine_idle_peer(addr).await?;
-            }
-            if self.job_volume_receipts_active() {
-                self.require_job_volume_receipts_peer(addr).await?;
-            }
-            if self.pod_restarts_active() {
-                self.require_pod_restarts_peer(addr).await?;
-            }
-            if self.cell_drain_active() {
-                self.require_cell_drain_peer(addr).await?;
-            }
-            if self.cell_transitions_active() {
-                self.require_cell_transitions_peer(addr).await?;
-            }
-        }
+        self.node_addr(id)
+            .ok_or_else(|| Error::unavailable("standby has no address"))?;
         self.change(ChangeMembers::AddVoterIds(BTreeSet::from([id.0])))
             .await
     }
@@ -2122,32 +1515,14 @@ impl RaftHandle {
     ) -> Result<ForwardAnswer> {
         for command in proposal_commands(&entry_command)? {
             match command {
-                Command::ActivateLifecycleEvents { .. } | Command::ActivateCellLifecycle { .. } => {
-                    return Err(Error::forbidden(
-                        "lifecycle activation is internal to the leader",
-                    ));
-                }
-                Command::ActivateMachineIdle { .. } => {
-                    return Err(Error::forbidden(
-                        "machine idle activation is internal to the leader",
-                    ));
-                }
-                Command::ActivateMachineSuspicion { .. }
-                | Command::ObserveMachineSuspicion { .. }
-                | Command::ReleaseUnacknowledged { .. } => {
+                Command::ObserveMachineSuspicion { .. } | Command::ReleaseUnacknowledged { .. } => {
                     return Err(Error::forbidden(
                         "suspicion requires a local leader observation",
                     ));
                 }
-                Command::ActivateWorkerReceipts { .. }
-                | Command::RecordPodStart { .. }
+                Command::RecordPodStart { .. }
                 | Command::RecordPodRestart { .. }
-                | Command::ActivateRouteReceipts { .. }
                 | Command::RecordRouteReady { .. }
-                | Command::ActivateVolumeReceipts { .. }
-                | Command::ActivateJobVolumeReceipts { .. }
-                | Command::ActivatePodRestarts { .. }
-                | Command::ActivateCellTransitions { .. }
                 | Command::LocalDiskDeleted { .. }
                 | Command::ClaimEbs { .. }
                 | Command::RecordVolumeReceipt { .. } => {
@@ -2178,18 +1553,9 @@ impl RaftHandle {
                         "worker observation events require their committed cause",
                     ));
                 }
-                Command::ScalePodBounded { .. } => {
-                    return Err(Error::forbidden("guarded scale is selected by the leader"));
-                }
-                Command::IngressMove {
-                    state: IngressState::Switching,
-                    ..
-                } => {
-                    return Err(Error::forbidden(
-                        "the leader decides which ingress machine moves",
-                    ));
-                }
-                Command::PutAcmeAccount { .. } | Command::AutomaticCertificate { .. } => {
+                Command::PutAcmeAccount { .. }
+                | Command::AutomaticCertificate { .. }
+                | Command::SetInternalRoot { .. } => {
                     return Err(Error::forbidden("the leader orders certificates"));
                 }
                 Command::CreatePairSecret { .. } => {
@@ -2202,16 +1568,12 @@ impl RaftHandle {
                         "a link's state is set by the leader that calls its website",
                     ));
                 }
-                Command::WebhookProtocol { action }
-                    if !matches!(action, WebhookCommand::Activate { .. }) =>
-                {
+                Command::WebhookProtocol { .. } => {
                     return Err(Error::forbidden(
                         "webhook dispatch commands are internal to the leader",
                     ));
                 }
-                Command::RecordCronOccurrence { .. }
-                | Command::RecordNextCronOccurrence { .. }
-                | Command::AdvanceCronSweep { .. } => {
+                Command::RecordCronOccurrence { .. } => {
                     return Err(Error::forbidden(
                         "cron sweep commands are internal to the leader",
                     ));
@@ -2246,7 +1608,7 @@ impl RaftHandle {
     }
 }
 
-/// A nested command must pass format checks before serialization into Raft.
+/// Apply the same proposal restrictions to commands nested in a batch.
 fn proposal_commands(command: &Command) -> Result<&[Command]> {
     let Command::Batch { commands } = command else {
         return Ok(std::slice::from_ref(command));
@@ -2254,24 +1616,8 @@ fn proposal_commands(command: &Command) -> Result<&[Command]> {
     for command in commands {
         match command {
             Command::Batch { .. } => return Err(Error::invalid("a batch cannot contain a batch")),
-            Command::ActivateCronReplay { .. }
-            | Command::ActivateMachineSuspicion { .. }
-            | Command::ActivateCellLifecycle { .. }
-            | Command::ActivateWorkerReceipts { .. }
-            | Command::ActivateRouteReceipts { .. }
-            | Command::ActivateVolumeReceipts { .. }
-            | Command::ActivateMachineIdle { .. }
-            | Command::ActivateJobVolumeReceipts { .. }
-            | Command::ActivatePodRestarts { .. }
-            | Command::ActivateCellTransitions { .. }
-            | Command::ScalePodBounded { .. }
-            | Command::DeleteResourceIfMatch { .. }
-            | Command::WebhookProtocol {
-                action: WebhookCommand::Activate { .. },
-            } => {
-                return Err(Error::invalid(
-                    "protocol activation must be a standalone command",
-                ));
+            Command::DrainCell { .. } | Command::WebhookProtocol { .. } => {
+                return Err(Error::invalid("command must stand alone"));
             }
             _ => {}
         }
@@ -2314,7 +1660,7 @@ fn is_not_leader(e: &Error) -> bool {
 
 /// What the leader tells a forwarding follower about a proposal it answers with error `e`
 /// ([`net::PROPOSAL_HEADER`]): every error of the propose route except `unknown_outcome` is
-/// answered before anything is appended (v2.md §5: `503` means not proposed), so it is a
+/// answered before anything is appended (`503` means not proposed), so it is a
 /// refusal, [`net::REFUSED_NOT_LEADER`] when another leader may take the proposal. `None`:
 /// the outcome is unknown.
 pub(crate) fn proposal_refusal(e: &Error) -> Option<&'static str> {

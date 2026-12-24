@@ -376,7 +376,7 @@ impl RaftStateMachine<TypeConfig> for StateMachine {
 mod snapshot_integration {
     use super::*;
     use crate::state::{RaftApplyEntry, StateStore};
-    use crate::types::{Entry, WebhookCommand};
+    use crate::types::Entry;
     use openraft::type_config::alias::VoteOf;
 
     #[tokio::test]
@@ -391,15 +391,8 @@ mod snapshot_integration {
         let log_id = |idx| LogId::new(leader.leader_id().to_committed(), idx);
         let previous_position = Some(log_id(3));
 
-        for (idx, command) in [
-            (2, Command::ActivateCronReplay { membership_idx: 1 }),
-            (
-                3,
-                Command::WebhookProtocol {
-                    action: WebhookCommand::Activate { membership_idx: 1 },
-                },
-            ),
-        ] {
+        for idx in 2..=3 {
+            let command = crate::events::event("pod.ready", serde_json::Value::Null);
             assert!(
                 store
                     .apply_raft_entries(&[RaftApplyEntry {
@@ -434,13 +427,10 @@ mod snapshot_integration {
         };
 
         for (sql, expected) in [
+            ("DROP TABLE cron_state", "snapshot lacks table cron_state"),
             (
-                "DELETE FROM cron_protocol",
-                "snapshot predates active cron replay protocol",
-            ),
-            (
-                "UPDATE state_meta SET value = 2 WHERE key = 'webhook_protocol'",
-                "incompatible snapshot webhook protocol 2",
+                "UPDATE state_meta SET value = 5 WHERE key = 'state_format'",
+                "the snapshot holds state format 5",
             ),
         ] {
             let fixture = dir.join("incompatible.db");
@@ -466,7 +456,6 @@ mod snapshot_integration {
         assert_eq!(recovered.meta, cached.meta);
         assert_eq!(recovered.snapshot.0, cached.snapshot.0);
         assert_eq!(reopened.applied_state().await.unwrap().0, previous_position);
-        assert!(reopened.store.cron_replay_active());
-        assert!(reopened.store.webhook_protocol_active());
+        assert_eq!(reopened.store.reader().applied(), 3);
     }
 }

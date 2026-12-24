@@ -9,10 +9,9 @@
 //! ([`crate::net::ports`]) is there before the program is.
 //!
 //! What the script needs to know of a pod is an annotation Docker keeps with the container, and
-//! the script does not need this program: a pod starts again after a reboot, and under a daemon
-//! of 1.2.4. A later version of the script has to read the annotations of this one.
+//! the script can restart a pod across reboots. Future scripts must read these annotations.
 //!
-//! Where any of this cannot be, pods are on Docker's network as before.
+//! Hosts without runtime support use Docker networking.
 
 use super::*;
 use crate::NodeConfig;

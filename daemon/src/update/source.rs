@@ -6,7 +6,7 @@
 //! (`release::Release::verified`) and a binary only with the size and SHA-256 that file names.
 
 use super::release::Asset;
-use crate::v2::validate::webhook::TargetPolicy;
+use crate::contract::validate::webhook::TargetPolicy;
 use axum::http::{Response, StatusCode, Uri, header};
 use bytes::Bytes;
 use http_body_util::{BodyExt, Full};

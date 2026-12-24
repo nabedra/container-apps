@@ -27,8 +27,7 @@ use tokio::time::{Instant, Sleep};
 pub const MAX_HEAD: usize = 64 << 10;
 /// `hyper` sets aside a place for each of so many names.
 pub const MAX_HEADERS: usize = 1000;
-/// Empty lines passed over after a `POST`, as the ingress before this one. Some old clients send one
-/// after a body (RFC 9112, section 2.2).
+/// Empty lines skipped after a POST body (RFC 9112, section 2.2).
 const BREAKS: u8 = 2;
 /// For a visitor to send a head.
 pub const HEAD_TIME: Duration = Duration::from_secs(60);

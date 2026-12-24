@@ -133,7 +133,10 @@ fn private_view_sections_follow_one_allocation_snapshot() {
     let mut writer = Connection::open(&path).unwrap();
     seed(&writer);
     writer
-        .execute("INSERT INTO secret VALUES (?1, X'1729', 7)", [SECRET])
+        .execute(
+            "INSERT INTO secret VALUES (?1, X'1729', 7, zeroblob(32), 1)",
+            [SECRET],
+        )
         .unwrap();
     assign(&mut writer, Some(FIRST), 1);
     let old = dir.path().join("old.db");

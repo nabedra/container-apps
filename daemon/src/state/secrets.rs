@@ -1,7 +1,6 @@
 //! Secrets disclosed to a worker must come from the versions pinned to its allocation.
 //!
-//! (1.1.0, P5) Also: the keyed value digest behind the no-op `set`, `secret_meta`
-//! (`updated_at`), and the one lookup of every place that references a secret
+//! A keyed value digest avoids rewriting an unchanged secret. Declarations track references
 //! ([`secret_users`], [`declared_secret_refs`]).
 //!
 //! (1.2.2) An allocation of a private image records the image's pull credentials
@@ -16,7 +15,7 @@ use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
-// ───────────────────────────── v2 secrets (P5) ─────────────────────────────
+// ───────────────────────────── secrets (P5) ─────────────────────────────
 
 /// Keyed digest of a secret value: HMAC-SHA256 under a key derived from the cluster data
 /// key, over the name and the value. Equal digests mean an identical value; `state.db` never
@@ -33,7 +32,7 @@ pub(crate) fn value_digest(key: &crate::auth::DataKey, name: &str, value: &[u8])
     ctx.sign().as_ref().to_vec()
 }
 
-/// v2.md §9 `SecretInfo` as stored.
+/// `SecretInfo` as stored.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SecretInfoRow {
     pub name: String,
@@ -41,18 +40,18 @@ pub struct SecretInfoRow {
     pub updated_at: Millis,
 }
 
-/// `secret_meta` of one secret.
-pub(crate) struct SecretMeta {
-    pub digest: Option<Vec<u8>>,
-    pub updated_at: Millis,
-}
-
-pub(super) fn meta(c: &Connection, name: &str) -> Result<Option<SecretMeta>> {
+/// Check for a no-op without reading the ciphertext.
+pub(super) fn unchanged(
+    c: &Connection,
+    name: &str,
+    digest: &[u8],
+) -> Result<Option<SecretInfoRow>> {
     Ok(
-        c.prepare_cached("SELECT digest, updated_at FROM secret_meta WHERE name = ?1")?
-            .query_row([name], |r| {
-                Ok(SecretMeta {
-                    digest: r.get(0)?,
+        c.prepare_cached("SELECT version, updated_at FROM secret WHERE name = ?1 AND digest = ?2")?
+            .query_row(params![name, digest], |r| {
+                Ok(SecretInfoRow {
+                    name: name.to_string(),
+                    version: db::u(r.get(0)?),
                     updated_at: r.get(1)?,
                 })
             })
@@ -60,43 +59,28 @@ pub(super) fn meta(c: &Connection, name: &str) -> Result<Option<SecretMeta>> {
     )
 }
 
-pub(super) fn put_meta(
+/// Archive the previous version for pinned allocations and write one complete current row.
+pub(super) fn write_version(
     c: &Connection,
     name: &str,
-    digest: Option<&[u8]>,
+    ciphertext: &[u8],
+    digest: &[u8],
     at: Millis,
-) -> Result<()> {
-    c.prepare_cached(
-        "INSERT INTO secret_meta (name, digest, updated_at) VALUES (?1, ?2, ?3)
-         ON CONFLICT(name) DO UPDATE SET digest = excluded.digest,
-         updated_at = excluded.updated_at",
-    )?
-    .execute(params![name, digest, at])?;
-    Ok(())
-}
-
-pub(super) fn delete_meta(c: &Connection, name: &str) -> Result<()> {
-    c.prepare_cached("DELETE FROM secret_meta WHERE name = ?1")?
-        .execute([name])?;
-    Ok(())
-}
-
-/// Writes `ciphertext` as the next version of `name` (the previous one stays readable for
-/// the allocations that pinned it) and returns that version.
-pub(super) fn write_version(c: &Connection, name: &str, ciphertext: &[u8]) -> Result<u64> {
+) -> Result<u64> {
     archive_current(c, name)?;
     let version = next_version(c, name)?;
     c.execute(
-        "INSERT INTO secret (name, ciphertext, version) VALUES (?1, ?2, ?3)
-         ON CONFLICT(name) DO UPDATE SET ciphertext = excluded.ciphertext, version = excluded.version",
-        params![name, ciphertext, db::i(version)],
+        "INSERT INTO secret (name, ciphertext, version, digest, updated_at) VALUES (?1, ?2, ?3, ?4, ?5)
+         ON CONFLICT(name) DO UPDATE SET ciphertext = excluded.ciphertext, version = excluded.version,
+         digest = excluded.digest, updated_at = excluded.updated_at",
+        params![name, ciphertext, db::i(version), digest, at],
     )?;
     Ok(version)
 }
 
 // ───────────────────────────── references (P5) ─────────────────────────────
 
-/// Where a v2 declaration references a secret.
+/// Where a declaration references a secret.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum RefSite {
     /// `pod_spec.env` of an app.
@@ -115,13 +99,13 @@ pub(crate) enum RefSite {
 /// One secret reference inside a declaration.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct DeclaredRef {
-    /// v2.md §5 error path, e.g. `pod_spec.env["DB_PASSWORD"]`, `handlers[0].pod_spec.env["K"]`.
+    /// error path, e.g. `pod_spec.env["DB_PASSWORD"]`, `handlers[0].pod_spec.env["K"]`.
     pub path: String,
     pub secret: String,
     pub site: RefSite,
 }
 
-/// Every secret reference in one v2 declaration as stored in `app_decl.declared` (kind
+/// Every secret reference in one declaration as stored in `app_decl.declared` (kind
 /// `App`) or `decl.declared` (`Cron`, `Webhook`, `UsageWebhook`; connections, machine scale
 /// and updates hold none), in document order. Packages that check "the secret must exist at commit" (deploy
 /// of apps, crons, webhooks, the usage webhook) and the removal check use this one function, so
@@ -147,7 +131,7 @@ pub(crate) fn declared_secret_refs(kind: DeclKind, declared: &Value) -> Vec<Decl
         }
     }
     fn image(out: &mut Vec<DeclaredRef>, prefix: &str, pod: Option<&Value>) {
-        for (path, secret) in crate::v2::validate::image_credential_refs(pod) {
+        for (path, secret) in crate::contract::validate::image_credential_refs(pod) {
             out.push(DeclaredRef {
                 path: format!("{prefix}pod_spec.{path}"),
                 secret,
@@ -198,7 +182,7 @@ pub(crate) fn declared_secret_refs(kind: DeclKind, declared: &Value) -> Vec<Decl
                 });
             }
         }
-        DeclKind::Connection | DeclKind::MachineScale | DeclKind::Updates => {}
+        DeclKind::MachineScale | DeclKind::Updates => {}
     }
     out
 }
@@ -206,7 +190,7 @@ pub(crate) fn declared_secret_refs(kind: DeclKind, declared: &Value) -> Vec<Decl
 /// One user of a secret, as a removal refusal names it.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum SecretUser {
-    /// The app's pods (`PodSpec.env`, or a 1.0.0 app-level `secrets` entry).
+    /// The app's pods.
     App(String),
     Handler {
         app: String,
@@ -278,18 +262,7 @@ fn declarations_mentioning(c: &Connection, name: &str) -> Result<Vec<(DeclKind, 
     Ok(out)
 }
 
-fn has_app_decl(c: &Connection, app: &str) -> Result<bool> {
-    Ok(
-        c.prepare_cached("SELECT EXISTS(SELECT 1 FROM app_decl WHERE app = ?1)")?
-            .query_row([app], |r| r.get(0))?,
-    )
-}
-
-/// Every place that references secret `name`: apps (`PodSpec.env` and the image credentials),
-/// handlers, crons and webhooks of the v2 declarations (`app_decl`, `decl`), plus the 1.0.0
-/// internal rows an app without a v2 declaration or a 1.0.0 webhook may still hold. Sorted and
-/// without duplicates. Empty: nothing references it.
-///
+/// Every reference in the declarations and unfinished runs, sorted and deduplicated.
 /// The one reference lookup: `DeleteSecret` refuses while it is non-empty. Another package
 /// that adds a place where a secret can be referenced extends this function (and
 /// [`declared_secret_refs`]) instead of keeping its own check.
@@ -313,18 +286,6 @@ pub(crate) fn secret_users(c: &Connection, name: &str) -> Result<Vec<SecretUser>
                     id: id.clone(),
                 },
             });
-        }
-    }
-    for row in db::list_kind(c, Kind::App)? {
-        let app: App = db::typed(&row)?;
-        if app.secrets.values().any(|s| s == name) && !has_app_decl(c, &app.name)? {
-            users.insert(SecretUser::App(app.name));
-        }
-    }
-    for row in db::list_kind(c, Kind::Webhook)? {
-        let w: Webhook = db::typed(&row)?;
-        if w.secret.is_some_and(|s| s.secret == name) {
-            users.insert(SecretUser::Webhook(w.name));
         }
     }
     for (id, cron) in unfinished_runs_naming(c, name)? {
@@ -361,8 +322,7 @@ fn unfinished_runs_naming(c: &Connection, name: &str) -> Result<Vec<(String, Str
 }
 
 /// The apps whose pods roll out (a new generation pinning the new version) when `name`
-/// changes: apps whose v2 `pod_spec.env` references it, and 1.0.0 internal apps without a v2
-/// declaration whose app-level `secrets` do. A reference held only by a handler or a cron
+/// changes. A reference held only by a handler or a cron
 /// starts no rollout: their next run reads the current version.
 pub(super) fn apps_to_roll_out(c: &Connection, name: &str) -> Result<Vec<String>> {
     let mut apps = BTreeSet::new();
@@ -373,12 +333,6 @@ pub(super) fn apps_to_roll_out(c: &Connection, name: &str) -> Result<Vec<String>
                 .any(|r| r.secret == name && r.site == RefSite::Pod)
         {
             apps.insert(id);
-        }
-    }
-    for row in db::list_kind(c, Kind::App)? {
-        let app: App = db::typed(&row)?;
-        if app.secrets.values().any(|s| s == name) && !has_app_decl(c, &app.name)? {
-            apps.insert(app.name);
         }
     }
     Ok(apps.into_iter().collect())
@@ -413,7 +367,7 @@ struct AssignmentPins {
     environment: BTreeMap<String, Version>,
     /// The current pod row may have changed by the time the worker starts this generation.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    files: BTreeMap<String, crate::v2::wire::EnvValue>,
+    files: BTreeMap<String, crate::contract::wire::EnvValue>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     file_versions: BTreeMap<String, u64>,
     /// (1.2.2) How the image of this allocation is pulled.
@@ -448,9 +402,9 @@ impl ImagePull {
     /// What an allocation of `image` (as it runs) declared with `credentials` records.
     pub(crate) fn of(
         image: &str,
-        credentials: Option<&crate::v2::wire::ImageCredentials>,
+        credentials: Option<&crate::contract::wire::ImageCredentials>,
     ) -> Option<ImagePull> {
-        use crate::v2::wire::ImageCredentials as C;
+        use crate::contract::wire::ImageCredentials as C;
         let server = crate::scheduler::digest::image_host(image).to_string();
         Some(match credentials? {
             C::Login { username, password } => ImagePull::Login {
@@ -606,8 +560,8 @@ pub(super) fn pin_assignment(
     generation: u64,
     app: Option<&App>,
     image: &str,
-    image_credentials: Option<&crate::v2::wire::ImageCredentials>,
-    files: &BTreeMap<String, crate::v2::wire::EnvValue>,
+    image_credentials: Option<&crate::contract::wire::ImageCredentials>,
+    files: &BTreeMap<String, crate::contract::wire::EnvValue>,
     job: bool,
 ) -> Result<()> {
     let mut pins = AssignmentPins::default();
@@ -636,7 +590,7 @@ pub(super) fn pin_assignment(
     }
     pins.files = files.clone();
     for value in files.values() {
-        let crate::v2::wire::EnvValue::Secret(binding) = value else {
+        let crate::contract::wire::EnvValue::Secret(binding) = value else {
             continue;
         };
         let name = &binding.secret;

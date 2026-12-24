@@ -514,7 +514,7 @@ pub(crate) async fn refresh(
 type Installed = (Vec<(Ipv4Net, bool)>, Vec<SocketAddrV4>);
 
 /// Keep the filter independent of the full host reconciliation. Only sparse prefixes
-/// known through the current view are installed, and a slow Caddy reload cannot delay
+/// known through the current view are installed, and a slow ingress reload cannot delay
 /// a revocation. Periodic renewal updates only the small kernel authorization table.
 pub(crate) async fn enforce_overlay(ctx: MachineContext, mut shutdown: watch::Receiver<bool>) {
     let mut views = ctx.view.subscribe();

@@ -34,7 +34,6 @@ pub fn fast_config(dir: &std::path::Path, listen: SocketAddr, advertise: SocketA
         docker_socket: dir.join("docker.sock"),
         listen,
         advertise: Some(advertise),
-        caddy_admin: "127.0.0.1:9".parse().unwrap(),
         // Pod DNS is not served on the host in tests (no bridge); tests read the resolver
         // table through `net::dns::table_from_view`.
         dns_port: 0,

@@ -188,21 +188,13 @@ pub fn leader_tasks() -> Vec<Box<dyn LeaderTask>> {
     //    scaling::AutoscaleTask)
     // C (c2): jobs and scaling
     tasks.push(Box::new(crate::jobs::CronTask));
-    tasks.push(Box::new(crate::jobs::JobTask::default()));
+    tasks.push(Box::new(crate::jobs::JobTask));
     tasks.push(Box::new(crate::scaling::AutoscaleTask::default()));
     // F: extend here (webhooks::DeliveryTask, events::HousekeepingTask)
     tasks.push(Box::new(crate::webhooks::DeliveryTask::new()));
     tasks.push(Box::new(crate::events::HousekeepingTask));
-    tasks.push(Box::new(crate::state::lifecycle::ActivationTask));
     tasks.push(Box::new(crate::state::activation::ExpiryTask));
-    tasks.push(Box::new(crate::state::suspicion::ActivationTask));
     tasks.push(Box::new(crate::state::suspicion::ObservationTask::default()));
-    tasks.push(Box::new(crate::state::worker_receipts::ActivationTask));
-    tasks.push(Box::new(crate::state::route_receipts::ActivationTask));
-    tasks.push(Box::new(crate::state::volume_receipts::ActivationTask));
-    tasks.push(Box::new(crate::state::idle_episodes::ActivationTask));
-    tasks.push(Box::new(crate::state::job_mounts::ActivationTask));
-    tasks.push(Box::new(crate::state::restart_receipts::ActivationTask));
     // 1.1.0: each task lives in its owning package's file (stubs until it lands).
     // extend here: P1
     tasks.push(Box::new(crate::state::tokens::TokenGcTask));
@@ -227,12 +219,8 @@ pub fn leader_tasks() -> Vec<Box<dyn LeaderTask>> {
     tasks.push(Box::new(crate::update::cluster::UpdateTask::default()));
     // 1.2.5: cluster links
     tasks.push(Box::new(crate::link::LinkTask::default()));
-    // 1.2.6: the move from Caddy
-    tasks.push(Box::new(crate::proxy::turns::IngressTask::default()));
     // 1.2.6: automatic certificates
     tasks.push(Box::new(crate::acme::CertificateTask::default()));
-    // 1.2.6: a preshared key for each two machines
-    tasks.push(Box::new(crate::state::pairs::PairTask));
     // 1.2.6: the image of the AWS helpers follows the version
     tasks.push(Box::new(crate::builtin::BuiltinImageTask));
     tasks

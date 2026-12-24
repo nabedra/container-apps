@@ -14,7 +14,7 @@
 //!   more than the quota allows, a lowering that stops nothing, and a job run.
 //! - `wildcard_leader_kill_and_billing_scope`: the `*` quota, the unlabelled workload, the
 //!   quotas after the leader is killed, and what a key of scope `billing` may and may not call.
-//! - `sleeping_app_at_a_zero_pod_quota_is_answered_503`: a request to an app at zero pods whose
+//! - `sleeping_app_at_a_zero_pod_quota_is_refused`: a request to an app at zero pods whose
 //!   group has a quota of `pods=0`.
 //!
 //! The first two keep going after a failed observation and fail at the end with every
@@ -23,7 +23,7 @@
 
 #![cfg(feature = "integration-faults")]
 
-#[path = "support/v2_machines.rs"]
+#[path = "support/machines.rs"]
 mod mach;
 mod support;
 
@@ -31,85 +31,20 @@ use mach::Spec;
 use nabedra_container_apps::{
     Error, ErrorCode,
     cluster::{InitOptions, init, keys},
-    proxy::upstream_name,
-    types::FactsReport,
+    types::{FactsReport, WakeResult},
 };
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use std::future::Future;
-use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::time::{Duration, Instant};
 use support::v3::{invite_v3, wait_serving_v3};
 use support::{Admin, Cluster, FakeContainer, LONG, NodeOpts, SHORT, wait_until};
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::net::{TcpListener, TcpStream};
 
 const MIB: u64 = 1 << 20;
 const GIB: u64 = 1 << 30;
 
 /// At most two of these clusters at once on a shared machine.
 static CLUSTERS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
-
-// ───────────────────────────────── a Caddy that serves metrics ─────────────────────────────────
-
-/// The `GET /metrics` of an ingress machine's Caddy admin address: no request, none in progress.
-/// (The route-activity reporter reads it; an app of `min=0` sleeps when every ingress machine
-/// reports no request.)
-struct FakeCaddy {
-    task: tokio::task::JoinHandle<()>,
-    addr: SocketAddr,
-}
-
-impl Drop for FakeCaddy {
-    fn drop(&mut self) {
-        self.task.abort();
-    }
-}
-
-impl FakeCaddy {
-    async fn start(ip: Ipv4Addr) -> FakeCaddy {
-        let listener = TcpListener::bind((ip, 0)).await.expect("bind fake caddy");
-        let addr = listener.local_addr().unwrap();
-        let task = tokio::spawn(async move {
-            loop {
-                let Ok((mut stream, _)) = listener.accept().await else {
-                    continue;
-                };
-                tokio::spawn(async move {
-                    let mut head = Vec::new();
-                    let mut chunk = [0u8; 1024];
-                    while !head.windows(4).any(|w| w == b"\r\n\r\n") {
-                        match stream.read(&mut chunk).await {
-                            Ok(0) | Err(_) => return,
-                            Ok(n) => head.extend_from_slice(&chunk[..n]),
-                        }
-                    }
-                    let body = "# TYPE caddy_http_requests_total counter\n\
-                                # TYPE caddy_http_requests_in_flight gauge\n";
-                    let reply = format!(
-                        "HTTP/1.1 200 OK\r\nContent-Type: text/plain; version=0.0.4\r\n\
-                         Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
-                        body.len()
-                    );
-                    let _ = stream.write_all(reply.as_bytes()).await;
-                    let _ = stream.shutdown().await;
-                });
-            }
-        });
-        FakeCaddy { task, addr }
-    }
-}
-
-async fn free_port(ip: Ipv4Addr) -> u16 {
-    TcpListener::bind((ip, 0))
-        .await
-        .unwrap()
-        .local_addr()
-        .unwrap()
-        .port()
-}
-
-// ───────────────────────────────────────── the cluster ─────────────────────────────────────────
 
 /// Machine sizes: the three controllers hold no pods, the workers have 40 cores in all.
 fn sizes() -> [Spec; 6] {
@@ -125,24 +60,18 @@ fn sizes() -> [Spec; 6] {
 
 struct Fx {
     cluster: Cluster,
-    /// The wake listener of ingress machines 0 and 1 (empty without `ingress`).
-    wake: Vec<SocketAddr>,
-    _caddy: Vec<FakeCaddy>,
     _slot: tokio::sync::SemaphorePermit<'static>,
 }
 
 impl Fx {
     /// Three controllers (nodes 0 to 2, the Raft voters) and three workers (nodes 3 to 5), on
-    /// the v3 start-up path. With `ingress`, controllers 0 and 1 are ingress machines with a
-    /// real wake listener and a fake Caddy.
+    /// the v3 start-up path. With `ingress`, controllers 0 and 1 are ingress machines with a fake proxy.
     async fn start(test_id: u8, ingress: bool) -> Fx {
         let slot = CLUSTERS.acquire().await.expect("semaphore");
         let mut cluster = Cluster::new(test_id).await;
         // Every node starts with a reservation that leaves nothing allocatable until its size is
         // injected, so no pod ever lands on a machine sized by the host.
         cluster.tweak = Some(|cfg| cfg.reserve = mach::hidden());
-        let mut caddy = Vec::new();
-        let mut wake = Vec::new();
         for idx in 0..6usize {
             let ing = ingress && idx < 2;
             cluster
@@ -151,15 +80,6 @@ impl Fx {
                     ..Default::default()
                 })
                 .await;
-            if ing {
-                let fake = FakeCaddy::start(Ipv4Addr::new(127, test_id, 3, idx as u8 + 1)).await;
-                let wake_ip = Ipv4Addr::new(127, test_id, 4, idx as u8 + 1);
-                let listen = SocketAddr::new(IpAddr::V4(wake_ip), free_port(wake_ip).await);
-                cluster.nodes[idx].cfg.caddy_admin = fake.addr;
-                cluster.nodes[idx].cfg.wake_listen = listen;
-                caddy.push(fake);
-                wake.push(listen);
-            }
         }
         cluster.start(0).await;
         let initialised = init(
@@ -204,8 +124,6 @@ impl Fx {
         .await;
         let fx = Fx {
             cluster,
-            wake,
-            _caddy: caddy,
             _slot: slot,
         };
         let specs = sizes();
@@ -1107,51 +1025,6 @@ fn limits_only(q: Value) -> Value {
 
 // ═══════════════════════════ a request to a sleeping app at a zero-pod quota ═══════════════════════════
 
-struct Reply {
-    status: u16,
-    retry_after: Option<String>,
-    body: String,
-}
-
-/// `GET /wake/{upstream}` on an ingress machine's wake listener, over plain HTTP.
-async fn wake_get(listener: SocketAddr, upstream: &str) -> Reply {
-    tokio::time::timeout(Duration::from_secs(45), async {
-        let mut s = TcpStream::connect(listener)
-            .await
-            .expect("connect listener");
-        s.write_all(
-            format!(
-                "GET /wake/{upstream} HTTP/1.1\r\nHost: {listener}\r\nConnection: close\r\n\r\n"
-            )
-            .as_bytes(),
-        )
-        .await
-        .unwrap();
-        let mut raw = Vec::new();
-        s.read_to_end(&mut raw).await.unwrap();
-        let text = String::from_utf8_lossy(&raw).to_string();
-        let (head, body) = text.split_once("\r\n\r\n").unwrap_or((&text, ""));
-        let mut lines = head.lines();
-        let status = lines
-            .next()
-            .and_then(|l| l.split_whitespace().nth(1))
-            .and_then(|c| c.parse().ok())
-            .unwrap_or(0);
-        let retry_after = lines.find_map(|l| {
-            let (name, value) = l.split_once(':')?;
-            name.eq_ignore_ascii_case("retry-after")
-                .then(|| value.trim().to_string())
-        });
-        Reply {
-            status,
-            retry_after,
-            body: body.to_string(),
-        }
-    })
-    .await
-    .expect("the wake listener answered within 45 s")
-}
-
 /// An app with one route that sleeps at zero pods: `Autoscale(min=0, max=1)` on CPU.
 fn sleeper(id: &str, labels: Value) -> Value {
     json!({"kind": "app", "spec": {
@@ -1165,10 +1038,10 @@ fn sleeper(id: &str, labels: Value) -> Value {
 }
 
 /// VQUO-001: with quota `{account: z}` of `pods=0`, a request to a sleeping app of `account=z`
-/// with `Autoscale(min=0)` is answered `503` and starts no pod. Control: with the quota removed,
+/// with `Autoscale(min=0)` is refused by the voter and starts no pod. Control: with the quota removed,
 /// the same request wakes the app.
 #[tokio::test(flavor = "multi_thread", worker_threads = 6)]
-async fn sleeping_app_at_a_zero_pod_quota_is_answered_503() {
+async fn sleeping_app_at_a_zero_pod_quota_is_refused() {
     let fx = Fx::start(248, true).await;
     let mut o = Obs::default();
     fx.deploy(vec![sleeper("sleepy", json!({"account": "z"}))])
@@ -1199,7 +1072,7 @@ async fn sleeping_app_at_a_zero_pod_quota_is_answered_503() {
                 .last_routes()
                 .iter()
                 .find(|r| r.app == "sleepy")
-                .map(upstream_name)
+                .map(|r| r.app.clone())
         },
     )
     .await;
@@ -1207,19 +1080,13 @@ async fn sleeping_app_at_a_zero_pod_quota_is_answered_503() {
     let set = fx.put_quota("account", "z", None, None, Some(0)).await;
     note(format!("PUT /v3/quotas/account/z answered {set}"));
     let created_before = fx.created("sleepy/main/");
-    let reply = wake_get(fx.wake[0], &upstream).await;
-    note(format!(
-        "wake listener at pods=0: {} Retry-After {:?} body {:?}",
-        reply.status, reply.retry_after, reply.body
-    ));
+    let proxy = &fx.cluster.nodes[0].proxy;
+    let reply = proxy.wake(&upstream).await;
     o.check(
-        reply.status == 503,
-        format!(
-            "a request to the sleeping app at quota pods=0 is answered 503 (observed {})",
-            reply.status
-        ),
+        reply == WakeResult::OverQuota,
+        format!("the ingress wake call at quota pods=0 is refused (observed {reply:?})"),
     );
-    // The ingress machine's wake call to a voter, as the listener makes it.
+    // The same condition through an authenticated peer call.
     let identity = &fx.cluster.nodes[0].cluster().identity;
     let peer = Admin::tls_with_cert(
         fx.cluster.nodes[0].advertise(),
@@ -1227,7 +1094,10 @@ async fn sleeping_app_at_a_zero_pod_quota_is_answered_503() {
         &identity.cert.key_pem,
     );
     let answer = peer.post("/peer/v1/wake", json!({"app": "sleepy"})).await;
-    note(format!("POST /peer/v1/wake at pods=0: {answer:?}"));
+    o.check(
+        matches!(&answer, Ok(value) if *value == json!("over_quota")),
+        format!("POST /peer/v1/wake at pods=0: {answer:?}"),
+    );
     // Nothing starts: watch for 8 s.
     let mut seen = Vec::new();
     let end = Instant::now() + Duration::from_secs(8);
@@ -1255,15 +1125,16 @@ async fn sleeping_app_at_a_zero_pod_quota_is_answered_503() {
         .delete("/v3/quotas/account/z")
         .await
         .unwrap_or_else(|e| panic!("DELETE quota z: {e}"));
-    let woken = wake_get(fx.wake[0], &upstream).await;
-    note(format!(
-        "control, quota removed ({removed}): the same request is answered {} ; running {}",
-        woken.status,
-        fx.running("sleepy").len()
-    ));
+    let woken = proxy.wake(&upstream).await;
+    wait_until(
+        LONG,
+        "sleepy: one pod after the quota is removed",
+        || async { (fx.running("sleepy").len() == 1).then_some(()) },
+    )
+    .await;
     o.check(
-        woken.status == 204 && fx.running("sleepy").len() == 1,
-        "control: with the quota removed the same request wakes the app (204 and one pod)",
+        woken == WakeResult::Started,
+        format!("control: after removing the quota ({removed}), the same request starts a pod ({woken:?})"),
     );
     o.finish();
 }

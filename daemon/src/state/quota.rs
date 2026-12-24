@@ -75,7 +75,7 @@ impl Held {
 /// (`rollout::pin_allocation`) and `apps.pods` shows them.
 pub(crate) fn need(resources: Option<&Resources>) -> Held {
     let reserved = super::alloc::resources_quantity(resources).unwrap_or_default();
-    let caps = crate::v2::wire::PodResources::from_template(resources);
+    let caps = crate::contract::wire::PodResources::from_template(resources);
     Held {
         pods: 1,
         reserved_cpu_milli: reserved.cpu_milli,
@@ -126,7 +126,7 @@ pub(crate) fn over_reason(
     if let Some(l) = limits.memory_bytes
         && held.max_memory.saturating_add(need.max_memory) > l
     {
-        let size = crate::v2::units::canonical_size;
+        let size = crate::contract::units::canonical_size;
         return Some(format!(
             "{key}={value} holds {} of its quota of {} and this pod needs {}",
             size(held.max_memory),
@@ -209,11 +209,11 @@ fn any_quota(c: &Connection) -> Result<bool> {
         .query_row([], |r| r.get(0))?)
 }
 
-/// A label pair as a quota names it: the key and value rules of every label (v2.md §1);
+/// A label pair as a quota names it: the key and value rules of every label;
 /// `value` may be [`ANY`].
 pub(crate) fn check_pair(key: &str, value: &str) -> Result<()> {
     let labels: Labels = [(key.to_string(), value.to_string())].into();
-    crate::v2::validate::labels("selector", &labels).map(drop)
+    crate::contract::validate::labels("selector", &labels).map(drop)
 }
 
 // ───────────────────────────── apply ─────────────────────────────
@@ -250,7 +250,7 @@ pub(crate) fn remove(ctx: &Ctx<'_>, key: &str, value: &str) -> Response {
 
 // ───────────────────────────── held, from the database ─────────────────────────────
 
-/// The engine scope of a v2 cron row of `decl`: its `app_id`, else `_crons` (its engine key is
+/// The engine scope of a cron row of `decl`: its `app_id`, else `_crons` (its engine key is
 /// `scope/id`, the app part of its runs' instances).
 const CRON_SCOPE: &str = "COALESCE(json_extract(declared, '$.app_id'), '_crons')";
 
@@ -265,7 +265,7 @@ fn parse_labels(json: Option<String>) -> Labels {
 }
 
 /// The current labels of the workload allocation `i` belongs to: its cron's when its pod is a
-/// run of a v2 cron, else its app's; `None` when neither is declared.
+/// run of a cron, else its app's; `None` when neither is declared.
 fn workload_labels(c: &Connection, i: &InstanceId) -> Result<Option<Labels>> {
     if let Some((job, _)) = i.pod.split_once('.') {
         let cron: Option<Option<String>> = c
@@ -464,7 +464,7 @@ pub struct QuotaBook {
     limits: Arc<BTreeMap<String, BTreeMap<String, Limits>>>,
     /// App (engine name) -> its labels whose key has a quota (apps with none are left out).
     apps: Arc<BTreeMap<String, Labels>>,
-    /// Every v2 cron, by engine key `scope/id` -> its labels whose key has a quota.
+    /// Every cron, by engine key `scope/id` -> its labels whose key has a quota.
     crons: Arc<BTreeMap<String, Labels>>,
     /// What the committed allocations hold.
     held: Arc<Groups>,
@@ -646,7 +646,7 @@ fn app_labels(
     Ok(out)
 }
 
-/// `scope/id` -> its labels whose key has a quota, for every v2 cron (or the cron `(scope, id)`).
+/// `scope/id` -> its labels whose key has a quota, for every cron (or the cron `(scope, id)`).
 fn cron_labels(
     c: &Connection,
     limits: &BTreeMap<String, BTreeMap<String, Limits>>,

@@ -1,6 +1,6 @@
 //! Owner: A. Plan: Trust model, Protocol rules ("Join"), Contracts (tokens, errors).
 //!
-//! Tokens, roles, the control-plane and worker CAs, machine certificates, the data key (secret sealing)
+//! Tokens, scopes, the control-plane and worker CAs, machine certificates, the data key (secret sealing)
 //! and per-machine signatures. Crypto uses `aws-lc-rs`,
 //! certificates are `rcgen`, TLS is `rustls` via `tokio-rustls`.
 //!
@@ -16,7 +16,6 @@ use rcgen::PublicKeyData;
 use rustls::pki_types::pem::PemObject;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, ServerName, UnixTime};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 
 pub mod admin_cert; // P1
 pub mod keys; // P1
@@ -26,92 +25,14 @@ pub(crate) mod signed;
 /// TLS server name every machine certificate carries; diallers of the peer port use it.
 pub const PEER_SERVER_NAME: &str = "nca-peer";
 
-/// Built-in roles plus custom ones (should-ship).
-#[derive(Clone, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Role {
-    Deploy,
-    Admin,
-    Read,
-    /// May call only `POST /v3/join`.
-    Join,
-    /// Enrollment authorized to receive control-plane credentials.
-    JoinControlPlane,
-    Custom(String),
-    /// (1.1.0) Scope `infrastructure` (v2.md §4): machines, worker invites, volume answers.
-    Infrastructure,
-    /// (1.2.3) Scope `billing`: quotas, the usage webhook's status, the app list, stop, start.
-    Billing,
-}
-
-impl Role {
-    /// The `token.role` column value. A 1.1.0 token keeps the 1.0.0 role name of its scope
-    /// here (`join-as-worker` -> `join`, `join-as-controller` -> `join-control-plane`), so the
-    /// enrolment rules read it unchanged; its v2 scope is the `token.scope` column.
-    pub fn as_str(&self) -> &str {
-        match self {
-            Role::Admin => "admin",
-            Role::Read => "read",
-            Role::Join => "join",
-            Role::JoinControlPlane => "join-control-plane",
-            Role::Custom(s) => s,
-            Role::Deploy => "deploy",
-            Role::Infrastructure => "infrastructure",
-            Role::Billing => "billing",
-        }
-    }
-    pub fn parse(s: &str) -> Role {
-        match s {
-            "admin" => Role::Admin,
-            "read" => Role::Read,
-            "join" => Role::Join,
-            "join-control-plane" => Role::JoinControlPlane,
-            "deploy" => Role::Deploy,
-            "infrastructure" => Role::Infrastructure,
-            "billing" => Role::Billing,
-            other => Role::Custom(other.to_string()),
-        }
-    }
-
-    /// The role column of a token issued with a v2 scope.
-    pub fn of_scope(scope: crate::v2::wire::Scope) -> Role {
-        use crate::v2::wire::Scope;
-        match scope {
-            Scope::Admin => Role::Admin,
-            Scope::Read => Role::Read,
-            Scope::Deploy => Role::Deploy,
-            Scope::Infrastructure => Role::Infrastructure,
-            Scope::JoinAsWorker => Role::Join,
-            Scope::JoinAsController => Role::JoinControlPlane,
-            Scope::Billing => Role::Billing,
-        }
-    }
-
-    /// The v2 scope of a built-in role; custom roles (removed in 1.1.0) have none.
-    pub fn scope(&self) -> Option<crate::v2::wire::Scope> {
-        use crate::v2::wire::Scope;
-        match self {
-            Role::Admin => Some(Scope::Admin),
-            Role::Read => Some(Scope::Read),
-            Role::Deploy => Some(Scope::Deploy),
-            Role::Infrastructure => Some(Scope::Infrastructure),
-            Role::Join => Some(Scope::JoinAsWorker),
-            Role::JoinControlPlane => Some(Scope::JoinAsController),
-            Role::Billing => Some(Scope::Billing),
-            Role::Custom(_) => None,
-        }
-    }
-
-    pub fn is_join(&self) -> bool {
-        matches!(self, Self::Join | Self::JoinControlPlane)
-    }
-}
-
 /// An authenticated caller.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Principal {
     /// Admin API bearer token.
-    Token { id: TokenId, role: Role },
+    Token {
+        id: TokenId,
+        scope: crate::contract::wire::Scope,
+    },
     /// Unix socket caller (root): admin.
     Local,
 }
@@ -129,13 +50,6 @@ impl Principal {
     }
 }
 
-/// The single-use join token of the first controller, for `PutToken`. Nobody presents its
-/// bearer, so that is not kept.
-pub struct NewToken {
-    pub id: TokenId,
-    pub hash: Vec<u8>,
-}
-
 pub(crate) fn random_bytes<const N: usize>() -> [u8; N] {
     let mut out = [0u8; N];
     // SystemRandom fails only when the OS RNG is unavailable; that is not recoverable and
@@ -147,130 +61,12 @@ pub(crate) fn random_bytes<const N: usize>() -> [u8; N] {
     out
 }
 
-/// Generates a token id and secret.
-pub fn generate_token() -> NewToken {
-    let id = TokenId(format!("tok_{}", hex::encode(random_bytes::<6>())));
-    let secret = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(random_bytes::<32>());
-    let bearer = format!("nca_{}_{}", id.0, secret);
-    let hash = hash_token(&bearer);
-    NewToken { id, hash }
-}
-
-/// SHA-256 of the bearer secret (the whole bearer string, id included).
-pub fn hash_token(bearer: &str) -> Vec<u8> {
-    aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, bearer.as_bytes())
-        .as_ref()
-        .to_vec()
-}
-
-/// The token id inside a bearer string `nca_<id>_<secret>` (`Authorization: Bearer` prefix
-/// optional).
-pub fn token_id(bearer: &str) -> Result<TokenId> {
-    let bearer = bearer.trim();
-    let bearer = bearer.strip_prefix("Bearer ").unwrap_or(bearer).trim();
-    let rest = bearer
-        .strip_prefix("nca_")
-        .ok_or_else(|| Error::unauthenticated("malformed token"))?;
-    // `nca_tok_<hex>_<secret>`: the secret is base64url and may itself contain `_`, so the
-    // id ends at the first `_` after `tok_` (the hex part never contains one).
-    let hex_and_secret = rest
-        .strip_prefix("tok_")
-        .ok_or_else(|| Error::unauthenticated("malformed token"))?;
-    let (hex, secret) = hex_and_secret
-        .split_once('_')
-        .ok_or_else(|| Error::unauthenticated("malformed token"))?;
-    if hex.is_empty()
-        || hex.len() > 60
-        || !hex.bytes().all(|b| b.is_ascii_hexdigit())
-        || secret.is_empty()
-        || secret.len() > 128
-    {
-        return Err(Error::unauthenticated("malformed token"));
-    }
-    Ok(TokenId(format!("tok_{hex}")))
-}
-
 /// Constant-time equality.
 pub fn ct_eq(a: &[u8], b: &[u8]) -> bool {
     if a.len() != b.len() {
         return false;
     }
     a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
-}
-
-/// Looks a bearer up and checks its hash; no expiry or use check. A token still waiting for
-/// its confirmation (v2.md §11.6, `state = inactive`) is not usable. Accepts a 1.0.0 bearer
-/// `nca_tok_<id>_<secret>` (row `tok_<id>`, or `<id>` for a join bearer issued by 1.1.0) and a
-/// 1.1.0 `nca_v1` key.
-pub(crate) fn lookup_bearer(
-    state: &crate::state::StateReader,
-    bearer: &str,
-) -> Result<(TokenId, crate::state::TokenRow)> {
-    let bearer = raw_bearer(bearer);
-    if bearer.starts_with(keys::KEY_PREFIX) {
-        return keys::lookup_key(state, bearer);
-    }
-    for id in keys::bearer_row_ids(bearer)? {
-        let Some(record) = state.token_record(&id)? else {
-            continue;
-        };
-        if record.state != TokenState::Active {
-            return Err(Error::unauthenticated("unknown or revoked token"));
-        }
-        let row = record.row();
-        check_bearer_hash(bearer, &row)?;
-        return Ok((id, row));
-    }
-    Err(Error::unauthenticated("unknown or revoked token"))
-}
-
-fn raw_bearer(bearer: &str) -> &str {
-    let bearer = bearer.trim();
-    bearer.strip_prefix("Bearer ").unwrap_or(bearer).trim()
-}
-
-fn check_bearer_hash(bearer: &str, row: &crate::state::TokenRow) -> Result<()> {
-    if !ct_eq(&row.hash, &hash_token(bearer)) {
-        return Err(Error::unauthenticated("unknown or revoked token"));
-    }
-    Ok(())
-}
-
-fn check_bearer_lifetime(row: &crate::state::TokenRow, now: Millis) -> Result<()> {
-    if row.expires_at.is_some_and(|at| at <= now) {
-        return Err(Error::unauthenticated("token expired"));
-    }
-    if row.uses_left == Some(0) {
-        return Err(Error::unauthenticated("token has no uses left"));
-    }
-    Ok(())
-}
-
-/// Authenticate an ordinary admin request. A join envelope can establish only the
-/// restricted join principal, so authorization rejects it on non-enrollment routes.
-pub(crate) fn verify_admin_bearer(
-    state: &crate::state::StateReader,
-    ca: &Ca,
-    bearer: &str,
-    now: Millis,
-) -> Result<Principal> {
-    let envelope = bearer
-        .starts_with(JOIN_PREFIX)
-        .then(|| JoinToken::decode(bearer))
-        .transpose()
-        .map_err(|_| Error::unauthenticated("malformed join token"))?;
-    let raw = envelope
-        .as_ref()
-        .map_or(bearer, |token| token.bearer.as_str());
-    let (id, row) = lookup_bearer(state, raw)?;
-    let role = Role::parse(&row.role);
-    if let Some(token) = envelope {
-        if !role.is_join() || !token.ca_fingerprint.eq_ignore_ascii_case(&ca.fingerprint()) {
-            return Err(Error::unauthenticated("invalid join token"));
-        }
-    }
-    check_bearer_lifetime(&row, now)?;
-    Ok(Principal::Token { id, role })
 }
 
 /// What a join token carries besides its secret: the CA fingerprint to pin and where to dial.
@@ -320,7 +116,7 @@ impl JoinToken {
         if t.ca_fingerprint.len() != 64 || hex::decode(&t.ca_fingerprint).is_err() {
             return Err(Error::invalid("join token has a bad CA fingerprint"));
         }
-        token_id(&t.bearer).map_err(|_| Error::invalid("join token has a bad bearer"))?;
+        keys::join_id(&t.bearer).map_err(|_| Error::invalid("join token has a bad bearer"))?;
         Ok(t)
     }
 }
@@ -522,7 +318,7 @@ pub struct Identity {
     pub cert: MachineCert,
     pub keys: ClusterKeys,
     /// (1.1.0) Extra subject alternative names of this controller's admin certificate
-    /// (v2.md §3.4): the cluster-wide list, the machine's own `--admin-san` and the admin
+    ///: the cluster-wide list, the machine's own `--admin-san` and the admin
     /// listener's bound IP, as stored in `local.db` at `nca setup` / `nca join`. The advertise
     /// IP and the machine's addresses come from its peer certificate. Empty on workers.
     pub admin_sans: Vec<String>,
@@ -556,24 +352,8 @@ pub(crate) fn provider() -> Arc<rustls::crypto::CryptoProvider> {
     Arc::new(rustls::crypto::aws_lc_rs::default_provider())
 }
 
-/// The key exchange that machines require of each other once all of them know it.
+/// The key exchange that machines require of each other from the first handshake.
 const QUANTUM_SAFE: rustls::NamedGroup = rustls::NamedGroup::X25519MLKEM768;
-static REQUIRE_QUANTUM_SAFE: AtomicBool = AtomicBool::new(false);
-
-/// (1.2.6) From now on a machine is refused that doesn't offer [`QUANTUM_SAFE`]. Every machine
-/// of the cluster has run a version that does before its secret exists (`state::pairs`), and the
-/// secret never goes away. Only `update::accept` calls this.
-pub(crate) fn require_quantum_safe() {
-    if !REQUIRE_QUANTUM_SAFE.swap(true, Ordering::Relaxed) {
-        tracing::info!(
-            "connections between machines require the key exchange against quantum computers"
-        );
-    }
-}
-
-pub(crate) fn quantum_safe_required() -> bool {
-    REQUIRE_QUANTUM_SAFE.load(Ordering::Relaxed)
-}
 
 /// Refuses a finished handshake with another machine whose keys a quantum computer could compute
 /// from what was sent. Asked before the first byte of a request.
@@ -581,13 +361,12 @@ pub(crate) fn check_exchange(connection: &rustls::CommonState) -> Result<()> {
     let safe = connection
         .negotiated_key_exchange_group()
         .is_some_and(|group| group.name() == QUANTUM_SAFE);
-    if safe || !quantum_safe_required() {
+    if safe {
         return Ok(());
     }
-    Err(Error::unavailable(format!(
-        "the other machine offers only an old key exchange: it runs nca older than {}",
-        crate::state::SINCE_126
-    )))
+    Err(Error::unavailable(
+        "machine connections require X25519MLKEM768",
+    ))
 }
 
 /// Refuses every client certificate, so a machine is refused in the handshake while the command
@@ -684,7 +463,7 @@ impl PeerTls {
                 .build()
                 .map_err(tls_err)?;
         // (1.1.0) A controller presents its admin certificate to admin clients and its
-        // machine certificate to peers that name it (v2.md §3.4, `admin_cert`).
+        // machine certificate to peers that name it (`admin_cert`).
         let resolver = if identity.control_plane() && !identity.keys.ca.key_pem.is_empty() {
             let resolver =
                 admin_cert::AdminCertResolver::new(identity, chain.clone(), key.clone_key())?;
@@ -737,7 +516,7 @@ impl PeerTls {
         let offered = hello
             .named_groups()
             .is_some_and(|groups| groups.contains(&QUANTUM_SAFE));
-        if offered || !quantum_safe_required() {
+        if offered {
             return Some(&self.server);
         }
         let machine = hello

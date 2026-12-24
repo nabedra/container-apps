@@ -345,7 +345,7 @@ def Machines(
 
     Returns an ordinary :class:`~nabedra_container_apps.Job`. For other rules than these, write a
     job of your own for ``capacity.needed``, ``machine.idle`` and ``machine.lost``, and keep
-    :func:`Volumes`. Needs ``nca`` 1.2.6.
+    :func:`Volumes`.
     """
     settings: dict[str, str | None] = {"TYPES": _instance_types(types)}
     if os is not None:
@@ -426,7 +426,6 @@ def Volumes(
     ``id``: the ID of the job.
 
     Returns an ordinary :class:`~nabedra_container_apps.Job`. It works without :func:`Machines`.
-    Needs ``nca`` 1.2.6.
     """
     settings: dict[str, str | None] = {}
     if efs is not None:

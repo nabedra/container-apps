@@ -24,9 +24,9 @@ use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use support::v2::*;
-use support::v2_auth::{answer_bytes, find_needles, scan_tree};
-use support::v2_secrets_events::{canary, capture_logs, captured_logs, find_leaks, wait_running};
+use support::auth::{answer_bytes, find_needles, scan_tree};
+use support::http_client::*;
+use support::secrets_events::{canary, capture_logs, captured_logs, find_leaks, wait_running};
 use support::v3::{credential_v3, invite_v3, scoped_credential_v3, wait_serving_v3};
 use support::{Cluster, LONG, NodeOpts, Op, RegistryUse, db, wait_until};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -521,7 +521,7 @@ fn verify_sigv4(
 /// `vimg=worker`. Every node's `ecr_endpoint` and `metadata_url` point at its own pair of fakes.
 struct Fx {
     cluster: Cluster,
-    api: V2,
+    api: ApiClient,
     admin_key: String,
     /// Every answer this test received, searchable.
     seen: Mutex<Vec<(String, Vec<u8>)>>,
@@ -559,7 +559,7 @@ impl Fx {
         cluster.start(0).await;
         wait_serving_v3(&cluster, 0, true).await;
         let admin_key = admin_credential(&cluster);
-        let api = V2::node_tls(&cluster, 0, Some(&admin_key));
+        let api = ApiClient::node_tls(&cluster, 0, Some(&admin_key));
         for worker in 1..=workers {
             let token = invite_v3(&cluster, 0, "worker").await;
             cluster
@@ -613,7 +613,7 @@ impl Fx {
 
     async fn call_with(
         &self,
-        api: &V2,
+        api: &ApiClient,
         method: &str,
         path: &str,
         body: Option<Value>,

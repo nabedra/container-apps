@@ -1,7 +1,7 @@
 //! (1.2.6) The last table and its certificates, for a start without the daemon.
 //!
 //! `table.json`, and `certificates/<hash of the ID>.json` for each certificate, all `0600`. The
-//! keys lie there in the clear, as Caddy kept them: what could seal them would lie beside them.
+//! private keys are protected by permissions on the service directory and its files.
 //!
 //! A thread of its own writes, after the table is in use: a slow or full disk holds up no deploy
 //! and no visitor. Two processes share the directory during a handover, so the right to write is a

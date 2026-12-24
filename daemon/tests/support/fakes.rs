@@ -4,6 +4,8 @@
 //! Every call is recorded in order with the machine that made it.
 
 use async_trait::async_trait;
+use nabedra_container_apps::ingress::protocol::Activity;
+use nabedra_container_apps::machine::MachineContext;
 use nabedra_container_apps::types::*;
 use nabedra_container_apps::{ContainerRuntime, Error, HostNet, Proxy, Result};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -952,10 +954,18 @@ impl HostNet for FakeNet {
     }
 }
 
+#[derive(Default)]
+struct Traffic {
+    unreadable: bool,
+    domains: BTreeMap<String, (Instant, u64)>,
+}
+
 /// `trait Proxy`: records every full route set loaded, and (1.2.1) the stored certificates
 /// given with it.
 #[derive(Default)]
 pub struct FakeProxy {
+    traffic: Mutex<Traffic>,
+    context: Mutex<std::sync::Weak<MachineContext>>,
     pub loads: Mutex<Vec<Vec<ResolvedRoute>>>,
     pub certificate_loads: Mutex<Vec<Vec<nabedra_container_apps::proxy::LoadedCertificate>>>,
 }
@@ -964,6 +974,47 @@ impl FakeProxy {
     pub fn new() -> Arc<FakeProxy> {
         Arc::new(FakeProxy::default())
     }
+    pub async fn wake(&self, app: &str) -> WakeResult {
+        let ctx = self
+            .context
+            .lock()
+            .unwrap()
+            .upgrade()
+            .expect("ingress running");
+        ctx.wake.ask(&ctx, app).await.expect("a voter answered")
+    }
+
+    pub fn readable(&self, readable: bool) {
+        self.traffic.lock().unwrap().unreadable = !readable;
+    }
+
+    pub fn request(&self, host: &str) {
+        self.traffic
+            .lock()
+            .unwrap()
+            .domains
+            .entry(host.into())
+            .or_insert((Instant::now(), 0))
+            .0 = Instant::now();
+    }
+
+    pub fn begin(&self, host: &str) {
+        let mut traffic = self.traffic.lock().unwrap();
+        let entry = traffic
+            .domains
+            .entry(host.into())
+            .or_insert((Instant::now(), 0));
+        entry.0 = Instant::now();
+        entry.1 += 1;
+    }
+
+    pub fn end(&self, host: &str) {
+        let mut traffic = self.traffic.lock().unwrap();
+        let entry = traffic.domains.get_mut(host).expect("request in progress");
+        entry.0 = Instant::now();
+        entry.1 -= 1;
+    }
+
     pub fn last_routes(&self) -> Vec<ResolvedRoute> {
         self.loads
             .lock()
@@ -976,6 +1027,33 @@ impl FakeProxy {
 
 #[async_trait]
 impl Proxy for FakeProxy {
+    async fn run(&self, ctx: &MachineContext) {
+        // Hold the machine only while this task is running. It owns this proxy.
+        let ctx = Arc::new(ctx.clone());
+        *self.context.lock().unwrap() = Arc::downgrade(&ctx);
+        std::future::pending::<()>().await;
+    }
+
+    async fn activity(&self) -> Result<BTreeMap<String, Activity>> {
+        let traffic = self.traffic.lock().unwrap();
+        if traffic.unreadable {
+            return Err(Error::unavailable("ingress activity unavailable"));
+        }
+        Ok(traffic
+            .domains
+            .iter()
+            .map(|(domain, (last, open))| {
+                (
+                    domain.clone(),
+                    Activity {
+                        open: *open,
+                        idle_ms: Some(last.elapsed().as_millis() as u64),
+                    },
+                )
+            })
+            .collect())
+    }
+
     async fn load(
         &self,
         routes: &[ResolvedRoute],

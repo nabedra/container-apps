@@ -83,7 +83,7 @@ pub(crate) struct Model<'a> {
 }
 
 /// Resolved requests of a pod: `requests` when given, else the simple form. A malformed size
-/// counts as zero here; blueprint validation and `apply` reject it.
+/// counts as zero here; declaration validation and `apply` reject it.
 pub(crate) fn pod_request(pod: &Pod) -> Quantity {
     let Some(res) = &pod.resources else {
         return Quantity::default();
@@ -126,7 +126,7 @@ impl<'a> Model<'a> {
                     .get(&(app_name.as_str(), m.volume.as_str()))
                     .is_some_and(|v| v.is_persistent())
             });
-            let stopped = pod.stopped || app.is_some_and(|a| a.stopped);
+            let stopped = app.is_some_and(|a| a.stopped);
             let volume_disk = local_volume_disk(pod, |name| {
                 volumes
                     .get(&(app_name.as_str(), name))
@@ -142,7 +142,7 @@ impl<'a> Model<'a> {
                 .map(Vec::as_slice);
             let mut volume_zones = BTreeMap::new();
             let mut volume_waits = Vec::new();
-            if pod.name == crate::state::volumes_v2::MAIN_POD {
+            if pod.name == crate::state::volumes::MAIN_POD {
                 for (_, _, slot, zone) in snap.volume_zones.range(|(app, ..)| app.cmp(app_name)) {
                     volume_zones.entry(*slot).or_insert(zone.as_str());
                 }
@@ -369,22 +369,5 @@ impl<'a> Model<'a> {
             .iter()
             .any(|r| r.generation == p.generation && self.keeps(r.machine)))
         .then_some(p.generation)
-    }
-
-    /// `depends_on`: every desired instance of every dependency pod (same app) has a ready
-    /// row. A dependency that does not exist is never ready.
-    pub fn deps_ready(&self, p: &PodModel<'_>) -> bool {
-        p.pod
-            .depends_on
-            .iter()
-            .all(|dep| match self.pod(p.app, dep) {
-                None => false,
-                Some(d) => (0..d.replicas).all(|n| {
-                    let j = InstanceId::new(d.app, dep.as_str(), n);
-                    self.rows_of(&j).iter().any(|r| {
-                        r.state == AllocationState::Active && r.status == CommittedStatus::Ready
-                    })
-                }),
-            })
     }
 }

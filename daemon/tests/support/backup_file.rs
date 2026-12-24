@@ -1,4 +1,4 @@
-//! The backup file as a test sees it (docs/api/v2.md §11.14, rubric EDGE-031): the cluster's
+//! The backup file as a test sees it (docs/api/v3.md §11.14, rubric EDGE-031): the cluster's
 //! state database followed by a 64-byte trailer.
 //!
 //! | trailer offset | size | field |

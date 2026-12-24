@@ -2,7 +2,7 @@
 //! with `event_seq`, per-run token), and `applies(event)` for the retry rule (change-map 2.6).
 //!
 //! An app with handlers has one durable cursor (`handler_cursor`): `seq` is the last event the
-//! app is done with, `run` the handler run in flight (at most one per app: v2.md §15, runs go
+//! app is done with, `run` the handler run in flight (at most one per app: runs go
 //! one at a time in event order). A run is an ordinary job run (`run` row, cron `NULL`,
 //! `event_seq` set) whose id starts with [`RUN_PREFIX`]; the job pass places and times out
 //! its attempts on controllers (`scheduler::handler_rule`), and the leader's `HandlerTask`
@@ -35,18 +35,18 @@
 
 use super::apply::{Ctx, violates};
 use super::{StateReader, db};
+use crate::contract::wire::Scope;
 use crate::error::{Error, Result};
 use crate::types::*;
-use crate::v2::wire::Scope;
 use rusqlite::{Connection, OptionalExtension, params};
 use std::collections::BTreeSet;
 
 /// Every handler run id starts with this and nothing else creates a run with it
 /// (`jobs::record_attempt` refuses), so an instance `<job>.<run>` names a handler run exactly.
 pub const RUN_PREFIX: &str = "hr-";
-/// Attempts of an event that has no "still applies" rule (v2.md §15, same as webhooks).
+/// Attempts of an event that has no "still applies" rule (same as webhooks).
 pub const MAX_ATTEMPTS: u32 = 10;
-/// A run key stays valid this long after its attempt's `timeout` (v2.md §15).
+/// A run key stays valid this long after its attempt's `timeout`.
 const KEY_GRACE_MS: Millis = 60_000;
 /// Finished deliveries kept per app (the newest), and for how long at most.
 const KEEP_DELIVERIES: i64 = 1000;
@@ -65,11 +65,9 @@ pub fn is_handler_run(instance: &InstanceId) -> bool {
         .is_some_and(|(_, run)| is_handler_run_id(run))
 }
 
-/// Whether a handler's `event` (a type or `"<prefix>.*"`) selects `event_type`. Only types of
-/// the 1.1.0 catalog are ever delivered (a removed 1.0.0 type an engine path still commits
-/// starts nothing).
+/// A handler selects only public events by exact name or prefix.
 pub fn pattern_matches(pattern: &str, event_type: &str) -> bool {
-    if !event_type::CURRENT.contains(&event_type) {
+    if !event_type::is_public(event_type) {
         return false;
     }
     pattern == event_type
@@ -90,7 +88,7 @@ pub struct HandlerRow {
 }
 
 /// The handler of `handlers` that gets event `seq` of `event_type`: an exact type beats a
-/// `prefix.*` pattern; only handlers deployed before the event count (v2.md §15).
+/// `prefix.*` pattern; only handlers deployed before the event count.
 pub fn select<'a>(
     handlers: &'a [HandlerRow],
     event_type: &str,
@@ -105,7 +103,7 @@ pub fn select<'a>(
 }
 
 /// The scope of a run's key: `infrastructure` for `capacity.*`, `machine.*` and `volume.*`
-/// handlers (or one of their types), `read` otherwise; never `admin` (v2.md §15).
+/// handlers (or one of their types), `read` otherwise; never `admin`.
 pub fn key_scope(event: &str) -> Scope {
     match event.split('.').next().unwrap_or_default() {
         "capacity" | "machine" | "volume" => Scope::Infrastructure,
@@ -124,7 +122,7 @@ pub(super) fn check_action(
 ) -> Result<()> {
     let deny = || Error::forbidden("infrastructure action not authorized");
     let token = super::tokens::get_record(c, id)?.ok_or_else(deny)?;
-    if !token.usable(at) || token.scope() != Some(Scope::Infrastructure) {
+    if !token.usable(at) || token.scope != Scope::Infrastructure {
         return Err(deny());
     }
     let (method, path, machine) = match command {
@@ -152,8 +150,8 @@ pub(super) fn check_action(
             format!("/v3/shortages/{}:failed", super::shortage::shortage_id(*id)),
             None,
         ),
-        Command::PutToken { v2: Some(v), .. }
-            if v.created_by.as_ref() == Some(id) && v.scope == Scope::JoinAsWorker.as_str() =>
+        Command::PutToken { grant, .. }
+            if grant.created_by.as_ref() == Some(id) && grant.scope == Scope::JoinAsWorker =>
         {
             ("POST", "/v3/machines:invite".to_string(), None)
         }
@@ -401,7 +399,7 @@ pub(super) fn volume_applies(c: &Connection, e: &Event) -> Result<bool> {
         return Ok(false);
     };
     Ok(c.query_row(
-        "SELECT EXISTS(SELECT 1 FROM volume_operation o JOIN volume_v2 v USING(volume_id)
+        "SELECT EXISTS(SELECT 1 FROM volume_operation o JOIN provisioned_volume v USING(volume_id)
         WHERE o.volume_id=?1 AND o.request_id=?2 AND o.current=1 AND o.receipt IS NULL
           AND o.op=?3 AND v.pending_op=o.op AND v.pending_event=?4 AND v.state!='failed')",
         params![
@@ -466,7 +464,7 @@ pub(crate) fn start_run(
     if let Some(run) = in_flight {
         // The next attempt of the run in flight, after its latest attempt failed or was
         // preempted (`cancelled` in a run that goes on: its machine drained or left, COR-019).
-        // Every attempt gets a key of its own (v2.md §15, SEC-302): the next one is never
+        // Every attempt gets a key of its own (SEC-302): the next one is never
         // placed with the key of the one before.
         let st = run_state(c, &run)?
             .ok_or_else(|| Error::internal(format!("handler run {run} has no run row")))?;
@@ -540,7 +538,7 @@ pub(crate) fn start_run(
 /// Called by `apply` where an attempt of job run `run` ends outside `jobs::record_attempt`
 /// (which revokes on every terminal state itself): preempted by the drain or leave of its
 /// machine (`jobs::allocation_released`). A handler run's key is refused from that moment
-/// (v2.md §15, SEC-302); the attempt after it gets a new one (`StartHandlerRun`).
+/// (SEC-302); the attempt after it gets a new one (`StartHandlerRun`).
 pub(crate) fn attempt_ended(ctx: &Ctx<'_>, run: &str) -> Result<()> {
     if is_handler_run_id(run) {
         super::tokens::revoke_run_keys(ctx, run)?;
@@ -549,7 +547,7 @@ pub(crate) fn attempt_ended(ctx: &Ctx<'_>, run: &str) -> Result<()> {
 }
 
 /// Called by `apply` when machine `machine` is removed: the attempts of handler runs still
-/// going there are lost with it, and their keys are refused from that moment (v2.md §15); the
+/// going there are lost with it, and their keys are refused from that moment; the
 /// job pass then records them failed and the handler task starts the next attempt elsewhere
 /// with a new key.
 pub(crate) fn machine_removed(ctx: &Ctx<'_>, machine: MachineId) -> Result<()> {
@@ -720,7 +718,7 @@ pub(crate) fn handlers_written(ctx: &Ctx<'_>, app: &str, new_jobs: &[String]) ->
 
 /// Called by the deploy core once it emitted the deploy's events: the handlers it added see
 /// the events committed after it, not the deploy's own `app.created` or `app.updated`
-/// (v2.md §15 "after their handler was deployed").
+/// ("after their handler was deployed").
 pub(crate) fn handlers_deployed(ctx: &Ctx<'_>) -> Result<()> {
     let now = db::meta_get(ctx.c, "event_seq")?;
     ctx.c.execute(
@@ -847,9 +845,9 @@ pub(crate) fn secrets_app(c: &Connection, app: &str, job: &str) -> Result<App> {
     })
 }
 
-/// The `NCA_*` variables of a handler attempt (v2.md §15), added by a voter to the secrets it
+/// The `NCA_*` variables of a handler attempt, added by a voter to the secrets it
 /// hands the controller running the attempt (`StateReader::assignment_secrets`): the event
-/// as its §12.1 envelope, the endpoint of that controller and the run's key, unsealed here.
+/// as its envelope, the endpoint of that controller and the run's key, unsealed here.
 /// Empty for any other allocation.
 pub(crate) fn run_environment(
     c: &Connection,
@@ -996,7 +994,7 @@ impl StateReader {
         self.read(|c| event_row(c, seq))
     }
 
-    /// Whether a failed event is still worth another attempt (v2.md §15): `capacity.needed`
+    /// Whether a failed event is still worth another attempt: `capacity.needed`
     /// while its shortage episode is open, `machine.idle` while the machine's idle episode is,
     /// `volume.*` while it is the volume's pending request. `None`: no such rule (10 attempts).
     pub(crate) fn handler_event_applies(&self, e: &Event) -> Result<Option<bool>> {

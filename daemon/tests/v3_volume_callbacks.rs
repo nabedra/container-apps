@@ -2,9 +2,9 @@
 
 #![cfg(all(target_os = "linux", feature = "integration-faults"))]
 
-#[path = "support/v2_connections_webhooks.rs"]
+#[path = "support/connections_webhooks.rs"]
 mod cw;
-#[path = "support/v2_machines.rs"]
+#[path = "support/machines.rs"]
 mod mach;
 mod support;
 
@@ -17,7 +17,7 @@ use nabedra_container_apps::{
 use rusqlite::{Connection, OptionalExtension};
 use serde_json::{Value, json};
 use std::{collections::BTreeSet, path::PathBuf, time::Duration};
-use support::v2::{Resp, V2, fresh_key};
+use support::http_client::{ApiClient, Resp, fresh_key};
 use support::{Cluster, LONG, NodeOpts, Op, Rng, db, wait_until};
 use tokio::io::AsyncWriteExt;
 
@@ -183,8 +183,8 @@ impl Fixture {
         db::open(&self.cluster.nodes[idx].cfg.state_db()).unwrap()
     }
 
-    fn client(&self, idx: usize, token: Option<&str>) -> V2 {
-        V2::node_tls(
+    fn client(&self, idx: usize, token: Option<&str>) -> ApiClient {
+        ApiClient::node_tls(
             &self.cluster,
             idx,
             token.or(self.cluster.admin_token.as_deref()),
@@ -346,7 +346,7 @@ impl Fixture {
     fn pending_clock(&self, idx: usize, volume: &str) -> Millis {
         self.sql(idx)
             .query_row(
-                "SELECT pending_since FROM volume_v2 WHERE volume_id=?1",
+                "SELECT pending_since FROM provisioned_volume WHERE volume_id=?1",
                 [volume],
                 |r| r.get(0),
             )

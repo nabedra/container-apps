@@ -50,8 +50,6 @@ pub(super) struct Ours {
     came: AtomicU64,
     /// `came` when the last table arrived.
     had: AtomicU64,
-    /// How often the newest process ended: one that finishes its work is never the newest.
-    ends: AtomicU64,
     trials: Arc<Trials>,
 }
 
@@ -77,7 +75,7 @@ struct Trials {
 #[derive(Default)]
 struct Counted {
     /// The newest process alone owns observation after handover. Older
-    /// processes (including pre-trial versions) may drain for hours.
+    /// processes may drain for hours.
     newest: Option<u64>,
     /// The trials that failed, for as long as a route names them: a process that starts without
     /// its table must not try again.
@@ -232,7 +230,6 @@ impl Ours {
             let newest = clients.keys().next_back().copied();
             clients.retain(|number, client| there.contains(number) && !client.has_closed());
             if newest.is_some_and(|number| !clients.contains_key(&number)) {
-                self.ends.fetch_add(1, Ordering::Relaxed);
                 // The others may finish by now: they say so to a new connection.
                 clients.clear();
             }
@@ -268,10 +265,6 @@ impl Ours {
         };
         let hello = client::hello(client.hello().number);
         matches!(tokio::time::timeout(HELLO, hello).await, Ok(Ok(_)))
-    }
-
-    pub(super) fn ends(&self) -> u64 {
-        self.ends.load(Ordering::Relaxed)
     }
 
     /// Connects until a process serves, for as long as one may take to start.

@@ -22,7 +22,7 @@ pub fn pinned_reference(image: &str, digest: &ImageDigest) -> String {
     format!("{}@{}", crate::docker::repository(image), digest.0)
 }
 
-/// (1.1.0, v2.md §8) Pins one image on the API node: the reference that runs and the
+/// (1.1.0) Pins one image on the API node: the reference that runs and the
 /// architectures the image supports. A reference that already carries `@sha256:` keeps its
 /// digest; its platforms are looked up when the registry answers and left unknown when it
 /// does not, so a digest-pinned deploy never needs the registry. The platform of an image whose
@@ -123,9 +123,9 @@ impl RuntimeResolver {
     pub(crate) async fn auth_for(
         &self,
         image: &str,
-        credentials: Option<&crate::v2::wire::ImageCredentials>,
+        credentials: Option<&crate::contract::wire::ImageCredentials>,
     ) -> Result<Option<RegistryAuth>> {
-        use crate::v2::wire::ImageCredentials;
+        use crate::contract::wire::ImageCredentials;
         let host = image_host(image);
         match credentials {
             None => Ok(None),

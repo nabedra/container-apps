@@ -6,7 +6,7 @@
 //! Rows (plan `cluster/usage.md`): `(day, kind, resource_id, machine_id, labels,
 //! machine_labels)` with integer core-ms, MiB-ms and bytes ([`USAGE_COLUMNS`]). `kind` is
 //! `app` (an app's pods and its handler runs), `cron` (cron runs), `volume` (`resource_id`
-//! `"<app_id>/<name>"`, the sub-resource id of v2.md §10.1; one charge per slot of a
+//! `"<app_id>/<name>"`, the sub-resource id; one charge per slot of a
 //! persistent volume, provisioned or local; a shared volume declared without a size is charged
 //! the bytes one machine running its app measures at every settle, the last measurement while
 //! no pod mounts it) or `machine` (allocatable capacity in the reserved columns). Workers
@@ -233,7 +233,7 @@ fn slot_volume_id(
         |r| r.get(0),
     )
     .optional()?
-    .unwrap_or_else(|| super::volumes_v2::local_volume_id(app, name, Some(ordinal))))
+    .unwrap_or_else(|| super::volumes::local_volume_id(app, name, Some(ordinal))))
 }
 
 fn committed_seq(c: &Connection, machine: &str) -> Result<Option<i64>> {
@@ -429,8 +429,7 @@ fn record_volume_bytes(ctx: &Ctx<'_>, machine: MachineId, m: &UsageMeter) -> Res
     let Some(bytes) = m.measured_bytes else {
         return Ok(());
     };
-    let Some((app, name)) = super::volumes_v2::measurable_by(ctx.c, &m.resource_id, machine)?
-    else {
+    let Some((app, name)) = super::volumes::measurable_by(ctx.c, &m.resource_id, machine)? else {
         return Ok(());
     };
     meter_volumes(ctx, Some((&app, &name)))?;
@@ -622,7 +621,7 @@ pub(crate) fn machine_removed(
 
 /// One volume (one slot of a persistent volume, or a shared volume) that holds storage.
 struct HeldVolume {
-    /// `volume_v2.volume_id`, or the stable id of a local slot (`local_volume_id`).
+    /// `provisioned_volume.volume_id`, or the stable id of a local slot (`local_volume_id`).
     id: String,
     app: String,
     name: String,
@@ -634,7 +633,7 @@ struct HeldVolume {
 }
 
 /// Every volume that holds storage now, or only those of `only` = (app, name): the
-/// provisioned rows (`volume_v2`) not waiting for or failing their disk, and every slot of a
+/// provisioned rows (`provisioned_volume`) not waiting for or failing their disk, and every slot of a
 /// local persistent volume whose data is on a machine of the cluster (`volume_home`: from its
 /// first placement until the volume is deleted, while the app is stopped or scaled down and
 /// while it is retained; the data of a slot whose machine was removed is gone and is not
@@ -649,7 +648,7 @@ fn held_volumes(c: &Connection, only: Option<(&str, &str)>) -> Result<Vec<HeldVo
             "SELECT v.volume_id, v.app, v.name,
                     COALESCE(v.size_bytes, CASE WHEN v.slot IS NULL THEN b.bytes END),
                     v.machine, v.state
-             FROM volume_v2 v LEFT JOIN usage_volume_bytes b ON b.volume_id = v.volume_id
+             FROM provisioned_volume v LEFT JOIN usage_volume_bytes b ON b.volume_id = v.volume_id
              WHERE (?1 OR (v.app = ?2 AND v.name = ?3)) AND v.external_id IS NOT NULL ORDER BY v.volume_id",
         )?;
         let rows = st.query_map(params![all, app_filter, name_filter], |r| {
@@ -861,7 +860,7 @@ fn meter_volumes(ctx: &Ctx<'_>, only: Option<(&str, &str)>) -> Result<()> {
         }
         // The measurement of a volume that is gone goes with it.
         ctx.c.execute(
-            "DELETE FROM usage_volume_bytes WHERE volume_id NOT IN (SELECT volume_id FROM volume_v2)",
+            "DELETE FROM usage_volume_bytes WHERE volume_id NOT IN (SELECT volume_id FROM provisioned_volume)",
             [],
         )?;
     }
@@ -1763,7 +1762,7 @@ fn trim(ctx: &Ctx<'_>) -> Result<()> {
              WHEN 'app' THEN resource_id NOT IN (SELECT app FROM app_decl)
              WHEN 'cron' THEN resource_id NOT IN (SELECT id FROM decl WHERE kind = 'cron')
              WHEN 'machine' THEN resource_id NOT IN (SELECT id FROM machine)
-             WHEN 'volume' THEN resource_id NOT IN (SELECT app || '/' || name FROM volume_v2)
+             WHEN 'volume' THEN resource_id NOT IN (SELECT app || '/' || name FROM provisioned_volume)
                AND resource_id NOT IN (SELECT scope || '/' || volume FROM volume_home)
              ELSE 1 END",
         )?
@@ -2076,7 +2075,7 @@ pub(crate) fn machines_with_stops(c: &Connection) -> Result<BTreeSet<MachineId>>
 /// machine to fill.
 pub(crate) fn leader_work(c: &Connection) -> Result<bool> {
     let volumes: bool = c.query_row(
-        "SELECT EXISTS (SELECT 1 FROM volume_v2) OR EXISTS (SELECT 1 FROM volume_home)",
+        "SELECT EXISTS (SELECT 1 FROM provisioned_volume) OR EXISTS (SELECT 1 FROM volume_home)",
         [],
         |r| r.get(0),
     )?;

@@ -26,13 +26,8 @@ pub(crate) struct KeyState {
 
 // ───────────────────────────── 1.2.6 automatic certificates ─────────────────────────────
 
-/// What the ID of an automatic certificate starts with in a route and in what the proxy loads, so
-/// that it is told from an uploaded one: Caddy gets its own certificates and wants none of these.
+/// Namespace automatic IDs separately from uploads in the route table.
 const AUTOMATIC: &str = "auto-";
-
-pub(crate) fn is_automatic(id: &str) -> bool {
-    id.starts_with(AUTOMATIC)
-}
 
 /// The automatic domains of a view, by name.
 pub(crate) fn automatic_of(view: &View) -> ViewAutomatic {
@@ -82,17 +77,16 @@ pub(crate) async fn all_loaded(
     ctx: &MachineContext,
     view: &View,
     routes: &[ResolvedRoute],
-    fetch: Option<&mut KeyState>,
+    state: &mut KeyState,
 ) -> Vec<LoadedCertificate> {
-    let online = fetch.is_some();
-    let mut certificates = loaded(ctx, view, routes, fetch).await;
+    let mut certificates = loaded(ctx, view, routes, state).await;
     ctx.automatic.lock().0 = Arc::new(automatic_of(view));
     let wanted: BTreeSet<String> = routes
         .iter()
         .filter_map(|r| r.certificate.as_deref()?.strip_prefix(AUTOMATIC))
         .map(str::to_string)
         .collect();
-    let mut have = match cached_automatic(ctx, wanted.clone(), online).await {
+    let mut have = match cached_automatic(ctx, wanted.clone()).await {
         Ok(have) => have,
         Err(e) => {
             tracing::warn!(error = %e, "cannot read the cached automatic certificates");
@@ -104,21 +98,19 @@ pub(crate) async fn all_loaded(
         .filter(|id| !have.contains_key(*id))
         .cloned()
         .collect();
-    if online {
-        // Without one its domain loads all the same, with the certificate it had; the next pass
-        // tries again.
-        for ids in missing.chunks(MAX_REQUEST) {
-            match fetch_automatic(ctx, ids).await {
-                Ok(fetched) => {
-                    if let Err(e) = store_automatic(ctx, &fetched).await {
-                        tracing::warn!(error = %e, "cannot cache automatic certificates");
-                    }
-                    have.extend(fetched);
+    // Without one its domain loads all the same, with the certificate it had; the next pass
+    // tries again.
+    for ids in missing.chunks(MAX_REQUEST) {
+        match fetch_automatic(ctx, ids).await {
+            Ok(fetched) => {
+                if let Err(e) = store_automatic(ctx, &fetched).await {
+                    tracing::warn!(error = %e, "cannot cache automatic certificates");
                 }
-                Err(e) => {
-                    tracing::debug!(error = %e, "cannot fetch automatic certificates");
-                    break;
-                }
+                have.extend(fetched);
+            }
+            Err(e) => {
+                tracing::debug!(error = %e, "cannot fetch automatic certificates");
+                break;
             }
         }
     }
@@ -130,11 +122,10 @@ pub(crate) async fn all_loaded(
     certificates
 }
 
-/// The cached ones of `ids`; with `prune`, the others are deleted.
+/// Read the requested certificates and delete obsolete entries.
 async fn cached_automatic(
     ctx: &MachineContext,
     ids: BTreeSet<String>,
-    prune: bool,
 ) -> Result<BTreeMap<String, Delivered>> {
     let local = ctx.local.clone();
     let cache_key = ctx.secret_cache_key.clone();
@@ -165,10 +156,8 @@ async fn cached_automatic(
                 }
             }
         }
-        if prune {
-            for id in gone {
-                conn.execute("DELETE FROM ingress_certificate WHERE id = ?1", params![id])?;
-            }
+        for id in gone {
+            conn.execute("DELETE FROM ingress_certificate WHERE id = ?1", params![id])?;
         }
         Ok(out)
     })
@@ -234,14 +223,14 @@ async fn fetch_automatic(
 }
 
 /// The stored certificates `routes` use, with their keys: the chain from the view, the key
-/// from the cache or, when `fetch` is given, from a voter (then cached, and the cached keys of
+/// from the cache or a voter (then cached, and the cached keys of
 /// certificates that left the view are deleted). A certificate whose key cannot be had yet is
 /// left out: its routes load without it, and the next pass tries again.
 pub(crate) async fn loaded(
     ctx: &MachineContext,
     view: &View,
     routes: &[ResolvedRoute],
-    fetch: Option<&mut KeyState>,
+    state: &mut KeyState,
 ) -> Vec<LoadedCertificate> {
     let used: BTreeSet<&str> = routes
         .iter()
@@ -253,41 +242,38 @@ pub(crate) async fn loaded(
         .filter(|c| used.contains(c.id.as_str()))
         .map(|c| (c.id.clone(), c))
         .collect();
-    let in_view: Vec<String> = view.certificates.iter().map(|c| c.id.clone()).collect();
-    let prune = fetch.is_some();
-    let mut keys = match cached(ctx, wanted.keys().cloned().collect(), in_view, prune).await {
+    let in_view: BTreeSet<String> = view.certificates.iter().map(|c| c.id.clone()).collect();
+    let mut keys = match cached(ctx, wanted.keys().cloned().collect(), in_view).await {
         Ok(keys) => keys,
         Err(e) => {
             tracing::warn!(error = %e, "cannot read the cached keys of stored certificates");
             BTreeMap::new()
         }
     };
-    if let Some(state) = fetch {
-        let missing: Vec<String> = wanted
-            .keys()
-            .filter(|id| !keys.contains_key(*id))
-            .cloned()
-            .collect();
-        if !missing.is_empty() {
-            match fetch_keys(ctx, &missing).await {
-                Ok(fetched) => {
-                    if let Err(e) = store(ctx, &fetched).await {
-                        tracing::warn!(error = %e, "cannot cache the keys of stored certificates");
-                    }
-                    keys.extend(fetched);
+    let missing: Vec<String> = wanted
+        .keys()
+        .filter(|id| !keys.contains_key(*id))
+        .cloned()
+        .collect();
+    if !missing.is_empty() {
+        match fetch_keys(ctx, &missing).await {
+            Ok(fetched) => {
+                if let Err(e) = store(ctx, &fetched).await {
+                    tracing::warn!(error = %e, "cannot cache the keys of stored certificates");
                 }
-                Err(e) => {
-                    tracing::debug!(error = %e, "cannot fetch the keys of stored certificates")
-                }
+                keys.extend(fetched);
+            }
+            Err(e) => {
+                tracing::debug!(error = %e, "cannot fetch the keys of stored certificates")
             }
         }
-        state.missing.retain(|id| wanted.contains_key(id));
-        for id in wanted.keys() {
-            if keys.contains_key(id) {
-                state.missing.remove(id);
-            } else if state.missing.insert(id.clone()) {
-                tracing::warn!(certificate = %id, "the key of a stored certificate is not available yet; its routes load without it until it is");
-            }
+    }
+    state.missing.retain(|id| wanted.contains_key(id));
+    for id in wanted.keys() {
+        if keys.contains_key(id) {
+            state.missing.remove(id);
+        } else if state.missing.insert(id.clone()) {
+            tracing::warn!(certificate = %id, "the key of a stored certificate is not available yet; its routes load without it until it is");
         }
     }
     wanted
@@ -303,13 +289,12 @@ pub(crate) async fn loaded(
         .collect()
 }
 
-/// The cached keys of `ids` that open; with `prune`, first deletes the rows of IDs not in
+/// Read cached keys that can be opened, removing rows for IDs outside
 /// `in_view`.
 async fn cached(
     ctx: &MachineContext,
     ids: Vec<String>,
-    in_view: Vec<String>,
-    prune: bool,
+    in_view: BTreeSet<String>,
 ) -> Result<BTreeMap<String, String>> {
     let local = ctx.local.clone();
     let cache_key = ctx.secret_cache_key.clone();
@@ -318,17 +303,15 @@ async fn cached(
             .conn
             .lock()
             .map_err(|_| Error::internal("local.db lock poisoned"))?;
-        if prune {
-            let stored: Vec<String> = conn
-                .prepare_cached("SELECT id FROM ingress_certificate_key")?
-                .query_map([], |r| r.get::<_, String>(0))?
-                .collect::<rusqlite::Result<_>>()?;
-            for id in stored.iter().filter(|id| !in_view.contains(id)) {
-                conn.execute(
-                    "DELETE FROM ingress_certificate_key WHERE id = ?1",
-                    params![id],
-                )?;
-            }
+        let stored: Vec<String> = conn
+            .prepare_cached("SELECT id FROM ingress_certificate_key")?
+            .query_map([], |r| r.get::<_, String>(0))?
+            .collect::<rusqlite::Result<_>>()?;
+        for id in stored.iter().filter(|id| !in_view.contains(*id)) {
+            conn.execute(
+                "DELETE FROM ingress_certificate_key WHERE id = ?1",
+                params![id],
+            )?;
         }
         let mut out = BTreeMap::new();
         let mut query =

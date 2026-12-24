@@ -19,7 +19,7 @@ pub(crate) fn voter_addrs(ctx: &ApiContext) -> Vec<std::net::SocketAddr> {
 }
 
 /// (1.1.0) Marks a request relayed for the local operator of the relaying controller (a call
-/// on its Unix socket, which carries no key: v2.md §4, "the Unix socket caller is admin").
+/// on its Unix socket, which carries no key: "the Unix socket caller is admin").
 /// The relaying daemon sets it itself, never copies it from a request, and a voter honours it
 /// only on `/peer/v1/admin`, whose caller is authenticated by its machine certificate and
 /// must be a control-plane machine (`peer::peer_auth`); a request that carries a bearer is
@@ -41,7 +41,7 @@ pub(crate) async fn relay_to_voter_as(
     let voters = relay.admin_relays(voter_addrs(ctx))?;
     let (parts, body) = req.into_parts();
     let body = http::read_body(body, http::ADMIN_BODY_LIMIT).await?;
-    // The voter answers and logs under the id this daemon gave the request (v2.md §1, §5).
+    // The voter answers and logs under the id this daemon gave the request.
     let request_id = parts
         .extensions
         .get::<http::RequestId>()

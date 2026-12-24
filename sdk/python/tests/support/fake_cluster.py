@@ -6,13 +6,13 @@ What it does:
   ``FakeCluster(cert="good")`` picks which leaf it presents (``other_ca``, ``expired``,
   ``wrong_san``, ``self_signed``, ``no_aki``, ``rotated``); ``set_cert`` swaps it for the next
   connections.
-- Builds a valid ``nca_v1`` key for itself (``fake.api_key``) and answers ``GET /v2/info`` (the SDK's
+- Builds a valid ``nca_v1`` key for itself (``fake.api_key``) and answers ``GET /v3/info`` (the SDK's
   handshake) and ``Authorization`` checks like the daemon: a wrong key is ``401 unauthenticated``.
 - Records every request (``fake.requests``): method, path, query, headers, body, connection number,
   time. ``fake.api_requests()`` leaves out the handshake.
 - Plays what the test scripts for a route::
 
-      fake.on("PUT", "/v2/apps/web", Drop(), unavailable(), ok({"revision": 7}))
+      fake.on("PUT", "/v3/apps/web", Drop(), unavailable(), ok({"revision": 7}))
 
   Each request to the route takes the next action of the script; the last action repeats. A
   script element may also be a function ``f(request) -> Action``. Anything that is not an action
@@ -211,7 +211,7 @@ def error(
     request_id: str | None = "req_0123456789abcdef0123456789abcdef",
     headers: dict[str, str] | None = None,
 ) -> Reply:
-    """An error answer in the v2.md section 5 envelope."""
+    """An error answer in the API error envelope."""
     envelope: dict[str, Any] = {"code": code, "message": message}
     if request_id is not None:
         envelope["request_id"] = request_id
@@ -520,7 +520,7 @@ class FakeCluster:
     """The fake endpoint. Use as a context manager or call ``stop()``."""
 
     def __init__(
-        self, *, cert: str = "good", cluster_id: str = CLUSTER_ID, host: str = "127.0.0.1", api_version: int = 2,
+        self, *, cert: str = "good", cluster_id: str = CLUSTER_ID, host: str = "127.0.0.1", api_version: int = 3,
     ) -> None:
         authority = pki()
         self.cluster_id = cluster_id
@@ -529,12 +529,10 @@ class FakeCluster:
         self.api_key: MadeKey = make_key(authority.ca1.pem, cluster_id=cluster_id)
         self.accepted_keys: set[str] = {self.api_key.text}
         self.check_auth = True
-        # The handshake route is ``GET /v{api_version}/info``. The default (2) is what the aws-handler tests and
-        # the VVOL-004 replay were written against; the SDK tests ask for 3, the version the SDK speaks.
         self.info_path = f"/v{api_version}/info"
         self.info_doc: dict[str, Any] = {
             "api_version": api_version, "cluster_id": cluster_id, "cluster_name": "fake",
-            "daemon_version": "1.1.0" if api_version == 2 else "1.2.3",
+            "daemon_version": "1.2.6",
             "machine_id": "00000000000000a1", "scope": "admin",
         }
         self.close_info_connection = True  # the handshake does not leave a pooled connection behind
@@ -612,8 +610,6 @@ class FakeCluster:
         if request.method == "GET" and request.path == self.info_path:
             return Reply(200, dict(self.info_doc), close=self.close_info_connection)
         if self.fallback is not None:
-            # A stateful model of the daemon (``support/daemon.py``) or a catalogue of answers
-            # (``support/fixtures.py``): consulted for every route the test did not script.
             answered = self.fallback(request)
             if answered is not None:
                 return _as_action(answered)

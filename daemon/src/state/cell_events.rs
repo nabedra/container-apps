@@ -20,7 +20,7 @@ pub(super) fn reachability(
     let Some(cell) = before.info.cell.as_deref() else {
         return Ok(());
     };
-    if !cells::active(ctx.c)? || db::get_resource(ctx.c, Kind::Cell, "", cell)?.is_none() {
+    if db::get_resource(ctx.c, Kind::Cell, "", cell)?.is_none() {
         return Ok(());
     }
     let another = ctx
@@ -60,21 +60,8 @@ pub(super) fn allocation_removed(ctx: &Ctx<'_>, machine: MachineId) -> Result<()
     Ok(())
 }
 
-/// Continuing drains can complete after activation. For legacy drains already empty at
-/// the boundary, establish a baseline without replaying a possibly trimmed legacy event.
-pub(super) fn seed_machine_drains(ctx: &Ctx<'_>) -> Result<()> {
-    ctx.c.execute(
-        "INSERT OR IGNORE INTO machine_drain_receipt (machine, started_at, completed_at)
-         SELECT m.id, m.changed_at,
-             CASE WHEN NOT EXISTS (SELECT 1 FROM allocation a WHERE a.machine = m.id) THEN ?1 END
-         FROM machine m WHERE m.joined = 1 AND m.state = 'draining'",
-        [db::i(ctx.idx)],
-    )?;
-    Ok(())
-}
-
 pub(super) fn start_machine_drain(ctx: &Ctx<'_>, machine: &MachineRecord) -> Result<()> {
-    if !machine.joined || !cells::active(ctx.c)? {
+    if !machine.joined {
         return Ok(());
     }
     ctx.c.execute(

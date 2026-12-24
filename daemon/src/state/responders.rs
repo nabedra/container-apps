@@ -20,7 +20,7 @@ const ACTIONS: [&str; 7] = [
 
 /// (1.2.6) The family of `machine.lost`. It is no action: nothing in the cluster waits for it, so
 /// several declarations may listen, and none has to. It reaches a job that names it
-/// ([`names_lost`]), never one with a pattern from before 1.2.6.
+/// ([`names_lost`]).
 pub(super) const LOST: &str = "lost";
 
 fn family(action: &str) -> &'static str {
@@ -41,29 +41,13 @@ fn patterns(spec: &Value) -> impl Iterator<Item = &str> {
 }
 
 fn actions(spec: &Value) -> impl Iterator<Item = &'static str> + '_ {
-    ACTIONS
-        .into_iter()
-        .filter(move |action| patterns(spec).any(|p| crate::v3::matches_event(p, action)))
+    ACTIONS.into_iter().filter(move |action| {
+        patterns(spec).any(|p| crate::contract::declarations::matches_event(p, action))
+    })
 }
 
 pub(super) fn names_lost(spec: &Value) -> bool {
     patterns(spec).any(|p| p == "machine.lost")
-}
-
-/// (1.2.6) What of this declaration of a job or webhook a daemon before [`super::SINCE_126`]
-/// does not know, for the message that says so.
-pub(crate) fn since_126(declared: &Value) -> Option<&'static str> {
-    if declared["aws_role"] == true {
-        return Some("aws_role");
-    }
-    if declared["pod_spec"]["image"]
-        .as_str()
-        .is_some_and(|image| crate::builtin::word(image).is_some())
-    {
-        return Some("a built-in image");
-    }
-    (declared["infrastructure"] == true && names_lost(declared))
-        .then_some("machine.lost with infrastructure=true")
 }
 
 type Owners = BTreeMap<&'static str, (String, i64, bool)>;
@@ -224,7 +208,7 @@ pub(super) fn check_fit(
 pub(super) fn validate(c: &Connection) -> Result<()> {
     let (owners, pool) = configured(c)?;
     let external: bool = c.query_row(
-        "SELECT EXISTS(SELECT 1 FROM volume_v2 WHERE backing = 'external'
+        "SELECT EXISTS(SELECT 1 FROM provisioned_volume WHERE backing = 'external'
             UNION ALL SELECT 1 FROM resource WHERE kind='volume'
             AND json_extract(spec,'$.driver.name') IN ('external','nfs'))",
         [],

@@ -1,5 +1,5 @@
 //! Owner: P7 (volumes). The leader's [`VolumeTask`]: decides create, attach, detach, resize
-//! and delete of `volume_v2` rows and proposes `VolumeRequest` (change-map 2.7).
+//! and delete of `provisioned_volume` rows and proposes `VolumeRequest` (change-map 2.7).
 //!
 //! Every decision is checked again by `apply` against committed state (a stale one is
 //! ignored), so the task may decide from a snapshot that is a moment old. Its memory (when a
@@ -15,7 +15,7 @@
 use crate::Result;
 use crate::leader::{LeaderContext, LeaderTask};
 use crate::state::ClusterSnapshot;
-use crate::state::volumes_v2::{self as rows, MAIN_POD, RequestPayload, VolumeRow};
+use crate::state::volumes::{self as rows, MAIN_POD, RequestPayload, VolumeRow};
 use crate::types::*;
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
@@ -110,7 +110,7 @@ pub(crate) fn plan(
         })
     };
     // The generation of each app's main pod: a volume left the declaration in the deploy that
-    // started it (a change of the volume set starts a new generation, v2.md §8).
+    // started it (a change of the volume set starts a new generation).
     let generation_of: BTreeMap<&str, u64> = snap
         .pods
         .iter()
@@ -156,7 +156,7 @@ pub(crate) fn plan(
                 }) else {
                     continue;
                 };
-                let stopped = pod.stopped || snap.apps.iter().any(|a| a.name == *app && a.stopped);
+                let stopped = snap.apps.iter().any(|a| a.name == *app && a.stopped);
                 let desired = if stopped { 0 } else { pod.replicas };
                 // Every desired slot gets its row (`pending` until its pod has a machine, so
                 // the status names it), and every slot that runs a pod.

@@ -1,11 +1,7 @@
 //! (1.2.2) Which machines behind the loaded routes this ingress machine can reach.
 //!
-//! The proxy's resolver lists the ready pods the cluster state holds, so after a crash, a power
-//! loss or a cut between this machine and another one it lists that machine's pods until the
-//! leader commits the machine unreachable (60 s without contact), and for a cut the others do
-//! not share, never. Caddy passes over a pod it just failed to reach (`proxy::proxy_route`), but
-//! only for some seconds, and it learns it once per pod, each time from requests that waited for
-//! the dial timeout.
+//! A route table can still contain a machine that has failed or become unreachable from
+//! this host. Local probes let the ingress avoid that machine before a cluster decision.
 //!
 //! So on an ingress machine this task probes every other machine that hosts a ready pod of a
 //! loaded route, once per [`PROBE_INTERVAL`]: a TCP connection to [`PROBE_PORT`] at that
@@ -22,8 +18,7 @@
 //! handshake within it fails the proxy's tries as well. Two misses, not one, so that one lost
 //! packet (the kernel resends a SYN only after 1 s) or one late answer leaves nothing out; and
 //! the reset comes from the receiving kernel, not from a process that a busy machine holds up.
-//! After a crash the second miss comes within 3 s; the resolver serves the new file within
-//! 0.1 s and the proxy looks it up again within 0.5 s.
+//! The ingress reloads the route table after the second miss.
 
 use super::MachineContext;
 use crate::types::*;

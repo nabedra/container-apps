@@ -1,4 +1,4 @@
-"""``cluster.machines`` (plan: ``cluster/machines.md``; wire: ``docs/api/v3.md`` §11.4)."""
+"""``cluster.machines`` (plan: ``cluster/machines.md``; wire: ``docs/api/v3.md``)."""
 
 from __future__ import annotations
 
@@ -143,8 +143,7 @@ class MachineCollection:
         same message again changes nothing. The cluster goes on asking, and the reason goes away
         when the shortage ends or a new machine joins.
 
-        Raises ``NotFoundError`` when the shortage is over, which a responder can ignore, and
-        ``UnavailableError`` when the cluster runs an ``nca`` before 1.2.6.
+        Raises ``NotFoundError`` when the shortage is over, which a responder can ignore.
         """
         path = f"/v3/shortages/{seg(check_opaque_id(shortage_id, 'shortage_id'))}:failed"
         # The cluster makes it one line: a reason often is the text of somebody else's error.
@@ -152,14 +151,7 @@ class MachineCollection:
             raise invalid("message", "must say why, in at least one character")
         if len(message) > 1000:
             raise invalid("message", "must be at most 1000 characters")
-        try:
-            self._transport.request("POST", path, {"message": message}, write="repeatable", redact=[message])
-        except errors.NotFoundError:
-            # An older daemon has no such route: a responder must not take that for "it is over".
-            older = self._transport.older_than((1, 2, 6), "cluster.machines.failed()")
-            if older is None:
-                raise
-            raise older from None
+        self._transport.request("POST", path, {"message": message}, write="repeatable", redact=[message])
 
     def label(self, machine_id: str, labels: Mapping[str, str | None]) -> None:
         """Sets the machine's labels; a ``None`` value deletes that label. Labels are for

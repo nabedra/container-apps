@@ -1,54 +1,9 @@
 //! Committed facts from the enrolled worker that owns a precise allocation.
 
 use super::{apply::Ctx, db};
-use crate::error::{Error, ErrorCode, Result};
-use crate::leader::{LeaderContext, LeaderTask};
+use crate::Result;
 use crate::types::*;
-use rusqlite::{Connection, params};
-use std::time::Duration;
-
-pub(super) fn active(c: &Connection) -> Result<bool> {
-    match db::meta_get(c, "worker_receipts")? {
-        0 => Ok(false),
-        1 => Ok(true),
-        _ => Err(Error::unavailable("unsupported worker receipt protocol")),
-    }
-}
-
-pub(super) fn validate_snapshot(c: &Connection) -> Result<()> {
-    let version = c.query_row(
-        "SELECT COALESCE((SELECT value FROM snap.state_meta WHERE key = 'worker_receipts'), 0)",
-        [],
-        |r| r.get::<_, i64>(0),
-    )?;
-    if !matches!(version, 0 | 1) || version == 0 && active(c)? {
-        return Err(Error::unavailable(
-            "incompatible snapshot worker receipt protocol",
-        ));
-    }
-    if version == 1
-        && !c.query_row(
-            "SELECT EXISTS(SELECT 1 FROM snap.sqlite_master
-             WHERE type = 'table' AND name = 'pod_start_receipt')",
-            [],
-            |r| r.get::<_, bool>(0),
-        )?
-    {
-        return Err(Error::unavailable("snapshot lacks worker receipts"));
-    }
-    Ok(())
-}
-
-pub(super) fn activate(ctx: &Ctx<'_>, membership_idx: LogIndex) -> Response {
-    if active(ctx.c)? {
-        return Ok(Outcome::Ignored);
-    }
-    if ctx.membership_idx != Some(membership_idx) {
-        return Err(Error::conflict("Raft membership changed before activation"));
-    }
-    db::meta_set(ctx.c, "worker_receipts", 1)?;
-    Ok(Outcome::Done)
-}
+use rusqlite::params;
 
 pub(super) fn record_pod_start(
     ctx: &Ctx<'_>,
@@ -56,9 +11,6 @@ pub(super) fn record_pod_start(
     start: &PodStartReceipt,
     started_at: Option<Millis>,
 ) -> Response {
-    if !active(ctx.c)? {
-        return Err(Error::unavailable("worker receipts are inactive"));
-    }
     if db::pod_allocation_deleted(ctx.c, &start.instance, start.generation)? {
         return Ok(Outcome::Ignored);
     }
@@ -102,39 +54,4 @@ pub(super) fn first_start(ctx: &Ctx<'_>, a: &AllocationRecord) -> Result<bool> {
         super::rollout::pod_event(ctx, event_type::POD_STARTED, a)?;
     }
     Ok(first)
-}
-
-pub(crate) struct ActivationTask;
-
-#[async_trait::async_trait]
-impl LeaderTask for ActivationTask {
-    fn name(&self) -> &'static str {
-        "worker-receipt-activation"
-    }
-
-    fn interval(&self, _cfg: &crate::NodeConfig) -> Duration {
-        Duration::from_secs(3)
-    }
-
-    async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
-        if ctx.raft.worker_receipts_active() {
-            return Ok(());
-        }
-        let Some(membership_idx) = ctx.raft.membership_index() else {
-            return Ok(());
-        };
-        match ctx
-            .propose(Command::ActivateWorkerReceipts { membership_idx })
-            .await
-        {
-            Ok(Ok(_)) => Ok(()),
-            Ok(Err(e)) | Err(e)
-                if matches!(e.code, ErrorCode::Conflict | ErrorCode::Unavailable) =>
-            {
-                tracing::debug!(error = %e, "worker receipt activation deferred");
-                Ok(())
-            }
-            Ok(Err(e)) | Err(e) => Err(e),
-        }
-    }
 }

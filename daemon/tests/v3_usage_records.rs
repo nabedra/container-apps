@@ -26,9 +26,9 @@
 
 #![cfg(feature = "integration-faults")]
 
-#[path = "support/v2_connections_webhooks.rs"]
+#[path = "support/connections_webhooks.rs"]
 mod cw;
-#[path = "support/v2_machines.rs"]
+#[path = "support/machines.rs"]
 mod mach;
 mod support;
 #[path = "support/usage_receiver.rs"]

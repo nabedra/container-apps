@@ -1,5 +1,4 @@
-//! Cluster start-up and credentials on the v3 API only, for tests that run on a base whose
-//! daemon refuses every `/v2` path ("admin API v2 is retired; use v3").
+//! Cluster start-up and credentials on the admin API.
 //!
 //! These functions start a cluster the way the `v3` tests do (`v3_placement.rs`,
 //! `v3_scale_meter.rs`): `cluster::init`, a restart into the enrolled state, `POST

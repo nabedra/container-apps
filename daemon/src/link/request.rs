@@ -18,8 +18,8 @@
 //! carrying out the same request. It tries again until it leads or its term ends.
 
 use super::clock::{Start, WebsiteClock};
+use crate::api::admin::LinkCaller;
 use crate::api::http;
-use crate::api::v2::LinkCaller;
 use crate::error::Error;
 use crate::leader::LeaderContext;
 use crate::types::Millis;

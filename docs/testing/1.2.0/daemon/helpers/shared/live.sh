@@ -17,7 +17,7 @@ REGISTRY=$LIVE_SUBNET_PREFIX.29:5000
 # shellcheck source=scripts/live/lib.sh
 source <(sed 's/\r$//' "$HERE/lib.sh")
 LIVE_IMAGE=${LIVE_BASE_IMAGE:-nca-live-machine:1}
-LIVE_IMAGES=("$CADDY_IMAGE" "$RESOLVER_IMAGE")
+LIVE_IMAGES=(busybox:stable)
 
 join_machine() {
     local machine=$1 peer=$2 role=$3 token
@@ -35,7 +35,7 @@ prepare() {
     mkdir -p "$WORK"
     : >"$LOG"
     docker image inspect "$LIVE_IMAGE" "$CLIENT_IMAGE" registry:2.8.3 \
-        busybox:stable "${LIVE_IMAGES[@]}" >/dev/null
+        "${LIVE_IMAGES[@]}" >/dev/null
     start_machines
     start_client
     docker run -d --name "$(ctr registry)" --network "$LIVE_NET" \

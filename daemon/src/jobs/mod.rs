@@ -1,24 +1,7 @@
-//! Owner: C. Plan: Protocol rules ("Cron pass"), SDK reference (jobs), Tests T6.
-//! Spec: `archive/design-review-2026-12-07:specs/cron/README.md` (rows C01-C09, liveness C04).
-//!
-//! Jobs and crons, I/O-free: the cron sweep (ordered due occurrences after the committed
-//! scheduling floor; `forbid` records a skip when the previous run is running
-//! or unknown; `replace` cancels it), and the job pass (place attempts, retries with distinct
-//! attempt numbers, timeouts). Job attempts run as allocations with `nca.op=job` on the
-//! chosen machine through the machine's view (`ViewAllocation.job`).
-//!
-//! Division of work with `apply` (as in the spec):
-//! - Before replay activates, the legacy cron pass proposes `RecordCronOccurrence { skipped: false }`. `apply` re-checks
-//!   pause, the cursor and the newest recorded occurrence (`G17_OneRunPerOccurrence`,
-//!   `CatchUpAtMostOne`, `NoOccurrenceWhilePaused`), decides `forbid` (records the occurrence
-//!   as skipped when the previous run is running or unknown, `ForbidNeverOverlaps`) and
-//!   `replace` (stop intent on the cron's other runs, `ReplaceStopsBeforeStart`), and creates
-//!   the occurrence's run.
-//! - The job pass drives every active run, whichever leader recorded it
-//!   (`new_leader_ignores_unstarted` is the bug it avoids): it places a run that has no
-//!   placed attempt, retries a failed or lost attempt with the next attempt number while
-//!   attempts remain (`AttemptIdsDistinct`, `AttemptsBounded`), and fails an attempt that
-//!   ran past its `timeout`. Attempt numbers start at 1; a run allows `1 + retries` attempts.
+//! The cron pass proposes due occurrences. Apply checks the cursor, pause state,
+//! schedule and overlap policy before recording a run. The job pass places active
+//! attempts, enforces timeouts and retries failed attempts after their allocations
+//! are released, including runs started by a previous leader.
 
 use crate::leader::{LeaderContext, LeaderTask};
 use crate::state::quota::QuotaBook;
@@ -31,21 +14,15 @@ use std::collections::BTreeMap;
 use std::str::FromStr;
 use std::time::Duration;
 
-/// Parses a schedule. Six or seven fields (`sec min hour dom month dow [year]`, day of week
-/// 1-7 from Sunday) are the `cron` crate's own syntax (the 1.0.0 API's). Five fields are the
-/// classic crontab grammar of v2.md §7.3 ([`crontab`]), handed to the crate as explicit lists
-/// of the values each field selects, so the crate's own reading of a field never applies.
+/// Expand each field before passing it to the calendar library.
 fn parse_schedule(schedule: &str) -> Result<cron::Schedule> {
     let fields: Vec<&str> = schedule.split_whitespace().collect();
-    let expr = match fields.len() {
-        5 => crontab(&fields).map_err(Error::invalid)?,
-        6 | 7 => fields.join(" "),
-        _ => {
-            return Err(Error::invalid(format!(
-                "bad cron schedule {schedule:?}: expected 5, 6 or 7 fields"
-            )));
-        }
-    };
+    if fields.len() != CRONTAB_FIELDS.len() {
+        return Err(Error::invalid(format!(
+            "bad cron schedule {schedule:?}: expected 5 fields"
+        )));
+    }
+    let expr = crontab(&fields).map_err(Error::invalid)?;
     cron::Schedule::from_str(&expr)
         .map_err(|e| Error::invalid(format!("bad cron schedule {schedule:?}: {e}")))
 }
@@ -94,7 +71,7 @@ const CRONTAB_FIELDS: [CrontabField; 5] = [
     },
 ];
 
-/// A five-field expression (v2.md §7.3: classic crontab) as the `cron` crate's six-field one:
+/// A five-field expression (classic crontab) as the `cron` crate's six-field one:
 /// second 0, then for each field the explicit list of the values it selects, the day of week
 /// counted as the crate does (1-7, 1 Sunday). `Err` says which field is not in the grammar and
 /// why (the first such field, the first such item in it).
@@ -235,8 +212,8 @@ fn crontab_value(token: &str, field: &CrontabField) -> std::result::Result<(u32,
 }
 
 fn parse_tz(timezone: &str) -> Result<chrono_tz::Tz> {
-    let tz = if timezone.is_empty() { "UTC" } else { timezone };
-    tz.parse::<chrono_tz::Tz>()
+    timezone
+        .parse::<chrono_tz::Tz>()
         .map_err(|_| Error::invalid(format!("bad time zone {timezone:?}")))
 }
 
@@ -253,7 +230,7 @@ pub fn validate(schedule: &str, timezone: &str) -> Result<()> {
     Ok(())
 }
 
-/// (1.1.0, P4) The period of an interval schedule (`"5m"`, the normalized v2 form: one token,
+/// (1.1.0, P4) The period of an interval schedule (`"5m"`, the normalized form: one token,
 /// a whole number and a unit `s`, `m`, `h` or `d`), anchored to the Unix epoch: it fires at
 /// every multiple of the period. `None` for a cron expression.
 fn interval_ms(schedule: &str) -> Option<Millis> {
@@ -262,7 +239,7 @@ fn interval_ms(schedule: &str) -> Option<Millis> {
     if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
         return None;
     }
-    crate::v2::units::parse_duration_ms(s)
+    crate::contract::units::parse_duration_ms(s)
         .ok()
         .and_then(|ms| Millis::try_from(ms).ok())
         .filter(|&ms| ms > 0)
@@ -297,14 +274,14 @@ struct Calendar {
 
 impl Calendar {
     fn new(schedule: &str, timezone: &str) -> Result<Calendar> {
-        let fields: Vec<&str> = schedule.split_whitespace().collect();
-        // Five fields: `min hour ...`; six or seven: `sec min hour ...`.
-        let (min, hour) = if fields.len() == 5 { (0, 1) } else { (1, 2) };
-        let star = |i: usize| fields.get(i).is_some_and(|f| f.starts_with('*'));
+        let wild = schedule
+            .split_whitespace()
+            .take(2)
+            .any(|field| field.starts_with('*'));
         Ok(Calendar {
             sched: parse_schedule(schedule)?,
             tz: parse_tz(timezone)?,
-            wild: star(min) || star(hour),
+            wild,
         })
     }
 
@@ -485,13 +462,8 @@ pub fn new_run_id() -> JobRunId {
     JobRunId(format!("r-{}", hex::encode(random)))
 }
 
-/// (1.1.0, P4) The command that starts a one-off pod run of job row `(job, app, job)`: its
-/// first attempt, `pending` and not yet placed. The job pass ([`job_pass`]) then places it
-/// like any pod (allocatable CPU and memory, architecture, placement), applies `timeout` and
-/// `retries`, and a drain preempts it (COR-019). Apply creates the run (`run` row) on this
-/// command; for a cron of the public API it also records the `cron_run` row (other active
-/// runs of the cron do not matter: no concurrency limit, DECISIONS 25). With an idempotency key the receipt answers a replay with
-/// `{"type": "done", "run_id", "job"}`.
+/// Create a manual run with its first attempt pending. The API chooses the run id
+/// before proposing, so a replay reuses the same run and its pinned settings.
 pub fn start_run(app: &str, job: &str, run: JobRunId) -> Command {
     Command::RecordJobAttempt {
         app: app.to_string(),
@@ -509,17 +481,8 @@ pub fn cron_key(app: &str, name: &str) -> String {
     format!("{app}/{name}")
 }
 
-pub const CRON_SWEEP_PAGE_SIZE: usize = 15;
-pub const CRON_OCCURRENCES_PER_PAGE_ITEM: usize = 4;
-const _: () = assert!(CRON_SWEEP_PAGE_SIZE * CRON_OCCURRENCES_PER_PAGE_ITEM < MAX_BATCH);
-
-/// Rule "Cron pass": for each cron that is not paused, the latest scheduled time at or
-/// before `now` (the leader's clock) and after both the cron's newest recorded occurrence
-/// and its resume cursor, proposed as `RecordCronOccurrence { skipped: false }`. Earlier
-/// unrecorded times are skipped by that choice (`CatchUpAtMostOne`); it never waits for the
-/// clock to equal a tick (`fire_on_exact_tick` is the bug it avoids). `forbid` and `replace`
-/// are decided in `apply` from committed state; the run is created there and started by
-/// [`job_pass`].
+/// Propose the newest due instant after the committed cursor. Apply decides
+/// overlap from the runs still busy when the occurrence commits.
 pub fn cron_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
     let states: BTreeMap<&str, &crate::state::CronRow> = snap
         .cron_state
@@ -530,25 +493,12 @@ pub fn cron_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
     // A stopped app's crons keep their schedule (DECISIONS 26): a cron's app is network and
     // ownership context only; `crons.pause` is what holds a cron.
     for (app, cron) in &snap.crons {
-        let mut job = snap
-            .jobs
-            .range(|(a, j)| (a, &j.name).cmp(&(app, &cron.job)));
-        if job.next().is_none() {
-            tracing::debug!(app = %app, cron = %cron.name, job = %cron.job, "cron names no job; not fired");
-            continue;
-        }
         let key = cron_key(app, &cron.name);
-        // A cron with no state row is not paused and has no cursor and no occurrence.
-        let (paused, cursor, newest) = match states.get(key.as_str()) {
-            Some(row) => (
-                row.paused,
-                row.cursor,
-                row.last_occurrence.as_ref().map(|(t, _)| *t),
-            ),
-            None => (false, 0, None),
+        let Some(row) = states.get(key.as_str()) else {
+            continue;
         };
-        if paused {
-            continue; // NoOccurrenceWhilePaused
+        if row.paused {
+            continue;
         }
         let due = match latest_at_or_before(&cron.schedule, &cron.timezone, now) {
             Ok(Some(t)) => t,
@@ -558,19 +508,17 @@ pub fn cron_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
                 continue;
             }
         };
-        let floor = newest.map_or(cursor, |n| n.max(cursor));
-        // The apply path discards missed occurrences. Avoid repeatedly writing an
-        // ignored Raft entry on each tick until the next calendar instant.
-        if app == crate::state::NO_APP_SCOPE
-            && now.saturating_sub(due) > crate::state::LATE_OCCURRENCE_MS
-        {
+        // Avoid proposing a missed occurrence on each tick until the next instant.
+        if now.saturating_sub(due) > crate::state::LATE_OCCURRENCE_MS {
             continue;
         }
+        let floor = row
+            .last_occurrence
+            .map_or(row.cursor, |n| n.max(row.cursor));
         if due > floor {
             out.push(Command::RecordCronOccurrence {
                 cron: key,
                 scheduled_at: due,
-                skipped: false,
             });
         }
     }
@@ -640,16 +588,16 @@ fn place(snap: &ClusterSnapshot, app: &str, job: &Job, archs: &[String]) -> Opti
     )
 }
 
-/// (1.1.0, COR-217) The job every attempt of run `r` runs: the spec a cron run pinned at its
-/// creation (whatever was deployed since), else the run's job row in `snap`.
+/// Only app handlers use their job row. Job attempts use the spec pinned at creation.
 pub(crate) fn run_job<'a>(snap: &'a ClusterSnapshot, r: &'a ActiveRun) -> Option<&'a Job> {
     match &r.spec {
         Some(spec) => Some(&spec.job),
-        None => snap
+        None if crate::state::handlers::is_handler_run_id(&r.run.0) => snap
             .jobs
             .iter()
             .find(|(app, j)| app == &r.app && j.name == r.job)
             .map(|(_, j)| j),
+        None => None,
     }
 }
 
@@ -701,7 +649,7 @@ fn place_run(
 }
 
 /// (1.1.0, P8) How long a handler run waits after its `failed`-th failed attempt before the
-/// next one (v2.md §15): 1 s, doubling, at most 5 minutes.
+/// next one: 1 s, doubling, at most 5 minutes.
 pub fn next_attempt_delay(failed: u32) -> Duration {
     let exp = failed.saturating_sub(1).min(20);
     Duration::from_secs(1u64 << exp).min(Duration::from_secs(300))
@@ -848,21 +796,6 @@ fn attempt_cmd(
     }
 }
 
-/// True while another run of the same cron is still active (running or unknown): a
-/// `replace` run waits for it to be confirmed stopped (`ReplaceStopsBeforeStart`; `apply`
-/// re-checks).
-fn replace_must_wait(snap: &ClusterSnapshot, r: &ActiveRun) -> bool {
-    let Some(occ) = &r.cron else { return false };
-    let is_replace = snap.crons.iter().any(|(app, c)| {
-        cron_key(app, &c.name) == occ.cron && c.concurrency == Concurrency::Replace
-    });
-    is_replace
-        && snap
-            .active_runs
-            .iter()
-            .any(|o| o.run != r.run && o.cron.as_ref().is_some_and(|c| c.cron == occ.cron))
-}
-
 /// (1.1.0, COR-093) AttemptsNeverOverlap: the allocation of run `r`'s latest attempt is still
 /// there. An attempt failed at its timeout keeps it as a stop intent until its machine
 /// confirms the container removed; the run's next attempt starts only after that (`apply`
@@ -891,19 +824,12 @@ pub fn job_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
             .map(|id| snap.machines.iter().find(|m| m.id == id));
         let machine_lost = machine_row.is_some_and(|m| m.is_none_or(|m| !m.reachable));
         let machine_removed = machine_row.is_some_and(|m| m.is_none());
-        // (1.1.0, P8) Every attempt of a handler run gets a key of its own (v2.md §15,
-        // SEC-302), and only `StartHandlerRun` issues one: the job pass never starts a handler
-        // run's next attempt. It places the attempt `StartHandlerRun` recorded, times it out
-        // and ends it; the handler task (`crate::handlers`) starts the one after it.
+        // The handler task issues each handler attempt a fresh key (SEC-302).
         let handler_run = r.spec.is_none() && crate::state::handlers::is_handler_run_id(&r.run.0);
         let responder = r.spec.as_ref().is_some_and(|s| s.infrastructure);
-        // The next attempt on a fresh machine, or the run ends. The last attempt on a machine
-        // committed unreachable is `unknown`, not failed: its container may still run there,
-        // so the run stays busy (`ForbidNeverOverlaps`, `ReplaceStopsBeforeStart`) until the
-        // machine reports its end, or is removed.
         let retry = |out: &mut Vec<Command>, quotas: &mut QuotaBook| {
             if r.attempt < max_attempts && !handler_run {
-                if replace_must_wait(snap, r) || attempt_still_held(snap, r) {
+                if attempt_still_held(snap, r) {
                     return;
                 }
                 if let Some(m) = place_run(snap, quotas, r, job) {
@@ -925,18 +851,12 @@ pub fn job_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
             // `StartHandlerRun` (the handler task), never from here.
             (JobRunState::Cancelled, _) if handler_run => {}
             (JobRunState::Cancelled, _) => {
-                if replace_must_wait(snap, r) {
-                    continue;
-                }
                 if let Some(m) = place_run(snap, &mut quotas, r, job) {
                     out.push(attempt_cmd(r, r.attempt + 1, JobRunState::Pending, Some(m)));
                 }
             }
             // A recorded run without a placed attempt: place it, whichever leader recorded it.
             (JobRunState::Pending | JobRunState::Running | JobRunState::Unknown, None) => {
-                if replace_must_wait(snap, r) {
-                    continue;
-                }
                 if let Some(m) = place_run(snap, &mut quotas, r, job) {
                     out.push(attempt_cmd(
                         r,
@@ -954,7 +874,7 @@ pub fn job_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
             {
                 out.push(attempt_cmd(r, r.attempt, JobRunState::Failed, r.machine));
             }
-            // (1.1.0, P8) A handler run is at-least-once (v2.md §15): its attempt on a machine
+            // (1.1.0, P8) A handler run is at-least-once: its attempt on a machine
             // committed unreachable fails now, so the handler task starts the next attempt on
             // another controller after its backoff, with a fresh key. `apply` keeps the
             // orphaned attempt's allocation as a stop intent until that machine confirms the
@@ -1041,9 +961,7 @@ impl LeaderTask for CronTask {
     fn interval(&self, cfg: &crate::NodeConfig) -> Duration {
         cfg.cron_interval
     }
-    /// (1.1.0, P4) Always the cron pass: the latest due occurrence of each cron, never a
-    /// replay of the ones a leader change or a pause missed (v2.md §11.10). The 1.0.0 replay
-    /// sweep is no longer driven.
+    /// Fire only the latest due occurrence. Never replay a missed run after a pause or leader change.
     async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
         let reader = ctx.state.clone();
         let snap = crate::probe::blocking(move || reader.cron_inputs())
@@ -1144,11 +1062,7 @@ async fn silent_controllers(ctx: &LeaderContext, snap: &ClusterSnapshot) -> Vec<
 
 /// Leader task running [`job_pass`] on committed work and every `cron_interval`.
 #[derive(Default)]
-pub struct JobTask {
-    /// When this leader first saw each machine draining or leaving (reset every term, so a
-    /// new leader never stops an attempt earlier than the drain timeout).
-    draining_since: BTreeMap<MachineId, Millis>,
-}
+pub struct JobTask;
 
 #[async_trait]
 impl LeaderTask for JobTask {
@@ -1167,38 +1081,39 @@ impl LeaderTask for JobTask {
     }
     async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
         let reader = ctx.state.clone();
-        let (mut snap, stopping, vacating, drains, events) = crate::probe::blocking(move || {
-            let (snap, stopping) = reader.job_inputs()?;
-            let events = reader.read(|c| {
-                let mut decisions = BTreeMap::new();
-                for r in &snap.active_runs {
-                    if let Some(p) = &r.spec
-                        && p.family.is_some()
-                        && (r.attempt == 0
-                            || matches!(r.state, JobRunState::Failed | JobRunState::Cancelled))
-                    {
-                        decisions.insert(
-                            r.run.clone(),
-                            (
-                                r.attempt + 1,
-                                p.infrastructure,
-                                crate::state::event_jobs::decision(c, &r.run, now_ms())?,
-                            ),
-                        );
+        let (mut snap, stopping, mut vacating, drains, events) =
+            crate::probe::blocking(move || {
+                let (snap, stopping) = reader.job_inputs()?;
+                let events = reader.read(|c| {
+                    let mut decisions = BTreeMap::new();
+                    for r in &snap.active_runs {
+                        if let Some(p) = &r.spec
+                            && p.family.is_some()
+                            && (r.attempt == 0
+                                || matches!(r.state, JobRunState::Failed | JobRunState::Cancelled))
+                        {
+                            decisions.insert(
+                                r.run.clone(),
+                                (
+                                    r.attempt + 1,
+                                    p.infrastructure,
+                                    crate::state::event_jobs::decision(c, &r.run, now_ms())?,
+                                ),
+                            );
+                        }
                     }
-                }
-                Ok(decisions)
-            })?;
-            Ok::<_, Error>((
-                snap,
-                stopping,
-                reader.vacating_since()?,
-                reader.running_drains()?,
-                events,
-            ))
-        })
-        .await
-        .map_err(Error::internal)??;
+                    Ok(decisions)
+                })?;
+                Ok::<_, Error>((
+                    snap,
+                    stopping,
+                    reader.vacating_since()?,
+                    reader.running_drains()?,
+                    events,
+                ))
+            })
+            .await
+            .map_err(Error::internal)??;
         use crate::state::event_jobs::Decision;
         if events
             .values()
@@ -1209,39 +1124,14 @@ impl LeaderTask for JobTask {
         }
         let stopping: std::collections::BTreeSet<_> = stopping.into_iter().collect();
         let now = now_ms();
-        // COR-019: the drain deadline counts from the committed time the machine entered
-        // Draining or Leaving, so a leader change never delays it. A machine that entered it
-        // before that time was recorded falls back to when this leader first saw it.
-        self.draining_since.retain(|id, _| {
-            snap.machines.iter().any(|m| {
-                m.id == *id
-                    && matches!(
-                        m.state,
-                        OperationalState::Draining | OperationalState::Leaving
-                    )
-            })
-        });
-        for m in &snap.machines {
-            if matches!(
-                m.state,
-                OperationalState::Draining | OperationalState::Leaving
-            ) {
-                let seen = self.draining_since.entry(m.id).or_insert(now);
-                if let Some(since) = vacating.get(&m.id) {
-                    *seen = *since;
-                }
-                // A drain with a deadline stops the attempts still there at that deadline
-                // (v2.md §11.4, COR-019); without one, [`job_drain_timeout`] after it began.
-                if let Some(deadline) = drains
-                    .iter()
-                    .find(|e| e.machine == m.id)
-                    .and_then(|e| e.deadline)
-                {
-                    *seen = deadline.saturating_sub(job_drain_timeout());
-                }
+        // A committed deadline overrides the timeout from the start of the drain.
+        // Both survive leader changes, so no leader-local timer is needed.
+        for drain in drains {
+            if let Some(deadline) = drain.deadline {
+                vacating.insert(drain.machine, deadline.saturating_sub(job_drain_timeout()));
             }
         }
-        // Runs under a `replace` stop intent are stopped, never placed or retried.
+        // Runs with a stop intent must never be placed or retried.
         let mut commands: Vec<Command> = job_pass(&snap, now)
             .into_iter()
             .filter(|c| match c {
@@ -1302,7 +1192,7 @@ impl LeaderTask for JobTask {
         let mut releases = stop_pass(&snap, &stopping);
         releases.extend(release_pass(&snap));
         releases.extend(orphan_pass(&snap));
-        releases.extend(drain_pass(&snap, now, &self.draining_since, &stopping));
+        releases.extend(drain_pass(&snap, now, &vacating, &stopping));
         let (releases, other): (Vec<_>, Vec<_>) = releases
             .into_iter()
             .partition(|c| matches!(c, Command::Release { .. }));
@@ -1317,7 +1207,7 @@ impl LeaderTask for JobTask {
 /// attempt was placed (its container may still run there). The machine removes the
 /// container when it reports again, and its removal report deletes the row (rule "Release").
 /// The latest attempt's allocation ends with the attempt (`apply` deletes it on a terminal
-/// state); a `replace` stop goes through [`stop_pass`].
+/// state). Explicit cancellations go through [`stop_pass`].
 pub fn release_pass(snap: &ClusterSnapshot) -> Vec<Command> {
     let latest: BTreeMap<&str, u32> = snap
         .active_runs
@@ -1363,10 +1253,8 @@ fn orphan_pass(snap: &ClusterSnapshot) -> Vec<Command> {
         .collect()
 }
 
-/// Stops the runs `apply` marked with a stop intent (`replace`, `ReplaceStopsBeforeStart`):
-/// first a stop intent on the attempt's allocation, then, once its machine confirmed the
-/// container removed (the row is gone), the attempt is recorded `Cancelled`. An attempt in
-/// `unknown` state, or on a machine committed unreachable, waits for its machine to report.
+/// Stop cancelled jobs and retired app handlers. An allocated attempt keeps
+/// its stop intent until the machine confirms that the container is gone.
 pub fn stop_pass(
     snap: &ClusterSnapshot,
     stopping: &std::collections::BTreeSet<JobRunId>,
@@ -1398,15 +1286,8 @@ pub fn stop_pass(
         let machine_row = r
             .machine
             .map(|id| snap.machines.iter().find(|m| m.id == id));
-        // ReplaceStopsBeforeStart: a removed machine took its rows with it (forced removal
-        // asserts it is stopped, ForceOnlyWhenStopped), so the attempt ends here. A machine
-        // committed unreachable is waited for: `apply` keeps a job attempt's row until the
-        // machine reports its removal. An `unknown` attempt on a machine that is reachable
-        // again is stopped like a running one.
-        // A failed attempt with retries left already ended: the run is cancelled as its next
-        // attempt (`apply` accepts a `Cancelled` attempt under a stop intent), since a
-        // terminal state never changes.
-        // So is a preempted one (`cancelled` in a run that goes on, COR-019).
+        // An app handler may have been removed between attempts. If the previous
+        // attempt already ended, its terminal state cannot be changed.
         let ended = matches!(r.state, JobRunState::Failed | JobRunState::Cancelled);
         let cancel = if ended {
             attempt_cmd(r, r.attempt + 1, JobRunState::Cancelled, None)
@@ -1422,12 +1303,9 @@ pub fn stop_pass(
             continue;
         }
         if machine_row.is_some_and(|m| m.is_some_and(|m| !m.reachable)) {
-            // (1.1.0, P8) A handler run (the app was stopped or the handler removed) does not
-            // wait for a lost controller: it ends now and `apply` keeps the orphan's
-            // allocation as a stop intent (`HandlerOrphanFenced`). Its key is revoked with it.
-            if crate::state::handlers::is_handler_run_id(&r.run.0) {
-                out.push(cancel);
-            }
+            // A lost controller cannot keep a removed handler alive. Apply
+            // fences the orphan and revokes its key (HandlerOrphanFenced).
+            out.push(cancel);
             continue;
         }
         let instance = InstanceId::new(r.app.clone(), format!("{}.{}", r.job, r.run.0), r.attempt);

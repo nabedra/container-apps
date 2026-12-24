@@ -2,8 +2,7 @@
 //! (plans/1.1.0/cluster/app.md "Rollouts").
 //!
 //! - Surge, then retire: the scheduler places a new pod beside every old one at once, as far as
-//!   machines and quotas have room (one at a time while a daemon before 1.2.5 may be in the
-//!   cluster); [`retire_outdated`] lets an old copy go only once its own replacement is
+//!   machines and quotas have room. [`retire_outdated`] lets an old copy go once its replacement is
 //!   ready and has stayed healthy for [`HEALTHY_HOLD_MS`], or when it serves nothing itself
 //!   and the app keeps a copy. A rollout never takes an app with nothing ready to zero.
 //! - Persistent volumes: stop-then-start, one slot at a time ([`plan_stateful_update`], the
@@ -97,59 +96,11 @@ fn retire_for(
     if r.status == CommittedStatus::Ready {
         rows.iter().filter(|q| replaces(q)).any(|q| {
             let key = detail_key(q);
-            q.status == CommittedStatus::Ready
-                && !inputs.traffic_holds.contains_key(&key)
-                && PodDetail::held(inputs.details.get(&key), now)
+            q.status == CommittedStatus::Ready && PodDetail::held(inputs.details.get(&key), now)
         })
     } else {
         rows.iter().any(|q| replaces(q)) || ready_in_pod > 0
     }
-}
-
-/// Propose the due traffic promotions and schedule the next wake, even when the old
-/// allocation has already disappeared. Apply verifies the same conditions again.
-pub(crate) fn traffic_promotions(
-    snap: &ClusterSnapshot,
-    inputs: &RolloutInputs,
-    now: Millis,
-) -> (Vec<Command>, Option<Millis>) {
-    let mut commands = Vec::new();
-    let mut next: Option<Millis> = None;
-    if inputs.traffic_holds.is_empty() {
-        return (commands, next);
-    }
-    let reachable: BTreeSet<_> = snap
-        .machines
-        .iter()
-        .filter(|m| m.joined && m.reachable)
-        .map(|m| m.id)
-        .collect();
-    for allocation in &snap.allocations {
-        if allocation.state != AllocationState::Active
-            || allocation.status != CommittedStatus::Ready
-            || !reachable.contains(&allocation.machine)
-        {
-            continue;
-        }
-        let key = detail_key(allocation);
-        let Some(&recovered_at) = inputs.traffic_holds.get(&key) else {
-            continue;
-        };
-        let Some(ready_at) = inputs.details.get(&key).and_then(|d| d.ready_since) else {
-            continue;
-        };
-        let at = ready_at.max(recovered_at).saturating_add(HEALTHY_HOLD_MS);
-        if at <= now {
-            commands.push(Command::PromoteRolloutPod {
-                instance: key.0,
-                generation: key.1,
-                allocated_at: key.2,
-            });
-        } else {
-            next = Some(next.map_or(at, |due| due.min(at)));
-        }
-    }
-    (commands, next)
 }
 
 /// Drain (decision 24, COR-016): whether the reconciler retires `r`, an active copy of a
@@ -367,23 +318,16 @@ pub(crate) fn next_hold_end(
 /// whose outdated copy never took over (a newer generation committed mid-rollout) is down
 /// already, so it goes before one that serves. The new copy of an external slot then waits on its
 /// machine for the disk (detach, attach) before it starts.
-///
-/// `for_traffic` false, while a daemon before 1.2.5 may be in the cluster: the next slot waits
-/// only until the new copy is ready, and slots go in order. Waiting for traffic needs
-/// `Command::ReplaceSlot`, without which the last slot would get no hold.
 pub(crate) fn plan_stateful_update(
     model: &Model<'_>,
     p: &PodModel<'_>,
     inputs: &RolloutInputs,
-    for_traffic: bool,
     routed: bool,
     now: Millis,
 ) -> Option<InstanceId> {
     let waits = |r: &AllocationRecord| {
         let key = detail_key(r);
-        for_traffic
-            && (inputs.traffic_holds.contains_key(&key)
-                || routed && !PodDetail::held(inputs.details.get(&key), now))
+        routed && !PodDetail::held(inputs.details.get(&key), now)
     };
     let slots = || (0..p.replicas).map(|n| InstanceId::new(p.app, p.pod.name.as_str(), n));
     if slots().any(|i| failed(inputs, &i, p.generation) || model.in_transition(&i, &waits)) {
@@ -391,9 +335,7 @@ pub(crate) fn plan_stateful_update(
     }
     let took_over = |r: &AllocationRecord| {
         let key = detail_key(r);
-        !inputs.traffic_holds.contains_key(&key)
-            && (r.status == CommittedStatus::Ready
-                || inputs.details.get(&key).is_none_or(|d| d.settled))
+        r.status == CommittedStatus::Ready || inputs.details.get(&key).is_none_or(|d| d.settled)
     };
     slots()
         .filter_map(|i| {
@@ -401,7 +343,7 @@ pub(crate) fn plan_stateful_update(
                 .rows_of(&i)
                 .iter()
                 .find(|r| r.generation < p.generation && r.state == AllocationState::Active)?;
-            Some((for_traffic && took_over(old), i))
+            Some((took_over(old), i))
         })
         .min()
         .map(|(_, i)| i)
@@ -448,7 +390,7 @@ pub fn plan(
             continue;
         }
         let Some(d) = inputs.details.get(&detail_key(a)) else {
-            continue; // a 1.0.0 row: no placement time
+            continue; // No placement time to judge yet.
         };
         if d.settled {
             continue; // it was healthy: a later failure is the pod's, not the rollout's

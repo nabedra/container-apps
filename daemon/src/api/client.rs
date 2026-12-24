@@ -5,9 +5,9 @@
 //! Raft RPC and forwarding, join). `hyper` HTTP/1.1 over a Unix socket or over
 //! `tokio-rustls`; errors decode [`crate::error::ErrorBody`] back into [`crate::Error`].
 //!
-//! (1.1.0, `docs/api/v2.md`) Every request names `X-NCA-API-Version: 3` (§2). A remote
-//! context holds one endpoint and one `nca_v1` API key (§3); [`ApiKey`] is this client's own
-//! parser of that key, and the TLS of a context trusts only the CA the key carries (§3.3).
+//! Every request names `X-NCA-API-Version: 3`. A remote
+//! context holds one endpoint and one `nca_v1` API key; [`ApiKey`] is this client's own
+//! parser of that key, and the TLS of a context trusts only the CA the key carries.
 //!
 //! One connection per request for the CLI, contexts and joins. A daemon's own peer API
 //! client (view polls, status reports) reuses the keep-alive connections of that daemon's
@@ -116,22 +116,15 @@ impl Client {
         }
     }
 
-    /// A remote context (v2.md §17): TLS to `ctx.endpoint` trusting only the CA inside the
-    /// context's `nca_v1` key, with that key as the bearer. A context written by nca 1.0.0
-    /// (a `token`, no `api_key`) is refused with a message to add it again.
+    /// A remote context: TLS to `ctx.endpoint` trusting only the CA inside the
+    /// context's `nca_v1` key, with that key as the bearer.
     pub async fn from_context(name: &str, ctx: &Context) -> Result<Client> {
-        let raw = ctx.api_key.as_deref().ok_or_else(|| {
-            Error::invalid(format!(
-                "context {name:?} was written by nca 1.0.0 and holds no API key; add it again with \
-                 `nca context add {name} --endpoint <url> --api-key-stdin`"
-            ))
-        })?;
-        let key = ApiKey::parse(raw)
+        let key = ApiKey::parse(&ctx.api_key)
             .map_err(|e| Error::invalid(format!("context {name:?}: {}", e.message)))?;
         Client::with_key(&ctx.endpoint, &key).await
     }
 
-    /// `endpoint` (any form of v2.md §1) over TLS trusting only `key`'s CA, `key` as bearer.
+    /// `endpoint` over TLS trusting only `key`'s CA, `key` as bearer.
     pub async fn with_key(endpoint: &str, key: &ApiKey) -> Result<Client> {
         let (host, port) = split_endpoint(endpoint)?;
         let addr = tokio::time::timeout(CONNECT_TIMEOUT, tokio::net::lookup_host((&*host, port)))
@@ -228,7 +221,7 @@ impl Client {
     }
 
     /// [`Client::stream`] plus the response headers (`X-NCA-Event-Cursor` names the cursor an
-    /// event stream starts after, v2.md §13.1).
+    /// event stream starts after).
     pub async fn stream_with_headers(&self, path: &str) -> Result<(hyper::HeaderMap, LogStream)> {
         self.stream_request_with_headers("GET", path, None, &[])
             .await
@@ -364,10 +357,13 @@ impl Client {
                 hyper::header::USER_AGENT,
                 concat!("nca/", env!("CARGO_PKG_VERSION")),
             )
-            // (1.1.0) Peer calls and `/v3/join` check it (v2.md §16).
-            .header(crate::v2::DAEMON_VERSION_HEADER, crate::VERSION)
-            // (1.1.0) The admin API version this client speaks (v2.md §2).
-            .header(crate::v2::API_VERSION_HEADER, crate::v2::API_VERSION_STR);
+            // (1.1.0) Peer calls and `/v3/join` check it.
+            .header(crate::contract::DAEMON_VERSION_HEADER, crate::VERSION)
+            // (1.1.0) The admin API version this client speaks.
+            .header(
+                crate::contract::API_VERSION_HEADER,
+                crate::contract::API_VERSION_STR,
+            );
         if let Some(t) = &self.token {
             b = b.header(hyper::header::AUTHORIZATION, format!("Bearer {t}"));
         }
@@ -500,7 +496,7 @@ fn decode_response<T: serde::de::DeserializeOwned>(
     decoded
 }
 
-/// Decodes `{"error": {...}}` (v2.md §5); anything else is mapped from the HTTP status.
+/// Decodes `{"error": {...}}`; anything else is mapped from the HTTP status.
 /// Displayed as `code: message (request req_...)`; the declaration `path` is kept. A message
 /// that already names a request keeps that one: the daemon passed on what another one answered
 /// (a refused `nca join`), and the ID that finds it in a log is the one of the daemon that
@@ -619,7 +615,7 @@ pub fn native_tls() -> Result<Arc<rustls::ClientConfig>> {
     Ok(Arc::new(cfg))
 }
 
-/// TLS 1.2+ that trusts only `certs` (DER): no fallback to other roots (v2.md §3.3).
+/// TLS 1.2+ that trusts only `certs` (DER): no fallback to other roots.
 fn tls_trusting(certs: &[CertificateDer<'static>]) -> Result<Arc<rustls::ClientConfig>> {
     let mut roots = rustls::RootCertStore::empty();
     for cert in certs {
@@ -638,9 +634,9 @@ fn tls_trusting(certs: &[CertificateDer<'static>]) -> Result<Arc<rustls::ClientC
     Ok(Arc::new(cfg))
 }
 
-// ───────────────────────────── endpoints (v2.md §1) ─────────────────────────────
+// ───────────────────────────── endpoints ─────────────────────────────
 
-/// The endpoint forms of v2.md §1 to `(host, port)`: `https://host`, `https://host:port`,
+/// The endpoint forms to `(host, port)`: `https://host`, `https://host:port`,
 /// `host:port` and `host`, IPv6 literals in brackets. A bare host or IP means port 7400; an
 /// `https://` URL without a port means 443. `http://`, user information, a query, a fragment
 /// and any path other than `/` are refused. The host comes back lowercase, IPv6 unbracketed.
@@ -714,7 +710,7 @@ fn parse_port(p: &str) -> Option<u16> {
     p.parse::<u16>().ok().filter(|p| *p != 0)
 }
 
-/// The normalized origin `https://host:port` a context stores (v2.md §1).
+/// The normalized origin `https://host:port` a context stores.
 pub fn normalize_endpoint(endpoint: &str) -> Result<String> {
     let (host, port) = split_endpoint(endpoint)?;
     Ok(if host.contains(':') {
@@ -724,13 +720,13 @@ pub fn normalize_endpoint(endpoint: &str) -> Result<String> {
     })
 }
 
-// ───────────────────────────── API key (v2.md §3) ─────────────────────────────
+// ───────────────────────────── API key ─────────────────────────────
 
 /// The prefix of every API key.
 pub const API_KEY_PREFIX: &str = "nca_v1";
 
 /// A parsed `nca_v1.<base64url(metadata)>.<base64url(secret)>` key: the CLI's own reader of
-/// the key layout of v2.md §3.1. The secret is never shown: `Debug` and [`ApiKey::redacted`]
+/// the key layout. The secret is never shown: `Debug` and [`ApiKey::redacted`]
 /// print at most `nca_v1.<metadata>.***`, and parse errors never quote the key.
 #[derive(Clone)]
 pub struct ApiKey {
@@ -837,7 +833,7 @@ fn decode_ca(s: &str) -> Option<Vec<CertificateDer<'static>>> {
     (!certs.is_empty()).then_some(certs)
 }
 
-// ───────────────────────────── contexts (v2.md §17) ─────────────────────────────
+// ───────────────────────────── contexts ─────────────────────────────
 
 /// `~/.config/nca/contexts.json`: `{"current", "contexts": {name: {"endpoint", "api_key"}}}`.
 #[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
@@ -848,31 +844,17 @@ pub struct Contexts {
     pub contexts: std::collections::BTreeMap<String, Context>,
 }
 
-/// One remote cluster: its endpoint (`https://host:port`) and one `nca_v1` key. Fields of a
-/// context written by nca 1.0.0 (`token`, `ca_pem`, `endpoints`) are kept in `other`, so the
-/// file round-trips, and such a context is refused when used.
+/// One remote cluster and its API key.
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Context {
-    #[serde(default)]
     pub endpoint: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub api_key: Option<String>,
-    #[serde(flatten)]
-    pub other: serde_json::Map<String, serde_json::Value>,
+    pub api_key: String,
 }
 
 impl Context {
     pub fn new(endpoint: String, api_key: String) -> Context {
-        Context {
-            endpoint,
-            api_key: Some(api_key),
-            other: serde_json::Map::new(),
-        }
-    }
-
-    /// Written by nca 1.0.0: no API key.
-    pub fn is_legacy(&self) -> bool {
-        self.api_key.is_none()
+        Context { endpoint, api_key }
     }
 }
 
@@ -880,8 +862,7 @@ impl std::fmt::Debug for Context {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Context")
             .field("endpoint", &self.endpoint)
-            .field("api_key", &self.api_key.as_ref().map(|_| "<redacted>"))
-            .field("legacy", &self.is_legacy())
+            .field("api_key", &"<redacted>")
             .finish()
     }
 }
@@ -906,7 +887,7 @@ impl Contexts {
         let path = Self::path()?;
         match std::fs::read(&path) {
             Ok(b) => serde_json::from_slice(&b)
-                .map_err(|e| Error::invalid(format!("{}: {e}", path.display()))),
+                .map_err(|_| Error::invalid(format!("{}: invalid contexts file", path.display()))),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Contexts::default()),
             Err(e) => Err(Error::internal(format!("{}: {e}", path.display()))),
         }

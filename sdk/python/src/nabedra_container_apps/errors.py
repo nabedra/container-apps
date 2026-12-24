@@ -1,4 +1,4 @@
-"""The SDK's exception hierarchy (plan: ``cluster.md`` "Errors"; wire: ``docs/api/v3.md`` §5).
+"""The SDK's exception hierarchy (plan: ``cluster.md`` "Errors"; wire: ``docs/api/v3.md``).
 
 
 Every instance carries ``code`` (the wire code, or an SDK code for errors the SDK raises on its
@@ -179,7 +179,7 @@ _BY_CODE: Mapping[str, type[ContainerAppsError]] = {
     "cursor_expired": CursorExpiredError,
 }
 
-# The codes the wire contract defines (v2.md §5, kept by v3.md). They are not the peer's free text,
+# The codes the wire contract defines. They are not the peer's free text,
 # so ``Transport.mask_error`` keeps them as received and every decision on a code sees the real one.
 _WIRE_CODES: frozenset[str] = frozenset({*_BY_CODE, "internal"})
 
@@ -189,7 +189,7 @@ def error_from_wire(status: int | None, body: Any, *, request_id: str | None = N
 
     ``body`` is the decoded JSON of the answer (or of an ``{"error": ...}`` stream line), or
     ``None`` when it was empty or not JSON. ``request_id`` is the ``X-Request-Id`` header; the
-    envelope's ``request_id`` wins when present. A body that is not the §5 envelope, or a code
+    envelope's ``request_id`` wins when present. A body that is not the envelope, or a code
     the SDK does not know, gives ``ContainerAppsError`` itself with code ``http_<status>`` (or
     the unknown code). Private to the package.
     """
