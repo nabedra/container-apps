@@ -1,0 +1,43 @@
+  102.2s FAIL run 1: each new pod got its first request at least 10 s after its first passing ready probe: 3 new pods, 3 served; first request minus first probe: 0.02, 0.4, 0.18
+  102.2s PASS run 1: each old pod answered its last request before it got SIGTERM: 3 old pods; SIGTERM minus last request end: 8.772, 8.782, 8.765; in flight at SIGTERM: 0, 0, 0
+  208.5s PASS run 2: at least 6000 requests: 6616 (rollout window 1110)
+  208.5s PASS run 2: 0 failed requests: 0 of 6616: {'ok': 6616}; by ingress {'m1': {'ok': 3308}, 'm2': {'ok': 3308}}
+  208.5s PASS run 2: v1 and v2 answers both seen between the update call and the end of the rollout: {'v1': 221, 'v2': 889}
+  208.5s PASS run 2: the last 25 s are 100 percent v2: 2500 requests, 0 not v2 ok
+  208.5s PASS run 2: no v1 answer to a request started 5 s or more after the rollout completed: 3532 requests, 0 v1; last v1 request started -8.44 s after t_done_lo, -8.7 s after t_done_hi
+  208.5s FAIL run 2: each new pod got its first request at least 10 s after its first passing ready probe: 3 new pods, 3 served; first request minus first probe: 0.02, 0.23, 0.22
+  208.5s PASS run 2: each old pod answered its last request before it got SIGTERM: 3 old pods; SIGTERM minus last request end: 8.464, 8.48, 8.459; in flight at SIGTERM: 0, 0, 0
+  315.7s PASS run 3: at least 6000 requests: 6642 (rollout window 1135)
+  315.7s PASS run 3: 0 failed requests: 0 of 6642: {'ok': 6642}; by ingress {'m1': {'ok': 3321}, 'm2': {'ok': 3321}}
+  315.7s PASS run 3: v1 and v2 answers both seen between the update call and the end of the rollout: {'v1': 219, 'v2': 916}
+  315.7s PASS run 3: the last 25 s are 100 percent v2: 2500 requests, 0 not v2 ok
+  315.7s PASS run 3: no v1 answer to a request started 5 s or more after the rollout completed: 3533 requests, 0 v1; last v1 request started -8.72 s after t_done_lo, -8.97 s after t_done_hi
+  315.7s FAIL run 3: each new pod got its first request at least 10 s after its first passing ready probe: 3 new pods, 3 served; first request minus first probe: 0.03, 0.03, 0.2
+  315.7s PASS run 3: each old pod answered its last request before it got SIGTERM: 3 old pods; SIGTERM minus last request end: 8.809, 8.82, 8.831; in flight at SIGTERM: 0, 0, 0
+  316.9s 18 checks passed, 3 failed
+  102.2s PASS run 1: at least 6000 requests: 6644 (rollout window 1138)
+  102.2s PASS run 1: 0 failed requests: 0 of 6644: {'ok': 6644}; by ingress {'m1': {'ok': 3322}, 'm2': {'ok': 3322}}
+  102.2s PASS run 1: v1 and v2 answers both seen between the update call and the end of the rollout: {'v1': 231, 'v2': 907}
+  102.2s PASS run 1: the last 25 s are 100 percent v2: 2500 requests, 0 not v2 ok
+  102.2s PASS run 1: no v1 answer to a request started 5 s or more after the rollout completed: 3532 requests, 0 v1; last v1 request started -8.62 s after t_done_lo, -8.88 s after t_done_hi
+  102.2s FAIL run 1: each new pod got its first request at least 10 s after its first passing ready probe: 3 new pods, 3 served; first request minus first probe: 0.02, 0.4, 0.18
+  102.2s PASS run 1: each old pod answered its last request before it got SIGTERM: 3 old pods; SIGTERM minus last request end: 8.772, 8.782, 8.765; in flight at SIGTERM: 0, 0, 0
+  208.5s PASS run 2: at least 6000 requests: 6616 (rollout window 1110)
+  208.5s PASS run 2: 0 failed requests: 0 of 6616: {'ok': 6616}; by ingress {'m1': {'ok': 3308}, 'm2': {'ok': 3308}}
+  208.5s PASS run 2: v1 and v2 answers both seen between the update call and the end of the rollout: {'v1': 221, 'v2': 889}
+  208.5s PASS run 2: the last 25 s are 100 percent v2: 2500 requests, 0 not v2 ok
+  208.5s PASS run 2: no v1 answer to a request started 5 s or more after the rollout completed: 3532 requests, 0 v1; last v1 request started -8.44 s after t_done_lo, -8.7 s after t_done_hi
+  208.5s FAIL run 2: each new pod got its first request at least 10 s after its first passing ready probe: 3 new pods, 3 served; first request minus first probe: 0.02, 0.23, 0.22
+  208.5s PASS run 2: each old pod answered its last request before it got SIGTERM: 3 old pods; SIGTERM minus last request end: 8.464, 8.48, 8.459; in flight at SIGTERM: 0, 0, 0
+  315.7s PASS run 3: at least 6000 requests: 6642 (rollout window 1135)
+  315.7s PASS run 3: 0 failed requests: 0 of 6642: {'ok': 6642}; by ingress {'m1': {'ok': 3321}, 'm2': {'ok': 3321}}
+  315.7s PASS run 3: v1 and v2 answers both seen between the update call and the end of the rollout: {'v1': 219, 'v2': 916}
+  315.7s PASS run 3: the last 25 s are 100 percent v2: 2500 requests, 0 not v2 ok
+  315.7s PASS run 3: no v1 answer to a request started 5 s or more after the rollout completed: 3533 requests, 0 v1; last v1 request started -8.72 s after t_done_lo, -8.97 s after t_done_hi
+  315.7s FAIL run 3: each new pod got its first request at least 10 s after its first passing ready probe: 3 new pods, 3 served; first request minus first probe: 0.03, 0.03, 0.2
+  315.7s PASS run 3: each old pod answered its last request before it got SIGTERM: 3 old pods; SIGTERM minus last request end: 8.809, 8.82, 8.831; in flight at SIGTERM: 0, 0, 0
+FAIL product: 3 updates, every check of run.py:   316.9s FAILED: run 3: each new pod got its first request at least 10 s after its first passing ready probe 3 new pods, 3 served; first request minus first probe: 0.03, 0.03, 0.2
+  101.5s FAIL run 1 control: at least 1 failed request: 0 failed of 6617: {'ok': 6617}
+  102.7s 0 checks passed, 1 failed
+  101.5s FAIL run 1 control: at least 1 failed request: 0 failed of 6617: {'ok': 6617}
+FAIL control: stopping old pods at once gives at least 1 failed request:   101.5s FAIL run 1 control: at least 1 failed request: 0 failed of 6617: {'ok': 6617}

@@ -1,0 +1,28 @@
+Runner exit: 1
+Runner result: failed
+product
+binary.sha256 109
+checks.json 3519
+requests-run1.jsonl.gz 182614
+requests-run2.jsonl.gz 183350
+requests-run3.jsonl.gz 182887
+summary-run1.json 8605
+summary-run2.json 11059
+summary-run3.json 13683
+uptime.txt 135
+Host binary SHA-256: 14edcd0c2f597b45dbfd5dbf923322774ae84299efc06440ed4159ababeba0ec
+Fixture exit: run exit 1
+{"after_5s_requests": 3532, "after_5s_v1": 0, "deployment_states": ["rolling_out", "ready"], "failed": 0, "first_v2_send_minus_update": 0.51, "foreign_versions": 0, "kinds": {"ok": 6644}, "kinds_by_ingress": {"m1": {"ok": 3322}, "m2": {"ok": 3322}}, "lag_p99_ms": 2.2, "last_request_after_rollout_finished_seconds": 40.081, "last_v1_send_minus_done_hi": -8.88, "last_v1_send_minus_done_lo": -8.62, "late_over_50ms": 0, "load_end": "0.54", "load_max": 1.17, "load_start": "1.17", "new_pod_first_request_after_first_probe_seconds": [0.02, 0.4, 0.18], "old_pod_SIGTERM_after_last_answer_seconds": [8.772, 8.782, 8.765], "old_pod_requests_inflight_at_SIGTERM": [0, 0, 0], "rate_per_ingress": {"m1": 50.0, "m2": 50.0}, "requests": 6644, "rollout_s": 11.38, "run": 1, "run_s": 66.5, "tail_25s_not_v2": 0, "tail_25s_requests": 2500, "versions_in_rollout": {"v1": 231, "v2": 907}}
+{"after_5s_requests": 3532, "after_5s_v1": 0, "deployment_states": ["rolling_out", "ready"], "failed": 0, "first_v2_send_minus_update": 0.41, "foreign_versions": 0, "kinds": {"ok": 6616}, "kinds_by_ingress": {"m1": {"ok": 3308}, "m2": {"ok": 3308}}, "lag_p99_ms": 2.1, "last_request_after_rollout_finished_seconds": 40.08, "last_v1_send_minus_done_hi": -8.7, "last_v1_send_minus_done_lo": -8.44, "late_over_50ms": 0, "load_end": "0.26", "load_max": 0.45, "load_start": "0.45", "new_pod_first_request_after_first_probe_seconds": [0.02, 0.23, 0.22], "old_pod_SIGTERM_after_last_answer_seconds": [8.464, 8.48, 8.459], "old_pod_requests_inflight_at_SIGTERM": [0, 0, 0], "rate_per_ingress": {"m1": 50.0, "m2": 50.0}, "requests": 6616, "rollout_s": 11.1, "run": 2, "run_s": 66.2, "tail_25s_not_v2": 0, "tail_25s_requests": 2500, "versions_in_rollout": {"v1": 221, "v2": 889}}
+{"after_5s_requests": 3533, "after_5s_v1": 0, "deployment_states": ["rolling_out", "ready"], "failed": 0, "first_v2_send_minus_update": 0.39, "foreign_versions": 0, "kinds": {"ok": 6642}, "kinds_by_ingress": {"m1": {"ok": 3321}, "m2": {"ok": 3321}}, "lag_p99_ms": 2.2, "last_request_after_rollout_finished_seconds": 40.085, "last_v1_send_minus_done_hi": -8.97, "last_v1_send_minus_done_lo": -8.72, "late_over_50ms": 0, "load_end": "0.24", "load_max": 0.36, "load_start": "0.16", "new_pod_first_request_after_first_probe_seconds": [0.03, 0.03, 0.2], "old_pod_SIGTERM_after_last_answer_seconds": [8.809, 8.82, 8.831], "old_pod_requests_inflight_at_SIGTERM": [0, 0, 0], "rate_per_ingress": {"m1": 50.0, "m2": 50.0}, "requests": 6642, "rollout_s": 11.35, "run": 3, "run_s": 66.4, "tail_25s_not_v2": 0, "tail_25s_requests": 2500, "versions_in_rollout": {"v1": 219, "v2": 916}}
+Built-in results: 18 passed, 3 failed
+control
+binary.sha256 109
+checks.json 123
+requests-run1.jsonl.gz 183171
+summary-run1.json 7379
+uptime.txt 135
+Host binary SHA-256: 5f7aa28c0c7da2f1b11063ef7bd36b6a23182591bf6a41eab75bfdd37c337aae
+Fixture exit: run exit 1
+{"after_5s_requests": 3532, "after_5s_v1": 0, "deployment_states": ["pending", "rolling_out", "ready"], "failed": 0, "first_v2_send_minus_update": 0.54, "foreign_versions": 0, "kinds": {"ok": 6617}, "kinds_by_ingress": {"m1": {"ok": 3308}, "m2": {"ok": 3309}}, "lag_p99_ms": 2.1, "last_request_after_rollout_finished_seconds": 40.089, "last_v1_send_minus_done_hi": -8.58, "last_v1_send_minus_done_lo": -8.33, "late_over_50ms": 0, "load_end": "0.22", "load_max": 0.51, "load_start": "0.56", "new_pod_first_request_after_first_probe_seconds": [0.23, 0.03, 0.04], "old_pod_SIGTERM_after_last_answer_seconds": [], "old_pod_requests_inflight_at_SIGTERM": [], "rate_per_ingress": {"m1": 50.0, "m2": 50.0}, "requests": 6617, "rollout_s": 11.1, "run": 1, "run_s": 66.2, "tail_25s_not_v2": 0, "tail_25s_requests": 2499, "versions_in_rollout": {"v1": 233, "v2": 878}}
+Built-in results: 0 passed, 1 failed

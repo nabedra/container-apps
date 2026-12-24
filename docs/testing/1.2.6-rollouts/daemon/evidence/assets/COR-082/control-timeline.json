@@ -1,0 +1,29 @@
+{
+  "clock": "seconds from calling the control update, on the fixture host",
+  "v2_backend_starts": [
+    0.507,
+    0.508,
+    0.508
+  ],
+  "v2_ready_events": [
+    0.523,
+    0.531,
+    0.536
+  ],
+  "v1_backend_last_response": [
+    2.511,
+    2.504,
+    2.523
+  ],
+  "v1_backend_sigterm_lines": 0,
+  "v1_draining_events": [
+    10.889,
+    10.889,
+    10.889
+  ],
+  "v1_stopped_events": [
+    11.002,
+    11.002,
+    11.004
+  ]
+}
