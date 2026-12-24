@@ -364,6 +364,7 @@ def steady_summary(path):
     return {"total": len(lines), "failed": len(failed), "first": lines[0]["t"], "last": lines[-1]["t"],
             "max_gap": round(max(gaps, default=0), 3), "slowest_ms": max(e["ms"] for e in lines),
             "serials": sorted({e["serial"] for e in lines if e.get("serial")}),
+            "tls_failed": sum(str(e.get("error", "")).startswith(("SSL", "CertificateError")) for e in failed),
             "errors": sorted({e.get("error") or f"status {e.get('status')}" for e in failed})[:5]}
 
 

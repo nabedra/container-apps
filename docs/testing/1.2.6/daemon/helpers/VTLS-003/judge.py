@@ -206,8 +206,8 @@ def steady(lines, record):
     lines.say(result, "S.1", text,
               f"{s['total']} requests in {s['last'] - s['first']:.0f} s, {s['failed']} failed, longest gap "
               f"{s['max_gap']:.2f} s, slowest {s['slowest_ms']} ms" + (f"; {s['errors']}" if s["failed"] else ""))
-    lines.holds(len(s["serials"]) == 1 and s["failed"] == 0, "S.2",
-                "its existing certificate keeps being served", f"{len(s['serials'])} serial number(s)")
+    lines.holds(len(s["serials"]) == 1 and s["tls_failed"] == 0, "S.2", "its existing certificate keeps being served",
+                f"{len(s['serials'])} serial number(s), {s['tls_failed']} failed handshakes")
 
 
 def product(record):

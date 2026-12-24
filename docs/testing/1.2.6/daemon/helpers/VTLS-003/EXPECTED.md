@@ -30,7 +30,7 @@ whole (a closing full stop is allowed), with the real domain and address.
 | `L.2` | "counted over one domain left failing for 70 minutes" | `stuck.nca.test`, never touched | 70 minutes observed, at least 2 failed validations, never a certificate |
 | `L.3` | one event when it starts failing, for that domain too | the receiver | 1 |
 | `S.1` | "A second app with a healthy route answers every request of a steady 10 a second" | `steady.py`, a new verified connection each 100 ms from before the first cause to the end | 0 failures, at least 9.5 a second, no gap over 2 s |
-| `S.2` | spec: "An existing certificate keeps being served" | serial numbers the visitors saw | one |
+| `S.2` | spec: "An existing certificate keeps being served" | serial numbers the visitors saw, and their failed handshakes | one serial, no failed handshake |
 
 Causes: (a) no record; (b) the record points at `.45`; (c) `m2`'s ports 80 and 443 dropped for Pebble only; (d) the
 other program on 80 and 443 of `m3`; (e) a CAA record, and the gate answers `caa`; (f) the gate answers
