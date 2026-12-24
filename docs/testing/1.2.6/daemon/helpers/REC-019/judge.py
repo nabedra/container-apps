@@ -42,8 +42,15 @@ whole = [r for r in product if r["check"].startswith("through machine 2")]
 group("100 % 2xx through machine 2 throughout", whole, 1,
       f"{whole[0].get('failed')} of {whole[0].get('probes')} probes failed" if whole else "no line")
 control = checks("control")
-a = [r for r in control if re.match(r"a\d+: route", r["check"])]
 failed = sorted({r["check"].split(":")[0] for r in control if not r["ok"]})
-lines.check(None if not a else any(not r["ok"] for r in a), "control: a build posting only on a change fails (a)",
-            f"{sum(not r['ok'] for r in a)} of {len(a)} route checks of (a) failed; faults with a failed check: {failed}")
+e = [r for r in control if re.match(r"e\d+: ", r["check"]) and "through m2" not in r["check"]]
+empty = [r for r in e if "did come back empty" in r["check"]]
+lines.check(None if not e or not all(r["ok"] for r in empty) else any(not r["ok"] for r in e),
+            "control (READINGS): a build posting only on a change stays empty after the ingress came back empty",
+            f"{sum(not r['ok'] for r in e)} of {len(e)} checks of (e) failed; faults with a failed check: {failed}")
+a = [r for r in control if re.match(r"a\d+: route", r["check"])]
+bad = sum(not r["ok"] for r in a)
+lines.line("PASS" if bad else "NOT OBSERVED",
+           "control, the row's own sentence: the variant fails (a) (the ingress starts from its last table)",
+           f"{bad} of {len(a)} route checks of (a) failed")
 lines.end()

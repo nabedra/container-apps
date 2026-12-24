@@ -189,6 +189,7 @@ for system, measure in (("nca", nca), ("k3s", k3s)):
         subprocess.run(["bash", str(SHARED / "cluster.sh"), "down"], check=False, timeout=600)
 (OUT / "results.json").write_text(json.dumps(results))
 middle = {s: tuple(statistics.median(r[i] for r in rows) for i in (0, 1)) for s, rows in results.items()}
+HOLD = 10  # seconds a new pod is held before it gets requests
 for index, name, median_bound, max_bound in ((0, "first response of the new digest", 16, 20),
                                              (1, "last response of the old digest", 40, 50)):
     if "nca" not in results:
@@ -205,4 +206,8 @@ for index, name, median_bound, max_bound in ((0, "first response of the new dige
         ratio = middle["nca"][index] / middle["k3s"][index] if middle["k3s"][index] > 0 else float("inf")
         lines.check(ratio <= 1.5, f"{name}: median at most 1.5 times k3s",
                     f"{middle['nca'][index]:.2f} against {middle['k3s'][index]:.2f} s, {ratio:.2f}")
+    if not index:  # reported next to the sentence, changes no verdict (READINGS)
+        short = middle["nca"][index] - HOLD
+        against = f", {short / middle['k3s'][index]:.2f} times k3s's {middle['k3s'][index]:.2f} s" if "k3s" in results else ""
+        print(f"INFO {name} without the {HOLD} s hold of a new pod: median {short:.2f} s{against}")
 lines.end()

@@ -95,7 +95,7 @@ cluster = mode("cluster", found)
 
 proxy = on("m1", "docker", "ps", "--filter", "name=^nca-caddy$", "--format", "{{.Image}}").strip()
 if not proxy:
-    print("NOTE CANDIDATE READING (1.2.6): no proxy image exists; compared with caddy:2.11.3 alone", flush=True)
+    print("NOTE 1.2.6: no proxy image exists; compared with caddy:2.11.3 alone (READINGS)", flush=True)
 image = proxy or "caddy:2.11.3"
 digest = on("m1", "docker", "image", "inspect", "-f", "{{.Id}}", image).strip()
 print(f"proxy image {image} {digest}")

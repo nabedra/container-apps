@@ -50,9 +50,9 @@ judge("(2b) scale=3 has a ready pod on each machine",
 judge("(3a) nca join with a used token exits nonzero and names the cause",
       r"^OBS \(3a\) nca join with a used token: exit (\d+), message: ((?:(?!^units:).*\n?){1,4})",
       lambda rc, msg: rc != "0" and "token" in msg.lower())
-judge("(3b) nca setup with wg missing exits nonzero and names the cause",
-      r"^OBS \(3b\) nca setup without wg: exit (\d+), message: ((?:(?!^units:).*\n?){1,4})",
-      lambda rc, msg: rc != "0" and re.search(r"\bwg\b", msg))
+judge("(3b, as READINGS has it) nca setup with nft missing exits nonzero and names the cause",
+      r"^OBS \(3b\) nca setup without nft: exit (\d+), message: ((?:(?!^units:).*\n?){1,4})",
+      lambda rc, msg: rc != "0" and re.search(r"\bnft\b", msg))
 for what in ("join", "setup"):
     judge(f"(3c) the failed {what} leaves no unit, no data directory and no container",
           rf"^OBS \(3c\) after the {what}: (.*)$", lambda said: said.startswith("nothing differs"))
