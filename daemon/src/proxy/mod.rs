@@ -518,7 +518,8 @@ impl Edge {
             Phase::Ours => {
                 // First: a process that answers nothing holds up everything below. What goes wrong
                 // with Caddy's end holds up nothing.
-                let tended = self.tend_caddy(ctx, looks).await;
+                let faults = self.check_ours(looks).await;
+                let tended = self.tend_caddy(ctx, looks, faults).await;
                 if self.place().is_none_or(|place| place.phase != Phase::Ours) {
                     return tended;
                 }
