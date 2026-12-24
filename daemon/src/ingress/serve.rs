@@ -15,7 +15,7 @@ use std::pin::Pin;
 use std::sync::Arc;
 use std::task::{Context, Poll};
 use std::time::Duration;
-use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, ReadBuf};
 use tokio::net::{TcpListener, TcpStream, UnixListener, UnixStream};
 use tokio_rustls::LazyConfigAcceptor;
 use tokio_rustls::server::TlsStream;
@@ -28,6 +28,9 @@ const PONG: Duration = Duration::from_secs(20);
 /// Requests at once on one HTTP/2 connection, as the ingress before this one.
 const STREAMS: u32 = 250;
 const HEADERS: u32 = 1 << 20;
+/// For who speaks HTTP in clear to the port for HTTPS.
+const NO_TLS: &[u8] = b"HTTP/1.0 400 Bad Request\r\n\r\n\
+    Client sent an HTTP request to an HTTPS server.\n";
 
 /// Where visitors come in.
 pub enum Door {
@@ -123,7 +126,19 @@ async fn visit(
 }
 
 /// `None` when it failed, or when it was the authority's check, which ends with it.
-async fn handshake(configs: Arc<tls::Configs>, socket: Socket) -> Option<TlsStream<Socket>> {
+async fn handshake(configs: Arc<tls::Configs>, mut socket: Socket) -> Option<TlsStream<Socket>> {
+    // A handshake begins with 22, and a method with a letter.
+    let mut first = [0];
+    if let Socket::Tcp(stream) = &socket
+        && stream.peek(&mut first).await.ok()? == 1
+        && first[0].is_ascii_uppercase()
+    {
+        // What is unread at the end would make the kernel reset the connection.
+        let _ = socket.read(&mut [0; 4096]).await;
+        let _ = socket.write_all(NO_TLS).await;
+        let _ = socket.shutdown().await;
+        return None;
+    }
     let start = LazyConfigAcceptor::new(rustls::server::Acceptor::default(), socket)
         .await
         .ok()?;
@@ -135,7 +150,7 @@ async fn handshake(configs: Arc<tls::Configs>, socket: Socket) -> Option<TlsStre
         return start.into_stream(configs.http.clone()).await.ok();
     }
     if let Ok(mut stream) = start.into_stream(configs.check.clone()).await {
-        let _ = tokio::io::AsyncWriteExt::shutdown(&mut stream).await;
+        let _ = stream.shutdown().await;
     }
     None
 }

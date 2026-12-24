@@ -115,7 +115,14 @@ pub async fn answer(visitor: Arc<Visitor>, request: Request<Incoming>) -> Answer
             answer
         }
     };
-    if visitor.https && !answer.headers().contains_key(header::ALT_SVC) {
+    if visitor.link.is_none()
+        && let Kind::Text(None) = answer.body()
+    {
+        // `hyper` says it by itself for HTTP/1 only.
+        let none = HeaderValue::from_static("0");
+        answer.headers_mut().insert(header::CONTENT_LENGTH, none);
+    }
+    if visitor.https {
         // The ingress before this one offered HTTP/3, and browsers remember that for 30 days.
         let clear = HeaderValue::from_static("clear");
         answer.headers_mut().insert(header::ALT_SVC, clear);
@@ -170,10 +177,9 @@ fn host(request: &Request<()>) -> Result<HeaderValue, Box<Plain>> {
     };
     match host {
         Some(host) if head::is_host(host.as_bytes()) => Ok(host),
-        // Only HTTP/1.0 may leave it out.
-        None if request.version() == Version::HTTP_10 => {
-            Err(Box::new(status(StatusCode::NOT_FOUND)))
-        }
+        Some(host) if host.is_empty() => Err(Box::new(status(StatusCode::BAD_REQUEST))),
+        // The strict reader lets only HTTP/1.0 leave it out.
+        None => Err(Box::new(status(StatusCode::NOT_FOUND))),
         _ => Err(Box::new(refused(head::BAD_HOST))),
     }
 }
@@ -185,7 +191,8 @@ async fn routed(
     upgrade: bool,
     open: &mut Option<Open>,
 ) -> Plain {
-    if request.method() == Method::CONNECT {
+    // No method is that long, and the ingress before this one said the same.
+    if request.method() == Method::CONNECT || request.method().as_str().len() > 32 {
         return status(StatusCode::METHOD_NOT_ALLOWED);
     }
     if request.headers().len() > head::MAX_HEADERS {
@@ -193,6 +200,10 @@ async fn routed(
     }
     if request.method() == Method::OPTIONS && request.uri().path() == "*" {
         return status(StatusCode::OK);
+    }
+    // The strict reader has seen to it for HTTP/1.
+    if (request.headers().get_all(header::HOST).iter().nth(1)).is_some() {
+        return refused(head::BAD);
     }
     let sent_host = match host(&request) {
         Ok(host) => host,
@@ -264,15 +275,19 @@ fn strip(headers: &mut HeaderMap) {
             .filter_map(|name| name.trim().parse().ok())
             .collect();
         for name in named {
-            headers.remove(name);
+            // It belongs to the message, whoever says otherwise.
+            if name != header::CONTENT_LENGTH {
+                headers.remove(name);
+            }
         }
         headers.remove(header::CONNECTION);
     }
-    static OTHERS: [HeaderName; 6] = [
+    static OTHERS: [HeaderName; 7] = [
         HeaderName::from_static("keep-alive"),
         HeaderName::from_static("proxy-connection"),
         header::PROXY_AUTHENTICATE,
         header::PROXY_AUTHORIZATION,
+        header::TE,
         header::UPGRADE,
         header::TRANSFER_ENCODING,
     ];
@@ -304,7 +319,6 @@ fn prepare(
         parts.any(|p| p.trim_ascii().eq_ignore_ascii_case(b"trailers"))
     });
     strip(headers);
-    headers.remove(header::TE);
     if trailers {
         headers.insert(header::TE, HeaderValue::from_static("trailers"));
     }
@@ -319,11 +333,20 @@ fn prepare(
     headers.insert(header::HOST, host.clone());
     if two {
         one_cookie(headers);
+        // Nobody waits: the body is on its way.
+        headers.remove(header::EXPECT);
     }
     if whole {
         headers.remove(header::TRAILER);
     }
-    if !headers.contains_key(header::CONTENT_LENGTH) {
+    if let Some(length) = headers.get_mut(header::CONTENT_LENGTH) {
+        // Not every pod reads `0003` as three.
+        if length.as_bytes().starts_with(b"0")
+            && let Some(number) = length.to_str().ok().and_then(|n| n.parse::<u64>().ok())
+        {
+            *length = number.into();
+        }
+    } else {
         if !whole {
             // Said here, because `hyper` drops the body of a `GET` in silence without it.
             let chunked = HeaderValue::from_static("chunked");
@@ -545,6 +568,11 @@ impl Trip<'_> {
             answer.headers_mut().remove(header::CONTENT_LENGTH);
         }
         strip(answer.headers_mut());
+        // What a pod offers beside itself isn't reachable through this machine.
+        answer.headers_mut().remove(header::ALT_SVC);
+        if answer.status() == StatusCode::NOT_MODIFIED && self.visitor.link.is_some() {
+            answer.headers_mut().remove(header::CONTENT_LENGTH);
+        }
         *answer.version_mut() = Version::HTTP_11;
         answer.map(|body| Kind::Pods(PodsBody::new(body, connection, pod)))
     }
@@ -556,15 +584,14 @@ impl Trip<'_> {
         visitors: hyper::upgrade::OnUpgrade,
         open: Option<Open>,
     ) -> Plain {
-        let protocol = answer.headers().get(header::UPGRADE).cloned();
         let pods = hyper::upgrade::on(&mut answer);
-        strip(answer.headers_mut());
         *answer.version_mut() = Version::HTTP_11;
+        // All else goes on as the pod says it: from here on the two talk to each other.
         let headers = answer.headers_mut();
-        headers.insert(header::CONNECTION, HeaderValue::from_static("Upgrade"));
-        if let Some(protocol) = protocol {
-            headers.insert(header::UPGRADE, protocol);
-        }
+        headers.remove(header::TRANSFER_ENCODING);
+        headers.remove(header::CONTENT_LENGTH);
+        let upgrade = HeaderValue::from_static("Upgrade");
+        headers.entry(header::CONNECTION).or_insert(upgrade);
         if let Some(link) = &self.visitor.link {
             link.decide(true, &self.visitor.conn);
         }
