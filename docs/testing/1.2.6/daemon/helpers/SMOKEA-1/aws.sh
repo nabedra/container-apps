@@ -54,6 +54,7 @@ else
     echo "BROKEN fixture: up.sh"; tail -n 20 "$out/up.log"
 fi
 timeout 300 bash "$OLD/FT-026/up.sh" --clean >/dev/null 2>&1
+[ "${1:-}" = main ] && { part end; exit 0; }  # the five machines and their observations alone
 # `aws.sh fixtures`: the fixtures and observations alone, to look again after a fix of the check
 if [ "${1:-}" != fixtures ]; then
 part "control builds start"

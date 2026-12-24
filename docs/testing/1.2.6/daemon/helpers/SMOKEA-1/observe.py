@@ -164,12 +164,16 @@ found("COR-082", "journal of the ingress units", lambda: (lambda o: (bool(o.stri
     mx("m4", "journalctl -u 'nca-ingress*' --utc -o short-precise --no-pager | tail -n 50")))
 
 
+def file_of(loaded_id):
+    return "certificates/" + hashlib.sha256(loaded_id.encode()).hexdigest() + ".json"
+
+
 def vcert():
     import vcert_more
     me = types.SimpleNamespace(ingress_modes={}, ingress_files={})
     out = vcert_more.More.ingress(me, "m4")
     listed = live.cli("m1", "cert", "list")["items"]
-    names = {"certificates/" + hashlib.sha256(c["id"].encode()).hexdigest() + ".json" for c in listed}
+    names = {file_of(("" if c.get("kind") == "uploaded" else "auto-") + c["id"]) for c in listed}
     have = {n for n in me.ingress_files["m4"] if n.startswith("certificates/")}
     control = out.get("control socket", b"")
     ok = (bool(have) and have <= names and b"hello" in control and b"activity" in control.lower()
@@ -181,6 +185,39 @@ def vcert():
 
 
 found("VCERT-004", "state directory, modes, file name, control socket", vcert)
+
+
+def uploaded():
+    """An uploaded certificate on the ingress: the file VCERT-004 expects, and the key only as the copy decodes it."""
+    import vcert_more
+    from nabedra_container_apps import App, Route
+    import lib
+    crt, key = os.path.join(OUT, "up.crt"), os.path.join("/tmp", "up.key")
+    subprocess.run(["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes", "-days", "2",
+                    "-subj", "/CN=up.test", "-addext", "subjectAltName=DNS:up.test", "-keyout", key, "-out", crt],
+                   check=True, capture_output=True)
+    cluster = lib.cluster("m1")
+    ident = cluster.certificates.add(crt, key).id
+    src = open(os.path.join(OLD, "COR-080", "backend.py")).read()
+    cluster.deploy(App("up", image=f"{live.SUBNET}.29:5000/live/py:3.11", command=["python3", "-u", "-c", src], port=8080,
+                       health="/__nca_health", env={"APP_NAME": "up"}, routes=[Route("up.test", https=True)],
+                       reserved_cpu=0.2, reserved_memory="96Mi", stop_timeout="1s")).wait_ready(timeout="180s")
+    time.sleep(3)
+    me = types.SimpleNamespace(ingress_modes={}, ingress_files={})
+    out = vcert_more.More.ingress(me, "m4")
+    name = file_of(ident)
+    needle = open(key).read().splitlines()[1][:40].encode()  # the start of the key, never printed
+    hits = sorted(k for k, v in out.items() if needle in v)
+    mode = me.ingress_modes["m4"].get(name)
+    served = leaf("m4", "up.test", open(crt).read())
+    listed = [c["kind"] for c in live.cli("m1", "cert", "list")["items"] if c["id"] == ident]
+    os.remove(key)
+    only = bool(hits) and all(h.startswith(f"/var/lib/nca-ingress/{name}") for h in hits)
+    return (bool(served) and mode == ("0o600", "file") and listed == ["uploaded"] and only,
+            f"served; file sha256(id) mode {mode}; kind {listed}; the key found in {len(hits)} views of it and nowhere else: {only}")
+
+
+found("VCERT-004", "uploaded certificate: file, mode, key only there", uploaded)
 
 
 def cor080():
