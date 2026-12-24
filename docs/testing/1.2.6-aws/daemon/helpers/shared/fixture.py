@@ -23,7 +23,7 @@ What a check uses:
 
 | Call | Gives |
 |---|---|
-| `c.controller(config={}, binary=None)` | A controller from `$NCA_BIN`; apps don't fit on it (CPU reserved) |
+| `c.controller(config={}, binary=None)` | A controller from `$NCA_BIN`; CPU is reserved |
 | `c.helper_image()` | The image built from `aws-handler/` of the commit, pushed to `localhost:5000` |
 | `c.start_script(extra="", s3=False)` | Puts the nca under test on a worker and a reporter that says what the machine is |
 | `c.tags(**more)` | The owner tags the test account demands, for `tags=` |
@@ -397,9 +397,10 @@ class Check:
         found = awsc("ec2", "describe-instances", "--instance-ids", self.instance)
         return found["Reservations"][0]["Instances"][0]["MetadataOptions"]["HttpPutResponseHopLimit"]
 
-    def controller(self, *, config: dict | None = None, binary: str | None = None, name: str = "vaws") -> None:
+    def controller(self, *, config: dict | None = None, binary: str | None = None, name: str = "vaws",
+                   allocatable_cpu: float = 0.5) -> None:
         """A real controller on this machine from the program under test. Its CPU is reserved but for
-        half a core, so that no app of a check with 1 CPU or more lands here."""
+        `allocatable_cpu`, so that app pods that require more cannot land here."""
         if self.server is None:
             self.prepare()
         binary = binary or os.environ["NCA_BIN"]
@@ -410,7 +411,7 @@ class Check:
         root("install", "-d", "-m", "0755", "/etc/nca-check")
         root("install", "-m", "0644", self.server.ca, "/etc/nca-check/ca.pem")
         root("tee", "/etc/nca/config.json", stdin=json.dumps(config).encode())
-        reserve = (os.cpu_count() or 4) - 0.5
+        reserve = (os.cpu_count() or 4) - allocatable_cpu
         answer = root("/usr/local/bin/nca", "--json", "setup", "--name", name, "--reserve-cpu", str(reserve), timeout=300)
         got = json.loads(answer[answer.index("{"):])
         self.api_key = got["api_key"]
@@ -519,7 +520,7 @@ class Check:
 
     def joined(self, count: int) -> list | None:
         """The workers that are ready for pods, when there are at least `count`."""
-        ready = [m for m in self.workers() if str(m.state) == "ready"]
+        ready = [m for m in self.workers() if m.state == "active"]
         return ready if len(ready) >= count else None
 
     def machine_of(self, name: str):

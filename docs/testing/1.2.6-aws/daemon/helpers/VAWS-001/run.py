@@ -126,7 +126,7 @@ def nothing_left(c) -> None:
 def part_a(c) -> None:
     c.prepare()
     preconditions(c)
-    c.controller(config=IDLE_ONE_MINUTE)
+    c.controller(config=IDLE_ONE_MINUTE, allocatable_cpu=0.2)
     image = c.helper_image()
 
     began = time.time()
@@ -344,7 +344,7 @@ def part_c(c) -> None:
         used = {p.machine_id for p in c.running(app)}
         for name, label, system, arch in started:
             machine, facts = c.machine_of(name), c.facts(name) or {}
-            c.sentence("8", machine is not None and str(machine.state) == "ready" and machine.id in used
+            c.sentence("8", machine is not None and machine.state == "active" and machine.id in used
                        and facts.get("os") == system and facts.get("arch") == arch,
                        f"[{label}] joined={machine is not None} runs a pod={bool(machine and machine.id in used)} "
                        f"os={facts.get('os')} (wanted {system}) arch={facts.get('arch')}")

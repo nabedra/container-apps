@@ -24,8 +24,9 @@ OLD = "30f96d2e99776aecd117b145b9fe0b5f2ba536c8"  # release/1.2.5
 REPOSITORY = "https://github.com/nabedra/container-apps"
 
 
-def helper(c, types=("m7i.large",), **settings):
-    settings.setdefault("start_script", c.start_script())
+def helper(c, *, types=("m7i.large",), **settings):
+    if "start_script" not in settings:
+        settings["start_script"] = c.start_script()
     return aws.Machines(list(types), image=c.image, tags=c.tags(), **settings)
 
 
@@ -100,7 +101,7 @@ def case(c, number: str, *, broken: dict, repaired: dict, pod: dict, names: list
         pods.update(reason_of(c, app))
         time.sleep(30)
     failed = failed_events(c, shortage)
-    delivered = {h["event"]["id"] for h in c.hooks("capacity.failed") if h["event"]["data"].get("shortage_id") == shortage}
+    delivered = [h for h in c.hooks("capacity.failed") if h["event"]["data"].get("shortage_id") == shortage]
     repeats = [e for e in c.events("capacity.needed") if e["data"].get("shortage_id") == shortage]
     c.sentence(number, time.time() >= first + WINDOW and len(failed) == 1 and len(delivered) == 1,
                f"case {number}: {len(failed)} capacity.failed event(s), {len(delivered)} at the webhook, "
@@ -123,7 +124,7 @@ def case(c, number: str, *, broken: dict, repaired: dict, pod: dict, names: list
     c.cluster.deploy(helper(c, **repaired))
     ran = c.wait("the pod runs", 1200, lambda: c.running(app))
     gone = ran and c.wait("the reason is gone", 60, lambda: c.problem() is None
-                          and not any(text in (p.message or "") for p in c.pods(app)))
+                          and (not text or not any(text in (p.message or "") for p in c.pods(app))))
     c.sentence("9", ran and gone, f"case {number}: repaired, the pod runs={bool(ran)} after {time.time() - repair:.0f} s, "
                f"problem={c.problem()!r}")
     c.cluster.apps.remove(app)
@@ -215,7 +216,7 @@ def part_e(c) -> None:
         time.sleep(30)
     started = c.ec2.since(began)
     needed = c.events("capacity.needed")
-    c.sentence("8", joined and len(started) == 1 and not ran,
+    c.sentence("8", time.time() >= began + 35 * 60 and joined and len(started) == 1 and not ran,
                f"{len(started)} machine(s) of types {[c.ec2.machines[n]['type'] for n in started]} started for the pod over "
                f"{(time.time() - began) / 60:.0f} min with {len(needed)} capacity.needed; the pod ran={ran}")
     fixture.log(f"the reason now: {c.problem()!r}; the pod: {reason_of(c, 'small')}")
@@ -223,7 +224,7 @@ def part_e(c) -> None:
 
 
 def part_control(c) -> None:
-    c.controller()
+    c.controller(allocatable_cpu=0.2)
     c.sentence("control", c.hop_limit() == 2, f"the old handler gets {c.hop_limit()} hops to the metadata service")
     old = c.work / "old"
     old.mkdir(exist_ok=True)
