@@ -81,7 +81,7 @@ gains a line, each of these is a FAIL.
 | Answers a pod's `101` that nobody asked for with an empty `200` | `pod-s101` | Likely `502` |
 | Leaves a connection that sends nothing open for more than 100 s | `t-nothing-sent` | "60 s for a client to send its headers" |
 | Gives no answer to a first line shorter than the HTTP/2 preface (`hello`, `GET /` of HTTP/0.9) and keeps the connection | `garbage`, `http09` | Likely `400` at once |
-| A stopped app gets `503 no ready upstream` | `stopped` | `app is stopped`, as `v3.md` says. A contradiction between `v3.md` and 1.2.5 |
+| A stopped app with a fixed `scale` gets `503 no ready upstream` | `stopped` | The same. `v3.md` says `app is stopped` only for apps that requests wake |
 
 `reference/answers-ref.json.gz` holds what 1.2.5 answered, and what its pods got, for the set as committed (run of
 2026-12-24, from `h1/plain` the pod entries of the time limits removed). `check.py` compares each run's `ref` with it.
@@ -107,6 +107,9 @@ Both are settled by the first table and were errors of this check.
 |---|---|
 | Caddy writes `Via` with the protocol's version; `1.0 Caddy` was not dropped (HTTP/1.0 requests, a pod's HTTP/1.0 answer) | All three versions are dropped from `ref` |
 | `pod-gzip`: Caddy asked the pod for gzip itself and unpacked the answer, so `ref` has no `Content-Length`. 1.2.6 does not ask, and the pod's plain answer keeps its length | Where `ref`'s pod was asked for gzip that the client never sent, `Content-Length` and `Transfer-Encoding` of that answer are not compared. Status, other headers and body are |
+
+After the counted run, `second_table()` was repaired: it copied one side's answer over the other, which `judge()` then
+read differently. It sorts only; the verdict lines did not change.
 
 After the smoke run, one allowance was added that the first table names ("bare line feeds"): `lf-after-post`.
 

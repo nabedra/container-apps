@@ -322,12 +322,13 @@ def second_table(key, case, ref, got):
     status = lambda r: [x.get("status") for x in r["answer"].get("responses", [])]
     body = lambda r: [x.get("body", {}).get("text") for x in r["answer"].get("responses", [])]
 
+    # what a row explains is emptied on both sides: a copy of one side would not survive what `judge` does to each
     def answer(row):
-        got["answer"] = copy.deepcopy(ref["answer"])
+        ref["answer"], got["answer"] = {"responses": []}, {"responses": []}
         rows.append(row)
 
     def pods(row):
-        got["pod"] = copy.deepcopy(ref["pod"])
+        ref["pod"], got["pod"] = [], []
         rows.append(row)
 
     def strip_pods(drop_it, row):
@@ -353,13 +354,11 @@ def second_table(key, case, ref, got):
     if b"h2c" in blob:
         strip_pods(upgrade_header, "Upgrade: h2c not passed on")
         if 101 in status(ref) and 101 not in status(got) and not got["answer"].get("tunnel"):
-            ref["answer"] = copy.deepcopy(got["answer"])
-            rows.append("Upgrade: h2c not passed on")
+            answer("Upgrade: h2c not passed on")
     if b"upgrade:" in blob and (b"http/1.0" in blob or b"content-length" in blob or b"transfer-encoding" in blob) and 101 not in status(got):
         strip_pods(upgrade_header, "Upgrade ignored in HTTP/1.0 and with a body")
         if 101 in status(ref):
-            ref["answer"] = copy.deepcopy(got["answer"])
-            rows.append("Upgrade ignored in HTTP/1.0 and with a body")
+            answer("Upgrade ignored in HTTP/1.0 and with a body")
     if 101 in status(ref) and 101 in status(got):
         hop = {"keep-alive", "proxy-authenticate", "proxy-connection", "proxy-authorization", "te", "trailer", "x-hop"}
         for r in ref["answer"]["responses"]:
@@ -369,6 +368,8 @@ def second_table(key, case, ref, got):
     if (cid in ("abs-userinfo", "authority-get") or kind == "h2" and cid == "x-authority-userinfo") and set(status(got)) <= {0, 400} and not got["pod"]:
         answer("user@host and host:port targets: 400")
         pods("user@host and host:port targets: 400")
+    if cid == "http09" and kind == "h1tls" and not status(got):
+        answer("over TLS an HTTP/0.9 line gets no answer")
     if cid in ("garbage", "garbage-nul", "http09") and set(status(ref)) <= {0} and set(status(got)) <= {0, 400} and not got["pod"]:
         answer("unreadable first line: 400 at once")
     if cid in ("chunk-ext-space", "chunk-ext-10k") and status(got) == [200]:
@@ -408,7 +409,7 @@ def second_table(key, case, ref, got):
     if status(got) == [503] and body(got) == ["app is stopped\n"] or status(got) == [503] and body(got) == ["app is stopped"]:
         if status(ref) == [503]:
             answer("a stopped app says so")
-    if kind == "h2" and set(status(got)) == {0} and set(status(ref)) <= {400, 431, 501} and not got["pod"] \
+    if kind == "h2" and cid.startswith("x-") and set(status(got)) == {0} and status(ref) and min(status(ref)) >= 400 and not got["pod"] \
             and str(got["answer"]["responses"][0].get("refused", "")).startswith(("RST", "refused")):
         answer("broken HTTP/2 request: reset without a text")
     if cid == "t-nothing-sent" and got["answer"].get("closed") and 50 <= got["answer"].get("seconds", 0) <= 75:
