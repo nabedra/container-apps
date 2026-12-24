@@ -8,8 +8,8 @@ instead of a separate control plane, and want to describe their infrastructure i
 It comes in two parts:
 
 - **`nca`**: one binary, installed on every machine. It is the daemon (membership, replicated
-  state, scheduling, Docker containers, a WireGuard network between machines, routes through
-  Caddy, events) and the command line.
+  state, scheduling, Docker containers, a WireGuard network between machines, routes with
+  their HTTPS certificates, events) and the command line.
 - **`nabedra_container_apps`**: a Python SDK (Python 3.11 or later, standard library only) that
   declares apps and administers a cluster from any computer. It runs nothing itself and keeps no
   state file.
@@ -173,9 +173,11 @@ Apps expose their primary port to explicitly granted sources. For example, `conn
 
 Persistent and shared storage require an infrastructure responder. A `local` volume pins a slot to one machine. Removing an app can leave billable retained data. Inspect `cluster.volumes.list(state="retained")` and review physical IDs before adoption or irreversible deletion.
 
-### Your own certificates
+### Certificates
 
-Routes get a public certificate through ACME by default. To serve a certificate you already hold, such as one from your organization's CA, add its files. Matching routes switch to it without a deploy.
+A route gets a public certificate from Let's Encrypt by itself: point the domain's DNS records at the ingress machines and leave port 80 or 443 open to the internet. The cluster gets one certificate for each domain, serves it from every ingress machine and renews it. When something is wrong, `nca app status` and `nca cert list` say what to do.
+
+To serve a certificate you already hold, such as one from your organization's CA, add its files. Matching routes switch to it without a deploy.
 
 ```sh
 nca cert add site.crt chain.crt site.key
@@ -311,7 +313,9 @@ Removing a link ends the website's access, also while the website is down, and l
 ### Backup and restore
 
 A backup holds the cluster state: declarations and their history, secrets, quotas, events and
-run history. It does not hold the data in volumes. A restored cluster does not send the usage
+run history, the certificates with their keys, and the root that signs `https="internal"`
+certificates. The file also has the key that opens them, so keep it as you would keep those keys.
+It does not hold the data in volumes. A restored cluster does not send the usage
 the backup held: it discards it, starts a new series of batch ids and meters again from the
 restore.
 
@@ -362,13 +366,12 @@ nca link list
   written before 1.2.4: start a new cluster. Network bytes per pod are counted with nftables
   dynamic sets in the `inet` family.
 - **Network**: between machines, TCP and UDP 7400 (API, calls between machines, membership)
-  and UDP 51820 (WireGuard). Ingress machines take TCP 80 and, while a route uses HTTPS, TCP and
-  UDP 443 ([all listening ports](docs/api/v3.md#listening-ports)). Clients reach a controller
+  and UDP 51820 (WireGuard). Ingress machines take TCP 80 and 443
+  ([all listening ports](docs/api/v3.md#listening-ports)). Clients reach a controller
   on TCP 7400; the admin certificate covers the advertised IP and the names given with
   `--admin-san` at `nca setup`.
-- **Ingress machines** need `caddy:2.11.3` and
-  `coredns/coredns:1.13.1`. The daemon uses the local copies when available.
-  On isolated networks, preload both trusted images in Docker before enrollment.
+- **Ingress machines** need nothing else: `nca` serves ports 80 and 443 itself. Until 1.2.5 Caddy
+  did; an updated cluster [moves by itself](docs/api/v3.md#the-ingress).
 - **Clients**: the CLI runs on Linux. The SDK runs anywhere with Python 3.11 or later.
 - **Data**: a local persistent volume stays on its machine: if the machine is lost, its slot
   waits rather than starting with empty data. Volume snapshots are not taken; snapshot cloud

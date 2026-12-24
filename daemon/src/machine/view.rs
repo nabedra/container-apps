@@ -61,7 +61,7 @@ pub(crate) const STOP_GATES_KEY: &str = "stop_gates";
 pub(crate) const STOP_GATE_AT_KEY: &str = "stop_gate_at";
 const APP_RUNTIMES_KEY: &str = "app_runtimes";
 
-pub(super) fn app_runtime(view: &View, app: &str) -> Option<ViewRuntime> {
+pub(crate) fn app_runtime(view: &View, app: &str) -> Option<ViewRuntime> {
     let value = view.extra.get(APP_RUNTIMES_KEY)?.get(app)?;
     serde_json::from_value(value.clone()).ok()
 }
@@ -1199,6 +1199,9 @@ fn build_sections(
     // (1.1.0, P10) How the usage of each pod here is attributed (kind, resource, labels now).
     crate::machine::usage::view_section(state, &allocations, &mut extra)?;
     crate::state::update::view_section(state, machine, &mut extra)?;
+    if ingress {
+        crate::state::ingress::view_section(state, machine, &mut extra)?;
+    }
     if ingress && !route_rows.is_empty() {
         let versions: BTreeMap<_, _> = route_rows
             .iter()
@@ -1207,6 +1210,12 @@ fn build_sections(
         extra.insert(
             super::status::ROUTE_VERSIONS_KEY.into(),
             serde_json::json!(versions),
+        );
+    }
+    if ingress && let Some(automatic) = state.read(crate::state::automatic::view)? {
+        extra.insert(
+            crate::state::automatic::VIEW_KEY.into(),
+            serde_json::to_value(automatic)?,
         );
     }
     let certificates = if ingress {

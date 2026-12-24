@@ -795,7 +795,7 @@ pub type ClientTls = (
 
 /// Why a TLS handshake failed, in words: a certificate that is not accepted is something a
 /// person can put right.
-fn tls_failure(e: &std::io::Error) -> String {
+pub(crate) fn tls_failure(e: &std::io::Error) -> String {
     use rustls::CertificateError as C;
     let inner = e.get_ref().and_then(|e| e.downcast_ref::<rustls::Error>());
     let Some(rustls::Error::InvalidCertificate(why)) = inner else {

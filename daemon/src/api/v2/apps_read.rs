@@ -359,6 +359,8 @@ pub async fn status(Path(id): Path<String>, r: Req) -> ApiResult {
             .message
             .map(|reason| format!("pod {}: {reason}", first.id));
     }
+    let (reader, app) = (state.clone(), id.clone());
+    status.certificates = blocking(move || reader.app_certificates(&app)).await?;
     http::ok(&status)
 }
 

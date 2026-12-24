@@ -123,6 +123,7 @@ const CLUSTER_LOCAL_TABLES: &[&str] = &[
     "view_endpoint",
     "worker_secret_cache",
     "ingress_certificate_key",
+    "ingress_certificate",
     "pending_report",
     "pending_pod_start",
     "armed_pod_restart",
@@ -803,6 +804,7 @@ fn reset_local_restore_trust(local: &crate::local::LocalHandle, data_dir: &Path)
          DELETE FROM view_endpoint;
          DELETE FROM worker_secret_cache;
          DELETE FROM ingress_certificate_key;
+         DELETE FROM ingress_certificate;
          DELETE FROM identity WHERE key IN ('worker_authorization_lease', 'worker_authorization_roster',
              'worker_secret_cache_key', 'last_leader', 'gossip_key');",
     )?;

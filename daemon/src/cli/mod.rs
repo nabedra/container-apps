@@ -34,6 +34,9 @@ use serde_json::{Map, Value, json};
 use std::io::{IsTerminal, Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
+use tracing_subscriber::filter::Targets;
+use tracing_subscriber::layer::SubscriberExt;
+use tracing_subscriber::util::SubscriberInitExt;
 
 /// Global flags every command receives.
 #[derive(Clone, Debug)]
@@ -476,6 +479,33 @@ fn cluster_kv(v: &Value) {
         v["voter_addresses"] = json!(lines.join(", "));
     }
     kv(&v);
+}
+
+/// [`kv`] of an app's status, each certificate on a line of its own with what to do about it.
+fn app_status_kv(v: &Value) {
+    let mut v = v.clone();
+    let certificates = v
+        .as_object_mut()
+        .and_then(|m| m.remove("certificates"))
+        .and_then(|c| c.as_array().cloned())
+        .unwrap_or_default();
+    kv(&v);
+    for certificate in &certificates {
+        let text = |key: &str| certificate.get(key).and_then(Value::as_str).unwrap_or("-");
+        print!(
+            "certificate of {}  {}, {}",
+            text("route"),
+            text("kind"),
+            text("state")
+        );
+        if let Some(end) = certificate.get("expires_at").and_then(Value::as_i64) {
+            print!(", expires {}", fmt_time(end));
+        }
+        match certificate.get("reason").and_then(Value::as_str) {
+            Some(reason) => println!(": {reason}"),
+            None => println!(),
+        }
+    }
 }
 
 /// `--json`: the value; otherwise `human`.
@@ -934,7 +964,7 @@ pub async fn version(g: &Global) -> Result<()> {
     Ok(())
 }
 
-/// The daemon itself: loads the config, builds `Docker`, `LinuxNet`, `Caddy`, runs
+/// The daemon itself: loads the config, builds `Docker`, `LinuxNet`, `Edge`, runs
 /// `Node::start` until SIGTERM, then `Node::shutdown`.
 pub async fn daemon(_g: &Global, config: Option<std::path::PathBuf>) -> Result<()> {
     use std::sync::Arc;
@@ -959,7 +989,7 @@ pub async fn daemon(_g: &Global, config: Option<std::path::PathBuf>) -> Result<(
         tokio::spawn(async move { docker.provide_pod_runtime(&cfg).await });
     }
     let net: Arc<dyn crate::HostNet> = Arc::new(crate::net::LinuxNet::new(shared.clone()));
-    let proxy: Arc<dyn crate::Proxy> = Arc::new(crate::proxy::Caddy::new(shared, rt.clone()));
+    let proxy: Arc<dyn crate::Proxy> = Arc::new(crate::proxy::Edge::new(shared, rt.clone()));
     use tokio::signal::unix::{SignalKind, signal};
     let mut term = signal(SignalKind::terminate())?;
     let mut int = signal(SignalKind::interrupt())?;
@@ -1019,6 +1049,21 @@ pub async fn daemon(_g: &Global, config: Option<std::path::PathBuf>) -> Result<(
     Ok(())
 }
 
+/// (1.2.6) One ingress process, until it has finished; without a number the switch to the next
+/// one (`proxy::units`).
+pub async fn ingress(number: Option<u64>) -> Result<()> {
+    init_tracing();
+    let Some(number) = number else {
+        return crate::proxy::units::switch().await;
+    };
+    if crate::proxy::units::is_over(number) {
+        tracing::info!(number, "a newer ingress process serves; nothing to do");
+        crate::ingress::ready();
+        return Ok(());
+    }
+    crate::ingress::run(number).await
+}
+
 /// DECISIONS 36: when this machine left a cluster and the host's cluster resources are not
 /// removed yet (`local.db`'s left record), removes them (`machine::leave::release_host`) and
 /// records it. Runs before each node start of the real daemon; a failure is logged and tried
@@ -1056,9 +1101,15 @@ fn init_tracing() {
         .ok()
         .and_then(|s| s.parse::<tracing::Level>().ok())
         .unwrap_or(tracing::Level::INFO);
+    // `h2` warns of each visitor that it ends for flooding: whoever floods would fill the journal.
+    let targets = Targets::new()
+        .with_default(level)
+        .with_target("h2", level.min(tracing::Level::ERROR));
     let _ = tracing_subscriber::fmt()
         .with_max_level(level)
         .with_writer(std::io::stderr)
+        .finish()
+        .with(targets)
         .try_init();
 }
 
@@ -2347,7 +2398,7 @@ pub async fn app(g: &Global, c: AppCmd) -> Result<()> {
         }
         AppCmd::Status { id } => {
             let v = get(&cl, &format!("{}/status", app_path(&id)?)).await?;
-            show(g, &v, kv);
+            show(g, &v, app_status_kv);
         }
         AppCmd::Pods { id } => {
             let rows = list(&cl, &format!("{}/pods", app_path(&id)?)).await?;

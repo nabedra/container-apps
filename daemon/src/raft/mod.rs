@@ -531,6 +531,11 @@ impl RaftHandle {
                 Command::PutLink { .. }
                 | Command::SetLinkState { .. }
                 | Command::RemoveLink { .. } => Some((crate::state::links::SINCE, "cluster links")),
+                Command::PutAcmeAccount { .. }
+                | Command::AutomaticCertificate { .. }
+                | Command::AdoptCertificates { .. } => {
+                    Some((crate::state::SINCE_126, "automatic certificates"))
+                }
                 Command::AllocateSurge { .. } | Command::ReplaceSlot { .. } => {
                     Some((crate::state::SURGE_SINCE, "this rollout command"))
                 }
@@ -2144,10 +2149,16 @@ impl RaftHandle {
                 Command::ScalePodBounded { .. } => {
                     return Err(Error::forbidden("guarded scale is selected by the leader"));
                 }
-                Command::IngressMove { .. } => {
+                Command::IngressMove {
+                    state: IngressState::Switching,
+                    ..
+                } => {
                     return Err(Error::forbidden(
                         "the leader decides which ingress machine moves",
                     ));
+                }
+                Command::PutAcmeAccount { .. } | Command::AutomaticCertificate { .. } => {
+                    return Err(Error::forbidden("the leader orders certificates"));
                 }
                 Command::CreatePairSecret { .. } => {
                     return Err(Error::forbidden(
