@@ -35,3 +35,12 @@ scripts/aws/check run VAWS-005 --ref 87d7e5d0980edb9172c83dd851d94ef05d75eea3
 One diagnostic attempt remains. It covers criterion 2 with the custom worker,
 persistent-volume workload and idle shutdown, preserving the passing results
 for the other criteria and negative control from this first run.
+
+From the harness checkout, use the pushed topic for the isolated diagnostic:
+
+```sh
+scripts/aws/check run VAWS-005 --ref evidence/vaws-005-first --command 'bash docs/testing/1.2.6-aws/daemon/helpers/VAWS-005/aws.sh --only 2'
+```
+
+The check log marks criteria 1 and 3–7 and the negative control
+`NOT SELECTED`. The result file and exit code cover criterion 2 only.

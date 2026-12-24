@@ -3,6 +3,7 @@ machine, which the shared fixture makes a controller."""
 
 from __future__ import annotations
 
+import argparse
 import json
 import secrets
 import shutil
@@ -131,7 +132,7 @@ def tagged_instances() -> list[dict]:
     return [i for r in found["Reservations"] for i in r["Instances"]]
 
 
-def custom_part(cluster: Cluster, image: str, start: str) -> None:
+def custom_part(cluster: Cluster, image: str, start: str, *, only_disk: bool = False) -> None:
     custom = Job("my-machines", image=image, on=["capacity.needed", "machine.idle"], infrastructure=True, aws_role=True,
                  env={"VAWS_TAGS": json.dumps(TAGS), "VAWS_START": start, "VAWS_REFUSAL": REFUSAL},
                  reserved_cpu=0.1, max_cpu=1, reserved_memory="128Mi", max_memory="256Mi", timeout="10m")
@@ -158,53 +159,54 @@ def custom_part(cluster: Cluster, image: str, start: str) -> None:
                read["files"].get("f") == wrote and attached_to(volume(disk)) == [machine.instance_id],
                f"16 MiB written and read back ({read['type']}), the disk is attached to that instance in EC2")
 
-    with v.step("7"):
-        if machine is None:
-            raise RuntimeError("no custom worker for the ordinary job")
-        cluster.deploy(Job("vaws-env", image=PYTHON_IMAGE, command=["python3", "-c", PRINT_NAMES],
-                           requires={"vaws5": "custom"}))
-        done = cluster.jobs.runs.wait(cluster.jobs.run("vaws-env").id, timeout="5m")
-        said = wait("the job's log", lambda: lines_of(cluster, "vaws-env", "vaws5 env:"), 120)[0]
-        v.part("7", "a job without aws_role finds none", done.state == "succeeded" and "[]" in said, said)
-        spec = Job("vaws-plain-role", image=PYTHON_IMAGE, command=["true"]).to_dict()
-        spec["aws_role"] = True
-        try:
-            raw_deploy(cluster, "job", spec)
-            v.part("7", "aws_role on a job that isn't infrastructure is refused", False, "the cluster accepted it")
-        except errors.ContainerAppsError as error:
-            exists = any(j.id == "vaws-plain-role" for j in cluster.jobs.list())
-            v.part("7", "aws_role on a job that isn't infrastructure is refused", "aws_role" in str(error) and not exists,
-                   f"{type(error).__name__}: {error}"[:300])
-
-    with v.step("3"):
-        before = sorted(j.id for j in cluster.jobs.list())
-        for part, job, holder in (
-            ("a second handler for capacity.needed is refused by name",
-             Job("other-machines", image=image, on=["capacity.needed"], infrastructure=True), "my-machines"),
-            ("a second handler for volume.* is refused by name", aws.Volumes(id="other-volumes", image=IMAGE), "aws-volumes"),
-        ):
+    if not only_disk:
+        with v.step("7"):
+            if machine is None:
+                raise RuntimeError("no custom worker for the ordinary job")
+            cluster.deploy(Job("vaws-env", image=PYTHON_IMAGE, command=["python3", "-c", PRINT_NAMES],
+                               requires={"vaws5": "custom"}))
+            done = cluster.jobs.runs.wait(cluster.jobs.run("vaws-env").id, timeout="5m")
+            said = wait("the job's log", lambda: lines_of(cluster, "vaws-env", "vaws5 env:"), 120)[0]
+            v.part("7", "a job without aws_role finds none", done.state == "succeeded" and "[]" in said, said)
+            spec = Job("vaws-plain-role", image=PYTHON_IMAGE, command=["true"]).to_dict()
+            spec["aws_role"] = True
             try:
-                cluster.deploy(job)
-                v.part("3", part, False, "the cluster accepted it")
+                raw_deploy(cluster, "job", spec)
+                v.part("7", "aws_role on a job that isn't infrastructure is refused", False, "the cluster accepted it")
             except errors.ContainerAppsError as error:
-                same = sorted(j.id for j in cluster.jobs.list()) == before
-                v.part("3", part, holder in str(error) and same, f"{type(error).__name__}: {error}"[:300])
+                exists = any(j.id == "vaws-plain-role" for j in cluster.jobs.list())
+                v.part("7", "aws_role on a job that isn't infrastructure is refused", "aws_role" in str(error) and not exists,
+                       f"{type(error).__name__}: {error}"[:300])
 
-    with v.step("4"):
-        cluster.deploy(test_app("vaws-refused", {}, requires={"vaws5": "refused"}))
-        began = time.monotonic()
-        told = wait("the pod shows the reason",
-                    lambda: next((p.message for p in pods(cluster, "vaws-refused") if p.message and REFUSAL in p.message), None), 240)
-        v.part("4", "the reason is on the waiting pod", True, f"after {took(began)}: {told!r}")
-        problem = wait("the machine scale shows it", lambda: cluster.machine_scale.get().problem, 60, every=5)
-        v.part("4", "in machine_scale.get().problem", REFUSAL in problem, repr(problem))
-        wait("the event is there", lambda: any(e["data"].get("message") == REFUSAL for e in events(cluster, "capacity.failed")), 60, every=5)
-        time.sleep(90)
-        failed = events(cluster, "capacity.failed")
-        v.part("4", "in exactly one capacity.failed event", len(failed) == 1 and failed[0]["data"].get("message") == REFUSAL,
-               f"{len(failed)} event(s) 90 s later, the job having said it twice")
-    with v.step():
-        cluster.apps.remove("vaws-refused")
+        with v.step("3"):
+            before = sorted(j.id for j in cluster.jobs.list())
+            for part, job, holder in (
+                ("a second handler for capacity.needed is refused by name",
+                 Job("other-machines", image=image, on=["capacity.needed"], infrastructure=True), "my-machines"),
+                ("a second handler for volume.* is refused by name", aws.Volumes(id="other-volumes", image=IMAGE), "aws-volumes"),
+            ):
+                try:
+                    cluster.deploy(job)
+                    v.part("3", part, False, "the cluster accepted it")
+                except errors.ContainerAppsError as error:
+                    same = sorted(j.id for j in cluster.jobs.list()) == before
+                    v.part("3", part, holder in str(error) and same, f"{type(error).__name__}: {error}"[:300])
+
+        with v.step("4"):
+            cluster.deploy(test_app("vaws-refused", {}, requires={"vaws5": "refused"}))
+            began = time.monotonic()
+            told = wait("the pod shows the reason",
+                        lambda: next((p.message for p in pods(cluster, "vaws-refused") if p.message and REFUSAL in p.message), None), 240)
+            v.part("4", "the reason is on the waiting pod", True, f"after {took(began)}: {told!r}")
+            problem = wait("the machine scale shows it", lambda: cluster.machine_scale.get().problem, 60, every=5)
+            v.part("4", "in machine_scale.get().problem", REFUSAL in problem, repr(problem))
+            wait("the event is there", lambda: any(e["data"].get("message") == REFUSAL for e in events(cluster, "capacity.failed")), 60, every=5)
+            time.sleep(90)
+            failed = events(cluster, "capacity.failed")
+            v.part("4", "in exactly one capacity.failed event", len(failed) == 1 and failed[0]["data"].get("message") == REFUSAL,
+                   f"{len(failed)} event(s) 90 s later, the job having said it twice")
+        with v.step():
+            cluster.apps.remove("vaws-refused")
 
     with v.step("2"):
         if machine is None:
@@ -366,5 +368,27 @@ def body(check: "fixture.Check") -> None:
         v.report(check)
 
 
+def disk_body(check: "fixture.Check") -> None:
+    global IMAGE
+    try:
+        check.controller(config={"idle_after": {"secs": 60, "nanos": 0}})
+        cluster = use(check)
+        IMAGE = check.helper_image()
+        with v.step("2"):
+            custom_part(cluster, handler_image(check), check.start_script(before=INSTALL_DOCKER), only_disk=True)
+    finally:
+        v.report(check)
+
+
 if __name__ == "__main__":
-    fixture.run("VAWS-005", list(v.parts), body, minutes=90)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--only", choices=["2"], help="run only the custom worker and persistent disk criterion")
+    args = parser.parse_args()
+    if args.only:
+        for number in v.parts:
+            if number != args.only:
+                log(f"NOT SELECTED VAWS-005 ({number})")
+        v = Verdicts({args.only: list(v.parts[args.only])})
+        fixture.run("VAWS-005", list(v.parts), disk_body, minutes=90)
+    else:
+        fixture.run("VAWS-005", list(v.parts), body, minutes=90)
