@@ -108,7 +108,11 @@ fn targets(view: &View, routes: &[ResolvedRoute]) -> BTreeMap<MachineId, Ipv4Net
     let own = view.record.block.trunc();
     let remote: BTreeSet<std::net::Ipv4Addr> = routes
         .iter()
-        .flat_map(|r| &r.upstreams)
+        .flat_map(|r| {
+            r.upstreams
+                .iter()
+                .chain(r.trial.iter().flat_map(|(_, pods)| pods))
+        })
         .filter_map(|u| match u.ip() {
             IpAddr::V4(ip) if !own.contains(&ip) => Some(ip),
             _ => None,

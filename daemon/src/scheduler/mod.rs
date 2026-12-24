@@ -614,9 +614,11 @@ fn pass<'s>(
             to.out.unplaced.extend(no_room.map(|i| (i, w.p)));
         }
         // A rollout replaces the others beside it. A drain moves one at a time.
-        rest.retain(
-            |(i, generation)| matches!(model.rows_of(i), [old] if old.generation < *generation),
-        );
+        rest.retain(|(i, generation)| {
+            let mut rows = model.rows_of(i).iter().filter(|r| !model.cut_short(r));
+            let old = rows.next().is_some_and(|old| old.generation < *generation);
+            old && rows.next().is_none()
+        });
         if !rest.is_empty() {
             more.push((w.p, rest));
         }
@@ -1249,8 +1251,11 @@ impl LeaderTask for SchedulerTask {
             }
             // Halted rollouts: what a drain moves for them (`Model::alloc_generation`). A
             // rollout that halts after this read is re-checked by `apply(Allocate)`.
-            let failed = state.failed_rollouts()?;
-            let model = Model::build(&snap).with_failed_rollouts(failed);
+            let rollouts = state.rollout_inputs()?;
+            let trials = crate::state::trial::on_trial(&snap, &rollouts.trials);
+            let model = Model::build(&snap)
+                .with_failed_rollouts(rollouts.failed)
+                .with_trials(trials);
             let commands = if model.all_pods().any(|p| model.waits(p)) {
                 let digests = digests(&state, &snap, &model)?;
                 schedule_with(&snap, &model, &digests, &|| state.knows_rollout_commands())

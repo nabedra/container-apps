@@ -346,6 +346,10 @@ pub trait Proxy: Send + Sync + 'static {
     ) -> Result<std::collections::BTreeMap<String, ingress::protocol::Activity>> {
         Ok(Default::default())
     }
+    /// (1.2.6) What the ingress counts in the trials of new versions. `None`: it has none.
+    fn trials(&self) -> Option<tokio::sync::watch::Receiver<Vec<TrialCount>>> {
+        None
+    }
     /// (1.2.6) Looks after the ingress, and moves it from Caddy to ours, for as long as this
     /// machine's part of the daemon runs.
     async fn run(&self, _ctx: &machine::MachineContext) {
