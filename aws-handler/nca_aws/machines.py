@@ -1,0 +1,349 @@
+"""``nca-aws machines``: EC2 instances as workers of the cluster.
+
+- ``capacity.needed``: starts machines, or says why it can't.
+- ``machine.idle``: drains a machine it started, ends its instance and removes it.
+- ``machine.lost``: removes a machine whose instance AWS has ended.
+
+A run doesn't wait for its machines to join. The next request looks at how the earlier ones ended and
+says why, with the words of the machine itself.
+"""
+
+from __future__ import annotations
+
+import re
+import secrets
+import time
+from datetime import timedelta
+from typing import Any
+
+from botocore.exceptions import BotoCoreError, ClientError
+
+from nabedra_container_apps import Cluster, Event
+from nabedra_container_apps import errors as nca
+
+from . import userdata
+from .aws import Aws, log, tag_list
+from .capacity import Disk, MachineType, Need, choose, describe_types, machines_for
+from .fleet import Fleet, Instance, is_ours
+from .launch import POLICY, Launcher
+from .refusals import Later, Refused, code_of, explain
+from .settings import MachineSettings, SettingError
+
+EVENTS = ("capacity.needed", "machine.idle", "machine.lost")
+LABELS = {"nca-launched-by": "aws-handler"}
+# The cluster asks again every 10 minutes. The invite of a machine that died has to be over by then,
+# or it would still count as one that is joining.
+INVITE = "570s"
+# How long the same settings aren't tried again after a machine didn't join. Changed settings are
+# tried at once.
+PAUSE = timedelta(minutes=30)
+# AWS usually shows the console of an ended machine at once, sometimes only minutes later.
+CONSOLE_LAG = timedelta(minutes=10)
+
+_FAILED = re.compile(r"nca-aws: failed: ([^\r\n]*)")
+_STEP = re.compile(r"nca-aws: (?!failed)([^\r\n]*)")
+_ESCAPES = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+
+
+def run(event: Event, cluster: Cluster, environment: dict[str, str]) -> None:
+    if event.type == "capacity.needed":
+        shortage = str(event.data["shortage_id"])
+        try:
+            _Capacity(event, cluster, Aws(), MachineSettings.read(environment)).run()
+        except (Refused, SettingError) as refusal:
+            _tell(event, cluster, shortage, str(refusal))
+    elif event.type == "machine.idle":
+        _idle(event, cluster)
+    elif event.type == "machine.lost":
+        _lost(event, cluster)
+
+
+def _tell(event: Event, cluster: Cluster, shortage: str, message: str) -> None:
+    log(f"event {event.id}: {message}")
+    try:
+        cluster.machines.failed(shortage, message[:1000])
+    except nca.NotFoundError:
+        log(f"event {event.id}: the shortage {shortage} is over")
+
+
+class _Capacity:
+    def __init__(self, event: Event, cluster: Cluster, aws: Aws, settings: MachineSettings) -> None:
+        self.event = event
+        self.data = event.data
+        self.cluster = cluster
+        self.aws = aws
+        self.settings = settings
+        self.shortage = str(event.data["shortage_id"])
+        self.floor = event.data.get("reason") == "min"
+        self.pod = Need.of(event.data.get("largest_pod"))
+        self.requested = Need.of(event.data.get("requested"))
+        self.types: list[MachineType] = []
+
+    def run(self) -> None:
+        try:
+            fleet = Fleet(self.aws, self.event.cluster_id, self.cluster.machines.list())
+        except (ClientError, BotoCoreError) as error:
+            raise explain(error, POLICY) from None
+        if any(i.tags.get("nca-event") == str(self.event.id) for i in fleet.instances):
+            log(f"event {self.event.id}: an earlier run of it already started machines")
+            return
+        self._end_strays(fleet)
+        problem = self._died(fleet)
+        if problem is not None:
+            raise Refused(problem)
+
+        missing = {k: v for k, v in (self.data.get("requires") or {}).items() if LABELS.get(k) != v}
+        if missing:
+            labels = ", ".join(f"{k}={v}" for k, v in sorted(missing.items()))
+            raise Refused(f"the app asks for machines with the label {labels}, and aws.Machines gives its machines none; "
+                          f"add such a machine yourself, or take the label out of requires")
+
+        launcher = Launcher(self.aws, self.settings, self.event.cluster_id)
+        self.types = describe_types(self.aws, self.settings.types, fleet, POLICY)
+        runnable = launcher.runnable(self.types)
+        image = launcher.image_for(runnable[0])
+        disk = Disk(launcher.fixed_disk(image), image.root_gib, fleet.disk_share)
+        # Machines that are in the cluster now and weren't when it asked.
+        late = max(0, len(fleet.workers) - int(self.data.get("machines", len(fleet.workers))))
+        if self.floor:
+            candidates = runnable
+        else:
+            unfit = self._unfit(fleet, late)
+            candidates = choose(runnable, self.pod, list(self.data.get("architectures") or []), disk, unfit)
+        count = self._count(fleet, candidates[0], disk, late)
+        if count <= 0:
+            return
+        places = launcher.places(self.data.get("required_zone"), self.data.get("preferred_zone"))
+
+        def user_data() -> bytes:
+            # Composed once without a token, so that a script that is too long costs no invite.
+            template = launcher.template_user_data()
+            userdata.compose(secrets.token_urlsafe(2400), self.settings.start_script, template)
+            invite = self.cluster.machines.invite(max_uses=count, labels=LABELS, expires_in=INVITE)
+            return userdata.compose(invite.bootstrap or "", self.settings.start_script, template)
+
+        launcher.start(
+            candidates, places, count, lambda each: disk.size(self.pod, self.requested, each), str(self.event.id),
+            {"nca-cluster": self.event.cluster_id, "nca-event": str(self.event.id), "nca-shortage": self.shortage,
+             "nca-reason": "min" if self.floor else "pending", "nca-settings": self.settings.fingerprint}, user_data)
+
+    # ── how many ───────────────────────────────────────────────────────────────────────────
+
+    def _count(self, fleet: Fleet, itype: MachineType, disk: Disk, late: int) -> int:
+        """How many machines to start.
+
+        The numbers of the event are of the moment when the cluster wrote it. Since then machines
+        may have joined (``late``) and earlier runs may have started some (``coming``). ``joining``
+        of the event counts uses of invites, so it has some of them already, and machines that
+        somebody else is adding.
+        """
+        joining = int(self.data.get("joining") or 0)
+        coming = fleet.coming
+        # On their way or arrived, and not in the numbers of the event.
+        unseen = max(0, len(coming) + late - joining)
+        if self.floor:
+            count = int(self.data.get("needed") or 0) - unseen
+        else:
+            helps = [i for i in coming if (i.shortage == self.shortage or i.for_floor) and self._fits(i, itype, disk)]
+            # The invite of a machine that died still counts as joining until it ends.
+            dead = sum(1 for i in fleet.instances if i.died and fleet.age(i) < timedelta(seconds=570))
+            others = max(0, joining - len(coming) - late - dead)
+            count = machines_for(self.requested, itype, disk) - len(helps) - late - others
+        room = [int(self.data["room"]) - unseen] if self.data.get("room") is not None else []
+        try:
+            scale = self.cluster.machine_scale.get()
+            room.append(scale.max - len(fleet.workers) - len(coming))
+        except nca.NotFoundError:
+            pass
+        allowed = min([count, *room])
+        if allowed <= 0:
+            log(f"event {self.event.id}: nothing to start: {count} machines wanted, {len(coming)} on their way, "
+                f"room for {min(room) if room else 'any number'}")
+        return allowed
+
+    def _fits(self, instance: Instance, itype: MachineType, disk: Disk) -> bool:
+        """Whether a machine on its way can hold the largest waiting pod."""
+        size = instance.tags.get("nca-disk", "")
+        if size.isdecimal() and disk.offers(int(size)) < self.pod.disk:
+            return False
+        if instance.type == itype.name:
+            return True
+        listed = [t for t in self.types if t.name == instance.type]
+        return not listed or listed[0].holds(self.pod)
+
+    def _unfit(self, fleet: Fleet, late: int) -> set[str]:
+        """Types of which a machine joined for this need, is empty, and should hold the pod by its own
+        numbers, while the pod still waits. Another one would be as useless. What the machines
+        measured is kept in their tags, because they will be gone when it is needed."""
+        need = f"{self.shortage}:{self.pod.key()}"
+        useless = []
+        # A machine that joined after the cluster asked may get the pod in this moment.
+        if late == 0:
+            for instance in fleet.instances:
+                seen = instance.measured
+                if instance.shortage == self.shortage and instance.empty and seen is not None and \
+                        seen.cpu >= self.pod.cpu and seen.memory >= self.pod.memory and seen.disk >= self.pod.disk:
+                    useless.append(instance)
+        try:
+            fleet.remember(useless, need)
+        except (ClientError, BotoCoreError) as error:
+            raise explain(error, POLICY) from None
+        return {i.type for i in fleet.instances if i.measured is not None and i.measured.unfit_for == need}
+
+    # ── machines that never joined ─────────────────────────────────────────────────────────
+
+    def _died(self, fleet: Fleet) -> str | None:
+        """Why the last machine for this need never joined, while trying again would be useless."""
+        same = [i for i in fleet.instances if i.tags.get("nca-settings") == self.settings.fingerprint]
+        joined = max((i.launched for i in same if i.machine is not None or "nca-measured" in i.tags), default=None)
+        dead = sorted((i for i in same if i.died and fleet.age(i) < PAUSE
+                       and (i.shortage == self.shortage or self.floor and i.for_floor)
+                       and (joined is None or i.launched > joined)), key=lambda i: (i.launched, i.id), reverse=True)
+        for instance in dead:
+            reason = self._reason(fleet, instance)
+            if reason is not None:
+                return (f"a machine of type {instance.type} was started and didn't join: {reason}. aws.Machines tries "
+                        f"again every 30 minutes, and at once after a change of its settings")
+        return None
+
+    def _reason(self, fleet: Fleet, instance: Instance) -> str | None:
+        """The words of the machine; ``None`` when it did join and ended later."""
+        if "nca-failed" in instance.tags:
+            return instance.tags["nca-failed"]
+        if instance.end_code and instance.end_code != "Client.InstanceInitiatedShutdown":
+            return _ended_by_aws(instance)
+        text = self._console(instance)
+        if "nca-aws: joined" in text:
+            return None
+        failed = _FAILED.findall(text)
+        if failed:
+            return _with_hint(failed[-1].strip())
+        # Launched long enough ago, it ended a while ago too.
+        if fleet.age(instance) < timedelta(minutes=8) + CONSOLE_LAG:
+            raise Later(f"the machine {instance.id} ended without joining, and AWS doesn't show its console yet")
+        steps = _STEP.findall(text)
+        return f"it turned itself off after the step \"{steps[-1].strip()}\"" if steps else \
+            "it turned itself off, and AWS shows nothing of its console"
+
+    def _console(self, instance: Instance) -> str:
+        try:
+            output = self.aws.ec2.get_console_output(InstanceId=instance.id).get("Output") or ""
+        except (ClientError, BotoCoreError) as error:
+            if isinstance(error, ClientError) and code_of(error).startswith(("InvalidInstanceID", "IncorrectInstanceState")):
+                return ""
+            raise explain(error, POLICY) from None
+        return _ESCAPES.sub("", output)
+
+    def _end_strays(self, fleet: Fleet) -> None:
+        """Ends machines that run without having joined and can't end themselves, because their system
+        never ran our script."""
+        for instance in fleet.strays:
+            text = self._console(instance)
+            if "nca-aws: joined" in text:
+                continue  # was a worker, and the owner took it out of the cluster
+            failed = _FAILED.findall(text)
+            reason = failed[-1].strip() if failed else (
+                "its system didn't finish the start script; cloud-init has to be in the image" if "nca-aws:" in text else
+                "its system never ran the start script; the image needs cloud-init, and the subnet a way to the metadata "
+                "service")
+            try:
+                # The reason first: a run that is killed between the two still finds it.
+                self.aws.ec2.create_tags(Resources=[instance.id], Tags=tag_list({"nca-failed": reason[:256]}))
+                self.aws.ec2.terminate_instances(InstanceIds=[instance.id])
+            except (ClientError, BotoCoreError) as error:
+                raise explain(error, POLICY) from None
+            instance.tags["nca-failed"] = reason[:256]
+            instance.state = "shutting-down"
+            log(f"event {self.event.id}: ended {instance.id}, which never joined: {reason}")
+
+
+def _with_hint(reason: str) -> str:
+    if reason.startswith("joining the cluster"):
+        return f"{reason.rstrip('.')}; check that the security groups and the subnet let it reach the controllers"
+    if reason.startswith("installing"):
+        return f"{reason.rstrip('.')}; check that its subnet has a way to the internet, or use an image with Docker in it"
+    if reason.startswith("start_script"):
+        return f"{reason.rstrip('.')}; correct start_script of aws.Machines"
+    return reason.rstrip(".")
+
+
+def _ended_by_aws(instance: Instance) -> str:
+    if instance.end_code == "Client.VolumeLimitExceeded":
+        return "the account's limit for disks is reached; ask AWS for more under Service Quotas, EBS"
+    if instance.end_code == "Client.InternalError":
+        # AWS's documentation of this code: most often a key the account may not use.
+        return "AWS couldn't start it, most often because its disk is encrypted with a KMS key that EC2 may not use; " \
+               "check the key of the image and the account's default key for EBS"
+    return f"AWS ended it: {instance.end_code}: {instance.end_text}"
+
+
+# ── machine.idle and machine.lost ──────────────────────────────────────────────────────────────
+
+
+def _instance(aws: Aws, instance_id: str) -> dict[str, Any] | None:
+    """What AWS shows of the instance; ``None`` when it doesn't know it (any more)."""
+    try:
+        found = aws.ec2.describe_instances(InstanceIds=[instance_id])["Reservations"]
+    except ClientError as error:
+        if code_of(error).startswith("InvalidInstanceID"):
+            return None
+        raise
+    return found[0]["Instances"][0] if found else None
+
+
+def _idle(event: Event, cluster: Cluster) -> None:
+    machine, instance = event.data["machine_id"], event.data.get("instance_id")
+    if not instance:
+        log(f"event {event.id}: keeping {machine}: it isn't an EC2 instance")
+        return
+    aws = Aws()
+    raw = _instance(aws, instance)
+    if raw is None or not is_ours(raw, event.cluster_id):
+        log(f"event {event.id}: keeping {machine}: aws.Machines didn't start its instance")
+        return
+    try:
+        # The cluster refuses a drain that would leave fewer workers than its minimum.
+        cluster.machines.drain(machine, timeout="10m")
+    except nca.NotFoundError:
+        # Removed by an earlier run of this event, or by the owner. The instance is ours and nothing
+        # else would end it.
+        log(f"event {event.id}: {machine} is no longer in the cluster")
+    except (nca.ConflictError, nca.WaitTimeoutError) as error:
+        log(f"event {event.id}: keeping {machine}: {error}")
+        return
+    aws.ec2.terminate_instances(InstanceIds=[instance])  # nothing happens to one that has ended
+    cluster.machines.remove(machine)
+    log(f"event {event.id}: drained {machine}, ended {instance} and removed the machine")
+
+
+def _lost(event: Event, cluster: Cluster) -> None:
+    machine_id = event.data["machine_id"]
+    try:
+        machine = cluster.machines.get(machine_id)
+    except nca.NotFoundError:
+        return
+    if machine.role != "worker" or not machine.instance_id:
+        log(f"event {event.id}: leaving {machine_id}: it is no worker on EC2")
+        return
+    aws = Aws()
+    # A machine goes quiet seconds before AWS says that it is ending, so one look is not enough.
+    for pause in (0, 5, 10, 15, 30, 30, 30):
+        time.sleep(pause)
+        raw = _instance(aws, machine.instance_id)
+        if raw is None and machine.labels.get("nca-launched-by") != LABELS["nca-launched-by"]:
+            log(f"event {event.id}: leaving {machine_id}: AWS doesn't show {machine.instance_id} to this account")
+            return
+        state = raw["State"]["Name"] if raw else "terminated"
+        if state == "terminated":
+            try:
+                # force frees its pods and disks at once. That is safe only now: while the instance is
+                # shutting down, a pod on it can still write.
+                cluster.machines.remove(machine_id, force=True)
+            except nca.ConflictError as error:
+                log(f"event {event.id}: leaving {machine_id}: {error}")  # it is back
+                return
+            log(f"event {event.id}: removed {machine_id}: AWS ended its instance {machine.instance_id}")
+            return
+    if state == "shutting-down":
+        raise Later(f"the instance {machine.instance_id} of {machine_id} is still shutting down")
+    log(f"event {event.id}: leaving {machine_id}: its instance {machine.instance_id} is {state}")

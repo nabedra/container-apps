@@ -1,4 +1,4 @@
-"""Test harness for the reference AWS handler (``aws-handler/aws_handler.py``).
+"""Test harness for the AWS helpers (``aws-handler/nca_aws``).
 
 The handler is run as a real process, once per event, exactly as the cluster runs it: the event in
 ``NCA_EVENT``, a per-run key in ``NCA_API_KEY``, the cluster at ``NCA_ENDPOINT``. The two sides it
@@ -8,7 +8,7 @@ talks to are fakes:
   handler reaches it through ``AWS_ENDPOINT_URL``. NOTHING here talks to an AWS account.
 - The cluster is the SDK test suite's ``FakeCluster`` (``sdk/python/tests/support``): an HTTPS
   endpoint with a throwaway CA, that checks the key and records every request. ``FakeApi`` below
-  answers the few calls the handler makes (invite, confirm, drain, remove, volume answers).
+  answers the calls the handler makes as ``docs/api/v3.md`` answers them.
 
 Run (from ``aws-handler/``, with an interpreter that has ``moto[server,ec2,efs]``, ``boto3`` and
 ``Flask`` installed; the SDK needs nothing)::
@@ -19,6 +19,7 @@ Run (from ``aws-handler/``, with an interpreter that has ``moto[server,ec2,efs]`
 from __future__ import annotations
 
 import base64
+import email
 import json
 import os
 import re
@@ -34,7 +35,6 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent  # aws-handler/
 REPO = ROOT.parent
-HANDLER = ROOT / "aws_handler.py"
 SDK_SRC = REPO / "sdk" / "python" / "src"
 SDK_TESTS = REPO / "sdk" / "python" / "tests"
 GUARD = Path(__file__).resolve().parent / "guard"  # sitecustomize.py: refuses every non-loopback connection
@@ -58,6 +58,8 @@ _install_network_guard()
 if str(SDK_TESTS) not in sys.path:
     sys.path.append(str(SDK_TESTS))
 
+# moto reads its system images when it is imported: a stand-in of Ubuntu 24.04 for each processor.
+os.environ["MOTO_AMIS_PATH"] = str(Path(__file__).resolve().parent / "amis.json")
 try:
     import boto3
     import requests
@@ -128,7 +130,8 @@ def event_json(fake: FakeCluster, type_: str, data: dict[str, Any], *, event_id:
 
 
 class FakeApi:
-    """The daemon calls the handler makes, answered the way v2.md answers them.
+    """The daemon calls the handler makes, answered the way v3.md answers them. ``machines`` is what
+    ``GET /v3/machines`` lists. No ``MachineScale`` is deployed.
 
     Every request is recorded by the ``FakeCluster`` (``fake.api_requests()``); ``invites`` keeps
     the tokens issued, so a test can compare an instance's user data with the bootstrap script
@@ -139,14 +142,20 @@ class FakeApi:
         self.fake = FakeCluster()
         self.fake.fallback = self._handle
         self.invites: list[dict[str, Any]] = []
+        self.machines: list[dict[str, Any]] = []
+        self.fake.on("GET", "/v3/info", ok({
+            "api_version": 3, "cluster_id": self.fake.cluster_id, "cluster_name": "fake",
+            "daemon_version": "1.2.6", "machine_id": "00000000000000a1", "scope": "infrastructure"}))
+        self.fake.on("GET", "/v3/machine-scale", api_error(404, "not_found", "no machine scale is deployed"))
         self._routes = [
-            ("POST", re.compile(r"/v2/machines:invite"), self._invite),
-            ("POST", re.compile(r"/v2/tokens/([^/:]+):confirm"), lambda r, i: {"id": i, "active": True}),
-            ("POST", re.compile(r"/v2/machines/([^/:]+):drain"), lambda r, m: {
-                "machine_id": m, "state": "completed", "message": None}),
-            ("DELETE", re.compile(r"/v2/machines/([^/:]+)"), lambda r, m: {"removed": True}),
-            ("POST", re.compile(r"/v2/volumes/([^/:]+):(ready|detached|resized|deleted|failed)"),
-             lambda r, v, verb: {"applied": True}),
+            ("GET", re.compile(r"/v3/machines"), lambda r: {"items": list(self.machines)}),
+            ("POST", re.compile(r"/v3/machines:invite"), self._invite),
+            ("POST", re.compile(r"/v3/tokens/([^/:]+):confirm"), lambda r, i: {"id": i, "active": True}),
+            ("POST", re.compile(r"/v3/shortages/([^/:]+):failed"), lambda r, s: {}),
+            ("POST", re.compile(r"/v3/machines/([^/:]+):drain"), lambda r, m: {
+                "machine_id": m, "state": "completed", "message": None, "reason": None}),
+            ("DELETE", re.compile(r"/v3/machines/([^/:]+)"), lambda r, m: {"removed": True}),
+            ("POST", re.compile(r"/v3/volumes/([^/:]+):(done|failed)"), lambda r, i, verb: {"applied": True}),
         ]
 
     def _invite(self, request: Any) -> dict[str, Any]:
@@ -170,11 +179,11 @@ class FakeApi:
 
     # -- what the test looks at ------------------------------------------------------------
     def requests(self, method: str | None = None, pattern: str | None = None) -> list[Any]:
-        found = self.fake.api_requests(method=method)
+        found = [r for r in self.fake.api_requests(method=method) if r.path != "/v3/info"]
         return [r for r in found if pattern is None or re.search(pattern, r.path)]
 
     def paths(self) -> list[str]:
-        return [f"{r.method} {r.path}" for r in self.fake.api_requests()]
+        return [f"{r.method} {r.path}" for r in self.requests()]
 
     @property
     def secrets(self) -> list[str]:
@@ -290,6 +299,12 @@ class AwsFaults:
 # ── running the handler ─────────────────────────────────────────────────────────────────────
 
 
+def handler_command(event: str) -> list[str]:
+    """The command of the job that listens for ``event``."""
+    helper = "volumes" if '"type":"volume.' in event else "machines"
+    return [sys.executable, "-m", "nca_aws", helper]
+
+
 @dataclass
 class Result:
     code: int
@@ -357,7 +372,7 @@ class HandlerCase(unittest.TestCase):
         configuration variables); returns its exit code and output."""
         full = self.handler_env(event, **env)
         done = subprocess.run(
-            [sys.executable, str(HANDLER)], env=full, capture_output=True, text=True,
+            handler_command(event), env=full, capture_output=True, text=True,
             timeout=240, cwd=str(ROOT),
         )
         return Result(done.returncode, done.stdout, done.stderr, full)
@@ -396,9 +411,15 @@ class HandlerCase(unittest.TestCase):
                 VpcId=vpc, CidrBlock=f"10.0.{i}.0/24", AvailabilityZone=zone)["Subnet"]["SubnetId"]
         return out
 
-    def launch_template(self, name: str = "nca-worker") -> str:
+    def security_group(self) -> str:
+        """A security group in the VPC of ``network()``."""
+        vpc = self.ec2.describe_subnets(Filters=[{"Name": "cidr-block", "Values": ["10.0.0.0/24"]}])["Subnets"][0]["VpcId"]
+        return self.ec2.create_security_group(GroupName="nca", Description="of the test", VpcId=vpc)["GroupId"]
+
+    def launch_template(self, name: str = "nca-worker", **data: Any) -> str:
+        """A launch template with ``data``, or with the image for amd64."""
         ami = self.ec2.describe_images()["Images"][0]["ImageId"]
-        self.ec2.create_launch_template(LaunchTemplateName=name, LaunchTemplateData={"ImageId": ami})
+        self.ec2.create_launch_template(LaunchTemplateName=name, LaunchTemplateData=data or {"ImageId": ami})
         return name
 
     def instances(self, *, states: tuple[str, ...] = ("pending", "running")) -> list[dict[str, Any]]:
@@ -415,6 +436,12 @@ class HandlerCase(unittest.TestCase):
         raw = self.ec2.describe_instance_attribute(InstanceId=instance_id, Attribute="userData")
         value = raw.get("UserData", {}).get("Value", "")
         return base64.b64decode(value).decode("utf-8") if value else ""
+
+    def assertBootstrap(self, user_data: str, bootstrap: str, label: str = "") -> None:
+        """The start script in ``user_data`` holds the invite's bootstrap as it is, once."""
+        parts = [p.get_payload(decode=True).decode() for p in email.message_from_string(user_data).walk()
+                 if p.get_content_type() == "text/x-shellscript"]
+        self.assertEqual(sum(p.count(bootstrap) for p in parts), 1, label)
 
     @staticmethod
     def tags_of(item: dict[str, Any]) -> dict[str, str]:

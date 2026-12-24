@@ -2,7 +2,7 @@
 (``Wire`` and the fake cluster) and compared with the table of allowed calls per event, with zero
 calls outside it. And the guarantee that no test of this suite can reach a real AWS endpoint.
 
-The table is the record's calls plus the look-ups the README's IAM policy allows (``Expect`` rows in
+The table is the record's calls plus the look-ups the IAM policy files allow (``Expect`` rows in
 the other ``test_cor326_*.py`` files, ``ALLOWED_AWS`` and ``ALLOWED_CLUSTER`` in ``cor326_support``).
 Every handler run of the COR-326 files goes through ``Cor326Case.handle()``, which compares the run's
 merged log with its row; this file holds the controls of that comparison. ``COR326_CALL_LOG=<file>``
@@ -29,9 +29,10 @@ from .cor326_support import (  # noqa: E402
     ALLOWED_AWS, ALLOWED_CLUSTER, Cor326Case, Expect, Wire, capacity_event_data, check_calls, cluster_calls,
 )
 
-INVITE, CONFIRM = "POST /v2/machines:invite", "POST /v2/tokens/{id}:confirm"
+INVITE, CONFIRM = "POST /v3/machines:invite", "POST /v3/tokens/{id}:confirm"
 LAUNCH = Expect(writes=["RunInstances"], cluster=[INVITE, CONFIRM],
-                reads={"DescribeInstances", "DescribeInstanceTypes", "DescribeSubnets"})
+                reads={"DescribeInstances", "DescribeInstanceTypes", "DescribeSubnets", "DescribeImages",
+                       "DescribeLaunchTemplateVersions"})
 
 PROBE = r"""
 import json, socket
@@ -59,8 +60,8 @@ class CallTable(Cor326Case):
     def setUp(self) -> None:
         super().setUp()
         zones = self.network()
-        self.config = {"INSTANCE_TYPES": "t3.large,m6i.xlarge", "SUBNETS": ",".join(zones.values()),
-                       "LAUNCH_TEMPLATE": self.launch_template(), "MAX_MACHINES": "20"}
+        self.config = {"NCA_AWS_TYPES": "t3.large,m6i.xlarge", "NCA_AWS_SUBNETS": ",".join(zones.values()),
+                       "NCA_AWS_LAUNCH_TEMPLATE": self.launch_template(), "NCA_AWS_SECURITY_GROUPS": self.security_group()}
 
     def launch(self) -> list:
         data = capacity_event_data(requested={"cpu": 3.0, "memory": "4Gi", "disk": "1Gi"})
@@ -85,7 +86,7 @@ class CallTable(Cor326Case):
         check_calls(self, base, LAUNCH)  # control: the real log equals its row
         by_time = lambda calls: sorted(calls, key=lambda c: c.at)  # noqa: E731
 
-        # an EC2 call that is in no row and not in the README's policy
+        # an EC2 call that is in no row and not in the policy files
         extra = self.injected_aws(lambda ec2: ec2.describe_regions())
         self.assertEqual([c.name for c in extra], ["DescribeRegions"])
         self.assertNotIn("DescribeRegions", ALLOWED_AWS)
@@ -103,12 +104,12 @@ class CallTable(Cor326Case):
         self.addCleanup(other.stop)
         with Cluster(other.fake.endpoint, api_key=other.fake.api_key.text) as cluster:
             try:
-                call(cluster, "GET", "/v2/machines")
+                call(cluster, "GET", "/v3/apps")
             except errors.ContainerAppsError:
                 pass  # the fake knows no such route; the request is recorded all the same
-        extra = [c for c in cluster_calls(other.fake) if c.name != "GET /v2/info"]
-        self.assertEqual([c.name for c in extra], ["GET /v2/machines"])
-        self.assertNotIn("GET /v2/machines", ALLOWED_CLUSTER)
+        extra = [c for c in cluster_calls(other.fake) if c.name != "GET /v3/info"]
+        self.assertEqual([c.name for c in extra], ["GET /v3/apps"])
+        self.assertNotIn("GET /v3/apps", ALLOWED_CLUSTER)
         with self.assertRaises(AssertionError):
             check_calls(self, by_time(base + extra), LAUNCH)
 
