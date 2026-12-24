@@ -2,22 +2,37 @@
 
 from __future__ import annotations
 
+import re
+import secrets
 import string
 import time
 from collections.abc import Iterator
+from datetime import datetime
 from typing import Any
 
 from botocore.exceptions import ClientError
 
 from nabedra_container_apps import Event
 
-from .aws import Aws, log, once, tag_list
-from .refusals import Later, Refused, code_of, explain, text_of
+from .aws import Aws, log, once, tag_list, tag_map
+from .refusals import Later, Refused, code_of, is_transient, text_of
 from .settings import VolumeSettings
 from .sizes import bytes_of, gib_up
 
 # Longer than AWS takes for any step here, shorter than a run may last.
 PATIENCE = 300.0
+
+
+class DiskRefusal(Refused):
+    """Only fixed provider codes may cross the callback boundary."""
+
+    def __init__(self, code: str, hint: str) -> None:
+        super().__init__(hint)
+        self.code = code
+
+
+def _key_refusal() -> DiskRefusal:
+    return DiskRefusal("aws.kms_key", "check that the EBS key exists in this region, is enabled and allows the role")
 
 
 def _device_names() -> Iterator[str]:
@@ -45,7 +60,6 @@ def _slot(name: str) -> str:
 class Disks:
     def __init__(self, aws: Aws, settings: VolumeSettings, event: Event) -> None:
         self.ec2 = aws.ec2
-        self.region = aws.region
         self.settings = settings
         self.event = event
 
@@ -53,11 +67,40 @@ class Disks:
 
     def create(self, data: dict[str, Any]) -> dict[str, Any]:
         disk = self._find(data["volume_id"])
+        proof = None
         if disk is None:
-            disk = self._make(data)
-            log(f"event {self.event.id}: created {disk['VolumeId']} for volume {data['volume_id']}")
-        self._attach(disk["VolumeId"], data["instance_id"], new=True)
-        return {"external_id": disk["VolumeId"]}
+            # A stable ClientToken deduplicates creates but AWS can replay an old response.
+            # Only this invocation can have put this random marker on a disk at creation.
+            marker = None
+            if (self.event.type == "volume.create" and data.get("type") == "persistent"
+                    and data.get("can_initialize_ebs") is True and data.get("external_id") is None):
+                marker = secrets.token_hex(16)
+            disk = self._make(data, marker)
+            if (marker and re.fullmatch(r"vol-[0-9a-f]{17}", disk["VolumeId"])
+                    and disk.get("State") == "creating" and disk.get("Attachments", []) == []
+                    and disk.get("ResponseMetadata", {}).get("RetryAttempts") == 0
+                    and isinstance(disk.get("CreateTime"), datetime)
+                    and self._matches(disk, data, marker)):
+                proof = (data, marker, disk["CreateTime"])
+            log("created an EBS disk for the requested volume")
+        answer = {"external_id": disk["VolumeId"]}
+        if self._attach(disk["VolumeId"], data["instance_id"], new=True, proof=proof):
+            answer["initialize_ebs"] = str(data["request_id"])
+        return answer
+
+    def _matches(self, disk: dict[str, Any], data: dict[str, Any], marker: str) -> bool:
+        tags = tag_map(disk)
+        return (disk.get("Encrypted") is True and disk.get("SnapshotId") == ""
+                and disk.get("MultiAttachEnabled", False) is False and not disk.get("SourceVolumeId")
+                and disk.get("AvailabilityZone") == data["zone"]
+                and disk.get("VolumeType") == self.settings.volume_type
+                and disk.get("Size") == gib_up(bytes_of(data.get("size")))
+                and len(tags) == len(disk.get("Tags", []))
+                and tags.get("nca-cluster") == self.event.cluster_id
+                and tags.get("nca-volume") == data["volume_id"]
+                and tags.get("nca-app") == data["app_id"] and tags.get("nca-name") == data["name"]
+                and tags.get("nca-request") == str(data["request_id"])
+                and tags.get("nca-event") == marker)
 
     def attach(self, data: dict[str, Any]) -> dict[str, Any]:
         self._attach(data["external_id"], data["instance_id"])
@@ -138,7 +181,7 @@ class Disks:
                           f"it")
         return live[0] if live else None
 
-    def _make(self, data: dict[str, Any]) -> dict[str, Any]:
+    def _make(self, data: dict[str, Any], marker: str | None) -> dict[str, Any]:
         request: dict[str, Any] = {
             # The request's own ID, so a request that is run twice makes one disk.
             "ClientToken": once(self.event.cluster_id, str(data["request_id"])),
@@ -148,6 +191,8 @@ class Disks:
                 **self.settings.tags, "nca-cluster": self.event.cluster_id, "nca-volume": data["volume_id"],
                 "nca-app": data["app_id"], "nca-name": data["name"], "nca-request": str(data["request_id"])})}],
         }
+        if marker:
+            request["TagSpecifications"][0]["Tags"].append({"Key": "nca-event", "Value": marker})
         for name, value in (("Iops", self.settings.iops), ("Throughput", self.settings.throughput),
                             ("KmsKeyId", self.settings.kms_key)):
             if value is not None:
@@ -156,48 +201,67 @@ class Disks:
             return self.ec2.create_volume(**request)
         except ClientError as error:
             code, text = code_of(error), text_of(error)
-            raise explain(error, "volumes.json", {
-                "VolumeLimitExceeded": f"the account's limit for {self.settings.volume_type} disks in {self.region} is reached "
-                                       f"(VolumeLimitExceeded); ask AWS for more under Service Quotas, EBS",
-                "MaxIOPSLimitExceeded": f"the account's limit for provisioned IOPS in {self.region} is reached "
-                                        f"(MaxIOPSLimitExceeded); lower iops= of aws.Volumes, or ask AWS for more",
-                "InvalidZone.NotFound": f"AWS has no zone {data['zone']} in {self.region}",
-                **{c: f"AWS refuses this disk: {text} ({code}); check the size of the volume, and type=, iops=, throughput= "
-                      f"and kms_key= of aws.Volumes"
-                   for c in ("InvalidParameterValue", "InvalidParameterCombination", "InvalidParameterDependency",
-                             "UnknownVolumeType", "UnsupportedOperation", "InvalidParameter")},
-            }) from None
+            if marker and code == "IdempotentParameterMismatch":
+                # Another invocation won. Retry the tag lookup without adopting its proof.
+                raise Later("waiting for an earlier create to become visible") from None
+            if is_transient(error):
+                raise Later("AWS temporarily refused CreateVolume") from None
+            if "kms" in code.lower() or "kms" in text.lower():
+                raise _key_refusal() from None
+            if code in ("VolumeLimitExceeded", "MaxIOPSLimitExceeded"):
+                raise DiskRefusal(code, "check the EBS storage and IOPS quotas in this region") from None
+            if code in ("InvalidParameterValue", "InvalidParameterCombination", "InvalidParameterDependency",
+                        "UnknownVolumeType", "UnsupportedOperation", "InvalidParameter",
+                        "UnauthorizedOperation", "AccessDenied", "AccessDeniedException", "UnauthorizedAccess"):
+                reason = "aws.volume_type" if data.get("can_initialize_ebs") is True else code
+                raise DiskRefusal(reason, "check type=, size, iops=, throughput= and IAM permission for CreateVolume") from None
+            raise Refused("AWS refused CreateVolume") from None
 
-    def _attach(self, disk: str, instance: str, new: bool = False) -> None:
+    def _attach(self, disk: str, instance: str, new: bool = False,
+                proof: tuple[dict[str, Any], str, datetime] | None = None) -> bool:
+        """Return true only for the first attachment witnessed from creation to completion."""
         for _ in self._patience(f"waiting for the disk {disk}"):
             now = self._show(disk)
             if new and (now is None or now["State"] == "error"):
                 # AWS answers a request with a key it can't use as if all was well, and drops the disk later.
                 if now is None and not self.settings.kms_key:
                     continue  # not listed yet
-                raise Refused(f"AWS couldn't make the disk{self._key_hint()}")
+                raise _key_refusal()
             if now is None:
                 raise Refused(f"the disk {disk} of this volume no longer exists in AWS")
+            if proof:
+                data, marker, created = proof
+                if (now.get("VolumeId") != disk or now.get("CreateTime") != created
+                        or now.get("Attachments") != [] or now.get("State") not in ("creating", "available")
+                        or not self._matches(now, data, marker)):
+                    proof = None
             holders = {a["InstanceId"]: a["State"] for a in now.get("Attachments", []) if a["State"] != "detached"}
             if holders.get(instance) == "attached":
-                return
+                return False
             if holders.get(instance) == "attaching":
                 continue
             if now["State"] == "available":
                 break
-        self._take_a_name(disk, instance)
+        receipt = self._take_a_name(disk, instance)
         for _ in self._patience(f"attaching {disk}"):
             now = self._show(disk) or {}
+            if proof and receipt:
+                for current in now.get("Attachments", []):
+                    if (current.get("InstanceId") != instance or current.get("VolumeId") != disk
+                            or current.get("State") not in ("attaching", "attached")
+                            or current.get("Device") != receipt["Device"]
+                            or current.get("AttachTime") != receipt["AttachTime"]):
+                        proof = None
             if any(a["InstanceId"] == instance and a["State"] == "attached" for a in now.get("Attachments", [])):
-                return
+                if not proof or not receipt or len(now["Attachments"]) != 1:
+                    return False
+                data, marker, created = proof
+                return (now.get("VolumeId") == disk and now.get("CreateTime") == created
+                        and now.get("State") == "in-use" and self._matches(now, data, marker)
+                        and 0 <= (receipt["AttachTime"] - created).total_seconds() <= PATIENCE)
+        return False
 
-    def _key_hint(self) -> str:
-        if self.settings.kms_key:
-            return (f" with the key {self.settings.kms_key}; check that it exists in {self.region}, is enabled, and that its "
-                    f"policy lets the controllers' IAM role use it")
-        return "; check that the account's default key for EBS is enabled and that the controllers' IAM role may use it"
-
-    def _take_a_name(self, disk: str, instance: str) -> None:
+    def _take_a_name(self, disk: str, instance: str) -> dict[str, Any] | None:
         """Attaches under a free device name. The daemon finds a disk by its serial number, but AWS wants
         a name that nothing else on the machine has."""
         try:
@@ -215,20 +279,25 @@ class Disks:
             if _slot(name) in taken:
                 continue
             try:
-                self.ec2.attach_volume(VolumeId=disk, InstanceId=instance, Device=name)
+                receipt = self.ec2.attach_volume(VolumeId=disk, InstanceId=instance, Device=name)
             except ClientError as error:
                 code, text = code_of(error), text_of(error).lower()
                 if code == "InvalidParameterValue" and ("in use" in text or "device" in text):
                     continue  # another disk took the name a moment ago
                 if code == "VolumeInUse":
-                    return  # an earlier run attached it; the caller looks where
+                    return None  # an earlier run attached it; the caller looks where
                 if code == "AttachmentLimitExceeded":
                     raise Refused(self._limit(machine)) from None
                 if code == "IncorrectInstanceState":
                     raise Later(f"{instance} can't take a disk right now: {text}") from None
                 raise
-            log(f"event {self.event.id}: attaching {disk} to {instance} as {name}")
-            return
+            log("attaching the disk to the requested machine")
+            if (machine.get("InstanceId") == instance and receipt.get("VolumeId") == disk
+                    and receipt.get("InstanceId") == instance and receipt.get("Device") == name
+                    and receipt.get("State") == "attaching" and isinstance(receipt.get("AttachTime"), datetime)
+                    and receipt.get("ResponseMetadata", {}).get("RetryAttempts") == 0):
+                return receipt
+            return None
         raise Refused(self._limit(machine))
 
     def _limit(self, machine: dict[str, Any]) -> str:

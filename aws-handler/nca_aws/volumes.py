@@ -14,9 +14,9 @@ from nabedra_container_apps import Cluster, Event
 from nabedra_container_apps import errors as nca
 
 from .aws import Aws, log
-from .ebs import Disks
-from .efs import Folders
-from .refusals import Refused, explain
+from .ebs import DiskRefusal, Disks
+from .efs import Folders, MissingEfs
+from .refusals import Later, Refused, explain
 from .settings import SettingError, VolumeSettings
 
 EVENTS = ("volume.create", "volume.attach", "volume.detach", "volume.resize", "volume.delete")
@@ -38,12 +38,23 @@ def run(event: Event, cluster: Cluster, environment: dict[str, str]) -> None:
             answer = getattr(store(aws, settings, event), verb)(data)
         except (ClientError, BotoCoreError) as error:
             raise explain(error, POLICY) from None
+    except Later:
+        raise Later(f"retry volume {verb} after a temporary AWS failure") from None
     except (Refused, SettingError) as refusal:
-        log(f"event {event.id}: {verb} of volume {data['volume_id']}: {refusal}")
-        _answer(event, lambda: cluster.volumes.failed(request, str(refusal)[:1000]))
+        # AWS messages, resource IDs and invalid settings can contain private text.
+        if isinstance(refusal, DiskRefusal):
+            code, hint = refusal.code, str(refusal)
+        elif isinstance(refusal, MissingEfs):
+            code, hint = "aws.EFS_missing", "set efs= for shared storage"
+        elif shared:
+            code, hint = "aws.efs_refused", "check efs=, file system state and EFS permissions in volumes.json"
+        else:
+            code, hint = "aws.volume_refused", "check the disk settings, attachment limits and volumes.json permissions"
+        log(f"volume {verb} ({code}): {hint}")
+        _answer(event, lambda: cluster.volumes.failed(request, code))
         return
     _answer(event, lambda: cluster.volumes.done(request, **answer))
-    log(f"event {event.id}: {verb} of volume {data['volume_id']} is done")
+    log(f"volume {verb} is done")
 
 
 def _answer(event: Event, send) -> None:  # type: ignore[no-untyped-def]

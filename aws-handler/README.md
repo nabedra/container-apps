@@ -64,6 +64,12 @@ The job runs `nca-aws volumes`. Use the same `NCA_AWS_` prefix.
 | `iops`, `throughput` | `IOPS`, `THROUGHPUT` | Operations per second and MiB per second. Defaults come from AWS. |
 | `kms_key` | `KMS_KEY` | Encryption key for new disks. Defaults to the account's EBS key. Allow EC2 to use a custom key in its key policy. |
 
+For a persistent create that advertises `can_initialize_ebs`, the helper can authorize one
+destructive first format. The AWS client token stays stable across retries. A random
+`nca-event` tag identifies the individual create call. The helper checks the encrypted
+disk, its origin and tags, and the first attachment to the requested machine before
+returning `initialize_ebs`. A disk recovered by tag lookup never receives that permission.
+
 Deleting a persistent volume deletes its EBS disk. Deleting a shared volume removes the access
 point and leaves the files under `/nca/<cluster-id>/<volume-id>` on EFS.
 
