@@ -33,7 +33,8 @@ load=$P-load
 pod_image=$REGISTRY/ving/pod:1
 
 stage() { printf '%s %5ss %s\n' "$mode" "$SECONDS" "$*"; }
-now() { date +%s%3N; }
+# Milliseconds from bash's own clock: the `date` of Ubuntu 26.04 drops the leading zeros of %3N.
+now() { local t=${EPOCHREALTIME/[.,]/}; echo "${t%???}"; }
 mark() { printf '{"phase":"%s","t":%s}\n' "$1" "$(now)" >>"$out/phases.jsonl"; stage "phase $1"; }
 act() { # what ok [json fields]
     printf '{"t":%s,"what":"%s","ok":%s%s}\n' "$(now)" "$1" "$2" "${3:+,$3}" >>"$out/actions.jsonl"
