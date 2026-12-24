@@ -91,7 +91,7 @@ def remove(*names):
 
 def pending_case(kind, test, asked, pattern):
     t0 = time.time()
-    CL.deploy([test, app("small")])
+    CL.deploy(test, app("small"))
     small = ready("small", 1, 30)
     time.sleep(max(0, 15 - (time.time() - t0)))
     ps = pods("test")
@@ -164,7 +164,7 @@ def disk():
 
 
 def arch():
-    CL.deploy([app("test", image=ARM), app("small")])
+    CL.deploy(app("test", image=ARM), app("small"))
     small = ready("small", 1, 30)
     time.sleep(15)
     ps = pods("test")
