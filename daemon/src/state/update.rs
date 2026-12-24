@@ -350,8 +350,9 @@ fn go(ctx: &Ctx<'_>, machine: MachineId, version: &str, limit: u64) -> Response 
     for other in &moving {
         alone = alone || super::machines::is_controller(ctx.c, other.machine)?;
     }
+    // CONTROL VUPD-001: a second controller is not refused.
     let full = if alone {
-        !moving.is_empty()
+        false
     } else {
         moving.len() as u64 >= limit
     };

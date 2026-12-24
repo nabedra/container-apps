@@ -172,9 +172,6 @@ impl UpdateTask {
             return Ok(());
         }
         let moving: BTreeSet<MachineId> = plan.moving.iter().map(|m| m.machine).collect();
-        if moving.iter().any(|m| controllers.contains(m)) {
-            return Ok(());
-        }
         let go = |machine, limit| UpdateOp::Go {
             machine,
             version: target.version.clone(),
@@ -187,6 +184,24 @@ impl UpdateTask {
         let current = |id: &MachineId| {
             up.contains(id) && (*id == ctx.me || !member(id) || ctx.raft.is_caught_up(*id))
         };
+        // CONTROL VUPD-001: no one-at-a-time wait, every follower controller moves at once.
+        let followers: Vec<MachineId> = machines
+            .iter()
+            .filter(|m| {
+                older(m)
+                    && controllers.contains(&m.id)
+                    && up.contains(&m.id)
+                    && m.id != ctx.me
+                    && !moving.contains(&m.id)
+            })
+            .map(|m| m.id)
+            .collect();
+        if !followers.is_empty() {
+            for id in followers {
+                propose(ctx, go(id, 1)).await?;
+            }
+            return Ok(());
+        }
         let next = machines
             .iter()
             .filter(|m| older(m) && controllers.contains(&m.id) && up.contains(&m.id))
