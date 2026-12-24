@@ -10,6 +10,9 @@ use rustls::pki_types::pem::PemObject;
 
 const DAY_MS: Millis = 86_400_000;
 const ROOT_LIFE: Millis = 3650 * DAY_MS;
+/// A root is never made again, so one that was made while the leader's clock was ahead has to be
+/// valid all the same.
+const ROOT_BACKDATED: Millis = 365 * DAY_MS;
 const LEAF_LIFE: Millis = 30 * DAY_MS;
 /// Machines whose clocks are behind accept a new certificate too.
 const BACKDATED: Millis = 3_600_000;
@@ -18,13 +21,12 @@ fn failed(e: rcgen::Error) -> Error {
     Error::internal(format!("cannot sign an internal certificate: {e}"))
 }
 
-/// Makes `params` valid from an hour before `now` until `end`.
-fn dates(params: &mut rcgen::CertificateParams, now: Millis, end: Millis) {
+fn dates(params: &mut rcgen::CertificateParams, start: Millis, end: Millis) {
     let at = |at: Millis| {
         let since = std::time::Duration::from_secs(u64::try_from(at / 1000).unwrap_or(0));
         rcgen::date_time_ymd(1970, 1, 1) + since
     };
-    params.not_before = at(now - BACKDATED);
+    params.not_before = at(start);
     params.not_after = at(end);
 }
 
@@ -46,7 +48,7 @@ pub fn root(now: Millis, data_key: &crate::auth::DataKey) -> Result<NewRoot> {
         rcgen::KeyUsagePurpose::KeyCertSign,
         rcgen::KeyUsagePurpose::CrlSign,
     ];
-    dates(&mut params, now, now + ROOT_LIFE);
+    dates(&mut params, now - ROOT_BACKDATED, now + ROOT_LIFE);
     let certificate = params.self_signed(&key).map_err(failed)?;
     Ok(NewRoot {
         certificate: certificate.pem(),
@@ -89,7 +91,11 @@ impl Signer {
         params.key_usages = vec![rcgen::KeyUsagePurpose::DigitalSignature];
         params.extended_key_usages = vec![rcgen::ExtendedKeyUsagePurpose::ServerAuth];
         params.use_authority_key_identifier_extension = true;
-        dates(&mut params, now, (now + LEAF_LIFE).min(self.not_after));
+        dates(
+            &mut params,
+            now - BACKDATED,
+            (now + LEAF_LIFE).min(self.not_after),
+        );
         let leaf = params.signed_by(&key, &self.issuer).map_err(failed)?;
         let key = key.serialize_pem();
         let chain = format!("{}{}", leaf.pem(), self.certificate);

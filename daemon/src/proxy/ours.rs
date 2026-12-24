@@ -7,6 +7,7 @@ use crate::ingress::protocol::{self, Activity, Certificate, Loaded, State, Table
 use crate::types::*;
 use crate::{Error, Result};
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -17,6 +18,8 @@ const LOAD_FINISHING: Duration = Duration::from_secs(2);
 const ACTIVITY: Duration = Duration::from_secs(5);
 /// How long a process that was started has until it listens to the daemon.
 const START: Duration = Duration::from_secs(10);
+/// A process that serves says who it is at once, whatever it is doing.
+const HELLO: Duration = Duration::from_secs(3);
 
 /// What the ingress was given last, and what it is made of.
 #[derive(Default)]
@@ -25,8 +28,10 @@ struct Given {
     certificates: Vec<Certificate>,
     checks: Checks,
     unreachable: BTreeSet<Ipv4Net>,
-    /// The table made of these; its number is that of the last one sent.
+    /// The table made of these; its number is that of the last one sent. `None`: it did not arrive.
     table: Option<Table>,
+    /// Whether there was a first load.
+    known: bool,
     loaded: Loaded,
 }
 
@@ -38,7 +43,14 @@ pub(super) struct Ours {
     /// Held while a table is on its way, so tables arrive in order.
     given: tokio::sync::Mutex<Given>,
     /// The highest table number seen or sent.
-    number: std::sync::atomic::AtomicU64,
+    number: AtomicU64,
+    /// Goes up with each new connection to a process. It may have an old table from disk, so what
+    /// was sent counts only for the connections there were.
+    came: AtomicU64,
+    /// `came` when the last table arrived.
+    had: AtomicU64,
+    /// How often the newest process ended: one that finishes its work is never the newest.
+    ends: AtomicU64,
 }
 
 /// Before the machine's part of the daemon runs: a request waits as with no controller.
@@ -103,15 +115,19 @@ impl Ours {
             .cloned()
     }
 
-    /// Connects to each process there is and forgets those that ended. Returns whether there is
-    /// a new one.
-    async fn connect(&self) -> bool {
+    /// Connects to each process there is and forgets those that ended.
+    async fn connect(&self) {
         let there = client::processes().unwrap_or_default();
         {
             let mut clients = lock(&self.clients);
+            let newest = clients.keys().next_back().copied();
             clients.retain(|number, client| there.contains(number) && !client.has_closed());
+            if newest.is_some_and(|number| !clients.contains_key(&number)) {
+                self.ends.fetch_add(1, Ordering::Relaxed);
+                // The others may finish by now: they say so to a new connection.
+                clients.clear();
+            }
         }
-        let mut new = false;
         for number in there {
             if lock(&self.clients).contains_key(&number) {
                 continue;
@@ -120,21 +136,28 @@ impl Ours {
             match Client::connect(number, waker).await {
                 Ok(client) => {
                     let table = client.hello().table.unwrap_or(0);
-                    self.number
-                        .fetch_max(table, std::sync::atomic::Ordering::AcqRel);
-                    lock(&self.clients).insert(number, Arc::new(client));
-                    new = true;
+                    self.number.fetch_max(table, Ordering::AcqRel);
+                    let mut clients = lock(&self.clients);
+                    clients.insert(number, Arc::new(client));
+                    self.came.fetch_add(1, Ordering::AcqRel);
                 }
                 Err(e) => tracing::debug!(number, error = %e, "no ingress process there"),
             }
         }
-        if new {
-            // An older one began to finish when the newer one came.
-            let serving = lock(&self.clients).keys().next_back().copied();
-            lock(&self.clients)
-                .retain(|n, c| Some(*n) == serving || c.hello().state == State::Finishing);
-        }
-        new
+    }
+
+    /// Whether the process that serves answers now, on a connection of its own: what is under way
+    /// on the other one doesn't hold it up.
+    pub(super) async fn answers(&self) -> bool {
+        let Some(client) = self.serving() else {
+            return false;
+        };
+        let hello = client::hello(client.hello().number);
+        matches!(tokio::time::timeout(HELLO, hello).await, Ok(Ok(_)))
+    }
+
+    pub(super) fn ends(&self) -> u64 {
+        self.ends.load(Ordering::Relaxed)
     }
 
     /// Connects until a process serves, for as long as one may take to start.
@@ -160,6 +183,7 @@ impl Ours {
         checks: Checks,
     ) -> Result<Loaded> {
         let mut given = self.given.lock().await;
+        given.known = true;
         given.routes = routes.to_vec();
         given.checks = checks;
         let same = given.certificates.len() == certificates.len()
@@ -185,38 +209,66 @@ impl Ours {
     pub(super) async fn leave_out(&self, unreachable: &BTreeSet<Ipv4Net>) -> Result<()> {
         let mut given = self.given.lock().await;
         given.unreachable = unreachable.clone();
-        if given.table.is_some() {
+        if given.known {
             self.send(&mut given, false).await?;
         }
         Ok(())
     }
 
-    /// Sends the table of `given` to every process that doesn't have it.
+    /// Whether there is a process that may not have the last table.
+    fn behind(&self) -> bool {
+        self.came.load(Ordering::Acquire) != self.had.load(Ordering::Acquire)
+    }
+
+    /// Makes every process have the table of `given`, one that comes meanwhile too.
     async fn send(&self, given: &mut Given, certificates: bool) -> Result<Loaded> {
-        let new = self.connect().await;
+        self.connect().await;
         let mut table = table(&given.routes, &given.checks, &given.unreachable);
         if let Some(old) = &given.table {
             table.number = old.number;
         }
-        let serving = match self.serving() {
-            Some(client) => client,
-            None => self.await_serving().await?,
-        };
         let complete = given.loaded.missing.is_empty();
-        if given.table.as_ref() == Some(&table) && !new && !certificates && complete {
+        if given.table.as_ref() == Some(&table)
+            && self.serving().is_some()
+            && !self.behind()
+            && !certificates
+            && complete
+        {
             return Ok(given.loaded.clone());
         }
-        table.number = self
-            .number
-            .fetch_add(1, std::sync::atomic::Ordering::AcqRel)
-            + 1;
+        // More than one or two come only when they end as fast.
+        for _ in 0..5 {
+            self.await_serving().await?;
+            // Before the processes are listed: one that comes after this counts as new.
+            let came = self.came.load(Ordering::Acquire);
+            let loaded = self.give(given, &mut table).await?;
+            self.had.store(came, Ordering::Release);
+            self.connect().await;
+            if !self.behind() {
+                return Ok(loaded);
+            }
+        }
+        Err(Error::unavailable(
+            "the ingress processes end faster than they take the routes",
+        ))
+    }
+
+    /// Sends `table` to every process there is now. It counts when the one that serves has it.
+    async fn give(&self, given: &mut Given, table: &mut Table) -> Result<Loaded> {
+        table.number = self.number.fetch_add(1, Ordering::AcqRel) + 1;
         given.table = None;
-        let others = self
-            .clients()
+        let clients = self.clients();
+        let serving = clients
+            .iter()
+            .rev()
+            .find(|c| c.hello().state == State::Serving)
+            .cloned()
+            .ok_or_else(|| Error::unavailable("no ingress process answers the daemon"))?;
+        let others = clients
             .into_iter()
             .filter(|c| c.hello().number != serving.hello().number)
             .map(|client| {
-                let (table, given) = (&table, &*given);
+                let (table, given) = (&*table, &*given);
                 async move {
                     let load = client.load(table, &given.certificates);
                     if !matches!(tokio::time::timeout(LOAD_FINISHING, load).await, Ok(Ok(_))) {
@@ -228,7 +280,7 @@ impl Ours {
                 }
             });
         let (loaded, _) = tokio::join!(
-            tokio::time::timeout(LOAD, serving.load(&table, &given.certificates)),
+            tokio::time::timeout(LOAD, serving.load(table, &given.certificates)),
             futures_util::future::join_all(others),
         );
         let loaded = loaded
@@ -239,15 +291,16 @@ impl Ours {
             }
         }
         given.loaded = loaded.clone();
-        given.table = Some(table);
+        given.table = Some(table.clone());
         Ok(loaded)
     }
 
     /// Finds processes that came or went, and gives a new one the table.
     pub(super) async fn refresh(&self) -> Result<()> {
-        if self.connect().await {
+        self.connect().await;
+        if self.behind() && self.serving().is_some() {
             let mut given = self.given.lock().await;
-            if given.table.take().is_some() {
+            if given.known {
                 self.send(&mut given, false).await?;
             }
         }
@@ -310,13 +363,21 @@ impl Ours {
         }
     }
 
-    /// Starts the next process with the ports that are open now.
+    /// Starts the next process with the ports that are open now. When this returns it has the last
+    /// table: it gets it while the one before still serves.
     pub(super) async fn restart(&self) -> Result<()> {
-        tokio::task::spawn_blocking(units::restart)
-            .await
-            .map_err(Error::internal)??;
-        self.connect().await;
-        Ok(())
+        let mut switch = tokio::task::spawn_blocking(units::restart);
+        loop {
+            tokio::select! {
+                done = &mut switch => break done.map_err(Error::internal)??,
+                () = tokio::time::sleep(Duration::from_millis(50)) => {
+                    if let Err(e) = self.refresh().await {
+                        tracing::debug!(error = %e, "the new ingress process has no table yet");
+                    }
+                }
+            }
+        }
+        self.refresh().await
     }
 
     /// Forgets the processes and what they were given.

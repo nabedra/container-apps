@@ -2,9 +2,9 @@
 //!
 //! | # | Step | The daemon stops here | The machine stops here |
 //! |---|---|---|---|
-//! | 1 | The cluster gets what Caddy keeps, once more: Caddy may have renewed since | Caddy serves; it starts again | Caddy starts |
-//! | 2 | File: `taking`. Units written, not enabled | the same | the same |
-//! | 3 | Every new connection of both ports is given to Caddy | the same | the same |
+//! | 1 | File: `taking`. The cluster gets what Caddy keeps, once more: Caddy may have renewed since | Caddy serves; it starts again | Caddy starts |
+//! | 2 | Units written, not enabled | the same | the same |
+//! | 3 | Every new connection of both ports is given to Caddy. A port that Caddy has no use for may belong to another program: it is left alone from here on | the same | the same |
 //! | 4 | Ports and process of ours open beside Caddy's and get nothing | ours idles; starts again | Caddy starts: the units are not enabled |
 //! | 5 | Certificates and table; ours must have and be able to use all of them | as 4 | as 4 |
 //! | 6 | **The check**: a handshake for every domain with both. One that Caddy can serve and ours can't ends the move | as 4 | as 4 |
@@ -21,18 +21,35 @@ use crate::machine::MachineContext;
 use crate::types::*;
 use crate::{Error, Result};
 use futures_util::StreamExt;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::net::Ipv4Addr;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// How long the certificates that were handed over may take to come back with the view.
 const CERTIFICATES: Duration = Duration::from_secs(60);
 /// The domains checked at once.
 const AT_ONCE: usize = 32;
-/// This many looks in a row without a serving process of ours, and Caddy comes back.
+/// Caddy comes back at this many points within [`WINDOW`]. Not only in a row: a process that ends
+/// with each crowd of visitors is there again before the next look.
 const DOWN: u64 = 30;
-/// A look is a second: Caddy's connections are counted every so many.
+const WINDOW: Duration = Duration::from_secs(5 * 60);
+/// A look is a second, and one that finds no process is a point.
+/// Every so many looks Caddy's connections are counted and the process is asked whether it answers.
 const COUNT: u64 = 5;
+/// For a process that ended, by itself or as below.
+const ENDED: u64 = 5;
+/// After the first unanswered question it is asked with every look. At this many in a row it hangs:
+/// it is ended and systemd starts it again, which costs less than waiting for Caddy.
+const HANGS: u64 = 3;
+/// The same for one that uses the CPU meanwhile. With a crowd of visitors and no CPU left it answers
+/// late, and an end would only make them all come again.
+const BUSY_HANGS: u64 = 10;
+/// The CPU time from the first unanswered question on that says so, in hundredths of a second.
+const BUSY: u64 = 10;
+/// For one that hangs. The second time within [`WINDOW`] Caddy comes back.
+const HUNG: u64 = DOWN / 2;
+/// How long Caddy is made sure of when a move fails. Then our ports close, which leaves it alone.
+const BACK: Duration = Duration::from_secs(5);
 /// What Caddy gets to finish when its time is over.
 const LAST: Duration = Duration::from_secs(10);
 /// How long a caller waits for Caddy to stop. It mostly takes a fraction of a second; with a long
@@ -46,6 +63,29 @@ const NAMED: usize = 3;
 pub(super) struct Handed {
     domains: BTreeSet<String>,
     refused: BTreeMap<String, String>,
+}
+
+/// What went wrong lately, in points.
+#[derive(Default)]
+pub(super) struct Faults {
+    seen: VecDeque<(Instant, u64)>,
+    /// [`super::ours::Ours::ends`] at the last look.
+    ends: u64,
+    /// The questions in a row that the process did not answer, and its CPU time at the first one.
+    unanswered: u64,
+    cpu_time: Option<u64>,
+}
+
+impl Faults {
+    /// The points within [`WINDOW`], with these.
+    fn add(&mut self, points: u64) -> u64 {
+        let now = Instant::now();
+        self.seen.retain(|(at, _)| now.duration_since(*at) < WINDOW);
+        if points > 0 {
+            self.seen.push_back((now, points));
+        }
+        self.seen.iter().map(|(_, points)| points).sum()
+    }
 }
 
 /// A pause point of the fault-injection build: while `<data_dir>/ingress-pause-<step>` exists the
@@ -109,20 +149,19 @@ impl Edge {
     }
 
     /// Steps 1 to 8. A move that can't be made leaves the machine with Caddy and says why in the
-    /// machine's file; an error means that not even that could be written.
-    pub(super) async fn take(&self, ctx: &MachineContext, attempt: u64) -> Result<()> {
+    /// machine's file.
+    pub(super) async fn take(&self, ctx: &MachineContext, attempt: u64) {
         self.fresh
             .store(false, std::sync::atomic::Ordering::Relaxed);
         tracing::info!(attempt, "moving from Caddy to the ingress of nca");
-        let began = std::time::Instant::now();
+        let began = Instant::now();
         match self.try_take(ctx, attempt).await {
             Ok(()) => {
                 tracing::info!(took = ?began.elapsed(), "the ingress of nca serves; Caddy finishes what it has");
-                Ok(())
             }
             Err(e) => {
                 tracing::warn!(reason = %e.message, "this machine stays with Caddy");
-                self.stay_with_caddy(attempt, e.message).await
+                self.stay_with_caddy(attempt, e.message, false).await;
             }
         }
     }
@@ -133,27 +172,43 @@ impl Edge {
                 "this host does not run systemd, which holds the ports of the new ingress",
             ));
         }
-        let handed = self.hand_over(ctx, true).await?;
-        pause(&self.cfg, 1).await;
-
         let mut place = Place::caddy();
         place.phase = Phase::Taking;
         place.attempt = attempt;
-        self.set_place(place.clone())?;
+        self.set_place(place)?;
+        let handed = self.hand_over(ctx, true).await?;
+        pause(&self.cfg, 1).await;
+
         blocking(units::write).await??;
         pause(&self.cfg, 2).await;
 
+        // Caddy listens on port 443 only for an HTTPS route. Until then another program may.
+        let foreign = blocking(|| {
+            units::PORTS
+                .into_iter()
+                .filter_map(|port| Some((port, units::foreign(port)?)))
+                .collect::<units::Closed>()
+        })
+        .await?;
+        let shared: Vec<u16> = units::PORTS
+            .into_iter()
+            .filter(|port| !foreign.contains_key(port))
+            .collect();
+        if shared.is_empty() {
+            return Err(Error::unavailable(super::told(&foreign)));
+        }
         // A process of ours may be there from a try that was stopped, and may even serve.
         let name = self.common_name().await;
-        for port in units::PORTS {
-            ports::direct(port, true, name.as_deref()).await?;
+        for port in &shared {
+            ports::direct(*port, true, name.as_deref()).await?;
         }
         pause(&self.cfg, 3).await;
 
         let (closed, _) = blocking(units::open).await?;
-        if let Some(why) = closed.into_values().next() {
-            return Err(Error::unavailable(why));
+        if let Some(why) = shared.iter().find_map(|port| closed.get(port)) {
+            return Err(Error::unavailable(why.clone()));
         }
+        *lock(&self.closed) = closed;
         blocking(units::restart).await??;
         let serving = self.ours.await_serving().await?;
         pause(&self.cfg, 4).await;
@@ -172,8 +227,8 @@ impl Edge {
         pause(&self.cfg, 6).await;
 
         let name = self.common_name().await;
-        for port in units::PORTS {
-            ports::direct(port, false, name.as_deref()).await?;
+        for port in &shared {
+            ports::direct(*port, false, name.as_deref()).await?;
         }
         pause(&self.cfg, 7).await;
 
@@ -186,24 +241,36 @@ impl Edge {
         Ok(())
     }
 
-    /// Every connection to Caddy, ours ends, and the reason is kept.
-    pub(super) async fn stay_with_caddy(&self, attempt: u64, reason: String) -> Result<()> {
-        let name = self.common_name().await;
-        for port in units::PORTS {
-            if let Err(e) = ports::direct(port, true, name.as_deref()).await {
-                tracing::error!(error = %e, "giving the port back to Caddy");
-            }
-        }
+    /// Every connection to Caddy, ours ends, and the reason is kept. `broken`: ours does not
+    /// answer, so nobody asks it and it does not finish anything.
+    pub(super) async fn stay_with_caddy(&self, attempt: u64, reason: String, broken: bool) {
+        let _turn = self.ours_turn.lock().await;
         {
-            // What waits in our socket goes to Caddy's when ours closes.
+            // What waits in our socket goes to Caddy's when ours closes, and then Caddy is alone.
             let _migrate = ports::Migrate::on();
+            if broken {
+                let _ = blocking(units::kill).await;
+            } else {
+                let give = async {
+                    let name = self.common_name().await;
+                    for port in units::PORTS {
+                        if let Err(e) = ports::direct(port, true, name.as_deref()).await {
+                            tracing::warn!(error = %e, "giving the port back to Caddy");
+                        }
+                    }
+                };
+                if tokio::time::timeout(BACK, give).await.is_err() {
+                    tracing::warn!("cannot tell who answers; closing the ports of the new ingress");
+                }
+            }
             units::close().await;
         }
         self.ours.forget().await;
+        *lock(&self.closed) = units::Closed::new();
         let mut place = Place::caddy();
         place.attempt = attempt;
         place.note = Some(reason);
-        self.set_place(place)
+        self.keep_place(place);
     }
 
     /// Waits until each certificate that the cluster took is one this machine can load.
@@ -275,9 +342,13 @@ impl Edge {
     /// A domain that Caddy has a certificate for: with it port 443 can tell who answers.
     async fn common_name(&self) -> Option<String> {
         let wanted = lock(&self.wanted).clone().unwrap_or_default();
-        for domain in wanted.https_domains().into_iter().take(AT_ONCE) {
-            if caddy_is_good(&domain).await {
-                return Some(domain);
+        let domains = wanted.https_domains().into_iter().take(AT_ONCE);
+        let mut asked: futures_util::stream::FuturesUnordered<_> = domains
+            .map(|domain| async move { caddy_is_good(&domain).await.then_some(domain) })
+            .collect();
+        while let Some(found) = asked.next().await {
+            if found.is_some() {
+                return found;
             }
         }
         None
@@ -298,6 +369,10 @@ impl Edge {
             return;
         }
         let _turn = self.caddy_turn.lock().await;
+        // It may have stopped while this load waited: its resolver must not start again.
+        if self.place().is_none_or(|p| p.caddy != CaddyIs::Running) {
+            return;
+        }
         if let Err(e) = self.caddy.pods_only(&wanted.routes).await {
             tracing::warn!(error = %e, "Caddy's last connections did not get the new pods");
         }
@@ -345,7 +420,11 @@ impl Edge {
         pause(&self.cfg, 10).await;
         // Ours is alone now and so the first. Without this, Caddy would be the one named when it
         // is ever started again.
-        for port in units::PORTS {
+        let closed = lock(&self.closed).clone();
+        for port in units::PORTS
+            .into_iter()
+            .filter(|port| !closed.contains_key(port))
+        {
             let steered = blocking(move || ports::steer(port, 0)).await;
             if let Ok(Err(e)) | Err(e) = steered {
                 tracing::warn!(error = %e, "the port stays with whoever listens");
@@ -357,15 +436,59 @@ impl Edge {
         }
     }
 
-    /// Steps 10 and 11, and the way back while there is one.
-    pub(super) async fn tend_caddy(&self, looks: u64) -> Result<()> {
+    /// Looks whether our process is there and answers, and ends one that hangs. What went wrong
+    /// lately, in points.
+    pub(super) async fn check_ours(&self, looks: u64) -> u64 {
+        let ask = looks.is_multiple_of(COUNT) || lock(&self.faults).unanswered > 0;
+        let serving = self.ours.serving();
+        let answers = serving.is_none() || !ask || self.ours.answers().await;
+        let (all, hangs) = {
+            let mut faults = lock(&self.faults);
+            let ends = self.ours.ends();
+            let ended = ENDED * ends.saturating_sub(faults.ends);
+            faults.ends = ends;
+            let mut hangs = false;
+            if answers {
+                faults.unanswered = 0;
+            } else {
+                let cpu_time = serving.as_ref().and_then(|process| process.cpu_time());
+                if faults.unanswered == 0 {
+                    faults.cpu_time = cpu_time;
+                }
+                faults.unanswered += 1;
+                // One whose time can't be read gets the longer limit.
+                let busy = faults.cpu_time.zip(cpu_time);
+                let busy = busy.is_none_or(|(first, now)| now.saturating_sub(first) >= BUSY);
+                hangs = faults.unanswered >= if busy { BUSY_HANGS } else { HANGS };
+            }
+            let mut points = ended + u64::from(serving.is_none());
+            if hangs {
+                faults.unanswered = 0;
+                points += HUNG;
+            }
+            (faults.add(points), hangs)
+        };
+        if hangs {
+            tracing::error!("the ingress does not answer; it is started again");
+            let _ = blocking(units::kill_newest).await;
+        }
+        all
+    }
+
+    /// Steps 10 and 11, and the way back while there is one. `faults`: of [`Self::check_ours`].
+    pub(super) async fn tend_caddy(
+        &self,
+        ctx: &MachineContext,
+        looks: u64,
+        faults: u64,
+    ) -> Result<()> {
         let Some(place) = self.place().filter(|p| p.caddy != CaddyIs::Gone) else {
             return Ok(());
         };
-        if self.ours.serving().is_some() {
-            self.down.store(0, std::sync::atomic::Ordering::Relaxed);
-        } else if self.down.fetch_add(1, std::sync::atomic::Ordering::Relaxed) >= DOWN {
-            return self.go_back(&place, "the new ingress does not run").await;
+        if faults >= DOWN {
+            return self
+                .go_back(&place, "the new ingress did not run, or did not answer")
+                .await;
         }
         let over = self.left(&place).is_zero();
         if place.caddy == CaddyIs::Running {
@@ -379,8 +502,9 @@ impl Edge {
             return Ok(());
         }
         if over {
+            let used = self.images_in_use(ctx).await?;
             let _turn = self.caddy_turn.lock().await;
-            self.caddy.remove().await?;
+            self.caddy.remove(&used).await?;
             let mut place = place;
             place.caddy = CaddyIs::Gone;
             place.config = None;
@@ -405,9 +529,10 @@ impl Edge {
             }
             self.load_caddy(&wanted).await?;
         }
-        self.down.store(0, std::sync::atomic::Ordering::Relaxed);
-        self.stay_with_caddy(place.attempt, format!("{why}; Caddy was put back"))
-            .await
+        lock(&self.faults).seen.clear();
+        self.stay_with_caddy(place.attempt, format!("{why}; Caddy was put back"), true)
+            .await;
+        Ok(())
     }
 }
 

@@ -43,6 +43,7 @@ const UNWANTED_TIME: Duration = Duration::from_secs(5);
 static FORWARDED_FOR: HeaderName = HeaderName::from_static("x-forwarded-for");
 static FORWARDED_PROTO: HeaderName = HeaderName::from_static("x-forwarded-proto");
 static FORWARDED_HOST: HeaderName = HeaderName::from_static("x-forwarded-host");
+static OURS: [&HeaderName; 3] = [&FORWARDED_FOR, &FORWARDED_PROTO, &FORWARDED_HOST];
 
 /// What is the same for every request of a connection.
 pub struct Visitor {
@@ -296,6 +297,33 @@ fn strip(headers: &mut HeaderMap) {
     }
 }
 
+/// Takes away what a visitor says in our name. Many servers read `_` and `-` as the same.
+fn forget(headers: &mut HeaderMap, names: &[&HeaderName]) {
+    let same = |ours: &str, theirs: &str| {
+        ours.len() == theirs.len()
+            && (ours.bytes().zip(theirs.bytes())).all(|(a, b)| a == b || (a == b'-' && b == b'_'))
+    };
+    let forged: Vec<HeaderName> = headers
+        .keys()
+        .filter(|name| names.iter().any(|ours| same(ours.as_str(), name.as_str())))
+        .cloned()
+        .collect();
+    for name in forged {
+        headers.remove(name);
+    }
+}
+
+/// Trailers a pod may get: a server that adds them to the headers would believe these.
+pub fn honest(trailers: &mut HeaderMap) {
+    forget(trailers, &OURS);
+    let ends = [
+        &header::HOST,
+        &header::CONTENT_LENGTH,
+        &header::TRANSFER_ENCODING,
+    ];
+    forget(trailers, &ends);
+}
+
 /// The request as a pod gets it.
 fn prepare(
     visitor: &Visitor,
@@ -311,9 +339,16 @@ fn prepare(
         Method::POST | Method::PUT | Method::PATCH
     );
     let headers = request.headers_mut();
+    // HTTP/2 inside would be a way to the pod past all that is looked at here.
+    let hidden = |v: &HeaderValue| {
+        let mut parts = v.as_bytes().split(|b| *b == b',');
+        parts.any(|p| p.trim_ascii().eq_ignore_ascii_case(b"h2c"))
+    };
     let protocol = upgrade
         .then(|| headers.get(header::UPGRADE).cloned())
         .flatten();
+    let protocol = protocol.filter(|v| !hidden(v));
+    headers.remove("http2-settings");
     let trailers = headers.get_all(header::TE).iter().any(|v| {
         let mut parts = v.as_bytes().split(|b| *b == b',');
         parts.any(|p| p.trim_ascii().eq_ignore_ascii_case(b"trailers"))
@@ -326,6 +361,7 @@ fn prepare(
         headers.insert(header::UPGRADE, protocol);
         headers.insert(header::CONNECTION, HeaderValue::from_static("Upgrade"));
     }
+    forget(headers, &OURS);
     headers.insert(&FORWARDED_FOR, visitor.address.clone());
     let proto = if visitor.https { "https" } else { "http" };
     headers.insert(&FORWARDED_PROTO, HeaderValue::from_static(proto));
@@ -402,7 +438,7 @@ impl Trip<'_> {
             .headers()
             .contains_key(header::UPGRADE)
             .then(|| hyper::upgrade::on(&mut request));
-        // Even if a pod has seen it, a `GET` can be sent again.
+        // A `GET` can be sent again if the pod went away without a word.
         let again =
             request.method() == Method::GET && body.as_ref().is_none_or(Body::is_end_stream);
         let mut parts = Some(request.into_parts().0);
@@ -432,7 +468,7 @@ impl Trip<'_> {
                         return status(StatusCode::BAD_GATEWAY);
                     };
                     let body_of_this = match body.take() {
-                        Some(body) if !again => Sent::Visitors(body),
+                        Some(body) if !again => Sent::Visitors(body, connection.gate.clone()),
                         _ => Sent::Nothing,
                     };
                     let this = Request::from_parts(these, body_of_this);
@@ -449,7 +485,7 @@ impl Trip<'_> {
                             let seen = unseen.is_none();
                             if let Some((these, this)) = unseen {
                                 parts = Some(these);
-                                if let Sent::Visitors(this) = this {
+                                if let Sent::Visitors(this, _) = this {
                                     *body = Some(this);
                                 }
                             }
@@ -457,6 +493,10 @@ impl Trip<'_> {
                             if kept && !seen {
                                 way = self.way();
                                 continue;
+                            }
+                            if connection.gate.heard() {
+                                pod.was_unreadable(&e.to_string());
+                                return status(StatusCode::BAD_GATEWAY);
                             }
                             if seen && !again {
                                 if !kept {
@@ -474,7 +514,14 @@ impl Trip<'_> {
                 Err(NoConnection::Pod(why)) => pod.has_failed(&why),
                 Err(NoConnection::Machine(e)) => {
                     self.visitor.ingress.short_of(&e);
+                    self.visitor.ingress.conns.close_idle(16);
                     return unavailable("no ready upstream");
+                }
+                Err(NoConnection::Ports(e)) => {
+                    self.visitor.ingress.short_of(&e);
+                    if tried + 1 >= tries {
+                        return unavailable("no ready upstream");
+                    }
                 }
             }
             tried += 1;
@@ -642,7 +689,6 @@ impl Ingress {
         if now.saturating_sub(before) > 10_000 {
             tracing::error!(error = %e, "no connection to a pod: this machine is short of something");
         }
-        self.conns.close_idle(16);
         self.tidy.notify_one();
     }
 }
