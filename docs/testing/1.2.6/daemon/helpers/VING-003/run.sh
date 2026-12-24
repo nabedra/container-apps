@@ -96,15 +96,27 @@ IMAGE=$FIX_SUBNET.29:5000/live/echo:1
 
 # Every machine resolves through the fixture and trusts its front.
 for m in m1 m2 m3; do acme_point "$FIX_PREFIX-$m"; acme_trust "$FIX_PREFIX-$m"; done
+# Whatever a Caddy resolves, it can only reach the test authority: its machine refuses every TLS connection
+# that would leave the test network. (An ingress machine is never stopped, so the rule stays to the end.)
+for m in m1 m2; do
+    mx "$m" iptables -I OUTPUT -o eth0 -p tcp --dport 443 ! -d "$FIX_SUBNET.0/24" -j REJECT --reject-with tcp-reset
+done
 # A container keeps the resolver it started with, so Caddy is restarted. It must never ask a real
 # authority: no route is deployed before each Caddy resolves through the fixture.
 caddy_resolves_here() { # MACHINE
     mx "$1" docker exec nca-caddy grep -m1 nameserver /etc/resolv.conf | grep -qx "nameserver $FIX_SUBNET.50"
 }
+# An address of the documentation range: refused at once with the rule, never answered without it.
+caddy_is_closed_in() { # MACHINE
+    mx "$1" docker exec nca-caddy sh -c 'wget -T 5 -O /dev/null https://192.0.2.1/ 2>&1 | grep -q "Connection refused"'
+}
 for m in m1 m2; do
     for _ in $(seq 60); do mx "$m" sh -c 'docker ps --format "{{.Names}}" | grep -qx nca-caddy' && break; sleep 2; done
     mx "$m" docker restart -t 5 nca-caddy >/dev/null
     caddy_resolves_here "$m" || { echo "Caddy on $m does not resolve through the fixture: no route is deployed"; exit 1; }
+    caddy_is_closed_in "$m" || { echo "Caddy on $m is not closed in the test network: no route is deployed"; exit 1; }
+    mx "$m" iptables -Z OUTPUT
+    echo "Caddy on $m can reach nothing outside the test network"
 done
 for m in m1 m2; do
     id=$(awk -F'\t' -v n="$m" '$1 == n { print $2 }' "$OUT/machines.tsv")
@@ -214,6 +226,9 @@ moved=0
 move || moved=$?
 echo "move: $moved"
 stop_load
+for m in m1 m2; do
+    echo "$m $(mx "$m" iptables -vnxL OUTPUT | awk '/tcp-reset/ { print $1 }')"
+done | tee "$OUT/outside.txt" | sed 's/^/packets that tried to leave the test network for port 443, refused: /'
 tail -n 1 "$OUT/load.jsonl" | grep -q '"stop"' || { echo "the load did not end cleanly"; cat "$OUT/load.err"; }
 # What reached the pods (reading (3)): the logs of the app's containers, on the two machines that hold them.
 for m in m1 m2; do
