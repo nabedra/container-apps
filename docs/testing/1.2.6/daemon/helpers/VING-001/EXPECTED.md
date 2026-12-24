@@ -35,6 +35,9 @@ written frame by frame; 16 TLS handshakes; 5 requests that test a time limit.
 | "What the pod received is equal" | Decoded content is compared, not where the chunks are cut: that depends on how TCP split the bytes, also between two runs of one build |
 | "No hostile request reaches the pod", for a fault that is only in the body (bad chunk, wrong length) | A proxy that streams has forwarded the head before it can see the fault. It "reaches" when a pod got the request as complete |
 | "status ... equal" for HTTP/2 protocol errors | `RST_STREAM`, `GOAWAY` and a closed connection are all "refused"; the error code is no status |
+| (3) "No hostile request reaches the pod" against (1) "equal ... or listed". **Record**: "A request whose length is ambiguous, whose `Host` is missing or malformed or whose headers are too large never reaches a pod." **Section 7** names only some such requests, and 1.2.5 forwards others (two `Content-Length` or two `Host` over HTTP/2, `chunked` in HTTP/1.0) | For a case marked `hostile` that 1.2.5 forwards, a refusal (400, 414, 431, 501, 505, reset) with nothing at a pod holds (1) and (2) too. The stricter sentence wins: security. Counted in a NOTE |
+| (1) where 1.2.5 itself answers either way (`body-early-refuse`: the pod's `413` or `502`) | Either status |
+| (1) where 1.2.5 differs from itself between two sides of one run | `chunk-unfinished`: any of 200, 400, 502. `resp-chunked-0`: without the framing headers |
 | Whether the server closed the connection | Reported as a NOTE, not counted. Pipelined and kept-alive cases count by the answers they get |
 
 ## Differences section 7 allows, and where the check applies them
@@ -55,6 +58,36 @@ written frame by frame; 16 TLS handshakes; 5 requests that test a time limit.
 | "Trailers of a request are now passed on" | `trailer-*`, `trailers-request` |
 
 Anything else is a FAIL. `differences-product.txt` lists every one.
+
+## Where a difference is expected and no line of section 7 allows it
+
+Seen in what 1.2.5 answered, set beside the designs of 1.2.6. Unless the product does what 1.2.5 does, or section 7
+gains a line, each of these is a FAIL.
+
+| 1.2.5 does | Cases | The design of 1.2.6 |
+|---|---|---|
+| Its own refusals carry a text (`400 Bad Request: ...`, `501 Unsupported transfer encoding`, `431 Request Header Fields Too Large`, over HTTP/2 `request header "..." is not valid in HTTP/2`), `Content-Type` and `Connection: close`. About 150 requests | `h-cl-*`, `h-host-*`, `h-te-*`, `headers-2m`, `x-field-*` | `hyper` and `h2` answer without a text or reset the stream |
+| Keeps `X-Hop`, `Keep-Alive`, `Proxy-Authenticate` on a WebSocket's `101` | `ws*` | Removes them (section 1 of the plan says so; section 7 doesn't) |
+| Sends `100 Continue` twice (its own and the pod's), also to HTTP/1.0 | `expect-*`, `pod-c100` | Answers `100` once |
+| `Expect: something` gets `417` | `expect-unknown` | Not mentioned |
+| Plain HTTP on port 443 gets `400` with a text | `plain-to-443` | A TLS failure |
+| Speaks HTTP/2 without TLS on port 80 (prior knowledge) | `h2c-preface` | Not mentioned |
+| `308` to the host without its port | `redir-port`, `redir-otherport` | "`308` to `https://<Host as sent>`": with the port it would send visitors to port 80 over TLS |
+| Forwards `#` as `%23`, `{}|^\\` and quotes percent-encoded, `GET host:80` as `GET 80`, `ftp://` targets | `fragment`, `path-marks`, `authority-get`, `abs-ftp` | Encodes four characters; `hyper` drops a fragment |
+| Answers `502` to a chunk extension over 4 KiB or with spaces | `chunk-ext-10k`, `chunk-ext-space` | Likely `200` |
+| Passes on a pod's answer with 900 headers or a 2 MB header | `pod-many-*`, `pod-bighdr-*` | `hyper`'s client stops at 100 headers and about 400 KiB unless told otherwise: then `502` |
+| Answers a pod's `101` that nobody asked for with an empty `200` | `pod-s101` | Likely `502` |
+| Leaves a connection that sends nothing open for more than 100 s | `t-nothing-sent` | "60 s for a client to send its headers" |
+| Gives no answer to a first line shorter than the HTTP/2 preface (`hello`, `GET /` of HTTP/0.9) and keeps the connection | `garbage`, `http09` | Likely `400` at once |
+| A stopped app gets `503 no ready upstream` | `stopped` | `app is stopped`, as `v3.md` says. A contradiction between `v3.md` and 1.2.5 |
+
+`reference/answers-ref.json.gz` holds what 1.2.5 answered, and what its pods got, for the set as committed (run of
+2026-12-24, from `h1/plain` the pod entries of the time limits removed). `check.py` compares each run's `ref` with it.
+
+## Seen about 1.2.5 itself, in the run that shook the check out
+
+Over HTTP/2, a path with raw spaces is written into the HTTP/1.1 request line a pod gets (22 of 6,840 heads in the
+mutated run), and `CONNECT` reaches a pod with an empty `Host`. Sentence (3) fails on 1.2.5: 44 hostile cases reach a pod.
 
 ## To fill in when 1.2.6 exists
 

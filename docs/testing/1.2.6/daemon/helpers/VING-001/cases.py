@@ -312,7 +312,8 @@ for name, body in [("bare-lf", b"3\nabc\n0\n\n"), ("data-lf", b"3\r\nabc\n0\r\n\
                    ("word", b"zz\r\nabc\r\n0\r\n\r\n"), ("overflow", b"fffffffffffffffff\r\nabc\r\n0\r\n\r\n"), ("data-long", b"3\r\nabcX\r\n0\r\n\r\n"),
                    ("data-short", b"5\r\nabc\r\n0\r\n\r\n"), ("lead-space", b" 3\r\nabc\r\n0\r\n\r\n"), ("ext-lf", b"3;a=\n\r\nabc\r\n0\r\n\r\n"), ("nul", b"3\x00\r\nabc\r\n0\r\n\r\n")]:
     case("h-chunk-" + name, chunked(body), hostile="body", allow="broken", phases_end="halfclose")
-case("chunk-unfinished", chunked(b"3\r\nabc\r\n"), phases_end="halfclose", hostile="body")
+# 1.2.5 answers 200 or 502, by which side sees the end first
+case("chunk-unfinished", chunked(b"3\r\nabc\r\n"), phases_end="halfclose", hostile="body", either=(200, 400, 502))
 
 # --- trailers ---
 case("trailer-plain", chunked(chunks(b"abc", trailers=b"X-T: 1\r\n"), b"Trailer: X-T"), allow="req_trailers")
@@ -332,7 +333,8 @@ for size in (1, 4095, 65536, 1 << 20, 16 << 20, 64 << 20):
 for size in (0, 1, 65536, 1 << 20, 64 << 20):
     wait = 60 if size > 1 << 20 else 5
     case("resp-fixed-%d" % size, get(b"/?__do=big&n=%d" % size), wait=wait)
-    case("resp-chunked-%d" % size, get(b"/?__do=bigchunk&n=%d" % size), wait=wait)
+    # an empty chunked answer: 1.2.5 sends `Content-Length: 0` or stays chunked, by timing
+    case("resp-chunked-%d" % size, get(b"/?__do=bigchunk&n=%d" % size), wait=wait, unframed=not size)
 case("resp-chunked-http10", get(b"/?__do=chunked", version=b"HTTP/1.0"))
 # 1.2.5 answers the pod's 413 or its own 502, by which of write and answer is first
 case("body-early-refuse", post(big(1 << 20), target=b"/?__do=refuse"), wait=5, either=(413, 502))
@@ -431,9 +433,9 @@ case("late-35s", get(b"/?__do=slow&ms=35000"), wait=60)
 # --- time limits, run beside the rest (they take minutes) ---
 SLOW = [
     dict(id="t-head-never-done", data=[b"GET / HTTP/1.1\r\nHost: {H}\r\nX-A: "], wait=100),
-    dict(id="t-idle-after-answer", data=get(), wait=330, idle=True),
-    dict(id="t-body-pause-75s", data=[req(b"POST", b"/", [b"Content-Length: 6"]), b"abc", ("sleep", 75), b"def"], wait=30),
-    dict(id="t-answer-after-90s", data=get(b"/?__do=slow&ms=90000"), wait=120),
+    dict(id="t-idle-after-answer", data=get(b"/__t/idle"), wait=330, idle=True),
+    dict(id="t-body-pause-75s", data=[req(b"POST", b"/__t/body", [b"Content-Length: 6"]), b"abc", ("sleep", 75), b"def"], wait=30),
+    dict(id="t-answer-after-90s", data=get(b"/__t/late?__do=slow&ms=90000"), wait=120),
     dict(id="t-nothing-sent", data=[], wait=100),
 ]
 

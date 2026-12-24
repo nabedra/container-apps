@@ -72,7 +72,9 @@ class Side:
         return pod_view(out)
 
     def is_mark(self, e):
-        return e["ev"] == "head" and b"__mark" in base64.b64decode(e["head"].get("b64", ""))
+        """A mark, or a request of the time limits, which runs beside every case."""
+        head = base64.b64decode(e["head"].get("b64", "")) if e["ev"] == "head" else b""
+        return b"__mark" in head or b" /__t/" in head.split(b"\r\n")[0]
 
 
 def pod_view(events):
@@ -228,6 +230,9 @@ def judge(key, case, ref, got):
             if not client_ae:
                 p["headers"] = drop(p["headers"], "accept-encoding", ["gzip"])
     ra, ga = ref["answer"].get("responses", []), got["answer"].get("responses", [])
+    if case.get("unframed"):
+        for r in ra + ga:
+            r["headers"] = [h for h in r.get("headers", []) if h[0].lower() not in ("content-length", "transfer-encoding")]
     if allow == "no_ct":  # "An answer without a Content-Type stays without one"
         for r, g in zip(ra, ga):
             if not any(k.lower() == "content-type" for k, _ in g.get("headers", [])):
@@ -367,7 +372,8 @@ def verdict(out):
     stored = os.path.join(os.path.dirname(os.path.abspath(__file__)), "reference", "answers-ref.json.gz")
     if os.path.exists(stored):
         old, now = json.load(gzip.open(stored, "rt")), ref
-        moved = [k for k in old if k in now and {x: y for x, y in old[k]["answer"].items() if x not in ("seconds", "settings")} != {x: y for x, y in now[k]["answer"].items() if x not in ("seconds", "settings")}]
+        kept = lambda r: {x: y for x, y in r["answer"].items() if x not in ("seconds", "settings", "closed", "certificate")}  # a new certificate each run
+        moved = [k for k in old if k in now and kept(old[k]) != kept(now[k])]
         print("NOTE 1.2.5 against its stored reference: %d of %d answers differ %s" % (len(moved), len(old), moved[:10]))
     return 0 if ok else 1
 
