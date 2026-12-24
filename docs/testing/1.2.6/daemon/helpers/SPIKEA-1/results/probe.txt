@@ -1,0 +1,167 @@
+/b/probe.py:122: DeprecationWarning: ssl.TLSVersion.TLSv1_1 is deprecated
+  if "v" in k: c.maximum_version = k["v"]; c.set_ciphers(k.get("ciphers", "DEFAULT@SECLEVEL=0")); c.minimum_version = k["v"]
+  plain | caddy 200 pod 1 | ours 200 pod 1
+      caddy answer HTTP/1.1 200 OK⏎Content-Length: 2⏎Via: 1.1 Caddy⏎X-Low-Case: 1⏎X_under: 1⏎Date: Thu, 24 Dec 2026 00:34:52 GMT⏎Content-Type: text/plain; charset=utf-8⏎⏎ok
+      caddy pod got GET /a?b=c%20d HTTP/1.1⏎Host: plain.test⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Host: plain.test⏎X-Forwarded-Proto: http⏎Accept-Encoding: gzip⏎⏎
+      ours answer HTTP/1.1 200 OK⏎Content-Length: 2⏎X-Low-Case: 1⏎X_under: 1⏎Date: Thu, 24 Dec 2026 00:34:52 GMT⏎⏎ok
+      ours pod got GET /a?b=c%20d HTTP/1.1⏎Host: plain.test⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎X-Forwarded-Host: plain.test⏎⏎
+  forged forwarded | caddy 200 pod 1 | ours 200 pod 1
+      caddy answer HTTP/1.1 200 OK⏎Content-Length: 2⏎Via: 1.1 Caddy⏎X-Low-Case: 1⏎X_under: 1⏎Date: Thu, 24 Dec 2026 00:34:53 GMT⏎Content-Type: text/plain; charset=utf-8⏎⏎ok
+      caddy pod got GET / HTTP/1.1⏎Host: plain.test⏎User-Agent: u⏎Accept-Encoding: br⏎Forwarded: for=1⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Host: plain.test⏎X-Forwarded-Port: 1⏎X-Forwarded-Proto: http⏎X_under: 1⏎⏎
+      ours answer HTTP/1.1 200 OK⏎Content-Length: 2⏎X-Low-Case: 1⏎X_under: 1⏎Date: Thu, 24 Dec 2026 00:34:53 GMT⏎⏎ok
+      ours pod got GET / HTTP/1.1⏎Host: plain.test⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎X-Forwarded-Host: plain.test⏎X-Forwarded-Port: 1⏎Forwarded: for=1⏎X_under: 1⏎User-Agent: u⏎Accept-Encoding: br⏎⏎
+  hop by hop | caddy 200 pod 1 | ours 200 pod 1
+      caddy answer HTTP/1.1 200 OK⏎Content-Length: 2⏎Via: 1.1 Caddy⏎X-Low-Case: 1⏎X_under: 1⏎Date: Thu, 24 Dec 2026 00:34:54 GMT⏎Content-Type: text/plain; charset=utf-8⏎Connection: close⏎⏎ok<closed>
+      caddy pod got GET / HTTP/1.1⏎Host: plain.test⏎Te: trailers⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Host: plain.test⏎X-Forwarded-Proto: http⏎Accept-Encoding: gzip⏎⏎
+      ours answer HTTP/1.1 200 OK⏎Content-Length: 2⏎X-Low-Case: 1⏎X_under: 1⏎Connection: close⏎Date: Thu, 24 Dec 2026 00:34:54 GMT⏎⏎ok<closed>
+      ours pod got GET / HTTP/1.1⏎Host: plain.test⏎Trailer: x⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎X-Forwarded-Host: plain.test⏎⏎
+  host case and port | caddy 200 pod 1 | ours 200 pod 1
+      caddy answer HTTP/1.1 200 OK⏎Content-Length: 2⏎Via: 1.1 Caddy⏎X-Low-Case: 1⏎X_under: 1⏎Date: Thu, 24 Dec 2026 00:34:54 GMT⏎Content-Type: text/plain; charset=utf-8⏎⏎ok
+      caddy pod got GET / HTTP/1.1⏎Host: PLAIN.test:18080⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Host: PLAIN.test:18080⏎X-Forwarded-Proto: http⏎Accept-Encoding: gzip⏎⏎
+      ours answer HTTP/1.1 200 OK⏎Content-Length: 2⏎X-Low-Case: 1⏎X_under: 1⏎Date: Thu, 24 Dec 2026 00:34:55 GMT⏎⏎ok
+      ours pod got GET / HTTP/1.1⏎Host: PLAIN.test:18080⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎X-Forwarded-Host: PLAIN.test:18080⏎⏎
+≠ host final dot | caddy 404 pod 0 | ours 200 pod 1
+  unknown host | caddy 404 pod 0 | ours 404 pod 0
+      caddy answer HTTP/1.1 404 Not Found⏎Server: Caddy⏎Date: Thu, 24 Dec 2026 00:34:57 GMT⏎Content-Length: 0⏎⏎
+      ours answer HTTP/1.1 404 Not Found⏎Content-Length: 0⏎Date: Thu, 24 Dec 2026 00:34:57 GMT⏎⏎
+≠ https only host on 80 | caddy 308 pod 0 | ours 404 pod 0
+      caddy answer HTTP/1.1 308 Permanent Redirect⏎Location: https://tls.test/x?y=%2F⏎Server: Caddy⏎Date: Thu, 24 Dec 2026 00:34:58 GMT⏎Content-Length: 0⏎⏎
+      ours answer HTTP/1.1 404 Not Found⏎Content-Length: 0⏎Date: Thu, 24 Dec 2026 00:34:58 GMT⏎⏎
+≠ absolute form | caddy 200 pod 1 | ours 404 pod 0
+      caddy answer HTTP/1.1 200 OK⏎Content-Length: 2⏎Via: 1.1 Caddy⏎X-Low-Case: 1⏎X_under: 1⏎Date: Thu, 24 Dec 2026 00:34:59 GMT⏎Content-Type: text/plain; charset=utf-8⏎⏎ok
+      caddy pod got GET /z HTTP/1.1⏎Host: plain.test⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Host: plain.test⏎X-Forwarded-Proto: http⏎Accept-Encoding: gzip⏎⏎
+      ours answer HTTP/1.1 404 Not Found⏎Content-Length: 0⏎Date: Thu, 24 Dec 2026 00:35:00 GMT⏎⏎
+≠ options * | caddy 200 pod 0 | ours 200 pod 1
+      caddy answer HTTP/1.1 200 OK⏎Content-Length: 0⏎Date: Thu, 24 Dec 2026 00:35:00 GMT⏎⏎
+      ours answer HTTP/1.1 200 OK⏎Content-Length: 2⏎X-Low-Case: 1⏎X_under: 1⏎Date: Thu, 24 Dec 2026 00:35:01 GMT⏎⏎ok
+      ours pod got OPTIONS * HTTP/1.1⏎Host: plain.test⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎X-Forwarded-Host: plain.test⏎⏎
+≠ connect | caddy 200 pod 1 | ours pod 1
+  http/1.0 | caddy 200 pod 1 | ours 200 pod 1
+      caddy answer HTTP/1.0 200 OK⏎Content-Length: 2⏎Via: 1.1 Caddy⏎X-Low-Case: 1⏎X_under: 1⏎Date: Thu, 24 Dec 2026 00:35:02 GMT⏎Content-Type: text/plain; charset=utf-8⏎⏎ok<closed>
+      caddy pod got GET / HTTP/1.1⏎Host: plain.test⏎Via: 1.0 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Host: plain.test⏎X-Forwarded-Proto: http⏎Accept-Encoding: gzip⏎⏎
+      ours answer HTTP/1.0 200 OK⏎Content-Length: 2⏎X-Low-Case: 1⏎X_under: 1⏎Date: Thu, 24 Dec 2026 00:35:02 GMT⏎⏎ok<closed>
+      ours pod got GET / HTTP/1.1⏎Host: plain.test⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎X-Forwarded-Host: plain.test⏎⏎
+≠ http/1.0 no host | caddy 404 pod 0 | ours 400 pod 0
+  post cl | caddy 200 pod 1 | ours 200 pod 1
+  post cl 0 | caddy 200 pod 1 | ours 200 pod 1
+  post none | caddy 200 pod 1 | ours 200 pod 1
+      caddy answer HTTP/1.1 200 OK⏎Content-Length: 2⏎Via: 1.1 Caddy⏎X-Low-Case: 1⏎X_under: 1⏎Date: Thu, 24 Dec 2026 00:35:05 GMT⏎Content-Type: text/plain; charset=utf-8⏎⏎ok
+      caddy pod got POST / HTTP/1.1⏎Host: plain.test⏎Content-Length: 0⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Host: plain.test⏎X-Forwarded-Proto: http⏎Accept-Encoding: gzip⏎⏎
+      ours answer HTTP/1.1 200 OK⏎Content-Length: 2⏎X-Low-Case: 1⏎X_under: 1⏎Date: Thu, 24 Dec 2026 00:35:05 GMT⏎⏎ok
+      ours pod got POST / HTTP/1.1⏎Host: plain.test⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎X-Forwarded-Host: plain.test⏎⏎
+  chunked with trailer | caddy 200 pod 1 | ours 200 pod 1
+      caddy answer HTTP/1.1 200 OK⏎Content-Length: 2⏎Via: 1.1 Caddy⏎X-Low-Case: 1⏎X_under: 1⏎Date: Thu, 24 Dec 2026 00:35:06 GMT⏎Content-Type: text/plain; charset=utf-8⏎⏎ok
+      caddy pod got POST / HTTP/1.1⏎Host: plain.test⏎Transfer-Encoding: chunked⏎Trailer: X-T⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Host: plain.test⏎X-Forwarded-Proto: http⏎Accept-Encoding: gzip⏎⏎3⏎abc⏎0⏎⏎
+      ours answer HTTP/1.1 200 OK⏎Content-Length: 2⏎X-Low-Case: 1⏎X_under: 1⏎Date: Thu, 24 Dec 2026 00:35:07 GMT⏎⏎ok
+      ours pod got POST / HTTP/1.1⏎Host: plain.test⏎Trailer: X-T⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎X-Forwarded-Host: plain.test⏎Transfer-Encoding: chunked⏎⏎3⏎abc⏎0⏎X-T: 1⏎⏎
+  get chunked | caddy 200 pod 1 | ours 200 pod 1
+      caddy answer HTTP/1.1 200 OK⏎Content-Length: 2⏎Via: 1.1 Caddy⏎X-Low-Case: 1⏎X_under: 1⏎Date: Thu, 24 Dec 2026 00:35:07 GMT⏎Content-Type: text/plain; charset=utf-8⏎⏎ok
+      caddy pod got GET / HTTP/1.1⏎Host: plain.test⏎Transfer-Encoding: chunked⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Host: plain.test⏎X-Forwarded-Proto: http⏎Accept-Encoding: gzip⏎⏎3⏎abc⏎0⏎⏎
+      ours answer HTTP/1.1 200 OK⏎Content-Length: 2⏎X-Low-Case: 1⏎X_under: 1⏎Date: Thu, 24 Dec 2026 00:35:08 GMT⏎⏎ok
+      ours pod got GET / HTTP/1.1⏎Host: plain.test⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎X-Forwarded-Host: plain.test⏎⏎
+  ! two lengths differ | caddy 400 pod 0 | ours 400 pod 0
+  ! two lengths same | caddy 200 pod 1 | ours 200 pod 1
+  ! length list | caddy 400 pod 0 | ours 400 pod 0
+  ! length +3 | caddy 400 pod 0 | ours 400 pod 0
+≠ ! cl then te | caddy 200 pod 1 | ours 400 pod 0
+      caddy answer HTTP/1.1 200 OK⏎Content-Length: 2⏎Via: 1.1 Caddy⏎X-Low-Case: 1⏎X_under: 1⏎Date: Thu, 24 Dec 2026 00:35:10 GMT⏎Content-Type: text/plain; charset=utf-8⏎⏎ok
+      caddy pod got POST / HTTP/1.1⏎Host: plain.test⏎Transfer-Encoding: chunked⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Host: plain.test⏎X-Forwarded-Proto: http⏎Accept-Encoding: gzip⏎⏎0⏎⏎
+      ours answer HTTP/1.1 400 Bad Request⏎Connection: close⏎Content-Length: 0⏎Date: Thu, 24 Dec 2026 00:35:11 GMT⏎⏎<closed>
+≠ ! te then cl | caddy 200 pod 1 | ours 400 pod 0
+  ! te gzip, chunked | caddy 501 pod 0 | ours 501 pod 0
+≠ ! te chunked twice | caddy 501 pod 0 | ours 400 pod 0
+  ! te identity | caddy 501 pod 0 | ours 501 pod 0
+≠ ! te on 1.0 | caddy 200 pod 1 | ours 400 pod 0
+≠ ! te \x0b | caddy 400 pod 0 | ours 501 pod 0
+  ! space before colon | caddy 400 pod 0 | ours 400 pod 0
+≠ ! obs-fold | caddy 200 pod 1 | ours 400 pod 0
+  ! fold first | caddy 400 pod 0 | ours 400 pod 0
+≠ ! bare LF lines | caddy 200 pod 1 | ours 400 pod 0
+≠ ! one bare LF | caddy 200 pod 1 | ours 400 pod 0
+      caddy answer HTTP/1.1 200 OK⏎Content-Length: 2⏎Via: 1.1 Caddy⏎X-Low-Case: 1⏎X_under: 1⏎Date: Thu, 24 Dec 2026 00:35:13 GMT⏎Content-Type: text/plain; charset=utf-8⏎⏎ok
+      caddy pod got GET / HTTP/1.1⏎Host: plain.test⏎Via: 1.1 Caddy⏎X-A: 1⏎X-B: 2⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Host: plain.test⏎X-Forwarded-Proto: http⏎Accept-Encoding: gzip⏎⏎
+      ours answer HTTP/1.1 400 Bad Request⏎Connection: close⏎Content-Length: 0⏎Date: Thu, 24 Dec 2026 00:35:13 GMT⏎⏎<closed>
+  ! bare CR | caddy 400 pod 0 | ours 400 pod 0
+  ! NUL | caddy 400 pod 0 | ours 400 pod 0
+  ! NUL in name | caddy 400 pod 0 | ours 400 pod 0
+  ! no host | caddy 400 pod 0 | ours 400 pod 0
+      caddy answer HTTP/1.1 400 Bad Request: missing required Host header⏎Content-Type: text/plain; charset=utf-8⏎Connection: close⏎⏎400 Bad Request: missing required Host header<closed>
+      ours answer HTTP/1.1 400 Bad Request⏎Connection: close⏎Content-Length: 0⏎Date: Thu, 24 Dec 2026 00:35:14 GMT⏎⏎<closed>
+  ! two hosts | caddy 400 pod 0 | ours 400 pod 0
+  ! empty host | caddy 400 pod 0 | ours 400 pod 0
+  ! host with space | caddy 400 pod 0 | ours 400 pod 0
+  ! host with slash | caddy 400 pod 0 | ours 400 pod 0
+  ! host with @ | caddy 400 pod 0 | ours 400 pod 0
+≠ ! host bad port | caddy 200 pod 1 | ours 400 pod 0
+≠ ! chunk size bare LF | caddy 502 pod 1 | ours 502 pod 0
+≠ ! chunk size huge | caddy 502 pod 1 | ours 502 pod 0
+≠ ! chunk 0x | caddy 502 pod 1 | ours 502 pod 0
+  ! 1 MiB of headers | caddy 431 pod 0 | ours 431 pod 0
+  900 KiB of headers | caddy 200 pod 1 | ours 200 pod 1
+  90 KiB of headers | caddy 200 pod 1 | ours 200 pod 1
+  150 small headers | caddy 200 pod 1 | ours 200 pod 1
+≠ 70 KiB path | caddy 200 pod 1 | ours 414 pod 0
+  8 bit in path | caddy 200 pod 1 | ours 200 pod 1
+  quote in path | caddy 200 pod 1 | ours 200 pod 1
+      caddy answer HTTP/1.1 200 OK⏎Content-Length: 2⏎Via: 1.1 Caddy⏎X-Low-Case: 1⏎X_under: 1⏎Date: Thu, 24 Dec 2026 00:35:21 GMT⏎Content-Type: text/plain; charset=utf-8⏎⏎ok
+      caddy pod got GET /a%22b%3Cc%3E%7Bd%7D%7Ce%5E%60%5C HTTP/1.1⏎Host: plain.test⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Host: plain.test⏎X-Forwarded-Proto: http⏎Accept-Encoding: gzip⏎⏎
+      ours answer HTTP/1.1 200 OK⏎Content-Length: 2⏎X-Low-Case: 1⏎X_under: 1⏎Date: Thu, 24 Dec 2026 00:35:22 GMT⏎⏎ok
+      ours pod got GET /a%22b%3Cc%3E{d}|e^%60\ HTTP/1.1⏎Host: plain.test⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎X-Forwarded-Host: plain.test⏎⏎
+  bad escape | caddy 400 pod 0 | ours 400 pod 0
+  8 bit header | caddy 200 pod 1 | ours 200 pod 1
+  lower method | caddy 200 pod 1 | ours 200 pod 1
+  odd method | caddy 200 pod 1 | ours 200 pod 1
+≠ http/1.2 | caddy 200 pod 1 | ours 505 pod 0
+  http/2.0 text | caddy 505 pod 0 | ours 505 pod 0
+  leading CRLF | caddy 400 pod 0 | ours 400 pod 0
+  two spaces | caddy 400 pod 0 | ours 400 pod 0
+  pipelined | caddy 200 200 200 pod 3 | ours 200 200 200 pod 3
+  tls to http port | caddy pod 0 | ours pod 0
+≠ garbage | caddy pod 0 | ours 400 pod 0
+  path /api | caddy 200 pod 1 | ours 200 pod 1
+  path /api/ | caddy 200 pod 1 | ours 200 pod 1
+  path /api/x | caddy 200 pod 1 | ours 200 pod 1
+  path /apix | caddy 404 pod 0 | ours 404 pod 0
+  path /API | caddy 404 pod 0 | ours 404 pod 0
+  path /%61pi | caddy 200 pod 1 | ours 200 pod 1
+  path /api%2Fx | caddy 200 pod 1 | ours 200 pod 1
+  path /x/../api | caddy 200 pod 1 | ours 200 pod 1
+  path /x/%2e%2e/api/ | caddy 200 pod 1 | ours 200 pod 1
+      caddy answer HTTP/1.1 200 OK⏎Content-Length: 2⏎Via: 1.1 Caddy⏎X-Low-Case: 1⏎X_under: 1⏎Date: Thu, 24 Dec 2026 00:35:40 GMT⏎Content-Type: text/plain; charset=utf-8⏎⏎ok
+      caddy pod got GET /x/%2e%2e/api/ HTTP/1.1⏎Host: path.test⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Host: path.test⏎X-Forwarded-Proto: http⏎Accept-Encoding: gzip⏎⏎
+      ours answer HTTP/1.1 200 OK⏎Content-Length: 2⏎X-Low-Case: 1⏎X_under: 1⏎Date: Thu, 24 Dec 2026 00:35:40 GMT⏎⏎ok
+      ours pod got GET /x/%2e%2e/api/ HTTP/1.1⏎Host: path.test⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎X-Forwarded-Host: path.test⏎⏎
+  path /api/../x | caddy 404 pod 0 | ours 404 pod 0
+  path //api | caddy 200 pod 1 | ours 200 pod 1
+  path /./api | caddy 200 pod 1 | ours 200 pod 1
+  path /api/%2e%2e/x | caddy 404 pod 0 | ours 404 pod 0
+  path /x/..%2fapi | caddy 200 pod 1 | ours 200 pod 1
+  path /api;v=1 | caddy 404 pod 0 | ours 404 pod 0
+  path /api%00 | caddy 404 pod 0 | ours 404 pod 0
+  path /api//x | caddy 200 pod 1 | ours 200 pod 1
+  path /api/. | caddy 200 pod 1 | ours 200 pod 1
+  path /a%zz/../api | caddy 400 pod 0 | ours 400 pod 0
+  path /..//api | caddy 200 pod 1 | ours 200 pod 1
+  path /api%3Fx | caddy 404 pod 0 | ours 404 pod 0
+  path /api?x | caddy 200 pod 1 | ours 200 pod 1
+  path /api% | caddy 400 pod 0 | ours 400 pod 0
+websocket caddy HTTP/1.1 101 Switching Protocols⏎Connection: Upgrade, X-Hop⏎Keep-Alive: 5⏎Sec-WebSocket-Accept: x⏎Server: Caddy⏎Upgrade: websocket⏎X-Hop: 1⏎Date: Thu, 24 Dec 2026 00:35:56 GMT⏎⏎echo hi | pod got ['GET /ws HTTP/1.1⏎Host: plain.test⏎Connection: Upgrade⏎Sec-WebSocket-Key: x⏎Upgrade: websocket⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Host: plain.test⏎X-Forwarded-Proto: http⏎Accept-Encoding: gzip⏎⏎']
+websocket ours HTTP/1.1 200 OK⏎Content-Length: 2⏎X-Low-Case: 1⏎X_under: 1⏎Date: Thu, 24 Dec 2026 00:35:57 GMT⏎⏎ok | pod got ['GET /ws HTTP/1.1⏎Host: plain.test⏎Sec-Websocket-Key: x⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎X-Forwarded-Host: plain.test⏎⏎']
+tls tls 1.3 | caddy ('TLSv1.3', 'TLS_AES_128_GCM_SHA256', 'h2') | ours ('TLSv1.3', 'TLS_AES_256_GCM_SHA384', 'h2')
+tls no name | caddy [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081) | ours [SSL: TLSV1_ALERT_ACCESS_DENIED] tlsv1 alert access denied (_ssl.c:1081)
+tls unknown name | caddy [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081) | ours [SSL: TLSV1_ALERT_ACCESS_DENIED] tlsv1 alert access denied (_ssl.c:1081)
+tls host of :80 only | caddy [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081) | ours [SSL: TLSV1_ALERT_ACCESS_DENIED] tlsv1 alert access denied (_ssl.c:1081)
+tls alpn none fits | caddy [SSL: TLSV1_ALERT_NO_APPLICATION_PROTOCOL] tlsv1 alert no application protocol (_ssl.c:108 | ours [SSL: TLSV1_ALERT_NO_APPLICATION_PROTOCOL] tlsv1 alert no application protocol (_ssl.c:108
+tls alpn http/1.0 | caddy [SSL: TLSV1_ALERT_NO_APPLICATION_PROTOCOL] tlsv1 alert no application protocol (_ssl.c:108 | ours [SSL: TLSV1_ALERT_NO_APPLICATION_PROTOCOL] tlsv1 alert no application protocol (_ssl.c:108
+tls 1.2 | caddy ('TLSv1.2', 'ECDHE-ECDSA-AES128-GCM-SHA256', 'h2') | ours ('TLSv1.2', 'ECDHE-ECDSA-AES256-GCM-SHA384', 'h2')
+tls 1.1 | caddy [SSL: TLSV1_ALERT_PROTOCOL_VERSION] tlsv1 alert protocol version (_ssl.c:1081) | ours [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1081)
+tls 1.2 cbc | caddy [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1081) | ours [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1081)
+tls upper case name | caddy ('TLSv1.3', 'TLS_AES_128_GCM_SHA256', 'h2') | ours ('TLSv1.3', 'TLS_AES_256_GCM_SHA384', 'h2')
+h2 settings caddy [('SETTINGS_MAX_CONCURRENT_STREAMS', '100'), ('SETTINGS_INITIAL_WINDOW_SIZE', '65535'), ('SETTINGS_NO_RFC7540_PRIORITIES', '1'), ('SETTINGS_MAX_FRAME_SIZE', '1048576'), ('SETTINGS_MAX_CONCURRENT_STREAMS', '250'), ('SETTINGS_MAX_HEADER_LIST_SIZE', '1048896'), ('SETTINGS_HEADER_TABLE_SIZE', '4096'), ('SETTINGS_INITIAL_WINDOW_SIZE', '1048576'), ('SETTINGS_NO_RFC7540_PRIORITIES', '1')]
+    [':status: 200', 'alt-svc: h3=":18443"; ma=2592000', 'via: 1.1 Caddy', 'x-low-case: 1', 'x_under: 1', 'content-type: text/plain; charset=utf-8', 'content-length: 2', 'date: Thu, 24 Dec 2026 00:35:57 GMT']
+   h2 authority other than the TLS name: 404
+    h2 pod got ['POST /p?q HTTP/1.1⏎Host: tls.test⏎User-Agent: curl/8.18.0⏎Content-Length: 3⏎Accept: */*⏎Content-Type: application/x-www-form-urlencoded⏎Cookie: a=1⏎Via: 2.0 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Host: tls.test⏎X-Forwarded-Proto: https⏎Accept-Encoding: gzip⏎⏎abc']
+h2 settings ours [('SETTINGS_MAX_CONCURRENT_STREAMS', '100'), ('SETTINGS_INITIAL_WINDOW_SIZE', '65535'), ('SETTINGS_NO_RFC7540_PRIORITIES', '1'), ('SETTINGS_MAX_CONCURRENT_STREAMS', '250'), ('SETTINGS_INITIAL_WINDOW_SIZE', '1048576'), ('SETTINGS_MAX_FRAME_SIZE', '16384'), ('SETTINGS_MAX_HEADER_LIST_SIZE', '16384')]
+    [':status: 200', 'content-length: 2', 'x-low-case: 1', 'x_under: 1', 'date: Thu, 24 Dec 2026 00:35:57 GMT']
+   h2 authority other than the TLS name: 404
+    h2 pod got ['POST /p?q HTTP/1.1⏎User-Agent: curl/8.18.0⏎Accept: */*⏎Cookie: a=1⏎Content-Length: 3⏎Content-Type: application/x-www-form-urlencoded⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: https⏎X-Forwarded-Host: tls.test⏎Host: tls.test⏎⏎abc']

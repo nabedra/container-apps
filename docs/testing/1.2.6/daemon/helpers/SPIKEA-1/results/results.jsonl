@@ -1,0 +1,82 @@
+{"system": "none", "test": "h1-max", "run": "0", "cpu_ingress_pod_client": [0, 98, 66], "rps": 294870, "failed": 0, "p99_ms": 0.319}
+{"system": "none", "test": "h1-h2load-max", "run": "0", "cpu_ingress_pod_client": [3, 98, 71], "rps": 294171, "failed": 0, "not_2xx": 0}
+{"system": "caddy", "test": "h1-max", "run": "1", "cpu_ingress_pod_client": [99, 12, 9], "rps": 20840, "failed": 0, "p99_ms": 8.66}
+{"system": "caddy", "test": "h1tls-max", "run": "1", "cpu_ingress_pod_client": [99, 8, 12], "rps": 19984, "failed": 0, "p99_ms": 9.28}
+{"system": "caddy", "test": "h2-max", "run": "1", "cpu_ingress_pod_client": [99, 7, 15], "rps": 14001, "failed": 0, "not_2xx": 0}
+{"system": "caddy", "test": "h2m10-max", "run": "1", "cpu_ingress_pod_client": [99, 18, 8], "rps": 10017, "failed": 0, "not_2xx": 0}
+{"system": "caddy", "test": "h1-rate", "run": "1", "cpu_ingress_pod_client": [13, 2, 2], "rps": 2000, "failed": 0, "not_2xx": 0, "samples": 20000, "p50_ms": 1.847, "p99_ms": 8.091, "p999_ms": 9.17}
+{"system": "caddy", "test": "h1tls-rate", "run": "1", "cpu_ingress_pod_client": [17, 3, 4], "rps": 2000, "failed": 0, "not_2xx": 0, "samples": 20000, "p50_ms": 0.528, "p99_ms": 3.403, "p999_ms": 5.056}
+{"system": "caddy", "test": "h2-rate", "run": "1", "cpu_ingress_pod_client": [19, 3, 2], "rps": 2000, "failed": 0, "not_2xx": 0, "samples": 20000, "p50_ms": 0.465, "p99_ms": 5.062, "p999_ms": 7.234}
+{"system": "caddy", "test": "newtls-max", "run": "1", "cpu_ingress_pod_client": [99, 5, 14], "new_tls_a_second": 3145, "failed": 0}
+{"system": "multi", "test": "h1-max", "run": "1", "cpu_ingress_pod_client": [99, 39, 24], "rps": 96037, "failed": 0, "p99_ms": 0.96}
+{"system": "multi", "test": "h1tls-max", "run": "1", "cpu_ingress_pod_client": [99, 36, 28], "rps": 87569, "failed": 0, "p99_ms": 1.05}
+{"system": "multi", "test": "h2-max", "run": "1", "cpu_ingress_pod_client": [99, 30, 34], "rps": 74348, "failed": 0, "not_2xx": 0}
+{"system": "multi", "test": "h2m10-max", "run": "1", "cpu_ingress_pod_client": [100, 30, 25], "rps": 78181, "failed": 0, "not_2xx": 0}
+{"system": "multi", "test": "h1-rate", "run": "1", "cpu_ingress_pod_client": [4, 1, 2], "rps": 2000, "failed": 0, "not_2xx": 0, "samples": 20000, "p50_ms": 0.833, "p99_ms": 1.232, "p999_ms": 1.388}
+{"system": "multi", "test": "h1tls-rate", "run": "1", "cpu_ingress_pod_client": [5, 2, 3], "rps": 2000, "failed": 0, "not_2xx": 0, "samples": 20000, "p50_ms": 0.777, "p99_ms": 1.102, "p999_ms": 1.265}
+{"system": "multi", "test": "h2-rate", "run": "1", "cpu_ingress_pod_client": [6, 2, 2], "rps": 2000, "failed": 0, "not_2xx": 0, "samples": 20000, "p50_ms": 0.763, "p99_ms": 1.173, "p999_ms": 1.348}
+{"system": "multi", "test": "newtls-max", "run": "1", "cpu_ingress_pod_client": [100, 6, 43], "new_tls_a_second": 7378, "failed": 0}
+{"system": "pinned", "test": "h1-max", "run": "1", "cpu_ingress_pod_client": [99, 37, 25], "rps": 101656, "failed": 0, "p99_ms": 0.91}
+{"system": "pinned", "test": "h1tls-max", "run": "1", "cpu_ingress_pod_client": [99, 34, 31], "rps": 93304, "failed": 0, "p99_ms": 0.99}
+{"system": "pinned", "test": "h2-max", "run": "1", "cpu_ingress_pod_client": [99, 33, 35], "rps": 76698, "failed": 0, "not_2xx": 0}
+{"system": "pinned", "test": "h2m10-max", "run": "1", "cpu_ingress_pod_client": [100, 34, 21], "rps": 84029, "failed": 0, "not_2xx": 0}
+{"system": "pinned", "test": "h1-rate", "run": "1", "cpu_ingress_pod_client": [4, 1, 2], "rps": 2000, "failed": 0, "not_2xx": 0, "samples": 20000, "p50_ms": 0.838, "p99_ms": 1.324, "p999_ms": 1.567}
+{"system": "pinned", "test": "h1tls-rate", "run": "1", "cpu_ingress_pod_client": [5, 3, 2], "rps": 2000, "failed": 0, "not_2xx": 0, "samples": 20000, "p50_ms": 0.912, "p99_ms": 1.263, "p999_ms": 1.345}
+{"system": "pinned", "test": "h2-rate", "run": "1", "cpu_ingress_pod_client": [5, 1, 2], "rps": 2000, "failed": 0, "not_2xx": 0, "samples": 20000, "p50_ms": 0.922, "p99_ms": 1.286, "p999_ms": 1.407}
+{"system": "pinned", "test": "newtls-max", "run": "1", "cpu_ingress_pod_client": [100, 7, 44], "new_tls_a_second": 7511, "failed": 0}
+{"system": "caddy", "test": "h1-max", "run": "2", "cpu_ingress_pod_client": [99, 9, 9], "rps": 20640, "failed": 0, "p99_ms": 10.2}
+{"system": "caddy", "test": "h1tls-max", "run": "2", "cpu_ingress_pod_client": [99, 9, 13], "rps": 19756, "failed": 0, "p99_ms": 10.88}
+{"system": "caddy", "test": "h2-max", "run": "2", "cpu_ingress_pod_client": [99, 7, 15], "rps": 13674, "failed": 0, "not_2xx": 0}
+{"system": "caddy", "test": "h2m10-max", "run": "2", "cpu_ingress_pod_client": [100, 18, 8], "rps": 9710, "failed": 0, "not_2xx": 0}
+{"system": "caddy", "test": "h1-rate", "run": "2", "cpu_ingress_pod_client": [13, 2, 3], "rps": 2000, "failed": 0, "not_2xx": 0, "samples": 20000, "p50_ms": 2.095, "p99_ms": 8.69, "p999_ms": 9.534}
+{"system": "caddy", "test": "h1tls-rate", "run": "2", "cpu_ingress_pod_client": [17, 2, 2], "rps": 2000, "failed": 0, "not_2xx": 0, "samples": 20000, "p50_ms": 0.473, "p99_ms": 3.646, "p999_ms": 5.771}
+{"system": "caddy", "test": "h2-rate", "run": "2", "cpu_ingress_pod_client": [18, 2, 3], "rps": 2000, "failed": 0, "not_2xx": 0, "samples": 20000, "p50_ms": 0.491, "p99_ms": 4.96, "p999_ms": 7.564}
+{"system": "caddy", "test": "newtls-max", "run": "2", "cpu_ingress_pod_client": [99, 4, 15], "new_tls_a_second": 3115, "failed": 0}
+{"system": "multi", "test": "h1-max", "run": "2", "cpu_ingress_pod_client": [99, 39, 22], "rps": 94391, "failed": 0, "p99_ms": 0.98}
+{"system": "multi", "test": "h1tls-max", "run": "2", "cpu_ingress_pod_client": [99, 36, 29], "rps": 86486, "failed": 0, "p99_ms": 1.06}
+{"system": "multi", "test": "h2-max", "run": "2", "cpu_ingress_pod_client": [99, 29, 33], "rps": 73433, "failed": 0, "not_2xx": 0}
+{"system": "multi", "test": "h2m10-max", "run": "2", "cpu_ingress_pod_client": [100, 30, 26], "rps": 77901, "failed": 0, "not_2xx": 0}
+{"system": "multi", "test": "h1-rate", "run": "2", "cpu_ingress_pod_client": [3, 1, 2], "rps": 2000, "failed": 0, "not_2xx": 0, "samples": 20000, "p50_ms": 0.793, "p99_ms": 1.25, "p999_ms": 1.493}
+{"system": "multi", "test": "h1tls-rate", "run": "2", "cpu_ingress_pod_client": [5, 1, 2], "rps": 2000, "failed": 0, "not_2xx": 0, "samples": 20000, "p50_ms": 0.792, "p99_ms": 1.168, "p999_ms": 1.245}
+{"system": "multi", "test": "h2-rate", "run": "2", "cpu_ingress_pod_client": [5, 4, 3], "rps": 2000, "failed": 0, "not_2xx": 0, "samples": 20000, "p50_ms": 0.732, "p99_ms": 1.182, "p999_ms": 1.287}
+{"system": "multi", "test": "newtls-max", "run": "2", "cpu_ingress_pod_client": [100, 4, 42], "new_tls_a_second": 7372, "failed": 0}
+{"system": "pinned", "test": "h1-max", "run": "2", "cpu_ingress_pod_client": [99, 36, 23], "rps": 99317, "failed": 0, "p99_ms": 1.01}
+{"system": "pinned", "test": "h1tls-max", "run": "2", "cpu_ingress_pod_client": [98, 38, 32], "rps": 91544, "failed": 0, "p99_ms": 1.13}
+{"system": "pinned", "test": "h2-max", "run": "2", "cpu_ingress_pod_client": [99, 32, 34], "rps": 76784, "failed": 0, "not_2xx": 0}
+{"system": "pinned", "test": "h2m10-max", "run": "2", "cpu_ingress_pod_client": [100, 36, 22], "rps": 83925, "failed": 0, "not_2xx": 0}
+{"system": "pinned", "test": "h1-rate", "run": "2", "cpu_ingress_pod_client": [4, 1, 2], "rps": 2000, "failed": 0, "not_2xx": 0, "samples": 20000, "p50_ms": 0.869, "p99_ms": 1.382, "p999_ms": 1.483}
+{"system": "pinned", "test": "h1tls-rate", "run": "2", "cpu_ingress_pod_client": [5, 2, 2], "rps": 2000, "failed": 0, "not_2xx": 0, "samples": 20000, "p50_ms": 0.896, "p99_ms": 1.224, "p999_ms": 1.343}
+{"system": "pinned", "test": "h2-rate", "run": "2", "cpu_ingress_pod_client": [5, 3, 2], "rps": 2000, "failed": 0, "not_2xx": 0, "samples": 20000, "p50_ms": 0.951, "p99_ms": 1.287, "p999_ms": 1.689}
+{"system": "pinned", "test": "newtls-max", "run": "2", "cpu_ingress_pod_client": [100, 5, 43], "new_tls_a_second": 7507, "failed": 0}
+{"system": "caddy", "test": "h1-max", "run": "3", "cpu_ingress_pod_client": [99, 12, 9], "rps": 20696, "failed": 0, "p99_ms": 10.27}
+{"system": "caddy", "test": "h1tls-max", "run": "3", "cpu_ingress_pod_client": [99, 11, 13], "rps": 19883, "failed": 0, "p99_ms": 10.82}
+{"system": "caddy", "test": "h2-max", "run": "3", "cpu_ingress_pod_client": [99, 6, 14], "rps": 13743, "failed": 0, "not_2xx": 0}
+{"system": "caddy", "test": "h2m10-max", "run": "3", "cpu_ingress_pod_client": [100, 20, 8], "rps": 9655, "failed": 0, "not_2xx": 0}
+{"system": "caddy", "test": "h1-rate", "run": "3", "cpu_ingress_pod_client": [13, 2, 1], "rps": 2000, "failed": 0, "not_2xx": 0, "samples": 20000, "p50_ms": 2.086, "p99_ms": 8.667, "p999_ms": 9.457}
+{"system": "caddy", "test": "h1tls-rate", "run": "3", "cpu_ingress_pod_client": [15, 3, 3], "rps": 2000, "failed": 0, "not_2xx": 0, "samples": 20000, "p50_ms": 0.45, "p99_ms": 3.875, "p999_ms": 5.812}
+{"system": "caddy", "test": "h2-rate", "run": "3", "cpu_ingress_pod_client": [19, 3, 4], "rps": 2000, "failed": 0, "not_2xx": 0, "samples": 20000, "p50_ms": 0.483, "p99_ms": 5.068, "p999_ms": 7.367}
+{"system": "caddy", "test": "newtls-max", "run": "3", "cpu_ingress_pod_client": [99, 3, 14], "new_tls_a_second": 3080, "failed": 0}
+{"system": "multi", "test": "h1-max", "run": "3", "cpu_ingress_pod_client": [99, 39, 24], "rps": 94273, "failed": 0, "p99_ms": 0.98}
+{"system": "multi", "test": "h1tls-max", "run": "3", "cpu_ingress_pod_client": [99, 35, 28], "rps": 86251, "failed": 0, "p99_ms": 1.07}
+{"system": "multi", "test": "h2-max", "run": "3", "cpu_ingress_pod_client": [99, 32, 34], "rps": 73591, "failed": 0, "not_2xx": 0}
+{"system": "multi", "test": "h2m10-max", "run": "3", "cpu_ingress_pod_client": [100, 32, 25], "rps": 77636, "failed": 0, "not_2xx": 0}
+{"system": "multi", "test": "h1-rate", "run": "3", "cpu_ingress_pod_client": [4, 1, 1], "rps": 2000, "failed": 0, "not_2xx": 0, "samples": 20000, "p50_ms": 0.854, "p99_ms": 1.305, "p999_ms": 1.499}
+{"system": "multi", "test": "h1tls-rate", "run": "3", "cpu_ingress_pod_client": [5, 2, 3], "rps": 2000, "failed": 0, "not_2xx": 0, "samples": 20000, "p50_ms": 0.717, "p99_ms": 1.135, "p999_ms": 1.264}
+{"system": "multi", "test": "h2-rate", "run": "3", "cpu_ingress_pod_client": [5, 3, 3], "rps": 2000, "failed": 0, "not_2xx": 0, "samples": 20000, "p50_ms": 0.796, "p99_ms": 1.202, "p999_ms": 1.322}
+{"system": "multi", "test": "newtls-max", "run": "3", "cpu_ingress_pod_client": [100, 5, 42], "new_tls_a_second": 7344, "failed": 0}
+{"system": "pinned", "test": "h1-max", "run": "3", "cpu_ingress_pod_client": [99, 38, 25], "rps": 98819, "failed": 0, "p99_ms": 0.99}
+{"system": "pinned", "test": "h1tls-max", "run": "3", "cpu_ingress_pod_client": [99, 35, 30], "rps": 91883, "failed": 0, "p99_ms": 1.0}
+{"system": "pinned", "test": "h2-max", "run": "3", "cpu_ingress_pod_client": [99, 32, 35], "rps": 76446, "failed": 0, "not_2xx": 0}
+{"system": "pinned", "test": "h2m10-max", "run": "3", "cpu_ingress_pod_client": [100, 35, 22], "rps": 83456, "failed": 0, "not_2xx": 0}
+{"system": "pinned", "test": "h1-rate", "run": "3", "cpu_ingress_pod_client": [3, 1, 1], "rps": 2000, "failed": 0, "not_2xx": 0, "samples": 20000, "p50_ms": 0.914, "p99_ms": 1.439, "p999_ms": 1.555}
+{"system": "pinned", "test": "h1tls-rate", "run": "3", "cpu_ingress_pod_client": [5, 3, 2], "rps": 2000, "failed": 0, "not_2xx": 0, "samples": 20000, "p50_ms": 0.915, "p99_ms": 1.229, "p999_ms": 1.308}
+{"system": "pinned", "test": "h2-rate", "run": "3", "cpu_ingress_pod_client": [6, 3, 2], "rps": 2000, "failed": 0, "not_2xx": 0, "samples": 20000, "p50_ms": 0.78, "p99_ms": 1.184, "p999_ms": 1.29}
+{"system": "pinned", "test": "newtls-max", "run": "3", "cpu_ingress_pod_client": [100, 7, 43], "new_tls_a_second": 7482, "failed": 0}
+{"system": "caddy", "rss_kb": 65972, "peak_rss_kb": 126332}
+{"system": "coredns", "rss_kb": 52548, "peak_rss_kb": 53872}
+{"system": "multi", "rss_kb": 38652, "peak_rss_kb": 38992}
+{"system": "pinned", "rss_kb": 43848, "peak_rss_kb": 44020}
+{"system": "many", "test": "spread-rate", "run": "1", "cpu_ingress_pod_client": [17, 4, 6], "requests": 40000, "failed": 0, "visited": 10000, "all_p50_us": 1662, "all_p99_us": 2754, "new_p99_us": 3283, "kept_p99_us": 2713}
+{"system": "many", "test": "one more domain", "ms": 329}
+{"system": "many", "test": "spread-rate", "run": "2", "cpu_ingress_pod_client": [16, 5, 5], "requests": 20000, "failed": 0, "visited": 5000, "all_p50_us": 1634, "all_p99_us": 2846, "new_p99_us": 21680, "kept_p99_us": 2581}
+{"system": "many", "rss_kb": 84836, "peak_rss_kb": 84836}

@@ -1,0 +1,99 @@
+GET close
+    caddy tries 3 | HTTP/1.1 502 Bad Gateway⏎Server: Caddy⏎Date: Thu, 24 Dec 2026 00:15:32 GMT⏎Content-Length: 0⏎⏎ | pod got GET /close HTTP/1.1⏎Host: plain.test⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded
+    ours tries 1 | HTTP/1.1 502 Bad Gateway⏎Content-Length: 0⏎Date: Thu, 24 Dec 2026 00:15:44 GMT⏎⏎ | pod got GET /close HTTP/1.1⏎Host: plain.test⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎X-
+GET half
+    caddy tries 3 | HTTP/1.1 502 Bad Gateway⏎Server: Caddy⏎Date: Thu, 24 Dec 2026 00:15:56 GMT⏎Content-Length: 0⏎⏎ | pod got GET /half HTTP/1.1⏎Host: plain.test⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-
+    ours tries 1 | HTTP/1.1 502 Bad Gateway⏎Content-Length: 0⏎Date: Thu, 24 Dec 2026 00:16:08 GMT⏎⏎ | pod got GET /half HTTP/1.1⏎Host: plain.test⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎X-F
+GET short
+    caddy tries 1 | <closed> | pod got GET /short HTTP/1.1⏎Host: plain.test⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded
+    ours tries 1 | HTTP/1.1 200 OK⏎Content-Length: 10⏎Date: Thu, 24 Dec 2026 00:16:30 GMT⏎⏎abc<closed> | pod got GET /short HTTP/1.1⏎Host: plain.test⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎X-
+GET bad
+    caddy tries 3 | HTTP/1.1 502 Bad Gateway⏎Server: Caddy⏎Date: Thu, 24 Dec 2026 00:16:40 GMT⏎Content-Length: 0⏎⏎ | pod got GET /bad HTTP/1.1⏎Host: plain.test⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-H
+    ours tries 1 | HTTP/1.1 502 Bad Gateway⏎Content-Length: 0⏎Date: Thu, 24 Dec 2026 00:16:52 GMT⏎⏎ | pod got GET /bad HTTP/1.1⏎Host: plain.test⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎X-Fo
+GET reset
+    caddy tries 3 | HTTP/1.1 502 Bad Gateway⏎Server: Caddy⏎Date: Thu, 24 Dec 2026 00:17:04 GMT⏎Content-Length: 0⏎⏎ | pod got GET /reset HTTP/1.1⏎Host: plain.test⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded
+    ours tries 1 | HTTP/1.1 502 Bad Gateway⏎Content-Length: 0⏎Date: Thu, 24 Dec 2026 00:17:15 GMT⏎⏎ | pod got GET /reset HTTP/1.1⏎Host: plain.test⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎X-
+GET once
+    caddy tries 2 | HTTP/1.1 200 OK⏎Content-Length: 2⏎Via: 1.1 Caddy⏎Date: Thu, 24 Dec 2026 00:17:27 GMT⏎Content-Type: text/plain; charset=utf-8⏎⏎ok | pod got GET /once HTTP/1.1⏎Host: plain.test⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-
+    ours tries 1 | HTTP/1.1 502 Bad Gateway⏎Content-Length: 0⏎Date: Thu, 24 Dec 2026 00:17:39 GMT⏎⏎ | pod got GET /once HTTP/1.1⏎Host: plain.test⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎X-F
+GET slow
+    caddy tries 1 | HTTP/1.1 200 OK⏎Content-Length: 2⏎Via: 1.1 Caddy⏎Date: Thu, 24 Dec 2026 00:17:52 GMT⏎Content-Type: text/plain; charset=utf-8⏎⏎ok | pod got GET /slow HTTP/1.1⏎Host: plain.test⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-
+    ours tries 1 | HTTP/1.1 200 OK⏎Content-Length: 2⏎Date: Thu, 24 Dec 2026 00:17:55 GMT⏎⏎ok | pod got GET /slow HTTP/1.1⏎Host: plain.test⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎X-F
+GET 1xx
+    caddy tries 1 | HTTP/1.1 103 Early Hints⏎Link: </a>⏎Server: Caddy⏎⏎HTTP/1.1 200 OK⏎Content-Length: 2⏎Via: 1.1 Caddy⏎Date: Thu, 24 Dec 2026 00:17:56 GMT⏎Content-Type: text/plain; charset=utf-8⏎⏎ok | pod got GET /1xx HTTP/1.1⏎Host: plain.test⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-H
+    ours tries 1 | HTTP/1.1 200 OK⏎Content-Length: 2⏎Date: Thu, 24 Dec 2026 00:17:58 GMT⏎⏎ok | pod got GET /1xx HTTP/1.1⏎Host: plain.test⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎X-Fo
+GET 100
+    caddy tries 1 | HTTP/1.1 100 Continue⏎Server: Caddy⏎⏎HTTP/1.1 200 OK⏎Content-Length: 2⏎Via: 1.1 Caddy⏎Date: Thu, 24 Dec 2026 00:18:00 GMT⏎Content-Type: text/plain; charset=utf-8⏎⏎ok | pod got GET /100 HTTP/1.1⏎Host: plain.test⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-H
+    ours tries 1 | HTTP/1.1 200 OK⏎Content-Length: 2⏎Date: Thu, 24 Dec 2026 00:18:01 GMT⏎⏎ok | pod got GET /100 HTTP/1.1⏎Host: plain.test⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎X-Fo
+GET trailer
+    caddy tries 1 | HTTP/1.1 200 OK⏎Trailer: X-T⏎Via: 1.1 Caddy⏎Date: Thu, 24 Dec 2026 00:18:03 GMT⏎Transfer-Encoding: chunked⏎⏎2⏎ok⏎0⏎X-T: 1⏎⏎ | pod got GET /trailer HTTP/1.1⏎Host: plain.test⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forward
+    ours tries 1 | HTTP/1.1 200 OK⏎Trailer: X-T⏎Transfer-Encoding: chunked⏎Date: Thu, 24 Dec 2026 00:18:04 GMT⏎⏎2⏎ok⏎0⏎⏎ | pod got GET /trailer HTTP/1.1⏎Host: plain.test⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎
+GET eof
+    caddy tries 1 | HTTP/1.1 200 OK⏎Via: 1.0 Caddy⏎Date: Thu, 24 Dec 2026 00:18:06 GMT⏎Content-Type: text/plain; charset=utf-8⏎Transfer-Encoding: chunked⏎⏎d⏎until the end⏎0⏎⏎ | pod got GET /eof HTTP/1.1⏎Host: plain.test⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-H
+    ours tries 1 | HTTP/1.0 200 OK⏎Date: Thu, 24 Dec 2026 00:18:08 GMT⏎⏎until the end<closed> | pod got GET /eof HTTP/1.1⏎Host: plain.test⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎X-Fo
+GET twolen
+    caddy tries 3 | HTTP/1.1 502 Bad Gateway⏎Server: Caddy⏎Date: Thu, 24 Dec 2026 00:18:08 GMT⏎Content-Length: 0⏎⏎ | pod got GET /twolen HTTP/1.1⏎Host: plain.test⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarde
+    ours tries 1 | HTTP/1.1 502 Bad Gateway⏎Content-Length: 0⏎Date: Thu, 24 Dec 2026 00:18:19 GMT⏎⏎ | pod got GET /twolen HTTP/1.1⏎Host: plain.test⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎X
+GET both
+    caddy tries 1 | HTTP/1.1 200 OK⏎Via: 1.1 Caddy⏎Date: Thu, 24 Dec 2026 00:18:31 GMT⏎Transfer-Encoding: chunked⏎⏎2⏎ok⏎0⏎⏎ | pod got GET /both HTTP/1.1⏎Host: plain.test⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-
+    ours tries 1 | HTTP/1.1 200 OK⏎Content-Length: 2⏎Date: Thu, 24 Dec 2026 00:18:33 GMT⏎⏎ok | pod got GET /both HTTP/1.1⏎Host: plain.test⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎X-F
+GET 204
+    caddy tries 1 | HTTP/1.1 204 No Content⏎Via: 1.1 Caddy⏎Date: Thu, 24 Dec 2026 00:18:34 GMT⏎⏎ | pod got GET /204 HTTP/1.1⏎Host: plain.test⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-H
+    ours tries 1 | HTTP/1.1 204 No Content⏎Date: Thu, 24 Dec 2026 00:18:36 GMT⏎⏎ | pod got GET /204 HTTP/1.1⏎Host: plain.test⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎X-Fo
+GET 304
+    caddy tries 1 | HTTP/1.1 304 Not Modified⏎Etag: a⏎Via: 1.1 Caddy⏎Date: Thu, 24 Dec 2026 00:18:38 GMT⏎⏎ | pod got GET /304 HTTP/1.1⏎Host: plain.test⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-H
+    ours tries 1 | HTTP/1.1 304 Not Modified⏎Etag: a⏎Date: Thu, 24 Dec 2026 00:18:39 GMT⏎⏎ | pod got GET /304 HTTP/1.1⏎Host: plain.test⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎X-Fo
+GET dup
+    caddy tries 1 | HTTP/1.1 200 OK⏎Content-Length: 2⏎Date: x⏎Server: me⏎Set-Cookie: a=1⏎Set-Cookie: b=2⏎Via: 1.1 Caddy⏎Via: 1.1 you⏎Content-Type: text/plain; charset=utf-8⏎⏎ok | pod got GET /dup HTTP/1.1⏎Host: plain.test⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-H
+    ours tries 1 | HTTP/1.1 200 Fine⏎Set-Cookie: a=1⏎Set-Cookie: b=2⏎Date: x⏎Server: me⏎Via: 1.1 you⏎Alt-Svc: h3⏎Content-Length: 2⏎⏎ok | pod got GET /dup HTTP/1.1⏎Host: plain.test⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎X-Fo
+GET fold
+    caddy tries 1 | HTTP/1.1 200 OK⏎Content-Length: 2⏎Via: 1.1 Caddy⏎X: 1 2⏎Date: Thu, 24 Dec 2026 00:18:44 GMT⏎Content-Type: text/plain; charset=utf-8⏎⏎ok | pod got GET /fold HTTP/1.1⏎Host: plain.test⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-
+    ours tries 1 | HTTP/1.1 502 Bad Gateway⏎Content-Length: 0⏎Date: Thu, 24 Dec 2026 00:18:46 GMT⏎⏎ | pod got GET /fold HTTP/1.1⏎Host: plain.test⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎X-F
+GET 413
+    caddy tries 1 | HTTP/1.1 413 Request Entity Too Large⏎Content-Length: 0⏎Via: 1.1 Caddy⏎Date: Thu, 24 Dec 2026 00:18:47 GMT⏎⏎ | pod got GET /413 HTTP/1.1⏎Host: plain.test⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-H
+    ours tries 1 | HTTP/1.1 413 Too Big⏎Content-Length: 0⏎Date: Thu, 24 Dec 2026 00:18:49 GMT⏎⏎ | pod got GET /413 HTTP/1.1⏎Host: plain.test⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎X-Fo
+GET 101
+    caddy tries 1 | HTTP/1.1 200 OK⏎Server: Caddy⏎Date: Thu, 24 Dec 2026 00:18:50 GMT⏎Content-Length: 0⏎⏎ | pod got GET /101 HTTP/1.1⏎Host: plain.test⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-H
+    ours tries 1 | HTTP/1.1 101 Switching Protocols⏎Date: Thu, 24 Dec 2026 00:18:52 GMT⏎⏎<closed> | pod got GET /101 HTTP/1.1⏎Host: plain.test⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎X-Fo
+POST close
+    caddy tries 1 | HTTP/1.1 502 Bad Gateway⏎Server: Caddy⏎Date: Thu, 24 Dec 2026 00:18:52 GMT⏎Content-Length: 0⏎⏎ | pod got POST /close HTTP/1.1⏎Host: plain.test⏎Content-Length: 3⏎Via: 1.1 Caddy⏎X-Forwarded-For: 12
+    ours tries 1 | HTTP/1.1 502 Bad Gateway⏎Content-Length: 0⏎Date: Thu, 24 Dec 2026 00:19:04 GMT⏎⏎ | pod got POST /close HTTP/1.1⏎Host: plain.test⏎Content-Length: 3⏎X-Forwarded-For: 127.0.0.1⏎X-Forwa
+POST reset
+    caddy tries 1 | HTTP/1.1 502 Bad Gateway⏎Server: Caddy⏎Date: Thu, 24 Dec 2026 00:19:16 GMT⏎Content-Length: 0⏎⏎ | pod got POST /reset HTTP/1.1⏎Host: plain.test⏎Content-Length: 3⏎Via: 1.1 Caddy⏎X-Forwarded-For: 12
+    ours tries 1 | HTTP/1.1 502 Bad Gateway⏎Content-Length: 0⏎Date: Thu, 24 Dec 2026 00:19:27 GMT⏎⏎ | pod got POST /reset HTTP/1.1⏎Host: plain.test⏎Content-Length: 3⏎X-Forwarded-For: 127.0.0.1⏎X-Forwa
+POST once
+    caddy tries 1 | HTTP/1.1 502 Bad Gateway⏎Server: Caddy⏎Date: Thu, 24 Dec 2026 00:19:39 GMT⏎Content-Length: 0⏎⏎ | pod got POST /once HTTP/1.1⏎Host: plain.test⏎Content-Length: 3⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127
+    ours tries 1 | HTTP/1.1 502 Bad Gateway⏎Content-Length: 0⏎Date: Thu, 24 Dec 2026 00:19:51 GMT⏎⏎ | pod got POST /once HTTP/1.1⏎Host: plain.test⏎Content-Length: 3⏎X-Forwarded-For: 127.0.0.1⏎X-Forwar
+POST half
+    caddy tries 1 | HTTP/1.1 502 Bad Gateway⏎Server: Caddy⏎Date: Thu, 24 Dec 2026 00:20:03 GMT⏎Content-Length: 0⏎⏎ | pod got POST /half HTTP/1.1⏎Host: plain.test⏎Content-Length: 3⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127
+    ours tries 1 | HTTP/1.1 502 Bad Gateway⏎Content-Length: 0⏎Date: Thu, 24 Dec 2026 00:20:15 GMT⏎⏎ | pod got POST /half HTTP/1.1⏎Host: plain.test⏎Content-Length: 3⏎X-Forwarded-For: 127.0.0.1⏎X-Forwar
+POST 413
+    caddy tries 1 | HTTP/1.1 413 Request Entity Too Large⏎Content-Length: 0⏎Via: 1.1 Caddy⏎Date: Thu, 24 Dec 2026 00:20:26 GMT⏎⏎ | pod got POST /413 HTTP/1.1⏎Host: plain.test⏎Content-Length: 3⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.
+    ours tries 1 | HTTP/1.1 413 Too Big⏎Content-Length: 0⏎Date: Thu, 24 Dec 2026 00:20:28 GMT⏎⏎ | pod got POST /413 HTTP/1.1⏎Host: plain.test⏎Content-Length: 3⏎X-Forwarded-For: 127.0.0.1⏎X-Forward
+HEAD
+    caddy tries 1 | HTTP/1.1 200 OK⏎Content-Length: 1000⏎Via: 1.1 Caddy⏎Date: Thu, 24 Dec 2026 00:20:30 GMT⏎⏎ | pod got HEAD /head HTTP/1.1⏎Host: plain.test⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded
+    ours tries 1 | HTTP/1.1 200 OK⏎Content-Length: 1000⏎Date: Thu, 24 Dec 2026 00:20:31 GMT⏎⏎ | pod got HEAD /head HTTP/1.1⏎Host: plain.test⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎X-
+DELETE close
+    caddy tries 1 | HTTP/1.1 502 Bad Gateway⏎Server: Caddy⏎Date: Thu, 24 Dec 2026 00:20:33 GMT⏎Content-Length: 0⏎⏎ | pod got DELETE /close HTTP/1.1⏎Host: plain.test⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwar
+    ours tries 1 | HTTP/1.1 502 Bad Gateway⏎Content-Length: 0⏎Date: Thu, 24 Dec 2026 00:20:45 GMT⏎⏎ | pod got DELETE /close HTTP/1.1⏎Host: plain.test⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http
+HEAD close
+    caddy tries 1 | HTTP/1.1 502 Bad Gateway⏎Server: Caddy⏎Date: Thu, 24 Dec 2026 00:20:56 GMT⏎⏎ | pod got HEAD /close HTTP/1.1⏎Host: plain.test⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarde
+    ours tries 1 | HTTP/1.1 502 Bad Gateway⏎Date: Thu, 24 Dec 2026 00:21:08 GMT⏎⏎ | pod got HEAD /close HTTP/1.1⏎Host: plain.test⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎X
+expect
+    caddy tries 1 | HTTP/1.1 100 Continue⏎⏎HTTP/1.1 200 OK⏎Content-Length: 2⏎Via: 1.1 Caddy⏎Date: Thu, 24 Dec 2026 00:21:20 GMT⏎Content-Type: text/plain; charset=utf-8⏎Connection: close⏎⏎ok | pod got POST /ok HTTP/1.1⏎Host: plain.test⏎Content-Length: 3⏎Expect: 100-continue⏎Via: 1.1 Caddy⏎X
+       pod: ['POST /ok HTTP/1.1⏎Host: plain.test⏎Content-Length: 3⏎Expect: 100-continue⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Host: plain.test⏎X-Forwarded-Proto: http⏎Accept-Encoding: gzip⏎⏎']
+    ours tries 1 | HTTP/1.1 100 Continue⏎⏎HTTP/1.1 200 OK⏎Content-Length: 2⏎Date: Thu, 24 Dec 2026 00:21:22 GMT⏎⏎ok | pod got POST /ok HTTP/1.1⏎Host: plain.test⏎Expect: 100-continue⏎Content-Length: 3⏎X-Forwarded-For:
+       pod: ['POST /ok HTTP/1.1⏎Host: plain.test⏎Expect: 100-continue⏎Content-Length: 3⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎X-Forwarded-Host: plain.test⏎⏎']
+expect refused
+    caddy tries 1 | HTTP/1.1 100 Continue⏎⏎HTTP/1.1 413 Request Entity Too Large⏎Content-Length: 0⏎Via: 1.1 Caddy⏎Date: Thu, 24 Dec 2026 00:21:24 GMT⏎Connection: close⏎⏎ | pod got POST /413 HTTP/1.1⏎Host: plain.test⏎Content-Length: 3⏎Expect: 100-continue⏎Via: 1.1 Caddy⏎
+       pod: ['POST /413 HTTP/1.1⏎Host: plain.test⏎Content-Length: 3⏎Expect: 100-continue⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Host: plain.test⏎X-Forwarded-Proto: http⏎Accept-Encoding: gzip⏎⏎']
+    ours tries 1 | HTTP/1.1 100 Continue⏎⏎HTTP/1.1 413 Too Big⏎Content-Length: 0⏎Date: Thu, 24 Dec 2026 00:21:26 GMT⏎⏎<closed> | pod got POST /413 HTTP/1.1⏎Host: plain.test⏎Expect: 100-continue⏎Content-Length: 3⏎X-Forwarded-For
+       pod: ['POST /413 HTTP/1.1⏎Host: plain.test⏎Expect: 100-continue⏎Content-Length: 3⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎X-Forwarded-Host: plain.test⏎⏎']
+ws refused
+    caddy tries 1 | HTTP/1.1 403 Forbidden⏎Content-Length: 0⏎Via: 1.1 Caddy⏎Date: Thu, 24 Dec 2026 00:21:26 GMT⏎⏎ | pod got GET /ws403 HTTP/1.1⏎Host: plain.test⏎Connection: Upgrade⏎Upgrade: websocket⏎Via: 1.1 Caddy
+    ours tries 1 | HTTP/1.1 403 No⏎Content-Length: 0⏎Date: Thu, 24 Dec 2026 00:21:28 GMT⏎⏎ | pod got GET /ws403 HTTP/1.1⏎Host: plain.test⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎X-
+CONNECT
+    caddy tries 1 | HTTP/1.1 200 OK⏎Content-Length: 2⏎Via: 1.1 Caddy⏎Date: Thu, 24 Dec 2026 00:21:29 GMT⏎Content-Type: text/plain; charset=utf-8⏎⏎ok | pod got CONNECT plain.test:80 HTTP/1.1⏎Host: plain.test:80⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0
+       pod: ['CONNECT plain.test:80 HTTP/1.1⏎Host: plain.test:80⏎Via: 1.1 Caddy⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Host: plain.test:80⏎X-Forwarded-Proto: http⏎Accept-Encoding: gzip⏎⏎']
+    ours tries 1 | <closed> | pod got CONNECT / HTTP/1.1⏎Host: plain.test⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎X-F
+       pod: ['CONNECT / HTTP/1.1⏎Host: plain.test⏎X-Forwarded-For: 127.0.0.1⏎X-Forwarded-Proto: http⏎X-Forwarded-Host: plain.test⏎⏎']

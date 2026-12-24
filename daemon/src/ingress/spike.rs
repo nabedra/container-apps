@@ -259,6 +259,9 @@ async fn serve(
     from: HeaderValue,
     tls: bool,
 ) -> Result<Response<Out>, Infallible> {
+    if req.version() == Version::HTTP_2 {
+        TAKEN.fetch_add(1, Relaxed);
+    }
     let t = table();
     let host = match req.headers().get(header::HOST) {
         Some(h) => h.clone(),
@@ -436,11 +439,16 @@ async fn connected(tcp: TcpStream, peer: SocketAddr, tls: Option<Arc<rustls::Ser
     HANDSHAKES[resumed as usize].fetch_add(1, Relaxed);
     if session.alpn_protocol() == Some(b"h2") {
         let service = hyper::service::service_fn(move |r| serve(r, from.clone(), true));
-        let _ = hyper::server::conn::http2::Builder::new(TokioExecutor::new())
-            .timer(TokioTimer::new())
-            .max_concurrent_streams(250)
-            .serve_connection(TokioIo::new(stream), service)
-            .await;
+        let mut http = hyper::server::conn::http2::Builder::new(TokioExecutor::new());
+        http.timer(TokioTimer::new()).max_concurrent_streams(250);
+        let mut conn = std::pin::pin!(http.serve_connection(TokioIo::new(stream), service));
+        let mut finish = FINISH.subscribe();
+        tokio::select! {
+            _ = conn.as_mut() => return,
+            _ = async { if !finishing() { let _ = finish.changed().await; } } => {}
+        }
+        conn.as_mut().graceful_shutdown();
+        let _ = conn.await;
     } else {
         http1(stream, from, true).await;
     }
@@ -468,6 +476,7 @@ where
                 }
                 let upgrade = r.headers().contains_key(header::UPGRADE);
                 let mut r = serve(r, from, tls).await;
+                last(&mut r);
                 if upgrade {
                     super::gate::decide(&link, false);
                 }
@@ -480,14 +489,39 @@ where
         http.max_headers(1000);
         let _ = http.serve_connection(TokioIo::new(io), service).await;
     } else {
-        let service = hyper::service::service_fn(move |r| serve(r, from.clone(), tls));
+        let service = hyper::service::service_fn(move |r| {
+            let from = from.clone();
+            async move {
+                let mut r = serve(r, from, tls).await;
+                last(&mut r);
+                r
+            }
+        });
         http.timer(TokioTimer::new())
             .header_read_timeout(Duration::from_secs(60));
         let _ = http.serve_connection(TokioIo::new(io), service).await;
     }
 }
 
+static FINISH: std::sync::LazyLock<tokio::sync::watch::Sender<bool>> =
+    std::sync::LazyLock::new(|| tokio::sync::watch::channel(false).0);
+static OPEN: AtomicUsize = AtomicUsize::new(0);
+/// HTTP/2 requests that reached the service.
+static TAKEN: AtomicU64 = AtomicU64::new(0);
+
+fn finishing() -> bool {
+    *FINISH.borrow()
+}
+
 fn listen(port: u16) -> std::net::TcpListener {
+    use std::os::fd::FromRawFd;
+    // Shared sockets: 3 is port 80, 4 is port 443, as systemd gives them.
+    if let Ok(first) = std::env::var("SPIKE_FDS") {
+        let fd = first.parse::<i32>().unwrap() + i32::from(port % 1000 == 443);
+        let l = unsafe { std::net::TcpListener::from_raw_fd(fd) };
+        l.set_nonblocking(true).unwrap();
+        return l;
+    }
     let l = std::net::TcpListener::bind(("0.0.0.0", port)).unwrap();
     l.set_nonblocking(true).unwrap();
     l
@@ -495,13 +529,49 @@ fn listen(port: u16) -> std::net::TcpListener {
 
 async fn accept(l: std::net::TcpListener, tls: Option<Arc<rustls::ServerConfig>>) {
     let l = TcpListener::from_std(l).unwrap();
+    let mut finish = FINISH.subscribe();
     loop {
-        match l.accept().await {
-            Ok((tcp, peer)) => {
-                tokio::spawn(connected(tcp, peer, tls.clone()));
-            }
-            Err(_) => tokio::time::sleep(Duration::from_millis(10)).await,
+        tokio::select! {
+            _ = finish.changed() => return,
+            r = l.accept() => match r {
+                Ok((tcp, peer)) => {
+                    OPEN.fetch_add(1, SeqCst);
+                    let one = connected(tcp, peer, tls.clone());
+                    tokio::spawn(async move {
+                        one.await;
+                        OPEN.fetch_sub(1, SeqCst);
+                    });
+                }
+                Err(_) => tokio::time::sleep(Duration::from_millis(10)).await,
+            },
         }
+    }
+}
+
+/// Ends the process once it has finished, after SIGUSR1.
+async fn finish() {
+    use tokio::signal::unix::{SignalKind, signal};
+    signal(SignalKind::user_defined1()).unwrap().recv().await;
+    FINISH.send_replace(true);
+    let began = Instant::now();
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    while OPEN.load(SeqCst) > 0 {
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+    println!(
+        "finished in {:?} h2 {}",
+        began.elapsed(),
+        TAKEN.load(SeqCst)
+    );
+    std::process::exit(0);
+}
+
+fn last(r: &mut Result<Response<Out>, Infallible>) {
+    if let Ok(r) = r
+        && finishing()
+    {
+        r.headers_mut()
+            .insert(header::CONNECTION, HeaderValue::from_static("close"));
     }
 }
 
@@ -574,6 +644,7 @@ fn ingress(a: &[String]) {
         rt.block_on(async move {
             tokio::spawn(accept(http, None));
             tokio::spawn(accept(https, Some(tls)));
+            tokio::spawn(finish());
             stats().await
         });
     }
@@ -977,6 +1048,186 @@ fn spread(a: &[String]) {
     });
 }
 
+/// `steady <http> <https> <seconds>`: requests on kept and new connections, and what was lost. A
+/// request is lost when the client could not know that no pod saw it.
+fn steady(a: &[String]) {
+    let (http, https, secs): (SocketAddr, SocketAddr, u64) = (
+        a[0].parse().unwrap(),
+        a[1].parse().unwrap(),
+        a[2].parse().unwrap(),
+    );
+    static N: [AtomicU64; 9] = [const { AtomicU64::new(0) }; 9]; // ok, lost, reopened: kept, new, h2
+    let count = |i: usize| N[i].fetch_add(1, Relaxed);
+    let rt = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(6)
+        .enable_all()
+        .build()
+        .unwrap();
+    rt.block_on(async move {
+        let end = Instant::now() + Duration::from_secs(secs);
+        let mut tasks = vec![];
+        for _ in 0..100 {
+            tasks.push(tokio::spawn(async move {
+                use tokio::io::{AsyncReadExt, AsyncWriteExt};
+                let mut conn: Option<TcpStream> = None;
+                while Instant::now() < end {
+                    tokio::time::sleep(Duration::from_millis(5)).await;
+                    let one: Result<bool, Fail> = async {
+                        if conn.is_none() {
+                            count(2);
+                            let c = TcpStream::connect(http).await?;
+                            c.set_nodelay(true)?;
+                            conn = Some(c);
+                        }
+                        let s = conn.as_mut().unwrap();
+                        s.write_all(b"GET / HTTP/1.1\r\nHost: plain.test\r\n\r\n")
+                            .await?;
+                        let (mut buf, mut n) = ([0u8; 4096], 0);
+                        loop {
+                            let m = s.read(&mut buf[n..]).await?;
+                            if m == 0 {
+                                return Err("closed".into());
+                            }
+                            n += m;
+                            if let Some(e) = buf[..n].windows(4).position(|w| w == b"\r\n\r\n")
+                                && n >= e + 4 + 1024
+                            {
+                                return Ok(String::from_utf8_lossy(&buf[..e])
+                                    .to_ascii_lowercase()
+                                    .contains("connection: close"));
+                            }
+                        }
+                    }
+                    .await;
+                    match one {
+                        Ok(closing) => {
+                            count(0);
+                            if closing {
+                                conn = None;
+                            }
+                        }
+                        Err(e) => {
+                            if count(1) < 5 {
+                                println!("kept: {e}");
+                            }
+                            conn = None;
+                        }
+                    }
+                }
+            }));
+        }
+        for _ in 0..30 {
+            let tls = client();
+            tasks.push(tokio::spawn(async move {
+                while Instant::now() < end {
+                    let one = async {
+                        let tcp = TcpStream::connect(https).await?;
+                        let mut s = tls
+                            .connect(ServerName::try_from("tls.test").unwrap(), tcp)
+                            .await?;
+                        ask(&mut s, "tls.test").await
+                    };
+                    match one.await {
+                        Ok(()) => count(3),
+                        Err(e) => {
+                            if N[4].load(Relaxed) < 5 {
+                                println!("new: {e}");
+                            }
+                            count(4)
+                        }
+                    };
+                    tokio::time::sleep(Duration::from_millis(10)).await;
+                }
+            }));
+        }
+        for _ in 0..20 {
+            let mut c = rustls::ClientConfig::builder_with_provider(provider())
+                .with_safe_default_protocol_versions()
+                .unwrap()
+                .dangerous()
+                .with_custom_certificate_verifier(Arc::new(Trusting))
+                .with_no_client_auth();
+            c.alpn_protocols = vec![b"h2".to_vec()];
+            let tls: tokio_rustls::TlsConnector = Arc::new(c).into();
+            tasks.push(tokio::spawn(async move {
+                while Instant::now() < end {
+                    count(8);
+                    let tcp = TcpStream::connect(https).await.unwrap();
+                    let s = tls
+                        .connect(ServerName::try_from("tls.test").unwrap(), tcp)
+                        .await
+                        .unwrap();
+                    let (send, conn) =
+                        hyper::client::conn::http2::Builder::new(TokioExecutor::new())
+                            .handshake::<_, Full<Bytes>>(TokioIo::new(s))
+                            .await
+                            .unwrap();
+                    tokio::spawn(conn);
+                    let lanes: Vec<_> = (0..10)
+                        .map(|_| {
+                            let mut send = send.clone();
+                            tokio::spawn(async move {
+                                while Instant::now() < end && !send.is_closed() {
+                                    if send.ready().await.is_err() {
+                                        return;
+                                    }
+                                    let q = Request::get("https://tls.test/")
+                                        .body(Full::new(Bytes::new()))
+                                        .unwrap();
+                                    match send.try_send_request(q).await {
+                                        Ok(r) => {
+                                            match http_body_util::BodyExt::collect(r.into_body())
+                                                .await
+                                                .map(|b| b.to_bytes().len())
+                                            {
+                                                Ok(1024) => count(6),
+                                                _ => count(7),
+                                            }
+                                        }
+                                        Err(mut e) => {
+                                            // Given back: it never left. A browser sends it again.
+                                            if e.take_message().is_none() {
+                                                if N[7].load(Relaxed) < 5 {
+                                                    println!("h2: {:?}", e.into_error());
+                                                }
+                                                count(7);
+                                            }
+                                            return;
+                                        }
+                                    };
+                                    tokio::time::sleep(Duration::from_millis(5)).await;
+                                }
+                            })
+                        })
+                        .collect();
+                    for l in lanes {
+                        let _ = l.await;
+                    }
+                }
+            }));
+        }
+        for t in tasks {
+            if let Err(e) = t.await {
+                println!("a client task failed: {e}");
+            }
+        }
+        let n = |i: usize| N[i].load(Relaxed);
+        println!(
+            "kept http/1.1: {} ok, {} lost, {} connections",
+            n(0),
+            n(1),
+            n(2)
+        );
+        println!("new tls:       {} ok, {} lost", n(3), n(4));
+        println!(
+            "http/2:        {} ok, {} lost, {} connections",
+            n(6),
+            n(7),
+            n(8)
+        );
+    });
+}
+
 pub fn main(args: Vec<String>) {
     let a = &args[1..];
     match args[0].as_str() {
@@ -984,6 +1235,7 @@ pub fn main(args: Vec<String>) {
         "make" => make(a),
         "pod" => pod(a),
         "shake" => shake(a),
+        "steady" => steady(a),
         "spread" => spread(a),
         other => panic!("{other}?"),
     }
