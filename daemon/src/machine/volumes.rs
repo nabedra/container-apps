@@ -819,6 +819,16 @@ impl<'a> EbsDisk<'a> {
         self.verify()
     }
 
+    // EC2 can confirm growth before this kernel sees the new capacity. On the old
+    // device size resize2fs exits successfully without growing the filesystem.
+    fn require_size(&self, want: u64) -> Result<()> {
+        use std::io::{Seek, SeekFrom};
+        if (&self.file).seek(SeekFrom::End(0))? < want {
+            return Err(Error::unavailable("waiting for the new EBS disk size"));
+        }
+        Ok(())
+    }
+
     fn source(&self) -> String {
         use std::os::fd::AsRawFd;
         format!("/proc/{}/fd/{}", std::process::id(), self.file.as_raw_fd())
@@ -885,6 +895,9 @@ fn mount_ebs(
 ) -> Result<PathBuf> {
     let disk = EbsDisk::open(&dev, external)?;
     disk.lock()?;
+    if let Some(want) = v.size_bytes {
+        disk.require_size(want)?;
+    }
     if disk.mounted(&target)? {
         return record_mount(&ctx.cfg, v, target, Some(dev));
     }
@@ -1190,6 +1203,7 @@ fn grow_if_needed(cfg: &crate::NodeConfig, v: &ViewVolume) -> Result<()> {
             if !disk.mounted(&m.path)? {
                 return Err(Error::unavailable("EBS disk not mounted"));
             }
+            disk.require_size(want)?;
             run_ok("resize2fs", &[&disk.source()])?;
         } else {
             run_ok("resize2fs", &[&dev.to_string_lossy()])?;
