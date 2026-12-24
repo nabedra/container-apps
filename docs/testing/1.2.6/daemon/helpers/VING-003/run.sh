@@ -118,21 +118,14 @@ wait_cert() { # MACHINE IP SECONDS
 }
 wait_cert m1 "$IP1" 300
 for d in a b; do acme_dns "$d.nca.test" A "$IP2"; done
-# m2's Caddy failed while the names pointed at m1, and a restart alone made it order nothing for 15 minutes:
-# start it without the locks and the account that try left. Its own internal root stays.
-kick() {
-    mx m2 sh -c 'docker stop -t 5 nca-caddy >/dev/null
-        rm -rf /var/lib/nca/caddy/data/caddy/locks /var/lib/nca/caddy/data/caddy/acme
-        docker start nca-caddy >/dev/null'
+# m2's Caddy failed while the names pointed at m1. It is left running: it tries again by itself a minute
+# later. (Restarted here, it stopped reaching the fixture: it then made no request at the authority.)
+caddy_sees() { # MACHINE: how its Caddy resolves and what it last complained about, for a failed start
+    mx "$1" sh -c 'echo "machine: $(grep nameserver /etc/resolv.conf)"
+        docker exec nca-caddy sh -c "echo caddy: \$(grep nameserver /etc/resolv.conf); nslookup acme-staging-v02.api.letsencrypt.org 2>&1 | tail -3"
+        docker logs nca-caddy 2>&1 | grep -E "\"level\":\"error\"" | grep -v PRIVATE | tail -4' | cut -c1-400 || true
 }
-caddy_says() { mx m2 sh -c 'docker logs --since 5m nca-caddy 2>&1 | grep -E "\"level\":\"(warn|error)\"|obtain" | grep -v "PRIVATE" | tail -8' | cut -c1-500 || true; }
-kick
-for try in 1 2 3 4; do
-    wait_cert m2 "$IP2" 120 && break
-    caddy_says
-    [ "$try" -lt 4 ] || { echo "m2 got no certificates"; exit 1; }
-    kick
-done
+wait_cert m2 "$IP2" 900 || { caddy_sees m2; exit 1; }
 for d in a b up in; do acme_dns "$d.nca.test" A "$IP1" "$IP2"; done
 mark "certificates"
 
