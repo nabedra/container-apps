@@ -13,8 +13,8 @@ use tokio::net::TcpStream;
 
 /// What is read of a body at once. `hyper` doubles its buffer after a read that fills it, up to the
 /// longest head it takes, and that times the visitors who stop reading would be all the memory. One
-/// byte less than a buffer never fills it.
-pub const AT_ONCE: usize = (32 << 10) - 1;
+/// byte less than a buffer never fills it. A smaller buffer makes large files slower.
+pub const AT_ONCE: usize = (64 << 10) - 1;
 
 /// Shut while the socket takes nothing more. `hyper` would go on and collect up to a megabyte of
 /// the body for a reader that doesn't read.
@@ -24,6 +24,8 @@ pub struct Gate {
     waker: AtomicWaker,
     /// Something of an answer has come, so the pod has the request.
     heard: AtomicBool,
+    /// Nobody waits for the rest of the answer.
+    given_up: AtomicBool,
 }
 
 impl Gate {
@@ -47,6 +49,10 @@ impl Gate {
     /// For the next request on the same connection.
     pub fn listen(&self) {
         self.heard.store(false, Ordering::Release);
+    }
+
+    pub fn give_up(&self) {
+        self.given_up.store(true, Ordering::Release);
     }
 
     /// To be told of the result of each write.
@@ -121,8 +127,6 @@ impl Wire {
         io.set_nodelay(true)?;
         if upgrade {
             sockets::keep_alive(&io)?;
-        } else {
-            sockets::frees_its_port(&io)?;
         }
         Ok(Wire {
             io,
@@ -141,6 +145,16 @@ impl Wire {
                 Poll::Ready(Ok(all))
             }
             result => result,
+        }
+    }
+}
+
+impl Drop for Wire {
+    /// One that ends in the middle of a request gives its port back. All others say goodbye: some
+    /// servers log an error when a connection doesn't.
+    fn drop(&mut self) {
+        if !self.upgrade && self.gate.given_up.load(Ordering::Acquire) {
+            let _ = sockets::frees_its_port(&self.io);
         }
     }
 }

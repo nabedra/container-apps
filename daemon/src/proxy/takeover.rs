@@ -33,11 +33,21 @@ const AT_ONCE: usize = 32;
 /// with each crowd of visitors is there again before the next look.
 const DOWN: u64 = 30;
 const WINDOW: Duration = Duration::from_secs(5 * 60);
-/// A look is a second, and one that finds no process is a point. Every so many looks Caddy's
-/// connections are counted and the process is asked whether it answers; none is as many points.
+/// A look is a second, and one that finds no process is a point.
+/// Every so many looks Caddy's connections are counted and the process is asked whether it answers.
 const COUNT: u64 = 5;
-/// For a process that ended by itself.
+/// For a process that ended, by itself or as below.
 const ENDED: u64 = 5;
+/// After the first unanswered question it is asked with every look. At this many in a row it hangs:
+/// it is ended and systemd starts it again, which costs less than waiting for Caddy.
+const HANGS: u64 = 3;
+/// The same for one that uses the CPU meanwhile. With a crowd of visitors and no CPU left it answers
+/// late, and an end would only make them all come again.
+const BUSY_HANGS: u64 = 10;
+/// The CPU time from the first unanswered question on that says so, in hundredths of a second.
+const BUSY: u64 = 10;
+/// For one that hangs. The second time within [`WINDOW`] Caddy comes back.
+const HUNG: u64 = DOWN / 2;
 /// How long Caddy is made sure of when a move fails. Then our ports close, which leaves it alone.
 const BACK: Duration = Duration::from_secs(5);
 /// What Caddy gets to finish when its time is over.
@@ -61,6 +71,9 @@ pub(super) struct Faults {
     seen: VecDeque<(Instant, u64)>,
     /// [`super::ours::Ours::ends`] at the last look.
     ends: u64,
+    /// The questions in a row that the process did not answer, and its CPU time at the first one.
+    unanswered: u64,
+    cpu_time: Option<u64>,
 }
 
 impl Faults {
@@ -423,23 +436,54 @@ impl Edge {
         }
     }
 
-    /// Steps 10 and 11, and the way back while there is one.
-    pub(super) async fn tend_caddy(&self, ctx: &MachineContext, looks: u64) -> Result<()> {
-        let Some(place) = self.place().filter(|p| p.caddy != CaddyIs::Gone) else {
-            return Ok(());
-        };
-        let ask = looks.is_multiple_of(COUNT);
-        let mut points = match self.ours.serving() {
-            None => 1,
-            Some(_) if ask && !self.ours.answers().await => COUNT,
-            Some(_) => 0,
-        };
-        let faults = {
+    /// Looks whether our process is there and answers, and ends one that hangs. What went wrong
+    /// lately, in points.
+    pub(super) async fn check_ours(&self, looks: u64) -> u64 {
+        let ask = looks.is_multiple_of(COUNT) || lock(&self.faults).unanswered > 0;
+        let serving = self.ours.serving();
+        let answers = serving.is_none() || !ask || self.ours.answers().await;
+        let (all, hangs) = {
             let mut faults = lock(&self.faults);
             let ends = self.ours.ends();
-            points += ENDED * ends.saturating_sub(faults.ends);
+            let ended = ENDED * ends.saturating_sub(faults.ends);
             faults.ends = ends;
-            faults.add(points)
+            let mut hangs = false;
+            if answers {
+                faults.unanswered = 0;
+            } else {
+                let cpu_time = serving.as_ref().and_then(|process| process.cpu_time());
+                if faults.unanswered == 0 {
+                    faults.cpu_time = cpu_time;
+                }
+                faults.unanswered += 1;
+                // One whose time can't be read gets the longer limit.
+                let busy = faults.cpu_time.zip(cpu_time);
+                let busy = busy.is_none_or(|(first, now)| now.saturating_sub(first) >= BUSY);
+                hangs = faults.unanswered >= if busy { BUSY_HANGS } else { HANGS };
+            }
+            let mut points = ended + u64::from(serving.is_none());
+            if hangs {
+                faults.unanswered = 0;
+                points += HUNG;
+            }
+            (faults.add(points), hangs)
+        };
+        if hangs {
+            tracing::error!("the ingress does not answer; it is started again");
+            let _ = blocking(units::kill_newest).await;
+        }
+        all
+    }
+
+    /// Steps 10 and 11, and the way back while there is one. `faults`: of [`Self::check_ours`].
+    pub(super) async fn tend_caddy(
+        &self,
+        ctx: &MachineContext,
+        looks: u64,
+        faults: u64,
+    ) -> Result<()> {
+        let Some(place) = self.place().filter(|p| p.caddy != CaddyIs::Gone) else {
+            return Ok(());
         };
         if faults >= DOWN {
             return self
@@ -449,7 +493,7 @@ impl Edge {
         let over = self.left(&place).is_zero();
         if place.caddy == CaddyIs::Running {
             let stopping = lock(&self.stopping).as_ref().map(|s| s.is_finished());
-            let idle = ask
+            let idle = looks.is_multiple_of(COUNT)
                 && stopping.is_none()
                 && blocking(|| ports::connections(&units::PORTS, "caddy")).await? == 0;
             if over || idle || stopping == Some(true) {

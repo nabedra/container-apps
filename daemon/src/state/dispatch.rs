@@ -534,6 +534,8 @@ struct Built {
     endpoints: LogIndex,
     at: Option<Instant>,
     took: Duration,
+    /// When the pauses after all these views are over.
+    rested: Option<Instant>,
 }
 
 /// Expedites the views of one machine: the first change is answered at once, the ones that
@@ -607,9 +609,12 @@ impl ViewWake {
     /// The machine's view was built, in `took`, from the `sections` of that index.
     pub(crate) fn built(&self, took: Duration, sections: LogIndex) {
         let mut built = self.built.lock().unwrap_or_else(|e| e.into_inner());
+        let (now, pause) = (Instant::now(), took * 4);
+        let rested = built.rested.map_or(now, |at| at.clamp(now, now + pause));
         built.sections = sections;
-        built.at = Some(Instant::now());
+        built.at = Some(now);
         built.took = took;
+        built.rested = Some(rested + pause);
     }
 
     /// Returns at `ordinary_at`, or before it once the view is wanted for a change after the
@@ -620,7 +625,8 @@ impl ViewWake {
     /// Two expedited views are apart by four times what a build takes, and by 1 ms for each
     /// other machine that waits for the same change: an app that 1,000 machines reach costs the
     /// voters about 1,000 builds a second however fast its pods change, and so do 1,000 ingress
-    /// machines however many routes are deployed.
+    /// machines however many routes are deployed. For a route, two may follow each other when
+    /// there was time enough before them: the certificate of a new domain comes right after it.
     pub(crate) async fn wait(
         &self,
         cursor: LogIndex,
@@ -644,7 +650,13 @@ impl ViewWake {
                     at = at.min(after(wanted.allocations, ALLOCATION_SPACING));
                 }
                 if wanted.routes.index > held.max(built.routes) {
-                    at = at.min(after(wanted.routes, Duration::MAX));
+                    let others = wanted.routes.machines.saturating_sub(1) as u64;
+                    at = at.min(match (built.at, built.rested) {
+                        (Some(last), Some(rested)) => {
+                            (rested - built.took * 4).max(last + Duration::from_millis(others))
+                        }
+                        _ => now,
+                    });
                 }
                 if wanted.endpoints.index > base.max(built.endpoints) {
                     at = at.min(after(wanted.endpoints, Duration::MAX));
