@@ -14,6 +14,10 @@ export FIX_PREFIX=${FIX_PREFIX:-nca-128t1-vtls} FIX_SUBNET=${FIX_SUBNET:-172.31.
 export FIX_WORK=${FIX_WORK:-$HOME/nca128/live-$FIX_PREFIX}
 export ACME_PREFIX=$FIX_PREFIX-acme ACME_WORK=$FIX_WORK/acme
 export ACME_GATE_IP=$FIX_SUBNET.53 ACME_PEBBLE_IP=$FIX_SUBNET.54
+# 1.2.5's two containers. The machines reach no registry outside, so the fixture loads them, also when the
+# commit under test has dropped their names from scripts/live/lib.sh.
+export CADDY_IMAGE=${CADDY_IMAGE:-caddy:2.11.3} RESOLVER_IMAGE=${RESOLVER_IMAGE:-coredns/coredns:1.13.1}
+export FIX_IMAGES="caddy:2.11.3 coredns/coredns:1.13.1"
 # shellcheck source=docs/testing/1.2.6/daemon/helpers/shared/acme/fixture.sh
 source "$HERE/../shared/acme/fixture.sh"
 mkdir -p "$OUT" "$FIX_WORK"
@@ -32,6 +36,7 @@ finish() {
 trap finish EXIT
 
 say "$MODE: $("$BINARY" --version), Docker prefix $FIX_PREFIX, load $(cut -d' ' -f1-3 /proc/loadavg)"
+for i in $FIX_IMAGES; do docker image inspect "$i" >/dev/null 2>&1 || docker pull -q "$i" >/dev/null; done
 fx machines 3 --binary "$BINARY" >"$OUT/machines.log" 2>&1
 for i in "$ACME_PEBBLE_IMAGE" "$ACME_PYTHON_IMAGE"; do
   for try in 1 2 3; do docker pull -q "$i" >/dev/null && break; sleep 10; done

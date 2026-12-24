@@ -235,12 +235,9 @@ def main():
 
     # (5) a route for a name without a record, then the record.
     deploy(FIRST + [FIFTH, LATE])
-    try:
-        found = socket.getaddrinfo(LATE, 443)
-    except socket.gaierror:
-        found = None
-    say("the route of %s stands without a record for %d s (the test machine resolves it: %s)" % (
-        LATE, ABSENT, bool(found)))
+    found = subprocess.run(["docker", "exec", PREFIX + "-m1", "getent", "hosts", LATE], capture_output=True,
+                           timeout=30).returncode == 0
+    say("the route of %s stands without a record for %d s (m1 resolves it: %s)" % (LATE, ABSENT, found))
     time.sleep(ABSENT)
     asked = len(authority()["domains"].get(LATE, {}).get("orders", []))
     probe = Probe([LATE])

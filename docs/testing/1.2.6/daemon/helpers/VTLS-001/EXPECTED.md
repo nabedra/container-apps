@@ -14,7 +14,7 @@ The row and [READINGS](../../../READINGS.md) are frozen. `run.sh` builds the clu
 
 The product is told where the test authority is: `acme_directory` and `extra_acme_roots` in `/etc/nca/config.json`, before `setup` and `join`. That stands for the default, Let's Encrypt, which a test can't use; it is not something a user sets.
 
-**The control.** 1.2.5 has no setting for the authority, and its Caddy config is left exactly as NCA writes it. Caddy goes to `acme-v02.api.letsencrypt.org` as on the internet. The machines' resolver answers that name with the fixture's door, which holds a certificate for it, and the fixture's root is appended to the trust store inside the Caddy container, which is restarted before the first deploy. Nothing else differs.
+**The control.** 1.2.5 has no setting for the authority, and its Caddy config is left exactly as NCA writes it. Caddy goes to `acme-v02.api.letsencrypt.org` as on the internet. The machines' resolver answers that name with the fixture's door, which holds a certificate for it, and the fixture's root is appended to the trust store inside the Caddy container, which is restarted before the first deploy. Let's Encrypt's staging server, which Caddy turns to after a failure, is another authority and does not exist here. Nothing else differs.
 
 ## The sentences
 
