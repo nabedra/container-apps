@@ -5,7 +5,7 @@
   scripts/aws/check run COR-072 --ref my-branch    the product and the check of a pushed branch
   scripts/aws/check run COR-072 --command '...'    another command than the record's own
   scripts/aws/check list                           what runs now, and what the month has cost
-  scripts/aws/check clean                          remove machines and volumes past their time (`run` does it too)
+  scripts/aws/check clean                          remove what is past its time or left over (`run` does it too)
   scripts/aws/check wake VTLS-004                  start a kept machine again; prints its new public address
   scripts/aws/check end VTLS-004                   remove a kept machine
 
@@ -20,6 +20,10 @@ A record says what it needs in `helpers/<ID>/aws.sh`, the script that runs its c
   # public: yes              the internet reaches ports 80 and 443 of the machine (a real certificate needs it)
   # keep: 6                  a good run leaves the machine stopped, not gone, for so many days: `wake` starts
                              it again with its disk, for what takes days to happen. On demand, one machine
+  # ubuntu: 24.04            the machine's Ubuntu (default 26.04)
+  # role: helpers            the machine is a real controller: NCA on it may start and end EC2 workers itself
+  # workers: 4 m7i.large     with that role: the most NCA may have running at once. Several lines add up
+  # hops: 2                  how far the metadata service of the machine answers (default 1, as AWS does)
 
 It runs from the root of the commit with $NCA_BIN (the product) and $RECORD_OUT (where results go). A record
 without an aws.sh runs the command of its evidence note, as record.yml does. A commit is built once, on
@@ -52,15 +56,22 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 STACK = "nca-test"
+REGION = "us-east-1"  # where the stack and the prices are
 REPOSITORY = "nabedra/container-apps"
-IMAGE = "/aws/service/canonical/ubuntu/server/26.04/stable/current/amd64/hvm/ebs-gp3/ami-id"
+IMAGE = "/aws/service/canonical/ubuntu/server/{}/stable/current/amd64/hvm/ebs-gp3/ami-id"
 DISK_GB = 60
 POLL = float(os.environ.get("CHECK_POLL", 15))  # seconds between looks at GitHub and AWS
 # On-demand dollars an hour, us-east-1, read from AWS on 2026-12-23. Four CPUs and 16 GB as a GitHub runner has.
 USUAL = {"m7i.xlarge": 0.2016, "m7a.xlarge": 0.23184, "m6i.xlarge": 0.192, "m6a.xlarge": 0.1728}
 TIMED = {"m7i.2xlarge": 0.4032}
 EXTRAS = 0.005 + DISK_GB * 0.08 / 730  # the address and the disk
+# What NCA may start by itself: the types that HelperMachineRole in setup.yaml allows. The small ones may use
+# more CPU than their price includes, and AWS then bills it, so they count with all of that.
+WORKERS = {"t3.small": 0.1208, "t3.medium": 0.1416, "t4g.medium": 0.1136, "m7i.large": 0.1008, "m7i.xlarge": 0.2016}
+WORKER_EXTRAS = 0.005 + 120 * 0.08 / 730  # the address, the largest system disk and one more
+HELPERS_NEED = ("HelperProfile", "WorkerProfile", "WorkerTemplate", "FileSystem", "WebGroup")  # outputs of the stack
 RECORD = re.compile(r"^[A-Z][A-Z0-9]*-[0-9]+$")
+NOT_GONE = "pending,running,shutting-down,stopping,stopped"
 
 
 class Stop(Exception):
@@ -101,6 +112,7 @@ class Account:
         self.bucket, self.group, self.profile = out["Bucket"], out["SecurityGroup"], out["Profile"]
         self.subnets, self.limit = out["Subnets"].split(","), float(out["MonthlyLimitUsd"])
         self.web = out.get("WebGroup", "")  # a stack made before `public: yes` has none
+        self.files, self.out = out.get("FileSystem", ""), out  # and one made before `role: helpers` has no file system
 
     def keys(self, prefix: str) -> set[str]:
         found = aws("s3api", "list-objects-v2", "--bucket", self.bucket, "--prefix", prefix, "--query", "Contents[].Key")
@@ -147,10 +159,14 @@ class Account:
 
     def sweep(self) -> int:
         """End the machines that outlived their time, which their own timer should have done, and old volumes.
-        A kept machine is only stopped then, and ends when the days it was kept for are over."""
+        A kept machine is only stopped then, and ends when the days it was kept for are over.
+        What NCA made in a check goes when the controller of that check is gone."""
+        left = self.left_over()
         late, awake = [], []
         for m in self.machines("Name=instance-state-name,Values=pending,running,stopping,stopped"):
             tags = m["tags"]  # `at` is the latest start, so a machine that was woken has its time again
+            if tags.get("nca-run") in left:
+                continue
             over = now() > m["at"] + 60 * (int(tags.get("awake", tags.get("minutes", 60))) + 10)
             if "keep-until" not in tags:
                 late += [m["id"]] if over else []
@@ -161,11 +177,71 @@ class Account:
         self.end(late)
         self.stop(awake)
         volumes = aws("ec2", "describe-volumes", "--filters", "Name=tag:nca-test,Values=1", "Name=status,Values=available",
-                      "--query", "Volumes[].{id:VolumeId,at:CreateTime}")
-        old = [v["id"] for v in volumes if now() - dt.datetime.fromisoformat(v["at"].replace("Z", "+00:00")).timestamp() > 4 * 3600]
+                      "--query", "Volumes[].{id:VolumeId,at:CreateTime,tags:Tags}")
+        old = [v["id"] for v in volumes if now() - dt.datetime.fromisoformat(v["at"].replace("Z", "+00:00")).timestamp() > 4 * 3600
+               and not any(t["Key"] == "nca-run" for t in v["tags"] or [])]
         for volume in old:
             aws("ec2", "delete-volume", "--volume-id", volume)
-        return len(late) + len(awake) + len(old)
+        for made in left.values():
+            self.remove(made)
+        return len(late) + len(awake) + len(old) + sum(len(ids) for made in left.values() for ids in made.values())
+
+    # What NCA made in checks with `role: helpers`. It carries the mark of its check as nca-run, which AWS demands of
+    # it, and the controller of the check carries the same mark as `workers`.
+
+    def made(self) -> dict[str, dict[str, list[str]]]:
+        """Machines, disks and EFS access points that NCA made and that are not gone, for each mark."""
+        found: dict[str, dict[str, list[str]]] = {}
+
+        def note(kind: str, name: str, tags: dict[str, str]) -> None:
+            if tags.get("nca-test") == "1" and "nca-run" in tags:
+                found.setdefault(tags["nca-run"], {"machines": [], "volumes": [], "points": []})[kind].append(name)
+
+        for m in self.machines("Name=tag-key,Values=nca-run", f"Name=instance-state-name,Values={NOT_GONE}"):
+            note("machines", m["id"], m["tags"])
+        for v in aws("ec2", "describe-volumes", "--filters", "Name=tag:nca-test,Values=1", "Name=tag-key,Values=nca-run",
+                     "Name=status,Values=creating,available,in-use,error", "--query", "Volumes[].{id:VolumeId,tags:Tags}"):
+            note("volumes", v["id"], {t["Key"]: t["Value"] for t in v["tags"]})
+        if self.files:
+            for p in aws("efs", "describe-access-points", "--file-system-id", self.files, "--query",
+                         "AccessPoints[?LifeCycleState!='deleting' && LifeCycleState!='deleted'].{id:AccessPointId,tags:Tags}"):
+                note("points", p["id"], {t["Key"]: t["Value"] for t in p["tags"] or []})
+        return found
+
+    def controllers(self) -> set[str]:
+        """The marks whose controller is not gone."""
+        return {m["tags"]["workers"] for m in self.machines("Name=tag-key,Values=workers", f"Name=instance-state-name,Values={NOT_GONE}")}
+
+    def left_over(self) -> dict[str, dict[str, list[str]]]:
+        found = self.made()  # first: a controller is there before anything it makes, so none can be missed after this
+        alive = self.controllers() if found else set()
+        return {mark: made for mark, made in found.items() if mark not in alive}
+
+    def remove(self, made: dict[str, list[str]]) -> None:
+        """Asks once. A disk goes only when its machine is gone, so a caller who wants all of it gone asks again."""
+        if made["machines"]:
+            aws("ec2", "terminate-instances", "--instance-ids", *made["machines"], check=False)
+        for volume in made["volumes"]:
+            aws("ec2", "delete-volume", "--volume-id", volume, check=False)
+        for point in made["points"]:
+            aws("efs", "delete-access-point", "--access-point-id", point, check=False)
+
+    def end_workers(self, mark: str) -> int:
+        """Remove all that NCA made in one check whose controller was told to end, and wait until it is gone.
+        Gives what is left after ten minutes. Two looks have to find nothing: AWS lists a new machine late."""
+        deadline, clean, left = now() + 600, 0, 1
+        while clean < 2 and now() < deadline:
+            try:
+                alive = mark in self.controllers()  # until it is gone it may start one more
+                made = self.made().get(mark, {"machines": [], "volumes": [], "points": []})
+                self.remove(made)
+                left = alive + sum(len(ids) for ids in made.values())
+                clean = 0 if left else clean + 1
+            except Stop as error:
+                say(f"once more in a moment: {error}")
+            if clean < 2:
+                time.sleep(POLL)
+        return left
 
 
 # What a record needs.
@@ -176,12 +252,13 @@ class Job:
         self.record, self.commit, self.command = record, commit, command
         self.minutes, self.timed, self.count, self.judged = 60, False, 1, True
         self.public, self.keep = False, 0
+        self.ubuntu, self.helpers, self.workers, self.hops = "26.04", False, [], 1
         self.builds: dict[str, tuple[str, str]] = {"product": (commit, "")}
         paths = git("ls-tree", "-r", "--name-only", commit, "docs/testing").splitlines()
         mine = sorted((p for p in paths if p.endswith(f"/helpers/{record}/aws.sh")), key=version)
         self.script = "" if command or not mine else mine[-1]
         if self.script:
-            for name, value in re.findall(r"^# (minutes|timed|machines|judged|public|keep|build): *(.+?) *$", git("show", f"{commit}:{self.script}"), re.M):
+            for name, value in re.findall(r"^# (minutes|timed|machines|judged|public|keep|ubuntu|role|workers|hops|build): *(.+?) *$", git("show", f"{commit}:{self.script}"), re.M):
                 if name == "minutes":
                     self.minutes = int(value)
                 elif name == "timed":
@@ -194,6 +271,21 @@ class Job:
                     self.public = value == "yes"
                 elif name == "keep":
                     self.keep = int(value)
+                elif name == "ubuntu":
+                    self.ubuntu = value
+                elif name == "role":
+                    if value != "helpers":
+                        raise Stop(f"{self.script}: `role` can only be `helpers`, not {value!r}")
+                    self.helpers = True
+                elif name == "workers":
+                    most = re.fullmatch(r"([1-9][0-9]*) +(\S+)", value)
+                    if not most or most[2] not in WORKERS:
+                        raise Stop(f"{self.script}: `workers` is a number and one of {', '.join(WORKERS)}, not {value!r}")
+                    self.workers.append((int(most[1]), most[2]))
+                elif name == "hops":
+                    if value not in ("1", "2"):
+                        raise Stop(f"{self.script}: `hops` is 1 or 2, not {value!r}")
+                    self.hops = int(value)
                 else:
                     build, *what = value.split()
                     if not re.fullmatch(r"[a-z0-9_]+", build) or build in self.builds or not what:
@@ -208,6 +300,13 @@ class Job:
         self.minutes = minutes or self.minutes
         if self.keep and (self.count > 1 or not 0 < self.keep <= 7):
             raise Stop(f"{self.script}: `keep` is 1 to 7 days, for one machine")
+        if self.helpers != bool(self.workers):
+            raise Stop(f"{self.script}: `role: helpers` and `workers: N TYPE` need each other: the cost of the workers counts before anything starts")
+        if self.helpers and (self.count > 1 or self.keep):
+            raise Stop(f"{self.script}: `role: helpers` is for one controller that ends with its check, so without `machines` and `keep`")
+        self.most = sum(count for count, _ in self.workers)
+        self.worker_rate = sum(count * (WORKERS[kind] + WORKER_EXTRAS) for count, kind in self.workers)
+        self.image = self.mark = ""
         self.binaries: dict[str, str] = {}
         self.entry = self.state = self.why = ""
         self.ids: list[str] = []
@@ -292,6 +391,17 @@ def boot(account: Account, run: str, job: Job, ssh: tuple[str, str], machines: s
     given = {"AT": at, "RECORD": job.record, "REF": job.commit, "CHECK": job.script, "RECORD_COMMAND": job.command,
              "BINARIES": " ".join(f"{name}=s3://{account.bucket}/{place}" for name, place in job.binaries.items()),
              "MACHINES": machines, "ROLE": role}
+    if job.helpers:
+        # `minutes` lets every copy of this program, also an older one, end a worker that was forgotten.
+        tags = {"nca-test": "1", "nca-run": job.mark, "minutes": str(job.minutes)}
+        found = {"NCA_TEST_TAGS": json.dumps(tags), "NCA_TEST_SUBNETS": ",".join(account.subnets),
+                 "NCA_TEST_GROUP": account.group, "NCA_TEST_OTHER_GROUP": account.web,
+                 "NCA_TEST_WORKER_PROFILE": account.out["WorkerProfile"], "NCA_TEST_TEMPLATE": account.out["WorkerTemplate"],
+                 "NCA_TEST_EFS": account.files}
+        found.update({"NCA_S3" if name == "product" else f"NCA_S3_{name}": f"s3://{account.bucket}/{place}"
+                      for name, place in job.binaries.items()})
+        given.update({"MARK": job.mark, "WORKERS": str(job.most), "FILES": account.files, "AWS_DEFAULT_REGION": REGION,
+                      "CHECK_ENV": "\n".join(f"export {name}={shlex.quote(value)}" for name, value in found.items())})
     lines = ["#!/bin/bash", f"shutdown -h +{job.minutes}", "exec >/var/log/nca-check.log 2>&1", "export HOME=/root"]
     if job.keep:  # this script runs at the first start only, so every later one needs a timer of its own
         unit = ("[Unit]\nDescription=The end of this test machine\n[Service]\nType=oneshot\n"
@@ -317,8 +427,10 @@ def boot(account: Account, run: str, job: Job, ssh: tuple[str, str], machines: s
     return "\n".join(lines + ([] if role == "peer" else ["shutdown -h now"])) + "\n"
 
 
-def launch(account: Account, run: str, job: Job, image: str, spot: dict[str, float]) -> None:
+def launch(account: Account, run: str, job: Job, spot: dict[str, float]) -> None:
     """Start the machines of one record: spot where it may be interrupted, else on demand."""
+    if job.helpers:  # a new one for each start, so that nobody takes the workers of a lost machine for those of the next
+        job.mark = f"{run}.{job.record}.{os.urandom(2).hex()}"
     kinds = [(kind, spot[kind], True) for kind in USUAL if kind in spot] if job.spot else []
     kinds += [(kind, price, False) for kind, price in (TIMED if job.timed else USUAL).items()]
     ssh = ("", "")
@@ -334,13 +446,15 @@ def launch(account: Account, run: str, job: Job, image: str, spot: dict[str, flo
         if job.keep:  # `minutes` covers the days too, so that an older copy of this program does not end it early
             given.update({"keep-until": f"{now() + job.keep * 86400:.0f}", "awake": str(job.minutes),
                           "minutes": str(job.keep * 24 * 60)})
+        if job.helpers:
+            given["workers"] = job.mark
         tags = [{"Key": k, "Value": v} for k, v in given.items()]
         request = {
-            "ImageId": image, "InstanceType": kind, "MinCount": count, "MaxCount": count,
+            "ImageId": job.image, "InstanceType": kind, "MinCount": count, "MaxCount": count,
             "SubnetId": subnet, "SecurityGroupIds": [account.group] + ([account.web] if job.public else []),
-            "IamInstanceProfile": {"Name": account.profile},
+            "IamInstanceProfile": {"Name": account.out["HelperProfile"] if job.helpers else account.profile},
             "InstanceInitiatedShutdownBehavior": "stop" if job.keep else "terminate",
-            "MetadataOptions": {"HttpTokens": "required", "HttpPutResponseHopLimit": 1},
+            "MetadataOptions": {"HttpTokens": "required", "HttpPutResponseHopLimit": job.hops},
             "BlockDeviceMappings": [{"DeviceName": "/dev/sda1", "Ebs": {"VolumeSize": DISK_GB, "VolumeType": "gp3", "DeleteOnTermination": True}}],
             "TagSpecifications": [{"ResourceType": r, "Tags": tags} for r in ("instance", "volume")],
             "UserData": boot(account, run, job, ssh, machines, role),
@@ -369,11 +483,11 @@ def launch(account: Account, run: str, job: Job, image: str, spot: dict[str, flo
                     continue
                 raise
             job.ids, job.began, job.spot = started, now(), choice[2]
-            job.rate = (choice[1] + EXTRAS) * job.count
+            job.rate = (choice[1] + EXTRAS) * job.count + job.worker_rate
             job.entry = account.note_start(f"{run}.{job.record}.{'spot' if job.spot else 'demand'}", job.rate, job.minutes)
             if job.keep:  # the disk of the stopped machine, counted whole from the start
                 account.note_start(f"{run}.{job.record}.disk", DISK_GB * 0.08 / 730, job.keep * 24 * 60)
-            say(f"{job.record}: {job.count} x {choice[0]}{' spot' if job.spot else ''}, ${job.rate:.2f} an hour, {job.minutes} minutes at most")
+            say(f"{job.record}: {job.count} x {choice[0]}{' spot' if job.spot else ''}{f' and up to {job.most} workers' if job.most else ''}, ${job.rate:.2f} an hour, {job.minutes} minutes at most")
             return
     raise Stop(f"{job.record}: AWS had no machine: {problem}")
 
@@ -406,10 +520,14 @@ def run(args) -> int:
     account = Account()
     if not account.web and any(job.public for job in jobs):
         raise Stop("`public: yes` needs the stack updated with scripts/aws/setup.yaml: nothing started")
+    missing = [name for name in HELPERS_NEED if name not in account.out]
+    if missing and any(job.helpers for job in jobs):
+        raise Stop(f"`role: helpers` needs the stack updated with scripts/aws/setup.yaml, it has no {', '.join(missing)}: nothing started")
     account.sweep()
     spot = spot_prices() if any(job.spot for job in jobs) else {}
     for job in jobs:  # the worst case: every spot machine is lost and runs again on demand
         job.rate = (max(TIMED.values()) if job.timed else max(USUAL.values()) + max(spot.values(), default=0)) * job.count + EXTRAS * job.count
+        job.rate += job.worker_rate * (2 if job.spot else 1)
     disks = sum(DISK_GB * 0.08 / 730 * job.keep * 24 for job in jobs)
     spent, worst = account.spent(), sum(job.cost() for job in jobs) + disks
     if spent + worst > account.limit:
@@ -425,20 +543,27 @@ def run(args) -> int:
     name = f"{dt.datetime.now(dt.timezone.utc):%m%d-%H%M%S}-{os.getpid()}"
     out = Path(args.out or Path(tempfile.gettempdir()) / "nca-checks" / name).resolve()
     account.put(f"runs/{name}/harness.tgz", harness())
-    image = aws("ssm", "get-parameters", "--names", IMAGE)["Parameters"][0]["Value"]
+    for ubuntu in {job.ubuntu for job in jobs}:
+        images = aws("ssm", "get-parameters", "--names", IMAGE.format(ubuntu))["Parameters"]
+        if not images:
+            raise Stop(f"AWS has no image of Ubuntu {ubuntu!r}: nothing started")
+        for job in jobs:
+            job.image = images[0]["Value"] if job.ubuntu == ubuntu else job.image
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     try:
         for job in jobs:
             try:
-                launch(account, name, job, image, spot)
+                launch(account, name, job, spot)
             except Stop as error:
                 job.state, job.why = "machine", str(error)
-        watch(account, name, jobs, image, out)
+        watch(account, name, jobs, out)
     finally:
         left = [i for job in jobs if not job.state for i in job.ids]
         if left:
             account.end(left)
             say(f"ended {len(left)} machines")
+        for job in jobs:
+            clear(account, job)
 
     print()
     for job in jobs:
@@ -447,7 +572,16 @@ def run(args) -> int:
     return 0 if all(job.state in ("passed", "recorded") for job in jobs) else 1
 
 
-def watch(account: Account, name: str, jobs: list[Job], image: str, out: Path) -> None:
+def clear(account: Account, job: Job) -> None:
+    """Remove what NCA started in this check. Its machine does it too, and may have died before it could."""
+    if job.mark and job.ids:
+        account.end(job.ids)
+        if left := account.end_workers(job.mark):
+            say(f"{job.record}: {left} things that NCA made are not gone yet: run `scripts/aws/check clean`")
+    job.mark = ""
+
+
+def watch(account: Account, name: str, jobs: list[Job], out: Path) -> None:
     while waiting := [job for job in jobs if not job.state]:
         time.sleep(POLL)
         done = {key for key in account.keys(f"runs/{name}/") if key.endswith("/done.json")}
@@ -463,6 +597,8 @@ def watch(account: Account, name: str, jobs: list[Job], image: str, out: Path) -
             # A result written just before the machine ended is a result.
             if not finished and f"{place}/done.json" in account.keys(f"{place}/done.json"):
                 finished = True
+            ran = now() - job.began
+            clear(account, job)
             job.ended = now()
             account.put(f"{job.entry}/end_{job.ended:.0f}")
             if finished:
@@ -473,11 +609,11 @@ def watch(account: Account, name: str, jobs: list[Job], image: str, out: Path) -
                     account.end(job.ids if job.keep else [i for i in job.ids if i in alive])
                 if job.state == "passed" and not job.judged:
                     job.state, job.why = "recorded", "ran to its end; compare the results with EXPECTED.md"
-            elif gone and job.spot and job.ended - job.began < 60 * job.minutes - 60:
+            elif gone and job.spot and ran < 60 * job.minutes - 60:
                 say(f"{job.record}: AWS took the spot machine back; once more on demand")
                 account.end([i for i in job.ids if i in alive])
                 job.spot = False
-                launch(account, name, job, image, {})
+                launch(account, name, job, {})
                 continue
             else:
                 account.end(job.ids if job.keep else [i for i in job.ids if i in alive])
@@ -490,8 +626,8 @@ def show(_) -> int:
     account = Account()
     machines = account.machines("Name=instance-state-name,Values=pending,running,stopping,stopped")
     for m in sorted(machines, key=lambda m: m["at"]):
-        print(f"{m['tags'].get('record', '?'):10} {m['type']:12} {'spot' if m['spot'] else 'demand':6} "
-              f"{(now() - m['at']) / 60:4.0f} of {m['tags'].get('minutes', '?')} min  {m['id']}  run {m['tags'].get('run', '?')}")
+        print(f"{'worker' if 'nca-run' in m['tags'] else m['tags'].get('record', '?'):10} {m['type']:12} {'spot' if m['spot'] else 'demand':6} "
+              f"{(now() - m['at']) / 60:4.0f} of {m['tags'].get('minutes', '?')} min  {m['id']}  run {m['tags'].get('nca-run') or m['tags'].get('run', '?')}")
     today = dt.date.today()
     print(f"{len(machines)} machines; {today:%B} is at ${account.spent():.2f} of ${account.limit:.0f}, "
           f"day {today.day} of {calendar.monthrange(today.year, today.month)[1]}")
@@ -499,7 +635,12 @@ def show(_) -> int:
 
 
 def clean(_) -> int:
-    print(f"removed {Account().sweep()} machines and volumes past their time")
+    account = Account()
+    left = account.left_over()
+    print(f"removed {account.sweep()} machines, volumes and access points past their time")
+    for mark in left:  # a disk goes only after its machine
+        if more := account.end_workers(mark):
+            raise Stop(f"{more} things of {mark} are not gone after ten minutes: run it again")
     return 0
 
 
@@ -560,7 +701,7 @@ def main() -> int:
     args = parser.parse_args()
     if not os.environ.get("AWS_ACCESS_KEY_ID"):
         os.environ.setdefault("AWS_PROFILE", STACK)
-    os.environ["AWS_REGION"] = os.environ["AWS_DEFAULT_REGION"] = "us-east-1"  # where the stack and the prices are
+    os.environ["AWS_REGION"] = os.environ["AWS_DEFAULT_REGION"] = REGION
     os.environ["AWS_PAGER"] = ""
     if "ref" in args:
         args.here = not args.ref
