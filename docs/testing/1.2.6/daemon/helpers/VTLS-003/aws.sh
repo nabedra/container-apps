@@ -4,14 +4,18 @@
 # them while the other causes run beside it).
 # minutes: 130
 # timed: yes
+# build: v125 5deee38c9d8b1dcaa351215aa1e5163ee8bb3224
 #
-# TO FILL IN when 1.2.6 is the product: the control is release/1.2.5. Add this line to the header above,
-# with one space after the "#", and with the commit of release/1.2.5 that 1.2.6 was cut from:
-#   build: v125 361a196e64622b0004191610d63097677e32d4d5
-# Until then the product's build is 1.2.5 itself and serves as the control.
+# The control is release/1.2.5 at the commit that 1.2.6 was cut from. A file `smoke` beside this one makes a
+# short run that only shows that every observation finds its field; it is never there in a counted run.
 set -euo pipefail
 here=$(dirname "$0")
 parts=${VTLS_PARTS:-control product}
+if [ -f "$here/smoke" ]; then
+    # (a) reason, event, next try and fix; (e), (f) the stand-ins; (d) the machine names the program.
+    export VTLS_CAUSES=a,e,f,d VTLS_NO_RECOVER=e,f VTLS_LEDGER_MINUTES=2
+    echo "== SMOKE RUN: not the check, nothing here counts"
+fi
 
 for image in caddy:2.11.3 coredns/coredns:1.13.1 nginx:stable-alpine nginx:mainline-alpine busybox:stable \
     python:3.11-slim-bookworm registry:2.8.3; do
@@ -22,7 +26,7 @@ docker build -q -t nca-live-machine:1 -f scripts/live/Dockerfile.machine scripts
 code=0
 for part in $parts; do
     binary=$NCA_BIN
-    [ "$part" != control ] || binary=${NCA_BIN_v125:-$NCA_BIN}
+    [ "$part" != control ] || binary=${NCA_BIN_v125:?the 1.2.5 build is missing}
     echo "== $part"
     bash "$here/run.sh" "$part" "$binary" "$RECORD_OUT/$part" || code=1
 done

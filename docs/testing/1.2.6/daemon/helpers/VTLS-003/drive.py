@@ -35,6 +35,9 @@ LEDGER_MINUTES = float(os.environ.get("VTLS_LEDGER_MINUTES", "71"))  # the recor
 # How long to go on probing when no next_try is shown, and past a shown one, to say how late it was.
 NO_NEXT_TRY = float(os.environ.get("VTLS_NO_NEXT_TRY", "420"))  # the first retry is after 5 min (plan)
 LATE = 150
+# A smoke run (aws.sh) makes some causes only, and does not wait for the next try of some.
+CAUSES = os.environ.get("VTLS_CAUSES", "a,b,c,e,f,g,d").split(",")
+NO_RECOVER = os.environ.get("VTLS_NO_RECOVER", "").split(",")
 
 record = {"kind": KIND, "causes": {}, "events": [], "env": {}}
 
@@ -151,7 +154,7 @@ def start(letter, domain, address, **more):
 
 def recover(letter, case, address):
     """After the fix: probe until a valid certificate is served or the record's time is well over."""
-    if KIND == "control":
+    if KIND == "control" or letter in NO_RECOVER:
         return  # the control row is only about the reason
     case["fixed_at"] = round(time.time(), 3)
     latest = sample(case["app"], case["domain"])
@@ -282,14 +285,20 @@ def cause_d():
     dns("d1.nca.test", IPS["m3"])
     first = start("d1", "d1.nca.test", IPS["m3"], machine_id=ident)
     wait_https(first, IPS["m3"], first["deployed_at"] + 90)
-    said = []
-    for label, args in (("machine get", ("nca", "--json", "machine", "get", ident)),
-                        ("machines", ("nca", "machines")),
-                        ("journal", ("journalctl", "-u", "nca*", "--no-pager", "-n", "3000"))):
-        _, out, _ = mx("m1" if label != "journal" else "m3", *args)
-        lines = [line.strip()[:300] for line in out.splitlines() if HOLDER in line]
-        if lines:
-            said.append(f"{label}: {lines[-1]}")
+    until = time.time() + 30  # the machine reports what is wrong with its ingress when it next looks at it
+    while True:
+        said = []
+        for label, args in (("machine get", ("nca", "--json", "machine", "get", ident)),
+                            ("machines", ("nca", "machines")),
+                            ("journal", ("journalctl", "-u", "nca*", "--no-pager", "-n", "3000"))):
+            _, out, _ = mx("m1" if label != "journal" else "m3", *args)
+            lines = [line.strip()[:300] for line in out.splitlines() if HOLDER in line]
+            if lines:
+                said.append(f"{label}: {lines[-1]}")
+        if said or time.time() > until:
+            break
+        time.sleep(3)
+    first["ingress_note"] = (nca_json("machine", "get", ident) or {}).get("ingress_note")
     first["machine_names_program"], first["machine_said"] = bool(said), "; ".join(said) or "nothing"
     # Both taken: give the role up, take 443 too, take the role again.
     ingress(False)
@@ -406,6 +415,14 @@ def finish(visitors):
             file.write("\n".join(keep[-2000:]) + "\n")
     with open(f"{OUT}/record.json", "w") as file:
         json.dump(record, file, indent=1)
+    for letter, case in record["causes"].items():
+        found = {k: next((s[k] for s in case.get("samples") or [] if s.get(k)), None)
+                 for k in ("status_reason", "status_next_try", "list_reason", "list_text")}
+        note(f"seen ({letter}): " + json.dumps(found)[:900]
+             + (f" ingress_note={case['ingress_note']!r}" if "ingress_note" in case else ""))
+    for delivery in record["events"]:
+        if str((delivery.get("event") or {}).get("type")).startswith("certificate."):
+            note(f"seen event: signed={delivery.get('signature_ok')} {json.dumps(delivery['event'])[:600]}")
 
 
 def main():
@@ -423,10 +440,10 @@ def main():
             dns("churn.nca.test", OUTSIDE)
             start("churn", "churn.nca.test", OUTSIDE)
             threading.Thread(target=churn, args=(stop,), daemon=True).start()
-        causes = [cause_a, cause_b, cause_c]
+        causes = {"a": cause_a, "b": cause_b, "c": cause_c}
         if KIND == "product":
-            causes += [cause_e, cause_f, cause_g, cause_d]
-        for cause in causes:
+            causes.update(e=cause_e, f=cause_f, g=cause_g, d=cause_d)
+        for cause in [causes[letter] for letter in CAUSES if letter in causes]:
             try:
                 cause()
             except Exception as error:  # noqa: BLE001 - one cause that breaks leaves the others
