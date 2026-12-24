@@ -76,7 +76,9 @@ def why(rows):
     """The failures by kind, short."""
     count = {}
     for r in rows:
-        key = r.get("err") or f"{r['st']} {r.get('v')}"
+        key = f"{r.get('head_st', r['st'])} {r.get('v')}"
+        if err := r.get("err"):
+            key = f"{err} ({key})"
         count[key] = count.get(key, 0) + 1
     return ", ".join(f"{n}x {k}" for k, n in sorted(count.items(), key=lambda x: -x[1])[:4]) or "none"
 
@@ -89,10 +91,10 @@ def rate(rows, seconds, ingresses=(1, 2)):
     return kept, speed
 
 
-def late_replies(run, start, end, old, ingress=None):
-    in_flight = [r for r in run.load if r["s"] < start <= r["e"] < end
-                 and (ingress is None or r["g"] == ingress) and r.get("v") != old]
-    return f"{len(in_flight)} earlier requests answered during the window by another version or missing one: {why(in_flight)}"
+def late_wrong_replies(run, start, end, old, ingress=None):
+    """HTTP heads of requests sent before the recovery window."""
+    return [r for r in run.load if r["s"] < start <= r.get("a", float("inf")) < end
+            and (ingress is None or r["g"] == ingress) and r.get("v") != old]
 
 
 def env_of(value):
@@ -179,10 +181,11 @@ def case(run, c, only=None):
             other = [r for r in window if not (r["st"] == 200 and r.get("v") == old)]
             kept_window, speed = rate(window, seconds)
             got = sum(x["t"] >= start for x in new)
+            late = late_wrong_replies(run, start, start + seconds, old)
             text = (f"{len(window) - len(other)} of {len(window)} requests sent in the {seconds:.0f} s from "
                     f"{delay} s after the first broken one are answered by {old}; others: "
                     f"{why(other)}; {got} reached the bad pods after the window started; "
-                    f"{late_replies(run, start, start + seconds, old)}")
+                    f"{len(late)} earlier requests returned a wrong version inside the window: {why(late)}")
             if seconds != 60:
                 kept_window, speed = False, f"{seconds:g} s recorded, 60 s required"
             if letter == "e":
@@ -194,7 +197,7 @@ def case(run, c, only=None):
             if not kept_window:
                 line("NOT OBSERVED", tag(3), f"the load fell behind ({speed}); {text}")
             else:
-                check(not other, tag(3), text)
+                check(not other and not late, tag(3), text)
     if only is not None:
         return
 
@@ -245,7 +248,8 @@ def case(run, c, only=None):
 
 
 def ten(run, d):
-    old, ready, broke = d["old"], d["ready"], d["first_broken"]
+    old, startup, ready, broke = d["old"], d.get("startup"), d["ready"], d["first_broken"]
+    acked = d.get("t_third_acked")
     third_generation = app_generation(d["third"])
     updates = [event for event in app_events(d["events"], third_generation) if event["type"] == "app.updated"]
     committed = updates[0]["timestamp"] / 1000 if len(updates) == 1 else None
@@ -255,13 +259,17 @@ def ten(run, d):
     third_failures = [times[2] for ingress in (1, 2)
                       if len(times := sorted(x["t"] for x in run.requests("a10", ingress) if x["w"] == 500)) >= 3]
     earliest_verdict = min(verdicts + third_failures, default=float("inf"))
-    if (ready is None or broke is None or committed is None
-            or not ready <= broke <= committed or committed + 0.001 >= min(ready + 10, earliest_verdict)):
+    # Event time comes from the Raft entry; the successful reply bounds when it committed.
+    if (startup is None or ready is None or broke is None or committed is None or acked is None
+            or not startup <= ready <= broke <= d["t_third"] <= acked < min(startup + 10, earliest_verdict)
+            or committed + 0.001 < d["t_third"] or committed > acked):
         line("NOT OBSERVED", "(10)", f"could not place the committed third deploy inside (a)'s active trial; "
-             f"ready {ready}, first broken {broke}, third committed {committed}, earliest verdict {earliest_verdict}")
+             f"startup {startup}, ready {ready}, first broken {broke}, event {committed}, "
+             f"deploy reply {acked}, earliest verdict {earliest_verdict}")
         return
-    window = run.sent(committed, d["t_end"])
-    kept, speed = rate(window, d["t_end"] - committed)
+    window_start = max(committed, d["t_third"])
+    window = run.sent(window_start, d["t_end"])
+    kept, speed = rate(window, d["t_end"] - window_start)
     other = [r for r in window if not (r["st"] == 200 and r.get("v") in (old, "t10"))]
     third = min((r["e"] for r in window if r.get("v") == "t10" and r["st"] == 200), default=None)
     olds = {x["id"] for x in d["before"] if x["app"] == "web" and x["v"] == old and x["running"]}
@@ -313,7 +321,7 @@ def nine(run, d):
     how, version = d["how"], d["version"]
     tag = f"(9){how}"
     name = "leader killed" if how == "kill" else "ingress 2 cut off from the controller"
-    proof, ready, first = d["proof"], d.get("ready"), d.get("first_routed")
+    proof, startup, ready, first = d["proof"], d.get("startup"), d.get("ready"), d.get("first_routed")
     voters = set(d["voters"]) if isinstance(d["voters"], list) else set()
     ingresses = {m["m"] for m in d["layout"] if m["ingress"]}
     if how == "kill":
@@ -329,13 +337,14 @@ def nine(run, d):
                 and proof.get("after") == blocked and proof.get("end") == blocked
                 and all(drops.get(chain, 0) > 0 and drops_end.get(chain, 0) > drops[chain]
                         for chain in ("inbound", "outbound")))
-    in_time = ready is not None and first is not None and ready <= first <= d["began"] <= d["landed"] <= ready + 1
+    in_time = (startup is not None and ready is not None and first is not None
+               and startup <= ready <= first <= d["began"] <= d["landed"] <= startup + 1)
     if how == "kill":
         verdicts = [e["timestamp"] / 1000 for e in app_events(d["events"], app_generation(d["deployment"]))
                     if e["type"] == "app.degraded" and names(e["data"].get("message"), "a")]
         in_time = in_time and not any(at <= d["landed"] for at in verdicts)
     print(f"INFO {tag} {name}: {proof}; voters {sorted(voters)}, ingress {sorted(ingresses)}; "
-          f"ready {ready}, first routed {first}, fault started {d['began']}, landed {d['landed']}; "
+          f"startup {startup}, ready {ready}, first routed {first}, started {d['began']}, landed {d['landed']}; "
           f"deploy {d['deployment'].get('state')}")
     for ingress in (1, 2):
         sentence = f"{tag}{ingress}"
@@ -360,14 +369,29 @@ def nine(run, d):
         reached = [x["t"] for x in requests if x["t"] >= start]
         last = max(x["t"] for x in requests)
         kept, speed = rate(window, d["window"], (ingress,))
+        late = late_wrong_replies(run, start, end, d["old"], ingress)
         summary = (f"{name} {d['landed'] - ready:.2f} s after readiness; last request routed to trial "
                    f"{last - broke:.2f} s after first 500 (at most 3), {len(reached)} after the deadline; "
                    f"{len(window) - len(other)} of {len(window)} answered by {d['old']}; others: {why(other)}; "
-                   f"{late_replies(run, start, end, d['old'], ingress)}")
+                   f"{len(late)} earlier requests returned a wrong version inside the window: {why(late)}")
         if not kept:
             line("NOT OBSERVED", sentence, f"the load fell behind ({speed}); {summary}")
         else:
-            check(not reached and not other, sentence, summary)
+            check(not reached and not other and not late, sentence, summary)
+
+
+def report_control(run, c):
+    """Record whether the broken generation graduated and served both methods."""
+    deployment = c["deployment"]
+    failed = [e for e in app_events(c["events"], app_generation(deployment))
+              if e["type"] == "app.degraded" and names(e["data"].get("message"), "a")]
+    active = [pod for pod in c["after"] if pod["app"] == "web" and pod["running"]]
+    all_bad = len(active) == 3 and all(pod["v"] == "a" for pod in active)
+    replies = run.sent(c["t_deploy"], c["t_good"])
+    direct_bad = [r for r in replies if r["st"] == 500 and r.get("v") == "a"]
+    got = {method: sum(r["m"] == method for r in direct_bad) for method in ("G", "P")}
+    print(f"INFO control completion: deploy {deployment.get('state')}, all 3 live pods are (a): {all_bad}, "
+          f"{len(failed)} rejection events, responses from (a): {got['G']} GET and {got['P']} POST at 500")
 
 
 def main():
@@ -379,6 +403,7 @@ def main():
     if mode == "control":
         if "a" in cases:
             case(run, cases["a"], only=(1, 2, 3))
+            report_control(run, cases["a"])
         failed = [s for r, s in lines if r == "FAIL"]
         good = {"(1)a", "(2)a", "(3)a"} <= set(failed)
         print(f"CONTROL {'held' if good else 'DID NOT HOLD'}: the trial that never fails failed {failed}")

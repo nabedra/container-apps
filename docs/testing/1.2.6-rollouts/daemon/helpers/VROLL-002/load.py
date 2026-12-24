@@ -2,7 +2,8 @@
 answer never delays the next request. One JSON line for each request, when it is over:
 
   i  number   g  ingress machine (1, 2)   m  G or P   s  sent   e  over (time.time())
-  st status (0: no answer)                v  the version that answered   err  why there is no answer
+  a  response-head arrival               st status (0: incomplete answer)
+  v  the version that answered           err why there is no complete answer
 
 A request fails when it has no 200 with a version. It is never sent again by the load.
 Connections are kept and reused like a browser's; one that was idle for 5 s is dropped first.
@@ -29,14 +30,16 @@ out = open(args.out, "a", buffering=1 << 16)
 stop = False
 
 
-async def answer(reader):
+async def answer(reader, record):
     head = await reader.readuntil(b"\r\n\r\n")
+    arrived = round(time.time(), 4)
     lines = head.decode("latin-1").split("\r\n")
     status = int(lines[0].split()[1])
     headers = {}
     for line in lines[1:]:
         name, _, value = line.partition(":")
         headers[name.strip().lower()] = value.strip()
+    record.update(a=arrived, head_st=status, v=headers.get("x-version"))
     if "content-length" in headers:
         await reader.readexactly(int(headers["content-length"]))
     elif headers.get("transfer-encoding", "").lower() == "chunked":
@@ -71,9 +74,9 @@ async def one(number, ingress, method):
             writer.write(b"%s /?n=%d HTTP/1.1\r\nHost: %s\r\nX-Load-Id: %d\r\nX-Load-Ingress: %d\r\n%s\r\n%s"
                          % (method.encode(), number, args.host.encode(), number, ingress + 1, length, body))
             await writer.drain()
-            status, headers = await answer(reader)
+            status, headers = await answer(reader, record)
             record["st"] = status
-            record["v"] = headers.get("x-version")
+            del record["head_st"]
             if headers.get("connection", "").lower() == "close":
                 writer.close()
             else:

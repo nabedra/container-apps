@@ -21,6 +21,7 @@ VERSION = os.environ.get("VERSION", "0")
 PORT = int(os.environ.get("PORT", "8080"))
 POD = socket.gethostname()
 QUIET = MODE in ("good", "p10")
+startup_seen = False
 ready_at = None
 
 
@@ -52,7 +53,7 @@ def die():
 
 
 async def serve(reader, writer):
-    global ready_at
+    global startup_seen, ready_at
     try:
         while True:
             line = await reader.readline()
@@ -69,11 +70,16 @@ async def serve(reader, writer):
             if int(headers.get(b"content-length", 0)):
                 await reader.readexactly(int(headers[b"content-length"]))
             if path.startswith(b"/health"):
-                if ready_at is None and b"probe=ready" in path:
-                    ready_at = time.time()
-                    log("ready")
-                    if MODE == "exit":
-                        asyncio.get_running_loop().call_later(3, die)
+                if b"probe=ready" in path and ready_at is None:
+                    # NCA runs startup and readiness in order with the same HTTP path.
+                    if not startup_seen:
+                        startup_seen = True
+                        log("startup")
+                    else:
+                        ready_at = time.time()
+                        log("ready")
+                        if MODE == "exit":
+                            asyncio.get_running_loop().call_later(3, die)
                 what = 200
             else:
                 what = behaviour()

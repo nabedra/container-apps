@@ -352,11 +352,13 @@ class Cluster:
         # Trigger on traffic. A readiness probe alone does not prove (a) entered the trial.
         until("the first broken request of a10", 60, lambda: self.first_broken("a10", "all500"), 0.01)
         third_sent, third = self.api.deploy("web", "t10", "good", retry=False)
+        third_acked = time.time()
         taken = self.takeover("web", "t10", self.load, third)
         time.sleep(10)
         note("ten", old=old, before=before, after=containers(), t_deploy=sent, t_third=third_sent, t_taken=taken,
              t_end=time.time(), watchers_alive=all(p.poll() is None for p in self.pods.processes),
-             first_broken=self.first_broken("a10", "all500"),
+             first_broken=self.first_broken("a10", "all500"), t_third_acked=third_acked,
+             startup=self.pods.first("a10", "startup"),
              ready=self.pods.first("a10", "ready"), first=self.api.deployment(ident),
              third=self.api.deployment(third), events=self.api.new_events())
         self.version, self.since = "t10", time.time()
@@ -412,17 +414,20 @@ class Cluster:
                 raise RuntimeError("the elected leader did not have a running daemon")
 
         sent, ident = self.api.deploy("web", version, "all500")
-        ready = until("the new version passes its first readiness probe", 60,
+        startup = until("the new version passes startup", 60, lambda: self.pods.first(version, "startup"), 0.01)
+        if startup is None:
+            raise RuntimeError("the new version did not pass startup")
+        ready = until("the new version passes readiness", max(0, startup + 0.70 - time.time()),
                       lambda: self.pods.first(version, "ready"), 0.01)
         if ready is None:
-            raise RuntimeError("the new version did not pass readiness")
+            raise RuntimeError("the new version did not pass readiness in time for the fault")
         # Only cut once the worker's ingress has received the new view. An earlier
         # cut would keep it on the old version even if local trial rejection were broken.
         ingress = ("2",) if how == "cut" else ("1", "2")
-        first_routed = until("the trial reaches the fault target", max(0, ready + 0.70 - time.time()),
+        first_routed = until("the trial reaches the fault target", max(0, startup + 0.70 - time.time()),
                              lambda: self.pods.first(version, "req", g=ingress), 0.01)
         if first_routed is None:
-            raise RuntimeError(f"no trial request at the fault target within {time.time() - ready:.3f} s of readiness")
+            raise RuntimeError(f"no trial request at the fault target within {time.time() - startup:.3f} s of startup")
         began = time.time()
         if how == "kill":
             done = machine(leader, "sh", "-ec",
@@ -457,7 +462,7 @@ class Cluster:
             proof["drops_end"] = cut_counters()
             proof["checked_at"] = time.time()
         record = {"how": how, "version": version, "old": old, "t_deploy": sent, "began": began, "landed": landed,
-                  "ready": ready, "first_routed": self.pods.first(version, "req"), "firsts": firsts,
+                  "startup": startup, "ready": ready, "first_routed": self.pods.first(version, "req"), "firsts": firsts,
                   "window": WINDOW, "proof": proof, "layout": layout, "voters": voter_machines,
                   "deployment": self.api.deployment(ident), "events": self.api.new_events()}
         note("nine", **record)
