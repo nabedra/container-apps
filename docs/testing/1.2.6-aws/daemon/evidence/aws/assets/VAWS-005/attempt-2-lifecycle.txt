@@ -1,0 +1,27 @@
+Selected retained lifecycle and helper records, with identifiers omitted. UTC.
+2026-12-24T12:12:11.200000+00:00 run.succeeded job=my-machines
+2026-12-24T12:12:59.479000+00:00 pod.scheduled app=vaws-db
+2026-12-24T12:12:59.682000+00:00 volume.create app=vaws-db can_initialize_ebs=True type=persistent size=1Gi
+2026-12-24T12:13:04.604000+00:00 run.succeeded job=aws-volumes
+2026-12-24T12:23:05.659000+00:00 pod.draining app=vaws-db
+2026-12-24T12:23:05.659000+00:00 app.deleted app=vaws-db
+2026-12-24T12:23:05.676000+00:00 pod.stopped app=vaws-db
+2026-12-24T12:23:05.681000+00:00 volume.detach app=vaws-db
+2026-12-24T12:23:11.285000+00:00 run.succeeded job=aws-volumes
+2026-12-24T12:23:11.681000+00:00 volume.delete app=vaws-db
+2026-12-24T12:23:12.590000+00:00 run.succeeded job=aws-volumes
+2026-12-24T12:24:06.681000+00:00 machine.idle
+2026-12-24T12:24:08.373000+00:00 machine.left
+2026-12-24T12:24:08.615000+00:00 run.succeeded job=my-machines
+
+2026-12-24T12:24:08.380000+00:00 vaws5: ended the idle machine
+2026-12-24T12:23:12.472000+00:00 nca-aws: volume delete is done
+2026-12-24T12:23:11.152000+00:00 nca-aws: volume detach is done
+2026-12-24T12:13:00.586000+00:00 nca-aws: created an EBS disk for the requested volume
+2026-12-24T12:13:02.861000+00:00 nca-aws: attaching the disk to the requested machine
+2026-12-24T12:13:04.493000+00:00 nca-aws: volume create is done
+2026-12-24T12:12:10.939000+00:00 vaws5: started a t3.medium
+
+Worker report: os=ubuntu:24.04, arch=x86_64, nca=nca 1.2.6 (admin API v3), docker=29.1.3, daemon=active, uptime=677.28
+Worker report: os=ubuntu:24.04, arch=x86_64, nca=nca 1.2.6 (admin API v3), docker=29.1.3, daemon=active, uptime=692.39
+Worker report: os=ubuntu:24.04, arch=x86_64, nca=nca 1.2.6 (admin API v3), docker=29.1.3, daemon=active, uptime=707.51
