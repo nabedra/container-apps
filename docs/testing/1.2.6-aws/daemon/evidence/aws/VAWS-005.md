@@ -1,4 +1,4 @@
-# VAWS-005 — FAIL
+# VAWS-005 — PASS
 
 ## Attempt 1 — 24 December 2026
 
@@ -152,9 +152,59 @@ scripts/aws/check run VAWSA-005 --ref 2aec207a48e4b0f02e6c16e28c1b4c05efc1a94e
 
 Criterion 2 failed in all three attempts. Criteria 1 and 3–7 and the
 negative control were not selected in the last two attempts. Their passing
-observations remain in attempt 1. **Final record verdict: FAIL.** The
-owner-authorized round is exhausted. A future corrective check would need
+observations remain in attempt 1. **Verdict after attempt 3: FAIL.** That
+owner-authorized round was exhausted. A future corrective check would need
 to show that the same custom-worker disk becomes ready, passes the 16 MiB
 write and SHA-256 readback, and is independently confirmed attached to
 the worker's instance while retaining the initialization guard for unsafe
-attachments. No further run was made.
+attachments. No further run was made in that round.
+
+## Attempt 4 — 24 December 2026
+
+The owner authorized two additional corrective rounds. This was the first
+of those rounds for criterion 2. The same isolated check, `VAWSA-005`, ran
+on product and check commit `2084cf07e22219d7ddbbc0ca260a7a2dc4619a90`
+under harness `d955493ab24fbaa6f26553ee642450df9c1d51de`. The daemon
+binary SHA-256 was
+`4fe8a3cec8c025451fd16a50eae17dd8c312631e50a7fdf263a7912ce32a9307`.
+The real AWS test used one `m7i.xlarge` Ubuntu 24.04 spot controller with
+four CPUs and 15 GB of memory, one `t3.medium` Ubuntu 24.04 worker and a
+1 GiB persistent disk. The worker reported an active nca 1.2.6 daemon,
+admin API v3 and Docker 29.1.3. The check script ran 229 s. Its host
+reported a 310 s run and the harness returned 423 s after controller
+launch, within the 90-minute budget. The harness exited 0.
+
+| Criterion 2 observation | Verdict | Measured result |
+| --- | --- | --- |
+| Custom handler with `aws_role` | PASS | The check found all six expected variable names in the handler's environment. |
+| Custom worker joins | PASS | The custom handler started a tagged `t3.medium` that joined in 91 s against the 900 s limit. |
+| Persistent volume works | PASS | The custom-worker app was ready at the first readiness poll against 600 s. It wrote 16 MiB to the mounted ext4 volume and read back the matching SHA-256. An independent EC2 query confirmed attachment to exactly the custom worker's instance. |
+| Custom worker ends | PASS | The custom handler ended its instance and the worker disappeared 75 s after the app was removed against 600 s. Volume detach and delete helper runs succeeded. |
+
+The controller emitted `volume.create` with `can_initialize_ebs=true` at
+14:07:47.285 UTC. The helper logged creation, the whole-second receipt
+being pinned to a precise creation time, attachment, and `verified fresh
+EBS creation and first attachment` at 14:07:51.227 UTC. It logged `volume
+create is done` immediately after. The pod and app were ready at
+14:07:53.905 UTC. The check's readback and independent attachment
+assertions therefore established criterion 2.
+
+The script reported cleanup complete at 14:09:53 UTC. A run-specific
+read-only EC2 inventory confirmed both the controller and worker were
+terminated, with zero controller-tag volumes and zero worker-tag volumes.
+The harness scanned 11 files and reported no key found. The
+[sanitized check log](assets/VAWS-005/attempt-4-check.txt) and
+[selected lifecycle and helper records](assets/VAWS-005/attempt-4-lifecycle.txt)
+contain the assertions and observations. Original artifacts remain private.
+To reproduce the focused diagnostic from the pinned harness checkout with
+the established AWS fixture in an authorized round:
+
+```sh
+scripts/aws/check run VAWSA-005 --ref 2084cf07e22219d7ddbbc0ca260a7a2dc4619a90
+```
+
+Criterion 2 now passes. Criteria 1 and 3–7 and the negative control were
+`NOT SELECTED` in this focused run. Their passing observations remain
+documented in attempt 1. Taken together, every criterion and the negative
+control has a passing observation. **Record verdict: PASS.** No second
+additional round was needed.
