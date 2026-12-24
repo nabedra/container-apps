@@ -6,11 +6,13 @@
 ## Beside (1): restarts of the ingress
 
 Not a sentence of the row. The daemon ends an ingress process that does not answer three questions in a
-row (about ten seconds), logs "the ingress does not answer; it is started again", and systemd starts it
-again. Load alone must never do that. After each load phase, and 15 s after the last, `run.sh` counts that
-line in the journal of `nca` and takes the number, `NRestarts` and pid of each `nca-ingress@N`, on each
-machine; no log is kept. `judge.py` prints both beside (1). A count above 0 is a finding: the ingress was
-restarted during the measurement.
+row if it used no CPU meanwhile, ten if it did, logs "the ingress does not answer; it is started again",
+and systemd starts it again. Load alone must never do that. After each load phase, and 60 s after the last
+(longer than the 45 s ten questions can take), `run.sh` counts that line in the journal of `nca` and takes
+the number, `NRestarts` and pid of each `nca-ingress@N`, on each machine. A line can come one phase after
+the hang began. `judge.py` prints both beside (1). A count above 0 is a finding: the ingress was restarted
+during the measurement. The journals of `nca` and `nca-ingress*` of the whole run are brought back with the
+results (`journal-*.log.gz`), for whoever explains a failure; they are not committed.
 
 ## Setup
 

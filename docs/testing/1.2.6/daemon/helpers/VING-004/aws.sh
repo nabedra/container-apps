@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # VING-004. About 100 minutes, much of it waiting for TIME_WAIT of the test before.
-# minutes: 130
+# minutes: 150
 # timed: yes
 # build: old 5deee38c
 # build: control docs/testing/1.2.6/daemon/helpers/VING-004/control.patch

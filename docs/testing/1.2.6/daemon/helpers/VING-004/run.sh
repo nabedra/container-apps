@@ -31,8 +31,17 @@ systems=(caddy)
 declare -A BIN=([caddy]=$caddy_bin)
 [ -z "$our_bin" ] || { systems+=(ours); BIN[ours]=$our_bin; }
 
+# The journals of the daemon and the ingress of the whole run, beside the results: a run whose logs are lost
+# cannot be explained. They are not evidence and do not go into the repository.
+journals() { # system
+  [ "$(docker inspect -f '{{.State.Running}}' "$P-$1" 2>/dev/null)" = true ] || return 0
+  timeout 300 docker exec "$P-$1" journalctl -u nca -u 'nca-ingress*' --no-pager -o short-iso-precise 2>&1 |
+    sed -E 's/nca_v1\.[A-Za-z0-9_.=-]+/<admin key>/g' | gzip >"$out/journal-$1.log.gz" || true
+}
+
 cleanup() {
   for s in caddy ours; do
+    journals "$s"
     docker rm -f "$P-$s" >/dev/null 2>&1 || true
     docker volume rm "$P-$s-docker" >/dev/null 2>&1 || true
   done
@@ -329,10 +338,8 @@ print(json.dumps({"system": s, "test": "scale-one-more", "deploy_ms": int(after)
   say "$s: (6) 2,000 requests a second over all domains"
   line=$(client "$s" "$work/load" spread -domains "$DOMAINS" -extra added.ving.test -dur "${SECS}s")
   record "$(python3 -I -c 'import json,sys; print(json.dumps({"system": sys.argv[1], "test": "scale-spread", **json.loads(sys.argv[2])}))' "$s" "$line")"
-  sleep 15 # three unanswered questions take about ten seconds
   watch "$s" scale-spread 0
   memory "$s" after-6
-  mx "$s" journalctl -u nca --no-pager -p warning </dev/null 2>&1 | tail -n 30 | sed -E 's/nca_v1\.[A-Za-z0-9_.=-]+/<admin key>/g' | cut -c1-300 >"$out/$s-warnings.log" || true
 }
 
 if [ "${DOMAINS:-0}" -gt 0 ]; then
@@ -340,12 +347,14 @@ if [ "${DOMAINS:-0}" -gt 0 ]; then
   if [ -n "$our_bin" ]; then
     # Caddy's machine would go on working on the ingress's cores.
     s=ours
+    journals caddy
     docker stop -t 10 "$P-caddy" >/dev/null
   fi
   (scale "$s") || say "$s: (6) could not be measured"
 fi
-# A line for a hang that began at the end of the last phase comes after it.
-sleep 15
+# A line for a hang that began at the end of the last phase comes after it: the daemon asks every 5 s, then
+# every second, waits 3 s for each answer and gives a busy process ten questions, 45 s at most.
+sleep 60
 for m in "${systems[@]}"; do
   [ "$(docker inspect -f '{{.State.Running}}' "$P-$m")" != true ] || watch "$m" end 0
 done
