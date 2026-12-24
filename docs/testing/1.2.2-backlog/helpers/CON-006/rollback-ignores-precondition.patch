@@ -1,0 +1,11 @@
+--- a/daemon/src/state/deploy.rs
++++ b/daemon/src/state/deploy.rs
+@@ -1981,7 +1981,7 @@
+     revision: u64,
+     expected_revision: Option<u64>,
+ ) -> Response {
+-    check_version(ctx.c, "app", app, expected_revision)?;
++    let _ = expected_revision; // mutant: the precondition of a rollback is ignored
+     let current = cluster_revision(ctx.c)?;
+     let Some(stored) = load_decl(ctx.c, app)? else {
+         return Err(Error::not_found(format!("app {app:?} not found")));

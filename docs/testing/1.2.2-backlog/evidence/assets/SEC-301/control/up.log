@@ -1,0 +1,9 @@
+commit 5bf26080af543f2e306b056ce9f88976fc90d268; binary /home/dev/nca123/rel/mut-SEC-301 sha256 5de9b07934e20c229a492491e424f0c323ca3e2e84a19f58e39570cf70d8bdea
+uptime  04:44:07 up 1 day,  5:27,  1 user,  load average: 6.05, 5.67, 5.93
+sdk tree sha256 bad920c0ba484581d43c01d97ac7624de24f01719f3d45c004667c18824d7cd0
+Prepared nca-bl-sec301 at 172.31.241.29:5000; log /home/dev/nca123/live-nca-bl-sec301/fixture.log
+fleet up: m1 m2 m3 m4 idle; load 7.88 6.30 6.14
+receiver and capture endpoint up in the client container
+handler image id sha256:41fba8b281f49e1f857d4dd7dc326dd036952a57a12082767fdb69d52157777c pushed as 172.31.241.29:5000/live/sec301-handler:1
+/usr/sbin/mkfs.ext4
+up done; uptime  04:45:10 up 1 day,  5:28,  1 user,  load average: 6.58, 6.09, 6.07

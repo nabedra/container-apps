@@ -1,0 +1,602 @@
+[
+ {
+  "kind": "R",
+  "id": "S0",
+  "text": "3 controllers and a worker are active",
+  "ok": true,
+  "detail": {}
+ },
+ {
+  "kind": "R",
+  "id": "P1",
+  "text": "two responders for volume.create (an exact job and a pattern job, both infrastructure) are refused at deploy with 409",
+  "ok": true,
+  "detail": {
+   "status": 409,
+   "code": "conflict",
+   "message": "conflict: job/c317-p1b and job/c317-p1a both handle volume.create (request req_89a37d0a62514167ac715868f903929a)"
+  }
+ },
+ {
+  "kind": "R",
+  "id": "P2",
+  "text": "one job naming volume.create and volume.* is refused with 400 at on[1]",
+  "ok": true,
+  "detail": {
+   "status": 400,
+   "error": {
+    "code": "invalid",
+    "message": "resources[0].on[1]: overlaps another event pattern",
+    "path": "resources[0].on[1]",
+    "request_id": "req_62a0469770554411b07d7d43334e0a01"
+   }
+  }
+ },
+ {
+  "kind": "R",
+  "id": "P3",
+  "text": "a job with port, health or metrics_port is refused (400); the same job without them is accepted",
+  "ok": true,
+  "detail": {
+   "P3-port": 400,
+   "P3-health": 400,
+   "P3-metrics_port": 400,
+   "P3-none": 200
+  }
+ },
+ {
+  "kind": "L",
+  "id": "P3",
+  "text": "port, health and metrics_port of a handler's pod spec are accepted and ignored (here: refused)",
+  "ok": false,
+  "detail": {
+   "P3-port": 400,
+   "P3-health": 400,
+   "P3-metrics_port": 400,
+   "P3-none": 200
+  }
+ },
+ {
+  "kind": "L",
+  "id": "P1",
+  "text": "an exact handler and a prefix.* handler of one app can both be deployed (here: refused for responders)",
+  "ok": false,
+  "detail": {}
+ },
+ {
+  "kind": "R",
+  "id": "S1",
+  "text": "the webhook receiver (throwaway CA) is up in the client container",
+  "ok": true,
+  "detail": {}
+ },
+ {
+  "kind": "R",
+  "id": "C-capacity.needed",
+  "text": "at least 20 committed capacity.needed events after the deploy",
+  "ok": true,
+  "detail": {
+   "count": 20,
+   "ids": [
+    53,
+    62,
+    77,
+    92,
+    101,
+    116,
+    131,
+    144,
+    155,
+    170,
+    182,
+    194,
+    205,
+    276,
+    287,
+    298,
+    309,
+    320,
+    331,
+    340
+   ]
+  }
+ },
+ {
+  "kind": "R",
+  "id": "C-volume.create",
+  "text": "at least 20 committed volume.create events after the deploy",
+  "ok": true,
+  "detail": {
+   "count": 20,
+   "ids": [
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49
+   ]
+  }
+ },
+ {
+  "kind": "R",
+  "id": "C-volume.detach",
+  "text": "at least 20 committed volume.detach events after the deploy",
+  "ok": true,
+  "detail": {
+   "count": 20,
+   "ids": [
+    249,
+    250,
+    251,
+    252,
+    253,
+    254,
+    255,
+    256,
+    257,
+    258,
+    259,
+    260,
+    261,
+    262,
+    263,
+    264,
+    265,
+    266,
+    267,
+    268
+   ]
+  }
+ },
+ {
+  "kind": "R",
+  "id": "C-volume.attach",
+  "text": "at least 20 committed volume.attach events after the deploy",
+  "ok": true,
+  "detail": {
+   "count": 20,
+   "ids": [
+    392,
+    393,
+    394,
+    395,
+    396,
+    397,
+    398,
+    399,
+    400,
+    401,
+    402,
+    403,
+    404,
+    405,
+    406,
+    407,
+    408,
+    409,
+    410,
+    411
+   ]
+  }
+ },
+ {
+  "kind": "R",
+  "id": "C-machine.joined",
+  "text": "at least 20 committed machine.joined events after the deploy",
+  "ok": true,
+  "detail": {
+   "count": 20,
+   "ids": [
+    508,
+    511,
+    514,
+    517,
+    520,
+    523,
+    526,
+    529,
+    532,
+    535,
+    538,
+    541,
+    544,
+    547,
+    550,
+    553,
+    556,
+    559,
+    562,
+    565
+   ]
+  }
+ },
+ {
+  "kind": "R",
+  "id": "R1",
+  "text": "for every committed event after the deploy (every type), each job whose pattern matches has exactly one run with that event, every other job none",
+  "ok": true,
+  "detail": {
+   "events": 558,
+   "mismatches": 0,
+   "first": []
+  }
+ },
+ {
+  "kind": "R",
+  "id": "R1b",
+  "text": "every run of the four jobs belongs to an event after the deploy",
+  "ok": true,
+  "detail": {
+   "unknown": [],
+   "runs": 160
+  }
+ },
+ {
+  "kind": "R",
+  "id": "R2-capacity.needed",
+  "text": "capacity.needed: the jobs that run are exactly ['c317-cap'], one run per event (20 events)",
+  "ok": true,
+  "detail": {
+   "runs_for": {
+    "c317-cap": 20,
+    "c317-vol": 0,
+    "c317-a": 0,
+    "c317-second": 0
+   },
+   "events": 20
+  }
+ },
+ {
+  "kind": "R",
+  "id": "R2-volume.create",
+  "text": "volume.create: the jobs that run are exactly ['c317-a', 'c317-second', 'c317-vol'], one run per event (20 events)",
+  "ok": true,
+  "detail": {
+   "runs_for": {
+    "c317-cap": 0,
+    "c317-vol": 20,
+    "c317-a": 20,
+    "c317-second": 20
+   },
+   "events": 20
+  }
+ },
+ {
+  "kind": "R",
+  "id": "R2-volume.detach",
+  "text": "volume.detach: the jobs that run are exactly ['c317-second', 'c317-vol'], one run per event (20 events)",
+  "ok": true,
+  "detail": {
+   "runs_for": {
+    "c317-cap": 0,
+    "c317-vol": 20,
+    "c317-a": 0,
+    "c317-second": 20
+   },
+   "events": 20
+  }
+ },
+ {
+  "kind": "R",
+  "id": "R2-volume.attach",
+  "text": "volume.attach: the jobs that run are exactly ['c317-second', 'c317-vol'], one run per event (20 events)",
+  "ok": true,
+  "detail": {
+   "runs_for": {
+    "c317-cap": 0,
+    "c317-vol": 20,
+    "c317-a": 0,
+    "c317-second": 20
+   },
+   "events": 20
+  }
+ },
+ {
+  "kind": "R",
+  "id": "R2-machine.joined",
+  "text": "machine.joined: the jobs that run are exactly [], one run per event (20 events)",
+  "ok": true,
+  "detail": {
+   "runs_for": {
+    "c317-cap": 0,
+    "c317-vol": 0,
+    "c317-a": 0,
+    "c317-second": 0
+   },
+   "events": 20
+  }
+ },
+ {
+  "kind": "R",
+  "id": "S-a",
+  "text": "volume.create starts pod_a (the exact job) once per event",
+  "ok": true,
+  "detail": {
+   "events": 20,
+   "runs": 20
+  }
+ },
+ {
+  "kind": "L",
+  "id": "S-b",
+  "text": "volume.create runs only pod_a, never pod_b (the exact handler wins over the pattern handler)",
+  "ok": false,
+  "detail": {
+   "pod_b_runs": 20,
+   "pod_a_runs": 20
+  }
+ },
+ {
+  "kind": "R",
+  "id": "S-c",
+  "text": "volume.attach starts pod_b once per event and pod_a never",
+  "ok": true,
+  "detail": {
+   "events": 20
+  }
+ },
+ {
+  "kind": "R",
+  "id": "S-d",
+  "text": "capacity.needed starts pod_c once per event and nothing else",
+  "ok": true,
+  "detail": {
+   "events": 20
+  }
+ },
+ {
+  "kind": "R",
+  "id": "S-e",
+  "text": "machine.joined (no matching job) starts zero runs",
+  "ok": true,
+  "detail": {
+   "events": 20
+  }
+ },
+ {
+  "kind": "R",
+  "id": "S-f",
+  "text": "the second app's job runs once per volume event",
+  "ok": true,
+  "detail": {
+   "volume_events": 40,
+   "runs": 40
+  }
+ },
+ {
+  "kind": "R",
+  "id": "R3",
+  "text": "every run ends succeeded with exit code 0 after one attempt (the record's Delivery.state delivered after exit 0)",
+  "ok": true,
+  "detail": {
+   "runs": 160,
+   "bad": []
+  }
+ },
+ {
+  "kind": "R",
+  "id": "R3b",
+  "text": "the webhook's Delivery of every event it subscribes to is delivered",
+  "ok": true,
+  "detail": {
+   "events": 100,
+   "deliveries": 100,
+   "missing": []
+  }
+ },
+ {
+  "kind": "R",
+  "id": "R4a",
+  "text": "every run of a responder job (infrastructure=True) is on a controller",
+  "ok": true,
+  "detail": {
+   "placement": {
+    "controller": {
+     "c317-cap": 20,
+     "c317-vol": 60,
+     "c317-a": 0,
+     "c317-second": 0
+    },
+    "worker": {
+     "c317-cap": 0,
+     "c317-vol": 0,
+     "c317-a": 20,
+     "c317-second": 60
+    },
+    "unknown": {
+     "c317-cap": 0,
+     "c317-vol": 0,
+     "c317-a": 0,
+     "c317-second": 0
+    }
+   }
+  }
+ },
+ {
+  "kind": "L",
+  "id": "R4b",
+  "text": "every run's pod is on a controller (ordinary jobs are placed on any machine on 1.2)",
+  "ok": false,
+  "detail": {
+   "placement": {
+    "controller": {
+     "c317-cap": 20,
+     "c317-vol": 60,
+     "c317-a": 0,
+     "c317-second": 0
+    },
+    "worker": {
+     "c317-cap": 0,
+     "c317-vol": 0,
+     "c317-a": 20,
+     "c317-second": 60
+    },
+    "unknown": {
+     "c317-cap": 0,
+     "c317-vol": 0,
+     "c317-a": 0,
+     "c317-second": 0
+    }
+   }
+  }
+ },
+ {
+  "kind": "R",
+  "id": "R5a",
+  "text": "every run's log has one NCA_EVENT line and Event.from_env() read it in Python",
+  "ok": true,
+  "detail": {
+   "runs": 160,
+   "bad": []
+  }
+ },
+ {
+  "kind": "R",
+  "id": "R5b",
+  "text": "a responder job's run has NCA_EVENT, NCA_ENDPOINT and NCA_API_KEY set; an ordinary job's run has NCA_EVENT and neither of the other two",
+  "ok": true,
+  "detail": {
+   "ordinary_bad": [],
+   "infra_bad": []
+  }
+ },
+ {
+  "kind": "L",
+  "id": "R5b",
+  "text": "every run has NCA_EVENT, NCA_ENDPOINT and NCA_API_KEY",
+  "ok": false,
+  "detail": {
+   "runs_without": 80
+  }
+ },
+ {
+  "kind": "R",
+  "id": "R5c",
+  "text": "a capacity.needed responder's Python image reads the event with Event.from_env() and lists the machines with Cluster.from_env()",
+  "ok": true,
+  "detail": {
+   "runs": 20,
+   "bad": [],
+   "sample": [
+    "4",
+    "0000000000000001,0000000000000002,0000000000000003,0000000000000004"
+   ]
+  }
+ },
+ {
+  "kind": "R",
+  "id": "R5d",
+  "text": "a volume.* responder's Cluster.from_env() lists the volumes (its key allows it)",
+  "ok": true,
+  "detail": {
+   "runs": 60,
+   "bad": []
+  }
+ },
+ {
+  "kind": "R",
+  "id": "R6a",
+  "text": "NCA_EVENT, after JSON normalization, equals the event of GET /v3/events with the same id, in every run",
+  "ok": true,
+  "detail": {
+   "runs": 160,
+   "differ": []
+  }
+ },
+ {
+  "kind": "R",
+  "id": "R6b",
+  "text": "NCA_EVENT equals the body the webhook receiver got for the same id, in every run of an event the webhook subscribes to",
+  "ok": true,
+  "detail": {
+   "compared": 160,
+   "differ": [],
+   "webhook_ids": 100
+  }
+ },
+ {
+  "kind": "R",
+  "id": "R6c",
+  "text": "Event.from_env() in the pod equals the Event that cluster.watch() delivered for the same id",
+  "ok": true,
+  "detail": {
+   "compared": 160,
+   "differ": [],
+   "watch_ids": 100,
+   "watch_error": null
+  }
+ },
+ {
+  "kind": "R",
+  "id": "R6d",
+  "text": "every run of one event saw the same NCA_EVENT",
+  "ok": true,
+  "detail": {
+   "differ": []
+  }
+ },
+ {
+  "kind": "R",
+  "id": "R7",
+  "text": "a run listens on no non-loopback address and the runtime reports no health status for any run container",
+  "ok": true,
+  "detail": {
+   "listeners_bad": 0,
+   "health_events": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0,
+    "m4": 0
+   }
+  }
+ },
+ {
+  "kind": "R",
+  "id": "R8",
+  "text": "the runtime created and started exactly one container per run, on the machine of the run's attempt (Docker events of the four machines, matched by the allocation label)",
+  "ok": true,
+  "detail": {
+   "starts": 160,
+   "creates": 160,
+   "runs": 160,
+   "wrong": [],
+   "containers_without_a_run": [],
+   "per_machine": {
+    "m1": 60,
+    "m2": 20,
+    "m3": 80,
+    "m4": 0
+   },
+   "runs_per_machine_id": {
+    "0000000000000002": 20,
+    "0000000000000001": 60,
+    "0000000000000003": 80
+   }
+  }
+ },
+ {
+  "kind": "R",
+  "id": "R9",
+  "text": "no handler container is created or started while the machine.joined events are made (no matching job)",
+  "ok": true,
+  "detail": {
+   "containers": 0,
+   "window_s": 154.6
+  }
+ }
+]

@@ -1,0 +1,798 @@
+{
+ "uptime_start": "04:11:51 up 1 day,  4:55,  1 user,  load average: 4.96, 4.90, 3.50",
+ "load_start": "4.96 4.90 3.50",
+ "leader": "m1",
+ "part3": {
+  "seed": 2073,
+  "ids": [
+   "c207-p3-a0",
+   "c207-p3-a1",
+   "c207-p3-a2",
+   "c207-p3-a3",
+   "c207-p3-a4",
+   "c207-p3-a5",
+   "c207-p3-a6",
+   "c207-p3-a7",
+   "c207-p3-a8",
+   "c207-p3-a9"
+  ],
+  "R0": 221,
+  "first": {
+   "entry": "m2",
+   "role": "follower",
+   "order": [
+    "c207-p3-a9",
+    "c207-p3-a2",
+    "c207-p3-a4",
+    "c207-p3-a5",
+    "c207-p3-a1",
+    "c207-p3-a6",
+    "c207-p3-a7",
+    "c207-p3-a0",
+    "c207-p3-a8",
+    "c207-p3-a3"
+   ],
+   "call_ms": 39.7,
+   "X0": 267,
+   "raft_types": {
+    "deploy_resources": 1
+   },
+   "raft_deploy": [
+    {
+     "idx": 268,
+     "type": "deploy_resources",
+     "ids": [
+      "c207-p3-a0",
+      "c207-p3-a1",
+      "c207-p3-a2",
+      "c207-p3-a3",
+      "c207-p3-a4",
+      "c207-p3-a5",
+      "c207-p3-a6",
+      "c207-p3-a7",
+      "c207-p3-a8",
+      "c207-p3-a9"
+     ]
+    }
+   ],
+   "receipt": {
+    "id": "d-22",
+    "kind": "batch",
+    "action": "created",
+    "revision": 222,
+    "changes": [
+     {
+      "action": "create",
+      "kind": "app",
+      "resource_id": "c207-p3-a0",
+      "requires_rollout": true,
+      "diff": [
+       "connects_to",
+       "id",
+       "labels",
+       "max_runtime",
+       "pod_spec",
+       "resolved_images[\"172.31.243.29:5000/live/busybox:stable\"]",
+       "scale"
+      ]
+     },
+     {
+      "action": "create",
+      "kind": "app",
+      "resource_id": "c207-p3-a1",
+      "requires_rollout": true,
+      "diff": [
+       "connects_to",
+       "id",
+       "labels",
+       "max_runtime",
+       "pod_spec",
+       "resolved_images[\"172.31.243.29:5000/live/busybox:stable\"]",
+       "scale"
+      ]
+     },
+     {
+      "action": "create",
+      "kind": "app",
+      "resource_id": "c207-p3-a2",
+      "requires_rollout": true,
+      "diff": [
+       "connects_to",
+       "id",
+       "labels",
+       "max_runtime",
+       "pod_spec",
+       "resolved_images[\"172.31.243.29:5000/live/busybox:stable\"]",
+       "scale"
+      ]
+     },
+     {
+      "action": "create",
+      "kind": "app",
+      "resource_id": "c207-p3-a3",
+      "requires_rollout": true,
+      "diff": [
+       "connects_to",
+       "id",
+       "labels",
+       "max_runtime",
+       "pod_spec",
+       "resolved_images[\"172.31.243.29:5000/live/busybox:stable\"]",
+       "scale"
+      ]
+     },
+     {
+      "action": "create",
+      "kind": "app",
+      "resource_id": "c207-p3-a4",
+      "requires_rollout": true,
+      "diff": [
+       "connects_to",
+       "id",
+       "labels",
+       "max_runtime",
+       "pod_spec",
+       "resolved_images[\"172.31.243.29:5000/live/busybox:stable\"]",
+       "scale"
+      ]
+     },
+     {
+      "action": "create",
+      "kind": "app",
+      "resource_id": "c207-p3-a5",
+      "requires_rollout": true,
+      "diff": [
+       "connects_to",
+       "id",
+       "labels",
+       "max_runtime",
+       "pod_spec",
+       "resolved_images[\"172.31.243.29:5000/live/busybox:stable\"]",
+       "scale"
+      ]
+     },
+     {
+      "action": "create",
+      "kind": "app",
+      "resource_id": "c207-p3-a6",
+      "requires_rollout": true,
+      "diff": [
+       "connects_to",
+       "id",
+       "labels",
+       "max_runtime",
+       "pod_spec",
+       "resolved_images[\"172.31.243.29:5000/live/busybox:stable\"]",
+       "scale"
+      ]
+     },
+     {
+      "action": "create",
+      "kind": "app",
+      "resource_id": "c207-p3-a7",
+      "requires_rollout": true,
+      "diff": [
+       "connects_to",
+       "id",
+       "labels",
+       "max_runtime",
+       "pod_spec",
+       "resolved_images[\"172.31.243.29:5000/live/busybox:stable\"]",
+       "scale"
+      ]
+     },
+     {
+      "action": "create",
+      "kind": "app",
+      "resource_id": "c207-p3-a8",
+      "requires_rollout": true,
+      "diff": [
+       "connects_to",
+       "id",
+       "labels",
+       "max_runtime",
+       "pod_spec",
+       "resolved_images[\"172.31.243.29:5000/live/busybox:stable\"]",
+       "scale"
+      ]
+     },
+     {
+      "action": "create",
+      "kind": "app",
+      "resource_id": "c207-p3-a9",
+      "requires_rollout": true,
+      "diff": [
+       "connects_to",
+       "id",
+       "labels",
+       "max_runtime",
+       "pod_spec",
+       "resolved_images[\"172.31.243.29:5000/live/busybox:stable\"]",
+       "scale"
+      ]
+     }
+    ]
+   },
+   "revisions": {
+    "m1": 222,
+    "m2": 222,
+    "m4": 222
+   }
+  },
+  "before_repeat": {
+   "revision": 222,
+   "versions": {
+    "c207-p3-a0": 222,
+    "c207-p3-a1": 222,
+    "c207-p3-a2": 222,
+    "c207-p3-a3": 222,
+    "c207-p3-a4": 222,
+    "c207-p3-a5": 222,
+    "c207-p3-a6": 222,
+    "c207-p3-a7": 222,
+    "c207-p3-a8": 222,
+    "c207-p3-a9": 222
+   },
+   "history": {
+    "c207-p3-a0": 1,
+    "c207-p3-a1": 1,
+    "c207-p3-a2": 1,
+    "c207-p3-a3": 1,
+    "c207-p3-a4": 1,
+    "c207-p3-a5": 1,
+    "c207-p3-a6": 1,
+    "c207-p3-a7": 1,
+    "c207-p3-a8": 1,
+    "c207-p3-a9": 1
+   },
+   "app_events": [
+    [
+     419,
+     "app.created",
+     "c207-p3-a0"
+    ],
+    [
+     420,
+     "app.created",
+     "c207-p3-a1"
+    ],
+    [
+     421,
+     "app.created",
+     "c207-p3-a2"
+    ],
+    [
+     422,
+     "app.created",
+     "c207-p3-a3"
+    ],
+    [
+     423,
+     "app.created",
+     "c207-p3-a4"
+    ],
+    [
+     424,
+     "app.created",
+     "c207-p3-a5"
+    ],
+    [
+     425,
+     "app.created",
+     "c207-p3-a6"
+    ],
+    [
+     426,
+     "app.created",
+     "c207-p3-a7"
+    ],
+    [
+     427,
+     "app.created",
+     "c207-p3-a8"
+    ],
+    [
+     428,
+     "app.created",
+     "c207-p3-a9"
+    ]
+   ]
+  },
+  "repeat": {
+   "entry": "m2",
+   "role": "follower",
+   "order": [
+    "c207-p3-a4",
+    "c207-p3-a5",
+    "c207-p3-a6",
+    "c207-p3-a3",
+    "c207-p3-a8",
+    "c207-p3-a9",
+    "c207-p3-a1",
+    "c207-p3-a0",
+    "c207-p3-a7",
+    "c207-p3-a2"
+   ],
+   "call_ms": 45.4,
+   "X0": 268,
+   "raft_types": {
+    "deploy_resources": 1
+   },
+   "raft_deploy": [
+    {
+     "idx": 269,
+     "type": "deploy_resources",
+     "ids": [
+      "c207-p3-a0",
+      "c207-p3-a1",
+      "c207-p3-a2",
+      "c207-p3-a3",
+      "c207-p3-a4",
+      "c207-p3-a5",
+      "c207-p3-a6",
+      "c207-p3-a7",
+      "c207-p3-a8",
+      "c207-p3-a9"
+     ]
+    }
+   ],
+   "receipt": {
+    "id": "d-23",
+    "kind": "batch",
+    "action": "unchanged",
+    "revision": 222,
+    "changes": []
+   },
+   "revisions": {
+    "m1": 222,
+    "m2": 222,
+    "m4": 222
+   }
+  },
+  "after_repeat": {
+   "revision": 222,
+   "versions": {
+    "c207-p3-a0": 222,
+    "c207-p3-a1": 222,
+    "c207-p3-a2": 222,
+    "c207-p3-a3": 222,
+    "c207-p3-a4": 222,
+    "c207-p3-a5": 222,
+    "c207-p3-a6": 222,
+    "c207-p3-a7": 222,
+    "c207-p3-a8": 222,
+    "c207-p3-a9": 222
+   },
+   "history": {
+    "c207-p3-a0": 1,
+    "c207-p3-a1": 1,
+    "c207-p3-a2": 1,
+    "c207-p3-a3": 1,
+    "c207-p3-a4": 1,
+    "c207-p3-a5": 1,
+    "c207-p3-a6": 1,
+    "c207-p3-a7": 1,
+    "c207-p3-a8": 1,
+    "c207-p3-a9": 1
+   },
+   "app_events": [
+    [
+     419,
+     "app.created",
+     "c207-p3-a0"
+    ],
+    [
+     420,
+     "app.created",
+     "c207-p3-a1"
+    ],
+    [
+     421,
+     "app.created",
+     "c207-p3-a2"
+    ],
+    [
+     422,
+     "app.created",
+     "c207-p3-a3"
+    ],
+    [
+     423,
+     "app.created",
+     "c207-p3-a4"
+    ],
+    [
+     424,
+     "app.created",
+     "c207-p3-a5"
+    ],
+    [
+     425,
+     "app.created",
+     "c207-p3-a6"
+    ],
+    [
+     426,
+     "app.created",
+     "c207-p3-a7"
+    ],
+    [
+     427,
+     "app.created",
+     "c207-p3-a8"
+    ],
+    [
+     428,
+     "app.created",
+     "c207-p3-a9"
+    ]
+   ]
+  },
+  "changed": "c207-p3-a4",
+  "one_changed": {
+   "entry": "m1",
+   "role": "leader",
+   "order": [
+    "c207-p3-a3",
+    "c207-p3-a6",
+    "c207-p3-a9",
+    "c207-p3-a7",
+    "c207-p3-a4",
+    "c207-p3-a0",
+    "c207-p3-a1",
+    "c207-p3-a8",
+    "c207-p3-a5",
+    "c207-p3-a2"
+   ],
+   "call_ms": 50.5,
+   "X0": 269,
+   "raft_types": {
+    "deploy_resources": 1
+   },
+   "raft_deploy": [
+    {
+     "idx": 270,
+     "type": "deploy_resources",
+     "ids": [
+      "c207-p3-a0",
+      "c207-p3-a1",
+      "c207-p3-a2",
+      "c207-p3-a3",
+      "c207-p3-a4",
+      "c207-p3-a5",
+      "c207-p3-a6",
+      "c207-p3-a7",
+      "c207-p3-a8",
+      "c207-p3-a9"
+     ]
+    }
+   ],
+   "receipt": {
+    "id": "d-24",
+    "kind": "batch",
+    "action": "updated",
+    "revision": 223,
+    "changes": [
+     {
+      "action": "update",
+      "kind": "app",
+      "resource_id": "c207-p3-a4",
+      "requires_rollout": true,
+      "diff": [
+       "command[1]"
+      ]
+     }
+    ]
+   },
+   "revisions": {
+    "m1": 223,
+    "m2": 223,
+    "m4": 223
+   }
+  },
+  "final": {
+   "revision": 223,
+   "versions": {
+    "c207-p3-a0": 222,
+    "c207-p3-a1": 222,
+    "c207-p3-a2": 222,
+    "c207-p3-a3": 222,
+    "c207-p3-a4": 223,
+    "c207-p3-a5": 222,
+    "c207-p3-a6": 222,
+    "c207-p3-a7": 222,
+    "c207-p3-a8": 222,
+    "c207-p3-a9": 222
+   },
+   "history": {
+    "c207-p3-a0": 1,
+    "c207-p3-a1": 1,
+    "c207-p3-a2": 1,
+    "c207-p3-a3": 1,
+    "c207-p3-a4": 2,
+    "c207-p3-a5": 1,
+    "c207-p3-a6": 1,
+    "c207-p3-a7": 1,
+    "c207-p3-a8": 1,
+    "c207-p3-a9": 1
+   },
+   "app_events": [
+    [
+     419,
+     "app.created",
+     "c207-p3-a0"
+    ],
+    [
+     420,
+     "app.created",
+     "c207-p3-a1"
+    ],
+    [
+     421,
+     "app.created",
+     "c207-p3-a2"
+    ],
+    [
+     422,
+     "app.created",
+     "c207-p3-a3"
+    ],
+    [
+     423,
+     "app.created",
+     "c207-p3-a4"
+    ],
+    [
+     424,
+     "app.created",
+     "c207-p3-a5"
+    ],
+    [
+     425,
+     "app.created",
+     "c207-p3-a6"
+    ],
+    [
+     426,
+     "app.created",
+     "c207-p3-a7"
+    ],
+    [
+     427,
+     "app.created",
+     "c207-p3-a8"
+    ],
+    [
+     428,
+     "app.created",
+     "c207-p3-a9"
+    ],
+    [
+     429,
+     "app.updated",
+     "c207-p3-a4"
+    ]
+   ]
+  }
+ },
+ "part4": {
+  "seed": 2074,
+  "baseline": {
+   "entry": "m4",
+   "call_ms": 71.1,
+   "wait_s": 15.19,
+   "state": "ready",
+   "apps": [
+    [
+     "c207-h0-a0",
+     "ready",
+     1
+    ],
+    [
+     "c207-h0-a1",
+     "ready",
+     1
+    ],
+    [
+     "c207-h0-a2",
+     "ready",
+     1
+    ],
+    [
+     "c207-h0-a3",
+     "ready",
+     1
+    ],
+    [
+     "c207-h0-a4",
+     "ready",
+     1
+    ],
+    [
+     "c207-h0-a5",
+     "ready",
+     1
+    ],
+    [
+     "c207-h0-a6",
+     "ready",
+     1
+    ],
+    [
+     "c207-h0-a7",
+     "ready",
+     1
+    ],
+    [
+     "c207-h0-a8",
+     "ready",
+     1
+    ],
+    [
+     "c207-h0-a9",
+     "ready",
+     1
+    ]
+   ],
+   "load": "4.54 4.81 3.49"
+  },
+  "crash": {
+   "before": {
+    "state": "failed",
+    "ready_pods": 0,
+    "message": "pod c207-crash:0:284 is crash-looping: container exited with code 1 (3 exits)",
+    "pod_states": [
+     "failed"
+    ],
+    "exits": 4,
+    "looping": true
+   },
+   "pod_failed_events_before": 2
+  },
+  "second": {
+   "entry": "m2",
+   "call_ms": 137.1,
+   "wait_s": 16.38,
+   "error": null,
+   "state": "ready",
+   "apps": [
+    [
+     "c207-h1-a0",
+     "ready",
+     1
+    ],
+    [
+     "c207-h1-a1",
+     "ready",
+     1
+    ],
+    [
+     "c207-h1-a2",
+     "ready",
+     1
+    ],
+    [
+     "c207-h1-a3",
+     "ready",
+     1
+    ],
+    [
+     "c207-h1-a4",
+     "ready",
+     1
+    ],
+    [
+     "c207-h1-a5",
+     "ready",
+     1
+    ],
+    [
+     "c207-h1-a6",
+     "ready",
+     1
+    ],
+    [
+     "c207-h1-a7",
+     "ready",
+     1
+    ],
+    [
+     "c207-h1-a8",
+     "ready",
+     1
+    ],
+    [
+     "c207-h1-a9",
+     "ready",
+     1
+    ]
+   ],
+   "load": "6.30 5.27 3.70",
+   "crash_after": {
+    "state": "failed",
+    "ready_pods": 0,
+    "message": "pod c207-crash:0:284 is crash-looping: container exited with code 1 (3 exits)",
+    "pod_states": [
+     "failed"
+    ],
+    "exits": 6,
+    "looping": true
+   },
+   "pod_failed_events_after": 3
+  }
+ },
+ "summary": {
+  "per": {
+   "E3.1": [
+    1,
+    0
+   ],
+   "E3.2": [
+    1,
+    0
+   ],
+   "E3.3": [
+    1,
+    0
+   ],
+   "E4.1": [
+    2,
+    0
+   ],
+   "E4.2": [
+    1,
+    0
+   ],
+   "E4.3": [
+    1,
+    0
+   ]
+  },
+  "failed": []
+ },
+ "uptime_end": "04:12:43 up 1 day,  4:56,  1 user,  load average: 6.30, 5.27, 3.70",
+ "checks": [
+  {
+   "e": "E3.1",
+   "ok": true,
+   "key": "p3",
+   "text": "first deploy: kind batch, action created, revision 221 -> 222, changes 10, deploy entries 1"
+  },
+  {
+   "e": "E3.2",
+   "ok": true,
+   "key": "p3",
+   "text": "repeated batch: kind batch, action unchanged, revision 222 (before 222), changes 0, controllers {'m1': 222, 'm2': 222, 'm4': 222}, versions equal True, history equal True, app events equal True (10 before); reported: deploy_resources entries after the call 1, all entry types {'deploy_resources': 1}"
+  },
+  {
+   "e": "E3.3",
+   "ok": true,
+   "key": "p3",
+   "text": "1 changed (c207-p3-a4) of 10: kind batch, action updated, revision 222 -> 223, changes [('update', 'c207-p3-a4')], deploy entries 1, versions ok True, history ok True"
+  },
+  {
+   "e": "E4.1",
+   "ok": true,
+   "key": "p4",
+   "text": "c207-crash before the batch: state failed, message 'pod c207-crash:0:284 is crash-looping: container exited with code 1 (3 exits)', exits 4, pod.failed events 2"
+  },
+  {
+   "e": "E4.2",
+   "ok": true,
+   "key": "p4",
+   "text": "wait_ready of the batch with c207-crash present: state ready, 16.38 s after the answer, error None; baseline without it 15.19 s"
+  },
+  {
+   "e": "E4.3",
+   "ok": true,
+   "key": "p4",
+   "text": "apps in the returned status: ['c207-h1-a0', 'c207-h1-a1', 'c207-h1-a2', 'c207-h1-a3', 'c207-h1-a4', 'c207-h1-a5', 'c207-h1-a6', 'c207-h1-a7', 'c207-h1-a8', 'c207-h1-a9']"
+  },
+  {
+   "e": "E4.1",
+   "ok": true,
+   "key": "p4",
+   "text": "c207-crash at the end of the wait: state failed, message 'pod c207-crash:0:284 is crash-looping: container exited with code 1 (3 exits)', exits 4 -> 6, pod.failed events 2 -> 3"
+  }
+ ]
+}

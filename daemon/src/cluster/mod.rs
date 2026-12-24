@@ -123,6 +123,7 @@ const CLUSTER_LOCAL_TABLES: &[&str] = &[
     "view_endpoint",
     "worker_secret_cache",
     "ingress_certificate_key",
+    "ingress_certificate",
     "pending_report",
     "pending_pod_start",
     "armed_pod_restart",
@@ -803,6 +804,7 @@ fn reset_local_restore_trust(local: &crate::local::LocalHandle, data_dir: &Path)
          DELETE FROM view_endpoint;
          DELETE FROM worker_secret_cache;
          DELETE FROM ingress_certificate_key;
+         DELETE FROM ingress_certificate;
          DELETE FROM identity WHERE key IN ('worker_authorization_lease', 'worker_authorization_roster',
              'worker_secret_cache_key', 'last_leader', 'gossip_key');",
     )?;
@@ -1148,7 +1150,12 @@ pub(crate) async fn handle_join_for_role(
     let token_role = match auth::Role::parse(&row.role) {
         auth::Role::Join => MachineRole::Worker,
         auth::Role::JoinControlPlane => MachineRole::Controller,
-        _ => return Err(Error::forbidden("only a join token may enrol a machine")),
+        _ => {
+            // Any other credential is judged as on every other route first: one that is not
+            // valid there (expired, too) is `401`; only a valid one of the wrong kind is `403`.
+            crate::api::v2::scope::authenticate_bearer(cluster, state, token_bearer)?;
+            return Err(Error::forbidden("only a join token may enrol a machine"));
+        }
     };
     if expected_role.is_some_and(|role| role != token_role) {
         return Err(Error::forbidden(
@@ -1538,6 +1545,9 @@ pub async fn backup(cluster: &crate::NodeCluster, path: &std::path::Path) -> Res
 /// data key the backup carries, so whoever holds the file could speak to the website as this
 /// cluster. A restored cluster has no links.
 ///
+/// (1.2.6) And so does the secret behind the keys between the machines: with it and recorded
+/// traffic a future quantum computer could read what went between them.
+///
 /// No rollback journal is written (it would hold the pages being cleared; a failed backup
 /// discards the stage anyway), `secure_delete` overwrites the cleared cells where they were,
 /// and the final `VACUUM` of [`backup`] leaves no free page or unused space behind.
@@ -1554,6 +1564,7 @@ fn strip_credentials(b: &rusqlite::Connection) -> Result<()> {
          DELETE FROM token WHERE id IN (SELECT id FROM link);
          DELETE FROM link;",
     )?;
+    b.execute_batch(crate::state::pairs::FORGET)?;
     Ok(())
 }
 
@@ -1867,6 +1878,10 @@ fn reset_machine_bound_state(tx: &rusqlite::Transaction<'_>, now: Millis) -> Res
     crate::state::usage::reset_for_restore(tx, now)?;
     // (1.2.4) An update of the old machines, and its check schedule.
     crate::state::update::reset_for_restore(tx)?;
+    // (1.2.6) The old machines' move from Caddy.
+    crate::state::ingress::reset_for_restore(tx)?;
+    // (1.2.6) The secret behind their keys, from a file that isn't one of our backups.
+    tx.execute_batch(crate::state::pairs::FORGET)?;
     Ok(())
 }
 
@@ -1915,7 +1930,7 @@ fn end_lost_cron_runs(tx: &rusqlite::Transaction<'_>, now: Millis) -> Result<()>
         let subject_app = (app != "_crons").then(|| app.clone());
         let data = crate::events::with_subject(
             serde_json::json!({
-                "run_id": run, "cron_id": cron_id, "attempt": attempt,
+                "run_id": run, "job_id": cron_id, "attempt": attempt,
                 "exit_code": null, "message": RUN_LOST_IN_RESTORE,
             }),
             subject_app.as_deref(),

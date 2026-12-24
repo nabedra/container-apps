@@ -1,0 +1,11 @@
+{
+ "failed": [],
+ "seeds": 1,
+ "creates": 19,
+ "containers": 15,
+ "starts": 30,
+ "pulls": 18,
+ "moves": 29,
+ "allocations": 17,
+ "raced": 2
+}

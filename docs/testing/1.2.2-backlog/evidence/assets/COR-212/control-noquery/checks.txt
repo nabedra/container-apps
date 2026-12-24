@@ -1,0 +1,20 @@
+info uptime driver start: 10.48, 13.48, 15.55 | part2 toggle: 14.54, 14.07, 15.63 | part2 toggle back: 12.27, 13.52, 15.34 | part2 end: 9.77, 12.79, 15.00 | driver end: 9.77, 12.79, 15.00
+info cluster leader 0000000000000001; poll errors 0; control errors 11
+FAIL (1) api: health requests by (target, user agent): /h nca-health x141
+info     api: probe peers ['100.64.0.1', '100.64.1.1', '100.64.2.1']
+FAIL (2) requests at api/0 from 20 s after the toggle to the toggle back (66.903 s after): 312; the last one came 66.768 s after the toggle
+FAIL (2) route answers in that window by pod address: {'100.64.1.2': 314, '100.64.2.2': 312, '100.64.0.2': 312} (toggled 100.64.0.2)
+info     before the toggle (20 s): {'100.64.0.2': 134, '100.64.1.2': 134, '100.64.2.2': 132}
+info     load: 2915 requests in the run, 19.999 per second in the window, 0 not 200 {}
+FAIL (2) api.internal answers in the window: 231, holding 100.64.0.2: 227; answer sets {'100.64.0.2,100.64.1.2,100.64.2.2': 227, 'none:TimeoutError': 4}
+info     api.internal before the toggle: {3: 100} addresses per answer
+info     last api.internal answer with the address after the toggle: 65.834 s; first after the toggle back: 1.134 s
+FAIL (2) ready_pods in the window: {3: 43} over 43 reads (desired [3], app state ['ready'])
+info     pod read not ready None s after the toggle; in the window: ready {True: 205}, state {'ready': 205}, messages ['None']
+ok   (2) api/0 container: 15 samples up to 65.424 s after the toggle, ids ['382a82aa1f7f'], StartedAt ['2026-12-22T19:24:24.413564293Z'], process start [1797967481.2961912], RestartCount [0]
+ok   (2) api containers on the four machines during the hold (id sets, samples): {('00d037a0d7fb', '382a82aa1f7f', 'a9804bdedf57'): 14}
+info     the hold covered 66.903 s
+ok   (2) first request at api/0 after the toggle back: 0.113 s (bound 30 s)
+info     route answers 30 to 45 s after the toggle back: {'100.64.2.2': 100, '100.64.0.2': 100, '100.64.1.2': 100}
+info pods whose logs hold other than one START line, of 3: {}
+RESULT: 5 failed check(s)

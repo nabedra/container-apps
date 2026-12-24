@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # FT-017 live run. Usage: run.sh product|mutant OUT_DIR
-#   product: ~/nca123/rel/nca-99c364ed
-#   mutant:  ~/nca123/rel/mut-FT-017, built with ~/nca123/bin/mutant from ./rewrite-in-place-99c364ed.patch at 99c364ed
+#   The binary is NCA_BIN, or what ~/nca123/rel/CURRENT names. The mode is a label.
+#   mutant: a binary built with ./control-no-journal.patch (on the laptop: ~/nca123/bin/mutant, then NCA_BIN=...;
+#   on a runner: record.yml with -f patch=...). FT017_SHAKE=1: a short harness shake-out.
 # Set LIVE_PREFIX, LIVE_SUBNET_PREFIX and LIVE_CLONE (defaults below). A fresh five-machine cluster is made for
 # every run and removed afterwards unless KEEP=1. Exit 0 when every check holds. About 20 minutes.
 set -uo pipefail
@@ -10,16 +11,17 @@ SELF=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 MODE=${1:?usage: run.sh product|mutant OUT_DIR}
 OUT=$(realpath -m "${2:?usage: run.sh product|mutant OUT_DIR}")
 PY=${PY:-$HOME/.local/bin/python3.13}
+[ -x "$PY" ] || PY=$(command -v python3)
 export FT017_MODE=$MODE OUT
-if [ "$MODE" = mutant ]; then export NCA_BIN=$HOME/nca123/rel/mut-FT-017; else export NCA_BIN=${NCA_BIN:-$HOME/nca123/rel/nca-99c364ed}; fi
+export NCA_BIN=${NCA_BIN:-$(cat "$HOME/nca123/rel/CURRENT")}
 export NCA_BIN_USED=$NCA_BIN
 mkdir -p "$OUT"
 cd "$SELF/../../../../.."
 "$HOME/nca123/bin/live" clean >/dev/null 2>&1
 bash "$SELF/up.sh" "$OUT/up.log" clean >/dev/null 2>&1
-bash "$SELF/up.sh" "$OUT/up.log" || { tail -8 "$OUT/up.log"; exit 2; }
+bash "$SELF/up.sh" "$OUT/up.log" || { rc=$?; tail -8 "$OUT/up.log"; [ "$rc" = 97 ] && echo "runner without WireGuard" >"$OUT/wireguard.txt"; exit "$rc"; }
 sha256sum "$NCA_BIN" >"$OUT/binary.sha256"
-{ git rev-parse HEAD; uptime; docker version --format 'host docker {{.Server.Version}}'; docker exec "$LIVE_PREFIX-m4" docker version --format 'machine docker {{.Server.Version}}'; } >"$OUT/env.txt" 2>&1
+{ git rev-parse HEAD; uptime; uname -r; nproc; free -b | head -n 2; "$PY" --version; "$NCA_BIN" --version; docker version --format 'host docker {{.Server.Version}}'; docker exec "$LIVE_PREFIX-m4" docker version --format 'machine docker {{.Server.Version}}'; } >"$OUT/env.txt" 2>&1
 "$PY" "$SELF/check.py" >"$OUT/run.log" 2>&1
 rc=$?
 echo "exit $rc" >>"$OUT/run.log"

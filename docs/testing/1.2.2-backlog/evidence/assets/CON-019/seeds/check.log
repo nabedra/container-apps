@@ -1,0 +1,115 @@
+21:04:05 load 17.96 part seeds: seeds 1-50, 5 at a time, 4 clients x 100, machines m1,m2,m3,m4,m5
+21:04:06 load 17.96 leader 0000000000000002, voters ['0000000000000001', '0000000000000002', '0000000000000003']
+21:04:06 load 17.96 set through worker m4: TransportError: transport: TLS verification of https://172.31.234.14:7400 failed: self-signed certificate in certificate chain; without a key, TLS unverified: 403; secret exists: False
+21:04:06 load 17.96 set through worker m5: TransportError: transport: TLS verification of https://172.31.234.15:7400 failed: self-signed certificate in certificate chain; without a key, TLS unverified: 403; secret exists: False
+21:12:02 load 41.36 seed 5: 400 sets in 367.05 s, versions 1..401, generation 1..401, converged after 52.65 s, 0 errors, 0 retries, leader 2->2
+21:12:03 load 41.36 seed 1: 400 sets in 366.61 s, versions 1..401, generation 1..401, converged after 54.92 s, 0 errors, 0 retries, leader 2->2
+21:12:03 load 41.36 seed 2: 400 sets in 366.96 s, versions 1..401, generation 1..401, converged after 52.76 s, 0 errors, 0 retries, leader 2->2
+21:12:08 load 43.41 seed 3: 400 sets in 367.51 s, versions 1..401, generation 1..401, converged after 61.52 s, 0 errors, 0 retries, leader 2->2
+21:12:09 load 41.86 seed 4: 400 sets in 367.78 s, versions 1..401, generation 1..401, converged after 63.27 s, 0 errors, 0 retries, leader 2->2
+21:19:25 load 75.92 PROBLEM seed 9: UnavailableError: unavailable: read barrier timed out (request req_fffcba0bfd5b4cb0b37108cc02ace8b5)
+21:19:26 load 75.92 PROBLEM seed 6: UnavailableError: unavailable: read barrier timed out (request req_93d53a0222df43fd83de318cb8ccd887)
+21:19:26 load 75.92 PROBLEM seed 7: UnavailableError: unavailable: read barrier timed out (request req_c6832b7754984043988f0b156606c55f)
+21:19:26 load 75.92 PROBLEM seed 10: UnavailableError: unavailable: read barrier timed out (request req_a46a9d87fe9d4cca962db2fda2b47b55)
+21:19:26 load 75.92 PROBLEM seed 8: UnavailableError: unavailable: read barrier timed out (request req_e686371df0dd485cbf7a371b0aaa002b)
+Exception in thread Thread-26 (run):
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/threading.py", line 1082, in _bootstrap_inner
+    self._context.run(self.run)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/usr/lib/python3.14/threading.py", line 1024, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca123/t4/docs/testing/1.2.2-backlog/helpers/CON-019/check.py", line 362, in run
+    f"{len(self.retries)} retries, leader {out['leader_before'][-1]}->{out['leader_after'][-1]}")
+                                                                       ~~~~~~~~~~~~~~~~~~~^^^^
+TypeError: 'NoneType' object is not subscriptable
+Exception in thread Thread-28 (run):
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/threading.py", line 1082, in _bootstrap_inner
+    self._context.run(self.run)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/usr/lib/python3.14/threading.py", line 1024, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca123/t4/docs/testing/1.2.2-backlog/helpers/CON-019/check.py", line 362, in run
+    f"{len(self.retries)} retries, leader {out['leader_before'][-1]}->{out['leader_after'][-1]}")
+                                                                       ~~~~~~~~~~~~~~~~~~~^^^^
+TypeError: 'NoneType' object is not subscriptable
+Exception in thread Thread-29 (run):
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/threading.py", line 1082, in _bootstrap_inner
+    self._context.run(self.run)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/usr/lib/python3.14/threading.py", line 1024, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca123/t4/docs/testing/1.2.2-backlog/helpers/CON-019/check.py", line 362, in run
+    f"{len(self.retries)} retries, leader {out['leader_before'][-1]}->{out['leader_after'][-1]}")
+                                                                       ~~~~~~~~~~~~~~~~~~~^^^^
+TypeError: 'NoneType' object is not subscriptable
+Exception in thread Thread-30 (run):
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/threading.py", line 1082, in _bootstrap_inner
+    self._context.run(self.run)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/usr/lib/python3.14/threading.py", line 1024, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca123/t4/docs/testing/1.2.2-backlog/helpers/CON-019/check.py", line 362, in run
+    f"{len(self.retries)} retries, leader {out['leader_before'][-1]}->{out['leader_after'][-1]}")
+                                                                       ~~~~~~~~~~~~~~~~~~~^^^^
+TypeError: 'NoneType' object is not subscriptable
+Exception in thread Thread-27 (run):
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/threading.py", line 1082, in _bootstrap_inner
+    self._context.run(self.run)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/usr/lib/python3.14/threading.py", line 1024, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca123/t4/docs/testing/1.2.2-backlog/helpers/CON-019/check.py", line 362, in run
+    f"{len(self.retries)} retries, leader {out['leader_before'][-1]}->{out['leader_after'][-1]}")
+                                                                       ~~~~~~~~~~~~~~~~~~~^^^^
+TypeError: 'NoneType' object is not subscriptable
+21:25:31 load 52.56 seed 14: 400 sets in 209.61 s, versions 1..401, generation 1..401, converged after 61.11 s, 0 errors, 0 retries, leader 1->1
+21:25:37 load 56.52 seed 15: 400 sets in 209.99 s, versions 1..401, generation 1..401, converged after 67.69 s, 0 errors, 0 retries, leader 1->1
+21:25:38 load 56.52 seed 12: 400 sets in 210.2 s, versions 1..401, generation 1..401, converged after 72.95 s, 0 errors, 0 retries, leader 1->1
+21:25:41 load 53.59 seed 11: 400 sets in 210.13 s, versions 1..401, generation 1..401, converged after 70.38 s, 0 errors, 0 retries, leader 1->1
+21:25:41 load 53.59 seed 13: 400 sets in 209.84 s, versions 1..401, generation 1..401, converged after 70.63 s, 0 errors, 0 retries, leader 1->1
+21:29:29 load 39.25 seed 18: 400 sets in 132.03 s, versions 1..401, generation 1..401, converged after 48.71 s, 0 errors, 0 retries, leader 1->3
+21:29:34 load 40.91 seed 19: 400 sets in 131.8 s, versions 1..401, generation 1..401, converged after 51.66 s, 0 errors, 0 retries, leader 1->3
+21:29:34 load 40.91 seed 17: 400 sets in 131.97 s, versions 1..401, generation 1..401, converged after 51.52 s, 0 errors, 0 retries, leader 1->3
+21:29:37 load 39.32 seed 16: 400 sets in 132.09 s, versions 1..401, generation 1..401, converged after 52.72 s, 0 errors, 0 retries, leader 1->3
+21:29:37 load 39.32 seed 20: 400 sets in 132.06 s, versions 1..401, generation 1..401, converged after 52.75 s, 0 errors, 0 retries, leader 1->3
+21:31:59 load 24.67 seed 22: 400 sets in 63.84 s, versions 1..401, generation 1..401, converged after 39.84 s, 0 errors, 0 retries, leader 3->3
+21:32:04 load 28.30 seed 21: 400 sets in 63.83 s, versions 1..401, generation 1..401, converged after 43.04 s, 0 errors, 0 retries, leader 3->3
+21:32:04 load 28.30 seed 25: 400 sets in 63.77 s, versions 1..401, generation 1..401, converged after 43.1 s, 0 errors, 0 retries, leader 3->3
+21:32:07 load 28.92 seed 24: 400 sets in 63.75 s, versions 1..401, generation 1..401, converged after 44.09 s, 0 errors, 0 retries, leader 3->3
+21:32:07 load 28.92 seed 23: 400 sets in 63.71 s, versions 1..401, generation 1..401, converged after 44.12 s, 0 errors, 0 retries, leader 3->3
+21:36:01 load 34.08 seed 26: 400 sets in 126.4 s, versions 1..401, generation 1..401, converged after 59.93 s, 0 errors, 0 retries, leader 3->3
+21:36:06 load 33.35 seed 28: 400 sets in 126.4 s, versions 1..401, generation 1..401, converged after 61.58 s, 0 errors, 0 retries, leader 3->3
+21:36:09 load 33.35 seed 29: 400 sets in 126.38 s, versions 1..401, generation 1..401, converged after 61.6 s, 0 errors, 0 retries, leader 3->3
+21:36:09 load 33.35 seed 30: 400 sets in 126.43 s, versions 1..401, generation 1..401, converged after 61.57 s, 0 errors, 0 retries, leader 3->3
+21:36:10 load 33.35 seed 27: 400 sets in 126.43 s, versions 1..401, generation 1..401, converged after 62.97 s, 0 errors, 0 retries, leader 3->3
+21:39:58 load 41.68 seed 34: 400 sets in 125.43 s, versions 1..401, generation 1..401, converged after 51.22 s, 0 errors, 0 retries, leader 3->3
+21:40:11 load 38.93 seed 33: 400 sets in 125.6 s, versions 1..401, generation 1..401, converged after 64.51 s, 0 errors, 0 retries, leader 3->3
+21:40:11 load 38.93 seed 31: 400 sets in 125.55 s, versions 1..401, generation 1..401, converged after 64.55 s, 0 errors, 0 retries, leader 3->3
+21:40:11 load 38.93 seed 35: 400 sets in 125.47 s, versions 1..401, generation 1..401, converged after 64.64 s, 0 errors, 0 retries, leader 3->3
+21:40:11 load 38.93 seed 32: 400 sets in 125.53 s, versions 1..401, generation 1..401, converged after 64.59 s, 0 errors, 0 retries, leader 3->3
+21:42:38 load 30.54 seed 39: 400 sets in 54.74 s, versions 1..401, generation 1..401, converged after 44.38 s, 0 errors, 0 retries, leader 3->3
+21:42:42 load 30.41 seed 38: 400 sets in 54.75 s, versions 1..401, generation 1..401, converged after 48.34 s, 0 errors, 0 retries, leader 3->3
+21:42:43 load 30.41 seed 36: 400 sets in 54.7 s, versions 1..401, generation 1..401, converged after 50.64 s, 0 errors, 0 retries, leader 3->3
+21:42:43 load 30.41 seed 40: 400 sets in 54.73 s, versions 1..401, generation 1..401, converged after 50.6 s, 0 errors, 0 retries, leader 3->3
+21:42:46 load 28.22 seed 37: 400 sets in 54.72 s, versions 1..401, generation 1..401, converged after 52.77 s, 0 errors, 0 retries, leader 3->3
+21:46:04 load 30.81 seed 42: 400 sets in 72.57 s, versions 1..401, generation 1..401, converged after 84.83 s, 0 errors, 0 retries, leader 3->1
+21:46:05 load 30.59 seed 41: 400 sets in 72.59 s, versions 1..401, generation 1..401, converged after 86.2 s, 0 errors, 0 retries, leader 3->1
+21:46:06 load 30.59 seed 43: 400 sets in 72.55 s, versions 1..401, generation 1..401, converged after 87.32 s, 0 errors, 0 retries, leader 3->1
+21:46:06 load 30.59 seed 45: 400 sets in 72.59 s, versions 1..401, generation 1..401, converged after 87.26 s, 0 errors, 0 retries, leader 3->1
+21:46:26 load 34.28 seed 44: 400 sets in 72.62 s, versions 1..401, generation 1..401, converged after 99.44 s, 0 errors, 0 retries, leader 3->1
+21:50:02 load 30.24 seed 49: 400 sets in 111.0 s, versions 1..401, generation 1..401, converged after 60.1 s, 0 errors, 0 retries, leader 1->2
+21:50:03 load 30.24 seed 48: 400 sets in 110.96 s, versions 1..401, generation 1..401, converged after 60.11 s, 0 errors, 0 retries, leader 1->2
+21:50:03 load 30.24 seed 47: 400 sets in 111.04 s, versions 1..401, generation 1..401, converged after 60.03 s, 0 errors, 0 retries, leader 1->2
+21:50:03 load 30.24 seed 46: 400 sets in 111.08 s, versions 1..401, generation 1..401, converged after 59.99 s, 0 errors, 0 retries, leader 1->2
+21:50:04 load 30.24 seed 50: 400 sets in 111.09 s, versions 1..401, generation 1..401, converged after 60.77 s, 0 errors, 0 retries, leader 1->2
+21:50:07 load 29.34 50 seeds, 5 problems, 20052 values set, 0 occurrences of a value in the output files

@@ -1,0 +1,71 @@
+[    0.0s] start 04:37:29 up 1 day,  5:20,  1 user,  load average: 7.65, 6.25, 6.23
+[    0.1s] == bootstrap
+CHECK {"check": "a cluster of 3 controllers (m1, m2, m4) is active and m3 has not joined", "leader": "0000000000000001", "machines": ["172.31.246.11:7400", "172.31.246.12:7400", "172.31.246.14:7400"], "ok": true}
+NOTE {"names": ["pw-a", "pw-a2", "pw-b", "pw-dhub", "pw-ghcr"], "note": "secrets set before any worker joined", "uptime": "04:37:35 up 1 day,  5:20,  1 user,  load average: 7.03, 6.15, 6.20"}
+[    6.0s] == static
+CHECK {"check": "E1 the registries collection is gone: no `cluster.registries`, and every method on /v3/registries answers 404", "has_attribute": false, "ok": true, "statuses": {"DELETE /v3/registries/never-set.example:5000": [404, 404, 404], "DELETE /v3/registries/reg-a:5000": [404, 404, 404], "GET /v3/registries": [404], "GET /v3/registries/reg-a:5000": [404, 404, 404], "PUT /v3/registries/reg-a:5000": [404, 404, 404]}}
+CHECK {"carriers": {"App": [], "Job": []}, "check": "E1 no field of App or Job but `image` carries a login, and PrivateImage holds `ref` and `credentials` only", "ok": true}
+[    6.1s] == lookups
+NOTE {"note": "order of the 5 lookup cases (seed)", "order": ["acme/api", "GHCR.IO/acme/x", "reg-a:5000/x", "ghcr.io/acme/x", "postgres:16"], "seed": 1221214}
+CHECK {"check": "E2 `acme/api`: the preview with the login resolves the tag to the pushed digest, on the pinned reference docker.io/acme/api", "error": null, "ok": true, "resolved": {"app/probe": {"docker.io/acme/api:latest": "docker.io/acme/api@sha256:fc3e9ab559e8a7d52b7ae58fd406f64bb22a28f1fd28cf9113963fdd255ac70b"}}}
+CHECK {"check": "E2 `acme/api`: the registry for `registry-1.docker.io` logged >= 1 request of its own user answered 200, all with Host `registry-1.docker.io`", "hosts": ["registry-1.docker.io"], "ok": true, "requests": 4, "users": {"<user-dhub>": 3}}
+CHECK {"check": "E2 `acme/api`: the other three registries logged 0 requests in that window", "ok": true, "others": {"a": 0, "b": 0, "ghcr": 0}}
+CHECK {"check": "E2 `acme/api`: that preview commits nothing (revision, events and apps equal)", "events": [6, 6], "ok": true, "revision": [0, 0]}
+CHECK {"check": "E2 `GHCR.IO/acme/x`: the preview with the login resolves the tag to the pushed digest, on the pinned reference ghcr.io/acme/x", "error": {"class": "ValidationError", "code": "invalid", "message": "resources[0].image: the registry refused access to image \"ghcr.io/acme/x:latest\" with the credentials declared on it: check the username and password (or the access keys) of the image's credentials", "path": "resources[0].image", "status": 400}, "ok": false, "resolved": null}
+CHECK {"check": "E2 `GHCR.IO/acme/x`: the registry for `ghcr.io` logged >= 1 request of its own user answered 200, all with Host `ghcr.io`", "hosts": ["ghcr.io"], "ok": false, "requests": 3, "users": {"<user-dhub>": 2}}
+CHECK {"check": "E2 `GHCR.IO/acme/x`: the other three registries logged 0 requests in that window", "ok": true, "others": {"a": 0, "b": 0, "dhub": 0}}
+CHECK {"check": "E2 `GHCR.IO/acme/x`: that preview commits nothing (revision, events and apps equal)", "events": [6, 6], "ok": true, "revision": [0, 0]}
+CHECK {"check": "E2 `reg-a:5000/x`: the preview with the login resolves the tag to the pushed digest, on the pinned reference reg-a:5000/x", "error": {"class": "ValidationError", "code": "invalid", "message": "resources[0].image: the registry refused access to image \"reg-a:5000/x:latest\" with the credentials declared on it: check the username and password (or the access keys) of the image's credentials", "path": "resources[0].image", "status": 400}, "ok": false, "resolved": null}
+CHECK {"check": "E2 `reg-a:5000/x`: the registry for `reg-a:5000` logged >= 1 request of its own user answered 200, all with Host `reg-a:5000`", "hosts": ["reg-a:5000"], "ok": false, "requests": 3, "users": {"<user-dhub>": 2}}
+CHECK {"check": "E2 `reg-a:5000/x`: the other three registries logged 0 requests in that window", "ok": true, "others": {"b": 0, "dhub": 0, "ghcr": 0}}
+CHECK {"check": "E2 `reg-a:5000/x`: that preview commits nothing (revision, events and apps equal)", "events": [6, 6], "ok": true, "revision": [0, 0]}
+CHECK {"check": "E2 `ghcr.io/acme/x`: the preview with the login resolves the tag to the pushed digest, on the pinned reference ghcr.io/acme/x", "error": {"class": "ValidationError", "code": "invalid", "message": "resources[0].image: the registry refused access to image \"ghcr.io/acme/x:latest\" with the credentials declared on it: check the username and password (or the access keys) of the image's credentials", "path": "resources[0].image", "status": 400}, "ok": false, "resolved": null}
+CHECK {"check": "E2 `ghcr.io/acme/x`: the registry for `ghcr.io` logged >= 1 request of its own user answered 200, all with Host `ghcr.io`", "hosts": ["ghcr.io"], "ok": false, "requests": 3, "users": {"<user-dhub>": 2}}
+CHECK {"check": "E2 `ghcr.io/acme/x`: the other three registries logged 0 requests in that window", "ok": true, "others": {"a": 0, "b": 0, "dhub": 0}}
+CHECK {"check": "E2 `ghcr.io/acme/x`: that preview commits nothing (revision, events and apps equal)", "events": [6, 6], "ok": true, "revision": [0, 0]}
+CHECK {"check": "E2 `postgres:16`: the preview with the login resolves the tag to the pushed digest, on the pinned reference docker.io/library/postgres", "error": null, "ok": true, "resolved": {"app/probe": {"docker.io/library/postgres:16": "docker.io/library/postgres@sha256:28337a5d7349de1489f7ab5573d70eb354f90e1cec74412b5dd4ce8a5b0d4446"}}}
+CHECK {"check": "E2 `postgres:16`: the registry for `registry-1.docker.io` logged >= 1 request of its own user answered 200, all with Host `registry-1.docker.io`", "hosts": ["registry-1.docker.io"], "ok": true, "requests": 4, "users": {"<user-dhub>": 3}}
+CHECK {"check": "E2 `postgres:16`: the other three registries logged 0 requests in that window", "ok": true, "others": {"a": 0, "b": 0, "ghcr": 0}}
+CHECK {"check": "E2 `postgres:16`: that preview commits nothing (revision, events and apps equal)", "events": [6, 6], "ok": true, "revision": [0, 0]}
+[   22.7s] == cross-host
+CHECK {"check": "E3 xa (reg-a) and xb (reg-b) deployed together reach ready", "error": {"class": "ValidationError", "code": "invalid", "message": "resources[0].image: the registry refused access to image \"reg-a:5000/live/app:5\" with the credentials declared on it: check the username and password (or the access keys) of the image's credentials", "path": "resources[0].image", "status": 400}, "ok": false, "pods": null}
+CHECK {"check": "E3 the log of reg-b holds 0 requests with the login of reg-a, and the log of reg-a 0 with the login of reg-b (window of that deploy)", "ok": true, "reg_a_users": {"<user-dhub>": 2}, "reg_b_users": {}}
+CHECK {"check": "E3 each of the two logs holds its own login answered 200 for blobs (the images were pulled with them)", "ok": false, "reg_a_blob_ok": 0, "reg_b_blob_ok": 0}
+[   25.9s] == main
+CHECK {"check": "E4 the login is set (secret, app `main` ready on a controller) before m3 joins", "error": null, "ok": true, "pods": [{"created": "2026-12-21T04:37:56.826000+00:00", "generation": 1, "id": "main:0:47", "machine": "m1", "message": null, "ready": true, "state": "ready"}]}
+CHECK {"check": "E4 the first pull of `main` is by user a answered 200 for blobs to the machine that runs it", "machine": "m1", "ok": true}
+[   41.3s] == late
+CHECK {"check": "E4 m3 joined as a worker after the login was set, and the cluster has 4 active machines", "join_seconds": 1.5, "ok": true}
+CHECK {"check": "E4 m3's address was in no line of reg-a's log before the join", "lines": 0, "ok": true}
+CHECK {"check": "E4 the private image `late` on reg-a is ready on m3 (the late-joined worker)", "error": {"class": "ValidationError", "code": "invalid", "message": "resources[0].image: the registry refused access to image \"reg-a:5000/live/app:2\" with the credentials declared on it: check the username and password (or the access keys) of the image's credentials", "path": "resources[0].image", "status": 400}, "ok": false, "pods": [], "uptime": "04:38:18 up 1 day,  5:21,  1 user,  load average: 4.94, 5.69, 6.03"}
+CHECK {"blob_ok_to_m3": 0, "check": "E4 m3 pulled the image itself: its Docker holds the digest (held nowhere before) and reg-a answered m3's blob GETs 200 to user a", "held_before": [], "holders": [], "ok": false}
+[   50.1s] == identical
+CHECK {"check": "E5 `secrets.set` of the identical password twice more keeps `version` and `updated_at`", "first": {"updated_at": "2026-12-21T04:37:35.111000+00:00", "version": 1}, "now": {"updated_at": "2026-12-21T04:37:35.111000+00:00", "version": 1}, "ok": true}
+CHECK {"action": "unchanged", "check": "E5 an identical deploy of `main` is a no-op: action `unchanged`, revision and events equal", "error": null, "ok": true, "revision": [1, 1]}
+[   50.3s] == password
+NOTE {"new_password_status": 200, "note": "registry a after its password changed (harness)", "old_password_status": 401}
+CHECK {"check": "E6 (harness) the registry refuses the old password and accepts the new one", "new": 200, "ok": true, "old": 401}
+CHECK {"check": "E6 a changed password restarts 0 pods: 0 start/create/die/kill/stop/destroy events of pod containers on any machine in the 25 s after, same pods", "counts": {}, "new_cluster_events": [], "ok": true, "per_machine": {"m1": {}, "m2": {}, "m3": {}, "m4": {}}, "pods_after": [{"created": "2026-12-21T04:37:56.826000+00:00", "generation": 1, "id": "main:0:47", "machine": "m1", "message": null, "ready": true, "state": "ready"}], "pods_before": [{"created": "2026-12-21T04:37:56.826000+00:00", "generation": 1, "id": "main:0:47", "machine": "m1", "message": null, "ready": true, "state": "ready"}], "revision": [1, 1]}
+CHECK {"check": "password: stage ran to its end", "error": "DeploymentError: deployment: deployment d-3 was not ready within 5m; its last state is rolling_out: 1 of 2 pods ready; pod main:1:67: pull failed: the registry refused access to image \"reg-a:5000/live/app@sha256:2c924940efca0ef772de4bcb9a5588d3b36369c5d43c2bd7e9694a758dc2a204\" with the credentials declared on it: check the username and password (or the access keys) of the image's credentials", "ok": false}
+[  379.5s] == credentials
+CHECK {"check": "credentials: stage ran to its end", "error": "DeploymentError: deployment: deployment d-4 was not ready within 5m; its last state is rolling_out: pod ch:0:92: pull failed: the registry refused access to image \"reg-a:5000/live/app@sha256:bbd1b30d8419979e79235f4c8882e27c2c6d9594e8715e36ec5027c64f55efbb\" with the credentials declared on it: check the username and password (or the access keys) of the image's credentials", "ok": false}
+[  681.3s] == remove
+CHECK {"check": "remove: stage ran to its end", "error": "DeploymentError: deployment: deployment d-5 was not ready within 5m; its last state is rolling_out: pod rm:0:118: pull failed: the registry refused access to image \"reg-a:5000/live/app@sha256:a7199266086c536cd0f48b6c2df69844e0f1173d9c98c2fb291b9daca5fe5049\" with the credentials declared on it: check the username and password (or the access keys) of the image's credentials", "ok": false}
+[  983.0s] == final
+CHECK {"check": "E10 GET /v3/apps through the three controllers (m1, m2, m4) is equal", "hashes": {"m1": "51c3f7ca196c1c9f", "m2": "51c3f7ca196c1c9f", "m4": "51c3f7ca196c1c9f"}, "ok": true}
+CHECK {"check": "E3 over the whole run no registry's log holds a request with the login of another registry", "foreign_requests": {"a": 31, "b": 0, "dhub": 0, "ghcr": 4}, "ok": false, "users_seen": {"a": {"<user-a>": 81, "<user-dhub>": 31}, "b": {"<user-b>": 9}, "dhub": {"<user-dhub>": 22}, "ghcr": {"<user-dhub>": 4, "<user-ghcr>": 9}}}
+[  983.1s] 41 checks, 14 false; 04:53:52 up 1 day,  5:37,  1 user,  load average: 1.35, 2.50, 4.31
+FALSE E2 `GHCR.IO/acme/x`: the preview with the login resolves the tag to the pushed digest, on the pinned reference ghcr.io/acme/x
+FALSE E2 `GHCR.IO/acme/x`: the registry for `ghcr.io` logged >= 1 request of its own user answered 200, all with Host `ghcr.io`
+FALSE E2 `reg-a:5000/x`: the preview with the login resolves the tag to the pushed digest, on the pinned reference reg-a:5000/x
+FALSE E2 `reg-a:5000/x`: the registry for `reg-a:5000` logged >= 1 request of its own user answered 200, all with Host `reg-a:5000`
+FALSE E2 `ghcr.io/acme/x`: the preview with the login resolves the tag to the pushed digest, on the pinned reference ghcr.io/acme/x
+FALSE E2 `ghcr.io/acme/x`: the registry for `ghcr.io` logged >= 1 request of its own user answered 200, all with Host `ghcr.io`
+FALSE E3 xa (reg-a) and xb (reg-b) deployed together reach ready
+FALSE E3 each of the two logs holds its own login answered 200 for blobs (the images were pulled with them)
+FALSE E4 the private image `late` on reg-a is ready on m3 (the late-joined worker)
+FALSE E4 m3 pulled the image itself: its Docker holds the digest (held nowhere before) and reg-a answered m3's blob GETs 200 to user a
+FALSE password: stage ran to its end
+FALSE credentials: stage ran to its end
+FALSE remove: stage ran to its end
+FALSE E3 over the whole run no registry's log holds a request with the login of another registry
