@@ -19,7 +19,7 @@ three_active() {
 echo "binary sha256 $(sha256sum "$NCA_BIN" | cut -d' ' -f1); $(uptime)" >"$OUTLOG"
 prepare >>"$OUTLOG" 2>&1 || { tail -5 "$OUTLOG"; exit 2; }
 umask 077
-# 755, not 700 as before: 1.2.6 runs the ingress as its own user, which has to execute the binary.
+# 755, the mode nca's own installer gives the binary.
 install -m 755 "$NCA_BIN" "$WORK/nca"
 for machine in "${MACHINES[@]}"; do
     docker cp "$WORK/nca" "$(ctr "$machine"):/usr/local/bin/nca"

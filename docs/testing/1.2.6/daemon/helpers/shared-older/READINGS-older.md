@@ -8,7 +8,7 @@ The readings are in `docs/testing/1.2.6/READINGS.md`, "Older records". No row is
 | REC-019 | Restarts, kills, or stops with its state removed the serving `nca-ingress@N`; reboots; cuts port 7400; deletes `table.json`; moves the control socket aside for 8 s. The control sends the table only on a change and has to fail "comes back empty". The row's "fails (a)" can't be observed, so the best verdict is PARTIAL_PASS and the script exits 1 |
 | SEC-001 | Inventories as before, with 80 and 443/tcp held by `systemd` and `nca`; the control socket is asked as root, as nobody and as one more user |
 | SEC-014 | Puts its own listener on 127.0.0.1:2019, so that the control still can fail |
-| PERF-001 | Counts binary, configuration, state, the ingress's state directory and growth of Docker's images |
+| PERF-001 | Counts the binary and the copy the ingress runs (`/usr/local/libexec/nca`), configuration, state, the ingress's state directory and growth of Docker's images |
 | PERF-018 | Runs `caddy:2.11.3` alone as the comparison |
 | PERF-019 | Judged as written; also prints the first answer without the 10 s hold, which changes no verdict |
 | VZERO-001 | The `nca` daemon of the ingress machine is stopped, the ingress process goes on |
@@ -20,5 +20,4 @@ The readings are in `docs/testing/1.2.6/READINGS.md`, "Older records". No row is
 `check/older-b-a-*` branches hold 1.2.5 with one patch each, the variants of the old release the VUPD records
 need.
 
-The fixtures install the binary with mode 755. With 700, as before, the ingress of 1.2.6, which runs as its own
-user, can't execute it.
+The fixtures install the binary with mode 755, as nca's own installer does.

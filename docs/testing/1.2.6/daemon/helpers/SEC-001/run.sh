@@ -63,7 +63,7 @@ up)
 install)
     test -x "$NCA_BIN"
     umask 077
-    # 755, not 700 as before: 1.2.6 runs the ingress as its own user, which has to execute the binary.
+    # 755, the mode nca's own installer gives the binary.
     install -m 755 "$NCA_BIN" "$LIVE_WORK/nca"
     sha256sum "$LIVE_WORK/nca" | tee "$OUT/binary.sha256"
     for m in m1 m2 m3; do
