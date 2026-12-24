@@ -589,7 +589,6 @@ impl TlsListener {
         let tcp = tokio::net::TcpListener::bind(addr).await?;
         let local = tcp.local_addr()?;
         let (tx, rx) = mpsc::channel(256);
-        let acceptor = tokio_rustls::TlsAcceptor::from(tls.server.clone());
         let tls = Arc::new(tls);
         let permits = Arc::new(tokio::sync::Semaphore::new(MAX_PENDING_HANDSHAKES));
         tokio::spawn(async move {
@@ -618,26 +617,23 @@ impl TlsListener {
                     KEEPALIVE_INTERVAL,
                     SILENT_PEER_TIMEOUT,
                 );
-                let acceptor = acceptor.clone();
                 let tls = tls.clone();
                 let tx = tx.clone();
                 tokio::spawn(async move {
                     let _permit = permit;
-                    let stream = match tokio::time::timeout(
-                        HANDSHAKE_TIMEOUT,
-                        acceptor.accept(sock),
-                    )
-                    .await
-                    {
-                        Ok(Ok(s)) => s,
-                        _ => return,
+                    let accepted =
+                        tokio::time::timeout(HANDSHAKE_TIMEOUT, handshake(&tls, sock, remote));
+                    let Ok(Some(stream)) = accepted.await else {
+                        return;
                     };
-                    let peer = stream
-                        .get_ref()
-                        .1
+                    let connection = stream.get_ref().1;
+                    let peer = connection
                         .peer_certificates()
                         .and_then(|c| c.first())
                         .and_then(|der| tls.peer_identity(der.as_ref()).ok());
+                    if peer.is_some() && crate::auth::check_exchange(connection).is_err() {
+                        return;
+                    }
                     let info = ConnInfo {
                         remote: Some(remote),
                         peer,
@@ -647,6 +643,48 @@ impl TlsListener {
             }
         });
         Ok(TlsListener { rx, local })
+    }
+}
+
+/// The caller's first message decides how the handshake goes on ([`PeerTls::server_for`]).
+///
+/// [`PeerTls::server_for`]: crate::auth::PeerTls::server_for
+async fn handshake(
+    tls: &crate::auth::PeerTls,
+    sock: tokio::net::TcpStream,
+    remote: SocketAddr,
+) -> Option<tokio_rustls::server::TlsStream<tokio::net::TcpStream>> {
+    let started = tokio_rustls::LazyConfigAcceptor::new(Default::default(), sock)
+        .await
+        .ok()?;
+    let Some(config) = tls.server_for(&started.client_hello()).cloned() else {
+        old_machine(remote);
+        return None;
+    };
+    match started.into_stream(config).await {
+        Ok(stream) => Some(stream),
+        Err(e) => {
+            if crate::auth::refused_machine(&e) {
+                old_machine(remote);
+            }
+            None
+        }
+    }
+}
+
+/// At most once an hour: such a machine calls again and again.
+fn old_machine(remote: SocketAddr) {
+    static SAID: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mutex::new(None);
+    let mut said = SAID
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if said.is_none_or(|at| at.elapsed() >= Duration::from_secs(3600)) {
+        *said = Some(std::time::Instant::now());
+        tracing::warn!(
+            "a machine at {} offers only an old key exchange: it runs nca older than {}",
+            remote.ip(),
+            crate::state::SINCE_126
+        );
     }
 }
 
@@ -811,14 +849,14 @@ async fn connect_and_send(
     tls: Option<ClientTls>,
     mut req: Request<Full<Bytes>>,
     timeout: Duration,
-    probe: bool,
+    outside: bool,
 ) -> crate::Result<Response<hyper::body::Incoming>> {
     // (1.1.0) Every daemon-to-daemon call names this daemon's version (v2.md §16).
     req.headers_mut()
         .entry(crate::v2::DAEMON_VERSION_HEADER)
         .or_insert(HeaderValue::from_static(crate::VERSION));
     let fut = async move {
-        let mut sender = connect(bind, addr, tls, timeout, probe).await?;
+        let mut sender = connect(bind, addr, tls, timeout, outside).await?;
         sender.send_request(req).await.map_err(no_answer)
     };
     tokio::time::timeout(timeout, fut)
@@ -827,14 +865,15 @@ async fn connect_and_send(
 }
 
 /// A fresh HTTP/1.1 connection to `addr` that takes requests one after another.
-/// `timeout` bounds the connect; the caller bounds the handshakes. `probe`: the host is outside
-/// the cluster, and one that vanishes while it holds a call ends it within about 25 s.
+/// `timeout` bounds the connect; the caller bounds the handshakes. `outside`: the host is not one
+/// of the cluster: it may use any key exchange, and one that vanishes while it holds a call ends
+/// it within about 25 s.
 pub async fn connect(
     bind: Option<std::net::IpAddr>,
     addr: SocketAddr,
     tls: Option<ClientTls>,
     timeout: Duration,
-    probe: bool,
+    outside: bool,
 ) -> crate::Result<hyper::client::conn::http1::SendRequest<Full<Bytes>>> {
     let tcp = tokio::time::timeout(
         CONNECT_TIMEOUT.min(timeout),
@@ -844,7 +883,7 @@ pub async fn connect(
     .map_err(|_| Error::unavailable(format!("connect to {addr} timed out")))?
     .map_err(|e| Error::unavailable(format!("connect to {addr}: {e}")))?;
     let _ = tcp.set_nodelay(true);
-    if probe {
+    if outside {
         keepalive(&tcp, SEND_KEEPALIVE_IDLE, KEEPALIVE_INTERVAL);
     }
     match tls {
@@ -853,6 +892,9 @@ pub async fn connect(
                 .connect(name, tcp)
                 .await
                 .map_err(|e| Error::unavailable(format!("tls to {addr}: {}", tls_failure(&e))))?;
+            if !outside {
+                crate::auth::check_exchange(s.get_ref().1)?;
+            }
             over(s).await
         }
         None => over(tcp).await,

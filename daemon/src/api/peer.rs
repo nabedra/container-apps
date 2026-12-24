@@ -586,14 +586,22 @@ async fn view(
             }
         }
     }
-    let response =
-        crate::machine::view::build_delta_with(state, machine, poll, hold, extra, |delta| {
+    let data_key = cluster.identity.keys.data_key.clone();
+    let response = crate::machine::view::build_delta_with(
+        state,
+        machine,
+        poll,
+        hold,
+        extra,
+        data_key,
+        |delta| {
             let started = std::time::Instant::now();
             let response = http::json_response(axum::http::StatusCode::OK, &delta);
             crate::probe::VIEW_ENCODE.since(started);
             response
-        })
-        .await?;
+        },
+    )
+    .await?;
     Ok(response)
 }
 

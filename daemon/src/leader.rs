@@ -226,6 +226,8 @@ pub fn leader_tasks() -> Vec<Box<dyn LeaderTask>> {
     tasks.push(Box::new(crate::update::cluster::UpdateTask::default()));
     // 1.2.5: cluster links
     tasks.push(Box::new(crate::link::LinkTask::default()));
+    // 1.2.6: a preshared key for each two machines
+    tasks.push(Box::new(crate::state::pairs::PairTask));
     tasks
 }
 

@@ -467,6 +467,15 @@ CREATE TABLE IF NOT EXISTS ingress_machine (
     since INTEGER NOT NULL,                                  -- of the state and the attempt
     reason TEXT                                              -- why it stays with Caddy
 );
+-- (1.2.6) The secret behind the preshared keys of WireGuard, and the machines that hold their
+-- keys (`state/pairs.rs`).
+CREATE TABLE IF NOT EXISTS pair_secret (
+    id TEXT PRIMARY KEY, sealed BLOB NOT NULL,               -- with the data key; one row at most
+    created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS pair_holder (
+    machine TEXT PRIMARY KEY REFERENCES machine(id) ON DELETE CASCADE, secret TEXT NOT NULL
+);
 ";
 
 /// Every machine, never replicated: identity, cached view, daemon-local events and

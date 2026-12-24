@@ -212,6 +212,8 @@ struct Book {
     ports: HashMap<String, HashMap<String, (u64, Vec<u16>)>>,
     /// Every machine's overlay route, read at the last refresh.
     routes: Arc<HashMap<MachineId, PeerRoute>>,
+    /// (1.2.6) The secret behind the keys between the machines, read with them.
+    pairs: Option<Arc<crate::state::pairs::PairSecret>>,
     /// The machines that still run a withdrawn pod (a stopping allocation) of each app, at
     /// `at`. A withdrawn pod has no endpoint, but it is a peer of every machine that reaches
     /// its app until its allocation is gone: a proxy or a pod may send it a request until it
@@ -345,22 +347,25 @@ impl Voter {
                 known.get(&(a.to_string(), p.to_string())).copied()
             })?;
         let routes = state.overlay_routes()?;
+        let pairs = state.pair_secret()?.map(Arc::new);
 
         let mut guard = lock(&self.book);
         let b = &mut *guard;
         b.refreshed = Some(tokio::time::Instant::now());
         b.refresh_took = began.elapsed();
         b.routes = Arc::new(routes);
+        b.pairs = pairs;
         if b.ready && at == b.at {
             return Ok(());
         }
         if b.ready && at < b.at {
             // A state machine behind the book (restored from an older snapshot): start over.
             let ports = std::mem::take(&mut b.ports);
-            let routes = b.routes.clone();
+            let (routes, pairs) = (b.routes.clone(), b.pairs.clone());
             *b = Book::default();
             b.ports = ports;
             b.routes = routes;
+            b.pairs = pairs;
             b.refreshed = Some(tokio::time::Instant::now());
         }
         let mut ports: HashMap<String, HashMap<String, (u64, Vec<u16>)>> = HashMap::new();
@@ -574,6 +579,7 @@ fn answer(
     machine: MachineId,
     poll: Poll,
     extra: &BTreeMap<String, serde_json::Value>,
+    data_key: Option<&crate::auth::DataKey>,
     need: LogIndex,
 ) -> Result<(Option<ViewDelta>, LogIndex, bool)> {
     let voter = voter_of(state);
@@ -620,6 +626,7 @@ fn answer(
         .iter()
         .filter_map(|m| b.routes.get(m).cloned())
         .collect();
+    let pairs = b.pairs.clone();
     let to = applied.max(at);
     let digest = reach
         .iter()
@@ -659,6 +666,10 @@ fn answer(
     }
     let advance = b.behind(poll.base) >= JOURNAL_MAX / 4;
     drop(b);
+    // Every controller has the data key. A view without the keys changes none that a machine uses.
+    if let (Some(pairs), Some(data_key)) = (pairs, data_key) {
+        pairs.fill(machine, &mut sec, data_key)?;
+    }
 
     // These sections and endpoints belong to this answer. Hash and sort them off the book lock.
     sec.sections_hash = sections_hash(&sec)?;
@@ -702,6 +713,7 @@ pub(crate) async fn build_delta_with<T: Send + 'static>(
     poll: Poll,
     timeout: std::time::Duration,
     extra: BTreeMap<String, serde_json::Value>,
+    data_key: Option<crate::auth::DataKey>,
     respond: impl Fn(ViewDelta) -> T + Copy + Send + 'static,
 ) -> Result<T> {
     let deadline = tokio::time::Instant::now() + timeout;
@@ -719,7 +731,7 @@ pub(crate) async fn build_delta_with<T: Send + 'static>(
         let at = next.map_or_else(tokio::time::Instant::now, |at| at.min(deadline));
         need = wake.wait(poll.cursor, poll.base, at).await;
     }
-    let extra = Arc::new(extra);
+    let extra = Arc::new((extra, data_key));
     loop {
         if need > 0 {
             // However fast the pods of a large cluster change, reading its endpoints takes a
@@ -741,7 +753,7 @@ pub(crate) async fn build_delta_with<T: Send + 'static>(
         let (out, sections, behind, took) =
             crate::api::http::blocking_read(&crate::api::http::PEER_VIEW_READS, move || {
                 let t = std::time::Instant::now();
-                let out = answer(&st, machine, poll, &ex, need);
+                let out = answer(&st, machine, poll, &ex.0, ex.1.as_ref(), need);
                 crate::probe::VIEW_BUILD.since(t);
                 out.map(|(delta, at, behind)| (delta.map(respond), at, behind, t.elapsed()))
             })
@@ -787,9 +799,10 @@ pub(crate) async fn build_delta_with<T: Send + 'static>(
     Ok(respond(empty_delta(poll.cursor, poll.cursor)))
 }
 
-/// The full view for `machine` (also used by tests).
+/// The full view for `machine`, without the keys between the machines: those take the data key
+/// (used by tests).
 pub fn build_view(state: &crate::state::StateReader, machine: MachineId) -> Result<View> {
-    match answer(state, machine, Poll::default(), &BTreeMap::new(), 0)?.0 {
+    match answer(state, machine, Poll::default(), &BTreeMap::new(), None, 0)?.0 {
         Some(ViewDelta {
             full: Some(view), ..
         }) => Ok(*view),
