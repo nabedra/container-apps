@@ -1,19 +1,16 @@
 diff --git a/daemon/src/proxy/takeover.rs b/daemon/src/proxy/takeover.rs
-index 6f8dbffea..eb395539e 100644
+index 9a95cef8e..52d3e82b7 100644
 --- a/daemon/src/proxy/takeover.rs
 +++ b/daemon/src/proxy/takeover.rs
-@@ -435,8 +435,12 @@ impl Edge {
+@@ -441,7 +441,10 @@ impl Edge {
+     pub(super) async fn check_ours(&self, looks: u64) -> u64 {
          let ask = looks.is_multiple_of(COUNT) || lock(&self.faults).unanswered > 0;
-         let answers = match self.ours.serving() {
-             None => None,
--            Some(_) if ask => Some(self.ours.answers().await),
--            Some(_) => Some(true),
-+            Some(_) => {
-+                let at = Instant::now();
-+                let answered = self.ours.answers().await;
-+                tracing::info!(ask, ms = at.elapsed().as_millis() as u64, answered, "asked the ingress");
-+                Some(answered)
-+            }
-         };
+         let serving = self.ours.serving();
+-        let answers = serving.is_none() || !ask || self.ours.answers().await;
++        let at = Instant::now();
++        let answers = serving.is_none() || self.ours.answers().await;
++        let cpu = serving.as_ref().and_then(|process| process.cpu_time());
++        tracing::info!(ask, cpu, ms = at.elapsed().as_millis() as u64, answered = answers, "asked the ingress");
          let (all, hangs) = {
              let mut faults = lock(&self.faults);
+             let ends = self.ours.ends();
