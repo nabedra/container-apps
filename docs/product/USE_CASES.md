@@ -33,7 +33,7 @@ I use NCA to host apps for many customers.
 - 🟢 I decide which apps can reach each other, even when they share a machine. [VNET-001 of 1.2.0][VNET-001]
 - 🟢 I can cap CPU, memory and pod count per customer across all their apps. [VQUO-001]
 - 🟢 I can bill each customer from signed usage reports. A report sent twice has the same ID, so I never charge twice. [VUSE-001], [VUSE-002]
-- 🟡 With one line on AWS or my own job or webhook elsewhere, more machines start when my apps don't fit and idle ones stop within the minimum and maximum I set. *Tried only against a simulated AWS.* [VMS-001], [VMS-002], [VRUN-004], [VAWS-001], [VAWS-002], [VAWS-004], [VAWS-005]
+- 🟡 With one line on AWS or my own job or webhook elsewhere, more machines start when my apps don't fit and idle ones stop within the minimum and maximum I set. *Machine scaling passed on real AWS. Worker shutdown with the controller down, helper updates and custom disks still need to pass.* [VMS-001], [VMS-002], [VRUN-004], [VAWS-001], [VAWS-002], [VAWS-004], [VAWS-005]
 
 [VSET-001]: ../testing/1.2.5/daemon/evidence/merged-fixes/VSET-001.md
 [COR-007]: ../testing/1.2.5/daemon/evidence/recheck/COR-007.md
