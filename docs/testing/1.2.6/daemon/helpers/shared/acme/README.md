@@ -5,7 +5,7 @@ For VTLS-001, VTLS-002, VTLS-003 and VING-003. It records; it decides nothing.
 Two containers on the machines' Docker network:
 
 - `$ACME_PREFIX-pebble`: Pebble (pinned), exactly one profile, validation on, its own nonce errors (5%) and authz reuse (50%) at the defaults, no random validation sleep.
-- `$ACME_PREFIX-gate` (`gate.py`, Python standard library): the DNS server, and the door in front of Pebble. Every request to the authority goes through it. It answers as `pebble:14000` and also as `acme-v02.api.letsencrypt.org:443`, for a product with no setting (1.2.5's Caddy). It never forwards `letsencrypt.org` or `zerossl.com`.
+- `$ACME_PREFIX-gate` (`gate.py`, Python standard library): the DNS server, and the door in front of Pebble. Every request to the authority goes through it. It answers as `pebble:14000` and also as `acme-v02.api.letsencrypt.org:443`, for a product with no setting (1.2.5's Caddy). It never forwards `letsencrypt.org` or `zerossl.com`: Let's Encrypt's staging server and ZeroSSL do not exist here.
 
 ## Use
 

@@ -80,7 +80,7 @@ acme_trust() { # MACHINE: the gate's root joins the machine's system store, and 
 }
 acme_trust_caddy() { # MACHINE: the same inside the Caddy container of 1.2.5, which is restarted
   docker exec "$1" sh -c '
-    c=$(docker ps --format "{{.Names}}" | grep -m1 -E "caddy|proxy$") || exit 1
+    c=nca-caddy  # not nca-caddy-dns, which is CoreDNS and has no shell
     docker cp /etc/nca-acme-root.pem "$c:/tmp/root.pem" &&
     docker exec "$c" sh -c "cat /tmp/root.pem >> /etc/ssl/certs/ca-certificates.crt" &&
     docker restart -t 5 "$c" >/dev/null'

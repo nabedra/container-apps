@@ -6,8 +6,10 @@ SELF_IP = os.environ["GATE_IP"]
 AUTHORITY_IP = os.environ["PEBBLE_IP"]
 STATE = os.environ.get("GATE_STATE", "/state")
 FORWARD = os.environ.get("GATE_FORWARD", "127.0.0.11")
-# Names of the authority. The Let's Encrypt ones are for a product that has no setting (1.2.5's Caddy).
-NAMES = ["pebble", "acme-v02.api.letsencrypt.org", "acme-staging-v02.api.letsencrypt.org"]
+# Names of the authority. The Let's Encrypt one is for a product that has no setting (1.2.5's Caddy).
+# Its staging server is another authority in real life, so it does not exist here: Caddy would otherwise
+# make a second account and order every name twice in the same log.
+NAMES = ["pebble", "acme-v02.api.letsencrypt.org"]
 # Never forwarded: a check must not reach a real authority.
 SINKS = ["letsencrypt.org", "zerossl.com", "pebble"]
 
