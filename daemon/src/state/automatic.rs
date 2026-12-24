@@ -621,8 +621,11 @@ fn drop_unused(c: &Connection, id: Option<&str>) -> Result<()> {
 
 /// `AdoptCertificates`: what the Caddy of `machine` had, or (without a machine) the root that the
 /// leader made because no machine had one. For each domain the certificate that ends last is
-/// kept. The root of the lowest machine is the cluster's until something was signed with it.
-/// Answers [`Outcome::Applied`]: whether the root is now the cluster's.
+/// kept. The root of the lowest machine is the cluster's until something was signed with it; the
+/// leader's own stays for good. Answers [`Outcome::Applied`]: whether the root is now the cluster's.
+///
+/// Whatever a machine gives reaches every client of the cluster, so it is taken only while the
+/// machine moves from Caddy; `acme::handover::take` has looked at the certificates themselves.
 pub(crate) fn adopt(
     ctx: &Ctx<'_>,
     machine: Option<MachineId>,
@@ -630,6 +633,11 @@ pub(crate) fn adopt(
     root: Option<&NewRoot>,
 ) -> Response {
     let c = ctx.c;
+    if let Some(machine) = machine
+        && !super::ingress::still_moves(c, machine)?
+    {
+        return Ok(Outcome::Applied { applied: false });
+    }
     let has: Option<(Option<String>, String, bool)> = c
         .query_row(
             "SELECT machine, certificate, used FROM internal_root",
@@ -650,8 +658,7 @@ pub(crate) fn adopt(
             // IDs are of one length, so the text's order is the number's.
             Some((old, _, false)) => match (&from, old) {
                 (Some(from), Some(old)) => from < old,
-                (Some(_), None) => true,
-                (None, _) => false,
+                (Some(_), None) | (None, _) => false,
             },
         };
         let same = has.as_ref().is_some_and(|h| h.1 == new.certificate);

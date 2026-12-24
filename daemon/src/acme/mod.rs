@@ -99,9 +99,12 @@ pub struct CertificateTask {
     rows: BTreeMap<String, DomainRow>,
     stale: bool,
     refresh_at: Option<Instant>,
-    /// Certificates of the authority may be ordered; internal ones may be signed.
+    /// Every daemon knows automatic certificates.
+    known: bool,
+    /// Domains without a certificate may get one of the authority; internal ones may be signed.
     may_order: bool,
     may_sign: bool,
+    has_root: bool,
     /// After a failure to sign.
     sign_at: Option<Instant>,
     shared: Option<Arc<Shared>>,
@@ -153,7 +156,7 @@ impl LeaderTask for CertificateTask {
                 self.sign_at = Some(now + REFRESH);
             }
         }
-        if self.may_order {
+        if self.known {
             self.order(ctx).await?;
             self.look(ctx);
             self.suggest(ctx);
@@ -245,29 +248,35 @@ impl CertificateTask {
                     crate::state::automatic::rows(c)?,
                 ))
             })?;
-            Ok(Some((settled, handed_over, wanted, rows)))
+            let has_root = state.internal_root()?.is_some();
+            Ok(Some((settled, handed_over, has_root, wanted, rows)))
         })
         .await
         .map_err(crate::Error::internal)??;
         self.stale = false;
-        let Some((settled, handed_over, wanted, rows)) = read else {
+        let Some((settled, handed_over, has_root, wanted, rows)) = read else {
+            self.known = false;
             self.may_order = false;
             self.may_sign = false;
             self.refresh_at = Some(Instant::now() + NOT_YET);
             return Ok(());
         };
+        self.known = true;
         self.may_order = settled;
         self.may_sign = handed_over;
+        self.has_root = has_root;
         self.refresh_at = Some(Instant::now() + if settled { REFRESH } else { NOT_YET });
         let now = now_ms();
         let mut changes = Vec::new();
         let mut known = BTreeMap::new();
+        let mut others = BTreeSet::new();
         for row in rows {
             match wanted.get(&row.domain) {
                 Some(issuer) if *issuer == row.issuer => {
                     known.insert(row.domain.clone(), row);
                 }
                 Some(issuer) => {
+                    others.insert(row.domain.clone());
                     changes.push((row.domain, CertificateChange::Track { issuer: *issuer }))
                 }
                 None => {
@@ -281,7 +290,7 @@ impl CertificateTask {
             }
         }
         for (domain, issuer) in &wanted {
-            if !known.contains_key(domain) && !changes.iter().any(|(d, _)| d == domain) {
+            if !known.contains_key(domain) && !others.contains(domain) {
                 changes.push((domain.clone(), CertificateChange::Track { issuer: *issuer }));
             }
         }
@@ -317,12 +326,21 @@ impl CertificateTask {
         at.max(row.ledger_free(now))
     }
 
+    /// Whether the authority may be asked for `row` now. While an ingress machine still moves from
+    /// Caddy its certificate may be on its way, so a first order waits. A renewal does not, nor
+    /// does an order that is open: no machine may hold those back.
+    fn may_ask(&self, row: &DomainRow) -> bool {
+        row.issuer == Issuer::Acme
+            && (self.may_order || row.id.is_some() || row.ordered)
+            && !self.ordering.contains(&row.domain)
+    }
+
     async fn order(&mut self, ctx: &LeaderContext) -> Result<()> {
         let now = now_ms();
         let mut due: Vec<(u8, Millis, String)> = self
             .rows
             .values()
-            .filter(|row| row.issuer == Issuer::Acme && !self.ordering.contains(&row.domain))
+            .filter(|row| self.may_ask(row))
             .map(|row| (row, self.due(row, now)))
             .filter(|(_, at)| *at <= now)
             .map(|(row, at)| {
@@ -409,8 +427,7 @@ impl CertificateTask {
         let changes: Vec<_> = self
             .rows
             .values()
-            .filter(|row| row.issuer == Issuer::Acme && self.due(row, now) <= now)
-            .filter(|row| !self.ordering.contains(&row.domain))
+            .filter(|row| self.may_ask(row) && self.due(row, now) <= now)
             .map(|row| {
                 let findings = explain::Findings {
                     domain: row.domain.clone(),
@@ -602,6 +619,18 @@ impl CertificateTask {
 
     async fn sign(&mut self, ctx: &LeaderContext) -> Result<()> {
         let now = now_ms();
+        // Made as soon as every machine has given what it had, also when nothing is to be signed
+        // yet: until there is one, a machine that still moves could bring its own.
+        if !self.has_root {
+            let root = internal::root(now, &crate::webhooks::local_data_key(&ctx.local)?)?;
+            ctx.propose(Command::AdoptCertificates {
+                machine: None,
+                certificates: Vec::new(),
+                root: Some(root),
+            })
+            .await??;
+            self.has_root = true;
+        }
         let due: Vec<String> = self
             .rows
             .values()
@@ -613,21 +642,10 @@ impl CertificateTask {
             return Ok(());
         }
         let data_key = crate::webhooks::local_data_key(&ctx.local)?;
-        let root = match ctx.state.internal_root()? {
-            Some(root) => root,
-            None => {
-                let root = internal::root(now, &data_key)?;
-                ctx.propose(Command::AdoptCertificates {
-                    machine: None,
-                    certificates: Vec::new(),
-                    root: Some(root),
-                })
-                .await??;
-                ctx.state
-                    .internal_root()?
-                    .ok_or_else(|| crate::Error::internal("the internal root was not stored"))?
-            }
-        };
+        let root = ctx
+            .state
+            .internal_root()?
+            .ok_or_else(|| crate::Error::internal("the internal root was not stored"))?;
         let signed = tokio::task::spawn_blocking(move || -> Result<Vec<_>> {
             let signer = internal::Signer::open(&root, &data_key)?;
             due.into_iter()

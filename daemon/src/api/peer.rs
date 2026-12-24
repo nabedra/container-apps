@@ -363,7 +363,7 @@ async fn hand_over(
     raft.read_barrier().await?;
     state.read(|c| crate::state::certificates::admitted_ingress(c, machine, &key_id))?;
     let key = cluster.identity.keys.vault_key()?.clone();
-    ok(&crate::acme::handover::take(raft, state, &key, machine, request).await?)
+    ok(&crate::acme::handover::take(&ctx.cfg, raft, state, &key, machine, request).await?)
 }
 
 async fn automatic_answers(

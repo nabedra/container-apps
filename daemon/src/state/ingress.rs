@@ -6,6 +6,9 @@
 //! switch and records how that went ([`moved`]). A machine without Caddy is `ours` as soon as it
 //! hands over. A row goes with its machine, and a restored cluster has none.
 //!
+//! A machine that was `ours` once has moved for good, whatever it says later: nothing is taken from
+//! it any more ([`still_moves`]) and nothing waits for it.
+//!
 //! **Older daemons.** One before [`super::SINCE_126`] can decode neither command, so both wait
 //! until none is in the cluster (`raft::write_entry_at`), and until then the table is empty.
 
@@ -28,9 +31,24 @@ pub struct IngressMachine {
     pub since: Millis,
     /// Why it stays with Caddy, or what is wrong with ours.
     pub reason: Option<String>,
+    /// It was `ours` once.
+    pub moved: bool,
 }
 
-const COLUMNS: &str = "machine, handed_over, state, attempt, since, reason";
+impl IngressMachine {
+    /// Whether the first orders for certificates need not wait for it: it has moved, or it had its
+    /// turn and Caddy, which gets its own certificates, goes on there.
+    fn settled(&self) -> bool {
+        self.moved
+            || match self.state {
+                IngressState::Ours | IngressState::Failed => true,
+                IngressState::Caddy => self.attempt > 0,
+                IngressState::Switching => self.attempt > 1,
+            }
+    }
+}
+
+const COLUMNS: &str = "machine, handed_over, state, attempt, since, reason, moved";
 
 fn from_row(r: &Row<'_>) -> rusqlite::Result<IngressMachine> {
     let text = |column: usize, what: String| {
@@ -48,6 +66,7 @@ fn from_row(r: &Row<'_>) -> rusqlite::Result<IngressMachine> {
         attempt: db::u(r.get(3)?),
         since: r.get(4)?,
         reason: r.get(5)?,
+        moved: r.get(6)?,
     })
 }
 
@@ -72,6 +91,12 @@ fn is_member(c: &Connection, machine: MachineId) -> Result<bool> {
         c.prepare_cached("SELECT EXISTS(SELECT 1 FROM machine WHERE id = ?1)")?
             .query_row([machine.to_string()], |r| r.get(0))?,
     )
+}
+
+/// Whether `machine` still moves from Caddy, or has not begun: only then may it give the cluster
+/// certificates and a root.
+pub(crate) fn still_moves(c: &Connection, machine: MachineId) -> Result<bool> {
+    Ok(row(c, machine)?.is_none_or(|row| !row.moved))
 }
 
 // ───────────────────────────── commands ─────────────────────────────
@@ -99,6 +124,10 @@ pub(crate) fn hand_over(ctx: &Ctx<'_>, machine: MachineId, caddy: bool) -> Respo
             "UPDATE ingress_machine SET state = ?2, since = ?3, reason = NULL
              WHERE machine = ?1 AND state <> ?2",
             params![machine.to_string(), IngressState::Ours.as_str(), ctx.at],
+        )?;
+        ctx.c.execute(
+            "UPDATE ingress_machine SET moved = 1 WHERE machine = ?1",
+            [machine.to_string()],
         )?;
     }
     Ok(Outcome::Applied { applied: true })
@@ -129,9 +158,10 @@ pub(crate) fn moved(
         (Some(now), IngressState::Ours | IngressState::Failed) => {
             attempt == now.attempt && (now.state != state || now.reason.as_deref() != reason)
         }
-        // Its daemon started again: it is in the line once more.
+        // Its daemon started again: it is in the line once more. One that has moved before gets
+        // its turn like any that failed, or it could take the turn of the others for ever.
         (Some(now), IngressState::Caddy) => {
-            attempt == now.attempt && now.state == IngressState::Failed
+            attempt == now.attempt && now.state == IngressState::Failed && !now.moved
         }
         // A machine that cannot hand over must not hold up the others.
         (None, IngressState::Failed) => attempt == 0 && is_member(ctx.c, machine)?,
@@ -139,16 +169,18 @@ pub(crate) fn moved(
     };
     if applied {
         ctx.c.execute(
-            "INSERT INTO ingress_machine (machine, state, attempt, since, reason)
-             VALUES (?1, ?2, ?3, ?4, ?5)
+            "INSERT INTO ingress_machine (machine, state, attempt, since, reason, moved)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)
              ON CONFLICT (machine) DO UPDATE SET state = excluded.state,
-                 attempt = excluded.attempt, since = excluded.since, reason = excluded.reason",
+                 attempt = excluded.attempt, since = excluded.since, reason = excluded.reason,
+                 moved = MAX(moved, excluded.moved)",
             params![
                 machine.to_string(),
                 state.as_str(),
                 db::i(attempt),
                 ctx.at,
-                reason
+                reason,
+                state == IngressState::Ours
             ],
         )?;
     }
@@ -185,6 +217,7 @@ pub(crate) fn view_section(
             state: Some(row.state),
             attempt: row.attempt,
             reason: row.reason,
+            moved: row.moved,
         },
         None => crate::proxy::Section::default(),
     };
@@ -231,9 +264,9 @@ impl StateReader {
         })
     }
 
-    /// Whether the leader may order and renew certificates: every reachable ingress machine has
-    /// handed over and none still waits for its switch or switches. One whose switch failed holds
-    /// nothing up: its Caddy gets its own certificates.
+    /// Whether the leader may order a first certificate for a domain: every reachable ingress
+    /// machine has handed over and none still waits for its first switch. One whose switch failed
+    /// holds nothing up: its Caddy gets its own certificates. A renewal waits for none of this.
     pub fn ingress_settled(&self) -> Result<bool> {
         if !self.knows_126() {
             return Ok(false);
@@ -245,10 +278,8 @@ impl StateReader {
                     .iter()
                     .filter(|machine| crate::proxy::is_ingress(machine))
                     .all(|machine| {
-                        rows.iter().any(|row| {
-                            row.machine == machine.id
-                                && matches!(row.state, IngressState::Ours | IngressState::Failed)
-                        })
+                        rows.iter()
+                            .any(|row| row.machine == machine.id && row.settled())
                     }),
             )
         })

@@ -130,6 +130,50 @@ pub fn id_of(chain_pem: &str) -> Option<CertificateId> {
     )))
 }
 
+/// Whether a client that trusts what `verifier` does accepts `chain_pem` for `domain` at `now`, or
+/// as soon as it is valid. For a chain that passed [`check`].
+pub fn trusted(
+    chain_pem: &str,
+    domain: &str,
+    verifier: &rustls::client::WebPkiServerVerifier,
+    now: Millis,
+) -> Result<(), String> {
+    use rustls::client::danger::ServerCertVerifier;
+    let chain: Vec<CertificateDer<'static>> = CertificateDer::pem_slice_iter(chain_pem.as_bytes())
+        .take(MAX_CHAIN)
+        .collect::<Result<_, _>>()
+        .map_err(|_| "it is not PEM".to_string())?;
+    let (leaf, rest) = chain.split_first().ok_or("it is empty")?;
+    let (_, parsed) =
+        x509_parser::parse_x509_certificate(leaf).map_err(|_| "it can't be read".to_string())?;
+    let from = parsed.validity().not_before.timestamp();
+    let at = u64::try_from((now / 1000).max(from)).unwrap_or(0);
+    let name = rustls::pki_types::ServerName::try_from(domain)
+        .map_err(|_| "its domain is no name".to_string())?;
+    verifier
+        .verify_server_cert(
+            leaf,
+            rest,
+            &name,
+            &[],
+            rustls::pki_types::UnixTime::since_unix_epoch(std::time::Duration::from_secs(at)),
+        )
+        .map(drop)
+        .map_err(|_| "no root that this cluster trusts signed it (extra_acme_roots)".to_string())
+}
+
+/// [`trusted`] by the roots `store`.
+pub fn verifier(
+    store: rustls::RootCertStore,
+) -> crate::Result<std::sync::Arc<rustls::client::WebPkiServerVerifier>> {
+    rustls::client::WebPkiServerVerifier::builder_with_provider(
+        std::sync::Arc::new(store),
+        crate::auth::provider(),
+    )
+    .build()
+    .map_err(|e| crate::Error::internal(format!("no root can be trusted: {e}")))
+}
+
 /// A random moment in the authority's window, but not in the last fifth of the certificate's
 /// life: a window may reach to its very end. `drawn` is kept while it still fits.
 pub fn in_window(
