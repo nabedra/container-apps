@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # VING-001: three one-machine clusters as containers on one machine (1.2.5, the product, the control).
-# minutes: 70
+# minutes: 45
 # build: control docs/testing/1.2.6/daemon/helpers/VING-001/control-1.2.5.patch
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
