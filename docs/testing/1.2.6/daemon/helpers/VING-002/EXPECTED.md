@@ -48,7 +48,7 @@ that lost nothing but did not do all it should, or ran under 900 requests a seco
 
 | | 1.2.6 | 1.2.5 |
 | --- | --- | --- |
-| (5) | The product built as 1.2.7 (`next-version.patch`) is put at `/usr/local/bin/nca` and `nca` restarted: the daemon's own path to a process of its version (`become_current`). Counts when `/run/nca-ingress.serving` has risen and that process runs that very file | Another version of its ingress is another Caddy: the same binary with `caddy:2.11.3` replaced by `caddy:2.11.2` in its bytes, so the daemon replaces the container as an update with a new image does |
+| (5) | The product built as 1.2.7 (`next-version.patch`) is put at `/usr/local/bin/nca` on all three machines and `nca` restarted (machines refuse a peer of another version outside a running update): the daemon's own path to a process of its version (`become_current`). Counts when `/run/nca-ingress.serving` has risen and that process runs that very file | Another version of its ingress is another Caddy: the same binary with `caddy:2.11.3` replaced by `caddy:2.11.2` in its bytes, so the daemon replaces the container as an update with a new image does |
 | (6) | `systemctl kill -s KILL nca-ingress@N` of the serving process | `kill -9` of the `caddy` process. Not part of the control; it only shows that the harness sees a refusal |
 
 `helpers/VINGSMOKE-2/` runs a little of everything to show that the harness works. It judges nothing.

@@ -165,13 +165,18 @@ restarts() {
     sleep 15
 }
 
-# Puts a binary of another version on m1 and restarts the daemon, which brings the ingress to its version:
-# the daemon's own path after an update. With 1.2.5 the other binary names another Caddy image.
+# Puts a binary of another version in place and restarts the daemon, which brings the ingress to its version:
+# the daemon's own path after an update. On 1.2.6 all three machines get it, because outside a running update
+# machines refuse a peer of another version. With 1.2.5 the other binary names another Caddy image, on m1.
 swap_to() { # binary expected-caddy-image
-    local number=0 sha
-    if ours; then number=$(serving); fi
-    docker cp "$1" "$(ctr m1):/usr/local/bin/nca.new"
-    mx m1 sh -c 'chmod 755 /usr/local/bin/nca.new && mv -f /usr/local/bin/nca.new /usr/local/bin/nca && systemctl restart nca' </dev/null
+    local number=0 sha m pids=() on=(m1)
+    if [ "$flavor" = ours ]; then number=$(serving); on=("${MACHINES[@]}"); fi
+    for m in "${on[@]}"; do docker cp "$1" "$(ctr "$m"):/usr/local/bin/nca.new"; done
+    for m in "${on[@]}"; do
+        mx "$m" sh -c 'chmod 755 /usr/local/bin/nca.new && mv -f /usr/local/bin/nca.new /usr/local/bin/nca && systemctl restart nca' </dev/null &
+        pids+=($!)
+    done
+    wait "${pids[@]}"
     if [ "$flavor" = ours ]; then
         sha=$(sha256sum "$1" | cut -d' ' -f1)
         # A newer process serves, and it runs this file. The daemon looks at once and then once a minute.
