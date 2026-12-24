@@ -575,12 +575,7 @@ class Check:
             except Exception as e:  # an error is an answer too
                 answers[path] = f"{type(e).__name__}: {e}"
         texts["API answers"] = json.dumps(answers, default=str).encode()
-        logs = []
-        for run in self.cluster.jobs.runs.list(limit=200):
-            with contextlib.suppress(Exception), self.cluster.jobs.runs.logs(run.id) as stream:
-                logs += [str(line) for line in stream]
-        texts["run logs"] = "\n".join(logs).encode()
-        save("run-logs.txt", "\n".join(logs))
+        texts["run logs"] = self.run_logs().encode()
         with _lock:
             texts["webhook bodies"] = b"\n".join(h["body"] for h in self.server.hooks)
         hits = []
@@ -600,7 +595,28 @@ class Check:
 
     # the end
 
+    def run_logs(self) -> str:
+        """What the jobs' runs printed, the helpers' among them; also saved."""
+        lines = []
+        for run in self.cluster.jobs.runs.list(limit=200):
+            lines.append(f"--- run {run.id} of {run.job_id}: {run.state}")
+            with contextlib.suppress(Exception), self.cluster.jobs.runs.logs(run.id) as stream:
+                lines += [str(line) for line in stream]
+        save("run-logs.txt", "\n".join(lines))
+        return "\n".join(lines)
+
+    def end_workers(self) -> None:
+        """The check's own housekeeping between two cases: ends the workers in EC2 and forgets them."""
+        for name in self.ec2.alive():
+            awsc("ec2", "terminate-instances", "--instance-ids", self.ec2.machines[name]["id"], check=False)
+        for machine in self.workers():
+            with contextlib.suppress(Exception):
+                self.cluster.machines.remove(machine.id, force=True)
+        self.wait("no worker left", 300, lambda: not self.ec2.alive() and not self.workers())
+
     def diagnostics(self) -> None:
+        with contextlib.suppress(Exception):
+            self.run_logs()
         with contextlib.suppress(Exception):
             save("controller-journal.txt", root("journalctl", "-u", "nca", "-o", "short-iso", "--no-pager", check=False)[-3_000_000:])
         with contextlib.suppress(Exception):
