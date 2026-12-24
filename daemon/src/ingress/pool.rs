@@ -1,8 +1,8 @@
 //! (1.2.6) A pod and the connections kept open to it.
 
 use super::body::Sent;
-use super::names::Usual;
-use super::{clock, sockets};
+use super::clock;
+use super::wire::{Gate, Wire};
 use hyper::client::conn::http1::{self, SendRequest};
 use hyper_util::rt::TokioIo;
 use std::io;
@@ -16,13 +16,15 @@ use tokio::net::TcpStream;
 const CONNECT: Duration = Duration::from_secs(1);
 /// How long a connection is kept for the next request (ms), unless the pod says less.
 const KEPT: u64 = 60_000;
-/// Of one answer, for the pod's name and values.
-const MAX_HEAD: usize = 1 << 20;
+/// Of the head of an answer. Chrome takes no more either.
+const MAX_HEAD: usize = 256 << 10;
 
 pub struct Pod {
     address: SocketAddr,
     /// When it last failed; zero for never.
     failed: AtomicU64,
+    /// When an answer of it was last no HTTP.
+    unread: AtomicU64,
     /// In no table any more: nothing is kept.
     gone: AtomicBool,
     /// The one used last is used next, so that the others grow old.
@@ -37,17 +39,30 @@ struct Kept {
 /// An open connection to a pod, for one request at a time.
 pub struct Connection {
     pub send: SendRequest<Sent>,
+    pub gate: Arc<Gate>,
     /// It has served a request before, so the pod may have closed it meanwhile.
     pub kept: bool,
     /// How long the pod keeps it without a request (ms).
     pub patience: u64,
+    /// The last answer has come to its end.
+    whole: bool,
+}
+
+impl Drop for Connection {
+    fn drop(&mut self) {
+        if !self.whole {
+            self.gate.give_up();
+        }
+    }
 }
 
 /// Why there is no connection.
 pub enum NoConnection {
     Pod(String),
-    /// Nothing is wrong with the pod: this machine has no descriptor, port or memory left.
+    /// Nothing is wrong with the pod: this machine has no descriptor or memory left.
     Machine(io::Error),
+    /// Nor here: this machine has no port left for this one address.
+    Ports(io::Error),
 }
 
 impl Pod {
@@ -55,6 +70,7 @@ impl Pod {
         Pod {
             address,
             failed: AtomicU64::new(0),
+            unread: AtomicU64::new(0),
             gone: AtomicBool::new(false),
             kept: Mutex::default(),
         }
@@ -79,6 +95,15 @@ impl Pod {
         }
     }
 
+    /// The pod works, and what it says to one request can't be passed on.
+    pub fn was_unreadable(&self, why: &str) {
+        let now = clock::now();
+        let before = self.unread.swap(now, Ordering::Relaxed);
+        if now.saturating_sub(before) > 10_000 {
+            tracing::warn!(pod = %self.address, why, "a pod's answer can't be read");
+        }
+    }
+
     pub fn failed_since(&self, when: u64) -> bool {
         self.failed.load(Ordering::Relaxed) > when
     }
@@ -89,7 +114,8 @@ impl Pod {
             // Not in the condition of the loop: the lock would be held during its body.
             let kept = self.kept().pop();
             match kept {
-                Some(kept) if kept.until > clock::now() && kept.connection.send.is_ready() => {
+                Some(mut kept) if kept.until > clock::now() && kept.connection.send.is_ready() => {
+                    kept.connection.whole = false;
                     return Ok(kept.connection);
                 }
                 Some(_) => {}
@@ -103,33 +129,35 @@ impl Pod {
         let stream = match tokio::time::timeout(CONNECT, TcpStream::connect(self.address)).await {
             Ok(Ok(stream)) => stream,
             Ok(Err(e)) if is_ours(&e) => return Err(NoConnection::Machine(e)),
+            Ok(Err(e)) if e.kind() == io::ErrorKind::AddrNotAvailable => {
+                return Err(NoConnection::Ports(e));
+            }
             Ok(Err(e)) => return Err(NoConnection::Pod(e.to_string())),
             Err(_) => return Err(NoConnection::Pod("no connection within 1 s".into())),
         };
         let pod = |e: &dyn std::fmt::Display| NoConnection::Pod(e.to_string());
-        stream.set_nodelay(true).map_err(|e| pod(&e))?;
-        let mut http = http1::Builder::new();
-        http.title_case_headers(true)
+        let gate = Arc::<Gate>::default();
+        let wire = Wire::new(stream, gate.clone(), upgrade).map_err(|e| pod(&e))?;
+        let (send, connection) = http1::Builder::new()
+            .title_case_headers(true)
             .allow_obsolete_multiline_headers_in_responses(true)
             .max_headers(super::head::MAX_HEADERS)
-            .max_buf_size(MAX_HEAD);
-        // The task ends with the connection. What went wrong, the request hears too.
-        let send = if upgrade {
-            sockets::keep_alive(&stream).map_err(|e| pod(&e))?;
-            let stream = TokioIo::new(Usual::new(stream));
-            let (send, connection) = http.handshake(stream).await.map_err(|e| pod(&e))?;
+            .max_buf_size(MAX_HEAD)
+            .handshake(TokioIo::new(wire))
+            .await
+            .map_err(|e| pod(&e))?;
+        // Ends with the connection. What went wrong, the request hears too.
+        if upgrade {
             tokio::spawn(connection.with_upgrades());
-            send
         } else {
-            let stream = TokioIo::new(stream);
-            let (send, connection) = http.handshake(stream).await.map_err(|e| pod(&e))?;
             tokio::spawn(connection);
-            send
-        };
+        }
         let mut connection = Connection {
             send,
+            gate,
             kept: false,
             patience: KEPT,
+            whole: false,
         };
         connection.send.ready().await.map_err(|e| pod(&e))?;
         Ok(connection)
@@ -137,6 +165,7 @@ impl Pod {
 
     /// For the next request, once the pod has all of this one.
     pub fn take_back(self: &Arc<Self>, mut connection: Connection) {
+        connection.whole = true;
         if self.gone.load(Ordering::Acquire) || connection.patience == 0 {
             return;
         }
@@ -154,6 +183,7 @@ impl Pod {
 
     fn keep(&self, mut connection: Connection) {
         connection.kept = true;
+        connection.gate.listen();
         let until = clock::now() + connection.patience;
         let mut kept = self.kept();
         // Looked at under the lock that `retire` takes after it has said so.
@@ -200,13 +230,6 @@ pub fn patience(keep_alive: Option<&hyper::header::HeaderValue>) -> u64 {
 fn is_ours(e: &io::Error) -> bool {
     matches!(
         e.raw_os_error(),
-        Some(
-            libc::EMFILE
-                | libc::ENFILE
-                | libc::ENOBUFS
-                | libc::ENOMEM
-                | libc::EADDRNOTAVAIL
-                | libc::EAGAIN
-        )
+        Some(libc::EMFILE | libc::ENFILE | libc::ENOBUFS | libc::ENOMEM | libc::EAGAIN)
     )
 }

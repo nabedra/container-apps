@@ -2280,13 +2280,13 @@ pub struct Connection {
 }
 
 /// `Route.https`: `true` (ACME), `false`, or `"internal"`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum Https {
     Bool(bool),
     Named(HttpsNamed),
 }
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum HttpsNamed {
     #[serde(rename = "internal")]
     Internal,
@@ -2298,7 +2298,7 @@ impl Default for Https {
 }
 
 /// `target` is `"pod:port"` within the route's app.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Route {
     pub name: String,

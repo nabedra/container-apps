@@ -37,6 +37,10 @@ CREATE TABLE IF NOT EXISTS resource   (kind TEXT, app TEXT NOT NULL DEFAULT '', 
                          generation INTEGER NOT NULL,
                          version INTEGER NOT NULL DEFAULT 0,                           -- (B3) If-Match of the row
                          PRIMARY KEY (kind, app, name));
+-- (1.2.6) A deploy looks up the owner of each of its routes: without this it reads every route of
+-- the cluster for each. The queries must spell the two expressions and `kind = 'route'` like this.
+CREATE INDEX IF NOT EXISTS route_by_address
+    ON resource (json_extract(spec, '$.domain'), json_extract(spec, '$.path')) WHERE kind = 'route';
 CREATE TABLE IF NOT EXISTS revision   (id INTEGER PRIMARY KEY, blueprint TEXT NOT NULL, created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS pod_scale_clock (app TEXT NOT NULL, pod TEXT NOT NULL,
                          changed_at INTEGER NOT NULL, PRIMARY KEY (app, pod));
@@ -465,7 +469,8 @@ CREATE TABLE IF NOT EXISTS ingress_machine (
     state TEXT NOT NULL,                                     -- caddy | switching | ours | failed
     attempt INTEGER NOT NULL,                                -- the last leave to switch; 0 before
     since INTEGER NOT NULL,                                  -- of the state and the attempt
-    reason TEXT                                              -- why it stays with Caddy, or what is wrong
+    reason TEXT,                                             -- why it stays with Caddy, or what is wrong
+    moved INTEGER NOT NULL DEFAULT 0                         -- it was `ours` once
 );
 -- (1.2.6) Automatic certificates (`state/automatic.rs`). Every key is sealed with the data key.
 CREATE TABLE IF NOT EXISTS acme_account (directory TEXT PRIMARY KEY, url TEXT, key BLOB NOT NULL,
@@ -479,9 +484,13 @@ CREATE TABLE IF NOT EXISTS automatic_certificate (
     next_try INTEGER, tries INTEGER NOT NULL, port INTEGER,  -- since the last success; of the last check
     checks TEXT NOT NULL,                                    -- JSON: when checks were asked for in the last hour
     warned INTEGER,
-    order_url TEXT, order_key BLOB, order_token TEXT         -- the open order
+    order_url TEXT, order_key BLOB, order_token TEXT,        -- the open order
+    since INTEGER NOT NULL,                                  -- when it was first asked for
+    issued_at INTEGER, rushed INTEGER NOT NULL DEFAULT 0,    -- by the authority; early ones in a row
+    kept_id TEXT, kept TEXT                                  -- JSON: the authority's, while the route is internal
 );
 CREATE INDEX IF NOT EXISTS automatic_certificate_id ON automatic_certificate (id) WHERE id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS automatic_certificate_kept ON automatic_certificate (kept_id) WHERE kept_id IS NOT NULL;
 CREATE TABLE IF NOT EXISTS automatic_certificate_pem (id TEXT PRIMARY KEY, leaf TEXT NOT NULL,
                          issuer_chain TEXT NOT NULL, key BLOB NOT NULL);
 CREATE INDEX IF NOT EXISTS automatic_certificate_pem_issuer ON automatic_certificate_pem (issuer_chain);
