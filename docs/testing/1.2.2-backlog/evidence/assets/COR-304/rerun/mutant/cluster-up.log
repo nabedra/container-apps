@@ -1,0 +1,11 @@
+commit 9b43dd308199def9e569951b94de93857125806e; binary /home/dev/nca123/rel/mut-COR-304 sha256 86b6d1d08e7f379d269578dec7a01bf055351aebf272830f21aff191cc1d4bbf
+load 8.53 6.27 3.49
+Prepared nca-bl-cor304 at 172.31.252.29:5000; log /home/dev/nca123/live-nca-bl-cor304/fixture.log
+nca-bl-cor304-m2
+nca-bl-cor304-m3
+nca-bl-cor304-m4
+m1 cpus=0 memory=0 swap=0
+m2 cpus=2000000000 memory=2147483648 swap=4294967296
+m3 cpus=2000000000 memory=3221225472 swap=6442450944
+m4 cpus=2000000000 memory=3221225472 swap=6442450944
+cluster up: m1 init, m2 controller+ingress, m3 worker, m4 controller; load 11.98 7.89 4.27

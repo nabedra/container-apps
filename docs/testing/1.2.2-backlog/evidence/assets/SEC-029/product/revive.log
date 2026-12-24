@@ -1,0 +1,11 @@
+daemon restarted on m1: back; 01:47:44 up 3 days,  2:31,  2 users,  load average: 15.78, 17.42, 13.40
+daemon restarted on m2: back; 01:47:46 up 3 days,  2:31,  2 users,  load average: 15.78, 17.42, 13.40
+daemon restarted on m3: back; 01:47:49 up 3 days,  2:31,  2 users,  load average: 14.59, 17.15, 13.33
+daemon restarted on m4: back; 01:47:51 up 3 days,  2:31,  2 users,  load average: 14.59, 17.15, 13.33
+daemon restarted on m5: back; 01:47:53 up 3 days,  2:31,  2 users,  load average: 13.51, 16.88, 13.26
+daemon restarted on m6: back; 01:47:55 up 3 days,  2:31,  2 users,  load average: 13.51, 16.88, 13.26
+daemon restarted on m7: back; 01:47:58 up 3 days,  2:31,  2 users,  load average: 12.58, 16.63, 13.20
+revive: {"revoked_keys": 20, "reads": ["401 unauthenticated"], "reads_count": 160, "writes": ["401 unauthenticated"], "writes_count": 140, "confirms": ["404 not_found"], "replays": ["(409, 'conflict', None, None)"], "revoked_ids_listed": 0, "uptime": "01:47:59 up 3 days,  2:31,  2 users,  load average: 12.58, 16.63, 13.20"}
+ok   E6 revoked keys refused after a restart of every daemon: 160 reads, 140 writes
+ok   E6 confirm of a revoked id answers no 2xx: ['404 not_found']
+ok   E6 the creation request replayed gives no working key: ["(409, 'conflict', None, None)"]

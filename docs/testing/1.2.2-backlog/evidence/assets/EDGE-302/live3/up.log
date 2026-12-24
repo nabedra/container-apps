@@ -1,0 +1,15 @@
+08:37:29 uptime  08:37:29 up 2 days,  9:20,  1 user,  load average: 11.70, 15.87, 14.93
+08:37:29 commit 608b8489a17a25ecc984661e4331353da7481135
+08:37:29 binary nca-be1fcf99 sha256 9edad2e88306903ac1a5c7fd038761c304c21291d47095cef587bfa64e595271
+fleet up: m1 m2 m3 idle; load 8.62 14.58 14.53
+08:38:11 init m1 ok
+08:38:12 join m2 controller rc=0 1.8s
+08:38:15 join m3 controller rc=0 2.4s
+08:38:19 3 active machines, 3 voters: True
+08:38:19 machine 0000000000000001 172.31.238.11:7400 role=controller zone=None state=active
+08:38:19 machine 0000000000000002 172.31.238.12:7400 role=controller zone=None state=active
+08:38:19 machine 0000000000000003 172.31.238.13:7400 role=controller zone=None state=active
+08:38:19 m1 nca sha256 9edad2e88306903a nca 1.2.3
+08:38:19 m2 nca sha256 9edad2e88306903a nca 1.2.3
+08:38:20 m3 nca sha256 9edad2e88306903a nca 1.2.3
+08:38:20 up done rc=0 uptime  08:38:20 up 2 days,  9:21,  1 user,  load average: 7.76, 14.20, 14.41

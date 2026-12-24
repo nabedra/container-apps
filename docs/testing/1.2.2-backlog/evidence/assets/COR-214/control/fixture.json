@@ -1,0 +1,67 @@
+{
+ "containers": {
+  "a": "nca-bl-cor214-reg-a",
+  "b": "nca-bl-cor214-reg-b",
+  "dhub": "nca-bl-cor214-dhub",
+  "ghcr": "nca-bl-cor214-ghcr"
+ },
+ "hosts": {
+  "a": "reg-a:5000",
+  "b": "reg-b:5000",
+  "dhub": "registry-1.docker.io",
+  "ghcr": "ghcr.io"
+ },
+ "images": {
+  "a:live/app:1": {
+   "digest": "sha256:2c924940efca0ef772de4bcb9a5588d3b36369c5d43c2bd7e9694a758dc2a204",
+   "digest_ref": "reg-a:5000/live/app@sha256:2c924940efca0ef772de4bcb9a5588d3b36369c5d43c2bd7e9694a758dc2a204",
+   "ref": "reg-a:5000/live/app:1"
+  },
+  "a:live/app:2": {
+   "digest": "sha256:b4fbc18e9453fdc33365411d5d885ef4582b3e5de17b0e94d5487af90009737a",
+   "digest_ref": "reg-a:5000/live/app@sha256:b4fbc18e9453fdc33365411d5d885ef4582b3e5de17b0e94d5487af90009737a",
+   "ref": "reg-a:5000/live/app:2"
+  },
+  "a:live/app:3": {
+   "digest": "sha256:bbd1b30d8419979e79235f4c8882e27c2c6d9594e8715e36ec5027c64f55efbb",
+   "digest_ref": "reg-a:5000/live/app@sha256:bbd1b30d8419979e79235f4c8882e27c2c6d9594e8715e36ec5027c64f55efbb",
+   "ref": "reg-a:5000/live/app:3"
+  },
+  "a:live/app:4": {
+   "digest": "sha256:a7199266086c536cd0f48b6c2df69844e0f1173d9c98c2fb291b9daca5fe5049",
+   "digest_ref": "reg-a:5000/live/app@sha256:a7199266086c536cd0f48b6c2df69844e0f1173d9c98c2fb291b9daca5fe5049",
+   "ref": "reg-a:5000/live/app:4"
+  },
+  "a:live/app:5": {
+   "digest": "sha256:f7aaf9a4c0e0684a79d75092bee11daa182f6e7f7361ae2f06106dc848f88a77",
+   "digest_ref": "reg-a:5000/live/app@sha256:f7aaf9a4c0e0684a79d75092bee11daa182f6e7f7361ae2f06106dc848f88a77",
+   "ref": "reg-a:5000/live/app:5"
+  },
+  "a:x:latest": {
+   "digest": "sha256:2be8e2e4e2dad9a6f6e301356761dc5685b6d6e43555e0cc15b0b43f9a2d0122",
+   "digest_ref": "reg-a:5000/x@sha256:2be8e2e4e2dad9a6f6e301356761dc5685b6d6e43555e0cc15b0b43f9a2d0122",
+   "ref": "reg-a:5000/x:latest"
+  },
+  "b:live/app:1": {
+   "digest": "sha256:035a1c51729a3fb1b7cc71775e373a6aa57adbdc3e74bef2ac99af0d17a03434",
+   "digest_ref": "reg-b:5000/live/app@sha256:035a1c51729a3fb1b7cc71775e373a6aa57adbdc3e74bef2ac99af0d17a03434",
+   "ref": "reg-b:5000/live/app:1"
+  },
+  "dhub:acme/api:latest": {
+   "digest": "sha256:fc3e9ab559e8a7d52b7ae58fd406f64bb22a28f1fd28cf9113963fdd255ac70b",
+   "digest_ref": "registry-1.docker.io/acme/api@sha256:fc3e9ab559e8a7d52b7ae58fd406f64bb22a28f1fd28cf9113963fdd255ac70b",
+   "ref": "registry-1.docker.io/acme/api:latest"
+  },
+  "dhub:library/postgres:16": {
+   "digest": "sha256:28337a5d7349de1489f7ab5573d70eb354f90e1cec74412b5dd4ce8a5b0d4446",
+   "digest_ref": "registry-1.docker.io/library/postgres@sha256:28337a5d7349de1489f7ab5573d70eb354f90e1cec74412b5dd4ce8a5b0d4446",
+   "ref": "registry-1.docker.io/library/postgres:16"
+  },
+  "ghcr:acme/x:latest": {
+   "digest": "sha256:bc6aee3790c777a79a75f33722d555b8a2aa47a0295071666ce16e4b4fc7b129",
+   "digest_ref": "ghcr.io/acme/x@sha256:bc6aee3790c777a79a75f33722d555b8a2aa47a0295071666ce16e4b4fc7b129",
+   "ref": "ghcr.io/acme/x:latest"
+  }
+ },
+ "seed": 1221214
+}

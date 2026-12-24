@@ -27,7 +27,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
 /// An empty line after this much silence keeps idle connections open (§13).
-const KEEPALIVE: Duration = Duration::from_secs(15);
+const KEEPALIVE: Duration = http::STREAM_KEEPALIVE;
 /// Headers of a machine's log answer arrive within this.
 const PEER_TIMEOUT: Duration = Duration::from_secs(30);
 const DEFAULT_LIMIT: u32 = 100;
@@ -359,6 +359,8 @@ pub async fn status(Path(id): Path<String>, r: Req) -> ApiResult {
             .message
             .map(|reason| format!("pod {}: {reason}", first.id));
     }
+    let (reader, app) = (state.clone(), id.clone());
+    status.certificates = blocking(move || reader.app_certificates(&app)).await?;
     http::ok(&status)
 }
 

@@ -1,0 +1,633 @@
+{
+ "checks": [
+  {
+   "check": "setup: m1, m3 and m4 carry the label cor044=on",
+   "machines": [
+    "m1",
+    "m3",
+    "m4"
+   ],
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "L0 memory: sized from the report (largest free < 2 x request)",
+   "free": {
+    "m1": 2523293287,
+    "m3": 2523293287,
+    "m4": 2523293287
+   },
+   "ok": true,
+   "request": 2498060355,
+   "required": true
+  },
+  {
+   "check": "L1 memory: filler (scale 2) lands on 2 different machines of the 3",
+   "machines": [
+    "m1",
+    "m3"
+   ],
+   "ok": true,
+   "pods": [
+    [
+     0,
+     "ready",
+     true,
+     "m1",
+     ""
+    ],
+    [
+     1,
+     "ready",
+     true,
+     "m3",
+     ""
+    ]
+   ],
+   "required": true
+  },
+  {
+   "available": {
+    "m1": {
+     "cpu": 1700,
+     "disk": 972991059148,
+     "memory": 25232932
+    },
+    "m3": {
+     "cpu": 1700,
+     "disk": 972991059148,
+     "memory": 25232932
+    },
+    "m4": {
+     "cpu": 1750,
+     "disk": 972991059148,
+     "memory": 2523293287
+    }
+   },
+   "check": "L2 memory: both filler machines are short of the test request, the third has room, the other two dimensions are free",
+   "filler": [
+    "m1",
+    "m3"
+   ],
+   "ok": true,
+   "others_free": true,
+   "request": 2498060355,
+   "required": true,
+   "short_in_dim": true,
+   "third": "m4",
+   "third_has_room": true
+  },
+  {
+   "check": "L3 memory: the test pod lands on the third machine, whatever pack would prefer",
+   "container": [
+    "32af24585203 Up 2 seconds"
+   ],
+   "filler": [
+    "m1",
+    "m3"
+   ],
+   "machine": "m4",
+   "ok": true,
+   "pods": [
+    [
+     0,
+     "ready",
+     true,
+     "m4",
+     ""
+    ]
+   ],
+   "required": true,
+   "third": "m4"
+  },
+  {
+   "check": "L4 memory: with no machine holding room the next test pod stays pending, never placed",
+   "last": [
+    [
+     "pending",
+     false,
+     null
+    ]
+   ],
+   "ok": true,
+   "pending_readings": 15,
+   "placed_readings": 0,
+   "readings": 15,
+   "required": true
+  },
+  {
+   "check": "L5 memory: after the filler app is removed the next pod lands on a machine that held a filler pod",
+   "container": [
+    "948dd8898ca9 Up 1 second"
+   ],
+   "filler": [
+    "m1",
+    "m3"
+   ],
+   "machine": "m3",
+   "ok": true,
+   "pods": [
+    [
+     0,
+     "ready",
+     true,
+     "m3",
+     ""
+    ]
+   ],
+   "required": true,
+   "third": "m4"
+  },
+  {
+   "check": "L0 cpu: sized from the report (largest free < 2 x request)",
+   "free": {
+    "m1": 1750,
+    "m3": 1750,
+    "m4": 1750
+   },
+   "ok": true,
+   "request": 1733,
+   "required": true
+  },
+  {
+   "check": "L1 cpu: filler (scale 2) lands on 2 different machines of the 3",
+   "machines": [
+    "m1",
+    "m3"
+   ],
+   "ok": true,
+   "pods": [
+    [
+     0,
+     "ready",
+     true,
+     "m1",
+     ""
+    ],
+    [
+     1,
+     "ready",
+     true,
+     "m3",
+     ""
+    ]
+   ],
+   "required": true
+  },
+  {
+   "available": {
+    "m1": {
+     "cpu": 17,
+     "disk": 972991059148,
+     "memory": 2506516071
+    },
+    "m3": {
+     "cpu": 17,
+     "disk": 972991059148,
+     "memory": 2506516071
+    },
+    "m4": {
+     "cpu": 1750,
+     "disk": 972991059148,
+     "memory": 2523293287
+    }
+   },
+   "check": "L2 cpu: both filler machines are short of the test request, the third has room, the other two dimensions are free",
+   "filler": [
+    "m1",
+    "m3"
+   ],
+   "ok": true,
+   "others_free": true,
+   "request": 1733,
+   "required": true,
+   "short_in_dim": true,
+   "third": "m4",
+   "third_has_room": true
+  },
+  {
+   "check": "L3 cpu: the test pod lands on the third machine, whatever pack would prefer",
+   "container": [
+    "7192ab0dd01d Up Less than a second"
+   ],
+   "filler": [
+    "m1",
+    "m3"
+   ],
+   "machine": "m4",
+   "ok": true,
+   "pods": [
+    [
+     0,
+     "ready",
+     true,
+     "m4",
+     ""
+    ]
+   ],
+   "required": true,
+   "third": "m4"
+  },
+  {
+   "check": "L4 cpu: with no machine holding room the next test pod stays pending, never placed",
+   "last": [
+    [
+     "pending",
+     false,
+     null
+    ]
+   ],
+   "ok": true,
+   "pending_readings": 15,
+   "placed_readings": 0,
+   "readings": 15,
+   "required": true
+  },
+  {
+   "check": "L5 cpu: after the filler app is removed the next pod lands on a machine that held a filler pod",
+   "container": [
+    "eb03c31b9e36 Up 1 second"
+   ],
+   "filler": [
+    "m1",
+    "m3"
+   ],
+   "machine": "m3",
+   "ok": true,
+   "pods": [
+    [
+     0,
+     "ready",
+     true,
+     "m3",
+     ""
+    ]
+   ],
+   "required": true,
+   "third": "m4"
+  },
+  {
+   "check": "L0 disk: sized from the report (largest free < 2 x request)",
+   "free": {
+    "m1": 972991059148,
+    "m3": 972991059148,
+    "m4": 972991059148
+   },
+   "ok": true,
+   "request": 963261148557,
+   "required": true
+  },
+  {
+   "check": "L1 disk: filler (scale 2) lands on 2 different machines of the 3",
+   "machines": [
+    "m1",
+    "m3"
+   ],
+   "ok": true,
+   "pods": [
+    [
+     0,
+     "ready",
+     true,
+     "m1",
+     ""
+    ],
+    [
+     1,
+     "ready",
+     true,
+     "m3",
+     ""
+    ]
+   ],
+   "required": true
+  },
+  {
+   "available": {
+    "m1": {
+     "cpu": 1700,
+     "disk": 972991059148,
+     "memory": 2506516071
+    },
+    "m3": {
+     "cpu": 1700,
+     "disk": 972991059148,
+     "memory": 2506516071
+    },
+    "m4": {
+     "cpu": 1750,
+     "disk": 972991059148,
+     "memory": 2523293287
+    }
+   },
+   "check": "L2 disk: both filler machines are short of the test request, the third has room, the other two dimensions are free",
+   "filler": [
+    "m1",
+    "m3"
+   ],
+   "ok": false,
+   "others_free": true,
+   "request": 963261148557,
+   "required": true,
+   "short_in_dim": false,
+   "third": "m4",
+   "third_has_room": true
+  },
+  {
+   "check": "L3 disk: the test pod lands on the third machine, whatever pack would prefer",
+   "container": [
+    "3f9f176809c3 Up 2 seconds"
+   ],
+   "filler": [
+    "m1",
+    "m3"
+   ],
+   "machine": "m1",
+   "ok": false,
+   "pods": [
+    [
+     0,
+     "ready",
+     true,
+     "m1",
+     ""
+    ]
+   ],
+   "required": true,
+   "third": "m4"
+  },
+  {
+   "check": "L4 disk: with no machine holding room the next test pod stays pending, never placed",
+   "last": [
+    [
+     "ready",
+     true,
+     "m1"
+    ]
+   ],
+   "ok": false,
+   "pending_readings": 1,
+   "placed_readings": 14,
+   "readings": 15,
+   "required": true
+  },
+  {
+   "check": "L5 disk: after the filler app is removed the next pod lands on a machine that held a filler pod",
+   "container": [
+    "4e2c8ebd9724 Up 29 seconds"
+   ],
+   "filler": [
+    "m1",
+    "m3"
+   ],
+   "machine": "m1",
+   "ok": true,
+   "pods": [
+    [
+     0,
+     "ready",
+     true,
+     "m1",
+     ""
+    ]
+   ],
+   "required": true,
+   "third": "m4"
+  }
+ ],
+ "sizing": {
+  "cpu": {
+   "allocatable": {
+    "m1": {
+     "cpu": 1750,
+     "disk": 972991059148,
+     "memory": 2523293287
+    },
+    "m3": {
+     "cpu": 1750,
+     "disk": 972991059148,
+     "memory": 2523293287
+    },
+    "m4": {
+     "cpu": 1750,
+     "disk": 972991059148,
+     "memory": 2523293287
+    }
+   },
+   "available": {
+    "m1": {
+     "cpu": 1750,
+     "disk": 972991059148,
+     "memory": 2523293287
+    },
+    "m3": {
+     "cpu": 1750,
+     "disk": 972991059148,
+     "memory": 2523293287
+    },
+    "m4": {
+     "cpu": 1750,
+     "disk": 972991059148,
+     "memory": 2523293287
+    }
+   },
+   "margin": 17,
+   "request": 1733
+  },
+  "disk": {
+   "allocatable": {
+    "m1": {
+     "cpu": 1750,
+     "disk": 972991059148,
+     "memory": 2523293287
+    },
+    "m3": {
+     "cpu": 1750,
+     "disk": 972991059148,
+     "memory": 2523293287
+    },
+    "m4": {
+     "cpu": 1750,
+     "disk": 972991059148,
+     "memory": 2523293287
+    }
+   },
+   "available": {
+    "m1": {
+     "cpu": 1750,
+     "disk": 972991059148,
+     "memory": 2523293287
+    },
+    "m3": {
+     "cpu": 1750,
+     "disk": 972991059148,
+     "memory": 2523293287
+    },
+    "m4": {
+     "cpu": 1750,
+     "disk": 972991059148,
+     "memory": 2523293287
+    }
+   },
+   "margin": 9729910591,
+   "request": 963261148557
+  },
+  "memory": {
+   "allocatable": {
+    "m1": {
+     "cpu": 1750,
+     "disk": 972991059148,
+     "memory": 2523293287
+    },
+    "m3": {
+     "cpu": 1750,
+     "disk": 972991059148,
+     "memory": 2523293287
+    },
+    "m4": {
+     "cpu": 1750,
+     "disk": 972991059148,
+     "memory": 2523293287
+    }
+   },
+   "available": {
+    "m1": {
+     "cpu": 1750,
+     "disk": 972991059148,
+     "memory": 2523293287
+    },
+    "m3": {
+     "cpu": 1750,
+     "disk": 972991059148,
+     "memory": 2523293287
+    },
+    "m4": {
+     "cpu": 1750,
+     "disk": 972991059148,
+     "memory": 2523293287
+    }
+   },
+   "margin": 25232932,
+   "request": 2498060355
+  }
+ },
+ "timeline": [
+  {
+   "dims": [
+    "memory",
+    "cpu",
+    "disk"
+   ],
+   "event": "start",
+   "host_load": "6.35 7.86 9.54 3/1910 4060961",
+   "leader": "m1",
+   "t": 0.2,
+   "targets": [
+    "m1",
+    "m3",
+    "m4"
+   ]
+  },
+  {
+   "event": "memory sizing",
+   "free": {
+    "m1": 2523293287,
+    "m3": 2523293287,
+    "m4": 2523293287
+   },
+   "load": "6.08",
+   "request": 2498060355,
+   "t": 0.2
+  },
+  {
+   "available": {
+    "m1": {
+     "cpu": 1750,
+     "disk": 972991059148,
+     "memory": 2523293287
+    },
+    "m3": {
+     "cpu": 1750,
+     "disk": 972991059148,
+     "memory": 2523293287
+    },
+    "m4": {
+     "cpu": 1750,
+     "disk": 972991059148,
+     "memory": 2523293287
+    }
+   },
+   "back_to_first_reading": true,
+   "event": "memory cleaned",
+   "t": 53.4
+  },
+  {
+   "event": "cpu sizing",
+   "free": {
+    "m1": 1750,
+    "m3": 1750,
+    "m4": 1750
+   },
+   "load": "7.74",
+   "request": 1733,
+   "t": 53.4
+  },
+  {
+   "available": {
+    "m1": {
+     "cpu": 1750,
+     "disk": 972991059148,
+     "memory": 2523293287
+    },
+    "m3": {
+     "cpu": 1750,
+     "disk": 972991059148,
+     "memory": 2523293287
+    },
+    "m4": {
+     "cpu": 1750,
+     "disk": 972991059148,
+     "memory": 2523293287
+    }
+   },
+   "back_to_first_reading": true,
+   "event": "cpu cleaned",
+   "t": 94.8
+  },
+  {
+   "event": "disk sizing",
+   "free": {
+    "m1": 972991059148,
+    "m3": 972991059148,
+    "m4": 972991059148
+   },
+   "load": "9.25",
+   "request": 963261148557,
+   "t": 94.8
+  },
+  {
+   "available": {
+    "m1": {
+     "cpu": 1750,
+     "disk": 972991059148,
+     "memory": 2523293287
+    },
+    "m3": {
+     "cpu": 1750,
+     "disk": 972991059148,
+     "memory": 2523293287
+    },
+    "m4": {
+     "cpu": 1750,
+     "disk": 972991059148,
+     "memory": 2523293287
+    }
+   },
+   "back_to_first_reading": true,
+   "event": "disk cleaned",
+   "t": 137.5
+  }
+ ],
+ "uptime_end": "17.15 10.11 10.05 28/1504 4067376",
+ "uptime_start": "6.35 7.86 9.54 3/1910 4060961"
+}

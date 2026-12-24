@@ -22,7 +22,7 @@ use std::fmt;
 /// key, over the name and the value. Equal digests mean an identical value; `state.db` never
 /// holds an unkeyed hash a dictionary could reverse.
 pub(crate) fn value_digest(key: &crate::auth::DataKey, name: &str, value: &[u8]) -> Vec<u8> {
-    use ring::hmac;
+    use aws_lc_rs::hmac;
     let master = hmac::Key::new(hmac::HMAC_SHA256, &key.0);
     let derived = hmac::sign(&master, b"nca/secret-value-digest/v1");
     let key = hmac::Key::new(hmac::HMAC_SHA256, derived.as_ref());

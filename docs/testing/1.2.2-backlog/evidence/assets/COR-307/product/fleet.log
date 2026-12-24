@@ -1,0 +1,10 @@
+commit 3d8f15ee2c8a2bc341883798937c783f99801940; binary /home/dev/nca123/rel/nca-dffcb3e0 sha256 1634b1f4a24b1b24ae106b40d7e31ed963acc61711fefd9ca43a3bd2a7059389; machines m1 m2 m3 m4 m5 m6 m7
+load 5.92 9.10 7.37
+Prepared nca-bl-cor307 at 172.31.238.29:5000; log /home/dev/nca123/live-nca-bl-cor307/fixture.log
+fleet up: m1 m2 m3 m4 m5 m6 m7 idle; load 4.84 8.04 7.14
+sha256:1626399169c7640b4cc6e1b8b215dcfbec18b0837de86ddfff142a806e48e8cb
+The push refers to repository [127.0.0.1:33022/live/cor307-ghost]
+034d6572bf28: Pushed
+148d181f4261: Pushed
+e0183d0a2565: Pushed
+1: digest: sha256:1626399169c7640b4cc6e1b8b215dcfbec18b0837de86ddfff142a806e48e8cb size: 855

@@ -1,0 +1,39 @@
+samples 3225 over 1612 s; machine.idle events 93; election retries 0; sampler errors 0; volume requests answered 60, handler errors 0; voters ['m1', 'm2', 'm3']
+machine.idle minus its idle_since (idle_since is cut to the second): min 5.04 s, median 5.79 s, max 7.04 s
+a1 precondition by the oracle and the API, 10 of 10 seeds: holds
+a1 exactly one machine reported at the end, never two: 10 of 10 seeds: holds
+a2 precondition by the oracle and the API, 10 of 10 seeds: holds
+a2 after the drain and removal the other two are never reported: 10 of 10 seeds: holds
+b precondition by the oracle and the API, 10 of 10 seeds: holds
+b two reported at the end, never three: 10 of 10 seeds: holds
+d0 precondition by the oracle and the API, 10 of 10 seeds: holds
+d0 the worker with the pod on its local volume is never reported: 10 of 10 seeds: holds
+d1 precondition by the oracle and the API, 10 of 10 seeds: holds
+d1 the empty worker holding only the retained volume is never reported; the two others are: 10 of 10 seeds: holds
+d2 precondition by the oracle and the API, 10 of 10 seeds: holds
+d2 (positive control) once the volume is deleted the worker is reported: 10 of 10 seeds: holds
+e1 precondition by the oracle and the API, 10 of 10 seeds: holds
+e1 room only in zone b: no machine reported: 10 of 10 seeds: holds
+e2 precondition by the oracle and the API, 10 of 10 seeds: holds
+e2 with room in zone a: the worker with the disk is reported, and only it: 10 of 10 seeds: holds
+first 2 s of the windows (not judged): 364 samples, 0 with a set the oracle refuses
+c no controller ever reported: 3225 samples (8752 controller-samples empty, 923 with pods), 0 samples with an idle_since on a controller, 0 machine.idle naming one: holds
+seed	zones	reported	pods on reported	removable subsets of 15	each alone	each alone removable together
+11	aaba	m4,m6,m7	4	7	m4,m6,m7	yes
+12	bbba	m5	0	2	m5,m6	no
+13	baba	m4,m6,m7	0	11	m4,m5,m6,m7	no
+14	baab	m5,m7	3	3	m5,m7	yes
+15	abba	m4,m6,m7	3	7	m4,m6,m7	yes
+16	aabb	m4,m6	3	3	m4,m6	yes
+17	aabb	m5,m6,m7	4	7	m5,m6,m7	yes
+18	aaaa	m5,m6	4	3	m5,m6	yes
+19	babb	m5,m6	2	3	m5,m6	yes
+20	abbb	m5,m6	2	6	m5,m6,m7	no
+random: the reported set of every seed and of every judged sample is removable by the oracle, 10 seeds, 186 samples: holds
+random: 10 of 10 seeds report a non-empty set (at least 8); 8 report a machine that holds pods: holds
+random: in 3 of 10 seeds the machines removable one by one are not removable together; workers and apps drawn: {'app disk': 10, 'app local': 6, 'app pinned': 5, 'app plain': 20, 'app wide': 5, 'empty': 7, 'retained': 2, 'with apps': 31}
+every machine.idle of the run, with the open episodes that had their event, against the first sample after it: 93 events, 2 refused by the oracle (2 whose episode had ended by that sample) [(1018, 'm5', ['m5'], 1798048695.86), (1743, 'm7', ['m6', 'm7'], 1798049158.54)]: DOES NOT HOLD
+every sample of the run whose state did not change for 2.5 s: 1944 samples, 0 with an idle_since set the oracle refuses []: holds
+samples within 2.5 s of a change (not judged): 1281, 36 with a set the oracle refuses
+longest the reported set stayed refused over the whole run, first to last such sample: 1.0 s
+checks that do not hold: 1

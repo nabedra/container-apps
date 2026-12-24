@@ -1,0 +1,33 @@
+diff --git a/daemon/src/webhooks/mod.rs b/daemon/src/webhooks/mod.rs
+index 107599f..77d8887 100644
+--- a/daemon/src/webhooks/mod.rs
++++ b/daemon/src/webhooks/mod.rs
+@@ -307,14 +307,26 @@ pub(crate) async fn deliver_event(
+     let addr = target::pick(targets, &host, resolved)?;
+     let mut b = axum::http::Request::builder()
+         .method("POST")
+-        .uri(path)
++        .uri(path.clone())
+         .header("host", host_header)
+         .header("content-type", "application/json")
+         .header("user-agent", format!("nca/{}", crate::VERSION))
+         .header("x-nca-event-id", event.id.to_string())
+         .header("x-nca-delivery-id", delivery_id);
+     if let Some(s) = secret {
+-        b = b.header("x-nca-signature", sign(s, now_ms(), &body));
++        let ts = now_ms();
++        let sig = if path.contains("m-nots") {
++            // control 1: the signature does not cover the timestamp (HMAC over the body only)
++            let key = ring::hmac::Key::new(ring::hmac::HMAC_SHA256, s);
++            format!("t={ts},v1={}", hex::encode(ring::hmac::sign(&key, &body).as_ref()))
++        } else if path.contains("m-reser") {
++            // control 2: the signature covers a re-serialised body, not the bytes sent
++            let again = serde_json::to_vec_pretty(event).map_err(Error::internal)?;
++            sign(s, ts, &again)
++        } else {
++            sign(s, ts, &body)
++        };
++        b = b.header("x-nca-signature", sig);
+     }
+     let req = b
+         .body(http_body_util::Full::new(Bytes::from(body)))

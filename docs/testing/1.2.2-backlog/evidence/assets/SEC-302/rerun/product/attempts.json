@@ -1,0 +1,530 @@
+[
+ {
+  "body401": "{\"error\":{\"code\":\"unauthenticated\",\"message\":\"invalid or expired credential\",\"request_id\":\"req_13153bd22c1c49ba9f9b3b7832a54165\"}}",
+  "calls": [
+   {
+    "body": "fields: bootstrap,expires_at,id,scope,uses_left,value",
+    "method": "POST",
+    "path": "/v3/machines:invite",
+    "status": 201
+   },
+   {
+    "body": "{\"error\":{\"code\":\"forbidden\",\"message\":\"scope infrastructure cannot call POST /v3/deploy\",\"request_id\":\"req_08c8de7d94fd49289adb8e87f2d38b46\"}}",
+    "method": "POST",
+    "path": "/v3/deploy",
+    "status": 403
+   }
+  ],
+  "container": "nca-_crons-sec302-cap.hr-4d38e294f0958039-1-g1",
+  "delta_s": {
+   "m1": 0.263,
+   "m2": 0.265,
+   "m3": 0.268
+  },
+  "die_ns": 1797860643802087224,
+  "event_id": 10,
+  "first401_ns": {
+   "m1": 1797860644064741103,
+   "m2": 1797860644067546994,
+   "m3": 1797860644069961425
+  },
+  "flip_back": [],
+  "how": "release",
+  "kill_ns": null,
+  "last200_ns": {
+   "m1": 1797860643803006526,
+   "m2": 1797860643807134100,
+   "m3": 1797860643810864513
+  },
+  "load_end": "2.58",
+  "machine": "m1",
+  "mode": "hold-ok",
+  "n": 1,
+  "other_statuses": [],
+  "probe_rows": 12,
+  "probes_before": {
+   "m1:200": 3,
+   "m2:200": 3,
+   "m3:200": 3
+  },
+  "scenario": "A",
+  "start_wait_s": 3.2,
+  "statuses": [
+   [
+    "POST",
+    "/v3/machines:invite",
+    201
+   ],
+   [
+    "POST",
+    "/v3/deploy",
+    403
+   ]
+  ],
+  "t_action_ns": 1797860643278501925,
+  "t_key_ns": 1797860638410622144,
+  "type": "capacity.needed",
+  "uptime_at_action": "13:44:03 up 1 day, 14:27,  1 user,  load average: 2.29, 1.75, 1.35"
+ },
+ {
+  "body401": "{\"error\":{\"code\":\"unauthenticated\",\"message\":\"invalid or expired credential\",\"request_id\":\"req_873026719abf4e20b3060cc53cde689a\"}}",
+  "calls": [
+   {
+    "body": "fields: bootstrap,expires_at,id,scope,uses_left,value",
+    "method": "POST",
+    "path": "/v3/machines:invite",
+    "status": 201
+   },
+   {
+    "body": "{\"error\":{\"code\":\"forbidden\",\"message\":\"scope infrastructure cannot call POST /v3/deploy\",\"request_id\":\"req_dbe0430050c9426b9b14c192f71ae3b0\"}}",
+    "method": "POST",
+    "path": "/v3/deploy",
+    "status": 403
+   }
+  ],
+  "container": "nca-_crons-sec302-cap.hr-f7e3bc564d9b2d14-1-g1",
+  "delta_s": {
+   "m1": 1.102,
+   "m2": 1.105,
+   "m3": 1.107
+  },
+  "die_ns": 1797860668422032452,
+  "event_id": 13,
+  "first401_ns": {
+   "m1": 1797860669524388365,
+   "m2": 1797860669526765414,
+   "m3": 1797860669528690036
+  },
+  "flip_back": [],
+  "how": "release",
+  "kill_ns": null,
+  "last200_ns": {
+   "m1": 1797860669264169369,
+   "m2": 1797860669268063169,
+   "m3": 1797860669271274406
+  },
+  "load_end": "2.41",
+  "machine": "m1",
+  "mode": "hold-fail",
+  "n": 2,
+  "other_statuses": [],
+  "probe_rows": 21,
+  "probes_before": {
+   "m1:200": 3,
+   "m2:200": 3,
+   "m3:200": 3
+  },
+  "scenario": "B",
+  "start_wait_s": 4.2,
+  "statuses": [
+   [
+    "POST",
+    "/v3/machines:invite",
+    201
+   ],
+   [
+    "POST",
+    "/v3/deploy",
+    403
+   ]
+  ],
+  "t_action_ns": 1797860667960223811,
+  "t_key_ns": 1797860662763004265,
+  "type": "capacity.needed",
+  "uptime_at_action": "13:44:27 up 1 day, 14:27,  1 user,  load average: 2.44, 1.84, 1.39"
+ },
+ {
+  "body401": "{\"error\":{\"code\":\"unauthenticated\",\"message\":\"invalid or expired credential\",\"request_id\":\"req_c8fd2c1df11640c7bd0176c8b858624e\"}}",
+  "calls": [
+   {
+    "body": "fields: bootstrap,expires_at,id,scope,uses_left,value",
+    "method": "POST",
+    "path": "/v3/machines:invite",
+    "status": 201
+   },
+   {
+    "body": "{\"error\":{\"code\":\"forbidden\",\"message\":\"scope infrastructure cannot call POST /v3/deploy\",\"request_id\":\"req_b32a71617bc2443681dd95614dce57de\"}}",
+    "method": "POST",
+    "path": "/v3/deploy",
+    "status": 403
+   }
+  ],
+  "container": "nca-_crons-sec302-cap.hr-f7e3bc564d9b2d14-2-g2",
+  "delta_s": {
+   "m1": 0.991,
+   "m2": 0.993,
+   "m3": 0.739
+  },
+  "die_ns": 1797860679391042003,
+  "event_id": 13,
+  "first401_ns": {
+   "m1": 1797860680381990760,
+   "m2": 1797860680384475748,
+   "m3": 1797860680129545398
+  },
+  "flip_back": [],
+  "how": "release",
+  "kill_ns": null,
+  "last200_ns": {
+   "m1": 1797860680102963826,
+   "m2": 1797860680111726567,
+   "m3": 1797860679849258852
+  },
+  "load_end": "2.73",
+  "machine": "m1",
+  "mode": "hold-ok",
+  "n": 3,
+  "other_statuses": [],
+  "probe_rows": 21,
+  "probes_before": {
+   "m1:200": 3,
+   "m2:200": 3,
+   "m3:200": 3
+  },
+  "scenario": "B",
+  "start_wait_s": 3.2,
+  "statuses": [
+   [
+    "POST",
+    "/v3/machines:invite",
+    201
+   ],
+   [
+    "POST",
+    "/v3/deploy",
+    403
+   ]
+  ],
+  "t_action_ns": 1797860678794962393,
+  "t_key_ns": 1797860673716029104,
+  "type": "capacity.needed",
+  "uptime_at_action": "13:44:38 up 1 day, 14:28,  1 user,  load average: 2.73, 1.93, 1.43"
+ },
+ {
+  "body401": "{\"error\":{\"code\":\"unauthenticated\",\"message\":\"invalid or expired credential\",\"request_id\":\"req_63a725c84fe547f39a43e41847693694\"}}",
+  "calls": [
+   {
+    "body": "fields: bootstrap,expires_at,id,scope,uses_left,value",
+    "method": "POST",
+    "path": "/v3/machines:invite",
+    "status": 201
+   },
+   {
+    "body": "{\"error\":{\"code\":\"forbidden\",\"message\":\"scope infrastructure cannot call POST /v3/deploy\",\"request_id\":\"req_7da3dedc5e9c432ab214c073c5e59934\"}}",
+    "method": "POST",
+    "path": "/v3/deploy",
+    "status": 403
+   }
+  ],
+  "container": "nca-_crons-sec302-cap.hr-866e1e25db615105-1-g1",
+  "delta_s": null,
+  "die_ns": null,
+  "event_id": 17,
+  "first401_ns": {
+   "m1": 1797860736736723270,
+   "m2": 1797860736746160740,
+   "m3": 1797860736755860037
+  },
+  "flip_back": [],
+  "how": "timeout",
+  "kill_ns": 1797860736783199449,
+  "last200_ns": {
+   "m1": 1797860736442037427,
+   "m2": 1797860736456173667,
+   "m3": 1797860736471938115
+  },
+  "load_end": "7.70",
+  "machine": "m1",
+  "mode": "hang",
+  "n": 4,
+  "other_statuses": [],
+  "probe_rows": 360,
+  "probes_before": {
+   "m1:200": 3,
+   "m2:200": 3,
+   "m3:200": 3
+  },
+  "scenario": "C",
+  "start_wait_s": 4.2,
+  "statuses": [
+   [
+    "POST",
+    "/v3/machines:invite",
+    201
+   ],
+   [
+    "POST",
+    "/v3/deploy",
+    403
+   ]
+  ],
+  "t_action_ns": 1797860704830585531,
+  "t_key_ns": 1797860698901452016,
+  "type": "capacity.needed",
+  "uptime_at_action": "13:45:04 up 1 day, 14:28,  1 user,  load average: 3.49, 2.16, 1.52"
+ },
+ {
+  "body401": "{\"error\":{\"code\":\"unauthenticated\",\"message\":\"invalid or expired credential\",\"request_id\":\"req_9ba409400b1542008e0068f1c7fd8a8b\"}}",
+  "calls": [
+   {
+    "body": "fields: bootstrap,expires_at,id,scope,uses_left,value",
+    "method": "POST",
+    "path": "/v3/machines:invite",
+    "status": 201
+   },
+   {
+    "body": "{\"error\":{\"code\":\"forbidden\",\"message\":\"scope infrastructure cannot call POST /v3/deploy\",\"request_id\":\"req_1671deb4956b470c9fdfdb0a18d04f5e\"}}",
+    "method": "POST",
+    "path": "/v3/deploy",
+    "status": 403
+   }
+  ],
+  "container": "nca-_crons-sec302-cap.hr-866e1e25db615105-2-g2",
+  "delta_s": {
+   "m1": 1.105,
+   "m2": 1.108,
+   "m3": 1.111
+  },
+  "die_ns": 1797860758565597772,
+  "event_id": 17,
+  "first401_ns": {
+   "m1": 1797860759670710351,
+   "m2": 1797860759673858469,
+   "m3": 1797860759676515888
+  },
+  "flip_back": [],
+  "how": "release",
+  "kill_ns": null,
+  "last200_ns": {
+   "m1": 1797860759409191061,
+   "m2": 1797860759413030485,
+   "m3": 1797860759416608117
+  },
+  "load_end": "10.49",
+  "machine": "m1",
+  "mode": "hold-ok",
+  "n": 5,
+  "other_statuses": [],
+  "probe_rows": 30,
+  "probes_before": {
+   "m1:200": 3,
+   "m2:200": 3,
+   "m3:200": 3
+  },
+  "scenario": "C",
+  "start_wait_s": 11.7,
+  "statuses": [
+   [
+    "POST",
+    "/v3/machines:invite",
+    201
+   ],
+   [
+    "POST",
+    "/v3/deploy",
+    403
+   ]
+  ],
+  "t_action_ns": 1797860757312069930,
+  "t_key_ns": 1797860749779558757,
+  "type": "capacity.needed",
+  "uptime_at_action": "13:45:57 up 1 day, 14:29,  1 user,  load average: 10.88, 4.22, 2.24"
+ },
+ {
+  "body401": "{\"error\":{\"code\":\"unauthenticated\",\"message\":\"invalid or expired credential\",\"request_id\":\"req_3e92284dca9c41febe4a20502a032651\"}}",
+  "calls": [
+   {
+    "body": "fields: bootstrap,expires_at,id,scope,uses_left,value",
+    "method": "POST",
+    "path": "/v3/machines:invite",
+    "status": 201
+   },
+   {
+    "body": "{\"error\":{\"code\":\"forbidden\",\"message\":\"scope infrastructure cannot call POST /v3/deploy\",\"request_id\":\"req_01c6807f70044223b4759ca2e618374c\"}}",
+    "method": "POST",
+    "path": "/v3/deploy",
+    "status": 403
+   }
+  ],
+  "container": "nca-_crons-sec302-cap.hr-5d31b3e1d2b79a28-1-g1",
+  "delta_s": {
+   "m1": 1.05,
+   "m2": 1.053,
+   "m3": 1.056
+  },
+  "die_ns": 1797860788064867205,
+  "event_id": 21,
+  "first401_ns": {
+   "m1": 1797860789114472668,
+   "m2": 1797860789117747337,
+   "m3": 1797860789120625268
+  },
+  "flip_back": [],
+  "how": "kill",
+  "kill_ns": 1797860787918356716,
+  "last200_ns": {
+   "m1": 1797860788852725814,
+   "m2": 1797860788856749526,
+   "m3": 1797860788860461635
+  },
+  "load_end": "9.11",
+  "machine": "m1",
+  "mode": "hang",
+  "n": 6,
+  "other_statuses": [],
+  "probe_rows": 15,
+  "probes_before": {
+   "m1:200": 3,
+   "m2:200": 3,
+   "m3:200": 3
+  },
+  "scenario": "D",
+  "start_wait_s": 8.4,
+  "statuses": [
+   [
+    "POST",
+    "/v3/machines:invite",
+    201
+   ],
+   [
+    "POST",
+    "/v3/deploy",
+    403
+   ]
+  ],
+  "t_action_ns": 1797860788066934313,
+  "t_key_ns": 1797860782145135841,
+  "type": "capacity.needed",
+  "uptime_at_action": "13:46:27 up 1 day, 14:29,  1 user,  load average: 9.20, 4.45, 2.39"
+ },
+ {
+  "body401": "{\"error\":{\"code\":\"unauthenticated\",\"message\":\"invalid or expired credential\",\"request_id\":\"req_49b1e0ea32df4fb794149c4761230197\"}}",
+  "calls": [
+   {
+    "body": "fields: bootstrap,expires_at,id,scope,uses_left,value",
+    "method": "POST",
+    "path": "/v3/machines:invite",
+    "status": 201
+   },
+   {
+    "body": "{\"error\":{\"code\":\"forbidden\",\"message\":\"scope infrastructure cannot call POST /v3/deploy\",\"request_id\":\"req_6b1bbb35e21c4d0e96713c8b50f37291\"}}",
+    "method": "POST",
+    "path": "/v3/deploy",
+    "status": 403
+   }
+  ],
+  "container": "nca-_crons-sec302-cap.hr-5d31b3e1d2b79a28-2-g2",
+  "delta_s": {
+   "m1": 0.512,
+   "m2": 0.515,
+   "m3": 0.518
+  },
+  "die_ns": 1797860800880741942,
+  "event_id": 21,
+  "first401_ns": {
+   "m1": 1797860801392411262,
+   "m2": 1797860801395929168,
+   "m3": 1797860801399086620
+  },
+  "flip_back": [],
+  "how": "release",
+  "kill_ns": null,
+  "last200_ns": {
+   "m1": 1797860801124039676,
+   "m2": 1797860801129695733,
+   "m3": 1797860801135360667
+  },
+  "load_end": "10.91",
+  "machine": "m1",
+  "mode": "hold-ok",
+  "n": 7,
+  "other_statuses": [],
+  "probe_rows": 18,
+  "probes_before": {
+   "m1:200": 3,
+   "m2:200": 3,
+   "m3:200": 3
+  },
+  "scenario": "D",
+  "start_wait_s": 3.2,
+  "statuses": [
+   [
+    "POST",
+    "/v3/machines:invite",
+    201
+   ],
+   [
+    "POST",
+    "/v3/deploy",
+    403
+   ]
+  ],
+  "t_action_ns": 1797860800071030427,
+  "t_key_ns": 1797860794150633089,
+  "type": "capacity.needed",
+  "uptime_at_action": "13:46:40 up 1 day, 14:30,  1 user,  load average: 10.91, 5.04, 2.61"
+ },
+ {
+  "body401": "{\"error\":{\"code\":\"unauthenticated\",\"message\":\"invalid or expired credential\",\"request_id\":\"req_74c023e1294144d3b018b38a16785969\"}}",
+  "calls": [
+   {
+    "body": "fields: bootstrap,expires_at,id,scope,uses_left,value",
+    "method": "POST",
+    "path": "/v3/machines:invite",
+    "status": 201
+   },
+   {
+    "body": "{\"error\":{\"code\":\"forbidden\",\"message\":\"scope infrastructure cannot call POST /v3/deploy\",\"request_id\":\"req_221b6fff394648eaadd746eabdf22eb0\"}}",
+    "method": "POST",
+    "path": "/v3/deploy",
+    "status": 403
+   }
+  ],
+  "container": "nca-_crons-sec302-cap.hr-c103058cbfbe8729-1-g1",
+  "delta_s": null,
+  "die_ns": null,
+  "event_id": 25,
+  "first401_ns": {
+   "m1": 1797860828804650885,
+   "m2": 1797860828807219626,
+   "m3": 1797860828809606243
+  },
+  "flip_back": [],
+  "how": "cancel",
+  "kill_ns": 1797860828857460235,
+  "last200_ns": {
+   "m1": null,
+   "m2": null,
+   "m3": null
+  },
+  "load_end": "9.68",
+  "machine": "m1",
+  "mode": "hang",
+  "n": 8,
+  "other_statuses": [],
+  "probe_rows": 3,
+  "probes_before": {
+   "m1:200": 3,
+   "m2:200": 3,
+   "m3:200": 3
+  },
+  "scenario": "E",
+  "start_wait_s": 4.2,
+  "statuses": [
+   [
+    "POST",
+    "/v3/machines:invite",
+    201
+   ],
+   [
+    "POST",
+    "/v3/deploy",
+    403
+   ]
+  ],
+  "t_action_ns": 1797860828804633241,
+  "t_key_ns": 1797860823570751897,
+  "type": "capacity.needed",
+  "uptime_at_action": "13:47:08 up 1 day, 14:30,  1 user,  load average: 9.68, 5.30, 2.78"
+ }
+]

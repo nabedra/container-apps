@@ -1,0 +1,2 @@
+{"machine":"m2","alloc":"anchor/main/1","generation":"1","listed_at":"26696","stray_at":"26695","listed_before":"4c1710e480b5","stray":"b378c310803e","t0":1797942049.967731,"t1":1797942062.40606,"of_slot_after":[["85f81b8ae4cf","running","anchor/main/1","1","26696"]]}
+{"machine":"m4","alloc":"anchor/main/0","generation":"1","listed_at":"26892","stray_at":"26891","listed_before":"651f10dcec7d","stray":"de59e844adf1","t0":1797942068.1373837,"t1":1797942081.5749276,"of_slot_after":[["360ad4e623e5","running","anchor/main/0","1","26892"]]}

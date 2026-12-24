@@ -1,0 +1,6 @@
+ 19:43:01 up 1 day, 20:26,  1 user,  load average: 8.71, 9.84, 10.45
+7b160de43d405c3524e18a45656087b66931b791fbd36c356af40010a89cc43f  /home/dev/nca123/rel/mut-COR-095
+m5 create exit 0
+ 19:43:08 up 1 day, 20:26,  1 user,  load average: 8.65, 9.81, 10.44
+check exit 1
+ 19:46:15 up 1 day, 20:29,  1 user,  load average: 6.08, 7.78, 9.50

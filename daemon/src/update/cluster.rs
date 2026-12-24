@@ -35,7 +35,7 @@ const MOVE_TIMEOUT: Duration = Duration::from_secs(45 * 60);
 /// on the cluster's id, so that clusters are spread over the day.
 pub fn next_check(cluster_id: &str, base: Millis) -> Millis {
     let interval = CHECK_INTERVAL.as_millis() as i64;
-    let digest = ring::digest::digest(&ring::digest::SHA256, cluster_id.as_bytes());
+    let digest = aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, cluster_id.as_bytes());
     let mut first = [0u8; 8];
     first.copy_from_slice(&digest.as_ref()[..8]);
     let offset = (u64::from_be_bytes(first) % interval as u64) as i64;

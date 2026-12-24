@@ -1,0 +1,20 @@
+seeds 20
+events read 420 types {'app.created': 40, 'pod.scheduled': 60, 'pod.started': 40, 'pod.ready': 60, 'app.ready': 40, 'app.updated': 40, 'pod.draining': 40, 'pod.stopped': 40, 'app.stopped': 20, 'pod.failed': 20, 'app.deleted': 20}
+missing per seed {1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1, 11: 1, 12: 1, 13: 1, 14: 1, 15: 1, 16: 1, 17: 1, 18: 1, 19: 1, 20: 1}
+extra per seed none
+app.degraded per seed Counter({0: 20})
+expected/observed sizes Counter({(22, 21): 20})
+strict reading: extra per seed Counter({False: 20}) (True = none)
+strict reading extras by type {'pod.draining': 20, 'pod.stopped': 20}
+fail_slot draws {0: 12, 1: 8}
+controller of each call (step, via) counts {'m2': 76, 'm1': 78, 'm4': 66}
+seeds with an app.degraded event 0
+failure held (s) min/median/max 61.19 61.675 62.53
+polls of the failing pod in the 60 s window: not ready / all Counter({(10, 12): 16, (9, 12): 2, (9, 11): 2})
+degraded message example None
+status after the probe passed {'{"desired_pods": 2, "message": null, "ready_pods": 2, "state": "ready"}': 20}
+b pod state {('failed', False): 20}
+b message prefix {'pull failed: docker: 404 manifest ': 20}
+deploy actions {('deploy', 'created'): 20, ('update', 'updated'): 20, ('scale_down', 'updated'): 20}
+unresolvable tag {(400, 'invalid'): 20}
+order faults (scheduled<started<ready<draining<stopped per pod; created<updated<degraded<stopped<deleted) none

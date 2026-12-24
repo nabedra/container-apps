@@ -1,0 +1,565 @@
+{
+ "retries": [],
+ "uptime": [
+  [
+   1797982005.442,
+   "start",
+   "23:26:45 up 3 days, 10 min,  2 users,  load average: 4.84, 8.04, 7.14"
+  ],
+  [
+   1797982007.957,
+   "live start",
+   "23:26:47 up 3 days, 10 min,  2 users,  load average: 5.33, 8.09, 7.16"
+  ],
+  [
+   1797982015.776,
+   "live done",
+   "23:26:55 up 3 days, 10 min,  2 users,  load average: 5.98, 8.14, 7.19"
+  ],
+  [
+   1797982016.06,
+   "n3 start",
+   "23:26:56 up 3 days, 10 min,  2 users,  load average: 5.98, 8.14, 7.19"
+  ],
+  [
+   1797982143.764,
+   "n3 seed 100",
+   "23:29:03 up 3 days, 12 min,  2 users,  load average: 15.41, 10.31, 8.06"
+  ],
+  [
+   1797982247.043,
+   "n3 seed 200",
+   "23:30:47 up 3 days, 14 min,  2 users,  load average: 8.45, 9.71, 8.11"
+  ],
+  [
+   1797982355.391,
+   "n3 seed 300",
+   "23:32:35 up 3 days, 15 min,  2 users,  load average: 5.25, 8.35, 7.80"
+  ],
+  [
+   1797982465.789,
+   "n3 seed 400",
+   "23:34:25 up 3 days, 17 min,  2 users,  load average: 7.13, 7.91, 7.70"
+  ],
+  [
+   1797982576.383,
+   "n3 seed 500",
+   "23:36:16 up 3 days, 19 min,  2 users,  load average: 6.90, 7.73, 7.67"
+  ],
+  [
+   1797982713.001,
+   "n3 seed 600",
+   "23:38:32 up 3 days, 21 min,  2 users,  load average: 7.36, 7.86, 7.74"
+  ],
+  [
+   1797982824.127,
+   "n3 seed 700",
+   "23:40:24 up 3 days, 23 min,  2 users,  load average: 6.55, 7.47, 7.62"
+  ],
+  [
+   1797982968.029,
+   "n3 seed 800",
+   "23:42:48 up 3 days, 26 min,  2 users,  load average: 9.02, 7.90, 7.75"
+  ],
+  [
+   1797983131.293,
+   "n3 seed 900",
+   "23:45:31 up 3 days, 28 min,  2 users,  load average: 11.74, 10.36, 8.76"
+  ],
+  [
+   1797983320.825,
+   "n3 seed 1000",
+   "23:48:40 up 3 days, 32 min,  2 users,  load average: 14.97, 13.92, 10.53"
+  ],
+  [
+   1797983323.817,
+   "z31 start",
+   "23:48:43 up 3 days, 32 min,  2 users,  load average: 14.01, 13.73, 10.49"
+  ],
+  [
+   1797983504.758,
+   "z31 done",
+   "23:51:44 up 3 days, 35 min,  2 users,  load average: 4.08, 9.24, 9.31"
+  ],
+  [
+   1797983507.612,
+   "z6 start",
+   "23:51:47 up 3 days, 35 min,  2 users,  load average: 4.23, 9.19, 9.29"
+  ],
+  [
+   1797984314.887,
+   "z6 done",
+   "00:05:14 up 3 days, 48 min,  2 users,  load average: 17.88, 17.07, 13.39"
+  ],
+  [
+   1797984319.807,
+   "n7 start",
+   "00:05:19 up 3 days, 48 min,  2 users,  load average: 17.41, 16.99, 13.39"
+  ],
+  [
+   1797984421.172,
+   "n7 seed 100",
+   "00:07:01 up 3 days, 50 min,  2 users,  load average: 12.68, 15.24, 13.11"
+  ],
+  [
+   1797984581.557,
+   "n7 seed 200",
+   "00:09:41 up 3 days, 53 min,  2 users,  load average: 28.07, 19.83, 15.10"
+  ],
+  [
+   1797984810.088,
+   "n7 seed 300",
+   "00:13:30 up 3 days, 56 min,  2 users,  load average: 27.65, 26.91, 19.24"
+  ],
+  [
+   1797984990.491,
+   "n7 seed 400",
+   "00:16:30 up 3 days, 59 min,  2 users,  load average: 22.11, 26.49, 20.54"
+  ],
+  [
+   1797985226.239,
+   "n7 seed 500",
+   "00:20:26 up 3 days,  1:03,  2 users,  load average: 31.14, 28.53, 22.68"
+  ],
+  [
+   1797985503.769,
+   "n7 seed 600",
+   "00:25:03 up 3 days,  1:08,  2 users,  load average: 26.36, 31.09, 25.58"
+  ],
+  [
+   1797985726.047,
+   "n7 seed 700",
+   "00:28:46 up 3 days,  1:12,  2 users,  load average: 34.65, 30.44, 26.35"
+  ],
+  [
+   1797985908.853,
+   "n7 seed 800",
+   "00:31:48 up 3 days,  1:15,  2 users,  load average: 19.29, 26.48, 25.64"
+  ],
+  [
+   1797986140.769,
+   "n7 seed 900",
+   "00:35:40 up 3 days,  1:19,  2 users,  load average: 47.15, 32.98, 28.13"
+  ],
+  [
+   1797986427.484,
+   "n7 seed 1000",
+   "00:40:27 up 3 days,  1:23,  2 users,  load average: 35.05, 33.26, 29.53"
+  ],
+  [
+   1797986427.489,
+   "end",
+   "00:40:27 up 3 days,  1:23,  2 users,  load average: 35.05, 33.26, 29.53"
+  ]
+ ],
+ "phases": {
+  "n3": {
+   "machines": {
+    "m1": {
+     "zone": null,
+     "state": "active",
+     "role": "controller",
+     "labels": {
+      "ingress": "true"
+     },
+     "allocatable": [
+      1750,
+      2523293287
+     ],
+     "allocated": [
+      0,
+      0
+     ],
+     "available": [
+      1750,
+      2523293287
+     ]
+    },
+    "m2": {
+     "zone": null,
+     "state": "active",
+     "role": "controller",
+     "labels": {},
+     "allocatable": [
+      1750,
+      2523293287
+     ],
+     "allocated": [
+      0,
+      0
+     ],
+     "available": [
+      1750,
+      2523293287
+     ]
+    },
+    "m3": {
+     "zone": null,
+     "state": "active",
+     "role": "controller",
+     "labels": {},
+     "allocatable": [
+      1750,
+      2523293287
+     ],
+     "allocated": [
+      0,
+      0
+     ],
+     "available": [
+      1750,
+      2523293287
+     ]
+    }
+   }
+  },
+  "z31": {
+   "machines": {
+    "m1": {
+     "zone": "a",
+     "state": "active",
+     "role": "controller",
+     "labels": {
+      "ingress": "true",
+      "pin": "m1"
+     },
+     "allocatable": [
+      1750,
+      2523293287
+     ],
+     "allocated": [
+      0,
+      0
+     ],
+     "available": [
+      1750,
+      2523293287
+     ]
+    },
+    "m2": {
+     "zone": "a",
+     "state": "active",
+     "role": "controller",
+     "labels": {
+      "pin": "m2"
+     },
+     "allocatable": [
+      1750,
+      2523293287
+     ],
+     "allocated": [
+      0,
+      0
+     ],
+     "available": [
+      1750,
+      2523293287
+     ]
+    },
+    "m3": {
+     "zone": "a",
+     "state": "active",
+     "role": "controller",
+     "labels": {
+      "pin": "m3"
+     },
+     "allocatable": [
+      1750,
+      2523293287
+     ],
+     "allocated": [
+      0,
+      0
+     ],
+     "available": [
+      1750,
+      2523293287
+     ]
+    },
+    "m4": {
+     "zone": "b",
+     "state": "active",
+     "role": "worker",
+     "labels": {},
+     "allocatable": [
+      1750,
+      2523293287
+     ],
+     "allocated": [
+      0,
+      0
+     ],
+     "available": [
+      1750,
+      2523293287
+     ]
+    }
+   }
+  },
+  "z6": {
+   "machines": {
+    "m1": {
+     "zone": "a",
+     "state": "active",
+     "role": "controller",
+     "labels": {
+      "ingress": "true",
+      "pin": "m1"
+     },
+     "allocatable": [
+      1750,
+      2523293287
+     ],
+     "allocated": [
+      0,
+      0
+     ],
+     "available": [
+      1750,
+      2523293287
+     ]
+    },
+    "m2": {
+     "zone": "a",
+     "state": "active",
+     "role": "controller",
+     "labels": {
+      "pin": "m2"
+     },
+     "allocatable": [
+      1750,
+      2523293287
+     ],
+     "allocated": [
+      0,
+      0
+     ],
+     "available": [
+      1750,
+      2523293287
+     ]
+    },
+    "m3": {
+     "zone": "b",
+     "state": "active",
+     "role": "controller",
+     "labels": {
+      "pin": "m3"
+     },
+     "allocatable": [
+      1750,
+      2523293287
+     ],
+     "allocated": [
+      0,
+      0
+     ],
+     "available": [
+      1750,
+      2523293287
+     ]
+    },
+    "m4": {
+     "zone": "b",
+     "state": "active",
+     "role": "worker",
+     "labels": {
+      "pin": "m4"
+     },
+     "allocatable": [
+      1750,
+      2523293287
+     ],
+     "allocated": [
+      0,
+      0
+     ],
+     "available": [
+      1750,
+      2523293287
+     ]
+    },
+    "m5": {
+     "zone": "c",
+     "state": "active",
+     "role": "worker",
+     "labels": {},
+     "allocatable": [
+      1750,
+      2523293287
+     ],
+     "allocated": [
+      0,
+      0
+     ],
+     "available": [
+      1750,
+      2523293287
+     ]
+    },
+    "m6": {
+     "zone": "c",
+     "state": "active",
+     "role": "worker",
+     "labels": {},
+     "allocatable": [
+      1750,
+      2523293287
+     ],
+     "allocated": [
+      0,
+      0
+     ],
+     "available": [
+      1750,
+      2523293287
+     ]
+    }
+   }
+  },
+  "n7": {
+   "machines": {
+    "m1": {
+     "zone": null,
+     "state": "active",
+     "role": "controller",
+     "labels": {
+      "ingress": "true",
+      "pin": "m1"
+     },
+     "allocatable": [
+      1750,
+      2523293287
+     ],
+     "allocated": [
+      0,
+      0
+     ],
+     "available": [
+      1750,
+      2523293287
+     ]
+    },
+    "m2": {
+     "zone": null,
+     "state": "active",
+     "role": "controller",
+     "labels": {
+      "pin": "m2"
+     },
+     "allocatable": [
+      1750,
+      2523293287
+     ],
+     "allocated": [
+      0,
+      0
+     ],
+     "available": [
+      1750,
+      2523293287
+     ]
+    },
+    "m3": {
+     "zone": null,
+     "state": "active",
+     "role": "controller",
+     "labels": {
+      "pin": "m3"
+     },
+     "allocatable": [
+      1750,
+      2523293287
+     ],
+     "allocated": [
+      0,
+      0
+     ],
+     "available": [
+      1750,
+      2523293287
+     ]
+    },
+    "m4": {
+     "zone": null,
+     "state": "active",
+     "role": "worker",
+     "labels": {
+      "pin": "m4"
+     },
+     "allocatable": [
+      1750,
+      2523293287
+     ],
+     "allocated": [
+      0,
+      0
+     ],
+     "available": [
+      1750,
+      2523293287
+     ]
+    },
+    "m5": {
+     "zone": null,
+     "state": "active",
+     "role": "worker",
+     "labels": {
+      "pin": "m5"
+     },
+     "allocatable": [
+      1750,
+      2523293287
+     ],
+     "allocated": [
+      0,
+      0
+     ],
+     "available": [
+      1750,
+      2523293287
+     ]
+    },
+    "m6": {
+     "zone": null,
+     "state": "active",
+     "role": "worker",
+     "labels": {
+      "pin": "m6"
+     },
+     "allocatable": [
+      1750,
+      2523293287
+     ],
+     "allocated": [
+      0,
+      0
+     ],
+     "available": [
+      1750,
+      2523293287
+     ]
+    },
+    "m7": {
+     "zone": null,
+     "state": "active",
+     "role": "worker",
+     "labels": {},
+     "allocatable": [
+      1750,
+      2523293287
+     ],
+     "allocated": [
+      0,
+      0
+     ],
+     "available": [
+      1750,
+      2523293287
+     ]
+    }
+   }
+  }
+ },
+ "mode": "product"
+}

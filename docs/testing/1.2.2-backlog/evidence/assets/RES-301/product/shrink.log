@@ -1,0 +1,38 @@
+03:04:23 part shrink []: load 4.24 7.72 8.60, machines {'m1': '0000000000000001', 'm2': '0000000000000002', 'm3': '0000000000000003', 'm4': '0000000000000004'}
+03:04:28   filled m1: allocated (0, 0, 0) expected (0, 0, 0) available (1650, 2489738855, 96636764160) allocatable (1650, 2489738855, 96636764160) responder reserved (100, 33554432, 0) allocated (0, 0, 0)
+03:04:28   filled m2: allocated (0, 0, 0) expected (0, 0, 0) available (1750, 2523293287, 96636764160) allocatable (1750, 2523293287, 96636764160) responder reserved (0, 0, 0) allocated (0, 0, 0)
+03:04:28   filled m3: allocated (800, 1107296256, 60129542144) expected (800, 1107296256, 60129542144) available (950, 1415997031, 36507222016) allocatable (1750, 2523293287, 96636764160) responder reserved (0, 0, 0) allocated (0, 0, 0)
+03:04:28   filled m4: allocated (0, 0, 0) expected (0, 0, 0) available (1750, 2523293287, 96636764160) allocatable (1750, 2523293287, 96636764160) responder reserved (0, 0, 0) allocated (0, 0, 0)
+03:04:28   filled cluster: capacity=(8000, 12884901888, 429496729600) allocatable=(6900, 10059618716, 386547056640) allocated=(800, 1107296256, 60129542144) available=(6100, 8952322460, 326417514496) responder_reserved=(100, 33554432, 0) responder_allocated=(0, 0, 0)
+03:04:28 PASS shrink-filled: 8 pods on m3: capacity (2000, 3221225472, 107374182400) allocatable (1750, 2523293287, 96636764160) allocated (800, 1107296256, 60129542144) available (950, 1415997031, 36507222016)
+03:04:35 m3 has 1536 MiB of memory and 50 GiB of disk; daemon restarted, load 3.59 7.47 8.50
+03:04:36   shrunk m1: allocated (0, 0, 0) expected (0, 0, 0) available (1650, 2489738855, 96636764160) allocatable (1650, 2489738855, 96636764160) responder reserved (100, 33554432, 0) allocated (0, 0, 0)
+03:04:36   shrunk m2: allocated (0, 0, 0) expected (0, 0, 0) available (1750, 2523293287, 96636764160) allocatable (1750, 2523293287, 96636764160) responder reserved (0, 0, 0) allocated (0, 0, 0)
+03:04:36   shrunk m3: allocated (800, 1107296256, 60129542144) expected (800, 1107296256, 60129542144) available (950, -114085068, -11811160064) allocatable (1750, 993211188, 48318382080) responder reserved (0, 0, 0) allocated (0, 0, 0)
+03:04:36   shrunk m4: allocated (0, 0, 0) expected (0, 0, 0) available (1750, 2523293287, 96636764160) allocatable (1750, 2523293287, 96636764160) responder reserved (0, 0, 0) allocated (0, 0, 0)
+03:04:36   shrunk cluster: capacity=(8000, 11274289152, 375809638400) allocatable=(6900, 8529536617, 338228674560) allocated=(800, 1107296256, 60129542144) available=(6100, 7422240361, 278099132416) responder_reserved=(100, 33554432, 0) responder_allocated=(0, 0, 0)
+03:04:36 PASS shrink-capacity: capacity after the restart: (2000, 1610612736, 53687091200) (half: 1610612736, 53687091200)
+03:04:36 PASS shrink-negative: m3 available (950, -114085068, -11811160064); allocatable (1750, 993211188, 48318382080) - allocated (800, 1107296256, 60129542144) = (950, -114085068, -11811160064)
+03:04:36 PASS shrink-cluster: cluster available (6100, 7422240361, 278099132416) = allocatable (6900, 8529536617, 338228674560) - allocated (800, 1107296256, 60129542144)
+03:09:47 PASS shrink-unchanged: 8 containers, 302.6 s after the restart: same ids, start times and restart counts in 34 listings (0 differed); Docker create/start/die/stop/kill/restart/destroy/oom events: 0
+03:09:47 PASS shrink-watch-negative: 34 stable readings over 302.6 s: memory and disk available negative and = allocatable - allocated in all but 0
+03:09:47 PASS shrink-pending: both new pods pinned to m3: with disk [(None, 'pending', 'no machine has room: needs 0.05 CPU, 32Mi memory, 2Gi disk')], without [(None, 'pending', 'no machine has room: needs 0.05 CPU, 16Mi memory, 0 disk')]
+03:10:33   memory-fits m1: allocated (0, 0, 0) expected (0, 0, 0) available (1650, 2489738855, 96636764160) allocatable (1650, 2489738855, 96636764160) responder reserved (100, 33554432, 0) allocated (0, 0, 0)
+03:10:33   memory-fits m2: allocated (0, 0, 0) expected (0, 0, 0) available (1750, 2523293287, 96636764160) allocatable (1750, 2523293287, 96636764160) responder reserved (0, 0, 0) allocated (0, 0, 0)
+03:10:33   memory-fits m3: allocated (750, 914358272, 60129542144) expected (750, 914358272, 60129542144) available (1000, 78852916, -11811160064) allocatable (1750, 993211188, 48318382080) responder reserved (0, 0, 0) allocated (0, 0, 0)
+03:10:33   memory-fits m4: allocated (0, 0, 0) expected (0, 0, 0) available (1750, 2523293287, 96636764160) allocatable (1750, 2523293287, 96636764160) responder reserved (0, 0, 0) allocated (0, 0, 0)
+03:10:33   memory-fits cluster: capacity=(8000, 11274289152, 375809638400) allocatable=(6900, 8529536617, 338228674560) allocated=(750, 914358272, 60129542144) available=(6150, 7615178345, 278099132416) responder_reserved=(100, 33554432, 0) responder_allocated=(0, 0, 0)
+03:10:33   memory-fits: pnew [(None, 'pending', 'no machine has room: needs 0.05 CPU, 32Mi memory, 2Gi disk')] qnew [('m3', 'ready', None)]
+03:10:33 PASS memory-fits-figures: one 200 MiB pod removed: m3 available (1000, 78852916, -11811160064)
+03:10:33 PASS memory-fits-disk-pod: the new pod with a 2 GiB volume stays pending while disk is negative: [(None, 'pending', 'no machine has room: needs 0.05 CPU, 32Mi memory, 2Gi disk')]
+03:10:33 FAIL no-new-pods-while-negative: the new pod without disk while m3 available is (1000, 78852916, -11811160064): [('m3', 'ready', None)]
+03:10:39   fits m1: allocated (0, 0, 0) expected (0, 0, 0) available (1650, 2489738855, 96636764160) allocatable (1650, 2489738855, 96636764160) responder reserved (100, 33554432, 0) allocated (0, 0, 0)
+03:10:39   fits m2: allocated (0, 0, 0) expected (0, 0, 0) available (1750, 2523293287, 96636764160) allocatable (1750, 2523293287, 96636764160) responder reserved (0, 0, 0) allocated (0, 0, 0)
+03:10:39   fits m3: allocated (700, 880803840, 47244640256) expected (700, 880803840, 47244640256) available (1050, 112407348, 1073741824) allocatable (1750, 993211188, 48318382080) responder reserved (0, 0, 0) allocated (0, 0, 0)
+03:10:39   fits m4: allocated (0, 0, 0) expected (0, 0, 0) available (1750, 2523293287, 96636764160) allocatable (1750, 2523293287, 96636764160) responder reserved (0, 0, 0) allocated (0, 0, 0)
+03:10:39   fits cluster: capacity=(8000, 11274289152, 375809638400) allocatable=(6900, 8529536617, 338228674560) allocated=(700, 880803840, 47244640256) available=(6200, 7648732777, 290984034304) responder_reserved=(100, 33554432, 0) responder_allocated=(0, 0, 0)
+03:10:39 PASS placed-after-removal: 2 pods removed (one of 200 MiB, one with 14 GiB of disk): new pod [('m3', 'ready', None)] after 5.3 s; m3 allocatable (1750, 993211188, 48318382080) allocated (700, 880803840, 47244640256) available (1050, 112407348, 1073741824)
+03:10:46 PASS kept-containers: the six filler pods that stayed keep their containers
+03:10:46 PASS no-violations: 0 violations {}
+03:10:46 totals {'samples': 38, 'unstable': 0, 'single_reads': 684, 'releasing_samples': 0, 'pods_released': 2, 'with_external': 0, 'with_shared': 0, 'with_unsized': 0, 'with_local': 38, 'with_ephemeral': 38, 'with_run_pod': 0, 'with_responder_pod': 0, 'negative': 108, 'surge': 0, 'settle_timeouts': 0, 'op_errors': 0}
+03:10:46 part shrink done in 382 s, load 13.86 9.21 8.61: 12 held, 1 failed ['no-new-pods-while-negative']

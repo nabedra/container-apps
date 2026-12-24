@@ -1,0 +1,17 @@
+seeds [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]; events in the log 488 (ids 1..488)
+requests read by the receivers (all seeds): {'a1': 1311, 'b1': 155, 'b2': 910, 'u1': 20, 'u2': 471, 'd1': 20, 'd2': 271} total 3158
+signature labels by route: {'R1:A': 1506, 'R2:B': 1652}
+A: ids received per seed n=20 min 25 median 70 max 115 ids ; filters 6 distinct
+B: requests at R1 after the edit's commit, per seed: {0: 20}
+B: c_stuck - own first cursor etc.: backlog size (events after c_stuck matching the old filter, up to the edit): n=20 min 3 median 16 max 29 events
+B: seeds in which e* (the failed event) is in the new filter: 13 of 20
+U gate mode: R1 read after the edit's commit by n=10 min 118 median 530 max 898 ms
+U answer mode: R1 answered after the edit's commit by n=10 min 76 median 191 max 1145 ms
+U: first request of the new revision reached R2 (gate closed) after the release by n=20 min 155 median 411 max 6193 ms
+U (mode, held type in the new filter) -> seeds: {('answer', True): 5, ('gate', False): 5, ('answer', False): 5, ('gate', True): 5}
+U: seeds whose first event under the new filter is not the held event: 11
+D gate mode: R1 read after the recreate's commit by n=9 min 95 median 126 max 1393 ms
+D answer mode: R1 answered after the recreate's commit by n=11 min -533 median 133 max 649 ms
+D: stored revision before delete -> after recreate, held event, h_new (first 6): [(135, 144, 111, 115), (129, 139, 108, 112), (117, 130, 100, 107), (122, 140, 104, 113), (121, 134, 102, 110), (262, 276, 215, 221)] ; recreate revision always higher: True
+D: seeds in which h_new > held event: 20 of 20
+time a request was held (answer hold or gate): n=96 min 14 median 1331 max 8500 ms
