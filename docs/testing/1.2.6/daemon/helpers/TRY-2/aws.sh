@@ -20,7 +20,15 @@ until_() { local end=$((SECONDS + $1)) what=$2; shift 2; until "$@" >/dev/null 2
 # Three ingress machines, and pods that carry a load.
 sed -i 's/\[ "m$i" != "$ingress" \] || flags/[[ " $ingress " != *" m$i "* ]] || flags/' "$F/cluster.sh"
 sed -i 's/reserved_cpu=0.05, reserved_memory="32Mi", max_memory="64Mi"/reserved_cpu=0.5, reserved_memory="64Mi", max_memory="256Mi"/; s/routes=\[Route(domain, https=False)\]/routes=[Route(domain, https=False), Route("kept.test"), Route("odd.test"), Route("own.test", https="internal")] + ([Route("late.test", https=False)] if stamp != "1" or os.environ.get("LATE") else [])/' "$F/clients.py"
-grep -n 'late.test' "$F/clients.py" | head -2
+python3 -I - "$F/clients.py" <<'PY'
+import sys
+s = open(sys.argv[1]).read()
+old = """'echo "ok $STAMP" > /tmp/index.html; """
+assert s.count(old) == 1
+slow = 'mkdir -p /tmp/cgi-bin; (echo "#!/bin/sh"; echo "sleep 75"; echo "echo Content-Type: text/plain"; echo echo; echo "echo slow") > /tmp/cgi-bin/slow; chmod +x /tmp/cgi-bin/slow; '
+s = s.replace(old, "'" + slow + old[1:])
+open(sys.argv[1], "w").write(s)
+PY
 # Nothing here may reach a real certificate authority.
 sudo iptables -I DOCKER-USER -s $P.0/24 ! -d $P.0/24 -j DROP
 {
@@ -60,7 +68,9 @@ say "load, then the update"
 "$tools/toy" load ${LOAD_SECONDS:-240} 100 24 $P.12 $P.12 >"$RECORD_OUT/load-m2.txt" 2>&1 & l2=$!
 "$tools/toy" load ${LOAD_SECONDS:-240} 40 12 $P.11 $P.11 >"$RECORD_OUT/load-m1.txt" 2>&1 & l1=$!
 "$tools/toy" load ${LOAD_SECONDS:-240} 40 12 $P.14 $P.14 >"$RECORD_OUT/load-m4.txt" 2>&1 & l4=$!
-sleep 10
+sleep 2
+for n in 11 12; do (began=$(date +%s); curl -sS -m 200 -D - -H 'Host: web.test' http://$P.$n/cgi-bin/slow 2>&1 | tr -d '\r' | tr '\n' ' '; echo "after $(($(date +%s) - began)) s from $n") >"$RECORD_OUT/slow-$n.txt" & done
+sleep 5; cat "$RECORD_OUT"/slow-*.txt
 bash "$F/source.sh" publish "$UPD/release-B"; bash "$F/cluster.sh" py start
 bash "$F/cluster.sh" py wait --version 1.2.6 $EP
 say "all machines are 1.2.6"
@@ -84,8 +94,15 @@ cat >"$W/late.py" <<PY
 PY
 (LATE=1 docker run --rm --network $FIX_PREFIX-net -e LATE=1 -e PYTHONPATH=/sdk/src -e PYTHONDONTWRITEBYTECODE=1 -e NCA_ENDPOINT=https://$P.11:7400 -e "NCA_FIXTURE_IMAGE=$P.${REG:-29}:5000/live/busybox:stable" -v "$PWD/sdk/python:/sdk:ro" -v "$F:/fix:ro" -v "$W/api_key:/key:ro" python:3.11-slim-bookworm python -u /fix/clients.py setup-app --app web --replicas 4) &
 until_ 90 "m2 is paused at step 10" held 10 && { mx m2 'systemctl kill -s KILL nca; rm -f /var/lib/nca/ingress-pause-10 /var/lib/nca/ingress-paused-10'; say "killed at step 10"; }
-sleep 20; files; for m in 1 2 4; do printf 'late.test m%s ' $m; curl -sS -m 5 -o /dev/null -w '%{http_code}\n' -H 'Host: late.test' http://$P.1$m/; done
+sleep 5; files; sleep 45; cat "$RECORD_OUT"/slow-*.txt; files; for m in 1 2 4; do printf 'late.test m%s ' $m; curl -sS -m 5 -o /dev/null -w '%{http_code}\n' -H 'Host: late.test' http://$P.1$m/; done
 wait $l1 $l2 $l4
+
+say "m4 is repaired and its daemon started again"
+"$tools/toy" load 40 40 12 $P.14 $P.14 >"$RECORD_OUT/load-retry-m4.txt" 2>&1 & l4=$!
+docker exec -i "$FIX_PREFIX-m4" sh -c 'cat >/var/lib/nca/caddy/data/caddy/certificates/acme-v02.api.letsencrypt.org-directory/odd.test/odd.test.key' <$c/odd.key
+sleep 3; mx m4 'cat /var/lib/nca/ingress.json; echo; systemctl restart nca'; say "restarted"
+until_ 60 "m4 is ours" mx m4 'grep -q "\"phase\":\"ours\"" /var/lib/nca/ingress.json'
+sleep 3; moved; who; wait $l4
 
 say "Caddy is cleaned up after its time"
 gone() { ! mx $1 'docker ps -a --format "{{.Names}}" | grep -q caddy'; }
@@ -116,6 +133,11 @@ bash "$F/cluster.sh" cli m1 machine label $id5 ingress=true | head -c 300; echo;
 mx m5 'pkill openssl'; say "the other program is gone"; sleep 20; one; ask5
 bash "$F/cluster.sh" cli m1 machine label $id5 ingress- | head -c 300; echo; sleep 10; one; ask5
 mx m5 'cat /var/lib/nca/ingress.json 2>&1; systemctl list-units --all --no-legend --plain "nca-ingress*"; ss -Hltnp "( sport = :80 or sport = :443 )"; ls /run/nca-ingress'
+say "m1 is started anew"
+docker restart -t 30 "$FIX_PREFIX-m1" >/dev/null; say "it is up"
+until_ 120 "m1 answers" curl -sSf -m 1 -H 'Host: web.test' http://$P.11/
+until_ 120 "m1 answers with a certificate" curl -sSkf -m 2 --resolve kept.test:443:$P.11 https://kept.test/
+sleep 5; files; who
 } 2>&1 | tee "$RECORD_OUT/try.txt"
 for m in 1 2 3 4 5; do mx m$m 'journalctl -o short-precise --no-pager -u "nca*"' >"$RECORD_OUT/m$m.journal.txt" 2>&1; done
 for m in 1 2 4; do mx m$m 'for c in $(docker ps -aq --filter name=caddy); do docker logs $c 2>&1 | tail -100; done' >"$RECORD_OUT/m$m.caddy.txt" 2>&1; done
