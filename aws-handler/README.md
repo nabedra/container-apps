@@ -27,8 +27,9 @@ region and instance ID at run time. Keep credentials out of scripts, tags and jo
   `aws iam create-service-linked-role --aws-service-name spot.amazonaws.com` once.
   The controllers do not need permission to create roles.
 * For shared storage, give EFS a mount target in each worker zone, allow TCP port 2049
-  from the workers and enable DNS in their network. Restrict `MakeFoldersWithOurTags`
-  to the file system's ARN. Without shared storage, you can drop the EFS actions.
+  from the workers and enable DNS in their network. Replace the `file-system/*` ARN
+  in both `MakeFoldersWithOurTags` and `TagFoldersBeingMade` with your file system's
+  ARN. Keep the `access-point/*` entry. Without shared storage, you can drop the EFS actions.
 
 ## Choose workers
 
