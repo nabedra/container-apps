@@ -132,6 +132,35 @@ class MachineCollection:
         }
         return issue(self._transport, "/v3/machines:invite", body)
 
+    @scrubbed
+    def failed(self, shortage_id: str, message: str) -> None:
+        """Says why no machine comes for a ``capacity.needed`` event; ``shortage_id`` is in the
+        event's ``data``. For the code that starts machines (an infrastructure or admin key).
+
+        ``message`` (1 to 1000 characters) tells the owner what to change, for example
+        ``"AWS allows 32 vCPUs in this account and they are in use"``. It shows on the pods that
+        wait, in ``cluster.machine_scale.get().problem`` and in one ``capacity.failed`` event. The
+        same message again changes nothing. The cluster goes on asking, and the reason goes away
+        when the shortage ends or a new machine joins.
+
+        Raises ``NotFoundError`` when the shortage is over, which a responder can ignore, and
+        ``UnavailableError`` when the cluster runs an ``nca`` before 1.2.6.
+        """
+        path = f"/v3/shortages/{seg(check_opaque_id(shortage_id, 'shortage_id'))}:failed"
+        # The cluster makes it one line: a reason often is the text of somebody else's error.
+        if not isinstance(message, str) or not message.strip():
+            raise invalid("message", "must say why, in at least one character")
+        if len(message) > 1000:
+            raise invalid("message", "must be at most 1000 characters")
+        try:
+            self._transport.request("POST", path, {"message": message}, write="repeatable", redact=[message])
+        except errors.NotFoundError:
+            # An older daemon has no such route: a responder must not take that for "it is over".
+            older = self._transport.older_than((1, 2, 6), "cluster.machines.failed()")
+            if older is None:
+                raise
+            raise older from None
+
     def label(self, machine_id: str, labels: Mapping[str, str | None]) -> None:
         """Sets the machine's labels; a ``None`` value deletes that label. Labels are for
         filtering, travel on usage records as ``machine_labels``, and never affect scheduling."""

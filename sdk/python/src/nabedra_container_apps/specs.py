@@ -75,7 +75,7 @@ _EVENT_TYPES = frozenset(
         "pod.scheduled", "pod.started", "pod.ready", "pod.draining", "pod.stopped", "pod.failed",
         "machine.joined", "machine.ready", "machine.suspected", "machine.lost", "machine.drained",
         "machine.left", "machine.idle",
-        "capacity.needed",
+        "capacity.needed", "capacity.failed",
         "volume.create", "volume.attach", "volume.detach", "volume.resize", "volume.delete",
         "route.ready", "route.failed",
         "run.started", "run.succeeded", "run.failed", "run.cancelled",
@@ -86,6 +86,9 @@ _EVENT_TYPES = frozenset(
         "update.finished", "update.stopped",
     }
 )  # fmt: skip
+# What an infrastructure responder may listen to, beside every volume request. ``capacity.*`` was
+# always allowed, so it stays although it also matches ``capacity.failed``.
+_ACTIONABLE = ("capacity.needed", "capacity.*", "machine.idle", "machine.lost")
 _EVENT_PREFIXES = ("app", "pod", "machine", "capacity", "volume", "route", "run", "certificate", "usage", "update")
 
 _MONTH_DAYS = (0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)  # by month number; February 29 apart
@@ -1247,6 +1250,10 @@ def _check_volume_path(path: str, at: str) -> None:
         raise invalid(at, "must not contain control characters")
 
 
+# The daemon sets every other NCA_ variable itself; these are the settings of the AWS helpers.
+_AWS_SETTING = "NCA_AWS_"
+
+
 def _contents(value: object, field: str) -> Mapping[str, str | Secret]:
     entries = _mapping(value, field, "strings or Secret references")
     result: dict[str, str | Secret] = {}
@@ -1254,7 +1261,9 @@ def _contents(value: object, field: str) -> Mapping[str, str | Secret]:
     for name in _string_keys(entries, field, "keys must be strings"):
         at = _key(field, name)
         if field == "env":
-            if not _ENV_NAME.fullmatch(name) or name in ("PORT", "METRICS_PORT") or name.startswith("NCA_"):
+            if not _ENV_NAME.fullmatch(name) or name in ("PORT", "METRICS_PORT") or (
+                name.startswith("NCA_") and not name.startswith(_AWS_SETTING)
+            ):
                 raise invalid(at, "invalid or reserved environment variable")
         else:
             _check_path(name, at, tuple(result))
@@ -1418,9 +1427,38 @@ class PrivateImage(_Spec):
         return f"PrivateImage({self.ref!r}, credentials={self.credentials!r})"
 
 
+# An image that ``nca`` names by a word, ``{"builtin": "aws"}`` on the wire: each build knows the
+# digest that belongs to it. In Python it is this string, which no registry reference can be.
+_BUILTIN = "builtin://"
+_BUILTIN_AWS = _BUILTIN + "aws"
+_ONLY_RESPONDERS = "only a Job with infrastructure=True can run an image that is built into nca"
+
+
+def _check_workload_image(value: object) -> str:
+    """``image`` when it is a string: an OCI reference or a built-in image."""
+    # A newer cluster may name one that this SDK doesn't know.
+    if value == _BUILTIN_AWS or (_ANSWER.get() and isinstance(value, str) and value.startswith(_BUILTIN)):
+        return value
+    return _check_image(value, _IMAGE_AT)
+
+
+def _is_builtin(image: str | PrivateImage) -> bool:
+    return isinstance(image, str) and image.startswith(_BUILTIN)
+
+
+def _read_builtin(data: object, path: str) -> str:
+    fields = _Fields(data, path, ("builtin",))
+    word = fields.get("builtin")
+    if not isinstance(word, str) or not (word == "aws" or _ANSWER.get()):
+        raise invalid(_field(path, "builtin"), "must be \"aws\"")
+    return fields.build(path, lambda: _BUILTIN + word)
+
+
 def _read_image(value: object) -> Any:
-    """A workload's wire ``image``: a reference string, or a private image object read when the
-    constructor reaches the field."""
+    """A workload's wire ``image``: a reference string, or a built-in or private image object
+    read when the constructor reaches the field."""
+    if isinstance(value, Mapping) and "builtin" in value:
+        return _Later(lambda *_: _read_builtin(value, _IMAGE_AT))
     if isinstance(value, Mapping):
         return _Later(lambda *_: PrivateImage._read(value, _IMAGE_AT))
     return value
@@ -1466,7 +1504,7 @@ class _Workload(_Resource):
         id = _check_dns_label(_now(id), "id")
         image = _now(image)
         if not isinstance(image, PrivateImage):
-            image = _check_image(image, "image")
+            image = _check_workload_image(image)
         argv = _sequence(command, "command", "strings")
         if command is not None and not argv:
             raise invalid("command", "must not be empty")
@@ -1520,9 +1558,14 @@ class _Workload(_Resource):
             "connects_to": fields.optional("connects_to"),
         }
 
+    def _wire_image(self) -> str | JSON:
+        if isinstance(self.image, PrivateImage):
+            return self.image.to_dict()
+        return {"builtin": self.image.removeprefix(_BUILTIN)} if _is_builtin(self.image) else self.image
+
     def to_dict(self) -> JSON:
         return {
-            "id": self.id, "image": self.image.to_dict() if isinstance(self.image, PrivateImage) else self.image,
+            "id": self.id, "image": self._wire_image(),
             "command": list(self.command) if self.command else None,
             "env": _values(self.env), "reserved_cpu": self.reserved_cpu, "max_cpu": self.max_cpu,
             "reserved_memory": parse_size(self.reserved_memory),
@@ -1533,9 +1576,10 @@ class _Workload(_Resource):
 
     def _canonical(self) -> JSON:
         data = self.to_dict()
-        data["image"] = (
-            self.image._canonical() if isinstance(self.image, PrivateImage) else _normalize_image(self.image)
-        )
+        if isinstance(self.image, PrivateImage):
+            data["image"] = self.image._canonical()
+        elif not _is_builtin(self.image):
+            data["image"] = _normalize_image(self.image)
         data["max_cpu"] = data["max_cpu"] or data["reserved_cpu"]
         data["max_memory"] = data["max_memory"] or data["reserved_memory"]
         data["connects_to"] = sorted(self.connects_to)
@@ -1591,6 +1635,8 @@ class App(_Workload):
             reserved_memory=reserved_memory, max_memory=max_memory, files=files, stop_timeout=stop_timeout,
             labels=labels, requires=requires, connects_to=connects_to,
         )
+        if _is_builtin(self.image):
+            raise invalid("image", _ONLY_RESPONDERS)
         if port is not None:
             _check_port(port, "port")
         if health is not None:
@@ -1703,9 +1749,8 @@ def _subscriptions(value: object, field: str, infrastructure: bool, overlap: boo
         at = _index(field, i)
         pattern = _check_event(item, at)
         events = {e for e in _EVENT_TYPES if e.startswith(pattern[:-1])} if pattern.endswith(".*") else {pattern}
-        if infrastructure and any(e not in ("capacity.needed", "machine.idle") and not e.startswith("volume.")
-                                  for e in events):
-            raise invalid(at, "infrastructure responders require actionable events")
+        if infrastructure and pattern not in _ACTIONABLE and not pattern.startswith("volume."):
+            raise invalid(at, "infrastructure responders take capacity.needed, machine.idle, machine.lost and volume.*")
         if overlap and events & covered:
             raise invalid(at, "overlapping event patterns")
         if pattern in listed:
@@ -1716,7 +1761,17 @@ def _subscriptions(value: object, field: str, infrastructure: bool, overlap: boo
 
 
 class Job(_Workload):
-    """Run a command manually, on a schedule or on matching committed events."""
+    """Run a command manually, on a schedule or on matching committed events.
+
+    ``infrastructure=True`` makes it a responder: it runs on a controller and answers what the
+    cluster asks for (``capacity.needed``, ``machine.idle``, ``machine.lost``, ``volume.*``) with a
+    key for that one request. ``aws_role=True`` (only with ``infrastructure=True``, from nca 1.2.6)
+    also gives each run the AWS rights of its controller, as the environment variables
+    ``AWS_REGION``, ``AWS_DEFAULT_REGION``, ``AWS_ACCESS_KEY_ID``, ``AWS_SECRET_ACCESS_KEY``,
+    ``AWS_SESSION_TOKEN`` and ``NCA_INSTANCE_ID``. The keys are short-lived and appear in no
+    declaration, log or event. A variable that ``env`` sets wins. For ready-made responders see
+    ``nabedra_container_apps.aws``.
+    """
 
     paused: bool | None = None
     incarnation: int | None = None
@@ -1724,6 +1779,7 @@ class Job(_Workload):
     timezone: str | None
     on: tuple[str, ...]
     infrastructure: bool
+    aws_role: bool
     timeout: Duration
     retries: int | None
     overlap: Literal["skip", "allow"] | None
@@ -1749,6 +1805,7 @@ class Job(_Workload):
         timezone: str | None = None,
         on: Sequence[str] | None = None,
         infrastructure: bool = False,
+        aws_role: bool = False,
         timeout: Duration = "1h",
         retries: int | None = None,
         overlap: Literal["skip", "allow"] | None = None,
@@ -1778,6 +1835,10 @@ class Job(_Workload):
         events = () if on is None else _subscriptions(on, "on", infrastructure is True)
         if _check_bool(infrastructure, "infrastructure") and not events:
             raise invalid("infrastructure", "requires event mode")
+        if _is_builtin(self.image) and not infrastructure:
+            raise invalid("image", _ONLY_RESPONDERS)
+        if _check_bool(aws_role, "aws_role") and not infrastructure:
+            raise invalid("aws_role", "requires infrastructure=True: the rights are those of the controller it runs on")
         timeout = format_duration(_check_duration(_now(timeout), "timeout"))
         if events:
             if retries is not None:
@@ -1790,7 +1851,7 @@ class Job(_Workload):
         else:
             overlap = "skip" if overlap is None else overlap
             _check_choice(overlap, "overlap", ("skip", "allow"))
-        self._set(schedule=schedule, timezone=timezone, on=events, infrastructure=infrastructure,
+        self._set(schedule=schedule, timezone=timezone, on=events, infrastructure=infrastructure, aws_role=aws_role,
                   timeout=timeout, retries=retries, overlap=overlap, _schedule=normalized)
 
     def to_dict(self) -> JSON:
@@ -1801,6 +1862,8 @@ class Job(_Workload):
         if self.on:
             data["on"] = list(self.on)
         data["infrastructure"] = self.infrastructure
+        if self.aws_role:  # left out otherwise: nca before 1.2.6 refuses the field
+            data["aws_role"] = True
         data["timeout"] = parse_duration_ms(self.timeout)
         if self.retries is not None:
             data["retries"] = self.retries
@@ -1818,13 +1881,13 @@ class Job(_Workload):
     @classmethod
     def _read(cls, data: object, path: str) -> Self:
         fields = _Fields(data, path, cls._FIELDS + (
-            "schedule", "timezone", "on", "infrastructure", "timeout", "retries", "overlap",
+            "schedule", "timezone", "on", "infrastructure", "timeout", "retries", "overlap", "aws_role",
         ))
         return fields.build(path, lambda: cls(
             **cls._template(fields), schedule=fields.get("schedule"), timezone=fields.optional("timezone"),
             on=fields.optional("on"), infrastructure=fields.get("infrastructure", False),
             timeout=_duration_in(fields.get("timeout", "1h"), "timeout"), retries=fields.optional("retries"),
-            overlap=fields.optional("overlap"),
+            overlap=fields.optional("overlap"), aws_role=fields.get("aws_role", False),
         ))
 
 
