@@ -1,0 +1,7 @@
+SUMMARY
+{"name": "crash-1", "A": true, "B": true, "C": true, "fails": 0, "late": 0, "pre": 0, "ready_after": 66.56453132629395, "requests": 2530}
+{"name": "crash-2", "A": true, "B": true, "C": true, "fails": 0, "late": 0, "pre": 0, "ready_after": 65.56340193748474, "requests": 2510}
+{"name": "crash-3", "A": true, "B": true, "C": true, "fails": 0, "late": 0, "pre": 0, "ready_after": 66.56697201728821, "requests": 2530}
+{"name": "crash-4", "A": true, "B": true, "C": true, "fails": 0, "late": 0, "pre": 0, "ready_after": 67.5678493976593, "requests": 2550}
+{"name": "crash-5", "A": true, "B": true, "C": true, "fails": 0, "late": 0, "pre": 0, "ready_after": 67.56553745269775, "requests": 2550}
+{"name": "cut-6", "A": true, "B": true, "C": false, "fails": 0, "late": 0, "pre": 0, "ready_after": null, "requests": 4200}

@@ -1,0 +1,3 @@
+PASS product: the run completed:    787.4s done; load 0.22
+PASS product: m2 requests and m2 configuration in every window: 2 whole-run lines pass, 0 judged lines fail
+PASS
