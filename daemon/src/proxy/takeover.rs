@@ -113,6 +113,8 @@ impl Edge {
     /// Steps 1 to 8. A move that can't be made leaves the machine with Caddy and says why in the
     /// machine's file; an error means that not even that could be written.
     pub(super) async fn take(&self, ctx: &MachineContext, attempt: u64) -> Result<()> {
+        self.fresh
+            .store(false, std::sync::atomic::Ordering::Relaxed);
         tracing::info!(attempt, "moving from Caddy to the ingress of nca");
         let began = std::time::Instant::now();
         match self.try_take(ctx, attempt).await {
