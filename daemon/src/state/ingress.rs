@@ -210,6 +210,23 @@ impl StateReader {
         self.read(|c| row(c, machine))
     }
 
+    /// Whether every reachable ingress machine has given what Caddy kept, or can't: internal
+    /// certificates are signed from then on.
+    pub fn ingress_handed_over(&self) -> Result<bool> {
+        if !self.knows_126() {
+            return Ok(false);
+        }
+        self.read(|c| {
+            let rows = rows(c)?;
+            Ok(
+                db::machines_where(c, "WHERE joined = 1 AND reachable = 1", &[])?
+                    .iter()
+                    .filter(|machine| crate::proxy::is_ingress(machine))
+                    .all(|machine| rows.iter().any(|row| row.machine == machine.id)),
+            )
+        })
+    }
+
     /// Whether the leader may order and renew certificates: every reachable ingress machine has
     /// handed over and none still waits for its switch or switches. One whose switch failed holds
     /// nothing up: its Caddy gets its own certificates.

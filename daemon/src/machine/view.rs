@@ -1179,6 +1179,12 @@ fn build_sections(
             serde_json::json!(versions),
         );
     }
+    if ingress && let Some(automatic) = state.read(crate::state::automatic::view)? {
+        extra.insert(
+            crate::state::automatic::VIEW_KEY.into(),
+            serde_json::to_value(automatic)?,
+        );
+    }
     let certificates = if ingress {
         certificates_section(state, &routes)?
     } else {

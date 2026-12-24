@@ -262,6 +262,16 @@ pub fn parse(files: &[Vec<u8>], password: Option<&str>, now: Millis) -> Result<P
     })
 }
 
+/// The one private key in `pem` as PKCS#8 PEM, whatever form it has there.
+pub fn pkcs8_pem(pem: &str) -> Result<String> {
+    let mut pool = Pool::default();
+    classify(1, pem.as_bytes(), None, &mut pool)?;
+    match pool.keys.as_slice() {
+        [key] => pem_encode("PRIVATE KEY", &key.der),
+        _ => Err(Error::invalid("not one private key")),
+    }
+}
+
 /// SHA-256 of a certificate's DER.
 pub fn fingerprint(der: &[u8]) -> [u8; 32] {
     let digest = aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, der);
@@ -444,7 +454,7 @@ fn pem_blocks(text: &str) -> Option<Vec<PemBlock>> {
     Some(blocks)
 }
 
-fn pem_encode(label: &str, der: &[u8]) -> Result<String> {
+pub(crate) fn pem_encode(label: &str, der: &[u8]) -> Result<String> {
     let mut out = pem::encode_string(label, LineEnding::LF, der)
         .map_err(|_| Error::internal("PEM encoding failed"))?;
     if !out.ends_with('\n') {

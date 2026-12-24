@@ -52,6 +52,8 @@ pub struct MachineContext {
     pub status: status::StatusSender,
     /// (1.2.2) The wake listener's state: the routes of the last successful proxy load.
     pub wake: wake::Wake,
+    /// (1.2.6) The automatic domains this machine's ingress answers for.
+    pub automatic: certificates::Answering,
     pub secret_cache_key: crate::auth::DataKey,
     pub(crate) authorization: Arc<authorization::Authorizer>,
     /// DNS table updates go to `net::dns`.
@@ -363,7 +365,7 @@ async fn withdraw_timed_routes(ctx: &MachineContext) {
         return;
     }
     // The cached keys only: no voter call on the way out.
-    let certs = certificates::loaded(ctx, &v, &routes, None).await;
+    let certs = certificates::all_loaded(ctx, &v, &routes, None).await;
     if let Err(e) = ctx.proxy.load(&routes, &certs).await {
         tracing::warn!("unable to withdraw temporary routes on shutdown: {e}");
     }
@@ -432,9 +434,10 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                 if ingress {
                     // Start the ingress again after an exit, even if its route config has not changed.
                     let routes = crate::net::routes_from_view(&v);
-                    let certs = certificates::loaded(&ctx, &v, &routes, Some(&mut keys)).await;
+                    let certs = certificates::all_loaded(&ctx, &v, &routes, Some(&mut keys)).await;
                     match ctx.proxy.load(&routes, &certs).await {
                         Ok(()) => {
+                            ctx.automatic.loaded();
                             ctx.wake.loaded(&routes);
                             proxied(&v, Some(routes));
                         }
@@ -469,9 +472,10 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                         let network = began.elapsed();
                         if let Some(routes) = inputs.routes {
                             let certs =
-                                certificates::loaded(&ctx, &v, &routes, Some(&mut keys)).await;
+                                certificates::all_loaded(&ctx, &v, &routes, Some(&mut keys)).await;
                             match ctx.proxy.load(&routes, &certs).await {
                                 Ok(()) => {
+                                    ctx.automatic.loaded();
                                     ctx.wake.loaded(&routes);
                                     proxied(&v, ok.then_some(routes));
                                 }

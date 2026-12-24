@@ -519,6 +519,11 @@ impl RaftHandle {
                 Command::PutLink { .. }
                 | Command::SetLinkState { .. }
                 | Command::RemoveLink { .. } => Some((crate::state::links::SINCE, "cluster links")),
+                Command::PutAcmeAccount { .. }
+                | Command::AutomaticCertificate { .. }
+                | Command::AdoptCertificates { .. } => {
+                    Some((crate::state::SINCE_126, "automatic certificates"))
+                }
                 Command::AllocateSurge { .. } | Command::ReplaceSlot { .. } => {
                     Some((crate::state::SURGE_SINCE, "this rollout command"))
                 }
@@ -2131,6 +2136,9 @@ impl RaftHandle {
                     return Err(Error::forbidden(
                         "the leader decides which ingress machine moves",
                     ));
+                }
+                Command::PutAcmeAccount { .. } | Command::AutomaticCertificate { .. } => {
+                    return Err(Error::forbidden("the leader orders certificates"));
                 }
                 Command::SetLinkState { .. } => {
                     return Err(Error::forbidden(
