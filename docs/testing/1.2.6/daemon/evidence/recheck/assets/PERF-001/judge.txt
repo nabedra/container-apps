@@ -1,0 +1,8 @@
+286:PASS binary at most 40,000,000 bytes: 36961552 bytes, limit 40000000
+287:PASS nothing besides nca and Docker: nca setup succeeds on the host without wireguard-tools, apt and snap stubbed, and nca cluster status answers: setup: A exit 0, B exit -, status exit 0
+288:PASS binary at most 0.5 times the k3s binary: 36961552 bytes, 0.497 of 74305720
+289:PASS binary at most 0.5 times the Nomad binary: 36961552 bytes, 0.273 of 135620816
+290:PASS disk added at most 0.5 times k3s once its node is Ready: 76009472 bytes, 0.237 of 320716800
+291:PASS disk added at most 0.5 times k3s with kube-system up: 76009472 bytes, 0.068 of 1117044736
+292:INFO the row names a GitHub-hosted ubuntu-24.04 runner; measured on Ubuntu 26.04.1 LTS on AWS
+293:SUMMARY 6 of 6 lines PASS
