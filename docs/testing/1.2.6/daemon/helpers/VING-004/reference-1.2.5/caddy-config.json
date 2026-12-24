@@ -1,0 +1,687 @@
+{
+ "admin": {
+  "listen": "127.0.0.1:2019"
+ },
+ "apps": {
+  "http": {
+   "metrics": {
+    "observe_catchall_hosts": true,
+    "per_host": true
+   },
+   "servers": {
+    "nca_http": {
+     "automatic_https": {
+      "disable": true
+     },
+     "errors": {
+      "routes": [
+       {
+        "handle": [
+         {
+          "handle_response": [
+           {
+            "match": {
+             "status_code": [
+              2
+             ]
+            },
+            "routes": [
+             {
+              "handle": [
+               {
+                "handler": "vars"
+               }
+              ]
+             }
+            ]
+           }
+          ],
+          "handler": "reverse_proxy",
+          "rewrite": {
+           "method": "GET",
+           "uri": "/wake/web-b4a562bbd0f77c32.upstreams.nca"
+          },
+          "transport": {
+           "protocol": "http",
+           "response_header_timeout": "35s"
+          },
+          "upstreams": [
+           {
+            "dial": "127.0.0.1:2054"
+           }
+          ]
+         },
+         {
+          "handler": "invoke",
+          "name": "wake:web-b4a562bbd0f77c32.upstreams.nca"
+         }
+        ],
+        "match": [
+         {
+          "expression": "{http.error.status_code} == 503",
+          "host": [
+           "plain.ving.test"
+          ]
+         }
+        ],
+        "terminal": true
+       }
+      ]
+     },
+     "listen": [
+      ":80"
+     ],
+     "named_routes": {
+      "wake:web-b4a562bbd0f77c32.upstreams.nca": {
+       "handle": [
+        {
+         "errors": {
+          "routes": [
+           {
+            "handle": [
+             {
+              "error": "no upstreams available",
+              "handler": "error",
+              "status_code": 503
+             }
+            ],
+            "match": [
+             {
+              "vars_regexp": {
+               "{http.error.message}": {
+                "pattern": "^dial tcp 255\\.255\\.255\\.255:"
+               }
+              }
+             }
+            ],
+            "terminal": true
+           },
+           {
+            "handle": [
+             {
+              "error": "{http.error.message}",
+              "handler": "error",
+              "status_code": "{http.error.status_code}"
+             }
+            ]
+           }
+          ]
+         },
+         "handler": "subroute",
+         "routes": [
+          {
+           "handle": [
+            {
+             "dynamic_upstreams": {
+              "dial_timeout": "1s",
+              "name": "WEB-B4A562BBD0F77C32.UPSTREAMS.NCA.",
+              "port": "80",
+              "refresh": "50ms",
+              "resolver": {
+               "addresses": [
+                "udp/127.0.0.1:2053"
+               ]
+              },
+              "source": "a",
+              "versions": {
+               "ipv4": true
+              }
+             },
+             "handler": "reverse_proxy",
+             "load_balancing": {
+              "selection_policy": {
+               "policy": "round_robin"
+              },
+              "try_duration": "5s",
+              "try_interval": "100ms"
+             },
+             "transport": {
+              "dial_timeout": "1s",
+              "protocol": "http"
+             }
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     },
+     "routes": [
+      {
+       "handle": [
+        {
+         "errors": {
+          "routes": [
+           {
+            "handle": [
+             {
+              "error": "no upstreams available",
+              "handler": "error",
+              "status_code": 503
+             }
+            ],
+            "match": [
+             {
+              "vars_regexp": {
+               "{http.error.message}": {
+                "pattern": "^dial tcp 255\\.255\\.255\\.255:"
+               }
+              }
+             }
+            ],
+            "terminal": true
+           },
+           {
+            "handle": [
+             {
+              "error": "{http.error.message}",
+              "handler": "error",
+              "status_code": "{http.error.status_code}"
+             }
+            ]
+           }
+          ]
+         },
+         "handler": "subroute",
+         "routes": [
+          {
+           "handle": [
+            {
+             "errors": {
+              "routes": [
+               {
+                "handle": [
+                 {
+                  "dynamic_upstreams": {
+                   "dial_timeout": "1s",
+                   "name": "web-b4a562bbd0f77c32.upstreams.nca.",
+                   "port": "80",
+                   "refresh": "50ms",
+                   "resolver": {
+                    "addresses": [
+                     "udp/127.0.0.1:2053"
+                    ]
+                   },
+                   "source": "a",
+                   "versions": {
+                    "ipv4": true
+                   }
+                  },
+                  "handler": "reverse_proxy",
+                  "load_balancing": {
+                   "retries": 1,
+                   "selection_policy": {
+                    "policy": "round_robin"
+                   }
+                  },
+                  "transport": {
+                   "dial_timeout": "1s",
+                   "protocol": "http"
+                  }
+                 }
+                ],
+                "match": [
+                 {
+                  "vars_regexp": {
+                   "{http.error.message}": {
+                    "pattern": "^(?:no upstreams available|dial )"
+                   }
+                  }
+                 },
+                 {
+                  "method": [
+                   "GET"
+                  ],
+                  "vars": {
+                   "{http.error.status_code}": [
+                    "502",
+                    "504"
+                   ]
+                  }
+                 }
+                ]
+               },
+               {
+                "handle": [
+                 {
+                  "error": "{http.error.message}",
+                  "handler": "error",
+                  "status_code": "{http.error.status_code}"
+                 }
+                ]
+               }
+              ]
+             },
+             "handler": "subroute",
+             "routes": [
+              {
+               "handle": [
+                {
+                 "dynamic_upstreams": {
+                  "dial_timeout": "1s",
+                  "name": "web-b4a562bbd0f77c32.upstreams.nca.",
+                  "port": "80",
+                  "refresh": "50ms",
+                  "resolver": {
+                   "addresses": [
+                    "udp/127.0.0.1:2053"
+                   ]
+                  },
+                  "source": "a",
+                  "versions": {
+                   "ipv4": true
+                  }
+                 },
+                 "handler": "reverse_proxy",
+                 "health_checks": {
+                  "passive": {
+                   "fail_duration": "10s",
+                   "max_fails": 1
+                  }
+                 },
+                 "load_balancing": {
+                  "retries": 2,
+                  "selection_policy": {
+                   "policy": "round_robin"
+                  }
+                 },
+                 "transport": {
+                  "dial_timeout": "1s",
+                  "protocol": "http"
+                 }
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "match": [
+        {
+         "host": [
+          "plain.ving.test"
+         ]
+        }
+       ],
+       "terminal": true
+      },
+      {
+       "handle": [
+        {
+         "handler": "static_response",
+         "headers": {
+          "Location": [
+           "https://{http.request.host}{http.request.uri}"
+          ]
+         },
+         "status_code": 308
+        }
+       ],
+       "match": [
+        {
+         "host": [
+          "tls.ving.test"
+         ]
+        }
+       ],
+       "terminal": true
+      },
+      {
+       "handle": [
+        {
+         "handler": "static_response",
+         "status_code": 404
+        }
+       ]
+      }
+     ]
+    },
+    "nca_https": {
+     "automatic_https": {
+      "disable_redirects": true,
+      "skip_certificates": [
+       "tls.ving.test"
+      ]
+     },
+     "errors": {
+      "routes": [
+       {
+        "handle": [
+         {
+          "handle_response": [
+           {
+            "match": {
+             "status_code": [
+              2
+             ]
+            },
+            "routes": [
+             {
+              "handle": [
+               {
+                "handler": "vars"
+               }
+              ]
+             }
+            ]
+           }
+          ],
+          "handler": "reverse_proxy",
+          "rewrite": {
+           "method": "GET",
+           "uri": "/wake/web-2b53623e4d6db8c1.upstreams.nca"
+          },
+          "transport": {
+           "protocol": "http",
+           "response_header_timeout": "35s"
+          },
+          "upstreams": [
+           {
+            "dial": "127.0.0.1:2054"
+           }
+          ]
+         },
+         {
+          "handler": "invoke",
+          "name": "wake:web-2b53623e4d6db8c1.upstreams.nca"
+         }
+        ],
+        "match": [
+         {
+          "expression": "{http.error.status_code} == 503",
+          "host": [
+           "tls.ving.test"
+          ]
+         }
+        ],
+        "terminal": true
+       }
+      ]
+     },
+     "listen": [
+      ":443"
+     ],
+     "named_routes": {
+      "wake:web-2b53623e4d6db8c1.upstreams.nca": {
+       "handle": [
+        {
+         "errors": {
+          "routes": [
+           {
+            "handle": [
+             {
+              "error": "no upstreams available",
+              "handler": "error",
+              "status_code": 503
+             }
+            ],
+            "match": [
+             {
+              "vars_regexp": {
+               "{http.error.message}": {
+                "pattern": "^dial tcp 255\\.255\\.255\\.255:"
+               }
+              }
+             }
+            ],
+            "terminal": true
+           },
+           {
+            "handle": [
+             {
+              "error": "{http.error.message}",
+              "handler": "error",
+              "status_code": "{http.error.status_code}"
+             }
+            ]
+           }
+          ]
+         },
+         "handler": "subroute",
+         "routes": [
+          {
+           "handle": [
+            {
+             "dynamic_upstreams": {
+              "dial_timeout": "1s",
+              "name": "WEB-2B53623E4D6DB8C1.UPSTREAMS.NCA.",
+              "port": "80",
+              "refresh": "50ms",
+              "resolver": {
+               "addresses": [
+                "udp/127.0.0.1:2053"
+               ]
+              },
+              "source": "a",
+              "versions": {
+               "ipv4": true
+              }
+             },
+             "handler": "reverse_proxy",
+             "load_balancing": {
+              "selection_policy": {
+               "policy": "round_robin"
+              },
+              "try_duration": "5s",
+              "try_interval": "100ms"
+             },
+             "transport": {
+              "dial_timeout": "1s",
+              "protocol": "http"
+             }
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     },
+     "routes": [
+      {
+       "handle": [
+        {
+         "errors": {
+          "routes": [
+           {
+            "handle": [
+             {
+              "error": "no upstreams available",
+              "handler": "error",
+              "status_code": 503
+             }
+            ],
+            "match": [
+             {
+              "vars_regexp": {
+               "{http.error.message}": {
+                "pattern": "^dial tcp 255\\.255\\.255\\.255:"
+               }
+              }
+             }
+            ],
+            "terminal": true
+           },
+           {
+            "handle": [
+             {
+              "error": "{http.error.message}",
+              "handler": "error",
+              "status_code": "{http.error.status_code}"
+             }
+            ]
+           }
+          ]
+         },
+         "handler": "subroute",
+         "routes": [
+          {
+           "handle": [
+            {
+             "errors": {
+              "routes": [
+               {
+                "handle": [
+                 {
+                  "dynamic_upstreams": {
+                   "dial_timeout": "1s",
+                   "name": "web-2b53623e4d6db8c1.upstreams.nca.",
+                   "port": "80",
+                   "refresh": "50ms",
+                   "resolver": {
+                    "addresses": [
+                     "udp/127.0.0.1:2053"
+                    ]
+                   },
+                   "source": "a",
+                   "versions": {
+                    "ipv4": true
+                   }
+                  },
+                  "handler": "reverse_proxy",
+                  "load_balancing": {
+                   "retries": 1,
+                   "selection_policy": {
+                    "policy": "round_robin"
+                   }
+                  },
+                  "transport": {
+                   "dial_timeout": "1s",
+                   "protocol": "http"
+                  }
+                 }
+                ],
+                "match": [
+                 {
+                  "vars_regexp": {
+                   "{http.error.message}": {
+                    "pattern": "^(?:no upstreams available|dial )"
+                   }
+                  }
+                 },
+                 {
+                  "method": [
+                   "GET"
+                  ],
+                  "vars": {
+                   "{http.error.status_code}": [
+                    "502",
+                    "504"
+                   ]
+                  }
+                 }
+                ]
+               },
+               {
+                "handle": [
+                 {
+                  "error": "{http.error.message}",
+                  "handler": "error",
+                  "status_code": "{http.error.status_code}"
+                 }
+                ]
+               }
+              ]
+             },
+             "handler": "subroute",
+             "routes": [
+              {
+               "handle": [
+                {
+                 "dynamic_upstreams": {
+                  "dial_timeout": "1s",
+                  "name": "web-2b53623e4d6db8c1.upstreams.nca.",
+                  "port": "80",
+                  "refresh": "50ms",
+                  "resolver": {
+                   "addresses": [
+                    "udp/127.0.0.1:2053"
+                   ]
+                  },
+                  "source": "a",
+                  "versions": {
+                   "ipv4": true
+                  }
+                 },
+                 "handler": "reverse_proxy",
+                 "health_checks": {
+                  "passive": {
+                   "fail_duration": "10s",
+                   "max_fails": 1
+                  }
+                 },
+                 "load_balancing": {
+                  "retries": 2,
+                  "selection_policy": {
+                   "policy": "round_robin"
+                  }
+                 },
+                 "transport": {
+                  "dial_timeout": "1s",
+                  "protocol": "http"
+                 }
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "match": [
+        {
+         "host": [
+          "tls.ving.test"
+         ]
+        }
+       ],
+       "terminal": true
+      },
+      {
+       "handle": [
+        {
+         "handler": "static_response",
+         "status_code": 404
+        }
+       ]
+      }
+     ],
+     "tls_connection_policies": [
+      {
+       "certificate_selection": {
+        "any_tag": [
+         "nca:f7dc83004900"
+        ]
+       },
+       "match": {
+        "sni": [
+         "tls.ving.test"
+        ]
+       }
+      },
+      {}
+     ]
+    }
+   }
+  },
+  "tls": {
+   "certificates": {
+    "load_files": [
+     {
+      "certificate": "/certs/f7dc83004900/fullchain.pem",
+      "key": "/certs/f7dc83004900/key.pem",
+      "tags": [
+       "nca:f7dc83004900"
+      ]
+     }
+    ]
+   }
+  }
+ }
+}

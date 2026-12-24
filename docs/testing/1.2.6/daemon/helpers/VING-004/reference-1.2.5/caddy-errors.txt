@@ -1,0 +1,5 @@
+  23602 "error":"lookup WEB-2B53623E4D6DB8C1.UPSTREAMS.NCA.: operation was canceled
+    292 "error":"lookup web-2b53623e4d6db8c1.upstreams.nca.: operation was canceled
+      1 "error":"{id=zxw9zjeh4} caddyhttp.StaticError.ServeHTTP (staticerror.go:108): HTTP 503: no upstreams available
+      1 "error":"{id=zwwkacuem} caddyhttp.StaticError.ServeHTTP (staticerror.go:108): HTTP 502: dial tcp ADDRESS: connect: cannot assign requested address
+      1 "error":"{id=zvzb6kg55} caddyhttp.StaticError.ServeHTTP (staticerror.go:108): HTTP 502: dial tcp ADDRESS: connect: cannot assign requested address

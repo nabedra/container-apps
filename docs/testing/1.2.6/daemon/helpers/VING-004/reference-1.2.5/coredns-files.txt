@@ -1,0 +1,13 @@
+upstreams.nca:2053 {
+    bind 127.0.0.1
+    hosts /etc/nca-upstreams/hosts {
+        reload 100ms
+        ttl 1
+        no_reverse
+    }
+}
+# Written by nca: the ready pods of each ingress route, for the proxy's resolver.
+# serial 1798076938499
+127.0.0.1 v1798076938499.upstreams.nca
+100.64.0.2 web-2b53623e4d6db8c1.upstreams.nca
+100.64.0.2 web-b4a562bbd0f77c32.upstreams.nca
