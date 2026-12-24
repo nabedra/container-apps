@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # 1.2.6 copy of scripts/live/vcert_more.py: the key lies in the ingress's state directory; that directory, the units' journal (in "journal all"),
-# the table and the control socket are searched (READINGS).
+# the table and the control socket are searched (READINGS). The list comparison knows the entries without an id that 1.2.6
+# answers for domains that have no certificate yet (docs/api/v3.md, certificates).
 """The live parts of VCERT-001, VCERT-004 and VCERT-005 (1.2.1 stored certificates).
 
   python3 scripts/live/vcert_more.py NCA_BIN OUTDIR
@@ -169,6 +170,10 @@ class More:
         out["routes"] = list(d.get("routes") or [])
         return out
 
+    def list_answers(self, lp, dl_cli, dl_http):
+        with open(os.path.join(self.out.outdir, "list-answers.json"), "w") as f:
+            json.dump({"python": [repr(i) for i in lp or []], "nca cert list --json": dl_cli, "GET /v3/certificates": dl_http}, f, indent=1)
+
     def leaf_files(self, c):
         return list(c["files"])
 
@@ -224,12 +229,28 @@ class More:
         ip = next((self.norm_py(i) for i in (lp or []) if i.id == cid), None)
         ic = pick((dl_cli or {}).get("items", []))
         ih = pick((dl_http or {}).get("items", []))
-        ids_of = lambda items: sorted(i.get("id") for i in items)  # noqa: E731
+        # (1.2.6) a domain with no certificate yet is an entry without an id: in the SDK's and the CLI's list
+        # itself, in `pending` beside `items` over HTTP. Ids are compared for the entries that have one, the
+        # others by domains, kind and routes.
+        self.list_answers(lp, dl_cli, dl_http)
+        py_all, cli_all = list(lp or []), (dl_cli or {}).get("items", [])
+        http_items, http_pending = (dl_http or {}).get("items", []), (dl_http or {}).get("pending", [])
+        ids_of = lambda items: sorted(i["id"] for i in items if i.get("id") is not None)  # noqa: E731
+        py_ids = sorted(i.id for i in py_all if i.id is not None)
         self.out.check(r, "list: the same certificate and the same set of ids from all three", lambda: (
-            f"equal entries on {FIELDS}; equal id sets",
+            f"equal entries on {FIELDS}; equal id sets (entries that have an id; every HTTP item has one)",
             f"python {ip}; cli {self.norm_wire(ic) if ic else ic}; http {self.norm_wire(ih) if ih else ih}; id sets "
-            f"{sorted(i.id for i in lp or [])} / {ids_of((dl_cli or {}).get('items', []))} / {ids_of((dl_http or {}).get('items', []))}",
-            bool(ip and ic and ih) and ip == self.norm_wire(ic) == self.norm_wire(ih) and sorted(i.id for i in lp or []) == ids_of((dl_cli or {}).get("items", [])) == ids_of((dl_http or {}).get("items", []))))
+            f"{py_ids} / {ids_of(cli_all)} / {ids_of(http_items)}; http items without an id {sum(1 for i in http_items if not i.get('id'))}",
+            bool(ip and ic and ih) and ip == self.norm_wire(ic) == self.norm_wire(ih) and py_ids == ids_of(cli_all) == ids_of(http_items)
+            and all(i.get("id") for i in http_items)))
+        without = lambda rows: sorted((list(d.get("domains") or []), d.get("kind"), list(d.get("routes") or [])) for d in rows)  # noqa: E731
+        self.out.check(r, "list: the entries without an id are the same from all three (domains, kind, routes)", lambda: (
+            "equal entries from Python (id None), nca cert list (no id) and HTTP `pending`, all on one page",
+            f"python {sorted((list(i.domains), i.kind, list(i.routes)) for i in py_all if i.id is None)}; "
+            f"cli {without(d for d in cli_all if d.get('id') is None)}; http {without(http_pending)}; next_page_token {(dl_http or {}).get('next_page_token')}",
+            lp is not None and rcl == 0 and stl == 200 and (dl_http or {}).get("next_page_token") is None
+            and sorted((list(i.domains), i.kind, list(i.routes)) for i in py_all if i.id is None)
+            == without(d for d in cli_all if d.get("id") is None) == without(http_pending)))
         # get
         gp, _ = self.py_call(lambda: self.py.certificates.get(cid), "py get")
         rcg, dg_cli, _, _ = self.cli("cert", "get", cid)
@@ -479,7 +500,7 @@ class More:
         needles = self.needles()
         # control: planted copies are found by every needle
         planted = planted_copies(self.pfx_key)
-        pem = self.pfx_key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
+        pem = self.pfx_key["pem"]
         planted["planted/in-a-json-string (decoded)"] = json.dumps({"key": pem.decode()}).encode().replace(b"\\n", b"\n")
         ph = self.search(planted, needles)
         found_by = {n for v in ph.values() for n in v}
@@ -596,7 +617,7 @@ class More:
         route = "/peer/v1/ingress-certificate-keys"
 
         def contains_key(body):
-            return any(a in body for a in (pk["body"], pk["der"], pk["scalar"]))
+            return bool(self.search({"body": body}, {k: v for k, v in self.needles().items() if "password" not in k}))
 
         cases = [("m3", "non-ingress machine m3, the selected ID", [ids["pfx"]], 403),
                  ("m2", "ingress machine m2, an unselected ID", [ids["unsel"]], 403),
@@ -678,7 +699,7 @@ class More:
         e = t["cert"]
         fps = [handshake(IPS[m], H_EXP)["fp"] for m in ("m1", "m2")]
         listed = [c.id for c in (self.py_call(lambda: self.py.certificates.list(), "py list late")[0] or [])]
-        cli_listed = [c["id"] for c in ((self.cli("cert", "list")[1] or {}).get("items", []))]
+        cli_listed = [c.get("id") for c in ((self.cli("cert", "list")[1] or {}).get("items", []))]
         late_s = time.time() - t["expires"]
         self.out.obs(r, "a certificate past its expires_at is still returned by a handshake and nca cert list holds it",
                      f"handshake returns {e['fp'][:16]} on m1 and m2, {e['id']} in the list, at least 10 s after expires_at",
