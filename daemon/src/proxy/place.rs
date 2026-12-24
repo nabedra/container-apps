@@ -43,18 +43,10 @@ pub(super) struct Place {
     /// The routes and certificates Caddy has ([`super::Wanted::config`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub config: Option<String>,
-    /// The run of the machine in which ours took over: Docker starts Caddy in the next one.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub boot: Option<String>,
 }
 
 fn path(cfg: &NodeConfig) -> PathBuf {
     cfg.data_dir.join("ingress.json")
-}
-
-pub(super) fn boot() -> Option<String> {
-    let id = std::fs::read_to_string("/proc/sys/kernel/random/boot_id").ok()?;
-    Some(id.trim().to_string())
 }
 
 impl Place {
@@ -66,7 +58,6 @@ impl Place {
             attempt: 0,
             note: None,
             config: None,
-            boot: None,
         }
     }
 
