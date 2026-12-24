@@ -41,6 +41,17 @@ fn job_dto(
         [dto["id"].as_str()],
         |r| Ok((r.get(0)?, r.get(1)?)),
     )?;
+    // (1.2.6) A built-in image is declared by a word: what it stands for now.
+    let builtin = dto["image"]["builtin"]
+        .as_str()
+        .and_then(crate::builtin::stored);
+    if let Some(image) = builtin
+        && let Some(id) = dto["id"].as_str()
+        && let Some(pin) =
+            crate::state::decl_cron::load(c, id)?.and_then(|d| d.pins.get(&image).cloned())
+    {
+        dto["resolved_image"] = json!(pin.reference);
+    }
     dto["paused"] = json!(paused);
     dto["incarnation"] = json!(incarnation);
     Ok(dto)

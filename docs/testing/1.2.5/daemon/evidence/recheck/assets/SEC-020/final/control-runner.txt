@@ -1,0 +1,27 @@
+run https://github.com/nabedra/container-apps/actions/runs/51311427738
+start 2026-12-23T11:08:28Z  11:08:28 up 12 min,  0 users,  load average: 1.73, 1.29, 0.80
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+image ubuntu26 20261214.36.1
+kernel 7.0.0-1024-azure x86_64, 4 CPUs, 15982 MiB
+free where the fixture looks: 82G
+docker 29.4.2
+iptables v1.8.11 (nf_tables)
+iptables v1.8.11 (legacy)
+nftables v1.1.6 (Commodore Bullmoose #7)
+Python 3.14.4
+firmware vendor: Microsoft Corporation
+AppArmor on the host: wg (enforce)
+commit of the checkout 1e49c3405924b2b2de5a3d8d7169867050207043
+files that differ from 982a4fc91a42772c5fa132d4d274b8cabb553455: 582
+of them outside docs/: 0
+built binary: 38835608 bytes, sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd, nca 1.2.5 (admin API v3); the shipping binary's sha256 is 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd; the same: yes
+ daemon/src/net/mod.rs | 1 +
+ 1 file changed, 1 insertion(+)
+control build: 667 s, sha256 2dfed6b6f1b9bf228aa53b0b1fb5140b12d6b44d396d76006758968494a7448f
+== live-control: start 2026-12-23T11:19:37Z  11:19:37 up 24 min,  0 users,  load average: 1.21, 1.18, 1.01
+== live-control: end 2026-12-23T11:21:42Z  11:21:42 up 26 min,  0 users,  load average: 0.56, 0.92, 0.93
+live-control exit 0
+== smoke-control: start 2026-12-23T11:21:42Z  11:21:42 up 26 min,  0 users,  load average: 0.56, 0.92, 0.93
+== smoke-control: end 2026-12-23T11:22:08Z  11:22:08 up 26 min,  0 users,  load average: 0.64, 0.91, 0.93
+smoke-control exit 0
+end 2026-12-23T11:22:08Z  11:22:08 up 26 min,  0 users,  load average: 0.64, 0.91, 0.93; Docker objects left with prefix nca-o8: 0

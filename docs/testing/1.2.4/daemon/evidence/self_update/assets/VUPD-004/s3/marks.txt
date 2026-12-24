@@ -1,0 +1,15 @@
+1797901002.630 C: 47 GB free (load 6.05 7.20 7.95)
+1797901002.641 up (load 6.05 7.20 7.95)
+ 00:56:42 up 2 days,  1:40,  1 user,  load average: 6.05, 7.20, 7.95
+f5da1da1a1e9a60cb8e95adcc3c92f461c7a4093a549e889452d62eb756363ad  /home/dev/nca127/live-nca-u4/nca
+1797901093.359 leader m1, followers m2 m3, failing m3 (0000000000000003) (load 8.57 7.39 7.93)
+1797901101.428 pod-address client target: 100.64.1.2:8080 web:1:59 m2 (load 9.24 7.58 7.98)
+1797901104.358 clients started; deploy endpoint https://172.31.204.11:7400 (m1) (load 9.24 7.58 7.98)
+ 01:05:25 up 2 days,  1:48,  1 user,  load average: 7.11, 9.22, 8.75
+1797901525.762 start (load 7.11 9.22 8.75)
+1797901538.213 wait first done (load 5.90 8.84 8.64)
+1797901850.977 rule removed (load 5.54 7.97 8.37)
+1797901852.329 second start (load 6.45 8.12 8.42)
+1797901865.510 wait second done (load 6.23 8.02 8.38)
+1797901915.906 end (load 8.01 8.13 8.39)
+ 01:11:55 up 2 days,  1:55,  1 user,  load average: 8.01, 8.13, 8.39

@@ -1,0 +1,12 @@
+--- a/daemon/src/cli/setup.rs
++++ b/daemon/src/cli/setup.rs
+@@ -757,7 +757,8 @@
+     // Text that is no join token is refused before anything is installed for it.
+     crate::auth::JoinToken::decode(&token)?;
+     let mut stop = Interrupt::listen()?;
+-    let v = enrol(&found, "/v3/local/join", &body, &mut stop).await?;
++    // CONTROL (VSET-001): `nca join` does not install the daemon.
++    let v = write(&local_client(), "POST", "/v3/local/join", Some(&body), &[]).await?;
+     let ended = stop.or(wait_enrolled(false)).await.is_none();
+     let id = match &v {
+         Value::String(s) => s.clone(),

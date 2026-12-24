@@ -1,0 +1,131 @@
+{
+ "finished_wall": 1798040251.078,
+ "client": "timeline",
+ "endpoints": [
+  "https://172.31.204.11:7400",
+  "https://172.31.204.12:7400",
+  "https://172.31.204.13:7400"
+ ],
+ "started_wall": 1798039659.336,
+ "polls": 119,
+ "poll_errors": 0,
+ "events": [
+  [
+   "machine.joined",
+   "0000000000000001",
+   1798039641.346
+  ],
+  [
+   "machine.ready",
+   "0000000000000001",
+   1798039641.346
+  ],
+  [
+   "machine.joined",
+   "0000000000000002",
+   1798039644.368
+  ],
+  [
+   "machine.ready",
+   "0000000000000002",
+   1798039644.368
+  ],
+  [
+   "machine.joined",
+   "0000000000000003",
+   1798039646.501
+  ],
+  [
+   "machine.ready",
+   "0000000000000003",
+   1798039646.501
+  ],
+  [
+   "machine.joined",
+   "0000000000000004",
+   1798039647.767
+  ],
+  [
+   "machine.ready",
+   "0000000000000004",
+   1798039647.767
+  ],
+  [
+   "machine.joined",
+   "0000000000000005",
+   1798039648.968
+  ],
+  [
+   "machine.ready",
+   "0000000000000005",
+   1798039648.968
+  ],
+  [
+   "machine.idle",
+   "0000000000000005",
+   1798039950.639
+  ],
+  [
+   "machine.idle",
+   "0000000000000004",
+   1798039951.901
+  ],
+  [
+   "machine.suspected",
+   "0000000000000002",
+   1798040003.845
+  ]
+ ],
+ "last_status": {
+  "version": "1.2.5",
+  "target": "1.2.6",
+  "state": "stopped",
+  "reason": "machine 0000000000000002 could not be updated: nca 1.2.6 did not start: it exited 3 times, the last time with status 1; nca 1.2.5 was put back",
+  "automatic": false,
+  "source": "https://172.31.204.40:8443",
+  "last_check": {
+   "at": 1798039998.697,
+   "result": "update",
+   "version": "1.2.6",
+   "message": "nca 1.2.6 is a newer release; the cluster moves to it"
+  },
+  "next_check": null,
+  "machines": [
+   {
+    "machine_id": "0000000000000001",
+    "role": "controller",
+    "version": "1.2.5",
+    "state": "waiting",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000002",
+    "role": "controller",
+    "version": "1.2.5",
+    "state": "failed",
+    "reason": "nca 1.2.6 did not start: it exited 3 times, the last time with status 1; nca 1.2.5 was put back"
+   },
+   {
+    "machine_id": "0000000000000003",
+    "role": "controller",
+    "version": "1.2.5",
+    "state": "waiting",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000004",
+    "role": "worker",
+    "version": "1.2.5",
+    "state": "waiting",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000005",
+    "role": "worker",
+    "version": "1.2.5",
+    "state": "waiting",
+    "reason": null
+   }
+  ]
+ }
+}

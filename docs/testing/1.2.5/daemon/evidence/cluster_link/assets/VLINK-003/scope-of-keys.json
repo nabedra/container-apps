@@ -1,0 +1,59 @@
+[
+ {
+  "id": "49dd13fa5ab6",
+  "scope": "billing",
+  "workloads": null,
+  "state": null
+ },
+ {
+  "id": "5d1e93ff8a46",
+  "scope": "join-as-controller",
+  "workloads": null,
+  "state": null
+ },
+ {
+  "id": "71e31a7a1004",
+  "scope": "deploy",
+  "workloads": [
+   "app/web",
+   "job/report"
+  ],
+  "state": null
+ },
+ {
+  "id": "78b230228bd7",
+  "scope": "admin",
+  "workloads": null,
+  "state": null
+ },
+ {
+  "id": "82731225196e",
+  "scope": "read",
+  "workloads": null,
+  "state": null
+ },
+ {
+  "id": "8f62881cca98",
+  "scope": "join-as-controller",
+  "workloads": null,
+  "state": null
+ },
+ {
+  "id": "9dbada7c5fcb",
+  "scope": "infrastructure",
+  "workloads": null,
+  "state": null
+ },
+ {
+  "id": "ceebcccdb312",
+  "scope": "join-as-worker",
+  "workloads": null,
+  "state": null
+ },
+ {
+  "id": "ed1f6c4dbe71",
+  "scope": "admin",
+  "workloads": null,
+  "state": null
+ }
+]

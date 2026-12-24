@@ -1,0 +1,26 @@
+run	runner	premise: wg, nft and ip are on the runner	true	nftables is already the newest version (1.1.6-1). Setting up wireguard-tools (1.0.20250521-1ubuntu1) ... 
+run	product	premise: the checkout differs from 982a4fc91a42772c5fa132d4d274b8cabb553455 in docs/ only	true	only docs/ differs
+setup	docker_api	premise: the item is missing	true	missing: Api-Version of /run/docker.sock is 1.24 
+setup	docker_api	premise: the item is missing	true	missing: Api-Version of /run/docker.sock is 1.24 
+setup	docker_api	setup-docker_api-refused exits 1	true	exit 1 after 0.02 s, stdout 0 bytes
+setup	docker_api	setup-docker_api-refused stderr names the item	true	error: unavailable: Docker Engine at /var/run/docker.sock reports API 1.24, and nca needs API 1.42 or newer (Docker Engine 23.0 or newer): upgrade Docker Engine
+setup	docker_api	setup-docker_api-refused: the machine has no unit	true	no nca unit
+setup	docker_api	setup-docker_api-refused: the machine has no cluster	true	{"error":{"code":"unavailable","message":"the daemon is not running: this machine has none; `nca setup` installs it and starts a cluster, `nca join` installs it and joins one","path":null}} status exit 1 /var/lib/nca absent
+setup	docker_api	setup-docker_api-refused changed nothing on the machine	true	418660 snapshot lines equal
+setup	docker_api	premise: the item is present	true	present
+setup	docker_api	setup-docker_api-again: the same command exits 0 with the item restored	true	exit 0 after 1.74 s; 
+setup	docker_api	setup-docker_api-again: the machine is ready within 60 s	true	seen 0000000000000001 controller 10.1.0.82:7400 active 1.8 s after the command started;  11:11:57 up 12 min,  0 users,  load average: 1.62, 1.30, 0.78
+cleanup	docker_api	premise: the runner has no nca left	true	nothing left
+ct	docker_api	premise: m4 is in no cluster	true	nca --json status
+ct	docker_api	premise: a join token	true	317 characters
+ct	docker_api	premise: the item is missing	true	missing: Api-Version of /run/docker.sock is 1.24 
+ct	docker_api	premise: the item is missing	true	missing: Api-Version of /run/docker.sock is 1.24 
+ct	docker_api	join-docker_api-refused exits 1	true	exit 1 after 0.06 s, stdout 0 bytes
+ct	docker_api	join-docker_api-refused stderr names the item	true	error: unavailable: Docker Engine at /var/run/docker.sock reports API 1.24, and nca needs API 1.42 or newer (Docker Engine 23.0 or newer): upgrade Docker Engine
+ct	docker_api	join-docker_api-refused: the machine list is unchanged	true	before: 0000000000000001 controller 172.31.164.11:7400 active 0000000000000002 controller 172.31.164.12:7400 active 0000000000000003 controller 172.31.164.13:7400 active / after: 0000000000000001 controller 172.31.164.11:7400 active 0000000000000002 controller 172.31.164.12:7400 active 0000000000000003 controller 172.31.164.13:7400 active
+ct	docker_api	join-docker_api-refused changed nothing on the machine	true	613 snapshot lines equal
+ct	docker_api	join-docker_api-refused: the machine has no unit	true	no nca unit
+ct	docker_api	join-docker_api-refused: the machine has no cluster	true	{"error":{"code":"unavailable","message":"the daemon is not running: this machine has none; `nca setup` installs it and starts a cluster, `nca join` installs it and joins one","path":null}} status exit 1 /var/lib/nca absent
+ct	docker_api	premise: the item is present	true	present
+ct	docker_api	join-docker_api-again: the same command exits 0 with the item restored	true	exit 0 after 1.55 s; joined as machine 0000000000000004 
+ct	docker_api	join-docker_api-again: the machine is ready within 60 s	true	seen 0000000000000004 worker 172.31.164.14:7400 active 1.7 s after the command started;  11:12:48 up 13 min,  0 users,  load average: 1.00, 1.18, 0.78

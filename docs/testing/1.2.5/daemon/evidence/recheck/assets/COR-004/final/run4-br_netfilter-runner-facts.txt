@@ -1,0 +1,15 @@
+Ubuntu 26.04.1 LTS, image ubuntu26 20261214.36.1, kernel 7.0.0-1024-azure x86_64, 4 CPUs
+virtualisation: microsoft; systemd 259 (259.9-0ubuntu0.1)
+Docker 29.4.2 API 1.54
+wireguard: /lib/modules/7.0.0-1024-azure/kernel/drivers/net/wireguard/wireguard.ko.zst
+br_netfilter: /lib/modules/7.0.0-1024-azure/kernel/net/bridge/br_netfilter.ko.zst
+nf_tables: /lib/modules/7.0.0-1024-azure/kernel/net/netfilter/nf_tables.ko.zst
+none of the three is built in
+wg (enforce)
+/dev/root       145G   63G   82G  44% /
+no nca before the check
+no program wg on the runner image
+/usr/sbin/nft
+/usr/sbin/ip
+no nca unit or directory before the check
+ 11:20:29 up 15 min,  0 users,  load average: 2.14, 1.36, 0.78

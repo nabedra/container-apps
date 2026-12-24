@@ -21,6 +21,8 @@ Interface for the other SDK modules (everything else here is private):
   masking of wire values in errors (the key, caller-named secrets and their parts become ``***``).
   Every error built here passes through it; collection code that quotes a wire field in an
   error of its own does the same (``_common.wait_until`` does it for every wait).
+- ``transport.older_than(since, what) -> UnavailableError | None``: the error for a request that
+  an older daemon refused because it doesn't know ``what`` yet.
 - ``seg(value) -> str``: one percent-encoded path segment.
 - ``retries_exhausted(error) -> bool``: the error was raised because the retry budget ran out on
   failures that may clear by themselves (no complete answer, ``503``, ``504``), not for an answer.
@@ -1033,6 +1035,28 @@ class Transport:
         return fatal.error()
 
     # ── public calls ────────────────────────────────────────────────────────────────────────
+    def older_than(self, since: tuple[int, int, int], what: str) -> UnavailableError | None:
+        """The error for ``what``, which came with the ``nca`` version ``since``, when the daemon
+        is older. To be asked after it refused a request: its own words for a field or a route it
+        doesn't know don't tell anybody what to do."""
+        shown = (self._info or {}).get("daemon_version")
+        if not _older(shown, since):
+            return None
+        # The handshake may be from before an update of a cluster this client has long talked to.
+        try:
+            info = self.request("GET", "/v3/info")
+        except ContainerAppsError:
+            info = None
+        shown = info.get("daemon_version", shown) if isinstance(info, dict) else shown
+        if not _older(shown, since):
+            return None
+        needed = ".".join(map(str, since))
+        return UnavailableError(self.mask(
+            f"{what} needs nca {needed} or newer on every machine, and the one that answered runs nca {shown}. "
+            "A cluster updates itself once a day; cluster.updates.start() does it now. "
+            f"Try again when cluster.updates.status() shows {needed} or newer for every machine"
+        ))
+
     def request(
         self,
         method: str,
@@ -1084,12 +1108,27 @@ class Transport:
         answer = self._call(method, path, target, payload, write, if_match, tuple(redact), call_deadline, stream=False)
         return self._success(answer, write, tuple(redact))
 
-    def paginate(self, path: str, *, query: Query | None = None, limit: int | None = None) -> list[Any]:
+    def paginate(
+        self,
+        path: str,
+        *,
+        query: Query | None = None,
+        limit: int | None = None,
+        extra: Mapping[str, list[Any]] | None = None,
+    ) -> list[Any]:
         """Every item of a paginated list (§1 "Pagination"), following ``next_page_token``.
-        ``limit`` stops after that many items and is sent as the page size (at most 1000)."""
-        return list(self.iter_pages(path, query=query, limit=limit))
+        ``limit`` stops after that many items and is sent as the page size (at most 1000).
+        ``extra`` collects the pages' other lists, by name."""
+        return list(self.iter_pages(path, query=query, limit=limit, extra=extra))
 
-    def iter_pages(self, path: str, *, query: Query | None = None, limit: int | None = None) -> Iterator[Any]:
+    def iter_pages(
+        self,
+        path: str,
+        *,
+        query: Query | None = None,
+        limit: int | None = None,
+        extra: Mapping[str, list[Any]] | None = None,
+    ) -> Iterator[Any]:
         """The items of a paginated list, fetched page by page as the iterator advances."""
         if limit is not None and (not isinstance(limit, int) or isinstance(limit, bool) or limit < 1):
             raise ValidationError("limit must be a positive integer", path="limit")
@@ -1109,6 +1148,10 @@ class Transport:
             items = page.get("items") if isinstance(page, dict) else None
             if not isinstance(items, list):
                 raise _malformed_answer(f"the list answer of {path} is malformed: items is missing or not a list", path="items")
+            for name, into in (extra or {}).items():
+                more = page.get(name)
+                if isinstance(more, list):
+                    into.extend(more)
             for item in items:
                 yield item
                 count += 1
@@ -1559,6 +1602,11 @@ class Transport:
             if cluster_id != self._key.cluster_id:
                 raise self._cluster_mismatch(cluster_id)
             self._info = dict(info)
+
+
+def _older(version: object, since: tuple[int, int, int]) -> bool:
+    match = re.match(r"v?([0-9]+)\.([0-9]+)\.([0-9]+)", version) if isinstance(version, str) else None
+    return match is not None and tuple(map(int, match.groups())) < since
 
 
 def _major(version: object) -> int | None:

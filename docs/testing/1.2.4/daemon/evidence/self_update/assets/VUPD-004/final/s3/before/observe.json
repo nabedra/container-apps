@@ -1,0 +1,578 @@
+{
+ "taken_wall": 1798028243.924,
+ "uptime": "306046.24",
+ "loadavg": [
+  "8.31",
+  "8.05",
+  "8.45"
+ ],
+ "journals_since": 1798028111,
+ "machines": {
+  "m1": {
+   "files": [],
+   "running": "true",
+   "sha256": "3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc",
+   "version": "nca 1.2.5 (admin API v3)",
+   "active_state": "active",
+   "restarts": "0",
+   "pid": "1596",
+   "process_start": "1798028166.36",
+   "containers": [
+    {
+     "id": "480a4f0a431b690a56e0addc8e3188b4606e1ce88f587908d03c9a4ca6a194f1",
+     "name": "nca-rolling-4-main-0-g1",
+     "image": "172.31.204.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+     "labels": {
+      "nca.alloc": "rolling-4/main/0",
+      "nca.allocated_at": "99",
+      "nca.cpu_limit": "50",
+      "nca.generation": "1",
+      "nca.ip": "100.64.0.7",
+      "nca.lifecycle": "{\"on_start\":null,\"on_drain\":null,\"on_stop\":null,\"grace_period\":\"1000ms\",\"drain_timeout\":\"10m\"}",
+      "nca.op": "instance"
+     },
+     "state": "running",
+     "started_at": "2026-12-23T12:16:47.717308069Z",
+     "restarts": 0,
+     "ip": "100.64.0.7",
+     "cpu_limit": 0.05,
+     "cpu_stat": {
+      "usage_usec": 50746,
+      "user_usec": 23421,
+      "system_usec": 27325,
+      "nice_usec": 0,
+      "nr_periods": 15,
+      "nr_throttled": 3,
+      "throttled_usec": 342972,
+      "nr_bursts": 0,
+      "burst_usec": 0
+     }
+    },
+    {
+     "id": "03af785a4eb67ba0582619493f6320aae78819980052144cfff84c64ad97ce3d",
+     "name": "nca-rolling-3-main-0-g1",
+     "image": "172.31.204.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+     "labels": {
+      "nca.alloc": "rolling-3/main/0",
+      "nca.allocated_at": "94",
+      "nca.cpu_limit": "50",
+      "nca.generation": "1",
+      "nca.ip": "100.64.0.6",
+      "nca.lifecycle": "{\"on_start\":null,\"on_drain\":null,\"on_stop\":null,\"grace_period\":\"1000ms\",\"drain_timeout\":\"10m\"}",
+      "nca.op": "instance"
+     },
+     "state": "running",
+     "started_at": "2026-12-23T12:16:42.77172445Z",
+     "restarts": 0,
+     "ip": "100.64.0.6",
+     "cpu_limit": 0.05,
+     "cpu_stat": {
+      "usage_usec": 57105,
+      "user_usec": 23793,
+      "system_usec": 33311,
+      "nice_usec": 0,
+      "nr_periods": 17,
+      "nr_throttled": 3,
+      "throttled_usec": 232576,
+      "nr_bursts": 0,
+      "burst_usec": 0
+     }
+    },
+    {
+     "id": "35f291ab491a51d9c9b98f6a6de442a2cf902c7eeb9e25741c50cf8e5e50fe34",
+     "name": "nca-web-main-0-g1",
+     "image": "172.31.204.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+     "labels": {
+      "nca.alloc": "web/main/0",
+      "nca.allocated_at": "59",
+      "nca.cpu_limit": "50",
+      "nca.generation": "1",
+      "nca.ip": "100.64.0.2",
+      "nca.lifecycle": "{\"on_start\":null,\"on_drain\":null,\"on_stop\":null,\"grace_period\":\"1000ms\",\"drain_timeout\":\"10m\"}",
+      "nca.op": "instance"
+     },
+     "state": "running",
+     "started_at": "2026-12-23T12:16:21.725752446Z",
+     "restarts": 0,
+     "ip": "100.64.0.2",
+     "cpu_limit": 0.05,
+     "cpu_stat": {
+      "usage_usec": 326719,
+      "user_usec": 53463,
+      "system_usec": 273256,
+      "nice_usec": 0,
+      "nr_periods": 346,
+      "nr_throttled": 1,
+      "throttled_usec": 93782,
+      "nr_bursts": 0,
+      "burst_usec": 0
+     }
+    },
+    {
+     "id": "6bd6f51d0f105755ed020d7f34cac6dc71a873503b2cff97d5d570ec1e754372",
+     "name": "nca-caddy",
+     "image": "caddy:2.11.3",
+     "labels": {
+      "nca.op": "proxy",
+      "nca.proxy.image": "caddy:2.11.3 5a696efaf52b9ade"
+     },
+     "state": "running",
+     "started_at": "2026-12-23T12:16:09.50428363Z",
+     "restarts": 0,
+     "ip": null,
+     "cpu_limit": null,
+     "cpu_stat": null
+    },
+    {
+     "id": "373c16b9ab3e29d8b45f70247fbc18388bdc6c0bda8c1af5b5cd28519e87d19e",
+     "name": "nca-caddy-dns",
+     "image": "coredns/coredns:1.13.1",
+     "labels": {
+      "nca.op": "proxy-dns",
+      "nca.proxy.image": "coredns/coredns:1.13.1 a0f8ac3c17d0d092"
+     },
+     "state": "running",
+     "started_at": "2026-12-23T12:16:09.303445778Z",
+     "restarts": 0,
+     "ip": null,
+     "cpu_limit": null,
+     "cpu_stat": null
+    }
+   ],
+   "daemon_gaps": []
+  },
+  "m2": {
+   "files": [],
+   "running": "true",
+   "sha256": "3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc",
+   "version": "nca 1.2.5 (admin API v3)",
+   "active_state": "active",
+   "restarts": "0",
+   "pid": "1588",
+   "process_start": "1798028168.63",
+   "containers": [
+    {
+     "id": "8eba3e6d59a0450f08f65002de767386fb8d001c14f2816bb9f365894704f3dd",
+     "name": "nca-rolling-4-main-0-g2",
+     "image": "172.31.204.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+     "labels": {
+      "nca.alloc": "rolling-4/main/0",
+      "nca.allocated_at": "143",
+      "nca.cpu_limit": "50",
+      "nca.generation": "2",
+      "nca.ip": "100.64.1.7",
+      "nca.lifecycle": "{\"on_start\":null,\"on_drain\":null,\"on_stop\":null,\"grace_period\":\"1000ms\",\"drain_timeout\":\"10m\"}",
+      "nca.op": "instance"
+     },
+     "state": "running",
+     "started_at": "2026-12-23T12:17:14.051319694Z",
+     "restarts": 0,
+     "ip": "100.64.1.7",
+     "cpu_limit": 0.05,
+     "cpu_stat": {
+      "usage_usec": 50678,
+      "user_usec": 22171,
+      "system_usec": 28506,
+      "nice_usec": 0,
+      "nr_periods": 6,
+      "nr_throttled": 4,
+      "throttled_usec": 389323,
+      "nr_bursts": 0,
+      "burst_usec": 0
+     }
+    },
+    {
+     "id": "370830e0f82ab7198386e8fc934b944a825066d2f2f648d3e25d51f85bd731e6",
+     "name": "nca-rolling-3-main-0-g2",
+     "image": "172.31.204.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+     "labels": {
+      "nca.alloc": "rolling-3/main/0",
+      "nca.allocated_at": "130",
+      "nca.cpu_limit": "50",
+      "nca.generation": "2",
+      "nca.ip": "100.64.1.6",
+      "nca.lifecycle": "{\"on_start\":null,\"on_drain\":null,\"on_stop\":null,\"grace_period\":\"1000ms\",\"drain_timeout\":\"10m\"}",
+      "nca.op": "instance"
+     },
+     "state": "running",
+     "started_at": "2026-12-23T12:17:09.094547998Z",
+     "restarts": 0,
+     "ip": "100.64.1.6",
+     "cpu_limit": 0.05,
+     "cpu_stat": {
+      "usage_usec": 54629,
+      "user_usec": 24279,
+      "system_usec": 30349,
+      "nice_usec": 0,
+      "nr_periods": 8,
+      "nr_throttled": 4,
+      "throttled_usec": 580244,
+      "nr_bursts": 0,
+      "burst_usec": 0
+     }
+    },
+    {
+     "id": "378f5201d60c0f790f7df554ad3439c85510aad7a5b53d064a3089c082dcc7a3",
+     "name": "nca-rolling-2-main-0-g2",
+     "image": "172.31.204.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+     "labels": {
+      "nca.alloc": "rolling-2/main/0",
+      "nca.allocated_at": "114",
+      "nca.cpu_limit": "50",
+      "nca.generation": "2",
+      "nca.ip": "100.64.1.5",
+      "nca.lifecycle": "{\"on_start\":null,\"on_drain\":null,\"on_stop\":null,\"grace_period\":\"1000ms\",\"drain_timeout\":\"10m\"}",
+      "nca.op": "instance"
+     },
+     "state": "running",
+     "started_at": "2026-12-23T12:17:03.483452221Z",
+     "restarts": 0,
+     "ip": "100.64.1.5",
+     "cpu_limit": 0.05,
+     "cpu_stat": {
+      "usage_usec": 60714,
+      "user_usec": 22768,
+      "system_usec": 37946,
+      "nice_usec": 0,
+      "nr_periods": 9,
+      "nr_throttled": 2,
+      "throttled_usec": 120763,
+      "nr_bursts": 0,
+      "burst_usec": 0
+     }
+    },
+    {
+     "id": "63466b826dadd8ade33d345bb1ce91ae8137869a69c6e725728adddc3e2fd733",
+     "name": "nca-rolling-1-main-0-g2",
+     "image": "172.31.204.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+     "labels": {
+      "nca.alloc": "rolling-1/main/0",
+      "nca.allocated_at": "109",
+      "nca.cpu_limit": "50",
+      "nca.generation": "2",
+      "nca.ip": "100.64.1.4",
+      "nca.lifecycle": "{\"on_start\":null,\"on_drain\":null,\"on_stop\":null,\"grace_period\":\"1000ms\",\"drain_timeout\":\"10m\"}",
+      "nca.op": "instance"
+     },
+     "state": "running",
+     "started_at": "2026-12-23T12:16:58.436513413Z",
+     "restarts": 0,
+     "ip": "100.64.1.4",
+     "cpu_limit": 0.05,
+     "cpu_stat": {
+      "usage_usec": 70983,
+      "user_usec": 16702,
+      "system_usec": 54281,
+      "nice_usec": 0,
+      "nr_periods": 13,
+      "nr_throttled": 5,
+      "throttled_usec": 628611,
+      "nr_bursts": 0,
+      "burst_usec": 0
+     }
+    },
+    {
+     "id": "352eadd397392001080e45a7a14a1f0f77eeb30ff9880269aa9928eccec37c13",
+     "name": "nca-rolling-0-main-0-g2",
+     "image": "172.31.204.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+     "labels": {
+      "nca.alloc": "rolling-0/main/0",
+      "nca.allocated_at": "104",
+      "nca.cpu_limit": "50",
+      "nca.generation": "2",
+      "nca.ip": "100.64.1.3",
+      "nca.lifecycle": "{\"on_start\":null,\"on_drain\":null,\"on_stop\":null,\"grace_period\":\"1000ms\",\"drain_timeout\":\"10m\"}",
+      "nca.op": "instance"
+     },
+     "state": "running",
+     "started_at": "2026-12-23T12:16:53.451624787Z",
+     "restarts": 0,
+     "ip": "100.64.1.3",
+     "cpu_limit": 0.05,
+     "cpu_stat": {
+      "usage_usec": 56475,
+      "user_usec": 23254,
+      "system_usec": 33220,
+      "nice_usec": 0,
+      "nr_periods": 15,
+      "nr_throttled": 5,
+      "throttled_usec": 518967,
+      "nr_bursts": 0,
+      "burst_usec": 0
+     }
+    },
+    {
+     "id": "a3e2f0d5b98d3c70426cfd3b85a86e4f2fd47ee320ae0695c91910369e53a660",
+     "name": "nca-web-main-1-g1",
+     "image": "172.31.204.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+     "labels": {
+      "nca.alloc": "web/main/1",
+      "nca.allocated_at": "59",
+      "nca.cpu_limit": "50",
+      "nca.generation": "1",
+      "nca.ip": "100.64.1.2",
+      "nca.lifecycle": "{\"on_start\":null,\"on_drain\":null,\"on_stop\":null,\"grace_period\":\"1000ms\",\"drain_timeout\":\"10m\"}",
+      "nca.op": "instance"
+     },
+     "state": "running",
+     "started_at": "2026-12-23T12:16:21.726004956Z",
+     "restarts": 0,
+     "ip": "100.64.1.2",
+     "cpu_limit": 0.05,
+     "cpu_stat": {
+      "usage_usec": 1313419,
+      "user_usec": 93127,
+      "system_usec": 1220291,
+      "nice_usec": 0,
+      "nr_periods": 538,
+      "nr_throttled": 5,
+      "throttled_usec": 392170,
+      "nr_bursts": 0,
+      "burst_usec": 0
+     }
+    },
+    {
+     "id": "42a224d10917d4dd86a7d431c93ab4219ef095abf6280684f6bdd08efcfc750d",
+     "name": "nca-caddy",
+     "image": "caddy:2.11.3",
+     "labels": {
+      "nca.op": "proxy",
+      "nca.proxy.image": "caddy:2.11.3 5a696efaf52b9ade"
+     },
+     "state": "running",
+     "started_at": "2026-12-23T12:16:10.866897378Z",
+     "restarts": 0,
+     "ip": null,
+     "cpu_limit": null,
+     "cpu_stat": null
+    },
+    {
+     "id": "7ba6ee31ae5280a7829db561bb7950622376b64fdf1ba7b291c6a7408e32e8ab",
+     "name": "nca-caddy-dns",
+     "image": "coredns/coredns:1.13.1",
+     "labels": {
+      "nca.op": "proxy-dns",
+      "nca.proxy.image": "coredns/coredns:1.13.1 a0f8ac3c17d0d092"
+     },
+     "state": "running",
+     "started_at": "2026-12-23T12:16:10.665730469Z",
+     "restarts": 0,
+     "ip": null,
+     "cpu_limit": null,
+     "cpu_stat": null
+    }
+   ],
+   "daemon_gaps": []
+  },
+  "m3": {
+   "files": [],
+   "running": "true",
+   "sha256": "3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc",
+   "version": "nca 1.2.5 (admin API v3)",
+   "active_state": "active",
+   "restarts": "0",
+   "pid": "1588",
+   "process_start": "1798028170.44",
+   "containers": [
+    {
+     "id": "ba4282a78e99e099b51ede042229b004262dd2fef50b473850b9f07936d8f021",
+     "name": "nca-web-main-2-g1",
+     "image": "172.31.204.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+     "labels": {
+      "nca.alloc": "web/main/2",
+      "nca.allocated_at": "59",
+      "nca.cpu_limit": "50",
+      "nca.generation": "1",
+      "nca.ip": "100.64.2.2",
+      "nca.lifecycle": "{\"on_start\":null,\"on_drain\":null,\"on_stop\":null,\"grace_period\":\"1000ms\",\"drain_timeout\":\"10m\"}",
+      "nca.op": "instance"
+     },
+     "state": "running",
+     "started_at": "2026-12-23T12:16:21.72625998Z",
+     "restarts": 0,
+     "ip": "100.64.2.2",
+     "cpu_limit": 0.05,
+     "cpu_stat": {
+      "usage_usec": 337534,
+      "user_usec": 55637,
+      "system_usec": 281897,
+      "nice_usec": 0,
+      "nr_periods": 362,
+      "nr_throttled": 2,
+      "throttled_usec": 163874,
+      "nr_bursts": 0,
+      "burst_usec": 0
+     }
+    }
+   ],
+   "daemon_gaps": []
+  },
+  "m4": {
+   "files": [],
+   "running": "true",
+   "sha256": "3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc",
+   "version": "nca 1.2.5 (admin API v3)",
+   "active_state": "active",
+   "restarts": "0",
+   "pid": "1590",
+   "process_start": "1798028172.28",
+   "containers": [
+    {
+     "id": "59b4ca11099d150ae95eede810603c0e37d0dcbaf828b905e896968212c2e964",
+     "name": "nca-web-main-3-g1",
+     "image": "172.31.204.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+     "labels": {
+      "nca.alloc": "web/main/3",
+      "nca.allocated_at": "59",
+      "nca.cpu_limit": "50",
+      "nca.generation": "1",
+      "nca.ip": "100.64.3.2",
+      "nca.lifecycle": "{\"on_start\":null,\"on_drain\":null,\"on_stop\":null,\"grace_period\":\"1000ms\",\"drain_timeout\":\"10m\"}",
+      "nca.op": "instance"
+     },
+     "state": "running",
+     "started_at": "2026-12-23T12:16:21.722637936Z",
+     "restarts": 0,
+     "ip": "100.64.3.2",
+     "cpu_limit": 0.05,
+     "cpu_stat": {
+      "usage_usec": 298016,
+      "user_usec": 24834,
+      "system_usec": 273181,
+      "nice_usec": 0,
+      "nr_periods": 348,
+      "nr_throttled": 3,
+      "throttled_usec": 363367,
+      "nr_bursts": 0,
+      "burst_usec": 0
+     }
+    }
+   ],
+   "daemon_gaps": []
+  },
+  "m5": {
+   "files": [],
+   "running": "true",
+   "sha256": "3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc",
+   "version": "nca 1.2.5 (admin API v3)",
+   "active_state": "active",
+   "restarts": "0",
+   "pid": "1592",
+   "process_start": "1798028174.64",
+   "containers": [],
+   "daemon_gaps": []
+  }
+ },
+ "pods": {
+  "web": [
+   {
+    "app": "web",
+    "pod": "web:0:59",
+    "slot": 0,
+    "machine_id": "0000000000000001",
+    "ready": true,
+    "state": "ready",
+    "addresses": [
+     "100.64.0.2"
+    ],
+    "on": "m1",
+    "container": "35f291ab491a51d9c9b98f6a6de442a2cf902c7eeb9e25741c50cf8e5e50fe34",
+    "container_started_at": "2026-12-23T12:16:21.725752446Z",
+    "ip": "100.64.0.2",
+    "cpu_limit": 0.05,
+    "cpu_stat": {
+     "usage_usec": 326719,
+     "user_usec": 53463,
+     "system_usec": 273256,
+     "nice_usec": 0,
+     "nr_periods": 346,
+     "nr_throttled": 1,
+     "throttled_usec": 93782,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    }
+   },
+   {
+    "app": "web",
+    "pod": "web:1:59",
+    "slot": 1,
+    "machine_id": "0000000000000002",
+    "ready": true,
+    "state": "ready",
+    "addresses": [
+     "100.64.1.2"
+    ],
+    "on": "m2",
+    "container": "a3e2f0d5b98d3c70426cfd3b85a86e4f2fd47ee320ae0695c91910369e53a660",
+    "container_started_at": "2026-12-23T12:16:21.726004956Z",
+    "ip": "100.64.1.2",
+    "cpu_limit": 0.05,
+    "cpu_stat": {
+     "usage_usec": 1313419,
+     "user_usec": 93127,
+     "system_usec": 1220291,
+     "nice_usec": 0,
+     "nr_periods": 538,
+     "nr_throttled": 5,
+     "throttled_usec": 392170,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    }
+   },
+   {
+    "app": "web",
+    "pod": "web:2:59",
+    "slot": 2,
+    "machine_id": "0000000000000003",
+    "ready": true,
+    "state": "ready",
+    "addresses": [
+     "100.64.2.2"
+    ],
+    "on": "m3",
+    "container": "ba4282a78e99e099b51ede042229b004262dd2fef50b473850b9f07936d8f021",
+    "container_started_at": "2026-12-23T12:16:21.72625998Z",
+    "ip": "100.64.2.2",
+    "cpu_limit": 0.05,
+    "cpu_stat": {
+     "usage_usec": 337534,
+     "user_usec": 55637,
+     "system_usec": 281897,
+     "nice_usec": 0,
+     "nr_periods": 362,
+     "nr_throttled": 2,
+     "throttled_usec": 163874,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    }
+   },
+   {
+    "app": "web",
+    "pod": "web:3:59",
+    "slot": 3,
+    "machine_id": "0000000000000004",
+    "ready": true,
+    "state": "ready",
+    "addresses": [
+     "100.64.3.2"
+    ],
+    "on": "m4",
+    "container": "59b4ca11099d150ae95eede810603c0e37d0dcbaf828b905e896968212c2e964",
+    "container_started_at": "2026-12-23T12:16:21.722637936Z",
+    "ip": "100.64.3.2",
+    "cpu_limit": 0.05,
+    "cpu_stat": {
+     "usage_usec": 298016,
+     "user_usec": 24834,
+     "system_usec": 273181,
+     "nice_usec": 0,
+     "nr_periods": 348,
+     "nr_throttled": 3,
+     "throttled_usec": 363367,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    }
+   }
+  ]
+ }
+}

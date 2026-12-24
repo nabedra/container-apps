@@ -1,0 +1,11 @@
+c1    served      met     172.31.203.11 /nca-linux-amd64 200 sent 38835608; 172.31.203.11 /release.json 200 sent 248; 172.31.203.11 /release.json.sig 200 sent 89; 172.31.203.12 /nca-linux-amd64 200 sent 38835608; 172.31.203.13 /nca-linux-amd64 200 sent 38835608
+c1    call        met     answered in 0.117 s
+c1    status      NOT MET state idle, target None, result update (the call answered update), message: 'nca 1.2.6 is a newer release; the cluster moves to it', reason: None, machine reasons: []
+c1    event       NOT MET new events: ['update.available', 'update.started', 'update.machine_updated', 'update.machine_updated', 'update.machine_updated', 'update.finished']; with the reason: []
+c1    no_unknown  met     texts with 'unknown': []
+c1    binary      NOT MET m1 97f18e995210 (was 0953140959c1), m2 97f18e995210 (was 0953140959c1), m3 97f18e995210 (was 0953140959c1)
+c1    process     NOT MET m1 pid 2094 started 1798027521.31, m2 pid 1917 started 1798027514.41, m3 pid 1793 started 1798027516.22; changed {'m1': {'pid': ('1583', '2094'), 'process_start': ('1798027488.95', '1798027521.31')}, 'm2': {'pid': ('1579', '1917'), 'process_start': ('1798027493.42', '1798027514.41')}, 'm3': {'pid': ('1572', '1793'), 'process_start': ('1798027496.35', '1798027516.22')}}; daemon stops in journals {'m1': 1, 'm2': 1, 'm3': 1}
+c1    deploy      met     call 35.3 ms, ready True after 13079.4 ms 
+c1    version     NOT MET status version 1.2.6, machines {'0001': '1.2.6', '0002': '1.2.6', '0003': '1.2.6'}
+c1    no_move     NOT MET new events of a move: ['update.started', 'update.machine_updated', 'update.machine_updated', 'update.machine_updated', 'update.finished']; update files on machines: {}
+not met: 6

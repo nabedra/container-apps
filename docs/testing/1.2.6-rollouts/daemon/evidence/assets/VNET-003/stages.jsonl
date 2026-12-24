@@ -1,0 +1,38 @@
+{"event":"fixture","time_ns":1798122357247240248,"hosts":["m1","m2","m3"],"binary_sha256":"14edcd0c2f597b45dbfd5dbf923322774ae84299efc06440ed4159ababeba0ec"}
+{"event":"criterion","time_ns":1798122361952059428,"number":1}
+{"event":"path matrix","time_ns":1798122362276216707,"successful":200,"non_ingress_refused":20,"third_listener":false}
+{"event":"result","time_ns":1798122362276270817,"number":1,"outcome":"PASS"}
+{"event":"criterion","time_ns":1798122362276281739,"number":2}
+{"event":"surge committed","time_ns":1798122364406783959,"phase":"surge-1","revision":2,"deployment":"d-2"}
+{"event":"surge ready","time_ns":1798122376460169960,"phase":"surge-1","state":"ready","pods":["vnet-route-api:0:69","vnet-route-api:1:69","vnet-route-api:2:69"]}
+{"event":"surge retired","time_ns":1798122376589732304,"phase":"surge-1"}
+{"event":"positive sample","time_ns":1798122379610244572,"phase":"surge-1","requests":1720,"errors":0,"max_start_delay_ms":{"m1":1.958,"m2":1.668},"backend_replies":[["m1","0","backend-1",72],["m1","0","backend-2",72],["m1","0","backend-3",72],["m1","1","backend-1",216],["m1","1","backend-2",214],["m1","1","backend-3",214],["m2","0","backend-1",72],["m2","0","backend-2",72],["m2","0","backend-3",72],["m2","1","backend-1",215],["m2","1","backend-2",215],["m2","1","backend-3",214]]}
+{"event":"surge committed","time_ns":1798122381747057428,"phase":"surge-2","revision":3,"deployment":"d-3"}
+{"event":"surge ready","time_ns":1798122393802848970,"phase":"surge-2","state":"ready","pods":["vnet-route-api:0:90","vnet-route-api:1:90","vnet-route-api:2:90"]}
+{"event":"surge retired","time_ns":1798122393930059102,"phase":"surge-2"}
+{"event":"positive sample","time_ns":1798122396950920423,"phase":"surge-2","requests":1720,"errors":0,"max_start_delay_ms":{"m1":1.09,"m2":0.675},"backend_replies":[["m1","1","backend-1",71],["m1","1","backend-2",71],["m1","1","backend-3",72],["m1","2","backend-1",216],["m1","2","backend-2",215],["m1","2","backend-3",215],["m2","1","backend-1",72],["m2","1","backend-2",71],["m2","1","backend-3",71],["m2","2","backend-1",215],["m2","2","backend-2",216],["m2","2","backend-3",215]]}
+{"event":"surge committed","time_ns":1798122399092254734,"phase":"surge-3","revision":4,"deployment":"d-4"}
+{"event":"surge ready","time_ns":1798122411643853900,"phase":"surge-3","state":"ready","pods":["vnet-route-api:0:109","vnet-route-api:1:109","vnet-route-api:2:109"]}
+{"event":"surge retired","time_ns":1798122411784029496,"phase":"surge-3"}
+{"event":"positive sample","time_ns":1798122414805907582,"phase":"surge-3","requests":1772,"errors":0,"max_start_delay_ms":{"m1":0.963,"m2":0.811},"backend_replies":[["m1","2","backend-1",71],["m1","2","backend-2",71],["m1","2","backend-3",72],["m1","3","backend-1",224],["m1","3","backend-2",224],["m1","3","backend-3",224],["m2","2","backend-1",72],["m2","2","backend-2",71],["m2","2","backend-3",71],["m2","3","backend-1",223],["m2","3","backend-2",224],["m2","3","backend-3",225]]}
+{"event":"result","time_ns":1798122414806209313,"number":2,"outcome":"PASS"}
+{"event":"criterion","time_ns":1798122414806223336,"number":3}
+{"event":"readiness sample","time_ns":1798122441022582570,"failed_at":1798122416975114532,"before":{"host":"m1","backend":"backend-1","started":"2026-12-24T14:26:39.328566209Z","restarts":0,"slot":0,"id":"vnet-route-api:0:109"},"probe":{"backend":"backend-1","status":503,"backend_ns":1798122439563139280},"withdrawn":true}
+{"event":"liveness replacement","time_ns":1798122491333747676,"failed_at":1798122441184189395,"before":{"host":"m1","backend":"backend-1","started":"2026-12-24T14:26:39.328566209Z","restarts":0,"slot":0,"id":"vnet-route-api:0:109"},"after":{"host":"m1","backend":"backend-1","started":"2026-12-24T14:28:10.75246869Z","restarts":0,"slot":0,"id":"vnet-route-api:0:109"},"probe":{"backend":"backend-1","status":503,"backend_ns":1798122449558093795}}
+{"event":"positive sample","time_ns":1798122495352497172,"phase":"probes","requests":1610,"errors":0,"max_start_delay_ms":{"m1":1.253,"m2":1.084},"backend_replies":[["m1","3","backend-1",64],["m1","3","backend-2",371],["m1","3","backend-3",370],["m2","3","backend-1",63],["m2","3","backend-2",371],["m2","3","backend-3",371]]}
+{"event":"readiness quiet window","time_ns":1798122495352851294,"requests":{"m2":42,"m1":42},"late":0,"start_ns":1798122436975114532,"end_ns":1798122441184189395,"affected_slot":0}
+{"event":"result","time_ns":1798122495352871220,"number":3,"outcome":"PASS"}
+{"event":"criterion","time_ns":1798122495352877700,"number":4}
+{"event":"unready release committed","time_ns":1798122497618787270,"revision":5,"deployment":"d-5","previous_pods":["vnet-route-api:0:109","vnet-route-api:1:109","vnet-route-api:2:109"]}
+{"event":"unready release state","time_ns":1798122497627975410,"state":"pending","placement_elapsed_s":0.005107879638671875,"deploy_elapsed_s":0.02150551400001177}
+{"event":"unready release state","time_ns":1798122498760956015,"state":"rolling_out","placement_elapsed_s":1.1426198482513428,"deploy_elapsed_s":1.1544683380000151}
+{"event":"bad readiness probe","time_ns":1798122498883526340,"pod":"vnet-route-api:0:146","backend":"backend-1","status":503,"backend_ns":1798122498822244207}
+{"event":"unready release state","time_ns":1798123099828305601,"state":"failed","placement_elapsed_s":602.2098505496979,"deploy_elapsed_s":602.2218360019999}
+{"event":"unready release retained","time_ns":1798123100079672908,"revision":5,"old_healthy":["vnet-route-api:0:109","vnet-route-api:1:109","vnet-route-api:2:109"],"failed_pods":["vnet-route-api:0:146","vnet-route-api:1:146","vnet-route-api:2:146"],"placement_elapsed_s":602.21,"deploy_elapsed_s":602.473}
+{"event":"positive sample","time_ns":1798123103150977973,"phase":"bad-release","requests":6076,"errors":0,"max_start_delay_ms":{"m1":4.836,"m2":1.213},"backend_replies":[["m1","3","backend-1",1013],["m1","3","backend-2",1012],["m1","3","backend-3",1013],["m2","3","backend-1",1013],["m2","3","backend-2",1013],["m2","3","backend-3",1012]]}
+{"event":"result","time_ns":1798123103152339462,"number":4,"outcome":"PASS"}
+{"event":"criterion","time_ns":1798123103152365881,"number":6}
+{"event":"control stop requested","time_ns":1798123103169005637}
+{"event":"control backends removed","time_ns":1798123104754706928,"running":0}
+{"event":"negative control","time_ns":1798123124841233896,"requests":40,"api_failures":{"m1":20,"m2":20}}
+{"event":"result","time_ns":1798123124844581466,"number":6,"outcome":"PASS"}

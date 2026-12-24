@@ -16,6 +16,7 @@ fn fixture() -> View {
             ip: Ipv4Addr::new(10, 4, (index % 200) as u8, (index / 200 + 2) as u8),
             ready: index % 3 == 0,
             ports: vec![80],
+            trial: None,
         })
         .collect();
     let allocations = endpoints
@@ -110,21 +111,38 @@ fn connection(source: &str, target: &str, bidirectional: bool) -> Connection {
 /// pre-index helper serialized them. 1.1.0 added the `imds` list (handler-run addresses) to
 /// `PolicySet`; this fixture has no handler run, so it must be empty and is left out of the
 /// bytes, which keeps the guard (the indexed helper yields the old helper's rules byte for byte).
+/// The `id` that 1.2.2 added to each rule (the mark of its grant) is left out for the same reason.
 fn digest_bytes(policy: &PolicySet) -> Vec<u8> {
     #[derive(serde::Serialize)]
-    struct WithoutImds<'a, C, A> {
+    struct Rule<'a> {
+        from: &'a [Ipv4Addr],
+        to: &'a [Ipv4Addr],
+        ports: &'a [u16],
+        protocol: Protocol,
+    }
+    #[derive(serde::Serialize)]
+    struct Covered<'a, C> {
         pod_cidr: &'a C,
         block: &'a C,
-        allow: &'a A,
+        allow: Vec<Rule<'a>>,
     }
     assert!(
         policy.imds.is_empty(),
         "no handler run in the fixture, so no metadata-service address"
     );
-    serde_json::to_vec(&WithoutImds {
+    serde_json::to_vec(&Covered {
         pod_cidr: &policy.pod_cidr,
         block: &policy.block,
-        allow: &policy.allow,
+        allow: policy
+            .allow
+            .iter()
+            .map(|rule| Rule {
+                from: &rule.from,
+                to: &rule.to,
+                ports: &rule.ports,
+                protocol: rule.protocol,
+            })
+            .collect(),
     })
     .unwrap()
 }
@@ -132,7 +150,7 @@ fn digest_bytes(policy: &PolicySet) -> Vec<u8> {
 #[test]
 fn materializes_stable_default_deny_policy_at_fleet_size() {
     let mut view = fixture();
-    let mut output = ring::digest::Context::new(&ring::digest::SHA256);
+    let mut output = aws_lc_rs::digest::Context::new(&aws_lc_rs::digest::SHA256);
     let isolated = net::policy_from_view(&view);
     // Each app with a local address gets one rule per protocol and no cross-app rule.
     assert_eq!(isolated.allow.len(), 20);
@@ -160,8 +178,9 @@ fn materializes_stable_default_deny_policy_at_fleet_size() {
     assert!(policy.allow.iter().all(|rule| !rule.to.contains(&removed)));
     output.update(&digest_bytes(&policy));
 
-    // A surge may list both generations with the same instance key. The locally hosted
-    // address remains eligible as a source, and the final address wins as a destination.
+    // A surge may list both generations with the same instance key. Since 1.2.0 the rules are
+    // keyed by address: the local copy remains a source, and both copies are destinations,
+    // whichever the view lists last.
     let original = view.endpoints[0].clone();
     let remote = Ipv4Addr::new(10, 4, 201, 50);
     view.endpoints.push(Endpoint {
@@ -171,7 +190,8 @@ fn materializes_stable_default_deny_policy_at_fleet_size() {
     });
     let policy = net::policy_from_view(&view);
     assert!(policy.allow[0].from.contains(&original.ip));
-    assert!(!policy.allow[0].to.contains(&original.ip));
+    assert!(!policy.allow[0].from.contains(&remote));
+    assert!(policy.allow[0].to.contains(&original.ip));
     assert!(policy.allow[0].to.contains(&remote));
     output.update(&digest_bytes(&policy));
 
@@ -181,15 +201,18 @@ fn materializes_stable_default_deny_policy_at_fleet_size() {
         .labels
         .insert("ingress".into(), "true".into());
     let policy = net::policy_from_view(&view);
+    assert!(!policy.allow[0].from.contains(&remote));
     assert!(policy.allow[0].to.contains(&original.ip));
-    assert!(!policy.allow[0].to.contains(&remote));
+    assert!(policy.allow[0].to.contains(&remote));
     output.update(&digest_bytes(&policy));
     let fingerprint = hex::encode(output.finish());
     println!("policy fixture SHA-256={fingerprint}");
-    // Recorded using the pre-index production helper with the same fixture.
+    // Derived with an independent model of the helper on the same fixture. Keyed by instance
+    // (before 1.2.0) that model yields the fingerprint the pre-index production helper recorded,
+    // a85028b0f6522a7e545c53170f968f08feb52427e16fd8ed2dd47e99cfc5fa80; keyed by address, this one.
     assert_eq!(
         fingerprint,
-        "a85028b0f6522a7e545c53170f968f08feb52427e16fd8ed2dd47e99cfc5fa80"
+        "a7be4b46a24337ab4066611729d4e4237193c4a35f75497bb84fe669b8681f18"
     );
 }
 
@@ -253,6 +276,7 @@ fn inbound_admits_only_what_this_view_allows() {
 
     // An ingress proxy reaches a local pod of a route from its machine's bridge gateway.
     view.peers.push(PeerRoute {
+        pair: None,
         machine: MachineId(8),
         block: "10.4.7.0/24".parse().unwrap(),
         underlay: "192.0.2.8".parse().unwrap(),

@@ -4,7 +4,7 @@
   python3 scripts/live/vzero.py NCA_BIN OUTDIR [--bootstrap-only]
 
 NCA_BIN is the Linux `nca` binary installed on three Docker machines (scripts/live/vzero.sh, built on
-scripts/live/lib.sh): m1 (`nca init`: controller and ingress), m2 (worker, ingress), m3 (worker, no
+scripts/live/lib.sh): m1 (`nca setup`: controller and ingress), m2 (worker, ingress), m3 (worker, no
 ingress). The workload is scripts/live/vzero_server.py in python:3.11-alpine, loaded into every machine
 before any wake is timed. The real daemon and the real proxy (Caddy and CoreDNS) run on every machine.
 
@@ -933,7 +933,7 @@ def main():
         up = subprocess.run(["bash", os.path.join(HERE, "vzero.sh"), "up", nca_bin, work], capture_output=True, text=True)
         out.say(f"vzero.sh up -> rc {up.returncode} after {time.time() - started:.0f} s {up.stdout[-500:]} {up.stderr[-800:]}")
         if up.returncode != 0:
-            out.obs("SETUP", "three machines up and enrolled", "m1 init, m2 worker --ingress, m3 worker", f"vzero.sh up rc {up.returncode}: {up.stderr.strip()[-300:]}", "fail")
+            out.obs("SETUP", "three machines up and enrolled", "m1 setup, m2 worker --ingress, m3 worker", f"vzero.sh up rc {up.returncode}: {up.stderr.strip()[-300:]}", "fail")
             code = 2
             return
         cl = Cluster(out, nca_bin)

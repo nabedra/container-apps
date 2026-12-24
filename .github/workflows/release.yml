@@ -1,9 +1,19 @@
 # Release binaries: on a `v*` tag (or by hand for an existing tag), build `nca` for Linux x86_64
-# and aarch64 on native runners, then attach `nca-linux-amd64`, `nca-linux-arm64` and
-# `SHA256SUMS` to that tag's GitHub release. These are the names `Token.bootstrap` downloads;
+# and aarch64 on native runners, then attach `nca-linux-amd64`, `nca-linux-arm64`,
+# `SHA256SUMS`, `release.json` and `release.json.sig` to that tag's GitHub release. The last two
+# are what a running cluster checks before it updates itself (docs/api/v3.md, "Updates"); they
+# are signed with the secret NCA_RELEASE_SIGNING_KEY (a PEM Ed25519 private key whose public
+# half is in daemon/release-keys), and the run fails before it builds when it is missing. These are the names `Token.bootstrap` downloads;
 # it verifies the binary against `SHA256SUMS` from the same release before running it. A release that does not exist yet is created as a
 # draft, so a person publishes it. The tag must match daemon/Cargo.toml's version (`v1.2.0`).
-# Built on Ubuntu 22.04 so the binaries need glibc 2.35 or later.
+# `nca-linux-<arch>.debug` holds the function names of a binary, for reading a crash report:
+# `addr2line -f -e nca-linux-amd64.debug ADDRESS`.
+# Built on Ubuntu 22.04. Such a binary asks for glibc 2.34, so it also runs on Amazon Linux 2023.
+#
+# The image of the AWS helpers, `ghcr.io/nabedra/nca-aws:<version>`, is published first, because each
+# binary holds its digest (NCA_AWS_IMAGE): a cluster that updates itself gets the helper that belongs
+# to its version. An image that is already there is kept, also in a run by hand. The run stops before
+# the binaries when the image can't be pulled without a login.
 name: release
 
 on:
@@ -27,7 +37,53 @@ env:
   TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
+  signing-key:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check that the signing key is set
+        env:
+          KEY: ${{ secrets.NCA_RELEASE_SIGNING_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::error::the secret NCA_RELEASE_SIGNING_KEY is not set: a release without a signed release.json can't be installed by any cluster" >&2
+            exit 1
+          fi
+
+  image:
+    needs: signing-key
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      reference: ${{ steps.publish.outputs.reference }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      - name: Check the tag against the crate version
+        run: |
+          version=$(sed -n 's/^version *= *"\(.*\)"/\1/p' daemon/Cargo.toml | head -n 1)
+          if [ "v$version" != "$TAG" ]; then
+            echo "tag $TAG does not match daemon/Cargo.toml version $version" >&2
+            exit 1
+          fi
+      - name: Publish the image of the AWS helpers
+        id: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ ! -d aws-handler/nca_aws ]; then
+            echo "$TAG is older than the AWS helpers: its binaries hold no image"
+            exit 0
+          fi
+          bash scripts/release/aws_image.sh "${TAG#v}"
+
   build:
+    needs: image
     strategy:
       fail-fast: true
       matrix:
@@ -41,37 +97,42 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: refs/tags/${{ env.TAG }}
-      - name: Check the tag against the crate version
-        run: |
-          version=$(sed -n 's/^version *= *"\(.*\)"/\1/p' daemon/Cargo.toml | head -n 1)
-          if [ "v$version" != "$TAG" ]; then
-            echo "tag $TAG does not match daemon/Cargo.toml version $version" >&2
-            exit 1
-          fi
       - name: Install the pinned toolchain
         run: |
           channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
           rustup toolchain install "$channel" --profile minimal
       - name: Build nca (release)
         working-directory: daemon
-        run: cargo build --release --locked
+        env:
+          NCA_AWS_IMAGE: ${{ needs.image.outputs.reference }}
+        # With its symbols: the next step takes them out and keeps them.
+        run: cargo build --release --locked --config 'profile.release.strip="none"'
       - name: Name and check the binary
         env:
           ARCH: ${{ matrix.arch }}
           ASSET: ${{ matrix.asset }}
+          NCA_AWS_IMAGE: ${{ needs.image.outputs.reference }}
         run: |
           mkdir -p dist
-          install -m 0755 daemon/target/release/nca "dist/$ASSET"
+          objcopy --only-keep-debug daemon/target/release/nca "dist/$ASSET.debug"
+          strip --strip-all -o "dist/$ASSET" daemon/target/release/nca
+          chmod 0755 "dist/$ASSET"
           test "$(uname -m)" = "$ARCH"
           file "dist/$ASSET"
           "dist/$ASSET" version
-      - uses: actions/upload-artifact@v4
+          if [ -n "$NCA_AWS_IMAGE" ] && ! grep -qaF "$NCA_AWS_IMAGE" "dist/$ASSET"; then
+            echo "::error::the binary doesn't hold $NCA_AWS_IMAGE, so aws.Machines and aws.Volumes would be refused" >&2
+            exit 1
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ${{ matrix.asset }}
-          path: dist/${{ matrix.asset }}
+          path: |
+            dist/${{ matrix.asset }}
+            dist/${{ matrix.asset }}.debug
           if-no-files-found: error
 
   attach:
@@ -81,7 +142,10 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: refs/tags/${{ env.TAG }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           path: dist
           merge-multiple: true
@@ -90,6 +154,14 @@ jobs:
         run: |
           sha256sum nca-linux-amd64 nca-linux-arm64 > SHA256SUMS
           cat SHA256SUMS
+      - name: Write and sign release.json
+        env:
+          KEY: ${{ secrets.NCA_RELEASE_SIGNING_KEY }}
+        run: |
+          key="$RUNNER_TEMP/release-signing.key"
+          trap 'rm -f "$key"' EXIT
+          (umask 077 && printf '%s\n' "$KEY" > "$key")
+          python3 scripts/release/sign_release.py dist --version "${TAG#v}" --key "$key"
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -99,4 +171,6 @@ jobs:
             gh release create "$TAG" --draft --verify-tag --title "$TAG" \
               --notes "Linux binaries for $TAG. Verify with: sha256sum -c SHA256SUMS"
           fi
-          gh release upload "$TAG" dist/nca-linux-amd64 dist/nca-linux-arm64 dist/SHA256SUMS --clobber
+          gh release upload "$TAG" dist/nca-linux-amd64 dist/nca-linux-arm64 dist/SHA256SUMS \
+            dist/nca-linux-amd64.debug dist/nca-linux-arm64.debug \
+            dist/release.json dist/release.json.sig --clobber

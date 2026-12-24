@@ -1,0 +1,2 @@
+search: 47 files, 7821029 bytes, 23 secrets, hits: {}
+control, the website's secrets folder: 17 of 17 found

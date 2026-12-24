@@ -1,0 +1,109 @@
+{
+ "audit_lines": 739,
+ "refused_pairs_expected": 329,
+ "refused_pairs_without_line": [],
+ "secret_set_by_admin_link": [
+  "secret/sec-admin-link"
+ ],
+ "link_added": {
+  "admin": true,
+  "read": true,
+  "infrastructure": true,
+  "billing": true,
+  "deploy": true
+ },
+ "actions_by_link_actors": {
+  "token.created": [
+   [
+    "link/link_4c27b6022e09",
+    "token/f86b00f34cf0"
+   ],
+   [
+    "link/link_5a1e057ec27e",
+    "token/99fdfeb5b674"
+   ]
+  ],
+  "token.confirmed": [
+   [
+    "link/link_4c27b6022e09",
+    "token/f86b00f34cf0"
+   ],
+   [
+    "link/link_5a1e057ec27e",
+    "token/99fdfeb5b674"
+   ]
+  ],
+  "secret.set": [
+   [
+    "link/link_5a1e057ec27e",
+    "secret/sec-admin-link"
+   ]
+  ],
+  "secret.removed": [
+   [
+    "link/link_5a1e057ec27e",
+    "secret/sec-admin-link"
+   ]
+  ],
+  "certificate.added": [
+   [
+    "link/link_5a1e057ec27e",
+    "certificate/5765e288b17f"
+   ]
+  ],
+  "certificate.removed": [
+   [
+    "link/link_5a1e057ec27e",
+    "certificate/8c07579a37aa"
+   ]
+  ],
+  "quota.set": [
+   [
+    "link/link_5a1e057ec27e",
+    "quota/team=q-admin-link"
+   ],
+   [
+    "link/link_b82c22f7d0d5",
+    "quota/team=q-billi-link"
+   ]
+  ],
+  "quota.removed": [
+   [
+    "link/link_5a1e057ec27e",
+    "quota/team=q-admin-link"
+   ],
+   [
+    "link/link_b82c22f7d0d5",
+    "quota/team=q-billi-link"
+   ]
+  ],
+  "machine.removed": [
+   [
+    "link/link_4c27b6022e09",
+    "machine/0000000000000007"
+   ],
+   [
+    "link/link_5a1e057ec27e",
+    "machine/0000000000000005"
+   ]
+  ]
+ },
+ "backup_taken": [
+  {
+   "action": "backup.taken",
+   "subject": "cluster/df5ff382-5238-4a02-a544-a5a0ed5d8b70",
+   "actor": "token/c31bfbcc629d",
+   "outcome": "ok",
+   "machine": "m1"
+  }
+ ],
+ "link_removed": [
+  {
+   "action": "link.removed",
+   "subject": "link/link_b82c22f7d0d5",
+   "actor": "token/c31bfbcc629d",
+   "outcome": "ok",
+   "machine": "m1"
+  }
+ ]
+}

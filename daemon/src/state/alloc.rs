@@ -60,8 +60,12 @@ pub(crate) fn is_stateful(c: &Connection, app: &str, pod: &Pod) -> Result<bool> 
 
 /// G14: the volumes a pod mounts whose data lives on one machine: `persistent`, pod-scoped,
 /// on the `local` driver (a `hostpath` share or a `shared` volume is reachable elsewhere).
-/// Returns (scope, name), scope being the app the volume row belongs to or `""`.
-fn machine_bound_volumes(c: &Connection, app: &str, pod: &Pod) -> Result<Vec<(String, String)>> {
+/// Returns (scope, name, declared size), scope being the app the volume row belongs to or `""`.
+fn machine_bound_volumes(
+    c: &Connection,
+    app: &str,
+    pod: &Pod,
+) -> Result<Vec<(String, String, u64)>> {
     let mut out = Vec::new();
     for m in &pod.mounts {
         for scope in [app, ""] {
@@ -70,7 +74,8 @@ fn machine_bound_volumes(c: &Connection, app: &str, pod: &Pod) -> Result<Vec<(St
                     && v.scope == VolumeScope::Pod
                     && v.driver.name == "local"
                 {
-                    out.push((scope.to_string(), m.volume.clone()));
+                    let size = super::machines::local_volume_size(&v).0;
+                    out.push((scope.to_string(), m.volume.clone(), size));
                 }
                 break;
             }
@@ -90,11 +95,17 @@ pub(crate) struct EntryCache {
     pods: BTreeMap<(String, String), Option<(std::rc::Rc<Pod>, u64)>>,
     machines: BTreeMap<MachineId, std::rc::Rc<MachineRecord>>,
     reservations: BTreeMap<MachineId, Reservations>,
+    trials: Option<bool>,
 }
 
 impl EntryCache {
     pub fn clear(&mut self) {
         *self = EntryCache::default();
+    }
+
+    /// [`super::trial::known`].
+    fn trials_known(&mut self, c: &Connection) -> bool {
+        *self.trials.get_or_insert_with(|| super::trial::known(c))
     }
 
     fn machine(&mut self, c: &Connection, id: MachineId) -> Result<std::rc::Rc<MachineRecord>> {
@@ -208,7 +219,8 @@ impl Reservations {
         let mut held = Self::default();
         // 1.1.0 (P6): local persistent volumes stored here for slots running elsewhere (or
         // stopped) keep their disk reserved.
-        held.used.disk_bytes = super::machines::homed_volume_disk(c, machine)?;
+        held.used.disk_bytes =
+            super::machines::homed_volume_disk(c, machine, super::machines::Volumes::Declared)?;
         let mut st = c.prepare_cached(
             "SELECT a.instance, a.generation, a.ip, a.cpu_milli, a.memory_bytes,
                     COALESCE(e.disk_bytes, 0), COALESCE(e.gpu, 0)
@@ -588,12 +600,18 @@ pub(crate) fn retiring(c: &Connection, a: &AllocationRecord) -> Result<bool> {
     Ok(a.state == AllocationState::Stopping || vacating(c, a.machine)?)
 }
 
+/// The first version whose daemons know `AllocateSurge` and `ReplaceSlot`.
+pub(crate) const SURGE_SINCE: &str = "1.2.5";
+
+/// `Allocate`, and with `beside_others` `AllocateSurge`: the same without the rule that no
+/// other instance of the pod is surging or moving.
 pub(crate) fn allocate(
     ctx: &Ctx<'_>,
     instance: &InstanceId,
     machine: MachineId,
     generation: u64,
     digest: &ImageDigest,
+    beside_others: bool,
 ) -> Response {
     let m = ctx.allocations.borrow_mut().machine(ctx.c, machine)?;
     if is_job_instance(instance) {
@@ -650,7 +668,11 @@ pub(crate) fn allocate(
                 "generation {generation} is not current {current}"
             )));
         }
-    } else if halted.is_some() && !rows.is_empty() {
+    } else if halted.is_some()
+        && (!rows.is_empty()
+            || super::trial::of(ctx.c, &instance.app, &instance.pod)?
+                .is_some_and(|t| t.failed >= current))
+    {
         // Rule 4: a halted rollout replaces nothing more; its slots keep the copies they have.
         return Err(violates(
             "RolloutHalted",
@@ -686,8 +708,14 @@ pub(crate) fn allocate(
         // generation, or this generation's copy that a drain moves), and no other instance of
         // the pod is surging or moving. A halted rollout's copies do not count (above), except
         // in a slot that gets one more of them.
-        let counts =
-            |a: &AllocationRecord| Some(a.generation) != halted || a.generation == generation;
+        // Neither does a copy whose trial this generation cut short: it goes at once.
+        let trial = super::trial::of(ctx.c, &instance.app, &instance.pod)?;
+        let leftover = |a: &AllocationRecord| {
+            a.generation < current && trial.as_ref().is_some_and(|t| a.generation > t.reserve)
+        };
+        let counts = |a: &AllocationRecord| {
+            !leftover(a) && (Some(a.generation) != halted || a.generation == generation)
+        };
         let counted: Vec<&AllocationRecord> = rows.iter().filter(|a| counts(a)).collect();
         if counted.len() > 1 || counted.iter().any(|a| a.generation > generation) {
             return Err(violates(
@@ -695,9 +723,14 @@ pub(crate) fn allocate(
                 format!("{instance} already has a newer or a second row"),
             ));
         }
-        let pod_rows = db::allocs_with_prefix(ctx.c, &prefix)?;
+        let pod_rows = if beside_others {
+            Vec::new()
+        } else {
+            db::allocs_with_prefix(ctx.c, &prefix)?
+        };
         let mut per_instance: BTreeMap<&InstanceId, usize> = BTreeMap::new();
-        for a in pod_rows.iter().filter(|a| Some(a.generation) != halted) {
+        let surge = |a: &&AllocationRecord| Some(a.generation) != halted && !leftover(a);
+        for a in pod_rows.iter().filter(surge) {
             *per_instance.entry(&a.instance).or_default() += 1;
         }
         if per_instance.iter().any(|(i, n)| *i != instance && *n > 1) {
@@ -760,7 +793,8 @@ pub(crate) fn allocate(
     // already holds data on a machine is placed on that machine only, until the machine is
     // removed or the volume deleted.
     let bound = machine_bound_volumes(ctx.c, &instance.app, &pod)?;
-    for (scope, volume) in &bound {
+    let mut stored = 0u64;
+    for (scope, volume, size) in &bound {
         let home: Option<String> = ctx
             .c
             .query_row(
@@ -769,12 +803,16 @@ pub(crate) fn allocate(
                 |r| r.get(0),
             )
             .optional()?;
-        if let Some(home) = home.filter(|h| *h != machine.to_string()) {
+        let Some(home) = home else {
+            continue;
+        };
+        if home != machine.to_string() {
             return Err(violates(
                 "G14_PersistentStorageSurvivesReplacement",
                 format!("{instance}: volume {volume:?} holds its data on machine {home}"),
             ));
         }
+        stored = stored.saturating_add(*size);
     }
 
     let placement = pod
@@ -789,6 +827,13 @@ pub(crate) fn allocate(
     // the machine (the quota above counts requests only).
     let (volume_disk, _) = super::machines::pod_volume_disk(ctx.c, &instance.app, &pod)?;
     qty.disk_bytes = qty.disk_bytes.saturating_add(volume_disk);
+    // A slot with a volume stored here has no other row (OneCopyPerStatefulOrdinal above), so
+    // that volume is in the machine's used disk; the slot's row takes it over below. A daemon
+    // before 1.2.5 counts it twice: while one may apply this entry too, so does this one.
+    if stored > 0 && !matches!(super::update::older_daemon(ctx.c, SURGE_SINCE), Ok(None)) {
+        stored = 0;
+    }
+    let need = super::machines::slot_need(qty, stored);
     // 1.1.0 (P6), rule 2: the image must support the machine's architecture.
     let platforms = super::read::image_platforms_of(ctx.c, &instance.app)?;
     if let Some(archs) = platforms.get(&pod.image).filter(|a| !a.is_empty()) {
@@ -813,11 +858,17 @@ pub(crate) fn allocate(
                 entry.insert(Reservations::read(ctx.c, machine)?)
             }
         };
-        check_fit_with(ctx.c, iso, held, &m, instance, &placement, qty)?
+        check_fit_with(ctx.c, iso, held, &m, instance, &placement, need)?
     };
     let ip = insert_alloc(ctx, instance, machine, generation, &digest.0, qty, ip)?;
-    if pod.replicas >= 2 && generation > 1 {
-        super::rollout::hold_traffic(ctx, instance, generation)?;
+    if generation > 1 {
+        if !ctx.allocations.borrow_mut().trials_known(ctx.c) {
+            if pod.replicas >= 2 {
+                super::rollout::hold_traffic(ctx, instance, generation)?;
+            }
+        } else if generation == current && !is_stateful(ctx.c, &instance.app, &pod)? {
+            super::trial::placed(ctx, instance, generation)?;
+        }
     }
     super::secrets::pin_assignment(
         ctx,
@@ -829,7 +880,7 @@ pub(crate) fn allocate(
         &pod.files,
         false,
     )?;
-    for (scope, volume) in &bound {
+    for (scope, volume, _) in &bound {
         let fresh = ctx.c.execute(
             "INSERT OR IGNORE INTO volume_home (instance, scope, volume, machine)
              VALUES (?1, ?2, ?3, ?4)",
@@ -855,10 +906,10 @@ pub(crate) fn allocate(
             instance.clone(),
             ip,
             Quantity {
-                cpu_milli: db::u(db::i(qty.cpu_milli)),
-                memory_bytes: db::u(db::i(qty.memory_bytes)),
-                disk_bytes: db::u(db::i(qty.disk_bytes)),
-                gpu: qty.gpu,
+                cpu_milli: db::u(db::i(need.cpu_milli)),
+                memory_bytes: db::u(db::i(need.memory_bytes)),
+                disk_bytes: db::u(db::i(need.disk_bytes)),
+                gpu: need.gpu,
             },
         );
     }
@@ -952,6 +1003,37 @@ fn release_copy(
         delete_released(ctx, a)?;
         return Ok(Outcome::Done);
     }
+    // A stale release (even a drain proposal) cannot retire a trial reserve.
+    // Replacing a duplicate with another copy of that reserve remains safe.
+    if exact_copy
+        && !stateful
+        && !job_attempt
+        && a.state == AllocationState::Active
+        && a.status == CommittedStatus::Ready
+        && super::trial::of(ctx.c, &instance.app, &instance.pod)?
+            .is_some_and(|t| a.generation <= t.reserve)
+        && let Some((pod, current)) =
+            db::get_typed::<Pod>(ctx.c, Kind::Pod, &instance.app, &instance.pod)?
+        && a.generation < current
+        && instance.ordinal < pod.replicas
+        && !pod.stopped
+        && db::get_typed::<App>(ctx.c, Kind::App, "", &instance.app)?
+            .is_some_and(|(app, _)| !app.stopped)
+    {
+        let mut duplicate = false;
+        for q in db::allocs_of_generation(ctx.c, instance, a.generation)? {
+            if q.allocated_at != a.allocated_at
+                && q.state == AllocationState::Active
+                && q.status == CommittedStatus::Ready
+                && db::get_machine(ctx.c, q.machine)?.is_some_and(|m| m.joined && m.reachable)
+            {
+                duplicate = true;
+            }
+        }
+        if !duplicate {
+            return Ok(Outcome::Ignored);
+        }
+    }
     // The reconciler names an exact copy. A replacement found in its snapshot may
     // have lost readiness before this stop intent reached the committed log.
     if exact_copy
@@ -972,6 +1054,55 @@ fn release_copy(
     stop_intent(ctx, a)
 }
 
+/// `ReplaceSlot`: the stop intent of `instance`'s outdated copy, for its replacement in a slot
+/// with a persistent volume. Another slot may have lost its pod, or the rollout may have failed,
+/// since the leader looked: then nothing stops.
+pub(crate) fn replace_slot(
+    ctx: &Ctx<'_>,
+    instance: &InstanceId,
+    generation: u64,
+    allocated_at: LogIndex,
+) -> Response {
+    let Some(old) = db::get_alloc_at(ctx.c, instance, generation, allocated_at)? else {
+        return Ok(Outcome::Ignored);
+    };
+    let Some((pod, current)) =
+        db::get_typed::<Pod>(ctx.c, Kind::Pod, &instance.app, &instance.pod)?
+    else {
+        return Ok(Outcome::Ignored);
+    };
+    if old.state != AllocationState::Active
+        || generation >= current
+        || instance.ordinal >= pod.replicas
+        || !is_stateful(ctx.c, &instance.app, &pod)?
+        || rollout_halted(ctx.c, instance, current)?
+    {
+        return Ok(Outcome::Ignored);
+    }
+    // From 1.2.6 on a new pod gets requests as soon as it is ready. The next slot still waits
+    // until it has been ready for a while.
+    let paced =
+        super::trial::known(ctx.c) && super::trial::routed(ctx.c, &instance.app, &instance.pod)?;
+    let settled = |a: &AllocationRecord| -> Result<bool> {
+        let detail = super::rollout::detail_at(ctx.c, &a.instance, a.generation, a.allocated_at)?;
+        Ok(!super::rollout::traffic_held(ctx.c, a)?
+            && (!paced || super::rollout::PodDetail::held(detail.as_ref(), ctx.at)))
+    };
+    let mut up = BTreeSet::new();
+    for a in db::allocs_with_prefix(ctx.c, &format!("{}/{}/", instance.app, instance.pod))? {
+        if a.state == AllocationState::Active
+            && (a.generation < current || (a.status == CommittedStatus::Ready && settled(&a)?))
+        {
+            up.insert(a.instance.ordinal);
+        }
+    }
+    if !(0..pod.replicas).all(|n| up.contains(&n)) {
+        return Ok(Outcome::Ignored);
+    }
+    super::rollout::mark_replaced(ctx, instance)?;
+    stop_intent(ctx, &old)
+}
+
 /// Keep a desired old slot in service until a reachable replacement can take traffic.
 fn can_retire_ready_generation(ctx: &Ctx<'_>, old: &AllocationRecord) -> Result<bool> {
     let instance = &old.instance;
@@ -988,6 +1119,13 @@ fn can_retire_ready_generation(ctx: &Ctx<'_>, old: &AllocationRecord) -> Result<
         return Ok(true);
     }
 
+    let trial = super::trial::of(ctx.c, &instance.app, &instance.pod)?;
+    if let Some(trial) = trial.as_ref().filter(|t| old.generation > t.reserve)
+        && super::trial::reserve_serves(ctx.c, instance, trial)?
+    {
+        // Another deploy cut its trial short, or it failed: the version before serves.
+        return Ok(true);
+    }
     let halted = rollout_halted(ctx.c, instance, current)?;
     for next in db::allocs_of_instance(ctx.c, instance)? {
         if next.allocated_at == old.allocated_at
@@ -1000,6 +1138,9 @@ fn can_retire_ready_generation(ctx: &Ctx<'_>, old: &AllocationRecord) -> Result<
         }
         if next.generation == old.generation {
             return Ok(true);
+        }
+        if trial.is_some() && next.generation != current {
+            continue; // a version whose trial was cut short replaces nothing
         }
         let detail =
             super::rollout::detail_at(ctx.c, instance, next.generation, next.allocated_at)?;
@@ -1028,6 +1169,7 @@ pub(super) fn stop_intent(ctx: &Ctx<'_>, a: &AllocationRecord) -> Response {
             db::i(a.allocated_at)
         ],
     )?;
+    super::trial::withdrawn(ctx.c, a)?;
     super::rollout::pod_event(ctx, event_type::POD_DRAINING, a)?;
     if a.status == CommittedStatus::Ready {
         super::route_receipts::target_changed(ctx, &a.instance.app, &a.instance.pod)?;
@@ -1210,6 +1352,43 @@ pub(crate) fn record_view_loaded(ctx: &Ctx<'_>, machine: MachineId, index: LogIn
     Ok(Outcome::Done)
 }
 
+/// `RecordImagePlatform`: the machine of the current allocation read `platform`
+/// (`os/architecture`) from its image and did not start it. The image, by the allocation's
+/// digest, is that platform's from now on (`read::learned_architectures`): the first answer
+/// wins, as an image's own platform never changes. The reconciler then takes the pod's
+/// copies from machines of another architecture and the scheduler places it where it runs.
+pub(crate) fn record_image_platform(
+    ctx: &Ctx<'_>,
+    instance: &InstanceId,
+    generation: u64,
+    machine: MachineId,
+    allocated_at: LogIndex,
+    platform: &str,
+) -> Response {
+    if !crate::machine::facts::valid_platform(platform) {
+        return Err(Error::invalid(format!(
+            "{platform:?} is no image platform (os/architecture)"
+        )));
+    }
+    let Some(a) = db::get_alloc_at(ctx.c, instance, generation, allocated_at)? else {
+        return Ok(Outcome::Ignored);
+    };
+    if a.state != AllocationState::Active
+        || a.machine != machine
+        || crate::scheduler::pinned_digest(&format!("x@{}", a.digest.0)).is_none()
+    {
+        return Ok(Outcome::Ignored);
+    }
+    let changed = ctx.c.execute(
+        "INSERT OR IGNORE INTO image_platform (digest, platform) VALUES (?1, ?2)",
+        params![a.digest.0, platform],
+    )?;
+    if changed == 0 {
+        return Ok(Outcome::Ignored);
+    }
+    Ok(Outcome::Done)
+}
+
 /// `PassStopGates`: the leader passes these gates (its [`StopGateTask`] decided it).
 pub(crate) fn pass_stop_gates(ctx: &Ctx<'_>, allocations: &[PodStartReceipt]) -> Response {
     if allocations.len() > MAX_BATCH {
@@ -1336,6 +1515,9 @@ impl crate::leader::LeaderTask for StopGateTask {
 
 fn delete_released(ctx: &Ctx<'_>, a: &AllocationRecord) -> Result<()> {
     db::delete_alloc_copy(ctx.c, a)?;
+    if a.state == AllocationState::Active {
+        super::trial::withdrawn(ctx.c, a)?;
+    }
     // The end of the allocation's reserved time: the stop its machine's meter is reconciled to.
     super::usage::stop_mark(ctx, a)?;
     super::idle_episodes::after_release(ctx, a.machine)?;
@@ -1393,14 +1575,18 @@ pub(crate) fn record_status(
         ],
     )?;
     match committed {
-        CommittedStatus::Ready => super::rollout::pod_event(ctx, event_type::POD_READY, &a)?,
+        CommittedStatus::Ready => {
+            // A ready pod has started, even when its start receipt is still on its way.
+            super::worker_receipts::first_start(ctx, &a)?;
+            super::rollout::pod_event(ctx, event_type::POD_READY, &a)?;
+        }
         CommittedStatus::Failed => super::rollout::pod_event(ctx, event_type::POD_FAILED, &a)?,
         CommittedStatus::Scheduled => {}
     }
     if committed == CommittedStatus::Ready || a.status == CommittedStatus::Ready {
         super::route_receipts::target_changed(ctx, &a.instance.app, &a.instance.pod)?;
     }
-    // Older workers may report readiness without a timestamped first-start receipt.
+    // Counts from this entry until the start receipt gives the earlier, measured time.
     if committed == CommittedStatus::Ready {
         super::activation::started(ctx, &a, None)?;
     }

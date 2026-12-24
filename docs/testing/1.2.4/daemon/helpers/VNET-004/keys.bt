@@ -1,0 +1,40 @@
+// Every private key a `wg` process writes or reads, from the kernel: nothing on the machines
+// is changed. The output holds key values: it is written 0600 and never leaves the runner.
+// The process is named by curtask->tgid: bpftrace's `pid` fails for processes of containers
+// when bpftrace itself is not in the kernel's first PID namespace.
+BEGIN { printf("READY\n"); }
+
+tracepoint:syscalls:sys_enter_execve
+/str(args->filename) == "/usr/bin/wg"/
+{
+  $p = curtask->tgid;
+  $cmd = str(args->argv[1]);
+  if ($cmd == "set") {
+    printf("E %d set %s\n", $p, str(args->argv[2]));
+  } else {
+    printf("E %d %s -\n", $p, $cmd);
+  }
+}
+
+tracepoint:syscalls:sys_enter_write
+/comm == "wg" && args->fd == 1 && args->count == 45/
+{
+  printf("W %d %s\n", curtask->tgid, str(args->buf, 46));
+}
+
+tracepoint:syscalls:sys_enter_read
+/comm == "wg"/
+{
+  @rbuf[tid] = (uint64)args->buf;
+}
+
+tracepoint:syscalls:sys_exit_read
+/@rbuf[tid]/
+{
+  if (args->ret == 45 || args->ret == 44) {
+    printf("R %d %s\n", curtask->tgid, str((uint8 *)@rbuf[tid], 46));
+  }
+  delete(@rbuf[tid]);
+}
+
+END { clear(@rbuf); }

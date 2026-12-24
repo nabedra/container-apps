@@ -1,0 +1,26 @@
+start 2026-12-23T00:38:19Z  00:38:19 up 4 min,  0 users,  load average: 3.28, 1.91, 0.78
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+kernel 7.0.0-1024-azure x86_64, 4 CPUs, 15983 MiB
+free where the fixture looks: 83G
+docker 29.4.2
+Python 3.14.4
+AppArmor on the host: wg (enforce)
+runner firmware, sys_vendor: Microsoft Corporation
+runner firmware, bios_vendor: Microsoft Corporation
+runner firmware, product_name: Virtual Machine
+runner firmware, bios_version: Hyper-V UEFI Release v4.1
+runner firmware, chassis_asset_tag: the fixed tag of Azure
+runner firmware, board_asset_tag has the form of an instance ID: no
+runner firmware, product_serial starts GoogleCloud-: no
+runner firmware, product_uuid starts ec2 (either byte order): no
+runner, /sys/hypervisor/uuid: absent
+commit of the checkout 0ef21dab9839383e91124ab4843f764e7a203e67
+files that differ from e1efb1ee627f25b15072538d53a0ca94a8098e37: 4
+of them outside docs/: 0
+ daemon/src/link/mod.rs | 2 ++
+ 1 file changed, 2 insertions(+)
+control build: 180 s
+== control: start 2026-12-23T00:41:21Z  00:41:21 up 7 min,  0 users,  load average: 5.23, 3.17, 1.46
+== control: binary sha256 b914933600284df830c05c1a103b87b3a94f14c17fc13dd9447e1b7235b90fa9, nca 1.2.5 (admin API v3)
+== control: check.py ended 0 at 2026-12-23T00:42:42Z  00:42:42 up 8 min,  0 users,  load average: 2.62, 2.75, 1.44
+end 2026-12-23T00:42:42Z  00:42:42 up 8 min,  0 users,  load average: 2.62, 2.75, 1.44; Docker objects left with prefix nca-l1: 0

@@ -1,0 +1,2656 @@
+
+======== start (check)  [07:29:56Z, 1.06, 1.02, 0.63]
+OBS start: 2026-12-23T07:29:56Z 07:29:56 up 11 min,  0 users,  load average: 1.06, 1.02, 0.63
+OBS clone commit 59b8ef3e
+OBS binary /home/runner/nca123/rel/nca-59b8ef3e 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd
+OBS nca version: nca 1.2.5 (admin API v3)
+OBS firmware hidden on m1: exit 0: entries of /sys/class/dmi/id: 0; /sys/hypervisor/uuid: absent; tmpfs mounts over dmi: 1
+OBS firmware hidden on m2: exit 0: entries of /sys/class/dmi/id: 0; /sys/hypervisor/uuid: absent; tmpfs mounts over dmi: 1
+OBS firmware hidden on m3: exit 0: entries of /sys/class/dmi/id: 0; /sys/hypervisor/uuid: absent; tmpfs mounts over dmi: 1
+
+======== S1 the fixture before anything  [07:30:25Z, 1.79, 1.21, 0.70]
+table inet fix {
+	set platform {
+		type ipv4_addr
+		elements = { 198.18.181.10, 198.18.181.11 }
+	}
+
+	set cut {
+		type ipv4_addr
+	}
+
+	chain forward {
+		type filter hook forward priority filter; policy drop;
+		ip saddr @cut counter packets 0 bytes 0 drop comment "cut"
+		ip daddr @cut counter packets 0 bytes 0 drop comment "cut"
+		ct state established,related accept
+		ip saddr 172.31.181.0/24 ip daddr @platform tcp dport 443 counter packets 0 bytes 0 accept comment "out to the platform"
+		ip saddr 172.31.181.0/24 counter packets 0 bytes 0 drop comment "blocked from inside"
+		counter packets 0 bytes 0 drop comment "blocked from outside"
+	}
+}
+
+-- m1
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+unit nca: inactive not-found
+containers: 
+docker networks: bridge host none 
+nft tables: table ip nat;table ip filter;
+links: docker0 eth0@if16 lo
+images: caddy:2.11.3 coredns/coredns:1.13.1 172.31.181.29:5000/live/busybox:stable
+nca on PATH: ['/usr/local/bin/nca', '/usr/bin/wg', 'nca', '1.2.5', '(admin', 'API', 'v3)']
+-- m2
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+unit nca: inactive not-found
+containers: 
+docker networks: bridge host none 
+nft tables: table ip nat;table ip filter;
+links: docker0 eth0@if17 lo
+images: caddy:2.11.3 coredns/coredns:1.13.1 172.31.181.29:5000/live/busybox:stable
+nca on PATH: ['/usr/local/bin/nca', '/usr/bin/wg', 'nca', '1.2.5', '(admin', 'API', 'v3)']
+-- m3
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+unit nca: inactive not-found
+containers: 
+docker networks: bridge host none 
+nft tables: table ip nat;table ip filter;
+links: docker0 eth0@if18 lo
+images: caddy:2.11.3 coredns/coredns:1.13.1 172.31.181.29:5000/live/busybox:stable
+nca on PATH: ['/usr/local/bin/nca', '/usr/bin/wg', 'nca', '1.2.5', '(admin', 'API', 'v3)']
+OBS probe from the website's container started: 07:30:26Z
+
+======== (1a, stopped website)  [07:30:26Z, 1.79, 1.21, 0.70]
+[m1]$ nca setup <token a> 
+nca setup on m1: exit 1 after 0.12 s (load 1.79); output:
+error: unavailable: the website platform.test did not answer: connect to 198.18.181.10:443: Connection refused (os error 111)
+OBS (1a, stopped website) /etc/docker/daemon.json unchanged: True
+OBS (1a, stopped website) exit 1 after 0.12 s; 07:30:27 up 12 min,  0 users,  load average: 1.79, 1.21, 0.70
+OBS (1a, stopped website) words in the message: {'platform.test': True, 'refused': True}
+residue of m1 before:
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+unit nca: inactive not-found
+containers: 
+docker networks: bridge host none 
+nft tables: table ip nat;table ip filter;
+links: docker0 eth0@if16 lo
+residue of m1 after:
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+unit nca: inactive not-found
+containers: 
+docker networks: bridge host none 
+nft tables: table ip nat;table ip filter;
+links: docker0 eth0@if16 lo
+OBS (1a, stopped website) residue lines that differ: []
+OBS (1a, stopped website) docker diff: 0 new entries, 0 gone
+new:
+  
+calls the website saw: []
+
+======== (1b, certificate for another host)  [07:30:27Z, 1.79, 1.21, 0.70]
+[m1]$ nca setup <token a> 
+nca setup on m1: exit 1 after 0.11 s (load 1.79); output:
+error: unavailable: the website platform.test did not answer: tls to 198.18.181.10:443: its certificate is for another host
+OBS (1b, certificate for another host) /etc/docker/daemon.json unchanged: True
+OBS (1b, certificate for another host) exit 1 after 0.11 s; 07:30:28 up 12 min,  0 users,  load average: 1.79, 1.21, 0.70
+OBS (1b, certificate for another host) words in the message: {'platform.test': True, 'certificate': True, 'host': True}
+residue of m1 before:
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+unit nca: inactive not-found
+containers: 
+docker networks: bridge host none 
+nft tables: table ip nat;table ip filter;
+links: docker0 eth0@if16 lo
+residue of m1 after:
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+unit nca: inactive not-found
+containers: 
+docker networks: bridge host none 
+nft tables: table ip nat;table ip filter;
+links: docker0 eth0@if16 lo
+OBS (1b, certificate for another host) residue lines that differ: []
+OBS (1b, certificate for another host) docker diff: 0 new entries, 0 gone
+new:
+  
+calls the website saw: [{"seq": 3, "kind": "tls_failed", "peer": "172.31.181.11", "cert": "wrong_host", "error": "SSLError: [SSL: SSLV3_ALERT_BAD_CERTIFICATE] sslv3 alert bad certificate (_ssl.c:1018)", "status": null}]
+
+======== (1c, refused token)  [07:30:28Z, 1.79, 1.21, 0.70]
+[m1]$ nca setup <token r> 
+nca setup on m1: exit 1 after 0.11 s (load 1.73); output:
+error: invalid: token: was refused by platform.test: it is expired, already used or revoked; get a new one there
+OBS (1c, refused token) /etc/docker/daemon.json unchanged: True
+OBS (1c, refused token) exit 1 after 0.11 s; 07:30:28 up 12 min,  0 users,  load average: 1.73, 1.21, 0.70
+OBS (1c, refused token) words in the message: {'platform.test': True, 'token': True, 'refused': True}
+residue of m1 before:
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+unit nca: inactive not-found
+containers: 
+docker networks: bridge host none 
+nft tables: table ip nat;table ip filter;
+links: docker0 eth0@if16 lo
+residue of m1 after:
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+unit nca: inactive not-found
+containers: 
+docker networks: bridge host none 
+nft tables: table ip nat;table ip filter;
+links: docker0 eth0@if16 lo
+OBS (1c, refused token) residue lines that differ: []
+OBS (1c, refused token) docker diff: 0 new entries, 0 gone
+new:
+  
+calls the website saw: [{"seq": 4, "kind": "tls_failed", "peer": "127.0.0.1", "cert": "good", "error": "SSLEOFError: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1018)", "status": null}, {"seq": 5, "kind": "check", "link": "r", "peer": "172.31.181.11", "has_code": true, "refused": "refused code", "status": 401}]
+
+======== (1d, wg missing)  [07:30:28Z, 1.73, 1.21, 0.70]
+[cluster.sh hide m1 wg] exit 0
+hid /usr/bin/wg
+[m1]$ nca setup <token a> 
+nca setup on m1: exit 1 after 0.10 s (load 1.73); output:
+error: unavailable: the program wg is missing: install the package wireguard-tools
+[cluster.sh unhide m1 wg] exit 0
+
+OBS (1d, wg missing) /etc/docker/daemon.json unchanged: True
+OBS (1d, wg missing) exit 1 after 0.1 s; 07:30:29 up 12 min,  0 users,  load average: 1.73, 1.21, 0.70
+OBS (1d, wg missing) words in the message: {'wg': True}
+residue of m1 before:
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+unit nca: inactive not-found
+containers: 
+docker networks: bridge host none 
+nft tables: table ip nat;table ip filter;
+links: docker0 eth0@if16 lo
+residue of m1 after:
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+unit nca: inactive not-found
+containers: 
+docker networks: bridge host none 
+nft tables: table ip nat;table ip filter;
+links: docker0 eth0@if16 lo
+OBS (1d, wg missing) residue lines that differ: []
+OBS (1d, wg missing) docker diff: 2 new entries, 0 gone
+new:
+  A /var/lib/nca-live/where-wg
+  C /var/lib/nca-live
+calls the website saw: [{"seq": 6, "kind": "tls_failed", "peer": "127.0.0.1", "cert": "good", "error": "SSLEOFError: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1018)", "status": null}]
+
+======== (2) nca setup <token>  [07:30:29Z, 1.73, 1.21, 0.70]
+OBS load below 8 before the counted part: 07:30:29 up 12 min,  0 users,  load average: 1.73, 1.21, 0.70
+OBS before (2): 07:30:29 up 12 min,  0 users,  load average: 1.73, 1.21, 0.70
+[m1]$ nca setup <token a> 
+nca setup on m1: exit 0 after 1.51 s (load 1.73); output:
+cluster         acme-prod (id 454e6ec5-1e42-4ec6-ae40-b35376aa352e)
+machine         0000000000000001 at 172.31.181.11:7400
+ca fingerprint  8eb8e8dacabc6f0879b6d9f2c4b4ed4359e57a5be954a3929941fa5edaa29082
+api key         <admin key>
+website         platform.test, which calls this cluster "acme-prod"
+link            link_ecdd8f3897db
+scope           admin (everything except backups, API keys, inviting controllers and other links)
+OBS (2) nca setup ended at 07:30:31Z
+OBS after (2): 07:30:31 up 12 min,  0 users,  load average: 1.73, 1.21, 0.70
+OBS (2) exit 0 after 1.51 s
+OBS (2) link list showed connected 0.04632725900000878 s after setup ended; rows: [{"created_at": 1798011031315, "id": "link_ecdd8f3897db", "last_answer_at": 1798011031512, "name": "acme-prod", "reason": null, "scope": "admin", "state": "connected", "url": "https://platform.test/link"}]
+[m1]$ nca link list   (exit 0)
+ID                 URL                         SCOPE  STATE      LAST ANSWER
+link_ecdd8f3897db  https://platform.test/link  admin  connected  2026-12-23T07:30:31Z
+OBS (2) admin keys in the output: 1 ; website host named: True ; website's cluster name named: True ; scope line: ['scope           admin (everything except backups, API keys, inviting controllers and other links)']
+OBS (2) the printed key: GET /v3/apps 200 ; with one character changed 401
+OBS (2) GET /v3/info through the link: 200 after 1623.6 ms; cluster_id 454e6ec5-1e42-4ec6-ae40-b35376aa352e ; setup printed 454e6ec5-1e42-4ec6-ae40-b35376aa352e
+OBS spec: cluster name acme-prod ; machines [('0000000000000001', '172.31.181.11:7400', 'controller', 'active', 'leader')] ; default route: 192.0.2.1 via 172.31.181.2 dev eth0 src 172.31.181.11 uid 0 
+OBS (2) files of the daemon: units: /etc/systemd/system/nca.service  | /etc/nca: 2 entries | /var/lib/nca: 31 entries | /run/nca: 2 entries | unit nca: active enabled | containers: nca-caddy nca-caddy-dns  | docker networks: bridge host nca none  | nft tables: table ip nat;table ip filter;table inet nca_meter;table inet nca;table inet nca_overlay_auth; | links: docker0 eth0@if16 lo nca-wg nca0
+
+======== (3) two joins and a deploy by the website  [07:30:33Z, 1.59, 1.19, 0.70]
+[m2]$ nca join (after `nca machine invite --role controller` on m1)
+joined as machine 0000000000000002
+[m3]$ nca join (after `nca machine invite --role controller` on m1)
+joined as machine 0000000000000003
+OBS (3) all 3 machines active and voters: True
+OBS (3) machines: [('0000000000000001', '172.31.181.11:7400', 'controller', 'active', 'leader'), ('0000000000000002', '172.31.181.12:7400', 'controller', 'active', 'follower'), ('0000000000000003', '172.31.181.13:7400', 'controller', 'active', 'follower')]
+OBS (3) POST /v3/deploy through the link: 200 {"action":"created","app_id":null,"changes":[{"action":"create","diff":{"connects_to":{"after":[],"before":null},"id":{"after":"web","before":null},"labels":{"after":{},"before":null},"max_runtime":{"after":null,"before":null},"pod_spec":{"after":{"command":["sh","-c","echo \"ok $STAMP\" > /tmp/inde
+OBS (3) deployment through the link: 200 ready
+OBS (3) pods: [('web:0:45', '0000000000000001', 'ready', True), ('web:1:45', '0000000000000002', 'ready', True), ('web:2:45', '0000000000000003', 'ready', True)]
+OBS (3) running containers of the app per machine: {"m1": ["web/main/0 b65b789872727de26f6c2c7e76e03b29001e7681040e048287ebc44f717c03e3 2026-12-23T07:30:39.770960333Z true"], "m2": ["web/main/1 0dde0eff571cad222bab95efaa6f63b320cc1ac4286c30c7c64e4755a7a4c2a4 2026-12-23T07:30:39.778161354Z true"], "m3": ["web/main/2 e2f150354c939a8d7df27a3545bfa019dd6dc23b419852dcb1202bfc9ca33818 2026-12-23T07:30:39.779408906Z true"]}
+
+======== (4) listening sockets with one link  [07:30:41Z, 1.46, 1.17, 0.70]
+listening sockets of m1 (linked-1), normalized:
+  tcp *:80 caddy
+  tcp 0.0.0.0:7400 nca
+  tcp 100.64.0.1:53 nca
+  tcp 127.0.0.11:* -
+  tcp 127.0.0.1:2019 caddy
+  tcp 127.0.0.1:2053 coredns
+  tcp 127.0.0.1:2054 nca
+  tcp 127.0.0.1:eph containerd
+  udp 0.0.0.0:7400 nca
+  udp 0.0.0.0:eph -
+  udp 100.64.0.1:53 nca
+  udp 127.0.0.11:* -
+  udp 127.0.0.1:2053 coredns
+  udp [::]:eph -
+listening sockets of m2 (linked-1), normalized:
+  tcp 0.0.0.0:7400 nca
+  tcp 100.64.1.1:53 nca
+  tcp 127.0.0.11:* -
+  tcp 127.0.0.1:eph containerd
+  udp 0.0.0.0:7400 nca
+  udp 0.0.0.0:eph -
+  udp 100.64.1.1:53 nca
+  udp 127.0.0.11:* -
+  udp [::]:eph -
+listening sockets of m3 (linked-1), normalized:
+  tcp 0.0.0.0:7400 nca
+  tcp 100.64.2.1:53 nca
+  tcp 127.0.0.11:* -
+  tcp 127.0.0.1:eph containerd
+  udp 0.0.0.0:7400 nca
+  udp 0.0.0.0:eph -
+  udp 100.64.2.1:53 nca
+  udp 127.0.0.11:* -
+  udp [::]:eph -
+OBS (4) from the WSL host, inside the cluster's network: {'172.31.181.11:80': 'open', '172.31.181.11:443': 'ConnectionRefusedError', '172.31.181.11:7400': 'open', '172.31.181.12:7400': 'open', '172.31.181.13:7400': 'open'}
+
+======== (5) calls, another key, the same command again  [07:31:02Z, 1.05, 1.09, 0.68]
+OBS (5) link a, calls after the first answer: {"first_ok_ms": 1798011031510, "calls_total": 24, "calls_after": 21, "check_calls_after": 0, "with_code_field": 0, "mentioning_a_token": 0, "mentioning_a_code_elsewhere": 0, "before_first_answer": [{"kind": "check", "has_code": true, "key_len": null, "status": 200}, {"kind": "check", "has_code": true, "key_len": null, "status": 200}, {"kind": "link", "has_code": true, "key_len": 43, "status": 200}]}
+[m1]$ nca setup <token a> 
+nca setup on m1: exit 0 after 0.05 s (load 1.05); output:
+website         platform.test, which calls this cluster "acme-prod"
+link            link_ecdd8f3897db
+scope           admin (everything except backups, API keys, inviting controllers and other links)
+OBS (5) the same `nca setup <token>` on m1 again: exit 0 after 0.05 s
+OBS (5) calls since then: 9 ; kinds {'tls_failed': 6, 'link': 3} ; with code 0
+OBS (5) links after it: ['link_ecdd8f3897db']
+OBS (5) the same code with another key: 401 ; as a check call: 401
+OBS (5) website violations: []
+OBS first capture stopped: 07:31:09Z
+
+======== (6) a second website on the running cluster  [07:31:09Z, 0.89, 1.05, 0.67]
+[m1]$ nca link list   (exit 0)
+ID                 URL                         SCOPE  STATE      LAST ANSWER
+link_ecdd8f3897db  https://platform.test/link  admin  connected  2026-12-23T07:30:31Z
+[m1]$ nca setup <token b> 
+nca setup on m1: exit 0 after 0.32 s (load 0.90); output:
+website         platform2.test, which calls this cluster "acme-prod"
+link            link_2632ae9fd1b0
+scope           admin (everything except backups, API keys, inviting controllers and other links)
+OBS (6) exit 0 after 0.32 s; 07:31:13 up 12 min,  0 users,  load average: 0.90, 1.05, 0.68
+OBS (6) before: {"cluster_id": "454e6ec5-1e42-4ec6-ae40-b35376aa352e", "machines": [["0000000000000001", "172.31.181.11:7400", "controller"], ["0000000000000002", "172.31.181.12:7400", "controller"], ["0000000000000003", "172.31.181.13:7400", "controller"]], "pods": [["web:0:45", "0000000000000001"], ["web:1:45", "0000000000000002"], ["web:2:45", "0000000000000003"]], "containers": {"m1": ["web/main/0 b65b789872727de26f6c2c7e76e03b29001e7681040e048287ebc44f717c03e3 2026-12-23T07:30:39.770960333Z true"], "m2": ["web/main/1 0dde0eff571cad222bab95efaa6f63b320cc1ac4286c30c7c64e4755a7a4c2a4 2026-12-23T07:30:39.778161354Z true"], "m3": ["web/main/2 e2f150354c939a8d7df27a3545bfa019dd6dc23b419852dcb1202bfc9ca33818 2026-12-23T07:30:39.779408906Z true"]}}
+OBS (6) after: {"cluster_id": "454e6ec5-1e42-4ec6-ae40-b35376aa352e", "machines": [["0000000000000001", "172.31.181.11:7400", "controller"], ["0000000000000002", "172.31.181.12:7400", "controller"], ["0000000000000003", "172.31.181.13:7400", "controller"]], "pods": [["web:0:45", "0000000000000001"], ["web:1:45", "0000000000000002"], ["web:2:45", "0000000000000003"]], "containers": {"m1": ["web/main/0 b65b789872727de26f6c2c7e76e03b29001e7681040e048287ebc44f717c03e3 2026-12-23T07:30:39.770960333Z true"], "m2": ["web/main/1 0dde0eff571cad222bab95efaa6f63b320cc1ac4286c30c7c64e4755a7a4c2a4 2026-12-23T07:30:39.778161354Z true"], "m3": ["web/main/2 e2f150354c939a8d7df27a3545bfa019dd6dc23b419852dcb1202bfc9ca33818 2026-12-23T07:30:39.779408906Z true"]}}
+OBS (6) equal: {'cluster_id': True, 'machines': True, 'pods': True, 'containers': True}
+[m1]$ nca link list   (exit 0)
+ID                 URL                          SCOPE  STATE      LAST ANSWER
+link_2632ae9fd1b0  https://platform2.test/link  admin  connected  2026-12-23T07:31:13Z
+link_ecdd8f3897db  https://platform.test/link   admin  connected  2026-12-23T07:30:31Z
+OBS (6) links before: [{"created_at": 1798011031315, "id": "link_ecdd8f3897db", "last_answer_at": 1798011031512, "name": "acme-prod", "reason": null, "scope": "admin", "state": "connected", "url": "https://platform.test/link"}]
+OBS (6) links after: [{"created_at": 1798011073405, "id": "link_2632ae9fd1b0", "last_answer_at": 1798011073512, "name": "acme-prod", "reason": null, "scope": "admin", "state": "connected", "url": "https://platform2.test/link"}, {"created_at": 1798011031315, "id": "link_ecdd8f3897db", "last_answer_at": 1798011031512, "name": "acme-prod", "reason": null, "scope": "admin", "state": "connected", "url": "https://platform.test/link"}]
+OBS (6) GET /v3/info through the first link: 200 454e6ec5-1e42-4ec6-ae40-b35376aa352e
+OBS (6) GET /v3/info through the second link: 200 454e6ec5-1e42-4ec6-ae40-b35376aa352e
+OBS (6) link b, calls after the first answer: {"first_ok_ms": 1798011073510, "calls_total": 6, "calls_after": 4, "check_calls_after": 0, "with_code_field": 0, "mentioning_a_token": 0, "mentioning_a_code_elsewhere": 0, "before_first_answer": [{"kind": "check", "has_code": true, "key_len": null, "status": 200}, {"kind": "link", "has_code": true, "key_len": 43, "status": 200}]}
+listening sockets of m1 (linked-2), normalized:
+  tcp *:80 caddy
+  tcp 0.0.0.0:7400 nca
+  tcp 100.64.0.1:53 nca
+  tcp 127.0.0.11:* -
+  tcp 127.0.0.1:2019 caddy
+  tcp 127.0.0.1:2053 coredns
+  tcp 127.0.0.1:2054 nca
+  tcp 127.0.0.1:eph containerd
+  udp 0.0.0.0:7400 nca
+  udp 0.0.0.0:eph -
+  udp 100.64.0.1:53 nca
+  udp 127.0.0.11:* -
+  udp 127.0.0.1:2053 coredns
+  udp [::]:eph -
+listening sockets of m2 (linked-2), normalized:
+  tcp 0.0.0.0:7400 nca
+  tcp 100.64.1.1:53 nca
+  tcp 127.0.0.11:* -
+  tcp 127.0.0.1:eph containerd
+  udp 0.0.0.0:7400 nca
+  udp 0.0.0.0:eph -
+  udp 100.64.1.1:53 nca
+  udp 127.0.0.11:* -
+  udp [::]:eph -
+listening sockets of m3 (linked-2), normalized:
+  tcp 0.0.0.0:7400 nca
+  tcp 100.64.2.1:53 nca
+  tcp 127.0.0.11:* -
+  tcp 127.0.0.1:eph containerd
+  udp 0.0.0.0:7400 nca
+  udp 0.0.0.0:eph -
+  udp 100.64.2.1:53 nca
+  udp 127.0.0.11:* -
+  udp [::]:eph -
+
+======== (7) another clean machine, setup killed after the cluster was created  [07:31:22Z, 0.82, 1.04, 0.67]
+m4 172.31.181.14
+OBS firmware hidden on m4: exit 0: entries of /sys/class/dmi/id: 0; /sys/hypervisor/uuid: absent; tmpfs mounts over dmi: 1
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+unit nca: inactive not-found
+containers: 
+docker networks: bridge host none 
+nft tables: table ip nat;table ip filter;
+links: docker0 eth0@if20 lo
+[m4]$ nca setup <token c> 
+nca setup on m4: exit 137 after 8.29 s (load 0.85); output:
+cluster         acme-prod (id 45f55f41-ce0d-47b5-aebd-c8a55baa4773)
+machine         0000000000000001 at 172.31.181.14:7400
+ca fingerprint  ad3e2af16d03a27373a0fbcbe1d36eeaf3d56505e252f909e2c6040880f3a23e
+api key         <admin key>
+OBS m4: check calls of token c when signalled: 2; at 07:31:38Z
+pid: 1593
+SigIgn:	0000000000001000
+SigCgt:	0000000100000442
+sent SIGKILL, pkill exit 0
+OBS m4: the interrupted command: exit 137
+OBS m4: after the interruption: cluster 45f55f41-ce0d-47b5-aebd-c8a55baa4773 acme-prod ; links []
+[m4]$ nca setup <token c> 
+nca setup on m4: exit 0 after 0.45 s (load 0.85); output:
+website         platform.test, which calls this cluster "acme-prod"
+link            link_926b7b2f1dde
+scope           admin (everything except backups, API keys, inviting controllers and other links)
+OBS (7) the same command again: exit 0 after 0.45 s; 07:31:39 up 13 min,  0 users,  load average: 0.85, 1.03, 0.68
+OBS (7) cluster after: 45f55f41-ce0d-47b5-aebd-c8a55baa4773 acme-prod ; same as after the kill: True
+OBS (7) machines: [('0000000000000001', '172.31.181.14:7400', 'controller', 'active', 'leader')]
+[m4]$ nca link list   (exit 0)
+ID                 URL                         SCOPE  STATE      LAST ANSWER
+link_926b7b2f1dde  https://platform.test/link  admin  connected  2026-12-23T07:31:39Z
+OBS (7) links: [{"created_at": 1798011098807, "id": "link_926b7b2f1dde", "last_answer_at": 1798011099031, "name": "acme-prod", "reason": null, "scope": "admin", "state": "connected", "url": "https://platform.test/link"}]
+OBS (7) GET /v3/info through the link: 200 45f55f41-ce0d-47b5-aebd-c8a55baa4773
+OBS (7) cluster IDs in the calls of this token: ['45f55f41-ce0d-47b5-aebd-c8a55baa4773'] ; website bound: True
+calls of link c (first 8): [{"seq": 109, "kind": "check", "link": "c", "peer": "172.31.181.14", "has_code": true, "status": 200}, {"seq": 122, "kind": "check", "link": "c", "peer": "172.31.181.14", "has_code": true, "status": null}, {"seq": 124, "kind": "check", "link": "c", "peer": "172.31.181.14", "has_code": true, "status": 200}, {"seq": 125, "kind": "link", "link": "c", "peer": "172.31.181.14", "has_code": true, "key_len": 43, "version": "1.2.5", "cluster_id": "45f55f41-ce0d-47b5-aebd-c8a55baa4773", "status": 200}, {"seq": 129, "kind": "link", "link": "c", "peer": "172.31.181.14", "has_code": false, "key_len": 43, "version": "1.2.5", "cluster_id": "45f55f41-ce0d-47b5-aebd-c8a55baa4773", "status": 200}, {"seq": 130, "kind": "link", "link": "c", "peer": "172.31.181.14", "has_code": false, "key_len": 43, "version": "1.2.5", "cluster_id": "45f55f41-ce0d-47b5-aebd-c8a55baa4773", "status": 200}, {"seq": 131, "kind": "link", "link": "c", "peer": "172.31.181.14", "has_code": false, "key_len": 43, "version": "1.2.5", "cluster_id": "45f55f41-ce0d-47b5-aebd-c8a55baa4773", "status": 200}]
+
+======== extra: the used token on a bare machine; --advertise and Ctrl-C  [07:31:41Z, 0.85, 1.03, 0.68]
+m5 172.31.181.15
+OBS firmware hidden on m5: exit 0: entries of /sys/class/dmi/id: 0; /sys/hypervisor/uuid: absent; tmpfs mounts over dmi: 1
+[m5]$ nca setup <token a> 
+nca setup on m5: exit 1 after 0.10 s (load 1.04); output:
+error: invalid: token: was refused by platform.test: it is expired, already used or revoked; get a new one there
+OBS extra: the used token on m5: exit 1 after 0.1 s; residue lines that differ: []
+2: eth0    inet 172.31.181.15/24 brd 172.31.181.255 scope global eth0\       valid_lft forever preferred_lft forever
+2: eth0    inet 172.31.181.75/24 scope global secondary eth0\       valid_lft forever preferred_lft forever
+192.0.2.1 via 172.31.181.2 dev eth0 src 172.31.181.15 uid 0 
+    cache
+[m5]$ nca setup <token d> --advertise 172.31.181.75:7400
+nca setup on m5: exit 1 after 8.29 s (load 0.96); output:
+cluster         acme-prod (id 7e76c478-0da7-4500-8c50-b5030479bc50)
+machine         0000000000000001 at 172.31.181.75:7400
+ca fingerprint  6aba1af1ec2158dabde6af248baec31a88eda35b0fab07ac46f5d67a5c54dd21
+api key         <admin key>
+error: unavailable: interrupted: this machine is in its cluster, and the link may not be there yet; `nca setup` with the token and no other option finishes it
+OBS m5: check calls of token d when signalled: 2; at 07:31:57Z
+pid: 1663
+SigIgn:	0000000000001000
+SigCgt:	0000000100000442
+sent SIGINT
+gone after 100 ms
+OBS m5: the interrupted command: exit 1
+OBS m5: after the interruption: cluster 7e76c478-0da7-4500-8c50-b5030479bc50 acme-prod ; links []
+[m5]$ nca setup <token d> --advertise 172.31.181.75:7400
+nca setup on m5: exit 1 after 0.09 s (load 0.96); output:
+error: conflict: this machine already belongs to cluster "acme-prod" (id 7e76c478-0da7-4500-8c50-b5030479bc50); nca setup does not start another cluster here; to link it, run `nca setup` with the token and no other option
+OBS extra: the same command with --advertise again: exit 1 after 0.09 s
+OBS extra: links: []
+[m5]$ nca setup <token d> 
+nca setup on m5: exit 0 after 0.31 s (load 0.96); output:
+website         platform.test, which calls this cluster "acme-prod"
+link            link_d7aa0457fa0f
+scope           admin (everything except backups, API keys, inviting controllers and other links)
+OBS extra: then without the option: exit 0 after 0.31 s
+OBS extra: links: [{"created_at": 1798011117866, "id": "link_d7aa0457fa0f", "last_answer_at": 1798011117894, "name": "acme-prod", "reason": null, "scope": "admin", "state": "connected", "url": "https://platform.test/link"}]
+OBS extra: machines of m5's cluster: [('0000000000000001', '172.31.181.75:7400', 'controller', 'active', 'leader')]
+
+======== (4) the cluster stays up, with the probe and the capture, until 16 minutes after the setup of (2)  [07:31:58Z, 0.96, 1.05, 0.69]
+  117 s after setup, load 0.75: links of m1 ['connected', 'connected']; sockets differ from the first sample: []
+  147 s after setup, load 0.46: links of m1 ['connected', 'connected']; sockets differ from the first sample: []
+  178 s after setup, load 0.27: links of m1 ['connected', 'connected']; sockets differ from the first sample: []
+  208 s after setup, load 0.25: links of m1 ['connected', 'connected']; sockets differ from the first sample: []
+  238 s after setup, load 0.50: links of m1 ['connected', 'connected']; sockets differ from the first sample: []
+  268 s after setup, load 0.30: links of m1 ['connected', 'connected']; sockets differ from the first sample: []
+  298 s after setup, load 0.40: links of m1 ['connected', 'connected']; sockets differ from the first sample: []
+  329 s after setup, load 0.40: links of m1 ['connected', 'connected']; sockets differ from the first sample: []
+  359 s after setup, load 0.56: links of m1 ['connected', 'connected']; sockets differ from the first sample: []
+  389 s after setup, load 0.40: links of m1 ['connected', 'connected']; sockets differ from the first sample: []
+  419 s after setup, load 0.36: links of m1 ['connected', 'connected']; sockets differ from the first sample: []
+  450 s after setup, load 0.50: links of m1 ['connected', 'connected']; sockets differ from the first sample: []
+  480 s after setup, load 0.30: links of m1 ['connected', 'connected']; sockets differ from the first sample: []
+  510 s after setup, load 0.18: links of m1 ['connected', 'connected']; sockets differ from the first sample: []
+  540 s after setup, load 0.11: links of m1 ['connected', 'connected']; sockets differ from the first sample: []
+  571 s after setup, load 0.20: links of m1 ['connected', 'connected']; sockets differ from the first sample: []
+  601 s after setup, load 0.12: links of m1 ['connected', 'connected']; sockets differ from the first sample: []
+  631 s after setup, load 0.07: links of m1 ['connected', 'connected']; sockets differ from the first sample: []
+  661 s after setup, load 0.15: links of m1 ['connected', 'connected']; sockets differ from the first sample: []
+  691 s after setup, load 0.36: links of m1 ['connected', 'connected']; sockets differ from the first sample: []
+  722 s after setup, load 0.22: links of m1 ['connected', 'connected']; sockets differ from the first sample: []
+  752 s after setup, load 0.13: links of m1 ['connected', 'connected']; sockets differ from the first sample: []
+  782 s after setup, load 0.15: links of m1 ['connected', 'connected']; sockets differ from the first sample: []
+  812 s after setup, load 0.54: links of m1 ['connected', 'connected']; sockets differ from the first sample: []
+  843 s after setup, load 0.32: links of m1 ['connected', 'connected']; sockets differ from the first sample: []
+  873 s after setup, load 0.26: links of m1 ['connected', 'connected']; sockets differ from the first sample: []
+  903 s after setup, load 0.36: links of m1 ['connected', 'connected']; sockets differ from the first sample: []
+  933 s after setup, load 0.57: links of m1 ['connected', 'connected']; sockets differ from the first sample: []
+  960 s after setup, load 0.37: links of m1 ['connected', 'connected']; sockets differ from the first sample: []
+OBS (4) listening sockets of m1-m3 sampled every 30 s: 29 samples; differing from the first: 0 []
+OBS (4) states of m1's links over those samples: [[["connected", "connected"], 29]]
+OBS (4) seconds since the setup of (2) ended: 960
+listening sockets of m1 (linked-late), normalized:
+  tcp *:80 caddy
+  tcp 0.0.0.0:7400 nca
+  tcp 100.64.0.1:53 nca
+  tcp 127.0.0.11:* -
+  tcp 127.0.0.1:2019 caddy
+  tcp 127.0.0.1:2053 coredns
+  tcp 127.0.0.1:2054 nca
+  tcp 127.0.0.1:eph containerd
+  udp 0.0.0.0:7400 nca
+  udp 0.0.0.0:eph -
+  udp 100.64.0.1:53 nca
+  udp 127.0.0.11:* -
+  udp 127.0.0.1:2053 coredns
+  udp [::]:eph -
+listening sockets of m2 (linked-late), normalized:
+  tcp 0.0.0.0:7400 nca
+  tcp 100.64.1.1:53 nca
+  tcp 127.0.0.11:* -
+  tcp 127.0.0.1:eph containerd
+  udp 0.0.0.0:7400 nca
+  udp 0.0.0.0:eph -
+  udp 100.64.1.1:53 nca
+  udp 127.0.0.11:* -
+  udp [::]:eph -
+listening sockets of m3 (linked-late), normalized:
+  tcp 0.0.0.0:7400 nca
+  tcp 100.64.2.1:53 nca
+  tcp 127.0.0.11:* -
+  tcp 127.0.0.1:eph containerd
+  udp 0.0.0.0:7400 nca
+  udp 0.0.0.0:eph -
+  udp 100.64.2.1:53 nca
+  udp 127.0.0.11:* -
+  udp [::]:eph -
+OBS (4) at the end, from the WSL host, inside the cluster's network: {'172.31.181.11:80': 'open', '172.31.181.11:443': 'ConnectionRefusedError', '172.31.181.11:7400': 'open', '172.31.181.12:7400': 'open', '172.31.181.13:7400': 'open'}
+[m1]$ nca link list   (exit 0)
+ID                 URL                          SCOPE  STATE      LAST ANSWER
+link_2632ae9fd1b0  https://platform2.test/link  admin  connected  2026-12-23T07:46:11Z
+link_ecdd8f3897db  https://platform.test/link   admin  connected  2026-12-23T07:46:30Z
+OBS (4) at the end, GET /v3/info through the first link: 200 454e6ec5-1e42-4ec6-ae40-b35376aa352e
+OBS (4) at the end, GET /v3/info through the second link: 200 454e6ec5-1e42-4ec6-ae40-b35376aa352e
+OBS (5) at the end, link a, calls after the first answer: {"first_ok_ms": 1798011031510, "calls_total": 497, "calls_after": 494, "check_calls_after": 2, "with_code_field": 3, "mentioning_a_token": 0, "mentioning_a_code_elsewhere": 0, "before_first_answer": [{"kind": "check", "has_code": true, "key_len": null, "status": 200}, {"kind": "check", "has_code": true, "key_len": null, "status": 200}, {"kind": "link", "has_code": true, "key_len": 43, "status": 200}]}
+OBS (5) at the end, link b, calls after the first answer: {"first_ok_ms": 1798011073510, "calls_total": 467, "calls_after": 465, "check_calls_after": 0, "with_code_field": 0, "mentioning_a_token": 0, "mentioning_a_code_elsewhere": 0, "before_first_answer": [{"kind": "check", "has_code": true, "key_len": null, "status": 200}, {"kind": "link", "has_code": true, "key_len": 43, "status": 200}]}
+OBS (5) at the end, link c, calls after the first answer: {"first_ok_ms": 1798011099028, "calls_total": 454, "calls_after": 450, "check_calls_after": 0, "with_code_field": 0, "mentioning_a_token": 0, "mentioning_a_code_elsewhere": 0, "before_first_answer": [{"kind": "check", "has_code": true, "key_len": null, "status": 200}, {"kind": "check", "has_code": true, "key_len": null, "status": 200}, {"kind": "check", "has_code": true, "key_len": null, "status": 200}, {"kind": "link", "has_code": true, "key_len": 43, "status": 200}]}
+OBS (5) at the end, link d, calls after the first answer: {"first_ok_ms": 1798011117891, "calls_total": 442, "calls_after": 438, "check_calls_after": 0, "with_code_field": 0, "mentioning_a_token": 0, "mentioning_a_code_elsewhere": 0, "before_first_answer": [{"kind": "check", "has_code": true, "key_len": null, "status": 200}, {"kind": "check", "has_code": true, "key_len": null, "status": 200}, {"kind": "check", "has_code": true, "key_len": null, "status": 200}, {"kind": "link", "has_code": true, "key_len": 43, "status": 200}]}
+
+======== firmware as each daemon saw and logged it  [07:46:36Z, 0.34, 0.34, 0.44]
+OBS firmware m1: daemon pid 2144, entries of /sys/class/dmi/id as it sees it: 0; log lines with firmware_cloud: {'no supported cloud': 2}; lines naming 169.254: 0
+2026-12-23T07:30:30.787090+00:00 m1 nca[2144]: 2026-12-23T07:30:30.787028Z  INFO nabedra_container_apps::machine::facts: the firmware names no supported cloud: no instance metadata is read firmware_cloud="none"
+2026-12-23T07:30:31.006791+00:00 m1 nca[2144]: 2026-12-23T07:30:31.006763Z  INFO nabedra_container_apps::machine::facts: the firmware names no supported cloud: no instance metadata is read firmware_cloud="none"
+OBS firmware m2: daemon pid 1674, entries of /sys/class/dmi/id as it sees it: 0; log lines with firmware_cloud: {'no supported cloud': 2}; lines naming 169.254: 0
+2026-12-23T07:30:34.345738+00:00 m2 nca[1674]: 2026-12-23T07:30:34.345695Z  INFO nabedra_container_apps::machine::facts: the firmware names no supported cloud: no instance metadata is read firmware_cloud="none"
+2026-12-23T07:30:34.560911+00:00 m2 nca[1674]: 2026-12-23T07:30:34.560871Z  INFO nabedra_container_apps::machine::facts: the firmware names no supported cloud: no instance metadata is read firmware_cloud="none"
+OBS firmware m3: daemon pid 1673, entries of /sys/class/dmi/id as it sees it: 0; log lines with firmware_cloud: {'no supported cloud': 2}; lines naming 169.254: 0
+2026-12-23T07:30:35.478503+00:00 m3 nca[1673]: 2026-12-23T07:30:35.478470Z  INFO nabedra_container_apps::machine::facts: the firmware names no supported cloud: no instance metadata is read firmware_cloud="none"
+2026-12-23T07:30:35.694065+00:00 m3 nca[1673]: 2026-12-23T07:30:35.694017Z  INFO nabedra_container_apps::machine::facts: the firmware names no supported cloud: no instance metadata is read firmware_cloud="none"
+OBS firmware m4: daemon pid 1659, entries of /sys/class/dmi/id as it sees it: 0; log lines with firmware_cloud: {'no supported cloud': 2}; lines naming 169.254: 0
+2026-12-23T07:31:37.926966+00:00 m4 nca[1659]: 2026-12-23T07:31:37.926932Z  INFO nabedra_container_apps::machine::facts: the firmware names no supported cloud: no instance metadata is read firmware_cloud="none"
+2026-12-23T07:31:38.147336+00:00 m4 nca[1659]: 2026-12-23T07:31:38.147298Z  INFO nabedra_container_apps::machine::facts: the firmware names no supported cloud: no instance metadata is read firmware_cloud="none"
+OBS firmware m5: daemon pid 1730, entries of /sys/class/dmi/id as it sees it: 0; log lines with firmware_cloud: {'no supported cloud': 2}; lines naming 169.254: 0
+2026-12-23T07:31:56.589235+00:00 m5 nca[1730]: 2026-12-23T07:31:56.589209Z  INFO nabedra_container_apps::machine::facts: the firmware names no supported cloud: no instance metadata is read firmware_cloud="none"
+2026-12-23T07:31:56.811152+00:00 m5 nca[1730]: 2026-12-23T07:31:56.811126Z  INFO nabedra_container_apps::machine::facts: the firmware names no supported cloud: no instance metadata is read firmware_cloud="none"
+
+======== (4) probe and captures  [07:46:36Z, 0.34, 0.34, 0.44]
+OBS probe: {"from_ms": 1798011026454, "to_ms": 1798011996611, "targets": {"172.31.181.11:80": {"connected": 0, "refused": 0, "timeout": 485, "other": {}}, "172.31.181.11:443": {"connected": 0, "refused": 0, "timeout": 485, "other": {}}, "172.31.181.11:7400": {"connected": 0, "refused": 0, "timeout": 485, "other": {}}, "172.31.181.12:80": {"connected": 0, "refused": 0, "timeout": 485, "other": {}}, "172.31.181.12:443": {"connected": 0, "refused": 0, "timeout": 485, "other": {}}, "172.31.181.12:7400": {"connected": 0, "refused": 0, "timeout": 485, "other": {}}, "172.31.181.13:80": {"connected": 0, "refused": 0, "timeout": 485, "other": {}}, "172.31.181.13:443": {"connected": 0, "refused": 0, "timeout": 485, "other": {}}, "172.31.181.13:7400": {"connected": 0, "refused": 0, "timeout": 485, "other": {}}, "127.0.0.1:443": {"connected": 970, "refused": 0, "timeout": 0, "other": {}}}}
+OBS (4) seconds the probe ran: 970 ; of them after the setup of (2) ended: 965
+OBS (4) the second capture stopped this many seconds after the setup of (2) ended: 966
+OBS flows n1: {
+ "from_inside": {
+  "172.31.181.11 > 198.18.181.10:443": {
+   "syn": 29,
+   "accepted": 28
+  }
+ },
+ "from_outside": {
+  "198.18.181.10 > 172.31.181.11:80": {
+   "syn": 20,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.12:443": {
+   "syn": 20,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.11:7400": {
+   "syn": 20,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.12:80": {
+   "syn": 20,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.11:443": {
+   "syn": 20,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.12:7400": {
+   "syn": 20,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.13:443": {
+   "syn": 20,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.13:7400": {
+   "syn": 20,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.13:80": {
+   "syn": 20,
+   "accepted": 0
+  }
+ },
+ "not_tcp": {},
+ "syn_times_to_platform": {
+  "172.31.181.11": [
+   1798011026.996484,
+   1798011027.931454,
+   1798011028.695227,
+   1798011030.17336,
+   1798011031.312577,
+   1798011031.509861,
+   1798011033.510868,
+   1798011033.514013,
+   1798011033.514399,
+   1798011035.514522,
+   1798011037.515452,
+   1798011039.516939,
+   1798011039.520237,
+   1798011039.535877,
+   1798011041.521562,
+   1798011041.524751,
+   1798011041.526348,
+   1798011043.525508,
+   1798011045.526564,
+   1798011047.527493,
+   1798011049.528854,
+   1798011051.529555,
+   1798011053.531022,
+   1798011055.532137,
+   1798011057.53253,
+   1798011059.533971,
+   1798011061.534625,
+   1798011063.535959,
+   1798011065.536895
+  ]
+ },
+ "inside_to_other_than_platform": [],
+ "accepted_from_outside": []
+}
+OBS flows n2: {
+ "from_inside": {
+  "172.31.181.11 > 198.18.181.10:443": {
+   "syn": 450,
+   "accepted": 450
+  },
+  "172.31.181.11 > 198.18.181.11:443": {
+   "syn": 458,
+   "accepted": 458
+  },
+  "172.31.181.14 > 198.18.181.10:443": {
+   "syn": 449,
+   "accepted": 449
+  },
+  "172.31.181.15 > 198.18.181.10:443": {
+   "syn": 431,
+   "accepted": 431
+  }
+ },
+ "from_outside": {
+  "198.18.181.10 > 172.31.181.11:443": {
+   "syn": 457,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.13:80": {
+   "syn": 457,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.13:7400": {
+   "syn": 454,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.12:80": {
+   "syn": 457,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.13:443": {
+   "syn": 455,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.11:7400": {
+   "syn": 449,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.12:7400": {
+   "syn": 454,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.12:443": {
+   "syn": 455,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.11:80": {
+   "syn": 457,
+   "accepted": 0
+  }
+ },
+ "not_tcp": {},
+ "syn_times_to_platform": {
+  "172.31.181.11": [
+   1798011069.538294,
+   1798011071.540205,
+   1798011073.402008,
+   1798011073.509954,
+   1798011073.541501,
+   1798011075.510915,
+   1798011075.542516,
+   1798011075.545572,
+   1798011075.5465,
+   1798011077.511442,
+   1798011077.514894,
+   1798011077.515812,
+   1798011077.547011,
+   1798011079.515887,
+   1798011079.547406,
+   1798011081.516654,
+   1798011081.549133,
+   1798011083.517354,
+   1798011083.551015,
+   1798011085.518556,
+   1798011085.551955,
+   1798011087.520454,
+   1798011087.552912,
+   1798011089.520434,
+   1798011089.553944,
+   1798011091.521574,
+   1798011091.555049,
+   1798011093.522885,
+   1798011093.555154,
+   1798011095.524138,
+   1798011095.556505,
+   1798011097.525092,
+   1798011097.557868,
+   1798011099.525344,
+   1798011099.558663,
+   1798011101.526317,
+   1798011101.559782,
+   1798011103.527621,
+   1798011103.560451,
+   1798011105.528988,
+   1798011105.562148,
+   1798011107.529706,
+   1798011107.56384,
+   1798011109.530701,
+   1798011109.565147,
+   1798011111.532016,
+   1798011111.565429,
+   1798011113.533112,
+   1798011113.566693,
+   1798011115.53365,
+   1798011115.567188,
+   1798011117.534671,
+   1798011117.568767,
+   1798011119.535707,
+   1798011119.569323,
+   1798011121.536297,
+   1798011121.570744,
+   1798011123.537887,
+   1798011123.571409,
+   1798011125.539117,
+   1798011125.5725,
+   1798011127.540169,
+   1798011127.573689,
+   1798011129.54181,
+   1798011129.574238,
+   1798011131.542849,
+   1798011131.575516,
+   1798011133.543377,
+   1798011133.576727,
+   1798011135.544606,
+   1798011135.578078,
+   1798011137.545893,
+   1798011137.578427,
+   1798011139.547232,
+   1798011139.579911,
+   1798011141.549261,
+   1798011141.580826,
+   1798011143.550534,
+   1798011143.581253,
+   1798011145.551994,
+   1798011145.583121,
+   1798011147.552967,
+   1798011147.585106,
+   1798011149.553935,
+   1798011149.585432,
+   1798011151.555087,
+   1798011153.555843,
+   1798011153.587481,
+   1798011155.556545,
+   1798011155.588826,
+   1798011157.557723,
+   1798011159.559263,
+   1798011159.591719,
+   1798011161.560357,
+   1798011161.592834,
+   1798011163.561579,
+   1798011163.593598,
+   1798011165.562768,
+   1798011165.594796,
+   1798011167.563652,
+   1798011167.59527,
+   1798011169.564588,
+   1798011169.597155,
+   1798011171.566074,
+   1798011171.598714,
+   1798011173.566471,
+   1798011173.60008,
+   1798011175.568189,
+   1798011175.600773,
+   1798011177.568688,
+   1798011177.601944,
+   1798011179.569625,
+   1798011179.602243,
+   1798011181.571199,
+   1798011181.603681,
+   1798011183.572881,
+   1798011183.60438,
+   1798011185.573544,
+   1798011185.606203,
+   1798011187.574378,
+   1798011187.606753,
+   1798011189.575905,
+   1798011189.60807,
+   1798011191.576838,
+   1798011191.608987,
+   1798011193.577281,
+   1798011193.609757,
+   1798011195.579219,
+   1798011195.610584,
+   1798011197.58085,
+   1798011197.611371,
+   1798011199.582042,
+   1798011199.612644,
+   1798011201.582991,
+   1798011201.613207,
+   1798011203.583402,
+   1798011203.614396,
+   1798011205.584926,
+   1798011205.615629,
+   1798011207.586291,
+   1798011207.617087,
+   1798011209.587073,
+   1798011209.617702,
+   1798011211.587815,
+   1798011211.618736,
+   1798011213.589316,
+   1798011213.61989,
+   1798011215.590573,
+   1798011215.620491,
+   1798011217.591676,
+   1798011217.621451,
+   1798011219.592701,
+   1798011219.62238,
+   1798011221.593512,
+   1798011221.623239,
+   1798011223.594521,
+   1798011223.625035,
+   1798011225.595905,
+   1798011225.625374,
+   1798011227.597027,
+   1798011227.626797,
+   1798011229.597688,
+   1798011229.627264,
+   1798011231.599112,
+   1798011231.628695,
+   1798011233.599598,
+   1798011233.630241,
+   1798011235.600873,
+   1798011235.631408,
+   1798011237.601725,
+   1798011237.632362,
+   1798011239.602484,
+   1798011239.633276,
+   1798011241.60364,
+   1798011241.634283,
+   1798011243.604669,
+   1798011243.635323,
+   1798011245.605343,
+   1798011245.637122,
+   1798011247.606936,
+   1798011247.637656,
+   1798011249.608175,
+   1798011249.638988,
+   1798011251.609355,
+   1798011251.639905,
+   1798011253.611138,
+   1798011253.640812,
+   1798011255.611432,
+   1798011255.641813,
+   1798011257.612675,
+   1798011257.643164,
+   1798011259.613602,
+   1798011259.645036,
+   1798011261.614386,
+   1798011261.646017,
+   1798011263.615358,
+   1798011263.646694,
+   1798011265.61711,
+   1798011265.647566,
+   1798011267.617746,
+   1798011267.648374,
+   1798011269.61838,
+   1798011269.649558,
+   1798011271.619262,
+   1798011271.650748,
+   1798011273.621143,
+   1798011273.652034,
+   1798011275.622164,
+   1798011275.6525,
+   1798011277.622654,
+   1798011277.653424,
+   1798011279.623403,
+   1798011279.65466,
+   1798011281.624961,
+   1798011281.655461,
+   1798011283.625992,
+   1798011283.65677,
+   1798011285.627106,
+   1798011285.657353,
+   1798011287.628095,
+   1798011287.659043,
+   1798011289.62837,
+   1798011289.659887,
+   1798011291.629829,
+   1798011291.660549,
+   1798011293.630928,
+   1798011293.661389,
+   1798011295.631611,
+   1798011297.632901,
+   1798011297.663426,
+   1798011299.633692,
+   1798011299.664325,
+   1798011301.634389,
+   1798011301.666243,
+   1798011303.635942,
+   1798011303.667847,
+   1798011305.636467,
+   1798011305.669135,
+   1798011307.63796,
+   1798011307.669301,
+   1798011309.638499,
+   1798011309.670677,
+   1798011311.639954,
+   1798011311.672101,
+   1798011313.640637,
+   1798011313.672617,
+   1798011315.641658,
+   1798011315.673939,
+   1798011317.642636,
+   1798011317.675132,
+   1798011319.643611,
+   1798011319.675881,
+   1798011321.644916,
+   1798011321.677127,
+   1798011323.646014,
+   1798011323.677998,
+   1798011325.646689,
+   1798011325.678601,
+   1798011327.64737,
+   1798011327.679458,
+   1798011329.648801,
+   1798011329.681137,
+   1798011331.649711,
+   1798011331.681672,
+   1798011333.65097,
+   1798011333.68291,
+   1798011335.652197,
+   1798011335.68332,
+   1798011337.653901,
+   1798011337.685142,
+   1798011339.654317,
+   1798011339.685393,
+   1798011341.655781,
+   1798011341.686472,
+   1798011343.6565,
+   1798011343.687462,
+   1798011345.657991,
+   1798011345.688342,
+   1798011347.65856,
+   1798011347.689891,
+   1798011349.66011,
+   1798011349.690747,
+   1798011351.660253,
+   1798011351.691605,
+   1798011353.661368,
+   1798011353.692795,
+   1798011355.662318,
+   1798011355.694157,
+   1798011357.664145,
+   1798011357.69522,
+   1798011359.664649,
+   1798011359.696307,
+   1798011361.665759,
+   1798011361.697925,
+   1798011363.666856,
+   1798011363.698359,
+   1798011365.667427,
+   1798011365.699713,
+   1798011367.669131,
+   1798011367.700808,
+   1798011369.669791,
+   1798011369.701269,
+   1798011371.670451,
+   1798011371.703148,
+   1798011373.671888,
+   1798011373.703418,
+   1798011375.672758,
+   1798011375.705137,
+   1798011377.673627,
+   1798011377.706393,
+   1798011379.674567,
+   1798011379.708023,
+   1798011381.675436,
+   1798011381.708975,
+   1798011383.676483,
+   1798011383.710201,
+   1798011385.678208,
+   1798011385.710716,
+   1798011387.679512,
+   1798011387.711258,
+   1798011389.680941,
+   1798011389.712752,
+   1798011391.681945,
+   1798011391.713572,
+   1798011393.683216,
+   1798011393.71503,
+   1798011395.68394,
+   1798011395.715579,
+   1798011397.684389,
+   1798011397.717146,
+   1798011399.68591,
+   1798011399.718686,
+   1798011401.686699,
+   1798011401.719393,
+   1798011403.687681,
+   1798011403.720419,
+   1798011405.721332,
+   1798011407.690981,
+   1798011407.722581,
+   1798011409.724085,
+   1798011411.693217,
+   1798011411.724888,
+   1798011413.693288,
+   1798011413.725838,
+   1798011415.694597,
+   1798011415.726409,
+   1798011417.695399,
+   1798011417.727299,
+   1798011419.69637,
+   1798011419.728242,
+   1798011421.697375,
+   1798011421.729989,
+   1798011423.698998,
+   1798011423.730383,
+   1798011425.699519,
+   1798011425.732209,
+   1798011427.7004,
+   1798011427.734148,
+   1798011429.701732,
+   1798011429.735463,
+   1798011431.702724,
+   1798011431.736367,
+   1798011433.704107,
+   1798011435.704662,
+   1798011437.706104,
+   1798011437.7398,
+   1798011439.706441,
+   1798011439.740488,
+   1798011441.707386,
+   1798011441.741318,
+   1798011443.708977,
+   1798011443.742656,
+   1798011445.70977,
+   1798011445.743254,
+   1798011447.710384,
+   1798011447.744313,
+   1798011449.711715,
+   1798011449.746173,
+   1798011451.712391,
+   1798011451.748154,
+   1798011453.713921,
+   1798011453.749316,
+   1798011455.715156,
+   1798011455.750668,
+   1798011457.716654,
+   1798011457.75216,
+   1798011459.718155,
+   1798011459.753529,
+   1798011461.71976,
+   1798011461.75431,
+   1798011463.721196,
+   1798011463.755198,
+   1798011465.721631,
+   1798011465.756329,
+   1798011467.72271,
+   1798011467.757469,
+   1798011469.723552,
+   1798011469.758984,
+   1798011471.724876,
+   1798011471.760004,
+   1798011473.725748,
+   1798011473.760263,
+   1798011475.726791,
+   1798011475.761679,
+   1798011477.727355,
+   1798011477.762961,
+   1798011479.728271,
+   1798011479.763768,
+   1798011481.729275,
+   1798011481.76474,
+   1798011483.730667,
+   1798011483.766099,
+   1798011485.731955,
+   1798011485.766366,
+   1798011487.732783,
+   1798011487.767396,
+   1798011489.733792,
+   1798011491.734472,
+   1798011491.770152,
+   1798011493.735822,
+   1798011493.771347,
+   1798011495.737225,
+   1798011495.772775,
+   1798011497.738355,
+   1798011497.773845,
+   1798011499.739908,
+   1798011499.774378,
+   1798011501.740721,
+   1798011501.776153,
+   1798011503.741966,
+   1798011503.777364,
+   1798011505.742405,
+   1798011505.778743,
+   1798011507.743724,
+   1798011507.779397,
+   1798011509.744674,
+   1798011509.780224,
+   1798011511.745777,
+   1798011511.781372,
+   1798011513.746266,
+   1798011513.782766,
+   1798011515.747487,
+   1798011515.783284,
+   1798011517.748479,
+   1798011517.78502,
+   1798011519.749681,
+   1798011519.78583,
+   1798011521.751171,
+   1798011521.786896,
+   1798011523.752013,
+   1798011525.752526,
+   1798011525.788982,
+   1798011527.754069,
+   1798011529.754993,
+   1798011529.792064,
+   1798011531.755383,
+   1798011531.793088,
+   1798011533.75679,
+   1798011533.793214,
+   1798011535.757896,
+   1798011535.794344,
+   1798011537.758316,
+   1798011537.796096,
+   1798011539.759507,
+   1798011539.797031,
+   1798011541.760263,
+   1798011541.79777,
+   1798011543.76168,
+   1798011543.798122,
+   1798011545.762742,
+   1798011547.763745,
+   1798011549.765091,
+   1798011549.801523,
+   1798011551.76582,
+   1798011551.802383,
+   1798011553.766552,
+   1798011553.803581,
+   1798011555.767817,
+   1798011555.804757,
+   1798011557.768892,
+   1798011557.805584,
+   1798011559.769295,
+   1798011559.80655,
+   1798011561.770641,
+   1798011561.807948,
+   1798011563.77212,
+   1798011563.809135,
+   1798011565.772791,
+   1798011565.80987,
+   1798011567.773873,
+   1798011567.810594,
+   1798011569.774596,
+   1798011569.812122,
+   1798011571.775583,
+   1798011571.813736,
+   1798011573.776702,
+   1798011573.814427,
+   1798011575.777926,
+   1798011575.815535,
+   1798011577.778643,
+   1798011577.816994,
+   1798011579.779484,
+   1798011579.817995,
+   1798011581.781208,
+   1798011581.818807,
+   1798011583.78268,
+   1798011583.820105,
+   1798011585.783486,
+   1798011585.821848,
+   1798011587.784249,
+   1798011587.822564,
+   1798011589.785982,
+   1798011589.823532,
+   1798011591.787144,
+   1798011593.787941,
+   1798011593.825387,
+   1798011595.788825,
+   1798011595.826222,
+   1798011597.789764,
+   1798011597.82728,
+   1798011599.791132,
+   1798011599.828701,
+   1798011601.791585,
+   1798011601.830093,
+   1798011603.792999,
+   1798011603.830441,
+   1798011605.793568,
+   1798011605.831974,
+   1798011607.794289,
+   1798011607.832566,
+   1798011609.795742,
+   1798011609.83316,
+   1798011611.79694,
+   1798011611.834592,
+   1798011613.797543,
+   1798011613.835337,
+   1798011615.79846,
+   1798011615.836269,
+   1798011617.799562,
+   1798011617.837999,
+   1798011619.800658,
+   1798011619.838983,
+   1798011621.80142,
+   1798011621.839875,
+   1798011623.802521,
+   1798011623.840224,
+   1798011625.803573,
+   1798011625.841242,
+   1798011627.80469,
+   1798011627.842425,
+   1798011629.80572,
+   1798011629.843305,
+   1798011631.80708,
+   1798011631.844673,
+   1798011633.807562,
+   1798011633.845237,
+   1798011635.808333,
+   1798011635.847177,
+   1798011637.809515,
+   1798011637.849068,
+   1798011639.810294,
+   1798011639.849742,
+   1798011641.811513,
+   1798011641.850975,
+   1798011643.813015,
+   1798011643.851567,
+   1798011645.813361,
+   1798011645.852853,
+   1798011647.815246,
+   1798011647.85329,
+   1798011649.817169,
+   1798011649.85447,
+   1798011651.817554,
+   1798011651.856125,
+   1798011653.818789,
+   1798011653.857448,
+   1798011655.819945,
+   1798011655.858364,
+   1798011657.859989,
+   1798011659.82207,
+   1798011659.86057,
+   1798011661.822417,
+   1798011661.861236,
+   1798011663.823287,
+   1798011663.86287,
+   1798011665.824497,
+   1798011665.86338,
+   1798011667.825631,
+   1798011667.864474,
+   1798011669.827188,
+   1798011669.866144,
+   1798011671.828243,
+   1798011671.866817,
+   1798011673.829813,
+   1798011673.867427,
+   1798011675.830562,
+   1798011675.869098,
+   1798011677.832004,
+   1798011677.869451,
+   1798011679.832813,
+   1798011679.870769,
+   1798011681.833899,
+   1798011681.87149,
+   1798011683.834622,
+   1798011683.872402,
+   1798011685.835883,
+   1798011685.874203,
+   1798011687.837088,
+   1798011687.875275,
+   1798011689.838067,
+   1798011689.876928,
+   1798011691.838471,
+   1798011691.878035,
+   1798011693.839767,
+   1798011693.878666,
+   1798011695.840988,
+   1798011695.879311,
+   1798011697.841594,
+   1798011697.881262,
+   1798011699.842358,
+   1798011699.882694,
+   1798011701.843493,
+   1798011701.883491,
+   1798011703.845029,
+   1798011705.845436,
+   1798011705.885902,
+   1798011707.847041,
+   1798011707.886659,
+   1798011709.847805,
+   1798011709.887429,
+   1798011711.848763,
+   1798011711.889039,
+   1798011713.849538,
+   1798011713.890112,
+   1798011715.850767,
+   1798011715.890662,
+   1798011717.851742,
+   1798011717.891387,
+   1798011719.852768,
+   1798011719.892445,
+   1798011721.853789,
+   1798011721.893721,
+   1798011723.854843,
+   1798011723.894993,
+   1798011725.855538,
+   1798011725.89616,
+   1798011727.856822,
+   1798011727.897712,
+   1798011729.857371,
+   1798011729.898882,
+   1798011731.858403,
+   1798011731.900102,
+   1798011733.859428,
+   1798011733.901044,
+   1798011735.860925,
+   1798011735.901621,
+   1798011737.861925,
+   1798011737.902457,
+   1798011739.863105,
+   1798011739.903826,
+   1798011741.863571,
+   1798011741.904835,
+   1798011743.865188,
+   1798011743.905656,
+   1798011745.865664,
+   1798011745.906533,
+   1798011747.866805,
+   1798011747.907926,
+   1798011749.867575,
+   1798011749.908288,
+   1798011751.868399,
+   1798011751.910067,
+   1798011753.869356,
+   1798011753.910284,
+   1798011755.870824,
+   1798011755.91167,
+   1798011757.871868,
+   1798011757.91222,
+   1798011759.873151,
+   1798011759.913116,
+   1798011761.873323,
+   1798011761.915006,
+   1798011763.874616,
+   1798011763.916148,
+   1798011765.875441,
+   1798011765.917579,
+   1798011767.876342,
+   1798011767.918948,
+   1798011769.877489,
+   1798011769.919976,
+   1798011771.879205,
+   1798011771.920736,
+   1798011773.879983,
+   1798011773.921573,
+   1798011775.88034,
+   1798011775.922547,
+   1798011777.881941,
+   1798011777.923728,
+   1798011779.883164,
+   1798011779.924967,
+   1798011781.883234,
+   1798011781.925908,
+   1798011783.884958,
+   1798011783.926888,
+   1798011785.885939,
+   1798011785.927706,
+   1798011787.886601,
+   1798011787.928563,
+   1798011789.887418,
+   1798011789.929249,
+   1798011791.888894,
+   1798011791.930671,
+   1798011793.890238,
+   1798011793.931228,
+   1798011795.890727,
+   1798011795.932737,
+   1798011797.891944,
+   1798011797.933174,
+   1798011799.892919,
+   1798011799.934586,
+   1798011801.893977,
+   1798011801.936043,
+   1798011803.895172,
+   1798011803.936965,
+   1798011805.895402,
+   1798011805.937326,
+   1798011807.896922,
+   1798011807.938237,
+   1798011809.897488,
+   1798011809.939385,
+   1798011811.898348,
+   1798011811.940827,
+   1798011813.900002,
+   1798011813.941889,
+   1798011815.900857,
+   1798011815.942793,
+   1798011817.901352,
+   1798011817.943329,
+   1798011819.902848,
+   1798011819.944422,
+   1798011821.904118,
+   1798011821.946047,
+   1798011823.904439,
+   1798011823.946253,
+   1798011825.905468,
+   1798011825.947858,
+   1798011827.907214,
+   1798011827.948318,
+   1798011829.908016,
+   1798011829.949295,
+   1798011831.908691,
+   1798011831.950365,
+   1798011833.910212,
+   1798011833.951661,
+   1798011835.910829,
+   1798011835.952521,
+   1798011837.91189,
+   1798011837.953411,
+   1798011839.912539,
+   1798011839.954548,
+   1798011841.913723,
+   1798011841.956083,
+   1798011843.914348,
+   1798011843.956245,
+   1798011845.915552,
+   1798011845.957868,
+   1798011847.916234,
+   1798011847.958803,
+   1798011849.917125,
+   1798011849.959186,
+   1798011851.918937,
+   1798011851.96079,
+   1798011853.919798,
+   1798011853.961377,
+   1798011855.920549,
+   1798011855.962372,
+   1798011857.922197,
+   1798011857.964092,
+   1798011859.923193,
+   1798011859.965184,
+   1798011861.924519,
+   1798011861.966899,
+   1798011863.926167,
+   1798011863.968084,
+   1798011865.927248,
+   1798011865.968961,
+   1798011867.929134,
+   1798011867.969899,
+   1798011869.929955,
+   1798011869.970814,
+   1798011871.930415,
+   1798011871.97218,
+   1798011873.931744,
+   1798011873.974008,
+   1798011875.932678,
+   1798011875.974399,
+   1798011877.933439,
+   1798011877.976135,
+   1798011879.934766,
+   1798011879.977527,
+   1798011881.935819,
+   1798011881.978588,
+   1798011883.936643,
+   1798011883.97984,
+   1798011885.937941,
+   1798011885.980687,
+   1798011887.938975,
+   1798011887.981563,
+   1798011889.939383,
+   1798011889.983067,
+   1798011891.940805,
+   1798011891.983689,
+   1798011893.941784,
+   1798011893.984678,
+   1798011895.943067,
+   1798011895.985849,
+   1798011897.986501,
+   1798011899.988248,
+   1798011901.945322,
+   1798011901.989541,
+   1798011903.946861,
+   1798011903.990973,
+   1798011905.94751,
+   1798011905.991547,
+   1798011907.9488,
+   1798011907.993107,
+   1798011909.949262,
+   1798011909.993415,
+   1798011911.950293,
+   1798011911.994282,
+   1798011913.95182,
+   1798011913.996007,
+   1798011915.95316,
+   1798011915.99688,
+   1798011917.953908,
+   1798011917.997563,
+   1798011919.998379,
+   1798011921.95591,
+   1798011921.999952,
+   1798011923.956675,
+   1798011924.000504,
+   1798011925.95784,
+   1798011926.001429,
+   1798011927.958829,
+   1798011928.003005,
+   1798011929.959974,
+   1798011930.003367,
+   1798011931.960638,
+   1798011933.962279,
+   1798011935.963707,
+   1798011936.007157,
+   1798011937.964798,
+   1798011939.965282,
+   1798011941.967075,
+   1798011943.967992,
+   1798011944.011984,
+   1798011946.012891,
+   1798011947.969937,
+   1798011948.013855,
+   1798011949.970829,
+   1798011950.014839,
+   1798011951.97149,
+   1798011952.015376,
+   1798011954.016981,
+   1798011955.974275,
+   1798011956.018085,
+   1798011958.019572,
+   1798011959.976305,
+   1798011960.020228,
+   1798011961.977949,
+   1798011962.021812,
+   1798011963.979253,
+   1798011964.022431,
+   1798011965.980958,
+   1798011966.02358,
+   1798011967.981947,
+   1798011968.024926,
+   1798011969.98251,
+   1798011970.02546,
+   1798011971.983763,
+   1798011972.026483,
+   1798011973.984383,
+   1798011975.985283,
+   1798011976.028246,
+   1798011977.986756,
+   1798011978.029411,
+   1798011979.987647,
+   1798011980.030773,
+   1798011981.988628,
+   1798011982.031246,
+   1798011983.98938,
+   1798011984.032212,
+   1798011985.9905,
+   1798011986.034042,
+   1798011987.99169,
+   1798011988.034407,
+   1798011989.992294,
+   1798011990.035663,
+   1798011991.99372,
+   1798011992.036832,
+   1798011993.994478,
+   1798011994.037462,
+   1798011994.040761,
+   1798011994.04179,
+   1798011995.995496,
+   1798011995.999112,
+   1798011996.000033,
+   1798011996.041373
+  ],
+  "172.31.181.14": [
+   1798011090.347414,
+   1798011098.451248,
+   1798011098.804418,
+   1798011099.027471,
+   1798011101.028586,
+   1798011101.032109,
+   1798011101.032357,
+   1798011103.033226,
+   1798011105.033899,
+   1798011107.035453,
+   1798011109.036544,
+   1798011111.037405,
+   1798011113.037765,
+   1798011115.03901,
+   1798011117.040213,
+   1798011119.041427,
+   1798011121.042448,
+   1798011123.043393,
+   1798011125.043905,
+   1798011127.045106,
+   1798011129.045823,
+   1798011131.046877,
+   1798011133.047839,
+   1798011135.04951,
+   1798011137.050651,
+   1798011139.05139,
+   1798011141.052573,
+   1798011143.053408,
+   1798011145.054169,
+   1798011147.055092,
+   1798011149.056396,
+   1798011151.057462,
+   1798011153.057887,
+   1798011155.059302,
+   1798011157.059759,
+   1798011159.061603,
+   1798011161.062695,
+   1798011163.064023,
+   1798011165.064805,
+   1798011167.066638,
+   1798011169.066923,
+   1798011171.068692,
+   1798011173.069742,
+   1798011175.069946,
+   1798011177.071417,
+   1798011179.071929,
+   1798011181.073353,
+   1798011183.074512,
+   1798011185.07528,
+   1798011187.075952,
+   1798011189.0777,
+   1798011191.078497,
+   1798011193.079506,
+   1798011195.080808,
+   1798011197.082569,
+   1798011199.083005,
+   1798011201.084599,
+   1798011203.08499,
+   1798011205.08616,
+   1798011207.087373,
+   1798011209.088164,
+   1798011211.089245,
+   1798011213.090512,
+   1798011215.091535,
+   1798011217.092384,
+   1798011219.093199,
+   1798011221.09409,
+   1798011223.095252,
+   1798011225.09654,
+   1798011227.097324,
+   1798011229.098616,
+   1798011231.099122,
+   1798011233.100421,
+   1798011235.101444,
+   1798011237.102733,
+   1798011239.103049,
+   1798011241.104093,
+   1798011243.105373,
+   1798011245.105906,
+   1798011247.107169,
+   1798011249.108316,
+   1798011251.109578,
+   1798011253.110537,
+   1798011255.111697,
+   1798011257.1135,
+   1798011259.113944,
+   1798011261.115255,
+   1798011263.116466,
+   1798011265.117534,
+   1798011267.118344,
+   1798011269.118884,
+   1798011271.12035,
+   1798011273.121139,
+   1798011275.122581,
+   1798011277.12352,
+   1798011279.123987,
+   1798011281.125045,
+   1798011283.126065,
+   1798011285.127803,
+   1798011287.129103,
+   1798011289.130384,
+   1798011291.130826,
+   1798011293.131915,
+   1798011295.133385,
+   1798011297.134274,
+   1798011299.135258,
+   1798011301.136154,
+   1798011303.137161,
+   1798011305.138561,
+   1798011307.139726,
+   1798011309.141072,
+   1798011311.142493,
+   1798011313.143098,
+   1798011315.144303,
+   1798011317.145113,
+   1798011319.146597,
+   1798011321.14727,
+   1798011323.148431,
+   1798011325.148835,
+   1798011327.150384,
+   1798011329.151382,
+   1798011331.152226,
+   1798011333.153383,
+   1798011335.154458,
+   1798011337.154772,
+   1798011339.155806,
+   1798011341.157309,
+   1798011343.157986,
+   1798011345.159356,
+   1798011347.159892,
+   1798011349.161398,
+   1798011351.162456,
+   1798011353.162758,
+   1798011355.164433,
+   1798011357.165619,
+   1798011359.166204,
+   1798011361.167547,
+   1798011363.168469,
+   1798011365.168776,
+   1798011367.170745,
+   1798011369.172277,
+   1798011371.172806,
+   1798011373.174256,
+   1798011375.175154,
+   1798011377.175978,
+   1798011379.177166,
+   1798011381.178372,
+   1798011383.179551,
+   1798011385.180636,
+   1798011387.181668,
+   1798011389.18246,
+   1798011391.182896,
+   1798011393.18413,
+   1798011395.185691,
+   1798011397.186665,
+   1798011399.187192,
+   1798011401.188472,
+   1798011403.189776,
+   1798011405.191332,
+   1798011407.192107,
+   1798011409.193184,
+   1798011411.193838,
+   1798011413.194956,
+   1798011415.196044,
+   1798011417.197338,
+   1798011419.198067,
+   1798011421.19942,
+   1798011423.199885,
+   1798011425.201171,
+   1798011429.204597,
+   1798011431.204824,
+   1798011433.206449,
+   1798011435.207404,
+   1798011437.208063,
+   1798011439.208774,
+   1798011441.210284,
+   1798011443.21132,
+   1798011445.211987,
+   1798011447.213803,
+   1798011449.215182,
+   1798011451.216167,
+   1798011453.216888,
+   1798011455.218613,
+   1798011457.219516,
+   1798011459.220143,
+   1798011461.220996,
+   1798011463.2222,
+   1798011465.222791,
+   1798011467.224582,
+   1798011469.224962,
+   1798011471.226546,
+   1798011473.227804,
+   1798011475.228519,
+   1798011477.228766,
+   1798011479.230357,
+   1798011481.230963,
+   1798011483.232348,
+   1798011485.232982,
+   1798011487.23386,
+   1798011489.235417,
+   1798011491.236486,
+   1798011493.237574,
+   1798011495.237882,
+   1798011497.238781,
+   1798011499.239967,
+   1798011501.241363,
+   1798011503.241701,
+   1798011505.243006,
+   1798011507.244438,
+   1798011509.244978,
+   1798011511.246417,
+   1798011513.246735,
+   1798011515.248679,
+   1798011517.250172,
+   1798011519.251298,
+   1798011521.251954,
+   1798011523.25278,
+   1798011525.254599,
+   1798011527.25523,
+   1798011529.255877,
+   1798011531.25681,
+   1798011533.258594,
+   1798011535.260106,
+   1798011537.261545,
+   1798011539.261878,
+   1798011541.263146,
+   1798011543.264312,
+   1798011545.265261,
+   1798011547.266391,
+   1798011549.267131,
+   1798011551.268649,
+   1798011553.269848,
+   1798011555.270907,
+   1798011557.271905,
+   1798011559.272839,
+   1798011561.274388,
+   1798011563.274972,
+   1798011565.275901,
+   1798011567.27684,
+   1798011569.278532,
+   1798011571.278671,
+   1798011573.279963,
+   1798011575.281018,
+   1798011577.282089,
+   1798011579.282781,
+   1798011581.284234,
+   1798011583.285302,
+   1798011585.286363,
+   1798011587.287548,
+   1798011589.287962,
+   1798011591.28964,
+   1798011593.290686,
+   1798011595.292684,
+   1798011597.294391,
+   1798011599.294697,
+   1798011601.296507,
+   1798011603.296699,
+   1798011605.298567,
+   1798011607.299271,
+   1798011609.300596,
+   1798011611.301408,
+   1798011613.301934,
+   1798011615.303433,
+   1798011617.304253,
+   1798011619.30504,
+   1798011621.305777,
+   1798011623.307151,
+   1798011625.30832,
+   1798011627.309821,
+   1798011629.310886,
+   1798011631.312211,
+   1798011633.313596,
+   1798011635.314551,
+   1798011637.31546,
+   1798011639.316239,
+   1798011641.317249,
+   1798011643.318291,
+   1798011645.318929,
+   1798011647.319765,
+   1798011649.321445,
+   1798011651.322595,
+   1798011653.322941,
+   1798011655.324671,
+   1798011657.326603,
+   1798011659.327145,
+   1798011663.329115,
+   1798011665.329745,
+   1798011667.330909,
+   1798011669.332108,
+   1798011671.333425,
+   1798011673.334564,
+   1798011675.334778,
+   1798011677.336299,
+   1798011679.33716,
+   1798011681.338356,
+   1798011683.339087,
+   1798011685.34013,
+   1798011687.340779,
+   1798011689.342732,
+   1798011691.344451,
+   1798011693.344955,
+   1798011695.34618,
+   1798011697.347538,
+   1798011699.347872,
+   1798011701.349566,
+   1798011703.349939,
+   1798011705.351621,
+   1798011707.352018,
+   1798011709.352884,
+   1798011711.354633,
+   1798011713.355272,
+   1798011715.356658,
+   1798011717.358425,
+   1798011719.359112,
+   1798011721.359854,
+   1798011723.361144,
+   1798011725.362457,
+   1798011727.363377,
+   1798011729.364271,
+   1798011731.36546,
+   1798011733.365717,
+   1798011735.366748,
+   1798011737.368314,
+   1798011739.36899,
+   1798011741.369934,
+   1798011743.370934,
+   1798011745.371728,
+   1798011747.37371,
+   1798011749.375498,
+   1798011751.376042,
+   1798011753.377403,
+   1798011755.378164,
+   1798011757.379703,
+   1798011759.380885,
+   1798011761.381876,
+   1798011763.382688,
+   1798011765.384274,
+   1798011767.385194,
+   1798011769.386389,
+   1798011771.38748,
+   1798011773.388117,
+   1798011775.389531,
+   1798011777.389985,
+   1798011779.391145,
+   1798011781.392128,
+   1798011783.392773,
+   1798011785.393878,
+   1798011787.39552,
+   1798011789.396177,
+   1798011791.397487,
+   1798011793.39817,
+   1798011795.399067,
+   1798011797.40016,
+   1798011799.401035,
+   1798011801.402676,
+   1798011803.403123,
+   1798011805.404414,
+   1798011807.405091,
+   1798011809.406524,
+   1798011811.406837,
+   1798011813.408438,
+   1798011815.409129,
+   1798011817.410278,
+   1798011819.411321,
+   1798011821.412528,
+   1798011823.413648,
+   1798011825.41417,
+   1798011827.415673,
+   1798011829.415972,
+   1798011831.417638,
+   1798011833.419419,
+   1798011835.419979,
+   1798011837.420759,
+   1798011839.422407,
+   1798011841.423573,
+   1798011843.42434,
+   1798011845.424761,
+   1798011847.426449,
+   1798011849.4269,
+   1798011851.427733,
+   1798011853.428776,
+   1798011855.430396,
+   1798011857.43132,
+   1798011859.432246,
+   1798011861.433169,
+   1798011863.433801,
+   1798011865.435403,
+   1798011867.436261,
+   1798011869.436864,
+   1798011871.438467,
+   1798011873.439274,
+   1798011875.439774,
+   1798011877.441444,
+   1798011879.442428,
+   1798011881.4433,
+   1798011883.44399,
+   1798011885.445355,
+   1798011887.445819,
+   1798011889.447342,
+   1798011891.448452,
+   1798011893.448751,
+   1798011897.4517,
+   1798011899.452977,
+   1798011901.453961,
+   1798011903.454965,
+   1798011905.456043,
+   1798011907.456981,
+   1798011909.458108,
+   1798011911.459565,
+   1798011913.460579,
+   1798011915.46152,
+   1798011917.461989,
+   1798011919.463746,
+   1798011921.465333,
+   1798011923.465964,
+   1798011925.467695,
+   1798011927.469381,
+   1798011929.470702,
+   1798011931.471744,
+   1798011935.474411,
+   1798011937.475019,
+   1798011941.478096,
+   1798011943.479717,
+   1798011945.480863,
+   1798011947.481947,
+   1798011949.48321,
+   1798011951.484114,
+   1798011953.48502,
+   1798011955.486358,
+   1798011957.486899,
+   1798011959.488201,
+   1798011961.48965,
+   1798011963.490707,
+   1798011965.491847,
+   1798011967.493268,
+   1798011969.493829,
+   1798011971.495106,
+   1798011973.49621,
+   1798011975.497691,
+   1798011977.499409,
+   1798011979.499861,
+   1798011981.501435,
+   1798011983.502512,
+   1798011985.502828,
+   1798011987.504381,
+   1798011989.504821,
+   1798011991.50612,
+   1798011993.507127,
+   1798011995.508691
+  ],
+  "172.31.181.15": [
+   1798011108.642506,
+   1798011109.015315,
+   1798011117.11668,
+   1798011117.863533,
+   1798011117.891424,
+   1798011119.892409,
+   1798011121.893378,
+   1798011123.894615,
+   1798011125.895317,
+   1798011127.896419,
+   1798011129.898101,
+   1798011131.898677,
+   1798011133.899619,
+   1798011135.900733,
+   1798011137.902253,
+   1798011139.903155,
+   1798011141.903413,
+   1798011143.905211,
+   1798011145.906142,
+   1798011147.906411,
+   1798011149.907447,
+   1798011151.908689,
+   1798011153.909499,
+   1798011155.910992,
+   1798011157.911697,
+   1798011159.912423,
+   1798011161.914315,
+   1798011163.915396,
+   1798011165.916829,
+   1798011167.918222,
+   1798011169.919204,
+   1798011171.920141,
+   1798011173.92059,
+   1798011175.922336,
+   1798011177.923252,
+   1798011179.924421,
+   1798011181.925889,
+   1798011183.927209,
+   1798011185.928505,
+   1798011187.930223,
+   1798011189.931197,
+   1798011191.93162,
+   1798011193.932826,
+   1798011195.934077,
+   1798011197.934508,
+   1798011199.935421,
+   1798011201.936684,
+   1798011203.937675,
+   1798011205.939571,
+   1798011207.941366,
+   1798011209.94172,
+   1798011211.943337,
+   1798011213.944791,
+   1798011215.946236,
+   1798011217.947366,
+   1798011219.948421,
+   1798011221.949986,
+   1798011223.951333,
+   1798011225.952203,
+   1798011227.952459,
+   1798011229.953677,
+   1798011231.95471,
+   1798011233.955748,
+   1798011235.956989,
+   1798011237.957796,
+   1798011239.959308,
+   1798011241.960048,
+   1798011243.960897,
+   1798011245.962299,
+   1798011247.962456,
+   1798011249.963732,
+   1798011251.96487,
+   1798011253.96553,
+   1798011255.967331,
+   1798011257.967573,
+   1798011259.969274,
+   1798011261.970046,
+   1798011263.971454,
+   1798011265.972652,
+   1798011267.97437,
+   1798011269.974518,
+   1798011271.97596,
+   1798011273.977448,
+   1798011275.97922,
+   1798011277.979558,
+   1798011279.980802,
+   1798011281.982252,
+   1798011283.983258,
+   1798011285.984391,
+   1798011287.984808,
+   1798011289.985877,
+   1798011291.986626,
+   1798011293.987525,
+   1798011295.989253,
+   1798011297.989725,
+   1798011299.991136,
+   1798011301.991677,
+   1798011303.992519,
+   1798011305.993902,
+   1798011307.995268,
+   1798011309.996201,
+   1798011311.9967,
+   1798011313.998267,
+   1798011315.999148,
+   1798011318.000232,
+   1798011320.000773,
+   1798011322.002323,
+   1798011324.003219,
+   1798011326.003858,
+   1798011328.004912,
+   1798011330.005994,
+   1798011332.006895,
+   1798011334.007935,
+   1798011336.009006,
+   1798011338.009706,
+   1798011340.010421,
+   1798011342.012155,
+   1798011344.013213,
+   1798011346.013781,
+   1798011348.014971,
+   1798011350.016176,
+   1798011352.017143,
+   1798011354.017802,
+   1798011356.01897,
+   1798011358.019485,
+   1798011360.021089,
+   1798011362.022366,
+   1798011364.022609,
+   1798011366.02423,
+   1798011368.025223,
+   1798011370.025714,
+   1798011372.026858,
+   1798011374.02761,
+   1798011376.029316,
+   1798011378.030293,
+   1798011380.031334,
+   1798011382.031446,
+   1798011384.032909,
+   1798011386.033762,
+   1798011388.035274,
+   1798011390.0362,
+   1798011392.036439,
+   1798011394.03795,
+   1798011396.03896,
+   1798011398.040336,
+   1798011400.04067,
+   1798011402.04207,
+   1798011404.0429,
+   1798011406.044038,
+   1798011408.04512,
+   1798011410.046234,
+   1798011412.047164,
+   1798011414.047951,
+   1798011416.048579,
+   1798011418.049812,
+   1798011420.051173,
+   1798011422.051967,
+   1798011424.053298,
+   1798011426.053614,
+   1798011428.05451,
+   1798011430.055954,
+   1798011432.056443,
+   1798011434.057991,
+   1798011436.05889,
+   1798011438.059558,
+   1798011440.060497,
+   1798011442.061783,
+   1798011444.062989,
+   1798011446.064088,
+   1798011448.064627,
+   1798011450.066069,
+   1798011452.066538,
+   1798011454.068379,
+   1798011456.069752,
+   1798011458.071168,
+   1798011460.07143,
+   1798011462.072482,
+   1798011464.073654,
+   1798011466.074475,
+   1798011468.075819,
+   1798011470.077242,
+   1798011472.077636,
+   1798011474.078655,
+   1798011476.079737,
+   1798011478.08126,
+   1798011480.0816,
+   1798011482.082499,
+   1798011484.083721,
+   1798011486.084609,
+   1798011488.085651,
+   1798011490.08731,
+   1798011492.08789,
+   1798011494.089179,
+   1798011496.089549,
+   1798011498.091493,
+   1798011500.092745,
+   1798011502.093418,
+   1798011504.094892,
+   1798011506.095527,
+   1798011508.097359,
+   1798011510.098887,
+   1798011512.09999,
+   1798011514.101252,
+   1798011516.101815,
+   1798011518.102899,
+   1798011520.103584,
+   1798011522.105134,
+   1798011524.105376,
+   1798011526.107108,
+   1798011528.107411,
+   1798011530.109175,
+   1798011532.110011,
+   1798011534.110661,
+   1798011536.111979,
+   1798011538.11289,
+   1798011540.113868,
+   1798011542.115332,
+   1798011544.117016,
+   1798011546.118187,
+   1798011548.118865,
+   1798011550.119744,
+   1798011552.12037,
+   1798011554.122174,
+   1798011556.123256,
+   1798011558.123835,
+   1798011560.125317,
+   1798011562.126902,
+   1798011564.127632,
+   1798011566.128833,
+   1798011568.129625,
+   1798011570.130592,
+   1798011572.131869,
+   1798011574.132515,
+   1798011576.13341,
+   1798011578.134935,
+   1798011580.135434,
+   1798011582.13731,
+   1798011584.13762,
+   1798011586.139194,
+   1798011588.139833,
+   1798011590.141164,
+   1798011592.141821,
+   1798011594.142397,
+   1798011596.143397,
+   1798011598.144975,
+   1798011600.146114,
+   1798011602.146337,
+   1798011604.14832,
+   1798011606.14999,
+   1798011608.151018,
+   1798011610.152206,
+   1798011612.152547,
+   1798011614.154212,
+   1798011616.155302,
+   1798011618.155882,
+   1798011620.157112,
+   1798011622.157674,
+   1798011624.159156,
+   1798011626.159791,
+   1798011630.161798,
+   1798011632.163409,
+   1798011634.164614,
+   1798011636.165736,
+   1798011638.16647,
+   1798011640.167634,
+   1798011642.169257,
+   1798011644.171037,
+   1798011646.171546,
+   1798011648.172569,
+   1798011650.174014,
+   1798011652.174411,
+   1798011654.176293,
+   1798011656.177111,
+   1798011658.177504,
+   1798011660.179426,
+   1798011662.179877,
+   1798011664.18086,
+   1798011666.18209,
+   1798011668.183215,
+   1798011670.184257,
+   1798011672.184666,
+   1798011674.185744,
+   1798011676.186674,
+   1798011678.188361,
+   1798011680.189913,
+   1798011682.191135,
+   1798011684.191559,
+   1798011686.193047,
+   1798011688.193895,
+   1798011690.194529,
+   1798011692.196011,
+   1798011694.196617,
+   1798011696.198108,
+   1798011698.198965,
+   1798011700.200257,
+   1798011702.201217,
+   1798011704.202033,
+   1798011706.202599,
+   1798011708.203386,
+   1798011710.205191,
+   1798011712.205482,
+   1798011714.206643,
+   1798011716.207561,
+   1798011718.20927,
+   1798011720.209972,
+   1798011722.210795,
+   1798011724.212042,
+   1798011726.212733,
+   1798011728.213508,
+   1798011730.21517,
+   1798011732.216115,
+   1798011734.217357,
+   1798011736.218847,
+   1798011738.219883,
+   1798011740.22114,
+   1798011742.22183,
+   1798011744.223299,
+   1798011746.224922,
+   1798011748.22556,
+   1798011750.22644,
+   1798011752.228041,
+   1798011754.228974,
+   1798011758.230549,
+   1798011760.231762,
+   1798011762.232737,
+   1798011764.233733,
+   1798011766.234553,
+   1798011768.23566,
+   1798011770.236925,
+   1798011772.237595,
+   1798011774.238574,
+   1798011776.240187,
+   1798011778.241131,
+   1798011780.2421,
+   1798011786.244704,
+   1798011788.246343,
+   1798011790.247645,
+   1798011792.249109,
+   1798011794.250101,
+   1798011796.250975,
+   1798011798.251444,
+   1798011800.252796,
+   1798011802.254148,
+   1798011804.255107,
+   1798011806.256004,
+   1798011808.257259,
+   1798011810.258318,
+   1798011812.258719,
+   1798011814.259708,
+   1798011816.261373,
+   1798011818.262819,
+   1798011820.264265,
+   1798011822.264911,
+   1798011824.265993,
+   1798011826.266915,
+   1798011828.268223,
+   1798011830.268463,
+   1798011832.269993,
+   1798011834.270707,
+   1798011836.271851,
+   1798011838.272444,
+   1798011842.275078,
+   1798011844.276082,
+   1798011850.27858,
+   1798011852.279574,
+   1798011854.280851,
+   1798011856.28153,
+   1798011858.283011,
+   1798011860.283711,
+   1798011862.284946,
+   1798011864.286146,
+   1798011866.286505,
+   1798011868.287789,
+   1798011872.290424,
+   1798011874.290741,
+   1798011876.291731,
+   1798011880.294149,
+   1798011882.295044,
+   1798011884.295963,
+   1798011886.297085,
+   1798011888.297678,
+   1798011890.298441,
+   1798011892.299437,
+   1798011894.300713,
+   1798011898.302647,
+   1798011902.305264,
+   1798011904.305632,
+   1798011906.306918,
+   1798011908.30806,
+   1798011910.309005,
+   1798011912.309787,
+   1798011914.31087,
+   1798011916.311505,
+   1798011918.312564,
+   1798011920.313811,
+   1798011922.315318,
+   1798011924.316122,
+   1798011926.316434,
+   1798011928.317905,
+   1798011930.31937,
+   1798011932.321289,
+   1798011934.321946,
+   1798011936.322847,
+   1798011938.323922,
+   1798011940.324718,
+   1798011942.326392,
+   1798011944.327698,
+   1798011946.328482,
+   1798011948.329569,
+   1798011950.330877,
+   1798011952.332236,
+   1798011954.332456,
+   1798011958.334646,
+   1798011960.33622,
+   1798011962.336521,
+   1798011964.337361,
+   1798011966.338632,
+   1798011968.340229,
+   1798011970.34059,
+   1798011972.342031,
+   1798011974.34273,
+   1798011976.343398,
+   1798011978.344749,
+   1798011980.346209,
+   1798011982.347069,
+   1798011984.347714,
+   1798011986.348808,
+   1798011988.349416,
+   1798011990.350385,
+   1798011994.352964,
+   1798011996.354378
+  ]
+ },
+ "inside_to_other_than_platform": [],
+ "accepted_from_outside": []
+}
+table inet fix {
+	set platform {
+		type ipv4_addr
+		elements = { 198.18.181.10, 198.18.181.11 }
+	}
+
+	set cut {
+		type ipv4_addr
+	}
+
+	chain forward {
+		type filter hook forward priority filter; policy drop;
+		ip saddr @cut counter packets 0 bytes 0 drop comment "cut"
+		ip daddr @cut counter packets 0 bytes 0 drop comment "cut"
+		ct state established,related accept
+		ip saddr 172.31.181.0/24 ip daddr @platform tcp dport 443 counter packets 1866 bytes 111960 accept comment "out to the platform"
+		ip saddr 172.31.181.0/24 counter packets 0 bytes 0 drop comment "blocked from inside"
+		counter packets 4412 bytes 264720 drop comment "blocked from outside"
+	}
+}
+
+
+======== (4) after every counted capture: does the capture see a packet to the metadata address?  [07:46:38Z, 0.34, 0.34, 0.44]
+OBS detector: curl on m1 to 169.254.169.254: exit 28
+OBS flows d1: {
+ "from_inside": {
+  "172.31.181.15 > 198.18.181.10:443": {
+   "syn": 2,
+   "accepted": 2
+  },
+  "172.31.181.11 > 169.254.169.254:80": {
+   "syn": 1,
+   "accepted": 0
+  },
+  "172.31.181.14 > 198.18.181.10:443": {
+   "syn": 1,
+   "accepted": 1
+  },
+  "172.31.181.11 > 198.18.181.11:443": {
+   "syn": 1,
+   "accepted": 1
+  },
+  "172.31.181.11 > 198.18.181.10:443": {
+   "syn": 1,
+   "accepted": 1
+  }
+ },
+ "from_outside": {},
+ "not_tcp": {},
+ "syn_times_to_platform": {
+  "172.31.181.15": [
+   1798011998.355679,
+   1798012000.356489
+  ],
+  "172.31.181.14": [
+   1798011999.511637
+  ],
+  "172.31.181.11": [
+   1798012000.002024,
+   1798012000.043996
+  ]
+ },
+ "inside_to_other_than_platform": [
+  "172.31.181.11 > 169.254.169.254:80"
+ ],
+ "accepted_from_outside": []
+}
+
+======== (5) search for keys and tokens  [07:46:42Z, 0.32, 0.34, 0.44]
+OBS (5) events of the first cluster: 18 ; types {'machine.joined': 3, 'machine.ready': 3, 'app.created': 1, 'pod.scheduled': 3, 'pod.started': 3, 'pod.ready': 3, 'app.ready': 1, 'route.ready': 1}
+OBS (5) secrets searched for: ['web/a.code', 'web/a.key', 'web/a.token', 'web/c.code', 'web/c.key', 'web/c.token', 'web/d.code', 'web/d.key', 'web/d.token', 'web/r.code', 'web/r.token', 'web2/b.code', 'web2/b.key', 'web2/b.token']
+OBS (5) files searched: 100 ; bytes: 23145946
+  db-m1/local.db 151552
+  db-m1/local.db-shm 32768
+  db-m1/local.db-wal 778712
+  db-m1/raft.db 16384
+  db-m1/raft.db-shm 32768
+  db-m1/raft.db-wal 1495592
+  db-m1/state.db 929792
+  db-m1/state.db-shm 32768
+  db-m1/state.db-wal 1598592
+  db-m1/usage.db 4096
+  db-m1/usage.db-shm 32768
+  db-m1/usage.db-wal 127752
+  db-m2/local.db 151552
+  db-m2/local.db-shm 32768
+  db-m2/local.db-wal 749872
+  db-m2/raft.db 4096
+  db-m2/raft.db-shm 32768
+  db-m2/raft.db-wal 1334912
+  db-m2/state.db 4096
+  db-m2/state.db-shm 32768
+  db-m2/state.db-wal 3477312
+  db-m2/usage.db 4096
+  db-m2/usage.db-shm 32768
+  db-m2/usage.db-wal 135992
+  db-m3/local.db 151552
+  db-m3/local.db-shm 32768
+  db-m3/local.db-wal 725152
+  db-m3/raft.db 4096
+  db-m3/raft.db-shm 32768
+  db-m3/raft.db-wal 1285472
+  db-m3/state.db 4096
+  db-m3/state.db-shm 32768
+  db-m3/state.db-wal 3366072
+  db-m3/usage.db 4096
+  db-m3/usage.db-shm 32768
+  db-m3/usage.db-wal 135992
+  db-m4/local.db 151552
+  db-m4/local.db-shm 32768
+  db-m4/local.db-wal 341992
+  db-m4/raft.db 16384
+  db-m4/raft.db-shm 32768
+  db-m4/raft.db-wal 572712
+  db-m4/state.db 929792
+  db-m4/state.db-shm 32768
+  db-m4/state.db-wal 498552
+  db-m4/usage.db 4096
+  db-m4/usage.db-shm 32768
+  db-m4/usage.db-wal 78312
+  db-m5/local.db 151552
+  db-m5/local.db-shm 32768
+  db-m5/local.db-wal 333752
+  db-m5/raft.db 16384
+  db-m5/raft.db-shm 32768
+  db-m5/raft.db-wal 556232
+  db-m5/state.db 929792
+  db-m5/state.db-shm 32768
+  db-m5/state.db-wal 473832
+  db-m5/usage.db 4096
+  db-m5/usage.db-shm 32768
+  db-m5/usage.db-wal 61832
+  events-api.json 5117
+  events-cluster-m1.json 6980
+  events-cluster-m2.json 6980
+  events-cluster-m3.json 6980
+  events-cluster-m4.json 914
+  events-cluster-m5.json 914
+  events-daemon-m1.json 1147
+  events-daemon-m2.json 1147
+  events-daemon-m3.json 1147
+  events-daemon-m4.json 1147
+  events-daemon-m5.json 1147
+  journal-all-m1.log 134768
+  journal-all-m2.log 118392
+  journal-all-m3.log 118598
+  journal-all-m4.log 129144
+  journal-all-m5.log 128842
+  journal-nca-m1.log 18497
+  journal-nca-m2.log 4450
+  journal-nca-m3.log 4453
+  journal-nca-m4.log 14278
+  journal-nca-m5.log 14278
+  link-list-after-2-m1.txt 474
+  link-list-after-6-m1.txt 827
+  link-list-after-7-m4.txt 474
+  link-list-before-6-m1.txt 474
+  link-list-end-m1.txt 827
+  links-api.json 413
+  setup-01-m1.out 126
+  setup-02-m1.out 124
+  setup-03-m1.out 113
+  setup-04-m1.out 83
+  setup-05-m1.out 1548
+  setup-06-m1.out 200
+  setup-07-m1.out 201
+  setup-08-m4.out 1348
+  setup-09-m4.out 200
+  setup-10-m5.out 113
+  setup-11-m5.out 1507
+  setup-12-m5.out 222
+  setup-13-m5.out 200
+OBS (5) hits: {}
+OBS (5) control, the website's own secret files: secrets found 14 of 14
+OBS (5) control, `platform.test` in the database copies and `link.added` in the journals: {"journal-nca-m1.log": 2, "journal-nca-m2.log": 0, "journal-nca-m3.log": 0, "journal-nca-m4.log": 1, "journal-nca-m5.log": 1, "db-m3/local.db": 0, "db-m3/local.db-shm": 0, "db-m3/local.db-wal": 0, "db-m3/raft.db": 0, "db-m3/raft.db-shm": 0, "db-m3/raft.db-wal": 1, "db-m3/state.db": 0, "db-m3/state.db-shm": 0, "db-m3/state.db-wal": 35, "db-m3/usage.db": 0, "db-m3/usage.db-shm": 0, "db-m3/usage.db-wal": 0, "db-m4/local.db": 0, "db-m4/local.db-shm": 0, "db-m4/local.db-wal": 0, "db-m4/raft.db": 0, "db-m4/raft.db-shm": 0, "db-m4/raft.db-wal": 6, "db-m4/state.db": 0, "db-m4/state.db-shm": 0, "db-m4/state.db-wal": 33, "db-m4/usage.db": 0, "db-m4/usage.db-shm": 0, "db-m4/usage.db-wal": 0, "db-m1/local.db": 0, "db-m1/local.db-shm": 0, "db-m1/local.db-wal": 0, "db-m1/raft.db": 0, "db-m1/raft.db-shm": 0, "db-m1/raft.db-wal": 2, "db-m1/state.db": 0, "db-m1/state.db-shm": 0, "db-m1/state.db-wal": 36, "db-m1/usage.db": 0, "db-m1/usage.db-shm": 0, "db-m1/usage.db-wal": 0, "db-m2/local.db": 0, "db-m2/local.db-shm": 0, "db-m2/local.db-wal": 0, "db-m2/raft.db": 0, "db-m2/raft.db-shm": 0, "db-m2/raft.db-wal": 1, "db-m2/state.db": 0, "db-m2/state.db-shm": 0, "db-m2/state.db-wal": 35, "db-m2/usage.db": 0, "db-m2/usage.db-shm": 0, "db-m2/usage.db-wal": 0, "db-m5/local.db": 0, "db-m5/local.db-shm": 0, "db-m5/local.db-wal": 0, "db-m5/raft.db": 0, "db-m5/raft.db-shm": 0, "db-m5/raft.db-wal": 5, "db-m5/state.db": 0, "db-m5/state.db-shm": 0, "db-m5/state.db-wal": 31, "db-m5/usage.db": 0, "db-m5/usage.db-shm": 0, "db-m5/usage.db-wal": 0}
+OBS secrets in the results that are kept: {}
+
+======== teardown  [07:46:45Z, 0.37, 0.35, 0.44]
+removed every nca-l1-* object; the logs stay in /home/runner/nca127/live-nca-l1
+OBS left with prefix nca-l1-: []
+OBS end: 2026-12-23T07:46:47Z 07:46:47 up 28 min,  0 users,  load average: 0.37, 0.35, 0.44

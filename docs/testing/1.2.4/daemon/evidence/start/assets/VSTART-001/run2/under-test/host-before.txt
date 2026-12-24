@@ -1,0 +1,29 @@
+2026-12-22T00:30:16Z
+ 00:30:16 up 2 days,  1:13,  1 user,  load average: 4.51, 4.51, 4.26
+compile_processes 0
+docker_ps:
+nca-bl-edge022-registry
+nca-bl-edge022-client
+nca-bl-edge022-m3
+nca-bl-edge022-m2
+nca-bl-edge022-m1
+buildx_buildkit_nabedra-meter-arm-verify0
+docker_stats:
+nca-bl-edge022-registry 0.16% 10.27MiB / 23.47GiB
+nca-bl-edge022-client 0.00% 628KiB / 1GiB
+nca-bl-edge022-m3 10.65% 193.1MiB / 3GiB
+nca-bl-edge022-m2 9.68% 188.9MiB / 3GiB
+nca-bl-edge022-m1 14.03% 235.9MiB / 3GiB
+buildx_buildkit_nabedra-meter-arm-verify0 0.00% 9.699MiB / 23.47GiB
+top_processes:
+%CPU     ELAPSED COMMAND
+ 6.8    03:05:12 dockerd
+ 5.6    03:05:12 containerd
+ 4.6    02:28:55 nca
+ 2.3    02:28:51 nca
+ 2.0    02:28:52 nca
+ 1.4       08:14 python3
+ 1.3    02:29:24 containerd-shim
+ 1.3    02:29:27 containerd-shim
+ 1.3    02:29:31 containerd-shim
+C:\                 927G  876G       51G  95% /mnt/c

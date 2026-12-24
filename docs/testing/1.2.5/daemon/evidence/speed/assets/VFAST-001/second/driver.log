@@ -1,0 +1,15 @@
+quiet on
+10:38:36 quiet wait before the first cluster: 0s, quiet for 0s, load 3.95 compilers [] foreign over 0.2 []
+10:39:36 quiet wait before the first cluster: 60s, quiet for 60s, load 1.97 compilers [] foreign over 0.2 []
+10:40:37 quiet wait before the first cluster: quiet after 121.1s, load 0.80
+2026-12-23T10:40:39Z part a starts with /home/dev/nca127/rel/nca-125-6b8e39dc
+2026-12-23T11:22:49Z part a run.sh exit 0; after_exit 0
+2026-12-23T11:22:49Z part c waited 0s before its cluster: load 1.04
+2026-12-23T11:22:51Z part c starts with /home/dev/nca127/rel/nca-main-e7db1b6f
+2026-12-23T11:29:28Z part c run.sh exit 0; 
+2026-12-23T11:29:29Z part v waited 0s before its cluster: load 7.00
+2026-12-23T11:29:31Z part v starts with /home/dev/nca127/rel/nca-124-573ac3c5
+2026-12-23T11:52:21Z part v run.sh exit 0; after_exit 0
+2026-12-23T11:52:21Z all parts over
+quiet off
+2026-12-23T11:52:21Z quiet off, done file written

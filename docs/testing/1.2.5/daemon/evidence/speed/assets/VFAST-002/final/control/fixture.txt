@@ -1,0 +1,12 @@
+33d38c52264dcb6ea986c9f5709dab88b1689d3fde3d10c2d64c1ab058fbaa0f  /home/dev/nca127/live-nca-f2/nca
+    1s networks nca-f2-net (172.31.172.0/24) and nca-f2-out (198.18.172.0/24), firewall, website
+    3s client and registry
+    5s machine m1
+   16s machine m2
+   30s machine m3
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+joined as machine 0000000000000002
+joined as machine 0000000000000003
+removed every nca-f2-* object; the logs stay in /home/dev/nca127/live-nca-f2

@@ -1,0 +1,15 @@
+diff --git a/daemon/src/builtin.rs b/daemon/src/builtin.rs
+index 26fb2d7..2ae4229 100644
+--- a/daemon/src/builtin.rs
++++ b/daemon/src/builtin.rs
+@@ -118,6 +118,10 @@ impl LeaderTask for BuiltinImageTask {
+     }
+ 
+     async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
++        // VAWS-004, negative control: the leader never proposes the new digest.
++        if std::hint::black_box(true) {
++            return Ok(());
++        }
+         for (image, reference) in images() {
+             let behind = ctx
+                 .state

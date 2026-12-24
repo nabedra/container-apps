@@ -1,0 +1,269 @@
+
+== where this runs  [12:42:40Z; load: 11.41, 10.57, 7.83]
+Linux 6.18.58.1-microsoft-standard-WSL2 x86_64
+CPU(s):                                  16
+Model name:                              AMD Ryzen 9 8945HS w/ Radeon 780M Graphics
+               total        used        free      shared  buff/cache   available
+Mem:     25201336320  6473416704  2420944896    68554752 16697356288 18727919616
+host Docker 29.1.3
+C:\                 927G  859G       68G  93% /mnt/c
+
+== binaries  [12:42:40Z; load: 11.41, 10.57, 7.83]
+8b2b553cb7e915d3b6d5df4a591dd8459569a604e4fec89964f09f9a46e31edd  /home/dev/nca127/rel/nca-125-5b6b96b6
+nca 1.2.5 (admin API v3)
+k3s: k3s version v1.33.6+k3s1 (b5847677)
+nomad: Nomad v1.10.5
+bytes nca=44508336 k3s=74305720 nomad=135620816
+  /home/dev/nca127/rel/nca-125-5b6b96b6: ELF 64-bit LSB pie executable
+  x86-64
+  version 1 (SYSV)
+  dynamically linked
+  interpreter /lib64/ld-linux-x86-64.so.2
+  for GNU/Linux 3.2.0
+  BuildID[sha1]=c7d3cb183d50fb02893b7d24fd01b9558ed3c370
+  not stripped
+	linux-vdso.so.1 (0x000074ee8bcc4000)
+	libgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1 (0x000074ee8bc84000)
+	libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6 (0x000074ee8bb5e000)
+	libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6 (0x000074ee89400000)
+	/lib64/ld-linux-x86-64.so.2 (0x000074ee8bcc6000)
+for information: stripped copy 36819688 bytes
+
+== the host image  [12:42:40Z; load: 11.41, 10.57, 7.83]
+ubuntu:24.04 on the host before: no
+sha256:b7c0a40a3bfd13e3e17a8b8e8d1c3a58bc00d0229b752bc24e0661e7192b93ac
+
+
+== the machine  [12:42:42Z; load: 11.41, 10.57, 7.83]
+8b2b553cb7e915d3b6d5df4a591dd8459569a604e4fec89964f09f9a46e31edd  /home/dev/nca127/live-nca-o6/nca
+    1s networks nca-o6-net (172.31.167.0/24) and nca-o6-out (198.18.167.0/24), firewall, website
+    7s client and registry
+   11s machine m1
+Ubuntu 24.04.5 LTS
+systemd 255 (255.4-1ubuntu8.19)
+Docker 29.1.3
+driver overlay2 root /var/lib/docker
+containerd 2.2.1-0ubuntu1~24.04.4
+docker.io 29.1.3-0ubuntu3~24.04.2
+iproute2 6.1.0-1ubuntu6.4
+iptables 1.8.10-3ubuntu2
+kmod 31+20240202-2ubuntu7.2
+libc6 2.39-0ubuntu8.13
+nftables 1.0.9-1ubuntu0.2
+systemd 255.4-1ubuntu8.19
+wg: not on the host
+	linux-vdso.so.1 (0x00007294a4404000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007294a20ab000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007294a1fc2000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007294a1db0000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007294a4406000)
+
+== only Docker: preloaded images removed, internet through the default bridge  [12:43:10Z; load: 10.24, 10.36, 7.85]
+Total reclaimed space: 145.5MB
+0
+default via 172.17.0.1 dev eth1 
+Docker Hub: HTTP 401
+
+== stubs for apt, apt-get and snap  [12:43:12Z; load: 10.24, 10.36, 7.85]
+apt-get exits 97
+apt exits 97
+snap exits 97
+apt-get update
+apt list
+snap list
+
+== image store before nca setup  [12:43:12Z; load: 10.24, 10.36, 7.85]
+docker=294912 containerd=135168
+
+== step A: sudo nca setup on the host with nothing added  [12:43:12Z; load: 10.24, 10.36, 7.85]
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+unit nca: inactive not-found
+containers: 
+docker networks: bridge host none 
+nft tables: table ip nat;table ip filter;table ip6 nat;table ip6 filter;
+links: docker0 eth0@if14704 eth1@if14705 lo 
+step A: exit 1 after .237933459 s; output:
+error: unavailable: the program wg is missing: install the package wireguard-tools
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+unit nca: inactive not-found
+containers: 
+docker networks: bridge host none 
+nft tables: table ip nat;table ip filter;table ip6 nat;table ip6 filter;
+links: docker0 eth0@if14704 eth1@if14705 lo 
+
+== step B: wireguard-tools put on the host, nothing else; the same command  [12:43:13Z; load: 10.24, 10.36, 7.85]
+Preparing to unpack .../wireguard-tools_1.0.20210914-1ubuntu4_amd64.deb ...
+Unpacking wireguard-tools (1.0.20210914-1ubuntu4) ...
+Setting up wireguard-tools (1.0.20210914-1ubuntu4) ...
+/usr/sbin/policy-rc.d returned 101, not running 'start wg-quick.target'
+/usr/bin/wg
+image store now: docker=294912 containerd=135168
+step B: exit 0 after 3.335153034 s; output:
+cluster         m1 (id 0781ed6b-9512-4669-adb1-72845f6431f7)
+machine         0000000000000001 at 172.17.0.3:7400
+ca fingerprint  c20d95ae977c8ac0e6ec6bc1633ce5fdb32f058650455c8d65f0b3523ac4dea2
+api key         <admin key>
+
+== nca cluster status  [12:43:17Z; load: 10.46, 10.41, 7.88]
+app_count         0
+id                0781ed6b-9512-4669-adb1-72845f6431f7
+leader_id         0000000000000001
+machine_count     1
+name              m1
+pod_count         0
+quorum_available  true
+revision          0
+voter_ids         ["0000000000000001"]
+nca cluster status: exit 0
+stub log (every call of apt, apt-get, snap since the stubs were checked):
+0
+
+== waiting for the ingress containers  [12:43:17Z; load: 10.46, 10.41, 7.88]
+ingress containers running: 2 (after 18 s at most)
+nca-caddy caddy:2.11.3 Up 10 seconds
+nca-caddy-dns coredns/coredns:1.13.1 Up 18 seconds
+caddy:2.11.3 62.9MB
+coredns/coredns:1.13.1 78.1MB
+Images space usage:
+
+REPOSITORY        TAG       IMAGE ID       CREATED         SIZE      SHARED SIZE   UNIQUE SIZE   CONTAINERS
+caddy             2.11.3    5190456911ce   7 months ago    62.9MB    0B            62.94MB       1
+coredns/coredns   1.13.1    aa5e3ebc0dfe   14 months ago   78.1MB    0B            78.11MB       1
+
+Containers space usage:
+
+CONTAINER ID   IMAGE                    COMMAND                  LOCAL VOLUMES   SIZE      CREATED          STATUS          NAMES
+3f8f13f8358e   caddy:2.11.3             "caddy run --resume"     0               0B        11 seconds ago   Up 10 seconds   nca-caddy
+d18e8be98de4   coredns/coredns:1.13.1   "/coredns -conf /etc…"   0               0B        18 seconds ago   Up 18 seconds   nca-caddy-dns
+
+Local Volumes space usage:
+
+VOLUME NAME   LINKS     SIZE
+
+Build cache usage: 0B
+
+CACHE ID   CACHE TYPE   SIZE      CREATED   LAST USED   USAGE     SHARED
+nca cluster status again: exit 0
+
+== disk NCA added  [12:43:45Z; load: 10.74, 10.49, 7.99]
+binary=44511232 etc=8192 var_lib_nca=1818624 image_store_growth=147644416 (docker 294912->147849216, containerd 135168->225280) total=193982464
+other files of NCA, for information (not in the record's list):
+204800	/var/lib/nca/state.db-wal
+90112	/var/lib/nca/local.db-wal
+4096	/var/lib/nca/caddy/upstreams/hosts
+4096	/var/lib/nca/caddy/upstreams/Corefile
+12288	/var/lib/nca/caddy/upstreams
+4096	/var/lib/nca/caddy/config/caddy/autosave.json
+8192	/var/lib/nca/caddy/config/caddy
+12288	/var/lib/nca/caddy/config
+4096	/var/lib/nca/caddy/data/caddy/instance.uuid
+4096	/var/lib/nca/caddy/data/caddy/last_clean.json
+4096	/var/lib/nca/caddy/data/caddy/locks
+16384	/var/lib/nca/caddy/data/caddy
+20480	/var/lib/nca/caddy/data
+4096	/var/lib/nca/caddy/certs
+53248	/var/lib/nca/caddy
+32768	/var/lib/nca/raft.db-shm
+16384	/var/lib/nca/raft.db
+40960	/var/lib/nca/usage.db-wal
+4096	/var/lib/nca/tls/ca.pem
+8192	/var/lib/nca/tls
+188416	/var/lib/nca/raft.db-wal
+921600	/var/lib/nca/state.db
+32768	/var/lib/nca/usage.db-shm
+4096	/var/lib/nca/usage.db
+4096	/var/lib/nca/overlay.key
+32768	/var/lib/nca/state.db-shm
+32768	/var/lib/nca/local.db-shm
+151552	/var/lib/nca/local.db
+1818624	/var/lib/nca
+4096	/etc/nca/config.json
+8192	/etc/nca
+4096	/etc/systemd/system/nca.service
+8192	/root/.config/nca
+0	/run/nca
+12288	total
+
+== nca uninstall, delete /etc/nca and /var/lib/nca, prune images  [12:43:46Z; load: 10.74, 10.49, 7.99]
+removed unit /etc/systemd/system/nca.service
+uninstalled: unit removed; /etc/nca, /var/lib/nca and the containers kept (`nca setup` starts the daemon again, --purge removes them)
+Total reclaimed space: 0B
+left:
+nca-caddy Up 12 seconds
+nca-caddy-dns Up 20 seconds
+caddy:2.11.3
+coredns/coredns:1.13.1
+bridge host nca none 
+table ip nat
+table ip filter
+table ip6 nat
+table ip6 filter
+table inet nca_meter
+table inet nca
+table inet nca_overlay_auth
+lo eth0@if14704 docker0 eth1@if14705 nca0 nca-wg 
+beyond the record, to clear the host for k3s:
+Total reclaimed space: 141MB
+nca
+deleted nft inet nca_meter
+deleted nft inet nca
+deleted nft inet nca_overlay_auth
+deleted nca-wg
+
+== k3s server  [12:43:47Z; load: 10.74, 10.49, 7.99]
+0
+ext4
+Running as unit: k3s-perf.service; invocation ID: 73ccd451ef9149a6af9788a1b2238009
+node Ready: yes
+  binary=74313728 var_lib_rancher=246415360
+k3s disk at node Ready: 320729088
+No resources found
+kube-system settled: yes
+  binary=74313728 var_lib_rancher=1041489920
+k3s disk with kube-system up: 1115803648
+NAME   STATUS   ROLES                  AGE   VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE             KERNEL-VERSION                      CONTAINER-RUNTIME
+m1     Ready    control-plane,master   68s   v1.33.6+k3s1   172.17.0.3    <none>        Ubuntu 24.04.5 LTS   6.18.58.1-microsoft-standard-WSL2   containerd://2.1.5-k3s1.33
+NAMESPACE     NAME                                      READY   STATUS      RESTARTS   AGE
+kube-system   coredns-6d668d687-72wh5                   1/1     Running     0          62s
+kube-system   helm-install-traefik-6rlh6                0/1     Completed   2          63s
+kube-system   helm-install-traefik-crd-x72q7            0/1     Completed   0          63s
+kube-system   local-path-provisioner-869c44bfbd-6rj2k   1/1     Running     0          62s
+kube-system   metrics-server-7bfffcd44-wf64f            1/1     Running     0          62s
+kube-system   svclb-traefik-f792219a-x9l8j              2/2     Running     0          23s
+kube-system   traefik-865bd56545-2xlfn                  1/1     Running     0          23s
+docker.io/rancher/klipper-helm:v0.9.10-build20251111
+docker.io/rancher/klipper-lb:v0.4.13
+docker.io/rancher/local-path-provisioner:v0.0.32
+docker.io/rancher/mirrored-coredns-coredns:1.13.1
+docker.io/rancher/mirrored-library-traefik:3.5.1
+docker.io/rancher/mirrored-metrics-server:v0.8.0
+docker.io/rancher/mirrored-pause:3.6
+785244160	/var/lib/rancher/k3s/agent
+240820224	/var/lib/rancher/k3s/data
+15417344	/var/lib/rancher/k3s/server
+other directories of k3s, for information:
+20480	/etc/rancher
+483328	/var/lib/kubelet
+106496	/var/lib/cni
+
+== bounds  [12:45:10Z; load: 10.64, 10.50, 8.22]
+S1 nca 44508336 <= 33554432: false
+S3 2x44508336 <= k3s 74305720: false
+S4 2x44508336 <= nomad 135620816: true
+S5 2x193982464 <= k3s at Ready 320729088: false
+S5 2x193982464 <= k3s settled 1115803648: true
+ratios: nca/k3s=.598 nca/nomad=.328 disk at Ready=.604 disk settled=.173
+setup: A exit 1, B exit 0, status exit 0
+
+== teardown  [12:45:10Z; load: 10.64, 10.50, 8.22]
+removed every nca-o6-* object; the logs stay in /home/dev/nca127/live-nca-o6
+Deleted: sha256:b7c0a40a3bfd13e3e17a8b8e8d1c3a58bc00d0229b752bc24e0661e7192b93ac
+Error response from daemon: No such image: ubuntu:24.04
+nothing with nca-o6 left
+ 12:45:21 up 2 days, 13:28,  1 user,  load average: 12.21, 10.85, 8.35

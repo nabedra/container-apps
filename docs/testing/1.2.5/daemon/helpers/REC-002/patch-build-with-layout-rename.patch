@@ -1,0 +1,73 @@
+diff --git a/daemon/Cargo.lock b/daemon/Cargo.lock
+index 67418e0..11b45bd 100644
+--- a/daemon/Cargo.lock
++++ b/daemon/Cargo.lock
+@@ -1090,7 +1090,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "nabedra-container-apps"
+-version = "1.2.5"
++version = "1.2.6"
+ dependencies = [
+  "async-trait",
+  "axum",
+diff --git a/daemon/Cargo.toml b/daemon/Cargo.toml
+index 2e64005..08a6faf 100644
+--- a/daemon/Cargo.toml
++++ b/daemon/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "nabedra-container-apps"
+-version = "1.2.5"
++version = "1.2.6"
+ edition = "2024"
+ rust-version = "1.94.1"
+ license = "FSL-1.1-ALv2"
+diff --git a/daemon/src/cli/mod.rs b/daemon/src/cli/mod.rs
+index 0987795..8959845 100644
+--- a/daemon/src/cli/mod.rs
++++ b/daemon/src/cli/mod.rs
+@@ -849,7 +849,7 @@ pub async fn daemon(_g: &Global, config: Option<std::path::PathBuf>) -> Result<(
+     use tokio::signal::unix::{SignalKind, signal};
+     let mut term = signal(SignalKind::terminate())?;
+     let mut int = signal(SignalKind::interrupt())?;
+-    tracing::info!(version = crate::VERSION, "nca daemon starting");
++    tracing::info!(version = crate::VERSION, "nca daemon starting (patch build)");
+     release_left_host(&cfg, rt.as_ref()).await;
+     let mut node = crate::Node::start(cfg.clone(), rt.clone(), net.clone(), proxy.clone()).await?;
+     tracing::info!("nca daemon started");
+diff --git a/daemon/src/state/jobs.rs b/daemon/src/state/jobs.rs
+index f119ef6..e47d952 100644
+--- a/daemon/src/state/jobs.rs
++++ b/daemon/src/state/jobs.rs
+@@ -83,7 +83,7 @@ pub(super) fn busy_runs(c: &Connection, cron: &str) -> Result<Vec<String>> {
+ /// The committed activation boundary and durable sweep position.
+ pub(crate) fn cron_protocol(c: &Connection) -> Result<Option<(Millis, Option<CronSweepKey>)>> {
+     Ok(c.query_row(
+-        "SELECT activated_at, sweep_app, sweep_name FROM cron_protocol WHERE id = 1",
++        "SELECT activated_ms, sweep_app, sweep_name FROM cron_protocol WHERE id = 1",
+         [],
+         |row| {
+             let at = row.get(0)?;
+@@ -108,7 +108,7 @@ pub(crate) fn activate_cron_replay(ctx: &Ctx<'_>, membership_idx: LogIndex) -> R
+         ));
+     }
+     ctx.c.execute(
+-        "INSERT INTO cron_protocol (id, activated_at) VALUES (1, ?1)",
++        "INSERT INTO cron_protocol (id, activated_ms) VALUES (1, ?1)",
+         [ctx.at],
+     )?;
+     Ok(Outcome::Done)
+diff --git a/daemon/src/state/schema.rs b/daemon/src/state/schema.rs
+index 2822350..19e8b08 100644
+--- a/daemon/src/state/schema.rs
++++ b/daemon/src/state/schema.rs
+@@ -57,7 +57,7 @@ CREATE TABLE IF NOT EXISTS job_run    (id TEXT, attempt INTEGER, state TEXT NOT
+ CREATE TABLE IF NOT EXISTS cron_occurrence (cron TEXT, scheduled_at INTEGER, job_run TEXT,      -- job_run NULL: skipped
+                          PRIMARY KEY (cron, scheduled_at));
+ CREATE TABLE IF NOT EXISTS cron_state (cron TEXT PRIMARY KEY, paused INTEGER NOT NULL, cursor INTEGER NOT NULL);
+-CREATE TABLE IF NOT EXISTS cron_protocol (id INTEGER PRIMARY KEY CHECK (id = 1), activated_at INTEGER NOT NULL,
++CREATE TABLE IF NOT EXISTS cron_protocol (id INTEGER PRIMARY KEY CHECK (id = 1), activated_ms INTEGER NOT NULL,
+                          sweep_app TEXT, sweep_name TEXT);
+ CREATE TABLE IF NOT EXISTS cron_cutoff (cron TEXT PRIMARY KEY, cutoff INTEGER NOT NULL);
+ CREATE TABLE IF NOT EXISTS cron_recovery (cron TEXT, version INTEGER, cutoff INTEGER, resume_cursor INTEGER NOT NULL,

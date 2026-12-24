@@ -1,0 +1,2 @@
+1	true	setup m1 exit 0, join m2 exit 0, join m3 exit 0; pairs 6 of 6
+3	true	26 comparisons equal, 0 different

@@ -1,0 +1,1 @@
+stopping before part v: 2026-12-23T08:52:14Z C:\                 927G  895G       32G  97% /mnt/c  08:52:14 up 3 days,  9:35,  2 users,  load average: 8.56, 10.72, 11.66

@@ -1,0 +1,4 @@
+PASS         control a: 1.2.5 shows no reason over 22 samples in 66 s [none]
+PASS         control b: 1.2.5 shows no reason over 22 samples in 66 s [none]
+PASS         control c: 1.2.5 shows no reason over 21 samples in 63 s [none]
+control: every sentence holds

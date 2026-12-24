@@ -34,21 +34,11 @@ use crate::v2::wire::{
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
 
-/// Checks every state-independent rule of `spec`.
-pub fn validate(spec: &wire::App) -> Result<()> {
-    normalized(spec).map(|_| ())
-}
-
 /// The canonical declaration of `spec` (v2.md §8): defaults filled, CPU canonical, image
 /// references normalized, the default Autoscale rule explicit, `routes` sorted by
 /// `(domain, path)`, `handlers` by `event`, Autoscale `rules` by their canonical JSON; maps
 /// sorted by key. A handler-only app has `pod_spec: null, scale: null, routes: [],
-/// volumes: {}`.
-pub fn normalized(spec: &wire::App) -> Result<Value> {
-    normalized_ordered(spec).map(|(v, _)| v)
-}
-
-/// [`normalized`] and, for the lists it sorts (`routes`, `handlers`), the request's index of
+/// volumes: {}`. Also, for the lists it sorts (`routes`, `handlers`), the request's index of
 /// each normalized entry (v2.md §5: an error found later names the request's index).
 pub fn normalized_ordered(spec: &wire::App) -> Result<(Value, RequestOrder)> {
     dns_label("id", &spec.id, "app id")?;
@@ -827,7 +817,7 @@ mod tests {
             "routes": [{"domain": "a.test"}, {"domain": "b.test"}, {"domain": "a.test", "path": "/"}],
         }))
         .unwrap();
-        let e = validate(&spec).unwrap_err();
+        let e = normalized_ordered(&spec).map(|_| ()).unwrap_err();
         assert_eq!(e.path.as_deref(), Some("routes[2]"));
         assert_eq!(
             e.message,

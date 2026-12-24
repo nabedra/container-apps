@@ -1,0 +1,20 @@
+2026-12-22T09:53:18Z
+ 09:53:18 up 2 days, 10:36,  1 user,  load average: 0.11, 1.70, 4.66
+compile_processes 0
+docker_ps:
+buildx_buildkit_nabedra-meter-arm-verify0
+docker_stats:
+buildx_buildkit_nabedra-meter-arm-verify0 0.00% 13.33MiB / 23.47GiB
+top_processes:
+%CPU     ELAPSED COMMAND
+10.9    02:02:36 dockerd
+ 8.0    02:02:36 containerd
+ 2.4    02:02:48 init
+ 0.9    02:02:36 dbus-daemon
+ 0.6    02:02:49 systemd
+ 0.3    02:02:36 systemd-udevd
+ 0.2    01:37:39 polkitd
+ 0.2    02:02:36 systemd-journal
+ 0.1    02:02:36 rsyslogd
+checks_of_other_sessions:
+C:\                 927G  850G       77G  92% /mnt/c

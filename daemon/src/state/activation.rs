@@ -123,20 +123,22 @@ pub(super) fn suspension(ctx: &Ctx<'_>, app: &str, stopped: bool) -> Result<()> 
 
 /// Only after the allocation, generation, owner and physical start were verified.
 /// A slower worker may deliver evidence of an earlier start; never move the clock later.
-pub(super) fn started(ctx: &Ctx<'_>, a: &AllocationRecord, at: Option<Millis>) -> Result<()> {
+/// Whether the clock was set or moved.
+pub(super) fn started(ctx: &Ctx<'_>, a: &AllocationRecord, at: Option<Millis>) -> Result<bool> {
     if a.instance.pod != deploy::MAIN_POD {
-        return Ok(());
+        return Ok(false);
     }
     let app = &a.instance.app;
     let Some(mut run) = load(ctx.c, app)? else {
-        return Ok(());
+        return Ok(false);
     };
     let at = at.filter(|&t| t > 0).unwrap_or(ctx.at).min(ctx.at);
     if run.stopped || a.allocated_at < run.id || run.started_at.is_some_and(|first| first <= at) {
-        return Ok(());
+        return Ok(false);
     }
     run.started_at = Some(at);
-    run.save(ctx, app)
+    run.save(ctx, app)?;
+    Ok(true)
 }
 
 impl super::StateReader {

@@ -1,0 +1,12 @@
+Wed Dec 23 09:09:57 WET 2026
+Checking patch daemon/src/link/mod.rs...
+Applied patch daemon/src/link/mod.rs cleanly.
+ daemon/src/link/mod.rs | 9 ++++-----
+ 1 file changed, 4 insertions(+), 5 deletions(-)
+   Compiling tokio-rustls v0.26.6
+   Compiling nabedra-container-apps v1.2.5 (/home/dev/nca127/mut/daemon)
+    Finished `release` profile [optimized] target(s) in 14m 14s
+f1f47529ec631357fe8ddce609bcae173815b94f5446af571987d70a67de3f5b  /home/dev/nca127/rel/l7/nca-control
+nca 1.2.5 (admin API v3)
+exit 0
+Wed Dec 23 09:24:16 WET 2026

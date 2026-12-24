@@ -1,0 +1,15 @@
+{
+ "failed": [
+  "directed round 1: after its start failed, no container of the dropped allocation is created or started",
+  "directed round 2: after its start failed, no container of the dropped allocation is created or started",
+  "directed round 3: after its start failed, no container of the dropped allocation is created or started"
+ ],
+ "seeds": 1,
+ "creates": 35,
+ "containers": 30,
+ "starts": 39,
+ "pulls": 24,
+ "moves": 38,
+ "allocations": 23,
+ "raced": 5
+}

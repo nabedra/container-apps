@@ -1,0 +1,101 @@
+[06:48:56 product] release before 1.2.5, product 1.2.6
+[06:48:58 product] cluster of /home/ubuntu/nca127/rel/vpq/A (3 controllers, ingress as setup leaves it)
+[06:49:31 product] machine m1	0000000000000001	controller	leader	ingress	https://172.31.212.11:7400
+[06:49:31 product] machine m2	0000000000000002	controller	follower	-	https://172.31.212.12:7400
+[06:49:31 product] machine m3	0000000000000003	controller	follower	-	https://172.31.212.13:7400
+[06:49:31 product] ── outsiders
+[06:49:31 product] ── reader calibration
+[06:49:34 product] ── apps
+[06:49:38 product] probe pod on m1: container 3965e04234bf address 100.64.0.2
+[06:49:39 product] probe pod on m2: container b8a0b8b3aa85 address 100.64.1.2
+[06:49:39 product] probe pod on m3: container 004d47103c8c address 100.64.2.2
+[06:49:39 product] ── connections between pods
+[06:49:42 product] connections [('m1', 'm2'), ('m2', 'm3'), ('m3', 'm1')] open and carrying messages: True
+[06:49:42 product] ── update
+[06:49:42 product] update started; the source is closed for m1, the leader now
+[06:50:09 product] update stopped: machine 0000000000000001 could not be updated: the download of nca-linux-amd64 failed: the source could not be read: connect to 172.31.212.40:8443: Connection refused (os error 111)
+[06:50:29 product] mixed cluster: versions {'m1': '1.2.5', 'm2': '1.2.6', 'm3': '1.2.6'}
+[06:50:34 product] PASS (7) m1 still on 1.2.5, the others on 1.2.6; 24 looks, problems: none
+[06:50:37 product] update finished: True; daemons of 1.2.6 since {'m1': 54.1, 'm2': 1.7, 'm3': 13.5} s after it began
+[06:50:37 product] ── switching the protection on
+[06:50:48 product] cluster secret: one sealed row of 60 bytes, opened to 32 bytes
+[06:50:48 product] 3 machines: journal: the required-exchange line on ['m1', 'm2', 'm3'], the leader's line on ['m2']
+[06:50:48 product] preshared keys, 3 machines: 6 of 6 (machine, peer) have a key; 3 of 3 pairs the same on both ends; 3 different keys; 3 of 3 pairs hold the key this check derived from the cluster's secret
+[06:51:38 product] every pair made a new handshake after it had its key, 3 machines: True (51 s after)
+[06:51:38 product] PASS (4) 3 machines: 6 of 6 (machine, peer) have a key; 3 of 3 pairs the same on both ends; 3 different keys; 3 of 3 pairs hold the key this check derived from the cluster's secret; a handshake with them on every pair: True
+[06:51:38 product] ── join of a fourth machine
+[06:51:43 product] ── four active machines
+[06:51:43 product] ── a pod on the fourth machine
+[06:51:46 product] ── keys with four machines
+[06:51:46 product] cluster secret: one sealed row of 60 bytes, opened to 32 bytes
+[06:51:47 product] 4 machines: journal: the required-exchange line on ['m1', 'm2', 'm3', 'm4'], the leader's line on ['m2']
+[06:51:47 product] preshared keys, 4 machines: 12 of 12 (machine, peer) have a key; 6 of 6 pairs the same on both ends; 6 different keys; 6 of 6 pairs hold the key this check derived from the cluster's secret
+[06:54:44 product] every pair made a new handshake after it had its key, 4 machines: True (178 s after)
+[06:54:44 product] with four machines: 12 of 12 (machine, peer) have a key; 6 of 6 pairs the same on both ends; 6 different keys; 6 of 6 pairs hold the key this check derived from the cluster's secret
+[06:54:44 product] ── what m4 holds, while it is a member
+[06:54:44 product] ── remove the pod of the fourth machine
+[06:54:46 product] ── the fourth machine leaves
+[06:54:50 product] ── three machines again
+[06:55:20 product] ── stop the connections
+[06:55:20 product] connection m1->m2: {"sent": 3411, "back": 3411, "seconds": 341.0, "broke": [], "in_order_and_complete": true, "open_at_end": true, "longest_gap_between_echoes_s": 0.105, "longest_round_trip_s": 0.005, "rate_per_s": 10.0, "held": true}
+[06:55:20 product] connection m2->m3: {"sent": 3410, "back": 3410, "seconds": 340.9, "broke": [], "in_order_and_complete": true, "open_at_end": true, "longest_gap_between_echoes_s": 0.104, "longest_round_trip_s": 0.005, "rate_per_s": 10.0, "held": true}
+[06:55:21 product] connection m3->m1: {"sent": 3409, "back": 3409, "seconds": 340.8, "broke": [], "in_order_and_complete": true, "open_at_end": true, "longest_gap_between_echoes_s": 0.105, "longest_round_trip_s": 0.005, "rate_per_s": 10.0, "held": true}
+[06:55:21 product] phases the connections were open through: {'update': True, 'protection': True, 'join': True, 'leave': True}
+[06:55:21 product] PASS (6) 3 connections, a message every 100 ms for [341.0, 340.9, 340.8] s; sent [3411, 3410, 3409], back [3411, 3410, 3409]; longest gap [0.105, 0.104, 0.105] s; broken or short: none; phases: {'update': True, 'protection': True, 'join': True, 'leave': True}
+[06:55:21 product] ── new connections of every daemon
+[06:55:56 product] ── the ingress is ours
+[06:55:56 product] ingress of m1: {'phase': 'ours', 'caddy': 'stopped', 'note': None}; units ['nca-ingress.service=active', 'nca-ingress@1.service=active', 'nca-ingress-443.socket=active', 'nca-ingress-80.socket=active']
+[06:55:56 product] ── nca from another host
+[06:55:58 product] nca from another host: 18 commands, failed: none
+[06:55:58 product] ── clients of the ingress
+[06:55:58 product] ingress m1: OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026) got the page True; X25519 only got the page True; Chromium 156.0.8078.159 built on Debian GNU/Linux 13 (trixie) got the page True
+[06:55:58 product] ── offers of X25519 only
+[06:55:59 product] required-exchange line since the restart on ['m1', 'm2', 'm3']
+[06:56:00 product] probe m1, names nca-peer: X25519 only -> refused, closed before any answer to the first message; X25519MLKEM768 -> answer 401
+[06:56:00 product] probe m1, presents a machine's certificate: X25519 only -> refused, alert access denied:../ssl/record/rec_layer_s3.c:918:SSL alert number 49; X25519MLKEM768 -> answer 401
+[06:56:00 product] probe m1, names nca-peer and presents the certificate: X25519 only -> refused, closed before any answer to the first message; X25519MLKEM768 -> answer 401
+[06:56:00 product] probe m2, names nca-peer: X25519 only -> refused, closed before any answer to the first message; X25519MLKEM768 -> answer 401
+[06:56:00 product] probe m2, presents a machine's certificate: X25519 only -> refused, alert access denied:../ssl/record/rec_layer_s3.c:918:SSL alert number 49; X25519MLKEM768 -> answer 401
+[06:56:00 product] probe m2, names nca-peer and presents the certificate: X25519 only -> refused, closed before any answer to the first message; X25519MLKEM768 -> answer 401
+[06:56:00 product] probe m3, names nca-peer: X25519 only -> refused, closed before any answer to the first message; X25519MLKEM768 -> answer 401
+[06:56:00 product] probe m3, presents a machine's certificate: X25519 only -> refused, alert access denied:../ssl/record/rec_layer_s3.c:918:SSL alert number 49; X25519MLKEM768 -> answer 401
+[06:56:00 product] probe m3, names nca-peer and presents the certificate: X25519 only -> refused, closed before any answer to the first message; X25519MLKEM768 -> answer 401
+[06:56:00 product] probe for information: X25519 only, no name, no certificate (a client) -> ('401', None)
+[06:56:00 product] PASS (3) 9 offers of X25519 only refused in the handshake, each beside the same offer with X25519MLKEM768 that was answered; unclear: none
+[06:56:00 product] ── API answers, errors, backup
+[06:56:04 product] API: 84 requests, 66 answered 200, 3295785 bytes
+[06:56:04 product] ── a backup from the command line
+[06:56:04 product] ── collect
+[06:56:05 product] ── search for the secrets
+[06:56:05 product] PASS (5) 7 secrets (6 derived pair keys, 0 others `wg` showed, cluster secret opened), 128 files, 18878499 bytes; own pair keys found in local.db: {'m1': 3, 'm2': 3, 'm3': 3, 'm4': 3}; hits: none
+[06:56:05 product] ── stop the capture
+[06:56:08 product] ── judge the capture
+[06:56:09 product] reader calibration (x25519, X25519MLKEM768, a retry): [(4431, 'x25519', False), (4431, 'X25519MLKEM768', False), (4432, 'X25519MLKEM768', True)] -> ok
+[06:56:09 product] capture: {'packets': 39650, 'tcp_packets': 39650, 'cut_short': 0}, 335 TCP connections, dropped by the kernel: 0
+[06:56:09 product]        1 browser port 443 tls X25519MLKEM768
+[06:56:09 product]       21 cli both new port 7400 tls X25519MLKEM768
+[06:56:09 product]        2 machine both new port 7400 no-data None
+[06:56:09 product]        1 machine both new port 7400 refused None
+[06:56:09 product]       61 machine both new port 7400 tls X25519MLKEM768
+[06:56:09 product]        4 machine port 7400 no-data None
+[06:56:09 product]        2 machine port 7400 refused None
+[06:56:09 product]        1 machine port 7400 tls X25519MLKEM768
+[06:56:09 product]       24 machine port 7400 tls x25519
+[06:56:09 product]        6 not-to-a-machine port 443 tls X25519MLKEM768
+[06:56:09 product]        1 not-to-a-machine port 4431 tls X25519MLKEM768
+[06:56:09 product]        1 not-to-a-machine port 4431 tls x25519
+[06:56:09 product]        1 not-to-a-machine port 4432 tls X25519MLKEM768
+[06:56:09 product]       60 not-to-a-machine port 5000 not-tls None
+[06:56:09 product]       18 not-to-a-machine port 5000 tls-no-answer None
+[06:56:09 product]        2 not-to-a-machine port 80 not-tls None
+[06:56:09 product]       14 not-to-a-machine port 80 refused None
+[06:56:09 product]        7 not-to-a-machine port 8443 tls x25519
+[06:56:09 product]        2 other-to-machine port 7400 tls x25519
+[06:56:09 product]        2 probe port 443 tls X25519MLKEM768
+[06:56:09 product]        1 probe port 443 tls x25519
+[06:56:09 product]       93 probe port 7400 tls X25519MLKEM768
+[06:56:09 product]        4 probe port 7400 tls x25519
+[06:56:09 product]        6 probe port 7400 tls-no-answer None
+[06:56:09 product] PASS (1) 82 handshakes judged (61 between machines, 12 of them by the joining machine, 21 of nca), 82 chose X25519MLKEM768, 0 chose []; 2 after a retry; 0 without a ServerHello (0 of them offered no X25519MLKEM768); unreadable or begun before the capture: 0; missing: none
+[06:56:09 product] PASS (2) OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026): ['X25519MLKEM768'], page True; Chromium 156.0.8078.159 built on Debian GNU/Linux 13 (trixie) offering key shares ['X25519MLKEM768+x25519']: ['X25519MLKEM768'], page True; X25519 only: ['x25519'], page True; ingress of m1 {'phase': 'ours', 'caddy': 'stopped', 'note': None}
+[06:56:09 product] ── remove the cluster

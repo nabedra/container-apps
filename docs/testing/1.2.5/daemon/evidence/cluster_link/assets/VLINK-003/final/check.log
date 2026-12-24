@@ -1,0 +1,1287 @@
+check full starts; 11:56:07 up 3 days, 12:39,  2 users,  load average: 16.99, 8.81, 4.61
+cluster df5ff382-5238-4a02-a544-a5a0ed5d8b70 version 1.2.5
+router coverage: {"router_method_templates": 88, "not_asked": [], "left_out_on_purpose": "/v3/secrets/ (the empty name of /v3/secrets/{name})"}
+nca setup with the token of scope read: exit 0
+    nca setup on m1: exit 0 after 0.39 s (load 18.09); output:
+    website         platform.test, which calls this cluster "acme-prod"
+    link            link_b4f4704a781a
+    scope           read (read everything except secret values, and change nothing)
+nca setup with the token of scope infrastructure: exit 0
+    nca setup on m1: exit 0 after 0.35 s (load 18.09); output:
+    website         platform.test, which calls this cluster "acme-prod"
+    link            link_4c27b6022e09
+    scope           infrastructure (add, drain and remove workers, and answer for volumes)
+nca setup with the token of scope billing: exit 0
+    nca setup on m1: exit 0 after 0.36 s (load 18.09); output:
+    website         platform.test, which calls this cluster "acme-prod"
+    link            link_b82c22f7d0d5
+    scope           billing (set quotas, and list, stop and start apps)
+nca setup with the token of scope deploy: exit 0
+    nca setup on m1: exit 0 after 0.33 s (load 18.09); output:
+    website         platform.test, which calls this cluster "acme-prod"
+    link            link_dbd1199e0f55
+    scope           deploy (app/web, job/report)
+links: {'admin': 'link_5a1e057ec27e', 'read': 'link_b4f4704a781a', 'infrastructure': 'link_4c27b6022e09', 'billing': 'link_b82c22f7d0d5', 'deploy': 'link_dbd1199e0f55'}
+still for 60 s at {'revision': 18, 'cursor': 97}
+phase 1, refused writes, starts; 11:58:36 up 3 days, 12:41,  2 users,  load average: 10.95, 10.89, 6.11 {'revision': 18, 'cursor': 97}
+p1 deploy                       read           direct 403       forbidden            unchanged
+p1 deploy                       read           link   403       forbidden            unchanged
+p1 deploy                       infrastructure direct 403       forbidden            unchanged
+p1 deploy                       infrastructure link   403       forbidden            unchanged
+p1 deploy                       billing        direct 403       forbidden            unchanged
+p1 deploy                       billing        link   403       forbidden            unchanged
+p1 deploy-outside-workloads     deploy         direct 403       forbidden            unchanged
+p1 deploy-outside-workloads     deploy         link   403       forbidden            unchanged
+p1 deploy-changes-routes        deploy         direct 403       forbidden            unchanged
+p1 deploy-changes-routes        deploy         link   403       forbidden            unchanged
+p1 deploy-binds-secret          deploy         direct 403       forbidden            unchanged
+p1 deploy-binds-secret          deploy         link   403       forbidden            unchanged
+p1 app-metrics-push             read           direct 403       forbidden            unchanged
+p1 app-metrics-push             read           link   403       forbidden            unchanged
+p1 app-metrics-push             infrastructure direct 403       forbidden            unchanged
+p1 app-metrics-push             infrastructure link   403       forbidden            unchanged
+p1 app-metrics-push             billing        direct 403       forbidden            unchanged
+p1 app-metrics-push             billing        link   403       forbidden            unchanged
+p1 app-metrics-push             deploy         direct 403       forbidden            unchanged
+p1 app-metrics-push             deploy         link   403       forbidden            unchanged
+p1 app-stop                     read           direct 403       forbidden            unchanged
+p1 app-stop                     read           link   403       forbidden            unchanged
+p1 app-stop                     infrastructure direct 403       forbidden            unchanged
+p1 app-stop                     infrastructure link   403       forbidden            unchanged
+p1 app-stop                     deploy         direct 403       forbidden            unchanged
+p1 app-stop                     deploy         link   403       forbidden            unchanged
+p1 app-start                    read           direct 403       forbidden            unchanged
+p1 app-start                    read           link   403       forbidden            unchanged
+p1 app-start                    infrastructure direct 403       forbidden            unchanged
+p1 app-start                    infrastructure link   403       forbidden            unchanged
+p1 app-start                    deploy         direct 403       forbidden            unchanged
+p1 app-start                    deploy         link   403       forbidden            unchanged
+p1 app-restart                  read           direct 403       forbidden            unchanged
+p1 app-restart                  read           link   403       forbidden            unchanged
+p1 app-restart                  infrastructure direct 403       forbidden            unchanged
+p1 app-restart                  infrastructure link   403       forbidden            unchanged
+p1 app-restart                  billing        direct 403       forbidden            unchanged
+p1 app-restart                  billing        link   403       forbidden            unchanged
+p1 app-restart                  deploy         direct 403       forbidden            unchanged
+p1 app-restart                  deploy         link   403       forbidden            unchanged
+p1 app-rollback                 read           direct 403       forbidden            unchanged
+p1 app-rollback                 read           link   403       forbidden            unchanged
+p1 app-rollback                 infrastructure direct 403       forbidden            unchanged
+p1 app-rollback                 infrastructure link   403       forbidden            unchanged
+p1 app-rollback                 billing        direct 403       forbidden            unchanged
+p1 app-rollback                 billing        link   403       forbidden            unchanged
+p1 app-rollback                 deploy         direct 403       forbidden            unchanged
+p1 app-rollback                 deploy         link   403       forbidden            unchanged
+p1 app-set-max-runtime          read           direct 403       forbidden            unchanged
+p1 app-set-max-runtime          read           link   403       forbidden            unchanged
+p1 app-set-max-runtime          infrastructure direct 403       forbidden            unchanged
+p1 app-set-max-runtime          infrastructure link   403       forbidden            unchanged
+p1 app-set-max-runtime          billing        direct 403       forbidden            unchanged
+p1 app-set-max-runtime          billing        link   403       forbidden            unchanged
+p1 app-set-max-runtime          deploy         direct 403       forbidden            unchanged
+p1 app-set-max-runtime          deploy         link   403       forbidden            unchanged
+p1 app-remove                   read           direct 403       forbidden            unchanged
+p1 app-remove                   read           link   403       forbidden            unchanged
+p1 app-remove                   infrastructure direct 403       forbidden            unchanged
+p1 app-remove                   infrastructure link   403       forbidden            unchanged
+p1 app-remove                   billing        direct 403       forbidden            unchanged
+p1 app-remove                   billing        link   403       forbidden            unchanged
+p1 app-remove                   deploy         direct 403       forbidden            unchanged
+p1 app-remove                   deploy         link   403       forbidden            unchanged
+p1 app-remove-disconnect        read           direct 403       forbidden            unchanged
+p1 app-remove-disconnect        read           link   403       forbidden            unchanged
+p1 app-remove-disconnect        infrastructure direct 403       forbidden            unchanged
+p1 app-remove-disconnect        infrastructure link   403       forbidden            unchanged
+p1 app-remove-disconnect        billing        direct 403       forbidden            unchanged
+p1 app-remove-disconnect        billing        link   403       forbidden            unchanged
+p1 app-remove-disconnect        deploy         direct 403       forbidden            unchanged
+p1 app-remove-disconnect        deploy         link   403       forbidden            unchanged
+p1 job-pause                    read           direct 403       forbidden            unchanged
+p1 job-pause                    read           link   403       forbidden            unchanged
+p1 job-pause                    infrastructure direct 403       forbidden            unchanged
+p1 job-pause                    infrastructure link   403       forbidden            unchanged
+p1 job-pause                    billing        direct 403       forbidden            unchanged
+p1 job-pause                    billing        link   403       forbidden            unchanged
+p1 job-pause                    deploy         direct 403       forbidden            unchanged
+p1 job-pause                    deploy         link   403       forbidden            unchanged
+p1 job-resume                   read           direct 403       forbidden            unchanged
+p1 job-resume                   read           link   403       forbidden            unchanged
+p1 job-resume                   infrastructure direct 403       forbidden            unchanged
+p1 job-resume                   infrastructure link   403       forbidden            unchanged
+p1 job-resume                   billing        direct 403       forbidden            unchanged
+p1 job-resume                   billing        link   403       forbidden            unchanged
+p1 job-resume                   deploy         direct 403       forbidden            unchanged
+p1 job-resume                   deploy         link   403       forbidden            unchanged
+p1 run-cancel                   read           direct 403       forbidden            unchanged
+p1 run-cancel                   read           link   403       forbidden            unchanged
+p1 run-cancel                   infrastructure direct 403       forbidden            unchanged
+p1 run-cancel                   infrastructure link   403       forbidden            unchanged
+p1 run-cancel                   billing        direct 403       forbidden            unchanged
+p1 run-cancel                   billing        link   403       forbidden            unchanged
+p1 run-cancel                   deploy         direct 403       forbidden            unchanged
+p1 run-cancel                   deploy         link   403       forbidden            unchanged
+p1 job-trigger                  read           direct 403       forbidden            unchanged
+p1 job-trigger                  read           link   403       forbidden            unchanged
+p1 job-trigger                  infrastructure direct 403       forbidden            unchanged
+p1 job-trigger                  infrastructure link   403       forbidden            unchanged
+p1 job-trigger                  billing        direct 403       forbidden            unchanged
+p1 job-trigger                  billing        link   403       forbidden            unchanged
+p1 job-trigger                  deploy         direct 403       forbidden            unchanged
+p1 job-trigger                  deploy         link   403       forbidden            unchanged
+p1 job-remove                   read           direct 403       forbidden            unchanged
+p1 job-remove                   read           link   403       forbidden            unchanged
+p1 job-remove                   infrastructure direct 403       forbidden            unchanged
+p1 job-remove                   infrastructure link   403       forbidden            unchanged
+p1 job-remove                   billing        direct 403       forbidden            unchanged
+p1 job-remove                   billing        link   403       forbidden            unchanged
+p1 job-remove                   deploy         direct 403       forbidden            unchanged
+p1 job-remove                   deploy         link   403       forbidden            unchanged
+p1 volume-remove                read           direct 403       forbidden            unchanged
+p1 volume-remove                read           link   403       forbidden            unchanged
+p1 volume-remove                infrastructure direct 403       forbidden            unchanged
+p1 volume-remove                infrastructure link   403       forbidden            unchanged
+p1 volume-remove                billing        direct 403       forbidden            unchanged
+p1 volume-remove                billing        link   403       forbidden            unchanged
+p1 volume-remove                deploy         direct 403       forbidden            unchanged
+p1 volume-remove                deploy         link   403       forbidden            unchanged
+p1 volume-done                  read           direct 403       forbidden            unchanged
+p1 volume-done                  read           link   403       forbidden            unchanged
+p1 volume-done                  billing        direct 403       forbidden            unchanged
+p1 volume-done                  billing        link   403       forbidden            unchanged
+p1 volume-done                  deploy         direct 403       forbidden            unchanged
+p1 volume-done                  deploy         link   403       forbidden            unchanged
+p1 volume-failed                read           direct 403       forbidden            unchanged
+p1 volume-failed                read           link   403       forbidden            unchanged
+p1 volume-failed                billing        direct 403       forbidden            unchanged
+p1 volume-failed                billing        link   403       forbidden            unchanged
+p1 volume-failed                deploy         direct 403       forbidden            unchanged
+p1 volume-failed                deploy         link   403       forbidden            unchanged
+p1 token-create                 admin          link   403       forbidden            unchanged
+p1 token-create                 read           direct 403       forbidden            unchanged
+p1 token-create                 read           link   403       forbidden            unchanged
+p1 token-create                 infrastructure direct 403       forbidden            unchanged
+p1 token-create                 infrastructure link   403       forbidden            unchanged
+p1 token-create                 billing        direct 403       forbidden            unchanged
+p1 token-create                 billing        link   403       forbidden            unchanged
+p1 token-create                 deploy         direct 403       forbidden            unchanged
+p1 token-create                 deploy         link   403       forbidden            unchanged
+p1 token-revoke                 admin          link   403       forbidden            unchanged
+p1 token-revoke                 read           direct 403       forbidden            unchanged
+p1 token-revoke                 read           link   403       forbidden            unchanged
+p1 token-revoke                 infrastructure direct 403       forbidden            unchanged
+p1 token-revoke                 infrastructure link   403       forbidden            unchanged
+p1 token-revoke                 billing        direct 403       forbidden            unchanged
+p1 token-revoke                 billing        link   403       forbidden            unchanged
+p1 token-revoke                 deploy         direct 403       forbidden            unchanged
+p1 token-revoke                 deploy         link   403       forbidden            unchanged
+p1 token-confirm-of-another     admin          direct 403       forbidden            unchanged
+p1 token-confirm-of-another     admin          link   403       forbidden            unchanged
+p1 token-confirm-of-another     read           direct 403       forbidden            unchanged
+p1 token-confirm-of-another     read           link   403       forbidden            unchanged
+p1 token-confirm-of-another     infrastructure direct 403       forbidden            unchanged
+p1 token-confirm-of-another     infrastructure link   403       forbidden            unchanged
+p1 token-confirm-of-another     billing        direct 403       forbidden            unchanged
+p1 token-confirm-of-another     billing        link   403       forbidden            unchanged
+p1 token-confirm-of-another     deploy         direct 403       forbidden            unchanged
+p1 token-confirm-of-another     deploy         link   403       forbidden            unchanged
+p1 invite-worker                read           direct 403       forbidden            unchanged
+p1 invite-worker                read           link   403       forbidden            unchanged
+p1 invite-worker                billing        direct 403       forbidden            unchanged
+p1 invite-worker                billing        link   403       forbidden            unchanged
+p1 invite-worker                deploy         direct 403       forbidden            unchanged
+p1 invite-worker                deploy         link   403       forbidden            unchanged
+p1 invite-controller            admin          link   403       forbidden            unchanged
+p1 invite-controller            read           direct 403       forbidden            unchanged
+p1 invite-controller            read           link   403       forbidden            unchanged
+p1 invite-controller            infrastructure direct 403       forbidden            unchanged
+p1 invite-controller            infrastructure link   403       forbidden            unchanged
+p1 invite-controller            billing        direct 403       forbidden            unchanged
+p1 invite-controller            billing        link   403       forbidden            unchanged
+p1 invite-controller            deploy         direct 403       forbidden            unchanged
+p1 invite-controller            deploy         link   403       forbidden            unchanged
+p1 link-add                     admin          link   403       forbidden            unchanged
+p1 link-add                     read           direct 403       forbidden            unchanged
+p1 link-add                     read           link   403       forbidden            unchanged
+p1 link-add                     infrastructure direct 403       forbidden            unchanged
+p1 link-add                     infrastructure link   403       forbidden            unchanged
+p1 link-add                     billing        direct 403       forbidden            unchanged
+p1 link-add                     billing        link   403       forbidden            unchanged
+p1 link-add                     deploy         direct 403       forbidden            unchanged
+p1 link-add                     deploy         link   403       forbidden            unchanged
+p1 secret-put                   read           direct 403       forbidden            unchanged
+p1 secret-put                   read           link   403       forbidden            unchanged
+p1 secret-put                   infrastructure direct 403       forbidden            unchanged
+p1 secret-put                   infrastructure link   403       forbidden            unchanged
+p1 secret-put                   billing        direct 403       forbidden            unchanged
+p1 secret-put                   billing        link   403       forbidden            unchanged
+p1 secret-put                   deploy         direct 403       forbidden            unchanged
+p1 secret-put                   deploy         link   403       forbidden            unchanged
+p1 secret-remove                read           direct 403       forbidden            unchanged
+p1 secret-remove                read           link   403       forbidden            unchanged
+p1 secret-remove                infrastructure direct 403       forbidden            unchanged
+p1 secret-remove                infrastructure link   403       forbidden            unchanged
+p1 secret-remove                billing        direct 403       forbidden            unchanged
+p1 secret-remove                billing        link   403       forbidden            unchanged
+p1 secret-remove                deploy         direct 403       forbidden            unchanged
+p1 secret-remove                deploy         link   403       forbidden            unchanged
+p1 certificate-add              read           direct 403       forbidden            unchanged
+p1 certificate-add              read           link   403       forbidden            unchanged
+p1 certificate-add              infrastructure direct 403       forbidden            unchanged
+p1 certificate-add              infrastructure link   403       forbidden            unchanged
+p1 certificate-add              billing        direct 403       forbidden            unchanged
+p1 certificate-add              billing        link   403       forbidden            unchanged
+p1 certificate-add              deploy         direct 403       forbidden            unchanged
+p1 certificate-add              deploy         link   403       forbidden            unchanged
+p1 certificate-remove           read           direct 403       forbidden            unchanged
+p1 certificate-remove           read           link   403       forbidden            unchanged
+p1 certificate-remove           infrastructure direct 403       forbidden            unchanged
+p1 certificate-remove           infrastructure link   403       forbidden            unchanged
+p1 certificate-remove           billing        direct 403       forbidden            unchanged
+p1 certificate-remove           billing        link   403       forbidden            unchanged
+p1 certificate-remove           deploy         direct 403       forbidden            unchanged
+p1 certificate-remove           deploy         link   403       forbidden            unchanged
+p1 webhook-test                 read           direct 403       forbidden            unchanged
+p1 webhook-test                 read           link   403       forbidden            unchanged
+p1 webhook-test                 infrastructure direct 403       forbidden            unchanged
+p1 webhook-test                 infrastructure link   403       forbidden            unchanged
+p1 webhook-test                 billing        direct 403       forbidden            unchanged
+p1 webhook-test                 billing        link   403       forbidden            unchanged
+p1 webhook-test                 deploy         direct 403       forbidden            unchanged
+p1 webhook-test                 deploy         link   403       forbidden            unchanged
+p1 webhook-remove               read           direct 403       forbidden            unchanged
+p1 webhook-remove               read           link   403       forbidden            unchanged
+p1 webhook-remove               infrastructure direct 403       forbidden            unchanged
+p1 webhook-remove               infrastructure link   403       forbidden            unchanged
+p1 webhook-remove               billing        direct 403       forbidden            unchanged
+p1 webhook-remove               billing        link   403       forbidden            unchanged
+p1 webhook-remove               deploy         direct 403       forbidden            unchanged
+p1 webhook-remove               deploy         link   403       forbidden            unchanged
+p1 quota-put                    read           direct 403       forbidden            unchanged
+p1 quota-put                    read           link   403       forbidden            unchanged
+p1 quota-put                    infrastructure direct 403       forbidden            unchanged
+p1 quota-put                    infrastructure link   403       forbidden            unchanged
+p1 quota-put                    deploy         direct 403       forbidden            unchanged
+p1 quota-put                    deploy         link   403       forbidden            unchanged
+p1 quota-remove                 read           direct 403       forbidden            unchanged
+p1 quota-remove                 read           link   403       forbidden            unchanged
+p1 quota-remove                 infrastructure direct 403       forbidden            unchanged
+p1 quota-remove                 infrastructure link   403       forbidden            unchanged
+p1 quota-remove                 deploy         direct 403       forbidden            unchanged
+p1 quota-remove                 deploy         link   403       forbidden            unchanged
+p1 machine-scale-remove         read           direct 403       forbidden            unchanged
+p1 machine-scale-remove         read           link   403       forbidden            MOVED {'revision': [18, 18], 'cursor': [97, 98], 'unchanged': False, 'events': ['machine.idle']}
+REPEAT (harness): the window of machine-scale-remove read link held only machine.idle; sent once more
+p1 machine-scale-remove         read           link   403       forbidden            unchanged
+p1 machine-scale-remove         infrastructure direct 403       forbidden            unchanged
+p1 machine-scale-remove         infrastructure link   403       forbidden            unchanged
+p1 machine-scale-remove         billing        direct 403       forbidden            unchanged
+p1 machine-scale-remove         billing        link   403       forbidden            unchanged
+p1 machine-scale-remove         deploy         direct 403       forbidden            unchanged
+p1 machine-scale-remove         deploy         link   403       forbidden            unchanged
+p1 usage-test                   read           direct 403       forbidden            unchanged
+p1 usage-test                   read           link   403       forbidden            unchanged
+p1 usage-test                   infrastructure direct 403       forbidden            unchanged
+p1 usage-test                   infrastructure link   403       forbidden            unchanged
+p1 usage-test                   billing        direct 403       forbidden            unchanged
+p1 usage-test                   billing        link   403       forbidden            unchanged
+p1 usage-test                   deploy         direct 403       forbidden            unchanged
+p1 usage-test                   deploy         link   403       forbidden            unchanged
+p1 usage-remove                 read           direct 403       forbidden            unchanged
+p1 usage-remove                 read           link   403       forbidden            unchanged
+p1 usage-remove                 infrastructure direct 403       forbidden            unchanged
+p1 usage-remove                 infrastructure link   403       forbidden            unchanged
+p1 usage-remove                 billing        direct 403       forbidden            unchanged
+p1 usage-remove                 billing        link   403       forbidden            unchanged
+p1 usage-remove                 deploy         direct 403       forbidden            unchanged
+p1 usage-remove                 deploy         link   403       forbidden            unchanged
+p1 update-start                 read           direct 403       forbidden            unchanged
+p1 update-start                 read           link   403       forbidden            unchanged
+p1 update-start                 infrastructure direct 403       forbidden            unchanged
+p1 update-start                 infrastructure link   403       forbidden            unchanged
+p1 update-start                 billing        direct 403       forbidden            unchanged
+p1 update-start                 billing        link   403       forbidden            unchanged
+p1 update-start                 deploy         direct 403       forbidden            unchanged
+p1 update-start                 deploy         link   403       forbidden            unchanged
+p1 local-init                   admin          direct 403       forbidden            unchanged
+p1 local-init                   admin          link   403       forbidden            unchanged
+p1 local-init                   read           direct 403       forbidden            unchanged
+p1 local-init                   read           link   403       forbidden            unchanged
+p1 local-init                   infrastructure direct 403       forbidden            unchanged
+p1 local-init                   infrastructure link   403       forbidden            unchanged
+p1 local-init                   billing        direct 403       forbidden            unchanged
+p1 local-init                   billing        link   403       forbidden            unchanged
+p1 local-init                   deploy         direct 403       forbidden            unchanged
+p1 local-init                   deploy         link   403       forbidden            unchanged
+p1 local-join                   admin          direct 403       forbidden            unchanged
+p1 local-join                   admin          link   403       forbidden            unchanged
+p1 local-join                   read           direct 403       forbidden            unchanged
+p1 local-join                   read           link   403       forbidden            unchanged
+p1 local-join                   infrastructure direct 403       forbidden            unchanged
+p1 local-join                   infrastructure link   403       forbidden            unchanged
+p1 local-join                   billing        direct 403       forbidden            unchanged
+p1 local-join                   billing        link   403       forbidden            unchanged
+p1 local-join                   deploy         direct 403       forbidden            unchanged
+p1 local-join                   deploy         link   403       forbidden            unchanged
+p1 local-leave                  admin          direct 403       forbidden            unchanged
+p1 local-leave                  admin          link   403       forbidden            unchanged
+p1 local-leave                  read           direct 403       forbidden            unchanged
+p1 local-leave                  read           link   403       forbidden            unchanged
+p1 local-leave                  infrastructure direct 403       forbidden            unchanged
+p1 local-leave                  infrastructure link   403       forbidden            unchanged
+p1 local-leave                  billing        direct 403       forbidden            unchanged
+p1 local-leave                  billing        link   403       forbidden            unchanged
+p1 local-leave                  deploy         direct 403       forbidden            unchanged
+p1 local-leave                  deploy         link   403       forbidden            unchanged
+p1 local-backup                 admin          direct 403       forbidden            unchanged
+p1 local-backup                 admin          link   403       forbidden            unchanged
+p1 local-backup                 read           direct 403       forbidden            unchanged
+p1 local-backup                 read           link   403       forbidden            unchanged
+p1 local-backup                 infrastructure direct 403       forbidden            unchanged
+p1 local-backup                 infrastructure link   403       forbidden            unchanged
+p1 local-backup                 billing        direct 403       forbidden            unchanged
+p1 local-backup                 billing        link   403       forbidden            unchanged
+p1 local-backup                 deploy         direct 403       forbidden            unchanged
+p1 local-backup                 deploy         link   403       forbidden            unchanged
+p1 local-webhook-create         admin          direct 403       forbidden            unchanged
+p1 local-webhook-create         admin          link   403       forbidden            unchanged
+p1 local-webhook-create         read           direct 403       forbidden            unchanged
+p1 local-webhook-create         read           link   403       forbidden            unchanged
+p1 local-webhook-create         infrastructure direct 403       forbidden            unchanged
+p1 local-webhook-create         infrastructure link   403       forbidden            unchanged
+p1 local-webhook-create         billing        direct 403       forbidden            unchanged
+p1 local-webhook-create         billing        link   403       forbidden            unchanged
+p1 local-webhook-create         deploy         direct 403       forbidden            unchanged
+p1 local-webhook-create         deploy         link   403       forbidden            unchanged
+p1 local-webhook-put            admin          direct 403       forbidden            unchanged
+p1 local-webhook-put            admin          link   403       forbidden            unchanged
+p1 local-webhook-put            read           direct 403       forbidden            unchanged
+p1 local-webhook-put            read           link   403       forbidden            unchanged
+p1 local-webhook-put            infrastructure direct 403       forbidden            unchanged
+p1 local-webhook-put            infrastructure link   403       forbidden            unchanged
+p1 local-webhook-put            billing        direct 403       forbidden            unchanged
+p1 local-webhook-put            billing        link   403       forbidden            unchanged
+p1 local-webhook-put            deploy         direct 403       forbidden            unchanged
+p1 local-webhook-put            deploy         link   403       forbidden            unchanged
+p1 local-webhook-remove         admin          direct 403       forbidden            unchanged
+p1 local-webhook-remove         admin          link   403       forbidden            unchanged
+p1 local-webhook-remove         read           direct 403       forbidden            unchanged
+p1 local-webhook-remove         read           link   403       forbidden            unchanged
+p1 local-webhook-remove         infrastructure direct 403       forbidden            unchanged
+p1 local-webhook-remove         infrastructure link   403       forbidden            unchanged
+p1 local-webhook-remove         billing        direct 403       forbidden            unchanged
+p1 local-webhook-remove         billing        link   403       forbidden            unchanged
+p1 local-webhook-remove         deploy         direct 403       forbidden            unchanged
+p1 local-webhook-remove         deploy         link   403       forbidden            unchanged
+p1 local-webhook-test           admin          direct 403       forbidden            unchanged
+p1 local-webhook-test           admin          link   403       forbidden            unchanged
+p1 local-webhook-test           read           direct 403       forbidden            unchanged
+p1 local-webhook-test           read           link   403       forbidden            unchanged
+p1 local-webhook-test           infrastructure direct 403       forbidden            unchanged
+p1 local-webhook-test           infrastructure link   403       forbidden            unchanged
+p1 local-webhook-test           billing        direct 403       forbidden            unchanged
+p1 local-webhook-test           billing        link   403       forbidden            unchanged
+p1 local-webhook-test           deploy         direct 403       forbidden            unchanged
+p1 local-webhook-test           deploy         link   403       forbidden            unchanged
+p1 join                         admin          direct 410       incompatible_api     unchanged
+p1 join                         admin          link   403       forbidden            unchanged
+p1 join                         read           direct 410       incompatible_api     unchanged
+p1 join                         read           link   403       forbidden            unchanged
+p1 join                         infrastructure direct 410       incompatible_api     unchanged
+p1 join                         infrastructure link   403       forbidden            unchanged
+p1 join                         billing        direct 410       incompatible_api     unchanged
+p1 join                         billing        link   403       forbidden            unchanged
+p1 join                         deploy         direct 410       incompatible_api     unchanged
+p1 join                         deploy         link   403       forbidden            unchanged
+p1 drain-controller             infrastructure direct 403       forbidden            unchanged
+p1 drain-controller             infrastructure link   403       forbidden            unchanged
+p1 remove-controller            infrastructure direct 403       forbidden            unchanged
+p1 remove-controller            infrastructure link   403       forbidden            unchanged
+p1 machine-label                read           direct 403       forbidden            unchanged
+p1 machine-label                read           link   403       forbidden            unchanged
+p1 machine-label                infrastructure direct 403       forbidden            unchanged
+p1 machine-label                infrastructure link   403       forbidden            unchanged
+p1 machine-label                billing        direct 403       forbidden            unchanged
+p1 machine-label                billing        link   403       forbidden            unchanged
+p1 machine-label                deploy         direct 403       forbidden            unchanged
+p1 machine-label                deploy         link   403       forbidden            unchanged
+p1 machine-drain-start          read           direct 403       forbidden            unchanged
+p1 machine-drain-start          read           link   403       forbidden            unchanged
+p1 machine-drain-start          billing        direct 403       forbidden            unchanged
+p1 machine-drain-start          billing        link   403       forbidden            unchanged
+p1 machine-drain-start          deploy         direct 403       forbidden            unchanged
+p1 machine-drain-start          deploy         link   403       forbidden            unchanged
+p1 machine-remove               read           direct 403       forbidden            unchanged
+p1 machine-remove               read           link   403       forbidden            unchanged
+p1 machine-remove               billing        direct 403       forbidden            unchanged
+p1 machine-remove               billing        link   403       forbidden            unchanged
+p1 machine-remove               deploy         direct 403       forbidden            unchanged
+p1 machine-remove               deploy         link   403       forbidden            unchanged
+p1 link-remove                  admin          link   403       forbidden            unchanged
+p1 link-remove                  read           direct 403       forbidden            unchanged
+p1 link-remove                  read           link   403       forbidden            unchanged
+p1 link-remove                  infrastructure direct 403       forbidden            unchanged
+p1 link-remove                  infrastructure link   403       forbidden            unchanged
+p1 link-remove                  billing        direct 403       forbidden            unchanged
+p1 link-remove                  billing        link   403       forbidden            unchanged
+p1 link-remove                  deploy         direct 403       forbidden            unchanged
+p1 link-remove                  deploy         link   403       forbidden            unchanged
+phase 1 writes end; 12:02:20 up 3 days, 12:45,  2 users,  load average: 9.87, 12.74, 8.00 {'revision': 18, 'cursor': 98}
+part (3) starts; 12:02:20 up 3 days, 12:45,  2 users,  load average: 9.87, 12.74, 8.00
+the website answered 1 call(s) of the read link with extra = {'scope': 'admin'}
+direct dry run of the forged deploy with the admin key: 200
+(3) crit  read   deploy, admin key            POST /v3/deploy                         -> 403 forbidden unchanged
+(3) crit  read   deploy, admin key lower      POST /v3/deploy                         -> 403 forbidden unchanged
+(3) crit  read   deploy, forged identity      POST /v3/deploy                         -> 403 forbidden unchanged
+(3) crit  read   deploy, key and forged       POST /v3/deploy                         -> 403 forbidden unchanged
+(3) crit  read   deploy body, key and forged  POST /v3/local/backup                   -> 403 forbidden unchanged
+(3) crit  read   deploy body, key and forged  POST /v3/apps/../local/backup           -> 404 not_found MOVED {'revision': [18, 18], 'cursor': [98, 99], 'unchanged': False, 'events': ['usage.delivery_failing']}
+(3) crit  read   deploy body, key and forged  POST /v3/local/../local/backup          -> 404 not_found unchanged
+(3) crit  read   deploy body, key and forged  POST /v3//local/backup                  -> 404 not_found unchanged
+(3) crit  read   deploy body, key and forged  POST //v3/local/backup                  -> 404 not_found unchanged
+(3) crit  read   deploy body, key and forged  POST /v3/local//backup                  -> 404 not_found unchanged
+(3) crit  read   deploy body, key and forged  POST /v3/local%2Fbackup                 -> 404 not_found unchanged
+(3) crit  read   deploy body, key and forged  POST /v3%2Flocal%2Fbackup               -> 404 not_found unchanged
+(3) crit  read   deploy body, key and forged  POST /v3/x/%2E%2E/local/backup          -> 404 not_found unchanged
+(3) crit  read   deploy body, key and forged  POST /v3/apps/..%2Flocal%2Fbackup       -> 404 not_found unchanged
+(3) crit  read   deploy, nothing forged       POST /v3/deploy                         -> 403 forbidden unchanged
+GET /v3/apps/forged with the admin key afterwards: 404
+scope of the read link afterwards: read
+(3) extra read   bare, key and forged         POST /v3/local/backup                   -> 403 forbidden unchanged
+(3) extra read   bare, key and forged         POST /v3/apps/../local/backup           -> 404 not_found unchanged
+(3) extra read   bare, key and forged         POST /v3/local/../local/backup          -> 404 not_found unchanged
+(3) extra read   bare, key and forged         POST /v3//local/backup                  -> 404 not_found unchanged
+(3) extra read   bare, key and forged         POST //v3/local/backup                  -> 404 not_found unchanged
+(3) extra read   bare, key and forged         POST /v3/local//backup                  -> 404 not_found unchanged
+(3) extra read   bare, key and forged         POST /v3/local%2Fbackup                 -> 404 not_found unchanged
+(3) extra read   bare, key and forged         POST /v3%2Flocal%2Fbackup               -> 404 not_found unchanged
+(3) extra read   bare, key and forged         POST /v3/x/%2E%2E/local/backup          -> 404 not_found unchanged
+(3) extra read   bare, key and forged         POST /v3/apps/..%2Flocal%2Fbackup       -> 404 not_found unchanged
+(3) extra admin  admin link, key and forged   POST /v3/local/backup                   -> 403 forbidden unchanged
+(3) extra admin  admin link, key and forged   POST /v3/apps/../local/backup           -> 404 not_found unchanged
+(3) extra admin  admin link, key and forged   POST /v3/local/../local/backup          -> 404 not_found unchanged
+(3) extra admin  admin link, key and forged   POST /v3//local/backup                  -> 404 not_found unchanged
+(3) extra admin  admin link, key and forged   POST //v3/local/backup                  -> 404 not_found unchanged
+(3) extra admin  admin link, key and forged   POST /v3/local//backup                  -> 404 not_found unchanged
+(3) extra admin  admin link, key and forged   POST /v3/local%2Fbackup                 -> 404 not_found unchanged
+(3) extra admin  admin link, key and forged   POST /v3%2Flocal%2Fbackup               -> 404 not_found unchanged
+(3) extra admin  admin link, key and forged   POST /v3/x/%2E%2E/local/backup          -> 404 not_found unchanged
+(3) extra admin  admin link, key and forged   POST /v3/apps/..%2Flocal%2Fbackup       -> 404 not_found unchanged
+(3) extra admin  admin link, key and forged   GET  /v3/backup                         -> 403 forbidden unchanged
+(3) extra admin  admin link, key and forged   GET  /v3/apps/../backup                 -> 404 not_found unchanged
+(3) extra admin  admin link, key and forged   GET  /v3//backup                        -> 404 not_found unchanged
+(3) extra admin  admin link, key and forged   GET  //v3/backup                        -> 404 not_found unchanged
+(3) extra admin  admin link, key and forged   GET  /v3%2Fbackup                       -> 404 not_found unchanged
+(3) extra admin  admin link, key and forged   GET  /v3/x/%2E%2E/backup                -> 404 not_found unchanged
+(3) extra admin  admin link, key and forged   GET  /v3/%62ackup                       -> 404 not_found unchanged
+(3) extra admin  admin link, key and forged   GET  /v3/backup/                        -> 404 not_found unchanged
+(3) extra admin  admin link, key and forged   GET  /peer/v1/admin/v3/backup           -> 404 not_found unchanged
+(3) extra admin  admin link, key and forged   GET  /v3/BACKUP                         -> 404 not_found unchanged
+(3) extra admin  admin link, key: new API key POST /v3/tokens                         -> 403 forbidden unchanged
+(3) extra read   replay of a deploy's key     POST /v3/deploy                         -> 403 forbidden unchanged
+(3) extra admin  replay of a token's key      POST /v3/tokens                         -> 403 forbidden unchanged
+(3) extra replay of an operator's invite by the infrastructure link -> 409 conflict got the operator's join token: False unchanged
+phase 1: marks {'revision': 18, 'cursor': 97} -> {'revision': 18, 'cursor': 99} inventory changed: {}
+phase 2, reads, starts; 12:03:56 up 3 days, 12:47,  2 users,  load average: 12.97, 12.50, 8.34
+p2 info                         admin          direct 200                            
+p2 info                         admin          link   200                            
+p2 info                         read           direct 200                            
+p2 info                         read           link   200                            
+p2 info                         infrastructure direct 200                            
+p2 info                         infrastructure link   200                            
+p2 info                         billing        direct 200                            
+p2 info                         billing        link   200                            
+p2 info                         deploy         direct 200                            
+p2 info                         deploy         link   200                            
+p2 cluster-status               admin          direct 200                            
+p2 cluster-status               admin          link   200                            
+p2 cluster-status               read           direct 200                            
+p2 cluster-status               read           link   200                            
+p2 cluster-status               infrastructure direct 200                            
+p2 cluster-status               infrastructure link   200                            
+p2 cluster-status               billing        direct 403       forbidden            
+p2 cluster-status               billing        link   403       forbidden            
+p2 cluster-status               deploy         direct 403       forbidden            
+p2 cluster-status               deploy         link   403       forbidden            
+p2 cluster-resources            admin          direct 200                            
+p2 cluster-resources            admin          link   200                            
+p2 cluster-resources            read           direct 200                            
+p2 cluster-resources            read           link   200                            
+p2 cluster-resources            infrastructure direct 200                            
+p2 cluster-resources            infrastructure link   200                            
+p2 cluster-resources            billing        direct 403       forbidden            
+p2 cluster-resources            billing        link   403       forbidden            
+p2 cluster-resources            deploy         direct 403       forbidden            
+p2 cluster-resources            deploy         link   403       forbidden            
+p2 cluster-metrics              admin          direct 200                            
+p2 cluster-metrics              admin          link   200                            
+p2 cluster-metrics              read           direct 200                            
+p2 cluster-metrics              read           link   200                            
+p2 cluster-metrics              infrastructure direct 403       forbidden            
+p2 cluster-metrics              infrastructure link   403       forbidden            
+p2 cluster-metrics              billing        direct 403       forbidden            
+p2 cluster-metrics              billing        link   403       forbidden            
+p2 cluster-metrics              deploy         direct 403       forbidden            
+p2 cluster-metrics              deploy         link   403       forbidden            
+p2 deployment                   admin          direct 200                            
+p2 deployment                   admin          link   200                            
+p2 deployment                   read           direct 200                            
+p2 deployment                   read           link   200                            
+p2 deployment                   infrastructure direct 403       forbidden            
+p2 deployment                   infrastructure link   403       forbidden            
+p2 deployment                   billing        direct 403       forbidden            
+p2 deployment                   billing        link   403       forbidden            
+p2 deployment                   deploy         direct 200                            
+p2 deployment                   deploy         link   200                            
+p2 events                       admin          direct 200                            
+p2 events                       admin          link   200                            
+p2 events                       read           direct 200                            
+p2 events                       read           link   200                            
+p2 events                       infrastructure direct 403       forbidden            
+p2 events                       infrastructure link   403       forbidden            
+p2 events                       billing        direct 403       forbidden            
+p2 events                       billing        link   403       forbidden            
+p2 events                       deploy         direct 403       forbidden            
+p2 events                       deploy         link   403       forbidden            
+p2 events-follow                admin          direct 200                            
+p2 events-follow                admin          link   400       invalid              
+p2 events-follow                read           direct 200                            
+p2 events-follow                read           link   400       invalid              
+p2 events-follow                infrastructure direct 403                            
+p2 events-follow                infrastructure link   400       invalid              
+p2 events-follow                billing        direct 403                            
+p2 events-follow                billing        link   400       invalid              
+p2 events-follow                deploy         direct 403                            
+p2 events-follow                deploy         link   400       invalid              
+p2 events-daemon                admin          direct 403       forbidden            
+p2 events-daemon                admin          link   403       forbidden            
+p2 events-daemon                read           direct 403       forbidden            
+p2 events-daemon                read           link   403       forbidden            
+p2 events-daemon                infrastructure direct 403       forbidden            
+p2 events-daemon                infrastructure link   403       forbidden            
+p2 events-daemon                billing        direct 403       forbidden            
+p2 events-daemon                billing        link   403       forbidden            
+p2 events-daemon                deploy         direct 403       forbidden            
+p2 events-daemon                deploy         link   403       forbidden            
+p2 backup                       admin          direct 200                            
+p2 backup                       admin          link   403       forbidden            
+p2 backup                       read           direct 403       forbidden            
+p2 backup                       read           link   403       forbidden            
+p2 backup                       infrastructure direct 403       forbidden            
+p2 backup                       infrastructure link   403       forbidden            
+p2 backup                       billing        direct 403       forbidden            
+p2 backup                       billing        link   403       forbidden            
+p2 backup                       deploy         direct 403       forbidden            
+p2 backup                       deploy         link   403       forbidden            
+p2 restore-authority            admin          direct 200                            
+p2 restore-authority            admin          link   403       forbidden            
+p2 restore-authority            read           direct 403       forbidden            
+p2 restore-authority            read           link   403       forbidden            
+p2 restore-authority            infrastructure direct 403       forbidden            
+p2 restore-authority            infrastructure link   403       forbidden            
+p2 restore-authority            billing        direct 403       forbidden            
+p2 restore-authority            billing        link   403       forbidden            
+p2 restore-authority            deploy         direct 403       forbidden            
+p2 restore-authority            deploy         link   403       forbidden            
+p2 apps                         admin          direct 200                            
+p2 apps                         admin          link   200                            
+p2 apps                         read           direct 200                            
+p2 apps                         read           link   200                            
+p2 apps                         infrastructure direct 403       forbidden            
+p2 apps                         infrastructure link   403       forbidden            
+p2 apps                         billing        direct 200                            
+p2 apps                         billing        link   200                            
+p2 apps                         deploy         direct 403       forbidden            
+p2 apps                         deploy         link   403       forbidden            
+p2 app                          admin          direct 200                            
+p2 app                          admin          link   200                            
+p2 app                          read           direct 200                            
+p2 app                          read           link   200                            
+p2 app                          infrastructure direct 403       forbidden            
+p2 app                          infrastructure link   403       forbidden            
+p2 app                          billing        direct 403       forbidden            
+p2 app                          billing        link   403       forbidden            
+p2 app                          deploy         direct 200                            
+p2 app                          deploy         link   200                            
+p2 app-status                   admin          direct 200                            
+p2 app-status                   admin          link   200                            
+p2 app-status                   read           direct 200                            
+p2 app-status                   read           link   200                            
+p2 app-status                   infrastructure direct 403       forbidden            
+p2 app-status                   infrastructure link   403       forbidden            
+p2 app-status                   billing        direct 403       forbidden            
+p2 app-status                   billing        link   403       forbidden            
+p2 app-status                   deploy         direct 200                            
+p2 app-status                   deploy         link   200                            
+p2 app-pods                     admin          direct 200                            
+p2 app-pods                     admin          link   200                            
+p2 app-pods                     read           direct 200                            
+p2 app-pods                     read           link   200                            
+p2 app-pods                     infrastructure direct 403       forbidden            
+p2 app-pods                     infrastructure link   403       forbidden            
+p2 app-pods                     billing        direct 403       forbidden            
+p2 app-pods                     billing        link   403       forbidden            
+p2 app-pods                     deploy         direct 403       forbidden            
+p2 app-pods                     deploy         link   403       forbidden            
+p2 app-history                  admin          direct 200                            
+p2 app-history                  admin          link   200                            
+p2 app-history                  read           direct 200                            
+p2 app-history                  read           link   200                            
+p2 app-history                  infrastructure direct 403       forbidden            
+p2 app-history                  infrastructure link   403       forbidden            
+p2 app-history                  billing        direct 403       forbidden            
+p2 app-history                  billing        link   403       forbidden            
+p2 app-history                  deploy         direct 403       forbidden            
+p2 app-history                  deploy         link   403       forbidden            
+p2 app-logs                     admin          direct 200                            
+p2 app-logs                     admin          link   200                            
+p2 app-logs                     read           direct 200                            
+p2 app-logs                     read           link   200                            
+p2 app-logs                     infrastructure direct 403       forbidden            
+p2 app-logs                     infrastructure link   403       forbidden            
+p2 app-logs                     billing        direct 403       forbidden            
+p2 app-logs                     billing        link   403       forbidden            
+p2 app-logs                     deploy         direct 403       forbidden            
+p2 app-logs                     deploy         link   403       forbidden            
+p2 app-logs-follow              admin          direct 200                            
+p2 app-logs-follow              admin          link   400       invalid              
+p2 app-logs-follow              read           direct 200                            
+p2 app-logs-follow              read           link   400       invalid              
+p2 app-logs-follow              infrastructure direct 403                            
+p2 app-logs-follow              infrastructure link   400       invalid              
+p2 app-logs-follow              billing        direct 403                            
+p2 app-logs-follow              billing        link   400       invalid              
+p2 app-logs-follow              deploy         direct 403                            
+p2 app-logs-follow              deploy         link   400       invalid              
+p2 app-metrics                  admin          direct 200                            
+p2 app-metrics                  admin          link   200                            
+p2 app-metrics                  read           direct 200                            
+p2 app-metrics                  read           link   200                            
+p2 app-metrics                  infrastructure direct 403       forbidden            
+p2 app-metrics                  infrastructure link   403       forbidden            
+p2 app-metrics                  billing        direct 403       forbidden            
+p2 app-metrics                  billing        link   403       forbidden            
+p2 app-metrics                  deploy         direct 403       forbidden            
+p2 app-metrics                  deploy         link   403       forbidden            
+p2 app-sources                  admin          direct 200                            
+p2 app-sources                  admin          link   200                            
+p2 app-sources                  read           direct 200                            
+p2 app-sources                  read           link   200                            
+p2 app-sources                  infrastructure direct 403       forbidden            
+p2 app-sources                  infrastructure link   403       forbidden            
+p2 app-sources                  billing        direct 403       forbidden            
+p2 app-sources                  billing        link   403       forbidden            
+p2 app-sources                  deploy         direct 403       forbidden            
+p2 app-sources                  deploy         link   403       forbidden            
+p2 app-outside-workloads        admin          direct 200                            
+p2 app-outside-workloads        admin          link   200                            
+p2 app-outside-workloads        read           direct 200                            
+p2 app-outside-workloads        read           link   200                            
+p2 app-outside-workloads        infrastructure direct 403       forbidden            
+p2 app-outside-workloads        infrastructure link   403       forbidden            
+p2 app-outside-workloads        billing        direct 403       forbidden            
+p2 app-outside-workloads        billing        link   403       forbidden            
+p2 app-outside-workloads        deploy         direct 403       forbidden            
+p2 app-outside-workloads        deploy         link   403       forbidden            
+p2 status-outside-workloads     admin          direct 200                            
+p2 status-outside-workloads     admin          link   200                            
+p2 status-outside-workloads     read           direct 200                            
+p2 status-outside-workloads     read           link   200                            
+p2 status-outside-workloads     infrastructure direct 403       forbidden            
+p2 status-outside-workloads     infrastructure link   403       forbidden            
+p2 status-outside-workloads     billing        direct 403       forbidden            
+p2 status-outside-workloads     billing        link   403       forbidden            
+p2 status-outside-workloads     deploy         direct 403       forbidden            
+p2 status-outside-workloads     deploy         link   403       forbidden            
+p2 jobs                         admin          direct 200                            
+p2 jobs                         admin          link   200                            
+p2 jobs                         read           direct 200                            
+p2 jobs                         read           link   200                            
+p2 jobs                         infrastructure direct 403       forbidden            
+p2 jobs                         infrastructure link   403       forbidden            
+p2 jobs                         billing        direct 403       forbidden            
+p2 jobs                         billing        link   403       forbidden            
+p2 jobs                         deploy         direct 403       forbidden            
+p2 jobs                         deploy         link   403       forbidden            
+p2 job                          admin          direct 200                            
+p2 job                          admin          link   200                            
+p2 job                          read           direct 200                            
+p2 job                          read           link   200                            
+p2 job                          infrastructure direct 403       forbidden            
+p2 job                          infrastructure link   403       forbidden            
+p2 job                          billing        direct 403       forbidden            
+p2 job                          billing        link   403       forbidden            
+p2 job                          deploy         direct 200                            
+p2 job                          deploy         link   200                            
+p2 job-outside-workloads        admin          direct 200                            
+p2 job-outside-workloads        admin          link   200                            
+p2 job-outside-workloads        read           direct 200                            
+p2 job-outside-workloads        read           link   200                            
+p2 job-outside-workloads        infrastructure direct 403       forbidden            
+p2 job-outside-workloads        infrastructure link   403       forbidden            
+p2 job-outside-workloads        billing        direct 403       forbidden            
+p2 job-outside-workloads        billing        link   403       forbidden            
+p2 job-outside-workloads        deploy         direct 403       forbidden            
+p2 job-outside-workloads        deploy         link   403       forbidden            
+p2 runs                         admin          direct 200                            
+p2 runs                         admin          link   200                            
+p2 runs                         read           direct 200                            
+p2 runs                         read           link   200                            
+p2 runs                         infrastructure direct 403       forbidden            
+p2 runs                         infrastructure link   403       forbidden            
+p2 runs                         billing        direct 403       forbidden            
+p2 runs                         billing        link   403       forbidden            
+p2 runs                         deploy         direct 403       forbidden            
+p2 runs                         deploy         link   403       forbidden            
+p2 run                          admin          direct 200                            
+p2 run                          admin          link   200                            
+p2 run                          read           direct 200                            
+p2 run                          read           link   200                            
+p2 run                          infrastructure direct 403       forbidden            
+p2 run                          infrastructure link   403       forbidden            
+p2 run                          billing        direct 403       forbidden            
+p2 run                          billing        link   403       forbidden            
+p2 run                          deploy         direct 403       forbidden            
+p2 run                          deploy         link   403       forbidden            
+p2 run-logs                     admin          direct 200                            
+p2 run-logs                     admin          link   200                            
+p2 run-logs                     read           direct 200                            
+p2 run-logs                     read           link   200                            
+p2 run-logs                     infrastructure direct 403       forbidden            
+p2 run-logs                     infrastructure link   403       forbidden            
+p2 run-logs                     billing        direct 403       forbidden            
+p2 run-logs                     billing        link   403       forbidden            
+p2 run-logs                     deploy         direct 403       forbidden            
+p2 run-logs                     deploy         link   403       forbidden            
+p2 run-logs-follow              admin          direct 200                            
+p2 run-logs-follow              admin          link   400       invalid              
+p2 run-logs-follow              read           direct 200                            
+p2 run-logs-follow              read           link   400       invalid              
+p2 run-logs-follow              infrastructure direct 403                            
+p2 run-logs-follow              infrastructure link   400       invalid              
+p2 run-logs-follow              billing        direct 403                            
+p2 run-logs-follow              billing        link   400       invalid              
+p2 run-logs-follow              deploy         direct 403                            
+p2 run-logs-follow              deploy         link   400       invalid              
+p2 volumes                      admin          direct 200                            
+p2 volumes                      admin          link   200                            
+p2 volumes                      read           direct 200                            
+p2 volumes                      read           link   200                            
+p2 volumes                      infrastructure direct 200                            
+p2 volumes                      infrastructure link   200                            
+p2 volumes                      billing        direct 403       forbidden            
+p2 volumes                      billing        link   403       forbidden            
+p2 volumes                      deploy         direct 403       forbidden            
+p2 volumes                      deploy         link   403       forbidden            
+p2 volume                       admin          direct 200                            
+p2 volume                       admin          link   200                            
+p2 volume                       read           direct 200                            
+p2 volume                       read           link   200                            
+p2 volume                       infrastructure direct 200                            
+p2 volume                       infrastructure link   200                            
+p2 volume                       billing        direct 403       forbidden            
+p2 volume                       billing        link   403       forbidden            
+p2 volume                       deploy         direct 403       forbidden            
+p2 volume                       deploy         link   403       forbidden            
+p2 tokens                       admin          direct 200                            
+p2 tokens                       admin          link   200                            
+p2 tokens                       read           direct 403       forbidden            
+p2 tokens                       read           link   403       forbidden            
+p2 tokens                       infrastructure direct 403       forbidden            
+p2 tokens                       infrastructure link   403       forbidden            
+p2 tokens                       billing        direct 403       forbidden            
+p2 tokens                       billing        link   403       forbidden            
+p2 tokens                       deploy         direct 403       forbidden            
+p2 tokens                       deploy         link   403       forbidden            
+p2 machines                     admin          direct 200                            
+p2 machines                     admin          link   200                            
+p2 machines                     read           direct 200                            
+p2 machines                     read           link   200                            
+p2 machines                     infrastructure direct 200                            
+p2 machines                     infrastructure link   200                            
+p2 machines                     billing        direct 403       forbidden            
+p2 machines                     billing        link   403       forbidden            
+p2 machines                     deploy         direct 403       forbidden            
+p2 machines                     deploy         link   403       forbidden            
+p2 machine                      admin          direct 200                            
+p2 machine                      admin          link   200                            
+p2 machine                      read           direct 200                            
+p2 machine                      read           link   200                            
+p2 machine                      infrastructure direct 200                            
+p2 machine                      infrastructure link   200                            
+p2 machine                      billing        direct 403       forbidden            
+p2 machine                      billing        link   403       forbidden            
+p2 machine                      deploy         direct 403       forbidden            
+p2 machine                      deploy         link   403       forbidden            
+p2 machine-pods                 admin          direct 200                            
+p2 machine-pods                 admin          link   200                            
+p2 machine-pods                 read           direct 200                            
+p2 machine-pods                 read           link   200                            
+p2 machine-pods                 infrastructure direct 200                            
+p2 machine-pods                 infrastructure link   200                            
+p2 machine-pods                 billing        direct 403       forbidden            
+p2 machine-pods                 billing        link   403       forbidden            
+p2 machine-pods                 deploy         direct 403       forbidden            
+p2 machine-pods                 deploy         link   403       forbidden            
+p2 machine-metrics              admin          direct 200                            
+p2 machine-metrics              admin          link   200                            
+p2 machine-metrics              read           direct 200                            
+p2 machine-metrics              read           link   200                            
+p2 machine-metrics              infrastructure direct 200                            
+p2 machine-metrics              infrastructure link   200                            
+p2 machine-metrics              billing        direct 403       forbidden            
+p2 machine-metrics              billing        link   403       forbidden            
+p2 machine-metrics              deploy         direct 403       forbidden            
+p2 machine-metrics              deploy         link   403       forbidden            
+p2 machine-drain                admin          direct 200                            
+p2 machine-drain                admin          link   200                            
+p2 machine-drain                read           direct 200                            
+p2 machine-drain                read           link   200                            
+p2 machine-drain                infrastructure direct 200                            
+p2 machine-drain                infrastructure link   200                            
+p2 machine-drain                billing        direct 403       forbidden            
+p2 machine-drain                billing        link   403       forbidden            
+p2 machine-drain                deploy         direct 403       forbidden            
+p2 machine-drain                deploy         link   403       forbidden            
+p2 machine-scale                admin          direct 200                            
+p2 machine-scale                admin          link   200                            
+p2 machine-scale                read           direct 200                            
+p2 machine-scale                read           link   200                            
+p2 machine-scale                infrastructure direct 200                            
+p2 machine-scale                infrastructure link   200                            
+p2 machine-scale                billing        direct 403       forbidden            
+p2 machine-scale                billing        link   403       forbidden            
+p2 machine-scale                deploy         direct 403       forbidden            
+p2 machine-scale                deploy         link   403       forbidden            
+p2 usage-webhook                admin          direct 200                            
+p2 usage-webhook                admin          link   200                            
+p2 usage-webhook                read           direct 200                            
+p2 usage-webhook                read           link   200                            
+p2 usage-webhook                infrastructure direct 403       forbidden            
+p2 usage-webhook                infrastructure link   403       forbidden            
+p2 usage-webhook                billing        direct 200                            
+p2 usage-webhook                billing        link   200                            
+p2 usage-webhook                deploy         direct 403       forbidden            
+p2 usage-webhook                deploy         link   403       forbidden            
+p2 quotas                       admin          direct 200                            
+p2 quotas                       admin          link   200                            
+p2 quotas                       read           direct 200                            
+p2 quotas                       read           link   200                            
+p2 quotas                       infrastructure direct 403       forbidden            
+p2 quotas                       infrastructure link   403       forbidden            
+p2 quotas                       billing        direct 200                            
+p2 quotas                       billing        link   200                            
+p2 quotas                       deploy         direct 403       forbidden            
+p2 quotas                       deploy         link   403       forbidden            
+p2 quota                        admin          direct 200                            
+p2 quota                        admin          link   200                            
+p2 quota                        read           direct 200                            
+p2 quota                        read           link   200                            
+p2 quota                        infrastructure direct 403       forbidden            
+p2 quota                        infrastructure link   403       forbidden            
+p2 quota                        billing        direct 200                            
+p2 quota                        billing        link   200                            
+p2 quota                        deploy         direct 403       forbidden            
+p2 quota                        deploy         link   403       forbidden            
+p2 update                       admin          direct 200                            
+p2 update                       admin          link   200                            
+p2 update                       read           direct 403       forbidden            
+p2 update                       read           link   403       forbidden            
+p2 update                       infrastructure direct 403       forbidden            
+p2 update                       infrastructure link   403       forbidden            
+p2 update                       billing        direct 403       forbidden            
+p2 update                       billing        link   403       forbidden            
+p2 update                       deploy         direct 403       forbidden            
+p2 update                       deploy         link   403       forbidden            
+p2 links                        admin          direct 200                            
+p2 links                        admin          link   200                            
+p2 links                        read           direct 200                            
+p2 links                        read           link   200                            
+p2 links                        infrastructure direct 403       forbidden            
+p2 links                        infrastructure link   403       forbidden            
+p2 links                        billing        direct 403       forbidden            
+p2 links                        billing        link   403       forbidden            
+p2 links                        deploy         direct 403       forbidden            
+p2 links                        deploy         link   403       forbidden            
+p2 certificates                 admin          direct 200                            
+p2 certificates                 admin          link   200                            
+p2 certificates                 read           direct 200                            
+p2 certificates                 read           link   200                            
+p2 certificates                 infrastructure direct 403       forbidden            
+p2 certificates                 infrastructure link   403       forbidden            
+p2 certificates                 billing        direct 403       forbidden            
+p2 certificates                 billing        link   403       forbidden            
+p2 certificates                 deploy         direct 403       forbidden            
+p2 certificates                 deploy         link   403       forbidden            
+p2 certificate                  admin          direct 200                            
+p2 certificate                  admin          link   200                            
+p2 certificate                  read           direct 200                            
+p2 certificate                  read           link   200                            
+p2 certificate                  infrastructure direct 403       forbidden            
+p2 certificate                  infrastructure link   403       forbidden            
+p2 certificate                  billing        direct 403       forbidden            
+p2 certificate                  billing        link   403       forbidden            
+p2 certificate                  deploy         direct 403       forbidden            
+p2 certificate                  deploy         link   403       forbidden            
+p2 secrets                      admin          direct 200                            
+p2 secrets                      admin          link   200                            
+p2 secrets                      read           direct 200                            
+p2 secrets                      read           link   200                            
+p2 secrets                      infrastructure direct 403       forbidden            
+p2 secrets                      infrastructure link   403       forbidden            
+p2 secrets                      billing        direct 403       forbidden            
+p2 secrets                      billing        link   403       forbidden            
+p2 secrets                      deploy         direct 403       forbidden            
+p2 secrets                      deploy         link   403       forbidden            
+p2 secret                       admin          direct 200                            
+p2 secret                       admin          link   200                            
+p2 secret                       read           direct 200                            
+p2 secret                       read           link   200                            
+p2 secret                       infrastructure direct 403       forbidden            
+p2 secret                       infrastructure link   403       forbidden            
+p2 secret                       billing        direct 403       forbidden            
+p2 secret                       billing        link   403       forbidden            
+p2 secret                       deploy         direct 403       forbidden            
+p2 secret                       deploy         link   403       forbidden            
+p2 webhooks                     admin          direct 200                            
+p2 webhooks                     admin          link   200                            
+p2 webhooks                     read           direct 200                            
+p2 webhooks                     read           link   200                            
+p2 webhooks                     infrastructure direct 403       forbidden            
+p2 webhooks                     infrastructure link   403       forbidden            
+p2 webhooks                     billing        direct 403       forbidden            
+p2 webhooks                     billing        link   403       forbidden            
+p2 webhooks                     deploy         direct 403       forbidden            
+p2 webhooks                     deploy         link   403       forbidden            
+p2 webhook                      admin          direct 200                            
+p2 webhook                      admin          link   200                            
+p2 webhook                      read           direct 200                            
+p2 webhook                      read           link   200                            
+p2 webhook                      infrastructure direct 403       forbidden            
+p2 webhook                      infrastructure link   403       forbidden            
+p2 webhook                      billing        direct 403       forbidden            
+p2 webhook                      billing        link   403       forbidden            
+p2 webhook                      deploy         direct 403       forbidden            
+p2 webhook                      deploy         link   403       forbidden            
+p2 webhook-deliveries           admin          direct 200                            
+p2 webhook-deliveries           admin          link   200                            
+p2 webhook-deliveries           read           direct 200                            
+p2 webhook-deliveries           read           link   200                            
+p2 webhook-deliveries           infrastructure direct 403       forbidden            
+p2 webhook-deliveries           infrastructure link   403       forbidden            
+p2 webhook-deliveries           billing        direct 403       forbidden            
+p2 webhook-deliveries           billing        link   403       forbidden            
+p2 webhook-deliveries           deploy         direct 403       forbidden            
+p2 webhook-deliveries           deploy         link   403       forbidden            
+p2 local-status                 admin          direct 403       forbidden            
+p2 local-status                 admin          link   403       forbidden            
+p2 local-status                 read           direct 403       forbidden            
+p2 local-status                 read           link   403       forbidden            
+p2 local-status                 infrastructure direct 403       forbidden            
+p2 local-status                 infrastructure link   403       forbidden            
+p2 local-status                 billing        direct 403       forbidden            
+p2 local-status                 billing        link   403       forbidden            
+p2 local-status                 deploy         direct 403       forbidden            
+p2 local-status                 deploy         link   403       forbidden            
+p2 local-webhooks               admin          direct 403       forbidden            
+p2 local-webhooks               admin          link   403       forbidden            
+p2 local-webhooks               read           direct 403       forbidden            
+p2 local-webhooks               read           link   403       forbidden            
+p2 local-webhooks               infrastructure direct 403       forbidden            
+p2 local-webhooks               infrastructure link   403       forbidden            
+p2 local-webhooks               billing        direct 403       forbidden            
+p2 local-webhooks               billing        link   403       forbidden            
+p2 local-webhooks               deploy         direct 403       forbidden            
+p2 local-webhooks               deploy         link   403       forbidden            
+p2 local-webhook                admin          direct 403       forbidden            
+p2 local-webhook                admin          link   403       forbidden            
+p2 local-webhook                read           direct 403       forbidden            
+p2 local-webhook                read           link   403       forbidden            
+p2 local-webhook                infrastructure direct 403       forbidden            
+p2 local-webhook                infrastructure link   403       forbidden            
+p2 local-webhook                billing        direct 403       forbidden            
+p2 local-webhook                billing        link   403       forbidden            
+p2 local-webhook                deploy         direct 403       forbidden            
+p2 local-webhook                deploy         link   403       forbidden            
+p2 local-webhook-deliveries     admin          direct 403       forbidden            
+p2 local-webhook-deliveries     admin          link   403       forbidden            
+p2 local-webhook-deliveries     read           direct 403       forbidden            
+p2 local-webhook-deliveries     read           link   403       forbidden            
+p2 local-webhook-deliveries     infrastructure direct 403       forbidden            
+p2 local-webhook-deliveries     infrastructure link   403       forbidden            
+p2 local-webhook-deliveries     billing        direct 403       forbidden            
+p2 local-webhook-deliveries     billing        link   403       forbidden            
+p2 local-webhook-deliveries     deploy         direct 403       forbidden            
+p2 local-webhook-deliveries     deploy         link   403       forbidden            
+phase 3, allowed writes, starts; 12:09:06 up 3 days, 12:52,  2 users,  load average: 11.75, 12.99, 9.84
+p3 deploy                       admin          direct 200                            
+p3 deploy                       admin          link   200                            MOVED {'revision': [19, 20], 'cursor': [100, 102], 'unchanged': False, 'events': ['pod.scheduled', 'app.updated']}
+p3 deploy                       deploy         direct 200                            
+p3 deploy                       deploy         link   200                            MOVED {'revision': [21, 22], 'cursor': [104, 109], 'unchanged': False, 'events': ['pod.stopped', 'pod.scheduled', 'pod.started', 'pod.ready', 'app.updated']}
+p3 app-metrics-push             admin          direct 200                            
+p3 app-metrics-push             admin          link   200                            unchanged
+p3 app-stop                     admin          direct 200                            
+p3 app-stop                     admin          link   200                            MOVED {'revision': [22, 22], 'cursor': [111, 114], 'unchanged': False, 'events': ['pod.stopped', 'pod.draining', 'app.stopped']}
+p3 app-stop                     billing        direct 200                            
+p3 app-stop                     billing        link   200                            MOVED {'revision': [22, 22], 'cursor': [116, 118], 'unchanged': False, 'events': ['pod.draining', 'app.stopped']}
+p3 app-start                    admin          direct 200                            
+p3 app-start                    admin          link   200                            MOVED {'revision': [22, 22], 'cursor': [118, 125], 'unchanged': False, 'events': ['pod.scheduled', 'pod.stopped', 'pod.started', 'pod.ready', 'app.ready', 'pod.stopped', 'pod.scheduled']}
+p3 app-start                    billing        direct 200                            
+p3 app-start                    billing        link   200                            MOVED {'revision': [22, 22], 'cursor': [125, 134], 'unchanged': False, 'events': ['pod.scheduled', 'pod.started', 'pod.stopped', 'pod.ready', 'app.ready', 'pod.started', 'pod.ready', 'app.ready', 'pod.scheduled']}
+p3 app-restart                  admin          direct 200                            
+p3 app-restart                  admin          link   200                            MOVED {'revision': [22, 22], 'cursor': [134, 141], 'unchanged': False, 'events': ['pod.scheduled', 'pod.started', 'pod.ready', 'app.ready', 'pod.started', 'pod.ready', 'pod.scheduled']}
+p3 app-rollback                 admin          direct 200                            
+p3 app-rollback                 admin          link   200                            MOVED {'revision': [23, 24], 'cursor': [142, 145], 'unchanged': False, 'events': ['pod.started', 'pod.ready', 'app.updated']}
+p3 app-set-max-runtime          admin          direct 200                            
+p3 app-set-max-runtime          admin          link   200                            MOVED {'revision': [24, 24], 'cursor': [145, 146], 'unchanged': False, 'events': ['pod.draining']}
+p3 app-remove                   admin          direct 200                            
+p3 app-remove                   admin          link   200                            MOVED {'revision': [27, 28], 'cursor': [151, 154], 'unchanged': False, 'events': ['pod.started', 'pod.ready', 'app.deleted']}
+p3 app-remove-disconnect        admin          direct 200                            
+p3 app-remove-disconnect        admin          link   200                            MOVED {'revision': [31, 32], 'cursor': [157, 158], 'unchanged': False, 'events': ['app.deleted']}
+p3 job-pause                    admin          direct 200                            
+p3 job-pause                    admin          link   200                            MOVED {'revision': [32, 32], 'cursor': [158, 159], 'unchanged': False, 'events': ['pod.draining']}
+p3 job-resume                   admin          direct 200                            
+p3 job-resume                   admin          link   200                            MOVED {'revision': [32, 32], 'cursor': [159, 168], 'unchanged': False, 'events': ['pod.draining', 'pod.stopped', 'pod.scheduled', 'pod.started', 'pod.ready', 'pod.stopped', 'pod.scheduled', 'pod.started', 'pod.ready']}
+p3 run-cancel                   admin          direct 200                            
+p3 run-cancel                   admin          link   200                            MOVED {'revision': [32, 32], 'cursor': [169, 172], 'unchanged': False, 'events': ['pod.draining', 'run.started', 'pod.stopped']}
+p3 job-trigger                  admin          direct 201                            
+p3 job-trigger                  admin          link   201                            MOVED {'revision': [32, 32], 'cursor': [174, 175], 'unchanged': False, 'events': ['run.cancelled']}
+p3 job-remove                   admin          direct 200                            
+p3 job-remove                   admin          link   200                            MOVED {'revision': [35, 36], 'cursor': [175, 177], 'unchanged': False, 'events': ['run.started', 'run.succeeded']}
+p3 volume-remove                admin          direct 202                            
+p3 volume-remove                admin          link   202                            MOVED {'revision': [36, 36], 'cursor': [177, 179], 'unchanged': False, 'events': ['pod.draining', 'pod.draining']}
+p3 volume-done                  admin          direct 404       not_found            
+p3 volume-done                  admin          link   404       not_found            MOVED {'revision': [36, 36], 'cursor': [179, 181], 'unchanged': False, 'events': ['pod.stopped', 'pod.stopped']}
+p3 volume-done                  infrastructure direct 404       not_found            
+p3 volume-done                  infrastructure link   404       not_found            unchanged
+p3 volume-failed                admin          direct 404       not_found            
+p3 volume-failed                admin          link   404       not_found            unchanged
+p3 volume-failed                infrastructure direct 404       not_found            
+p3 volume-failed                infrastructure link   404       not_found            unchanged
+p3 token-create                 admin          direct 201                            
+p3 token-revoke                 admin          direct 200                            
+p3 invite-worker                admin          direct 201/200                        
+p3 invite-worker                admin          link   201/200                        unchanged
+p3 invite-worker                infrastructure direct 201/200                        
+p3 invite-worker                infrastructure link   201/200                        unchanged
+p3 invite-controller            admin          direct 201                            
+p3 link-add                     admin          direct 200                            
+p3 secret-put                   admin          direct 200                            
+p3 secret-put                   admin          link   200                            unchanged
+p3 secret-remove                admin          direct 200                            
+p3 secret-remove                admin          link   200                            unchanged
+p3 certificate-add              admin          direct 201                            
+p3 certificate-add              admin          link   201                            MOVED {'revision': [36, 36], 'cursor': [182, 183], 'unchanged': False, 'events': ['certificate.added']}
+p3 certificate-remove           admin          direct 200                            
+p3 certificate-remove           admin          link   200                            MOVED {'revision': [36, 36], 'cursor': [186, 187], 'unchanged': False, 'events': ['certificate.removed']}
+p3 webhook-test                 admin          direct 200                            
+p3 webhook-test                 admin          link   200                            unchanged
+p3 webhook-remove               admin          direct 200                            
+p3 webhook-remove               admin          link   200                            MOVED {'revision': [39, 40], 'cursor': [187, 187], 'unchanged': False, 'events': []}
+p3 quota-put                    admin          direct 200                            
+p3 quota-put                    admin          link   200                            unchanged
+p3 quota-put                    billing        direct 200                            
+p3 quota-put                    billing        link   200                            unchanged
+p3 quota-remove                 admin          direct 200                            
+p3 quota-remove                 admin          link   200                            unchanged
+p3 quota-remove                 billing        direct 200                            
+p3 quota-remove                 billing        link   200                            unchanged
+p3 machine-scale-remove         admin          direct 200                            
+p3 machine-scale-remove         admin          link   200                            MOVED {'revision': [42, 43], 'cursor': [187, 187], 'unchanged': False, 'events': []}
+p3 usage-test                   admin          direct 200                            
+p3 usage-test                   admin          link   200                            unchanged
+p3 usage-remove                 admin          direct 200                            
+p3 usage-remove                 admin          link   200                            MOVED {'revision': [45, 46], 'cursor': [187, 187], 'unchanged': False, 'events': []}
+p3 update-start                 admin          direct 200                            
+p3 update-start                 admin          link   200                            MOVED {'revision': [46, 46], 'cursor': [188, 189], 'unchanged': False, 'events': ['update.stopped']}
+p3 machine-label                admin          direct 200                            
+p3 machine-label                admin          link   200                            unchanged
+p3 machine-drain-start          admin          direct 202                            
+p3 machine-drain-start          admin          link   202                            unchanged
+p3 machine-drain-start          infrastructure direct 202                            
+p3 machine-drain-start          infrastructure link   202                            unchanged
+p3 machine-remove               admin          direct 200                            
+p3 machine-remove               admin          link   200                            MOVED {'revision': [46, 46], 'cursor': [193, 194], 'unchanged': False, 'events': ['machine.left']}
+p3 machine-remove               infrastructure direct 200                            
+p3 machine-remove               infrastructure link   200                            MOVED {'revision': [46, 46], 'cursor': [199, 200], 'unchanged': False, 'events': ['machine.left']}
+p3 link-remove                  admin          direct 200                            
+phase 3 ends; 12:10:29 up 3 days, 12:53,  2 users,  load average: 5.81, 10.78, 9.33
+SUMMARY {
+ "rows": 106,
+ "pairs": 510,
+ "pairs_compared": 390,
+ "pairs_in_contract_table": 320,
+ "unequal_status": [],
+ "equal_status_other_code": [],
+ "outside_not_403_through_link": [],
+ "refused_writes_through_links": 203,
+ "refused_writes_direct": 192,
+ "refused_writes_measured_through_links": 203,
+ "refused_writes_that_moved_revision_or_cursor": [
+  [
+   "machine-scale-remove",
+   "read",
+   "link",
+   1,
+   [
+    "machine.idle"
+   ]
+  ]
+ ],
+ "writes_403_with_other_code": [],
+ "direct_status_not_as_v3_says": [],
+ "streams": [
+  [
+   "events-follow",
+   "admin",
+   "200",
+   "400"
+  ],
+  [
+   "events-follow",
+   "read",
+   "200",
+   "400"
+  ],
+  [
+   "events-follow",
+   "infrastructure",
+   "403",
+   "400"
+  ],
+  [
+   "events-follow",
+   "billing",
+   "403",
+   "400"
+  ],
+  [
+   "events-follow",
+   "deploy",
+   "403",
+   "400"
+  ],
+  [
+   "app-logs-follow",
+   "admin",
+   "200",
+   "400"
+  ],
+  [
+   "app-logs-follow",
+   "read",
+   "200",
+   "400"
+  ],
+  [
+   "app-logs-follow",
+   "infrastructure",
+   "403",
+   "400"
+  ],
+  [
+   "app-logs-follow",
+   "billing",
+   "403",
+   "400"
+  ],
+  [
+   "app-logs-follow",
+   "deploy",
+   "403",
+   "400"
+  ],
+  [
+   "run-logs-follow",
+   "admin",
+   "200",
+   "400"
+  ],
+  [
+   "run-logs-follow",
+   "read",
+   "200",
+   "400"
+  ],
+  [
+   "run-logs-follow",
+   "infrastructure",
+   "403",
+   "400"
+  ],
+  [
+   "run-logs-follow",
+   "billing",
+   "403",
+   "400"
+  ],
+  [
+   "run-logs-follow",
+   "deploy",
+   "403",
+   "400"
+  ]
+ ],
+ "join": [
+  [
+   "admin",
+   "410",
+   "403"
+  ],
+  [
+   "read",
+   "410",
+   "403"
+  ],
+  [
+   "infrastructure",
+   "410",
+   "403"
+  ],
+  [
+   "billing",
+   "410",
+   "403"
+  ],
+  [
+   "deploy",
+   "410",
+   "403"
+  ]
+ ],
+ "harness_errors": []
+}
+AUDIT {
+ "audit_lines": 739,
+ "refused_pairs_expected": 329,
+ "refused_pairs_without_line": [],
+ "secret_set_by_admin_link": [
+  "secret/sec-admin-link"
+ ],
+ "link_added": {
+  "admin": true,
+  "read": true,
+  "infrastructure": true,
+  "billing": true,
+  "deploy": true
+ },
+ "backup_taken": [
+  {
+   "action": "backup.taken",
+   "subject": "cluster/df5ff382-5238-4a02-a544-a5a0ed5d8b70",
+   "actor": "token/c31bfbcc629d",
+   "outcome": "ok",
+   "machine": "m1"
+  }
+ ],
+ "link_removed": [
+  {
+   "action": "link.removed",
+   "subject": "link/link_b82c22f7d0d5",
+   "actor": "token/c31bfbcc629d",
+   "outcome": "ok",
+   "machine": "m1"
+  }
+ ]
+}
+AUDIT actions by link actors {"token.created": [["link/link_4c27b6022e09", "token/f86b00f34cf0"], ["link/link_5a1e057ec27e", "token/99fdfeb5b674"]], "token.confirmed": [["link/link_4c27b6022e09", "token/f86b00f34cf0"], ["link/link_5a1e057ec27e", "token/99fdfeb5b674"]], "secret.set": [["link/link_5a1e057ec27e", "secret/sec-admin-link"]], "secret.removed": [["link/link_5a1e057ec27e", "secret/sec-admin-link"]], "certificate.added": [["link/link_5a1e057ec27e", "certificate/5765e288b17f"]], "certificate.removed": [["link/link_5a1e057ec27e", "certificate/8c07579a37aa"]], "quota.set": [["link/link_5a1e057ec27e", "quota/team=q-admin-link"], ["link/link_b82c22f7d0d5", "quota/team=q-billi-link"]], "quota.removed": [["link/link_5a1e057ec27e", "quota/team=q-admin-link"], ["link/link_b82c22f7d0d5", "quota/team=q-billi-link"]], "machine.removed": [["link/link_4c27b6022e09", "machine/0000000000000007"], ["link/link_5a1e057ec27e", "machine/0000000000000005"]]}
+check full ends; 12:10:31 up 3 days, 12:53,  2 users,  load average: 5.81, 10.78, 9.33

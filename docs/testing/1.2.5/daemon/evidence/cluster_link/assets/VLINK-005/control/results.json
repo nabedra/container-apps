@@ -1,0 +1,366 @@
+{
+ "scenarios": {
+  "3": {
+   "name": "the website is stopped for 10 minutes",
+   "before": {
+    "machines": {
+     "m1": "active",
+     "m2": "active",
+     "m3": "active",
+     "m4": "active",
+     "m5": "active"
+    },
+    "voters": 3,
+    "ready_pods_on": [
+     "m4",
+     "m5"
+    ],
+    "pod_ids": [
+     "web:0:76",
+     "web:1:76"
+    ],
+    "link": [
+     {
+      "id": "link_006e1752a821",
+      "scope": "admin",
+      "state": "connected",
+      "reason": null
+     }
+    ],
+    "ok": true,
+    "after_s": 0.0
+   },
+   "gate": {
+    "waited_s": 0.0,
+    "load1": 2.25,
+    "uptime": "18:13:11 up 2 days, 18:56,  2 users,  load average: 2.25, 7.06, 9.98",
+    "compile_processes": 1,
+    "own_build_running": false
+   },
+   "warmup": {
+    "answers_200": 2429
+   },
+   "leader_before": "m1",
+   "caller_before": "m1",
+   "link_list_before": {
+    "t": 1797963204.0565157,
+    "exit": 0,
+    "text": "ID                 URL                         SCOPE  STATE      LAST ANSWER\nlink_006e1752a821  https://platform.test/link  admin  connected  2026-12-22T18:13:18Z"
+   },
+   "uptime_start": "18:13:24 up 2 days, 18:56,  2 users,  load average: 2.28, 6.91, 9.89",
+   "t0": 1797963210.1950095,
+   "t0_iso": "18:13:30.195Z",
+   "stopped_at": 1797963210.1968477,
+   "listings": [
+    {
+     "t": 1797963240.2968957,
+     "exit": 0,
+     "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_006e1752a821  https://platform.test/link  admin  failing  2026-12-22T18:13:30Z\nlink_006e1752a821: cannot call platform.test: connect to 172.31.195.10:443: Connection refused (os error 111)",
+     "after_stop_s": 30
+    },
+    {
+     "t": 1797963300.2635677,
+     "exit": 0,
+     "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_006e1752a821  https://platform.test/link  admin  failing  2026-12-22T18:13:30Z\nlink_006e1752a821: cannot call platform.test: connect to 172.31.195.10:443: Connection refused (os error 111)",
+     "after_stop_s": 90
+    },
+    {
+     "t": 1797963360.2716162,
+     "exit": 0,
+     "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_006e1752a821  https://platform.test/link  admin  failing  2026-12-22T18:13:30Z\nlink_006e1752a821: cannot call platform.test: connect to 172.31.195.10:443: Connection refused (os error 111)",
+     "after_stop_s": 150
+    },
+    {
+     "t": 1797963420.2862782,
+     "exit": 0,
+     "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_006e1752a821  https://platform.test/link  admin  failing  2026-12-22T18:13:30Z\nlink_006e1752a821: cannot call platform.test: connect to 172.31.195.10:443: Connection refused (os error 111)",
+     "after_stop_s": 210
+    },
+    {
+     "t": 1797963480.3611693,
+     "exit": 0,
+     "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_006e1752a821  https://platform.test/link  admin  failing  2026-12-22T18:13:30Z\nlink_006e1752a821: cannot call platform.test: connect to 172.31.195.10:443: Connection refused (os error 111)",
+     "after_stop_s": 270
+    },
+    {
+     "t": 1797963540.292221,
+     "exit": 0,
+     "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_006e1752a821  https://platform.test/link  admin  failing  2026-12-22T18:13:30Z\nlink_006e1752a821: cannot call platform.test: connect to 172.31.195.10:443: Connection refused (os error 111)",
+     "after_stop_s": 330
+    },
+    {
+     "t": 1797963600.289736,
+     "exit": 0,
+     "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_006e1752a821  https://platform.test/link  admin  failing  2026-12-22T18:13:30Z\nlink_006e1752a821: cannot call platform.test: connect to 172.31.195.10:443: Connection refused (os error 111)",
+     "after_stop_s": 390
+    },
+    {
+     "t": 1797963660.2879853,
+     "exit": 0,
+     "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_006e1752a821  https://platform.test/link  admin  failing  2026-12-22T18:13:30Z\nlink_006e1752a821: cannot call platform.test: connect to 172.31.195.10:443: Connection refused (os error 111)",
+     "after_stop_s": 450
+    },
+    {
+     "t": 1797963720.2970202,
+     "exit": 0,
+     "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_006e1752a821  https://platform.test/link  admin  failing  2026-12-22T18:13:30Z\nlink_006e1752a821: cannot call platform.test: connect to 172.31.195.10:443: Connection refused (os error 111)",
+     "after_stop_s": 510
+    },
+    {
+     "t": 1797963780.3263855,
+     "exit": 0,
+     "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_006e1752a821  https://platform.test/link  admin  failing  2026-12-22T18:13:30Z\nlink_006e1752a821: cannot call platform.test: connect to 172.31.195.10:443: Connection refused (os error 111)",
+     "after_stop_s": 570
+    }
+   ],
+   "started_at": 1797963810.1970172,
+   "down_s": 600.0,
+   "D_s": null,
+   "D_machine": null,
+   "G": {
+    "gap_s": 765.784,
+    "from": "18:13:30.190Z",
+    "answers": 299
+   },
+   "link_list_after_return": {
+    "t": 1797963976.3739355,
+    "exit": 0,
+    "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_006e1752a821  https://platform.test/link  admin  failing  2026-12-22T18:13:30Z\nlink_006e1752a821: cannot call platform.test: connect to 172.31.195.10:443: Connection refused (os error 111)"
+   },
+   "flows": 1,
+   "pauses": {
+    "refused_attempts_while_down": 10,
+    "accepted_while_down": [],
+    "first_attempt_after_stop_s": 0.0,
+    "last_attempt_before_start_s": 468.985,
+    "first_accepted_after_start_s": null,
+    "between_s": [
+     1.001,
+     2.002,
+     4.002,
+     8.001,
+     16.002,
+     25.002,
+     25.002,
+     25.001,
+     25.002
+    ],
+    "min_s": 1.001,
+    "max_s": 25.002,
+    "outside_1_31": [],
+    "above_30": [],
+    "attempts": [
+     {
+      "at": "18:13:30.196Z",
+      "after_stop_s": 0.0,
+      "from": "m1"
+     },
+     {
+      "at": "18:13:31.198Z",
+      "after_stop_s": 1.001,
+      "from": "m1"
+     },
+     {
+      "at": "18:13:33.200Z",
+      "after_stop_s": 3.003,
+      "from": "m1"
+     },
+     {
+      "at": "18:13:37.201Z",
+      "after_stop_s": 7.005,
+      "from": "m1"
+     },
+     {
+      "at": "18:13:45.202Z",
+      "after_stop_s": 15.006,
+      "from": "m1"
+     },
+     {
+      "at": "18:14:01.204Z",
+      "after_stop_s": 31.008,
+      "from": "m1"
+     },
+     {
+      "at": "18:14:26.206Z",
+      "after_stop_s": 56.01,
+      "from": "m1"
+     },
+     {
+      "at": "18:14:51.208Z",
+      "after_stop_s": 81.012,
+      "from": "m1"
+     },
+     {
+      "at": "18:15:16.210Z",
+      "after_stop_s": 106.013,
+      "from": "m1"
+     },
+     {
+      "at": "18:15:41.212Z",
+      "after_stop_s": 131.015,
+      "from": "m1"
+     }
+    ]
+   },
+   "calls": {
+    "calls": 6879,
+    "key_sha256": [
+     "5303f193ff1b995ada6d83c3dd2f2f4dbe3fad74d4436f76b6a9091cdbae9bb7"
+    ],
+    "with_code": 0,
+    "checks": 0,
+    "refused_by_website": 0
+   },
+   "calls_since_setup": {
+    "calls": 6908,
+    "key_sha256": [
+     "5303f193ff1b995ada6d83c3dd2f2f4dbe3fad74d4436f76b6a9091cdbae9bb7"
+    ],
+    "with_code": 3,
+    "checks": 2,
+    "refused_by_website": 0
+   },
+   "answers_not_200": {
+    "count": 0,
+    "statuses": []
+   },
+   "uptime_end": "18:26:19 up 2 days, 19:09,  2 users,  load average: 3.58, 5.03, 7.04",
+   "app": {
+    "sent": 7711,
+    "failed": 0,
+    "failures": []
+   },
+   "after": {
+    "machines": {
+     "m1": "active",
+     "m2": "active",
+     "m3": "active",
+     "m4": "active",
+     "m5": "active"
+    },
+    "voters": 3,
+    "ready_pods_on": [
+     "m4",
+     "m5"
+    ],
+    "pod_ids": [
+     "web:0:76",
+     "web:1:76"
+    ],
+    "link": [
+     {
+      "id": "link_006e1752a821",
+      "scope": "admin",
+      "state": "failing",
+      "reason": "cannot call platform.test: connect to 172.31.195.10:443: Connection refused (os error 111)"
+     }
+    ],
+    "ok": false,
+    "after_s": 21.1
+   },
+   "link_list_after": {
+    "t": 1797964000.644203,
+    "exit": 0,
+    "text": "ID                 URL                         SCOPE  STATE    LAST ANSWER\nlink_006e1752a821  https://platform.test/link  admin  failing  2026-12-22T18:13:30Z\nlink_006e1752a821: cannot call platform.test: connect to 172.31.195.10:443: Connection refused (os error 111)"
+   },
+   "leader_after": "m1",
+   "caller_after": "m1"
+  }
+ },
+ "formed_after_s": 0.0,
+ "deploys": [
+  {
+   "state": "ready",
+   "pods_on": [
+    "m4",
+    "m4"
+   ]
+  },
+  {
+   "state": "ready",
+   "pods_on": [
+    "m4",
+    "m5"
+   ]
+  }
+ ],
+ "nca_version": "nca 1.2.5 (admin API v3)",
+ "binary_sha256": "48a3e5fb8e6456e0485575fa0a6e0684fb0d3416975f7fdc4e49e8a175e42bdf",
+ "baseline": {
+  "health": {
+   "machines": {
+    "m1": "active",
+    "m2": "active",
+    "m3": "active",
+    "m4": "active",
+    "m5": "active"
+   },
+   "voters": 3,
+   "ready_pods_on": [
+    "m4",
+    "m5"
+   ],
+   "pod_ids": [
+    "web:0:76",
+    "web:1:76"
+   ],
+   "link": [
+    {
+     "id": "link_006e1752a821",
+     "scope": "admin",
+     "state": "connected",
+     "reason": null
+    }
+   ],
+   "ok": true,
+   "after_s": 0.0
+  },
+  "link_list": {
+   "t": 1797963191.1659813,
+   "exit": 0,
+   "text": "ID                 URL                         SCOPE  STATE      LAST ANSWER\nlink_006e1752a821  https://platform.test/link  admin  connected  2026-12-22T18:12:17Z"
+  },
+  "key_sha256": "5303f193ff1b995ada6d83c3dd2f2f4dbe3fad74d4436f76b6a9091cdbae9bb7",
+  "app_first_10s": {
+   "sent": 100,
+   "failed": 0,
+   "failures": []
+  }
+ },
+ "app_whole_run": {
+  "finished_wall": 1797964001.506,
+  "client": "requests",
+  "url": "http://172.31.185.14/",
+  "host": "web.test",
+  "rate": 10.0,
+  "started_wall": 1797963181.254,
+  "sent": 8203,
+  "ok": 8203,
+  "failed": 0,
+  "failures": {},
+  "max_ms": 68.9,
+  "first_failure_wall": null,
+  "last_failure_wall": null,
+  "p99_ms": 9.4,
+  "longest_gap_between_successes_s": 0.109
+ },
+ "app_whole_run_failures": {
+  "sent": 8203,
+  "failed": 0,
+  "failures": []
+ },
+ "website": {
+  "violations": [],
+  "key_sha256": "5303f193ff1b995ada6d83c3dd2f2f4dbe3fad74d4436f76b6a9091cdbae9bb7",
+  "hits": 0
+ },
+ "calls_whole_run": {
+  "calls": 6908,
+  "key_sha256": [
+   "5303f193ff1b995ada6d83c3dd2f2f4dbe3fad74d4436f76b6a9091cdbae9bb7"
+  ],
+  "with_code": 3,
+  "checks": 2,
+  "refused_by_website": 0
+ }
+}

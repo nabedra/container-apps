@@ -1,0 +1,1 @@
+error: incompatible_api: daemon version 1.2.4 cannot talk to nca 1.2.5 (same version required, except between the versions of a running update) (request req_c04584db8f724aae95c43a5aa01cdddc) (request req_625fe7ce0be04b158cc69236ebe18845)

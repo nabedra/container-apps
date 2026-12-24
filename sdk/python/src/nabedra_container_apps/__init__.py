@@ -1,4 +1,4 @@
-"""Nabedra Container Apps Python SDK (1.2.3).
+"""Nabedra Container Apps Python SDK (1.2.6).
 
 Declares apps and administers a cluster through the admin API v3 over HTTPS with one endpoint
 and one ``nca_v1`` API key. Standard library only; importing it does no I/O.
@@ -63,6 +63,7 @@ from .specs import (  # noqa: E402
     PrivateImage,
     Route,
     Secret,
+    Updates,
     UsageWebhook,
     Volume,
     Webhook,
@@ -80,21 +81,26 @@ from .status import (  # noqa: E402
     DeploymentState,
     DeploymentStatus,
     Held,
+    Link,
     Log,
     Machine,
     MachineScaleStatus,
     MachineState,
+    MachineUpdate,
     Metrics,
     Pod,
     PodState,
     Quantity,
     Quota,
     Revision,
+    RouteCertificate,
     RunState,
     SecretInfo,
     Source,
     Token,
     TokenScope,
+    UpdateCheck,
+    UpdateStatus,
     UsageBatch,
     UsageRecord,
     UsageRow,
@@ -116,6 +122,7 @@ __all__ += [
     "Login",
     "UsageWebhook",
     "MachineScale",
+    "Updates",
     # results
     "Quantity",
     "ClusterResources",
@@ -132,7 +139,12 @@ __all__ += [
     "SecretInfo",
     "Source",
     "MachineScaleStatus",
+    "UpdateStatus",
+    "UpdateCheck",
+    "MachineUpdate",
+    "Link",
     "Certificate",
+    "RouteCertificate",
     "Token",
     "UsageRow",
     "UsageBatch",
@@ -156,12 +168,14 @@ from ._apps import AppCollection  # noqa: E402
 from ._common import LogStream  # noqa: E402
 from ._certificates import CertificateCollection  # noqa: E402
 from ._jobs import JobCollection, JobRunCollection  # noqa: E402
+from ._links import LinkCollection  # noqa: E402
 from ._deployment import Deployment, Preview  # noqa: E402
 from ._machine_scale import MachineScaleCollection  # noqa: E402
 from ._machines import MachineCollection  # noqa: E402
 from ._quotas import QuotaCollection  # noqa: E402
 from ._secrets import SecretCollection  # noqa: E402
 from ._tokens import TokenCollection  # noqa: E402
+from ._updates import UpdateCollection  # noqa: E402
 from ._usage import UsageCollection  # noqa: E402
 from ._volumes import VolumeCollection  # noqa: E402
 from ._webhooks import WebhookCollection  # noqa: E402
@@ -182,5 +196,7 @@ __all__ += [
     "TokenCollection",
     "UsageCollection",
     "QuotaCollection",
+    "UpdateCollection",
+    "LinkCollection",
     "WebhookCollection",
 ]

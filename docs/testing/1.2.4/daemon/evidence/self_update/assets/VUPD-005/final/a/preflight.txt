@@ -1,0 +1,8 @@
+scenario=a
+waited_for_clusters_s=0
+date=2026-12-23 11:52:44 WET
+uptime= 11:52:44 up 3 days, 12:36,  2 users,  load average: 4.30, 1.84, 1.86
+clusters_up=4
+c_free=43G
+compile_jobs=2536843 flock -n -o -E 200 /tmp/nca-slot.cargo.1 nice -n 10 cargo build --release --locked;2536844 /home/dev/.rustup/toolchains/1.94.1-x86_64-unknown-linux-gnu/bin/cargo build --release --locked;2540567 sccache /home/dev/.rustup/toolchains/1.94.1-x86_64-unknown-linux-gnu/bin/rustc --crate-name tokio --edition=2021 /home/dev/.cargo/registry/src/index.cra;2541304 /home/dev/.rustup/toolchains/1.94.1-x86_64-unknown-linux-gnu/bin/rustc --crate-name tokio --edition=2021 /home/dev/.cargo/registry/src/index.crates.io-1;2545370 sccache /home/dev/.rustup/toolchains/1.94.1-x86_64-unknown-linux-gnu/bin/rustc --crate-name x509_cert --edition=2024 /home/dev/.cargo/registry/src/index;
+docker_ps=buildx_buildkit_nabedra-meter-arm-verify0 nca-o4-fw nca-o4-web nca-u2-client nca-u2-m1 nca-u2-m2 nca-u2-m3 nca-u2b-client nca-u2b-m1 nca-u2b-registry nca-u3-m1 nca-u3-m2 nca-u3-m3 

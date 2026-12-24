@@ -1,0 +1,74 @@
+RUN-START 11:53:18  11:53:18 up 3 days, 12:36,  2 users,  load average: 10.25, 3.66, 2.47
+275239824e00e61b0a220e61a41791c7e9b4bd726f8b0c27077a338f8131c9dc  /home/dev/nca127/rel/f-u4/dies
+4c470e8c8274c760bb0dc82d256c3d6cdf063b1a52d2a63e0e5f92e7b4668011  /home/dev/nca127/rel/f-u4/hangs
+== releases done
+sha256sum: /home/dev/nca127/rel/f-u4/A-noguard: No such file or directory
+1798026798.917 C: 42 GB free (load 10.25 3.66 2.47)
+1798026799.472 clusters up before mine: 6 (load 10.25 3.66 2.47)
+1798026799.592 up (load 10.25 3.66 2.47)
+1798027033.555 leader m1, followers m2 m3, failing m2 (0000000000000002) (load 22.77 12.21 6.07)
+1798027038.272 pod-address client target: 100.64.2.2:8080 web:2:59 m3 (load 21.35 12.09 6.07)
+1798027040.830 clients started; deploy endpoint https://172.31.204.11:7400 (m1) (load 21.35 12.09 6.07)
+1798027377.989 start (load 6.75 11.59 7.81)
+{"wall": 1798027379.037, "call": "start", "update": {"version": "1.2.5", "target": "1.2.6", "state": "updating", "reason": null, "automatic": false, "source": "https://172.31.204.40:8443", "last_check": {"at": 1798027379.161, "result": "update", "version": "1.2.6", "message": "nca 1.2.6 is a newer release; the cluster moves to it"}, "next_check": null, "machines": [{"machine_id": "0000000000000001", "role": "controller", "version": "1.2.5", "state": "waiting", "reason": null}, {"machine_id": "0000000000000002", "role": "controller", "version": "1.2.5", "state": "waiting", "reason": null}, {"ma
+wait exit 3
+{"result": "stopped", "reason": "machine 0000000000000002 could not be updated: nca 1.2.6 did not start: it exited 3 times, the last time with status 1; nca 1.2.5 was put back", "wall": 1798027387.1}
+wait exit 3
+1798027387.707 wait first done (load 9.09 11.92 7.96)
+1798027623.307 observation at 245.2 s after start (load 11.15 12.65 9.28)
+1798027651.422 end (load 10.38 12.36 9.27)
+removed every nca-u4-* object; outputs stay in /home/dev/nca127/live-nca-u4
+== 1 done
+1798027654.317 C: 42 GB free (load 10.67 12.39 9.29)
+1798027654.433 clusters up before mine: 3 (load 10.67 12.39 9.29)
+1798027654.441 up (load 10.67 12.39 9.29)
+1798027749.707 leader m1, followers m2 m3, failing m2 (0000000000000002) (load 11.13 12.84 9.81)
+1798027753.637 pod-address client target: 100.64.2.2:8080 web:2:58 m3 (load 11.60 12.91 9.84)
+1798027755.249 clients started; deploy endpoint https://172.31.204.11:7400 (m1) (load 11.60 12.91 9.84)
+1798027810.102 start (load 6.59 11.26 9.45)
+{"wall": 1798027811.044, "call": "start", "update": {"version": "1.2.5", "target": "1.2.6", "state": "updating", "reason": null, "automatic": false, "source": "https://172.31.204.40:8443", "last_check": {"at": 1798027811.157, "result": "update", "version": "1.2.6", "message": "nca 1.2.6 is a newer release; the cluster moves to it"}, "next_check": null, "machines": [{"machine_id": "0000000000000001", "role": "controller", "version": "1.2.5", "state": "waiting", "reason": null}, {"machine_id": "0000000000000002", "role": "controller", "version": "1.2.5", "state": "waiting", "reason": null}, {"ma
+wait exit 3
+{"result": "stopped", "reason": "machine 0000000000000002 could not be updated: nca 1.2.6 started but was not an active member of the cluster within 2 minutes; nca 1.2.5 was put back", "wall": 1798027935.148}
+wait exit 3
+1798027935.656 wait first done (load 6.27 9.35 8.96)
+1798028055.955 observation at 245.0 s after start (load 5.63 8.25 8.61)
+1798028078.587 end (load 6.94 8.35 8.63)
+removed every nca-u4-* object; outputs stay in /home/dev/nca127/live-nca-u4
+== 2 done
+1798028081.487 C: 43 GB free (load 6.94 8.35 8.63)
+1798028081.583 clusters up before mine: 3 (load 6.94 8.35 8.63)
+1798028081.590 up (load 6.94 8.35 8.63)
+1798028179.884 leader m1, followers m2 m3, failing m3 (0000000000000003) (load 6.23 7.78 8.40)
+1798028184.445 pod-address client target: 100.64.1.2:8080 web:1:59 m2 (load 7.10 7.93 8.45)
+1798028186.918 clients started; deploy endpoint https://172.31.204.11:7400 (m1) (load 7.10 7.93 8.45)
+1798028334.296 start (load 7.10 7.99 8.41)
+{"wall": 1798028335.075, "call": "start", "update": {"version": "1.2.5", "target": "1.2.6", "state": "updating", "reason": null, "automatic": false, "source": "https://172.31.204.40:8443", "last_check": {"at": 1798028335.181, "result": "update", "version": "1.2.6", "message": "nca 1.2.6 is a newer release; the cluster moves to it"}, "next_check": null, "machines": [{"machine_id": "0000000000000001", "role": "controller", "version": "1.2.5", "state": "waiting", "reason": null}, {"machine_id": "0000000000000002", "role": "controller", "version": "1.2.5", "state": "waiting", "reason": null}, {"ma
+wait exit 3
+{"result": "stopped", "reason": "machine 0000000000000003 could not be updated: the download of nca-linux-amd64 failed: the source could not be read: connect to 172.31.204.40:8443 timed out", "wall": 1798028343.326}
+wait exit 3
+1798028343.739 wait first done (load 7.19 7.98 8.40)
+1798028656.507 rule removed (load 11.48 9.49 8.77)
+1798028687.532 second start (load 7.79 8.77 8.56)
+wait exit 0
+{"result": "updated", "version": "1.2.6", "wall": 1798028700.503, "waited_s": 12.4}
+wait exit 0
+1798028700.761 wait second done (load 7.65 8.69 8.53)
+1798028760.225 end (load 10.13 9.15 8.69)
+removed every nca-u4-* object; outputs stay in /home/dev/nca127/live-nca-u4
+== 3 done
+1798028762.723 C: 43 GB free (load 10.13 9.15 8.69)
+1798028762.832 clusters up before mine: 2 (load 10.13 9.15 8.69)
+1798028762.846 up (load 10.13 9.15 8.69)
+1798028847.278 leader m1, followers m2 m3, failing m4 (0000000000000004) (load 12.88 10.47 9.21)
+1798028850.413 pod-address client target: 100.64.1.2:8080 web:1:57 m2 (load 12.24 10.38 9.18)
+1798028852.303 clients started; deploy endpoint https://172.31.204.11:7400 (m1) (load 12.24 10.38 9.18)
+1798029361.380 start (load 7.98 11.64 10.48)
+{"wall": 1798029362.228, "call": "start", "update": {"version": "1.2.5", "target": "1.2.6", "state": "updating", "reason": null, "automatic": false, "source": "https://172.31.204.40:8443", "last_check": {"at": 1798029362.341, "result": "update", "version": "1.2.6", "message": "nca 1.2.6 is a newer release; the cluster moves to it"}, "next_check": null, "machines": [{"machine_id": "0000000000000001", "role": "controller", "version": "1.2.5", "state": "waiting", "reason": null}, {"machine_id": "0000000000000002", "role": "controller", "version": "1.2.5", "state": "waiting", "reason": null}, {"ma
+wait exit 3
+{"result": "stopped", "reason": "machine 0000000000000004 could not be updated: cannot write /usr/local/bin/.nca.new: Read-only file system (os error 30)", "wall": 1798029371.565}
+wait exit 3
+1798029371.950 wait first done (load 7.36 11.39 10.41)
+1798029625.334 end (load 3.39 6.67 8.66)
+removed every nca-u4-* object; outputs stay in /home/dev/nca127/live-nca-u4
+== 4 done
+RUN-END 12:40:27  12:40:27 up 3 days, 13:23,  2 users,  load average: 3.39, 6.67, 8.66

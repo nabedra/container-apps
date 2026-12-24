@@ -41,6 +41,7 @@ pub(crate) fn deploy_decl(
         DeclKind::UsageWebhook => {
             super::decl_usage_webhook::deploy(ctx, id, declared, expected_revision)
         }
+        DeclKind::Updates => super::update::deploy(ctx, id, declared, expected_revision),
     }
 }
 
@@ -64,6 +65,9 @@ pub(crate) fn remove_decl(
         DeclKind::Webhook => super::decl_webhook::remove(ctx, id, expected_revision),
         DeclKind::MachineScale => super::decl_machine_scale::remove(ctx, id, expected_revision),
         DeclKind::UsageWebhook => super::decl_usage_webhook::remove(ctx, id, expected_revision),
+        DeclKind::Updates => Err(crate::Error::invalid(
+            "the updates declaration is not removed; deploy it without fields for the defaults",
+        )),
     }
 }
 

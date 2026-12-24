@@ -1,0 +1,99 @@
+{
+ "after_m2": [
+  {
+   "expected": [
+    "m3"
+   ],
+   "got": [
+    "m3"
+   ],
+   "labels": {
+    "capacity_type": "spot"
+   }
+  },
+  {
+   "expected": [
+    "m2"
+   ],
+   "got": [
+    "m2"
+   ],
+   "labels": {
+    "tier": "a"
+   }
+  }
+ ],
+ "after_m3": [
+  {
+   "expected": [
+    "m2",
+    "m3"
+   ],
+   "got": [
+    "m2",
+    "m3"
+   ],
+   "labels": {
+    "tier": "a"
+   }
+  },
+  {
+   "expected": [
+    "m3"
+   ],
+   "got": [
+    "m3"
+   ],
+   "labels": {
+    "capacity_type": "spot",
+    "tier": "a"
+   }
+  },
+  {
+   "expected": [
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "m5"
+   ],
+   "got": [
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "m5"
+   ],
+   "labels": null
+  }
+ ],
+ "before": [
+  {
+   "expected": [
+    "m2",
+    "m3"
+   ],
+   "got": [
+    "m2",
+    "m3"
+   ],
+   "labels": {
+    "capacity_type": "spot"
+   }
+  },
+  {
+   "expected": [],
+   "got": [],
+   "labels": {
+    "capacity_type": "ondemand"
+   }
+  },
+  {
+   "expected": [],
+   "got": [],
+   "labels": {
+    "tier": "a"
+   }
+  }
+ ]
+}

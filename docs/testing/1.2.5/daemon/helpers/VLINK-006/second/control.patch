@@ -1,0 +1,40 @@
+diff -ru a/daemon/src/link/mod.rs b/daemon/src/link/mod.rs
+--- a/daemon/src/link/mod.rs	2026-12-22 14:25:04.839681682 +0000
++++ b/daemon/src/link/mod.rs	2026-12-22 14:25:04.861984165 +0000
+@@ -608,21 +608,8 @@
+             tracing::warn!(link = %self.id, "the website gave a request without a usable id; left out");
+             return false;
+         };
+-        if self.open.contains_key(&id) || self.open.len() >= HELD_REQUESTS {
+-            return false;
+-        }
+-        if let Some((_, at)) = self.delivered.get(&id) {
+-            // The two calls crossed: this one was asked before the answer was there.
+-            if asked < *at {
+-                return false;
+-            }
+-            if let Some((answer, _)) = self.delivered.remove(&id) {
+-                self.delivered_bytes = self.delivered_bytes.saturating_sub(answer.size());
+-                // At the pace of an idle link: a website that never keeps an answer gets it
+-                // again and again, but not as fast as the network allows.
+-                let due = now + IDLE_PACE;
+-                self.open.insert(id, Stage::Ready { answer, due });
+-            }
++        // Control (VLINK-006): the ID of a request is not looked up.
++        if self.open.len() >= HELD_REQUESTS {
+             return false;
+         }
+         match Request::read(&self.id, id.clone(), value, website_now, arrived) {
+diff -ru a/daemon/src/link/request.rs b/daemon/src/link/request.rs
+--- a/daemon/src/link/request.rs	2026-12-22 14:25:04.846148270 +0000
++++ b/daemon/src/link/request.rs	2026-12-22 14:25:04.862109007 +0000
+@@ -137,7 +137,8 @@
+             _ if !write => None,
+             Some(own) => own.to_str().ok().map(|key| key.trim().to_string()),
+             None => {
+-                let key = format!("{link}-{id}");
++                // Control (VLINK-006): the key does not depend on the ID.
++                let key = format!("{link}-{}", uuid::Uuid::new_v4().simple());
+                 let value = HeaderValue::from_str(&key).map_err(Error::internal)?;
+                 headers.insert("idempotency-key", value);
+                 Some(key)

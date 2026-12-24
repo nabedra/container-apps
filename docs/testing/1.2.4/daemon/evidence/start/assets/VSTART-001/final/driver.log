@@ -1,0 +1,52 @@
+quiet on
+2026-12-23T07:33:24Z part a waits 0s: load 16.56 compile 3 others 40
+2026-12-23T07:34:24Z part a waits 61s: load 12.12 compile 2 others 47
+2026-12-23T07:35:25Z part a waits 121s: load 10.75 compile 2 others 48
+2026-12-23T07:36:25Z part a waits 182s: load 11.79 compile 3 others 49
+2026-12-23T07:37:26Z part a waits 242s: load 14.39 compile 8 others 50
+2026-12-23T07:38:28Z part a waits 304s: load 18.29 compile 9 others 52
+2026-12-23T07:39:29Z part a waits 365s: load 19.67 compile 7 others 52
+2026-12-23T07:40:30Z part a waits 426s: load 16.92 compile 5 others 52
+2026-12-23T07:41:31Z part a waits 487s: load 17.77 compile 4 others 52
+2026-12-23T07:42:31Z part a waits 548s: load 14.14 compile 4 others 14
+2026-12-23T07:43:31Z part a waits 608s: load 12.14 compile 8 others 14
+2026-12-23T07:44:32Z part a waits 668s: load 11.34 compile 7 others 14
+2026-12-23T07:45:32Z part a waits 729s: load 11.09 compile 4 others 14
+2026-12-23T07:46:32Z part a waits 789s: load 11.50 compile 4 others 15
+2026-12-23T07:47:32Z part a waits 849s: load 12.57 compile 3 others 15
+2026-12-23T07:48:33Z part a waits 910s: load 12.97 compile 3 others 17
+2026-12-23T07:49:33Z part a waits 970s: load 14.38 compile 5 others 20
+2026-12-23T07:50:35Z part a waits 1031s: load 20.61 compile 13 others 20
+2026-12-23T07:51:36Z part a waits 1093s: load 17.50 compile 3 others 21
+2026-12-23T07:52:37Z part a waits 1153s: load 14.87 compile 3 others 24
+2026-12-23T07:53:48Z part a waits 1221s: load 19.12 compile 2 others 24
+2026-12-23T07:54:48Z part a waits 1285s: load 15.35 compile 1 others 24
+2026-12-23T07:55:49Z part a waits 1345s: load 13.84 compile 3 others 24
+2026-12-23T07:56:49Z part a waits 1406s: load 15.18 compile 0 others 23
+2026-12-23T07:57:49Z part a waits 1466s: load 13.78 compile 0 others 24
+2026-12-23T07:58:50Z part a waits 1526s: load 13.60 compile 3 others 25
+2026-12-23T07:59:50Z part a waits 1587s: load 14.37 compile 2 others 25
+2026-12-23T08:00:51Z part a waits 1648s: load 13.16 compile 1 others 25
+2026-12-23T08:01:51Z part a waits 1708s: load 12.82 compile 2 others 46
+2026-12-23T08:02:52Z part a waits 1769s: load 11.86 compile 2 others 50
+2026-12-23T08:03:40Z part a waited 1817s: load 10.99 compile 0
+2026-12-23T08:03:40Z part a starts with /home/dev/nca127/rel/nca-125-6b8e39dc
+2026-12-23T08:33:08Z part a run.sh exit 0; after_exit 0
+2026-12-23T08:33:09Z part c waits 0s: load 19.41 compile 4 others 67
+2026-12-23T08:34:09Z part c waits 61s: load 15.93 compile 2 others 2
+2026-12-23T08:35:09Z part c waits 121s: load 8.61 compile 0 others 3
+2026-12-23T08:36:10Z part c waits 181s: load 11.75 compile 0 others 32
+2026-12-23T08:37:10Z part c waits 242s: load 21.76 compile 0 others 32
+2026-12-23T08:38:11Z part c waits 302s: load 19.94 compile 0 others 32
+2026-12-23T08:39:11Z part c waits 363s: load 21.38 compile 0 others 32
+2026-12-23T08:40:11Z part c waits 423s: load 13.02 compile 2 others 3
+2026-12-23T08:41:12Z part c waits 484s: load 13.87 compile 2 others 3
+2026-12-23T08:42:12Z part c waits 544s: load 13.78 compile 2 others 3
+2026-12-23T08:43:13Z part c waits 604s: load 12.13 compile 0 others 3
+2026-12-23T08:44:13Z part c waits 665s: load 8.17 compile 0 others 3
+2026-12-23T08:44:30Z part c waited 682s: load 7.76 compile 0
+2026-12-23T08:44:30Z part c starts with /home/dev/nca127/rel/nca-main-e7db1b6f
+2026-12-23T08:51:58Z part c run.sh exit 0; 
+2026-12-23T08:51:58Z part v waits 0s: load 9.31 compile 3 others 2
+quiet off
+2026-12-23T08:52:14Z quiet off, done file written

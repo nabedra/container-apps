@@ -3,7 +3,8 @@
 //!
 //! Operator commands talk to the local daemon over its Unix socket; the admin commands map
 //! one to one onto the `/v3` collections. Secrets, passwords, tokens and API keys are only
-//! read from stdin, never from the command line.
+//! read from stdin, never from the command line. The one exception is the token of `nca setup`:
+//! a website shows the whole command to copy, and the token is worthless once it was used.
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use std::net::SocketAddr;
@@ -32,8 +33,24 @@ pub struct Cli {
 #[derive(Subcommand, Debug)]
 pub enum Command {
     // ── Daemon (this machine) ──
-    /// Write the systemd unit and start the daemon, uninitialised.
-    Install,
+    /// Start a cluster on this machine; prints its admin API key once.
+    ///
+    /// Installs and starts the daemon if it isn't there. On a machine that is in a cluster,
+    /// `nca setup` without options makes sure that its daemon runs and says which cluster it is.
+    ///
+    /// With a token from a platform's website it also links the cluster to that website, which can
+    /// then control it as far as the token says. On a controller of a cluster that already runs,
+    /// `nca setup TOKEN` only adds the link.
+    Setup {
+        /// Link the cluster to the website that gave out this token (ncal_...).
+        token: Option<String>,
+        #[command(flatten)]
+        new: SetupArgs,
+    },
+    /// Join this machine to a cluster with a join token read from stdin.
+    ///
+    /// Installs and starts the daemon if it isn't there.
+    Join(JoinArgs),
     /// Stop and remove the daemon (--purge: also its data, containers and network setup).
     Uninstall {
         /// Also delete the data, the node config, every container `nca` created, the Docker network, the
@@ -62,10 +79,6 @@ pub enum Command {
         #[arg(long)]
         config: Option<PathBuf>,
     },
-    /// Create a new cluster on this machine; prints its admin API key once.
-    Init(InitArgs),
-    /// Join this machine to a cluster with a join token read from stdin.
-    Join(JoinArgs),
     // ── Contexts ──
     /// Remote clusters: one endpoint and one API key each.
     #[command(subcommand)]
@@ -106,6 +119,9 @@ pub enum Command {
     // ── Credentials ──
     #[command(subcommand)]
     Token(TokenCmd),
+    /// Websites that control this cluster (added with `nca setup TOKEN`).
+    #[command(subcommand)]
+    Link(LinkCmd),
     #[command(subcommand)]
     Secret(SecretCmd),
     /// Certificates you already hold, served on the routes whose domains they cover.
@@ -122,10 +138,29 @@ pub enum Command {
     /// The cluster's usage webhook (declared with `nca deploy`, kind usage_webhook).
     #[command(subcommand)]
     Usage(UsageCmd),
+    /// Update nca on every machine to the release its source offers, if it is a newer one.
+    Update(UpdateArgs),
+    /// Puts the previous binary back when an update does not come up. Run by the unit
+    /// nca-update-guard, which an update starts; it does nothing without an update.
+    #[command(hide = true)]
+    UpdateGuard {
+        #[arg(long)]
+        data_dir: std::path::PathBuf,
+    },
+    /// The process that answers ports 80 and 443. Run by the unit nca-ingress@, which the daemon
+    /// writes.
+    #[command(hide = true)]
+    Ingress {
+        #[arg(long, required_unless_present = "switch")]
+        number: Option<u64>,
+        /// Starts the next process and tells the running one to finish (nca-ingress.service).
+        #[arg(long, conflicts_with = "number")]
+        switch: bool,
+    },
 }
 
-/// `--reserve-*`: resources kept for the system on this machine (both init and join).
-#[derive(Args, Debug, Default)]
+/// `--reserve-*`: resources kept for the system on this machine (both setup and join).
+#[derive(Args, Debug, Default, PartialEq)]
 pub struct ReserveArgs {
     /// CPU cores kept for the system, e.g. 0.5.
     #[arg(long)]
@@ -138,20 +173,26 @@ pub struct ReserveArgs {
     pub reserve_disk: Option<String>,
 }
 
-#[derive(Args, Debug)]
-pub struct InitArgs {
+/// What `nca setup` may say about a new cluster. All of it is optional, and any of it is
+/// refused on a machine that is in a cluster.
+#[derive(Args, Debug, Default, PartialEq)]
+pub struct SetupArgs {
+    /// Name of the cluster (default: this machine's host name).
     #[arg(long)]
-    pub name: String,
-    /// host:port other machines and clients dial (the admin certificate covers its IP).
+    pub name: Option<String>,
+    /// host:port other machines and clients dial (the admin certificate covers its IP; default:
+    /// the address of this machine's default route, port 7400).
     #[arg(long)]
-    pub advertise: SocketAddr,
+    pub advertise: Option<SocketAddr>,
     /// Extra DNS name or IP for the admin certificate of every controller (repeatable).
     #[arg(long = "admin-san", value_name = "NAME_OR_IP")]
     pub admin_san: Vec<String>,
-    #[arg(long, default_value = "100.64.0.0/10")]
-    pub pod_cidr: String,
-    #[arg(long, default_value_t = 24)]
-    pub machine_prefix: u8,
+    /// Addresses of the pods (default: 100.64.0.0/10).
+    #[arg(long)]
+    pub pod_cidr: Option<String>,
+    /// Prefix length of each machine's block of pod addresses (default: 24).
+    #[arg(long)]
+    pub machine_prefix: Option<u8>,
     /// Start a fresh cluster from a backup file.
     #[arg(long)]
     pub restore: Option<PathBuf>,
@@ -187,6 +228,14 @@ pub struct JoinArgs {
     pub admin_san: Vec<String>,
     #[command(flatten)]
     pub reserve: ReserveArgs,
+}
+
+#[derive(Subcommand, Debug)]
+pub enum LinkCmd {
+    /// Each link's website, scope, state and last answer.
+    List,
+    /// End a website's access to this cluster.
+    Remove { id: String },
 }
 
 #[derive(Subcommand, Debug)]
@@ -601,7 +650,8 @@ pub struct DeployArgs {
     pub dry_run: bool,
     #[arg(long)]
     pub refresh_images: bool,
-    #[arg(long)]
+    /// The token a preview printed. It is base64url, so it can begin with `-`.
+    #[arg(long, allow_hyphen_values = true)]
     pub review_token: Option<String>,
     #[arg(long)]
     pub adopt: Vec<String>,
@@ -634,6 +684,18 @@ pub enum UsageCmd {
     Status,
     /// Post one signed batch with no records to the usage webhook's URL.
     Test,
+}
+
+#[derive(Args, Debug)]
+pub struct UpdateArgs {
+    #[command(subcommand)]
+    pub command: Option<UpdateCmd>,
+}
+
+#[derive(Subcommand, Debug)]
+pub enum UpdateCmd {
+    /// The version, a running or stopped update, the last and the next check, every machine.
+    Status,
 }
 
 #[derive(Subcommand, Debug)]

@@ -1,0 +1,12 @@
+{"t": 1798097404.328379, "action": "start", "lifetime": 360, "machines": ["m1", "m2", "m3"], "domains": ["a.nca.test", "b.nca.test"]}
+{"t": 1798097407.4470541, "action": "all_serving"}
+{"t": 1798097663.483162, "action": "kill_armed", "attempt": 1}
+{"t": 1798097858.2093613, "action": "leader_killed", "machine": "m1", "order": "https://172.31.222.42:14100/my-order/Sw0UUwgxHvdq9SFVYp8dr2HE6KrPXXRF76-jq4403UA", "domains": ["a.nca.test"], "ordered": 1798097857.836484}
+{"t": 1798097862.3787568, "action": "leader_now", "machine": "m2"}
+{"t": 1798097862.44055, "action": "daemon_started", "machine": "m1"}
+{"t": 1798097896.6577835, "action": "off_begin", "machine": "m3"}
+{"t": 1798097896.828663, "action": "off_done", "machine": "m3"}
+{"t": 1798098123.6218865, "action": "on_begin", "machine": "m3"}
+{"t": 1798098124.401728, "action": "daemon_back", "machine": "m3"}
+{"t": 1798098139.4059834, "action": "ari_off"}
+{"t": 1798098752.6629314, "action": "end"}

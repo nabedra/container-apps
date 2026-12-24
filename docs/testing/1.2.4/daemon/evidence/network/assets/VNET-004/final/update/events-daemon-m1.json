@@ -1,0 +1,89 @@
+{
+  "items": [
+    {
+      "app_id": null,
+      "cluster_id": "069090c3-d75c-4f05-883c-40f828a076a6",
+      "cursor": 1,
+      "data": {
+        "machine": null
+      },
+      "id": 1,
+      "machine_id": null,
+      "timestamp": 1798011656584,
+      "type": "daemon.started"
+    },
+    {
+      "app_id": null,
+      "cluster_id": "069090c3-d75c-4f05-883c-40f828a076a6",
+      "cursor": 2,
+      "data": {
+        "machine": null
+      },
+      "id": 2,
+      "machine_id": null,
+      "timestamp": 1798011656586,
+      "type": "daemon.ready"
+    },
+    {
+      "app_id": null,
+      "cluster_id": "069090c3-d75c-4f05-883c-40f828a076a6",
+      "cursor": 3,
+      "data": {
+        "machine": "0000000000000001"
+      },
+      "id": 3,
+      "machine_id": null,
+      "timestamp": 1798011659719,
+      "type": "daemon.started"
+    },
+    {
+      "app_id": null,
+      "cluster_id": "069090c3-d75c-4f05-883c-40f828a076a6",
+      "cursor": 4,
+      "data": {
+        "machine": "0000000000000001"
+      },
+      "id": 4,
+      "machine_id": null,
+      "timestamp": 1798011659837,
+      "type": "daemon.ready"
+    },
+    {
+      "app_id": null,
+      "cluster_id": "069090c3-d75c-4f05-883c-40f828a076a6",
+      "cursor": 5,
+      "data": {
+        "machine": "0000000000000001"
+      },
+      "id": 5,
+      "machine_id": null,
+      "timestamp": 1798011715328,
+      "type": "daemon.stopping"
+    },
+    {
+      "app_id": null,
+      "cluster_id": "069090c3-d75c-4f05-883c-40f828a076a6",
+      "cursor": 6,
+      "data": {
+        "machine": "0000000000000001"
+      },
+      "id": 6,
+      "machine_id": null,
+      "timestamp": 1798011715352,
+      "type": "daemon.started"
+    },
+    {
+      "app_id": null,
+      "cluster_id": "069090c3-d75c-4f05-883c-40f828a076a6",
+      "cursor": 7,
+      "data": {
+        "machine": "0000000000000001"
+      },
+      "id": 7,
+      "machine_id": null,
+      "timestamp": 1798011715433,
+      "type": "daemon.ready"
+    }
+  ],
+  "next_page_token": null
+}

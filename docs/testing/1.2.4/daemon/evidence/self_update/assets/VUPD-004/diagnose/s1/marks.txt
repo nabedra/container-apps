@@ -1,0 +1,16 @@
+1798039595.239 runner: 82 GB free on / (there is no C:) (load 1.83 0.63 0.23)
+1798039595.277 clusters up before mine: 0 (load 1.83 0.63 0.23)
+1798039595.283 up (load 1.83 0.63 0.23)
+ 15:26:35 up 1 min,  0 users,  load average: 1.83, 0.63, 0.23
+
+3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc  /home/runner/nca127/live-nca-u4/nca
+1798039651.627 leader m1, followers m2 m3, failing m2 (0000000000000002) (load 2.10 0.88 0.34)
+1798039658.521 pod-address client target: 100.64.2.2:8080 web:2:57 m3 (load 2.60 1.04 0.39)
+1798039660.719 clients started; deploy endpoint https://172.31.204.11:7400 (m1) (load 2.60 1.04 0.39)
+1798039712.971 holding the start call until 337.2 s after 'clients started', the laptop run's warm-up (284.954 s from now) (load 1.82 1.09 0.45)
+ 15:33:17 up 8 min,  0 users,  load average: 1.42, 1.27, 0.68
+1798039997.946 start (load 1.42 1.27 0.68)
+1798040006.237 wait first done (load 1.31 1.25 0.67)
+1798040242.959 observation at 245.0 s after start (load 0.57 0.95 0.68)
+1798040263.854 end (load 0.55 0.92 0.68)
+ 15:37:43 up 12 min,  0 users,  load average: 0.55, 0.92, 0.68

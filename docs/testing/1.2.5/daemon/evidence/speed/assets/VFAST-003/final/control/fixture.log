@@ -1,0 +1,54 @@
+cf3312125058c33b313e4bf64c6968b402a173f29f9c9e572a14abfd91a05dc1
+e72d020910e7cd663c8952e0f771988dd65679f9db085f2046c95ceabf6d83ba
+Failed to connect to system scope bus via local transport: No such file or directory
+08:09:20 ok after 3s: systemd boot on m1
+4fe5b95e8dc8dcab8464aadc22c6d7f4ba26083a6c773e8b42b2463906f1a9de
+{}08:09:21 ok after 0s: registry
+docker.io/library/nginx@sha256:0616b208d25086f7a903e993626c56193787307fec4423bf7d3ce77194d2b1c5
+26.1.5+dfsg1
+08:09:24 ok after 0s: inner docker
+Loaded image: caddy:2.11.3
+Loaded image: coredns/coredns:1.13.1
+172.31.233.29:5000/vstart/nginx@sha256:0616b208d25086f7a903e993626c56193787307fec4423bf7d3ce77194d2b1c5: Pulling from vstart/nginx
+881fc932939e: Pulling fs layer
+6b9af336fec6: Pulling fs layer
+1744e1e40983: Pulling fs layer
+0a2538e70241: Pulling fs layer
+9ef7ac29ea91: Pulling fs layer
+a15837cd0279: Pulling fs layer
+4e8f70fb44a1: Pulling fs layer
+b127155b7468: Pulling fs layer
+0a2538e70241: Waiting
+9ef7ac29ea91: Waiting
+a15837cd0279: Waiting
+4e8f70fb44a1: Waiting
+b127155b7468: Waiting
+1744e1e40983: Verifying Checksum
+1744e1e40983: Download complete
+0a2538e70241: Verifying Checksum
+0a2538e70241: Download complete
+9ef7ac29ea91: Verifying Checksum
+9ef7ac29ea91: Download complete
+a15837cd0279: Verifying Checksum
+a15837cd0279: Download complete
+4e8f70fb44a1: Verifying Checksum
+4e8f70fb44a1: Download complete
+881fc932939e: Verifying Checksum
+881fc932939e: Download complete
+6b9af336fec6: Download complete
+b127155b7468: Verifying Checksum
+b127155b7468: Download complete
+881fc932939e: Pull complete
+6b9af336fec6: Pull complete
+1744e1e40983: Pull complete
+0a2538e70241: Pull complete
+9ef7ac29ea91: Pull complete
+a15837cd0279: Pull complete
+4e8f70fb44a1: Pull complete
+b127155b7468: Pull complete
+Digest: sha256:0616b208d25086f7a903e993626c56193787307fec4423bf7d3ce77194d2b1c5
+Status: Downloaded newer image for 172.31.233.29:5000/vstart/nginx@sha256:0616b208d25086f7a903e993626c56193787307fec4423bf7d3ce77194d2b1c5
+172.31.233.29:5000/vstart/nginx@sha256:0616b208d25086f7a903e993626c56193787307fec4423bf7d3ce77194d2b1c5
+08:09:28 ok after 0s: nca socket
+08:09:28 ok after 0s: one active machine
+08:09:32 ok after 4s: two ingress containers

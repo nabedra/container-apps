@@ -1,7 +1,7 @@
 //! Owner: A. Plan: Trust model, Protocol rules ("Join"), Contracts (tokens, errors).
 //!
 //! Tokens, roles, the control-plane and worker CAs, machine certificates, the data key (secret sealing)
-//! and per-machine signatures. Crypto uses `ring`,
+//! and per-machine signatures. Crypto uses `aws-lc-rs`,
 //! certificates are `rcgen`, TLS is `rustls` via `tokio-rustls`.
 //!
 //! The subject common name is the machine ID. Admin and voter clients trust only the
@@ -9,15 +9,18 @@
 
 use crate::types::*;
 use crate::{Error, Result};
+use aws_lc_rs::rand::{SecureRandom, SystemRandom};
 use base64::Engine;
+use pkcs8::der::zeroize::Zeroizing;
 use rcgen::PublicKeyData;
-use ring::rand::{SecureRandom, SystemRandom};
 use rustls::pki_types::pem::PemObject;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, ServerName, UnixTime};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 pub mod admin_cert; // P1
 pub mod keys; // P1
+pub(crate) mod pairs; // 1.2.6
 pub(crate) mod signed;
 
 /// TLS server name every machine certificate carries; diallers of the peer port use it.
@@ -30,7 +33,7 @@ pub enum Role {
     Deploy,
     Admin,
     Read,
-    /// May call only `POST /v1/join`.
+    /// May call only `POST /v3/join`.
     Join,
     /// Enrollment authorized to receive control-plane credentials.
     JoinControlPlane,
@@ -111,27 +114,29 @@ pub enum Principal {
     Token { id: TokenId, role: Role },
     /// Unix socket caller (root): admin.
     Local,
-    /// Peer API caller with a cluster certificate.
-    Machine(MachineId),
 }
 
-/// A fresh token: `secret` is shown once (`nca_<id>_<secret>` as the bearer string),
-/// `hash` goes into `PutToken`.
-#[derive(Clone)]
-pub struct NewToken {
-    pub id: TokenId,
-    pub bearer: String,
-    pub hash: Vec<u8>,
-}
-
-impl std::fmt::Debug for NewToken {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        // Never print the bearer.
-        f.debug_struct("NewToken").field("id", &self.id).finish()
+impl Principal {
+    /// (1.2.5) The id of the cluster link that calls: a link is a [`Principal::Token`] with the
+    /// id of its token row (`state::links`), which no API key has.
+    pub fn link(&self) -> Option<&str> {
+        match self {
+            Principal::Token { id, .. } if id.0.starts_with(crate::state::links::ID_PREFIX) => {
+                Some(&id.0)
+            }
+            _ => None,
+        }
     }
 }
 
-fn random_bytes<const N: usize>() -> [u8; N] {
+/// The single-use join token of the first controller, for `PutToken`. Nobody presents its
+/// bearer, so that is not kept.
+pub struct NewToken {
+    pub id: TokenId,
+    pub hash: Vec<u8>,
+}
+
+pub(crate) fn random_bytes<const N: usize>() -> [u8; N] {
     let mut out = [0u8; N];
     // SystemRandom fails only when the OS RNG is unavailable; that is not recoverable and
     // must not yield a predictable key, so fall back to a fresh attempt and then abort.
@@ -148,12 +153,12 @@ pub fn generate_token() -> NewToken {
     let secret = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(random_bytes::<32>());
     let bearer = format!("nca_{}_{}", id.0, secret);
     let hash = hash_token(&bearer);
-    NewToken { id, bearer, hash }
+    NewToken { id, hash }
 }
 
 /// SHA-256 of the bearer secret (the whole bearer string, id included).
 pub fn hash_token(bearer: &str) -> Vec<u8> {
-    ring::digest::digest(&ring::digest::SHA256, bearer.as_bytes())
+    aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, bearer.as_bytes())
         .as_ref()
         .to_vec()
 }
@@ -357,7 +362,7 @@ fn first_cert_der(pem: &str) -> Result<CertificateDer<'static>> {
 
 /// SHA-256 of a DER certificate, lower-case hex.
 pub fn fingerprint_der(der: &[u8]) -> String {
-    hex::encode(ring::digest::digest(&ring::digest::SHA256, der).as_ref())
+    hex::encode(aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, der).as_ref())
 }
 
 impl Ca {
@@ -518,7 +523,7 @@ pub struct Identity {
     pub keys: ClusterKeys,
     /// (1.1.0) Extra subject alternative names of this controller's admin certificate
     /// (v2.md §3.4): the cluster-wide list, the machine's own `--admin-san` and the admin
-    /// listener's bound IP, as stored in `local.db` at `nca init` / `nca join`. The advertise
+    /// listener's bound IP, as stored in `local.db` at `nca setup` / `nca join`. The advertise
     /// IP and the machine's addresses come from its peer certificate. Empty on workers.
     pub admin_sans: Vec<String>,
 }
@@ -534,6 +539,9 @@ impl Identity {
 #[derive(Clone)]
 pub struct PeerTls {
     pub server: Arc<rustls::ServerConfig>,
+    /// The same for a caller that offers only an old key exchange while the cluster requires
+    /// the new one: it refuses every machine.
+    clients: Arc<rustls::ServerConfig>,
     /// Connections to voters verify against the private control-plane CA only.
     pub client: Arc<rustls::ClientConfig>,
     /// Directed workload RPCs may also use worker server certificates.
@@ -542,8 +550,103 @@ pub struct PeerTls {
     control_ca: CertificateDer<'static>,
 }
 
-fn provider() -> Arc<rustls::crypto::CryptoProvider> {
-    Arc::new(rustls::crypto::ring::default_provider())
+/// The cryptography of every TLS connection, both ways. It offers X25519MLKEM768 first, the key
+/// exchange that a future quantum computer can't open either, and the usual ones after it.
+pub(crate) fn provider() -> Arc<rustls::crypto::CryptoProvider> {
+    Arc::new(rustls::crypto::aws_lc_rs::default_provider())
+}
+
+/// The key exchange that machines require of each other once all of them know it.
+const QUANTUM_SAFE: rustls::NamedGroup = rustls::NamedGroup::X25519MLKEM768;
+static REQUIRE_QUANTUM_SAFE: AtomicBool = AtomicBool::new(false);
+
+/// (1.2.6) From now on a machine is refused that doesn't offer [`QUANTUM_SAFE`]. Every machine
+/// of the cluster has run a version that does before its secret exists (`state::pairs`), and the
+/// secret never goes away. Only `update::accept` calls this.
+pub(crate) fn require_quantum_safe() {
+    if !REQUIRE_QUANTUM_SAFE.swap(true, Ordering::Relaxed) {
+        tracing::info!(
+            "connections between machines require the key exchange against quantum computers"
+        );
+    }
+}
+
+pub(crate) fn quantum_safe_required() -> bool {
+    REQUIRE_QUANTUM_SAFE.load(Ordering::Relaxed)
+}
+
+/// Refuses a finished handshake with another machine whose keys a quantum computer could compute
+/// from what was sent. Asked before the first byte of a request.
+pub(crate) fn check_exchange(connection: &rustls::CommonState) -> Result<()> {
+    let safe = connection
+        .negotiated_key_exchange_group()
+        .is_some_and(|group| group.name() == QUANTUM_SAFE);
+    if safe || !quantum_safe_required() {
+        return Ok(());
+    }
+    Err(Error::unavailable(format!(
+        "the other machine offers only an old key exchange: it runs nca older than {}",
+        crate::state::SINCE_126
+    )))
+}
+
+/// Refuses every client certificate, so a machine is refused in the handshake while the command
+/// line and the SDKs, which show none, get in.
+#[derive(Debug)]
+struct NoMachine(Arc<rustls::crypto::CryptoProvider>);
+
+impl rustls::server::danger::ClientCertVerifier for NoMachine {
+    fn client_auth_mandatory(&self) -> bool {
+        false
+    }
+
+    fn root_hint_subjects(&self) -> &[rustls::DistinguishedName] {
+        &[]
+    }
+
+    fn verify_client_cert(
+        &self,
+        _: &CertificateDer<'_>,
+        _: &[CertificateDer<'_>],
+        _: UnixTime,
+    ) -> std::result::Result<rustls::server::danger::ClientCertVerified, rustls::Error> {
+        Err(rustls::CertificateError::ApplicationVerificationFailure.into())
+    }
+
+    fn verify_tls12_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &rustls::DigitallySignedStruct,
+    ) -> std::result::Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+        let algorithms = &self.0.signature_verification_algorithms;
+        rustls::crypto::verify_tls12_signature(message, cert, dss, algorithms)
+    }
+
+    fn verify_tls13_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &rustls::DigitallySignedStruct,
+    ) -> std::result::Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+        let algorithms = &self.0.signature_verification_algorithms;
+        rustls::crypto::verify_tls13_signature(message, cert, dss, algorithms)
+    }
+
+    fn supported_verify_schemes(&self) -> Vec<rustls::SignatureScheme> {
+        self.0.signature_verification_algorithms.supported_schemes()
+    }
+}
+
+/// Whether a failed handshake is one that [`NoMachine`] refused.
+pub(crate) fn refused_machine(e: &std::io::Error) -> bool {
+    use rustls::{CertificateError, Error};
+    matches!(
+        e.get_ref().and_then(|e| e.downcast_ref()),
+        Some(Error::InvalidCertificate(
+            CertificateError::ApplicationVerificationFailure
+        ))
+    )
 }
 
 fn tls_err(e: impl std::fmt::Display) -> Error {
@@ -580,22 +683,31 @@ impl PeerTls {
                 .allow_unauthenticated()
                 .build()
                 .map_err(tls_err)?;
-        let builder = rustls::ServerConfig::builder_with_provider(provider())
-            .with_safe_default_protocol_versions()
-            .map_err(tls_err)?
-            .with_client_cert_verifier(client_verifier);
         // (1.1.0) A controller presents its admin certificate to admin clients and its
         // machine certificate to peers that name it (v2.md §3.4, `admin_cert`).
-        let mut server = if identity.control_plane() && !identity.keys.ca.key_pem.is_empty() {
+        let resolver = if identity.control_plane() && !identity.keys.ca.key_pem.is_empty() {
             let resolver =
                 admin_cert::AdminCertResolver::new(identity, chain.clone(), key.clone_key())?;
-            builder.with_cert_resolver(Arc::new(resolver))
+            Some(Arc::new(resolver))
         } else {
-            builder
-                .with_single_cert(chain.clone(), key.clone_key())
-                .map_err(tls_err)?
+            None
         };
-        server.alpn_protocols = vec![b"http/1.1".to_vec()];
+        // Each has its own memory of sessions, so one that a machine opened with the first can't
+        // be resumed with the second.
+        let server = |verifier: Arc<dyn rustls::server::danger::ClientCertVerifier>| {
+            let builder = rustls::ServerConfig::builder_with_provider(provider())
+                .with_safe_default_protocol_versions()
+                .map_err(tls_err)?
+                .with_client_cert_verifier(verifier);
+            let mut server = match &resolver {
+                Some(resolver) => builder.with_cert_resolver(resolver.clone()),
+                None => builder
+                    .with_single_cert(chain.clone(), key.clone_key())
+                    .map_err(tls_err)?,
+            };
+            server.alpn_protocols = vec![b"http/1.1".to_vec()];
+            Ok::<_, Error>(Arc::new(server))
+        };
 
         let client = |roots| -> Result<Arc<rustls::ClientConfig>> {
             let mut cfg = rustls::ClientConfig::builder_with_provider(provider())
@@ -608,15 +720,30 @@ impl PeerTls {
             Ok(Arc::new(cfg))
         };
         Ok(PeerTls {
-            server: Arc::new(server),
+            server: server(client_verifier)?,
+            clients: server(Arc::new(NoMachine(provider())))?,
             client: client(control_roots)?,
             member_client: client(roots)?,
             control_ca,
         })
     }
-    /// The machine id in a verified peer certificate.
-    pub fn peer_machine(cert_der: &[u8]) -> Result<MachineId> {
-        Ok(machine_subject(&parse_machine_cert(cert_der)?)?.0)
+
+    /// The configuration for a caller, by the first message it sent. `None` refuses it: it calls
+    /// us as a machine, and offers only a key exchange that machines no longer accept.
+    pub(crate) fn server_for(
+        &self,
+        hello: &rustls::server::ClientHello<'_>,
+    ) -> Option<&Arc<rustls::ServerConfig>> {
+        let offered = hello
+            .named_groups()
+            .is_some_and(|groups| groups.contains(&QUANTUM_SAFE));
+        if offered || !quantum_safe_required() {
+            return Some(&self.server);
+        }
+        let machine = hello
+            .server_name()
+            .is_some_and(|name| name == PEER_SERVER_NAME || name.ends_with(".nca"));
+        (!machine).then_some(&self.clients)
     }
 
     /// Machine id, control-plane role and public-key fingerprint of a client certificate
@@ -674,19 +801,6 @@ pub fn pinned_client_config(ca_fingerprint: &str) -> Result<Arc<rustls::ClientCo
         .map_err(tls_err)?
         .dangerous()
         .with_custom_certificate_verifier(verifier)
-        .with_no_client_auth();
-    client.alpn_protocols = vec![b"http/1.1".to_vec()];
-    Ok(Arc::new(client))
-}
-
-/// Client config trusting the cluster CA only, without a client certificate (contexts, CLI).
-pub fn ca_client_config(ca_pem: &str) -> Result<Arc<rustls::ClientConfig>> {
-    let mut roots = rustls::RootCertStore::empty();
-    roots.add(first_cert_der(ca_pem)?).map_err(tls_err)?;
-    let mut client = rustls::ClientConfig::builder_with_provider(provider())
-        .with_safe_default_protocol_versions()
-        .map_err(tls_err)?
-        .with_root_certificates(roots)
         .with_no_client_auth();
     client.alpn_protocols = vec![b"http/1.1".to_vec()];
     Ok(Arc::new(client))
@@ -779,17 +893,17 @@ impl DataKey {
     pub fn generate() -> DataKey {
         DataKey(random_bytes::<32>())
     }
-    fn key(&self) -> Result<ring::aead::LessSafeKey> {
-        let unbound = ring::aead::UnboundKey::new(&ring::aead::AES_256_GCM, &self.0)
+    fn key(&self) -> Result<aws_lc_rs::aead::LessSafeKey> {
+        let unbound = aws_lc_rs::aead::UnboundKey::new(&aws_lc_rs::aead::AES_256_GCM, &self.0)
             .map_err(|_| Error::internal("data key rejected"))?;
-        Ok(ring::aead::LessSafeKey::new(unbound))
+        Ok(aws_lc_rs::aead::LessSafeKey::new(unbound))
     }
     pub fn seal(&self, plaintext: &[u8]) -> Result<Vec<u8>> {
         let nonce_bytes = random_bytes::<NONCE_LEN>();
-        let nonce = ring::aead::Nonce::assume_unique_for_key(nonce_bytes);
+        let nonce = aws_lc_rs::aead::Nonce::assume_unique_for_key(nonce_bytes);
         let mut buf = plaintext.to_vec();
         self.key()?
-            .seal_in_place_append_tag(nonce, ring::aead::Aad::empty(), &mut buf)
+            .seal_in_place_append_tag(nonce, aws_lc_rs::aead::Aad::empty(), &mut buf)
             .map_err(|_| Error::internal("seal failed"))?;
         let mut out = Vec::with_capacity(NONCE_LEN + buf.len());
         out.extend_from_slice(&nonce_bytes);
@@ -797,47 +911,50 @@ impl DataKey {
         Ok(out)
     }
     pub fn open(&self, ciphertext: &[u8]) -> Result<Vec<u8>> {
-        if ciphertext.len() < NONCE_LEN + ring::aead::AES_256_GCM.tag_len() {
+        if ciphertext.len() < NONCE_LEN + aws_lc_rs::aead::AES_256_GCM.tag_len() {
             return Err(Error::invalid("sealed value too short"));
         }
         let (nonce_bytes, body) = ciphertext.split_at(NONCE_LEN);
         let mut n = [0u8; NONCE_LEN];
         n.copy_from_slice(nonce_bytes);
-        let nonce = ring::aead::Nonce::assume_unique_for_key(n);
+        let nonce = aws_lc_rs::aead::Nonce::assume_unique_for_key(n);
         let mut buf = body.to_vec();
         let plain = self
             .key()?
-            .open_in_place(nonce, ring::aead::Aad::empty(), &mut buf)
+            .open_in_place(nonce, aws_lc_rs::aead::Aad::empty(), &mut buf)
             .map_err(|_| Error::invalid("sealed value does not open with the data key"))?;
         Ok(plain.to_vec())
     }
 }
 
-/// 32-byte gossip key; HMAC-SHA256 over SWIM packets.
+/// The key of the wire tests' packet framing (`swim::encode`).
+#[cfg(feature = "integration-faults")]
 #[derive(Clone)]
 pub struct GossipKey(pub [u8; 32]);
 
+#[cfg(feature = "integration-faults")]
 impl std::fmt::Debug for GossipKey {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("GossipKey(..)")
     }
 }
 
+#[cfg(feature = "integration-faults")]
 impl GossipKey {
     pub fn generate() -> GossipKey {
         GossipKey(random_bytes::<32>())
     }
     /// 32-byte tag.
     pub fn sign(&self, packet: &[u8]) -> [u8; 32] {
-        let key = ring::hmac::Key::new(ring::hmac::HMAC_SHA256, &self.0);
-        let tag = ring::hmac::sign(&key, packet);
+        let key = aws_lc_rs::hmac::Key::new(aws_lc_rs::hmac::HMAC_SHA256, &self.0);
+        let tag = aws_lc_rs::hmac::sign(&key, packet);
         let mut out = [0u8; 32];
         out.copy_from_slice(tag.as_ref());
         out
     }
     pub fn verify(&self, packet: &[u8], tag: &[u8]) -> bool {
-        let key = ring::hmac::Key::new(ring::hmac::HMAC_SHA256, &self.0);
-        ring::hmac::verify(&key, packet, tag).is_ok()
+        let key = aws_lc_rs::hmac::Key::new(aws_lc_rs::hmac::HMAC_SHA256, &self.0);
+        aws_lc_rs::hmac::verify(&key, packet, tag).is_ok()
     }
 }
 
@@ -845,6 +962,7 @@ impl GossipKey {
 pub(crate) fn key32_from_b64(s: &str) -> Result<[u8; 32]> {
     let v = base64::engine::general_purpose::STANDARD
         .decode(s.trim())
+        .map(Zeroizing::new)
         .map_err(|_| Error::invalid("bad key encoding"))?;
     <[u8; 32]>::try_from(v.as_slice()).map_err(|_| Error::invalid("key is not 32 bytes"))
 }

@@ -1,0 +1,13 @@
+run	runner	premise: wg, nft and ip are on the runner	true	nftables is already the newest version (1.1.6-1). Setting up wireguard-tools (1.0.20250521-1ubuntu1) ... 
+run	product	premise: the checkout differs from 3b5e15ada0f87cafcbd99911d75ec3fcf58ade64 in docs/ only	true	only docs/ differs
+setup	br_netfilter	premise: the item is missing	true	missing: /proc/sys/net/bridge/bridge-nf-call-iptables absent; modprobe: ERROR: Error running install command '/bin/false' for module br_netfilter: retcode 1 modprobe: ERROR: could not insert 'br_netfilter': Invalid argument 
+setup	br_netfilter	premise: the item is missing	true	missing: /proc/sys/net/bridge/bridge-nf-call-iptables absent; modprobe: ERROR: Error running install command '/bin/false' for module br_netfilter: retcode 1 modprobe: ERROR: could not insert 'br_netfilter': Invalid argument 
+setup	br_netfilter	setup-br_netfilter-refused exits 1	true	exit 1 after 0.07 s, stdout 0 bytes
+setup	br_netfilter	setup-br_netfilter-refused stderr names the item	true	error: unavailable: the kernel module br_netfilter is not available (/proc/sys/net/bridge/bridge-nf-call-iptables is missing after modprobe br_netfilter): install the kernel's extra modules (for example linux-modules-extra-$(uname -r)) or use a kernel with CONFIG_BRIDGE_NETFILTER
+setup	br_netfilter	setup-br_netfilter-refused: the machine has no unit	true	no nca unit
+setup	br_netfilter	setup-br_netfilter-refused: the machine has no cluster	true	{"error":{"code":"unavailable","message":"the daemon is not running: this machine has none; `nca setup` installs it and starts a cluster, `nca join` installs it and joins one","path":null}} status exit 1 /var/lib/nca absent
+setup	br_netfilter	setup-br_netfilter-refused changed nothing on the machine	true	418661 snapshot lines equal
+setup	br_netfilter	premise: the item is present	true	present
+setup	br_netfilter	setup-br_netfilter-again: the same command exits 0 with the item restored	true	exit 0 after 1.39 s; 
+setup	br_netfilter	setup-br_netfilter-again: the machine is ready within 60 s	true	seen 0000000000000001 controller 10.1.0.62:7400 active 1.4 s after the command started;  21:55:36 up 5 min,  0 users,  load average: 1.90, 1.86, 0.86
+cleanup	br_netfilter	premise: the runner has no nca left	true	nothing left

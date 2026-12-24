@@ -1,0 +1,152 @@
+{
+ "args": {
+  "prefix": "nca-ts-v",
+  "endpoint": "172.31.236.11:7400",
+  "image": "172.31.236.29:5000/vstart/nginx@sha256:0616b208d25086f7a903e993626c56193787307fec4423bf7d3ce77194d2b1c5",
+  "out": "/home/dev/nca127/f-st2/.run/out/v/part2",
+  "warmups": 5,
+  "reps": 70
+ },
+ "started": "2026-12-23T11:35:12Z",
+ "cluster_before": {
+  "label": "before",
+  "cluster_status": "ClusterStatus(id='6c30b321-efe7-4f64-a5ac-e1cebaa1e202', name='nca-ts-v', revision=150, leader_id='0000000000000001', voter_ids=['0000000000000001', '0000000000000002', '0000000000000003'], voter_addresses={}, quorum_available=True, machine_count=3, app_count=0, pod_count=0)",
+  "machines": [
+   {
+    "name": "m1",
+    "state": "active",
+    "role": "controller",
+    "raft_role": "leader",
+    "ingress": true,
+    "version": "1.2.4"
+   },
+   {
+    "name": "m2",
+    "state": "active",
+    "role": "controller",
+    "raft_role": "follower",
+    "ingress": false,
+    "version": "1.2.4"
+   },
+   {
+    "name": "m3",
+    "state": "active",
+    "role": "controller",
+    "raft_role": "follower",
+    "ingress": false,
+    "version": "1.2.4"
+   }
+  ]
+ },
+ "uptime_warmup_start": "11:35:12 up 3 days, 12:18,  2 users,  load average: 6.87, 4.16, 3.21",
+ "uptime_counted_start": "11:38:13 up 3 days, 12:21,  2 users,  load average: 0.46, 2.36, 2.68",
+ "counted_start_wall_ns": 1798025893589291869,
+ "counted_end_wall_ns": 1798026713904441348,
+ "uptime_counted_end": "11:51:53 up 3 days, 12:35,  2 users,  load average: 1.10, 1.16, 1.67",
+ "cluster_after": {
+  "label": "after",
+  "cluster_status": "ClusterStatus(id='6c30b321-efe7-4f64-a5ac-e1cebaa1e202', name='nca-ts-v', revision=301, leader_id='0000000000000001', voter_ids=['0000000000000001', '0000000000000002', '0000000000000003'], voter_addresses={}, quorum_available=True, machine_count=3, app_count=1, pod_count=1)",
+  "machines": [
+   {
+    "name": "m1",
+    "state": "active",
+    "role": "controller",
+    "raft_role": "leader",
+    "ingress": true,
+    "version": "1.2.4"
+   },
+   {
+    "name": "m2",
+    "state": "active",
+    "role": "controller",
+    "raft_role": "follower",
+    "ingress": false,
+    "version": "1.2.4"
+   },
+   {
+    "name": "m3",
+    "state": "active",
+    "role": "controller",
+    "raft_role": "follower",
+    "ingress": false,
+    "version": "1.2.4"
+   }
+  ]
+ },
+ "cpu_limits": {
+  "declared": {
+   "vf-one:0:1443": {
+    "app": "vf-one",
+    "max_cpu": 0.25,
+    "reserved_cpu": 0.25
+   },
+   "vf-one:1:2251": {
+    "app": "vf-one",
+    "max_cpu": 0.25,
+    "reserved_cpu": 0.25
+   },
+   "vf-limit:0:2254": {
+    "app": "vf-limit",
+    "max_cpu": 0.25,
+    "reserved_cpu": 0.25
+   },
+   "vf-limit:1:2254": {
+    "app": "vf-limit",
+    "max_cpu": 0.25,
+    "reserved_cpu": 0.25
+   },
+   "vf-limit:2:2254": {
+    "app": "vf-limit",
+    "max_cpu": 0.25,
+    "reserved_cpu": 0.25
+   }
+  },
+  "pods": [
+   {
+    "machine": "m1",
+    "alloc": "vf-limit/main/0",
+    "nano_cpus": 250000000,
+    "network_mode": "nca",
+    "nca_ip": "<no value>",
+    "cpu_max": "25000 100000",
+    "cgroup": "/system.slice/docker-0075ded1ced1838339f90d10eb2272c29b46101582ff8ca89724be344856c14d.scope"
+   },
+   {
+    "machine": "m1",
+    "alloc": "vf-one/main/0",
+    "nano_cpus": 250000000,
+    "network_mode": "nca",
+    "nca_ip": "<no value>",
+    "cpu_max": "25000 100000",
+    "cgroup": "/system.slice/docker-832e00a0833b3bee1e80e50cd866670fe9bf2d6125ef22c002a6afb8c8b49496.scope"
+   },
+   {
+    "machine": "m2",
+    "alloc": "vf-limit/main/1",
+    "nano_cpus": 250000000,
+    "network_mode": "nca",
+    "nca_ip": "<no value>",
+    "cpu_max": "25000 100000",
+    "cgroup": "/system.slice/docker-9360f1fc0eda73a8124d6a96c033928d1fc88ccd172ba483b555f76b63918cc9.scope"
+   },
+   {
+    "machine": "m2",
+    "alloc": "vf-one/main/1",
+    "nano_cpus": 250000000,
+    "network_mode": "nca",
+    "nca_ip": "<no value>",
+    "cpu_max": "25000 100000",
+    "cgroup": "/system.slice/docker-078398c1068497e65356f2c9abd81af9bd3a05daa4f1e4d71f6f1275914785fd.scope"
+   },
+   {
+    "machine": "m3",
+    "alloc": "vf-limit/main/2",
+    "nano_cpus": 250000000,
+    "network_mode": "nca",
+    "nca_ip": "<no value>",
+    "cpu_max": "25000 100000",
+    "cgroup": "/system.slice/docker-c6bb786ffddd5d88cdf5c91a13c04c29f0e4a52ab654bfa6f0f196c160919f80.scope"
+   }
+  ]
+ }
+}

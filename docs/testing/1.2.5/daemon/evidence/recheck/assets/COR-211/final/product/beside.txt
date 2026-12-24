@@ -1,0 +1,15 @@
+BESIDE (e) seed  7 e07/main/0 receipt d-37: 0 ready polls sent after the death, first 'rolling_out' poll sent 0.028 s after it
+BESIDE (e) seed  8 e08/main/0 receipt d-39: 1 ready polls sent after the death, first 'rolling_out' poll sent 0.104 s after it
+BESIDE (e) seed  6 e06/main/0 receipt d-38: 0 ready polls sent after the death, first 'rolling_out' poll sent 0.040 s after it
+BESIDE (e) seed  8 e08/main/0 receipt d-39: 0 ready polls sent after the death, first 'rolling_out' poll sent 0.035 s after it
+BESIDE (e) seed  9 e09/main/0 receipt d-50: 0 ready polls sent after the death, first 'rolling_out' poll sent 0.081 s after it
+BESIDE (e) seed 12 e12/main/1 receipt d-58: 0 ready polls sent after the death, first 'rolling_out' poll sent 0.025 s after it
+BESIDE (e) seed 11 e11/main/0 receipt d-60: 0 ready polls sent after the death, first 'rolling_out' poll sent 0.020 s after it
+BESIDE (e) seed 14 e14/main/1 receipt d-66: 0 ready polls sent after the death, first 'rolling_out' poll sent 0.010 s after it
+BESIDE (e) seed 15 e15/main/1 receipt d-70: 0 ready polls sent after the death, first 'rolling_out' poll sent 0.028 s after it
+BESIDE (e) seed 16 e16/main/0 receipt d-77: 0 ready polls sent after the death, first 'rolling_out' poll sent 0.029 s after it
+BESIDE (e) seed 20 e20/main/0 receipt d-90: 0 ready polls sent after the death, first 'rolling_out' poll sent 0.017 s after it
+BESIDE (e) kills done 29; kills that found a receipt reading ready 11; ready polls sent after a death 1
+BESIDE (e) death to the first poll that no longer read ready: n 11, min 0.010 s, median 0.028 s, max 0.104 s
+BESIDE (e) death to the last stale ready poll (where there was one): n 1, min 0.004 s, median 0.004 s, max 0.004 s
+BESIDE (d) first failed poll answered 12.280 s after the batch deploy was sent, 11.419 s after the first container of d-b was created; exits of d-b containers before it: 9; message: d-b: pod d-b:0:121 is crash-looping: container exited with code 1 (4 exits)

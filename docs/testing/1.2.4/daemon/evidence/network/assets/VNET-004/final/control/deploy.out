@@ -1,0 +1,187 @@
+{
+  "action": "created",
+  "app_id": null,
+  "changes": [
+    {
+      "action": "create",
+      "diff": {
+        "connects_to": {
+          "after": [
+            "p2",
+            "p3"
+          ],
+          "before": null
+        },
+        "id": {
+          "after": "p1",
+          "before": null
+        },
+        "labels": {
+          "after": {},
+          "before": null
+        },
+        "max_runtime": {
+          "after": null,
+          "before": null
+        },
+        "pod_spec": {
+          "after": {
+            "command": [
+              "sh",
+              "-c",
+              "echo m1 > /tmp/index.html; exec httpd -f -p 8080 -h /tmp"
+            ],
+            "cpu": 0.05,
+            "env": {},
+            "files": "[redacted]",
+            "health": null,
+            "image": "172.31.223.29:5000/live/busybox:stable",
+            "max_cpu": null,
+            "max_memory": 67108864,
+            "memory": 33554432,
+            "metrics_port": null,
+            "port": 8080,
+            "requires": {
+              "vnet004": "m1"
+            },
+            "stop_timeout": 1000
+          },
+          "before": null
+        },
+        "resolved_images[\"172.31.223.29:5000/live/busybox:stable\"]": {
+          "after": "172.31.223.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+          "before": null
+        },
+        "scale": {
+          "after": 1,
+          "before": null
+        }
+      },
+      "kind": "app",
+      "requires_rollout": true,
+      "resource_id": "p1"
+    },
+    {
+      "action": "create",
+      "diff": {
+        "connects_to": {
+          "after": [
+            "p1",
+            "p3"
+          ],
+          "before": null
+        },
+        "id": {
+          "after": "p2",
+          "before": null
+        },
+        "labels": {
+          "after": {},
+          "before": null
+        },
+        "max_runtime": {
+          "after": null,
+          "before": null
+        },
+        "pod_spec": {
+          "after": {
+            "command": [
+              "sh",
+              "-c",
+              "echo m2 > /tmp/index.html; exec httpd -f -p 8080 -h /tmp"
+            ],
+            "cpu": 0.05,
+            "env": {},
+            "files": "[redacted]",
+            "health": null,
+            "image": "172.31.223.29:5000/live/busybox:stable",
+            "max_cpu": null,
+            "max_memory": 67108864,
+            "memory": 33554432,
+            "metrics_port": null,
+            "port": 8080,
+            "requires": {
+              "vnet004": "m2"
+            },
+            "stop_timeout": 1000
+          },
+          "before": null
+        },
+        "resolved_images[\"172.31.223.29:5000/live/busybox:stable\"]": {
+          "after": "172.31.223.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+          "before": null
+        },
+        "scale": {
+          "after": 1,
+          "before": null
+        }
+      },
+      "kind": "app",
+      "requires_rollout": true,
+      "resource_id": "p2"
+    },
+    {
+      "action": "create",
+      "diff": {
+        "connects_to": {
+          "after": [
+            "p1",
+            "p2"
+          ],
+          "before": null
+        },
+        "id": {
+          "after": "p3",
+          "before": null
+        },
+        "labels": {
+          "after": {},
+          "before": null
+        },
+        "max_runtime": {
+          "after": null,
+          "before": null
+        },
+        "pod_spec": {
+          "after": {
+            "command": [
+              "sh",
+              "-c",
+              "echo m3 > /tmp/index.html; exec httpd -f -p 8080 -h /tmp"
+            ],
+            "cpu": 0.05,
+            "env": {},
+            "files": "[redacted]",
+            "health": null,
+            "image": "172.31.223.29:5000/live/busybox:stable",
+            "max_cpu": null,
+            "max_memory": 67108864,
+            "memory": 33554432,
+            "metrics_port": null,
+            "port": 8080,
+            "requires": {
+              "vnet004": "m3"
+            },
+            "stop_timeout": 1000
+          },
+          "before": null
+        },
+        "resolved_images[\"172.31.223.29:5000/live/busybox:stable\"]": {
+          "after": "172.31.223.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+          "before": null
+        },
+        "scale": {
+          "after": 1,
+          "before": null
+        }
+      },
+      "kind": "app",
+      "requires_rollout": true,
+      "resource_id": "p3"
+    }
+  ],
+  "id": "d-1",
+  "kind": "batch",
+  "resource_id": "app/p1,app/p2,app/p3",
+  "revision": 1
+}

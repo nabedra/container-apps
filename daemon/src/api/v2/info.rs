@@ -51,6 +51,12 @@ pub async fn cluster_status(r: Req) -> ApiResult {
         revision: counts.revision,
         leader_id: leader.as_ref().map(|l| l.id.to_string()),
         voter_ids: voters,
+        // From the membership, not the machine records: it is there without a quorum too.
+        voter_addresses: membership
+            .voters
+            .iter()
+            .filter_map(|id| Some((id.to_string(), raft.node_addr(*id)?.to_string())))
+            .collect(),
         // Not merely a known leader: a leader stuck without its quorum stays leader.
         quorum_available,
         machine_count: counts.machines,

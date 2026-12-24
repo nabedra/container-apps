@@ -1,0 +1,18 @@
+== 60 s and more after nca setup: containers
+nca-caddy caddy:2.11.3 Up About a minute
+nca-caddy-dns coredns/coredns:1.13.1 Up About a minute
+nca.alloc: 0
+unit: active / disabled
+$ sudo nca cluster status
+app_count         0
+id                4310ea16-c57b-482c-81a1-3e8ee3502eb8
+leader_id         0000000000000001
+machine_count     1
+name              runnervmee2he
+pod_count         0
+quorum_available  true
+revision          0
+voter_addresses   0000000000000001 at 10.1.0.93:7400
+voter_ids         ["0000000000000001"]
+exit 0
+daemon.json now: 74a39c192bd2e2ec4374e11dc7b85b5703a1bb9d1b94df19b49e8f2aebaf1bfe

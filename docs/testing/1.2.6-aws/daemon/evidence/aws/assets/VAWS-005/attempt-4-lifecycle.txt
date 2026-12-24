@@ -1,0 +1,34 @@
+Selected retained lifecycle and helper records, with identifiers omitted. UTC.
+2026-12-24T14:06:59.651000+00:00 run.succeeded job=my-machines
+2026-12-24T14:07:46.712000+00:00 pod.scheduled app=vaws-db
+2026-12-24T14:07:47.285000+00:00 volume.create app=vaws-db can_initialize_ebs=True type=persistent size=1Gi
+2026-12-24T14:07:51.332000+00:00 run.succeeded job=aws-volumes
+2026-12-24T14:07:53.905000+00:00 pod.ready app=vaws-db
+2026-12-24T14:07:53.905000+00:00 app.ready app=vaws-db
+2026-12-24T14:07:57.540000+00:00 pod.draining app=vaws-db
+2026-12-24T14:07:57.540000+00:00 app.deleted app=vaws-db
+2026-12-24T14:08:27.776000+00:00 pod.stopped app=vaws-db
+2026-12-24T14:08:28.285000+00:00 volume.detach app=vaws-db
+2026-12-24T14:08:31.934000+00:00 run.succeeded job=aws-volumes
+2026-12-24T14:08:32.284000+00:00 volume.delete app=vaws-db
+2026-12-24T14:08:33.141000+00:00 run.succeeded job=aws-volumes
+2026-12-24T14:09:01.284000+00:00 machine.idle
+2026-12-24T14:09:02.825000+00:00 machine.left
+2026-12-24T14:09:02.952000+00:00 run.succeeded job=my-machines
+
+2026-12-24T14:06:59.526000+00:00 vaws5: started a t3.medium
+2026-12-24T14:07:48.102000+00:00 nca-aws: created an EBS disk for the requested volume
+2026-12-24T14:07:48.209000+00:00 nca-aws: pinned precise EBS creation time from a whole-second receipt
+2026-12-24T14:07:50.286000+00:00 nca-aws: attaching the disk to the requested machine
+2026-12-24T14:07:51.227000+00:00 nca-aws: verified fresh EBS creation and first attachment
+2026-12-24T14:07:51.234000+00:00 nca-aws: volume create is done
+2026-12-24T14:08:31.835000+00:00 nca-aws: volume detach is done
+2026-12-24T14:08:33.033000+00:00 nca-aws: volume delete is done
+2026-12-24T14:09:02.828000+00:00 vaws5: ended the idle machine
+
+Worker report: os=ubuntu:24.04, arch=x86_64, nca=nca 1.2.6 (admin API v3), docker=29.1.3, daemon=active, uptime=86.34
+Worker report: os=ubuntu:24.04, arch=x86_64, nca=nca 1.2.6 (admin API v3), docker=29.1.3, daemon=active, uptime=101.43
+Worker report: os=ubuntu:24.04, arch=x86_64, nca=nca 1.2.6 (admin API v3), docker=29.1.3, daemon=active, uptime=116.55
+
+Run-specific read-only EC2 cleanup observations: controller terminated; worker terminated; 0 controller-tag volumes; 0 worker-tag volumes.
+Artifact collection: 11 files scanned, no key found.

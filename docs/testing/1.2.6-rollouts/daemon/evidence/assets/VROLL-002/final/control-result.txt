@@ -1,0 +1,6 @@
+INFO case (a) all500: 10494 requests from the deploy to the next version's takeover (m1: 50 GET/s, 10 POST/s, m2: 50 GET/s, 10 POST/s), 7978 reached the bad pods, answers by the bad version 7866
+FAIL (1)a GET failed 6537 of 8745 (at most 0); 226 of them after the good version was deployed; 6537x 500 a
+FAIL (2)a POST failed 1329 of 1749 (at most 10); 45 of them after the good version was deployed; 1329x 500 a
+FAIL (3)a 951 of 7200 requests sent in the 60 s from 3 s after the first broken one are answered by g0; others: 6249x 500 a; 7942 reached the bad pods after the window started; 0 earlier requests returned a wrong version inside the window: none
+INFO control completion: deploy ready, all 3 live pods are (a): True, 0 rejection events, responses from (a): 6311 GET and 1284 POST at 500
+CONTROL held: the trial that never fails failed ['(1)a', '(2)a', '(3)a']

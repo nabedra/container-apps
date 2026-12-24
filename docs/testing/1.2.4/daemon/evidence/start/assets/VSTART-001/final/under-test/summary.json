@@ -1,0 +1,78 @@
+{
+ "args": {
+  "prefix": "nca-ts-a",
+  "endpoint": "172.31.236.11:7400",
+  "image": "172.31.236.29:5000/vstart/nginx@sha256:0616b208d25086f7a903e993626c56193787307fec4423bf7d3ce77194d2b1c5",
+  "out": "/home/dev/nca127/f-st/.run/r/a",
+  "warmups": 5,
+  "reps": 70
+ },
+ "sdk": "/home/dev/nca127/f-st/sdk/python/src/nabedra_container_apps/__init__.py",
+ "started": "2026-12-23T08:05:23Z",
+ "cluster_before": {
+  "label": "before",
+  "cluster_status": "ClusterStatus(id='d773f58c-41aa-4cf6-9e75-9d89c611f058', name='nca-ts-a', revision=0, leader_id='0000000000000001', voter_ids=['0000000000000001', '0000000000000002', '0000000000000003'], voter_addresses={'0000000000000001': '172.31.236.11:7400', '0000000000000002': '172.31.236.12:7400', '0000000000000003': '172.31.236.13:7400'}, quorum_available=True, machine_count=3, app_count=0, pod_count=0)",
+  "machines": [
+   {
+    "name": "m1",
+    "state": "active",
+    "role": "controller",
+    "raft_role": "leader",
+    "ingress": true,
+    "version": "1.2.5"
+   },
+   {
+    "name": "m2",
+    "state": "active",
+    "role": "controller",
+    "raft_role": "follower",
+    "ingress": false,
+    "version": "1.2.5"
+   },
+   {
+    "name": "m3",
+    "state": "active",
+    "role": "controller",
+    "raft_role": "follower",
+    "ingress": false,
+    "version": "1.2.5"
+   }
+  ]
+ },
+ "uptime_warmup_start": "08:06:23 up 3 days,  8:49,  2 users,  load average: 7.50, 11.26, 13.02",
+ "uptime_counted_start": "08:07:02 up 3 days,  8:50,  2 users,  load average: 7.41, 10.82, 12.80",
+ "counted_start_wall_ns": 1798013222565906832,
+ "counted_end_wall_ns": 1798013442759279204,
+ "uptime_counted_end": "08:10:42 up 3 days,  8:54,  2 users,  load average: 22.20, 15.75, 14.29",
+ "cluster_after": {
+  "label": "after",
+  "cluster_status": "ClusterStatus(id='d773f58c-41aa-4cf6-9e75-9d89c611f058', name='nca-ts-a', revision=150, leader_id='0000000000000001', voter_ids=['0000000000000001', '0000000000000002', '0000000000000003'], voter_addresses={'0000000000000001': '172.31.236.11:7400', '0000000000000002': '172.31.236.12:7400', '0000000000000003': '172.31.236.13:7400'}, quorum_available=True, machine_count=3, app_count=0, pod_count=0)",
+  "machines": [
+   {
+    "name": "m1",
+    "state": "active",
+    "role": "controller",
+    "raft_role": "leader",
+    "ingress": true,
+    "version": "1.2.5"
+   },
+   {
+    "name": "m2",
+    "state": "active",
+    "role": "controller",
+    "raft_role": "follower",
+    "ingress": false,
+    "version": "1.2.5"
+   },
+   {
+    "name": "m3",
+    "state": "active",
+    "role": "controller",
+    "raft_role": "follower",
+    "ingress": false,
+    "version": "1.2.5"
+   }
+  ]
+ },
+ "control_pull_wall_ns": 1798013442770491394
+}

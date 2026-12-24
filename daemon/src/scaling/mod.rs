@@ -7,7 +7,7 @@
 //!
 //! **Metrics store** ([`Metrics`], memory only, on every voter). CPU and memory usage per
 //! instance arrive with machine status reports (and are shared between voters); custom
-//! samples pushed through `POST /v2/apps/{id}/metrics` are kept by the receiving voter and
+//! samples pushed through `POST /v3/apps/{id}/metrics` are kept by the receiving voter and
 //! handed to every other voter (`/peer/v1/metric`); samples scraped from `metrics_port` are
 //! sent by the machine to every voter. A pushed sample without `pod_id` is the app-wide value
 //! (stored under the internal pod name, `main`); a sample with one belongs to that pod.
@@ -16,10 +16,11 @@
 //! samples arrived). For each autoscaled pod set of a running app, each rule recommends a
 //! count (plan `scaling.md`):
 //! - `Metric.cpu`/`Metric.memory` (target = percent of the reservation) and custom `mean`
-//!   rules: `desired = ceil(current_pods * observed_mean / target)`; for CPU/memory the
-//!   observed mean is summed usage over summed reservation of the pods with a fresh sample
-//!   (60 s); for a custom mean, the mean of the fresh per-pod samples (or the app-wide sample
-//!   when no pod has one).
+//!   rules: `desired = ceil(current_pods * observed_mean / target)`. For CPU/memory the mean is
+//!   summed usage over summed reservation of the pods with a fresh sample (60 s), and only
+//!   those pods are multiplied by it: a pod without a sample (a new one, for a sampling
+//!   interval) counts as using nothing, so it never raises the count by itself. For a custom
+//!   mean, the mean of the fresh per-pod samples (or the app-wide sample when no pod has one).
 //! - Custom `total` rules: `desired = ceil(observed_total / target)`, the total being the
 //!   app-wide sample plus one sample per pod (never a pod twice).
 //! - Rounding: the ceiling of the exact quotient (a quotient within 1e-9 above an integer is
@@ -30,9 +31,10 @@
 //!   some of the pods, is not valid for a scale-down: the count may then rise on the other
 //!   rules but never fall. A rollout in progress (pods of an older generation still active)
 //!   also holds scale-downs. With no valid rule the count is only clamped.
-//! - Only `total` rules work at zero pods, so only they wake an app scaled to zero. (1.2.2) A
-//!   request-woken app (`min == 0` with a route) is also woken by `WakeApp`, and its step
-//!   from one pod to zero follows [`sleep`].
+//! - With `min == 0` only external `total` rules and request activity decide whether the app
+//!   runs at all ([`sleep`]): the other rules, valid or not, scale it between one and `max`.
+//!   Only `total` rules work at zero pods, so only they, and (1.2.2) `WakeApp` for an app with
+//!   a route, wake it.
 //! - Cooldowns: a scale-up waits until `scale_up_cooldown` has passed since the last change
 //!   of the count (either direction), a scale-down until `scale_down_cooldown` has. The time
 //!   of every committed change is persisted (`pod_scale_clock`, written by the apply of
@@ -100,8 +102,22 @@ pub struct Metrics {
     pub scraped: BTreeMap<(String, String, String), (f64, Millis, MachineId)>,
     /// (1.2.2) Ingress reports: (machine, app) -> its latest activity ([`sleep`]).
     pub route_activity: BTreeMap<(MachineId, String), sleep::RouteActivity>,
+    /// (1.2.6) What each ingress machine counted last in the trials of new versions, and when it
+    /// said so.
+    trials: BTreeMap<MachineId, (Millis, Vec<TrialCount>)>,
+    /// Changes when a machine says that a trial failed.
+    verdicts: Verdicts,
     usage_wave: UsageWave,
     pruned_at: Millis,
+}
+
+#[derive(Debug)]
+struct Verdicts(watch::Sender<()>);
+
+impl Default for Verdicts {
+    fn default() -> Self {
+        Verdicts(watch::channel(()).0)
+    }
 }
 
 /// One custom metric push, as the voter that received it stamped it; it is handed to every
@@ -191,6 +207,7 @@ impl Metrics {
         self.custom.retain(|_, (_, at)| keep(*at));
         self.scraped.retain(|_, (_, at, _)| keep(*at));
         self.route_activity.retain(|_, a| keep(a.sampled_at));
+        self.trials.retain(|_, (at, _)| keep(*at));
         let old: Vec<InstanceId> = self
             .usage
             .iter()
@@ -212,6 +229,78 @@ impl Metrics {
         if self.custom.get(&key).is_none_or(|(_, at)| *at <= m.at) {
             self.custom.insert(key, (m.value, m.at));
         }
+    }
+
+    /// (1.2.6) A machine sends the counts again each second, so a new leader has them too.
+    pub(crate) fn record_trials(
+        &mut self,
+        machine: MachineId,
+        mut counts: Vec<TrialCount>,
+        at: Millis,
+    ) {
+        self.prune(at);
+        // Reports travel independently. A delayed, earlier count cannot undo a verdict.
+        if let Some((_, previous)) = self.trials.get(&machine) {
+            for count in &mut counts {
+                if let Some(failed) = previous.iter().find(|c| c.id == count.id && c.failed) {
+                    count.clone_from(failed);
+                }
+            }
+        }
+        let failed = counts
+            .iter()
+            .any(|count| count.failed || count.complete.is_some());
+        self.trials.insert(machine, (at, counts));
+        if failed {
+            self.verdicts.0.send_replace(());
+        }
+    }
+
+    /// (1.2.6) Changes when a machine says that a trial failed.
+    pub(crate) fn verdicts(&self) -> watch::Receiver<()> {
+        self.verdicts.0.subscribe()
+    }
+
+    /// Every participating machine has closed the same trial to new observations.
+    pub(crate) fn finished(
+        &self,
+        id: &str,
+        wave: TrialWave,
+        ingress: &[MachineId],
+        now: Millis,
+    ) -> bool {
+        ingress.iter().all(|machine| {
+            self.trials.get(machine).is_some_and(|(at, counts)| {
+                now.saturating_sub(*at) <= 3_000
+                    && counts
+                        .iter()
+                        .any(|c| c.id == id && !c.failed && c.complete == Some(wave))
+            })
+        })
+    }
+
+    /// (1.2.6) What all ingress machines counted in one trial. The reason is that of the machine
+    /// where the most requests broke.
+    pub(crate) fn trial(&self, id: &str) -> Option<TrialCount> {
+        let mut sum: Option<TrialCount> = None;
+        let mut most = 0;
+        for count in self.trials.values().flat_map(|(_, counts)| counts) {
+            if count.id != id {
+                continue;
+            }
+            let sum = sum.get_or_insert_with(|| TrialCount {
+                id: id.to_string(),
+                ..TrialCount::default()
+            });
+            sum.asked += count.asked;
+            sum.broken += count.broken;
+            sum.failed |= count.failed;
+            if count.broken > most {
+                most = count.broken;
+                sum.why = count.why.clone();
+            }
+        }
+        sum
     }
 
     /// Records the samples a machine scraped from its pods (`machine::scrape`).
@@ -395,7 +484,7 @@ pub struct AutoscaleMemory {
 }
 
 impl AutoscaleMemory {
-    pub fn observe_committed(&mut self, times: Vec<(String, String, Millis)>) {
+    pub fn observe_committed(&mut self, times: impl IntoIterator<Item = (String, String, Millis)>) {
         for (app, pod, at) in times {
             self.last_change
                 .entry((app, pod))
@@ -457,8 +546,19 @@ fn recommend(
             if !(t > 0.0) || current == 0 {
                 return None;
             }
+            // While a slot has a ready copy, that copy's usage is the slot's: the start of its
+            // replacement (a surge) is not load on the app.
+            let ready = |a: &AllocationRecord| a.status == CommittedStatus::Ready;
+            let served: BTreeSet<u32> = allocs
+                .iter()
+                .filter(|a| ready(a))
+                .map(|a| a.instance.ordinal)
+                .collect();
             let mut slots: BTreeMap<u32, (u64, u64)> = BTreeMap::new();
             for a in allocs.iter().filter(counted) {
+                if !ready(a) && served.contains(&a.instance.ordinal) {
+                    continue;
+                }
                 let Some(u) = metrics.allocation_usage(a, now) else {
                     continue;
                 };
@@ -475,8 +575,9 @@ fn recommend(
                 return None;
             }
             let mean = used as f64 / reserved as f64;
+            // Times the pods sampled, not `current`: a pod without a sample adds no demand.
             Some(Recommendation {
-                desired: ceil_count(f64::from(current) * mean / t),
+                desired: ceil_count(slots.len() as f64 * mean / t),
                 complete: slots.len() >= current as usize,
             })
         }
@@ -613,7 +714,7 @@ fn evaluate_pods(
     sampled_pods: Option<&BTreeSet<(&str, &str)>>,
 ) -> Vec<Command> {
     let mut out = Vec::new();
-    let woken = sleep::Inputs::of(snap);
+    let requests = sleep::Inputs::of(snap);
     let mut allocs: BTreeMap<(&str, &str), Vec<&AllocationRecord>> = BTreeMap::new();
     for a in &snap.allocations {
         if a.state == AllocationState::Active {
@@ -623,6 +724,12 @@ fn evaluate_pods(
                 .push(a);
         }
     }
+    let stopped: BTreeSet<&str> = snap
+        .apps
+        .iter()
+        .filter(|a| a.stopped)
+        .map(|a| a.name.as_str())
+        .collect();
     for (app, pod, generation) in &snap.pods {
         if sampled_pods.is_some_and(|sampled| !sampled.contains(&(app.as_str(), pod.name.as_str())))
         {
@@ -631,7 +738,7 @@ fn evaluate_pods(
         let Some(policy) = &pod.autoscaling else {
             continue;
         };
-        if policy.paused || pod.stopped || snap.apps.iter().any(|a| &a.name == app && a.stopped) {
+        if policy.paused || pod.stopped || stopped.contains(app.as_str()) {
             continue;
         }
         let current = pod.replicas;
@@ -641,24 +748,13 @@ fn evaluate_pods(
             .unwrap_or_default();
         let mut desired = decide(policy, metrics, app, pod, *generation, mine, now);
         let down = millis(&policy.cooldown, 300_000);
-        if woken.request_woken(app, pod, policy) {
-            let last_change = memory
-                .last_change
-                .get(&(app.clone(), pod.name.clone()))
-                .copied();
-            desired = sleep::request_woken_count(
-                &woken,
-                policy,
-                metrics,
-                app,
-                pod,
-                *generation,
-                mine,
-                desired,
-                last_change,
-                down,
-                now,
-            );
+        let key = (app.clone(), pod.name.clone());
+        let last_change = memory.last_change.get(&key).copied();
+        if policy.min_replicas == 0 && current > 0 {
+            // A rollout in progress keeps the pods it counts on.
+            let idle = mine.iter().all(|a| a.generation == *generation)
+                && requests.idle(policy, metrics, app, pod, mine, last_change, down, now);
+            desired = if idle { 0 } else { desired.max(1) };
         }
         if desired == current {
             continue;
@@ -671,12 +767,7 @@ fn evaluate_pods(
         } else {
             down
         };
-        let key = (app.clone(), pod.name.clone());
-        if memory
-            .last_change
-            .get(&key)
-            .is_some_and(|&last| now.saturating_sub(last) < cooldown)
-        {
+        if last_change.is_some_and(|last| now.saturating_sub(last) < cooldown) {
             continue;
         }
         tracing::info!(app = %app, pod = %pod.name, from = current, to = desired, "autoscale");
@@ -689,9 +780,10 @@ fn evaluate_pods(
         memory.last_change.insert(key, now);
     }
     // Forget pods that no longer exist.
-    memory
-        .last_change
-        .retain(|(app, pod), _| snap.pods.iter().any(|(a, p, _)| a == app && &p.name == pod));
+    memory.last_change.retain(|(app, pod), _| {
+        let mut declared = snap.pods.range(|(a, p, _)| (a, &p.name).cmp(&(app, pod)));
+        declared.next().is_some()
+    });
     out
 }
 
@@ -712,7 +804,7 @@ impl LeaderTask for AutoscaleTask {
     fn wake_updates(&self, ctx: &LeaderContext) -> Option<watch::Receiver<()>> {
         Some(ctx.metrics.lock().ok()?.usage_wave.changes.subscribe())
     }
-    fn wake_spacing(&self) -> Duration {
+    fn wake_spacing(&self, _pass: Duration) -> Duration {
         Duration::from_secs(1)
     }
     async fn start_term(&mut self, ctx: &LeaderContext) -> Result<()> {

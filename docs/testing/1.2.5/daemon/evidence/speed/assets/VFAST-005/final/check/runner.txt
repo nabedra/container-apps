@@ -1,0 +1,11 @@
+start 2026-12-23T07:50:26Z  07:50:26 up 9 min,  0 users,  load average: 1.11, 0.95, 0.56
+run https://github.com/nabedra/container-apps/actions/runs/51278315809
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+kernel 7.0.0-1021-aws x86_64, 4 CPUs, 15700 MiB
+docker 29.4.2
+AppArmor on the host: wg (enforce)
+commit of the checkout 0a847a4e6bcad3d925ff7c1194a905dfef235c37
+files outside docs/ that differ from 982a4fc91a42772c5fa132d4d274b8cabb553455: 0
+binary under this run: sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd, 38835608 bytes, nca 1.2.5 (admin API v3)
+removed every nca-f5-* object; the logs stay in /home/runner/nca127/live-nca-f5
+end 2026-12-23T08:02:24Z  08:02:24 up 21 min,  0 users,  load average: 0.46, 0.31, 0.37

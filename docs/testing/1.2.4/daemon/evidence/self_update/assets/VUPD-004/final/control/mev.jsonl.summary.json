@@ -1,0 +1,131 @@
+{
+ "finished_wall": 1798030035.853,
+ "client": "timeline",
+ "endpoints": [
+  "https://172.31.204.11:7400",
+  "https://172.31.204.12:7400",
+  "https://172.31.204.13:7400"
+ ],
+ "started_wall": 1798029718.889,
+ "polls": 64,
+ "poll_errors": 0,
+ "events": [
+  [
+   "machine.joined",
+   "0000000000000001",
+   1798029702.894
+  ],
+  [
+   "machine.ready",
+   "0000000000000001",
+   1798029702.894
+  ],
+  [
+   "machine.joined",
+   "0000000000000002",
+   1798029705.283
+  ],
+  [
+   "machine.ready",
+   "0000000000000002",
+   1798029705.283
+  ],
+  [
+   "machine.joined",
+   "0000000000000003",
+   1798029708.01
+  ],
+  [
+   "machine.ready",
+   "0000000000000003",
+   1798029708.01
+  ],
+  [
+   "machine.joined",
+   "0000000000000004",
+   1798029709.849
+  ],
+  [
+   "machine.ready",
+   "0000000000000004",
+   1798029709.849
+  ],
+  [
+   "machine.joined",
+   "0000000000000005",
+   1798029711.729
+  ],
+  [
+   "machine.ready",
+   "0000000000000005",
+   1798029711.729
+  ],
+  [
+   "machine.suspected",
+   "0000000000000002",
+   1798029781.634
+  ],
+  [
+   "machine.lost",
+   "0000000000000002",
+   1798029841.435
+  ],
+  [
+   "machine.idle",
+   "0000000000000004",
+   1798030018.439
+  ]
+ ],
+ "last_status": {
+  "version": "1.2.5",
+  "target": "1.2.6",
+  "state": "updating",
+  "reason": null,
+  "automatic": false,
+  "source": "https://172.31.204.40:8443",
+  "last_check": {
+   "at": 1798029775.337,
+   "result": "update",
+   "version": "1.2.6",
+   "message": "nca 1.2.6 is a newer release; the cluster moves to it"
+  },
+  "next_check": null,
+  "machines": [
+   {
+    "machine_id": "0000000000000001",
+    "role": "controller",
+    "version": "1.2.5",
+    "state": "waiting",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000002",
+    "role": "controller",
+    "version": "1.2.5",
+    "state": "updating",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000003",
+    "role": "controller",
+    "version": "1.2.5",
+    "state": "waiting",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000004",
+    "role": "worker",
+    "version": "1.2.5",
+    "state": "waiting",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000005",
+    "role": "worker",
+    "version": "1.2.5",
+    "state": "waiting",
+    "reason": null
+   }
+  ]
+ }
+}

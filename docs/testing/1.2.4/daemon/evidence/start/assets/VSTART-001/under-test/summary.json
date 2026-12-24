@@ -1,0 +1,78 @@
+{
+ "args": {
+  "prefix": "nca-ts-a",
+  "endpoint": "172.31.236.11:7400",
+  "image": "172.31.236.29:5000/vstart/nginx@sha256:0616b208d25086f7a903e993626c56193787307fec4423bf7d3ce77194d2b1c5",
+  "out": "/home/dev/nca127/t-start/.run/a",
+  "warmups": 5,
+  "reps": 70
+ },
+ "sdk": "/home/dev/nca127/t-start/sdk/python/src/nabedra_container_apps/__init__.py",
+ "started": "2026-12-21T23:53:17Z",
+ "cluster_before": {
+  "label": "before",
+  "cluster_status": "ClusterStatus(id='f1dd1848-0399-461b-a2be-a22c6bba0302', name='nca-ts-a', revision=0, leader_id='0000000000000001', voter_ids=['0000000000000001', '0000000000000002', '0000000000000003'], quorum_available=True, machine_count=3, app_count=0, pod_count=0)",
+  "machines": [
+   {
+    "name": "m1",
+    "state": "active",
+    "role": "controller",
+    "raft_role": "leader",
+    "ingress": true,
+    "version": "1.2.4"
+   },
+   {
+    "name": "m2",
+    "state": "active",
+    "role": "controller",
+    "raft_role": "follower",
+    "ingress": false,
+    "version": "1.2.4"
+   },
+   {
+    "name": "m3",
+    "state": "active",
+    "role": "controller",
+    "raft_role": "follower",
+    "ingress": false,
+    "version": "1.2.4"
+   }
+  ]
+ },
+ "uptime_warmup_start": "23:53:17 up 2 days, 36 min,  1 user,  load average: 6.79, 5.13, 4.81",
+ "uptime_counted_start": "23:53:26 up 2 days, 36 min,  1 user,  load average: 7.78, 5.40, 4.90",
+ "counted_start_wall_ns": 1797897206558351476,
+ "counted_end_wall_ns": 1797897336857035956,
+ "uptime_counted_end": "23:55:36 up 2 days, 38 min,  1 user,  load average: 8.40, 6.46, 5.35",
+ "cluster_after": {
+  "label": "after",
+  "cluster_status": "ClusterStatus(id='f1dd1848-0399-461b-a2be-a22c6bba0302', name='nca-ts-a', revision=150, leader_id='0000000000000001', voter_ids=['0000000000000001', '0000000000000002', '0000000000000003'], quorum_available=True, machine_count=3, app_count=0, pod_count=0)",
+  "machines": [
+   {
+    "name": "m1",
+    "state": "active",
+    "role": "controller",
+    "raft_role": "leader",
+    "ingress": true,
+    "version": "1.2.4"
+   },
+   {
+    "name": "m2",
+    "state": "active",
+    "role": "controller",
+    "raft_role": "follower",
+    "ingress": false,
+    "version": "1.2.4"
+   },
+   {
+    "name": "m3",
+    "state": "active",
+    "role": "controller",
+    "raft_role": "follower",
+    "ingress": false,
+    "version": "1.2.4"
+   }
+  ]
+ },
+ "control_pull_wall_ns": 1797897336883657051
+}

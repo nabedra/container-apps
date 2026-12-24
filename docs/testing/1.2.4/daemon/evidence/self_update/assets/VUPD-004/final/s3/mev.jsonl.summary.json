@@ -1,0 +1,126 @@
+{
+ "finished_wall": 1798028747.996,
+ "client": "timeline",
+ "endpoints": [
+  "https://172.31.204.11:7400",
+  "https://172.31.204.12:7400",
+  "https://172.31.204.13:7400"
+ ],
+ "started_wall": 1798028186.167,
+ "polls": 113,
+ "poll_errors": 0,
+ "events": [
+  [
+   "machine.joined",
+   "0000000000000001",
+   1798028168.079
+  ],
+  [
+   "machine.ready",
+   "0000000000000001",
+   1798028168.079
+  ],
+  [
+   "machine.joined",
+   "0000000000000002",
+   1798028170.411
+  ],
+  [
+   "machine.ready",
+   "0000000000000002",
+   1798028170.411
+  ],
+  [
+   "machine.joined",
+   "0000000000000003",
+   1798028172.294
+  ],
+  [
+   "machine.ready",
+   "0000000000000003",
+   1798028172.294
+  ],
+  [
+   "machine.joined",
+   "0000000000000004",
+   1798028174.527
+  ],
+  [
+   "machine.ready",
+   "0000000000000004",
+   1798028174.527
+  ],
+  [
+   "machine.joined",
+   "0000000000000005",
+   1798028176.979
+  ],
+  [
+   "machine.ready",
+   "0000000000000005",
+   1798028176.979
+  ],
+  [
+   "machine.idle",
+   "0000000000000005",
+   1798028477.389
+  ],
+  [
+   "machine.idle",
+   "0000000000000004",
+   1798028484.564
+  ]
+ ],
+ "last_status": {
+  "version": "1.2.6",
+  "target": null,
+  "state": "idle",
+  "reason": null,
+  "automatic": false,
+  "source": "https://172.31.204.40:8443",
+  "last_check": {
+   "at": 1798028687.285,
+   "result": "update",
+   "version": "1.2.6",
+   "message": "nca 1.2.6 is a newer release; the cluster moves to it"
+  },
+  "next_check": null,
+  "machines": [
+   {
+    "machine_id": "0000000000000001",
+    "role": "controller",
+    "version": "1.2.6",
+    "state": "updated",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000002",
+    "role": "controller",
+    "version": "1.2.6",
+    "state": "updated",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000003",
+    "role": "controller",
+    "version": "1.2.6",
+    "state": "updated",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000004",
+    "role": "worker",
+    "version": "1.2.6",
+    "state": "updated",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000005",
+    "role": "worker",
+    "version": "1.2.6",
+    "state": "updated",
+    "reason": null
+   }
+  ]
+ }
+}

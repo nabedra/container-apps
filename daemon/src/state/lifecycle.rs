@@ -61,10 +61,6 @@ impl LeaderTask for ActivationTask {
     }
 
     async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
-        #[cfg(feature = "integration-faults")]
-        if crate::api::peer::fixture_lifecycle_activation_deferred() {
-            return Ok(());
-        }
         if ctx.raft.lifecycle_events_active() {
             return Ok(());
         }
@@ -338,7 +334,9 @@ fn observe_app(
         ("stopped", Some(event_type::APP_STOPPED))
     } else if stopped || !desired_replicas {
         ("pending", None)
-    } else if seen.ready(pods) {
+    } else if seen.ready(pods)
+        && !(prior.as_deref() == Some(DEGRADED) && failed_trial(ctx.c, app, pods)?)
+    {
         ("ready", Some(event_type::APP_READY))
     } else if prior.as_deref() == Some("ready") {
         if seen.serving(pods, &fresh) {
@@ -370,6 +368,34 @@ fn observe_app(
         }
     }
     Ok(())
+}
+
+/// (1.2.6) The new version of `app` failed its trial. The version before serves, and the app is
+/// degraded until a version passes: its `app.degraded` says what broke.
+pub(super) fn trial_failed(ctx: &Ctx<'_>, app: &str, message: &str) -> Result<()> {
+    if !active(ctx.c)? {
+        return Ok(());
+    }
+    let event = event_type::APP_DEGRADED;
+    let mut data = super::rollout::app_event_data(ctx.c, event, app)?;
+    if let Some((_, pods)) = desired(ctx.c, app)? {
+        data["ready_pods"] = serde_json::json!(actual(ctx.c, app, &pods)?.slots(&pods, false));
+    }
+    data["message"] = serde_json::json!(message);
+    save_phase(ctx.c, app, DEGRADED)?;
+    ctx.event(event, data)?;
+    Ok(())
+}
+
+/// Whether the wanted version of a pod failed its trial: its pods may well be ready.
+fn failed_trial(c: &Connection, app: &str, pods: &Pods) -> Result<bool> {
+    for (name, target) in pods {
+        let trial = super::trial::trials(c, Some((app, name)))?.pop();
+        if trial.is_some_and(|(_, t)| t.failed >= target.generation) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 /// The committed phase of an app that emitted `app.degraded` and not yet `app.ready`.
@@ -583,6 +609,7 @@ impl Dirty {
             | Command::SetStopped { app, .. }
             | Command::SetMaxRuntime { app, .. }
             | Command::ExpireApp { app, .. }
+            | Command::JudgeTrial { app, .. }
             | Command::Restart { app, .. } => {
                 self.apps.insert(app.clone());
             }
@@ -591,7 +618,9 @@ impl Dirty {
                 ..
             }
             | Command::Allocate { instance, .. }
+            | Command::AllocateSurge { instance, .. }
             | Command::Release { instance, .. }
+            | Command::ReplaceSlot { instance, .. }
             | Command::ReleaseUnacknowledged { instance, .. }
             | Command::RecordStatus { instance, .. } => {
                 if !instance.pod.contains('.') {

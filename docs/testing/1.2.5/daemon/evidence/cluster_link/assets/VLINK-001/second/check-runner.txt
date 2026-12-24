@@ -1,0 +1,31 @@
+start 2026-12-23T00:39:20Z  00:39:20 up 6 min,  0 users,  load average: 3.50, 2.62, 1.19
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+kernel 7.0.0-1024-azure x86_64, 4 CPUs, 15983 MiB
+free where the fixture looks: 83G
+docker 29.4.2
+Python 3.14.4
+AppArmor on the host: wg (enforce)
+runner firmware, sys_vendor: Microsoft Corporation
+runner firmware, bios_vendor: Microsoft Corporation
+runner firmware, product_name: Virtual Machine
+runner firmware, bios_version: Hyper-V UEFI Release v4.1
+runner firmware, chassis_asset_tag: the fixed tag of Azure
+runner firmware, board_asset_tag has the form of an instance ID: no
+runner firmware, product_serial starts GoogleCloud-: no
+runner firmware, product_uuid starts ec2 (either byte order): no
+runner, /sys/hypervisor/uuid: absent
+commit of the checkout 0ef21dab9839383e91124ab4843f764e7a203e67
+files that differ from e1efb1ee627f25b15072538d53a0ca94a8098e37: 4
+of them outside docs/: 0
+== check: start 2026-12-23T00:39:20Z  00:39:20 up 6 min,  0 users,  load average: 3.50, 2.62, 1.19
+== check: binary sha256 d7959744a12e1e9b1a96d2bd09b2d3558ab603686febdb1e05b4a845ad75e946, nca 1.2.5 (admin API v3)
+== check: check.py ended 0 at 2026-12-23T00:41:34Z  00:41:34 up 8 min,  0 users,  load average: 0.91, 1.86, 1.09
+== unlinked: start 2026-12-23T00:41:34Z  00:41:34 up 8 min,  0 users,  load average: 0.91, 1.86, 1.09
+== unlinked: binary sha256 d7959744a12e1e9b1a96d2bd09b2d3558ab603686febdb1e05b4a845ad75e946, nca 1.2.5 (admin API v3)
+== unlinked: check.py ended 0 at 2026-12-23T00:42:33Z  00:42:33 up 9 min,  0 users,  load average: 0.61, 1.62, 1.06
+== listening sockets, without a link against linked-1: {"m1":{"only_first":[],"only_second":[],"lines":[14,14]},"m2":{"only_first":[],"only_second":[],"lines":[9,9]},"m3":{"only_first":[],"only_second":[],"lines":[9,9]}}
+== listening sockets, without a link against linked-2: {"m1":{"only_first":[],"only_second":[],"lines":[14,14]},"m2":{"only_first":[],"only_second":[],"lines":[9,9]},"m3":{"only_first":[],"only_second":[],"lines":[9,9]}}
+== visible: start 2026-12-23T00:42:33Z  00:42:33 up 9 min,  0 users,  load average: 0.61, 1.62, 1.06
+== visible: binary sha256 d7959744a12e1e9b1a96d2bd09b2d3558ab603686febdb1e05b4a845ad75e946, nca 1.2.5 (admin API v3)
+== visible: check.py ended 0 at 2026-12-23T00:43:02Z  00:43:02 up 9 min,  0 users,  load average: 0.87, 1.59, 1.06
+end 2026-12-23T00:43:02Z  00:43:02 up 9 min,  0 users,  load average: 0.87, 1.59, 1.06; Docker objects left with prefix nca-l1: 0

@@ -1,0 +1,644 @@
+binary 2618b251e79176e7eb4554f5f83da103dfd06101c58003f7995265e9f91dd1cb nca 1.2.5 (admin API v3)
+uptime at start: 12:29:03 up 3 days, 13:12,  2 users,  load average: 11.99, 10.45, 9.31
+cluster A id 29d7ead5-5106-40fc-b201-4e7ead23057a cluster B id 416e378f-af7a-4df0-af6c-6901b80181eb
+PASS setup: A and B are two clusters: {'m1': '29d7ead5-5106-40fc-b201-4e7ead23057a', 'm5': '416e378f-af7a-4df0-af6c-6901b80181eb'}
+m1: cluster id 29d7ead5-5106-40fc-b201-4e7ead23057a, name edge003-a, role voter
+m2: cluster id 29d7ead5-5106-40fc-b201-4e7ead23057a, name edge003-a, role voter
+m3: cluster id 29d7ead5-5106-40fc-b201-4e7ead23057a, name edge003-a, role voter
+m4: cluster id 29d7ead5-5106-40fc-b201-4e7ead23057a, name None, role member
+m5: cluster id 416e378f-af7a-4df0-af6c-6901b80181eb, name edge003-b, role voter
+m6: cluster id 416e378f-af7a-4df0-af6c-6901b80181eb, name edge003-b, role voter
+fresh join tokens (ids only): {'A-controller': '7fca9cd831c7', 'A-worker': '5d77d6c148a1', 'B-controller': 'a372819abf4c', 'B-worker': '597954b22571'}
+==== phase 1: daemon running
+identity rows that differ between the two snapshots before (left out): {'m1': ['/worker_authorization_lease'], 'm2': ['/worker_authorization_lease'], 'm3': ['/worker_authorization_lease'], 'm4': ['/worker_authorization_lease'], 'm5': ['/worker_authorization_lease'], 'm6': ['/worker_authorization_lease']}
+PASS p1 m1 stable rows did not drift: []
+PASS p1 m2 stable rows did not drift: []
+PASS p1 m3 stable rows did not drift: []
+PASS p1 m4 stable rows did not drift: []
+PASS p1 m5 stable rows did not drift: []
+PASS p1 m6 stable rows did not drift: []
+PASS p1 identity rows present: {'m1': ['admin_sans', 'advertise', 'block', 'ca.key', 'ca.pem', 'cert.pem', 'cluster_id', 'data_format', 'data_key', 'facts', 'install_id', 'key.pem', 'last_leader', 'machine_id', 'reserve', 'view_pod_cidr', 'voters', 'worker_authorization_lease', 'worker_authorization_roster', 'worker_ca.key', 'worker_ca.pem', 'worker_secret_cache_key'], 'm4': ['admin_sans', 'advertise', 'block', 'ca.pem', 'cert.pem', 'cluster_id', 'data_format', 'facts', 'install_id', 'key.pem', 'last_leader', 'machine_id', 'reserve', 'view_pod_cidr', 'voters', 'worker_authorization_lease', 'worker_authorization_roster', 'worker_ca.pem', 'worker_secret_cache_key']}
+before m1: cluster edge003-a 29d7ead5-5106-40fc-b201-4e7ead23057a 0000000000000001 role voter, 3 containers, listeners ['tcp 0.0.0.0:7400', 'tcp 100.64.0.1:53', 'tcp 127.0.0.1:2054', 'udp 0.0.0.0:7400', 'udp 100.64.0.1:53'], files ['/etc/nca/config.json', '/var/lib/nca/overlay.key', '/var/lib/nca/tls/ca.pem']
+before m2: cluster edge003-a 29d7ead5-5106-40fc-b201-4e7ead23057a 0000000000000002 role voter, 1 containers, listeners ['tcp 0.0.0.0:7400', 'tcp 100.64.1.1:53', 'udp 0.0.0.0:7400', 'udp 100.64.1.1:53'], files ['/etc/nca/config.json', '/var/lib/nca/overlay.key', '/var/lib/nca/tls/ca.pem']
+before m3: cluster edge003-a 29d7ead5-5106-40fc-b201-4e7ead23057a 0000000000000003 role voter, 1 containers, listeners ['tcp 0.0.0.0:7400', 'tcp 100.64.2.1:53', 'udp 0.0.0.0:7400', 'udp 100.64.2.1:53'], files ['/etc/nca/config.json', '/var/lib/nca/overlay.key', '/var/lib/nca/tls/ca.pem']
+before m4: cluster None 29d7ead5-5106-40fc-b201-4e7ead23057a 0000000000000004 role member, 3 containers, listeners ['tcp 0.0.0.0:7400', 'tcp 100.64.3.1:53', 'tcp 127.0.0.1:2054', 'udp 0.0.0.0:7400', 'udp 100.64.3.1:53'], files ['/etc/nca/config.json', '/var/lib/nca/overlay.key', '/var/lib/nca/tls/ca.pem']
+before m5: cluster edge003-b 416e378f-af7a-4df0-af6c-6901b80181eb 0000000000000001 role voter, 3 containers, listeners ['tcp 0.0.0.0:7400', 'tcp 100.64.0.1:53', 'tcp 127.0.0.1:2054', 'udp 0.0.0.0:7400', 'udp 100.64.0.1:53'], files ['/etc/nca/config.json', '/var/lib/nca/overlay.key', '/var/lib/nca/tls/ca.pem']
+before m6: cluster edge003-b 416e378f-af7a-4df0-af6c-6901b80181eb 0000000000000002 role voter, 3 containers, listeners ['tcp 0.0.0.0:7400', 'tcp 100.64.1.1:53', 'tcp 127.0.0.1:2054', 'udp 0.0.0.0:7400', 'udp 100.64.1.1:53'], files ['/etc/nca/config.json', '/var/lib/nca/overlay.key', '/var/lib/nca/tls/ca.pem']
+app containers before: {'m1': ['/nca-edge003-a-app-main-0-g1'], 'm2': ['/nca-edge003-a-app-main-1-g1'], 'm3': ['/nca-edge003-a-app-main-2-g1'], 'm4': ['/nca-edge003-a-app-main-3-g1'], 'm5': ['/nca-edge003-b-app-main-0-g1'], 'm6': ['/nca-edge003-b-app-main-0-g1']}
+PASS p1 pods running before (A 4, B 1, restored 1, worker m4 at least 1): {'m1': 1, 'm2': 1, 'm3': 1, 'm4': 1, 'm5': 1, 'm6': 1}
+phase 1 commands start: 12:29:36 up 3 days, 13:12,  2 users,  load average: 11.87, 10.54, 9.37
+[p1][m1] nca setup --name other --advertise 172.31.165.11:7400 -> exit 0 in 1.35s: cluster         edge003-a (id 3a98adf0-4208-4b41-8963-b46f04d1bc66)
+machine         0000000000000001 at 172.31.165.11:7400
+ca fingerprint  267b4b085ee5e08b8cac747661f085ee867e34dc674f69a2738c9eab3ec8999b
+api key         <secret>
+FAIL p1 refused: m1 setup --name other --advertise (record): exit 0
+FAIL p1 names the cluster: m1 setup --name other --advertise (record): name in message: True; id in message: False
+[p1][m2] nca join --peer 172.31.165.11:7400 --token-stdin --advertise 172.31.165.12:7400 < join token A-controller -> exit 1 in 3.52s: error: conflict: this install is registered with another token (request req_fb39f05e25334170a7e80f7e884c51e5)
+PASS p1 refused: m2 join, fresh token of its own cluster (record): exit 1
+FAIL p1 names the cluster: m2 join, fresh token of its own cluster (record): name in message: False; id in message: False
+[p1][m2] nca join --peer 172.31.165.15:7400 --token-stdin --advertise 172.31.165.12:7400 < join token B-controller -> exit 0 in 0.59s: joined as machine 0000000000000002
+FAIL p1 refused: m2 join, token of the second cluster (record): exit 0
+FAIL p1 names the cluster: m2 join, token of the second cluster (record): name in message: False; id in message: False
+[p1][m1] nca setup --name other -> exit 0 in 2.20s: cluster         edge003-a (id c284716d-6a99-4059-a511-f1eecf1cf6eb)
+machine         0000000000000001 at 172.31.165.11:7400
+ca fingerprint  3cb5cdd546df11aea0c297b78c29a9e13a39814ec8300e3d13d412a617e37340
+api key         <secret>
+FAIL p1 refused: m1 setup --name: exit 0
+FAIL p1 names the cluster: m1 setup --name: name in message: True; id in message: False
+[p1][m1] nca setup --name edge003-a -> exit 0 in 2.20s: cluster         edge003-a (id 06d0760d-881c-4487-b24e-29bce05cd87e)
+machine         0000000000000001 at 172.31.165.11:7400
+ca fingerprint  f9ed526880f8199a53946e34454c2af40660bc5a66bd2c4b77896ff104f4cf96
+api key         <secret>
+FAIL p1 refused: m1 setup --name (the cluster's own name): exit 0
+FAIL p1 names the cluster: m1 setup --name (the cluster's own name): name in message: True; id in message: False
+[p1][m1] nca setup --advertise 172.31.165.11:7400 -> exit 0 in 2.43s: cluster         edge003-a (id adac3ce4-0a49-4ab6-9945-7f142022a8cd)
+machine         0000000000000001 at 172.31.165.11:7400
+ca fingerprint  34c2373c4cfb2957e6255cee652c76b40cf32dce9ec9258fba104ea54510ff05
+api key         <secret>
+FAIL p1 refused: m1 setup --advertise: exit 0
+FAIL p1 names the cluster: m1 setup --advertise: name in message: True; id in message: False
+[p1][m1] nca setup --admin-san edge003.example -> exit 0 in 2.91s: cluster         edge003-a (id 1b741b73-264a-47b6-84bf-89465ea537a0)
+machine         0000000000000001 at 172.31.165.11:7400
+ca fingerprint  a41de03654d30b2f67716ec98eea8af7e1df88055917699da4f9be7122b55dc7
+api key         <secret>
+FAIL p1 refused: m1 setup --admin-san: exit 0
+FAIL p1 names the cluster: m1 setup --admin-san: name in message: True; id in message: False
+[p1][m1] nca setup --pod-cidr 10.96.0.0/16 -> exit 1 in 0.19s: error: unavailable: GET /v3/local/status: connection error
+PASS p1 refused: m1 setup --pod-cidr: exit 1
+FAIL p1 names the cluster: m1 setup --pod-cidr: name in message: False; id in message: False
+[p1][m1] nca setup --machine-prefix 26 -> exit 0 in 2.28s: cluster         edge003-a (id e9edd4f4-74e0-4157-80ac-7e19288385e2)
+machine         0000000000000001 at 172.31.165.11:7400
+ca fingerprint  56310c65356cbd0148885ea6500bd9dcd07cce2ca0d8a51d00aa3e0f312dda91
+api key         <secret>
+FAIL p1 refused: m1 setup --machine-prefix: exit 0
+FAIL p1 names the cluster: m1 setup --machine-prefix: name in message: True; id in message: False
+[p1][m1] nca setup --restore /srv/b.db -> exit 1 in 0.19s: error: invalid: restore requires --restore-authority and --restore-authority-sha256
+PASS p1 refused: m1 setup --restore: exit 1
+FAIL p1 names the cluster: m1 setup --restore: name in message: False; id in message: False
+[p1][m1] nca setup --restore /srv/b.db --restore-authority /srv/auth --restore-authority-sha256 53a86b3a758820293153462abc635196b593b2581fc84b39cfcb8fe692d36499 -> exit 0 in 1.40s: cluster         edge003-a (id 416e378f-af7a-4df0-af6c-6901b80181eb)
+machine         0000000000000002 at 172.31.165.11:7400
+ca fingerprint  67b04210fbb930ade0fe75bdafd069d6bbc85aa1ff0cd241f0470c387e0a0a85
+api key         <secret>
+FAIL p1 refused: m1 setup --restore with authority and its SHA-256: exit 0
+FAIL p1 names the cluster: m1 setup --restore with authority and its SHA-256: name in message: True; id in message: False
+[p1][m1] nca setup --save-context edge003-ctx -> exit 0 in 3.04s: cluster         edge003-b (id 6d784005-4e0a-41c9-89b1-186e6b3d3059)
+machine         0000000000000001 at 172.31.165.11:7400
+ca fingerprint  af64d9b7177b0ef1139c9db899aa9c7ffe8ce159f1d221ebc86b9af3c57d67a4
+api key         <secret>
+FAIL p1 refused: m1 setup --save-context: exit 0
+FAIL p1 names the cluster: m1 setup --save-context: name in message: False; id in message: False
+[p1][m1] nca setup --reserve-cpu 0.5 -> exit 0 in 3.13s: cluster         m1 (id 95fe0758-4375-4345-9f43-3aedcdf7c29d)
+machine         0000000000000001 at 172.31.165.11:7400
+ca fingerprint  00d1eddc65404245e90497f123cd7bc6fe87f5fc3874039b569aa42683d44405
+api key         <secret>
+FAIL p1 refused: m1 setup --reserve-cpu: exit 0
+FAIL p1 names the cluster: m1 setup --reserve-cpu: name in message: False; id in message: False
+[p1][m1] nca setup --reserve-memory 256Mi -> exit 0 in 2.56s: cluster         m1 (id d629a3c2-a4f1-42d7-9052-fda281f71a0b)
+machine         0000000000000001 at 172.31.165.11:7400
+ca fingerprint  a41353259074f4e46848c8748c097ae0bd689cdae8065bb591822fc38ae388f8
+api key         <secret>
+FAIL p1 refused: m1 setup --reserve-memory: exit 0
+FAIL p1 names the cluster: m1 setup --reserve-memory: name in message: False; id in message: False
+[p1][m1] nca setup --reserve-disk 1Gi -> exit 0 in 1.77s: cluster         m1 (id a57acd94-22be-488e-83fc-9da34262f45d)
+machine         0000000000000001 at 172.31.165.11:7400
+ca fingerprint  eb0e87303d776a14eb1898d214f6a553b56c75e6fe2e1abc866c1c512c58475c
+api key         <secret>
+FAIL p1 refused: m1 setup --reserve-disk: exit 0
+FAIL p1 names the cluster: m1 setup --reserve-disk: name in message: False; id in message: False
+[p1][m1] nca setup --name other --advertise 172.31.165.11:7400 --admin-san edge003.example --pod-cidr 10.96.0.0/16 --machine-prefix 26 --reserve-cpu 0.5 --reserve-memory 256Mi --reserve-disk 1Gi --save-context edge003-ctx -> exit 0 in 2.42s: cluster         m1 (id 3ad2b2ca-9762-43b5-9ad7-8d7984e43b06)
+machine         0000000000000001 at 172.31.165.11:7400
+ca fingerprint  f2405e2117e3406f1195220dead1f702237cc9d7dc3bebebad03f5d1a6dc71ad
+api key         <secret>
+FAIL p1 refused: m1 setup, every option: exit 0
+FAIL p1 names the cluster: m1 setup, every option: name in message: False; id in message: False
+[p1][m1] nca setup --name other --advertise 172.31.165.11:7400 --admin-san edge003.example --pod-cidr 10.96.0.0/16 --machine-prefix 26 --save-context edge003-ctx --restore /srv/b.db --restore-authority /srv/auth --restore-authority-sha256 53a86b3a758820293153462abc635196b593b2581fc84b39cfcb8fe692d36499 -> exit 0 in 1.08s: cluster         other (id 416e378f-af7a-4df0-af6c-6901b80181eb)
+machine         0000000000000002 at 172.31.165.11:7400
+ca fingerprint  967e1ed36e3eefa988842b70390fef1f69dee89c997c3cc1d767939e693e1b66
+api key         <secret>
+FAIL p1 refused: m1 setup, every option with --restore: exit 0
+FAIL p1 names the cluster: m1 setup, every option with --restore: name in message: False; id in message: False
+[p1][m1] nca setup <link token> --name other -> exit 1 in 3.04s: error: conflict: link link_0f70839db697 was removed meanwhile
+PASS p1 refused: m1 setup link token --name: exit 1
+FAIL p1 names the cluster: m1 setup link token --name: name in message: False; id in message: False
+[p1][m1] nca setup --restore-authority /srv/auth -> exit 2 in 0.19s: error: the following required arguments were not provided:
+  --restore <RESTORE>
+
+Usage: nca setup --restore <RESTORE> --restore-authority <RESTORE_AUTHORITY> [TOKEN]
+
+For more information, try '--help'.
+PASS p1 refused: m1 setup --restore-authority without --restore: exit 2
+NOTE-no p1 names the cluster: m1 setup --restore-authority without --restore: name in message: False; id in message: False
+[p1][m1] nca setup --restore-authority-sha256 53a86b3a758820293153462abc635196b593b2581fc84b39cfcb8fe692d36499 -> exit 2 in 0.16s: error: the following required arguments were not provided:
+  --restore <RESTORE>
+
+Usage: nca setup --restore <RESTORE> --restore-authority-sha256 <RESTORE_AUTHORITY_SHA256> [TOKEN]
+
+For more information, try '--help'.
+PASS p1 refused: m1 setup --restore-authority-sha256 without --restore: exit 2
+NOTE-no p1 names the cluster: m1 setup --restore-authority-sha256 without --restore: name in message: False; id in message: False
+[p1][m1] nca join --peer 172.31.165.11:7400 --token-stdin < join token A-controller -> exit 1 in 0.52s: error: forbidden: the join token does not belong to this cluster or is no longer valid: the peer 172.31.165.11:7400 presented a certificate from another cluster CA (a token issued before a restore, or by another cluster); create a new token with nca machine invite (request req_1757c581554e4bab9cc722f3768b0bff)
+PASS p1 refused: m1 join, token of its own cluster: exit 1
+FAIL p1 names the cluster: m1 join, token of its own cluster: name in message: False; id in message: False
+[p1][m1] nca join --peer 172.31.165.15:7400 --token-stdin < join token B-controller -> exit 1 in 0.49s: error: unauthenticated: join token has no uses left (request req_e99594c6a5824cf1a55c9463277dbefd)
+PASS p1 refused: m1 join, token of the second cluster: exit 1
+FAIL p1 names the cluster: m1 join, token of the second cluster: name in message: False; id in message: False
+[p1][m2] nca setup --name other --advertise 172.31.165.12:7400 -> exit 0 in 2.75s: cluster         edge003-a (id 1d421115-9df3-4109-95a7-82248ca01cba)
+machine         0000000000000001 at 172.31.165.12:7400
+ca fingerprint  7207df13de7baceceee168cd4e72984130af766278c5b01d0d0bfce2a3efa2f2
+api key         <secret>
+FAIL p1 refused: m2 setup --name --advertise: exit 0
+FAIL p1 names the cluster: m2 setup --name --advertise: name in message: True; id in message: False
+[p1][m2] nca setup <link token> --name other -> exit 1 in 4.80s: error: conflict: link link_b25ac15e898a was removed meanwhile
+PASS p1 refused: m2 setup link token --name: exit 1
+FAIL p1 names the cluster: m2 setup link token --name: name in message: True; id in message: False
+[p1][m3] nca setup --name other --advertise 172.31.165.13:7400 -> exit 0 in 3.11s: cluster         edge003-a (id b7169ca5-0a51-41e7-a3cd-75d84bd71442)
+machine         0000000000000001 at 172.31.165.13:7400
+ca fingerprint  6037032135aa84174aa1f7b9726844b12c48e868f3e42ea2bfdeaae32803782c
+api key         <secret>
+FAIL p1 refused: m3 setup --name --advertise: exit 0
+FAIL p1 names the cluster: m3 setup --name --advertise: name in message: True; id in message: False
+[p1][m3] nca join --peer 172.31.165.11:7400 --token-stdin < join token A-controller -> exit 1 in 0.44s: error: forbidden: the join token does not belong to this cluster or is no longer valid: the peer 172.31.165.11:7400 presented a certificate from another cluster CA (a token issued before a restore, or by another cluster); create a new token with nca machine invite (request req_91f06a13278b418eb02580dfaded5a73)
+PASS p1 refused: m3 join, token of its own cluster: exit 1
+FAIL p1 names the cluster: m3 join, token of its own cluster: name in message: False; id in message: False
+[p1][m4] nca setup --name other --advertise 172.31.165.14:7400 -> exit 0 in 2.08s: cluster         edge003-a (id fa10f17f-1d27-4d0f-9483-69b72c19d4fc)
+machine         0000000000000001 at 172.31.165.14:7400
+ca fingerprint  2858727d88be1fe2aa2b42fbf709c245829d5116f673510dcba4849088100122
+api key         <secret>
+FAIL p1 refused: m4 setup --name --advertise (worker): exit 0
+FAIL p1 names the cluster: m4 setup --name --advertise (worker): name in message: True; id in message: False
+[p1][m4] nca join --peer 172.31.165.12:7400 --token-stdin --ingress --advertise 172.31.165.14:7400 --admin-san x.example --reserve-cpu 0.5 < join token A-worker -> exit 1 in 0.44s: error: forbidden: the join token does not belong to this cluster or is no longer valid: the peer 172.31.165.12:7400 presented a certificate from another cluster CA (a token issued before a restore, or by another cluster); create a new token with nca machine invite (request req_79d73db5074d495db626470af6c7b375)
+PASS p1 refused: m4 join, own worker token, ingress and options (worker): exit 1
+FAIL p1 names the cluster: m4 join, own worker token, ingress and options (worker): name in message: False; id in message: False
+[p1][m4] nca join --peer 172.31.165.15:7400 --token-stdin --reserve-memory 256Mi < join token B-worker -> exit 0 in 2.67s: joined as machine 0000000000000003
+FAIL p1 refused: m4 join, other cluster's worker token, --reserve-memory (worker): exit 0
+FAIL p1 names the cluster: m4 join, other cluster's worker token, --reserve-memory (worker): name in message: False; id in message: False
+[p1][m5] nca setup --name again -> exit 0 in 1.09s: cluster         edge003-b (id c1239777-ea6d-4859-b1e5-e3f42699f91c)
+machine         0000000000000001 at 172.31.165.15:7400
+ca fingerprint  3eb49d5a44f307f6612cf7adfbf2d5b6d9c5ed19db742506dd3558b63b60593a
+api key         <secret>
+FAIL p1 refused: m5 setup --name: exit 0
+FAIL p1 names the cluster: m5 setup --name: name in message: True; id in message: False
+[p1][m5] nca join --peer 172.31.165.11:7400 --token-stdin < join token A-controller -> exit 1 in 0.24s: error: forbidden: the join token does not belong to this cluster or is no longer valid: the peer 172.31.165.11:7400 presented a certificate from another cluster CA (a token issued before a restore, or by another cluster); create a new token with nca machine invite (request req_20202c92313a4c16b75e48530b371b76)
+PASS p1 refused: m5 join, token of the first cluster: exit 1
+FAIL p1 names the cluster: m5 join, token of the first cluster: name in message: False; id in message: False
+[p1][m6] nca setup --name other --advertise 172.31.165.16:7400 -> exit 0 in 3.65s: cluster         edge003-b (id 505a9810-e783-4451-81a7-ca5478b952a2)
+machine         0000000000000001 at 172.31.165.16:7400
+ca fingerprint  86948dd3a7b41eeefcefa76fadcea8e6ad4a065533f767df828822bd3d7a18fe
+api key         <secret>
+FAIL p1 refused: m6 setup --name --advertise (restored): exit 0
+FAIL p1 names the cluster: m6 setup --name --advertise (restored): name in message: True; id in message: False
+[p1][m6] nca join --peer 172.31.165.11:7400 --token-stdin < join token A-worker -> exit 1 in 0.23s: error: forbidden: the join token does not belong to this cluster or is no longer valid: the peer 172.31.165.11:7400 presented a certificate from another cluster CA (a token issued before a restore, or by another cluster); create a new token with nca machine invite (request req_244606b2b72f4e94945706101a74c318)
+PASS p1 refused: m6 join, token of the first cluster (restored): exit 1
+FAIL p1 names the cluster: m6 join, token of the first cluster (restored): name in message: False; id in message: False
+[p1][m6] nca join --peer 172.31.165.15:7400 --token-stdin < join token B-controller -> exit 1 in 0.71s: error: forbidden: the join token does not belong to this cluster or is no longer valid: the peer 172.31.165.15:7400 presented a certificate from another cluster CA (a token issued before a restore, or by another cluster); create a new token with nca machine invite (request req_28a8187785514b8b9e616f7c513d9fd9)
+PASS p1 refused: m6 join, token of its own cluster (restored): exit 1
+FAIL p1 names the cluster: m6 join, token of its own cluster (restored): name in message: False; id in message: False
+phase 1 commands end: 12:30:35 up 3 days, 13:13,  2 users,  load average: 19.15, 12.89, 10.25
+FAIL p1 m1 cluster id unchanged: 29d7ead5-5106-40fc-b201-4e7ead23057a -> 9e58b31e-d036-4c44-8c0f-98ec41db8a07
+PASS p1 m1 machine id and address block unchanged: 0000000000000001 -> 0000000000000001
+FAIL p1 m1 identity rows unchanged (21 rows: ids, CA cert and keys, data key, block): differs: [('/ca.key', '33a4e60da359e6d1c69efcb35bccc6dd47c9a1a9883e1e23b48ac00354da8d26', '30b2dd6db8778eeb7841315852149a14b12ca9d67f2efb6943d3ff5a494fb2ae'), ('/ca.pem', '38983f1ee5fab05475a400dc661a1f37e6a55761850832b54a16d730bc75bee4', 'b52a36d323ad093c906eb891e0286f993a58c8648bcb39f04c99ddcf7cdf463c'), ('/cert.pem', '477dc21ebf5e291be7ba802faa3f528cf29a4a211a6bf14a7e3707152c707c22', '6359da3482b7fe6efae2f818ae11e31c745caec5dac55e7189bc0639fd433672')]
+FAIL p1 m1 tls/, config.json, overlay.key unchanged: 3 files; differs: [('//var/lib/nca/overlay.key', 'b9c155d1e3e9f704aaa047248c88a95008f7eb1eab542b92947650edd73ebfff', None), ('//var/lib/nca/tls/ca.pem', '38983f1ee5fab05475a400dc661a1f37e6a55761850832b54a16d730bc75bee4', 'b52a36d323ad093c906eb891e0286f993a58c8648bcb39f04c99ddcf7cdf463c')]
+FAIL p1 m1 data directory names unchanged: differs: [('', ['---', 'ca.pem', 'caddy', 'local.db', 'local.db-shm', 'local.db-wal', 'overlay.key', 'raft.db', 'raft.db-shm', 'raft.db-wal', 'runtime', 'state.db', 'state.db-shm', 'state.db-wal', 'tls', 'usage.db', 'usage.db-shm', 'usage.db-wal'], ['---', 'ca.pem', 'caddy', 'local.db', 'local.db-shm', 'local.db-wal', 'raft.db', 'raft.db-shm', 'raft.db-wal', 'runtime', 'state.db', 'state.db-shm', 'state.db-wal', 'tls', 'usage.db', 'usage.db-shm', 'usage.db-wal'])]
+PASS p1 m1 unit files unchanged: equal
+FAIL p1 m1 files under /root unchanged (contexts): 3 files; differs: [('//root/.config/nca/contexts.json', 'be63e672118b7cf38c6fc5968e767f974fc0fb39530d729fa59cd46f000c1fab', '723490571352def63236e4f3cb19107253eb7f241c120826d7774650fdf92c0f')]
+FAIL p1 m1 status and machine list unchanged: differs: [('/cluster_id', '29d7ead5-5106-40fc-b201-4e7ead23057a', '9e58b31e-d036-4c44-8c0f-98ec41db8a07'), ('/cluster_name', 'edge003-a', 'other'), ('/machine_count', 4, 1)]
+FAIL p1 m1 replicated log prefix unchanged: entries 0..76 (77), now up to 28; sha256 213984942754 -> b48078d9ab66
+PASS p1 m1 daemon not restarted, same nca processes, same nca listeners: MainPID 1630->1630, listeners 5->5, processes 1->1
+FAIL p1 m1 running containers keep running: 3 containers before, same ids and start times: False
+PASS p1 m1 Docker networks unchanged: ['bridge', 'host', 'nca', 'none']
+FAIL p1 m2 cluster id unchanged: 29d7ead5-5106-40fc-b201-4e7ead23057a -> 933b9a3f-507d-4057-81a7-80332347fec3
+FAIL p1 m2 machine id and address block unchanged: 0000000000000002 -> 0000000000000001
+FAIL p1 m2 identity rows unchanged (21 rows: ids, CA cert and keys, data key, block): differs: [('/block', '2f3f9d415ceae90c11150cccaf409d3b484870efc74beb4622d6c961a680ef35', '71f96339b0ec4eb3cdae2cb2272898067e8a2b9b1c4818fc5ca55675e63daaf8'), ('/ca.key', '33a4e60da359e6d1c69efcb35bccc6dd47c9a1a9883e1e23b48ac00354da8d26', 'bd10a9ee7f79316aa11f4796a9ca2c123b17075c800dd1707b83d648e6544334'), ('/ca.pem', '38983f1ee5fab05475a400dc661a1f37e6a55761850832b54a16d730bc75bee4', '520d66efefde7f4b86367793fd89cd3841578e58208328390739a894289869e0')]
+FAIL p1 m2 tls/, config.json, overlay.key unchanged: 3 files; differs: [('//var/lib/nca/tls/ca.pem', '38983f1ee5fab05475a400dc661a1f37e6a55761850832b54a16d730bc75bee4', '520d66efefde7f4b86367793fd89cd3841578e58208328390739a894289869e0')]
+PASS p1 m2 data directory names unchanged: equal
+PASS p1 m2 unit files unchanged: equal
+FAIL p1 m2 files under /root unchanged (contexts): 2 files; differs: [('//root/.config/nca/contexts.json', None, '54553576dad993ad179df313f5d82bbc8c4d88c0267dcac703ec2384e9144a79')]
+FAIL p1 m2 status and machine list unchanged: differs: [('/cluster_id', '29d7ead5-5106-40fc-b201-4e7ead23057a', '933b9a3f-507d-4057-81a7-80332347fec3'), ('/cluster_name', 'edge003-a', 'other'), ('/machine', '0000000000000002', '0000000000000001')]
+FAIL p1 m2 replicated log prefix unchanged: entries 0..76 (77), now up to 28; sha256 213984942754 -> 70379dc337fb
+FAIL p1 m2 daemon not restarted, same nca processes, same nca listeners: MainPID 1624->1624, listeners 4->2, processes 1->1
+PASS p1 m2 running containers keep running: 1 containers before, same ids and start times: True
+PASS p1 m2 Docker networks unchanged: ['bridge', 'host', 'nca', 'none']
+FAIL p1 m3 cluster id unchanged: 29d7ead5-5106-40fc-b201-4e7ead23057a -> b7169ca5-0a51-41e7-a3cd-75d84bd71442
+FAIL p1 m3 machine id and address block unchanged: 0000000000000003 -> 0000000000000001
+FAIL p1 m3 identity rows unchanged (21 rows: ids, CA cert and keys, data key, block): differs: [('/block', 'd876ce57d1a38cb8db48beec62bb6d7c62fed90779d8a03555a44718ed28bccd', '71f96339b0ec4eb3cdae2cb2272898067e8a2b9b1c4818fc5ca55675e63daaf8'), ('/ca.key', '33a4e60da359e6d1c69efcb35bccc6dd47c9a1a9883e1e23b48ac00354da8d26', '0c9b2443875166d2ab8b83ba93d1a58d5b709d85f991b638b57624d31ff62fac'), ('/ca.pem', '38983f1ee5fab05475a400dc661a1f37e6a55761850832b54a16d730bc75bee4', '5f0015d0975e77fc981b87c644e02ce3de0b1f959ebf4034d7e1207b9ec3daf6')]
+FAIL p1 m3 tls/, config.json, overlay.key unchanged: 3 files; differs: [('//var/lib/nca/tls/ca.pem', '38983f1ee5fab05475a400dc661a1f37e6a55761850832b54a16d730bc75bee4', '5f0015d0975e77fc981b87c644e02ce3de0b1f959ebf4034d7e1207b9ec3daf6')]
+PASS p1 m3 data directory names unchanged: equal
+PASS p1 m3 unit files unchanged: equal
+FAIL p1 m3 files under /root unchanged (contexts): 2 files; differs: [('//root/.config/nca/contexts.json', None, '36944b5e4b3ee0f6ea87d368376cf383f8c40983bfdebd4ac8e610b7bb97d6c7')]
+FAIL p1 m3 status and machine list unchanged: differs: [('/cluster_id', '29d7ead5-5106-40fc-b201-4e7ead23057a', 'b7169ca5-0a51-41e7-a3cd-75d84bd71442'), ('/cluster_name', 'edge003-a', 'other'), ('/machine', '0000000000000003', '0000000000000001')]
+FAIL p1 m3 replicated log prefix unchanged: entries 0..76 (77), now up to 28; sha256 213984942754 -> 66d0b2c99199
+FAIL p1 m3 daemon not restarted, same nca processes, same nca listeners: MainPID 1632->1632, listeners 4->2, processes 1->1
+PASS p1 m3 running containers keep running: 1 containers before, same ids and start times: True
+PASS p1 m3 Docker networks unchanged: ['bridge', 'host', 'nca', 'none']
+FAIL p1 m4 cluster id unchanged: 29d7ead5-5106-40fc-b201-4e7ead23057a -> 416e378f-af7a-4df0-af6c-6901b80181eb
+FAIL p1 m4 machine id and address block unchanged: 0000000000000004 -> 0000000000000003
+FAIL p1 m4 identity rows unchanged (18 rows: ids, CA cert and keys, data key, block): differs: [('/block', 'd3eabfb01c96db6082ce662e9bfb20434d6d158006d5cbe78c64317c321480af', 'd876ce57d1a38cb8db48beec62bb6d7c62fed90779d8a03555a44718ed28bccd'), ('/ca.pem', '38983f1ee5fab05475a400dc661a1f37e6a55761850832b54a16d730bc75bee4', '82b7d8673f71194604bb1bcb9e35a2bcde96541f75120efa8b8a4a1b014daab1'), ('/cert.pem', 'bacbb72832457b92bf62f546b18d019011cfcffa5eb78a3114e3d430ef72edbb', '14330cad62f1322e2522b5c84fcd249cb55cb5cab790ff71c7145c1642871890')]
+FAIL p1 m4 tls/, config.json, overlay.key unchanged: 3 files; differs: [('//var/lib/nca/tls/ca.pem', '38983f1ee5fab05475a400dc661a1f37e6a55761850832b54a16d730bc75bee4', '82b7d8673f71194604bb1bcb9e35a2bcde96541f75120efa8b8a4a1b014daab1')]
+PASS p1 m4 data directory names unchanged: equal
+PASS p1 m4 unit files unchanged: equal
+FAIL p1 m4 files under /root unchanged (contexts): 2 files; differs: [('//root/.config/nca/contexts.json', None, '1046a0969abaca2afbcc69b66c0211959809fca38753dbd7bb8fd524d436087f')]
+FAIL p1 m4 status and machine list unchanged: differs: [('/cluster_id', '29d7ead5-5106-40fc-b201-4e7ead23057a', '416e378f-af7a-4df0-af6c-6901b80181eb'), ('/machine', '0000000000000004', '0000000000000003')]
+FAIL p1 m4 replicated log prefix unchanged: entries None..None (0), now up to 27; sha256 e3b0c44298fc -> bc166def11ca
+FAIL p1 m4 daemon not restarted, same nca processes, same nca listeners: MainPID 1629->1629, listeners 5->3, processes 1->1
+PASS p1 m4 running containers keep running: 3 containers before, same ids and start times: True
+PASS p1 m4 Docker networks unchanged: ['bridge', 'host', 'nca', 'none']
+FAIL p1 m5 cluster id unchanged: 416e378f-af7a-4df0-af6c-6901b80181eb -> c1239777-ea6d-4859-b1e5-e3f42699f91c
+PASS p1 m5 machine id and address block unchanged: 0000000000000001 -> 0000000000000001
+FAIL p1 m5 identity rows unchanged (21 rows: ids, CA cert and keys, data key, block): differs: [('/ca.key', '2d53e12826602c3468e9552df0318fa2857aece0e3ca94cdb89ecf75c3c01a86', '23115a7a88d50a087b381c8c027facbf2038c4c18d2ec5bb0daaf9d5022808e3'), ('/ca.pem', '82b7d8673f71194604bb1bcb9e35a2bcde96541f75120efa8b8a4a1b014daab1', '42d73bc02b38ded95b6915b4cbff8f4289fdc4723d72ed1d0009edc2a8e487a7'), ('/cert.pem', '4bb70310781fd50b96f42e069dcc75dd797153ab37db2770bac5612bf436dbcd', '10faad3d0903898d1f9da3775f2d50f517204efb8d7d516876a80880971c4f02')]
+FAIL p1 m5 tls/, config.json, overlay.key unchanged: 3 files; differs: [('//var/lib/nca/tls/ca.pem', '82b7d8673f71194604bb1bcb9e35a2bcde96541f75120efa8b8a4a1b014daab1', '42d73bc02b38ded95b6915b4cbff8f4289fdc4723d72ed1d0009edc2a8e487a7')]
+PASS p1 m5 data directory names unchanged: equal
+PASS p1 m5 unit files unchanged: equal
+FAIL p1 m5 files under /root unchanged (contexts): 3 files; differs: [('//root/.config/nca/contexts.json', 'b5427f5002c3d9e15fb11599e9f7730d8c271d736d152746b81fac7252dc1a2e', '45a5d2fe4a91cced52ab78a956de177247ac219d3a4637da2dd6cc6693ff1000')]
+FAIL p1 m5 status and machine list unchanged: differs: [('/cluster_id', '416e378f-af7a-4df0-af6c-6901b80181eb', 'c1239777-ea6d-4859-b1e5-e3f42699f91c'), ('/cluster_name', 'edge003-b', 'again')]
+FAIL p1 m5 replicated log prefix unchanged: entries 0..36 (37), now up to 28; sha256 a86f63092cc9 -> ae9b9104929a
+PASS p1 m5 daemon not restarted, same nca processes, same nca listeners: MainPID 1626->1626, listeners 5->5, processes 1->1
+PASS p1 m5 running containers keep running: 3 containers before, same ids and start times: True
+PASS p1 m5 Docker networks unchanged: ['bridge', 'host', 'nca', 'none']
+FAIL p1 m6 cluster id unchanged: 416e378f-af7a-4df0-af6c-6901b80181eb -> 505a9810-e783-4451-81a7-ca5478b952a2
+FAIL p1 m6 machine id and address block unchanged: 0000000000000002 -> 0000000000000001
+FAIL p1 m6 identity rows unchanged (21 rows: ids, CA cert and keys, data key, block): differs: [('/block', '2f3f9d415ceae90c11150cccaf409d3b484870efc74beb4622d6c961a680ef35', '71f96339b0ec4eb3cdae2cb2272898067e8a2b9b1c4818fc5ca55675e63daaf8'), ('/ca.key', '0c0994a8f467890c8365ee7e6a498fecf51750955b4ce6cfc71f9ac2ae9ae952', 'd68556232a5bb0da4fc6b63b66f9e96a2674aaf8d6b7403e906c72b5b707d3e6'), ('/ca.pem', '9b84a533846fda4fd98c080319634c28ca9669e6527c89b1519c806e85496086', '3b3960c01f238906acef16acadac38c083fdc1369a9def3fb73f6529054a214f')]
+FAIL p1 m6 tls/, config.json, overlay.key unchanged: 3 files; differs: [('//var/lib/nca/tls/ca.pem', '9b84a533846fda4fd98c080319634c28ca9669e6527c89b1519c806e85496086', '3b3960c01f238906acef16acadac38c083fdc1369a9def3fb73f6529054a214f')]
+FAIL p1 m6 data directory names unchanged: differs: [('', ['---', 'ca.pem', 'caddy', 'local.db', 'local.db-shm', 'local.db-wal', 'overlay.key', 'raft.db', 'raft.db-shm', 'raft.db-wal', 'runtime', 'snapshot.db', 'state.db', 'state.db-shm', 'state.db-wal', 'tls', 'usage.db', 'usage.db-shm', 'usage.db-wal'], ['---', 'ca.pem', 'caddy', 'local.db', 'local.db-shm', 'local.db-wal', 'overlay.key', 'raft.db', 'raft.db-shm', 'raft.db-wal', 'runtime', 'state.db', 'state.db-shm', 'state.db-wal', 'tls', 'usage.db', 'usage.db-shm', 'usage.db-wal'])]
+PASS p1 m6 unit files unchanged: equal
+FAIL p1 m6 files under /root unchanged (contexts): 3 files; differs: [('//root/.config/nca/contexts.json', '1d3e39699f09aeb4ba74a2ea5d14d112415167a35ca0550d60295270d1cc63de', 'a33e973b3024102b3a3615a9f124cea8c6eb62924eff2e00883a4d2188951aea')]
+FAIL p1 m6 status and machine list unchanged: differs: [('/cluster_id', '416e378f-af7a-4df0-af6c-6901b80181eb', '505a9810-e783-4451-81a7-ca5478b952a2'), ('/cluster_name', 'edge003-b', 'other'), ('/machine', '0000000000000002', '0000000000000001')]
+FAIL p1 m6 replicated log prefix unchanged: entries 7..20 (14), now up to 28; sha256 f20c7d92451f -> fe33fe49f6bf
+FAIL p1 m6 daemon not restarted, same nca processes, same nca listeners: MainPID 1629->1629, listeners 5->3, processes 1->1
+FAIL p1 m6 running containers keep running: 3 containers before, same ids and start times: False
+PASS p1 m6 Docker networks unchanged: ['bridge', 'host', 'nca', 'none']
+FAIL p1 token list of m1 unchanged (ids, scope, uses_left, expiry): 6 entries; uses_left before [0, 0, 1, 1, 0, None] after [None]; expired and gone: []
+FAIL p1 token list of m5 unchanged (ids, scope, uses_left, expiry): 3 entries; uses_left before [1, None, 1] after [None]; expired and gone: []
+FAIL p1 token list of m6 unchanged (ids, scope, uses_left, expiry): 1 entries; uses_left before [None] after [None]; expired and gone: []
+FAIL p1 join token A-controller: uses_left 1 before and after (no use charged): [1, 'absent']
+FAIL p1 join token A-worker: uses_left 1 before and after (no use charged): [1, 'absent']
+FAIL p1 join token B-controller: uses_left 1 before and after (no use charged): [1, 'absent']
+FAIL p1 join token B-worker: uses_left 1 before and after (no use charged): [1, 'absent']
+==== phase 2: daemon stopped
+systemctl stop nca on m1: 0
+systemctl stop nca on m4: 0
+systemctl stop nca on m6: 0
+p2 files that differ between the two snapshots before (left out): {}
+PASS p2 m1 no .db, key, certificate or config drifted: []
+p2 before m1: daemon {'MainPID': '0', 'NRestarts': '0', 'LoadState': 'loaded', 'ActiveState': 'inactive'}, units ['/etc/systemd/system/nca.service'], -wal files ['/var/lib/nca/state.db-wal'], 17 files, 2 containers, nca processes []
+PASS p2 m4 no .db, key, certificate or config drifted: []
+p2 before m4: daemon {'MainPID': '0', 'NRestarts': '0', 'LoadState': 'loaded', 'ActiveState': 'inactive'}, units ['/etc/systemd/system/nca.service'], -wal files ['/var/lib/nca/state.db-wal'], 21 files, 3 containers, nca processes []
+PASS p2 m6 no .db, key, certificate or config drifted: []
+p2 before m6: daemon {'MainPID': '0', 'NRestarts': '0', 'LoadState': 'loaded', 'ActiveState': 'inactive'}, units ['/etc/systemd/system/nca.service'], -wal files ['/var/lib/nca/state.db-wal'], 18 files, 2 containers, nca processes []
+p2 commands start: 12:31:18 up 3 days, 13:14,  2 users,  load average: 12.73, 12.07, 10.10
+[p2][m1] nca setup --name other --advertise 172.31.165.11:7400 -> exit 0 in 1.50s: cluster         other (id 2d2cd347-2460-4371-a146-c7705ac30155)
+machine         0000000000000001 at 172.31.165.11:7400
+ca fingerprint  d28b96e4e9a74f3dc7fc739079b9e22b2c7e93d323f6b9813a21ba3404048fbc
+api key         <secret>
+FAIL p2 refused: m1 setup --name --advertise: exit 0
+FAIL p2 names the cluster: m1 setup --name --advertise: name in message: False; id in message: False
+[p2][m1] nca setup --reserve-memory 256Mi -> exit 0 in 0.98s: cluster         other (id a506b7fe-144a-409b-8b8c-b5471ea8ddf2)
+machine         0000000000000001 at 172.31.165.11:7400
+ca fingerprint  6ee868293d6b5f16b876064c8b0a2c0d7bfc4a4ad58568211fa776a2bc06616e
+api key         <secret>
+FAIL p2 refused: m1 setup --reserve-memory: exit 0
+FAIL p2 names the cluster: m1 setup --reserve-memory: name in message: False; id in message: False
+[p2][m1] nca join --peer 172.31.165.11:7400 --token-stdin < join token A-controller -> exit 1 in 0.26s: error: forbidden: the join token does not belong to this cluster or is no longer valid: the peer 172.31.165.11:7400 presented a certificate from another cluster CA (a token issued before a restore, or by another cluster); create a new token with nca machine invite (request req_739914a670164209a3c0b92306da051b)
+PASS p2 refused: m1 join, own cluster token (A-controller): exit 1
+FAIL p2 names the cluster: m1 join, own cluster token (A-controller): name in message: False; id in message: False
+[p2][m1] nca join --peer 172.31.165.15:7400 --token-stdin < join token B-controller -> exit 1 in 0.25s: error: forbidden: the join token does not belong to this cluster or is no longer valid: the peer 172.31.165.15:7400 presented a certificate from another cluster CA (a token issued before a restore, or by another cluster); create a new token with nca machine invite (request req_46e6a40df1d3406ca67f161a9dc39a6c)
+PASS p2 refused: m1 join, other cluster token (B-controller): exit 1
+FAIL p2 names the cluster: m1 join, other cluster token (B-controller): name in message: False; id in message: False
+[p2][m1] nca setup --name other --advertise 172.31.165.11:7400 --restore /srv/b.db --restore-authority /srv/auth --restore-authority-sha256 53a86b3a758820293153462abc635196b593b2581fc84b39cfcb8fe692d36499 -> exit 0 in 0.48s: cluster         other (id 416e378f-af7a-4df0-af6c-6901b80181eb)
+machine         0000000000000002 at 172.31.165.11:7400
+ca fingerprint  d30b5f443591a4cfee86c2a9cc54303f4bde63df0bb716e052bfafeaac8256bb
+api key         <secret>
+FAIL p2 refused: m1 setup --restore with authority: exit 0
+FAIL p2 names the cluster: m1 setup --restore with authority: name in message: False; id in message: False
+[p2][m4] nca setup --name other --advertise 172.31.165.14:7400 -> exit 0 in 3.96s: cluster         edge003-a (id 957f6979-6307-42d6-bd78-c020bfd3352f)
+machine         0000000000000001 at 172.31.165.14:7400
+ca fingerprint  fdde1303fbb1cf1b5102fd6bbb9f91bf291db3a41e15befa1f94e8876c719742
+api key         <secret>
+FAIL p2 refused: m4 setup --name --advertise: exit 0
+FAIL p2 names the cluster: m4 setup --name --advertise: name in message: True; id in message: False
+[p2][m4] nca setup --reserve-memory 256Mi -> exit 0 in 1.20s: cluster         edge003-a (id 7e7fa68e-4f9b-40bb-add6-2f31879caa58)
+machine         0000000000000001 at 172.31.165.14:7400
+ca fingerprint  64c432abd3264cce95e8d317733650d0019bf2f8b0594baac45e7979b59b7540
+api key         <secret>
+FAIL p2 refused: m4 setup --reserve-memory: exit 0
+FAIL p2 names the cluster: m4 setup --reserve-memory: name in message: True; id in message: False
+[p2][m4] nca join --peer 172.31.165.11:7400 --token-stdin < join token A-worker -> exit 1 in 0.22s: error: forbidden: the join token does not belong to this cluster or is no longer valid: the peer 172.31.165.11:7400 presented a certificate from another cluster CA (a token issued before a restore, or by another cluster); create a new token with nca machine invite (request req_3d27b573e6b74279bf501e63b983c0df)
+PASS p2 refused: m4 join, own cluster token (A-worker): exit 1
+FAIL p2 names the cluster: m4 join, own cluster token (A-worker): name in message: False; id in message: False
+[p2][m4] nca join --peer 172.31.165.15:7400 --token-stdin < join token B-worker -> exit 1 in 0.24s: error: forbidden: the join token does not belong to this cluster or is no longer valid: the peer 172.31.165.15:7400 presented a certificate from another cluster CA (a token issued before a restore, or by another cluster); create a new token with nca machine invite (request req_f31fa0304564456990b3489c87184713)
+PASS p2 refused: m4 join, other cluster token (B-worker): exit 1
+FAIL p2 names the cluster: m4 join, other cluster token (B-worker): name in message: False; id in message: False
+[p2][m6] nca setup --name other --advertise 172.31.165.16:7400 -> exit 0 in 1.49s: cluster         other (id edf28fda-0558-470d-9234-3b7f8a82ca32)
+machine         0000000000000001 at 172.31.165.16:7400
+ca fingerprint  8cb586d9fe84d74e9884395cb853d82abae144c00ab59850cfa2740d3337e74b
+api key         <secret>
+FAIL p2 refused: m6 setup --name --advertise: exit 0
+FAIL p2 names the cluster: m6 setup --name --advertise: name in message: False; id in message: False
+[p2][m6] nca setup --reserve-memory 256Mi -> exit 0 in 1.02s: cluster         other (id eb4e7af1-3c50-4cb4-b757-d78ae76120b7)
+machine         0000000000000001 at 172.31.165.16:7400
+ca fingerprint  d5283a2044fbc6220f01877ca80b94b45b6e877510da04b3f1b3bc86c2ba15b9
+api key         <secret>
+FAIL p2 refused: m6 setup --reserve-memory: exit 0
+FAIL p2 names the cluster: m6 setup --reserve-memory: name in message: False; id in message: False
+[p2][m6] nca join --peer 172.31.165.15:7400 --token-stdin < join token B-controller -> exit 1 in 0.24s: error: forbidden: the join token does not belong to this cluster or is no longer valid: the peer 172.31.165.15:7400 presented a certificate from another cluster CA (a token issued before a restore, or by another cluster); create a new token with nca machine invite (request req_a71d7e6c9b204403ac5446c15ce1aaa7)
+PASS p2 refused: m6 join, own cluster token (B-controller): exit 1
+FAIL p2 names the cluster: m6 join, own cluster token (B-controller): name in message: False; id in message: False
+[p2][m6] nca join --peer 172.31.165.11:7400 --token-stdin < join token A-controller -> exit 1 in 0.24s: error: forbidden: the join token does not belong to this cluster or is no longer valid: the peer 172.31.165.11:7400 presented a certificate from another cluster CA (a token issued before a restore, or by another cluster); create a new token with nca machine invite (request req_83c70170c7fb4f39b507a046fb2935bb)
+PASS p2 refused: m6 join, other cluster token (A-controller): exit 1
+FAIL p2 names the cluster: m6 join, other cluster token (A-controller): name in message: False; id in message: False
+[p2][m1] nca setup <link token> --name other -> exit 1 in 1.32s: error: conflict: link link_c867366d568e was removed meanwhile
+PASS p2 refused: m1 setup link token --name: exit 1
+FAIL p2 names the cluster: m1 setup link token --name: name in message: False; id in message: False
+p2 commands end: 12:31:31 up 3 days, 13:14,  2 users,  load average: 11.39, 11.80, 10.03
+FAIL p2 m1 cluster id unchanged: 9e58b31e-d036-4c44-8c0f-98ec41db8a07 -> 71607633-6e2b-4d4d-86de-959376abf52d
+PASS p2 m1 machine id unchanged: 0000000000000001 -> 0000000000000001
+FAIL p2 m1 every file of /var/lib/nca, /etc/nca, /root, /run/nca unchanged: 17 files; differs: [('//root/.config/nca/contexts.json', '723490571352def63236e4f3cb19107253eb7f241c120826d7774650fdf92c0f', 'a27ffbdc4f012f965634a44d3ecea20735767c7c34a727b9bbf6654fce960e03'), ('//run/nca/nca.sock', None, 'socket'), ('//var/lib/nca/local.db', '0e6850c0fb749bf98a65c1909d3db48a00f3b4a30460b5a44fc7f0a398fb26f9', 'b91db0ff2b6ed1cb6b50c4ca311b0e0f284fbe9b9b501a632d7488c1cf9ee0c1')]
+PASS p2 m1 unit files unchanged: 1 units; equal
+FAIL p2 m1 daemon stays as it was, no nca process: {'MainPID': '0', 'NRestarts': '0', 'LoadState': 'loaded', 'ActiveState': 'inactive'} -> {'MainPID': '3578', 'NRestarts': '0', 'LoadState': 'loaded', 'ActiveState': 'active'}; processes ['3578 nca             /usr/local/bin/nca daemon']
+PASS p2 m1 running containers keep running: 2 containers, same ids and start times: True
+PASS p2 m1 Docker networks unchanged: ['bridge', 'host', 'nca', 'none']
+FAIL p2 m4 cluster id unchanged: 416e378f-af7a-4df0-af6c-6901b80181eb -> 7e7fa68e-4f9b-40bb-add6-2f31879caa58
+FAIL p2 m4 machine id unchanged: 0000000000000003 -> 0000000000000001
+FAIL p2 m4 every file of /var/lib/nca, /etc/nca, /root, /run/nca unchanged: 21 files; differs: [('//root/.config/nca/contexts.json', '1046a0969abaca2afbcc69b66c0211959809fca38753dbd7bb8fd524d436087f', '91eaedbfaad41f58029681b17dd549f2cce93dcda0293012fabd3d4c08991740'), ('//run/nca/nca.sock', None, 'socket'), ('//var/lib/nca/local.db', '5727a31c38b123f05ebd376a0e43e8d50bc9b4da2f58cd136e6ff9e7d327112c', 'b39961b787e81a29ab72f71b1eb5719cac5374e2db474535ac5ddfaa6b5ef622')]
+PASS p2 m4 unit files unchanged: 1 units; equal
+FAIL p2 m4 daemon stays as it was, no nca process: {'MainPID': '0', 'NRestarts': '0', 'LoadState': 'loaded', 'ActiveState': 'inactive'} -> {'MainPID': '2857', 'NRestarts': '0', 'LoadState': 'loaded', 'ActiveState': 'active'}; processes ['2857 nca             /usr/local/bin/nca daemon']
+PASS p2 m4 running containers keep running: 3 containers, same ids and start times: True
+PASS p2 m4 Docker networks unchanged: ['bridge', 'host', 'nca', 'none']
+FAIL p2 m6 cluster id unchanged: 505a9810-e783-4451-81a7-ca5478b952a2 -> eb4e7af1-3c50-4cb4-b757-d78ae76120b7
+PASS p2 m6 machine id unchanged: 0000000000000001 -> 0000000000000001
+FAIL p2 m6 every file of /var/lib/nca, /etc/nca, /root, /run/nca unchanged: 18 files; differs: [('//root/.config/nca/contexts.json', 'a33e973b3024102b3a3615a9f124cea8c6eb62924eff2e00883a4d2188951aea', '937c4a196655d6bc71a0e6501c40e9a92b49786326d21f1d71100ac1970853b9'), ('//run/nca/nca.sock', None, 'socket'), ('//var/lib/nca/local.db', 'f8e85857f854ec32769f8cd23b2fb0f5f93cf78543f06507a001b602c56e25c8', '51b3c6f1ae157089ec4360ebe0306f2a23796445c042805acfa27d4a8e960d6c')]
+PASS p2 m6 unit files unchanged: 1 units; equal
+FAIL p2 m6 daemon stays as it was, no nca process: {'MainPID': '0', 'NRestarts': '0', 'LoadState': 'loaded', 'ActiveState': 'inactive'} -> {'MainPID': '2817', 'NRestarts': '0', 'LoadState': 'loaded', 'ActiveState': 'active'}; processes ['2817 nca             /usr/local/bin/nca daemon']
+PASS p2 m6 running containers keep running: 2 containers, same ids and start times: True
+PASS p2 m6 Docker networks unchanged: ['bridge', 'host', 'nca', 'none']
+PASS p2 machines active again after the daemons start
+==== phase 3: daemon killed
+kill -9 then stop on m4: failed
+p3 files that differ between the two snapshots before (left out): {}
+PASS p3 m4 no .db, key, certificate or config drifted: []
+p3 before m4: daemon {'MainPID': '0', 'NRestarts': '0', 'LoadState': 'loaded', 'ActiveState': 'failed'}, units ['/etc/systemd/system/nca.service'], -wal files ['/var/lib/nca/local.db-wal', '/var/lib/nca/raft.db-wal', '/var/lib/nca/state.db-wal', '/var/lib/nca/usage.db-wal'], 27 files, 3 containers, nca processes []
+p3 commands start: 12:32:01 up 3 days, 13:15,  2 users,  load average: 10.32, 11.54, 10.00
+[p3][m4] nca setup --name other --advertise 172.31.165.14:7400 -> exit 0 in 1.56s: cluster         edge003-a (id b827ed98-df84-4018-a1a6-c9a12424bef6)
+machine         0000000000000001 at 172.31.165.14:7400
+ca fingerprint  3842722c189b2efe7557fc481fdc3c1657ad6af971a1a4a407b50a36d750f878
+api key         <secret>
+FAIL p3 refused: m4 setup --name --advertise: exit 0
+FAIL p3 names the cluster: m4 setup --name --advertise: name in message: True; id in message: False
+[p3][m4] nca setup --reserve-memory 256Mi -> exit 0 in 1.08s: cluster         edge003-a (id fbcf18f6-78c8-4feb-a192-6ab5c9190e58)
+machine         0000000000000001 at 172.31.165.14:7400
+ca fingerprint  cfa99c98f9fd95802f6c2263bfdac8c98bb39e7c5c9525f7a242af7aa257d665
+api key         <secret>
+FAIL p3 refused: m4 setup --reserve-memory: exit 0
+FAIL p3 names the cluster: m4 setup --reserve-memory: name in message: True; id in message: False
+[p3][m4] nca join --peer 172.31.165.11:7400 --token-stdin < join token A-worker -> exit 1 in 0.25s: error: forbidden: the join token does not belong to this cluster or is no longer valid: the peer 172.31.165.11:7400 presented a certificate from another cluster CA (a token issued before a restore, or by another cluster); create a new token with nca machine invite (request req_f4ca9710e7704b5b8efbdafc8e7c0e76)
+PASS p3 refused: m4 join, own cluster token (A-worker): exit 1
+FAIL p3 names the cluster: m4 join, own cluster token (A-worker): name in message: False; id in message: False
+[p3][m4] nca join --peer 172.31.165.15:7400 --token-stdin < join token B-worker -> exit 1 in 0.25s: error: forbidden: the join token does not belong to this cluster or is no longer valid: the peer 172.31.165.15:7400 presented a certificate from another cluster CA (a token issued before a restore, or by another cluster); create a new token with nca machine invite (request req_856e537bde8848659de5c47459a9e32c)
+PASS p3 refused: m4 join, other cluster token (B-worker): exit 1
+FAIL p3 names the cluster: m4 join, other cluster token (B-worker): name in message: False; id in message: False
+p3 commands end: 12:32:04 up 3 days, 13:15,  2 users,  load average: 10.14, 11.48, 9.99
+FAIL p3 m4 cluster id unchanged: 7e7fa68e-4f9b-40bb-add6-2f31879caa58 -> fbcf18f6-78c8-4feb-a192-6ab5c9190e58
+PASS p3 m4 machine id unchanged: 0000000000000001 -> 0000000000000001
+FAIL p3 m4 every file of /var/lib/nca, /etc/nca, /root, /run/nca unchanged: 27 files; differs: [('//root/.config/nca/contexts.json', '91eaedbfaad41f58029681b17dd549f2cce93dcda0293012fabd3d4c08991740', 'd5d6622fba3f2126be2687190f72a4a7c100bef20263c6c653eec43609b528b6'), ('//run/nca/nca.sock', None, 'socket'), ('//var/lib/nca/local.db', 'b39961b787e81a29ab72f71b1eb5719cac5374e2db474535ac5ddfaa6b5ef622', 'd4aa26f2979cd1b674bbf736df6d95789c12acc4c04fa4f727e611264c4d40dc')]
+PASS p3 m4 unit files unchanged: 1 units; equal
+FAIL p3 m4 daemon stays as it was, no nca process: {'MainPID': '0', 'NRestarts': '0', 'LoadState': 'loaded', 'ActiveState': 'failed'} -> {'MainPID': '3409', 'NRestarts': '0', 'LoadState': 'loaded', 'ActiveState': 'active'}; processes ['3409 nca             /usr/local/bin/nca daemon']
+PASS p3 m4 running containers keep running: 3 containers, same ids and start times: True
+PASS p3 m4 Docker networks unchanged: ['bridge', 'host', 'nca', 'none']
+PASS p3 m4 active again after its daemon starts
+==== phase 4: uninstalled without --purge
+nca uninstall on m2: exit 0: removed unit /etc/systemd/system/nca.service
+uninstalled: unit removed; /etc/nca, /var/lib/nca and the containers kept (`nca setup` starts the daemon again, --purge removes them)
+nca uninstall on m5: exit 0: removed unit /etc/systemd/system/nca.service
+uninstalled: unit removed; /etc/nca, /var/lib/nca and the containers kept (`nca setup` starts the daemon again, --purge removes them)
+p4 files that differ between the two snapshots before (left out): {}
+PASS p4 m2 no .db, key, certificate or config drifted: []
+p4 before m2: daemon {'MainPID': '0', 'NRestarts': '0', 'LoadState': 'not-found', 'ActiveState': 'inactive'}, units [], -wal files ['/var/lib/nca/state.db-wal'], 16 files, 1 containers, nca processes []
+PASS p4 m5 no .db, key, certificate or config drifted: []
+p4 before m5: daemon {'MainPID': '0', 'NRestarts': '0', 'LoadState': 'not-found', 'ActiveState': 'inactive'}, units [], -wal files ['/var/lib/nca/state.db-wal'], 21 files, 3 containers, nca processes []
+p4 commands start: 12:32:34 up 3 days, 13:15,  2 users,  load average: 10.56, 11.42, 10.02
+[p4][m2] nca setup --name other --advertise 172.31.165.12:7400 -> exit 0 in 1.37s: cluster         edge003-a (id 1d76d2fc-0899-4983-b2a7-2f2d562133d5)
+machine         0000000000000001 at 172.31.165.12:7400
+ca fingerprint  a68c1840151cb35004643e36a1f4b8ea9ba406589ae51daac05e32ba612ac07a
+api key         <secret>
+FAIL p4 refused: m2 setup --name --advertise: exit 0
+FAIL p4 names the cluster: m2 setup --name --advertise: name in message: True; id in message: False
+[p4][m2] nca setup --reserve-memory 256Mi -> exit 0 in 0.93s: cluster         edge003-a (id 14a43dd0-8405-4eb8-b1ea-827a5da703b5)
+machine         0000000000000001 at 172.31.165.12:7400
+ca fingerprint  ab398f6dfa3e647a62cd8058833363be2f7b4d3863733304f441d01e44890da8
+api key         <secret>
+FAIL p4 refused: m2 setup --reserve-memory: exit 0
+FAIL p4 names the cluster: m2 setup --reserve-memory: name in message: True; id in message: False
+[p4][m2] nca join --peer 172.31.165.11:7400 --token-stdin < join token A-controller -> exit 1 in 0.23s: error: forbidden: the join token does not belong to this cluster or is no longer valid: the peer 172.31.165.11:7400 presented a certificate from another cluster CA (a token issued before a restore, or by another cluster); create a new token with nca machine invite (request req_7943a9951ef249dcbd5fe7f1327da8d7)
+PASS p4 refused: m2 join, own cluster token (A-controller): exit 1
+FAIL p4 names the cluster: m2 join, own cluster token (A-controller): name in message: False; id in message: False
+[p4][m2] nca join --peer 172.31.165.15:7400 --token-stdin < join token B-controller -> exit 124 in 150.07s: 
+FAIL p4 refused: m2 join, other cluster token (B-controller): exit 124
+FAIL p4 names the cluster: m2 join, other cluster token (B-controller): name in message: False; id in message: False
+[p4][m5] nca setup --name other --advertise 172.31.165.15:7400 -> exit 0 in 1.45s: cluster         again (id 38ff8652-df40-436c-95c8-e71af6350637)
+machine         0000000000000001 at 172.31.165.15:7400
+ca fingerprint  d8ce7a64a8ac74a6337b447b98f1828438dfb198e474bdf4c33a64c1319aeaa2
+api key         <secret>
+FAIL p4 refused: m5 setup --name --advertise: exit 0
+FAIL p4 names the cluster: m5 setup --name --advertise: name in message: False; id in message: False
+[p4][m5] nca setup --reserve-memory 256Mi -> exit 0 in 0.97s: cluster         again (id edae2636-fc40-47c8-9df7-c9e3487131e9)
+machine         0000000000000001 at 172.31.165.15:7400
+ca fingerprint  e4653ec93f83058fb16f03294b62f91b79592a03c5b4fc3825fadf84b9d7ba61
+api key         <secret>
+FAIL p4 refused: m5 setup --reserve-memory: exit 0
+FAIL p4 names the cluster: m5 setup --reserve-memory: name in message: False; id in message: False
+[p4][m5] nca join --peer 172.31.165.15:7400 --token-stdin < join token B-controller -> exit 1 in 0.27s: error: forbidden: the join token does not belong to this cluster or is no longer valid: the peer 172.31.165.15:7400 presented a certificate from another cluster CA (a token issued before a restore, or by another cluster); create a new token with nca machine invite (request req_04fd96b5683247aba345aaf2913979fe)
+PASS p4 refused: m5 join, own cluster token (B-controller): exit 1
+FAIL p4 names the cluster: m5 join, own cluster token (B-controller): name in message: False; id in message: False
+[p4][m5] nca join --peer 172.31.165.11:7400 --token-stdin < join token A-controller -> exit 1 in 0.25s: error: forbidden: the join token does not belong to this cluster or is no longer valid: the peer 172.31.165.11:7400 presented a certificate from another cluster CA (a token issued before a restore, or by another cluster); create a new token with nca machine invite (request req_0c5be0892df24016ad9909c3371e472e)
+PASS p4 refused: m5 join, other cluster token (A-controller): exit 1
+FAIL p4 names the cluster: m5 join, other cluster token (A-controller): name in message: False; id in message: False
+p4 commands end: 12:35:10 up 3 days, 13:18,  2 users,  load average: 15.40, 13.30, 10.92
+FAIL p4 m2 cluster id unchanged: 933b9a3f-507d-4057-81a7-80332347fec3 -> 14a43dd0-8405-4eb8-b1ea-827a5da703b5
+PASS p4 m2 machine id unchanged: 0000000000000001 -> 0000000000000001
+FAIL p4 m2 every file of /var/lib/nca, /etc/nca, /root, /run/nca unchanged: 16 files; differs: [('//root/.config/nca/contexts.json', '54553576dad993ad179df313f5d82bbc8c4d88c0267dcac703ec2384e9144a79', '5b2a1458f2367ef096a87e4aff552359518a5c8debf3b91be73d209a65e6277a'), ('//run/nca/nca.sock', None, 'socket'), ('//var/lib/nca/caddy/config/caddy/autosave.json', None, 'fc0d3501bdbf0e83567533ecb161040a6034e9e5182b4dda425902cca43ec69b')]
+FAIL p4 m2 unit files unchanged: 0 units; differs: [('', [], ['/etc/systemd/system/nca.service 1798029154 7b5c195eec0a93e709b96d998cbb8df1d1dc17ea5fc1b322e6b4e304091fd7f3'])]
+FAIL p4 m2 daemon stays as it was, no nca process: {'MainPID': '0', 'NRestarts': '0', 'LoadState': 'not-found', 'ActiveState': 'inactive'} -> {'MainPID': '2887', 'NRestarts': '0', 'LoadState': 'loaded', 'ActiveState': 'active'}; processes ['2887 nca             /usr/local/bin/nca daemon']
+FAIL p4 m2 running containers keep running: 1 containers, same ids and start times: False
+PASS p4 m2 Docker networks unchanged: ['bridge', 'host', 'nca', 'none']
+FAIL p4 m5 cluster id unchanged: c1239777-ea6d-4859-b1e5-e3f42699f91c -> edae2636-fc40-47c8-9df7-c9e3487131e9
+PASS p4 m5 machine id unchanged: 0000000000000001 -> 0000000000000001
+FAIL p4 m5 every file of /var/lib/nca, /etc/nca, /root, /run/nca unchanged: 21 files; differs: [('//root/.config/nca/contexts.json', '45a5d2fe4a91cced52ab78a956de177247ac219d3a4637da2dd6cc6693ff1000', '47f6fa930f9a89867c9a505b9904c268a194198f7e6f7218262ad471adc3465b'), ('//run/nca/nca.sock', None, 'socket'), ('//var/lib/nca/local.db', 'cc16d6db0ca06f0d9c7905363a3e318af6aa35d556f535c3960cce7a317a7daa', '3688345b19f1ef56f19ee51871ff51fc13e51ba17e44ae2e398eb023349f36d3')]
+FAIL p4 m5 unit files unchanged: 0 units; differs: [('', [], ['/etc/systemd/system/nca.service 1798029307 7b5c195eec0a93e709b96d998cbb8df1d1dc17ea5fc1b322e6b4e304091fd7f3'])]
+FAIL p4 m5 daemon stays as it was, no nca process: {'MainPID': '0', 'NRestarts': '0', 'LoadState': 'not-found', 'ActiveState': 'inactive'} -> {'MainPID': '2808', 'NRestarts': '0', 'LoadState': 'loaded', 'ActiveState': 'active'}; processes ['2808 nca             /usr/local/bin/nca daemon']
+FAIL p4 m5 running containers keep running: 3 containers, same ids and start times: False
+PASS p4 m5 Docker networks unchanged: ['bridge', 'host', 'nca', 'none']
+FAIL the link token's website got no call: calls 6, checks 6
+PASS no key or token in the output files: []
+87 of 258 assertions hold
+failed: p1 refused: m1 setup --name other --advertise (record)
+failed: p1 names the cluster: m1 setup --name other --advertise (record)
+failed: p1 names the cluster: m2 join, fresh token of its own cluster (record)
+failed: p1 refused: m2 join, token of the second cluster (record)
+failed: p1 names the cluster: m2 join, token of the second cluster (record)
+failed: p1 refused: m1 setup --name
+failed: p1 names the cluster: m1 setup --name
+failed: p1 refused: m1 setup --name (the cluster's own name)
+failed: p1 names the cluster: m1 setup --name (the cluster's own name)
+failed: p1 refused: m1 setup --advertise
+failed: p1 names the cluster: m1 setup --advertise
+failed: p1 refused: m1 setup --admin-san
+failed: p1 names the cluster: m1 setup --admin-san
+failed: p1 names the cluster: m1 setup --pod-cidr
+failed: p1 refused: m1 setup --machine-prefix
+failed: p1 names the cluster: m1 setup --machine-prefix
+failed: p1 names the cluster: m1 setup --restore
+failed: p1 refused: m1 setup --restore with authority and its SHA-256
+failed: p1 names the cluster: m1 setup --restore with authority and its SHA-256
+failed: p1 refused: m1 setup --save-context
+failed: p1 names the cluster: m1 setup --save-context
+failed: p1 refused: m1 setup --reserve-cpu
+failed: p1 names the cluster: m1 setup --reserve-cpu
+failed: p1 refused: m1 setup --reserve-memory
+failed: p1 names the cluster: m1 setup --reserve-memory
+failed: p1 refused: m1 setup --reserve-disk
+failed: p1 names the cluster: m1 setup --reserve-disk
+failed: p1 refused: m1 setup, every option
+failed: p1 names the cluster: m1 setup, every option
+failed: p1 refused: m1 setup, every option with --restore
+failed: p1 names the cluster: m1 setup, every option with --restore
+failed: p1 names the cluster: m1 setup link token --name
+failed: p1 names the cluster: m1 join, token of its own cluster
+failed: p1 names the cluster: m1 join, token of the second cluster
+failed: p1 refused: m2 setup --name --advertise
+failed: p1 names the cluster: m2 setup --name --advertise
+failed: p1 names the cluster: m2 setup link token --name
+failed: p1 refused: m3 setup --name --advertise
+failed: p1 names the cluster: m3 setup --name --advertise
+failed: p1 names the cluster: m3 join, token of its own cluster
+failed: p1 refused: m4 setup --name --advertise (worker)
+failed: p1 names the cluster: m4 setup --name --advertise (worker)
+failed: p1 names the cluster: m4 join, own worker token, ingress and options (worker)
+failed: p1 refused: m4 join, other cluster's worker token, --reserve-memory (worker)
+failed: p1 names the cluster: m4 join, other cluster's worker token, --reserve-memory (worker)
+failed: p1 refused: m5 setup --name
+failed: p1 names the cluster: m5 setup --name
+failed: p1 names the cluster: m5 join, token of the first cluster
+failed: p1 refused: m6 setup --name --advertise (restored)
+failed: p1 names the cluster: m6 setup --name --advertise (restored)
+failed: p1 names the cluster: m6 join, token of the first cluster (restored)
+failed: p1 names the cluster: m6 join, token of its own cluster (restored)
+failed: p1 m1 cluster id unchanged
+failed: p1 m1 identity rows unchanged (21 rows: ids, CA cert and keys, data key, block)
+failed: p1 m1 tls/, config.json, overlay.key unchanged
+failed: p1 m1 data directory names unchanged
+failed: p1 m1 files under /root unchanged (contexts)
+failed: p1 m1 status and machine list unchanged
+failed: p1 m1 replicated log prefix unchanged
+failed: p1 m1 running containers keep running
+failed: p1 m2 cluster id unchanged
+failed: p1 m2 machine id and address block unchanged
+failed: p1 m2 identity rows unchanged (21 rows: ids, CA cert and keys, data key, block)
+failed: p1 m2 tls/, config.json, overlay.key unchanged
+failed: p1 m2 files under /root unchanged (contexts)
+failed: p1 m2 status and machine list unchanged
+failed: p1 m2 replicated log prefix unchanged
+failed: p1 m2 daemon not restarted, same nca processes, same nca listeners
+failed: p1 m3 cluster id unchanged
+failed: p1 m3 machine id and address block unchanged
+failed: p1 m3 identity rows unchanged (21 rows: ids, CA cert and keys, data key, block)
+failed: p1 m3 tls/, config.json, overlay.key unchanged
+failed: p1 m3 files under /root unchanged (contexts)
+failed: p1 m3 status and machine list unchanged
+failed: p1 m3 replicated log prefix unchanged
+failed: p1 m3 daemon not restarted, same nca processes, same nca listeners
+failed: p1 m4 cluster id unchanged
+failed: p1 m4 machine id and address block unchanged
+failed: p1 m4 identity rows unchanged (18 rows: ids, CA cert and keys, data key, block)
+failed: p1 m4 tls/, config.json, overlay.key unchanged
+failed: p1 m4 files under /root unchanged (contexts)
+failed: p1 m4 status and machine list unchanged
+failed: p1 m4 replicated log prefix unchanged
+failed: p1 m4 daemon not restarted, same nca processes, same nca listeners
+failed: p1 m5 cluster id unchanged
+failed: p1 m5 identity rows unchanged (21 rows: ids, CA cert and keys, data key, block)
+failed: p1 m5 tls/, config.json, overlay.key unchanged
+failed: p1 m5 files under /root unchanged (contexts)
+failed: p1 m5 status and machine list unchanged
+failed: p1 m5 replicated log prefix unchanged
+failed: p1 m6 cluster id unchanged
+failed: p1 m6 machine id and address block unchanged
+failed: p1 m6 identity rows unchanged (21 rows: ids, CA cert and keys, data key, block)
+failed: p1 m6 tls/, config.json, overlay.key unchanged
+failed: p1 m6 data directory names unchanged
+failed: p1 m6 files under /root unchanged (contexts)
+failed: p1 m6 status and machine list unchanged
+failed: p1 m6 replicated log prefix unchanged
+failed: p1 m6 daemon not restarted, same nca processes, same nca listeners
+failed: p1 m6 running containers keep running
+failed: p1 token list of m1 unchanged (ids, scope, uses_left, expiry)
+failed: p1 token list of m5 unchanged (ids, scope, uses_left, expiry)
+failed: p1 token list of m6 unchanged (ids, scope, uses_left, expiry)
+failed: p1 join token A-controller: uses_left 1 before and after (no use charged)
+failed: p1 join token A-worker: uses_left 1 before and after (no use charged)
+failed: p1 join token B-controller: uses_left 1 before and after (no use charged)
+failed: p1 join token B-worker: uses_left 1 before and after (no use charged)
+failed: p2 refused: m1 setup --name --advertise
+failed: p2 names the cluster: m1 setup --name --advertise
+failed: p2 refused: m1 setup --reserve-memory
+failed: p2 names the cluster: m1 setup --reserve-memory
+failed: p2 names the cluster: m1 join, own cluster token (A-controller)
+failed: p2 names the cluster: m1 join, other cluster token (B-controller)
+failed: p2 refused: m1 setup --restore with authority
+failed: p2 names the cluster: m1 setup --restore with authority
+failed: p2 refused: m4 setup --name --advertise
+failed: p2 names the cluster: m4 setup --name --advertise
+failed: p2 refused: m4 setup --reserve-memory
+failed: p2 names the cluster: m4 setup --reserve-memory
+failed: p2 names the cluster: m4 join, own cluster token (A-worker)
+failed: p2 names the cluster: m4 join, other cluster token (B-worker)
+failed: p2 refused: m6 setup --name --advertise
+failed: p2 names the cluster: m6 setup --name --advertise
+failed: p2 refused: m6 setup --reserve-memory
+failed: p2 names the cluster: m6 setup --reserve-memory
+failed: p2 names the cluster: m6 join, own cluster token (B-controller)
+failed: p2 names the cluster: m6 join, other cluster token (A-controller)
+failed: p2 names the cluster: m1 setup link token --name
+failed: p2 m1 cluster id unchanged
+failed: p2 m1 every file of /var/lib/nca, /etc/nca, /root, /run/nca unchanged
+failed: p2 m1 daemon stays as it was, no nca process
+failed: p2 m4 cluster id unchanged
+failed: p2 m4 machine id unchanged
+failed: p2 m4 every file of /var/lib/nca, /etc/nca, /root, /run/nca unchanged
+failed: p2 m4 daemon stays as it was, no nca process
+failed: p2 m6 cluster id unchanged
+failed: p2 m6 every file of /var/lib/nca, /etc/nca, /root, /run/nca unchanged
+failed: p2 m6 daemon stays as it was, no nca process
+failed: p3 refused: m4 setup --name --advertise
+failed: p3 names the cluster: m4 setup --name --advertise
+failed: p3 refused: m4 setup --reserve-memory
+failed: p3 names the cluster: m4 setup --reserve-memory
+failed: p3 names the cluster: m4 join, own cluster token (A-worker)
+failed: p3 names the cluster: m4 join, other cluster token (B-worker)
+failed: p3 m4 cluster id unchanged
+failed: p3 m4 every file of /var/lib/nca, /etc/nca, /root, /run/nca unchanged
+failed: p3 m4 daemon stays as it was, no nca process
+failed: p4 refused: m2 setup --name --advertise
+failed: p4 names the cluster: m2 setup --name --advertise
+failed: p4 refused: m2 setup --reserve-memory
+failed: p4 names the cluster: m2 setup --reserve-memory
+failed: p4 names the cluster: m2 join, own cluster token (A-controller)
+failed: p4 refused: m2 join, other cluster token (B-controller)
+failed: p4 names the cluster: m2 join, other cluster token (B-controller)
+failed: p4 refused: m5 setup --name --advertise
+failed: p4 names the cluster: m5 setup --name --advertise
+failed: p4 refused: m5 setup --reserve-memory
+failed: p4 names the cluster: m5 setup --reserve-memory
+failed: p4 names the cluster: m5 join, own cluster token (B-controller)
+failed: p4 names the cluster: m5 join, other cluster token (A-controller)
+failed: p4 m2 cluster id unchanged
+failed: p4 m2 every file of /var/lib/nca, /etc/nca, /root, /run/nca unchanged
+failed: p4 m2 unit files unchanged
+failed: p4 m2 daemon stays as it was, no nca process
+failed: p4 m2 running containers keep running
+failed: p4 m5 cluster id unchanged
+failed: p4 m5 every file of /var/lib/nca, /etc/nca, /root, /run/nca unchanged
+failed: p4 m5 unit files unchanged
+failed: p4 m5 daemon stays as it was, no nca process
+failed: p4 m5 running containers keep running
+failed: the link token's website got no call
+recorded, not counted: [('p1 names the cluster: m1 setup --restore-authority without --restore', False), ('p1 names the cluster: m1 setup --restore-authority-sha256 without --restore', False)]
+uptime at end: 12:35:21 up 3 days, 13:18,  2 users,  load average: 13.89, 13.04, 10.86

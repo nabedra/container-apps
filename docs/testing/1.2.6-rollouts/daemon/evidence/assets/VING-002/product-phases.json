@@ -1,0 +1,182 @@
+[
+  {
+    "counts": {
+      "sent_h1_kept": 39948,
+      "sent_h1_new": 39997,
+      "sent_h1s_kept": 39947,
+      "sent_h1s_new": 39997,
+      "sent_h2_kept": 39948,
+      "sent_h2_new": 39997,
+      "ws_echo": 4780,
+      "ws_sent": 4780
+    },
+    "duration_ms": 240003,
+    "end_offset_ms": 240003,
+    "failed_requests": 0,
+    "min_open_websockets": 20,
+    "phase": "quiet",
+    "slowest_new_connection_ms": 249.362,
+    "start_offset_ms": 0,
+    "unannounced_cuts": 0,
+    "versions_seen": [
+      0
+    ],
+    "websocket_events": 0
+  },
+  {
+    "counts": {
+      "sent_h1_kept": 15834,
+      "sent_h1_new": 15834,
+      "sent_h1s_kept": 15833,
+      "sent_h1s_new": 15833,
+      "sent_h2_kept": 15832,
+      "sent_h2_new": 15834,
+      "ws_echo": 1900,
+      "ws_sent": 1900
+    },
+    "duration_ms": 95738,
+    "end_offset_ms": 335741,
+    "failed_requests": 0,
+    "min_open_websockets": 20,
+    "phase": "1",
+    "slowest_new_connection_ms": 248.272,
+    "start_offset_ms": 240003,
+    "unannounced_cuts": 0,
+    "versions_seen": [
+      0
+    ],
+    "websocket_events": 0
+  },
+  {
+    "counts": {
+      "sent_h1_kept": 26832,
+      "sent_h1_new": 26834,
+      "sent_h1s_kept": 26835,
+      "sent_h1s_new": 26834,
+      "sent_h2_kept": 26833,
+      "sent_h2_new": 26832,
+      "ws_echo": 3220,
+      "ws_sent": 3220
+    },
+    "duration_ms": 161069,
+    "end_offset_ms": 496810,
+    "failed_requests": 0,
+    "min_open_websockets": 20,
+    "phase": "2",
+    "slowest_new_connection_ms": 1002.655,
+    "start_offset_ms": 335741,
+    "unannounced_cuts": 0,
+    "versions_seen": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "websocket_events": 0
+  },
+  {
+    "counts": {
+      "sent_h1_kept": 7168,
+      "sent_h1_new": 7166,
+      "sent_h1s_kept": 7165,
+      "sent_h1s_new": 7166,
+      "sent_h2_kept": 7167,
+      "sent_h2_new": 7168,
+      "ws_echo": 860,
+      "ws_sent": 860
+    },
+    "duration_ms": 42560,
+    "end_offset_ms": 539370,
+    "failed_requests": 0,
+    "min_open_websockets": 20,
+    "phase": "3",
+    "slowest_new_connection_ms": 199.911,
+    "start_offset_ms": 496810,
+    "unannounced_cuts": 0,
+    "versions_seen": [
+      10
+    ],
+    "websocket_events": 0
+  },
+  {
+    "counts": {
+      "sent_h1_kept": 23832,
+      "sent_h1_new": 23834,
+      "sent_h1s_kept": 23835,
+      "sent_h1s_new": 23834,
+      "sent_h2_kept": 23833,
+      "sent_h2_new": 23832,
+      "ws_echo": 2860,
+      "ws_sent": 2860
+    },
+    "duration_ms": 143135,
+    "end_offset_ms": 682505,
+    "failed_requests": 0,
+    "min_open_websockets": 20,
+    "phase": "4",
+    "slowest_new_connection_ms": 240.152,
+    "start_offset_ms": 539370,
+    "unannounced_cuts": 0,
+    "versions_seen": [
+      10
+    ],
+    "websocket_events": 0
+  },
+  {
+    "counts": {
+      "notice_close": 400,
+      "notice_goaway": 200,
+      "sent_h1_kept": 17335,
+      "sent_h1_new": 17332,
+      "sent_h1s_kept": 17332,
+      "sent_h1s_new": 17334,
+      "sent_h2_kept": 17335,
+      "sent_h2_new": 17333,
+      "ws_echo": 2080,
+      "ws_sent": 2080
+    },
+    "duration_ms": 104407,
+    "end_offset_ms": 786912,
+    "failed_requests": 0,
+    "min_open_websockets": 20,
+    "phase": "5",
+    "slowest_new_connection_ms": 241.824,
+    "start_offset_ms": 682505,
+    "unannounced_cuts": 0,
+    "versions_seen": [
+      10
+    ],
+    "websocket_events": 0
+  },
+  {
+    "counts": {
+      "sent_h1_kept": 6833,
+      "sent_h1_new": 6834,
+      "sent_h1s_kept": 6833,
+      "sent_h1s_new": 6832,
+      "sent_h2_kept": 6832,
+      "sent_h2_new": 6835,
+      "ws_echo": 820,
+      "ws_sent": 820
+    },
+    "duration_ms": 40860,
+    "end_offset_ms": 827772,
+    "failed_requests": 53,
+    "min_open_websockets": 20,
+    "phase": "6",
+    "slowest_new_connection_ms": 576.321,
+    "start_offset_ms": 786912,
+    "unannounced_cuts": 421,
+    "versions_seen": [
+      10
+    ],
+    "websocket_events": 0
+  }
+]

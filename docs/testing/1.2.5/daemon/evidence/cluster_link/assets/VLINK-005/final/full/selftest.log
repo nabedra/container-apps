@@ -1,0 +1,95 @@
+ok  token carries url, code, scope
+ok  deploy token carries workloads
+ok  check call: 200 with name, now, no requests
+ok  check call again: 200 (uses up nothing)
+ok  refuse_code: check 401
+ok  refuse_code: first key call 401
+ok  key without a code before binding: 401
+ok  first call with code and key: 200, code bound
+ok  check of a used code: 401
+ok  the same code with another key: 401
+ok  an unknown key: 401
+ok  the bound key without the code: 200
+ok  the bound key with its code again: 200 (lost answer)
+ok  a queued request is given with id, before, method, path, headers
+ok  listed in running: not given
+ok  not running and unanswered: given again, same before
+ok  answered: not given again
+ok  result: status, body, latency, given
+ok  repeated answer counted, not differing
+ok  a different repeated answer is marked
+ok  again: not to a call right after the answer
+ok  again: an answered request is given once more
+ok  queue_many: one answer carries all, in order, body as JSON
+ok  give_running: given although listed in running
+ok  three answers in one call
+ok  a request whose before has passed is still given
+ok  clock_offset_ms: now and before an hour ahead
+ok  extra and name appear in the answer
+ok  name None: no name field
+ok  at_once: wait is ignored
+ok  hold: nothing to give, held for wait
+ok  hold: wait 0 answers at once
+ok  hold: a queued request ends the hold
+ok  two calls at once are counted
+ok  a held call gets the 500 switched on while it waits
+ok  a held call gets the 401 switched on while it waits
+ok  hold_max_ms caps the hold
+ok  the cluster drops a held call: logged as client_gone
+ok  calls() shows a call that is still held
+ok  again: a held call ends for it, without it
+ok  again: the next call brings it
+ok  an ended call has end_t and is not open
+ok  close ends a held call without an answer
+ok  feed: the next one goes out in the answer to the answer, cycling
+ok  feed_stop: nothing new after it
+ok  status=500: every call
+ok  status=401: every call
+ok  status=413: every call
+ok  status=302: every call
+ok  status off
+ok  max_call_bytes: a large call is 413, not recorded
+ok  max_call_bytes: a small call passes
+ok  close: no answer
+ok  stall_ms: answered late
+ok  stall_ms: `now` is written after the wait
+ok  stall_ms past the caller's limit: no answer
+ok  transit_ms: `now` is written first, the answer arrives that much later
+ok  transit_ms past the caller's limit: no answer, the request does not count as given
+ok  transit_ms off: given at once
+ok  check_delay_ms: only check calls are late
+ok  pad_bytes: an answer over 8 MiB
+ok  garbage: 200 that is no JSON
+ok  refuse_key: key calls 401, check calls not
+ok  revoke: this link 401, another not
+ok  a switch for one link only
+ok  drop_requests: closed without the requests, then given
+ok  half_response: the answer is cut
+ok  drop_answers: no 200, not recorded
+ok  lose_ack: no 200, recorded
+ok  lose_ack: the repeat is counted
+ok  arm status: once
+ok  arm close: count calls
+ok  arm stall: once
+ok  every armed fault is listed in hits
+ok  disarm
+ok  too_large: only a call with answers, 413, not recorded
+ok  a check call and a refused call set no last_peer
+ok  first_ok_ms: not by a dropped, cut or unreadable answer
+ok  another key's call leaves last_peer
+ok  cert wrong_host: the handshake fails on the name
+ok  cert untrusted: the handshake fails on the issuer
+ok  cert good again
+ok  failed handshakes are logged
+ok  stop: connections refused
+ok  start: listening again, link still bound
+ok  stop ends a held call
+ok  probe: connected and refused counted
+ok  the log holds no key, code or token
+ok  credentials in answers are redacted in the log, whole in the result
+ok  a call's entry has arrival, key hash, running, answers, what was sent
+ok  has_code tells which calls carried the code
+ok  a code or token outside the code field is noticed
+ok  secrets files are 0600
+ok  no protocol violation was recorded except the planted header
+94 ok, 0 BAD

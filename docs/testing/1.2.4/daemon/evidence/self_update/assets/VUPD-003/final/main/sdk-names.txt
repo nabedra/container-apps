@@ -1,0 +1,586 @@
+nabedra_container_apps.App(id: 'str', *, image: 'str | PrivateImage', command: 'Sequence[str] | None' = None, env: 'Mapping[str, str | Secret] | None' = None, reserved_cpu: 'float' = 0.25, max_cpu: 'float | None' = None, reserved_memory: 'Size' = '256Mi', max_memory: 'Size | None' = None, files: 'Mapping[str, str | Secret] | None' = None, stop_timeout: 'Duration' = '30s', labels: 'Mapping[str, str] | None' = None, requires: 'Mapping[str, str] | None' = None, connects_to: 'Sequence[str] | None' = None, port: 'int | None' = 8080, health: 'str | None' = None, metrics_port: 'int | None' = None, routes: 'Sequence[str | Route] | None' = None, volumes: 'Mapping[str, Volume] | None' = None, scale: 'int | Autoscale' = 1, max_runtime: 'Duration | None' = None) -> 'None'
+nabedra_container_apps.App.from_dict(data: 'JSON') -> 'Self'
+nabedra_container_apps.App.to_dict(self) -> 'JSON'
+nabedra_container_apps.App.version
+nabedra_container_apps.AppCollection(transport: 'Transport') -> 'None'
+nabedra_container_apps.AppCollection.get(self, app_id: 'str') -> 'App'
+nabedra_container_apps.AppCollection.history(self, app_id: 'str', *, limit: 'int | None' = None) -> 'builtins.list[Revision]'
+nabedra_container_apps.AppCollection.list(self, *, labels: 'Mapping[str, str] | None' = None) -> 'builtins.list[App]'
+nabedra_container_apps.AppCollection.logs(self, app_id: 'str', *, follow: 'bool' = False, pod_id: 'str | None' = None, tail: 'int | None' = None, stream: "Literal['stdout', 'stderr', 'all']" = 'all') -> 'LogStream'
+nabedra_container_apps.AppCollection.metrics(self, app_id: 'str') -> 'Metrics'
+nabedra_container_apps.AppCollection.metrics_push(self, app_id: 'str', name: 'str', value: 'float', *, pod_id: 'str | None' = None, timestamp: 'datetime | None' = None) -> 'None'
+nabedra_container_apps.AppCollection.pods(self, app_id: 'str') -> 'builtins.list[Pod]'
+nabedra_container_apps.AppCollection.remove(self, app_id: 'str', *, disconnect: 'bool' = False, if_version: 'int | None' = None) -> 'builtins.list[Change]'
+nabedra_container_apps.AppCollection.restart(self, app_id: 'str') -> 'Deployment'
+nabedra_container_apps.AppCollection.rollback(self, app_id: 'str', revision: 'int', *, if_version: 'int | None' = None) -> 'Deployment'
+nabedra_container_apps.AppCollection.set_max_runtime(self, app_id: 'str', duration: 'Duration | None') -> 'None'
+nabedra_container_apps.AppCollection.sources(self, app_id: 'str') -> 'builtins.list[Source]'
+nabedra_container_apps.AppCollection.start(self, app_id: 'str') -> 'None'
+nabedra_container_apps.AppCollection.status(self, app_id: 'str') -> 'AppStatus'
+nabedra_container_apps.AppCollection.stop(self, app_id: 'str') -> 'None'
+nabedra_container_apps.AppStatus(id: 'str', max_runtime: 'str | None', started_at: 'datetime | None', expires_at: 'datetime | None', reason: 'str | None', revision: 'int', generation: 'int', desired_pods: 'int', ready_pods: 'int', running_pods: 'int', pending_pods: 'int', stopped: 'bool', state: '_AppState', message: 'str | None') -> None
+nabedra_container_apps.AppStatus.desired_pods
+nabedra_container_apps.AppStatus.expires_at
+nabedra_container_apps.AppStatus.generation
+nabedra_container_apps.AppStatus.id
+nabedra_container_apps.AppStatus.max_runtime
+nabedra_container_apps.AppStatus.message
+nabedra_container_apps.AppStatus.pending_pods
+nabedra_container_apps.AppStatus.ready_pods
+nabedra_container_apps.AppStatus.reason
+nabedra_container_apps.AppStatus.revision
+nabedra_container_apps.AppStatus.running_pods
+nabedra_container_apps.AppStatus.started_at
+nabedra_container_apps.AppStatus.state
+nabedra_container_apps.AppStatus.stopped
+nabedra_container_apps.AuthenticationError(message: 'str', *, code: 'str | None' = None, request_id: 'str | None' = None, status: 'int | None' = None, path: 'str | None' = None) -> 'None'
+nabedra_container_apps.AuthenticationError.add_note
+nabedra_container_apps.AuthenticationError.args
+nabedra_container_apps.AuthenticationError.code
+nabedra_container_apps.AuthenticationError.with_traceback
+nabedra_container_apps.Autoscale(*, min: 'int' = 1, max: 'int', rules: 'Sequence[Metric] | None' = None, scale_up_cooldown: 'Duration' = '30s', scale_down_cooldown: 'Duration' = '5m') -> 'None'
+nabedra_container_apps.Autoscale.from_dict(data: 'JSON') -> 'Self'
+nabedra_container_apps.Autoscale.to_dict(self) -> 'JSON'
+nabedra_container_apps.Certificate(id: 'str', domains: 'tuple[str, ...]', issuer: 'str', key_type: 'str', not_before: 'datetime', expires_at: 'datetime', created_at: 'datetime', routes: 'tuple[str, ...]') -> None
+nabedra_container_apps.Certificate.created_at
+nabedra_container_apps.Certificate.domains
+nabedra_container_apps.Certificate.expires_at
+nabedra_container_apps.Certificate.id
+nabedra_container_apps.Certificate.issuer
+nabedra_container_apps.Certificate.key_type
+nabedra_container_apps.Certificate.not_before
+nabedra_container_apps.Certificate.routes
+nabedra_container_apps.CertificateCollection(transport: 'Transport') -> 'None'
+nabedra_container_apps.CertificateCollection.add(self, *files: 'str | os.PathLike[str] | bytes', password: 'str | None' = None) -> 'Certificate'
+nabedra_container_apps.CertificateCollection.get(self, id: 'str') -> 'Certificate'
+nabedra_container_apps.CertificateCollection.list(self) -> 'builtins.list[Certificate]'
+nabedra_container_apps.CertificateCollection.remove(self, id: 'str', *, force: 'bool' = False) -> 'None'
+nabedra_container_apps.Change(action: "Literal['create', 'update', 'remove']", kind: 'str', resource_id: 'str', diff: 'JSON', requires_rollout: 'bool') -> None
+nabedra_container_apps.Change.action
+nabedra_container_apps.Change.diff
+nabedra_container_apps.Change.kind
+nabedra_container_apps.Change.requires_rollout
+nabedra_container_apps.Change.resource_id
+nabedra_container_apps.CheckResult(ok: 'bool', message: 'str | None') -> None
+nabedra_container_apps.CheckResult.message
+nabedra_container_apps.CheckResult.ok
+nabedra_container_apps.Cluster(endpoint: 'str', *, api_key: 'str', timeout: 'Timeout' = '30s') -> 'None'
+nabedra_container_apps.Cluster.close(self) -> 'None'
+nabedra_container_apps.Cluster.deploy(self, *resources: '_Declaration | Preview', refresh_images: 'bool' = False, dry_run: 'bool' = False, adopt: 'Sequence[str] | None' = None) -> 'Deployment | Preview'
+nabedra_container_apps.Cluster.endpoint
+nabedra_container_apps.Cluster.from_env() -> 'Cluster'
+nabedra_container_apps.Cluster.metrics(self) -> 'Metrics'
+nabedra_container_apps.Cluster.resources(self) -> 'ClusterResources'
+nabedra_container_apps.Cluster.resources_from_dict(data: 'JSON') -> 'tuple[_Declaration, ...]'
+nabedra_container_apps.Cluster.status(self) -> 'ClusterStatus'
+nabedra_container_apps.Cluster.watch(self, *, events: 'Sequence[str] | None' = None, cursor: 'int | None' = None) -> 'Watch'
+nabedra_container_apps.ClusterResources(capacity: 'Quantity', allocatable: 'Quantity', allocated: 'Quantity', available: 'Quantity', responder_reserved: 'Quantity | None' = None, responder_allocated: 'Quantity | None' = None) -> None
+nabedra_container_apps.ClusterResources.allocatable
+nabedra_container_apps.ClusterResources.allocated
+nabedra_container_apps.ClusterResources.available
+nabedra_container_apps.ClusterResources.capacity
+nabedra_container_apps.ClusterResources.responder_allocated
+nabedra_container_apps.ClusterResources.responder_reserved
+nabedra_container_apps.ClusterStatus(id: 'str', name: 'str', revision: 'int', leader_id: 'str | None', voter_ids: 'list[str]', voter_addresses: 'dict[str, str]', quorum_available: 'bool', machine_count: 'int', app_count: 'int', pod_count: 'int') -> None
+nabedra_container_apps.ClusterStatus.app_count
+nabedra_container_apps.ClusterStatus.id
+nabedra_container_apps.ClusterStatus.leader_id
+nabedra_container_apps.ClusterStatus.machine_count
+nabedra_container_apps.ClusterStatus.name
+nabedra_container_apps.ClusterStatus.pod_count
+nabedra_container_apps.ClusterStatus.quorum_available
+nabedra_container_apps.ClusterStatus.revision
+nabedra_container_apps.ClusterStatus.voter_addresses
+nabedra_container_apps.ClusterStatus.voter_ids
+nabedra_container_apps.ConflictError(message: 'str', *, code: 'str | None' = None, request_id: 'str | None' = None, status: 'int | None' = None, path: 'str | None' = None) -> 'None'
+nabedra_container_apps.ConflictError.add_note
+nabedra_container_apps.ConflictError.args
+nabedra_container_apps.ConflictError.code
+nabedra_container_apps.ConflictError.with_traceback
+nabedra_container_apps.ContainerAppsError(message: 'str', *, code: 'str | None' = None, request_id: 'str | None' = None, status: 'int | None' = None, path: 'str | None' = None) -> 'None'
+nabedra_container_apps.ContainerAppsError.add_note
+nabedra_container_apps.ContainerAppsError.args
+nabedra_container_apps.ContainerAppsError.code
+nabedra_container_apps.ContainerAppsError.with_traceback
+nabedra_container_apps.CursorExpiredError(message: 'str', *, code: 'str | None' = None, request_id: 'str | None' = None, status: 'int | None' = None, path: 'str | None' = None) -> 'None'
+nabedra_container_apps.CursorExpiredError.add_note
+nabedra_container_apps.CursorExpiredError.args
+nabedra_container_apps.CursorExpiredError.code
+nabedra_container_apps.CursorExpiredError.with_traceback
+nabedra_container_apps.Delivery(id: 'str', event_id: 'int', attempts: 'int', state: "Literal['pending', 'delivered', 'failed']", last_attempt_at: 'datetime | None', message: 'str | None') -> None
+nabedra_container_apps.Delivery.attempts
+nabedra_container_apps.Delivery.event_id
+nabedra_container_apps.Delivery.id
+nabedra_container_apps.Delivery.last_attempt_at
+nabedra_container_apps.Delivery.message
+nabedra_container_apps.Delivery.state
+nabedra_container_apps.Deployment(id: 'str', kind: 'str', resource_id: 'str', app_id: 'str | None', revision: 'int', action: 'DeploymentAction', changes: 'list[Change]', _transport: 'Transport') -> None
+nabedra_container_apps.Deployment.action
+nabedra_container_apps.Deployment.app_id
+nabedra_container_apps.Deployment.changes
+nabedra_container_apps.Deployment.id
+nabedra_container_apps.Deployment.kind
+nabedra_container_apps.Deployment.resource_id
+nabedra_container_apps.Deployment.revision
+nabedra_container_apps.Deployment.status(self) -> 'DeploymentStatus'
+nabedra_container_apps.Deployment.wait_ready(self, *, timeout: 'Timeout | None' = '5m') -> 'DeploymentStatus'
+nabedra_container_apps.DeploymentError(message: 'str', state: 'str', deployment_id: 'str', targets: 'tuple[AppStatus, ...]') -> 'None'
+nabedra_container_apps.DeploymentError.add_note
+nabedra_container_apps.DeploymentError.args
+nabedra_container_apps.DeploymentError.code
+nabedra_container_apps.DeploymentError.with_traceback
+nabedra_container_apps.DeploymentStatus(id: 'str', revision: 'int', state: 'DeploymentState', apps: 'list[AppStatus]', message: 'str | None') -> None
+nabedra_container_apps.DeploymentStatus.apps
+nabedra_container_apps.DeploymentStatus.id
+nabedra_container_apps.DeploymentStatus.message
+nabedra_container_apps.DeploymentStatus.revision
+nabedra_container_apps.DeploymentStatus.state
+nabedra_container_apps.Event(id: 'int', cursor: 'int', type: 'str', timestamp: 'datetime', cluster_id: 'str', app_id: 'str | None', machine_id: 'str | None', data: 'JSON', job_id: 'str | None' = None, run_id: 'str | None' = None) -> None
+nabedra_container_apps.Event.app_id
+nabedra_container_apps.Event.cluster_id
+nabedra_container_apps.Event.cursor
+nabedra_container_apps.Event.data
+nabedra_container_apps.Event.from_env() -> 'Event'
+nabedra_container_apps.Event.id
+nabedra_container_apps.Event.job_id
+nabedra_container_apps.Event.machine_id
+nabedra_container_apps.Event.run_id
+nabedra_container_apps.Event.timestamp
+nabedra_container_apps.Event.type
+nabedra_container_apps.ForbiddenError(message: 'str', *, code: 'str | None' = None, request_id: 'str | None' = None, status: 'int | None' = None, path: 'str | None' = None) -> 'None'
+nabedra_container_apps.ForbiddenError.add_note
+nabedra_container_apps.ForbiddenError.args
+nabedra_container_apps.ForbiddenError.code
+nabedra_container_apps.ForbiddenError.with_traceback
+nabedra_container_apps.Held(pods: 'int', reserved_cpu: 'float', max_cpu: 'float', reserved_memory: 'int', max_memory: 'int', disk: 'int') -> None
+nabedra_container_apps.Held.disk
+nabedra_container_apps.Held.max_cpu
+nabedra_container_apps.Held.max_memory
+nabedra_container_apps.Held.pods
+nabedra_container_apps.Held.reserved_cpu
+nabedra_container_apps.Held.reserved_memory
+nabedra_container_apps.Job(id: 'str', *, image: 'str | PrivateImage', command: 'Sequence[str] | None' = None, env: 'Mapping[str, str | Secret] | None' = None, reserved_cpu: 'float' = 0.25, max_cpu: 'float | None' = None, reserved_memory: 'Size' = '256Mi', max_memory: 'Size | None' = None, files: 'Mapping[str, str | Secret] | None' = None, stop_timeout: 'Duration' = '30s', labels: 'Mapping[str, str] | None' = None, requires: 'Mapping[str, str] | None' = None, connects_to: 'Sequence[str] | None' = None, schedule: 'str | None' = None, timezone: 'str | None' = None, on: 'Sequence[str] | None' = None, infrastructure: 'bool' = False, timeout: 'Duration' = '1h', retries: 'int | None' = None, overlap: "Literal['skip', 'allow'] | None" = None) -> 'None'
+nabedra_container_apps.Job.from_dict(data: 'JSON') -> 'Self'
+nabedra_container_apps.Job.incarnation
+nabedra_container_apps.Job.paused
+nabedra_container_apps.Job.to_dict(self) -> 'JSON'
+nabedra_container_apps.Job.version
+nabedra_container_apps.JobCollection(transport: 'Transport') -> 'None'
+nabedra_container_apps.JobCollection.get(self, job_id: 'str') -> 'Job'
+nabedra_container_apps.JobCollection.list(self) -> 'builtins.list[Job]'
+nabedra_container_apps.JobCollection.pause(self, job_id: 'str') -> 'None'
+nabedra_container_apps.JobCollection.remove(self, job_id: 'str', *, if_version: 'int | None' = None) -> 'None'
+nabedra_container_apps.JobCollection.resume(self, job_id: 'str') -> 'None'
+nabedra_container_apps.JobCollection.run(self, job_id: 'str') -> 'JobRun'
+nabedra_container_apps.JobRun(id: 'str', job_id: 'str', trigger: 'str', job_incarnation: 'int | None', image: 'str | None', event_id: 'int | None', scheduled_at: 'datetime | None', attempts: 'tuple[JSON, ...]', reason: 'str | None', revision: 'int', attempt: 'int', state: 'RunState', created_at: 'datetime', started_at: 'datetime | None', finished_at: 'datetime | None', exit_code: 'int | None', message: 'str | None', usage: 'UsageRow | None') -> None
+nabedra_container_apps.JobRun.attempt
+nabedra_container_apps.JobRun.attempts
+nabedra_container_apps.JobRun.created_at
+nabedra_container_apps.JobRun.event_id
+nabedra_container_apps.JobRun.exit_code
+nabedra_container_apps.JobRun.finished_at
+nabedra_container_apps.JobRun.id
+nabedra_container_apps.JobRun.image
+nabedra_container_apps.JobRun.job_id
+nabedra_container_apps.JobRun.job_incarnation
+nabedra_container_apps.JobRun.message
+nabedra_container_apps.JobRun.reason
+nabedra_container_apps.JobRun.revision
+nabedra_container_apps.JobRun.scheduled_at
+nabedra_container_apps.JobRun.started_at
+nabedra_container_apps.JobRun.state
+nabedra_container_apps.JobRun.trigger
+nabedra_container_apps.JobRun.usage
+nabedra_container_apps.JobRunCollection(transport: 'Transport') -> 'None'
+nabedra_container_apps.JobRunCollection.cancel(self, run_id: 'str') -> 'None'
+nabedra_container_apps.JobRunCollection.get(self, run_id: 'str') -> 'JobRun'
+nabedra_container_apps.JobRunCollection.list(self, job_id: 'str | None' = None, *, state: 'RunState | None' = None, limit: 'int | None' = None) -> 'builtins.list[JobRun]'
+nabedra_container_apps.JobRunCollection.logs(self, run_id: 'str', *, attempt: 'int | None' = None, follow: 'bool' = False, tail: 'int | None' = None) -> 'LogStream'
+nabedra_container_apps.JobRunCollection.wait(self, run_id: 'str', *, timeout: 'Timeout | None' = '5m') -> 'JobRun'
+nabedra_container_apps.Link(id: 'str', url: 'str', name: 'str | None', scope: 'TokenScope', workloads: 'tuple[str, ...]', state: "Literal['connecting', 'connected', 'failing']", reason: 'str | None', last_answer_at: 'datetime | None', created_at: 'datetime') -> None
+nabedra_container_apps.Link.created_at
+nabedra_container_apps.Link.id
+nabedra_container_apps.Link.last_answer_at
+nabedra_container_apps.Link.name
+nabedra_container_apps.Link.reason
+nabedra_container_apps.Link.scope
+nabedra_container_apps.Link.state
+nabedra_container_apps.Link.url
+nabedra_container_apps.Link.workloads
+nabedra_container_apps.LinkCollection(transport: 'Transport') -> 'None'
+nabedra_container_apps.LinkCollection.list(self) -> 'builtins.list[Link]'
+nabedra_container_apps.LinkCollection.remove(self, id: 'str') -> 'None'
+nabedra_container_apps.Log(timestamp: 'datetime | None', app_id: 'str | None', pod_id: 'str | None', stream: "Literal['stdout', 'stderr', 'unknown']", message: 'str', job_id: 'str | None' = None, run_id: 'str | None' = None, attempt: 'int | None' = None) -> None
+nabedra_container_apps.Log.app_id
+nabedra_container_apps.Log.attempt
+nabedra_container_apps.Log.job_id
+nabedra_container_apps.Log.message
+nabedra_container_apps.Log.pod_id
+nabedra_container_apps.Log.run_id
+nabedra_container_apps.Log.stream
+nabedra_container_apps.Log.timestamp
+nabedra_container_apps.LogStream(stream: 'Stream') -> 'None'
+nabedra_container_apps.LogStream.close(self) -> 'None'
+nabedra_container_apps.Login(*, username: 'str', password: 'Secret') -> 'None'
+nabedra_container_apps.Login.from_dict(data: 'JSON') -> 'Self'
+nabedra_container_apps.Login.to_dict(self) -> 'JSON'
+nabedra_container_apps.Machine(id: 'str', address: 'str', role: "Literal['worker', 'controller']", raft_role: "Literal['leader', 'follower', 'learner'] | None", ingress: 'bool', zone: 'str | None', cloud: 'str | None', instance_id: 'str | None', instance_type: 'str | None', labels: 'dict[str, str]', architecture: 'str', daemon_version: 'str', state: 'MachineState', idle_since: 'datetime | None', last_seen: 'datetime | None', resources: 'ClusterResources') -> None
+nabedra_container_apps.Machine.address
+nabedra_container_apps.Machine.architecture
+nabedra_container_apps.Machine.cloud
+nabedra_container_apps.Machine.daemon_version
+nabedra_container_apps.Machine.id
+nabedra_container_apps.Machine.idle_since
+nabedra_container_apps.Machine.ingress
+nabedra_container_apps.Machine.instance_id
+nabedra_container_apps.Machine.instance_type
+nabedra_container_apps.Machine.labels
+nabedra_container_apps.Machine.last_seen
+nabedra_container_apps.Machine.raft_role
+nabedra_container_apps.Machine.resources
+nabedra_container_apps.Machine.role
+nabedra_container_apps.Machine.state
+nabedra_container_apps.Machine.zone
+nabedra_container_apps.MachineCollection(transport: 'Transport') -> 'None'
+nabedra_container_apps.MachineCollection.drain(self, machine_id: 'str', *, timeout: 'Timeout | None' = '10m') -> 'None'
+nabedra_container_apps.MachineCollection.drain_status(self, machine_id: 'str') -> 'dict[str, Any]'
+nabedra_container_apps.MachineCollection.get(self, machine_id: 'str') -> 'Machine'
+nabedra_container_apps.MachineCollection.invite(self, *, role: "Literal['worker', 'controller']" = 'worker', labels: 'Mapping[str, str] | None' = None, expires_in: 'Duration' = '15m', max_uses: 'int' = 1) -> 'Token'
+nabedra_container_apps.MachineCollection.label(self, machine_id: 'str', labels: 'Mapping[str, str | None]') -> 'None'
+nabedra_container_apps.MachineCollection.list(self, *, labels: 'Mapping[str, str] | None' = None, state: 'MachineState | None' = None) -> 'builtins.list[Machine]'
+nabedra_container_apps.MachineCollection.metrics(self, machine_id: 'str') -> 'Metrics'
+nabedra_container_apps.MachineCollection.pods(self, machine_id: 'str') -> 'builtins.list[Pod]'
+nabedra_container_apps.MachineCollection.remove(self, machine_id: 'str', *, force: 'bool' = False) -> 'None'
+nabedra_container_apps.MachineScale(*, min: 'int' = 0, max: 'int') -> 'None'
+nabedra_container_apps.MachineScale.from_dict(data: 'JSON') -> 'Self'
+nabedra_container_apps.MachineScale.to_dict(self) -> 'JSON'
+nabedra_container_apps.MachineScale.version
+nabedra_container_apps.MachineScaleCollection(transport: 'Transport') -> 'None'
+nabedra_container_apps.MachineScaleCollection.get(self) -> 'MachineScaleStatus'
+nabedra_container_apps.MachineScaleCollection.remove(self, *, if_version: 'int | None' = None) -> 'None'
+nabedra_container_apps.MachineScaleStatus(min: 'int', max: 'int', workers: 'int', joining: 'int', version: 'int | None' = None) -> None
+nabedra_container_apps.MachineScaleStatus.joining
+nabedra_container_apps.MachineScaleStatus.max
+nabedra_container_apps.MachineScaleStatus.min
+nabedra_container_apps.MachineScaleStatus.version
+nabedra_container_apps.MachineScaleStatus.workers
+nabedra_container_apps.MachineUpdate(machine_id: 'str', role: 'str', version: 'str', state: 'str', reason: 'str | None') -> None
+nabedra_container_apps.MachineUpdate.machine_id
+nabedra_container_apps.MachineUpdate.reason
+nabedra_container_apps.MachineUpdate.role
+nabedra_container_apps.MachineUpdate.state
+nabedra_container_apps.MachineUpdate.version
+nabedra_container_apps.Metric(type: "Literal['cpu', 'memory', 'custom']", *, target: 'float', name: 'str | None' = None, aggregation: "Literal['total', 'mean'] | None" = None, source: "Literal['app', 'external'] | None" = None, max_age: 'Duration | None' = None) -> 'None'
+nabedra_container_apps.Metric.cpu(*, target: 'float') -> 'Self'
+nabedra_container_apps.Metric.custom(name: 'str', *, target: 'float', aggregation: "Literal['total', 'mean']" = 'total', source: "Literal['app', 'external']" = 'app', max_age: 'Duration' = '60s') -> 'Self'
+nabedra_container_apps.Metric.from_dict(data: 'JSON') -> 'Self'
+nabedra_container_apps.Metric.memory(*, target: 'float') -> 'Self'
+nabedra_container_apps.Metric.to_dict(self) -> 'JSON'
+nabedra_container_apps.Metrics(timestamp: 'datetime', cpu_usage: 'float | None', memory_usage: 'int | None', custom: 'dict[str, float]') -> None
+nabedra_container_apps.Metrics.cpu_usage
+nabedra_container_apps.Metrics.custom
+nabedra_container_apps.Metrics.memory_usage
+nabedra_container_apps.Metrics.timestamp
+nabedra_container_apps.NotFoundError(message: 'str', *, code: 'str | None' = None, request_id: 'str | None' = None, status: 'int | None' = None, path: 'str | None' = None) -> 'None'
+nabedra_container_apps.NotFoundError.add_note
+nabedra_container_apps.NotFoundError.args
+nabedra_container_apps.NotFoundError.code
+nabedra_container_apps.NotFoundError.with_traceback
+nabedra_container_apps.Pod(id: 'str', app_id: 'str | None', slot: 'int | None', job_id: 'str | None', run_id: 'str | None', reserved_cpu: 'float', max_cpu: 'float', reserved_memory: 'int', max_memory: 'int', machine_id: 'str | None', generation: 'int', image: 'str', state: 'PodState', ready: 'bool', addresses: 'list[str]', created_at: 'datetime', message: 'str | None', cpu_usage: 'float | None', memory_usage: 'int | None') -> None
+nabedra_container_apps.Pod.addresses
+nabedra_container_apps.Pod.app_id
+nabedra_container_apps.Pod.cpu_usage
+nabedra_container_apps.Pod.created_at
+nabedra_container_apps.Pod.generation
+nabedra_container_apps.Pod.id
+nabedra_container_apps.Pod.image
+nabedra_container_apps.Pod.job_id
+nabedra_container_apps.Pod.machine_id
+nabedra_container_apps.Pod.max_cpu
+nabedra_container_apps.Pod.max_memory
+nabedra_container_apps.Pod.memory_usage
+nabedra_container_apps.Pod.message
+nabedra_container_apps.Pod.ready
+nabedra_container_apps.Pod.reserved_cpu
+nabedra_container_apps.Pod.reserved_memory
+nabedra_container_apps.Pod.run_id
+nabedra_container_apps.Pod.slot
+nabedra_container_apps.Pod.state
+nabedra_container_apps.Preview(changes: 'tuple[Change, ...]', resolved_images: 'dict[str, dict[str, str]]', review_token: 'str', _request: 'str') -> None
+nabedra_container_apps.Preview.changes
+nabedra_container_apps.Preview.resolved_images
+nabedra_container_apps.Preview.review_token
+nabedra_container_apps.PrivateImage(ref: 'str', *, credentials: 'Login | IAM') -> 'None'
+nabedra_container_apps.PrivateImage.from_dict(data: 'JSON') -> 'Self'
+nabedra_container_apps.PrivateImage.to_dict(self) -> 'JSON'
+nabedra_container_apps.Quantity(cpu: 'float', memory: 'int', disk: 'int') -> None
+nabedra_container_apps.Quantity.cpu
+nabedra_container_apps.Quantity.disk
+nabedra_container_apps.Quantity.memory
+nabedra_container_apps.Quota(selector: 'Mapping[str, str]', cpu: 'float | None', memory: 'int | None', pods: 'int | None', explicit: 'bool', held: 'Held') -> None
+nabedra_container_apps.Quota.cpu
+nabedra_container_apps.Quota.explicit
+nabedra_container_apps.Quota.held
+nabedra_container_apps.Quota.memory
+nabedra_container_apps.Quota.pods
+nabedra_container_apps.Quota.selector
+nabedra_container_apps.QuotaCollection(transport: 'Transport') -> 'None'
+nabedra_container_apps.QuotaCollection.get(self, selector: 'Mapping[str, str]') -> 'Quota'
+nabedra_container_apps.QuotaCollection.list(self) -> 'builtins.list[Quota]'
+nabedra_container_apps.QuotaCollection.remove(self, selector: 'Mapping[str, str]') -> 'None'
+nabedra_container_apps.QuotaCollection.set(self, selector: 'Mapping[str, str]', *, cpu: 'float | None' = None, memory: 'Size | None' = None, pods: 'int | None' = None) -> 'Quota'
+nabedra_container_apps.Revision(id: 'int', kind: 'str', resource_id: 'str', created_at: 'datetime', spec: 'JSON', resolved_images: 'dict[str, str]') -> None
+nabedra_container_apps.Revision.created_at
+nabedra_container_apps.Revision.id
+nabedra_container_apps.Revision.kind
+nabedra_container_apps.Revision.resolved_images
+nabedra_container_apps.Revision.resource_id
+nabedra_container_apps.Revision.spec
+nabedra_container_apps.Route(domain: 'str', *, path: 'str' = '/', https: "bool | Literal['internal']" = True) -> 'None'
+nabedra_container_apps.Route.from_dict(data: 'JSON') -> 'Self'
+nabedra_container_apps.Route.id
+nabedra_container_apps.Route.to_dict(self) -> 'JSON'
+nabedra_container_apps.Secret(name: 'str') -> 'None'
+nabedra_container_apps.Secret.from_dict(data: 'JSON') -> 'Self'
+nabedra_container_apps.Secret.to_dict(self) -> 'JSON'
+nabedra_container_apps.SecretCollection(transport: 'Transport') -> 'None'
+nabedra_container_apps.SecretCollection.get(self, name: 'str') -> 'SecretInfo'
+nabedra_container_apps.SecretCollection.list(self) -> 'builtins.list[SecretInfo]'
+nabedra_container_apps.SecretCollection.remove(self, name: 'str') -> 'None'
+nabedra_container_apps.SecretCollection.set(self, name: 'str', value: 'str') -> 'SecretInfo'
+nabedra_container_apps.SecretInfo(id: 'str', version: 'int', updated_at: 'datetime') -> None
+nabedra_container_apps.SecretInfo.id
+nabedra_container_apps.SecretInfo.updated_at
+nabedra_container_apps.SecretInfo.version
+nabedra_container_apps.Source(kind: "Literal['app', 'job']", id: 'str', protocol: "Literal['tcp', 'udp']") -> None
+nabedra_container_apps.Source.id
+nabedra_container_apps.Source.kind
+nabedra_container_apps.Source.protocol
+nabedra_container_apps.Token(id: 'str', scope: 'TokenScope', value: 'str | None', bootstrap: 'str | None', expires_at: 'datetime | None', uses_left: 'int | None', workloads: 'tuple[str, ...]') -> None
+nabedra_container_apps.Token.bootstrap
+nabedra_container_apps.Token.expires_at
+nabedra_container_apps.Token.id
+nabedra_container_apps.Token.scope
+nabedra_container_apps.Token.uses_left
+nabedra_container_apps.Token.value
+nabedra_container_apps.Token.workloads
+nabedra_container_apps.TokenCollection(transport: 'Transport') -> 'None'
+nabedra_container_apps.TokenCollection.create(self, *, scope: "Literal['admin', 'read', 'infrastructure', 'deploy', 'billing']", expires_in: 'Duration | None' = None, workloads: 'Sequence[str] | None' = None) -> 'Token'
+nabedra_container_apps.TokenCollection.list(self) -> 'builtins.list[Token]'
+nabedra_container_apps.TokenCollection.revoke(self, token_id: 'str') -> 'None'
+nabedra_container_apps.TransportError(message: 'str', *, code: 'str | None' = None, request_id: 'str | None' = None, status: 'int | None' = None, path: 'str | None' = None) -> 'None'
+nabedra_container_apps.TransportError.add_note
+nabedra_container_apps.TransportError.args
+nabedra_container_apps.TransportError.code
+nabedra_container_apps.TransportError.with_traceback
+nabedra_container_apps.UnavailableError(message: 'str', *, code: 'str | None' = None, request_id: 'str | None' = None, status: 'int | None' = None, path: 'str | None' = None) -> 'None'
+nabedra_container_apps.UnavailableError.add_note
+nabedra_container_apps.UnavailableError.args
+nabedra_container_apps.UnavailableError.code
+nabedra_container_apps.UnavailableError.with_traceback
+nabedra_container_apps.UnknownOutcomeError(message: 'str', *, code: 'str | None' = None, request_id: 'str | None' = None, status: 'int | None' = None, path: 'str | None' = None) -> 'None'
+nabedra_container_apps.UnknownOutcomeError.add_note
+nabedra_container_apps.UnknownOutcomeError.args
+nabedra_container_apps.UnknownOutcomeError.code
+nabedra_container_apps.UnknownOutcomeError.with_traceback
+nabedra_container_apps.UpdateCheck(at: 'datetime', result: 'str', version: 'str | None', message: 'str') -> None
+nabedra_container_apps.UpdateCheck.at
+nabedra_container_apps.UpdateCheck.message
+nabedra_container_apps.UpdateCheck.result
+nabedra_container_apps.UpdateCheck.version
+nabedra_container_apps.UpdateCollection(transport: 'Transport') -> 'None'
+nabedra_container_apps.UpdateCollection.start(self) -> 'UpdateStatus'
+nabedra_container_apps.UpdateCollection.status(self) -> 'UpdateStatus'
+nabedra_container_apps.UpdateStatus(version: 'str', target: 'str | None', state: 'str', reason: 'str | None', automatic: 'bool', source: 'str', last_check: 'UpdateCheck | None', next_check: 'datetime | None', machines: 'tuple[MachineUpdate, ...]') -> None
+nabedra_container_apps.UpdateStatus.automatic
+nabedra_container_apps.UpdateStatus.last_check
+nabedra_container_apps.UpdateStatus.machines
+nabedra_container_apps.UpdateStatus.next_check
+nabedra_container_apps.UpdateStatus.reason
+nabedra_container_apps.UpdateStatus.source
+nabedra_container_apps.UpdateStatus.state
+nabedra_container_apps.UpdateStatus.target
+nabedra_container_apps.UpdateStatus.version
+nabedra_container_apps.Updates(*, automatic: 'bool' = True, source: 'str | None' = None) -> 'None'
+nabedra_container_apps.Updates.from_dict(data: 'JSON') -> 'Self'
+nabedra_container_apps.Updates.to_dict(self) -> 'JSON'
+nabedra_container_apps.Updates.version
+nabedra_container_apps.UsageBatch(id: 'str', cluster_id: 'str', split: 'str | None', records: 'tuple[UsageRecord, ...]') -> None
+nabedra_container_apps.UsageBatch.cluster_id
+nabedra_container_apps.UsageBatch.id
+nabedra_container_apps.UsageBatch.records
+nabedra_container_apps.UsageBatch.split
+nabedra_container_apps.UsageCollection(transport: 'Transport') -> 'None'
+nabedra_container_apps.UsageCollection.get(self) -> 'UsageStatus'
+nabedra_container_apps.UsageCollection.remove(self, *, if_version: 'int | None' = None) -> 'None'
+nabedra_container_apps.UsageCollection.test(self) -> 'CheckResult'
+nabedra_container_apps.UsageRecord(id: 'str', kind: 'str', resource_id: 'str', labels: 'Mapping[str, str]', machine_labels: 'Mapping[str, str]', start: 'datetime', end: 'datetime', usage: 'Mapping[str, int]', held: 'Held') -> None
+nabedra_container_apps.UsageRecord.end
+nabedra_container_apps.UsageRecord.held
+nabedra_container_apps.UsageRecord.id
+nabedra_container_apps.UsageRecord.kind
+nabedra_container_apps.UsageRecord.labels
+nabedra_container_apps.UsageRecord.machine_labels
+nabedra_container_apps.UsageRecord.resource_id
+nabedra_container_apps.UsageRecord.start
+nabedra_container_apps.UsageRecord.usage
+nabedra_container_apps.UsageRow(day: 'date | None', group: 'dict[str, str | None]', pod_ms: 'int', cpu_reserved_core_ms: 'int', cpu_used_core_ms: 'int', cpu_burst_core_ms: 'int', memory_reserved_mib_ms: 'int', memory_used_mib_ms: 'int', memory_burst_mib_ms: 'int', disk_mib_ms: 'int', complete: 'bool') -> None
+nabedra_container_apps.UsageRow.complete
+nabedra_container_apps.UsageRow.cpu_burst_core_ms
+nabedra_container_apps.UsageRow.cpu_reserved_core_ms
+nabedra_container_apps.UsageRow.cpu_used_core_ms
+nabedra_container_apps.UsageRow.day
+nabedra_container_apps.UsageRow.disk_mib_ms
+nabedra_container_apps.UsageRow.group
+nabedra_container_apps.UsageRow.memory_burst_mib_ms
+nabedra_container_apps.UsageRow.memory_reserved_mib_ms
+nabedra_container_apps.UsageRow.memory_used_mib_ms
+nabedra_container_apps.UsageRow.pod_ms
+nabedra_container_apps.UsageStatus(url: 'str', secret: 'Secret', every: 'str', split_by: 'str | None', undelivered: 'int', oldest_undelivered: 'datetime | None', last_error: 'str | None', version: 'int | None' = None) -> None
+nabedra_container_apps.UsageStatus.every
+nabedra_container_apps.UsageStatus.last_error
+nabedra_container_apps.UsageStatus.oldest_undelivered
+nabedra_container_apps.UsageStatus.secret
+nabedra_container_apps.UsageStatus.split_by
+nabedra_container_apps.UsageStatus.undelivered
+nabedra_container_apps.UsageStatus.url
+nabedra_container_apps.UsageStatus.version
+nabedra_container_apps.UsageWebhook(*, url: 'str', secret: 'Secret', every: 'Duration' = '60s', split_by: 'str | None' = None) -> 'None'
+nabedra_container_apps.UsageWebhook.from_dict(data: 'JSON') -> 'Self'
+nabedra_container_apps.UsageWebhook.to_dict(self) -> 'JSON'
+nabedra_container_apps.UsageWebhook.version
+nabedra_container_apps.ValidationError(message: 'str', *, code: 'str | None' = None, request_id: 'str | None' = None, status: 'int | None' = None, path: 'str | None' = None) -> 'None'
+nabedra_container_apps.ValidationError.add_note
+nabedra_container_apps.ValidationError.args
+nabedra_container_apps.ValidationError.code
+nabedra_container_apps.ValidationError.with_traceback
+nabedra_container_apps.Volume(name: 'str', *, type: "Literal['ephemeral', 'local', 'persistent', 'shared']" = 'ephemeral', size: 'Size | None' = None, retain: 'bool' = <object object at 0x715ac2b78880>) -> 'None'
+nabedra_container_apps.Volume.from_dict(data: 'JSON') -> 'Self'
+nabedra_container_apps.Volume.to_dict(self) -> 'JSON'
+nabedra_container_apps.VolumeCollection(transport: 'Transport') -> 'None'
+nabedra_container_apps.VolumeCollection.done(self, request_id: 'str', *, external_id: 'str | None' = None, nfs: 'str | None' = None, device: 'str | None' = None) -> 'None'
+nabedra_container_apps.VolumeCollection.failed(self, request_id: 'str', message: 'str') -> 'None'
+nabedra_container_apps.VolumeCollection.get(self, volume_id: 'str') -> 'VolumeStatus'
+nabedra_container_apps.VolumeCollection.list(self, *, state: 'str | None' = None, app_id: 'str | None' = None) -> 'builtins.list[VolumeStatus]'
+nabedra_container_apps.VolumeCollection.remove(self, volume_id: 'str') -> 'None'
+nabedra_container_apps.VolumeStatus(id: 'str', type: 'str | None', app_incarnation: 'int | str | None', request_id: 'str | None', app_id: 'str', name: 'str', slot: 'int | None', backing: "Literal['local', 'external']", external_id: 'str | None', zone: 'str | None', machine_id: 'str | None', size_bytes: 'int | None', state: '_VolumeState', message: 'str | None') -> None
+nabedra_container_apps.VolumeStatus.app_id
+nabedra_container_apps.VolumeStatus.app_incarnation
+nabedra_container_apps.VolumeStatus.backing
+nabedra_container_apps.VolumeStatus.external_id
+nabedra_container_apps.VolumeStatus.id
+nabedra_container_apps.VolumeStatus.machine_id
+nabedra_container_apps.VolumeStatus.message
+nabedra_container_apps.VolumeStatus.name
+nabedra_container_apps.VolumeStatus.request_id
+nabedra_container_apps.VolumeStatus.size_bytes
+nabedra_container_apps.VolumeStatus.slot
+nabedra_container_apps.VolumeStatus.state
+nabedra_container_apps.VolumeStatus.type
+nabedra_container_apps.VolumeStatus.zone
+nabedra_container_apps.WaitTimeoutError(message: 'str', *, code: 'str | None' = None, request_id: 'str | None' = None, status: 'int | None' = None, path: 'str | None' = None) -> 'None'
+nabedra_container_apps.WaitTimeoutError.add_note
+nabedra_container_apps.WaitTimeoutError.args
+nabedra_container_apps.WaitTimeoutError.characters_written
+nabedra_container_apps.WaitTimeoutError.code
+nabedra_container_apps.WaitTimeoutError.errno
+nabedra_container_apps.WaitTimeoutError.filename
+nabedra_container_apps.WaitTimeoutError.filename2
+nabedra_container_apps.WaitTimeoutError.strerror
+nabedra_container_apps.WaitTimeoutError.with_traceback
+nabedra_container_apps.Watch(transport: 'Transport', events: 'Sequence[str] | None', cursor: 'int | None') -> 'None'
+nabedra_container_apps.Watch.close(self) -> 'None'
+nabedra_container_apps.Watch.cursor
+nabedra_container_apps.Webhook(id: 'str', *, url: 'str', events: 'Sequence[str]', secret: 'Secret', infrastructure: 'bool' = False) -> 'None'
+nabedra_container_apps.Webhook.from_dict(data: 'JSON') -> 'Self'
+nabedra_container_apps.Webhook.to_dict(self) -> 'JSON'
+nabedra_container_apps.Webhook.version
+nabedra_container_apps.WebhookCollection(transport: 'Transport') -> 'None'
+nabedra_container_apps.WebhookCollection.deliveries(self, id: 'str', *, limit: 'int | None' = None) -> 'builtins.list[Delivery]'
+nabedra_container_apps.WebhookCollection.get(self, id: 'str') -> 'Webhook'
+nabedra_container_apps.WebhookCollection.list(self) -> 'builtins.list[Webhook]'
+nabedra_container_apps.WebhookCollection.remove(self, id: 'str', *, if_version: 'int | None' = None) -> 'None'
+nabedra_container_apps.WebhookCollection.test(self, id: 'str') -> 'CheckResult'
+nabedra_container_apps.__version__
+nabedra_container_apps._common.OPAQUE_ID
+nabedra_container_apps._common.check_dns_id(value: 'object', path: 'str') -> 'str'
+nabedra_container_apps._common.check_flag(value: 'object', path: 'str') -> 'bool'
+nabedra_container_apps._common.check_limit(value: 'object', path: 'str' = 'limit') -> 'int | None'
+nabedra_container_apps._common.check_opaque_id(value: 'object', path: 'str') -> 'str'
+nabedra_container_apps._common.check_text(value: 'object', path: 'str', *, max_length: 'int' = 1024) -> 'str'
+nabedra_container_apps._common.duration_ms(value: 'object', path: 'str') -> 'int'
+nabedra_container_apps._common.items_of(values: 'Sequence[Any]', read: 'Callable[[Any, str], _R]') -> 'list[_R]'
+nabedra_container_apps._common.label_query(labels: 'Mapping[str, str] | None', path: 'str' = 'labels') -> 'list[tuple[str, str]]'
+nabedra_container_apps._common.malformed(what: 'str', reason: 'str', path: 'str | None' = None) -> 'ContainerAppsError'
+nabedra_container_apps._common.masked(cls: '_Class') -> '_Class'
+nabedra_container_apps._common.object_of(data: 'Any', what: 'str') -> 'dict[str, Any]'
+nabedra_container_apps._common.pause(transport: 'Transport', seconds: 'float') -> 'None'
+nabedra_container_apps._common.scrubbed(call: '_Call') -> '_Call'
+nabedra_container_apps._common.spec_from_wire(transport: 'Transport', cls: 'type[_S]', data: 'Any', what: 'str') -> '_S'
+nabedra_container_apps._common.timeout_seconds(value: 'Timeout | None', path: 'str' = 'timeout') -> 'float | None'
+nabedra_container_apps._common.timestamp_ms(value: 'object', path: 'str') -> 'int'
+nabedra_container_apps._common.wait_until(transport: 'Transport', poll: 'Callable[[float | None], _R | None]', *, interval: 'float', deadline: 'float | None', expired: 'Callable[[], ContainerAppsError]', poll_first: 'bool' = True) -> '_R'
+nabedra_container_apps._common.written_result(read: 'Callable[[], _R]') -> '_R'
+nabedra_container_apps._json.NotJSON(reason: 'str') -> 'None'
+nabedra_container_apps._json.NotJSON.add_note
+nabedra_container_apps._json.NotJSON.args
+nabedra_container_apps._json.NotJSON.with_traceback
+nabedra_container_apps._json.decode(data: 'bytes | bytearray | str') -> 'Any'
+nabedra_container_apps._json.decode_at(text: 'str', start: 'int', end: 'int') -> 'Any'
+nabedra_container_apps._key.ApiKey() -> 'None'
+nabedra_container_apps._key.ApiKey.bearer(self) -> 'str'
+nabedra_container_apps._key.ApiKey.ca_certificate
+nabedra_container_apps._key.ApiKey.cluster_id
+nabedra_container_apps._key.ApiKey.parse(value: 'object') -> 'ApiKey'
+nabedra_container_apps._key.ApiKey.redact(self, text: 'str', others: 'Iterable[object]' = ()) -> 'str'
+nabedra_container_apps._key.ApiKey.tls_context(self) -> 'ssl.SSLContext'
+nabedra_container_apps._key.ApiKey.token_id
+nabedra_container_apps._key.components(text: 'str') -> 'list[str]'
+nabedra_container_apps._key.mask(text: 'str', secrets: 'Iterable[object]') -> 'str'
+nabedra_container_apps._tokens.issue(transport: 'Transport', path: 'str', body: 'Mapping[str, Any]') -> 'Token'
+nabedra_container_apps._transport.API_VERSION
+nabedra_container_apps._transport.DEFAULT_PORT
+nabedra_container_apps._transport.Endpoint(host: 'str', port: 'int') -> None
+nabedra_container_apps._transport.Endpoint.authority
+nabedra_container_apps._transport.Endpoint.host
+nabedra_container_apps._transport.Endpoint.origin
+nabedra_container_apps._transport.Endpoint.port
+nabedra_container_apps._transport.Response(status: 'int', headers: 'Mapping[str, str]', request_id: 'str | None', data: 'Any') -> None
+nabedra_container_apps._transport.Response.data
+nabedra_container_apps._transport.Response.headers
+nabedra_container_apps._transport.Response.request_id
+nabedra_container_apps._transport.Response.status
+nabedra_container_apps._transport.Stream(transport: 'Transport', conn: '_Conn', reader: '_Body', headers: 'Mapping[str, str]', idle: 'float | None', *, replace_invalid: 'bool' = False) -> 'None'
+nabedra_container_apps._transport.Stream.close(self) -> 'None'
+nabedra_container_apps._transport.Transport(endpoint: 'str', key: 'ApiKey', timeout: 'float') -> 'None'
+nabedra_container_apps._transport.Transport.close(self) -> 'None'
+nabedra_container_apps._transport.Transport.closed
+nabedra_container_apps._transport.Transport.cluster_id
+nabedra_container_apps._transport.Transport.endpoint
+nabedra_container_apps._transport.Transport.exchange(self, method: 'str', path: 'str', body: 'Any' = None, *, query: 'Query | None' = None, write: 'WriteKind | None' = None, if_match: 'int | None' = None, redact: 'Sequence[str]' = (), budget: 'float | None' = None) -> 'Response'
+nabedra_container_apps._transport.Transport.iter_pages(self, path: 'str', *, query: 'Query | None' = None, limit: 'int | None' = None) -> 'Iterator[Any]'
+nabedra_container_apps._transport.Transport.mask(self, text: 'str', redact: 'Sequence[str]' = ()) -> 'str'
+nabedra_container_apps._transport.Transport.mask_error(self, error: 'ContainerAppsError', redact: 'Sequence[str]' = ()) -> 'ContainerAppsError'
+nabedra_container_apps._transport.Transport.paginate(self, path: 'str', *, query: 'Query | None' = None, limit: 'int | None' = None) -> 'list[Any]'
+nabedra_container_apps._transport.Transport.request(self, method: 'str', path: 'str', body: 'Any' = None, *, query: 'Query | None' = None, write: 'WriteKind | None' = None, if_match: 'int | None' = None, redact: 'Sequence[str]' = (), budget: 'float | None' = None) -> 'Any'
+nabedra_container_apps._transport.Transport.server_info
+nabedra_container_apps._transport.Transport.stream(self, path: 'str', *, query: 'Query | None' = None, idle_timeout: 'float | None' = 45.0, retry: 'bool' = True, budget: 'float | None' = None, replace_invalid: 'bool' = False) -> 'Stream'
+nabedra_container_apps._transport.parse_endpoint(value: 'object') -> 'Endpoint'
+nabedra_container_apps._transport.retries_exhausted(error: 'BaseException') -> 'bool'
+nabedra_container_apps._transport.seg(value: 'str') -> 'str'
+nabedra_container_apps._units.datetime_from_ms(ms: 'object', *, path: 'str' = '') -> 'datetime'
+nabedra_container_apps._units.format_duration(ms: 'int') -> 'str'
+nabedra_container_apps._units.format_size(n: 'int') -> 'str'
+nabedra_container_apps._units.invalid(path: 'str', reason: 'str') -> 'ValidationError'
+nabedra_container_apps._units.ms_from_datetime(dt: 'object', *, path: 'str' = '') -> 'int'
+nabedra_container_apps._units.parse_duration_ms(value: 'object', *, path: 'str' = '') -> 'int'
+nabedra_container_apps._units.parse_size(value: 'object', *, path: 'str' = '') -> 'int'
+nabedra_container_apps._units.parse_timeout(value: 'object', *, path: 'str' = '') -> 'float | None'
+nabedra_container_apps.aws
+nabedra_container_apps.aws.IAM(*, access_key: 'str | None' = None, secret_key: 'Secret | None' = None, region: 'str | None' = None) -> 'None'
+nabedra_container_apps.aws.IAM.from_dict(data: 'JSON') -> 'Self'
+nabedra_container_apps.aws.IAM.to_dict(self) -> 'JSON'
+nabedra_container_apps.aws.infra(*, image: 'str | PrivateImage', subnets: 'Mapping[str, str]', launch_template: 'str', id: 'str' = 'aws', instance_types: 'Sequence[str]' = ('t3.large',), efs: 'str | None' = None) -> 'Job'
+nabedra_container_apps.webhook
+nabedra_container_apps.webhook.verify(body: 'bytes', headers: 'Mapping[str, str]', *, secret: 'str', max_skew: 'Duration' = '5m') -> 'Event'
+nabedra_container_apps.webhook.verify_usage(body: 'bytes', headers: 'Mapping[str, str]', *, secret: 'str', max_skew: 'Duration' = '5m') -> 'UsageBatch'

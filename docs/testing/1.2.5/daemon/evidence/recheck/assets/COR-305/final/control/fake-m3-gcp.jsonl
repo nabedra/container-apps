@@ -1,0 +1,8 @@
+{"t": 1798034021.17, "flavour": "gcp", "client": "169.254.100.1", "method": "GET", "path": "/latest/meta-data/instance-id", "status": 404, "user_agent": "nca/1.2.5", "token": "none"}
+{"t": 1798034021.171, "flavour": "gcp", "client": "169.254.100.1", "method": "GET", "path": "/computeMetadata/v1/instance/id", "status": 200, "user_agent": "nca/1.2.5", "token": "none"}
+{"t": 1798034021.172, "flavour": "gcp", "client": "169.254.100.1", "method": "GET", "path": "/computeMetadata/v1/instance/zone", "status": 200, "user_agent": "nca/1.2.5", "token": "none"}
+{"t": 1798034021.174, "flavour": "gcp", "client": "169.254.100.1", "method": "GET", "path": "/computeMetadata/v1/instance/machine-type", "status": 200, "user_agent": "nca/1.2.5", "token": "none"}
+{"t": 1798034021.547, "flavour": "gcp", "client": "169.254.100.1", "method": "GET", "path": "/latest/meta-data/instance-id", "status": 404, "user_agent": "nca/1.2.5", "token": "none"}
+{"t": 1798034021.548, "flavour": "gcp", "client": "169.254.100.1", "method": "GET", "path": "/computeMetadata/v1/instance/id", "status": 200, "user_agent": "nca/1.2.5", "token": "none"}
+{"t": 1798034021.549, "flavour": "gcp", "client": "169.254.100.1", "method": "GET", "path": "/computeMetadata/v1/instance/zone", "status": 200, "user_agent": "nca/1.2.5", "token": "none"}
+{"t": 1798034021.55, "flavour": "gcp", "client": "169.254.100.1", "method": "GET", "path": "/computeMetadata/v1/instance/machine-type", "status": 200, "user_agent": "nca/1.2.5", "token": "none"}

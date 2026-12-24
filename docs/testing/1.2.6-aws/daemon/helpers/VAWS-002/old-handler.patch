@@ -1,0 +1,17 @@
+--- a/aws-handler/aws_handler.py	2026-12-24 09:33:03.595299279 +0000
++++ b/aws-handler/aws_handler.py	2026-12-24 09:33:03.625833224 +0000
+@@ -249,6 +249,14 @@
+         if self.config.launch_template:
+             key = "LaunchTemplateId" if self.config.launch_template.startswith("lt-") else "LaunchTemplateName"
+             request["LaunchTemplate"] = {key: self.config.launch_template}
++        # VAWS-002 control: only what the test account asks for (the owner's tags on what is made), what a
++        # launch template would have given (system image, security group) and the program under test.
++        owned = [{"Key": k, "Value": v} for k, v in json.loads(os.environ["CHECK_TAGS"]).items()]
++        request["TagSpecifications"][0]["Tags"] += owned
++        request["TagSpecifications"].append({"ResourceType": "volume", "Tags": owned})
++        request["ImageId"] = os.environ["CHECK_IMAGE"]
++        request["SecurityGroupIds"] = [os.environ["CHECK_GROUP"]]
++        request["UserData"] = os.environ["CHECK_PRELUDE"] + request["UserData"]
+         if subnet:
+             request["SubnetId"] = subnet
+         try:

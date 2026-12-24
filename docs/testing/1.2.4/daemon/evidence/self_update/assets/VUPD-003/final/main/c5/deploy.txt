@@ -1,0 +1,22 @@
+{"n": 0, "app": "probe", "endpoint": "https://172.31.203.11:7400", "wall": 1798027120.796, "mono": 304923.115, "deploy_ok": true, "ready": true, "action": "updated", "deployment": "d-7", "deploy_ms": 26.2, "ready_state": "ready", "ready_ms": 12060.8}
+{
+ "finished_wall": 1798027132.857,
+ "client": "deploy",
+ "endpoint": "https://172.31.203.11:7400",
+ "app": "probe",
+ "apps": 1,
+ "started_wall": 1798027120.796,
+ "sent": 1,
+ "unfinished": 0,
+ "deploy_ok": 1,
+ "deploy_failed": 0,
+ "deploy_over_10s": 0,
+ "ready": 1,
+ "not_ready": 0,
+ "ready_states": {
+  "ready": 1
+ },
+ "max_deploy_ms": 26.2,
+ "max_ready_ms": 12060.8,
+ "errors": []
+}

@@ -1,0 +1,11 @@
+08:59:37 deploy version 1
+09:00:02 part 1: deploy version 2
+09:00:32 part 1: {"deployment_ready_s": 11.982, "old_gone_seen_s": 11.982, "ps_at_25s": {"began_s": 25.0, "ended_s": 25.098, "old_running": 0, "running": 12}, "old": {"old": 12, "died": 12, "first_died_s": 11.288, "last_died_s": 11.888, "sigterm_to_die": 12, "sigterm_to_die_max_s": 0.098, "killed": 0, "die_or_kill_events": 24}, "pods": {"polls": 150, "poll_errors": 0, "longest_gap_s": 0.2, "min_ready": 12, "polls_below_12_ready": 0, "max_pods_on_a_machine": 24, "max_pod_rows": 24, "rows_without_machine_messages": []}, "running": {"max_running_containers": 24, "first_at_s": 0.975}} ready 1.023
+09:00:52 part 2: deploy version 3 (exits at once)
+09:01:04 part 2: states [[0.017, 'pending', 'pod web:0:pending: waiting to be placed on a machine'], [0.22, 'rolling_out', None], [12.184, 'failed', 'pod web:0:126 is crash-looping: container exited with code 1 (5 exits)']]
+09:02:05 part 3: fill the machines
+09:02:22 part 3: slots left {'m1': 1, 'm2': 1, 'm3': 0}
+09:02:22 part 3: deploy version 4
+09:03:37 part 3: {"deployment_ready_s": 64.485, "old_gone_seen_s": 64.485, "pods": {"polls": 373, "poll_errors": 0, "longest_gap_s": 0.203, "min_ready": 12, "polls_below_12_ready": 0, "max_pods_on_a_machine": 14, "max_pod_rows": 14, "rows_without_machine_messages": []}, "running": {"max_running_containers": 14, "first_at_s": 0.392}}
+09:03:37 stop the load
+09:03:40 requests {"1": {"sent": 1505, "failed": 0, "per_second": 50.0}, "2": {"sent": 3609, "failed": 0, "per_second": 50.0}, "3": {"sent": 3725, "failed": 0, "per_second": 50.01}} all 11914 failed 0

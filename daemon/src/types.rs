@@ -32,7 +32,7 @@ pub type LogIndex = u64;
 // ───────────────────────────── identifiers ─────────────────────────────
 
 /// A machine's identity, assigned by `apply(RegisterMachine)` as the next free integer
-/// (1 for the `nca init` machine). It is also the OpenRaft node id. Shown and stored
+/// (1 for the `nca setup` machine). It is also the OpenRaft node id. Shown and stored
 /// (`machine.id TEXT`) as 16 lower-case hex digits.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(into = "String", try_from = "String")]
@@ -326,6 +326,14 @@ pub enum Command {
         joined: Option<bool>,
         labels: Option<Labels>,
     },
+    /// `machines.label`: the label change of `SetMachineState`, with the answer the serving
+    /// controller built; `apply` puts in the labels this entry commits and keeps it as the
+    /// answer of the key (`Outcome::Replayed`, the first time too).
+    LabelMachine {
+        id: MachineId,
+        labels: Labels,
+        answer: Value,
+    },
     SetMachineOverlay {
         id: MachineId,
         identity: OverlayIdentity,
@@ -347,6 +355,14 @@ pub enum Command {
         confirmed: bool,
         /// Set on a release confirmed by a machine's report: the allocation it reported on.
         allocated_at: Option<LogIndex>,
+    },
+    /// (1.2.6) A verdict about one specific trial, never a later deploy of the same name.
+    JudgeTrial {
+        app: String,
+        pod: String,
+        started: LogIndex,
+        generation: u64,
+        verdict: TrialVerdict,
     },
     /// Admits the exact replacement allocation to traffic after its continuous healthy hold.
     PromoteRolloutPod {
@@ -431,7 +447,7 @@ pub enum Command {
     PutSecret {
         name: String,
         ciphertext: Vec<u8>,
-        /// (1.1.0, P5) `PUT /v2/secrets`, `:rotate` and registry logins: an identical value
+        /// (1.1.0, P5) `PUT /v3/secrets/{name}`: an identical value
         /// is a no-op unless `rotate`; answers [`Outcome::Secret`]. Absent: the 1.0.0 write
         /// (always a new version, [`Outcome::SecretVersion`]).
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -541,6 +557,10 @@ pub enum Command {
         key: String,
         value: Value,
     },
+    /// (1.2.4) `state/update.rs`.
+    Update {
+        op: UpdateOp,
+    },
     // extend here: P6 (machines, `state/drain.rs`, `state/shortage.rs`, `state/machines.rs`)
     UpdateMachineFacts {
         machine: MachineId,
@@ -577,6 +597,11 @@ pub enum Command {
     VolumeAnswer {
         volume_id: String,
         answer: VolumeAnswer,
+    },
+    ClaimEbs {
+        machine: MachineId,
+        request_id: String,
+        external_id: String,
     },
     AnswerVolumeRequest {
         actor: TokenId,
@@ -705,6 +730,138 @@ pub enum Command {
         key: String,
         value: String,
     },
+    // 1.2.5 cluster links (`state/links.rs`). A daemon before 1.2.5 cannot decode them, so
+    // `raft::write_entry_at` proposes none while one may be in the cluster.
+    /// Adds a link and its token row. Answers [`Outcome::Applied`]: `false` when a link of the
+    /// same `code_hash` exists, and then nothing changed.
+    PutLink {
+        /// `link_<12 hex>`.
+        id: String,
+        url: String,
+        name: Option<String>,
+        /// SHA-256 (`link::token::LinkToken::code_hash`).
+        #[serde(with = "hex_bytes")]
+        code_hash: Vec<u8>,
+        /// Sealed with the cluster data key.
+        #[serde(with = "hex_bytes")]
+        code: Vec<u8>,
+        /// Sealed with the cluster data key.
+        #[serde(with = "hex_bytes")]
+        key: Vec<u8>,
+        /// The hash of the token row: 32 random bytes that are the digest of nothing.
+        #[serde(with = "hex_bytes")]
+        token_hash: Vec<u8>,
+        scope: String,
+        /// The workloads of a `deploy` link.
+        workloads: Vec<String>,
+    },
+    /// What the leader learnt from a link's website; proposed by the leader only. Answers
+    /// [`Outcome::Applied`]: `false` when the link is gone.
+    SetLinkState {
+        id: String,
+        state: LinkState,
+        /// Why it is failing.
+        reason: Option<String>,
+        /// `None` keeps the time that is there.
+        last_answer_at: Option<Millis>,
+        /// The website accepted the link's key: the code is forgotten.
+        connected: bool,
+    },
+    /// Removes a link and its token row. Answers [`Outcome::Applied`]: whether there was one.
+    RemoveLink {
+        id: String,
+    },
+    /// 1.2.5: [`Command::Allocate`] for a rollout's replacement while other pods of the app are
+    /// being replaced too. Like the link commands, not proposed while a daemon before 1.2.5 may
+    /// be in the cluster.
+    AllocateSurge {
+        instance: InstanceId,
+        machine: MachineId,
+        generation: u64,
+        digest: ImageDigest,
+    },
+    /// 1.2.5: the stop intent of the outdated pod of a slot with a persistent volume, in a
+    /// rollout. Applied only while every other slot serves. It records that the slot's next pod
+    /// is a replacement, which gets traffic after its healthy hold. Gated like `AllocateSurge`.
+    ReplaceSlot {
+        instance: InstanceId,
+        generation: u64,
+        allocated_at: LogIndex,
+    },
+    /// Machine `machine` read the platform (`os/architecture`) of the image of its allocation
+    /// from the image itself and did not start it: the image is recorded as that platform's
+    /// by the allocation's digest (`state/alloc.rs`, `image_platform`), the first answer wins.
+    RecordImagePlatform {
+        instance: InstanceId,
+        generation: u64,
+        machine: MachineId,
+        allocated_at: LogIndex,
+        platform: String,
+    },
+    // 1.2.6: the move from Caddy (`state/ingress.rs`), gated by `state::SINCE_126`.
+    /// An ingress machine gave the cluster what Caddy kept for it. Answers [`Outcome::Applied`]:
+    /// `false` when the machine is not in the cluster.
+    IngressHandedOver {
+        machine: MachineId,
+        /// Whether Caddy serves its ports. Without it the machine has nothing left to move.
+        caddy: bool,
+    },
+    /// The leader lets an ingress machine switch (only the leader proposes that), or the machine
+    /// says how it went. Answers [`Outcome::Applied`]: `false` when the machine moved on meanwhile.
+    IngressMove {
+        machine: MachineId,
+        state: IngressState,
+        attempt: u64,
+        /// Why it stays with Caddy, or what is wrong with ours.
+        reason: Option<String>,
+    },
+    // 1.2.6 automatic certificates (`state/automatic.rs`), gated like the link commands. Every key
+    // is sealed with the cluster data key.
+    /// The key of the cluster's account at the authority `directory`, and its address once the
+    /// authority told it. Answers [`Outcome::Applied`]: `false` when another key was first.
+    PutAcmeAccount {
+        directory: String,
+        key: crate::state::automatic::Sealed,
+        fingerprint: String,
+        url: Option<String>,
+    },
+    /// Answers [`Outcome::Applied`]: `false` when the change no longer fits the domain's row.
+    AutomaticCertificate {
+        domain: String,
+        change: crate::state::automatic::CertificateChange,
+    },
+    /// What the Caddy of an ingress machine had. Without a machine: the root the leader made.
+    AdoptCertificates {
+        machine: Option<MachineId>,
+        certificates: Vec<crate::state::automatic::Adopted>,
+        root: Option<crate::state::automatic::NewRoot>,
+    },
+    /// 1.2.6: the secret behind the keys between the machines (`state/pairs.rs`), sealed with the
+    /// data key; proposed by the leader only. Answers [`Outcome::Applied`]: `false` when there is
+    /// one.
+    CreatePairSecret {
+        id: String,
+        sealed: Vec<u8>,
+    },
+    /// 1.2.6: these machines hold their keys of the secret `id`. Answers [`Outcome::Applied`]:
+    /// whether that was new.
+    HoldPairSecret {
+        id: String,
+        machines: std::collections::BTreeSet<MachineId>,
+    },
+    // 1.2.6: the AWS helpers, gated by `state::SINCE_126`.
+    /// Why no machine was added for the open shortage `id` (`state/shortage.rs`). Answers
+    /// [`Outcome::Applied`]: `false` when that is what it already says.
+    ShortageFailed {
+        id: u64,
+        message: String,
+    },
+    /// Every job with the built-in image `image` ([`crate::builtin`]) runs `reference` from now
+    /// on; proposed by the leader only. Answers [`Outcome::Applied`]: whether one had another.
+    MoveBuiltinImage {
+        image: String,
+        reference: String,
+    },
     /// Several independent commands in one log entry (a scheduler pass's placements, one
     /// status report): `apply` runs and checks each exactly as if it were its own entry, in
     /// order, and a rejected one changes nothing while the others still apply. Answers
@@ -769,6 +926,65 @@ impl fmt::Debug for TokenV2 {
 pub enum TokenState {
     Active,
     Inactive,
+}
+
+/// (1.2.5) Where a cluster link stands.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LinkState {
+    /// The website has not accepted the link's key yet.
+    Connecting,
+    /// The last call was answered.
+    Connected,
+    /// The last call failed; the reason says how.
+    Failing,
+}
+
+impl LinkState {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            LinkState::Connecting => "connecting",
+            LinkState::Connected => "connected",
+            LinkState::Failing => "failing",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<LinkState> {
+        [Self::Connecting, Self::Connected, Self::Failing]
+            .into_iter()
+            .find(|state| state.as_str() == s)
+    }
+}
+
+/// (1.2.6) Where an ingress machine stands in the move from Caddy to the ingress of nca.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum IngressState {
+    /// Caddy serves, and the machine waits for the leader.
+    Caddy,
+    /// It may switch now.
+    Switching,
+    /// The ingress of nca serves.
+    Ours,
+    /// It stays with Caddy; the reason says why. The leader tries again later.
+    Failed,
+}
+
+impl IngressState {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            IngressState::Caddy => "caddy",
+            IngressState::Switching => "switching",
+            IngressState::Ours => "ours",
+            IngressState::Failed => "failed",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<IngressState> {
+        [Self::Caddy, Self::Switching, Self::Ours, Self::Failed]
+            .into_iter()
+            .find(|state| state.as_str() == s)
+    }
 }
 
 // extend here: P5
@@ -910,23 +1126,27 @@ pub struct AppDecl {
 pub enum ImagePin {
     Resolved {
         reference: String,
-        #[serde(default)]
-        architectures: Vec<String>,
+        /// `None`: the registry did not say (see [`StoredPin::platforms`]). It is left out then:
+        /// a daemon before 1.2.5 reads no `null` here.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        architectures: Option<Vec<String>>,
     },
     Reuse,
 }
 
 /// One pinned image as stored in the `resolved_images` columns of `app_decl` and
 /// `revision_v2` (change-map 2.5): `{"<image string>": {"ref": "<repo@sha256:..>",
-/// "platforms": ["amd64", "arm64"]}}`. An empty `platforms` list means unknown (runs on any
-/// architecture). The scheduler reads the platforms from here; the API's
+/// "platforms": ["amd64", "arm64"]}}`. The scheduler reads the platforms from here; the API's
 /// `Revision.resolved_images` shows only `ref`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct StoredPin {
     #[serde(rename = "ref")]
     pub reference: String,
-    #[serde(default)]
-    pub platforms: Vec<String>,
+    /// `None` (no `platforms` key): the registry did not say. Such an image is placed by the
+    /// platform a machine read from it once one pulled it (`state::read::image_platforms_of`),
+    /// and before that anywhere, where a machine of another platform refuses to start it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub platforms: Option<Vec<String>>,
 }
 
 /// The `resolved_images` map of one declaration: image string as declared -> pin.
@@ -937,7 +1157,7 @@ pub type StoredPins = BTreeMap<String, StoredPin>;
 pub struct ResolvedImage {
     pub digest: ImageDigest,
     /// Architectures of the image's Linux platforms (`amd64`, `arm64`, ...), sorted; empty
-    /// when the registry did not say.
+    /// when the registry named none: not known, never "any".
     pub platforms: Vec<String>,
 }
 
@@ -988,6 +1208,8 @@ pub enum DeclKind {
     MachineScale,
     /// (1.2.3) Where usage records are posted (one per cluster).
     UsageWebhook,
+    /// (1.2.4) Whether the cluster updates itself, and from where (one per cluster).
+    Updates,
 }
 
 impl DeclKind {
@@ -999,8 +1221,58 @@ impl DeclKind {
             DeclKind::Webhook => "webhook",
             DeclKind::MachineScale => "machine_scale",
             DeclKind::UsageWebhook => "usage_webhook",
+            DeclKind::Updates => "updates",
         }
     }
+}
+
+/// (1.2.4) What `Command::Update` does (`state/update.rs`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "do", rename_all = "snake_case")]
+pub enum UpdateOp {
+    /// Starts the check schedule of a new cluster.
+    Schedule,
+    /// A check of the source; it starts the update when it found one.
+    Checked { by_hand: bool, found: UpdateFound },
+    /// `machine` moves now, if a controller moves alone and at most `limit` workers move.
+    Go {
+        machine: MachineId,
+        version: String,
+        limit: u64,
+    },
+    /// `machine` is an active member on `version`.
+    Runs { machine: MachineId, version: String },
+    /// The try `attempt` of `machine` failed.
+    Failed {
+        machine: MachineId,
+        attempt: u64,
+        reason: String,
+    },
+    /// Ends the update when every joined machine runs the target.
+    Settle,
+}
+
+/// (1.2.4) What a check of the release source found.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "result", rename_all = "snake_case")]
+pub enum UpdateFound {
+    Offer {
+        version: String,
+        updates_from: Vec<String>,
+        release: crate::update::SignedRelease,
+        /// The leader at the time: it moves last.
+        leader: Option<MachineId>,
+    },
+    UpToDate {
+        version: String,
+    },
+    Refused {
+        version: Option<String>,
+        message: String,
+    },
+    Unreachable {
+        message: String,
+    },
 }
 
 // extend here: P6
@@ -1038,7 +1310,7 @@ impl Reserve {
     }
 }
 
-/// The `reserve` overrides of `POST /v2/local/init` and `/v2/local/join` (v2.md §11.13):
+/// The `reserve` overrides of `POST /v3/local/init` and `/v3/local/join` (v2.md §11.13):
 /// CPU in cores, memory and disk in bytes, `null` for the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -1137,6 +1409,8 @@ pub enum VolumeOp {
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum VolumeReply {
     Done {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        initialize_ebs: Option<String>,
         external_id: Option<String>,
         nfs: Option<String>,
         device: Option<String>,
@@ -1191,6 +1465,9 @@ pub struct ViewVolume {
     /// The handler's failure text.
     #[serde(default)]
     pub message: Option<String>,
+    /// Original create request for an attested EBS disk. Empty means permanently mount-only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ebs_create: Option<String>,
     /// (1.1.0, usage) A shared volume declared without a size is charged the bytes it holds
     /// (plan `cluster/usage.md`, Disk): this machine is the one that measures them at every
     /// usage settle (one machine per volume, so a volume mounted on several machines is
@@ -1696,7 +1973,7 @@ pub enum Kind {
     Cron,
     Webhook,
     Role,
-    /// (M0) One row, name `cluster`: [`ClusterSettings`], written by `nca init`.
+    /// (M0) One row, name `cluster`: [`ClusterSettings`], written by `nca setup`.
     Cluster,
 }
 
@@ -2034,13 +2311,13 @@ pub struct Connection {
 }
 
 /// `Route.https`: `true` (ACME), `false`, or `"internal"`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum Https {
     Bool(bool),
     Named(HttpsNamed),
 }
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum HttpsNamed {
     #[serde(rename = "internal")]
     Internal,
@@ -2052,7 +2329,7 @@ impl Default for Https {
 }
 
 /// `target` is `"pod:port"` within the route's app.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Route {
     pub name: String,
@@ -2096,6 +2373,9 @@ pub struct Job {
     pub mounts: Vec<Mount>,
     pub retries: u32,
     pub timeout: Option<String>,
+    /// (1.2.6) The controller adds its AWS role to the environment (`machine::aws_role`).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub aws_role: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -2371,7 +2651,7 @@ pub mod event_type {
             APP_DEGRADED = "app.degraded", APP_STOPPED = "app.stopped", APP_DELETED = "app.deleted",
             POD_SCHEDULED = "pod.scheduled", POD_STARTED = "pod.started", POD_READY = "pod.ready",
             POD_FAILED = "pod.failed", POD_DRAINING = "pod.draining", POD_STOPPED = "pod.stopped",
-            CAPACITY_NEEDED = "capacity.needed",
+            CAPACITY_NEEDED = "capacity.needed", CAPACITY_FAILED = "capacity.failed",
             VOLUME_CREATE = "volume.create", VOLUME_ATTACH = "volume.attach",
             VOLUME_DETACH = "volume.detach", VOLUME_RESIZE = "volume.resize",
             VOLUME_DELETE = "volume.delete",
@@ -2381,8 +2661,13 @@ pub mod event_type {
             WEBHOOK_TEST = "webhook.test",
             CERTIFICATE_ADDED = "certificate.added", CERTIFICATE_REMOVED = "certificate.removed",
             CERTIFICATE_EXPIRING = "certificate.expiring", CERTIFICATE_EXPIRED = "certificate.expired",
+            CERTIFICATE_ISSUED = "certificate.issued", CERTIFICATE_FAILED = "certificate.failed",
             USAGE_DELIVERY_FAILING = "usage.delivery_failing",
             USAGE_DELIVERY_RECOVERED = "usage.delivery_recovered",
+            UPDATE_AVAILABLE = "update.available", UPDATE_STARTED = "update.started",
+            UPDATE_MACHINE_UPDATED = "update.machine_updated",
+            UPDATE_MACHINE_FAILED = "update.machine_failed",
+            UPDATE_FINISHED = "update.finished", UPDATE_STOPPED = "update.stopped",
         }
         legacy {
             MACHINE_CORDONED = "machine.cordoned",
@@ -2411,6 +2696,11 @@ pub mod labels {
     /// The pod's `lifecycle` (JSON) the container was created with: hooks and grace stay
     /// known after the pod spec is deleted.
     pub const LIFECYCLE: &str = "nca.lifecycle";
+    /// The CPU limit (millicores) of a container created without it, set once its pod is
+    /// ready: it starts on free CPU.
+    pub const CPU_LIMIT: &str = "nca.cpu_limit";
+    /// The address of a pod that is on no network of Docker's (`docker::pod_runtime`).
+    pub const IP: &str = "nca.ip";
 }
 
 /// A pull login after its secret is opened (or an ECR password fetched).
@@ -2463,9 +2753,13 @@ pub struct ContainerSpec {
     /// Docker network to attach (`nca`) and the fixed address.
     pub network: String,
     pub ip: Option<Ipv4Addr>,
+    /// The machine's block of pod addresses, which `ip` is from. Without it the container is on
+    /// Docker's own network.
+    pub block: Option<Ipv4Net>,
     /// Resolvers (the bridge gateway).
     pub dns: Vec<IpAddr>,
-    /// Hard CPU cap (`max_cpu`, else `cpu`); 0 = none.
+    /// Hard CPU cap (`max_cpu`, else `cpu`); 0 = none. With the label
+    /// [`labels::CPU_LIMIT`] the container is created without it.
     pub cpu_milli: u64,
     /// Hard memory limit (`max_memory`, else `memory`); 0 = none.
     pub memory_bytes: u64,
@@ -2508,6 +2802,9 @@ pub struct ContainerStatus {
     pub started_at: Option<Millis>,
     pub ip: Option<Ipv4Addr>,
     pub image_digest: Option<ImageDigest>,
+    /// The CPU limit (millicores) it declares ([`labels::CPU_LIMIT`]) and does not have yet.
+    #[serde(default)]
+    pub missing_cpu_limit: Option<u64>,
 }
 impl ContainerStatus {
     /// The allocation on its labels (`nca.alloc`).
@@ -2625,6 +2922,18 @@ pub struct PeerRoute {
     pub underlay: IpAddr,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub overlay: Option<OverlayIdentity>,
+    /// (1.2.6) Absent while the cluster has no secret for these keys (`state::pairs`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pair: Option<PairKey>,
+}
+
+/// The preshared key of WireGuard between a view's machine and one of its peers.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct PairKey {
+    #[serde(with = "crate::net::wireguard::secret_base64")]
+    pub(crate) key: crate::net::wireguard::Secret,
+    /// Both machines are known to hold the key: use it, and never go back.
+    pub both: bool,
 }
 
 /// One allow rule; everything else across apps is denied.
@@ -2677,10 +2986,17 @@ pub struct ResolvedRoute {
     /// (1.2.2) The pods' port, from `Route.target`.
     pub port: u16,
     pub upstreams: Vec<SocketAddr>,
+    /// (1.2.6) The pods of a new version that is on trial beside `upstreams`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trial: Option<(OnTrial, Vec<SocketAddr>)>,
     /// (1.2.1) ID of the stored certificate selected for `domain`, set by
     /// `net::routes_from_view`; `None` means ACME, `internal` or plain HTTP as `https` says.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub certificate: Option<String>,
+    /// (1.2.6) When the app's `max_runtime` is over: from then on the ingress sends it nothing,
+    /// with or without the daemon.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub until: Option<Millis>,
 }
 
 /// (1.2.1) A stored certificate in an ingress machine's view: public parts only. The key is
@@ -2752,6 +3068,65 @@ pub struct Endpoint {
     pub ip: Ipv4Addr,
     pub ready: bool,
     pub ports: Vec<u16>,
+    /// (1.2.6) A pod of a new version beside the version before: an ingress that knows trials
+    /// gives it a part of the requests, `ready` or not. The pods of the version before have none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trial: Option<OnTrial>,
+}
+
+/// A readiness change gets a new log index. A batch can make several copies ready at once.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TrialWave {
+    pub latest: LogIndex,
+    pub ready: u64,
+}
+
+impl TrialWave {
+    pub fn include(&mut self, a: &AllocationRecord) {
+        self.latest = self.latest.max(a.changed_at);
+        self.ready += 1;
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum TrialVerdict {
+    Failed(String),
+    Passed {
+        wave: TrialWave,
+        ingress: Vec<MachineId>,
+    },
+}
+
+/// (1.2.6) What an ingress machine needs to know of the trial of a new version.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OnTrial {
+    /// The trial's name. Another version, and another app of the same name, has another one.
+    pub id: String,
+    #[serde(default)]
+    pub wave: TrialWave,
+    /// How many pods the version is to have.
+    pub of: u32,
+    /// It gets no requests any more: a pod of it exited.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub failed: bool,
+}
+
+/// (1.2.6) What one ingress machine counted in a trial.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TrialCount {
+    pub id: String,
+    /// All requests admitted during the observation window have finished.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub complete: Option<TrialWave>,
+    /// Requests the new version got, and how many of them broke.
+    pub asked: u64,
+    pub broken: u64,
+    /// This machine sends the new version nothing more: too many broke.
+    #[serde(default)]
+    pub failed: bool,
+    /// How the requests broke, the most frequent way first.
+    #[serde(default)]
+    pub why: String,
 }
 
 /// (D) Names one endpoint in a view: one allocation's address on one machine. A view lists
@@ -2793,6 +3168,13 @@ impl Endpoint {
         eat(&[u8::from(self.ready)]);
         for p in &self.ports {
             eat(&p.to_le_bytes());
+        }
+        if let Some(trial) = &self.trial {
+            eat(trial.id.as_bytes());
+            eat(&trial.of.to_le_bytes());
+            eat(&trial.wave.latest.to_le_bytes());
+            eat(&trial.wave.ready.to_le_bytes());
+            eat(&[u8::from(trial.failed)]);
         }
         // Spread the sum: two endpoints differing in one bit must not cancel out.
         h ^= h >> 33;
@@ -2980,6 +3362,27 @@ pub struct StatusReport {
     /// since the daemon started). Sent to every voter; nothing is proposed for it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub route_activity: Vec<(String, Millis)>,
+    /// (1.2.6) Ingress machines only: what they counted in the trials of new versions. Sent to
+    /// every voter; the leader makes a verdict final (`Command::SetRolloutState`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub trials: Vec<TrialCount>,
+}
+
+impl StatusReport {
+    /// One that says nothing yet.
+    pub fn of(machine: MachineId) -> StatusReport {
+        StatusReport {
+            machine,
+            resync: false,
+            instances: Vec::new(),
+            machine_usage: None,
+            usage: Vec::new(),
+            facts: None,
+            scraped: Vec::new(),
+            route_activity: Vec::new(),
+            trials: Vec::new(),
+        }
+    }
 }
 
 /// (P9) One value of a named metric read from a pod's `/metrics` (all series of the name
@@ -3092,7 +3495,7 @@ pub fn now_ms() -> Millis {
         .unwrap_or(0)
 }
 
-mod hex_bytes {
+pub(crate) mod hex_bytes {
     use serde::{Deserialize, Deserializer, Serializer};
     pub fn serialize<S: Serializer>(v: &[u8], s: S) -> Result<S::Ok, S::Error> {
         s.serialize_str(&hex::encode(v))

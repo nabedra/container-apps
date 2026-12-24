@@ -35,10 +35,22 @@ const MAP_FIELDS: &[&str] = &[
 ];
 
 /// Parses a request body strictly. Malformed JSON is `invalid` without a path; a field of
-/// the wrong shape is `invalid` with its path (`"<path>: <reason>"`).
+/// the wrong shape, or a number out of range in well-formed JSON, is `invalid` with its path
+/// (`"<path>: <reason>"`).
 pub fn parse<T: DeserializeOwned>(body: &[u8]) -> crate::Result<T> {
     let mut de = serde_json::Deserializer::from_slice(body);
-    let value = serde_path_to_error::deserialize(&mut de).map_err(path_error)?;
+    let value = serde_path_to_error::deserialize(&mut de).map_err(|e| {
+        // serde_json reports a number out of range as a syntax error. Skipping a value checks
+        // no range, so a body that skips whole is well-formed and the number is a bad value.
+        let path = render_path(e.path());
+        if e.inner().is_syntax()
+            && !path.is_empty()
+            && serde_json::from_slice::<serde::de::IgnoredAny>(body).is_ok()
+        {
+            return Error::invalid_at(path, reason(e.inner()));
+        }
+        path_error(e)
+    })?;
     de.end()
         .map_err(|e| Error::invalid(format!("invalid JSON: {}", reason(&e))))?;
     Ok(value)
@@ -587,6 +599,10 @@ pub struct Cron {
     pub on: Vec<String>,
     #[serde(default)]
     pub infrastructure: bool,
+    /// (1.2.6) A run gets the AWS region, the keys of its controller's role and the
+    /// controller's instance as environment variables (`machine::aws_role`).
+    #[serde(default)]
+    pub aws_role: bool,
     #[serde(default = "default_overlap")]
     pub overlap: String,
     pub cron_id: String,
@@ -648,9 +664,33 @@ pub struct UsageWebhook {
     pub split_by: Option<String>,
 }
 
+fn yes() -> bool {
+    true
+}
+
+/// (1.2.4) `Updates`: whether the cluster updates itself every day, and the release source
+/// (`null`: the default one). `normalize::updates` checks the rules.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Updates {
+    #[serde(default = "yes")]
+    pub automatic: bool,
+    #[serde(default)]
+    pub source: Option<String>,
+}
+
+impl Default for Updates {
+    fn default() -> Updates {
+        Updates {
+            automatic: true,
+            source: None,
+        }
+    }
+}
+
 // ───────────────────────────── §7.6 and §11 request bodies ─────────────────────────────
 
-/// `PUT /v2/secrets/{name}`, `POST /v2/secrets/{name}:rotate`. Never printed.
+/// `PUT /v3/secrets/{name}`. Never printed.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SecretValue {
@@ -663,14 +703,14 @@ impl fmt::Debug for SecretValue {
     }
 }
 
-/// `POST /v2/apps/{app_id}:rollback`.
+/// `POST /v3/apps/{app_id}:rollback`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RollbackRequest {
     pub revision: u64,
 }
 
-/// `POST /v2/apps/{app_id}/metrics`.
+/// `POST /v3/apps/{app_id}/metrics`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MetricsPush {
@@ -682,7 +722,7 @@ pub struct MetricsPush {
     pub timestamp: Option<Millis>,
 }
 
-/// `POST /v2/machines:invite`.
+/// `POST /v3/machines:invite`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct InviteRequest {
@@ -697,14 +737,14 @@ pub struct InviteRequest {
     pub max_uses: Option<u32>,
 }
 
-/// `POST /v2/machines/{id}:label`: `null` deletes a label.
+/// `POST /v3/machines/{id}:label`: `null` deletes a label.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LabelRequest {
     pub labels: BTreeMap<String, Option<String>>,
 }
 
-/// `POST /v2/machines/{id}:drain`: `timeout` ms, `null` = no deadline.
+/// `POST /v3/machines/{id}:drain`: `timeout` ms, `null` = no deadline.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DrainRequest {
@@ -712,7 +752,7 @@ pub struct DrainRequest {
     pub timeout: Option<u64>,
 }
 
-/// `GET /v2/machines/{id}/drain` and the `:drain` answer.
+/// `GET /v3/machines/{id}/drain` and the `:drain` answer.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DrainStatus {
     pub machine_id: String,
@@ -743,14 +783,21 @@ pub enum DrainState {
     Failed,
 }
 
-/// `POST /v2/volumes/{volume_id}:failed`.
+/// `POST /v3/volumes/{volume_id}:failed`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct VolumeFailed {
     pub message: String,
 }
 
-/// `POST /v2/tokens`.
+/// (1.2.6) `POST /v3/shortages/{shortage_id}:failed`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ShortageFailed {
+    pub message: String,
+}
+
+/// `POST /v3/tokens`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TokenCreate {
@@ -798,7 +845,7 @@ impl Scope {
 
 // ───────────────────────────── §9 result DTOs ─────────────────────────────
 
-/// `GET /v2/info` (§2).
+/// `GET /v3/info` (§2).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Info {
     pub api_version: u32,
@@ -843,6 +890,8 @@ pub struct ClusterStatus {
     pub revision: u64,
     pub leader_id: Option<String>,
     pub voter_ids: Vec<String>,
+    /// (1.2.5) Where each voter is reached (`host:port`), by its machine ID.
+    pub voter_addresses: BTreeMap<String, String>,
     pub quorum_available: bool,
     pub machine_count: u64,
     pub app_count: u64,
@@ -898,6 +947,35 @@ pub struct AppStatus {
     pub stopped: bool,
     pub state: DeploymentState,
     pub message: Option<String>,
+    /// (1.2.6) `apps.status` only: the certificate of each HTTPS route.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub certificates: Vec<RouteCertificate>,
+}
+
+/// (1.2.6) What an HTTPS route is served with.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RouteCertificate {
+    /// `domain + path`.
+    pub route: String,
+    pub kind: CertificateKind,
+    /// `waiting`, `issuing`, `ready` or `failing`; an uploaded one is `ready` or `expired`.
+    pub state: String,
+    /// Why the last try failed, and what to do.
+    pub reason: Option<String>,
+    /// Of the certificate that is served now, if there is one.
+    pub expires_at: Option<Millis>,
+    pub next_try: Option<Millis>,
+}
+
+/// (1.2.6) Who sees to a certificate.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CertificateKind {
+    Uploaded,
+    /// The cluster gets and renews it at the certificate authority.
+    Automatic,
+    /// The cluster signs it with its own root.
+    Internal,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -971,6 +1049,10 @@ pub struct Machine {
     pub role: MachineRole,
     pub raft_role: Option<RaftRole>,
     pub ingress: bool,
+    /// (1.2.6) What is wrong with its ingress: a port that another program has, or why it still
+    /// has Caddy.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ingress_note: Option<String>,
     pub zone: Option<String>,
     pub cloud: Option<String>,
     pub instance_id: Option<String>,
@@ -1048,7 +1130,7 @@ impl fmt::Debug for Token {
     }
 }
 
-/// `POST /v2/tokens/{id}:confirm`.
+/// `POST /v3/tokens/{id}:confirm`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TokenConfirmed {
     pub id: String,
@@ -1062,7 +1144,7 @@ pub struct SecretInfo {
     pub updated_at: Millis,
 }
 
-/// `GET /v2/volumes` item and `GET /v2/apps/{app_id}/volumes/{name}`.
+/// A volume of an app, declared or retained.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct VolumeEntry {
     pub app_id: String,
@@ -1217,6 +1299,7 @@ pub enum DeploymentKind {
     Webhook,
     MachineScale,
     UsageWebhook,
+    Updates,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -1256,7 +1339,7 @@ pub struct DiffEntry {
     pub after: Value,
 }
 
-/// `GET /v2/deployments/{id}`.
+/// `GET /v3/deployments/{id}`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DeploymentStatus {
     pub deployment_id: String,

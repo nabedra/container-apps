@@ -1,0 +1,210 @@
+06:48:49.521 control: nca 1.2.5, Docker prefix nca-128t1-vtls, load 0.15 0.32 0.17
+06:49:16.200 3 machines up; ACME fixture
+06:49:19.359 nca setup on m1 (always ingress), nca join --ingress on m2 and m3 as controllers
+06:49:24.873 3 machines active, all ingress
+06:49:25.518 the gate's root is in the three Caddy containers, restarted
+06:49:35.573 PASS (0) before the first deploy: 0 accounts and 0 orders at the authority, 3 new machines
+06:49:35.574 DNS: d1.nca.test A m1
+06:49:35.575 DNS: d2.nca.test A m2
+06:49:35.576 DNS: d3.nca.test A m3
+06:49:35.576 DNS: all.nca.test A m1 m2 m3
+06:49:35.577 DNS: five.nca.test A m1 m2 m3
+06:49:36.197 deploy answered 1798094976.083 with routes d1.nca.test d2.nca.test d3.nca.test all.nca.test
+06:49:43.652 200 all.nca.test on m1, serial 732B60DE027C1754
+06:49:43.654 200 d3.nca.test on m3, serial 49D9BA53537477E3
+06:49:43.656 200 d2.nca.test on m2, serial 300F25EDD4136351
+06:49:44.657 200 d1.nca.test on m1, serial 6293DBDA4E2BAE47
+06:50:51.243 FAIL (1) d1.nca.test: 1/3 in 30s (m1=8.6s m2=never m3=never), 1 serial(s); d2.nca.test: 1/3 in 30s (m1=never m2=7.6s m3=never), 1 serial(s); d3.nca.test: 1/3 in 30s (m1=never m2=never m3=7.6s), 1 serial(s); all.nca.test: 1/3 in 30s (m1=7.6s m2=never m3=never), 1 serial(s)
+06:50:51.243 waiting 45 s for orders that come late
+06:51:36.264 authority after (1): accounts 3, finalized {'d1.nca.test': 1, 'd2.nca.test': 1, 'd3.nca.test': 1, 'all.nca.test': 1}
+06:51:36.347 -I: port 80 of every machine closed to Pebble
+06:51:36.952 deploy answered 1798095096.840 with routes d1.nca.test d2.nca.test d3.nca.test all.nca.test five.nca.test
+06:51:59.466 200 five.nca.test on m1, serial 316B8046661C877F
+06:53:22.128 FAIL (3) five.nca.test: 1/3 in 60s (m1=22.6s m2=never m3=never), 1 serial(s); validations [('tls-alpn-01', 'invalid'), ('tls-alpn-01', 'invalid'), ('http-01', 'invalid'), ('tls-alpn-01', 'valid'), ('http-01', 'invalid'), ('http-01', 'invalid')]; packets from Pebble to port 80 dropped: 363
+06:53:22.244 -D: port 80 of every machine open again to Pebble
+06:53:22.249 PASS (4) 15 of 15 answers 308 to https://<domain>/
+06:53:22.845 deploy answered 1798095202.725 with routes d1.nca.test d2.nca.test d3.nca.test all.nca.test five.nca.test late.nca.test
+06:53:22.879 the route of late.nca.test stands without a record for 90 s (m1 resolves it: False)
+06:54:55.900 DNS: late.nca.test A m1 m2 m3
+06:56:40.960 FAIL (5) late.nca.test: 0/3 in 60s (m1=never m2=never m3=never), 0 serial(s); orders while there was no record: 4
+06:56:40.980 FAIL (2) Pebble's log: 3 account(s); finalized orders {'d1.nca.test': 1, 'd2.nca.test': 1, 'd3.nca.test': 1, 'all.nca.test': 1, 'five.nca.test': 1, 'late.nca.test': 0}; all orders {'d1.nca.test': 13, 'd2.nca.test': 13, 'd3.nca.test': 13, 'all.nca.test': 13, 'five.nca.test': 10, 'late.nca.test': 4}; after (1) alone: 3 account(s), {'d1.nca.test': 1, 'd2.nca.test': 1, 'd3.nca.test': 1, 'all.nca.test': 1}
+06:56:40.980 note: last error d1.nca.test on m2: SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)
+06:56:40.980 note: last error d1.nca.test on m3: SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)
+06:56:40.980 note: last error d2.nca.test on m1: SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)
+06:56:40.980 note: last error d2.nca.test on m3: SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)
+06:56:40.980 note: last error d3.nca.test on m1: SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)
+06:56:40.980 note: last error d3.nca.test on m2: SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)
+06:56:40.980 note: last error all.nca.test on m2: SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)
+06:56:40.980 note: last error all.nca.test on m3: SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)
+06:56:40.980 note: last error five.nca.test on m2: SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)
+06:56:40.980 note: last error five.nca.test on m3: SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)
+06:56:40.980 note: last error late.nca.test on m1: SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)
+06:56:40.980 note: last error late.nca.test on m2: SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)
+06:56:40.980 note: last error late.nca.test on m3: SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)
+accounts created: 3
+  06:49:36.297 71e3c89412172821
+  06:49:36.324 2f1221ba6f071aa9
+  06:49:36.327 1391b3063b0b4ae5
+all.nca.test: 13 orders, 1 finalized, validations 1 passed 12 failed, 0 refused
+  06:49:36.425 order syLjH2fR account 1391b306
+  06:49:37.250 order 0eMZOTid account 2f1221ba
+  06:49:37.999 order xY12MCmS account 1391b306
+  06:49:39.233 order 6eqSU3PF account 71e3c894
+  06:49:40.774 order tILrFYl3 account 71e3c894
+  06:51:37.238 order D9G5msfM account 71e3c894
+  06:51:37.284 order 3XBlbszx account 1391b306
+  06:51:38.929 order yNMM-NvG account 71e3c894
+  06:51:39.862 order BpYdz3Rj account 1391b306
+  06:53:23.135 order yhA_0FaW account 71e3c894
+  06:53:23.182 order 06kOZp2X account 1391b306
+  06:53:24.834 order bwWGR0K- account 71e3c894
+  06:53:24.864 order FpYZ9d5h account 1391b306
+  06:49:36.589 http-01 port 80 INVALID 
+  06:49:37.420 http-01 port 80 VALID 
+  06:49:38.148 tls-alpn-01 port 443 INVALID 
+  06:49:39.381 tls-alpn-01 port 443 INVALID 
+  06:49:41.224 http-01 port 80 INVALID 
+  06:51:37.477 tls-alpn-01 port 443 INVALID 
+  06:51:37.524 tls-alpn-01 port 443 INVALID 
+  06:51:54.034 http-01 port 80 INVALID 
+  06:51:54.965 http-01 port 80 INVALID 
+  06:53:23.399 tls-alpn-01 port 443 INVALID 
+  06:53:23.451 tls-alpn-01 port 443 INVALID 
+  06:53:25.045 http-01 port 80 INVALID 
+  06:53:25.088 http-01 port 80 INVALID 
+  06:49:37.819 issued serial 732b60de027c1754
+  06:53:23.812 error urn:ietf:params:acme:error:unauthorized Failed to connect to 172.31.231.11:443 for the tls-alpn-01 challenge
+  06:53:25.379 error urn:ietf:params:acme:error:unauthorized Non-200 status code from HTTP: http://all.nca.test:80/.well-known/acme-challenge/o0zOiVY9f9lWdsC7bDLbtJJm9ofMuRd4GwRp3Zd_Rww returned 404
+  06:53:25.427 error urn:ietf:params:acme:error:unauthorized Non-200 status code from HTTP: http://all.nca.test:80/.well-known/acme-challenge/n5d3MKYARJyyHXnrAQ6t9hLmIWcxXzICbhgHgOegXCo returned 404
+d1.nca.test: 13 orders, 1 finalized, validations 1 passed 12 failed, 0 refused
+  06:49:36.392 order VjrWbZLD account 71e3c894
+  06:49:36.842 order DO834pgW account 1391b306
+  06:49:37.933 order uSM7y-BC account 71e3c894
+  06:49:38.239 order FxZuKbgy account 2f1221ba
+  06:49:38.980 order x8YFo0ea account 1391b306
+  06:51:37.234 order ZCnsI39H account 71e3c894
+  06:51:37.250 order pgL7wyNY account 1391b306
+  06:51:38.860 order SGa0qzah account 71e3c894
+  06:51:38.922 order LxXRqaQI account 1391b306
+  06:53:23.100 order yCmjXrSS account 71e3c894
+  06:53:23.168 order TZvQQte1 account 1391b306
+  06:53:24.848 order jYUPjO1x account 1391b306
+  06:53:25.094 order tVtNAefy account 71e3c894
+  06:49:36.541 http-01 port 80 INVALID 
+  06:49:37.590 http-01 port 80 INVALID 
+  06:49:38.054 tls-alpn-01 port 443 INVALID 
+  06:49:38.464 http-01 port 80 VALID 
+  06:49:39.085 tls-alpn-01 port 443 INVALID 
+  06:51:37.464 tls-alpn-01 port 443 INVALID 
+  06:51:37.474 tls-alpn-01 port 443 INVALID 
+  06:51:53.987 http-01 port 80 INVALID 
+  06:51:54.025 http-01 port 80 INVALID 
+  06:53:23.321 tls-alpn-01 port 443 INVALID 
+  06:53:23.442 tls-alpn-01 port 443 INVALID 
+  06:53:25.057 http-01 port 80 INVALID 
+  06:53:25.223 http-01 port 80 INVALID 
+  06:49:39.161 issued serial 6293dbda4e2bae47
+  06:53:24.713 error urn:ietf:params:acme:error:badNonce JWS has an invalid anti-replay nonce: ZjU5S6i6HvGS9usd3t1fgg
+  06:53:25.396 error urn:ietf:params:acme:error:unauthorized Non-200 status code from HTTP: http://d1.nca.test:80/.well-known/acme-challenge/1OynNEdgnemYn1aFS04DEpwvYug7x5PLo51lUu6KMao returned 404
+  06:53:25.559 error urn:ietf:params:acme:error:unauthorized Non-200 status code from HTTP: http://d1.nca.test:80/.well-known/acme-challenge/pJKH5xPUcukGP60h_4WO4f51EI8vHb5bqoJjDEqHWKI returned 404
+d2.nca.test: 13 orders, 1 finalized, validations 1 passed 12 failed, 0 refused
+  06:49:36.497 order 8nqvtZD_ account 2f1221ba
+  06:49:37.236 order uTwfvtBX account 71e3c894
+  06:49:37.488 order 01GTOFfe account 1391b306
+  06:49:38.441 order PGzLgY-- account 2f1221ba
+  06:49:38.784 order ds7c2dlc account 71e3c894
+  06:51:37.182 order WyYE7Vol account 2f1221ba
+  06:51:37.236 order rQCWDGDx account 71e3c894
+  06:51:38.896 order VxQKXIRs account 71e3c894
+  06:51:53.649 order Pl6YB0pL account 2f1221ba
+  06:53:23.147 order M2D9c37M account 71e3c894
+  06:53:23.199 order CH3zzw63 account 2f1221ba
+  06:53:24.823 order 94CznKqi account 71e3c894
+  06:53:24.936 order S6JSkX5c account 2f1221ba
+  06:49:36.986 tls-alpn-01 port 443 INVALID 
+  06:49:37.392 tls-alpn-01 port 443 INVALID 
+  06:49:37.640 tls-alpn-01 port 443 VALID 
+  06:49:38.554 http-01 port 80 INVALID 
+  06:49:38.897 http-01 port 80 INVALID 
+  06:51:37.476 tls-alpn-01 port 443 INVALID 
+  06:51:52.390 http-01 port 80 INVALID 
+  06:51:53.756 tls-alpn-01 port 443 INVALID 
+  06:51:54.006 http-01 port 80 INVALID 
+  06:53:23.440 tls-alpn-01 port 443 INVALID 
+  06:53:23.524 http-01 port 80 INVALID 
+  06:53:25.002 http-01 port 80 INVALID 
+  06:53:25.168 tls-alpn-01 port 443 INVALID 
+  06:49:38.432 issued serial 300f25edd4136351
+  06:53:23.878 error urn:ietf:params:acme:error:unauthorized Non-200 status code from HTTP: http://d2.nca.test:80/.well-known/acme-challenge/qLQfuw4-c679se3mXN0sIFXNSYaQ9gSSFkDPtPspskc returned 404
+  06:53:25.333 error urn:ietf:params:acme:error:unauthorized Non-200 status code from HTTP: http://d2.nca.test:80/.well-known/acme-challenge/Bx2rVQfd7zr1Dy_oy6y5miyWJ4wE7ouLswpFFPUq1kw returned 404
+  06:53:25.511 error urn:ietf:params:acme:error:unauthorized Failed to connect to 172.31.231.12:443 for the tls-alpn-01 challenge
+d3.nca.test: 13 orders, 1 finalized, validations 1 passed 12 failed, 0 refused
+  06:49:36.423 order IoO1gX0_ account 2f1221ba
+  06:49:37.251 order 9q92WRu5 account 1391b306
+  06:49:38.235 order zjfXX6ZG account 71e3c894
+  06:49:38.285 order Hs--PAbk account 2f1221ba
+  06:49:38.862 order WgJTmsfY account 1391b306
+  06:51:37.283 order lMURBeeE account 1391b306
+  06:51:37.533 order KqNbPLL5 account 2f1221ba
+  06:51:39.228 order vuQObAv8 account 1391b306
+  06:51:54.111 order -elsdK4b account 2f1221ba
+  06:53:23.192 order DPOHQfqs account 2f1221ba
+  06:53:23.194 order a0xvweV0 account 1391b306
+  06:53:24.889 order DO755bU8 account 2f1221ba
+  06:53:25.085 order OOBL2oHY account 1391b306
+  06:49:36.584 tls-alpn-01 port 443 INVALID 
+  06:49:37.420 tls-alpn-01 port 443 INVALID 
+  06:49:38.452 tls-alpn-01 port 443 VALID 
+  06:49:38.465 http-01 port 80 INVALID 
+  06:49:38.967 http-01 port 80 INVALID 
+  06:51:37.518 tls-alpn-01 port 443 INVALID 
+  06:51:52.635 http-01 port 80 INVALID 
+  06:51:54.218 tls-alpn-01 port 443 INVALID 
+  06:51:54.336 http-01 port 80 INVALID 
+  06:53:23.484 http-01 port 80 INVALID 
+  06:53:23.521 tls-alpn-01 port 443 INVALID 
+  06:53:25.099 tls-alpn-01 port 443 INVALID 
+  06:53:25.214 http-01 port 80 INVALID 
+  06:49:38.840 issued serial 49d9ba53537477e3
+  06:53:23.876 error urn:ietf:params:acme:error:unauthorized Failed to connect to 172.31.231.13:443 for the tls-alpn-01 challenge
+  06:53:25.440 error urn:ietf:params:acme:error:unauthorized Failed to connect to 172.31.231.13:443 for the tls-alpn-01 challenge
+  06:53:25.513 error urn:ietf:params:acme:error:unauthorized Non-200 status code from HTTP: http://d3.nca.test:80/.well-known/acme-challenge/mWULAjW5Vm9feQ5qVq-7xJ5t3AKaMIize3hUGRKzF3s returned 404
+five.nca.test: 10 orders, 1 finalized, validations 1 passed 9 failed, 0 refused
+  06:51:37.189 order UEskZaHs account 2f1221ba
+  06:51:37.273 order 1AG7ON5h account 71e3c894
+  06:51:37.285 order TilOUMbY account 1391b306
+  06:51:38.947 order WlkvZI9t account 1391b306
+  06:51:39.208 order hzac1P6d account 71e3c894
+  06:51:53.470 order edYP_x12 account 2f1221ba
+  06:53:23.067 order EJW4Jip5 account 71e3c894
+  06:53:23.197 order mIiy4YYM account 1391b306
+  06:53:24.694 order 9atqX7ss account 71e3c894
+  06:53:25.369 order i93_r4cd account 1391b306
+  06:51:37.524 tls-alpn-01 port 443 INVALID 
+  06:51:37.858 tls-alpn-01 port 443 INVALID 
+  06:51:52.390 http-01 port 80 INVALID 
+  06:51:53.577 tls-alpn-01 port 443 VALID 
+  06:51:54.046 http-01 port 80 INVALID 
+  06:51:54.315 http-01 port 80 INVALID 
+  06:53:23.301 tls-alpn-01 port 443 INVALID 
+  06:53:23.520 tls-alpn-01 port 443 INVALID 
+  06:53:25.164 http-01 port 80 INVALID 
+  06:53:26.125 http-01 port 80 INVALID 
+  06:51:53.964 issued serial 316b8046661c877f
+  06:53:25.067 error urn:ietf:params:acme:error:badNonce JWS has an invalid anti-replay nonce: W2J67V43I70jaU_p5U4vZA
+  06:53:25.503 error urn:ietf:params:acme:error:unauthorized Non-200 status code from HTTP: http://five.nca.test:80/.well-known/acme-challenge/WXIXmOINzpCSfH4wfhCaY-aOJDb1CWHOV8gJR6Y3oec returned 404
+  06:53:26.460 error urn:ietf:params:acme:error:unauthorized Non-200 status code from HTTP: http://five.nca.test:80/.well-known/acme-challenge/kmXeVMw8xjE8G9ri-dmWFDAnl3nQGMgNHukttK2F2rk returned 404
+late.nca.test: 4 orders, 0 finalized, validations 0 passed 4 failed, 0 refused
+  06:53:23.161 order 3oVkn6VE account 71e3c894
+  06:53:23.187 order fHVygVfV account 1391b306
+  06:53:23.200 order TyZJelZT account 2f1221ba
+  06:53:24.907 order mZXOUBNU account 2f1221ba
+  06:53:23.440 tls-alpn-01 port 443 INVALID 
+  06:53:23.451 tls-alpn-01 port 443 INVALID 
+  06:53:23.508 http-01 port 80 INVALID 
+  06:53:25.124 tls-alpn-01 port 443 INVALID 
+  06:53:23.810 error urn:ietf:params:acme:error:malformed Could not resolve URL "late.nca.test"
+  06:53:23.851 error urn:ietf:params:acme:error:connection Get "http://late.nca.test:80/.well-known/acme-challenge/JW0WUZ6Y6y_fiaLDg0Xi1YQfrNit1iWJdA9cWisU5sg": could not resolve URL "http://late.nca.test:80/.well-known
+  06:53:25.465 error urn:ietf:params:acme:error:malformed Could not resolve URL "late.nca.test"
+06:56:41.167 control ends with 1: {"0": "PASS", "1": "FAIL", "2": "FAIL", "3": "FAIL", "4": "PASS", "5": "FAIL"}
+removed every nca-128t1-vtls-* object; the logs stay in /home/ubuntu/nca128/live-nca-128t1-vtls

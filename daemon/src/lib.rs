@@ -14,11 +14,10 @@
 //!   [`Proxy`].
 //! - [`api`] serves the admin and peer APIs; [`cli`] is its client.
 
-// Scaffold: most items are declared before they are used. Remove once modules are filled.
-#![allow(dead_code, unused)]
-
+pub mod acme;
 pub mod api;
 pub mod auth;
+pub mod builtin; // 1.2.6
 pub mod certificates;
 pub mod cli;
 pub mod cluster;
@@ -27,9 +26,11 @@ pub mod ecr;
 pub mod error;
 pub mod events;
 pub mod handlers;
+pub mod ingress; // 1.2.6
 pub mod install;
 pub mod jobs;
 pub mod leader;
+pub mod link; // 1.2.5
 pub mod machine;
 pub mod net;
 pub mod probe;
@@ -40,7 +41,10 @@ pub mod scaling;
 pub mod scheduler;
 pub mod state;
 pub mod swim;
+#[cfg(target_env = "gnu")]
+mod trim;
 pub mod types;
+pub mod update; // 1.2.4
 pub mod usage;
 pub mod v2;
 pub mod v3;
@@ -97,7 +101,24 @@ pub trait ContainerRuntime: Send + Sync + 'static {
             platforms: Vec::new(),
         })
     }
+    /// The architecture of the Linux image whose single manifest is `digest`, read from its
+    /// registry, for an image [`ContainerRuntime::inspect_image`] names no platform of. `None`
+    /// when the registry does not say in a bounded time.
+    async fn manifest_architecture(
+        &self,
+        _image: &ImageRef,
+        _digest: &ImageDigest,
+        _auth: Option<&RegistryAuth>,
+    ) -> Option<String> {
+        None
+    }
     async fn pull(&self, image: &ImageRef, auth: Option<&RegistryAuth>) -> Result<ImageDigest>;
+    /// The platform of the local image `image`, read from the image itself (its config), as
+    /// `os/architecture` with the wire architecture name (`linux/arm64`). `None` when the
+    /// runtime cannot tell; then nothing is compared before a container is created.
+    async fn image_platform(&self, _image: &ImageRef) -> Result<Option<String>> {
+        Ok(None)
+    }
     /// (1.2.2) The names the local image store holds for the image `reference` names (its
     /// tags and repository digests), `None` when it has no such image. A runtime without an
     /// image store answers unavailable, and image collection then removes nothing.
@@ -115,11 +136,31 @@ pub trait ContainerRuntime: Send + Sync + 'static {
         ))
     }
     async fn create(&self, spec: &ContainerSpec) -> Result<ContainerId>;
+    /// (1.2.6) The values the container's variables `names` have, without those it has not.
+    async fn environment(&self, _id: &ContainerId, _names: &[&str]) -> Result<Vec<String>> {
+        Ok(Vec::new())
+    }
     async fn start(&self, id: &ContainerId) -> Result<()>;
+    /// (1.2.5) The first start of the container `create` just made from `spec`. Returns the
+    /// one that runs: another, if that one could not start for a reason that is not the pod's.
+    async fn start_new(&self, _spec: &ContainerSpec, id: ContainerId) -> Result<ContainerId> {
+        self.start(&id).await?;
+        Ok(id)
+    }
+    /// (1.2.5) Sets the CPU limit of a container created without it ([`labels::CPU_LIMIT`]),
+    /// running or not.
+    async fn limit_cpu(&self, _id: &ContainerId, _milli: u64) -> Result<()> {
+        Ok(())
+    }
     async fn stop(&self, id: &ContainerId, grace: Duration) -> Result<()>;
     async fn remove(&self, id: &ContainerId) -> Result<()>;
     /// Only containers labelled `nca.*`.
     async fn list(&self) -> Result<Vec<ContainerStatus>>;
+    /// (1.2.5) Follows what happens in the runtime for as long as it can, and tells `news` when
+    /// it began to and whenever a workload ended or a network went. What happened, a look says.
+    async fn follow(&self, _news: &tokio::sync::Notify) -> Result<()> {
+        std::future::pending().await
+    }
     /// Recover a confirmed runtime start after the daemon lost its in-memory report.
     async fn container_started(&self, container: &ContainerStatus) -> Result<bool> {
         Ok(matches!(
@@ -255,11 +296,12 @@ pub trait HostNet: Send + Sync + 'static {
     }
 }
 
-/// (1.2.2) The host check of `nca install`, `nca init` and `nca join`, before they change
+/// (1.2.2) The host check of `nca setup` and `nca join`, before they change
 /// anything: Docker Engine reachable and new enough, then the kernel's WireGuard,
 /// `br_netfilter` and nftables `inet` support, then the programs the daemon runs. `Err` is
-/// the refusal. A missing program refuses an `enrolment` (init, join); otherwise (install)
-/// it comes back as a note. The daemon's own start does not run it.
+/// the refusal. A missing program refuses an `enrolment`; otherwise (the daemon of a machine
+/// in a cluster is installed again) it comes back as a note. The daemon's own start does not
+/// run it.
 pub async fn check_host(
     rt: &dyn ContainerRuntime,
     net: &dyn HostNet,
@@ -273,19 +315,53 @@ pub async fn check_host(
     Ok(missing)
 }
 
-/// Caddy in the product (`proxy/`). Loads the full route set each time, with the stored
+/// The ingress of this machine (`proxy/`). Loads the full route set each time, with the stored
 /// certificates its routes select (1.2.1).
 #[async_trait]
 pub trait Proxy: Send + Sync + 'static {
+    /// Returns once a new request to each route can reach the pods given.
     async fn load(
         &self,
         routes: &[ResolvedRoute],
         certificates: &[proxy::LoadedCertificate],
     ) -> Result<()>;
+    /// (1.2.5) From when on no request goes to a pod the last `load` no longer gave.
+    fn settled_at(&self) -> tokio::time::Instant {
+        tokio::time::Instant::now()
+    }
+    /// (1.2.6) Which of the ports 80 and 443 another program has.
+    async fn taken_ports(&self) -> Vec<u16> {
+        Vec::new()
+    }
     /// (1.2.2) From now on gives each loaded route only its pods outside `unreachable` (the
     /// blocks of machines this machine cannot reach), or all of them when none would be left.
     /// Changes neither the routes `load` was given nor the proxy's config.
     async fn leave_out(&self, _unreachable: &std::collections::BTreeSet<Ipv4Net>) -> Result<()> {
+        Ok(())
+    }
+    /// (1.2.6) Called before each `load` with the view its routes come from.
+    fn see(&self, _view: &View) {}
+    /// (1.2.6) Whether Caddy serves here: its wake calls are answered then and its metrics read.
+    fn caddy(&self) -> bool {
+        true
+    }
+    /// (1.2.6) The requests of each domain that something else than Caddy counted.
+    async fn activity(
+        &self,
+    ) -> Result<std::collections::BTreeMap<String, ingress::protocol::Activity>> {
+        Ok(Default::default())
+    }
+    /// (1.2.6) What the ingress counts in the trials of new versions. `None`: it has none.
+    fn trials(&self) -> Option<tokio::sync::watch::Receiver<Vec<TrialCount>>> {
+        None
+    }
+    /// (1.2.6) Looks after the ingress, and moves it from Caddy to ours, for as long as this
+    /// machine's part of the daemon runs.
+    async fn run(&self, _ctx: &machine::MachineContext) {
+        std::future::pending().await
+    }
+    /// (1.2.6) Makes the ingress run this daemon's version. An error leaves the one that served.
+    async fn become_current(&self) -> Result<()> {
         Ok(())
     }
 }
@@ -310,7 +386,7 @@ pub struct NodeConfig {
     // addresses
     /// TLS admin API and peer RPC (TCP) and SWIM (UDP) bind address. `0.0.0.0:7400`.
     pub listen: SocketAddr,
-    /// What other machines dial. Set by `nca init --advertise` / derived at `nca join`.
+    /// What other machines dial. Set by `nca setup --advertise` / derived at `nca join`.
     pub advertise: Option<SocketAddr>,
     /// Caddy admin API, `127.0.0.1:2019`.
     pub caddy_admin: SocketAddr,
@@ -400,8 +476,9 @@ pub struct NodeConfig {
     pub idle_after: Duration,
     /// Capacity this machine holds back from pods (`nca join --reserve-*`).
     pub reserve: Reserve,
-    /// Base URL of the cloud instance metadata service (`http://169.254.169.254` when
-    /// unset); tests point it at a fake service.
+    /// Base URL of the cloud instance metadata service. When unset it is
+    /// `http://169.254.169.254`, asked at a start only on a machine whose firmware names a
+    /// supported cloud; when set it is asked on every machine. Tests point it at a fake service.
     pub metadata_url: Option<String>,
     /// Amazon ECR API URL for every region (`https://api.ecr.{region}.amazonaws.com/` when
     /// unset); tests point it at a fake service.
@@ -421,6 +498,13 @@ pub struct NodeConfig {
     // extend here: P5 (webhooks)
     /// PEM files with extra trust roots for webhook delivery, on top of the system roots.
     pub extra_webhook_roots: Vec<PathBuf>,
+    // 1.2.6 automatic certificates (`acme`). Every controller needs the same values.
+    /// The directory address of the certificate authority.
+    pub acme_directory: String,
+    /// The certificate profile that orders ask the authority for. Empty: its default.
+    pub acme_profile: String,
+    /// PEM files with extra trust roots for the connection to the certificate authority.
+    pub extra_acme_roots: Vec<PathBuf>,
     /// Lets cluster webhooks target loopback addresses (`127.0.0.0/8`, `::1`, `localhost`) on
     /// ports other than the daemon's own. Off by default: a webhook never targets the machine
     /// that delivers it (v2.md §7.4, SEC-040). In-process test clusters, whose receivers listen
@@ -440,6 +524,12 @@ pub struct NodeConfig {
     /// for this long is removed (1 hour; `machine::images`). Zero turns the removal off: pulls
     /// are still recorded, and no image is removed. Absent: 1 hour.
     pub image_retention: Duration,
+    /// (1.2.6) After the move to the ingress of nca: how long Caddy may keep the connections it
+    /// has, and how long it stays to go back to (24 hours). Then it is removed.
+    pub ingress_caddy_stay: Duration,
+    /// A stored job run log older than this is deleted, whether or not another log is
+    /// stored (`machine::joblogs`; tests shorten it). Absent: 7 days.
+    pub job_log_retention: Duration,
     /// (tests) A directory standing in for this host's block devices and NFS exports:
     /// `<dir>/<external_id>/` is an attached disk, a `.nca-filesystem` file in it a
     /// filesystem, and `<dir>/journal` records every format, mount, unmount and grow.
@@ -511,12 +601,17 @@ impl Default for NodeConfig {
             usage_failing_after: Duration::from_secs(5 * 60),
             usage_parallel: 16,
             extra_webhook_roots: Vec::new(),
+            acme_directory: "https://acme-v02.api.letsencrypt.org/directory".into(),
+            acme_profile: String::new(),
+            extra_acme_roots: Vec::new(),
             allow_loopback_webhooks: false,
             admin_sans: Vec::new(),
             volume_repeat: Duration::from_secs(10 * 60),
             volume_idle_detach: Duration::from_secs(5 * 60),
             volume_force_detach: Duration::from_secs(5 * 60),
             image_retention: Duration::from_secs(60 * 60),
+            ingress_caddy_stay: Duration::from_secs(24 * 3600),
+            job_log_retention: Duration::from_secs(7 * 24 * 3600),
             #[cfg(feature = "integration-faults")]
             fake_block_devices: None,
         }
@@ -564,7 +659,7 @@ pub struct Node {
 pub enum Lifecycle {
     /// Keep running.
     Running,
-    /// `nca init` or `nca join` completed through the Unix socket: shut this node down and
+    /// `nca setup` or `nca join` completed through the Unix socket: shut this node down and
     /// start it again, now enrolled (same process).
     Enrolled,
     /// A voter answered `gone` (the machine left or was removed) and every `nca` container
@@ -594,6 +689,8 @@ pub struct NodeCluster {
     pub view: machine::view::ViewCache,
     pub(crate) signer: Arc<auth::signed::Signer>,
     pub(crate) authorization_issuer: Arc<machine::authorization::Issuer>,
+    /// `nca machine leave` of this machine, one at a time (`api::v2::local::leave`).
+    pub(crate) leave: Arc<tokio::sync::Mutex<()>>,
 }
 
 impl NodeCluster {
@@ -675,7 +772,7 @@ impl api::Enrol for NodeEnrol {
 impl Node {
     /// Opens `local.db`, then, if enrolled, starts Raft (voters/standbys), SWIM, the peer
     /// and admin APIs, the leader tasks runner, view sync and the machine reconciler.
-    /// Uninitialised, it serves only the Unix socket for `nca init` / `nca join`; when one
+    /// Uninitialised, it serves only the Unix socket for `nca setup` / `nca join`; when one
     /// of them completes, [`Node::wait_lifecycle`] answers [`Lifecycle::Enrolled`] and the
     /// caller restarts the node (`shutdown` then `start`) in the same process.
     /// Owner: A (start order), I (final wiring).
@@ -731,7 +828,7 @@ impl Node {
         cluster::forget_left_cluster(&cfg, &local)?;
         refuse_foreign_data_dir(&cfg, &local)?;
         let Some(identity) = cluster::load_identity(&local)? else {
-            // Uninitialised: only the Unix socket matters (`nca init` / `nca join`).
+            // Uninitialised: only the Unix socket matters (`nca setup` / `nca join`).
             let enrol: Arc<dyn api::Enrol> = Arc::new(NodeEnrol {
                 cfg: cfg.clone(),
                 local: local.clone(),
@@ -772,9 +869,11 @@ impl Node {
         let me = identity.machine;
         let advertise = cfg.advertise.unwrap_or(cfg.listen);
         // 1.1.0 (P6): measure this machine's facts at every start (CPU, memory, disk, cloud
-        // metadata); the status sender reports them while they differ from the cluster's.
+        // metadata); the status sender reports them while they differ from the cluster's, from
+        // the moment they are stored (the send loop would otherwise see them at its resync).
+        let status = machine::status::StatusSender::new(local.clone());
         {
-            let (cfg, local) = (cfg.clone(), local.clone());
+            let (cfg, local, status) = (cfg.clone(), local.clone(), status.clone());
             tasks.push(tokio::spawn(async move {
                 let facts =
                     machine::facts::measure(&cfg.data_dir, cfg.metadata_url.as_deref()).await;
@@ -788,6 +887,7 @@ impl Node {
                     }
                     Err(e) => tracing::warn!("cannot encode this machine's facts: {e}"),
                 }
+                status.facts_measured();
             }));
         }
         let tls = auth::PeerTls::new(&identity)?;
@@ -813,6 +913,9 @@ impl Node {
         // Raft runs on every enrolled machine; it is idle unless this machine is a member of
         // the group (see `raft`), and `state` is exposed only on voters and standbys.
         let store = state::StateStore::open(&cfg.state_db())?;
+        // (1.2.4) In the middle of an update the peers may run its other version: known before
+        // the first of them is answered.
+        update::accept(&view, Some(&store.reader()));
         let raft =
             raft::RaftHandle::start(cfg.clone(), me, tls.clone(), store.clone(), false).await?;
         let reader = store.reader();
@@ -875,10 +978,11 @@ impl Node {
             raft: Some(raft.clone()),
             state: Some(reader.clone()),
             swim: swim.clone(),
-            events: events.clone(),
+            events,
             view: view.clone(),
             signer,
             authorization_issuer: Arc::new(Default::default()),
+            leave: Default::default(),
         };
 
         // Network: the bridge for this machine's block, then DNS on its gateway. A machine
@@ -912,21 +1016,38 @@ impl Node {
             proxy,
             local: local.clone(),
             view,
-            status: machine::status::StatusSender::new(local.clone()),
+            status,
             wake: machine::wake::Wake::default(),
+            automatic: machine::certificates::Answering::default(),
             secret_cache_key: machine::secrets::local_key(&local)?,
             authorization,
             dns,
+            swim: swim.clone(),
             peer_tls: tls.client.clone(),
             gone: Arc::new(gone_tx),
             ecr: Arc::new(ecr::EcrTokens::new(
                 cfg.ecr_endpoint.clone(),
                 cfg.metadata_url.clone(),
             )),
-            job_started: Arc::new(tokio::sync::watch::channel(0).0),
+            started: Arc::new(tokio::sync::watch::channel(0).0),
+            ended: Arc::new(tokio::sync::watch::channel(()).0),
             images: Default::default(),
         };
-        tasks.extend(machine::start(mctx.clone(), shutdown_rx.clone()).await?);
+        tasks.extend(
+            machine::start(
+                mctx.clone(),
+                reader.joined_epoch.clone(),
+                shutdown_rx.clone(),
+            )
+            .await?,
+        );
+        // (1.2.4) Moves this machine when an update reaches it.
+        tasks.push(tokio::spawn(update::machine::agent(
+            mctx.clone(),
+            raft.clone(),
+            reader.clone(),
+            shutdown_rx.clone(),
+        )));
         {
             // Rule "Boot fencing": once the machine side has removed every container after a
             // `gone`, the whole node stops.
@@ -978,6 +1099,7 @@ impl Node {
             }
         };
 
+        let api_slot = leader::ApiSlot::default();
         if let Some(key) = &identity.keys.data_key {
             let resolver = Arc::new(scheduler::RuntimeResolver {
                 rt,
@@ -989,7 +1111,7 @@ impl Node {
                 me,
                 mctx.view.clone(),
                 mctx.local.clone(),
-                resolver.clone(),
+                resolver,
                 shutdown_rx.clone(),
             )));
             tasks.push(tokio::spawn(leader::run(
@@ -997,14 +1119,19 @@ impl Node {
                 raft.clone(),
                 reader.clone(),
                 swim.clone(),
-                events,
                 local.clone(),
                 contact.clone(),
                 metrics.clone(),
-                resolver,
+                api_slot.clone(),
                 shutdown_rx.clone(),
             )));
         }
+        #[cfg(target_env = "gnu")]
+        tasks.push(tokio::spawn(trim::run(
+            reader.changes(),
+            node_cluster.view.subscribe(),
+            shutdown_rx.clone(),
+        )));
         tasks.push(tokio::spawn(refresh_voters(
             raft.clone(),
             reader,
@@ -1021,6 +1148,7 @@ impl Node {
             metrics,
             enrol: None,
         };
+        let _ = api_slot.set(api::in_process(ctx.clone()));
         tasks.extend(api::serve(ctx, shutdown_rx).await?);
         {
             let stopping = shutdown.borrow();
@@ -1216,8 +1344,38 @@ fn refuse_foreign_data_dir(cfg: &NodeConfig, local: &local::LocalHandle) -> Resu
 /// F (daemon webhooks, deliveries).
 pub mod local {
     use crate::Result;
-    use std::path::Path;
+    use std::collections::BTreeSet;
+    use std::path::{Path, PathBuf};
     use std::sync::{Arc, Mutex};
+
+    /// Opens a database of the data directory with [`crate::state::schema::PRAGMAS`].
+    ///
+    /// SQLite reads a WAL database only with its index in a `-shm` file of 32 KiB, which the
+    /// last close deletes: on a full disk it cannot be made again, and the daemon could not
+    /// start. Then the index is kept in memory (SQLite's `unix-excl`): no other process can
+    /// open the database until this one ends, and what is stored can be read. All connections
+    /// of this process to one database keep the index in the same place, because a mix would
+    /// give up the lock that keeps other processes out.
+    pub(crate) fn open_database(path: &Path) -> rusqlite::Result<rusqlite::Connection> {
+        static IN_MEMORY: Mutex<BTreeSet<PathBuf>> = Mutex::new(BTreeSet::new());
+        let mut in_memory = IN_MEMORY.lock().unwrap_or_else(|e| e.into_inner());
+        if !in_memory.contains(path) {
+            let conn = rusqlite::Connection::open(path)?;
+            match conn.execute_batch(crate::state::schema::PRAGMAS) {
+                Err(e)
+                    if e.sqlite_extended_error_code()
+                        == Some(rusqlite::ffi::SQLITE_IOERR_SHMSIZE) => {}
+                result => return result.map(|()| conn),
+            }
+            tracing::warn!(path = %path.display(),
+                "the disk is full: keeping the index of this database in memory");
+            in_memory.insert(path.to_path_buf());
+        }
+        let flags = rusqlite::OpenFlags::default();
+        let conn = rusqlite::Connection::open_with_flags_and_vfs(path, flags, c"unix-excl")?;
+        conn.execute_batch(crate::state::schema::PRAGMAS)?;
+        Ok(conn)
+    }
 
     /// One connection, WAL, `synchronous=FULL`; schema in [`crate::state::schema::LOCAL_DB`].
     #[derive(Clone)]
@@ -1230,8 +1388,7 @@ pub mod local {
             if let Some(dir) = path.parent() {
                 std::fs::create_dir_all(dir)?;
             }
-            let conn = rusqlite::Connection::open(path)?;
-            conn.execute_batch(crate::state::schema::PRAGMAS)?;
+            let conn = open_database(path)?;
             // Every table (identity, view, pending_report, ...) exists before any reader.
             conn.execute_batch(crate::state::schema::LOCAL_DB)?;
             if !conn.query_row(

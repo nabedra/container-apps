@@ -362,13 +362,16 @@ async fn serve(aws: Arc<Aws>, node: usize, ecr: bool) -> String {
 // ───────────────────────────── AWS Signature Version 4, from the specification ─────────────────────────────
 
 fn sha256_hex(bytes: &[u8]) -> String {
-    hex::encode(ring::digest::digest(&ring::digest::SHA256, bytes).as_ref())
+    hex::encode(aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, bytes).as_ref())
 }
 
 fn hmac_sha256(key: &[u8], data: &[u8]) -> Vec<u8> {
-    ring::hmac::sign(&ring::hmac::Key::new(ring::hmac::HMAC_SHA256, key), data)
-        .as_ref()
-        .to_vec()
+    aws_lc_rs::hmac::sign(
+        &aws_lc_rs::hmac::Key::new(aws_lc_rs::hmac::HMAC_SHA256, key),
+        data,
+    )
+    .as_ref()
+    .to_vec()
 }
 
 #[derive(Default)]

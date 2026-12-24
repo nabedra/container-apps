@@ -1,0 +1,790 @@
+{
+  "bad_versions": [
+    {
+      "case": "a",
+      "mode": "all500",
+      "startup_unix_seconds": 1798117386.142,
+      "ready_unix_seconds": 1798117386.1424,
+      "first_broken_unix_seconds": 1798117386.1677,
+      "measured_request_results": {
+        "GET": {
+          "total": 8798,
+          "failures": 0
+        },
+        "POST": {
+          "total": 1759,
+          "failures": 1
+        }
+      },
+      "upstream_requests": 6,
+      "upstream_broken": 6,
+      "deploy": "failed",
+      "status": "failed",
+      "verdict_counts": [
+        5,
+        5
+      ],
+      "verdict_message": "the new version failed 5 of 5 requests (500), the version before keeps serving",
+      "good_deploy": "ready",
+      "good_takeover_seconds": 13.307973146438599,
+      "good_other_running": 0,
+      "recovery_requests": 7200,
+      "recovery_old_200": 7200,
+      "recovery_wrong_early_headers": 0
+    },
+    {
+      "case": "b",
+      "mode": "p30",
+      "startup_unix_seconds": 1798117539.2709,
+      "ready_unix_seconds": 1798117539.2713,
+      "first_broken_unix_seconds": 1798117539.957,
+      "measured_request_results": {
+        "GET": {
+          "total": 8964,
+          "failures": 0
+        },
+        "POST": {
+          "total": 1792,
+          "failures": 1
+        }
+      },
+      "upstream_requests": 52,
+      "upstream_broken": 10,
+      "deploy": "failed",
+      "status": "failed",
+      "verdict_counts": [
+        9,
+        50
+      ],
+      "verdict_message": "the new version failed 9 of 50 requests (500), the version before keeps serving",
+      "good_deploy": "ready",
+      "good_takeover_seconds": 12.321948289871216,
+      "good_other_running": 0,
+      "recovery_requests": 7200,
+      "recovery_old_200": 7200,
+      "recovery_wrong_early_headers": 0
+    },
+    {
+      "case": "c",
+      "mode": "close",
+      "startup_unix_seconds": 1798117694.0637,
+      "ready_unix_seconds": 1798117694.0643,
+      "first_broken_unix_seconds": 1798117694.0962,
+      "measured_request_results": {
+        "GET": {
+          "total": 8800,
+          "failures": 0
+        },
+        "POST": {
+          "total": 1761,
+          "failures": 2
+        }
+      },
+      "upstream_requests": 6,
+      "upstream_broken": 6,
+      "deploy": "failed",
+      "status": "failed",
+      "verdict_counts": [
+        5,
+        5
+      ],
+      "verdict_message": "the new version failed 5 of 5 requests (connection closed without an answer), the version before keeps serving",
+      "good_deploy": "ready",
+      "good_takeover_seconds": 13.345299243927002,
+      "good_other_running": 0,
+      "recovery_requests": 7200,
+      "recovery_old_200": 7200,
+      "recovery_wrong_early_headers": 0
+    },
+    {
+      "case": "d",
+      "mode": "exit",
+      "startup_unix_seconds": 1798117847.2193,
+      "ready_unix_seconds": 1798117847.2197,
+      "first_broken_unix_seconds": 1798117850.2847471,
+      "measured_request_results": {
+        "GET": {
+          "total": 8952,
+          "failures": 0
+        },
+        "POST": {
+          "total": 1790,
+          "failures": 1
+        }
+      },
+      "upstream_requests": 143,
+      "upstream_broken": 0,
+      "deploy": "failed",
+      "status": "failed",
+      "verdict_counts": [
+        2,
+        145
+      ],
+      "verdict_message": "the new version exited with code 1 (2 of 145 requests failed), the version before keeps serving",
+      "good_deploy": "ready",
+      "good_takeover_seconds": 12.845422267913818,
+      "good_other_running": 0,
+      "recovery_requests": 7200,
+      "recovery_old_200": 7200,
+      "recovery_wrong_early_headers": 0
+    },
+    {
+      "case": "e",
+      "mode": "hang",
+      "startup_unix_seconds": 1798118001.9094,
+      "ready_unix_seconds": 1798118001.91,
+      "first_broken_unix_seconds": 1798118004.9475458,
+      "measured_request_results": {
+        "GET": {
+          "total": 9051,
+          "failures": 0
+        },
+        "POST": {
+          "total": 1811,
+          "failures": 7
+        }
+      },
+      "upstream_requests": 42,
+      "upstream_broken": 42,
+      "deploy": "failed",
+      "status": "failed",
+      "verdict_counts": [
+        6,
+        6
+      ],
+      "verdict_message": "the new version failed 6 of 6 requests (no answer within 3 s), the version before keeps serving",
+      "good_deploy": "ready",
+      "good_takeover_seconds": 12.838099002838135,
+      "good_other_running": 0,
+      "recovery_requests": 7200,
+      "recovery_old_200": 7200,
+      "recovery_wrong_early_headers": 0
+    },
+    {
+      "case": "f",
+      "mode": "late500",
+      "startup_unix_seconds": 1798118157.5592,
+      "ready_unix_seconds": 1798118157.5596,
+      "first_broken_unix_seconds": 1798118162.5768,
+      "measured_request_results": {
+        "GET": {
+          "total": 9247,
+          "failures": 0
+        },
+        "POST": {
+          "total": 1849,
+          "failures": 3
+        }
+      },
+      "upstream_requests": 401,
+      "upstream_broken": 18,
+      "deploy": "failed",
+      "status": "failed",
+      "verdict_counts": [
+        11,
+        394
+      ],
+      "verdict_message": "the new version failed 11 of 394 requests (500), the version before keeps serving",
+      "good_deploy": "ready",
+      "good_takeover_seconds": 12.853281497955322,
+      "good_other_running": 0,
+      "recovery_requests": 7200,
+      "recovery_old_200": 7200,
+      "recovery_wrong_early_headers": 0
+    }
+  ],
+  "silence_baseline": {
+    "matches": 1,
+    "pod_receipt_unix_seconds": 1798118001.9475458,
+    "request_id": "82543",
+    "ingress": "2",
+    "send_unix_seconds": 1798118001.9469316,
+    "first_hanging_request_response_seconds": 3.0023953914642334,
+    "baseline_requests": 7200,
+    "baseline_rate_kept": true,
+    "baseline_old_200_within_1s": 7200,
+    "baseline_max_response_seconds": 0.0039348602294921875
+  },
+  "equal_error_rate": {
+    "deployments": [
+      {
+        "old_version": "fl0",
+        "new_version": "fl1",
+        "deploy": "ready",
+        "seconds": 11.862543821334839,
+        "older_running_versions": 0,
+        "old_upstream_500": 41,
+        "new_upstream_500": 180,
+        "old_upstream_total": 379,
+        "new_upstream_total": 1653,
+        "other_versions_upstream": 0,
+        "post_takeover_requests": 361,
+        "post_takeover_rate_kept": true,
+        "post_takeover_new_200_or_500": 361
+      },
+      {
+        "old_version": "fl1",
+        "new_version": "fl2",
+        "deploy": "ready",
+        "seconds": 11.554681539535522,
+        "older_running_versions": 0,
+        "old_upstream_500": 42,
+        "new_upstream_500": 172,
+        "old_upstream_total": 369,
+        "new_upstream_total": 1614,
+        "other_versions_upstream": 0,
+        "post_takeover_requests": 360,
+        "post_takeover_rate_kept": true,
+        "post_takeover_new_200_or_500": 360
+      },
+      {
+        "old_version": "fl2",
+        "new_version": "fl3",
+        "deploy": "ready",
+        "seconds": 11.868265390396118,
+        "older_running_versions": 0,
+        "old_upstream_500": 44,
+        "new_upstream_500": 189,
+        "old_upstream_total": 384,
+        "new_upstream_total": 1656,
+        "other_versions_upstream": 0,
+        "post_takeover_requests": 360,
+        "post_takeover_rate_kept": true,
+        "post_takeover_new_200_or_500": 360
+      },
+      {
+        "old_version": "fl3",
+        "new_version": "fl4",
+        "deploy": "ready",
+        "seconds": 11.863949298858643,
+        "older_running_versions": 0,
+        "old_upstream_500": 40,
+        "new_upstream_500": 172,
+        "old_upstream_total": 364,
+        "new_upstream_total": 1656,
+        "other_versions_upstream": 0,
+        "post_takeover_requests": 360,
+        "post_takeover_rate_kept": true,
+        "post_takeover_new_200_or_500": 360
+      },
+      {
+        "old_version": "fl4",
+        "new_version": "fl5",
+        "deploy": "ready",
+        "seconds": 11.864301204681396,
+        "older_running_versions": 0,
+        "old_upstream_500": 44,
+        "new_upstream_500": 162,
+        "old_upstream_total": 360,
+        "new_upstream_total": 1654,
+        "other_versions_upstream": 0,
+        "post_takeover_requests": 360,
+        "post_takeover_rate_kept": true,
+        "post_takeover_new_200_or_500": 360
+      },
+      {
+        "old_version": "fl5",
+        "new_version": "fl6",
+        "deploy": "ready",
+        "seconds": 11.861304759979248,
+        "older_running_versions": 0,
+        "old_upstream_500": 41,
+        "new_upstream_500": 165,
+        "old_upstream_total": 365,
+        "new_upstream_total": 1650,
+        "other_versions_upstream": 0,
+        "post_takeover_requests": 360,
+        "post_takeover_rate_kept": true,
+        "post_takeover_new_200_or_500": 360
+      },
+      {
+        "old_version": "fl6",
+        "new_version": "fl7",
+        "deploy": "ready",
+        "seconds": 11.560346126556396,
+        "older_running_versions": 0,
+        "old_upstream_500": 35,
+        "new_upstream_500": 150,
+        "old_upstream_total": 360,
+        "new_upstream_total": 1618,
+        "other_versions_upstream": 0,
+        "post_takeover_requests": 360,
+        "post_takeover_rate_kept": true,
+        "post_takeover_new_200_or_500": 360
+      },
+      {
+        "old_version": "fl7",
+        "new_version": "fl8",
+        "deploy": "ready",
+        "seconds": 11.86150598526001,
+        "older_running_versions": 0,
+        "old_upstream_500": 40,
+        "new_upstream_500": 131,
+        "old_upstream_total": 344,
+        "new_upstream_total": 1653,
+        "other_versions_upstream": 0,
+        "post_takeover_requests": 360,
+        "post_takeover_rate_kept": true,
+        "post_takeover_new_200_or_500": 360
+      },
+      {
+        "old_version": "fl8",
+        "new_version": "fl9",
+        "deploy": "ready",
+        "seconds": 11.866148710250854,
+        "older_running_versions": 0,
+        "old_upstream_500": 34,
+        "new_upstream_500": 150,
+        "old_upstream_total": 359,
+        "new_upstream_total": 1652,
+        "other_versions_upstream": 0,
+        "post_takeover_requests": 359,
+        "post_takeover_rate_kept": true,
+        "post_takeover_new_200_or_500": 359
+      },
+      {
+        "old_version": "fl9",
+        "new_version": "fl10",
+        "deploy": "ready",
+        "seconds": 11.560042381286621,
+        "older_running_versions": 0,
+        "old_upstream_500": 33,
+        "new_upstream_500": 169,
+        "old_upstream_total": 363,
+        "new_upstream_total": 1617,
+        "other_versions_upstream": 0,
+        "post_takeover_requests": 360,
+        "post_takeover_rate_kept": true,
+        "post_takeover_new_200_or_500": 360
+      },
+      {
+        "old_version": "fl10",
+        "new_version": "fl11",
+        "deploy": "ready",
+        "seconds": 11.55953073501587,
+        "older_running_versions": 0,
+        "old_upstream_500": 37,
+        "new_upstream_500": 156,
+        "old_upstream_total": 361,
+        "new_upstream_total": 1619,
+        "other_versions_upstream": 0,
+        "post_takeover_requests": 360,
+        "post_takeover_rate_kept": true,
+        "post_takeover_new_200_or_500": 360
+      },
+      {
+        "old_version": "fl11",
+        "new_version": "fl12",
+        "deploy": "ready",
+        "seconds": 11.553964376449585,
+        "older_running_versions": 0,
+        "old_upstream_500": 43,
+        "new_upstream_500": 176,
+        "old_upstream_total": 364,
+        "new_upstream_total": 1616,
+        "other_versions_upstream": 0,
+        "post_takeover_requests": 360,
+        "post_takeover_rate_kept": true,
+        "post_takeover_new_200_or_500": 360
+      },
+      {
+        "old_version": "fl12",
+        "new_version": "fl13",
+        "deploy": "ready",
+        "seconds": 11.860329627990723,
+        "older_running_versions": 0,
+        "old_upstream_500": 29,
+        "new_upstream_500": 143,
+        "old_upstream_total": 369,
+        "new_upstream_total": 1650,
+        "other_versions_upstream": 0,
+        "post_takeover_requests": 360,
+        "post_takeover_rate_kept": true,
+        "post_takeover_new_200_or_500": 360
+      },
+      {
+        "old_version": "fl13",
+        "new_version": "fl14",
+        "deploy": "ready",
+        "seconds": 11.567905187606812,
+        "older_running_versions": 0,
+        "old_upstream_500": 35,
+        "new_upstream_500": 161,
+        "old_upstream_total": 366,
+        "new_upstream_total": 1618,
+        "other_versions_upstream": 0,
+        "post_takeover_requests": 360,
+        "post_takeover_rate_kept": true,
+        "post_takeover_new_200_or_500": 360
+      },
+      {
+        "old_version": "fl14",
+        "new_version": "fl15",
+        "deploy": "ready",
+        "seconds": 11.564641237258911,
+        "older_running_versions": 0,
+        "old_upstream_500": 30,
+        "new_upstream_500": 184,
+        "old_upstream_total": 364,
+        "new_upstream_total": 1616,
+        "other_versions_upstream": 0,
+        "post_takeover_requests": 360,
+        "post_takeover_rate_kept": true,
+        "post_takeover_new_200_or_500": 360
+      },
+      {
+        "old_version": "fl15",
+        "new_version": "fl16",
+        "deploy": "ready",
+        "seconds": 11.862305641174316,
+        "older_running_versions": 0,
+        "old_upstream_500": 31,
+        "new_upstream_500": 179,
+        "old_upstream_total": 386,
+        "new_upstream_total": 1655,
+        "other_versions_upstream": 0,
+        "post_takeover_requests": 359,
+        "post_takeover_rate_kept": true,
+        "post_takeover_new_200_or_500": 359
+      },
+      {
+        "old_version": "fl16",
+        "new_version": "fl17",
+        "deploy": "ready",
+        "seconds": 11.25310754776001,
+        "older_running_versions": 0,
+        "old_upstream_500": 40,
+        "new_upstream_500": 164,
+        "old_upstream_total": 363,
+        "new_upstream_total": 1581,
+        "other_versions_upstream": 0,
+        "post_takeover_requests": 360,
+        "post_takeover_rate_kept": true,
+        "post_takeover_new_200_or_500": 360
+      },
+      {
+        "old_version": "fl17",
+        "new_version": "fl18",
+        "deploy": "ready",
+        "seconds": 11.861943006515503,
+        "older_running_versions": 0,
+        "old_upstream_500": 34,
+        "new_upstream_500": 162,
+        "old_upstream_total": 366,
+        "new_upstream_total": 1656,
+        "other_versions_upstream": 0,
+        "post_takeover_requests": 360,
+        "post_takeover_rate_kept": true,
+        "post_takeover_new_200_or_500": 360
+      },
+      {
+        "old_version": "fl18",
+        "new_version": "fl19",
+        "deploy": "ready",
+        "seconds": 11.860912084579468,
+        "older_running_versions": 0,
+        "old_upstream_500": 38,
+        "new_upstream_500": 157,
+        "old_upstream_total": 361,
+        "new_upstream_total": 1654,
+        "other_versions_upstream": 0,
+        "post_takeover_requests": 360,
+        "post_takeover_rate_kept": true,
+        "post_takeover_new_200_or_500": 360
+      },
+      {
+        "old_version": "fl19",
+        "new_version": "fl20",
+        "deploy": "ready",
+        "seconds": 11.867003917694092,
+        "older_running_versions": 0,
+        "old_upstream_500": 51,
+        "new_upstream_500": 150,
+        "old_upstream_total": 358,
+        "new_upstream_total": 1632,
+        "other_versions_upstream": 0,
+        "post_takeover_requests": 360,
+        "post_takeover_rate_kept": true,
+        "post_takeover_new_200_or_500": 360
+      }
+    ],
+    "gaps": [],
+    "client_500s": {
+      "GET": {
+        "total": 31761,
+        "failures": 1523,
+        "upstream_replies": 33673,
+        "requests_with_multiple_upstream_replies": 1912,
+        "requests_without_upstream_reply": 0
+      },
+      "POST": {
+        "total": 6352,
+        "failures": 599,
+        "upstream_replies": 6352,
+        "requests_with_multiple_upstream_replies": 0,
+        "requests_without_upstream_reply": 0
+      }
+    },
+    "captured_upstream_replies": 48641,
+    "aggregate": {
+      "old_upstream_500": 762,
+      "new_upstream_500": 3272,
+      "old_upstream_total": 7305,
+      "new_upstream_total": 32720,
+      "other_versions_upstream": 0
+    }
+  },
+  "faults": {
+    "leader_kill": {
+      "startup": 1798118799.5178,
+      "ready": 1798118799.5181,
+      "first_routed": 1798118799.5426,
+      "began": 1798118799.5509393,
+      "landed": 1798118799.598067,
+      "voters": [
+        1,
+        2,
+        3
+      ],
+      "layout": [
+        {
+          "m": 1,
+          "role": "controller",
+          "ingress": true
+        },
+        {
+          "m": 2,
+          "role": "controller",
+          "ingress": true
+        },
+        {
+          "m": 3,
+          "role": "controller",
+          "ingress": false
+        }
+      ],
+      "proof": {
+        "leader": 1,
+        "pid": 502,
+        "exit": 0,
+        "stop": 0,
+        "unit": "inactive",
+        "new_leader": 3,
+        "still_down": true,
+        "t_back": 1798118844.6415267,
+        "start": 0
+      },
+      "landed_seconds_after_startup": 0.08026695251464844,
+      "ingresses": {
+        "1": {
+          "first_500_unix_seconds": 1798118799.5523,
+          "last_trial_request_seconds_after_first_500": 0.3405001163482666,
+          "trial_requests_after_fault_landed": 2,
+          "trial_requests_after_deadline": 0,
+          "requests": 3600,
+          "old_200": 3600,
+          "wrong_late_headers": 0
+        },
+        "2": {
+          "first_500_unix_seconds": 1798118799.5426,
+          "last_trial_request_seconds_after_first_500": 0.32109999656677246,
+          "trial_requests_after_fault_landed": 2,
+          "trial_requests_after_deadline": 0,
+          "requests": 3600,
+          "old_200": 3600,
+          "wrong_late_headers": 0
+        }
+      }
+    },
+    "isolate_ingress_2": {
+      "startup": 1798118993.1953,
+      "ready": 1798118993.1958,
+      "first_routed": 1798118993.2152,
+      "began": 1798118993.2276978,
+      "landed": 1798118993.2620041,
+      "voters": [
+        1
+      ],
+      "layout": [
+        {
+          "m": 1,
+          "role": "controller",
+          "ingress": true
+        },
+        {
+          "m": 2,
+          "role": "worker",
+          "ingress": true
+        },
+        {
+          "m": 3,
+          "role": "worker",
+          "ingress": false
+        }
+      ],
+      "proof": {
+        "cut": 2,
+        "from": 1,
+        "exit": 0,
+        "before": {
+          "out": 0,
+          "in": 0
+        },
+        "after": {
+          "out": 124,
+          "in": 124
+        },
+        "drops": {
+          "inbound": 34,
+          "outbound": 41
+        },
+        "end": {
+          "out": 124,
+          "in": 124
+        },
+        "drops_end": {
+          "inbound": 179,
+          "outbound": 333
+        },
+        "checked_at": 1798119068.2995188
+      },
+      "landed_seconds_after_startup": 0.06670403480529785,
+      "ingresses": {
+        "1": {
+          "first_500_unix_seconds": 1798118993.2152,
+          "last_trial_request_seconds_after_first_500": 0.665600061416626,
+          "trial_requests_after_fault_landed": 2,
+          "trial_requests_after_deadline": 0,
+          "requests": 3600,
+          "old_200": 3600,
+          "wrong_late_headers": 0
+        },
+        "2": {
+          "first_500_unix_seconds": 1798118993.2244,
+          "last_trial_request_seconds_after_first_500": 0.6598999500274658,
+          "trial_requests_after_fault_landed": 2,
+          "trial_requests_after_deadline": 0,
+          "requests": 3601,
+          "old_200": 3601,
+          "wrong_late_headers": 0
+        }
+      }
+    }
+  },
+  "third_deploy": {
+    "startup": 1798118315.2039,
+    "ready": 1798118315.2042,
+    "first_broken": 1798118315.227,
+    "third_sent": 1798118315.230236,
+    "third_reply": 1798118315.2468138,
+    "third_took_over": 1798118328.070823,
+    "third_generation": 15,
+    "third_app_updated_events": [
+      1798118315.232
+    ],
+    "first_degraded_events": [],
+    "ingress_third_500_unix_seconds": {
+      "1": null,
+      "2": null
+    }
+  },
+  "negative_control": [
+    {
+      "case": "a",
+      "mode": "all500",
+      "startup_unix_seconds": 1798119327.8797,
+      "ready_unix_seconds": 1798119327.8802,
+      "first_broken_unix_seconds": 1798119327.9061,
+      "measured_request_results": {
+        "GET": {
+          "total": 8745,
+          "failures": 6537
+        },
+        "POST": {
+          "total": 1749,
+          "failures": 1329
+        }
+      },
+      "upstream_requests": 7978,
+      "upstream_broken": 7978,
+      "deploy": "ready",
+      "status": "ready",
+      "verdict_counts": null,
+      "verdict_message": null,
+      "good_deploy": "ready",
+      "good_takeover_seconds": 12.79176950454712,
+      "good_other_running": 0,
+      "recovery_requests": 7200,
+      "recovery_old_200": 951,
+      "recovery_wrong_early_headers": 0
+    }
+  ],
+  "deployment_a_comparison_60_seconds": {
+    "window": "from deploy command start, for 60 seconds, by request send time",
+    "success": "HTTP 200 with a version",
+    "nca": {
+      "start_unix_seconds": 1798117385.6868665,
+      "requests_60s": 7200,
+      "failed": 1,
+      "by_method": {
+        "GET": {
+          "total": 6000,
+          "failures": 0
+        },
+        "POST": {
+          "total": 1200,
+          "failures": 1
+        }
+      },
+      "by_ingress": {
+        "1": {
+          "GET": {
+            "total": 3000,
+            "failures": 0
+          },
+          "POST": {
+            "total": 600,
+            "failures": 1
+          }
+        },
+        "2": {
+          "GET": {
+            "total": 3000,
+            "failures": 0
+          },
+          "POST": {
+            "total": 600,
+            "failures": 0
+          }
+        }
+      },
+      "rate_kept": true,
+      "old_version": "g0",
+      "statuses": {
+        "200": 7199,
+        "500": 1
+      }
+    },
+    "k3s": {
+      "rate_kept": true,
+      "k3s": "k3s version v1.33.6+k3s1 (b5847677)",
+      "requests_60s": 7200,
+      "failed": 6740,
+      "failed_get": 5641,
+      "failed_post": 1099,
+      "first_answer_of_a_s": 1.6,
+      "derived_by_method": {
+        "method": "In the saved trace, vary the 60 s window start across every change of membership allowed by the rounded first bad-answer time. Retain the windows with the recorded total, failed GETs, failed POSTs, and matching rounded first-answer delay. All retained samples have these method totals.",
+        "matching_candidate_window_checks": 2,
+        "GET": {
+          "total": 6000,
+          "failures": 5641
+        },
+        "POST": {
+          "total": 1200,
+          "failures": 1099
+        }
+      }
+    }
+  }
+}

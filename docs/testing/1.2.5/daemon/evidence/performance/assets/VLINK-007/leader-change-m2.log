@@ -1,0 +1,12 @@
+Dec 22 14:28:24.738244 m2 nca[1616]: 2026-12-22T14:28:24.738169Z  INFO openraft::core::raft_core: election timeout expired, triggering election
+Dec 22 14:28:24.738810 m2 nca[1616]: 2026-12-22T14:28:24.738424Z  INFO openraft::engine::handler::vote_handler: vote is changing from <T2-N1:Q> to <T3-N2:->
+Dec 22 14:28:26.975320 m2 nca[1616]: 2026-12-22T14:28:26.974496Z  INFO openraft::core::raft_core: election timeout expired, triggering election
+Dec 22 14:28:26.975320 m2 nca[1616]: 2026-12-22T14:28:26.974555Z  INFO openraft::engine::handler::vote_handler: vote is changing from <T3-N2:-> to <T4-N2:->
+Dec 22 14:28:26.979344 m2 nca[1616]: 2026-12-22T14:28:26.978178Z  INFO openraft::raft::api::protocol: Raft::vote(): rpc: {vote:<T3-N3:->, last_log:T2-N1.111, leadership_transfer_from:None}
+Dec 22 14:28:27.084654 m2 nca[1616]: 2026-12-22T14:28:27.083864Z  INFO openraft::core::raft_core: openraft::core::raft_core::RaftCore<_, _, _, _>::handle_vote_request: req: {vote:<T3-N3:->, last_log:T2-N1.111, leadership_transfer_from:None}
+Dec 22 14:28:27.084654 m2 nca[1616]: 2026-12-22T14:28:27.083895Z  INFO openraft::engine::engine_impl: handle vote request: req: {vote:<T3-N3:->, last_log:T2-N1.111, leadership_transfer_from:None}
+Dec 22 14:28:27.084654 m2 nca[1616]: 2026-12-22T14:28:27.083922Z  INFO openraft::engine::engine_impl: handle vote request result: req: {vote:<T3-N3:->, last_log:T2-N1.111, leadership_transfer_from:None}, result: Err(RejectVote { higher: Vote { leader_id: Leade
+Dec 22 14:28:27.088735 m2 nca[1616]: 2026-12-22T14:28:27.088650Z  INFO openraft::raft::api::protocol: Raft::vote(): rpc: {vote:<T4-N3:->, last_log:T2-N1.111, leadership_transfer_from:None}
+Dec 22 14:28:27.088856 m2 nca[1616]: 2026-12-22T14:28:27.088782Z  INFO openraft::core::raft_core: openraft::core::raft_core::RaftCore<_, _, _, _>::handle_vote_request: req: {vote:<T4-N3:->, last_log:T2-N1.111, leadership_transfer_from:None}
+Dec 22 14:28:27.088856 m2 nca[1616]: 2026-12-22T14:28:27.088786Z  INFO openraft::engine::engine_impl: handle vote request: req: {vote:<T4-N3:->, last_log:T2-N1.111, leadership_transfer_from:None}
+Dec 22 14:28:27.088856 m2 nca[1616]: 2026-12-22T14:28:27.088801Z  INFO openraft::engine::handler::vote_handler: vote is changing from <T4-N2:-> to <T4-N3:->

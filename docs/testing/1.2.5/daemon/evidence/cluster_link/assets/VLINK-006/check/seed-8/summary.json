@@ -1,0 +1,117 @@
+{
+  "calls": 289,
+  "false": 0,
+  "hits": {
+    "drop_answers": 5,
+    "drop_requests": 7,
+    "half_response": 6,
+    "lose_ack": 3
+  },
+  "leader_stop": {
+    "held_back": 1,
+    "timing": "as handed out",
+    "wave": 26
+  },
+  "mode": "hold",
+  "observed": [
+    {
+      "check": "harness: no answer of the stop wave before the leader was down",
+      "detail": "0 of the wave's 5 requests had an answer when the leader was down",
+      "ok": true
+    },
+    {
+      "check": "harness: another node leads after the stop",
+      "detail": "stopped node 0, leader now Some(1)",
+      "ok": true
+    },
+    {
+      "check": "writes: each request made exactly one change",
+      "detail": "200 requests; 0 made no change []; 0 made more than one []",
+      "ok": true
+    },
+    {
+      "check": "writes: totals",
+      "detail": "new history entries 140 and cluster revision +140 for 140 deploys; 60 runs for 60 run requests",
+      "ok": true
+    },
+    {
+      "check": "writes: every answer matches its change",
+      "detail": "0 of 200 do not []",
+      "ok": true
+    },
+    {
+      "check": "again: every request answered again",
+      "detail": "0 without after 1 rounds",
+      "ok": true
+    },
+    {
+      "check": "again: each request made exactly one change",
+      "detail": "200 requests; 0 made no change []; 0 made more than one []",
+      "ok": true
+    },
+    {
+      "check": "again: totals",
+      "detail": "new history entries 140 and cluster revision +140 for 140 deploys; 60 runs for 60 run requests",
+      "ok": true
+    },
+    {
+      "check": "again: the repeat returns the first result",
+      "detail": "0 of 200 differ from the first recorded answer []",
+      "ok": true
+    },
+    {
+      "check": "again: a carried out request whose time has passed gets its first result",
+      "detail": "first write, `before` passed: status 200 count 2",
+      "ok": true
+    },
+    {
+      "check": "again: all copies of an answer are one",
+      "detail": "409 copies of 200 answers, the lost ones included; 0 requests with unequal copies []",
+      "ok": true
+    },
+    {
+      "check": "late: 20 deploys whose time has passed are answered 503 with the reason",
+      "detail": "website clock ahead by 0 ms: 20/20 refused, 0 unanswered; first answer: 503 {\"error\":{\"code\":\"unavailable\",\"message\":\"the time in which this request could start (`before`) had passed: it was not carried out\",\"request_id\":\"req_b0316eef927c49aa96c9c1912ac05db4\"}}",
+      "ok": true
+    },
+    {
+      "check": "late: none is committed",
+      "detail": "0 committed; revision 144 -> 144; history entries 150 -> 150",
+      "ok": true
+    },
+    {
+      "check": "behind: 20 deploys whose time has passed are answered 503 with the reason",
+      "detail": "website clock ahead by 600000 ms: 20/20 refused, 0 unanswered; first answer: 503 {\"error\":{\"code\":\"unavailable\",\"message\":\"the time in which this request could start (`before`) had passed: it was not carried out\",\"request_id\":\"req_4742ba02516e47ed99cf00b646465d3c\"}}",
+      "ok": true
+    },
+    {
+      "check": "behind: none is committed",
+      "detail": "0 committed; revision 144 -> 144; history entries 150 -> 150",
+      "ok": true
+    },
+    {
+      "check": "behind: a deploy with 30 s left is carried out",
+      "detail": "status 200; 1 history entries; revision 144 -> 145",
+      "ok": true
+    },
+    {
+      "check": "cuts: 20 connections cut, each point at least once, and the leader stopped once",
+      "detail": "before the cluster got the requests 7; between commit and answer 7; in the middle of the answer 6; held back around the stop 1; all hits {\"drop_answers\": 5, \"drop_requests\": 7, \"half_response\": 6, \"lose_ack\": 3}",
+      "ok": true
+    },
+    {
+      "check": "website: no violation",
+      "detail": "[]",
+      "ok": true
+    }
+  ],
+  "runs_cancelled": 125,
+  "seconds": 51.649851501,
+  "seed": 8,
+  "smoke": false,
+  "unplanned_leader_changes": [],
+  "writes": {
+    "deploys": 140,
+    "runs": 60
+  }
+}

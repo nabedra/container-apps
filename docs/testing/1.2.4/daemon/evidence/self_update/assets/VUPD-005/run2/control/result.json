@@ -1,0 +1,276 @@
+{
+ "scenario": "control",
+ "killed_machine": "m2",
+ "mover": "m2",
+ "first_leader": "m1",
+ "start_wall": 1797942761.658,
+ "kill_after_start_s": 5.253,
+ "uptime_start": " 12:32:28 up 2 days, 13:15,  1 user,  load average: 3.90, 3.33, 5.32 (waited 0s for load)",
+ "uptime_end": " 12:35:24 up 2 days, 13:18,  1 user,  load average: 1.94, 2.76, 4.75",
+ "shas": {
+  "A": "547ce809bca366521e6b3118298ab0ec25c8c8c5b1ad24869e7d6f21f3567a77",
+  "B": "3b42e311837ad9ae66e322b1a1d8dfbb76001470a72a8be2f0431067584610e3"
+ },
+ "kill_landed": "/usr/local/bin/nca had 8060928 of 44021808 bytes",
+ "kill_on_its_point": true,
+ "events": {
+  "started": 1,
+  "finished": 0,
+  "machine_updated": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "machine_updated_total": 0,
+  "machine_failed": [],
+  "stopped": [],
+  "log": [
+   [
+    "update.available",
+    null,
+    0.167
+   ],
+   [
+    "update.started",
+    null,
+    0.167
+   ]
+  ]
+ },
+ "installed_binary": {
+  "at_the_points": {
+   "after_kill_installed_sha": "neither (9f3995009867)",
+   "back_installed_sha": "neither (9f3995009867)",
+   "control_end_installed_sha": "neither (9f3995009867)",
+   "end_m1": "A",
+   "end_m2": "neither (9f3995009867)",
+   "end_m3": "A",
+   "end_m4": "A"
+  },
+  "not_A_or_B": {
+   "after_kill_installed_sha": "neither (9f3995009867)",
+   "back_installed_sha": "neither (9f3995009867)",
+   "control_end_installed_sha": "neither (9f3995009867)",
+   "end_m2": "neither (9f3995009867)"
+  },
+  "sampler": {
+   "m1": [
+    {
+     "after_start_s": -13.592,
+     "bytes": 43999160,
+     "sha": "A"
+    },
+    {
+     "after_start_s": -13.592,
+     "bytes": 43999160,
+     "sha": "A"
+    }
+   ],
+   "m2": [
+    {
+     "after_start_s": -13.528,
+     "bytes": 43999160,
+     "sha": "A"
+    },
+    {
+     "after_start_s": 1.355,
+     "bytes": 262144,
+     "sha": "neither (184b17d5aa5a)"
+    },
+    {
+     "after_start_s": 1.562,
+     "bytes": 655360,
+     "sha": "neither (6dae7fbeb599)"
+    },
+    {
+     "after_start_s": 4.91,
+     "bytes": 7340032,
+     "sha": "neither (ea4475772bb7)"
+    },
+    {
+     "after_start_s": 5.121,
+     "bytes": 7798784,
+     "sha": "neither (9fcbb1700fbe)"
+    },
+    {
+     "after_start_s": 5.333,
+     "bytes": 8060928,
+     "sha": "neither (9f3995009867)"
+    }
+   ],
+   "m3": [
+    {
+     "after_start_s": -13.452,
+     "bytes": 43999160,
+     "sha": "A"
+    },
+    {
+     "after_start_s": -13.452,
+     "bytes": 43999160,
+     "sha": "A"
+    }
+   ],
+   "m4": [
+    {
+     "after_start_s": -13.367,
+     "bytes": 43999160,
+     "sha": "A"
+    },
+    {
+     "after_start_s": -13.367,
+     "bytes": 43999160,
+     "sha": "A"
+    }
+   ]
+  },
+  "sampler_contents_not_A_or_B": {
+   "m2": [
+    20,
+    {
+     "after_start_s": 1.355,
+     "bytes": 262144,
+     "sha": "neither (184b17d5aa5a)"
+    },
+    {
+     "after_start_s": 5.333,
+     "bytes": 8060928,
+     "sha": "neither (9f3995009867)"
+    }
+   ]
+  }
+ },
+ "back": {
+  "new_process_after_kill_s": 2.02,
+  "controller_answered_after_kill_s": null,
+  "which_line": "controller-answered message",
+  "first_active_poll_after_it_s": 2.291,
+  "active_again_s": null,
+  "after_docker_start_s": null,
+  "came_back_with": "neither (9f3995009867)",
+  "running": "neither (None)",
+  "version_rc": "126",
+  "version": "timeout: failed to run command '/usr/local/bin/nca': Permission denied",
+  "machine_states_seen": [
+   [
+    -12.456,
+    "active"
+   ],
+   [
+    11.544,
+    "suspect"
+   ],
+   [
+    71.544,
+    "unreachable"
+   ]
+  ],
+  "journal_after_kill": []
+ },
+ "requests": {
+  "sent": 1754,
+  "ok": 1754,
+  "failed": 0,
+  "failures": {},
+  "max_ms": 12.7,
+  "p99_ms": 5.3,
+  "longest_gap_between_successes_s": 0.1,
+  "failed_after_start_s": [],
+  "largest_gap_between_sends_s": 0.1,
+  "sent_from_to_after_start_s": [
+   -12.72,
+   162.58
+  ]
+ },
+ "pods": [
+  "{\"app\": \"web\", \"pod\": \"web:0:50\", \"slot\": 0, \"machine_id\": \"0000000000000001\", \"ready\": true, \"state\": \"ready\", \"addresses\": [\"100.64.0.2\"]}",
+  "{\"app\": \"web\", \"pod\": \"web:1:50\", \"slot\": 1, \"machine_id\": \"0000000000000002\", \"ready\": true, \"state\": \"ready\", \"addresses\": [\"100.64.1.2\"]}"
+ ],
+ "machines_order": {
+  "first_updating_after_start_s": {
+   "m2": 0.544
+  },
+  "first_on_B_after_start_s": {}
+ },
+ "all_4_on_B_after_start_s": null,
+ "end_status": {
+  "state": "updating",
+  "target": "1.2.5",
+  "version": "1.2.4",
+  "reason": null,
+  "machines": {
+   "m1": [
+    "1.2.4",
+    "waiting"
+   ],
+   "m2": [
+    "1.2.4",
+    "updating"
+   ],
+   "m3": [
+    "1.2.4",
+    "waiting"
+   ],
+   "m4": [
+    "1.2.4",
+    "waiting"
+   ]
+  }
+ },
+ "downloads": {
+  "m1": [],
+  "m2": [
+   {
+    "end_after_start_s": 5.272,
+    "bytes": 8060928,
+    "complete": false,
+    "seconds": 4.031
+   }
+  ],
+  "m3": [],
+  "m4": []
+ },
+ "daemon_starts_after_start": {
+  "m1": 0,
+  "m2": 0,
+  "m3": 0,
+  "m4": 0
+ },
+ "polls": {
+  "sent": 176,
+  "failed": 0
+ },
+ "missing_records": [],
+ "rejoined": {
+  "killed_machine_daemon_runs": "neither (None)",
+  "end_daemons_run": {
+   "m1": "A",
+   "m2": "neither (None)",
+   "m3": "A",
+   "m4": "A"
+  },
+  "killed_machine_last_poll": {
+   "role": "controller",
+   "raft_role": "follower",
+   "state": "unreachable",
+   "daemon_version": "1.2.4"
+  }
+ },
+ "downloaded_again_after_whole": {},
+ "sentences": {
+  "1_one_complete_binary": false,
+  "2_nca_version_runs": false
+ },
+ "control_end": {
+  "control_end_t": "1797942923.077",
+  "control_end_installed_sha": "9f399500986791313da73c78b1d0cc612a32f8e2d308ece2e9b973b11e63789c",
+  "control_end_installed_size": "8060928",
+  "control_end_installed_mode": "600",
+  "control_end_new_size": "none",
+  "control_end_pid": "0",
+  "control_end_active_state": "activating",
+  "control_end_version_rc": "126",
+  "control_end_version": "timeout: failed to run command '/usr/local/bin/nca': Permission denied",
+  "control_end_update_files": ""
+ }
+}

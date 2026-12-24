@@ -1,6 +1,6 @@
 //! Owner: P9. The metrics routes of v2.md §11 (called from the named functions in
-//! `api/v2/{apps_read,apps_write,machines}.rs`): `GET /v2/apps/{id}/metrics`,
-//! `POST /v2/apps/{id}/metrics`, `GET /v2/cluster/metrics`, `GET /v2/machines/{id}/metrics`.
+//! `api/v2/{apps_read,apps_write,machines}.rs`): `GET /v3/apps/{id}/metrics`,
+//! `POST /v3/apps/{id}/metrics`, `GET /v3/cluster/metrics`, `GET /v3/machines/{id}/metrics`.
 //!
 //! Reads answer from this voter's memory ([`super::Metrics`]): usage is the sum of the
 //! latest fresh (60 s) samples of the pods counted, `null` when none has one; `custom` is the
@@ -22,7 +22,7 @@ const SHARE_WAIT: std::time::Duration = std::time::Duration::from_secs(2);
 /// A pushed timestamp may be at most this far ahead of the receiving voter's clock.
 const MAX_FUTURE_MS: Millis = 60_000;
 
-/// The path segment after `collection` (`/v2/apps/{id}/metrics` -> `{id}`).
+/// The path segment after `collection` (`/v3/apps/{id}/metrics` -> `{id}`).
 fn segment_after<'a>(path: &'a str, collection: &str) -> crate::Result<&'a str> {
     let mut it = path.split('/');
     it.by_ref().find(|s| *s == collection);
@@ -61,7 +61,7 @@ fn lock(r: &Req) -> crate::Result<std::sync::MutexGuard<'_, super::Metrics>> {
         .map_err(|_| Error::internal("metrics lock poisoned"))
 }
 
-/// `GET /v2/apps/{app_id}/metrics`: usage summed over the app's pods; `custom` = the latest
+/// `GET /v3/apps/{app_id}/metrics`: usage summed over the app's pods; `custom` = the latest
 /// value per name (app-wide pushes and the samples of its current pods).
 pub async fn app_metrics(r: Req) -> ApiResult {
     let (_, state) = voter(&r.ctx)?;
@@ -93,7 +93,7 @@ pub async fn app_metrics(r: Req) -> ApiResult {
     })
 }
 
-/// `POST /v2/apps/{app_id}/metrics` (`apps.metrics_push`): one custom sample, app-wide or for
+/// `POST /v3/apps/{app_id}/metrics` (`apps.metrics_push`): one custom sample, app-wide or for
 /// one pod of the app, at `timestamp` (default: now). The newest sample per (app, name, pod)
 /// wins; one with the same timestamp replaces it.
 ///
@@ -186,7 +186,7 @@ pub async fn push(r: Req) -> ApiResult {
     http::ok(&serde_json::json!({}))
 }
 
-/// `GET /v2/cluster/metrics`: usage summed over every running pod (app pods and run
+/// `GET /v3/cluster/metrics`: usage summed over every running pod (app pods and run
 /// attempts); no custom metrics.
 pub async fn cluster_metrics(r: Req) -> ApiResult {
     let (_, state) = voter(&r.ctx)?;
@@ -202,7 +202,7 @@ pub async fn cluster_metrics(r: Req) -> ApiResult {
     })
 }
 
-/// `GET /v2/machines/{id}/metrics`: usage summed over the pods on the machine.
+/// `GET /v3/machines/{id}/metrics`: usage summed over the pods on the machine.
 pub async fn machine_metrics(r: Req) -> ApiResult {
     let (_, state) = voter(&r.ctx)?;
     let raw = segment_after(&r.path, "machines")?;

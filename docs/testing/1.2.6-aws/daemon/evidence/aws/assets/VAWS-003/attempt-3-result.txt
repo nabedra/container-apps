@@ -1,0 +1,6 @@
+PASS VAWS-003 (1): three apps run on one machine at the same time: all three ready 20 s after the deploy; three disks are attached to it: 3 disks, attached to the worker: 3; gp3 and encrypted: gp3 encrypted 1 GiB, gp3 encrypted 2 GiB, gp3 encrypted 1 GiB; with the owner's tags: tags ['minutes', 'nca-run', 'nca-test', 'team'] on each disk
+PASS VAWS-003 (2): drained, the app runs on the other machine: ready there 57 s after the drain began; with the same file: 64 MiB, SHA-256 the same; the old machine no longer has the disk: EC2: the disk is attached to the new machine only; the old one has 1 disk(s), not it
+FAIL VAWS-003 (3): ended in EC2 without a drain, the app runs on another machine: NO, a new worker is active: not within 600 s (last: None); with the same file: no result; the ended machine no longer has the disk: no result
+FAIL VAWS-003 (4): 4 GiB inside the pod: NO, the pod shows the new size: not within 900 s (last: False); without losing the file: no result; 4 GiB in EC2: no result
+PASS VAWS-003 (5): a volume without retain is gone with its app: gone 44 s after the app was removed
+FAIL VAWS-003 (9): 13 disks are attached to one machine: 13 of the app's 13 on one t3.medium, which has 17 disks in all; ready 61 s after the deploy; all 13 write and read: NO, 13 of 13 read back what was written, on 1 different devices

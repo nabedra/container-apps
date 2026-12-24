@@ -1,0 +1,11 @@
+--- a/daemon/src/net/mod.rs
++++ b/daemon/src/net/mod.rs
+@@ -975,7 +975,7 @@
+         };
+         let addresses = |on_trial: Option<&OnTrial>| {
+             let mut out: Vec<SocketAddr> = of_pod()
+-                .filter(|e| e.trial.as_ref() == on_trial && (e.ready || on_trial.is_some()))
++                .filter(|e| e.trial.as_ref() == on_trial)
+                 .filter_map(|e| {
+                     Some(SocketAddr::new(
+                         IpAddr::V4(e.ip),

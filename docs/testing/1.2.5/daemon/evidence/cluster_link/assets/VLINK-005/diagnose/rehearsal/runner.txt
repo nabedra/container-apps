@@ -1,0 +1,8 @@
+start 2026-12-22T22:46:56Z  22:46:56 up 4 min,  0 users,  load average: 3.49, 2.29, 0.98
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+kernel 7.0.0-1024-azure x86_64, 4 CPUs, 15983 MiB
+docker 29.4.2
+commit of the checkout 630d5cf29bd93138d31406dee6d325e7d8019f5d
+files that differ from 0d32e2051e2b2356b13f3c0e874e1c6c1f7e3271 outside docs/: (end)
+binary under this run: sha256 fb2e65d7a559de5a4eedb6d2aed54bf5554d7df34824832b9f8ba24e2c8ff361, nca 1.2.5 (admin API v3)
+end 2026-12-22T22:51:47Z  22:51:47 up 9 min,  0 users,  load average: 1.59, 1.83, 1.12, run.sh exit 0

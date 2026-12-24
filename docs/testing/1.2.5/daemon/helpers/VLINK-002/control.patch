@@ -1,0 +1,39 @@
+diff --git a/daemon/src/api/v2/info.rs b/daemon/src/api/v2/info.rs
+index 57a6bd82..01944e5e 100644
+--- a/daemon/src/api/v2/info.rs
++++ b/daemon/src/api/v2/info.rs
+@@ -58,3 +58,9 @@ pub async fn cluster_status(r: Req) -> ApiResult {
+         pod_count: counts.pods,
+     })
+ }
++
++/// VLINK-002 (4), (5), test build only: a route of "a later version", which waits 20 s.
++pub async fn link_probe(_r: Req) -> ApiResult {
++    tokio::time::sleep(std::time::Duration::from_secs(20)).await;
++    ok(&serde_json::json!({ "probe": true }))
++}
+diff --git a/daemon/src/api/v2/mod.rs b/daemon/src/api/v2/mod.rs
+index ce4b68bd..a07fb239 100644
+--- a/daemon/src/api/v2/mod.rs
++++ b/daemon/src/api/v2/mod.rs
+@@ -73,6 +73,7 @@ pub fn router(ctx: ApiContext) -> Router {
+     let r: Router<ApiContext> = Router::new()
+         // §11.1 cluster
+         .route("/v3/info", get(info::info))
++        .route("/v3/link-probe", get(info::link_probe))
+         .route("/v3/cluster/status", get(info::cluster_status))
+         .route("/v3/cluster/resources", get(machines::cluster_resources))
+         .route("/v3/cluster/metrics", get(machines::cluster_metrics))
+diff --git a/daemon/src/link/mod.rs b/daemon/src/link/mod.rs
+index c05b0891..b7937545 100644
+--- a/daemon/src/link/mod.rs
++++ b/daemon/src/link/mod.rs
+@@ -43,7 +43,7 @@ const IDLE_PACE: Duration = Duration::from_secs(2);
+ const PAUSE_MIN: Duration = Duration::from_secs(1);
+ const PAUSE_MAX: Duration = Duration::from_secs(25);
+ /// Requests of one link carried out at once.
+-const PARALLEL: usize = 32;
++const PARALLEL: usize = 1; // VLINK-002 negative control: one request after the other
+ /// What a link holds of requests without a delivered answer. The website keeps what is above it
+ /// and gives it again.
+ const HELD_REQUESTS: usize = 1_000;

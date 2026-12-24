@@ -1,0 +1,36 @@
+== part1
+E1: observed true: machines [('active', '1.2.4'), ('active', '1.2.4'), ('active', '1.2.4')]; automatic True; source https://github.com/nabedra/container-apps/releases/latest/download; created 00:40:20.294Z, next_check 12:02:27.933Z, 40927.6 s (11.369 h) after creation; state idle; last_check None
+E2: observed true: nca-u2/nca-u2b: created 97.7 s apart, next checks 12:02:27.933Z and 00:38:42.163Z, 41026 s (683.8 min) apart; nca-u2c/nca-u2d: created 0.5 s apart, next checks 16:32:47.157Z and 06:20:13.480Z, 36754 s (612.6 min) apart
+== main
+E3: observed true: all 3 machines seen running 1.2.5 16.1 s after the publish (polled every 5 s); update.started 4.8 s after the publish (x1); update.finished 12.6 s after it (x1); downloads (machine, s after publish) [('172.31.202.12', 5.9), ('172.31.202.13', 7.9), ('172.31.202.11', 10.9)]
+E4: observed true: all 3 machines seen running 1.2.6 49.9 s after the publish (polled every 5 s); update.started 33.2 s after the publish (x1); update.finished 48.7 s after it (x1); status afterwards: machines ['1.2.6', '1.2.6', '1.2.6'], state idle, target None; downloads (machine, s after publish) [('172.31.202.11', 35.1), ('172.31.202.13', 40.3), ('172.31.202.12', 47.2)]
+E5: observed true: 7 named times (6 intervals), requests per named time [1, 1, 1, 1, 1, 1, 1], unmatched requests 0, request minus named time (s) [0.729, 0.157, 0.156, 0.154, 0.154, 0.155, 0.215], steps between named times (s) [60.0, 60.0, 60.0, 60.0, 60.0, 60.0], last_check results ['up_to_date'], status reads 431 ok 0 failed, window 429 s
+    main release.json 00:57:04.600Z from 172.31.202.11 served 2-release-B60
+    main release.json 00:58:04.724Z from 172.31.202.12 served 3-release-C60; 60.124 s after the one before
+    main release.json 00:59:04.860Z from 172.31.202.11 served 3-release-C60; 60.136 s after the one before
+    main release.json 01:00:04.857Z from 172.31.202.11 served 3-release-C60; 59.997 s after the one before; named 01:00:04.128Z, off +0.729 s
+    main release.json 01:01:04.285Z from 172.31.202.11 served 3-release-C60; 59.428 s after the one before; named 01:01:04.128Z, off +0.157 s
+    main release.json 01:02:04.284Z from 172.31.202.11 served 3-release-C60; 59.999 s after the one before; named 01:02:04.128Z, off +0.156 s
+    main release.json 01:03:04.282Z from 172.31.202.11 served 3-release-C60; 59.998 s after the one before; named 01:03:04.128Z, off +0.154 s
+    main release.json 01:04:04.282Z from 172.31.202.11 served 3-release-C60; 60.000 s after the one before; named 01:04:04.128Z, off +0.154 s
+    main release.json 01:05:04.283Z from 172.31.202.11 served 3-release-C60; 60.001 s after the one before; named 01:05:04.128Z, off +0.155 s
+    main release.json 01:06:04.343Z from 172.31.202.11 served 3-release-C60; 60.060 s after the one before; named 01:06:04.128Z, off +0.215 s
+== outage
+E6: observed true: stopped 187 s; 3 checks while stopped, all as expected: True; (state, target) seen [('idle', None)]; installed/running/pid unchanged: True
+    01:11:24.069Z unreachable 'the source could not be read: connect to 172.31.212.40:8443 timed out' next 54.4 s later
+    01:12:22.145Z unreachable 'the source could not be read: connect to 172.31.212.40:8443: No route to host (os error 113)' next 56.3 s later
+    01:13:22.145Z unreachable 'the source could not be read: connect to 172.31.212.40:8443: No route to host (os error 113)' next 56.3 s later
+E7: observed true: source listening again 01:13:36.080Z; first release.json request 43.0 s later, named time off 0.636 s; update.started(1.2.5) 0.09 s after that request (x1); all 3 machines seen on 1.2.5 60.5 s after the return
+E8: observed true: 330 s from the publish of 1.2.6 to the end of the window; requests at the source since the declaration returned: 0; installed/running/pid unchanged: True; status automatic False, next_check None, version 1.2.5, state idle; (automatic, next_check, version) over 331 reads [(False, None, '1.2.5')]
+E9: observed true: start answered state updating, target 1.2.6, result update; all 3 machines seen on 1.2.6 7.2 s after the call; requests since the call [('/release.json', '172.31.212.11', 0.8), ('/release.json.sig', '172.31.212.11', 0.8), ('/nca-linux-amd64', '172.31.212.11', 1.9), ('/nca-linux-amd64', '172.31.212.13', 4.1), ('/nca-linux-amd64', '172.31.212.12', 5.9)]
+    status reads 847 ok, 0 failed
+    outage release.json 01:08:19.086Z from 172.31.212.11 served 1-release-A60; named 01:08:18.436Z, off +0.650 s
+    outage release.json 01:09:19.071Z from 172.31.212.11 served 1-release-A60; 59.985 s after the one before; named 01:09:18.436Z, off +0.635 s
+    outage release.json 01:10:19.071Z from 172.31.212.11 served 1-release-A60; 60.000 s after the one before; named 01:10:18.436Z, off +0.635 s
+    outage release.json 01:14:19.072Z from 172.31.212.11 served 2-release-B60; 240.001 s after the one before; named 01:14:18.436Z, off +0.636 s
+    outage release.json 01:15:19.097Z from 172.31.212.12 served 2-release-B60; 60.025 s after the one before; named 01:15:18.436Z, off +0.661 s
+    outage release.json 01:21:26.042Z from 172.31.212.11 served 3-release-C60; 366.945 s after the one before
+== control
+E10: observed true: 601 s after the publish: B installed: False; (installed, running) SHA-256 prefixes seen on the 3 machines [('8f85462c0320', '8f85462c0320')] in 327 polls; release.json requests in the window 0
+    status after the window: automatic True, next_check 1797901069.824, last_check None, version 1.2.4
+    after one start: B installed: True, 20.0 s after the call

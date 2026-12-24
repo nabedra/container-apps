@@ -8,7 +8,7 @@
 //! generated at test start ([`TestCa`]); the CA's PEM goes to a temp file the daemon trusts
 //! through `NodeConfig::extra_webhook_roots` ([`hooks`] is the `tweak` function that sets it).
 //! No key material is committed. [`verify_signature`] is the SDK's `webhook.verify` rule
-//! recomputed with `ring`.
+//! recomputed with `aws-lc-rs`.
 
 #![allow(dead_code)]
 
@@ -79,7 +79,7 @@ impl TestCa {
         let chain = vec![cert.der().clone()];
         let private = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(key.serialize_der()));
         let cfg = rustls::ServerConfig::builder_with_provider(Arc::new(
-            rustls::crypto::ring::default_provider(),
+            rustls::crypto::aws_lc_rs::default_provider(),
         ))
         .with_safe_default_protocol_versions()
         .expect("protocol versions")
@@ -378,10 +378,10 @@ pub fn parse_signature(header: &str) -> Result<(i64, Vec<String>), String> {
 
 /// `lowercase hex(HMAC-SHA256(secret, "<t>." + body))`.
 pub fn sign(secret: &str, t: i64, body: &[u8]) -> String {
-    let key = ring::hmac::Key::new(ring::hmac::HMAC_SHA256, secret.as_bytes());
+    let key = aws_lc_rs::hmac::Key::new(aws_lc_rs::hmac::HMAC_SHA256, secret.as_bytes());
     let mut msg = format!("{t}.").into_bytes();
     msg.extend_from_slice(body);
-    hex::encode(ring::hmac::sign(&key, &msg).as_ref())
+    hex::encode(aws_lc_rs::hmac::sign(&key, &msg).as_ref())
 }
 
 /// The SDK's `webhook.verify` rule: the header exists and parses, `|now - t| <= max_skew`, and

@@ -1,0 +1,5 @@
+{
+ "router_method_templates": 88,
+ "not_asked": [],
+ "left_out_on_purpose": "/v3/secrets/ (the empty name of /v3/secrets/{name})"
+}

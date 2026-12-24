@@ -1,0 +1,86 @@
+{
+ "finished_wall": 1798027640.428,
+ "client": "timeline",
+ "endpoints": [
+  "https://172.31.204.11:7400",
+  "https://172.31.204.12:7400",
+  "https://172.31.204.13:7400"
+ ],
+ "started_wall": 1798027039.014,
+ "polls": 602,
+ "poll_errors": 0,
+ "events": [
+  [
+   "update.available",
+   null,
+   1798027379.161
+  ],
+  [
+   "update.started",
+   null,
+   1798027379.161
+  ],
+  [
+   "update.machine_failed",
+   "0000000000000002",
+   1798027386.754
+  ],
+  [
+   "update.stopped",
+   "0000000000000002",
+   1798027386.754
+  ]
+ ],
+ "last_status": {
+  "version": "1.2.5",
+  "target": "1.2.6",
+  "state": "stopped",
+  "reason": "machine 0000000000000002 could not be updated: nca 1.2.6 did not start: it exited 3 times, the last time with status 1; nca 1.2.5 was put back",
+  "automatic": false,
+  "source": "https://172.31.204.40:8443",
+  "last_check": {
+   "at": 1798027379.161,
+   "result": "update",
+   "version": "1.2.6",
+   "message": "nca 1.2.6 is a newer release; the cluster moves to it"
+  },
+  "next_check": null,
+  "machines": [
+   {
+    "machine_id": "0000000000000001",
+    "role": "controller",
+    "version": "1.2.5",
+    "state": "waiting",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000002",
+    "role": "controller",
+    "version": "1.2.5",
+    "state": "failed",
+    "reason": "nca 1.2.6 did not start: it exited 3 times, the last time with status 1; nca 1.2.5 was put back"
+   },
+   {
+    "machine_id": "0000000000000003",
+    "role": "controller",
+    "version": "1.2.5",
+    "state": "waiting",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000004",
+    "role": "worker",
+    "version": "1.2.5",
+    "state": "waiting",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000005",
+    "role": "worker",
+    "version": "1.2.5",
+    "state": "waiting",
+    "reason": null
+   }
+  ]
+ }
+}

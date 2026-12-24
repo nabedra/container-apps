@@ -1,0 +1,3 @@
+# bpftrace for the check of COR-007 (copied from VNET-004), the version the runner's own distribution ships.
+FROM ubuntu:26.04
+RUN apt-get update && apt-get install -y --no-install-recommends bpftrace util-linux && rm -rf /var/lib/apt/lists/*

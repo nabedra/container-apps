@@ -1,0 +1,14 @@
+commit 69abd8ccb3915423f03df80578529b955b4c4273
+daemon/, sdk/ and the toolchain are those of 3b5e15ada0f87cafcbd99911d75ec3fcf58ade64
+product binary sha256 fb2e65d7a559de5a4eedb6d2aed54bf5554d7df34824832b9f8ba24e2c8ff361, nca 1.2.5
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+kernel 7.0.0-1024-azure x86_64, 4 CPUs
+docker 29.4.2
+ 21:33:19 up 4 min,  0 users,  load average: 3.46, 2.22, 0.95
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root       145G   62G   83G  43% /
+programs: sudo=/usr/bin/sudo wg=absent nft=/usr/sbin/nft ip=/usr/sbin/ip tcpdump=/usr/bin/tcpdump python3=/usr/bin/python3 
+modules: br_netfilter vxlan wireguard 
+listening: 127.0.0.54:53 127.0.0.53%lo:53 10.1.1.81%eth0:68 127.0.0.1:323 [::1]:323 0.0.0.0:22 127.0.0.53%lo:53 127.0.0.54:53 [::]:22 
+images as the workflow left them: nca-live-machine:1 python:3.11-slim-bookworm ghcr.io/dependabot/dependabot-updater-core:latest ghcr.io/github/gh-aw-firewall/squid:latest ghcr.io/github/gh-aw-firewall/agent:latest ghcr.io/github/gh-aw-firewall/api-proxy:latest ghcr.io/github/gh-aw-mcpg:latest nginx:stable-alpine nginx:mainline-alpine ghcr.io/github/github-mcp-server:latest caddy:2.11.3 coredns/coredns:1.13.1 registry:2.8.3 busybox:stable 
+installed before the check: wireguard-tools

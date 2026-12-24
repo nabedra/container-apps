@@ -1,0 +1,151 @@
+00:56:13 == main-start ( 00:56:13 up 2 days,  1:39,  1 user,  load average: 5.50, 7.27, 8.00)
+up    0s machines, client, registry and images (nca-u2 on 172.31.202.0/24)
+up   27s release source
+up   28s CA, binary and nca install on 3 machines
+c3362f5afce9227134f5fb569431b6a4959320ccee2928629046991095a5c2a7  /home/dev/nca127/live-nca-u2/nca
+up   34s init and joins
+up   43s Updates(source=https://172.31.202.40:8443)
+{"updates": "created", "source": "https://172.31.202.40:8443", "automatic": true}
+m1	0000000000000001	controller	leader	ingress	https://172.31.202.11:7400
+m2	0000000000000002	controller	follower	ingress	https://172.31.202.12:7400
+m3	0000000000000003	controller	follower	-	https://172.31.202.13:7400
+{"wall": 1797901018.193, "call": "status", "update": {"version": "1.2.4", "target": null, "state": "idle", "reason": null, "automatic": true, "source": "https://172.31.202.40:8443", "last_check": null, "next_check": 1797901024.128, "machines": [{"machine_id": "0000000000000001", "role": "controller", "version": "1.2.4", "state": "updated", "reason": null}, {"machine_id": "0000000000000002", "role": "controller", "version": "1.2.4", "state": "updated", "reason": null}, {"machine_id": "0000000000000003", "role": "controller", "version": "1.2.4", "state": "updated", "reason": null}]}}
+up   45s ready
+00:56:58 == up-done ( 00:56:58 up 2 days,  1:40,  1 user,  load average: 5.54, 7.03, 7.88)
+00:56:59 == publish-B ( 00:56:59 up 2 days,  1:40,  1 user,  load average: 5.54, 7.03, 7.88)
+00:57:15 == B-installed ( 00:57:15 up 2 days,  1:40,  1 user,  load average: 5.35, 6.88, 7.82)
+00:57:31 == publish-C ( 00:57:31 up 2 days,  1:40,  1 user,  load average: 5.50, 6.84, 7.79)
+00:58:21 == C-installed ( 00:58:21 up 2 days,  1:41,  1 user,  load average: 9.24, 7.58, 7.98)
+00:58:21 == no-api-window-end ( 00:58:21 up 2 days,  1:41,  1 user,  load average: 9.24, 7.58, 7.98)
+00:59:06 == idle-start ( 00:59:06 up 2 days,  1:42,  1 user,  load average: 7.59, 7.37, 7.89)
+01:06:15 == idle-end ( 01:06:15 up 2 days,  1:49,  1 user,  load average: 4.82, 8.24, 8.44)
+version     1.2.6
+target      -
+state       idle
+automatic   true
+source      https://172.31.202.40:8443
+last check  2026-12-22T01:06:04Z
+result      the cluster is up to date: every machine runs nca 1.2.6, the version the source offers
+next check  2026-12-22T01:07:04Z
+
+MACHINE           ROLE        VERSION  STATE
+0000000000000001  controller  1.2.6    updated
+0000000000000002  controller  1.2.6    updated
+0000000000000003  controller  1.2.6    updated
+{"wall": 1797901577.43, "call": "status", "update": {"version": "1.2.6", "target": null, "state": "idle", "reason": null, "automatic": true, "source": "https://172.31.202.40:8443", "last_check": {"at": 1797901564.433, "result": "up_to_date", "version": "1.2.6", "message": "the cluster is up to date: every machine runs nca 1.2.6, the version the source offers"}, "next_check": 1797901624.128, "machines": [{"machine_id": "0000000000000001", "role": "controller", "version": "1.2.6", "state": "updated", "reason": null}, {"machine_id": "0000000000000002", "role": "controller", "version": "1.2.6", "state": "updated", "reason": null}, {"machine_id": "0000000000000003", "role": "controller", "version": "1.2.6", "state": "updated", "reason": null}]}}
+== timeline
+{
+ "finished_wall": 1797901578.149,
+ "client": "timeline",
+ "endpoints": [
+  "https://172.31.202.11:7400",
+  "https://172.31.202.12:7400",
+  "https://172.31.202.13:7400"
+ ],
+ "started_wall": 1797901147.266,
+ "polls": 431,
+ "poll_errors": 0,
+ "events": [
+  [
+   "update.available",
+   null,
+   1797901024.685
+  ],
+  [
+   "update.started",
+   null,
+   1797901024.685
+  ],
+  [
+   "update.machine_updated",
+   "0000000000000002",
+   1797901026.913
+  ],
+  [
+   "update.machine_updated",
+   "0000000000000003",
+   1797901029.325
+  ],
+  [
+   "update.machine_updated",
+   "0000000000000001",
+   1797901032.445
+  ],
+  [
+   "update.finished",
+   null,
+   1797901032.445
+  ],
+  [
+   "update.available",
+   null,
+   1797901084.809
+  ],
+  [
+   "update.started",
+   null,
+   1797901084.809
+  ],
+  [
+   "update.machine_updated",
+   "0000000000000001",
+   1797901089.507
+  ],
+  [
+   "update.machine_updated",
+   "0000000000000003",
+   1797901095.519
+  ],
+  [
+   "update.machine_updated",
+   "0000000000000002",
+   1797901100.297
+  ],
+  [
+   "update.finished",
+   null,
+   1797901100.297
+  ]
+ ],
+ "last_status": {
+  "version": "1.2.6",
+  "target": null,
+  "state": "idle",
+  "reason": null,
+  "automatic": true,
+  "source": "https://172.31.202.40:8443",
+  "last_check": {
+   "at": 1797901564.433,
+   "result": "up_to_date",
+   "version": "1.2.6",
+   "message": "the cluster is up to date: every machine runs nca 1.2.6, the version the source offers"
+  },
+  "next_check": 1797901624.128,
+  "machines": [
+   {
+    "machine_id": "0000000000000001",
+    "role": "controller",
+    "version": "1.2.6",
+    "state": "updated",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000002",
+    "role": "controller",
+    "version": "1.2.6",
+    "state": "updated",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000003",
+    "role": "controller",
+    "version": "1.2.6",
+    "state": "updated",
+    "reason": null
+   }
+  ]
+ }
+}
+removed every nca-u2-* object; outputs stay in /home/dev/nca127/live-nca-u2
+01:06:23 == main-end ( 01:06:23 up 2 days,  1:49,  1 user,  load average: 4.70, 8.10, 8.40)
+exit 0

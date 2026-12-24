@@ -1,0 +1,69 @@
+VAWS-001 final diagnostic, 2026-12-24 UTC. Selected assertion, event, EC2 and completion lines.
+Run 1224-125307-966975 / VAWSM-001
+Product commit 95cdf434fe381adfbf781d8399b7cc91ca5ad51b
+Harness commit d955493ab24fbaa6f26553ee642450df9c1d51de
+
+Source hashes (SHA-256)
+8952cc7c022256b3ceca902638df29ed19860b11486c8ac27c9e588d4320e0e8  files/check.log
+ee9c92b002b7638645dbb83e7d1bba7fc4cda9c4c8d311a81be4be19f6c7a415  files/out/result.txt
+ef9477e450834e3f0534413736a376ed3c3a6d2aa30eb720f4e7f3d348c5a9a2  files/out/ec2.log
+695b95357e4ca7bb6bc548b70b1e5eaf4ea253446f79763df281a89b6e312847  files/out/events.json
+fc14806d712bed9da4312221c3c498dba6487a6275df091a8c12a03dc4dcaed3  files/out/run-logs.txt
+bc67dae808790703f2f27896c46ff23adf3ca4b950bf0fc2d9b34122908abd99  done.json
+53f4fe8784268a1e2adb102387a94f3baed593c55a15d626326458811af94225  machine.log
+
+Check assertions and fixture cleanup
+12:54:49 CHECK ok  (pre) the controller runs Ubuntu 24.04
+12:54:50 CHECK ok  (pre) its metadata service allows 1 network hop
+12:54:50 CHECK ok  (pre) the role holds the actions of the two policy files (only the role: []; only the files: [])
+12:55:47 CHECK ok  (1) one worker joined 45 s after the deploy (limit 300)
+12:56:17 CHECK ok  (1) 1 instance started, 1 worker
+12:56:18 CHECK ok  (1) its type is m7i.large
+12:56:18 CHECK ok  (1) the machine says it runs ubuntu:24.04
+12:56:18 CHECK ok  (1) it is in the controller's subnet
+12:56:18 CHECK ok  (1) it has the controller's security groups (1)
+12:56:19 CHECK ok  (1) its disks are encrypted: [(50, True)] (GiB, encrypted)
+12:56:20 cleanup: stopping nca, then ending what it made
+12:57:11 cleanup: nothing of this run is left
+
+Final assertions
+PASS VAWS-001 (pre): the controller runs Ubuntu 24.04; its metadata service allows 1 network hop; the role holds the actions of the two policy files (only the role: []; only the files: [])
+PASS VAWS-001 (1): one worker joined 45 s after the deploy (limit 300); 1 instance started, 1 worker; its type is m7i.large; the machine says it runs ubuntu:24.04; it is in the controller's subnet; it has the controller's security groups (1); its disks are encrypted: [(50, True)] (GiB, encrypted)
+
+EC2 polls (the fixture uses machine aliases)
+12:54:50 alive=0
+12:55:00 alive=0
+12:55:10 alive=1 m1:m7i.large
+12:55:20 alive=1 m1:m7i.large
+12:55:30 alive=1 m1:m7i.large
+12:55:40 alive=1 m1:m7i.large
+12:55:50 alive=1 m1:m7i.large
+12:56:00 alive=1 m1:m7i.large
+12:56:10 alive=1 m1:m7i.large
+12:56:20 alive=1 m1:m7i.large
+12:56:30 alive=0
+12:56:40 alive=0
+12:56:50 alive=0
+12:57:00 alive=0
+12:57:10 alive=0
+
+Selected events (UTC)
+2026-12-24T12:55:03.765+00:00 event 3 capacity.needed {"reason": "min", "needed": 1, "machines": 0, "joining": 0, "room": 4, "pending_pods": 0}
+2026-12-24T12:55:43.211+00:00 event 6 capacity.needed {"reason": "min", "needed": 1, "machines": 1, "joining": 0, "room": 3, "pending_pods": 0}
+2026-12-24T12:55:43.920+00:00 event 7 machine.joined
+2026-12-24T12:55:43.920+00:00 event 8 machine.ready
+2026-12-24T12:55:43.928+00:00 event 9 run.started
+2026-12-24T12:55:44.499+00:00 nca-aws: event 6: nothing to start: 0 machines wanted, 0 on their way, room for 3
+
+Runner binary SHA-256
+d39c181885e02d8e37f2c319b6c5681e742fd21d5e59e3a26c811bfd3c2b472a  /home/ubuntu/bin/nca-product
+
+Runner completion
+{
+  "result": "passed",
+  "why": "PASS",
+  "seconds": 222,
+  "host": "7.0.0-1021-aws, 4 CPUs, 15 GB"
+}
+Local harness exit 0. No automatic Spot retry reported.
+Read-only cleanup check after the harness completed: controller terminated; controller-run and worker-run tags each had 0 nonterminated instances and 0 volumes.

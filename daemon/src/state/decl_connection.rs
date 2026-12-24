@@ -116,7 +116,7 @@ pub(super) fn deployment(
         wire::DeploymentKind::Webhook => "webhook",
         _ => return Err(Error::internal("not a connection or webhook deployment")),
     };
-    // No targets: `GET /v2/deployments/{id}` answers `ready` once committed (§10.2).
+    // No targets: `GET /v3/deployments/{id}` answers `ready` once committed (§10.2).
     let deployment_id = record_deployment(ctx, name, id, revision, &[])?;
     Ok(Outcome::Deployment {
         deployment: serde_json::to_value(wire::Deployment {
@@ -262,31 +262,4 @@ pub(super) fn remove(ctx: &Ctx<'_>, id: &str, expected_revision: Option<u64>) ->
         revision,
         removed: true,
     })
-}
-
-/// Stored connections with an ID after `after`, in ID order, at most `limit`; with `app`,
-/// only those whose source or target is that app.
-pub(super) fn list(
-    c: &rusqlite::Connection,
-    after: &str,
-    app: Option<&str>,
-    limit: u32,
-) -> Result<Vec<(String, Value)>> {
-    let mut st = c.prepare_cached(
-        "SELECT id, declared FROM decl WHERE kind = 'connection' AND id > ?1
-           AND (?2 IS NULL OR json_extract(declared, '$.source') = ?2
-                OR json_extract(declared, '$.target') = ?2)
-         ORDER BY id LIMIT ?3",
-    )?;
-    let rows = st.query_map(params![after, app, i64::from(limit)], |r| {
-        Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
-    })?;
-    let mut out = Vec::new();
-    for row in rows {
-        let (id, declared) = row?;
-        let v = serde_json::from_str(&declared)
-            .map_err(|e| Error::internal(format!("bad stored connection declaration: {e}")))?;
-        out.push((id, v));
-    }
-    Ok(out)
 }

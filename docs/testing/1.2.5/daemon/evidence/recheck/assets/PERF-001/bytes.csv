@@ -1,0 +1,11 @@
+what,bytes
+nca_binary,44508336
+k3s_binary,74305720
+nomad_binary,135620816
+nca_disk_binary,44511232
+nca_disk_etc_nca,8192
+nca_disk_var_lib_nca,1818624
+nca_disk_image_store,147644416
+nca_disk_total,193982464
+k3s_disk_node_ready,320729088
+k3s_disk_kube_system_up,1115803648

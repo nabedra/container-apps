@@ -1,0 +1,55 @@
+0e639dd9dc923220a50cadae18bb2213a17b8e95f89e4ec643b578f77c3dd5a1
+7488352fab7f83dd0c68d411ec0b497e9117771cbc70e739c4d7e2d33bd2c8fb
+Failed to connect to system scope bus via local transport: No such file or directory
+07:32:20 ok after 3s: systemd boot on m1
+23af91d976ad47a812c71a21a96820f13014ccf487cca226ef865ac9391ed681
+Failed to connect to system scope bus via local transport: No such file or directory
+07:32:23 ok after 3s: systemd boot on m2
+5e8b89d29509973bc07d59cce92ee831e58f80456615661b5f28b7ca886ea36d
+Failed to connect to system scope bus via local transport: No such file or directory
+07:32:26 ok after 3s: systemd boot on m3
+2f25fd2da50b9748910182c32acf3c0de53b7baeb347379f2b69efad251b9166
+aed969a445a14eea667516af157aebea2565b0fa5835c528facb6e6b2c7d41d2
+{}07:32:27 ok after 0s: registry 127.0.0.1:32768
+The push refers to repository [127.0.0.1:32768/live/busybox]
+034d6572bf28: Pushed
+stable: digest: sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f size: 610
+
+ Info -> Not all multiplatform-content is present and only the available single-platform image was pushed
+         [31msha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662[0m -> [32msha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f[0m
+26.1.5+dfsg1
+07:32:28 ok after 0s: inner Docker on m1
+Loaded image: caddy:2.11.3
+Loaded image: coredns/coredns:1.13.1
+stable: Pulling from live/busybox
+034d6572bf28: Pulling fs layer
+034d6572bf28: Verifying Checksum
+034d6572bf28: Download complete
+034d6572bf28: Pull complete
+Digest: sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f
+Status: Downloaded newer image for 172.31.223.29:5000/live/busybox:stable
+172.31.223.29:5000/live/busybox:stable
+26.1.5+dfsg1
+07:32:31 ok after 0s: inner Docker on m2
+Loaded image: caddy:2.11.3
+Loaded image: coredns/coredns:1.13.1
+stable: Pulling from live/busybox
+034d6572bf28: Pulling fs layer
+034d6572bf28: Verifying Checksum
+034d6572bf28: Download complete
+034d6572bf28: Pull complete
+Digest: sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f
+Status: Downloaded newer image for 172.31.223.29:5000/live/busybox:stable
+172.31.223.29:5000/live/busybox:stable
+26.1.5+dfsg1
+07:32:34 ok after 0s: inner Docker on m3
+Loaded image: caddy:2.11.3
+Loaded image: coredns/coredns:1.13.1
+stable: Pulling from live/busybox
+034d6572bf28: Pulling fs layer
+034d6572bf28: Verifying Checksum
+034d6572bf28: Download complete
+034d6572bf28: Pull complete
+Digest: sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f
+Status: Downloaded newer image for 172.31.223.29:5000/live/busybox:stable
+172.31.223.29:5000/live/busybox:stable

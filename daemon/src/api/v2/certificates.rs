@@ -8,15 +8,18 @@
 
 use super::Req;
 use super::secrets::{idempotency_key, propose};
+use crate::acme::handover::Issuer;
 use crate::api::http::{self, ApiResult};
 use crate::certificates::parse::{Parsed, parse};
 use crate::error::{Error, ErrorCode};
+use crate::state::automatic::{self, Shown};
 use crate::state::certificates as store;
 use crate::types::{CertificateRow, Command, Millis, Outcome, now_ms};
 use crate::v2::wire;
 use axum::http::StatusCode;
 use base64::Engine;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 const MAX_FILES: usize = 8;
 const MAX_FILE: usize = 64 << 10;
@@ -42,9 +45,41 @@ struct CertificateInfo {
     created_at: Millis,
     /// Route IDs (`domain + path`) the certificate serves now.
     routes: Vec<String>,
+    /// (1.2.6)
+    kind: wire::CertificateKind,
+    /// `ready` or `expired` for an uploaded one, else as in an app's status.
+    state: &'static str,
+    /// Why the last try to renew it failed.
+    reason: Option<String>,
+    renews_at: Option<Millis>,
+    next_try: Option<Millis>,
+    /// Get of an internal one only: what a client has to trust, PEM.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    root: Option<String>,
     /// Add answer only: the stored certificates this one replaced.
     #[serde(skip_serializing_if = "Option::is_none")]
     replaced: Option<Vec<String>>,
+}
+
+/// (1.2.6) A domain that has no certificate yet.
+#[derive(Serialize)]
+struct Pending {
+    domains: Vec<String>,
+    routes: Vec<String>,
+    kind: wire::CertificateKind,
+    state: &'static str,
+    reason: Option<String>,
+    next_try: Option<Millis>,
+}
+
+#[derive(Serialize)]
+struct List {
+    items: Vec<CertificateInfo>,
+    /// Apart from `items`, because clients before 1.2.6 expect an ID and dates in each of those.
+    /// On the last page.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pending: Vec<Pending>,
+    next_page_token: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -66,8 +101,75 @@ fn info(
         expires_at: row.not_after,
         created_at: row.created_at,
         routes,
+        kind: wire::CertificateKind::Uploaded,
+        state: if row.not_after > now_ms() {
+            "ready"
+        } else {
+            "expired"
+        },
+        reason: None,
+        renews_at: None,
+        next_try: None,
+        root: None,
         replaced,
     }
+}
+
+/// An automatic or internal certificate; `Err` gives the row back when there is none yet.
+fn automatic_info(
+    c: &rusqlite::Connection,
+    shown: Shown,
+    root: Option<String>,
+) -> crate::Result<Result<CertificateInfo, Pending>> {
+    let Shown { row, routes } = shown;
+    let (Some(id), Some(not_before), Some(expires_at)) = (row.id, row.not_before, row.not_after)
+    else {
+        return Ok(Err(Pending {
+            domains: vec![row.domain],
+            routes,
+            kind: row.issuer.kind(),
+            state: row.state.as_str(),
+            reason: row.reason,
+            next_try: row.next_try,
+        }));
+    };
+    let chain = automatic::chain(c, &id)?.unwrap_or_default();
+    let (issuer, key_type) = crate::certificates::parse::issuer_and_key(&chain);
+    Ok(Ok(CertificateInfo {
+        id,
+        domains: vec![row.domain],
+        issuer,
+        key_type,
+        not_before,
+        expires_at,
+        created_at: not_before,
+        routes,
+        kind: row.issuer.kind(),
+        state: row.state.as_str(),
+        reason: row.reason,
+        renews_at: row.renew_at,
+        next_try: row.next_try,
+        root,
+        replaced: None,
+    }))
+}
+
+/// The automatic or internal certificate `id` with its routes.
+fn read_automatic(r: &Req, id: &str) -> crate::Result<Option<CertificateInfo>> {
+    let (_, state) = super::voter(&r.ctx)?;
+    state.read(|c| {
+        let Some(shown) = automatic::shown_with_routes(c)?
+            .into_iter()
+            .find(|shown| shown.row.id.as_deref() == Some(id))
+        else {
+            return Ok(None);
+        };
+        let root = match shown.row.issuer {
+            Issuer::Internal => automatic::root(c)?.map(|root| root.certificate),
+            Issuer::Acme => None,
+        };
+        Ok(automatic_info(c, shown, root)?.ok())
+    })
 }
 
 fn id(r: &Req) -> crate::Result<String> {
@@ -106,9 +208,11 @@ fn leaf_fingerprint(chain_pem: &str) -> crate::Result<Vec<u8>> {
         .next()
         .ok_or_else(|| Error::invalid("no certificate found in the files"))?
         .map_err(|_| Error::invalid("no certificate found in the files"))?;
-    Ok(ring::digest::digest(&ring::digest::SHA256, leaf.as_ref())
-        .as_ref()
-        .to_vec())
+    Ok(
+        aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, leaf.as_ref())
+            .as_ref()
+            .to_vec(),
+    )
 }
 
 fn decode_files(files: &[String]) -> crate::Result<Vec<Vec<u8>>> {
@@ -222,29 +326,67 @@ pub async fn add(r: Req) -> ApiResult {
     ))
 }
 
-/// `GET /v3/certificates`: by ID.
+/// `GET /v3/certificates`: by ID, whoever sees to them. A domain without one is in `pending`.
 pub async fn list(r: Req) -> ApiResult {
     let (_, state) = super::voter(&r.ctx)?;
     let paging = super::events::cluster_pagination(&r, ("v3/certificates", r.caller.token_id()))?;
     super::deploy::read_barrier(&r).await?;
-    let (rows, mut routes) =
-        state.read(|c| Ok((store::rows(c)?, store::routes_by_certificate(c)?)))?;
-    let after = paging.request.page_token.as_deref();
+    // While an older daemon may be in the cluster, Caddy has the automatic ones.
+    let automatic = state.knows_126();
+    let after = paging.request.page_token.clone();
     let limit = paging.request.limit.unwrap_or(100) as usize;
-    let mut items: Vec<CertificateInfo> = rows
-        .iter()
-        .filter(|row| after.is_none_or(|a| row.id.as_str() > a))
-        .take(limit + 1)
-        .map(|row| info(row, routes.remove(&row.id).unwrap_or_default(), None))
-        .collect();
-    let next = if items.len() > limit {
-        items.truncate(limit);
-        items.last().map(|c| c.id.clone())
-    } else {
-        None
+    let state = state.clone();
+    let read = move || {
+        state.read(|c| {
+            enum One {
+                Uploaded(CertificateRow),
+                Automatic(Shown),
+            }
+            let mut routes = store::routes_by_certificate(c)?;
+            let mut all: BTreeMap<String, One> = store::rows(c)?
+                .into_iter()
+                .map(|row| (row.id.clone(), One::Uploaded(row)))
+                .collect();
+            let mut pending = Vec::new();
+            if automatic {
+                for shown in automatic::shown_with_routes(c)? {
+                    match &shown.row.id {
+                        Some(id) => {
+                            all.insert(id.clone(), One::Automatic(shown));
+                        }
+                        None => pending.extend(automatic_info(c, shown, None)?.err()),
+                    }
+                }
+            }
+            let mut items = Vec::new();
+            let mut next = None;
+            for (id, one) in all {
+                if after.as_ref().is_some_and(|after| id <= *after) {
+                    continue;
+                }
+                if items.len() == limit {
+                    next = items.last().map(|c: &CertificateInfo| c.id.clone());
+                    break;
+                }
+                match one {
+                    One::Uploaded(row) => {
+                        items.push(info(&row, routes.remove(&id).unwrap_or_default(), None));
+                    }
+                    One::Automatic(shown) => items.extend(automatic_info(c, shown, None)?.ok()),
+                }
+            }
+            if next.is_some() {
+                pending.clear();
+            }
+            Ok((items, pending, next))
+        })
     };
-    http::ok(&wire::Page {
+    let (items, pending, next) = tokio::task::spawn_blocking(read)
+        .await
+        .map_err(Error::internal)??;
+    http::ok(&List {
         items,
+        pending,
         next_page_token: paging.next_token(next)?,
     })
 }
@@ -253,6 +395,9 @@ pub async fn list(r: Req) -> ApiResult {
 pub async fn get(r: Req) -> ApiResult {
     let id = id(&r)?;
     super::deploy::read_barrier(&r).await?;
+    if let Some(automatic) = read_automatic(&r, &id)? {
+        return http::ok(&automatic);
+    }
     let (row, routes) = read_one(&r, &id)?;
     http::ok(&info(&row, routes, None))
 }
@@ -261,6 +406,12 @@ pub async fn get(r: Req) -> ApiResult {
 /// `{"removed": false}`, a refusal `409 conflict` with `details.routes`.
 pub async fn remove(r: Req) -> ApiResult {
     let id = id(&r)?;
+    if read_automatic(&r, &id)?.is_some() {
+        return Err(Error::conflict(
+            "this certificate is automatic: remove the route, or add your own with nca cert add",
+        )
+        .into());
+    }
     let force = match r.query.get("force").map(String::as_str) {
         None | Some("false") => false,
         Some("true") => true,

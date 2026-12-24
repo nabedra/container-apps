@@ -28,7 +28,7 @@ use openraft::raft::{
     TransferLeaderResponse, VoteRequest, VoteResponse,
 };
 use openraft::type_config::alias::{LogIdOf, SnapshotMetaOf, VoteOf};
-use openraft::vote::{RaftLeaderId, RaftVote};
+use openraft::vote::RaftLeaderId;
 use std::collections::HashMap;
 use std::future::Future;
 use std::net::SocketAddr;
@@ -46,6 +46,16 @@ const MAX_DIALS_PER_PEER: usize = 2;
 const DIAL_WAIT: Duration = Duration::from_millis(5);
 /// An idle connection older than this is closed rather than reused.
 const IDLE_FOR: Duration = Duration::from_secs(60);
+/// How long a peer's kernel may stay silent, on a dial or on an open connection, before the
+/// connection counts as lost: its host lost power or its network, and no reset will come. A
+/// call that waits for an answer (a view long poll, a forwarded write) then fails and its
+/// caller turns to another controller, instead of waiting out its own timeout. A busy or
+/// stopped process does not count, its kernel still acknowledges, and Raft's own timers do not
+/// depend on this. As long as one failure-detection period (`scheduler::liveness`).
+const SILENT_PEER: Duration = Duration::from_secs(5);
+/// When an open connection without traffic is probed first, and how often after that.
+const PROBE_IDLE: Duration = Duration::from_secs(2);
+const PROBE_EVERY: Duration = Duration::from_secs(1);
 /// Largest answer read back (Raft answers are small; a machine's full view is the largest).
 const MAX_ANSWER: usize = crate::api::client::MAX_BODY;
 
@@ -135,9 +145,6 @@ pub(crate) struct ForwardRequest {
     pub idempotency: Option<crate::types::IdempotencyKey>,
 }
 
-#[cfg(feature = "integration-faults")]
-pub(crate) type AppendReplyLoss = dyn Fn(&AppendEntriesRequest<TypeConfig>) -> bool + Send + Sync;
-
 #[derive(Clone)]
 pub struct Network {
     pub(crate) me: u64,
@@ -145,6 +152,8 @@ pub struct Network {
     /// Persistent connections to the other group members (and to the leader for forwards
     /// and read indexes). Shared by every client OpenRaft creates.
     pub(crate) pool: Arc<Pool>,
+    /// The same to any machine of the cluster: `pool` trusts controllers alone.
+    pub(crate) members: Arc<Pool>,
     /// Lower bound of one RPC's own timeout (OpenRaft hands append RPCs a TTL equal to the
     /// heartbeat interval). Heartbeats stay bounded by OpenRaft's own timer.
     pub(crate) rpc_floor: Duration,
@@ -152,8 +161,6 @@ pub struct Network {
     pub(super) quorum: Arc<Mutex<super::QuorumTrack>>,
     /// The leader lease (`election_timeout_max`) of [`super::QuorumTrack::holds`].
     pub(super) lease: Duration,
-    #[cfg(feature = "integration-faults")]
-    pub(crate) lose_append_reply: Arc<std::sync::OnceLock<Box<AppendReplyLoss>>>,
 }
 
 /// How a pooled call failed.
@@ -238,8 +245,6 @@ pub(crate) struct Pool {
     /// Source IP of outgoing peer sockets (`cfg.listen`'s IP when specific).
     bind: Option<std::net::IpAddr>,
     state: Mutex<PoolState>,
-    #[cfg(feature = "integration-faults")]
-    fixture_handoff: Mutex<Option<(SocketAddr, Box<dyn FnOnce() + Send>)>>,
 }
 
 /// The live pools of this process (one per running daemon; a test process runs many), by
@@ -274,8 +279,6 @@ impl Pool {
             tls,
             bind,
             state: Mutex::new(PoolState::default()),
-            #[cfg(feature = "integration-faults")]
-            fixture_handoff: Mutex::new(None),
         });
         if let Ok(mut r) = registry().lock() {
             r.retain(|_, w| w.strong_count() > 0);
@@ -348,41 +351,21 @@ impl Pool {
             }
             // The loan travels through the channel. If either side loses the race with
             // cancellation, dropping the unclaimed response returns its idle socket.
-            let delivered = tx.send(r.map(|sender| Checkout::new(&pool, addr, sender, false)));
-            #[cfg(feature = "integration-faults")]
-            if delivered.is_ok() {
-                let mut fixture = pool.fixture_handoff.lock().unwrap();
-                if fixture.as_ref().is_some_and(|(target, _)| *target == addr) {
-                    let (_, change) = fixture.take().unwrap();
-                    change();
-                }
-            }
-            drop(delivered);
+            drop(tx.send(r.map(|sender| Checkout::new(&pool, addr, sender, false))));
         });
         rx.await
             .unwrap_or_else(|_| Err(crate::Error::unavailable("dial task ended")))
             .map(Some)
     }
 
-    #[cfg(feature = "integration-faults")]
-    pub(super) fn fixture_counts(&self, addr: SocketAddr) -> (usize, usize) {
-        let state = self.state.lock().unwrap();
-        (
-            state.idle.get(&addr).map_or(0, Vec::len),
-            state.dialing.get(&addr).copied().unwrap_or(0),
-        )
-    }
-
-    #[cfg(feature = "integration-faults")]
-    pub(super) fn fixture_on_handoff(&self, addr: SocketAddr, change: Box<dyn FnOnce() + Send>) {
-        *self.fixture_handoff.lock().unwrap() = Some((addr, change));
-    }
-
     async fn connect(&self, addr: SocketAddr) -> crate::Result<Sender> {
-        let tcp = crate::api::client::connect_tcp(self.bind, addr)
+        let dial = crate::api::client::connect_tcp(self.bind, addr);
+        let tcp = tokio::time::timeout(SILENT_PEER, dial)
             .await
+            .unwrap_or_else(|_| Err(std::io::ErrorKind::TimedOut.into()))
             .map_err(|e| crate::Error::unavailable(format!("connecting to {addr}: {e}")))?;
         let _ = tcp.set_nodelay(true);
+        crate::api::http::bound_silent_peer(&tcp, PROBE_IDLE, PROBE_EVERY, SILENT_PEER);
         let name =
             rustls::pki_types::ServerName::try_from(crate::auth::PEER_SERVER_NAME.to_string())
                 .map_err(|_| crate::Error::internal("bad peer server name"))?;
@@ -390,6 +373,7 @@ impl Pool {
             .connect(name, tcp)
             .await
             .map_err(|e| crate::Error::unavailable(format!("connecting to {addr}: {e}")))?;
+        crate::auth::check_exchange(tls.get_ref().1)?;
         let (sender, conn) =
             hyper::client::conn::http1::handshake(hyper_util::rt::TokioIo::new(tls))
                 .await
@@ -829,15 +813,6 @@ impl Peer {
             body,
         };
         let ttl = option.soft_ttl().max(self.network.rpc_floor);
-        #[cfg(feature = "integration-faults")]
-        let lose_reply = if let RpcRequest::Append(request, _) = &envelope.body {
-            self.network
-                .lose_append_reply
-                .get()
-                .is_some_and(|lose| lose(request))
-        } else {
-            false
-        };
         let result = call(
             &self.network.pool,
             addr,
@@ -861,10 +836,6 @@ impl Peer {
         )
         .await
         .map_err(|e| e.to_string())?;
-        #[cfg(feature = "integration-faults")]
-        if lose_reply && matches!(&result, RpcResponse::Append(Ok(_))) {
-            return Err("integration fault: append reply lost after successful RPC".into());
-        }
         Ok(result)
     }
 }

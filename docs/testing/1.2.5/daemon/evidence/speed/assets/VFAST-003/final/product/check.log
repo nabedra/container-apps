@@ -1,0 +1,168 @@
+RESULT run: https://github.com/nabedra/container-apps/actions/runs/51276066307
+RESULT runner: Ubuntu 26.04.1 LTS, kernel 7.0.0-1024-azure, 4 CPUs, 15983 MiB, docker 29.4.2,  07:36:23 up 10 min,  0 users,  load average: 1.70, 1.16, 0.62
+RESULT check commit: a23ef4013d4a4f92bbbcfe66243c7e8236fb3e93; files that differ from F (982a4fc9) outside docs/: []
+RESULT binary that record.yml built of this checkout: sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd, 38835608 bytes, nca 1.2.5 (admin API v3)
+CHECK image: nginx@sha256:0616b208d25086f7a903e993626c56193787307fec4423bf7d3ce77194d2b1c5, in the registry as sha256:0616b208d25086f7a903e993626c56193787307fec4423bf7d3ce77194d2b1c5
+CHECK machine container: NanoCpus 4000000000, Memory 4294967296
+CHECK its cgroup: cpu.max 400000 100000, memory.max 4294967296
+CHECK nca version: nca 1.2.5 (admin API v3)
+CHECK sha256 on the machine: 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd
+CHECK containers of the machine: nca-caddy caddy:2.11.3;nca-caddy-dns coredns/coredns:1.13.1;
+CHECK machines: {
+CHECK   "items": [
+CHECK     {
+CHECK       "address": "172.31.233.11:7400",
+CHECK       "architecture": "amd64",
+CHECK       "cloud": "azure",
+CHECK       "daemon_version": "1.2.5",
+CHECK       "id": "0000000000000001",
+CHECK       "idle_since": null,
+CHECK       "ingress": true,
+CHECK       "instance_id": "cd6c16ad-b347-4298-930f-4b5b1e7c1d33",
+CHECK       "instance_type": "Standard_D4ads_v7",
+CHECK       "labels": {
+CHECK         "ingress": "true"
+CHECK       },
+CHECK       "last_seen": 1798011400081,
+CHECK       "raft_role": "leader",
+CHECK       "resources": {
+CHECK         "allocatable": {
+CHECK           "cpu": 3.75,
+CHECK           "disk": 139494304972,
+CHECK           "memory": 3543348020
+CHECK         },
+CHECK         "allocated": {
+CHECK           "cpu": 0.0,
+CHECK           "disk": 0,
+CHECK           "memory": 0
+CHECK         },
+CHECK         "available": {
+CHECK           "cpu": 3.75,
+CHECK           "disk": 139494304972,
+CHECK           "memory": 3543348020
+CHECK         },
+CHECK         "capacity": {
+CHECK           "cpu": 4.0,
+CHECK           "disk": 154993672192,
+CHECK           "memory": 4294967296
+CHECK         },
+CHECK         "responder_allocated": {
+CHECK           "cpu": 0.0,
+CHECK           "disk": 0,
+CHECK           "memory": 0
+CHECK         },
+CHECK         "responder_reserved": {
+CHECK           "cpu": 0.0,
+CHECK           "disk": 0,
+CHECK           "memory": 0
+CHECK         }
+CHECK       },
+CHECK       "role": "controller",
+CHECK       "state": "active",
+CHECK       "zone": null
+CHECK     }
+CHECK   ],
+CHECK   "next_page_token": null
+CHECK }
+07:37:10 CHECK empty cluster: 0 apps listed (0 of the 1,000), 0 app containers
+07:37:20 CHECK load before empty (1): 07:37:20 up 11 min,  0 users,  load average: 1.08, 1.13, 0.64
+07:37:20 empty rep 00 warm-up sample 0.163 call 0.015 gone 0.31 load 1.08
+07:37:21 empty rep 01 warm-up sample 0.136 call 0.009 gone 0.31 load 1.08
+07:37:21 empty rep 02 warm-up sample 0.129 call 0.008 gone 0.31 load 1.08
+07:37:22 empty rep 03 warm-up sample 0.137 call 0.009 gone 0.31 load 1.08
+07:37:22 empty rep 04 warm-up sample 0.133 call 0.008 gone 0.31 load 1.08
+07:37:23 empty rep 05 counted sample 0.121 call 0.008 gone 0.31 load 1.08
+07:37:23 empty rep 06 counted sample 0.137 call 0.008 gone 0.32 load 1.08
+07:37:24 empty rep 07 counted sample 0.135 call 0.008 gone 0.32 load 1.08
+07:37:24 empty rep 08 counted sample 0.142 call 0.009 gone 0.32 load 1.08
+07:37:25 empty rep 09 counted sample 0.127 call 0.008 gone 0.31 load 1.08
+07:37:25 empty rep 10 counted sample 0.139 call 0.009 gone 0.32 load 0.99
+07:37:26 empty rep 11 counted sample 0.137 call 0.009 gone 0.32 load 0.99
+07:37:26 empty rep 12 counted sample 0.142 call 0.008 gone 0.31 load 0.99
+07:37:27 empty rep 13 counted sample 0.127 call 0.008 gone 0.31 load 0.99
+07:37:27 empty rep 14 counted sample 0.128 call 0.008 gone 0.30 load 0.99
+07:37:28 empty rep 15 counted sample 0.126 call 0.008 gone 0.31 load 0.99
+07:37:28 empty rep 16 counted sample 0.134 call 0.009 gone 0.31 load 0.99
+07:37:29 empty rep 17 counted sample 0.124 call 0.008 gone 0.32 load 0.99
+07:37:29 empty rep 18 counted sample 0.131 call 0.008 gone 0.31 load 0.99
+07:37:30 empty rep 19 counted sample 0.137 call 0.008 gone 0.32 load 0.99
+07:37:30 empty rep 20 counted sample 0.125 call 0.008 gone 0.32 load 0.91
+07:37:31 empty rep 21 counted sample 0.136 call 0.008 gone 0.31 load 0.91
+07:37:31 empty rep 22 counted sample 0.143 call 0.008 gone 0.31 load 0.91
+07:37:32 empty rep 23 counted sample 0.127 call 0.008 gone 0.31 load 0.91
+07:37:32 empty rep 24 counted sample 0.139 call 0.009 gone 0.30 load 0.91
+07:37:33 empty rep 25 counted sample 0.124 call 0.007 gone 0.30 load 0.91
+07:37:33 empty rep 26 counted sample 0.131 call 0.009 gone 0.31 load 0.91
+07:37:34 empty rep 27 counted sample 0.136 call 0.008 gone 0.32 load 0.91
+07:37:34 empty rep 28 counted sample 0.127 call 0.008 gone 0.31 load 0.91
+07:37:35 empty rep 29 counted sample 0.132 call 0.009 gone 0.32 load 0.91
+07:37:35 empty rep 30 counted sample 0.136 call 0.009 gone 0.31 load 1.00
+07:37:36 empty rep 31 counted sample 0.128 call 0.008 gone 0.31 load 1.00
+07:37:36 empty rep 32 counted sample 0.157 call 0.008 gone 0.32 load 1.00
+07:37:37 empty rep 33 counted sample 0.127 call 0.008 gone 0.30 load 1.00
+07:37:37 empty rep 34 counted sample 0.128 call 0.008 gone 0.31 load 1.00
+07:37:37 CHECK empty (1): p50 0.1311 s, min 0.1213, p95 0.1428, max 0.1572, 30 counted, not ready 0, p50 with warm-ups 0.1332
+07:37:47 CHECK load before empty (2): 07:37:47 up 11 min,  0 users,  load average: 0.85, 1.07, 0.64
+07:38:47 CHECK load before empty (3): 07:38:47 up 12 min,  0 users,  load average: 0.40, 0.90, 0.61
+07:38:48 CHECK empty idle: 60.05 s, cgroup CPU 0.4881 s, process 0.49 s + children 0.00 s, VmRSS 80280 kB (anon 48224, file 32056; at the window's start 84008), 18 threads, 1 process(es) in the cgroup, same process True
+07:38:48 deployed 100 apps; p50 of the last 100 calls 0.006 s; load 0.40
+07:38:49 deployed 200 apps; p50 of the last 100 calls 0.006 s; load 0.40
+07:38:50 deployed 300 apps; p50 of the last 100 calls 0.005 s; load 0.40
+07:38:50 deployed 400 apps; p50 of the last 100 calls 0.006 s; load 0.60
+07:38:51 deployed 500 apps; p50 of the last 100 calls 0.005 s; load 0.60
+07:38:51 deployed 600 apps; p50 of the last 100 calls 0.005 s; load 0.60
+07:38:52 deployed 700 apps; p50 of the last 100 calls 0.005 s; load 0.60
+07:38:52 deployed 800 apps; p50 of the last 100 calls 0.005 s; load 0.60
+07:38:53 deployed 900 apps; p50 of the last 100 calls 0.005 s; load 0.60
+07:38:54 deployed 1000 apps; p50 of the last 100 calls 0.005 s; load 0.60
+07:38:54 CHECK 1,000 deploys: {'total_s': 6.058561079000015, 'first_100_p50_s': 0.005773829000077058, 'last_100_p50_s': 0.005077833999962422, 'max_s': 0.05284416799997871}
+07:38:54 CHECK after the 1,000 deploys: 1000 apps listed (1000 of the 1,000), 0 app containers
+07:39:24 CHECK load before loaded (1): 07:39:24 up 13 min,  0 users,  load average: 0.36, 0.84, 0.60
+07:39:24 loaded rep 00 warm-up sample 0.123 call 0.009 gone 0.29 load 0.36
+07:39:25 loaded rep 01 warm-up sample 0.112 call 0.007 gone 0.29 load 0.36
+07:39:25 loaded rep 02 warm-up sample 0.119 call 0.006 gone 0.30 load 0.36
+07:39:26 loaded rep 03 warm-up sample 0.129 call 0.007 gone 0.30 load 0.66
+07:39:26 loaded rep 04 warm-up sample 0.121 call 0.007 gone 0.30 load 0.66
+07:39:26 loaded rep 05 counted sample 0.132 call 0.007 gone 0.30 load 0.66
+07:39:27 loaded rep 06 counted sample 0.117 call 0.008 gone 0.31 load 0.66
+07:39:27 loaded rep 07 counted sample 0.142 call 0.007 gone 0.30 load 0.66
+07:39:28 loaded rep 08 counted sample 0.125 call 0.007 gone 0.29 load 0.66
+07:39:28 loaded rep 09 counted sample 0.127 call 0.007 gone 0.31 load 0.66
+07:39:29 loaded rep 10 counted sample 0.120 call 0.008 gone 0.29 load 0.66
+07:39:29 loaded rep 11 counted sample 0.123 call 0.007 gone 0.30 load 0.66
+07:39:30 loaded rep 12 counted sample 0.117 call 0.007 gone 0.30 load 0.66
+07:39:30 loaded rep 13 counted sample 0.137 call 0.007 gone 0.30 load 0.68
+07:39:31 loaded rep 14 counted sample 0.131 call 0.012 gone 0.30 load 0.68
+07:39:31 loaded rep 15 counted sample 0.289 call 0.007 gone 0.29 load 0.68
+07:39:32 loaded rep 16 counted sample 0.117 call 0.007 gone 0.30 load 0.68
+07:39:32 loaded rep 17 counted sample 0.121 call 0.007 gone 0.30 load 0.68
+07:39:33 loaded rep 18 counted sample 0.129 call 0.008 gone 0.30 load 0.68
+07:39:33 loaded rep 19 counted sample 0.120 call 0.006 gone 0.30 load 0.68
+07:39:34 loaded rep 20 counted sample 0.117 call 0.007 gone 0.30 load 0.68
+07:39:34 loaded rep 21 counted sample 0.121 call 0.007 gone 0.30 load 0.68
+07:39:35 loaded rep 22 counted sample 0.123 call 0.008 gone 0.30 load 0.68
+07:39:35 loaded rep 23 counted sample 0.196 call 0.008 gone 0.31 load 0.68
+07:39:36 loaded rep 24 counted sample 0.123 call 0.007 gone 0.30 load 0.95
+07:39:36 loaded rep 25 counted sample 0.118 call 0.007 gone 0.30 load 0.95
+07:39:37 loaded rep 26 counted sample 0.124 call 0.007 gone 0.30 load 0.95
+07:39:37 loaded rep 27 counted sample 0.116 call 0.008 gone 0.33 load 0.95
+07:39:38 loaded rep 28 counted sample 0.126 call 0.007 gone 0.30 load 0.95
+07:39:38 loaded rep 29 counted sample 0.111 call 0.007 gone 0.31 load 0.95
+07:39:38 loaded rep 30 counted sample 0.115 call 0.007 gone 0.31 load 0.95
+07:39:39 loaded rep 31 counted sample 0.130 call 0.007 gone 0.30 load 0.95
+07:39:39 loaded rep 32 counted sample 0.140 call 0.007 gone 0.30 load 0.95
+07:39:40 loaded rep 33 counted sample 0.121 call 0.008 gone 0.30 load 0.95
+07:39:40 loaded rep 34 counted sample 0.131 call 0.007 gone 0.30 load 0.87
+07:39:40 CHECK loaded (1): p50 0.1228 s, min 0.1111, p95 0.1962, max 0.2894, 30 counted, not ready 0, p50 with warm-ups 0.1228
+07:39:50 CHECK load before loaded (2): 07:39:50 up 13 min,  0 users,  load average: 0.74, 0.90, 0.63
+07:40:51 CHECK load before loaded (3): 07:40:51 up 14 min,  0 users,  load average: 0.34, 0.77, 0.60
+07:40:51 CHECK loaded idle: 60.05 s, cgroup CPU 0.3812 s, process 0.37 s + children 0.00 s, VmRSS 115660 kB (anon 83604, file 32056; at the window's start 125964), 18 threads, 1 process(es) in the cgroup, same process True
+07:40:51 CHECK after the second measurement: 1000 apps listed (1000 of the 1,000), 0 app containers
+07:40:51 RESULT six values: p50 empty 0.1311 s, loaded 0.1228 s; idle CPU empty 0.4881 s, loaded 0.3812 s; VmRSS empty 80280 kB, loaded 115660 kB
+07:40:51 RESULT (1) p50 loaded/empty = 0.936 (bound 1.25): True
+07:40:51 RESULT (2) idle CPU loaded/empty = 0.781 (bound 1.5): True; by the process's ticks 0.37/0.49 s: True
+07:40:51 RESULT (3) resident memory more = 36229120 bytes = 36.2 MB = 34.6 MiB (bound 40,000,000 bytes): True
+07:40:51 RESULT 1,000 apps at zero pods before and after the second measurement: True
+07:40:51 RESULT load below 8 before each of the six parts: True (1.08, 0.85, 0.40, 0.36, 0.74, 0.34)
+CHECK at the end: nca nca 1.2.5 (admin API v3), unit 0 active ,  07:40:51 up 14 min,  0 users,  load average: 0.34, 0.77, 0.60
+CHECK left in Docker with the prefix nca-f3: 0

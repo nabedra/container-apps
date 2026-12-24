@@ -1,0 +1,12 @@
+diff --git a/daemon/src/net/mod.rs b/daemon/src/net/mod.rs
+index 7af6df35..9d8c9c3a 100644
+--- a/daemon/src/net/mod.rs
++++ b/daemon/src/net/mod.rs
+@@ -336,6 +336,7 @@ impl HostNet for LinuxNet {
+         if installed_as(policy::TABLE, &fingerprint, Some(policy::STARTUP_TABLE)).await {
+             return Ok(());
+         }
++        run("nft", &argv(&["flush", "ruleset"]), None).await?;
+         run(
+             "nft",
+             &["-f".to_string(), "-".to_string()],

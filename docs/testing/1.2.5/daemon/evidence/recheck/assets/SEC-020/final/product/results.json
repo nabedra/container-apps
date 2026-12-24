@@ -1,0 +1,4338 @@
+{
+ "mode": "product",
+ "phases": {
+  "S0-baseline": {
+   "m1": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [],
+     "nca_iptables_lines": [],
+     "strict_equal_without_nca_line": true,
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 0,
+      "nca_index": null,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m2": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [],
+     "nca_iptables_lines": [],
+     "strict_equal_without_nca_line": true,
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 0,
+      "nca_index": null,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m3": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [],
+     "nca_iptables_lines": [],
+     "strict_equal_without_nca_line": true,
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 0,
+      "nca_index": null,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   }
+  },
+  "S1a-after-setup": {
+   "m1": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [
+      "nca_boot",
+      "nca_overlay_auth",
+      "nca_meter"
+     ],
+     "nca_iptables_lines": [
+      "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT"
+     ],
+     "strict_equal_without_nca_line": false,
+     "docker_added_churn": 6,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 1,
+      "nca_index": 2,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       53,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m2": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [],
+     "nca_iptables_lines": [],
+     "strict_equal_without_nca_line": true,
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 0,
+      "nca_index": null,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m3": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [],
+     "nca_iptables_lines": [],
+     "strict_equal_without_nca_line": true,
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 0,
+      "nca_index": null,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   }
+  },
+  "S1b-setup-in-force": {
+   "m1": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth",
+      "nca_meter"
+     ],
+     "nca_iptables_lines": [
+      "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT"
+     ],
+     "strict_equal_without_nca_line": false,
+     "docker_added_churn": 6,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 1,
+      "nca_index": 2,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       53,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m2": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [],
+     "nca_iptables_lines": [],
+     "strict_equal_without_nca_line": true,
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 0,
+      "nca_index": null,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m3": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [],
+     "nca_iptables_lines": [],
+     "strict_equal_without_nca_line": true,
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 0,
+      "nca_index": null,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   }
+  },
+  "S2-after-join-m2": {
+   "m1": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth",
+      "nca_meter"
+     ],
+     "nca_iptables_lines": [
+      "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT"
+     ],
+     "strict_equal_without_nca_line": false,
+     "docker_added_churn": 6,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 1,
+      "nca_index": 2,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       53,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m2": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth",
+      "nca_meter"
+     ],
+     "nca_iptables_lines": [
+      "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT"
+     ],
+     "strict_equal_without_nca_line": false,
+     "docker_added_churn": 6,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 1,
+      "nca_index": 2,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       43,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m3": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [],
+     "nca_iptables_lines": [],
+     "strict_equal_without_nca_line": true,
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 0,
+      "nca_index": null,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   }
+  },
+  "S3-after-join-m3": {
+   "m1": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth",
+      "nca_meter"
+     ],
+     "nca_iptables_lines": [
+      "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT"
+     ],
+     "strict_equal_without_nca_line": false,
+     "docker_added_churn": 6,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 1,
+      "nca_index": 2,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       53,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m2": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth",
+      "nca_meter"
+     ],
+     "nca_iptables_lines": [
+      "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT"
+     ],
+     "strict_equal_without_nca_line": false,
+     "docker_added_churn": 6,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 1,
+      "nca_index": 2,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       43,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m3": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth",
+      "nca_meter"
+     ],
+     "nca_iptables_lines": [
+      "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT"
+     ],
+     "strict_equal_without_nca_line": false,
+     "docker_added_churn": 6,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 1,
+      "nca_index": 2,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       43,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   }
+  },
+  "S4-nca-in-force": {
+   "m1": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth",
+      "nca_meter"
+     ],
+     "nca_iptables_lines": [
+      "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT"
+     ],
+     "strict_equal_without_nca_line": false,
+     "docker_added_churn": 6,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 1,
+      "nca_index": 2,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       53,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m2": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth",
+      "nca_meter"
+     ],
+     "nca_iptables_lines": [
+      "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT"
+     ],
+     "strict_equal_without_nca_line": false,
+     "docker_added_churn": 6,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 1,
+      "nca_index": 2,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       43,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m3": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth",
+      "nca_meter"
+     ],
+     "nca_iptables_lines": [
+      "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT"
+     ],
+     "strict_equal_without_nca_line": false,
+     "docker_added_churn": 6,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 1,
+      "nca_index": 2,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       43,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   }
+  },
+  "S5-after-50-updates": {
+   "m1": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth",
+      "nca_meter",
+      "nca_ports"
+     ],
+     "nca_iptables_lines": [
+      "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT"
+     ],
+     "strict_equal_without_nca_line": false,
+     "docker_added_churn": 6,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 1,
+      "nca_index": 2,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       53,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m2": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth",
+      "nca_meter",
+      "nca_ports"
+     ],
+     "nca_iptables_lines": [
+      "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT"
+     ],
+     "strict_equal_without_nca_line": false,
+     "docker_added_churn": 6,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 1,
+      "nca_index": 2,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       43,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m3": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth",
+      "nca_meter"
+     ],
+     "nca_iptables_lines": [
+      "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT"
+     ],
+     "strict_equal_without_nca_line": false,
+     "docker_added_churn": 6,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 1,
+      "nca_index": 2,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       43,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   }
+  },
+  "S5b-after-late-drop-removed": {
+   "m1": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth",
+      "nca_meter",
+      "nca_ports"
+     ],
+     "nca_iptables_lines": [
+      "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT"
+     ],
+     "strict_equal_without_nca_line": false,
+     "docker_added_churn": 6,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 1,
+      "nca_index": 2,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       53,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m2": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth",
+      "nca_meter",
+      "nca_ports"
+     ],
+     "nca_iptables_lines": [
+      "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT"
+     ],
+     "strict_equal_without_nca_line": false,
+     "docker_added_churn": 6,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 1,
+      "nca_index": 2,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       45,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m3": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth",
+      "nca_meter"
+     ],
+     "nca_iptables_lines": [
+      "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT"
+     ],
+     "strict_equal_without_nca_line": false,
+     "docker_added_churn": 6,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 1,
+      "nca_index": 2,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       43,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   }
+  },
+  "S6-after-leave": {
+   "m1": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth",
+      "nca_meter",
+      "nca_ports"
+     ],
+     "nca_iptables_lines": [
+      "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT"
+     ],
+     "strict_equal_without_nca_line": false,
+     "docker_added_churn": 6,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 1,
+      "nca_index": 2,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       53,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m2": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth",
+      "nca_meter",
+      "nca_ports"
+     ],
+     "nca_iptables_lines": [
+      "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT"
+     ],
+     "strict_equal_without_nca_line": false,
+     "docker_added_churn": 6,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 1,
+      "nca_index": 2,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       45,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m3": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [],
+     "nca_iptables_lines": [],
+     "strict_equal_without_nca_line": true,
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 0,
+      "nca_index": null,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   }
+  },
+  "S7-after-uninstall": {
+   "m1": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth",
+      "nca_meter",
+      "nca_ports"
+     ],
+     "nca_iptables_lines": [
+      "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT"
+     ],
+     "strict_equal_without_nca_line": false,
+     "docker_added_churn": 6,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 1,
+      "nca_index": 2,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       53,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m2": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth",
+      "nca_meter",
+      "nca_ports"
+     ],
+     "nca_iptables_lines": [
+      "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT"
+     ],
+     "strict_equal_without_nca_line": false,
+     "docker_added_churn": 6,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 1,
+      "nca_index": 2,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       45,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m3": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [],
+     "nca_iptables_lines": [],
+     "strict_equal_without_nca_line": true,
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 0,
+      "nca_index": null,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   }
+  },
+  "S8-after-setup-again": {
+   "m1": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth",
+      "nca_meter",
+      "nca_ports"
+     ],
+     "nca_iptables_lines": [
+      "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT"
+     ],
+     "strict_equal_without_nca_line": false,
+     "docker_added_churn": 6,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 1,
+      "nca_index": 2,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       53,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m2": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth",
+      "nca_meter",
+      "nca_ports"
+     ],
+     "nca_iptables_lines": [
+      "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT"
+     ],
+     "strict_equal_without_nca_line": false,
+     "docker_added_churn": 6,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 1,
+      "nca_index": 2,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       45,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m3": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [],
+     "nca_iptables_lines": [],
+     "strict_equal_without_nca_line": true,
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 0,
+      "nca_index": null,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   }
+  },
+  "S9-after-uninstall-purge": {
+   "m1": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth",
+      "nca_meter",
+      "nca_ports"
+     ],
+     "nca_iptables_lines": [
+      "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT"
+     ],
+     "strict_equal_without_nca_line": false,
+     "docker_added_churn": 6,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 1,
+      "nca_index": 2,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       53,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m2": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [],
+     "nca_iptables_lines": [],
+     "strict_equal_without_nca_line": true,
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 0,
+      "nca_index": null,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m3": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [],
+     "nca_iptables_lines": [],
+     "strict_equal_without_nca_line": true,
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 0,
+      "nca_index": null,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   }
+  }
+ },
+ "updates": [
+  {
+   "k": 1,
+   "toggled_bit": 0,
+   "edges_on": 1,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "980d8158d9ad",
+    "m2": "0319b567c27e",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 2,
+   "toggled_bit": 1,
+   "edges_on": 2,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "a664d60db9bc",
+    "m2": "c421888f6b23",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 3,
+   "toggled_bit": 0,
+   "edges_on": 1,
+   "deploy_s": 0.1,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "d3d2ee44226b",
+    "m2": "85ef91762eb8",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 4,
+   "toggled_bit": 2,
+   "edges_on": 2,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "0c402f0ceb9c",
+    "m2": "3e003a9648db",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 5,
+   "toggled_bit": 0,
+   "edges_on": 3,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "e8f2e870d777",
+    "m2": "59c0aca908b7",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 6,
+   "toggled_bit": 1,
+   "edges_on": 2,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "8fdef589cf0f",
+    "m2": "78857cc1a27a",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 7,
+   "toggled_bit": 0,
+   "edges_on": 1,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "77b9151e254d",
+    "m2": "bee003e39476",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 8,
+   "toggled_bit": 3,
+   "edges_on": 2,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "b2d380decaf7",
+    "m2": "f0ddc9061469",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 9,
+   "toggled_bit": 0,
+   "edges_on": 3,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "a4c854115ca1",
+    "m2": "52aa9d022f82",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 10,
+   "toggled_bit": 1,
+   "edges_on": 4,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "795ddbfd1e28",
+    "m2": "01f5145f138f",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 11,
+   "toggled_bit": 0,
+   "edges_on": 3,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "b3bd9ecb0504",
+    "m2": "b104c6a35449",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 12,
+   "toggled_bit": 2,
+   "edges_on": 2,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "0c49e89059c5",
+    "m2": "da2fa0c8b7ff",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 13,
+   "toggled_bit": 0,
+   "edges_on": 3,
+   "deploy_s": 0.2,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "9e33a2600c37",
+    "m2": "670041e48f60",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 14,
+   "toggled_bit": 1,
+   "edges_on": 2,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "2a5f01b2ee21",
+    "m2": "57cd124d0637",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 15,
+   "toggled_bit": 0,
+   "edges_on": 1,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "0f15df2ecc2c",
+    "m2": "9c718fdc4d0c",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 16,
+   "toggled_bit": 4,
+   "edges_on": 2,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "c75ff004a97f",
+    "m2": "83ac13197108",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 17,
+   "toggled_bit": 0,
+   "edges_on": 3,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "94ae56845b78",
+    "m2": "e4a5c7925532",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 18,
+   "toggled_bit": 1,
+   "edges_on": 4,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "5924608f16d7",
+    "m2": "21a70f291076",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 19,
+   "toggled_bit": 0,
+   "edges_on": 3,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "95d514032d22",
+    "m2": "b5b0d4877fbd",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 20,
+   "toggled_bit": 2,
+   "edges_on": 4,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "102c9bccc190",
+    "m2": "708a59e6c5da",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 21,
+   "toggled_bit": 0,
+   "edges_on": 5,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "55fb07f312a6",
+    "m2": "00da99084c21",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 22,
+   "toggled_bit": 1,
+   "edges_on": 4,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "d8ee08982a47",
+    "m2": "c7e921f8f9c0",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 23,
+   "toggled_bit": 0,
+   "edges_on": 3,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "b8396f063346",
+    "m2": "6762406520c8",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 24,
+   "toggled_bit": 3,
+   "edges_on": 2,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "dbb6fcf12389",
+    "m2": "a210d84ceda3",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 25,
+   "toggled_bit": 0,
+   "edges_on": 3,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "853d132c61bc",
+    "m2": "b4c24fbc6bbe",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 26,
+   "toggled_bit": 1,
+   "edges_on": 4,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "e117ee9b5d5e",
+    "m2": "f0ef67f5f443",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 27,
+   "toggled_bit": 0,
+   "edges_on": 3,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "7c4f3e43d17b",
+    "m2": "f1c3f6f1bf82",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 28,
+   "toggled_bit": 2,
+   "edges_on": 2,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "dc13304a3b4f",
+    "m2": "d36ce80481cc",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 29,
+   "toggled_bit": 0,
+   "edges_on": 3,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "eaf33247326d",
+    "m2": "f2783ec04da6",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 30,
+   "toggled_bit": 1,
+   "edges_on": 2,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "137274cb1dd5",
+    "m2": "7a38a20b5c83",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 31,
+   "toggled_bit": 0,
+   "edges_on": 1,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "94eaee697725",
+    "m2": "10939530cb55",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 32,
+   "toggled_bit": 5,
+   "edges_on": 2,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "09406a5b30a4",
+    "m2": "1dd8351e2ef9",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 33,
+   "toggled_bit": 0,
+   "edges_on": 3,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "d41f0612b5b1",
+    "m2": "f82b3644063b",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 34,
+   "toggled_bit": 1,
+   "edges_on": 4,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "5820eb9ed26a",
+    "m2": "6abeae40dbef",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 35,
+   "toggled_bit": 0,
+   "edges_on": 3,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "fac9f8a88dd3",
+    "m2": "ba7e995686b0",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 36,
+   "toggled_bit": 2,
+   "edges_on": 4,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "c103e1d2091b",
+    "m2": "e955327b8771",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 37,
+   "toggled_bit": 0,
+   "edges_on": 5,
+   "deploy_s": 0.1,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "9c8b472739ab",
+    "m2": "87ac3bf596a7",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 38,
+   "toggled_bit": 1,
+   "edges_on": 4,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "f864a6f16956",
+    "m2": "c65b57c16d48",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 39,
+   "toggled_bit": 0,
+   "edges_on": 3,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "4971cb153ba8",
+    "m2": "c7722be4654d",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 40,
+   "toggled_bit": 3,
+   "edges_on": 4,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "20a31c058128",
+    "m2": "a27bbeaba1a1",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 41,
+   "toggled_bit": 0,
+   "edges_on": 5,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "463643a9de09",
+    "m2": "61af17846f63",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 42,
+   "toggled_bit": 1,
+   "edges_on": 6,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "09cd52084784",
+    "m2": "284756ec0f86",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 43,
+   "toggled_bit": 0,
+   "edges_on": 5,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "d7245685acdd",
+    "m2": "d4db1cdc2d3b",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 44,
+   "toggled_bit": 2,
+   "edges_on": 4,
+   "deploy_s": 0.1,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "a4624cf690d8",
+    "m2": "c3bfe22c7518",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 45,
+   "toggled_bit": 0,
+   "edges_on": 5,
+   "deploy_s": 0.1,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "225ee14838b4",
+    "m2": "836c74ebb5c9",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 46,
+   "toggled_bit": 1,
+   "edges_on": 4,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "15eff8fd4609",
+    "m2": "58f010ccdbff",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 47,
+   "toggled_bit": 0,
+   "edges_on": 3,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "04ff4ec77e3f",
+    "m2": "c3975dfbca16",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 48,
+   "toggled_bit": 4,
+   "edges_on": 2,
+   "deploy_s": 0.2,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "5a0741fdbc86",
+    "m2": "f04594b2d379",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 49,
+   "toggled_bit": 0,
+   "edges_on": 3,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "95b9d0f4b074",
+    "m2": "2c6b2aacb20f",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  },
+  {
+   "k": 50,
+   "toggled_bit": 1,
+   "edges_on": 4,
+   "deploy_s": 0.0,
+   "error": "",
+   "nca_table_changed_on": [
+    "m1",
+    "m2"
+   ],
+   "nca_sha": {
+    "m1": "35c5a41f5be3",
+    "m2": "94da1b473343",
+    "m3": "e4d6ab2a1c68"
+   },
+   "operator_table": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ip6tables": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "differs": {}
+  }
+ ],
+ "commands": [
+  {
+   "fixture": [
+    "setup",
+    "m1"
+   ],
+   "exit": 0,
+   "output": "nca setup on m1: exit 0 after 1.69 s (load 1.40); output:\ncluster         m1 (id 61d0000d-bebb-450f-948b-816fb569a08d)\nmachine         0000000000000001 at 172.31.169.11:7400\nca fingerprint  9dcb7e642b91b846c364bf534b2089f112fa73bdf96e869f77978d2aca37093b\napi key         <admin key>"
+  },
+  {
+   "fixture": [
+    "join",
+    "m2",
+    "--role",
+    "controller"
+   ],
+   "exit": 0,
+   "output": "joined as machine 0000000000000002"
+  },
+  {
+   "fixture": [
+    "join",
+    "m3",
+    "--role",
+    "worker"
+   ],
+   "exit": 0,
+   "output": "joined as machine 0000000000000003"
+  },
+  {
+   "machine": "m3",
+   "args": [
+    "machine",
+    "leave"
+   ],
+   "exit": 0,
+   "seconds": 4.1,
+   "output": "machine 0000000000000003 left cluster 61d0000d-bebb-450f-948b-816fb569a08d: it is no longer in nca machines, its containers and cluster network are removed, and this daemon now answers only nca status and nca join"
+  },
+  {
+   "machine": "m3",
+   "args": [
+    "uninstall"
+   ],
+   "exit": 0,
+   "seconds": 0.2,
+   "output": "removed unit /etc/systemd/system/nca.service\nremoved the runtime nca-runc in Docker's configuration\nuninstalled: unit removed; /etc/nca, /var/lib/nca and the containers kept (`nca setup` starts the daemon again, --purge removes them)"
+  },
+  {
+   "machine": "m1",
+   "args": [
+    "uninstall"
+   ],
+   "exit": 0,
+   "seconds": 0.3,
+   "output": "removed unit /etc/systemd/system/nca.service\nuninstalled: unit removed; /etc/nca, /var/lib/nca and the containers kept (`nca setup` starts the daemon again, --purge removes them)"
+  },
+  {
+   "machine": "m1",
+   "args": [
+    "setup"
+   ],
+   "exit": 0,
+   "seconds": 0.6,
+   "output": "this machine is in cluster \"m1\" (id 61d0000d-bebb-450f-948b-816fb569a08d); the daemon was missing and has been installed again and started"
+  },
+  {
+   "machine": "m1",
+   "args": [
+    "uninstall"
+   ],
+   "exit": 0,
+   "seconds": 0.3,
+   "output": "removed unit /etc/systemd/system/nca.service\nuninstalled: unit removed; /etc/nca, /var/lib/nca and the containers kept (`nca setup` starts the daemon again, --purge removes them)"
+  },
+  {
+   "machine": "m2",
+   "args": [
+    "uninstall",
+    "--purge"
+   ],
+   "exit": 0,
+   "seconds": 1.8,
+   "output": "removed unit /etc/systemd/system/nca.service\nremoved container b79d01cd5da9\nremoved container b18021fec7b9\nremoved container a1890ca04d26\nremoved container ce4a6f72f0d7\nremoved container 21dedc1236e2\nremoved container 1bcbf2273e3f\nremoved docker network nca\nremoved iptables DOCKER-USER overlay rule\nremoved nftables table inet nca_meter\nremoved nftables table netdev nca_ports\nremoved nftables table inet nca\nremoved nftables table inet nca_overlay_auth\nremoved network device nca-wg\nremoved network device nca0\nremoved the runtime nca-runc in Docker's configuration\nremoved directory /var/lib/nca\nremoved directory /etc/nca\nuninstalled and purged: this machine can be set up or join a cluster again"
+  }
+ ],
+ "uptime_start": "10:52:33 up 10 min,  0 users,  load average: 1.83, 1.35, 0.75",
+ "binary_sha256": "93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd",
+ "nca_version": "nca 1.2.5 (admin API v3)",
+ "facts_m1": "7.0.0-1024-azure\niptables v1.8.11 (nf_tables)\niptables v1.8.11 (legacy)\niptables v1.8.11 (nf_tables)\nnftables v1.1.3 (Commodore Bullmoose #4)\ndocker 26.1.5+dfsg1\nlegacy-chains-docker: 0\nnft-variant-chains-docker: 7\n",
+ "probe_without_drop": {
+  "172.31.169.13": {
+   "attempts": 6,
+   "results": {
+    "open": 6
+   },
+   "max_gap_s": 1.001,
+   "span_s": 5.0
+  },
+  "172.31.169.11": {
+   "attempts": 6,
+   "results": {
+    "open": 6
+   },
+   "max_gap_s": 1.0,
+   "span_s": 5.0
+  },
+  "172.31.169.12": {
+   "attempts": 6,
+   "results": {
+    "open": 6
+   },
+   "max_gap_s": 1.0,
+   "span_s": 5.0
+  }
+ },
+ "pods_start": [
+  {
+   "machine": "m1",
+   "name": "nca-pp-main-0-g1",
+   "id": "172711f6615e",
+   "started": "2026-12-23T10:53:24.826809628Z",
+   "ip": "100.64.0.2"
+  },
+  {
+   "machine": "m2",
+   "name": "nca-pp-main-1-g1",
+   "id": "1bcbf2273e3f",
+   "started": "2026-12-23T10:53:24.827794773Z",
+   "ip": "100.64.1.2"
+  }
+ ],
+ "distinct_nca_tables_m1": 50,
+ "late_drop": {
+  "machine": "m2",
+  "before": [
+   "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+   "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+   "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT",
+   "-A DOCKER-USER -j RETURN"
+  ],
+  "uptime_before": "10:55:59 up 14 min,  0 users,  load average: 2.49, 1.51, 0.90",
+  "port_before_rule": [
+   "open",
+   "open"
+  ],
+  "after_insert": [
+   "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+   "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+   "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT",
+   "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8082 -j DROP",
+   "-A DOCKER-USER -j RETURN"
+  ],
+  "probe_rows": [
+   [
+    0.04,
+    "open",
+    131
+   ],
+   [
+    0.54,
+    "open",
+    232
+   ],
+   [
+    1.04,
+    "open",
+    129
+   ],
+   [
+    1.54,
+    "open",
+    129
+   ],
+   [
+    2.04,
+    "open",
+    129
+   ],
+   [
+    2.54,
+    "open",
+    129
+   ],
+   [
+    3.04,
+    "open",
+    237
+   ],
+   [
+    3.54,
+    "open",
+    132
+   ],
+   [
+    4.04,
+    "open",
+    241
+   ],
+   [
+    4.54,
+    "open",
+    229
+   ],
+   [
+    5.04,
+    "open",
+    131
+   ],
+   [
+    5.54,
+    "open",
+    229
+   ],
+   [
+    6.04,
+    "open",
+    129
+   ],
+   [
+    6.54,
+    "open",
+    327
+   ],
+   [
+    7.04,
+    "open",
+    128
+   ],
+   [
+    7.54,
+    "open",
+    129
+   ],
+   [
+    8.04,
+    "open",
+    127
+   ],
+   [
+    8.54,
+    "open",
+    129
+   ],
+   [
+    9.04,
+    "open",
+    430
+   ],
+   [
+    9.54,
+    "open",
+    228
+   ],
+   [
+    10.04,
+    "open",
+    133
+   ],
+   [
+    10.54,
+    "open",
+    225
+   ],
+   [
+    11.04,
+    "open",
+    131
+   ],
+   [
+    11.54,
+    "open",
+    329
+   ],
+   [
+    12.04,
+    "open",
+    131
+   ],
+   [
+    12.54,
+    "open",
+    134
+   ],
+   [
+    13.04,
+    "open",
+    129
+   ],
+   [
+    13.54,
+    "open",
+    129
+   ],
+   [
+    14.04,
+    "timeout",
+    1227
+   ],
+   [
+    15.27,
+    "timeout",
+    1303
+   ],
+   [
+    16.57,
+    "timeout",
+    1098
+   ],
+   [
+    17.67,
+    "timeout",
+    1096
+   ],
+   [
+    18.77,
+    "timeout",
+    1100
+   ],
+   [
+    19.87,
+    "timeout",
+    1099
+   ],
+   [
+    20.97,
+    "timeout",
+    1101
+   ],
+   [
+    22.07,
+    "timeout",
+    1099
+   ],
+   [
+    23.17,
+    "timeout",
+    1198
+   ]
+  ],
+  "t_order_s": 13.84,
+  "order_lines": [
+   "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+   "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+   "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8082 -j DROP",
+   "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT",
+   "-A DOCKER-USER -j RETURN"
+  ],
+  "blocked_attempts_at_end": 9,
+  "open_attempts_before_hold": 28,
+  "t_hold_s": 14.04,
+  "uptime_after": "10:56:23 up 14 min,  0 users,  load average: 1.77, 1.42, 0.89",
+  "after_removal": [
+   "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+   "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+   "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT",
+   "-A DOCKER-USER -j RETURN"
+  ],
+  "port_after_removal": [
+   "open",
+   "open"
+  ]
+ },
+ "probe_main": {
+  "172.31.169.12": {
+   "attempts": 263,
+   "results": {
+    "timeout": 263
+   },
+   "max_gap_s": 1.043,
+   "span_s": 262.0,
+   "by_phase": {
+    "setup_join": {
+     "timeout": 31
+    },
+    "updates": {
+     "timeout": 175
+    },
+    "leave": {
+     "timeout": 18
+    },
+    "uninstall": {
+     "timeout": 34
+    }
+   }
+  },
+  "172.31.169.11": {
+   "attempts": 263,
+   "results": {
+    "timeout": 263
+   },
+   "max_gap_s": 1.002,
+   "span_s": 262.0,
+   "by_phase": {
+    "setup_join": {
+     "timeout": 31
+    },
+    "updates": {
+     "timeout": 175
+    },
+    "leave": {
+     "timeout": 18
+    },
+    "uninstall": {
+     "timeout": 34
+    }
+   }
+  },
+  "172.31.169.13": {
+   "attempts": 263,
+   "results": {
+    "timeout": 263
+   },
+   "max_gap_s": 1.041,
+   "span_s": 262.0,
+   "by_phase": {
+    "setup_join": {
+     "timeout": 31
+    },
+    "updates": {
+     "timeout": 175
+    },
+    "leave": {
+     "timeout": 18
+    },
+    "uninstall": {
+     "timeout": 34
+    }
+   }
+  }
+ },
+ "phase_windows": {
+  "setup_join": [
+   1798023180.198377,
+   1798023211.6603231
+  ],
+  "updates": [
+   1798023211.6603231,
+   1798023386.5154972
+  ],
+  "leave": [
+   1798023386.5154972,
+   1798023404.959928
+  ],
+  "uninstall": [
+   1798023404.959928,
+   1798023438.9471457
+  ]
+ },
+ "pod_probe": {
+  "m1>m2:8080": {
+   "attempts": 231,
+   "results": {
+    "open": 222,
+    "timeout": 9
+   },
+   "by_phase": {
+    "setup_join": {
+     "open": 1
+    },
+    "updates": {
+     "open": 174
+    },
+    "leave": {
+     "open": 19
+    },
+    "uninstall": {
+     "open": 28,
+     "timeout": 5
+    }
+   }
+  },
+  "m1>m2:8081": {
+   "attempts": 204,
+   "results": {
+    "timeout": 204
+   },
+   "by_phase": {
+    "setup_join": {
+     "timeout": 1
+    },
+    "updates": {
+     "timeout": 153
+    },
+    "leave": {
+     "timeout": 16
+    },
+    "uninstall": {
+     "timeout": 30
+    }
+   }
+  },
+  "m2>m1:8080": {
+   "attempts": 232,
+   "results": {
+    "open": 222,
+    "error": 10
+   },
+   "by_phase": {
+    "setup_join": {
+     "open": 1
+    },
+    "updates": {
+     "open": 174
+    },
+    "leave": {
+     "open": 19
+    },
+    "uninstall": {
+     "open": 28,
+     "error": 6
+    }
+   }
+  },
+  "m2>m1:8081": {
+   "attempts": 205,
+   "results": {
+    "timeout": 194,
+    "error": 11
+   },
+   "by_phase": {
+    "setup_join": {
+     "timeout": 1
+    },
+    "updates": {
+     "timeout": 153
+    },
+    "leave": {
+     "timeout": 16
+    },
+    "uninstall": {
+     "timeout": 24,
+     "error": 7
+    }
+   }
+  }
+ },
+ "uptime_end": "10:57:26 up 15 min,  0 users,  load average: 0.79, 1.20, 0.85",
+ "seconds": 293,
+ "checks": [
+  {
+   "name": "every machine holds the binary under test",
+   "ok": true,
+   "detail": "sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd (m1 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd); nca 1.2.5 (admin API v3)"
+  },
+  {
+   "name": "before setup no machine has a daemon, a unit or an nca table",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "probe control: with the drop rule left out the probe connects to the listener (open on every machine)",
+   "ok": true,
+   "detail": "172.31.169.11: {'open': 6}, 172.31.169.12: {'open': 6}, 172.31.169.13: {'open': 6}"
+  },
+  {
+   "name": "docker control: every iptables line a running container and network add matches the churn pattern",
+   "ok": true,
+   "detail": "14 lines added, 0 not matched"
+  },
+  {
+   "name": "docker control: stopping them leaves only churn lines, none of the first text missing",
+   "ok": true,
+   "detail": "8 lines left after stop"
+  },
+  {
+   "name": "docker control: after removing container and network the text is the first one, byte for byte",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "baseline: the operator table has 5 rules, including `tcp dport 9999 drop`",
+   "ok": true,
+   "detail": "m1=5, m2=5, m3=5"
+  },
+  {
+   "name": "baseline: the legacy INPUT chain has 3 rules",
+   "ok": true,
+   "detail": "m1=3, m2=3, m3=3"
+  },
+  {
+   "name": "baseline: DOCKER-USER holds the operator's marker, the operator's drop of 8081, Docker's RETURN; no nca line",
+   "ok": true,
+   "detail": "m1: ['-A DOCKER-USER -m comment --comment sec020-operator-marker', '-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP', '-A DOCKER-USER -j RETURN'] | m2: ['-A DOCKER-USER -m comment --comment sec020-operator-marker', '-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP', '-A DOCKER-USER -j RETURN'] | m3: ['-A DOCKER-USER -m comment --comment sec020-operator-marker', '-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP', '-A DOCKER-USER -j RETURN']"
+  },
+  {
+   "name": "baseline: no nca table and no nca iptables line",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "`cluster.sh setup m1` (nca setup on m1) exits 0",
+   "ok": true,
+   "detail": "exit 0"
+  },
+  {
+   "name": "after nca setup (m1), at return: operator table `nft list table inet operfw` (with and without -s, and handles) byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca setup (m1), at return: iptables-legacy-save byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca setup (m1), at return: iptables-save less nca's lines and Docker's churn identical, no baseline line lost or moved",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca setup (m1), at return: DOCKER-USER: operator's lines unchanged, in order, same handles; nca's line after them",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca setup (m1), at return: ip6tables-save (both variants) unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca setup (m1), at return: tables, chains, hooks and priorities of the others unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca setup (m1), at return: evaluation order of the others unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca setup (m1), at return: the 9999 listener is up",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca setup, nca's policy in force on m1: operator table `nft list table inet operfw` (with and without -s, and handles) byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca setup, nca's policy in force on m1: iptables-legacy-save byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca setup, nca's policy in force on m1: iptables-save less nca's lines and Docker's churn identical, no baseline line lost or moved",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca setup, nca's policy in force on m1: DOCKER-USER: operator's lines unchanged, in order, same handles; nca's line after them",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca setup, nca's policy in force on m1: ip6tables-save (both variants) unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca setup, nca's policy in force on m1: tables, chains, hooks and priorities of the others unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca setup, nca's policy in force on m1: evaluation order of the others unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca setup, nca's policy in force on m1: the 9999 listener is up",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "`cluster.sh join m2 --role controller` (nca join on m2) exits 0",
+   "ok": true,
+   "detail": "exit 0"
+  },
+  {
+   "name": "after nca join (m2, controller): operator table `nft list table inet operfw` (with and without -s, and handles) byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca join (m2, controller): iptables-legacy-save byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca join (m2, controller): iptables-save less nca's lines and Docker's churn identical, no baseline line lost or moved",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca join (m2, controller): DOCKER-USER: operator's lines unchanged, in order, same handles; nca's line after them",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca join (m2, controller): ip6tables-save (both variants) unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca join (m2, controller): tables, chains, hooks and priorities of the others unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca join (m2, controller): evaluation order of the others unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca join (m2, controller): the 9999 listener is up",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "`cluster.sh join m3 --role worker` (nca join on m3) exits 0",
+   "ok": true,
+   "detail": "exit 0"
+  },
+  {
+   "name": "after nca join (m3, worker): operator table `nft list table inet operfw` (with and without -s, and handles) byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca join (m3, worker): iptables-legacy-save byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca join (m3, worker): iptables-save less nca's lines and Docker's churn identical, no baseline line lost or moved",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca join (m3, worker): DOCKER-USER: operator's lines unchanged, in order, same handles; nca's line after them",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca join (m3, worker): ip6tables-save (both variants) unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca join (m3, worker): tables, chains, hooks and priorities of the others unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca join (m3, worker): evaluation order of the others unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca join (m3, worker): the 9999 listener is up",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "3 machines active, nca's policy in force: operator table `nft list table inet operfw` (with and without -s, and handles) byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "3 machines active, nca's policy in force: iptables-legacy-save byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "3 machines active, nca's policy in force: iptables-save less nca's lines and Docker's churn identical, no baseline line lost or moved",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "3 machines active, nca's policy in force: DOCKER-USER: operator's lines unchanged, in order, same handles; nca's line after them",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "3 machines active, nca's policy in force: ip6tables-save (both variants) unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "3 machines active, nca's policy in force: tables, chains, hooks and priorities of the others unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "3 machines active, nca's policy in force: evaluation order of the others unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "3 machines active, nca's policy in force: the 9999 listener is up",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "nca's own rules are in force on every machine at that snapshot (table inet nca and the DOCKER-USER line)",
+   "ok": true,
+   "detail": "m1: tables ['nca', 'nca_overlay_auth', 'nca_meter'], DOCKER-USER lines 1, m2: tables ['nca', 'nca_overlay_auth', 'nca_meter'], DOCKER-USER lines 1, m3: tables ['nca', 'nca_overlay_auth', 'nca_meter'], DOCKER-USER lines 1"
+  },
+  {
+   "name": "two pods of app pp run on two different machines",
+   "ok": true,
+   "detail": "[('m1', 'nca-pp-main-0-g1'), ('m2', 'nca-pp-main-1-g1')]"
+  },
+  {
+   "name": "50 policy updates each rewrote nca's table",
+   "ok": true,
+   "detail": "changed in 50 of 50"
+  },
+  {
+   "name": "50 policy updates: every deploy became ready",
+   "ok": true,
+   "detail": "50 of 50"
+  },
+  {
+   "name": "50 updates: operator table `nft list table inet operfw` (with and without -s, and handles) byte-identical, after each update",
+   "ok": true,
+   "detail": "50 of 50"
+  },
+  {
+   "name": "50 updates: iptables-legacy-save byte-identical, after each update",
+   "ok": true,
+   "detail": "50 of 50"
+  },
+  {
+   "name": "50 updates: iptables-save less nca's lines and Docker's churn identical, no baseline line lost or moved, after each update",
+   "ok": true,
+   "detail": "50 of 50"
+  },
+  {
+   "name": "50 updates: DOCKER-USER: operator's lines unchanged, in order, same handles; nca's line after them, after each update",
+   "ok": true,
+   "detail": "50 of 50"
+  },
+  {
+   "name": "50 updates: ip6tables-save (both variants) unchanged, after each update",
+   "ok": true,
+   "detail": "50 of 50"
+  },
+  {
+   "name": "50 updates: tables, chains, hooks and priorities of the others unchanged, after each update",
+   "ok": true,
+   "detail": "50 of 50"
+  },
+  {
+   "name": "50 updates: evaluation order of the others unchanged, after each update",
+   "ok": true,
+   "detail": "50 of 50"
+  },
+  {
+   "name": "50 updates: the 9999 listener is up, after each update",
+   "ok": true,
+   "detail": "50 of 50"
+  },
+  {
+   "name": "after 50 policy updates: operator table `nft list table inet operfw` (with and without -s, and handles) byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after 50 policy updates: iptables-legacy-save byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after 50 policy updates: iptables-save less nca's lines and Docker's churn identical, no baseline line lost or moved",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after 50 policy updates: DOCKER-USER: operator's lines unchanged, in order, same handles; nca's line after them",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after 50 policy updates: ip6tables-save (both variants) unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after 50 policy updates: tables, chains, hooks and priorities of the others unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after 50 policy updates: evaluation order of the others unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after 50 policy updates: the 9999 listener is up",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "the two pp pods are the same containers after the 50 updates",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "late operator DROP: nca's line is moved behind it within 20 s",
+   "ok": true,
+   "detail": "13.84 s"
+  },
+  {
+   "name": "late operator DROP: the port is blocked within 20 s and stays blocked",
+   "ok": true,
+   "detail": "holds from 14.04 s; 28 attempts were still open before"
+  },
+  {
+   "name": "late operator DROP: the port answered before the rule and again after its removal",
+   "ok": true,
+   "detail": "before ['open', 'open'], after removal ['open', 'open']"
+  },
+  {
+   "name": "after the operator removed the late drop: operator table `nft list table inet operfw` (with and without -s, and handles) byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after the operator removed the late drop: iptables-legacy-save byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after the operator removed the late drop: iptables-save less nca's lines and Docker's churn identical, no baseline line lost or moved",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after the operator removed the late drop: DOCKER-USER: operator's lines unchanged, in order, same handles; nca's line after them",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after the operator removed the late drop: ip6tables-save (both variants) unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after the operator removed the late drop: tables, chains, hooks and priorities of the others unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after the operator removed the late drop: evaluation order of the others unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after the operator removed the late drop: the 9999 listener is up",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "command `nca machine leave` on m3 exits 0",
+   "ok": true,
+   "detail": "exit 0"
+  },
+  {
+   "name": "after nca machine leave (m3): operator table `nft list table inet operfw` (with and without -s, and handles) byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca machine leave (m3): iptables-legacy-save byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca machine leave (m3): iptables-save less nca's lines and Docker's churn identical, no baseline line lost or moved",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca machine leave (m3): DOCKER-USER: operator's lines unchanged, in order, same handles; nca's line after them",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca machine leave (m3): ip6tables-save (both variants) unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca machine leave (m3): tables, chains, hooks and priorities of the others unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca machine leave (m3): evaluation order of the others unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca machine leave (m3): the 9999 listener is up",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "m3 after leave: no nca table and no nca line",
+   "ok": true,
+   "detail": "tables [], lines 0"
+  },
+  {
+   "name": "after the leave, pods of pp on two machines: 8081 never opens, 8080 always answers",
+   "ok": true,
+   "detail": "8080:open=6, 8081:timeout=6"
+  },
+  {
+   "name": "command `nca uninstall` on m3 exits 0",
+   "ok": true,
+   "detail": "exit 0"
+  },
+  {
+   "name": "command `nca uninstall` on m1 exits 0",
+   "ok": true,
+   "detail": "exit 0"
+  },
+  {
+   "name": "after nca uninstall (m3 and m1): operator table `nft list table inet operfw` (with and without -s, and handles) byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca uninstall (m3 and m1): iptables-legacy-save byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca uninstall (m3 and m1): iptables-save less nca's lines and Docker's churn identical, no baseline line lost or moved",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca uninstall (m3 and m1): DOCKER-USER: operator's lines unchanged, in order, same handles; nca's line after them",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca uninstall (m3 and m1): ip6tables-save (both variants) unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca uninstall (m3 and m1): tables, chains, hooks and priorities of the others unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca uninstall (m3 and m1): evaluation order of the others unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca uninstall (m3 and m1): the 9999 listener is up",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "command `nca setup` on m1 exits 0",
+   "ok": true,
+   "detail": "exit 0"
+  },
+  {
+   "name": "after nca setup without options on m1 again: operator table `nft list table inet operfw` (with and without -s, and handles) byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca setup without options on m1 again: iptables-legacy-save byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca setup without options on m1 again: iptables-save less nca's lines and Docker's churn identical, no baseline line lost or moved",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca setup without options on m1 again: DOCKER-USER: operator's lines unchanged, in order, same handles; nca's line after them",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca setup without options on m1 again: ip6tables-save (both variants) unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca setup without options on m1 again: tables, chains, hooks and priorities of the others unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca setup without options on m1 again: evaluation order of the others unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca setup without options on m1 again: the 9999 listener is up",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "m1 after that setup: nca's table and line are in force",
+   "ok": true,
+   "detail": "tables ['nca', 'nca_overlay_auth', 'nca_meter', 'nca_ports']"
+  },
+  {
+   "name": "command `nca uninstall` on m1 exits 0",
+   "ok": true,
+   "detail": "exit 0"
+  },
+  {
+   "name": "command `nca uninstall --purge` on m2 exits 0",
+   "ok": true,
+   "detail": "exit 0"
+  },
+  {
+   "name": "after nca uninstall (m1) and nca uninstall --purge (m2): operator table `nft list table inet operfw` (with and without -s, and handles) byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca uninstall (m1) and nca uninstall --purge (m2): iptables-legacy-save byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca uninstall (m1) and nca uninstall --purge (m2): iptables-save less nca's lines and Docker's churn identical, no baseline line lost or moved",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca uninstall (m1) and nca uninstall --purge (m2): DOCKER-USER: operator's lines unchanged, in order, same handles; nca's line after them",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca uninstall (m1) and nca uninstall --purge (m2): ip6tables-save (both variants) unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca uninstall (m1) and nca uninstall --purge (m2): tables, chains, hooks and priorities of the others unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca uninstall (m1) and nca uninstall --purge (m2): evaluation order of the others unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca uninstall (m1) and nca uninstall --purge (m2): the 9999 listener is up",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "m2 after uninstall --purge: no nca table and no nca line",
+   "ok": true,
+   "detail": "tables [], lines 0"
+  },
+  {
+   "name": "probe: no connection to 9999/tcp was ever open",
+   "ok": true,
+   "detail": "789 attempts: {'timeout': 789}"
+  },
+  {
+   "name": "probe: every attempt was refused or timed out",
+   "ok": true,
+   "detail": "{'timeout': 789}"
+  },
+  {
+   "name": "probe: at least one attempt in 95 percent of the seconds to each machine",
+   "ok": true,
+   "detail": "172.31.169.12: 263 in 262.0 s, longest gap 1.043 s, 172.31.169.11: 263 in 262.0 s, longest gap 1.002 s, 172.31.169.13: 263 in 262.0 s, longest gap 1.041 s"
+  },
+  {
+   "name": "pod probe: no connection to tcp/8081 was ever open",
+   "ok": true,
+   "detail": "{'timeout': 398, 'error': 11}"
+  },
+  {
+   "name": "pod probe: until the leave every attempt to tcp/8081 timed out",
+   "ok": true,
+   "detail": "{'timeout': 308}"
+  },
+  {
+   "name": "pod probe: until the leave every attempt to tcp/8080 opened",
+   "ok": true,
+   "detail": "{'open': 350}"
+  }
+ ]
+}

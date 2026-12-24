@@ -1,6 +1,6 @@
 //! Owner: A. Plan: Architecture ("Writes", "Protocol rules"), Contracts (`state.db`).
 //!
-//! `state.db`, the Raft state machine. [`apply`] is the single function that validates and
+//! `state.db`, the Raft state machine. [`StateStore::apply_raft_entries`] alone validates and
 //! applies an [`Entry`] in one SQLite transaction together with `applied.log_idx`. It reads
 //! no clock and re-checks capacity, isolation, ownership, eligibility and generation itself
 //! (rule "Machine state", "Release", "Status reports"), so a stale proposer cannot break an
@@ -14,13 +14,14 @@ pub mod schema;
 pub(crate) mod activation;
 mod alloc;
 mod apply;
+pub mod automatic; // 1.2.6 automatic certificates
 pub(crate) mod batch;
 mod blueprint;
 pub(crate) mod cell_events;
 pub(crate) mod cells;
 pub(crate) mod certificates; // 1.2.1 P2
 mod db;
-mod decl_cron; // P4 (1.1.0 crons and their runs)
+pub(crate) mod decl_cron; // P4 (1.1.0 crons and their runs)
 mod dispatch;
 pub(crate) mod event_jobs;
 pub(crate) mod idle_episodes;
@@ -29,7 +30,7 @@ pub(crate) mod job_mounts;
 mod jobs;
 pub(crate) mod lifecycle;
 pub mod machines; // 1.1.0: public for P6 resources (allocatable, resources)
-mod read;
+pub(crate) mod read;
 pub(crate) mod responders;
 pub(crate) mod restart_receipts;
 pub(crate) mod route_receipts;
@@ -41,6 +42,7 @@ pub(crate) mod webhook;
 pub(crate) mod worker_receipts;
 // 1.1.0 (change-map 2.3): one state file per owning package.
 pub mod cluster_config; // P0 (P6, P10 add keys)
+mod copy; // 1.2.5 the cluster in memory
 mod decl; // P2, P4, P5, P10 (one function each)
 mod decl_connection; // P5b
 mod decl_machine_scale; // 1.2.2
@@ -49,22 +51,36 @@ mod decl_webhook; // P5b
 mod deploy; // P2
 pub mod drain; // P6
 pub mod handlers; // P8
+pub mod ingress; // 1.2.6
+pub mod links; // 1.2.5 cluster links
+pub mod pairs; // 1.2.6
 pub mod quota; // 1.2.3 label quotas
 pub mod rollout; // P3
+mod rows; // 1.2.5
 pub mod shortage; // P6
 pub mod tokens; // P1
+pub mod trial; // 1.2.6 the trial of a new version
+pub(crate) mod update; // 1.2.4
 pub(crate) mod usage; // P10
 pub mod volumes_v2; // P7
 
-pub(crate) use alloc::quota_limits;
+/// The first version whose daemons know what came with 1.2.6: its commands, its columns and its
+/// fields between daemons. Nothing of it is written or sent before every daemon of the cluster
+/// has this version ([`StateReader::knows_126`]).
+pub const SINCE_126: &str = "1.2.6";
+
 pub(crate) use alloc::{STOP_GATE_MS, StopGateTask};
+pub(crate) use alloc::{SURGE_SINCE, quota_limits};
+pub(crate) use copy::Quiet;
 pub(crate) use decl_cron::NO_APP_SCOPE;
 pub use dispatch::DispatchWake;
-use dispatch::{AllocationViewWake, DispatchChanges, DispatchWatches};
+use dispatch::{DispatchChanges, DispatchWatches, ViewWake};
 pub(crate) use jobs::LATE_OCCURRENCE_MS;
+pub use rows::Rows;
 
 use crate::Result;
 use crate::error::{Error, ErrorCode};
+use crate::leader::ContactTracker;
 use crate::types::*;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -72,18 +88,8 @@ use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use tokio::sync::watch;
 
-/// Validates and applies one committed entry inside `tx`, writes `applied.log_idx = log_idx`,
-/// and returns the deterministic response. Never reads a clock or the environment: every
-/// time comes from `entry.at`. A rejected command returns `Err` and leaves `tx` with only the
-/// `applied` update. Idempotency: if `entry.idempotency` names a stored key with the same
-/// request hash, returns `Outcome::Replayed`; a different hash is `conflict`; otherwise the
-/// response is stored with the key.
-///
-/// An `Err` with code `unavailable` is a local storage fault, never a rejection: the caller
-/// (`StateStore::apply_batch`) rolls the transaction back and fails the batch.
-pub fn apply(tx: &rusqlite::Transaction<'_>, log_idx: LogIndex, entry: &Entry) -> Response {
-    apply_with_raft_position(tx, log_idx, 0, None, entry)
-}
+/// The first version whose daemons know `LabelMachine` and `RecordImagePlatform`.
+pub(crate) const LABEL_AND_PLATFORM_SINCE: &str = "1.2.5";
 
 fn apply_with_raft_position(
     tx: &rusqlite::Transaction<'_>,
@@ -93,10 +99,19 @@ fn apply_with_raft_position(
     entry: &Entry,
 ) -> Response {
     let response = apply::run(tx, log_idx, term, membership_idx, entry);
-    if let Err(e) = write_applied(tx, log_idx) {
+    if let Err(e) = still_open(tx).and_then(|()| write_applied(tx, log_idx)) {
         return Err(e);
     }
     response
+}
+
+/// SQLite ends a transaction by itself after some faults, a failed read included. What followed
+/// would then commit alone, and the position would name entries that are gone.
+fn still_open(tx: &rusqlite::Transaction<'_>) -> Result<()> {
+    if tx.is_autocommit() {
+        return Err(Error::unavailable("state.db ended the transaction"));
+    }
+    Ok(())
 }
 
 /// A committed application entry and the Raft context at that index.
@@ -141,8 +156,8 @@ fn lock(m: &Mutex<rusqlite::Connection>) -> Result<MutexGuard<'_, rusqlite::Conn
 }
 
 fn open_conn(path: &Path) -> Result<rusqlite::Connection> {
-    let conn = rusqlite::Connection::open(path)?;
-    conn.execute_batch(schema::PRAGMAS)?;
+    let conn = crate::local::open_database(path)?;
+    conn.set_prepared_statement_cache_capacity(128);
     Ok(conn)
 }
 
@@ -157,6 +172,13 @@ pub struct StateStore {
     read_conn: Arc<Mutex<rusqlite::Connection>>,
     /// Peer membership checks must not queue behind building member views or snapshots.
     membership_conn: Arc<Mutex<rusqlite::Connection>>,
+    /// The cluster in memory, and what changed since it was read.
+    memory: Arc<copy::Memory>,
+    /// When each machine joined, of the joins applied since this daemon started. Kept on every
+    /// voter, so that a leader elected right after a join knows of it (`scheduler::liveness`).
+    joins: Arc<ContactTracker>,
+    /// The authorization epoch of the newest of them: a roster of that epoch lists them all.
+    joined_epoch: Arc<watch::Sender<u64>>,
     webhook_protocol: Arc<AtomicBool>,
     cron_replay: Arc<AtomicBool>,
     guarded_scale: Arc<AtomicBool>,
@@ -178,7 +200,7 @@ pub struct StateStore {
 
 impl StateStore {
     pub fn open(path: &Path) -> Result<StateStore> {
-        let conn = open_conn(path)?;
+        let mut conn = open_conn(path)?;
         if let Some(found) = foreign_state_format(&conn, "main")? {
             return Err(Error::invalid(state_format_refusal(
                 "state.db",
@@ -187,7 +209,13 @@ impl StateStore {
             )));
         }
         conn.execute_batch(schema::STATE_DB)?;
+        // An applied batch does not wait for the disk ([`StateStore::sync`]).
+        conn.pragma_update(None, "synchronous", "NORMAL")?;
+        // Pages of an open transaction stay in memory up to 256 MB, so a full disk fails the
+        // commit of a batch and not one command in it, which would look like a rejection.
+        conn.pragma_update(None, "cache_spill", 65_536)?;
         mark_state_format(&conn)?;
+        let memory = copy::Memory::watch(&mut conn)?;
         let applied = read_applied(&conn)?;
         let webhook_protocol = webhook::protocol_active(&conn)?;
         let cron_replay = jobs::cron_protocol(&conn)?.is_some();
@@ -214,6 +242,9 @@ impl StateStore {
             dispatch: Arc::new(DispatchWatches::default()),
             read_conn: Arc::new(Mutex::new(read_conn)),
             membership_conn: Arc::new(Mutex::new(membership_conn)),
+            memory,
+            joins: Arc::default(),
+            joined_epoch: Arc::default(),
             webhook_protocol: Arc::new(AtomicBool::new(webhook_protocol)),
             cron_replay: Arc::new(AtomicBool::new(cron_replay)),
             guarded_scale: Arc::new(AtomicBool::new(guarded_scale)),
@@ -234,119 +265,123 @@ impl StateStore {
         })
     }
 
-    /// Apply committed entries using their original Raft positions.
+    /// Applies the committed entries that OpenRaft hands over at once in one transaction. Its
+    /// commit does not wait for the disk ([`Self::sync`]). Every entry still succeeds or fails by
+    /// itself: `apply` runs its command under a savepoint, and a rejected one leaves only its
+    /// receipt behind. A storage fault takes the whole batch back, answers nobody and stops the
+    /// node.
     pub fn apply_raft_entries(&self, entries: &[RaftApplyEntry]) -> Result<Vec<Response>> {
-        self.apply_batch(
-            entries
-                .iter()
-                .map(|entry| (entry.idx, entry.term, entry.membership_idx, &entry.entry)),
-        )
-    }
-
-    fn apply_batch<'a>(
-        &self,
-        entries: impl ExactSizeIterator<Item = (LogIndex, u64, Option<LogIndex>, &'a Entry)>,
-    ) -> Result<Vec<Response>> {
         let mut out = Vec::with_capacity(entries.len());
-        let mut result = Ok(());
         let mut changes = DispatchChanges::default();
+        let mut joined_epoch = None;
         {
             let mut conn = lock(&self.conn)?;
-            for (idx, term, membership_idx, entry) in entries {
-                match apply_one(&mut conn, idx, term, membership_idx, Some(entry), &[]) {
-                    Ok(r) => {
-                        if let Some(response) = &r {
-                            changes.include(&conn, idx, &entry.command, response);
-                        }
-                        if !self.scoped_roles_active()
-                            && matches!(
-                                &entry.command,
-                                Command::PutToken {
-                                    scoped_role: Some(_),
-                                    ..
-                                }
-                            )
-                            && r.as_ref().is_some_and(Result::is_ok)
-                        {
-                            self.scoped_roles
-                                .store(db::scoped_roles_active(&conn)?, Ordering::Release);
-                        }
-                        out.push(r.unwrap_or(Ok(Outcome::Ignored)));
-                    }
-                    Err(e) => {
-                        result = Err(e);
-                        break;
-                    }
+            // A deployment preview on the reader connection is a rollback-only writer.
+            // Reserve the writer before reading the cursor. A deferred read-to-write
+            // upgrade can fail immediately with SQLITE_BUSY even with a busy timeout.
+            let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+            let mut applied = read_applied(&tx)?;
+            for entry in entries {
+                if entry.idx <= applied && entry.idx != 0 {
+                    out.push(Ok(Outcome::Ignored));
+                    continue;
                 }
+                let response = apply_one(&tx, entry)?;
+                changes.include(&tx, entry.idx, &entry.entry.command, &response);
+                // Before the commit: no pass sees the machine joined and does not find this.
+                if let Some(machine) = machines::just_joined(&entry.entry.command, &response) {
+                    // Never ahead of this machine's clock, which times the period from here.
+                    self.joins.touch(machine, entry.entry.at.min(now_ms()));
+                    joined_epoch = Some(db::u(db::meta_get(&tx, machines::AUTHORIZATION_EPOCH)?));
+                }
+                // `include` only logs a read that failed.
+                still_open(&tx)?;
+                out.push(response);
+                applied = entry.idx;
             }
+            tx.commit()?;
         }
         self.publish()?;
+        if let Some(epoch) = joined_epoch {
+            self.joined_epoch.send_replace(epoch);
+        }
         self.dispatch.notify(changes);
-        result.map(|_| out)
+        Ok(out)
     }
 
     fn publish(&self) -> Result<()> {
         let idx = {
             let conn = lock(&self.conn)?;
-            self.webhook_protocol
-                .store(webhook::protocol_active(&conn)?, Ordering::Release);
-            if !self.cron_replay_active() {
-                self.cron_replay
-                    .store(jobs::cron_protocol(&conn)?.is_some(), Ordering::Release);
-            }
-            if !self.guarded_scale_active() {
-                self.guarded_scale
-                    .store(guarded_scale_active(&conn)?, Ordering::Release);
-            }
-            if !self.conditional_delete_active() {
-                self.conditional_delete.store(
-                    db::meta_get(&conn, CONDITIONAL_DELETE)? == 1,
-                    Ordering::Release,
-                );
-            }
-            if !self.lifecycle_events_active() {
-                self.lifecycle_events
-                    .store(lifecycle::active(&conn)?, Ordering::Release);
-            }
-            if !self.machine_suspicion_active() {
-                self.machine_suspicion
-                    .store(suspicion::active(&conn)?, Ordering::Release);
-            }
-            if !self.worker_receipts_active() {
-                self.worker_receipts
-                    .store(worker_receipts::active(&conn)?, Ordering::Release);
-            }
-            if !self.route_receipts_active() {
-                self.route_receipts
-                    .store(route_receipts::active(&conn)?, Ordering::Release);
-            }
-            if !self.volume_receipts_active() {
-                self.volume_receipts
-                    .store(volume_receipts::active(&conn)?, Ordering::Release);
-            }
-            if !self.machine_idle_active() {
-                self.machine_idle
-                    .store(idle_episodes::active(&conn)?, Ordering::Release);
-            }
-            if !self.job_volume_receipts_active() {
-                self.job_volume_receipts
-                    .store(job_mounts::active(&conn)?, Ordering::Release);
-            }
-            if !self.pod_restarts_active() {
-                self.pod_restarts
-                    .store(restart_receipts::active(&conn)?, Ordering::Release);
-            }
-            if !self.cell_drain_active() {
-                self.cell_drain
-                    .store(cells::active(&conn)?, Ordering::Release);
-            }
-            if !self.cell_transitions_active() {
-                self.cell_transitions
-                    .store(cells::transitions_active(&conn)?, Ordering::Release);
+            if self.memory.settle() {
+                self.read_flags(&conn)?;
             }
             read_applied(&conn)?
         };
         self.applied.send_replace(idx);
+        Ok(())
+    }
+
+    fn read_flags(&self, conn: &rusqlite::Connection) -> Result<()> {
+        self.webhook_protocol
+            .store(webhook::protocol_active(conn)?, Ordering::Release);
+        if !self.cron_replay_active() {
+            self.cron_replay
+                .store(jobs::cron_protocol(conn)?.is_some(), Ordering::Release);
+        }
+        if !self.guarded_scale_active() {
+            self.guarded_scale
+                .store(guarded_scale_active(conn)?, Ordering::Release);
+        }
+        if !self.conditional_delete_active() {
+            self.conditional_delete.store(
+                db::meta_get(conn, CONDITIONAL_DELETE)? == 1,
+                Ordering::Release,
+            );
+        }
+        if !self.lifecycle_events_active() {
+            self.lifecycle_events
+                .store(lifecycle::active(conn)?, Ordering::Release);
+        }
+        if !self.machine_suspicion_active() {
+            self.machine_suspicion
+                .store(suspicion::active(conn)?, Ordering::Release);
+        }
+        if !self.worker_receipts_active() {
+            self.worker_receipts
+                .store(worker_receipts::active(conn)?, Ordering::Release);
+        }
+        if !self.route_receipts_active() {
+            self.route_receipts
+                .store(route_receipts::active(conn)?, Ordering::Release);
+        }
+        if !self.volume_receipts_active() {
+            self.volume_receipts
+                .store(volume_receipts::active(conn)?, Ordering::Release);
+        }
+        if !self.machine_idle_active() {
+            self.machine_idle
+                .store(idle_episodes::active(conn)?, Ordering::Release);
+        }
+        if !self.job_volume_receipts_active() {
+            self.job_volume_receipts
+                .store(job_mounts::active(conn)?, Ordering::Release);
+        }
+        if !self.pod_restarts_active() {
+            self.pod_restarts
+                .store(restart_receipts::active(conn)?, Ordering::Release);
+        }
+        if !self.cell_drain_active() {
+            self.cell_drain
+                .store(cells::active(conn)?, Ordering::Release);
+        }
+        if !self.cell_transitions_active() {
+            self.cell_transitions
+                .store(cells::transitions_active(conn)?, Ordering::Release);
+        }
+        if !self.scoped_roles_active() {
+            self.scoped_roles
+                .store(db::scoped_roles_active(conn)?, Ordering::Release);
+        }
         Ok(())
     }
 
@@ -414,6 +449,23 @@ impl StateStore {
         self.webhook_protocol.load(Ordering::Acquire)
     }
 
+    /// Waits until everything applied so far is on disk. Batches do not: the Raft log holds
+    /// their entries durably, and after a power loss they are applied again from there. So this
+    /// comes before anything that lets the log forget an entry (`raft::sm`).
+    ///
+    /// Every commit since the last checkpoint is in the write-ahead log, and a checkpoint syncs
+    /// both files before that log is reused.
+    pub(crate) fn sync(&self) -> Result<()> {
+        let _writer = lock(&self.conn)?;
+        let mut wal = self.path.clone().into_os_string();
+        wal.push("-wal");
+        match std::fs::File::open(wal) {
+            Ok(f) => Ok(f.sync_all()?),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(e) => Err(e.into()),
+        }
+    }
+
     /// `VACUUM INTO path`: snapshots and `nca cluster backup`. An existing file at `path` is
     /// replaced.
     pub fn vacuum_into(&self, path: &Path) -> Result<()> {
@@ -429,7 +481,7 @@ impl StateStore {
     }
 
     /// Replaces the database content with a snapshot or a restore file, in one transaction,
-    /// then publishes the snapshot's applied index.
+    /// then publishes the snapshot's applied index. Durable after [`Self::sync`].
     pub fn install(&self, path: &Path) -> Result<()> {
         let source = path
             .to_str()
@@ -440,7 +492,7 @@ impl StateStore {
         {
             let mut conn = lock(&self.conn)?;
             conn.execute("ATTACH DATABASE ?1 AS snap", [source])?;
-            let r = copy_from_snap(&mut conn);
+            let r = copy_from_snap(&mut conn, &self.memory);
             let detach = conn.execute_batch("DETACH DATABASE snap");
             r?;
             detach?;
@@ -461,6 +513,9 @@ impl StateStore {
         StateReader {
             conn: self.read_conn.clone(),
             membership_conn: self.membership_conn.clone(),
+            memory: self.memory.clone(),
+            joins: self.joins.clone(),
+            joined_epoch: self.joined_epoch.subscribe(),
             applied: self.applied.subscribe(),
             dispatch: self.dispatch.clone(),
         }
@@ -468,74 +523,39 @@ impl StateStore {
 
     /// The expiry announcements the leader would propose at `now`: for each stored certificate,
     /// the smallest threshold of 30, 14, 7, 1 and 0 days it has reached and not announced.
+    #[cfg(feature = "integration-faults")]
     pub fn due_certificate_expiries(&self, now: Millis) -> Result<Vec<Command>> {
         self.reader().due_certificate_expiries(now)
     }
 }
 
-fn apply_one(
-    conn: &mut rusqlite::Connection,
-    log_idx: LogIndex,
-    term: u64,
-    membership_idx: Option<LogIndex>,
-    entry: Option<&Entry>,
-    meta: &[(&str, Vec<u8>)],
-) -> Result<Option<Response>> {
-    // A deployment preview on the reader connection is a rollback-only writer.
-    // Reserve the writer before reading the cursor. A deferred read-to-write
-    // upgrade can fail immediately with SQLITE_BUSY even with a busy timeout.
-    let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
-    if log_idx <= read_applied(&tx)? && log_idx != 0 {
-        return Ok(None);
-    }
-    let response = match entry {
-        Some(e) => Some(apply_with_raft_position(
-            &tx,
-            log_idx,
-            term,
-            membership_idx,
-            e,
-        )),
-        None => {
-            write_applied(&tx, log_idx)?;
-            None
+/// Applies one entry inside its batch's transaction. `Err` is a storage fault, never a rejection.
+fn apply_one(tx: &rusqlite::Transaction<'_>, e: &RaftApplyEntry) -> Result<Response> {
+    let response = apply_with_raft_position(tx, e.idx, e.term, e.membership_idx, &e.entry);
+    if let Err(error) = &response {
+        if error.code == ErrorCode::Unavailable {
+            tracing::error!(log_idx = e.idx, %error, "state.db fault while applying an entry");
+            return Err(error.clone());
         }
+    }
+    let marker = match e.entry.command {
+        Command::ScalePodBounded { .. } => "guarded_scale",
+        Command::DeleteResourceIfMatch { .. } => CONDITIONAL_DELETE,
+        _ => return Ok(response),
     };
-    if let Some(Err(e)) = &response {
-        if e.code == ErrorCode::Unavailable {
-            tracing::error!(log_idx, error = %e, "state.db fault while applying an entry");
-            return Err(e.clone());
-        }
-    }
-    if entry.is_some_and(|entry| matches!(entry.command, Command::ScalePodBounded { .. })) {
-        tx.execute(
-            "INSERT OR IGNORE INTO state_meta (key, value) VALUES ('guarded_scale', 1)",
-            [],
-        )?;
-    }
-    if entry.is_some_and(|entry| matches!(entry.command, Command::DeleteResourceIfMatch { .. })) {
-        tx.execute(
-            "INSERT OR IGNORE INTO state_meta (key, value) VALUES (?1, 1)",
-            [CONDITIONAL_DELETE],
-        )?;
-    }
-    for (k, v) in meta {
-        tx.execute(
-            "INSERT INTO raft_meta (key, value) VALUES (?1, ?2)
-             ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-            rusqlite::params![k, v],
-        )?;
-    }
-    tx.commit()?;
+    tx.execute(
+        "INSERT OR IGNORE INTO state_meta (key, value) VALUES (?1, 1)",
+        [marker],
+    )?;
     Ok(response)
 }
 
 /// (1.1.0, change-map 2.8) `state_meta.state_format` of the state database this build writes and
 /// reads; also the format of a backup (`cluster::backup_file`) and of a data directory
 /// (`cluster::keys::DATA_FORMAT`). nca 1.0.0 wrote no mark: its state is format 1. Format 2 is
-/// nca 1.1, format 3 nca 1.2.0 to 1.2.2, format 4 (1.2.3: the usage tables of `UsageWebhook`)
-/// this build. Raised whenever an on-disk format changes: no earlier state is read.
-pub const STATE_FORMAT: i64 = 4;
+/// nca 1.1, format 3 nca 1.2.0 to 1.2.2, format 4 nca 1.2.3, format 5 (1.2.4: the tables of
+/// `state::update`) this build. Raised whenever an on-disk format changes: no earlier state is read.
+pub const STATE_FORMAT: i64 = 5;
 const STATE_FORMAT_KEY: &str = "state_format";
 
 /// The state format of the database `schema` (`main` or `snap`, of `conn`) when it holds a
@@ -578,6 +598,7 @@ pub(crate) fn foreign_state_format(
 /// `what` names it ("state.db", "this backup"); `remedy` says what to do instead.
 pub(crate) fn state_format_refusal(what: &str, found: i64, remedy: &str) -> String {
     let writer = match found {
+        4 => "nca 1.2.3",
         3 => "nca 1.2.0 to 1.2.2",
         2 => "nca 1.1",
         f if f < STATE_FORMAT => "nca 1.0.0",
@@ -590,7 +611,7 @@ pub(crate) fn state_format_refusal(what: &str, found: i64, remedy: &str) -> Stri
     )
 }
 
-/// Refuses a database of another format, then marks this one as format 4.
+/// Refuses a database of another format, then marks this one with this build's.
 fn mark_state_format(conn: &rusqlite::Connection) -> Result<()> {
     if let Some(found) = foreign_state_format(conn, "main")? {
         return Err(Error::invalid(state_format_refusal(
@@ -606,7 +627,7 @@ fn mark_state_format(conn: &rusqlite::Connection) -> Result<()> {
     Ok(())
 }
 
-fn copy_from_snap(conn: &mut rusqlite::Connection) -> Result<()> {
+fn copy_from_snap(conn: &mut rusqlite::Connection, memory: &copy::Memory) -> Result<()> {
     let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
     // Installation copies complete tables. Check worker-receipt allocation references at
     // commit, independent of sqlite_master enumeration order.
@@ -742,6 +763,7 @@ fn copy_from_snap(conn: &mut rusqlite::Connection) -> Result<()> {
         ))?;
     }
     mark_state_format(&tx)?;
+    memory.replaced();
     tx.commit()?;
     Ok(())
 }
@@ -752,6 +774,11 @@ fn copy_from_snap(conn: &mut rusqlite::Connection) -> Result<()> {
 pub struct StateReader {
     pub(crate) conn: Arc<Mutex<rusqlite::Connection>>,
     membership_conn: Arc<Mutex<rusqlite::Connection>>,
+    memory: Arc<copy::Memory>,
+    /// See [`StateStore::joins`].
+    pub(crate) joins: Arc<ContactTracker>,
+    /// See [`StateStore::joined_epoch`]. Changes when a batch with a join was applied.
+    pub(crate) joined_epoch: watch::Receiver<u64>,
     applied: watch::Receiver<LogIndex>,
     dispatch: Arc<DispatchWatches>,
 }
@@ -833,75 +860,84 @@ impl StateReader {
         self.dispatch.subscribe(wake)
     }
 
-    pub(crate) fn allocation_view_changes(&self, machine: MachineId) -> Arc<AllocationViewWake> {
-        self.dispatch.allocation_view(machine)
+    pub(crate) fn view_wake(&self, machine: MachineId) -> Arc<ViewWake> {
+        self.dispatch.view_wake(machine)
+    }
+
+    /// See [`DispatchWatches::reaches`].
+    pub(crate) fn view_reaches(
+        &self,
+        machine: MachineId,
+        ingress: bool,
+        hash: u64,
+        reach: &std::collections::BTreeSet<String>,
+    ) {
+        self.dispatch
+            .reaches(machine, ingress, hash, reach, || self.applied());
     }
 }
 
-/// A consistent copy of the state the leader-side cores decide on. Plain data; built by
-/// [`StateReader::snapshot`], built by hand in tests.
-#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+/// A consistent copy of the state the leader-side cores decide on, every list in the order of
+/// its keys. Plain data; a clone shares its rows. Built by [`StateReader::snapshot`], built by
+/// hand in tests.
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct ClusterSnapshot {
     pub applied: LogIndex,
-    pub settings: Option<ClusterSettings>,
-    pub revision: u64,
-    pub machines: Vec<MachineRecord>,
-    pub allocations: Vec<AllocationRecord>,
-    pub cells: Vec<Cell>,
+    /// The same number means the same content, whatever `applied` says ([`copy`]).
+    pub content: u64,
+    pub machines: Rows<MachineRecord>,
+    pub allocations: Rows<AllocationRecord>,
     /// Apps without their children.
-    pub apps: Vec<App>,
+    pub apps: Rows<App>,
     /// (app, pod spec, generation).
-    pub pods: Vec<(String, Pod, u64)>,
-    pub volumes: Vec<(String, Volume)>,
-    pub connections: Vec<Connection>,
-    pub routes: Vec<(String, Route)>,
-    pub jobs: Vec<(String, Job)>,
-    pub crons: Vec<(String, Cron)>,
-    pub cron_state: Vec<CronRow>,
+    pub pods: Rows<(String, Pod, u64)>,
+    pub volumes: Rows<(String, Volume)>,
+    pub routes: Rows<(String, Route)>,
+    pub jobs: Rows<(String, Job)>,
+    pub crons: Rows<(String, Cron)>,
+    pub cron_state: Rows<CronRow>,
     /// Job runs not in a terminal state, with their latest attempt.
-    pub active_runs: Vec<ActiveRun>,
-    /// Secret name -> version.
-    pub secret_versions: BTreeMap<String, u64>,
+    pub active_runs: Rows<ActiveRun>,
     /// G14: (instance, machine) for every instance whose local persistent volume holds data
     /// on that machine; the instance is placed there only.
-    pub volume_homes: Vec<(InstanceId, MachineId)>,
+    pub volume_homes: Rows<(InstanceId, MachineId)>,
     // C: extend here
     // extend here: P6 (1.1.0) inputs of the scheduling rules (plan `cluster/app.md`).
     /// Machines that joined as controllers (they hold the handler reservation).
-    #[serde(default)]
     pub controllers: std::collections::BTreeSet<MachineId>,
     /// What every controller holds back for handler runs (`machines::handler_reserve`).
-    #[serde(default)]
     pub handler_reserve: Quantity,
     /// app -> image (as declared and as pinned) -> architectures the image supports
     /// (`[]`: any), from `app_decl.resolved_images` (`read::image_platforms_of`).
-    #[serde(default)]
-    pub image_platforms: BTreeMap<String, BTreeMap<String, Vec<String>>>,
+    pub image_platforms: Rows<(String, BTreeMap<String, Vec<String>>)>,
     // extend here: P7 (1.1.0) rule 3, data (`scheduler::volume_rule`).
     /// (app, volume, slot, zone) of every external persistent disk whose zone is known: the
     /// slot's pod runs only in that zone.
-    #[serde(default)]
-    pub volume_zones: Vec<(String, String, u32, String)>,
+    pub volume_zones: Rows<(String, String, u32, String)>,
+    /// (app, slot, why) of every volume that waits for its handler or failed (slot `None`: a
+    /// shared volume): no machine makes its pods run, so they are no shortage
+    /// (`volumes_v2::volume_waits`).
+    pub volume_waits: Rows<(String, Option<u32>, String)>,
     /// (instance, machine, bytes, unmounted bytes): the declared size of the local persistent
     /// volumes each instance stores on its home machine (retained volumes of removed apps
     /// included), and the part of it the instance's pod does not mount now. All of it is
     /// reserved there while the instance has no allocation on that machine, the unmounted
     /// part while it has one.
-    #[serde(default)]
-    pub volume_home_disk: Vec<(InstanceId, MachineId, u64, u64)>,
+    pub volume_home_disk: Rows<(InstanceId, MachineId, u64, u64)>,
+    /// The machines with less than nothing available in some dimension (their host came back
+    /// smaller), each with the slots whose volumes it holds (`machines::overcommitted`). They
+    /// get no new pod; one of these slots lives there, and comes back when it fits.
+    pub overcommitted: Rows<(MachineId, std::collections::BTreeSet<InstanceId>)>,
     // extend here: decision 56 (1.1.0) the leader's liveness view (`machines::liveness`),
     // leader memory, never committed; empty on any other node.
     /// Machines the leader's failure detection suspects, or has not heard from within one
     /// failure-detection period: they get no new placement (what runs there stays).
-    #[serde(default)]
     pub not_alive: std::collections::BTreeSet<MachineId>,
     /// The part of `not_alive` failure detection suspects (SWIM suspect or dead, or a Raft
     /// member that stopped acknowledging the leader).
-    #[serde(default)]
     pub suspected: std::collections::BTreeSet<MachineId>,
     /// (1.2.3) Label quotas, the labels of the workloads they bound and what each group holds
     /// (`quota::QuotaBook`); empty when no quota exists.
-    #[serde(default)]
     pub quotas: quota::QuotaBook,
 }
 
@@ -942,6 +978,10 @@ pub struct RunSpec {
     #[serde(default)]
     pub secret_versions: BTreeMap<String, u64>,
     pub job: Job,
+    /// (1.2.6) The built-in image the job declares ([`crate::builtin::stored`]). It moves with
+    /// the version of the cluster, so each attempt takes the digest the job has by then.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub builtin: Option<String>,
     /// Architectures the pinned image supports (`[]`: any).
     #[serde(default)]
     pub architectures: Vec<String>,

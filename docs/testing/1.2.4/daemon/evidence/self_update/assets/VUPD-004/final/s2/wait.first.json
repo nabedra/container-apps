@@ -1,0 +1,2 @@
+{"result": "stopped", "reason": "machine 0000000000000002 could not be updated: nca 1.2.6 started but was not an active member of the cluster within 2 minutes; nca 1.2.5 was put back", "wall": 1798027935.148}
+wait exit 3

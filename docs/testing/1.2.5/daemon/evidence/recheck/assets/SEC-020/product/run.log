@@ -1,0 +1,280 @@
+12:37:56 SEC-020 product run, 12:37:56 up 2 days, 13:21,  1 user,  load average: 12.90, 6.41, 5.77, prefix nca-o8
+12:37:57 CHECK every machine holds the binary under test: OK (sha256 8b2b553cb7e915d3b6d5df4a591dd8459569a604e4fec89964f09f9a46e31edd (m1 8b2b553cb7e915d3b6d5df4a591dd8459569a604e4fec89964f09f9a46e31edd); nca 1.2.5 (admin API v3))
+12:37:57 --- facts of m1
+6.18.58.1-microsoft-standard-WSL2
+iptables v1.8.11 (nf_tables)
+iptables v1.8.11 (legacy)
+iptables v1.8.11 (nf_tables)
+nftables v1.1.3 (Commodore Bullmoose #4)
+docker 26.1.5+dfsg1
+legacy-chains-docker: 0
+nft-variant-chains-docker: 7
+12:37:58 CHECK before setup no machine has a daemon, a unit or an nca table: OK
+12:38:07 CHECK probe control: with the drop rule left out the probe connects to the listener (open on every machine): OK (172.31.169.11: {'open': 6}, 172.31.169.12: {'open': 6}, 172.31.169.13: {'open': 6})
+12:38:08 operator table with the drop made, and the operator's two rules in DOCKER-USER
+12:38:33 CHECK docker control: every iptables line a running container and network add matches the churn pattern: OK (14 lines added, 0 not matched)
+12:38:33 CHECK docker control: stopping them leaves only churn lines, none of the first text missing: OK (8 lines left after stop)
+12:38:33 CHECK docker control: after removing container and network the text is the first one, byte for byte: OK
+12:38:33 snapshot S0-baseline m1: nca tables [], nca iptables lines 0, docker churn lines 0, strict iptables-save less nca's line equal: True, DOCKER-USER 3 lines, nca's at index None, differs: nothing
+12:38:33 snapshot S0-baseline m2: nca tables [], nca iptables lines 0, docker churn lines 0, strict iptables-save less nca's line equal: True, DOCKER-USER 3 lines, nca's at index None, differs: nothing
+12:38:33 snapshot S0-baseline m3: nca tables [], nca iptables lines 0, docker churn lines 0, strict iptables-save less nca's line equal: True, DOCKER-USER 3 lines, nca's at index None, differs: nothing
+12:38:33 CHECK baseline: the operator table has 5 rules, including `tcp dport 9999 drop`: OK (m1=5, m2=5, m3=5)
+12:38:33 CHECK baseline: the legacy INPUT chain has 3 rules: OK (m1=3, m2=3, m3=3)
+12:38:33 CHECK baseline: DOCKER-USER holds the operator's marker, the operator's drop of 8081, Docker's RETURN; no nca line: OK (m1: ['-A DOCKER-USER -m comment --comment sec020-operator-marker', '-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP', '-A DOCKER-USER -j RETURN'] | m2: ['-A DOCKER-USER -m comment --comment sec020-operator-marker', '-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP', '-A DOCKER-USER -j RETURN'] | m3: ['-A DOCKER-USER -m comment --comment sec020-operator-marker', '-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP', '-A DOCKER-USER -j RETURN'])
+12:38:33 CHECK baseline: no nca table and no nca iptables line: OK
+12:38:34 main probe started (every second, from the client, to every machine)
+12:38:43 cluster.sh setup m1 -> exit 0
+nca setup on m1: exit 0 after 5.91 s (load 14.62); output:
+cluster         m1 (id 891a6243-68c3-4fd3-b4c7-6a035d1d50b2)
+machine         0000000000000001 at 172.31.169.11:7400
+ca fingerprint  27d0e2915b608be5a062a6d4c31b19556feb937ae7683806f31279fd824d757e
+api key         <admin key>
+12:38:43 CHECK `cluster.sh setup m1` (nca setup on m1) exits 0: OK (exit 0)
+12:38:44 nca's devices: wireguard nca-wg, bridge nca0
+12:38:44 snapshot S1a-after-setup m1: nca tables ['nca', 'nca_overlay_auth', 'nca_meter'], nca iptables lines 1, docker churn lines 6, strict iptables-save less nca's line equal: False, DOCKER-USER 4 lines, nca's at index 2, differs: nothing
+12:38:44 snapshot S1a-after-setup m2: nca tables [], nca iptables lines 0, docker churn lines 0, strict iptables-save less nca's line equal: True, DOCKER-USER 3 lines, nca's at index None, differs: nothing
+12:38:44 snapshot S1a-after-setup m3: nca tables [], nca iptables lines 0, docker churn lines 0, strict iptables-save less nca's line equal: True, DOCKER-USER 3 lines, nca's at index None, differs: nothing
+12:38:44 CHECK after nca setup (m1), at return: operator table `nft list table inet operfw` (with and without -s, and handles) byte-identical: OK (m1=same, m2=same, m3=same)
+12:38:44 CHECK after nca setup (m1), at return: iptables-legacy-save byte-identical: OK (m1=same, m2=same, m3=same)
+12:38:44 CHECK after nca setup (m1), at return: iptables-save less nca's lines and Docker's churn identical, no baseline line lost or moved: OK (m1=same, m2=same, m3=same)
+12:38:44 CHECK after nca setup (m1), at return: DOCKER-USER: operator's lines unchanged, in order, same handles; nca's line after them: OK (m1=same, m2=same, m3=same)
+12:38:44 CHECK after nca setup (m1), at return: ip6tables-save (both variants) unchanged: OK (m1=same, m2=same, m3=same)
+12:38:44 CHECK after nca setup (m1), at return: tables, chains, hooks and priorities of the others unchanged: OK (m1=same, m2=same, m3=same)
+12:38:44 CHECK after nca setup (m1), at return: evaluation order of the others unchanged: OK (m1=same, m2=same, m3=same)
+12:38:44 CHECK after nca setup (m1), at return: the 9999 listener is up: OK (m1=same, m2=same, m3=same)
+12:38:50 snapshot S1b-setup-in-force m1: nca tables ['nca', 'nca_overlay_auth', 'nca_meter'], nca iptables lines 1, docker churn lines 6, strict iptables-save less nca's line equal: False, DOCKER-USER 4 lines, nca's at index 2, differs: nothing
+12:38:50 snapshot S1b-setup-in-force m2: nca tables [], nca iptables lines 0, docker churn lines 0, strict iptables-save less nca's line equal: True, DOCKER-USER 3 lines, nca's at index None, differs: nothing
+12:38:50 snapshot S1b-setup-in-force m3: nca tables [], nca iptables lines 0, docker churn lines 0, strict iptables-save less nca's line equal: True, DOCKER-USER 3 lines, nca's at index None, differs: nothing
+12:38:50 CHECK after nca setup, nca's policy in force on m1: operator table `nft list table inet operfw` (with and without -s, and handles) byte-identical: OK (m1=same, m2=same, m3=same)
+12:38:50 CHECK after nca setup, nca's policy in force on m1: iptables-legacy-save byte-identical: OK (m1=same, m2=same, m3=same)
+12:38:50 CHECK after nca setup, nca's policy in force on m1: iptables-save less nca's lines and Docker's churn identical, no baseline line lost or moved: OK (m1=same, m2=same, m3=same)
+12:38:50 CHECK after nca setup, nca's policy in force on m1: DOCKER-USER: operator's lines unchanged, in order, same handles; nca's line after them: OK (m1=same, m2=same, m3=same)
+12:38:50 CHECK after nca setup, nca's policy in force on m1: ip6tables-save (both variants) unchanged: OK (m1=same, m2=same, m3=same)
+12:38:50 CHECK after nca setup, nca's policy in force on m1: tables, chains, hooks and priorities of the others unchanged: OK (m1=same, m2=same, m3=same)
+12:38:50 CHECK after nca setup, nca's policy in force on m1: evaluation order of the others unchanged: OK (m1=same, m2=same, m3=same)
+12:38:50 CHECK after nca setup, nca's policy in force on m1: the 9999 listener is up: OK (m1=same, m2=same, m3=same)
+12:38:53 cluster.sh join m2 --role controller -> exit 0
+joined as machine 0000000000000002
+12:38:53 CHECK `cluster.sh join m2 --role controller` (nca join on m2) exits 0: OK (exit 0)
+12:38:53 snapshot S2-after-join-m2 m1: nca tables ['nca', 'nca_overlay_auth', 'nca_meter'], nca iptables lines 1, docker churn lines 6, strict iptables-save less nca's line equal: False, DOCKER-USER 4 lines, nca's at index 2, differs: nothing
+12:38:53 snapshot S2-after-join-m2 m2: nca tables ['nca', 'nca_overlay_auth', 'nca_meter'], nca iptables lines 1, docker churn lines 6, strict iptables-save less nca's line equal: False, DOCKER-USER 4 lines, nca's at index 2, differs: nothing
+12:38:53 snapshot S2-after-join-m2 m3: nca tables [], nca iptables lines 0, docker churn lines 0, strict iptables-save less nca's line equal: True, DOCKER-USER 3 lines, nca's at index None, differs: nothing
+12:38:53 CHECK after nca join (m2, controller): operator table `nft list table inet operfw` (with and without -s, and handles) byte-identical: OK (m1=same, m2=same, m3=same)
+12:38:53 CHECK after nca join (m2, controller): iptables-legacy-save byte-identical: OK (m1=same, m2=same, m3=same)
+12:38:53 CHECK after nca join (m2, controller): iptables-save less nca's lines and Docker's churn identical, no baseline line lost or moved: OK (m1=same, m2=same, m3=same)
+12:38:53 CHECK after nca join (m2, controller): DOCKER-USER: operator's lines unchanged, in order, same handles; nca's line after them: OK (m1=same, m2=same, m3=same)
+12:38:53 CHECK after nca join (m2, controller): ip6tables-save (both variants) unchanged: OK (m1=same, m2=same, m3=same)
+12:38:53 CHECK after nca join (m2, controller): tables, chains, hooks and priorities of the others unchanged: OK (m1=same, m2=same, m3=same)
+12:38:53 CHECK after nca join (m2, controller): evaluation order of the others unchanged: OK (m1=same, m2=same, m3=same)
+12:38:53 CHECK after nca join (m2, controller): the 9999 listener is up: OK (m1=same, m2=same, m3=same)
+12:38:58 cluster.sh join m3 --role worker -> exit 0
+joined as machine 0000000000000003
+12:38:58 CHECK `cluster.sh join m3 --role worker` (nca join on m3) exits 0: OK (exit 0)
+12:38:58 snapshot S3-after-join-m3 m1: nca tables ['nca', 'nca_overlay_auth', 'nca_meter'], nca iptables lines 1, docker churn lines 6, strict iptables-save less nca's line equal: False, DOCKER-USER 4 lines, nca's at index 2, differs: nothing
+12:38:58 snapshot S3-after-join-m3 m2: nca tables ['nca', 'nca_overlay_auth', 'nca_meter'], nca iptables lines 1, docker churn lines 6, strict iptables-save less nca's line equal: False, DOCKER-USER 4 lines, nca's at index 2, differs: nothing
+12:38:58 snapshot S3-after-join-m3 m3: nca tables ['nca_boot', 'nca_overlay_auth'], nca iptables lines 1, docker churn lines 6, strict iptables-save less nca's line equal: False, DOCKER-USER 4 lines, nca's at index 2, differs: nothing
+12:38:58 CHECK after nca join (m3, worker): operator table `nft list table inet operfw` (with and without -s, and handles) byte-identical: OK (m1=same, m2=same, m3=same)
+12:38:58 CHECK after nca join (m3, worker): iptables-legacy-save byte-identical: OK (m1=same, m2=same, m3=same)
+12:38:58 CHECK after nca join (m3, worker): iptables-save less nca's lines and Docker's churn identical, no baseline line lost or moved: OK (m1=same, m2=same, m3=same)
+12:38:58 CHECK after nca join (m3, worker): DOCKER-USER: operator's lines unchanged, in order, same handles; nca's line after them: OK (m1=same, m2=same, m3=same)
+12:38:58 CHECK after nca join (m3, worker): ip6tables-save (both variants) unchanged: OK (m1=same, m2=same, m3=same)
+12:38:58 CHECK after nca join (m3, worker): tables, chains, hooks and priorities of the others unchanged: OK (m1=same, m2=same, m3=same)
+12:38:58 CHECK after nca join (m3, worker): evaluation order of the others unchanged: OK (m1=same, m2=same, m3=same)
+12:38:58 CHECK after nca join (m3, worker): the 9999 listener is up: OK (m1=same, m2=same, m3=same)
+12:39:11 snapshot S4-nca-in-force m1: nca tables ['nca', 'nca_overlay_auth', 'nca_meter'], nca iptables lines 1, docker churn lines 6, strict iptables-save less nca's line equal: False, DOCKER-USER 4 lines, nca's at index 2, differs: nothing
+12:39:11 snapshot S4-nca-in-force m2: nca tables ['nca', 'nca_overlay_auth', 'nca_meter'], nca iptables lines 1, docker churn lines 6, strict iptables-save less nca's line equal: False, DOCKER-USER 4 lines, nca's at index 2, differs: nothing
+12:39:11 snapshot S4-nca-in-force m3: nca tables ['nca', 'nca_overlay_auth', 'nca_meter'], nca iptables lines 1, docker churn lines 6, strict iptables-save less nca's line equal: False, DOCKER-USER 4 lines, nca's at index 2, differs: nothing
+12:39:11 CHECK 3 machines active, nca's policy in force: operator table `nft list table inet operfw` (with and without -s, and handles) byte-identical: OK (m1=same, m2=same, m3=same)
+12:39:11 CHECK 3 machines active, nca's policy in force: iptables-legacy-save byte-identical: OK (m1=same, m2=same, m3=same)
+12:39:11 CHECK 3 machines active, nca's policy in force: iptables-save less nca's lines and Docker's churn identical, no baseline line lost or moved: OK (m1=same, m2=same, m3=same)
+12:39:11 CHECK 3 machines active, nca's policy in force: DOCKER-USER: operator's lines unchanged, in order, same handles; nca's line after them: OK (m1=same, m2=same, m3=same)
+12:39:11 CHECK 3 machines active, nca's policy in force: ip6tables-save (both variants) unchanged: OK (m1=same, m2=same, m3=same)
+12:39:11 CHECK 3 machines active, nca's policy in force: tables, chains, hooks and priorities of the others unchanged: OK (m1=same, m2=same, m3=same)
+12:39:11 CHECK 3 machines active, nca's policy in force: evaluation order of the others unchanged: OK (m1=same, m2=same, m3=same)
+12:39:11 CHECK 3 machines active, nca's policy in force: the 9999 listener is up: OK (m1=same, m2=same, m3=same)
+12:39:11 CHECK nca's own rules are in force on every machine at that snapshot (table inet nca and the DOCKER-USER line): OK (m1: tables ['nca', 'nca_overlay_auth', 'nca_meter'], DOCKER-USER lines 1, m2: tables ['nca', 'nca_overlay_auth', 'nca_meter'], DOCKER-USER lines 1, m3: tables ['nca', 'nca_overlay_auth', 'nca_meter'], DOCKER-USER lines 1)
+12:39:20 pods of pp: m1 nca-pp-main-0-g1 100.64.0.2 9a3e4d71c485, m2 nca-pp-main-1-g1 100.64.1.2 dc266a17ba8c
+12:39:20 CHECK two pods of app pp run on two different machines: OK ([('m1', 'nca-pp-main-0-g1'), ('m2', 'nca-pp-main-1-g1')])
+12:39:20 pod probe started: m1 <-> m2, ports 8080 and 8081; 12:39:20 up 2 days, 13:22,  1 user,  load average: 11.57, 7.95, 6.39
+12:39:23 initial deployment of 5 apps ready after 3.1 s
+12:39:31 update 1: bit 0, 1 edges, deploy 0.0 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:39:34 update 2: bit 1, 2 edges, deploy 0.0 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:39:37 update 3: bit 0, 1 edges, deploy 0.0 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:39:41 update 4: bit 2, 2 edges, deploy 0.0 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:39:46 update 5: bit 0, 3 edges, deploy 0.1 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:39:54 update 6: bit 1, 2 edges, deploy 0.1 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:39:58 update 7: bit 0, 1 edges, deploy 0.2 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:40:01 update 8: bit 3, 2 edges, deploy 0.0 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:40:04 update 9: bit 0, 3 edges, deploy 0.0 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:40:08 update 10: bit 1, 4 edges, deploy 0.1 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:40:11 update 11: bit 0, 3 edges, deploy 0.0 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:40:14 update 12: bit 2, 2 edges, deploy 0.0 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:40:17 update 13: bit 0, 3 edges, deploy 0.0 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:40:20 update 14: bit 1, 2 edges, deploy 0.0 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:40:24 update 15: bit 0, 1 edges, deploy 0.0 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:40:27 update 16: bit 4, 2 edges, deploy 0.0 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:40:30 update 17: bit 0, 3 edges, deploy 0.0 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:40:32 update 18: bit 1, 4 edges, deploy 0.1 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:40:36 update 19: bit 0, 3 edges, deploy 0.0 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:40:39 update 20: bit 2, 4 edges, deploy 0.0 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:40:41 update 21: bit 0, 5 edges, deploy 0.0 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:40:44 update 22: bit 1, 4 edges, deploy 0.0 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:40:47 update 23: bit 0, 3 edges, deploy 0.1 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:40:50 update 24: bit 3, 2 edges, deploy 0.0 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:40:53 update 25: bit 0, 3 edges, deploy 0.0 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:40:56 update 26: bit 1, 4 edges, deploy 0.0 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:40:59 update 27: bit 0, 3 edges, deploy 0.0 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:41:02 update 28: bit 2, 2 edges, deploy 0.0 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:41:05 update 29: bit 0, 3 edges, deploy 0.0 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:41:08 update 30: bit 1, 2 edges, deploy 0.0 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:41:11 update 31: bit 0, 1 edges, deploy 0.0 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:41:14 update 32: bit 5, 2 edges, deploy 0.1 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:41:17 update 33: bit 0, 3 edges, deploy 0.1 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:41:20 update 34: bit 1, 4 edges, deploy 0.1 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:41:23 update 35: bit 0, 3 edges, deploy 0.1 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:41:26 update 36: bit 2, 4 edges, deploy 0.1 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:41:29 update 37: bit 0, 5 edges, deploy 0.1 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:41:32 update 38: bit 1, 4 edges, deploy 0.1 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:41:35 update 39: bit 0, 3 edges, deploy 0.1 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:41:37 update 40: bit 3, 4 edges, deploy 0.0 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:41:40 update 41: bit 0, 5 edges, deploy 0.1 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:41:45 update 42: bit 1, 6 edges, deploy 0.0 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:41:48 update 43: bit 0, 5 edges, deploy 0.0 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:41:55 update 44: bit 2, 4 edges, deploy 3.9 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:41:58 update 45: bit 0, 5 edges, deploy 0.1 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:42:01 update 46: bit 1, 4 edges, deploy 0.0 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:42:05 update 47: bit 0, 3 edges, deploy 0.5 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:42:11 update 48: bit 4, 2 edges, deploy 1.2 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:42:15 update 49: bit 0, 3 edges, deploy 0.9 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:42:18 update 50: bit 1, 4 edges, deploy 0.1 s, nca table changed on ['m1', 'm2'], differs: nothing
+12:42:18 CHECK 50 policy updates each rewrote nca's table: OK (changed in 50 of 50)
+12:42:18 CHECK 50 policy updates: every deploy became ready: OK (50 of 50)
+12:42:18 CHECK 50 updates: operator table `nft list table inet operfw` (with and without -s, and handles) byte-identical, after each update: OK (50 of 50)
+12:42:18 CHECK 50 updates: iptables-legacy-save byte-identical, after each update: OK (50 of 50)
+12:42:18 CHECK 50 updates: iptables-save less nca's lines and Docker's churn identical, no baseline line lost or moved, after each update: OK (50 of 50)
+12:42:18 CHECK 50 updates: DOCKER-USER: operator's lines unchanged, in order, same handles; nca's line after them, after each update: OK (50 of 50)
+12:42:18 CHECK 50 updates: ip6tables-save (both variants) unchanged, after each update: OK (50 of 50)
+12:42:18 CHECK 50 updates: tables, chains, hooks and priorities of the others unchanged, after each update: OK (50 of 50)
+12:42:18 CHECK 50 updates: evaluation order of the others unchanged, after each update: OK (50 of 50)
+12:42:18 CHECK 50 updates: the 9999 listener is up, after each update: OK (50 of 50)
+12:42:18 distinct nca table contents on m1 over the updates: 50
+12:42:19 snapshot S5-after-50-updates m1: nca tables ['nca', 'nca_overlay_auth', 'nca_meter', 'nca_ports'], nca iptables lines 1, docker churn lines 6, strict iptables-save less nca's line equal: False, DOCKER-USER 4 lines, nca's at index 2, differs: nothing
+12:42:19 snapshot S5-after-50-updates m2: nca tables ['nca', 'nca_overlay_auth', 'nca_meter', 'nca_ports'], nca iptables lines 1, docker churn lines 6, strict iptables-save less nca's line equal: False, DOCKER-USER 4 lines, nca's at index 2, differs: nothing
+12:42:19 snapshot S5-after-50-updates m3: nca tables ['nca', 'nca_overlay_auth', 'nca_meter'], nca iptables lines 1, docker churn lines 6, strict iptables-save less nca's line equal: False, DOCKER-USER 4 lines, nca's at index 2, differs: nothing
+12:42:19 CHECK after 50 policy updates: operator table `nft list table inet operfw` (with and without -s, and handles) byte-identical: OK (m1=same, m2=same, m3=same)
+12:42:19 CHECK after 50 policy updates: iptables-legacy-save byte-identical: OK (m1=same, m2=same, m3=same)
+12:42:19 CHECK after 50 policy updates: iptables-save less nca's lines and Docker's churn identical, no baseline line lost or moved: OK (m1=same, m2=same, m3=same)
+12:42:19 CHECK after 50 policy updates: DOCKER-USER: operator's lines unchanged, in order, same handles; nca's line after them: OK (m1=same, m2=same, m3=same)
+12:42:19 CHECK after 50 policy updates: ip6tables-save (both variants) unchanged: OK (m1=same, m2=same, m3=same)
+12:42:19 CHECK after 50 policy updates: tables, chains, hooks and priorities of the others unchanged: OK (m1=same, m2=same, m3=same)
+12:42:19 CHECK after 50 policy updates: evaluation order of the others unchanged: OK (m1=same, m2=same, m3=same)
+12:42:19 CHECK after 50 policy updates: the 9999 listener is up: OK (m1=same, m2=same, m3=same)
+12:42:19 CHECK the two pp pods are the same containers after the 50 updates: OK
+12:42:19 late operator DROP behind nca's rule: starting; 12:42:19 up 2 days, 13:25,  1 user,  load average: 12.04, 10.62, 7.79
+12:42:35 late operator DROP: nca's line moved behind it after 2.75 s, blocked from 2.55 s; open attempts before: 5; 12:42:34 up 2 days, 13:25,  1 user,  load average: 11.54, 10.56, 7.80
+12:42:35 CHECK late operator DROP: nca's line is moved behind it within 20 s: OK (2.75 s)
+12:42:35 CHECK late operator DROP: the port is blocked within 20 s and stays blocked: OK (holds from 2.55 s; 5 attempts were still open before)
+12:42:35 CHECK late operator DROP: the port answered before the rule and again after its removal: OK (before ['open', 'open'], after removal ['open', 'open'])
+12:42:37 snapshot S5b-after-late-drop-removed m1: nca tables ['nca', 'nca_overlay_auth', 'nca_meter', 'nca_ports'], nca iptables lines 1, docker churn lines 6, strict iptables-save less nca's line equal: False, DOCKER-USER 4 lines, nca's at index 2, differs: nothing
+12:42:37 snapshot S5b-after-late-drop-removed m2: nca tables ['nca', 'nca_overlay_auth', 'nca_meter', 'nca_ports'], nca iptables lines 1, docker churn lines 6, strict iptables-save less nca's line equal: False, DOCKER-USER 4 lines, nca's at index 2, differs: nothing
+12:42:37 snapshot S5b-after-late-drop-removed m3: nca tables ['nca', 'nca_overlay_auth', 'nca_meter'], nca iptables lines 1, docker churn lines 6, strict iptables-save less nca's line equal: False, DOCKER-USER 4 lines, nca's at index 2, differs: nothing
+12:42:37 CHECK after the operator removed the late drop: operator table `nft list table inet operfw` (with and without -s, and handles) byte-identical: OK (m1=same, m2=same, m3=same)
+12:42:37 CHECK after the operator removed the late drop: iptables-legacy-save byte-identical: OK (m1=same, m2=same, m3=same)
+12:42:37 CHECK after the operator removed the late drop: iptables-save less nca's lines and Docker's churn identical, no baseline line lost or moved: OK (m1=same, m2=same, m3=same)
+12:42:37 CHECK after the operator removed the late drop: DOCKER-USER: operator's lines unchanged, in order, same handles; nca's line after them: OK (m1=same, m2=same, m3=same)
+12:42:37 CHECK after the operator removed the late drop: ip6tables-save (both variants) unchanged: OK (m1=same, m2=same, m3=same)
+12:42:37 CHECK after the operator removed the late drop: tables, chains, hooks and priorities of the others unchanged: OK (m1=same, m2=same, m3=same)
+12:42:37 CHECK after the operator removed the late drop: evaluation order of the others unchanged: OK (m1=same, m2=same, m3=same)
+12:42:37 CHECK after the operator removed the late drop: the 9999 listener is up: OK (m1=same, m2=same, m3=same)
+12:42:41 m3$ nca machine leave -> exit 0 after 4.1 s: machine 0000000000000003 left cluster 891a6243-68c3-4fd3-b4c7-6a035d1d50b2: it is no longer in nca machines, its containers and cluster network are removed, and this daemon now answers only nca status and nca join
+12:42:41 CHECK command `nca machine leave` on m3 exits 0: OK (exit 0)
+12:42:47 snapshot S6-after-leave m1: nca tables ['nca', 'nca_overlay_auth', 'nca_meter', 'nca_ports'], nca iptables lines 1, docker churn lines 6, strict iptables-save less nca's line equal: False, DOCKER-USER 4 lines, nca's at index 2, differs: nothing
+12:42:47 snapshot S6-after-leave m2: nca tables ['nca', 'nca_overlay_auth', 'nca_meter', 'nca_ports'], nca iptables lines 1, docker churn lines 6, strict iptables-save less nca's line equal: False, DOCKER-USER 4 lines, nca's at index 2, differs: nothing
+12:42:47 snapshot S6-after-leave m3: nca tables [], nca iptables lines 0, docker churn lines 0, strict iptables-save less nca's line equal: True, DOCKER-USER 3 lines, nca's at index None, differs: nothing
+12:42:47 CHECK after nca machine leave (m3): operator table `nft list table inet operfw` (with and without -s, and handles) byte-identical: OK (m1=same, m2=same, m3=same)
+12:42:47 CHECK after nca machine leave (m3): iptables-legacy-save byte-identical: OK (m1=same, m2=same, m3=same)
+12:42:47 CHECK after nca machine leave (m3): iptables-save less nca's lines and Docker's churn identical, no baseline line lost or moved: OK (m1=same, m2=same, m3=same)
+12:42:47 CHECK after nca machine leave (m3): DOCKER-USER: operator's lines unchanged, in order, same handles; nca's line after them: OK (m1=same, m2=same, m3=same)
+12:42:47 CHECK after nca machine leave (m3): ip6tables-save (both variants) unchanged: OK (m1=same, m2=same, m3=same)
+12:42:47 CHECK after nca machine leave (m3): tables, chains, hooks and priorities of the others unchanged: OK (m1=same, m2=same, m3=same)
+12:42:47 CHECK after nca machine leave (m3): evaluation order of the others unchanged: OK (m1=same, m2=same, m3=same)
+12:42:47 CHECK after nca machine leave (m3): the 9999 listener is up: OK (m1=same, m2=same, m3=same)
+12:42:47 CHECK m3 after leave: no nca table and no nca line: OK (tables [], lines 0)
+12:42:59 pods after the leave: m1<->m2: 8080:open=6, 8081:timeout=6
+12:42:59 CHECK after the leave, pods of pp on two machines: 8081 never opens, 8080 always answers: OK (8080:open=6, 8081:timeout=6)
+12:42:59 m3$ nca uninstall -> exit 0 after 0.3 s: removed unit /etc/systemd/system/nca.service
+uninstalled: unit removed; /etc/nca, /var/lib/nca and the containers kept (`nca setup` starts the daemon again, --purge removes them)
+12:42:59 CHECK command `nca uninstall` on m3 exits 0: OK (exit 0)
+12:43:00 m1$ nca uninstall -> exit 0 after 0.6 s: removed unit /etc/systemd/system/nca.service
+uninstalled: unit removed; /etc/nca, /var/lib/nca and the containers kept (`nca setup` starts the daemon again, --purge removes them)
+12:43:00 CHECK command `nca uninstall` on m1 exits 0: OK (exit 0)
+12:43:05 snapshot S7-after-uninstall m1: nca tables ['nca', 'nca_overlay_auth', 'nca_meter', 'nca_ports'], nca iptables lines 1, docker churn lines 6, strict iptables-save less nca's line equal: False, DOCKER-USER 4 lines, nca's at index 2, differs: nothing
+12:43:05 snapshot S7-after-uninstall m2: nca tables ['nca', 'nca_overlay_auth', 'nca_meter', 'nca_ports'], nca iptables lines 1, docker churn lines 6, strict iptables-save less nca's line equal: False, DOCKER-USER 4 lines, nca's at index 2, differs: nothing
+12:43:05 snapshot S7-after-uninstall m3: nca tables [], nca iptables lines 0, docker churn lines 0, strict iptables-save less nca's line equal: True, DOCKER-USER 3 lines, nca's at index None, differs: nothing
+12:43:05 CHECK after nca uninstall (m3 and m1): operator table `nft list table inet operfw` (with and without -s, and handles) byte-identical: OK (m1=same, m2=same, m3=same)
+12:43:05 CHECK after nca uninstall (m3 and m1): iptables-legacy-save byte-identical: OK (m1=same, m2=same, m3=same)
+12:43:05 CHECK after nca uninstall (m3 and m1): iptables-save less nca's lines and Docker's churn identical, no baseline line lost or moved: OK (m1=same, m2=same, m3=same)
+12:43:05 CHECK after nca uninstall (m3 and m1): DOCKER-USER: operator's lines unchanged, in order, same handles; nca's line after them: OK (m1=same, m2=same, m3=same)
+12:43:05 CHECK after nca uninstall (m3 and m1): ip6tables-save (both variants) unchanged: OK (m1=same, m2=same, m3=same)
+12:43:05 CHECK after nca uninstall (m3 and m1): tables, chains, hooks and priorities of the others unchanged: OK (m1=same, m2=same, m3=same)
+12:43:05 CHECK after nca uninstall (m3 and m1): evaluation order of the others unchanged: OK (m1=same, m2=same, m3=same)
+12:43:05 CHECK after nca uninstall (m3 and m1): the 9999 listener is up: OK (m1=same, m2=same, m3=same)
+12:43:05 after the plain uninstall m1 has nca tables ['nca', 'nca_overlay_auth', 'nca_meter', 'nca_ports'] and 1 nca line(s); m3 [] (reported, not judged)
+12:43:09 m1$ nca setup -> exit 0 after 3.7 s: this machine is in cluster "m1" (id 891a6243-68c3-4fd3-b4c7-6a035d1d50b2)
+12:43:09 CHECK command `nca setup` on m1 exits 0: OK (exit 0)
+12:43:29 snapshot S8-after-setup-again m1: nca tables ['nca', 'nca_overlay_auth', 'nca_meter', 'nca_ports'], nca iptables lines 1, docker churn lines 6, strict iptables-save less nca's line equal: False, DOCKER-USER 4 lines, nca's at index 2, differs: nothing
+12:43:29 snapshot S8-after-setup-again m2: nca tables ['nca', 'nca_overlay_auth', 'nca_meter', 'nca_ports'], nca iptables lines 1, docker churn lines 6, strict iptables-save less nca's line equal: False, DOCKER-USER 4 lines, nca's at index 2, differs: nothing
+12:43:29 snapshot S8-after-setup-again m3: nca tables [], nca iptables lines 0, docker churn lines 0, strict iptables-save less nca's line equal: True, DOCKER-USER 3 lines, nca's at index None, differs: nothing
+12:43:29 CHECK after nca setup without options on m1 again: operator table `nft list table inet operfw` (with and without -s, and handles) byte-identical: OK (m1=same, m2=same, m3=same)
+12:43:29 CHECK after nca setup without options on m1 again: iptables-legacy-save byte-identical: OK (m1=same, m2=same, m3=same)
+12:43:29 CHECK after nca setup without options on m1 again: iptables-save less nca's lines and Docker's churn identical, no baseline line lost or moved: OK (m1=same, m2=same, m3=same)
+12:43:29 CHECK after nca setup without options on m1 again: DOCKER-USER: operator's lines unchanged, in order, same handles; nca's line after them: OK (m1=same, m2=same, m3=same)
+12:43:29 CHECK after nca setup without options on m1 again: ip6tables-save (both variants) unchanged: OK (m1=same, m2=same, m3=same)
+12:43:29 CHECK after nca setup without options on m1 again: tables, chains, hooks and priorities of the others unchanged: OK (m1=same, m2=same, m3=same)
+12:43:29 CHECK after nca setup without options on m1 again: evaluation order of the others unchanged: OK (m1=same, m2=same, m3=same)
+12:43:29 CHECK after nca setup without options on m1 again: the 9999 listener is up: OK (m1=same, m2=same, m3=same)
+12:43:29 CHECK m1 after that setup: nca's table and line are in force: OK (tables ['nca', 'nca_overlay_auth', 'nca_meter', 'nca_ports'])
+12:43:30 m1$ nca uninstall -> exit 0 after 0.7 s: removed unit /etc/systemd/system/nca.service
+uninstalled: unit removed; /etc/nca, /var/lib/nca and the containers kept (`nca setup` starts the daemon again, --purge removes them)
+12:43:30 CHECK command `nca uninstall` on m1 exits 0: OK (exit 0)
+12:43:36 m2$ nca uninstall --purge -> exit 0 after 5.8 s: removed unit /etc/systemd/system/nca.service
+removed container 0abbe5344537
+removed container e31989f5d431
+removed container 95b61a385aa2
+removed container 90cea07fe137
+removed container 491597655b66
+removed container dc266a17ba8c
+removed docker network nca
+removed nftables table inet nca_meter
+removed nftables table netdev nca_ports
+removed nftables table inet nca
+removed nftables table inet nca_overlay_auth
+removed network device nca-wg
+removed iptables DOCKER-USER overlay rule
+removed directory /var/lib/nca
+removed directory /etc/nca
+uninstalled and purged: this machine can be set up or joi
+12:43:36 CHECK command `nca uninstall --purge` on m2 exits 0: OK (exit 0)
+12:43:41 snapshot S9-after-uninstall-purge m1: nca tables ['nca', 'nca_overlay_auth', 'nca_meter', 'nca_ports'], nca iptables lines 1, docker churn lines 6, strict iptables-save less nca's line equal: False, DOCKER-USER 4 lines, nca's at index 2, differs: nothing
+12:43:41 snapshot S9-after-uninstall-purge m2: nca tables [], nca iptables lines 0, docker churn lines 0, strict iptables-save less nca's line equal: True, DOCKER-USER 3 lines, nca's at index None, differs: nothing
+12:43:41 snapshot S9-after-uninstall-purge m3: nca tables [], nca iptables lines 0, docker churn lines 0, strict iptables-save less nca's line equal: True, DOCKER-USER 3 lines, nca's at index None, differs: nothing
+12:43:41 CHECK after nca uninstall (m1) and nca uninstall --purge (m2): operator table `nft list table inet operfw` (with and without -s, and handles) byte-identical: OK (m1=same, m2=same, m3=same)
+12:43:41 CHECK after nca uninstall (m1) and nca uninstall --purge (m2): iptables-legacy-save byte-identical: OK (m1=same, m2=same, m3=same)
+12:43:41 CHECK after nca uninstall (m1) and nca uninstall --purge (m2): iptables-save less nca's lines and Docker's churn identical, no baseline line lost or moved: OK (m1=same, m2=same, m3=same)
+12:43:41 CHECK after nca uninstall (m1) and nca uninstall --purge (m2): DOCKER-USER: operator's lines unchanged, in order, same handles; nca's line after them: OK (m1=same, m2=same, m3=same)
+12:43:41 CHECK after nca uninstall (m1) and nca uninstall --purge (m2): ip6tables-save (both variants) unchanged: OK (m1=same, m2=same, m3=same)
+12:43:41 CHECK after nca uninstall (m1) and nca uninstall --purge (m2): tables, chains, hooks and priorities of the others unchanged: OK (m1=same, m2=same, m3=same)
+12:43:41 CHECK after nca uninstall (m1) and nca uninstall --purge (m2): evaluation order of the others unchanged: OK (m1=same, m2=same, m3=same)
+12:43:41 CHECK after nca uninstall (m1) and nca uninstall --purge (m2): the 9999 listener is up: OK (m1=same, m2=same, m3=same)
+12:43:41 CHECK m2 after uninstall --purge: no nca table and no nca line: OK (tables [], lines 0)
+12:43:48 CHECK probe: no connection to 9999/tcp was ever open: OK (936 attempts: {'timeout': 936})
+12:43:48 CHECK probe: every attempt was refused or timed out: OK ({'timeout': 936})
+12:43:48 CHECK probe: at least one attempt in 95 percent of the seconds to each machine: OK (172.31.169.11: 312 in 311.1 s, longest gap 1.11 s, 172.31.169.12: 312 in 311.1 s, longest gap 1.309 s, 172.31.169.13: 312 in 311.1 s, longest gap 1.309 s)
+12:43:48 probe table: {"172.31.169.11": {"attempts": 312, "results": {"timeout": 312}, "max_gap_s": 1.11, "span_s": 311.1, "by_phase": {"setup_join": {"timeout": 46}, "updates": {"timeout": 197}, "leave": {"timeout": 22}, "uninstall": {"timeout": 42}}}, "172.31.169.12": {"attempts": 312, "results": {"timeout": 312}, "max_gap_s": 1.309, "span_s": 311.1, "by_phase": {"setup_join": {"timeout": 46}, "updates": {"timeout": 197}, "leave": {"timeout": 22}, "uninstall": {"timeout": 42}}}, "172.31.169.13": {"attempts": 312, "results": {"timeout": 312}, "max_gap_s": 1.309, "span_s": 311.1, "by_phase": {"setup_join": {"timeout": 46}, "updates": {"timeout": 197}, "leave": {"timeout": 22}, "uninstall": {"timeout": 42}}}}
+12:43:48 CHECK pod probe: no connection to tcp/8081 was ever open: OK ({'timeout': 397, 'error': 12})
+12:43:48 CHECK pod probe: until the leave every attempt to tcp/8081 timed out: OK ({'timeout': 301})
+12:43:48 CHECK pod probe: until the leave every attempt to tcp/8080 opened: OK ({'open': 396})
+12:43:48 pod probe table: {"m1>m2:8080": {"attempts": 264, "results": {"open": 256, "timeout": 8}, "by_phase": {"setup_join": {"open": 1}, "updates": {"open": 197}, "leave": {"open": 22}, "uninstall": {"open": 36, "timeout": 5}}}, "m1>m2:8081": {"attempts": 203, "results": {"timeout": 203}, "by_phase": {"setup_join": {"timeout": 1}, "updates": {"timeout": 149}, "leave": {"timeout": 17}, "uninstall": {"timeout": 33}}}, "m2>m1:8080": {"attempts": 266, "results": {"open": 255, "error": 11}, "by_phase": {"setup_join": {"open": 1}, "updates": {"open": 197}, "leave": {"open": 21}, "uninstall": {"open": 36, "error": 7}}}, "m2>m1:8081": {"attempts": 206, "results": {"timeout": 194, "error": 12}, "by_phase": {"setup_join": {"timeout": 1}, "updates": {"timeout": 150}, "leave": {"timeout": 16}, "uninstall": {"timeout": 27, "error": 8}}}}
+12:43:49 snapshots: /home/dev/nca127/t-o8/docs/testing/1.2.5/daemon/evidence/recheck/assets/SEC-020/product/snapshots.tar.gz (124588 bytes)
+12:43:49 uptime start 12:37:55 up 2 days, 13:21,  1 user,  load average: 12.90, 6.41, 5.77; end 12:43:48 up 2 days, 13:27,  1 user,  load average: 10.74, 10.49, 7.99; 353 s
+12:43:49 RESULT 133 of 133 checks OK

@@ -1,0 +1,43 @@
+probe start 2026-12-23T11:53:07Z C: 42G  11:53:07 up 3 days, 12:36,  2 users,  load average: 9.68, 3.33, 2.35
+control start 2026-12-23T11:53:07Z C: 42G  11:53:07 up 3 days, 12:36,  2 users,  load average: 9.68, 3.33, 2.35
+probe build exit 0 2026-12-23T12:45:54Z
+   Compiling nabedra-container-apps v1.2.5 (/home/dev/nca127/mut/daemon)
+    Finished `release` profile [optimized] target(s) in 11m 11s
+b88fe7be7b0005f70df78afa8f77195433000983635c91cd953e1be40473baec  /home/dev/nca127/rel/f-l2/nca-probe
+nca 1.2.5 (admin API v3)
+control build exit 0 2026-12-23T12:58:04Z
+   Compiling nabedra-container-apps v1.2.5 (/home/dev/nca127/mut/daemon)
+    Finished `release` profile [optimized] target(s) in 12m 08s
+6bad7cd7f2a8ae493af45b32d800732a65bea76f1c62d87906492a8967f58b04  /home/dev/nca127/rel/f-l2/nca-control
+nca 1.2.5 (admin API v3)
+builds done
+== probe
+Checking patch daemon/src/api/v2/info.rs...
+Hunk #1 succeeded at 64 (offset 6 lines).
+Checking patch daemon/src/api/v2/mod.rs...
+Applied patch daemon/src/api/v2/info.rs cleanly.
+Applied patch daemon/src/api/v2/mod.rs cleanly.
+ daemon/src/api/v2/info.rs | 6 ++++++
+ daemon/src/api/v2/mod.rs  | 1 +
+ 2 files changed, 7 insertions(+)
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+   Compiling nabedra-container-apps v1.2.5 (/home/dev/nca127/mut/daemon)
+    Finished `release` profile [optimized] target(s) in 11m 11s
+b88fe7be7b0005f70df78afa8f77195433000983635c91cd953e1be40473baec  /home/dev/nca127/rel/f-l2/nca-probe
+nca 1.2.5 (admin API v3)
+== control
+Checking patch daemon/src/api/v2/info.rs...
+Checking patch daemon/src/api/v2/mod.rs...
+Checking patch daemon/src/link/mod.rs...
+Applied patch daemon/src/api/v2/info.rs cleanly.
+Applied patch daemon/src/api/v2/mod.rs cleanly.
+Applied patch daemon/src/link/mod.rs cleanly.
+ daemon/src/api/v2/info.rs | 6 ++++++
+ daemon/src/api/v2/mod.rs  | 1 +
+ daemon/src/link/mod.rs    | 2 +-
+ 3 files changed, 8 insertions(+), 1 deletion(-)
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+   Compiling nabedra-container-apps v1.2.5 (/home/dev/nca127/mut/daemon)
+    Finished `release` profile [optimized] target(s) in 12m 08s
+6bad7cd7f2a8ae493af45b32d800732a65bea76f1c62d87906492a8967f58b04  /home/dev/nca127/rel/f-l2/nca-control
+nca 1.2.5 (admin API v3)

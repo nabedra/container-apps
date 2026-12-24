@@ -1,0 +1,9 @@
+07:06:23.769 Traceback (most recent call last):
+TypeError: '<' not supported between instances of 'NoneType' and 'str'
+07:06:23.769 OBS FAIL VCERT-001 list: the same certificate and the same set of ids from all three: expected (observation completes) | observed TypeError: '<' not supported between instances of 'NoneType' and 'str'
+07:06:25.093 Traceback (most recent call last):
+AttributeError: 'dict' object has no attribute 'private_bytes'
+07:06:25.093 OBS FAIL SETUP B search runs to its end: expected no exception | observed AttributeError: 'dict' object has no attribute 'private_bytes'
+07:06:25.288 Traceback (most recent call last):
+AttributeError: 'More' object has no attribute 'idents'
+07:06:25.288 OBS FAIL SETUP B peer runs to its end: expected no exception | observed AttributeError: 'More' object has no attribute 'idents'

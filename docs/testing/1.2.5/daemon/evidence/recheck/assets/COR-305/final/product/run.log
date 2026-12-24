@@ -1,0 +1,68 @@
+C: 43 GB free
+clusters up: 6;  11:52:58 up 3 days, 12:36,  2 users,  load average: 8.63, 2.91, 2.21
+93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd  /home/dev/nca127/rel/nca-125-6b8e39dc
+sha256:499c2b90d39466a0bdcce784320f170191fbb3224058698d50b5bdd393dfc6ea
+93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd  /home/dev/nca127/live-nca-o9/nca
+    1s networks nca-o9-net (172.31.170.0/24) and nca-o9-out (198.18.170.0/24), firewall, website
+   12s client and registry
+   16s machine m1
+   47s machine m2
+   86s machine m3
+  127s machine m4
+  172s machine m5
+m1: fake hetzner listening at 169.254.169.254:80
+m2: fake aws listening at 169.254.169.254:80
+m3: fake gcp listening at 169.254.169.254:80
+m4: fake azure listening at 169.254.169.254:80
+11:57:12 start mode=product; 11:57:12 up 3 days, 12:40,  2 users,  load average: 22.77, 12.21, 6.07
+11:57:13 firmware: {'m1': 'no /sys/class/dmi/id', 'm2': 'no /sys/class/dmi/id', 'm3': 'no /sys/class/dmi/id', 'm4': 'no /sys/class/dmi/id', 'm5': 'no /sys/class/dmi/id'}
+11:57:13 nca setup on m1; 11:57:13 up 3 days, 12:40,  2 users,  load average: 22.77, 12.21, 6.07
+11:57:17 nca setup on m1: exit 0 after 3.72 s (load 21.35); output:
+cluster         m1 (id 223c3af2-4157-4a98-bd28-d66dfd2a1445)
+machine         0000000000000001 at 172.31.170.11:7400
+ca fingerprint  ffc58591523f9002940e7e558a6c7766fb09a81902ea6bf5d09888b1827ca688
+api key         <admin key>
+
+11:57:17 invite with labels capacity_type=spot: token id 9defe8ab10e8, uses_left 2
+11:57:19 join m2: rc=0 1969 ms; 11:57:17 up 3 days, 12:40,  2 users,  load average: 21.35, 12.09, 6.07
+11:57:21 join m3: rc=0 2692 ms; 11:57:19 up 3 days, 12:40,  2 users,  load average: 21.35, 12.09, 6.07
+11:57:23 join m4: rc=0 1656 ms; 11:57:21 up 3 days, 12:40,  2 users,  load average: 20.20, 12.00, 6.07
+11:57:28 m5 before its join, curl to the address: curl: (28) Connection timed out after 5002 milliseconds
+status=000 seconds=5.002968 curl_exit=28
+12:02:58 load below 8 before m5's join: True; 12:02:58 up 3 days, 12:46,  2 users,  load average: 6.75, 11.59, 7.81
+12:03:01 join m5: rc=0 2561 ms; 12:02:58 up 3 days, 12:46,  2 users,  load average: 6.75, 11.59, 7.81
+12:03:01 machine ids: {'m1': '0000000000000001', 'm2': '0000000000000002', 'm3': '0000000000000003', 'm4': '0000000000000004', 'm5': '0000000000000005'}
+12:03:01 CHECK C1-m1 TRUE hetzner: wire {"cloud": "hetzner", "zone": "fsn1-dc14", "instance_id": "30500001", "instance_type": null} sdk {"cloud": "hetzner", "zone": "fsn1-dc14", "instance_id": "30500001", "instance_type": null}
+12:03:01 CHECK C1-m2 TRUE aws: wire {"cloud": "aws", "zone": "eu-north-1b", "instance_id": "i-0305aaaa000000002", "instance_type": "m5.large"} sdk {"cloud": "aws", "zone": "eu-north-1b", "instance_id": "i-0305aaaa000000002", "instance_type": "m5.large"}
+12:03:01 CHECK C1-m3 TRUE gcp: wire {"cloud": "gcp", "zone": "europe-west4-a", "instance_id": "3050000000000000003", "instance_type": "e2-standard-4"} sdk {"cloud": "gcp", "zone": "europe-west4-a", "instance_id": "3050000000000000003", "instance_type": "e2-standard-4"}
+12:03:01 CHECK C1-m4 TRUE azure: wire {"cloud": "azure", "zone": "westeurope-1", "instance_id": "c0305000-0000-4000-8000-000000000004", "instance_type": "Standard_D2s_v5"} sdk {"cloud": "azure", "zone": "westeurope-1", "instance_id": "c0305000-0000-4000-8000-000000000004", "instance_type": "Standard_D2s_v5"}
+12:03:01 CHECK C2 TRUE no service: wire {"cloud": null, "zone": null, "instance_id": null, "instance_type": null} sdk {"cloud": null, "zone": null, "instance_id": null, "instance_type": null}
+12:03:01 CHECK C3 TRUE m5 join rc=0 2561 ms, state active, load below 8: True
+12:03:01 CHECK fixture-m5-asked TRUE packets of m5 to the address during and after its join: 2; probe: curl: (28) Connection timed out after 5002 milliseconds
+status=000 seconds=5.002968 curl_exit=28
+12:03:01 CHECK C5 TRUE labels after the joins {"m1": {"ingress": "true"}, "m2": {"capacity_type": "spot"}, "m3": {"capacity_type": "spot"}, "m4": {}, "m5": {}}
+12:03:36 machine events: [["machine.joined", "m1"], ["machine.ready", "m1"], ["machine.joined", "m2"], ["machine.ready", "m2"], ["machine.joined", "m3"], ["machine.ready", "m3"], ["machine.joined", "m4"], ["machine.ready", "m4"], ["machine.idle", "m2"], ["machine.idle", "m3"], ["machine.idle", "m4"], ["machine.joined", "m5"], ["machine.ready", "m5"], ["machine.idle", "m5"]]
+12:03:36 CHECK E1-m1 TRUE machine.joined: 1 event(s) [{"cloud": "hetzner", "zone": "fsn1-dc14", "instance_id": "30500001", "instance_type": null}] keys ['address', 'architecture', 'cloud', 'instance_id', 'instance_type', 'labels', 'machine_id', 'role', 'zone']
+12:03:36 CHECK E1-m2 TRUE machine.joined: 1 event(s) [{"cloud": "aws", "zone": "eu-north-1b", "instance_id": "i-0305aaaa000000002", "instance_type": "m5.large"}] keys ['address', 'architecture', 'cloud', 'instance_id', 'instance_type', 'labels', 'machine_id', 'role', 'zone']
+12:03:36 CHECK E1-m3 TRUE machine.joined: 1 event(s) [{"cloud": "gcp", "zone": "europe-west4-a", "instance_id": "3050000000000000003", "instance_type": "e2-standard-4"}] keys ['address', 'architecture', 'cloud', 'instance_id', 'instance_type', 'labels', 'machine_id', 'role', 'zone']
+12:03:36 CHECK E1-m4 TRUE machine.joined: 1 event(s) [{"cloud": "azure", "zone": "westeurope-1", "instance_id": "c0305000-0000-4000-8000-000000000004", "instance_type": "Standard_D2s_v5"}] keys ['address', 'architecture', 'cloud', 'instance_id', 'instance_type', 'labels', 'machine_id', 'role', 'zone']
+12:03:36 CHECK E1-m5 TRUE machine.joined: 1 event(s) [{"cloud": null, "zone": null, "instance_id": null, "instance_type": null}] keys ['address', 'architecture', 'cloud', 'instance_id', 'instance_type', 'labels', 'machine_id', 'role', 'zone']
+12:03:36 CHECK E2-m2 TRUE machine.idle: 1 event(s) [{"zone": "eu-north-1b", "instance_id": "i-0305aaaa000000002", "instance_type": "m5.large"}] keys ['idle_since', 'instance_id', 'instance_type', 'labels', 'machine_id', 'machines', 'pods', 'zone']
+12:03:36 CHECK E2-m3 TRUE machine.idle: 1 event(s) [{"zone": "europe-west4-a", "instance_id": "3050000000000000003", "instance_type": "e2-standard-4"}] keys ['idle_since', 'instance_id', 'instance_type', 'labels', 'machine_id', 'machines', 'pods', 'zone']
+12:03:36 CHECK E2-m4 TRUE machine.idle: 1 event(s) [{"zone": "westeurope-1", "instance_id": "c0305000-0000-4000-8000-000000000004", "instance_type": "Standard_D2s_v5"}] keys ['idle_since', 'instance_id', 'instance_type', 'labels', 'machine_id', 'machines', 'pods', 'zone']
+12:03:36 CHECK E2-m5 TRUE machine.idle: 1 event(s) [{"zone": null, "instance_id": null, "instance_type": null}] keys ['idle_since', 'instance_id', 'instance_type', 'labels', 'machine_id', 'machines', 'pods', 'zone']
+12:03:36 list before label(): [{"labels": {"capacity_type": "spot"}, "got": ["m2", "m3"], "expected": ["m2", "m3"]}, {"labels": {"capacity_type": "ondemand"}, "got": [], "expected": []}, {"labels": {"tier": "a"}, "got": [], "expected": []}]
+12:03:40 app place, 5 pods: deployment ready
+12:03:40 CHECK C6 TRUE after label(m2, tier=a, capacity_type=None): m2 {"tier": "a"}, m3 {"capacity_type": "spot"}
+12:03:40 list after label(m2): [{"labels": {"capacity_type": "spot"}, "got": ["m3"], "expected": ["m3"]}, {"labels": {"tier": "a"}, "got": ["m2"], "expected": ["m2"]}]
+12:03:40 list after label(m3): [{"labels": {"tier": "a"}, "got": ["m2", "m3"], "expected": ["m2", "m3"]}, {"labels": {"tier": "a", "capacity_type": "spot"}, "got": ["m3"], "expected": ["m3"]}, {"labels": null, "got": ["m1", "m2", "m3", "m4", "m5"], "expected": ["m1", "m2", "m3", "m4", "m5"]}]
+12:03:40 CHECK C7 TRUE list(labels=...) against the expected sets of each stage
+12:03:50 placement before [["place:0:67", "m1", "ready", true], ["place:1:67", "m2", "ready", true], ["place:2:67", "m3", "ready", true], ["place:3:67", "m4", "ready", true], ["place:4:67", "m5", "ready", true]]
+12:03:50 placement after  [["place:0:67", "m1", "ready", true], ["place:1:67", "m2", "ready", true], ["place:2:67", "m3", "ready", true], ["place:3:67", "m4", "ready", true], ["place:4:67", "m5", "ready", true]]
+12:03:50 CHECK C1-at-end TRUE all five machines still report the same four fields at the end
+12:03:51 CHECK fixture-journals TRUE every daemon logged that it reads the configured metadata_url
+12:03:51 CHECK fixture-fakes TRUE requests per fake: {"m1": 10, "m2": 8, "m3": 8, "m4": 6}
+12:03:51 CHECK C4 TRUE AWS fake: 2 token PUTs, 6 other requests, 0 without a valid token []
+12:03:51 end; 12:03:51 up 3 days, 12:47,  2 users,  load average: 10.79, 12.07, 8.18
+12:03:51 23 TRUE, 0 FALSE: 
+removed every nca-o9-* object; the logs stay in /home/dev/nca127/live-nca-o9

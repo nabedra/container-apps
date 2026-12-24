@@ -10,6 +10,21 @@ PRAGMA synchronous = FULL;
 PRAGMA foreign_keys = ON;
 PRAGMA busy_timeout = 5000;";
 
+/// Runs `f` on `conn` (opened with [`PRAGMAS`], in no transaction) without waiting for the disk
+/// at its commits. The commits keep their order: the next commit that does wait makes them
+/// durable too, and what a power loss takes is always the newest of them, never one in the
+/// middle. A daemon that stops or is killed loses none. Only for what is derived from durable
+/// data or is safe to do again.
+pub(crate) fn unsynced<T>(
+    conn: &mut rusqlite::Connection,
+    f: impl FnOnce(&mut rusqlite::Connection) -> rusqlite::Result<T>,
+) -> rusqlite::Result<T> {
+    conn.pragma_update(None, "synchronous", "NORMAL")?;
+    let result = f(conn);
+    conn.pragma_update(None, "synchronous", "FULL")?;
+    result
+}
+
 /// Voters and standbys only.
 pub const RAFT_DB: &str = "
 CREATE TABLE IF NOT EXISTS log  (idx INTEGER PRIMARY KEY, term INTEGER NOT NULL, entry BLOB NOT NULL);
@@ -22,6 +37,10 @@ CREATE TABLE IF NOT EXISTS resource   (kind TEXT, app TEXT NOT NULL DEFAULT '', 
                          generation INTEGER NOT NULL,
                          version INTEGER NOT NULL DEFAULT 0,                           -- (B3) If-Match of the row
                          PRIMARY KEY (kind, app, name));
+-- (1.2.6) A deploy looks up the owner of each of its routes: without this it reads every route of
+-- the cluster for each. The queries must spell the two expressions and `kind = 'route'` like this.
+CREATE INDEX IF NOT EXISTS route_by_address
+    ON resource (json_extract(spec, '$.domain'), json_extract(spec, '$.path')) WHERE kind = 'route';
 CREATE TABLE IF NOT EXISTS revision   (id INTEGER PRIMARY KEY, blueprint TEXT NOT NULL, created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS pod_scale_clock (app TEXT NOT NULL, pod TEXT NOT NULL,
                          changed_at INTEGER NOT NULL, PRIMARY KEY (app, pod));
@@ -65,6 +84,7 @@ CREATE TABLE IF NOT EXISTS cron_recovery (cron TEXT, version INTEGER, cutoff INT
                          PRIMARY KEY (cron, version, cutoff));
 CREATE TABLE IF NOT EXISTS idempotency (key TEXT PRIMARY KEY, token TEXT NOT NULL, request_hash BLOB NOT NULL,
                          response TEXT NOT NULL, created_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS idempotency_by_time ON idempotency (created_at);
 CREATE TABLE IF NOT EXISTS token      (id TEXT PRIMARY KEY, hash BLOB NOT NULL, role TEXT NOT NULL, expires_at INTEGER, uses_left INTEGER,
                          -- (1.1.0, P1) v2 credential columns (change-map 2.2); run: per-run handler key
                          scope TEXT, state TEXT NOT NULL DEFAULT 'active', labels TEXT NOT NULL DEFAULT '{}',
@@ -154,6 +174,9 @@ CREATE TABLE IF NOT EXISTS generation_digest (app TEXT, pod TEXT, generation INT
                          PRIMARY KEY (app, pod, generation));
 CREATE TABLE IF NOT EXISTS pinned_secret (app TEXT, pod TEXT, generation INTEGER, secret TEXT,
                          version INTEGER NOT NULL, PRIMARY KEY (app, pod, generation, secret));
+-- The platform (`os/architecture`) a machine read from an image it pulled, by manifest digest,
+-- for images whose registry answer named none (`RecordImagePlatform`, `read::learned_architectures`).
+CREATE TABLE IF NOT EXISTS image_platform (digest TEXT PRIMARY KEY, platform TEXT NOT NULL);
 -- (A2) Job runs (job_run holds one row per attempt) and attempt placement.
 CREATE TABLE IF NOT EXISTS run (id TEXT PRIMARY KEY, app TEXT NOT NULL, job TEXT NOT NULL, cron TEXT,
                          scheduled_at INTEGER, created_at INTEGER NOT NULL,
@@ -205,7 +228,7 @@ CREATE TABLE IF NOT EXISTS app_activation (
 );
 CREATE INDEX IF NOT EXISTS app_expiries ON app_activation(expires_at)
     WHERE stopped = 0 AND expires_at IS NOT NULL;
--- kind: connection | cron | webhook | machine_scale | usage_webhook
+-- kind: connection | cron | webhook | machine_scale | usage_webhook | updates
 CREATE TABLE IF NOT EXISTS decl (kind TEXT, id TEXT, declared TEXT NOT NULL, normalized_hash BLOB NOT NULL,
                          resolved_images TEXT NOT NULL DEFAULT '{}', revision INTEGER NOT NULL, PRIMARY KEY (kind, id));
 CREATE TABLE IF NOT EXISTS job_identity (id TEXT PRIMARY KEY, incarnation INTEGER NOT NULL);
@@ -216,9 +239,20 @@ CREATE TABLE IF NOT EXISTS revision_v2 (kind TEXT, resource_id TEXT, revision IN
 -- targets: [{app, incarnation, generation}]
 CREATE TABLE IF NOT EXISTS deployment (seq INTEGER PRIMARY KEY, kind TEXT NOT NULL, resource_id TEXT NOT NULL,
                          revision INTEGER NOT NULL, targets TEXT NOT NULL, created_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS deployment_by_time ON deployment (created_at);
 -- extend here: P3 (failed only; other rollout states are derived)
 CREATE TABLE IF NOT EXISTS rollout_state (app TEXT, pod TEXT, generation INTEGER, state TEXT NOT NULL,
                          message TEXT, since INTEGER NOT NULL, PRIMARY KEY (app, pod, generation));
+-- (1.2.6) A new version that gets its first requests beside the pods of the version before
+-- (`state/trial.rs`).
+CREATE TABLE IF NOT EXISTS rollout_trial (
+    app TEXT NOT NULL, pod TEXT NOT NULL, generation INTEGER NOT NULL,
+    started INTEGER NOT NULL,                                -- log index
+    reserve INTEGER NOT NULL,                                -- the generation before
+    failed INTEGER NOT NULL DEFAULT 0,                       -- the newest generation that failed
+    exit_code INTEGER, exited_at INTEGER,                    -- of a pod that had been ready
+    PRIMARY KEY (app, pod)
+);
 -- What a machine last reported about one placed pod (`state::rollout::PodDetail`); times in ms.
 -- One row per copy (`allocated_at` names it).
 CREATE TABLE IF NOT EXISTS allocation_ports (
@@ -332,6 +366,10 @@ CREATE TABLE IF NOT EXISTS volume_operation (
     target TEXT NOT NULL, receipt TEXT, current INTEGER NOT NULL
 );
 CREATE UNIQUE INDEX IF NOT EXISTS current_volume_operation ON volume_operation(volume_id) WHERE current=1;
+-- A permanent receipt per attested disk. Never reissue a grant on another create.
+CREATE TABLE IF NOT EXISTS ebs_create (
+    external_id TEXT PRIMARY KEY, request_id TEXT NOT NULL, issued INTEGER NOT NULL, spent INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS local_disk (
     volume_id TEXT PRIMARY KEY, instance TEXT NOT NULL, app TEXT NOT NULL, name TEXT NOT NULL,
     incarnation INTEGER NOT NULL, machine TEXT NOT NULL, zone TEXT, removed_at INTEGER, deleting INTEGER NOT NULL DEFAULT 0,
@@ -342,6 +380,18 @@ CREATE INDEX IF NOT EXISTS local_disk_by_machine ON local_disk(machine,deleting)
 -- Deleted volumes, so a late answer is `applied: false` rather than `404` (kept 7 days).
 CREATE TABLE IF NOT EXISTS volume_gone (volume_id TEXT PRIMARY KEY, at INTEGER NOT NULL);
 -- extend here: P10 (usage, plan cluster/usage.md)
+-- (1.2.4) Updates of nca itself (`state/update.rs`). The release the cluster moves to: `versions` are
+-- those the machines ran when it started (JSON), `manifest` the exact text of its release.json.
+CREATE TABLE IF NOT EXISTS update_target (id INTEGER PRIMARY KEY CHECK (id = 1), version TEXT NOT NULL,
+                         versions TEXT NOT NULL, source TEXT NOT NULL, manifest TEXT NOT NULL,
+                         signature TEXT NOT NULL, state TEXT NOT NULL, reason TEXT, leader TEXT);
+-- The machines that move now (`updating`) or failed (`failed`). `attempt`: the log index of the grant.
+CREATE TABLE IF NOT EXISTS update_machine (machine TEXT PRIMARY KEY, state TEXT NOT NULL,
+                         attempt INTEGER NOT NULL, since INTEGER NOT NULL, reason TEXT);
+-- The last check, and `base`, from which the next one is counted. `announced`: the last version
+-- `update.available` named.
+CREATE TABLE IF NOT EXISTS update_check (id INTEGER PRIMARY KEY CHECK (id = 1), base INTEGER NOT NULL,
+                         at INTEGER, result TEXT, version TEXT, message TEXT, announced TEXT);
 -- (1.2.3) The accumulator of what a UsageWebhook delivers, kept only while one is deployed: one
 -- running total per resource, machine and day. The quantity columns are `types::USAGE_COLUMNS`
 -- (checked at compile time). `sealed`: the part of each column already in a batch (JSON, column ->
@@ -416,6 +466,67 @@ CREATE TABLE IF NOT EXISTS certificate (
     key BLOB NOT NULL,                                       -- PKCS#8 PEM sealed with the data key
     warned INTEGER                                           -- smallest day threshold already announced
 );
+-- (1.2.5) Cluster links (`state/links.rs`).
+CREATE TABLE IF NOT EXISTS link (
+    id TEXT PRIMARY KEY,                                     -- link_<12 hex>, also the id of its token row
+    url TEXT NOT NULL, name TEXT,                            -- the website, and its name for this cluster
+    code_hash BLOB NOT NULL UNIQUE,                          -- the same token again is the same link
+    code BLOB,                                               -- sealed with the data key; NULL once connected
+    key BLOB NOT NULL,                                       -- sealed; 32 random bytes made by the cluster
+    state TEXT NOT NULL,                                     -- connecting | connected | failing
+    reason TEXT, last_answer_at INTEGER, created_at INTEGER NOT NULL
+);
+-- (1.2.6) The move of each ingress machine from Caddy to the ingress of nca (`state/ingress.rs`).
+CREATE TABLE IF NOT EXISTS ingress_machine (
+    machine TEXT PRIMARY KEY,
+    handed_over INTEGER,                                     -- when it gave what Caddy kept
+    state TEXT NOT NULL,                                     -- caddy | switching | ours | failed
+    attempt INTEGER NOT NULL,                                -- the last leave to switch; 0 before
+    since INTEGER NOT NULL,                                  -- of the state and the attempt
+    reason TEXT,                                             -- why it stays with Caddy, or what is wrong
+    moved INTEGER NOT NULL DEFAULT 0                         -- it was `ours` once
+);
+-- (1.2.6) Automatic certificates (`state/automatic.rs`). Every key is sealed with the data key.
+CREATE TABLE IF NOT EXISTS acme_account (directory TEXT PRIMARY KEY, url TEXT, key BLOB NOT NULL,
+                         fingerprint TEXT NOT NULL);        -- one key for all, whatever the authority
+CREATE TABLE IF NOT EXISTS automatic_certificate (
+    domain TEXT PRIMARY KEY, issuer TEXT NOT NULL,           -- acme | internal
+    state TEXT NOT NULL, cause TEXT, reason TEXT,            -- waiting | issuing | ready | failing
+    directory TEXT,                                          -- of the authority that issued it
+    id TEXT, not_before INTEGER, not_after INTEGER,          -- the certificate it has
+    renew_at INTEGER, window_start INTEGER, window_end INTEGER,
+    next_try INTEGER, tries INTEGER NOT NULL, port INTEGER,  -- since the last success; of the last check
+    checks TEXT NOT NULL,                                    -- JSON: when checks were asked for in the last hour
+    warned INTEGER,
+    order_url TEXT, order_key BLOB, order_token TEXT,        -- the open order
+    since INTEGER NOT NULL,                                  -- when it was first asked for
+    issued_at INTEGER, rushed INTEGER NOT NULL DEFAULT 0,    -- by the authority; early ones in a row
+    kept_id TEXT, kept TEXT                                  -- JSON: the authority's, while the route is internal
+);
+CREATE INDEX IF NOT EXISTS automatic_certificate_id ON automatic_certificate (id) WHERE id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS automatic_certificate_kept ON automatic_certificate (kept_id) WHERE kept_id IS NOT NULL;
+CREATE TABLE IF NOT EXISTS automatic_certificate_pem (id TEXT PRIMARY KEY, leaf TEXT NOT NULL,
+                         issuer_chain TEXT NOT NULL, key BLOB NOT NULL);
+CREATE INDEX IF NOT EXISTS automatic_certificate_pem_issuer ON automatic_certificate_pem (issuer_chain);
+-- What follows the leaf in a chain, once for all certificates of one issuer.
+CREATE TABLE IF NOT EXISTS issuer_chain (id TEXT PRIMARY KEY, pem TEXT NOT NULL);
+-- What signs the certificates of `https=\"internal\"`. `machine`: whose Caddy made it (NULL: the
+-- cluster). `used`: something was signed with it, so it stays.
+CREATE TABLE IF NOT EXISTS internal_root (id INTEGER PRIMARY KEY CHECK (id = 1), machine TEXT,
+                         certificate TEXT NOT NULL, key BLOB NOT NULL, used INTEGER NOT NULL DEFAULT 0);
+-- (1.2.6) The secret behind the preshared keys of WireGuard, and the machines that hold their
+-- keys (`state/pairs.rs`).
+CREATE TABLE IF NOT EXISTS pair_secret (
+    id TEXT PRIMARY KEY, sealed BLOB NOT NULL,               -- with the data key; one row at most
+    created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS pair_holder (
+    machine TEXT PRIMARY KEY REFERENCES machine(id) ON DELETE CASCADE, secret TEXT NOT NULL
+);
+-- (1.2.6) Why no machine was added for an open shortage (`state/shortage.rs`). `idx`: the log entry
+-- that wrote it, so the highest is the newest.
+CREATE TABLE IF NOT EXISTS shortage_failure (shortage INTEGER PRIMARY KEY, message TEXT NOT NULL,
+                         idx INTEGER NOT NULL);
 ";
 
 /// Every machine, never replicated: identity, cached view, daemon-local events and
@@ -437,6 +548,8 @@ CREATE TABLE IF NOT EXISTS worker_secret_cache (
 -- 1.2.1: the keys of the stored certificates this ingress machine serves, sealed with
 -- `worker_secret_cache_key`; a row whose ID left the view is deleted
 CREATE TABLE IF NOT EXISTS ingress_certificate_key (id TEXT PRIMARY KEY, ciphertext BLOB NOT NULL);
+-- 1.2.6: the automatic certificates this ingress machine serves, chain and key sealed the same way
+CREATE TABLE IF NOT EXISTS ingress_certificate (id TEXT PRIMARY KEY, ciphertext BLOB NOT NULL);
 -- D: status reports not yet acknowledged by a voter, resent until committed
 CREATE TABLE IF NOT EXISTS pending_report (instance TEXT PRIMARY KEY, generation INTEGER NOT NULL,
                          body TEXT NOT NULL);

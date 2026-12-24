@@ -1,0 +1,146 @@
+{
+ "limits": [
+  {
+   "machine": "m4",
+   "name": "nca-web-main-0-g1",
+   "pod": "web/main/0",
+   "id": "e977cfde41e9",
+   "NanoCpus": 0,
+   "CpuQuota": 0,
+   "CpuPeriod": 0,
+   "CpuShares": 51,
+   "Memory": 67108864,
+   "MemoryReservation": 33554432,
+   "cgroup": "/sys/fs/cgroup/system.slice/docker-e977cfde41e99ac2a2551859e29e1cfbc6b4c734a69da37fbb51d00cd8d75f20.scope",
+   "cpu.max": "max 100000",
+   "memory.max": "67108864",
+   "cpu.weight": "2"
+  },
+  {
+   "machine": "m4",
+   "name": "nca-caddy",
+   "pod": null,
+   "id": "ce43870a0b37",
+   "NanoCpus": 0,
+   "CpuQuota": 0,
+   "CpuPeriod": 0,
+   "CpuShares": 0,
+   "Memory": 0,
+   "MemoryReservation": 0,
+   "cgroup": "/sys/fs/cgroup/system.slice/docker-ce43870a0b37a9e7d9d55cbe5859c3e6712fe7f5bde7a389feb43298c3748111.scope",
+   "cpu.max": "max 100000",
+   "memory.max": "max",
+   "cpu.weight": "100"
+  },
+  {
+   "machine": "m4",
+   "name": "nca-caddy-dns",
+   "pod": null,
+   "id": "f65873831944",
+   "NanoCpus": 0,
+   "CpuQuota": 0,
+   "CpuPeriod": 0,
+   "CpuShares": 0,
+   "Memory": 0,
+   "MemoryReservation": 0,
+   "cgroup": "/sys/fs/cgroup/system.slice/docker-f65873831944b7a698e44f4811cc43ba440bd838ef736356add1440f07871aba.scope",
+   "cpu.max": "max 100000",
+   "memory.max": "max",
+   "cpu.weight": "100"
+  },
+  {
+   "machine": "m5",
+   "name": "nca-web-main-1-g1",
+   "pod": "web/main/1",
+   "id": "cf889ec8eabb",
+   "NanoCpus": 50000000,
+   "CpuQuota": 0,
+   "CpuPeriod": 0,
+   "CpuShares": 51,
+   "Memory": 67108864,
+   "MemoryReservation": 33554432,
+   "cgroup": "/sys/fs/cgroup/system.slice/docker-cf889ec8eabb2d210177403510ba987ea74421a34ac95b1f3013df25d95eec3b.scope",
+   "cpu.max": "5000 100000",
+   "memory.max": "67108864",
+   "cpu.weight": "2"
+  },
+  {
+   "machine": "m5",
+   "name": "nca-caddy",
+   "pod": null,
+   "id": "53e65e0a270f",
+   "NanoCpus": 0,
+   "CpuQuota": 0,
+   "CpuPeriod": 0,
+   "CpuShares": 0,
+   "Memory": 0,
+   "MemoryReservation": 0,
+   "cgroup": "/sys/fs/cgroup/system.slice/docker-53e65e0a270f899b5b934835f73dbc9a3bdd93be8aa11ce4d6927fedc5e3e5cf.scope",
+   "cpu.max": "max 100000",
+   "memory.max": "max",
+   "cpu.weight": "100"
+  },
+  {
+   "machine": "m5",
+   "name": "nca-caddy-dns",
+   "pod": null,
+   "id": "7ebd0193c413",
+   "NanoCpus": 0,
+   "CpuQuota": 0,
+   "CpuPeriod": 0,
+   "CpuShares": 0,
+   "Memory": 0,
+   "MemoryReservation": 0,
+   "cgroup": "/sys/fs/cgroup/system.slice/docker-7ebd0193c413b25df80d685162b5be26e8e9aecc3f4e2d991e6052e43c002c1e.scope",
+   "cpu.max": "max 100000",
+   "memory.max": "max",
+   "cpu.weight": "100"
+  }
+ ],
+ "pods_at_start": [
+  {
+   "id": "web:0:58",
+   "machine": "m4",
+   "addresses": [
+    "100.64.3.2"
+   ],
+   "ready": true
+  },
+  {
+   "id": "web:1:58",
+   "machine": "m5",
+   "addresses": [
+    "100.64.4.2"
+   ],
+   "ready": true
+  }
+ ],
+ "recorders_after_8s": {
+  "m1": "14224 pods.jsonl\n    0 watch.err\n14224 total\n",
+  "m4": " 7796 sample.jsonl\n 5504 cap.pcap\n    0 sample.err\n  214 tcpdump.err\n13514 total\n==> sample.err <==\n\n==> tcpdump.err <==\ntcpdump: WARNING: any: That device doesn't support promiscuous mode\n(Promiscuous mode not supported on the \"any\" device)\ntcpdump: listening on any, link-type LINUX_SLL2 (Linux cooked v2), snapshot length 512 bytes\n",
+  "m5": " 7787 sample.jsonl\n 5504 cap.pcap\n    0 sample.err\n  214 tcpdump.err\n13505 total\n==> sample.err <==\n\n==> tcpdump.err <==\ntcpdump: WARNING: any: That device doesn't support promiscuous mode\n(Promiscuous mode not supported on the \"any\" device)\ntcpdump: listening on any, link-type LINUX_SLL2 (Linux cooked v2), snapshot length 512 bytes\n"
+ },
+ "client_ip": "172.31.185.3",
+ "client_started_at": 1798012126.1581004,
+ "watch_restarted_at": [
+  "08:07:46.366Z"
+ ],
+ "pods_at_end": [
+  {
+   "id": "web:0:58",
+   "machine": "m4",
+   "addresses": [
+    "100.64.3.2"
+   ],
+   "ready": true
+  },
+  {
+   "id": "web:1:58",
+   "machine": "m5",
+   "addresses": [
+    "100.64.4.2"
+   ],
+   "ready": true
+  }
+ ]
+}

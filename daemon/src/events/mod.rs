@@ -1,20 +1,20 @@
-//! Owner: F. Plan: Protocol rules ("Events and webhooks"), Contracts (`GET /v1/events`),
+//! Owner: F. Plan: Protocol rules ("Events and webhooks"), Contracts (`GET /v3/events`),
 //! SDK reference (events), Tests T6.
 //!
 //! Cluster events are committed (`AppendEvent`) and read from `state.db`; daemon events
 //! (`daemon.*`) live in `local.db`. [`EventLog`] is the one handle for both. The leader's
-//! [`HousekeepingTask`] proposes `TrimEvents` (never past the lowest webhook cursor) and
-//! `ExpireIdempotency`.
+//! [`HousekeepingTask`] proposes `WebhookCommand::Trim` (never past the lowest webhook cursor)
+//! and `ExpireIdempotency`.
 //!
 //! Cursor semantics (`WatchNoGap`): a cursor `c` means "every event up to `c` was seen".
 //! Reading from `c > 0` when event `c + 1` was trimmed is `not_found`, never a silent gap;
 //! `c = 0` reads from the oldest kept event. The persisted floor detects stale cursors
 //! even when housekeeping has trimmed every cluster event.
 //!
-//! (1.1.0, P5) `GET /v2/events` reads through the `*_v2` methods: a stale cursor is
+//! (1.1.0, P5) `GET /v3/events` reads through the `*_v2` methods: a stale cursor is
 //! `cursor_expired` (410) instead, an explicit `cursor=0` is checked like any other, only the
 //! v2.md §12 catalog types are served, and [`envelope`] renders the §12.1 object that watch,
-//! webhooks and `NCA_EVENT` share. `/v1` keeps the 1.0.0 behaviour above.
+//! webhooks and `NCA_EVENT` share. The dispatcher of daemon webhooks keeps the 1.0.0 behaviour above.
 
 use crate::Result;
 use crate::error::Error;
@@ -56,7 +56,7 @@ pub fn type_matches(types: &[String], t: &str) -> bool {
 /// Which contract a read follows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Api {
-    /// 1.0.0 `/v1` (and the webhook dispatcher): a stale cursor is `not_found`; cursor 0
+    /// The dispatcher of daemon webhooks (1.0.0): a stale cursor is `not_found`; cursor 0
     /// reads from the oldest kept event; every stored type is returned.
     V1,
     /// v2.md §12-§13: a cursor below the retained floor is `410 cursor_expired`, cursor 0
@@ -460,18 +460,6 @@ impl EventLog {
             .ok_or_else(|| Error::unavailable("cluster events are read on a voter"))
     }
 
-    /// Commits a cluster event through Raft.
-    pub async fn append(&self, event_type: &str, data: serde_json::Value) -> Result<u64> {
-        let raft = self
-            .raft
-            .as_ref()
-            .ok_or_else(|| Error::unavailable("events are committed on a voter"))?;
-        match raft.propose(event(event_type, data), None).await?? {
-            Outcome::Event { seq } => Ok(seq),
-            other => Err(Error::internal(format!("unexpected outcome {other:?}"))),
-        }
-    }
-
     /// Records a daemon-scope event in `local.db`.
     pub fn append_local(&self, event_type: &str, data: serde_json::Value) -> Result<u64> {
         let conn = self
@@ -489,16 +477,8 @@ impl EventLog {
         Ok(seq as u64)
     }
 
-    /// Events after `cursor` (`not_found` if the cursor is older than the kept log).
-    pub fn list(&self, cursor: u64, types: &[String], limit: u32) -> Result<Vec<Event>> {
-        Ok(scan(&self.state()?.conn, "event", cursor, types, limit)?.0)
-    }
-
-    /// Like [`EventLog::list`], and how far it scanned (a filter may skip events).
-    pub fn scan(&self, cursor: u64, types: &[String], limit: u32) -> Result<(Vec<Event>, u64)> {
-        scan(&self.state()?.conn, "event", cursor, types, limit)
-    }
-
+    /// Up to `limit` daemon events after `cursor`, and how far it scanned (a filter may skip
+    /// events).
     pub fn scan_local(
         &self,
         cursor: u64,
@@ -678,53 +658,7 @@ impl EventLog {
     }
 }
 
-/// The highest `before` that `TrimEvents` may take now: events older than the retention,
-/// never past the lowest cursor of any cluster webhook (a webhook without a committed cursor
-/// counts as 0), and never the newest event. `None`: nothing to trim.
-pub fn trim_point(
-    state: &crate::state::StateReader,
-    now: Millis,
-    retention: Duration,
-) -> Result<Option<u64>> {
-    let conn = state
-        .conn
-        .lock()
-        .map_err(|_| Error::internal("state.db lock poisoned"))?;
-    let (oldest, head): (Option<i64>, Option<i64>) =
-        conn.query_row("SELECT MIN(seq), MAX(seq) FROM event", [], |r| {
-            Ok((r.get(0)?, r.get(1)?))
-        })?;
-    let (Some(oldest), Some(head)) = (oldest, head) else {
-        return Ok(None);
-    };
-    let cutoff = now.saturating_sub(i64::try_from(retention.as_millis()).unwrap_or(i64::MAX));
-    let expired: Option<i64> =
-        conn.query_row("SELECT MAX(seq) FROM event WHERE ts < ?1", [cutoff], |r| {
-            r.get(0)
-        })?;
-    let Some(expired) = expired else {
-        return Ok(None);
-    };
-    let lowest_cursor: Option<i64> = conn.query_row(
-        "SELECT MIN(COALESCE(c.seq, 0)) FROM resource r
-         LEFT JOIN webhook_cursor c ON c.webhook = r.name
-         WHERE r.kind = 'webhook'",
-        [],
-        |r| r.get(0),
-    )?;
-    // Safe under either reading of `before` (exclusive or inclusive): it never exceeds the
-    // lowest cursor, and stays below the newest event.
-    let mut before = expired.min(head - 1);
-    if let Some(c) = lowest_cursor {
-        before = before.min(c);
-    }
-    if before < oldest {
-        return Ok(None);
-    }
-    Ok(Some(before as u64))
-}
-
-/// Leader task: `TrimEvents` and `ExpireIdempotency` every `housekeeping_interval`.
+/// Leader task: `WebhookCommand::Trim` and `ExpireIdempotency` every `housekeeping_interval`.
 pub struct HousekeepingTask;
 
 #[async_trait::async_trait]
@@ -741,18 +675,12 @@ impl crate::leader::LeaderTask for HousekeepingTask {
         if let Err(e) = ctx.propose(Command::ExpireIdempotency).await? {
             tracing::warn!(error = %e, "ExpireIdempotency rejected");
         }
-        if ctx.state.webhook_protocol_active()? {
-            let retention = i64::try_from(ctx.cfg.event_retention.as_millis()).unwrap_or(i64::MAX);
-            let cutoff = now_ms().saturating_sub(retention);
-            ctx.propose(Command::WebhookProtocol {
-                action: WebhookCommand::Trim { cutoff },
-            })
-            .await??;
-        } else if let Some(before) = trim_point(&ctx.state, now_ms(), ctx.cfg.event_retention)? {
-            if let Err(e) = ctx.propose(Command::TrimEvents { before }).await? {
-                tracing::warn!(error = %e, "TrimEvents rejected");
-            }
-        }
+        let retention = i64::try_from(ctx.cfg.event_retention.as_millis()).unwrap_or(i64::MAX);
+        let cutoff = now_ms().saturating_sub(retention);
+        ctx.propose(Command::WebhookProtocol {
+            action: WebhookCommand::Trim { cutoff },
+        })
+        .await??;
         Ok(())
     }
 }

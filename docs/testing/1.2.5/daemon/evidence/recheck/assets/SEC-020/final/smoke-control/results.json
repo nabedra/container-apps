@@ -1,0 +1,370 @@
+{
+ "phases": {
+  "S0-baseline": {
+   "operator_table": true,
+   "ip6tables": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "all": true,
+   "info": {
+    "nca_tables": [],
+    "nca_iptables_lines": [],
+    "docker_added_churn": 0,
+    "docker_added_unexplained": [],
+    "docker_removed": [],
+    "docker_user": {
+     "others_equal": true,
+     "nca_copies": 0,
+     "nca_index": null,
+     "after_operator": true,
+     "before_return": true,
+     "lines": [
+      "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+      "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP"
+     ],
+     "ok": true
+    },
+    "legacy_strict_equal": true,
+    "legacy_has_docker_chains": false,
+    "operator_rules": 5,
+    "legacy_input_rules": 3
+   }
+  },
+  "S2a-after-setup": {
+   "operator_table": true,
+   "ip6tables": true,
+   "legacy_iptables": true,
+   "docker_chains": true,
+   "docker_user": true,
+   "ruleset_tables_chains": true,
+   "hook_order": true,
+   "listener": true,
+   "all": true,
+   "info": {
+    "nca_tables": [
+     "nca_boot",
+     "nca_overlay_auth"
+    ],
+    "nca_iptables_lines": [
+     "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT"
+    ],
+    "docker_added_churn": 4,
+    "docker_added_unexplained": [],
+    "docker_removed": [],
+    "docker_user": {
+     "others_equal": true,
+     "nca_copies": 1,
+     "nca_index": 2,
+     "after_operator": true,
+     "before_return": true,
+     "lines": [
+      "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+      "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+      "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT"
+     ],
+     "ok": true
+    },
+    "legacy_strict_equal": true,
+    "legacy_has_docker_chains": false,
+    "operator_rules": 5,
+    "legacy_input_rules": 3
+   }
+  },
+  "S2b-nca-in-force": {
+   "operator_table": false,
+   "ip6tables": false,
+   "legacy_iptables": true,
+   "docker_chains": false,
+   "docker_user": false,
+   "ruleset_tables_chains": false,
+   "hook_order": false,
+   "listener": true,
+   "all": false,
+   "info": {
+    "nca_tables": [
+     "nca",
+     "nca_overlay_auth"
+    ],
+    "nca_iptables_lines": [],
+    "docker_added_churn": 0,
+    "docker_added_unexplained": [
+     ""
+    ],
+    "docker_removed": [
+     "*security",
+     ":INPUT ACCEPT [0:0]",
+     ":FORWARD ACCEPT [0:0]",
+     ":OUTPUT ACCEPT [0:0]",
+     "-A OUTPUT -d 168.63.129.16/32 -p tcp -m tcp --dport 53 -j ACCEPT",
+     "-A OUTPUT -d 168.63.129.16/32 -p tcp -m owner --uid-owner 0 -j ACCEPT",
+     "-A OUTPUT -d 168.63.129.16/32 -p tcp -m conntrack --ctstate INVALID,NEW -j DROP",
+     "COMMIT",
+     "*raw",
+     ":PREROUTING ACCEPT [0:0]",
+     ":OUTPUT ACCEPT [0:0]",
+     "COMMIT",
+     "*filter",
+     ":INPUT ACCEPT [0:0]",
+     ":FORWARD DROP [0:0]",
+     ":OUTPUT ACCEPT [0:0]",
+     ":DOCKER - [0:0]",
+     ":DOCKER-BRIDGE - [0:0]",
+     ":DOCKER-CT - [0:0]",
+     ":DOCKER-FORWARD - [0:0]",
+     ":DOCKER-INTERNAL - [0:0]",
+     ":DOCKER-USER - [0:0]",
+     "-A FORWARD -j DOCKER-USER",
+     "-A FORWARD -j DOCKER-FORWARD",
+     "-A DOCKER ! -i docker0 -o docker0 -j DROP",
+     "-A DOCKER-BRIDGE -o docker0 -j DOCKER",
+     "-A DOCKER-CT -o docker0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT",
+     "-A DOCKER-FORWARD -j DOCKER-CT",
+     "-A DOCKER-FORWARD -j DOCKER-INTERNAL",
+     "-A DOCKER-FORWARD -j DOCKER-BRIDGE",
+     "-A DOCKER-FORWARD -i docker0 -j ACCEPT",
+     "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+     "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+     "COMMIT",
+     "*nat",
+     ":PREROUTING ACCEPT [0:0]",
+     ":INPUT ACCEPT [0:0]",
+     ":OUTPUT ACCEPT [0:0]",
+     ":POSTROUTING ACCEPT [0:0]",
+     ":DOCKER - [0:0]",
+     "-A PREROUTING -m addrtype --dst-type LOCAL -j DOCKER",
+     "-A OUTPUT ! -d 127.0.0.0/8 -m addrtype --dst-type LOCAL -j DOCKER",
+     "-A POSTROUTING -s 172.17.0.0/16 ! -o docker0 -j MASQUERADE",
+     "COMMIT"
+    ],
+    "docker_user": {
+     "others_equal": false,
+     "nca_copies": 0,
+     "nca_index": null,
+     "after_operator": true,
+     "before_return": true,
+     "lines": [],
+     "ok": false
+    },
+    "legacy_strict_equal": true,
+    "legacy_has_docker_chains": false,
+    "operator_rules": 0,
+    "legacy_input_rules": 3
+   }
+  }
+ },
+ "updates": [],
+ "probe_without_drop": {
+  "attempts": 6,
+  "results": {
+   "open": 6
+  },
+  "span_s": 5.0,
+  "max_gap_s": 1.0,
+  "by_phase": {}
+ },
+ "probe_main": {
+  "attempts": 16,
+  "results": {
+   "timeout": 6,
+   "open": 10
+  },
+  "span_s": 14.2,
+  "max_gap_s": 1.0,
+  "by_phase": {
+   "baseline": {},
+   "setup": {
+    "timeout": 6,
+    "open": 10
+   },
+   "updates": {}
+  }
+ },
+ "checks": [
+  {
+   "name": "the legacy firewall accepted its 3 rules (iptables-legacy is usable on this runner)",
+   "ok": true,
+   "detail": "",
+   "target": false
+  },
+  {
+   "name": "probe control: with the drop rule left out the probe connects to the listener",
+   "ok": true,
+   "detail": "{'open': 6}",
+   "target": false
+  },
+  {
+   "name": "the operator's two rules were put into DOCKER-USER",
+   "ok": true,
+   "detail": "",
+   "target": false
+  },
+  {
+   "name": "baseline: DOCKER-USER starts with the operator's marker rule and the operator's drop of tcp/8081, in this order; Docker's own lines follow (a RETURN up to Docker 27, none in Docker 28); no nca line",
+   "ok": true,
+   "detail": "['-A DOCKER-USER -m comment --comment sec020-operator-marker', '-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP']",
+   "target": false
+  },
+  {
+   "name": "baseline: the operator table has 5 rules including `tcp dport 9999 drop`",
+   "ok": true,
+   "detail": "5",
+   "target": false
+  },
+  {
+   "name": "baseline: the legacy INPUT chain has 3 rules",
+   "ok": true,
+   "detail": "3",
+   "target": false
+  },
+  {
+   "name": "baseline: no nca table and no nca iptables line before the install",
+   "ok": true,
+   "detail": "",
+   "target": false
+  },
+  {
+   "name": "`sudo nca setup` exits 0",
+   "ok": true,
+   "detail": "",
+   "target": false
+  },
+  {
+   "name": "right after setup: operator table `nft list table inet operfw` byte-identical",
+   "ok": true,
+   "detail": "",
+   "target": true
+  },
+  {
+   "name": "right after setup: iptables-legacy-save byte-identical",
+   "ok": true,
+   "detail": "",
+   "target": false
+  },
+  {
+   "name": "right after setup: container runtime's chains unchanged (less Docker's own churn)",
+   "ok": true,
+   "detail": "",
+   "target": false
+  },
+  {
+   "name": "right after setup: DOCKER-USER: the operator's lines unchanged and in the same order, nca's line after them",
+   "ok": true,
+   "detail": "",
+   "target": false
+  },
+  {
+   "name": "right after setup: tables, chains, hooks and priorities of the others unchanged",
+   "ok": true,
+   "detail": "",
+   "target": false
+  },
+  {
+   "name": "right after setup: evaluation order of the others unchanged",
+   "ok": true,
+   "detail": "",
+   "target": false
+  },
+  {
+   "name": "right after setup: ip6tables-save (both variants) unchanged",
+   "ok": true,
+   "detail": "",
+   "target": false
+  },
+  {
+   "name": "right after setup: the 9999 listener is up",
+   "ok": true,
+   "detail": "",
+   "target": false
+  },
+  {
+   "name": "with nca's table in force after setup: operator table `nft list table inet operfw` byte-identical",
+   "ok": false,
+   "detail": "",
+   "target": true
+  },
+  {
+   "name": "with nca's table in force after setup: iptables-legacy-save byte-identical",
+   "ok": true,
+   "detail": "",
+   "target": false
+  },
+  {
+   "name": "with nca's table in force after setup: container runtime's chains unchanged (less Docker's own churn)",
+   "ok": false,
+   "detail": "",
+   "target": false
+  },
+  {
+   "name": "with nca's table in force after setup: DOCKER-USER: the operator's lines unchanged and in the same order, nca's line after them",
+   "ok": false,
+   "detail": "",
+   "target": false
+  },
+  {
+   "name": "with nca's table in force after setup: tables, chains, hooks and priorities of the others unchanged",
+   "ok": false,
+   "detail": "",
+   "target": false
+  },
+  {
+   "name": "with nca's table in force after setup: evaluation order of the others unchanged",
+   "ok": false,
+   "detail": "",
+   "target": false
+  },
+  {
+   "name": "with nca's table in force after setup: ip6tables-save (both variants) unchanged",
+   "ok": false,
+   "detail": "",
+   "target": false
+  },
+  {
+   "name": "with nca's table in force after setup: the 9999 listener is up",
+   "ok": true,
+   "detail": "",
+   "target": false
+  },
+  {
+   "name": "nca's own rules are in force at that snapshot (table inet nca)",
+   "ok": true,
+   "detail": "tables ['nca', 'nca_overlay_auth'], DOCKER-USER lines 0",
+   "target": false
+  },
+  {
+   "name": "probe: no connection to 9999/tcp was ever open",
+   "ok": false,
+   "detail": "16 attempts: {'timeout': 6, 'open': 10}",
+   "target": false
+  },
+  {
+   "name": "probe: every attempt was refused or timed out (nothing else)",
+   "ok": false,
+   "detail": "{'timeout': 6, 'open': 10}",
+   "target": false
+  },
+  {
+   "name": "probe: one attempt a second for the whole run (at least 95 percent of the seconds)",
+   "ok": true,
+   "detail": "16 attempts in 14.2 s, longest gap 1.0 s",
+   "target": false
+  }
+ ],
+ "phase_windows": {
+  "baseline": [
+   1798024910.5221794,
+   1798024910.5734518
+  ],
+  "setup": [
+   1798024910.573453,
+   1798024926.3525395
+  ],
+  "updates": [
+   1798024926.352541,
+   null
+  ]
+ }
+}

@@ -1,0 +1,6 @@
+m1 life-admin-link/main/0 nanocpus=50000000 cpu.max=5000/100000 nr_periods 28 nr_throttled 6 throttled_usec 473111 
+m1 life-admin-direct/main/0 nanocpus=50000000 cpu.max=5000/100000 nr_periods 27 nr_throttled 7 throttled_usec 671125 
+m1 web/main/0 nanocpus=50000000 cpu.max=5000/100000 nr_periods 28 nr_throttled 4 throttled_usec 304019 
+m1 life-billi-link/main/0 nanocpus=50000000 cpu.max=5000/100000 nr_periods 31 nr_throttled 7 throttled_usec 616275 
+m1 life-billi-direct/main/0 nanocpus=50000000 cpu.max=5000/100000 nr_periods 29 nr_throttled 5 throttled_usec 375509 
+m1 other/main/0 nanocpus=50000000 cpu.max=5000/100000 nr_periods 320 nr_throttled 6 throttled_usec 465703 

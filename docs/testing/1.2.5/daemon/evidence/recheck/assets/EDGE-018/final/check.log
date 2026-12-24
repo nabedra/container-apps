@@ -1,0 +1,336 @@
+start 2026-12-23T10:48:55.801Z  10:48:55 up 8 min,  0 users,  load average: 2.41, 1.30, 0.63
+run https://github.com/nabedra/container-apps/actions/runs/51311156938
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+kernel 7.0.0-1024-azure x86_64, 4 CPUs, 15983 MiB
+docker 29.4.2
+Python 3.14.4
+commit of the checkout 169ca3a1d481dcc535ffb446946d12c4a26eb616
+files outside docs/ that differ from 982a4fc91a42772c5fa132d4d274b8cabb553455: 0
+binary: sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd, 38835608 bytes, nca 1.2.5 (admin API v3)
+sdk used by run.sh: /home/runner/work/container-apps/container-apps/product/sdk/python/src
+=== product: bring-up 2026-12-23T10:48:56.244Z  10:48:56 up 8 min,  0 users,  load average: 2.41, 1.30, 0.63
+93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd  /home/runner/nca127/live-nca-e18/nca
+    0s networks nca-e18-net (172.31.218.0/24) and nca-e18-out (198.18.218.0/24), firewall, website
+    6s client and registry
+    7s machine m1
+   14s machine m2
+   21s machine m3
+   29s machine m4
+nca setup on m1: exit 0 after 1.62 s (load 1.85); output:
+cluster         m1 (id 57d43c7c-7e0c-4594-879c-7e97aebfd2d8)
+machine         0000000000000001 at 172.31.218.11:7400
+ca fingerprint  be0e1f072e86e859dc949f1bf789d5b9142454ce4673d3a1ce2ebae0d2087be2
+api key         <admin key>
+joined as machine 0000000000000002
+joined as machine 0000000000000003
+joined as machine 0000000000000004
+m1: FORWARD -P FORWARD DROP; nca sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd
+m2: FORWARD -P FORWARD DROP; nca sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd
+m3: FORWARD -P FORWARD DROP; nca sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd
+m4: FORWARD -P FORWARD DROP; nca sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd
+m1	0000000000000001	controller	leader	ingress	active	172.31.218.11
+m2	0000000000000002	controller	follower	ingress	active	172.31.218.12
+m3	0000000000000003	worker	-	-	active	172.31.218.13
+m4	0000000000000004	controller	follower	-	active	172.31.218.14
+{
+  "app_count": 0,
+  "id": "57d43c7c-7e0c-4594-879c-7e97aebfd2d8",
+  "leader_id": "0000000000000001",
+  "machine_count": 4,
+  "name": "m1",
+  "pod_count": 0,
+  "quorum_available": true,
+  "revision": 0,
+  "voter_addresses": {
+    "0000000000000001": "172.31.218.11:7400",
+    "0000000000000002": "172.31.218.12:7400",
+    "0000000000000004": "172.31.218.14:7400"
+  },
+  "voter_ids": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000004"
+  ]
+}
+=== product: check 2026-12-23T10:49:42.671Z  10:49:42 up 9 min,  0 users,  load average: 1.96, 1.34, 0.68
+[   11.0s] deployed db x2 and cl {}
+[   23.6s] before {"pods": [[0, "0000000000000001", "ready"], [1, "0000000000000002", "ready"]], "allocated": {"cpu": 0.3, "memory": 100663296, "disk": 134217728}}
+[   23.7s] deploy db scale=0 returned {"after_s": 0.01}
+[   61.7s] containers gone {"after_s": 31.89385095900002}
+[   74.4s] zero {"pods": 0, "allocated": {"cpu": 0.1, "memory": 33554432, "disk": 134217728}}
+[   87.9s] back {"pods": [[0, "0000000000000001", "ready"], [1, "0000000000000002", "ready"]], "allocated": {"cpu": 0.3, "memory": 100663296, "disk": 134217728}}
+[   99.5s] fresh {"status": 0, "pods": 0, "wait": "ready"}
+PASS pre: two pods, slots 0 and 1, both ready
+PASS pre: two db containers running, one per slot
+PASS pre: a marker per slot written on the volume, naming its slot and different from the other
+PASS pre: the route answers 200 on every ingress machine
+PASS pre: the calling app declares connects_to db and its traffic reaches each slot and reads that slot's marker
+PASS pre: DNS from the calling pod returns the pods' addresses
+PASS pre: one volume per slot, each pod on the machine of its volume
+PASS pre: the calling app is ready
+PASS zero: no container of the app on any machine within 60 s of the request (30 s stop grace plus 30 s)
+PASS zero: the app has no pods and desired 0
+PASS zero: cluster resources released the reservation (cpu and memory fall by exactly 2 x the pod reservation)
+PASS zero: the reservation was already released when the containers were gone (poll sample at that moment)
+FAIL zero: DNS from the calling pod returns no address for db, 0.db and 1.db, A and AAAA
+     [["db.internal", "A", 0, "Address:\t100.64.0.1:53"], ["db.internal", "AAAA", 0, "Address:\t100.64.0.1:53"], ["0.db.internal", "A", 1, "** server can't find 0.db.internal: NXDOMAIN"], ["0.db.internal", "AAAA", 1, "** server can't find 0.db.internal: NXDOMAIN"], ["1.db.internal", "A", 1, "** server can't find 1.db.internal: NXDOMAIN"], ["1.db.internal", "AAAA", 1, "** server can't find 1.db.internal: NXDOMAIN"]]
+PASS zero: in every sample from the request on, DNS never returned the address of a pod (stopped or stopping)
+PASS zero: the route answers 503 on every ingress machine
+PASS zero: the route answered 503 in every poll sample from the moment the containers were gone
+PASS zero: the connection stays committed: the calling app still declares connects_to db, db still lists it as a source, and the calling app was not redeployed or restarted
+PASS zero: the volumes of both slots are kept (same ids, same machines)
+PASS back: redeploy with scale=2 became ready and slots 0 and 1 are running and ready
+PASS back: each slot runs on the home machine of its volume (same volume ids and machine ids as before the scale-down)
+PASS back: slot 0 and slot 1 each read their own marker, exactly the one written before
+PASS back: the volume held its data (boots log kept its first line and gained one line: 2 starts per slot)
+PASS back: the calling app reads each slot's marker over its connection, with no redeploy of the calling app
+PASS back: DNS returns the new pods' addresses and the route answers 200 on every ingress machine
+PASS back: the reservation is held again, equal to before (exact cpu, memory and disk)
+PASS back: two db containers running, db/main/0 and db/main/1, none other
+PASS fresh: an app first deployed with scale=0 applies: desired 0, 0 pods, 0 containers, scale 0 in its declaration
+PASS fresh: the deployment reaches ready
+PASS fresh: it holds no reservation (allocated equal to the 2-pod state before it, exact)
+PASS fresh: DNS returns no address and its route answers 503 on every ingress machine
+29 of 30 checks pass; failed: 1
+=== product: record reading
+ok  db.internal A: rc 0, addresses [], last line 'Address:\t100.64.0.1:53'
+ok  db.internal AAAA: rc 0, addresses [], last line 'Address:\t100.64.0.1:53'
+ok  0.db.internal A: rc 1, addresses [], last line "** server can't find 0.db.internal: NXDOMAIN"
+ok  0.db.internal AAAA: rc 1, addresses [], last line "** server can't find 0.db.internal: NXDOMAIN"
+ok  1.db.internal A: rc 1, addresses [], last line "** server can't find 1.db.internal: NXDOMAIN"
+ok  1.db.internal AAAA: rc 1, addresses [], last line "** server can't find 1.db.internal: NXDOMAIN"
+PASS record reading: 6 of 6 lookups at zero pods were answered and hold no address
+not judged, the fresh app asked from the calling pod (no connection to it):
+    fz.internal A: rc 1, addresses [], last line "** server can't find fz.internal: SERVFAIL"
+    fz.internal AAAA: rc 1, addresses [], last line "** server can't find fz.internal: SERVFAIL"
+record_reading status 0
+=== product: probe 2026-12-23T10:51:22.364Z
+asked on m1, of the resolver the pod of cl uses: 100.64.0.1
+--- 2026-12-23T10:51:22.802Z nslookup -type=A db.internal 100.64.0.1
+Server:		100.64.0.1
+Address:	100.64.0.1:53
+
+Name:	db.internal
+Address: 100.64.0.4
+Name:	db.internal
+Address: 100.64.1.3
+
+exit 0
+--- 2026-12-23T10:51:23.175Z nslookup -type=A fz.internal 100.64.0.1
+Server:		100.64.0.1
+Address:	100.64.0.1:53
+
+** server can't find fz.internal: SERVFAIL
+
+exit 1
+2026-12-23T10:51:23.189Z route fresh.edge018.test on m1: HTTP 503 after 0.503036 s
+2026-12-23T10:51:23.763Z route fresh.edge018.test on m1: HTTP 503 after 0.502604 s
+2026-12-23T10:51:24.339Z route fresh.edge018.test on m1: HTTP 503 after 0.503054 s
+2026-12-23T10:51:24.910Z route fresh.edge018.test on m2: HTTP 503 after 0.505715 s
+2026-12-23T10:51:25.489Z route fresh.edge018.test on m2: HTTP 503 after 0.502772 s
+2026-12-23T10:51:26.647Z route fresh.edge018.test on m2: HTTP 503 after 0.502756 s
+m1 db/main/0 cpu.max 10000 100000, nr_periods 17 nr_throttled 5 throttled_usec 177580 
+m1 cl/main/0 cpu.max 10000 100000, nr_periods 126 nr_throttled 60 throttled_usec 2812090 
+m2 db/main/1 cpu.max 10000 100000, nr_periods 17 nr_throttled 5 throttled_usec 164878 
+=== product: end 2026-12-23T10:51:27.907Z  10:51:27 up 11 min,  0 users,  load average: 1.25, 1.27, 0.72
+removed every nca-e18-* object; the logs stay in /home/runner/nca127/live-nca-e18
+=== control-scale1: bring-up 2026-12-23T10:51:29.503Z  10:51:29 up 11 min,  0 users,  load average: 1.25, 1.27, 0.72
+93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd  /home/runner/nca127/live-nca-e18/nca
+    0s networks nca-e18-net (172.31.218.0/24) and nca-e18-out (198.18.218.0/24), firewall, website
+    4s client and registry
+    5s machine m1
+   12s machine m2
+   19s machine m3
+   26s machine m4
+nca setup on m1: exit 0 after 1.56 s (load 1.22); output:
+cluster         m1 (id 0d34201f-ec09-4dad-9328-83393be080e1)
+machine         0000000000000001 at 172.31.218.11:7400
+ca fingerprint  ba5728b28861b745f620c8fe6e1d220dc3c516e0cebc8034d70d6a4a949d5567
+api key         <admin key>
+joined as machine 0000000000000002
+joined as machine 0000000000000003
+joined as machine 0000000000000004
+m1: FORWARD -P FORWARD DROP; nca sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd
+m2: FORWARD -P FORWARD DROP; nca sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd
+m3: FORWARD -P FORWARD DROP; nca sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd
+m4: FORWARD -P FORWARD DROP; nca sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd
+m1	0000000000000001	controller	leader	ingress	active	172.31.218.11
+m2	0000000000000002	controller	follower	ingress	active	172.31.218.12
+m3	0000000000000003	worker	-	-	active	172.31.218.13
+m4	0000000000000004	controller	follower	-	active	172.31.218.14
+{
+  "app_count": 0,
+  "id": "0d34201f-ec09-4dad-9328-83393be080e1",
+  "leader_id": "0000000000000001",
+  "machine_count": 4,
+  "name": "m1",
+  "pod_count": 0,
+  "quorum_available": true,
+  "revision": 0,
+  "voter_addresses": {
+    "0000000000000001": "172.31.218.11:7400",
+    "0000000000000002": "172.31.218.12:7400",
+    "0000000000000004": "172.31.218.14:7400"
+  },
+  "voter_ids": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000004"
+  ]
+}
+=== control-scale1: check 2026-12-23T10:52:12.989Z  10:52:12 up 11 min,  0 users,  load average: 1.11, 1.23, 0.73
+[   11.0s] deployed db x2 and cl {}
+[   23.3s] before {"pods": [[0, "0000000000000001", "ready"], [1, "0000000000000002", "ready"]], "allocated": {"cpu": 0.3, "memory": 100663296, "disk": 134217728}}
+[   23.3s] deploy db scale=1 returned {"after_s": 0.01}
+[  144.0s] containers NOT gone {"after_s": null}
+[  156.0s] zero {"pods": 1, "allocated": {"cpu": 0.2, "memory": 67108864, "disk": 134217728}}
+[  169.3s] back {"pods": [[0, "0000000000000001", "ready"], [1, "0000000000000002", "ready"]], "allocated": {"cpu": 0.3, "memory": 100663296, "disk": 134217728}}
+[  180.9s] fresh {"status": 1, "pods": 1, "wait": "ready"}
+PASS pre: two pods, slots 0 and 1, both ready
+PASS pre: two db containers running, one per slot
+PASS pre: a marker per slot written on the volume, naming its slot and different from the other
+PASS pre: the route answers 200 on every ingress machine
+PASS pre: the calling app declares connects_to db and its traffic reaches each slot and reads that slot's marker
+PASS pre: DNS from the calling pod returns the pods' addresses
+PASS pre: one volume per slot, each pod on the machine of its volume
+PASS pre: the calling app is ready
+FAIL zero: no container of the app on any machine within 60 s of the request (30 s stop grace plus 30 s)
+     {"gone_after_s": null, "deploy_returned_after_s": 0.01, "containers_at_zero_snapshot": [["m1", "db/main/0", "running"], ["m1", "cl/main/0", "running"]]}
+FAIL zero: the app has no pods and desired 0
+     {"desired_pods": 1, "ready_pods": 1, "running_pods": 1, "pending_pods": 0, "state": "ready", "message": null}
+FAIL zero: cluster resources released the reservation (cpu and memory fall by exactly 2 x the pod reservation)
+     {"before": {"cpu_milli": 300, "memory": 100663296, "disk": 134217728, "cli_equals_sdk": true}, "zero": {"cpu_milli": 200, "memory": 67108864, "disk": 134217728, "cli_equals_sdk": true}, "expected_fall": {"cpu_milli": 200, "memory": 67108864}}
+FAIL zero: the reservation was already released when the containers were gone (poll sample at that moment)
+     [[114.6, {"cpu": 0.2, "disk": 134217728, "memory": 67108864}], [115.8, {"cpu": 0.2, "disk": 134217728, "memory": 67108864}], [117.1, {"cpu": 0.2, "disk": 134217728, "memory": 67108864}], [118.2, {"cpu": 0.2, "disk": 134217728, "memory": 67108864}], [119.5, {"cpu": 0.2, "disk": 134217728, "memory": 67108864}]]
+FAIL zero: DNS from the calling pod returns no address for db, 0.db and 1.db, A and AAAA
+     [["db.internal", "A", 0, "Address: 100.64.0.3"], ["db.internal", "AAAA", 0, "Address:\t100.64.0.1:53"], ["0.db.internal", "A", 0, "Address: 100.64.0.3"], ["0.db.internal", "AAAA", 0, "Address:\t100.64.0.1:53"], ["1.db.internal", "A", 1, "** server can't find 1.db.internal: NXDOMAIN"], ["1.db.internal", "AAAA", 1, "** server can't find 1.db.internal: NXDOMAIN"]]
+FAIL zero: in every sample from the request on, DNS never returned the address of a pod (stopped or stopping)
+     {"samples": 97, "nonempty_samples": [[0.1, ["100.64.0.3"]], [1.3, ["100.64.0.3"]], [2.5, ["100.64.0.3"]], [3.7, ["100.64.0.3"]], [4.9, ["100.64.0.3"]], [6.1, ["100.64.0.3"]], [7.3, ["100.64.0.3"]], [8.5, ["100.64.0.3"]], [9.8, ["100.64.0.3"]], [11.0, ["100.64.0.3"]], [12.1, ["100.64.0.3"]], [13.4, ["100.64.0.3"]], [14.5, ["100.64.0.3"]], [15.8, ["100.64.0.3"]], [17.0, ["100.64.0.3"]], [18.2, ["100.64.0.3"]], [19.4, ["100.64.0.3"]], [20.8, ["100.64.0.3"]], [22.0, ["100.64.0.3"]], [23.2, ["100.64.0.3"]], [24.4, ["100.64.0.3"]], [25.8, ["100.64.0.3"]], [27.0, ["100.64.0.3"]], [28.3, ["100.64.0.3"
+FAIL zero: the route answers 503 on every ingress machine
+     [["m1", 200, null, "", "HTTP/1.1 200 OK"], ["m2", 200, null, "", "HTTP/1.1 200 OK"]]
+FAIL zero: the route answered 503 in every poll sample from the moment the containers were gone
+     [[0.1, 200], [1.3, 200], [2.5, 200], [3.7, 200], [4.9, 200], [6.1, 200], [7.3, 200], [8.5, 200], [9.8, 200], [11.0, 200], [12.1, 200], [13.4, 200], [14.5, 200], [15.8, 200], [17.0, 200], [18.2, 200], [19.4, 200], [20.8, 200], [22.0, 200], [23.2, 200], [24.4, 200], [25.8, 200], [27.0, 200], [28.3, 200], [29.5, 200], [30.7, 200], [32.0, 200], [33.5, 200], [34.7, 200], [36.0, 200], [37.3, 200], [38.6, 200], [39.8, 200], [41.0, 200], [42.2, 200], [43.5, 200], [44.6, 200], [45.8, 200], [47.1, 200], [48.4, 200], [49.6, 200], [51.0, 200], [52.2, 200], [53.4, 200], [54.7, 200], [55.9, 200], [57.2, 200
+PASS zero: the connection stays committed: the calling app still declares connects_to db, db still lists it as a source, and the calling app was not redeployed or restarted
+PASS zero: the volumes of both slots are kept (same ids, same machines)
+PASS back: redeploy with scale=2 became ready and slots 0 and 1 are running and ready
+PASS back: each slot runs on the home machine of its volume (same volume ids and machine ids as before the scale-down)
+PASS back: slot 0 and slot 1 each read their own marker, exactly the one written before
+FAIL back: the volume held its data (boots log kept its first line and gained one line: 2 starts per slot)
+     {"before": {"0": ["start 1798023133 slot 0"], "1": ["start 1798023133 slot 1"]}, "after": {"0": ["start 1798023133 slot 0"], "1": ["start 1798023133 slot 1", "start 1798023289 slot 1"]}}
+PASS back: the calling app reads each slot's marker over its connection, with no redeploy of the calling app
+PASS back: DNS returns the new pods' addresses and the route answers 200 on every ingress machine
+PASS back: the reservation is held again, equal to before (exact cpu, memory and disk)
+PASS back: two db containers running, db/main/0 and db/main/1, none other
+FAIL fresh: an app first deployed with scale=0 applies: desired 0, 0 pods, 0 containers, scale 0 in its declaration
+     {"status": {"desired_pods": 1, "ready_pods": 1, "running_pods": 1, "pending_pods": 0, "state": "ready", "message": null}, "scale": 1, "wait_ready": "ready"}
+PASS fresh: the deployment reaches ready
+FAIL fresh: it holds no reservation (allocated equal to the 2-pod state before it, exact)
+     {"back": {"cpu_milli": 300, "memory": 100663296, "disk": 134217728, "cli_equals_sdk": true}, "after_fresh": {"cpu_milli": 400, "memory": 134217728, "disk": 134217728}}
+FAIL fresh: DNS returns no address and its route answers 503 on every ingress machine
+     {"dns": [["fz.internal", "A", 1], ["fz.internal", "AAAA", 1]], "route": [["m1", 200], ["m2", 200]]}
+18 of 30 checks pass; failed: 12
+=== control-scale1: record reading
+BAD db.internal A: rc 0, addresses ['100.64.0.3'], last line 'Address: 100.64.0.3'
+ok  db.internal AAAA: rc 0, addresses [], last line 'Address:\t100.64.0.1:53'
+BAD 0.db.internal A: rc 0, addresses ['100.64.0.3'], last line 'Address: 100.64.0.3'
+ok  0.db.internal AAAA: rc 0, addresses [], last line 'Address:\t100.64.0.1:53'
+ok  1.db.internal A: rc 1, addresses [], last line "** server can't find 1.db.internal: NXDOMAIN"
+ok  1.db.internal AAAA: rc 1, addresses [], last line "** server can't find 1.db.internal: NXDOMAIN"
+FAIL record reading: 4 of 6 lookups at zero pods were answered and hold no address
+not judged, the fresh app asked from the calling pod (no connection to it):
+    fz.internal A: rc 1, addresses [], last line "** server can't find fz.internal: SERVFAIL"
+    fz.internal AAAA: rc 1, addresses [], last line "** server can't find fz.internal: SERVFAIL"
+record_reading status 1
+=== control-scale1: probe 2026-12-23T10:55:14.741Z
+asked on m1, of the resolver the pod of cl uses: 100.64.0.1
+--- 2026-12-23T10:55:14.491Z nslookup -type=A db.internal 100.64.0.1
+Server:		100.64.0.1
+Address:	100.64.0.1:53
+
+Name:	db.internal
+Address: 100.64.0.3
+Name:	db.internal
+Address: 100.64.1.3
+
+exit 0
+--- 2026-12-23T10:55:14.700Z nslookup -type=A fz.internal 100.64.0.1
+Server:		100.64.0.1
+Address:	100.64.0.1:53
+
+Name:	fz.internal
+Address: 100.64.0.4
+
+exit 0
+2026-12-23T10:55:14.865Z route fresh.edge018.test on m1: HTTP 200 after 0.001576 s
+2026-12-23T10:55:14.934Z route fresh.edge018.test on m1: HTTP 200 after 0.001599 s
+2026-12-23T10:55:15.382Z route fresh.edge018.test on m1: HTTP 200 after 0.001593 s
+2026-12-23T10:55:15.711Z route fresh.edge018.test on m2: HTTP 200 after 0.001849 s
+2026-12-23T10:55:15.140Z route fresh.edge018.test on m2: HTTP 200 after 0.001939 s
+2026-12-23T10:55:15.210Z route fresh.edge018.test on m2: HTTP 200 after 0.002443 s
+m1 fz/main/0 cpu.max 10000 100000, nr_periods 13 nr_throttled 2 throttled_usec 62695 
+m1 db/main/0 cpu.max 10000 100000, nr_periods 163 nr_throttled 12 throttled_usec 246402 
+m1 cl/main/0 cpu.max 10000 100000, nr_periods 350 nr_throttled 99 throttled_usec 4898748 
+m2 db/main/1 cpu.max 10000 100000, nr_periods 17 nr_throttled 5 throttled_usec 137126 
+=== control-scale1: end 2026-12-23T10:55:16.670Z  10:55:16 up 14 min,  0 users,  load average: 1.46, 1.38, 0.89
+PASS pre: two pods, slots 0 and 1, both ready
+PASS pre: two db containers running, one per slot
+FAIL pre: a marker per slot written on the volume, naming its slot and different from the other
+     {"markers": {"0": "marker-slot-1-2d8267fc02cb8335", "1": "marker-slot-0-b7a0c7358f5e914f"}, "mounts": {"db/main/0": ["/var/lib/nca/volumes/db/data/main/0.v-45e8ca29e7b1c573"], "db/main/1": ["/var/lib/nca/volumes/db/data/main/1.v-fff4e213d39c0cf1"]}, "boots_lines": {"0": 1, "1": 1}}
+PASS pre: the route answers 200 on every ingress machine
+FAIL pre: the calling app declares connects_to db and its traffic reaches each slot and reads that slot's marker
+     {"traffic": [["http://0.db.internal:8080/marker", 0, "marker-slot-0-b7a0c7358f5e914f"], ["http://1.db.internal:8080/marker", 0, "marker-slot-1-2d8267fc02cb8335"], ["http://db.internal:8080/marker", 0, "marker-slot-1-2d8267fc02cb8335"]], "sources_of_db": [{"id": "cl", "kind": "app", "protocol": "tcp"}]}
+PASS pre: DNS from the calling pod returns the pods' addresses
+PASS pre: one volume per slot, each pod on the machine of its volume
+PASS pre: the calling app is ready
+PASS zero: no container of the app on any machine within 60 s of the request (30 s stop grace plus 30 s)
+PASS zero: the app has no pods and desired 0
+PASS zero: cluster resources released the reservation (cpu and memory fall by exactly 2 x the pod reservation)
+PASS zero: the reservation was already released when the containers were gone (poll sample at that moment)
+FAIL zero: DNS from the calling pod returns no address for db, 0.db and 1.db, A and AAAA
+     [["db.internal", "A", 0, "Address:\t100.64.0.1:53"], ["db.internal", "AAAA", 0, "Address:\t100.64.0.1:53"], ["0.db.internal", "A", 1, "** server can't find 0.db.internal: NXDOMAIN"], ["0.db.internal", "AAAA", 1, "** server can't find 0.db.internal: NXDOMAIN"], ["1.db.internal", "A", 1, "** server can't find 1.db.internal: NXDOMAIN"], ["1.db.internal", "AAAA", 1, "** server can't find 1.db.internal: NXDOMAIN"]]
+PASS zero: in every sample from the request on, DNS never returned the address of a pod (stopped or stopping)
+PASS zero: the route answers 503 on every ingress machine
+PASS zero: the route answered 503 in every poll sample from the moment the containers were gone
+PASS zero: the connection stays committed: the calling app still declares connects_to db, db still lists it as a source, and the calling app was not redeployed or restarted
+PASS zero: the volumes of both slots are kept (same ids, same machines)
+PASS back: redeploy with scale=2 became ready and slots 0 and 1 are running and ready
+PASS back: each slot runs on the home machine of its volume (same volume ids and machine ids as before the scale-down)
+FAIL back: slot 0 and slot 1 each read their own marker, exactly the one written before
+     {"before": {"0": "marker-slot-1-2d8267fc02cb8335", "1": "marker-slot-0-b7a0c7358f5e914f"}, "after": {"0": "marker-slot-0-b7a0c7358f5e914f", "1": "marker-slot-1-2d8267fc02cb8335"}}
+PASS back: the volume held its data (boots log kept its first line and gained one line: 2 starts per slot)
+FAIL back: the calling app reads each slot's marker over its connection, with no redeploy of the calling app
+     {"traffic": [["http://0.db.internal:8080/marker", 0, "marker-slot-0-b7a0c7358f5e914f"], ["http://1.db.internal:8080/marker", 0, "marker-slot-1-2d8267fc02cb8335"], ["http://db.internal:8080/marker", 0, "marker-slot-0-b7a0c7358f5e914f"]], "caller_version": [1, 1], "caller_container": ["9bd30ca1f05a", "9bd30ca1f05a"]}
+PASS back: DNS returns the new pods' addresses and the route answers 200 on every ingress machine
+PASS back: the reservation is held again, equal to before (exact cpu, memory and disk)
+PASS back: two db containers running, db/main/0 and db/main/1, none other
+PASS fresh: an app first deployed with scale=0 applies: desired 0, 0 pods, 0 containers, scale 0 in its declaration
+PASS fresh: the deployment reaches ready
+PASS fresh: it holds no reservation (allocated equal to the 2-pod state before it, exact)
+PASS fresh: DNS returns no address and its route answers 503 on every ingress machine
+25 of 30 checks pass; failed: 5
+analyze status 1
+RESULT product: 29 of 30 checks pass; failed: 1
+RESULT product: FAIL zero: DNS from the calling pod returns no address for db, 0.db and 1.db, A and AAAA
+RESULT control-scale1: 18 of 30 checks pass; failed: 12
+RESULT control-scale1: FAIL zero: no container of the app on any machine within 60 s of the request (30 s stop grace plus 30 s)
+RESULT control-scale1: FAIL zero: the app has no pods and desired 0
+RESULT control-scale1: FAIL zero: cluster resources released the reservation (cpu and memory fall by exactly 2 x the pod reservation)
+RESULT control-scale1: FAIL zero: the reservation was already released when the containers were gone (poll sample at that moment)
+RESULT control-scale1: FAIL zero: DNS from the calling pod returns no address for db, 0.db and 1.db, A and AAAA
+RESULT control-scale1: FAIL zero: in every sample from the request on, DNS never returned the address of a pod (stopped or stopping)
+RESULT control-scale1: FAIL zero: the route answers 503 on every ingress machine
+RESULT control-scale1: FAIL zero: the route answered 503 in every poll sample from the moment the containers were gone
+RESULT control-scale1: FAIL back: the volume held its data (boots log kept its first line and gained one line: 2 starts per slot)
+RESULT control-scale1: FAIL fresh: an app first deployed with scale=0 applies: desired 0, 0 pods, 0 containers, scale 0 in its declaration
+RESULT control-scale1: FAIL fresh: it holds no reservation (allocated equal to the 2-pod state before it, exact)
+RESULT control-scale1: FAIL fresh: DNS returns no address and its route answers 503 on every ingress machine
+RESULT control-swap: 25 of 30 checks pass; failed: 5
+RESULT control-swap: FAIL pre: a marker per slot written on the volume, naming its slot and different from the other
+RESULT control-swap: FAIL pre: the calling app declares connects_to db and its traffic reaches each slot and reads that slot's marker
+RESULT control-swap: FAIL zero: DNS from the calling pod returns no address for db, 0.db and 1.db, A and AAAA
+RESULT control-swap: FAIL back: slot 0 and slot 1 each read their own marker, exactly the one written before
+RESULT control-swap: FAIL back: the calling app reads each slot's marker over its connection, with no redeploy of the calling app
+RESULT product: PASS record reading: 6 of 6 lookups at zero pods were answered and hold no address
+RESULT control-scale1: FAIL record reading: 4 of 6 lookups at zero pods were answered and hold no address
+removed every nca-e18-* object; the logs stay in /home/runner/nca127/live-nca-e18
+end 2026-12-23T10:55:18.413Z  10:55:18 up 14 min,  0 users,  load average: 1.66, 1.42, 0.90

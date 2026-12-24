@@ -1,0 +1,27 @@
+a5adca35fa0d978e27dc29f55f432620c896512a9c8bff490f8d1e54f35f3da5  /home/dev/nca127/live-nca-l3-control/nca
+    1s networks nca-l3-net (172.31.183.0/24) and nca-l3-out (172.31.193.0/24), firewall, website
+    5s client and registry
+    8s machine m1
+   21s machine m2
+   39s machine m3
+   53s machine m4
+   77s nca setup on m1
+nca setup on m1: exit 0 after 4.22 s (load 17.52); output:
+cluster         acme-prod (id 0db9b0fc-df06-473f-91fa-4ef42312878c)
+machine         0000000000000001 at 172.31.183.11:7400
+ca fingerprint  a1edb6852489ceaaeccb3f54834e52b0f7b8d0aad5dec891248407df4df6654d
+api key         <admin key>
+website         platform.test, which calls this cluster "acme-prod"
+link            link_b489c1b64dc6
+scope           admin (everything except backups, API keys, inviting controllers and other links)
+   81s nca join on m2 (controller --ingress)
+joined as machine 0000000000000002
+   85s nca join on m3 (controller )
+joined as machine 0000000000000003
+   89s nca join on m4 (worker )
+joined as machine 0000000000000004
+m1	0000000000000001	controller	leader	ingress	active	172.31.183.11
+m2	0000000000000002	controller	follower	ingress	active	172.31.183.12
+m3	0000000000000003	controller	follower	-	active	172.31.183.13
+m4	0000000000000004	worker	-	-	active	172.31.183.14
+   93s ready;  16:38:08 up 2 days, 17:21,  2 users,  load average: 17.71, 25.91, 28.76

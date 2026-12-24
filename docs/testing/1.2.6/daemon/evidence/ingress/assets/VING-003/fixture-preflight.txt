@@ -1,0 +1,12 @@
+reach-initial: m1 reached the authority
+reach-initial: m2 reach probe exited 0 as expected
+reach-after-restart-and-kill: m1 reached the authority
+reach-after-restart-and-kill: m2 reach probe exited 0 as expected
+reach-m2-isolated: m1 reached the authority
+reach-m2-isolated: m2 reach probe exited 1 as expected
+reach-m2-restored: m1 reached the authority
+reach-m2-restored: m2 reach probe exited 0 as expected
+positive-order-start: 1798107152.493994
+positive-order-observed: 1798107153.654417
+c.nca.test order: 1798107153.152
+c.nca.test order: 1798107153.2

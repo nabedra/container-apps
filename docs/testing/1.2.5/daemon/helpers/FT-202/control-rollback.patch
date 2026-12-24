@@ -1,0 +1,39 @@
+diff --git a/daemon/src/reconciler/rollout.rs b/daemon/src/reconciler/rollout.rs
+index 4fdea7af..a35ee468 100644
+--- a/daemon/src/reconciler/rollout.rs
++++ b/daemon/src/reconciler/rollout.rs
+@@ -454,7 +454,33 @@ impl RolloutTask {
+             .zip(ctx.propose_each(commands.clone()).await)
+         {
+             match res {
+-                Ok(Ok(_)) => {}
++                Ok(Ok(_)) => {
++                    // FT-202 negative control: a build that rolls back when a rollout fails.
++                    if let Command::SetRolloutState { app, state, .. } = cmd
++                        && state == "failed"
++                    {
++                        let page = PageRequest {
++                            limit: Some(2),
++                            page_token: None,
++                        };
++                        if let Ok(Some(rows)) = ctx.state.app_history(app, &page)
++                            && let Some(previous) = rows.items.get(1)
++                        {
++                            let rolled = ctx
++                                .propose(Command::RollbackApp {
++                                    app: app.clone(),
++                                    revision: previous.revision,
++                                    expected_revision: None,
++                                })
++                                .await;
++                            tracing::warn!(
++                                "FT-202 control: rolled {app} back to revision {}: {}",
++                                previous.revision,
++                                matches!(rolled, Ok(Ok(_)))
++                            );
++                        }
++                    }
++                }
+                 Ok(Err(e)) => tracing::debug!(?cmd, "rollout proposal rejected: {e}"),
+                 Err(e) => {
+                     first_err.get_or_insert(e);

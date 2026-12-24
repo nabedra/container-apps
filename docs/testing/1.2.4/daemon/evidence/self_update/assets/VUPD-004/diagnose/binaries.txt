@@ -1,0 +1,12 @@
+checkout 6109a014a236e3bf26cb0c53f8861cbe240862ef
+product diff against 982a4fc9 without the patch:
+(end)
+patched files:
+ daemon/release-keys/release-2026-12.pub.pem | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc  /home/runner/work/container-apps/container-apps/product/daemon/target/release/nca
+nca 1.2.5 (admin API v3)
+Signature Verified Successfully
+release-A version 1.2.5 updates_from [] nca-linux-amd64 38835608 3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc
+Signature Verified Successfully
+b1 version 1.2.6 updates_from ['1.2.5'] nca-linux-amd64 17 275239824e00e61b0a220e61a41791c7e9b4bd726f8b0c27077a338f8131c9dc

@@ -1,0 +1,22 @@
+{
+ "m1": [
+  "2026-12-23T13:53:35+00:00 m1 nca[1659]: 2026-12-23T13:53:35.523032Z  INFO nabedra_container_apps::machine::facts: reading the cloud metadata at the configured metadata_url firmware_cloud=\"none\"",
+  "2026-12-23T13:53:35+00:00 m1 nca[1659]: 2026-12-23T13:53:35.976651Z  INFO nabedra_container_apps::machine::facts: reading the cloud metadata at the configured metadata_url firmware_cloud=\"none\""
+ ],
+ "m2": [
+  "2026-12-23T13:53:38+00:00 m2 nca[1660]: 2026-12-23T13:53:38.233033Z  INFO nabedra_container_apps::machine::facts: reading the cloud metadata at the configured metadata_url firmware_cloud=\"none\"",
+  "2026-12-23T13:53:38+00:00 m2 nca[1660]: 2026-12-23T13:53:38.567360Z  INFO nabedra_container_apps::machine::facts: reading the cloud metadata at the configured metadata_url firmware_cloud=\"none\""
+ ],
+ "m3": [
+  "2026-12-23T13:53:41+00:00 m3 nca[1665]: 2026-12-23T13:53:41.169166Z  INFO nabedra_container_apps::machine::facts: reading the cloud metadata at the configured metadata_url firmware_cloud=\"none\"",
+  "2026-12-23T13:53:41+00:00 m3 nca[1665]: 2026-12-23T13:53:41.546138Z  INFO nabedra_container_apps::machine::facts: reading the cloud metadata at the configured metadata_url firmware_cloud=\"none\""
+ ],
+ "m4": [
+  "2026-12-23T13:53:44+00:00 m4 nca[1664]: 2026-12-23T13:53:44.488350Z  INFO nabedra_container_apps::machine::facts: reading the cloud metadata at the configured metadata_url firmware_cloud=\"none\"",
+  "2026-12-23T13:53:44+00:00 m4 nca[1664]: 2026-12-23T13:53:44.762811Z  INFO nabedra_container_apps::machine::facts: reading the cloud metadata at the configured metadata_url firmware_cloud=\"none\""
+ ],
+ "m5": [
+  "2026-12-23T14:23:52+00:00 m5 nca[1661]: 2026-12-23T14:23:52.496320Z  INFO nabedra_container_apps::machine::facts: reading the cloud metadata at the configured metadata_url firmware_cloud=\"none\"",
+  "2026-12-23T14:23:53+00:00 m5 nca[1661]: 2026-12-23T14:23:53.191968Z  INFO nabedra_container_apps::machine::facts: reading the cloud metadata at the configured metadata_url firmware_cloud=\"none\""
+ ]
+}

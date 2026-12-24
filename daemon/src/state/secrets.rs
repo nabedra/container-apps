@@ -22,7 +22,7 @@ use std::fmt;
 /// key, over the name and the value. Equal digests mean an identical value; `state.db` never
 /// holds an unkeyed hash a dictionary could reverse.
 pub(crate) fn value_digest(key: &crate::auth::DataKey, name: &str, value: &[u8]) -> Vec<u8> {
-    use ring::hmac;
+    use aws_lc_rs::hmac;
     let master = hmac::Key::new(hmac::HMAC_SHA256, &key.0);
     let derived = hmac::sign(&master, b"nca/secret-value-digest/v1");
     let key = hmac::Key::new(hmac::HMAC_SHA256, derived.as_ref());
@@ -122,8 +122,8 @@ pub(crate) struct DeclaredRef {
 }
 
 /// Every secret reference in one v2 declaration as stored in `app_decl.declared` (kind
-/// `App`) or `decl.declared` (`Cron`, `Webhook`, `UsageWebhook`; connections and machine scale
-/// hold none), in document order. Packages that check "the secret must exist at commit" (deploy
+/// `App`) or `decl.declared` (`Cron`, `Webhook`, `UsageWebhook`; connections, machine scale
+/// and updates hold none), in document order. Packages that check "the secret must exist at commit" (deploy
 /// of apps, crons, webhooks, the usage webhook) and the removal check use this one function, so
 /// a new place that can hold a reference is added here once.
 pub(crate) fn declared_secret_refs(kind: DeclKind, declared: &Value) -> Vec<DeclaredRef> {
@@ -198,7 +198,7 @@ pub(crate) fn declared_secret_refs(kind: DeclKind, declared: &Value) -> Vec<Decl
                 });
             }
         }
-        DeclKind::Connection | DeclKind::MachineScale => {}
+        DeclKind::Connection | DeclKind::MachineScale | DeclKind::Updates => {}
     }
     out
 }

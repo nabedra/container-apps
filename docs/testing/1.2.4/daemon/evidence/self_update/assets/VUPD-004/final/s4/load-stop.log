@@ -1,0 +1,287 @@
+== deploy
+{
+ "finished_wall": 1798029624.484,
+ "client": "deploy",
+ "endpoint": "https://172.31.204.11:7400",
+ "app": "rolling",
+ "apps": 5,
+ "started_wall": 1798028852.429,
+ "sent": 153,
+ "unfinished": 0,
+ "deploy_ok": 153,
+ "deploy_failed": 0,
+ "deploy_over_10s": 0,
+ "ready": 153,
+ "not_ready": 0,
+ "ready_states": {
+  "ready": 153
+ },
+ "max_deploy_ms": 1146.8,
+ "max_ready_ms": 20534.0,
+ "errors": []
+}
+== pod
+{
+ "finished_wall": 1798029616.568,
+ "client": "requests",
+ "url": "http://100.64.1.2:8080/",
+ "host": "100.64.1.2:8080",
+ "rate": 20,
+ "started_wall": 1798028851.989,
+ "sent": 15292,
+ "ok": 15292,
+ "failed": 0,
+ "failures": {},
+ "max_ms": 1019.7,
+ "first_failure_wall": null,
+ "last_failure_wall": null,
+ "p99_ms": 37.1,
+ "longest_gap_between_successes_s": 0.124
+}
+== route
+{
+ "finished_wall": 1798029616.596,
+ "client": "requests",
+ "url": "http://172.31.204.11/",
+ "host": "web.test",
+ "rate": 20,
+ "started_wall": 1798028851.699,
+ "sent": 15298,
+ "ok": 15298,
+ "failed": 0,
+ "failures": {},
+ "max_ms": 322.1,
+ "first_failure_wall": null,
+ "last_failure_wall": null,
+ "p99_ms": 22.8,
+ "longest_gap_between_successes_s": 0.106
+}
+== mev
+{
+ "finished_wall": 1798029616.668,
+ "client": "timeline",
+ "endpoints": [
+  "https://172.31.204.11:7400",
+  "https://172.31.204.12:7400",
+  "https://172.31.204.13:7400"
+ ],
+ "started_wall": 1798028851.352,
+ "polls": 154,
+ "poll_errors": 0,
+ "events": [
+  [
+   "machine.joined",
+   "0000000000000001",
+   1798028835.588
+  ],
+  [
+   "machine.ready",
+   "0000000000000001",
+   1798028835.588
+  ],
+  [
+   "machine.joined",
+   "0000000000000002",
+   1798028838.143
+  ],
+  [
+   "machine.ready",
+   "0000000000000002",
+   1798028838.143
+  ],
+  [
+   "machine.joined",
+   "0000000000000003",
+   1798028840.084
+  ],
+  [
+   "machine.ready",
+   "0000000000000003",
+   1798028840.084
+  ],
+  [
+   "machine.joined",
+   "0000000000000004",
+   1798028842.439
+  ],
+  [
+   "machine.ready",
+   "0000000000000004",
+   1798028842.439
+  ],
+  [
+   "machine.joined",
+   "0000000000000005",
+   1798028844.447
+  ],
+  [
+   "machine.ready",
+   "0000000000000005",
+   1798028844.447
+  ],
+  [
+   "machine.idle",
+   "0000000000000005",
+   1798029147.102
+  ],
+  [
+   "machine.idle",
+   "0000000000000004",
+   1798029152.102
+  ]
+ ],
+ "last_status": {
+  "version": "1.2.5",
+  "target": "1.2.6",
+  "state": "stopped",
+  "reason": "machine 0000000000000004 could not be updated: cannot write /usr/local/bin/.nca.new: Read-only file system (os error 30)",
+  "automatic": false,
+  "source": "https://172.31.204.40:8443",
+  "last_check": {
+   "at": 1798029362.341,
+   "result": "update",
+   "version": "1.2.6",
+   "message": "nca 1.2.6 is a newer release; the cluster moves to it"
+  },
+  "next_check": null,
+  "machines": [
+   {
+    "machine_id": "0000000000000001",
+    "role": "controller",
+    "version": "1.2.6",
+    "state": "updated",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000002",
+    "role": "controller",
+    "version": "1.2.6",
+    "state": "updated",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000003",
+    "role": "controller",
+    "version": "1.2.6",
+    "state": "updated",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000004",
+    "role": "worker",
+    "version": "1.2.5",
+    "state": "failed",
+    "reason": "cannot write /usr/local/bin/.nca.new: Read-only file system (os error 30)"
+   },
+   {
+    "machine_id": "0000000000000005",
+    "role": "worker",
+    "version": "1.2.5",
+    "state": "waiting",
+    "reason": null
+   }
+  ]
+ }
+}
+== timeline
+{
+ "finished_wall": 1798029616.682,
+ "client": "timeline",
+ "endpoints": [
+  "https://172.31.204.11:7400",
+  "https://172.31.204.12:7400",
+  "https://172.31.204.13:7400"
+ ],
+ "started_wall": 1798028850.966,
+ "polls": 766,
+ "poll_errors": 0,
+ "events": [
+  [
+   "update.available",
+   null,
+   1798029362.341
+  ],
+  [
+   "update.started",
+   null,
+   1798029362.341
+  ],
+  [
+   "update.machine_updated",
+   "0000000000000002",
+   1798029364.729
+  ],
+  [
+   "update.machine_updated",
+   "0000000000000003",
+   1798029366.909
+  ],
+  [
+   "update.machine_updated",
+   "0000000000000001",
+   1798029370.216
+  ],
+  [
+   "update.machine_failed",
+   "0000000000000004",
+   1798029370.831
+  ],
+  [
+   "update.stopped",
+   "0000000000000004",
+   1798029370.831
+  ]
+ ],
+ "last_status": {
+  "version": "1.2.5",
+  "target": "1.2.6",
+  "state": "stopped",
+  "reason": "machine 0000000000000004 could not be updated: cannot write /usr/local/bin/.nca.new: Read-only file system (os error 30)",
+  "automatic": false,
+  "source": "https://172.31.204.40:8443",
+  "last_check": {
+   "at": 1798029362.341,
+   "result": "update",
+   "version": "1.2.6",
+   "message": "nca 1.2.6 is a newer release; the cluster moves to it"
+  },
+  "next_check": null,
+  "machines": [
+   {
+    "machine_id": "0000000000000001",
+    "role": "controller",
+    "version": "1.2.6",
+    "state": "updated",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000002",
+    "role": "controller",
+    "version": "1.2.6",
+    "state": "updated",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000003",
+    "role": "controller",
+    "version": "1.2.6",
+    "state": "updated",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000004",
+    "role": "worker",
+    "version": "1.2.5",
+    "state": "failed",
+    "reason": "cannot write /usr/local/bin/.nca.new: Read-only file system (os error 30)"
+   },
+   {
+    "machine_id": "0000000000000005",
+    "role": "worker",
+    "version": "1.2.5",
+    "state": "waiting",
+    "reason": null
+   }
+  ]
+ }
+}

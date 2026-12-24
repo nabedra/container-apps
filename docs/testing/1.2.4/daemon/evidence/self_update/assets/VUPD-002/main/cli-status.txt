@@ -1,0 +1,13 @@
+version     1.2.6
+target      -
+state       idle
+automatic   true
+source      https://172.31.202.40:8443
+last check  2026-12-22T01:06:04Z
+result      the cluster is up to date: every machine runs nca 1.2.6, the version the source offers
+next check  2026-12-22T01:07:04Z
+
+MACHINE           ROLE        VERSION  STATE
+0000000000000001  controller  1.2.6    updated
+0000000000000002  controller  1.2.6    updated
+0000000000000003  controller  1.2.6    updated

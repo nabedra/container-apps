@@ -3,8 +3,8 @@
 //! to VCERT-005 of docs/testing/1.2.1/daemon/rubrics/certificates.csv).
 //!
 //! Every certificate is generated here with `rcgen` (a root, an intermediate and leaves). The
-//! keys of the key-encoding matrix are fixed TEST-ONLY keys: `ring` cannot generate RSA keys, and
-//! the SEC1, PKCS#1 and encrypted encodings are produced once with `openssl`.
+//! keys of the key-encoding matrix are fixed TEST-ONLY keys, in the SEC1, PKCS#1 and encrypted
+//! encodings that `openssl` made once.
 //!
 //! `// CONTRACT:` marks an assumption about an API the product does not show yet; each is listed
 //! in the hand-over so it can be adjusted in one pass after integration.
@@ -135,7 +135,7 @@ struct Leaf {
 impl Leaf {
     /// 12 lowercase hex characters of SHA-256 over the leaf DER.
     fn id(&self) -> String {
-        hex::encode(&ring::digest::digest(&ring::digest::SHA256, &self.der).as_ref()[..6])
+        hex::encode(&aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, &self.der).as_ref()[..6])
     }
 }
 
@@ -483,7 +483,7 @@ async fn rejects_bad_input() {
             der: cert.der().to_vec(),
         }
     };
-    // `ring` (so `rcgen::KeyPair`) refuses RSA under 2048 bits: issue the leaf for the public key.
+    // `rcgen::KeyPair` refuses RSA under 2048 bits: issue the leaf for the public key.
     let weak_key = SubjectPublicKeyInfo::from_pem(RSA1024_PUBLIC).unwrap();
     let weak = leaf(&pki, &["weak.example.com"], &weak_key);
 
@@ -663,6 +663,7 @@ fn picked(domain: &str, stored: &[CertificateMeta]) -> Option<String> {
 
 fn resolved(domain: &str, https: Https, certificate: Option<&str>) -> ResolvedRoute {
     ResolvedRoute {
+        until: None,
         app: "web".into(),
         name: domain.replace('.', "-"),
         domain: domain.into(),
@@ -670,6 +671,7 @@ fn resolved(domain: &str, https: Https, certificate: Option<&str>) -> ResolvedRo
         https,
         port: 8080,
         upstreams: vec!["10.0.0.2:8080".parse().unwrap()],
+        trial: None,
         certificate: certificate.map(str::to_string),
     }
 }
@@ -1223,7 +1225,9 @@ async fn renewal_and_removal() {
 // key at all). An infrastructure job accepts `capacity.needed`, which the cluster emits once an
 // app has been unplaceable for `capacity_grace` (30 s): an app requiring a machine label no
 // machine has stays pending. Both controllers get roomy machine facts first, and the leader must
-// report them, or the job has no capacity to run on.
+// report them, or the job has no capacity to run on. Since 1.2.2 a responder for
+// `capacity.needed` needs a `MachineScale`, and no event comes at its maximum: the batch declares
+// one with room for a worker.
 async fn responder_attempt_key(cluster: &Cluster, api: &V2) -> String {
     for node in &cluster.nodes {
         let local = &node.node.as_ref().unwrap().local;
@@ -1256,6 +1260,7 @@ async fn responder_attempt_key(cluster: &Cluster, api: &V2) -> String {
         },
     )
     .await;
+    let bounds = json!({"kind": "machine_scale", "spec": {"min": 0, "max": 2}});
     let job = json!({"kind": "job", "spec": {
         "id": "cert-responder", "image": "fixture/cert-responder:1", "on": ["capacity.needed"],
         "reserved_cpu": 0.1, "reserved_memory": 32 * 1024 * 1024, "timeout": 300_000,
@@ -1267,7 +1272,7 @@ async fn responder_attempt_key(cluster: &Cluster, api: &V2) -> String {
         "requires": {"pool": "certificate-responder-test"},
     }});
     v3(api, "POST", "/v3/deploy")
-        .json(json!({"resources": [job, unplaceable]}))
+        .json(json!({"resources": [bounds, job, unplaceable]}))
         .send()
         .await
         .ok();
@@ -1596,7 +1601,7 @@ async fn authorization_and_secrecy() {
 fn row_for(id: &str, created_at: Millis, not_after: Millis) -> CertificateRow {
     CertificateRow {
         id: id.into(),
-        fingerprint: ring::digest::digest(&ring::digest::SHA256, id.as_bytes())
+        fingerprint: aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, id.as_bytes())
             .as_ref()
             .to_vec(),
         domains: vec!["*.mapfre.es".into(), "mapfre.es".into()],

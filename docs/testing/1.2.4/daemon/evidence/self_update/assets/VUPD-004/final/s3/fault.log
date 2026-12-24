@@ -1,0 +1,6 @@
+table inet fix_block_source {
+	chain out {
+		type filter hook output priority filter - 10; policy accept;
+		ip daddr 172.31.204.40 drop
+	}
+}

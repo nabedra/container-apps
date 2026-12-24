@@ -1,0 +1,33 @@
+//! (1.2.4) `GET /v3/update` and `POST /v3/update:start` (v3.md "Updates").
+
+use super::deploy::{propose, read_barrier};
+use super::{Req, voter};
+use crate::api::http::{self, ApiResult};
+use crate::types::*;
+use crate::v2::wire;
+use axum::http::Uri;
+
+pub async fn get(r: Req) -> ApiResult {
+    read_barrier(&r).await?;
+    let (cluster, state) = voter(&r.ctx)?;
+    http::ok(&state.update_status(&cluster.identity.cluster.to_string(), now_ms())?)
+}
+
+/// Asks the source on the controller that got the call, commits what it found (which starts the
+/// update when there is one) and answers with the status.
+pub async fn start(uri: Uri, r: Req) -> ApiResult {
+    if !r.body.iter().all(u8::is_ascii_whitespace) {
+        let _: wire::Empty = r.json()?;
+    }
+    read_barrier(&r).await?;
+    let (cluster, state) = voter(&r.ctx)?;
+    let leader = cluster.raft.as_ref().and_then(|raft| raft.leader());
+    let found =
+        crate::update::cluster::check(&r.ctx.cfg, state, leader.map(|leader| leader.id)).await?;
+    let op = UpdateOp::Checked {
+        by_hand: true,
+        found,
+    };
+    propose(&r, &uri, Command::Update { op }).await?;
+    http::ok(&state.update_status(&cluster.identity.cluster.to_string(), now_ms())?)
+}

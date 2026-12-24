@@ -1,0 +1,37 @@
+11:52:44 begin a; waited 0s for clusters (clusters_up=4);  11:52:44 up 3 days, 12:36,  2 users,  load average: 4.30, 1.84, 1.86; compile jobs: 14
+12:12:38 run.sh a exit 0
+12:12:38 analyze a exit 0
+on_point True missing [] {'1_one_complete_binary': True, '2_nca_version_runs': True, '3_active_within_120s': True, '4_all_on_B_within_600s': True, '5_idle_no_target': True, '6_events': True, '7_no_failed_request': True, '9_runs_A_or_B_and_rejoined': True}
+requests 1251 failed 0 max_ms 40.9 back 2.451 all_B 97.16
+12:12:39 begin b; waited 0s for clusters (clusters_up=5);  12:12:39 up 3 days, 12:56,  2 users,  load average: 6.53, 9.16, 8.90; compile jobs: 4
+12:16:22 run.sh b exit 0
+12:16:22 analyze b exit 0
+on_point True missing [] {'1_one_complete_binary': True, '2_nca_version_runs': True, '3_active_within_120s': True, '4_all_on_B_within_600s': True, '5_idle_no_target': True, '6_events': True, '7_no_failed_request': True, '9_runs_A_or_B_and_rejoined': True}
+requests 1251 failed 0 max_ms 189.6 back 3.633 all_B 96.106
+12:16:22 begin c; waited 0s for clusters (clusters_up=3);  12:16:22 up 3 days, 12:59,  2 users,  load average: 7.10, 7.93, 8.45; compile jobs: 4
+12:21:26 run.sh c exit 0
+12:21:26 analyze c exit 0
+on_point True missing [] {'1_one_complete_binary': True, '2_nca_version_runs': True, '3_active_within_120s': True, '4_all_on_B_within_600s': True, '5_idle_no_target': True, '6_events': True, '7_no_failed_request': True, '9_runs_A_or_B_and_rejoined': True}
+requests 1186 failed 0 max_ms 19.0 back 2.69 all_B 91.096
+12:21:26 begin d; waited 0s for clusters (clusters_up=2);  12:21:26 up 3 days, 13:04,  2 users,  load average: 7.09, 7.27, 8.05; compile jobs: 4
+12:27:21 run.sh d exit 0
+12:27:21 analyze d exit 0
+on_point True missing [] {'1_one_complete_binary': True, '2_nca_version_runs': True, '3_active_within_120s': True, '4_all_on_B_within_600s': True, '5_idle_no_target': True, '6_events': True, '7_no_failed_request': True, '9_runs_A_or_B_and_rejoined': True}
+requests 1219 failed 0 max_ms 325.1 back 2.853 all_B 93.112
+12:27:21 begin e; waited 0s for clusters (clusters_up=2);  12:27:21 up 3 days, 13:10,  2 users,  load average: 13.04, 10.46, 9.20; compile jobs: 4
+12:39:07 run.sh e exit 0
+12:39:07 analyze e exit 0
+on_point True missing [] {'1_one_complete_binary': True, '2_nca_version_runs': True, '3_active_within_120s': True, '4_all_on_B_within_600s': True, '5_idle_no_target': True, '6_events': True, '7_no_failed_request': True, '9_runs_A_or_B_and_rejoined': True}
+requests 1524 failed 0 max_ms 1006.4 back 32.2 all_B 124.123
+12:39:07 begin f; waited 0s for clusters (clusters_up=2);  12:39:07 up 3 days, 13:22,  2 users,  load average: 3.12, 7.60, 9.11; compile jobs: 4
+12:42:23 run.sh f exit 0
+12:42:23 analyze f exit 0
+on_point True missing [] {'1_one_complete_binary': True, '2_nca_version_runs': True, '3_active_within_120s': True, '4_all_on_B_within_600s': True, '5_idle_no_target': True, '6_events': True, '7_no_failed_request': True, '8_new_leader_no_repeat': True, '9_runs_A_or_B_and_rejoined': True}
+requests 1175 failed 0 max_ms 31.8 back 3.013 all_B 89.983
+12:42:24 drive end: a b c d e f
+12:52:26 begin control; waited 0s for clusters (clusters_up=0);  12:52:26 up 3 days, 13:35,  2 users,  load average: 1.38, 2.28, 5.12; compile jobs: 4
+12:57:02 run.sh control exit 0
+12:57:02 analyze control exit 0
+on_point True missing [] {'1_one_complete_binary': False, '2_nca_version_runs': False}
+requests 1863 failed 0 max_ms 202.6 back None all_B None
+12:57:02 drive end: control

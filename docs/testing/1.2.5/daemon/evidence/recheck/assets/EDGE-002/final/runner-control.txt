@@ -1,0 +1,19 @@
+start 2026-12-23T10:46:40Z  10:46:40 up 13 min,  0 users,  load average: 1.61, 1.08, 0.63
+run https://github.com/nabedra/container-apps/actions/runs/51311210640
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+kernel 7.0.0-1021-aws x86_64, 4 CPUs, 15700 MiB
+free where the fixture looks: 86G
+docker 29.4.2
+Python 3.14.4
+AppArmor on the host: wg (enforce)
+runner firmware, sys_vendor: Amazon EC2
+commit of the checkout 97812e56d06640b3d02ea72bb771dc3b78e5c3e6
+files outside docs/ that differ from 982a4fc91a42772c5fa132d4d274b8cabb553455: 0
+built binary: 38835608 bytes, sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd, nca 1.2.5 (admin API v3); the shipping binary's sha256 is 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd; the same: yes
+ daemon/src/scheduler/liveness.rs | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+control build (debug): 107 s
+control binary sha256 a38e177778e680e12905361607b01a5bdd9db996db99effa12c192b0160fd6be
+== control: start 2026-12-23T10:48:28Z  10:48:28 up 14 min,  0 users,  load average: 2.26, 1.51, 0.84
+RESULT control: run.sh ended 1 at 2026-12-23T10:49:23Z
+end 2026-12-23T10:49:23Z  10:49:23 up 15 min,  0 users,  load average: 1.16, 1.35, 0.82; Docker objects left with prefix nca-e2: 0

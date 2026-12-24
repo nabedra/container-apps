@@ -1,0 +1,52 @@
+start call at 15:33:17.943 UTC; update.started 0.75 s after it
+  mark   -402.7 runner: 82 GB free on / (there is no C:) (load 1.83 0.63 0.23)
+  mark  -402.67 clusters up before mine: 0 (load 1.83 0.63 0.23)
+  mark  -402.66 up (load 1.83 0.63 0.23)
+  mark  -346.32 leader m1, followers m2 m3, failing m2 (0000000000000002) (load 2.10 0.88 0.34)
+  mark  -339.42 pod-address client target: 100.64.2.2:8080 web:2:57 m3 (load 2.60 1.04 0.39)
+  mark  -337.22 clients started; deploy endpoint https://172.31.204.11:7400 (m1) (load 2.60 1.04 0.39)
+  mark  -284.97 holding the start call until 337.2 s after 'clients started', the laptop run's warm-up (284.954 s from now) (load 1.82 1.09 0.45)
+  mark      0.0 start (load 1.42 1.27 0.68)
+  mark     8.29 wait first done (load 1.31 1.25 0.67)
+  mark   245.02 observation at 245.0 s after start (load 0.57 0.95 0.68)
+  mark   265.91 end (load 0.55 0.92 0.68)
+
+requests
+  route: 11823 sent, 0 failed; before the start call 6762 sent 0 failed; after it 5061 sent 0 failed; first -338.08 s, last 253.02 s
+      median 1.8 ms, p99 5.7 ms, p99.9 39.2 ms, max 62.7 ms; over 500 ms 0, over 1000 ms 0; max late_ms 3.1
+      slow:  -287.68 s 62.7 ms status 200 ok True
+      slow:   249.92 s 62.6 ms status 200 ok True
+      slow:    34.52 s 62.5 ms status 200 ok True
+      slow:    81.12 s 62.5 ms status 200 ok True
+      slow:  -289.53 s 61.8 ms status 200 ok True
+  pod: 11821 sent, 0 failed; before the start call 6761 sent 0 failed; after it 5060 sent 0 failed; first -338.02 s, last 252.98 s
+      median 1.0 ms, p99 3.9 ms, p99.9 20.5 ms, max 72.3 ms; over 500 ms 0, over 1000 ms 0; max late_ms 3.3
+      slow:  -286.77 s 72.3 ms status 200 ok True
+      slow:   250.63 s 71.7 ms status 200 ok True
+      slow:  -287.07 s 71.4 ms status 200 ok True
+      slow:   250.73 s 71.3 ms status 200 ok True
+      slow:   250.84 s 70.7 ms status 200 ok True
+  deploy before the start call: 68 calls, 0 failed, 0 over 10 s, slowest 189.4 ms, not Ready 0
+  deploy after it: 51 calls, 0 failed, 0 over 10 s, slowest 174.2 ms, not Ready 0
+
+host, from probe.jsonl
+  122 samples -340.22..264.78 s; 1-minute load 0.52 to 3.01; CPU pressure some avg10 up to 31.48 %
+    warm-up: load 0.64 to 3.01, pressure avg10 up to 31.48 %
+    after start: load 0.52 to 1.71, pressure avg10 up to 11.98 %
+
+cgroups, from probe.jsonl (periods throttled/all, throttled time) warm-up | after the start call
+  m1 machine          cpu.max '200000 100000' gone in 0 samples: 0/3400, 0.0 s, used 35.1 CPU s | 0/2599, 0.0 s, used 28.5 CPU s
+  m1 nca-caddy        cpu.max 'max 100000' gone in 0 samples: 0/0, 0.0 s, used 7.6 CPU s | 0/0, 0.0 s, used 5.6 CPU s
+  m1 nca-caddy-dns    cpu.max 'max 100000' gone in 0 samples: 0/0, 0.0 s, used 1.2 CPU s | 0/0, 0.0 s, used 0.9 CPU s
+  m1 web/main/0       cpu.max '5000 100000' gone in 0 samples: 3/1583, 0.2 s, used 1.1 CPU s, ListenOverflows 0 ListenDrops 0 TCPReqQFullDrop 0 TCPTimeouts 0 | 3/1168, 0.2 s, used 0.8 CPU s, ListenOverflows 0 ListenDrops 0 TCPReqQFullDrop 0 TCPTimeouts 0
+  m2 machine          cpu.max '200000 100000' gone in 0 samples: 0/3325, 0.0 s, used 24.3 CPU s | 0/2519, 0.0 s, used 19.4 CPU s
+  m2 nca-caddy        cpu.max 'max 100000' gone in 0 samples: 0/0, 0.0 s, used 0.3 CPU s | 0/0, 0.0 s, used 0.2 CPU s
+  m2 nca-caddy-dns    cpu.max 'max 100000' gone in 0 samples: 0/0, 0.0 s, used 0.6 CPU s | 0/0, 0.0 s, used 0.5 CPU s
+  m2 web/main/1       cpu.max '5000 100000' gone in 0 samples: 3/1593, 0.2 s, used 1.1 CPU s, ListenOverflows 0 ListenDrops 0 TCPReqQFullDrop 0 TCPTimeouts 0 | 5/1163, 0.5 s, used 0.8 CPU s, ListenOverflows 0 ListenDrops 0 TCPReqQFullDrop 0 TCPTimeouts 0
+  m3 machine          cpu.max '200000 100000' gone in 0 samples: 0/3397, 0.0 s, used 15.5 CPU s | 0/2584, 0.0 s, used 13.4 CPU s
+  m3 web/main/2       cpu.max '5000 100000' gone in 0 samples: 7/3345, 0.4 s, used 4.5 CPU s, ListenOverflows 0 ListenDrops 0 TCPReqQFullDrop 0 TCPTimeouts 0 | 4/2470, 0.4 s, used 3.3 CPU s, ListenOverflows 0 ListenDrops 0 TCPReqQFullDrop 0 TCPTimeouts 0
+  m4 machine          cpu.max '200000 100000' gone in 0 samples: 0/2724, 0.0 s, used 8.9 CPU s | 0/2098, 0.0 s, used 7.8 CPU s
+  m4 web/main/3       cpu.max '5000 100000' gone in 0 samples: 4/1548, 0.2 s, used 1.1 CPU s, ListenOverflows 0 ListenDrops 0 TCPReqQFullDrop 0 TCPTimeouts 0 | 3/1150, 0.3 s, used 0.8 CPU s, ListenOverflows 0 ListenDrops 0 TCPReqQFullDrop 0 TCPTimeouts 0
+  m5 machine          cpu.max '200000 100000' gone in 0 samples: 0/1757, 0.0 s, used 7.1 CPU s | 0/1356, 0.0 s, used 6.1 CPU s
+
+failed requests: 0

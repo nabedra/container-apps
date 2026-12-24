@@ -8,7 +8,9 @@
 //! logs / exec / metrics paths the API calls on the machine that hosts an instance.
 
 pub(crate) mod authorization;
+mod aws_role; // 1.2.6
 pub(crate) mod certificates; // 1.2.1
+mod events; // 1.2.5
 pub mod facts; // 1.1.0: P6
 pub mod health;
 pub mod images; // 1.2.2 image collection
@@ -22,6 +24,7 @@ pub mod scrape; // 1.1.0: P9
 pub(crate) mod secrets;
 pub(crate) mod start_occurrences;
 pub mod status;
+mod trials; // 1.2.6 the trials of new versions
 pub mod usage; // 1.1.0: P10
 pub mod view;
 pub(crate) mod volume_observer;
@@ -51,10 +54,14 @@ pub struct MachineContext {
     pub status: status::StatusSender,
     /// (1.2.2) The wake listener's state: the routes of the last successful proxy load.
     pub wake: wake::Wake,
+    /// (1.2.6) The automatic domains this machine's ingress answers for.
+    pub automatic: certificates::Answering,
     pub secret_cache_key: crate::auth::DataKey,
     pub(crate) authorization: Arc<authorization::Authorizer>,
     /// DNS table updates go to `net::dns`.
     pub dns: crate::net::dns::DnsHandle,
+    /// Which machines the gossip knows alive ([`voters`]).
+    pub swim: crate::swim::SwimHandle,
     /// (D) Client TLS with this machine's certificate, for peer calls to voters.
     pub peer_tls: Arc<rustls::ClientConfig>,
     /// (D) Set to `true` when a voter answered `gone` and every `nca` container was removed
@@ -63,16 +70,35 @@ pub struct MachineContext {
     /// Amazon ECR tokens: instance-role logins this machine signs, and (on a voter) logins
     /// signed with keys from secrets for the machines it serves.
     pub ecr: Arc<crate::ecr::EcrTokens>,
-    /// Bumped after this machine started a job attempt's container: a log follow waiting for
-    /// it looks again (`joblogs::stream`).
-    pub job_started: Arc<tokio::sync::watch::Sender<u64>>,
+    /// Bumped after this machine started a container: the health checks of a pod begin at once
+    /// (`health::run`), and a log follow waiting for a job attempt looks again
+    /// (`joblogs::stream`).
+    pub started: Arc<tokio::sync::watch::Sender<u64>>,
+    /// (1.2.5) Sent when a container ended or a network went (`events`): the reconciler and the
+    /// health checks look at once.
+    pub ended: Arc<tokio::sync::watch::Sender<()>>,
     /// (1.2.2) Keeps a start and the removal of its image apart (`images`).
     pub images: images::ImageLocks,
 }
 
+/// The voters to call: the known ones without those the gossip holds suspect, dead or left, so
+/// that no call waits for a controller that is gone. All of them when none is left: this
+/// machine may be the one that is cut off.
+pub fn voters(ctx: &MachineContext) -> Vec<SocketAddr> {
+    let known = known_voters(ctx);
+    let members = ctx.swim.members();
+    // An address can have two members: a removed machine and the one that joined after it.
+    let gone = |addr: &SocketAddr| {
+        let mut at = members.iter().filter(|m| m.addr == *addr).peekable();
+        at.peek().is_some() && at.all(|m| m.liveness != crate::swim::Liveness::Alive)
+    };
+    let alive: Vec<_> = known.iter().copied().filter(|a| !gone(a)).collect();
+    if alive.is_empty() { known } else { alive }
+}
+
 /// The voters' peer endpoints from `local.db`, or from the view while it could not be stored
 /// there (a full disk).
-pub fn voters(ctx: &MachineContext) -> Vec<SocketAddr> {
+fn known_voters(ctx: &MachineContext) -> Vec<SocketAddr> {
     if ctx.view.unstored()
         && let Some(listed) = ctx
             .view
@@ -101,9 +127,33 @@ pub fn peer_client(ctx: &MachineContext, addr: SocketAddr) -> crate::api::client
     }
 }
 
-/// Starts view sync, the reconciler loop, health checks and status sending.
+/// How often and for how long a machine that just joined asks again after a refusal: each
+/// controller refuses it until it has fetched the roster that lists it, which it does when it
+/// applies the join.
+const JOIN_RETRY: Duration = Duration::from_millis(100);
+const JOIN_RETRY_FOR: Duration = Duration::from_secs(10);
+
+/// The first seconds of a machine that just joined: a daemon that starts without a view.
+struct Joining(Option<tokio::time::Instant>);
+
+impl Joining {
+    fn new(ctx: &MachineContext) -> Joining {
+        let joined = ctx.view.current().is_none();
+        Joining(joined.then(|| tokio::time::Instant::now() + JOIN_RETRY_FOR))
+    }
+
+    /// Whether `e` is the refusal that ends by itself, within that time.
+    fn refused(&self, e: &Error) -> bool {
+        e.code == crate::ErrorCode::Forbidden
+            && self.0.is_some_and(|end| tokio::time::Instant::now() < end)
+    }
+}
+
+/// Starts view sync, the reconciler loop, health checks and status sending. `joined_epoch`: see
+/// [`authorization::refresh`].
 pub async fn start(
     ctx: MachineContext,
+    joined_epoch: tokio::sync::watch::Receiver<u64>,
     shutdown: tokio::sync::watch::Receiver<bool>,
 ) -> Result<Vec<tokio::task::JoinHandle<()>>> {
     if *ctx.gone.borrow() {
@@ -112,6 +162,7 @@ pub async fn start(
     let mut tasks = Vec::new();
     tasks.push(tokio::spawn(authorization::refresh(
         ctx.clone(),
+        joined_epoch,
         shutdown.clone(),
     )));
     tasks.push(tokio::spawn(authorization::enforce_overlay(
@@ -121,6 +172,7 @@ pub async fn start(
     tasks.push(tokio::spawn(publish_overlay(ctx.clone(), shutdown.clone())));
     tasks.push(tokio::spawn(view::sync(ctx.clone(), shutdown.clone())));
     tasks.push(tokio::spawn(reconciler::run(ctx.clone(), shutdown.clone())));
+    tasks.push(tokio::spawn(events::run(ctx.clone(), shutdown.clone())));
     tasks.push(tokio::spawn(status::send_loop(
         ctx.clone(),
         shutdown.clone(),
@@ -130,22 +182,36 @@ pub async fn start(
     tasks.push(tokio::spawn(usage::run(ctx.clone(), shutdown.clone())));
     // (1.2.2) Removal of the images this machine pulled and no longer uses.
     tasks.push(tokio::spawn(images::run(ctx.clone(), shutdown.clone())));
+    // Deletion of the stored job run logs past the age limit.
+    tasks.push(tokio::spawn(joblogs::run(ctx.clone(), shutdown.clone())));
     // (1.2.2) On ingress machines: the wake listener and the route activity reports.
     tasks.push(tokio::spawn(wake::serve(ctx.clone(), shutdown.clone())));
+    tasks.push(tokio::spawn(trials::run(ctx.clone(), shutdown.clone())));
     tasks.push(tokio::spawn(route_activity::run(
         ctx.clone(),
         shutdown.clone(),
     )));
     // (1.2.2) On ingress machines: the probes of the machines behind the loaded routes.
     tasks.push(tokio::spawn(reach::run(ctx.clone(), shutdown.clone())));
+    // (1.2.6) On ingress machines: the ingress itself, and its move from Caddy.
+    tasks.push(tokio::spawn(edge(ctx.clone(), shutdown.clone())));
     tasks.push(tokio::spawn(feed(ctx, shutdown)));
     Ok(tasks)
+}
+
+async fn edge(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bool>) {
+    tokio::select! {
+        _ = shutdown.changed() => {}
+        _ = ctx.proxy.run(&ctx) => {}
+    }
 }
 
 /// Publish once per daemon start. A restarted machine can rotate its local key without
 /// rejoining. Repeated proposals for the same public identity are idempotent.
 async fn publish_overlay(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bool>) {
+    let joining = Joining::new(&ctx);
     loop {
+        let mut wait = ctx.cfg.machine_reconcile_interval;
         tokio::select! {
             _ = shutdown.changed() => return,
             result = ctx.net.overlay_identity() => match result {
@@ -162,7 +228,12 @@ async fn publish_overlay(ctx: MachineContext, mut shutdown: tokio::sync::watch::
                         };
                         match result {
                             Ok(Ok(())) => return,
-                            Ok(Err(e)) => tracing::debug!(voter = %addr, error = %e, "overlay publication failed"),
+                            Ok(Err(e)) => {
+                                tracing::debug!(voter = %addr, error = %e, "overlay publication failed");
+                                if joining.refused(&e) {
+                                    wait = JOIN_RETRY;
+                                }
+                            }
                             Err(_) => tracing::debug!(voter = %addr, "overlay publication timed out"),
                         }
                     }
@@ -172,7 +243,7 @@ async fn publish_overlay(ctx: MachineContext, mut shutdown: tokio::sync::watch::
         }
         tokio::select! {
             _ = shutdown.changed() => return,
-            _ = tokio::time::sleep(ctx.cfg.machine_reconcile_interval) => {}
+            _ = tokio::time::sleep(wait) => {}
         }
     }
 }
@@ -266,7 +337,7 @@ async fn apply_authorized_overlay(
 fn unreachable_machines(view: &View) -> std::collections::BTreeSet<MachineId> {
     let mut ready: std::collections::BTreeMap<MachineId, bool> = Default::default();
     for e in &view.endpoints {
-        *ready.entry(e.machine).or_default() |= e.ready;
+        *ready.entry(e.machine).or_default() |= e.ready || e.trial.is_some();
     }
     ready
         .into_iter()
@@ -294,14 +365,14 @@ async fn check_overlay_sessions(ctx: &MachineContext, view: &View, peers: &[Peer
     }
 }
 
-/// CoreDNS and Caddy outlive a graceful daemon shutdown. Their static hosts
-/// file cannot enforce future deadlines. Drain only time-limited routes here
+/// CoreDNS and Caddy outlive a graceful daemon shutdown (our own ingress knows the deadlines:
+/// `ResolvedRoute::until`). Their static hosts file cannot enforce future deadlines. Drain only time-limited routes here
 /// and let the next feed restore any that are still live after restart.
 async fn withdraw_timed_routes(ctx: &MachineContext) {
     let Some(v) = ctx.view.current() else {
         return;
     };
-    if *ctx.gone.borrow() || !crate::proxy::is_ingress(&v.record) {
+    if *ctx.gone.borrow() || !crate::proxy::is_ingress(&v.record) || !ctx.proxy.caddy() {
         return;
     }
     let mut routes = crate::net::routes_from_view(&v);
@@ -309,6 +380,7 @@ async fn withdraw_timed_routes(ctx: &MachineContext) {
     for route in &mut routes {
         if view::app_runtime(&v, &route.app).is_some() {
             route.upstreams.clear();
+            route.trial = None;
             changed = true;
         }
     }
@@ -316,7 +388,7 @@ async fn withdraw_timed_routes(ctx: &MachineContext) {
         return;
     }
     // The cached keys only: no voter call on the way out.
-    let certs = certificates::loaded(ctx, &v, &routes, None).await;
+    let certs = certificates::all_loaded(ctx, &v, &routes, None).await;
     if let Err(e) = ctx.proxy.load(&routes, &certs).await {
         tracing::warn!("unable to withdraw temporary routes on shutdown: {e}");
     }
@@ -325,6 +397,23 @@ async fn withdraw_timed_routes(ctx: &MachineContext) {
 /// Feeds DNS, the overlay and policy, and (on ingress machines) the proxy from each new
 /// view; retries a failed host call on the next change or every reconcile interval.
 async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bool>) {
+    // The views the proxy of an ingress machine loaded, reported in order and each once the
+    // proxy is past it (decision 55), while the next view is already fed.
+    type Loaded = (tokio::time::Instant, Arc<View>, Option<Vec<ResolvedRoute>>);
+    let (proxied, mut settling) = tokio::sync::mpsc::unbounded_channel::<Loaded>();
+    let status = ctx.status.clone();
+    tokio::spawn(async move {
+        while let Some((at, view, routes)) = settling.recv().await {
+            tokio::time::sleep_until(at).await;
+            match routes {
+                Some(routes) => status.routes_loaded(&view, &routes),
+                None => status.view_loaded(&view),
+            }
+        }
+    });
+    let proxied = |view: &Arc<View>, routes: Option<Vec<ResolvedRoute>>| {
+        let _ = proxied.send((ctx.proxy.settled_at(), view.clone(), routes));
+    };
     const OVERLAY_REPAIR_INTERVAL: Duration = Duration::from_secs(15);
     let mut maintenance = tokio::time::interval_at(
         tokio::time::Instant::now() + OVERLAY_REPAIR_INTERVAL,
@@ -351,8 +440,10 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
         if let Some(v) = current {
             let (v, elapsed, next) = view::service_view(v, now_ms());
             next_deadline = next;
-            let ingress = v.record.info.ingress
-                || v.record.info.labels.get("ingress").map(String::as_str) == Some("true");
+            let ingress = crate::proxy::is_ingress(&v.record);
+            if ingress {
+                ctx.proxy.see(&v);
+            }
             // The voter can advance the endpoint book after the rest of the same view.
             let stamp = (v.cursor, v.sections_hash, v.endpoints_digest, elapsed);
             if let Some((_, peers)) = last_ok.as_ref().filter(|(loaded, _)| *loaded == stamp) {
@@ -364,19 +455,21 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                     tracing::warn!("overlay repair failed: {e}");
                 }
                 if ingress {
-                    // Restart Caddy after an exit, even if its route config has not changed.
+                    // Start the ingress again after an exit, even if its route config has not changed.
                     let routes = crate::net::routes_from_view(&v);
-                    let certs = certificates::loaded(&ctx, &v, &routes, Some(&mut keys)).await;
+                    let certs = certificates::all_loaded(&ctx, &v, &routes, Some(&mut keys)).await;
                     match ctx.proxy.load(&routes, &certs).await {
                         Ok(()) => {
+                            ctx.automatic.loaded();
                             ctx.wake.loaded(&routes);
-                            ctx.status.routes_loaded(&v, &routes);
+                            proxied(&v, Some(routes));
                         }
                         Err(e) => tracing::warn!("proxy load failed: {e}"),
                     }
                 }
             } else {
                 let block = v.record.block;
+                let began = std::time::Instant::now();
                 match prepare_feed(v.clone(), dns_of, ingress).await {
                     Ok(inputs) => {
                         let askers = (askers_of.as_ref() != Some(&inputs.askers))
@@ -399,18 +492,16 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                                 ok = false;
                             }
                         }
+                        let network = began.elapsed();
                         if let Some(routes) = inputs.routes {
                             let certs =
-                                certificates::loaded(&ctx, &v, &routes, Some(&mut keys)).await;
+                                certificates::all_loaded(&ctx, &v, &routes, Some(&mut keys)).await;
+                            ctx.wake.loading(&routes);
                             match ctx.proxy.load(&routes, &certs).await {
-                                Ok(()) if ok => {
-                                    ctx.wake.loaded(&routes);
-                                    ctx.status.routes_loaded(&v, &routes);
-                                }
-                                // The resolver and proxy are past this view (decision 55).
                                 Ok(()) => {
+                                    ctx.automatic.loaded();
                                     ctx.wake.loaded(&routes);
-                                    ctx.status.view_loaded(&v);
+                                    proxied(&v, ok.then_some(routes));
                                 }
                                 Err(e) => {
                                     tracing::warn!("proxy load failed: {e}");
@@ -421,6 +512,13 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                             // No proxy here: the resolver is past this view (decision 55).
                             ctx.status.view_loaded(&v);
                         }
+                        tracing::debug!(
+                            cursor = v.cursor,
+                            endpoints_at = v.endpoints_at,
+                            ?network,
+                            took = ?began.elapsed(),
+                            "view fed to the network"
+                        );
                         if ok {
                             last_ok = Some((stamp, inputs.peers));
                         }
@@ -551,7 +649,7 @@ pub async fn exec(
         .map_err(|_| Error::unavailable("exec timed out"))?
 }
 
-/// Usage of this machine's instances (`/v1/metrics`, autoscaling input).
+/// Usage of this machine's instances (autoscaling input).
 pub async fn metrics(ctx: &MachineContext) -> Result<Vec<(InstanceId, Usage)>> {
     let mut out = Vec::new();
     for c in ctx.runtime.list().await? {

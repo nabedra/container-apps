@@ -7,7 +7,8 @@
 //!
 //! - Start-up tolerance: while the startup check has not passed, for at most its
 //!   `interval x retries` (5 minutes for a v2 pod, DECISIONS 11), the pod gets no traffic and
-//!   no failure restarts it.
+//!   no failure restarts it. It is tried as soon as the container runs and then at waits that
+//!   widen to its interval ([`startup_wait`]), so a pod is ready soon after it listens.
 //! - Readiness gates the `Ready` status, which gates DNS, routes and the rollout. Without a
 //!   readiness check (or without a port for a network check) a running container is ready.
 //!   A pod whose container runs and which is not ready reads `running` (v2.md §9,
@@ -162,14 +163,6 @@ pub async fn probe(
     }
 }
 
-/// Per-instance probe state: consecutive failures against `retries`.
-#[derive(Debug, Default)]
-pub struct ProbeState {
-    pub started: bool,
-    pub ready: bool,
-    pub failures: u32,
-}
-
 /// A check with the pod's first port filled in for HTTP checks that name none. `None` for an
 /// HTTP check of a pod without a port: an app without a port has no network probe.
 fn with_port(check: &HealthCheck, pod: &Pod) -> Option<HealthCheck> {
@@ -184,8 +177,21 @@ fn with_port(check: &HealthCheck, pod: &Pod) -> Option<HealthCheck> {
 
 /// The start-up tolerance of a check: its `interval x retries` (2 s x 150 = 5 minutes for a
 /// v2 pod, DECISIONS 11).
-fn tolerance(c: &HealthCheck) -> Duration {
+pub(super) fn tolerance(c: &HealthCheck) -> Duration {
     interval(c).saturating_mul(c.retries.max(1))
+}
+
+/// The wait before the next try of a startup check that has been failing for `waited`: a fixed
+/// part of that time, at most the check's interval. A network check is one connection from this
+/// host, so a pod that listens after `t` is seen at most a sixteenth of `t` later (about 100
+/// tries before it is down to one per interval). A command starts a process in the pod: a
+/// quarter of `t`, about 30 tries.
+fn startup_wait(waited: Duration, check: &HealthCheck) -> Duration {
+    let (part, least) = match check.probe {
+        Probe::Exec { .. } => (4, Duration::from_millis(10)),
+        Probe::Http { .. } | Probe::Tcp { .. } => (16, Duration::from_millis(5)),
+    };
+    (waited / part).max(least).min(interval(check))
 }
 
 /// How long a `Ready` report waits for the container exit reported before it to be committed.
@@ -314,7 +320,9 @@ async fn restart(ctx: &super::MachineContext, alloc: &ViewAllocation, id: &Conta
         Ok(true) => {
             ctx.net
                 .guard_pods(&[(id.clone(), alloc.record.ip)], true)
-                .await
+                .await;
+            // Its watcher ended with the run that was stopped.
+            ctx.started.send_modify(|n| *n = n.wrapping_add(1));
         }
         Ok(false) => return,
         Err(e) => {
@@ -363,17 +371,18 @@ async fn watch(
         // Start-up tolerance: not ready, and no failure restarts the pod, until the startup
         // check passes or its tolerance ends; after that the liveness rule decides.
         if let Some(check) = &startup {
-            let until = tokio::time::Instant::now() + tolerance(check);
+            let began = tokio::time::Instant::now();
             loop {
                 if probe(ctx.runtime.as_ref(), &id, ip, check).await == ProbeResult::Success {
                     break;
                 }
-                if tokio::time::Instant::now() >= until {
+                let waited = began.elapsed();
+                if waited >= tolerance(check) {
                     tracing::info!(instance = %alloc.record.instance,
                         "startup check still failing after the start-up tolerance");
                     break;
                 }
-                tokio::time::sleep(interval(check)).await;
+                tokio::time::sleep(startup_wait(waited, check)).await;
             }
         }
         let mut ready = readiness.is_none();
@@ -509,6 +518,8 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
     let mut watchers: HashMap<(AllocKey, ContainerId), Watcher> = HashMap::new();
     let last = |k: &AllocKey| ctx.status.last(&k.instance, k.generation, k.allocated_at);
     let restarts: Restarts = Arc::default();
+    let mut started = ctx.started.subscribe();
+    let mut ended = ctx.ended.subscribe();
     let tick = ctx
         .cfg
         .machine_reconcile_interval
@@ -517,6 +528,9 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
         if *shutdown.borrow() || *ctx.gone.borrow() {
             break;
         }
+        // Marked seen before the listing: a start during it is looked at right after.
+        started.borrow_and_update();
+        ended.borrow_and_update();
         if let (Some(view), Ok(observed)) = (ctx.view.current(), ctx.runtime.list().await) {
             let mut wanted = HashMap::new();
             let mut paused = Vec::new();
@@ -569,6 +583,9 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
         }
         tokio::select! {
             _ = tokio::time::sleep(tick) => {}
+            // A container the reconciler just started is checked without waiting for the tick.
+            r = started.changed() => if r.is_err() { break },
+            r = ended.changed() => if r.is_err() { break },
             _ = shutdown.changed() => {}
         }
     }

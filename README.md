@@ -8,44 +8,49 @@ instead of a separate control plane, and want to describe their infrastructure i
 It comes in two parts:
 
 - **`nca`**: one binary, installed on every machine. It is the daemon (membership, replicated
-  state, scheduling, Docker containers, a WireGuard network between machines, routes through
-  Caddy, events) and the command line.
+  state, scheduling, Docker containers, a WireGuard network between machines, routes with
+  their HTTPS certificates, events) and the command line.
 - **`nabedra_container_apps`**: a Python SDK (Python 3.11 or later, standard library only) that
   declares apps and administers a cluster from any computer. It runs nothing itself and keeps no
   state file.
 
-**[1.2.3](docs/release-1.2.3.md).** The daemon, CLI and Python client use [admin API v3](docs/api/v3.md). 1.2.3 takes prices out of the cluster: it posts usage, with each workload's labels, to a signed webhook and keeps no usage history; your receiver applies the prices. Label quotas bound what an account can start between two reports, and network bytes are metered per pod. It reads no state written by an earlier version: start a new cluster. The [release review](docs/testing/1.2.3/daemon/STATUS.md) tracks outstanding release checks. Earlier notes: [1.2.0](docs/release-1.2.md), [1.2.1](docs/release-1.2.1.md) (your own certificates), [1.2.2](docs/release-1.2.2.md) (machine bounds, sleep and wake, private images).
+**1.2.6.** The daemon, CLI and Python client use [admin API v3](docs/api/v3.md). One command, `nca setup`, starts a cluster, and `nca join` adds a machine. A [link](#link-the-cluster-to-a-website) lets a platform's website control the cluster. The cluster [updates itself](docs/api/v3.md#updates). `nca` takes the requests from the internet itself and gets the certificate of each domain itself, so an ingress machine needs no other program. It reads no state written before 1.2.4: start a new cluster. The [release review](docs/testing/1.2.6/daemon/STATUS.md) tracks outstanding release checks. Earlier notes: [1.2.0](docs/release-1.2.md), [1.2.1](docs/release-1.2.1.md) (your own certificates), [1.2.2](docs/release-1.2.2.md) (machine bounds, sleep and wake, private images), [1.2.3](docs/release-1.2.3.md) (usage webhook, label quotas).
 
 ## Quickstart
 
 This takes two Linux machines, `10.0.1.10` and `10.0.1.11` (replace them with yours), and a
 computer with Python 3.11. Check [Requirements](#requirements-and-limits) first.
 
-### 1. Install `nca` on both machines
+### 1. Put `nca` on both machines
 
-Build this checkout on Linux with Rust 1.94.1 and install the binary on each machine.
+Build this checkout on Linux with Rust 1.94.1 and copy the binary to each machine.
 
 ```sh
 cargo build --manifest-path daemon/Cargo.toml --release --locked
 sudo install -m 0755 daemon/target/release/nca /usr/local/bin/nca
-sudo nca install
 ```
 
 ### 2. Create the cluster on the first machine
 
 ```sh
-sudo nca init --name demo --advertise 10.0.1.10:7400
+sudo nca setup --name demo
 ```
 
 ```text
-initialised cluster 3f0c7a52-0d7e-4c1f-9b59-6a3c1a1e9d10
-machine         00000000000000a1
+cluster         demo (id 3f0c7a52-0d7e-4c1f-9b59-6a3c1a1e9d10)
+machine         0000000000000001 at 10.0.1.10:7400
 ca fingerprint  ...
 api key         nca_v1.eyJ2...
 ```
 
+This installs the daemon as the systemd unit `nca`, starts it and creates the cluster. Without
+`--name` the cluster is called by the machine's host name. The other machines reach this one at
+the address of its default route; `--advertise HOST:PORT` gives another one. With a token from a
+platform's website, `sudo nca setup TOKEN` also [links the cluster](#link-the-cluster-to-a-website)
+to it.
+
 The API key is printed once: store it now. It carries the cluster's CA certificate, so it is
-the only thing a client needs besides the address. `nca init` also saves it as the current CLI
+the only thing a client needs besides the address. `nca setup` also saves it as the current CLI
 context of `root` on this machine, so the `sudo nca ...` commands below work there. The first
 machine is a controller and serves the cluster's routes (ingress).
 
@@ -57,7 +62,7 @@ On the first machine, issue a join token (one use, valid 15 minutes):
 sudo nca machine invite > join-token
 ```
 
-Copy `join-token` to the second machine and join:
+Copy `join-token` to the second machine and join. This installs the daemon there too:
 
 ```sh
 sudo nca join --peer 10.0.1.10:7400 --token-stdin < join-token
@@ -120,7 +125,7 @@ sudo nca join --peer 10.0.1.10:7400 --token-stdin --reserve-memory 1Gi < join-to
 ```
 
 Each machine keeps a system reservation (by default 0.25 cores, 512Mi plus 5% of memory and
-10% of disk); `--reserve-cpu`, `--reserve-memory` and `--reserve-disk` on `nca init` and
+10% of disk); `--reserve-cpu`, `--reserve-memory` and `--reserve-disk` on `nca setup` and
 `nca join` change it. Workloads can select machines with `requires={"capacity_type": "spot"}`.
 
 ### Apps, jobs and resources
@@ -137,24 +142,22 @@ worker = App("worker", image="ghcr.io/acme/worker:2", port=None,
 report = Job("report", image="ghcr.io/acme/report:2", schedule="0 3 * * *")
 ```
 
-Each API replica reserves half a core and 512 MiB. Three need 1.5 cores and 1.5 GiB. During a rollout a fourth needs another reservation. A missing maximum caps that resource at the reservation. A portless worker becomes ready when its process runs. Its two-hour budget starts when the first replica runs. After expiration the cluster suspends the app and gives its processes five minutes to shut down.
+Each API replica reserves half a core and 512 MiB. Three need 1.5 cores and 1.5 GiB. A rollout starts a new replica beside every old one, as far as there is room, so for a moment it uses up to twice that. Room for one more is enough: then the replicas are replaced in turn. A missing maximum caps that resource at the reservation. A portless worker becomes ready when its process runs. Its two-hour budget starts when the first replica runs. After expiration the cluster suspends the app and gives its processes five minutes to shut down.
 
 ### Scaling and private images
 
 Scaling happens at two levels. An app scales its pods with `scale=` or `Autoscale`. The cluster bounds its workers with one `MachineScale`, and an infrastructure responder boots and terminates hosts when the cluster asks through `capacity.needed` and `machine.idle`.
 
 ```python
-from nabedra_container_apps import App, Autoscale, Cluster, Job, MachineScale, PrivateImage, Secret
-from nabedra_container_apps.aws import IAM
+from nabedra_container_apps import App, Autoscale, Cluster, MachineScale, PrivateImage, Secret, aws
 
 ECR = "123456789012.dkr.ecr.eu-west-1.amazonaws.com"
-ecr = IAM(access_key="AKIAEXAMPLE", secret_key=Secret("aws-secret-key"))   # IAM() uses the machine's role
+ecr = aws.IAM(access_key="AKIAEXAMPLE", secret_key=Secret("aws-secret-key"))   # IAM() uses the machine's role
 
 with Cluster.from_env() as cluster:
     cluster.deploy(
         MachineScale(min=2, max=20),
-        Job("nca-machines", image=PrivateImage(f"{ECR}/nca-machines:1.0", credentials=ecr),
-            on=["capacity.needed", "machine.idle"], infrastructure=True),
+        aws.Machines("m7i.large"),
         App("web", image=PrivateImage(f"{ECR}/web:3", credentials=ecr), routes=["example.com"],
             scale=Autoscale(min=0, max=20)),
     )
@@ -162,15 +165,41 @@ with Cluster.from_env() as cluster:
 
 Two workers stay warm even with no pods on them, and the cluster never asks for more than 20. `web` stops its last pod a little over five minutes after its last request. The next request to `example.com` starts one pod and is served by it, after as long as the image takes to start on the machine; if the pod is not ready within 30 seconds the request gets `503` with `Retry-After: 5`. Set the secret first with `cluster.secrets.set("aws-secret-key", value)`. A private image on any other registry uses `PrivateImage(ref, credentials=Login(username=..., password=Secret("name")))`. See [release 1.2.2](docs/release-1.2.2.md).
 
+### Machines and disks on AWS
+
+```python
+from nabedra_container_apps import Cluster, MachineScale, aws
+
+with Cluster.from_env() as cluster:
+    cluster.deploy(
+        MachineScale(min=1, max=20),
+        aws.Machines("m7i.large"),
+        aws.Volumes(),
+    )
+```
+
+`aws.Machines` starts EC2 machines when pods don't fit and ends idle ones. `aws.Volumes` makes the disks that apps ask for and moves them with the app. Nothing has to be built or written. The type of machine is the only thing you must choose; system, disk, network, role, spot machines and more have [settings](sdk/python/README.md#machines-and-disks-on-aws) with defaults. When AWS refuses a machine, the waiting pod says why.
+
+One step on AWS comes first, because NCA can't give itself rights. Give the IAM role of your controllers (the role says what AWS lets a machine do) the policy of each helper you use. Both files are in this repository:
+
+```sh
+aws iam put-role-policy --role-name YOUR-CONTROLLERS-ROLE --policy-name nca-machines \
+  --policy-document file://aws-handler/policies/machines.json
+aws iam put-role-policy --role-name YOUR-CONTROLLERS-ROLE --policy-name nca-volumes \
+  --policy-document file://aws-handler/policies/volumes.json
+```
+
 ### Networking and storage
 
 Apps expose their primary port to explicitly granted sources. For example, `connects_to=["api", "statsd/udp"]` permits the source to connect to `api.internal` over TCP and `statsd.internal` over UDP. A serving replica also has a zero-based slot address such as `0.api.internal` and receives `NCA_SLOT`. See [networking and storage](plans/1.2.0/networking-and-storage.md) for grant removal, storage classes and retention.
 
-Persistent and shared storage require an infrastructure responder. A `local` volume pins a slot to one machine. Removing an app can leave billable retained data. Inspect `cluster.volumes.list(state="retained")` and review physical IDs before adoption or irreversible deletion.
+Persistent and shared storage require an infrastructure responder, such as `aws.Volumes()`. A `local` volume pins a slot to one machine. Removing an app can leave billable retained data. Inspect `cluster.volumes.list(state="retained")` and review physical IDs before adoption or irreversible deletion.
 
-### Your own certificates
+### Certificates
 
-Routes get a public certificate through ACME by default. To serve a certificate you already hold, such as one from your organization's CA, add its files. Matching routes switch to it without a deploy.
+A route gets a public certificate from Let's Encrypt by itself: point the domain's DNS records at the ingress machines and leave port 80 or 443 open to the internet. The cluster gets one certificate for each domain, serves it from every ingress machine and renews it. When something is wrong, `nca app status` and `nca cert list` say what to do.
+
+To serve a certificate you already hold, such as one from your organization's CA, add its files. Matching routes switch to it without a deploy.
 
 ```sh
 nca cert add site.crt chain.crt site.key
@@ -273,12 +302,42 @@ def stop_account(cluster, account):                          # called by the rec
 
 ### Automation
 
-Ordinary event jobs receive `NCA_EVENT`. Explicit infrastructure jobs can receive a short-lived credential for the request. Configure only trusted images as responders. The [AWS responder](aws-handler/README.md) requires its own cloud permissions and a verified image. Webhooks deliver signed notifications independently.
+Ordinary event jobs receive `NCA_EVENT`. Explicit infrastructure jobs can receive a short-lived credential for the request. Configure only trusted images as responders. On AWS [two are ready-made](#machines-and-disks-on-aws); elsewhere, or for your own rules, write a `Job` with `infrastructure=True`. Webhooks deliver signed notifications independently.
+
+### Link the cluster to a website
+
+A platform can control your cluster from its website. The website gives you a token. Run this on the first machine:
+
+```sh
+sudo nca setup TOKEN
+```
+
+This does what `nca setup` does and links the cluster to the website. The cluster is called what the website calls it, unless you give `--name`. Other machines join as in any cluster. On a controller of a cluster that already runs, the same command only adds the link. If it is interrupted, run it again with the same token. Once the cluster is linked the token is worthless, so it does not matter that it stays in your shell's history.
+
+The cluster calls the website over HTTPS, never the other way round. No port has to be open to the website, so this works in a private network that can only reach it.
+
+The website can do what an API key of the token's scope can do: `admin`, `read`, `infrastructure`, `billing`, or `deploy` for named workloads. You choose the scope on the website, and `nca setup` prints it. Whatever the scope, the website cannot take a backup, issue or revoke API keys, invite a controller, or add or remove links.
+
+```sh
+sudo nca link list                         # website, scope, state, last answer
+sudo nca link remove link_3f9a1c2b7d40
+```
+
+```python
+with Cluster.from_env() as cluster:
+    for link in cluster.links.list():
+        print(link.id, link.url, link.scope, link.state, link.reason, link.last_answer_at)
+    cluster.links.remove("link_3f9a1c2b7d40")
+```
+
+Removing a link ends the website's access, also while the website is down, and leaves apps, jobs and machines as they are. Worker invites the website made before stay valid until they are used or expire; `nca token list` shows them and `nca token revoke` ends them. See the [cluster links API](docs/api/v3.md#cluster-links).
 
 ### Backup and restore
 
 A backup holds the cluster state: declarations and their history, secrets, quotas, events and
-run history. It does not hold the data in volumes. A restored cluster does not send the usage
+run history, the certificates with their keys, and the root that signs `https="internal"`
+certificates. The file also has the key that opens them, so keep it as you would keep those keys.
+It does not hold the data in volumes. A restored cluster does not send the usage
 the backup held: it discards it, starts a new series of batch ids and meters again from the
 restore.
 
@@ -291,13 +350,14 @@ Keep `authority.json` and its SHA-256 apart from the backup. To restore, start a
 a fresh machine:
 
 ```sh
-sudo nca init --name demo --advertise 10.0.1.20:7400 --restore cluster.db \
+sudo nca setup --restore cluster.db \
   --restore-authority authority.json --restore-authority-sha256 "$AUTHORITY_SHA256"
 ```
 
 The restored cluster has a new CA and prints a new API key; every key and token issued before
-the backup is refused, and every other machine joins again with a new token. A backup that was
-changed or damaged is refused before anything is written.
+the backup is refused, and every other machine joins again with a new token. It has no links
+either: link it again with a new token from the website. A backup that was changed or damaged is
+refused before anything is written.
 
 ## CLI at a glance
 
@@ -314,26 +374,26 @@ nca jobs
 nca volumes --state retained
 nca usage status
 nca quotas
+nca link list
 ```
 
 ## Requirements and limits
 
 - **Machines**: Linux with systemd, Docker Engine 23.0 or later (API 1.42), a kernel with
-  WireGuard, `br_netfilter` and the nftables `inet` family, and the programs `wg`
-  (`wireguard-tools`), `nft` (`nftables`) and `ip` (`iproute2`); x86_64 or arm64. `nca install`,
-  `nca init` and `nca join` check these first and refuse, naming what is missing. The release
-  binaries need glibc 2.35 or later. Every machine runs the identical `nca` version: a daemon
-  refuses peers of any other version, so there are no rolling upgrades. 1.2.3 reads no state
-  of an earlier version: start a new cluster. Network bytes per pod are counted with nftables
+  WireGuard, `br_netfilter` and the nftables `inet` family, and the programs `nft`
+  (`nftables`) and `ip` (`iproute2`); x86_64 or arm64. `nca setup` and `nca join` check these
+  first, and refuse, naming what is missing. The program `wg` is not needed. The release
+  binaries need glibc 2.35 or later. Every machine runs the same `nca` version, and the cluster
+  [updates itself](docs/api/v3.md#updates) once a day, one machine at a time. 1.2.6 reads no state
+  written before 1.2.4: start a new cluster. Network bytes per pod are counted with nftables
   dynamic sets in the `inet` family.
 - **Network**: between machines, TCP and UDP 7400 (API, calls between machines, membership)
-  and UDP 51820 (WireGuard). Ingress machines take TCP 80 and, while a route uses HTTPS, TCP and
-  UDP 443 ([all listening ports](docs/api/v3.md#listening-ports)). Clients reach a controller
+  and UDP 51820 (WireGuard). Ingress machines take TCP 80 and 443
+  ([all listening ports](docs/api/v3.md#listening-ports)). Clients reach a controller
   on TCP 7400; the admin certificate covers the advertised IP and the names given with
-  `--admin-san` at `nca init`.
-- **Ingress machines** need `caddy:2.10.2` and
-  `coredns/coredns:1.13.1`. The daemon uses the local copies when available.
-  On isolated networks, preload both trusted images in Docker before enrollment.
+  `--admin-san` at `nca setup`.
+- **Ingress machines** need nothing else: `nca` serves ports 80 and 443 itself. Until 1.2.5 Caddy
+  did; an updated cluster [moves by itself](docs/api/v3.md#the-ingress).
 - **Clients**: the CLI runs on Linux. The SDK runs anywhere with Python 3.11 or later.
 - **Data**: a local persistent volume stays on its machine: if the machine is lost, its slot
   waits rather than starting with empty data. Volume snapshots are not taken; snapshot cloud
@@ -345,7 +405,7 @@ nca quotas
   `join-as-worker`, `join-as-controller`), prices or usage history in the cluster (a usage
   webhook receiver keeps them), quotas on disk or network bytes, refreshing short-lived registry tokens other than ECR (use `Login` with a
   long-lived token for ACR or GAR), several machine pools, changing the admin certificate names
-  after `nca init`, and managing external DNS or load balancers. ECR pulls were verified against
+  after `nca setup`, and managing external DNS or load balancers. ECR pulls were verified against
   a stand-in endpoint, not against AWS.
 
 ## More
@@ -354,14 +414,14 @@ nca quotas
 - [Admin API v3](docs/api/v3.md): new routes and permissions.
 - [Documentation](https://github.com/nabedra/docs/tree/main/container-apps): guides,
   troubleshooting and references (the Container Apps pages of the Nabedra docs site).
-- [AWS handler](aws-handler/README.md): EC2 machines within the `MachineScale` bounds, and EBS/EFS volumes.
+- [AWS helpers](aws-handler/README.md): how machines, disks and shared volumes are made on AWS, and the rights they need.
 
 ## Repository layout
 
 ```text
 daemon/        Rust daemon and CLI (crate nabedra-container-apps, binary nca)
 sdk/python/    Python SDK (nabedra-container-apps on PyPI)
-aws-handler/   Reference handler for EC2, EBS and EFS
+aws-handler/   The image behind aws.Machines and aws.Volumes, and their IAM policies
 docs/api/      Admin API v3 contract
 plans/1.2.0/   Interface specification
 ```

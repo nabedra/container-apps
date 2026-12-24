@@ -65,8 +65,6 @@ pub static APPLY_ENTRIES: Stat = Stat::new();
 pub static ALLOCATE: Stat = Stat::new();
 /// Blocking work preparing placement and reconciliation decisions (us).
 pub static PLACEMENT_WORK: Stat = Stat::new();
-/// `persist_position` after each batch (us).
-pub static PERSIST: Stat = Stat::new();
 /// Voter: view build plus hash (us); view size in bytes.
 pub static VIEW_BUILD: Stat = Stat::new();
 pub static VIEW_BYTES: Stat = Stat::new();
@@ -229,7 +227,6 @@ pub fn start() {
                 ("apply", &APPLY),
                 ("alloc", &ALLOCATE),
                 ("placement", &PLACEMENT_WORK),
-                ("persist", &PERSIST),
                 ("propose", &PROPOSE),
                 ("appin", &RPC_APPEND_IN),
                 ("votein", &RPC_VOTE_IN),

@@ -1,0 +1,523 @@
+{
+ "run": {
+  "start_call_wall": 1797928937.099,
+  "window_s": 138.4,
+  "update_started_to_finished_s": 105.72,
+  "call_answer": {
+   "state": "updating",
+   "target": "1.2.5",
+   "version": "1.2.4"
+  },
+  "uptime_start": "08:41:07 up 2 days,  9:24,  1 user,  load average: 28.09, 17.59, 15.50",
+  "uptime_end": "08:44:49 up 2 days,  9:28,  1 user,  load average: 8.05, 15.21, 15.26"
+ },
+ "requests": {
+  "observed": "true",
+  "route": {
+   "sent_in_window": 2767,
+   "needed": 2490,
+   "failed_in_window": 0,
+   "covers_the_update": true,
+   "max_ms": 310.0,
+   "max_late_ms": 17.4,
+   "sent_in_all": 4077,
+   "failed_in_all": 0,
+   "failures": []
+  },
+  "pod": {
+   "sent_in_window": 2767,
+   "needed": 2490,
+   "failed_in_window": 0,
+   "covers_the_update": true,
+   "max_ms": 341.0,
+   "max_late_ms": 54.3,
+   "sent_in_all": 4060,
+   "failed_in_all": 0,
+   "failures": []
+  }
+ },
+ "deploys": {
+  "observed": "true",
+  "needed": 24,
+  "actions": [
+   "updated"
+  ],
+  "distinct_deployments": 27,
+  "in_window": 27,
+  "bad_in_window": 0,
+  "unfinished": 0,
+  "max_deploy_ms": 2279.6,
+  "max_ready_ms": 19054.5,
+  "in_all": 41,
+  "ready_in_all": 40,
+  "bad": []
+ },
+ "setup": {
+  "observed": "true",
+  "roles": [
+   "controller",
+   "controller",
+   "controller",
+   "worker",
+   "worker"
+  ],
+  "nca_version_and_sha_is_the_runs": {
+   "m1": [
+    "nca 1.2.4 (admin API v3)",
+    true
+   ],
+   "m2": [
+    "nca 1.2.4 (admin API v3)",
+    true
+   ],
+   "m3": [
+    "nca 1.2.4 (admin API v3)",
+    true
+   ],
+   "m4": [
+    "nca 1.2.4 (admin API v3)",
+    true
+   ],
+   "m5": [
+    "nca 1.2.4 (admin API v3)",
+    true
+   ]
+  },
+  "web_pods": [
+   [
+    "web:0:59",
+    "m1",
+    true
+   ],
+   [
+    "web:1:59",
+    "m2",
+    true
+   ],
+   [
+    "web:2:59",
+    "m3",
+    true
+   ],
+   [
+    "web:3:59",
+    "m4",
+    true
+   ]
+  ],
+  "start_target": "1.2.5"
+ },
+ "all_on_b": {
+  "observed": "true",
+  "seconds_from_call": 106.5,
+  "nca_version_and_sha_is_b": {
+   "m1": [
+    "nca 1.2.5 (admin API v3)",
+    true
+   ],
+   "m2": [
+    "nca 1.2.5 (admin API v3)",
+    true
+   ],
+   "m3": [
+    "nca 1.2.5 (admin API v3)",
+    true
+   ],
+   "m4": [
+    "nca 1.2.5 (admin API v3)",
+    true
+   ],
+   "m5": [
+    "nca 1.2.5 (admin API v3)",
+    true
+   ]
+  }
+ },
+ "one_controller": {
+  "observed": "false",
+  "away_s": {
+   "m1": [
+    1.366
+   ],
+   "m2": [
+    0.723
+   ],
+   "m3": [
+    0.329
+   ]
+  },
+  "away_at": {
+   "m1": [
+    [
+     28.283,
+     29.65
+    ]
+   ],
+   "m2": [
+    [
+     29.221,
+     29.944
+    ]
+   ],
+   "m3": [
+    [
+     56.58,
+     56.909
+    ]
+   ]
+  },
+  "overlapping_gaps": [
+   [
+    "m1",
+    "m2",
+    0.428
+   ]
+  ],
+  "polls_with_two_controllers_updating": 28,
+  "first_such_polls": [
+   {
+    "wall": 1797928939.576,
+    "updating": [
+     "m1",
+     "m2"
+    ]
+   },
+   {
+    "wall": 1797928940.581,
+    "updating": [
+     "m1",
+     "m2"
+    ]
+   },
+   {
+    "wall": 1797928941.576,
+    "updating": [
+     "m1",
+     "m2"
+    ]
+   }
+  ]
+ },
+ "leader_last": {
+  "observed": "true",
+  "leader_at_start": "m3",
+  "controller_move_order": [
+   "m1",
+   "m2",
+   "m3"
+  ],
+  "controller_updated_event_order": [
+   "m1",
+   "m2",
+   "m3"
+  ],
+  "hand_over_logged_by": [
+   "m3"
+  ]
+ },
+ "deploy_endpoint": {
+  "observed": "true",
+  "endpoint": "https://172.31.201.12:7400",
+  "machine": "m2",
+  "leader_at_start": "m3",
+  "moved_as_controller_number": 2
+ },
+ "one_after_another": {
+  "observed": "false",
+  "moves": [
+   {
+    "machine": "m1",
+    "id": "0000000000000001",
+    "role": "controller",
+    "download_at_s": 2.015,
+    "restart_at_s": 28.271,
+    "active_at_s": 30.466
+   },
+   {
+    "machine": "m2",
+    "id": "0000000000000002",
+    "role": "controller",
+    "download_at_s": 2.669,
+    "restart_at_s": 29.212,
+    "active_at_s": 30.735
+   },
+   {
+    "machine": "m3",
+    "id": "0000000000000003",
+    "role": "controller",
+    "download_at_s": 33.44,
+    "restart_at_s": 56.571,
+    "active_at_s": 57.183
+   },
+   {
+    "machine": "m4",
+    "id": "0000000000000004",
+    "role": "worker",
+    "download_at_s": 58.107,
+    "restart_at_s": 80.711,
+    "active_at_s": 81.235
+   },
+   {
+    "machine": "m5",
+    "id": "0000000000000005",
+    "role": "worker",
+    "download_at_s": 82.145,
+    "restart_at_s": 105.826,
+    "active_at_s": 106.375
+   }
+  ],
+  "gaps_between_moves": [
+   {
+    "next": "m2",
+    "after": "m1",
+    "s_after_the_one_before_was_active": -27.797
+   },
+   {
+    "next": "m3",
+    "after": "m2",
+    "s_after_the_one_before_was_active": 2.704
+   },
+   {
+    "next": "m4",
+    "after": "m3",
+    "s_after_the_one_before_was_active": 0.924
+   },
+   {
+    "next": "m5",
+    "after": "m4",
+    "s_after_the_one_before_was_active": 0.91
+   }
+  ],
+  "polls_out_of_order": 28,
+  "first_such_polls": [
+   {
+    "wall": 1797928939.576,
+    "updating": "m2",
+    "not_yet_on_b": [
+     "m1"
+    ]
+   },
+   {
+    "wall": 1797928940.581,
+    "updating": "m2",
+    "not_yet_on_b": [
+     "m1"
+    ]
+   },
+   {
+    "wall": 1797928941.576,
+    "updating": "m2",
+    "not_yet_on_b": [
+     "m1"
+    ]
+   }
+  ],
+  "workers_after_all_controllers": true
+ },
+ "pods_untouched": {
+  "observed": "true",
+  "before": {
+   "web:0:59": [
+    "m1",
+    "df95545c8add",
+    "2026-12-22T08:11:03.946218416Z"
+   ],
+   "web:1:59": [
+    "m2",
+    "4fb644991a8c",
+    "2026-12-22T08:11:04.03487103Z"
+   ],
+   "web:2:59": [
+    "m3",
+    "d40be363a27c",
+    "2026-12-22T08:11:03.884423549Z"
+   ],
+   "web:3:59": [
+    "m4",
+    "cc9c86280aa2",
+    "2026-12-22T08:11:04.040022193Z"
+   ]
+  },
+  "after": {
+   "web:0:59": [
+    "m1",
+    "df95545c8add",
+    "2026-12-22T08:11:03.946218416Z"
+   ],
+   "web:1:59": [
+    "m2",
+    "4fb644991a8c",
+    "2026-12-22T08:11:04.03487103Z"
+   ],
+   "web:2:59": [
+    "m3",
+    "d40be363a27c",
+    "2026-12-22T08:11:03.884423549Z"
+   ],
+   "web:3:59": [
+    "m4",
+    "cc9c86280aa2",
+    "2026-12-22T08:11:04.040022193Z"
+   ]
+  },
+  "machines_with_a_web_pod": 4
+ },
+ "events": {
+  "observed": "true",
+  "stream": [
+   [
+    "update.available",
+    null,
+    0.655
+   ],
+   [
+    "update.started",
+    null,
+    0.655
+   ],
+   [
+    "update.machine_updated",
+    "m1",
+    30.469
+   ],
+   [
+    "update.machine_updated",
+    "m2",
+    30.745
+   ],
+   [
+    "update.machine_updated",
+    "m3",
+    57.185
+   ],
+   [
+    "update.machine_updated",
+    "m4",
+    81.237
+   ],
+   [
+    "update.machine_updated",
+    "m5",
+    106.376
+   ],
+   [
+    "update.finished",
+    null,
+    106.376
+   ]
+  ]
+ },
+ "status_during": {
+  "observed": "true",
+  "polls": 105,
+  "failed": 0,
+  "wrong": 0,
+  "straddling_an_edge": [],
+  "wrong_examples": [],
+  "polls_showing_updating": {
+   "m1": 28,
+   "m2": 29,
+   "m3": 24,
+   "m4": 23,
+   "m5": 24
+  },
+  "machine_states_seen": [
+   "updated",
+   "updating",
+   "waiting"
+  ],
+  "failed_errors": [],
+  "polls_in_all": 206,
+  "poll_errors_in_all": 0
+ },
+ "status_after": {
+  "observed": "true",
+  "status": {
+   "version": "1.2.5",
+   "target": null,
+   "state": "idle",
+   "reason": null
+  },
+  "machines": [
+   [
+    "m1",
+    "1.2.5",
+    "updated"
+   ],
+   [
+    "m2",
+    "1.2.5",
+    "updated"
+   ],
+   [
+    "m3",
+    "1.2.5",
+    "updated"
+   ],
+   [
+    "m4",
+    "1.2.5",
+    "updated"
+   ],
+   [
+    "m5",
+    "1.2.5",
+    "updated"
+   ]
+  ]
+ },
+ "old_refused": {
+  "observed": "not observed"
+ },
+ "second_start": {
+  "observed": "not observed"
+ },
+ "cli_status": {
+  "observed": "not observed"
+ },
+ "journal_warnings": {
+  "m1": [
+   "2026-12-22T08:41:14.968126+00:00 m1 nca[1584]: 2026-12-22T08:41:14.968008Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))",
+   "2026-12-22T08:41:15.320927+00:00 m1 nca[1584]: 2026-12-22T08:41:15.251707Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))",
+   "2026-12-22T08:41:29.610105+00:00 m1 nca[1584]: 2026-12-22T08:41:29.610028Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))",
+   "2026-12-22T08:41:29.610909+00:00 m1 nca[1584]: 2026-12-22T08:41:29.610417Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))",
+   "2026-12-22T08:41:56.828424+00:00 m1 nca[1584]: 2026-12-22T08:41:56.828335Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))",
+   "2026-12-22T08:41:57.079805+00:00 m1 nca[1584]: 2026-12-22T08:41:57.079642Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))",
+   "2026-12-22T08:42:08.253000+00:00 m1 nca[1584]: 2026-12-22T08:42:08.251450Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader: no quorum confirmed this leader within its lease task=\"cluster-reconciler\" term=4",
+   "2026-12-22T08:42:08.518776+00:00 m1 nca[1584]: 2026-12-22T08:42:08.518603Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader task=\"cluster-reconciler\" term=4",
+   "2026-12-22T08:42:08.522027+00:00 m1 nca[1584]: 2026-12-22T08:42:08.521926Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))",
+   "2026-12-22T08:42:08.542701+00:00 m1 nca[1584]: 2026-12-22T08:42:08.542676Z  WARN openraft::core::raft_core: A message will be ignored because this node is no longer Leader: msg sent by vote: <T4-N1:Q>; when (HigherVote)",
+   "2026-12-22T08:43:00.398450+00:00 m1 nca[7423]: 2026-12-22T08:43:00.398354Z  WARN nabedra_container_apps::net::ports: pod interface guard incomplete; retried every pass error=unavailable: container 0f49b82abc001454704fdcc79dc18529bd58f53638e5ab0270e948ae0dcf80e7 is not running",
+   "2026-12-22T08:43:13.774365+00:00 m1 nca[7423]: 2026-12-22T08:43:13.774251Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavailable: connecting to 172.31.201.13:740"
+  ],
+  "m2": [],
+  "m3": [
+   "2026-12-22T08:42:08.508720+00:00 m3 nca[1588]: 2026-12-22T08:42:08.506899Z  WARN openraft::core::raft_core: A message will be ignored because Candidate vote changed: msg sent by vote: <T5-N3:->; current my vote: <T6-N3:->; when (VoteResponse)",
+   "2026-12-22T08:42:08.535312+00:00 m3 nca[1588]: 2026-12-22T08:42:08.535249Z  WARN openraft::core::raft_core: A message will be ignored because Candidate vote changed: msg sent by vote: <T5-N3:->; current my vote: <T6-N3:->; when (VoteResponse)",
+   "2026-12-22T08:42:17.515404+00:00 m3 nca[1588]: 2026-12-22T08:42:17.515299Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=3, target=1) failed to send a heartbeat: Err(Elapsed(()))",
+   "2026-12-22T08:42:45.582093+00:00 m3 nca[1588]: 2026-12-22T08:42:45.581712Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=3, target=1) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavailable: connecting to 172.31.201.11:740",
+   "2026-12-22T08:42:45.584054+00:00 m3 nca[1588]: 2026-12-22T08:42:45.582239Z  WARN openraft::replication: ReplicationCore recv RPCError: Unreachable node: raft append: unavailable: connecting to 172.31.201.11:7400: Connection refused (os error 111), when:(stream-replication); sending error to RaftCore",
+   "2026-12-22T08:42:45.784246+00:00 m3 nca[1588]: 2026-12-22T08:42:45.784155Z  WARN openraft::replication: ReplicationCore recv RPCError: Unreachable node: raft append: unavailable: connecting to 172.31.201.11:7400: Connection refused (os error 111), when:(stream-replication); sending error to RaftCore",
+   "2026-12-22T08:42:46.311040+00:00 m3 nca[1588]: 2026-12-22T08:42:46.309909Z  WARN openraft::engine::handler::replication_handler: update progress error: Unreachable node: raft append: unavailable: connecting to 172.31.201.11:7400: Connection refused (os error 111)",
+   "2026-12-22T08:42:46.311040+00:00 m3 nca[1588]: 2026-12-22T08:42:46.310798Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=3, target=1) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavailable: connecting to 172.31.201.11:740",
+   "2026-12-22T08:42:46.328202+00:00 m3 nca[1588]: 2026-12-22T08:42:46.328124Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=3, target=1) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavailable: connecting to 172.31.201.11:740",
+   "2026-12-22T08:42:46.343364+00:00 m3 nca[1588]: 2026-12-22T08:42:46.343178Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=3, target=2) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavailable: connecting to 172.31.201.12:740",
+   "2026-12-22T08:42:46.344016+00:00 m3 nca[1588]: 2026-12-22T08:42:46.343975Z  WARN openraft::replication: ReplicationCore recv RPCError: Unreachable node: raft append: unavailable: connecting to 172.31.201.12:7400: Connection refused (os error 111), when:(stream-replication); sending error to RaftCore",
+   "2026-12-22T08:42:46.351676+00:00 m3 nca[1588]: 2026-12-22T08:42:46.351581Z  WARN openraft::engine::handler::replication_handler: update progress error: Unreachable node: raft append: unavailable: connecting to 172.31.201.12:7400: Connection refused (os error 111)"
+  ],
+  "m4": [],
+  "m5": []
+ },
+ "journal_warning_counts": {
+  "m1": 15,
+  "m2": 0,
+  "m3": 25,
+  "m4": 0,
+  "m5": 0
+ },
+ "leader_ids_seen": [
+  "m1",
+  "m3",
+  "m1"
+ ]
+}

@@ -21,8 +21,8 @@ from typing import Any
 from .cor326_support import Cor326Case, Expect, VolumeCase326, capacity_event_data, lookup_filter, product_defect
 
 CAPACITY = "capacity.needed"
-INVITE, CONFIRM = "POST /v2/machines:invite", "POST /v2/tokens/{id}:confirm"
-READY = "POST /v2/volumes/{id}:ready"
+INVITE, CONFIRM = "POST /v3/machines:invite", "POST /v3/tokens/{id}:confirm"
+READY = "POST /v3/volumes/{id}:done"
 LAUNCH = Expect(writes=["RunInstances"], cluster=[INVITE, CONFIRM])
 NOTHING_MORE = Expect(writes=[], cluster=[], reads={"DescribeInstances"})
 
@@ -31,14 +31,14 @@ class InstanceToken(Cor326Case):
     def setUp(self) -> None:
         super().setUp()
         zones = self.network()
-        self.config = {"INSTANCE_TYPES": "t3.large,m6i.xlarge", "SUBNETS": ",".join(zones.values()),
-                       "LAUNCH_TEMPLATE": self.launch_template(), "MAX_MACHINES": "20"}
+        self.config = {"NCA_AWS_TYPES": "t3.large,m6i.xlarge", "NCA_AWS_SUBNETS": ",".join(zones.values()),
+                       "NCA_AWS_LAUNCH_TEMPLATE": self.launch_template(), "NCA_AWS_SECURITY_GROUPS": self.security_group()}
         # 3 cores wanted of 1.75 per t3.large: two instances in one RunInstances call
         self.shortage = capacity_event_data(requested={"cpu": 3.0, "memory": "4Gi", "disk": "1Gi"},
                                             largest_pod={"cpu": 1.0, "memory": "2Gi", "disk": "1Gi"})
 
     def deliver(self, event_id: int, expect: Expect | None = LAUNCH, **env: str) -> Any:
-        result = self.handle(self.event(CAPACITY, self.shortage, event_id=event_id), expect,
+        result = self.handle(self.event(CAPACITY, {**self.shortage, "shortage_id": f"sh-{event_id}"}, event_id=event_id), expect,
                              label=f"capacity.needed event {event_id}", **{**self.config, **env})
         self.assertNoSecrets(result)
         return result
@@ -53,8 +53,8 @@ class InstanceToken(Cor326Case):
 
     # -- the token's value ---------------------------------------------------------------------
 
-    @product_defect("RunInstances carries ClientToken nca-<cluster id>-<event id> (token() in aws_handler.py); the "
-                    "record and the plan's example say nca-<event id>")
+    @product_defect("RunInstances carries ClientToken nca-<hash of cluster, type and subnet>-<event id> (launch.py); "
+                    "the record and the plan's example say nca-<event id>")
     def test_the_token_is_nca_dash_the_event_id(self) -> None:
         self.assertExit(self.deliver(4711))
         (token,) = self.tokens()
@@ -137,7 +137,7 @@ class InstanceToken(Cor326Case):
                                  **self.config)
         self.assertNotEqual(killed.code, 0)
         self.assertEqual(len(self.reservations()), 1, "EC2 executed the call whose reply was lost")
-        self.assertEqual(len(self.api.requests("POST", r"/v2/machines:invite")), 1)
+        self.assertEqual(len(self.api.requests("POST", r"/v3/machines:invite")), 1)
         before = self.reservations()
         self.assertExit(self.deliver(7040, NOTHING_MORE))
         self.assertEqual(self.reservations(), before)
@@ -170,7 +170,7 @@ class VolumeToken(VolumeCase326):
 
     def kill_create(self, event_id: int) -> str:
         """A handler killed when CreateVolume has been executed and its reply lost; returns the token it sent."""
-        killed = self.run_killed(self.event("volume.create", self.data(size="10Gi"), event_id=event_id, app_id="db"),
+        killed = self.run_killed(self.volume_event("create", self.data(size="10Gi"), event_id),
                                  kill_on="CreateVolume")
         self.assertNotEqual(killed.code, 0)
         (call,) = self.aws.of("CreateVolume")

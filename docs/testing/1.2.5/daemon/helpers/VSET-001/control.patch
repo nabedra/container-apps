@@ -1,0 +1,14 @@
+diff --git a/daemon/src/cli/setup.rs b/daemon/src/cli/setup.rs
+index 30e1fb2e..a1640c9c 100644
+--- a/daemon/src/cli/setup.rs
++++ b/daemon/src/cli/setup.rs
+@@ -605,7 +605,8 @@ pub async fn join(g: &Global, a: JoinArgs) -> Result<()> {
+     found.refuse(join_refused)?;
+     // Text that is no join token is refused before anything is installed for it.
+     crate::auth::JoinToken::decode(&token)?;
+-    let v = enrol(&found, "/v3/local/join", &body).await?;
++    // CONTROL (VSET-001): `nca join` does not install the daemon.
++    let v = write(&local_client(), "POST", "/v3/local/join", Some(&body), &[]).await?;
+     wait_enrolled(false).await;
+     let id = match &v {
+         Value::String(s) => s.clone(),

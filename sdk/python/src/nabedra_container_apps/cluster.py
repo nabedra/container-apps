@@ -18,6 +18,7 @@ from ._common import check_flag, check_opaque_id, masked, scrubbed
 from ._deployment import Deployment, Preview
 from ._jobs import JobCollection
 from ._key import ApiKey
+from ._links import LinkCollection
 from ._machine_scale import MachineScaleCollection
 from ._machines import MachineCollection
 from ._quotas import QuotaCollection
@@ -25,22 +26,35 @@ from ._secrets import SecretCollection
 from ._tokens import TokenCollection
 from ._transport import Transport, parse_endpoint
 from ._units import JSON, Timeout, invalid, parse_timeout
+from ._updates import UpdateCollection
 from ._usage import UsageCollection
 from ._volumes import VolumeCollection
 from ._webhooks import WebhookCollection
 from .errors import ValidationError
 from .events import Watch
-from .specs import App, Job, MachineScale, UsageWebhook, Webhook, _Fields, _Resource, _sequence
+from .specs import (
+    _AWS_SETTING,
+    App,
+    Job,
+    MachineScale,
+    Updates,
+    UsageWebhook,
+    Webhook,
+    _Fields,
+    _Resource,
+    _sequence,
+)
 from .status import ClusterResources, ClusterStatus, Metrics
 
 __all__ = ["Cluster"]
 
 
-_Declaration = App | Job | Webhook | UsageWebhook | MachineScale
+_Declaration = App | Job | Webhook | UsageWebhook | MachineScale | Updates
 _KINDS: dict[str, type[_Declaration]] = {
     "app": App, "job": Job, "webhook": Webhook, "usage_webhook": UsageWebhook, "machine_scale": MachineScale,
+    "updates": Updates,
 }
-_EXPECTED = "must be an App, Job, Webhook, UsageWebhook or MachineScale"
+_EXPECTED = "must be an App, Job, Webhook, UsageWebhook, MachineScale or Updates"
 _Method = TypeVar("_Method", bound=Callable[..., Any])
 
 
@@ -58,7 +72,7 @@ def _identity(resource: _Declaration, index: int, seen: set[tuple[str, str]]) ->
     for kind, cls in _KINDS.items():
         if isinstance(resource, cls):
             # The one declaration of a singleton kind has a fixed identity.
-            if isinstance(resource, (UsageWebhook, MachineScale)):
+            if isinstance(resource, (UsageWebhook, MachineScale, Updates)):
                 key = (kind, kind)
             else:
                 key = (kind, resource.id)
@@ -69,19 +83,36 @@ def _identity(resource: _Declaration, index: int, seen: set[tuple[str, str]]) ->
     raise invalid(f"resources[{index}]", _EXPECTED)
 
 
+def _new_in_126(entries: Sequence[JSON]) -> str | None:
+    """The first declaration of a deploy that an ``nca`` before 1.2.6 cannot read, for a message."""
+    for entry in entries:
+        spec = entry["spec"]
+        image = spec.get("image")
+        listens = [*spec.get("on", ()), *spec.get("events", ())]
+        if (
+            spec.get("aws_role")
+            or (isinstance(image, dict) and "builtin" in image)
+            or any(name.startswith(_AWS_SETTING) for name in spec.get("env", ()))
+            or "capacity.failed" in listens
+            or (spec.get("infrastructure") and "machine.lost" in listens)
+        ):
+            return f"{entry['kind']} {spec['id']!r}"
+    return None
+
+
 @masked
 class Cluster:
     """Authenticated client for one logical cluster: one endpoint and one ``nca_v1`` API key.
 
     ``endpoint``: ``https://host``, ``https://host:port``, ``host:port`` or ``host`` (bare host
     means port 7400; an ``https://`` URL without a port means 443). ``api_key``: the
-    self-contained key from ``nca init`` or ``tokens.create()``. ``timeout``: the deadline of each
+    self-contained key from ``nca setup`` or ``tokens.create()``. ``timeout``: the deadline of each
     request attempt (a ``Duration`` or numeric seconds).
 
     Each collection is an attribute: ``apps``, ``machines``, ``machine_scale``, ``secrets``,
     ``certificates``, ``volumes``, ``jobs`` (with ``jobs.runs``), ``tokens``,
-    ``usage``, ``quotas`` and ``webhooks``. Use the client as a context manager, or call
-    :meth:`close`; afterwards every call raises ``TransportError``.
+    ``usage``, ``quotas``, ``updates``, ``links`` and ``webhooks``. Use the client as a context
+    manager, or call :meth:`close`; afterwards every call raises ``TransportError``.
     """
 
     apps: AppCollection
@@ -94,6 +125,8 @@ class Cluster:
     tokens: TokenCollection
     usage: UsageCollection
     quotas: QuotaCollection
+    updates: UpdateCollection
+    links: LinkCollection
     webhooks: WebhookCollection
 
     @scrubbed
@@ -118,6 +151,8 @@ class Cluster:
         self.tokens = TokenCollection(transport)
         self.usage = UsageCollection(transport)
         self.quotas = QuotaCollection(transport)
+        self.updates = UpdateCollection(transport)
+        self.links = LinkCollection(transport)
         self.webhooks = WebhookCollection(transport)
 
     @classmethod
@@ -167,7 +202,7 @@ class Cluster:
             fields = _Fields(item, path, ("kind", "spec"))
             kind = fields.get("kind")
             if not isinstance(kind, str) or kind not in _KINDS:
-                raise invalid(f"{path}.kind", "must be app, job, webhook, usage_webhook or machine_scale")
+                raise invalid(f"{path}.kind", "must be app, job, webhook, usage_webhook, machine_scale or updates")
             if not isinstance(fields.get("spec"), dict):
                 raise invalid(f"{path}.spec", "must be an object")
             resource = _KINDS[kind]._read(fields.get("spec"), path)
@@ -230,7 +265,14 @@ class Cluster:
                   for value in entry["spec"].get(field, {}).values() if isinstance(value, str)]
         if "review_token" in body:
             redact.append(body["review_token"])
-        data = self._transport.request("POST", "/v3/deploy", body, write="repeatable", redact=redact)
+        try:
+            data = self._transport.request("POST", "/v3/deploy", body, write="repeatable", redact=redact)
+        except ValidationError:
+            newer = _new_in_126(body["resources"])
+            older = self._transport.older_than((1, 2, 6), newer) if newer else None
+            if older is None:
+                raise
+            raise older from None
         if dry_run:
             return Preview._from_wire(data, body)
         return Deployment._from_wire(data, self._transport)

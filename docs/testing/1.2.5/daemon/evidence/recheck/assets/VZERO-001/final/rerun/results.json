@@ -1,0 +1,48 @@
+{
+ "summary": {
+  "mode": "full",
+  "nca_bin": "/home/runner/nca123/rel/nca-7265f098",
+  "seconds": 124.7,
+  "observations": 5,
+  "failed": 0,
+  "passed": 4,
+  "info": 1
+ },
+ "observations": [
+  {
+   "record": "SETUP",
+   "name": "the three machines",
+   "expected": "m1 controller ingress, m2 worker ingress, m3 worker without ingress",
+   "observed": "[('172.31.246.11', 'controller', True), ('172.31.246.12', 'worker', True), ('172.31.246.13', 'worker', False)]",
+   "verdict": "pass"
+  },
+  {
+   "record": "VZERO-001",
+   "name": "deploy: one pod runs",
+   "expected": "deploy rc 0 and one ready pod",
+   "observed": "rc 0; pods [('vzweb:0:40', 'ready', True, '0000000000000001')]",
+   "verdict": "pass"
+  },
+  {
+   "record": "VZERO-001",
+   "name": "diagnosis: a request while the last pod is draining",
+   "expected": "not a sentence of the record: reported as it is",
+   "observed": "draining first listed 11:30:18.631: True; request sent 11:30:18.733 -> status 503 in 30.01 s retry-after 5 app is starting; pods as they changed: [('11:30:18.733', [('vzweb:0:40@1798025387084', 'draining')]), ('11:30:49.460', [('vzweb:0:56@1798025449209', 'running')])]; wake calls {'m1': ['wake call app=\"vzweb\" route=\"r-652ce44c7a69\" outcome=\"not ready in time\" wake=\"started\"'], 'm2': []}",
+   "verdict": "info"
+  },
+  {
+   "record": "VZERO-001",
+   "name": "50 requests with one ready pod: no wake call",
+   "expected": "one ready pod before; 50 answered 200; no new wake call line in either ingress daemon's log",
+   "observed": "ready pod before: True ([('vzweb:0:56', 'ready', True)]); 50/50 answered 200 between 11:30:50.939 and 11:30:52.010; wake call lines before {'m1': 1, 'm2': 0}, after {'m1': 1, 'm2': 0}",
+   "verdict": "pass"
+  },
+  {
+   "record": "VZERO-001",
+   "name": "route served while the ingress daemon is stopped",
+   "expected": "after systemctl stop nca on the ingress machine (Caddy and CoreDNS running), the route answers 200",
+   "observed": "daemon inactive after stop (rc 0); 6 requests through m2 over 10 s: statuses [200, 200, 200, 200, 200, 200], served by pods ['main-0']; restart rc 0",
+   "verdict": "pass"
+  }
+ ]
+}

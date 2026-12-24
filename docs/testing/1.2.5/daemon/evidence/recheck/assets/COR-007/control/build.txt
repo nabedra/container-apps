@@ -1,0 +1,7 @@
+Applied patch daemon/src/api/v2/info.rs cleanly.
+Applied patch daemon/src/cli/setup.rs cleanly.
+Applied patch daemon/src/cluster/mod.rs cleanly.
+ 3 files changed, 8 insertions(+), 1 deletion(-)
+    Finished `release` profile [optimized] target(s) in 4m 30s
+4d443741a6405bb0ef16b69b20d1ba04681b1d8d0b0de53d7dcaa83fdb157c39  /home/dev/nca127/rel/t-o3/nca-control
+nca 1.2.5 (admin API v3)

@@ -1,0 +1,4 @@
+cluster         prod (id f9e8f913-6b17-4949-9056-f8335d68b570)
+machine         0000000000000001 at 10.1.0.64:7400
+ca fingerprint  4cf0f0658502a99fa9fd58f607098db51cb189abf2709a0a4c114e18c6e325f6
+api key         <admin key>

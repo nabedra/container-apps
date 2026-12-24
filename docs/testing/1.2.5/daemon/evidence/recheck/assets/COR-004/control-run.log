@@ -1,0 +1,179 @@
+[13:17:07 load 5.14 7.61 8.50] start: COR-004 control, binary 01e1a366fd0732a194fc0f713afb70377f516d17d39e1766b1f03d7ff615d26a, nca 1.2.5 (admin API v3) , clone at 6133e38d;  13:17:07 up 2 days, 14:00,  1 user,  load average: 5.14, 7.61, 8.50
+[13:17:07 load 5.14 7.61 8.50] ==== part setup: start:  13:17:07 up 2 days, 14:00,  1 user,  load average: 5.14, 7.61, 8.50
+[13:17:07 load 5.14 7.61 8.50] == setup, docker_stopped
+[13:17:29 load 5.09 7.42 8.42] CHECK true [setup docker_stopped] premise: the item is missing: missing: Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running? 
+[13:17:37 load 5.23 7.38 8.39] setup-docker_stopped-refused: `nca setup` exit 0 after 7.61 s, stdout 1323 bytes, stderr: 
+[13:17:38 load 5.23 7.38 8.39] CHECK false [setup docker_stopped] premise: the item is missing: present
+[13:17:38 load 5.23 7.38 8.39] CHECK false [setup docker_stopped] setup-docker_stopped-refused exits 1: exit 0 after 7.61 s
+[13:17:38 load 5.23 7.38 8.39] CHECK false [setup docker_stopped] setup-docker_stopped-refused stderr names the item: 
+[13:17:38 load 5.23 7.38 8.39] CHECK false [setup docker_stopped] setup-docker_stopped-refused: the machine has no unit: /etc/systemd/system/multi-user.target.wants/nca.service /etc/systemd/system/nca.service nca.service enabled enabled
+[13:17:38 load 5.23 7.38 8.39] CHECK false [setup docker_stopped] setup-docker_stopped-refused: the machine has no cluster: {   "cluster": {     "app_count": 0,     "id": "ed5ad7af-e88f-4dad-892d-3cfff9a38767",     "leader_id": "0000000000000001",     "machine_count": 1,     "name": "vm-s",     "pod_count": 0,     "quorum_available": true,     "revision": 0,     "voter_ids": [       "0000000000000001"     ]   },   "daemo
+[13:17:38 load 5.23 7.38 8.39] CHECK false [setup docker_stopped] setup-docker_stopped-refused changed nothing on the machine: 1a2,23 > /etc/nca > /etc/nca/config.json > /etc/systemd/system/multi-user.target.wants/nca.service > /etc/systemd/system/nca.service > /run/nca > /run/nca/nca.sock > /var/lib/nca > /var/lib/nca/local.db > /var/lib/nca/local.db-shm > /var/lib/nca/local.db-wal > /var/lib/nca/overlay.key > /var/lib/nca
+[13:17:39 load 5.23 7.38 8.39] == setup, docker_api
+proxy: active, Api-Version 1.24
+[13:18:00 load 5.55 7.31 8.35] CHECK true [setup docker_api] premise: the item is missing: missing: Api-Version of /run/docker.sock is 1.24 
+[13:18:07 load 5.91 7.33 8.34] setup-docker_api-refused: `nca setup` exit 0 after 6.82 s, stdout 1323 bytes, stderr: 
+[13:18:08 load 5.91 7.33 8.34] CHECK true [setup docker_api] premise: the item is missing: missing: Api-Version of /run/docker.sock is 1.24 
+[13:18:08 load 5.91 7.33 8.34] CHECK false [setup docker_api] setup-docker_api-refused exits 1: exit 0 after 6.82 s
+[13:18:08 load 5.91 7.33 8.34] CHECK false [setup docker_api] setup-docker_api-refused stderr names the item: 
+[13:18:08 load 5.91 7.33 8.34] CHECK false [setup docker_api] setup-docker_api-refused: the machine has no unit: /etc/systemd/system/multi-user.target.wants/nca.service /etc/systemd/system/nca.service nca.service enabled enabled
+[13:18:09 load 5.91 7.33 8.34] CHECK false [setup docker_api] setup-docker_api-refused: the machine has no cluster: {   "cluster": {     "app_count": 0,     "id": "600ab1cf-cd7a-4a01-be70-d78e41f252ad",     "leader_id": "0000000000000001",     "machine_count": 1,     "name": "vm-s",     "pod_count": 0,     "quorum_available": true,     "revision": 0,     "voter_ids": [       "0000000000000001"     ]   },   "daemo
+[13:18:09 load 5.91 7.33 8.34] CHECK false [setup docker_api] setup-docker_api-refused changed nothing on the machine: 1a2,23 > /etc/nca > /etc/nca/config.json > /etc/systemd/system/multi-user.target.wants/nca.service > /etc/systemd/system/nca.service > /run/nca > /run/nca/nca.sock > /var/lib/nca > /var/lib/nca/local.db > /var/lib/nca/local.db-shm > /var/lib/nca/local.db-wal > /var/lib/nca/overlay.key > /var/lib/nca
+[13:18:09 load 5.91 7.33 8.34] == setup, wireguard
+loaded before: 0
+loaded after: 0; install wireguard /bin/false
+[13:18:30 load 5.66 7.18 8.27] CHECK true [setup wireguard] premise: the item is missing: missing: Error: Unknown device type. 
+[13:18:34 load 5.36 7.09 8.24] setup-wireguard-refused: `nca setup` exit 0 after 3.48 s, stdout 1318 bytes, stderr: 
+[13:18:35 load 5.36 7.09 8.24] CHECK true [setup wireguard] premise: the item is missing: missing: Error: Unknown device type. 
+[13:18:35 load 5.36 7.09 8.24] CHECK false [setup wireguard] setup-wireguard-refused exits 1: exit 0 after 3.48 s
+[13:18:35 load 5.36 7.09 8.24] CHECK false [setup wireguard] setup-wireguard-refused stderr names the item: 
+[13:18:35 load 5.36 7.09 8.24] CHECK false [setup wireguard] setup-wireguard-refused: the machine has no unit: /etc/systemd/system/multi-user.target.wants/nca.service /etc/systemd/system/nca.service nca.service enabled enabled
+[13:18:36 load 5.36 7.09 8.24] CHECK false [setup wireguard] setup-wireguard-refused: the machine has no cluster: {   "cluster": {     "app_count": 0,     "id": "34be3bb4-b332-4291-ba2d-625b088f0097",     "leader_id": "0000000000000001",     "machine_count": 1,     "name": "vm-s",     "pod_count": 0,     "quorum_available": true,     "revision": 0,     "voter_ids": [       "0000000000000001"     ]   },   "daemo
+[13:18:36 load 5.36 7.09 8.24] CHECK false [setup wireguard] setup-wireguard-refused changed nothing on the machine: 1a2,23 > /etc/nca > /etc/nca/config.json > /etc/systemd/system/multi-user.target.wants/nca.service > /etc/systemd/system/nca.service > /run/nca > /run/nca/nca.sock > /var/lib/nca > /var/lib/nca/local.db > /var/lib/nca/local.db-shm > /var/lib/nca/local.db-wal > /var/lib/nca/overlay.key > /var/lib/nca
+[13:18:36 load 5.36 7.09 8.24] == setup, br_netfilter
+loaded before: 0
+loaded after: 0; install br_netfilter /bin/false
+[13:18:53 load 5.30 6.96 8.17] CHECK true [setup br_netfilter] premise: the item is missing: missing: /proc/sys/net/bridge/bridge-nf-call-iptables absent; modprobe: ERROR: ../libkmod/libkmod-module.c:1084 command_do() Error running install command '/bin/false' for module br_netfilter: retcode 1 modprobe: ERROR: could not insert 'br_netfilter': Invali
+[13:18:58 load 5.27 6.92 8.15] setup-br_netfilter-refused: `nca setup` exit 0 after 4.68 s, stdout 1323 bytes, stderr: 
+[13:18:59 load 5.27 6.92 8.15] CHECK true [setup br_netfilter] premise: the item is missing: missing: /proc/sys/net/bridge/bridge-nf-call-iptables absent; modprobe: ERROR: ../libkmod/libkmod-module.c:1084 command_do() Error running install command '/bin/false' for module br_netfilter: retcode 1 modprobe: ERROR: could not insert 'br_netfilter': Invali
+[13:18:59 load 5.27 6.92 8.15] CHECK false [setup br_netfilter] setup-br_netfilter-refused exits 1: exit 0 after 4.68 s
+[13:18:59 load 5.27 6.92 8.15] CHECK false [setup br_netfilter] setup-br_netfilter-refused stderr names the item: 
+[13:18:59 load 5.27 6.92 8.15] CHECK false [setup br_netfilter] setup-br_netfilter-refused: the machine has no unit: /etc/systemd/system/multi-user.target.wants/nca.service /etc/systemd/system/nca.service nca.service enabled enabled
+[13:18:59 load 5.27 6.92 8.15] CHECK false [setup br_netfilter] setup-br_netfilter-refused: the machine has no cluster: {   "cluster": {     "app_count": 0,     "id": "56c8a6bd-bc84-4aa3-adf1-b8e2e74fb6b7",     "leader_id": "0000000000000001",     "machine_count": 1,     "name": "vm-s",     "pod_count": 0,     "quorum_available": true,     "revision": 0,     "voter_ids": [       "0000000000000001"     ]   },   "daemo
+[13:18:59 load 5.27 6.92 8.15] CHECK false [setup br_netfilter] setup-br_netfilter-refused changed nothing on the machine: 1a2,23 > /etc/nca > /etc/nca/config.json > /etc/systemd/system/multi-user.target.wants/nca.service > /etc/systemd/system/nca.service > /run/nca > /run/nca/nca.sock > /var/lib/nca > /var/lib/nca/local.db > /var/lib/nca/local.db-shm > /var/lib/nca/local.db-wal > /var/lib/nca/overlay.key > /var/lib/nca
+[13:18:59 load 5.27 6.92 8.15] == setup, nf_tables
+loaded before: 1
+loaded after: 0; install nf_tables /bin/false; daemon.json: {"shutdown-timeout": 150, "iptables": false, "ip6tables": false}
+[13:19:33 load 11.64 8.41 8.61] CHECK true [setup nf_tables] premise: the item is missing: missing: netlink: Error: cache initialization failed: Invalid argument 
+[13:20:39 load 9.25 8.35 8.57] setup-nf_tables-refused: `nca setup` exit 0 after 65.57 s, stdout 1318 bytes, stderr: warning: the daemon did not report itself enrolled within 60 s|
+[13:20:40 load 9.25 8.35 8.57] CHECK true [setup nf_tables] premise: the item is missing: missing: netlink: Error: cache initialization failed: Invalid argument 
+[13:20:40 load 9.25 8.35 8.57] CHECK false [setup nf_tables] setup-nf_tables-refused exits 1: exit 0 after 65.57 s
+[13:20:40 load 9.25 8.35 8.57] CHECK false [setup nf_tables] setup-nf_tables-refused stderr names the item: warning: the daemon did not report itself enrolled within 60 s
+[13:20:40 load 9.25 8.35 8.57] CHECK false [setup nf_tables] setup-nf_tables-refused: the machine has no unit: /etc/systemd/system/multi-user.target.wants/nca.service /etc/systemd/system/nca.service nca.service enabled enabled
+[13:20:41 load 9.25 8.35 8.57] CHECK false [setup nf_tables] setup-nf_tables-refused: the machine has no cluster: {"error":{"code":"unavailable","message":"the daemon is not running (unit: activating); start it with `nca start`","path":null}} status exit 1 /var/lib/nca exists
+[13:20:41 load 9.25 8.35 8.57] CHECK false [setup nf_tables] setup-nf_tables-refused changed nothing on the machine: 1a2,13 > /etc/nca > /etc/nca/config.json > /etc/systemd/system/multi-user.target.wants/nca.service > /etc/systemd/system/nca.service > /var/lib/nca > /var/lib/nca/local.db > /var/lib/nca/local.db-shm > /var/lib/nca/local.db-wal > /var/lib/nca/raft.db > /var/lib/nca/state.db > /var/lib/nca/tls > /var
+[13:20:41 load 9.25 8.35 8.57] ==== part setup: end:  13:20:41 up 2 days, 14:04,  1 user,  load average: 9.25, 8.35, 8.57
+[13:20:41 load 9.25 8.35 8.57] ==== part vmjoin: start:  13:20:41 up 2 days, 14:04,  1 user,  load average: 9.25, 8.35, 8.57
+[13:20:41 load 9.25 8.35 8.57] == vmjoin: the cluster on virtual machine a
+[13:21:08 load 9.96 8.61 8.66] vmjoin-cluster: `nca setup --advertise 10.99.0.1:7400` exit 0 after 3.21 s, stdout 1318 bytes, stderr: 
+[13:21:08 load 9.96 8.61 8.66] CHECK true [vmjoin cluster] premise: the first virtual machine is a cluster: exit 0 after 3.21 s
+[13:21:08 load 9.96 8.61 8.66] == join, wireguard
+loaded before: 0
+loaded after: 0; install wireguard /bin/false
+[13:21:36 load 10.09 8.76 8.70] CHECK true [vmjoin wireguard] premise: the item is missing: missing: Error: Unknown device type. 
+[13:21:36 load 11.20 9.01 8.78] CHECK true [vmjoin wireguard] premise: a join token: 256 characters
+[13:21:43 load 11.91 9.19 8.85] vmjoin-wireguard-refused: `nca join --peer 10.99.0.1:7400 --token-stdin --advertise 10.99.0.2:7400` exit 0 after 5.48 s, stdout 35 bytes, stderr: 
+[13:21:43 load 11.91 9.19 8.85] CHECK true [vmjoin wireguard] premise: the item is missing: missing: Error: Unknown device type. 
+[13:21:43 load 11.91 9.19 8.85] CHECK false [vmjoin wireguard] vmjoin-wireguard-refused exits 1: exit 0 after 5.48 s
+[13:21:43 load 11.91 9.19 8.85] CHECK false [vmjoin wireguard] vmjoin-wireguard-refused stderr names the item: 
+[13:21:47 load 11.35 9.12 8.82] CHECK false [vmjoin wireguard] vmjoin-wireguard-refused: the machine list is unchanged: before: 0000000000000001 controller 10.99.0.1:7400 active / after: 0000000000000001 controller 10.99.0.1:7400 active 0000000000000002 worker 10.99.0.2:7400 active
+[13:21:47 load 11.35 9.12 8.82] CHECK false [vmjoin wireguard] vmjoin-wireguard-refused: the machine has no unit: /etc/systemd/system/multi-user.target.wants/nca.service /etc/systemd/system/nca.service nca.service enabled enabled
+[13:21:47 load 11.35 9.12 8.82] CHECK false [vmjoin wireguard] vmjoin-wireguard-refused: the machine has no cluster: {   "cluster": null,   "daemon": "running",   "error": {     "code": "forbidden",     "message": "this machine is a worker: its local socket serves only this machine's commands (`nca status`, `setup`, `join`, `machine leave`, `local-webhook`, `events --daemon`); run cluster commands against a contro
+[13:21:47 load 11.35 9.12 8.82] CHECK false [vmjoin wireguard] vmjoin-wireguard-refused changed nothing on the machine: 1a2,23 > /etc/nca > /etc/nca/config.json > /etc/systemd/system/multi-user.target.wants/nca.service > /etc/systemd/system/nca.service > /run/nca > /run/nca/nca.sock > /var/lib/nca > /var/lib/nca/local.db > /var/lib/nca/local.db-shm > /var/lib/nca/local.db-wal > /var/lib/nca/overlay.key > /var/lib/nca
+[13:21:54 load 10.52 8.99 8.78] control, b leaves: machine 0000000000000002 left cluster c0777273-e1ea-4d1a-9e0b-61859dcb52d4: it is no longer in nca machines, its containers and cluster network are removed, and this daemon now answers only nca status and nca join
+[13:21:54 load 10.52 8.99 8.78] == join, br_netfilter
+loaded before: 0
+loaded after: 0; install br_netfilter /bin/false
+[13:22:11 load 9.42 8.83 8.73] CHECK true [vmjoin br_netfilter] premise: the item is missing: missing: /proc/sys/net/bridge/bridge-nf-call-iptables absent; modprobe: ERROR: ../libkmod/libkmod-module.c:1084 command_do() Error running install command '/bin/false' for module br_netfilter: retcode 1 modprobe: ERROR: could not insert 'br_netfilter': Invali
+[13:22:12 load 9.42 8.83 8.73] CHECK true [vmjoin br_netfilter] premise: a join token: 256 characters
+[13:22:17 load 8.99 8.75 8.71] vmjoin-br_netfilter-refused: `nca join --peer 10.99.0.1:7400 --token-stdin --advertise 10.99.0.2:7400` exit 0 after 3.65 s, stdout 35 bytes, stderr: 
+[13:22:17 load 8.99 8.75 8.71] CHECK true [vmjoin br_netfilter] premise: the item is missing: missing: /proc/sys/net/bridge/bridge-nf-call-iptables absent; modprobe: ERROR: ../libkmod/libkmod-module.c:1084 command_do() Error running install command '/bin/false' for module br_netfilter: retcode 1 modprobe: ERROR: could not insert 'br_netfilter': Invali
+[13:22:17 load 8.99 8.75 8.71] CHECK false [vmjoin br_netfilter] vmjoin-br_netfilter-refused exits 1: exit 0 after 3.65 s
+[13:22:17 load 8.99 8.75 8.71] CHECK false [vmjoin br_netfilter] vmjoin-br_netfilter-refused stderr names the item: 
+[13:22:20 load 8.99 8.75 8.71] CHECK false [vmjoin br_netfilter] vmjoin-br_netfilter-refused: the machine list is unchanged: before: 0000000000000001 controller 10.99.0.1:7400 active / after: 0000000000000001 controller 10.99.0.1:7400 active 0000000000000003 worker 10.99.0.2:7400 active
+[13:22:21 load 8.99 8.75 8.71] CHECK false [vmjoin br_netfilter] vmjoin-br_netfilter-refused: the machine has no unit: /etc/systemd/system/multi-user.target.wants/nca.service /etc/systemd/system/nca.service nca.service enabled enabled
+[13:22:21 load 8.99 8.75 8.71] CHECK false [vmjoin br_netfilter] vmjoin-br_netfilter-refused: the machine has no cluster: {   "cluster": null,   "daemon": "running",   "error": {     "code": "forbidden",     "message": "this machine is a worker: its local socket serves only this machine's commands (`nca status`, `setup`, `join`, `machine leave`, `local-webhook`, `events --daemon`); run cluster commands against a contro
+[13:22:21 load 8.99 8.75 8.71] CHECK false [vmjoin br_netfilter] vmjoin-br_netfilter-refused changed nothing on the machine: 1a2,23 > /etc/nca > /etc/nca/config.json > /etc/systemd/system/multi-user.target.wants/nca.service > /etc/systemd/system/nca.service > /run/nca > /run/nca/nca.sock > /var/lib/nca > /var/lib/nca/local.db > /var/lib/nca/local.db-shm > /var/lib/nca/local.db-wal > /var/lib/nca/overlay.key > /var/lib/nca
+[13:22:25 load 8.43 8.64 8.67] control, b leaves: machine 0000000000000003 left cluster c0777273-e1ea-4d1a-9e0b-61859dcb52d4: it is no longer in nca machines, its containers and cluster network are removed, and this daemon now answers only nca status and nca join
+[13:22:25 load 8.43 8.64 8.67] == join, nf_tables
+loaded before: 1
+loaded after: 0; install nf_tables /bin/false; daemon.json: {"shutdown-timeout": 150, "iptables": false, "ip6tables": false}
+[13:22:46 load 8.19 8.58 8.65] CHECK true [vmjoin nf_tables] premise: the item is missing: missing: netlink: Error: cache initialization failed: Invalid argument 
+[13:22:46 load 8.01 8.53 8.64] CHECK true [vmjoin nf_tables] premise: a join token: 256 characters
+[13:23:49 load 8.69 8.59 8.64] vmjoin-nf_tables-refused: `nca join --peer 10.99.0.1:7400 --token-stdin --advertise 10.99.0.2:7400` exit 0 after 62.23 s, stdout 35 bytes, stderr: warning: the daemon did not report itself enrolled within 60 s|
+[13:23:51 load 8.55 8.56 8.63] CHECK true [vmjoin nf_tables] premise: the item is missing: missing: netlink: Error: cache initialization failed: Invalid argument 
+[13:23:51 load 8.55 8.56 8.63] CHECK false [vmjoin nf_tables] vmjoin-nf_tables-refused exits 1: exit 0 after 62.23 s
+[13:23:51 load 8.55 8.56 8.63] CHECK false [vmjoin nf_tables] vmjoin-nf_tables-refused stderr names the item: warning: the daemon did not report itself enrolled within 60 s
+[13:23:56 load 8.55 8.56 8.63] CHECK false [vmjoin nf_tables] vmjoin-nf_tables-refused: the machine list is unchanged: before: 0000000000000001 controller 10.99.0.1:7400 active / after: 0000000000000001 controller 10.99.0.1:7400 active 0000000000000004 worker 10.99.0.2:7400 joining
+[13:23:56 load 8.59 8.57 8.64] CHECK false [vmjoin nf_tables] vmjoin-nf_tables-refused: the machine has no unit: /etc/systemd/system/multi-user.target.wants/nca.service /etc/systemd/system/nca.service nca.service enabled enabled
+[13:23:57 load 8.59 8.57 8.64] CHECK false [vmjoin nf_tables] vmjoin-nf_tables-refused: the machine has no cluster: {"error":{"code":"unavailable","message":"the daemon is not running (unit: activating); start it with `nca start`","path":null}} status exit 1 /var/lib/nca exists
+[13:23:57 load 8.59 8.57 8.64] CHECK false [vmjoin nf_tables] vmjoin-nf_tables-refused changed nothing on the machine: 1a2,11 > /etc/nca > /etc/nca/config.json > /etc/systemd/system/multi-user.target.wants/nca.service > /etc/systemd/system/nca.service > /var/lib/nca > /var/lib/nca/local.db > /var/lib/nca/local.db-shm > /var/lib/nca/local.db-wal > /var/lib/nca/tls > /var/lib/nca/tls/ca.pem 2a13 > nca.service enabled 
+[13:23:57 load 8.59 8.57 8.64] control, b leaves: error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root?
+[13:23:58 load 8.59 8.57 8.64] ==== part vmjoin: end:  13:23:58 up 2 days, 14:07,  1 user,  load average: 8.59, 8.57, 8.64
+[13:23:58 load 8.59 8.57 8.64] ==== part ct: start:  13:23:58 up 2 days, 14:07,  1 user,  load average: 8.59, 8.57, 8.64
+[13:23:58 load 8.59 8.57 8.64] == ct: three controllers (cluster.sh up), then m4 and m5
+01e1a366fd0732a194fc0f713afb70377f516d17d39e1766b1f03d7ff615d26a  /home/dev/nca127/live-nca-o2/nca
+    0s networks nca-o2-net (172.31.163.0/24) and nca-o2-out (198.18.163.0/24), firewall, website
+    3s client and registry
+    9s machine m1
+   25s machine m2
+   40s machine m3
+   70s nca setup on m1
+nca setup on m1: exit 0 after 6.39 s (load 11.63); output:
+cluster         m1 (id 1950a490-c4d7-4a80-9927-9614c0445839)
+machine         0000000000000001 at 172.31.163.11:7400
+ca fingerprint  978f98f4810f1c19e3bb4c6dd080c64e68bb4429693d4b921a0625cf8b4df1f1
+api key         <admin key>
+   77s nca join on m2 (controller )
+joined as machine 0000000000000002
+   81s nca join on m3 (controller )
+joined as machine 0000000000000003
+m1	0000000000000001	controller	leader	ingress	active	172.31.163.11
+m2	0000000000000002	controller	follower	-	active	172.31.163.12
+m3	0000000000000003	controller	follower	-	active	172.31.163.13
+   88s ready;  13:25:26 up 2 days, 14:08,  1 user,  load average: 10.91, 9.35, 8.91
+m4 172.31.163.14
+m5 172.31.163.15
+[13:26:02 load 9.71 9.28 8.90] clusters up: 7
+[13:26:03 load 9.71 9.28 8.90] == ct join, docker_stopped, m4
+[13:26:03 load 9.71 9.28 8.90] CHECK true [ct docker_stopped] premise: m4 is in no cluster: nca --json status
+[13:26:11 load 9.67 9.29 8.91] CHECK true [ct docker_stopped] premise: a join token: 317 characters
+[13:26:11 load 9.67 9.29 8.91] CHECK true [ct docker_stopped] premise: the item is missing: missing: ERROR: Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running? errors pretty printing info 
+[13:26:16 load 9.67 9.29 8.91] join-docker_stopped-refused: `nca join --peer 172.31.163.11:7400 --token-stdin --advertise 172.31.163.14:7400` exit 0 after 3.36 s, stdout 35 bytes, stderr: 
+[13:26:16 load 9.67 9.29 8.91] CHECK false [ct docker_stopped] premise: the item is missing: present
+[13:26:16 load 9.67 9.29 8.91] CHECK false [ct docker_stopped] join-docker_stopped-refused exits 1: exit 0 after 3.36 s
+[13:26:16 load 9.67 9.29 8.91] CHECK false [ct docker_stopped] join-docker_stopped-refused stderr names the item: 
+[13:26:19 load 9.46 9.25 8.90] CHECK false [ct docker_stopped] join-docker_stopped-refused: the machine list is unchanged: before: 0000000000000001 controller 172.31.163.11:7400 active 0000000000000002 controller 172.31.163.12:7400 active 0000000000000003 controller 172.31.163.13:7400 active / after: 0000000000000001 controller 172.31.163.11:7400 active 0000000000000002 controller 172.31.163.12:7400 active 0000000000000
+[13:26:19 load 9.46 9.25 8.90] CHECK false [ct docker_stopped] join-docker_stopped-refused changed nothing on the machine: 1a2,23 > /etc/nca > /etc/nca/config.json > /etc/systemd/system/multi-user.target.wants/nca.service > /etc/systemd/system/nca.service > /run/nca > /run/nca/nca.sock > /var/lib/nca > /var/lib/nca/local.db > /var/lib/nca/local.db-shm > /var/lib/nca/local.db-wal > /var/lib/nca/overlay.key > /var/lib/nca
+[13:26:19 load 9.46 9.25 8.90] CHECK false [ct docker_stopped] join-docker_stopped-refused: the machine has no unit: /etc/systemd/system/multi-user.target.wants/nca.service /etc/systemd/system/nca.service nca.service enabled enabled
+[13:26:19 load 9.46 9.25 8.90] CHECK false [ct docker_stopped] join-docker_stopped-refused: the machine has no cluster: {   "cluster": null,   "daemon": "running",   "error": {     "code": "forbidden",     "message": "this machine is a worker: its local socket serves only this machine's commands (`nca status`, `setup`, `join`, `machine leave`, `local-webhook`, `events --daemon`); run cluster commands against a contro
+docker 0
+[13:26:19 load 9.46 9.25 8.90] == ct join, docker_api, m5
+[13:26:20 load 9.46 9.25 8.90] CHECK true [ct docker_api] premise: m5 is in no cluster: nca --json status
+[13:26:20 load 9.46 9.25 8.90] CHECK true [ct docker_api] premise: a join token: 317 characters
+proxy: active, Api-Version 1.24
+[13:26:20 load 9.46 9.25 8.90] CHECK true [ct docker_api] premise: the item is missing: missing: Api-Version of /run/docker.sock is 1.24 
+[13:26:24 load 9.02 9.16 8.87] join-docker_api-refused: `nca join --peer 172.31.163.11:7400 --token-stdin --advertise 172.31.163.15:7400` exit 0 after 2.96 s, stdout 35 bytes, stderr: 
+[13:26:24 load 9.02 9.16 8.87] CHECK true [ct docker_api] premise: the item is missing: missing: Api-Version of /run/docker.sock is 1.24 
+[13:26:24 load 9.02 9.16 8.87] CHECK false [ct docker_api] join-docker_api-refused exits 1: exit 0 after 2.96 s
+[13:26:24 load 9.02 9.16 8.87] CHECK false [ct docker_api] join-docker_api-refused stderr names the item: 
+[13:26:27 load 8.46 9.04 8.84] CHECK false [ct docker_api] join-docker_api-refused: the machine list is unchanged: before: 0000000000000001 controller 172.31.163.11:7400 active 0000000000000002 controller 172.31.163.12:7400 active 0000000000000003 controller 172.31.163.13:7400 active 0000000000000004 worker 172.31.163.14:7400 active / after: 0000000000000001 controller 172.31.163.11:7400 active 0000000000000002 
+[13:26:27 load 8.46 9.04 8.84] CHECK false [ct docker_api] join-docker_api-refused changed nothing on the machine: 1a2,23 > /etc/nca > /etc/nca/config.json > /etc/systemd/system/multi-user.target.wants/nca.service > /etc/systemd/system/nca.service > /run/nca > /run/nca/nca.sock > /var/lib/nca > /var/lib/nca/local.db > /var/lib/nca/local.db-shm > /var/lib/nca/local.db-wal > /var/lib/nca/overlay.key > /var/lib/nca
+[13:26:27 load 8.46 9.04 8.84] CHECK false [ct docker_api] join-docker_api-refused: the machine has no unit: /etc/systemd/system/multi-user.target.wants/nca.service /etc/systemd/system/nca.service nca.service enabled enabled
+[13:26:27 load 8.46 9.04 8.84] CHECK false [ct docker_api] join-docker_api-refused: the machine has no cluster: {   "cluster": null,   "daemon": "running",   "error": {     "code": "forbidden",     "message": "this machine is a worker: its local socket serves only this machine's commands (`nca status`, `setup`, `join`, `machine leave`, `local-webhook`, `events --daemon`); run cluster commands against a contro
+Api-Version 1.45
+[13:26:27 load 8.46 9.04 8.84] == ct left: m4 leaves the cluster and keeps its daemon
+[13:26:31 load 7.86 8.91 8.79] leave: machine 0000000000000004 left cluster 1950a490-c4d7-4a80-9927-9614c0445839: it is no longer in nca machines, its containers and cluster network are removed, and this daemon now answers only nca status and nca join
+[13:26:37 load 7.63 8.84 8.77] CHECK true [left docker_stopped] premise: m4 has a running daemon and no cluster: unit active {   "cluster": null,   "daemon": "running",   "error": {     "code": "gone",     "message": "machine 0000000000000004 left cluster 1950a490-c4d7-4a80-9927-9614c0445839: its containers and cluster network are removed and this daemon no longer acts for the cluster. To join a cluster again,
+[13:26:37 load 7.63 8.84 8.77] list on m1: 0000000000000001 controller 172.31.163.11:7400 active
+0000000000000002 controller 172.31.163.12:7400 active
+0000000000000003 controller 172.31.163.13:7400 active
+0000000000000005 worker 172.31.163.15:7400 active
+[13:26:37 load 7.63 8.84 8.77] CHECK true [left docker_stopped] premise: the item is missing: missing: ERROR: Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running? errors pretty printing info 
+[13:26:39 load 7.63 8.84 8.77] left-join-refused: `nca join --peer 172.31.163.11:7400 --token-stdin --advertise 172.31.163.14:7400` exit 0 after 2.18 s, stdout 35 bytes, stderr: 
+[13:26:40 load 7.63 8.84 8.77] CHECK true [left docker_stopped] premise: the item is missing: missing: ERROR: Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running? errors pretty printing info 
+[13:26:40 load 7.63 8.84 8.77] CHECK false [left docker_stopped] left-join-refused exits 1: exit 0 after 2.18 s
+[13:26:40 load 7.63 8.84 8.77] CHECK false [left docker_stopped] left-join-refused stderr names the item: 
+[13:26:43 load 10.22 9.36 8.94] CHECK false [left docker_stopped] left-join-refused: the machine list is unchanged: before: 0000000000000001 controller 172.31.163.11:7400 active 0000000000000002 controller 172.31.163.12:7400 active 0000000000000003 controller 172.31.163.13:7400 active 0000000000000005 worker 172.31.163.15:7400 active / after: 0000000000000001 controller 172.31.163.11:7400 active 0000000000000002 
+[13:26:43 load 10.22 9.36 8.94] CHECK false [left docker_stopped] left-join-refused changed nothing on the machine: 8a9,15 > /var/lib/nca/overlay.key > /var/lib/nca/raft.db > /var/lib/nca/raft.db-shm > /var/lib/nca/raft.db-wal > /var/lib/nca/state.db > /var/lib/nca/state.db-shm > /var/lib/nca/state.db-wal 9a17,20 > /var/lib/nca/tls/ca.pem > /var/lib/nca/usage.db > /var/lib/nca/usage.db-shm > /var/lib/nca/usage.db
+[13:26:43 load 10.22 9.36 8.94] CHECK false [left docker_stopped] left-join-refused: m4 is in no cluster: nca --json status
+[13:26:43 load 10.22 9.36 8.94] left-setup-refused: `nca setup` exit 0 after 0.08 s, stdout 74 bytes, stderr: 
+[13:26:44 load 10.22 9.36 8.94] CHECK true [left docker_stopped] premise: the item is missing: missing: ERROR: Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running? errors pretty printing info 
+[13:26:44 load 10.22 9.36 8.94] CHECK false [left docker_stopped] left-setup-refused exits 1: exit 0 after 0.08 s
+[13:26:44 load 10.22 9.36 8.94] CHECK false [left docker_stopped] left-setup-refused stderr names the item: 
+[13:26:44 load 10.22 9.36 8.94] CHECK false [left docker_stopped] left-setup-refused: m4 has no cluster: {   "cluster": null,   "daemon": "running",   "error": {     "code": "forbidden",     "message": "this machine is a worker: its local socket serves only this machine's commands (`nca status`, `setup`, `join`, `machine leave`, `local-webhook`, `events --daemon`); run cluster commands against a contro
+[13:26:44 load 10.22 9.36 8.94] CHECK true [left docker_stopped] left-setup-refused: the machine list is unchanged: before: 0000000000000001 controller 172.31.163.11:7400 active 0000000000000002 controller 172.31.163.12:7400 active 0000000000000003 controller 172.31.163.13:7400 active 0000000000000005 worker 172.31.163.15:7400 active 0000000000000006 worker 172.31.163.14:7400 active / after: 0000000000000001 cont
+[13:26:44 load 10.22 9.36 8.94] CHECK true [left docker_stopped] left-setup-refused changed nothing on the machine: 639 snapshot lines equal
+removed every nca-o2-* object; the logs stay in /home/dev/nca127/live-nca-o2
+[13:26:47 load 10.37 9.41 8.96] ==== part ct: end:  13:26:47 up 2 days, 14:10,  1 user,  load average: 10.37, 9.41, 8.96
+[13:26:47 load 10.37 9.41 8.96] end: 32 observations true, 65 false;  13:26:47 up 2 days, 14:10,  1 user,  load average: 10.37, 9.41, 8.96

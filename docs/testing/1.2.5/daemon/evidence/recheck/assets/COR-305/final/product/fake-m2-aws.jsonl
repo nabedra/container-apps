@@ -1,0 +1,8 @@
+{"t": 1798027038.07, "flavour": "aws", "client": "169.254.100.1", "method": "PUT", "path": "/latest/api/token", "status": 200, "user_agent": "nca/1.2.5", "token": "none"}
+{"t": 1798027038.071, "flavour": "aws", "client": "169.254.100.1", "method": "GET", "path": "/latest/meta-data/placement/availability-zone", "status": 200, "user_agent": "nca/1.2.5", "token": "valid"}
+{"t": 1798027038.071, "flavour": "aws", "client": "169.254.100.1", "method": "GET", "path": "/latest/meta-data/instance-id", "status": 200, "user_agent": "nca/1.2.5", "token": "valid"}
+{"t": 1798027038.072, "flavour": "aws", "client": "169.254.100.1", "method": "GET", "path": "/latest/meta-data/instance-type", "status": 200, "user_agent": "nca/1.2.5", "token": "valid"}
+{"t": 1798027038.325, "flavour": "aws", "client": "169.254.100.1", "method": "PUT", "path": "/latest/api/token", "status": 200, "user_agent": "nca/1.2.5", "token": "none"}
+{"t": 1798027038.326, "flavour": "aws", "client": "169.254.100.1", "method": "GET", "path": "/latest/meta-data/placement/availability-zone", "status": 200, "user_agent": "nca/1.2.5", "token": "valid"}
+{"t": 1798027038.327, "flavour": "aws", "client": "169.254.100.1", "method": "GET", "path": "/latest/meta-data/instance-id", "status": 200, "user_agent": "nca/1.2.5", "token": "valid"}
+{"t": 1798027038.327, "flavour": "aws", "client": "169.254.100.1", "method": "GET", "path": "/latest/meta-data/instance-type", "status": 200, "user_agent": "nca/1.2.5", "token": "valid"}

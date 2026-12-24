@@ -1,0 +1,39 @@
+quiet on
+qdisc netem 800e: root refcnt 17 limit 100000 delay 25ms seed 4346006820430811074
+qdisc netem 800f: root refcnt 17 limit 100000 delay 25ms seed 12116209550768147349
+09:24:27 netem (connect appconnect total, s): ['0.050931 0.111082 0.161992', '0.050727 0.105195 0.156178', '0.051718 0.110928 0.161996']
+09:24:27 gate direct: load 8.85, 5 compile processes
+09:25:05 direct: max 9.34 ms
+09:25:12 atonce: start, 09:25:12 up 3 days, 10:08,  2 users,  load average: 5.25, 6.39, 7.11
+09:26:08   10: latency 186.6 ms, status 200, load 2.92
+09:26:58   20: latency 203.3 ms, status 200, load 3.26
+09:27:54   30: latency 839.8 ms, status 200, load 2.81
+09:28:52   40: latency 1877.9 ms, status 200, load 2.25
+09:29:43   50: latency 458.2 ms, status 200, load 1.22
+09:30:41   60: latency 840.9 ms, status 200, load 1.55
+09:31:35   70: latency 1367.5 ms, status 200, load 1.22
+09:32:26   80: latency 571.5 ms, status 200, load 1.08
+09:33:20   90: latency 330.3 ms, status 200, load 2.09
+09:34:17   100: latency 471.4 ms, status 200, load 4.07
+09:34:17 atonce: end, 09:34:17 up 3 days, 10:17,  2 users,  load average: 4.07, 3.17, 4.94
+09:34:22 gate idle_atonce: load 3.91, 6 compile processes
+09:34:52 gate idle_atonce: load 2.91, 6 compile processes
+09:35:25 idle_atonce: start, 09:35:25 up 3 days, 10:18,  2 users,  load average: 2.05, 2.77, 4.67
+09:40:26 idle_atonce: end, 09:40:26 up 3 days, 10:23,  2 users,  load average: 8.20, 3.89, 4.44
+09:40:29 to_hold: held calls 1
+09:40:39 gate hold: load 7.24, 5 compile processes
+09:41:11 hold: start, 09:41:11 up 3 days, 10:24,  2 users,  load average: 4.19, 3.45, 4.26
+09:41:57   10: latency 155.1 ms, status 200, load 2.36
+09:42:41   20: latency 158.0 ms, status 200, load 1.53
+09:43:32   30: latency 156.4 ms, status 200, load 1.94
+09:44:17   40: latency 156.2 ms, status 200, load 1.53
+09:45:02   50: latency 156.8 ms, status 200, load 1.02
+09:45:52   60: latency 156.9 ms, status 200, load 1.08
+09:46:37   70: latency 160.3 ms, status 200, load 1.19
+09:47:22   80: latency 156.0 ms, status 200, load 1.39
+09:48:05   90: latency 157.2 ms, status 200, load 3.37
+09:48:56   100: latency 156.5 ms, status 200, load 4.75
+09:48:56 hold: end, 09:48:56 up 3 days, 10:32,  2 users,  load average: 4.75, 2.89, 3.47
+09:49:03 idle_hold: start, 09:49:03 up 3 days, 10:32,  2 users,  load average: 4.45, 2.86, 3.46
+09:54:04 idle_hold: end, 09:54:04 up 3 days, 10:37,  2 users,  load average: 6.42, 4.00, 3.75
+09:54:06 netem (connect appconnect total, s): ['0.050881 0.107824 0.158618', '0.050770 0.106919 0.157670', '0.050996 0.105606 0.157047']

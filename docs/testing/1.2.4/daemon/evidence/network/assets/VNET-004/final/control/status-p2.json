@@ -1,0 +1,16 @@
+{
+  "app_id": "p2",
+  "desired_pods": 1,
+  "expires_at": null,
+  "generation": 1,
+  "max_runtime": null,
+  "message": null,
+  "pending_pods": 0,
+  "ready_pods": 1,
+  "reason": null,
+  "revision": 1,
+  "running_pods": 1,
+  "started_at": 1798011225279,
+  "state": "ready",
+  "stopped": false
+}

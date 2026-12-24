@@ -1,0 +1,17 @@
+MainPID=0
+NRestarts=115
+ExecMainStatus=1
+ActiveState=activating
+SubState=auto-restart
+size=17
+#!/bin/sh
+exit 1
+-rwxr-xr-x 1 root root 43931760 Dec 22 01:20 /usr/local/bin/.nca.previous
+
+/var/lib/nca/update:
+total 12
+drwxr-xr-x 2 root root 4096 Dec 22 01:20 .
+drwx------ 5 root root 4096 Dec 22 01:20 ..
+-rw------- 1 root root  107 Dec 22 01:20 pending.json
+inactive
+ls: cannot access '/etc/systemd/system/nca-update-guard.service': No such file or directory

@@ -1,0 +1,32 @@
+m1 2026-12-22T16:10:23.764169+00:00 m1 nca[1609]: 2026-12-22T16:10:23.763596Z  INFO openraft::engine::handler::server_state_handler: id=1 steps down from leader
+m1 2026-12-22T16:10:25.222441+00:00 m1 nca[1609]: 2026-12-22T16:10:25.220601Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=2
+m1 2026-12-22T16:10:49.701186+00:00 m1 nca[1609]: 2026-12-22T16:10:49.699198Z  INFO nabedra_container_apps::raft: a quorum acknowledges this leader again term=2 without_ms=24673
+m1 2026-12-22T16:11:05.725288+00:00 m1 nca[1609]: 2026-12-22T16:11:05.725202Z  INFO nabedra_container_apps::raft: a quorum acknowledges this leader again term=2 without_ms=2939
+m1 2026-12-22T16:12:46.356882+00:00 m1 nca[1609]: 2026-12-22T16:12:46.356750Z  INFO nabedra_container_apps::raft: a quorum acknowledges this leader again term=2 without_ms=2516
+m1 2026-12-22T16:12:46.360347+00:00 m1 nca[1609]: 2026-12-22T16:12:46.360129Z  INFO nabedra_container_apps::raft: a quorum acknowledges this leader again term=2 without_ms=3226
+m1 2026-12-22T16:13:13.466491+00:00 m1 nca[1609]: 2026-12-22T16:13:13.462745Z  INFO nabedra_container_apps::raft: a quorum acknowledges this leader again term=2 without_ms=2504
+m1 2026-12-22T16:17:21.767641+00:00 m1 nca[1609]: 2026-12-22T16:17:21.765401Z  INFO nabedra_container_apps::raft: a quorum acknowledges this leader again term=2 without_ms=2194
+m1 2026-12-22T16:22:30.041919+00:00 m1 nca[1609]: 2026-12-22T16:22:30.040632Z  INFO nabedra_container_apps::raft: a quorum acknowledges this leader again term=2 without_ms=2557
+m1 2026-12-22T16:24:07.219523+00:00 m1 nca[1609]: 2026-12-22T16:24:07.219348Z  INFO nabedra_container_apps::raft: a quorum acknowledges this leader again term=2 without_ms=3038
+m1 2026-12-22T16:24:07.402619+00:00 m1 nca[1609]: 2026-12-22T16:24:07.400846Z  INFO openraft::core::raft_core: openraft::core::raft_core::RaftCore<_, _, _, _>::handle_notification_inner: received Notification::HigherVote, t
+m1 2026-12-22T16:24:07.402619+00:00 m1 nca[1609]: 2026-12-22T16:24:07.401241Z  INFO openraft::engine::handler::server_state_handler: id=1 steps down from leader
+m1 2026-12-22T16:24:07.651038+00:00 m1 nca[1609]: 2026-12-22T16:24:07.643750Z  INFO openraft::core::raft_core: openraft::core::raft_core::RaftCore<_, _, _, _>::handle_notification_inner: received Notification::HigherVote, t
+m1 2026-12-22T16:24:07.651038+00:00 m1 nca[1609]: 2026-12-22T16:24:07.643758Z  WARN openraft::core::raft_core: A message will be ignored because this node is no longer Leader: msg sent by vote: <T2-N1:Q>; when (HigherVote)
+m3 2026-12-22T16:24:08.004977+00:00 m3 nca[1607]: 2026-12-22T16:24:07.998172Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=3
+m3 2026-12-22T16:24:23.377397+00:00 m3 nca[1607]: 2026-12-22T16:24:23.377216Z  INFO openraft::core::raft_core: openraft::core::raft_core::RaftCore<_, _, _, _>::handle_notification_inner: received Notification::HigherVote, t
+m3 2026-12-22T16:24:23.377397+00:00 m3 nca[1607]: 2026-12-22T16:24:23.377273Z  INFO openraft::engine::handler::server_state_handler: id=3 steps down from leader
+m3 2026-12-22T16:24:23.488389+00:00 m3 nca[1607]: 2026-12-22T16:24:23.488361Z  INFO openraft::core::raft_core: openraft::core::raft_core::RaftCore<_, _, _, _>::handle_notification_inner: received Notification::HigherVote, t
+m3 2026-12-22T16:24:23.488470+00:00 m3 nca[1607]: 2026-12-22T16:24:23.488457Z  WARN openraft::core::raft_core: A message will be ignored because this node is no longer Leader: msg sent by vote: <T3-N3:Q>; when (HigherVote)
+m3 2026-12-22T16:24:23.491172+00:00 m3 nca[1607]: 2026-12-22T16:24:23.488564Z  INFO openraft::core::raft_core: openraft::core::raft_core::RaftCore<_, _, _, _>::handle_notification_inner: received Notification::HigherVote, t
+m3 2026-12-22T16:24:23.491172+00:00 m3 nca[1607]: 2026-12-22T16:24:23.488578Z  WARN openraft::core::raft_core: A message will be ignored because this node is no longer Leader: msg sent by vote: <T3-N3:Q>; when (HigherVote)
+m3 2026-12-22T16:24:24.567784+00:00 m3 nca[1607]: 2026-12-22T16:24:24.566300Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=5
+m3 2026-12-22T16:26:56.249771+00:00 m3 nca[1607]: 2026-12-22T16:26:56.248153Z  INFO nabedra_container_apps::raft: a quorum acknowledges this leader again term=5 without_ms=2421
+m3 2026-12-22T16:27:05.805658+00:00 m3 nca[1607]: 2026-12-22T16:27:05.804127Z  INFO openraft::core::raft_core: openraft::core::raft_core::RaftCore<_, _, _, _>::handle_notification_inner: received Notification::HigherVote, t
+m3 2026-12-22T16:27:05.805658+00:00 m3 nca[1607]: 2026-12-22T16:27:05.804293Z  INFO openraft::engine::handler::server_state_handler: id=3 steps down from leader
+m3 2026-12-22T16:27:05.862484+00:00 m3 nca[1607]: 2026-12-22T16:27:05.861896Z  INFO openraft::core::raft_core: openraft::core::raft_core::RaftCore<_, _, _, _>::handle_notification_inner: received Notification::HigherVote, t
+m3 2026-12-22T16:27:05.862484+00:00 m3 nca[1607]: 2026-12-22T16:27:05.861901Z  WARN openraft::core::raft_core: A message will be ignored because this node is no longer Leader: msg sent by vote: <T5-N3:Q>; when (HigherVote)
+m3 2026-12-22T16:27:05.862484+00:00 m3 nca[1607]: 2026-12-22T16:27:05.861904Z  INFO openraft::core::raft_core: openraft::core::raft_core::RaftCore<_, _, _, _>::handle_notification_inner: received Notification::HigherVote, t
+m3 2026-12-22T16:27:05.862484+00:00 m3 nca[1607]: 2026-12-22T16:27:05.861907Z  WARN openraft::core::raft_core: A message will be ignored because this node is no longer Leader: msg sent by vote: <T5-N3:Q>; when (HigherVote)
+m3 2026-12-22T16:27:11.583855+00:00 m3 nca[1607]: 2026-12-22T16:27:11.583620Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=8
+m3 2026-12-22T16:28:04.187647+00:00 m3 nca[1607]: 2026-12-22T16:28:04.078712Z  INFO nabedra_container_apps::raft: a quorum acknowledges this leader again term=8 without_ms=2135
+m3 2026-12-22T16:28:08.060166+00:00 m3 nca[1607]: 2026-12-22T16:28:08.040633Z  INFO nabedra_container_apps::raft: a quorum acknowledges this leader again term=8 without_ms=2073

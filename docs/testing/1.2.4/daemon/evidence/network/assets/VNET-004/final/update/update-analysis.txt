@@ -1,0 +1,10 @@
+UPDATE ok: state idle, version 1.2.5, 3 of 3 machines hold B
+HANDSHAKE m1 peer j46XdGGRWs6ufmlJLLuROV4jWGHGum8XbM+MX/rlDhw=: before 1798011668, after 1798011668 (+0 s) ok
+HANDSHAKE m1 peer tQb2KkLX88exfjZobdnpKMAERnD/DP5aXBxB20LcLQc=: before 1798011668, after 1798011668 (+0 s) ok
+HANDSHAKE m2 peer MyAwI63F/R2gN4I+/P2sO6FW11QodlJpxysY39IvbzQ=: before 1798011668, after 1798011668 (+0 s) ok
+HANDSHAKE m2 peer j46XdGGRWs6ufmlJLLuROV4jWGHGum8XbM+MX/rlDhw=: before 1798011668, after 1798011668 (+0 s) ok
+HANDSHAKE m3 peer MyAwI63F/R2gN4I+/P2sO6FW11QodlJpxysY39IvbzQ=: before 1798011668, after 1798011668 (+0 s) ok
+HANDSHAKE m3 peer tQb2KkLX88exfjZobdnpKMAERnD/DP5aXBxB20LcLQc=: before 1798011668, after 1798011668 (+0 s) ok
+SAMPLES 117 readings of one machine each: 0 without both peers, 0 values zero, 0 lower than the one before
+CONNECTION 314 lines came back, numbers 1..314 with none missing; largest gap from 10 s before nca update 0.37 s (whole connection 0.37 s), 0.00 s from the last line to the last reading; 166 lines after the update was over; same process and socket before and after: True
+VERDICTS update=1 handshakes=1 samples=1 connection=1

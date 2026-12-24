@@ -8,15 +8,16 @@
 //! - `204` once the route has a ready pod in the set this machine's proxy last loaded; Caddy
 //!   then proxies the original request to it;
 //! - `503` with `Retry-After: 5` and `app is stopped` (a stopped app, or one expired by
-//!   `max_runtime`), `no ready upstream` (an app a request does not wake), `app is at its
-//!   quota` (1.2.3: one more pod would take a label group of the app over its quota, so no pod
-//!   starts), or `app is starting` (no ready pod within [`WAKE_WAIT`]; the pod keeps starting,
-//!   so a retry is served).
+//!   `max_runtime`), `no ready upstream` (an app a request does not wake, with no ready pod
+//!   within [`READY_WAIT`]), `app is at its quota` (1.2.3: one more pod would take a label group
+//!   of the app over its quota, so no pod starts), or `app is starting` (no ready pod within
+//!   [`WAKE_WAIT`]; the pod keeps starting, so a retry is served).
 //!
-//! To start a pod the listener asks a voter (`POST /peer/v1/wake`), which proposes `WakeApp`:
-//! one call per app at a time, which later requests join; the apply starts a pod only from zero,
-//! so concurrent requests on several ingress machines start one. Then it waits on the routes the
-//! feed hands over after each successful `Proxy::load` ([`Wake::loaded`]). Every call is logged
+//! To start a pod the listener asks a voter (`POST /peer/v1/wake`), which proposes `WakeApp` when
+//! there is one to start: one call per app at a time, which later requests join; the apply starts
+//! a pod only from zero, so concurrent requests on several ingress machines start one. Then it
+//! waits on the routes the feed hands over after each successful `Proxy::load`
+//! ([`Wake::loaded`]). Every call is logged
 //! at info level (`wake call`) with the route and its outcome. Requests to a route with a ready
 //! pod never reach the listener, and keep being served while this daemon is down.
 
@@ -25,7 +26,7 @@ use crate::types::*;
 use axum::extract::{Path, State};
 use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::future::IntoFuture;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -33,6 +34,10 @@ use tokio::sync::watch;
 
 /// How long a request waits for its woken pod to be loaded in this machine's proxy.
 pub const WAKE_WAIT: Duration = Duration::from_secs(30);
+/// How long a request to an app that it does not wake waits for a ready pod. A pod is announced
+/// as ready before every ingress machine has loaded it: without the wait, a client that acts on
+/// the announcement gets a `503`.
+const READY_WAIT: Duration = Duration::from_millis(500);
 /// `Retry-After` of every `503` the listener gives.
 const RETRY_AFTER: &str = "5";
 /// Pause before binding again when the address is taken.
@@ -47,7 +52,7 @@ type CallResult = Option<std::result::Result<WakeResult, String>>;
 pub struct Wake(Arc<Inner>);
 
 struct Inner {
-    /// The routes of the last successful `Proxy::load`.
+    /// The routes of the last successful `Proxy::load` (and see [`Wake::loading`]).
     loaded: watch::Sender<Arc<Vec<ResolvedRoute>>>,
     /// App -> the peer call in flight for it.
     calls: Mutex<HashMap<String, watch::Receiver<CallResult>>>,
@@ -68,9 +73,49 @@ impl Wake {
         self.0.loaded.send_replace(Arc::new(routes.to_vec()));
     }
 
-    /// The routes of the last successful `Proxy::load`.
+    /// Called before each `Proxy::load`: the proxy may stop sending to the pods it loses while
+    /// that runs, so a route `routes` gives no pod has none here from now on. Else a request the
+    /// proxy already finds no pod for would be told that one is ready, and wait for it.
+    pub(crate) fn loading(&self, routes: &[ResolvedRoute]) {
+        let served: HashSet<(&str, &str)> = routes
+            .iter()
+            .filter(|r| !r.upstreams.is_empty())
+            .map(|r| (r.app.as_str(), r.name.as_str()))
+            .collect();
+        let lost = |r: &ResolvedRoute| {
+            !r.upstreams.is_empty() && !served.contains(&(r.app.as_str(), r.name.as_str()))
+        };
+        self.0.loaded.send_if_modified(|loaded| {
+            if !loaded.iter().any(lost) {
+                return false;
+            }
+            for r in Arc::make_mut(loaded).iter_mut().filter(|r| lost(r)) {
+                r.upstreams.clear();
+            }
+            true
+        });
+    }
+
+    /// The routes of the last successful `Proxy::load`, without the pods a later load that has
+    /// not ended yet takes from a route that keeps none ([`Wake::loading`]).
     pub(crate) fn routes(&self) -> Arc<Vec<ResolvedRoute>> {
         self.0.loaded.borrow().clone()
+    }
+
+    /// (1.2.6) What a controller decides for `app`; `None` when none answered.
+    pub(crate) async fn ask(&self, ctx: &MachineContext, app: &str) -> Option<WakeResult> {
+        let answer = tokio::time::timeout(WAKE_WAIT, self.call(ctx, app)).await;
+        match answer {
+            Ok(Ok(result)) => {
+                tracing::info!(app, ?result, "wake call");
+                Some(result)
+            }
+            Ok(Err(e)) => {
+                tracing::warn!(app, error = %e, "wake call: no voter started the app");
+                None
+            }
+            Err(_) => None,
+        }
     }
 
     /// The answer of a voter to `WakeApp` for `app`: joins the call in flight for the app, or
@@ -170,26 +215,27 @@ async fn wake(State(ctx): State<MachineContext>, Path(name): Path<String>) -> Re
             tracing::info!(app, route = route_name, outcome = "expired", "wake call");
             return unavailable("app is stopped");
         }
-        Ok(WakeResult::NotWakeable) => {
-            tracing::info!(
-                app,
-                route = route_name,
-                outcome = "not wakeable",
-                "wake call"
-            );
-            return unavailable("no ready upstream");
-        }
         Ok(WakeResult::OverQuota) => {
             tracing::info!(app, route = route_name, outcome = "over quota", "wake call");
             return unavailable("app is at its quota");
         }
-        Ok(WakeResult::Started | WakeResult::Running) => {}
+        Ok(WakeResult::Started | WakeResult::Running | WakeResult::NotWakeable) => {}
         Err(e) => {
             tracing::warn!(app, route = route_name, error = %e, "wake call: no voter started the app; waiting for a ready pod");
         }
     }
+    let (deadline, in_time, late, answer) = match &result {
+        Ok(WakeResult::NotWakeable) => (
+            started + READY_WAIT,
+            "came in time",
+            "not wakeable",
+            "no ready upstream",
+        ),
+        _ => (deadline, "woken", "not ready in time", "app is starting"),
+    };
     let asked = match &result {
         Ok(WakeResult::Started) => "started",
+        Ok(WakeResult::NotWakeable) => "not wakeable",
         Ok(_) => "running",
         Err(_) => "unanswered",
     };
@@ -198,7 +244,7 @@ async fn wake(State(ctx): State<MachineContext>, Path(name): Path<String>) -> Re
             tracing::info!(
                 app,
                 route = route_name,
-                outcome = "woken",
+                outcome = in_time,
                 wake = asked,
                 waited_ms = started.elapsed().as_millis() as u64,
                 "wake call"
@@ -213,11 +259,11 @@ async fn wake(State(ctx): State<MachineContext>, Path(name): Path<String>) -> Re
     tracing::info!(
         app,
         route = route_name,
-        outcome = "not ready in time",
+        outcome = late,
         wake = asked,
         "wake call"
     );
-    unavailable("app is starting")
+    unavailable(answer)
 }
 
 /// Serves the listener once this machine is an ingress machine, until shutdown.
@@ -233,11 +279,14 @@ pub(super) async fn serve(ctx: MachineContext, mut shutdown: watch::Receiver<boo
             .view
             .current()
             .is_some_and(|v| crate::proxy::is_ingress(&v.record))
+            && ctx.proxy.caddy()
         {
             break;
         }
         tokio::select! {
             changed = views.changed() => if changed.is_err() { return },
+            // Which ingress the machine has is known a moment after its view.
+            _ = tokio::time::sleep(BIND_RETRY) => {}
             _ = shutdown.changed() => return,
         }
         if *shutdown.borrow() {

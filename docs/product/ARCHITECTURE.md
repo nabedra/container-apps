@@ -7,7 +7,7 @@ One program, `nca`, runs on every machine. There is no separate control plane to
         │ HTTPS :7400                         │ HTTP/HTTPS :80 :443
         ▼                                     ▼
  ┌─ controllers ───────────┐         ┌─ ingress machines ─┐
- │ keep the cluster state  │         │ Caddy              │
+ │ keep the cluster state  │         │ nca                │
  │ one of them leads       │         └─────────┬──────────┘
  └───────────┬─────────────┘                   │
              │ each machine asks for its part  │ encrypted private network

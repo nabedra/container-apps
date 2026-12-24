@@ -1,0 +1,25 @@
+00:56:16 == control-start ( 00:56:16 up 2 days,  1:39,  1 user,  load average: 5.21, 7.18, 7.97)
+up    0s machines, client, registry and images (nca-u2c on 172.31.213.0/24)
+up   28s release source
+up   29s CA, binary and nca install on 3 machines
+8f85462c03204d82d7c135e754b6421cea25321e609a5102ce68fb1a9b82e6d9  /home/dev/nca127/live-nca-u2c/nca
+up   35s init and joins
+up   43s Updates(source=https://172.31.213.40:8443)
+{"updates": "created", "source": "https://172.31.213.40:8443", "automatic": true}
+m1	0000000000000001	controller	leader	ingress	https://172.31.213.11:7400
+m2	0000000000000002	controller	follower	ingress	https://172.31.213.12:7400
+m3	0000000000000003	controller	follower	-	https://172.31.213.13:7400
+{"wall": 1797901021.111, "call": "status", "update": {"version": "1.2.4", "target": null, "state": "idle", "reason": null, "automatic": true, "source": "https://172.31.213.40:8443", "last_check": null, "next_check": 1797901069.824, "machines": [{"machine_id": "0000000000000001", "role": "controller", "version": "1.2.4", "state": "updated", "reason": null}, {"machine_id": "0000000000000002", "role": "controller", "version": "1.2.4", "state": "updated", "reason": null}, {"machine_id": "0000000000000003", "role": "controller", "version": "1.2.4", "state": "updated", "reason": null}]}}
+up   45s ready
+00:57:01 == up-done ( 00:57:01 up 2 days,  1:40,  1 user,  load average: 5.26, 6.94, 7.85)
+00:57:01 == publish-B ( 00:57:01 up 2 days,  1:40,  1 user,  load average: 5.26, 6.94, 7.85)
+01:07:02 == B-not-installed ( 01:07:02 up 2 days,  1:50,  1 user,  load average: 7.13, 8.22, 8.42)
+01:07:02 == control-window-end ( 01:07:02 up 2 days,  1:50,  1 user,  load average: 7.13, 8.22, 8.42)
+0
+{"wall": 1797901624.572, "call": "status", "update": {"version": "1.2.4", "target": null, "state": "idle", "reason": null, "automatic": true, "source": "https://172.31.213.40:8443", "last_check": null, "next_check": 1797901069.824, "machines": [{"machine_id": "0000000000000001", "role": "controller", "version": "1.2.4", "state": "updated", "reason": null}, {"machine_id": "0000000000000002", "role": "controller", "version": "1.2.4", "state": "updated", "reason": null}, {"machine_id": "0000000000000003", "role": "controller", "version": "1.2.4", "state": "updated", "reason": null}]}}
+01:07:05 == start-call ( 01:07:05 up 2 days,  1:50,  1 user,  load average: 7.13, 8.22, 8.42)
+{"wall": 1797901626.513, "call": "start", "update": {"version": "1.2.4", "target": "1.2.5", "state": "updating", "reason": null, "automatic": true, "source": "https://172.31.213.40:8443", "last_check": {"at": 1797901626.645, "result": "update", "version": "1.2.5", "message": "nca 1.2.5 is a newer release; the cluster moves to it"}, "next_check": 1797901069.824, "machines": [{"machine_id": "0000000000000001", "role": "controller", "version": "1.2.4", "state": "waiting", "reason": null}, {"machine_id": "0000000000000002", "role": "controller", "version": "1.2.4", "state": "waiting", "reason": null}, {"machine_id": "0000000000000003", "role": "controller", "version": "1.2.4", "state": "waiting", "reason": null}]}}
+01:07:25 == after-start-installed ( 01:07:25 up 2 days,  1:50,  1 user,  load average: 8.88, 8.55, 8.52)
+removed every nca-u2c-* object; outputs stay in /home/dev/nca127/live-nca-u2c
+01:07:34 == control-end ( 01:07:34 up 2 days,  1:50,  1 user,  load average: 9.69, 8.73, 8.58)
+exit 0

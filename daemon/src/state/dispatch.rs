@@ -1,11 +1,12 @@
 //! Local wake hints for leader tasks. The state machine and the periodic passes remain
 //! authoritative. A hint carries no state and is safe to coalesce across committed entries.
 
+use super::automatic::CertificateChange;
 use crate::types::{
     Command, InstanceId, JobRunState, Kind, LogIndex, MachineId, Outcome, Response,
 };
 use rusqlite::{Connection, OptionalExtension, params};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::watch;
@@ -16,22 +17,63 @@ pub enum DispatchWake {
     Placement,
     Reconciliation,
     Jobs,
+    /// (1.2.6) What may change which domains get an automatic certificate.
+    Certificates,
 }
 
 impl DispatchWake {
-    const ALL: [Self; 3] = [Self::Placement, Self::Reconciliation, Self::Jobs];
+    const ALL: [Self; 4] = [
+        Self::Placement,
+        Self::Reconciliation,
+        Self::Jobs,
+        Self::Certificates,
+    ];
 }
 
 pub(super) struct DispatchWatches {
     tasks: [watch::Sender<()>; DispatchWake::ALL.len()],
-    allocation_view: Mutex<BTreeMap<MachineId, Arc<AllocationViewWake>>>,
+    views: Mutex<Views>,
+}
+
+/// The machines that poll this voter for their view, and what each reaches.
+#[derive(Default)]
+struct Views {
+    wakes: BTreeMap<MachineId, Arc<ViewWake>>,
+    /// The apps whose endpoints each machine's last view lists, with their hash.
+    reach: HashMap<MachineId, (u64, BTreeSet<String>)>,
+    /// `reach` by app.
+    machines: HashMap<String, BTreeSet<MachineId>>,
+    ingress: BTreeSet<MachineId>,
+}
+
+impl Views {
+    fn set_reach(&mut self, machine: MachineId, hash: u64, reach: BTreeSet<String>) {
+        let (_, old) = self.reach.remove(&machine).unwrap_or_default();
+        for app in old.difference(&reach) {
+            if let Some(machines) = self.machines.get_mut(app) {
+                machines.remove(&machine);
+                if machines.is_empty() {
+                    self.machines.remove(app);
+                }
+            }
+        }
+        for app in reach.difference(&old) {
+            self.machines
+                .entry(app.clone())
+                .or_default()
+                .insert(machine);
+        }
+        if !reach.is_empty() {
+            self.reach.insert(machine, (hash, reach));
+        }
+    }
 }
 
 impl Default for DispatchWatches {
     fn default() -> Self {
         Self {
             tasks: std::array::from_fn(|_| watch::channel(()).0),
-            allocation_view: Mutex::default(),
+            views: Mutex::default(),
         }
     }
 }
@@ -47,62 +89,128 @@ impl DispatchWatches {
                 self.tasks[wake as usize].send_replace(());
             }
         }
-        if !changes.allocation_views.is_empty() || !changes.removed.is_empty() {
-            let mut views = self
-                .allocation_view
-                .lock()
-                .unwrap_or_else(|e| e.into_inner());
-            for (machine, index) in changes.allocation_views {
-                let view = views.entry(machine).or_default();
-                view.index.send_if_modified(|previous| {
-                    if *previous < index {
-                        *previous = index;
-                        true
-                    } else {
-                        false
-                    }
+        if changes.allocations.is_empty()
+            && changes.endpoints.is_empty()
+            && changes.routes == 0
+            && changes.removed.is_empty()
+        {
+            return;
+        }
+        let mut views = self.lock_views();
+        for (machine, change) in changes.allocations {
+            views.wakes.entry(machine).or_default().wake(Wanted {
+                allocations: change,
+                ..Wanted::default()
+            });
+        }
+        for (app, (index, routed)) in changes.endpoints {
+            let mut machines = views.machines.get(&app).cloned().unwrap_or_default();
+            // An ingress machine may not have built a view with a new route yet.
+            if routed {
+                machines.extend(&views.ingress);
+            }
+            let change = Change {
+                index,
+                machines: machines.len(),
+            };
+            for wake in machines.iter().filter_map(|m| views.wakes.get(m)) {
+                wake.wake(Wanted {
+                    endpoints: change,
+                    ..Wanted::default()
                 });
             }
-            for machine in changes.removed {
-                if let Some(view) = views.remove(&machine) {
-                    view.index.send_replace(0);
-                }
+        }
+        if changes.routes > 0 {
+            let change = Change {
+                index: changes.routes,
+                machines: views.ingress.len(),
+            };
+            for wake in views.ingress.iter().filter_map(|m| views.wakes.get(m)) {
+                wake.wake(Wanted {
+                    routes: change,
+                    ..Wanted::default()
+                });
+            }
+        }
+        for machine in changes.removed {
+            views.set_reach(machine, 0, BTreeSet::new());
+            views.ingress.remove(&machine);
+            if let Some(wake) = views.wakes.remove(&machine) {
+                wake.wanted.send_replace(Wanted::default());
             }
         }
     }
 
-    pub(super) fn allocation_view(&self, machine: MachineId) -> Arc<AllocationViewWake> {
-        self.allocation_view
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .entry(machine)
-            .or_default()
-            .clone()
+    fn lock_views(&self) -> std::sync::MutexGuard<'_, Views> {
+        self.views.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    pub(super) fn view_wake(&self, machine: MachineId) -> Arc<ViewWake> {
+        self.lock_views().wakes.entry(machine).or_default().clone()
+    }
+
+    /// A view of `machine` is about to list the endpoints of the apps `reach` (whose hash is
+    /// `hash`): from now on a change of their readiness wakes its poll. The ones it did not
+    /// reach before may have changed since the endpoints the view is made of were read, up to
+    /// `applied`.
+    pub(super) fn reaches(
+        &self,
+        machine: MachineId,
+        ingress: bool,
+        hash: u64,
+        reach: &BTreeSet<String>,
+        applied: impl Fn() -> LogIndex,
+    ) {
+        let mut views = self.lock_views();
+        if ingress {
+            views.ingress.insert(machine);
+        } else {
+            views.ingress.remove(&machine);
+        }
+        if views.reach.get(&machine).is_some_and(|(h, _)| *h == hash) {
+            return;
+        }
+        views.set_reach(machine, hash, reach.clone());
+        let change = Change {
+            index: applied(),
+            machines: 1,
+        };
+        if let Some(wake) = views.wakes.get(&machine) {
+            wake.wake(Wanted {
+                endpoints: change,
+                ..Wanted::default()
+            });
+        }
     }
 
     pub(super) fn reset_views(&self) {
-        let mut views = self
-            .allocation_view
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
-        for view in views.values() {
-            view.index.send_replace(0);
+        let mut views = self.lock_views();
+        for wake in views.wakes.values() {
+            wake.wanted.send_replace(Wanted::default());
         }
-        views.clear();
+        *views = Views::default();
     }
 }
 
 #[derive(Default)]
 pub(super) struct DispatchChanges {
     tasks: u8,
-    allocation_views: BTreeMap<MachineId, LogIndex>,
+    /// Machines whose own allocations or stop gates changed.
+    allocations: BTreeMap<MachineId, Change>,
+    /// Apps of which a pod became ready or stopped being it: the newest index, and whether
+    /// the app has a route.
+    endpoints: BTreeMap<String, (LogIndex, bool)>,
+    /// The newest deploy of an app with a route (0: none).
+    routes: LogIndex,
     removed: BTreeSet<MachineId>,
 }
 
 impl DispatchChanges {
     pub(super) const ALL: Self = Self {
-        tasks: 0b111,
-        allocation_views: BTreeMap::new(),
+        tasks: 0b1111,
+        allocations: BTreeMap::new(),
+        endpoints: BTreeMap::new(),
+        routes: 0,
         removed: BTreeSet::new(),
     };
 
@@ -113,19 +221,45 @@ impl DispatchChanges {
         command: &Command,
         response: &Response,
     ) {
+        if !matches!(
+            response,
+            Err(_) | Ok(Outcome::Ignored | Outcome::Replayed { .. })
+        ) {
+            self.include_command(c, index, command, response);
+            // Once for the entry: a batch may stop many pods.
+            if let Err(error) = self.include_stop_gates(c, index) {
+                tracing::debug!(%error, "cannot prioritize stop gate view builds");
+            }
+        }
+    }
+
+    fn include_command(
+        &mut self,
+        c: &Connection,
+        index: LogIndex,
+        command: &Command,
+        response: &Response,
+    ) {
         let Ok(outcome) = response else { return };
         if let Command::InfrastructureAction { command, .. } = command {
-            return self.include(c, index, command, response);
+            return self.include_command(c, index, command, response);
         }
-        if matches!(outcome, Outcome::Ignored | Outcome::Replayed { .. }) {
+        // A label write answers `Replayed` when it commits too: it changed the machine when
+        // the machine's row changed at this entry.
+        let relabelled = match command {
+            Command::LabelMachine { id, .. } => super::db::get_machine(c, *id)
+                .is_ok_and(|m| m.is_some_and(|m| m.changed_at == index)),
+            _ => false,
+        };
+        if matches!(outcome, Outcome::Ignored | Outcome::Replayed { .. }) && !relabelled {
             return;
         }
 
-        use DispatchWake::{Jobs, Placement, Reconciliation};
+        use DispatchWake::{Certificates, Jobs, Placement, Reconciliation};
         let wakes: &[DispatchWake] = match (command, outcome) {
             (Command::Batch { commands }, Outcome::Batch { results }) => {
                 for (command, response) in commands.iter().zip(results) {
-                    self.include(c, index, command, response);
+                    self.include_command(c, index, command, response);
                 }
                 return;
             }
@@ -137,6 +271,7 @@ impl DispatchChanges {
                 | Command::Rollback { .. }
                 | Command::RegisterMachine { .. }
                 | Command::SetMachineState { .. }
+                | Command::LabelMachine { .. }
                 | Command::RemoveMachine { .. }
                 // A drain that starts makes move copies wanted at once (decision 24); one
                 // that completes, fails or is cancelled frees or returns a machine. A leave is
@@ -147,7 +282,10 @@ impl DispatchChanges {
                 | Command::Release {
                     confirmed: true, ..
                 }
-                | Command::ReleaseUnacknowledged { .. },
+                | Command::ReleaseUnacknowledged { .. }
+                // An image's platform became known: copies elsewhere go, pods and runs wait
+                // for a machine of it.
+                | Command::RecordImagePlatform { .. },
                 _,
             ) => &DispatchWake::ALL,
             (
@@ -170,11 +308,28 @@ impl DispatchChanges {
                 Kind::App | Kind::Cell => &DispatchWake::ALL,
                 Kind::Pod | Kind::Volume => &[Placement, Reconciliation],
                 Kind::Job | Kind::Cron => &[Jobs],
+                Kind::Route => &[Certificates],
                 _ => &[],
             },
-            (Command::RecordStatus { .. } | Command::PromoteRolloutPod { .. }, _) => {
-                &[Reconciliation]
-            }
+            (
+                Command::PutCertificate { .. }
+                | Command::DeleteCertificate { .. }
+                | Command::AdoptCertificates { .. }
+                | Command::IngressHandedOver { .. }
+                | Command::IngressMove { .. },
+                _,
+            ) => &[Certificates],
+            (
+                Command::RecordStatus { .. }
+                | Command::PromoteRolloutPod { .. }
+                // 1.2.6: what a failed trial leaves goes at once.
+                | Command::JudgeTrial { .. }
+                | Command::SetRolloutState { .. },
+                _,
+            ) => &[Reconciliation],
+            // An answered volume no longer holds its pod back: a pod with no machine is a
+            // shortage from this entry on (`volumes_v2::volume_waits`).
+            (Command::AnswerVolumeRequest { .. }, _) => &[Placement],
             // 1.2.3: a raised or removed quota may let pending pods and runs be placed.
             (Command::SetQuota { .. } | Command::RemoveQuota { .. }, _) => &[Placement, Jobs],
             (
@@ -202,6 +357,26 @@ impl DispatchChanges {
         for wake in wakes {
             self.tasks |= 1 << *wake as usize;
         }
+        // The authority may visit any ingress machine as soon as it is asked to, and visitors wait
+        // for a certificate.
+        if matches!(
+            command,
+            Command::AutomaticCertificate {
+                change: CertificateChange::Ordered { token: Some(_), .. }
+                    | CertificateChange::Issued { .. },
+                ..
+            } | Command::AdoptCertificates { .. }
+                | Command::PutAcmeAccount { .. }
+        ) {
+            self.routes = index;
+        }
+        // The proxies must have a new route before its first pod is ready, which takes less
+        // than `VIEW_COALESCE`.
+        match deploys_route(c, command) {
+            Ok(true) => self.routes = index,
+            Ok(false) => {}
+            Err(error) => tracing::debug!(%error, "cannot prioritize ingress view builds"),
+        }
         match command {
             Command::DispatchEventJob {
                 machine: Some(machine),
@@ -212,31 +387,84 @@ impl DispatchChanges {
                 state: JobRunState::Pending,
                 ..
             } => {
-                self.allocation_views.insert(*machine, index);
+                self.wake_machine(*machine, index, 1);
+            }
+            // Its own view says that it may switch, or that its report arrived.
+            Command::IngressHandedOver { machine, .. } | Command::IngressMove { machine, .. } => {
+                self.wake_machine(*machine, index, 1);
             }
             Command::RemoveMachine { id, .. } => {
                 self.removed.insert(*id);
             }
-            Command::Allocate {
-                instance,
-                generation,
-                ..
-            } if *generation > 1 => {
-                self.include_rollout(c, index, instance, *generation, false);
+            // Only the machine the pod was placed on: it starts the pod from this view.
+            Command::Allocate { machine, .. } | Command::AllocateSurge { machine, .. } => {
+                self.wake_machine(*machine, index, 1);
             }
             Command::Release {
                 instance,
                 generation,
                 confirmed: false,
                 ..
-            } => {
-                self.include_rollout(c, index, instance, *generation, true);
+            }
+            | Command::ReplaceSlot {
+                instance,
+                generation,
+                ..
+            } => match stopping_machine(c, instance, *generation, index) {
+                Ok(Some(machine)) => {
+                    self.wake_machine(machine, index, 1);
+                }
+                Ok(None) => {}
+                Err(error) => tracing::debug!(%error, "cannot prioritize a stop's view build"),
+            },
+            Command::JudgeTrial { app, .. } => {
+                self.endpoints.insert(app.clone(), (index, true));
+                if let Ok(machines) = stopping_machines(c, index) {
+                    for machine in machines {
+                        self.wake_machine(machine, index, 1);
+                    }
+                }
+            }
+            // The commands that withdraw pods themselves.
+            Command::ApplyBlueprint { .. }
+            | Command::DeployResources { .. }
+            | Command::RollbackApp { .. }
+            | Command::RemoveDecl { .. }
+            | Command::Rollback { .. }
+            | Command::DeleteResource { .. }
+            | Command::DeleteResourceIfMatch { .. }
+            | Command::ScalePod { .. }
+            | Command::ScalePodBounded { .. }
+            | Command::SetStopped { .. }
+            | Command::ExpireApp { .. } => match stopping_machines(c, index) {
+                Ok(machines) => {
+                    for machine in machines {
+                        self.wake_machine(machine, index, 1);
+                    }
+                }
+                Err(error) => tracing::debug!(%error, "cannot prioritize the stops' view builds"),
+            },
+            Command::RecordStatus { instance, .. }
+            | Command::PromoteRolloutPod { instance, .. } => {
+                let app = crate::net::network_owner(instance).into_owned();
+                let routed = has_route(c, &app).unwrap_or_else(|error| {
+                    tracing::debug!(%error, "cannot prioritize ingress view builds");
+                    false
+                });
+                self.endpoints.insert(app, (index, routed));
+            }
+            // 1.2.6: the requests go back to the version before.
+            Command::SetRolloutState { app, .. } => {
+                self.endpoints.insert(app.clone(), (index, true));
             }
             _ => {}
         }
-        if let Err(error) = self.include_stop_gates(c, index) {
-            tracing::debug!(%error, "cannot prioritize stop gate view builds");
-        }
+    }
+
+    fn wake_machine(&mut self, machine: MachineId, index: LogIndex, machines: usize) {
+        let change = self.allocations.entry(machine).or_default();
+        change.index = index;
+        change.machines = change.machines.max(machines);
     }
 
     /// Decision 55: a stop gate that opened at `index` waits until every other reachable
@@ -261,63 +489,102 @@ impl DispatchChanges {
         } else {
             st.query([i])?
         };
+        let mut machines = Vec::new();
         while let Some(row) = rows.next()? {
-            if let Ok(machine) = row.get::<_, String>(0)?.parse::<MachineId>() {
-                self.allocation_views.insert(machine, index);
-            }
+            machines.extend(row.get::<_, String>(0)?.parse::<MachineId>());
+        }
+        for machine in &machines {
+            self.wake_machine(*machine, index, machines.len());
         }
         Ok(())
     }
+}
 
-    fn include_rollout(
-        &mut self,
-        c: &Connection,
-        index: LogIndex,
-        instance: &InstanceId,
-        generation: u64,
-        retiring: bool,
-    ) {
-        match rollout_target(c, instance, generation, index, retiring) {
-            Ok(Some(machine)) => {
-                self.allocation_views.insert(machine, index);
+fn has_route(c: &Connection, app: &str) -> rusqlite::Result<bool> {
+    c.prepare_cached("SELECT EXISTS(SELECT 1 FROM resource WHERE kind = ?1 AND app = ?2)")?
+        .query_row(params![Kind::Route.as_str(), app], |r| r.get(0))
+}
+
+/// Whether `command` wrote an app that has a route, or a route itself.
+fn deploys_route(c: &Connection, command: &Command) -> rusqlite::Result<bool> {
+    match command {
+        Command::DeployResources { batch } => {
+            for (_, app) in &batch.resources {
+                if has_route(c, &app.id)? {
+                    return Ok(true);
+                }
             }
-            Ok(None) => {}
-            Err(error) => tracing::debug!(%error, "cannot prioritize rollout view build"),
+            Ok(false)
         }
+        Command::RollbackApp { app, .. } => has_route(c, app),
+        Command::PutResource { kind, .. } => Ok(matches!(kind, Kind::App | Kind::Route)),
+        Command::ApplyBlueprint { .. } | Command::Rollback { .. } => Ok(true),
+        _ => Ok(false),
     }
 }
 
-/// One advisory expedited build per allocation cursor and per machine each quarter second.
-/// A regular poll still catches every change, including after a snapshot or daemon restart.
-pub(crate) struct AllocationViewWake {
-    index: watch::Sender<LogIndex>,
-    claimed: Mutex<(LogIndex, Instant)>,
+/// A committed change that machines are waiting for: its index, and how many wait for it.
+#[derive(Clone, Copy, Default, Debug, PartialEq)]
+struct Change {
+    index: LogIndex,
+    machines: usize,
 }
 
-/// A rollout may wake only the actual owner of a changed allocation. Both its old
-/// and new generations have to be present in applied state.
-fn rollout_target(
+/// The newest changes a machine's view is wanted for before its ordinary time.
+#[derive(Clone, Copy, Default)]
+struct Wanted {
+    /// Of its own allocations and of the stop gates.
+    allocations: Change,
+    /// Of the routes, on an ingress machine.
+    routes: Change,
+    /// Of the readiness of a pod it reaches.
+    endpoints: Change,
+}
+
+/// What the machine's view was last built for, when, and how long that took.
+#[derive(Default)]
+struct Built {
+    /// The index its sections were read at. Its cursor may be a later one, of its endpoints.
+    sections: LogIndex,
+    allocations: LogIndex,
+    routes: LogIndex,
+    endpoints: LogIndex,
+    at: Option<Instant>,
+    took: Duration,
+    /// When the pauses after all these views are over.
+    rested: Option<Instant>,
+}
+
+/// Expedites the views of one machine: the first change is answered at once, the ones that
+/// arrive meanwhile go together in the next view. It is advisory: a regular poll still catches
+/// every change, including after a snapshot or daemon restart.
+#[derive(Default)]
+pub(crate) struct ViewWake {
+    wanted: watch::Sender<Wanted>,
+    built: Mutex<Built>,
+}
+
+/// The longest wait between two views expedited for a machine's own allocations or stop gates.
+const ALLOCATION_SPACING: Duration = Duration::from_millis(250);
+
+/// The machine of a copy that `index` began to stop. It learns it at once, ready or not: a pod
+/// withdrawn before it started must not be started any more.
+fn stopping_machine(
     c: &Connection,
     instance: &InstanceId,
     generation: u64,
     index: LogIndex,
-    retiring: bool,
 ) -> rusqlite::Result<Option<MachineId>> {
     let machine: Option<String> = c
         .prepare_cached(
-            "SELECT a.machine FROM allocation AS a
-             WHERE a.instance = ?1 AND a.generation = ?2 AND a.changed_at = ?3
-             AND a.state = CASE WHEN ?4 THEN 'stopping' ELSE 'active' END
-             AND EXISTS (SELECT 1 FROM allocation AS b
-                         WHERE b.instance = a.instance AND b.state = 'active' AND b.status = 'ready'
-                         AND (CASE WHEN ?4 THEN b.generation > ?2 ELSE b.generation < ?2 END))",
+            "SELECT machine FROM allocation
+             WHERE instance = ?1 AND generation = ?2 AND changed_at = ?3 AND state = 'stopping'",
         )?
         .query_row(
             params![
                 instance.to_string(),
                 super::db::i(generation),
-                super::db::i(index),
-                retiring
+                super::db::i(index)
             ],
             |row| row.get(0),
         )
@@ -325,35 +592,103 @@ fn rollout_target(
     Ok(machine.and_then(|id| id.parse().ok()))
 }
 
-impl Default for AllocationViewWake {
-    fn default() -> Self {
-        Self {
-            index: watch::channel(0).0,
-            claimed: Mutex::new((0, Instant::now())),
-        }
-    }
+/// The machines of every copy that `index` began to stop: one index lookup per machine.
+fn stopping_machines(c: &Connection, index: LogIndex) -> rusqlite::Result<Vec<MachineId>> {
+    let ids = c
+        .prepare_cached(
+            "SELECT id FROM machine WHERE EXISTS (
+                 SELECT 1 FROM allocation a
+                 WHERE a.machine = machine.id AND a.changed_at = ?1 AND a.state = 'stopping')",
+        )?
+        .query_map([super::db::i(index)], |row| row.get::<_, String>(0))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    Ok(ids.iter().filter_map(|id| id.parse().ok()).collect())
 }
 
-impl AllocationViewWake {
-    pub(crate) async fn wait(&self, cursor: LogIndex, ordinary_at: Instant) {
-        let mut updates = self.index.subscribe();
-        loop {
-            let index = *updates.borrow_and_update();
-            let now = Instant::now();
-            if now >= ordinary_at {
-                return;
-            }
-            let at = {
-                let mut claimed = self.claimed.lock().unwrap_or_else(|e| e.into_inner());
-                if index > cursor && index > claimed.0 {
-                    if now >= claimed.1 {
-                        *claimed = (index, now + Duration::from_millis(250));
-                        return;
-                    }
-                    ordinary_at.min(claimed.1)
-                } else {
-                    ordinary_at
+impl ViewWake {
+    fn wake(&self, changes: Wanted) {
+        self.wanted.send_if_modified(|wanted| {
+            let mut newer = false;
+            for (last, new) in [
+                (&mut wanted.allocations, changes.allocations),
+                (&mut wanted.routes, changes.routes),
+                (&mut wanted.endpoints, changes.endpoints),
+            ] {
+                if last.index < new.index {
+                    *last = new;
+                    newer = true;
                 }
+            }
+            newer
+        });
+    }
+
+    /// The machine's view was built, in `took`, from the `sections` of that index.
+    pub(crate) fn built(&self, took: Duration, sections: LogIndex) {
+        let mut built = self.built.lock().unwrap_or_else(|e| e.into_inner());
+        let (now, pause) = (Instant::now(), took * 4);
+        let rested = built.rested.map_or(now, |at| at.clamp(now, now + pause));
+        built.sections = sections;
+        built.at = Some(now);
+        built.took = took;
+        built.rested = Some(rested + pause);
+    }
+
+    /// Returns at `ordinary_at`, or before it once the view is wanted for a change after the
+    /// ones the machine holds (its allocations and routes as of the last view built here, or
+    /// `cursor` without one, its endpoints at `base`). Returns the index the view's endpoints
+    /// must be read at (0: any).
+    ///
+    /// Two expedited views are apart by four times what a build takes, and by 1 ms for each
+    /// other machine that waits for the same change: an app that 1,000 machines reach costs the
+    /// voters about 1,000 builds a second however fast its pods change, and so do 1,000 ingress
+    /// machines however many routes are deployed. For a route, two may follow each other when
+    /// there was time enough before them: the certificate of a new domain comes right after it.
+    pub(crate) async fn wait(
+        &self,
+        cursor: LogIndex,
+        base: LogIndex,
+        ordinary_at: Instant,
+    ) -> LogIndex {
+        let mut updates = self.wanted.subscribe();
+        loop {
+            let wanted = *updates.borrow_and_update();
+            let now = Instant::now();
+            let at = {
+                let mut built = self.built.lock().unwrap_or_else(|e| e.into_inner());
+                let after = |change: Change, longest: Duration| {
+                    let others = change.machines.saturating_sub(1) as u64;
+                    let spacing = (built.took * 4).max(Duration::from_millis(others));
+                    built.at.map_or(now, |at| at + spacing.min(longest))
+                };
+                let mut at = ordinary_at;
+                let held = built.at.map_or(cursor, |_| built.sections);
+                if wanted.allocations.index > held.max(built.allocations) {
+                    at = at.min(after(wanted.allocations, ALLOCATION_SPACING));
+                }
+                if wanted.routes.index > held.max(built.routes) {
+                    let others = wanted.routes.machines.saturating_sub(1) as u64;
+                    at = at.min(match (built.at, built.rested) {
+                        (Some(last), Some(rested)) => {
+                            (rested - built.took * 4).max(last + Duration::from_millis(others))
+                        }
+                        _ => now,
+                    });
+                }
+                if wanted.endpoints.index > base.max(built.endpoints) {
+                    at = at.min(after(wanted.endpoints, Duration::MAX));
+                }
+                if now >= at {
+                    built.allocations = wanted.allocations.index;
+                    built.routes = wanted.routes.index;
+                    built.endpoints = wanted.endpoints.index;
+                    return if wanted.endpoints.index > base {
+                        wanted.endpoints.index
+                    } else {
+                        0
+                    };
+                }
+                at
             };
             tokio::select! {
                 _ = tokio::time::sleep_until(at) => {}
@@ -385,10 +720,10 @@ mod tests {
             cron: None,
         };
         let deadline = Instant::now() + Duration::from_secs(60);
-        let target_view = watches.allocation_view(assigned);
-        let other_view = watches.allocation_view(other);
-        let mut target_poll = Box::pin(target_view.wait(9, deadline));
-        let mut other_poll = Box::pin(other_view.wait(9, deadline));
+        let target_view = watches.view_wake(assigned);
+        let other_view = watches.view_wake(other);
+        let mut target_poll = Box::pin(target_view.wait(9, 9, deadline));
+        let mut other_poll = Box::pin(other_view.wait(9, 9, deadline));
         assert!(target_poll.as_mut().now_or_never().is_none());
         assert!(other_poll.as_mut().now_or_never().is_none());
 
@@ -400,49 +735,40 @@ mod tests {
         let mut placed = DispatchChanges::default();
         placed.include(&c, 10, &command, &Ok(Outcome::Done));
         watches.notify(placed);
-        assert!(target_view.wait(10, deadline).now_or_never().is_none());
-        assert_eq!(target_poll.as_mut().now_or_never(), Some(()));
+        assert!(target_view.wait(10, 10, deadline).now_or_never().is_none());
+        assert_eq!(target_poll.as_mut().now_or_never(), Some(0));
         assert!(other_poll.as_mut().now_or_never().is_none());
-        assert!(target_view.wait(9, deadline).now_or_never().is_none());
+        assert!(target_view.wait(9, 9, deadline).now_or_never().is_none());
 
         let mut next = DispatchChanges::default();
         next.include(&c, 11, &command, &Ok(Outcome::Done));
         watches.notify(next);
-        target_view.claimed.lock().unwrap().1 = deadline;
-        assert!(target_view.wait(10, deadline).now_or_never().is_none());
+        target_view.built(Duration::from_secs(60), 10);
+        assert!(target_view.wait(10, 10, deadline).now_or_never().is_none());
         watches.reset_views();
-        assert_eq!(*target_view.index.borrow(), 0);
+        assert_eq!(target_view.wanted.borrow().allocations.index, 0);
     }
 
     #[test]
-    fn rollout_hint_requires_current_committed_change_and_old_and_new_generations() {
+    fn a_stop_is_expedited_whether_or_not_the_pod_was_ready() {
         let c = Connection::open_in_memory().unwrap();
         c.execute_batch(
-            "CREATE TABLE allocation (
+            "CREATE TABLE machine (id TEXT);
+             INSERT INTO machine VALUES ('0000000000000001'), ('0000000000000002');
+             CREATE TABLE allocation (
                  instance TEXT, generation INTEGER, changed_at INTEGER,
                  machine TEXT, state TEXT, status TEXT);
-             INSERT INTO allocation VALUES ('app/web/0', 2, 10, '0000000000000002', 'active', 'scheduled');",
+             INSERT INTO allocation VALUES ('app/web/0', 2, 15, '0000000000000002', 'active', 'scheduled');
+             INSERT INTO allocation VALUES ('app/web/0', 1, 15, '0000000000000001', 'stopping', 'scheduled');",
         ).unwrap();
         let instance = InstanceId::new("app", "web", 0);
-        assert_eq!(rollout_target(&c, &instance, 2, 10, false).unwrap(), None);
-        c.execute_batch(
-            "INSERT INTO allocation VALUES ('app/web/0', 1, 4, '0000000000000001', 'active', 'ready');",
-        ).unwrap();
         assert_eq!(
-            rollout_target(&c, &instance, 2, 10, false).unwrap(),
-            Some(MachineId(2))
-        );
-        assert_eq!(rollout_target(&c, &instance, 2, 9, false).unwrap(), None);
-        c.execute_batch(
-            "UPDATE allocation SET changed_at = 15, state = 'stopping' WHERE generation = 1;",
-        )
-        .unwrap();
-        assert_eq!(rollout_target(&c, &instance, 1, 15, true).unwrap(), None);
-        c.execute_batch("UPDATE allocation SET status = 'ready' WHERE generation = 2;")
-            .unwrap();
-        assert_eq!(
-            rollout_target(&c, &instance, 1, 15, true).unwrap(),
+            stopping_machine(&c, &instance, 1, 15).unwrap(),
             Some(MachineId(1))
         );
+        assert_eq!(stopping_machine(&c, &instance, 2, 15).unwrap(), None);
+        assert_eq!(stopping_machine(&c, &instance, 1, 14).unwrap(), None);
+        assert_eq!(stopping_machines(&c, 15).unwrap(), vec![MachineId(1)]);
+        assert_eq!(stopping_machines(&c, 14).unwrap(), vec![]);
     }
 }

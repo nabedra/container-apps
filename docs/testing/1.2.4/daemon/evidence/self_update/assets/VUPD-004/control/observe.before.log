@@ -1,0 +1,9 @@
+m1 nca 1.2.4 (admin API v3) f2ded9e52554 pid 1590 started 1797902373.14 containers 5 away_s []
+m2 nca 1.2.4 (admin API v3) f2ded9e52554 pid 1586 started 1797902374.92 containers 8 away_s []
+m3 nca 1.2.4 (admin API v3) f2ded9e52554 pid 1591 started 1797902376.75 containers 1 away_s []
+m4 nca 1.2.4 (admin API v3) f2ded9e52554 pid 1592 started 1797902378.54 containers 1 away_s []
+m5 nca 1.2.4 (admin API v3) f2ded9e52554 pid 1595 started 1797902380.38 containers 0 away_s []
+pod web web:0:56 m1 7c0e495f621c 2026-12-22T01:19:52.982612894Z
+pod web web:1:56 m2 a1fb6d1c68bc 2026-12-22T01:19:53.928786464Z
+pod web web:2:56 m3 dbc40df3aecb 2026-12-22T01:19:52.992762293Z
+pod web web:3:56 m4 d7ba01f29abf 2026-12-22T01:19:53.032909611Z

@@ -1,0 +1,12 @@
+diff --git a/daemon/src/ingress/proxy.rs b/daemon/src/ingress/proxy.rs
+index 5f56a676e..e04b9bc8d 100644
+--- a/daemon/src/ingress/proxy.rs
++++ b/daemon/src/ingress/proxy.rs
+@@ -86,6 +86,7 @@ fn unavailable(text: &'static str) -> Plain {
+ /// Answers one request.
+ pub async fn answer(visitor: Arc<Visitor>, request: Request<Incoming>) -> Answer {
+     let busy = visitor.conn.busy();
++    tokio::time::sleep(std::time::Duration::from_millis(5)).await; // VING-004 control
+     let head = visitor.link.as_ref().map(|l| l.next()).unwrap_or_default();
+     let mut open = None;
+     let mut answer = match head.refuse {

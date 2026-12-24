@@ -1,16 +1,19 @@
 //! Owner: A. The declared [`StateReader`] queries and [`StateReader::snapshot`].
 
+use super::copy::ScaleClock;
 use super::jobs;
+use super::machines::Volumes;
 use super::{
     ActiveRun, ClusterSnapshot, CronRow, IdempotencyRow, JobRunRow, ResourceRow, SecretRow,
-    StateReader, TokenRow, blueprint, db, lock,
+    StateReader, db, lock,
 };
 use crate::Result;
 use crate::error::Error;
 use crate::types::*;
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{Connection, OptionalExtension, params, params_from_iter};
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::rows::Rows;
 use super::secrets::SecretInfoRow;
 
 fn secret_info_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<SecretInfoRow> {
@@ -30,10 +33,40 @@ pub(crate) struct ViewCoreSource {
     pub apps: BTreeMap<String, String>,
     pub pods: BTreeMap<(String, String), String>,
     pub retired_pods: BTreeMap<(String, String), u64>,
+    /// The ports each withdrawn (stopping) pod of this machine was placed with. They outlive
+    /// its spec, which is gone or replaced once its app is removed or deployed again.
+    pub withdrawn_ports: BTreeMap<super::rollout::DetailKey, Vec<u16>>,
     /// The stop gates of this machine's allocations (decision 55).
     pub stop_gates: Vec<super::alloc::StopGateRow>,
     /// The withdrawal index of the newest stop gate that waits for other machines.
     pub stop_gate_at: LogIndex,
+}
+
+/// The trial of a pod whose app has a route, with the generation and the count wanted now.
+pub struct PodTrial {
+    pub app: String,
+    pub pod: String,
+    pub trial: super::trial::Trial,
+    pub current: u64,
+    pub replicas: u32,
+}
+
+fn pod_trials(c: &Connection) -> Result<Vec<PodTrial>> {
+    let mut out = Vec::new();
+    for ((app, pod), trial) in super::trial::trials(c, None)? {
+        if super::trial::routed(c, &app, &pod)?
+            && let Some((spec, current)) = db::get_typed::<Pod>(c, Kind::Pod, &app, &pod)?
+        {
+            out.push(PodTrial {
+                app,
+                pod,
+                trial,
+                current,
+                replicas: spec.replicas,
+            });
+        }
+    }
+    Ok(out)
 }
 
 impl StateReader {
@@ -46,109 +79,42 @@ impl StateReader {
         Ok(out)
     }
 
-    /// Everything the I/O-free cores need, read in one transaction.
+    /// Everything the I/O-free cores need, as of one applied entry: the shared copy
+    /// ([`super::copy`]). A clone costs reference counts, whatever the size of the cluster.
     pub fn snapshot(&self) -> Result<ClusterSnapshot> {
-        let mut snap = self.read(Self::snapshot_from)?;
+        let mut snap = self.copied(|copy| copy.snap.clone())?;
         // Decision 56: the leader's liveness view (leader memory; empty elsewhere).
         super::machines::fill_liveness(self, &mut snap);
         Ok(snap)
     }
 
     /// State and the last committed manual or automatic scale time in one snapshot.
-    pub fn autoscaling_inputs(&self) -> Result<(ClusterSnapshot, Vec<(String, String, Millis)>)> {
-        self.read(|c| {
-            let snapshot = Self::snapshot_from(c)?;
-            let mut query = c.prepare_cached("SELECT app, pod, changed_at FROM pod_scale_clock")?;
-            let rows = query
-                .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?
-                .collect::<rusqlite::Result<_>>()?;
-            Ok((snapshot, rows))
-        })
+    pub fn autoscaling_inputs(&self) -> Result<(ClusterSnapshot, ScaleClock)> {
+        self.copied(|copy| (copy.snap.clone(), copy.scale_clock.clone()))
     }
 
-    fn snapshot_from(c: &Connection) -> Result<ClusterSnapshot> {
-        let applied = super::read_applied(c)?;
-        let mut s = ClusterSnapshot {
-            applied,
-            settings: db::settings(c)?,
-            revision: db::current_revision(c)?,
-            machines: db::all_machines(c)?,
-            allocations: db::allocs_where(c, "ORDER BY instance, generation", &[])?,
-            secret_versions: db::secret_versions(c)?,
-            volume_homes: db::volume_homes(c)?,
-            controllers: super::machines::controllers(c)?,
-            handler_reserve: super::machines::handler_reserve(c)?,
-            image_platforms: image_platforms(c)?,
-            volume_zones: super::volumes_v2::volume_zones(c)?,
-            volume_home_disk: super::volumes_v2::volume_home_disk(c)?,
-            quotas: super::quota::QuotaBook::read(c)?,
-            ..Default::default()
-        };
-        for row in db::list_kind(c, Kind::Cell)? {
-            s.cells.push(db::typed(&row)?);
-        }
-        for row in db::list_kind(c, Kind::App)? {
-            s.apps.push(db::typed(&row)?);
-        }
-        for row in db::list_kind(c, Kind::Pod)? {
-            s.pods.push((
-                row.app.clone().unwrap_or_default(),
-                db::typed(&row)?,
-                row.generation,
-            ));
-        }
-        for row in db::list_kind(c, Kind::Volume)? {
-            s.volumes
-                .push((row.app.clone().unwrap_or_default(), db::typed(&row)?));
-        }
-        for row in db::list_kind(c, Kind::Connection)? {
-            s.connections.push(db::typed(&row)?);
-        }
-        for row in db::list_kind(c, Kind::Route)? {
-            s.routes
-                .push((row.app.clone().unwrap_or_default(), db::typed(&row)?));
-        }
-        for row in db::list_kind(c, Kind::Job)? {
-            s.jobs
-                .push((row.app.clone().unwrap_or_default(), db::typed(&row)?));
-        }
-        Self::read_crons(c, &mut s)?;
-        s.active_runs = active_runs(c)?;
-        Ok(s)
-    }
-
-    fn read_crons(c: &Connection, snapshot: &mut ClusterSnapshot) -> Result<()> {
-        for row in db::list_kind(c, Kind::Cron)? {
-            let app = row.app.clone().unwrap_or_default();
-            let cron = format!("{app}/{}", row.name);
-            snapshot.cron_state.push(cron_row(c, &cron)?);
-            snapshot.crons.push((app, db::typed(&row)?));
-        }
-        Ok(())
-    }
-
-    /// The cron pass uses schedules, their state, and their app and job specs. (1.1.0, P4:
-    /// always, whether or not the 1.0.0 replay protocol was activated.)
+    /// What the cron pass reads: committed state only.
     pub(crate) fn cron_inputs(&self) -> Result<ClusterSnapshot> {
-        self.read(|c| {
-            let mut snapshot = ClusterSnapshot::default();
-            Self::read_crons(c, &mut snapshot)?;
-            if !snapshot.crons.is_empty() {
-                for row in db::list_kind(c, Kind::App)? {
-                    snapshot.apps.push(db::typed(&row)?);
-                }
-                for row in db::list_kind(c, Kind::Job)? {
-                    snapshot
-                        .jobs
-                        .push((row.app.clone().unwrap_or_default(), db::typed(&row)?));
-                }
-            }
-            Ok(snapshot)
-        })
+        self.copied(|copy| copy.snap.clone())
     }
 
-    /// Active runs need every allocation for capacity checks. Without active runs,
-    /// only the release pass can act, on leftover active job-attempt allocations.
+    /// The snapshot and the active runs under a stop intent.
+    pub(crate) fn job_inputs(&self) -> Result<(ClusterSnapshot, Vec<JobRunId>)> {
+        let (mut snap, stops) = self.copied(|copy| (copy.snap.clone(), copy.stopping.clone()))?;
+        // (1.1.0, P4) A run that pinned no spec takes the architectures of its cron's image,
+        // under the cron's scope.
+        if snap.active_runs.iter().any(|r| r.spec.is_none()) {
+            let mut all: BTreeMap<_, _> = snap.image_platforms.into_iter().collect();
+            for (scope, images) in self.read(super::decl_cron::image_platforms)? {
+                all.entry(scope).or_default().extend(images);
+            }
+            snap.image_platforms = all.into_iter().collect();
+        }
+        // Decision 56: run attempts go only to machines the leader knows alive.
+        super::machines::fill_liveness(self, &mut snap);
+        Ok((snap, stops))
+    }
+
     /// COR-019: the committed time each Draining or Leaving machine entered that state.
     pub(crate) fn vacating_since(&self) -> Result<BTreeMap<MachineId, Millis>> {
         self.read(|c| {
@@ -163,52 +129,6 @@ impl StateReader {
             }
             Ok(out)
         })
-    }
-
-    pub(crate) fn job_inputs(&self) -> Result<(ClusterSnapshot, Vec<JobRunId>)> {
-        let (mut snap, stops) = self.job_inputs_committed()?;
-        // Decision 56: run attempts go only to machines the leader knows alive.
-        super::machines::fill_liveness(self, &mut snap);
-        Ok((snap, stops))
-    }
-
-    fn job_inputs_committed(&self) -> Result<(ClusterSnapshot, Vec<JobRunId>)> {
-        self.read(|c| {
-            let active: bool = c
-                .prepare_cached("SELECT EXISTS(SELECT 1 FROM run WHERE done = 0)")?
-                .query_row([], |r| r.get(0))?;
-            if active {
-                let mut snapshot = Self::snapshot_from(c)?;
-                // (1.1.0, P4) The architectures of each cron's image, under its scope.
-                for (scope, images) in super::decl_cron::image_platforms(c)? {
-                    snapshot
-                        .image_platforms
-                        .entry(scope)
-                        .or_default()
-                        .extend(images);
-                }
-                return Ok((snapshot, job_stop_ids(c)?));
-            }
-            // Job attempts are app/job.run/attempt. The pattern includes every
-            // instance whose pod component contains a dot, as in release_pass.
-            let allocations = db::allocs_where(
-                c,
-                "WHERE state != 'stopping' AND instance GLOB '*/*.*/*'
-                 ORDER BY instance, generation",
-                &[],
-            )?;
-            Ok((
-                ClusterSnapshot {
-                    allocations,
-                    ..ClusterSnapshot::default()
-                },
-                Vec::new(),
-            ))
-        })
-    }
-
-    pub fn cron_replay_active(&self) -> Result<bool> {
-        self.read(|c| Ok(jobs::cron_protocol(c)?.is_some()))
     }
 
     pub fn settings(&self) -> Result<Option<ClusterSettings>> {
@@ -336,6 +256,7 @@ impl StateReader {
                         block,
                         underlay,
                         overlay,
+                        pair: None,
                     },
                 );
             }
@@ -370,30 +291,6 @@ impl StateReader {
                     .into_iter()
                     .next(),
             )
-        })
-    }
-
-    pub fn allocations(&self, page: &PageRequest) -> Result<Page<AllocationRecord>> {
-        let limit = db::limit(page);
-        let after = db::after(page)?;
-        // Page key: "<instance>\n<generation>"; rows are ordered by (instance, generation).
-        let (after_instance, after_generation) = match after.split_once('\n') {
-            Some((i, g)) => (
-                i.to_string(),
-                g.parse::<i64>()
-                    .map_err(|_| Error::invalid("bad page_token"))?,
-            ),
-            None => (after, -1),
-        };
-        self.read(|c| {
-            let items = db::allocs_where(
-                c,
-                "WHERE (instance, generation) > (?1, ?2) ORDER BY instance, generation LIMIT ?3",
-                &[&after_instance, &after_generation, &i64::from(limit + 1)],
-            )?;
-            Ok(db::page(items, limit, |a| {
-                format!("{}\n{}", a.instance, a.generation)
-            }))
         })
     }
 
@@ -488,6 +385,22 @@ impl StateReader {
                     pod_specs.insert((app.to_owned(), name.to_owned()), raw);
                 }
             }
+            let mut withdrawn_ports = BTreeMap::new();
+            let mut query = c.prepare_cached(
+                "SELECT p.instance, p.generation, p.allocated_at, p.ports FROM allocation a
+                 JOIN allocation_ports p ON p.instance = a.instance
+                     AND p.generation = a.generation AND p.allocated_at = a.allocated_at
+                 WHERE a.machine = ?1 AND a.state = 'stopping'",
+            )?;
+            let mut rows = query.query([machine.to_string()])?;
+            while let Some(row) = rows.next()? {
+                let key = (
+                    row.get::<_, String>(0)?.parse()?,
+                    db::u(row.get(1)?),
+                    db::u(row.get(2)?),
+                );
+                withdrawn_ports.insert(key, serde_json::from_str(&row.get::<_, String>(3)?)?);
+            }
             Ok(ViewCoreSource {
                 runtimes,
                 record,
@@ -496,6 +409,7 @@ impl StateReader {
                 apps: app_specs,
                 pods: pod_specs,
                 retired_pods,
+                withdrawn_ports,
                 stop_gates: super::alloc::stop_gates(c, Some(machine), false)?,
                 stop_gate_at: db::u(db::meta_get(c, super::alloc::STOP_GATE_AT)?),
                 secret_pins: {
@@ -518,7 +432,7 @@ impl StateReader {
     /// applied index, every allocation (the active ones are the endpoints; a stopping one's
     /// machine stays a peer until it is gone), the machines committed unreachable (their pods
     /// are not ready endpoints: no traffic, no DNS; decision 43), the pending rollout holds,
-    /// and each pod's
+    /// the trials of new versions (1.2.6), and each pod's
     /// `(app, name, version, spec)` (the spec only when its `version` is not `known`'s for that
     /// pod; versions are never reused, so an unchanged version is an unchanged spec).
     #[allow(clippy::type_complexity)]
@@ -532,6 +446,7 @@ impl StateReader {
         BTreeMap<super::rollout::DetailKey, Millis>,
         BTreeMap<super::rollout::DetailKey, Vec<u16>>,
         Vec<(String, String, u64, Option<serde_json::Value>)>,
+        Vec<PodTrial>,
     )> {
         self.read(|c| {
             let at: Option<i64> = c
@@ -575,9 +490,10 @@ impl StateReader {
                 at.map(db::u).unwrap_or(0),
                 allocs,
                 unreachable,
-                super::rollout::traffic_holds(c)?,
+                super::rollout::traffic_holds(c, "", &[])?,
                 ports,
                 pods,
+                pod_trials(c)?,
             ))
         })
     }
@@ -586,7 +502,7 @@ impl StateReader {
         self.read(|c| db::allocs_with_prefix(c, &format!("{app}/")))
     }
 
-    /// (P9) Every active allocation (pods and run attempts): `GET /v2/cluster/metrics`.
+    /// (P9) Every active allocation (pods and run attempts): `GET /v3/cluster/metrics`.
     pub fn active_allocations(&self) -> Result<Vec<AllocationRecord>> {
         self.read(|c| db::allocs_where(c, "WHERE state = 'active'", &[]))
     }
@@ -645,11 +561,6 @@ impl StateReader {
 
     // ── P2: v2 app declarations (`state/deploy.rs`) ──
 
-    /// `state_meta.cluster_revision` (v2.md §10.3).
-    pub fn cluster_revision(&self) -> Result<u64> {
-        self.read(super::deploy::cluster_revision)
-    }
-
     /// The stored declaration of one app.
     pub fn app_decl(&self, app: &str) -> Result<Option<AppDeclRow>> {
         self.read(|c| super::deploy::load_decl(c, app))
@@ -701,20 +612,6 @@ impl StateReader {
         self.read(|c| super::decl_connection::declared(c, kind, id))
     }
 
-    /// (P5b) Connections in ID order; with `app`, only those whose source or target it is.
-    pub fn connection_decls(
-        &self,
-        page: &PageRequest,
-        app: Option<&str>,
-    ) -> Result<Page<(String, serde_json::Value)>> {
-        let limit = db::limit(page);
-        let after = db::after(page)?;
-        self.read(|c| {
-            let items = super::decl_connection::list(c, &after, app, limit + 1)?;
-            Ok(db::page(items, limit, |(id, _)| id.clone()))
-        })
-    }
-
     /// (P5b) Cluster webhooks in name order.
     pub fn webhook_decls(&self, page: &PageRequest) -> Result<Page<(String, serde_json::Value)>> {
         let limit = db::limit(page);
@@ -752,7 +649,7 @@ impl StateReader {
         })
     }
 
-    /// `GET /v2/deployments/{id}` from one read transaction; `None` for an unknown ID or a
+    /// `GET /v3/deployments/{id}` from one read transaction; `None` for an unknown ID or a
     /// row older than the retention (v2.md §10.1).
     pub fn deployment_status(
         &self,
@@ -763,70 +660,72 @@ impl StateReader {
             return Ok(None);
         };
         let not_before = now.saturating_sub(super::deploy::DEPLOYMENT_RETENTION_MS);
-        self.read(|c| {
-            let Some(mut status) = super::deploy::deployment_status(c, seq, not_before, now)?
-            else {
+        let read = |c: &Connection| super::deploy::deployment_status(c, seq, not_before, now);
+        let Some(mut status) = self.read(read)? else {
+            return Ok(None);
+        };
+        // A pending app's entry says why, as `apps.status` does (v2.md §9 `AppStatus`
+        // counts): the reason of its first pod with no machine. One dry scheduling pass
+        // over the same state, only when some entry has a pod waiting for a machine.
+        let unexplained = |app: &crate::v2::wire::AppStatus| {
+            app.state == crate::v2::wire::DeploymentState::Pending
+                && app.message.is_none()
+                && app.pending_pods > 0
+        };
+        if status.apps.iter().any(unexplained) {
+            let (again, snap, no_new_machine) = self.copied_with(|copy, c| {
+                let no_new_machine = super::shortage::no_new_machine(c, now)?;
+                Ok((read(c)?, copy.snap.clone(), no_new_machine))
+            })?;
+            let Some(again) = again else {
                 return Ok(None);
             };
-            // A pending app's entry says why, as `apps.status` does (v2.md §9 `AppStatus`
-            // counts): the reason of its first pod with no machine. One dry scheduling pass
-            // over this same read, only when some entry has a pod waiting for a machine.
-            let mut snapshot = None;
-            for app in &mut status.apps {
-                if app.state != crate::v2::wire::DeploymentState::Pending
-                    || app.message.is_some()
-                    || app.pending_pods == 0
-                {
-                    continue;
-                }
-                let snap = match &snapshot {
-                    Some(s) => s,
-                    None => snapshot.insert(Self::snapshot_from(c)?),
-                };
+            status = again;
+            for app in status.apps.iter_mut().filter(|app| unexplained(app)) {
                 let unplaced = crate::scheduler::unplaced(
-                    snap,
+                    &snap,
                     &app.app_id,
                     super::deploy::MAIN_POD,
-                    super::shortage::at_maximum(c, now)?,
+                    &no_new_machine,
                 );
                 if let Some(first) = unplaced.into_iter().next() {
                     app.message = Some(pending_reason(&first));
                 }
             }
-            // v2.md §10.2: the `message` of a `pending` or `rolling_out` deployment names its
-            // first app entry in the deciding state and that entry's reason (`"<app_id>:
-            // <reason>"` in a batch, the reason alone for one app), as the deciding state of
-            // every other combined state does. A batch that is `rolling_out` because some apps
-            // are `ready` and none is `rolling_out` names its first app that is not `ready`
-            // (the one it waits for).
-            use crate::v2::wire::DeploymentState as S;
-            let batch = status.apps.len() > 1;
-            let named = |a: &crate::v2::wire::AppStatus| match (&a.message, batch) {
-                (Some(m), true) => Some(format!("{}: {m}", a.app_id)),
-                (Some(m), false) => Some(m.clone()),
-                (None, true) => Some(a.app_id.clone()),
-                (None, false) => None,
+        }
+        // v2.md §10.2: the `message` of a `pending` or `rolling_out` deployment names its
+        // first app entry in the deciding state and that entry's reason (`"<app_id>:
+        // <reason>"` in a batch, the reason alone for one app), as the deciding state of
+        // every other combined state does. A batch that is `rolling_out` because some apps
+        // are `ready` and none is `rolling_out` names its first app that is not `ready`
+        // (the one it waits for).
+        use crate::v2::wire::DeploymentState as S;
+        let batch = status.apps.len() > 1;
+        let named = |a: &crate::v2::wire::AppStatus| match (&a.message, batch) {
+            (Some(m), true) => Some(format!("{}: {m}", a.app_id)),
+            (Some(m), false) => Some(m.clone()),
+            (None, true) => Some(a.app_id.clone()),
+            (None, false) => None,
+        };
+        if status.message.is_none() {
+            let deciding = match status.state {
+                S::Pending => status.apps.iter().find(|a| a.state == S::Pending),
+                S::RollingOut => status
+                    .apps
+                    .iter()
+                    .find(|a| a.state == S::RollingOut)
+                    .or_else(|| status.apps.iter().find(|a| a.state == S::Degraded))
+                    .or_else(|| status.apps.iter().find(|a| a.state != S::Ready)),
+                _ => None,
             };
-            if status.message.is_none() {
-                let deciding = match status.state {
-                    S::Pending => status.apps.iter().find(|a| a.state == S::Pending),
-                    S::RollingOut => status
-                        .apps
-                        .iter()
-                        .find(|a| a.state == S::RollingOut)
-                        .or_else(|| status.apps.iter().find(|a| a.state == S::Degraded))
-                        .or_else(|| status.apps.iter().find(|a| a.state != S::Ready)),
-                    _ => None,
-                };
-                status.message = deciding.and_then(named);
-            }
-            Ok(Some(status))
-        })
+            status.message = deciding.and_then(named);
+        }
+        Ok(Some(status))
     }
 
     /// (P3) What the reconciler and the rollout task read beside the snapshot.
     pub fn rollout_inputs(&self) -> Result<super::rollout::RolloutInputs> {
-        self.read(super::rollout::inputs)
+        self.copied(|copy| copy.rollout.clone())
     }
 
     /// (P3) `apps.status`; `None` when the app is not declared.
@@ -929,7 +828,7 @@ impl StateReader {
             }
             sql.push_str(&format!(" ORDER BY seq LIMIT {limit}"));
             let mut st = c.prepare(&sql)?;
-            let rows = st.query_map(rusqlite::params_from_iter(p.iter()), |r| {
+            let rows = st.query_map(params_from_iter(p.iter()), |r| {
                 Ok((
                     r.get::<_, i64>(0)?,
                     r.get::<_, String>(1)?,
@@ -948,14 +847,6 @@ impl StateReader {
                 });
             }
             Ok(out)
-        })
-    }
-
-    pub fn webhook_cursors(&self) -> Result<BTreeMap<String, u64>> {
-        self.read(|c| {
-            let mut st = c.prepare_cached("SELECT webhook, seq FROM webhook_cursor")?;
-            let rows = st.query_map([], |r| Ok((r.get::<_, String>(0)?, db::u(r.get(1)?))))?;
-            Ok(rows.collect::<rusqlite::Result<BTreeMap<_, _>>>()?)
         })
     }
 
@@ -1001,11 +892,6 @@ impl StateReader {
         })
     }
 
-    /// The oldest kept event seq bound: every event below it was trimmed.
-    pub fn event_floor(&self) -> Result<u64> {
-        self.read(|c| Ok(db::u(db::meta_get(c, "event_floor")?)))
-    }
-
     /// Whether a machine id was removed (peer calls from it are answered `gone`).
     pub fn machine_removed(&self, id: MachineId) -> Result<bool> {
         self.read(|c| {
@@ -1020,7 +906,95 @@ impl StateReader {
     }
 }
 
-fn cron_row(c: &Connection, cron: &str) -> Result<CronRow> {
+/// The whole snapshot, from the database.
+pub(super) fn snapshot_from(
+    c: &Connection,
+    quotas: super::quota::QuotaBook,
+) -> Result<ClusterSnapshot> {
+    let crons: Rows<(String, Cron)> = children(c, Kind::Cron, None)?.into();
+    let mut allocations = db::allocs_where(c, "", &[])?;
+    allocations.sort_unstable_by(|a, b| {
+        let key = |a: &AllocationRecord| (a.generation, a.allocated_at);
+        a.instance
+            .cmp(&b.instance)
+            .then_with(|| key(a).cmp(&key(b)))
+    });
+    let mut snap = ClusterSnapshot {
+        applied: super::read_applied(c)?,
+        machines: db::all_machines(c)?.into(),
+        allocations: allocations.into(),
+        apps: apps(c, None)?.into(),
+        pods: pods(c, None)?.into(),
+        volumes: children(c, Kind::Volume, None)?.into(),
+        routes: children(c, Kind::Route, None)?.into(),
+        jobs: children(c, Kind::Job, None)?.into(),
+        cron_state: crons
+            .iter()
+            .map(|(app, cron)| cron_row(c, &format!("{app}/{}", cron.name)))
+            .collect::<Result<Vec<_>>>()?
+            .into(),
+        crons,
+        active_runs: active_runs(c, None)?.into(),
+        volume_homes: db::volume_homes(c, None)?.into(),
+        controllers: super::machines::controllers(c)?,
+        handler_reserve: super::machines::handler_reserve(c)?,
+        image_platforms: image_platforms(c)?.into_iter().collect(),
+        volume_zones: super::volumes_v2::volume_zones(c, None)?.into(),
+        volume_waits: super::volumes_v2::volume_waits(c, None)?.into(),
+        volume_home_disk: super::volumes_v2::volume_home_disk(c, None)?.into(),
+        quotas,
+        ..Default::default()
+    };
+    let mut overcommitted = Vec::new();
+    for m in &snap.machines {
+        let slots = super::machines::overcommitted(c, &snap, m)?;
+        overcommitted.extend(slots.map(|slots| (m.id, slots)));
+    }
+    snap.overcommitted = overcommitted.into();
+    Ok(snap)
+}
+
+// Every row of a kind, or the row `(app, name)`, in the order of its key.
+
+pub(super) fn apps(c: &Connection, one: Option<(&str, &str)>) -> Result<Vec<App>> {
+    let rows = db::specs(c, Kind::App, one)?;
+    Ok(rows.into_iter().map(|(_, _, app)| app).collect())
+}
+
+pub(super) fn pods(c: &Connection, one: Option<(&str, &str)>) -> Result<Vec<(String, Pod, u64)>> {
+    let rows = db::specs(c, Kind::Pod, one)?;
+    Ok(rows
+        .into_iter()
+        .map(|(app, g, pod)| (app, pod, g))
+        .collect())
+}
+
+pub(super) fn children<T: serde::de::DeserializeOwned>(
+    c: &Connection,
+    kind: Kind,
+    one: Option<(&str, &str)>,
+) -> Result<Vec<(String, T)>> {
+    let rows = db::specs(c, kind, one)?;
+    Ok(rows.into_iter().map(|(app, _, spec)| (app, spec)).collect())
+}
+
+/// (app, pod, time) of the last committed scale of every pod, or of `one`.
+pub(super) fn scale_clock(
+    c: &Connection,
+    one: Option<(&str, &str)>,
+) -> Result<Vec<(String, String, Millis)>> {
+    let which = one.map_or("", |_| "WHERE app = ?1 AND pod = ?2");
+    let mut st = c.prepare_cached(&format!(
+        "SELECT app, pod, changed_at FROM pod_scale_clock {which} ORDER BY app, pod"
+    ))?;
+    let p = one.map(|(app, pod)| [app, pod]);
+    let rows = st.query_map(params_from_iter(p.iter().flatten()), |r| {
+        Ok((r.get(0)?, r.get(1)?, r.get(2)?))
+    })?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
+}
+
+pub(super) fn cron_row(c: &Connection, cron: &str) -> Result<CronRow> {
     let (paused, cursor) = c
         .query_row(
             "SELECT paused, MAX(cursor, 0)
@@ -1051,14 +1025,16 @@ fn cron_row(c: &Connection, cron: &str) -> Result<CronRow> {
     })
 }
 
-fn job_stop_ids(c: &Connection) -> Result<Vec<JobRunId>> {
+pub(super) fn job_stop_ids(c: &Connection) -> Result<Vec<JobRunId>> {
     let mut st = c.prepare_cached("SELECT id FROM run WHERE stop = 1 AND done = 0 ORDER BY id")?;
     let rows = st.query_map([], |r| Ok(JobRunId(r.get(0)?)))?;
     Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
 }
 
-fn active_runs(c: &Connection) -> Result<Vec<ActiveRun>> {
-    let mut st = c.prepare_cached(
+/// Every run that is not over, or the run `one` while it is not.
+pub(super) fn active_runs(c: &Connection, one: Option<&str>) -> Result<Vec<ActiveRun>> {
+    let which = one.map_or("", |_| "AND r.id = ?1");
+    let mut st = c.prepare_cached(&format!(
         "SELECT r.id, r.app, r.job, r.cron, r.scheduled_at, j.attempt, j.state, a.machine, a.started_at,
                 (SELECT COUNT(*) FROM job_run p WHERE p.id = r.id AND p.attempt < j.attempt
                    AND p.state = 'cancelled'),
@@ -1067,9 +1043,9 @@ fn active_runs(c: &Connection) -> Result<Vec<ActiveRun>> {
          LEFT JOIN job_run j ON j.id = r.id
               AND j.attempt = (SELECT MAX(attempt) FROM job_run WHERE id = r.id)
          LEFT JOIN job_attempt a ON a.id = j.id AND a.attempt = j.attempt
-         WHERE r.done = 0 ORDER BY r.id",
-    )?;
-    let rows = st.query_map([], |r| {
+         WHERE r.done = 0 {which} ORDER BY r.id"
+    ))?;
+    let rows = st.query_map(params_from_iter(one), |r| {
         Ok((
             r.get::<_, String>(0)?,
             r.get::<_, String>(1)?,
@@ -1140,7 +1116,7 @@ pub(crate) struct CronRunTarget {
 }
 
 impl StateReader {
-    /// `GET /v2/crons`: the stored declarations in ID order.
+    /// `GET /v3/jobs`: the stored declarations in ID order.
     pub(crate) fn cron_decls(&self, page: &PageRequest) -> Result<Page<serde_json::Value>> {
         let limit = db::limit(page);
         let after = db::after(page)?;
@@ -1172,7 +1148,7 @@ impl StateReader {
         self.read(|c| super::decl_cron::get_run(c, id))
     }
 
-    /// `GET /v2/runs`: newest first, optionally of one cron and in one state.
+    /// `GET /v3/runs`: newest first, optionally of one cron and in one state.
     pub(crate) fn cron_runs(
         &self,
         cron_id: Option<&str>,
@@ -1247,46 +1223,98 @@ impl StateReader {
 
 // ───────────────────────────── 1.1.0 machines (P6) ─────────────────────────────
 
+/// The architectures a machine read from the image pinned as `reference` (`image_platform`,
+/// by its digest; `RecordImagePlatform`), `None` while none did. An image of another operating
+/// system than Linux is `os/architecture`, which no machine has.
+pub(crate) fn learned_architectures(
+    c: &Connection,
+    reference: &str,
+) -> Result<Option<Vec<String>>> {
+    let Some(digest) = crate::scheduler::pinned_digest(reference) else {
+        return Ok(None);
+    };
+    let platform: Option<String> = c
+        .prepare_cached("SELECT platform FROM image_platform WHERE digest = ?1")?
+        .query_row([digest.0], |r| r.get(0))
+        .optional()?;
+    Ok(platform.map(|p| match p.split_once('/') {
+        Some(("linux", arch)) => vec![crate::machine::facts::architecture(arch)],
+        _ => vec![p],
+    }))
+}
+
+/// The architectures a stored declaration's pin of the image `digest` names, `None` when no
+/// pin of it does.
+pub(crate) fn pinned_platforms(
+    c: &Connection,
+    digest: &ImageDigest,
+) -> Result<Option<Vec<String>>> {
+    let mut st = c.prepare_cached(
+        "SELECT resolved_images FROM app_decl WHERE instr(resolved_images, ?1)
+         UNION ALL SELECT resolved_images FROM decl WHERE instr(resolved_images, ?1)",
+    )?;
+    let mut rows = st.query([&digest.0])?;
+    while let Some(row) = rows.next()? {
+        let pins: StoredPins = serde_json::from_str(&row.get::<_, String>(0)?)?;
+        let named = pins
+            .into_values()
+            .filter(|p| crate::scheduler::pinned_digest(&p.reference).as_ref() == Some(digest))
+            .find_map(|p| p.platforms.filter(|named| !named.is_empty()));
+        if named.is_some() {
+            return Ok(named);
+        }
+    }
+    Ok(None)
+}
+
 /// The architectures of one `app_decl.resolved_images` document, keyed by both the image
 /// string as declared and its pinned reference: `{"<image>": {"ref": "...", "platforms":
-/// ["linux/amd64", ...]}}` (the deploy package's form; an empty list means any). A plain
-/// string value (a pin without platforms) also means any.
-fn platforms_from(raw: &str) -> BTreeMap<String, Vec<String>> {
+/// ["linux/amd64", ...]}}` (the deploy package's form). A pin without `platforms` (the
+/// registry did not say), or a plain string value, has those a machine read from the image
+/// ([`learned_architectures`]) and, while none did, no entry: it may go anywhere, and a
+/// machine of another platform refuses to start it.
+fn platforms_from(c: &Connection, raw: &str) -> Result<BTreeMap<String, Vec<String>>> {
     let mut out = BTreeMap::new();
     let Ok(serde_json::Value::Object(map)) = serde_json::from_str::<serde_json::Value>(raw) else {
-        return out;
+        return Ok(out);
     };
     for (image, pin) in map {
         let (reference, platforms) = match &pin {
-            serde_json::Value::String(r) => (Some(r.clone()), Vec::new()),
+            serde_json::Value::String(r) => (Some(r.clone()), None),
             serde_json::Value::Object(o) => (
                 o.get("ref").and_then(|r| r.as_str()).map(str::to_string),
-                o.get("platforms")
-                    .and_then(|p| p.as_array())
-                    .map(|a| {
-                        let mut v: Vec<String> = a
-                            .iter()
-                            .filter_map(|x| x.as_str())
-                            .map(crate::machine::facts::platform_architecture)
-                            .collect();
-                        v.sort();
-                        v.dedup();
-                        v
-                    })
-                    .unwrap_or_default(),
+                o.get("platforms").and_then(|p| p.as_array()).map(|a| {
+                    let mut v: Vec<String> = a
+                        .iter()
+                        .filter_map(|x| x.as_str())
+                        .map(crate::machine::facts::platform_architecture)
+                        .collect();
+                    v.sort();
+                    v.dedup();
+                    v
+                }),
             ),
-            _ => (None, Vec::new()),
+            _ => continue,
+        };
+        let platforms = match (platforms, &reference) {
+            (Some(p), _) => p,
+            (None, Some(r)) => match learned_architectures(c, r)? {
+                Some(p) => p,
+                None => continue,
+            },
+            (None, None) => continue,
         };
         if let Some(r) = reference {
             out.insert(r, platforms.clone());
         }
         out.insert(image, platforms);
     }
-    out
+    Ok(out)
 }
 
 /// The image architectures of `app` (the one accessor of `app_decl.resolved_images` for
-/// the architecture rule): image (declared or pinned) -> architectures, `[]` for any.
+/// the architecture rule): image (declared or pinned) -> architectures, `[]` or no entry for
+/// any.
 pub(crate) fn image_platforms_of(
     c: &Connection,
     app: &str,
@@ -1298,7 +1326,10 @@ pub(crate) fn image_platforms_of(
             |r| r.get(0),
         )
         .optional()?;
-    Ok(raw.as_deref().map(platforms_from).unwrap_or_default())
+    match raw {
+        Some(raw) => platforms_from(c, &raw),
+        None => Ok(BTreeMap::new()),
+    }
 }
 
 /// [`image_platforms_of`] for every app.
@@ -1310,7 +1341,7 @@ pub(crate) fn image_platforms(
     let mut out = BTreeMap::new();
     for row in rows {
         let (app, raw) = row?;
-        let p = platforms_from(&raw);
+        let p = platforms_from(c, &raw)?;
         if !p.is_empty() {
             out.insert(app, p);
         }
@@ -1319,11 +1350,6 @@ pub(crate) fn image_platforms(
 }
 
 impl StateReader {
-    /// Image architectures of `app` (see [`image_platforms_of`]).
-    pub fn image_platforms(&self, app: &str) -> Result<BTreeMap<String, Vec<String>>> {
-        self.read(|c| image_platforms_of(c, app))
-    }
-
     /// Capacity, allocatable and allocated of machine `id` from committed state, with its
     /// record and whether it is a controller.
     pub fn machine_resources(
@@ -1335,7 +1361,7 @@ impl StateReader {
                 return Ok(None);
             };
             let controller = super::machines::is_controller(c, id)?;
-            let r = super::machines::machine_resources(c, &m)?;
+            let r = super::machines::machine_resources(c, &m, Volumes::Running)?;
             Ok(Some((m, controller, r)))
         })
     }
@@ -1350,7 +1376,13 @@ impl StateReader {
             let mut out = Vec::new();
             for m in db::all_machines(c)? {
                 let controller = controllers.contains(&m.id);
-                let r = super::machines::resources_with_pool(c, &m, controller, &handlers)?;
+                let r = super::machines::resources_with_pool(
+                    c,
+                    &m,
+                    controller,
+                    &handlers,
+                    Volumes::Running,
+                )?;
                 out.push((m, controller, r));
             }
             Ok(out)
@@ -1386,15 +1418,13 @@ impl StateReader {
     pub fn volume_inputs(
         &self,
     ) -> Result<Option<(ClusterSnapshot, Vec<super::volumes_v2::VolumeRow>)>> {
-        self.read(|c| {
-            if !super::volumes_v2::any_provisioned(c)? {
-                return Ok(None);
-            }
-            Ok(Some((
-                Self::snapshot_from(c)?,
-                super::volumes_v2::all_rows(c)?,
-            )))
-        })
+        if !self.read(super::volumes_v2::any_provisioned)? {
+            return Ok(None);
+        }
+        let inputs = |copy: &super::copy::Copy, c: &Connection| {
+            Ok((copy.snap.clone(), super::volumes_v2::all_rows(c)?))
+        };
+        self.copied_with(inputs).map(Some)
     }
 
     /// View section `volumes_v2` of `machine`.
@@ -1417,6 +1447,13 @@ impl StateReader {
     /// Every machine's committed usage report sequence.
     pub fn usage_report_seqs(&self) -> Result<Vec<(MachineId, u64)>> {
         self.read(super::usage::report_seqs)
+    }
+
+    /// The machines with a committed stop that no committed report of theirs carries yet.
+    pub(crate) fn usage_machines_with_stops(
+        &self,
+    ) -> Result<std::collections::BTreeSet<MachineId>> {
+        self.read(super::usage::machines_with_stops)
     }
 
     /// Whether a `RecordUsage` without reports has work (volumes, removed machines).

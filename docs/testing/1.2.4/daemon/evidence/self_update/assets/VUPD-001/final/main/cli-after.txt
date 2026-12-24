@@ -1,0 +1,15 @@
+version     1.2.6
+target      -
+state       idle
+automatic   false
+source      https://172.31.201.40:8443
+last check  2026-12-23T12:10:47Z
+result      nca 1.2.6 is a newer release; the cluster moves to it
+next check  -
+
+MACHINE           ROLE        VERSION  STATE
+0000000000000001  controller  1.2.6    updated
+0000000000000002  controller  1.2.6    updated
+0000000000000003  controller  1.2.6    updated
+0000000000000004  worker      1.2.6    updated
+0000000000000005  worker      1.2.6    updated

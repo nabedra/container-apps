@@ -1,0 +1,21 @@
+93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd  /home/dev/nca127/live-nca-f2/nca
+    1s networks nca-f2-net (172.31.172.0/24) and nca-f2-out (198.18.172.0/24), firewall, website
+    6s client and registry
+    9s machine m1
+   18s machine m2
+   28s machine m3
+   37s nca setup on m1
+nca setup on m1: exit 0 after 2.15 s (load 7.93); output:
+cluster         m1 (id 6a8d8c43-e266-467f-b707-a61e3fa60d76)
+machine         0000000000000001 at 172.31.172.11:7400
+ca fingerprint  51f0ca7fa960f7262c37bb599aa9fe5c8e58b3a736ac703403a9bc4e0bbb3b4a
+api key         <admin key>
+   39s nca join on m2 (controller )
+joined as machine 0000000000000002
+   41s nca join on m3 (controller )
+joined as machine 0000000000000003
+m1	0000000000000001	controller	leader	ingress	active	172.31.172.11
+m2	0000000000000002	controller	follower	-	active	172.31.172.12
+m3	0000000000000003	controller	follower	-	active	172.31.172.13
+   47s ready;  08:59:37 up 3 days,  9:42,  2 users,  load average: 7.61, 8.87, 10.28
+removed every nca-f2-* object; the logs stay in /home/dev/nca127/live-nca-f2

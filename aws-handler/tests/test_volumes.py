@@ -14,7 +14,7 @@ from typing import Any
 from .harness import REGION, HandlerCase, aws
 
 VOLUME = "v-00000000000000a1"
-ANSWER = r"/v2/volumes/[^/]+:(ready|detached|resized|deleted|failed)"
+ANSWER = r"/v3/volumes/[^/]+:(done|failed)"
 
 
 class VolumeCase(HandlerCase):
@@ -33,8 +33,8 @@ class VolumeCase(HandlerCase):
         return base
 
     def volume_run(self, verb: str, event_id: int = 301, data: dict[str, Any] | None = None, **env: str) -> Any:
-        return self.run_handler(self.event(f"volume.{verb}", data or self.data(), event_id=event_id,
-                                           app_id="db"), **env)
+        data = {"request_id": f"rq-{event_id}", **(data or self.data())}
+        return self.run_handler(self.event(f"volume.{verb}", data, event_id=event_id, app_id="db"), **env)
 
     def volumes(self) -> list[dict[str, Any]]:
         return [v for v in self.ec2.describe_volumes()["Volumes"] if v["State"] not in ("deleting", "deleted")]
@@ -75,10 +75,9 @@ class PersistentVolumes(VolumeCase):
         tags = self.tags_of(vol)
         self.assertEqual((tags["nca-cluster"], tags["nca-volume"], tags["nca-app"], tags["nca-name"]),
                          (self.fake.cluster_id, VOLUME, "db", "data"))
-        self.assertEqual(tags["nca-event"], "301")
+        self.assertEqual(tags["nca-request"], "rq-301")
         self.assertEqual(self.attached_to(vol["VolumeId"]), [self.instance])
-        self.assertEqual(self.answers(), [("ready", {"external_id": vol["VolumeId"], "nfs": None,
-                                                     "device": None})])
+        self.assertEqual(self.answers(), [("done", {"external_id": vol["VolumeId"]})])
         # the same event again: nothing new in AWS, the cluster is answered again
         again = self.volume_run("create", data=self.data(size="10Gi"))
         self.assertExit(again)
@@ -110,7 +109,7 @@ class PersistentVolumes(VolumeCase):
         self.assertExit(result)
         self.assertNoSecrets(result)
         self.assertEqual(self.attached_to(ebs), [self.instance])
-        self.assertEqual(self.answers(), [("ready", {"external_id": ebs, "nfs": None, "device": None})])
+        self.assertEqual(self.answers(), [("done", {"external_id": ebs})])
         again = self.volume_run("attach", data=data)
         self.assertExit(again)
         self.assertEqual(self.aws.count("AttachVolume"), 1, "attached twice")
@@ -124,11 +123,11 @@ class PersistentVolumes(VolumeCase):
         self.assertNoSecrets(result)
         self.assertEqual(self.attached_to(ebs), [])
         self.assertEqual(self.ec2.describe_volumes(VolumeIds=[ebs])["Volumes"][0]["State"], "available")
-        self.assertEqual([a[0] for a in self.answers()], ["detached"])
+        self.assertEqual([a[0] for a in self.answers()], ["done"])
         again = self.volume_run("detach", data=data)
         self.assertExit(again)
         self.assertEqual(self.aws.count("DetachVolume"), 1, "detached twice")
-        self.assertEqual([a[0] for a in self.answers()], ["detached", "detached"])
+        self.assertEqual([a[0] for a in self.answers()], ["done", "done"])
 
     def test_resize_grows_the_volume_and_answers_resized_and_is_repeatable(self) -> None:
         ebs = self.make_volume(size=10, attach=True)
@@ -137,11 +136,11 @@ class PersistentVolumes(VolumeCase):
         self.assertExit(result)
         self.assertNoSecrets(result)
         self.assertEqual(self.ec2.describe_volumes(VolumeIds=[ebs])["Volumes"][0]["Size"], 20)
-        self.assertEqual([a[0] for a in self.answers()], ["resized"])
+        self.assertEqual([a[0] for a in self.answers()], ["done"])
         again = self.volume_run("resize", data=data)
         self.assertExit(again)
         self.assertEqual(self.aws.count("ModifyVolume"), 1, "modified twice")
-        self.assertEqual([a[0] for a in self.answers()], ["resized", "resized"])
+        self.assertEqual([a[0] for a in self.answers()], ["done", "done"])
         # a volume never shrinks: a smaller target is answered, not applied
         small = self.volume_run("resize", data=self.data(external_id=ebs, size="5Gi"))
         self.assertExit(small)
@@ -154,12 +153,12 @@ class PersistentVolumes(VolumeCase):
         self.assertExit(result)
         self.assertNoSecrets(result)
         self.assertEqual([v["VolumeId"] for v in self.mine()], [])
-        self.assertEqual([a[0] for a in self.answers()], ["deleted"])
+        self.assertEqual([a[0] for a in self.answers()], ["done"])
         # the redelivery finds it gone: still exit 0 and the answer again
         again = self.volume_run("delete", data=data)
         self.assertExit(again)
         self.assertNoSecrets(again)
-        self.assertEqual([a[0] for a in self.answers()], ["deleted", "deleted"])
+        self.assertEqual([a[0] for a in self.answers()], ["done", "done"])
 
     def test_a_permanent_aws_error_is_answered_failed_and_the_run_exits_zero(self) -> None:
         for code in ("VolumeLimitExceeded", "InvalidParameterValue", "UnsupportedOperation"):
@@ -184,11 +183,11 @@ class PersistentVolumes(VolumeCase):
         # control: once AWS answers, the redelivery completes
         self.aws.rules.clear()
         self.assertExit(self.volume_run("create", data=self.data(size="10Gi"), AWS_MAX_ATTEMPTS="1"))
-        self.assertEqual([a[0] for a in self.answers()], ["ready"])
+        self.assertEqual([a[0] for a in self.answers()], ["done"])
 
 
 class SharedVolumes(VolumeCase):
-    """A shared volume is an EFS access point; without ``EFS`` configured it is refused."""
+    """A shared volume is an EFS access point; without ``NCA_AWS_EFS`` it is refused."""
 
     def setUp(self) -> None:
         super().setUp()
@@ -204,17 +203,18 @@ class SharedVolumes(VolumeCase):
                 if p.get("LifeCycleState") not in ("deleting", "deleted")]
 
     def test_create_makes_an_access_point_answers_ready_with_the_nfs_path_and_is_repeatable(self) -> None:
-        result = self.volume_run("create", data=self.shared(), EFS=self.fs)
+        result = self.volume_run("create", data=self.shared(), NCA_AWS_EFS=self.fs)
         self.assertExit(result)
         self.assertNoSecrets(result)
         (point,) = self.points()
-        self.assertEqual(point["RootDirectory"]["Path"], "/nca/db/data")
+        path = f"/nca/{self.fake.cluster_id}/{VOLUME}"
+        self.assertEqual(point["RootDirectory"]["Path"], path)
         tags = {t["Key"]: t["Value"] for t in point.get("Tags", [])}
         self.assertEqual((tags.get("nca-cluster"), tags.get("nca-volume")), (self.fake.cluster_id, VOLUME))
-        self.assertEqual(self.answers(), [("ready", {
+        self.assertEqual(self.answers(), [("done", {
             "external_id": point["AccessPointId"],
-            "nfs": f"{self.fs}.efs.{REGION}.amazonaws.com:/nca/db/data", "device": None})])
-        again = self.volume_run("create", data=self.shared(), EFS=self.fs)
+            "nfs": f"{self.fs}.efs.{REGION}.amazonaws.com:{path}"})])
+        again = self.volume_run("create", data=self.shared(), NCA_AWS_EFS=self.fs)
         self.assertExit(again)
         self.assertEqual(len(self.points()), 1, "a second access point")
         self.assertEqual(self.aws.count("CreateAccessPoint"), 1)
@@ -222,16 +222,16 @@ class SharedVolumes(VolumeCase):
         self.assertEqual(self.mine(), [], "a shared volume must not create an EBS disk")
 
     def test_delete_removes_the_access_point_and_answers_deleted_and_is_repeatable(self) -> None:
-        self.assertExit(self.volume_run("create", data=self.shared(), EFS=self.fs))
+        self.assertExit(self.volume_run("create", data=self.shared(), NCA_AWS_EFS=self.fs))
         (point,) = self.points()
         data = self.shared(external_id=point["AccessPointId"])
-        result = self.volume_run("delete", event_id=302, data=data, EFS=self.fs)
+        result = self.volume_run("delete", event_id=302, data=data, NCA_AWS_EFS=self.fs)
         self.assertExit(result)
         self.assertEqual(self.points(), [])
-        self.assertEqual([a[0] for a in self.answers()][-1], "deleted")
-        again = self.volume_run("delete", event_id=302, data=data, EFS=self.fs)
+        self.assertEqual([a[0] for a in self.answers()][-1], "done")
+        again = self.volume_run("delete", event_id=302, data=data, NCA_AWS_EFS=self.fs)
         self.assertExit(again)
-        self.assertEqual([a[0] for a in self.answers()][-2:], ["deleted", "deleted"])
+        self.assertEqual([a[0] for a in self.answers()][-2:], ["done", "done"])
 
     def test_without_an_efs_file_system_a_shared_volume_is_answered_failed(self) -> None:
         result = self.volume_run("create", data=self.shared())
@@ -244,10 +244,10 @@ class SharedVolumes(VolumeCase):
     def test_attach_detach_and_resize_of_a_shared_volume_only_answer(self) -> None:
         point = "fsap-0123456789abcdef0"
         data = self.shared(external_id=point)
-        for verb, answer in (("attach", "ready"), ("detach", "detached"), ("resize", "resized")):
+        for verb, answer in (("attach", "done"), ("detach", "done"), ("resize", "done")):
             with self.subTest(verb):
                 before = len(self.answers())
-                result = self.volume_run(verb, event_id=330, data=data, EFS=self.fs)
+                result = self.volume_run(verb, event_id=330, data=data, NCA_AWS_EFS=self.fs)
                 self.assertExit(result)
                 self.assertEqual([a[0] for a in self.answers()[before:]], [answer])
         self.assertEqual(self.aws.count("AttachVolume") + self.aws.count("DetachVolume")
@@ -255,14 +255,14 @@ class SharedVolumes(VolumeCase):
 
     def test_a_permanent_efs_error_is_answered_failed_and_a_transient_one_exits_non_zero(self) -> None:
         self.aws.fail("CreateAccessPoint", "FileSystemNotFound", status=404, message="no such file system")
-        result = self.volume_run("create", data=self.shared(), EFS=self.fs)
+        result = self.volume_run("create", data=self.shared(), NCA_AWS_EFS=self.fs)
         self.assertExit(result)
         self.assertNoSecrets(result)
         self.assertEqual([a[0] for a in self.answers()], ["failed"])
         self.aws.rules.clear()
         self.aws.fail("CreateAccessPoint", "ThrottlingException", status=429, message="slow down")
         before = len(self.answers())
-        result = self.volume_run("create", event_id=302, data=self.shared(), EFS=self.fs, AWS_MAX_ATTEMPTS="1")
+        result = self.volume_run("create", event_id=302, data=self.shared(), NCA_AWS_EFS=self.fs, AWS_MAX_ATTEMPTS="1")
         self.assertNotEqual(result.code, 0)
         self.assertNoSecrets(result)
         self.assertEqual(len(self.answers()), before)

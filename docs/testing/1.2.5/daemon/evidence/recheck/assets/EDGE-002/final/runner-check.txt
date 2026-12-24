@@ -1,0 +1,17 @@
+start 2026-12-23T10:45:43Z  10:45:44 up 9 min,  0 users,  load average: 1.39, 1.07, 0.59
+run https://github.com/nabedra/container-apps/actions/runs/51311104563
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+kernel 7.0.0-1024-azure x86_64, 4 CPUs, 15982 MiB
+free where the fixture looks: 82G
+docker 29.4.2
+Python 3.14.4
+AppArmor on the host: wg (enforce)
+runner firmware, sys_vendor: Microsoft Corporation
+commit of the checkout 97812e56d06640b3d02ea72bb771dc3b78e5c3e6
+files outside docs/ that differ from 982a4fc91a42772c5fa132d4d274b8cabb553455: 0
+built binary: 38835608 bytes, sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd, nca 1.2.5 (admin API v3); the shipping binary's sha256 is 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd; the same: yes
+== product: start 2026-12-23T10:45:44Z  10:45:44 up 9 min,  0 users,  load average: 1.39, 1.07, 0.59
+RESULT product: run.sh ended 1 at 2026-12-23T10:51:17Z
+== worker: start 2026-12-23T10:51:17Z  10:51:17 up 15 min,  0 users,  load average: 0.31, 0.56, 0.51
+RESULT worker: run.sh ended 0 at 2026-12-23T10:51:42Z
+end 2026-12-23T10:51:42Z  10:51:42 up 15 min,  0 users,  load average: 0.86, 0.68, 0.55; Docker objects left with prefix nca-e2: 0

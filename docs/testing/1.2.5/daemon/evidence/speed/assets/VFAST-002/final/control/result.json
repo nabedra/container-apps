@@ -1,0 +1,333 @@
+{
+ "mode": "control",
+ "parts": {
+  "1": {
+   "t0": 1798016830.1849058,
+   "call_returned_s": 0.015,
+   "action": "updated",
+   "states": [
+    [
+     0.021,
+     "pending",
+     "pod web:0:pending: waiting to be placed on a machine"
+    ],
+    [
+     0.287,
+     "rolling_out",
+     null
+    ],
+    [
+     141.799,
+     "ready",
+     null
+    ]
+   ],
+   "deployment_ready_s": 141.799,
+   "old_gone_seen_s": 141.799,
+   "old_ids": [
+    "1704c7e59b514a1b00a3bb1d88001610df241f2b284c79df123b29fef71c3e00",
+    "1ff3c1b6405adfbd73cb7b34b9216c59fbb594e5b4cd69118bd3b21b9f7b57e6",
+    "2aa2f818519ea1dc5e4a0d10f3092ca239cc5839a319e2cb334501e08d393bea",
+    "4473ec31fba43a5363d0765bf80f5d6ac2a990ecad70ff695c49a900ad9f588a",
+    "53d860a47f385e878ed5f2235c7695a0a6b37e06b1b849924261dfe66d1d5827",
+    "6fae5a411ec23f855585febfe91063c4875e6c4ff5c4e56cbf638d27bb740729",
+    "ba778f43b07e8d34288e26ffe4f52ba3b01053665dcd2a696fcc44b640c66e80",
+    "c4eaa8fe882e363c7cb7e772246ff60d04463734cc2dc7a2777ae53b6ecbe941",
+    "cc58fe7ae950187e760c688b53e2be2788653d02d54ed0e1b1f15fd5a3b0ffb4",
+    "e8473ae60ed4e4b8e489e5cc46a4a6eee563863fcfa0455a96ff2acc3506a720",
+    "f8d03ffa18560e5c64f33354bd6b25d5d1ff0b2c18ccffcc688e8fb199eca1c7",
+    "fc5195cf2dda943e6bc66e5b4e3f244fc9c85bb8c782cc33ae44bca9e09976e2"
+   ],
+   "before": {
+    "began": 1798016830.0883126,
+    "ended": 1798016830.182508,
+    "containers": {
+     "e8473ae60ed4e4b8e489e5cc46a4a6eee563863fcfa0455a96ff2acc3506a720": {
+      "machine": "m1",
+      "alloc": "web/main/9",
+      "generation": "1"
+     },
+     "cc58fe7ae950187e760c688b53e2be2788653d02d54ed0e1b1f15fd5a3b0ffb4": {
+      "machine": "m1",
+      "alloc": "web/main/0",
+      "generation": "1"
+     },
+     "ba778f43b07e8d34288e26ffe4f52ba3b01053665dcd2a696fcc44b640c66e80": {
+      "machine": "m1",
+      "alloc": "web/main/3",
+      "generation": "1"
+     },
+     "f8d03ffa18560e5c64f33354bd6b25d5d1ff0b2c18ccffcc688e8fb199eca1c7": {
+      "machine": "m1",
+      "alloc": "web/main/6",
+      "generation": "1"
+     },
+     "6fae5a411ec23f855585febfe91063c4875e6c4ff5c4e56cbf638d27bb740729": {
+      "machine": "m2",
+      "alloc": "web/main/1",
+      "generation": "1"
+     },
+     "c4eaa8fe882e363c7cb7e772246ff60d04463734cc2dc7a2777ae53b6ecbe941": {
+      "machine": "m2",
+      "alloc": "web/main/7",
+      "generation": "1"
+     },
+     "53d860a47f385e878ed5f2235c7695a0a6b37e06b1b849924261dfe66d1d5827": {
+      "machine": "m2",
+      "alloc": "web/main/4",
+      "generation": "1"
+     },
+     "1ff3c1b6405adfbd73cb7b34b9216c59fbb594e5b4cd69118bd3b21b9f7b57e6": {
+      "machine": "m2",
+      "alloc": "web/main/10",
+      "generation": "1"
+     },
+     "1704c7e59b514a1b00a3bb1d88001610df241f2b284c79df123b29fef71c3e00": {
+      "machine": "m3",
+      "alloc": "web/main/2",
+      "generation": "1"
+     },
+     "4473ec31fba43a5363d0765bf80f5d6ac2a990ecad70ff695c49a900ad9f588a": {
+      "machine": "m3",
+      "alloc": "web/main/5",
+      "generation": "1"
+     },
+     "2aa2f818519ea1dc5e4a0d10f3092ca239cc5839a319e2cb334501e08d393bea": {
+      "machine": "m3",
+      "alloc": "web/main/11",
+      "generation": "1"
+     },
+     "fc5195cf2dda943e6bc66e5b4e3f244fc9c85bb8c782cc33ae44bca9e09976e2": {
+      "machine": "m3",
+      "alloc": "web/main/8",
+      "generation": "1"
+     }
+    }
+   },
+   "ps_at_25s": {
+    "began_s": 25.0,
+    "ended_s": 25.101,
+    "old_running": 10,
+    "running": 13
+   },
+   "window_s": 146.799,
+   "generation": 2,
+   "ready": {
+    "events": 12,
+    "at_the_watch_s": [
+     1.163,
+     13.427,
+     25.081,
+     36.94,
+     48.665,
+     60.252,
+     72.096,
+     83.795,
+     95.854,
+     107.463,
+     119.131,
+     130.641
+    ],
+    "all_12_at_the_watch_s": 130.641,
+    "all_12_event_time_s": 130.628,
+    "all_12_by_poll_s": 130.745
+   },
+   "old": {
+    "old": 12,
+    "died": 12,
+    "first_died_s": 12.851,
+    "last_died_s": 141.672,
+    "sigterm_to_die": 12,
+    "sigterm_to_die_max_s": 0.81,
+    "killed": 0,
+    "die_or_kill_events": 24
+   },
+   "pods": {
+    "polls": 734,
+    "poll_errors": 0,
+    "longest_gap_s": 0.204,
+    "min_ready": 12,
+    "polls_below_12_ready": 0,
+    "max_pods_on_a_machine": 13,
+    "max_pod_rows": 13,
+    "rows_without_machine_messages": []
+   },
+   "running": {
+    "max_running_containers": 13,
+    "first_at_s": 1.11
+   },
+   "at_end": {
+    "running": 12,
+    "old_running": 0,
+    "generations": [
+     "2"
+    ],
+    "per_machine": {
+     "m1": 5,
+     "m2": 4,
+     "m3": 3
+    },
+    "ids": [
+     "0afc24aa0102ce3ead800ef788e86468bca7c9904296c8eac0a4aa8cab4536fa",
+     "1d4d201cd6bd83bbd1c048736c017965a5ccde69d981b995c6276497fc81e343",
+     "1f9df5a0aab9402150899c08d1ee06a5bd0ac9dd52b258938f70d63fe8eef044",
+     "29f4d021d8228c41f786f522123875c70386f25dfa122adace510b24230c0356",
+     "52c76ce2288ce4a0839f590575d9a9e1d523d624a2e553768137aacb09d5bd27",
+     "71c821b5a6789e01116382ab12f79801c828c4b450d95c7e1eb0b7d618ff3291",
+     "85991c62b15a8ab43c2d6997247714518016d9e16759b543707d5a47f6d50aef",
+     "ad360659b0f5ab28c8fb0f553f5ebd3ccfb43247863fc0199fe697ed8f484bc9",
+     "b3409327d266efa50799127632451f5d89ebf1c18745301785fb138ee3dd53c7",
+     "c7b43dc9b66ef8f0c76d30084a754c11ac0a73861154b2e5d3fe2460d599ca23",
+     "ddb97fbfcfeed7f82b54ce9866de0a27ae1d904b33038b3560a8c9870f977a1d",
+     "f9b8cb1e3db5b940b03636aef7196ac550570bfef830f12916db860f7e76a98f"
+    ]
+   },
+   "generation_before": 1,
+   "uptime": [
+    "09:07:10 up 3 days,  9:50,  2 users,  load average: 7.87, 8.54, 9.40",
+    "09:09:37 up 3 days,  9:52,  2 users,  load average: 4.24, 6.85, 8.64"
+   ]
+  }
+ },
+ "preconditions": {
+  "machines": {
+   "m1": {
+    "id": "0000000000000001",
+    "ingress": true,
+    "version": "1.2.4",
+    "allocatable_memory": 3543348020,
+    "allocated_memory": 134217728,
+    "allocatable_cpu": 3.75,
+    "allocated_cpu": 0.2
+   },
+   "m2": {
+    "id": "0000000000000002",
+    "ingress": false,
+    "version": "1.2.4",
+    "allocatable_memory": 3543348020,
+    "allocated_memory": 134217728,
+    "allocatable_cpu": 3.75,
+    "allocated_cpu": 0.2
+   },
+   "m3": {
+    "id": "0000000000000003",
+    "ingress": false,
+    "version": "1.2.4",
+    "allocatable_memory": 3543348020,
+    "allocated_memory": 134217728,
+    "allocatable_cpu": 3.75,
+    "allocated_cpu": 0.2
+   }
+  },
+  "slots_free": {
+   "m1": 71,
+   "m2": 71,
+   "m3": 71
+  },
+  "containers": 12,
+  "per_machine": {
+   "m1": 4,
+   "m2": 4,
+   "m3": 4
+  },
+  "pod_ready_events": 12,
+  "docker_start_events": 12,
+  "last_poll_ready": 12,
+  "ingress": {
+   "ok 1 main-1": 3,
+   "ok 1 main-4": 6,
+   "ok 1 main-7": 4,
+   "ok 1 main-2": 5,
+   "ok 1 main-5": 4,
+   "ok 1 main-8": 4,
+   "ok 1 main-0": 2,
+   "ok 1 main-3": 4,
+   "ok 1 main-6": 5,
+   "ok 1 main-10": 3,
+   "ok 1 main-11": 4,
+   "ok 1 main-9": 4
+  },
+  "image": {
+   "m1": "sha256:b116e155074440ffd9e449559433feb4cd2341eb3554b1da1c638c976e56451d",
+   "m2": "sha256:b116e155074440ffd9e449559433feb4cd2341eb3554b1da1c638c976e56451d",
+   "m3": "sha256:b116e155074440ffd9e449559433feb4cd2341eb3554b1da1c638c976e56451d"
+  },
+  "nca": {
+   "m1": "nca 1.2.4 (admin API v3)\n33d38c52264dcb6ea986c9f5709dab88b1689d3fde3d10c2d64c1ab058fbaa0f  /usr/local/bin/nca",
+   "m2": "nca 1.2.4 (admin API v3)\n33d38c52264dcb6ea986c9f5709dab88b1689d3fde3d10c2d64c1ab058fbaa0f  /usr/local/bin/nca",
+   "m3": "nca 1.2.4 (admin API v3)\n33d38c52264dcb6ea986c9f5709dab88b1689d3fde3d10c2d64c1ab058fbaa0f  /usr/local/bin/nca"
+  }
+ },
+ "notes": [],
+ "load_wait": {
+  "waited_s": 120.0,
+  "load1": 7.6865234375
+ },
+ "host_before": {
+  "uptime": "09:07:10 up 3 days,  9:50,  2 users,  load average: 7.87, 8.54, 9.40",
+  "compile_jobs": [
+   "36868 /home/dev/.cargo/bin/sccache",
+   "373187 timeout 560 /home/dev/bin/cargo-slot test --features olap,s3 --lib files_are_joined -- --nocapture",
+   "373189 bash /home/dev/bin/cargo-slot test --features olap,s3 --lib files_are_joined -- --nocapture",
+   "373192 flock -n -o -E 200 /home/dev/locks/cargo-slot-1 cargo test --features olap,s3 --lib files_are_joined -- --nocapture",
+   "373193 /home/dev/.rustup/toolchains/1.94.1-x86_64-unknown-linux-gnu/bin/cargo test --features olap,s3 --lib files_are_joined -- --nocapture",
+   "373221 sccache /home/dev/.rustup/toolchains/1.94.1-x86_64-unknown-linux-gnu/bin/rustc --crate-name nabedra_database_server --edition=2024 src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --emit=dep-info,link -C embed-bitcode=no -C debuginfo=line-tables-only --test --cfg feature=\"default\" --cfg feature=\"olap\" --cfg feature=\"s3\" --check-cfg cfg(docsrs,test) --check-cfg cfg(feature, values(\"cache\", \"default\", \"olap\", \"oltp\", \"oltp-backup-s3\", \"s3\", \"sim\", \"test-hooks\")) -C metadata=b2462d41aea196d1 -C extra-filename=-b9f05ccb107636a2 --out-dir /home/dev/wt/files-and-save/server/target/debug/deps -L dependency=/home/dev/wt/files-and-save/server/target/debug/deps --extern arrow_array=/home/dev/wt/files-and-save/server/target/debug/deps/libarrow_array-1e8b20440acc204c.rlib --extern arrow_buffer=/home/dev/wt/files-and-save/server/target/debug/deps/libarrow_buffer-ae765cf859234b70.rlib --extern arrow_ipc=/home/dev/wt/files-and-save/server/target/debug/deps/libarrow_ipc-0cd62d008d4636e4.rlib --extern arrow_schema=/home/dev/wt/files-and-save/server/target/debug/deps/libarrow_schema-627a788ca719e977.rlib --extern arrow_select=/home/dev/wt/files-and-save/server/target/debug/deps/libarrow_select-3796625dd3267106.rlib --extern aws_config=/home/dev/wt/files-and-save/server/target/debug/deps/libaws_config-3111b8813101b30b.rlib --extern aws_sdk_s3=/home/dev/wt/files-and-save/server/target/debug/deps/libaws_sdk_s3-d8bd6f614519c23d.rlib --extern aws_smithy_http_client=/home/dev/wt/files-and-save/server/target/debug/deps/libaws_smithy_http_client-b34a30218e8c69d4.rlib --extern aws_types=/home/dev/wt/files-and-save/server/target/debug/deps/libaws_types-0173573428b65ccb.rlib --extern axum=/home/dev/wt/files-and-save/server/target/debug/deps/libaxum-6834830daf6aa483.rlib --extern axum_server=/home/dev/wt/files-and-save/server/target/debug/deps/libaxum_server-9ba20801803364ad.rlib --extern base64=/home/dev/wt/files-and-save/server/target/debug/deps/libbase64-1c3c56be4b08cdd2.rlib --extern bytes=/home/dev/wt/files-and-save/server/target/debug/deps/libbytes-8ccc54125fbebbb9.rlib --extern clap=/home/dev/wt/files-and-save/server/target/debug/deps/libclap-7a289bcbc2c1fccf.rlib --extern crc32fast=/home/dev/wt/files-and-save/server/target/debug/deps/libcrc32fast-0520c7b79f86cb2b.rlib --extern futures_util=/home/dev/wt/files-and-save/server/target/debug/deps/libfutures_util-2539f69f878cf797.rlib --extern http_body=/home/dev/wt/files-and-save/server/target/debug/deps/libhttp_body-5a5d1c676d38f9c4.rlib --extern http_body_util=/home/dev/wt/files-and-save/server/target/debug/deps/libhttp_body_util-75f015fd60f3eb33.rlib --extern hyper=/home/dev/wt/files-and-save/server/target/debug/deps/libhyper-d4d21506bfc58557.rlib --extern hyper_rustls=/home/dev/wt/files-and-save/server/target/debug/deps/libhyper_rustls-bd486d1208b2c565.rlib --extern hyper_util=/home/dev/wt/files-and-save/server/target/debug/deps/libhyper_util-088d59be5ce6c6ba.rlib --extern libc=/home/dev/wt/files-and-save/server/target/debug/deps/liblibc-dfd1c29ef42e64e7.rlib --extern memchr=/home/dev/wt/files-and-save/server/target/debug/deps/libmemchr-0ef54ca508f15d06.rlib --extern mime=/home/dev/wt/files-and-save/server/target/debug/deps/libmime-b7fc2d3157cc5164.rlib --extern nabedra_check=/home/dev/wt/files-and-save/server/target/debug/deps/libnabedra_check-529c07e80369e325.rlib --extern nabedra_columnar=/home/dev/wt/files-and-save/server/target/debug/deps/libnabedra_columnar-b4ad278a9652f3fe.rlib --extern nabedra_oltp_replication=/home/dev/wt/files-and-save/server/target/debug/deps/libnabedra_oltp_replication-6c7d181191f398e0.rlib --extern nabedra_oltp_storage=/home/dev/wt/files-and-save/server/target/debug/deps/libnabedra_oltp_storage-24c333da6e6c0555.rlib --extern nabedra_protocol=/home/dev/wt/files-and-save/server/target/debug/deps/libnabedra_protocol-5a4f3a69764dc998.rlib --extern nabedra_resources=/home/dev/wt/files-and-save/server/target/debug/deps/libnabedra_resources-ce2c14cf78553a49.rlib --extern nabedra_rt=/home/dev/wt/files-and-save/server/target/debug/deps/libnabedra_rt-ca3d535671de8d74.rlib --extern nabedra_swim=/home/dev/wt/files-and-save/server/target/debug/deps/libnabedra_swim-091a784bfd2be3c6.rlib --extern nabedra_transport=/home/dev/wt/files-and-save/server/target/debug/deps/libnabedra_transport-edb5aff6b643b2f4.rlib --extern parquet=/home/dev/wt/files-and-save/server/target/debug/deps/libparquet-d3aeefc95c1c5e99.rlib --extern ring=/home/dev/wt/files-and-save/server/target/debug/deps/libring-f54820cbf7d418b3.rlib --extern rustls=/home/dev/wt/files-and-save/server/target/debug/deps/librustls-b5daaec51a3cb960.rlib --extern serde=/home/dev/wt/files-and-save/server/target/debug/deps/libserde-65b42b576646ee09.rlib --extern serde_json=/home/dev/wt/files-and-save/server/target/debug/deps/libserde_json-557c65f21f4b86e9.rlib --extern sha2=/home/dev/wt/files-and-save/server/target/debug/deps/libsha2-678f85907c43c616.rlib --extern socket2=/home/dev/wt/files-and-save/server/target/debug/deps/libsocket2-61ece3bb0a9b0bec.rlib --extern tokio=/home/dev/wt/files-and-save/server/target/debug/deps/libtokio-ccb09f50cc7d17de.rlib --extern tokio_rustls=/home/dev/wt/files-and-save/server/target/debug/deps/libtokio_rustls-bc6667914da1f48c.rlib --extern tokio_util=/home/dev/wt/files-and-save/server/target/debug/deps/libtokio_util-dc6d11f7883b3746.rlib --extern tower=/home/dev/wt/files-and-save/server/target/debug/deps/libtower-77b17e9bb8d3f993.rlib --extern tower_service=/home/dev/wt/files-and-save/server/target/debug/deps/libtower_service-232ce3e6db4ae9ce.rlib --extern tracing=/home/dev/wt/files-and-save/server/target/debug/deps/libtracing-393773e58f2bc147.rlib --extern tracing_subscriber=/home/dev/wt/files-and-save/server/target/debug/deps/libtracing_subscriber-2c9e05d3f073675b.rlib --extern twox_hash=/home/dev/wt/files-and-save/server/target/debug/deps/libtwox_hash-41eff3fb568ae4ed.rlib --extern uuid=/home/dev/wt/files-and-save/server/target/debug/deps/libuuid-f22c2a79a7ab1310.rlib -L native=/home/dev/wt/files-and-save/server/target/debug/build/ring-02873e25d3380e43/out",
+   "373240 /home/dev/.rustup/toolchains/1.94.1-x86_64-unknown-linux-gnu/bin/rustc --crate-name nabedra_database_server --edition=2024 src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --emit=dep-info,link -C embed-bitcode=no -C debuginfo=line-tables-only --test --cfg feature=\"default\" --cfg feature=\"olap\" --cfg feature=\"s3\" --check-cfg cfg(docsrs,test) --check-cfg cfg(feature, values(\"cache\", \"default\", \"olap\", \"oltp\", \"oltp-backup-s3\", \"s3\", \"sim\", \"test-hooks\")) -C metadata=b2462d41aea196d1 -C extra-filename=-b9f05ccb107636a2 --out-dir /home/dev/wt/files-and-save/server/target/debug/deps -L dependency=/home/dev/wt/files-and-save/server/target/debug/deps --extern arrow_array=/home/dev/wt/files-and-save/server/target/debug/deps/libarrow_array-1e8b20440acc204c.rlib --extern arrow_buffer=/home/dev/wt/files-and-save/server/target/debug/deps/libarrow_buffer-ae765cf859234b70.rlib --extern arrow_ipc=/home/dev/wt/files-and-save/server/target/debug/deps/libarrow_ipc-0cd62d008d4636e4.rlib --extern arrow_schema=/home/dev/wt/files-and-save/server/target/debug/deps/libarrow_schema-627a788ca719e977.rlib --extern arrow_select=/home/dev/wt/files-and-save/server/target/debug/deps/libarrow_select-3796625dd3267106.rlib --extern aws_config=/home/dev/wt/files-and-save/server/target/debug/deps/libaws_config-3111b8813101b30b.rlib --extern aws_sdk_s3=/home/dev/wt/files-and-save/server/target/debug/deps/libaws_sdk_s3-d8bd6f614519c23d.rlib --extern aws_smithy_http_client=/home/dev/wt/files-and-save/server/target/debug/deps/libaws_smithy_http_client-b34a30218e8c69d4.rlib --extern aws_types=/home/dev/wt/files-and-save/server/target/debug/deps/libaws_types-0173573428b65ccb.rlib --extern axum=/home/dev/wt/files-and-save/server/target/debug/deps/libaxum-6834830daf6aa483.rlib --extern axum_server=/home/dev/wt/files-and-save/server/target/debug/deps/libaxum_server-9ba20801803364ad.rlib --extern base64=/home/dev/wt/files-and-save/server/target/debug/deps/libbase64-1c3c56be4b08cdd2.rlib --extern bytes=/home/dev/wt/files-and-save/server/target/debug/deps/libbytes-8ccc54125fbebbb9.rlib --extern clap=/home/dev/wt/files-and-save/server/target/debug/deps/libclap-7a289bcbc2c1fccf.rlib --extern crc32fast=/home/dev/wt/files-and-save/server/target/debug/deps/libcrc32fast-0520c7b79f86cb2b.rlib --extern futures_util=/home/dev/wt/files-and-save/server/target/debug/deps/libfutures_util-2539f69f878cf797.rlib --extern http_body=/home/dev/wt/files-and-save/server/target/debug/deps/libhttp_body-5a5d1c676d38f9c4.rlib --extern http_body_util=/home/dev/wt/files-and-save/server/target/debug/deps/libhttp_body_util-75f015fd60f3eb33.rlib --extern hyper=/home/dev/wt/files-and-save/server/target/debug/deps/libhyper-d4d21506bfc58557.rlib --extern hyper_rustls=/home/dev/wt/files-and-save/server/target/debug/deps/libhyper_rustls-bd486d1208b2c565.rlib --extern hyper_util=/home/dev/wt/files-and-save/server/target/debug/deps/libhyper_util-088d59be5ce6c6ba.rlib --extern libc=/home/dev/wt/files-and-save/server/target/debug/deps/liblibc-dfd1c29ef42e64e7.rlib --extern memchr=/home/dev/wt/files-and-save/server/target/debug/deps/libmemchr-0ef54ca508f15d06.rlib --extern mime=/home/dev/wt/files-and-save/server/target/debug/deps/libmime-b7fc2d3157cc5164.rlib --extern nabedra_check=/home/dev/wt/files-and-save/server/target/debug/deps/libnabedra_check-529c07e80369e325.rlib --extern nabedra_columnar=/home/dev/wt/files-and-save/server/target/debug/deps/libnabedra_columnar-b4ad278a9652f3fe.rlib --extern nabedra_oltp_replication=/home/dev/wt/files-and-save/server/target/debug/deps/libnabedra_oltp_replication-6c7d181191f398e0.rlib --extern nabedra_oltp_storage=/home/dev/wt/files-and-save/server/target/debug/deps/libnabedra_oltp_storage-24c333da6e6c0555.rlib --extern nabedra_protocol=/home/dev/wt/files-and-save/server/target/debug/deps/libnabedra_protocol-5a4f3a69764dc998.rlib --extern nabedra_resources=/home/dev/wt/files-and-save/server/target/debug/deps/libnabedra_resources-ce2c14cf78553a49.rlib --extern nabedra_rt=/home/dev/wt/files-and-save/server/target/debug/deps/libnabedra_rt-ca3d535671de8d74.rlib --extern nabedra_swim=/home/dev/wt/files-and-save/server/target/debug/deps/libnabedra_swim-091a784bfd2be3c6.rlib --extern nabedra_transport=/home/dev/wt/files-and-save/server/target/debug/deps/libnabedra_transport-edb5aff6b643b2f4.rlib --extern parquet=/home/dev/wt/files-and-save/server/target/debug/deps/libparquet-d3aeefc95c1c5e99.rlib --extern ring=/home/dev/wt/files-and-save/server/target/debug/deps/libring-f54820cbf7d418b3.rlib --extern rustls=/home/dev/wt/files-and-save/server/target/debug/deps/librustls-b5daaec51a3cb960.rlib --extern serde=/home/dev/wt/files-and-save/server/target/debug/deps/libserde-65b42b576646ee09.rlib --extern serde_json=/home/dev/wt/files-and-save/server/target/debug/deps/libserde_json-557c65f21f4b86e9.rlib --extern sha2=/home/dev/wt/files-and-save/server/target/debug/deps/libsha2-678f85907c43c616.rlib --extern socket2=/home/dev/wt/files-and-save/server/target/debug/deps/libsocket2-61ece3bb0a9b0bec.rlib --extern tokio=/home/dev/wt/files-and-save/server/target/debug/deps/libtokio-ccb09f50cc7d17de.rlib --extern tokio_rustls=/home/dev/wt/files-and-save/server/target/debug/deps/libtokio_rustls-bc6667914da1f48c.rlib --extern tokio_util=/home/dev/wt/files-and-save/server/target/debug/deps/libtokio_util-dc6d11f7883b3746.rlib --extern tower=/home/dev/wt/files-and-save/server/target/debug/deps/libtower-77b17e9bb8d3f993.rlib --extern tower_service=/home/dev/wt/files-and-save/server/target/debug/deps/libtower_service-232ce3e6db4ae9ce.rlib --extern tracing=/home/dev/wt/files-and-save/server/target/debug/deps/libtracing-393773e58f2bc147.rlib --extern tracing_subscriber=/home/dev/wt/files-and-save/server/target/debug/deps/libtracing_subscriber-2c9e05d3f073675b.rlib --extern twox_hash=/home/dev/wt/files-and-save/server/target/debug/deps/libtwox_hash-41eff3fb568ae4ed.rlib --extern uuid=/home/dev/wt/files-and-save/server/target/debug/deps/libuuid-f22c2a79a7ab1310.rlib -L native=/home/dev/wt/files-and-save/server/target/debug/build/ring-02873e25d3380e43/out"
+  ],
+  "others": [
+   "buildx_buildkit_nabedra-meter-arm-verify0 0.00%",
+   "nabedra-tla-8c1e48653437 219.76%"
+  ],
+  "own": [
+   "nca-f2-client 0.00%",
+   "nca-f2-fw 0.00%",
+   "nca-f2-load-app 5.62%",
+   "nca-f2-m1 14.33%",
+   "nca-f2-m2 3.53%",
+   "nca-f2-m3 7.25%",
+   "nca-f2-registry 0.00%",
+   "nca-f2-web 0.05%"
+  ]
+ },
+ "load_summary_text": "== app\n{\n \"finished_wall\": 1798016977.147,\n \"client\": \"requests\",\n \"url\": \"http://172.31.172.11/\",\n \"host\": \"web.test\",\n \"rate\": 50.0,\n \"started_wall\": 1798016685.64,\n \"sent\": 14575,\n \"ok\": 14575,\n \"failed\": 0,\n \"failures\": {},\n \"max_ms\": 68.5,\n \"first_failure_wall\": null,\n \"last_failure_wall\": null,\n \"p99_ms\": 12.9,\n \"longest_gap_between_successes_s\": 0.041\n}\n",
+ "requests": {
+  "windows": {
+   "1": {
+    "sent": 7340,
+    "failed": 0,
+    "per_second": 50.0,
+    "max_ms": 24.8,
+    "max_late_ms": 9.1,
+    "failures": []
+   }
+  },
+  "all_sent": 14575,
+  "all_failed": 0,
+  "all_failures": []
+ },
+ "host_after": {
+  "uptime": "09:09:39 up 3 days,  9:53,  2 users,  load average: 4.14, 6.79, 8.61",
+  "compile_jobs": [
+   "36868 /home/dev/.cargo/bin/sccache",
+   "382710 timeout 560 /home/dev/bin/cargo-slot test --features olap,s3 --lib files_are_joined -- --nocapture",
+   "382714 bash /home/dev/bin/cargo-slot test --features olap,s3 --lib files_are_joined -- --nocapture",
+   "382717 flock -n -o -E 200 /home/dev/locks/cargo-slot-1 cargo test --features olap,s3 --lib files_are_joined -- --nocapture",
+   "382718 /home/dev/.rustup/toolchains/1.94.1-x86_64-unknown-linux-gnu/bin/cargo test --features olap,s3 --lib files_are_joined -- --nocapture",
+   "382743 sccache /home/dev/.rustup/toolchains/1.94.1-x86_64-unknown-linux-gnu/bin/rustc --crate-name nabedra_database_server --edition=2024 src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --emit=dep-info,link -C embed-bitcode=no -C debuginfo=line-tables-only --test --cfg feature=\"default\" --cfg feature=\"olap\" --cfg feature=\"s3\" --check-cfg cfg(docsrs,test) --check-cfg cfg(feature, values(\"cache\", \"default\", \"olap\", \"oltp\", \"oltp-backup-s3\", \"s3\", \"sim\", \"test-hooks\")) -C metadata=b2462d41aea196d1 -C extra-filename=-b9f05ccb107636a2 --out-dir /home/dev/wt/files-and-save/server/target/debug/deps -L dependency=/home/dev/wt/files-and-save/server/target/debug/deps --extern arrow_array=/home/dev/wt/files-and-save/server/target/debug/deps/libarrow_array-1e8b20440acc204c.rlib --extern arrow_buffer=/home/dev/wt/files-and-save/server/target/debug/deps/libarrow_buffer-ae765cf859234b70.rlib --extern arrow_ipc=/home/dev/wt/files-and-save/server/target/debug/deps/libarrow_ipc-0cd62d008d4636e4.rlib --extern arrow_schema=/home/dev/wt/files-and-save/server/target/debug/deps/libarrow_schema-627a788ca719e977.rlib --extern arrow_select=/home/dev/wt/files-and-save/server/target/debug/deps/libarrow_select-3796625dd3267106.rlib --extern aws_config=/home/dev/wt/files-and-save/server/target/debug/deps/libaws_config-3111b8813101b30b.rlib --extern aws_sdk_s3=/home/dev/wt/files-and-save/server/target/debug/deps/libaws_sdk_s3-d8bd6f614519c23d.rlib --extern aws_smithy_http_client=/home/dev/wt/files-and-save/server/target/debug/deps/libaws_smithy_http_client-b34a30218e8c69d4.rlib --extern aws_types=/home/dev/wt/files-and-save/server/target/debug/deps/libaws_types-0173573428b65ccb.rlib --extern axum=/home/dev/wt/files-and-save/server/target/debug/deps/libaxum-6834830daf6aa483.rlib --extern axum_server=/home/dev/wt/files-and-save/server/target/debug/deps/libaxum_server-9ba20801803364ad.rlib --extern base64=/home/dev/wt/files-and-save/server/target/debug/deps/libbase64-1c3c56be4b08cdd2.rlib --extern bytes=/home/dev/wt/files-and-save/server/target/debug/deps/libbytes-8ccc54125fbebbb9.rlib --extern clap=/home/dev/wt/files-and-save/server/target/debug/deps/libclap-7a289bcbc2c1fccf.rlib --extern crc32fast=/home/dev/wt/files-and-save/server/target/debug/deps/libcrc32fast-0520c7b79f86cb2b.rlib --extern futures_util=/home/dev/wt/files-and-save/server/target/debug/deps/libfutures_util-2539f69f878cf797.rlib --extern http_body=/home/dev/wt/files-and-save/server/target/debug/deps/libhttp_body-5a5d1c676d38f9c4.rlib --extern http_body_util=/home/dev/wt/files-and-save/server/target/debug/deps/libhttp_body_util-75f015fd60f3eb33.rlib --extern hyper=/home/dev/wt/files-and-save/server/target/debug/deps/libhyper-d4d21506bfc58557.rlib --extern hyper_rustls=/home/dev/wt/files-and-save/server/target/debug/deps/libhyper_rustls-bd486d1208b2c565.rlib --extern hyper_util=/home/dev/wt/files-and-save/server/target/debug/deps/libhyper_util-088d59be5ce6c6ba.rlib --extern libc=/home/dev/wt/files-and-save/server/target/debug/deps/liblibc-dfd1c29ef42e64e7.rlib --extern memchr=/home/dev/wt/files-and-save/server/target/debug/deps/libmemchr-0ef54ca508f15d06.rlib --extern mime=/home/dev/wt/files-and-save/server/target/debug/deps/libmime-b7fc2d3157cc5164.rlib --extern nabedra_check=/home/dev/wt/files-and-save/server/target/debug/deps/libnabedra_check-529c07e80369e325.rlib --extern nabedra_columnar=/home/dev/wt/files-and-save/server/target/debug/deps/libnabedra_columnar-b4ad278a9652f3fe.rlib --extern nabedra_oltp_replication=/home/dev/wt/files-and-save/server/target/debug/deps/libnabedra_oltp_replication-6c7d181191f398e0.rlib --extern nabedra_oltp_storage=/home/dev/wt/files-and-save/server/target/debug/deps/libnabedra_oltp_storage-24c333da6e6c0555.rlib --extern nabedra_protocol=/home/dev/wt/files-and-save/server/target/debug/deps/libnabedra_protocol-5a4f3a69764dc998.rlib --extern nabedra_resources=/home/dev/wt/files-and-save/server/target/debug/deps/libnabedra_resources-ce2c14cf78553a49.rlib --extern nabedra_rt=/home/dev/wt/files-and-save/server/target/debug/deps/libnabedra_rt-ca3d535671de8d74.rlib --extern nabedra_swim=/home/dev/wt/files-and-save/server/target/debug/deps/libnabedra_swim-091a784bfd2be3c6.rlib --extern nabedra_transport=/home/dev/wt/files-and-save/server/target/debug/deps/libnabedra_transport-edb5aff6b643b2f4.rlib --extern parquet=/home/dev/wt/files-and-save/server/target/debug/deps/libparquet-d3aeefc95c1c5e99.rlib --extern ring=/home/dev/wt/files-and-save/server/target/debug/deps/libring-f54820cbf7d418b3.rlib --extern rustls=/home/dev/wt/files-and-save/server/target/debug/deps/librustls-b5daaec51a3cb960.rlib --extern serde=/home/dev/wt/files-and-save/server/target/debug/deps/libserde-65b42b576646ee09.rlib --extern serde_json=/home/dev/wt/files-and-save/server/target/debug/deps/libserde_json-557c65f21f4b86e9.rlib --extern sha2=/home/dev/wt/files-and-save/server/target/debug/deps/libsha2-678f85907c43c616.rlib --extern socket2=/home/dev/wt/files-and-save/server/target/debug/deps/libsocket2-61ece3bb0a9b0bec.rlib --extern tokio=/home/dev/wt/files-and-save/server/target/debug/deps/libtokio-ccb09f50cc7d17de.rlib --extern tokio_rustls=/home/dev/wt/files-and-save/server/target/debug/deps/libtokio_rustls-bc6667914da1f48c.rlib --extern tokio_util=/home/dev/wt/files-and-save/server/target/debug/deps/libtokio_util-dc6d11f7883b3746.rlib --extern tower=/home/dev/wt/files-and-save/server/target/debug/deps/libtower-77b17e9bb8d3f993.rlib --extern tower_service=/home/dev/wt/files-and-save/server/target/debug/deps/libtower_service-232ce3e6db4ae9ce.rlib --extern tracing=/home/dev/wt/files-and-save/server/target/debug/deps/libtracing-393773e58f2bc147.rlib --extern tracing_subscriber=/home/dev/wt/files-and-save/server/target/debug/deps/libtracing_subscriber-2c9e05d3f073675b.rlib --extern twox_hash=/home/dev/wt/files-and-save/server/target/debug/deps/libtwox_hash-41eff3fb568ae4ed.rlib --extern uuid=/home/dev/wt/files-and-save/server/target/debug/deps/libuuid-f22c2a79a7ab1310.rlib -L native=/home/dev/wt/files-and-save/server/target/debug/build/ring-02873e25d3380e43/out",
+   "382762 /home/dev/.rustup/toolchains/1.94.1-x86_64-unknown-linux-gnu/bin/rustc --crate-name nabedra_database_server --edition=2024 src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --emit=dep-info,link -C embed-bitcode=no -C debuginfo=line-tables-only --test --cfg feature=\"default\" --cfg feature=\"olap\" --cfg feature=\"s3\" --check-cfg cfg(docsrs,test) --check-cfg cfg(feature, values(\"cache\", \"default\", \"olap\", \"oltp\", \"oltp-backup-s3\", \"s3\", \"sim\", \"test-hooks\")) -C metadata=b2462d41aea196d1 -C extra-filename=-b9f05ccb107636a2 --out-dir /home/dev/wt/files-and-save/server/target/debug/deps -L dependency=/home/dev/wt/files-and-save/server/target/debug/deps --extern arrow_array=/home/dev/wt/files-and-save/server/target/debug/deps/libarrow_array-1e8b20440acc204c.rlib --extern arrow_buffer=/home/dev/wt/files-and-save/server/target/debug/deps/libarrow_buffer-ae765cf859234b70.rlib --extern arrow_ipc=/home/dev/wt/files-and-save/server/target/debug/deps/libarrow_ipc-0cd62d008d4636e4.rlib --extern arrow_schema=/home/dev/wt/files-and-save/server/target/debug/deps/libarrow_schema-627a788ca719e977.rlib --extern arrow_select=/home/dev/wt/files-and-save/server/target/debug/deps/libarrow_select-3796625dd3267106.rlib --extern aws_config=/home/dev/wt/files-and-save/server/target/debug/deps/libaws_config-3111b8813101b30b.rlib --extern aws_sdk_s3=/home/dev/wt/files-and-save/server/target/debug/deps/libaws_sdk_s3-d8bd6f614519c23d.rlib --extern aws_smithy_http_client=/home/dev/wt/files-and-save/server/target/debug/deps/libaws_smithy_http_client-b34a30218e8c69d4.rlib --extern aws_types=/home/dev/wt/files-and-save/server/target/debug/deps/libaws_types-0173573428b65ccb.rlib --extern axum=/home/dev/wt/files-and-save/server/target/debug/deps/libaxum-6834830daf6aa483.rlib --extern axum_server=/home/dev/wt/files-and-save/server/target/debug/deps/libaxum_server-9ba20801803364ad.rlib --extern base64=/home/dev/wt/files-and-save/server/target/debug/deps/libbase64-1c3c56be4b08cdd2.rlib --extern bytes=/home/dev/wt/files-and-save/server/target/debug/deps/libbytes-8ccc54125fbebbb9.rlib --extern clap=/home/dev/wt/files-and-save/server/target/debug/deps/libclap-7a289bcbc2c1fccf.rlib --extern crc32fast=/home/dev/wt/files-and-save/server/target/debug/deps/libcrc32fast-0520c7b79f86cb2b.rlib --extern futures_util=/home/dev/wt/files-and-save/server/target/debug/deps/libfutures_util-2539f69f878cf797.rlib --extern http_body=/home/dev/wt/files-and-save/server/target/debug/deps/libhttp_body-5a5d1c676d38f9c4.rlib --extern http_body_util=/home/dev/wt/files-and-save/server/target/debug/deps/libhttp_body_util-75f015fd60f3eb33.rlib --extern hyper=/home/dev/wt/files-and-save/server/target/debug/deps/libhyper-d4d21506bfc58557.rlib --extern hyper_rustls=/home/dev/wt/files-and-save/server/target/debug/deps/libhyper_rustls-bd486d1208b2c565.rlib --extern hyper_util=/home/dev/wt/files-and-save/server/target/debug/deps/libhyper_util-088d59be5ce6c6ba.rlib --extern libc=/home/dev/wt/files-and-save/server/target/debug/deps/liblibc-dfd1c29ef42e64e7.rlib --extern memchr=/home/dev/wt/files-and-save/server/target/debug/deps/libmemchr-0ef54ca508f15d06.rlib --extern mime=/home/dev/wt/files-and-save/server/target/debug/deps/libmime-b7fc2d3157cc5164.rlib --extern nabedra_check=/home/dev/wt/files-and-save/server/target/debug/deps/libnabedra_check-529c07e80369e325.rlib --extern nabedra_columnar=/home/dev/wt/files-and-save/server/target/debug/deps/libnabedra_columnar-b4ad278a9652f3fe.rlib --extern nabedra_oltp_replication=/home/dev/wt/files-and-save/server/target/debug/deps/libnabedra_oltp_replication-6c7d181191f398e0.rlib --extern nabedra_oltp_storage=/home/dev/wt/files-and-save/server/target/debug/deps/libnabedra_oltp_storage-24c333da6e6c0555.rlib --extern nabedra_protocol=/home/dev/wt/files-and-save/server/target/debug/deps/libnabedra_protocol-5a4f3a69764dc998.rlib --extern nabedra_resources=/home/dev/wt/files-and-save/server/target/debug/deps/libnabedra_resources-ce2c14cf78553a49.rlib --extern nabedra_rt=/home/dev/wt/files-and-save/server/target/debug/deps/libnabedra_rt-ca3d535671de8d74.rlib --extern nabedra_swim=/home/dev/wt/files-and-save/server/target/debug/deps/libnabedra_swim-091a784bfd2be3c6.rlib --extern nabedra_transport=/home/dev/wt/files-and-save/server/target/debug/deps/libnabedra_transport-edb5aff6b643b2f4.rlib --extern parquet=/home/dev/wt/files-and-save/server/target/debug/deps/libparquet-d3aeefc95c1c5e99.rlib --extern ring=/home/dev/wt/files-and-save/server/target/debug/deps/libring-f54820cbf7d418b3.rlib --extern rustls=/home/dev/wt/files-and-save/server/target/debug/deps/librustls-b5daaec51a3cb960.rlib --extern serde=/home/dev/wt/files-and-save/server/target/debug/deps/libserde-65b42b576646ee09.rlib --extern serde_json=/home/dev/wt/files-and-save/server/target/debug/deps/libserde_json-557c65f21f4b86e9.rlib --extern sha2=/home/dev/wt/files-and-save/server/target/debug/deps/libsha2-678f85907c43c616.rlib --extern socket2=/home/dev/wt/files-and-save/server/target/debug/deps/libsocket2-61ece3bb0a9b0bec.rlib --extern tokio=/home/dev/wt/files-and-save/server/target/debug/deps/libtokio-ccb09f50cc7d17de.rlib --extern tokio_rustls=/home/dev/wt/files-and-save/server/target/debug/deps/libtokio_rustls-bc6667914da1f48c.rlib --extern tokio_util=/home/dev/wt/files-and-save/server/target/debug/deps/libtokio_util-dc6d11f7883b3746.rlib --extern tower=/home/dev/wt/files-and-save/server/target/debug/deps/libtower-77b17e9bb8d3f993.rlib --extern tower_service=/home/dev/wt/files-and-save/server/target/debug/deps/libtower_service-232ce3e6db4ae9ce.rlib --extern tracing=/home/dev/wt/files-and-save/server/target/debug/deps/libtracing-393773e58f2bc147.rlib --extern tracing_subscriber=/home/dev/wt/files-and-save/server/target/debug/deps/libtracing_subscriber-2c9e05d3f073675b.rlib --extern twox_hash=/home/dev/wt/files-and-save/server/target/debug/deps/libtwox_hash-41eff3fb568ae4ed.rlib --extern uuid=/home/dev/wt/files-and-save/server/target/debug/deps/libuuid-f22c2a79a7ab1310.rlib -L native=/home/dev/wt/files-and-save/server/target/debug/build/ring-02873e25d3380e43/out"
+  ],
+  "others": [
+   "buildx_buildkit_nabedra-meter-arm-verify0 0.00%",
+   "nabedra-tla-8c1e48653437 210.32%"
+  ],
+  "own": [
+   "nca-f2-client 0.00%",
+   "nca-f2-fw 0.00%",
+   "nca-f2-m1 6.55%",
+   "nca-f2-m2 2.08%",
+   "nca-f2-m3 4.50%",
+   "nca-f2-registry 0.00%",
+   "nca-f2-web 0.04%"
+  ]
+ }
+}

@@ -1,0 +1,115 @@
+
+######## s4
+vars {'leader': 'm1', 'followers': 'm2 m3', 'fail': 'm4', 'fail_id': '0000000000000004', 'pod_target': '"100.64.1.2:8080 web:1:57 m2"', 't0': '1798029361.376'}
+marks:
+    1798028762.723 C: 43 GB free (load 10.13 9.15 8.69)
+    1798028762.832 clusters up before mine: 2 (load 10.13 9.15 8.69)
+    1798028762.846 up (load 10.13 9.15 8.69)
+     12:26:02 up 3 days, 13:09,  2 users,  load average: 10.13, 9.15, 8.69
+    priceless_davinci nca-u5-load-timeline nca-u5-load-route nca-u5-source nca-u5-registry nca-u5-client nca-u5-m4 nca-u5-m3 nca-u5-m2 nca-u5-m1 buildx_buildkit_nabedra-meter-arm-verify0 
+    3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc  /home/dev/nca127/live-nca-u4/nca
+    1798028847.278 leader m1, followers m2 m3, failing m4 (0000000000000004) (load 12.88 10.47 9.21)
+    1798028850.413 pod-address client target: 100.64.1.2:8080 web:1:57 m2 (load 12.24 10.38 9.18)
+    1798028852.303 clients started; deploy endpoint https://172.31.204.11:7400 (m1) (load 12.24 10.38 9.18)
+     12:36:01 up 3 days, 13:19,  2 users,  load average: 7.98, 11.64, 10.48
+    1798029361.380 start (load 7.98 11.64 10.48)
+    1798029371.950 wait first done (load 7.36 11.39 10.41)
+    1798029625.334 end (load 3.39 6.67 8.66)
+     12:40:25 up 3 days, 13:23,  2 users,  load average: 3.39, 6.67, 8.66
+update.started at 1798029362.341 (0.97 s after the start call)
+update events:
+          0.0 update.available         None {"source": "https://172.31.204.40:8443", "version": "1.2.6"}
+          0.0 update.started           None {"from": ["1.2.5"], "version": "1.2.6"}
+         2.39 update.machine_updated   m2 {"machine_id": "0000000000000002", "version": "1.2.6"}
+         4.57 update.machine_updated   m3 {"machine_id": "0000000000000003", "version": "1.2.6"}
+         7.88 update.machine_updated   m1 {"machine_id": "0000000000000001", "version": "1.2.6"}
+         8.49 update.machine_failed    m4 {"machine_id": "0000000000000004", "reason": "cannot write /usr/local/bin/.nca.new: Read-only file system (os error 30)", "version": "1.2.6"}
+         8.49 update.stopped           m4 {"machine_id": "0000000000000004", "reason": "machine 0000000000000004 could not be updated: cannot write /usr/local/bin/.nca.new: Read-only file system (os error 30)", "version": "1.2.6"}
+machine events after start:
+watch errors 0 []
+start answered: {'state': 'updating', 'target': '1.2.6', 'version': '1.2.5'}
+status.stop: state=stopped version=1.2.5 target=1.2.6 automatic=False
+    reason: machine 0000000000000004 could not be updated: cannot write /usr/local/bin/.nca.new: Read-only file system (os error 30)
+    last_check: ('update', 'nca 1.2.6 is a newer release; the cluster moves to it')
+    m1 controller 1.2.6 updated  None
+    m2 controller 1.2.6 updated  None
+    m3 controller 1.2.6 updated  None
+    m4 worker     1.2.5 failed   cannot write /usr/local/bin/.nca.new: Read-only file system (os error 30)
+    m5 worker     1.2.5 waiting  None
+    nca machines (name, state, version, last seen behind the newest, s): [('m1', 'active', '1.2.6', 0.0), ('m2', 'active', '1.2.6', 0.0), ('m3', 'active', '1.2.6', 0.0), ('m4', 'active', '1.2.5', 0.0), ('m5', 'active', '1.2.5', 0.0)]
+status.after: state=stopped version=1.2.5 target=1.2.6 automatic=False
+    reason: machine 0000000000000004 could not be updated: cannot write /usr/local/bin/.nca.new: Read-only file system (os error 30)
+    last_check: ('update', 'nca 1.2.6 is a newer release; the cluster moves to it')
+    m1 controller 1.2.6 updated  None
+    m2 controller 1.2.6 updated  None
+    m3 controller 1.2.6 updated  None
+    m4 worker     1.2.5 failed   cannot write /usr/local/bin/.nca.new: Read-only file system (os error 30)
+    m5 worker     1.2.5 waiting  None
+    nca machines (name, state, version, last seen behind the newest, s): [('m1', 'active', '1.2.6', 0.0), ('m2', 'active', '1.2.6', 0.0), ('m3', 'active', '1.2.6', 0.0), ('m4', 'active', '1.2.5', 0.0), ('m5', 'active', '1.2.5', 0.0)]
+installed binary and unit (facts):
+    before m1 inode=4000697 mtime=1798028828 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1572 state=active version=nca_1.2.5_(admin_API_v3)_
+    before m2 inode=4000708 mtime=1798028828 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1576 state=active version=nca_1.2.5_(admin_API_v3)_
+    before m3 inode=4000719 mtime=1798028828 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1585 state=active version=nca_1.2.5_(admin_API_v3)_
+    before m4 inode=4000745 mtime=1798028828 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1577 state=active version=nca_1.2.5_(admin_API_v3)_
+    before m5 inode=4000756 mtime=1798028828 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1580 state=active version=nca_1.2.5_(admin_API_v3)_
+    after  m1 inode=3739927 mtime=1798029368 size=38835608 sha256=97f18e9952107ced48dfd6d47d3c28d7fc2424f215a043a23916d6b558e7a589 pid=16944 state=active version=nca_1.2.6_(admin_API_v3)_
+    after  m2 inode=3739745 mtime=1798029363 size=38835608 sha256=97f18e9952107ced48dfd6d47d3c28d7fc2424f215a043a23916d6b558e7a589 pid=26665 state=active version=nca_1.2.6_(admin_API_v3)_
+    after  m3 inode=2871523 mtime=1798029366 size=38835608 sha256=97f18e9952107ced48dfd6d47d3c28d7fc2424f215a043a23916d6b558e7a589 pid=10835 state=active version=nca_1.2.6_(admin_API_v3)_
+    after  m4 inode=4000745 mtime=1798028828 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1577 state=active version=nca_1.2.5_(admin_API_v3)_
+    after  m5 inode=4000756 mtime=1798028828 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1580 state=active version=nca_1.2.5_(admin_API_v3)_
+    m1: binary same before and after: False
+    m2: binary same before and after: False
+    m3: binary same before and after: False
+    m4: binary same before and after: True
+    m5: binary same before and after: True
+1 s samples of the installed binary (inode mtime size) and main PID; one line per change:
+    m1: 685 samples -451.46..253.54 s, 2 different binaries
+          -451.46 binary=('4000697', '1798028828', '38835608') pid=1572 active  beside=
+             7.13 binary=('3739927', '1798029368', '38835608') pid=16944 active pending.json, beside=.nca.previous,
+             8.16 binary=('3739927', '1798029368', '38835608') pid=16944 active  beside=
+    m2: 685 samples -451.46..253.54 s, 2 different binaries
+          -451.46 binary=('4000708', '1798028828', '38835608') pid=1576 active  beside=
+             2.04 binary=('3739745', '1798029363', '38835608') pid=26665 active pending.json, beside=.nca.previous,
+             3.06 binary=('3739745', '1798029363', '38835608') pid=26665 active  beside=
+    m3: 685 samples -451.46..253.06 s, 2 different binaries
+          -451.46 binary=('4000719', '1798028828', '38835608') pid=1585 active  beside=
+             3.74 binary=('4000719', '1798028828', '38835608') pid=1585 active  beside=.nca.new,
+             4.76 binary=('2871523', '1798029366', '38835608') pid=10835 active  beside=
+    m4: 682 samples -451.45..253.59 s, 1 different binaries
+          -451.45 binary=('4000745', '1798028828', '38835608') pid=1577 active  beside=
+              9.4 binary=('4000745', '1798028828', '38835608') pid=1577 active failed.json, beside=
+    m5: 685 samples -451.46..253.06 s, 1 different binaries
+          -451.46 binary=('4000756', '1798028828', '38835608') pid=1580 active  beside=
+daemon gaps from the journals (away_s):
+    m1: [('12:36:09.255', '12:36:09.479', 0.224)]
+    m2: [('12:36:04.279', '12:36:04.501', 0.222)]
+    m3: [('12:36:06.440', '12:36:06.667', 0.226)]
+    m4: []
+    m5: []
+containers per machine, before -> after (same id and start time / gone / new):
+    m1: same 3, gone 3, new 2; web before [('web/main/0', 'dd96365a5819', 'running')] after [('web/main/0', 'dd96365a5819', 'running')]
+    m2: same 3, gone 5, new 5; web before [('web/main/1', 'd07e70dab12c', 'running')] after [('web/main/1', 'd07e70dab12c', 'running')]
+    m3: same 1, gone 0, new 0; web before [('web/main/2', 'ac2cb5076e4a', 'running')] after [('web/main/2', 'ac2cb5076e4a', 'running')]
+    m4: same 1, gone 0, new 0; web before [('web/main/3', '32ab80d192a2', 'running')] after [('web/main/3', '32ab80d192a2', 'running')]
+    m5: same 0, gone 0, new 0; web before [] after []
+    web pods setup: web:0:57@m1 ready, web:1:57@m2 ready, web:2:57@m3 ready, web:3:57@m4 ready
+    web pods before: web:0:57@m1 ready, web:1:57@m2 ready, web:2:57@m3 ready, web:3:57@m4 ready
+    web pods stop: web:0:57@m1 ready, web:1:57@m2 ready, web:2:57@m3 ready, web:3:57@m4 ready
+    web pods after: web:0:57@m1 ready, web:1:57@m2 ready, web:2:57@m3 ready, web:3:57@m4 ready
+containers of the failing machine m4 (sampled every 5 s): id alloc, first..last seen, states
+    web/main/3             32ab80d192a2  -451.45..  252.56 ['running']
+state of the failing machine in `nca machines` (timeline, 1 s), changes only:
+      -511.34 machine ('active', '1.2.5', 'idle')
+         0.66 machine ('active', '1.2.5', 'updating')
+         8.66 machine ('active', '1.2.5', 'stopped')
+    polls 766, with an error 0
+clients:
+    route: http://172.31.204.11/ sent 15298 failed 0 {} max_ms 322.1 p99 22.8 longest_gap_s 0.106; after start: 5104 sent, 0 failed; max late_ms 56.3
+    pod: http://100.64.1.2:8080/ sent 15292 failed 0 {} max_ms 1019.7 p99 37.1 longest_gap_s 0.124; after start: 5104 sent, 0 failed; max late_ms 74.5
+    deploy: https://172.31.204.11:7400 sent 153 unfinished 0 ok 153 failed 0 over_10s 0 max_deploy_ms 1146.8
+        ready 153 not_ready 0 states {'ready': 153} max_ready_ms 20534.0
+        after start: 51 calls, ok 51, max 37.0 ms
+fault.log:
+     touch: cannot touch '/usr/local/bin/probe': Read-only file system
+     touch exit 1
+     overlay /usr/local/bin overlay ro,relatime,lowerdir=/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/48694/fs:/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/2

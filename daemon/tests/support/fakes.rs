@@ -778,6 +778,7 @@ impl ContainerRuntime for FakeRuntime {
                 started_at: c.started_at,
                 ip: c.spec.ip,
                 image_digest: c.digest.clone(),
+                missing_cpu_limit: None,
             })
             .collect())
     }

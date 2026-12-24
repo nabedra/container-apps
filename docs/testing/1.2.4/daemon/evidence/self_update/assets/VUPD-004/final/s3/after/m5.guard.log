@@ -1,0 +1,3 @@
+2026-12-23T12:24:59.760874+00:00 m5 systemd[1]: Starting nca-update-guard.service - Puts the previous nca back when an update does not come up...
+2026-12-23T12:24:59.790342+00:00 m5 systemd[1]: Started nca-update-guard.service - Puts the previous nca back when an update does not come up.
+2026-12-23T12:25:00.298439+00:00 m5 systemd[1]: nca-update-guard.service: Deactivated successfully.

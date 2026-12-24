@@ -1,0 +1,29 @@
+11:52:30 == part1-start ( 11:52:30 up 3 days, 12:35,  2 users,  load average: 1.10, 1.14, 1.64)
+11:52:30 == pair1-up ( 11:52:30 up 3 days, 12:35,  2 users,  load average: 1.10, 1.14, 1.64)
+version     1.2.5
+target      -
+state       idle
+automatic   true
+source      https://github.com/nabedra/container-apps/releases/latest/download
+last check  -
+next check  2026-12-23T23:24:20Z
+
+MACHINE           ROLE        VERSION  STATE
+0000000000000001  controller  1.2.5    updated
+0000000000000002  controller  1.2.5    updated
+0000000000000003  controller  1.2.5    updated
+version     1.2.5
+target      -
+state       idle
+automatic   true
+source      https://github.com/nabedra/container-apps/releases/latest/download
+last check  -
+next check  2026-12-24T09:52:15Z
+
+MACHINE           ROLE        VERSION  STATE
+0000000000000001  controller  1.2.5    updated
+removed every nca-u2-* object; outputs stay in /home/dev/nca127/live-nca-u2
+removed every nca-u2b-* object; outputs stay in /home/dev/nca127/live-nca-u2b
+11:54:50 == pair1-done ( 11:54:50 up 3 days, 12:38,  2 users,  load average: 11.97, 5.96, 3.40)
+pair nca-u2/nca-u2b: created 57.7 s apart, next checks 37675 s apart
+11:54:50 == part1-end ( 11:54:50 up 3 days, 12:38,  2 users,  load average: 11.97, 5.96, 3.40)

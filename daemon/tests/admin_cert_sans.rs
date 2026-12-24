@@ -1,4 +1,4 @@
-//! The admin SAN input check of `nca init` (`auth::admin_cert::normalize_sans`), moved from the
+//! The admin SAN input check of `nca setup` (`auth::admin_cert::normalize_sans`), moved from the
 //! `/v2` auth suite when that suite was removed: it needs no `/v2` route and no cluster start, only
 //! the product's `cluster::init` on one started node (test id 49, `docs/api/v2.md` §3.4).
 //!
@@ -9,7 +9,7 @@ mod support;
 use support::Cluster;
 use support::v2_auth::lock;
 
-/// `nca init` options of node `idx` with these cluster-wide admin SANs.
+/// `nca setup` options of node `idx` with these cluster-wide admin SANs.
 fn init_options(
     c: &Cluster,
     idx: usize,
@@ -27,7 +27,7 @@ fn init_options(
     }
 }
 
-/// EDGE-011-style input check for `--admin-san` (v2.md §3.4): `nca init` refuses a name that
+/// EDGE-011-style input check for `--admin-san` (v2.md §3.4): `nca setup` refuses a name that
 /// is not an IP address or a lowercase RFC 1123 name, a wildcard that is not the whole
 /// left-most label of a name with two more labels, an unspecified address and an empty name,
 /// and enrols nothing (the same node then initialises with a valid one). Control: the valid

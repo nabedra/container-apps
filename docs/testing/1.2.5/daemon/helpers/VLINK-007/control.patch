@@ -1,0 +1,27 @@
+diff --git a/daemon/src/link/mod.rs b/daemon/src/link/mod.rs
+index c05b0891..b2b0d45b 100644
+--- a/daemon/src/link/mod.rs
++++ b/daemon/src/link/mod.rs
+@@ -38,7 +38,7 @@ const HOLD: Duration = Duration::from_secs(30);
+ /// The longest a whole call may take, the hold included.
+ const CALL_TIMEOUT: Duration = Duration::from_secs(40);
+ /// From the start of a call that brought nothing new to the start of the next one that waits.
+-const IDLE_PACE: Duration = Duration::from_secs(2);
++const IDLE_PACE: Duration = Duration::from_secs(10);
+ /// The pause after a failed call doubles from the first to the second.
+ const PAUSE_MIN: Duration = Duration::from_secs(1);
+ const PAUSE_MAX: Duration = Duration::from_secs(25);
+@@ -518,10 +518,9 @@ impl Link {
+         for value in given.requests {
+             new |= self.take(value, given.now, arrived, call.started, now);
+         }
+-        if new {
+-            // There may be more where these came from.
+-            self.next_wait = now;
+-        } else if call.waits {
++        // Negative control of VLINK-007: the next call that asks always waits 10 s.
++        let _ = new;
++        if call.waits {
+             self.next_wait = call.started + IDLE_PACE;
+         }
+     }

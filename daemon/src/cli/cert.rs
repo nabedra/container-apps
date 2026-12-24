@@ -6,7 +6,8 @@
 
 use super::args::CertCmd;
 use super::{
-    Global, MAX_STDIN, admin_client, done, get, list, nonempty, print_json, show_list, write,
+    Global, MAX_STDIN, admin_client, done, get, kv, list, nonempty, print_json, show, show_list,
+    write,
 };
 use crate::api::client::{Client, encode};
 use crate::{Error, ErrorCode, Result};
@@ -39,27 +40,38 @@ pub async fn cert(g: &Global, c: CertCmd) -> Result<()> {
     match c {
         CertCmd::Add { files } => add(g, &cl, &files).await?,
         CertCmd::List => {
-            let rows = list(&cl, "/v3/certificates").await?;
+            let rows = all(&cl).await?;
+            // The reasons are sentences that say what to do: below the table, in full.
+            let failing: Vec<String> = rows
+                .iter()
+                .filter(|row| !str_at(row, "reason").is_empty())
+                .map(|row| {
+                    let domains = strings(row, "domains").join(", ");
+                    format!("{domains}: {}", str_at(row, "reason"))
+                })
+                .collect();
             show_list(
                 g,
                 rows,
                 &[
                     ("ID", "/id"),
                     ("DOMAINS", "/domains"),
+                    ("KIND", "/kind"),
+                    ("STATE", "/state"),
                     ("ISSUER", "/issuer"),
                     ("EXPIRES", "/expires"),
                     ("ROUTES", "/routes"),
                 ],
                 Some(list_row),
             );
+            if !g.json {
+                for line in failing {
+                    println!("{line}");
+                }
+            }
         }
         CertCmd::Get { id } => {
-            let v = get(&cl, &cert_path(&id)?).await?;
-            if g.json {
-                print_json(&v);
-            } else {
-                print_block(&v, &BTreeMap::new(), false);
-            }
+            show(g, &get(&cl, &cert_path(&id)?).await?, kv);
         }
         CertCmd::Remove { id, force } => {
             let mut path = cert_path(&id)?;
@@ -84,13 +96,35 @@ pub async fn cert(g: &Global, c: CertCmd) -> Result<()> {
     Ok(())
 }
 
+/// Every certificate, and every domain that has none yet: those have no ID and no dates.
+async fn all(cl: &Client) -> Result<Vec<Value>> {
+    let mut rows = Vec::new();
+    let mut pending = Vec::new();
+    let mut path = "/v3/certificates".to_string();
+    loop {
+        let mut page = get(cl, &path).await?;
+        for (key, to) in [("items", &mut rows), ("pending", &mut pending)] {
+            if let Some(Value::Array(found)) = page.get_mut(key).map(Value::take) {
+                to.extend(found);
+            }
+        }
+        let next = str_at(&page, "next_page_token");
+        if next.is_empty() {
+            rows.extend(pending);
+            return Ok(rows);
+        }
+        path = format!("/v3/certificates?page_token={}", encode(&next));
+    }
+}
+
 /// A refused removal names the routes that depend on the certificate. The client keeps only
 /// the error's code, message and path, so the routes are read back from the certificate.
 async fn conflict_with_routes(cl: &Client, id: &str, mut e: Error) -> Error {
     if let Ok(path) = cert_path(id) {
         if let Ok(v) = get(cl, &path).await {
             let routes = strings(&v, "routes");
-            if !routes.is_empty() {
+            let uploaded = matches!(str_at(&v, "kind").as_str(), "" | "uploaded");
+            if uploaded && !routes.is_empty() {
                 e.message = format!(
                     "{}; routes: {}; pass --force to remove it anyway",
                     e.message,
@@ -117,7 +151,11 @@ async fn add(g: &Global, cl: &Client, files: &[PathBuf]) -> Result<()> {
     let encoded: Vec<String> = contents.iter().map(|c| b64.encode(c)).collect();
     // What each route was served with before, for the "(was ...)" notes and to tell a new
     // certificate from one already stored. A failure only loses the notes.
-    let before = list(cl, "/v3/certificates").await.ok();
+    let before = list(cl, "/v3/certificates").await.ok().map(|mut rows| {
+        // What an automatic certificate served counts as "was ACME", as before 1.2.6.
+        rows.retain(|row| matches!(str_at(row, "kind").as_str(), "" | "uploaded"));
+        rows
+    });
 
     let first = write(
         cl,
@@ -193,6 +231,25 @@ fn print_block(v: &Value, was: &BTreeMap<String, String>, notes: bool) {
         })
         .collect();
     println!("  routes    {}", or_dash(routes.join(", ")));
+    let kind = str_at(v, "kind");
+    if !matches!(kind.as_str(), "" | "uploaded") {
+        println!("  kind      {kind}");
+        println!("  state     {}", or_dash(str_at(v, "state")));
+        if v.get("renews_at").is_some_and(Value::is_i64) {
+            println!("  renews    {}", expires_text(v.get("renews_at")));
+        }
+        let reason = str_at(v, "reason");
+        if !reason.is_empty() {
+            println!("  reason    {reason}");
+        }
+    }
+    let root = str_at(v, "root");
+    if !root.is_empty() {
+        println!(
+            "  root      clients have to trust this one:\n{}",
+            root.trim_end()
+        );
+    }
 }
 
 /// `2027-06-28 (in 197 days)`; `(expired N days ago)` once past.
@@ -224,6 +281,8 @@ fn list_row(v: &Value) -> Value {
     json!({
         "id": v.get("id"),
         "domains": strings(v, "domains").join(","),
+        "kind": v.get("kind"),
+        "state": v.get("state"),
         "issuer": v.get("issuer"),
         "expires": expires,
         "routes": strings(v, "routes").join(","),

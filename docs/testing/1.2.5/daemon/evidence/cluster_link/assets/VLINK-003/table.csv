@@ -1,0 +1,511 @@
+row,method,route,scope,in_contract_table,class,may_by_v3,direct,direct_code,link,link_code,link_unchanged
+info,GET,/v3/info,admin,False,compared,True,200,,200,,
+info,GET,/v3/info,read,False,compared,True,200,,200,,
+info,GET,/v3/info,infrastructure,False,compared,True,200,,200,,
+info,GET,/v3/info,billing,False,compared,True,200,,200,,
+info,GET,/v3/info,deploy,False,compared,True,200,,200,,
+cluster-status,GET,/v3/cluster/status,admin,False,compared,True,200,,200,,
+cluster-status,GET,/v3/cluster/status,read,False,compared,True,200,,200,,
+cluster-status,GET,/v3/cluster/status,infrastructure,False,compared,True,200,,200,,
+cluster-status,GET,/v3/cluster/status,billing,False,compared,False,403,forbidden,403,forbidden,
+cluster-status,GET,/v3/cluster/status,deploy,False,compared,False,403,forbidden,403,forbidden,
+cluster-resources,GET,/v3/cluster/resources,admin,False,compared,True,200,,200,,
+cluster-resources,GET,/v3/cluster/resources,read,False,compared,True,200,,200,,
+cluster-resources,GET,/v3/cluster/resources,infrastructure,False,compared,True,200,,200,,
+cluster-resources,GET,/v3/cluster/resources,billing,False,compared,False,403,forbidden,403,forbidden,
+cluster-resources,GET,/v3/cluster/resources,deploy,False,compared,False,403,forbidden,403,forbidden,
+cluster-metrics,GET,/v3/cluster/metrics,admin,False,compared,True,200,,200,,
+cluster-metrics,GET,/v3/cluster/metrics,read,False,compared,True,200,,200,,
+cluster-metrics,GET,/v3/cluster/metrics,infrastructure,False,compared,False,403,forbidden,403,forbidden,
+cluster-metrics,GET,/v3/cluster/metrics,billing,False,compared,False,403,forbidden,403,forbidden,
+cluster-metrics,GET,/v3/cluster/metrics,deploy,False,compared,False,403,forbidden,403,forbidden,
+deployment,GET,/v3/deployments/{deployment_id},admin,True,compared,True,200,,200,,
+deployment,GET,/v3/deployments/{deployment_id},read,True,compared,True,200,,200,,
+deployment,GET,/v3/deployments/{deployment_id},infrastructure,True,compared,False,403,forbidden,403,forbidden,
+deployment,GET,/v3/deployments/{deployment_id},billing,True,compared,False,403,forbidden,403,forbidden,
+deployment,GET,/v3/deployments/{deployment_id},deploy,True,compared,True,200,,200,,
+events,GET,/v3/events,admin,False,compared,True,200,,200,,
+events,GET,/v3/events,read,False,compared,True,200,,200,,
+events,GET,/v3/events,infrastructure,False,compared,False,403,forbidden,403,forbidden,
+events,GET,/v3/events,billing,False,compared,False,403,forbidden,403,forbidden,
+events,GET,/v3/events,deploy,False,compared,False,403,forbidden,403,forbidden,
+events-follow,GET,/v3/events,admin,False,stream,True,200,,400,invalid,
+events-follow,GET,/v3/events,read,False,stream,True,200,,400,invalid,
+events-follow,GET,/v3/events,infrastructure,False,stream,False,403,,400,invalid,
+events-follow,GET,/v3/events,billing,False,stream,False,403,,400,invalid,
+events-follow,GET,/v3/events,deploy,False,stream,False,403,,400,invalid,
+events-daemon,GET,/v3/events,admin,False,outside every link,False,403,forbidden,403,forbidden,
+events-daemon,GET,/v3/events,read,False,outside every link,False,403,forbidden,403,forbidden,
+events-daemon,GET,/v3/events,infrastructure,False,outside every link,False,403,forbidden,403,forbidden,
+events-daemon,GET,/v3/events,billing,False,outside every link,False,403,forbidden,403,forbidden,
+events-daemon,GET,/v3/events,deploy,False,outside every link,False,403,forbidden,403,forbidden,
+backup,GET,/v3/backup,admin,False,outside every link,True,200,,403,forbidden,
+backup,GET,/v3/backup,read,False,outside every link,False,403,forbidden,403,forbidden,
+backup,GET,/v3/backup,infrastructure,False,outside every link,False,403,forbidden,403,forbidden,
+backup,GET,/v3/backup,billing,False,outside every link,False,403,forbidden,403,forbidden,
+backup,GET,/v3/backup,deploy,False,outside every link,False,403,forbidden,403,forbidden,
+restore-authority,GET,/v3/restore-authority,admin,False,outside every link,True,200,,403,forbidden,
+restore-authority,GET,/v3/restore-authority,read,False,outside every link,False,403,forbidden,403,forbidden,
+restore-authority,GET,/v3/restore-authority,infrastructure,False,outside every link,False,403,forbidden,403,forbidden,
+restore-authority,GET,/v3/restore-authority,billing,False,outside every link,False,403,forbidden,403,forbidden,
+restore-authority,GET,/v3/restore-authority,deploy,False,outside every link,False,403,forbidden,403,forbidden,
+apps,GET,/v3/apps,admin,True,compared,True,200,,200,,
+apps,GET,/v3/apps,read,True,compared,True,200,,200,,
+apps,GET,/v3/apps,infrastructure,True,compared,False,403,forbidden,403,forbidden,
+apps,GET,/v3/apps,billing,True,compared,True,200,,200,,
+apps,GET,/v3/apps,deploy,True,compared,False,403,forbidden,403,forbidden,
+app,GET,/v3/apps/{app_id},admin,True,compared,True,200,,200,,
+app,GET,/v3/apps/{app_id},read,True,compared,True,200,,200,,
+app,GET,/v3/apps/{app_id},infrastructure,True,compared,False,403,forbidden,403,forbidden,
+app,GET,/v3/apps/{app_id},billing,True,compared,False,403,forbidden,403,forbidden,
+app,GET,/v3/apps/{app_id},deploy,True,compared,True,200,,200,,
+app-status,GET,/v3/apps/{app_id}/status,admin,True,compared,True,200,,200,,
+app-status,GET,/v3/apps/{app_id}/status,read,True,compared,True,200,,200,,
+app-status,GET,/v3/apps/{app_id}/status,infrastructure,True,compared,False,403,forbidden,403,forbidden,
+app-status,GET,/v3/apps/{app_id}/status,billing,True,compared,False,403,forbidden,403,forbidden,
+app-status,GET,/v3/apps/{app_id}/status,deploy,True,compared,True,200,,200,,
+app-pods,GET,/v3/apps/{app_id}/pods,admin,True,compared,True,200,,200,,
+app-pods,GET,/v3/apps/{app_id}/pods,read,True,compared,True,200,,200,,
+app-pods,GET,/v3/apps/{app_id}/pods,infrastructure,True,compared,False,403,forbidden,403,forbidden,
+app-pods,GET,/v3/apps/{app_id}/pods,billing,True,compared,False,403,forbidden,403,forbidden,
+app-pods,GET,/v3/apps/{app_id}/pods,deploy,True,compared,False,403,forbidden,403,forbidden,
+app-history,GET,/v3/apps/{app_id}/history,admin,True,compared,True,200,,200,,
+app-history,GET,/v3/apps/{app_id}/history,read,True,compared,True,200,,200,,
+app-history,GET,/v3/apps/{app_id}/history,infrastructure,True,compared,False,403,forbidden,403,forbidden,
+app-history,GET,/v3/apps/{app_id}/history,billing,True,compared,False,403,forbidden,403,forbidden,
+app-history,GET,/v3/apps/{app_id}/history,deploy,True,compared,False,403,forbidden,403,forbidden,
+app-logs,GET,/v3/apps/{app_id}/logs,admin,True,compared,True,200,,200,,
+app-logs,GET,/v3/apps/{app_id}/logs,read,True,compared,True,200,,200,,
+app-logs,GET,/v3/apps/{app_id}/logs,infrastructure,True,compared,False,403,forbidden,403,forbidden,
+app-logs,GET,/v3/apps/{app_id}/logs,billing,True,compared,False,403,forbidden,403,forbidden,
+app-logs,GET,/v3/apps/{app_id}/logs,deploy,True,compared,False,403,forbidden,403,forbidden,
+app-logs-follow,GET,/v3/apps/{app_id}/logs,admin,True,stream,True,200,,400,invalid,
+app-logs-follow,GET,/v3/apps/{app_id}/logs,read,True,stream,True,200,,400,invalid,
+app-logs-follow,GET,/v3/apps/{app_id}/logs,infrastructure,True,stream,False,403,,400,invalid,
+app-logs-follow,GET,/v3/apps/{app_id}/logs,billing,True,stream,False,403,,400,invalid,
+app-logs-follow,GET,/v3/apps/{app_id}/logs,deploy,True,stream,False,403,,400,invalid,
+app-metrics,GET,/v3/apps/{app_id}/metrics,admin,True,compared,True,200,,200,,
+app-metrics,GET,/v3/apps/{app_id}/metrics,read,True,compared,True,200,,200,,
+app-metrics,GET,/v3/apps/{app_id}/metrics,infrastructure,True,compared,False,403,forbidden,403,forbidden,
+app-metrics,GET,/v3/apps/{app_id}/metrics,billing,True,compared,False,403,forbidden,403,forbidden,
+app-metrics,GET,/v3/apps/{app_id}/metrics,deploy,True,compared,False,403,forbidden,403,forbidden,
+app-sources,GET,/v3/apps/{app_id}/sources,admin,True,compared,True,200,,200,,
+app-sources,GET,/v3/apps/{app_id}/sources,read,True,compared,True,200,,200,,
+app-sources,GET,/v3/apps/{app_id}/sources,infrastructure,True,compared,False,403,forbidden,403,forbidden,
+app-sources,GET,/v3/apps/{app_id}/sources,billing,True,compared,False,403,forbidden,403,forbidden,
+app-sources,GET,/v3/apps/{app_id}/sources,deploy,True,compared,False,403,forbidden,403,forbidden,
+app-outside-workloads,GET,/v3/apps/{app_id},admin,False,extra,True,200,,200,,
+app-outside-workloads,GET,/v3/apps/{app_id},read,False,extra,True,200,,200,,
+app-outside-workloads,GET,/v3/apps/{app_id},infrastructure,False,extra,False,403,forbidden,403,forbidden,
+app-outside-workloads,GET,/v3/apps/{app_id},billing,False,extra,False,403,forbidden,403,forbidden,
+app-outside-workloads,GET,/v3/apps/{app_id},deploy,False,extra,False,403,forbidden,403,forbidden,
+status-outside-workloads,GET,/v3/apps/{app_id}/status,admin,False,extra,True,200,,200,,
+status-outside-workloads,GET,/v3/apps/{app_id}/status,read,False,extra,True,200,,200,,
+status-outside-workloads,GET,/v3/apps/{app_id}/status,infrastructure,False,extra,False,403,forbidden,403,forbidden,
+status-outside-workloads,GET,/v3/apps/{app_id}/status,billing,False,extra,False,403,forbidden,403,forbidden,
+status-outside-workloads,GET,/v3/apps/{app_id}/status,deploy,False,extra,False,403,forbidden,403,forbidden,
+jobs,GET,/v3/jobs,admin,True,compared,True,200,,200,,
+jobs,GET,/v3/jobs,read,True,compared,True,200,,200,,
+jobs,GET,/v3/jobs,infrastructure,True,compared,False,403,forbidden,403,forbidden,
+jobs,GET,/v3/jobs,billing,True,compared,False,403,forbidden,403,forbidden,
+jobs,GET,/v3/jobs,deploy,True,compared,False,403,forbidden,403,forbidden,
+job,GET,/v3/jobs/{cron_id},admin,True,compared,True,200,,200,,
+job,GET,/v3/jobs/{cron_id},read,True,compared,True,200,,200,,
+job,GET,/v3/jobs/{cron_id},infrastructure,True,compared,False,403,forbidden,403,forbidden,
+job,GET,/v3/jobs/{cron_id},billing,True,compared,False,403,forbidden,403,forbidden,
+job,GET,/v3/jobs/{cron_id},deploy,True,compared,True,200,,200,,
+job-outside-workloads,GET,/v3/jobs/{cron_id},admin,False,extra,True,200,,200,,
+job-outside-workloads,GET,/v3/jobs/{cron_id},read,False,extra,True,200,,200,,
+job-outside-workloads,GET,/v3/jobs/{cron_id},infrastructure,False,extra,False,403,forbidden,403,forbidden,
+job-outside-workloads,GET,/v3/jobs/{cron_id},billing,False,extra,False,403,forbidden,403,forbidden,
+job-outside-workloads,GET,/v3/jobs/{cron_id},deploy,False,extra,False,403,forbidden,403,forbidden,
+runs,GET,/v3/runs,admin,True,compared,True,200,,200,,
+runs,GET,/v3/runs,read,True,compared,True,200,,200,,
+runs,GET,/v3/runs,infrastructure,True,compared,False,403,forbidden,403,forbidden,
+runs,GET,/v3/runs,billing,True,compared,False,403,forbidden,403,forbidden,
+runs,GET,/v3/runs,deploy,True,compared,False,403,forbidden,403,forbidden,
+run,GET,/v3/runs/{run_id},admin,True,compared,True,200,,200,,
+run,GET,/v3/runs/{run_id},read,True,compared,True,200,,200,,
+run,GET,/v3/runs/{run_id},infrastructure,True,compared,False,403,forbidden,403,forbidden,
+run,GET,/v3/runs/{run_id},billing,True,compared,False,403,forbidden,403,forbidden,
+run,GET,/v3/runs/{run_id},deploy,True,compared,False,403,forbidden,403,forbidden,
+run-logs,GET,/v3/runs/{run_id}/logs,admin,True,compared,True,200,,200,,
+run-logs,GET,/v3/runs/{run_id}/logs,read,True,compared,True,200,,200,,
+run-logs,GET,/v3/runs/{run_id}/logs,infrastructure,True,compared,False,403,forbidden,403,forbidden,
+run-logs,GET,/v3/runs/{run_id}/logs,billing,True,compared,False,403,forbidden,403,forbidden,
+run-logs,GET,/v3/runs/{run_id}/logs,deploy,True,compared,False,403,forbidden,403,forbidden,
+run-logs-follow,GET,/v3/runs/{run_id}/logs,admin,True,stream,True,200,,400,invalid,
+run-logs-follow,GET,/v3/runs/{run_id}/logs,read,True,stream,True,200,,400,invalid,
+run-logs-follow,GET,/v3/runs/{run_id}/logs,infrastructure,True,stream,False,403,,400,invalid,
+run-logs-follow,GET,/v3/runs/{run_id}/logs,billing,True,stream,False,403,,400,invalid,
+run-logs-follow,GET,/v3/runs/{run_id}/logs,deploy,True,stream,False,403,,400,invalid,
+volumes,GET,/v3/volumes,admin,True,compared,True,200,,200,,
+volumes,GET,/v3/volumes,read,True,compared,True,200,,200,,
+volumes,GET,/v3/volumes,infrastructure,True,compared,True,200,,200,,
+volumes,GET,/v3/volumes,billing,True,compared,False,403,forbidden,403,forbidden,
+volumes,GET,/v3/volumes,deploy,True,compared,False,403,forbidden,403,forbidden,
+volume,GET,/v3/volumes/{volume_id},admin,True,compared,True,200,,200,,
+volume,GET,/v3/volumes/{volume_id},read,True,compared,True,200,,200,,
+volume,GET,/v3/volumes/{volume_id},infrastructure,True,compared,True,200,,200,,
+volume,GET,/v3/volumes/{volume_id},billing,True,compared,False,403,forbidden,403,forbidden,
+volume,GET,/v3/volumes/{volume_id},deploy,True,compared,False,403,forbidden,403,forbidden,
+tokens,GET,/v3/tokens,admin,False,compared,True,200,,200,,
+tokens,GET,/v3/tokens,read,False,compared,False,403,forbidden,403,forbidden,
+tokens,GET,/v3/tokens,infrastructure,False,compared,False,403,forbidden,403,forbidden,
+tokens,GET,/v3/tokens,billing,False,compared,False,403,forbidden,403,forbidden,
+tokens,GET,/v3/tokens,deploy,False,compared,False,403,forbidden,403,forbidden,
+machines,GET,/v3/machines,admin,True,compared,True,200,,200,,
+machines,GET,/v3/machines,read,True,compared,True,200,,200,,
+machines,GET,/v3/machines,infrastructure,True,compared,True,200,,200,,
+machines,GET,/v3/machines,billing,True,compared,False,403,forbidden,403,forbidden,
+machines,GET,/v3/machines,deploy,True,compared,False,403,forbidden,403,forbidden,
+machine,GET,/v3/machines/{id},admin,True,compared,True,200,,200,,
+machine,GET,/v3/machines/{id},read,True,compared,True,200,,200,,
+machine,GET,/v3/machines/{id},infrastructure,True,compared,True,200,,200,,
+machine,GET,/v3/machines/{id},billing,True,compared,False,403,forbidden,403,forbidden,
+machine,GET,/v3/machines/{id},deploy,True,compared,False,403,forbidden,403,forbidden,
+machine-pods,GET,/v3/machines/{id}/pods,admin,True,compared,True,200,,200,,
+machine-pods,GET,/v3/machines/{id}/pods,read,True,compared,True,200,,200,,
+machine-pods,GET,/v3/machines/{id}/pods,infrastructure,True,compared,True,200,,200,,
+machine-pods,GET,/v3/machines/{id}/pods,billing,True,compared,False,403,forbidden,403,forbidden,
+machine-pods,GET,/v3/machines/{id}/pods,deploy,True,compared,False,403,forbidden,403,forbidden,
+machine-metrics,GET,/v3/machines/{id}/metrics,admin,True,compared,True,200,,200,,
+machine-metrics,GET,/v3/machines/{id}/metrics,read,True,compared,True,200,,200,,
+machine-metrics,GET,/v3/machines/{id}/metrics,infrastructure,True,compared,True,200,,200,,
+machine-metrics,GET,/v3/machines/{id}/metrics,billing,True,compared,False,403,forbidden,403,forbidden,
+machine-metrics,GET,/v3/machines/{id}/metrics,deploy,True,compared,False,403,forbidden,403,forbidden,
+machine-drain,GET,/v3/machines/{id}/drain,admin,True,compared,True,200,,200,,
+machine-drain,GET,/v3/machines/{id}/drain,read,True,compared,True,200,,200,,
+machine-drain,GET,/v3/machines/{id}/drain,infrastructure,True,compared,True,200,,200,,
+machine-drain,GET,/v3/machines/{id}/drain,billing,True,compared,False,403,forbidden,403,forbidden,
+machine-drain,GET,/v3/machines/{id}/drain,deploy,True,compared,False,403,forbidden,403,forbidden,
+machine-scale,GET,/v3/machine-scale,admin,True,compared,True,200,,200,,
+machine-scale,GET,/v3/machine-scale,read,True,compared,True,200,,200,,
+machine-scale,GET,/v3/machine-scale,infrastructure,True,compared,True,200,,200,,
+machine-scale,GET,/v3/machine-scale,billing,True,compared,False,403,forbidden,403,forbidden,
+machine-scale,GET,/v3/machine-scale,deploy,True,compared,False,403,forbidden,403,forbidden,
+usage-webhook,GET,/v3/usage-webhook,admin,True,compared,True,200,,200,,
+usage-webhook,GET,/v3/usage-webhook,read,True,compared,True,200,,200,,
+usage-webhook,GET,/v3/usage-webhook,infrastructure,True,compared,False,403,forbidden,403,forbidden,
+usage-webhook,GET,/v3/usage-webhook,billing,True,compared,True,200,,200,,
+usage-webhook,GET,/v3/usage-webhook,deploy,True,compared,False,403,forbidden,403,forbidden,
+quotas,GET,/v3/quotas,admin,True,compared,True,200,,200,,
+quotas,GET,/v3/quotas,read,True,compared,True,200,,200,,
+quotas,GET,/v3/quotas,infrastructure,True,compared,False,403,forbidden,403,forbidden,
+quotas,GET,/v3/quotas,billing,True,compared,True,200,,200,,
+quotas,GET,/v3/quotas,deploy,True,compared,False,403,forbidden,403,forbidden,
+quota,GET,/v3/quotas/{key}/{value},admin,True,compared,True,200,,200,,
+quota,GET,/v3/quotas/{key}/{value},read,True,compared,True,200,,200,,
+quota,GET,/v3/quotas/{key}/{value},infrastructure,True,compared,False,403,forbidden,403,forbidden,
+quota,GET,/v3/quotas/{key}/{value},billing,True,compared,True,200,,200,,
+quota,GET,/v3/quotas/{key}/{value},deploy,True,compared,False,403,forbidden,403,forbidden,
+update,GET,/v3/update,admin,True,compared,True,200,,200,,
+update,GET,/v3/update,read,True,compared,False,403,forbidden,403,forbidden,
+update,GET,/v3/update,infrastructure,True,compared,False,403,forbidden,403,forbidden,
+update,GET,/v3/update,billing,True,compared,False,403,forbidden,403,forbidden,
+update,GET,/v3/update,deploy,True,compared,False,403,forbidden,403,forbidden,
+links,GET,/v3/links,admin,True,compared,True,200,,200,,
+links,GET,/v3/links,read,True,compared,True,200,,200,,
+links,GET,/v3/links,infrastructure,True,compared,False,403,forbidden,403,forbidden,
+links,GET,/v3/links,billing,True,compared,False,403,forbidden,403,forbidden,
+links,GET,/v3/links,deploy,True,compared,False,403,forbidden,403,forbidden,
+certificates,GET,/v3/certificates,admin,True,compared,True,200,,200,,
+certificates,GET,/v3/certificates,read,True,compared,True,200,,200,,
+certificates,GET,/v3/certificates,infrastructure,True,compared,False,403,forbidden,403,forbidden,
+certificates,GET,/v3/certificates,billing,True,compared,False,403,forbidden,403,forbidden,
+certificates,GET,/v3/certificates,deploy,True,compared,False,403,forbidden,403,forbidden,
+certificate,GET,/v3/certificates/{id},admin,True,compared,True,200,,200,,
+certificate,GET,/v3/certificates/{id},read,True,compared,True,200,,200,,
+certificate,GET,/v3/certificates/{id},infrastructure,True,compared,False,403,forbidden,403,forbidden,
+certificate,GET,/v3/certificates/{id},billing,True,compared,False,403,forbidden,403,forbidden,
+certificate,GET,/v3/certificates/{id},deploy,True,compared,False,403,forbidden,403,forbidden,
+secrets,GET,/v3/secrets,admin,False,compared,True,200,,200,,
+secrets,GET,/v3/secrets,read,False,compared,True,200,,200,,
+secrets,GET,/v3/secrets,infrastructure,False,compared,False,403,forbidden,403,forbidden,
+secrets,GET,/v3/secrets,billing,False,compared,False,403,forbidden,403,forbidden,
+secrets,GET,/v3/secrets,deploy,False,compared,False,403,forbidden,403,forbidden,
+secret,GET,/v3/secrets/{name},admin,False,compared,True,200,,200,,
+secret,GET,/v3/secrets/{name},read,False,compared,True,200,,200,,
+secret,GET,/v3/secrets/{name},infrastructure,False,compared,False,403,forbidden,403,forbidden,
+secret,GET,/v3/secrets/{name},billing,False,compared,False,403,forbidden,403,forbidden,
+secret,GET,/v3/secrets/{name},deploy,False,compared,False,403,forbidden,403,forbidden,
+webhooks,GET,/v3/webhooks,admin,False,compared,True,200,,200,,
+webhooks,GET,/v3/webhooks,read,False,compared,True,200,,200,,
+webhooks,GET,/v3/webhooks,infrastructure,False,compared,False,403,forbidden,403,forbidden,
+webhooks,GET,/v3/webhooks,billing,False,compared,False,403,forbidden,403,forbidden,
+webhooks,GET,/v3/webhooks,deploy,False,compared,False,403,forbidden,403,forbidden,
+webhook,GET,/v3/webhooks/{name},admin,False,compared,True,200,,200,,
+webhook,GET,/v3/webhooks/{name},read,False,compared,True,200,,200,,
+webhook,GET,/v3/webhooks/{name},infrastructure,False,compared,False,403,forbidden,403,forbidden,
+webhook,GET,/v3/webhooks/{name},billing,False,compared,False,403,forbidden,403,forbidden,
+webhook,GET,/v3/webhooks/{name},deploy,False,compared,False,403,forbidden,403,forbidden,
+webhook-deliveries,GET,/v3/webhooks/{name}/deliveries,admin,False,compared,True,200,,200,,
+webhook-deliveries,GET,/v3/webhooks/{name}/deliveries,read,False,compared,True,200,,200,,
+webhook-deliveries,GET,/v3/webhooks/{name}/deliveries,infrastructure,False,compared,False,403,forbidden,403,forbidden,
+webhook-deliveries,GET,/v3/webhooks/{name}/deliveries,billing,False,compared,False,403,forbidden,403,forbidden,
+webhook-deliveries,GET,/v3/webhooks/{name}/deliveries,deploy,False,compared,False,403,forbidden,403,forbidden,
+local-status,GET,/v3/local/status,admin,False,outside every link,False,403,forbidden,403,forbidden,
+local-status,GET,/v3/local/status,read,False,outside every link,False,403,forbidden,403,forbidden,
+local-status,GET,/v3/local/status,infrastructure,False,outside every link,False,403,forbidden,403,forbidden,
+local-status,GET,/v3/local/status,billing,False,outside every link,False,403,forbidden,403,forbidden,
+local-status,GET,/v3/local/status,deploy,False,outside every link,False,403,forbidden,403,forbidden,
+local-webhooks,GET,/v3/local/webhooks,admin,False,outside every link,False,403,forbidden,403,forbidden,
+local-webhooks,GET,/v3/local/webhooks,read,False,outside every link,False,403,forbidden,403,forbidden,
+local-webhooks,GET,/v3/local/webhooks,infrastructure,False,outside every link,False,403,forbidden,403,forbidden,
+local-webhooks,GET,/v3/local/webhooks,billing,False,outside every link,False,403,forbidden,403,forbidden,
+local-webhooks,GET,/v3/local/webhooks,deploy,False,outside every link,False,403,forbidden,403,forbidden,
+local-webhook,GET,/v3/local/webhooks/{name},admin,False,outside every link,False,403,forbidden,403,forbidden,
+local-webhook,GET,/v3/local/webhooks/{name},read,False,outside every link,False,403,forbidden,403,forbidden,
+local-webhook,GET,/v3/local/webhooks/{name},infrastructure,False,outside every link,False,403,forbidden,403,forbidden,
+local-webhook,GET,/v3/local/webhooks/{name},billing,False,outside every link,False,403,forbidden,403,forbidden,
+local-webhook,GET,/v3/local/webhooks/{name},deploy,False,outside every link,False,403,forbidden,403,forbidden,
+local-webhook-deliveries,GET,/v3/local/webhooks/{name}/deliveries,admin,False,outside every link,False,403,forbidden,403,forbidden,
+local-webhook-deliveries,GET,/v3/local/webhooks/{name}/deliveries,read,False,outside every link,False,403,forbidden,403,forbidden,
+local-webhook-deliveries,GET,/v3/local/webhooks/{name}/deliveries,infrastructure,False,outside every link,False,403,forbidden,403,forbidden,
+local-webhook-deliveries,GET,/v3/local/webhooks/{name}/deliveries,billing,False,outside every link,False,403,forbidden,403,forbidden,
+local-webhook-deliveries,GET,/v3/local/webhooks/{name}/deliveries,deploy,False,outside every link,False,403,forbidden,403,forbidden,
+deploy,POST,/v3/deploy,admin,True,compared,True,200,,200,,False
+deploy,POST,/v3/deploy,read,True,compared,False,403,forbidden,403,forbidden,True
+deploy,POST,/v3/deploy,infrastructure,True,compared,False,403,forbidden,403,forbidden,True
+deploy,POST,/v3/deploy,billing,True,compared,False,403,forbidden,403,forbidden,True
+deploy,POST,/v3/deploy,deploy,True,compared,True,200,,200,,False
+deploy-outside-workloads,POST,/v3/deploy,deploy,False,extra,False,403,forbidden,403,forbidden,True
+deploy-changes-routes,POST,/v3/deploy,deploy,False,extra,False,403,forbidden,403,forbidden,True
+deploy-binds-secret,POST,/v3/deploy,deploy,False,extra,False,403,forbidden,403,forbidden,True
+app-metrics-push,POST,/v3/apps/{app_id}/metrics,admin,False,compared,True,200,,200,,False
+app-metrics-push,POST,/v3/apps/{app_id}/metrics,read,False,compared,False,403,forbidden,403,forbidden,True
+app-metrics-push,POST,/v3/apps/{app_id}/metrics,infrastructure,False,compared,False,403,forbidden,403,forbidden,True
+app-metrics-push,POST,/v3/apps/{app_id}/metrics,billing,False,compared,False,403,forbidden,403,forbidden,True
+app-metrics-push,POST,/v3/apps/{app_id}/metrics,deploy,False,compared,False,403,forbidden,403,forbidden,True
+app-stop,POST,/v3/apps/{app_id}:stop,admin,True,compared,True,200,,200,,False
+app-stop,POST,/v3/apps/{app_id}:stop,read,True,compared,False,403,forbidden,403,forbidden,True
+app-stop,POST,/v3/apps/{app_id}:stop,infrastructure,True,compared,False,403,forbidden,403,forbidden,True
+app-stop,POST,/v3/apps/{app_id}:stop,billing,True,compared,True,200,,200,,False
+app-stop,POST,/v3/apps/{app_id}:stop,deploy,True,compared,False,403,forbidden,403,forbidden,True
+app-start,POST,/v3/apps/{app_id}:start,admin,True,compared,True,200,,200,,False
+app-start,POST,/v3/apps/{app_id}:start,read,True,compared,False,403,forbidden,403,forbidden,True
+app-start,POST,/v3/apps/{app_id}:start,infrastructure,True,compared,False,403,forbidden,403,forbidden,True
+app-start,POST,/v3/apps/{app_id}:start,billing,True,compared,True,200,,200,,False
+app-start,POST,/v3/apps/{app_id}:start,deploy,True,compared,False,403,forbidden,403,forbidden,True
+app-restart,POST,/v3/apps/{app_id}:restart,admin,True,compared,True,200,,200,,False
+app-restart,POST,/v3/apps/{app_id}:restart,read,True,compared,False,403,forbidden,403,forbidden,True
+app-restart,POST,/v3/apps/{app_id}:restart,infrastructure,True,compared,False,403,forbidden,403,forbidden,True
+app-restart,POST,/v3/apps/{app_id}:restart,billing,True,compared,False,403,forbidden,403,forbidden,True
+app-restart,POST,/v3/apps/{app_id}:restart,deploy,True,compared,False,403,forbidden,403,forbidden,True
+app-rollback,POST,/v3/apps/{app_id}:rollback,admin,True,compared,True,200,,200,,False
+app-rollback,POST,/v3/apps/{app_id}:rollback,read,True,compared,False,403,forbidden,403,forbidden,True
+app-rollback,POST,/v3/apps/{app_id}:rollback,infrastructure,True,compared,False,403,forbidden,403,forbidden,True
+app-rollback,POST,/v3/apps/{app_id}:rollback,billing,True,compared,False,403,forbidden,403,forbidden,True
+app-rollback,POST,/v3/apps/{app_id}:rollback,deploy,True,compared,False,403,forbidden,403,forbidden,True
+app-set-max-runtime,POST,/v3/apps/{app_id}:set-max-runtime,admin,True,compared,True,200,,200,,False
+app-set-max-runtime,POST,/v3/apps/{app_id}:set-max-runtime,read,True,compared,False,403,forbidden,403,forbidden,True
+app-set-max-runtime,POST,/v3/apps/{app_id}:set-max-runtime,infrastructure,True,compared,False,403,forbidden,403,forbidden,True
+app-set-max-runtime,POST,/v3/apps/{app_id}:set-max-runtime,billing,True,compared,False,403,forbidden,403,forbidden,True
+app-set-max-runtime,POST,/v3/apps/{app_id}:set-max-runtime,deploy,True,compared,False,403,forbidden,403,forbidden,True
+app-remove,DELETE,/v3/apps/{app_id},admin,True,compared,True,200,,200,,False
+app-remove,DELETE,/v3/apps/{app_id},read,True,compared,False,403,forbidden,403,forbidden,True
+app-remove,DELETE,/v3/apps/{app_id},infrastructure,True,compared,False,403,forbidden,403,forbidden,True
+app-remove,DELETE,/v3/apps/{app_id},billing,True,compared,False,403,forbidden,403,forbidden,True
+app-remove,DELETE,/v3/apps/{app_id},deploy,True,compared,False,403,forbidden,403,forbidden,True
+app-remove-disconnect,DELETE,/v3/apps/{app_id},admin,True,compared,True,200,,200,,False
+app-remove-disconnect,DELETE,/v3/apps/{app_id},read,True,compared,False,403,forbidden,403,forbidden,True
+app-remove-disconnect,DELETE,/v3/apps/{app_id},infrastructure,True,compared,False,403,forbidden,403,forbidden,True
+app-remove-disconnect,DELETE,/v3/apps/{app_id},billing,True,compared,False,403,forbidden,403,forbidden,True
+app-remove-disconnect,DELETE,/v3/apps/{app_id},deploy,True,compared,False,403,forbidden,403,forbidden,True
+job-pause,POST,/v3/jobs/{cron_id}:pause,admin,True,compared,True,200,,200,,True
+job-pause,POST,/v3/jobs/{cron_id}:pause,read,True,compared,False,403,forbidden,403,forbidden,True
+job-pause,POST,/v3/jobs/{cron_id}:pause,infrastructure,True,compared,False,403,forbidden,403,forbidden,True
+job-pause,POST,/v3/jobs/{cron_id}:pause,billing,True,compared,False,403,forbidden,403,forbidden,True
+job-pause,POST,/v3/jobs/{cron_id}:pause,deploy,True,compared,False,403,forbidden,403,forbidden,True
+job-resume,POST,/v3/jobs/{cron_id}:resume,admin,True,compared,True,200,,200,,True
+job-resume,POST,/v3/jobs/{cron_id}:resume,read,True,compared,False,403,forbidden,403,forbidden,True
+job-resume,POST,/v3/jobs/{cron_id}:resume,infrastructure,True,compared,False,403,forbidden,403,forbidden,True
+job-resume,POST,/v3/jobs/{cron_id}:resume,billing,True,compared,False,403,forbidden,403,forbidden,True
+job-resume,POST,/v3/jobs/{cron_id}:resume,deploy,True,compared,False,403,forbidden,403,forbidden,True
+run-cancel,POST,/v3/runs/{run_id}:cancel,admin,True,compared,True,200,,200,,True
+run-cancel,POST,/v3/runs/{run_id}:cancel,read,True,compared,False,403,forbidden,403,forbidden,True
+run-cancel,POST,/v3/runs/{run_id}:cancel,infrastructure,True,compared,False,403,forbidden,403,forbidden,True
+run-cancel,POST,/v3/runs/{run_id}:cancel,billing,True,compared,False,403,forbidden,403,forbidden,True
+run-cancel,POST,/v3/runs/{run_id}:cancel,deploy,True,compared,False,403,forbidden,403,forbidden,True
+job-trigger,POST,/v3/jobs/{cron_id}/runs,admin,True,compared,True,201,,201,,True
+job-trigger,POST,/v3/jobs/{cron_id}/runs,read,True,compared,False,403,forbidden,403,forbidden,True
+job-trigger,POST,/v3/jobs/{cron_id}/runs,infrastructure,True,compared,False,403,forbidden,403,forbidden,True
+job-trigger,POST,/v3/jobs/{cron_id}/runs,billing,True,compared,False,403,forbidden,403,forbidden,True
+job-trigger,POST,/v3/jobs/{cron_id}/runs,deploy,True,compared,False,403,forbidden,403,forbidden,True
+job-remove,DELETE,/v3/jobs/{cron_id},admin,True,compared,True,200,,200,,False
+job-remove,DELETE,/v3/jobs/{cron_id},read,True,compared,False,403,forbidden,403,forbidden,True
+job-remove,DELETE,/v3/jobs/{cron_id},infrastructure,True,compared,False,403,forbidden,403,forbidden,True
+job-remove,DELETE,/v3/jobs/{cron_id},billing,True,compared,False,403,forbidden,403,forbidden,True
+job-remove,DELETE,/v3/jobs/{cron_id},deploy,True,compared,False,403,forbidden,403,forbidden,True
+volume-remove,DELETE,/v3/volumes/{volume_id},admin,True,compared,True,202,,202,,False
+volume-remove,DELETE,/v3/volumes/{volume_id},read,True,compared,False,403,forbidden,403,forbidden,False
+volume-remove,DELETE,/v3/volumes/{volume_id},infrastructure,True,compared,False,403,forbidden,403,forbidden,True
+volume-remove,DELETE,/v3/volumes/{volume_id},billing,True,compared,False,403,forbidden,403,forbidden,True
+volume-remove,DELETE,/v3/volumes/{volume_id},deploy,True,compared,False,403,forbidden,403,forbidden,True
+volume-done,POST,/v3/volumes/{volume_id}:done,admin,True,compared,True,404,not_found,404,not_found,False
+volume-done,POST,/v3/volumes/{volume_id}:done,read,True,compared,False,403,forbidden,403,forbidden,True
+volume-done,POST,/v3/volumes/{volume_id}:done,infrastructure,True,compared,True,404,not_found,404,not_found,True
+volume-done,POST,/v3/volumes/{volume_id}:done,billing,True,compared,False,403,forbidden,403,forbidden,True
+volume-done,POST,/v3/volumes/{volume_id}:done,deploy,True,compared,False,403,forbidden,403,forbidden,True
+volume-failed,POST,/v3/volumes/{volume_id}:failed,admin,True,compared,True,404,not_found,404,not_found,True
+volume-failed,POST,/v3/volumes/{volume_id}:failed,read,True,compared,False,403,forbidden,403,forbidden,True
+volume-failed,POST,/v3/volumes/{volume_id}:failed,infrastructure,True,compared,True,404,not_found,404,not_found,True
+volume-failed,POST,/v3/volumes/{volume_id}:failed,billing,True,compared,False,403,forbidden,403,forbidden,True
+volume-failed,POST,/v3/volumes/{volume_id}:failed,deploy,True,compared,False,403,forbidden,403,forbidden,True
+token-create,POST,/v3/tokens,admin,True,outside every link,True,201,,403,forbidden,True
+token-create,POST,/v3/tokens,read,True,outside every link,False,403,forbidden,403,forbidden,True
+token-create,POST,/v3/tokens,infrastructure,True,outside every link,False,403,forbidden,403,forbidden,True
+token-create,POST,/v3/tokens,billing,True,outside every link,False,403,forbidden,403,forbidden,True
+token-create,POST,/v3/tokens,deploy,True,outside every link,False,403,forbidden,403,forbidden,True
+token-revoke,DELETE,/v3/tokens/{id},admin,True,outside every link,True,200,,403,forbidden,True
+token-revoke,DELETE,/v3/tokens/{id},read,True,outside every link,False,403,forbidden,403,forbidden,True
+token-revoke,DELETE,/v3/tokens/{id},infrastructure,True,outside every link,False,403,forbidden,403,forbidden,True
+token-revoke,DELETE,/v3/tokens/{id},billing,True,outside every link,False,403,forbidden,403,forbidden,True
+token-revoke,DELETE,/v3/tokens/{id},deploy,True,outside every link,False,403,forbidden,403,forbidden,True
+token-confirm-of-another,POST,/v3/tokens/{id}:confirm,admin,True,compared,False,403,forbidden,403,forbidden,True
+token-confirm-of-another,POST,/v3/tokens/{id}:confirm,read,True,compared,False,403,forbidden,403,forbidden,True
+token-confirm-of-another,POST,/v3/tokens/{id}:confirm,infrastructure,True,compared,False,403,forbidden,403,forbidden,True
+token-confirm-of-another,POST,/v3/tokens/{id}:confirm,billing,True,compared,False,403,forbidden,403,forbidden,True
+token-confirm-of-another,POST,/v3/tokens/{id}:confirm,deploy,True,compared,False,403,forbidden,403,forbidden,True
+invite-worker,POST,/v3/machines:invite,admin,True,compared,True,201/200,,201/200,,True
+invite-worker,POST,/v3/machines:invite,read,True,compared,False,403,forbidden,403,forbidden,True
+invite-worker,POST,/v3/machines:invite,infrastructure,True,compared,True,201/200,,201/200,,True
+invite-worker,POST,/v3/machines:invite,billing,True,compared,False,403,forbidden,403,forbidden,True
+invite-worker,POST,/v3/machines:invite,deploy,True,compared,False,403,forbidden,403,forbidden,True
+invite-controller,POST,/v3/machines:invite,admin,True,outside every link,True,201,,403,forbidden,True
+invite-controller,POST,/v3/machines:invite,read,True,outside every link,False,403,forbidden,403,forbidden,True
+invite-controller,POST,/v3/machines:invite,infrastructure,True,outside every link,False,403,forbidden,403,forbidden,True
+invite-controller,POST,/v3/machines:invite,billing,True,outside every link,False,403,forbidden,403,forbidden,True
+invite-controller,POST,/v3/machines:invite,deploy,True,outside every link,False,403,forbidden,403,forbidden,True
+link-add,POST,/v3/links,admin,True,outside every link,True,200,,403,forbidden,True
+link-add,POST,/v3/links,read,True,outside every link,False,403,forbidden,403,forbidden,True
+link-add,POST,/v3/links,infrastructure,True,outside every link,False,403,forbidden,403,forbidden,True
+link-add,POST,/v3/links,billing,True,outside every link,False,403,forbidden,403,forbidden,True
+link-add,POST,/v3/links,deploy,True,outside every link,False,403,forbidden,403,forbidden,True
+link-remove,DELETE,/v3/links/{id},admin,True,outside every link,True,200,,403,forbidden,True
+link-remove,DELETE,/v3/links/{id},read,True,outside every link,False,403,forbidden,403,forbidden,True
+link-remove,DELETE,/v3/links/{id},infrastructure,True,outside every link,False,403,forbidden,403,forbidden,True
+link-remove,DELETE,/v3/links/{id},billing,True,outside every link,False,403,forbidden,403,forbidden,True
+link-remove,DELETE,/v3/links/{id},deploy,True,outside every link,False,403,forbidden,403,forbidden,True
+secret-put,PUT,/v3/secrets/{name},admin,False,compared,True,200,,200,,True
+secret-put,PUT,/v3/secrets/{name},read,False,compared,False,403,forbidden,403,forbidden,True
+secret-put,PUT,/v3/secrets/{name},infrastructure,False,compared,False,403,forbidden,403,forbidden,True
+secret-put,PUT,/v3/secrets/{name},billing,False,compared,False,403,forbidden,403,forbidden,True
+secret-put,PUT,/v3/secrets/{name},deploy,False,compared,False,403,forbidden,403,forbidden,True
+secret-remove,DELETE,/v3/secrets/{name},admin,False,compared,True,200,,200,,True
+secret-remove,DELETE,/v3/secrets/{name},read,False,compared,False,403,forbidden,403,forbidden,True
+secret-remove,DELETE,/v3/secrets/{name},infrastructure,False,compared,False,403,forbidden,403,forbidden,True
+secret-remove,DELETE,/v3/secrets/{name},billing,False,compared,False,403,forbidden,403,forbidden,True
+secret-remove,DELETE,/v3/secrets/{name},deploy,False,compared,False,403,forbidden,403,forbidden,True
+certificate-add,POST,/v3/certificates,admin,True,compared,True,201,,201,,False
+certificate-add,POST,/v3/certificates,read,True,compared,False,403,forbidden,403,forbidden,True
+certificate-add,POST,/v3/certificates,infrastructure,True,compared,False,403,forbidden,403,forbidden,True
+certificate-add,POST,/v3/certificates,billing,True,compared,False,403,forbidden,403,forbidden,True
+certificate-add,POST,/v3/certificates,deploy,True,compared,False,403,forbidden,403,forbidden,True
+certificate-remove,DELETE,/v3/certificates/{id},admin,True,compared,True,200,,200,,False
+certificate-remove,DELETE,/v3/certificates/{id},read,True,compared,False,403,forbidden,403,forbidden,True
+certificate-remove,DELETE,/v3/certificates/{id},infrastructure,True,compared,False,403,forbidden,403,forbidden,True
+certificate-remove,DELETE,/v3/certificates/{id},billing,True,compared,False,403,forbidden,403,forbidden,True
+certificate-remove,DELETE,/v3/certificates/{id},deploy,True,compared,False,403,forbidden,403,forbidden,True
+webhook-test,POST,/v3/webhooks/{name}:test,admin,False,compared,True,200,,200,,True
+webhook-test,POST,/v3/webhooks/{name}:test,read,False,compared,False,403,forbidden,403,forbidden,True
+webhook-test,POST,/v3/webhooks/{name}:test,infrastructure,False,compared,False,403,forbidden,403,forbidden,True
+webhook-test,POST,/v3/webhooks/{name}:test,billing,False,compared,False,403,forbidden,403,forbidden,True
+webhook-test,POST,/v3/webhooks/{name}:test,deploy,False,compared,False,403,forbidden,403,forbidden,True
+webhook-remove,DELETE,/v3/webhooks/{name},admin,False,compared,True,200,,200,,False
+webhook-remove,DELETE,/v3/webhooks/{name},read,False,compared,False,403,forbidden,403,forbidden,True
+webhook-remove,DELETE,/v3/webhooks/{name},infrastructure,False,compared,False,403,forbidden,403,forbidden,True
+webhook-remove,DELETE,/v3/webhooks/{name},billing,False,compared,False,403,forbidden,403,forbidden,True
+webhook-remove,DELETE,/v3/webhooks/{name},deploy,False,compared,False,403,forbidden,403,forbidden,True
+quota-put,PUT,/v3/quotas/{key}/{value},admin,True,compared,True,200,,200,,True
+quota-put,PUT,/v3/quotas/{key}/{value},read,True,compared,False,403,forbidden,403,forbidden,True
+quota-put,PUT,/v3/quotas/{key}/{value},infrastructure,True,compared,False,403,forbidden,403,forbidden,True
+quota-put,PUT,/v3/quotas/{key}/{value},billing,True,compared,True,200,,200,,True
+quota-put,PUT,/v3/quotas/{key}/{value},deploy,True,compared,False,403,forbidden,403,forbidden,True
+quota-remove,DELETE,/v3/quotas/{key}/{value},admin,True,compared,True,200,,200,,True
+quota-remove,DELETE,/v3/quotas/{key}/{value},read,True,compared,False,403,forbidden,403,forbidden,True
+quota-remove,DELETE,/v3/quotas/{key}/{value},infrastructure,True,compared,False,403,forbidden,403,forbidden,True
+quota-remove,DELETE,/v3/quotas/{key}/{value},billing,True,compared,True,200,,200,,True
+quota-remove,DELETE,/v3/quotas/{key}/{value},deploy,True,compared,False,403,forbidden,403,forbidden,True
+machine-scale-remove,DELETE,/v3/machine-scale,admin,True,compared,True,200,,200,,False
+machine-scale-remove,DELETE,/v3/machine-scale,read,True,compared,False,403,forbidden,403,forbidden,True
+machine-scale-remove,DELETE,/v3/machine-scale,infrastructure,True,compared,False,403,forbidden,403,forbidden,True
+machine-scale-remove,DELETE,/v3/machine-scale,billing,True,compared,False,403,forbidden,403,forbidden,True
+machine-scale-remove,DELETE,/v3/machine-scale,deploy,True,compared,False,403,forbidden,403,forbidden,True
+usage-test,POST,/v3/usage-webhook:test,admin,True,compared,True,200,,200,,True
+usage-test,POST,/v3/usage-webhook:test,read,True,compared,False,403,forbidden,403,forbidden,True
+usage-test,POST,/v3/usage-webhook:test,infrastructure,True,compared,False,403,forbidden,403,forbidden,True
+usage-test,POST,/v3/usage-webhook:test,billing,True,compared,False,403,forbidden,403,forbidden,True
+usage-test,POST,/v3/usage-webhook:test,deploy,True,compared,False,403,forbidden,403,forbidden,True
+usage-remove,DELETE,/v3/usage-webhook,admin,True,compared,True,200,,200,,False
+usage-remove,DELETE,/v3/usage-webhook,read,True,compared,False,403,forbidden,403,forbidden,True
+usage-remove,DELETE,/v3/usage-webhook,infrastructure,True,compared,False,403,forbidden,403,forbidden,True
+usage-remove,DELETE,/v3/usage-webhook,billing,True,compared,False,403,forbidden,403,forbidden,True
+usage-remove,DELETE,/v3/usage-webhook,deploy,True,compared,False,403,forbidden,403,forbidden,True
+update-start,POST,/v3/update:start,admin,True,compared,True,200,,200,,False
+update-start,POST,/v3/update:start,read,True,compared,False,403,forbidden,403,forbidden,True
+update-start,POST,/v3/update:start,infrastructure,True,compared,False,403,forbidden,403,forbidden,True
+update-start,POST,/v3/update:start,billing,True,compared,False,403,forbidden,403,forbidden,True
+update-start,POST,/v3/update:start,deploy,True,compared,False,403,forbidden,403,forbidden,True
+local-init,POST,/v3/local/init,admin,False,outside every link,False,403,forbidden,403,forbidden,True
+local-init,POST,/v3/local/init,read,False,outside every link,False,403,forbidden,403,forbidden,True
+local-init,POST,/v3/local/init,infrastructure,False,outside every link,False,403,forbidden,403,forbidden,True
+local-init,POST,/v3/local/init,billing,False,outside every link,False,403,forbidden,403,forbidden,True
+local-init,POST,/v3/local/init,deploy,False,outside every link,False,403,forbidden,403,forbidden,True
+local-join,POST,/v3/local/join,admin,False,outside every link,False,403,forbidden,403,forbidden,True
+local-join,POST,/v3/local/join,read,False,outside every link,False,403,forbidden,403,forbidden,True
+local-join,POST,/v3/local/join,infrastructure,False,outside every link,False,403,forbidden,403,forbidden,True
+local-join,POST,/v3/local/join,billing,False,outside every link,False,403,forbidden,403,forbidden,True
+local-join,POST,/v3/local/join,deploy,False,outside every link,False,403,forbidden,403,forbidden,True
+local-leave,POST,/v3/local/leave,admin,False,outside every link,False,403,forbidden,403,forbidden,True
+local-leave,POST,/v3/local/leave,read,False,outside every link,False,403,forbidden,403,forbidden,True
+local-leave,POST,/v3/local/leave,infrastructure,False,outside every link,False,403,forbidden,403,forbidden,True
+local-leave,POST,/v3/local/leave,billing,False,outside every link,False,403,forbidden,403,forbidden,True
+local-leave,POST,/v3/local/leave,deploy,False,outside every link,False,403,forbidden,403,forbidden,True
+local-backup,POST,/v3/local/backup,admin,False,outside every link,False,403,forbidden,403,forbidden,True
+local-backup,POST,/v3/local/backup,read,False,outside every link,False,403,forbidden,403,forbidden,True
+local-backup,POST,/v3/local/backup,infrastructure,False,outside every link,False,403,forbidden,403,forbidden,True
+local-backup,POST,/v3/local/backup,billing,False,outside every link,False,403,forbidden,403,forbidden,True
+local-backup,POST,/v3/local/backup,deploy,False,outside every link,False,403,forbidden,403,forbidden,True
+local-webhook-create,POST,/v3/local/webhooks,admin,False,outside every link,False,403,forbidden,403,forbidden,True
+local-webhook-create,POST,/v3/local/webhooks,read,False,outside every link,False,403,forbidden,403,forbidden,True
+local-webhook-create,POST,/v3/local/webhooks,infrastructure,False,outside every link,False,403,forbidden,403,forbidden,True
+local-webhook-create,POST,/v3/local/webhooks,billing,False,outside every link,False,403,forbidden,403,forbidden,True
+local-webhook-create,POST,/v3/local/webhooks,deploy,False,outside every link,False,403,forbidden,403,forbidden,True
+local-webhook-put,PUT,/v3/local/webhooks/{name},admin,False,outside every link,False,403,forbidden,403,forbidden,True
+local-webhook-put,PUT,/v3/local/webhooks/{name},read,False,outside every link,False,403,forbidden,403,forbidden,True
+local-webhook-put,PUT,/v3/local/webhooks/{name},infrastructure,False,outside every link,False,403,forbidden,403,forbidden,True
+local-webhook-put,PUT,/v3/local/webhooks/{name},billing,False,outside every link,False,403,forbidden,403,forbidden,True
+local-webhook-put,PUT,/v3/local/webhooks/{name},deploy,False,outside every link,False,403,forbidden,403,forbidden,True
+local-webhook-remove,DELETE,/v3/local/webhooks/{name},admin,False,outside every link,False,403,forbidden,403,forbidden,True
+local-webhook-remove,DELETE,/v3/local/webhooks/{name},read,False,outside every link,False,403,forbidden,403,forbidden,True
+local-webhook-remove,DELETE,/v3/local/webhooks/{name},infrastructure,False,outside every link,False,403,forbidden,403,forbidden,True
+local-webhook-remove,DELETE,/v3/local/webhooks/{name},billing,False,outside every link,False,403,forbidden,403,forbidden,True
+local-webhook-remove,DELETE,/v3/local/webhooks/{name},deploy,False,outside every link,False,403,forbidden,403,forbidden,True
+local-webhook-test,POST,/v3/local/webhooks/{name}:test,admin,False,outside every link,False,403,forbidden,403,forbidden,True
+local-webhook-test,POST,/v3/local/webhooks/{name}:test,read,False,outside every link,False,403,forbidden,403,forbidden,True
+local-webhook-test,POST,/v3/local/webhooks/{name}:test,infrastructure,False,outside every link,False,403,forbidden,403,forbidden,True
+local-webhook-test,POST,/v3/local/webhooks/{name}:test,billing,False,outside every link,False,403,forbidden,403,forbidden,True
+local-webhook-test,POST,/v3/local/webhooks/{name}:test,deploy,False,outside every link,False,403,forbidden,403,forbidden,True
+join,POST,/v3/join,admin,False,join,False,410,incompatible_api,403,forbidden,True
+join,POST,/v3/join,read,False,join,False,410,incompatible_api,403,forbidden,True
+join,POST,/v3/join,infrastructure,False,join,False,410,incompatible_api,403,forbidden,True
+join,POST,/v3/join,billing,False,join,False,410,incompatible_api,403,forbidden,True
+join,POST,/v3/join,deploy,False,join,False,410,incompatible_api,403,forbidden,True
+drain-controller,POST,/v3/machines/{id}:drain,infrastructure,False,extra,False,403,forbidden,403,forbidden,True
+remove-controller,DELETE,/v3/machines/{id},infrastructure,False,extra,False,403,forbidden,403,forbidden,True
+machine-label,POST,/v3/machines/{id}:label,admin,False,compared,True,200,,200,,True
+machine-label,POST,/v3/machines/{id}:label,read,False,compared,False,403,forbidden,403,forbidden,True
+machine-label,POST,/v3/machines/{id}:label,infrastructure,False,compared,False,403,forbidden,403,forbidden,True
+machine-label,POST,/v3/machines/{id}:label,billing,False,compared,False,403,forbidden,403,forbidden,True
+machine-label,POST,/v3/machines/{id}:label,deploy,False,compared,False,403,forbidden,403,forbidden,True
+machine-drain-start,POST,/v3/machines/{id}:drain,admin,True,compared,True,202,,202,,True
+machine-drain-start,POST,/v3/machines/{id}:drain,read,True,compared,False,403,forbidden,403,forbidden,True
+machine-drain-start,POST,/v3/machines/{id}:drain,infrastructure,True,compared,True,202,,202,,True
+machine-drain-start,POST,/v3/machines/{id}:drain,billing,True,compared,False,403,forbidden,403,forbidden,True
+machine-drain-start,POST,/v3/machines/{id}:drain,deploy,True,compared,False,403,forbidden,403,forbidden,True
+machine-remove,DELETE,/v3/machines/{id},admin,True,compared,True,200,,200,,False
+machine-remove,DELETE,/v3/machines/{id},read,True,compared,False,403,forbidden,403,forbidden,True
+machine-remove,DELETE,/v3/machines/{id},infrastructure,True,compared,True,200,,200,,False
+machine-remove,DELETE,/v3/machines/{id},billing,True,compared,False,403,forbidden,403,forbidden,True
+machine-remove,DELETE,/v3/machines/{id},deploy,True,compared,False,403,forbidden,403,forbidden,True

@@ -1,0 +1,10 @@
+--- a/daemon/src/install.rs	2026-12-22 11:45:03.167180451 +0000
++++ b/daemon/src/install.rs	2026-12-22 11:45:03.169100748 +0000
+@@ -207,7 +207,6 @@
+     let unit = unit_file(&binary_path()?);
+     let changed = write_if_changed(Path::new(UNIT_PATH), unit.as_bytes(), 0o644)?;
+     systemctl(&["daemon-reload"])?;
+-    systemctl(&["enable", UNIT_NAME])?;
+     if had_unit && changed && unit_state() == "active" {
+         // A new binary path or unit text: pick it up. Containers keep running.
+         systemctl(&["restart", UNIT_NAME])

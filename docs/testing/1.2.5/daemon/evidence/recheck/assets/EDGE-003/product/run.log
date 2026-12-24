@@ -1,0 +1,380 @@
+binary 8b2b553cb7e915d3b6d5df4a591dd8459569a604e4fec89964f09f9a46e31edd nca 1.2.5 (admin API v3)
+uptime at start: 12:39:11 up 2 days, 13:22,  1 user,  load average: 12.28, 7.96, 6.38
+cluster A id 9941a907-10be-47d8-8138-1b9908f7b644 cluster B id 088157c0-22d2-4f16-9072-e68963e52a86
+PASS setup: A and B are two clusters: {'m1': '9941a907-10be-47d8-8138-1b9908f7b644', 'm5': '088157c0-22d2-4f16-9072-e68963e52a86'}
+m1: cluster id 9941a907-10be-47d8-8138-1b9908f7b644, name edge003-a, role voter
+m2: cluster id 9941a907-10be-47d8-8138-1b9908f7b644, name edge003-a, role voter
+m3: cluster id 9941a907-10be-47d8-8138-1b9908f7b644, name edge003-a, role voter
+m4: cluster id 9941a907-10be-47d8-8138-1b9908f7b644, name None, role member
+m5: cluster id 088157c0-22d2-4f16-9072-e68963e52a86, name edge003-b, role voter
+m6: cluster id 088157c0-22d2-4f16-9072-e68963e52a86, name edge003-b, role voter
+fresh join tokens (ids only): {'A-controller': 'ca7e956b947d', 'A-worker': '7c2949bd4979', 'B-controller': 'c6ed02549ff2', 'B-worker': '3c0dee6f1d84'}
+==== phase 1: daemon running
+identity rows that differ between the two snapshots before (left out): {'m1': ['/worker_authorization_lease'], 'm2': ['/worker_authorization_lease'], 'm3': ['/worker_authorization_lease'], 'm4': ['/worker_authorization_lease'], 'm5': ['/worker_authorization_lease'], 'm6': ['/worker_authorization_lease']}
+PASS p1 m1 stable rows did not drift: []
+PASS p1 m2 stable rows did not drift: []
+PASS p1 m3 stable rows did not drift: []
+PASS p1 m4 stable rows did not drift: []
+PASS p1 m5 stable rows did not drift: []
+PASS p1 m6 stable rows did not drift: []
+PASS p1 identity rows present: {'m1': ['admin_sans', 'advertise', 'block', 'ca.key', 'ca.pem', 'cert.pem', 'cluster_id', 'data_format', 'data_key', 'facts', 'install_id', 'key.pem', 'last_leader', 'machine_id', 'reserve', 'view_pod_cidr', 'voters', 'worker_authorization_lease', 'worker_authorization_roster', 'worker_ca.key', 'worker_ca.pem', 'worker_secret_cache_key'], 'm4': ['admin_sans', 'advertise', 'block', 'ca.pem', 'cert.pem', 'cluster_id', 'data_format', 'facts', 'install_id', 'key.pem', 'last_leader', 'machine_id', 'reserve', 'view_pod_cidr', 'voters', 'worker_authorization_lease', 'worker_authorization_roster', 'worker_ca.pem', 'worker_secret_cache_key']}
+before m1: cluster edge003-a 9941a907-10be-47d8-8138-1b9908f7b644 0000000000000001 role voter, 3 containers, listeners ['tcp 0.0.0.0:7400', 'tcp 100.64.0.1:53', 'tcp 127.0.0.1:2054', 'udp 0.0.0.0:7400', 'udp 100.64.0.1:53'], files ['/etc/nca/config.json', '/var/lib/nca/overlay.key', '/var/lib/nca/tls/ca.pem']
+before m2: cluster edge003-a 9941a907-10be-47d8-8138-1b9908f7b644 0000000000000002 role voter, 1 containers, listeners ['tcp 0.0.0.0:7400', 'tcp 100.64.1.1:53', 'udp 0.0.0.0:7400', 'udp 100.64.1.1:53'], files ['/etc/nca/config.json', '/var/lib/nca/overlay.key', '/var/lib/nca/tls/ca.pem']
+before m3: cluster edge003-a 9941a907-10be-47d8-8138-1b9908f7b644 0000000000000003 role voter, 1 containers, listeners ['tcp 0.0.0.0:7400', 'tcp 100.64.2.1:53', 'udp 0.0.0.0:7400', 'udp 100.64.2.1:53'], files ['/etc/nca/config.json', '/var/lib/nca/overlay.key', '/var/lib/nca/tls/ca.pem']
+before m4: cluster None 9941a907-10be-47d8-8138-1b9908f7b644 0000000000000004 role member, 3 containers, listeners ['tcp 0.0.0.0:7400', 'tcp 100.64.3.1:53', 'tcp 127.0.0.1:2054', 'udp 0.0.0.0:7400', 'udp 100.64.3.1:53'], files ['/etc/nca/config.json', '/var/lib/nca/overlay.key', '/var/lib/nca/tls/ca.pem']
+before m5: cluster edge003-b 088157c0-22d2-4f16-9072-e68963e52a86 0000000000000001 role voter, 3 containers, listeners ['tcp 0.0.0.0:7400', 'tcp 100.64.0.1:53', 'tcp 127.0.0.1:2054', 'udp 0.0.0.0:7400', 'udp 100.64.0.1:53'], files ['/etc/nca/config.json', '/var/lib/nca/overlay.key', '/var/lib/nca/tls/ca.pem']
+before m6: cluster edge003-b 088157c0-22d2-4f16-9072-e68963e52a86 0000000000000002 role voter, 3 containers, listeners ['tcp 0.0.0.0:7400', 'tcp 100.64.1.1:53', 'tcp 127.0.0.1:2054', 'udp 0.0.0.0:7400', 'udp 100.64.1.1:53'], files ['/etc/nca/config.json', '/var/lib/nca/overlay.key', '/var/lib/nca/tls/ca.pem']
+app containers before: {'m1': ['/nca-edge003-a-app-main-0-g1'], 'm2': ['/nca-edge003-a-app-main-1-g1'], 'm3': ['/nca-edge003-a-app-main-2-g1'], 'm4': ['/nca-edge003-a-app-main-3-g1'], 'm5': ['/nca-edge003-b-app-main-0-g1'], 'm6': ['/nca-edge003-b-app-main-0-g1']}
+PASS p1 pods running before (A 4, B 1, restored 1, worker m4 at least 1): {'m1': 1, 'm2': 1, 'm3': 1, 'm4': 1, 'm5': 1, 'm6': 1}
+phase 1 commands start: 12:39:43 up 2 days, 13:23,  1 user,  load average: 11.24, 8.12, 6.49
+[p1][m1] nca setup --name other --advertise 172.31.165.11:7400 -> exit 1 in 0.29s: error: conflict: this machine already belongs to cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644); nca setup does not start another cluster here
+PASS p1 refused: m1 setup --name other --advertise (record): exit 1
+PASS p1 names the cluster: m1 setup --name other --advertise (record): name in message: True; id in message: True
+[p1][m2] nca join --peer 172.31.165.11:7400 --token-stdin --advertise 172.31.165.12:7400 < join token A-controller -> exit 1 in 0.26s: error: conflict: this machine is already enrolled in cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644)
+PASS p1 refused: m2 join, fresh token of its own cluster (record): exit 1
+PASS p1 names the cluster: m2 join, fresh token of its own cluster (record): name in message: True; id in message: True
+[p1][m2] nca join --peer 172.31.165.15:7400 --token-stdin --advertise 172.31.165.12:7400 < join token B-controller -> exit 1 in 0.23s: error: conflict: this machine is already enrolled in cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644)
+PASS p1 refused: m2 join, token of the second cluster (record): exit 1
+PASS p1 names the cluster: m2 join, token of the second cluster (record): name in message: True; id in message: True
+[p1][m1] nca setup --name other -> exit 1 in 0.23s: error: conflict: this machine already belongs to cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644); nca setup does not start another cluster here
+PASS p1 refused: m1 setup --name: exit 1
+PASS p1 names the cluster: m1 setup --name: name in message: True; id in message: True
+[p1][m1] nca setup --name edge003-a -> exit 1 in 0.20s: error: conflict: this machine already belongs to cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644); nca setup does not start another cluster here
+PASS p1 refused: m1 setup --name (the cluster's own name): exit 1
+PASS p1 names the cluster: m1 setup --name (the cluster's own name): name in message: True; id in message: True
+[p1][m1] nca setup --advertise 172.31.165.11:7400 -> exit 1 in 0.26s: error: conflict: this machine already belongs to cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644); nca setup does not start another cluster here
+PASS p1 refused: m1 setup --advertise: exit 1
+PASS p1 names the cluster: m1 setup --advertise: name in message: True; id in message: True
+[p1][m1] nca setup --admin-san edge003.example -> exit 1 in 0.19s: error: conflict: this machine already belongs to cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644); nca setup does not start another cluster here
+PASS p1 refused: m1 setup --admin-san: exit 1
+PASS p1 names the cluster: m1 setup --admin-san: name in message: True; id in message: True
+[p1][m1] nca setup --pod-cidr 10.96.0.0/16 -> exit 1 in 0.18s: error: conflict: this machine already belongs to cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644); nca setup does not start another cluster here
+PASS p1 refused: m1 setup --pod-cidr: exit 1
+PASS p1 names the cluster: m1 setup --pod-cidr: name in message: True; id in message: True
+[p1][m1] nca setup --machine-prefix 26 -> exit 1 in 0.18s: error: conflict: this machine already belongs to cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644); nca setup does not start another cluster here
+PASS p1 refused: m1 setup --machine-prefix: exit 1
+PASS p1 names the cluster: m1 setup --machine-prefix: name in message: True; id in message: True
+[p1][m1] nca setup --restore /srv/b.db -> exit 1 in 0.22s: error: conflict: this machine already belongs to cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644); nca setup does not start another cluster here
+PASS p1 refused: m1 setup --restore: exit 1
+PASS p1 names the cluster: m1 setup --restore: name in message: True; id in message: True
+[p1][m1] nca setup --restore /srv/b.db --restore-authority /srv/auth --restore-authority-sha256 10c552c5906e9869f12ecbb54311a2ea92b7676ee22cef5e0ee0c997c247921f -> exit 1 in 0.19s: error: conflict: this machine already belongs to cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644); nca setup does not start another cluster here
+PASS p1 refused: m1 setup --restore with authority and its SHA-256: exit 1
+PASS p1 names the cluster: m1 setup --restore with authority and its SHA-256: name in message: True; id in message: True
+[p1][m1] nca setup --save-context edge003-ctx -> exit 1 in 0.16s: error: conflict: this machine already belongs to cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644); nca setup does not start another cluster here
+PASS p1 refused: m1 setup --save-context: exit 1
+PASS p1 names the cluster: m1 setup --save-context: name in message: True; id in message: True
+[p1][m1] nca setup --reserve-cpu 0.5 -> exit 1 in 0.22s: error: conflict: this machine already belongs to cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644); nca setup does not start another cluster here
+PASS p1 refused: m1 setup --reserve-cpu: exit 1
+PASS p1 names the cluster: m1 setup --reserve-cpu: name in message: True; id in message: True
+[p1][m1] nca setup --reserve-memory 256Mi -> exit 1 in 0.25s: error: conflict: this machine already belongs to cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644); nca setup does not start another cluster here
+PASS p1 refused: m1 setup --reserve-memory: exit 1
+PASS p1 names the cluster: m1 setup --reserve-memory: name in message: True; id in message: True
+[p1][m1] nca setup --reserve-disk 1Gi -> exit 1 in 0.26s: error: conflict: this machine already belongs to cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644); nca setup does not start another cluster here
+PASS p1 refused: m1 setup --reserve-disk: exit 1
+PASS p1 names the cluster: m1 setup --reserve-disk: name in message: True; id in message: True
+[p1][m1] nca setup --name other --advertise 172.31.165.11:7400 --admin-san edge003.example --pod-cidr 10.96.0.0/16 --machine-prefix 26 --reserve-cpu 0.5 --reserve-memory 256Mi --reserve-disk 1Gi --save-context edge003-ctx -> exit 1 in 0.32s: error: conflict: this machine already belongs to cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644); nca setup does not start another cluster here
+PASS p1 refused: m1 setup, every option: exit 1
+PASS p1 names the cluster: m1 setup, every option: name in message: True; id in message: True
+[p1][m1] nca setup --name other --advertise 172.31.165.11:7400 --admin-san edge003.example --pod-cidr 10.96.0.0/16 --machine-prefix 26 --save-context edge003-ctx --restore /srv/b.db --restore-authority /srv/auth --restore-authority-sha256 10c552c5906e9869f12ecbb54311a2ea92b7676ee22cef5e0ee0c997c247921f -> exit 1 in 0.30s: error: conflict: this machine already belongs to cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644); nca setup does not start another cluster here
+PASS p1 refused: m1 setup, every option with --restore: exit 1
+PASS p1 names the cluster: m1 setup, every option with --restore: name in message: True; id in message: True
+[p1][m1] nca setup <link token> --name other -> exit 1 in 0.30s: error: conflict: this machine already belongs to cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644); nca setup does not start another cluster here
+PASS p1 refused: m1 setup link token --name: exit 1
+PASS p1 names the cluster: m1 setup link token --name: name in message: True; id in message: True
+[p1][m1] nca setup --restore-authority /srv/auth -> exit 2 in 0.29s: error: the following required arguments were not provided:
+  --restore <RESTORE>
+
+Usage: nca setup --restore <RESTORE> --restore-authority <RESTORE_AUTHORITY> [TOKEN]
+
+For more information, try '--help'.
+PASS p1 refused: m1 setup --restore-authority without --restore: exit 2
+NOTE-no p1 names the cluster: m1 setup --restore-authority without --restore: name in message: False; id in message: False
+[p1][m1] nca setup --restore-authority-sha256 10c552c5906e9869f12ecbb54311a2ea92b7676ee22cef5e0ee0c997c247921f -> exit 2 in 0.20s: error: the following required arguments were not provided:
+  --restore <RESTORE>
+
+Usage: nca setup --restore <RESTORE> --restore-authority-sha256 <RESTORE_AUTHORITY_SHA256> [TOKEN]
+
+For more information, try '--help'.
+PASS p1 refused: m1 setup --restore-authority-sha256 without --restore: exit 2
+NOTE-no p1 names the cluster: m1 setup --restore-authority-sha256 without --restore: name in message: False; id in message: False
+[p1][m1] nca join --peer 172.31.165.11:7400 --token-stdin < join token A-controller -> exit 1 in 0.17s: error: conflict: this machine is already enrolled in cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644)
+PASS p1 refused: m1 join, token of its own cluster: exit 1
+PASS p1 names the cluster: m1 join, token of its own cluster: name in message: True; id in message: True
+[p1][m1] nca join --peer 172.31.165.15:7400 --token-stdin < join token B-controller -> exit 1 in 0.22s: error: conflict: this machine is already enrolled in cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644)
+PASS p1 refused: m1 join, token of the second cluster: exit 1
+PASS p1 names the cluster: m1 join, token of the second cluster: name in message: True; id in message: True
+[p1][m2] nca setup --name other --advertise 172.31.165.12:7400 -> exit 1 in 0.20s: error: conflict: this machine already belongs to cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644); nca setup does not start another cluster here
+PASS p1 refused: m2 setup --name --advertise: exit 1
+PASS p1 names the cluster: m2 setup --name --advertise: name in message: True; id in message: True
+[p1][m2] nca setup <link token> --name other -> exit 1 in 0.19s: error: conflict: this machine already belongs to cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644); nca setup does not start another cluster here
+PASS p1 refused: m2 setup link token --name: exit 1
+PASS p1 names the cluster: m2 setup link token --name: name in message: True; id in message: True
+[p1][m3] nca setup --name other --advertise 172.31.165.13:7400 -> exit 1 in 0.19s: error: conflict: this machine already belongs to cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644); nca setup does not start another cluster here
+PASS p1 refused: m3 setup --name --advertise: exit 1
+PASS p1 names the cluster: m3 setup --name --advertise: name in message: True; id in message: True
+[p1][m3] nca join --peer 172.31.165.11:7400 --token-stdin < join token A-controller -> exit 1 in 0.21s: error: conflict: this machine is already enrolled in cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644)
+PASS p1 refused: m3 join, token of its own cluster: exit 1
+PASS p1 names the cluster: m3 join, token of its own cluster: name in message: True; id in message: True
+[p1][m4] nca setup --name other --advertise 172.31.165.14:7400 -> exit 1 in 0.19s: error: conflict: this machine already belongs to cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644); nca setup does not start another cluster here
+PASS p1 refused: m4 setup --name --advertise (worker): exit 1
+PASS p1 names the cluster: m4 setup --name --advertise (worker): name in message: True; id in message: True
+[p1][m4] nca join --peer 172.31.165.12:7400 --token-stdin --ingress --advertise 172.31.165.14:7400 --admin-san x.example --reserve-cpu 0.5 < join token A-worker -> exit 1 in 0.18s: error: conflict: this machine is already enrolled in cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644)
+PASS p1 refused: m4 join, own worker token, ingress and options (worker): exit 1
+PASS p1 names the cluster: m4 join, own worker token, ingress and options (worker): name in message: True; id in message: True
+[p1][m4] nca join --peer 172.31.165.15:7400 --token-stdin --reserve-memory 256Mi < join token B-worker -> exit 1 in 0.15s: error: conflict: this machine is already enrolled in cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644)
+PASS p1 refused: m4 join, other cluster's worker token, --reserve-memory (worker): exit 1
+PASS p1 names the cluster: m4 join, other cluster's worker token, --reserve-memory (worker): name in message: True; id in message: True
+[p1][m5] nca setup --name again -> exit 1 in 0.13s: error: conflict: this machine already belongs to cluster "edge003-b" (id 088157c0-22d2-4f16-9072-e68963e52a86); nca setup does not start another cluster here
+PASS p1 refused: m5 setup --name: exit 1
+PASS p1 names the cluster: m5 setup --name: name in message: True; id in message: True
+[p1][m5] nca join --peer 172.31.165.11:7400 --token-stdin < join token A-controller -> exit 1 in 0.12s: error: conflict: this machine is already enrolled in cluster "edge003-b" (id 088157c0-22d2-4f16-9072-e68963e52a86)
+PASS p1 refused: m5 join, token of the first cluster: exit 1
+PASS p1 names the cluster: m5 join, token of the first cluster: name in message: True; id in message: True
+[p1][m6] nca setup --name other --advertise 172.31.165.16:7400 -> exit 1 in 0.18s: error: conflict: this machine already belongs to cluster "edge003-b" (id 088157c0-22d2-4f16-9072-e68963e52a86); nca setup does not start another cluster here
+PASS p1 refused: m6 setup --name --advertise (restored): exit 1
+PASS p1 names the cluster: m6 setup --name --advertise (restored): name in message: True; id in message: True
+[p1][m6] nca join --peer 172.31.165.11:7400 --token-stdin < join token A-worker -> exit 1 in 0.19s: error: conflict: this machine is already enrolled in cluster "edge003-b" (id 088157c0-22d2-4f16-9072-e68963e52a86)
+PASS p1 refused: m6 join, token of the first cluster (restored): exit 1
+PASS p1 names the cluster: m6 join, token of the first cluster (restored): name in message: True; id in message: True
+[p1][m6] nca join --peer 172.31.165.15:7400 --token-stdin < join token B-controller -> exit 1 in 0.16s: error: conflict: this machine is already enrolled in cluster "edge003-b" (id 088157c0-22d2-4f16-9072-e68963e52a86)
+PASS p1 refused: m6 join, token of its own cluster (restored): exit 1
+PASS p1 names the cluster: m6 join, token of its own cluster (restored): name in message: True; id in message: True
+phase 1 commands end: 12:39:51 up 2 days, 13:23,  1 user,  load average: 16.59, 9.37, 6.91
+PASS p1 m1 cluster id unchanged: 9941a907-10be-47d8-8138-1b9908f7b644 -> 9941a907-10be-47d8-8138-1b9908f7b644
+PASS p1 m1 machine id and address block unchanged: 0000000000000001 -> 0000000000000001
+PASS p1 m1 identity rows unchanged (21 rows: ids, CA cert and keys, data key, block): equal
+PASS p1 m1 tls/, config.json, overlay.key unchanged: 3 files; equal
+PASS p1 m1 data directory names unchanged: equal
+PASS p1 m1 unit files unchanged: equal
+PASS p1 m1 files under /root unchanged (contexts): 3 files; equal
+PASS p1 m1 status and machine list unchanged: equal
+PASS p1 m1 replicated log prefix unchanged: entries 0..75 (76), now up to 80; sha256 838d0a5cc8dd -> 838d0a5cc8dd
+PASS p1 m1 daemon not restarted, same nca processes, same nca listeners: MainPID 1624->1624, listeners 5->5, processes 1->1
+PASS p1 m1 running containers keep running: 3 containers before, same ids and start times: True
+PASS p1 m1 Docker networks unchanged: ['bridge', 'host', 'nca', 'none']
+PASS p1 m2 cluster id unchanged: 9941a907-10be-47d8-8138-1b9908f7b644 -> 9941a907-10be-47d8-8138-1b9908f7b644
+PASS p1 m2 machine id and address block unchanged: 0000000000000002 -> 0000000000000002
+PASS p1 m2 identity rows unchanged (21 rows: ids, CA cert and keys, data key, block): equal
+PASS p1 m2 tls/, config.json, overlay.key unchanged: 3 files; equal
+PASS p1 m2 data directory names unchanged: equal
+PASS p1 m2 unit files unchanged: equal
+PASS p1 m2 files under /root unchanged (contexts): 2 files; equal
+PASS p1 m2 status and machine list unchanged: equal
+PASS p1 m2 replicated log prefix unchanged: entries 0..75 (76), now up to 81; sha256 838d0a5cc8dd -> 838d0a5cc8dd
+PASS p1 m2 daemon not restarted, same nca processes, same nca listeners: MainPID 1624->1624, listeners 4->4, processes 1->1
+PASS p1 m2 running containers keep running: 1 containers before, same ids and start times: True
+PASS p1 m2 Docker networks unchanged: ['bridge', 'host', 'nca', 'none']
+PASS p1 m3 cluster id unchanged: 9941a907-10be-47d8-8138-1b9908f7b644 -> 9941a907-10be-47d8-8138-1b9908f7b644
+PASS p1 m3 machine id and address block unchanged: 0000000000000003 -> 0000000000000003
+PASS p1 m3 identity rows unchanged (21 rows: ids, CA cert and keys, data key, block): equal
+PASS p1 m3 tls/, config.json, overlay.key unchanged: 3 files; equal
+PASS p1 m3 data directory names unchanged: equal
+PASS p1 m3 unit files unchanged: equal
+PASS p1 m3 files under /root unchanged (contexts): 2 files; equal
+PASS p1 m3 status and machine list unchanged: equal
+PASS p1 m3 replicated log prefix unchanged: entries 0..75 (76), now up to 81; sha256 838d0a5cc8dd -> 838d0a5cc8dd
+PASS p1 m3 daemon not restarted, same nca processes, same nca listeners: MainPID 1617->1617, listeners 4->4, processes 1->1
+PASS p1 m3 running containers keep running: 1 containers before, same ids and start times: True
+PASS p1 m3 Docker networks unchanged: ['bridge', 'host', 'nca', 'none']
+PASS p1 m4 cluster id unchanged: 9941a907-10be-47d8-8138-1b9908f7b644 -> 9941a907-10be-47d8-8138-1b9908f7b644
+PASS p1 m4 machine id and address block unchanged: 0000000000000004 -> 0000000000000004
+PASS p1 m4 identity rows unchanged (18 rows: ids, CA cert and keys, data key, block): equal
+PASS p1 m4 tls/, config.json, overlay.key unchanged: 3 files; equal
+PASS p1 m4 data directory names unchanged: equal
+PASS p1 m4 unit files unchanged: equal
+PASS p1 m4 files under /root unchanged (contexts): 2 files; equal
+PASS p1 m4 status and machine list unchanged: equal
+PASS p1 m4 replicated log prefix unchanged: entries None..None (0), now up to None; sha256 e3b0c44298fc -> e3b0c44298fc
+PASS p1 m4 daemon not restarted, same nca processes, same nca listeners: MainPID 1617->1617, listeners 5->5, processes 1->1
+PASS p1 m4 running containers keep running: 3 containers before, same ids and start times: True
+PASS p1 m4 Docker networks unchanged: ['bridge', 'host', 'nca', 'none']
+PASS p1 m5 cluster id unchanged: 088157c0-22d2-4f16-9072-e68963e52a86 -> 088157c0-22d2-4f16-9072-e68963e52a86
+PASS p1 m5 machine id and address block unchanged: 0000000000000001 -> 0000000000000001
+PASS p1 m5 identity rows unchanged (21 rows: ids, CA cert and keys, data key, block): equal
+PASS p1 m5 tls/, config.json, overlay.key unchanged: 3 files; equal
+PASS p1 m5 data directory names unchanged: equal
+PASS p1 m5 unit files unchanged: equal
+PASS p1 m5 files under /root unchanged (contexts): 3 files; equal
+PASS p1 m5 status and machine list unchanged: equal
+PASS p1 m5 replicated log prefix unchanged: entries 0..36 (37), now up to 39; sha256 ecf6b2481c4c -> ecf6b2481c4c
+PASS p1 m5 daemon not restarted, same nca processes, same nca listeners: MainPID 1628->1628, listeners 5->5, processes 1->1
+PASS p1 m5 running containers keep running: 3 containers before, same ids and start times: True
+PASS p1 m5 Docker networks unchanged: ['bridge', 'host', 'nca', 'none']
+PASS p1 m6 cluster id unchanged: 088157c0-22d2-4f16-9072-e68963e52a86 -> 088157c0-22d2-4f16-9072-e68963e52a86
+PASS p1 m6 machine id and address block unchanged: 0000000000000002 -> 0000000000000002
+PASS p1 m6 identity rows unchanged (21 rows: ids, CA cert and keys, data key, block): equal
+PASS p1 m6 tls/, config.json, overlay.key unchanged: 3 files; equal
+PASS p1 m6 data directory names unchanged: equal
+PASS p1 m6 unit files unchanged: equal
+PASS p1 m6 files under /root unchanged (contexts): 3 files; equal
+PASS p1 m6 status and machine list unchanged: equal
+PASS p1 m6 replicated log prefix unchanged: entries 7..18 (12), now up to 21; sha256 bda6f462af60 -> bda6f462af60
+PASS p1 m6 daemon not restarted, same nca processes, same nca listeners: MainPID 1625->1625, listeners 5->5, processes 1->1
+PASS p1 m6 running containers keep running: 3 containers before, same ids and start times: True
+PASS p1 m6 Docker networks unchanged: ['bridge', 'host', 'nca', 'none']
+PASS p1 token list of m1 unchanged (ids, scope, uses_left, expiry): 6 entries; uses_left before [1, 0, None, 0, 1, 0] after [1, 0, None, 0, 1, 0]; expired and gone: []
+PASS p1 token list of m5 unchanged (ids, scope, uses_left, expiry): 3 entries; uses_left before [None, 1, 1] after [None, 1, 1]; expired and gone: []
+PASS p1 token list of m6 unchanged (ids, scope, uses_left, expiry): 1 entries; uses_left before [None] after [None]; expired and gone: []
+PASS p1 join token A-controller: uses_left 1 before and after (no use charged): [1, 1]
+PASS p1 join token A-worker: uses_left 1 before and after (no use charged): [1, 1]
+PASS p1 join token B-controller: uses_left 1 before and after (no use charged): [1, 1]
+PASS p1 join token B-worker: uses_left 1 before and after (no use charged): [1, 1]
+==== phase 2: daemon stopped
+systemctl stop nca on m1: 0
+systemctl stop nca on m4: 0
+systemctl stop nca on m6: 0
+p2 files that differ between the two snapshots before (left out): {}
+PASS p2 m1 no .db, key, certificate or config drifted: []
+p2 before m1: daemon {'MainPID': '0', 'NRestarts': '0', 'LoadState': 'loaded', 'ActiveState': 'inactive'}, units ['/etc/systemd/system/nca.service'], -wal files ['/var/lib/nca/state.db-wal'], 17 files, 3 containers, nca processes []
+PASS p2 m4 no .db, key, certificate or config drifted: []
+p2 before m4: daemon {'MainPID': '0', 'NRestarts': '0', 'LoadState': 'loaded', 'ActiveState': 'inactive'}, units ['/etc/systemd/system/nca.service'], -wal files [], 14 files, 3 containers, nca processes []
+PASS p2 m6 no .db, key, certificate or config drifted: []
+p2 before m6: daemon {'MainPID': '0', 'NRestarts': '0', 'LoadState': 'loaded', 'ActiveState': 'inactive'}, units ['/etc/systemd/system/nca.service'], -wal files ['/var/lib/nca/state.db-wal'], 18 files, 3 containers, nca processes []
+p2 commands start: 12:40:35 up 2 days, 13:23,  1 user,  load average: 16.55, 10.54, 7.43
+[p2][m1] nca setup --name other --advertise 172.31.165.11:7400 -> exit 1 in 0.09s: error: conflict: this machine already belongs to cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644); nca setup does not start another cluster here (the daemon of this machine is not running; `nca setup` without options starts it)
+PASS p2 refused: m1 setup --name --advertise: exit 1
+PASS p2 names the cluster: m1 setup --name --advertise: name in message: True; id in message: True
+[p2][m1] nca setup --reserve-memory 256Mi -> exit 1 in 0.09s: error: conflict: this machine already belongs to cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644); nca setup does not start another cluster here (the daemon of this machine is not running; `nca setup` without options starts it)
+PASS p2 refused: m1 setup --reserve-memory: exit 1
+PASS p2 names the cluster: m1 setup --reserve-memory: name in message: True; id in message: True
+[p2][m1] nca join --peer 172.31.165.11:7400 --token-stdin < join token A-controller -> exit 1 in 0.09s: error: conflict: this machine is already enrolled in cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644) (the daemon of this machine is not running; `nca setup` without options starts it)
+PASS p2 refused: m1 join, own cluster token (A-controller): exit 1
+PASS p2 names the cluster: m1 join, own cluster token (A-controller): name in message: True; id in message: True
+[p2][m1] nca join --peer 172.31.165.15:7400 --token-stdin < join token B-controller -> exit 1 in 0.08s: error: conflict: this machine is already enrolled in cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644) (the daemon of this machine is not running; `nca setup` without options starts it)
+PASS p2 refused: m1 join, other cluster token (B-controller): exit 1
+PASS p2 names the cluster: m1 join, other cluster token (B-controller): name in message: True; id in message: True
+[p2][m1] nca setup --name other --advertise 172.31.165.11:7400 --restore /srv/b.db --restore-authority /srv/auth --restore-authority-sha256 10c552c5906e9869f12ecbb54311a2ea92b7676ee22cef5e0ee0c997c247921f -> exit 1 in 0.13s: error: conflict: this machine already belongs to cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644); nca setup does not start another cluster here (the daemon of this machine is not running; `nca setup` without options starts it)
+PASS p2 refused: m1 setup --restore with authority: exit 1
+PASS p2 names the cluster: m1 setup --restore with authority: name in message: True; id in message: True
+[p2][m4] nca setup --name other --advertise 172.31.165.14:7400 -> exit 1 in 0.10s: error: conflict: this machine already belongs to cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644); nca setup does not start another cluster here (the daemon of this machine is not running; `nca setup` without options starts it)
+PASS p2 refused: m4 setup --name --advertise: exit 1
+PASS p2 names the cluster: m4 setup --name --advertise: name in message: True; id in message: True
+[p2][m4] nca setup --reserve-memory 256Mi -> exit 1 in 0.08s: error: conflict: this machine already belongs to cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644); nca setup does not start another cluster here (the daemon of this machine is not running; `nca setup` without options starts it)
+PASS p2 refused: m4 setup --reserve-memory: exit 1
+PASS p2 names the cluster: m4 setup --reserve-memory: name in message: True; id in message: True
+[p2][m4] nca join --peer 172.31.165.11:7400 --token-stdin < join token A-worker -> exit 1 in 0.08s: error: conflict: this machine is already enrolled in cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644) (the daemon of this machine is not running; `nca setup` without options starts it)
+PASS p2 refused: m4 join, own cluster token (A-worker): exit 1
+PASS p2 names the cluster: m4 join, own cluster token (A-worker): name in message: True; id in message: True
+[p2][m4] nca join --peer 172.31.165.15:7400 --token-stdin < join token B-worker -> exit 1 in 0.09s: error: conflict: this machine is already enrolled in cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644) (the daemon of this machine is not running; `nca setup` without options starts it)
+PASS p2 refused: m4 join, other cluster token (B-worker): exit 1
+PASS p2 names the cluster: m4 join, other cluster token (B-worker): name in message: True; id in message: True
+[p2][m6] nca setup --name other --advertise 172.31.165.16:7400 -> exit 1 in 0.09s: error: conflict: this machine already belongs to cluster "edge003-b" (id 088157c0-22d2-4f16-9072-e68963e52a86); nca setup does not start another cluster here (the daemon of this machine is not running; `nca setup` without options starts it)
+PASS p2 refused: m6 setup --name --advertise: exit 1
+PASS p2 names the cluster: m6 setup --name --advertise: name in message: True; id in message: True
+[p2][m6] nca setup --reserve-memory 256Mi -> exit 1 in 0.09s: error: conflict: this machine already belongs to cluster "edge003-b" (id 088157c0-22d2-4f16-9072-e68963e52a86); nca setup does not start another cluster here (the daemon of this machine is not running; `nca setup` without options starts it)
+PASS p2 refused: m6 setup --reserve-memory: exit 1
+PASS p2 names the cluster: m6 setup --reserve-memory: name in message: True; id in message: True
+[p2][m6] nca join --peer 172.31.165.15:7400 --token-stdin < join token B-controller -> exit 1 in 0.09s: error: conflict: this machine is already enrolled in cluster "edge003-b" (id 088157c0-22d2-4f16-9072-e68963e52a86) (the daemon of this machine is not running; `nca setup` without options starts it)
+PASS p2 refused: m6 join, own cluster token (B-controller): exit 1
+PASS p2 names the cluster: m6 join, own cluster token (B-controller): name in message: True; id in message: True
+[p2][m6] nca join --peer 172.31.165.11:7400 --token-stdin < join token A-controller -> exit 1 in 0.08s: error: conflict: this machine is already enrolled in cluster "edge003-b" (id 088157c0-22d2-4f16-9072-e68963e52a86) (the daemon of this machine is not running; `nca setup` without options starts it)
+PASS p2 refused: m6 join, other cluster token (A-controller): exit 1
+PASS p2 names the cluster: m6 join, other cluster token (A-controller): name in message: True; id in message: True
+[p2][m1] nca setup <link token> --name other -> exit 1 in 0.08s: error: conflict: this machine already belongs to cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644); nca setup does not start another cluster here (the daemon of this machine is not running; `nca setup` without options starts it)
+PASS p2 refused: m1 setup link token --name: exit 1
+PASS p2 names the cluster: m1 setup link token --name: name in message: True; id in message: True
+p2 commands end: 12:40:36 up 2 days, 13:23,  1 user,  load average: 16.55, 10.54, 7.43
+PASS p2 m1 cluster id unchanged: 9941a907-10be-47d8-8138-1b9908f7b644 -> 9941a907-10be-47d8-8138-1b9908f7b644
+PASS p2 m1 machine id unchanged: 0000000000000001 -> 0000000000000001
+PASS p2 m1 every file of /var/lib/nca, /etc/nca, /root, /run/nca unchanged: 17 files; equal
+PASS p2 m1 unit files unchanged: 1 units; equal
+PASS p2 m1 daemon stays as it was, no nca process: {'MainPID': '0', 'NRestarts': '0', 'LoadState': 'loaded', 'ActiveState': 'inactive'} -> {'MainPID': '0', 'NRestarts': '0', 'LoadState': 'loaded', 'ActiveState': 'inactive'}; processes []
+PASS p2 m1 running containers keep running: 3 containers, same ids and start times: True
+PASS p2 m1 Docker networks unchanged: ['bridge', 'host', 'nca', 'none']
+PASS p2 m4 cluster id unchanged: 9941a907-10be-47d8-8138-1b9908f7b644 -> 9941a907-10be-47d8-8138-1b9908f7b644
+PASS p2 m4 machine id unchanged: 0000000000000004 -> 0000000000000004
+PASS p2 m4 every file of /var/lib/nca, /etc/nca, /root, /run/nca unchanged: 14 files; equal
+PASS p2 m4 unit files unchanged: 1 units; equal
+PASS p2 m4 daemon stays as it was, no nca process: {'MainPID': '0', 'NRestarts': '0', 'LoadState': 'loaded', 'ActiveState': 'inactive'} -> {'MainPID': '0', 'NRestarts': '0', 'LoadState': 'loaded', 'ActiveState': 'inactive'}; processes []
+PASS p2 m4 running containers keep running: 3 containers, same ids and start times: True
+PASS p2 m4 Docker networks unchanged: ['bridge', 'host', 'nca', 'none']
+PASS p2 m6 cluster id unchanged: 088157c0-22d2-4f16-9072-e68963e52a86 -> 088157c0-22d2-4f16-9072-e68963e52a86
+PASS p2 m6 machine id unchanged: 0000000000000002 -> 0000000000000002
+PASS p2 m6 every file of /var/lib/nca, /etc/nca, /root, /run/nca unchanged: 18 files; equal
+PASS p2 m6 unit files unchanged: 1 units; equal
+PASS p2 m6 daemon stays as it was, no nca process: {'MainPID': '0', 'NRestarts': '0', 'LoadState': 'loaded', 'ActiveState': 'inactive'} -> {'MainPID': '0', 'NRestarts': '0', 'LoadState': 'loaded', 'ActiveState': 'inactive'}; processes []
+PASS p2 m6 running containers keep running: 3 containers, same ids and start times: True
+PASS p2 m6 Docker networks unchanged: ['bridge', 'host', 'nca', 'none']
+PASS p2 machines active again after the daemons start
+==== phase 3: daemon killed
+kill -9 then stop on m4: inactive
+p3 files that differ between the two snapshots before (left out): {}
+PASS p3 m4 no .db, key, certificate or config drifted: []
+p3 before m4: daemon {'MainPID': '0', 'NRestarts': '0', 'LoadState': 'loaded', 'ActiveState': 'inactive'}, units ['/etc/systemd/system/nca.service'], -wal files ['/var/lib/nca/local.db-wal', '/var/lib/nca/raft.db-wal', '/var/lib/nca/state.db-wal', '/var/lib/nca/usage.db-wal'], 22 files, 3 containers, nca processes []
+p3 commands start: 12:41:06 up 2 days, 13:24,  1 user,  load average: 13.89, 10.43, 7.49
+[p3][m4] nca setup --name other --advertise 172.31.165.14:7400 -> exit 1 in 0.07s: error: conflict: this machine already belongs to cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644); nca setup does not start another cluster here (the daemon of this machine is not running; `nca setup` without options starts it)
+PASS p3 refused: m4 setup --name --advertise: exit 1
+PASS p3 names the cluster: m4 setup --name --advertise: name in message: True; id in message: True
+[p3][m4] nca setup --reserve-memory 256Mi -> exit 1 in 0.04s: error: conflict: this machine already belongs to cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644); nca setup does not start another cluster here (the daemon of this machine is not running; `nca setup` without options starts it)
+PASS p3 refused: m4 setup --reserve-memory: exit 1
+PASS p3 names the cluster: m4 setup --reserve-memory: name in message: True; id in message: True
+[p3][m4] nca join --peer 172.31.165.11:7400 --token-stdin < join token A-worker -> exit 1 in 0.07s: error: conflict: this machine is already enrolled in cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644) (the daemon of this machine is not running; `nca setup` without options starts it)
+PASS p3 refused: m4 join, own cluster token (A-worker): exit 1
+PASS p3 names the cluster: m4 join, own cluster token (A-worker): name in message: True; id in message: True
+[p3][m4] nca join --peer 172.31.165.15:7400 --token-stdin < join token B-worker -> exit 1 in 0.04s: error: conflict: this machine is already enrolled in cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644) (the daemon of this machine is not running; `nca setup` without options starts it)
+PASS p3 refused: m4 join, other cluster token (B-worker): exit 1
+PASS p3 names the cluster: m4 join, other cluster token (B-worker): name in message: True; id in message: True
+p3 commands end: 12:41:06 up 2 days, 13:24,  1 user,  load average: 13.89, 10.43, 7.49
+PASS p3 m4 cluster id unchanged: 9941a907-10be-47d8-8138-1b9908f7b644 -> 9941a907-10be-47d8-8138-1b9908f7b644
+PASS p3 m4 machine id unchanged: 0000000000000004 -> 0000000000000004
+PASS p3 m4 every file of /var/lib/nca, /etc/nca, /root, /run/nca unchanged: 22 files; equal
+PASS p3 m4 unit files unchanged: 1 units; equal
+PASS p3 m4 daemon stays as it was, no nca process: {'MainPID': '0', 'NRestarts': '0', 'LoadState': 'loaded', 'ActiveState': 'inactive'} -> {'MainPID': '0', 'NRestarts': '0', 'LoadState': 'loaded', 'ActiveState': 'inactive'}; processes []
+PASS p3 m4 running containers keep running: 3 containers, same ids and start times: True
+PASS p3 m4 Docker networks unchanged: ['bridge', 'host', 'nca', 'none']
+PASS p3 m4 active again after its daemon starts
+==== phase 4: uninstalled without --purge
+nca uninstall on m2: exit 0: removed unit /etc/systemd/system/nca.service
+uninstalled: unit removed; /etc/nca, /var/lib/nca and the containers kept (`nca setup` starts the daemon again, --purge removes them)
+nca uninstall on m5: exit 0: removed unit /etc/systemd/system/nca.service
+uninstalled: unit removed; /etc/nca, /var/lib/nca and the containers kept (`nca setup` starts the daemon again, --purge removes them)
+p4 files that differ between the two snapshots before (left out): {}
+PASS p4 m2 no .db, key, certificate or config drifted: []
+p4 before m2: daemon {'MainPID': '0', 'NRestarts': '0', 'LoadState': 'not-found', 'ActiveState': 'inactive'}, units [], -wal files [], 9 files, 1 containers, nca processes []
+PASS p4 m5 no .db, key, certificate or config drifted: []
+p4 before m5: daemon {'MainPID': '0', 'NRestarts': '0', 'LoadState': 'not-found', 'ActiveState': 'inactive'}, units [], -wal files ['/var/lib/nca/state.db-wal'], 17 files, 3 containers, nca processes []
+p4 commands start: 12:41:39 up 2 days, 13:25,  1 user,  load average: 11.98, 10.36, 7.58
+[p4][m2] nca setup --name other --advertise 172.31.165.12:7400 -> exit 1 in 0.07s: error: conflict: this machine already belongs to cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644); nca setup does not start another cluster here (the daemon of this machine is not running; `nca setup` without options starts it)
+PASS p4 refused: m2 setup --name --advertise: exit 1
+PASS p4 names the cluster: m2 setup --name --advertise: name in message: True; id in message: True
+[p4][m2] nca setup --reserve-memory 256Mi -> exit 1 in 0.04s: error: conflict: this machine already belongs to cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644); nca setup does not start another cluster here (the daemon of this machine is not running; `nca setup` without options starts it)
+PASS p4 refused: m2 setup --reserve-memory: exit 1
+PASS p4 names the cluster: m2 setup --reserve-memory: name in message: True; id in message: True
+[p4][m2] nca join --peer 172.31.165.11:7400 --token-stdin < join token A-controller -> exit 1 in 0.04s: error: conflict: this machine is already enrolled in cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644) (the daemon of this machine is not running; `nca setup` without options starts it)
+PASS p4 refused: m2 join, own cluster token (A-controller): exit 1
+PASS p4 names the cluster: m2 join, own cluster token (A-controller): name in message: True; id in message: True
+[p4][m2] nca join --peer 172.31.165.15:7400 --token-stdin < join token B-controller -> exit 1 in 0.06s: error: conflict: this machine is already enrolled in cluster "edge003-a" (id 9941a907-10be-47d8-8138-1b9908f7b644) (the daemon of this machine is not running; `nca setup` without options starts it)
+PASS p4 refused: m2 join, other cluster token (B-controller): exit 1
+PASS p4 names the cluster: m2 join, other cluster token (B-controller): name in message: True; id in message: True
+[p4][m5] nca setup --name other --advertise 172.31.165.15:7400 -> exit 1 in 0.05s: error: conflict: this machine already belongs to cluster "edge003-b" (id 088157c0-22d2-4f16-9072-e68963e52a86); nca setup does not start another cluster here (the daemon of this machine is not running; `nca setup` without options starts it)
+PASS p4 refused: m5 setup --name --advertise: exit 1
+PASS p4 names the cluster: m5 setup --name --advertise: name in message: True; id in message: True
+[p4][m5] nca setup --reserve-memory 256Mi -> exit 1 in 0.06s: error: conflict: this machine already belongs to cluster "edge003-b" (id 088157c0-22d2-4f16-9072-e68963e52a86); nca setup does not start another cluster here (the daemon of this machine is not running; `nca setup` without options starts it)
+PASS p4 refused: m5 setup --reserve-memory: exit 1
+PASS p4 names the cluster: m5 setup --reserve-memory: name in message: True; id in message: True
+[p4][m5] nca join --peer 172.31.165.15:7400 --token-stdin < join token B-controller -> exit 1 in 0.07s: error: conflict: this machine is already enrolled in cluster "edge003-b" (id 088157c0-22d2-4f16-9072-e68963e52a86) (the daemon of this machine is not running; `nca setup` without options starts it)
+PASS p4 refused: m5 join, own cluster token (B-controller): exit 1
+PASS p4 names the cluster: m5 join, own cluster token (B-controller): name in message: True; id in message: True
+[p4][m5] nca join --peer 172.31.165.11:7400 --token-stdin < join token A-controller -> exit 1 in 0.08s: error: conflict: this machine is already enrolled in cluster "edge003-b" (id 088157c0-22d2-4f16-9072-e68963e52a86) (the daemon of this machine is not running; `nca setup` without options starts it)
+PASS p4 refused: m5 join, other cluster token (A-controller): exit 1
+PASS p4 names the cluster: m5 join, other cluster token (A-controller): name in message: True; id in message: True
+p4 commands end: 12:41:40 up 2 days, 13:25,  1 user,  load average: 11.98, 10.36, 7.58
+PASS p4 m2 cluster id unchanged: 9941a907-10be-47d8-8138-1b9908f7b644 -> 9941a907-10be-47d8-8138-1b9908f7b644
+PASS p4 m2 machine id unchanged: 0000000000000002 -> 0000000000000002
+PASS p4 m2 every file of /var/lib/nca, /etc/nca, /root, /run/nca unchanged: 9 files; equal
+PASS p4 m2 unit files unchanged: 0 units; equal
+PASS p4 m2 daemon stays as it was, no nca process: {'MainPID': '0', 'NRestarts': '0', 'LoadState': 'not-found', 'ActiveState': 'inactive'} -> {'MainPID': '0', 'NRestarts': '0', 'LoadState': 'not-found', 'ActiveState': 'inactive'}; processes []
+PASS p4 m2 running containers keep running: 1 containers, same ids and start times: True
+PASS p4 m2 Docker networks unchanged: ['bridge', 'host', 'nca', 'none']
+PASS p4 m5 cluster id unchanged: 088157c0-22d2-4f16-9072-e68963e52a86 -> 088157c0-22d2-4f16-9072-e68963e52a86
+PASS p4 m5 machine id unchanged: 0000000000000001 -> 0000000000000001
+PASS p4 m5 every file of /var/lib/nca, /etc/nca, /root, /run/nca unchanged: 17 files; equal
+PASS p4 m5 unit files unchanged: 0 units; equal
+PASS p4 m5 daemon stays as it was, no nca process: {'MainPID': '0', 'NRestarts': '0', 'LoadState': 'not-found', 'ActiveState': 'inactive'} -> {'MainPID': '0', 'NRestarts': '0', 'LoadState': 'not-found', 'ActiveState': 'inactive'}; processes []
+PASS p4 m5 running containers keep running: 3 containers, same ids and start times: True
+PASS p4 m5 Docker networks unchanged: ['bridge', 'host', 'nca', 'none']
+PASS the link token's website got no call: calls 0, checks 0
+PASS no key or token in the output files: []
+258 of 258 assertions hold
+recorded, not counted: [('p1 names the cluster: m1 setup --restore-authority without --restore', False), ('p1 names the cluster: m1 setup --restore-authority-sha256 without --restore', False)]
+uptime at end: 12:41:51 up 2 days, 13:25,  1 user,  load average: 12.16, 10.45, 7.64

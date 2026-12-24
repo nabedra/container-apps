@@ -1,0 +1,182 @@
+
+######## s1
+vars {'leader': 'm1', 'followers': 'm2 m3', 'fail': 'm2', 'fail_id': '0000000000000002', 'pod_target': '"100.64.2.2:8080 web:2:59 m3"', 't0': '1798027377.980'}
+marks:
+    1798026798.917 C: 42 GB free (load 10.25 3.66 2.47)
+    1798026799.472 clusters up before mine: 6 (load 10.25 3.66 2.47)
+    1798026799.592 up (load 10.25 3.66 2.47)
+     11:53:19 up 3 days, 12:36,  2 users,  load average: 10.25, 3.66, 2.47
+    nca-l3-registry nca-u5-m4 nca-l3-client nca-l3-web nca-l3-fw nca-u5-m3 nca-o4-m1 nca-u5-m2 nca-u2b-source nca-u5-m1 nca-o4-registry nca-u3-registry nca-o4-client nca-u3-client nca-u2-registry nca-u2-client nca-u3-m3 nca-o4-web nca-o4-fw nca-u2-m3 nca-u3-m2 nca-u2b-registry nca-u2b-client nca-u2-m2 nca-u3-m1 nca-u2b-m1 nca-u2-m1 buildx_buildkit_nabedra-meter-arm-verify0 
+    3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc  /home/dev/nca127/live-nca-u4/nca
+    1798027033.555 leader m1, followers m2 m3, failing m2 (0000000000000002) (load 22.77 12.21 6.07)
+    1798027038.272 pod-address client target: 100.64.2.2:8080 web:2:59 m3 (load 21.35 12.09 6.07)
+    1798027040.830 clients started; deploy endpoint https://172.31.204.11:7400 (m1) (load 21.35 12.09 6.07)
+     12:02:57 up 3 days, 12:46,  2 users,  load average: 6.75, 11.59, 7.81
+    1798027377.989 start (load 6.75 11.59 7.81)
+    1798027387.707 wait first done (load 9.09 11.92 7.96)
+    1798027623.307 observation at 245.2 s after start (load 11.15 12.65 9.28)
+    1798027651.422 end (load 10.38 12.36 9.27)
+     12:07:31 up 3 days, 12:50,  2 users,  load average: 10.38, 12.36, 9.27
+update.started at 1798027379.161 (1.18 s after the start call)
+update events:
+          0.0 update.available         None {"source": "https://172.31.204.40:8443", "version": "1.2.6"}
+          0.0 update.started           None {"from": ["1.2.5"], "version": "1.2.6"}
+         7.59 update.machine_failed    m2 {"machine_id": "0000000000000002", "reason": "nca 1.2.6 did not start: it exited 3 times, the last time with status 1; nca 1.2.5 was put back", "version": "1.2.6"}
+         7.59 update.stopped           m2 {"machine_id": "0000000000000002", "reason": "machine 0000000000000002 could not be updated: nca 1.2.6 did not start: it exited 3 times, the last time with status 1; nca 1.2.5 was put back", "version": "1.2.6"}
+machine events after start:
+          6.5 machine.suspected        m2
+watch errors 0 []
+start answered: {'state': 'updating', 'target': '1.2.6', 'version': '1.2.5'}
+status.stop: state=stopped version=1.2.5 target=1.2.6 automatic=False
+    reason: machine 0000000000000002 could not be updated: nca 1.2.6 did not start: it exited 3 times, the last time with status 1; nca 1.2.5 was put back
+    last_check: ('update', 'nca 1.2.6 is a newer release; the cluster moves to it')
+    m1 controller 1.2.5 waiting  None
+    m2 controller 1.2.5 failed   nca 1.2.6 did not start: it exited 3 times, the last time with status 1; nca 1.2.5 was put back
+    m3 controller 1.2.5 waiting  None
+    m4 worker     1.2.5 waiting  None
+    m5 worker     1.2.5 waiting  None
+    nca machines (name, state, version, last seen behind the newest, s): [('m1', 'active', '1.2.5', 0.0), ('m2', 'active', '1.2.5', 0.0), ('m3', 'active', '1.2.5', 0.0), ('m4', 'active', '1.2.5', 0.0), ('m5', 'active', '1.2.5', 0.0)]
+status.after: state=stopped version=1.2.5 target=1.2.6 automatic=False
+    reason: machine 0000000000000002 could not be updated: nca 1.2.6 did not start: it exited 3 times, the last time with status 1; nca 1.2.5 was put back
+    last_check: ('update', 'nca 1.2.6 is a newer release; the cluster moves to it')
+    m1 controller 1.2.5 waiting  None
+    m2 controller 1.2.5 failed   nca 1.2.6 did not start: it exited 3 times, the last time with status 1; nca 1.2.5 was put back
+    m3 controller 1.2.5 waiting  None
+    m4 worker     1.2.5 waiting  None
+    m5 worker     1.2.5 waiting  None
+    nca machines (name, state, version, last seen behind the newest, s): [('m1', 'active', '1.2.5', 0.0), ('m2', 'active', '1.2.5', 0.0), ('m3', 'active', '1.2.5', 0.0), ('m4', 'active', '1.2.5', 0.0), ('m5', 'active', '1.2.5', 0.0)]
+installed binary and unit (facts):
+    before m1 inode=5810442 mtime=1798026965 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1595 state=active version=nca_1.2.5_(admin_API_v3)_
+    before m2 inode=5810537 mtime=1798026965 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1591 state=active version=nca_1.2.5_(admin_API_v3)_
+    before m3 inode=5811235 mtime=1798026965 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1589 state=active version=nca_1.2.5_(admin_API_v3)_
+    before m4 inode=5812789 mtime=1798026965 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1573 state=active version=nca_1.2.5_(admin_API_v3)_
+    before m5 inode=5814742 mtime=1798026965 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1576 state=active version=nca_1.2.5_(admin_API_v3)_
+    after  m1 inode=5810442 mtime=1798026965 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1595 state=active version=nca_1.2.5_(admin_API_v3)_
+    after  m2 inode=3740091 mtime=1798027384 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=11840 state=active version=nca_1.2.5_(admin_API_v3)_
+    after  m3 inode=5811235 mtime=1798026965 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1589 state=active version=nca_1.2.5_(admin_API_v3)_
+    after  m4 inode=5812789 mtime=1798026965 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1573 state=active version=nca_1.2.5_(admin_API_v3)_
+    after  m5 inode=5814742 mtime=1798026965 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1576 state=active version=nca_1.2.5_(admin_API_v3)_
+    m1: binary same before and after: True
+    m2: binary same before and after: False
+    m3: binary same before and after: True
+    m4: binary same before and after: True
+    m5: binary same before and after: True
+1 s samples of the installed binary (inode mtime size) and main PID; one line per change:
+    m1: 513 samples -271.4..260.02 s, 1 different binaries
+           -271.4 binary=('5810442', '1798026965', '38835608') pid=1595 active  beside=
+    m2: 510 samples -271.4..260.59 s, 3 different binaries
+           -271.4 binary=('5810537', '1798026965', '38835608') pid=1591 active  beside=
+             0.74 binary=('5810537', '1798026965', '38835608') pid=1591 active pending.json, beside=.nca.new,.nca.previous,
+             1.93 binary=('3736017', '1798027379', '17') pid=0 activating pending.json, beside=.nca.previous,
+             6.06 binary=('3736017', '1798027379', '17') pid=0 activating failed.json,rollback.json, beside=.nca.previous,.nca.tmp,
+             7.13 binary=('3740091', '1798027384', '38835608') pid=11840 active failed.json, beside=.nca.previous,
+    m3: 513 samples -271.4..259.96 s, 1 different binaries
+           -271.4 binary=('5811235', '1798026965', '38835608') pid=1589 active  beside=
+    m4: 514 samples -271.4..260.68 s, 1 different binaries
+           -271.4 binary=('5812789', '1798026965', '38835608') pid=1573 active  beside=
+    m5: 513 samples -271.39..259.67 s, 1 different binaries
+          -271.39 binary=('5814742', '1798026965', '38835608') pid=1576 active  beside=
+daemon gaps from the journals (away_s):
+    m1: []
+    m2: [('12:03:00.294', '12:03:05.874', 5.58)]
+    m3: []
+    m4: []
+    m5: []
+containers per machine, before -> after (same id and start time / gone / new):
+    m1: same 3, gone 3, new 4; web before [('web/main/0', 'b1f6a5f81b6d', 'running')] after [('web/main/0', 'b1f6a5f81b6d', 'running')]
+    m2: same 3, gone 5, new 4; web before [('web/main/1', 'a670ff495595', 'running')] after [('web/main/1', 'a670ff495595', 'running')]
+    m3: same 1, gone 0, new 0; web before [('web/main/2', 'b03b6103e022', 'running')] after [('web/main/2', 'b03b6103e022', 'running')]
+    m4: same 1, gone 0, new 0; web before [('web/main/3', '7e8de51b38c0', 'running')] after [('web/main/3', '7e8de51b38c0', 'running')]
+    m5: same 0, gone 0, new 0; web before [] after []
+    web pods setup: web:0:59@m1 ready, web:1:59@m2 ready, web:2:59@m3 ready, web:3:59@m4 ready
+    web pods before: web:0:59@m1 ready, web:1:59@m2 ready, web:2:59@m3 ready, web:3:59@m4 ready
+    web pods stop: web:0:59@m1 ready, web:1:59@m2 ready, web:2:59@m3 ready, web:3:59@m4 ready
+    web pods t100: web:0:59@m1 ready, web:1:59@m2 ready, web:2:59@m3 ready, web:3:59@m4 ready
+    web pods after: web:0:59@m1 ready, web:1:59@m2 ready, web:2:59@m3 ready, web:3:59@m4 ready
+containers of the failing machine m2 (sampled every 5 s): id alloc, first..last seen, states
+    (no nca.alloc label)   bfce1e933c39   -271.4..  256.48 ['running']
+    (no nca.alloc label)   5fde5e5d4cde   -271.4..  256.48 ['running']
+    rolling-1/main/0       dd541d1f28c3   -271.4..  -271.4 ['running']
+    rolling-2/main/0       d24aece82a9b   -271.4.. -266.26 ['running']
+    rolling-3/main/0       dce8415c3be4   -271.4.. -266.26 ['running']
+    rolling-4/main/0       8585055aa3f8   -271.4.. -255.98 ['running']
+    web/main/1             a670ff495595   -271.4..  256.48 ['running']
+    rolling-0/main/0       9a62156ab930  -261.12.. -224.47 ['running']
+    rolling-1/main/0       ae80057b9300  -255.98.. -213.73 ['running']
+    rolling-2/main/0       4bab97ebf259  -250.87.. -213.73 ['running']
+    rolling-3/main/0       4005da2be2a4  -245.75.. -213.73 ['running']
+    rolling-4/main/0       5433bfb6e328  -240.61.. -208.45 ['running']
+    rolling-0/main/0       4f0660e99420  -208.45.. -171.91 ['running']
+    rolling-1/main/0       838f8eaa2957  -203.16.. -171.91 ['running']
+    rolling-2/main/0       ca4e02f6fdcb  -197.89.. -166.68 ['running']
+    rolling-3/main/0       5c31aada03fc  -192.71.. -161.16 ['running']
+    rolling-4/main/0       eb07d99571d5  -192.71..  -155.8 ['created', 'running']
+    rolling-0/main/0       f46d7dc88892  -161.16..  -128.4 ['running']
+    rolling-1/main/0       28fa13984079   -155.8.. -122.91 ['running']
+    rolling-2/main/0       a6e3ee0335d2  -150.34.. -117.42 ['running']
+    rolling-3/main/0       9d3e112bc63c  -144.91.. -112.04 ['running']
+    rolling-4/main/0       0624ca2f55e1   -139.4.. -106.86 ['running']
+    rolling-0/main/0       e403685bf9e5  -112.04..  -81.21 ['running']
+    rolling-1/main/0       d91ed453914e  -106.86..  -76.06 ['running']
+    rolling-2/main/0       8842a31e7156  -101.75..  -65.78 ['running']
+    rolling-3/main/0       082ab6b46d70   -96.62..  -65.78 ['running']
+    rolling-4/main/0       fb4e93a6d207    -91.5..  -60.66 ['running']
+    rolling-0/main/0       83fb445b75de   -60.66..   -30.0 ['running']
+    rolling-1/main/0       918c7de72565   -55.55..  -24.83 ['running']
+    rolling-2/main/0       d5d8fe9360c5   -50.43..  -19.71 ['running']
+    rolling-3/main/0       6219458b9503   -45.32..  -14.61 ['running']
+    rolling-4/main/0       f4a04feabcd6   -40.21..    -9.5 ['running']
+    rolling-0/main/0       e7642eb83664     -9.5..   22.06 ['running']
+    rolling-1/main/0       7bc8a8c70276    -4.38..   27.32 ['running']
+    rolling-2/main/0       0d0046bdc563     0.74..   32.47 ['running']
+    rolling-3/main/0       7eefe5943372    11.37..   37.61 ['running']
+    rolling-4/main/0       95e1c8b09a2d    11.37..    42.8 ['running']
+    rolling-0/main/0       a5529302267d     42.8..   74.67 ['running']
+    rolling-1/main/0       79daabbc5533     42.8..   80.09 ['running']
+    rolling-2/main/0       043e60de01a4    47.96..   85.53 ['running']
+    rolling-3/main/0       00d725921e71    53.25..   91.03 ['running']
+    rolling-4/main/0       850863177ca2    58.47..   91.03 ['running']
+    rolling-0/main/0       da3921b15a9d    91.03..   122.8 ['running']
+    rolling-1/main/0       30e0a4155fc7    96.37..  127.94 ['running']
+    rolling-2/main/0       8a7a332a4ff4   101.73..  133.08 ['running']
+    rolling-3/main/0       d90aa4066001   107.15..   138.2 ['running']
+    rolling-4/main/0       18cb6cb2ce45   112.52..  143.32 ['running']
+    rolling-0/main/0       80a99dcd2984    138.2..  174.02 ['running']
+    rolling-1/main/0       746d394482fd   143.32..  179.13 ['running']
+    rolling-2/main/0       95daf511122f   153.58..  184.24 ['running']
+    rolling-3/main/0       cba23f306d31   158.69..  189.37 ['running']
+    rolling-4/main/0       06646610b3d0    163.8..  189.37 ['running']
+    rolling-0/main/0       a39f52a15ab6   189.37..  220.07 ['running']
+    rolling-1/main/0       4edce7dc8244   194.48..  225.22 ['running']
+    rolling-2/main/0       d8d6e5dc7d10    199.6..  230.39 ['running']
+    rolling-3/main/0       5022a19430ba   204.73..  235.68 ['running']
+    rolling-4/main/0       6ec69e1e64a5   209.85..  240.95 ['running']
+    rolling-0/main/0       b3707432c8c4   240.95..  256.48 ['running']
+    rolling-1/main/0       6948e83a4215   246.16..  256.48 ['running']
+    rolling-2/main/0       9e74cba913f1   251.35..  256.48 ['running']
+    rolling-3/main/0       cac3d57a8cf2   256.48..  256.48 ['running']
+state of the failing machine in `nca machines` (timeline, 1 s), changes only:
+      -340.12 machine ('active', '1.2.5', 'idle')
+         0.88 machine ('active', '1.2.5', 'updating')
+         7.88 machine ('active', '1.2.5', 'stopped')
+    polls 602, with an error 0
+clients:
+    route: http://172.31.204.11/ sent 12003 failed 6 {'TimeoutError': 6} max_ms 2004.0 p99 114.7 longest_gap_s 0.161; after start: 5245 sent, 0 failed; max late_ms 122.7
+        -25.73 None TimeoutError: timed out 2001.6 ms
+        -25.53 None TimeoutError: timed out 2002.9 ms
+        -25.33 None TimeoutError: timed out 2004.0 ms
+        -25.13 None TimeoutError: timed out 2000.7 ms
+        -24.93 None TimeoutError: timed out 2002.7 ms
+        -24.73 None TimeoutError: timed out 2001.0 ms
+    pod: http://100.64.2.2:8080/ sent 11992 failed 18 {'over the timeout': 4, 'TimeoutError': 14} max_ms 2337.7 p99 745.8 longest_gap_s 0.35; after start: 5244 sent, 0 failed; max late_ms 47.9
+        -294.9 200 None 2044.2 ms
+        -293.94 None TimeoutError: timed out 2001.4 ms
+        -293.89 None TimeoutError: timed out 2003.9 ms
+        -293.85 None TimeoutError: timed out 2001.5 ms
+        -293.8 None TimeoutError: timed out 2003.0 ms
+        -293.75 None TimeoutError: timed out 2001.5 ms
+        -293.69 None TimeoutError: timed out 2002.4 ms
+        -293.55 None TimeoutError: timed out 2002.0 ms
+    deploy: https://172.31.204.11:7400 sent 120 unfinished 0 ok 120 failed 0 over_10s 0 max_deploy_ms 3917.8
+        ready 120 not_ready 0 states {'ready': 120} max_ready_ms 23984.3
+        after start: 52 calls, ok 52, max 508.2 ms

@@ -1,0 +1,6 @@
+{"t": 1798034024.49, "flavour": "azure", "client": "169.254.100.1", "method": "GET", "path": "/latest/meta-data/instance-id", "status": 404, "user_agent": "nca/1.2.5", "token": "none"}
+{"t": 1798034024.491, "flavour": "azure", "client": "169.254.100.1", "method": "GET", "path": "/computeMetadata/v1/instance/id", "status": 404, "user_agent": "nca/1.2.5", "token": "none"}
+{"t": 1798034024.492, "flavour": "azure", "client": "169.254.100.1", "method": "GET", "path": "/metadata/instance/compute?api-version=2021-02-01", "status": 200, "user_agent": "nca/1.2.5", "token": "none"}
+{"t": 1798034024.763, "flavour": "azure", "client": "169.254.100.1", "method": "GET", "path": "/latest/meta-data/instance-id", "status": 404, "user_agent": "nca/1.2.5", "token": "none"}
+{"t": 1798034024.764, "flavour": "azure", "client": "169.254.100.1", "method": "GET", "path": "/computeMetadata/v1/instance/id", "status": 404, "user_agent": "nca/1.2.5", "token": "none"}
+{"t": 1798034024.765, "flavour": "azure", "client": "169.254.100.1", "method": "GET", "path": "/metadata/instance/compute?api-version=2021-02-01", "status": 200, "user_agent": "nca/1.2.5", "token": "none"}

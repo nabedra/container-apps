@@ -1,0 +1,151 @@
+{
+ "taken_wall": 1797900562.653,
+ "uptime": "178364.97",
+ "loadavg": [
+  "10.08",
+  "11.74",
+  "9.17"
+ ],
+ "journals_since": 1797900062,
+ "machines": {
+  "m1": {
+   "files": [
+    "/var/lib/nca/update/failed.json 125 {\"attempt\":111,\"version\":\"1.2.5\",\"reason\":\"nca-linux-amd64 at the source has 22004668 bytes and release.json names 44009336\"}"
+   ],
+   "running": "true",
+   "sha256": "fd6d3c8a92a7ffa6bf6909b1675422a4115c88e4e1460ed940631abf82ca300e",
+   "version": "nca 1.2.5 (admin API v3)",
+   "active_state": "active",
+   "restarts": "0",
+   "pid": "4598",
+   "process_start": "1797900517.25",
+   "containers": [
+    {
+     "id": "028fa983303af7efac85835ddf1169ecc27b03041a6d17d22f8ce45114deb90f",
+     "name": "nca-caddy",
+     "image": "caddy:2.10.2",
+     "labels": {
+      "nca.op": "proxy",
+      "nca.proxy.image": "caddy:2.10.2 5a696efaf52b9ade"
+     },
+     "state": "running",
+     "started_at": "2026-12-22T00:40:06.47054789Z",
+     "restarts": 0
+    },
+    {
+     "id": "62e42293b9d797a1fc7d79fb7d641ef38aff9adf071558d8fea67cfc69eb7c94",
+     "name": "nca-caddy-dns",
+     "image": "coredns/coredns:1.13.1",
+     "labels": {
+      "nca.op": "proxy-dns",
+      "nca.proxy.image": "coredns/coredns:1.13.1 a0f8ac3c17d0d092"
+     },
+     "state": "running",
+     "started_at": "2026-12-22T00:40:05.63974375Z",
+     "restarts": 0
+    }
+   ],
+   "daemon_gaps": [
+    {
+     "stopping": "2026-12-22T00:48:37.792730+00:00",
+     "started": "2026-12-22T00:48:38.129958+00:00",
+     "away_s": 0.337
+    }
+   ]
+  },
+  "m2": {
+   "files": [],
+   "running": "true",
+   "sha256": "fd6d3c8a92a7ffa6bf6909b1675422a4115c88e4e1460ed940631abf82ca300e",
+   "version": "nca 1.2.5 (admin API v3)",
+   "active_state": "active",
+   "restarts": "0",
+   "pid": "4285",
+   "process_start": "1797900527.55",
+   "containers": [
+    {
+     "id": "bdb0d75e82377f6ed7916c82f77d3ea66bcb8ce6f9b3836fe15370bb4f59b5f6",
+     "name": "nca-probe-main-0-g12",
+     "image": "172.31.203.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+     "labels": {
+      "nca.alloc": "probe/main/0",
+      "nca.allocated_at": "212",
+      "nca.generation": "12",
+      "nca.lifecycle": "{\"on_start\":null,\"on_drain\":null,\"on_stop\":null,\"grace_period\":\"1000ms\",\"drain_timeout\":\"10m\"}",
+      "nca.op": "instance"
+     },
+     "state": "running",
+     "started_at": "2026-12-22T00:49:02.874355971Z",
+     "restarts": 0
+    },
+    {
+     "id": "3091614a304b8c93394f587eac4236ed7b901d0a545b90536dc65b81f91968ab",
+     "name": "nca-caddy",
+     "image": "caddy:2.10.2",
+     "labels": {
+      "nca.op": "proxy",
+      "nca.proxy.image": "caddy:2.10.2 5a696efaf52b9ade"
+     },
+     "state": "running",
+     "started_at": "2026-12-22T00:40:27.55167557Z",
+     "restarts": 0
+    },
+    {
+     "id": "e39d74c41fb3ccb5742382980be64eb5e0603280df3e8375db1178dfea5c6f5f",
+     "name": "nca-caddy-dns",
+     "image": "coredns/coredns:1.13.1",
+     "labels": {
+      "nca.op": "proxy-dns",
+      "nca.proxy.image": "coredns/coredns:1.13.1 a0f8ac3c17d0d092"
+     },
+     "state": "running",
+     "started_at": "2026-12-22T00:40:25.901840374Z",
+     "restarts": 0
+    }
+   ],
+   "daemon_gaps": [
+    {
+     "stopping": "2026-12-22T00:48:48.162383+00:00",
+     "started": "2026-12-22T00:48:48.489993+00:00",
+     "away_s": 0.328
+    }
+   ]
+  },
+  "m3": {
+   "files": [],
+   "running": "true",
+   "sha256": "fd6d3c8a92a7ffa6bf6909b1675422a4115c88e4e1460ed940631abf82ca300e",
+   "version": "nca 1.2.5 (admin API v3)",
+   "active_state": "active",
+   "restarts": "0",
+   "pid": "2644",
+   "process_start": "1797900520.34",
+   "containers": [],
+   "daemon_gaps": [
+    {
+     "stopping": "2026-12-22T00:48:40.947019+00:00",
+     "started": "2026-12-22T00:48:41.165224+00:00",
+     "away_s": 0.218
+    }
+   ]
+  }
+ },
+ "pods": {
+  "probe": [
+   {
+    "app": "probe",
+    "pod": "probe:0:212",
+    "slot": 0,
+    "machine_id": "0000000000000002",
+    "ready": true,
+    "state": "ready",
+    "addresses": [
+     "100.64.1.7"
+    ],
+    "on": "m2",
+    "container": "bdb0d75e82377f6ed7916c82f77d3ea66bcb8ce6f9b3836fe15370bb4f59b5f6",
+    "container_started_at": "2026-12-22T00:49:02.874355971Z"
+   }
+  ]
+ }
+}

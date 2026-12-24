@@ -1,0 +1,12 @@
+m1 record keys ['block', 'changed_at', 'id', 'info', 'install_id', 'joined', 'reachable', 'state', 'token'] changed_at now 119 daemon_version now 1.2.6
+m1   the record read now equals the one of the reading after step 2: True
+m1   reading before step 2 = record now with daemon_version 1.2.5 and changed_at = [42]
+m1   log before step 2 ends at index 102 ; after 119
+m2 record keys ['block', 'changed_at', 'id', 'info', 'install_id', 'joined', 'reachable', 'state', 'token'] changed_at now 117 daemon_version now 1.2.6
+m2   the record read now equals the one of the reading after step 2: True
+m2   reading before step 2 = record now with daemon_version 1.2.5 and changed_at = [43]
+m2   log before step 2 ends at index 102 ; after 119
+m3 record keys ['block', 'changed_at', 'id', 'info', 'install_id', 'joined', 'reachable', 'state', 'token'] changed_at now 118 daemon_version now 1.2.6
+m3   the record read now equals the one of the reading after step 2: True
+m3   reading before step 2 = record now with daemon_version 1.2.5 and changed_at = [44]
+m3   log before step 2 ends at index 102 ; after 119

@@ -1,0 +1,61 @@
+machine container: NanoCpus 4000000000, Memory 4294967296
+its cgroup: cpu.max 400000 100000, memory.max 4294967296
+nca version: nca 1.2.4 (admin API v3)
+sha256 on the machine: 9bb602195590ed3f94b77c8f4279712ebd62ba95856634c120a6da0b72094c8d
+containers of the machine: nca-caddy caddy:2.11.3;nca-caddy-dns coredns/coredns:1.13.1;
+machines: {
+  "items": [
+    {
+      "address": "172.31.233.11:7400",
+      "architecture": "amd64",
+      "cloud": "azure",
+      "daemon_version": "1.2.4",
+      "id": "0000000000000001",
+      "idle_since": null,
+      "ingress": true,
+      "instance_id": "1ef31762-566f-4501-85a2-46708980f4e8",
+      "instance_type": "Standard_D4ads_v7",
+      "labels": {
+        "ingress": "true"
+      },
+      "last_seen": 1798013372288,
+      "raft_role": "leader",
+      "resources": {
+        "allocatable": {
+          "cpu": 3.75,
+          "disk": 139494304972,
+          "memory": 3543348020
+        },
+        "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        },
+        "available": {
+          "cpu": 3.75,
+          "disk": 139494304972,
+          "memory": 3543348020
+        },
+        "capacity": {
+          "cpu": 4.0,
+          "disk": 154993672192,
+          "memory": 4294967296
+        },
+        "responder_allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        },
+        "responder_reserved": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        }
+      },
+      "role": "controller",
+      "state": "active",
+      "zone": null
+    }
+  ],
+  "next_page_token": null
+}

@@ -1,0 +1,191 @@
+== docs/api/v3.md, section Updates: lines with a search word
+582: Deploying `{}` goes back to the defaults. The declaration can't be removed otherwise. No declaration, route, command or environment variable adds a trusted key or skips a check.
+611: | `automatic`, `source` | What is in force: the declaration, or the defaults. |
+631: | `release.json` | `{"version": "1.2.5", "updates_from": ["1.2.4"], "assets": {"linux-amd64": {"name": "nca-linux-amd64", "sha256": "<hex>", "size": 31457280}, "linux-arm64": {...}}}`, at most 64 KiB |
+632: | `release.json.sig` | The Ed25519 signature of the exact bytes of `release.json`, in base64 |
+637: - The signature verifies against a public key compiled into the running `nca` ([daemon/release-keys](../../daemon/release-keys)). There can be more than one, so that a key can be replaced.
+639: - `updates_from` lists the version it runs. A release that can't take over a running cluster lists none; the cluster then stays on its version and says so.
+640: - The downloaded binary has the `size` and `sha256` that `release.json` names.
+642: The source is read over HTTPS with the machine's system trust roots, directly (no proxy). Each machine downloads its binary from the source itself, so every machine must reach it. An answer that is too large, too slow or cut short is refused. A redirect i
+646: 1. The verified release is stored in the cluster's state as the target. From then on daemons accept peers of the versions the machines run and of the target, and of no other.
+671: Added in 1.2.5. A link gives the website of a platform control of this cluster, within one scope, through this API. The cluster calls the website, never the other way round, so no port has to be open to it. The website gives out a token, and the cluster t
+686: | `workloads` | With `deploy` only, and then required: existing workloads such as `["app/web","job/report"]`, bound as a deploy key's are. |
+688: A token the cluster already has a link of answers `200` with that link, and the website is not called, so the same request can be made again at any time. For a new token the cluster asks the website first: one HTTPS `POST` to `url` with the body `{"check"
+700: | `state` | `connecting`: the website has not accepted the link's key yet. `connected`: it answered the last call. `failing`: the last call failed, and the cluster keeps trying. |
+712: | The `Idempotency-Key` was used for another request, or for one whose link has since been removed | `409 conflict` |
+718: A request of a link is checked like one of an API key with the link's scope and workloads. Whatever its scope, a link gets `403 forbidden` for:
+726: So removing a link ends all access the website had through it, except for worker invites it made before: they stay valid until they are used or expire, as after the revocation of an API key. A link is not an API key: it is not in `GET /v3/tokens`, and `DE
+736: Authorization: Bearer <key>
+747: | `Authorization` | The cluster's own key for this website, 43 characters of base64url. It is made when the link is added and never changes. Absent in the `check` call only. |
+776: - **The key.** A `check` call only asks whether the code is good, and uses up nothing. The first other call brings the code with a key. The website keeps the key (its hash is enough) for that cluster ID, and from then on the code is good with this key onl
+785: - It never gives a link up, also when the website refuses its key with `401`: the link works again once the website accepts the key, until someone removes it.
+795: - **At most once.** A write without an `Idempotency-Key` gets the key `<link id>-<request id>`. A request the cluster is given again therefore makes no second change and answers the first result, also after a change of leader. Three writes keep no such re
+== docs/api/v3.md: every route line that names update, release or key
+7:Use HTTPS on a controller or the operator's Unix socket. Send `X-NCA-API-Version: 3`. Check `GET /v3/info` for `api_version` and the expected `cluster_id` before using a context. TLS clients authenticate with a bearer 
+15:`POST /v3/deploy` accepts a nonempty `resources` array. Every item has `kind` and `spec`. Optional envelope fields are `refresh_images` and `dry_run` (both false), `adopt` (an empty array of physical IDs) and `review_
+27:A preview returns `changes`, `resolved_images` by workload and an opaque `review_token`. Submit the same declarations, adoption IDs and refresh policy with that token and `dry_run=false`. Changes to reviewed inputs or
+59:| Deploy and preview | `POST /v3/deploy` | Scoped deploy keys for existing allowed ordinary workloads only |
+60:| Review progress | `GET /v3/deployments/{id}` | Deploy keys limited to the authorized batch |
+61:| App reads | `GET /v3/apps`, `/v3/apps/{id}` and suffixes `/status`, `/pods`, `/history`, `/logs`, `/metrics`, `/sources` | Deploy keys can get their app and status; billing keys can list apps |
+62:| App lifecycle | `POST /v3/apps/{id}:start`, `:stop`, `:restart`, `:rollback`, `:set-max-runtime` | Admin; billing keys can `:start` and `:stop` |
+64:| Job reads | `GET /v3/jobs` and `/v3/jobs/{id}` | Deploy keys can get their job |
+71:| API key issuance | `POST /v3/tokens`, then `POST /v3/tokens/{id}:confirm` | Admin |
+79:| Quota reads | `GET /v3/quotas`, `GET /v3/quotas/{key}/{value}` | Read or billing |
+80:| Quota writes | `PUT` and `DELETE /v3/quotas/{key}/{value}` | Admin or billing |
+81:| Update status and start | `GET /v3/update`, `POST /v3/update:start` | Admin |
+89:A `deploy` token requires `workloads` such as `["app/web","job/report"]`. Recreating the same name revokes access through the old binding. The issuance answer and `GET /v3/tokens` give a deploy token's `workloads` in 
+115:A backup (`GET /v3/backup`, `POST /v3/local/backup`) holds the replicated state, the cluster ID and the vault key that opens its secrets and certificate keys. A cluster restored from it keeps the usage webhook declar
+147:| `request.refused` | A `403` from a controller to a caller whose key was valid, or to its Unix socket, on any route, and a `403` from a worker's Unix socket to a cluster route (actor `local`). A socket-only route (`
+198:| Add | `POST /v3/certificates` | Admin | Repeatable with `Idempotency-Key` |
+205:`POST /v3/certificates` takes every file the user holds, base64-encoded, in any order, and an optional `password` for an encrypted key or PFX bundle. Send 1 to 8 files of 1 byte to 64 KiB each. The daemon classifies 
+352:Admin, read and infrastructure keys may `GET`. Without a machine scale the answer is `404 not_found`. `DELETE /v3/machine-scale` needs an admin key and answers `200 {"revision": 9, "removed": true}`, or `{"removed": 
+473:`POST /v3/usage-webhook:test` takes no body, or `{}`. It posts one signed batch with `"records": []`, `"split": null` and an `id` of the form `<cluster_id>.test.<unix ms>` to the URL, once: it is not stored and not r
+579:| `automatic` | Whether the cluster checks and updates by itself every day. Default `true`. With `false` it asks the source only when `POST /v3/update:start` is called. |
+587:GET    /v3/update            200 the status                                         admin
+588:POST   /v3/update:start      200 the status, after asking the source                admin
+591:`POST /v3/update:start` takes no body, or `{}`. It asks the source first. When the source offers a newer release that this cluster can install, it starts the update and answers with `state` `updating`; the update the
+594:GET /v3/update
+714:`DELETE /v3/links/{id}` ends the website's access with the commit: the cluster stops calling the website and drops the requests it still has from it, within a second. An unknown ID answers `{"removed": false}`. The w
+726:So removing a link ends all access the website had through it, except for worker invites it made before: they stay valid until they are used or expire, as after the revocation of an API key. A link is not an API key:
+795:- **At most once.** A write without an `Idempotency-Key` gets the key `<link id>-<request id>`. A request the cluster is given again therefore makes no second change and answers the first result, also after a change 
+814:GET    /v3/quotas/{key}/{value}       200 Quota: the limits in force for that value             admin, read, billing
+815:PUT    /v3/quotas/{key}/{value}       200 Quota                                                 admin, billing
+816:DELETE /v3/quotas/{key}/{value}       200 {"removed": true|false}                               admin, billing
+826:- `GET /v3/quotas/{key}/{value}` is never `404`. For a value with no quota of its own it answers the `*` quota of the key with `"value"` as asked and `"explicit": false`; with no `*` quota either, all three limits `n
+828:- `GET /v3/quotas` lists the stored quotas in key and value order, with `limit` and `page_token` like other lists.
+850:Added in 1.2.3, so a usage receiver does not need an admin key. `POST /v3/tokens` accepts `"scope": "billing"`. A billing key may call every quota route, `GET /v3/usage-webhook`, `GET /v3/apps` (the list, with its `l
+876:Paths are relative to the declaration. Through `POST /v3/deploy` they are prefixed with the item, for example `resources[1].image.credentials.secret_key`.
+930:`nca setup TOKEN` also links the cluster to the website that gave out the [token](#cluster-links). On a machine in no cluster it first checks the host and asks the website whether the token is good, and changes nothi
+951:| `nca context add NAME --endpoint URL --api-key-stdin` | `GET /v3/info` on the new endpoint |
+961:| `nca local-webhook update NAME [--url U] [--events E,...]` | Socket: `GET`, then `PUT /v3/local/webhooks/{name}` |
+1017:| `nca update` | `POST /v3/update:start` |
+1018:| `nca update status` | `GET /v3/update` |
+1023:| `nca quota set KEY=VALUE [--cpu CORES] [--memory SIZE] [--pods N]` | `PUT /v3/quotas/{key}/{value}`; a limit left out is unlimited |
+1024:| `nca quota get KEY=VALUE` | `GET /v3/quotas/{key}/{value}` |
+1025:| `nca quota remove KEY=VALUE` | `DELETE /v3/quotas/{key}/{value}` |
+== routes registered in daemon/src/api
+.nest_service("/peer/v1/admin",
+.route("/peer/v1/instances/{app}/{pod}/{n}/exec",
+.route("/peer/v1/instances/{app}/{pod}/{n}/logs",
+.route("/peer/v1/jobs/{app}/{pod}/{n}/logs",
+.route("/peer/v1/ping",
+.route("/peer/v1/propose",
+.route("/peer/v1/status",
+.route("/peer/v1/termination",
+.route("/peer/v1/view",
+.route("/peer/v1/volumes/usage",
+.route("/v1",
+.route("/v1/",
+.route("/v1/{*rest}",
+.route("/v3/apps",
+.route("/v3/apps/{app_id}/history",
+.route("/v3/apps/{app_id}/logs",
+.route("/v3/apps/{app_id}/pods",
+.route("/v3/apps/{app_id}/sources",
+.route("/v3/apps/{app_id}/status",
+.route("/v3/backup",
+.route("/v3/cluster/metrics",
+.route("/v3/cluster/resources",
+.route("/v3/cluster/status",
+.route("/v3/deploy",
+.route("/v3/deployments/{deployment_id}",
+.route("/v3/events",
+.route("/v3/info",
+.route("/v3/jobs",
+.route("/v3/jobs/{cron_id}/runs",
+.route("/v3/join",
+.route("/v3/links",
+.route("/v3/links/{id}",
+.route("/v3/local/backup",
+.route("/v3/local/init",
+.route("/v3/local/join",
+.route("/v3/local/leave",
+.route("/v3/local/status",
+.route("/v3/machines",
+.route("/v3/machines/{id}/drain",
+.route("/v3/machines/{id}/metrics",
+.route("/v3/machines/{id}/pods",
+.route("/v3/machines:invite",
+.route("/v3/quotas",
+.route("/v3/restore-authority",
+.route("/v3/runs",
+.route("/v3/runs/{run_id}",
+.route("/v3/runs/{run_id}/logs",
+.route("/v3/secrets",
+.route("/v3/tokens",
+.route("/v3/update",
+.route("/v3/update:start",
+.route("/v3/usage-webhook:test",
+.route("/v3/volumes",
+.route("/v3/webhooks",
+.route("/v3/webhooks/{name}/deliveries",
+.route(ASSIGNMENT_SECRETS_PATH,
+.route(OVERLAY_PATH,
+.route(WAKE_PATH,
+.route(crate::raft::net::METRIC_PATH,
+.route(crate::raft::net::USAGE_PATH,
+.route(crate::update::REPORT_PATH,
+.route(crate::usage::REPORT_PATH,
+"/peer/v1/raft"
+"/v3/apps/{app_id}"
+"/v3/apps/{app_id}/metrics"
+"/v3/certificates"
+"/v3/certificates/{id}"
+"/v3/jobs/{cron_id}"
+"/v3/local/webhooks"
+"/v3/local/webhooks/{name}"
+"/v3/local/webhooks/{name}/deliveries"
+"/v3/machine-scale"
+"/v3/machines/{id}"
+"/v3/quotas/{key}/{value}"
+"/v3/secrets/"
+"/v3/secrets/{name}"
+"/v3/tokens/{id}"
+"/v3/usage-webhook"
+"/v3/volumes/{volume_id}"
+"/v3/webhooks/{name}"
+INGRESS_CERTIFICATE_KEYS_PATH
+WEBHOOK_PROTOCOL_PATH
+== paths of release, key or trust among them
+daemon/src/api/v2/quotas.rs:27:        "/v3/quotas/{key}/{value}" => read || *method == Method::PUT || *method == Method::DELETE,
+daemon/src/api/v2/mod.rs:151:            "/v3/quotas/{key}/{value}",
+daemon/src/api/v2/mod.rs:185:        .route("/v3/update", get(update::get))
+daemon/src/api/v2/mod.rs:186:        .route("/v3/update:start", post(update::start))
+daemon/src/api/v2/mod.rs:298:            "/v3/tokens" | "/v3/backup" | "/v3/restore-authority" | "/v3/update" => Admin,
+daemon/src/api/peer.rs:30:pub(crate) const ASSIGNMENT_SECRETS_PATH: &str = "/peer/v1/assignment-secrets";
+daemon/src/api/peer.rs:32:pub(crate) const INGRESS_CERTIFICATE_KEYS_PATH: &str = "/peer/v1/ingress-certificate-keys";
+== the updates declaration on the wire
+655-/// (1.2.4) `Updates`: whether the cluster updates itself every day, and the release source
+656-/// (`null`: the default one). `normalize::updates` checks the rules.
+657-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+658-#[serde(deny_unknown_fields)]
+659:pub struct Updates {
+660-    #[serde(default = "yes")]
+661-    pub automatic: bool,
+662-    #[serde(default)]
+663-    pub source: Option<String>,
+664-}
+665-
+666-impl Default for Updates {
+667-    fn default() -> Updates {
+== environment variables, options and configuration read in daemon/src/update
+daemon/src/update/source.rs:70:        policy.allow_loopback = cfg.allow_loopback_webhooks;
+daemon/src/update/machine.rs:173:        .get_or_init(|| std::env::current_exe().ok().filter(|p| p.is_file()))
+daemon/src/update/machine.rs:247:#[cfg(feature = "integration-faults")]
+daemon/src/update/machine.rs:306:    let files = Files::new(&ctx.cfg.data_dir);
+daemon/src/update/machine.rs:482:    let files = Files::new(&ctx.cfg.data_dir);
+daemon/src/update/machine.rs:580:        let timeout = ctx.cfg.propose_timeout + Duration::from_secs(5);
+== where the trusted keys and the checks are defined and used
+daemon/src/update/source.rs:6://! (`release::Release::verified`) and a binary only with the size and SHA-256 that file names.
+daemon/src/update/release.rs:5://! The trusted keys are the files of `daemon/release-keys`, listed in [`TRUSTED_KEYS`] at build
+daemon/src/update/release.rs:16:const TRUSTED_KEYS: &[&str] = &[include_str!("../../release-keys/release-2026-12.pub.pem")];
+daemon/src/update/release.rs:52:        let trusted = TRUSTED_KEYS.iter().any(|pem| {
+daemon/src/update/release.rs:147:            self.accepts(v)?;
+daemon/src/update/cluster.rs:58:    let release = match Release::verified(&manifest, &signature) {
+daemon/src/update/machine.rs:289:    let release = signed.verify()?;
+daemon/src/update/machine.rs:290:    release.accepts(VERSION)?;
+daemon/src/update/machine.rs:772:        Release::verified(self.manifest.as_bytes(), self.signature.as_bytes())
+== cargo features
+[features]
+integration-faults = []
+

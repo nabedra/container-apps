@@ -1,0 +1,46 @@
+11:29:11 building nca-vzero-machine:1
+sha256:b42e83ff5829bdf16478f3b4ae5f83755935bcc6fa66fe2b7a86c565e7e160e6
+11:29:12 pulling python:3.11-alpine
+docker.io/library/python:3.11-alpine
+ea997b1f143fbd0a9c8cf577714ed0ade081049a5543b08f5142cb64781403a8
+23bb6be463b34914d621aebd2dc2d230fe686145231cb3b4eb157c81c6d926e9
+Failed to connect to system scope bus via local transport: No such file or directory
+11:29:21 ok after 3s: systemd boot on m1
+a25a02fef75516ca9ec6c503e4b9cf2f7fe86eeace024ecc23996a3e751912f2
+Failed to connect to system scope bus via local transport: No such file or directory
+11:29:25 ok after 4s: systemd boot on m2
+0a71d1ee8e96330f28c284c7f63ccf8cd847cde6d43e8fe028ad61373431a8d7
+Failed to connect to system scope bus via local transport: No such file or directory
+11:29:28 ok after 3s: systemd boot on m3
+26.1.5+dfsg1
+11:29:28 ok after 0s: inner docker on m1
+11:29:28 loading images into m1
+Loaded image: caddy:2.11.3
+Loaded image: coredns/coredns:1.13.1
+Loaded image: python:3.11-alpine
+26.1.5+dfsg1
+11:29:32 ok after 0s: inner docker on m2
+11:29:32 loading images into m2
+Loaded image: caddy:2.11.3
+Loaded image: coredns/coredns:1.13.1
+Loaded image: python:3.11-alpine
+26.1.5+dfsg1
+11:29:37 ok after 0s: inner docker on m3
+11:29:37 loading images into m3
+Loaded image: caddy:2.11.3
+Loaded image: coredns/coredns:1.13.1
+Loaded image: python:3.11-alpine
+11:29:42 FORWARD on m1 before: -P FORWARD ACCEPT
+11:29:42 FORWARD on m1 set: -P FORWARD DROP
+11:29:42 FORWARD on m2 before: -P FORWARD ACCEPT
+11:29:42 FORWARD on m2 set: -P FORWARD DROP
+11:29:42 FORWARD on m3 before: -P FORWARD ACCEPT
+11:29:42 FORWARD on m3 set: -P FORWARD DROP
+{
+  "machine": "0000000000000002"
+}
+{
+  "machine": "0000000000000003"
+}
+11:29:46 ok after 0s: 3 machines active
+context vzero added (https://172.31.246.11:7400, cluster bffa2d4f-5355-411a-9d6d-cf28c51cf2ab)

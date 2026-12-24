@@ -1,0 +1,12 @@
+version     1.2.4
+target      -
+state       idle
+automatic   true
+source      https://github.com/nabedra/container-apps/releases/latest/download
+last check  -
+next check  2026-12-22T12:02:27Z
+
+MACHINE           ROLE        VERSION  STATE
+0000000000000001  controller  1.2.4    updated
+0000000000000002  controller  1.2.4    updated
+0000000000000003  controller  1.2.4    updated

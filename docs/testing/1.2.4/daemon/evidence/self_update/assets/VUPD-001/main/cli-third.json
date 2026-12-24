@@ -1,0 +1,52 @@
+{
+  "automatic": false,
+  "last_check": {
+    "at": 1797926570406,
+    "message": "the cluster is up to date: every machine runs nca 1.2.5, the version the source offers",
+    "result": "up_to_date",
+    "version": "1.2.5"
+  },
+  "machines": [
+    {
+      "machine_id": "0000000000000001",
+      "reason": null,
+      "role": "controller",
+      "state": "updated",
+      "version": "1.2.5"
+    },
+    {
+      "machine_id": "0000000000000002",
+      "reason": null,
+      "role": "controller",
+      "state": "updated",
+      "version": "1.2.5"
+    },
+    {
+      "machine_id": "0000000000000003",
+      "reason": null,
+      "role": "controller",
+      "state": "updated",
+      "version": "1.2.5"
+    },
+    {
+      "machine_id": "0000000000000004",
+      "reason": null,
+      "role": "worker",
+      "state": "updated",
+      "version": "1.2.5"
+    },
+    {
+      "machine_id": "0000000000000005",
+      "reason": null,
+      "role": "worker",
+      "state": "updated",
+      "version": "1.2.5"
+    }
+  ],
+  "next_check": null,
+  "reason": null,
+  "source": "https://172.31.201.40:8443",
+  "state": "idle",
+  "target": null,
+  "version": "1.2.5"
+}

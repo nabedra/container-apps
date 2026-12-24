@@ -1,0 +1,12 @@
+diff --git a/daemon/src/usage/deliver.rs b/daemon/src/usage/deliver.rs
+index 5c2e1636..def2770c 100644
+--- a/daemon/src/usage/deliver.rs
++++ b/daemon/src/usage/deliver.rs
+@@ -204,6 +204,7 @@ impl LeaderTask for UsageDeliveryTask {
+                     (seq, result)
+                 });
+                 self.running.insert(worker.id(), seq);
++                self.acked.push(seq);
+             }
+         }
+         // Commit acknowledgements, a changed `last_error` and the failing announcement, at

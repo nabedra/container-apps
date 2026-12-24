@@ -2,12 +2,14 @@
 
 use super::{Req, deploy, voter};
 use crate::api::http::{self, ApiResult};
+use crate::scheduler::digest::image_host;
 use crate::state::batch;
 use crate::types::*;
 use crate::v2::{normalize, wire};
 use crate::{Error, Result};
 use axum::http::Uri;
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
+use futures_util::stream::{FuturesOrdered, TryStreamExt};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -96,6 +98,7 @@ fn first_workload_error(kind: &str, value: &Value, original: Error) -> Error {
             "timezone",
             "on",
             "infrastructure",
+            "aws_role",
             "timeout",
             "retries",
             "overlap",
@@ -123,7 +126,7 @@ fn first_workload_error(kind: &str, value: &Value, original: Error) -> Error {
 fn normalize_resource(r: &Req, resource: Resource) -> Result<(DeclKind, AppDecl)> {
     if !matches!(
         resource.kind.as_str(),
-        "app" | "job" | "webhook" | "machine_scale" | "usage_webhook"
+        "app" | "job" | "webhook" | "machine_scale" | "usage_webhook" | "updates"
     ) {
         return Err(Error::invalid_at("kind", "unknown deployment resource"));
     }
@@ -154,6 +157,17 @@ fn normalize_resource(r: &Req, resource: Resource) -> Result<(DeclKind, AppDecl)
             crate::webhooks::target::check_declared(&r.ctx.cfg, state, &spec.url)?;
             (DeclKind::UsageWebhook, "usage_webhook".into(), normalized)
         }
+        "updates" => {
+            let spec: wire::Updates = wire::from_value(&internal)?;
+            let normalized = normalize::updates(&spec)?;
+            if let Some(source) = &spec.source {
+                let (_, state) = voter(&r.ctx)?;
+                crate::webhooks::target::policy(&r.ctx.cfg, state)?
+                    .check_url("source", source)
+                    .map_err(normalize::update_source)?;
+            }
+            (DeclKind::Updates, "updates".into(), normalized)
+        }
         _ => return Err(Error::invalid_at("kind", "unknown deployment resource")),
     };
     Ok((
@@ -172,20 +186,39 @@ fn normalize_resource(r: &Req, resource: Resource) -> Result<(DeclKind, AppDecl)
     ))
 }
 
+/// Lookups at once in one registry.
+const PINS_PER_REGISTRY: usize = 4;
+
+/// Pins every image that is not pinned yet. The images are looked up at the same time; the
+/// error of the first in document order is the answer.
 async fn resolve(r: &Req, batch: &mut DeploymentBatch, refresh: bool) -> Result<()> {
     let (_, state) = voter(&r.ctx)?;
     // Keyed by the image and its credentials: two resources may pull one image with
     // different logins.
-    let mut resolved = BTreeMap::<(String, String), ImagePin>::new();
-    let mut pinner = None;
-    for ((kind, resource), &pos) in batch.resources.iter_mut().zip(&batch.positions) {
+    let mut lookups = Vec::new();
+    let mut asked = BTreeMap::<(String, String), usize>::new();
+    let mut waiting = Vec::new();
+    let mut builtin = Vec::new();
+    for (n, ((kind, resource), &pos)) in batch.resources.iter().zip(&batch.positions).enumerate() {
         let stored = match kind {
             DeclKind::App if !refresh => state.app_decl(&resource.id)?.map(|s| s.resolved_images),
             DeclKind::Cron if !refresh => state.cron_decl(&resource.id)?.map(|(_, p, _)| p),
             _ => None,
         };
-        for (image, pin) in &mut resource.images {
+        for image in resource.images.keys() {
             if stored.as_ref().is_some_and(|p| p.contains_key(image)) {
+                continue;
+            }
+            // (1.2.6) No registry decides what a built-in image is, so `refresh_images` leaves it.
+            if let Some(name) = crate::builtin::word(image) {
+                let pinned = *kind == DeclKind::Cron
+                    && state
+                        .cron_decl(&resource.id)?
+                        .is_some_and(|(_, p, _)| p.contains_key(image));
+                if !pinned {
+                    let pin = crate::builtin::pin(name).map_err(|e| batch::at(pos, e))?;
+                    builtin.push((n, image.clone(), pin));
+                }
                 continue;
             }
             let credentials = deploy::image_credentials(&resource.declared, image);
@@ -193,24 +226,53 @@ async fn resolve(r: &Req, batch: &mut DeploymentBatch, refresh: bool) -> Result<
                 image.clone(),
                 serde_json::to_string(&credentials).unwrap_or_default(),
             );
-            if let Some(p) = resolved.get(&key) {
-                *pin = p.clone();
-                continue;
-            }
-            let resolver = match &pinner {
-                Some(p) => p,
-                None => pinner.insert(deploy::Pinner::new(r)?),
-            };
-            let p = resolver
+            let lookup = *asked.entry(key).or_insert_with(|| {
+                lookups.push((image.clone(), credentials, pos));
+                lookups.len() - 1
+            });
+            waiting.push((n, image.clone(), lookup));
+        }
+    }
+    let mut pinned = |n: usize, image: String, pin: StoredPin| {
+        batch.resources[n].1.images.insert(
+            image,
+            ImagePin::Resolved {
+                reference: pin.reference,
+                architectures: pin.platforms,
+            },
+        );
+    };
+    for (n, image, pin) in builtin {
+        pinned(n, image, pin);
+    }
+    if lookups.is_empty() {
+        return Ok(());
+    }
+    let pinner = deploy::Pinner::new(r)?;
+    let mut registries = BTreeMap::<&str, tokio::sync::Semaphore>::new();
+    for (image, ..) in &lookups {
+        registries
+            .entry(image_host(image))
+            .or_insert_with(|| tokio::sync::Semaphore::new(PINS_PER_REGISTRY));
+    }
+    let (pinner, registries) = (&pinner, &registries);
+    let pins: Vec<StoredPin> = lookups
+        .iter()
+        .map(|(image, credentials, pos)| async move {
+            let _turn = registries[image_host(image)]
+                .acquire()
+                .await
+                .map_err(Error::internal)?;
+            pinner
                 .pin(image, "image", credentials.as_ref())
                 .await
-                .map_err(|e| batch::at(pos, e))?;
-            *pin = ImagePin::Resolved {
-                reference: p.reference,
-                architectures: p.platforms,
-            };
-            resolved.insert(key, pin.clone());
-        }
+                .map_err(|e| batch::at(*pos, e))
+        })
+        .collect::<FuturesOrdered<_>>()
+        .try_collect()
+        .await?;
+    for (n, image, lookup) in waiting {
+        pinned(n, image, pins[lookup].clone());
     }
     Ok(())
 }
@@ -262,7 +324,7 @@ fn invalid_review() -> Error {
 }
 
 pub async fn deploy(uri: Uri, r: Req) -> ApiResult {
-    let req: Request = r.json()?;
+    let req: Request = r.json().map_err(batch::in_body)?;
     let (cluster, state) = voter(&r.ctx)?;
     let actor = r.caller.token_id();
     // Direct app updates can be linearized by the write itself. Only defer
@@ -321,6 +383,19 @@ pub async fn deploy(uri: Uri, r: Req) -> ApiResult {
     // A prior receipt authenticates the request bytes, not present-day authority.
     // Recheck the workload incarnation and protected bindings even on a replay.
     batch::preflight(state, &batch)?;
+    if let Some((what, pos)) = batch
+        .resources
+        .iter()
+        .zip(&batch.positions)
+        .find_map(|((_, d), &pos)| Some((crate::state::responders::since_126(&d.declared)?, pos)))
+        && let Some(old) = state.older_daemon(crate::state::SINCE_126)?
+    {
+        return Err(Error::unavailable(format!(
+            "resources[{pos}]: a machine of this cluster runs nca {old}, which does not know \
+             {what}; try again when every machine is updated"
+        ))
+        .into());
+    }
     if let Some(saved) = receipt {
         let outcome: Response = serde_json::from_value(saved).map_err(Error::internal)?;
         return http::ok(&deploy::outcome_value(outcome?)?);
@@ -341,8 +416,8 @@ pub async fn deploy(uri: Uri, r: Req) -> ApiResult {
             batch.adopt,
             req.refresh_images
         ]);
-        hex::encode(ring::digest::digest(
-            &ring::digest::SHA256,
+        hex::encode(aws_lc_rs::digest::digest(
+            &aws_lc_rs::digest::SHA256,
             &normalize::canonical_bytes(&value),
         ))
     };

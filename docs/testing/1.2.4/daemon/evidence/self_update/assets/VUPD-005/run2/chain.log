@@ -1,0 +1,43 @@
+12:09:10 begin a; waited 60s;  12:09:09 up 2 days, 12:52,  1 user,  load average: 6.51, 11.57, 12.87; compile jobs: 0
+12:12:59 run.sh a exit 0
+12:12:59 analyze a exit 0
+on_point True missing [] {'1_one_complete_binary': True, '2_nca_version_runs': True, '3_active_within_120s': True, '4_all_on_B_within_600s': True, '5_idle_no_target': True, '6_events': True, '7_no_failed_request': True, '9_runs_A_or_B_and_rejoined': True}
+requests 1363 failed 0 max_ms 21.9 back 2.43 all_B 109.151
+12:12:59 caddy: nca-caddy caddy:2.11.3;nca-caddy-dns coredns/coredns:1.13.1;nca-caddy caddy:2.11.3;nca-caddy-dns coredns/coredns:1.13.1;
+12:13:00 begin b; waited 0s;  12:13:00 up 2 days, 12:56,  1 user,  load average: 4.67, 7.27, 10.78; compile jobs: 0
+12:16:47 run.sh b exit 0
+12:16:47 analyze b exit 0
+on_point True missing [] {'1_one_complete_binary': True, '2_nca_version_runs': True, '3_active_within_120s': True, '4_all_on_B_within_600s': True, '5_idle_no_target': True, '6_events': True, '7_no_failed_request': True, '9_runs_A_or_B_and_rejoined': True}
+requests 1323 failed 0 max_ms 13.4 back 3.61 all_B 104.156
+12:16:47 caddy: nca-caddy caddy:2.11.3;nca-caddy-dns coredns/coredns:1.13.1;nca-caddy caddy:2.11.3;nca-caddy-dns coredns/coredns:1.13.1;
+12:16:47 begin c; waited 0s;  12:16:47 up 2 days, 13:00,  1 user,  load average: 3.87, 5.90, 9.51; compile jobs: 0
+12:20:26 run.sh c exit 0
+12:20:26 analyze c exit 0
+on_point True missing [] {'1_one_complete_binary': True, '2_nca_version_runs': True, '3_active_within_120s': True, '4_all_on_B_within_600s': True, '5_idle_no_target': True, '6_events': True, '7_no_failed_request': True, '9_runs_A_or_B_and_rejoined': True}
+requests 1287 failed 0 max_ms 11.6 back 2.494 all_B 101.087
+12:20:26 caddy: nca-caddy caddy:2.11.3;nca-caddy-dns coredns/coredns:1.13.1;nca-caddy caddy:2.11.3;nca-caddy-dns coredns/coredns:1.13.1;
+12:20:26 begin d; waited 0s;  12:20:26 up 2 days, 13:03,  1 user,  load average: 1.94, 4.14, 8.07; compile jobs: 0
+12:23:51 run.sh d exit 0
+12:23:51 analyze d exit 0
+on_point True missing [] {'1_one_complete_binary': True, '2_nca_version_runs': True, '3_active_within_120s': True, '4_all_on_B_within_600s': True, '5_idle_no_target': True, '6_events': True, '7_no_failed_request': True, '9_runs_A_or_B_and_rejoined': True}
+requests 1282 failed 0 max_ms 12.1 back 2.727 all_B 101.178
+12:23:51 caddy: nca-caddy caddy:2.11.3;nca-caddy-dns coredns/coredns:1.13.1;nca-caddy caddy:2.11.3;nca-caddy-dns coredns/coredns:1.13.1;
+12:23:51 begin e; waited 0s;  12:23:51 up 2 days, 13:07,  1 user,  load average: 1.41, 2.75, 6.74; compile jobs: 0
+12:27:52 run.sh e exit 0
+12:27:52 analyze e exit 0
+on_point True missing [] {'1_one_complete_binary': True, '2_nca_version_runs': True, '3_active_within_120s': True, '4_all_on_B_within_600s': True, '5_idle_no_target': True, '6_events': True, '7_no_failed_request': True, '9_runs_A_or_B_and_rejoined': True}
+requests 1624 failed 0 max_ms 16.0 back 31.985 all_B 135.144
+12:27:52 caddy: nca-caddy caddy:2.11.3;nca-caddy-dns coredns/coredns:1.13.1;nca-caddy caddy:2.11.3;nca-caddy-dns coredns/coredns:1.13.1;
+12:27:52 begin f; waited 0s;  12:27:52 up 2 days, 13:11,  1 user,  load average: 4.02, 3.31, 6.04; compile jobs: 0
+12:31:25 run.sh f exit 0
+12:31:25 analyze f exit 0
+on_point True missing [] {'1_one_complete_binary': True, '2_nca_version_runs': True, '3_active_within_120s': True, '4_all_on_B_within_600s': True, '5_idle_no_target': True, '6_events': True, '7_no_failed_request': True, '8_new_leader_no_repeat': True, '9_runs_A_or_B_and_rejoined': True}
+requests 1293 failed 0 max_ms 12.3 back 2.181 all_B 101.164
+12:31:25 caddy: nca-caddy caddy:2.11.3;nca-caddy-dns coredns/coredns:1.13.1;nca-caddy caddy:2.11.3;nca-caddy-dns coredns/coredns:1.13.1;
+12:31:26 begin control; waited 0s;  12:31:26 up 2 days, 13:14,  1 user,  load average: 3.67, 3.15, 5.40; compile jobs: 0
+12:35:43 run.sh control exit 0
+12:35:43 analyze control exit 0
+on_point True missing [] {'1_one_complete_binary': False, '2_nca_version_runs': False}
+requests 1754 failed 0 max_ms 12.7 back None all_B None
+12:35:43 caddy: nca-caddy caddy:2.11.3;nca-caddy-dns coredns/coredns:1.13.1;nca-caddy caddy:2.11.3;nca-caddy-dns coredns/coredns:1.13.1;
+12:35:43 released: quiet off, t-u5b.done

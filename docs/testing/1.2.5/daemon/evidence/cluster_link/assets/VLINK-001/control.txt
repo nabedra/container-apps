@@ -1,0 +1,193 @@
+
+======== start (control)  [16:56:38Z, 30.16, 30.39, 26.63]
+OBS start: 2026-12-22T16:56:38Z 16:56:38 up 2 days, 17:40,  2 users,  load average: 30.16, 30.39, 26.63
+OBS clone commit 29d2e159
+OBS binary /home/dev/nca127/rel/t-l1/nca-control 08b7ba40ff5e6ed73e4ace4b8d5c46b724df9630dbb3908a0d25fecba52409d8
+OBS nca version: nca 1.2.5 (admin API v3)
+OBS clusters up on the laptop before the start: 9
+
+======== control: the cluster before the link  [17:04:09Z, 38.75, 40.47, 32.25]
+[m1]$ nca setup 
+nca setup on m1: exit 0 after 10.20 s (load 35.25); output:
+cluster         m1 (id e81c6d47-82a6-41d0-b6f4-c64e3b68e3af)
+machine         0000000000000001 at 172.31.181.11:7400
+ca fingerprint  257302f23a2ec3d1ba0dc5d0dd1f5e5dfb433d5c259c6c93bc751ac217ec9d90
+api key         <admin key>
+[m2]$ nca join (after `nca machine invite --role controller` on m1)
+joined as machine 0000000000000002
+[m3]$ nca join (after `nca machine invite --role controller` on m1)
+joined as machine 0000000000000003
+OBS all 3 machines active and voters: True
+OBS POST /v3/deploy (direct) 200 {"action":"created","app_id":null,"changes":[{"action":"create","diff":{"connects_to":{"after":[],"before":null},"id":{"after":"web","before":null},"labels":{"after":{},"before":null},"max_runtime":{"after":null,"before":null},"pod_spec":{"after":{"command":["sh","-c","echo \"ok $STAMP\" > /tmp/inde
+OBS deployment ready
+listening sockets of m1 (unlinked), normalized:
+  tcp *:80 caddy
+  tcp 0.0.0.0:7400 nca
+  tcp 100.64.0.1:53 nca
+  tcp 127.0.0.11:* -
+  tcp 127.0.0.1:2019 caddy
+  tcp 127.0.0.1:2053 coredns
+  tcp 127.0.0.1:2054 nca
+  tcp 127.0.0.1:eph containerd
+  udp 0.0.0.0:7400 nca
+  udp 0.0.0.0:eph -
+  udp 100.64.0.1:53 nca
+  udp 127.0.0.11:* -
+  udp 127.0.0.1:2053 coredns
+  udp [::]:eph -
+listening sockets of m2 (unlinked), normalized:
+  tcp 0.0.0.0:7400 nca
+  tcp 100.64.1.1:53 nca
+  tcp 127.0.0.11:* -
+  tcp 127.0.0.1:eph containerd
+  udp 0.0.0.0:7400 nca
+  udp 0.0.0.0:eph -
+  udp 100.64.1.1:53 nca
+  udp 127.0.0.11:* -
+  udp [::]:eph -
+listening sockets of m3 (unlinked), normalized:
+  tcp 0.0.0.0:7400 nca
+  tcp 100.64.2.1:53 nca
+  tcp 127.0.0.11:* -
+  tcp 127.0.0.1:eph containerd
+  udp 0.0.0.0:7400 nca
+  udp 0.0.0.0:eph -
+  udp 100.64.2.1:53 nca
+  udp 127.0.0.11:* -
+  udp [::]:eph -
+
+======== control: the link added  [17:04:58Z, 28.49, 37.33, 31.61]
+[m1]$ nca setup <token a> 
+nca setup on m1: exit 0 after 1.33 s (load 28.49); output:
+website         platform.test, which calls this cluster "acme-prod"
+link            link_420089233ba1
+scope           admin (everything except backups, API keys, inviting controllers and other links)
+OBS control: nca setup <token> exit 0 after 1.33 s
+[m1]$ nca link list   (exit 0)
+ID                 URL                         SCOPE  STATE      LAST ANSWER
+link_420089233ba1  https://platform.test/link  admin  connected  2026-12-22T17:05:01Z
+OBS control: GET /v3/info through the link: 200
+listening sockets of m1 (linked), normalized:
+  tcp *:80 caddy
+  tcp 0.0.0.0:7400 nca
+  tcp 0.0.0.0:7401 nca
+  tcp 100.64.0.1:53 nca
+  tcp 127.0.0.11:* -
+  tcp 127.0.0.1:2019 caddy
+  tcp 127.0.0.1:2053 coredns
+  tcp 127.0.0.1:2054 nca
+  tcp 127.0.0.1:eph containerd
+  udp 0.0.0.0:7400 nca
+  udp 0.0.0.0:eph -
+  udp 100.64.0.1:53 nca
+  udp 127.0.0.11:* -
+  udp 127.0.0.1:2053 coredns
+  udp [::]:eph -
+listening sockets of m2 (linked), normalized:
+  tcp 0.0.0.0:7400 nca
+  tcp 100.64.1.1:53 nca
+  tcp 127.0.0.11:* -
+  tcp 127.0.0.1:eph containerd
+  udp 0.0.0.0:7400 nca
+  udp 0.0.0.0:eph -
+  udp 100.64.1.1:53 nca
+  udp 127.0.0.11:* -
+  udp [::]:eph -
+listening sockets of m3 (linked), normalized:
+  tcp 0.0.0.0:7400 nca
+  tcp 100.64.2.1:53 nca
+  tcp 127.0.0.11:* -
+  tcp 127.0.0.1:eph containerd
+  udp 0.0.0.0:7400 nca
+  udp 0.0.0.0:eph -
+  udp 100.64.2.1:53 nca
+  udp 127.0.0.11:* -
+  udp [::]:eph -
+OBS control: from the WSL host: {'172.31.181.11:7401': 'open', '172.31.181.12:7401': 'ConnectionRefusedError', '172.31.181.13:7401': 'ConnectionRefusedError'}
+OBS control: probe: {"from_ms": 1797959098863, "to_ms": 1797959123933, "targets": {"172.31.181.11:80": {"connected": 0, "refused": 0, "timeout": 13, "other": {}}, "172.31.181.11:443": {"connected": 0, "refused": 0, "timeout": 13, "other": {}}, "172.31.181.11:7400": {"connected": 0, "refused": 0, "timeout": 13, "other": {}}, "172.31.181.11:7401": {"connected": 0, "refused": 0, "timeout": 13, "other": {}}, "172.31.181.12:80": {"connected": 0, "refused": 0, "timeout": 13, "other": {}}, "172.31.181.12:443": {"connected": 0, "refused": 0, "timeout": 13, "other": {}}, "172.31.181.12:7400": {"connected": 0, "refused": 0, "timeout": 13, "other": {}}, "172.31.181.12:7401": {"connected": 0, "refused": 0, "timeout": 13, "other": {}}, "172.31.181.13:80": {"connected": 0, "refused": 0, "timeout": 13, "other": {}}, "172.31.181.13:443": {"connected": 0, "refused": 0, "timeout": 13, "other": {}}, "172.31.181.13:7400": {"connected": 0, "refused": 0, "timeout": 13, "other": {}}, "172.31.181.13:7401": {"connected": 0, "refused": 0, "timeout": 13, "other": {}}, "127.0.0.1:443": {"connected": 25, "refused": 0, "timeout": 0, "other": {}}}}
+OBS control: flows: {
+ "from_inside": {
+  "172.31.181.11 > 198.18.181.10:443": {
+   "syn": 15,
+   "accepted": 15
+  }
+ },
+ "from_outside": {
+  "198.18.181.10 > 172.31.181.11:7400": {
+   "syn": 12,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.11:443": {
+   "syn": 12,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.11:7401": {
+   "syn": 12,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.12:443": {
+   "syn": 12,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.11:80": {
+   "syn": 12,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.12:7400": {
+   "syn": 12,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.12:7401": {
+   "syn": 11,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.13:443": {
+   "syn": 12,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.13:80": {
+   "syn": 12,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.13:7400": {
+   "syn": 12,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.12:80": {
+   "syn": 12,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.13:7401": {
+   "syn": 12,
+   "accepted": 0
+  }
+ },
+ "not_tcp": {},
+ "syn_times_to_platform": {
+  "172.31.181.11": [
+   1797959100.180038,
+   1797959101.12689,
+   1797959103.129118,
+   1797959103.138826,
+   1797959103.140301,
+   1797959105.140371,
+   1797959107.141482,
+   1797959109.142281,
+   1797959111.143431,
+   1797959113.146037,
+   1797959115.14627,
+   1797959117.1469,
+   1797959119.148399,
+   1797959121.149749,
+   1797959123.151092
+  ]
+ },
+ "inside_to_other_than_platform": [],
+ "accepted_from_outside": []
+}
+OBS control: compare (first: before the link, second: with it): {"m1": {"only_first": [], "only_second": ["tcp 0.0.0.0:7401 nca"], "lines": [14, 15]}, "m2": {"only_first": [], "only_second": [], "lines": [9, 9]}, "m3": {"only_first": [], "only_second": [], "lines": [9, 9]}}
+
+======== teardown  [17:05:25Z, 34.33, 37.94, 31.96]
+removed every nca-l1c-* object; the logs stay in /home/dev/nca127/live-nca-l1c
+OBS left with prefix nca-l1c-: []
+OBS end: 2026-12-22T17:05:30Z 17:05:30 up 2 days, 17:48,  2 users,  load average: 35.02, 38.02, 32.02

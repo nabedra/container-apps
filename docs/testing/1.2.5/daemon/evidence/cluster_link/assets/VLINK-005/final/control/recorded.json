@@ -1,0 +1,143 @@
+{
+ "limits": [
+  {
+   "machine": "m4",
+   "name": "nca-web-main-0-g1",
+   "pod": "web/main/0",
+   "id": "73452af36a48",
+   "NanoCpus": 50000000,
+   "CpuQuota": 0,
+   "CpuPeriod": 0,
+   "CpuShares": 51,
+   "Memory": 67108864,
+   "MemoryReservation": 33554432,
+   "cgroup": "/sys/fs/cgroup/system.slice/docker-73452af36a48ad6005121d2aa7ccf3fa7509de64bd429a1c0e41d7b0eebce7d1.scope",
+   "cpu.max": "5000 100000",
+   "memory.max": "67108864",
+   "cpu.weight": "2"
+  },
+  {
+   "machine": "m4",
+   "name": "nca-caddy",
+   "pod": null,
+   "id": "b606cc4a8cad",
+   "NanoCpus": 0,
+   "CpuQuota": 0,
+   "CpuPeriod": 0,
+   "CpuShares": 0,
+   "Memory": 0,
+   "MemoryReservation": 0,
+   "cgroup": "/sys/fs/cgroup/system.slice/docker-b606cc4a8cad2c711413107eabd14b441db6113a07b4c226445a10a12a397dec.scope",
+   "cpu.max": "max 100000",
+   "memory.max": "max",
+   "cpu.weight": "100"
+  },
+  {
+   "machine": "m4",
+   "name": "nca-caddy-dns",
+   "pod": null,
+   "id": "7a9a853dd3bc",
+   "NanoCpus": 0,
+   "CpuQuota": 0,
+   "CpuPeriod": 0,
+   "CpuShares": 0,
+   "Memory": 0,
+   "MemoryReservation": 0,
+   "cgroup": "/sys/fs/cgroup/system.slice/docker-7a9a853dd3bc3c069887bc05284bcc4011aeaa01065c99569c62b6d1b4bfe99e.scope",
+   "cpu.max": "max 100000",
+   "memory.max": "max",
+   "cpu.weight": "100"
+  },
+  {
+   "machine": "m5",
+   "name": "nca-web-main-1-g1",
+   "pod": "web/main/1",
+   "id": "649fdaf4c6a1",
+   "NanoCpus": 50000000,
+   "CpuQuota": 0,
+   "CpuPeriod": 0,
+   "CpuShares": 51,
+   "Memory": 67108864,
+   "MemoryReservation": 33554432,
+   "cgroup": "/sys/fs/cgroup/system.slice/docker-649fdaf4c6a109057202a7a0ed181bccc121cf15f148744ed4297ae5febe53fc.scope",
+   "cpu.max": "5000 100000",
+   "memory.max": "67108864",
+   "cpu.weight": "2"
+  },
+  {
+   "machine": "m5",
+   "name": "nca-caddy",
+   "pod": null,
+   "id": "7c8e7543688d",
+   "NanoCpus": 0,
+   "CpuQuota": 0,
+   "CpuPeriod": 0,
+   "CpuShares": 0,
+   "Memory": 0,
+   "MemoryReservation": 0,
+   "cgroup": "/sys/fs/cgroup/system.slice/docker-7c8e7543688df03d980ac04b847cf682c59f356d6b2e0fddf7d19670ab05c974.scope",
+   "cpu.max": "max 100000",
+   "memory.max": "max",
+   "cpu.weight": "100"
+  },
+  {
+   "machine": "m5",
+   "name": "nca-caddy-dns",
+   "pod": null,
+   "id": "abb4a7e189a5",
+   "NanoCpus": 0,
+   "CpuQuota": 0,
+   "CpuPeriod": 0,
+   "CpuShares": 0,
+   "Memory": 0,
+   "MemoryReservation": 0,
+   "cgroup": "/sys/fs/cgroup/system.slice/docker-abb4a7e189a574c740884b9a03721f513c76027bf2e8af8b44a1bc7c3dd5a36c.scope",
+   "cpu.max": "max 100000",
+   "memory.max": "max",
+   "cpu.weight": "100"
+  }
+ ],
+ "pods_at_start": [
+  {
+   "id": "web:0:58",
+   "machine": "m4",
+   "addresses": [
+    "100.64.3.2"
+   ],
+   "ready": true
+  },
+  {
+   "id": "web:1:58",
+   "machine": "m5",
+   "addresses": [
+    "100.64.4.2"
+   ],
+   "ready": true
+  }
+ ],
+ "recorders_after_8s": {
+  "m1": "14224 pods.jsonl\n    0 watch.err\n14224 total\n",
+  "m4": " 7805 sample.jsonl\n 5504 cap.pcap\n    0 sample.err\n  214 tcpdump.err\n13523 total\n==> sample.err <==\n\n==> tcpdump.err <==\ntcpdump: WARNING: any: That device doesn't support promiscuous mode\n(Promiscuous mode not supported on the \"any\" device)\ntcpdump: listening on any, link-type LINUX_SLL2 (Linux cooked v2), snapshot length 512 bytes\n",
+  "m5": " 7796 sample.jsonl\n 7856 cap.pcap\n    0 sample.err\n  214 tcpdump.err\n15866 total\n==> sample.err <==\n\n==> tcpdump.err <==\ntcpdump: WARNING: any: That device doesn't support promiscuous mode\n(Promiscuous mode not supported on the \"any\" device)\ntcpdump: listening on any, link-type LINUX_SLL2 (Linux cooked v2), snapshot length 512 bytes\n"
+ },
+ "client_ip": "172.31.185.3",
+ "client_started_at": 1798012787.0911012,
+ "pods_at_end": [
+  {
+   "id": "web:0:58",
+   "machine": "m4",
+   "addresses": [
+    "100.64.3.2"
+   ],
+   "ready": true
+  },
+  {
+   "id": "web:1:58",
+   "machine": "m5",
+   "addresses": [
+    "100.64.4.2"
+   ],
+   "ready": true
+  }
+ ]
+}

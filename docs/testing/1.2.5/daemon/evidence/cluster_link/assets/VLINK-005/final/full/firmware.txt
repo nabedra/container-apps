@@ -1,0 +1,10 @@
+before the client starts m1: daemon pid 1665, entries of /sys/class/dmi/id as it sees it: 0; lines with firmware_cloud: 2, of them naming no supported cloud: 2; lines naming 169.254: 0
+before the client starts m2: daemon pid 1656, entries of /sys/class/dmi/id as it sees it: 0; lines with firmware_cloud: 2, of them naming no supported cloud: 2; lines naming 169.254: 0
+before the client starts m3: daemon pid 1652, entries of /sys/class/dmi/id as it sees it: 0; lines with firmware_cloud: 2, of them naming no supported cloud: 2; lines naming 169.254: 0
+before the client starts m4: daemon pid 1653, entries of /sys/class/dmi/id as it sees it: 0; lines with firmware_cloud: 2, of them naming no supported cloud: 2; lines naming 169.254: 0
+before the client starts m5: daemon pid 1656, entries of /sys/class/dmi/id as it sees it: 0; lines with firmware_cloud: 2, of them naming no supported cloud: 2; lines naming 169.254: 0
+at the end m1: daemon pid 288, entries of /sys/class/dmi/id as it sees it: 0; lines with firmware_cloud: 4, of them naming no supported cloud: 4; lines naming 169.254: 0
+at the end m2: daemon pid 253, entries of /sys/class/dmi/id as it sees it: 0; lines with firmware_cloud: 3, of them naming no supported cloud: 3; lines naming 169.254: 0
+at the end m3: daemon pid 251, entries of /sys/class/dmi/id as it sees it: 0; lines with firmware_cloud: 3, of them naming no supported cloud: 3; lines naming 169.254: 0
+at the end m4: daemon pid 1653, entries of /sys/class/dmi/id as it sees it: 0; lines with firmware_cloud: 2, of them naming no supported cloud: 2; lines naming 169.254: 0
+at the end m5: daemon pid 1656, entries of /sys/class/dmi/id as it sees it: 0; lines with firmware_cloud: 2, of them naming no supported cloud: 2; lines naming 169.254: 0

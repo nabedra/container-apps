@@ -12,7 +12,7 @@ LIVE_MEMORY=${LIVE_MEMORY:-3g}
 # Extra `docker run` words for the machine containers, word-split (REC-020's virtual machine passes
 # "--restart unless-stopped --stop-timeout 120": the machine starts again with its host).
 LIVE_RUN_EXTRA=${LIVE_RUN_EXTRA:-}
-# Four machines by default: m1 (init), m2 and m4 (controllers), m3 (worker). Three controllers
+# Four machines by default: m1 (`nca setup`), m2 and m4 (controllers), m3 (worker). Three controllers
 # give a Raft group of three voters, so the cluster survives the loss of one (LIVE_MACHINES=3
 # starts m1-m3 only; steps that need m4 then report FAIL).
 case ${LIVE_MACHINES:-4} in
@@ -23,14 +23,22 @@ GATEWAY=${LIVE_SUBNET_PREFIX}.1
 # The client container (Python 3.11 and the SDK source only; no nca) on the same network.
 CLIENT_IMAGE=${CLIENT_IMAGE:-python:3.11-slim-bookworm}
 CLIENT_IP=${LIVE_SUBNET_PREFIX}.30
-# Small public images, pulled once on the host and loaded into each inner engine. CADDY_IMAGE
-# is the image the daemon's Caddy proxy runs (`proxy::CADDY_IMAGE`); keep the two equal.
-CADDY_IMAGE=${CADDY_IMAGE:-caddy:2.10.2}
-# RESOLVER_IMAGE: the stock CoreDNS container that answers Caddy's upstream lookups on every ingress
-# machine (`proxy::RESOLVER_IMAGE`, decision 71). Keep it equal to the constant, or every machine pulls
-# it from Docker Hub when its proxy starts.
+# The two images the ingress of 1.2.5 and older runs (Caddy, and the CoreDNS that answers its lookups).
+# From 1.2.6 on the ingress is part of `nca` and needs no image, so only a cluster that starts on an older
+# version gets them: when $NCA_BIN is one, or when the check says so with LIVE_CADDY=yes because it puts
+# the older binary on the machines itself. The names stay set for the fixtures of older versions.
+CADDY_IMAGE=${CADDY_IMAGE:-caddy:2.11.3}
 RESOLVER_IMAGE=${RESOLVER_IMAGE:-coredns/coredns:1.13.1}
-LIVE_IMAGES=(nginx:stable-alpine nginx:mainline-alpine busybox:stable "$CADDY_IMAGE" "$RESOLVER_IMAGE")
+INGRESS_IMAGES=()
+starts_with_caddy() {
+	[ -z "${LIVE_CADDY:-}" ] || { [ "$LIVE_CADDY" = yes ]; return; }
+	local version
+	version=$("${NCA_BIN:-false}" --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1) || return 1
+	[ "$version" != 1.2.6 ] && [ "$(printf '%s\n' "$version" 1.2.6 | sort -V | head -n 1)" = "$version" ]
+}
+if starts_with_caddy; then INGRESS_IMAGES=("$CADDY_IMAGE" "$RESOLVER_IMAGE"); fi
+# Small public images, pulled once on the host and loaded into each inner engine.
+LIVE_IMAGES=(nginx:stable-alpine nginx:mainline-alpine busybox:stable "${INGRESS_IMAGES[@]}")
 
 FAILED=0
 declare -A STEP_OK=()
@@ -243,7 +251,8 @@ start_client() {
 # cx ARGS...: run in the client container.
 cx() { timeout "${CX_TIMEOUT:-600}" docker exec -i "$(ctr client)" "$@"; }
 
-now_ms() { date +%s%3N; }
+# Not `date +%s%3N`: the date of Ubuntu 26.04 drops the leading zeros of the milliseconds.
+now_ms() { local t=${EPOCHREALTIME/[.,]/}; echo $((t / 1000)); }
 # timing NAME START_MS: appends "NAME seconds" to the timings file.
 timing() {
 	local ms=$(($(now_ms) - $2))

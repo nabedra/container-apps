@@ -115,7 +115,7 @@ pub(crate) fn by_job(c: &Connection, scope: &str, job: &str) -> Result<Option<Cr
 /// canonical image -> pinned reference map.
 fn effective_hash(declared: &Value, pins: &StoredPins) -> Vec<u8> {
     let images = serde_json::to_value(deploy::plain_images(pins)).unwrap_or(Value::Null);
-    let mut ctx = ring::digest::Context::new(&ring::digest::SHA256);
+    let mut ctx = aws_lc_rs::digest::Context::new(&aws_lc_rs::digest::SHA256);
     ctx.update(&crate::v2::normalize::canonical_bytes(declared));
     ctx.update(b"\n");
     ctx.update(&crate::v2::normalize::canonical_bytes(&images));
@@ -168,7 +168,13 @@ pub(crate) fn deploy(
                     ))
                 })?,
         };
-        pins.insert(image.clone(), p);
+        // (1.2.6) Only `MoveBuiltinImage` changes a pinned built-in image: a preview or a controller
+        // of before an update can't take it back.
+        let kept = stored
+            .as_ref()
+            .filter(|_| crate::builtin::word(image).is_some())
+            .and_then(|s| s.pins.get(image));
+        pins.insert(image.clone(), kept.cloned().unwrap_or(p));
     }
     if !pins.contains_key(&spec.pod_spec.image) {
         return Err(Error::invalid_at(
@@ -371,6 +377,7 @@ pub(super) fn job_of(id: &str, spec: &wire::Cron, pins: &StoredPins) -> Job {
         stop_timeout: spec.pod_spec.stop_timeout,
         files: spec.pod_spec.files.clone(),
         requires: spec.pod_spec.requires.clone(),
+        aws_role: spec.aws_role,
     }
 }
 
@@ -444,6 +451,90 @@ fn materialize(
     Ok(())
 }
 
+// ───────────────────────────── built-in images (1.2.6) ─────────────────────────────
+
+/// Whether a job has the built-in image `image`, pinned to something other than `not`.
+pub(crate) fn has_builtin(c: &Connection, image: &str, not: Option<&str>) -> Result<bool> {
+    let mut st = c.prepare_cached(
+        "SELECT resolved_images FROM decl
+         WHERE kind = 'cron' AND json_extract(declared, '$.pod_spec.image') = ?1",
+    )?;
+    let mut rows = st.query([image])?;
+    while let Some(row) = rows.next()? {
+        let pins: StoredPins = serde_json::from_str(&row.get::<_, String>(0)?)?;
+        if not.is_none() || pins.get(image).map(|p| p.reference.as_str()) != not {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// `MoveBuiltinImage`. No deployment: the declaration, its revision and its history stay, so a
+/// client that holds the job's version can still change it. The hash follows, or the same
+/// deploy again would look like a change.
+pub(crate) fn move_builtin(ctx: &Ctx<'_>, image: &str, reference: &str) -> Response {
+    let ids: Vec<String> = ctx
+        .c
+        .prepare_cached(
+            "SELECT id FROM decl
+             WHERE kind = 'cron' AND json_extract(declared, '$.pod_spec.image') = ?1 ORDER BY id",
+        )?
+        .query_map([image], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    let mut applied = false;
+    for id in ids {
+        let Some(mut decl) = load(ctx.c, &id)? else {
+            continue;
+        };
+        if decl
+            .pins
+            .get(image)
+            .is_some_and(|p| p.reference == reference)
+        {
+            continue;
+        }
+        decl.pins.insert(
+            image.to_string(),
+            StoredPin {
+                reference: reference.to_string(),
+                platforms: None,
+            },
+        );
+        ctx.c.execute(
+            "UPDATE decl SET normalized_hash = ?2, resolved_images = ?3
+             WHERE kind = 'cron' AND id = ?1",
+            params![
+                id,
+                effective_hash(&decl.declared, &decl.pins),
+                serde_json::to_string(&decl.pins)?
+            ],
+        )?;
+        let job = job_of(&id, &decl.spec()?, &decl.pins);
+        upsert_row(
+            ctx,
+            Kind::Job,
+            decl.scope(),
+            &id,
+            &serde_json::to_value(&job)?,
+        )?;
+        applied = true;
+    }
+    Ok(Outcome::Applied { applied })
+}
+
+/// The image of the next attempt of a run of `job`, when its built-in image moved meanwhile.
+pub(super) fn follow_builtin(c: &Connection, run: &mut super::RunSpec) -> Result<bool> {
+    let Some(image) = &run.builtin else {
+        return Ok(false);
+    };
+    let Some(pin) = load(c, &run.job.name)?.and_then(|mut d| d.pins.remove(image)) else {
+        return Ok(false);
+    };
+    let moved = pin.reference != run.job.image;
+    run.job.image = pin.reference;
+    Ok(moved)
+}
+
 // ───────────────────────────── RemoveDecl ─────────────────────────────
 
 /// `RemoveDecl { kind: cron }`: idempotent; `conflict` while a run is pending or running.
@@ -502,8 +593,8 @@ fn delete_run(c: &Connection, run: &str) -> Result<()> {
 /// The run id of a scheduled occurrence (the form of [`crate::jobs::new_run_id`]): decided in apply from the occurrence, so two
 /// leaders can never create two runs for one occurrence.
 pub fn occurrence_run_id(key: &str, scheduled_at: Millis) -> JobRunId {
-    let d = ring::digest::digest(
-        &ring::digest::SHA256,
+    let d = aws_lc_rs::digest::digest(
+        &aws_lc_rs::digest::SHA256,
         format!("{key}\0{scheduled_at}").as_bytes(),
     );
     JobRunId(format!("r-{}", hex::encode(&d.as_ref()[..8])))
@@ -534,7 +625,8 @@ pub(crate) fn run_created(ctx: &Ctx<'_>, run: &JobRunId, decl: &CronDecl) -> Res
         infrastructure: spec.infrastructure,
         family: None,
         job: job_of(&decl.id, &spec, &decl.pins),
-        architectures: image_architectures(decl),
+        builtin: crate::builtin::word(&spec.pod_spec.image).map(|_| spec.pod_spec.image.clone()),
+        architectures: image_architectures(ctx.c, decl)?,
         secrets: secret_env(&spec.pod_spec),
     };
     let written = ctx.c.execute(
@@ -599,26 +691,27 @@ pub(crate) fn secrets_app(scope: &str, run: &super::RunSpec) -> App {
     }
 }
 
-/// The architectures the cron's image supports, `[]` for any.
-pub(crate) fn image_architectures(decl: &CronDecl) -> Vec<String> {
+/// The architectures the cron's image supports, `[]` for any: as the registry named them,
+/// else as a machine read them from the image (`read::learned_architectures`).
+pub(crate) fn image_architectures(c: &Connection, decl: &CronDecl) -> Result<Vec<String>> {
     let image = decl
         .declared
         .pointer("/pod_spec/image")
         .and_then(Value::as_str)
         .unwrap_or_default();
-    let mut v: Vec<String> = decl
-        .pins
-        .get(image)
-        .map(|p| {
-            p.platforms
-                .iter()
-                .map(|x| crate::machine::facts::platform_architecture(x))
-                .collect()
-        })
-        .unwrap_or_default();
+    let Some(pin) = decl.pins.get(image) else {
+        return Ok(Vec::new());
+    };
+    let mut v: Vec<String> = match &pin.platforms {
+        Some(platforms) => platforms
+            .iter()
+            .map(|x| crate::machine::facts::platform_architecture(x))
+            .collect(),
+        None => super::read::learned_architectures(c, &pin.reference)?.unwrap_or_default(),
+    };
     v.sort();
     v.dedup();
-    v
+    Ok(v)
 }
 
 /// The scope -> image (as declared and pinned) -> architectures of every v2 cron, merged into
@@ -635,7 +728,7 @@ pub(crate) fn image_platforms(
         };
         after = last.id.clone();
         for d in &page {
-            let archs = image_architectures(d);
+            let archs = image_architectures(c, d)?;
             if archs.is_empty() {
                 continue;
             }

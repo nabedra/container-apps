@@ -1,0 +1,35 @@
+Wed Dec 23 12:19:20 WET 2026
+ 12:19:20 up 3 days, 13:02,  2 users,  load average: 6.17, 7.72, 8.31
+clusters 5
+compile jobs:
+2536963 /home/dev/.cargo/bin/sccache
+2904075 flock -n -o -E 200 /tmp/nca-slot.cargo.1 nice -n 10 cargo build --release --locked
+2904077 /home/dev/.rustup/toolchains/1.94.1-x86_64-unknown-linux-gnu/bin/cargo build --release --locked
+3074746 sccache /home/dev/.rustup/toolchains/1.94.1-x86_64-unknown-linux-gnu/bin/rustc --crate-name nca --edition=2024 src/main.rs --error-format=json --json=di
+3074764 /home/dev/.rustup/toolchains/1.94.1-x86_64-unknown-linux-gnu/bin/rustc --crate-name nca --edition=2024 src/main.rs --error-format=json --json=diagnostic
+containers:
+(a builder of another project) happy_austin nca-u1-client nca-u1-m1 nca-u1-m2 nca-u1-m3 nca-u1-m4 nca-u1-m5 nca-u1-registry nca-u1-source nca-u4-client nca-u4-load-deploy nca-u4-load-mev nca-u4-load-pod nca-u4-load-route nca-u4-load-timeline nca-u4-m1 nca-u4-m2 nca-u4-m3 nca-u4-m4 nca-u4-m5 nca-u4-registry nca-u4-source nca-u5-client nca-u5-load-route nca-u5-load-timeline nca-u5-m1 nca-u5-m2 nca-u5-m3 nca-u5-m4 nca-u5-registry nca-u5-source 
+cpu of containers that are not ours:
+(a builder of another project) 0.00%
+nca-u4-client 0.00%
+nca-u4-load-deploy 0.78%
+nca-u4-load-mev 0.09%
+nca-u4-load-pod 2.35%
+nca-u4-load-route 2.22%
+nca-u4-load-timeline 0.30%
+nca-u4-m1 16.89%
+nca-u4-m2 36.34%
+nca-u4-m3 8.40%
+nca-u4-m4 3.70%
+nca-u4-m5 3.24%
+nca-u4-registry 0.00%
+nca-u4-source 0.01%
+nca-u5-client 0.00%
+nca-u5-load-route 1.39%
+nca-u5-load-timeline 0.38%
+nca-u5-m1 5.59%
+nca-u5-m2 8.08%
+nca-u5-m3 3.53%
+nca-u5-m4 7.67%
+nca-u5-registry 0.00%
+nca-u5-source 1.41%

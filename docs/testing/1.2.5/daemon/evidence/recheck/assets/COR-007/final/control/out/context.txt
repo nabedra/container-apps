@@ -1,0 +1,12 @@
+under sudo: HOME=/root XDG_CONFIG_HOME=/home/runner/.config SUDO_USER=runner
+the user: runner, HOME=/home/runner XDG_CONFIG_HOME=/home/runner/.config
+/etc/environment: XDG_CONFIG_HOME=/home/runner/.config
+755 root:root /home/runner/.config/nca
+600 root:root /home/runner/.config/nca/contexts.json
+/root/.config/nca: absent
+== runner, without sudo: nca context list
+error: unavailable: /home/runner/.config/nca/contexts.json: Permission denied (os error 13)
+exit 1
+== runner, without sudo: nca apps
+error: unavailable: /home/runner/.config/nca/contexts.json: Permission denied (os error 13)
+exit 1

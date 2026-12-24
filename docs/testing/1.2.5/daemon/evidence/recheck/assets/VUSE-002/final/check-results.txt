@@ -1,0 +1,472 @@
+     Running tests/v3_usage_delivery.rs (target/debug/deps/v3_usage_delivery-d76094865a3a2004)
+running 3 tests
+test at_most_16_batches_in_flight ... 2026-12-23T10:57:44.416751Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+OBS  [parallel] 84 requests, 84 unique batches, most records in a batch 1, arrivals per second {0: 16, 2: 16, 4: 10, 8: 16, 10: 16, 12: 10}
+OBS  [parallel] most requests in flight at once at the receiver (each counted from its arrival for 2000 ms): 16
+OK   [parallel] at least 30 batches of one record were sent (84 batches, most records in one 1)
+OK   [parallel] up to 16 batches are in flight at once: the most requests in flight at the receiver was 16
+OK   [parallel] every request was answered 200 and no batch was sent twice (84 requests, 84 batches)
+test delivery_at_least_once_counted_once_over_ten_seeds ... ===== SEED 1 =====
+OBS  [seed 1] deployed the webhook and 13 apps at 1798023482710; workers [("0000000000000004", 16000, 34359738368), ("0000000000000005", 16000, 25769803776), ("0000000000000006", 8000, 17179869184)]
+OBS  [seed 1] leader kill: node 0 was leader, 1 made leader 1027 ms after the kill began; first kill (request held) true, request 32 held; in flight at the receiver 11 just before the kill and 11 just after; node 0 started again by 1085 ms after the kill
+OBS  [seed 1] leader kill: node 1 was leader, 0 made leader 1024 ms after the kill began; first kill (request held) false, request 0 held; in flight at the receiver 11 just before the kill and 11 just after; node 1 started again by 1076 ms after the kill
+OBS  [seed 1] 60 s after the deploy: 100 requests, 33 retried deliveries; stopping the apps
+OBS  [seed 1] apps stopped 61 s after the deploy; quiescence reached 104 s after the deploy
+OK   [seed 1] quiescence: every pod stopped (last stop 61182), a seal 32 s after it was delivered and usage.get() says 0 undelivered, within 300 s
+OBS  [seed 1] GET /v3/usage-webhook at the end: Ok(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:36511/nca/usage"), "version": Number(1)})
+SEED 1: requests 126, unique batches 81, retried deliveries 45, failed answers 45 (500: 17, closed unanswered: 17; 35.7 % of requests), unanswered at the end 11, leader changes 2 (kills; leaders seen in order [0, 1, 0]), unique records 306, batches of 5 records 49, most records in a batch 5, most requests in flight at the receiver 12
+OK   [seed 1] (1) every batch id has the form <cluster_id>.<series>.<seq> (81 of 81)
+OK   [seed 1] (1) every id was received at least once: one cluster {"83a57346-f54a-488c-b853-5c449f874509"}, series {1}, seq 1 to 81 with no seq missing (81 distinct ids, missing [])
+OK   [seed 1] (1) each record id is <batch id>.<index in records> []
+OK   [seed 1] (1) all bodies received under one id are byte for byte the same (45 repeated deliveries) []
+OK   [seed 1] (1) every request's X-NCA-Signature verifies under the declared secret and its t is within 5 s of the arrival [] []
+OBS  [seed 1] 32 ids were received more than once (most attempts 4); 32 of them carry a different t on some attempt
+OK   [seed 1] (2) over the acknowledged (2xx) bodies, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 39 sums) []
+OK   [seed 1] (2) over the every body read, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 39 sums) []
+OBS  [seed 1] (2) over the 13 apps pod_ms 2382299 against 2382299 in the event log; largest difference 1.5: d-a3 cpu_reserved_core_ms: got 45793, oracle 45794.5, diff -1.5, allowed +-18.8 -> ok
+OK   [seed 1] (2) each of the 33 acknowledged machine records holds capacity equal to allocatable times end - start []
+OK   [seed 1] (2) the acknowledged machine records are continuous: no machine time is missing or counted twice []
+OK   [seed 1] (3) no batch holds more than 5 records (most 5; 49 batches hold exactly 5) []
+OK   [seed 1] (3) no batch holds two values of account and split names the one value its records carry [] []
+OK   [seed 1] (3) the app without the label (21 records) is only in batches whose split is null; batches whose split is null hold no record with the label [] []
+OK   [seed 1] (3) the batches' split values are null, a, b and c {None, Some("a"), Some("b"), Some("c")}
+OK   [seed 1] (3) the shortened batch size was reached: 49 batches hold exactly 5 records
+OBS  [seed 1] (4) in order of time 0 violation(s); in order of arrival 0 violation(s)
+OK   [seed 1] (4) for each resource, in order of arrival, each record's start equals the end of the one before []
+OK   [seed 1] no record is empty, holds a zero or ends before it starts []
+OK   [seed 1] (5) at least 20 retried deliveries happened: 45 (126 requests carrying 81 ids; 45 failed answers)
+OK   [seed 1] (5) at least 2 leader changes happened: 2 killed leaders replaced by another node; 2 changes of leader seen by polling (leaders in order [0, 1, 0])
+OK   [seed 1] the first kill came with a request in flight at the receiver Some(KillNote { old: 0, new: 1, hold: true, held_n: 32, in_flight_before: 11, in_flight_after: 11, killed_at_ms: 1798023502399, elected_after_ms: 1027, back_at_ms: 1798023503484 })
+OK   [seed 1] the receiver answered as its schedule says and the schedule fails 31.0 % of the 126 requests (500 answered: 17, closed unanswered: 17, 200 answered: 81, never answered because the leader that sent them was killed: 11) []
+OK   [seed 1] (6) usage.get() at the end reports 0 undelivered, no oldest and no last error Some(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:36511/nca/usage"), "version": Number(1)})
+OK   [seed 1] (6) usage.get() reported a last error while the receiver was failing: 195 of 456 readings carried one; distinct values {"500 Internal Server Error", "the connection ended before an answer came (connection error)"}
+OBS  [seed 1] (6) most batches undelivered in a reading 11; readings with a batch undelivered 227; readings where undelivered > 0 and oldest_undelivered is null or the reverse: 0
+OK   [seed 1] (6) oldest_undelivered is set exactly when batches are undelivered []
+OBS  [seed 1] (6) first failed answer at request 1 (598 ms after the deploy); first reading with a last error after it: Some((269, Some("the connection ended before an answer came (connection error)")))
+OBS  [seed 1] backoff: wait before repeat attempt 2 (gap between arrivals minus the receiver's delay on the failed one): 21 cases, min 1012 ms, median 1124 ms, max 1338 ms
+OBS  [seed 1] backoff: wait before repeat attempt 3 (gap between arrivals minus the receiver's delay on the failed one): 8 cases, min 2037 ms, median 2201 ms, max 2395 ms
+OBS  [seed 1] backoff: wait before repeat attempt 4 (gap between arrivals minus the receiver's delay on the failed one): 3 cases, min 4108 ms, median 4187 ms, max 4292 ms
+OBS  [seed 1] backoff: 0 waits shorter than 1 s with another batch acknowledged in between, 0 shorter than 1 s without one, 13 repeats across a leader kill left out
+OBS  [seed 1] the nodes after the run: leaders in order [0, 1, 0]; killed [0, 1]
+===== SEED 1 done in 108 s: 0 false observation(s) =====
+===== SEED 2 =====
+OBS  [seed 2] deployed the webhook and 13 apps at 1798023591573; workers [("0000000000000004", 16000, 34359738368), ("0000000000000005", 16000, 25769803776), ("0000000000000006", 8000, 17179869184)]
+OBS  [seed 2] leader kill: node 0 was leader, 2 made leader 976 ms after the kill began; first kill (request held) true, request 33 held; in flight at the receiver 11 just before the kill and 11 just after; node 0 started again by 1031 ms after the kill
+OBS  [seed 2] leader kill: node 2 was leader, 0 made leader 974 ms after the kill began; first kill (request held) false, request 0 held; in flight at the receiver 11 just before the kill and 11 just after; node 2 started again by 1025 ms after the kill
+OBS  [seed 2] 60 s after the deploy: 108 requests, 41 retried deliveries; stopping the apps
+OBS  [seed 2] apps stopped 60 s after the deploy; quiescence reached 102 s after the deploy
+OK   [seed 2] quiescence: every pod stopped (last stop 60823), a seal 32 s after it was delivered and usage.get() says 0 undelivered, within 300 s
+OBS  [seed 2] GET /v3/usage-webhook at the end: Ok(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:40487/nca/usage"), "version": Number(1)})
+SEED 2: requests 145, unique batches 92, retried deliveries 53, failed answers 53 (500: 24, closed unanswered: 17; 36.6 % of requests), unanswered at the end 12, leader changes 2 (kills; leaders seen in order [0, 2, 0]), unique records 346, batches of 5 records 56, most records in a batch 5, most requests in flight at the receiver 12
+OK   [seed 2] (1) every batch id has the form <cluster_id>.<series>.<seq> (92 of 92)
+OK   [seed 2] (1) every id was received at least once: one cluster {"3e1df6ef-8cde-410d-843e-57b588de05bb"}, series {1}, seq 1 to 92 with no seq missing (92 distinct ids, missing [])
+OK   [seed 2] (1) each record id is <batch id>.<index in records> []
+OK   [seed 2] (1) all bodies received under one id are byte for byte the same (53 repeated deliveries) []
+OK   [seed 2] (1) every request's X-NCA-Signature verifies under the declared secret and its t is within 5 s of the arrival [] []
+OBS  [seed 2] 37 ids were received more than once (most attempts 4); 37 of them carry a different t on some attempt
+OK   [seed 2] (2) over the acknowledged (2xx) bodies, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 39 sums) []
+OK   [seed 2] (2) over the every body read, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 39 sums) []
+OBS  [seed 2] (2) over the 13 apps pod_ms 2368270 against 2368270 in the event log; largest difference 1.2: d-b1 cpu_reserved_core_ms: got 45532, oracle 45533.2, diff -1.2, allowed +-18.8 -> ok
+OK   [seed 2] (2) each of the 34 acknowledged machine records holds capacity equal to allocatable times end - start []
+OK   [seed 2] (2) the acknowledged machine records are continuous: no machine time is missing or counted twice []
+OK   [seed 2] (3) no batch holds more than 5 records (most 5; 56 batches hold exactly 5) []
+OK   [seed 2] (3) no batch holds two values of account and split names the one value its records carry [] []
+OK   [seed 2] (3) the app without the label (24 records) is only in batches whose split is null; batches whose split is null hold no record with the label [] []
+OK   [seed 2] (3) the batches' split values are null, a, b and c {None, Some("a"), Some("b"), Some("c")}
+OK   [seed 2] (3) the shortened batch size was reached: 56 batches hold exactly 5 records
+OBS  [seed 2] (4) in order of time 0 violation(s); in order of arrival 0 violation(s)
+OK   [seed 2] (4) for each resource, in order of arrival, each record's start equals the end of the one before []
+OK   [seed 2] no record is empty, holds a zero or ends before it starts []
+OK   [seed 2] (5) at least 20 retried deliveries happened: 53 (145 requests carrying 92 ids; 53 failed answers)
+OK   [seed 2] (5) at least 2 leader changes happened: 2 killed leaders replaced by another node; 2 changes of leader seen by polling (leaders in order [0, 2, 0])
+OK   [seed 2] the first kill came with a request in flight at the receiver Some(KillNote { old: 0, new: 2, hold: true, held_n: 33, in_flight_before: 11, in_flight_after: 11, killed_at_ms: 1798023612156, elected_after_ms: 976, back_at_ms: 1798023613187 })
+OK   [seed 2] the receiver answered as its schedule says and the schedule fails 30.3 % of the 145 requests (500 answered: 24, closed unanswered: 17, 200 answered: 92, never answered because the leader that sent them was killed: 12) []
+OK   [seed 2] (6) usage.get() at the end reports 0 undelivered, no oldest and no last error Some(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:40487/nca/usage"), "version": Number(1)})
+OK   [seed 2] (6) usage.get() reported a last error while the receiver was failing: 141 of 434 readings carried one; distinct values {"500 Internal Server Error", "the connection ended before an answer came (connection error)"}
+OBS  [seed 2] (6) most batches undelivered in a reading 11; readings with a batch undelivered 181; readings where undelivered > 0 and oldest_undelivered is null or the reverse: 0
+OK   [seed 2] (6) oldest_undelivered is set exactly when batches are undelivered []
+OBS  [seed 2] (6) first failed answer at request 2 (575 ms after the deploy); first reading with a last error after it: Some((1489, Some("500 Internal Server Error")))
+OBS  [seed 2] backoff: wait before repeat attempt 2 (gap between arrivals minus the receiver's delay on the failed one): 26 cases, min 1004 ms, median 1132 ms, max 1362 ms
+OBS  [seed 2] backoff: wait before repeat attempt 3 (gap between arrivals minus the receiver's delay on the failed one): 6 cases, min 2023 ms, median 2063 ms, max 2325 ms
+OBS  [seed 2] backoff: wait before repeat attempt 4 (gap between arrivals minus the receiver's delay on the failed one): 3 cases, min 2076 ms, median 4057 ms, max 4160 ms
+OBS  [seed 2] backoff: 0 waits shorter than 1 s with another batch acknowledged in between, 0 shorter than 1 s without one, 18 repeats across a leader kill left out
+OBS  [seed 2] the nodes after the run: leaders in order [0, 2, 0]; killed [0, 2]
+===== SEED 2 done in 107 s: 0 false observation(s) =====
+===== SEED 3 =====
+OBS  [seed 3] deployed the webhook and 13 apps at 1798023697787; workers [("0000000000000004", 16000, 34359738368), ("0000000000000005", 16000, 25769803776), ("0000000000000006", 8000, 17179869184)]
+OBS  [seed 3] leader kill: node 0 was leader, 1 made leader 976 ms after the kill began; first kill (request held) true, request 44 held; in flight at the receiver 11 just before the kill and 11 just after; node 0 started again by 1033 ms after the kill
+OBS  [seed 3] leader kill: node 1 was leader, 0 made leader 1026 ms after the kill began; first kill (request held) false, request 0 held; in flight at the receiver 11 just before the kill and 11 just after; node 1 started again by 1078 ms after the kill
+OBS  [seed 3] 60 s after the deploy: 119 requests, 43 retried deliveries; stopping the apps
+OBS  [seed 3] apps stopped 60 s after the deploy; quiescence reached 95 s after the deploy
+OK   [seed 3] quiescence: every pod stopped (last stop 61098), a seal 32 s after it was delivered and usage.get() says 0 undelivered, within 300 s
+OBS  [seed 3] GET /v3/usage-webhook at the end: Ok(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:43645/nca/usage"), "version": Number(1)})
+SEED 3: requests 140, unique batches 90, retried deliveries 50, failed answers 50 (500: 15, closed unanswered: 22; 35.7 % of requests), unanswered at the end 13, leader changes 2 (kills; leaders seen in order [0, 1, 0]), unique records 339, batches of 5 records 54, most records in a batch 5, most requests in flight at the receiver 12
+OK   [seed 3] (1) every batch id has the form <cluster_id>.<series>.<seq> (90 of 90)
+OK   [seed 3] (1) every id was received at least once: one cluster {"2f276db0-08b2-417f-94bd-d26151c16773"}, series {1}, seq 1 to 90 with no seq missing (90 distinct ids, missing [])
+OK   [seed 3] (1) each record id is <batch id>.<index in records> []
+OK   [seed 3] (1) all bodies received under one id are byte for byte the same (50 repeated deliveries) []
+OK   [seed 3] (1) every request's X-NCA-Signature verifies under the declared secret and its t is within 5 s of the arrival [] []
+OBS  [seed 3] 34 ids were received more than once (most attempts 4); 34 of them carry a different t on some attempt
+OK   [seed 3] (2) over the acknowledged (2xx) bodies, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 39 sums) []
+OK   [seed 3] (2) over the every body read, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 39 sums) []
+OBS  [seed 3] (2) over the 13 apps pod_ms 2378537 against 2378537 in the event log; largest difference 2.0: d-c4 cpu_reserved_core_ms: got 45777, oracle 45779.0, diff -2.0, allowed +-18.8 -> ok
+OK   [seed 3] (2) each of the 36 acknowledged machine records holds capacity equal to allocatable times end - start []
+OK   [seed 3] (2) the acknowledged machine records are continuous: no machine time is missing or counted twice []
+OK   [seed 3] (3) no batch holds more than 5 records (most 5; 54 batches hold exactly 5) []
+OK   [seed 3] (3) no batch holds two values of account and split names the one value its records carry [] []
+OK   [seed 3] (3) the app without the label (24 records) is only in batches whose split is null; batches whose split is null hold no record with the label [] []
+OK   [seed 3] (3) the batches' split values are null, a, b and c {None, Some("a"), Some("b"), Some("c")}
+OK   [seed 3] (3) the shortened batch size was reached: 54 batches hold exactly 5 records
+OBS  [seed 3] (4) in order of time 0 violation(s); in order of arrival 0 violation(s)
+OK   [seed 3] (4) for each resource, in order of arrival, each record's start equals the end of the one before []
+OK   [seed 3] no record is empty, holds a zero or ends before it starts []
+OK   [seed 3] (5) at least 20 retried deliveries happened: 50 (140 requests carrying 90 ids; 50 failed answers)
+OK   [seed 3] (5) at least 2 leader changes happened: 2 killed leaders replaced by another node; 2 changes of leader seen by polling (leaders in order [0, 1, 0])
+OK   [seed 3] the first kill came with a request in flight at the receiver Some(KillNote { old: 0, new: 1, hold: true, held_n: 44, in_flight_before: 11, in_flight_after: 11, killed_at_ms: 1798023722331, elected_after_ms: 976, back_at_ms: 1798023723364 })
+OK   [seed 3] the receiver answered as its schedule says and the schedule fails 30.0 % of the 140 requests (500 answered: 15, closed unanswered: 22, 200 answered: 90, never answered because the leader that sent them was killed: 13) []
+OK   [seed 3] (6) usage.get() at the end reports 0 undelivered, no oldest and no last error Some(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:43645/nca/usage"), "version": Number(1)})
+OK   [seed 3] (6) usage.get() reported a last error while the receiver was failing: 156 of 386 readings carried one; distinct values {"500 Internal Server Error", "the connection ended before an answer came (connection error)"}
+OBS  [seed 3] (6) most batches undelivered in a reading 11; readings with a batch undelivered 179; readings where undelivered > 0 and oldest_undelivered is null or the reverse: 0
+OK   [seed 3] (6) oldest_undelivered is set exactly when batches are undelivered []
+OBS  [seed 3] (6) first failed answer at request 4 (536 ms after the deploy); first reading with a last error after it: Some((322, Some("500 Internal Server Error")))
+OBS  [seed 3] backoff: wait before repeat attempt 2 (gap between arrivals minus the receiver's delay on the failed one): 23 cases, min 1008 ms, median 1182 ms, max 1389 ms
+OBS  [seed 3] backoff: wait before repeat attempt 3 (gap between arrivals minus the receiver's delay on the failed one): 6 cases, min 2072 ms, median 2178 ms, max 2295 ms
+OBS  [seed 3] backoff: wait before repeat attempt 4 (gap between arrivals minus the receiver's delay on the failed one): 3 cases, min 4031 ms, median 4051 ms, max 4185 ms
+OBS  [seed 3] backoff: 0 waits shorter than 1 s with another batch acknowledged in between, 0 shorter than 1 s without one, 18 repeats across a leader kill left out
+OBS  [seed 3] the nodes after the run: leaders in order [0, 1, 0]; killed [0, 1]
+===== SEED 3 done in 99 s: 0 false observation(s) =====
+===== SEED 4 =====
+OBS  [seed 4] deployed the webhook and 13 apps at 1798023797012; workers [("0000000000000004", 16000, 34359738368), ("0000000000000005", 16000, 25769803776), ("0000000000000006", 8000, 17179869184)]
+OBS  [seed 4] leader kill: node 0 was leader, 1 made leader 1078 ms after the kill began; first kill (request held) true, request 43 held; in flight at the receiver 1 just before the kill and 1 just after; node 0 started again by 1137 ms after the kill
+OBS  [seed 4] leader kill: node 1 was leader, 0 made leader 1080 ms after the kill began; first kill (request held) false, request 0 held; in flight at the receiver 1 just before the kill and 1 just after; node 1 started again by 1130 ms after the kill
+OBS  [seed 4] 60 s after the deploy: 111 requests, 33 retried deliveries; stopping the apps
+OBS  [seed 4] apps stopped 60 s after the deploy; quiescence reached 104 s after the deploy
+OK   [seed 4] quiescence: every pod stopped (last stop 60769), a seal 32 s after it was delivered and usage.get() says 0 undelivered, within 300 s
+OBS  [seed 4] GET /v3/usage-webhook at the end: Ok(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:40737/nca/usage"), "version": Number(1)})
+SEED 4: requests 133, unique batches 92, retried deliveries 41, failed answers 41 (500: 15, closed unanswered: 25; 30.8 % of requests), unanswered at the end 1, leader changes 2 (kills; leaders seen in order [0, 1, 0]), unique records 348, batches of 5 records 55, most records in a batch 5, most requests in flight at the receiver 11
+OK   [seed 4] (1) every batch id has the form <cluster_id>.<series>.<seq> (92 of 92)
+OK   [seed 4] (1) every id was received at least once: one cluster {"51ef4403-6956-49d0-bc2b-6d5c16ffa361"}, series {1}, seq 1 to 92 with no seq missing (92 distinct ids, missing [])
+OK   [seed 4] (1) each record id is <batch id>.<index in records> []
+OK   [seed 4] (1) all bodies received under one id are byte for byte the same (41 repeated deliveries) []
+OK   [seed 4] (1) every request's X-NCA-Signature verifies under the declared secret and its t is within 5 s of the arrival [] []
+OBS  [seed 4] 28 ids were received more than once (most attempts 5); 28 of them carry a different t on some attempt
+OK   [seed 4] (2) over the acknowledged (2xx) bodies, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 39 sums) []
+OK   [seed 4] (2) over the every body read, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 39 sums) []
+OBS  [seed 4] (2) over the 13 apps pod_ms 2365617 against 2365617 in the event log; largest difference 1.8: d-a2 cpu_reserved_core_ms: got 45450, oracle 45451.8, diff -1.8, allowed +-18.8 -> ok
+OK   [seed 4] (2) each of the 36 acknowledged machine records holds capacity equal to allocatable times end - start []
+OK   [seed 4] (2) the acknowledged machine records are continuous: no machine time is missing or counted twice []
+OK   [seed 4] (3) no batch holds more than 5 records (most 5; 55 batches hold exactly 5) []
+OK   [seed 4] (3) no batch holds two values of account and split names the one value its records carry [] []
+OK   [seed 4] (3) the app without the label (24 records) is only in batches whose split is null; batches whose split is null hold no record with the label [] []
+OK   [seed 4] (3) the batches' split values are null, a, b and c {None, Some("a"), Some("b"), Some("c")}
+OK   [seed 4] (3) the shortened batch size was reached: 55 batches hold exactly 5 records
+OBS  [seed 4] (4) in order of time 0 violation(s); in order of arrival 0 violation(s)
+OK   [seed 4] (4) for each resource, in order of arrival, each record's start equals the end of the one before []
+OK   [seed 4] no record is empty, holds a zero or ends before it starts []
+OK   [seed 4] (5) at least 20 retried deliveries happened: 41 (133 requests carrying 92 ids; 41 failed answers)
+OK   [seed 4] (5) at least 2 leader changes happened: 2 killed leaders replaced by another node; 2 changes of leader seen by polling (leaders in order [0, 1, 0])
+OK   [seed 4] the first kill came with a request in flight at the receiver Some(KillNote { old: 0, new: 1, hold: true, held_n: 43, in_flight_before: 1, in_flight_after: 1, killed_at_ms: 1798023814284, elected_after_ms: 1078, back_at_ms: 1798023815421 })
+OK   [seed 4] the receiver answered as its schedule says and the schedule fails 30.8 % of the 133 requests (500 answered: 15, closed unanswered: 25, 200 answered: 92, never answered because the leader that sent them was killed: 1) []
+OK   [seed 4] (6) usage.get() at the end reports 0 undelivered, no oldest and no last error Some(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:40737/nca/usage"), "version": Number(1)})
+OK   [seed 4] (6) usage.get() reported a last error while the receiver was failing: 155 of 453 readings carried one; distinct values {"500 Internal Server Error", "the connection ended before an answer came (connection error)"}
+OBS  [seed 4] (6) most batches undelivered in a reading 11; readings with a batch undelivered 199; readings where undelivered > 0 and oldest_undelivered is null or the reverse: 0
+OK   [seed 4] (6) oldest_undelivered is set exactly when batches are undelivered []
+OBS  [seed 4] (6) first failed answer at request 2 (673 ms after the deploy); first reading with a last error after it: Some((592, Some("500 Internal Server Error")))
+OBS  [seed 4] backoff: wait before repeat attempt 2 (gap between arrivals minus the receiver's delay on the failed one): 26 cases, min 1005 ms, median 1174 ms, max 1402 ms
+OBS  [seed 4] backoff: wait before repeat attempt 3 (gap between arrivals minus the receiver's delay on the failed one): 9 cases, min 2005 ms, median 2166 ms, max 2336 ms
+OBS  [seed 4] backoff: wait before repeat attempt 4 (gap between arrivals minus the receiver's delay on the failed one): 1 cases, min 4083 ms, median 4083 ms, max 4083 ms
+OBS  [seed 4] backoff: wait before repeat attempt 5 (gap between arrivals minus the receiver's delay on the failed one): 1 cases, min 2272 ms, median 2272 ms, max 2272 ms
+OBS  [seed 4] backoff: 0 waits shorter than 1 s with another batch acknowledged in between, 0 shorter than 1 s without one, 4 repeats across a leader kill left out
+OBS  [seed 4] the nodes after the run: leaders in order [0, 1, 0]; killed [0, 1]
+===== SEED 4 done in 108 s: 0 false observation(s) =====
+===== SEED 5 =====
+OBS  [seed 5] deployed the webhook and 13 apps at 1798023905308; workers [("0000000000000004", 16000, 34359738368), ("0000000000000005", 16000, 25769803776), ("0000000000000006", 8000, 17179869184)]
+OBS  [seed 5] leader kill: node 0 was leader, 2 made leader 935 ms after the kill began; first kill (request held) true, request 22 held; in flight at the receiver 11 just before the kill and 11 just after; node 0 started again by 991 ms after the kill
+OBS  [seed 5] leader kill: node 2 was leader, 0 made leader 977 ms after the kill began; first kill (request held) false, request 0 held; in flight at the receiver 11 just before the kill and 11 just after; node 2 started again by 1026 ms after the kill
+OBS  [seed 5] 60 s after the deploy: 114 requests, 43 retried deliveries; stopping the apps
+OBS  [seed 5] apps stopped 60 s after the deploy; quiescence reached 100 s after the deploy
+OK   [seed 5] quiescence: every pod stopped (last stop 61048), a seal 32 s after it was delivered and usage.get() says 0 undelivered, within 300 s
+OBS  [seed 5] GET /v3/usage-webhook at the end: Ok(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:36487/nca/usage"), "version": Number(1)})
+SEED 5: requests 135, unique batches 85, retried deliveries 50, failed answers 49 (500: 21, closed unanswered: 16; 36.3 % of requests), unanswered at the end 12, leader changes 2 (kills; leaders seen in order [0, 2, 0]), unique records 322, batches of 5 records 49, most records in a batch 5, most requests in flight at the receiver 12
+OK   [seed 5] (1) every batch id has the form <cluster_id>.<series>.<seq> (85 of 85)
+OK   [seed 5] (1) every id was received at least once: one cluster {"1ea55e0b-3d1f-41a6-baf4-f2e0882d0d3f"}, series {1}, seq 1 to 85 with no seq missing (85 distinct ids, missing [])
+OK   [seed 5] (1) each record id is <batch id>.<index in records> []
+OK   [seed 5] (1) all bodies received under one id are byte for byte the same (50 repeated deliveries) []
+OK   [seed 5] (1) every request's X-NCA-Signature verifies under the declared secret and its t is within 5 s of the arrival [] []
+OBS  [seed 5] 34 ids were received more than once (most attempts 6); 34 of them carry a different t on some attempt
+OK   [seed 5] (2) over the acknowledged (2xx) bodies, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 39 sums) []
+OK   [seed 5] (2) over the every body read, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 39 sums) []
+OBS  [seed 5] (2) over the 13 apps pod_ms 2375611 against 2375611 in the event log; largest difference 1.2: d-a2 cpu_reserved_core_ms: got 45641, oracle 45642.2, diff -1.2, allowed +-18.8 -> ok
+OK   [seed 5] (2) each of the 36 acknowledged machine records holds capacity equal to allocatable times end - start []
+OK   [seed 5] (2) the acknowledged machine records are continuous: no machine time is missing or counted twice []
+OK   [seed 5] (3) no batch holds more than 5 records (most 5; 49 batches hold exactly 5) []
+OK   [seed 5] (3) no batch holds two values of account and split names the one value its records carry [] []
+OK   [seed 5] (3) the app without the label (22 records) is only in batches whose split is null; batches whose split is null hold no record with the label [] []
+OK   [seed 5] (3) the batches' split values are null, a, b and c {None, Some("a"), Some("b"), Some("c")}
+OK   [seed 5] (3) the shortened batch size was reached: 49 batches hold exactly 5 records
+OBS  [seed 5] (4) in order of time 0 violation(s); in order of arrival 0 violation(s)
+OK   [seed 5] (4) for each resource, in order of arrival, each record's start equals the end of the one before []
+OK   [seed 5] no record is empty, holds a zero or ends before it starts []
+OK   [seed 5] (5) at least 20 retried deliveries happened: 50 (135 requests carrying 85 ids; 49 failed answers)
+OK   [seed 5] (5) at least 2 leader changes happened: 2 killed leaders replaced by another node; 2 changes of leader seen by polling (leaders in order [0, 2, 0])
+OK   [seed 5] the first kill came with a request in flight at the receiver Some(KillNote { old: 0, new: 2, hold: true, held_n: 22, in_flight_before: 11, in_flight_after: 11, killed_at_ms: 1798023922540, elected_after_ms: 935, back_at_ms: 1798023923531 })
+OK   [seed 5] the receiver answered as its schedule says and the schedule fails 29.6 % of the 135 requests (500 answered: 21, closed unanswered: 16, 200 answered: 86, never answered because the leader that sent them was killed: 12) []
+OK   [seed 5] (6) usage.get() at the end reports 0 undelivered, no oldest and no last error Some(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:36487/nca/usage"), "version": Number(1)})
+OK   [seed 5] (6) usage.get() reported a last error while the receiver was failing: 153 of 436 readings carried one; distinct values {"500 Internal Server Error", "the connection ended before an answer came (connection error)"}
+OBS  [seed 5] (6) most batches undelivered in a reading 11; readings with a batch undelivered 185; readings where undelivered > 0 and oldest_undelivered is null or the reverse: 0
+OK   [seed 5] (6) oldest_undelivered is set exactly when batches are undelivered []
+OBS  [seed 5] (6) first failed answer at request 4 (229 ms after the deploy); first reading with a last error after it: Some((630, Some("500 Internal Server Error")))
+OBS  [seed 5] backoff: wait before repeat attempt 2 (gap between arrivals minus the receiver's delay on the failed one): 23 cases, min 1005 ms, median 1143 ms, max 1401 ms
+OBS  [seed 5] backoff: wait before repeat attempt 3 (gap between arrivals minus the receiver's delay on the failed one): 8 cases, min 2009 ms, median 2175 ms, max 2354 ms
+OBS  [seed 5] backoff: wait before repeat attempt 4 (gap between arrivals minus the receiver's delay on the failed one): 2 cases, min 2186 ms, median 4047 ms, max 4047 ms
+OBS  [seed 5] backoff: 0 waits shorter than 1 s with another batch acknowledged in between, 0 shorter than 1 s without one, 17 repeats across a leader kill left out
+OBS  [seed 5] the nodes after the run: leaders in order [0, 2, 0]; killed [0, 2]
+===== SEED 5 done in 104 s: 0 false observation(s) =====
+===== SEED 6 =====
+OBS  [seed 6] deployed the webhook and 13 apps at 1798024009182; workers [("0000000000000004", 16000, 34359738368), ("0000000000000005", 16000, 25769803776), ("0000000000000006", 8000, 17179869184)]
+OBS  [seed 6] leader kill: node 0 was leader, 1 made leader 975 ms after the kill began; first kill (request held) true, request 42 held; in flight at the receiver 4 just before the kill and 4 just after; node 0 started again by 1034 ms after the kill
+OBS  [seed 6] leader kill: node 1 was leader, 0 made leader 1078 ms after the kill began; first kill (request held) false, request 0 held; in flight at the receiver 4 just before the kill and 4 just after; node 1 started again by 1124 ms after the kill
+OBS  [seed 6] 60 s after the deploy: 116 requests, 38 retried deliveries; stopping the apps
+OBS  [seed 6] apps stopped 60 s after the deploy; quiescence reached 94 s after the deploy
+OK   [seed 6] quiescence: every pod stopped (last stop 61040), a seal 32 s after it was delivered and usage.get() says 0 undelivered, within 300 s
+OBS  [seed 6] GET /v3/usage-webhook at the end: Ok(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:44995/nca/usage"), "version": Number(1)})
+SEED 6: requests 136, unique batches 92, retried deliveries 44, failed answers 44 (500: 18, closed unanswered: 22; 32.4 % of requests), unanswered at the end 4, leader changes 2 (kills; leaders seen in order [0, 1, 0]), unique records 345, batches of 5 records 55, most records in a batch 5, most requests in flight at the receiver 11
+OK   [seed 6] (1) every batch id has the form <cluster_id>.<series>.<seq> (92 of 92)
+OK   [seed 6] (1) every id was received at least once: one cluster {"8413b2e1-475b-4981-9b2b-da1b6583041f"}, series {1}, seq 1 to 92 with no seq missing (92 distinct ids, missing [])
+OK   [seed 6] (1) each record id is <batch id>.<index in records> []
+OK   [seed 6] (1) all bodies received under one id are byte for byte the same (44 repeated deliveries) []
+OK   [seed 6] (1) every request's X-NCA-Signature verifies under the declared secret and its t is within 5 s of the arrival [] []
+OBS  [seed 6] 31 ids were received more than once (most attempts 4); 31 of them carry a different t on some attempt
+OK   [seed 6] (2) over the acknowledged (2xx) bodies, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 39 sums) []
+OK   [seed 6] (2) over the every body read, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 39 sums) []
+OBS  [seed 6] (2) over the 13 apps pod_ms 2376237 against 2376237 in the event log; largest difference 1.8: d-b3 cpu_reserved_core_ms: got 45705, oracle 45706.8, diff -1.8, allowed +-18.8 -> ok
+OK   [seed 6] (2) each of the 36 acknowledged machine records holds capacity equal to allocatable times end - start []
+OK   [seed 6] (2) the acknowledged machine records are continuous: no machine time is missing or counted twice []
+OK   [seed 6] (3) no batch holds more than 5 records (most 5; 55 batches hold exactly 5) []
+OK   [seed 6] (3) no batch holds two values of account and split names the one value its records carry [] []
+OK   [seed 6] (3) the app without the label (21 records) is only in batches whose split is null; batches whose split is null hold no record with the label [] []
+OK   [seed 6] (3) the batches' split values are null, a, b and c {None, Some("a"), Some("b"), Some("c")}
+OK   [seed 6] (3) the shortened batch size was reached: 55 batches hold exactly 5 records
+OBS  [seed 6] (4) in order of time 0 violation(s); in order of arrival 0 violation(s)
+OK   [seed 6] (4) for each resource, in order of arrival, each record's start equals the end of the one before []
+OK   [seed 6] no record is empty, holds a zero or ends before it starts []
+OK   [seed 6] (5) at least 20 retried deliveries happened: 44 (136 requests carrying 92 ids; 44 failed answers)
+OK   [seed 6] (5) at least 2 leader changes happened: 2 killed leaders replaced by another node; 2 changes of leader seen by polling (leaders in order [0, 1, 0])
+OK   [seed 6] the first kill came with a request in flight at the receiver Some(KillNote { old: 0, new: 1, hold: true, held_n: 42, in_flight_before: 4, in_flight_after: 4, killed_at_ms: 1798024024264, elected_after_ms: 975, back_at_ms: 1798024025298 })
+OK   [seed 6] the receiver answered as its schedule says and the schedule fails 29.4 % of the 136 requests (500 answered: 18, closed unanswered: 22, 200 answered: 92, never answered because the leader that sent them was killed: 4) []
+OK   [seed 6] (6) usage.get() at the end reports 0 undelivered, no oldest and no last error Some(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:44995/nca/usage"), "version": Number(1)})
+OK   [seed 6] (6) usage.get() reported a last error while the receiver was failing: 120 of 394 readings carried one; distinct values {"500 Internal Server Error", "the connection ended before an answer came (connection error)"}
+OBS  [seed 6] (6) most batches undelivered in a reading 11; readings with a batch undelivered 163; readings where undelivered > 0 and oldest_undelivered is null or the reverse: 0
+OK   [seed 6] (6) oldest_undelivered is set exactly when batches are undelivered []
+OBS  [seed 6] (6) first failed answer at request 1 (480 ms after the deploy); first reading with a last error after it: Some((1586, Some("the connection ended before an answer came (connection error)")))
+OBS  [seed 6] backoff: wait before repeat attempt 2 (gap between arrivals minus the receiver's delay on the failed one): 31 cases, min 1014 ms, median 1203 ms, max 1393 ms
+OBS  [seed 6] backoff: wait before repeat attempt 3 (gap between arrivals minus the receiver's delay on the failed one): 6 cases, min 2031 ms, median 2241 ms, max 2285 ms
+OBS  [seed 6] backoff: wait before repeat attempt 4 (gap between arrivals minus the receiver's delay on the failed one): 2 cases, min 4130 ms, median 4247 ms, max 4247 ms
+OBS  [seed 6] backoff: 0 waits shorter than 1 s with another batch acknowledged in between, 0 shorter than 1 s without one, 5 repeats across a leader kill left out
+OBS  [seed 6] the nodes after the run: leaders in order [0, 1, 0]; killed [0, 1]
+===== SEED 6 done in 98 s: 0 false observation(s) =====
+===== SEED 7 =====
+OBS  [seed 7] deployed the webhook and 13 apps at 1798024107406; workers [("0000000000000004", 16000, 34359738368), ("0000000000000005", 16000, 25769803776), ("0000000000000006", 8000, 17179869184)]
+OBS  [seed 7] leader kill: node 0 was leader, 1 made leader 1130 ms after the kill began; first kill (request held) true, request 45 held; in flight at the receiver 1 just before the kill and 1 just after; node 0 started again by 1192 ms after the kill
+OBS  [seed 7] leader kill: node 1 was leader, 0 made leader 1130 ms after the kill began; first kill (request held) false, request 0 held; in flight at the receiver 1 just before the kill and 1 just after; node 1 started again by 1182 ms after the kill
+OBS  [seed 7] 60 s after the deploy: 132 requests, 55 retried deliveries; stopping the apps
+OBS  [seed 7] apps stopped 60 s after the deploy; quiescence reached 95 s after the deploy
+OK   [seed 7] quiescence: every pod stopped (last stop 61033), a seal 32 s after it was delivered and usage.get() says 0 undelivered, within 300 s
+OBS  [seed 7] GET /v3/usage-webhook at the end: Ok(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:43043/nca/usage"), "version": Number(1)})
+SEED 7: requests 153, unique batches 91, retried deliveries 62, failed answers 55 (500: 19, closed unanswered: 24; 35.9 % of requests), unanswered at the end 12, leader changes 2 (kills; leaders seen in order [0, 1, 0]), unique records 342, batches of 5 records 55, most records in a batch 5, most requests in flight at the receiver 15
+OK   [seed 7] (1) every batch id has the form <cluster_id>.<series>.<seq> (91 of 91)
+OK   [seed 7] (1) every id was received at least once: one cluster {"4d741ef2-bf45-49aa-a8b7-a5b9e504108c"}, series {1}, seq 1 to 91 with no seq missing (91 distinct ids, missing [])
+OK   [seed 7] (1) each record id is <batch id>.<index in records> []
+OK   [seed 7] (1) all bodies received under one id are byte for byte the same (62 repeated deliveries) []
+OK   [seed 7] (1) every request's X-NCA-Signature verifies under the declared secret and its t is within 5 s of the arrival [] []
+OBS  [seed 7] 34 ids were received more than once (most attempts 5); 34 of them carry a different t on some attempt
+OK   [seed 7] (2) over the acknowledged (2xx) bodies, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 39 sums) []
+OK   [seed 7] (2) over the every body read, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 39 sums) []
+OBS  [seed 7] (2) over the 13 apps pod_ms 2373319 against 2373319 in the event log; largest difference 2.2: d-a1 cpu_reserved_core_ms: got 45417, oracle 45419.2, diff -2.2, allowed +-18.8 -> ok
+OK   [seed 7] (2) each of the 36 acknowledged machine records holds capacity equal to allocatable times end - start []
+OK   [seed 7] (2) the acknowledged machine records are continuous: no machine time is missing or counted twice []
+OK   [seed 7] (3) no batch holds more than 5 records (most 5; 55 batches hold exactly 5) []
+OK   [seed 7] (3) no batch holds two values of account and split names the one value its records carry [] []
+OK   [seed 7] (3) the app without the label (24 records) is only in batches whose split is null; batches whose split is null hold no record with the label [] []
+OK   [seed 7] (3) the batches' split values are null, a, b and c {None, Some("a"), Some("b"), Some("c")}
+OK   [seed 7] (3) the shortened batch size was reached: 55 batches hold exactly 5 records
+OBS  [seed 7] (4) in order of time 0 violation(s); in order of arrival 0 violation(s)
+OK   [seed 7] (4) for each resource, in order of arrival, each record's start equals the end of the one before []
+OK   [seed 7] no record is empty, holds a zero or ends before it starts []
+OK   [seed 7] (5) at least 20 retried deliveries happened: 62 (153 requests carrying 91 ids; 55 failed answers)
+OK   [seed 7] (5) at least 2 leader changes happened: 2 killed leaders replaced by another node; 2 changes of leader seen by polling (leaders in order [0, 1, 0])
+OK   [seed 7] the first kill came with a request in flight at the receiver Some(KillNote { old: 0, new: 1, hold: true, held_n: 45, in_flight_before: 1, in_flight_after: 1, killed_at_ms: 1798024126406, elected_after_ms: 1130, back_at_ms: 1798024127598 })
+OK   [seed 7] the receiver answered as its schedule says and the schedule fails 30.1 % of the 153 requests (500 answered: 19, closed unanswered: 24, 200 answered: 98, never answered because the leader that sent them was killed: 12) []
+OK   [seed 7] (6) usage.get() at the end reports 0 undelivered, no oldest and no last error Some(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:43043/nca/usage"), "version": Number(1)})
+OK   [seed 7] (6) usage.get() reported a last error while the receiver was failing: 182 of 402 readings carried one; distinct values {"500 Internal Server Error", "the connection ended before an answer came (connection error)"}
+OBS  [seed 7] (6) most batches undelivered in a reading 11; readings with a batch undelivered 212; readings where undelivered > 0 and oldest_undelivered is null or the reverse: 0
+OK   [seed 7] (6) oldest_undelivered is set exactly when batches are undelivered []
+OBS  [seed 7] (6) first failed answer at request 3 (588 ms after the deploy); first reading with a last error after it: Some((674, Some("the connection ended before an answer came (connection error)")))
+OBS  [seed 7] backoff: wait before repeat attempt 2 (gap between arrivals minus the receiver's delay on the failed one): 23 cases, min 1040 ms, median 1208 ms, max 1406 ms
+OBS  [seed 7] backoff: wait before repeat attempt 3 (gap between arrivals minus the receiver's delay on the failed one): 8 cases, min 2013 ms, median 2041 ms, max 2137 ms
+OBS  [seed 7] backoff: wait before repeat attempt 4 (gap between arrivals minus the receiver's delay on the failed one): 6 cases, min 1065 ms, median 4071 ms, max 4367 ms
+OBS  [seed 7] backoff: wait before repeat attempt 5 (gap between arrivals minus the receiver's delay on the failed one): 1 cases, min 2050 ms, median 2050 ms, max 2050 ms
+OBS  [seed 7] backoff: 0 waits shorter than 1 s with another batch acknowledged in between, 0 shorter than 1 s without one, 24 repeats across a leader kill left out
+OBS  [seed 7] the nodes after the run: leaders in order [0, 1, 0]; killed [0, 1]
+===== SEED 7 done in 99 s: 0 false observation(s) =====
+===== SEED 8 =====
+OBS  [seed 8] deployed the webhook and 13 apps at 1798024206654; workers [("0000000000000004", 16000, 34359738368), ("0000000000000005", 16000, 25769803776), ("0000000000000006", 8000, 17179869184)]
+OBS  [seed 8] leader kill: node 0 was leader, 1 made leader 1177 ms after the kill began; first kill (request held) true, request 41 held; in flight at the receiver 2 just before the kill and 2 just after; node 0 started again by 1236 ms after the kill
+OBS  [seed 8] leader kill: node 1 was leader, 0 made leader 1080 ms after the kill began; first kill (request held) false, request 0 held; in flight at the receiver 2 just before the kill and 2 just after; node 1 started again by 1132 ms after the kill
+OBS  [seed 8] 60 s after the deploy: 95 requests, 29 retried deliveries; stopping the apps
+OBS  [seed 8] apps stopped 60 s after the deploy; quiescence reached 97 s after the deploy
+OK   [seed 8] quiescence: every pod stopped (last stop 61037), a seal 32 s after it was delivered and usage.get() says 0 undelivered, within 300 s
+OBS  [seed 8] GET /v3/usage-webhook at the end: Ok(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:40855/nca/usage"), "version": Number(1)})
+SEED 8: requests 115, unique batches 80, retried deliveries 35, failed answers 35 (500: 23, closed unanswered: 10; 30.4 % of requests), unanswered at the end 2, leader changes 2 (kills; leaders seen in order [0, 1, 0]), unique records 300, batches of 5 records 45, most records in a batch 5, most requests in flight at the receiver 11
+OK   [seed 8] (1) every batch id has the form <cluster_id>.<series>.<seq> (80 of 80)
+OK   [seed 8] (1) every id was received at least once: one cluster {"5a005a7f-3b2e-4a84-9a3f-6f7d6046b3a9"}, series {1}, seq 1 to 80 with no seq missing (80 distinct ids, missing [])
+OK   [seed 8] (1) each record id is <batch id>.<index in records> []
+OK   [seed 8] (1) all bodies received under one id are byte for byte the same (35 repeated deliveries) []
+OK   [seed 8] (1) every request's X-NCA-Signature verifies under the declared secret and its t is within 5 s of the arrival [] []
+OBS  [seed 8] 22 ids were received more than once (most attempts 6); 22 of them carry a different t on some attempt
+OK   [seed 8] (2) over the acknowledged (2xx) bodies, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 39 sums) []
+OK   [seed 8] (2) over the every body read, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 39 sums) []
+OBS  [seed 8] (2) over the 13 apps pod_ms 2375846 against 2375846 in the event log; largest difference 1.5: d-a2 cpu_reserved_core_ms: got 45663, oracle 45664.5, diff -1.5, allowed +-18.8 -> ok
+OK   [seed 8] (2) each of the 36 acknowledged machine records holds capacity equal to allocatable times end - start []
+OK   [seed 8] (2) the acknowledged machine records are continuous: no machine time is missing or counted twice []
+OK   [seed 8] (3) no batch holds more than 5 records (most 5; 45 batches hold exactly 5) []
+OK   [seed 8] (3) no batch holds two values of account and split names the one value its records carry [] []
+OK   [seed 8] (3) the app without the label (21 records) is only in batches whose split is null; batches whose split is null hold no record with the label [] []
+OK   [seed 8] (3) the batches' split values are null, a, b and c {None, Some("a"), Some("b"), Some("c")}
+OK   [seed 8] (3) the shortened batch size was reached: 45 batches hold exactly 5 records
+OBS  [seed 8] (4) in order of time 0 violation(s); in order of arrival 0 violation(s)
+OK   [seed 8] (4) for each resource, in order of arrival, each record's start equals the end of the one before []
+OK   [seed 8] no record is empty, holds a zero or ends before it starts []
+OK   [seed 8] (5) at least 20 retried deliveries happened: 35 (115 requests carrying 80 ids; 35 failed answers)
+OK   [seed 8] (5) at least 2 leader changes happened: 2 killed leaders replaced by another node; 2 changes of leader seen by polling (leaders in order [0, 1, 0])
+OK   [seed 8] the first kill came with a request in flight at the receiver Some(KillNote { old: 0, new: 1, hold: true, held_n: 41, in_flight_before: 2, in_flight_after: 2, killed_at_ms: 1798024223686, elected_after_ms: 1177, back_at_ms: 1798024224922 })
+OK   [seed 8] the receiver answered as its schedule says and the schedule fails 29.6 % of the 115 requests (500 answered: 23, closed unanswered: 10, 200 answered: 80, never answered because the leader that sent them was killed: 2) []
+OK   [seed 8] (6) usage.get() at the end reports 0 undelivered, no oldest and no last error Some(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:40855/nca/usage"), "version": Number(1)})
+OK   [seed 8] (6) usage.get() reported a last error while the receiver was failing: 245 of 416 readings carried one; distinct values {"500 Internal Server Error", "the connection ended before an answer came (connection error)"}
+OBS  [seed 8] (6) most batches undelivered in a reading 11; readings with a batch undelivered 279; readings where undelivered > 0 and oldest_undelivered is null or the reverse: 0
+OK   [seed 8] (6) oldest_undelivered is set exactly when batches are undelivered []
+OBS  [seed 8] (6) first failed answer at request 1 (619 ms after the deploy); first reading with a last error after it: Some((245, Some("500 Internal Server Error")))
+OBS  [seed 8] backoff: wait before repeat attempt 2 (gap between arrivals minus the receiver's delay on the failed one): 21 cases, min 1013 ms, median 1142 ms, max 1395 ms
+OBS  [seed 8] backoff: wait before repeat attempt 3 (gap between arrivals minus the receiver's delay on the failed one): 5 cases, min 2007 ms, median 2132 ms, max 2376 ms
+OBS  [seed 8] backoff: wait before repeat attempt 4 (gap between arrivals minus the receiver's delay on the failed one): 2 cases, min 4019 ms, median 4023 ms, max 4023 ms
+OBS  [seed 8] backoff: wait before repeat attempt 5 (gap between arrivals minus the receiver's delay on the failed one): 1 cases, min 8017 ms, median 8017 ms, max 8017 ms
+OBS  [seed 8] backoff: wait before repeat attempt 6 (gap between arrivals minus the receiver's delay on the failed one): 1 cases, min 16127 ms, median 16127 ms, max 16127 ms
+OBS  [seed 8] backoff: 0 waits shorter than 1 s with another batch acknowledged in between, 0 shorter than 1 s without one, 5 repeats across a leader kill left out
+OBS  [seed 8] the nodes after the run: leaders in order [0, 1, 0]; killed [0, 1]
+===== SEED 8 done in 101 s: 0 false observation(s) =====
+===== SEED 9 =====
+OBS  [seed 9] deployed the webhook and 13 apps at 1798024308313; workers [("0000000000000004", 16000, 34359738368), ("0000000000000005", 16000, 25769803776), ("0000000000000006", 8000, 17179869184)]
+OBS  [seed 9] leader kill: node 0 was leader, 2 made leader 1184 ms after the kill began; first kill (request held) true, request 33 held; in flight at the receiver 1 just before the kill and 1 just after; node 0 started again by 1233 ms after the kill
+OBS  [seed 9] leader kill: node 2 was leader, 0 made leader 1074 ms after the kill began; first kill (request held) false, request 0 held; in flight at the receiver 1 just before the kill and 1 just after; node 2 started again by 1125 ms after the kill
+OBS  [seed 9] 60 s after the deploy: 119 requests, 50 retried deliveries; stopping the apps
+OBS  [seed 9] apps stopped 60 s after the deploy; quiescence reached 95 s after the deploy
+OK   [seed 9] quiescence: every pod stopped (last stop 60513), a seal 32 s after it was delivered and usage.get() says 0 undelivered, within 300 s
+OBS  [seed 9] GET /v3/usage-webhook at the end: Ok(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:45333/nca/usage"), "version": Number(1)})
+SEED 9: requests 140, unique batches 83, retried deliveries 57, failed answers 50 (500: 20, closed unanswered: 20; 35.7 % of requests), unanswered at the end 10, leader changes 2 (kills; leaders seen in order [0, 2, 0]), unique records 310, batches of 5 records 49, most records in a batch 5, most requests in flight at the receiver 11
+OK   [seed 9] (1) every batch id has the form <cluster_id>.<series>.<seq> (83 of 83)
+OK   [seed 9] (1) every id was received at least once: one cluster {"ab85be86-3bfb-4514-91f5-b147320c83d6"}, series {1}, seq 1 to 83 with no seq missing (83 distinct ids, missing [])
+OK   [seed 9] (1) each record id is <batch id>.<index in records> []
+OK   [seed 9] (1) all bodies received under one id are byte for byte the same (57 repeated deliveries) []
+OK   [seed 9] (1) every request's X-NCA-Signature verifies under the declared secret and its t is within 5 s of the arrival [] []
+OBS  [seed 9] 31 ids were received more than once (most attempts 5); 31 of them carry a different t on some attempt
+OK   [seed 9] (2) over the acknowledged (2xx) bodies, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 39 sums) []
+OK   [seed 9] (2) over the every body read, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 39 sums) []
+OBS  [seed 9] (2) over the 13 apps pod_ms 2356095 against 2356095 in the event log; largest difference 1.5: d-a2 cpu_reserved_core_ms: got 45265, oracle 45266.5, diff -1.5, allowed +-18.8 -> ok
+OK   [seed 9] (2) each of the 37 acknowledged machine records holds capacity equal to allocatable times end - start []
+OK   [seed 9] (2) the acknowledged machine records are continuous: no machine time is missing or counted twice []
+OK   [seed 9] (3) no batch holds more than 5 records (most 5; 49 batches hold exactly 5) []
+OK   [seed 9] (3) no batch holds two values of account and split names the one value its records carry [] []
+OK   [seed 9] (3) the app without the label (21 records) is only in batches whose split is null; batches whose split is null hold no record with the label [] []
+OK   [seed 9] (3) the batches' split values are null, a, b and c {None, Some("a"), Some("b"), Some("c")}
+OK   [seed 9] (3) the shortened batch size was reached: 49 batches hold exactly 5 records
+OBS  [seed 9] (4) in order of time 0 violation(s); in order of arrival 0 violation(s)
+OK   [seed 9] (4) for each resource, in order of arrival, each record's start equals the end of the one before []
+OK   [seed 9] no record is empty, holds a zero or ends before it starts []
+OK   [seed 9] (5) at least 20 retried deliveries happened: 57 (140 requests carrying 83 ids; 50 failed answers)
+OK   [seed 9] (5) at least 2 leader changes happened: 2 killed leaders replaced by another node; 2 changes of leader seen by polling (leaders in order [0, 2, 0])
+OK   [seed 9] the first kill came with a request in flight at the receiver Some(KillNote { old: 0, new: 2, hold: true, held_n: 33, in_flight_before: 1, in_flight_after: 1, killed_at_ms: 1798024326590, elected_after_ms: 1184, back_at_ms: 1798024327823 })
+OK   [seed 9] the receiver answered as its schedule says and the schedule fails 30.0 % of the 140 requests (500 answered: 20, closed unanswered: 20, 200 answered: 90, never answered because the leader that sent them was killed: 10) []
+OK   [seed 9] (6) usage.get() at the end reports 0 undelivered, no oldest and no last error Some(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:45333/nca/usage"), "version": Number(1)})
+OK   [seed 9] (6) usage.get() reported a last error while the receiver was failing: 160 of 408 readings carried one; distinct values {"500 Internal Server Error", "the connection ended before an answer came (connection error)"}
+OBS  [seed 9] (6) most batches undelivered in a reading 11; readings with a batch undelivered 190; readings where undelivered > 0 and oldest_undelivered is null or the reverse: 0
+OK   [seed 9] (6) oldest_undelivered is set exactly when batches are undelivered []
+OBS  [seed 9] (6) first failed answer at request 5 (4272 ms after the deploy); first reading with a last error after it: Some((1415, Some("500 Internal Server Error")))
+OBS  [seed 9] backoff: wait before repeat attempt 2 (gap between arrivals minus the receiver's delay on the failed one): 21 cases, min 1012 ms, median 1157 ms, max 1395 ms
+OBS  [seed 9] backoff: wait before repeat attempt 3 (gap between arrivals minus the receiver's delay on the failed one): 9 cases, min 2007 ms, median 2150 ms, max 2310 ms
+OBS  [seed 9] backoff: wait before repeat attempt 4 (gap between arrivals minus the receiver's delay on the failed one): 5 cases, min 1052 ms, median 1147 ms, max 4244 ms
+OBS  [seed 9] backoff: wait before repeat attempt 5 (gap between arrivals minus the receiver's delay on the failed one): 1 cases, min 2132 ms, median 2132 ms, max 2132 ms
+OBS  [seed 9] backoff: 0 waits shorter than 1 s with another batch acknowledged in between, 0 shorter than 1 s without one, 21 repeats across a leader kill left out
+OBS  [seed 9] the nodes after the run: leaders in order [0, 2, 0]; killed [0, 2]
+===== SEED 9 done in 100 s: 0 false observation(s) =====
+===== SEED 10 =====
+OBS  [seed 10] deployed the webhook and 13 apps at 1798024408066; workers [("0000000000000004", 16000, 34359738368), ("0000000000000005", 16000, 25769803776), ("0000000000000006", 8000, 17179869184)]
+OBS  [seed 10] leader kill: node 0 was leader, 2 made leader 1079 ms after the kill began; first kill (request held) true, request 42 held; in flight at the receiver 1 just before the kill and 1 just after; node 0 started again by 1129 ms after the kill
+OBS  [seed 10] leader kill: node 2 was leader, 0 made leader 1129 ms after the kill began; first kill (request held) false, request 0 held; in flight at the receiver 3 just before the kill and 3 just after; node 2 started again by 1180 ms after the kill
+OBS  [seed 10] 60 s after the deploy: 122 requests, 44 retried deliveries; stopping the apps
+OBS  [seed 10] apps stopped 60 s after the deploy; quiescence reached 96 s after the deploy
+OK   [seed 10] quiescence: every pod stopped (last stop 61012), a seal 32 s after it was delivered and usage.get() says 0 undelivered, within 300 s
+OBS  [seed 10] GET /v3/usage-webhook at the end: Ok(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:33381/nca/usage"), "version": Number(1)})
+SEED 10: requests 143, unique batches 92, retried deliveries 51, failed answers 48 (500: 26, closed unanswered: 16; 33.6 % of requests), unanswered at the end 6, leader changes 2 (kills; leaders seen in order [0, 2, 0]), unique records 343, batches of 5 records 55, most records in a batch 5, most requests in flight at the receiver 11
+OK   [seed 10] (1) every batch id has the form <cluster_id>.<series>.<seq> (92 of 92)
+OK   [seed 10] (1) every id was received at least once: one cluster {"9dfb67f0-27d6-4da9-a07e-b4c3bed708a3"}, series {1}, seq 1 to 92 with no seq missing (92 distinct ids, missing [])
+OK   [seed 10] (1) each record id is <batch id>.<index in records> []
+OK   [seed 10] (1) all bodies received under one id are byte for byte the same (51 repeated deliveries) []
+OK   [seed 10] (1) every request's X-NCA-Signature verifies under the declared secret and its t is within 5 s of the arrival [] []
+OBS  [seed 10] 29 ids were received more than once (most attempts 6); 29 of them carry a different t on some attempt
+OK   [seed 10] (2) over the acknowledged (2xx) bodies, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 39 sums) []
+OK   [seed 10] (2) over the every body read, deduplicated on id: pod_ms, cpu_reserved_core_ms and memory_reserved_mib_ms of each of the 13 apps (3 pod intervals each) are within 25 ms per pod interval of the event log (39 of 39 sums) []
+OBS  [seed 10] (2) over the 13 apps pod_ms 2373232 against 2373232 in the event log; largest difference 1.2: d-a1 cpu_reserved_core_ms: got 45527, oracle 45528.2, diff -1.2, allowed +-18.8 -> ok
+OK   [seed 10] (2) each of the 34 acknowledged machine records holds capacity equal to allocatable times end - start []
+OK   [seed 10] (2) the acknowledged machine records are continuous: no machine time is missing or counted twice []
+OK   [seed 10] (3) no batch holds more than 5 records (most 5; 55 batches hold exactly 5) []
+OK   [seed 10] (3) no batch holds two values of account and split names the one value its records carry [] []
+OK   [seed 10] (3) the app without the label (21 records) is only in batches whose split is null; batches whose split is null hold no record with the label [] []
+OK   [seed 10] (3) the batches' split values are null, a, b and c {None, Some("a"), Some("b"), Some("c")}
+OK   [seed 10] (3) the shortened batch size was reached: 55 batches hold exactly 5 records
+OBS  [seed 10] (4) in order of time 0 violation(s); in order of arrival 0 violation(s)
+OK   [seed 10] (4) for each resource, in order of arrival, each record's start equals the end of the one before []
+OK   [seed 10] no record is empty, holds a zero or ends before it starts []
+OK   [seed 10] (5) at least 20 retried deliveries happened: 51 (143 requests carrying 92 ids; 48 failed answers)
+OK   [seed 10] (5) at least 2 leader changes happened: 2 killed leaders replaced by another node; 2 changes of leader seen by polling (leaders in order [0, 2, 0])
+OK   [seed 10] the first kill came with a request in flight at the receiver Some(KillNote { old: 0, new: 2, hold: true, held_n: 42, in_flight_before: 1, in_flight_after: 1, killed_at_ms: 1798024423770, elected_after_ms: 1079, back_at_ms: 1798024424899 })
+OK   [seed 10] the receiver answered as its schedule says and the schedule fails 30.1 % of the 143 requests (500 answered: 26, closed unanswered: 16, 200 answered: 95, never answered because the leader that sent them was killed: 6) []
+OK   [seed 10] (6) usage.get() at the end reports 0 undelivered, no oldest and no last error Some(Object {"every": Number(10000), "last_error": Null, "oldest_undelivered": Null, "secret": Object {"secret": String("usage-key")}, "split_by": String("account"), "undelivered": Number(0), "url": String("https://127.0.0.1:33381/nca/usage"), "version": Number(1)})
+OK   [seed 10] (6) usage.get() reported a last error while the receiver was failing: 181 of 409 readings carried one; distinct values {"500 Internal Server Error", "the connection ended before an answer came (connection error)"}
+OBS  [seed 10] (6) most batches undelivered in a reading 11; readings with a batch undelivered 220; readings where undelivered > 0 and oldest_undelivered is null or the reverse: 0
+OK   [seed 10] (6) oldest_undelivered is set exactly when batches are undelivered []
+OBS  [seed 10] (6) first failed answer at request 2 (497 ms after the deploy); first reading with a last error after it: Some((360, Some("500 Internal Server Error")))
+OBS  [seed 10] backoff: wait before repeat attempt 2 (gap between arrivals minus the receiver's delay on the failed one): 27 cases, min 1013 ms, median 1189 ms, max 1383 ms
+OBS  [seed 10] backoff: wait before repeat attempt 3 (gap between arrivals minus the receiver's delay on the failed one): 6 cases, min 2018 ms, median 2298 ms, max 2357 ms
+OBS  [seed 10] backoff: wait before repeat attempt 4 (gap between arrivals minus the receiver's delay on the failed one): 2 cases, min 4028 ms, median 4066 ms, max 4066 ms
+OBS  [seed 10] backoff: wait before repeat attempt 5 (gap between arrivals minus the receiver's delay on the failed one): 3 cases, min 1069 ms, median 1117 ms, max 1253 ms
+OBS  [seed 10] backoff: wait before repeat attempt 6 (gap between arrivals minus the receiver's delay on the failed one): 1 cases, min 2104 ms, median 2104 ms, max 2104 ms
+OBS  [seed 10] backoff: 0 waits shorter than 1 s with another batch acknowledged in between, 0 shorter than 1 s without one, 12 repeats across a leader kill left out
+OBS  [seed 10] the nodes after the run: leaders in order [0, 2, 0]; killed [0, 2]
+===== SEED 10 done in 100 s: 0 false observation(s) =====
+test failing_and_recovered_events_and_usage_test ... OBS  [events] POST /v3/usage-webhook:test answered {"message":"receiver answered 200","ok":true}
+OK   [events] usage.test() answers ok and the receiver got exactly one test request (1 requests carrying a test id, 1 new requests)
+OBS  [events] test batch id 1bb192b6-82eb-4c44-8a10-cd37145b33ad.test.1798024508583, cluster_id 1bb192b6-82eb-4c44-8a10-cd37145b33ad, split None, records 0, signed at Some(1798024508583), arrived 1798024508585, headers [("host", "127.0.0.1:40527"), ("content-type", "application/json"), ("user-agent", "nca/1.2.5"), ("x-nca-signature", "t=1798024508583,v1=e4b6760686382a250e9905a441d5b834649e76d539148a9b6020606ef3d6eaec"), ("x-nca-daemon-version", "1.2.5"), ("content-length", "142")]
+OK   [events] the test batch has no records, a null split and an id of the form <cluster_id>.test.<unix ms>
+OK   [events] the test batch's X-NCA-Signature verifies in Rust under the declared secret Ok(())
+OBS  [events] Python webhook.verify_usage on the test batch: exit Some(0), stdout {"id": "1bb192b6-82eb-4c44-8a10-cd37145b33ad.test.1798024508583", "cluster_id": "1bb192b6-82eb-4c44-8a10-cd37145b33ad", "split": null, "records": 0}, stderr 
+OK   [events] the test batch verifies with webhook.verify_usage and the declared secret and holds no records
+OBS  [events] POST /v3/usage-webhook:test with the receiver answering 500: {"message":"receiver answered 500","ok":false}
+OK   [events] usage.test() against a receiver that answers 500 reports ok false with a message
+OBS  [events] GET /v3/usage-webhook: {"every":10000,"last_error":null,"oldest_undelivered":null,"secret":{"secret":"usage-key"},"split_by":"account","undelivered":0,"url":"https://127.0.0.1:40527/nca/usage","version":1}
+OK   [events] usage.get() carries url, secret, every, split_by, undelivered, oldest_undelivered, last_error and version
+OK   [events] no usage.delivery_failing or usage.delivery_recovered before the receiver fails (0 events)
+OBS  [events] the receiver fails from 634 ms after the deploy (last 200 answered at 406 ms after the deploy); threshold 15000 ms
+OBS  [events] after 49 s of failing: usage.delivery_failing events [Object {"app_id": Null, "cluster_id": String("1bb192b6-82eb-4c44-8a10-cd37145b33ad"), "cursor": Number(26), "data": Object {"batch": String("1bb192b6-82eb-4c44-8a10-cd37145b33ad.1.3"), "error": String("500 Internal Server Error"), "since": Number(1798024512294)}, "id": Number(26), "machine_id": Null, "timestamp": Number(1798024527388), "type": String("usage.delivery_failing")}]; usage.delivery_recovered events []
+OK   [events] with the receiver failing longer than the threshold (here 49 s, threshold 15 s) usage.delivery_failing was emitted once (1 events) and usage.delivery_recovered not at all (0)
+OBS  [events] usage.delivery_failing at 18805 ms after the deploy: data {"batch":"1bb192b6-82eb-4c44-8a10-cd37145b33ad.1.3","error":"500 Internal Server Error","since":1798024512294}; 15094 ms after data.since; 18399 ms after the last 200 the receiver answered; 18171 ms after the receiver began to fail
+OK   [events] usage.delivery_failing data names a batch and an error, and comes at least the threshold (15000 ms) after data.since (15094 ms) and after the last acknowledgement (18399 ms)
+OBS  [events] while failing: 50 readings, 46 with a last error {Some("500 Internal Server Error"), Some("the connection ended before an answer came (connection error)")}, most undelivered 2, oldest_undelivered set in 46 readings with batches waiting
+OK   [events] while the receiver fails usage.get() reports a last error, a number of undelivered batches above 0 and the time of the oldest
+OK   [events] the receiver kept being asked while failing (12 requests during the failure)
+OBS  [events] usage.delivery_recovered [Object {"app_id": Null, "cluster_id": String("1bb192b6-82eb-4c44-8a10-cd37145b33ad"), "cursor": Number(27), "data": Object {}, "id": Number(27), "machine_id": Null, "timestamp": Number(1798024577188), "type": String("usage.delivery_recovered")}]; receiver switched to 200 at 49750 ms after the deploy; first 200 answered at Some(18657) ms after it
+OBS  [events] 25 s after the recovery: failing [Object {"app_id": Null, "cluster_id": String("1bb192b6-82eb-4c44-8a10-cd37145b33ad"), "cursor": Number(26), "data": Object {"batch": String("1bb192b6-82eb-4c44-8a10-cd37145b33ad.1.3"), "error": String("500 Internal Server Error"), "since": Number(1798024512294)}, "id": Number(26), "machine_id": Null, "timestamp": Number(1798024527388), "type": String("usage.delivery_failing")}], recovered [Object {"app_id": Null, "cluster_id": String("1bb192b6-82eb-4c44-8a10-cd37145b33ad"), "cursor": Number(27), "data": Object {}, "id": Number(27), "machine_id": Null, "timestamp": Number(1798024577188), "type": String("usage.delivery_recovered")}]
+OK   [events] usage.delivery_recovered was emitted once after the next 200 (1 events), with data {}, and usage.delivery_failing is still the one event (1)
+OK   [events] usage.delivery_recovered comes after usage.delivery_failing and after the receiver began to answer 200
+OBS  [events] GET /v3/usage-webhook at the end: {"every":10000,"last_error":null,"oldest_undelivered":null,"secret":{"secret":"usage-key"},"split_by":"account","undelivered":0,"url":"https://127.0.0.1:40527/nca/usage","version":1}
+OK   [events] after the recovery usage.get() reports 0 undelivered and no last error
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1142.69s

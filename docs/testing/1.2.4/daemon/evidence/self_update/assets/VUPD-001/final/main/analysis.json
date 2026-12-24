@@ -1,0 +1,717 @@
+{
+ "run": {
+  "start_call_wall": 1798027847.353,
+  "window_s": 142.0,
+  "update_started_to_finished_s": 109.86,
+  "call_answer": {
+   "state": "updating",
+   "target": "1.2.6",
+   "version": "1.2.5"
+  },
+  "uptime_start": "12:09:48 up 3 days, 12:53,  2 users,  load average: 7.66, 11.77, 9.57",
+  "uptime_end": "12:13:22 up 3 days, 12:56,  2 users,  load average: 6.72, 8.83, 8.80"
+ },
+ "requests": {
+  "observed": "true",
+  "route": {
+   "sent_in_window": 2839,
+   "needed": 2555,
+   "failed_in_window": 0,
+   "covers_the_update": true,
+   "max_ms": 124.6,
+   "max_late_ms": 5.1,
+   "sent_in_all": 3941,
+   "failed_in_all": 0,
+   "failures": []
+  },
+  "pod": {
+   "sent_in_window": 2839,
+   "needed": 2555,
+   "failed_in_window": 0,
+   "covers_the_update": true,
+   "max_ms": 270.1,
+   "max_late_ms": 5.3,
+   "sent_in_all": 3935,
+   "failed_in_all": 0,
+   "failures": []
+  }
+ },
+ "deploys": {
+  "observed": "true",
+  "needed": 25,
+  "actions": [
+   "updated"
+  ],
+  "distinct_deployments": 28,
+  "in_window": 28,
+  "bad_in_window": 0,
+  "unfinished": 0,
+  "max_deploy_ms": 373.3,
+  "max_ready_ms": 17302.5,
+  "in_all": 40,
+  "ready_in_all": 40,
+  "bad": []
+ },
+ "setup": {
+  "observed": "true",
+  "roles": [
+   "controller",
+   "controller",
+   "controller",
+   "worker",
+   "worker"
+  ],
+  "nca_version_and_sha_is_the_runs": {
+   "m1": [
+    "nca 1.2.5 (admin API v3)",
+    true
+   ],
+   "m2": [
+    "nca 1.2.5 (admin API v3)",
+    true
+   ],
+   "m3": [
+    "nca 1.2.5 (admin API v3)",
+    true
+   ],
+   "m4": [
+    "nca 1.2.5 (admin API v3)",
+    true
+   ],
+   "m5": [
+    "nca 1.2.5 (admin API v3)",
+    true
+   ]
+  },
+  "web_pods": [
+   [
+    "web:0:59",
+    "m1",
+    true
+   ],
+   [
+    "web:1:59",
+    "m2",
+    true
+   ],
+   [
+    "web:2:59",
+    "m3",
+    true
+   ],
+   [
+    "web:3:59",
+    "m4",
+    true
+   ]
+  ],
+  "start_target": "1.2.6"
+ },
+ "all_on_b": {
+  "observed": "true",
+  "seconds_from_call": 110.3,
+  "nca_version_and_sha_is_b": {
+   "m1": [
+    "nca 1.2.6 (admin API v3)",
+    true
+   ],
+   "m2": [
+    "nca 1.2.6 (admin API v3)",
+    true
+   ],
+   "m3": [
+    "nca 1.2.6 (admin API v3)",
+    true
+   ],
+   "m4": [
+    "nca 1.2.6 (admin API v3)",
+    true
+   ],
+   "m5": [
+    "nca 1.2.6 (admin API v3)",
+    true
+   ]
+  }
+ },
+ "one_controller": {
+  "observed": "true",
+  "away_s": {
+   "m1": [
+    0.214
+   ],
+   "m2": [
+    0.189
+   ],
+   "m3": [
+    0.274
+   ]
+  },
+  "away_at": {
+   "m1": [
+    [
+     65.21,
+     65.424
+    ]
+   ],
+   "m2": [
+    [
+     20.659,
+     20.848
+    ]
+   ],
+   "m3": [
+    [
+     41.97,
+     42.244
+    ]
+   ]
+  },
+  "overlapping_gaps": [],
+  "polls_with_two_controllers_updating": 0,
+  "first_such_polls": []
+ },
+ "leader_last": {
+  "observed": "true",
+  "leader_at_start": "m1",
+  "controller_move_order": [
+   "m2",
+   "m3",
+   "m1"
+  ],
+  "controller_updated_event_order": [
+   "m2",
+   "m3",
+   "m1"
+  ],
+  "hand_over_logged_by": [
+   "m1"
+  ]
+ },
+ "deploy_endpoint": {
+  "observed": "true",
+  "endpoint": "https://172.31.201.12:7400",
+  "machine": "m2",
+  "leader_at_start": "m1",
+  "moved_as_controller_number": 1
+ },
+ "one_after_another": {
+  "observed": "true",
+  "moves": [
+   {
+    "machine": "m2",
+    "id": "0000000000000002",
+    "role": "controller",
+    "download_at_s": 0.794,
+    "restart_at_s": 20.651,
+    "active_at_s": 21.085
+   },
+   {
+    "machine": "m3",
+    "id": "0000000000000003",
+    "role": "controller",
+    "download_at_s": 21.956,
+    "restart_at_s": 41.962,
+    "active_at_s": 42.524
+   },
+   {
+    "machine": "m1",
+    "id": "0000000000000001",
+    "role": "controller",
+    "download_at_s": 44.543,
+    "restart_at_s": 65.202,
+    "active_at_s": 66.943
+   },
+   {
+    "machine": "m4",
+    "id": "0000000000000004",
+    "role": "worker",
+    "download_at_s": 68.316,
+    "restart_at_s": 88.178,
+    "active_at_s": 88.591
+   },
+   {
+    "machine": "m5",
+    "id": "0000000000000005",
+    "role": "worker",
+    "download_at_s": 88.989,
+    "restart_at_s": 109.027,
+    "active_at_s": 109.748
+   }
+  ],
+  "gaps_between_moves": [
+   {
+    "next": "m3",
+    "after": "m2",
+    "s_after_the_one_before_was_active": 0.871
+   },
+   {
+    "next": "m1",
+    "after": "m3",
+    "s_after_the_one_before_was_active": 2.019
+   },
+   {
+    "next": "m4",
+    "after": "m1",
+    "s_after_the_one_before_was_active": 1.374
+   },
+   {
+    "next": "m5",
+    "after": "m4",
+    "s_after_the_one_before_was_active": 0.398
+   }
+  ],
+  "polls_out_of_order": 0,
+  "first_such_polls": [],
+  "workers_after_all_controllers": true
+ },
+ "pods_untouched": {
+  "observed": "true",
+  "before": {
+   "web:0:59": [
+    "m1",
+    "0ed154dbe7c5",
+    "2026-12-23T12:06:17.094547719Z"
+   ],
+   "web:1:59": [
+    "m2",
+    "34255c3a994c",
+    "2026-12-23T12:06:17.100473219Z"
+   ],
+   "web:2:59": [
+    "m3",
+    "700b87694621",
+    "2026-12-23T12:06:17.096187168Z"
+   ],
+   "web:3:59": [
+    "m4",
+    "c4ce6ec336c0",
+    "2026-12-23T12:06:17.092316623Z"
+   ]
+  },
+  "after": {
+   "web:0:59": [
+    "m1",
+    "0ed154dbe7c5",
+    "2026-12-23T12:06:17.094547719Z"
+   ],
+   "web:1:59": [
+    "m2",
+    "34255c3a994c",
+    "2026-12-23T12:06:17.100473219Z"
+   ],
+   "web:2:59": [
+    "m3",
+    "700b87694621",
+    "2026-12-23T12:06:17.096187168Z"
+   ],
+   "web:3:59": [
+    "m4",
+    "c4ce6ec336c0",
+    "2026-12-23T12:06:17.092316623Z"
+   ]
+  },
+  "machines_with_a_web_pod": 4
+ },
+ "events": {
+  "observed": "true",
+  "stream": [
+   [
+    "update.available",
+    null,
+    0.108
+   ],
+   [
+    "update.started",
+    null,
+    0.108
+   ],
+   [
+    "update.machine_updated",
+    "m2",
+    21.087
+   ],
+   [
+    "update.machine_updated",
+    "m3",
+    42.527
+   ],
+   [
+    "update.machine_updated",
+    "m1",
+    66.964
+   ],
+   [
+    "update.machine_updated",
+    "m4",
+    88.594
+   ],
+   [
+    "update.machine_updated",
+    "m5",
+    109.966
+   ],
+   [
+    "update.finished",
+    null,
+    109.966
+   ]
+  ]
+ },
+ "status_during": {
+  "observed": "true",
+  "polls": 110,
+  "failed": 0,
+  "wrong": 0,
+  "straddling_an_edge": [],
+  "wrong_examples": [],
+  "polls_showing_updating": {
+   "m1": 23,
+   "m2": 20,
+   "m3": 21,
+   "m4": 21,
+   "m5": 21
+  },
+  "machine_states_seen": [
+   "updated",
+   "updating",
+   "waiting"
+  ],
+  "failed_errors": [],
+  "polls_in_all": 198,
+  "poll_errors_in_all": 0
+ },
+ "status_after": {
+  "observed": "true",
+  "status": {
+   "version": "1.2.6",
+   "target": null,
+   "state": "idle",
+   "reason": null
+  },
+  "machines": [
+   [
+    "m1",
+    "1.2.6",
+    "updated"
+   ],
+   [
+    "m2",
+    "1.2.6",
+    "updated"
+   ],
+   [
+    "m3",
+    "1.2.6",
+    "updated"
+   ],
+   [
+    "m4",
+    "1.2.6",
+    "updated"
+   ],
+   [
+    "m5",
+    "1.2.6",
+    "updated"
+   ]
+  ]
+ },
+ "old_refused": {
+  "observed": "true",
+  "exit_status": 1,
+  "output": "error: incompatible_api: daemon version 1.2.5 cannot talk to nca 1.2.6 (same version required, except between the versions of a running update) (request req_485ac9f506a64444bbe060293055d645)",
+  "machines_listed": 5,
+  "binary_version": "nca 1.2.5 (admin API v3)"
+ },
+ "second_start": {
+  "observed": "true",
+  "sdk_answer": {
+   "state": "idle",
+   "target": null,
+   "last_check": {
+    "at": 1798028020.934,
+    "result": "up_to_date",
+    "version": "1.2.6",
+    "message": "the cluster is up to date: every machine runs nca 1.2.6, the version the source offers"
+   }
+  },
+  "cli_answer": {
+   "state": "idle",
+   "target": null,
+   "last_check": {
+    "at": 1798028021790,
+    "message": "the cluster is up to date: every machine runs nca 1.2.6, the version the source offers",
+    "result": "up_to_date",
+    "version": "1.2.6"
+   }
+  },
+  "changed_on_machines": [],
+  "web_containers_same": true,
+  "events_after_finish": [
+   [
+    "update.stopped",
+    null,
+    "the cluster is up to date: every machine runs nca 1.2.6, the version the source offers"
+   ],
+   [
+    "update.stopped",
+    null,
+    "the cluster is up to date: every machine runs nca 1.2.6, the version the source offers"
+   ],
+   [
+    "update.stopped",
+    null,
+    "the cluster is up to date: every machine runs nca 1.2.6, the version the source offers"
+   ]
+  ]
+ },
+ "cli_status": {
+  "observed": "true",
+  "differences": [],
+  "text_matches": true,
+  "text": [
+   "version     1.2.6",
+   "target      -",
+   "state       idle",
+   "automatic   false",
+   "source      https://172.31.201.40:8443",
+   "last check  2026-12-23T12:10:47Z",
+   "result      nca 1.2.6 is a newer release; the cluster moves to it",
+   "next check  -",
+   "",
+   "MACHINE           ROLE        VERSION  STATE",
+   "0000000000000001  controller  1.2.6    updated",
+   "0000000000000002  controller  1.2.6    updated",
+   "0000000000000003  controller  1.2.6    updated",
+   "0000000000000004  worker      1.2.6    updated",
+   "0000000000000005  worker      1.2.6    updated"
+  ]
+ },
+ "journal_warnings": {
+  "m1": [
+   "2026-12-23T12:11:08.020432+00:00 m1 nca[1592]: 2026-12-23T12:11:08.020190Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavailable: connecting to 172.31.201.12:740",
+   "2026-12-23T12:11:29.457271+00:00 m1 nca[1592]: 2026-12-23T12:11:29.457197Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavailable: connecting to 172.31.201.13:740",
+   "2026-12-23T12:11:29.457793+00:00 m1 nca[1592]: 2026-12-23T12:11:29.457438Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavailable: connecting to 172.31.201.13:740",
+   "2026-12-23T12:11:29.569935+00:00 m1 nca[1592]: 2026-12-23T12:11:29.569857Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavailable: connecting to 172.31.201.13:740"
+  ],
+  "m2": [
+   "2026-12-23T12:11:45.205116+00:00 m2 nca[4935]: 2026-12-23T12:11:45.205028Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=2, target=3) failed to send a heartbeat: Err(Elapsed(()))",
+   "2026-12-23T12:11:45.207175+00:00 m2 nca[4935]: 2026-12-23T12:11:45.207119Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=2, target=1) failed to send a heartbeat: Err(Elapsed(()))",
+   "2026-12-23T12:11:52.644975+00:00 m2 nca[4935]: 2026-12-23T12:11:52.644787Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=2, target=1) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavailable: connecting to 172.31.201.11:740",
+   "2026-12-23T12:11:52.681188+00:00 m2 nca[4935]: 2026-12-23T12:11:52.679960Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=2, target=1) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavailable: connecting to 172.31.201.11:740",
+   "2026-12-23T12:11:52.753570+00:00 m2 nca[4935]: 2026-12-23T12:11:52.753503Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=2, target=1) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavailable: connecting to 172.31.201.11:740",
+   "2026-12-23T12:11:54.299108+00:00 m2 nca[4935]: 2026-12-23T12:11:54.298995Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=2, target=1) failed to send a heartbeat: Err(Elapsed(()))",
+   "2026-12-23T12:12:38.009386+00:00 m2 nca[4935]: 2026-12-23T12:12:38.009300Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=2, target=1) failed to send a heartbeat: Err(Elapsed(()))"
+  ],
+  "m3": [],
+  "m4": [],
+  "m5": []
+ },
+ "journal_warning_counts": {
+  "m1": 4,
+  "m2": 7,
+  "m3": 0,
+  "m4": 0,
+  "m5": 0
+ },
+ "load": {
+  "samples_in_window": 69,
+  "load1_min": 4.38,
+  "load1_max": 7.01,
+  "samples_with_a_rustc": 69,
+  "failed_requests": {
+   "route": [],
+   "pod": []
+  }
+ },
+ "ingress_containers": {
+  "before": {
+   "m1": [
+    [
+     "nca-caddy",
+     "adf969033d3f",
+     "2026-12-23T12:06:05.566694529Z",
+     "running"
+    ],
+    [
+     "nca-caddy-dns",
+     "ef7a841428a4",
+     "2026-12-23T12:06:05.369399085Z",
+     "running"
+    ]
+   ],
+   "m2": [
+    [
+     "nca-caddy",
+     "84fdf6af2ccf",
+     "2026-12-23T12:06:08.315499834Z",
+     "running"
+    ],
+    [
+     "nca-caddy-dns",
+     "d63e5571de30",
+     "2026-12-23T12:06:07.902187573Z",
+     "running"
+    ]
+   ],
+   "m3": [],
+   "m4": [],
+   "m5": []
+  },
+  "after": {
+   "m1": [
+    [
+     "nca-caddy",
+     "adf969033d3f",
+     "2026-12-23T12:06:05.566694529Z",
+     "running"
+    ],
+    [
+     "nca-caddy-dns",
+     "ef7a841428a4",
+     "2026-12-23T12:06:05.369399085Z",
+     "running"
+    ]
+   ],
+   "m2": [
+    [
+     "nca-caddy",
+     "84fdf6af2ccf",
+     "2026-12-23T12:06:08.315499834Z",
+     "running"
+    ],
+    [
+     "nca-caddy-dns",
+     "d63e5571de30",
+     "2026-12-23T12:06:07.902187573Z",
+     "running"
+    ]
+   ],
+   "m3": [],
+   "m4": [],
+   "m5": []
+  }
+ },
+ "web_pods_cpu": {
+  "before": {
+   "web:0:59": {
+    "cpu_limit": 0.05,
+    "cpu_stat": {
+     "usage_usec": 322124,
+     "user_usec": 68329,
+     "system_usec": 253794,
+     "nice_usec": 0,
+     "nr_periods": 350,
+     "nr_throttled": 2,
+     "throttled_usec": 213156,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    }
+   },
+   "web:1:59": {
+    "cpu_limit": 0.05,
+    "cpu_stat": {
+     "usage_usec": 1153784,
+     "user_usec": 96595,
+     "system_usec": 1057188,
+     "nice_usec": 0,
+     "nr_periods": 568,
+     "nr_throttled": 6,
+     "throttled_usec": 600692,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    }
+   },
+   "web:2:59": {
+    "cpu_limit": 0.05,
+    "cpu_stat": {
+     "usage_usec": 332625,
+     "user_usec": 59981,
+     "system_usec": 272643,
+     "nice_usec": 0,
+     "nr_periods": 369,
+     "nr_throttled": 3,
+     "throttled_usec": 257645,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    }
+   },
+   "web:3:59": {
+    "cpu_limit": 0.05,
+    "cpu_stat": {
+     "usage_usec": 375981,
+     "user_usec": 38421,
+     "system_usec": 337560,
+     "nice_usec": 0,
+     "nr_periods": 399,
+     "nr_throttled": 2,
+     "throttled_usec": 168849,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    }
+   }
+  },
+  "after": {
+   "web:0:59": {
+    "cpu_limit": 0.05,
+    "cpu_stat": {
+     "usage_usec": 1102392,
+     "user_usec": 193872,
+     "system_usec": 908519,
+     "nice_usec": 0,
+     "nr_periods": 1315,
+     "nr_throttled": 7,
+     "throttled_usec": 769842,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    }
+   },
+   "web:1:59": {
+    "cpu_limit": 0.05,
+    "cpu_stat": {
+     "usage_usec": 4686416,
+     "user_usec": 510285,
+     "system_usec": 4176131,
+     "nice_usec": 0,
+     "nr_periods": 2044,
+     "nr_throttled": 35,
+     "throttled_usec": 1964805,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    }
+   },
+   "web:2:59": {
+    "cpu_limit": 0.05,
+    "cpu_stat": {
+     "usage_usec": 1078657,
+     "user_usec": 140960,
+     "system_usec": 937696,
+     "nice_usec": 0,
+     "nr_periods": 1308,
+     "nr_throttled": 7,
+     "throttled_usec": 357682,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    }
+   },
+   "web:3:59": {
+    "cpu_limit": 0.05,
+    "cpu_stat": {
+     "usage_usec": 1184427,
+     "user_usec": 103998,
+     "system_usec": 1080428,
+     "nice_usec": 0,
+     "nr_periods": 1366,
+     "nr_throttled": 8,
+     "throttled_usec": 535593,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    }
+   }
+  }
+ },
+ "leader_ids_seen": [
+  "m1",
+  "m2"
+ ]
+}

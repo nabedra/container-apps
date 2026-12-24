@@ -41,10 +41,6 @@ class Preview:
         return data
 
 
-# admin API v3: ``wait_ready`` polls ``GET /v3/deployments/{id}`` every second.
-_POLL_SECONDS = 1.0
-
-
 @dataclass(frozen=True)
 class Deployment:
     """Receipt for a committed deployment, or a no-op against the existing desired state.
@@ -99,7 +95,7 @@ class Deployment:
     def wait_ready(self, *, timeout: Timeout | None = "5m") -> DeploymentStatus:
         """Waits until the committed generation is ready and returns its status.
 
-        Polls the deployment ID, including unchanged targets still rolling.
+        Polls the deployment ID every half second, including unchanged targets still rolling.
         DeploymentError carries the terminal state and targets. A caller timeout
         leaves the rollout running.
         """
@@ -128,4 +124,4 @@ class Deployment:
                 f"deployment {self.id} was not ready within {timeout}; {last}", "timeout", self.id, targets,
             )
 
-        return wait_until(self._transport, poll, interval=_POLL_SECONDS, deadline=deadline, expired=expired)
+        return wait_until(self._transport, poll, deadline=deadline, expired=expired)

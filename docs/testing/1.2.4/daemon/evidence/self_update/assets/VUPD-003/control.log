@@ -1,0 +1,33 @@
+01:00:33 cluster up on /home/dev/nca127/rel/t-u3/A-nosig (e2a46b2bb7d0) | load 8.94 8.32 8.22
+up    0s machines, client, registry and images (nca-u3 on 172.31.203.0/24)
+up   36s release source
+up   38s CA, binary and nca install on 3 machines
+e2a46b2bb7d0af143073df30ca7568ed03447b736bc485bb69cd3e103f63ba29  /home/dev/nca127/live-nca-u3/nca
+up   45s init and joins
+up   56s Updates(source=https://172.31.203.40:8443)
+{"updates": "created", "source": "https://172.31.203.40:8443", "automatic": false}
+m1	0000000000000001	controller	leader	ingress	https://172.31.203.11:7400
+m2	0000000000000002	controller	follower	ingress	https://172.31.203.12:7400
+m3	0000000000000003	controller	follower	-	https://172.31.203.13:7400
+{"wall": 1797901291.614, "call": "status", "update": {"version": "1.2.4", "target": null, "state": "idle", "reason": null, "automatic": false, "source": "https://172.31.203.40:8443", "last_check": null, "next_check": null, "machines": [{"machine_id": "0000000000000001", "role": "controller", "version": "1.2.4", "state": "updated", "reason": null}, {"machine_id": "0000000000000002", "role": "controller", "version": "1.2.4", "state": "updated", "reason": null}, {"machine_id": "0000000000000003", "role": "controller", "version": "1.2.4", "state": "updated", "reason": null}]}}
+up   59s ready
+01:01:32 first deploy of the probe app | load 12.05 9.21 8.52
+m1 nca 1.2.4 (admin API v3) e2a46b2bb7d0 pid 1591 started 1797901272.11 containers 3 away_s []
+m2 nca 1.2.4 (admin API v3) e2a46b2bb7d0 pid 1587 started 1797901274.99 containers 2 away_s []
+m3 nca 1.2.4 (admin API v3) e2a46b2bb7d0 pid 1590 started 1797901277.43 containers 0 away_s []
+pod probe probe:0:44 m1 931da4d143a1 2026-12-22T01:01:34.032906142Z
+01:01:37 case c1 | load 11.33 9.10 8.49
+{"ok": true, "update": {"version": "1.2.4", "target": "1.2.5", "state": "updating", "reason": null, "automatic": false, "source": "https://172.31.203.40:8443", "last_check": {"at": 1797901298.857, "result": "update", "version": "1.2.5", "message": "nca 1.2.5 is a newer release; the cluster moves to it"}, "next_check": null, "machines": [{"machine_id": "0000000000000001", "role": "controller", "version": "1.2.4", "state": "waiting", "reason": null}, {"machine_id": "0000000000000002", "role": "controller", "version": "1.2.4", "state": "waiting", "reason": null}, {"machine_id": "0000000000000003"
+m1 nca 1.2.5 (admin API v3) fd6d3c8a92a7 pid 2135 started 1797901308.58 containers 2 away_s [0.14]
+m2 nca 1.2.5 (admin API v3) fd6d3c8a92a7 pid 1948 started 1797901300.51 containers 3 away_s [0.305]
+m3 nca 1.2.5 (admin API v3) fd6d3c8a92a7 pid 1855 started 1797901303.08 containers 0 away_s [0.141]
+pod probe probe:0:65 m2 c1cadfa0a2a2 2026-12-22T01:01:56.836796397Z
+{"n": 0, "app": "probe", "endpoint": "https://172.31.203.11:7400", "wall": 1797901315.591, "mono": 179117.91, "deploy_ok": true, "ready": true, "action": "updated", "deployment": "d-3", "deploy_ms": 133.4, "ready_state": "ready", "ready_ms": 14468.4}
+{"result": "updated", "version": "1.2.5", "wall": 1797901340.807, "waited_s": 0.3}
+m1 nca 1.2.5 (admin API v3) fd6d3c8a92a7 pid 2135 started 1797901308.58 containers 3 away_s [0.14]
+m2 nca 1.2.5 (admin API v3) fd6d3c8a92a7 pid 1948 started 1797901300.51 containers 2 away_s [0.305]
+m3 nca 1.2.5 (admin API v3) fd6d3c8a92a7 pid 1855 started 1797901303.08 containers 0 away_s [0.141]
+pod probe probe:0:75 m1 6c59235ee615 2026-12-22T01:02:33.595166408Z
+01:02:56 down | load 11.96 9.90 8.83
+removed every nca-u3-* object; outputs stay in /home/dev/nca127/live-nca-u3
+01:02:58 done | load 11.96 9.90 8.83

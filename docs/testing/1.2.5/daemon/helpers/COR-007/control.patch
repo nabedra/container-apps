@@ -1,0 +1,42 @@
+diff --git a/daemon/src/api/v2/info.rs b/daemon/src/api/v2/info.rs
+index 57a6bd82..01145734 100644
+--- a/daemon/src/api/v2/info.rs
++++ b/daemon/src/api/v2/info.rs
+@@ -49,7 +49,7 @@ pub async fn cluster_status(r: Req) -> ApiResult {
+         id: settings.id.hyphenated().to_string(),
+         name: settings.name,
+         revision: counts.revision,
+-        leader_id: leader.as_ref().map(|l| l.id.to_string()),
++        leader_id: leader.as_ref().and(None::<String>), // CONTROL COR-007: no leader
+         voter_ids: voters,
+         // Not merely a known leader: a leader stuck without its quorum stays leader.
+         quorum_available,
+diff --git a/daemon/src/cli/setup.rs b/daemon/src/cli/setup.rs
+index 30e1fb2e..5a4b9dc6 100644
+--- a/daemon/src/cli/setup.rs
++++ b/daemon/src/cli/setup.rs
+@@ -485,6 +485,7 @@ async fn create(
+                 str_of(&v, "/ca_fingerprint").unwrap_or("-")
+             );
+             println!("api key         {k}");
++            println!("api key         {k}"); // CONTROL COR-007: printed twice
+         }
+         // Without an `api_key` (a daemon that answers another shape) the whole answer is the
+         // only copy of the one-time credential, so it is printed rather than lost.
+diff --git a/daemon/src/cluster/mod.rs b/daemon/src/cluster/mod.rs
+index 8619b1ee..959cfd86 100644
+--- a/daemon/src/cluster/mod.rs
++++ b/daemon/src/cluster/mod.rs
+@@ -613,6 +613,12 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
+         install_id(local)?
+     };
+     let cert = keys.ca.issue(predicted, &[opts.advertise.ip()])?;
++    // CONTROL COR-007: contact another machine of the subnet.
++    if let std::net::IpAddr::V4(own) = opts.advertise.ip() {
++        let [a, b, c, _] = own.octets();
++        let _ = std::net::UdpSocket::bind("0.0.0.0:0")
++            .and_then(|s| s.send_to(b"x", (std::net::Ipv4Addr::new(a, b, c, 99), 9)));
++    }
+     let mut identity = Identity {
+         machine: predicted,
+         install_id: install,

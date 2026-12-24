@@ -2,10 +2,9 @@
 # The machines of the VZERO-001 / VZERO-002 live check (plans/1.2.2/implementation.md, "Evidence
 # required to ship"). vzero.py is the entry point and calls this script; it only reuses lib.sh:
 #
-#   vzero.sh up NCA_BIN WORK     three machines: m1 `nca init` (controller, ingress), m2 joins as a
-#                                worker with --ingress, m3 joins as a worker without it; installs
-#                                nca on each, enrolls them, saves the CLI context "vzero" under
-#                                WORK/home and the admin key in WORK/api_key (0600)
+#   vzero.sh up NCA_BIN WORK     three machines: m1 `nca setup` (controller, ingress), m2 joins as a
+#                                worker with --ingress, m3 joins as a worker without it; saves
+#                                the CLI context "vzero" under WORK/home and the admin key in WORK/api_key (0600)
 #   vzero.sh down WORK           removes the containers, volumes and network of the prefix
 #
 # WORK is private (never inside the evidence directory): it holds the API key and the images tar.
@@ -29,9 +28,9 @@ LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.246}
 LIVE_MACHINES=3
 # shellcheck source=scripts/live/lib.sh
 source <(sed 's/\r$//' "$HERE/lib.sh")
-# The workload (vzero_server.py) needs a Python image; the proxy needs Caddy and CoreDNS. All three are loaded
+# The workload (vzero_server.py) needs a Python image; the ingress of 1.2.5 and older needs its images too. All are loaded
 # into every machine, so the app image is already present on every worker when a wake is timed.
-LIVE_IMAGES=("${VZERO_IMAGE:-python:3.11-alpine}" "$CADDY_IMAGE" "$RESOLVER_IMAGE")
+LIVE_IMAGES=("${VZERO_IMAGE:-python:3.11-alpine}" "${INGRESS_IMAGES[@]}")
 
 machines_ready() { nca_on m1 machines | python3 -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if sum(1 for m in d["items"] if m.get("state", m.get("status")) == "active") >= int(sys.argv[1]) else 1)' "$1"; }
 
@@ -63,12 +62,8 @@ up() {
 	start_machines || return 1
 	prepare_machines || return 1
 	rm -f "$WORK/images.tar"
-	for m in "${MACHINES[@]}"; do
-		mx "$m" nca install >>"$LOG" 2>&1 || { echo "nca install on $m failed" >&2; return 1; }
-		wait_until 60 "socket on $m" mx "$m" test -S /run/nca/nca.sock || return 1
-	done
-	out=$(MX_TIMEOUT=180 nca_on m1 init --name vzero --advertise "$(ip_of m1):7400") || { echo "nca init failed" >&2; return 1; }
-	key=$(printf '%s' "$out" | python3 "$HERE/lj.py" get api_key) || { echo "no api_key in the init output" >&2; return 1; }
+	out=$(MX_TIMEOUT=180 nca_on m1 setup --name vzero --advertise "$(ip_of m1):7400") || { echo "nca setup failed" >&2; return 1; }
+	key=$(printf '%s' "$out" | python3 "$HERE/lj.py" get api_key) || { echo "no api_key in the setup output" >&2; return 1; }
 	(umask 077 && printf '%s\n' "$key" >"$WORK/api_key") || return 1
 	join_machine m2 worker --ingress || return 1
 	join_machine m3 worker || return 1

@@ -1,0 +1,118 @@
+
+######## s4
+vars {'leader': 'm1', 'followers': 'm2 m3', 'fail': 'm4', 'fail_id': '0000000000000004', 'pod_target': '"100.64.1.2:8080 web:1:55 m2"', 't0': '1797902060.217'}
+marks:
+    1797901921.907 C: 50 GB free (load 9.15 8.37 8.47)
+    1797901921.921 up (load 9.15 8.37 8.47)
+     01:12:01 up 2 days,  1:55,  1 user,  load average: 9.15, 8.37, 8.47
+    f5da1da1a1e9a60cb8e95adcc3c92f461c7a4093a549e889452d62eb756363ad  /home/dev/nca127/live-nca-u4/nca
+    1797902002.661 leader m1, followers m2 m3, failing m4 (0000000000000004) (load 8.84 8.56 8.53)
+    1797902007.110 pod-address client target: 100.64.1.2:8080 web:1:55 m2 (load 8.38 8.47 8.50)
+    1797902008.736 clients started; deploy endpoint https://172.31.204.11:7400 (m1) (load 8.38 8.47 8.50)
+     01:14:20 up 2 days,  1:57,  1 user,  load average: 6.34, 7.86, 8.29
+    1797902060.223 start (load 6.34 7.86 8.29)
+    1797902078.206 wait first done (load 5.93 7.68 8.22)
+    1797902322.922 end (load 3.26 6.72 7.81)
+     01:18:42 up 2 days,  2:02,  1 user,  load average: 3.26, 6.72, 7.81
+update.started at 1797902063.329 (3.11 s after the start call)
+update events:
+          0.0 update.available         None {"source": "https://172.31.204.40:8443", "version": "1.2.5"}
+          0.0 update.started           None {"from": ["1.2.4"], "version": "1.2.5"}
+         4.86 update.machine_updated   m2 {"machine_id": "0000000000000002", "version": "1.2.5"}
+         6.66 update.machine_updated   m3 {"machine_id": "0000000000000003", "version": "1.2.5"}
+        13.16 update.machine_updated   m1 {"machine_id": "0000000000000001", "version": "1.2.5"}
+        14.24 update.machine_failed    m4 {"machine_id": "0000000000000004", "reason": "cannot write /usr/local/bin/.nca.new: Read-only file system (os error 30)", "version": "1.2.5"}
+        14.24 update.stopped           m4 {"machine_id": "0000000000000004", "reason": "machine 0000000000000004 could not be updated: cannot write /usr/local/bin/.nca.new: Read-only file system (os error 30)", "version": "1.2.5"}
+machine events after start:
+       238.27 machine.idle             m5
+        240.9 machine.idle             m4
+watch errors 0 []
+start answered: {'state': 'updating', 'target': '1.2.5', 'version': '1.2.4'}
+status.stop: state=stopped version=1.2.4 target=1.2.5 automatic=False
+    reason: machine 0000000000000004 could not be updated: cannot write /usr/local/bin/.nca.new: Read-only file system (os error 30)
+    last_check: ('update', 'nca 1.2.5 is a newer release; the cluster moves to it')
+    m1 controller 1.2.5 updated  None
+    m2 controller 1.2.5 updated  None
+    m3 controller 1.2.5 updated  None
+    m4 worker     1.2.4 failed   cannot write /usr/local/bin/.nca.new: Read-only file system (os error 30)
+    m5 worker     1.2.4 waiting  None
+    nca machines (name, state, version, last seen behind the newest, s): [('m1', 'active', '1.2.5', 0.0), ('m2', 'active', '1.2.5', 0.0), ('m3', 'active', '1.2.5', 0.0), ('m4', 'active', '1.2.4', 0.0), ('m5', 'active', '1.2.4', 0.0)]
+status.after: state=stopped version=1.2.4 target=1.2.5 automatic=False
+    reason: machine 0000000000000004 could not be updated: cannot write /usr/local/bin/.nca.new: Read-only file system (os error 30)
+    last_check: ('update', 'nca 1.2.5 is a newer release; the cluster moves to it')
+    m1 controller 1.2.5 updated  None
+    m2 controller 1.2.5 updated  None
+    m3 controller 1.2.5 updated  None
+    m4 worker     1.2.4 failed   cannot write /usr/local/bin/.nca.new: Read-only file system (os error 30)
+    m5 worker     1.2.4 waiting  None
+    nca machines (name, state, version, last seen behind the newest, s): [('m1', 'active', '1.2.5', 0.0), ('m2', 'active', '1.2.5', 0.0), ('m3', 'active', '1.2.5', 0.0), ('m4', 'active', '1.2.4', 0.0), ('m5', 'active', '1.2.4', 0.0)]
+installed binary and unit (facts):
+    before m1 inode=5798022 mtime=1797901978 size=44024608 sha256=f5da1da1a1e9a60cb8e95adcc3c92f461c7a4093a549e889452d62eb756363ad pid=1592 state=active version=nca_1.2.4_(admin_API_v3)_
+    before m2 inode=5798066 mtime=1797901978 size=44024608 sha256=f5da1da1a1e9a60cb8e95adcc3c92f461c7a4093a549e889452d62eb756363ad pid=1584 state=active version=nca_1.2.4_(admin_API_v3)_
+    before m3 inode=5798146 mtime=1797901978 size=44024608 sha256=f5da1da1a1e9a60cb8e95adcc3c92f461c7a4093a549e889452d62eb756363ad pid=1587 state=active version=nca_1.2.4_(admin_API_v3)_
+    before m4 inode=5798185 mtime=1797901978 size=44024608 sha256=f5da1da1a1e9a60cb8e95adcc3c92f461c7a4093a549e889452d62eb756363ad pid=1579 state=active version=nca_1.2.4_(admin_API_v3)_
+    before m5 inode=5798305 mtime=1797901978 size=44024608 sha256=f5da1da1a1e9a60cb8e95adcc3c92f461c7a4093a549e889452d62eb756363ad pid=1583 state=active version=nca_1.2.4_(admin_API_v3)_
+    after  m1 inode=5791714 mtime=1797902072 size=44009336 sha256=fd6d3c8a92a7ffa6bf6909b1675422a4115c88e4e1460ed940631abf82ca300e pid=4383 state=active version=nca_1.2.5_(admin_API_v3)_
+    after  m2 inode=5791667 mtime=1797902064 size=44009336 sha256=fd6d3c8a92a7ffa6bf6909b1675422a4115c88e4e1460ed940631abf82ca300e pid=4428 state=active version=nca_1.2.5_(admin_API_v3)_
+    after  m3 inode=5791683 mtime=1797902068 size=44009336 sha256=fd6d3c8a92a7ffa6bf6909b1675422a4115c88e4e1460ed940631abf82ca300e pid=2647 state=active version=nca_1.2.5_(admin_API_v3)_
+    after  m4 inode=5798185 mtime=1797901978 size=44024608 sha256=f5da1da1a1e9a60cb8e95adcc3c92f461c7a4093a549e889452d62eb756363ad pid=1579 state=active version=nca_1.2.4_(admin_API_v3)_
+    after  m5 inode=5798305 mtime=1797901978 size=44024608 sha256=f5da1da1a1e9a60cb8e95adcc3c92f461c7a4093a549e889452d62eb756363ad pid=1583 state=active version=nca_1.2.4_(admin_API_v3)_
+    m1: binary same before and after: False
+    m2: binary same before and after: False
+    m3: binary same before and after: False
+    m4: binary same before and after: True
+    m5: binary same before and after: True
+1 s samples of the installed binary (inode mtime size) and main PID; one line per change:
+    m1: 246 samples -3.37..246.85 s, 2 different binaries
+            -3.37 binary=('5798022', '1797901978', '44024608') pid=1592 active  beside=
+             9.88 binary=('5798022', '1797901978', '44024608') pid=1592 active  beside=.nca.new,
+            11.91 binary=('5791714', '1797902072', '44009336') pid=1592 deactivating pending.json, beside=.nca.previous,
+            12.93 binary=('5791714', '1797902072', '44009336') pid=4383 active pending.json, beside=.nca.previous,
+            13.95 binary=('5791714', '1797902072', '44009336') pid=4383 active  beside=
+    m2: 246 samples -3.35..246.85 s, 2 different binaries
+            -3.35 binary=('5798066', '1797901978', '44024608') pid=1584 active  beside=
+             1.76 binary=('5798066', '1797901978', '44024608') pid=1584 active  beside=.nca.new,
+             3.79 binary=('5791667', '1797902064', '44009336') pid=1584 active pending.json, beside=.nca.previous,
+             4.87 binary=('5791667', '1797902064', '44009336') pid=4428 active  beside=
+    m3: 246 samples -3.37..246.76 s, 2 different binaries
+            -3.37 binary=('5798146', '1797901978', '44024608') pid=1587 active  beside=
+             5.81 binary=('5798146', '1797901978', '44024608') pid=1587 active  beside=.nca.new,
+             6.83 binary=('5791683', '1797902068', '44009336') pid=2647 active  beside=
+    m4: 245 samples -3.37..246.67 s, 1 different binaries
+            -3.37 binary=('5798185', '1797901978', '44024608') pid=1579 active  beside=
+            15.04 binary=('5798185', '1797901978', '44024608') pid=1579 active failed.json, beside=
+    m5: 246 samples -3.35..246.79 s, 1 different binaries
+            -3.35 binary=('5798305', '1797901978', '44024608') pid=1583 active  beside=
+daemon gaps from the journals (away_s):
+    m1: [('01:14:35.032', '01:14:35.741', 0.709)]
+    m2: [('01:14:27.349', '01:14:27.783', 0.435)]
+    m3: [('01:14:29.526', '01:14:29.747', 0.221)]
+    m4: []
+    m5: []
+containers per machine, before -> after (same id and start time / gone / new):
+    m1: same 3, gone 2, new 2; web before [('web/main/0', 'cb31593f7a53', 'running')] after [('web/main/0', 'cb31593f7a53', 'running')]
+    m2: same 3, gone 5, new 5; web before [('web/main/1', 'dd0d1e08175b', 'running')] after [('web/main/1', 'dd0d1e08175b', 'running')]
+    m3: same 1, gone 0, new 0; web before [('web/main/2', 'c30822e8fc80', 'running')] after [('web/main/2', 'c30822e8fc80', 'running')]
+    m4: same 1, gone 0, new 0; web before [('web/main/3', '190df92ef52e', 'running')] after [('web/main/3', '190df92ef52e', 'running')]
+    m5: same 0, gone 0, new 0; web before [] after []
+    web pods setup: web:0:55@m1 ready, web:1:55@m2 ready, web:2:55@m3 ready, web:3:55@m4 ready
+    web pods before: web:0:55@m1 ready, web:1:55@m2 ready, web:2:55@m3 ready, web:3:55@m4 ready
+    web pods stop: web:0:55@m1 ready, web:1:55@m2 ready, web:2:55@m3 ready, web:3:55@m4 ready
+    web pods after: web:0:55@m1 ready, web:1:55@m2 ready, web:2:55@m3 ready, web:3:55@m4 ready
+containers of the failing machine m4 (sampled every 5 s): id alloc, first..last seen, states
+    web/main/3             190df92ef52e    -3.37..  242.59 ['running']
+state of the failing machine in `nca machines` (timeline, 1 s), changes only:
+       -55.58 machine ('active', '1.2.4', 'idle')
+         0.41 machine ('active', '1.2.4', 'updating')
+        14.41 machine ('active', '1.2.4', 'stopped')
+    polls 304, with an error 0
+clients:
+    route: http://172.31.204.11/ sent 6048 failed 0 {} max_ms 78.8 p99 11.1 longest_gap_s 0.069; after start: 5011 sent, 0 failed; max late_ms 19.4
+    pod: http://100.64.1.2:8080/ sent 6043 failed 0 {} max_ms 99.3 p99 9.1 longest_gap_s 0.055; after start: 5012 sent, 0 failed; max late_ms 5.4
+    deploy: https://172.31.204.11:7400 sent 61 unfinished 0 ok 61 failed 0 over_10s 0 max_deploy_ms 450.3
+        ready 61 not_ready 0 states {'ready': 61} max_ready_ms 16339.1
+        after start: 50 calls, ok 50, max 450.3 ms
+fault.log:
+     touch: cannot touch '/usr/local/bin/probe': Read-only file system
+     touch exit 1
+     overlay /usr/local/bin overlay ro,relatime,lowerdir=/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/40117/fs:/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/2

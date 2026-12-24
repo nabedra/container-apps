@@ -1,0 +1,12 @@
+diff --git a/daemon/src/install.rs b/daemon/src/install.rs
+index bd3e5838..309fe5a7 100644
+--- a/daemon/src/install.rs
++++ b/daemon/src/install.rs
+@@ -220,7 +220,6 @@ pub(crate) async fn install_async(enrolment: bool) -> Result<()> {
+     let unit = unit_file(&binary_path()?);
+     let changed = write_if_changed(Path::new(UNIT_PATH), unit.as_bytes(), 0o644)?;
+     systemctl(&["daemon-reload"])?;
+-    systemctl(&["enable", UNIT_NAME])?;
+     if had_unit && changed && unit_state() == "active" {
+         // A new binary path or unit text: pick it up. Containers keep running.
+         systemctl(&["restart", UNIT_NAME])

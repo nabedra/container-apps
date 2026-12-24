@@ -1,0 +1,45 @@
+ok   sequence: every seed ran to the end: 60 of 60 seeds, 0 aborted {}
+ok   sequence: the deploys are generations 1, 2, 3, ... in order: 60 of 60 apps
+ok   pin: the digest the deploy pinned is the digest the tag held then: 230 of 230 deploys
+ok   sequence: c was committed once 2 replicas had reached the generation before it, with that rollout unfinished: pods ready at it before the commit (event order), count: {2: 10, 3: 11, 4: 10, 5: 10, 6: 9}; rollout unfinished when sent: 50 of 50
+ok   sequence: d was committed once 1 replicas had reached the generation before it, with that rollout unfinished: pods ready at it before the commit (event order), count: {1: 32, 2: 13, 3: 5}; rollout unfinished when sent: 50 of 50
+ok   sequence: r was committed once 2 replicas had reached the generation before it, with that rollout unfinished: pods ready at it before the commit (event order), count: {2: 5, 3: 1, 4: 2, 6: 2}; rollout unfinished when sent: 10 of 10
+info view of m1: 145095 polls, longest gap 0.03859877586364746 s, 0 read errors (first: None), 489 versions
+info view of m2: 145116 polls, longest gap 0.009499073028564453 s, 0 read errors (first: None), 496 versions
+info view of m3: 145125 polls, longest gap 0.009489297866821289 s, 0 read errors (first: None), 466 versions
+info view of m4: 145145 polls, longest gap 0.0071718692779541016 s, 0 read errors (first: None), 465 versions
+info view of m5: 145129 polls, longest gap 0.006112098693847656 s, 0 read errors (first: None), 486 versions
+info view of m6: 145152 polls, longest gap 0.0060880184173583984 s, 3 read errors (first: Query returned no rows, after 1 polls), 422 versions
+ok   harness: the proxy had no fault: 0 []
+ok   harness: the views were read without error: 0 errors
+info requests: 1295 create requests (1180 made a container), 2207 start requests, 2029 pulls of pinned digests
+info requests Docker refused (not injected): 0 {}
+ok   every container created: Docker's create events are exactly the creates that were inspected: 1180 events, 1180 inspected containers, 0 unseen by the proxy, 0 without an event
+ok   every container created: its generation is one that was deployed: 0 are not
+ok   every container created: its image reference carries the digest pinned for its nca.generation: 1180 of 1180; label mismatches 0
+ok   every container created: docker inspect's image is the image of that pinned digest: 1180 of 1180
+info containers created by generation: {1: 360, 2: 335, 3: 185, 4: 300}
+ok   current (view): every create was asked for while the machine's view listed that allocation as active: 1295 of 1295 create requests; 89 rest on the sampling window
+ok   current (view): and no newer generation was listed active for the same instance: 0 creates of an older generation than one listed for the instance
+info committed reading: creates after a newer generation was committed: 7 of 1295 create requests; 0.011 to 0.056 s after that commit, 7 made a container, 0 were injected failures
+ok   view re-read before a start attempt: every start was asked for while its allocation was listed active: 2207 of 2207 start requests; 1 rest on the sampling window
+info committed reading: starts after a newer generation was committed: 11 of 2207 start requests; 0.012 to 0.054 s after that commit
+ok   pulled by digest: every pull of a run's repository asked for a pinned digest, never a tag: 2029 of 2029 pull requests
+ok   view re-read before a pull: an active allocation of that digest was listed: 2029 of 2029
+ok   first start attempts fail twice: every allocation that started had failed exactly 2 attempts before: 1028 allocations started; failures before the start: {2: 1028}
+info how the two attempts failed (allocations that started): {'pull+start': 919, 'create+start': 109}
+ok   the tag moves between attempts: every injected failure moved the tag to a digest never pinned or used before: 2320 moves, 2320 distinct new digests, 0 equal to a pin
+ok   the tag moves between attempts: each started allocation saw a move after attempt 1 and after attempt 2: 1028 of 1028
+info images of moved tags that any container ran: 0
+info allocations that never started: 201; with a failed attempt behind them 201, by generation {2: 122, 3: 79}
+ok   the race the record names happened: a newer commit overtook allocations between their attempts: 201 allocations
+info requests for an overtaken allocation after the newer commit: 13, 0.011 to 0.056 s after it
+info overtaken allocations that left a created, never started container: 152
+info timing of c and d (tag, mode drawn, a failed attempt was seen): {('c', 'retry', True): 30, ('c', 'now', False): 13, ('d', 'now', False): 19, ('d', 'retry', True): 16, ('d', 'retry', False): 15, ('c', 'retry', False): 7, ('r', 'retry', True): 6, ('r', 'now', False): 1, ('r', 'retry', False): 3}
+ok   no placement of a superseded generation committed after the superseding one: 1235 pod.scheduled events, 0 late
+info pod.started of an older generation committed after a newer one: 5
+ok   end: 6 running containers of the last generation on its pinned digest, and no other: 60 of 60 apps; 360 containers inspected
+ok   docker inspect listings: every digest matches the nca.generation: 1178 of 1178 containers seen; by generation {'1': 360, '2': 334, '3': 184, '4': 300}; 197724 inspect rows over 26166 sweeps, longest interval 0.1082923412322998 s
+info containers the listings saw: 1178 of 1180 made
+info machines that made containers: {'m1': 222, 'm2': 204, 'm3': 189, 'm4': 187, 'm5': 202, 'm6': 176}
+info API retries (no leader or broken connection): 0

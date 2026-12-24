@@ -1,0 +1,20 @@
+{
+ "finished_wall": 1798027640.195,
+ "client": "requests",
+ "url": "http://100.64.2.2:8080/",
+ "host": "100.64.2.2:8080",
+ "rate": 20,
+ "started_wall": 1798027040.61,
+ "sent": 11992,
+ "ok": 11974,
+ "failed": 18,
+ "failures": {
+  "over the timeout": 4,
+  "TimeoutError": 14
+ },
+ "max_ms": 2337.7,
+ "first_failure_wall": 1798027084.265,
+ "last_failure_wall": 1798027245.171,
+ "p99_ms": 745.8,
+ "longest_gap_between_successes_s": 0.35
+}

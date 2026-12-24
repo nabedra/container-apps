@@ -1,0 +1,20 @@
+== 60 s and more after nca setup: containers
+nca-caddy caddy:2.11.3 Up 44 seconds
+nca-caddy-dns coredns/coredns:1.13.1 Up 45 seconds
+nca.alloc: 0
+== kill -9 of the daemon
+PID 2758 -> 3206 after 2 s; is-active active; NRestarts 1
+== the machine is stopped and started again (systemd boots anew)
+booted: PID 1 up       3 s
+after boot: is-active 'active', is-enabled 'enabled', nca processes 1
+$ nca cluster status
+app_count         0
+id                26c00d36-d62a-44e4-9ac9-ff8cc4e5c97f
+leader_id         0000000000000001
+machine_count     1
+name              m2
+pod_count         0
+quorum_available  true
+revision          0
+voter_ids         ["0000000000000001"]
+exit 0

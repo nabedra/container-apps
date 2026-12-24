@@ -1,0 +1,42 @@
+== m1
+2026-12-22T13:58:20Z
+MainPID=0
+NRestarts=126
+ActiveState=activating
+SubState=auto-restart
+error: unavailable: the daemon is not running (unit: activating); start it with `nca start`
+-- journal: distinct error and exit lines
+    127 error: unavailable: sqlite: no such column: activated_ms in SELECT activated_ms, sweep_app, sweep_name FROM cron_protocol WHERE id = 1 at offset 7
+    127 nca.service: Main process exited, code=exited, status=1/FAILURE
+-- first error
+2026-12-22T13:53:23+00:00 m1 nca[3314]: 2026-12-22T13:53:23.761303Z  INFO nabedra_container_apps::cli: nca daemon starting (patch build) version="1.2.6"
+2026-12-22T13:53:24+00:00 m1 nca[3314]: error: unavailable: sqlite: no such column: activated_ms in SELECT activated_ms, sweep_app, sweep_name FROM cron_protocol WHERE id = 1 at offset 7
+-- workload containers running: 6
+== m2
+2026-12-22T13:58:20Z
+MainPID=0
+NRestarts=126
+ActiveState=activating
+SubState=auto-restart
+error: unavailable: the daemon is not running (unit: activating); start it with `nca start`
+-- journal: distinct error and exit lines
+    127 error: unavailable: sqlite: no such column: activated_ms in SELECT activated_ms, sweep_app, sweep_name FROM cron_protocol WHERE id = 1 at offset 7
+    127 nca.service: Main process exited, code=exited, status=1/FAILURE
+-- first error
+2026-12-22T13:53:23+00:00 m2 nca[3085]: 2026-12-22T13:53:23.824517Z  INFO nabedra_container_apps::cli: nca daemon starting (patch build) version="1.2.6"
+2026-12-22T13:53:24+00:00 m2 nca[3085]: error: unavailable: sqlite: no such column: activated_ms in SELECT activated_ms, sweep_app, sweep_name FROM cron_protocol WHERE id = 1 at offset 7
+-- workload containers running: 6
+== m3
+2026-12-22T13:58:20Z
+MainPID=7036
+NRestarts=125
+ActiveState=active
+SubState=running
+error: unavailable: the daemon is not running (unit: active); start it with `nca start`
+-- journal: distinct error and exit lines
+    125 error: unavailable: sqlite: no such column: activated_ms in SELECT activated_ms, sweep_app, sweep_name FROM cron_protocol WHERE id = 1 at offset 7
+    125 nca.service: Main process exited, code=exited, status=1/FAILURE
+-- first error
+2026-12-22T13:53:23+00:00 m3 nca[3093]: 2026-12-22T13:53:23.767507Z  INFO nabedra_container_apps::cli: nca daemon starting (patch build) version="1.2.6"
+2026-12-22T13:53:24+00:00 m3 nca[3093]: error: unavailable: sqlite: no such column: activated_ms in SELECT activated_ms, sweep_app, sweep_name FROM cron_protocol WHERE id = 1 at offset 7
+-- workload containers running: 6

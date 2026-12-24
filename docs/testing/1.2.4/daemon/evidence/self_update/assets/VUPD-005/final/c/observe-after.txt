@@ -1,0 +1,6 @@
+m1 nca 1.2.6 (admin API v3) 97f18e995210 pid 5321 started 1798028427.40 containers 3 away_s [0.154]
+m2 nca 1.2.6 (admin API v3) 97f18e995210 pid 4816 started 1798028383.68 containers 1 away_s []
+m3 nca 1.2.6 (admin API v3) 97f18e995210 pid 4084 started 1798028405.04 containers 0 away_s [0.331]
+m4 nca 1.2.6 (admin API v3) 97f18e995210 pid 5015 started 1798028449.20 containers 2 away_s [0.147]
+pod web web:0:51 m1 d9907bb8105e 2026-12-23T12:17:30.177438927Z ip 100.64.0.2 cpu_limit 0.05 throttled 6 of 812 periods 584192 us
+pod web web:1:51 m2 19fcc9fe99d3 2026-12-23T12:17:30.178725532Z ip 100.64.1.2 cpu_limit 0.05 throttled 6 of 828 periods 468612 us

@@ -5,7 +5,7 @@
 //! Raft RPC and forwarding, join). `hyper` HTTP/1.1 over a Unix socket or over
 //! `tokio-rustls`; errors decode [`crate::error::ErrorBody`] back into [`crate::Error`].
 //!
-//! (1.1.0, `docs/api/v2.md`) Every request names `X-NCA-API-Version: 2` (§2). A remote
+//! (1.1.0, `docs/api/v2.md`) Every request names `X-NCA-API-Version: 3` (§2). A remote
 //! context holds one endpoint and one `nca_v1` API key (§3); [`ApiKey`] is this client's own
 //! parser of that key, and the TLS of a context trusts only the CA the key carries (§3.3).
 //!
@@ -15,8 +15,9 @@
 //! handshake per poll on the voters. Every call has a connect timeout and a response-head timeout; a write whose
 //! outcome the client cannot know (sent, then no answer) is reported as `unknown_outcome`.
 
+use crate::auth::provider;
 use crate::error::{ErrorBody, ErrorCode};
-use crate::types::{LogStream, Page, ViewDelta};
+use crate::types::{LogStream, ViewDelta};
 use crate::{Error, Result};
 use bytes::Bytes;
 use http_body_util::{BodyExt, Full, Limited};
@@ -288,24 +289,6 @@ impl Client {
         Ok((head.headers, Box::pin(s)))
     }
 
-    /// One page of a list: `GET path?limit=&page_token=`.
-    pub async fn page<T: serde::de::DeserializeOwned>(
-        &self,
-        path: &str,
-        limit: Option<u32>,
-        page_token: Option<&str>,
-    ) -> Result<Page<T>> {
-        let mut q = Vec::new();
-        if let Some(l) = limit {
-            q.push(format!("limit={l}"));
-        }
-        if let Some(t) = page_token {
-            q.push(format!("page_token={}", encode(t)));
-        }
-        let full = with_query(path, &q);
-        self.request("GET", &full, None, &[]).await
-    }
-
     /// The keep-alive pool of the daemon this client speaks for, when it is a peer API client
     /// of a running daemon (its TLS config is that daemon's machine certificate config).
     /// The CLI, contexts, joins and tests use one connection per request as before.
@@ -381,7 +364,7 @@ impl Client {
                 hyper::header::USER_AGENT,
                 concat!("nca/", env!("CARGO_PKG_VERSION")),
             )
-            // (1.1.0) Peer calls and `/v2/join` check it (v2.md §16).
+            // (1.1.0) Peer calls and `/v3/join` check it (v2.md §16).
             .header(crate::v2::DAEMON_VERSION_HEADER, crate::VERSION)
             // (1.1.0) The admin API version this client speaks (v2.md §2).
             .header(crate::v2::API_VERSION_HEADER, crate::v2::API_VERSION_STR);
@@ -430,6 +413,10 @@ impl Client {
                     .await
                     .map_err(|_| Error::unavailable(format!("connecting to {addr}: timed out")))?
                     .map_err(|e| Error::unavailable(format!("connecting to {addr}: {e}")))?;
+                // Without a configuration of its own the call goes to a host outside the cluster.
+                if self.tls.is_some() {
+                    crate::auth::check_exchange(io.get_ref().1)?;
+                }
                 exchange(io, req, is_read).await
             }
         }
@@ -448,6 +435,13 @@ fn unreachable_local(sock: &Path, why: &str) -> Error {
 /// Whether `e` says the local daemon's socket could not be reached (nothing was sent).
 pub fn is_unreachable_local(e: &Error) -> bool {
     e.code == ErrorCode::Unavailable && e.message.starts_with(UNREACHABLE_LOCAL)
+}
+
+const CUT: &str = "the connection ended before the answer: ";
+
+/// Whether `e` says a read got no whole answer because its connection ended.
+pub fn is_cut(e: &Error) -> bool {
+    e.code == ErrorCode::Unavailable && e.message.contains(CUT)
 }
 
 async fn exchange<S>(
@@ -469,7 +463,7 @@ where
     let what = format!("{} {}", req.method(), req.uri());
     sender.send_request(req).await.map_err(|e| {
         if is_read {
-            Error::unavailable(format!("{what}: {e}"))
+            Error::unavailable(format!("{what}: {CUT}{e}"))
         } else {
             Error::unknown_outcome(format!(
                 "{what}: {e}; the write may or may not have happened"
@@ -483,7 +477,7 @@ async fn read_limited(body: Incoming, limit: usize) -> Result<Bytes> {
         .collect()
         .await
         .map(|c| c.to_bytes())
-        .map_err(|e| Error::unavailable(format!("reading response: {e}")))
+        .map_err(|e| Error::unavailable(format!("reading response: {CUT}{e}")))
 }
 
 fn decode_response<T: serde::de::DeserializeOwned>(
@@ -507,11 +501,14 @@ fn decode_response<T: serde::de::DeserializeOwned>(
 }
 
 /// Decodes `{"error": {...}}` (v2.md §5); anything else is mapped from the HTTP status.
-/// Displayed as `code: message (request req_...)`; the declaration `path` is kept.
+/// Displayed as `code: message (request req_...)`; the declaration `path` is kept. A message
+/// that already names a request keeps that one: the daemon passed on what another one answered
+/// (a refused `nca join`), and the ID that finds it in a log is the one of the daemon that
+/// refused.
 pub fn decode_error(status: u16, body: &[u8]) -> Error {
     if let Ok(b) = serde_json::from_slice::<ErrorBody>(body) {
         let mut msg = b.error.message;
-        if !b.error.request_id.is_empty() {
+        if !b.error.request_id.is_empty() && !msg.contains("(request req_") {
             msg = format!("{msg} (request {})", b.error.request_id);
         }
         let mut e = Error::new(b.error.code, msg);
@@ -607,10 +604,6 @@ pub fn with_query(path: &str, q: &[String]) -> String {
         let sep = if path.contains('?') { '&' } else { '?' };
         format!("{path}{sep}{}", q.join("&"))
     }
-}
-
-fn provider() -> Arc<rustls::crypto::CryptoProvider> {
-    Arc::new(rustls::crypto::ring::default_provider())
 }
 
 /// TLS that trusts the operating system's roots.
@@ -939,6 +932,7 @@ impl Contexts {
         f.sync_all()?;
         drop(f);
         std::fs::rename(&tmp, &path)?;
+        crate::install::sync_dir(&path)?;
         Ok(())
     }
 }

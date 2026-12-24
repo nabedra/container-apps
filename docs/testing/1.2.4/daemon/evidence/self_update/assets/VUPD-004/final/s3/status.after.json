@@ -1,0 +1,52 @@
+{
+  "automatic": false,
+  "last_check": {
+    "at": 1798028687285,
+    "message": "nca 1.2.6 is a newer release; the cluster moves to it",
+    "result": "update",
+    "version": "1.2.6"
+  },
+  "machines": [
+    {
+      "machine_id": "0000000000000001",
+      "reason": null,
+      "role": "controller",
+      "state": "updated",
+      "version": "1.2.6"
+    },
+    {
+      "machine_id": "0000000000000002",
+      "reason": null,
+      "role": "controller",
+      "state": "updated",
+      "version": "1.2.6"
+    },
+    {
+      "machine_id": "0000000000000003",
+      "reason": null,
+      "role": "controller",
+      "state": "updated",
+      "version": "1.2.6"
+    },
+    {
+      "machine_id": "0000000000000004",
+      "reason": null,
+      "role": "worker",
+      "state": "updated",
+      "version": "1.2.6"
+    },
+    {
+      "machine_id": "0000000000000005",
+      "reason": null,
+      "role": "worker",
+      "state": "updated",
+      "version": "1.2.6"
+    }
+  ],
+  "next_check": null,
+  "reason": null,
+  "source": "https://172.31.204.40:8443",
+  "state": "idle",
+  "target": null,
+  "version": "1.2.6"
+}

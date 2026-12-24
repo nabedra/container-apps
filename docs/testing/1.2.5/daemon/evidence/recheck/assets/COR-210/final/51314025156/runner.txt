@@ -1,0 +1,11 @@
+start 2026-12-23T11:04:55Z  11:04:55 up 17 min,  0 users,  load average: 1.82, 1.22, 0.67
+run https://github.com/nabedra/container-apps/actions/runs/51314025156
+mode live 
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+kernel 7.0.0-1024-azure x86_64, 4 CPUs, 15983 MiB
+docker 29.4.2
+commit of the checkout 43d2c1dd49e79dbba222d9b4010e168682f67318
+files outside docs/ that differ from 982a4fc91a42772c5fa132d4d274b8cabb553455: 0
+release binary: sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd, 38835608 bytes, nca 1.2.5 (admin API v3)
+removed every nca-c210-* object; the logs stay in /home/runner/nca127/live-nca-c210
+end 2026-12-23T11:09:20Z  11:09:20 up 21 min,  0 users,  load average: 0.33, 0.86, 0.67

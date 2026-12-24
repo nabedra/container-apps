@@ -1,0 +1,39 @@
+{
+  "items": [
+    {
+      "app_id": null,
+      "cluster_id": "745229ab-888d-4fae-8d44-c6cedc74b007",
+      "cursor": 1,
+      "data": {
+        "address": "172.31.212.11:7400",
+        "architecture": "amd64",
+        "cloud": null,
+        "instance_id": null,
+        "instance_type": null,
+        "labels": {
+          "ingress": "true"
+        },
+        "machine_id": "0000000000000001",
+        "role": "controller",
+        "zone": null
+      },
+      "id": 1,
+      "machine_id": "0000000000000001",
+      "timestamp": 1798026776152,
+      "type": "machine.joined"
+    },
+    {
+      "app_id": null,
+      "cluster_id": "745229ab-888d-4fae-8d44-c6cedc74b007",
+      "cursor": 2,
+      "data": {
+        "machine_id": "0000000000000001"
+      },
+      "id": 2,
+      "machine_id": "0000000000000001",
+      "timestamp": 1798026776152,
+      "type": "machine.ready"
+    }
+  ],
+  "next_page_token": null
+}

@@ -51,7 +51,9 @@ impl Timings {
 /// A new volume id: `v-` + 16 random hex digits.
 pub fn new_volume_id() -> String {
     let mut random = [0u8; 8];
-    if ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut random).is_err() {
+    if aws_lc_rs::rand::SecureRandom::fill(&aws_lc_rs::rand::SystemRandom::new(), &mut random)
+        .is_err()
+    {
         random.copy_from_slice(&uuid::Uuid::new_v4().as_bytes()[8..]);
     }
     format!("v-{}", hex::encode(random))

@@ -1,0 +1,12 @@
+Checking patch daemon/release-keys/release-2026-12.pub.pem...
+Checking patch daemon/src/update/release.rs...
+Applied patch daemon/release-keys/release-2026-12.pub.pem cleanly.
+Applied patch daemon/src/update/release.rs cleanly.
+ daemon/release-keys/release-2026-12.pub.pem | 2 +-
+ daemon/src/update/release.rs                | 8 ++------
+ 2 files changed, 3 insertions(+), 7 deletions(-)
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+   Compiling nabedra-container-apps v1.2.4 (/home/dev/nca127/mut/daemon)
+    Finished `release` profile [optimized] target(s) in 4m 21s
+e2a46b2bb7d0af143073df30ca7568ed03447b736bc485bb69cd3e103f63ba29  /home/dev/nca127/rel/t-u3/A-nosig
+nca 1.2.4 (admin API v3)

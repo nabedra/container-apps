@@ -1,0 +1,3 @@
+PASS product: every check of run.py, with no certificate authority reachable:    21.4s checks: 13 passed, 0 FAILED
+PASS control: internal treated as true fails the a.test chain check:   199.5s checks: 7 passed, 6 FAILED
+PASS

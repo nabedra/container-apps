@@ -9,11 +9,6 @@ use crate::error::Result;
 use crate::v2::wire::{self, Protocol};
 use serde_json::{Map, Value};
 
-/// Checks every state-independent rule of `spec`.
-pub fn validate(spec: &wire::Connection) -> Result<()> {
-    normalized(spec).map(|_| ())
-}
-
 /// The canonical declaration: `{"source", "target", "protocol", "bidirectional", "name"}`
 /// with defaults filled. The connection's ID is `wire::Connection::id`.
 pub fn normalized(spec: &wire::Connection) -> Result<Value> {

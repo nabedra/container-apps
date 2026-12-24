@@ -1,0 +1,10 @@
+app_count         2
+id                d32fca58-315b-4b51-a01c-3f5d62d5247a
+leader_id         0000000000000001
+machine_count     2
+name              nca-e2
+pod_count         10
+quorum_available  true
+revision          6
+voter_addresses   0000000000000001 at 172.31.237.11:7400
+voter_ids         ["0000000000000001"]

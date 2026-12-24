@@ -1,0 +1,9 @@
+{"t": 1797902372.22, "iso": "2026-12-22T01:19:32.219+00:00", "phase": "listening"}
+{"t": 1797902372.294, "phase": "published", "served": "1-release-A", "from": "/home/dev/nca127/rel/upd/release-A"}
+{"t": 1797902447.698, "phase": "published", "served": "2-b1", "from": "/home/dev/nca127/rel/t-u4/b1"}
+{"t": 1797902448.656, "iso": "2026-12-22T01:20:48.655+00:00", "phase": "start", "request": 1, "client": "172.31.204.11", "path": "/release.json", "status": 200, "served": "2-b1", "size": 242, "rate": 0, "agent": "nca/1.2.4"}
+{"t": 1797902448.656, "iso": "2026-12-22T01:20:48.656+00:00", "phase": "end", "request": 1, "client": "172.31.204.11", "path": "/release.json", "status": 200, "served": "2-b1", "size": 242, "rate": 0, "agent": "nca/1.2.4", "sent": 242, "complete": true, "seconds": 0.0}
+{"t": 1797902448.7, "iso": "2026-12-22T01:20:48.699+00:00", "phase": "start", "request": 2, "client": "172.31.204.11", "path": "/release.json.sig", "status": 200, "served": "2-b1", "size": 89, "rate": 0, "agent": "nca/1.2.4"}
+{"t": 1797902448.7, "iso": "2026-12-22T01:20:48.700+00:00", "phase": "end", "request": 2, "client": "172.31.204.11", "path": "/release.json.sig", "status": 200, "served": "2-b1", "size": 89, "rate": 0, "agent": "nca/1.2.4", "sent": 89, "complete": true, "seconds": 0.0}
+{"t": 1797902449.418, "iso": "2026-12-22T01:20:49.417+00:00", "phase": "start", "request": 3, "client": "172.31.204.12", "path": "/nca-linux-amd64", "status": 200, "served": "2-b1", "size": 17, "rate": 0, "agent": "nca/1.2.4"}
+{"t": 1797902449.418, "iso": "2026-12-22T01:20:49.418+00:00", "phase": "end", "request": 3, "client": "172.31.204.12", "path": "/nca-linux-amd64", "status": 200, "served": "2-b1", "size": 17, "rate": 0, "agent": "nca/1.2.4", "sent": 17, "complete": true, "seconds": 0.0}

@@ -324,6 +324,13 @@ fn begin(ctx: &Ctx<'_>, row: &mut VolumeRow, op: VolumeOp) -> Response {
     row.pending_since = Some(ctx.at);
     row.message = None;
     let mut data = event_data(ctx.c, row, op)?;
+    if op == VolumeOp::Create
+        && row.persistent()
+        && data["instance_id"].is_string()
+        && super::update::older_daemon(ctx.c, super::SINCE_126)?.is_none()
+    {
+        data["can_initialize_ebs"] = json!(true);
+    }
     let request_id = if repeat {
         let (id, original): (String,String) = ctx.c.query_row(
             "SELECT request_id,target FROM volume_operation WHERE volume_id=?1 AND current=1 AND op=?2 AND receipt IS NULL",
@@ -693,6 +700,22 @@ pub(super) fn authorize(c: &Connection, term: u64, now: Millis, command: &Comman
         Command::RemoveRetainedVolume { actor, .. } => (actor, None),
         _ => return Ok(()),
     };
+    if matches!(
+        callback,
+        Some((
+            _,
+            VolumeReply::Done {
+                initialize_ebs: Some(_),
+                ..
+            }
+        ))
+    ) && !super::tokens::get_record(c, actor)?
+        .is_some_and(|t| t.run.is_some() && t.scope() == Some(wire::Scope::Infrastructure))
+    {
+        return Err(Error::forbidden(
+            "EBS initialization requires the create responder",
+        ));
+    }
     if actor.0 == "local" {
         return Ok(());
     }
@@ -761,8 +784,8 @@ pub(super) fn answer(ctx: &Ctx<'_>, request_id: &str, answer: &VolumeReply) -> R
         )
         .optional()?
         .ok_or_else(|| Error::not_found("unknown volume request"))?;
-    let digest = hex::encode(ring::digest::digest(
-        &ring::digest::SHA256,
+    let digest = hex::encode(aws_lc_rs::digest::digest(
+        &aws_lc_rs::digest::SHA256,
         &serde_json::to_vec(answer)?,
     ));
     let applied = Ok(Outcome::Applied { applied: true });
@@ -813,11 +836,45 @@ pub(super) fn answer(ctx: &Ctx<'_>, request_id: &str, answer: &VolumeReply) -> R
                 "provider reported a permanent {verb} failure (reference {})",
                 &digest[..12]
             ));
+            if super::update::older_daemon(c, super::SINCE_126)?.is_none() {
+                for (code, text) in [
+                    ("aws.EFS_missing", "no EFS file system is configured"),
+                    (
+                        "aws.efs_refused",
+                        "AWS refused the EFS request. Check the file system and permissions",
+                    ),
+                    (
+                        "VolumeLimitExceeded",
+                        "EBS volume quota reached. Check AWS Service Quotas",
+                    ),
+                    (
+                        "MaxIOPSLimitExceeded",
+                        "EBS IOPS quota reached. Lower provisioned IOPS or request a quota increase",
+                    ),
+                    (
+                        "aws.volume_type",
+                        "AWS refused the volume type or its settings",
+                    ),
+                    ("aws.kms_key", "AWS refused the KMS key for the disk"),
+                    (
+                        "aws.volume_refused",
+                        "AWS refused the disk request. Check the volume type and permissions",
+                    ),
+                ] {
+                    let hash =
+                        aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, code.as_bytes());
+                    if hex::encode(hash) == *digest {
+                        row.message = Some(text.into());
+                        break;
+                    }
+                }
+            }
             row.pending_event = None;
             row.pending_since = None;
             deleted = row.removed && row.external_id.is_none();
         }
         VolumeReply::Done {
+            initialize_ebs,
             external_id,
             nfs,
             device,
@@ -860,6 +917,30 @@ pub(super) fn answer(ctx: &Ctx<'_>, request_id: &str, answer: &VolumeReply) -> R
                     return Err(Error::invalid_at("nfs", "expected a host:/path export"));
                 }
             }
+            if let Some(request) = initialize_ebs {
+                if request != request_id
+                    || op != VolumeOp::Create
+                    || !row.persistent()
+                    || row.external_id.is_some()
+                    || row.removed
+                    || row.retained
+                    || device.is_some()
+                    || target["can_initialize_ebs"] != true
+                    || !id.strip_prefix("vol-").is_some_and(|n| {
+                        n.len() == 17
+                            && n.bytes()
+                                .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+                    })
+                {
+                    return Err(Error::invalid(
+                        "expected a new EBS disk for this create request",
+                    ));
+                }
+                if c.execute("INSERT OR IGNORE INTO ebs_create(external_id,request_id,issued,spent) VALUES(?1,?2,?3,0)",
+                        params![id, request, ctx.at])? != 1 {
+                    return Err(Error::conflict("EBS disk already provisioned"));
+                }
+            }
             row.external_id = external_id.clone();
             row.nfs = nfs.clone();
             row.device = device.clone();
@@ -867,6 +948,7 @@ pub(super) fn answer(ctx: &Ctx<'_>, request_id: &str, answer: &VolumeReply) -> R
             created = op == VolumeOp::Create;
         }
         VolumeReply::Done {
+            initialize_ebs: None,
             external_id: None,
             nfs: None,
             device: None,
@@ -913,6 +995,33 @@ pub(super) fn answer(ctx: &Ctx<'_>, request_id: &str, answer: &VolumeReply) -> R
         params![request_id, digest],
     )?;
     applied
+}
+
+/// The initiating worker must wait for this commit even if it already has a view.
+/// A subsequent operation supersedes create forever, including on the original host.
+pub(super) fn claim_ebs(ctx: &Ctx<'_>, machine: MachineId, request: &str, disk: &str) -> Response {
+    let denied = || Error::conflict("no current EBS initialization grant");
+    let (volume, raw): (String,String) = ctx.c.query_row(
+        "SELECT volume_id,target FROM volume_operation WHERE request_id=?1 AND current=1 AND op='create' AND receipt IS NOT NULL",
+        [request], |r| Ok((r.get(0)?,r.get(1)?))).optional()?.ok_or_else(denied)?;
+    let row = load(ctx.c, &volume)?.ok_or_else(denied)?;
+    let target: Value = serde_json::from_str(&raw)?;
+    if row.state != AVAILABLE
+        || row.removed
+        || row.retained
+        || row.machine != Some(machine)
+        || row.external_id.as_deref() != Some(disk)
+        || machine_lost(ctx.c, row.machine)?
+        || target["machine_id"] != machine.to_string()
+        || target["instance_id"] != event_data(ctx.c, &row, VolumeOp::Create)?["instance_id"]
+        || !active_on(ctx.c, &row.instance().ok_or_else(denied)?, machine)?
+    {
+        return Err(denied());
+    }
+    let applied = ctx.c.execute(
+        "UPDATE ebs_create SET spent=1 WHERE external_id=?1 AND request_id=?2 AND spent=0 AND issued BETWEEN ?3 AND ?4",
+        params![disk, request, ctx.at.saturating_sub(600_000), ctx.at])? == 1;
+    Ok(Outcome::Applied { applied })
 }
 
 fn settle(row: &mut VolumeRow, state: &str) {
@@ -1090,6 +1199,21 @@ pub(crate) fn detach_idle_on(ctx: &Ctx<'_>, machine: MachineId) -> Result<()> {
     Ok(())
 }
 
+/// The slots whose declared external disk is on `machine`.
+pub(crate) fn slots_attached_to(
+    c: &Connection,
+    machine: MachineId,
+) -> Result<BTreeSet<InstanceId>> {
+    Ok(query(
+        c,
+        "WHERE machine = ?1 AND slot IS NOT NULL AND removed = 0",
+        &[&machine.to_string()],
+    )?
+    .iter()
+    .filter_map(VolumeRow::instance)
+    .collect())
+}
+
 /// (drain) Whether an external disk is attached to `machine` (or being attached, detached,
 /// grown there, or failed while attached). A failed create or attach left no disk attached
 /// there (the handler answered that the operation did not happen), so it does not hold a
@@ -1120,15 +1244,20 @@ pub(crate) fn any_provisioned(c: &Connection) -> Result<bool> {
     )?)
 }
 
-/// Rule 3 input: (app, volume, slot, zone) of every declared external disk with a zone.
-pub(crate) fn volume_zones(c: &Connection) -> Result<Vec<(String, String, u32, String)>> {
-    let mut st = c.prepare_cached(
+/// Rule 3 input: (app, volume, slot, zone) of every declared external disk (of `app`) with a
+/// zone.
+pub(super) fn volume_zones(
+    c: &Connection,
+    app: Option<&str>,
+) -> Result<Vec<(String, String, u32, String)>> {
+    let which = app.map_or("", |_| "AND app = ?1");
+    let mut st = c.prepare_cached(&format!(
         "SELECT app, name, slot, zone FROM volume_v2
-         WHERE slot IS NOT NULL AND zone IS NOT NULL AND zone != '' AND removed = 0
-         ORDER BY app, name, slot",
-    )?;
+         WHERE slot IS NOT NULL AND zone IS NOT NULL AND zone != '' AND removed = 0 {which}
+         ORDER BY app, name, slot"
+    ))?;
     let rows = st
-        .query_map([], |r| {
+        .query_map(rusqlite::params_from_iter(app), |r| {
             Ok((
                 r.get::<_, String>(0)?,
                 r.get::<_, String>(1)?,
@@ -1143,17 +1272,63 @@ pub(crate) fn volume_zones(c: &Connection) -> Result<Vec<(String, String, u32, S
         .collect())
 }
 
-/// (instance, home machine, bytes, unmounted bytes) of the local persistent volumes held on
-/// their machines (`volume_home`), retained ones of removed apps included: the one source of
+/// Rule 3 input: (app, slot, why) of every declared volume (of `app`) that keeps its pods from running on
+/// any machine: its handler has not answered a create, attach or resize, or it failed. `None`
+/// for the slot: a shared volume, which every pod of the app mounts. A volume nothing was asked
+/// for yet is not listed (its pod gets a machine first), nor is one being detached (its pod
+/// waits for a machine too).
+pub(super) fn volume_waits(
+    c: &Connection,
+    app: Option<&str>,
+) -> Result<Vec<(String, Option<u32>, String)>> {
+    let which = app.map_or("", |_| "AND app = ?1");
+    let rows = query(
+        c,
+        &format!(
+            "WHERE removed = 0 AND state IN ('creating', 'attaching', 'resizing', 'failed') {which}
+             ORDER BY app, name, slot"
+        ),
+        app.as_ref().map(|a| a as &dyn rusqlite::ToSql).as_slice(),
+    )?;
+    Ok(rows
+        .into_iter()
+        .map(|row| {
+            let name = match row.slot {
+                Some(s) => format!("{}-{s}", row.name),
+                None => row.name.clone(),
+            };
+            let why = match row.in_flight() {
+                Some(op) => {
+                    let event = event_of(op);
+                    format!("waiting for volume {name}: {event} sent, no answer yet")
+                }
+                None => format!(
+                    "volume {name} failed: {}",
+                    row.message
+                        .as_deref()
+                        .unwrap_or("the volume handler reported a failure")
+                ),
+            };
+            (row.app, row.slot, why)
+        })
+        .collect())
+}
+
+/// (instance, home machine, bytes, unmounted bytes) of the local persistent volumes (of the
+/// instances of `app`) held on their machines (`volume_home`), retained ones of removed apps included: the one source of
 /// the disk a stored volume reserves, for the scheduler's fit (the apply-side check reads the
 /// same rows, `machines::homed_volume_disk`). `unmounted` is the part the instance's pod does
 /// not mount now (a dropped declaration, a removed pod): no request of the pod holds it.
-pub(crate) fn volume_home_disk(c: &Connection) -> Result<Vec<(InstanceId, MachineId, u64, u64)>> {
+pub(super) fn volume_home_disk(
+    c: &Connection,
+    app: Option<&str>,
+) -> Result<Vec<(InstanceId, MachineId, u64, u64)>> {
     let mut st = c.prepare_cached(
-        "SELECT instance, scope, volume, machine FROM volume_home ORDER BY instance, machine",
+        "SELECT instance, scope, volume, machine FROM volume_home
+         WHERE instance >= ?1 AND instance < ?2",
     )?;
     let rows = st
-        .query_map([], |r| {
+        .query_map(db::instances_of(app), |r| {
             Ok((
                 r.get::<_, String>(0)?,
                 r.get::<_, String>(1)?,
@@ -1206,15 +1381,11 @@ fn wire_kind(k: VolumeType) -> wire::VolumeType {
 /// Retained volumes: v2 volume rows of `app` (or of every app) that are no longer declared.
 fn retained_rows(
     c: &Connection,
-    app: Option<&str>,
+    app: &str,
     declared: &BTreeSet<(String, String)>,
 ) -> Result<Vec<(String, Volume)>> {
-    let rows = match app {
-        Some(a) => db::list_kind_app(c, Kind::Volume, a)?,
-        None => db::list_kind(c, Kind::Volume)?,
-    };
     let mut out = Vec::new();
-    for row in rows {
+    for row in db::list_kind_app(c, Kind::Volume, app)? {
         let owner = row.app.clone().unwrap_or_default();
         if owner.is_empty() || declared.contains(&(owner.clone(), row.name.clone())) {
             continue;
@@ -1249,16 +1420,11 @@ fn retained_entry(app: &str, v: &Volume) -> wire::VolumeEntry {
     }
 }
 
-/// `GET /v2/volumes`: the declared volumes of every app (or of `app`) as declared, then the
-/// retained volumes no app declares any more.
-pub(crate) fn entries(c: &Connection, app: Option<&str>) -> Result<Vec<wire::VolumeEntry>> {
-    let decls = match app {
-        Some(a) => super::deploy::load_decl(c, a)?.into_iter().collect(),
-        None => super::deploy::list_decls(c, "", &[], u32::MAX)?,
-    };
+/// The volumes of `app` as declared, then its retained volumes it declares no more.
+fn entries(c: &Connection, app: &str) -> Result<Vec<wire::VolumeEntry>> {
     let mut out = Vec::new();
     let mut seen = BTreeSet::new();
-    for d in decls {
+    if let Some(d) = super::deploy::load_decl(c, app)? {
         let spec: wire::App = wire::from_value(&d.declared)?;
         for (path, v) in spec.volumes {
             seen.insert((d.app.clone(), v.name.clone()));
@@ -1276,11 +1442,9 @@ pub(crate) fn entries(c: &Connection, app: Option<&str>) -> Result<Vec<wire::Vol
     Ok(out)
 }
 
-/// `GET /v2/apps/{app}/volumes/{name}`.
+/// The volume `name` of `app`, declared or retained.
 pub(crate) fn entry(c: &Connection, app: &str, name: &str) -> Result<Option<wire::VolumeEntry>> {
-    Ok(entries(c, Some(app))?
-        .into_iter()
-        .find(|e| e.volume.name == name))
+    Ok(entries(c, app)?.into_iter().find(|e| e.volume.name == name))
 }
 
 /// The stable id of a local volume slot (it has no row): `v-` + 16 hex.
@@ -1289,7 +1453,7 @@ pub fn local_volume_id(app: &str, name: &str, slot: Option<u32>) -> String {
         "local\0{app}\0{name}\0{}",
         slot.map(i64::from).unwrap_or(-1)
     );
-    let d = ring::digest::digest(&ring::digest::SHA256, key.as_bytes());
+    let d = aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, key.as_bytes());
     format!("v-{}", hex::encode(&d.as_ref()[..8]))
 }
 
@@ -1658,6 +1822,7 @@ pub(crate) fn view_section(c: &Connection, machine: MachineId) -> Result<Vec<Vie
             state: row.state,
             machine: row.machine,
             message: row.message,
+            ebs_create: None,
             measure: false,
         });
     };
@@ -1675,6 +1840,12 @@ pub(crate) fn view_section(c: &Connection, machine: MachineId) -> Result<Vec<Vie
     // `cluster/usage.md`, Disk). One machine measures it: the lowest-id machine running an
     // active pod of its app, so a volume mounted on several machines is counted once.
     for v in out.values_mut() {
+        if let Some(id) = v.external_id.as_deref().filter(|s| s.starts_with("vol-")) {
+            v.ebs_create = c.prepare_cached("SELECT CASE WHEN spent=0 AND EXISTS(
+                    SELECT 1 FROM volume_operation o WHERE o.request_id=e.request_id AND current=1 AND volume_id=?2)
+                    THEN request_id ELSE '' END FROM ebs_create e WHERE external_id=?1")?
+                .query_row(params![id, v.volume_id], |r| r.get(0)).optional()?;
+        }
         if v.slot.is_none() && v.kind == "shared" && v.size_bytes.is_none() {
             v.measure = measuring_machine(c, &v.app)? == Some(machine);
         }

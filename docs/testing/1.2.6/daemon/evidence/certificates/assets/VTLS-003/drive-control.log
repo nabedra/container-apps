@@ -1,0 +1,11 @@
+06:47:57 cluster of 3: nca 1.2.5 (admin API v3); directory caaIdentities ['pebble.letsencrypt.org']
+06:48:00 the event receiver got a signed test delivery
+06:48:01 (ok) ok.nca.test deployed: True
+06:48:07     ok.nca.test: valid certificate
+06:48:09 (a) a.nca.test deployed: True
+06:49:15 (b) b.nca.test deployed: True
+06:50:22 (c) c.nca.test deployed: True
+06:51:25 seen (ok): {"status_reason": null, "status_next_try": null, "list_reason": null, "list_text": null}
+06:51:25 seen (a): {"status_reason": null, "status_next_try": null, "list_reason": null, "list_text": null}
+06:51:25 seen (b): {"status_reason": null, "status_next_try": null, "list_reason": null, "list_text": null}
+06:51:25 seen (c): {"status_reason": null, "status_next_try": null, "list_reason": null, "list_text": null}

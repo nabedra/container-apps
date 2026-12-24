@@ -1,0 +1,117 @@
+{
+  "calls": 325,
+  "false": 8,
+  "hits": {
+    "drop_answers": 5,
+    "drop_requests": 7,
+    "half_response": 6,
+    "lose_ack": 3
+  },
+  "leader_stop": {
+    "held_back": 1,
+    "timing": "as handed out",
+    "wave": 26
+  },
+  "mode": "hold",
+  "observed": [
+    {
+      "check": "harness: no answer of the stop wave before the leader was down",
+      "detail": "0 of the wave's 5 requests had an answer when the leader was down",
+      "ok": true
+    },
+    {
+      "check": "harness: another node leads after the stop",
+      "detail": "stopped node 0, leader now Some(1)",
+      "ok": true
+    },
+    {
+      "check": "writes: each request made exactly one change",
+      "detail": "200 requests; 0 made no change []; 1 made more than one [\"01J6286HZ4E68GDYWB0TCHWNZV: job j40 has runs [\\\"r-523f71d5c2e7c169\\\", \\\"r-b46e3e54cc6c0dcb\\\"]\"]",
+      "ok": false
+    },
+    {
+      "check": "writes: totals",
+      "detail": "new history entries 140 and cluster revision +140 for 140 deploys; 61 runs for 60 run requests",
+      "ok": false
+    },
+    {
+      "check": "writes: every answer matches its change",
+      "detail": "3 of 200 do not [\"01JJ521V4TZ9SGVYDWTTZV5PGA: 200 {\\\"action\\\":\\\"unchanged\\\",\\\"app_id\\\":null,\\\"changes\\\":[],\\\"id\\\":\\\"d-102\\\",\\\"kind\\\":\\\"batch\\\",\\\"resource_id\\\":\\\"app/a00\\\",\\\"revision\\\":98}\", \"01J9DHV01AS2MPEJWC84ZFJY9Z: 200 {\\\"action\\\":\\\"unchanged\\\",\\\"app_id\\\":null,\\\"changes\\\":[],\\\"id\\\":\\\"d-100\\\",\\\"kind\\\":\\\"batch\\\",\\\"resource_id\\\":\\\"app/a01\\\",\\\"revision\\\":98}\", \"01J6H85Y2FTKHRBYE8FYN7SPN3: 200 {\\\"action\\\":\\\"unchanged\\\",\\\"app_id\\\":null,\\\"changes\\\":[],\\\"id\\\":\\\"d-99\\\",\\\"kind\\\":\\\"batch\\\",\\\"resource_id\\\":\\\"app/a03\\\",\\\"revision\\\":98}\"]",
+      "ok": false
+    },
+    {
+      "check": "again: every request answered again",
+      "detail": "0 without after 1 rounds",
+      "ok": true
+    },
+    {
+      "check": "again: each request made exactly one change",
+      "detail": "200 requests; 0 made no change []; 199 made more than one [\"01JCFS2EVQTDJ8S1X8ZDCF2V7W: job j00 has runs [\\\"r-0a117cb13fc2d089\\\", \\\"r-ae3c90bce42904eb\\\"]\", \"01JNQFB4ZG397YNTWECNG7E0P1: deploy s8-d1 in revisions [(\\\"a01\\\", 145), (\\\"a01\\\", 5)]\", \"01JVKPKGEGD36808X5TQZXVVSF: deploy s8-d2 in revisions [(\\\"a02\\\", 146), (\\\"a02\\\", 6)]\", \"01JHDT0VF8EX1V88PJYTE5KZHR: job j01 has runs [\\\"r-cfa67fd9f0be62a6\\\", \\\"r-7ac89fbc47da54fb\\\"]\", \"01J0MS8WB2ZJ65HK80JYB8MSP5: deploy s8-d3 in revisions [(\\\"a03\\\", 147), (\\\"a03\\\", 8)]\"]",
+      "ok": false
+    },
+    {
+      "check": "again: totals",
+      "detail": "new history entries 279 and cluster revision +279 for 140 deploys; 121 runs for 60 run requests",
+      "ok": false
+    },
+    {
+      "check": "again: the repeat returns the first result",
+      "detail": "200 of 200 differ from the first recorded answer [\"01JGQBZD37GHFD4QNWHAZ0A1VT\", \"01JCFS2EVQTDJ8S1X8ZDCF2V7W\", \"01JNQFB4ZG397YNTWECNG7E0P1\", \"01JVKPKGEGD36808X5TQZXVVSF\", \"01JHDT0VF8EX1V88PJYTE5KZHR\"]",
+      "ok": false
+    },
+    {
+      "check": "again: a carried out request whose time has passed gets its first result",
+      "detail": "first write, `before` passed: status 200 count 2",
+      "ok": false
+    },
+    {
+      "check": "again: all copies of an answer are one",
+      "detail": "408 copies of 200 answers, the lost ones included; 200 requests with unequal copies [\"01JGQBZD37GHFD4QNWHAZ0A1VT\", \"01JCFS2EVQTDJ8S1X8ZDCF2V7W\", \"01JNQFB4ZG397YNTWECNG7E0P1\", \"01JVKPKGEGD36808X5TQZXVVSF\", \"01JHDT0VF8EX1V88PJYTE5KZHR\"]",
+      "ok": false
+    },
+    {
+      "check": "late: 20 deploys whose time has passed are answered 503 with the reason",
+      "detail": "website clock ahead by 0 ms: 20/20 refused, 0 unanswered; first answer: 503 {\"error\":{\"code\":\"unavailable\",\"message\":\"the time in which this request could start (`before`) had passed: it was not carried out\",\"request_id\":\"req_653568f496d64e66b5e4a1e0f81279d1\"}}",
+      "ok": true
+    },
+    {
+      "check": "late: none is committed",
+      "detail": "0 committed; revision 283 -> 283; history entries 289 -> 289",
+      "ok": true
+    },
+    {
+      "check": "behind: 20 deploys whose time has passed are answered 503 with the reason",
+      "detail": "website clock ahead by 600000 ms: 20/20 refused, 0 unanswered; first answer: 503 {\"error\":{\"code\":\"unavailable\",\"message\":\"the time in which this request could start (`before`) had passed: it was not carried out\",\"request_id\":\"req_af339124c3db4ff78d1205af1e8daf44\"}}",
+      "ok": true
+    },
+    {
+      "check": "behind: none is committed",
+      "detail": "0 committed; revision 283 -> 283; history entries 289 -> 289",
+      "ok": true
+    },
+    {
+      "check": "behind: a deploy with 30 s left is carried out",
+      "detail": "status 200; 1 history entries; revision 283 -> 284",
+      "ok": true
+    },
+    {
+      "check": "cuts: 20 connections cut, each point at least once, and the leader stopped once",
+      "detail": "before the cluster got the requests 7; between commit and answer 7; in the middle of the answer 6; held back around the stop 1; all hits {\"drop_answers\": 5, \"drop_requests\": 7, \"half_response\": 6, \"lose_ack\": 3}",
+      "ok": true
+    },
+    {
+      "check": "website: no violation",
+      "detail": "[]",
+      "ok": true
+    }
+  ],
+  "runs_cancelled": 217,
+  "seconds": 49.286466174,
+  "seed": 8,
+  "smoke": false,
+  "unplanned_leader_changes": [],
+  "writes": {
+    "deploys": 140,
+    "runs": 60
+  }
+}

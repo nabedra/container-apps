@@ -1,0 +1,153 @@
+== timeline
+{
+ "finished_wall": 1797900562.951,
+ "client": "timeline",
+ "endpoints": [
+  "https://172.31.203.11:7400",
+  "https://172.31.203.12:7400",
+  "https://172.31.203.13:7400"
+ ],
+ "started_wall": 1797900063.954,
+ "polls": 499,
+ "poll_errors": 0,
+ "events": [
+  [
+   "update.stopped",
+   null,
+   1797900094.457
+  ],
+  [
+   "update.stopped",
+   null,
+   1797900155.186
+  ],
+  [
+   "update.stopped",
+   null,
+   1797900193.169
+  ],
+  [
+   "update.available",
+   null,
+   1797900230.033
+  ],
+  [
+   "update.started",
+   null,
+   1797900230.033
+  ],
+  [
+   "update.machine_failed",
+   "0000000000000001",
+   1797900231.31
+  ],
+  [
+   "update.stopped",
+   "0000000000000001",
+   1797900231.31
+  ],
+  [
+   "update.started",
+   null,
+   1797900266.922
+  ],
+  [
+   "update.machine_failed",
+   "0000000000000001",
+   1797900268.094
+  ],
+  [
+   "update.stopped",
+   "0000000000000001",
+   1797900268.094
+  ],
+  [
+   "update.stopped",
+   null,
+   1797900310.941
+  ],
+  [
+   "update.stopped",
+   null,
+   1797900355.826
+  ],
+  [
+   "update.stopped",
+   null,
+   1797900394.821
+  ],
+  [
+   "update.stopped",
+   null,
+   1797900441.562
+  ],
+  [
+   "update.stopped",
+   null,
+   1797900479.273
+  ],
+  [
+   "update.started",
+   null,
+   1797900513.993
+  ],
+  [
+   "update.machine_updated",
+   "0000000000000001",
+   1797900518.938
+  ],
+  [
+   "update.machine_updated",
+   "0000000000000003",
+   1797900521.41
+  ],
+  [
+   "update.machine_updated",
+   "0000000000000002",
+   1797900529.462
+  ],
+  [
+   "update.finished",
+   null,
+   1797900529.462
+  ]
+ ],
+ "last_status": {
+  "version": "1.2.5",
+  "target": null,
+  "state": "idle",
+  "reason": null,
+  "automatic": false,
+  "source": "https://172.31.203.40:8443",
+  "last_check": {
+   "at": 1797900513.993,
+   "result": "update",
+   "version": "1.2.5",
+   "message": "nca 1.2.5 is a newer release; the cluster moves to it"
+  },
+  "next_check": null,
+  "machines": [
+   {
+    "machine_id": "0000000000000001",
+    "role": "controller",
+    "version": "1.2.5",
+    "state": "updated",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000002",
+    "role": "controller",
+    "version": "1.2.5",
+    "state": "updated",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000003",
+    "role": "controller",
+    "version": "1.2.5",
+    "state": "updated",
+    "reason": null
+   }
+  ]
+ }
+}

@@ -21,6 +21,8 @@ use tokio::sync::Notify;
 
 /// Reports per request.
 const BATCH: usize = 500;
+/// How long a pod start waits for the pod's next report before it is sent alone.
+const START_PAIRING: Duration = Duration::from_millis(20);
 const MAX_PENDING_RECEIPTS: usize = 16_384;
 pub(crate) const WORKER_RECEIPTS_VIEW_KEY: &str = "worker_receipts_v1";
 pub(crate) const WORKER_RECEIPT_LEADER_KEY: &str = "worker_receipt_leader";
@@ -54,6 +56,10 @@ pub struct MachineReport {
     /// withdrawn at or before it (decision 55).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub view_loaded: Option<LogIndex>,
+    /// (1.2.6) The secret whose keys this machine has stored (`state::pairs`), until its view
+    /// shows that the cluster knows.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pair_secret: Option<String>,
 }
 
 impl std::ops::Deref for MachineReport {
@@ -68,6 +74,7 @@ impl From<StatusReport> for MachineReport {
         MachineReport {
             status,
             view_loaded: None,
+            pair_secret: None,
         }
     }
 }
@@ -121,16 +128,27 @@ fn key(r: &InstanceReport) -> Key {
     (r.instance.clone(), r.generation, r.allocated_at)
 }
 
+/// The report of a job attempt that exited 0.
+fn job_succeeded(r: &InstanceReport) -> bool {
+    r.status == InstanceStatus::Stopped && !r.removed && super::joblogs::is_job(&r.instance)
+}
+
 /// `pending_report.instance` is the table's primary key, so a row is stored under the full
 /// allocation key to keep two generations of one instance apart.
 fn row_key(r: &InstanceReport) -> String {
     format!("{}#{}#{}", r.instance, r.generation, r.allocated_at)
 }
 
+/// A `pending_report` row: key, generation and body.
+type ReportRow = (String, u64, String);
+
 #[derive(Default)]
 struct Pending {
     /// Not yet acknowledged by a voter.
     queue: BTreeMap<Key, InstanceReport>,
+    /// The rows of `pending_report` as last written by [`StatusSender::persist`]; `None`
+    /// before the first write and after a failed one.
+    stored: Option<Vec<ReportRow>>,
     /// The last status reported per allocation, resent on the resync.
     latest: BTreeMap<Key, InstanceReport>,
     starts: BTreeMap<PodStartReceipt, Option<Millis>>,
@@ -287,6 +305,11 @@ impl StatusSender {
                 self.notify.notify_one();
             }
         }
+        // (1.2.6) The first view with keys between the machines: every machine says at once that
+        // it has them, so that the cluster records most of them together.
+        if crate::state::pairs::PairView::of(view).is_some_and(|pairs| !pairs.held) {
+            self.notify.notify_one();
+        }
     }
 
     /// The endpoint index of the newest view this machine's resolver and proxy loaded.
@@ -320,6 +343,12 @@ impl StatusSender {
             p.latest.insert(k.clone(), report.clone());
             p.queue.insert(k, report);
         }
+        self.notify.notify_one();
+    }
+
+    /// The facts measured at this start are in `local.db`: the send loop compares them with
+    /// the view now, not at its next resync. The wake is kept if the loop is not waiting yet.
+    pub(crate) fn facts_measured(&self) {
         self.notify.notify_one();
     }
 
@@ -362,6 +391,14 @@ impl StatusSender {
                 restarting: self.restarting.clone(),
                 container: id.clone(),
             })
+    }
+
+    /// The containers this daemon is stopping, to start them again or to remove them.
+    pub(super) fn restarting(&self) -> BTreeSet<ContainerId> {
+        self.restarting
+            .lock()
+            .map(|ids| ids.clone())
+            .unwrap_or_default()
     }
 
     pub(super) fn arm_restart(&self, id: ContainerId, allocation: PodStartReceipt) {
@@ -474,6 +511,20 @@ impl StatusSender {
             .and_then(|p| p.latest.get(&k).cloned())
     }
 
+    /// The job attempts that exited 0 and whose report no voter has acknowledged yet.
+    pub(super) fn succeeded_jobs(&self) -> BTreeSet<super::reconciler::AllocKey> {
+        let Ok(p) = self.inner.lock() else {
+            return BTreeSet::new();
+        };
+        let jobs = p.queue.values().filter(|r| job_succeeded(r));
+        jobs.map(|r| super::reconciler::AllocKey {
+            instance: r.instance.clone(),
+            generation: r.generation,
+            allocated_at: r.allocated_at,
+        })
+        .collect()
+    }
+
     /// Forgets allocations that are neither listed in `keep` nor waiting for an ack.
     pub fn retain(&self, keep: &dyn Fn(&InstanceId, u64, LogIndex) -> bool) {
         if let Ok(mut p) = self.inner.lock() {
@@ -482,9 +533,47 @@ impl StatusSender {
         }
     }
 
-    fn persist(&self, local: &crate::local::LocalHandle) {
-        let rows: Vec<(String, u64, String)> = match self.inner.lock() {
-            Ok(p) => p
+    /// While pod starts are all there is to send, waits a little for what follows them: most
+    /// pods are ready a few milliseconds after they start, and that report should neither be a
+    /// second request nor wait for the first.
+    async fn pair_starts(&self) {
+        let until = tokio::time::Instant::now() + START_PAIRING;
+        let only_starts = || {
+            self.inner.lock().is_ok_and(|p| {
+                !p.starts.is_empty()
+                    && p.queue.is_empty()
+                    && p.restarts.is_empty()
+                    && p.routes.is_empty()
+                    && p.volumes.is_empty()
+                    && p.deleted_disks.is_empty()
+                    && self.view_to_report(&p).is_none()
+            })
+        };
+        while only_starts()
+            && tokio::time::timeout_at(until, self.notify.notified())
+                .await
+                .is_ok()
+        {}
+    }
+
+    /// Writes the queue to `local.db` and, in the same transaction, adds `starts` to the
+    /// receipts it keeps or, once `acknowledged`, removes them. Only new receipts wait for the
+    /// disk, and the success of a job: Docker can lose an exit in a power loss and then calls
+    /// it a failure, which would run the job again ([`StatusSender::succeeded_jobs`]). The rest
+    /// survives a restart of the daemon without it, and after a power loss it is not needed:
+    /// every container is down by then and is reported anew, and what a voter had acknowledged
+    /// is sent once more, as after an acknowledgement that got lost. Nothing is written when
+    /// nothing changed.
+    fn persist(
+        &self,
+        local: &crate::local::LocalHandle,
+        starts: &[TimedStart],
+        acknowledged: bool,
+    ) -> Result<()> {
+        let poisoned = || Error::internal("local state lock poisoned");
+        let (rows, unchanged, succeeded) = {
+            let p = self.inner.lock().map_err(|_| poisoned())?;
+            let rows: Vec<ReportRow> = p
                 .queue
                 .values()
                 .filter_map(|r| {
@@ -492,70 +581,40 @@ impl StatusSender {
                         .ok()
                         .map(|b| (row_key(r), r.generation, b))
                 })
-                .collect(),
-            Err(_) => return,
+                .collect();
+            let unchanged = p.stored.as_ref() == Some(&rows);
+            (rows, unchanged, p.queue.values().any(job_succeeded))
         };
-        let Ok(mut conn) = local.conn.lock() else {
-            return;
-        };
-        let res = (|| -> rusqlite::Result<()> {
-            let tx = conn.transaction()?;
-            tx.execute("DELETE FROM pending_report", [])?;
-            for (i, g, b) in &rows {
-                tx.execute(
-                    "INSERT INTO pending_report (instance, generation, body) VALUES (?1, ?2, ?3)",
-                    rusqlite::params![i, *g as i64, b],
-                )?;
-            }
-            tx.commit()
-        })();
-        if let Err(e) = res {
-            tracing::warn!("persisting status reports failed: {e}");
-        }
-    }
-
-    fn persist_starts(
-        &self,
-        local: &crate::local::LocalHandle,
-        starts: &[TimedStart],
-        acknowledged: bool,
-    ) -> Result<()> {
-        if starts.is_empty() {
+        if unchanged && starts.is_empty() {
             return Ok(());
         }
-        let mut conn = local
-            .conn
-            .lock()
-            .map_err(|_| Error::internal("local state lock poisoned"))?;
-        let tx = conn.transaction()?;
-        let sql = if acknowledged {
-            "DELETE FROM pending_pod_start WHERE instance = ?1 AND generation = ?2 AND allocated_at = ?3"
-        } else {
-            "INSERT OR IGNORE INTO pending_pod_start (instance, generation, allocated_at, started_at) VALUES (?1, ?2, ?3, ?4)"
-        };
-        {
-            let mut statement = tx.prepare_cached(sql)?;
-            for TimedStart {
-                allocation: start,
-                started_at,
-            } in starts
-            {
-                let generation = i64::try_from(start.generation)
-                    .map_err(|_| Error::invalid("invalid receipt generation"))?;
-                let allocated = i64::try_from(start.allocated_at)
-                    .map_err(|_| Error::invalid("invalid receipt allocation index"))?;
-                let instance = start.instance.to_string();
-                if acknowledged {
-                    statement.execute(rusqlite::params![instance, generation, allocated])?;
-                } else {
-                    statement.execute(rusqlite::params![
-                        instance, generation, allocated, started_at
-                    ])?;
+        let written = (|| -> Result<()> {
+            let mut conn = local.conn.lock().map_err(|_| poisoned())?;
+            let write = |conn: &mut rusqlite::Connection| {
+                let tx = conn.transaction()?;
+                if !unchanged {
+                    tx.execute("DELETE FROM pending_report", [])?;
+                    for (i, g, b) in &rows {
+                        tx.execute(
+                            "INSERT INTO pending_report (instance, generation, body) VALUES (?1, ?2, ?3)",
+                            rusqlite::params![i, *g as i64, b],
+                        )?;
+                    }
                 }
+                write_starts(&tx, starts, acknowledged)?;
+                tx.commit()
+            };
+            if acknowledged || (starts.is_empty() && !succeeded) {
+                crate::state::schema::unsynced(&mut conn, write)?;
+            } else {
+                write(&mut conn)?;
             }
+            Ok(())
+        })();
+        if let Ok(mut p) = self.inner.lock() {
+            p.stored = written.is_ok().then_some(rows);
         }
-        tx.commit()?;
-        Ok(())
+        written
     }
 
     fn persist_routes(
@@ -590,6 +649,42 @@ impl StatusSender {
     }
 }
 
+fn write_starts(
+    tx: &rusqlite::Transaction<'_>,
+    starts: &[TimedStart],
+    acknowledged: bool,
+) -> rusqlite::Result<()> {
+    if starts.is_empty() {
+        return Ok(());
+    }
+    let sql = if acknowledged {
+        "DELETE FROM pending_pod_start WHERE instance = ?1 AND generation = ?2 AND allocated_at = ?3"
+    } else {
+        "INSERT OR IGNORE INTO pending_pod_start (instance, generation, allocated_at, started_at) VALUES (?1, ?2, ?3, ?4)"
+    };
+    let mut statement = tx.prepare_cached(sql)?;
+    for TimedStart {
+        allocation: start,
+        started_at,
+    } in starts
+    {
+        let number = |n: u64| {
+            i64::try_from(n).map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))
+        };
+        let generation = number(start.generation)?;
+        let allocated = number(start.allocated_at)?;
+        let instance = start.instance.to_string();
+        if acknowledged {
+            statement.execute(rusqlite::params![instance, generation, allocated])?;
+        } else {
+            statement.execute(rusqlite::params![
+                instance, generation, allocated, started_at
+            ])?;
+        }
+    }
+    Ok(())
+}
+
 /// `resync_interval` +-10 %.
 fn jittered(base: Duration) -> Duration {
     let ms = base.as_millis() as u64;
@@ -619,6 +714,7 @@ async fn send_reports(
     let sender = ctx.status.clone();
     let mut next_voter = 0usize;
     let mut resync_at = tokio::time::Instant::now() + jittered(ctx.cfg.resync_interval);
+    let mut views = ctx.view.subscribe();
     loop {
         if *shutdown.borrow() || *ctx.gone.borrow() {
             return;
@@ -637,17 +733,19 @@ async fn send_reports(
             })
             .unwrap_or(false);
         // 1.1.0 (P6): facts measured at start that the cluster does not have yet.
-        let has_pending = has_pending || pending_facts(ctx).is_some();
+        let has_pending =
+            has_pending || pending_facts(ctx).is_some() || pending_pair_secret(ctx).is_some();
         let wait = if has_pending {
             ctx.cfg.status_retry
         } else {
             resync_at.saturating_duration_since(tokio::time::Instant::now())
         };
         tokio::select! {
-            _ = sender.notify.notified() => {
-                // Let a burst of changes collect into one request.
-                tokio::time::sleep(Duration::from_millis(20)).await;
-            }
+            // The first change goes at once; the ones that arrive while its request is under
+            // way go together in the next.
+            _ = sender.notify.notified() => sender.pair_starts().await,
+            // Facts are compared with a view: a start without one looks again at the first.
+            _ = views.changed(), if ctx.view.current().is_none() => {}
             _ = tokio::time::sleep(wait) => {}
             _ = shutdown.changed() => return,
         }
@@ -681,7 +779,6 @@ async fn send_reports(
             resync.notify_one();
         }
 
-        sender.persist(&ctx.local);
         let view = ctx.view.current();
         let active = view.as_deref().is_some_and(observes_starts);
         let (batch, starts, restarts, routes, volumes, deleted_disks, resync, view_loaded) =
@@ -759,35 +856,47 @@ async fn send_reports(
                 }
                 Err(_) => return,
             };
+        // Reports and start receipts are kept in `local.db` so that a restart sends them again.
+        // One that cannot be stored (a full disk) is sent from memory all the same: no step
+        // waits for it to be stored, holding it would hold every report of this machine, and
+        // after a restart a start is recovered from its container (`recover_starts`). So the
+        // disk and the request go at the same time; the answer is handled once both are done.
+        // Only the success of a job is on disk first: Docker can lose that exit in a power loss,
+        // and the machine must not then report the opposite of what a voter may have taken.
+        let stored = {
+            let (sender, local, starts) = (sender.clone(), ctx.local.clone(), starts.clone());
+            async move {
+                match crate::probe::blocking(move || sender.persist(&local, &starts, false)).await {
+                    Ok(Ok(())) => {}
+                    Ok(Err(e)) => tracing::warn!(
+                        "persisting status reports and pod-start receipts failed: {e}"
+                    ),
+                    Err(e) => tracing::warn!("persisting status reports failed: {e}"),
+                }
+            }
+        };
         let facts = pending_facts(ctx);
-        if batch.is_empty()
+        let pair_secret = pending_pair_secret(ctx);
+        let nothing = batch.is_empty()
             && starts.is_empty()
             && restarts.is_empty()
             && routes.is_empty()
             && volumes.is_empty()
             && deleted_disks.is_empty()
             && facts.is_none()
-            && view_loaded.is_none()
-        {
-            continue;
-        }
-        // Start and route receipts are kept in `local.db` so that a restart sends them again.
-        // One that cannot be stored (a full disk) is sent from memory all the same: no step
-        // waits for it to be stored, holding it would hold every report of this machine, and
-        // after a restart a start is recovered from its container (`recover_starts`) and a
-        // route from the next proxy load.
-        if let Err(e) = sender.persist_starts(&ctx.local, &starts, false) {
-            tracing::warn!("persisting pod-start receipts failed: {e}");
-        }
+            && pair_secret.is_none()
+            && view_loaded.is_none();
+        // Route receipts likewise: after a restart the next proxy load reports the route.
         if let Err(e) = sender.persist_routes(&ctx.local, &routes, false) {
             tracing::warn!("persisting route receipts failed: {e}");
         }
-        if let Err(e) = super::volume_observer::persist(&ctx.local, &volumes) {
+        let volumes_stored = super::volume_observer::persist(&ctx.local, &volumes);
+        if let Err(e) = &volumes_stored {
             tracing::warn!("persisting volume receipts failed: {e}");
-            continue;
         }
         let voters = super::voters(ctx);
-        if voters.is_empty() {
+        if nothing || volumes_stored.is_err() || voters.is_empty() {
+            stored.await;
             continue;
         }
         let receipt_leader = if (!starts.is_empty()
@@ -817,8 +926,10 @@ async fn send_reports(
                     facts,
                     scraped: Vec::new(),
                     route_activity: Vec::new(),
+                    trials: Vec::new(),
                 },
                 view_loaded,
+                pair_secret,
             },
             starts: starts.clone(),
             restarts: restarts.clone(),
@@ -827,12 +938,28 @@ async fn send_reports(
             deleted_disks: deleted_disks.clone(),
         };
         let Ok(body) = serde_json::to_value(&body) else {
+            stored.await;
             continue;
         };
         let client = super::peer_client(ctx, addr);
+        let sent = tokio::time::Instant::now();
         let call = client.request::<WorkerAck>("POST", "/peer/v1/status", Some(&body), &[]);
-        match tokio::time::timeout(ctx.cfg.propose_timeout + Duration::from_secs(5), call).await {
+        let call = tokio::time::timeout(ctx.cfg.propose_timeout + Duration::from_secs(5), call);
+        let answer = if batch.iter().any(job_succeeded) {
+            stored.await;
+            call.await
+        } else {
+            tokio::join!(call, stored).0
+        };
+        match answer {
             Ok(Ok(ack)) => {
+                tracing::debug!(
+                    reports = batch.len(),
+                    starts = starts.len(),
+                    view_loaded,
+                    took = ?sent.elapsed(),
+                    "status acknowledged"
+                );
                 if !ack.starts.is_empty()
                     || !ack.restarts.is_empty()
                     || !ack.routes.is_empty()
@@ -850,10 +977,6 @@ async fn send_reports(
                             .is_ok()
                     })
                     .collect();
-                let start_ack = sender.persist_starts(&ctx.local, &acknowledged, true);
-                if let Err(e) = &start_ack {
-                    tracing::warn!("acknowledging pod-start receipts failed: {e}");
-                }
                 let acknowledged_restarts: Vec<_> = ack
                     .restarts
                     .into_iter()
@@ -886,11 +1009,6 @@ async fn send_reports(
                 if let Ok(mut p) = sender.inner.lock() {
                     if let Some(index) = view_loaded {
                         p.gate_sent = p.gate_sent.max(index);
-                    }
-                    if start_ack.is_ok() {
-                        for receipt in acknowledged {
-                            p.starts.remove(&receipt.allocation);
-                        }
                     }
                     if restart_ack.is_ok() {
                         for receipt in acknowledged_restarts {
@@ -934,7 +1052,20 @@ async fn send_reports(
                         p.resync = false;
                     }
                 }
-                sender.persist(&ctx.local);
+                match sender.persist(&ctx.local, &acknowledged, true) {
+                    Ok(()) => {
+                        if let Ok(mut p) = sender.inner.lock() {
+                            for receipt in acknowledged {
+                                p.starts.remove(&receipt.allocation);
+                            }
+                        }
+                    }
+                    Err(e) => {
+                        tracing::warn!(
+                            "acknowledging status reports and pod-start receipts failed: {e}"
+                        );
+                    }
+                }
             }
             Ok(Err(e)) => {
                 next_voter += 1;
@@ -1091,6 +1222,7 @@ async fn send_usage(ctx: &super::MachineContext, next_voter: usize, full: bool, 
             facts: None,
             scraped: Vec::new(),
             route_activity: Vec::new(),
+            trials: Vec::new(),
         };
         let Ok(body) = serde_json::to_value(&body) else {
             return true;
@@ -1117,6 +1249,13 @@ fn pending_facts(ctx: &super::MachineContext) -> Option<FactsReport> {
     let view = ctx.view.current()?;
     let info = &view.record.info;
     (info.facts != report.facts || info.reserve != report.reserve).then_some(report)
+}
+
+/// (1.2.6) The secret of the keys in this machine's view, once they are in `local.db`: a restart
+/// without a controller must not lose a key the other machine uses.
+fn pending_pair_secret(ctx: &super::MachineContext) -> Option<String> {
+    let pairs = crate::state::pairs::PairView::of(&*ctx.view.current()?)?;
+    (!pairs.held && !ctx.view.unstored()).then_some(pairs.id)
 }
 
 /// Statuses that `apply` may commit (`scheduled`, `ready`, `failed`); the rest are
@@ -1148,15 +1287,24 @@ fn job_attempt_state(status: InstanceStatus) -> Option<JobRunState> {
 /// (instance, generation, machine, `allocated_at`) is not the current row, and repeats.
 /// The caller (the peer API) has checked that `report.machine` is the machine on the
 /// client certificate.
-pub async fn ingest(
+///
+/// `starts` (only when [`shares_entry`]) go into the same log entry just before the
+/// statuses, so that a new pod's start and status take one commit instead of two. They need
+/// the leader, as in [`ingest_starts`]: any failure fails the whole report.
+pub(crate) async fn ingest(
     raft: &crate::raft::RaftHandle,
     metrics: &std::sync::Mutex<crate::scaling::Metrics>,
+    starts: &[TimedStart],
     report: impl Into<MachineReport>,
 ) -> Result<StatusAck> {
     let MachineReport {
         status: report,
         view_loaded,
+        pair_secret,
     } = report.into();
+    if let Some(id) = pair_secret {
+        raft.pair_holders().add(raft, report.machine, id);
+    }
     // Decision 55: first, so a stop gate waiting on this machine passes without delay. The
     // machine sends it again (with the whole report) until a request is acknowledged.
     if let Some(index) = view_loaded {
@@ -1209,6 +1357,12 @@ pub async fn ingest(
     {
         m.record_route_activity(report.machine, &report.route_activity, now_ms());
     }
+    // 1.2.6: what its ingress counted in the trials of new versions; the same.
+    if !report.trials.is_empty()
+        && let Ok(mut m) = metrics.lock()
+    {
+        m.record_trials(report.machine, report.trials, now_ms());
+    }
     // 1.1.0 (P6): facts measured at the machine's start; `apply` ignores unchanged ones. The
     // machine resends them until its view shows them, so a failure here only waits.
     if let Some(f) = report.facts {
@@ -1223,6 +1377,29 @@ pub async fn ingest(
     }
     for r in report.instances {
         let pair = (r.instance.clone(), r.generation);
+        // The machine did not start an image of another platform than its own: the image's
+        // platform is recorded first, so the commands below already see it. While a daemon that
+        // cannot read that command may be in the cluster, the rest of the report goes without it.
+        if let Some(platform) = r
+            .message
+            .as_deref()
+            .and_then(super::facts::PlatformMismatch::parse)
+            && matches!(
+                raft.older_daemon(crate::state::LABEL_AND_PLATFORM_SINCE),
+                Ok(None)
+            )
+        {
+            pending.push((
+                pair.clone(),
+                Command::RecordImagePlatform {
+                    instance: r.instance.clone(),
+                    generation: r.generation,
+                    machine: report.machine,
+                    allocated_at: r.allocated_at,
+                    platform,
+                },
+            ));
+        }
         // A job attempt runs as instance `app/<job>.<run>/<attempt>`: its container's outcome
         // is the attempt's state (`RecordJobAttempt`; `apply` keeps attempts monotone and
         // deletes the allocation on a terminal state). Integrator: nothing else recorded it.
@@ -1313,6 +1490,21 @@ pub async fn ingest(
         };
         pending.push((pair, command));
     }
+    if !starts.is_empty() {
+        starts_accepted(raft, starts)?;
+        let (pairs, statuses): (Vec<_>, Vec<_>) = std::mem::take(&mut pending).into_iter().unzip();
+        let commands = starts
+            .iter()
+            .map(|start| record_start(report.machine, start))
+            .chain(statuses)
+            .collect();
+        let results = propose_receipts(raft, commands).await?;
+        // A status is final whether applied or rejected (stale or repeated), as below.
+        for result in results.into_iter().take(starts.len()) {
+            receipt_done(result)?;
+        }
+        settled.extend(pairs);
+    }
     // One log entry per `MAX_BATCH` reports (each command still checked on its own by
     // `apply`, in report order), proposed one after the other: a report of hundreds of
     // instances is a few entries, not hundreds of transactions on every voter.
@@ -1369,21 +1561,40 @@ pub(crate) async fn ingest_starts(
     machine: MachineId,
     starts: &[TimedStart],
 ) -> Result<Vec<TimedStart>> {
-    if starts.len() > BATCH {
-        return Err(Error::invalid("too many worker receipts in one report"));
-    }
     if starts.is_empty() {
         return Ok(Vec::new());
+    }
+    starts_accepted(raft, starts)?;
+    submit_receipts(raft, starts, |start| record_start(machine, start)).await
+}
+
+/// Whether the request's start receipts can go in one log entry with its statuses
+/// ([`ingest`]): it carries nothing that is recorded between the two, and all of it fits (a
+/// status is at most two commands).
+pub(crate) fn shares_entry(request: &WorkerStatus) -> bool {
+    request.restarts.is_empty()
+        && request.routes.is_empty()
+        && request.volumes.is_empty()
+        && request.deleted_disks.is_empty()
+        && request.starts.len() + 2 * request.report.instances.len() <= MAX_BATCH
+}
+
+fn starts_accepted(raft: &crate::raft::RaftHandle, starts: &[TimedStart]) -> Result<()> {
+    if starts.len() > BATCH {
+        return Err(Error::invalid("too many worker receipts in one report"));
     }
     if !raft.worker_receipts_active() {
         return Err(Error::unavailable("worker receipts are inactive here"));
     }
-    submit_receipts(raft, starts, |start| Command::RecordPodStart {
+    Ok(())
+}
+
+fn record_start(machine: MachineId, start: &TimedStart) -> Command {
+    Command::RecordPodStart {
         machine,
         start: start.allocation.clone(),
         started_at: start.started_at,
-    })
-    .await
+    }
 }
 
 pub(crate) async fn ingest_restarts(
@@ -1474,31 +1685,64 @@ async fn submit_receipts<T: Clone>(
     receipts: &[T],
     command: impl Fn(&T) -> Command,
 ) -> Result<Vec<T>> {
+    let mut accepted = Vec::new();
+    for batch in receipts.chunks(MAX_BATCH) {
+        let results = propose_receipts(raft, batch.iter().map(&command).collect()).await?;
+        for (receipt, result) in batch.iter().zip(results) {
+            receipt_done(result)?;
+            accepted.push(receipt.clone());
+        }
+    }
+    Ok(accepted)
+}
+
+/// One log entry of worker receipts, proposed only by this node as the leader: the result of
+/// each command.
+async fn propose_receipts(
+    raft: &crate::raft::RaftHandle,
+    commands: Vec<Command>,
+) -> Result<Vec<Response>> {
     let leader = raft
         .leader()
         .filter(|info| info.is_self)
         .ok_or_else(|| Error::unavailable("worker receipts require the leader"))?;
-    let mut accepted = Vec::new();
-    for batch in receipts.chunks(MAX_BATCH) {
-        let commands = batch.iter().map(&command).collect();
-        let entry = Entry {
-            at: now_ms(),
-            idempotency: None,
-            command: Command::Batch { commands },
-        };
-        let result = raft.propose_as_leader(leader.term, entry).await??;
-        let Outcome::Batch { results } = result else {
-            return Err(Error::internal("unexpected worker receipt outcome"));
-        };
-        if results.len() != batch.len() {
-            return Err(Error::internal("incomplete worker receipt outcome"));
-        }
-        for (receipt, result) in batch.iter().zip(results) {
-            match result? {
-                Outcome::Done | Outcome::Ignored => accepted.push(receipt.clone()),
-                _ => return Err(Error::internal("unexpected worker receipt result")),
-            }
-        }
+    let sent = commands.len();
+    let entry = Entry {
+        at: now_ms(),
+        idempotency: None,
+        command: Command::Batch { commands },
+    };
+    let result = raft.propose_as_leader(leader.term, entry).await??;
+    let Outcome::Batch { results } = result else {
+        return Err(Error::internal("unexpected worker receipt outcome"));
+    };
+    if results.len() != sent {
+        return Err(Error::internal("incomplete worker receipt outcome"));
     }
-    Ok(accepted)
+    Ok(results)
+}
+
+fn receipt_done(result: Response) -> Result<()> {
+    match result? {
+        Outcome::Done | Outcome::Ignored => Ok(()),
+        _ => Err(Error::internal("unexpected worker receipt result")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Facts stored before the send loop waits still wake it: a start does not leave them to
+    /// the resync.
+    #[tokio::test]
+    async fn facts_measured_before_the_loop_waits_still_wake_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let local = crate::local::LocalHandle::open(&dir.path().join("local.db")).unwrap();
+        let sender = StatusSender::new(local);
+        sender.facts_measured();
+        tokio::time::timeout(Duration::from_millis(100), sender.notify.notified())
+            .await
+            .expect("the send loop is woken");
+    }
 }

@@ -1,0 +1,21 @@
+commit 97812e56d06640b3d02ea72bb771dc3b78e5c3e6; binary /home/runner/nca127/control/nca sha256 a38e177778e680e12905361607b01a5bdd9db996db99effa12c192b0160fd6be; second machine role controller
+ 10:48:28 up 14 min,  0 users,  load average: 2.26, 1.51, 0.84
+a38e177778e680e12905361607b01a5bdd9db996db99effa12c192b0160fd6be  /home/runner/nca127/live-nca-e2/nca
+    1s networks nca-e2-net (172.31.237.0/24) and nca-e2-out (198.18.237.0/24), firewall, website
+   11s client and registry
+   12s machine m1
+   18s machine m2
+10:48:52.922 nca setup on m1
+nca setup on m1: exit 0 after 1.59 s (load 1.77); output:
+cluster         nca-e2 (id dd6d46c1-14f7-4f54-9ce8-1e2e1e073379)
+machine         0000000000000001 at 172.31.237.11:7400
+ca fingerprint  987a193025eff8986ddd7b5ae9a666ca3aba6f16d47a423ac4840d29ef284524
+api key         <admin key>
+10:48:54.560 nca join on m2 (controller)
+joined as machine 0000000000000002
+10:48:56.770 nca join returned
+10:48:56.836 two machines active (m2 as controller);  10:48:56 up 15 min,  0 users,  load average: 1.77, 1.47, 0.85
+ID                ROLE        RAFT    STATE   ADDRESS             ZONE  ARCH   VERSION  INGRESS  LAST_SEEN
+0000000000000001  controller  leader  active  172.31.237.11:7400  -     amd64  1.2.5    true     2026-12-23T10:48:56Z
+0000000000000002  controller  -       active  172.31.237.12:7400  -     amd64  1.2.5    false    2026-12-23T10:48:56Z
+10:48:56.889 up.sh done

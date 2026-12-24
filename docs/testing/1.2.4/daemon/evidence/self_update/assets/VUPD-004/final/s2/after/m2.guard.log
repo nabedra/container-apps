@@ -1,0 +1,4 @@
+2026-12-23T12:10:12.498740+00:00 m2 systemd[1]: Starting nca-update-guard.service - Puts the previous nca back when an update does not come up...
+2026-12-23T12:10:12.533537+00:00 m2 systemd[1]: Started nca-update-guard.service - Puts the previous nca back when an update does not come up.
+2026-12-23T12:12:13.479075+00:00 m2 systemd[1]: nca-update-guard.service: Deactivated successfully.
+2026-12-23T12:12:13.479874+00:00 m2 systemd[1]: nca-update-guard.service: Consumed 2.104s CPU time, 77.7M memory peak.

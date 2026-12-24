@@ -1,0 +1,6 @@
+[  768.868902] audit: type=1400 audit(1797967451.284:192): apparmor="DENIED" operation="open" class="file" profile="wg" name="/root/vnet004-probe.key" pid=17422 comm="wg" requested_mask="r" denied_mask="r" fsuid=0 ouid=0
+[  768.950776] audit: type=1400 audit(1797967451.366:193): apparmor="DENIED" operation="open" class="file" profile="wg" name="/root/vnet004-probe.key" pid=17468 comm="wg" requested_mask="r" denied_mask="r" fsuid=0 ouid=0
+[  769.034251] audit: type=1400 audit(1797967451.449:194): apparmor="DENIED" operation="open" class="file" profile="wg" name="/root/vnet004-probe.key" pid=17514 comm="wg" requested_mask="r" denied_mask="r" fsuid=0 ouid=0
+[  853.044015] audit: type=1400 audit(1797967535.459:195): apparmor="DENIED" operation="open" class="file" profile="wg" name="/root/vnet004-probe.key" pid=25435 comm="wg" requested_mask="r" denied_mask="r" fsuid=0 ouid=0
+[  853.135606] audit: type=1400 audit(1797967535.550:196): apparmor="DENIED" operation="open" class="file" profile="wg" name="/root/vnet004-probe.key" pid=25478 comm="wg" requested_mask="r" denied_mask="r" fsuid=0 ouid=0
+[  853.221422] audit: type=1400 audit(1797967535.636:197): apparmor="DENIED" operation="open" class="file" profile="wg" name="/root/vnet004-probe.key" pid=25521 comm="wg" requested_mask="r" denied_mask="r" fsuid=0 ouid=0

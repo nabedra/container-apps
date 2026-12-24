@@ -1,0 +1,112 @@
+10:41:19 before: machines [('m1', 'active', 'leader', '1.2.5'), ('m2', 'active', 'follower', '1.2.5'), ('m3', 'active', 'follower', '1.2.5')]
+10:41:20 rep 000 warm-up samples 0.456 0.461 0.461 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.019 load 1.76
+10:41:22 rep 001 warm-up samples 0.424 0.431 0.431 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.015 load 1.76
+10:41:22 rep 002 warm-up samples 0.280 0.285 0.286 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.016 load 1.76
+10:41:23 rep 003 warm-up samples 0.284 0.289 0.290 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.015 load 2.42
+10:41:24 rep 004 warm-up samples 0.273 0.278 0.279 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.023 load 2.42
+10:41:26 quiet wait /home/dev/nca127/f-st2/.run/out/a: part (1), before the counted part: 0s, quiet for 0s, load 2.42 compilers [] foreign over 0.2 []
+10:42:26 quiet wait /home/dev/nca127/f-st2/.run/out/a: part (1), before the counted part: 60s, quiet for 0s, load 2.62 compilers ['cargo[1626961]', 'sccache[1627561]', 'rustc[1629843]'] foreign over 0.2 []
+10:43:26 quiet wait /home/dev/nca127/f-st2/.run/out/a: part (1), before the counted part: 120s, quiet for 0s, load 7.44 compilers ['cargo[1626961]', 'sccache[1627561]', 'rustc[1629843]'] foreign over 0.2 []
+10:44:26 quiet wait /home/dev/nca127/f-st2/.run/out/a: part (1), before the counted part: 180s, quiet for 0s, load 9.21 compilers ['cargo[1626961]', 'sccache[1662608]', 'rustc[1662626]'] foreign over 0.2 []
+10:45:26 quiet wait /home/dev/nca127/f-st2/.run/out/a: part (1), before the counted part: 240s, quiet for 0s, load 4.23 compilers [] foreign over 0.2 []
+10:46:26 quiet wait /home/dev/nca127/f-st2/.run/out/a: part (1), before the counted part: 300s, quiet for 55s, load 1.75 compilers [] foreign over 0.2 []
+10:47:26 quiet wait /home/dev/nca127/f-st2/.run/out/a: part (1), before the counted part: 360s, quiet for 0s, load 1.54 compilers ['cargo[1667056]', 'sccache[1667112]', 'rustc[1667237]'] foreign over 0.2 []
+10:48:26 quiet wait /home/dev/nca127/f-st2/.run/out/a: part (1), before the counted part: 420s, quiet for 0s, load 5.00 compilers ['cargo[1669138]'] foreign over 0.2 []
+10:49:26 quiet wait /home/dev/nca127/f-st2/.run/out/a: part (1), before the counted part: 480s, quiet for 0s, load 9.98 compilers ['cargo[1669138]'] foreign over 0.2 []
+10:50:26 quiet wait /home/dev/nca127/f-st2/.run/out/a: part (1), before the counted part: 540s, quiet for 0s, load 5.50 compilers ['cargo[1673562]'] foreign over 0.2 []
+10:51:26 quiet wait /home/dev/nca127/f-st2/.run/out/a: part (1), before the counted part: 600s, quiet for 0s, load 2.53 compilers ['cargo[1691256]', 'sccache[1691297]', 'rustc[1691390]'] foreign over 0.2 []
+10:52:26 quiet wait /home/dev/nca127/f-st2/.run/out/a: part (1), before the counted part: 660s, quiet for 0s, load 2.56 compilers ['cargo[1691256]'] foreign over 0.2 []
+10:53:26 quiet wait /home/dev/nca127/f-st2/.run/out/a: part (1), before the counted part: 720s, quiet for 0s, load 1.96 compilers ['cargo[1709952]', 'sccache[1709978]', 'rustc[1710048]'] foreign over 0.2 []
+10:54:26 quiet wait /home/dev/nca127/f-st2/.run/out/a: part (1), before the counted part: 780s, quiet for 0s, load 7.02 compilers ['cargo[1709952]'] foreign over 0.2 []
+10:55:26 quiet wait /home/dev/nca127/f-st2/.run/out/a: part (1), before the counted part: 840s, quiet for 0s, load 10.35 compilers ['cargo[1709952]'] foreign over 0.2 []
+10:56:26 quiet wait /home/dev/nca127/f-st2/.run/out/a: part (1), before the counted part: 900s, quiet for 0s, load 12.13 compilers ['cargo[1709952]'] foreign over 0.2 []
+10:57:27 quiet wait /home/dev/nca127/f-st2/.run/out/a: part (1), before the counted part: 960s, quiet for 0s, load 15.54 compilers ['cargo[1709952]'] foreign over 0.2 []
+10:58:26 quiet wait /home/dev/nca127/f-st2/.run/out/a: part (1), before the counted part: 1020s, quiet for 0s, load 9.06 compilers ['cargo[1780197]', 'sccache[1780243]', 'rustc[1780400]'] foreign over 0.2 []
+10:59:26 quiet wait /home/dev/nca127/f-st2/.run/out/a: part (1), before the counted part: 1080s, quiet for 0s, load 4.14 compilers [] foreign over 0.2 []
+11:00:27 quiet wait /home/dev/nca127/f-st2/.run/out/a: part (1), before the counted part: 1140s, quiet for 0s, load 3.95 compilers ['cargo[1781864]', 'sccache[1781875]', 'rustc[1781956]'] foreign over 0.2 []
+11:01:26 quiet wait /home/dev/nca127/f-st2/.run/out/a: part (1), before the counted part: 1200s, quiet for 0s, load 6.44 compilers ['cargo[1781864]', 'sccache[1782790]', 'rustc[1782808]'] foreign over 0.2 []
+11:02:26 quiet wait /home/dev/nca127/f-st2/.run/out/a: part (1), before the counted part: 1260s, quiet for 0s, load 6.29 compilers [] foreign over 0.2 []
+11:03:26 quiet wait /home/dev/nca127/f-st2/.run/out/a: part (1), before the counted part: 1320s, quiet for 25s, load 2.82 compilers [] foreign over 0.2 []
+11:04:26 quiet wait /home/dev/nca127/f-st2/.run/out/a: part (1), before the counted part: 1380s, quiet for 85s, load 1.99 compilers [] foreign over 0.2 []
+11:05:01 quiet wait /home/dev/nca127/f-st2/.run/out/a: part (1), before the counted part: quiet after 1417.2s, load 1.35
+11:05:01 counted part starts: 11:05:01 up 3 days, 11:48,  2 users,  load average: 1.35, 4.50, 5.12
+11:05:02 rep 005 counted samples 0.316 0.322 0.339 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.027 load 1.35
+11:05:03 rep 006 counted samples 0.278 0.281 0.286 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.019 load 1.35
+11:05:04 rep 007 counted samples 0.303 0.309 0.314 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.022 load 1.72
+11:05:05 rep 008 counted samples 0.280 0.283 0.287 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.019 load 1.72
+11:05:06 rep 009 counted samples 0.288 0.297 0.297 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.020 load 1.72
+11:05:07 rep 010 counted samples 0.270 0.274 0.278 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.019 load 1.72
+11:05:08 rep 011 counted samples 0.287 0.292 0.298 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.019 load 1.72
+11:05:09 rep 012 counted samples 0.259 0.272 0.277 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.017 load 1.72
+11:05:10 rep 013 counted samples 0.308 0.314 0.315 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.020 load 4.87
+11:05:11 rep 014 counted samples 0.291 0.295 0.305 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.019 load 4.87
+11:05:12 rep 015 counted samples 0.288 0.289 0.291 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.020 load 4.87
+11:05:13 rep 016 counted samples 0.367 0.370 0.374 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.022 load 4.87
+11:05:14 rep 017 counted samples 0.294 0.300 0.304 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.020 load 4.87
+11:05:15 rep 018 counted samples 0.273 0.278 0.278 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.017 load 5.60
+11:05:16 rep 019 counted samples 0.278 0.283 0.284 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.015 load 5.60
+11:05:17 rep 020 counted samples 0.260 0.265 0.273 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.023 load 5.60
+11:05:18 rep 021 counted samples 0.253 0.254 0.254 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.017 load 5.60
+11:05:19 rep 022 counted samples 0.279 0.282 0.287 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.015 load 5.60
+11:05:20 rep 023 counted samples 0.250 0.251 0.252 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.012 load 5.71
+11:05:21 rep 024 counted samples 0.253 0.254 0.256 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.014 load 5.71
+11:05:22 rep 025 counted samples 0.251 0.254 0.258 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.015 load 5.71
+11:05:22 rep 026 counted samples 0.253 0.256 0.259 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.015 load 5.71
+11:05:23 rep 027 counted samples 0.251 0.256 0.257 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.013 load 5.71
+11:05:24 rep 028 counted samples 0.254 0.255 0.259 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.012 load 5.71
+11:05:25 rep 029 counted samples 0.261 0.264 0.265 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.012 load 5.49
+11:05:26 rep 030 counted samples 0.263 0.264 0.267 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.018 load 5.49
+11:05:27 rep 031 counted samples 0.277 0.279 0.280 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.016 load 5.49
+11:05:28 rep 032 counted samples 0.265 0.266 0.269 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.014 load 5.49
+11:05:29 rep 033 counted samples 0.236 0.237 0.243 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.012 load 5.49
+11:05:29 rep 034 counted samples 0.254 0.257 0.257 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.015 load 5.53
+11:05:30 rep 035 counted samples 0.248 0.249 0.249 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.020 load 5.53
+11:05:31 rep 036 counted samples 0.265 0.268 0.269 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.016 load 5.53
+11:05:32 rep 037 counted samples 0.272 0.274 0.276 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.016 load 5.53
+11:05:33 rep 038 counted samples 0.291 0.296 0.302 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.016 load 5.53
+11:05:34 rep 039 counted samples 0.235 0.240 0.245 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.012 load 5.53
+11:05:35 rep 040 counted samples 0.237 0.238 0.239 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.020 load 6.45
+11:05:35 rep 041 counted samples 0.246 0.249 0.252 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.012 load 6.45
+11:05:36 rep 042 counted samples 0.268 0.270 0.273 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.011 load 6.45
+11:05:37 rep 043 counted samples 0.252 0.252 0.254 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.017 load 6.45
+11:05:38 rep 044 counted samples 0.242 0.244 0.248 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.013 load 6.45
+11:05:39 rep 045 counted samples 0.235 0.236 0.239 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.015 load 6.45
+11:05:40 rep 046 counted samples 0.257 0.259 0.262 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.014 load 9.22
+11:05:41 rep 047 counted samples 0.240 0.240 0.242 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.012 load 9.22
+11:05:41 rep 048 counted samples 0.262 0.263 0.263 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.014 load 9.22
+11:05:42 rep 049 counted samples 0.266 0.267 0.268 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.013 load 9.22
+11:05:43 rep 050 counted samples 0.253 0.254 0.255 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.015 load 9.22
+11:05:44 rep 051 counted samples 0.259 0.260 0.264 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.015 load 9.22
+11:05:45 rep 052 counted samples 0.236 0.244 0.244 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.014 load 8.72
+11:05:46 rep 053 counted samples 0.253 0.256 0.256 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.014 load 8.72
+11:05:47 rep 054 counted samples 0.251 0.252 0.255 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.015 load 8.72
+11:05:47 rep 055 counted samples 0.263 0.264 0.266 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.014 load 8.72
+11:05:48 rep 056 counted samples 0.257 0.263 0.266 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.014 load 8.72
+11:05:49 rep 057 counted samples 0.264 0.265 0.266 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.014 load 8.72
+11:05:50 rep 058 counted samples 0.251 0.253 0.259 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.015 load 8.42
+11:05:51 rep 059 counted samples 0.248 0.250 0.250 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.012 load 8.42
+11:05:52 rep 060 counted samples 0.241 0.241 0.242 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.014 load 8.42
+11:05:53 rep 061 counted samples 0.251 0.253 0.254 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.013 load 8.42
+11:05:53 rep 062 counted samples 0.248 0.250 0.250 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.014 load 8.42
+11:05:55 rep 063 counted samples 0.254 0.257 0.263 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.015 load 9.67
+11:05:55 rep 064 counted samples 0.245 0.247 0.248 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.012 load 9.67
+11:05:56 rep 065 counted samples 0.248 0.250 0.251 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.014 load 9.67
+11:05:57 rep 066 counted samples 0.249 0.250 0.253 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.015 load 9.67
+11:05:58 rep 067 counted samples 0.268 0.269 0.270 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.015 load 9.67
+11:05:59 rep 068 counted samples 0.250 0.250 0.251 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.014 load 9.67
+11:06:00 rep 069 counted samples 0.275 0.282 0.286 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.015 load 10.58
+11:06:01 rep 070 counted samples 0.253 0.254 0.257 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.016 load 10.58
+11:06:02 rep 071 counted samples 0.254 0.258 0.258 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.015 load 10.58
+11:06:03 rep 072 counted samples 0.257 0.259 0.259 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.014 load 10.58
+11:06:03 rep 073 counted samples 0.294 0.295 0.297 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.022 load 10.58
+11:06:04 rep 074 counted samples 0.259 0.260 0.261 codes ['200', '200', '200'] machines ['m1', 'm2', 'm3'] deploy 0.012 load 10.45
+11:06:04 counted part ends: 11:06:04 up 3 days, 11:49,  2 users,  load average: 10.45, 6.58, 5.80
+11:06:04 after: machines [('m1', 'active', 'leader', '1.2.5'), ('m2', 'active', 'follower', '1.2.5'), ('m3', 'active', 'follower', '1.2.5')]
+11:06:08 METRICS {"samples": 210, "min_s": 0.23486045596655458, "p50_s": 0.25925164303043857, "p95_s": 0.30801908299326897, "p99_s": 0.3665842359769158, "max_s": 0.3738085499498993, "over_bound": 0, "at_cap": 0, "p95_within_bound": true, "get_200": 210, "get_other": [], "get_sent_after_ready_max_s": 0.008139554993249476, "get_sent_after_ready_p50_s": 0.003960860020015389, "deploy_call_min_s": 0.011271500028669834, "deploy_call_p50_s": 0.01465066900709644, "deploy_call_max_s": 0.02653948002262041, "pull_events_total_before_control": 0, "pull_events_counted_part": 0, "pull_events_of_the_control_pull": {"m1": 1, "m2": 1, "m3": 1}, "app_container_creates": 225, "creates_before_their_deploy": [], "other_container_creates": [], "apps_without_3_creates": {}, "apps_without_any_create": [], "repetitions_counted": 70, "repetitions_without_image_on_all": [], "repetitions_with_containers_before": [], "repetitions_not_on_3_machines": [], "load1_max_during_counted": 10.57763671875, "errors": [], "uptime_counted_start": "11:05:01 up 3 days, 11:48,  2 users,  load average: 1.35, 4.50, 5.12", "uptime_counted_end": "11:06:04 up 3 days, 11:49,  2 users,  load average: 10.45, 6.58, 5.80"}
+11:06:08 VFAST part1 {"samples": 210, "min_s": 0.23486045596655458, "p50_s": 0.25925164303043857, "p95_s": 0.30801908299326897, "p99_s": 0.3665842359769158, "max_s": 0.3738085499498993, "over_p50_bound": 210, "over_p95_bound": 0, "at_cap": 0, "p50_within": false, "p95_within": true, "inventories": 75, "baseline_containers_not_of_the_cluster": {"m1": [], "m2": [], "m3": []}, "laptop_netns": "4026531833", "repetitions_flagged_by_more_than_the_laptop_netns": {}, "excluded_namespaces_observations": {"m1 4026532346 the machine's own (PID 1), of the ingress container nca-caddy, of the ingress container nca-caddy-dns": 75, "m2 4026532453 the machine's own (PID 1)": 75, "m3 4026532560 the machine's own (PID 1)": 75}}
+11:06:08 VFAST part1 repetitions with something of no app: 2 [(39, ['m1: lsns 4026531833 0 is new']), (67, ['m1: lsns 4026531833 0 is new'])]
+11:06:08 VFAST part1 excluded (namespace: observations of 75): {"m1 4026532346 the machine's own (PID 1), of the ingress container nca-caddy, of the ingress container nca-caddy-dns": 75, "m2 4026532453 the machine's own (PID 1)": 75, "m3 4026532560 the machine's own (PID 1)": 75}
+11:06:08 VFAST part1 laptop netns 4026531833; repetitions flagged by anything else: 0 []
+11:06:08 journal m1: suppressed lines reported 0; first nca line: Dec 23 10:41:10.409650 m1 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+11:06:08 journal m2: suppressed lines reported 0; first nca line: Dec 23 10:41:12.351889 m2 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+11:06:08 journal m3: suppressed lines reported 0; first nca line: Dec 23 10:41:14.202024 m3 systemd[1]: Started nca.service - Nabedra Container Apps daemon.

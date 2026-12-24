@@ -1,0 +1,38 @@
+[
+ {
+  "ami_id": "ami-00000000000000001",
+  "state": "available",
+  "public": true,
+  "owner_id": "099720109477",
+  "image_location": "",
+  "sriov": "simple",
+  "root_device_type": "ebs",
+  "root_device_name": "/dev/sda1",
+  "description": "a stand-in of the test",
+  "image_type": "machine",
+  "platform": null,
+  "architecture": "x86_64",
+  "name": "ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server-20261201",
+  "virtualization_type": "hvm",
+  "hypervisor": "xen",
+  "creation_date": "2026-12-01T00:00:00.000Z"
+ },
+ {
+  "ami_id": "ami-00000000000000002",
+  "state": "available",
+  "public": true,
+  "owner_id": "099720109477",
+  "image_location": "",
+  "sriov": "simple",
+  "root_device_type": "ebs",
+  "root_device_name": "/dev/sda1",
+  "description": "a stand-in of the test",
+  "image_type": "machine",
+  "platform": null,
+  "architecture": "arm64",
+  "name": "ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-arm64-server-20261201",
+  "virtualization_type": "hvm",
+  "hypervisor": "xen",
+  "creation_date": "2026-12-01T00:00:00.000Z"
+ }
+]

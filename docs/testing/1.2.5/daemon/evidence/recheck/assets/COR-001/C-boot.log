@@ -1,0 +1,10 @@
+== 60 s and more after nca setup: containers
+nca-caddy caddy:2.11.3 Up About a minute
+nca-caddy-dns coredns/coredns:1.13.1 Up About a minute
+nca.alloc: 0
+== the machine is stopped and started again (systemd boots anew)
+booted: PID 1 up       3 s
+after boot: is-active 'inactive', is-enabled 'disabled', nca processes 0
+$ nca cluster status
+error: unavailable: connecting to 172.31.162.13:7400: Connection refused (os error 111)
+exit 1

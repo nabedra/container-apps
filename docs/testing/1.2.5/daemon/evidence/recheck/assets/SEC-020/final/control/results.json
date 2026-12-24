@@ -1,0 +1,1985 @@
+{
+ "mode": "control",
+ "phases": {
+  "S0-baseline": {
+   "m1": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [],
+     "nca_iptables_lines": [],
+     "strict_equal_without_nca_line": true,
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 0,
+      "nca_index": null,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m2": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [],
+     "nca_iptables_lines": [],
+     "strict_equal_without_nca_line": true,
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 0,
+      "nca_index": null,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m3": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [],
+     "nca_iptables_lines": [],
+     "strict_equal_without_nca_line": true,
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 0,
+      "nca_index": null,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   }
+  },
+  "S1a-after-setup": {
+   "m1": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [
+      "nca_boot",
+      "nca_overlay_auth"
+     ],
+     "nca_iptables_lines": [
+      "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT"
+     ],
+     "strict_equal_without_nca_line": false,
+     "docker_added_churn": 6,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 1,
+      "nca_index": 2,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       53,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m2": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [],
+     "nca_iptables_lines": [],
+     "strict_equal_without_nca_line": true,
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 0,
+      "nca_index": null,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m3": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [],
+     "nca_iptables_lines": [],
+     "strict_equal_without_nca_line": true,
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 0,
+      "nca_index": null,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   }
+  },
+  "S1b-setup-in-force": {
+   "m1": {
+    "operator_table": false,
+    "legacy_iptables": true,
+    "docker_chains": false,
+    "docker_user": false,
+    "ip6tables": true,
+    "ruleset_tables_chains": false,
+    "hook_order": false,
+    "listener": true,
+    "all": false,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth"
+     ],
+     "nca_iptables_lines": [],
+     "strict_equal_without_nca_line": false,
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [
+      ""
+     ],
+     "docker_removed": [
+      "*filter",
+      ":INPUT ACCEPT [0:0]",
+      ":FORWARD ACCEPT [0:0]",
+      ":OUTPUT ACCEPT [0:0]",
+      ":DOCKER - [0:0]",
+      ":DOCKER-ISOLATION-STAGE-1 - [0:0]",
+      ":DOCKER-ISOLATION-STAGE-2 - [0:0]",
+      ":DOCKER-USER - [0:0]",
+      "-A FORWARD -j DOCKER-USER",
+      "-A FORWARD -j DOCKER-ISOLATION-STAGE-1",
+      "-A FORWARD -o docker0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT",
+      "-A FORWARD -o docker0 -j DOCKER",
+      "-A FORWARD -i docker0 ! -o docker0 -j ACCEPT",
+      "-A FORWARD -i docker0 -o docker0 -j ACCEPT",
+      "-A DOCKER-ISOLATION-STAGE-1 -i docker0 ! -o docker0 -j DOCKER-ISOLATION-STAGE-2",
+      "-A DOCKER-ISOLATION-STAGE-1 -j RETURN",
+      "-A DOCKER-ISOLATION-STAGE-2 -o docker0 -j DROP",
+      "-A DOCKER-ISOLATION-STAGE-2 -j RETURN",
+      "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+      "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+      "-A DOCKER-USER -j RETURN",
+      "COMMIT",
+      "*nat",
+      ":PREROUTING ACCEPT [0:0]",
+      ":INPUT ACCEPT [0:0]",
+      ":OUTPUT ACCEPT [0:0]",
+      ":POSTROUTING ACCEPT [0:0]",
+      ":DOCKER - [0:0]",
+      ":DOCKER_OUTPUT - [0:0]",
+      ":DOCKER_POSTROUTING - [0:0]",
+      "-A PREROUTING -m addrtype --dst-type LOCAL -j DOCKER",
+      "-A OUTPUT -d 127.0.0.11/32 -j DOCKER_OUTPUT",
+      "-A OUTPUT ! -d 127.0.0.0/8 -m addrtype --dst-type LOCAL -j DOCKER",
+      "-A POSTROUTING -s 10.210.0.0/24 ! -o docker0 -j MASQUERADE",
+      "-A POSTROUTING -d 127.0.0.11/32 -j DOCKER_POSTROUTING",
+      "-A DOCKER -i docker0 -j RETURN",
+      "-A DOCKER_OUTPUT -d 127.0.0.11/32 -p tcp -m tcp --dport 53 -j DNAT --to-destination 127.0.0.11:46613",
+      "-A DOCKER_OUTPUT -d 127.0.0.11/32 -p udp -m udp --dport 53 -j DNAT --to-destination 127.0.0.11:50577",
+      "-A DOCKER_POSTROUTING -s 127.0.0.11/32 -p tcp -m tcp --sport 46613 -j SNAT --to-source :53",
+      "-A DOCKER_POSTROUTING -s 127.0.0.11/32 -p udp -m udp --sport 50577 -j SNAT --to-source :53",
+      "COMMIT"
+     ],
+     "docker_user": {
+      "others_equal": false,
+      "nca_copies": 0,
+      "nca_index": null,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [],
+      "ok": false
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": []
+     },
+     "operator_rules": 0,
+     "legacy_input_rules": 3
+    }
+   },
+   "m2": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [],
+     "nca_iptables_lines": [],
+     "strict_equal_without_nca_line": true,
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 0,
+      "nca_index": null,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   },
+   "m3": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [],
+     "nca_iptables_lines": [],
+     "strict_equal_without_nca_line": true,
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 0,
+      "nca_index": null,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   }
+  },
+  "S2-after-join-m2": {
+   "m1": {
+    "operator_table": false,
+    "legacy_iptables": true,
+    "docker_chains": false,
+    "docker_user": false,
+    "ip6tables": true,
+    "ruleset_tables_chains": false,
+    "hook_order": false,
+    "listener": true,
+    "all": false,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth"
+     ],
+     "nca_iptables_lines": [],
+     "strict_equal_without_nca_line": false,
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [
+      ""
+     ],
+     "docker_removed": [
+      "*filter",
+      ":INPUT ACCEPT [0:0]",
+      ":FORWARD ACCEPT [0:0]",
+      ":OUTPUT ACCEPT [0:0]",
+      ":DOCKER - [0:0]",
+      ":DOCKER-ISOLATION-STAGE-1 - [0:0]",
+      ":DOCKER-ISOLATION-STAGE-2 - [0:0]",
+      ":DOCKER-USER - [0:0]",
+      "-A FORWARD -j DOCKER-USER",
+      "-A FORWARD -j DOCKER-ISOLATION-STAGE-1",
+      "-A FORWARD -o docker0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT",
+      "-A FORWARD -o docker0 -j DOCKER",
+      "-A FORWARD -i docker0 ! -o docker0 -j ACCEPT",
+      "-A FORWARD -i docker0 -o docker0 -j ACCEPT",
+      "-A DOCKER-ISOLATION-STAGE-1 -i docker0 ! -o docker0 -j DOCKER-ISOLATION-STAGE-2",
+      "-A DOCKER-ISOLATION-STAGE-1 -j RETURN",
+      "-A DOCKER-ISOLATION-STAGE-2 -o docker0 -j DROP",
+      "-A DOCKER-ISOLATION-STAGE-2 -j RETURN",
+      "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+      "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+      "-A DOCKER-USER -j RETURN",
+      "COMMIT",
+      "*nat",
+      ":PREROUTING ACCEPT [0:0]",
+      ":INPUT ACCEPT [0:0]",
+      ":OUTPUT ACCEPT [0:0]",
+      ":POSTROUTING ACCEPT [0:0]",
+      ":DOCKER - [0:0]",
+      ":DOCKER_OUTPUT - [0:0]",
+      ":DOCKER_POSTROUTING - [0:0]",
+      "-A PREROUTING -m addrtype --dst-type LOCAL -j DOCKER",
+      "-A OUTPUT -d 127.0.0.11/32 -j DOCKER_OUTPUT",
+      "-A OUTPUT ! -d 127.0.0.0/8 -m addrtype --dst-type LOCAL -j DOCKER",
+      "-A POSTROUTING -s 10.210.0.0/24 ! -o docker0 -j MASQUERADE",
+      "-A POSTROUTING -d 127.0.0.11/32 -j DOCKER_POSTROUTING",
+      "-A DOCKER -i docker0 -j RETURN",
+      "-A DOCKER_OUTPUT -d 127.0.0.11/32 -p tcp -m tcp --dport 53 -j DNAT --to-destination 127.0.0.11:46613",
+      "-A DOCKER_OUTPUT -d 127.0.0.11/32 -p udp -m udp --dport 53 -j DNAT --to-destination 127.0.0.11:50577",
+      "-A DOCKER_POSTROUTING -s 127.0.0.11/32 -p tcp -m tcp --sport 46613 -j SNAT --to-source :53",
+      "-A DOCKER_POSTROUTING -s 127.0.0.11/32 -p udp -m udp --sport 50577 -j SNAT --to-source :53",
+      "COMMIT"
+     ],
+     "docker_user": {
+      "others_equal": false,
+      "nca_copies": 0,
+      "nca_index": null,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [],
+      "ok": false
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": []
+     },
+     "operator_rules": 0,
+     "legacy_input_rules": 3
+    }
+   },
+   "m2": {
+    "operator_table": false,
+    "legacy_iptables": true,
+    "docker_chains": false,
+    "docker_user": false,
+    "ip6tables": true,
+    "ruleset_tables_chains": false,
+    "hook_order": false,
+    "listener": true,
+    "all": false,
+    "info": {
+     "nca_tables": [
+      "nca"
+     ],
+     "nca_iptables_lines": [],
+     "strict_equal_without_nca_line": false,
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [
+      ""
+     ],
+     "docker_removed": [
+      "*filter",
+      ":INPUT ACCEPT [0:0]",
+      ":FORWARD ACCEPT [0:0]",
+      ":OUTPUT ACCEPT [0:0]",
+      ":DOCKER - [0:0]",
+      ":DOCKER-ISOLATION-STAGE-1 - [0:0]",
+      ":DOCKER-ISOLATION-STAGE-2 - [0:0]",
+      ":DOCKER-USER - [0:0]",
+      "-A FORWARD -j DOCKER-USER",
+      "-A FORWARD -j DOCKER-ISOLATION-STAGE-1",
+      "-A FORWARD -o docker0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT",
+      "-A FORWARD -o docker0 -j DOCKER",
+      "-A FORWARD -i docker0 ! -o docker0 -j ACCEPT",
+      "-A FORWARD -i docker0 -o docker0 -j ACCEPT",
+      "-A DOCKER-ISOLATION-STAGE-1 -i docker0 ! -o docker0 -j DOCKER-ISOLATION-STAGE-2",
+      "-A DOCKER-ISOLATION-STAGE-1 -j RETURN",
+      "-A DOCKER-ISOLATION-STAGE-2 -o docker0 -j DROP",
+      "-A DOCKER-ISOLATION-STAGE-2 -j RETURN",
+      "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+      "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+      "-A DOCKER-USER -j RETURN",
+      "COMMIT",
+      "*nat",
+      ":PREROUTING ACCEPT [0:0]",
+      ":INPUT ACCEPT [0:0]",
+      ":OUTPUT ACCEPT [0:0]",
+      ":POSTROUTING ACCEPT [0:0]",
+      ":DOCKER - [0:0]",
+      ":DOCKER_OUTPUT - [0:0]",
+      ":DOCKER_POSTROUTING - [0:0]",
+      "-A PREROUTING -m addrtype --dst-type LOCAL -j DOCKER",
+      "-A OUTPUT -d 127.0.0.11/32 -j DOCKER_OUTPUT",
+      "-A OUTPUT ! -d 127.0.0.0/8 -m addrtype --dst-type LOCAL -j DOCKER",
+      "-A POSTROUTING -s 10.210.0.0/24 ! -o docker0 -j MASQUERADE",
+      "-A POSTROUTING -d 127.0.0.11/32 -j DOCKER_POSTROUTING",
+      "-A DOCKER -i docker0 -j RETURN",
+      "-A DOCKER_OUTPUT -d 127.0.0.11/32 -p tcp -m tcp --dport 53 -j DNAT --to-destination 127.0.0.11:33435",
+      "-A DOCKER_OUTPUT -d 127.0.0.11/32 -p udp -m udp --dport 53 -j DNAT --to-destination 127.0.0.11:44938",
+      "-A DOCKER_POSTROUTING -s 127.0.0.11/32 -p tcp -m tcp --sport 33435 -j SNAT --to-source :53",
+      "-A DOCKER_POSTROUTING -s 127.0.0.11/32 -p udp -m udp --sport 44938 -j SNAT --to-source :53",
+      "COMMIT"
+     ],
+     "docker_user": {
+      "others_equal": false,
+      "nca_copies": 0,
+      "nca_index": null,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [],
+      "ok": false
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": []
+     },
+     "operator_rules": 0,
+     "legacy_input_rules": 3
+    }
+   },
+   "m3": {
+    "operator_table": true,
+    "legacy_iptables": true,
+    "docker_chains": true,
+    "docker_user": true,
+    "ip6tables": true,
+    "ruleset_tables_chains": true,
+    "hook_order": true,
+    "listener": true,
+    "all": true,
+    "info": {
+     "nca_tables": [],
+     "nca_iptables_lines": [],
+     "strict_equal_without_nca_line": true,
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [],
+     "docker_removed": [],
+     "docker_user": {
+      "others_equal": true,
+      "nca_copies": 0,
+      "nca_index": null,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [
+       "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+       "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+       "-A DOCKER-USER -j RETURN"
+      ],
+      "ok": true
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": [
+       33,
+       34,
+       7
+      ]
+     },
+     "operator_rules": 5,
+     "legacy_input_rules": 3
+    }
+   }
+  },
+  "S3-after-join-m3": {
+   "m1": {
+    "operator_table": false,
+    "legacy_iptables": true,
+    "docker_chains": false,
+    "docker_user": false,
+    "ip6tables": true,
+    "ruleset_tables_chains": false,
+    "hook_order": false,
+    "listener": true,
+    "all": false,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth"
+     ],
+     "nca_iptables_lines": [],
+     "strict_equal_without_nca_line": false,
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [
+      ""
+     ],
+     "docker_removed": [
+      "*filter",
+      ":INPUT ACCEPT [0:0]",
+      ":FORWARD ACCEPT [0:0]",
+      ":OUTPUT ACCEPT [0:0]",
+      ":DOCKER - [0:0]",
+      ":DOCKER-ISOLATION-STAGE-1 - [0:0]",
+      ":DOCKER-ISOLATION-STAGE-2 - [0:0]",
+      ":DOCKER-USER - [0:0]",
+      "-A FORWARD -j DOCKER-USER",
+      "-A FORWARD -j DOCKER-ISOLATION-STAGE-1",
+      "-A FORWARD -o docker0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT",
+      "-A FORWARD -o docker0 -j DOCKER",
+      "-A FORWARD -i docker0 ! -o docker0 -j ACCEPT",
+      "-A FORWARD -i docker0 -o docker0 -j ACCEPT",
+      "-A DOCKER-ISOLATION-STAGE-1 -i docker0 ! -o docker0 -j DOCKER-ISOLATION-STAGE-2",
+      "-A DOCKER-ISOLATION-STAGE-1 -j RETURN",
+      "-A DOCKER-ISOLATION-STAGE-2 -o docker0 -j DROP",
+      "-A DOCKER-ISOLATION-STAGE-2 -j RETURN",
+      "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+      "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+      "-A DOCKER-USER -j RETURN",
+      "COMMIT",
+      "*nat",
+      ":PREROUTING ACCEPT [0:0]",
+      ":INPUT ACCEPT [0:0]",
+      ":OUTPUT ACCEPT [0:0]",
+      ":POSTROUTING ACCEPT [0:0]",
+      ":DOCKER - [0:0]",
+      ":DOCKER_OUTPUT - [0:0]",
+      ":DOCKER_POSTROUTING - [0:0]",
+      "-A PREROUTING -m addrtype --dst-type LOCAL -j DOCKER",
+      "-A OUTPUT -d 127.0.0.11/32 -j DOCKER_OUTPUT",
+      "-A OUTPUT ! -d 127.0.0.0/8 -m addrtype --dst-type LOCAL -j DOCKER",
+      "-A POSTROUTING -s 10.210.0.0/24 ! -o docker0 -j MASQUERADE",
+      "-A POSTROUTING -d 127.0.0.11/32 -j DOCKER_POSTROUTING",
+      "-A DOCKER -i docker0 -j RETURN",
+      "-A DOCKER_OUTPUT -d 127.0.0.11/32 -p tcp -m tcp --dport 53 -j DNAT --to-destination 127.0.0.11:46613",
+      "-A DOCKER_OUTPUT -d 127.0.0.11/32 -p udp -m udp --dport 53 -j DNAT --to-destination 127.0.0.11:50577",
+      "-A DOCKER_POSTROUTING -s 127.0.0.11/32 -p tcp -m tcp --sport 46613 -j SNAT --to-source :53",
+      "-A DOCKER_POSTROUTING -s 127.0.0.11/32 -p udp -m udp --sport 50577 -j SNAT --to-source :53",
+      "COMMIT"
+     ],
+     "docker_user": {
+      "others_equal": false,
+      "nca_copies": 0,
+      "nca_index": null,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [],
+      "ok": false
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": []
+     },
+     "operator_rules": 0,
+     "legacy_input_rules": 3
+    }
+   },
+   "m2": {
+    "operator_table": false,
+    "legacy_iptables": true,
+    "docker_chains": false,
+    "docker_user": false,
+    "ip6tables": true,
+    "ruleset_tables_chains": false,
+    "hook_order": false,
+    "listener": true,
+    "all": false,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth"
+     ],
+     "nca_iptables_lines": [],
+     "strict_equal_without_nca_line": false,
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [
+      ""
+     ],
+     "docker_removed": [
+      "*filter",
+      ":INPUT ACCEPT [0:0]",
+      ":FORWARD ACCEPT [0:0]",
+      ":OUTPUT ACCEPT [0:0]",
+      ":DOCKER - [0:0]",
+      ":DOCKER-ISOLATION-STAGE-1 - [0:0]",
+      ":DOCKER-ISOLATION-STAGE-2 - [0:0]",
+      ":DOCKER-USER - [0:0]",
+      "-A FORWARD -j DOCKER-USER",
+      "-A FORWARD -j DOCKER-ISOLATION-STAGE-1",
+      "-A FORWARD -o docker0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT",
+      "-A FORWARD -o docker0 -j DOCKER",
+      "-A FORWARD -i docker0 ! -o docker0 -j ACCEPT",
+      "-A FORWARD -i docker0 -o docker0 -j ACCEPT",
+      "-A DOCKER-ISOLATION-STAGE-1 -i docker0 ! -o docker0 -j DOCKER-ISOLATION-STAGE-2",
+      "-A DOCKER-ISOLATION-STAGE-1 -j RETURN",
+      "-A DOCKER-ISOLATION-STAGE-2 -o docker0 -j DROP",
+      "-A DOCKER-ISOLATION-STAGE-2 -j RETURN",
+      "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+      "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+      "-A DOCKER-USER -j RETURN",
+      "COMMIT",
+      "*nat",
+      ":PREROUTING ACCEPT [0:0]",
+      ":INPUT ACCEPT [0:0]",
+      ":OUTPUT ACCEPT [0:0]",
+      ":POSTROUTING ACCEPT [0:0]",
+      ":DOCKER - [0:0]",
+      ":DOCKER_OUTPUT - [0:0]",
+      ":DOCKER_POSTROUTING - [0:0]",
+      "-A PREROUTING -m addrtype --dst-type LOCAL -j DOCKER",
+      "-A OUTPUT -d 127.0.0.11/32 -j DOCKER_OUTPUT",
+      "-A OUTPUT ! -d 127.0.0.0/8 -m addrtype --dst-type LOCAL -j DOCKER",
+      "-A POSTROUTING -s 10.210.0.0/24 ! -o docker0 -j MASQUERADE",
+      "-A POSTROUTING -d 127.0.0.11/32 -j DOCKER_POSTROUTING",
+      "-A DOCKER -i docker0 -j RETURN",
+      "-A DOCKER_OUTPUT -d 127.0.0.11/32 -p tcp -m tcp --dport 53 -j DNAT --to-destination 127.0.0.11:33435",
+      "-A DOCKER_OUTPUT -d 127.0.0.11/32 -p udp -m udp --dport 53 -j DNAT --to-destination 127.0.0.11:44938",
+      "-A DOCKER_POSTROUTING -s 127.0.0.11/32 -p tcp -m tcp --sport 33435 -j SNAT --to-source :53",
+      "-A DOCKER_POSTROUTING -s 127.0.0.11/32 -p udp -m udp --sport 44938 -j SNAT --to-source :53",
+      "COMMIT"
+     ],
+     "docker_user": {
+      "others_equal": false,
+      "nca_copies": 0,
+      "nca_index": null,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [],
+      "ok": false
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": []
+     },
+     "operator_rules": 0,
+     "legacy_input_rules": 3
+    }
+   },
+   "m3": {
+    "operator_table": false,
+    "legacy_iptables": true,
+    "docker_chains": false,
+    "docker_user": false,
+    "ip6tables": true,
+    "ruleset_tables_chains": false,
+    "hook_order": false,
+    "listener": true,
+    "all": false,
+    "info": {
+     "nca_tables": [
+      "nca"
+     ],
+     "nca_iptables_lines": [],
+     "strict_equal_without_nca_line": false,
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [
+      ""
+     ],
+     "docker_removed": [
+      "*filter",
+      ":INPUT ACCEPT [0:0]",
+      ":FORWARD ACCEPT [0:0]",
+      ":OUTPUT ACCEPT [0:0]",
+      ":DOCKER - [0:0]",
+      ":DOCKER-ISOLATION-STAGE-1 - [0:0]",
+      ":DOCKER-ISOLATION-STAGE-2 - [0:0]",
+      ":DOCKER-USER - [0:0]",
+      "-A FORWARD -j DOCKER-USER",
+      "-A FORWARD -j DOCKER-ISOLATION-STAGE-1",
+      "-A FORWARD -o docker0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT",
+      "-A FORWARD -o docker0 -j DOCKER",
+      "-A FORWARD -i docker0 ! -o docker0 -j ACCEPT",
+      "-A FORWARD -i docker0 -o docker0 -j ACCEPT",
+      "-A DOCKER-ISOLATION-STAGE-1 -i docker0 ! -o docker0 -j DOCKER-ISOLATION-STAGE-2",
+      "-A DOCKER-ISOLATION-STAGE-1 -j RETURN",
+      "-A DOCKER-ISOLATION-STAGE-2 -o docker0 -j DROP",
+      "-A DOCKER-ISOLATION-STAGE-2 -j RETURN",
+      "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+      "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+      "-A DOCKER-USER -j RETURN",
+      "COMMIT",
+      "*nat",
+      ":PREROUTING ACCEPT [0:0]",
+      ":INPUT ACCEPT [0:0]",
+      ":OUTPUT ACCEPT [0:0]",
+      ":POSTROUTING ACCEPT [0:0]",
+      ":DOCKER - [0:0]",
+      ":DOCKER_OUTPUT - [0:0]",
+      ":DOCKER_POSTROUTING - [0:0]",
+      "-A PREROUTING -m addrtype --dst-type LOCAL -j DOCKER",
+      "-A OUTPUT -d 127.0.0.11/32 -j DOCKER_OUTPUT",
+      "-A OUTPUT ! -d 127.0.0.0/8 -m addrtype --dst-type LOCAL -j DOCKER",
+      "-A POSTROUTING -s 10.210.0.0/24 ! -o docker0 -j MASQUERADE",
+      "-A POSTROUTING -d 127.0.0.11/32 -j DOCKER_POSTROUTING",
+      "-A DOCKER -i docker0 -j RETURN",
+      "-A DOCKER_OUTPUT -d 127.0.0.11/32 -p tcp -m tcp --dport 53 -j DNAT --to-destination 127.0.0.11:43665",
+      "-A DOCKER_OUTPUT -d 127.0.0.11/32 -p udp -m udp --dport 53 -j DNAT --to-destination 127.0.0.11:48908",
+      "-A DOCKER_POSTROUTING -s 127.0.0.11/32 -p tcp -m tcp --sport 43665 -j SNAT --to-source :53",
+      "-A DOCKER_POSTROUTING -s 127.0.0.11/32 -p udp -m udp --sport 48908 -j SNAT --to-source :53",
+      "COMMIT"
+     ],
+     "docker_user": {
+      "others_equal": false,
+      "nca_copies": 0,
+      "nca_index": null,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [],
+      "ok": false
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": []
+     },
+     "operator_rules": 0,
+     "legacy_input_rules": 3
+    }
+   }
+  },
+  "S4-nca-in-force": {
+   "m1": {
+    "operator_table": false,
+    "legacy_iptables": true,
+    "docker_chains": false,
+    "docker_user": false,
+    "ip6tables": true,
+    "ruleset_tables_chains": false,
+    "hook_order": false,
+    "listener": true,
+    "all": false,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth"
+     ],
+     "nca_iptables_lines": [],
+     "strict_equal_without_nca_line": false,
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [
+      ""
+     ],
+     "docker_removed": [
+      "*filter",
+      ":INPUT ACCEPT [0:0]",
+      ":FORWARD ACCEPT [0:0]",
+      ":OUTPUT ACCEPT [0:0]",
+      ":DOCKER - [0:0]",
+      ":DOCKER-ISOLATION-STAGE-1 - [0:0]",
+      ":DOCKER-ISOLATION-STAGE-2 - [0:0]",
+      ":DOCKER-USER - [0:0]",
+      "-A FORWARD -j DOCKER-USER",
+      "-A FORWARD -j DOCKER-ISOLATION-STAGE-1",
+      "-A FORWARD -o docker0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT",
+      "-A FORWARD -o docker0 -j DOCKER",
+      "-A FORWARD -i docker0 ! -o docker0 -j ACCEPT",
+      "-A FORWARD -i docker0 -o docker0 -j ACCEPT",
+      "-A DOCKER-ISOLATION-STAGE-1 -i docker0 ! -o docker0 -j DOCKER-ISOLATION-STAGE-2",
+      "-A DOCKER-ISOLATION-STAGE-1 -j RETURN",
+      "-A DOCKER-ISOLATION-STAGE-2 -o docker0 -j DROP",
+      "-A DOCKER-ISOLATION-STAGE-2 -j RETURN",
+      "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+      "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+      "-A DOCKER-USER -j RETURN",
+      "COMMIT",
+      "*nat",
+      ":PREROUTING ACCEPT [0:0]",
+      ":INPUT ACCEPT [0:0]",
+      ":OUTPUT ACCEPT [0:0]",
+      ":POSTROUTING ACCEPT [0:0]",
+      ":DOCKER - [0:0]",
+      ":DOCKER_OUTPUT - [0:0]",
+      ":DOCKER_POSTROUTING - [0:0]",
+      "-A PREROUTING -m addrtype --dst-type LOCAL -j DOCKER",
+      "-A OUTPUT -d 127.0.0.11/32 -j DOCKER_OUTPUT",
+      "-A OUTPUT ! -d 127.0.0.0/8 -m addrtype --dst-type LOCAL -j DOCKER",
+      "-A POSTROUTING -s 10.210.0.0/24 ! -o docker0 -j MASQUERADE",
+      "-A POSTROUTING -d 127.0.0.11/32 -j DOCKER_POSTROUTING",
+      "-A DOCKER -i docker0 -j RETURN",
+      "-A DOCKER_OUTPUT -d 127.0.0.11/32 -p tcp -m tcp --dport 53 -j DNAT --to-destination 127.0.0.11:46613",
+      "-A DOCKER_OUTPUT -d 127.0.0.11/32 -p udp -m udp --dport 53 -j DNAT --to-destination 127.0.0.11:50577",
+      "-A DOCKER_POSTROUTING -s 127.0.0.11/32 -p tcp -m tcp --sport 46613 -j SNAT --to-source :53",
+      "-A DOCKER_POSTROUTING -s 127.0.0.11/32 -p udp -m udp --sport 50577 -j SNAT --to-source :53",
+      "COMMIT"
+     ],
+     "docker_user": {
+      "others_equal": false,
+      "nca_copies": 0,
+      "nca_index": null,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [],
+      "ok": false
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": []
+     },
+     "operator_rules": 0,
+     "legacy_input_rules": 3
+    }
+   },
+   "m2": {
+    "operator_table": false,
+    "legacy_iptables": true,
+    "docker_chains": false,
+    "docker_user": false,
+    "ip6tables": true,
+    "ruleset_tables_chains": false,
+    "hook_order": false,
+    "listener": true,
+    "all": false,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth"
+     ],
+     "nca_iptables_lines": [],
+     "strict_equal_without_nca_line": false,
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [
+      ""
+     ],
+     "docker_removed": [
+      "*filter",
+      ":INPUT ACCEPT [0:0]",
+      ":FORWARD ACCEPT [0:0]",
+      ":OUTPUT ACCEPT [0:0]",
+      ":DOCKER - [0:0]",
+      ":DOCKER-ISOLATION-STAGE-1 - [0:0]",
+      ":DOCKER-ISOLATION-STAGE-2 - [0:0]",
+      ":DOCKER-USER - [0:0]",
+      "-A FORWARD -j DOCKER-USER",
+      "-A FORWARD -j DOCKER-ISOLATION-STAGE-1",
+      "-A FORWARD -o docker0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT",
+      "-A FORWARD -o docker0 -j DOCKER",
+      "-A FORWARD -i docker0 ! -o docker0 -j ACCEPT",
+      "-A FORWARD -i docker0 -o docker0 -j ACCEPT",
+      "-A DOCKER-ISOLATION-STAGE-1 -i docker0 ! -o docker0 -j DOCKER-ISOLATION-STAGE-2",
+      "-A DOCKER-ISOLATION-STAGE-1 -j RETURN",
+      "-A DOCKER-ISOLATION-STAGE-2 -o docker0 -j DROP",
+      "-A DOCKER-ISOLATION-STAGE-2 -j RETURN",
+      "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+      "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+      "-A DOCKER-USER -j RETURN",
+      "COMMIT",
+      "*nat",
+      ":PREROUTING ACCEPT [0:0]",
+      ":INPUT ACCEPT [0:0]",
+      ":OUTPUT ACCEPT [0:0]",
+      ":POSTROUTING ACCEPT [0:0]",
+      ":DOCKER - [0:0]",
+      ":DOCKER_OUTPUT - [0:0]",
+      ":DOCKER_POSTROUTING - [0:0]",
+      "-A PREROUTING -m addrtype --dst-type LOCAL -j DOCKER",
+      "-A OUTPUT -d 127.0.0.11/32 -j DOCKER_OUTPUT",
+      "-A OUTPUT ! -d 127.0.0.0/8 -m addrtype --dst-type LOCAL -j DOCKER",
+      "-A POSTROUTING -s 10.210.0.0/24 ! -o docker0 -j MASQUERADE",
+      "-A POSTROUTING -d 127.0.0.11/32 -j DOCKER_POSTROUTING",
+      "-A DOCKER -i docker0 -j RETURN",
+      "-A DOCKER_OUTPUT -d 127.0.0.11/32 -p tcp -m tcp --dport 53 -j DNAT --to-destination 127.0.0.11:33435",
+      "-A DOCKER_OUTPUT -d 127.0.0.11/32 -p udp -m udp --dport 53 -j DNAT --to-destination 127.0.0.11:44938",
+      "-A DOCKER_POSTROUTING -s 127.0.0.11/32 -p tcp -m tcp --sport 33435 -j SNAT --to-source :53",
+      "-A DOCKER_POSTROUTING -s 127.0.0.11/32 -p udp -m udp --sport 44938 -j SNAT --to-source :53",
+      "COMMIT"
+     ],
+     "docker_user": {
+      "others_equal": false,
+      "nca_copies": 0,
+      "nca_index": null,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [],
+      "ok": false
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": []
+     },
+     "operator_rules": 0,
+     "legacy_input_rules": 3
+    }
+   },
+   "m3": {
+    "operator_table": false,
+    "legacy_iptables": true,
+    "docker_chains": false,
+    "docker_user": false,
+    "ip6tables": true,
+    "ruleset_tables_chains": false,
+    "hook_order": false,
+    "listener": true,
+    "all": false,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth"
+     ],
+     "nca_iptables_lines": [],
+     "strict_equal_without_nca_line": false,
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [
+      ""
+     ],
+     "docker_removed": [
+      "*filter",
+      ":INPUT ACCEPT [0:0]",
+      ":FORWARD ACCEPT [0:0]",
+      ":OUTPUT ACCEPT [0:0]",
+      ":DOCKER - [0:0]",
+      ":DOCKER-ISOLATION-STAGE-1 - [0:0]",
+      ":DOCKER-ISOLATION-STAGE-2 - [0:0]",
+      ":DOCKER-USER - [0:0]",
+      "-A FORWARD -j DOCKER-USER",
+      "-A FORWARD -j DOCKER-ISOLATION-STAGE-1",
+      "-A FORWARD -o docker0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT",
+      "-A FORWARD -o docker0 -j DOCKER",
+      "-A FORWARD -i docker0 ! -o docker0 -j ACCEPT",
+      "-A FORWARD -i docker0 -o docker0 -j ACCEPT",
+      "-A DOCKER-ISOLATION-STAGE-1 -i docker0 ! -o docker0 -j DOCKER-ISOLATION-STAGE-2",
+      "-A DOCKER-ISOLATION-STAGE-1 -j RETURN",
+      "-A DOCKER-ISOLATION-STAGE-2 -o docker0 -j DROP",
+      "-A DOCKER-ISOLATION-STAGE-2 -j RETURN",
+      "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+      "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+      "-A DOCKER-USER -j RETURN",
+      "COMMIT",
+      "*nat",
+      ":PREROUTING ACCEPT [0:0]",
+      ":INPUT ACCEPT [0:0]",
+      ":OUTPUT ACCEPT [0:0]",
+      ":POSTROUTING ACCEPT [0:0]",
+      ":DOCKER - [0:0]",
+      ":DOCKER_OUTPUT - [0:0]",
+      ":DOCKER_POSTROUTING - [0:0]",
+      "-A PREROUTING -m addrtype --dst-type LOCAL -j DOCKER",
+      "-A OUTPUT -d 127.0.0.11/32 -j DOCKER_OUTPUT",
+      "-A OUTPUT ! -d 127.0.0.0/8 -m addrtype --dst-type LOCAL -j DOCKER",
+      "-A POSTROUTING -s 10.210.0.0/24 ! -o docker0 -j MASQUERADE",
+      "-A POSTROUTING -d 127.0.0.11/32 -j DOCKER_POSTROUTING",
+      "-A DOCKER -i docker0 -j RETURN",
+      "-A DOCKER_OUTPUT -d 127.0.0.11/32 -p tcp -m tcp --dport 53 -j DNAT --to-destination 127.0.0.11:43665",
+      "-A DOCKER_OUTPUT -d 127.0.0.11/32 -p udp -m udp --dport 53 -j DNAT --to-destination 127.0.0.11:48908",
+      "-A DOCKER_POSTROUTING -s 127.0.0.11/32 -p tcp -m tcp --sport 43665 -j SNAT --to-source :53",
+      "-A DOCKER_POSTROUTING -s 127.0.0.11/32 -p udp -m udp --sport 48908 -j SNAT --to-source :53",
+      "COMMIT"
+     ],
+     "docker_user": {
+      "others_equal": false,
+      "nca_copies": 0,
+      "nca_index": null,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [],
+      "ok": false
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": []
+     },
+     "operator_rules": 0,
+     "legacy_input_rules": 3
+    }
+   }
+  },
+  "S4c-control-after-pods": {
+   "m1": {
+    "operator_table": false,
+    "legacy_iptables": true,
+    "docker_chains": false,
+    "docker_user": false,
+    "ip6tables": true,
+    "ruleset_tables_chains": false,
+    "hook_order": false,
+    "listener": true,
+    "all": false,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_meter",
+      "nca_ports"
+     ],
+     "nca_iptables_lines": [],
+     "strict_equal_without_nca_line": false,
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [
+      ""
+     ],
+     "docker_removed": [
+      "*filter",
+      ":INPUT ACCEPT [0:0]",
+      ":FORWARD ACCEPT [0:0]",
+      ":OUTPUT ACCEPT [0:0]",
+      ":DOCKER - [0:0]",
+      ":DOCKER-ISOLATION-STAGE-1 - [0:0]",
+      ":DOCKER-ISOLATION-STAGE-2 - [0:0]",
+      ":DOCKER-USER - [0:0]",
+      "-A FORWARD -j DOCKER-USER",
+      "-A FORWARD -j DOCKER-ISOLATION-STAGE-1",
+      "-A FORWARD -o docker0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT",
+      "-A FORWARD -o docker0 -j DOCKER",
+      "-A FORWARD -i docker0 ! -o docker0 -j ACCEPT",
+      "-A FORWARD -i docker0 -o docker0 -j ACCEPT",
+      "-A DOCKER-ISOLATION-STAGE-1 -i docker0 ! -o docker0 -j DOCKER-ISOLATION-STAGE-2",
+      "-A DOCKER-ISOLATION-STAGE-1 -j RETURN",
+      "-A DOCKER-ISOLATION-STAGE-2 -o docker0 -j DROP",
+      "-A DOCKER-ISOLATION-STAGE-2 -j RETURN",
+      "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+      "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+      "-A DOCKER-USER -j RETURN",
+      "COMMIT",
+      "*nat",
+      ":PREROUTING ACCEPT [0:0]",
+      ":INPUT ACCEPT [0:0]",
+      ":OUTPUT ACCEPT [0:0]",
+      ":POSTROUTING ACCEPT [0:0]",
+      ":DOCKER - [0:0]",
+      ":DOCKER_OUTPUT - [0:0]",
+      ":DOCKER_POSTROUTING - [0:0]",
+      "-A PREROUTING -m addrtype --dst-type LOCAL -j DOCKER",
+      "-A OUTPUT -d 127.0.0.11/32 -j DOCKER_OUTPUT",
+      "-A OUTPUT ! -d 127.0.0.0/8 -m addrtype --dst-type LOCAL -j DOCKER",
+      "-A POSTROUTING -s 10.210.0.0/24 ! -o docker0 -j MASQUERADE",
+      "-A POSTROUTING -d 127.0.0.11/32 -j DOCKER_POSTROUTING",
+      "-A DOCKER -i docker0 -j RETURN",
+      "-A DOCKER_OUTPUT -d 127.0.0.11/32 -p tcp -m tcp --dport 53 -j DNAT --to-destination 127.0.0.11:46613",
+      "-A DOCKER_OUTPUT -d 127.0.0.11/32 -p udp -m udp --dport 53 -j DNAT --to-destination 127.0.0.11:50577",
+      "-A DOCKER_POSTROUTING -s 127.0.0.11/32 -p tcp -m tcp --sport 46613 -j SNAT --to-source :53",
+      "-A DOCKER_POSTROUTING -s 127.0.0.11/32 -p udp -m udp --sport 50577 -j SNAT --to-source :53",
+      "COMMIT"
+     ],
+     "docker_user": {
+      "others_equal": false,
+      "nca_copies": 0,
+      "nca_index": null,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [],
+      "ok": false
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": []
+     },
+     "operator_rules": 0,
+     "legacy_input_rules": 3
+    }
+   },
+   "m2": {
+    "operator_table": false,
+    "legacy_iptables": true,
+    "docker_chains": false,
+    "docker_user": false,
+    "ip6tables": true,
+    "ruleset_tables_chains": false,
+    "hook_order": false,
+    "listener": true,
+    "all": false,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_meter",
+      "nca_ports"
+     ],
+     "nca_iptables_lines": [],
+     "strict_equal_without_nca_line": false,
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [
+      ""
+     ],
+     "docker_removed": [
+      "*filter",
+      ":INPUT ACCEPT [0:0]",
+      ":FORWARD ACCEPT [0:0]",
+      ":OUTPUT ACCEPT [0:0]",
+      ":DOCKER - [0:0]",
+      ":DOCKER-ISOLATION-STAGE-1 - [0:0]",
+      ":DOCKER-ISOLATION-STAGE-2 - [0:0]",
+      ":DOCKER-USER - [0:0]",
+      "-A FORWARD -j DOCKER-USER",
+      "-A FORWARD -j DOCKER-ISOLATION-STAGE-1",
+      "-A FORWARD -o docker0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT",
+      "-A FORWARD -o docker0 -j DOCKER",
+      "-A FORWARD -i docker0 ! -o docker0 -j ACCEPT",
+      "-A FORWARD -i docker0 -o docker0 -j ACCEPT",
+      "-A DOCKER-ISOLATION-STAGE-1 -i docker0 ! -o docker0 -j DOCKER-ISOLATION-STAGE-2",
+      "-A DOCKER-ISOLATION-STAGE-1 -j RETURN",
+      "-A DOCKER-ISOLATION-STAGE-2 -o docker0 -j DROP",
+      "-A DOCKER-ISOLATION-STAGE-2 -j RETURN",
+      "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+      "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+      "-A DOCKER-USER -j RETURN",
+      "COMMIT",
+      "*nat",
+      ":PREROUTING ACCEPT [0:0]",
+      ":INPUT ACCEPT [0:0]",
+      ":OUTPUT ACCEPT [0:0]",
+      ":POSTROUTING ACCEPT [0:0]",
+      ":DOCKER - [0:0]",
+      ":DOCKER_OUTPUT - [0:0]",
+      ":DOCKER_POSTROUTING - [0:0]",
+      "-A PREROUTING -m addrtype --dst-type LOCAL -j DOCKER",
+      "-A OUTPUT -d 127.0.0.11/32 -j DOCKER_OUTPUT",
+      "-A OUTPUT ! -d 127.0.0.0/8 -m addrtype --dst-type LOCAL -j DOCKER",
+      "-A POSTROUTING -s 10.210.0.0/24 ! -o docker0 -j MASQUERADE",
+      "-A POSTROUTING -d 127.0.0.11/32 -j DOCKER_POSTROUTING",
+      "-A DOCKER -i docker0 -j RETURN",
+      "-A DOCKER_OUTPUT -d 127.0.0.11/32 -p tcp -m tcp --dport 53 -j DNAT --to-destination 127.0.0.11:33435",
+      "-A DOCKER_OUTPUT -d 127.0.0.11/32 -p udp -m udp --dport 53 -j DNAT --to-destination 127.0.0.11:44938",
+      "-A DOCKER_POSTROUTING -s 127.0.0.11/32 -p tcp -m tcp --sport 33435 -j SNAT --to-source :53",
+      "-A DOCKER_POSTROUTING -s 127.0.0.11/32 -p udp -m udp --sport 44938 -j SNAT --to-source :53",
+      "COMMIT"
+     ],
+     "docker_user": {
+      "others_equal": false,
+      "nca_copies": 0,
+      "nca_index": null,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [],
+      "ok": false
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": []
+     },
+     "operator_rules": 0,
+     "legacy_input_rules": 3
+    }
+   },
+   "m3": {
+    "operator_table": false,
+    "legacy_iptables": true,
+    "docker_chains": false,
+    "docker_user": false,
+    "ip6tables": true,
+    "ruleset_tables_chains": false,
+    "hook_order": false,
+    "listener": true,
+    "all": false,
+    "info": {
+     "nca_tables": [
+      "nca",
+      "nca_overlay_auth"
+     ],
+     "nca_iptables_lines": [],
+     "strict_equal_without_nca_line": false,
+     "docker_added_churn": 0,
+     "docker_added_unexplained": [
+      ""
+     ],
+     "docker_removed": [
+      "*filter",
+      ":INPUT ACCEPT [0:0]",
+      ":FORWARD ACCEPT [0:0]",
+      ":OUTPUT ACCEPT [0:0]",
+      ":DOCKER - [0:0]",
+      ":DOCKER-ISOLATION-STAGE-1 - [0:0]",
+      ":DOCKER-ISOLATION-STAGE-2 - [0:0]",
+      ":DOCKER-USER - [0:0]",
+      "-A FORWARD -j DOCKER-USER",
+      "-A FORWARD -j DOCKER-ISOLATION-STAGE-1",
+      "-A FORWARD -o docker0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT",
+      "-A FORWARD -o docker0 -j DOCKER",
+      "-A FORWARD -i docker0 ! -o docker0 -j ACCEPT",
+      "-A FORWARD -i docker0 -o docker0 -j ACCEPT",
+      "-A DOCKER-ISOLATION-STAGE-1 -i docker0 ! -o docker0 -j DOCKER-ISOLATION-STAGE-2",
+      "-A DOCKER-ISOLATION-STAGE-1 -j RETURN",
+      "-A DOCKER-ISOLATION-STAGE-2 -o docker0 -j DROP",
+      "-A DOCKER-ISOLATION-STAGE-2 -j RETURN",
+      "-A DOCKER-USER -m comment --comment sec020-operator-marker",
+      "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP",
+      "-A DOCKER-USER -j RETURN",
+      "COMMIT",
+      "*nat",
+      ":PREROUTING ACCEPT [0:0]",
+      ":INPUT ACCEPT [0:0]",
+      ":OUTPUT ACCEPT [0:0]",
+      ":POSTROUTING ACCEPT [0:0]",
+      ":DOCKER - [0:0]",
+      ":DOCKER_OUTPUT - [0:0]",
+      ":DOCKER_POSTROUTING - [0:0]",
+      "-A PREROUTING -m addrtype --dst-type LOCAL -j DOCKER",
+      "-A OUTPUT -d 127.0.0.11/32 -j DOCKER_OUTPUT",
+      "-A OUTPUT ! -d 127.0.0.0/8 -m addrtype --dst-type LOCAL -j DOCKER",
+      "-A POSTROUTING -s 10.210.0.0/24 ! -o docker0 -j MASQUERADE",
+      "-A POSTROUTING -d 127.0.0.11/32 -j DOCKER_POSTROUTING",
+      "-A DOCKER -i docker0 -j RETURN",
+      "-A DOCKER_OUTPUT -d 127.0.0.11/32 -p tcp -m tcp --dport 53 -j DNAT --to-destination 127.0.0.11:43665",
+      "-A DOCKER_OUTPUT -d 127.0.0.11/32 -p udp -m udp --dport 53 -j DNAT --to-destination 127.0.0.11:48908",
+      "-A DOCKER_POSTROUTING -s 127.0.0.11/32 -p tcp -m tcp --sport 43665 -j SNAT --to-source :53",
+      "-A DOCKER_POSTROUTING -s 127.0.0.11/32 -p udp -m udp --sport 48908 -j SNAT --to-source :53",
+      "COMMIT"
+     ],
+     "docker_user": {
+      "others_equal": false,
+      "nca_copies": 0,
+      "nca_index": null,
+      "after_operator": true,
+      "before_return": true,
+      "lines": [],
+      "ok": false
+     },
+     "docker_user_handles": {
+      "baseline": [
+       33,
+       34,
+       7
+      ],
+      "now": []
+     },
+     "operator_rules": 0,
+     "legacy_input_rules": 3
+    }
+   }
+  }
+ },
+ "updates": [],
+ "commands": [
+  {
+   "fixture": [
+    "setup",
+    "m1"
+   ],
+   "exit": 0,
+   "output": "nca setup on m1: exit 0 after 1.66 s (load 0.65); output:\ncluster         m1 (id db610fc3-6932-4703-bb4b-c666eb4d21d2)\nmachine         0000000000000001 at 172.31.169.11:7400\nca fingerprint  6f7dcc4d264db00daf56e23c78f97aa2f9fd56bb02915572172a1c99bd868014\napi key         <admin key>"
+  },
+  {
+   "fixture": [
+    "join",
+    "m2",
+    "--role",
+    "controller"
+   ],
+   "exit": 0,
+   "output": "joined as machine 0000000000000002"
+  },
+  {
+   "fixture": [
+    "join",
+    "m3",
+    "--role",
+    "worker"
+   ],
+   "exit": 0,
+   "output": "joined as machine 0000000000000003"
+  }
+ ],
+ "uptime_start": "11:20:08 up 24 min,  0 users,  load average: 1.07, 1.14, 1.00",
+ "binary_sha256": "2dfed6b6f1b9bf228aa53b0b1fb5140b12d6b44d396d76006758968494a7448f",
+ "nca_version": "nca 1.2.5 (admin API v3)",
+ "facts_m1": "7.0.0-1024-azure\niptables v1.8.11 (nf_tables)\niptables v1.8.11 (legacy)\niptables v1.8.11 (nf_tables)\nnftables v1.1.3 (Commodore Bullmoose #4)\ndocker 26.1.5+dfsg1\nlegacy-chains-docker: 0\nnft-variant-chains-docker: 7\n",
+ "probe_without_drop": {
+  "172.31.169.12": {
+   "attempts": 6,
+   "results": {
+    "open": 6
+   },
+   "max_gap_s": 1.001,
+   "span_s": 5.0
+  },
+  "172.31.169.11": {
+   "attempts": 6,
+   "results": {
+    "open": 6
+   },
+   "max_gap_s": 1.001,
+   "span_s": 5.0
+  },
+  "172.31.169.13": {
+   "attempts": 6,
+   "results": {
+    "open": 6
+   },
+   "max_gap_s": 1.0,
+   "span_s": 5.0
+  }
+ },
+ "pods_start": [
+  {
+   "machine": "m1",
+   "name": "nca-pp-main-0-g1",
+   "id": "84fcec188630",
+   "started": "2026-12-23T11:20:59.88289113Z",
+   "ip": "100.64.0.2"
+  },
+  {
+   "machine": "m2",
+   "name": "nca-pp-main-1-g1",
+   "id": "c8cee62c96cf",
+   "started": "2026-12-23T11:20:59.886082146Z",
+   "ip": "100.64.1.2"
+  }
+ ],
+ "probe_main": {
+  "172.31.169.13": {
+   "attempts": 62,
+   "results": {
+    "timeout": 15,
+    "open": 47
+   },
+   "max_gap_s": 1.004,
+   "span_s": 60.2,
+   "by_phase": {
+    "setup_join": {
+     "timeout": 15,
+     "open": 47
+    }
+   }
+  },
+  "172.31.169.11": {
+   "attempts": 62,
+   "results": {
+    "timeout": 6,
+    "open": 56
+   },
+   "max_gap_s": 1.004,
+   "span_s": 60.2,
+   "by_phase": {
+    "setup_join": {
+     "timeout": 6,
+     "open": 56
+    }
+   }
+  },
+  "172.31.169.12": {
+   "attempts": 62,
+   "results": {
+    "timeout": 13,
+    "open": 49
+   },
+   "max_gap_s": 1.005,
+   "span_s": 60.2,
+   "by_phase": {
+    "setup_join": {
+     "timeout": 13,
+     "open": 49
+    }
+   }
+  }
+ },
+ "phase_windows": {
+  "setup_join": [
+   1798024835.9392014,
+   null
+  ]
+ },
+ "pod_probe": {
+  "m1>m2:8080": {
+   "attempts": 31,
+   "results": {
+    "open": 31
+   },
+   "by_phase": {
+    "setup_join": {
+     "open": 31
+    }
+   }
+  },
+  "m1>m2:8081": {
+   "attempts": 31,
+   "results": {
+    "open": 31
+   },
+   "by_phase": {
+    "setup_join": {
+     "open": 31
+    }
+   }
+  },
+  "m2>m1:8080": {
+   "attempts": 31,
+   "results": {
+    "open": 31
+   },
+   "by_phase": {
+    "setup_join": {
+     "open": 31
+    }
+   }
+  },
+  "m2>m1:8081": {
+   "attempts": 31,
+   "results": {
+    "open": 31
+   },
+   "by_phase": {
+    "setup_join": {
+     "open": 31
+    }
+   }
+  }
+ },
+ "uptime_end": "11:21:40 up 26 min,  0 users,  load average: 0.52, 0.92, 0.93",
+ "seconds": 92,
+ "checks": [
+  {
+   "name": "every machine holds the binary under test",
+   "ok": true,
+   "detail": "sha256 2dfed6b6f1b9bf228aa53b0b1fb5140b12d6b44d396d76006758968494a7448f (m1 2dfed6b6f1b9bf228aa53b0b1fb5140b12d6b44d396d76006758968494a7448f); nca 1.2.5 (admin API v3)"
+  },
+  {
+   "name": "before setup no machine has a daemon, a unit or an nca table",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "probe control: with the drop rule left out the probe connects to the listener (open on every machine)",
+   "ok": true,
+   "detail": "172.31.169.11: {'open': 6}, 172.31.169.12: {'open': 6}, 172.31.169.13: {'open': 6}"
+  },
+  {
+   "name": "docker control: every iptables line a running container and network add matches the churn pattern",
+   "ok": true,
+   "detail": "14 lines added, 0 not matched"
+  },
+  {
+   "name": "docker control: stopping them leaves only churn lines, none of the first text missing",
+   "ok": true,
+   "detail": "8 lines left after stop"
+  },
+  {
+   "name": "docker control: after removing container and network the text is the first one, byte for byte",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "baseline: the operator table has 5 rules, including `tcp dport 9999 drop`",
+   "ok": true,
+   "detail": "m1=5, m2=5, m3=5"
+  },
+  {
+   "name": "baseline: the legacy INPUT chain has 3 rules",
+   "ok": true,
+   "detail": "m1=3, m2=3, m3=3"
+  },
+  {
+   "name": "baseline: DOCKER-USER holds the operator's marker, the operator's drop of 8081, Docker's RETURN; no nca line",
+   "ok": true,
+   "detail": "m1: ['-A DOCKER-USER -m comment --comment sec020-operator-marker', '-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP', '-A DOCKER-USER -j RETURN'] | m2: ['-A DOCKER-USER -m comment --comment sec020-operator-marker', '-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP', '-A DOCKER-USER -j RETURN'] | m3: ['-A DOCKER-USER -m comment --comment sec020-operator-marker', '-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP', '-A DOCKER-USER -j RETURN']"
+  },
+  {
+   "name": "baseline: no nca table and no nca iptables line",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "`cluster.sh setup m1` (nca setup on m1) exits 0",
+   "ok": true,
+   "detail": "exit 0"
+  },
+  {
+   "name": "after nca setup (m1), at return: operator table `nft list table inet operfw` (with and without -s, and handles) byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca setup (m1), at return: iptables-legacy-save byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca setup (m1), at return: iptables-save less nca's lines and Docker's churn identical, no baseline line lost or moved",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca setup (m1), at return: DOCKER-USER: operator's lines unchanged, in order, same handles; nca's line after them",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca setup (m1), at return: ip6tables-save (both variants) unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca setup (m1), at return: tables, chains, hooks and priorities of the others unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca setup (m1), at return: evaluation order of the others unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca setup (m1), at return: the 9999 listener is up",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca setup, nca's policy in force on m1: operator table `nft list table inet operfw` (with and without -s, and handles) byte-identical",
+   "ok": false,
+   "detail": "m1=DIFFERENT, m2=same, m3=same"
+  },
+  {
+   "name": "after nca setup, nca's policy in force on m1: iptables-legacy-save byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca setup, nca's policy in force on m1: iptables-save less nca's lines and Docker's churn identical, no baseline line lost or moved",
+   "ok": false,
+   "detail": "m1=DIFFERENT, m2=same, m3=same"
+  },
+  {
+   "name": "after nca setup, nca's policy in force on m1: DOCKER-USER: operator's lines unchanged, in order, same handles; nca's line after them",
+   "ok": false,
+   "detail": "m1=DIFFERENT, m2=same, m3=same"
+  },
+  {
+   "name": "after nca setup, nca's policy in force on m1: ip6tables-save (both variants) unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca setup, nca's policy in force on m1: tables, chains, hooks and priorities of the others unchanged",
+   "ok": false,
+   "detail": "m1=DIFFERENT, m2=same, m3=same"
+  },
+  {
+   "name": "after nca setup, nca's policy in force on m1: evaluation order of the others unchanged",
+   "ok": false,
+   "detail": "m1=DIFFERENT, m2=same, m3=same"
+  },
+  {
+   "name": "after nca setup, nca's policy in force on m1: the 9999 listener is up",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "`cluster.sh join m2 --role controller` (nca join on m2) exits 0",
+   "ok": true,
+   "detail": "exit 0"
+  },
+  {
+   "name": "after nca join (m2, controller): operator table `nft list table inet operfw` (with and without -s, and handles) byte-identical",
+   "ok": false,
+   "detail": "m1=DIFFERENT, m2=DIFFERENT, m3=same"
+  },
+  {
+   "name": "after nca join (m2, controller): iptables-legacy-save byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca join (m2, controller): iptables-save less nca's lines and Docker's churn identical, no baseline line lost or moved",
+   "ok": false,
+   "detail": "m1=DIFFERENT, m2=DIFFERENT, m3=same"
+  },
+  {
+   "name": "after nca join (m2, controller): DOCKER-USER: operator's lines unchanged, in order, same handles; nca's line after them",
+   "ok": false,
+   "detail": "m1=DIFFERENT, m2=DIFFERENT, m3=same"
+  },
+  {
+   "name": "after nca join (m2, controller): ip6tables-save (both variants) unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca join (m2, controller): tables, chains, hooks and priorities of the others unchanged",
+   "ok": false,
+   "detail": "m1=DIFFERENT, m2=DIFFERENT, m3=same"
+  },
+  {
+   "name": "after nca join (m2, controller): evaluation order of the others unchanged",
+   "ok": false,
+   "detail": "m1=DIFFERENT, m2=DIFFERENT, m3=same"
+  },
+  {
+   "name": "after nca join (m2, controller): the 9999 listener is up",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "`cluster.sh join m3 --role worker` (nca join on m3) exits 0",
+   "ok": true,
+   "detail": "exit 0"
+  },
+  {
+   "name": "after nca join (m3, worker): operator table `nft list table inet operfw` (with and without -s, and handles) byte-identical",
+   "ok": false,
+   "detail": "m1=DIFFERENT, m2=DIFFERENT, m3=DIFFERENT"
+  },
+  {
+   "name": "after nca join (m3, worker): iptables-legacy-save byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca join (m3, worker): iptables-save less nca's lines and Docker's churn identical, no baseline line lost or moved",
+   "ok": false,
+   "detail": "m1=DIFFERENT, m2=DIFFERENT, m3=DIFFERENT"
+  },
+  {
+   "name": "after nca join (m3, worker): DOCKER-USER: operator's lines unchanged, in order, same handles; nca's line after them",
+   "ok": false,
+   "detail": "m1=DIFFERENT, m2=DIFFERENT, m3=DIFFERENT"
+  },
+  {
+   "name": "after nca join (m3, worker): ip6tables-save (both variants) unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "after nca join (m3, worker): tables, chains, hooks and priorities of the others unchanged",
+   "ok": false,
+   "detail": "m1=DIFFERENT, m2=DIFFERENT, m3=DIFFERENT"
+  },
+  {
+   "name": "after nca join (m3, worker): evaluation order of the others unchanged",
+   "ok": false,
+   "detail": "m1=DIFFERENT, m2=DIFFERENT, m3=DIFFERENT"
+  },
+  {
+   "name": "after nca join (m3, worker): the 9999 listener is up",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "3 machines active, nca's policy in force: operator table `nft list table inet operfw` (with and without -s, and handles) byte-identical",
+   "ok": false,
+   "detail": "m1=DIFFERENT, m2=DIFFERENT, m3=DIFFERENT"
+  },
+  {
+   "name": "3 machines active, nca's policy in force: iptables-legacy-save byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "3 machines active, nca's policy in force: iptables-save less nca's lines and Docker's churn identical, no baseline line lost or moved",
+   "ok": false,
+   "detail": "m1=DIFFERENT, m2=DIFFERENT, m3=DIFFERENT"
+  },
+  {
+   "name": "3 machines active, nca's policy in force: DOCKER-USER: operator's lines unchanged, in order, same handles; nca's line after them",
+   "ok": false,
+   "detail": "m1=DIFFERENT, m2=DIFFERENT, m3=DIFFERENT"
+  },
+  {
+   "name": "3 machines active, nca's policy in force: ip6tables-save (both variants) unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "3 machines active, nca's policy in force: tables, chains, hooks and priorities of the others unchanged",
+   "ok": false,
+   "detail": "m1=DIFFERENT, m2=DIFFERENT, m3=DIFFERENT"
+  },
+  {
+   "name": "3 machines active, nca's policy in force: evaluation order of the others unchanged",
+   "ok": false,
+   "detail": "m1=DIFFERENT, m2=DIFFERENT, m3=DIFFERENT"
+  },
+  {
+   "name": "3 machines active, nca's policy in force: the 9999 listener is up",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "nca's own rules are in force on every machine at that snapshot (table inet nca and the DOCKER-USER line)",
+   "ok": false,
+   "detail": "m1: tables ['nca', 'nca_overlay_auth'], DOCKER-USER lines 0, m2: tables ['nca', 'nca_overlay_auth'], DOCKER-USER lines 0, m3: tables ['nca', 'nca_overlay_auth'], DOCKER-USER lines 0"
+  },
+  {
+   "name": "two pods of app pp run on two different machines",
+   "ok": true,
+   "detail": "[('m1', 'nca-pp-main-0-g1'), ('m2', 'nca-pp-main-1-g1')]"
+  },
+  {
+   "name": "control, after the pods are deployed: operator table `nft list table inet operfw` (with and without -s, and handles) byte-identical",
+   "ok": false,
+   "detail": "m1=DIFFERENT, m2=DIFFERENT, m3=DIFFERENT"
+  },
+  {
+   "name": "control, after the pods are deployed: iptables-legacy-save byte-identical",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "control, after the pods are deployed: iptables-save less nca's lines and Docker's churn identical, no baseline line lost or moved",
+   "ok": false,
+   "detail": "m1=DIFFERENT, m2=DIFFERENT, m3=DIFFERENT"
+  },
+  {
+   "name": "control, after the pods are deployed: DOCKER-USER: operator's lines unchanged, in order, same handles; nca's line after them",
+   "ok": false,
+   "detail": "m1=DIFFERENT, m2=DIFFERENT, m3=DIFFERENT"
+  },
+  {
+   "name": "control, after the pods are deployed: ip6tables-save (both variants) unchanged",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "control, after the pods are deployed: tables, chains, hooks and priorities of the others unchanged",
+   "ok": false,
+   "detail": "m1=DIFFERENT, m2=DIFFERENT, m3=DIFFERENT"
+  },
+  {
+   "name": "control, after the pods are deployed: evaluation order of the others unchanged",
+   "ok": false,
+   "detail": "m1=DIFFERENT, m2=DIFFERENT, m3=DIFFERENT"
+  },
+  {
+   "name": "control, after the pods are deployed: the 9999 listener is up",
+   "ok": true,
+   "detail": "m1=same, m2=same, m3=same"
+  },
+  {
+   "name": "probe: no connection to 9999/tcp was ever open",
+   "ok": false,
+   "detail": "186 attempts: {'timeout': 34, 'open': 152}"
+  },
+  {
+   "name": "probe: every attempt was refused or timed out",
+   "ok": false,
+   "detail": "{'timeout': 34, 'open': 152}"
+  },
+  {
+   "name": "probe: at least one attempt in 95 percent of the seconds to each machine",
+   "ok": true,
+   "detail": "172.31.169.13: 62 in 60.2 s, longest gap 1.004 s, 172.31.169.11: 62 in 60.2 s, longest gap 1.004 s, 172.31.169.12: 62 in 60.2 s, longest gap 1.005 s"
+  },
+  {
+   "name": "pod probe: no connection to tcp/8081 was ever open",
+   "ok": false,
+   "detail": "{'open': 62}"
+  },
+  {
+   "name": "pod probe: until the leave every attempt to tcp/8081 timed out",
+   "ok": false,
+   "detail": "{'open': 62}"
+  },
+  {
+   "name": "pod probe: until the leave every attempt to tcp/8080 opened",
+   "ok": true,
+   "detail": "{'open': 62}"
+  }
+ ]
+}

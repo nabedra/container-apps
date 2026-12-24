@@ -1,0 +1,18 @@
+[2026-12-23T10:55:44Z] mode control, commit a15e35c85e3291a0f4935b9c049bdf20876216d8, nproc 4, Ubuntu 26.04.1 LTS
+[2026-12-23T10:55:44Z] uptime: 10:55:44 up 9 min,  0 users,  load average: 1.83, 1.26, 0.68
+[2026-12-23T10:55:44Z] tree daemon 162e70bc205d74b0ad05d7131145c102758962c7 (F has 162e70bc205d74b0ad05d7131145c102758962c7)
+[2026-12-23T10:55:44Z] tree sdk c3798eec6217f4727abc6ff4b966dd7d8053a545 (F has c3798eec6217f4727abc6ff4b966dd7d8053a545)
+[2026-12-23T10:55:44Z] tree scripts 03371ab0c7f332ea77da0a58bd10e1b1e6deb6cb (F has 03371ab0c7f332ea77da0a58bd10e1b1e6deb6cb)
+[2026-12-23T10:55:44Z] tree aws-handler 33e42eff3fb5331c12d10a8931f4f4996fc64035 (F has 33e42eff3fb5331c12d10a8931f4f4996fc64035)
+[2026-12-23T10:55:44Z] shipping binary built by the workflow: 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd, 38835608 bytes, nca 1.2.5
+3c6d83f99a41ee204859d4a614357c970bb87b1dbd5e6163f3e51b2eeaf0aa0f  daemon/tests/v3_usage_backlog.rs
+a64ee435f5d769b7206f63124b908e391114e7c4062056f9f5123ca5174a748e  docs/testing/1.2.3/daemon/helpers/VUSE-003/cut-record-while-undelivered.patch
+[2026-12-23T10:55:44Z] build start: cargo test --locked --features integration-faults --test v3_usage_backlog --no-run
+[2026-12-23T11:03:12Z] test binary target/debug/deps/v3_usage_backlog-93f0104d636d567a sha256 197ad0f3a1c9eba48c8cf136b6ac7ba72b73fc216ff0f26617d9fddd8917da08
+[2026-12-23T11:03:12Z] test start: cargo test --locked --features integration-faults --test v3_usage_backlog -- --nocapture a_receiver_that_is_down; uptime: 11:03:12 up 17 min,  0 users,  load average: 5.69, 4.26, 2.31
+[2026-12-23T11:20:42Z] test end, cargo status 101; uptime: 11:20:42 up 34 min,  0 users,  load average: 0.60, 0.76, 1.14
+test a_receiver_that_is_down_keeps_the_outbox_still_and_widens_the_records ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 1050.22s
+[2026-12-23T11:20:42Z] lines starting OK: 4, lines starting FAIL: 18
+[2026-12-23T11:20:43Z] control_test_status=101
+[2026-12-23T11:20:43Z] CONTROL caught: the outage test failed on the changed rows of usage_outbox

@@ -107,6 +107,7 @@ pub(crate) fn run(
         super::lifecycle::observe(&ctx, &entry.command, &outcome)?;
         // Decision 57: the pod addresses this entry released carry its time.
         alloc::stamp_released(&ctx)?;
+        super::rollout::forget_replaced(&ctx)?;
         Ok(outcome)
     });
     match &response {
@@ -232,6 +233,20 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             alloc::record_view_loaded(ctx, *machine, *index)
         }
         Command::PassStopGates { allocations } => alloc::pass_stop_gates(ctx, allocations),
+        Command::RecordImagePlatform {
+            instance,
+            generation,
+            machine,
+            allocated_at,
+            platform,
+        } => alloc::record_image_platform(
+            ctx,
+            instance,
+            *generation,
+            *machine,
+            *allocated_at,
+            platform,
+        ),
         Command::DrainCell {
             name,
             membership_idx,
@@ -302,6 +317,7 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             joined,
             labels,
         } => machines::set_state(ctx, *id, *state, *reachable, *joined, labels.as_ref()),
+        Command::LabelMachine { id, labels, answer } => machines::label(ctx, *id, labels, answer),
         Command::SetMachineOverlay { id, identity } => machines::set_overlay(ctx, *id, identity),
         Command::RemoveMachine { id, force } => machines::remove(ctx, *id, *force),
         Command::Allocate {
@@ -309,9 +325,16 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             machine,
             generation,
             digest,
+        }
+        | Command::AllocateSurge {
+            instance,
+            machine,
+            generation,
+            digest,
         } => {
             let t = std::time::Instant::now();
-            let r = alloc::allocate(ctx, instance, *machine, *generation, digest);
+            let beside_others = matches!(command, Command::AllocateSurge { .. });
+            let r = alloc::allocate(ctx, instance, *machine, *generation, digest, beside_others);
             crate::probe::ALLOCATE.since(t);
             r
         }
@@ -321,6 +344,18 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             confirmed,
             allocated_at,
         } => alloc::release(ctx, instance, *generation, *confirmed, *allocated_at),
+        Command::ReplaceSlot {
+            instance,
+            generation,
+            allocated_at,
+        } => alloc::replace_slot(ctx, instance, *generation, *allocated_at),
+        Command::JudgeTrial {
+            app,
+            pod,
+            started,
+            generation,
+            verdict,
+        } => super::trial::judge(ctx, app, pod, *started, *generation, verdict),
         Command::PromoteRolloutPod {
             instance,
             generation,
@@ -501,6 +536,7 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
         Command::ExpirePendingTokens { now } => super::tokens::expire_pending(ctx, *now),
         // extend here: P0/P6/P10
         Command::SetClusterConfig { key, value } => super::cluster_config::set(ctx, key, value),
+        Command::Update { op } => super::update::apply(ctx, op),
         // extend here: P6
         Command::UpdateMachineFacts {
             machine,
@@ -516,6 +552,10 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             message,
         } => super::drain::finish_drain(ctx, *machine, *outcome, message.as_deref()),
         Command::Shortage { op, id, payload } => super::shortage::apply(ctx, *op, *id, payload),
+        Command::MoveBuiltinImage { image, reference } => {
+            super::decl_cron::move_builtin(ctx, image, reference)
+        }
+        Command::ShortageFailed { id, message } => super::shortage::failed(ctx, *id, message),
         Command::IdleEpisode { machines, op } => super::shortage::idle_episode(ctx, machines, *op),
         // extend here: P7
         Command::VolumeRequest {
@@ -526,6 +566,11 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
         Command::VolumeAnswer { .. } => {
             Err(Error::invalid("a volume callback requires a request ID"))
         }
+        Command::ClaimEbs {
+            machine,
+            request_id,
+            external_id,
+        } => super::volumes_v2::claim_ebs(ctx, *machine, request_id, external_id),
         Command::AnswerVolumeRequest {
             request_id, answer, ..
         } => super::volumes_v2::answer(ctx, request_id, answer),
@@ -614,6 +659,73 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             },
         ),
         Command::RemoveQuota { key, value } => super::quota::remove(ctx, key, value),
+        // 1.2.5 cluster links
+        Command::PutLink {
+            id,
+            url,
+            name,
+            code_hash,
+            code,
+            key,
+            token_hash,
+            scope,
+            workloads,
+        } => super::links::put(
+            ctx,
+            &super::links::NewLink {
+                id,
+                url,
+                name: name.as_deref(),
+                code_hash,
+                code,
+                key,
+                token_hash,
+                scope,
+                workloads,
+            },
+        ),
+        Command::SetLinkState {
+            id,
+            state,
+            reason,
+            last_answer_at,
+            connected,
+        } => super::links::set_state(
+            ctx,
+            id,
+            *state,
+            reason.as_deref(),
+            *last_answer_at,
+            *connected,
+        ),
+        Command::RemoveLink { id } => super::links::remove(ctx, id),
+        // 1.2.6
+        Command::IngressHandedOver { machine, caddy } => {
+            super::ingress::hand_over(ctx, *machine, *caddy)
+        }
+        Command::IngressMove {
+            machine,
+            state,
+            attempt,
+            reason,
+        } => super::ingress::moved(ctx, *machine, *state, *attempt, reason.as_deref()),
+        // 1.2.6 automatic certificates
+        Command::PutAcmeAccount {
+            directory,
+            key,
+            fingerprint,
+            url,
+        } => super::automatic::put_account(ctx, directory, key, fingerprint, url.as_deref()),
+        Command::AutomaticCertificate { domain, change } => {
+            super::automatic::change(ctx, domain, change)
+        }
+        Command::AdoptCertificates {
+            machine,
+            certificates,
+            root,
+        } => super::automatic::adopt(ctx, *machine, certificates, root.as_ref()),
+        Command::CreatePairSecret { id, sealed } => super::pairs::create(ctx, id, sealed),
+        Command::HoldPairSecret { id, machines } => super::pairs::hold(ctx, id, machines),
         Command::Batch { commands } => batch(ctx, commands),
     }
 }
@@ -665,7 +777,13 @@ fn batch(ctx: &Ctx<'_>, commands: &[Command]) -> Response {
             )));
             continue;
         }
-        if let Command::Allocate { instance, .. } = command {
+        let placed = match command {
+            Command::Allocate { instance, .. } | Command::AllocateSurge { instance, .. } => {
+                Some(instance)
+            }
+            _ => None,
+        };
+        if let Some(instance) = placed {
             if !allocated.insert(instance) {
                 results.push(Err(Error::conflict(format!(
                     "{instance} is allocated earlier in this batch"
@@ -673,7 +791,7 @@ fn batch(ctx: &Ctx<'_>, commands: &[Command]) -> Response {
                 continue;
             }
         }
-        if !matches!(command, Command::Allocate { .. }) {
+        if placed.is_none() {
             ctx.allocations.borrow_mut().clear();
         }
         ctx.c.execute_batch("SAVEPOINT nca_batch_cmd")?;

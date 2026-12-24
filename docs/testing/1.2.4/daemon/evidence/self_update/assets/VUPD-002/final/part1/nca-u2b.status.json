@@ -1,0 +1,19 @@
+{
+  "automatic": true,
+  "last_check": null,
+  "machines": [
+    {
+      "machine_id": "0000000000000001",
+      "reason": null,
+      "role": "controller",
+      "state": "updated",
+      "version": "1.2.5"
+    }
+  ],
+  "next_check": 1798105935271,
+  "reason": null,
+  "source": "https://github.com/nabedra/container-apps/releases/latest/download",
+  "state": "idle",
+  "target": null,
+  "version": "1.2.5"
+}

@@ -1,0 +1,6 @@
+nca setup on m1: exit 0 after 4.11 s (load 14.31); output:
+cluster         m1 (id 51fd7040-3af6-47a7-8960-c1d9ab682d30)
+machine         0000000000000001 at 172.31.170.11:7400
+ca fingerprint  12ad9b6c63c535e9245a14a4bfcc1ed44bedd63a0b0ab5679187a57851433573
+api key         <admin key>
+

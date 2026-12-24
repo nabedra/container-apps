@@ -7,10 +7,12 @@
 //! - disk: the size of the filesystem holding the data directory;
 //! - architecture: `amd64` / `arm64` (else the raw Rust name).
 //!
-//! On a cloud VM the instance metadata service names the cloud, zone, instance ID and type
-//! (AWS IMDSv2 first, then GCP, Azure, Hetzner). Every request has a short timeout and a
-//! failed connection ends the probe at once, so a host that is not a cloud VM is not delayed.
-//! `NodeConfig.metadata_url` points the probe at another base URL (a fake service in tests).
+//! On a cloud machine the instance metadata service names the cloud, zone, instance ID and
+//! type (AWS IMDSv2 first, then GCP, Azure, Hetzner). It is asked only when the firmware says
+//! that the machine is on one of these clouds ([`firmware_cloud`]): elsewhere no packet is sent
+//! and the cloud facts stay empty. `NodeConfig.metadata_url` is the operator saying where the
+//! service is, so it is then asked whatever the firmware says. Every request has a short
+//! timeout and a failed connection ends the probe at once.
 
 use crate::types::*;
 use std::path::{Path, PathBuf};
@@ -18,8 +20,7 @@ use std::time::Duration;
 
 /// Where every supported cloud serves its instance metadata.
 pub const DEFAULT_METADATA_URL: &str = "http://169.254.169.254";
-/// TCP connect budget of one metadata request; a host without a metadata service answers
-/// nothing, so this bounds the delay a non-cloud host sees.
+/// TCP connect budget of one metadata request: it bounds the delay when nothing answers.
 const CONNECT_TIMEOUT: Duration = Duration::from_millis(400);
 /// Whole-request budget of one metadata request.
 const REQUEST_TIMEOUT: Duration = Duration::from_millis(1_000);
@@ -48,6 +49,56 @@ pub fn host_architecture() -> String {
     architecture(std::env::consts::ARCH)
 }
 
+/// An image platform as a machine reports it: `os/architecture`, each part 1 to 32 of
+/// `[a-z0-9_-]`.
+pub fn valid_platform(platform: &str) -> bool {
+    let part = |s: &str| {
+        (1..=32).contains(&s.len())
+            && s.bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-')
+    };
+    platform
+        .split_once('/')
+        .is_some_and(|(os, arch)| part(os) && part(arch))
+}
+
+/// A pod's image whose own platform (read from the pulled image, `ContainerRuntime::
+/// image_platform`) is not the machine's: no container is created from it. Its message goes to
+/// the voters in the pod's report, and `machine::status::ingest` records the image's platform
+/// from it (`RecordImagePlatform`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PlatformMismatch {
+    /// The image's `os/architecture`.
+    pub image: String,
+    /// The machine's `linux/<architecture>`.
+    pub machine: String,
+}
+
+const PLATFORM_MISMATCH_PREFIX: &str = "image platform ";
+const PLATFORM_MISMATCH_INFIX: &str = " is not this machine's ";
+
+impl PlatformMismatch {
+    /// The report message: `image platform linux/arm64 is not this machine's linux/amd64;
+    /// no container was created`.
+    pub fn message(&self) -> String {
+        format!(
+            "{PLATFORM_MISMATCH_PREFIX}{}{PLATFORM_MISMATCH_INFIX}{}; no container was created",
+            self.image, self.machine
+        )
+    }
+
+    /// The image platform a report message names, if it is such a message (as the pod's
+    /// reason, or a run attempt's `start failed: ` one).
+    pub fn parse(message: &str) -> Option<String> {
+        let (image, _) = message
+            .strip_prefix("start failed: ")
+            .unwrap_or(message)
+            .strip_prefix(PLATFORM_MISMATCH_PREFIX)?
+            .split_once(PLATFORM_MISMATCH_INFIX)?;
+        valid_platform(image).then(|| image.to_string())
+    }
+}
+
 /// Cloud instance metadata; every field `None` off a cloud.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Cloud {
@@ -58,7 +109,7 @@ pub struct Cloud {
 }
 
 /// CPU, memory, disk and architecture of this host (no network).
-pub fn measure_local(data_dir: &Path) -> MachineFacts {
+fn measure_local(data_dir: &Path) -> MachineFacts {
     let cgroups = Cgroups::discover();
     let mut cores = online_cores().unwrap_or_else(|| {
         std::thread::available_parallelism()
@@ -94,14 +145,38 @@ pub fn measure_local(data_dir: &Path) -> MachineFacts {
     }
 }
 
-/// [`measure_local`] plus the cloud metadata at `metadata_url` (default
-/// [`DEFAULT_METADATA_URL`]).
+/// [`measure_local`] plus the cloud metadata: at `metadata_url` when the operator set one, else
+/// at [`DEFAULT_METADATA_URL`] when the firmware names a supported cloud, else none.
 pub async fn measure(data_dir: &Path, metadata_url: Option<&str>) -> MachineFacts {
     let dir = data_dir.to_path_buf();
-    let local = tokio::task::spawn_blocking(move || measure_local(&dir))
-        .await
-        .unwrap_or_else(|_| measure_local(data_dir));
-    let cloud = cloud_metadata(metadata_url.unwrap_or(DEFAULT_METADATA_URL)).await;
+    let (local, firmware) =
+        tokio::task::spawn_blocking(move || (measure_local(&dir), firmware_cloud()))
+            .await
+            .unwrap_or_else(|_| (measure_local(data_dir), None));
+    let named = firmware.unwrap_or("none");
+    let cloud = match (metadata_url, firmware) {
+        (Some(url), _) => {
+            tracing::info!(
+                firmware_cloud = named,
+                "reading the cloud metadata at the configured metadata_url"
+            );
+            cloud_metadata(url).await
+        }
+        (None, Some(_)) => {
+            tracing::info!(
+                firmware_cloud = named,
+                "the firmware names a supported cloud: reading its instance metadata"
+            );
+            cloud_metadata(DEFAULT_METADATA_URL).await
+        }
+        (None, None) => {
+            tracing::info!(
+                firmware_cloud = named,
+                "the firmware names no supported cloud: no instance metadata is read"
+            );
+            Cloud::default()
+        }
+    };
     MachineFacts {
         cloud: cloud.cloud,
         zone: cloud.zone,
@@ -401,6 +476,67 @@ fn unescape(s: &str) -> String {
 
 // ───────────────────────────── cloud metadata ─────────────────────────────
 
+/// The supported cloud this machine's firmware names, read from sysfs without any network;
+/// `None` elsewhere and when the files cannot be read.
+///
+/// - `aws`, <https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/identify_ec2_instances.html>:
+///   - Nitro: `board_asset_tag` is the instance ID. Nitro and bare metal: the vendor is
+///     `Amazon EC2` (systemd `src/basic/virt.c`, which says that it is the same on both).
+///   - Xen HVM: the vendor is `Xen`, the BIOS version ends in `.amazon` (Chef Ohai
+///     `plugins/ec2.rb`) and the system UUID starts with `ec2`, in either byte order. AWS warns
+///     that a UUID can start so by chance (about 1 in 2,000 random ones in the two orders), so
+///     it counts only on Xen.
+///   - Xen PV has no DMI: `/sys/hypervisor/uuid` starts with `ec2`.
+/// - `gcp`, <https://cloud.google.com/compute/docs/instances/detect-compute-engine>: the product
+///   is `Google Compute Engine`; Google's own client (`compute/metadata/syscheck_linux.go`) also
+///   takes `Google`, and cloud-init a serial number `GoogleCloud-...`. The vendor `Google` alone
+///   does not count: Chromebooks have it.
+/// - `azure`: the fixed chassis asset tag (cloud-init `sources/azure/identity.py`).
+/// - `hetzner`: the vendor is `Hetzner` (cloud-init `sources/DataSourceHetzner.py`).
+fn firmware_cloud() -> Option<&'static str> {
+    let read = |path: &str| {
+        std::fs::read(path)
+            .map(|raw| String::from_utf8_lossy(&raw).trim().to_string())
+            .unwrap_or_default()
+    };
+    let dmi = |name: &str| read(&format!("/sys/class/dmi/id/{name}"));
+    let vendor = dmi("sys_vendor");
+    let aws = vendor.starts_with("Amazon EC2")
+        || dmi("bios_vendor").starts_with("Amazon EC2")
+        || is_instance_id(&dmi("board_asset_tag"))
+        || dmi("bios_version").ends_with(".amazon")
+        || (vendor.starts_with("Xen") && is_ec2_uuid(&dmi("product_uuid")))
+        || is_ec2_uuid(&read("/sys/hypervisor/uuid"));
+    if aws {
+        return Some("aws");
+    }
+    if matches!(
+        dmi("product_name").as_str(),
+        "Google Compute Engine" | "Google"
+    ) || dmi("product_serial").starts_with("GoogleCloud-")
+    {
+        return Some("gcp");
+    }
+    if dmi("chassis_asset_tag") == "7783-7084-3265-9085-8269-3286-77" {
+        return Some("azure");
+    }
+    (vendor == "Hetzner").then_some("hetzner")
+}
+
+/// An EC2 instance ID: `i-` and 8 or 17 hexadecimal digits.
+fn is_instance_id(tag: &str) -> bool {
+    tag.strip_prefix("i-")
+        .is_some_and(|id| matches!(id.len(), 8 | 17) && id.bytes().all(|b| b.is_ascii_hexdigit()))
+}
+
+/// A system UUID that starts with `ec2`, as it is (`EC2E1916-...`) or with its first field in
+/// little-endian order (`45E12AEC-...`, SMBIOS 2.4).
+fn is_ec2_uuid(uuid: &str) -> bool {
+    let first = uuid.split('-').next().unwrap_or("").to_ascii_lowercase();
+    let b = first.as_bytes();
+    b.starts_with(b"ec2") || (b.len() == 8 && b[4] == b'2' && b.ends_with(b"ec"))
+}
+
 /// A parsed `http://host[:port][/prefix]` metadata base.
 struct Base {
     host: String,
@@ -530,10 +666,45 @@ async fn get_text(base: &Base, path: &str, headers: &[(&str, &str)]) -> Option<S
     }
 }
 
+/// The keys of the instance role and when they end.
+pub(crate) struct RoleKeys {
+    pub keys: crate::ecr::AwsKeys,
+    pub expires_at: Option<Millis>,
+}
+
+/// (1.2.6) What a run with `aws_role` gets of this instance.
+pub(crate) struct AwsInstance {
+    pub region: Option<String>,
+    pub instance_id: Option<String>,
+    pub role: crate::Result<RoleKeys>,
+}
+
+/// `None` when nothing answers like the metadata service of AWS at `url`.
+pub(crate) async fn aws_instance(url: Option<&str>) -> Option<AwsInstance> {
+    let base = Base::parse(url.unwrap_or(DEFAULT_METADATA_URL))?;
+    let token = match request(
+        &base,
+        "PUT",
+        "/latest/api/token",
+        &[("X-aws-ec2-metadata-token-ttl-seconds", "60")],
+    )
+    .await
+    {
+        Ok(a) if a.status == 200 => clean(&a.body)?,
+        _ => return None,
+    };
+    let h = [("X-aws-ec2-metadata-token", token.as_str())];
+    Some(AwsInstance {
+        region: get_text(&base, "/latest/meta-data/placement/region", &h).await,
+        instance_id: get_text(&base, "/latest/meta-data/instance-id", &h).await,
+        role: instance_role_keys(url).await,
+    })
+}
+
 /// The temporary keys of the instance role, read over AWS IMDSv2 at `url` (default
 /// `http://169.254.169.254`): a session token, the role name, then the role's keys.
 /// No error names a key.
-pub(crate) async fn instance_role_keys(url: Option<&str>) -> crate::Result<crate::ecr::AwsKeys> {
+pub(crate) async fn instance_role_keys(url: Option<&str>) -> crate::Result<RoleKeys> {
     let url = url.unwrap_or(DEFAULT_METADATA_URL);
     let base = Base::parse(url).ok_or_else(|| {
         crate::Error::invalid(format!(
@@ -542,8 +713,8 @@ pub(crate) async fn instance_role_keys(url: Option<&str>) -> crate::Result<crate
     })?;
     let miss = |what: &str| {
         crate::Error::unavailable(format!(
-            "the instance metadata service at {url} gave no {what}; aws_iam credentials \
-             without keys need an instance role"
+            "the instance metadata service at {url} gave no {what}; the machine needs an \
+             instance role"
         ))
     };
     let token = match request(
@@ -591,18 +762,22 @@ pub(crate) async fn instance_role_keys(url: Option<&str>) -> crate::Result<crate
     }
     #[derive(serde::Deserialize)]
     #[serde(rename_all = "PascalCase")]
-    struct RoleKeys {
+    struct Body {
         access_key_id: String,
         secret_access_key: String,
         #[serde(default)]
         token: Option<String>,
+        #[serde(default)]
+        expiration: Option<chrono::DateTime<chrono::Utc>>,
     }
-    let k: RoleKeys =
-        serde_json::from_str(&a.body).map_err(|_| miss("readable role credentials"))?;
-    Ok(crate::ecr::AwsKeys {
-        id: k.access_key_id,
-        secret: k.secret_access_key,
-        token: k.token,
+    let k: Body = serde_json::from_str(&a.body).map_err(|_| miss("readable role credentials"))?;
+    Ok(RoleKeys {
+        keys: crate::ecr::AwsKeys {
+            id: k.access_key_id,
+            secret: k.secret_access_key,
+            token: k.token,
+        },
+        expires_at: k.expiration.map(|t| t.timestamp_millis()),
     })
 }
 

@@ -1,0 +1,165 @@
+== deploy
+{
+ "finished_wall": 1798028001.98,
+ "client": "deploy",
+ "endpoint": "https://172.31.201.12:7400",
+ "app": "rolling",
+ "apps": 5,
+ "started_wall": 1798027792.753,
+ "sent": 40,
+ "unfinished": 0,
+ "deploy_ok": 40,
+ "deploy_failed": 0,
+ "deploy_over_10s": 0,
+ "ready": 40,
+ "not_ready": 0,
+ "ready_states": {
+  "ready": 40
+ },
+ "max_deploy_ms": 373.3,
+ "max_ready_ms": 17302.5,
+ "errors": []
+}
+== pod
+{
+ "finished_wall": 1798027989.008,
+ "client": "requests",
+ "url": "http://100.64.1.2:8080/",
+ "host": "100.64.1.2:8080",
+ "rate": 20,
+ "started_wall": 1798027792.293,
+ "sent": 3935,
+ "ok": 3935,
+ "failed": 0,
+ "failures": {},
+ "max_ms": 270.1,
+ "first_failure_wall": null,
+ "last_failure_wall": null,
+ "p99_ms": 10.3,
+ "longest_gap_between_successes_s": 0.055
+}
+== route
+{
+ "finished_wall": 1798027989.042,
+ "client": "requests",
+ "url": "http://172.31.201.11/",
+ "host": "web.test",
+ "rate": 20,
+ "started_wall": 1798027791.991,
+ "sent": 3941,
+ "ok": 3941,
+ "failed": 0,
+ "failures": {},
+ "max_ms": 125.8,
+ "first_failure_wall": null,
+ "last_failure_wall": null,
+ "p99_ms": 10.1,
+ "longest_gap_between_successes_s": 0.055
+}
+== timeline
+{
+ "finished_wall": 1798027989.134,
+ "client": "timeline",
+ "endpoints": [
+  "https://172.31.201.11:7400",
+  "https://172.31.201.12:7400",
+  "https://172.31.201.13:7400"
+ ],
+ "started_wall": 1798027791.596,
+ "polls": 198,
+ "poll_errors": 0,
+ "events": [
+  [
+   "update.available",
+   null,
+   1798027847.461
+  ],
+  [
+   "update.started",
+   null,
+   1798027847.461
+  ],
+  [
+   "update.machine_updated",
+   "0000000000000002",
+   1798027868.44
+  ],
+  [
+   "update.machine_updated",
+   "0000000000000003",
+   1798027889.88
+  ],
+  [
+   "update.machine_updated",
+   "0000000000000001",
+   1798027914.317
+  ],
+  [
+   "update.machine_updated",
+   "0000000000000004",
+   1798027935.947
+  ],
+  [
+   "update.machine_updated",
+   "0000000000000005",
+   1798027957.319
+  ],
+  [
+   "update.finished",
+   null,
+   1798027957.319
+  ]
+ ],
+ "last_status": {
+  "version": "1.2.6",
+  "target": null,
+  "state": "idle",
+  "reason": null,
+  "automatic": false,
+  "source": "https://172.31.201.40:8443",
+  "last_check": {
+   "at": 1798027847.461,
+   "result": "update",
+   "version": "1.2.6",
+   "message": "nca 1.2.6 is a newer release; the cluster moves to it"
+  },
+  "next_check": null,
+  "machines": [
+   {
+    "machine_id": "0000000000000001",
+    "role": "controller",
+    "version": "1.2.6",
+    "state": "updated",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000002",
+    "role": "controller",
+    "version": "1.2.6",
+    "state": "updated",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000003",
+    "role": "controller",
+    "version": "1.2.6",
+    "state": "updated",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000004",
+    "role": "worker",
+    "version": "1.2.6",
+    "state": "updated",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000005",
+    "role": "worker",
+    "version": "1.2.6",
+    "state": "updated",
+    "reason": null
+   }
+  ]
+ }
+}

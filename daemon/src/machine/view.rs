@@ -2,7 +2,7 @@
 //! (`GET /peer/v1/view?machine=&cursor=&base=&sections=&reach=`), Protocol rules ("Boot
 //! fencing").
 //!
-//! Both sides of the view: [`build_delta`] runs on a voter (the API mounts it), and
+//! Both sides of the view: [`build_delta_with`] runs on a voter (the API calls it), and
 //! [`ViewCache`] / [`sync`] run on every machine, caching the view in `local.db` so
 //! workloads keep running while voters are unreachable.
 //!
@@ -25,6 +25,7 @@
 //! its own result and asks for a full view: a released address is always an explicit removal
 //! or absent from a full view, never left behind.
 
+use crate::state::trial::Part;
 use crate::types::*;
 use crate::{Error, ErrorCode, Result};
 use std::cmp::Ordering as Cmp;
@@ -40,10 +41,13 @@ use tokio::sync::watch;
 /// commits is served as one delta instead of one per commit. It is the staleness bound of a
 /// long-poll: a stop intent reaches its machine at most this long (plus one build and the
 /// book's refresh interval) after it commits. A delta costs what changed for the machine, not
-/// the size of its view, so the bound no longer grows with the cluster.
+/// the size of its view, so the bound no longer grows with the cluster. What a machine must
+/// learn sooner (its own allocations, the readiness of a pod it reaches, a stop gate, a
+/// deployed route on an ingress machine) wakes its poll (`state::dispatch::ViewWake`).
 pub const VIEW_COALESCE: Duration = Duration::from_secs(1);
 /// Least time between two refreshes of a voter's endpoint book (one read of the active
-/// allocations, shared by every machine's poll).
+/// allocations, shared by every machine's poll): four times what the last one took, at most
+/// this.
 const BOOK_REFRESH: Duration = Duration::from_millis(250);
 /// Most endpoint changes a book remembers (a constant, not a function of the cluster); a
 /// machine whose base is older gets a full view.
@@ -58,7 +62,7 @@ pub(crate) const STOP_GATES_KEY: &str = "stop_gates";
 pub(crate) const STOP_GATE_AT_KEY: &str = "stop_gate_at";
 const APP_RUNTIMES_KEY: &str = "app_runtimes";
 
-pub(super) fn app_runtime(view: &View, app: &str) -> Option<ViewRuntime> {
+pub(crate) fn app_runtime(view: &View, app: &str) -> Option<ViewRuntime> {
     let value = view.extra.get(APP_RUNTIMES_KEY)?.get(app)?;
     serde_json::from_value(value.clone()).ok()
 }
@@ -87,6 +91,7 @@ pub(super) fn service_view(mut view: Arc<View>, now: Millis) -> (Arc<View>, usiz
         for endpoint in &mut Arc::make_mut(&mut view).endpoints {
             if elapsed.contains(&endpoint.instance.app) {
                 endpoint.ready = false;
+                endpoint.trial = None;
             }
         }
     }
@@ -209,6 +214,8 @@ struct Book {
     ports: HashMap<String, HashMap<String, (u64, Vec<u16>)>>,
     /// Every machine's overlay route, read at the last refresh.
     routes: Arc<HashMap<MachineId, PeerRoute>>,
+    /// (1.2.6) The secret behind the keys between the machines, read with them.
+    pairs: Option<Arc<crate::state::pairs::PairSecret>>,
     /// The machines that still run a withdrawn pod (a stopping allocation) of each app, at
     /// `at`. A withdrawn pod has no endpoint, but it is a peer of every machine that reaches
     /// its app until its allocation is gone: a proxy or a pod may send it a request until it
@@ -216,10 +223,17 @@ struct Book {
     /// so its overlay route must outlive the withdrawal, not end with it.
     draining: HashMap<String, BTreeSet<MachineId>>,
     diffs: VecDeque<(LogIndex, Arc<HashMap<String, AppDiff>>)>,
-    refreshed: Option<std::time::Instant>,
+    refreshed: Option<tokio::time::Instant>,
+    refresh_took: Duration,
 }
 
 impl Book {
+    /// The earliest time of the next refresh that no machine is owed at once.
+    fn next_refresh(&self) -> Option<tokio::time::Instant> {
+        self.refreshed
+            .map(|at| at + (self.refresh_took * 4).min(BOOK_REFRESH))
+    }
+
     /// The endpoint changes after `base` (`None`: not remembered, the machine needs a full
     /// view). Computed once per base and shared.
     fn diff(&mut self, base: LogIndex) -> Option<Arc<HashMap<String, AppDiff>>> {
@@ -293,29 +307,132 @@ fn voter_of(state: &crate::state::StateReader) -> Arc<Voter> {
     v
 }
 
+/// (1.2.6) The pods that have a new version on trial, by (app, pod).
+struct Trials(HashMap<(String, String), OneTrial>);
+
+struct OneTrial {
+    of: crate::state::read::PodTrial,
+    id: String,
+    wave: TrialWave,
+    /// Slots whose pod of the version before serves.
+    kept: BTreeSet<u32>,
+    /// Some copy serves that is not of a version that failed.
+    sound: bool,
+}
+
+impl Trials {
+    fn of(
+        trials: Vec<crate::state::read::PodTrial>,
+        allocs: &[AllocationRecord],
+        ready: &dyn Fn(&AllocationRecord) -> bool,
+    ) -> Trials {
+        let mut all: HashMap<(String, String), OneTrial> = trials
+            .into_iter()
+            .map(|of| {
+                let one = OneTrial {
+                    id: of.trial.id(&of.app, &of.pod),
+                    wave: TrialWave::default(),
+                    kept: BTreeSet::new(),
+                    sound: false,
+                    of,
+                };
+                ((one.of.app.clone(), one.of.pod.clone()), one)
+            })
+            .collect();
+        if all.is_empty() {
+            return Trials(all);
+        }
+        for rec in allocs {
+            if rec.state != AllocationState::Active || !ready(rec) {
+                continue;
+            }
+            let key = (rec.instance.app.clone(), rec.instance.pod.clone());
+            let Some(one) = all.get_mut(&key) else {
+                continue;
+            };
+            let part = one.part(rec);
+            one.sound |= matches!(part, Part::New | Part::Reserve);
+            if part == Part::New && rec.generation == one.of.trial.generation {
+                one.wave.include(rec);
+            }
+            if part == Part::Reserve {
+                one.kept.insert(rec.instance.ordinal);
+            }
+        }
+        Trials(all)
+    }
+
+    fn get(&self, rec: &AllocationRecord) -> Option<&OneTrial> {
+        if self.0.is_empty() {
+            return None;
+        }
+        self.0
+            .get(&(rec.instance.app.clone(), rec.instance.pod.clone()))
+    }
+
+    /// Whether `rec` gets nothing: its version failed, or the slot still has the pod of the
+    /// version before and another deploy cut the trial of its version short.
+    fn is_out(&self, rec: &AllocationRecord) -> bool {
+        self.get(rec).is_some_and(|one| match one.part(rec) {
+            Part::Failed => one.sound,
+            Part::CutShort => one.sound,
+            Part::Reserve | Part::New => false,
+        })
+    }
+
+    /// What the ingress machines have to know of `rec`, a ready copy of a version on trial.
+    /// Without a pod of the version before that serves there is nothing to judge it by.
+    fn on_trial(&self, rec: &AllocationRecord) -> Option<OnTrial> {
+        let one = self.get(rec).filter(|one| !one.kept.is_empty())?;
+        let trial = &one.of.trial;
+        let failed = trial.exited.is_some();
+        let part = one.part(rec);
+        let shown =
+            part == Part::New || (part == Part::Failed && failed && trial.failed < rec.generation);
+        (shown && rec.generation == trial.generation && rec.generation == one.of.current).then(
+            || OnTrial {
+                id: one.id.clone(),
+                of: one.of.replicas,
+                wave: one.wave,
+                failed,
+            },
+        )
+    }
+}
+
+impl OneTrial {
+    fn part(&self, rec: &AllocationRecord) -> Part {
+        self.of.trial.part(rec.generation, self.of.current)
+    }
+}
+
 impl Voter {
     /// Brings the book up to the voter's applied state: at most once per [`BOOK_REFRESH`],
-    /// or now when `force` (a machine holds a newer base than the book, or its last answer was
-    /// built from a book behind the applied state).
-    fn refresh(&self, state: &crate::state::StateReader, force: bool) -> Result<()> {
+    /// or now when the book is older than `need` (a machine holds a newer base than the book,
+    /// or waits for a change the book does not have). Polls that need the same change share
+    /// one refresh.
+    fn refresh(&self, state: &crate::state::StateReader, need: LogIndex) -> Result<()> {
         // One refresh at a time. A poll that can answer from the current book (it is loaded
         // and the poll's base is not newer) does not queue behind a running refresh.
         let _one = match self.refreshing.try_lock() {
             Ok(g) => g,
             Err(std::sync::TryLockError::Poisoned(e)) => e.into_inner(),
             Err(std::sync::TryLockError::WouldBlock) => {
-                if lock(&self.book).ready && !force {
+                let b = lock(&self.book);
+                if b.ready && need <= b.at {
                     return Ok(());
                 }
+                drop(b);
                 lock(&self.refreshing)
             }
         };
+        let began = tokio::time::Instant::now();
         let known: HashMap<(String, String), u64> = {
             let b = lock(&self.book);
             if b.ready && state.applied() <= b.at {
                 return Ok(());
             }
-            if b.ready && !force && b.refreshed.is_some_and(|t| t.elapsed() < BOOK_REFRESH) {
+            if b.ready && need <= b.at && b.next_refresh().is_some_and(|at| began < at) {
                 return Ok(());
             }
             b.ports
@@ -326,27 +443,31 @@ impl Voter {
                 })
                 .collect()
         };
-        let (at, allocs, unreachable, pending, mut published, pods) =
-            state.endpoint_source(&|a: &str, p: &str| {
+        let (at, allocs, unreachable, pending, mut published, pods, trials) = state
+            .endpoint_source(&|a: &str, p: &str| {
                 known.get(&(a.to_string(), p.to_string())).copied()
             })?;
         let routes = state.overlay_routes()?;
+        let pairs = state.pair_secret()?.map(Arc::new);
 
         let mut guard = lock(&self.book);
         let b = &mut *guard;
-        b.refreshed = Some(std::time::Instant::now());
+        b.refreshed = Some(tokio::time::Instant::now());
+        b.refresh_took = began.elapsed();
         b.routes = Arc::new(routes);
+        b.pairs = pairs;
         if b.ready && at == b.at {
             return Ok(());
         }
         if b.ready && at < b.at {
             // A state machine behind the book (restored from an older snapshot): start over.
             let ports = std::mem::take(&mut b.ports);
-            let routes = b.routes.clone();
+            let (routes, pairs) = (b.routes.clone(), b.pairs.clone());
             *b = Book::default();
             b.ports = ports;
             b.routes = routes;
-            b.refreshed = Some(std::time::Instant::now());
+            b.pairs = pairs;
+            b.refreshed = Some(tokio::time::Instant::now());
         }
         let mut ports: HashMap<String, HashMap<String, (u64, Vec<u16>)>> = HashMap::new();
         for (app, pod, version, spec) in pods {
@@ -374,14 +495,16 @@ impl Voter {
                 && !unreachable.contains(&rec.machine)
                 && !holds.contains(&(&rec.instance, rec.generation, rec.allocated_at))
         };
+        let trials = Trials::of(trials, &allocs, &ready);
         // A healthy old copy serves its slot until the roll-out commits its retirement.
         // That commit (after the continuous readiness hold) withdraws the old endpoint
         // and admits the new one in the same view. If the old copy is unavailable, only
-        // an eligible ready generation can serve this slot.
+        // an eligible ready generation can serve this slot. Of a pod on trial (1.2.6) the
+        // copies of a version that is out serve only when no other does.
         let mut serving_generation: HashMap<&InstanceId, (u64, u64)> = HashMap::new();
         for rec in allocs
             .iter()
-            .filter(|rec| rec.state == AllocationState::Active && ready(rec))
+            .filter(|rec| rec.state == AllocationState::Active && ready(rec) && !trials.is_out(rec))
         {
             serving_generation
                 .entry(&rec.instance)
@@ -404,6 +527,12 @@ impl Voter {
             let p = published
                 .remove(&crate::state::rollout::detail_key(rec))
                 .unwrap_or_else(|| {
+                    if trials
+                        .get(rec)
+                        .is_some_and(|t| t.part(rec) == Part::Reserve)
+                    {
+                        return Vec::new();
+                    }
                     b.ports
                         .get(&rec.instance.app)
                         .and_then(|m| m.get(&rec.instance.pod))
@@ -412,6 +541,7 @@ impl Voter {
                 });
             // Only eligible ready pods on reachable machines get traffic and DNS.
             let e = Endpoint {
+                trial: ready(rec).then(|| trials.on_trial(rec)).flatten(),
                 ready: ready(rec)
                     && serving_generation.get(&rec.instance)
                         == Some(&(rec.generation, rec.allocated_at)),
@@ -549,17 +679,19 @@ fn reach_hash(reach: &BTreeSet<String>) -> u64 {
     fnv(&bytes)
 }
 
-/// One answer to `poll` for `machine`, or `None` when nothing changed for it, and whether the
-/// endpoint book it was built from was behind the applied state (the refresh was skipped:
-/// another poll's refresh was running, or the last one was less than [`BOOK_REFRESH`] ago).
-/// `catch_up` brings the book up to the applied state first, waiting for a running refresh.
+/// One answer to `poll` for `machine`, or `None` when nothing changed for it, the index its
+/// sections were read at, and whether the endpoint book it was built from was behind the
+/// applied state (the refresh was skipped: another poll's refresh was running, or the last one
+/// was less than [`BOOK_REFRESH`] ago). The book is brought up to `need` first, waiting for a
+/// running refresh.
 fn answer(
     state: &crate::state::StateReader,
     machine: MachineId,
     poll: Poll,
     extra: &BTreeMap<String, serde_json::Value>,
-    catch_up: bool,
-) -> Result<(Option<ViewDelta>, bool)> {
+    data_key: Option<&crate::auth::DataKey>,
+    need: LogIndex,
+) -> Result<(Option<ViewDelta>, LogIndex, bool)> {
     let voter = voter_of(state);
     let applied = state.applied();
     let (mut sec, reach, mut peer_set) = build_sections(state, machine)?;
@@ -571,11 +703,10 @@ fn answer(
         .iter()
         .map(|g| g.withdrawn_at)
         .fold(stop_gate_at(&sec), LogIndex::max);
-    let force = {
-        let at = lock(&voter.book).at;
-        catch_up || poll.base > at || gate_at > at
-    };
-    voter.refresh(state, force)?;
+    let reach_hash = reach_hash(&reach);
+    // Before the book is read: a change after this wakes the machine's next poll.
+    state.view_reaches(machine, is_ingress(&sec.record), reach_hash, &reach);
+    voter.refresh(state, need.max(poll.base).max(gate_at))?;
     sec.extra.extend(extra.clone());
 
     let mut b = lock(&voter.book);
@@ -594,16 +725,23 @@ fn answer(
             peer_set.extend(hosts.iter().copied().filter(|m| *m != machine));
         }
     }
+    // An ingress machine reaches every withdrawn pod: the pod's route, and with it its app in
+    // `reach`, may be gone while the proxy waits for the pod's last answers.
+    if is_ingress(&sec.record) {
+        for (_, hosts) in b.draining.iter().filter(|(app, _)| !app.starts_with('_')) {
+            peer_set.extend(hosts.iter().copied().filter(|m| *m != machine));
+        }
+    }
     sec.peers = peer_set
         .iter()
         .filter_map(|m| b.routes.get(m).cloned())
         .collect();
+    let pairs = b.pairs.clone();
     let to = applied.max(at);
     let digest = reach
         .iter()
         .filter_map(|a| b.apps.get(a))
         .fold(0u64, |s, a| s.wrapping_add(a.digest));
-    let reach_hash = reach_hash(&reach);
 
     let all_endpoints = |b: &Book| -> Vec<Endpoint> {
         let mut eps = Vec::new();
@@ -638,6 +776,10 @@ fn answer(
     }
     let advance = b.behind(poll.base) >= JOURNAL_MAX / 4;
     drop(b);
+    // Every controller has the data key. A view without the keys changes none that a machine uses.
+    if let (Some(pairs), Some(data_key)) = (pairs, data_key) {
+        pairs.fill(machine, &mut sec, data_key)?;
+    }
 
     // These sections and endpoints belong to this answer. Hash and sort them off the book lock.
     sec.sections_hash = sections_hash(&sec)?;
@@ -663,7 +805,7 @@ fn answer(
         || d.endpoints.is_some()
         || !d.upsert_endpoints.is_empty()
         || !d.removed_endpoints.is_empty();
-    Ok((changed.then_some(d), behind))
+    Ok((changed.then_some(d), applied, behind))
 }
 
 /// When `machine` was last answered (or its view last built) by the voter whose state
@@ -674,20 +816,6 @@ fn last_answer() -> &'static Mutex<HashMap<(usize, MachineId), tokio::time::Inst
     LAST.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-/// Voter side: the answer to `poll` for `machine` (see the module comment). Waits up to
-/// `timeout` for something to change for the machine before answering with an empty delta
-/// at its own cursor. `extra` (the current voters) is carried in the view's `extra`. A
-/// removed machine gets `gone`.
-pub async fn build_delta(
-    state: &crate::state::StateReader,
-    machine: MachineId,
-    poll: Poll,
-    timeout: std::time::Duration,
-    extra: BTreeMap<String, serde_json::Value>,
-) -> Result<ViewDelta> {
-    build_delta_with(state, machine, poll, timeout, extra, |delta| delta).await
-}
-
 /// Produces the response on the same bounded blocking worker that builds the view.
 pub(crate) async fn build_delta_with<T: Send + 'static>(
     state: &crate::state::StateReader,
@@ -695,39 +823,54 @@ pub(crate) async fn build_delta_with<T: Send + 'static>(
     poll: Poll,
     timeout: std::time::Duration,
     extra: BTreeMap<String, serde_json::Value>,
+    data_key: Option<crate::auth::DataKey>,
     respond: impl Fn(ViewDelta) -> T + Copy + Send + 'static,
 ) -> Result<T> {
     let deadline = tokio::time::Instant::now() + timeout;
     let mut changes = state.changes();
     // Coalescing: a machine whose view was built waits out `VIEW_COALESCE` before it is
     // built again, so a voter builds at most one view per machine per interval while the
-    // cluster commits. A first poll (cursor 0) and a boot confirmation (no hold) are never
+    // cluster commits, unless a change the machine must learn sooner wakes it (`ViewWake`).
+    // A first poll (cursor 0) and a boot confirmation (no hold) are never
     // delayed.
     let coalesce_key = (Arc::as_ptr(&state.conn) as usize, machine);
-    let allocation_view =
-        (poll.cursor != 0 && !timeout.is_zero()).then(|| state.allocation_view_changes(machine));
-    if let Some(allocation_view) = &allocation_view {
+    let wake = (poll.cursor != 0 && !timeout.is_zero()).then(|| state.view_wake(machine));
+    let mut need = 0;
+    if let Some(wake) = &wake {
         let next = lock(last_answer()).get(&coalesce_key).copied();
-        if let Some(at) = next {
-            allocation_view.wait(poll.cursor, at.min(deadline)).await;
-        }
+        let at = next.map_or_else(tokio::time::Instant::now, |at| at.min(deadline));
+        need = wake.wait(poll.cursor, poll.base, at).await;
     }
-    let extra = Arc::new(extra);
-    let mut catch_up = false;
+    let extra = Arc::new((extra, data_key));
     loop {
+        if need > 0 {
+            // However fast the pods of a large cluster change, reading its endpoints takes a
+            // fifth of the voter's time: the machines that wait share the next refresh.
+            let at = {
+                let voter = voter_of(state);
+                let b = lock(&voter.book);
+                b.next_refresh().filter(|_| b.at < need)
+            };
+            if let Some(at) = at {
+                tokio::time::sleep_until(at.min(deadline)).await;
+            }
+        }
         changes.borrow_and_update();
         // Built on the blocking pool (reads and a serialisation): a busy read connection
         // never stalls a runtime worker and its Raft heartbeats.
         let st = state.clone();
         let ex = extra.clone();
-        let (out, behind) =
+        let (out, sections, behind, took) =
             crate::api::http::blocking_read(&crate::api::http::PEER_VIEW_READS, move || {
                 let t = std::time::Instant::now();
-                let out = answer(&st, machine, poll, &ex, catch_up);
+                let out = answer(&st, machine, poll, &ex.0, ex.1.as_ref(), need);
                 crate::probe::VIEW_BUILD.since(t);
-                out.map(|(delta, behind)| (delta.map(respond), behind))
+                out.map(|(delta, at, behind)| (delta.map(respond), at, behind, t.elapsed()))
             })
             .await?;
+        if let Some(wake) = &wake {
+            wake.built(took, sections);
+        }
         let next_build = tokio::time::Instant::now() + VIEW_COALESCE;
         lock(last_answer()).insert(coalesce_key, next_build);
         if let Some(d) = out {
@@ -739,7 +882,7 @@ pub(crate) async fn build_delta_with<T: Send + 'static>(
         // long poll's timeout. Such a poll is built again once its coalescing interval is
         // over, from a book brought up to the applied state, instead of waiting for the next
         // commit.
-        catch_up = behind;
+        need = if behind { state.applied() } else { 0 };
         let wait = if behind {
             next_build.min(deadline)
         } else {
@@ -753,8 +896,8 @@ pub(crate) async fn build_delta_with<T: Send + 'static>(
                 let next = lock(last_answer()).get(&coalesce_key).copied();
                 let soon = tokio::time::Instant::now() + Duration::from_millis(20);
                 let at = next.map_or(soon, |n| n.max(soon));
-                if let Some(allocation_view) = &allocation_view {
-                    allocation_view.wait(poll.cursor, at).await;
+                if let Some(wake) = &wake {
+                    need = need.max(wake.wait(poll.cursor, poll.base, at).await);
                 } else {
                     tokio::time::sleep_until(at).await;
                 }
@@ -766,9 +909,10 @@ pub(crate) async fn build_delta_with<T: Send + 'static>(
     Ok(respond(empty_delta(poll.cursor, poll.cursor)))
 }
 
-/// The full view for `machine` (also used by tests).
+/// The full view for `machine`, without the keys between the machines: those take the data key
+/// (used by tests).
 pub fn build_view(state: &crate::state::StateReader, machine: MachineId) -> Result<View> {
-    match answer(state, machine, Poll::default(), &BTreeMap::new(), false)?.0 {
+    match answer(state, machine, Poll::default(), &BTreeMap::new(), None, 0)?.0 {
         Some(ViewDelta {
             full: Some(view), ..
         }) => Ok(*view),
@@ -871,7 +1015,7 @@ fn build_sections(
     state: &crate::state::StateReader,
     machine: MachineId,
 ) -> Result<(View, BTreeSet<String>, BTreeSet<MachineId>)> {
-    let source = state.view_core_source(machine)?;
+    let mut source = state.view_core_source(machine)?;
     let apps = view_specs::<_, App>(source.apps)?;
     let pods = view_specs::<_, Pod>(source.pods)?;
     let default_app = App::default();
@@ -958,6 +1102,14 @@ fn build_sections(
         // The current pod row may already describe a later rollout. Even an empty
         // file set belongs to this allocation and must not inherit newer bindings.
         pod.files.clear();
+        // A withdrawn pod keeps the ports it was placed with: its policy lets the requests
+        // its routes sent it finish, also once the routes went with its app.
+        if let Some(ports) = source
+            .withdrawn_ports
+            .remove(&crate::state::rollout::detail_key(&rec))
+        {
+            pod.ports = ports;
+        }
         // (1.2.2) The pull credentials name secrets and keys: the worker gets only their
         // kind, recorded on the allocation at placement.
         pod.image_credentials = None;
@@ -1006,6 +1158,8 @@ fn build_sections(
 
     // Routes on ingress machines: every route, and the endpoints of their apps.
     let mut routes = Vec::new();
+    // What is in `routes`: a cluster has tens of thousands, too many to compare each with all.
+    let mut listed = std::collections::HashSet::new();
     let ingress = is_ingress(&source.record);
     let route_rows = if ingress || !own.is_empty() {
         all_rows(state, Kind::Route, None)?
@@ -1024,7 +1178,7 @@ fn build_sections(
                 continue;
             };
             reach.insert(a);
-            if !routes.contains(r) {
+            if listed.insert(r.clone()) {
                 routes.push(r.clone());
             }
         }
@@ -1042,7 +1196,7 @@ fn build_sections(
                     let mut r = (*r).clone();
                     r.app = Some(a.clone());
                     reach.insert(a.clone());
-                    if !routes.contains(&r) {
+                    if listed.insert(r.clone()) {
                         routes.push(r);
                     }
                 }
@@ -1058,7 +1212,7 @@ fn build_sections(
             if own.contains(a) {
                 let mut r = r.clone();
                 r.app = Some(a.to_string());
-                if !routes.contains(&r) {
+                if listed.insert(r.clone()) {
                     routes.push(r);
                 }
             }
@@ -1066,14 +1220,19 @@ fn build_sections(
     }
 
     // Ingress machines proxying to this machine's pods need a route back: if a route
-    // targets one of this machine's apps, every ingress machine is a peer.
+    // targets one of this machine's apps, every ingress machine is a peer. So it is while a
+    // withdrawn pod with a port runs here: its route may be gone (its app was removed), and
+    // an ingress still waits for the requests it sent the pod.
     let mut peer_machines: BTreeSet<MachineId> = BTreeSet::new();
     let routed_here = route_rows
         .iter()
         .any(|row| row.app.as_ref().is_some_and(|app| own.contains(app)))
         || route_specs
             .iter()
-            .any(|(_, route)| route.app.as_ref().is_some_and(|app| own.contains(app)));
+            .any(|(_, route)| route.app.as_ref().is_some_and(|app| own.contains(app)))
+        || allocations
+            .iter()
+            .any(|a| a.record.state != AllocationState::Active && !a.pod.ports.is_empty());
     if routed_here {
         let mut page = PageRequest {
             limit: Some(1000),
@@ -1151,6 +1310,10 @@ fn build_sections(
     }
     // (1.1.0, P10) How the usage of each pod here is attributed (kind, resource, labels now).
     crate::machine::usage::view_section(state, &allocations, &mut extra)?;
+    crate::state::update::view_section(state, machine, &mut extra)?;
+    if ingress {
+        crate::state::ingress::view_section(state, machine, &mut extra)?;
+    }
     if ingress && !route_rows.is_empty() {
         let versions: BTreeMap<_, _> = route_rows
             .iter()
@@ -1159,6 +1322,12 @@ fn build_sections(
         extra.insert(
             super::status::ROUTE_VERSIONS_KEY.into(),
             serde_json::json!(versions),
+        );
+    }
+    if ingress && let Some(automatic) = state.read(crate::state::automatic::view)? {
+        extra.insert(
+            crate::state::automatic::VIEW_KEY.into(),
+            serde_json::to_value(automatic)?,
         );
     }
     let certificates = if ingress {
@@ -1503,6 +1672,8 @@ pub struct ViewCache {
     /// (1.2.2) When a voter last answered this machine's view poll in this run, on the
     /// monotonic clock: image collection acts only on a recently answered view.
     answered_mono: Arc<Mutex<Option<std::time::Instant>>>,
+    /// The voter that gave that answer: it lived a moment ago, so a start asks it first.
+    answered_by: Arc<Mutex<Option<std::net::SocketAddr>>>,
     /// The last leader this machine knew of (FT-036): local status answers with it while
     /// no leader is known now. Kept in `local.db` (identity key [`LAST_LEADER_KEY`]).
     last_leader: Arc<Mutex<Option<KnownLeader>>>,
@@ -1513,6 +1684,9 @@ pub struct ViewCache {
 
 /// (1.2.2) How often a view that could not be stored is tried again.
 const STORE_RETRY: Duration = Duration::from_secs(5);
+
+/// How often a waiting view poll looks whether its voter still counts as one that lives.
+const VOTER_CHECK: Duration = Duration::from_secs(1);
 
 /// `local.db` identity key holding the last known leader (JSON [`KnownLeader`]).
 pub const LAST_LEADER_KEY: &str = "last_leader";
@@ -1633,13 +1807,20 @@ impl ViewCache {
             confirmed: Arc::new(AtomicBool::new(false)),
             answered_at: Arc::new(AtomicI64::new(0)),
             answered_mono: Arc::new(Mutex::new(None)),
+            answered_by: Arc::new(Mutex::new(None)),
             last_leader: Arc::new(Mutex::new(None)),
             unstored: Arc::new(Mutex::new(None)),
         }
     }
 
-    /// Records that a voter answered a view poll now.
-    fn answered(&self) {
+    /// The voter that last answered a view poll in this run.
+    pub(crate) fn answered_by(&self) -> Option<std::net::SocketAddr> {
+        *lock(&self.answered_by)
+    }
+
+    /// Records that `voter` answered a view poll now.
+    fn answered(&self, voter: std::net::SocketAddr) {
+        *lock(&self.answered_by) = Some(voter);
         self.answered_at.store(now_ms(), Ordering::SeqCst);
         if let Ok(mut at) = self.answered_mono.lock() {
             *at = Some(std::time::Instant::now());
@@ -1711,14 +1892,18 @@ impl ViewCache {
         self.confirmed.load(Ordering::SeqCst)
     }
 
+    /// The current view, and whether it is a voter's answer of this run: the cached view of
+    /// `local.db` never counts as confirmed. The flag is read first, because it is set only
+    /// after the voter's view was published; read after the view, it could speak for a newer
+    /// view than the one returned.
+    pub fn current_confirmed(&self) -> Option<(Arc<View>, bool)> {
+        let confirmed = self.confirmed();
+        self.current().map(|view| (view, confirmed))
+    }
+
     /// (1.2.2) True while the copy of the view in `local.db` is behind the view published.
     pub fn unstored(&self) -> bool {
         lock(&self.unstored).is_some()
-    }
-
-    /// Persists `view` in `local.db` (every endpoint row) when it can, then publishes it.
-    pub fn store(&self, local: &crate::local::LocalHandle, view: View) {
-        self.write(local, view, EndpointWrite::All)
     }
 
     /// Persists `view` in one `local.db` transaction, writing the endpoint rows `eps` names
@@ -1849,6 +2034,7 @@ pub async fn fence(ctx: &super::MachineContext) {
 pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool>) {
     let mut next = 0usize;
     let mut failures = 0u32;
+    let joining = super::Joining::new(&ctx);
     #[cfg(feature = "integration-faults")]
     let spread = std::env::var_os("NCA_FIXTURE_SPREAD_VIEW_POLLS").is_some();
     // Set when a delta did not reproduce the voter's endpoint digest: the next poll asks
@@ -1905,16 +2091,25 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
         let call = client.request_view(&path);
         let limit = ctx.cfg.view_poll_timeout + Duration::from_secs(15);
         let mut call = std::pin::pin!(tokio::time::timeout(limit, call));
+        let after = |period| tokio::time::interval_at(tokio::time::Instant::now() + period, period);
+        let mut store = after(STORE_RETRY);
+        let mut listed = after(VOTER_CHECK);
         let result = loop {
             tokio::select! {
                 r = &mut call => break r
                     .unwrap_or_else(|_| Err(Error::unavailable("view poll timed out"))),
                 // The copy in `local.db` is behind (a full disk): it becomes the current view
                 // soon after space is back, without waiting for a change.
-                _ = tokio::time::sleep(STORE_RETRY), if ctx.view.unstored() => {
+                _ = store.tick(), if ctx.view.unstored() => {
                     let cache = ctx.view.clone();
                     let local = ctx.local.clone();
                     let _ = crate::probe::blocking(move || cache.store_again(&local)).await;
+                }
+                // The voter is gone by now, or no voter any more: another one is asked at once.
+                _ = listed.tick() => {
+                    if !super::voters(&ctx).contains(&addr) {
+                        break Err(Error::unavailable("the polled voter is gone"));
+                    }
                 }
                 _ = shutdown.changed() => return,
             }
@@ -1922,7 +2117,7 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
         match result {
             Ok(delta) => {
                 failures = 0;
-                ctx.view.answered();
+                ctx.view.answered(addr);
                 if delta.to < cursor {
                     // A lagging voter: its answer is older than what we hold.
                     next += 1;
@@ -1975,8 +2170,10 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
                     } else {
                         return true;
                     };
+                    let (cursor, endpoints_at) = (view.cursor, view.endpoints_at);
                     cache.write(&local, view, patch);
                     crate::probe::VIEW_STORE.since(t);
+                    tracing::debug!(cursor, endpoints_at, took = ?t.elapsed(), "view stored");
                     cache.confirm();
                     true
                 })
@@ -1997,10 +2194,14 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
                 return;
             }
             Err(e) => {
-                failures = failures.saturating_add(1);
                 next += 1;
                 tracing::debug!(voter = %addr, "view poll failed: {e}");
-                let backoff = Duration::from_millis(250u64 << failures.min(5));
+                let backoff = if joining.refused(&e) {
+                    super::JOIN_RETRY
+                } else {
+                    failures = failures.saturating_add(1);
+                    Duration::from_millis(250u64 << failures.min(5))
+                };
                 tokio::select! {
                     _ = tokio::time::sleep(backoff) => {}
                     _ = shutdown.changed() => {}
@@ -2040,6 +2241,7 @@ mod tests {
             machine: MachineId(1),
             ip: std::net::Ipv4Addr::new(10, 44, 1, 10 + ordinal as u8),
             ready: true,
+            trial: None,
             ports: vec![80],
         }
     }
@@ -2107,7 +2309,11 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let local = crate::local::LocalHandle::open(&dir.path().join("local.db")).unwrap();
         let cache = ViewCache::new(None);
-        cache.store(&local, view(1, vec![endpoint(0), endpoint(1)]));
+        cache.write(
+            &local,
+            view(1, vec![endpoint(0), endpoint(1)]),
+            EndpointWrite::All,
+        );
         let read_only = |on: bool| {
             let conn = local.conn.lock().unwrap();
             conn.pragma_update(None, "query_only", on).unwrap();

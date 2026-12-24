@@ -1,26 +1,24 @@
 //! Owner: P6 (P9: cluster_metrics, metrics). Machines, resources and drains (v2.md §11.4).
 //! `invite` is P1's; `cluster_metrics` and `metrics` are P9's stubs.
 
-use super::{Req, unavailable, voter};
+use super::{Req, voter};
 use crate::api::http::{self, ApiResult};
 use crate::api::pagination::Pagination;
 use crate::error::Error;
-use crate::state::StateReader;
 use crate::state::drain::{
-    COMPLETED, DrainEpisode, FAILED, REASON_CANCELLED, REASON_TIMEOUT, REASON_UNSAFE, RUNNING,
+    COMPLETED, DrainEpisode, REASON_CANCELLED, REASON_TIMEOUT, REASON_UNSAFE, RUNNING,
 };
 use crate::state::machines::MachineResources;
 use crate::types::{
-    AllocationRecord, AllocationState, Command, CommittedStatus, IdempotencyKey, Labels, MachineId,
-    MachineRecord, Millis, OperationalState, Outcome, now_ms,
+    Command, IdempotencyKey, Labels, MachineId, MachineRecord, Millis, OperationalState, Outcome,
+    now_ms,
 };
 use crate::v2::wire;
 use axum::http::StatusCode;
-use std::collections::BTreeMap;
 
 // ───────────────────────────── helpers ─────────────────────────────
 
-/// The `{id}` of `/v2/machines/{id}[...]`: the item of an item route, else the path segment
+/// The `{id}` of `/v3/machines/{id}[...]`: the item of an item route, else the path segment
 /// after `machines` (sub-routes such as `/pods` name no item).
 fn machine_id(r: &Req) -> crate::Result<MachineId> {
     let raw = match r.target.id.as_deref() {
@@ -186,6 +184,12 @@ fn machine_dto(
         },
         raft_role,
         ingress: m.info.ingress,
+        ingress_note: cluster
+            .state
+            .as_ref()
+            .filter(|_| crate::proxy::is_ingress(m))
+            .and_then(|state| state.ingress_machine(m.id).ok().flatten())
+            .and_then(|row| row.reason),
         zone: facts.zone.clone(),
         cloud: facts.cloud.clone(),
         instance_id: facts.instance_id.clone(),
@@ -351,7 +355,7 @@ fn quorum_guard(
 
 // ───────────────────────────── routes ─────────────────────────────
 
-/// `GET /v2/cluster/resources`: the four quantities summed over the machines that run
+/// `GET /v3/cluster/resources`: the four quantities summed over the machines that run
 /// workloads (joined, not leaving; controllers included).
 pub async fn cluster_resources(r: Req) -> ApiResult {
     let (_, state) = voter(&r.ctx)?;
@@ -397,14 +401,14 @@ pub async fn cluster_resources(r: Req) -> ApiResult {
     })
 }
 
-/// `GET /v2/cluster/metrics` (P9: `scaling::api`).
+/// `GET /v3/cluster/metrics` (P9: `scaling::api`).
 pub async fn cluster_metrics(r: Req) -> ApiResult {
     // Decision 64: the running pods as committed (the samples themselves are memory).
     super::deploy::read_barrier(&r).await?;
     crate::scaling::api::cluster_metrics(r).await
 }
 
-/// `GET /v2/machines`: filters `label=<key>=<value>` (all must match) and `status`.
+/// `GET /v3/machines`: filters `label=<key>=<value>` (all must match) and `status`.
 ///
 /// A machine record whose ID is already tombstoned (`removed_machine`) is not listed: that is a
 /// machine of the cluster a restore came from (DECISIONS 27 and 40, v2.md §11.14), fenced by
@@ -479,14 +483,14 @@ pub async fn list(r: Req) -> ApiResult {
     })
 }
 
-/// `POST /v2/machines:invite` (owner of this function: P1). `201` Token (inactive, `value` +
-/// `bootstrap`), confirmed by the SDK through `POST /v2/tokens/{id}:confirm`.
+/// `POST /v3/machines:invite` (owner of this function: P1). `201` Token (inactive, `value` +
+/// `bootstrap`), confirmed by the SDK through `POST /v3/tokens/{id}:confirm`.
 pub async fn invite(r: Req) -> ApiResult {
     let req: crate::v2::wire::InviteRequest = r.json()?;
     super::tokens::invite(&r, req).await
 }
 
-/// `GET /v2/machines/{id}`.
+/// `GET /v3/machines/{id}`.
 pub async fn get(r: Req) -> ApiResult {
     let (cluster, state) = voter(&r.ctx)?;
     super::deploy::read_barrier(&r).await?;
@@ -508,7 +512,7 @@ async fn machine_with_idle(
     Ok((m, controller, res, idle_since))
 }
 
-/// `POST /v2/machines/{id}:label|drain`.
+/// `POST /v3/machines/{id}:label|drain`.
 pub async fn action(r: Req) -> ApiResult {
     match r.verb() {
         Some("label") => label(r).await,
@@ -526,10 +530,18 @@ async fn label(r: Req) -> ApiResult {
     for (k, v) in &body.labels {
         check_label(k, v.as_deref())?;
     }
-    let reader = state.clone();
-    if blocking(move || reader.machine(id)).await?.is_none() {
-        return Err(not_found(id).into());
+    // A repeat answers the first answer, kept with its key, also once the machine is gone.
+    let key = key(&r)?;
+    if let Some(saved) = super::deploy::receipt_of(&r, key.as_ref())? {
+        let outcome =
+            serde_json::from_value::<crate::types::Response>(saved).map_err(Error::internal)??;
+        return labelled(&r, id, outcome).await;
     }
+    // The answer is the machine as this controller sees it now; apply puts in the labels as
+    // this write commits them and keeps it as the answer of the key.
+    let (m, controller, res, idle_since) = machine_with_idle(state, id).await?;
+    let answer = serde_json::to_value(machine_dto(&r, cluster, &m, controller, &res, idle_since))
+        .map_err(Error::internal)?;
     // COR-013: the change only (set these keys, remove those), merged into the labels the
     // state machine holds when it applies it, so two concurrent label calls on different keys
     // both take effect (a whole set read here would undo the other call's keys).
@@ -541,20 +553,36 @@ async fn label(r: Req) -> ApiResult {
             (k, v)
         })
         .collect();
-    propose(
-        cluster,
-        Command::SetMachineState {
+    // While a daemon that cannot read `LabelMachine` may be in the cluster, the write is the one
+    // of 1.2.4, which keeps no answer.
+    let reader = state.clone();
+    let older =
+        blocking(move || reader.older_daemon(crate::state::LABEL_AND_PLATFORM_SINCE)).await?;
+    let command = match older {
+        None => Command::LabelMachine { id, labels, answer },
+        Some(_) => Command::SetMachineState {
             id,
             state: None,
             reachable: None,
             joined: None,
             labels: Some(labels),
         },
-        key(&r)?,
-    )
-    .await?;
+    };
+    let outcome = propose(cluster, command, key).await?;
+    labelled(&r, id, outcome).await
+}
+
+/// The answer of a label write: the machine its entry kept (`state::machines::label`), or the
+/// machine as it is now when the write was a `SetMachineState`, which kept none.
+async fn labelled(r: &Req, id: MachineId, outcome: Outcome) -> ApiResult {
+    if let Outcome::Replayed { response } = outcome
+        && let Ok(machine) = serde_json::from_value::<wire::Machine>(response)
+    {
+        return http::ok(&machine);
+    }
+    let (cluster, state) = voter(&r.ctx)?;
     let (m, controller, res, idle_since) = machine_with_idle(state, id).await?;
-    http::ok(&machine_dto(&r, cluster, &m, controller, &res, idle_since))
+    http::ok(&machine_dto(r, cluster, &m, controller, &res, idle_since))
 }
 
 /// `:drain`: starts (or joins) the drain episode and answers `202` with it. The SDK polls
@@ -636,7 +664,7 @@ async fn drain(r: Req) -> ApiResult {
     ))
 }
 
-/// `DELETE /v2/machines/{id}`: without `force`, a machine holding no allocation, or an
+/// `DELETE /v3/machines/{id}`: without `force`, a machine holding no allocation, or an
 /// unreachable one; voters leave through a membership change (admin only) and never below
 /// quorum. Missing: `{"removed": false}`.
 pub async fn remove(r: Req) -> ApiResult {
@@ -652,6 +680,12 @@ pub async fn remove(r: Req) -> ApiResult {
             );
         }
     };
+    // A repeat answers what the first request did (the machine it removed is gone by then).
+    let key = key(&r)?;
+    if let Some(saved) = super::deploy::receipt_of(&r, key.as_ref())? {
+        serde_json::from_value::<crate::types::Response>(saved).map_err(Error::internal)??;
+        return http::ok(&serde_json::json!({"removed": true}));
+    }
     let reader = state.clone();
     let (machines, allocations) = blocking(move || {
         Ok((
@@ -661,7 +695,10 @@ pub async fn remove(r: Req) -> ApiResult {
     })
     .await?;
     let Some((m, controller, _)) = machines.iter().find(|(m, ..)| m.id == id) else {
-        return http::ok(&serde_json::json!({"removed": false}));
+        // The first request may have removed it since the look above.
+        let removed = super::deploy::receipt_of(&r, key.as_ref())?
+            .is_some_and(|saved| saved.get("Ok").is_some());
+        return http::ok(&serde_json::json!({"removed": removed}));
     };
     infrastructure_worker_only(&r, id, *controller)?;
     let group = cluster.raft.as_ref().is_some_and(|raft| {
@@ -705,7 +742,7 @@ pub async fn remove(r: Req) -> ApiResult {
     let outcome = propose(
         cluster,
         super::tokens::guard_infrastructure(&r, command),
-        key(&r)?,
+        key,
     )
     .await?;
     if !matches!(outcome, Outcome::Replayed { .. }) {
@@ -714,14 +751,14 @@ pub async fn remove(r: Req) -> ApiResult {
     http::ok(&serde_json::json!({"removed": true}))
 }
 
-/// `GET /v2/machines/{id}/metrics` (P9: `scaling::api`).
+/// `GET /v3/machines/{id}/metrics` (P9: `scaling::api`).
 pub async fn metrics(r: Req) -> ApiResult {
     // Decision 64: the machine and its pods as committed (the samples themselves are memory).
     super::deploy::read_barrier(&r).await?;
     crate::scaling::api::machine_metrics(r).await
 }
 
-/// `GET /v2/machines/{id}/pods` (P3: the one `Pod` DTO, `apps_read::pod_dto`).
+/// `GET /v3/machines/{id}/pods` (P3: the one `Pod` DTO, `apps_read::pod_dto`).
 pub async fn pods(r: Req) -> ApiResult {
     let (_, state) = voter(&r.ctx)?;
     super::deploy::read_barrier(&r).await?;
@@ -751,7 +788,7 @@ pub async fn pods(r: Req) -> ApiResult {
     http::ok(&super::apps_read::page_by(&r, items, |p| p.id.clone())?)
 }
 
-/// `GET /v2/machines/{id}/drain`.
+/// `GET /v3/machines/{id}/drain`.
 pub async fn drain_status(r: Req) -> ApiResult {
     let (_, state) = voter(&r.ctx)?;
     super::deploy::read_barrier(&r).await?;

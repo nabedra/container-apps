@@ -1,0 +1,741 @@
+
+======== start (check)  [12:36:23Z, load 3.36 2.96 4.70]
+OBS start: 2026-12-22T12:36:23Z  12:36:23 up 2 days, 13:19,  1 user,  load average: 3.36, 2.96, 4.70
+OBS clone commit 5e75a10b; product binary 8b2b553cb7e915d3b6d5df4a591dd8459569a604e4fec89964f09f9a46e31edd
+OBS nca version: nca 1.2.5 (admin API v3)
+OBS clusters up on the laptop before the start: 3
+8b2b553cb7e915d3b6d5df4a591dd8459569a604e4fec89964f09f9a46e31edd  /home/dev/nca127/live-nca-s1/nca
+    0s networks nca-s1-net (172.31.161.0/24) and nca-s1-out (198.18.161.0/24), firewall, website
+    4s client and registry
+    7s machine m1
+   32s machine m2
+   64s machine m3
+
+======== before anything, m1  [12:37:57Z, load 12.90 6.41 5.77]
+units:
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+containers:
+volumes:
+docker networks: bridge host none
+nft tables: table ip filter;table ip nat;
+links: docker0 eth0 lo
+files named nca: /usr/bin/truncate /usr/lib/x86_64-linux-gnu/perl-base/unicore/lib/Dt/NonCanon.pl /usr/share/doc/wireguard-tools/examples/ncat-client-server /usr/share/zoneinfo/Africa/Casablanca
+
+======== before anything, m2  [12:37:58Z, load 12.90 6.41 5.77]
+units:
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+containers:
+volumes:
+docker networks: bridge host none
+nft tables: table ip filter;table ip nat;
+links: docker0 eth0 lo
+files named nca: /usr/bin/truncate /usr/lib/x86_64-linux-gnu/perl-base/unicore/lib/Dt/NonCanon.pl /usr/share/doc/wireguard-tools/examples/ncat-client-server /usr/share/zoneinfo/Africa/Casablanca
+
+======== before anything, m3  [12:37:58Z, load 12.90 6.41 5.77]
+units:
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+containers:
+volumes:
+docker networks: bridge host none
+nft tables: table ip filter;table ip nat;
+links: docker0 eth0 lo
+files named nca: /usr/bin/truncate /usr/lib/x86_64-linux-gnu/perl-base/unicore/lib/Dt/NonCanon.pl /usr/share/doc/wireguard-tools/examples/ncat-client-server /usr/share/zoneinfo/Africa/Casablanca
+
+======== (1) nca setup with no option on m1  [12:37:58Z, load 12.90 6.41 5.77]
+[m1]$ hostname
+vset-first
+[exit 0, 0.12 s]
+[m1]$ ip -4 route get 192.0.2.1
+192.0.2.1 via 172.31.161.2 dev eth0 src 172.31.161.11 uid 0
+    cache
+[exit 0, 0.19 s]
+OBS host name [vset-first]; source address of the default route [172.31.161.11]
+[m1]$ ip -4 -o addr show
+1: lo    inet 127.0.0.1/8 scope host lo\       valid_lft forever preferred_lft forever
+2: eth0    inet 172.31.161.11/24 brd 172.31.161.255 scope global eth0\       valid_lft forever preferred_lft forever
+3: docker0    inet 10.210.0.1/24 brd 10.210.0.255 scope global docker0\       valid_lft forever preferred_lft forever
+[exit 0, 0.13 s]
+waiting for a 1-minute load below 8:  12:37:59 up 2 days, 13:21,  1 user,  load average: 12.90, 6.41, 5.77
+OBS load below 8 before the counted part:  12:46:29 up 2 days, 13:29,  1 user,  load average: 7.19, 9.73, 8.14
+[m1]$ nca setup
+nca setup on m1: exit 0 after 2.53 s (load 6.78); output:
+cluster         vset-first (id 06adb6b5-711d-494c-8d8e-e5238a250776)
+machine         0000000000000001 at 172.31.161.11:7400
+ca fingerprint  1604b55a37707e586c543982944cf2ec285f0a8892b491dcd0d2abafb9c1c5f0
+api key         <admin key>
+OBS (1a) nca setup exit 0 after 2.57 s (host wall clock, the fixture's wrapper included)
+OBS (extra) occurrences of an admin key in the whole output of nca setup: 1
+[m1]$ nca cluster status
+app_count         0
+id                06adb6b5-711d-494c-8d8e-e5238a250776
+leader_id         0000000000000001
+machine_count     1
+name              vset-first
+pod_count         0
+quorum_available  true
+revision          0
+voter_ids         ["0000000000000001"]
+[exit 0, 0.40 s]
+OBS (1b) cluster status name line: name vset-first
+OBS (1c) lines of cluster status holding the address 172.31.161.11: 0
+[m1]$ nca --json cluster status
+{
+  "app_count": 0,
+  "id": "06adb6b5-711d-494c-8d8e-e5238a250776",
+  "leader_id": "0000000000000001",
+  "machine_count": 1,
+  "name": "vset-first",
+  "pod_count": 0,
+  "quorum_available": true,
+  "revision": 0,
+  "voter_ids": [
+    "0000000000000001"
+  ]
+}
+[exit 0, 0.10 s]
+OBS (1c) keys of GET /v3/cluster/status: ['app_count', 'id', 'leader_id', 'machine_count', 'name', 'pod_count', 'quorum_available', 'revision', 'voter_ids']
+[m1]$ nca machines
+ID                ROLE        RAFT    STATE   ADDRESS             ZONE  ARCH   VERSION  INGRESS  LAST_SEEN
+0000000000000001  controller  leader  active  172.31.161.11:7400  -     amd64  1.2.5    true     2026-12-22T12:46:32Z
+[exit 0, 0.10 s]
+[m1]$ nca status
+daemon      running (unit: active)
+version     1.2.5
+api         v3
+machine     0000000000000001
+cluster id  06adb6b5-711d-494c-8d8e-e5238a250776
+role        voter
+leader      0000000000000001
+view age    955 ms
+
+app_count         0
+id                06adb6b5-711d-494c-8d8e-e5238a250776
+leader_id         0000000000000001
+machine_count     1
+name              vset-first
+pod_count         0
+quorum_available  true
+revision          0
+voter_ids         ["0000000000000001"]
+[exit 0, 0.12 s]
+[m1]$ sh -c systemctl is-active nca; systemctl is-enabled nca
+active
+enabled
+[exit 0, 0.11 s]
+
+======== (1d) the admin key from another machine (m4)  [12:46:32Z, load 6.78 9.60 8.11]
+m4 172.31.161.14
+[m4]$ nca context add remote --endpoint 172.31.161.11:7400 --api-key-stdin   (printed key on stdin)
+context remote added (https://172.31.161.11:7400, cluster 06adb6b5-711d-494c-8d8e-e5238a250776)
+[exit 0]
+[m4]$ nca --context remote cluster status
+app_count         0
+id                06adb6b5-711d-494c-8d8e-e5238a250776
+leader_id         0000000000000001
+machine_count     1
+name              vset-first
+pod_count         0
+quorum_available  true
+revision          0
+voter_ids         ["0000000000000001"]
+[exit 0, 0.10 s]
+OBS (1d) with the printed key, from m4: exit 0
+[m4]$ nca --context remote machines
+ID                ROLE        RAFT    STATE   ADDRESS             ZONE  ARCH   VERSION  INGRESS  LAST_SEEN
+0000000000000001  controller  leader  active  172.31.161.11:7400  -     amd64  1.2.5    true     2026-12-22T12:46:46Z
+[exit 0, 0.11 s]
+[m4]$ nca context add wrong ... (the key with one character changed)
+error: unauthenticated: invalid or expired credential (request req_14ff75ac2bc64e3abdc95aa89dfd932b)
+[exit 1]
+OBS (1d) changed key: exit 1
+
+======== (2) invite and join m2, m3  [12:46:47Z, load 7.33 9.59 8.13]
+-- m2 before its join (no nca command has run on it)
+units:
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+[m1]$ nca machine invite
+OBS invite for m2: 261 bytes, starts ncaj_
+[m2]$ nca join --peer 172.31.161.11:7400 --token-stdin   (token on stdin)
+joined as machine 0000000000000002
+[exit 0, 2.42 s]
+OBS (2a) nca join on m2 exit 0
+[m2]$ sh -c systemctl is-active nca; systemctl is-enabled nca
+active
+enabled
+[exit 0, 0.13 s]
+-- m3 before its join (no nca command has run on it)
+units:
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+[m1]$ nca machine invite
+OBS invite for m3: 261 bytes, starts ncaj_
+[m3]$ nca join --peer 172.31.161.11:7400 --token-stdin   (token on stdin)
+joined as machine 0000000000000003
+[exit 0, 3.15 s]
+OBS (2a) nca join on m3 exit 0
+[m3]$ sh -c systemctl is-active nca; systemctl is-enabled nca
+active
+enabled
+[exit 0, 0.12 s]
+[m1]$ nca machines
+ID                ROLE        RAFT    STATE   ADDRESS             ZONE  ARCH   VERSION  INGRESS  LAST_SEEN
+0000000000000001  controller  leader  active  172.31.161.11:7400  -     amd64  1.2.5    true     2026-12-22T12:46:56Z
+0000000000000002  worker      -       active  172.31.161.12:7400  -     amd64  1.2.5    false    2026-12-22T12:46:56Z
+0000000000000003  worker      -       active  172.31.161.13:7400  -     amd64  1.2.5    false    2026-12-22T12:46:56Z
+[exit 0, 0.12 s]
+
+======== (2b) deploy with scale=3  [12:46:56Z, load 8.14 9.69 8.17]
+{"resources": [{"kind": "app", "spec": {"id": "web", "image": "172.31.161.29:5000/live/busybox:stable", "command": ["sh", "-c", "echo \"ok $STAMP\" > /tmp/index.html; exec httpd -f -p 8080 -h /tmp"], "env": {"STAMP": "1"}, "reserved_cpu": 0.05, "max_cpu": null, "reserved_memory": 33554432, "max_memory": 67108864, "files": {}, "stop_timeout": 1000, "labels": {}, "requires": {}, "connects_to": [], "port": 8080, "health": null, "metrics_port": null, "routes": [], "volumes": {}, "scale": 3, "max_runtime": null}}]}
+[m1]$ nca deploy -f /root/web.json --wait 120s
+batch app/web: created (revision 1, deployment d-1)
+CHANGE  KIND  RESOURCE  ROLLOUT
+create  app   web       true
+deployment d-1: ready
+[exit 0, 2.18 s]
+OBS (2b) nca deploy exit 0
+[m1]$ nca apps
+ID   IMAGE                                   SCALE  ROUTES  VOLUMES  GRANTS  LABELS
+web  172.31.161.29:5000/live/busybox:stable  3      0       0        0       -
+[exit 0, 0.11 s]
+OBS app id web
+[m1]$ nca app pods web
+ID        SLOT  MACHINE           STATE  READY  GEN  ADDRESSES       CPU  MESSAGE
+web:0:39  0     0000000000000001  ready  true   1    ["100.64.0.2"]  -    -
+web:1:39  1     0000000000000002  ready  true   1    ["100.64.1.2"]  -    -
+web:2:39  2     0000000000000003  ready  true   1    ["100.64.2.2"]  -    -
+[exit 0, 0.12 s]
+OBS (2b) 3 pods, 3 ready, ready pods on 3 different machines: ['172.31.161.11:7400', '172.31.161.12:7400', '172.31.161.13:7400']; machines: 3
+
+======== (4) nca uninstall on m2, then nca setup  [12:46:59Z, load 8.14 9.69 8.17]
+OBS m2 before: id 0000000000000002 state active address 172.31.161.12:7400, 3 machines
+[m2]$ nca status
+daemon      running (unit: active)
+version     1.2.5
+api         v3
+machine     0000000000000002
+cluster id  06adb6b5-711d-494c-8d8e-e5238a250776
+role        member
+leader      0000000000000001
+view age    970 ms
+cluster     forbidden: this machine is a worker: its local socket serves only this machine's commands (`nca status`, `setup`, `join`, `machine leave`, `local-webhook`, `events --daemon`); run cluster commands against a controller with an API key: `nca context add NAME --endpoint https://<controller> --api-key-stdin`, then `nca --context NAME ...` (request req_582b2be549a04d5d993f1da35d1a3b9c)
+[exit 0, 0.13 s]
+8461247fb6945c78ec8a5074a727d6e7ca0f46fd44365d463497c64d6efd21fe 2026-12-22T12:46:57.40441627Z running /nca-web-main-1-g1
+[m2]$ nca uninstall
+removed unit /etc/systemd/system/nca.service
+uninstalled: unit removed; /etc/nca, /var/lib/nca and the containers kept (`nca setup` starts the daemon again, --purge removes them)
+[exit 0, 0.77 s]
+OBS nca uninstall on m2 exit 0
+-- between the two commands
+units:
+/etc/nca: PRESENT 2 entries
+/var/lib/nca: PRESENT 8 entries
+/run/nca: absent
+containers: 8461247fb694:nca-web-main-1-g1
+volumes:
+docker networks: bridge host nca none
+nft tables: table inet nca;table inet nca_meter;table inet nca_overlay_auth;table ip filter;table ip nat;table netdev nca_ports;
+links: docker0 eth0 lo nca-wg nca0 veth67e6a0e
+files named nca: /etc/nca /usr/bin/truncate /usr/lib/x86_64-linux-gnu/perl-base/unicore/lib/Dt/NonCanon.pl /usr/share/doc/wireguard-tools/examples/ncat-client-server /usr/share/zoneinfo/Africa/Casablanca /var/lib/nca
+8461247fb6945c78ec8a5074a727d6e7ca0f46fd44365d463497c64d6efd21fe 2026-12-22T12:46:57.40441627Z running /nca-web-main-1-g1
+OBS m1 shows m2 as [suspect] 4.32 s after the uninstall returned
+OBS load below 8 before the counted part:  12:47:05 up 2 days, 13:30,  1 user,  load average: 7.73, 9.55, 8.15
+[m2]$ nca setup
+this machine is in cluster "vset-first" (id 06adb6b5-711d-494c-8d8e-e5238a250776)
+[exit 0, 0.79 s]
+OBS (4a) nca setup on m2 exit 0 after 0.79 s
+OBS (4a) m1 shows m2 as [active] 0.92 s after the start of nca setup
+OBS (4b) m2 id before 0000000000000002 after 0000000000000002; machines before 3 after 3
+[m1]$ nca machines
+ID                ROLE        RAFT    STATE   ADDRESS             ZONE  ARCH   VERSION  INGRESS  LAST_SEEN
+0000000000000001  controller  leader  active  172.31.161.11:7400  -     amd64  1.2.5    true     2026-12-22T12:47:06Z
+0000000000000002  worker      -       active  172.31.161.12:7400  -     amd64  1.2.5    false    2026-12-22T12:47:06Z
+0000000000000003  worker      -       active  172.31.161.13:7400  -     amd64  1.2.5    false    2026-12-22T12:47:06Z
+[exit 0, 0.10 s]
+[m2]$ nca status
+daemon      running (unit: active)
+version     1.2.5
+api         v3
+machine     0000000000000002
+cluster id  06adb6b5-711d-494c-8d8e-e5238a250776
+role        member
+leader      0000000000000001
+view age    550 ms
+cluster     forbidden: this machine is a worker: its local socket serves only this machine's commands (`nca status`, `setup`, `join`, `machine leave`, `local-webhook`, `events --daemon`); run cluster commands against a controller with an API key: `nca context add NAME --endpoint https://<controller> --api-key-stdin`, then `nca --context NAME ...` (request req_f611e4fccccc4073afa20e2f231f1c64)
+[exit 0, 0.12 s]
+8461247fb6945c78ec8a5074a727d6e7ca0f46fd44365d463497c64d6efd21fe 2026-12-22T12:46:57.40441627Z running /nca-web-main-1-g1
+OBS (4c) containers of m2, before against between: equal; before against after: equal
+[m1]$ nca app pods web
+ID        SLOT  MACHINE           STATE  READY  GEN  ADDRESSES       CPU  MESSAGE
+web:0:39  0     0000000000000001  ready  true   1    ["100.64.0.2"]  0.0  -
+web:1:39  1     0000000000000002  ready  true   1    ["100.64.1.2"]  -    -
+web:2:39  2     0000000000000003  ready  true   1    ["100.64.2.2"]  -    -
+[exit 0, 0.11 s]
+
+======== (5) backup and restore authority on m1  [12:47:06Z, load 7.73 9.55 8.15]
+[m1]$ nca cluster backup --out /root/vset.db
+backup written to /root/vset.db (929856 bytes)
+[exit 0, 0.41 s]
+[m1]$ nca cluster restore-authority --out /root/vset.authority
+restore authority written to /root/vset.authority
+SHA-256 adadec19dbe714d6bdc83b5cba3b22836ec8aa5c7f9a307f739800f73d9499ee
+[exit 0, 0.13 s]
+OBS restore authority SHA-256 adadec19dbe714d6bdc83b5cba3b22836ec8aa5c7f9a307f739800f73d9499ee
+
+======== (3) m3: nca uninstall --purge, then nca join with a used token, then nca setup without wg  [12:47:07Z, load 7.73 9.55 8.15]
+[m3]$ nca uninstall --purge
+removed unit /etc/systemd/system/nca.service
+removed container 8daaab884f1e
+removed docker network nca
+removed nftables table inet nca_meter
+removed nftables table inet nca
+removed nftables table netdev nca_ports
+removed nftables table inet nca_overlay_auth
+removed network device nca-wg
+removed iptables DOCKER-USER overlay rule
+removed directory /var/lib/nca
+removed directory /etc/nca
+uninstalled and purged: this machine can be set up or join a cluster again
+[exit 0, 1.59 s]
+OBS nca uninstall --purge exit 0
+units:
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+containers:
+volumes:
+docker networks: bridge host none
+nft tables: table ip filter;table ip nat;
+links: docker0 eth0 lo
+files named nca: /usr/bin/truncate /usr/lib/x86_64-linux-gnu/perl-base/unicore/lib/Dt/NonCanon.pl /usr/share/doc/wireguard-tools/examples/ncat-client-server /usr/share/zoneinfo/Africa/Casablanca
+[m3]$ the token m2 joined with
+[m3]$ nca join --peer 172.31.161.11:7400 --token-stdin   (token on stdin)
+error: unauthenticated: join token has no uses left (request req_c3f2418486b543d5870b876a7cb9edcd) (request req_66a9db4ec70746a2a3a309399b324a56)
+[exit 1, 2.19 s]
+OBS (3a) nca join with a used token: exit 1, message: error: unauthenticated: join token has no uses left (request req_c3f2418486b543d5870b876a7cb9edcd) (request req_66a9db4ec70746a2a3a309399b324a56)
+units:
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+containers:
+volumes:
+docker networks: bridge host none
+nft tables: table ip filter;table ip nat;
+links: docker0 eth0 lo
+files named nca: /usr/bin/truncate /usr/lib/x86_64-linux-gnu/perl-base/unicore/lib/Dt/NonCanon.pl /usr/share/doc/wireguard-tools/examples/ncat-client-server /usr/share/zoneinfo/Africa/Casablanca
+OBS (3c) after the join: nothing differs from before
+[m1]$ nca machines
+ID                ROLE        RAFT    STATE   ADDRESS             ZONE  ARCH   VERSION  INGRESS  LAST_SEEN
+0000000000000001  controller  leader  active  172.31.161.11:7400  -     amd64  1.2.5    true     2026-12-22T12:47:11Z
+0000000000000002  worker      -       active  172.31.161.12:7400  -     amd64  1.2.5    false    2026-12-22T12:47:11Z
+0000000000000003  worker      -       active  172.31.161.13:7400  -     amd64  1.2.5    false    2026-12-22T12:47:11Z
+[exit 0, 0.10 s]
+hid /usr/bin/wg
+[m3]$ sh -c command -v wg || echo "wg is not on the PATH"
+wg is not on the PATH
+[exit 0, 0.10 s]
+[m3]$ nca setup
+error: unavailable: the program wg is missing: install the package wireguard-tools
+[exit 1, 0.26 s]
+OBS (3b) nca setup without wg: exit 1, message: error: unavailable: the program wg is missing: install the package wireguard-tools
+units:
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+containers:
+volumes:
+docker networks: bridge host none
+nft tables: table ip filter;table ip nat;
+links: docker0 eth0 lo
+files named nca: /usr/bin/truncate /usr/lib/x86_64-linux-gnu/perl-base/unicore/lib/Dt/NonCanon.pl /usr/share/doc/wireguard-tools/examples/ncat-client-server /usr/share/zoneinfo/Africa/Casablanca
+OBS (3c) after the setup: nothing differs from before
+
+======== (extra) --name and --advertise on m3  [12:47:12Z, load 8.23 9.62 8.18]
+[m3]$ ip addr add 172.31.161.113/24 dev eth0
+
+[exit 0, 0.12 s]
+[m3]$ nca setup --name vset-override --advertise 172.31.161.113:7400
+cluster         vset-override (id 9c0269ac-c273-4f0c-8917-59e8f844ef56)
+machine         0000000000000001 at 172.31.161.113:7400
+ca fingerprint  4953ff91852df51ffc12d12aafae1f9ea035bb7ee9e14f0fbafae00c0beb06e5
+api key         <admin key>
+[exit 0, 2.80 s]
+OBS (extra) exit 0
+[m3]$ nca cluster status
+app_count         0
+id                9c0269ac-c273-4f0c-8917-59e8f844ef56
+leader_id         0000000000000001
+machine_count     1
+name              vset-override
+pod_count         0
+quorum_available  true
+revision          0
+voter_ids         ["0000000000000001"]
+[exit 0, 0.17 s]
+[m3]$ nca machines
+ID                ROLE        RAFT    STATE   ADDRESS              ZONE  ARCH   VERSION  INGRESS  LAST_SEEN
+0000000000000001  controller  leader  active  172.31.161.113:7400  -     amd64  1.2.5    true     2026-12-22T12:47:15Z
+[exit 0, 0.13 s]
+[m3]$ nca uninstall --purge
+removed unit /etc/systemd/system/nca.service
+removed container 209d66d07ada
+removed container 49a17421aa46
+removed docker network nca
+removed nftables table inet nca_overlay_auth
+removed nftables table inet nca_meter
+removed nftables table inet nca
+removed network device nca-wg
+removed iptables DOCKER-USER overlay rule
+removed directory /var/lib/nca
+removed directory /etc/nca
+uninstalled and purged: this machine can be set up or join a cluster again
+[exit 0, 3.46 s]
+[m3]$ ip addr del 172.31.161.113/24 dev eth0
+
+[exit 0, 0.12 s]
+
+======== (6) the old names, on m5 (clean) and m1  [12:47:19Z, load 8.05 9.56 8.17]
+m5 172.31.161.15
+units:
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+containers:
+volumes:
+docker networks: bridge host none
+nft tables: table ip filter;table ip nat;
+links: docker0 eth0 lo
+files named nca: /usr/bin/truncate /usr/lib/x86_64-linux-gnu/perl-base/unicore/lib/Dt/NonCanon.pl /usr/share/doc/wireguard-tools/examples/ncat-client-server /usr/share/zoneinfo/Africa/Casablanca
+[m5]$ nca install
+error: unrecognized subcommand 'install'
+
+  tip: a similar subcommand exists: 'uninstall'
+
+Usage: nca [OPTIONS] <COMMAND>
+
+For more information, try '--help'.
+[exit 2, 0.10 s]
+OBS (6a) [m5] nca install: exit 2: error: unrecognized subcommand 'install'
+[m5]$ nca init
+error: unrecognized subcommand 'init'
+
+Usage: nca [OPTIONS] <COMMAND>
+
+For more information, try '--help'.
+[exit 2, 0.10 s]
+OBS (6a) [m5] nca init: exit 2: error: unrecognized subcommand 'init'
+[m5]$ nca init --name x
+error: unrecognized subcommand 'init'
+
+Usage: nca [OPTIONS] <COMMAND>
+
+For more information, try '--help'.
+[exit 2, 0.09 s]
+OBS (6a) [m5] nca init --name x: exit 2: error: unrecognized subcommand 'init'
+[m5]$ nca install --help
+error: unrecognized subcommand 'install'
+
+  tip: a similar subcommand exists: 'uninstall'
+
+Usage: nca [OPTIONS] <COMMAND>
+
+For more information, try '--help'.
+[exit 2, 0.09 s]
+OBS (6a) [m5] nca install --help: exit 2: error: unrecognized subcommand 'install'
+[m5]$ nca help install
+error: unrecognized subcommand 'install'
+
+Usage: nca [OPTIONS] <COMMAND>
+
+For more information, try '--help'.
+[exit 2, 0.09 s]
+OBS (6a) [m5] nca help install: exit 2: error: unrecognized subcommand 'install'
+[m5]$ nca help init
+error: unrecognized subcommand 'init'
+
+Usage: nca [OPTIONS] <COMMAND>
+
+For more information, try '--help'.
+[exit 2, 0.09 s]
+OBS (6a) [m5] nca help init: exit 2: error: unrecognized subcommand 'init'
+[m1]$ nca install
+error: unrecognized subcommand 'install'
+
+  tip: a similar subcommand exists: 'uninstall'
+
+Usage: nca [OPTIONS] <COMMAND>
+
+For more information, try '--help'.
+[exit 2, 0.09 s]
+OBS (6a) [m1] nca install: exit 2: error: unrecognized subcommand 'install'
+[m1]$ nca init
+error: unrecognized subcommand 'init'
+
+Usage: nca [OPTIONS] <COMMAND>
+
+For more information, try '--help'.
+[exit 2, 0.10 s]
+OBS (6a) [m1] nca init: exit 2: error: unrecognized subcommand 'init'
+[m1]$ nca init --name x
+error: unrecognized subcommand 'init'
+
+Usage: nca [OPTIONS] <COMMAND>
+
+For more information, try '--help'.
+[exit 2, 0.09 s]
+OBS (6a) [m1] nca init --name x: exit 2: error: unrecognized subcommand 'init'
+[m1]$ nca install --help
+error: unrecognized subcommand 'install'
+
+  tip: a similar subcommand exists: 'uninstall'
+
+Usage: nca [OPTIONS] <COMMAND>
+
+For more information, try '--help'.
+[exit 2, 0.10 s]
+OBS (6a) [m1] nca install --help: exit 2: error: unrecognized subcommand 'install'
+[m1]$ nca help install
+error: unrecognized subcommand 'install'
+
+Usage: nca [OPTIONS] <COMMAND>
+
+For more information, try '--help'.
+[exit 2, 0.09 s]
+OBS (6a) [m1] nca help install: exit 2: error: unrecognized subcommand 'install'
+[m1]$ nca help init
+error: unrecognized subcommand 'init'
+
+Usage: nca [OPTIONS] <COMMAND>
+
+For more information, try '--help'.
+[exit 2, 0.08 s]
+OBS (6a) [m1] nca help init: exit 2: error: unrecognized subcommand 'init'
+[m5]$ nca --help
+Nabedra Container Apps: daemon and CLI
+
+Usage: nca [OPTIONS] <COMMAND>
+
+Commands:
+  setup          Start a cluster on this machine; prints its admin API key once
+  join           Join this machine to a cluster with a join token read from stdin
+  uninstall      Stop and remove the daemon (--purge: also its data, containers and network setup)
+  status         This daemon's state and, when reachable, the cluster's
+  start          systemctl start nca
+  stop           systemctl stop nca (containers keep running)
+  restart        systemctl restart nca
+  logs           The daemon's journal (journalctl -u nca)
+  version        Print the nca version
+  context        Remote clusters: one endpoint and one API key each
+  cluster
+  events         Cluster events (one page, or --follow)
+  local-webhook  Daemon-local webhooks of this machine (http allowed)
+  webhook        Cluster webhooks. Register through deploy
+  machines       List machines
+  machine
+  apps           List apps
+  app
+  quota          The label quota of one label pair: what its apps and jobs may hold
+  quotas         List label quotas
+  deploy         Apply a v3 JSON batch with a resources array
+  jobs           List jobs
+  job
+  token
+  link           Websites that control this cluster (added with `nca setup TOKEN`)
+  secret
+  cert           Certificates you already hold, served on the routes whose domains they cover [alias: certificate]
+  volumes        List physical volumes, including retained disks
+  volume
+  machine-scale  The cluster's bounds on its workers (declared with `nca deploy`, kind machine_scale)
+  usage          The cluster's usage webhook (declared with `nca deploy`, kind usage_webhook)
+  update         Update nca on every machine to the release its source offers, if it is a newer one
+  help           Print this message or the help of the given subcommand(s)
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+  -V, --version            Print version
+
+Admin commands use --context NAME, else the current context, else the local daemon's socket (/run/nca/nca.sock, as root).
+[exit 0, 0.09 s]
+OBS (6b) lines of nca --help holding install or init:
+OBS (6b)     8:  uninstall      Stop and remove the daemon (--purge: also its data, containers and network setup)
+OBS (6b) occurrences of 'nca install' or 'nca init' in nca --help: 0
+OBS (6b) command names listed: setup join uninstall status start stop restart logs version context cluster events local-webhook webhook machines machine apps app quota quotas deploy jobs job token link secret cert volumes volume machine-scale usage update help
+[m5]$ nca setup --help
+Start a cluster on this machine; prints its admin API key once.
+
+Installs and starts the daemon if it isn't there. On a machine that is in a cluster, `nca setup` without options makes sure that its daemon runs and says which cluster it is.
+
+With a token from a platform's website it also links the cluster to that website, which can then control it as far as the token says. On a controller of a cluster that already runs, `nca setup TOKEN` only adds the link.
+
+Usage: nca setup [OPTIONS] [TOKEN]
+
+Arguments:
+  [TOKEN]
+          Link the cluster to the website that gave out this token (ncal_...)
+
+Options:
+      --json
+          Machine-readable output: the API's response body, unchanged
+
+      --name <NAME>
+          Name of the cluster (default: this machine's host name)
+
+      --advertise <ADVERTISE>
+          host:port other machines and clients dial (the admin certificate covers its IP; default: the address of this machine's default route, port 7400)
+
+      --context <CONTEXT>
+          Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+
+      --admin-san <NAME_OR_IP>
+          Extra DNS name or IP for the admin certificate of every controller (repeatable)
+
+      --pod-cidr <POD_CIDR>
+          Addresses of the pods (default: 100.64.0.0/10)
+
+      --machine-prefix <MACHINE_PREFIX>
+          Prefix length of each machine's block of pod addresses (default: 24)
+
+      --restore <RESTORE>
+          Start a fresh cluster from a backup file
+
+      --restore-authority <RESTORE_AUTHORITY>
+          Current signed restore authority, provisioned independently of the backup
+
+      --restore-authority-sha256 <RESTORE_AUTHORITY_SHA256>
+          SHA-256 of the current authority from the independent trust source
+
+      --save-context <NAME>
+          Name of the context the API key is saved under (default: the cluster name)
+
+      --reserve-cpu <RESERVE_CPU>
+          CPU cores kept for the system, e.g. 0.5
+
+      --reserve-memory <RESERVE_MEMORY>
+          Memory kept for the system, e.g. 1Gi
+
+      --reserve-disk <RESERVE_DISK>
+          Disk kept for the system, e.g. 10Gi
+
+  -h, --help
+          Print help (see a summary with '-h')
+[exit 0, 0.09 s]
+[m5]$ nca join --help
+Join this machine to a cluster with a join token read from stdin.
+
+Installs and starts the daemon if it isn't there.
+
+Usage: nca join [OPTIONS] --peer <PEER>
+
+Options:
+      --json
+          Machine-readable output: the API's response body, unchanged
+
+      --peer <PEER>
+          A controller's host:port
+
+      --context <CONTEXT>
+          Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+
+      --token-stdin
+          Read the join token from stdin (required: tokens never go on the command line)
+
+      --ingress
+          Serve ingress routes on this machine
+
+      --advertise <ADVERTISE>
+          Address other machines dial (default: the source address toward --peer, port 7400)
+
+      --admin-san <NAME_OR_IP>
+          Extra DNS name or IP for this controller's admin certificate (repeatable)
+
+      --reserve-cpu <RESERVE_CPU>
+          CPU cores kept for the system, e.g. 0.5
+
+      --reserve-memory <RESERVE_MEMORY>
+          Memory kept for the system, e.g. 1Gi
+
+      --reserve-disk <RESERVE_DISK>
+          Disk kept for the system, e.g. 10Gi
+
+  -h, --help
+          Print help (see a summary with '-h')
+[exit 0, 0.09 s]
+[m5]$ nca uninstall --help
+Stop and remove the daemon (--purge: also its data, containers and network setup)
+
+Usage: nca uninstall [OPTIONS]
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --purge              Also delete the data, the node config, every container `nca` created, the Docker network, the nftables tables and network devices the daemon created
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+[exit 0, 0.09 s]
+[m5]$ nca status --help
+This daemon's state and, when reachable, the cluster's
+
+Usage: nca status [OPTIONS]
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+[exit 0, 0.10 s]
+OBS (6c) strings: 468058 lines; matches of 'nca (install|init)' not followed by a letter or '-': 0; matches of the bare pattern: 0
+OBS (6c) other forms: 'nca-install|nca-init|nca_init' 0 lines
+
+======== (5) restore on m5  [12:47:32Z, load 7.96 9.47 8.16]
+-- (extra) first with a wrong SHA-256: the daemon is installed, then the restore is refused
+[m5]$ nca setup --restore /root/vset.db --restore-authority /root/vset.authority --restore-authority-sha256 0000000000000000000000000000000000000000000000000000000000000000
+error: forbidden: restore authority does not match the independently supplied current SHA-256 (request req_fa697998dc52417fa9e710e6d2756abf)
+[exit 1, 6.93 s]
+OBS (extra) wrong SHA-256: exit 1, message: error: forbidden: restore authority does not match the independently supplied current SHA-256 (request req_fa697998dc52417fa9e710e6d2756abf)
+units:
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+containers:
+volumes:
+docker networks: bridge host none
+nft tables: table ip filter;table ip nat;
+links: docker0 eth0 lo
+files named nca: /usr/bin/truncate /usr/lib/x86_64-linux-gnu/perl-base/unicore/lib/Dt/NonCanon.pl /usr/share/doc/wireguard-tools/examples/ncat-client-server /usr/share/zoneinfo/Africa/Casablanca
+OBS (extra) after it: nothing differs from before
+[m5]$ nca setup --restore /root/vset.db --restore-authority /root/vset.authority --restore-authority-sha256 adadec19dbe714d6bdc83b5cba3b22836ec8aa5c7f9a307f739800f73d9499ee
+cluster         vset-first (id 06adb6b5-711d-494c-8d8e-e5238a250776)
+machine         0000000000000004 at 172.31.161.15:7400
+ca fingerprint  ed14c0348551ce43374c18a899e9b29e09570d9d7391b9124dcbd98efd48e4d5
+api key         <admin key>
+[exit 0, 4.26 s]
+OBS (5) restore exit 0
+[m5]$ nca apps
+ID   IMAGE                                   SCALE  ROUTES  VOLUMES  GRANTS  LABELS
+web  172.31.161.29:5000/live/busybox:stable  3      0       0        0       -
+[exit 0, 0.42 s]
+OBS (5) apps on m5 with id web: 1 line(s)
+[m5]$ nca cluster status
+app_count         1
+id                06adb6b5-711d-494c-8d8e-e5238a250776
+leader_id         0000000000000004
+machine_count     1
+name              vset-first
+pod_count         3
+quorum_available  true
+revision          1
+voter_ids         ["0000000000000004"]
+[exit 0, 0.15 s]
+
+======== teardown  [12:47:45Z, load 10.94 10.08 8.38]
+removed every nca-s1-* object; the logs stay in /home/dev/nca127/live-nca-s1
+OBS left with prefix nca-s1: containers [] volumes [] networks []
+OBS end: 2026-12-22T12:47:52Z  12:47:52 up 2 days, 13:31,  1 user,  load average: 11.27, 10.16, 8.42

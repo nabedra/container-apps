@@ -1,0 +1,56 @@
+[
+ {
+  "id": "link_25fb53ea6fec",
+  "url": "https://platform.test/link",
+  "name": "acme-prod",
+  "scope": "infrastructure",
+  "state": "connected",
+  "reason": null,
+  "last_answer_at": 1797955990041,
+  "created_at": 1797955989839
+ },
+ {
+  "id": "link_5122b22a4db9",
+  "url": "https://platform.test/link",
+  "name": "acme-prod",
+  "scope": "read",
+  "state": "connected",
+  "reason": null,
+  "last_answer_at": 1797955988038,
+  "created_at": 1797955987526
+ },
+ {
+  "id": "link_57e227245e79",
+  "url": "https://platform.test/link",
+  "name": "acme-prod",
+  "scope": "billing",
+  "state": "connected",
+  "reason": null,
+  "last_answer_at": 1797955993861,
+  "created_at": 1797955993481
+ },
+ {
+  "id": "link_91e2233dae0f",
+  "url": "https://platform.test/link",
+  "name": "acme-prod",
+  "scope": "deploy",
+  "workloads": [
+   "app/web",
+   "job/report"
+  ],
+  "state": "connected",
+  "reason": null,
+  "last_answer_at": 1797955995670,
+  "created_at": 1797955995264
+ },
+ {
+  "id": "link_cb94195ad6f0",
+  "url": "https://platform.test/link",
+  "name": "acme-prod",
+  "scope": "admin",
+  "state": "connected",
+  "reason": null,
+  "last_answer_at": 1797955944136,
+  "created_at": 1797955825623
+ }
+]

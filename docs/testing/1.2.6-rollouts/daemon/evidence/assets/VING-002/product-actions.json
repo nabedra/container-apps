@@ -1,0 +1,1054 @@
+[
+  {
+    "action": "route-add",
+    "i": 1,
+    "ms": 215,
+    "ok": true,
+    "t_offset_ms": 240613
+  },
+  {
+    "action": "route-remove",
+    "i": 1,
+    "ms": 211,
+    "ok": true,
+    "t_offset_ms": 241324
+  },
+  {
+    "action": "route-add",
+    "i": 2,
+    "ms": 211,
+    "ok": true,
+    "t_offset_ms": 242036
+  },
+  {
+    "action": "route-remove",
+    "i": 2,
+    "ms": 210,
+    "ok": true,
+    "t_offset_ms": 242747
+  },
+  {
+    "action": "route-add",
+    "i": 3,
+    "ms": 210,
+    "ok": true,
+    "t_offset_ms": 243458
+  },
+  {
+    "action": "route-remove",
+    "i": 3,
+    "ms": 209,
+    "ok": true,
+    "t_offset_ms": 244168
+  },
+  {
+    "action": "route-add",
+    "i": 4,
+    "ms": 210,
+    "ok": true,
+    "t_offset_ms": 244879
+  },
+  {
+    "action": "route-remove",
+    "i": 4,
+    "ms": 210,
+    "ok": true,
+    "t_offset_ms": 245589
+  },
+  {
+    "action": "route-add",
+    "i": 5,
+    "ms": 210,
+    "ok": true,
+    "t_offset_ms": 246300
+  },
+  {
+    "action": "route-remove",
+    "i": 5,
+    "ms": 211,
+    "ok": true,
+    "t_offset_ms": 247011
+  },
+  {
+    "action": "route-add",
+    "i": 6,
+    "ms": 211,
+    "ok": true,
+    "t_offset_ms": 247723
+  },
+  {
+    "action": "route-remove",
+    "i": 6,
+    "ms": 210,
+    "ok": true,
+    "t_offset_ms": 248433
+  },
+  {
+    "action": "route-add",
+    "i": 7,
+    "ms": 210,
+    "ok": true,
+    "t_offset_ms": 249144
+  },
+  {
+    "action": "route-remove",
+    "i": 7,
+    "ms": 210,
+    "ok": true,
+    "t_offset_ms": 249854
+  },
+  {
+    "action": "route-add",
+    "i": 8,
+    "ms": 209,
+    "ok": true,
+    "t_offset_ms": 250564
+  },
+  {
+    "action": "route-remove",
+    "i": 8,
+    "ms": 210,
+    "ok": true,
+    "t_offset_ms": 251275
+  },
+  {
+    "action": "route-add",
+    "i": 9,
+    "ms": 209,
+    "ok": true,
+    "t_offset_ms": 251985
+  },
+  {
+    "action": "route-remove",
+    "i": 9,
+    "ms": 210,
+    "ok": true,
+    "t_offset_ms": 252695
+  },
+  {
+    "action": "route-add",
+    "i": 10,
+    "ms": 210,
+    "ok": true,
+    "t_offset_ms": 253406
+  },
+  {
+    "action": "route-remove",
+    "i": 10,
+    "ms": 210,
+    "ok": true,
+    "t_offset_ms": 254117
+  },
+  {
+    "action": "route-add",
+    "i": 11,
+    "ms": 209,
+    "ok": true,
+    "t_offset_ms": 254827
+  },
+  {
+    "action": "route-remove",
+    "i": 11,
+    "ms": 209,
+    "ok": true,
+    "t_offset_ms": 255537
+  },
+  {
+    "action": "route-add",
+    "i": 12,
+    "ms": 210,
+    "ok": true,
+    "t_offset_ms": 256248
+  },
+  {
+    "action": "route-remove",
+    "i": 12,
+    "ms": 210,
+    "ok": true,
+    "t_offset_ms": 256959
+  },
+  {
+    "action": "route-add",
+    "i": 13,
+    "ms": 210,
+    "ok": true,
+    "t_offset_ms": 257670
+  },
+  {
+    "action": "route-remove",
+    "i": 13,
+    "ms": 210,
+    "ok": true,
+    "t_offset_ms": 258381
+  },
+  {
+    "action": "route-add",
+    "i": 14,
+    "ms": 210,
+    "ok": true,
+    "t_offset_ms": 259092
+  },
+  {
+    "action": "route-remove",
+    "i": 14,
+    "ms": 211,
+    "ok": true,
+    "t_offset_ms": 259804
+  },
+  {
+    "action": "route-add",
+    "i": 15,
+    "ms": 209,
+    "ok": true,
+    "t_offset_ms": 260514
+  },
+  {
+    "action": "route-remove",
+    "i": 15,
+    "ms": 210,
+    "ok": true,
+    "t_offset_ms": 261224
+  },
+  {
+    "action": "route-add",
+    "i": 16,
+    "ms": 209,
+    "ok": true,
+    "t_offset_ms": 261935
+  },
+  {
+    "action": "route-remove",
+    "i": 16,
+    "ms": 209,
+    "ok": true,
+    "t_offset_ms": 262645
+  },
+  {
+    "action": "route-add",
+    "i": 17,
+    "ms": 210,
+    "ok": true,
+    "t_offset_ms": 263355
+  },
+  {
+    "action": "route-remove",
+    "i": 17,
+    "ms": 210,
+    "ok": true,
+    "t_offset_ms": 264066
+  },
+  {
+    "action": "route-add",
+    "i": 18,
+    "ms": 209,
+    "ok": true,
+    "t_offset_ms": 264776
+  },
+  {
+    "action": "route-remove",
+    "i": 18,
+    "ms": 210,
+    "ok": true,
+    "t_offset_ms": 265487
+  },
+  {
+    "action": "route-add",
+    "i": 19,
+    "ms": 210,
+    "ok": true,
+    "t_offset_ms": 266198
+  },
+  {
+    "action": "route-remove",
+    "i": 19,
+    "ms": 210,
+    "ok": true,
+    "t_offset_ms": 266908
+  },
+  {
+    "action": "route-add",
+    "i": 20,
+    "ms": 214,
+    "ok": true,
+    "t_offset_ms": 267624
+  },
+  {
+    "action": "route-remove",
+    "i": 20,
+    "ms": 210,
+    "ok": true,
+    "t_offset_ms": 268334
+  },
+  {
+    "action": "route-add",
+    "i": 21,
+    "ms": 212,
+    "ok": true,
+    "t_offset_ms": 269047
+  },
+  {
+    "action": "route-remove",
+    "i": 21,
+    "ms": 212,
+    "ok": true,
+    "t_offset_ms": 269760
+  },
+  {
+    "action": "route-add",
+    "i": 22,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 270474
+  },
+  {
+    "action": "route-remove",
+    "i": 22,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 271188
+  },
+  {
+    "action": "route-add",
+    "i": 23,
+    "ms": 211,
+    "ok": true,
+    "t_offset_ms": 271899
+  },
+  {
+    "action": "route-remove",
+    "i": 23,
+    "ms": 211,
+    "ok": true,
+    "t_offset_ms": 272611
+  },
+  {
+    "action": "route-add",
+    "i": 24,
+    "ms": 212,
+    "ok": true,
+    "t_offset_ms": 273323
+  },
+  {
+    "action": "route-remove",
+    "i": 24,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 274037
+  },
+  {
+    "action": "route-add",
+    "i": 25,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 274750
+  },
+  {
+    "action": "route-remove",
+    "i": 25,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 275464
+  },
+  {
+    "action": "route-add",
+    "i": 26,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 276177
+  },
+  {
+    "action": "route-remove",
+    "i": 26,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 276891
+  },
+  {
+    "action": "route-add",
+    "i": 27,
+    "ms": 212,
+    "ok": true,
+    "t_offset_ms": 277604
+  },
+  {
+    "action": "route-remove",
+    "i": 27,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 278318
+  },
+  {
+    "action": "route-add",
+    "i": 28,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 279031
+  },
+  {
+    "action": "route-remove",
+    "i": 28,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 279745
+  },
+  {
+    "action": "route-add",
+    "i": 29,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 280459
+  },
+  {
+    "action": "route-remove",
+    "i": 29,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 281173
+  },
+  {
+    "action": "route-add",
+    "i": 30,
+    "ms": 212,
+    "ok": true,
+    "t_offset_ms": 281886
+  },
+  {
+    "action": "route-remove",
+    "i": 30,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 282600
+  },
+  {
+    "action": "route-add",
+    "i": 31,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 283314
+  },
+  {
+    "action": "route-remove",
+    "i": 31,
+    "ms": 212,
+    "ok": true,
+    "t_offset_ms": 284027
+  },
+  {
+    "action": "route-add",
+    "i": 32,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 284740
+  },
+  {
+    "action": "route-remove",
+    "i": 32,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 285454
+  },
+  {
+    "action": "route-add",
+    "i": 33,
+    "ms": 212,
+    "ok": true,
+    "t_offset_ms": 286167
+  },
+  {
+    "action": "route-remove",
+    "i": 33,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 286881
+  },
+  {
+    "action": "route-add",
+    "i": 34,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 287594
+  },
+  {
+    "action": "route-remove",
+    "i": 34,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 288308
+  },
+  {
+    "action": "route-add",
+    "i": 35,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 289022
+  },
+  {
+    "action": "route-remove",
+    "i": 35,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 289736
+  },
+  {
+    "action": "route-add",
+    "i": 36,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 290449
+  },
+  {
+    "action": "route-remove",
+    "i": 36,
+    "ms": 212,
+    "ok": true,
+    "t_offset_ms": 291162
+  },
+  {
+    "action": "route-add",
+    "i": 37,
+    "ms": 212,
+    "ok": true,
+    "t_offset_ms": 291875
+  },
+  {
+    "action": "route-remove",
+    "i": 37,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 292589
+  },
+  {
+    "action": "route-add",
+    "i": 38,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 293303
+  },
+  {
+    "action": "route-remove",
+    "i": 38,
+    "ms": 211,
+    "ok": true,
+    "t_offset_ms": 294015
+  },
+  {
+    "action": "route-add",
+    "i": 39,
+    "ms": 210,
+    "ok": true,
+    "t_offset_ms": 294727
+  },
+  {
+    "action": "route-remove",
+    "i": 39,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 295440
+  },
+  {
+    "action": "route-add",
+    "i": 40,
+    "ms": 212,
+    "ok": true,
+    "t_offset_ms": 296153
+  },
+  {
+    "action": "route-remove",
+    "i": 40,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 296867
+  },
+  {
+    "action": "route-add",
+    "i": 41,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 297580
+  },
+  {
+    "action": "route-remove",
+    "i": 41,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 298294
+  },
+  {
+    "action": "route-add",
+    "i": 42,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 299008
+  },
+  {
+    "action": "route-remove",
+    "i": 42,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 299722
+  },
+  {
+    "action": "route-add",
+    "i": 43,
+    "ms": 214,
+    "ok": true,
+    "t_offset_ms": 300437
+  },
+  {
+    "action": "route-remove",
+    "i": 43,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 301151
+  },
+  {
+    "action": "route-add",
+    "i": 44,
+    "ms": 212,
+    "ok": true,
+    "t_offset_ms": 301864
+  },
+  {
+    "action": "route-remove",
+    "i": 44,
+    "ms": 211,
+    "ok": true,
+    "t_offset_ms": 302576
+  },
+  {
+    "action": "route-add",
+    "i": 45,
+    "ms": 210,
+    "ok": true,
+    "t_offset_ms": 303287
+  },
+  {
+    "action": "route-remove",
+    "i": 45,
+    "ms": 212,
+    "ok": true,
+    "t_offset_ms": 303999
+  },
+  {
+    "action": "route-add",
+    "i": 46,
+    "ms": 212,
+    "ok": true,
+    "t_offset_ms": 304713
+  },
+  {
+    "action": "route-remove",
+    "i": 46,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 305426
+  },
+  {
+    "action": "route-add",
+    "i": 47,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 306139
+  },
+  {
+    "action": "route-remove",
+    "i": 47,
+    "ms": 20,
+    "ok": true,
+    "t_offset_ms": 306660
+  },
+  {
+    "action": "route-add",
+    "i": 48,
+    "ms": 214,
+    "ok": true,
+    "t_offset_ms": 307375
+  },
+  {
+    "action": "route-remove",
+    "i": 48,
+    "ms": 212,
+    "ok": true,
+    "t_offset_ms": 308087
+  },
+  {
+    "action": "route-add",
+    "i": 49,
+    "ms": 212,
+    "ok": true,
+    "t_offset_ms": 308801
+  },
+  {
+    "action": "route-remove",
+    "i": 49,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 309514
+  },
+  {
+    "action": "route-add",
+    "i": 50,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 310228
+  },
+  {
+    "action": "route-remove",
+    "i": 50,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 310941
+  },
+  {
+    "action": "route-add",
+    "i": 51,
+    "ms": 212,
+    "ok": true,
+    "t_offset_ms": 311655
+  },
+  {
+    "action": "route-remove",
+    "i": 51,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 312369
+  },
+  {
+    "action": "route-add",
+    "i": 52,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 313082
+  },
+  {
+    "action": "route-remove",
+    "i": 52,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 313796
+  },
+  {
+    "action": "route-add",
+    "i": 53,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 314510
+  },
+  {
+    "action": "route-remove",
+    "i": 53,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 315223
+  },
+  {
+    "action": "route-add",
+    "i": 54,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 315937
+  },
+  {
+    "action": "route-remove",
+    "i": 54,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 316651
+  },
+  {
+    "action": "route-add",
+    "i": 55,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 317364
+  },
+  {
+    "action": "route-remove",
+    "i": 55,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 318078
+  },
+  {
+    "action": "route-add",
+    "i": 56,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 318792
+  },
+  {
+    "action": "route-remove",
+    "i": 56,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 319505
+  },
+  {
+    "action": "route-add",
+    "i": 57,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 320219
+  },
+  {
+    "action": "route-remove",
+    "i": 57,
+    "ms": 215,
+    "ok": true,
+    "t_offset_ms": 320935
+  },
+  {
+    "action": "route-add",
+    "i": 58,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 321649
+  },
+  {
+    "action": "route-remove",
+    "i": 58,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 322363
+  },
+  {
+    "action": "route-add",
+    "i": 59,
+    "ms": 211,
+    "ok": true,
+    "t_offset_ms": 323075
+  },
+  {
+    "action": "route-remove",
+    "i": 59,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 323788
+  },
+  {
+    "action": "route-add",
+    "i": 60,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 324501
+  },
+  {
+    "action": "route-remove",
+    "i": 60,
+    "ms": 213,
+    "ok": true,
+    "t_offset_ms": 325216
+  },
+  {
+    "action": "rollout",
+    "i": 1,
+    "ms": 12066,
+    "ok": true,
+    "t_offset_ms": 348206
+  },
+  {
+    "action": "rollout",
+    "i": 2,
+    "ms": 12064,
+    "ok": true,
+    "t_offset_ms": 363271
+  },
+  {
+    "action": "rollout",
+    "i": 3,
+    "ms": 12060,
+    "ok": true,
+    "t_offset_ms": 378332
+  },
+  {
+    "action": "rollout",
+    "i": 4,
+    "ms": 12063,
+    "ok": true,
+    "t_offset_ms": 393395
+  },
+  {
+    "action": "rollout",
+    "i": 5,
+    "ms": 12064,
+    "ok": true,
+    "t_offset_ms": 408460
+  },
+  {
+    "action": "rollout",
+    "i": 6,
+    "ms": 12064,
+    "ok": true,
+    "t_offset_ms": 423525
+  },
+  {
+    "action": "rollout",
+    "i": 7,
+    "ms": 12065,
+    "ok": true,
+    "t_offset_ms": 438590
+  },
+  {
+    "action": "rollout",
+    "i": 8,
+    "ms": 12065,
+    "ok": true,
+    "t_offset_ms": 453656
+  },
+  {
+    "action": "rollout",
+    "i": 9,
+    "ms": 12063,
+    "ok": true,
+    "t_offset_ms": 468719
+  },
+  {
+    "action": "rollout",
+    "i": 10,
+    "ms": 12063,
+    "ok": true,
+    "t_offset_ms": 483784
+  },
+  {
+    "action": "certificate-served",
+    "i": 1,
+    "ok": true,
+    "status": 201,
+    "t_offset_ms": 497421
+  },
+  {
+    "action": "certificate-served",
+    "i": 2,
+    "ok": true,
+    "status": 201,
+    "t_offset_ms": 500635
+  },
+  {
+    "action": "certificate-served",
+    "i": 3,
+    "ok": true,
+    "status": 201,
+    "t_offset_ms": 503850
+  },
+  {
+    "action": "certificate-served",
+    "i": 4,
+    "ok": true,
+    "status": 201,
+    "t_offset_ms": 507063
+  },
+  {
+    "action": "certificate-served",
+    "i": 5,
+    "ok": true,
+    "status": 201,
+    "t_offset_ms": 510277
+  },
+  {
+    "action": "certificate-served",
+    "i": 6,
+    "ok": true,
+    "status": 201,
+    "t_offset_ms": 513492
+  },
+  {
+    "action": "certificate-served",
+    "i": 7,
+    "ok": true,
+    "status": 201,
+    "t_offset_ms": 516704
+  },
+  {
+    "action": "certificate-served",
+    "i": 8,
+    "ok": true,
+    "status": 201,
+    "t_offset_ms": 519918
+  },
+  {
+    "action": "certificate-served",
+    "i": 9,
+    "ok": true,
+    "status": 201,
+    "t_offset_ms": 523131
+  },
+  {
+    "action": "certificate-served",
+    "i": 10,
+    "ok": true,
+    "status": 201,
+    "t_offset_ms": 526344
+  },
+  {
+    "action": "restart",
+    "i": 1,
+    "ok": true,
+    "t_offset_ms": 542649
+  },
+  {
+    "action": "restart",
+    "i": 2,
+    "ok": true,
+    "t_offset_ms": 560932
+  },
+  {
+    "action": "restart",
+    "i": 3,
+    "ok": true,
+    "t_offset_ms": 579210
+  },
+  {
+    "action": "stopped",
+    "ms": 60003,
+    "ok": true,
+    "t_offset_ms": 657499
+  },
+  {
+    "action": "replaced",
+    "i": 1,
+    "ok": true,
+    "t_offset_ms": 686125
+  },
+  {
+    "action": "replaced",
+    "i": 2,
+    "ok": true,
+    "t_offset_ms": 709711
+  },
+  {
+    "action": "replaced",
+    "i": 3,
+    "ok": true,
+    "t_offset_ms": 733318
+  },
+  {
+    "action": "replaced",
+    "i": 4,
+    "ok": true,
+    "t_offset_ms": 756906
+  },
+  {
+    "action": "killed",
+    "i": 1,
+    "ok": true,
+    "t0_offset_ms": 787052,
+    "t1_offset_ms": 787091,
+    "t_offset_ms": 797199
+  },
+  {
+    "action": "killed",
+    "i": 2,
+    "ok": true,
+    "t0_offset_ms": 797335,
+    "t1_offset_ms": 797372,
+    "t_offset_ms": 807483
+  },
+  {
+    "action": "killed",
+    "i": 3,
+    "ok": true,
+    "t0_offset_ms": 807617,
+    "t1_offset_ms": 807658,
+    "t_offset_ms": 817769
+  }
+]

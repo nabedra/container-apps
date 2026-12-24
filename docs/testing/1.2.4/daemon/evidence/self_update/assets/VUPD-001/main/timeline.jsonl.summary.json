@@ -1,0 +1,106 @@
+{
+ "finished_wall": 1797926533.733,
+ "client": "timeline",
+ "endpoints": [
+  "https://172.31.201.11:7400",
+  "https://172.31.201.12:7400",
+  "https://172.31.201.13:7400"
+ ],
+ "started_wall": 1797926321.541,
+ "polls": 213,
+ "poll_errors": 0,
+ "events": [
+  [
+   "update.available",
+   null,
+   1797926373.297
+  ],
+  [
+   "update.started",
+   null,
+   1797926373.297
+  ],
+  [
+   "update.machine_updated",
+   "0000000000000002",
+   1797926398.065
+  ],
+  [
+   "update.machine_updated",
+   "0000000000000003",
+   1797926424.681
+  ],
+  [
+   "update.machine_updated",
+   "0000000000000001",
+   1797926452.283
+  ],
+  [
+   "update.machine_updated",
+   "0000000000000004",
+   1797926477.621
+  ],
+  [
+   "update.machine_updated",
+   "0000000000000005",
+   1797926501.355
+  ],
+  [
+   "update.finished",
+   null,
+   1797926501.355
+  ]
+ ],
+ "last_status": {
+  "version": "1.2.5",
+  "target": null,
+  "state": "idle",
+  "reason": null,
+  "automatic": false,
+  "source": "https://172.31.201.40:8443",
+  "last_check": {
+   "at": 1797926373.297,
+   "result": "update",
+   "version": "1.2.5",
+   "message": "nca 1.2.5 is a newer release; the cluster moves to it"
+  },
+  "next_check": null,
+  "machines": [
+   {
+    "machine_id": "0000000000000001",
+    "role": "controller",
+    "version": "1.2.5",
+    "state": "updated",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000002",
+    "role": "controller",
+    "version": "1.2.5",
+    "state": "updated",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000003",
+    "role": "controller",
+    "version": "1.2.5",
+    "state": "updated",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000004",
+    "role": "worker",
+    "version": "1.2.5",
+    "state": "updated",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000005",
+    "role": "worker",
+    "version": "1.2.5",
+    "state": "updated",
+    "reason": null
+   }
+  ]
+ }
+}

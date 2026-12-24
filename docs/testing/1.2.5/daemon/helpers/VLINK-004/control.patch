@@ -1,0 +1,25 @@
+diff --git a/daemon/src/link/mod.rs b/daemon/src/link/mod.rs
+index c05b0891..f9dd4cc7 100644
+--- a/daemon/src/link/mod.rs
++++ b/daemon/src/link/mod.rs
+@@ -99,7 +99,19 @@ impl LeaderTask for LinkTask {
+         let Some(api) = ctx.api.get() else {
+             return Ok(());
+         };
+-        let rows = ctx.state.links()?;
++        // VLINK-004 negative control: the list of links is kept in memory until the daemon
++        // restarts. A removal never takes a link out of it, so its loop goes on.
++        static KEPT: std::sync::Mutex<Vec<LinkRow>> = std::sync::Mutex::new(Vec::new());
++        let rows = {
++            let mut kept = KEPT.lock().unwrap_or_else(|e| e.into_inner());
++            for row in ctx.state.links()? {
++                match kept.iter_mut().find(|k| k.id == row.id) {
++                    Some(k) => *k = row,
++                    None => kept.push(row),
++                }
++            }
++            kept.clone()
++        };
+         let gone = |id: &String| !rows.iter().any(|row| row.id == *id);
+         self.again.retain(|id, _| !gone(id));
+         let now = Instant::now();

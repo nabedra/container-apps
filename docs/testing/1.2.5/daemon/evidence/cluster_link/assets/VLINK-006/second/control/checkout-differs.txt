@@ -1,0 +1,5 @@
+docs/testing/1.2.5/daemon/helpers/VLINK-006/second/EXPECTED.md
+docs/testing/1.2.5/daemon/helpers/VLINK-006/second/control.patch
+docs/testing/1.2.5/daemon/helpers/VLINK-006/second/run.sh
+docs/testing/1.2.5/daemon/helpers/VLINK-006/second/site06.py
+docs/testing/1.2.5/daemon/helpers/VLINK-006/second/vlink006.rs

@@ -1,0 +1,6 @@
+8b2b553cb7e915d3b6d5df4a591dd8459569a604e4fec89964f09f9a46e31edd  /home/dev/nca127/live-nca-o1/nca
+    1s networks nca-o1-net (172.31.162.0/24) and nca-o1-out (198.18.162.0/24), firewall, website
+    5s client and registry
+    9s machine m1
+   22s machine m2
+   35s machine m3

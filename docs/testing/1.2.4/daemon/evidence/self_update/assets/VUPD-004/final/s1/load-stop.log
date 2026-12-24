@@ -1,0 +1,282 @@
+== deploy
+{
+ "finished_wall": 1798027650.327,
+ "client": "deploy",
+ "endpoint": "https://172.31.204.11:7400",
+ "app": "rolling",
+ "apps": 5,
+ "started_wall": 1798027041.228,
+ "sent": 120,
+ "unfinished": 0,
+ "deploy_ok": 120,
+ "deploy_failed": 0,
+ "deploy_over_10s": 0,
+ "ready": 120,
+ "not_ready": 0,
+ "ready_states": {
+  "ready": 120
+ },
+ "max_deploy_ms": 3917.8,
+ "max_ready_ms": 23984.3,
+ "errors": []
+}
+== pod
+{
+ "finished_wall": 1798027640.195,
+ "client": "requests",
+ "url": "http://100.64.2.2:8080/",
+ "host": "100.64.2.2:8080",
+ "rate": 20,
+ "started_wall": 1798027040.61,
+ "sent": 11992,
+ "ok": 11974,
+ "failed": 18,
+ "failures": {
+  "over the timeout": 4,
+  "TimeoutError": 14
+ },
+ "max_ms": 2337.7,
+ "first_failure_wall": 1798027084.265,
+ "last_failure_wall": 1798027245.171,
+ "p99_ms": 745.8,
+ "longest_gap_between_successes_s": 0.35
+}
+== route
+{
+ "finished_wall": 1798027640.245,
+ "client": "requests",
+ "url": "http://172.31.204.11/",
+ "host": "web.test",
+ "rate": 20,
+ "started_wall": 1798027040.12,
+ "sent": 12003,
+ "ok": 11997,
+ "failed": 6,
+ "failures": {
+  "TimeoutError": 6
+ },
+ "max_ms": 2004.0,
+ "first_failure_wall": 1798027353.428,
+ "last_failure_wall": 1798027354.428,
+ "p99_ms": 114.7,
+ "longest_gap_between_successes_s": 0.161
+}
+== mev
+{
+ "finished_wall": 1798027640.342,
+ "client": "timeline",
+ "endpoints": [
+  "https://172.31.204.11:7400",
+  "https://172.31.204.12:7400",
+  "https://172.31.204.13:7400"
+ ],
+ "started_wall": 1798027039.5,
+ "polls": 121,
+ "poll_errors": 0,
+ "events": [
+  [
+   "machine.joined",
+   "0000000000000001",
+   1798026987.28
+  ],
+  [
+   "machine.ready",
+   "0000000000000001",
+   1798026987.28
+  ],
+  [
+   "machine.joined",
+   "0000000000000002",
+   1798027004.877
+  ],
+  [
+   "machine.ready",
+   "0000000000000002",
+   1798027004.877
+  ],
+  [
+   "machine.joined",
+   "0000000000000003",
+   1798027010.018
+  ],
+  [
+   "machine.ready",
+   "0000000000000003",
+   1798027010.018
+  ],
+  [
+   "machine.joined",
+   "0000000000000004",
+   1798027014.227
+  ],
+  [
+   "machine.ready",
+   "0000000000000004",
+   1798027014.227
+  ],
+  [
+   "machine.joined",
+   "0000000000000005",
+   1798027021.497
+  ],
+  [
+   "machine.ready",
+   "0000000000000005",
+   1798027021.497
+  ],
+  [
+   "machine.idle",
+   "0000000000000005",
+   1798027325.03
+  ],
+  [
+   "machine.idle",
+   "0000000000000004",
+   1798027336.27
+  ],
+  [
+   "machine.suspected",
+   "0000000000000002",
+   1798027385.658
+  ]
+ ],
+ "last_status": {
+  "version": "1.2.5",
+  "target": "1.2.6",
+  "state": "stopped",
+  "reason": "machine 0000000000000002 could not be updated: nca 1.2.6 did not start: it exited 3 times, the last time with status 1; nca 1.2.5 was put back",
+  "automatic": false,
+  "source": "https://172.31.204.40:8443",
+  "last_check": {
+   "at": 1798027379.161,
+   "result": "update",
+   "version": "1.2.6",
+   "message": "nca 1.2.6 is a newer release; the cluster moves to it"
+  },
+  "next_check": null,
+  "machines": [
+   {
+    "machine_id": "0000000000000001",
+    "role": "controller",
+    "version": "1.2.5",
+    "state": "waiting",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000002",
+    "role": "controller",
+    "version": "1.2.5",
+    "state": "failed",
+    "reason": "nca 1.2.6 did not start: it exited 3 times, the last time with status 1; nca 1.2.5 was put back"
+   },
+   {
+    "machine_id": "0000000000000003",
+    "role": "controller",
+    "version": "1.2.5",
+    "state": "waiting",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000004",
+    "role": "worker",
+    "version": "1.2.5",
+    "state": "waiting",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000005",
+    "role": "worker",
+    "version": "1.2.5",
+    "state": "waiting",
+    "reason": null
+   }
+  ]
+ }
+}
+== timeline
+{
+ "finished_wall": 1798027640.428,
+ "client": "timeline",
+ "endpoints": [
+  "https://172.31.204.11:7400",
+  "https://172.31.204.12:7400",
+  "https://172.31.204.13:7400"
+ ],
+ "started_wall": 1798027039.014,
+ "polls": 602,
+ "poll_errors": 0,
+ "events": [
+  [
+   "update.available",
+   null,
+   1798027379.161
+  ],
+  [
+   "update.started",
+   null,
+   1798027379.161
+  ],
+  [
+   "update.machine_failed",
+   "0000000000000002",
+   1798027386.754
+  ],
+  [
+   "update.stopped",
+   "0000000000000002",
+   1798027386.754
+  ]
+ ],
+ "last_status": {
+  "version": "1.2.5",
+  "target": "1.2.6",
+  "state": "stopped",
+  "reason": "machine 0000000000000002 could not be updated: nca 1.2.6 did not start: it exited 3 times, the last time with status 1; nca 1.2.5 was put back",
+  "automatic": false,
+  "source": "https://172.31.204.40:8443",
+  "last_check": {
+   "at": 1798027379.161,
+   "result": "update",
+   "version": "1.2.6",
+   "message": "nca 1.2.6 is a newer release; the cluster moves to it"
+  },
+  "next_check": null,
+  "machines": [
+   {
+    "machine_id": "0000000000000001",
+    "role": "controller",
+    "version": "1.2.5",
+    "state": "waiting",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000002",
+    "role": "controller",
+    "version": "1.2.5",
+    "state": "failed",
+    "reason": "nca 1.2.6 did not start: it exited 3 times, the last time with status 1; nca 1.2.5 was put back"
+   },
+   {
+    "machine_id": "0000000000000003",
+    "role": "controller",
+    "version": "1.2.5",
+    "state": "waiting",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000004",
+    "role": "worker",
+    "version": "1.2.5",
+    "state": "waiting",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000005",
+    "role": "worker",
+    "version": "1.2.5",
+    "state": "waiting",
+    "reason": null
+   }
+  ]
+ }
+}

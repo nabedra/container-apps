@@ -1,0 +1,10 @@
+{"t": 1798027036.445, "flavour": "hetzner", "client": "169.254.100.1", "method": "PUT", "path": "/latest/api/token", "status": 404, "user_agent": "nca/1.2.5", "token": "none"}
+{"t": 1798027036.446, "flavour": "hetzner", "client": "169.254.100.1", "method": "GET", "path": "/computeMetadata/v1/instance/id", "status": 404, "user_agent": "nca/1.2.5", "token": "none"}
+{"t": 1798027036.447, "flavour": "hetzner", "client": "169.254.100.1", "method": "GET", "path": "/metadata/instance/compute?api-version=2021-02-01", "status": 404, "user_agent": "nca/1.2.5", "token": "none"}
+{"t": 1798027036.447, "flavour": "hetzner", "client": "169.254.100.1", "method": "GET", "path": "/hetzner/v1/metadata/instance-id", "status": 200, "user_agent": "nca/1.2.5", "token": "none"}
+{"t": 1798027036.448, "flavour": "hetzner", "client": "169.254.100.1", "method": "GET", "path": "/hetzner/v1/metadata/availability-zone", "status": 200, "user_agent": "nca/1.2.5", "token": "none"}
+{"t": 1798027036.724, "flavour": "hetzner", "client": "169.254.100.1", "method": "PUT", "path": "/latest/api/token", "status": 404, "user_agent": "nca/1.2.5", "token": "none"}
+{"t": 1798027036.725, "flavour": "hetzner", "client": "169.254.100.1", "method": "GET", "path": "/computeMetadata/v1/instance/id", "status": 404, "user_agent": "nca/1.2.5", "token": "none"}
+{"t": 1798027036.725, "flavour": "hetzner", "client": "169.254.100.1", "method": "GET", "path": "/metadata/instance/compute?api-version=2021-02-01", "status": 404, "user_agent": "nca/1.2.5", "token": "none"}
+{"t": 1798027036.726, "flavour": "hetzner", "client": "169.254.100.1", "method": "GET", "path": "/hetzner/v1/metadata/instance-id", "status": 200, "user_agent": "nca/1.2.5", "token": "none"}
+{"t": 1798027036.727, "flavour": "hetzner", "client": "169.254.100.1", "method": "GET", "path": "/hetzner/v1/metadata/availability-zone", "status": 200, "user_agent": "nca/1.2.5", "token": "none"}

@@ -1,11 +1,11 @@
 [package]
 name = "nabedra-container-apps"
-version = "1.2.3"
+version = "1.2.6"
 edition = "2024"
 rust-version = "1.94.1"
 license = "FSL-1.1-ALv2"
 license-file = "../LICENSE"
-description = "A lightweight container orchestrator: one binary (nca) that is daemon and CLI on every machine, with Raft state, SWIM membership, a routed overlay and Caddy ingress."
+description = "A lightweight container orchestrator: one binary (nca) that is daemon and CLI on every machine, with Raft state, SWIM membership, an encrypted overlay and an HTTPS ingress that gets its own certificates."
 repository = "https://github.com/nabedra/container-apps"
 homepage = "https://github.com/nabedra/container-apps"
 documentation = "https://docs.rs/nabedra-container-apps"
@@ -41,28 +41,33 @@ futures-util = { version = "=0.3.34", default-features = false, features = ["std
 bytes = "=1.12.1"
 
 # State
-rusqlite = { version = "=0.43.0", features = ["bundled"] }
+rusqlite = { version = "=0.43.0", features = ["bundled", "hooks"] }
 
 # TLS, crypto, certificates
-rustls = { version = "=0.23.46", default-features = false, features = ["ring", "std", "tls12"] }
-ring = "=0.17.14"
-tokio-rustls = { version = "=0.26.6", default-features = false, features = ["tls12", "ring"] }
+# One provider for all of it: `aws-lc-rs`, which has X25519MLKEM768, the key exchange that a future
+# quantum computer can't open. `ring` has none, and a second provider would only add size.
+rustls = { version = "=0.23.46", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12"] }
+aws-lc-rs = { version = "=1.19.0", default-features = false, features = ["alloc", "aws-lc-sys"] }
+tokio-rustls = { version = "=0.26.6", default-features = false, features = ["tls12", "aws_lc_rs"] }
 rustls-native-certs = "=0.8.5"
-rcgen = { version = "=0.14.11", default-features = false, features = ["crypto", "ring", "pem", "x509-parser"] }
-x509-parser = { version = "=0.18.1", features = ["verify"] }
+rcgen = { version = "=0.14.11", default-features = false, features = ["crypto", "aws_lc_rs", "pem", "x509-parser"] }
+x509-parser = { version = "=0.18.1", features = ["verify-aws"] }
 p12-keystore = "=0.4.2"
 pkcs8 = { version = "=0.11.0", features = ["pem", "encryption"] }
 
-# HTTP: admin API, peer RPC, Docker Engine over its Unix socket, Caddy admin API, webhooks
-hyper = { version = "=1.12.0", default-features = false, features = ["client", "server", "http1"] }
+# HTTP: admin API, peer RPC, Docker Engine over its Unix socket, ingress, webhooks
+# `http2` is for visitors of the ingress. The admin and peer APIs stay on HTTP/1.1.
+hyper = { version = "=1.12.0", default-features = false, features = ["client", "server", "http1", "http2"] }
 hyper-util = { version = "=0.1.21", default-features = false, features = ["client-legacy", "server", "http1", "tokio"] }
 http-body-util = "=0.1.5"
 axum = { version = "=0.8.9", default-features = false, features = ["http1", "tokio", "json", "query", "matched-path"] }
+# `ServiceExt::oneshot`: a cluster link's requests go through the daemon's own router (1.2.5).
+tower = { version = "=0.5.3", default-features = false, features = ["util"] }
 
 # CLI, serialisation, ids, encodings
 clap = { version = "=4.6.7", features = ["derive"] }
 serde = { version = "=1.0.229", features = ["derive"] }
-serde_json = { version = "=1.0.154", features = ["raw_value"] }
+serde_json = { version = "=1.0.157", features = ["raw_value"] }
 serde_path_to_error = "=0.1.20"
 uuid = { version = "=1.29.2", features = ["serde", "v4"] }
 base64 = "=0.23.1"
@@ -84,8 +89,12 @@ tracing-subscriber = { version = "=0.3.23", default-features = false, features =
 tempfile = "=3.27.0"
 
 [profile.release]
-lto = "thin"
-codegen-units = 4
+# 7.3 MB smaller than thin LTO with 4 units; the build takes 4 to 6 minutes longer.
+lto = "fat"
+codegen-units = 1
+# About 7 MB of symbol names that only a crash report reads. The release workflow keeps them beside
+# each release (`nca-linux-<arch>.debug`).
+strip = "symbols"
 
 # `cargo test` builds optimised code, as the shipped binary is. T5 runs 203 nodes in one
 # process on four cores: measured twice, unoptimised code lagged 40-190 ms on the shared

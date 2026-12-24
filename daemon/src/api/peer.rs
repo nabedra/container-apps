@@ -64,10 +64,22 @@ pub fn routes(ctx: ApiContext) -> Router {
             post(raft).layer(DefaultBodyLimit::max(http::RAFT_BODY_LIMIT)),
         )
         .route("/peer/v1/propose", post(propose))
+        .route(CLAIM_EBS_PATH, post(claim_ebs))
         .route(WAKE_PATH, post(wake))
+        .route(AUTOMATIC_CERTIFICATES_PATH, post(automatic_certificates))
+        .route(
+            HAND_OVER_PATH,
+            post(hand_over).layer(DefaultBodyLimit::max(http::RAFT_BODY_LIMIT)),
+        )
+        .route(AUTOMATIC_ANSWERS_PATH, post(automatic_answers))
+        .route(TAKEN_PORTS_PATH, post(taken_ports))
+        .route(IMAGE_PRESENT_PATH, post(image_present))
         .route(crate::raft::net::USAGE_PATH, post(usage))
         .route(crate::raft::net::METRIC_PATH, post(metric))
         .route(crate::usage::REPORT_PATH, post(usage_report))
+        .route(crate::update::REPORT_PATH, post(update_report))
+        .route(crate::proxy::REPORT_PATH, post(ingress_report))
+        .route(crate::proxy::DECLARED_IMAGES_PATH, post(declared_images))
         .route("/peer/v1/instances/{app}/{pod}/{n}/logs", get(logs))
         .route("/peer/v1/instances/{app}/{pod}/{n}/exec", post(exec))
         .route("/peer/v1/jobs/{app}/{pod}/{n}/logs", get(job_logs))
@@ -122,11 +134,17 @@ async fn peer_auth(
                 | "/peer/v1/status"
                 | "/peer/v1/ping"
                 | "/peer/v1/propose"
+                | CLAIM_EBS_PATH
                 | WAKE_PATH
                 | OVERLAY_PATH
                 | ASSIGNMENT_SECRETS_PATH
                 | INGRESS_CERTIFICATE_KEYS_PATH
+                | AUTOMATIC_CERTIFICATES_PATH
+                | HAND_OVER_PATH
                 | crate::usage::REPORT_PATH
+                | crate::update::REPORT_PATH
+                | crate::proxy::REPORT_PATH
+                | crate::proxy::DECLARED_IMAGES_PATH
         )
     {
         return ApiError(Error::forbidden(
@@ -295,6 +313,150 @@ async fn ingress_certificate_keys(
     ok(&IngressCertificateKeys { keys })
 }
 
+// ───────────────────────────── 1.2.6 automatic certificates ─────────────────────────────
+
+/// Automatic certificates with their keys, for an ingress machine
+/// (`state::automatic::deliver`).
+pub(crate) const AUTOMATIC_CERTIFICATES_PATH: &str = "/peer/v1/automatic-certificates";
+/// What an ingress machine's Caddy kept (`acme::handover`).
+pub(crate) const HAND_OVER_PATH: &str = "/peer/v1/automatic-certificates/hand-over";
+/// Asked of an ingress machine by the leader: does it answer the authority for a domain
+/// (`acme::machines`)?
+pub(crate) const AUTOMATIC_ANSWERS_PATH: &str = "/peer/v1/automatic-certificates/answers";
+/// Asked of an ingress machine by the leader: which of ports 80 and 443 has another program?
+pub(crate) const TAKEN_PORTS_PATH: &str = "/peer/v1/automatic-certificates/taken-ports";
+
+/// `{"certificates": {"<id>": {"chain": "<PEM>", "key": "<PKCS#8 PEM>"}}}`. No `Debug`.
+#[derive(serde::Serialize, serde::Deserialize)]
+pub(crate) struct AutomaticCertificates {
+    pub certificates: std::collections::BTreeMap<String, crate::state::automatic::Delivered>,
+}
+
+async fn automatic_certificates(
+    State(ctx): State<ApiContext>,
+    axum::Extension(PeerMachine(machine, key_id)): axum::Extension<PeerMachine>,
+    body: Bytes,
+) -> ApiResult {
+    let request: IngressCertificateKeysRequest = parse_body(&body)?;
+    let (cluster, state) = voter(&ctx)?;
+    let raft = cluster
+        .raft
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
+    raft.read_barrier().await?;
+    let key = cluster.identity.keys.vault_key()?.clone();
+    let state = state.clone();
+    static READS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(8);
+    let certificates = http::blocking_read(&READS, move || {
+        state.read(|c| crate::state::automatic::deliver(c, machine, &key_id, &request.ids, &key))
+    })
+    .await?;
+    ok(&AutomaticCertificates { certificates })
+}
+
+async fn hand_over(
+    State(ctx): State<ApiContext>,
+    axum::Extension(PeerMachine(machine, key_id)): axum::Extension<PeerMachine>,
+    body: Bytes,
+) -> ApiResult {
+    let request: crate::acme::handover::HandOverRequest = parse_body(&body)?;
+    let (cluster, state) = voter(&ctx)?;
+    let raft = cluster
+        .raft
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
+    raft.read_barrier().await?;
+    state.read(|c| crate::state::certificates::admitted_ingress(c, machine, &key_id))?;
+    let key = cluster.identity.keys.vault_key()?.clone();
+    ok(&crate::acme::handover::take(&ctx.cfg, raft, state, &key, machine, request).await?)
+}
+
+async fn automatic_answers(
+    State(ctx): State<ApiContext>,
+    me: Option<axum::Extension<PeerMachine>>,
+    body: Bytes,
+) -> ApiResult {
+    caller(me)?;
+    let request: crate::acme::machines::AnswersRequest = parse_body(&body)?;
+    let machine = ctx
+        .machine
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("not initialised"))?;
+    ok(&crate::acme::machines::Answers {
+        answers: machine
+            .automatic
+            .answers(&request.domain, request.token.as_deref()),
+    })
+}
+
+/// Asked of a controller by the leader ([`crate::builtin`]).
+pub(crate) const IMAGE_PRESENT_PATH: &str = "/peer/v1/image-present";
+
+async fn image_present(
+    State(ctx): State<ApiContext>,
+    me: Option<axum::Extension<PeerMachine>>,
+    body: Bytes,
+) -> ApiResult {
+    caller(me)?;
+    let asked: crate::builtin::ImagePresent = parse_body(&body)?;
+    let machine = ctx
+        .machine
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("not initialised"))?;
+    ok(&machine.runtime.image_present(&asked.image).await?)
+}
+
+async fn taken_ports(
+    State(ctx): State<ApiContext>,
+    me: Option<axum::Extension<PeerMachine>>,
+) -> ApiResult {
+    caller(me)?;
+    let machine = ctx
+        .machine
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("not initialised"))?;
+    ok(&machine.proxy.taken_ports().await)
+}
+
+pub(crate) const CLAIM_EBS_PATH: &str = "/peer/v1/volumes/claim-ebs";
+
+async fn claim_ebs(
+    State(ctx): State<ApiContext>,
+    me: Option<axum::Extension<PeerMachine>>,
+    body: Bytes,
+) -> ApiResult {
+    let machine = caller(me)?;
+    let (request_id, external_id): (String, String) = parse_body(&body)?;
+    if request_id.len() > 64 || external_id.len() != 21 {
+        return Err(Error::invalid("invalid EBS claim").into());
+    }
+    let (cluster, _) = voter(&ctx)?;
+    let raft = cluster
+        .raft
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("not a voter"))?;
+    // No idempotency key. A lost answer must never be recoverable as another success.
+    let leader = raft
+        .leader()
+        .filter(|l| l.is_self)
+        .ok_or_else(|| Error::unavailable("not leader"))?;
+    let outcome = raft
+        .propose_as_leader(
+            leader.term,
+            Entry {
+                command: Command::ClaimEbs {
+                    machine,
+                    request_id,
+                    external_id,
+                },
+                at: now_ms(),
+                idempotency: None,
+            },
+        )
+        .await??;
+    ok(&matches!(outcome, Outcome::Applied { applied: true }))
+}
+
 /// (1.2.2) `POST /peer/v1/wake`.
 pub(crate) const WAKE_PATH: &str = "/peer/v1/wake";
 
@@ -305,9 +467,13 @@ pub(crate) struct WakeRequest {
     pub app: String,
 }
 
-/// `POST /peer/v1/wake {"app": "web"}` answers the `WakeResult` of a `WakeApp` this voter
-/// proposes: only for a caller that is an ingress machine in committed state (after a read
-/// barrier), so the ingress machines that are not voters can start a request-woken app.
+/// `POST /peer/v1/wake {"app": "web"}` answers the `WakeResult` of a `WakeApp`: only for a caller
+/// that is an ingress machine in committed state (after a read barrier), so the ingress machines
+/// that are not voters can start a request-woken app.
+///
+/// Visitors cause these calls, so this voter proposes only when it reads that a pod starts, and
+/// answers any other result from the read. The apply decides again, by the leader's clock: an app
+/// at its `max_runtime` starts only if neither clock says that it is over.
 async fn wake(
     State(ctx): State<ApiContext>,
     me: Option<axum::Extension<PeerMachine>>,
@@ -321,11 +487,17 @@ async fn wake(
         .as_ref()
         .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
     raft.read_barrier().await?;
-    let state = state.clone();
+    let (state, app) = (state.clone(), request.app.clone());
     static WAKE_READS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(8);
-    let record = http::blocking_read(&WAKE_READS, move || state.machine(from)).await?;
+    let (record, result) = http::blocking_read(&WAKE_READS, move || {
+        Ok((state.machine(from)?, state.wake_result(&app, now_ms())?))
+    })
+    .await?;
     if !record.is_some_and(|r| crate::proxy::is_ingress(&r)) {
         return Err(Error::forbidden("only an ingress machine may wake an app").into());
+    }
+    if result != WakeResult::Started {
+        return ok(&result);
     }
     match raft
         .propose(Command::WakeApp { app: request.app }, None)
@@ -574,14 +746,22 @@ async fn view(
             }
         }
     }
-    let response =
-        crate::machine::view::build_delta_with(state, machine, poll, hold, extra, |delta| {
+    let data_key = cluster.identity.keys.data_key.clone();
+    let response = crate::machine::view::build_delta_with(
+        state,
+        machine,
+        poll,
+        hold,
+        extra,
+        data_key,
+        |delta| {
             let started = std::time::Instant::now();
             let response = http::json_response(axum::http::StatusCode::OK, &delta);
             crate::probe::VIEW_ENCODE.since(started);
             response
-        })
-        .await?;
+        },
+    )
+    .await?;
     Ok(response)
 }
 
@@ -591,6 +771,8 @@ async fn status(
     body: Bytes,
 ) -> ApiResult {
     let from = caller(me)?;
+    let request: crate::machine::status::WorkerStatus = parse_body(&body)?;
+    let shares_entry = crate::machine::status::shares_entry(&request);
     let crate::machine::status::WorkerStatus {
         report,
         starts,
@@ -598,7 +780,7 @@ async fn status(
         routes,
         volumes,
         deleted_disks,
-    } = parse_body(&body)?;
+    } = request;
     if report.machine != from {
         return Err(Error::forbidden("a machine may only report its own instances").into());
     }
@@ -607,13 +789,17 @@ async fn status(
         .raft
         .as_ref()
         .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
-    let starts = crate::machine::status::ingest_starts(raft, from, &starts).await?;
+    // The starts are recorded first: a pod's start is never behind its Ready.
+    let with_report: &[_] = if shares_entry { &starts } else { &[] };
+    if !shares_entry {
+        crate::machine::status::ingest_starts(raft, from, &starts).await?;
+    }
     let restarts = crate::machine::status::ingest_restarts(raft, from, &restarts).await?;
     let routes = crate::machine::status::ingest_routes(raft, from, &routes).await?;
     let volumes = crate::machine::status::ingest_volumes(raft, from, &volumes).await?;
     let deleted_disks =
         crate::machine::status::ingest_deleted_disks(raft, from, &deleted_disks).await?;
-    let status = crate::machine::status::ingest(raft, &ctx.metrics, report).await?;
+    let status = crate::machine::status::ingest(raft, &ctx.metrics, with_report, report).await?;
     ok(&crate::machine::status::WorkerAck {
         status,
         starts,
@@ -842,41 +1028,7 @@ async fn raft(
     Ok(r)
 }
 
-#[cfg(feature = "integration-faults")]
-static LEGACY_SCALE_PEER: Mutex<Option<std::net::SocketAddr>> = Mutex::new(None);
-
-#[cfg(feature = "integration-faults")]
-static LEGACY_LIFECYCLE_PEER: Mutex<Option<std::net::SocketAddr>> = Mutex::new(None);
-
-#[cfg(feature = "integration-faults")]
-static LEGACY_SUSPICION_PEER: Mutex<Option<std::net::SocketAddr>> = Mutex::new(None);
-
-#[cfg(feature = "integration-faults")]
-pub fn fixture_legacy_scale_peer(addr: Option<std::net::SocketAddr>) {
-    *LEGACY_SCALE_PEER.lock().unwrap() = addr;
-}
-
-#[cfg(feature = "integration-faults")]
-pub fn fixture_legacy_lifecycle_peer(addr: Option<std::net::SocketAddr>) {
-    *LEGACY_LIFECYCLE_PEER.lock().unwrap() = addr;
-}
-
-#[cfg(feature = "integration-faults")]
-pub(crate) fn fixture_lifecycle_activation_deferred() -> bool {
-    LEGACY_LIFECYCLE_PEER.lock().unwrap().is_some()
-}
-
-#[cfg(feature = "integration-faults")]
-pub fn fixture_legacy_suspicion_peer(addr: Option<std::net::SocketAddr>) {
-    *LEGACY_SUSPICION_PEER.lock().unwrap() = addr;
-}
-
-#[cfg(feature = "integration-faults")]
-pub(crate) fn fixture_suspicion_activation_deferred() -> bool {
-    LEGACY_SUSPICION_PEER.lock().unwrap().is_some()
-}
-
-async fn webhook_protocol(State(_ctx): State<ApiContext>) -> ApiResult {
+async fn webhook_protocol() -> ApiResult {
     use crate::raft::net::{CELL_DRAIN_HEADER, CELL_DRAIN_VERSION};
     use crate::raft::net::{CRON_REPLAY_HEADER, CRON_REPLAY_VERSION};
     use crate::raft::net::{LIFECYCLE_EVENTS_HEADER, LIFECYCLE_EVENTS_VERSION};
@@ -922,19 +1074,10 @@ async fn webhook_protocol(State(_ctx): State<ApiContext>) -> ApiResult {
         CELL_TRANSITIONS_HEADER,
         HeaderValue::from_static(CELL_TRANSITIONS_VERSION),
     );
-    #[cfg(feature = "integration-faults")]
-    let legacy_suspicion = LEGACY_SUSPICION_PEER
-        .lock()
-        .unwrap()
-        .is_some_and(|addr| Some(addr) == _ctx.cfg.advertise);
-    #[cfg(not(feature = "integration-faults"))]
-    let legacy_suspicion = false;
-    if !legacy_suspicion {
-        response.headers_mut().insert(
-            MACHINE_SUSPICION_HEADER,
-            HeaderValue::from_static(MACHINE_SUSPICION_VERSION),
-        );
-    }
+    response.headers_mut().insert(
+        MACHINE_SUSPICION_HEADER,
+        HeaderValue::from_static(MACHINE_SUSPICION_VERSION),
+    );
     response.headers_mut().insert(
         CRON_REPLAY_HEADER,
         HeaderValue::from_static(CRON_REPLAY_VERSION),
@@ -947,27 +1090,10 @@ async fn webhook_protocol(State(_ctx): State<ApiContext>) -> ApiResult {
         CONDITIONAL_DELETE_HEADER,
         HeaderValue::from_static(CONDITIONAL_DELETE_VERSION),
     );
-    #[cfg(feature = "integration-faults")]
-    let legacy_lifecycle = LEGACY_LIFECYCLE_PEER
-        .lock()
-        .unwrap()
-        .is_some_and(|addr| Some(addr) == _ctx.cfg.advertise);
-    #[cfg(not(feature = "integration-faults"))]
-    let legacy_lifecycle = false;
-    if !legacy_lifecycle {
-        response.headers_mut().insert(
-            LIFECYCLE_EVENTS_HEADER,
-            HeaderValue::from_static(LIFECYCLE_EVENTS_VERSION),
-        );
-    }
-    #[cfg(feature = "integration-faults")]
-    if LEGACY_SCALE_PEER
-        .lock()
-        .unwrap()
-        .is_some_and(|addr| Some(addr) == _ctx.cfg.advertise)
-    {
-        return Ok(response);
-    }
+    response.headers_mut().insert(
+        LIFECYCLE_EVENTS_HEADER,
+        HeaderValue::from_static(LIFECYCLE_EVENTS_VERSION),
+    );
     response.headers_mut().insert(
         GUARDED_SCALE_HEADER,
         HeaderValue::from_static(GUARDED_SCALE_VERSION),
@@ -1154,6 +1280,95 @@ async fn usage_report(
         .as_ref()
         .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
     ok(&crate::usage::accept_report(raft, state, from, report)?)
+}
+
+/// (1.2.4) `POST /peer/v1/update`: the version a machine runs as an active member, or its try to
+/// move to the target that failed (`update::machine`). Repeated until answered, so a repeat
+/// changes nothing.
+async fn update_report(
+    State(ctx): State<ApiContext>,
+    me: Option<axum::Extension<PeerMachine>>,
+    body: Bytes,
+) -> ApiResult {
+    let machine = caller(me)?;
+    let report: crate::update::machine::Report = parse_body(&body)?;
+    let (cluster, state) = voter(&ctx)?;
+    let raft = cluster
+        .raft
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
+    if !crate::v2::daemon_version_compatible(&report.version) {
+        return Err(crate::v2::daemon_version_error(Some(&report.version)).into());
+    }
+    let op = match report.failed {
+        Some(f) => UpdateOp::Failed {
+            machine,
+            attempt: f.attempt,
+            reason: f.reason.chars().take(1_000).collect(),
+        },
+        None => {
+            let known = state.machine(machine)?;
+            if known.is_some_and(|m| m.info.daemon_version == report.version) {
+                return ok(&serde_json::json!({}));
+            }
+            UpdateOp::Runs {
+                machine,
+                version: report.version,
+            }
+        }
+    };
+    raft.propose_no_read(Command::Update { op }, None).await??;
+    ok(&serde_json::json!({}))
+}
+
+/// (1.2.6) `POST /peer/v1/ingress`: how a machine's move from Caddy went, or what is wrong with its
+/// ingress now (`proxy::Report`). Repeated until the machine's view says the same.
+async fn ingress_report(
+    State(ctx): State<ApiContext>,
+    me: Option<axum::Extension<PeerMachine>>,
+    body: Bytes,
+) -> ApiResult {
+    let machine = caller(me)?;
+    let report: crate::proxy::Report = parse_body(&body)?;
+    if report.state == IngressState::Switching {
+        return Err(Error::forbidden("the leader decides which ingress machine moves").into());
+    }
+    let (cluster, state) = voter(&ctx)?;
+    let raft = cluster
+        .raft
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
+    let reason = report
+        .reason
+        .map(|reason| reason.chars().take(1_000).collect::<String>());
+    let known = state.ingress_machine(machine)?.is_some_and(|row| {
+        (row.state, row.attempt, &row.reason) == (report.state, report.attempt, &reason)
+    });
+    if !known {
+        let command = Command::IngressMove {
+            machine,
+            state: report.state,
+            attempt: report.attempt,
+            reason,
+        };
+        raft.propose_no_read(command, None).await??;
+    }
+    ok(&serde_json::json!({}))
+}
+
+/// (1.2.6) `POST /peer/v1/declared-images`: which of these images a declaration names. A machine asks
+/// before it removes one.
+async fn declared_images(
+    State(ctx): State<ApiContext>,
+    me: Option<axum::Extension<PeerMachine>>,
+    body: Bytes,
+) -> ApiResult {
+    caller(me)?;
+    let asked: crate::proxy::Images = parse_body(&body)?;
+    let (_, state) = voter(&ctx)?;
+    ok(&crate::proxy::Images {
+        names: state.declared_images(&asked.names)?,
+    })
 }
 
 /// `POST /peer/v1/metric`: a custom metric another voter received (`RaftHandle::share_metric`),

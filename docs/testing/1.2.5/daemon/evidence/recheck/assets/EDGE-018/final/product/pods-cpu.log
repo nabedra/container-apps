@@ -1,0 +1,3 @@
+m1 db/main/0 cpu.max 10000 100000, nr_periods 17 nr_throttled 5 throttled_usec 177580 
+m1 cl/main/0 cpu.max 10000 100000, nr_periods 126 nr_throttled 60 throttled_usec 2812090 
+m2 db/main/1 cpu.max 10000 100000, nr_periods 17 nr_throttled 5 throttled_usec 164878 

@@ -1,0 +1,35 @@
+{
+ "finished_wall": 1797900999.104,
+ "client": "deploy",
+ "endpoint": "https://172.31.204.11:7400",
+ "app": "rolling",
+ "apps": 5,
+ "started_wall": 1797900626.008,
+ "sent": 73,
+ "unfinished": 0,
+ "deploy_ok": 73,
+ "deploy_failed": 0,
+ "deploy_over_10s": 0,
+ "ready": 61,
+ "not_ready": 12,
+ "ready_states": {
+  "ready": 61,
+  "superseded": 12
+ },
+ "max_deploy_ms": 89.6,
+ "max_ready_ms": 24107.7,
+ "errors": [
+  "DeploymentError: deployment: deployment d-24 superseded: generation 6 replaced generation 5 [code deployment]",
+  "DeploymentError: deployment: deployment d-25 superseded: generation 6 replaced generation 5 [code deployment]",
+  "DeploymentError: deployment: deployment d-26 superseded: generation 6 replaced generation 5 [code deployment]",
+  "DeploymentError: deployment: deployment d-27 superseded: generation 6 replaced generation 5 [code deployment]",
+  "DeploymentError: deployment: deployment d-29 superseded: generation 7 replaced generation 6 [code deployment]",
+  "DeploymentError: deployment: deployment d-30 superseded: generation 7 replaced generation 6 [code deployment]",
+  "DeploymentError: deployment: deployment d-31 superseded: generation 7 replaced generation 6 [code deployment]",
+  "DeploymentError: deployment: deployment d-32 superseded: generation 7 replaced generation 6 [code deployment]",
+  "DeploymentError: deployment: deployment d-34 superseded: generation 8 replaced generation 7 [code deployment]",
+  "DeploymentError: deployment: deployment d-35 superseded: generation 8 replaced generation 7 [code deployment]",
+  "DeploymentError: deployment: deployment d-36 superseded: generation 8 replaced generation 7 [code deployment]",
+  "DeploymentError: deployment: deployment d-37 superseded: generation 8 replaced generation 7 [code deployment]"
+ ]
+}

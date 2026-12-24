@@ -95,10 +95,12 @@ const COLS: &[(&str, &str)] = &[
     ("PODS HELD / QUOTA", "/pods"),
 ];
 
-/// Key: value lines of one quota: where its limits come from, then held / quota per limit.
+/// Key: value lines of one quota: where its limits come from, held / quota per limit, then what
+/// is held without a limit.
 fn print_quota(q: &Value) {
     let r = row(q);
     let s = |k: &str| r.get(k).and_then(Value::as_str).unwrap_or("-").to_string();
+    let h = |k: &str| q.get("held").and_then(|h| h.get(k));
     let limited = ["cpu_milli", "memory_bytes", "pods"]
         .iter()
         .any(|k| q.get(*k).is_some_and(|v| !v.is_null()));
@@ -115,6 +117,9 @@ fn print_quota(q: &Value) {
         ("cpu (held / quota)", s("cpu")),
         ("memory (held / quota)", s("memory")),
         ("pods (held / quota)", s("pods")),
+        ("cpu reserved", fmt_cpu(h("reserved_cpu"))),
+        ("memory reserved", fmt_bytes(h("reserved_memory"))),
+        ("disk held", fmt_bytes(h("disk"))),
     ] {
         println!("{k:<23}{v}");
     }

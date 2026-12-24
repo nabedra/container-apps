@@ -48,6 +48,10 @@ __all__ = [
     "Delivery",
     "SecretInfo",
     "MachineScaleStatus",
+    "UpdateStatus",
+    "UpdateCheck",
+    "MachineUpdate",
+    "Link",
     "Certificate",
     "Token",
     "UsageRow",
@@ -280,13 +284,18 @@ class ClusterResources:
 @dataclass(frozen=True)
 class ClusterStatus:
     """Logical cluster health. Revision counts committed changes to desired state.
-    Conditional operations use the fetched resource's own version."""
+    Conditional operations use the fetched resource's own version.
+
+    ``voter_addresses`` is where each voting controller is reached (``host:port``), by its
+    machine ID. Other machines join at any of them. It is empty while a cluster that updates
+    itself to 1.2.5 still answers with the version before it."""
 
     id: str
     name: str
     revision: int
     leader_id: str | None
     voter_ids: list[str]
+    voter_addresses: dict[str, str]
     quorum_available: bool
     machine_count: int
     app_count: int
@@ -301,6 +310,7 @@ class ClusterStatus:
             revision=wire.integer("revision"),
             leader_id=wire.opt_text("leader_id"),
             voter_ids=wire.texts("voter_ids"),
+            voter_addresses={} if wire.raw("voter_addresses") is None else wire.text_map("voter_addresses"),
             quorum_available=wire.flag("quorum_available"),
             machine_count=wire.integer("machine_count"),
             app_count=wire.integer("app_count"),
@@ -436,6 +446,31 @@ class CheckResult:
 
 
 @dataclass(frozen=True)
+class RouteCertificate:
+    """The certificate of one HTTPS route: ``route`` is its ID (``"example.com/"``); the others are
+    as in ``Certificate``. ``expires_at`` is of the certificate served now, if there is one."""
+
+    route: str
+    kind: str
+    state: str
+    reason: str | None
+    expires_at: datetime | None
+    next_try: datetime | None
+
+    @classmethod
+    def _from_wire(cls, data: Any, *, path: str = "") -> Self:
+        wire = _Wire(data, path, "RouteCertificate")
+        return cls(
+            route=wire.text("route"),
+            kind=wire.text("kind"),
+            state=wire.text("state"),
+            reason=wire.opt_text("reason"),
+            expires_at=wire.opt_time("expires_at"),
+            next_try=wire.opt_time("next_try"),
+        )
+
+
+@dataclass(frozen=True)
 class AppStatus:
     """An app's reconciliation state for its current generation.
 
@@ -448,6 +483,9 @@ class AppStatus:
     ``state`` is this app state, while the deployment's own ``state`` follows the committed
     readiness of its generation: a deployment that reached ``"ready"`` stays ``"ready"`` when one
     of its apps later turns ``"degraded"``, and ``Deployment.wait_ready`` returns it.
+
+    ``certificates`` has the certificate of each HTTPS route (only in ``cluster.apps.status``);
+    no ``state`` and no ``wait_ready`` waits for one.
     """
 
     id: str
@@ -464,6 +502,7 @@ class AppStatus:
     stopped: bool
     state: _AppState
     message: str | None
+    certificates: tuple[RouteCertificate, ...] = ()
 
     @classmethod
     def _from_wire(cls, data: Any, *, path: str = "") -> Self:
@@ -486,6 +525,10 @@ class AppStatus:
             stopped=wire.flag("stopped"),
             state=cast(_AppState, wire.text("state")),
             message=wire.opt_text("message"),
+            certificates=tuple(
+                RouteCertificate._from_wire(item, path=f"certificates[{index}]")
+                for index, item in enumerate(wire.raw("certificates") or ())
+            ),
         )
 
 
@@ -577,6 +620,9 @@ class Machine:
     idle_since: datetime | None
     last_seen: datetime | None
     resources: ClusterResources
+    #: (1.2.6) What the machine says of its ingress: why it is still served by Caddy, or which program
+    #: holds port 80 or 443. ``None`` when there is nothing to say.
+    ingress_note: str | None = None
 
     @classmethod
     def _from_wire(cls, data: Any, *, path: str = "") -> Self:
@@ -598,6 +644,7 @@ class Machine:
             idle_since=wire.opt_time("idle_since"),
             last_seen=wire.opt_time("last_seen"),
             resources=ClusterResources._from_wire(wire.sub("resources"), path=wire.at("resources")),
+            ingress_note=wire.opt_text("ingress_note"),
         )
 
 
@@ -958,13 +1005,16 @@ class SecretInfo:
 class MachineScaleStatus:
     """The deployed :class:`~nabedra_container_apps.MachineScale` and the worker count it bounds:
     ``workers`` enrolled workers (controllers are never counted) and ``joining`` workers that
-    have not finished joining. ``version`` is the declaration's version."""
+    have not finished joining. ``problem``: why the machines the cluster asked for don't come, in
+    the words of the responder (the newest one, such as a limit of the AWS account); ``None`` when
+    nothing is wrong, and before nca 1.2.6. ``version`` is the declaration's version."""
 
     min: int
     max: int
     workers: int
     joining: int
     version: int | None = None
+    problem: str | None = None
 
     @classmethod
     def _from_wire(cls, data: Any, *, path: str = "") -> Self:
@@ -975,23 +1025,158 @@ class MachineScaleStatus:
             workers=wire.integer("workers"),
             joining=wire.integer("joining"),
             version=wire.opt_integer("version"),
+            problem=wire.opt_text("problem"),
+        )
+
+
+@dataclass(frozen=True)
+class UpdateCheck:
+    """One check of the release source. ``result`` is ``"update"`` (a newer release is being
+    installed), ``"up_to_date"``, ``"refused"`` (the source offers something this cluster must not
+    install) or ``"unreachable"``; ``message`` says it in words. ``version`` is the one offered,
+    ``None`` when it could not be read."""
+
+    at: datetime
+    result: str
+    version: str | None
+    message: str
+
+    @classmethod
+    def _from_wire(cls, data: Any, *, path: str = "") -> Self:
+        wire = _Wire(data, path, "UpdateCheck")
+        return cls(
+            at=wire.time("at"),
+            result=wire.text("result"),
+            version=wire.opt_text("version"),
+            message=wire.text("message"),
+        )
+
+
+@dataclass(frozen=True)
+class MachineUpdate:
+    """One machine in an :class:`UpdateStatus`. ``state`` is ``"waiting"``, ``"updating"``,
+    ``"updated"`` or ``"failed"``; ``reason`` says why it failed, or why it still waits."""
+
+    machine_id: str
+    role: str
+    version: str
+    state: str
+    reason: str | None
+
+    @classmethod
+    def _from_wire(cls, data: Any, *, path: str = "") -> Self:
+        wire = _Wire(data, path, "MachineUpdate")
+        return cls(
+            machine_id=wire.text("machine_id"),
+            role=wire.text("role"),
+            version=wire.text("version"),
+            state=wire.text("state"),
+            reason=wire.opt_text("reason"),
+        )
+
+
+@dataclass(frozen=True)
+class UpdateStatus:
+    """The updates of ``nca`` (``cluster.updates``). ``version`` is what the cluster runs (the lowest
+    while machines differ) and ``target`` what it is moving to. ``state`` is ``"idle"``,
+    ``"updating"`` or ``"stopped"`` (a machine could not be updated: ``reason`` names it).
+    ``automatic`` and ``source`` are in force; ``next_check`` is ``None`` when ``automatic`` is
+    false."""
+
+    version: str
+    target: str | None
+    state: str
+    reason: str | None
+    automatic: bool
+    source: str
+    last_check: UpdateCheck | None
+    next_check: datetime | None
+    machines: tuple[MachineUpdate, ...]
+
+    @classmethod
+    def _from_wire(cls, data: Any, *, path: str = "") -> Self:
+        wire = _Wire(data, path, "UpdateStatus")
+        last = wire.raw("last_check")
+        machines = wire.sub("machines")
+        if not isinstance(machines, list):
+            raise wire._bad("machines", "must be a list")
+        return cls(
+            version=wire.text("version"),
+            target=wire.opt_text("target"),
+            state=wire.text("state"),
+            reason=wire.opt_text("reason"),
+            automatic=wire.flag("automatic"),
+            source=wire.text("source"),
+            last_check=None if last is None else UpdateCheck._from_wire(last, path=wire.at("last_check")),
+            next_check=wire.opt_time("next_check"),
+            machines=tuple(
+                MachineUpdate._from_wire(m, path=f"{wire.at('machines')}[{i}]") for i, m in enumerate(machines)
+            ),
+        )
+
+
+@dataclass(frozen=True)
+class Link:
+    """One website this cluster is linked to (``cluster.links``). ``name`` is the website's name
+    for this cluster. ``scope`` is what the website may do; ``workloads`` are those a ``deploy``
+    link can still deploy, else empty. ``state`` is ``"connecting"`` (the website has not accepted
+    the link's key yet), ``"connected"`` or ``"failing"`` (the last call failed: ``reason`` says
+    why). ``last_answer_at`` is when the website last answered."""
+
+    id: str
+    url: str
+    name: str | None
+    scope: TokenScope
+    workloads: tuple[str, ...]
+    state: Literal["connecting", "connected", "failing"]
+    reason: str | None
+    last_answer_at: datetime | None
+    created_at: datetime
+
+    @classmethod
+    def _from_wire(cls, data: Any, *, path: str = "") -> Self:
+        wire = _Wire(data, path, "Link")
+        return cls(
+            id=wire.text("id"),
+            url=wire.text("url"),
+            name=wire.opt_text("name"),
+            scope=cast(TokenScope, wire.text("scope")),
+            workloads=tuple(wire.texts("workloads")) if wire.raw("workloads") is not None else (),
+            state=cast(Literal["connecting", "connected", "failing"], wire.text("state")),
+            reason=wire.opt_text("reason"),
+            last_answer_at=wire.opt_time("last_answer_at"),
+            created_at=wire.time("created_at"),
         )
 
 
 @dataclass(frozen=True)
 class Certificate:
-    """A stored certificate's metadata; never the private key. ``id`` is the first 12 hex
+    """A certificate's metadata; never the private key. ``id`` is the first 12 hex
     characters of the SHA-256 of the leaf certificate. ``domains`` are the DNS names it covers,
-    sorted (``"*.example.com"`` for a wildcard). ``routes`` are the route IDs served with it now."""
+    sorted (``"*.example.com"`` for a wildcard). ``routes`` are the route IDs served with it now.
 
-    id: str
+    ``kind`` is ``"uploaded"`` (added with ``add``), ``"automatic"`` (the cluster gets and renews
+    it) or ``"internal"`` (the cluster signs it itself). ``state`` is ``"ready"``, ``"expired"``,
+    or for one that is not uploaded also ``"waiting"``, ``"issuing"`` or ``"failing"``; then
+    ``reason`` says what is wrong and what to do, and ``next_try`` when it is tried again. A
+    domain that has no certificate yet has no ``id``, issuer, key type or dates.
+
+    ``root`` is set only by ``get`` of an internal certificate: what clients have to trust (PEM)."""
+
+    id: str | None
     domains: tuple[str, ...]
-    issuer: str
-    key_type: str
-    not_before: datetime
-    expires_at: datetime
-    created_at: datetime
+    issuer: str | None
+    key_type: str | None
+    not_before: datetime | None
+    expires_at: datetime | None
+    created_at: datetime | None
     routes: tuple[str, ...]
+    kind: str = "uploaded"
+    state: str = "ready"
+    reason: str | None = None
+    renews_at: datetime | None = None
+    next_try: datetime | None = None
+    root: str | None = None
 
     @classmethod
     def _from_wire(cls, data: Any, *, path: str = "") -> Self:
@@ -1005,6 +1190,31 @@ class Certificate:
             expires_at=wire.time("expires_at"),
             created_at=wire.time("created_at"),
             routes=tuple(wire.texts("routes")) if wire.raw("routes") is not None else (),
+            kind=wire.opt_text("kind") or "uploaded",
+            state=wire.opt_text("state") or "ready",
+            reason=wire.opt_text("reason"),
+            renews_at=wire.opt_time("renews_at"),
+            next_try=wire.opt_time("next_try"),
+            root=wire.opt_text("root"),
+        )
+
+    @classmethod
+    def _pending_from_wire(cls, data: Any, *, path: str = "") -> Self:
+        """A domain without a certificate (``pending`` of the list)."""
+        wire = _Wire(data, path, "Certificate")
+        return cls(
+            id=None,
+            domains=tuple(wire.texts("domains")),
+            issuer=None,
+            key_type=None,
+            not_before=None,
+            expires_at=None,
+            created_at=None,
+            routes=tuple(wire.texts("routes")) if wire.raw("routes") is not None else (),
+            kind=wire.text("kind"),
+            state=wire.text("state"),
+            reason=wire.opt_text("reason"),
+            next_try=wire.opt_time("next_try"),
         )
 
 

@@ -14,7 +14,8 @@
 //! which the voter accepts only from a control-plane certificate on `/peer/v1/admin`;
 //! `POST /v3/join` needs a join token and is checked by the join itself; every other route
 //! authenticates the bearer (401) and checks the caller's scope against the route's gate
-//! (403) before the body is read.
+//! (403) before the body is read. A streamed answer authenticates its bearer again while it
+//! lasts ([`WhileAuthenticated`]).
 
 pub mod apps_read; // P3 (P8: deliveries, P9: app_metrics)
 pub mod apps_write; // P2 (P9: metrics_push)
@@ -25,13 +26,16 @@ pub mod deploy; // P2
 pub mod deployments; // P2
 pub mod events; // P5
 pub mod info; // P1
+pub mod links; // 1.2.5 cluster links
 pub mod local; // P0 (unowned routes, see the file)
 pub mod machine_scale; // 1.2.2
 pub mod machines; // P6 (P9: cluster_metrics, metrics)
 pub mod runs; // P4 (P10: run usage)
 pub mod scope; // P1
 pub mod secrets; // P5
+pub mod shortages; // 1.2.6
 pub mod tokens; // P1
+pub mod update; // 1.2.4
 pub mod usage_webhook; // 1.2.3
 pub mod volumes; // P7
 pub mod webhooks; // P5
@@ -42,7 +46,7 @@ use super::ApiContext;
 use super::http::{self, ApiError, ApiResult, Caller, ConnInfo};
 use crate::auth::Principal;
 use crate::error::Error;
-use crate::types::TokenId;
+use crate::types::{TokenId, now_ms};
 use crate::v2::wire::Scope;
 use crate::v2::{API_VERSION_HEADER, API_VERSION_STR, CLUSTER_ID_HEADER, DAEMON_VERSION_HEADER};
 use axum::Router;
@@ -51,17 +55,21 @@ use axum::extract::{ConnectInfo, DefaultBodyLimit, FromRequest, MatchedPath, Sta
 use axum::http::{HeaderMap, HeaderValue, Method, Request, Response};
 use axum::middleware::Next;
 use axum::response::IntoResponse;
-use axum::routing::{any, get, post};
+use axum::routing::{any, delete, get, post};
+use hyper::body::Body as _;
 use std::collections::HashMap;
+use std::pin::Pin;
+use std::task::{Context, Poll};
+use std::time::Duration;
 
 /// Prefix of admin requests relayed by a member to a voter (`api::relay`).
 const RELAY_PREFIX: &str = "/peer/v1/admin";
-const NOT_INITIALISED: &str = "this daemon is not initialised: run `nca init` or `nca join`";
+const NOT_INITIALISED: &str = "this daemon is not initialised: run `nca setup` or `nca join`";
 /// The answer of a worker's Unix socket to a cluster call (v2.md §4, §11.13). A worker never
 /// relays one: anyone who can enrol a worker (an `infrastructure` key can) would otherwise be
 /// cluster admin through its socket.
 const WORKER_SOCKET: &str = "this machine is a worker: its local socket serves only this \
-     machine's commands (`nca status`, `init`, `join`, `machine leave`, `local-webhook`, `events \
+     machine's commands (`nca status`, `setup`, `join`, `machine leave`, `local-webhook`, `events \
      --daemon`); run cluster commands against a controller with an API key: `nca context add \
      NAME --endpoint https://<controller> --api-key-stdin`, then `nca --context NAME ...`";
 
@@ -149,6 +157,9 @@ pub fn router(ctx: ApiContext) -> Router {
             "/v3/quotas/{key}/{value}",
             get(quotas::get).put(quotas::put).delete(quotas::remove),
         )
+        // 1.2.5 cluster links
+        .route("/v3/links", get(links::list).post(links::add))
+        .route("/v3/links/{id}", delete(links::remove))
         // §11.10 crons and runs
         .route("/v3/jobs", get(crons::list))
         .route(
@@ -172,11 +183,15 @@ pub fn router(ctx: ApiContext) -> Router {
             "/v3/machine-scale",
             get(machine_scale::get).delete(machine_scale::remove),
         )
+        // 1.2.6
+        .route("/v3/shortages/{shortage_id}", post(shortages::failed))
         .route(
             "/v3/usage-webhook",
             get(usage_webhook::get).delete(usage_webhook::remove),
         )
         .route("/v3/usage-webhook:test", post(usage_webhook::test))
+        .route("/v3/update", get(update::get))
+        .route("/v3/update:start", post(update::start))
         // §11.13 local socket only
         .route("/v3/local/status", get(local::status))
         .route("/v3/local/init", post(local::init))
@@ -262,6 +277,7 @@ const VERBS: &[(&str, &[&str])] = &[
     ),
     ("/v3/machines/{id}", &["label", "drain"]),
     ("/v3/volumes/{volume_id}", &["done", "failed"]),
+    ("/v3/shortages/{shortage_id}", &["failed"]),
     ("/v3/tokens/{id}", &["confirm"]),
     ("/v3/jobs/{cron_id}", &["pause", "resume"]),
     ("/v3/runs/{run_id}", &["cancel"]),
@@ -288,7 +304,7 @@ pub fn gate(
     }
     if *method == Method::GET || *method == Method::HEAD {
         return match t {
-            "/v3/tokens" | "/v3/backup" | "/v3/restore-authority" => Admin,
+            "/v3/tokens" | "/v3/backup" | "/v3/restore-authority" | "/v3/update" => Admin,
             "/v3/info"
             | "/v3/cluster/status"
             | "/v3/cluster/resources"
@@ -304,6 +320,7 @@ pub fn gate(
         ("/v3/machines/{id}", Some("drain")) => InfraOrAdmin,
         ("/v3/machines/{id}", None) if *method == Method::DELETE => InfraOrAdmin,
         ("/v3/volumes/{volume_id}", Some(_)) => InfraOrAdmin,
+        ("/v3/shortages/{shortage_id}", Some(_)) => InfraOrAdmin,
         ("/v3/tokens/{id}", Some("confirm")) => TokenCreator,
         _ => Admin,
     }
@@ -383,6 +400,13 @@ fn percent_decode(s: &str) -> String {
 
 // ───────────────────────────── authentication ─────────────────────────────
 
+/// (1.2.5) A request of a cluster link, by the link's id: the leader's loop puts it on the
+/// requests a website gave it and serves them with this router. It is an extension of the
+/// request, so nothing that arrives on a socket can carry it. Such a request has no other
+/// identity: its bearer and every other credential on it are ignored.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LinkCaller(pub String);
+
 /// What [`authenticate`] learnt of a request before it answered.
 #[derive(Default)]
 struct Seen {
@@ -392,6 +416,8 @@ struct Seen {
     principal: Option<Principal>,
     /// A key that is not valid, refused with `403` (a socket-only route over TCP).
     bad_key: bool,
+    /// The bearer this machine authenticated the caller with, once the request is let in.
+    bearer: Option<String>,
 }
 
 /// Authenticates and serves one request. A `403` to a caller whose key was verified (or to
@@ -416,7 +442,14 @@ async fn auth(State(ctx): State<ApiContext>, req: Request<Body>, next: Next) -> 
     };
     let mut seen = Seen::default();
     let resp = match authenticate(&ctx, req, &mut seen).await {
-        Ok(Ok(req)) => next.run(req).await,
+        Ok(Ok(req)) => {
+            let resp = next.run(req).await;
+            match seen.bearer.take() {
+                Some(bearer) => WhileAuthenticated::wrap(resp, &ctx, bearer, &request_id),
+                None => resp,
+            }
+        }
+        // The voter that serves a relayed stream ends it.
         Ok(Err(relayed)) => relayed,
         Err(e) => ApiError(e).into_response(),
     };
@@ -464,6 +497,7 @@ async fn authenticate(
     let query = http::query_map(req.uri().query());
     let target = target(req.method(), &template, &path)?;
     let gate = gate(req.method(), &template, target.verb.as_deref(), &query);
+    let link = req.extensions().get::<LinkCaller>().cloned();
     let forwarded = req.extensions().get::<super::peer::PeerMachine>().is_some();
     let local = !forwarded
         && req
@@ -475,9 +509,23 @@ async fn authenticate(
         Some(verb) => format!("{method} {template}:{verb}"),
         None => format!("{method} {template}"),
     });
+    if let Some(LinkCaller(id)) = link {
+        let (_, state) = voter(ctx)?;
+        // The link's token row, by its id: gone with the link.
+        let id = TokenId(id);
+        let role = state
+            .token_record(&id)?
+            .filter(|t| t.usable(now_ms()))
+            .and_then(|t| t.scope())
+            .map(crate::auth::Role::of_scope)
+            .ok_or_else(|| Error::unauthenticated("this cluster link was removed"))?;
+        let principal = Principal::Token { id, role };
+        seen.principal = Some(principal.clone());
+        links::check_allowed(req.method(), &template, target.verb.as_deref(), gate)?;
+        req.headers_mut().remove(axum::http::header::AUTHORIZATION);
+        return authorize(state, req, principal, gate, &template, target).map(Ok);
+    }
     let bearer = http::bearer(req.headers())?;
-    let target_verb = target.verb.clone();
-    req.extensions_mut().insert(target);
 
     if gate == Gate::Local {
         if !local {
@@ -496,6 +544,7 @@ async fn authenticate(
             return Err(Error::forbidden("only on the local Unix socket"));
         }
         seen.principal = Some(Principal::Local);
+        req.extensions_mut().insert(target);
         req.extensions_mut().insert(Caller(Principal::Local));
         req.extensions_mut().insert(CallerScope(Scope::Admin));
         return Ok(Ok(req));
@@ -545,6 +594,7 @@ async fn authenticate(
         if bearer.is_none() {
             return Err(Error::unauthenticated("a join token is required"));
         }
+        req.extensions_mut().insert(target);
         req.extensions_mut().insert(Caller(Principal::Token {
             id: TokenId("join".into()),
             role: crate::auth::Role::Join,
@@ -559,6 +609,22 @@ async fn authenticate(
         None => return Err(Error::unauthenticated("a bearer token is required")),
     };
     seen.principal = Some(principal.clone());
+    let req = authorize(state, req, principal, gate, &template, target)?;
+    seen.bearer = bearer;
+    Ok(Ok(req))
+}
+
+/// What the scope of a verified caller allows: an API key's, the operator's, or (1.2.5) a cluster
+/// link's. The request then carries its caller, scope and target.
+fn authorize(
+    state: &crate::state::StateReader,
+    mut req: Request<Body>,
+    principal: Principal,
+    gate: Gate,
+    template: &str,
+    target: Target,
+) -> crate::Result<Request<Body>> {
+    let path = strip_relay(req.uri().path()).to_string();
     let caller_scope = scope::scope_of(&principal)?;
     if caller_scope == Scope::Deploy {
         let caller = Caller(principal.clone());
@@ -567,7 +633,7 @@ async fn authenticate(
         })?;
     } else if caller_scope == Scope::Billing {
         // 1.2.3: a billing key calls the routes of its own list only, whatever their gate.
-        if !quotas::billing_allows(req.method(), &template, target_verb.as_deref()) {
+        if !quotas::billing_allows(req.method(), template, target.verb.as_deref()) {
             return Err(Error::forbidden(format!(
                 "scope billing cannot call {} {template}",
                 req.method()
@@ -591,9 +657,102 @@ async fn authenticate(
             )
         })?;
     }
+    req.extensions_mut().insert(target);
     req.extensions_mut().insert(Caller(principal));
     req.extensions_mut().insert(CallerScope(caller_scope));
-    Ok(Ok(req))
+    Ok(req)
+}
+
+/// How often the bearer of an open stream is authenticated again.
+const STREAM_RECHECK: Duration = Duration::from_secs(1);
+
+/// A streamed answer (followed events and logs, a backup) that lasts only while its bearer
+/// would still be let in: the lookup of [`authenticate`] is made again when the stream starts
+/// and every [`STREAM_RECHECK`], so a key that was revoked, removed or expired ends it within
+/// that time of this machine applying the change. An NDJSON stream ends with its
+/// `{"error": ...}` line (v2.md §13), any other body is cut. A machine that left the serving
+/// group no longer sees revocations: its streams end `unavailable`.
+struct WhileAuthenticated {
+    body: Body,
+    recheck: tokio::time::Interval,
+    ctx: ApiContext,
+    bearer: String,
+    request_id: String,
+    ndjson: bool,
+    ended: bool,
+}
+
+impl WhileAuthenticated {
+    /// `resp` as it is when its whole body is already there.
+    fn wrap(
+        resp: Response<Body>,
+        ctx: &ApiContext,
+        bearer: String,
+        request_id: &str,
+    ) -> Response<Body> {
+        if resp.body().size_hint().exact().is_some() {
+            return resp;
+        }
+        let ndjson = resp
+            .headers()
+            .get(axum::http::header::CONTENT_TYPE)
+            .is_some_and(|v| v.as_bytes().starts_with(b"application/x-ndjson"));
+        let mut recheck = tokio::time::interval(STREAM_RECHECK);
+        recheck.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+        resp.map(|body| {
+            Body::new(WhileAuthenticated {
+                body,
+                recheck,
+                ctx: ctx.clone(),
+                bearer,
+                request_id: request_id.to_string(),
+                ndjson,
+                ended: false,
+            })
+        })
+    }
+
+    fn check(&self) -> crate::Result<()> {
+        let (cluster, state) = voter(&self.ctx)?;
+        scope::authenticate_bearer(cluster, state, &self.bearer).map(drop)
+    }
+}
+
+impl hyper::body::Body for WhileAuthenticated {
+    type Data = Bytes;
+    type Error = axum::Error;
+
+    fn poll_frame(
+        self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+    ) -> Poll<Option<Result<hyper::body::Frame<Bytes>, axum::Error>>> {
+        let this = self.get_mut();
+        if this.ended {
+            return Poll::Ready(None);
+        }
+        while this.recheck.poll_tick(cx).is_ready() {
+            if let Err(e) = this.check() {
+                this.ended = true;
+                // Releases what fed the stream (the event watch, the containers' logs).
+                this.body = Body::empty();
+                return Poll::Ready(Some(if this.ndjson {
+                    let line = runs::error_line(e, &this.request_id);
+                    Ok(hyper::body::Frame::data(line))
+                } else {
+                    Err(axum::Error::new(e))
+                }));
+            }
+        }
+        Pin::new(&mut this.body).poll_frame(cx)
+    }
+
+    fn is_end_stream(&self) -> bool {
+        self.ended || self.body.is_end_stream()
+    }
+
+    fn size_hint(&self) -> hyper::body::SizeHint {
+        self.body.size_hint()
+    }
 }
 
 // ───────────────────────────── handshake (v2.md §2) ─────────────────────────────
@@ -603,8 +762,8 @@ fn is_v3(path: &str) -> bool {
     p == "/v3" || p.starts_with("/v3/") || p.starts_with("/v3:")
 }
 
-/// Refuses a `/v2` request asking for another API version (`410 incompatible_api`) and
-/// names the API version and the cluster on every `/v2` answer.
+/// Refuses a `/v3` request asking for another API version (`410 incompatible_api`) and
+/// names the API version and the cluster on every `/v3` answer.
 pub async fn handshake(
     State(ctx): State<ApiContext>,
     req: Request<Body>,
@@ -773,7 +932,7 @@ struct JoinRequest {
     expected_role: Option<crate::v2::wire::MachineRole>,
 }
 
-/// `POST /v3/join` (replaces `/v1/join`): the 1.0.0 join, refused for another daemon
+/// `POST /v3/join`: the 1.0.0 join, refused for another daemon
 /// version. extend here: P1/P6 (facts, reserve, admin SANs of the joiner)
 async fn join(r: Req) -> ApiResult {
     let (cluster, _) = voter(&r.ctx)?;

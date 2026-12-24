@@ -1,0 +1,65 @@
+
+======== start (unlinked)  [16:14:29Z, 37.42, 31.52, 27.99]
+OBS start: 2026-12-22T16:14:29Z 16:14:29 up 2 days, 16:57,  2 users,  load average: 37.42, 31.52, 27.99
+OBS clone commit 29d2e159
+OBS binary /home/dev/nca127/rel/nca-125-5b6b96b6 8b2b553cb7e915d3b6d5df4a591dd8459569a604e4fec89964f09f9a46e31edd
+OBS nca version: nca 1.2.5 (admin API v3)
+OBS clusters up on the laptop before the start: 9
+
+======== a cluster of the same build without a link  [16:18:06Z, 30.33, 30.85, 28.53]
+[m1]$ nca setup 
+nca setup on m1: exit 0 after 6.48 s (load 31.66); output:
+cluster         m1 (id dcb6d9b5-abcb-411b-aa24-3fba4cc6f2f6)
+machine         0000000000000001 at 172.31.191.11:7400
+ca fingerprint  ae4610640b05d1d60da46c0f7218a12bb46380001b959aa3cba3cfea6c70f1ec
+api key         <admin key>
+[m2]$ nca join (after `nca machine invite --role controller` on m1)
+joined as machine 0000000000000002
+[m3]$ nca join (after `nca machine invite --role controller` on m1)
+joined as machine 0000000000000003
+OBS all 3 machines active and voters: True
+OBS POST /v3/deploy (direct) 200 {"action":"created","app_id":null,"changes":[{"action":"create","diff":{"connects_to":{"after":[],"before":null},"id":{"after":"web","before":null},"labels":{"after":{},"before":null},"max_runtime":{"after":null,"before":null},"pod_spec":{"after":{"command":["sh","-c","echo \"ok $STAMP\" > /tmp/inde
+OBS deployment ready
+OBS links: {"items":[],"next_page_token":null}
+OBS machines: [('0000000000000001', '172.31.191.11:7400', 'controller', 'active', 'leader'), ('0000000000000002', '172.31.191.12:7400', 'controller', 'active', 'follower'), ('0000000000000003', '172.31.191.13:7400', 'controller', 'active', 'follower')]
+OBS containers: {"m1": ["web/main/0 41a3e994bb1ce574bc9b65a57989aaf182fb03afce4c0b4e69b2960c4f7ca1f5 2026-12-22T16:18:31.600410655Z true"], "m2": ["web/main/1 c179f73eb45fe4c4ce1ef8e22b0b72c69f667c344b1836197d553ec42bfbb5e5 2026-12-22T16:18:31.843880911Z true"], "m3": ["web/main/2 42547dad113195626343c99b1081aa1fe7ddbebd7359c88aac5e0928c96421ac 2026-12-22T16:18:31.597785114Z true"]}
+listening sockets of m1 (unlinked), normalized:
+  tcp *:80 caddy
+  tcp 0.0.0.0:7400 nca
+  tcp 100.64.0.1:53 nca
+  tcp 127.0.0.11:* -
+  tcp 127.0.0.1:2019 caddy
+  tcp 127.0.0.1:2053 coredns
+  tcp 127.0.0.1:2054 nca
+  tcp 127.0.0.1:eph containerd
+  udp 0.0.0.0:7400 nca
+  udp 0.0.0.0:eph -
+  udp 100.64.0.1:53 nca
+  udp 127.0.0.11:* -
+  udp 127.0.0.1:2053 coredns
+  udp [::]:eph -
+listening sockets of m2 (unlinked), normalized:
+  tcp 0.0.0.0:7400 nca
+  tcp 100.64.1.1:53 nca
+  tcp 127.0.0.11:* -
+  tcp 127.0.0.1:eph containerd
+  udp 0.0.0.0:7400 nca
+  udp 0.0.0.0:eph -
+  udp 100.64.1.1:53 nca
+  udp 127.0.0.11:* -
+  udp [::]:eph -
+listening sockets of m3 (unlinked), normalized:
+  tcp 0.0.0.0:7400 nca
+  tcp 100.64.2.1:53 nca
+  tcp 127.0.0.11:* -
+  tcp 127.0.0.1:eph containerd
+  udp 0.0.0.0:7400 nca
+  udp 0.0.0.0:eph -
+  udp 100.64.2.1:53 nca
+  udp 127.0.0.11:* -
+  udp [::]:eph -
+
+======== teardown  [16:18:53Z, 28.37, 30.67, 28.60]
+removed every nca-l1b-* object; the logs stay in /home/dev/nca127/live-nca-l1b
+OBS left with prefix nca-l1b-: []
+OBS end: 2026-12-22T16:19:01Z 16:19:01 up 2 days, 17:02,  2 users,  load average: 26.82, 30.27, 28.49

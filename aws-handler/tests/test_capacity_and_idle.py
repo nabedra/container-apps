@@ -1,23 +1,18 @@
 """The AWS handler's ``capacity.needed`` and ``machine.idle`` runs, against moto (a fake EC2 API)
-and a stub cluster that speaks admin API v3. NOT verified against a real AWS account.
+and the harness's stub cluster. NOT verified against a real AWS account.
 
-Each test runs ``aws_handler.py`` as a process with one event, the way the cluster runs it.
+Each test runs ``nca_aws machines`` as a process with one event, the way the cluster runs it.
 Records: FT-305 (a run is repeated, so every step must be idempotent), SEC-302 (no key, token or
 bootstrap script in the output), and VMS-002 (the handler holds no machine bounds: it follows the
 ``reason``, ``room`` and ``needed`` of each event).
-
-The stub cluster of this file (``V3Api``) answers ``GET /v3/info`` and the few calls the handler
-makes under ``/v3``. The shared harness (``harness.py``) still has the retired ``/v2`` stub; this
-file does not use it, and no other test file is changed.
 """
 
 from __future__ import annotations
 
-import re
 import unittest
 from typing import Any
 
-from .harness import AwsFaults, FakeApi, HandlerCase, api_error, aws as aws_client, moto_url, ok, reset_moto
+from .harness import HandlerCase, api_error, ok
 
 # The SDK is importable once the harness has imported the fake cluster's ``support`` package.
 from nabedra_container_apps import aws as sdk_aws  # noqa: E402
@@ -75,54 +70,20 @@ def worker(machine_id: str, instance_id: str, state: str = "active") -> dict[str
     }
 
 
-class V3Api(FakeApi):
-    """The cluster calls the handler makes, answered the way ``docs/api/v3.md`` answers them.
-    ``machines`` is what ``GET /v3/machines`` lists."""
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.machines: list[dict[str, Any]] = []
-        self.fake.on("GET", "/v3/info", ok({
-            "api_version": 3, "cluster_id": self.fake.cluster_id, "cluster_name": "fake",
-            "daemon_version": "1.2.3", "machine_id": "00000000000000a1", "scope": "infrastructure"}))
-        self._routes = [
-            ("GET", re.compile(r"/v3/machines"), lambda r: {"items": list(self.machines)}),
-            ("POST", re.compile(r"/v3/machines:invite"), self._invite),
-            ("POST", re.compile(r"/v3/tokens/([^/:]+):confirm"), lambda r, i: {"id": i, "active": True}),
-            ("POST", re.compile(r"/v3/machines/([^/:]+):drain"), lambda r, m: {
-                "machine_id": m, "state": "completed", "message": None, "reason": None}),
-            ("DELETE", re.compile(r"/v3/machines/([^/:]+)"), lambda r, m: {"removed": True}),
-        ]
-
-    def requests(self, method: str | None = None, pattern: str | None = None) -> list[Any]:
-        return [r for r in super().requests(method, pattern) if r.path != "/v3/info"]
-
-    def paths(self) -> list[str]:
-        return [p for p in super().paths() if p != "GET /v3/info"]
-
-
 class V3Case(HandlerCase):
     """A fresh moto state and a fresh v3 stub cluster per test, and the helpers both handler
     suites below share. ``ENV`` is added to the environment of every handler run."""
 
     ENV: dict[str, str] = {}
     INSTANCE_TYPES = TYPES
-    api: V3Api
 
     def setUp(self) -> None:
-        # HandlerCase.setUp would start the retired /v2 stub; this starts the same pieces with the v3 one.
-        unittest.TestCase.setUp(self)
-        reset_moto()
-        self.api = V3Api()
-        self.addCleanup(self.api.stop)
-        self.aws = AwsFaults(moto_url())
-        self.addCleanup(self.aws.stop)
-        self.ec2 = aws_client("ec2")
+        super().setUp()
         self.zones = self.network()
         self.template = self.launch_template()
         self.config = {
-            "INSTANCE_TYPES": self.INSTANCE_TYPES, "SUBNETS": ",".join(self.zones.values()),
-            "LAUNCH_TEMPLATE": self.template,
+            "NCA_AWS_TYPES": self.INSTANCE_TYPES, "NCA_AWS_SUBNETS": ",".join(self.zones.values()),
+            "NCA_AWS_LAUNCH_TEMPLATE": self.template, "NCA_AWS_SECURITY_GROUPS": self.security_group(),
         }
 
     def run_handler(self, event: str, **env: str) -> Any:
@@ -184,14 +145,15 @@ class CapacityNeeded(V3Case):
         self.assertEqual(invites[0].headers["authorization"], "Bearer " + self.fake.api_key.text)
         bootstrap = self.api.invites[0]["bootstrap"]
         for instance in found:
-            self.assertEqual(self.user_data(instance["InstanceId"]), bootstrap)
+            self.assertBootstrap(self.user_data(instance["InstanceId"]), bootstrap)
             tags = self.tags_of(instance)
             self.assertEqual(tags.get("nca-cluster"), self.fake.cluster_id)
             self.assertEqual(tags.get("nca-event"), "101")
             self.assertEqual(tags.get("nca-shortage"), "sh-7")
 
     def test_an_arm64_only_shortage_gets_the_arm64_type(self) -> None:
-        result = self.launch({"architectures": ["arm64"]})
+        # the image of the template is for amd64
+        result = self.launch({"architectures": ["arm64"]}, NCA_AWS_LAUNCH_TEMPLATE="")
         self.assertExit(result)
         self.assertEqual({i["InstanceType"] for i in self.instances()}, {"m6g.xlarge"}, result.err)
 
@@ -458,27 +420,26 @@ class Vms002WithBoundsInTheEnvironment(Vms002Observations, V3Case):
     ENV = {"MIN_MACHINES": "5", "MAX_MACHINES": "1"}
 
 
-class AwsInfraHasNoBounds(unittest.TestCase):
+class AwsMachinesHasNoBounds(unittest.TestCase):
     ARGS: dict[str, Any] = {
-        "image": "ghcr.io/acme/nca-aws-handler:1.2.3", "subnets": {"us-east-1a": "subnet-0a1b2c3d"},
-        "launch_template": "nca-worker",
+        "image": "ghcr.io/acme/nca-aws:1.2.6", "subnets": ["subnet-0a1b2c3d"], "launch_template": "nca-worker",
     }
 
     def test_min_machines_and_max_machines_are_not_parameters(self) -> None:
-        with self.assertRaises(TypeError, msg="VMS-002 'aws.infra(min_machines=1) raises TypeError'"):
-            sdk_aws.infra(**self.ARGS, min_machines=1)  # type: ignore[call-arg]
-        with self.assertRaises(TypeError, msg="VMS-002 aws.infra(max_machines=1) raises TypeError"):
-            sdk_aws.infra(**self.ARGS, max_machines=1)  # type: ignore[call-arg]
+        with self.assertRaises(TypeError, msg="VMS-002 'aws.Machines(min_machines=1) raises TypeError'"):
+            sdk_aws.Machines("m5.xlarge", **self.ARGS, min_machines=1)  # type: ignore[call-arg]
+        with self.assertRaises(TypeError, msg="VMS-002 aws.Machines(max_machines=1) raises TypeError"):
+            sdk_aws.Machines("m5.xlarge", **self.ARGS, max_machines=1)  # type: ignore[call-arg]
         # control: the same call without them builds the job
-        self.assertEqual(sdk_aws.infra(**self.ARGS).id, "aws")
+        self.assertEqual(sdk_aws.Machines("m5.xlarge", **self.ARGS).id, "aws-machines")
 
     def test_the_job_has_neither_variable_in_env(self) -> None:
-        job = sdk_aws.infra(**self.ARGS, efs="fs-0123456789abcdef0")
+        job = sdk_aws.Machines("m5.xlarge", **self.ARGS)
         for name in ("MIN_MACHINES", "MAX_MACHINES"):
-            self.assertNotIn(name, dict(job.env), f"VMS-002 'the job aws.infra() returns has neither variable in env': {name}")
+            self.assertNotIn(name, dict(job.env), f"VMS-002 'the job aws.Machines() returns has neither variable in env': {name}")
             self.assertNotIn(name, job.to_dict()["env"], f"VMS-002 the job's wire form has {name} in env")
         # control: the variables the job does carry
-        self.assertIn("INSTANCE_TYPES", dict(job.env))
+        self.assertIn("NCA_AWS_TYPES", dict(job.env))
 
 
 if __name__ == "__main__":

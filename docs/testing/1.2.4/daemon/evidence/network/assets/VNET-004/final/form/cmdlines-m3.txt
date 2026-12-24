@@ -1,0 +1,10 @@
+/sbin/init 
+/usr/sbin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock 
+/usr/lib/systemd/systemd-journald 
+/usr/local/bin/nca daemon 
+/usr/bin/dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only 
+/usr/lib/systemd/systemd-logind 
+/usr/bin/containerd-shim-runc-v2 -namespace moby -id 68630d3713cf56a066426c0662b714e24b4a8c2615103a93bbcc4a33f4fee412 -address /run/containerd/containerd.sock 
+httpd -f -p 8080 -h /tmp 
+/usr/bin/containerd 
+sh -c for f in /proc/[0-9]*/cmdline; do tr "\0" " " <"$f" 2>/dev/null; echo; done 

@@ -1,0 +1,3 @@
+p1 on m1 container 135efaeed144 address 100.64.0.2
+p2 on m2 container 494d03270b16 address 100.64.1.2
+p3 on m3 container 93a61ecfbeee address 100.64.2.2

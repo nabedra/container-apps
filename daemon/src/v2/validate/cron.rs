@@ -107,11 +107,6 @@ fn occurs(path: &str, expr: &str, timezone: &str) -> Result<()> {
     }
 }
 
-/// Checks every state-independent rule of `spec`.
-pub fn validate(spec: &wire::Cron) -> Result<()> {
-    normalized(spec).map(|_| ())
-}
-
 /// The canonical declaration: defaults filled, the pod spec normalized, an interval written
 /// in its largest exact unit (`"300s"` -> `"5m"`) and a cron expression single-spaced
 /// (v2.md §8.6), `labels` sorted.
@@ -153,6 +148,11 @@ pub fn normalized(spec: &wire::Cron) -> Result<Value> {
     );
     m.insert("on".into(), serde_json::to_value(on)?);
     m.insert("infrastructure".into(), Value::from(spec.infrastructure));
+    // Only when it is set: a declaration without it stays what it was before 1.2.6, so the same
+    // deploy again changes nothing and an older daemon can read it.
+    if spec.aws_role {
+        m.insert("aws_role".into(), Value::Bool(true));
+    }
     m.insert("overlap".into(), Value::from(spec.overlap.clone()));
     m.insert("cron_id".into(), Value::String(spec.cron_id.clone()));
     m.insert("pod_spec".into(), pod);

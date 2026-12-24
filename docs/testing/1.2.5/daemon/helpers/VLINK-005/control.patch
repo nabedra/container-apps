@@ -1,0 +1,15 @@
+diff --git a/daemon/src/link/mod.rs b/daemon/src/link/mod.rs
+index c05b0891..4af75b94 100644
+--- a/daemon/src/link/mod.rs
++++ b/daemon/src/link/mod.rs
+@@ -365,6 +365,10 @@ impl Link {
+         if (waiting && bringing) || (trying && tried) {
+             return None;
+         }
++        // Negative control of VLINK-005: gives up after ten failed calls.
++        if self.failures >= 10 {
++            return None;
++        }
+         if now < self.paused_until {
+             return Some(self.paused_until);
+         }

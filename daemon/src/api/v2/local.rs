@@ -71,6 +71,7 @@ pub async fn status(r: Req) -> ApiResult {
                 "api_version": crate::v2::API_VERSION,
                 "machine": c.identity.machine,
                 "cluster_id": c.identity.cluster,
+                "cluster_name": cluster_name(c),
                 "voter": c.group_state().is_some(),
                 "role": role,
                 "leader": leader.as_ref().map(|l| l.id).or(known_id),
@@ -108,16 +109,18 @@ fn leader_at(
     (view.record.info.advertise == addr).then_some(view.record.id)
 }
 
-/// EDGE-003: the cluster this daemon is enrolled in, by name when known, always by id. The
-/// name comes from the replicated settings on a voter, else from the machine's view (a
-/// worker's view, cached in `local.db`, carries the settings).
+/// The name of the cluster this daemon is enrolled in, when known: from the machine's view
+/// (cached in `local.db`), else from the replicated settings a voter holds.
+fn cluster_name(c: &crate::NodeCluster) -> Option<String> {
+    c.view
+        .current()
+        .map(|v| v.settings.name.clone())
+        .or_else(|| Some(c.group_state()?.settings().ok()??.name))
+}
+
+/// EDGE-003: the cluster this daemon is enrolled in, by name when known, always by id.
 pub(crate) fn enrolled_cluster(c: &crate::NodeCluster) -> String {
-    let name = c
-        .group_state()
-        .and_then(|s| s.settings().ok().flatten())
-        .map(|s| s.name)
-        .or_else(|| c.view.current().map(|v| v.settings.name.clone()));
-    cluster_label(name.as_deref(), c.identity.cluster)
+    cluster_label(cluster_name(c).as_deref(), c.identity.cluster)
 }
 
 /// EDGE-003: a cluster as the refusals below name it.
@@ -128,12 +131,12 @@ pub(crate) fn cluster_label(name: Option<&str>, id: uuid::Uuid) -> String {
     }
 }
 
-/// EDGE-003, EDGE-030: the refusal of `nca init` (also with `--restore`) on a machine
+/// EDGE-003, EDGE-030: the refusal of `nca setup` with options (also `--restore`) on a machine
 /// enrolled in `cluster` (a [`cluster_label`]), from this daemon or, with the daemon
 /// stopped, from the CLI.
 pub(crate) fn init_refused(cluster: &str) -> Error {
     Error::conflict(format!(
-        "this machine already belongs to {cluster}; nca init does not start another cluster here"
+        "this machine already belongs to {cluster}; nca setup does not start another cluster here"
     ))
 }
 
@@ -202,10 +205,19 @@ pub(crate) fn left_message(left: &crate::cluster::LeftRecord) -> String {
 /// trying each until the leader takes it; a worker identity may forward this one command
 /// only. A machine holding a local persistent volume is refused as its drain is, with the one
 /// message of `state::drain` that names each app and volume (decision 46): checked from
-/// committed state by the machine itself when it holds that state (a voter or a standby), and
-/// by the voter that takes a forwarded leave in every case (`api::peer::propose`), where a
-/// worker's leave is decided. Body `{}`; answer `{"machine_id", "state": "leaving"}`, and
-/// `{"machine_id", "state": "left"}` again on a machine that has already left.
+/// committed state by a voter for its own leave, and by the voter that takes a forwarded leave
+/// (`api::peer::propose`), where the leave of a worker or a standby is decided. Body `{}`;
+/// answer `{"machine_id", "state": "leaving"}`, and `{"machine_id", "state": "left"}` again on
+/// a machine that has already left.
+///
+/// IDM-003: a repeat on a machine whose leave is under way starts nothing (no proposal, no
+/// audit line) and asks nothing of the cluster, as this machine may already be out of the
+/// voter set: it answers `{"machine_id", "state": "leaving", "already_leaving": true}` from
+/// this machine's own knowledge ([`leave_under_way`]), and the CLI waits for that leave as
+/// the first call does. Leaves of this machine are taken one at a time, so a repeat that
+/// arrives while the first is being decided waits for its outcome: accepted, the repeat
+/// answers as above; refused, the repeat is decided again as the first was. A voter that answers
+/// `gone` says the leave has ended and this daemon has yet to learn it: the same answer.
 pub async fn leave(r: Req) -> ApiResult {
     if !r.body.iter().all(u8::is_ascii_whitespace) {
         let _: serde_json::Map<String, serde_json::Value> = r.json()?;
@@ -222,6 +234,15 @@ pub async fn leave(r: Req) -> ApiResult {
         return Err(Error::unavailable("this daemon is not initialised: nothing to leave").into());
     };
     let me = cluster.identity.machine;
+    let _one_at_a_time = cluster.leave.lock().await;
+    let already_leaving = json!({
+        "machine_id": me.to_string(),
+        "state": "leaving",
+        "already_leaving": true,
+    });
+    if leave_under_way(cluster, me).await? {
+        return ok(&already_leaving);
+    }
     let command = crate::types::Command::SetMachineState {
         id: me,
         state: Some(crate::types::OperationalState::Leaving),
@@ -235,10 +256,12 @@ pub async fn leave(r: Req) -> ApiResult {
         .filter(|raft| raft.membership().voters.contains(&me));
     // Decision 46, EDGE-302: a machine that stores a local persistent volume cannot leave, as
     // it cannot be drained; the refusal names each app and volume (`state::drain`'s check).
-    // A voter or a standby holds the committed state that check reads (the volume rows and
-    // the local volume homes) and checks it after a read barrier; a worker holds none (its
-    // view lists no local volume home), so the voter that takes its leave decides.
-    if let (Some(raft), Some(state)) = (cluster.raft.as_ref(), cluster.group_state()) {
+    // A voter checks the committed state that check reads (the volume rows and the local
+    // volume homes) after a read barrier. Any other machine forwards its leave and the voter
+    // that takes it decides: a worker holds no such state (its view lists no local volume
+    // home), and a standby's copy may still be catching up with the log after its join, so
+    // its own barrier could refuse the leave of a cluster that has a leader and a quorum.
+    if let (Some(raft), Some(state)) = (voter, cluster.group_state()) {
         raft.read_barrier().await?;
         let reader = state.clone();
         let vacate = crate::state::drain::Vacate::Leave;
@@ -257,9 +280,40 @@ pub async fn leave(r: Req) -> ApiResult {
             // written, by the voter that takes it (`api::peer::propose`).
             r.audit("machine.left", &format!("machine/{me}"));
         }
-        None => forward_to_voters(&r, cluster, command).await?,
+        None => match forward_to_voters(&r, cluster, command).await {
+            Err(e) if e.code == crate::ErrorCode::Gone => return ok(&already_leaving),
+            forwarded => forwarded?,
+        },
     }
     ok(&json!({"machine_id": me.to_string(), "state": "leaving"}))
+}
+
+/// Whether the leave of this machine `me` is under way, from what this machine holds itself
+/// (no leader, no read barrier): its record is `Leaving` in its copy of the replicated state
+/// (a controller; the copy keeps what it applied after the machine left the Raft group) or
+/// in its last view (any machine). The state is committed in both, and a machine never
+/// moves out of `Leaving` (`state::machines::set_state`), so either answer is final.
+async fn leave_under_way(
+    cluster: &crate::NodeCluster,
+    me: crate::types::MachineId,
+) -> crate::Result<bool> {
+    let in_view = cluster.view.current().map(|v| v.record.state);
+    let copy = cluster
+        .state
+        .clone()
+        .filter(|_| cluster.identity.control_plane());
+    let in_state = match copy {
+        Some(reader) => crate::probe::blocking(move || reader.machine(me))
+            .await
+            .map_err(Error::internal)??
+            .map(|m| m.state),
+        None => None,
+    };
+    Ok(is_leaving(in_state) || is_leaving(in_view))
+}
+
+fn is_leaving(state: Option<crate::types::OperationalState>) -> bool {
+    state == Some(crate::types::OperationalState::Leaving)
 }
 
 /// Refuses the leave of the only voter `me` unless a standby controller can take its seat.
@@ -281,8 +335,14 @@ fn leave_keeps_quorum(
     Ok(())
 }
 
+/// How long a leave that every voter refuses is tried again, and how often.
+const LEAVE_REFUSED_FOR: std::time::Duration = std::time::Duration::from_secs(5);
+const LEAVE_RETRY: std::time::Duration = std::time::Duration::from_millis(100);
+
 /// A member without Raft hands `command` to the voters it knows (`POST /peer/v1/propose`),
 /// one at a time: a voter that is not the leader answers `unavailable` and the next is tried.
+/// A voter that has not fetched the roster with a machine that just joined refuses it
+/// (`forbidden`), so a refusal is final only after [`LEAVE_REFUSED_FOR`].
 async fn forward_to_voters(
     r: &Req,
     cluster: &crate::NodeCluster,
@@ -300,36 +360,46 @@ async fn forward_to_voters(
     })?;
     let bind = crate::api::client::listen_bind(r.ctx.cfg.listen);
     let timeout = r.ctx.cfg.propose_timeout + std::time::Duration::from_secs(5);
-    let mut last = Error::unavailable("no voter answered");
-    for addr in voters {
-        let tls = crate::api::http::peer_tls(cluster, addr)?;
-        let req = axum::http::Request::builder()
-            .method(axum::http::Method::POST)
-            .uri("/peer/v1/propose")
-            .header(axum::http::header::HOST, addr.to_string())
-            .header(axum::http::header::CONTENT_TYPE, "application/json")
-            .body(http_body_util::Full::new(axum::body::Bytes::from(
-                body.clone(),
-            )))
-            .map_err(|e| Error::internal(format!("request: {e}")))?;
-        let answer = match crate::api::http::send_from(bind, addr, Some(tls), req, timeout).await {
-            Ok(resp) => crate::api::http::collect(resp, timeout).await,
-            Err(e) => Err(e),
-        };
-        let (status, bytes) = match answer {
-            Ok(a) => a,
-            Err(e) => {
-                last = e;
-                continue;
+    let give_up = tokio::time::Instant::now() + LEAVE_REFUSED_FOR;
+    loop {
+        let mut last = Error::unavailable("no voter answered");
+        let mut refused = None;
+        for addr in voters.iter().copied() {
+            let tls = crate::api::http::peer_tls(cluster, addr)?;
+            let req = axum::http::Request::builder()
+                .method(axum::http::Method::POST)
+                .uri("/peer/v1/propose")
+                .header(axum::http::header::HOST, addr.to_string())
+                .header(axum::http::header::CONTENT_TYPE, "application/json")
+                .body(http_body_util::Full::new(axum::body::Bytes::from(
+                    body.clone(),
+                )))
+                .map_err(|e| Error::internal(format!("request: {e}")))?;
+            let answer =
+                match crate::api::http::send_from(bind, addr, Some(tls), req, timeout).await {
+                    Ok(resp) => crate::api::http::collect(resp, timeout).await,
+                    Err(e) => Err(e),
+                };
+            let (status, bytes) = match answer {
+                Ok(a) => a,
+                Err(e) => {
+                    last = e;
+                    continue;
+                }
+            };
+            match crate::api::http::decode_peer::<crate::raft::ForwardAnswer>(status, &bytes) {
+                Ok(a) => return a.response.map(|_| ()),
+                Err(e) if e.code == crate::ErrorCode::Unavailable => last = e,
+                Err(e) if e.code == crate::ErrorCode::Forbidden => refused = Some(e),
+                Err(e) => return Err(e),
             }
-        };
-        match crate::api::http::decode_peer::<crate::raft::ForwardAnswer>(status, &bytes) {
-            Ok(a) => return a.response.map(|_| ()),
-            Err(e) if e.code == crate::ErrorCode::Unavailable => last = e,
-            Err(e) => return Err(e),
+        }
+        match refused {
+            None => return Err(last),
+            Some(e) if tokio::time::Instant::now() >= give_up => return Err(e),
+            Some(_) => tokio::time::sleep(LEAVE_RETRY).await,
         }
     }
-    Err(last)
 }
 
 #[derive(serde::Deserialize)]

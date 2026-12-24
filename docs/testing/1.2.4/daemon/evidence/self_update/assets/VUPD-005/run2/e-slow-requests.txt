@@ -1,0 +1,16 @@
+# first check (product 12af2d56)
+docs/testing/1.2.4/daemon/evidence/self_update/assets/VUPD-005/e sent 1728 failed 1 max_ms 2002.4 >500ms 10 >1000ms 10 max_late_ms 31.8
+  kill at 8.813 s after start
+   sent 8.492 s after start (-0.321 s from kill) ms 1013.2 status 200 error None
+   sent 8.689 s after start (-0.124 s from kill) ms 1006.0 status 200 error None
+   sent 8.890 s after start (+0.077 s from kill) ms 1008.3 status 200 error None
+   sent 9.089 s after start (+0.276 s from kill) ms 1004.7 status 200 error None
+   sent 9.289 s after start (+0.476 s from kill) ms 1007.5 status 200 error None
+   sent 9.492 s after start (+0.679 s from kill) ms 1015.3 status 200 error None
+   sent 9.589 s after start (+0.776 s from kill) ms 2002.4 status None error TimeoutError: timed out
+   sent 10.689 s after start (+1.876 s from kill) ms 1006.4 status 200 error None
+   sent 10.889 s after start (+2.076 s from kill) ms 1006.1 status 200 error None
+   sent 11.089 s after start (+2.276 s from kill) ms 1004.4 status 200 error None
+# second check (product 573ac3c5)
+run2/e sent 1624 failed 0 max_ms 16.0 >500ms 0 >1000ms 0 max_late_ms 1.9
+  kill at 6.431 s after start

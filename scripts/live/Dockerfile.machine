@@ -1,7 +1,7 @@
 # One "machine" of the live check (plans/1.0.0.md, Tests, "Live check"): Debian with systemd as
 # PID 1, its own Docker Engine (docker-in-docker, cgroup v2) and the tools the daemon calls
-# (`nft` in the inet family, `ip`, `journalctl`). The `nca` binary is copied in by run.sh and
-# installed with `nca install`, so the daemon runs under real systemd as in production.
+# (`nft` in the inet family, `ip`, `journalctl`). The `nca` binary is copied in, and
+# `nca setup` or `nca join` installs the daemon, so it runs under real systemd as in production.
 # Run privileged with --cgroupns=private, tmpfs on /run and /run/lock, and a volume on
 # /var/lib/docker (overlay2 cannot sit on the container's own overlay root).
 FROM debian:trixie-slim

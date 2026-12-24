@@ -1,0 +1,88 @@
+Started UTC: 2026-12-24T13:50:55Z
+Harness exit: 0
+host = 7.0.0-1021-aws, 8 CPUs, 30 GB
+seconds = 565
+result = passed
+why = PASS
+
+[product binary.sha256]
+14edcd0c2f597b45dbfd5dbf923322774ae84299efc06440ed4159ababeba0ec
+
+[product uptime.txt]
+run exit 0
+analyze exit 0
+
+[product run.log]
+[    0.0s] uptime start: 13:53:19 up 2 min,  0 users,  load average: 1.55, 0.66, 0.25
+[    0.0s] machines: [["01", "[address]:7400", true, "active"], ["02", "[address]:7400", true, "active"], ["03", "[address]:7400", false, "active"]]
+[    0.1s] leader m1, log index 42, event seq 6 before the deploy
+[    0.1s] mark deploy3 {}
+[    7.7s] pods: [{"id": "web:0:44", "slot": 0, "machine": "m1", "state": "ready", "ready": true, "addresses": ["[address]"], "generation": 1}, {"id": "web:1:44", "slot": 1, "machine": "m2", "state": "ready", "ready": true, "addresses": ["[address]"], "generation": 1}, {"id": "web:2:44", "slot": 2, "machine": "m3", "state": "ready", "ready": true, "addresses": ["[address]"], "generation": 1}]
+[    8.0s] mark route_ready {}
+[    8.0s] load gate: 1-minute load average 2.2 after waiting 0 s (limit 14.0)
+[    8.0s] mark load_start {"planned_start": 1798120410.2166853}
+[   26.0s] uptime timed_start: 13:53:45 up 2 min,  0 users,  load average: 1.71, 0.79, 0.31
+[   26.0s] precondition read from the API at 1798120425.221: ready slots [0, 1, 2] -> ok
+[   26.0s] mark c1_off_asked {"slot": 0, "machine": "m1"}
+[   26.1s] toggle slot 0 on m1: not ready (file set at 1798120425.339)
+[   37.6s] cycle 1, not ready: listed [1, 2], last change read at 1798120436.722; holding until +24.9 s
+[   62.6s] mark c1_on_asked {"slot": 0}
+[   62.7s] toggle slot 0 on m1: ready (file set at 1798120461.978)
+[   67.7s] cycle 1, ready again: listed [0, 1, 2], last change read at 1798120466.741; holding until +24.8 s
+[   92.8s] mark c2_off_asked {"slot": 2, "machine": "m3"}
+[   92.9s] toggle slot 2 on m3: not ready (file set at 1798120492.114)
+[  107.9s] cycle 2, not ready: listed [0, 1], last change read at 1798120506.786; holding until +24.7 s
+[  132.6s] mark c2_on_asked {"slot": 2}
+[  132.8s] toggle slot 2 on m3: ready (file set at 1798120532.002)
+[  137.8s] cycle 2, ready again: listed [0, 1, 2], last change read at 1798120536.807; holding until +24.8 s
+[  163.0s] mark scale5_asked {}
+[  163.6s] scale 5: listed [0, 1, 2, 3, 4], last change read at 1798120562.719; holding until +24.9 s
+[  189.4s] mark scale2_asked {}
+[  191.0s] scale 2: listed [0, 1], last change read at 1798120588.730; holding until +23.5 s
+[  214.9s] mark end_of_steps {}
+m1: 4100 requests written
+m2: 4100 requests written
+[  216.0s] mark load_stopped {}
+[  216.6s] uptime end: 13:56:55 up 5 min,  0 users,  load average: 0.14, 0.48, 0.27
+[  216.8s] truth: 88 log rows, 32 events
+
+[control binary.sha256]
+b019ea5d49e34f61d9a17891a9f046d24da6deb2b80fa0c173ca61552093e919
+
+[control uptime.txt]
+run ended with 0
+analyze ended with 1
+
+[control run.log]
+[    0.0s] uptime start: 13:57:29 up 6 min,  0 users,  load average: 0.69, 0.58, 0.31
+[    0.0s] machines: [["01", "[address]:7400", true, "active"], ["02", "[address]:7400", true, "active"], ["03", "[address]:7400", false, "active"]]
+[    0.1s] leader m1, log index 42, event seq 6 before the deploy
+[    0.1s] mark deploy3 {}
+[    7.7s] pods: [{"id": "web:0:44", "slot": 0, "machine": "m1", "state": "ready", "ready": true, "addresses": ["[address]"], "generation": 1}, {"id": "web:1:44", "slot": 1, "machine": "m2", "state": "ready", "ready": true, "addresses": ["[address]"], "generation": 1}, {"id": "web:2:44", "slot": 2, "machine": "m3", "state": "ready", "ready": true, "addresses": ["[address]"], "generation": 1}]
+[    8.0s] mark route_ready {}
+[    8.0s] load gate: 1-minute load average 1.49 after waiting 0 s (limit 14.0)
+[    8.0s] mark load_start {"planned_start": 1798120660.1962523}
+[   26.0s] uptime timed_start: 13:57:55 up 6 min,  0 users,  load average: 1.16, 0.72, 0.36
+[   26.0s] precondition read from the API at 1798120675.200: ready slots [0, 1, 2] -> ok
+[   26.0s] mark c1_off_asked {"slot": 0, "machine": "m1"}
+[   26.1s] toggle slot 0 on m1: not ready (file set at 1798120675.329)
+[   37.6s] cycle 1, not ready: listed [1, 2], last change read at 1798120686.601; holding until +24.8 s
+[   62.6s] mark c1_on_asked {"slot": 0}
+[   62.7s] toggle slot 0 on m1: ready (file set at 1798120711.968)
+[   67.7s] cycle 1, ready again: listed [0, 1, 2], last change read at 1798120716.619; holding until +24.7 s
+[   92.5s] mark c2_off_asked {"slot": 2, "machine": "m3"}
+[   92.6s] toggle slot 2 on m3: not ready (file set at 1798120741.849)
+[  107.6s] cycle 2, not ready: listed [0, 1], last change read at 1798120756.616; holding until +24.8 s
+[  132.6s] mark c2_on_asked {"slot": 2}
+[  132.8s] toggle slot 2 on m3: ready (file set at 1798120782.003)
+[  137.8s] cycle 2, ready again: listed [0, 1, 2], last change read at 1798120786.640; holding until +24.6 s
+[  162.8s] mark scale5_asked {}
+[  164.3s] scale 5: listed [0, 1, 2, 3, 4], last change read at 1798120813.207; holding until +24.7 s
+[  190.0s] mark scale2_asked {}
+[  191.5s] scale 2: listed [0, 1], last change read at 1798120839.227; holding until +23.5 s
+[  215.5s] mark end_of_steps {}
+m2: 4111 requests written
+m1: 4111 requests written
+[  216.5s] mark load_stopped {}
+[  217.2s] uptime end: 14:01:06 up 9 min,  0 users,  load average: 0.37, 0.59, 0.38
+[  217.3s] truth: 88 log rows, 31 events

@@ -1,0 +1,22 @@
+commit 34cdfdc3e428c67a15f6d6d8d976acc6e51d456f
+fatal: couldn't find remote ref 982a4fc9
+fatal: ambiguous argument '982a4fc9^{commit}': unknown revision or path not in the working tree.
+Use '--' to separate paths from revisions, like this:
+'git <command> [<revision>...] -- [<file>...]'
+product commit 982a4fc9^{commit}
+fatal: bad revision '982a4fc9'
+DIFFERENT from 982a4fc9:
+fatal: bad revision '982a4fc9'
+product binary sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd, nca 1.2.5
+the same bytes as the shipping binary
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+kernel 7.0.0-1024-azure x86_64, 4 CPUs
+docker 29.4.2
+ 10:42:55 up 9 min,  0 users,  load average: 1.78, 1.19, 0.64
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root       145G   63G   82G  44% /
+programs: sudo=/usr/bin/sudo wg=absent nft=/usr/sbin/nft ip=/usr/sbin/ip tcpdump=/usr/bin/tcpdump python3=/usr/bin/python3 
+modules: br_netfilter vxlan wireguard 
+listening: 127.0.0.54:53 127.0.0.53%lo:53 10.1.1.155%eth0:68 127.0.0.1:323 [::1]:323 127.0.0.54:53 127.0.0.53%lo:53 0.0.0.0:22 [::]:22 
+images as the workflow left them: nca-live-machine:1 python:3.11-slim-bookworm ghcr.io/dependabot/dependabot-updater-core:latest ghcr.io/github/gh-aw-firewall/squid:latest ghcr.io/github/gh-aw-firewall/agent:latest ghcr.io/github/gh-aw-firewall/api-proxy:latest ghcr.io/github/gh-aw-mcpg:latest nginx:stable-alpine nginx:mainline-alpine ghcr.io/github/github-mcp-server:latest caddy:2.11.3 coredns/coredns:1.13.1 registry:2.8.3 busybox:stable 
+installed before the check: wireguard-tools

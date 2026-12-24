@@ -1,0 +1,20 @@
+93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd  /home/runner/nca127/live-nca-c211/nca
+    0s networks nca-c211-net (172.31.226.0/24) and nca-c211-out (198.18.226.0/24), firewall, website
+    5s client and registry
+    7s machine m1
+   13s machine m2
+   20s machine m3
+   28s nca setup on m1
+nca setup on m1: exit 0 after 1.53 s (load 1.60); output:
+cluster         m1 (id 41a3f289-6761-4bcc-88cf-496d900f65a6)
+machine         0000000000000001 at 172.31.226.11:7400
+ca fingerprint  adfcd8ab2d54f88920d5ae0410df56b286a9fa97ea8d6bcc78b69610950163a9
+api key         <admin key>
+   29s nca join on m2 (controller --ingress)
+joined as machine 0000000000000002
+   31s nca join on m3 (controller )
+joined as machine 0000000000000003
+m1	0000000000000001	controller	leader	ingress	active	172.31.226.11
+m2	0000000000000002	controller	follower	ingress	active	172.31.226.12
+m3	0000000000000003	controller	follower	-	active	172.31.226.13
+   36s ready;  10:48:05 up 9 min,  0 users,  load average: 1.36, 1.20, 0.67

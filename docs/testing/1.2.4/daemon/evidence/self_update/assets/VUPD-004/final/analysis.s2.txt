@@ -1,0 +1,132 @@
+
+######## s2
+vars {'leader': 'm1', 'followers': 'm2 m3', 'fail': 'm2', 'fail_id': '0000000000000002', 'pod_target': '"100.64.2.2:8080 web:2:58 m3"', 't0': '1798027810.938'}
+marks:
+    1798027654.317 C: 42 GB free (load 10.67 12.39 9.29)
+    1798027654.433 clusters up before mine: 3 (load 10.67 12.39 9.29)
+    1798027654.441 up (load 10.67 12.39 9.29)
+     12:07:34 up 3 days, 12:50,  2 users,  load average: 10.67, 12.39, 9.29
+    nca-u1-source nca-u1-registry nca-u1-client nca-u1-m5 nca-u1-m4 nca-u1-m3 nca-u1-m2 nca-u1-m1 nca-l3-m4 nca-u5-source nca-l3-m3 nca-l3-m2 nca-u5-registry nca-u5-client nca-l3-m1 nca-l3-registry nca-u5-m4 nca-l3-client nca-l3-web nca-l3-fw nca-u5-m3 nca-u5-m2 nca-u5-m1 buildx_buildkit_nabedra-meter-arm-verify0 
+    3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc  /home/dev/nca127/live-nca-u4/nca
+    1798027749.707 leader m1, followers m2 m3, failing m2 (0000000000000002) (load 11.13 12.84 9.81)
+    1798027753.637 pod-address client target: 100.64.2.2:8080 web:2:58 m3 (load 11.60 12.91 9.84)
+    1798027755.249 clients started; deploy endpoint https://172.31.204.11:7400 (m1) (load 11.60 12.91 9.84)
+     12:10:10 up 3 days, 12:53,  2 users,  load average: 6.59, 11.26, 9.45
+    1798027810.102 start (load 6.59 11.26 9.45)
+    1798027935.656 wait first done (load 6.27 9.35 8.96)
+    1798028055.955 observation at 245.0 s after start (load 5.63 8.25 8.61)
+    1798028078.587 end (load 6.94 8.35 8.63)
+     12:14:38 up 3 days, 12:58,  2 users,  load average: 6.94, 8.35, 8.63
+update.started at 1798027811.157 (0.22 s after the start call)
+update events:
+          0.0 update.available         None {"source": "https://172.31.204.40:8443", "version": "1.2.6"}
+          0.0 update.started           None {"from": ["1.2.5"], "version": "1.2.6"}
+       123.23 update.machine_failed    m2 {"machine_id": "0000000000000002", "reason": "nca 1.2.6 started but was not an active member of the cluster within 2 minutes; nca 1.2.5 was put back", "version": "1.2.6"}
+       123.23 update.stopped           m2 {"machine_id": "0000000000000002", "reason": "machine 0000000000000002 could not be updated: nca 1.2.6 started but was not an active member of the cluster within 2 minutes; nca 1.2.5 was put back", "version": "1.2.6"}
+machine events after start:
+         5.77 machine.suspected        m2
+        64.74 machine.lost             m2
+       122.74 machine.ready            m2
+       239.61 machine.idle             m4
+watch errors 0 []
+start answered: {'state': 'updating', 'target': '1.2.6', 'version': '1.2.5'}
+status.stop: state=stopped version=1.2.5 target=1.2.6 automatic=False
+    reason: machine 0000000000000002 could not be updated: nca 1.2.6 started but was not an active member of the cluster within 2 minutes; nca 1.2.5 was put back
+    last_check: ('update', 'nca 1.2.6 is a newer release; the cluster moves to it')
+    m1 controller 1.2.5 waiting  None
+    m2 controller 1.2.5 failed   nca 1.2.6 started but was not an active member of the cluster within 2 minutes; nca 1.2.5 was put back
+    m3 controller 1.2.5 waiting  None
+    m4 worker     1.2.5 waiting  None
+    m5 worker     1.2.5 waiting  None
+    nca machines (name, state, version, last seen behind the newest, s): [('m1', 'active', '1.2.5', 0.0), ('m2', 'active', '1.2.5', 0.0), ('m3', 'active', '1.2.5', 0.0), ('m4', 'active', '1.2.5', 0.0), ('m5', 'active', '1.2.5', 0.0)]
+status.after: state=stopped version=1.2.5 target=1.2.6 automatic=False
+    reason: machine 0000000000000002 could not be updated: nca 1.2.6 started but was not an active member of the cluster within 2 minutes; nca 1.2.5 was put back
+    last_check: ('update', 'nca 1.2.6 is a newer release; the cluster moves to it')
+    m1 controller 1.2.5 waiting  None
+    m2 controller 1.2.5 failed   nca 1.2.6 started but was not an active member of the cluster within 2 minutes; nca 1.2.5 was put back
+    m3 controller 1.2.5 waiting  None
+    m4 worker     1.2.5 waiting  None
+    m5 worker     1.2.5 waiting  None
+    nca machines (name, state, version, last seen behind the newest, s): [('m1', 'active', '1.2.5', 0.0), ('m2', 'active', '1.2.5', 0.0), ('m3', 'active', '1.2.5', 0.0), ('m4', 'active', '1.2.5', 0.0), ('m5', 'active', '1.2.5', 0.0)]
+installed binary and unit (facts):
+    before m1 inode=4028892 mtime=1798027728 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1568 state=active version=nca_1.2.5_(admin_API_v3)_
+    before m2 inode=4028925 mtime=1798027728 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1580 state=active version=nca_1.2.5_(admin_API_v3)_
+    before m3 inode=4028949 mtime=1798027728 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1576 state=active version=nca_1.2.5_(admin_API_v3)_
+    before m4 inode=4028975 mtime=1798027728 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1573 state=active version=nca_1.2.5_(admin_API_v3)_
+    before m5 inode=4028989 mtime=1798027728 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1578 state=active version=nca_1.2.5_(admin_API_v3)_
+    after  m1 inode=4028892 mtime=1798027728 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1568 state=active version=nca_1.2.5_(admin_API_v3)_
+    after  m2 inode=4012085 mtime=1798027932 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=5264 state=active version=nca_1.2.5_(admin_API_v3)_
+    after  m3 inode=4028949 mtime=1798027728 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1576 state=active version=nca_1.2.5_(admin_API_v3)_
+    after  m4 inode=4028975 mtime=1798027728 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1573 state=active version=nca_1.2.5_(admin_API_v3)_
+    after  m5 inode=4028989 mtime=1798027728 size=38835608 sha256=3d4b1a357f370c47d35508926375092d27c846eb4c8f73162c91579a0bb894bc pid=1578 state=active version=nca_1.2.5_(admin_API_v3)_
+    m1: binary same before and after: True
+    m2: binary same before and after: False
+    m3: binary same before and after: True
+    m4: binary same before and after: True
+    m5: binary same before and after: True
+1 s samples of the installed binary (inode mtime size) and main PID; one line per change:
+    m1: 252 samples -1.09..255.46 s, 1 different binaries
+            -1.09 binary=('4028892', '1798027728', '38835608') pid=1568 active  beside=
+    m2: 251 samples -1.08..255.47 s, 3 different binaries
+            -1.08 binary=('4028925', '1798027728', '38835608') pid=1580 active  beside=
+             0.99 binary=('4028925', '1798027728', '38835608') pid=1580 active  beside=.nca.new,
+             2.02 binary=('4033727', '1798027812', '30') pid=2964 active pending.json, beside=.nca.previous,
+           121.92 binary=('4033727', '1798027812', '30') pid=2964 active failed.json,rollback.json, beside=.nca.previous,.nca.tmp,
+           123.03 binary=('4012085', '1798027932', '38835608') pid=5264 active failed.json, beside=.nca.previous,
+    m3: 252 samples -1.08..255.43 s, 1 different binaries
+            -1.08 binary=('4028949', '1798027728', '38835608') pid=1576 active  beside=
+    m4: 252 samples -1.09..255.42 s, 1 different binaries
+            -1.09 binary=('4028975', '1798027728', '38835608') pid=1573 active  beside=
+    m5: 252 samples -1.08..255.48 s, 1 different binaries
+            -1.08 binary=('4028989', '1798027728', '38835608') pid=1578 active  beside=
+daemon gaps from the journals (away_s):
+    m1: []
+    m2: [('12:10:12.544', '12:12:13.715', 121.171)]
+    m3: []
+    m4: []
+    m5: []
+containers per machine, before -> after (same id and start time / gone / new):
+    m1: same 3, gone 2, new 5; web before [('web/main/0', '388ba060c731', 'running')] after [('web/main/0', '388ba060c731', 'running')]
+    m2: same 2, gone 6, new 0; web before [('web/main/1', 'fd5c9caa525b', 'running')] after []
+    m3: same 1, gone 0, new 2; web before [('web/main/2', '87b3fb1a74e4', 'running')] after [('web/main/2', '87b3fb1a74e4', 'running')]
+    m4: same 1, gone 0, new 0; web before [('web/main/3', 'b77256ebb7b8', 'running')] after [('web/main/3', 'b77256ebb7b8', 'running')]
+    m5: same 0, gone 0, new 1; web before [] after [('web/main/1', '8d898a2b0790', 'running')]
+    web pods setup: web:0:58@m1 ready, web:1:58@m2 ready, web:2:58@m3 ready, web:3:58@m4 ready
+    web pods before: web:0:58@m1 ready, web:1:58@m2 ready, web:2:58@m3 ready, web:3:58@m4 ready
+    web pods stop: web:0:58@m1 ready, web:1:238@m5 ready, web:2:58@m3 ready, web:3:58@m4 ready
+    web pods t100: web:0:58@m1 ready, web:1:238@m5 ready, web:2:58@m3 ready, web:3:58@m4 ready
+    web pods after: web:0:58@m1 ready, web:1:238@m5 ready, web:2:58@m3 ready, web:3:58@m4 ready
+containers of the failing machine m2 (sampled every 5 s): id alloc, first..last seen, states
+    (no nca.alloc label)   0a6ab3b81546    -1.08..  255.47 ['running']
+    (no nca.alloc label)   634c1fdf025c    -1.08..  255.47 ['running']
+    rolling-0/main/0       8128a24c0c7f    -1.08..  121.92 ['running']
+    rolling-1/main/0       6d76c601c6f6    -1.08..  121.92 ['running']
+    rolling-2/main/0       3db650be5199    -1.08..  121.92 ['running']
+    rolling-3/main/0       84f5f9d1e245    -1.08..  121.92 ['running']
+    rolling-4/main/0       7b64e7388dcb    -1.08..  121.92 ['running']
+    web/main/1             fd5c9caa525b    -1.08..  121.92 ['running']
+state of the failing machine in `nca machines` (timeline, 1 s), changes only:
+       -57.38 machine ('active', '1.2.5', 'idle')
+         0.62 machine ('active', '1.2.5', 'updating')
+         6.62 machine ('suspect', '1.2.5', 'updating')
+        65.62 machine ('unreachable', '1.2.5', 'updating')
+       123.62 machine ('active', '1.2.5', 'stopped')
+    polls 314, with an error 0
+clients:
+    route: http://172.31.204.11/ sent 6250 failed 0 {} max_ms 1006.4 p99 11.4 longest_gap_s 0.058; after start: 5123 sent, 0 failed; max late_ms 8.5
+    pod: http://100.64.2.2:8080/ sent 6242 failed 0 {} max_ms 1029.5 p99 11.2 longest_gap_s 0.082; after start: 5121 sent, 0 failed; max late_ms 31.8
+    deploy: https://172.31.204.11:7400 sent 63 unfinished 0 ok 63 failed 0 over_10s 0 max_deploy_ms 590.4
+        ready 51 not_ready 12 states {'ready': 51, 'superseded': 12} max_ready_ms 24099.3
+        after start: 51 calls, ok 51, max 590.4 ms
+            -5.55 rolling-0 ok=True 28.8 ms ready=False superseded DeploymentError: deployment: deployment d-13 superseded: generation 4 replaced generation 3 [code deployment]
+            -0.55 rolling-1 ok=True 16.7 ms ready=False superseded DeploymentError: deployment: deployment d-14 superseded: generation 4 replaced generation 3 [code deployment]
+             4.45 rolling-2 ok=True 15.1 ms ready=False superseded DeploymentError: deployment: deployment d-15 superseded: generation 4 replaced generation 3 [code deployment]
+             9.45 rolling-3 ok=True 28.1 ms ready=False superseded DeploymentError: deployment: deployment d-16 superseded: generation 4 replaced generation 3 [code deployment]
+            14.45 rolling-4 ok=True 20.8 ms ready=False superseded DeploymentError: deployment: deployment d-17 superseded: generation 4 replaced generation 3 [code deployment]
+            19.45 rolling-0 ok=True 13.4 ms ready=False superseded DeploymentError: deployment: deployment d-18 superseded: generation 5 replaced generation 4 [code deployment]
+            24.45 rolling-1 ok=True 15.5 ms ready=False superseded DeploymentError: deployment: deployment d-19 superseded: generation 5 replaced generation 4 [code deployment]
+            29.45 rolling-2 ok=True 35.7 ms ready=False superseded DeploymentError: deployment: deployment d-20 superseded: generation 5 replaced generation 4 [code deployment]
+            34.45 rolling-3 ok=True 30.0 ms ready=False superseded DeploymentError: deployment: deployment d-21 superseded: generation 5 replaced generation 4 [code deployment]
+            39.45 rolling-4 ok=True 13.2 ms ready=False superseded DeploymentError: deployment: deployment d-22 superseded: generation 5 replaced generation 4 [code deployment]
+            44.45 rolling-0 ok=True 32.3 ms ready=False superseded DeploymentError: deployment: deployment d-23 superseded: generation 6 replaced generation 5 [code deployment]
+            49.45 rolling-1 ok=True 16.0 ms ready=False superseded DeploymentError: deployment: deployment d-24 superseded: generation 6 replaced generation 5 [code deployment]

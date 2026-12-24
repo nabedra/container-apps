@@ -22,8 +22,10 @@ use std::time::Duration;
 /// Entries a task keeps in flight at once (OpenRaft batches them into few log writes).
 const PROPOSE_CONCURRENCY: usize = 8;
 
-/// Bound the extra work from bursts of status and allocation changes. A task may still
-/// wake on its ordinary timer even while another committed wake is being coalesced.
+/// Bound the extra work from bursts of status and allocation changes: the first change starts
+/// a pass at once, the ones that arrive during a pass and four times its length after it share
+/// the next, which starts at most this long after it. A task may still wake on its ordinary
+/// timer even while another committed wake is being coalesced.
 const COMMITTED_WAKE_SPACING: Duration = Duration::from_millis(50);
 
 /// Shared by every leader task during one term.
@@ -35,7 +37,6 @@ pub struct LeaderContext {
     pub raft: crate::raft::RaftHandle,
     pub state: crate::state::StateReader,
     pub swim: crate::swim::SwimHandle,
-    pub events: crate::events::EventLog,
     /// The leader's own `local.db` (webhook delivery records).
     pub local: crate::local::LocalHandle,
     /// Last contact per machine, fed by SWIM and peer calls (status, view polls).
@@ -43,9 +44,13 @@ pub struct LeaderContext {
     pub contact: Arc<ContactTracker>,
     /// Usage and custom metrics fed by status reports and `metrics_push` (autoscaler input).
     pub metrics: Arc<std::sync::Mutex<crate::scaling::Metrics>>,
-    /// (C) Tag-to-digest resolution for the scheduler (G22).
-    pub resolver: Arc<dyn crate::scheduler::DigestResolver>,
+    /// (1.2.5) This daemon's own admin API, once it is up: what a cluster link's requests go
+    /// through (`link`).
+    pub api: ApiSlot,
 }
+
+/// Set by the node when it starts its API server, after the leader tasks.
+pub type ApiSlot = Arc<std::sync::OnceLock<axum::Router>>;
 
 impl LeaderContext {
     /// Stamps `at = now_ms()` and proposes as leader of `self.term`.
@@ -147,14 +152,15 @@ pub trait LeaderTask: Send {
         self.wake_on_commit()
             .map(|wake| ctx.state.dispatch_changes(wake))
     }
-    fn wake_spacing(&self) -> Duration {
-        COMMITTED_WAKE_SPACING
+    /// Least time from the end of a pass that took `pass` to the next early one.
+    fn wake_spacing(&self, pass: Duration) -> Duration {
+        (pass * 4).min(COMMITTED_WAKE_SPACING)
     }
     async fn tick_on_wake(&mut self, ctx: &LeaderContext) -> Result<()> {
         self.tick(ctx).await
     }
     /// Called once when a term starts, before the first tick. Reset in-memory timers here.
-    async fn start_term(&mut self, ctx: &LeaderContext) -> Result<()> {
+    async fn start_term(&mut self, _ctx: &LeaderContext) -> Result<()> {
         Ok(())
     }
     /// One pass. An error is logged and the task ticks again next period.
@@ -172,7 +178,7 @@ fn c1_leader_tasks() -> Vec<Box<dyn LeaderTask>> {
 
 /// Every leader task. Owners add theirs inside their region. Called once per term, so every
 /// task starts with empty memory.
-pub fn leader_tasks(cfg: &crate::NodeConfig) -> Vec<Box<dyn LeaderTask>> {
+pub fn leader_tasks() -> Vec<Box<dyn LeaderTask>> {
     let mut tasks: Vec<Box<dyn LeaderTask>> = Vec::new();
     tasks.extend(c1_leader_tasks());
     // A: extend here (voter management: crate::cluster::VoterTask)
@@ -191,22 +197,21 @@ pub fn leader_tasks(cfg: &crate::NodeConfig) -> Vec<Box<dyn LeaderTask>> {
     tasks.push(Box::new(crate::state::activation::ExpiryTask));
     tasks.push(Box::new(crate::state::suspicion::ActivationTask));
     tasks.push(Box::new(crate::state::suspicion::ObservationTask::default()));
-    tasks.push(Box::new(crate::state::cell_events::ActivationTask));
     tasks.push(Box::new(crate::state::worker_receipts::ActivationTask));
     tasks.push(Box::new(crate::state::route_receipts::ActivationTask));
     tasks.push(Box::new(crate::state::volume_receipts::ActivationTask));
     tasks.push(Box::new(crate::state::idle_episodes::ActivationTask));
     tasks.push(Box::new(crate::state::job_mounts::ActivationTask));
     tasks.push(Box::new(crate::state::restart_receipts::ActivationTask));
-    tasks.push(Box::new(crate::state::cells::ActivationTask));
     // 1.1.0: each task lives in its owning package's file (stubs until it lands).
     // extend here: P1
     tasks.push(Box::new(crate::state::tokens::TokenGcTask));
     // extend here: P3
     tasks.push(Box::new(crate::reconciler::rollout::RolloutTask));
+    tasks.push(Box::new(crate::reconciler::rollout::TrialTask)); // 1.2.6
     tasks.push(Box::new(crate::state::StopGateTask));
     // extend here: P6
-    tasks.push(Box::new(crate::state::shortage::CapacityTask));
+    tasks.push(Box::new(crate::state::shortage::CapacityTask::default()));
     tasks.push(Box::new(crate::state::shortage::IdleTask));
     tasks.push(Box::new(crate::state::drain::DrainTask));
     // extend here: P7
@@ -218,6 +223,18 @@ pub fn leader_tasks(cfg: &crate::NodeConfig) -> Vec<Box<dyn LeaderTask>> {
     tasks.push(Box::new(crate::usage::deliver::UsageDeliveryTask::default()));
     // extend here: 1.2.1 certificates
     tasks.push(Box::new(CertificateExpiryTask));
+    // 1.2.4: nca updates itself
+    tasks.push(Box::new(crate::update::cluster::UpdateTask::default()));
+    // 1.2.5: cluster links
+    tasks.push(Box::new(crate::link::LinkTask::default()));
+    // 1.2.6: the move from Caddy
+    tasks.push(Box::new(crate::proxy::turns::IngressTask::default()));
+    // 1.2.6: automatic certificates
+    tasks.push(Box::new(crate::acme::CertificateTask::default()));
+    // 1.2.6: a preshared key for each two machines
+    tasks.push(Box::new(crate::state::pairs::PairTask));
+    // 1.2.6: the image of the AWS helpers follows the version
+    tasks.push(Box::new(crate::builtin::BuiltinImageTask));
     tasks
 }
 
@@ -257,11 +274,10 @@ pub async fn run(
     raft: crate::raft::RaftHandle,
     state: crate::state::StateReader,
     swim: crate::swim::SwimHandle,
-    events: crate::events::EventLog,
     local: crate::local::LocalHandle,
     contact: Arc<ContactTracker>,
     metrics: Arc<std::sync::Mutex<crate::scaling::Metrics>>,
-    resolver: Arc<dyn crate::scheduler::DigestResolver>,
+    api: ApiSlot,
     mut shutdown: tokio::sync::watch::Receiver<bool>,
 ) {
     let mut leader_rx = raft.leader_watch();
@@ -289,11 +305,10 @@ pub async fn run(
                     raft: raft.clone(),
                     state: state.clone(),
                     swim: swim.clone(),
-                    events: events.clone(),
                     local: local.clone(),
                     contact: contact.clone(),
                     metrics: metrics.clone(),
-                    resolver: resolver.clone(),
+                    api: api.clone(),
                 };
                 tracing::info!(term, "became leader; starting leader tasks");
                 current = Some((term, tokio::spawn(run_term(ctx))));
@@ -317,7 +332,7 @@ pub async fn run(
 /// pass never delays another task. Aborting this future drops the set, which aborts them all.
 async fn run_term(ctx: LeaderContext) {
     let mut set = tokio::task::JoinSet::new();
-    for task in leader_tasks(&ctx.cfg) {
+    for task in leader_tasks() {
         set.spawn(run_task(ctx.clone(), task));
     }
     while let Some(res) = set.join_next().await {
@@ -353,6 +368,7 @@ async fn run_task(ctx: LeaderContext, mut task: Box<dyn LeaderTask>) {
             timer.tick().await;
             false
         };
+        let began = tokio::time::Instant::now();
         let result = if early {
             task.tick_on_wake(&ctx).await
         } else {
@@ -361,7 +377,8 @@ async fn run_task(ctx: LeaderContext, mut task: Box<dyn LeaderTask>) {
         if let Err(e) = result {
             tracing::warn!(task = name, term = ctx.term, "leader task pass failed: {e}");
         }
-        eligible = tokio::time::Instant::now() + task.wake_spacing();
+        let ended = tokio::time::Instant::now();
+        eligible = ended + task.wake_spacing(ended - began);
     }
 }
 

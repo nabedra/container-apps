@@ -1,0 +1,10 @@
+Checking patch daemon/src/install.rs...
+Applied patch daemon/src/install.rs cleanly.
+ daemon/src/install.rs | 1 -
+ 1 file changed, 1 deletion(-)
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+   Compiling nabedra-container-apps v1.2.5 (/home/dev/nca127/mut/daemon)
+    Finished `release` profile [optimized] target(s) in 5m 13s
+6461492ec76ab77c4d4fca126606011ff73b39c8c9e72e6dcee53c966886624b  /home/dev/nca127/rel/t-o1/nca-control
+nca 1.2.5 (admin API v3)
+exit 0

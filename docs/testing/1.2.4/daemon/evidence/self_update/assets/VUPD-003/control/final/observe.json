@@ -1,0 +1,149 @@
+{
+ "taken_wall": 1797901375.082,
+ "uptime": "179177.40",
+ "loadavg": [
+  "12.22",
+  "9.92",
+  "8.83"
+ ],
+ "journals_since": 1797901292,
+ "machines": {
+  "m1": {
+   "files": [],
+   "running": "true",
+   "sha256": "fd6d3c8a92a7ffa6bf6909b1675422a4115c88e4e1460ed940631abf82ca300e",
+   "version": "nca 1.2.5 (admin API v3)",
+   "active_state": "active",
+   "restarts": "0",
+   "pid": "2135",
+   "process_start": "1797901308.58",
+   "containers": [
+    {
+     "id": "6c59235ee615cbccfa4ec9ccdc7fefc1857251690cac72303a67994e7a3b6a98",
+     "name": "nca-probe-main-0-g3",
+     "image": "172.31.203.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+     "labels": {
+      "nca.alloc": "probe/main/0",
+      "nca.allocated_at": "75",
+      "nca.generation": "3",
+      "nca.lifecycle": "{\"on_start\":null,\"on_drain\":null,\"on_stop\":null,\"grace_period\":\"1000ms\",\"drain_timeout\":\"10m\"}",
+      "nca.op": "instance"
+     },
+     "state": "running",
+     "started_at": "2026-12-22T01:02:33.595166408Z",
+     "restarts": 0
+    },
+    {
+     "id": "f61d62a71d8a88c7385fed49b3d7aeabbaaf3e6015204b9b09d734117afca918",
+     "name": "nca-caddy",
+     "image": "caddy:2.10.2",
+     "labels": {
+      "nca.op": "proxy",
+      "nca.proxy.image": "caddy:2.10.2 5a696efaf52b9ade"
+     },
+     "state": "running",
+     "started_at": "2026-12-22T01:01:22.061524934Z",
+     "restarts": 0
+    },
+    {
+     "id": "bf94e8c705d942fadb853a9f14a3aefdd62a5a342b2e79f1ace549c1886d50b3",
+     "name": "nca-caddy-dns",
+     "image": "coredns/coredns:1.13.1",
+     "labels": {
+      "nca.op": "proxy-dns",
+      "nca.proxy.image": "coredns/coredns:1.13.1 a0f8ac3c17d0d092"
+     },
+     "state": "running",
+     "started_at": "2026-12-22T01:01:21.811622774Z",
+     "restarts": 0
+    }
+   ],
+   "daemon_gaps": [
+    {
+     "stopping": "2026-12-22T01:01:49.239773+00:00",
+     "started": "2026-12-22T01:01:49.380152+00:00",
+     "away_s": 0.14
+    }
+   ]
+  },
+  "m2": {
+   "files": [],
+   "running": "true",
+   "sha256": "fd6d3c8a92a7ffa6bf6909b1675422a4115c88e4e1460ed940631abf82ca300e",
+   "version": "nca 1.2.5 (admin API v3)",
+   "active_state": "active",
+   "restarts": "0",
+   "pid": "1948",
+   "process_start": "1797901300.51",
+   "containers": [
+    {
+     "id": "fd877fbd2798ed4f40d7a21574f6de12b4e578ddf5fe98ae7f175a1740f808e9",
+     "name": "nca-caddy",
+     "image": "caddy:2.10.2",
+     "labels": {
+      "nca.op": "proxy",
+      "nca.proxy.image": "caddy:2.10.2 5a696efaf52b9ade"
+     },
+     "state": "running",
+     "started_at": "2026-12-22T01:01:23.490685861Z",
+     "restarts": 0
+    },
+    {
+     "id": "ca74df53f7d1aed4658acbb0d31fad483835055d302c628dec5fe4a0376dfbfe",
+     "name": "nca-caddy-dns",
+     "image": "coredns/coredns:1.13.1",
+     "labels": {
+      "nca.op": "proxy-dns",
+      "nca.proxy.image": "coredns/coredns:1.13.1 a0f8ac3c17d0d092"
+     },
+     "state": "running",
+     "started_at": "2026-12-22T01:01:23.168387154Z",
+     "restarts": 0
+    }
+   ],
+   "daemon_gaps": [
+    {
+     "stopping": "2026-12-22T01:01:41.085026+00:00",
+     "started": "2026-12-22T01:01:41.389822+00:00",
+     "away_s": 0.305
+    }
+   ]
+  },
+  "m3": {
+   "files": [],
+   "running": "true",
+   "sha256": "fd6d3c8a92a7ffa6bf6909b1675422a4115c88e4e1460ed940631abf82ca300e",
+   "version": "nca 1.2.5 (admin API v3)",
+   "active_state": "active",
+   "restarts": "0",
+   "pid": "1855",
+   "process_start": "1797901303.08",
+   "containers": [],
+   "daemon_gaps": [
+    {
+     "stopping": "2026-12-22T01:01:43.740511+00:00",
+     "started": "2026-12-22T01:01:43.881912+00:00",
+     "away_s": 0.141
+    }
+   ]
+  }
+ },
+ "pods": {
+  "probe": [
+   {
+    "app": "probe",
+    "pod": "probe:0:75",
+    "slot": 0,
+    "machine_id": "0000000000000001",
+    "ready": true,
+    "state": "ready",
+    "addresses": [
+     "100.64.0.3"
+    ],
+    "on": "m1",
+    "container": "6c59235ee615cbccfa4ec9ccdc7fefc1857251690cac72303a67994e7a3b6a98",
+    "container_started_at": "2026-12-22T01:02:33.595166408Z"
+   }
+  ]
+ }
+}

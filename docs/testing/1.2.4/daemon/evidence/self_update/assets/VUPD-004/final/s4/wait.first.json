@@ -1,0 +1,2 @@
+{"result": "stopped", "reason": "machine 0000000000000004 could not be updated: cannot write /usr/local/bin/.nca.new: Read-only file system (os error 30)", "wall": 1798029371.565}
+wait exit 3

@@ -1,0 +1,2 @@
+m1 forged/main/0 nanocpus=50000000 cpu.max=5000/100000 nr_periods 19 nr_throttled 7 throttled_usec 603575 
+m1 web/main/0 nanocpus=50000000 cpu.max=5000/100000 nr_periods 29 nr_throttled 7 throttled_usec 630706 

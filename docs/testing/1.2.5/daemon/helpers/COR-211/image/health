@@ -1,0 +1,16 @@
+#!/bin/sh
+# probe=live always passes; probe=ready passes once the container is $READY_AFTER seconds old.
+# Before the first ready answer it writes `ready200` to the container's log: that line's Docker
+# timestamp is when the pod became ready in the runtime.
+if [ "$QUERY_STRING" != "probe=live" ]; then
+  if ! awk -v now="$(cut -d' ' -f1 /proc/uptime)" -v start="$(cat /tmp/started)" -v after="$READY_AFTER" \
+    'BEGIN { exit !(now - start >= after) }'; then
+    printf 'Status: 503 Service Unavailable\r\nContent-Type: text/plain\r\n\r\nnot ready\n'
+    exit 0
+  fi
+  if [ ! -e /tmp/said ]; then
+    : >/tmp/said
+    echo ready200 >/proc/1/fd/1
+  fi
+fi
+printf 'Content-Type: text/plain\r\n\r\nok\n'

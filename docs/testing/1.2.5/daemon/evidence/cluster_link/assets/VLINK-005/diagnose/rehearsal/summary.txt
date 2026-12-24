@@ -1,0 +1,86 @@
+mode rehearse, started 22:48:14.251Z, finished 22:51:42.468Z
+nca 1.2.5 (admin API v3), binary sha256 fb2e65d7a559de5a4eedb6d2aed54bf5554d7df34824832b9f8ba24e2c8ff361
+runner {'cpus': 4, 'memory_mib': 15983, 'uptime': '22:48:46 up 6 min,  0 users,  load average: 1.50, 1.94, 1.00'}
+limits of the machines: /nca-l5-m1 cpus=4000000000 memory=4294967296; /nca-l5-m2 cpus=4000000000 memory=4294967296; /nca-l5-m3 cpus=4000000000 memory=4294967296; /nca-l5-m4 cpus=4000000000 memory=4294967296; /nca-l5-m5 cpus=4000000000 memory=4294967296
+limits of the containers on the workers:
+  m4 web/main/0 e4139fecb83d: cpu.max 5000 100000, memory.max 67108864, cpu.weight 2, NanoCpus 50000000, CpuQuota 0, CpuPeriod 0, CpuShares 51, Memory 67108864
+  m4 nca-caddy 0de924842c9d: cpu.max max 100000, memory.max max, cpu.weight 100, NanoCpus 0, CpuQuota 0, CpuPeriod 0, CpuShares 0, Memory 0
+  m4 nca-caddy-dns 99c6f9fcc9ef: cpu.max max 100000, memory.max max, cpu.weight 100, NanoCpus 0, CpuQuota 0, CpuPeriod 0, CpuShares 0, Memory 0
+  m5 web/main/1 a1e374632343: cpu.max 5000 100000, memory.max 67108864, cpu.weight 2, NanoCpus 50000000, CpuQuota 0, CpuPeriod 0, CpuShares 51, Memory 67108864
+  m5 nca-caddy 69199d2c481a: cpu.max max 100000, memory.max max, cpu.weight 100, NanoCpus 0, CpuQuota 0, CpuPeriod 0, CpuShares 0, Memory 0
+  m5 nca-caddy-dns f4b7b6f58b1a: cpu.max max 100000, memory.max max, cpu.weight 100, NanoCpus 0, CpuQuota 0, CpuPeriod 0, CpuShares 0, Memory 0
+pods: ['pod web:0:75 on m4 (100.64.3.4)', 'pod web:1:75 on m5 (100.64.4.2)']; client 172.31.185.3; ingress asked: m4
+capture: m4: 44981 packets, m5: 25467 packets
+
+== baseline, no fault: 22:49:18.120Z to 22:50:03.120Z (45.0 s)
+  requests 450, failed 0; steps of the failures {}; errors {}
+  latency ms: p50 2.1, p90 3.7, p99 5.9, p99.9 7.3, max 7.3; over 100/200/500/1000 ms: 0/0/0/0
+  connect ms max 0.7; sent late ms max 1.9
+  bodies {'ok 1': 450}
+  sent to (from the capture, by X-Req): pod web:0:75 on m4 (100.64.3.4): 225; pod web:1:75 on m5 (100.64.4.2): 225
+  runner load1 min 1.61, mean 1.72, max 1.87 (45 readings); CPU busy 50.4 % of 4 CPUs
+  m4 machine: load1 max 1.87, conntrack max 1427, listen drops +0
+  m4 nca-caddy: CPU used 0.491 s, periods 0, throttled periods 0, throttled 0.000 s, pids max 10, memory max 16056320, listen drops +0 (44 readings)
+  m4 nca-caddy-dns: CPU used 0.098 s, periods 0, throttled periods 0, throttled 0.000 s, pids max 9, memory max 9940992, listen drops +0 (44 readings)
+  m4 web/main/0: CPU used 0.152 s, periods 221, throttled periods 0, throttled 0.000 s, pids max 1, memory max 946176, listen drops +0 (44 readings)
+  m5 machine: load1 max 1.87, conntrack max 424, listen drops +0
+  m5 nca-caddy: CPU used 0.015 s, periods 0, throttled periods 0, throttled 0.000 s, pids max 9, memory max 12980224, listen drops +0 (44 readings)
+  m5 nca-caddy-dns: CPU used 0.075 s, periods 0, throttled periods 0, throttled 0.000 s, pids max 9, memory max 9629696, listen drops +0 (44 readings)
+  m5 web/main/1: CPU used 0.143 s, periods 212, throttled periods 0, throttled 0.000 s, pids max 1, memory max 950272, listen drops +0 (44 readings)
+  leader as m1's `nca cluster status` named it (first reading, then each change): ['22:49:18.928Z m1']
+  'became leader' / 'leader term ended' lines in the five journals: 0
+
+== rehearsal of scenario (4), no fault: 22:50:18.686Z to 22:51:25.893Z (67.2 s)
+  requests 672, failed 0; steps of the failures {}; errors {}
+  latency ms: p50 2.1, p90 4.4, p99 7.1, p99.9 7.9, max 7.9; over 100/200/500/1000 ms: 0/0/0/0
+  connect ms max 0.7; sent late ms max 1.4
+  bodies {'ok 1': 672}
+  sent to (from the capture, by X-Req): pod web:0:75 on m4 (100.64.3.4): 336; pod web:1:75 on m5 (100.64.4.2): 336
+  runner load1 min 1.67, mean 1.89, max 2.02 (67 readings); CPU busy 39.4 % of 4 CPUs
+  m4 machine: load1 max 2.02, conntrack max 3027, listen drops +0
+  m4 nca-caddy: CPU used 0.765 s, periods 0, throttled periods 0, throttled 0.000 s, pids max 10, memory max 16498688, listen drops +0 (66 readings)
+  m4 nca-caddy-dns: CPU used 0.152 s, periods 0, throttled periods 0, throttled 0.000 s, pids max 9, memory max 10428416, listen drops +0 (66 readings)
+  m4 web/main/0: CPU used 0.242 s, periods 359, throttled periods 0, throttled 0.000 s, pids max 2, memory max 1196032, listen drops +0 (66 readings)
+  m5 machine: load1 max 2.02, conntrack max 826, listen drops +0
+  m5 nca-caddy: CPU used 0.016 s, periods 0, throttled periods 0, throttled 0.000 s, pids max 9, memory max 13287424, listen drops +0 (65 readings)
+  m5 nca-caddy-dns: CPU used 0.115 s, periods 0, throttled periods 0, throttled 0.000 s, pids max 9, memory max 9936896, listen drops +0 (65 readings)
+  m5 web/main/1: CPU used 0.220 s, periods 334, throttled periods 0, throttled 0.000 s, pids max 1, memory max 950272, listen drops +0 (65 readings)
+  leader as m1's `nca cluster status` named it (first reading, then each change): ['22:50:19.364Z m1']
+  'became leader' / 'leader term ended' lines in the five journals: 0
+
+== the client's whole run: 22:48:55.883Z to 22:51:34.183Z (158.3 s)
+  requests 1584, failed 0; steps of the failures {}; errors {}
+  latency ms: p50 1.9, p90 3.9, p99 6.8, p99.9 7.9, max 8.9; over 100/200/500/1000 ms: 0/0/0/0
+  connect ms max 6.8; sent late ms max 2.0
+  bodies {'ok 1': 1584}
+  sent to (from the capture, by X-Req): pod web:1:75 on m5 (100.64.4.2): 792; pod web:0:75 on m4 (100.64.3.4): 791; no packet to any pod seen: 1
+  runner load1 min 1.07, mean 1.73, max 2.02 (158 readings); CPU busy 39.1 % of 4 CPUs
+  m4 machine: load1 max 2.02, conntrack max 3027, listen drops +0
+  m4 nca-caddy: CPU used 1.779 s, periods 0, throttled periods 0, throttled 0.000 s, pids max 10, memory max 17285120, listen drops +0 (155 readings)
+  m4 nca-caddy-dns: CPU used 0.350 s, periods 0, throttled periods 0, throttled 0.000 s, pids max 9, memory max 10428416, listen drops +0 (155 readings)
+  m4 web/main/0: CPU used 0.555 s, periods 817, throttled periods 0, throttled 0.000 s, pids max 2, memory max 1196032, listen drops +0 (155 readings)
+  m5 machine: load1 max 2.02, conntrack max 833, listen drops +0
+  m5 nca-caddy: CPU used 0.048 s, periods 0, throttled periods 0, throttled 0.000 s, pids max 9, memory max 13287424, listen drops +0 (155 readings)
+  m5 nca-caddy-dns: CPU used 0.275 s, periods 0, throttled periods 0, throttled 0.000 s, pids max 9, memory max 9969664, listen drops +0 (155 readings)
+  m5 web/main/1: CPU used 0.518 s, periods 779, throttled periods 0, throttled 0.000 s, pids max 1, memory max 958464, listen drops +0 (155 readings)
+  leader as m1's `nca cluster status` named it (first reading, then each change): ['22:48:56.523Z m1']
+  'became leader' / 'leader term ended' lines in the five journals: 0
+
+== the sentences of scenario (4), as measured
+  D (first 200 answer after the website answers normally again): 1.07 s, from m1; bound 35 s
+  website status None from 22:50:20.686Z:
+    +  5 s exit 0: ID URL SCOPE STATE LAST ANSWER | link_3d92314881f4 https://platform.test/link admin connected 2026-12-22T22:50:06Z
+    + 15 s exit 0: ID URL SCOPE STATE LAST ANSWER | link_3d92314881f4 https://platform.test/link admin connected 2026-12-22T22:50:06Z
+  website status None from 22:50:40.687Z:
+    +  5 s exit 0: ID URL SCOPE STATE LAST ANSWER | link_3d92314881f4 https://platform.test/link admin connected 2026-12-22T22:50:06Z
+    + 15 s exit 0: ID URL SCOPE STATE LAST ANSWER | link_3d92314881f4 https://platform.test/link admin connected 2026-12-22T22:50:06Z
+  link before: [{'id': 'link_3d92314881f4', 'scope': 'admin', 'state': 'connected', 'reason': None}]
+  link after: [{'id': 'link_3d92314881f4', 'scope': 'admin', 'state': 'connected', 'reason': None}]
+  link list after return: ID                 URL                         SCOPE  STATE      LAST ANSWER
+link_3d92314881f4  https://platform.test/link  admin  connected  2026-12-22T22:51:07Z
+  key SHA-256 values on calls since setup: ['b79c3b5a35f9733d69d26be40edb2d9651e7605a6a4a750e6e58caf6a0eb29f4']
+  failed calls at the website: {}
+  answers to the waiting GET that were not 200: {'count': 0, 'statuses': []}
+  gate before it: {'waited_s': 0.0, 'load1': 1.65, 'uptime': '22:50:07 up 7 min,  0 users,  load average: 1.65, 1.89, 1.06', 'compile_processes': 0}
+
+== failed requests in the client's whole run: 0 of 1584

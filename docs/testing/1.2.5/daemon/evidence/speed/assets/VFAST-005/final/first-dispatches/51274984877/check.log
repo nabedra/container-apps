@@ -1,0 +1,25 @@
+start 2026-12-23T07:31:42Z  07:31:42 up 10 min,  0 users,  load average: 1.76, 1.20, 0.68
+run https://github.com/nabedra/container-apps/actions/runs/51274984877
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+kernel 7.0.0-1024-azure x86_64, 4 CPUs, 15983 MiB
+docker 29.4.2
+AppArmor on the host: wg (enforce)
+commit of the checkout 2ca46d92636f90e947251716435aa79a56ae5b12
+files outside docs/ that differ from 982a4fc91a42772c5fa132d4d274b8cabb553455: 0
+control source: 573ac3c523a27337ced78e3afb02e4b2fccc8b1b
+control build: 342 s
+AppArmor profile of wg removed for 1.2.4
+binary under this run: sha256 9bb602195590ed3f94b77c8f4279712ebd62ba95856634c120a6da0b72094c8d, 43987280 bytes, nca 1.2.4 (admin API v3)
+RESULT binary under this run: sha256 9bb602195590ed3f94b77c8f4279712ebd62ba95856634c120a6da0b72094c8d, 43987280 bytes, nca 1.2.4 (admin API v3)
+9bb602195590ed3f94b77c8f4279712ebd62ba95856634c120a6da0b72094c8d  /home/runner/nca127/live-nca-f5/nca
+    0s networks nca-f5-net (172.31.225.0/24) and nca-f5-out (198.18.225.0/24), firewall, website
+    4s client and registry
+    6s machine m1
+   13s machine m2
+   20s machine m3
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+cluster.sh: no join token from m1 (see /home/runner/nca127/live-nca-f5/fixture.log)
+removed every nca-f5-* object; the logs stay in /home/runner/nca127/live-nca-f5
+end 2026-12-23T07:37:59Z  07:37:59 up 17 min,  0 users,  load average: 3.97, 3.08, 1.69

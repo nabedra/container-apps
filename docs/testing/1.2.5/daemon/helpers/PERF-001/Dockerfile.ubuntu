@@ -1,0 +1,33 @@
+# PERF-001's host: Ubuntu 24.04 with systemd, Docker Engine and the host tools of a stock server image.
+# Stands in for the GitHub-hosted runner of the record. No wireguard-tools: the stock server images do not
+# have it; its package file is kept aside for step B of run.sh (EXPECTED.md).
+FROM ubuntu:24.04
+
+ENV container=docker \
+    DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      systemd systemd-sysv dbus sudo ca-certificates curl \
+      docker.io containerd iptables nftables iproute2 kmod procps \
+ && mkdir -p /opt/debs && cd /opt/debs && apt-get download wireguard-tools \
+ && apt-get clean \
+ && rm -rf /var/lib/apt/lists/* \
+ && systemctl mask getty.target console-getty.service systemd-firstboot.service \
+      systemd-udevd.service systemd-udev-trigger.service systemd-modules-load.service \
+      sys-kernel-config.mount sys-kernel-debug.mount sys-kernel-tracing.mount \
+      systemd-remount-fs.service \
+ && systemctl enable docker.service containerd.service \
+ && mkdir -p /etc/docker /var/lib/nca-live
+
+# As the fixture's machine image, plus a mirror for the pulls.
+RUN printf '%s\n' '{' \
+      '  "bip": "10.210.0.1/24",' \
+      '  "storage-driver": "overlay2",' \
+      '  "registry-mirrors": ["https://mirror.gcr.io"],' \
+      '  "log-driver": "json-file",' \
+      '  "log-opts": {"max-size": "10m", "max-file": "2"}' \
+      '}' > /etc/docker/daemon.json
+
+STOPSIGNAL SIGRTMIN+3
+CMD ["/sbin/init"]

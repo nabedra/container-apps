@@ -1,0 +1,146 @@
+{
+ "taken_wall": 1798038041.777,
+ "uptime": "315844.09",
+ "loadavg": [
+  "6.82",
+  "6.34",
+  "8.42"
+ ],
+ "journals_since": 0,
+ "machines": {
+  "m1": {
+   "files": [],
+   "running": "true",
+   "sha256": "caa006a994246f6b6dae58eedadd27d314beef99f755a4b3c194870a23872439",
+   "version": "nca 1.2.7 (admin API v3)",
+   "active_state": "active",
+   "restarts": "0",
+   "pid": "2216",
+   "process_start": "1798038009.90",
+   "containers": [
+    {
+     "id": "527200266ecd5e66b33f43b3d94fd69c4bafe6bb92ab2d0217806d4768eaa2a3",
+     "name": "nca-caddy",
+     "image": "caddy:2.11.3",
+     "labels": {
+      "nca.op": "proxy",
+      "nca.proxy.image": "caddy:2.11.3 5a696efaf52b9ade"
+     },
+     "state": "running",
+     "started_at": "2026-12-23T14:48:35.151407736Z",
+     "restarts": 0,
+     "ip": null,
+     "cpu_limit": null,
+     "cpu_stat": null
+    },
+    {
+     "id": "d18627efcf23326f3bf1b128bcfbb0db0e0187298fff86893322b7a9ea43ec02",
+     "name": "nca-caddy-dns",
+     "image": "coredns/coredns:1.13.1",
+     "labels": {
+      "nca.op": "proxy-dns",
+      "nca.proxy.image": "coredns/coredns:1.13.1 a0f8ac3c17d0d092"
+     },
+     "state": "running",
+     "started_at": "2026-12-23T14:48:34.9496814Z",
+     "restarts": 0,
+     "ip": null,
+     "cpu_limit": null,
+     "cpu_stat": null
+    }
+   ],
+   "daemon_gaps": [
+    {
+     "stopping": "2026-12-23T14:53:14.785910+00:00",
+     "started": "2026-12-23T14:53:15.080011+00:00",
+     "away_s": 0.294
+    },
+    {
+     "stopping": "2026-12-23T15:00:10.549647+00:00",
+     "started": "2026-12-23T15:00:10.780799+00:00",
+     "away_s": 0.231
+    }
+   ]
+  },
+  "m2": {
+   "files": [],
+   "running": "true",
+   "sha256": "caa006a994246f6b6dae58eedadd27d314beef99f755a4b3c194870a23872439",
+   "version": "nca 1.2.7 (admin API v3)",
+   "active_state": "active",
+   "restarts": "0",
+   "pid": "2151",
+   "process_start": "1798038013.88",
+   "containers": [
+    {
+     "id": "9147735a12ecc6296c35dbe9a6c829db1c33f2750e5f8d0accdf38f59d79ccfe",
+     "name": "nca-caddy",
+     "image": "caddy:2.11.3",
+     "labels": {
+      "nca.op": "proxy",
+      "nca.proxy.image": "caddy:2.11.3 5a696efaf52b9ade"
+     },
+     "state": "running",
+     "started_at": "2026-12-23T14:48:36.285032245Z",
+     "restarts": 0,
+     "ip": null,
+     "cpu_limit": null,
+     "cpu_stat": null
+    },
+    {
+     "id": "6d575b00f0fc8b18bbb2ac272ead4f04e80c6e3433a5c52853d1e34202fa49b5",
+     "name": "nca-caddy-dns",
+     "image": "coredns/coredns:1.13.1",
+     "labels": {
+      "nca.op": "proxy-dns",
+      "nca.proxy.image": "coredns/coredns:1.13.1 a0f8ac3c17d0d092"
+     },
+     "state": "running",
+     "started_at": "2026-12-23T14:48:36.077680843Z",
+     "restarts": 0,
+     "ip": null,
+     "cpu_limit": null,
+     "cpu_stat": null
+    }
+   ],
+   "daemon_gaps": [
+    {
+     "stopping": "2026-12-23T14:53:07.629372+00:00",
+     "started": "2026-12-23T14:53:07.840418+00:00",
+     "away_s": 0.211
+    },
+    {
+     "stopping": "2026-12-23T15:00:14.542236+00:00",
+     "started": "2026-12-23T15:00:14.735327+00:00",
+     "away_s": 0.193
+    }
+   ]
+  },
+  "m3": {
+   "files": [],
+   "running": "true",
+   "sha256": "caa006a994246f6b6dae58eedadd27d314beef99f755a4b3c194870a23872439",
+   "version": "nca 1.2.7 (admin API v3)",
+   "active_state": "active",
+   "restarts": "0",
+   "pid": "2036",
+   "process_start": "1798038011.81",
+   "containers": [],
+   "daemon_gaps": [
+    {
+     "stopping": "2026-12-23T14:53:11.209190+00:00",
+     "started": "2026-12-23T14:53:11.700778+00:00",
+     "away_s": 0.492
+    },
+    {
+     "stopping": "2026-12-23T15:00:12.453117+00:00",
+     "started": "2026-12-23T15:00:12.661438+00:00",
+     "away_s": 0.208
+    }
+   ]
+  }
+ },
+ "pods": {
+  "web": []
+ }
+}

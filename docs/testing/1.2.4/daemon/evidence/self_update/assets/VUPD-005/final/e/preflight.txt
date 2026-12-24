@@ -1,0 +1,8 @@
+scenario=e
+waited_for_clusters_s=0
+date=2026-12-23 12:27:21 WET
+uptime= 12:27:21 up 3 days, 13:10,  2 users,  load average: 13.04, 10.46, 9.20
+clusters_up=2
+c_free=42G
+compile_jobs=3341593 flock -n -o -E 200 /tmp/nca-slot.cargo.1 nice -n 10 cargo build --release --locked;3341596 /home/dev/.rustup/toolchains/1.94.1-x86_64-unknown-linux-gnu/bin/cargo build --release --locked;3341782 sccache /home/dev/.rustup/toolchains/1.94.1-x86_64-unknown-linux-gnu/bin/rustc --crate-name nabedra_container_apps --edition=2024 src/lib.rs --error-for;3342293 /home/dev/.rustup/toolchains/1.94.1-x86_64-unknown-linux-gnu/bin/rustc --crate-name nabedra_container_apps --edition=2024 src/lib.rs --error-format json;
+docker_ps=buildx_buildkit_nabedra-meter-arm-verify0 nca-o4-client nca-o4-fw nca-o4-m1 nca-o4-m2 nca-o4-registry nca-o4-web nca-u4-client nca-u4-m1 nca-u4-m2 nca-u4-m3 nca-u4-m4 nca-u4-m5 nca-u4-registry nca-u4-source 

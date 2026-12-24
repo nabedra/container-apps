@@ -1,0 +1,99 @@
+clusters before: 0 (waited 0 min);  10:57:29 up 15 min,  0 users,  load average: 0.80, 1.20, 0.85
+93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd  /home/runner/nca127/live-nca-o8/nca
+    0s networks nca-o8-net (172.31.169.0/24) and nca-o8-out (198.18.169.0/24), firewall, website
+    4s client and registry
+    6s machine m1
+   13s machine m2
+10:57:51.1 binary 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd; nca 1.2.5 (admin API v3);  10:57:51 up 16 min,  0 users,  load average: 0.80, 1.17, 0.85
+nca setup on m1: exit 0 after 1.68 s (load 0.80); output:
+cluster         m1 (id 9e705472-f2f4-4608-9a60-99e807badc89)
+machine         0000000000000001 at 172.31.169.11:7400
+ca fingerprint  cac5b345252c9a2e119808bd7728383e89f80087bd45ca4938ce062fd772a98a
+api key         <admin key>
+10:57:52.7 === A. the operator's accept is there before nca join, followed by another operator rule
+10:57:52.8 [m2] before nca join
+    -N DOCKER-USER
+    -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT
+    -A DOCKER-USER -s 203.0.113.0/24 -j DROP
+    -A DOCKER-USER -j RETURN
+10:57:52.9 [m2] handles: 33 34 7 
+joined as machine 0000000000000002
+10:58:14.9 [m2] 20 s after nca join
+    -N DOCKER-USER
+    -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT
+    -A DOCKER-USER -s 203.0.113.0/24 -j DROP
+    -A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT
+    -A DOCKER-USER -j RETURN
+10:58:15.6 [m2] handles: 33 34 43 7 
+10:58:15.9 === B. the documented accept, added on a running cluster before the operator's last drop
+10:58:19.3 pod on m1: nca-pp-main-0-g1 100.64.0.2; pod on m2: nca-pp-main-1-g1
+10:58:19.6 pod m2 -> pod m1 before any operator rule on m1: open open
+10:58:39.7 [m1] 20 s after the operator's drop-all
+    -N DOCKER-USER
+    -A DOCKER-USER -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+    -A DOCKER-USER -j DROP
+    -A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT
+    -A DOCKER-USER -j RETURN
+10:58:39.8 [m1] handles: 42 43 41 7 
+10:58:42.4 pod m2 -> pod m1 with the operator's drop-all: blocked blocked
+10:58:42.8 [m1] the operator adds the documented accept at position 1
+    -N DOCKER-USER
+    -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT
+    -A DOCKER-USER -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+    -A DOCKER-USER -j DROP
+    -A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT
+    -A DOCKER-USER -j RETURN
+10:58:42.1 [m1] handles: 44 42 43 41 7 
+10:58:42.4 +.3466 s: pod m2 -> pod m1 open; accept lines 1; first rule: -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT
+10:58:43.6 +1.540 s: pod m2 -> pod m1 open; accept lines 1; first rule: -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT
+10:58:44.8 +2.741 s: pod m2 -> pod m1 open; accept lines 1; first rule: -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT
+10:58:46.2 +3.939 s: pod m2 -> pod m1 open; accept lines 1; first rule: -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT
+10:58:47.2 +5.148 s: pod m2 -> pod m1 open; accept lines 1; first rule: -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT
+10:58:48.4 +6.334 s: pod m2 -> pod m1 open; accept lines 1; first rule: -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT
+10:58:49.6 +7.541 s: pod m2 -> pod m1 open; accept lines 1; first rule: -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT
+10:58:50.8 +8.738 s: pod m2 -> pod m1 open; accept lines 1; first rule: -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT
+10:58:52.2 +9.940 s: pod m2 -> pod m1 open; accept lines 1; first rule: -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT
+10:58:53.2 +11.14 s: pod m2 -> pod m1 open; accept lines 1; first rule: -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT
+10:58:54.4 +12.33 s: pod m2 -> pod m1 open; accept lines 1; first rule: -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT
+10:58:55.6 +13.54 s: pod m2 -> pod m1 open; accept lines 1; first rule: -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT
+10:58:56.8 +14.74 s: pod m2 -> pod m1 open; accept lines 1; first rule: -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT
+10:58:58.2 +15.93 s: pod m2 -> pod m1 open; accept lines 1; first rule: -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT
+10:58:59.2 +17.13 s: pod m2 -> pod m1 open; accept lines 1; first rule: -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT
+10:59:00.4 +18.33 s: pod m2 -> pod m1 open; accept lines 1; first rule: -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT
+10:59:01.6 +19.53 s: pod m2 -> pod m1 open; accept lines 1; first rule: -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT
+10:59:02.8 +20.73 s: pod m2 -> pod m1 open; accept lines 1; first rule: -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT
+10:59:04.2 +21.93 s: pod m2 -> pod m1 open; accept lines 1; first rule: -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT
+10:59:05.2 +23.13 s: pod m2 -> pod m1 open; accept lines 1; first rule: -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT
+10:59:06.4 +24.33 s: pod m2 -> pod m1 open; accept lines 1; first rule: -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT
+10:59:07.6 +25.54 s: pod m2 -> pod m1 open; accept lines 1; first rule: -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT
+10:59:08.8 +26.74 s: pod m2 -> pod m1 open; accept lines 1; first rule: -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT
+10:59:10.2 +27.93 s: pod m2 -> pod m1 open; accept lines 1; first rule: -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT
+10:59:11.2 +29.13 s: pod m2 -> pod m1 open; accept lines 1; first rule: -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT
+10:59:12.2 [m1] after the daemon's repair pass
+    -N DOCKER-USER
+    -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT
+    -A DOCKER-USER -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+    -A DOCKER-USER -j DROP
+    -A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT
+    -A DOCKER-USER -j RETURN
+10:59:12.3 [m1] handles: 44 42 43 41 7 
+10:59:12.3 daemon log lines about DOCKER-USER: 0
+10:59:12.3 === C. uninstall --purge on m2, with the operator's accept there again
+10:59:12.4 [m2] before nca uninstall --purge (the operator's accept inserted again at position 1)
+    -N DOCKER-USER
+    -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT
+    -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT
+    -A DOCKER-USER -s 203.0.113.0/24 -j DROP
+    -A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT
+    -A DOCKER-USER -j RETURN
+10:59:12.4 [m2] handles: 44 33 34 43 7 
+removed iptables DOCKER-USER overlay rule
+10:59:13.2 [m2] after nca uninstall --purge
+    -N DOCKER-USER
+    -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT
+    -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT
+    -A DOCKER-USER -s 203.0.113.0/24 -j DROP
+    -A DOCKER-USER -j RETURN
+10:59:13.3 [m2] handles: 44 33 34 7 
+10:59:13.3 end;  10:59:13 up 17 min,  0 users,  load average: 0.79, 1.04, 0.83
+removed every nca-o8-* object; the logs stay in /home/runner/nca127/live-nca-o8

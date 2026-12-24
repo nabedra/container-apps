@@ -28,8 +28,6 @@ from .status import Machine, MachineState, Metrics, Pod, Token
 
 __all__ = ["MachineCollection"]
 
-# admin API v3: the SDK polls the drain state every 2 s.
-_DRAIN_POLL_SECONDS = 2.0
 # How long past the requested timeout the SDK keeps polling for the daemon to report the
 # (reverted) timeout before giving up on its own (PYFT-007: no later than the timeout + 30 s).
 _DRAIN_GRACE_SECONDS = 30.0
@@ -134,6 +132,35 @@ class MachineCollection:
         }
         return issue(self._transport, "/v3/machines:invite", body)
 
+    @scrubbed
+    def failed(self, shortage_id: str, message: str) -> None:
+        """Says why no machine comes for a ``capacity.needed`` event; ``shortage_id`` is in the
+        event's ``data``. For the code that starts machines (an infrastructure or admin key).
+
+        ``message`` (1 to 1000 characters) tells the owner what to change, for example
+        ``"AWS allows 32 vCPUs in this account and they are in use"``. It shows on the pods that
+        wait, in ``cluster.machine_scale.get().problem`` and in one ``capacity.failed`` event. The
+        same message again changes nothing. The cluster goes on asking, and the reason goes away
+        when the shortage ends or a new machine joins.
+
+        Raises ``NotFoundError`` when the shortage is over, which a responder can ignore, and
+        ``UnavailableError`` when the cluster runs an ``nca`` before 1.2.6.
+        """
+        path = f"/v3/shortages/{seg(check_opaque_id(shortage_id, 'shortage_id'))}:failed"
+        # The cluster makes it one line: a reason often is the text of somebody else's error.
+        if not isinstance(message, str) or not message.strip():
+            raise invalid("message", "must say why, in at least one character")
+        if len(message) > 1000:
+            raise invalid("message", "must be at most 1000 characters")
+        try:
+            self._transport.request("POST", path, {"message": message}, write="repeatable", redact=[message])
+        except errors.NotFoundError:
+            # An older daemon has no such route: a responder must not take that for "it is over".
+            older = self._transport.older_than((1, 2, 6), "cluster.machines.failed()")
+            if older is None:
+                raise
+            raise older from None
+
     def label(self, machine_id: str, labels: Mapping[str, str | None]) -> None:
         """Sets the machine's labels; a ``None`` value deletes that label. Labels are for
         filtering, travel on usage records as ``machine_labels``, and never affect scheduling."""
@@ -158,7 +185,7 @@ class MachineCollection:
         Refused (``ConflictError``) for a machine holding local persistent volumes. A completed
         drain leaves the machine ``draining`` until it is removed.
 
-        The state is polled every 2 s. A poll that fails only because its retries ran out (no
+        The state is polled every half second. A poll that fails only because its retries ran out (no
         answer, ``503``, ``504``) is absorbed and polling goes on with back-off; any other error
         of a poll (``NotFoundError``, ``ForbiddenError``, a closed client...) ends the wait. If the
         daemon has not reported the end of the drain by the timeout plus 30 s, it raises
@@ -215,9 +242,7 @@ class MachineCollection:
             )
 
         deadline = None if seconds is None else started + seconds + _DRAIN_GRACE_SECONDS
-        wait_until(
-            self._transport, poll, interval=_DRAIN_POLL_SECONDS, deadline=deadline, expired=expired, poll_first=False
-        )
+        wait_until(self._transport, poll, deadline=deadline, expired=expired, poll_first=False)
 
     def remove(self, machine_id: str, *, force: bool = False) -> None:
         """Forgets the machine (idempotent for a missing one). It does not terminate a VM.

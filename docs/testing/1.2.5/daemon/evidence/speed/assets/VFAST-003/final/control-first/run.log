@@ -1,0 +1,100 @@
+07:44:05 CHECK empty cluster: 0 apps listed (0 of the 1,000), 0 app containers
+07:44:15 CHECK load before empty (1): 07:44:15 up 16 min,  0 users,  load average: 2.18, 2.53, 1.44
+07:44:16 empty rep 00 warm-up sample 0.234 call 0.013 gone 0.30 load 2.18
+07:44:16 empty rep 01 warm-up sample 0.303 call 0.010 gone 0.31 load 2.18
+07:44:17 empty rep 02 warm-up sample 0.298 call 0.011 gone 0.31 load 2.18
+07:44:18 empty rep 03 warm-up sample 0.294 call 0.011 gone 0.31 load 2.18
+07:44:18 empty rep 04 warm-up sample 0.229 call 0.010 gone 0.31 load 2.18
+07:44:19 empty rep 05 counted sample 0.297 call 0.013 gone 0.31 load 2.18
+07:44:20 empty rep 06 counted sample 0.237 call 0.011 gone 0.32 load 2.18
+07:44:20 empty rep 07 counted sample 0.300 call 0.010 gone 0.32 load 2.32
+07:44:21 empty rep 08 counted sample 0.308 call 0.011 gone 0.31 load 2.32
+07:44:22 empty rep 09 counted sample 0.227 call 0.011 gone 0.31 load 2.32
+07:44:22 empty rep 10 counted sample 0.237 call 0.010 gone 0.30 load 2.32
+07:44:23 empty rep 11 counted sample 0.309 call 0.010 gone 0.31 load 2.32
+07:44:23 empty rep 12 counted sample 0.280 call 0.011 gone 0.31 load 2.32
+07:44:24 empty rep 13 counted sample 0.205 call 0.010 gone 0.30 load 2.32
+07:44:25 empty rep 14 counted sample 0.302 call 0.010 gone 0.31 load 2.32
+07:44:25 empty rep 15 counted sample 0.302 call 0.015 gone 0.31 load 2.22
+07:44:26 empty rep 16 counted sample 0.229 call 0.010 gone 0.31 load 2.22
+07:44:27 empty rep 17 counted sample 0.231 call 0.010 gone 0.31 load 2.22
+07:44:27 empty rep 18 counted sample 0.267 call 0.010 gone 0.31 load 2.22
+07:44:28 empty rep 19 counted sample 0.238 call 0.011 gone 0.31 load 2.22
+07:44:28 empty rep 20 counted sample 0.306 call 0.014 gone 0.31 load 2.22
+07:44:29 empty rep 21 counted sample 0.295 call 0.010 gone 0.31 load 2.22
+07:44:30 empty rep 22 counted sample 0.299 call 0.010 gone 0.31 load 2.22
+07:44:30 empty rep 23 counted sample 0.241 call 0.012 gone 0.31 load 2.28
+07:44:31 empty rep 24 counted sample 0.231 call 0.010 gone 0.31 load 2.28
+07:44:32 empty rep 25 counted sample 0.281 call 0.010 gone 0.31 load 2.28
+07:44:32 empty rep 26 counted sample 0.210 call 0.011 gone 0.30 load 2.28
+07:44:33 empty rep 27 counted sample 0.310 call 0.010 gone 0.32 load 2.28
+07:44:33 empty rep 28 counted sample 0.200 call 0.010 gone 0.30 load 2.28
+07:44:34 empty rep 29 counted sample 0.303 call 0.011 gone 0.31 load 2.28
+07:44:35 empty rep 30 counted sample 0.309 call 0.012 gone 0.31 load 2.28
+07:44:35 empty rep 31 counted sample 0.234 call 0.011 gone 0.31 load 2.34
+07:44:36 empty rep 32 counted sample 0.233 call 0.011 gone 0.31 load 2.34
+07:44:37 empty rep 33 counted sample 0.259 call 0.010 gone 0.31 load 2.34
+07:44:37 empty rep 34 counted sample 0.240 call 0.011 gone 0.31 load 2.34
+07:44:37 CHECK empty (1): p50 0.2593 s, min 0.2004, p95 0.3087, max 0.3096, 30 counted, not ready 0, p50 with warm-ups 0.2668
+07:44:47 CHECK load before empty (2): 07:44:47 up 17 min,  0 users,  load average: 1.98, 2.46, 1.46
+07:45:47 CHECK load before empty (3): 07:45:47 up 18 min,  0 users,  load average: 0.87, 2.04, 1.37
+07:45:47 CHECK empty idle: 60.07 s, cgroup CPU 0.8331 s, process 0.65 s + children 0.18 s, VmRSS 75020 kB (anon 44036, file 30984; at the window's start 74876), 11 threads, 1 process(es) in the cgroup, same process True
+07:45:48 deployed 100 apps; p50 of the last 100 calls 0.008 s; load 0.87
+07:45:49 deployed 200 apps; p50 of the last 100 calls 0.008 s; load 0.87
+07:45:50 deployed 300 apps; p50 of the last 100 calls 0.008 s; load 0.88
+07:45:51 deployed 400 apps; p50 of the last 100 calls 0.008 s; load 0.88
+07:45:52 deployed 500 apps; p50 of the last 100 calls 0.009 s; load 0.88
+07:45:53 deployed 600 apps; p50 of the last 100 calls 0.009 s; load 0.88
+07:45:55 deployed 700 apps; p50 of the last 100 calls 0.009 s; load 0.97
+07:45:56 deployed 800 apps; p50 of the last 100 calls 0.009 s; load 0.97
+07:45:57 deployed 900 apps; p50 of the last 100 calls 0.009 s; load 0.97
+07:45:59 deployed 1000 apps; p50 of the last 100 calls 0.009 s; load 0.97
+07:45:59 CHECK 1,000 deploys: {'total_s': 11.501795635000008, 'first_100_p50_s': 0.008193301999881442, 'last_100_p50_s': 0.009349390999886964, 'max_s': 0.04044690000000628}
+07:45:59 CHECK after the 1,000 deploys: 1000 apps listed (1000 of the 1,000), 0 app containers
+07:46:29 CHECK load before loaded (1): 07:46:29 up 18 min,  0 users,  load average: 0.98, 1.92, 1.36
+07:46:30 loaded rep 00 warm-up sample 0.498 call 0.013 gone 0.31 load 0.98
+07:46:31 loaded rep 01 warm-up sample 0.345 call 0.011 gone 0.30 load 0.98
+07:46:31 loaded rep 02 warm-up sample 0.268 call 0.011 gone 0.31 load 0.98
+07:46:32 loaded rep 03 warm-up sample 0.290 call 0.010 gone 0.32 load 0.98
+07:46:33 loaded rep 04 warm-up sample 0.335 call 0.010 gone 0.31 load 0.98
+07:46:33 loaded rep 05 counted sample 0.286 call 0.010 gone 0.31 load 0.98
+07:46:34 loaded rep 06 counted sample 0.287 call 0.011 gone 0.31 load 0.98
+07:46:35 loaded rep 07 counted sample 0.279 call 0.011 gone 0.31 load 0.98
+07:46:35 loaded rep 08 counted sample 0.340 call 0.010 gone 0.31 load 1.31
+07:46:36 loaded rep 09 counted sample 0.354 call 0.011 gone 0.32 load 1.31
+07:46:37 loaded rep 10 counted sample 0.308 call 0.020 gone 0.32 load 1.31
+07:46:38 loaded rep 11 counted sample 0.357 call 0.010 gone 0.32 load 1.31
+07:46:38 loaded rep 12 counted sample 0.260 call 0.011 gone 0.31 load 1.31
+07:46:39 loaded rep 13 counted sample 0.265 call 0.010 gone 0.31 load 1.31
+07:46:40 loaded rep 14 counted sample 0.300 call 0.011 gone 0.32 load 1.31
+07:46:40 loaded rep 15 counted sample 0.323 call 0.010 gone 0.32 load 1.36
+07:46:41 loaded rep 16 counted sample 0.361 call 0.010 gone 0.31 load 1.36
+07:46:42 loaded rep 17 counted sample 0.390 call 0.011 gone 0.31 load 1.36
+07:46:43 loaded rep 18 counted sample 0.304 call 0.021 gone 0.32 load 1.36
+07:46:43 loaded rep 19 counted sample 0.299 call 0.010 gone 0.31 load 1.36
+07:46:44 loaded rep 20 counted sample 0.341 call 0.026 gone 0.31 load 1.36
+07:46:45 loaded rep 21 counted sample 0.327 call 0.010 gone 0.32 load 1.36
+07:46:45 loaded rep 22 counted sample 0.277 call 0.012 gone 0.31 load 1.33
+07:46:46 loaded rep 23 counted sample 0.292 call 0.015 gone 0.31 load 1.33
+07:46:47 loaded rep 24 counted sample 0.307 call 0.010 gone 0.31 load 1.33
+07:46:47 loaded rep 25 counted sample 0.340 call 0.011 gone 0.31 load 1.33
+07:46:48 loaded rep 26 counted sample 0.321 call 0.011 gone 0.31 load 1.33
+07:46:49 loaded rep 27 counted sample 0.338 call 0.010 gone 0.31 load 1.33
+07:46:50 loaded rep 28 counted sample 0.329 call 0.011 gone 0.32 load 1.33
+07:46:50 loaded rep 29 counted sample 0.273 call 0.011 gone 0.31 load 1.30
+07:46:51 loaded rep 30 counted sample 0.340 call 0.010 gone 0.31 load 1.30
+07:46:52 loaded rep 31 counted sample 0.327 call 0.011 gone 0.32 load 1.30
+07:46:52 loaded rep 32 counted sample 0.368 call 0.011 gone 0.31 load 1.30
+07:46:53 loaded rep 33 counted sample 0.361 call 0.011 gone 0.31 load 1.30
+07:46:54 loaded rep 34 counted sample 0.295 call 0.011 gone 0.31 load 1.30
+07:46:54 CHECK loaded (1): p50 0.3209 s, min 0.2603, p95 0.3676, max 0.3903, 30 counted, not ready 0, p50 with warm-ups 0.3232
+07:47:04 CHECK load before loaded (2): 07:47:04 up 19 min,  0 users,  load average: 1.18, 1.88, 1.37
+07:48:04 CHECK load before loaded (3): 07:48:04 up 20 min,  0 users,  load average: 0.66, 1.61, 1.30
+07:48:04 CHECK loaded idle: 60.06 s, cgroup CPU 4.5246 s, process 4.35 s + children 0.19 s, VmRSS 168844 kB (anon 137732, file 31112; at the window's start 168700), 11 threads, 1 process(es) in the cgroup, same process True
+07:48:04 CHECK after the second measurement: 1000 apps listed (1000 of the 1,000), 0 app containers
+07:48:04 RESULT six values: p50 empty 0.2593 s, loaded 0.3209 s; idle CPU empty 0.8331 s, loaded 4.5246 s; VmRSS empty 75020 kB, loaded 168844 kB
+07:48:04 RESULT (1) p50 loaded/empty = 1.237 (bound 1.25): True
+07:48:04 RESULT (2) idle CPU loaded/empty = 5.431 (bound 1.5): False; by the process's ticks 4.54/0.83 s: False
+07:48:04 RESULT (3) resident memory more = 96075776 bytes = 96.1 MB = 91.6 MiB (bound 40,000,000 bytes): False
+07:48:04 RESULT 1,000 apps at zero pods before and after the second measurement: True
+07:48:04 RESULT load below 8 before each of the six parts: True (2.18, 1.98, 0.87, 0.98, 1.18, 0.66)

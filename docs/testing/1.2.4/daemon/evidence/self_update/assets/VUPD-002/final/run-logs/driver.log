@@ -1,0 +1,28 @@
+2026-12-23 11:52:29 start (f-st2.done: 11:52:21) | load 1.10 1.14 1.64
+2026-12-23 11:52:30 subnets and prefix free; containers: buildx_buildkit_nabedra-meter-arm-verify0  | load 1.10 1.14 1.64
+2026-12-23 11:52:30 C: free 43 GB | load 1.10 1.14 1.64
+2026-12-23 11:52:30 build A60 queued | load 1.10 1.14 1.64
+2026-12-23 11:52:30 clusters up: 0 | load 1.10 1.14 1.64
+2026-12-23 11:52:30 part1 start | load 1.10 1.14 1.64
+2026-12-23 11:54:50 part1 exit 0 | load 11.97 5.96 3.40
+2026-12-23 12:08:25 build A60 exit 0 | load 18.39 14.16 10.06
+2026-12-23 12:08:25 C: free 42 GB | load 18.39 14.16 10.06
+2026-12-23 12:08:25 build B60 queued | load 18.39 14.16 10.06
+2026-12-23 13:07:50 build B60 exit 0 | load 32.26 19.48 11.66
+2026-12-23 13:07:50 C: free 42 GB | load 32.26 19.48 11.66
+2026-12-23 13:07:50 build C60 queued | load 32.26 19.48 11.66
+2026-12-23 13:20:46 build C60 exit 0 | load 31.26 22.98 17.35
+2026-12-23 13:20:46 C: free 38 GB | load 31.26 22.98 17.35
+2026-12-23 13:20:46 build A60-noperiodic queued | load 31.26 22.98 17.35
+2026-12-23 13:27:45 build A60-noperiodic exit 0 | load 38.57 26.33 20.05
+2026-12-23 13:27:48 signed | load 37.00 26.21 20.05
+2026-12-23 13:27:49 clusters up: 3 | load 37.00 26.21 20.05
+2026-12-23 13:27:49 main start | load 37.00 26.21 20.05
+2026-12-23 13:27:52 control start | load 35.40 26.06 20.03
+2026-12-23 14:46:25 main exit 0 | load 11.62 9.13 11.71
+2026-12-23 14:46:26 clusters up: 0 | load 11.62 9.13 11.71
+2026-12-23 14:46:26 outage start | load 11.62 9.13 11.71
+2026-12-23 15:00:44 outage exit 0 | load 6.82 6.34 8.42
+2026-12-23 15:00:44 control exit 0 | load 6.82 6.34 8.42
+2026-12-23 15:00:44 analysis written | load 6.82 6.34 8.42
+DONE

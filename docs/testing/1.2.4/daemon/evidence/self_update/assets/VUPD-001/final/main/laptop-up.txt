@@ -1,0 +1,45 @@
+Wed Dec 23 12:04:54 WET 2026
+ 12:04:54 up 3 days, 12:48,  2 users,  load average: 19.97, 14.59, 9.32
+clusters 5
+compile jobs:
+2536963 /home/dev/.cargo/bin/sccache
+2828239 flock -n -o -E 200 /tmp/nca-slot.cargo.1 nice -n 10 cargo build --release --locked
+2828247 /home/dev/.rustup/toolchains/1.94.1-x86_64-unknown-linux-gnu/bin/cargo build --release --locked
+containers:
+(a builder of another project) nca-l3-client nca-l3-fw nca-l3-m1 nca-l3-m2 nca-l3-m3 nca-l3-m4 nca-l3-registry nca-l3-web nca-u3-client nca-u3-m1 nca-u3-m2 nca-u3-m3 nca-u3-registry nca-u3-source nca-u4-client nca-u4-load-deploy nca-u4-load-mev nca-u4-load-pod nca-u4-load-route nca-u4-load-timeline nca-u4-m1 nca-u4-m2 nca-u4-m3 nca-u4-m4 nca-u4-m5 nca-u4-registry nca-u4-source nca-u5-client nca-u5-m1 nca-u5-m2 nca-u5-m3 nca-u5-m4 nca-u5-registry nca-u5-source 
+cpu of containers that are not ours:
+(a builder of another project) 0.00%
+nca-l3-client 0.00%
+nca-l3-fw 0.00%
+nca-l3-m1 5.26%
+nca-l3-m2 2.05%
+nca-l3-m3 2.98%
+nca-l3-m4 0.51%
+nca-l3-registry 0.00%
+nca-l3-web 1.69%
+nca-u3-client 0.00%
+nca-u3-m1 6.57%
+nca-u3-m2 27.87%
+nca-u3-m3 50.71%
+nca-u3-registry 0.00%
+nca-u3-source 0.02%
+nca-u4-client 0.00%
+nca-u4-load-deploy 0.33%
+nca-u4-load-mev 0.11%
+nca-u4-load-pod 2.11%
+nca-u4-load-route 2.79%
+nca-u4-load-timeline 0.31%
+nca-u4-m1 20.91%
+nca-u4-m2 9.94%
+nca-u4-m3 7.70%
+nca-u4-m4 6.72%
+nca-u4-m5 3.05%
+nca-u4-registry 0.02%
+nca-u4-source 0.01%
+nca-u5-client 0.00%
+nca-u5-m1 5.57%
+nca-u5-m2 4.24%
+nca-u5-m3 4.03%
+nca-u5-m4 3.17%
+nca-u5-registry 0.00%
+nca-u5-source 0.01%

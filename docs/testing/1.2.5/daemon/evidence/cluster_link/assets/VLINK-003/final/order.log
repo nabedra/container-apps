@@ -1,0 +1,16 @@
+2026-12-23T10:37:58Z waiting for f-st2.done
+2026-12-23T11:52:29Z hold over;  11:52:29 up 3 days, 12:35,  2 users,  load average: 1.10, 1.14, 1.64
+2026-12-23T11:52:29Z subnet 172.31.183.0/24 is free
+2026-12-23T11:52:29Z subnet 172.31.193.0/24 is free
+2026-12-23T11:52:29Z C: 43 GB free
+2026-12-23T11:52:29Z control build started
+2026-12-23T11:52:29Z clusters: 0
+2026-12-23T11:52:30Z C: 43 GB free
+2026-12-23T11:52:30Z full check starts;  11:52:30 up 3 days, 12:35,  2 users,  load average: 1.10, 1.14, 1.64; containers: one container of another project (a buildx builder)
+2026-12-23T12:10:42Z full check ended, exit 0
+2026-12-23T12:10:42Z control build:     Finished `release` profile [optimized] target(s) in 3m 55s 3aa414d13f6e8da79156599d445dea42b2b50bb35b68955350ff6a88846da865  /home/dev/nca127/rel/f-l3/nca-control nca 1.2.5 (admin API v3) exit 0 
+2026-12-23T12:10:42Z clusters: 6
+2026-12-23T12:10:42Z C: 42 GB free
+2026-12-23T12:10:42Z control starts;  12:10:42 up 3 days, 12:54,  2 users,  load average: 5.26, 10.41, 9.24
+2026-12-23T12:13:17Z control ended, exit 0
+2026-12-23T12:13:17Z DONE

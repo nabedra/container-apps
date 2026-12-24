@@ -1,0 +1,14 @@
+diff --git a/daemon/src/state/rollout.rs b/daemon/src/state/rollout.rs
+index 9d9c3045..3c54bc14 100644
+--- a/daemon/src/state/rollout.rs
++++ b/daemon/src/state/rollout.rs
+@@ -20,7 +20,8 @@ use std::collections::{BTreeMap, BTreeSet};
+ 
+ /// A new pod passes its readiness check and stays healthy this long before an old pod goes
+ /// (plans/1.1.0/cluster/app.md "Rollouts" 1).
+-pub const HEALTHY_HOLD_MS: Millis = 10_000;
++// COR-210 negative control: an old pod is stopped as soon as its replacement is ready.
++pub const HEALTHY_HOLD_MS: Millis = 0;
+ /// A rollout whose new pods are not healthy this long after they were placed fails (rule 4).
+ pub const PROGRESS_DEADLINE_MS: Millis = 10 * 60_000;
+ /// Exits of a new pod's container before it was ever healthy that count as a crash loop.

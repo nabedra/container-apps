@@ -1,0 +1,3 @@
+touch: cannot touch '/usr/local/bin/probe': Read-only file system
+touch exit 1
+overlay /usr/local/bin overlay ro,relatime,lowerdir=/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/40117/fs:/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/21659/fs:/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/21658/fs:/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/20636/fs,upperdir=/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/40118/fs,workdir=/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/40118/work 0 0

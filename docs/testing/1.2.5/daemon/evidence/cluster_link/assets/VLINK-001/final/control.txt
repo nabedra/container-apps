@@ -1,0 +1,206 @@
+
+======== start (control)  [07:39:31Z, 1.28, 1.21, 0.94]
+OBS start: 2026-12-23T07:39:31Z 07:39:31 up 20 min,  0 users,  load average: 1.28, 1.21, 0.94
+OBS clone commit 59b8ef3e
+OBS binary /home/runner/nca127/control/nca 92c92739ed615701bae298df4fc5c649038db8269bf2718808b6ee8de7bc2b96
+OBS nca version: nca 1.2.5 (admin API v3)
+OBS firmware hidden on m1: exit 0: entries of /sys/class/dmi/id: 0; /sys/hypervisor/uuid: absent; tmpfs mounts over dmi: 1
+OBS firmware hidden on m2: exit 0: entries of /sys/class/dmi/id: 0; /sys/hypervisor/uuid: absent; tmpfs mounts over dmi: 1
+OBS firmware hidden on m3: exit 0: entries of /sys/class/dmi/id: 0; /sys/hypervisor/uuid: absent; tmpfs mounts over dmi: 1
+
+======== control: the cluster before the link  [07:39:58Z, 1.77, 1.32, 0.99]
+[m1]$ nca setup 
+nca setup on m1: exit 0 after 1.23 s (load 1.77); output:
+cluster         m1 (id 4582c5e2-804f-4738-877a-bd7ac242a886)
+machine         0000000000000001 at 172.31.181.11:7400
+ca fingerprint  f41503aaf32131b73ba24aac25c6e1595d4328ee7e670094a053bb0f954d16e5
+api key         <admin key>
+[m2]$ nca join (after `nca machine invite --role controller` on m1)
+joined as machine 0000000000000002
+[m3]$ nca join (after `nca machine invite --role controller` on m1)
+joined as machine 0000000000000003
+OBS all 3 machines active and voters: True
+OBS POST /v3/deploy (direct) 200 {"action":"created","app_id":null,"changes":[{"action":"create","diff":{"connects_to":{"after":[],"before":null},"id":{"after":"web","before":null},"labels":{"after":{},"before":null},"max_runtime":{"after":null,"before":null},"pod_spec":{"after":{"command":["sh","-c","echo \"ok $STAMP\" > /tmp/inde
+OBS deployment ready
+listening sockets of m1 (unlinked), normalized:
+  tcp *:80 caddy
+  tcp 0.0.0.0:7400 nca
+  tcp 100.64.0.1:53 nca
+  tcp 127.0.0.11:* -
+  tcp 127.0.0.1:2019 caddy
+  tcp 127.0.0.1:2053 coredns
+  tcp 127.0.0.1:2054 nca
+  tcp 127.0.0.1:eph containerd
+  udp 0.0.0.0:7400 nca
+  udp 0.0.0.0:eph -
+  udp 100.64.0.1:53 nca
+  udp 127.0.0.11:* -
+  udp 127.0.0.1:2053 coredns
+  udp [::]:eph -
+listening sockets of m2 (unlinked), normalized:
+  tcp 0.0.0.0:7400 nca
+  tcp 100.64.1.1:53 nca
+  tcp 127.0.0.11:* -
+  tcp 127.0.0.1:eph containerd
+  udp 0.0.0.0:7400 nca
+  udp 0.0.0.0:eph -
+  udp 100.64.1.1:53 nca
+  udp 127.0.0.11:* -
+  udp [::]:eph -
+listening sockets of m3 (unlinked), normalized:
+  tcp 0.0.0.0:7400 nca
+  tcp 100.64.2.1:53 nca
+  tcp 127.0.0.11:* -
+  tcp 127.0.0.1:eph containerd
+  udp 0.0.0.0:7400 nca
+  udp 0.0.0.0:eph -
+  udp 100.64.2.1:53 nca
+  udp 127.0.0.11:* -
+  udp [::]:eph -
+
+======== control: the link added  [07:40:27Z, 1.13, 1.21, 0.96]
+[m1]$ nca setup <token a> 
+nca setup on m1: exit 0 after 0.32 s (load 1.13); output:
+website         platform.test, which calls this cluster "acme-prod"
+link            link_833995855a17
+scope           admin (everything except backups, API keys, inviting controllers and other links)
+OBS control: nca setup <token> exit 0 after 0.32 s
+[m1]$ nca link list   (exit 0)
+ID                 URL                         SCOPE  STATE      LAST ANSWER
+link_833995855a17  https://platform.test/link  admin  connected  2026-12-23T07:40:27Z
+OBS control: GET /v3/info through the link: 200
+listening sockets of m1 (linked), normalized:
+  tcp *:80 caddy
+  tcp 0.0.0.0:7400 nca
+  tcp 0.0.0.0:7401 nca
+  tcp 100.64.0.1:53 nca
+  tcp 127.0.0.11:* -
+  tcp 127.0.0.1:2019 caddy
+  tcp 127.0.0.1:2053 coredns
+  tcp 127.0.0.1:2054 nca
+  tcp 127.0.0.1:eph containerd
+  udp 0.0.0.0:7400 nca
+  udp 0.0.0.0:eph -
+  udp 100.64.0.1:53 nca
+  udp 127.0.0.11:* -
+  udp 127.0.0.1:2053 coredns
+  udp [::]:eph -
+listening sockets of m2 (linked), normalized:
+  tcp 0.0.0.0:7400 nca
+  tcp 100.64.1.1:53 nca
+  tcp 127.0.0.11:* -
+  tcp 127.0.0.1:eph containerd
+  udp 0.0.0.0:7400 nca
+  udp 0.0.0.0:eph -
+  udp 100.64.1.1:53 nca
+  udp 127.0.0.11:* -
+  udp [::]:eph -
+listening sockets of m3 (linked), normalized:
+  tcp 0.0.0.0:7400 nca
+  tcp 100.64.2.1:53 nca
+  tcp 127.0.0.11:* -
+  tcp 127.0.0.1:eph containerd
+  udp 0.0.0.0:7400 nca
+  udp 0.0.0.0:eph -
+  udp 100.64.2.1:53 nca
+  udp 127.0.0.11:* -
+  udp [::]:eph -
+OBS control: from the WSL host: {'172.31.181.11:7401': 'open', '172.31.181.12:7401': 'ConnectionRefusedError', '172.31.181.13:7401': 'ConnectionRefusedError'}
+OBS control: probe: {"from_ms": 1798011627135, "to_ms": 1798011650148, "targets": {"172.31.181.11:80": {"connected": 0, "refused": 0, "timeout": 12, "other": {}}, "172.31.181.11:443": {"connected": 0, "refused": 0, "timeout": 12, "other": {}}, "172.31.181.11:7400": {"connected": 0, "refused": 0, "timeout": 12, "other": {}}, "172.31.181.11:7401": {"connected": 0, "refused": 0, "timeout": 12, "other": {}}, "172.31.181.12:80": {"connected": 0, "refused": 0, "timeout": 12, "other": {}}, "172.31.181.12:443": {"connected": 0, "refused": 0, "timeout": 12, "other": {}}, "172.31.181.12:7400": {"connected": 0, "refused": 0, "timeout": 12, "other": {}}, "172.31.181.12:7401": {"connected": 0, "refused": 0, "timeout": 12, "other": {}}, "172.31.181.13:80": {"connected": 0, "refused": 0, "timeout": 12, "other": {}}, "172.31.181.13:443": {"connected": 0, "refused": 0, "timeout": 12, "other": {}}, "172.31.181.13:7400": {"connected": 0, "refused": 0, "timeout": 12, "other": {}}, "172.31.181.13:7401": {"connected": 0, "refused": 0, "timeout": 12, "other": {}}, "127.0.0.1:443": {"connected": 23, "refused": 0, "timeout": 0, "other": {}}}}
+OBS control: flows: {
+ "from_inside": {
+  "172.31.181.11 > 198.18.181.10:443": {
+   "syn": 15,
+   "accepted": 15
+  }
+ },
+ "from_outside": {
+  "198.18.181.10 > 172.31.181.12:80": {
+   "syn": 11,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.12:443": {
+   "syn": 11,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.11:80": {
+   "syn": 11,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.11:443": {
+   "syn": 11,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.11:7401": {
+   "syn": 11,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.12:7401": {
+   "syn": 10,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.13:7400": {
+   "syn": 11,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.11:7400": {
+   "syn": 11,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.13:7401": {
+   "syn": 11,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.13:443": {
+   "syn": 11,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.12:7400": {
+   "syn": 11,
+   "accepted": 0
+  },
+  "198.18.181.10 > 172.31.181.13:80": {
+   "syn": 11,
+   "accepted": 0
+  }
+ },
+ "not_tcp": {},
+ "syn_times_to_platform": {
+  "172.31.181.11": [
+   1798011627.410314,
+   1798011627.53636,
+   1798011629.537606,
+   1798011629.540815,
+   1798011629.5413,
+   1798011631.541383,
+   1798011633.542836,
+   1798011635.543512,
+   1798011637.545033,
+   1798011639.546834,
+   1798011641.547155,
+   1798011643.548254,
+   1798011645.550035,
+   1798011647.551513,
+   1798011649.552806
+  ]
+ },
+ "inside_to_other_than_platform": [],
+ "accepted_from_outside": []
+}
+
+======== firmware as each daemon saw and logged it  [07:40:51Z, 0.81, 1.13, 0.94]
+OBS firmware m1: daemon pid 1611, entries of /sys/class/dmi/id as it sees it: 0; log lines with firmware_cloud: {'no supported cloud': 2}; lines naming 169.254: 0
+2026-12-23T07:39:59.602882+00:00 m1 nca[1611]: 2026-12-23T07:39:59.602857Z  INFO nabedra_container_apps::machine::facts: the firmware names no supported cloud: no instance metadata is read firmware_cloud="none"
+2026-12-23T07:39:59.818933+00:00 m1 nca[1611]: 2026-12-23T07:39:59.818909Z  INFO nabedra_container_apps::machine::facts: the firmware names no supported cloud: no instance metadata is read firmware_cloud="none"
+OBS firmware m2: daemon pid 1611, entries of /sys/class/dmi/id as it sees it: 0; log lines with firmware_cloud: {'no supported cloud': 2}; lines naming 169.254: 0
+2026-12-23T07:40:00.855152+00:00 m2 nca[1611]: 2026-12-23T07:40:00.855076Z  INFO nabedra_container_apps::machine::facts: the firmware names no supported cloud: no instance metadata is read firmware_cloud="none"
+2026-12-23T07:40:01.069916+00:00 m2 nca[1611]: 2026-12-23T07:40:01.069885Z  INFO nabedra_container_apps::machine::facts: the firmware names no supported cloud: no instance metadata is read firmware_cloud="none"
+OBS firmware m3: daemon pid 1614, entries of /sys/class/dmi/id as it sees it: 0; log lines with firmware_cloud: {'no supported cloud': 2}; lines naming 169.254: 0
+2026-12-23T07:40:02.043342+00:00 m3 nca[1614]: 2026-12-23T07:40:02.043308Z  INFO nabedra_container_apps::machine::facts: the firmware names no supported cloud: no instance metadata is read firmware_cloud="none"
+2026-12-23T07:40:02.258795+00:00 m3 nca[1614]: 2026-12-23T07:40:02.258744Z  INFO nabedra_container_apps::machine::facts: the firmware names no supported cloud: no instance metadata is read firmware_cloud="none"
+OBS control: compare (first: before the link, second: with it): {"m1": {"only_first": [], "only_second": ["tcp 0.0.0.0:7401 nca"], "lines": [14, 15]}, "m2": {"only_first": [], "only_second": [], "lines": [9, 9]}, "m3": {"only_first": [], "only_second": [], "lines": [9, 9]}}
+
+======== teardown  [07:40:51Z, 0.98, 1.16, 0.95]
+removed every nca-l1c-* object; the logs stay in /home/runner/nca127/live-nca-l1c
+OBS left with prefix nca-l1c-: []
+OBS end: 2026-12-23T07:40:53Z 07:40:53 up 21 min,  0 users,  load average: 0.98, 1.16, 0.95

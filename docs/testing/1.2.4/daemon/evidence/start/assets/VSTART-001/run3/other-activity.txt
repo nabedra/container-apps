@@ -1,0 +1,17 @@
+Files written by other agents and sessions during the two parts (time UTC, path under the home directory).
+09:53:08 nca127/u5fix/.run/trial.sh
+09:53:08 nca127/u5fix/.run/16.sh
+09:54:03 nca127/u5fix/.run/lab.py
+09:54:03 nca127/u5fix/.run/lab.sh
+09:54:16 nca127/u5fix/.run/sim.py
+09:54:16 nca127/u5fix/.run/17.sh
+09:54:25 nca127/w3/.run/e1.py
+09:55:39 nca127/w3/.run/e2.py
+09:56:42 nca127/w3/.run/e3.py
+09:57:15 nca127/w3/.run/e4.py
+09:59:56 nca127/w3/.run/website.py
+10:00:28 nca127/w3/.run/drive.py
+10:00:37 nca127/w3/.run/live.sh
+10:00:39 nca127/w3/.run/e5.py
+10:00:40 nca127/w3/.run/wait.sh
+10:01:01 nca123/f4/.run/build.sh

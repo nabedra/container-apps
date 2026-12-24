@@ -1,0 +1,282 @@
+== deploy
+{
+ "finished_wall": 1798030047.328,
+ "client": "deploy",
+ "endpoint": "https://172.31.204.11:7400",
+ "app": "rolling",
+ "apps": 5,
+ "started_wall": 1798029720.27,
+ "sent": 64,
+ "unfinished": 0,
+ "deploy_ok": 64,
+ "deploy_failed": 0,
+ "deploy_over_10s": 0,
+ "ready": 51,
+ "not_ready": 13,
+ "ready_states": {
+  "ready": 51,
+  "superseded": 13
+ },
+ "max_deploy_ms": 58.9,
+ "max_ready_ms": 21079.8,
+ "errors": [
+  "DeploymentError: deployment: deployment d-13 superseded: generation 4 replaced generation 3 [code deployment]",
+  "DeploymentError: deployment: deployment d-14 superseded: generation 4 replaced generation 3 [code deployment]",
+  "DeploymentError: deployment: deployment d-15 superseded: generation 4 replaced generation 3 [code deployment]",
+  "DeploymentError: deployment: deployment d-16 superseded: generation 4 replaced generation 3 [code deployment]",
+  "DeploymentError: deployment: deployment d-17 superseded: generation 4 replaced generation 3 [code deployment]",
+  "DeploymentError: deployment: deployment d-18 superseded: generation 5 replaced generation 4 [code deployment]",
+  "DeploymentError: deployment: deployment d-19 superseded: generation 5 replaced generation 4 [code deployment]",
+  "DeploymentError: deployment: deployment d-20 superseded: generation 5 replaced generation 4 [code deployment]",
+  "DeploymentError: deployment: deployment d-21 superseded: generation 5 replaced generation 4 [code deployment]",
+  "DeploymentError: deployment: deployment d-22 superseded: generation 5 replaced generation 4 [code deployment]",
+  "DeploymentError: deployment: deployment d-23 superseded: generation 6 replaced generation 5 [code deployment]",
+  "DeploymentError: deployment: deployment d-24 superseded: generation 6 replaced generation 5 [code deployment]",
+  "DeploymentError: deployment: deployment d-25 superseded: generation 6 replaced generation 5 [code deployment]"
+ ]
+}
+== pod
+{
+ "finished_wall": 1798030035.711,
+ "client": "requests",
+ "url": "http://100.64.2.2:8080/",
+ "host": "100.64.2.2:8080",
+ "rate": 20,
+ "started_wall": 1798029719.758,
+ "sent": 6319,
+ "ok": 6319,
+ "failed": 0,
+ "failures": {},
+ "max_ms": 73.2,
+ "first_failure_wall": null,
+ "last_failure_wall": null,
+ "p99_ms": 7.0,
+ "longest_gap_between_successes_s": 0.055
+}
+== route
+{
+ "finished_wall": 1798030035.738,
+ "client": "requests",
+ "url": "http://172.31.204.11/",
+ "host": "web.test",
+ "rate": 20,
+ "started_wall": 1798029719.388,
+ "sent": 6327,
+ "ok": 6327,
+ "failed": 0,
+ "failures": {},
+ "max_ms": 82.5,
+ "first_failure_wall": null,
+ "last_failure_wall": null,
+ "p99_ms": 9.6,
+ "longest_gap_between_successes_s": 0.053
+}
+== mev
+{
+ "finished_wall": 1798030035.853,
+ "client": "timeline",
+ "endpoints": [
+  "https://172.31.204.11:7400",
+  "https://172.31.204.12:7400",
+  "https://172.31.204.13:7400"
+ ],
+ "started_wall": 1798029718.889,
+ "polls": 64,
+ "poll_errors": 0,
+ "events": [
+  [
+   "machine.joined",
+   "0000000000000001",
+   1798029702.894
+  ],
+  [
+   "machine.ready",
+   "0000000000000001",
+   1798029702.894
+  ],
+  [
+   "machine.joined",
+   "0000000000000002",
+   1798029705.283
+  ],
+  [
+   "machine.ready",
+   "0000000000000002",
+   1798029705.283
+  ],
+  [
+   "machine.joined",
+   "0000000000000003",
+   1798029708.01
+  ],
+  [
+   "machine.ready",
+   "0000000000000003",
+   1798029708.01
+  ],
+  [
+   "machine.joined",
+   "0000000000000004",
+   1798029709.849
+  ],
+  [
+   "machine.ready",
+   "0000000000000004",
+   1798029709.849
+  ],
+  [
+   "machine.joined",
+   "0000000000000005",
+   1798029711.729
+  ],
+  [
+   "machine.ready",
+   "0000000000000005",
+   1798029711.729
+  ],
+  [
+   "machine.suspected",
+   "0000000000000002",
+   1798029781.634
+  ],
+  [
+   "machine.lost",
+   "0000000000000002",
+   1798029841.435
+  ],
+  [
+   "machine.idle",
+   "0000000000000004",
+   1798030018.439
+  ]
+ ],
+ "last_status": {
+  "version": "1.2.5",
+  "target": "1.2.6",
+  "state": "updating",
+  "reason": null,
+  "automatic": false,
+  "source": "https://172.31.204.40:8443",
+  "last_check": {
+   "at": 1798029775.337,
+   "result": "update",
+   "version": "1.2.6",
+   "message": "nca 1.2.6 is a newer release; the cluster moves to it"
+  },
+  "next_check": null,
+  "machines": [
+   {
+    "machine_id": "0000000000000001",
+    "role": "controller",
+    "version": "1.2.5",
+    "state": "waiting",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000002",
+    "role": "controller",
+    "version": "1.2.5",
+    "state": "updating",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000003",
+    "role": "controller",
+    "version": "1.2.5",
+    "state": "waiting",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000004",
+    "role": "worker",
+    "version": "1.2.5",
+    "state": "waiting",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000005",
+    "role": "worker",
+    "version": "1.2.5",
+    "state": "waiting",
+    "reason": null
+   }
+  ]
+ }
+}
+== timeline
+{
+ "finished_wall": 1798030035.877,
+ "client": "timeline",
+ "endpoints": [
+  "https://172.31.204.11:7400",
+  "https://172.31.204.12:7400",
+  "https://172.31.204.13:7400"
+ ],
+ "started_wall": 1798029718.357,
+ "polls": 318,
+ "poll_errors": 0,
+ "events": [
+  [
+   "update.available",
+   null,
+   1798029775.337
+  ],
+  [
+   "update.started",
+   null,
+   1798029775.337
+  ]
+ ],
+ "last_status": {
+  "version": "1.2.5",
+  "target": "1.2.6",
+  "state": "updating",
+  "reason": null,
+  "automatic": false,
+  "source": "https://172.31.204.40:8443",
+  "last_check": {
+   "at": 1798029775.337,
+   "result": "update",
+   "version": "1.2.6",
+   "message": "nca 1.2.6 is a newer release; the cluster moves to it"
+  },
+  "next_check": null,
+  "machines": [
+   {
+    "machine_id": "0000000000000001",
+    "role": "controller",
+    "version": "1.2.5",
+    "state": "waiting",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000002",
+    "role": "controller",
+    "version": "1.2.5",
+    "state": "updating",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000003",
+    "role": "controller",
+    "version": "1.2.5",
+    "state": "waiting",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000004",
+    "role": "worker",
+    "version": "1.2.5",
+    "state": "waiting",
+    "reason": null
+   },
+   {
+    "machine_id": "0000000000000005",
+    "role": "worker",
+    "version": "1.2.5",
+    "state": "waiting",
+    "reason": null
+   }
+  ]
+ }
+}

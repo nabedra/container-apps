@@ -1,0 +1,4 @@
+10:53:38Z host C: load below 8 |  10:53:38 up 26 min,  0 users,  load average: 1.07, 1.16, 0.95
+10:53:38Z host C (the runner) starts |  10:53:38 up 26 min,  0 users,  load average: 1.07, 1.16, 0.95
+10:54:09Z host C (the runner) ends |  10:54:09 up 27 min,  0 users,  load average: 0.64, 1.05, 0.92
+10:54:54Z parts done |  10:54:54 up 27 min,  0 users,  load average: 0.41, 0.93, 0.88

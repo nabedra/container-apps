@@ -1,0 +1,22 @@
+quiet on
+2026-12-22T09:47:17Z quiet on
+2026-12-22T09:47:17Z part a waits 0s: load 5.07 compile 1 others '' foreign 7
+2982905 /home/dev/.cargo/bin/sccache
+2026-12-22T09:48:18Z part a waits 61s: load 2.85 compile 1 others '' foreign 7
+2982905 /home/dev/.cargo/bin/sccache
+2026-12-22T09:49:18Z part a waits 121s: load 1.94 compile 1 others '' foreign 0
+2982905 /home/dev/.cargo/bin/sccache
+2026-12-22T09:50:18Z part a waits 181s: load 0.71 compile 1 others '' foreign 0
+2982905 /home/dev/.cargo/bin/sccache
+2026-12-22T09:51:18Z part a waits 241s: load 0.26 compile 1 others '' foreign 0
+2982905 /home/dev/.cargo/bin/sccache
+2026-12-22T09:52:18Z part a waits 301s: load 0.22 compile 1 others '' foreign 0
+2982905 /home/dev/.cargo/bin/sccache
+2026-12-22T09:53:20Z part a waited 363s; foreign containers up: 
+2026-12-22T09:53:20Z part a starts with /home/dev/nca127/rel/nca-da12b62c
+2026-12-22T09:56:50Z part a run.sh exit 0
+2026-12-22T09:56:51Z part c waited 1s; foreign containers up: 
+2026-12-22T09:56:51Z part c starts with /home/dev/nca127/rel/nca-main-e7db1b6f
+2026-12-22T10:01:13Z part c run.sh exit 0
+quiet off
+2026-12-22T10:01:13Z quiet off, done file written

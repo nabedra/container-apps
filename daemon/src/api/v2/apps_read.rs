@@ -3,7 +3,7 @@
 //!
 //! - `status`: the app's current generation by the deployment rules of v2.md §10.2; a
 //!   `pending` app says why in `message` (its first pod with no machine).
-//! - `pods`: the app's current pods ([`pod_dto`], also `GET /v2/machines/{id}/pods`), and every
+//! - `pods`: the app's current pods ([`pod_dto`], also `GET /v3/machines/{id}/pods`), and every
 //!   pod that should run and has no machine (`machine_id: null`, status `pending`, the reason
 //!   in `message`; decision 31).
 //! - `logs`: NDJSON `Log` lines of one pod or every current app pod, read on the machines
@@ -27,7 +27,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
 /// An empty line after this much silence keeps idle connections open (§13).
-const KEEPALIVE: Duration = Duration::from_secs(15);
+const KEEPALIVE: Duration = http::STREAM_KEEPALIVE;
 /// Headers of a machine's log answer arrive within this.
 const PEER_TIMEOUT: Duration = Duration::from_secs(30);
 const DEFAULT_LIMIT: u32 = 100;
@@ -307,12 +307,12 @@ async fn unplaced_pods(r: &Req, app: &str) -> crate::Result<Vec<wire::Pod>> {
     let name = app.to_string();
     let now = now_ms();
     let unplaced = blocking(move || {
-        let at_maximum = reader.read(|c| crate::state::shortage::at_maximum(c, now))?;
+        let no_new_machine = reader.read(|c| crate::state::shortage::no_new_machine(c, now))?;
         Ok(crate::scheduler::unplaced(
             &reader.snapshot()?,
             &name,
             MAIN_POD,
-            at_maximum,
+            &no_new_machine,
         ))
     })
     .await?;
@@ -340,7 +340,7 @@ async fn unplaced_pods(r: &Req, app: &str) -> crate::Result<Vec<wire::Pod>> {
         .collect())
 }
 
-/// `GET /v2/apps/{app_id}/status`. A `pending` app's `message` is the reason of its first pod
+/// `GET /v3/apps/{app_id}/status`. A `pending` app's `message` is the reason of its first pod
 /// that has no machine (decision 31).
 pub async fn status(Path(id): Path<String>, r: Req) -> ApiResult {
     read_barrier(&r).await?;
@@ -359,6 +359,8 @@ pub async fn status(Path(id): Path<String>, r: Req) -> ApiResult {
             .message
             .map(|reason| format!("pod {}: {reason}", first.id));
     }
+    let (reader, app) = (state.clone(), id.clone());
+    status.certificates = blocking(move || reader.app_certificates(&app)).await?;
     http::ok(&status)
 }
 
@@ -373,7 +375,7 @@ async fn current_pods(r: &Req, app: &str) -> crate::Result<Vec<PodRow>> {
     if decl.is_none() {
         return Err(not_found(app));
     }
-    // The same rule `GET /v2/cluster/status` counts with (decision 54).
+    // The same rule `GET /v3/cluster/status` counts with (decision 54).
     Ok(pods
         .into_iter()
         .filter(|p| crate::state::rollout::listed_by_app_pods(&p.alloc.instance))
@@ -409,7 +411,7 @@ pub(super) fn page_by<T>(
     })
 }
 
-/// `GET /v2/apps/{app_id}/pods`: the placed pods (app pods, and the attempts of running
+/// `GET /v3/apps/{app_id}/pods`: the placed pods (app pods, and the attempts of running
 /// handler runs), then every pod that should run and has no machine (decision 31: during a
 /// rollout with no room, the one surge pod it waits for).
 pub async fn pods(Path(id): Path<String>, r: Req) -> ApiResult {
@@ -580,7 +582,7 @@ pub(super) fn log_query(r: &Req) -> crate::Result<LogQuery> {
     })
 }
 
-/// `GET /v2/apps/{app_id}/logs` (§13.2). Each line carries the stream it was written to and
+/// `GET /v3/apps/{app_id}/logs` (§13.2). Each line carries the stream it was written to and
 /// the time the container runtime recorded it. `tail` counts lines of the selected streams,
 /// per pod, and applies with and without `follow`.
 pub async fn logs(
@@ -676,7 +678,7 @@ pub async fn logs(
     Ok(resp)
 }
 
-/// `GET /v2/apps/{app_id}/metrics` (P9: `scaling::api`).
+/// `GET /v3/apps/{app_id}/metrics` (P9: `scaling::api`).
 pub async fn app_metrics(r: Req) -> ApiResult {
     // Decision 64: the app and its pods as committed (the samples themselves are memory).
     read_barrier(&r).await?;

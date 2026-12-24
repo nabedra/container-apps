@@ -1,0 +1,210 @@
+
+== where this runs  [12:35:48Z; load: 1.77, 2.67, 4.68]
+Linux 6.18.58.1-microsoft-standard-WSL2 x86_64
+CPU(s):                                  16
+Model name:                              AMD Ryzen 9 8945HS w/ Radeon 780M Graphics
+               total        used        free      shared  buff/cache   available
+Mem:     25201336320  2289516544  8316755968     7729152 14924275712 22911819776
+host Docker 29.1.3
+C:\                 927G  856G       71G  93% /mnt/c
+
+== binaries  [12:35:48Z; load: 1.77, 2.67, 4.68]
+8b2b553cb7e915d3b6d5df4a591dd8459569a604e4fec89964f09f9a46e31edd  /home/dev/nca127/rel/nca-125-5b6b96b6
+nca 1.2.5 (admin API v3)
+k3s: k3s version v1.33.6+k3s1 (b5847677)
+nomad: Nomad v1.10.5
+bytes nca=44508336 k3s=74305720 nomad=135620816
+  /home/dev/nca127/rel/nca-125-5b6b96b6: ELF 64-bit LSB pie executable
+  x86-64
+  version 1 (SYSV)
+  dynamically linked
+  interpreter /lib64/ld-linux-x86-64.so.2
+  for GNU/Linux 3.2.0
+  BuildID[sha1]=c7d3cb183d50fb02893b7d24fd01b9558ed3c370
+  not stripped
+	linux-vdso.so.1 (0x00007b0fb53f7000)
+	libgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007b0fb53b7000)
+	libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6 (0x00007b0fb2eda000)
+	libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6 (0x00007b0fb2c00000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007b0fb53f9000)
+for information: stripped copy 36819688 bytes
+
+== the host image  [12:35:48Z; load: 1.77, 2.67, 4.68]
+ubuntu:24.04 on the host before: no
+sha256:67d3a51d70ff643692c84c576fb6ca7a39d2e2c2ea0f26681977e89fa1bc565f
+
+
+== the machine  [12:36:56Z; load: 7.92, 4.12, 5.03]
+8b2b553cb7e915d3b6d5df4a591dd8459569a604e4fec89964f09f9a46e31edd  /home/dev/nca127/live-nca-o6/nca
+    0s networks nca-o6-net (172.31.167.0/24) and nca-o6-out (198.18.167.0/24), firewall, website
+    8s client and registry
+   12s machine m1
+Ubuntu 24.04.5 LTS
+systemd 255 (255.4-1ubuntu8.19)
+Docker 29.1.3
+driver overlay2 root /var/lib/docker
+containerd 2.2.1-0ubuntu1~24.04.4
+docker.io 29.1.3-0ubuntu3~24.04.2
+iproute2 6.1.0-1ubuntu6.4
+iptables 1.8.10-3ubuntu2
+kmod 31+20240202-2ubuntu7.2
+libc6 2.39-0ubuntu8.13
+nftables 1.0.9-1ubuntu0.2
+systemd 255.4-1ubuntu8.19
+wg: not on the host
+	linux-vdso.so.1 (0x0000790942707000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007909403ae000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007909402c5000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007909400b3000)
+	/lib64/ld-linux-x86-64.so.2 (0x0000790942709000)
+
+== only Docker: preloaded images removed, internet through the default bridge  [12:37:42Z; load: 12.61, 6.02, 5.63]
+Total reclaimed space: 145.5MB
+0
+Error response from daemon: updating gateway endpoint: failed to set gateway: file exists
+Error: Nexthop has invalid gateway.
+default via 172.31.167.2 dev eth0 
+Docker Hub: HTTP 000
+
+== stubs for apt, apt-get and snap  [12:37:56Z; load: 12.90, 6.41, 5.77]
+apt-get exits 97
+apt exits 97
+snap exits 97
+apt-get update
+apt list
+snap list
+
+== image store before nca setup  [12:37:57Z; load: 12.90, 6.41, 5.77]
+docker=294912 containerd=139264
+
+== step A: sudo nca setup on the host with nothing added  [12:37:57Z; load: 12.90, 6.41, 5.77]
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+unit nca: inactive not-found
+containers: 
+docker networks: bridge host none 
+nft tables: table ip nat;table ip filter;table ip6 nat;table ip6 filter;
+links: docker0 eth0@if14652 lo 
+step A: exit 1 after .336681697 s; output:
+error: unavailable: the program wg is missing: install the package wireguard-tools
+units: 
+/etc/nca: absent
+/var/lib/nca: absent
+/run/nca: absent
+unit nca: inactive not-found
+containers: 
+docker networks: bridge host none 
+nft tables: table ip nat;table ip filter;table ip6 nat;table ip6 filter;
+links: docker0 eth0@if14652 lo 
+
+== step B: wireguard-tools put on the host, nothing else; the same command  [12:37:58Z; load: 12.90, 6.41, 5.77]
+Preparing to unpack .../wireguard-tools_1.0.20210914-1ubuntu4_amd64.deb ...
+Unpacking wireguard-tools (1.0.20210914-1ubuntu4) ...
+Setting up wireguard-tools (1.0.20210914-1ubuntu4) ...
+/usr/sbin/policy-rc.d returned 101, not running 'start wg-quick.target'
+/usr/bin/wg
+image store now: docker=294912 containerd=139264
+step B: exit 0 after 12.170014415 s; output:
+cluster         m1 (id fc172197-2ae4-4b5e-8521-7c968d6fc885)
+machine         0000000000000001 at 172.31.167.11:7400
+ca fingerprint  99c8716c27bfb02a2b1b62aec5368d109cbc81637ba94cd0974aeed5e09e7a7d
+api key         <admin key>
+
+== nca cluster status  [12:38:13Z; load: 15.28, 7.23, 6.05]
+app_count         0
+id                fc172197-2ae4-4b5e-8521-7c968d6fc885
+leader_id         0000000000000001
+machine_count     1
+name              m1
+pod_count         0
+quorum_available  true
+revision          0
+voter_ids         ["0000000000000001"]
+nca cluster status: exit 0
+stub log (every call of apt, apt-get, snap since the stubs were checked):
+0
+
+== waiting for the ingress containers  [12:38:13Z; load: 15.28, 7.23, 6.05]
+ingress containers running: 0 (after 180 s at most)
+Images space usage:
+
+REPOSITORY   TAG       IMAGE ID   CREATED   SIZE      SHARED SIZE   UNIQUE SIZE   CONTAINERS
+
+Containers space usage:
+
+CONTAINER ID   IMAGE     COMMAND   LOCAL VOLUMES   SIZE      CREATED   STATUS    NAMES
+
+Local Volumes space usage:
+
+VOLUME NAME   LINKS     SIZE
+
+Build cache usage: 0B
+
+CACHE ID   CACHE TYPE   SIZE      CREATED   LAST USED   USAGE     SHARED
+nca cluster status again: exit 0
+
+== disk NCA added  [12:41:37Z; load: 12.16, 10.36, 7.57]
+binary=44511232 etc=8192 var_lib_nca=1949696 image_store_growth=16384 (docker 294912->311296, containerd 139264->139264) total=46485504
+other files of NCA, for information (not in the record's list):
+229376	/var/lib/nca/state.db-wal
+151552	/var/lib/nca/local.db-wal
+4096	/var/lib/nca/caddy/upstreams/hosts
+4096	/var/lib/nca/caddy/upstreams/Corefile
+12288	/var/lib/nca/caddy/upstreams
+4096	/var/lib/nca/caddy/config
+4096	/var/lib/nca/caddy/data
+4096	/var/lib/nca/caddy/certs
+28672	/var/lib/nca/caddy
+32768	/var/lib/nca/raft.db-shm
+16384	/var/lib/nca/raft.db
+40960	/var/lib/nca/usage.db-wal
+4096	/var/lib/nca/tls/ca.pem
+8192	/var/lib/nca/tls
+258048	/var/lib/nca/raft.db-wal
+921600	/var/lib/nca/state.db
+32768	/var/lib/nca/usage.db-shm
+4096	/var/lib/nca/usage.db
+4096	/var/lib/nca/overlay.key
+32768	/var/lib/nca/state.db-shm
+32768	/var/lib/nca/local.db-shm
+151552	/var/lib/nca/local.db
+1949696	/var/lib/nca
+4096	/etc/nca/config.json
+8192	/etc/nca
+4096	/etc/systemd/system/nca.service
+8192	/root/.config/nca
+0	/run/nca
+12288	total
+
+== nca uninstall, delete /etc/nca and /var/lib/nca, prune images  [12:41:38Z; load: 12.16, 10.36, 7.57]
+removed unit /etc/systemd/system/nca.service
+uninstalled: unit removed; /etc/nca, /var/lib/nca and the containers kept (`nca setup` starts the daemon again, --purge removes them)
+Total reclaimed space: 0B
+left:
+bridge host nca none 
+table ip nat
+table ip filter
+table ip6 nat
+table ip6 filter
+table inet nca_meter
+table inet nca
+table inet nca_overlay_auth
+lo eth0@if14652 docker0 nca0 nca-wg 
+beyond the record, to clear the host for k3s:
+Total reclaimed space: 0B
+nca
+deleted nft inet nca_meter
+deleted nft inet nca
+deleted nft inet nca_overlay_auth
+deleted nca-wg
+
+== k3s server  [12:41:45Z; load: 11.82, 10.35, 7.59]
+0
+ext4
+Running as unit: k3s-perf.service; invocation ID: 7146c1752a0c48e1b18c691d3bd77c8b
+node Ready: yes
+  binary=74313728 var_lib_rancher=246472704
+k3s disk at node Ready: 320786432
+No resources found

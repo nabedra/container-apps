@@ -1,0 +1,12 @@
+start 2026-12-23T10:59:19Z  10:59:19 up 11 min,  0 users,  load average: 1.08, 0.98, 0.61
+run https://github.com/nabedra/container-apps/actions/runs/51312251630
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+kernel 7.0.0-1021-aws x86_64, 4 CPUs, 15700 MiB
+docker 29.4.2
+commit of the checkout 29b8ca0b47d65d534f7dfdba0a88e2df3bab7281
+product files that differ from 982a4fc91a42772c5fa132d4d274b8cabb553455: 0
+binary the workflow built: sha256 93c5ef2e28543f324de314194933c678853b10e3c57278f42f8e64d8096cedbd, 38835608 bytes, nca 1.2.5 (admin API v3)
+test build: exit status 0 after 419 s
+test start 2026-12-23T11:06:19Z  11:06:19 up 18 min,  0 users,  load average: 5.22, 3.80, 2.05
+test: exit status 0
+end 2026-12-23T11:17:16Z  11:17:16 up 28 min,  0 users,  load average: 0.49, 0.85, 1.23

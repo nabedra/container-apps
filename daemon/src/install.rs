@@ -1,8 +1,7 @@
-//! Owner: F. Plan: Contracts ("Workflow": `sudo nca install` writes the systemd unit and
-//! starts the daemon uninitialised), CLI reference (Daemon group), CI `install-smoke`.
+//! Owner: F. The daemon on this machine: `nca setup` and `nca join` install it (the systemd
+//! unit, the node config, the directories) and `nca uninstall` removes it.
 //!
-//! Idempotent: running `nca install` twice leaves one unit and one running daemon. Every
-//! external command gets its arguments as an argv array, never through a shell.
+//! Every external command gets its arguments as an argv array, never through a shell.
 
 use crate::{Error, NodeConfig, Result};
 use std::io::Write;
@@ -18,16 +17,18 @@ pub const RUN_DIR: &str = "/run/nca";
 
 /// The unit file text (`ExecStart=<binary> daemon`).
 ///
-/// `Restart=always` is the restart of a crashed daemon (and of a crashed joiner, M10).
+/// `Restart=always` is the restart of a crashed daemon (and of a crashed joiner, M10), and
+/// `StartLimitIntervalSec=0` keeps systemd from giving up on it: an update counts on the restarts.
 /// systemd also recreates `/run/nca` (tmpfs) at every start through `RuntimeDirectory`.
 pub fn unit_file(binary: &std::path::Path) -> String {
     format!(
-        "# Written by `nca install`; `nca uninstall` removes it.\n\
+        "# Written by nca; `nca uninstall` removes it.\n\
 [Unit]\n\
 Description=Nabedra Container Apps daemon\n\
 Documentation=https://github.com/nabedra/container-apps\n\
 Wants=network-online.target docker.service\n\
 After=network-online.target docker.service\n\
+StartLimitIntervalSec=0\n\
 \n\
 [Service]\n\
 Type=simple\n\
@@ -51,7 +52,7 @@ WantedBy=multi-user.target\n",
 }
 
 /// Quotes a path for an `ExecStart=` line when it needs it.
-fn systemd_quote(p: &Path) -> String {
+pub(crate) fn systemd_quote(p: &Path) -> String {
     let s = p.to_string_lossy();
     if s.chars()
         .all(|c| c.is_ascii_alphanumeric() || matches!(c, '/' | '-' | '_' | '.' | '+'))
@@ -67,10 +68,14 @@ fn systemd_quote(p: &Path) -> String {
     }
 }
 
-fn require_root() -> Result<()> {
+fn not_root() -> Error {
+    Error::forbidden("this command must run as root (sudo)")
+}
+
+pub(crate) fn require_root() -> Result<()> {
     // SAFETY: geteuid has no preconditions and cannot fail.
     if unsafe { libc::geteuid() } != 0 {
-        return Err(Error::forbidden("this command must run as root (sudo)"));
+        return Err(not_root());
     }
     Ok(())
 }
@@ -82,8 +87,19 @@ fn ensure_dir(path: &str, mode: u32) -> Result<()> {
     Ok(())
 }
 
-/// Writes `contents` to `path` with `mode`, atomically. Returns whether the file changed.
-fn write_if_changed(path: &Path, contents: &[u8], mode: u32) -> Result<bool> {
+/// Makes a rename, a new file or an unlink in `path`'s directory durable. Without it a power
+/// loss can undo a rename after a later write, a record of it or an answer survived.
+pub(crate) fn sync_dir(path: &Path) -> std::io::Result<()> {
+    match path.parent() {
+        Some(dir) if dir.as_os_str().is_empty() => std::fs::File::open(".")?.sync_all(),
+        Some(dir) => std::fs::File::open(dir)?.sync_all(),
+        None => Ok(()),
+    }
+}
+
+/// Writes `contents` to `path` with `mode`, atomically and durably. Returns whether the file
+/// changed.
+pub(crate) fn write_if_changed(path: &Path, contents: &[u8], mode: u32) -> Result<bool> {
     if let Ok(existing) = std::fs::read(path) {
         if existing == contents {
             std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode))?;
@@ -108,12 +124,14 @@ fn write_if_changed(path: &Path, contents: &[u8], mode: u32) -> Result<bool> {
     f.write_all(contents)?;
     f.sync_all()?;
     drop(f);
-    std::fs::rename(&tmp, path).map_err(|e| Error::internal(format!("{}: {e}", path.display())))?;
+    std::fs::rename(&tmp, path)
+        .and_then(|()| sync_dir(path))
+        .map_err(|e| Error::internal(format!("{}: {e}", path.display())))?;
     Ok(true)
 }
 
 /// Runs `systemctl <args>`; `Err` with its stderr on a non-zero exit.
-fn systemctl(args: &[&str]) -> Result<()> {
+pub(crate) fn systemctl(args: &[&str]) -> Result<()> {
     let out = Command::new("systemctl")
         .args(args)
         .output()
@@ -141,58 +159,170 @@ pub fn unit_state() -> String {
 }
 
 /// The installed binary path written into the unit.
-fn binary_path() -> Result<PathBuf> {
+pub(crate) fn binary_path() -> Result<PathBuf> {
     let exe = std::env::current_exe().map_err(|e| Error::internal(format!("current_exe: {e}")))?;
+    // An update may have put another nca in the place of this program since it started: the
+    // kernel then names the file it replaced, and the path is still the right one.
+    let exe = match exe.to_str().and_then(|p| p.strip_suffix(" (deleted)")) {
+        Some(path) if !exe.exists() => PathBuf::from(path),
+        _ => exe,
+    };
     Ok(std::fs::canonicalize(&exe).unwrap_or(exe))
 }
 
-pub(crate) async fn install_async() -> Result<()> {
-    require_root()?;
-    let cfg_path = Path::new(CONFIG_DIR).join("config.json");
-    let (config, needs_config): (NodeConfig, bool) = match std::fs::read(&cfg_path) {
-        Ok(contents) => (
-            serde_json::from_slice(&contents)
-                .map_err(|e| Error::invalid(format!("{}: {e}", cfg_path.display())))?,
-            false,
-        ),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => (NodeConfig::default(), true),
-        Err(e) => return Err(Error::internal(format!("{}: {e}", cfg_path.display()))),
-    };
+/// `/etc/nca/config.json`, or the defaults when there is none.
+pub(crate) fn node_config() -> Result<NodeConfig> {
+    let path = Path::new(CONFIG_DIR).join("config.json");
+    match std::fs::read(&path) {
+        Ok(contents) => serde_json::from_slice(&contents)
+            .map_err(|e| Error::invalid(format!("{}: {e}", path.display()))),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(NodeConfig::default()),
+        Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => Err(not_root()),
+        Err(e) => Err(Error::internal(format!("{}: {e}", path.display()))),
+    }
+}
+
+/// Whether this machine has the daemon's unit.
+pub(crate) fn has_unit() -> bool {
+    Path::new(UNIT_PATH).exists()
+}
+
+/// The host check of an installation. A missing program refuses an `enrolment` (the machine is in
+/// no cluster yet); otherwise it is a warning.
+pub(crate) async fn check_host(config: &NodeConfig, enrolment: bool) -> Result<()> {
     let docker = crate::docker::Docker::new(config.docker_socket.clone());
     let net = crate::net::LinuxNet::new(std::sync::Arc::new(config.clone()));
-    for note in crate::check_host(&docker, &net, false).await? {
-        eprintln!("warning: {note} (nca init and nca join need it)");
+    for note in crate::check_host(&docker, &net, enrolment).await? {
+        eprintln!("warning: {note}");
     }
+    Ok(())
+}
+
+/// Checks the host, then writes the unit and what the daemon needs, and starts it. An
+/// `enrolment` (the machine is in no cluster yet) is refused when a program is missing;
+/// otherwise that is a warning. An existing node config is kept as it is.
+pub(crate) async fn install_async(enrolment: bool) -> Result<()> {
+    require_root()?;
+    let config = node_config()?;
+    check_host(&config, enrolment).await?;
 
     ensure_dir(CONFIG_DIR, 0o700)?;
     ensure_dir(DATA_DIR, 0o700)?;
     ensure_dir(RUN_DIR, 0o700)?;
 
-    if needs_config && !cfg_path.exists() {
+    let cfg_path = Path::new(CONFIG_DIR).join("config.json");
+    if !cfg_path.exists() {
         let text = serde_json::to_vec_pretty(&config)?;
         write_if_changed(&cfg_path, &text, 0o600)?;
     }
 
+    let had_unit = has_unit();
     let unit = unit_file(&binary_path()?);
     let changed = write_if_changed(Path::new(UNIT_PATH), unit.as_bytes(), 0o644)?;
     systemctl(&["daemon-reload"])?;
     systemctl(&["enable", UNIT_NAME])?;
-    if changed && unit_state() == "active" {
+    if had_unit && changed && unit_state() == "active" {
         // A new binary path or unit text: pick it up. Containers keep running.
-        systemctl(&["restart", UNIT_NAME])?;
+        systemctl(&["restart", UNIT_NAME])
     } else {
-        systemctl(&["start", UNIT_NAME])?;
+        systemctl(&["start", UNIT_NAME])
+    }
+}
+
+pub(crate) fn start() -> Result<()> {
+    systemctl(&["start", UNIT_NAME])
+}
+
+/// Returns once the daemon's process has ended.
+pub(crate) fn stop() -> Result<()> {
+    systemctl(&["stop", UNIT_NAME])
+}
+
+/// What [`install_async`] is about to add to a machine without a daemon. Taken before it, so
+/// that a setup or a join that fails takes away that and nothing else: an operator's config, or
+/// the data and containers a `nca uninstall` left, were there before.
+pub(crate) struct Added {
+    paths: Vec<PathBuf>,
+}
+
+impl Added {
+    /// `None` when the machine has the unit: the daemon was there before.
+    pub(crate) fn ahead(cfg: &NodeConfig) -> Option<Added> {
+        if has_unit() {
+            return None;
+        }
+        let mut paths = vec![
+            PathBuf::from(RUN_DIR),
+            cfg.data_dir.clone(),
+            PathBuf::from(DATA_DIR),
+            Path::new(CONFIG_DIR).join("config.json"),
+            PathBuf::from(CONFIG_DIR),
+        ];
+        paths.extend(cfg.socket_path.parent().map(Path::to_path_buf));
+        paths.retain(|p| !p.exists());
+        Some(Added { paths })
+    }
+
+    /// Stops the daemon if it still runs and removes the unit and what is in the list. A daemon
+    /// in no cluster made no container, network or firewall table.
+    pub(crate) fn remove(&self) -> Result<()> {
+        let mut removed = Vec::new();
+        remove_unit(&mut removed)?;
+        let mut failed = Vec::new();
+        if let Err(e) = node_config().and_then(|cfg| crate::docker::unregister(&cfg)) {
+            failed.push(format!("Docker's configuration: {}", e.message));
+        }
+        remove_paths(&self.paths, &mut removed, &mut failed);
+        if failed.is_empty() {
+            Ok(())
+        } else {
+            Err(Error::unavailable(failed.join("; ")))
+        }
+    }
+}
+
+/// Stops the daemon and removes its unit, if there is one.
+fn remove_unit(removed: &mut Vec<String>) -> Result<()> {
+    let unit = Path::new(UNIT_PATH);
+    if unit.exists() {
+        // Not loaded or already stopped is fine: uninstall is safe to repeat.
+        let _ = systemctl(&["disable", "--now", UNIT_NAME]);
+        std::fs::remove_file(unit).map_err(|e| Error::internal(format!("{UNIT_PATH}: {e}")))?;
+        systemctl(&["daemon-reload"])?;
+        removed.push(format!("unit {UNIT_PATH}"));
     }
     Ok(())
 }
 
+/// Removes files and whole directories; one that isn't there is fine.
+fn remove_paths(paths: &[PathBuf], removed: &mut Vec<String>, failed: &mut Vec<String>) {
+    for path in paths {
+        // Never a root or a top-level system directory, whatever the config says.
+        if path.components().count() < 3 {
+            failed.push(format!("refusing to delete {}", path.display()));
+            continue;
+        }
+        let (kind, result) = if path.is_file() {
+            ("file", std::fs::remove_file(path))
+        } else {
+            ("directory", std::fs::remove_dir_all(path))
+        };
+        match result {
+            Ok(()) => removed.push(format!("{kind} {}", path.display())),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => failed.push(format!("{}: {e}", path.display())),
+        }
+    }
+}
+
 /// `nca uninstall [--purge]`. Without `purge`: the unit goes, `/run/nca` goes, the data, the
-/// node config and the containers stay (a later `nca install` resumes the machine).
+/// node config and the containers stay (a later `nca setup` resumes the machine).
 ///
 /// With `purge` (1.1.0: the 1.0.0 purge left the `nca` Docker network behind, and a machine
 /// enrolled again then got a new pod block that no longer matched the network's subnet, so
 /// no container could start): every host resource the daemon created goes, so the machine
 /// can be installed and enrolled again from scratch. In order, after the daemon is stopped:
+/// (1.2.6) the ingress with its units, its last table and its certificates;
 /// every container labelled `nca.*` (workloads, job and handler runs, the Caddy proxy) with
 /// its anonymous volumes; the Docker bridge network (`bridge_network`, its bridge device);
 /// the `inet nca*` and `netdev nca_ports` nftables tables; the WireGuard device (its routes
@@ -208,18 +338,25 @@ pub async fn uninstall_async(purge: bool) -> Result<Vec<String>> {
         Err(_) => NodeConfig::default(),
     };
     let mut removed = Vec::new();
-    let unit = Path::new(UNIT_PATH);
-    if unit.exists() {
-        // Not loaded or already stopped is fine: uninstall is safe to repeat.
-        let _ = systemctl(&["disable", "--now", UNIT_NAME]);
-        std::fs::remove_file(unit).map_err(|e| Error::internal(format!("{UNIT_PATH}: {e}")))?;
-        systemctl(&["daemon-reload"])?;
-        removed.push(format!("unit {UNIT_PATH}"));
-    }
+    remove_unit(&mut removed)?;
+    removed.extend(crate::update::machine::uninstall(
+        &cfg.data_dir,
+        &binary_path()?,
+    ));
     let mut failed: Vec<String> = Vec::new();
     if purge {
+        // Without it the ingress goes on, as the pods do.
+        removed.extend(crate::proxy::units::remove());
         purge_docker(&cfg, &mut removed, &mut failed).await;
         purge_host_network(&cfg, &mut removed, &mut failed).await;
+    }
+    // Pods that stay can only be stopped through our runtime; without Docker, nobody knows.
+    if let Ok(false) = crate::docker::in_use(&cfg).await {
+        match crate::docker::unregister(&cfg) {
+            Ok(true) => removed.push("the runtime nca-runc in Docker's configuration".into()),
+            Ok(false) => {}
+            Err(e) => failed.push(format!("Docker's configuration: {}", e.message)),
+        }
     }
     let mut dirs: Vec<PathBuf> = vec![PathBuf::from(RUN_DIR)];
     if let Some(dir) = cfg.socket_path.parent() {
@@ -233,18 +370,7 @@ pub async fn uninstall_async(purge: bool) -> Result<Vec<String>> {
         ]);
     }
     dirs.dedup();
-    for dir in dirs {
-        // Never a root or a top-level system directory, whatever the config says.
-        if dir.components().count() < 3 {
-            failed.push(format!("refusing to delete {}", dir.display()));
-            continue;
-        }
-        match std::fs::remove_dir_all(&dir) {
-            Ok(()) => removed.push(format!("directory {}", dir.display())),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Err(e) => failed.push(format!("{}: {e}", dir.display())),
-        }
-    }
+    remove_paths(&dirs, &mut removed, &mut failed);
     if failed.is_empty() {
         Ok(removed)
     } else {
@@ -309,6 +435,9 @@ async fn purge_host_network(cfg: &NodeConfig, removed: &mut Vec<String>, failed:
         crate::net::run(program, &args, None).await
     };
     let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    for _ in 0..crate::net::remove_docker_user_rule(cfg).await {
+        removed.push("iptables DOCKER-USER overlay rule".into());
+    }
     match run("nft", s(&["list", "tables"])).await {
         Ok(out) => {
             for line in out.lines() {
@@ -343,23 +472,5 @@ async fn purge_host_network(cfg: &NodeConfig, removed: &mut Vec<String>, failed:
             Ok(_) => removed.push(format!("network device {dev}")),
             Err(e) => failed.push(format!("network device {dev}: {}", e.message)),
         }
-    }
-    let rule = s(&[
-        "-w",
-        "5",
-        "-D",
-        "DOCKER-USER",
-        "-i",
-        &cfg.wireguard_device,
-        "-o",
-        &cfg.bridge_device,
-        "-j",
-        "ACCEPT",
-    ]);
-    for _ in 0..16 {
-        if run("iptables", rule.clone()).await.is_err() {
-            break;
-        }
-        removed.push("iptables DOCKER-USER overlay rule".into());
     }
 }

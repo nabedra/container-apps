@@ -1,0 +1,291 @@
+{
+ "mode": "check",
+ "watch_s": 720,
+ "samples": 721,
+ "unread": 0,
+ "apps": {
+  "ft-a": {
+   "sent": 1798024788.00517,
+   "revision": 4,
+   "states": [
+    [
+     0.1,
+     "rolling_out",
+     "pod ft-a:0:88: pull failed: docker: 404 manifest for 172.31.226.29:5000/live/busybox@sha256:0000000000000000000000000000000000000000000000000000000000000001 not found: manifest unknown: manifest unknown"
+    ],
+    [
+     603.0,
+     "failed",
+     "pod ft-a:0:88 did not become healthy within 10 minutes: pull failed: docker: 404 manifest for 172.31.226.29:5000/live/busybox@sha256:0000000000000000000000000000000000000000000000000000000000000001 not found: manifest unknown: manifest unknown"
+    ]
+   ],
+   "wait_ready": {
+    "raised": "DeploymentError",
+    "state": "failed",
+    "text": "deployment: deployment d-4 failed: pod ft-a:0:88 did not become healthy within 10 minutes: pull failed: docker: 404 manifest for 172.31.226.29:5000/live/busybox@sha256:0000000000000000000000000000000000000000000000000000000000000001 not found: manifest unknown: manifest unknown",
+    "after_s": 603.0
+   },
+   "old": [
+    "1c3e10b79cda0ebfeab7f6b5428ec657943fc25ba7f3cb57fb263b8c65afd649",
+    "2a926e958d12b5a08cf27477f0a3644f343ca30446ffaa9d9c14fe6e6480fe81",
+    "ef3bb4d929652b63dc98cfb8321108dca508815371255e1312a8b73b25e3cfd4"
+   ],
+   "history_before": [
+    1
+   ],
+   "history_after": [
+    4,
+    1
+   ],
+   "failed_at_s": 603.0,
+   "most_new_pods": 3,
+   "most_new_containers": 0,
+   "pods_at_end": [
+    {
+     "id": "ft-a:0:43",
+     "m": "0000000000000001",
+     "gen": 1,
+     "state": "ready",
+     "ready": true,
+     "message": null
+    },
+    {
+     "id": "ft-a:0:88",
+     "m": "0000000000000001",
+     "gen": 2,
+     "state": "failed",
+     "ready": false,
+     "message": "pull failed: docker: 404 manifest for 172.31.226.29:5000/live/busybox@sha256:0000000000000000000000000000000000000000000000000000000000000001 not found: manifest unknown: manifest unknown"
+    },
+    {
+     "id": "ft-a:1:43",
+     "m": "0000000000000002",
+     "gen": 1,
+     "state": "ready",
+     "ready": true,
+     "message": null
+    },
+    {
+     "id": "ft-a:2:43",
+     "m": "0000000000000003",
+     "gen": 1,
+     "state": "ready",
+     "ready": true,
+     "message": null
+    }
+   ],
+   "fixed": {
+    "wait_ready": {
+     "raised": null,
+     "state": "ready",
+     "after_s": 13.0
+    },
+    "clean_after_s": 13.3,
+    "requests": 29,
+    "failed_requests": 0
+   }
+  },
+  "ft-b": {
+   "sent": 1798024788.0182438,
+   "revision": 5,
+   "states": [
+    [
+     0.1,
+     "rolling_out",
+     null
+    ],
+    [
+     13.0,
+     "failed",
+     "pod ft-b:0:97 is crash-looping: container exited with code 1 (5 exits)"
+    ]
+   ],
+   "wait_ready": {
+    "raised": "DeploymentError",
+    "state": "failed",
+    "text": "deployment: deployment d-5 failed: pod ft-b:0:97 is crash-looping: container exited with code 1 (5 exits)",
+    "after_s": 13.1
+   },
+   "old": [
+    "1f412bf19c18c121419f118445da8422a57d0eb4eb33b8e8ed0d950d5188dc9f",
+    "92e3eb5f359c50bf04b9454e8a101b13a995b20dbfaaa54855a8025994ec1fe8",
+    "da01b2e0b0ef3bddd9d6b42be35efa2e6f8ba5689f87ab95f12670b196c6949c"
+   ],
+   "history_before": [
+    2
+   ],
+   "history_after": [
+    5,
+    2
+   ],
+   "failed_at_s": 13.0,
+   "most_new_pods": 3,
+   "most_new_containers": 3,
+   "pods_at_end": [
+    {
+     "id": "ft-b:0:60",
+     "m": "0000000000000001",
+     "gen": 1,
+     "state": "ready",
+     "ready": true,
+     "message": null
+    },
+    {
+     "id": "ft-b:0:97",
+     "m": "0000000000000001",
+     "gen": 2,
+     "state": "failed",
+     "ready": false,
+     "message": "container exited with code 1 (11 exits)"
+    },
+    {
+     "id": "ft-b:1:60",
+     "m": "0000000000000002",
+     "gen": 1,
+     "state": "ready",
+     "ready": true,
+     "message": null
+    },
+    {
+     "id": "ft-b:2:60",
+     "m": "0000000000000003",
+     "gen": 1,
+     "state": "ready",
+     "ready": true,
+     "message": null
+    }
+   ],
+   "fixed": {
+    "wait_ready": {
+     "raised": null,
+     "state": "ready",
+     "after_s": 13.1
+    },
+    "clean_after_s": 13.3,
+    "requests": 29,
+    "failed_requests": 0
+   }
+  },
+  "ft-c": {
+   "sent": 1798024788.0517101,
+   "revision": 6,
+   "states": [
+    [
+     0.0,
+     "rolling_out",
+     null
+    ],
+    [
+     603.0,
+     "failed",
+     "pod ft-c:0:99 did not become healthy within 10 minutes: container running: readiness check failing"
+    ]
+   ],
+   "wait_ready": {
+    "raised": "DeploymentError",
+    "state": "failed",
+    "text": "deployment: deployment d-6 failed: pod ft-c:0:99 did not become healthy within 10 minutes: container running: readiness check failing",
+    "after_s": 602.9
+   },
+   "old": [
+    "2183caedc70371a1d7c1cc4677ec56bdfe83e3016e57cde45507a183f5351554",
+    "b8983d05be85fbea9e8369861d172e6ef95604204049d583be9d97f992988a57",
+    "c57e92096f3a04f5e95aebc1683df135f4a456bb5dda17583426d39149e5da78"
+   ],
+   "history_before": [
+    3
+   ],
+   "history_after": [
+    6,
+    3
+   ],
+   "failed_at_s": 603.0,
+   "most_new_pods": 3,
+   "most_new_containers": 3,
+   "pods_at_end": [
+    {
+     "id": "ft-c:0:74",
+     "m": "0000000000000001",
+     "gen": 1,
+     "state": "ready",
+     "ready": true,
+     "message": null
+    },
+    {
+     "id": "ft-c:0:99",
+     "m": "0000000000000001",
+     "gen": 2,
+     "state": "running",
+     "ready": false,
+     "message": "container running: readiness check failing"
+    },
+    {
+     "id": "ft-c:1:74",
+     "m": "0000000000000002",
+     "gen": 1,
+     "state": "ready",
+     "ready": true,
+     "message": null
+    },
+    {
+     "id": "ft-c:2:74",
+     "m": "0000000000000003",
+     "gen": 1,
+     "state": "ready",
+     "ready": true,
+     "message": null
+    }
+   ],
+   "fixed": {
+    "wait_ready": {
+     "raised": null,
+     "state": "ready",
+     "after_s": 14.1
+    },
+    "clean_after_s": 13.3,
+    "requests": 29,
+    "failed_requests": 0
+   }
+  }
+ },
+ "sentences": {
+  "L1": {
+   "ft-a": true,
+   "ft-b": true,
+   "ft-c": true
+  },
+  "L2": {
+   "ft-a": false,
+   "ft-b": false,
+   "ft-c": false
+  },
+  "L3": {
+   "ft-a": true,
+   "ft-b": true,
+   "ft-c": true
+  },
+  "L4": {
+   "ft-a": true,
+   "ft-b": true,
+   "ft-c": true
+  },
+  "L5": {
+   "ft-a": true,
+   "ft-b": true,
+   "ft-c": true
+  },
+  "L7": {
+   "ft-a": true,
+   "ft-b": true,
+   "ft-c": true
+  },
+  "L8": {
+   "ft-b": true
+  },
+  "L6": {
+   "ft-a": true,
+   "ft-b": true,
+   "ft-c": true
+  }
+ }
+}

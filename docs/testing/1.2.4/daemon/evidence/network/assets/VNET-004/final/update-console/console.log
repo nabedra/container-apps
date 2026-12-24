@@ -1,0 +1,201 @@
+[07:27:25 up 677.56 load 1.74] VNET-004 part update
+[07:27:25 up 677.57 load 1.74] runner
+CHECK runner: "Ubuntu 26.04.1 LTS" kernel 7.0.0-1024-azure, host list: wg (enforce)
+CHECK product sources: files that differ between 982a4fc9 and 76ca7773 outside docs/: (end)
+CHECK build A of 07e780e8: 216 s, nca 1.2.4, sha256 0751764e5864cc6f5349cbc6be0e0503fa70ad3893fa74b0300528f73844bcdd
+CHECK build B of 982a4fc9: 541 s, nca 1.2.5, sha256 9948ae9b274791d809d6adfb3f0fef224bfd0f332b6ef8535507a195b5d48483
+CHECK A nca 1.2.4 sha256 0751764e5864cc6f5349cbc6be0e0503fa70ad3893fa74b0300528f73844bcdd; B nca 1.2.5 sha256 9948ae9b274791d809d6adfb3f0fef224bfd0f332b6ef8535507a195b5d48483
+sha256:6cf9c07ae19537d87f1a1eb59265e6594837e0b986bf8ac0de6b3f71954ab110
+[07:40:33 up 1465.64 load 1.25] tracer attached
+[07:40:33 up 1465.82 load 1.25] cluster on A, source, updates declared (manual)
+CHECK cluster on A (nca install, init, join): exit 0
+CHECK profile before-update m1: list: wg (enforce);key file under /root: exit 1 fopen: Permission denied;same key through a pipe on /dev/stdin: exit 0;
+CHECK profile before-update m2: list: wg (enforce);key file under /root: exit 1 fopen: Permission denied;same key through a pipe on /dev/stdin: exit 0;
+CHECK profile before-update m3: list: wg (enforce);key file under /root: exit 1 fopen: Permission denied;same key through a pipe on /dev/stdin: exit 0;
+CHECK profile before-update: in force in 3 of 3 machines
+CHECK firewall m1: FORWARD was '-P FORWARD ACCEPT', now '-P FORWARD DROP'
+CHECK firewall m2: FORWARD was '-P FORWARD ACCEPT', now '-P FORWARD DROP'
+CHECK firewall m3: FORWARD was '-P FORWARD ACCEPT', now '-P FORWARD DROP'
+machine 0000000000000001 labels: ingress=true,vnet004=m1
+machine 0000000000000002 labels: ingress=true,vnet004=m2
+machine 0000000000000003 labels: vnet004=m3
+p1 on m1 container c3bc9cb0664c address 100.64.0.2 (from Docker's network; runtime runc, network mode nca)
+p2 on m2 container 636de57d2ac0 address 100.64.1.2 (from Docker's network; runtime runc, network mode nca)
+p3 on m3 container 0a7df75e3692 address 100.64.2.2 (from Docker's network; runtime runc, network mode nca)
+CHECK p1 on m1 container c3bc9cb0664c address 100.64.0.2 (from Docker's network; runtime runc, network mode nca)
+CHECK p2 on m2 container 636de57d2ac0 address 100.64.1.2 (from Docker's network; runtime runc, network mode nca)
+CHECK p3 on m3 container 0a7df75e3692 address 100.64.2.2 (from Docker's network; runtime runc, network mode nca)
+CHECK containers on m1 before: c3bc9cb0664c p1/main/0 Up 17 seconds;
+CHECK containers on m2 before: 636de57d2ac0 p2/main/0 Up 17 seconds;
+CHECK containers on m3 before: 0a7df75e3692 p3/main/0 Up 17 seconds;
+CHECK firewall before-update m1 at 07:41:26: -P FORWARD DROP; DOCKER-USER: -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT;-A DOCKER-USER -j RETURN;
+CHECK firewall before-update m2 at 07:41:26: -P FORWARD DROP; DOCKER-USER: -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT;-A DOCKER-USER -j RETURN;
+CHECK firewall before-update m3 at 07:41:26: -P FORWARD DROP; DOCKER-USER: -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT;-A DOCKER-USER -j RETURN;
+[07:41:26 up 1518.97 load 1.21] connection p1 -> p2
+CHECK connection before the update: client process:  13 sh -c (i=0; while :; do i=$((i+1)); echo $i; sleep 0.2; done) | nc 100.64.1.2 8080 | while read -r n; do read -r up idle </proc/uptime; echo "$n $up"; done >/tmp/conn.log; 19 sh -c (i=0; while :; do i=$((i+1)); echo $i; sleep 0.2; done) | nc 100.64.1.2 8080 | while read -r n; do read -r up idle </proc/uptime; echo "$n $up"; done >/tmp/conn.log; 20 nc 100.64.1.2 8080; 21 sh -c (i=0; while :; do i=$((i+1)); echo $i; sleep 0.2; done) | nc 100.64.1.2 8080 | while read -r n; do read -r up idle </proc/uptime; echo "$n $up"; done >/tmp/conn.log;
+CHECK connection before the update: client socket: 100.64.0.2:44763 100.64.1.2:8080 ESTABLISHED;
+CHECK connection before the update: server socket: ::ffff:100.64.1.2:8080 ::ffff:100.64.0.2:44763 ESTABLISHED;
+[07:41:48 up 1540.48 load 0.93] nca update
+CHECK nca update on m1: exit 0, {   "automatic": false,   "last_check": {     "at": 1798011708362,     "message": "nca 1.2.5 is a newer release; the cluster moves to it",     "result": "update",     "version": "1.2.5"   },   "machines": [     {       "machine_id": "0000000000000001",       "reason": null,       "role": "controller",       "state": "waiting",       "version": "1.2.4"     },     {       "machine_id": "0000000000000002",       "reason": null,       "role": "controller",       "state": "waiting",       "version": "1.2.4"     },     {       "machine_id": "0000000000000003",       "reason": null,       "role": "co
+CHECK update over after 8.5 s (deadline reached: no): {  "automatic": false,  "last_check": {    "at": 1798011708362,    "message": "nca 1.2.5 is a newer release; the cluster moves to it",    "result": "update",    "version": "1.2.5"  },  "machines": [    {      "machine_id": "0000000000000001",      "reason": null,      "role": "controller",      "state": "updated",      "version": "1.2.5"    },    {      "machine_id": "0000000000000002",      "reason": null,      "role": "controller",      "state": "updated",      "version": "1.2.5"    },    {      "machine_id": "0000000000000003",      "reason": null,      "role": "controller",      "state": "updated",      "version": "1.2.5"    }  ],  "next_check": null,  "reason": null,  "source": "https://172.31.223.40:8443",  "state": "idle",  "target": null,  "version": "1.2.5"}
+CHECK connection after the update: client process:  13 sh -c (i=0; while :; do i=$((i+1)); echo $i; sleep 0.2; done) | nc 100.64.1.2 8080 | while read -r n; do read -r up idle </proc/uptime; echo "$n $up"; done >/tmp/conn.log; 19 sh -c (i=0; while :; do i=$((i+1)); echo $i; sleep 0.2; done) | nc 100.64.1.2 8080 | while read -r n; do read -r up idle </proc/uptime; echo "$n $up"; done >/tmp/conn.log; 20 nc 100.64.1.2 8080; 21 sh -c (i=0; while :; do i=$((i+1)); echo $i; sleep 0.2; done) | nc 100.64.1.2 8080 | while read -r n; do read -r up idle </proc/uptime; echo "$n $up"; done >/tmp/conn.log;
+CHECK connection after the update: client socket: 100.64.0.2:44763 100.64.1.2:8080 ESTABLISHED;
+CHECK connection after the update: server socket: ::ffff:100.64.1.2:8080 ::ffff:100.64.0.2:44763 ESTABLISHED;
+CHECK firewall after-update m1 at 07:42:28: -P FORWARD DROP; DOCKER-USER: -A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT;-A DOCKER-USER -j RETURN;
+CHECK firewall after-update m2 at 07:42:28: -P FORWARD DROP; DOCKER-USER: -A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT;-A DOCKER-USER -j RETURN;
+CHECK firewall after-update m3 at 07:42:28: -P FORWARD DROP; DOCKER-USER: -A DOCKER-USER -i nca-wg -o nca0 -m comment --comment nca-overlay -j ACCEPT;-A DOCKER-USER -j RETURN;
+CHECK pod cpu after-update p1 at 07:42:28: cpu.max 5000 100000 nr_periods 193 nr_throttled 22 throttled_usec 1929447 
+CHECK pod cpu after-update p2 at 07:42:29: cpu.max 5000 100000 nr_periods 78 nr_throttled 12 throttled_usec 1088245 
+CHECK pod cpu after-update p3 at 07:42:29: cpu.max 5000 100000 nr_periods 37 nr_throttled 7 throttled_usec 488926 
+CHECK after the update m1: binary sha256 9948ae9b274791d809d6adfb3f0fef224bfd0f332b6ef8535507a195b5d48483, nca version: nca 1.2.5 (admin API v3) 
+CHECK containers on m1: c3bc9cb0664c p1/main/0 Up About a minute;
+CHECK after the update m2: binary sha256 9948ae9b274791d809d6adfb3f0fef224bfd0f332b6ef8535507a195b5d48483, nca version: nca 1.2.5 (admin API v3) 
+CHECK containers on m2: 636de57d2ac0 p2/main/0 Up About a minute;
+CHECK after the update m3: binary sha256 9948ae9b274791d809d6adfb3f0fef224bfd0f332b6ef8535507a195b5d48483, nca version: nca 1.2.5 (admin API v3) 
+CHECK containers on m3: 0a7df75e3692 p3/main/0 Up About a minute;
+CHECK profile after-update m1: list: wg (enforce);key file under /root: exit 1 fopen: Permission denied;same key through a pipe on /dev/stdin: exit 0;
+CHECK profile after-update m2: list: wg (enforce);key file under /root: exit 1 fopen: Permission denied;same key through a pipe on /dev/stdin: exit 0;
+CHECK profile after-update m3: list: wg (enforce);key file under /root: exit 1 fopen: Permission denied;same key through a pipe on /dev/stdin: exit 0;
+CHECK profile after-update: in force in 3 of 3 machines
+CHECK wg show before and after on m1:
+CHECK   before interface: nca-wg
+CHECK   before   public key: MyAwI63F/R2gN4I+/P2sO6FW11QodlJpxysY39IvbzQ=
+CHECK   before   private key: (hidden)
+CHECK   before   listening port: 51820
+CHECK   before 
+CHECK   before peer: j46XdGGRWs6ufmlJLLuROV4jWGHGum8XbM+MX/rlDhw=
+CHECK   before   endpoint: 172.31.223.13:51820
+CHECK   before   allowed ips: 100.64.2.0/24
+CHECK   before   latest handshake: 35 seconds ago
+CHECK   before   transfer: 156 B received, 212 B sent
+CHECK   before   persistent keepalive: every 25 seconds
+CHECK   before 
+CHECK   before peer: tQb2KkLX88exfjZobdnpKMAERnD/DP5aXBxB20LcLQc=
+CHECK   before   endpoint: 172.31.223.12:51820
+CHECK   before   allowed ips: 100.64.1.0/24
+CHECK   before   latest handshake: 35 seconds ago
+CHECK   before   transfer: 7.81 KiB received, 15.36 KiB sent
+CHECK   before   persistent keepalive: every 25 seconds
+CHECK   after  interface: nca-wg
+CHECK   after    public key: MyAwI63F/R2gN4I+/P2sO6FW11QodlJpxysY39IvbzQ=
+CHECK   after    private key: (hidden)
+CHECK   after    listening port: 51820
+CHECK   after  
+CHECK   after  peer: j46XdGGRWs6ufmlJLLuROV4jWGHGum8XbM+MX/rlDhw=
+CHECK   after    endpoint: 172.31.223.13:51820
+CHECK   after    allowed ips: 100.64.2.0/24
+CHECK   after    latest handshake: 1 minute, 19 seconds ago
+CHECK   after    transfer: 220 B received, 276 B sent
+CHECK   after    persistent keepalive: every 25 seconds
+CHECK   after  
+CHECK   after  peer: tQb2KkLX88exfjZobdnpKMAERnD/DP5aXBxB20LcLQc=
+CHECK   after    endpoint: 172.31.223.12:51820
+CHECK   after    allowed ips: 100.64.1.0/24
+CHECK   after    latest handshake: 1 minute, 19 seconds ago
+CHECK   after    transfer: 28.71 KiB received, 56.80 KiB sent
+CHECK   after    persistent keepalive: every 25 seconds
+CHECK wg show before and after on m2:
+CHECK   before interface: nca-wg
+CHECK   before   public key: tQb2KkLX88exfjZobdnpKMAERnD/DP5aXBxB20LcLQc=
+CHECK   before   private key: (hidden)
+CHECK   before   listening port: 51820
+CHECK   before 
+CHECK   before peer: MyAwI63F/R2gN4I+/P2sO6FW11QodlJpxysY39IvbzQ=
+CHECK   before   endpoint: 172.31.223.11:51820
+CHECK   before   allowed ips: 100.64.0.0/24
+CHECK   before   latest handshake: 35 seconds ago
+CHECK   before   transfer: 15.36 KiB received, 7.95 KiB sent
+CHECK   before   persistent keepalive: every 25 seconds
+CHECK   before 
+CHECK   before peer: j46XdGGRWs6ufmlJLLuROV4jWGHGum8XbM+MX/rlDhw=
+CHECK   before   endpoint: 172.31.223.13:51820
+CHECK   before   allowed ips: 100.64.2.0/24
+CHECK   before   latest handshake: 35 seconds ago
+CHECK   before   transfer: 156 B received, 212 B sent
+CHECK   before   persistent keepalive: every 25 seconds
+CHECK   after  interface: nca-wg
+CHECK   after    public key: tQb2KkLX88exfjZobdnpKMAERnD/DP5aXBxB20LcLQc=
+CHECK   after    private key: (hidden)
+CHECK   after    listening port: 51820
+CHECK   after  
+CHECK   after  peer: MyAwI63F/R2gN4I+/P2sO6FW11QodlJpxysY39IvbzQ=
+CHECK   after    endpoint: 172.31.223.11:51820
+CHECK   after    allowed ips: 100.64.0.0/24
+CHECK   after    latest handshake: 1 minute, 19 seconds ago
+CHECK   after    transfer: 56.80 KiB received, 28.86 KiB sent
+CHECK   after    persistent keepalive: every 25 seconds
+CHECK   after  
+CHECK   after  peer: j46XdGGRWs6ufmlJLLuROV4jWGHGum8XbM+MX/rlDhw=
+CHECK   after    endpoint: 172.31.223.13:51820
+CHECK   after    allowed ips: 100.64.2.0/24
+CHECK   after    latest handshake: 1 minute, 19 seconds ago
+CHECK   after    transfer: 220 B received, 276 B sent
+CHECK   after    persistent keepalive: every 25 seconds
+CHECK wg show before and after on m3:
+CHECK   before interface: nca-wg
+CHECK   before   public key: j46XdGGRWs6ufmlJLLuROV4jWGHGum8XbM+MX/rlDhw=
+CHECK   before   private key: (hidden)
+CHECK   before   listening port: 51820
+CHECK   before 
+CHECK   before peer: MyAwI63F/R2gN4I+/P2sO6FW11QodlJpxysY39IvbzQ=
+CHECK   before   endpoint: 172.31.223.11:51820
+CHECK   before   allowed ips: 100.64.0.0/24
+CHECK   before   latest handshake: 35 seconds ago
+CHECK   before   transfer: 212 B received, 304 B sent
+CHECK   before   persistent keepalive: every 25 seconds
+CHECK   before 
+CHECK   before peer: tQb2KkLX88exfjZobdnpKMAERnD/DP5aXBxB20LcLQc=
+CHECK   before   endpoint: 172.31.223.12:51820
+CHECK   before   allowed ips: 100.64.1.0/24
+CHECK   before   latest handshake: 35 seconds ago
+CHECK   before   transfer: 212 B received, 304 B sent
+CHECK   before   persistent keepalive: every 25 seconds
+CHECK   after  interface: nca-wg
+CHECK   after    public key: j46XdGGRWs6ufmlJLLuROV4jWGHGum8XbM+MX/rlDhw=
+CHECK   after    private key: (hidden)
+CHECK   after    listening port: 51820
+CHECK   after  
+CHECK   after  peer: MyAwI63F/R2gN4I+/P2sO6FW11QodlJpxysY39IvbzQ=
+CHECK   after    endpoint: 172.31.223.11:51820
+CHECK   after    allowed ips: 100.64.0.0/24
+CHECK   after    latest handshake: 1 minute, 19 seconds ago
+CHECK   after    transfer: 276 B received, 368 B sent
+CHECK   after    persistent keepalive: every 25 seconds
+CHECK   after  
+CHECK   after  peer: tQb2KkLX88exfjZobdnpKMAERnD/DP5aXBxB20LcLQc=
+CHECK   after    endpoint: 172.31.223.12:51820
+CHECK   after    allowed ips: 100.64.1.0/24
+CHECK   after    latest handshake: 1 minute, 19 seconds ago
+CHECK   after    transfer: 276 B received, 368 B sent
+CHECK   after    persistent keepalive: every 25 seconds
+CHECK UPDATE ok: state idle, version 1.2.5, 3 of 3 machines hold B
+CHECK HANDSHAKE m1 peer j46XdGGRWs6ufmlJLLuROV4jWGHGum8XbM+MX/rlDhw=: before 1798011668, after 1798011668 (+0 s) ok
+CHECK HANDSHAKE m1 peer tQb2KkLX88exfjZobdnpKMAERnD/DP5aXBxB20LcLQc=: before 1798011668, after 1798011668 (+0 s) ok
+CHECK HANDSHAKE m2 peer MyAwI63F/R2gN4I+/P2sO6FW11QodlJpxysY39IvbzQ=: before 1798011668, after 1798011668 (+0 s) ok
+CHECK HANDSHAKE m2 peer j46XdGGRWs6ufmlJLLuROV4jWGHGum8XbM+MX/rlDhw=: before 1798011668, after 1798011668 (+0 s) ok
+CHECK HANDSHAKE m3 peer MyAwI63F/R2gN4I+/P2sO6FW11QodlJpxysY39IvbzQ=: before 1798011668, after 1798011668 (+0 s) ok
+CHECK HANDSHAKE m3 peer tQb2KkLX88exfjZobdnpKMAERnD/DP5aXBxB20LcLQc=: before 1798011668, after 1798011668 (+0 s) ok
+CHECK SAMPLES 117 readings of one machine each: 0 without both peers, 0 values zero, 0 lower than the one before
+CHECK CONNECTION 314 lines came back, numbers 1..314 with none missing; largest gap from 10 s before nca update 0.37 s (whole connection 0.37 s), 0.00 s from the last line to the last reading; 166 lines after the update was over; same process and socket before and after: True
+CHECK VERDICTS update=1 handshakes=1 samples=1 connection=1
+RESULT sentence 4 observed true: update=1 handshakes=1 samples=1 connection=1
+CHECK kernel log, profile wg, DENIED during the update run:  6 name="/root/vnet004-probe.key";
+CHECK events m1: exit 0, 9975 bytes
+CHECK daemon events m1: exit 0, 1995 bytes
+CHECK events m2: exit 0, 9975 bytes
+CHECK daemon events m2: exit 0, 1995 bytes
+CHECK events m3: exit 0, 9975 bytes
+CHECK daemon events m3: exit 0, 1995 bytes
+CHECK m1 daemon log, warnings and errors: 2 lines
+CHECK   Dec 23 07:41:52.214453 m1 nca[1563]: 2026-12-23T07:41:52.214416Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavailable: connecting to 172.31.223.13:7400: Connect
+CHECK   Dec 23 07:41:52.239914 m1 nca[1563]: 2026-12-23T07:41:52.239876Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavailable: connecting to 172.31.223.13:7400: Connect
+CHECK m2 daemon log, warnings and errors: 2 lines
+CHECK   Dec 23 07:41:55.365011 m2 nca[2231]: 2026-12-23T07:41:55.364975Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=2, target=1) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavailable: connecting to 172.31.223.11:7400: Connect
+CHECK   Dec 23 07:41:55.425675 m2 nca[2231]: 2026-12-23T07:41:55.425644Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=2, target=1) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavailable: connecting to 172.31.223.11:7400: Connect
+CHECK m3 daemon log, warnings and errors: 0 lines
+CHECK tracer: 14974 programs started were recorded, lost-event lines: 0
+[07:42:34 up 1587.13 load 0.96] searching and publishing
+RESULT sentence 5 observed true: 16 keys (overlay of 3 machines, 6 probe keys for 6 probe runs), 63 files, 4521300 bytes, lost tracer events: 0, hits: none
+removed every nca-n4-* object; outputs stay in /home/runner/nca127/live-nca-n4/fix
+CHECK left in Docker with the prefix nca-n4: nothing
+[07:42:36 up 1588.65 load 0.96] done;  07:42:36 up 26 min,  0 users,  load average: 0.96, 1.26, 1.23

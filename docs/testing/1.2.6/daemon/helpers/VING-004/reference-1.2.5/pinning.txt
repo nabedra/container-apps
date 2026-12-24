@@ -1,0 +1,12 @@
+caddy pid 882 caddy run --resume : CPUs 0,4, threads 7
+caddy pid 807 /coredns -conf /etc/nca-upstreams/Corefile : CPUs 0,4, threads 7
+PID                 COMMAND
+605                 nginx
+639                 nginx
+640                 nginx
+caddy pod: cpuset 1,5, nano-cpus 4000000000
+{"level":"info","ts":1798076937.5041332,"msg":"maxprocs: Leaving GOMAXPROCS=8: CPU quota undefined"}
+{"level":"info","ts":1798076937.5041444,"msg":"GOMEMLIMIT is updated","GOMEMLIMIT":29775509913,"previous":9223372036854775807}
+{"level":"info","ts":1798076939.543355,"msg":"maxprocs: Leaving GOMAXPROCS=2: CPU quota undefined"}
+caddy:2.11.3 [] net=host cpus=0,4
+coredns/coredns:1.13.1 [-conf /etc/nca-upstreams/Corefile] net=host cpus=0,4
