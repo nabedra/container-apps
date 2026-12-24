@@ -14,6 +14,7 @@
 //!   [`Proxy`].
 //! - [`api`] serves the admin and peer APIs; [`cli`] is its client.
 
+pub mod acme;
 pub mod api;
 pub mod auth;
 pub mod certificates;
