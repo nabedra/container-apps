@@ -30,10 +30,6 @@ pub(crate) struct KeyState {
 /// that it is told from an uploaded one: Caddy gets its own certificates and wants none of these.
 const AUTOMATIC: &str = "auto-";
 
-pub(crate) fn is_automatic(id: &str) -> bool {
-    id.starts_with(AUTOMATIC)
-}
-
 /// The automatic domains of a view, by name.
 pub(crate) fn automatic_of(view: &View) -> ViewAutomatic {
     view.extra

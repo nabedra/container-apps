@@ -25,6 +25,15 @@ pub enum Issuer {
     Internal,
 }
 
+impl Issuer {
+    pub fn kind(self) -> crate::v2::wire::CertificateKind {
+        match self {
+            Issuer::Acme => crate::v2::wire::CertificateKind::Automatic,
+            Issuer::Internal => crate::v2::wire::CertificateKind::Internal,
+        }
+    }
+}
+
 /// A certificate Caddy kept. No `Debug`: it holds the private key.
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Found {

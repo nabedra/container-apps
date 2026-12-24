@@ -173,9 +173,11 @@ Apps expose their primary port to explicitly granted sources. For example, `conn
 
 Persistent and shared storage require an infrastructure responder. A `local` volume pins a slot to one machine. Removing an app can leave billable retained data. Inspect `cluster.volumes.list(state="retained")` and review physical IDs before adoption or irreversible deletion.
 
-### Your own certificates
+### Certificates
 
-Routes get a public certificate through ACME by default. To serve a certificate you already hold, such as one from your organization's CA, add its files. Matching routes switch to it without a deploy.
+A route gets a public certificate from Let's Encrypt by itself: point the domain's DNS records at the ingress machines and leave port 80 or 443 open to the internet. The cluster gets one certificate for each domain, serves it from every ingress machine and renews it. When something is wrong, `nca app status` and `nca cert list` say what to do.
+
+To serve a certificate you already hold, such as one from your organization's CA, add its files. Matching routes switch to it without a deploy.
 
 ```sh
 nca cert add site.crt chain.crt site.key
@@ -311,7 +313,9 @@ Removing a link ends the website's access, also while the website is down, and l
 ### Backup and restore
 
 A backup holds the cluster state: declarations and their history, secrets, quotas, events and
-run history. It does not hold the data in volumes. A restored cluster does not send the usage
+run history, the certificates with their keys, and the root that signs `https="internal"`
+certificates. The file also has the key that opens them, so keep it as you would keep those keys.
+It does not hold the data in volumes. A restored cluster does not send the usage
 the backup held: it discards it, starts a new series of batch ids and meters again from the
 restore.
 
