@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The takeover of :80 and :443 from a running Caddy, and back, under load.
-#   takeover.sh OUT TOY NEW KEPT MODE      MODE: product | early (take.py first) | stay (early, and Caddy is not
+#   takeover.sh OUT TOY NEW KEPT MODE      MODE: product | early (steer.py before ours opens) | stay (early, and Caddy is not
 #                                          stopped) | nosteer (the control:
 #                                          Caddy stops without the program)
 # Caddy 2.11.3 and CoreDNS run as 1.2.5 runs them, with the config that 1.2.5 renders for one HTTP and one HTTPS
@@ -56,6 +56,7 @@ load_config() {
 }
 load_config
 sleep 1
+echo "protocols of the listening sockets: $(in_srv ss -lnHM 2>/dev/null | wc -l) MPTCP"
 sockets() { in_srv ss -ltnpeH 'sport = :80 or sport = :443' | awk '{print "   ", $1, "Recv-Q="$2, $4, $6, $7, $8, $9, $10}'
   echo "    not yet accepted or half open: $(in_srv ss -tnH state syn-recv 'sport = :80 or sport = :443' | wc -l)"; }
 ours() { curl -sf --unix-socket "$work/ours.sock" "http://x/$1"; }
@@ -64,12 +65,13 @@ sockets
 $c "$toy" load 60 "$new" "$kept" 10.99.7.1 fd99:7::1 >"$out/load.txt" &
 loading=$!
 sleep 10
-[ "$mode" != early ] && [ "$mode" != stay ] || step "$(in_srv python3 "$here/take.py" "$(docker inspect -f '{{.State.Pid}}' $n-caddy)" 0 80 443), Caddy's"
+steer() { if [ "$mode" = early ] || [ "$mode" = stay ]; then in_srv python3 "$here/steer.py" "$1" 80 443; else ours "steer?i=$1"; fi; }
+[ "$mode" != early ] && [ "$mode" != stay ] || step "$(steer 0), Caddy's"
 step "ours opens the ports beside Caddy"
 nsenter -t "$pid" -n "$toy" ingress ours "$work/ours.sock" "$work/certs/a1/fullchain.pem" "$work/certs/a1/key.pem" & mine=$!
 sleep 3; sockets; step "$(ours count) so far"
 if [ "$mode" != nosteer ]; then
-  step "$(ours 'steer?i=1')"
+  step "$(steer 1)"
   sleep 0.2; sockets; sleep 1.8; sockets
 fi
 if [ "$mode" = stay ]; then
@@ -87,13 +89,13 @@ docker kill -s TERM $n-caddy >/dev/null
 sleep 10; sockets
 step "$(ours count)"
 if [ "$mode" != nosteer ]; then
-  step "$(ours 'steer?i=0')"
+  step "$(steer 0)"
   step "Caddy comes back beside ours"
   docker start $n-caddy >/dev/null
   until in_srv curl -sf http://127.0.0.1:2019/config/apps/http/servers/nca_https/listen; do sleep 0.1; done
   step "Caddy is up with its last config"; sockets
   sleep 5
-  step "$(ours 'steer?i=1') (Caddy's)"
+  step "$(steer 1) (Caddy's)"
   sleep 2; sockets
   step "ours: $(ours drain)"
   sleep 3; sockets

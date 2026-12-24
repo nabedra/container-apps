@@ -11,8 +11,11 @@ P = int(sys.argv[1]) if len(sys.argv) > 1 else 18480
 MIGRATE = "/proc/sys/net/ipv4/tcp_migrate_req"
 
 
-def listen(family=socket.AF_INET6, addr="::", v6only=0, reuse=True, port=P):
-    s = socket.socket(family, socket.SOCK_STREAM)
+def listen(family=socket.AF_INET6, addr="::", v6only=0, reuse=True, port=P, mptcp=False):
+    try:
+        s = socket.socket(family, socket.SOCK_STREAM, 262 if mptcp else 0)
+    except OSError as e:
+        return e
     s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     if reuse:
         s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEPORT, 1)
@@ -133,6 +136,25 @@ case("first without SO_REUSEPORT (another program)", lambda: listen(), first=dic
 case("first 0.0.0.0 with it, ours [::]", lambda: listen(), first=dict(family=socket.AF_INET, addr="0.0.0.0"))
 case("first 127.0.0.1 without it, ours [::]", lambda: listen(),
      first=dict(family=socket.AF_INET, addr="127.0.0.1", reuse=False))
+
+print("-- the first is an MPTCP socket, as Caddy's is where Linux has MPTCP")
+case("first MPTCP, ours plain", lambda: listen(), first=dict(mptcp=True))
+a = listen(mptcp=True)
+if not isinstance(a, OSError):
+    try:
+        steer(a, 0)
+        print("a program attached through it: works")
+    except OSError as e:
+        print(f"a program attached through it: {e}")
+    open(MIGRATE, "w").write("1")
+    b = listen()
+    cs = connect(False, 50) + connect(True, 50)
+    b.close()
+    time.sleep(0.3)
+    print(f"100 connections shared by both, then the plain one closes with tcp_migrate_req=1: {reset(cs)} reset, "
+          f"the MPTCP one got {drain({'caddy': a})}")
+    open(MIGRATE, "w").write("0")
+    a.close()
 
 print("-- the order in the group")
 a, b = listen(), listen()
