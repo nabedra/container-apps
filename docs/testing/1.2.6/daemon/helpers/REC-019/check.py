@@ -315,6 +315,12 @@ def prove_cut(pod_addresses=()):
     return out.strip()
 
 
+def put_back(n):
+    """Gives the control socket of process `n` its name again. The daemon ends a process that does not answer, and
+    the one systemd starts in its place makes a socket of its own: that one stays."""
+    return f"if [ -S {RUN}/{n}.sock ]; then rm -f {RUN}/{n}.hold; else mv -f {RUN}/{n}.hold {RUN}/{n}.sock; fi"
+
+
 def run_fault(name):
     kind = re.sub(r"\d+$", "", name)
     res = {"name": name, "kind": kind, "uptime_before": " ".join(lib.loadavg())}
@@ -367,7 +373,7 @@ def run_fault(name):
         aside = f"mv {RUN}/{n}.sock {RUN}/{n}.hold && : > {RUN}/{n}.sock"
         f = sh_fault(f"{hold}; {empty} && {aside}; rc=$?; {let_go}; exit $rc\n")
         time.sleep(max(0, f["t_issue"] + 8 - time.time()))
-        res["unblock"] = sh_fault(f"mv -f {RUN}/{n}.hold {RUN}/{n}.sock\n")
+        res["unblock"] = sh_fault(put_back(n) + "\n")
         BLOCKED.remove(n)
         res["blocked_s"] = round(res["unblock"]["t_issue"] - f["t_issue"], 2)
     elif kind == "n":  # no fault: the watchers and the analysis on a quiet minute
@@ -571,6 +577,6 @@ finally:
     STOP.set()
     # a socket left aside and rules left by an interrupted fault
     for n_ in list(BLOCKED):
-        subprocess.run(["docker", "exec", CTR, "sh", "-c", f"mv -f {RUN}/{n_}.hold {RUN}/{n_}.sock"], capture_output=True)
+        subprocess.run(["docker", "exec", CTR, "sh", "-c", put_back(n_)], capture_output=True)
     for r_ in list(ACTIVE_RULES):
         subprocess.run(["docker", "exec", CTR, "sh", "-c", "iptables -D " + r_], capture_output=True)
