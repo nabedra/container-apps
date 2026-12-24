@@ -56,7 +56,8 @@ p12-keystore = "=0.4.2"
 pkcs8 = { version = "=0.11.0", features = ["pem", "encryption"] }
 
 # HTTP: admin API, peer RPC, Docker Engine over its Unix socket, Caddy admin API, webhooks
-hyper = { version = "=1.12.0", default-features = false, features = ["client", "server", "http1"] }
+# `http2` is for visitors of the ingress. The admin and peer APIs stay on HTTP/1.1.
+hyper = { version = "=1.12.0", default-features = false, features = ["client", "server", "http1", "http2"] }
 hyper-util = { version = "=0.1.21", default-features = false, features = ["client-legacy", "server", "http1", "tokio"] }
 http-body-util = "=0.1.5"
 axum = { version = "=0.8.9", default-features = false, features = ["http1", "tokio", "json", "query", "matched-path"] }
