@@ -306,6 +306,10 @@ pub trait Proxy: Send + Sync + 'static {
     fn settled_at(&self) -> tokio::time::Instant {
         tokio::time::Instant::now()
     }
+    /// (1.2.6) Which of the ports 80 and 443 another program has.
+    async fn taken_ports(&self) -> Vec<u16> {
+        Vec::new()
+    }
     /// (1.2.2) From now on gives each loaded route only its pods outside `unreachable` (the
     /// blocks of machines this machine cannot reach), or all of them when none would be left.
     /// Changes neither the routes `load` was given nor the proxy's config.
@@ -446,6 +450,13 @@ pub struct NodeConfig {
     // extend here: P5 (webhooks)
     /// PEM files with extra trust roots for webhook delivery, on top of the system roots.
     pub extra_webhook_roots: Vec<PathBuf>,
+    // 1.2.6 automatic certificates (`acme`). Every controller needs the same values.
+    /// The directory address of the certificate authority.
+    pub acme_directory: String,
+    /// The certificate profile that orders ask the authority for. Empty: its default.
+    pub acme_profile: String,
+    /// PEM files with extra trust roots for the connection to the certificate authority.
+    pub extra_acme_roots: Vec<PathBuf>,
     /// Lets cluster webhooks target loopback addresses (`127.0.0.0/8`, `::1`, `localhost`) on
     /// ports other than the daemon's own. Off by default: a webhook never targets the machine
     /// that delivers it (v2.md §7.4, SEC-040). In-process test clusters, whose receivers listen
@@ -536,6 +547,9 @@ impl Default for NodeConfig {
             usage_failing_after: Duration::from_secs(5 * 60),
             usage_parallel: 16,
             extra_webhook_roots: Vec::new(),
+            acme_directory: "https://acme-v02.api.letsencrypt.org/directory".into(),
+            acme_profile: String::new(),
+            extra_acme_roots: Vec::new(),
             allow_loopback_webhooks: false,
             admin_sans: Vec::new(),
             volume_repeat: Duration::from_secs(10 * 60),
@@ -942,6 +956,7 @@ impl Node {
             view,
             status: machine::status::StatusSender::new(local.clone()),
             wake: machine::wake::Wake::default(),
+            automatic: machine::certificates::Answering::default(),
             secret_cache_key: machine::secrets::local_key(&local)?,
             authorization,
             dns,

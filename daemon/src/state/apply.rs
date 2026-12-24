@@ -678,6 +678,21 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             attempt,
             reason,
         } => super::ingress::moved(ctx, *machine, *state, *attempt, reason.as_deref()),
+        // 1.2.6 automatic certificates
+        Command::PutAcmeAccount {
+            directory,
+            key,
+            fingerprint,
+            url,
+        } => super::automatic::put_account(ctx, directory, key, fingerprint, url.as_deref()),
+        Command::AutomaticCertificate { domain, change } => {
+            super::automatic::change(ctx, domain, change)
+        }
+        Command::AdoptCertificates {
+            machine,
+            certificates,
+            root,
+        } => super::automatic::adopt(ctx, *machine, certificates, root.as_ref()),
         Command::Batch { commands } => batch(ctx, commands),
     }
 }

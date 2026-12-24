@@ -14,6 +14,7 @@ pub mod schema;
 pub(crate) mod activation;
 mod alloc;
 mod apply;
+pub mod automatic; // 1.2.6 automatic certificates
 pub(crate) mod batch;
 mod blueprint;
 pub(crate) mod cell_events;

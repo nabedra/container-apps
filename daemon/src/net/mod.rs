@@ -927,6 +927,7 @@ pub fn routes_from_view(view: &View) -> Vec<ResolvedRoute> {
             created_at: 0,
         })
         .collect();
+    let automatic = crate::machine::certificates::automatic_of(view);
     let mut out = Vec::new();
     for r in &view.routes {
         let Some(app) = r.app.as_deref().filter(|a| !a.is_empty()) else {
@@ -946,12 +947,17 @@ pub fn routes_from_view(view: &View) -> Vec<ResolvedRoute> {
         upstreams.sort();
         upstreams.dedup();
         let domain = r.domain.trim().trim_end_matches('.').to_ascii_lowercase();
-        // Only an ACME route (`https=True`) uses a stored certificate; `"internal"` and
-        // `False` never do.
+        // An uploaded certificate that covers the domain (`https=True` only), else the automatic
+        // one of the cluster. The voter names an automatic one only where no uploaded one covers.
         let certificate = (r.https == Https::Bool(true) && !domain.is_empty())
             .then(|| crate::certificates::select::select(&domain, &stored))
             .flatten()
-            .map(|c| c.id.clone());
+            .map(|c| c.id.clone())
+            .or_else(|| {
+                (r.https != Https::Bool(false))
+                    .then(|| crate::machine::certificates::automatic_id(&automatic, &domain))
+                    .flatten()
+            });
         out.push(ResolvedRoute {
             app: app.to_string(),
             name: r.name.clone(),

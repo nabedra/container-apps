@@ -1,6 +1,7 @@
 //! Local wake hints for leader tasks. The state machine and the periodic passes remain
 //! authoritative. A hint carries no state and is safe to coalesce across committed entries.
 
+use super::automatic::CertificateChange;
 use crate::types::{
     Command, InstanceId, JobRunState, Kind, LogIndex, MachineId, Outcome, Response,
 };
@@ -16,10 +17,17 @@ pub enum DispatchWake {
     Placement,
     Reconciliation,
     Jobs,
+    /// (1.2.6) What may change which domains get an automatic certificate.
+    Certificates,
 }
 
 impl DispatchWake {
-    const ALL: [Self; 3] = [Self::Placement, Self::Reconciliation, Self::Jobs];
+    const ALL: [Self; 4] = [
+        Self::Placement,
+        Self::Reconciliation,
+        Self::Jobs,
+        Self::Certificates,
+    ];
 }
 
 pub(super) struct DispatchWatches {
@@ -199,7 +207,7 @@ pub(super) struct DispatchChanges {
 
 impl DispatchChanges {
     pub(super) const ALL: Self = Self {
-        tasks: 0b111,
+        tasks: 0b1111,
         allocations: BTreeMap::new(),
         endpoints: BTreeMap::new(),
         routes: 0,
@@ -240,7 +248,7 @@ impl DispatchChanges {
             return;
         }
 
-        use DispatchWake::{Jobs, Placement, Reconciliation};
+        use DispatchWake::{Certificates, Jobs, Placement, Reconciliation};
         let wakes: &[DispatchWake] = match (command, outcome) {
             (Command::Batch { commands }, Outcome::Batch { results }) => {
                 for (command, response) in commands.iter().zip(results) {
@@ -289,8 +297,17 @@ impl DispatchChanges {
                 Kind::App | Kind::Cell => &DispatchWake::ALL,
                 Kind::Pod | Kind::Volume => &[Placement, Reconciliation],
                 Kind::Job | Kind::Cron => &[Jobs],
+                Kind::Route => &[Certificates],
                 _ => &[],
             },
+            (
+                Command::PutCertificate { .. }
+                | Command::DeleteCertificate { .. }
+                | Command::AdoptCertificates { .. }
+                | Command::IngressHandedOver { .. }
+                | Command::IngressMove { .. },
+                _,
+            ) => &[Certificates],
             (Command::RecordStatus { .. } | Command::PromoteRolloutPod { .. }, _) => {
                 &[Reconciliation]
             }
@@ -320,6 +337,19 @@ impl DispatchChanges {
         };
         for wake in wakes {
             self.tasks |= 1 << *wake as usize;
+        }
+        // The authority may visit any ingress machine as soon as it is asked to, and visitors wait
+        // for a certificate.
+        if matches!(
+            command,
+            Command::AutomaticCertificate {
+                change: CertificateChange::Ordered { token: Some(_), .. }
+                    | CertificateChange::Issued { .. },
+                ..
+            } | Command::AdoptCertificates { .. }
+                | Command::PutAcmeAccount { .. }
+        ) {
+            self.routes = index;
         }
         // The proxies must have a new route before its first pod is ready, which takes less
         // than `VIEW_COALESCE`.

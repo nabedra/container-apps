@@ -784,6 +784,27 @@ pub enum Command {
         /// Why it stays with Caddy.
         reason: Option<String>,
     },
+    // 1.2.6 automatic certificates (`state/automatic.rs`), gated like the link commands. Every key
+    // is sealed with the cluster data key.
+    /// The key of the cluster's account at the authority `directory`, and its address once the
+    /// authority told it. Answers [`Outcome::Applied`]: `false` when another key was first.
+    PutAcmeAccount {
+        directory: String,
+        key: crate::state::automatic::Sealed,
+        fingerprint: String,
+        url: Option<String>,
+    },
+    /// Answers [`Outcome::Applied`]: `false` when the change no longer fits the domain's row.
+    AutomaticCertificate {
+        domain: String,
+        change: crate::state::automatic::CertificateChange,
+    },
+    /// What the Caddy of an ingress machine had. Without a machine: the root the leader made.
+    AdoptCertificates {
+        machine: Option<MachineId>,
+        certificates: Vec<crate::state::automatic::Adopted>,
+        root: Option<crate::state::automatic::NewRoot>,
+    },
     /// Several independent commands in one log entry (a scheduler pass's placements, one
     /// status report): `apply` runs and checks each exactly as if it were its own entry, in
     /// order, and a rejected one changes nothing while the others still apply. Answers
@@ -2571,6 +2592,7 @@ pub mod event_type {
             WEBHOOK_TEST = "webhook.test",
             CERTIFICATE_ADDED = "certificate.added", CERTIFICATE_REMOVED = "certificate.removed",
             CERTIFICATE_EXPIRING = "certificate.expiring", CERTIFICATE_EXPIRED = "certificate.expired",
+            CERTIFICATE_ISSUED = "certificate.issued", CERTIFICATE_FAILED = "certificate.failed",
             USAGE_DELIVERY_FAILING = "usage.delivery_failing",
             USAGE_DELIVERY_RECOVERED = "usage.delivery_recovered",
             UPDATE_AVAILABLE = "update.available", UPDATE_STARTED = "update.started",
@@ -3298,7 +3320,7 @@ pub fn now_ms() -> Millis {
         .unwrap_or(0)
 }
 
-mod hex_bytes {
+pub(crate) mod hex_bytes {
     use serde::{Deserialize, Deserializer, Serializer};
     pub fn serialize<S: Serializer>(v: &[u8], s: S) -> Result<S::Ok, S::Error> {
         s.serialize_str(&hex::encode(v))
