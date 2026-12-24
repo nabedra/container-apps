@@ -271,8 +271,6 @@ jobs:
           ls -l /usr/local/bin/nca
       - name: Kernel modules the overlay and policy need
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends wireguard-tools
           sudo modprobe -a wireguard br_netfilter
       - name: Preflight the official smoke images
         run: bash scripts/live/install-smoke-images.sh
