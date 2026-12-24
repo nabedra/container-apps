@@ -2,12 +2,15 @@
 """VAWS-004, the helper updates with the cluster. EXPECTED.md says what counts; aws.sh makes the releases and runs this.
 
     run.py OUT [FLOW...]     flows, in order: main registry kill control nobuild   (default: all)
+    run.py OUT mixed         criterion 7 only, with the original 1.2.5 and r1 builds
     run.py OUT shake         the fixture alone, on a product without built-in images; judges nothing of the record
 
 Releases in $VAWS_REL: old (1.2.5), r1 (the product, 1.2.6, digest A), r2 (1.2.7, digest B), control (r2 whose leader
 never proposes), each a binary and a signed release-<name>/. $NCA_BIN is the product as GitHub builds it, without any
 AWS image. Every line of the result is `PASS|FAIL|NOT OBSERVED (n) what: measured`.
 """
+import gzip
+import http.client
 import importlib.util
 import json
 import os
@@ -18,6 +21,7 @@ import sys
 import threading
 import time
 import traceback
+import uuid
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[5]
@@ -26,6 +30,7 @@ sys.path.insert(0, str(ROOT / "sdk/python/src"))
 sys.dont_write_bytecode = True
 
 from nabedra_container_apps import App, Cluster, Job, MachineScale, Volume, aws  # noqa: E402
+from nabedra_container_apps._key import ApiKey  # noqa: E402
 
 spec = importlib.util.spec_from_file_location("images", HERE / "image/images.py")
 images = importlib.util.module_from_spec(spec)
@@ -41,8 +46,12 @@ OWN = f"{HELPERS}/nca-own@{images.sha(images.image('own')[0])}"
 ENDPOINTS = [f"https://{SUBNET}.{n}:7400" for n in (11, 12, 13)]
 MOVED = "the built-in image of this version is in use"
 NO_IMAGE = "this build of nca has no AWS image; pass image="
-UNREADABLE = re.compile(r"unknown (variant|field)|no such (column|table)|has no column|missing field|invalid type|"
-                        r"(deserializ|decod|pars)\w* (the |a )?(entry|command|snapshot|state)|panicked|failed to apply")
+UNREADABLE = re.compile(r"unknown (variant|field|command|column|table)|no such (column|table)|has no column|"
+                        r"missing field|invalid type|(deserializ|decod|pars)\w* (the |a )?(entry|command|snapshot|state)|"
+                        r"(could not|failed to) read (the |a )?(entry|command|snapshot|state|column)|panicked|failed to apply",
+                        re.IGNORECASE)
+PID_LINE = re.compile(r"\bnca\[(\d+)\]: ")
+START = re.compile(r'\bnca\[(\d+)\]: .*nabedra_container_apps::cli: nca daemon starting version="([^"]+)"')
 
 OPEN_EVERY = 20  # s between two shortages (the record)
 ANSWER_WAIT = 300  # s for one answer: capacity_grace is 30 s, a responder's run a few seconds
@@ -145,8 +154,62 @@ class Flow:
     def mx(self, machine, *words, check=True, timeout=120):
         return run("docker", "exec", f"{PREFIX}-{machine}", *words, check=check, timeout=timeout)
 
-    def journal(self, machine):
-        return self.mx(machine, "journalctl", "-u", "nca", "-o", "short-iso-precise", "--no-pager", check=False)
+    def journal(self, machine, check=False, timeout=120):
+        return self.mx(machine, "journalctl", "-u", "nca", "-o", "short-iso-precise", "--no-pager",
+                       check=check, timeout=timeout)
+
+    def process_snapshot(self):
+        """The systemd main PID and /proc start tick, independently of the cluster's recorded version."""
+        found = {}
+        for m in self.machines():
+            record = {"wall": time.time()}
+            try:
+                stat = self.mx(m, "sh", "-c", 'pid=$(systemctl show nca -P MainPID) || exit 1; '
+                               'if [ "$pid" = 0 ]; then echo stopped; '
+                               'elif [ -r "/proc/$pid/stat" ]; then cat "/proc/$pid/stat" || echo stopped; '
+                               'else echo stopped; fi', timeout=5).strip()
+                record["wall"] = time.time()
+                if stat != "stopped":
+                    # /proc/PID/stat field 22 is the process start time. The executable's name can contain spaces.
+                    fields = stat[stat.rindex(")") + 2:].split()
+                    pid = int(stat.split(" ", 1)[0])
+                    record.update(pid=pid, start_ticks=int(fields[19]), state=fields[0])
+                    if fields[0] not in ("Z", "X"):
+                        launches = journal_launches(self.journal(m, check=True, timeout=5))
+                        versions = [x["version"] for x in launches if x["pid"] == pid]
+                        if len(versions) == 1:
+                            record["version"] = versions[0]
+            except Exception as error:
+                record["error"] = f"{type(error).__name__}: {error}"
+            found[m] = record
+        return found
+
+    def raw_api(self, machine, method, path, body=None):
+        """One TLS-verified API exchange, without SDK retries or failover; no credentials in the evidence."""
+        key = ApiKey.parse(self.key)
+        n = 10 + int(machine[1:])
+        request_id = "req_" + uuid.uuid4().hex
+        headers = {"X-Request-Id": request_id, "X-NCA-API-Version": "3", "Accept": "application/json",
+                   "Authorization": "Bearer " + key.bearer(), "Connection": "close"}
+        payload = None
+        if body is not None:
+            payload = json.dumps(body, separators=(",", ":")).encode()
+            headers.update({"Content-Type": "application/json; charset=utf-8", "Idempotency-Key": uuid.uuid4().hex})
+        connection = http.client.HTTPSConnection(f"{SUBNET}.{n}", 7400, timeout=3, context=key.tls_context())
+        record = {"machine": machine, "request_id": request_id, "started": time.time()}
+        if payload is not None:
+            record["idempotency_key"] = headers["Idempotency-Key"]
+        try:
+            connection.request(method, path, body=payload, headers=headers)
+            response = connection.getresponse()
+            record["status"] = response.status
+            record["response"] = key.redact(response.read().decode("utf-8", errors="replace"))
+        except (OSError, http.client.HTTPException) as error:
+            record["transport_error"] = key.redact(f"{type(error).__name__}: {error}")
+        finally:
+            record["finished"] = time.time()
+            connection.close()
+        return record
 
     def has_image(self, machine, reference):
         return subprocess.run(["docker", "exec", f"{PREFIX}-{machine}", "docker", "image", "inspect", reference],
@@ -363,83 +426,217 @@ class Flow:
 
 # ── flows ───────────────────────────────────────────────────────────────────────────────────
 
-def main_flow():
-    """1.2.5 -> r1 -> r2: sentences 7, 1, 2, 3, 6."""
-    f = Flow("main", REL / "old", REL / "release-r1")
-    load = None
+def journal_launches(journal):
+    return [{"pid": int(match[1]), "version": match[2], "line": line}
+            for line in journal.splitlines() if (match := START.search(line))]
+
+
+def same_process(before, after, version):
+    """A witness must be the same living process on both sides of the HTTP exchange."""
+    return (before.get("version") == after.get("version") == version
+            and before.get("pid") == after.get("pid")
+            and before.get("start_ticks") == after.get("start_ticks"))
+
+
+def helper_body(helper):
+    # The exact request produced by Cluster.deploy(MachineScale(min=0, max=1000), helper).
+    return {"resources": [{"kind": "machine_scale", "spec": MachineScale(min=0, max=1000).to_dict()},
+                          {"kind": "job", "spec": helper.to_dict()}],
+            "refresh_images": False, "dry_run": False, "adopt": []}
+
+
+def refusal(record):
+    """A definitive refusal of this declaration; a new node may forward to an old leader."""
+    if "transport_error" in record:
+        return None
+    try:
+        error = json.loads(record.get("response", ""))["error"]
+        text, path = error["message"].lower(), error.get("path") or ""
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return None
+    status = record.get("status")
+    if status == 503 and error.get("code") == "unavailable" and "1.2.5" in text and "updated" in text:
+        return "version floor"
+    if status == 400 and error.get("code") == "invalid" and ("resources[1]" in path or "resources[1]" in text):
+        # 1.2.5 cannot decode the SDK's built-in image or other new job fields. The recorded error must
+        # name the helper declaration, so e.g. an authentication failure or malformed scale is no witness.
+        if any(word in text for word in ("invalid type", "unknown field", "expected", "unknown variant", "not a string")):
+            return "old schema"
+    return None
+
+
+def judge_route(f, summary, start, finish):
+    requests = json.loads(summary[summary.index("{"):summary.rindex("}") + 1])
+    trace = (f.work / "out/route.jsonl").read_bytes()
+    (f.out / "route-load.jsonl.gz").write_bytes(gzip.compress(trace, mtime=0))
+    rows = sorted((json.loads(line) for line in trace.splitlines()), key=lambda row: row["n"])
+    numbers = [row["n"] for row in rows]
+    complete = numbers == list(range(len(rows))) and len(rows) == requests["sent"]
+    covered = bool(rows) and rows[0]["wall"] <= start - 20 and rows[-1]["wall"] >= finish + 30
+    due = [row["mono"] - row["late_ms"] / 1000 for row in rows]
+    at_rate = requests["rate"] == 20 and all(abs((b - a) - 0.05) < 0.002 for a, b in zip(due, due[1:]))
+    actual = sorted(row["mono"] for row in rows)
+    gap = max((b - a for a, b in zip(actual, actual[1:])), default=0)
+    good = complete and covered and at_rate and requests["sent"] > 500 and requests["failed"] == 0 \
+        and requests["ok"] == requests["sent"] and all(row["ok"] and row["status"] == 200 for row in rows) and gap < 1
+    audit = {"complete": complete, "covered": covered, "at_rate": at_rate, "largest_gap_s": gap,
+             "first": rows[0]["wall"] if rows else None, "last": rows[-1]["wall"] if rows else None,
+             "update_started": start, "update_finished": finish}
+    verdict(7, good, f"apps answer throughout: {requests['sent']} requests at 20/s, {requests['failed']} failed, "
+            f"longest {requests['max_ms']} ms, largest gap {gap:.3f} s, trace complete {complete}, "
+            f"time covered {covered}, rate verified {at_rate}")
+    return requests, audit
+
+
+def judge_journals(f, initial, final):
+    unreadable, errors, restarts, problems = {}, {}, {}, {}
+    for m in f.machines():
+        journal = f.journal(m, check=True)
+        (f.out / f"{m}.from125.log").write_text(journal)
+        launches = journal_launches(journal)
+        old_pids = {x["pid"] for x in launches if x["version"] == "1.2.5"}
+        # Include every line produced by the old processes, including enrollment and shutdown.
+        old = [line for line in journal.splitlines() if (pid := PID_LINE.search(line)) and int(pid[1]) in old_pids]
+        unreadable[m] = [line for line in old if UNREADABLE.search(line)]
+        errors[m] = [line for line in old if " ERROR " in line]
+        nrestarts = f.mx(m, "systemctl", "show", "nca", "-P", "NRestarts").strip()
+        restarts[m] = {"launches": launches, "NRestarts": nrestarts, "old_lines": len(old)}
+        start_pids = [x["pid"] for x in launches]
+        if ([x["version"] for x in launches] != ["1.2.5", "1.2.6"] or len(set(start_pids)) != 2 or nrestarts != "0"
+                or start_pids != [initial[m].get("pid"), final[m].get("pid")] or not old
+                or final[m].get("version") != "1.2.6" or "error" in final[m]
+                or re.search(r"suppressed \d+ messages|journal has been rotated", journal, re.IGNORECASE)):
+            problems[m] = restarts[m]
+    bad = {m: lines for m, lines in unreadable.items() if lines}
+    error_counts = {m: len(lines) for m, lines in errors.items()}
+    ok = False if bad or problems else None if any(error_counts.values()) else True
+    verdict(7, ok, f"the 1.2.5 controllers got nothing they can't read and only restarted for the update: "
+            f"unreadable lines {bad or 'none'}, ERROR counts {error_counts}, "
+            f"distinct launches { {m: len(v['launches']) for m, v in restarts.items()} }, "
+            f"process/journal problems {problems or 'none'}; review the full old-process ERROR lines in from125.json")
+    return unreadable, errors, restarts
+
+
+def from125(f):
+    """Criterion 7 on the original three-controller setup, also used by the full check."""
+    load = False
     try:
         f.fixture("py", "setup-app", "--app", "web", "--replicas", "3")
         url = f"http://{SUBNET}.12/"
         assert until(60, lambda: run("curl", "-fsS", "-m", "2", "-H", "Host: web.test", url)), "web does not answer"
-        refusals, accepted = [], []
+        attempts, samples = [], []
+        body = helper_body(f.helper())
+        initial = f.process_snapshot()
+        assert all(p.get("version") == "1.2.5" for p in initial.values()), f"old processes not confirmed: {initial}"
 
-        def try_helper(where):
-            before = sorted(set(f.versions().values()))
-            try:
-                f.deploy(MachineScale(min=0, max=1000), f.helper())
-                outcome, text = "accepted", ""
-            except Exception as error:
-                if type(error).__name__ in ("TransportError", "UnavailableError", "UnknownOutcomeError"):
-                    return
-                outcome, text = "refused", f"{type(error).__name__}: {error}"
-            after = sorted(set(f.versions().values()))
-            record = {"where": where, "before": before, "after": after, "outcome": outcome, "text": text[:300]}
-            (refusals if outcome == "refused" else accepted).append(record)
+        def attempt(machine, before, where):
+            answer = f.raw_api(machine, "POST", "/v3/deploy", body)
+            after = f.process_snapshot()
+            record = {"where": where, "before": before, "after": after, **answer}
+            record["old_witnesses"] = [m for m in before if same_process(before[m], after[m], "1.2.5")]
+            record["new_witnesses"] = [m for m in before if same_process(before[m], after[m], "1.2.6")]
+            record["refusal"] = refusal(record)
+            if record["refusal"] and record["old_witnesses"]:
+                # Process samples must bracket the request in host time as well as agree on the identity.
+                assert all(before[m]["wall"] <= answer["started"] <= answer["finished"] <= after[m]["wall"]
+                           for m in record["old_witnesses"] + record["new_witnesses"])
+            attempts.append(record)
+            # Keep each completed attempt even if the flow later stops.
+            (f.out / "deploy-attempts.json").write_text(json.dumps({"body": body, "attempts": attempts}, indent=1))
+            note(f"{where}: target {machine}, HTTP {record.get('status')}, refusal {record['refusal']}, "
+                 f"old witnesses {record['old_witnesses']}, new witnesses {record['new_witnesses']}")
 
         if not SHAKE:
-            try_helper("all 1.2.5")
+            attempt("m1", initial, "all 1.2.5")
         f.fixture("load", "start", "route", "requests", "--url", url, "--host", "web.test")
         load = True
+        route_trace = f.work / "out/route.jsonl"
+        assert until(20, lambda: route_trace.is_file() and route_trace.stat().st_size), "route load did not begin"
         time.sleep(20)
         t_update = time.time()
         f.start_update()
-        samples = []
         deadline = time.monotonic() + UPDATE_WAIT
+        tries = 0
         while time.monotonic() < deadline:
-            try:
-                found = set(f.versions().values())
-                samples.append(sorted(found))
-                if not SHAKE and found == {"1.2.5", "1.2.6"}:
-                    try_helper("two versions")
-                if found == {"1.2.6"}:
-                    break
-            except Exception:
-                pass
-            time.sleep(2)
+            before = f.process_snapshot()
+            versions = {p.get("version") for p in before.values()}
+            samples.append(before)
+            (f.out / "process-samples.json").write_text(json.dumps(samples, indent=1))
+            if versions == {"1.2.6"}:
+                break
+            if not SHAKE and {"1.2.5", "1.2.6"} <= versions:
+                newer = [m for m, p in before.items() if p.get("version") == "1.2.6"]
+                machine = newer[tries % len(newer)]
+                tries += 1
+                # The local process can have started but not yet answer; do not mistake an unavailable
+                # HTTPS endpoint for a refusal of the deployment. Retain the readiness attempt as well.
+                ready = f.raw_api(machine, "GET", "/v3/info")
+                before = f.process_snapshot()
+                samples.append({"readiness": ready, "processes": before})
+                (f.out / "process-samples.json").write_text(json.dumps(samples, indent=1))
+                versions = {p.get("version") for p in before.values()}
+                if (ready.get("status") == 200 and "transport_error" not in ready
+                        and json.loads(ready["response"]).get("daemon_version") == "1.2.6"
+                        and before[machine].get("version") == "1.2.6" and "1.2.5" in versions):
+                    attempt(machine, before, "two versions")
+            time.sleep(1)
         t_r1 = f.updated("1.2.6")
-        time.sleep(30)
+        time.sleep(30.2)
         summary = f.fixture("load", "stop", "route")
-        load = None
+        load = False
         (f.out / "route-load.txt").write_text(summary)
-        requests = json.loads(summary[summary.index("{"):summary.rindex("}") + 1])
-        unreadable, errors, restarts = {}, {}, {}
-        for m in f.machines():
-            journal = f.journal(m)
-            starts = [i for i, line in enumerate(journal.splitlines()) if "nabedra_container_apps: daemon started" in line]
-            # The lifetime of the 1.2.5 daemon: up to the start of its successor.
-            old = journal.splitlines()[:starts[1] if len(starts) > 1 else None]
-            unreadable[m] = [x[:300] for x in old if UNREADABLE.search(x)]
-            errors[m] = [x[:300] for x in old if " ERROR " in x]
-            restarts[m] = (len(starts), f.mx(m, "systemctl", "show", "nca", "-P", "NRestarts").strip())
-        (f.out / "from125.json").write_text(json.dumps({"requests": requests, "refusals": refusals, "accepted": accepted,
-                                                        "unreadable": unreadable, "errors": errors, "starts": restarts,
-                                                        "versions": samples}, indent=1))
-        mixed = [r for r in refusals if r["before"] == r["after"] == ["1.2.5", "1.2.6"]]
-        wrong = [r for r in accepted if "1.2.5" in r["before"] + r["after"]]
-        verdict(7, requests["sent"] > 500 and requests["failed"] == 0,
-                f"apps answer throughout: {requests['sent']} requests at 20/s across the update from 1.2.5, "
-                f"{requests['failed']} failed {requests['failures']}, longest {requests['max_ms']} ms")
-        bad = {m: v for m, v in unreadable.items() if v}
-        crashed = {m: v for m, v in restarts.items() if v != (2, "0")}
-        verdict(7, not bad and not crashed and not wrong,
-                f"the 1.2.5 controllers got nothing they can't read: unreadable lines {bad or 'none'}, ERROR lines "
-                f"{ {m: len(v) for m, v in errors.items()} } (read them in from125.json), (starts, restarts) {restarts}, "
-                f"helper accepted while a 1.2.5 ran {wrong or 'no'}")
-        if SHAKE:
-            note(f"shake: versions seen {sorted({'+'.join(s) for s in samples})}, update took {t_r1 - t_update:.0f} s")
+        requests, route = judge_route(f, summary, t_update, t_r1)
+        final = f.process_snapshot()
+        unreadable, errors, restarts = judge_journals(f, initial, final)
+        job_absent = None
+        if not SHAKE:
+            # A write whose response was lost must not have installed the helper behind the check's back.
+            post = f.raw_api("m1", "GET", "/v3/jobs/aws-machines")
+            job_absent = (post.get("status") == 404 and "transport_error" not in post
+                          and json.loads(post["response"]).get("error", {}).get("code") == "not_found")
+            mixed = [r for r in attempts if r["where"] == "two versions" and r["old_witnesses"]
+                     and r["machine"] in r["new_witnesses"] and r["refusal"]]
+            accepted = [r for r in attempts if 200 <= r.get("status", 0) < 300]
+            unknown = [r for r in attempts if not r["refusal"] and not (200 <= r.get("status", 0) < 300)]
+            definite_wrong = [r for r in accepted if r["old_witnesses"]]
+            # Even an accepted response crossing a restart is ambiguous, not proof of a safe refusal.
+            if definite_wrong or (post.get("status") == 200 and all(r["old_witnesses"] for r in attempts)):
+                ok = False
+            elif accepted or unknown or not mixed or not job_absent or not attempts[0]["refusal"] or not attempts[0]["old_witnesses"]:
+                ok = None
+            else:
+                ok = True
+            verdict(7, ok, f"helper refused while both versions ran {len(mixed)} times with a stable old and new process; "
+                    f"attempts {len(attempts)}, accepted {len(accepted)}, definite mixed accepts {len(definite_wrong)}, "
+                    f"unknown {len(unknown)}, job absent after all attempts {job_absent}")
         else:
-            verdict(7, True if mixed else None,
-                    f"helper refused while both versions ran, {len(mixed)} times: {mixed[0]['text'] if mixed else refusals}")
+            post = None
+            note(f"shake: update took {t_r1 - t_update:.0f} s")
+        (f.out / "from125.json").write_text(json.dumps({"requests": requests, "route": route, "body": body,
+                                                        "attempts": attempts, "post_update_job": post,
+                                                        "unreadable": unreadable, "errors": errors, "starts": restarts,
+                                                        "initial": initial, "final": final, "versions": samples}, indent=1))
+    except (Exception, SystemExit) as error:
+        verdict(7, None, f"criterion 7 did not finish: {type(error).__name__}: {error}")
+        raise
+    finally:
+        if load:
+            f.fixture("load", "stop", "route", check=False)
+
+
+def mixed_flow():
+    f = Flow("mixed", REL / "old", REL / "release-r1")
+    try:
+        from125(f)
+    finally:
+        f.close()
+
+
+def main_flow():
+    """1.2.5 -> r1 -> r2: sentences 7, 1, 2, 3, 6."""
+    f = Flow("main", REL / "old", REL / "release-r1")
+    try:
+        from125(f)
 
         # (1) the helper on the first release
         def deployed():
@@ -494,8 +691,6 @@ def main_flow():
                     f"the job with image= keeps it: {own_before['image']} -> {own_after['image']}, resolved "
                     f"{own_after.get('resolved_image')}, its run after the update: marker and image {used}")
     finally:
-        if load:
-            f.fixture("load", "stop", check=False)
         f.close()
 
 
@@ -671,13 +866,13 @@ def nobuild_flow():
         f.close()
 
 
-FLOWS = {"main": main_flow, "registry": registry_flow, "kill": kill_flow, "control": control_flow, "nobuild": nobuild_flow}
-SENTENCES = {"main": [1, 2, 3, 6, 7], "registry": [4], "kill": [5], "control": ["control"], "nobuild": [8]}
+FLOWS = {"main": main_flow, "registry": registry_flow, "kill": kill_flow, "control": control_flow, "nobuild": nobuild_flow, "mixed": mixed_flow}
+SENTENCES = {"main": [1, 2, 3, 6, 7], "registry": [4], "kill": [5], "control": ["control"], "nobuild": [8], "mixed": [7]}
 
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    wanted = ["main"] if SHAKE else sys.argv[2:] or list(FLOWS)
+    wanted = ["main"] if SHAKE else sys.argv[2:] or ["main", "registry", "kill", "control", "nobuild"]
     for name in wanted:
         try:
             FLOWS[name]()
