@@ -1,0 +1,33 @@
+ok   m1/http: no client error 
+FAIL m1/http: sse 60 events each within 1 s events 60, latency min 0.0002 median 29.5001 max 59.0017, first event 59.003 s after the request
+ok   m1/http: sse first event after more than 50 s (control) 
+FAIL m1/http: chunked 60 events each within 1 s (additional) events 60, latency min 0.001 median 29.5008 max 59.0024, first event 59.003 s after the request
+ok   m1/http: chunked first event after more than 50 s (control) 
+ok   m1/internal: no client error 
+FAIL m1/internal: sse 60 events each within 1 s events 60, latency min 0.0007 median 29.5008 max 59.0015, first event 59.002 s after the request
+ok   m1/internal: sse first event after more than 50 s (control) 
+FAIL m1/internal: chunked 60 events each within 1 s (additional) events 60, latency min 0.0003 median 29.5003 max 59.001, first event 59.002 s after the request
+ok   m1/internal: chunked first event after more than 50 s (control) 
+ok   m2/http: no client error 
+FAIL m2/http: sse 60 events each within 1 s events 60, latency min 0.0008 median 29.5008 max 59.002, first event 59.003 s after the request
+ok   m2/http: sse first event after more than 50 s (control) 
+FAIL m2/http: chunked 60 events each within 1 s (additional) events 60, latency min 0.0004 median 29.5003 max 59.0016, first event 59.002 s after the request
+ok   m2/http: chunked first event after more than 50 s (control) 
+ok   m2/internal: no client error 
+FAIL m2/internal: sse 60 events each within 1 s events 60, latency min 0.001 median 29.5012 max 59.0017, first event 59.002 s after the request
+ok   m2/internal: sse first event after more than 50 s (control) 
+FAIL m2/internal: chunked 60 events each within 1 s (additional) events 60, latency min 0.0003 median 29.5006 max 59.0011, first event 59.002 s after the request
+ok   m2/internal: chunked first event after more than 50 s (control) 
+
+| combination | stream | events | min s | median s | max s | first event after request s | response s |
+|---|---|---:|---:|---:|---:|---:|---:|
+| m1/http | sse | 60 | 0.0002 | 29.5001 | 59.0017 | 59.003 | 59.0 |
+| m1/http | chunked | 60 | 0.001 | 29.5008 | 59.0024 | 59.003 | 59.0 |
+| m1/internal | sse | 60 | 0.0007 | 29.5008 | 59.0015 | 59.002 | 59.0 |
+| m1/internal | chunked | 60 | 0.0003 | 29.5003 | 59.001 | 59.002 | 59.0 |
+| m2/http | sse | 60 | 0.0008 | 29.5008 | 59.002 | 59.003 | 59.0 |
+| m2/http | chunked | 60 | 0.0004 | 29.5003 | 59.0016 | 59.002 | 59.0 |
+| m2/internal | sse | 60 | 0.001 | 29.5012 | 59.0017 | 59.002 | 59.0 |
+| m2/internal | chunked | 60 | 0.0003 | 29.5006 | 59.0011 | 59.002 | 59.0 |
+
+FAILED: m1/http: sse 60 events each within 1 s, m1/http: chunked 60 events each within 1 s (additional), m1/internal: sse 60 events each within 1 s, m1/internal: chunked 60 events each within 1 s (additional), m2/http: sse 60 events each within 1 s, m2/http: chunked 60 events each within 1 s (additional), m2/internal: sse 60 events each within 1 s, m2/internal: chunked 60 events each within 1 s (additional)
