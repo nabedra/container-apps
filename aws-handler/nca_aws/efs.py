@@ -14,6 +14,10 @@ from .refusals import Refused, code_of, explain
 from .settings import VolumeSettings
 
 
+class MissingEfs(Refused):
+    """Shared storage was requested without a configured file system."""
+
+
 class Folders:
     def __init__(self, aws: Aws, settings: VolumeSettings, event: Event) -> None:
         self.aws = aws
@@ -25,7 +29,7 @@ class Folders:
         point = self._find(system, data["volume_id"])
         if point is None:
             point = self._make(system, data)
-            log(f"event {self.event.id}: created {point['AccessPointId']} for volume {data['volume_id']}")
+            log("created an EFS access point")
         return {"external_id": point["AccessPointId"], "nfs": self._nfs(data)}
 
     def attach(self, data: dict[str, Any]) -> dict[str, Any]:
@@ -50,7 +54,7 @@ class Folders:
 
     def _system(self) -> str:
         if self.settings.efs is None:
-            raise Refused("aws.Volumes has no EFS file system for shared volumes; make one in AWS and set efs= to its ID")
+            raise MissingEfs("aws.Volumes has no EFS file system for shared volumes; make one in AWS and set efs= to its ID")
         return self.settings.efs
 
     def _path(self, data: dict[str, Any]) -> str:
