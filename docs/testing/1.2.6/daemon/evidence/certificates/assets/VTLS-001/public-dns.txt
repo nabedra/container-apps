@@ -1,0 +1,73 @@
+name servers of example.com: elliott.ns.cloudflare.com, hera.ns.cloudflare.com
+name servers of example.org: katelyn.ns.cloudflare.com, mitch.ns.cloudflare.com
+step 2: +0.8s waiting: 
+step 2: +2.5s issuing: 
+step 2: +12.8s failing: example.com points at <an address>, which is not answering as this cluster
+step 2: the address in the status is one of the 4 that dig @elliott.ns.cloudflare.com gives for example.com: True
+step 2: the app is removed
+step 4: +0.8s waiting: 
+step 4: +7.2s issuing: 
+step 4: +30.0s failing: www.example.org points at <an address>, which is not answering as this cluster
+step 4: the address in the status is one of the 4 the resolver gives for www.example.org: True
+step 4: the app is removed
+step 4: packets to port 53 dropped on the way (udp, tcp): [0, 24, 2]
+step 3: 56 DNS questions captured; 6 about example.com went to the zone's own servers (6 answered)
+step 4: 24 questions about www.example.org to the zone's own servers, 0 answered
+step 4: the first look began with NS example.org; the resolver was asked for www.example.org after 6.0s and had answered after 6.0s
+
+step 2 +  1.804s NS   com                          -> the resolver: answered in 2 ms
+step 2 +  1.806s AAAA a.gtld-servers.net           -> the resolver: answered in 2 ms
+step 2 +  1.807s A    a.gtld-servers.net           -> the resolver: answered in 2 ms
+step 2 +  1.809s AAAA b.gtld-servers.net           -> the resolver: answered in 2 ms
+step 2 +  1.809s A    b.gtld-servers.net           -> the resolver: answered in 2 ms
+step 2 +  1.812s AAAA c.gtld-servers.net           -> the resolver: answered in 2 ms
+step 2 +  1.812s A    c.gtld-servers.net           -> the resolver: answered in 2 ms
+step 2 +  1.814s AAAA d.gtld-servers.net           -> the resolver: answered in 2 ms
+step 2 +  1.814s A    d.gtld-servers.net           -> the resolver: answered in 3 ms
+step 2 +  1.818s AAAA example.com                  -> a server of com (a.gtld-servers.net): answered in 2 ms
+step 2 +  1.818s A    example.com                  -> a server of com (a.gtld-servers.net): answered in 2 ms
+step 2 +  1.820s AAAA example.com                  -> a server of example.com (hera.ns.cloudflare.com): answered in 3 ms
+step 2 +  1.820s A    example.com                  -> a server of example.com (hera.ns.cloudflare.com): answered in 3 ms
+step 2 +  7.182s AAAA example.com                  -> a server of com (a.gtld-servers.net): answered in 2 ms
+step 2 +  7.182s A    example.com                  -> a server of com (a.gtld-servers.net): answered in 2 ms
+step 2 +  7.185s AAAA example.com                  -> a server of example.com (hera.ns.cloudflare.com): answered in 2 ms
+step 2 +  7.185s A    example.com                  -> a server of example.com (hera.ns.cloudflare.com): answered in 2 ms
+step 2 + 12.654s AAAA example.com                  -> a server of com (a.gtld-servers.net): answered in 2 ms
+step 2 + 12.654s A    example.com                  -> a server of com (a.gtld-servers.net): answered in 2 ms
+step 2 + 12.657s AAAA example.com                  -> a server of example.com (hera.ns.cloudflare.com): answered in 3 ms
+step 2 + 12.657s A    example.com                  -> a server of example.com (hera.ns.cloudflare.com): answered in 2 ms
+step 4 +  0.609s NS   example.org                  -> the resolver: answered in 5 ms
+step 4 +  0.615s AAAA mitch.ns.cloudflare.com      -> the resolver: answered in 3 ms
+step 4 +  0.615s A    mitch.ns.cloudflare.com      -> the resolver: answered in 2 ms
+step 4 +  0.618s AAAA katelyn.ns.cloudflare.com    -> the resolver: answered in 2 ms
+step 4 +  0.618s A    katelyn.ns.cloudflare.com    -> the resolver: answered in 3 ms
+step 4 +  0.622s AAAA www.example.org              -> a server of example.org (mitch.ns.cloudflare.com): no answer
+step 4 +  0.622s A    www.example.org              -> a server of example.org (mitch.ns.cloudflare.com): no answer
+step 4 +  2.123s AAAA www.example.org              -> a server of example.org (katelyn.ns.cloudflare.com): no answer
+step 4 +  2.123s A    www.example.org              -> a server of example.org (katelyn.ns.cloudflare.com): no answer
+step 4 +  3.625s AAAA www.example.org              -> a server of example.org (katelyn.ns.cloudflare.com): no answer
+step 4 +  3.625s A    www.example.org              -> a server of example.org (katelyn.ns.cloudflare.com): no answer
+step 4 +  5.127s AAAA www.example.org              -> a server of example.org (mitch.ns.cloudflare.com): no answer
+step 4 +  5.127s A    www.example.org              -> a server of example.org (mitch.ns.cloudflare.com): no answer
+step 4 +  6.628s AAAA www.example.org              -> the resolver: answered in 3 ms
+step 4 +  6.628s A    www.example.org              -> the resolver: answered in 2 ms
+step 4 + 12.004s AAAA www.example.org              -> a server of example.org (mitch.ns.cloudflare.com): no answer
+step 4 + 12.004s A    www.example.org              -> a server of example.org (mitch.ns.cloudflare.com): no answer
+step 4 + 13.505s AAAA www.example.org              -> a server of example.org (katelyn.ns.cloudflare.com): no answer
+step 4 + 13.506s A    www.example.org              -> a server of example.org (katelyn.ns.cloudflare.com): no answer
+step 4 + 15.006s AAAA www.example.org              -> a server of example.org (katelyn.ns.cloudflare.com): no answer
+step 4 + 15.006s A    www.example.org              -> a server of example.org (katelyn.ns.cloudflare.com): no answer
+step 4 + 16.507s AAAA www.example.org              -> a server of example.org (mitch.ns.cloudflare.com): no answer
+step 4 + 16.507s A    www.example.org              -> a server of example.org (mitch.ns.cloudflare.com): no answer
+step 4 + 18.009s AAAA www.example.org              -> the resolver: answered in 2 ms
+step 4 + 18.009s A    www.example.org              -> the resolver: answered in 2 ms
+step 4 + 23.456s AAAA www.example.org              -> a server of example.org (mitch.ns.cloudflare.com): no answer
+step 4 + 23.456s A    www.example.org              -> a server of example.org (mitch.ns.cloudflare.com): no answer
+step 4 + 24.957s AAAA www.example.org              -> a server of example.org (katelyn.ns.cloudflare.com): no answer
+step 4 + 24.958s A    www.example.org              -> a server of example.org (katelyn.ns.cloudflare.com): no answer
+step 4 + 26.458s AAAA www.example.org              -> a server of example.org (katelyn.ns.cloudflare.com): no answer
+step 4 + 26.458s A    www.example.org              -> a server of example.org (katelyn.ns.cloudflare.com): no answer
+step 4 + 27.960s AAAA www.example.org              -> a server of example.org (mitch.ns.cloudflare.com): no answer
+step 4 + 27.960s A    www.example.org              -> a server of example.org (mitch.ns.cloudflare.com): no answer
+step 4 + 29.461s AAAA www.example.org              -> the resolver: answered in 5 ms
+step 4 + 29.461s A    www.example.org              -> the resolver: answered in 3 ms

@@ -35,9 +35,25 @@ The same check on 1.2.5, with Caddy sent to the same Pebble ([how](../../helpers
 ## Limits of this check
 
 - The product is pointed at Pebble with `acme_directory` and `extra_acme_roots`. A user sets neither.
-- The DNS server has a private address, so the product asked the machine's resolver. Asking a domain's own public name servers was not tried.
+- The DNS server has a private address, so the product asked the machine's resolver. A trial of that is under "Also seen, not part of the record".
 - Pebble's random pause before a visit was off. Its nonce errors were at the default 5%.
 - For a name with all three addresses Pebble visits the first machine. The three one-address domains cover the others.
+
+## Also seen, not part of the record
+
+One trial on an AWS test machine (2026-12-24, the same daemon and SDK as `71880554a`), one machine with a way
+out to the internet and `1.1.1.1` as its resolver. Pebble kept asking the fixture, which gave both names an
+address where nothing is. Script: `helpers/VTLS-001/public-dns.sh`. Lines: `assets/VTLS-001/public-dns.txt`.
+
+- `example.com` alone: after 12.8 s the status read `example.com points at <its address>, which is not answering
+  as this cluster`. The address was one of those `dig @elliott.ns.cloudflare.com` gave.
+- The capture: the resolver was asked for the servers of `com`, a `.com` server for `example.com`, and then
+  `hera.ns.cloudflare.com`, one of the zone's own, which answered. The resolver was never asked for the address.
+- `www.example.org`, with port 53 to anything but the resolver dropped on the way without an answer: two of the
+  zone's servers were tried (4 addresses, 1.5 s each), and the resolver was asked after 6.0 s, inside the 10 s
+  of a look. The status named an address the resolver gives.
+- Every look pays those 6 s again while the port is blocked. There were three looks before the status said
+  anything: 30 s, against 12.8 s in the first step.
 
 ## Run it again
 
