@@ -238,7 +238,7 @@ Resources:
               StringEquals: { "iam:AWSServiceName": spot.amazonaws.com }
           - Effect: Allow
             Action: [s3:GetObject, s3:PutObject]
-            Resource: !Sub "${Bucket.Arn}/*"
+            Resource: !Sub "arn:aws:s3:::${Bucket}/*"
           - Effect: Allow
             Action: s3:ListBucket
             Resource: !Sub "arn:aws:s3:::${Bucket}"
