@@ -1,0 +1,43 @@
+VFRESH-001   WSL Ubuntu   x86_64   2026-12-24 UTC
+6cf60e53558dfb696d79b3867cedaa0dafb395d3
+Python 3.14.4
+rustc 1.94.1 (e408947bf 2026-03-25)
+cargo 1.94.1 (29ea6fb6a 2026-03-24)
+
+Baseline 1.2.6 accepts no predecessor
+api/mod.rs  admin::router(
+api/admin/mod.rs  "/v3/info"
+update/release.rs  .verify(manifest, &signature), self.updates_from.iter(), Ordering::Greater
+update/machine.rs  signed.verify()?, go_back(&files, &swap), restore(&swap.binary)?
+update/cluster.rs  24 * 60 * 60, next_check(&cluster, base), Release::verified(&manifest, &signature)
+No retired ingress, protocol or API markers matched.
+
+SDK unittest discover
+test_pycmp_001_410_incompatible_api_on_a_later_call_poisons_the_client ... ok
+test_pycmp_001_versions_this_sdk_speaks_and_refuses ... ok
+Ran 363 tests in 135.171s
+OK (skipped=7)
+Skipped by category
+  1 pre-3.13 certificate control
+  2 optional mypy checks
+  1 live PYV-008 class setup
+  3 opt-in slow cases
+
+cargo test --locked --features integration-faults --tests --no-run
+Finished `test` profile [optimized] target(s) in 10m 33s
+20 integration executables, 1 Cargo manifest warning
+warning: only one of `license` or `license-file` is necessary
+nca SHA-256 9051e2bd59dc050556a28990bebbdfb2e1f777c671e337a1366adc6cb1ce656d
+
+One-minute load before Rust cases 7.60
+v3_certificates -- selection_and_render --exact
+test selection_and_render ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 2.39s
+v3_machine_scale -- --test-threads=1
+test machine_scale_bounds_in_a_cluster ... ok
+test machine_scale_responder_rules_and_unbounded_control ... ok
+test removed_machine_autoscaling_has_no_state_or_wire_path ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 134.69s
+Daemon SHA-256 matched before and after the cases.
+The outer WSL wrapper returned 1 after the passing Cargo summaries.
+An empty login shell script with explicit exit 0 also returned 1 during logout.
