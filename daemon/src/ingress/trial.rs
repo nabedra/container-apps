@@ -163,7 +163,7 @@ pub struct Trial {
 #[derive(Default)]
 struct Tally {
     wave: TrialWave,
-    /// Admission cutoff, also used to bound pending silence timers.
+    /// Admission cutoff of the current wave. Zero until it starts.
     until: u64,
     paused: bool,
     closed: bool,
@@ -375,7 +375,7 @@ pub struct Asked {
     new: bool,
     at: u64,
     told: bool,
-    /// Zero if the request has no vote.
+    /// The cutoff at admission, independent of later waves. Zero once released.
     until: u64,
 }
 
@@ -415,8 +415,12 @@ impl Asked {
         }
         match &self.trial {
             Some(trial) if self.new => {
+                // A head can win the race with a late timer poll. Silence
+                // is dated by the end of the upload in silence() below.
+                let votes = self.until != 0
+                    && (broke == Some(Broke::Silent) || clock::now() <= self.until + SILENT);
                 trial.replies.ended(self.at, broke);
-                if self.until != 0 {
+                if votes {
                     trial.counted(broke);
                 }
             }
@@ -456,24 +460,24 @@ impl Asked {
             let left = SILENT.saturating_sub(now.saturating_sub(sent.unwrap_or(now)));
             if !slow && left == 0 {
                 if self.past.quick(now) {
+                    // A late poll can see both deadlines at once. Only
+                    // sends completed in the window can vote for silence.
+                    if sent.is_some_and(|at| at > self.until) {
+                        self.release();
+                    }
                     return;
                 }
                 slow = true;
             }
-            // Recheck the observation deadline even for a normally slow
-            // app. A handover can shorten it, never the visitor's stream.
+            // Neither a pause nor a table change can shorten the vote.
+            // A late upload cannot extend it, or be cut off by its expiry.
             let mut wait = if slow { u64::MAX } else { left };
-            if self.until != 0
-                && let Some(t) = &self.trial
-            {
-                let until = self.until.min(lock(&t.tally).until);
-                // A send that finishes just before the deadline still gets
-                // its full silence interval. An unfinished one cannot extend it.
-                let end = until.max(sent.unwrap_or(0)) + SILENT;
+            if self.until != 0 {
+                let end = self.until + SILENT;
                 if now >= end {
                     self.release();
                 } else {
-                    wait = wait.min(end - now).min(SILENT);
+                    wait = wait.min(end - now);
                 }
             }
             if wait == u64::MAX {
@@ -529,7 +533,7 @@ impl Drop for Handover<'_> {
             for kept in known.trials.values() {
                 let mut tally = lock(&kept.trial.tally);
                 tally.paused = false;
-                if known.serving && !tally.closed && kept.left.is_none() {
+                if known.serving && kept.published && !tally.closed {
                     tally.until = now + WINDOW;
                 }
             }
@@ -557,7 +561,6 @@ impl Known {
             let mut tally = lock(&kept.trial.tally);
             tally.close(now);
             tally.paused = true;
-            tally.until = tally.until.min(now);
         }
     }
 }
@@ -565,6 +568,8 @@ impl Known {
 struct Kept {
     app: Box<str>,
     trial: Arc<Trial>,
+    /// Set only after the table containing this wave becomes visible.
+    published: bool,
     /// When it left the table.
     left: Option<u64>,
 }
@@ -640,11 +645,13 @@ impl Trials {
         let kept = known.trials.entry(id.into()).or_insert_with(|| Kept {
             app: app.into(),
             trial: Arc::new(Trial::new(id, now, old, self)),
+            published: false,
             left: None,
         });
         {
             let mut tally = lock(&kept.trial.tally);
             if tally.wave != wave {
+                kept.published = false;
                 tally.wave = wave;
                 tally.until = 0;
                 tally.closed = false;
@@ -664,9 +671,15 @@ impl Trials {
     pub fn installed(&self, listeners_open: bool) {
         let mut known = lock(&self.known);
         known.serving |= listeners_open;
-        if known.serving && !known.handing_over && !known.retired {
-            let now = clock::now();
-            for kept in known.trials.values().filter(|k| k.left.is_none()) {
+        let serving = known.serving && !known.handing_over && !known.retired;
+        let now = clock::now();
+        for kept in known.trials.values_mut().filter(|k| k.left.is_none()) {
+            // Opening listeners may race a build. Only publication by
+            // the table writer makes that wave eligible, even if paused.
+            if !listeners_open {
+                kept.published = true;
+            }
+            if serving && kept.published {
                 let mut tally = lock(&kept.trial.tally);
                 if tally.until == 0 {
                     tally.until = now + WINDOW;
@@ -694,6 +707,7 @@ impl Trials {
                 return true;
             }
             let left = *kept.left.get_or_insert_with(|| {
+                kept.published = false;
                 let count = kept.trial.count();
                 {
                     let mut tally = lock(&kept.trial.tally);
@@ -723,7 +737,7 @@ impl Trials {
             .filter(told)
             .map(|kept| {
                 let mut count = kept.trial.count();
-                if kept.left.is_some() || known.handing_over || known.retired {
+                if !kept.published || known.handing_over || known.retired {
                     count.complete = None;
                 }
                 count
@@ -750,7 +764,7 @@ impl Trials {
         let of = |kept: &Kept| {
             let trial = &kept.trial;
             let mut count = trial.count();
-            if kept.left.is_some() {
+            if !kept.published {
                 count.complete = None;
             }
             let tally = lock(&trial.tally);
@@ -761,7 +775,7 @@ impl Trials {
                 wave: tally.wave,
                 // Older readers understand elapsed time. Never give one
                 // credit for a partial or interrupted window.
-                elapsed: if tally.closed && kept.left.is_none() {
+                elapsed: if tally.closed && kept.published {
                     WINDOW
                 } else {
                     0
@@ -809,6 +823,7 @@ impl Trials {
             let kept = Kept {
                 app: Box::default(),
                 trial: Arc::new(trial),
+                published: false,
                 left: Some(now),
             };
             known.trials.insert(taken.count.id.into(), kept);

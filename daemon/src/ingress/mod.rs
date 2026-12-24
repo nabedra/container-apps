@@ -44,9 +44,10 @@ use tokio::sync::{Notify, watch};
 const FINISH: Duration = Duration::from_secs(24 * 3600);
 /// How long requests get when the process has to end now.
 const END: Duration = Duration::from_secs(5);
-/// One window, the last upload check and its silence timer, plus transfer.
+/// One window, an overlapping wave admitted just before the pause,
+/// and its final silence timer (10 + 10 + 3 s), plus transfer.
 /// Still below the service's 30 s start limit, leaving time for disk restore.
-const TAKE_OVER: Duration = Duration::from_secs(20);
+const TAKE_OVER: Duration = Duration::from_secs(26);
 
 const TIDY: Duration = Duration::from_secs(10);
 
