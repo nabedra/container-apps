@@ -57,6 +57,87 @@ def _slot(name: str) -> str:
     return base
 
 
+class _Unconfirmed(Exception):
+    """A contradiction permanently rules out initialization, even if a later poll looks right."""
+
+
+class _FirstAttachment:
+    """Track one AttachVolume operation across EC2's two views of the attachment."""
+
+    def __init__(self, receipt: dict[str, Any], created: datetime) -> None:
+        self.receipt = receipt
+        self.created = created
+        self.mapping_time: datetime | None = None
+        self.volume_time: datetime | None = None
+        self.mapping_done = False
+        self.volume_done = False
+
+    def observe_instance(self, reservations: list[dict[str, Any]]) -> None:
+        # A conflicting occupant of the slot or a second mapping of this volume is
+        # evidence against the attachment, even if the expected mapping also exists.
+        machines = [m for r in reservations for m in r.get("Instances", [])]
+        if len(machines) != 1 or machines[0].get("InstanceId") != self.receipt["InstanceId"]:
+            raise _Unconfirmed("ambiguous instance identity")
+        machine = machines[0]
+        if machine.get("State", {}).get("Name") in ("shutting-down", "terminated"):
+            raise _Unconfirmed("instance ended during attachment")
+        device, disk = self.receipt["Device"], self.receipt["VolumeId"]
+        mappings = [m for m in machine.get("BlockDeviceMappings", [])
+                    if m.get("Ebs", {}).get("VolumeId") == disk or _slot(m.get("DeviceName", "")) == _slot(device)]
+        if not mappings and self.mapping_time is None:
+            return  # the mapping has not reached DescribeInstances yet
+        if len(mappings) != 1 or mappings[0].get("DeviceName") != device:
+            raise _Unconfirmed("missing or ambiguous device mapping")
+        ebs = mappings[0].get("Ebs", {})
+        status, attached = ebs.get("Status"), ebs.get("AttachTime")
+        if ebs.get("VolumeId") != disk or status not in ("attaching", "attached"):
+            raise _Unconfirmed("unexpected mapped volume or state")
+        if self.mapping_done and status != "attached":
+            raise _Unconfirmed("instance attachment restarted")
+        if self.mapping_time is None:
+            issued = self.receipt["AttachTime"]
+            if not isinstance(attached, datetime):
+                raise _Unconfirmed("missing instance attachment time")
+            # A precise receipt must match exactly. A whole-second receipt can
+            # only be refined while we are still witnessing the first attach.
+            # Never adopt the timestamp of an already attached replacement.
+            if issued.microsecond:
+                if attached != issued:
+                    raise _Unconfirmed("instance attachment time differs from receipt")
+            elif status != "attaching" or self.volume_done or attached.replace(microsecond=0) != issued:
+                raise _Unconfirmed("unwitnessed whole-second attachment receipt")
+            if attached < self.created or (attached - self.created).total_seconds() > PATIENCE:
+                raise _Unconfirmed("attachment outside creation window")
+            self.mapping_time = attached
+        elif attached != self.mapping_time:
+            raise _Unconfirmed("instance attachment time changed")
+        self.mapping_done = status == "attached"
+
+    def observe_volume(self, attachments: list[dict[str, Any]]) -> bool:
+        if not attachments and self.volume_time is None:
+            return False  # the attachment has not reached DescribeVolumes yet
+        if len(attachments) != 1:
+            raise _Unconfirmed("missing or ambiguous volume attachment")
+        current = attachments[0]
+        for field in ("InstanceId", "VolumeId", "Device"):
+            if current.get(field) != self.receipt[field]:
+                raise _Unconfirmed(f"volume attachment {field} differs from receipt")
+        state, attached = current.get("State"), current.get("AttachTime")
+        if state not in ("attaching", "attached") or (self.volume_done and state != "attached"):
+            raise _Unconfirmed("unexpected volume attachment state")
+        if not isinstance(attached, datetime) or (self.volume_time is not None and attached != self.volume_time):
+            raise _Unconfirmed("missing or changed volume attachment time")
+        self.volume_time = attached
+        self.volume_done = state == "attached"
+        if self.mapping_time is None:
+            return False
+        # DescribeVolumes may truncate the exact instance timestamp to seconds.
+        # Neither an approximate timestamp nor this view alone grants a format.
+        if attached not in (self.mapping_time, self.mapping_time.replace(microsecond=0)):
+            raise _Unconfirmed("volume and instance attachment times disagree")
+        return self.mapping_done and self.volume_done
+
+
 class Disks:
     def __init__(self, aws: Aws, settings: VolumeSettings, event: Event) -> None:
         self.ec2 = aws.ec2
@@ -141,8 +222,14 @@ class Disks:
         for _ in self._patience(f"growing {disk}"):
             changes = self.ec2.describe_volumes_modifications(VolumeIds=[disk]).get("VolumesModifications", [])
             change = next((c for c in changes if c.get("TargetSize") == gib), None)
-            # The machine sees the new size as soon as AWS optimizes, which can take hours itself.
-            if change is None or change["ModificationState"] in ("optimizing", "completed"):
+            if change is None:
+                # A new modification may not be listed yet. Absence alone does
+                # not mean the requested capacity is provisioned.
+                if now["Size"] >= gib or (self._show(disk) or {}).get("Size", 0) >= gib:
+                    break
+                continue
+            # Optimization can take hours. The worker will also check local capacity.
+            if change["ModificationState"] in ("optimizing", "completed"):
                 break
             if change["ModificationState"] == "failed":
                 raise Refused(f"AWS couldn't grow the disk {disk}: {change.get('StatusMessage') or 'it gives no reason'}")
@@ -179,6 +266,8 @@ class Disks:
             if code_of(error) == "InvalidVolume.NotFound":
                 return None
             raise
+        if len(found) > 1:
+            raise Refused("AWS returned more than one disk for a single volume ID")
         return found[0] if found else None
 
     def _find(self, volume_id: str) -> dict[str, Any] | None:
@@ -275,41 +364,30 @@ class Disks:
         receipt = self._take_a_name(disk, instance)
         if proof and not receipt:
             log("EBS initialization withheld: unconfirmed AttachVolume receipt")
-        seen_attachment = False
+        witness = _FirstAttachment(receipt, created) if proof and receipt and created is not None else None
         for _ in self._patience(f"attaching {disk}"):
+            # Read the instance immediately after AttachVolume to capture the
+            # first in-flight mapping, before waiting for volume propagation.
+            reservations = self.ec2.describe_instances(InstanceIds=[instance])["Reservations"] if witness else []
             now = self._show(disk) or {}
-            if proof and receipt and seen_attachment and not now.get("Attachments"):
-                log("EBS initialization withheld: attachment disappeared")
-                proof = None
-            if proof and receipt and now:
+            if witness and proof:
                 data, marker, _issued = proof
-                if (now.get("VolumeId") != disk or now.get("CreateTime") != created
-                        or len(now.get("Attachments", [])) > 1 or not self._matches(now, data, marker)):
-                    log("EBS initialization withheld: inconsistent disk metadata during attachment")
-                    proof = None
-                for current in now.get("Attachments", []):
-                    seen_attachment = True
-                    if (current.get("InstanceId") != instance or current.get("VolumeId") != disk
-                            or current.get("State") not in ("attaching", "attached")
-                            or current.get("Device") != receipt["Device"]
-                            or current.get("AttachTime") != receipt["AttachTime"]):
-                        log("EBS initialization withheld: attachment differs from receipt")
-                        proof = None
-                        break
-            if any(a["InstanceId"] == instance and a["State"] == "attached" for a in now.get("Attachments", [])):
-                if not proof or not receipt or created is None:
-                    return False
-                if now.get("State") != "in-use":
-                    log("EBS initialization withheld: unconfirmed attached disk metadata")
-                    return False
-                attached = receipt["AttachTime"]
-                # AttachTime can have whole-second precision, even on DescribeVolumes.
-                # Its value must still match the attachment receipt exactly above.
-                earliest = created if attached.microsecond else created.replace(microsecond=0)
-                if attached < earliest or (attached - created).total_seconds() > PATIENCE:
-                    log("EBS initialization withheld: attachment outside creation window")
-                    return False
-                return True
+                try:
+                    witness.observe_instance(reservations)
+                    if (now.get("VolumeId") != disk or now.get("CreateTime") != created
+                            or now.get("State") not in ("available", "in-use") or not self._matches(now, data, marker)):
+                        raise _Unconfirmed("inconsistent disk metadata during attachment")
+                    complete = witness.observe_volume(now.get("Attachments", []))
+                    if witness.volume_done and now["State"] != "in-use":
+                        raise _Unconfirmed("unconfirmed attached disk state")
+                    if complete:
+                        return True
+                    continue
+                except _Unconfirmed as error:
+                    log(f"EBS initialization withheld: {error}")
+                    witness = None
+            if any(a.get("InstanceId") == instance and a.get("State") == "attached" for a in now.get("Attachments", [])):
+                return False
         return False
 
     def _take_a_name(self, disk: str, instance: str) -> dict[str, Any] | None:
@@ -325,7 +403,10 @@ class Disks:
         if not found or found[0]["Instances"][0]["State"]["Name"] in ("shutting-down", "terminated"):
             raise Refused(f"the machine for this volume has ended in AWS ({instance})")
         machine = found[0]["Instances"][0]
-        taken = {_slot(m["DeviceName"]) for m in machine.get("BlockDeviceMappings", []) if m.get("DeviceName")}
+        mappings = machine.get("BlockDeviceMappings", [])
+        fresh = (len(found) == 1 and len(found[0]["Instances"]) == 1 and "BlockDeviceMappings" in machine
+                 and not any(m.get("Ebs", {}).get("VolumeId") == disk for m in mappings))
+        taken = {_slot(m["DeviceName"]) for m in mappings if m.get("DeviceName")}
         for name in _device_names():
             if _slot(name) in taken:
                 continue
@@ -334,6 +415,8 @@ class Disks:
             except ClientError as error:
                 code, text = code_of(error), text_of(error).lower()
                 if code == "InvalidParameterValue" and ("in use" in text or "device" in text):
+                    if error.response.get("ResponseMetadata", {}).get("RetryAttempts") != 0:
+                        fresh = False  # an earlier attempt may already have succeeded
                     continue  # another disk took the name a moment ago
                 if code == "VolumeInUse":
                     return None  # an earlier run attached it; the caller looks where
@@ -343,7 +426,7 @@ class Disks:
                     raise Later(f"{instance} can't take a disk right now: {text}") from None
                 raise
             log("attaching the disk to the requested machine")
-            if (machine.get("InstanceId") == instance and receipt.get("VolumeId") == disk
+            if (fresh and machine.get("InstanceId") == instance and receipt.get("VolumeId") == disk
                     and receipt.get("InstanceId") == instance and receipt.get("Device") == name
                     and receipt.get("State") == "attaching" and isinstance(receipt.get("AttachTime"), datetime)
                     and receipt.get("ResponseMetadata", {}).get("RetryAttempts") == 0):

@@ -819,6 +819,16 @@ impl<'a> EbsDisk<'a> {
         self.verify()
     }
 
+    // EC2 can confirm growth before this kernel sees the new capacity. On the old
+    // device size resize2fs exits successfully without growing the filesystem.
+    fn require_size(&self, want: u64) -> Result<()> {
+        use std::io::{Seek, SeekFrom};
+        if (&self.file).seek(SeekFrom::End(0))? < want {
+            return Err(Error::unavailable("waiting for the new EBS disk size"));
+        }
+        Ok(())
+    }
+
     fn source(&self) -> String {
         use std::os::fd::AsRawFd;
         format!("/proc/{}/fd/{}", std::process::id(), self.file.as_raw_fd())
@@ -885,10 +895,39 @@ fn mount_ebs(
 ) -> Result<PathBuf> {
     let disk = EbsDisk::open(&dev, external)?;
     disk.lock()?;
-    if disk.mounted(&target)? {
-        return record_mount(&ctx.cfg, v, target, Some(dev));
+    if let Some(want) = v.size_bytes {
+        disk.require_size(want)?;
     }
     let path = disk.source();
+    let record = || {
+        // Unmount removes the old marker. A spent grant may now be on a different
+        // machine, with an ext4 filesystem smaller than its provisioned disk. Keep
+        // the mount tracked but its size unknown until growth succeeds. A failure
+        // leaves the sweep able to retry after this lock is released.
+        if request.is_empty() && v.size_bytes.is_some() {
+            write_marker(
+                &ctx.cfg,
+                &v.volume_id,
+                &Marker {
+                    path: target.clone(),
+                    device: Some(dev.clone()),
+                    size_bytes: None,
+                },
+            )?;
+            let kind = run("blkid", &["-p", "-s", "TYPE", "-o", "value", &path])?;
+            if !kind.status.success() {
+                return Err(Error::unavailable("cannot identify mounted EBS filesystem"));
+            }
+            if kind.stdout.trim_ascii() == b"ext4" {
+                disk.verify()?;
+                run_ok("resize2fs", &[&path])?;
+            }
+        }
+        record_mount(&ctx.cfg, v, target.clone(), Some(dev.clone()))
+    };
+    if disk.mounted(&target)? {
+        return record();
+    }
     let claimed = if request.is_empty() {
         false
     } else {
@@ -931,7 +970,7 @@ fn mount_ebs(
     if !disk.mounted(&target)? {
         return Err(Error::unavailable("EBS mount not visible"));
     }
-    record_mount(&ctx.cfg, v, target, Some(dev))
+    record()
 }
 
 /// Read every usual probe range even under a grant. Refuse surviving ext and btrfs
@@ -1083,8 +1122,6 @@ fn record_mount(
             size_bytes: v.size_bytes,
         },
     )?;
-    // A disk grown while it was detached is grown at its first mount.
-    let _ = grow_if_needed(cfg, v);
     Ok(target)
 }
 
@@ -1190,6 +1227,7 @@ fn grow_if_needed(cfg: &crate::NodeConfig, v: &ViewVolume) -> Result<()> {
             if !disk.mounted(&m.path)? {
                 return Err(Error::unavailable("EBS disk not mounted"));
             }
+            disk.require_size(want)?;
             run_ok("resize2fs", &[&disk.source()])?;
         } else {
             run_ok("resize2fs", &[&dev.to_string_lossy()])?;
