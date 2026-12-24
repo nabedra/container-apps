@@ -264,11 +264,10 @@ impl DispatchChanges {
                 return;
             }
             (
-                Command::ApplyBlueprint { .. }
-                | Command::DeployResources { .. }
+                Command::DeployResources { .. }
                 | Command::RollbackApp { .. }
                 | Command::RemoveDecl { .. }
-                | Command::Rollback { .. }
+                | Command::DisconnectApp { .. }
                 | Command::RegisterMachine { .. }
                 | Command::SetMachineState { .. }
                 | Command::LabelMachine { .. }
@@ -290,7 +289,6 @@ impl DispatchChanges {
             ) => &DispatchWake::ALL,
             (
                 Command::ScalePod { .. }
-                | Command::ScalePodBounded { .. }
                 | Command::WakeApp { .. }
                 | Command::SetStopped { .. }
                 | Command::SetMaxRuntime { .. }
@@ -300,35 +298,20 @@ impl DispatchChanges {
                 _,
             ) => &[Placement, Reconciliation],
             (
-                Command::PutResource { kind, .. }
-                | Command::DeleteResource { kind, .. }
-                | Command::DeleteResourceIfMatch { kind, .. },
-                _,
-            ) => match kind {
-                Kind::App | Kind::Cell => &DispatchWake::ALL,
-                Kind::Pod | Kind::Volume => &[Placement, Reconciliation],
-                Kind::Job | Kind::Cron => &[Jobs],
-                Kind::Route => &[Certificates],
-                _ => &[],
-            },
-            (
                 Command::PutCertificate { .. }
                 | Command::DeleteCertificate { .. }
-                | Command::AdoptCertificates { .. }
-                | Command::IngressHandedOver { .. }
-                | Command::IngressMove { .. },
+                | Command::SetInternalRoot { .. },
                 _,
             ) => &[Certificates],
             (
                 Command::RecordStatus { .. }
-                | Command::PromoteRolloutPod { .. }
                 // 1.2.6: what a failed trial leaves goes at once.
                 | Command::JudgeTrial { .. }
                 | Command::SetRolloutState { .. },
                 _,
             ) => &[Reconciliation],
             // An answered volume no longer holds its pod back: a pod with no machine is a
-            // shortage from this entry on (`volumes_v2::volume_waits`).
+            // shortage from this entry on (`volumes::volume_waits`).
             (Command::AnswerVolumeRequest { .. }, _) => &[Placement],
             // 1.2.3: a raised or removed quota may let pending pods and runs be placed.
             (Command::SetQuota { .. } | Command::RemoveQuota { .. }, _) => &[Placement, Jobs],
@@ -340,9 +323,7 @@ impl DispatchChanges {
                 }
                 | Command::CancelRun { .. }
                 | Command::FenceResponders
-                | Command::RecordCronOccurrence { skipped: false, .. }
-                | Command::RecordNextCronOccurrence { .. }
-                | Command::RecoverCron { .. },
+                | Command::RecordCronOccurrence { .. },
                 _,
             ) => &[Jobs],
             (
@@ -365,8 +346,7 @@ impl DispatchChanges {
                 change: CertificateChange::Ordered { token: Some(_), .. }
                     | CertificateChange::Issued { .. },
                 ..
-            } | Command::AdoptCertificates { .. }
-                | Command::PutAcmeAccount { .. }
+            } | Command::PutAcmeAccount { .. }
         ) {
             self.routes = index;
         }
@@ -389,8 +369,7 @@ impl DispatchChanges {
             } => {
                 self.wake_machine(*machine, index, 1);
             }
-            // Its own view says that it may switch, or that its report arrived.
-            Command::IngressHandedOver { machine, .. } | Command::IngressMove { machine, .. } => {
+            Command::ReportIngress { machine, .. } => {
                 self.wake_machine(*machine, index, 1);
             }
             Command::RemoveMachine { id, .. } => {
@@ -426,15 +405,11 @@ impl DispatchChanges {
                 }
             }
             // The commands that withdraw pods themselves.
-            Command::ApplyBlueprint { .. }
-            | Command::DeployResources { .. }
+            Command::DeployResources { .. }
             | Command::RollbackApp { .. }
             | Command::RemoveDecl { .. }
-            | Command::Rollback { .. }
-            | Command::DeleteResource { .. }
-            | Command::DeleteResourceIfMatch { .. }
+            | Command::DisconnectApp { .. }
             | Command::ScalePod { .. }
-            | Command::ScalePodBounded { .. }
             | Command::SetStopped { .. }
             | Command::ExpireApp { .. } => match stopping_machines(c, index) {
                 Ok(machines) => {
@@ -444,8 +419,7 @@ impl DispatchChanges {
                 }
                 Err(error) => tracing::debug!(%error, "cannot prioritize the stops' view builds"),
             },
-            Command::RecordStatus { instance, .. }
-            | Command::PromoteRolloutPod { instance, .. } => {
+            Command::RecordStatus { instance, .. } => {
                 let app = crate::net::network_owner(instance).into_owned();
                 let routed = has_route(c, &app).unwrap_or_else(|error| {
                     tracing::debug!(%error, "cannot prioritize ingress view builds");
@@ -517,8 +491,6 @@ fn deploys_route(c: &Connection, command: &Command) -> rusqlite::Result<bool> {
             Ok(false)
         }
         Command::RollbackApp { app, .. } => has_route(c, app),
-        Command::PutResource { kind, .. } => Ok(matches!(kind, Kind::App | Kind::Route)),
-        Command::ApplyBlueprint { .. } | Command::Rollback { .. } => Ok(true),
         _ => Ok(false),
     }
 }

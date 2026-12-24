@@ -1,6 +1,7 @@
 //! The planner may reserve conservatively while existing Raft entries retain their charge.
 
 use nabedra_container_apps::{
+    contract::wire::Scope,
     scheduler::{DigestMap, pending_for_room, schedule},
     state::{RaftApplyEntry, StateStore},
     types::*,
@@ -30,14 +31,80 @@ fn pod(name: &str, replicas: u32, cpu: f64) -> Pod {
 
 fn allocate(pod: &str, ordinal: u32) -> Command {
     Command::Allocate {
-        instance: InstanceId::new("fixture", pod, ordinal),
+        instance: InstanceId::new(pod, "main", ordinal),
         machine: MACHINE,
         generation: 1,
         digest: DIGEST.into(),
     }
 }
 
-fn legacy_commands() -> Vec<Command> {
+// Seed the scheduler's materialized inputs directly. The fractional charges are
+// internal boundary cases, independent of validation of a public declaration.
+fn fixture(path: &std::path::Path) -> StateStore {
+    drop(StateStore::open(path).unwrap());
+    let conn = rusqlite::Connection::open(path).unwrap();
+    let insert = |kind: &str, parent: &str, name: &str, spec: serde_json::Value| {
+        conn.execute(
+            "INSERT INTO resource (kind, app, name, spec, generation, version)
+             VALUES (?1, ?2, ?3, ?4, 1, 1)",
+            [kind, parent, name, &spec.to_string()],
+        )
+        .unwrap();
+    };
+    for (app, replicas, cpu) in [
+        ("half", 3, 0.0005),
+        ("fraction", 1, 0.0011),
+        ("quarter", 1, 0.25),
+        ("tiny", 2, 0.0001),
+    ] {
+        insert(
+            "app",
+            "",
+            app,
+            serde_json::json!(App {
+                name: app.into(),
+                ..App::default()
+            }),
+        );
+        insert(
+            "pod",
+            app,
+            "main",
+            serde_json::json!(pod("main", replicas, cpu)),
+        );
+    }
+    // A manual job pins its execution spec from the declaration when the run starts.
+    let declared = serde_json::json!({
+        "cron_id": "batch",
+        "pod_spec": {"image": format!("fixture/web@{DIGEST}"), "cpu": 0.0001, "memory": 1024},
+    });
+    conn.execute(
+        "INSERT INTO decl (kind, id, declared, normalized_hash, revision)
+         VALUES ('cron', 'batch', ?1, zeroblob(32), 1)",
+        [declared.to_string()],
+    )
+    .unwrap();
+    conn.execute("INSERT INTO job_identity VALUES ('batch', 1)", [])
+        .unwrap();
+    insert(
+        "job",
+        "_crons",
+        "batch",
+        serde_json::json!(Job {
+            name: "batch".into(),
+            image: format!("fixture/web@{DIGEST}"),
+            resources: Some(Resources {
+                memory: Some("1024".into()),
+                ..resources(0.0001)
+            }),
+            ..Job::default()
+        }),
+    );
+    drop(conn);
+    StateStore::open(path).unwrap()
+}
+
+fn commands() -> Vec<Command> {
     let token = TokenId("fixture-enrollment".into());
     let capacity = Quantity {
         cpu_milli: 256,
@@ -51,27 +118,18 @@ fn legacy_commands() -> Vec<Command> {
         machine_prefix: 24,
     };
     vec![
-        Command::PutResource {
-            kind: Kind::Cluster,
-            app: None,
-            name: "cluster".into(),
-            spec: serde_json::to_value(settings).unwrap(),
-            expected_version: None,
-            observed_at: None,
-        },
+        Command::InitializeCluster { settings },
         Command::PutToken {
             id: token.clone(),
             hash: vec![1; 32],
-            role: "join".into(),
-            expires_at: None,
+            expires_at: Some(AT + 600_000),
             uses_left: Some(1),
-            scoped_role: None,
-            v2: None,
+            grant: TokenGrant::active(Scope::JoinAsController, Labels::new()),
         },
         Command::RegisterMachine {
             install_id: uuid::Uuid::from_u128(2),
             token,
-            recipient_key: None,
+            recipient_key: "ab".repeat(32),
             info: MachineInfo {
                 hostname: "fixture".into(),
                 addresses: vec![],
@@ -95,36 +153,13 @@ fn legacy_commands() -> Vec<Command> {
             joined: Some(true),
             labels: None,
         },
-        Command::ApplyBlueprint {
-            blueprint: Blueprint {
-                apps: vec![App {
-                    name: "fixture".into(),
-                    pods: vec![
-                        pod("half", 3, 0.0005),
-                        pod("fraction", 1, 0.0011),
-                        pod("quarter", 1, 0.25),
-                        pod("tiny", 2, 0.0001),
-                    ],
-                    jobs: vec![Job {
-                        name: "batch".into(),
-                        image: format!("fixture/web@{DIGEST}"),
-                        resources: Some(resources(0.0001)),
-                        ..Job::default()
-                    }],
-                    ..App::default()
-                }],
-                ..Blueprint::default()
-            },
-            expected_revision: None,
-            prune: false,
-        },
         allocate("half", 0),
         allocate("half", 1),
         allocate("half", 2),
         allocate("fraction", 0),
         allocate("quarter", 0),
         Command::RecordJobAttempt {
-            app: "fixture".into(),
+            app: "_crons".into(),
             job: "batch".into(),
             run: JobRunId("fixed-run".into()),
             attempt: 1,
@@ -169,15 +204,15 @@ fn apply(store: &StateStore, entries: &[Vec<u8>]) {
 }
 
 #[test]
-fn legacy_serialized_allocations_and_jobs_replay_with_original_charges() {
+fn serialized_allocations_and_jobs_replay_with_original_charges() {
     let dir = tempfile::tempdir().unwrap();
-    let mut commands = legacy_commands();
+    let mut commands = commands();
     commands.extend([allocate("tiny", 0), allocate("tiny", 1)]);
     let entries = serialized(commands);
     let log_digest = aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, &entries.concat());
     let mut previous = None;
     for name in ["first.db", "replay.db"] {
-        let store = StateStore::open(&dir.path().join(name)).unwrap();
+        let store = fixture(&dir.path().join(name));
         apply(&store, &entries);
         assert_eq!(store.reader().applied(), entries.len() as u64);
         let rows = store.reader().snapshot().unwrap().allocations;
@@ -195,10 +230,10 @@ fn legacy_serialized_allocations_and_jobs_replay_with_original_charges() {
             .iter()
             .map(|row| (row.instance.to_string(), row.cpu_milli))
             .collect();
-        assert_eq!(charges["fixture/fraction/0"], 1);
-        assert_eq!(charges["fixture/tiny/0"], 0);
-        assert_eq!(charges["fixture/tiny/1"], 0);
-        assert_eq!(charges["fixture/batch.fixed-run/1"], 0);
+        assert_eq!(charges["fraction/main/0"], 1);
+        assert_eq!(charges["tiny/main/0"], 0);
+        assert_eq!(charges["tiny/main/1"], 0);
+        assert_eq!(charges["_crons/batch.fixed-run/1"], 0);
         assert_eq!(charges.values().sum::<u64>(), 254);
     }
     let applied_digest = aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, &previous.unwrap());
@@ -213,8 +248,8 @@ fn legacy_serialized_allocations_and_jobs_replay_with_original_charges() {
 #[test]
 fn planner_admits_the_last_millicore_once_across_successive_passes() {
     let dir = tempfile::tempdir().unwrap();
-    let store = StateStore::open(&dir.path().join("planner.db")).unwrap();
-    apply(&store, &serialized(legacy_commands()));
+    let store = fixture(&dir.path().join("planner.db"));
+    apply(&store, &serialized(commands()));
     let snapshot = store.reader().snapshot().unwrap();
     let digests: DigestMap = snapshot
         .pods
@@ -236,7 +271,7 @@ fn planner_admits_the_last_millicore_once_across_successive_passes() {
             .iter()
             .map(|p| (p.instance.to_string(), p.request.cpu_milli))
             .collect::<Vec<_>>(),
-        vec![("fixture/tiny/1".to_string(), 1)],
+        vec![("tiny/main/1".to_string(), 1)],
     );
     apply(&store, &serialized(first));
     let snapshot = store.reader().snapshot().unwrap();
@@ -244,7 +279,7 @@ fn planner_admits_the_last_millicore_once_across_successive_passes() {
         snapshot
             .allocations
             .iter()
-            .find(|row| row.instance == InstanceId::new("fixture", "tiny", 0))
+            .find(|row| row.instance == InstanceId::new("tiny", "main", 0))
             .unwrap()
             .cpu_milli,
         0,

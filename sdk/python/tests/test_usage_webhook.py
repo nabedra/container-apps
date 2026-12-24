@@ -2,7 +2,7 @@
 
 Self-contained: the file starts its own small HTTPS server (standard library only, with the throwaway
 certificate authority of ``support.pki`` and a key built by ``support.keys``) and does not use the shared
-fake cluster, which still speaks API v2. Nothing here is a real secret: every secret is an obvious dummy.
+fake cluster. Nothing here is a real secret: every secret is an obvious dummy.
 
 What is checked:
 

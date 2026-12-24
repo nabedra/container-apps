@@ -367,7 +367,7 @@ struct Recorder {
     view_seen: bool,
     /// Whether the runtime has cgroup counters (learned at the first sample).
     counters: bool,
-    /// Shared volumes without a size this machine measures (view `volumes_v2`,
+    /// Shared volumes without a size this machine measures (view `provisioned_volumes`,
     /// `ViewVolume::measure`): volume id -> (bytes, measured at, the settle it belongs to).
     /// Reported until the cluster committed that settle.
     volumes: BTreeMap<String, (u64, Millis, u64)>,
@@ -610,7 +610,7 @@ impl Recorder {
             return;
         };
         let wanted: Vec<ViewVolume> = view
-            .volumes_v2
+            .provisioned_volumes
             .iter()
             .filter(|v| v.measure)
             .cloned()

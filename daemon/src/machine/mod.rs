@@ -52,7 +52,7 @@ pub struct MachineContext {
     pub local: crate::local::LocalHandle,
     pub view: view::ViewCache,
     pub status: status::StatusSender,
-    /// (1.2.2) The wake listener's state: the routes of the last successful proxy load.
+    /// Shared wake requests and the routes last loaded by the ingress.
     pub wake: wake::Wake,
     /// (1.2.6) The automatic domains this machine's ingress answers for.
     pub automatic: certificates::Answering,
@@ -184,8 +184,6 @@ pub async fn start(
     tasks.push(tokio::spawn(images::run(ctx.clone(), shutdown.clone())));
     // Deletion of the stored job run logs past the age limit.
     tasks.push(tokio::spawn(joblogs::run(ctx.clone(), shutdown.clone())));
-    // (1.2.2) On ingress machines: the wake listener and the route activity reports.
-    tasks.push(tokio::spawn(wake::serve(ctx.clone(), shutdown.clone())));
     tasks.push(tokio::spawn(trials::run(ctx.clone(), shutdown.clone())));
     tasks.push(tokio::spawn(route_activity::run(
         ctx.clone(),
@@ -193,7 +191,6 @@ pub async fn start(
     )));
     // (1.2.2) On ingress machines: the probes of the machines behind the loaded routes.
     tasks.push(tokio::spawn(reach::run(ctx.clone(), shutdown.clone())));
-    // (1.2.6) On ingress machines: the ingress itself, and its move from Caddy.
     tasks.push(tokio::spawn(edge(ctx.clone(), shutdown.clone())));
     tasks.push(tokio::spawn(feed(ctx, shutdown)));
     Ok(tasks)
@@ -365,55 +362,9 @@ async fn check_overlay_sessions(ctx: &MachineContext, view: &View, peers: &[Peer
     }
 }
 
-/// CoreDNS and Caddy outlive a graceful daemon shutdown (our own ingress knows the deadlines:
-/// `ResolvedRoute::until`). Their static hosts file cannot enforce future deadlines. Drain only time-limited routes here
-/// and let the next feed restore any that are still live after restart.
-async fn withdraw_timed_routes(ctx: &MachineContext) {
-    let Some(v) = ctx.view.current() else {
-        return;
-    };
-    if *ctx.gone.borrow() || !crate::proxy::is_ingress(&v.record) || !ctx.proxy.caddy() {
-        return;
-    }
-    let mut routes = crate::net::routes_from_view(&v);
-    let mut changed = false;
-    for route in &mut routes {
-        if view::app_runtime(&v, &route.app).is_some() {
-            route.upstreams.clear();
-            route.trial = None;
-            changed = true;
-        }
-    }
-    if !changed {
-        return;
-    }
-    // The cached keys only: no voter call on the way out.
-    let certs = certificates::all_loaded(ctx, &v, &routes, None).await;
-    if let Err(e) = ctx.proxy.load(&routes, &certs).await {
-        tracing::warn!("unable to withdraw temporary routes on shutdown: {e}");
-    }
-}
-
 /// Feeds DNS, the overlay and policy, and (on ingress machines) the proxy from each new
 /// view; retries a failed host call on the next change or every reconcile interval.
 async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bool>) {
-    // The views the proxy of an ingress machine loaded, reported in order and each once the
-    // proxy is past it (decision 55), while the next view is already fed.
-    type Loaded = (tokio::time::Instant, Arc<View>, Option<Vec<ResolvedRoute>>);
-    let (proxied, mut settling) = tokio::sync::mpsc::unbounded_channel::<Loaded>();
-    let status = ctx.status.clone();
-    tokio::spawn(async move {
-        while let Some((at, view, routes)) = settling.recv().await {
-            tokio::time::sleep_until(at).await;
-            match routes {
-                Some(routes) => status.routes_loaded(&view, &routes),
-                None => status.view_loaded(&view),
-            }
-        }
-    });
-    let proxied = |view: &Arc<View>, routes: Option<Vec<ResolvedRoute>>| {
-        let _ = proxied.send((ctx.proxy.settled_at(), view.clone(), routes));
-    };
     const OVERLAY_REPAIR_INTERVAL: Duration = Duration::from_secs(15);
     let mut maintenance = tokio::time::interval_at(
         tokio::time::Instant::now() + OVERLAY_REPAIR_INTERVAL,
@@ -457,12 +408,12 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                 if ingress {
                     // Start the ingress again after an exit, even if its route config has not changed.
                     let routes = crate::net::routes_from_view(&v);
-                    let certs = certificates::all_loaded(&ctx, &v, &routes, Some(&mut keys)).await;
+                    let certs = certificates::all_loaded(&ctx, &v, &routes, &mut keys).await;
                     match ctx.proxy.load(&routes, &certs).await {
                         Ok(()) => {
                             ctx.automatic.loaded();
-                            ctx.wake.loaded(&routes);
-                            proxied(&v, Some(routes));
+                            ctx.status.routes_loaded(&v, &routes);
+                            ctx.wake.loaded(routes);
                         }
                         Err(e) => tracing::warn!("proxy load failed: {e}"),
                     }
@@ -495,13 +446,16 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                         let network = began.elapsed();
                         if let Some(routes) = inputs.routes {
                             let certs =
-                                certificates::all_loaded(&ctx, &v, &routes, Some(&mut keys)).await;
-                            ctx.wake.loading(&routes);
+                                certificates::all_loaded(&ctx, &v, &routes, &mut keys).await;
                             match ctx.proxy.load(&routes, &certs).await {
                                 Ok(()) => {
                                     ctx.automatic.loaded();
-                                    ctx.wake.loaded(&routes);
-                                    proxied(&v, ok.then_some(routes));
+                                    if ok {
+                                        ctx.status.routes_loaded(&v, &routes);
+                                    } else {
+                                        ctx.status.view_loaded(&v);
+                                    }
+                                    ctx.wake.loaded(routes);
                                 }
                                 Err(e) => {
                                     tracing::warn!("proxy load failed: {e}");
@@ -549,7 +503,6 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
             break;
         }
     }
-    withdraw_timed_routes(&ctx).await;
 }
 
 /// The container of `instance` for the API: during a rolling update two allocations of one

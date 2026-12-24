@@ -1,89 +1,11 @@
 //! Committed application edges. The markers share the transaction with the cause and event.
 
-use super::{apply::Ctx, db};
-use crate::error::{Error, ErrorCode, Result};
-use crate::leader::{LeaderContext, LeaderTask};
+use super::{apply::Ctx, db, deploy::MAIN_POD};
+use crate::error::{Error, Result};
 use crate::types::*;
 use rusqlite::{Connection, OptionalExtension, params};
-use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
-use std::time::Duration;
 
-pub(super) fn active(c: &Connection) -> Result<bool> {
-    let version = c
-        .prepare_cached("SELECT value FROM state_meta WHERE key = 'lifecycle_events'")?
-        .query_row([], |row| row.get::<_, i64>(0))
-        .optional()?;
-    match version {
-        None | Some(0) => Ok(false),
-        Some(1) => Ok(true),
-        Some(_) => Err(Error::unavailable("unsupported lifecycle event protocol")),
-    }
-}
-
-pub(super) fn activate(ctx: &Ctx<'_>, membership_idx: LogIndex) -> Response {
-    if active(ctx.c)? {
-        return Ok(Outcome::Ignored);
-    }
-    if ctx.membership_idx != Some(membership_idx) {
-        return Err(Error::conflict("Raft membership changed before activation"));
-    }
-    // Establish a baseline for existing apps without announcing historical transitions.
-    for app in scopes(ctx.c)? {
-        let Some((stopped, pods)) = desired(ctx.c, &app)? else {
-            continue;
-        };
-        let status = actual(ctx.c, &app, &pods)?;
-        let phase = if stopped && status.running() == 0 {
-            "stopped"
-        } else if status.ready(&pods) {
-            "ready"
-        } else {
-            "pending"
-        };
-        save_phase(ctx.c, &app, phase)?;
-    }
-    db::meta_set(ctx.c, "lifecycle_events", 1)?;
-    Ok(Outcome::Done)
-}
-
-/// Reuse the authenticated protocol handshake without adding an admin endpoint.
-pub(crate) struct ActivationTask;
-
-#[async_trait::async_trait]
-impl LeaderTask for ActivationTask {
-    fn name(&self) -> &'static str {
-        "lifecycle-event-activation"
-    }
-
-    fn interval(&self, _cfg: &crate::NodeConfig) -> Duration {
-        Duration::from_secs(3)
-    }
-
-    async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
-        if ctx.raft.lifecycle_events_active() {
-            return Ok(());
-        }
-        let Some(membership_idx) = ctx.raft.membership_index() else {
-            return Ok(());
-        };
-        match ctx
-            .propose(Command::ActivateLifecycleEvents { membership_idx })
-            .await
-        {
-            Ok(Ok(_)) => Ok(()),
-            Ok(Err(e)) | Err(e)
-                if matches!(e.code, ErrorCode::Conflict | ErrorCode::Unavailable) =>
-            {
-                tracing::debug!(error = %e, "lifecycle event activation deferred");
-                Ok(())
-            }
-            Ok(Err(e)) | Err(e) => Err(e),
-        }
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 struct PodTarget {
     generation: u64,
     replicas: u32,
@@ -96,17 +18,12 @@ fn desired(c: &Connection, app: &str) -> Result<Option<(bool, Pods)>> {
         return Ok(None);
     };
     let mut pods = Pods::new();
-    for row in db::list_kind_app(c, Kind::Pod, app)? {
-        let pod = db::typed::<Pod>(&row)?;
+    if let Some((pod, generation)) = db::get_typed::<Pod>(c, Kind::Pod, app, MAIN_POD)? {
         pods.insert(
-            row.name,
+            MAIN_POD.to_owned(),
             PodTarget {
-                generation: row.generation,
-                replicas: if app_spec.stopped || pod.stopped {
-                    0
-                } else {
-                    pod.replicas
-                },
+                generation,
+                replicas: if app_spec.stopped { 0 } else { pod.replicas },
             },
         );
     }
@@ -115,7 +32,6 @@ fn desired(c: &Connection, app: &str) -> Result<Option<(bool, Pods)>> {
 
 #[derive(Default)]
 struct ObservedPod {
-    rows: u64,
     /// Rows still `active`: not yet given their stop intent.
     running: u64,
     /// Desired slots with a ready copy of any generation.
@@ -127,17 +43,12 @@ struct ObservedPod {
     /// Desired slots with a copy of any generation committed `ready` or `failed` (on any
     /// machine): a new slot counts for `degraded` from this report on (decision 61).
     reported: BTreeSet<u32>,
-    failed: bool,
 }
 
 #[derive(Default)]
 struct Observed(BTreeMap<String, ObservedPod>);
 
 impl Observed {
-    fn rows(&self) -> u64 {
-        self.0.values().map(|p| p.rows).sum()
-    }
-
     fn running(&self) -> u64 {
         self.0.values().map(|p| p.running).sum()
     }
@@ -186,8 +97,8 @@ impl Observed {
 }
 
 fn actual(c: &Connection, app: &str, desired: &Pods) -> Result<Observed> {
-    let prefix = format!("{app}/");
-    let end = format!("{app}0");
+    let prefix = format!("{app}/{MAIN_POD}/");
+    let end = format!("{app}/{MAIN_POD}0");
     let mut stmt = c.prepare_cached(
         "SELECT a.instance, a.generation, a.state, a.status, COALESCE(m.reachable, 0)
          FROM allocation a LEFT JOIN machine m ON m.id = a.machine
@@ -197,19 +108,14 @@ fn actual(c: &Connection, app: &str, desired: &Pods) -> Result<Observed> {
     let mut saw = Observed::default();
     while let Some(row) = rows.next()? {
         let instance = row.get_ref(0)?.as_str().map_err(Error::internal)?;
-        let Some((pod, ordinal)) = instance[prefix.len()..].rsplit_once('/') else {
-            return Err(Error::internal("bad instance in state.db"));
-        };
-        // Job attempts use pod names with a dot and are a separate lifecycle.
-        if pod.contains('.') {
-            continue;
-        }
-        let ordinal = ordinal.parse::<u32>().map_err(Error::internal)?;
+        let ordinal = instance[prefix.len()..]
+            .parse::<u32>()
+            .map_err(Error::internal)?;
+        let pod = MAIN_POD;
         if !saw.0.contains_key(pod) {
             saw.0.insert(pod.to_owned(), ObservedPod::default());
         }
         let p = saw.0.get_mut(pod).expect("observed pod was inserted");
-        p.rows += 1;
         let active = row.get_ref(2)?.as_str().map_err(Error::internal)? == "active";
         p.running += u64::from(active);
         let Some(target) = desired.get(pod).filter(|target| ordinal < target.replicas) else {
@@ -226,11 +132,8 @@ fn actual(c: &Connection, app: &str, desired: &Pods) -> Result<Observed> {
         if ready {
             p.serving.insert(ordinal);
         }
-        if db::u(row.get(1)?) == target.generation {
-            if ready {
-                p.ready.insert(ordinal);
-            }
-            p.failed |= status == "failed";
+        if ready && db::u(row.get(1)?) == target.generation {
+            p.ready.insert(ordinal);
         }
     }
     Ok(saw)
@@ -240,38 +143,12 @@ fn scopes(c: &Connection) -> Result<BTreeSet<String>> {
     let mut stmt = c.prepare_cached(
         "SELECT name FROM resource WHERE kind = 'app' AND app = ''
          UNION SELECT substr(instance, 1, instr(instance, '/') - 1) FROM allocation
-         UNION SELECT app FROM lifecycle_app
-         UNION SELECT app FROM lifecycle_target",
+         UNION SELECT app FROM lifecycle_app",
     )?;
     let names = stmt
         .query_map([], |row| row.get(0))?
         .collect::<rusqlite::Result<_>>()?;
     Ok(names)
-}
-
-/// Capture the effective desired generations of a new immutable revision. A later imperative
-/// change cannot make some other generation reconcile this revision.
-pub(super) fn set_revision(ctx: &Ctx<'_>, revision: u64) -> Result<()> {
-    if !active(ctx.c)? {
-        return Ok(());
-    }
-    let apps = scopes(ctx.c)?;
-    ctx.c.execute("DELETE FROM lifecycle_target", [])?;
-    ctx.c.execute(
-        "INSERT INTO lifecycle_revision (id, revision) VALUES (1, ?1)
-         ON CONFLICT(id) DO UPDATE SET revision = excluded.revision, failed = 0, reconciled = 0",
-        [db::i(revision)],
-    )?;
-    let mut insert = ctx
-        .c
-        .prepare_cached("INSERT INTO lifecycle_target (app, pods) VALUES (?1, ?2)")?;
-    for app in apps {
-        let pods = desired(ctx.c, &app)?
-            .map(|(_, pods)| pods)
-            .unwrap_or_default();
-        insert.execute(params![app, serde_json::to_string(&pods)?])?;
-    }
-    Ok(())
 }
 
 fn phase(c: &Connection, app: &str) -> Result<Option<String>> {
@@ -352,18 +229,8 @@ fn observe_app(
     if prior.as_deref() != Some(next) {
         save_phase(ctx.c, app, next)?;
         if let Some(event) = event {
-            let mut data = super::rollout::app_event_data(ctx.c, event, app)?;
-            // The counts of v2.md §12.2 as `apps.status` gives them: ready pods on reachable
-            // machines, one per desired slot (a slot being moved has two copies).
-            if event == event_type::APP_READY {
-                data["ready_pods"] = serde_json::json!(seen.slots(pods, true));
-            } else if event == event_type::APP_DEGRADED {
-                let ready = seen.slots(pods, false);
-                let desired: u64 = pods.values().map(|p| u64::from(p.replicas)).sum();
-                data["ready_pods"] = serde_json::json!(ready);
-                data["desired_pods"] = serde_json::json!(desired);
-                data["message"] = serde_json::json!(degraded_message(ctx.c, app, ready, desired)?);
-            }
+            // Reuse the slot counts above. A moving slot may have two ready copies.
+            let data = app_event(ctx.c, app, event, pods, seen, None)?;
             ctx.event(event, data)?;
         }
     }
@@ -373,18 +240,40 @@ fn observe_app(
 /// (1.2.6) The new version of `app` failed its trial. The version before serves, and the app is
 /// degraded until a version passes: its `app.degraded` says what broke.
 pub(super) fn trial_failed(ctx: &Ctx<'_>, app: &str, message: &str) -> Result<()> {
-    if !active(ctx.c)? {
-        return Ok(());
-    }
     let event = event_type::APP_DEGRADED;
-    let mut data = super::rollout::app_event_data(ctx.c, event, app)?;
-    if let Some((_, pods)) = desired(ctx.c, app)? {
-        data["ready_pods"] = serde_json::json!(actual(ctx.c, app, &pods)?.slots(&pods, false));
-    }
-    data["message"] = serde_json::json!(message);
+    let (_, pods) = desired(ctx.c, app)?.unwrap_or_default();
+    let seen = actual(ctx.c, app, &pods)?;
+    let data = app_event(ctx.c, app, event, &pods, &seen, Some(message))?;
     save_phase(ctx.c, app, DEGRADED)?;
     ctx.event(event, data)?;
     Ok(())
+}
+
+fn app_event(
+    c: &Connection,
+    app: &str,
+    event: &str,
+    pods: &Pods,
+    seen: &Observed,
+    failure: Option<&str>,
+) -> Result<serde_json::Value> {
+    if event == event_type::APP_STOPPED {
+        return Ok(serde_json::json!({ "app_id": app }));
+    }
+    let generation = pods.get(MAIN_POD).map_or(0, |p| p.generation);
+    let ready = seen.slots(pods, event == event_type::APP_READY);
+    let mut data = serde_json::json!({
+        "app_id": app, "generation": generation, "ready_pods": ready
+    });
+    if event == event_type::APP_DEGRADED {
+        let desired = pods.get(MAIN_POD).map_or(0, |p| u64::from(p.replicas));
+        data["desired_pods"] = serde_json::json!(desired);
+        data["message"] = serde_json::Value::String(match failure {
+            Some(message) => message.to_owned(),
+            None => degraded_message(c, app, ready, desired)?,
+        });
+    }
+    Ok(data)
 }
 
 /// Whether the wanted version of a pod failed its trial: its pods may well be ready.
@@ -476,7 +365,7 @@ pub(super) fn autoscaled_new_slots(c: &Connection, app: &str, pod: &str) -> Resu
 
 /// Whether `app` is degraded (decision 47): it was ready, lost the ready pod of a slot, and
 /// has not had a ready pod of its desired generation on a reachable machine in every slot
-/// since. `false` before lifecycle events are active.
+/// since.
 pub(super) fn degraded(c: &Connection, app: &str) -> Result<bool> {
     Ok(phase(c, app)?.as_deref() == Some(DEGRADED))
 }
@@ -567,44 +456,15 @@ impl Dirty {
                     }
                 }
             }
-            Command::ApplyBlueprint { .. }
-            | Command::Rollback { .. }
-            | Command::RemoveMachine { .. }
-            | Command::PutSecret { .. } => self.all = true,
-            Command::PutResource {
-                kind: Kind::App,
-                name,
+            Command::RemoveMachine { .. } | Command::PutSecret { .. } => self.all = true,
+            Command::RollbackApp { app, .. }
+            | Command::RemoveDecl {
+                kind: DeclKind::App,
+                id: app,
                 ..
             }
-            | Command::DeleteResource {
-                kind: Kind::App,
-                name,
-                ..
-            }
-            | Command::DeleteResourceIfMatch {
-                kind: Kind::App,
-                name,
-                ..
-            } => {
-                self.apps.insert(name.clone());
-            }
-            Command::PutResource {
-                kind: Kind::Pod | Kind::Volume,
-                app: Some(app),
-                ..
-            }
-            | Command::DeleteResource {
-                kind: Kind::Pod | Kind::Volume,
-                app: Some(app),
-                ..
-            }
-            | Command::DeleteResourceIfMatch {
-                kind: Kind::Pod | Kind::Volume,
-                app: Some(app),
-                ..
-            }
+            | Command::DisconnectApp { id: app, .. }
             | Command::ScalePod { app, .. }
-            | Command::ScalePodBounded { app, .. }
             | Command::WakeApp { app }
             | Command::SetStopped { app, .. }
             | Command::SetMaxRuntime { app, .. }
@@ -652,7 +512,7 @@ pub(super) fn observe(ctx: &Ctx<'_>, command: &Command, outcome: &Outcome) -> Re
     } else {
         dirty.touch(command, outcome);
     }
-    if (!dirty.all && dirty.apps.is_empty() && dirty.machines.is_empty()) || !active(ctx.c)? {
+    if !dirty.all && dirty.apps.is_empty() && dirty.machines.is_empty() {
         return Ok(());
     }
     if dirty.all {
@@ -668,72 +528,15 @@ pub(super) fn observe(ctx: &Ctx<'_>, command: &Command, outcome: &Outcome) -> Re
             }
         }
     }
-    let revision: Option<(u64, bool)> = ctx
-        .c
-        .prepare_cached(
-            "SELECT revision, failed FROM lifecycle_revision WHERE id = 1 AND reconciled = 0",
-        )?
-        .query_row([], |r| Ok((db::u(r.get(0)?), r.get(1)?)))
-        .optional()?;
-    let mut failed = false;
     for app in &dirty.apps {
-        let spec = desired(ctx.c, app)?;
-        let exists = spec.is_some();
-        let (stopped, pods) = spec.unwrap_or_default();
-        let seen = actual(ctx.c, app, &pods)?;
-        if exists {
+        if let Some((stopped, pods)) = desired(ctx.c, app)? {
+            let seen = actual(ctx.c, app, &pods)?;
             observe_app(ctx, app, stopped, &pods, &seen)?;
         } else {
             ctx.c
                 .prepare_cached("DELETE FROM lifecycle_app WHERE app = ?1")?
                 .execute([app])?;
             forget_new_slots(ctx.c, app)?;
-        }
-        if revision.is_some() {
-            let stored: Option<String> = ctx
-                .c
-                .prepare_cached("SELECT pods FROM lifecycle_target WHERE app = ?1")?
-                .query_row([app], |r| r.get(0))
-                .optional()?;
-            let matching = match stored {
-                Some(ref raw) => serde_json::from_str::<Pods>(raw)? == pods,
-                None => pods.is_empty(),
-            };
-            failed |= matching && seen.0.values().any(|p| p.failed);
-            let expected_rows: u64 = pods.values().map(|p| u64::from(p.replicas)).sum();
-            let complete = matching && seen.rows() == expected_rows && seen.ready_for(&pods);
-            if stored.is_some() {
-                ctx.c.prepare_cached("UPDATE lifecycle_target SET complete = ?2 WHERE app = ?1 AND complete != ?2")?
-                    .execute(params![app, complete])?;
-            } else if !complete {
-                ctx.c
-                    .prepare_cached("INSERT INTO lifecycle_target (app, pods) VALUES (?1, '{}')")?
-                    .execute([app])?;
-            }
-        }
-    }
-    if let Some((revision, was_failed)) = revision {
-        if failed && !was_failed {
-            ctx.c
-                .execute("UPDATE lifecycle_revision SET failed = 1 WHERE id = 1", [])?;
-            ctx.event(
-                event_type::BLUEPRINT_FAILED,
-                serde_json::json!({"revision": revision}),
-            )?;
-        }
-        let pending: bool = ctx
-            .c
-            .prepare_cached("SELECT EXISTS(SELECT 1 FROM lifecycle_target WHERE complete = 0)")?
-            .query_row([], |r| r.get(0))?;
-        if !pending {
-            ctx.c.execute(
-                "UPDATE lifecycle_revision SET reconciled = 1 WHERE id = 1",
-                [],
-            )?;
-            ctx.event(
-                event_type::BLUEPRINT_RECONCILED,
-                serde_json::json!({"revision": revision}),
-            )?;
         }
     }
     Ok(())

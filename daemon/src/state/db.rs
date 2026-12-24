@@ -1,7 +1,7 @@
 //! Owner: A. Row helpers shared by `apply` (inside its transaction) and [`super::StateReader`].
 //! Every function takes a `&Connection` so it works on a transaction or a plain connection.
 
-use super::{ResourceRow, SecretRow, TokenRow};
+use super::{ResourceRow, SecretRow};
 use crate::error::{Error, Result};
 use crate::types::*;
 use rusqlite::{Connection, OptionalExtension, Row, params};
@@ -29,44 +29,6 @@ pub(crate) fn meta_set(c: &Connection, key: &str, value: i64) -> Result<()> {
         "INSERT INTO state_meta (key, value) VALUES (?1, ?2)
          ON CONFLICT(key) DO UPDATE SET value = excluded.value",
         params![key, value],
-    )?;
-    Ok(())
-}
-
-pub(crate) const SCOPED_ROLE_PROTOCOL: &str = "scoped_role_protocol";
-
-pub(crate) fn scoped_roles_active(c: &Connection) -> Result<bool> {
-    Ok(meta_get(c, SCOPED_ROLE_PROTOCOL)? == 1)
-}
-
-pub(crate) fn scoped_role_epoch(c: &Connection, name: &str, version: u64) -> Result<Option<i64>> {
-    let active_version = meta_get(c, &format!("scoped_role_version:{name}"))?;
-    let epoch = meta_get(c, &format!("scoped_role_epoch:{name}"))?;
-    Ok((epoch > 0 && active_version == i(version)).then_some(epoch))
-}
-
-pub(crate) fn track_role_version(
-    c: &Connection,
-    name: &str,
-    previous: Option<u64>,
-    version: u64,
-) -> Result<i64> {
-    let epoch = match previous {
-        Some(previous) => scoped_role_epoch(c, name, previous)?.unwrap_or(i(version)),
-        None => i(version),
-    };
-    meta_set(c, &format!("scoped_role_epoch:{name}"), epoch)?;
-    meta_set(c, &format!("scoped_role_version:{name}"), i(version))?;
-    Ok(epoch)
-}
-
-pub(crate) fn untrack_role(c: &Connection, name: &str) -> Result<()> {
-    c.execute(
-        "DELETE FROM state_meta WHERE key IN (?1, ?2)",
-        params![
-            format!("scoped_role_epoch:{name}"),
-            format!("scoped_role_version:{name}")
-        ],
     )?;
     Ok(())
 }
@@ -120,19 +82,6 @@ pub(crate) fn get_resource(
         )
         .optional()?;
     raw.map(to_resource).transpose()
-}
-
-/// Every row of `kind` (all apps), ordered by app and name.
-pub(crate) fn list_kind(c: &Connection, kind: Kind) -> Result<Vec<ResourceRow>> {
-    let mut st = c.prepare_cached(&format!(
-        "SELECT {RESOURCE_COLS} FROM resource WHERE kind = ?1 ORDER BY app, name"
-    ))?;
-    let rows = st.query_map([kind.as_str()], resource_from_row)?;
-    let mut out = Vec::new();
-    for r in rows {
-        out.push(to_resource(r?)?);
-    }
-    Ok(out)
 }
 
 /// (app, generation, spec) of every row of `kind`, or of the row `(app, name)`, ordered by app
@@ -401,11 +350,6 @@ pub(crate) fn get_typed<T: serde::de::DeserializeOwned>(
 
 pub(crate) fn settings(c: &Connection) -> Result<Option<ClusterSettings>> {
     Ok(get_typed::<ClusterSettings>(c, Kind::Cluster, "", "cluster")?.map(|(s, _)| s))
-}
-
-pub(crate) fn current_revision(c: &Connection) -> Result<u64> {
-    let v: Option<i64> = c.query_row("SELECT MAX(id) FROM revision", [], |r| r.get(0))?;
-    Ok(v.map(u).unwrap_or(0))
 }
 
 // ───────────── machines ─────────────
@@ -726,27 +670,7 @@ pub(crate) fn delete_alloc_copy(c: &Connection, a: &AllocationRecord) -> Result<
     Ok(())
 }
 
-// ───────────── tokens, secrets ─────────────
-
-pub(crate) fn token_from_row(r: &Row<'_>) -> rusqlite::Result<TokenRow> {
-    let uses: Option<i64> = r.get(4)?;
-    Ok(TokenRow {
-        id: TokenId(r.get(0)?),
-        hash: r.get(1)?,
-        role: r.get(2)?,
-        expires_at: r.get(3)?,
-        uses_left: uses.map(|v| u32::try_from(v.max(0)).unwrap_or(u32::MAX)),
-    })
-}
-
-pub(crate) fn get_token(c: &Connection, id: &TokenId) -> Result<Option<TokenRow>> {
-    Ok(c.query_row(
-        "SELECT id, hash, role, expires_at, uses_left FROM token WHERE id = ?1",
-        [&id.0],
-        token_from_row,
-    )
-    .optional()?)
-}
+// ───────────── secrets ─────────────
 
 pub(crate) fn get_secret(c: &Connection, name: &str) -> Result<Option<SecretRow>> {
     Ok(c.query_row(

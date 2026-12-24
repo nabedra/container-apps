@@ -365,8 +365,8 @@ class More:
                 hits[sname] = found
         return hits
 
-    def tree(self, m):
-        rc, so, se = dx(m, "tar", "-C", "/var/lib/nca", "--exclude=./volumes", "-cf", "-", ".", timeout=180)
+    def tree(self, m, root="/var/lib/nca"):
+        rc, so, se = dx(m, "tar", "-C", root, "--exclude=./volumes", "-cf", "-", ".", timeout=180)
         files, modes = {}, {}
         if not so:
             return files, modes, f"tar rc {rc}: {se[-200:]!r}"
@@ -393,20 +393,6 @@ class More:
             rc, so, _ = dx(m, "cat", f)
             if rc == 0:
                 out[f] = so
-        return out
-
-    def caddy(self, m):
-        out = {}
-        rc, so, se = dx(m, "curl", "-s", "-m", "10", "http://localhost:2019/config/")
-        out["GET :2019/config"] = so if rc == 0 and so else b""
-        out["GET :2019/config rc"] = f"rc {rc}".encode()
-        rc2, so2, _ = dx(m, "docker", "ps", "--format", "{{.ID}} {{.Image}}")
-        for line in so2.decode().splitlines():
-            cid, _, img = line.partition(" ")
-            if "caddy" in img:
-                if not out["GET :2019/config"]:
-                    out["GET :2019/config"] = dx(m, "docker", "exec", cid, "wget", "-q", "-O", "-", "http://localhost:2019/config/")[1]
-                out["autosave"] = dx(m, "docker", "exec", cid, "sh", "-c", "cat /config/caddy/autosave.json 2>/dev/null")[1]
         return out
 
     def peer_identity(self, m, files):
@@ -475,12 +461,21 @@ class More:
         for m in ("m1", "m2", "m3"):
             files, md, err = self.tree(m)
             trees[m] = files
-            modes[m] = md
             if err:
                 self.out.obs(r, f"{m}: copy of /var/lib/nca", "readable", err, "fail")
             for n, data in files.items():
                 sources[f"{m}:/var/lib/nca/{n}"] = data
-            for n, data in {**self.logs(m), **self.caddy(m)}.items():
+            ingress = "/var/lib/nca-ingress"
+            if dx(m, "test", "-d", ingress)[0] == 0:
+                # Search in memory only. Persist filenames, sizes and matching needle names.
+                state, modes[m], err = self.tree(m, ingress)
+                if err:
+                    self.out.obs(r, f"{m}: ingress state", "readable", err, "fail")
+                for n, data in state.items():
+                    sources[f"{m}:{ingress}/{n}"] = data
+            else:
+                modes[m] = {}
+            for n, data in self.logs(m).items():
                 sources[f"{m}:{n}"] = data
         sources.update({f"admin api answer: {k}": v for k, v in self.raw.items()})
         ev = self.cl.events(0)
@@ -512,22 +507,26 @@ class More:
             json.dump({"needles": {k: len(v) for k, v in needles.items()},
                        "sources": {s: {"bytes": len(d if isinstance(d, (bytes, bytearray)) else d.encode()), "hits": hits.get(s, [])} for s, d in sorted(sources.items())},
                        "serialized_view": view_note}, f, indent=1)
-        kp = f"/var/lib/nca/caddy/certs/{self.ids['pfx']}/key.pem"
+        filename = hashlib.sha256(self.ids["pfx"].encode()).hexdigest() + ".json"
+        kp = f"/var/lib/nca-ingress/certificates/{filename}"
         expected = {f"m1:{kp}", f"m2:{kp}"}
         got = set(hits)
-        self.out.check(r, "the key (base64, DER, scalar) and the passwords are found only in certs/<id>/key.pem on m1 and m2", lambda: (
-            f"hits only in {sorted(expected)}", f"hits in {sorted(got)}; needles per hit {[(s, h) for s, h in hits.items()][:6]}", got == expected))
-        cls = {"admin API answers": sum(1 for s in sources if s.startswith("admin api")), "event stream": 1, "daemon logs": sum(1 for s in sources if "journal" in s or "docker logs" in s or "inner container" in s),
-               "GET :2019/config": [len(sources.get(f"{m}:GET :2019/config", b"")) for m in ("m1", "m2")], "autosave": [len(sources.get(f"{m}:autosave", b"")) for m in ("m1", "m2")],
-               "state.db/local.db": [sorted(s for s in sources if s.endswith(("state.db", "local.db")))], "backup": bool(self.backup_path), "view": view_note}
-        self.out.obs(r, "what was searched (info)", "Caddy config and autosave non-empty on m1 and m2", json.dumps(cls)[:900], "info")
-        # modes
+        passwords = {"PFX password", "encrypted-key password"}
+        self.out.check(r, "only the two selected ingress certificates hold the key and no file holds a password", lambda: (
+            f"hits only in {sorted(expected)}", f"hits in {sorted(got)}; needles per hit {list(hits.items())[:6]}",
+            got == expected and not any(passwords.intersection(names) for names in hits.values())))
         for m in ("m1", "m2"):
-            d, f = modes[m].get(f"caddy/certs/{self.ids['pfx']}"), modes[m].get(f"caddy/certs/{self.ids['pfx']}/key.pem")
-            self.out.check(r, f"{m}: key.pem mode 0600 inside a 0700 directory", lambda: ("('0o600', 'file') in ('0o700', 'dir')", f"file {f}, directory {d}", f == ("0o600", "file") and d == ("0o700", "dir")))
-        absent = [n for n in trees["m3"] if n.startswith("caddy/certs") or n.endswith("key.pem")]
-        rc, so, _ = dx("m3", "find", "/var/lib", "/etc", "/root", "-xdev", "-name", "key.pem", "-path", "*certs*")
-        self.out.check(r, "m3 (no ingress): no certs directory, no key.pem", lambda: ("no file", f"tree {absent}; find {so.decode().split()}", not absent and not so.strip()))
+            d = modes[m].get("certificates")
+            f = modes[m].get(f"certificates/{filename}")
+            self.out.check(r, f"{m}: certificate file mode 0600 inside a 0700 directory", lambda: (
+                "('0o600', 'file') in ('0o700', 'dir')", f"file {f}, directory {d}",
+                f == ("0o600", "file") and d == ("0o700", "dir")))
+            table = sources.get(f"{m}:/var/lib/nca-ingress/table.json", b"")
+            self.out.check(r, f"{m}: persisted route table searched", lambda: (
+                "nonempty", f"{len(table)} bytes", bool(table)))
+        absent = [n for n in modes["m3"] if n.startswith("certificates")]
+        self.out.check(r, "m3 (no ingress) has no ingress certificates", lambda: (
+            "no certificate directory or file", f"tree {absent}", not absent))
         self.trees = trees
 
     # ------------------------------------------------------------------ B: access table
@@ -624,7 +623,7 @@ class More:
         pre = [handshake(IPS["m2"], H_APP)["fp"] for _ in range(2)]
         self.out.obs(r, "before the cut m2 returns the uploaded leaf", f"leaf {fp[:16]}", f"{[(x or '-')[:16] for x in pre]}", "pass" if all(x == fp for x in pre) else "fail")
         pid0 = self.pid("m2")
-        caddy0 = dx("m2", "docker", "ps", "--format", "{{.ID}} {{.Image}} {{.Status}}")[1].decode().strip()
+        ingress0 = dx("m2", "systemctl", "show", "nca-ingress@*.service", "-p", "MainPID")[1].decode().strip()
         rc, _, se = dx("m2", "nft", "-f", "-", data=self.NFT.format(m1=IPS["m1"]).encode())
         time.sleep(3)
         rc2, so2, _ = dx("m2", "curl", "-sk", "-m", "4", f"https://{IPS['m1']}:7400/", timeout=20)
@@ -639,11 +638,11 @@ class More:
         while time.time() < end:
             seen.append(handshake(IPS["m2"], H_APP)["fp"])
             time.sleep(5)
-        caddy1 = dx("m2", "docker", "ps", "--format", "{{.ID}} {{.Image}} {{.Status}}")[1].decode().strip()
+        ingress1 = dx("m2", "systemctl", "show", "nca-ingress@*.service", "-p", "MainPID")[1].decode().strip()
         self.out.obs(r, "m2 keeps returning the uploaded leaf with no voter reachable, after the daemon restart",
                      f"every handshake over 75 s returns {fp[:16]}", f"{len(seen)} handshakes, matching {sum(1 for x in seen if x == fp)}, other {sorted({(x or '-')[:16] for x in seen if x != fp})}",
                      "pass" if seen and all(x == fp for x in seen) else "fail")
-        self.out.obs(r, "the proxy container on m2 across the restart (info)", "recorded", f"before: {caddy0!r}; after: {caddy1!r}", "info")
+        self.out.obs(r, "the ingress process on m2 across the restart (info)", "recorded", f"before: {ingress0!r}; after: {ingress1!r}", "info")
         st = dx("m2", "nca", "status", timeout=20)
         self.out.say(f"nca status on m2 during the cut: rc {st[0]} {st[1][:200]!r} {st[2][:200]!r}")
         dx("m2", "nft", "delete", "table", "inet", "vcmore")

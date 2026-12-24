@@ -17,7 +17,7 @@ use std::sync::Arc;
 use std::task::{Context, Poll};
 use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, ReadBuf, ReadHalf, WriteHalf};
-use tokio::net::{TcpListener, TcpStream, UnixListener, UnixStream};
+use tokio::net::{TcpListener, TcpStream};
 use tokio_rustls::LazyConfigAcceptor;
 use tokio_rustls::server::TlsStream;
 
@@ -26,7 +26,7 @@ const HANDSHAKE: Duration = Duration::from_secs(60);
 /// Asks a silent HTTP/2 visitor whether it is still there.
 const PING: Duration = Duration::from_secs(60);
 const PONG: Duration = Duration::from_secs(20);
-/// Requests at once on one HTTP/2 connection, as the ingress before this one.
+/// Requests at once on one HTTP/2 connection.
 const STREAMS: u32 = 250;
 /// What waits of one answer for an HTTP/2 visitor that is slow.
 const WAITING: usize = 64 << 10;
@@ -36,16 +36,9 @@ const PREFACE: &[u8] = b"PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n";
 const NO_TLS: &[u8] = b"HTTP/1.0 400 Bad Request\r\n\r\n\
     Client sent an HTTP request to an HTTPS server.\n";
 
-/// Where visitors come in.
-pub enum Door {
-    Port(Port, TcpListener),
-    /// As port 443, for a check before the process has the port.
-    Check(UnixListener),
-}
-
 /// Lets visitors in once there is a table, until the process finishes. A connection that comes
 /// before waits in the socket: a `404` for a domain that exists would be wrong.
-pub fn open(ingress: &Arc<Ingress>, configs: Arc<tls::Configs>, door: Door) {
+pub fn open(ingress: &Arc<Ingress>, configs: Arc<tls::Configs>, port: Port, listener: TcpListener) {
     ingress.life.accepting.send_modify(|loops| *loops += 1);
     let ingress = ingress.clone();
     tokio::spawn(async move {
@@ -57,7 +50,7 @@ pub fn open(ingress: &Arc<Ingress>, configs: Arc<tls::Configs>, door: Door) {
                     ingress.conns.room().await;
                     // Nothing is awaited between here and the start of its task: whoever was
                     // accepted is answered.
-                    let (stream, address) = match door.accept().await {
+                    let (stream, address) = match listener.accept().await {
                         Ok(accepted) => accepted,
                         Err(e) => {
                             // The visitor went away again, or there is no descriptor left.
@@ -67,37 +60,23 @@ pub fn open(ingress: &Arc<Ingress>, configs: Arc<tls::Configs>, door: Door) {
                         }
                     };
                     let conn = ingress.conns.enter();
-                    let https = !matches!(door, Door::Port(Port::Http, _));
+                    let https = port == Port::Https;
+                    let address = address.ip().to_canonical();
                     let configs = configs.clone();
                     tokio::spawn(visit(ingress.clone(), configs, stream, address, https, conn));
                 }
             } => {}
             _ = ingress.life.reached(Stage::Finishing) => {}
         }
-        drop(door);
+        drop(listener);
         ingress.life.accepting.send_modify(|loops| *loops -= 1);
     });
-}
-
-impl Door {
-    async fn accept(&self) -> io::Result<(Socket, IpAddr)> {
-        match self {
-            Door::Port(_, listener) => {
-                let (stream, address) = listener.accept().await?;
-                Ok((Socket::Tcp(stream), address.ip().to_canonical()))
-            }
-            Door::Check(listener) => {
-                let (stream, _) = listener.accept().await?;
-                Ok((Socket::Unix(stream), [127, 0, 0, 1].into()))
-            }
-        }
-    }
 }
 
 async fn visit(
     ingress: Arc<Ingress>,
     configs: Arc<tls::Configs>,
-    socket: Socket,
+    socket: TcpStream,
     address: IpAddr,
     https: bool,
     conn: Arc<Conn>,
@@ -134,7 +113,7 @@ async fn visit(
 }
 
 /// Port 80. Some programs speak HTTP/2 there without asking, and begin with [`PREFACE`].
-async fn clear(mut socket: Socket, visitor: Visitor) {
+async fn clear(mut socket: TcpStream, visitor: Visitor) {
     let mut first = BytesMut::with_capacity(8192);
     let begin = async {
         loop {
@@ -167,13 +146,13 @@ async fn clear(mut socket: Socket, visitor: Visitor) {
 }
 
 /// `None` when it failed, or when it was the authority's check, which ends with it.
-async fn handshake(configs: Arc<tls::Configs>, mut socket: Socket) -> Option<TlsStream<Socket>> {
+async fn handshake(
+    configs: Arc<tls::Configs>,
+    mut socket: TcpStream,
+) -> Option<TlsStream<TcpStream>> {
     // A handshake begins with 22, and a method with a letter.
     let mut first = [0];
-    if let Socket::Tcp(stream) = &socket
-        && stream.peek(&mut first).await.ok()? == 1
-        && first[0].is_ascii_uppercase()
-    {
+    if socket.peek(&mut first).await.ok()? == 1 && first[0].is_ascii_uppercase() {
         // What is unread at the end would make the kernel reset the connection.
         let _ = socket.read(&mut [0; 4096]).await;
         let _ = socket.write_all(NO_TLS).await;
@@ -262,23 +241,18 @@ async fn http2(stream: Stream, visitor: Visitor) {
 
 // ───────────────────────────── streams ─────────────────────────────
 
-pub enum Socket {
-    Tcp(TcpStream),
-    Unix(UnixStream),
-}
-
-type First = tokio::io::Chain<io::Cursor<BytesMut>, ReadHalf<Socket>>;
+type First = tokio::io::Chain<io::Cursor<BytesMut>, ReadHalf<TcpStream>>;
 
 enum Clear {
-    Socket(Socket),
+    Socket(TcpStream),
     /// Of which the beginning was read already.
-    Again(Box<tokio::io::Join<First, WriteHalf<Socket>>>),
+    Again(Box<tokio::io::Join<First, WriteHalf<TcpStream>>>),
 }
 
 /// One type for all, so that HTTP is compiled once.
 enum Stream {
     Clear(Clear),
-    Sealed(Box<TlsStream<Socket>>),
+    Sealed(Box<TlsStream<TcpStream>>),
 }
 
 macro_rules! both {
@@ -343,6 +317,5 @@ macro_rules! stream {
     };
 }
 
-stream!(Socket, Socket::Tcp, Socket::Unix);
 stream!(Clear, Clear::Socket, Clear::Again);
 stream!(Stream, Stream::Clear, Stream::Sealed);

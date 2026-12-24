@@ -3,9 +3,9 @@
 //! the deployment, including the generations of unchanged apps.
 
 pub(crate) use super::deploy::{LocalGrowth, plain_images};
-use super::{StateReader, apply::Ctx, db, decl, decl_cron, deploy, volumes_v2};
+use super::{StateReader, apply::Ctx, db, decl, decl_cron, deploy, volumes};
+use crate::contract::{validate, wire};
 use crate::types::*;
-use crate::v2::{validate, wire};
 use crate::{Error, Result};
 use rusqlite::{Connection as Db, OptionalExtension, params};
 use serde_json::{Value, json};
@@ -33,7 +33,7 @@ pub(crate) fn name(kind: DeclKind, id: &str) -> String {
 
 pub(crate) fn at(i: usize, mut e: Error) -> Error {
     if let Some(path) = &e.path {
-        let public_path = crate::v3::field_path(path);
+        let public_path = crate::contract::declarations::field_path(path);
         e.message = e.message.replacen(path, &public_path, 1);
         e.path = Some(public_path);
     }
@@ -70,10 +70,10 @@ fn deploy_scope(c: &Db, actor: &TokenId, adopt: bool, now: Millis) -> Result<Opt
     let record = super::tokens::get_record(c, actor)?
         .filter(|t| t.usable(now))
         .ok_or_else(|| Error::unauthenticated("invalid or expired credential"))?;
-    match record.scope() {
-        Some(wire::Scope::Admin) => Ok(None),
+    match record.scope {
+        wire::Scope::Admin => Ok(None),
         _ if adopt => Err(Error::forbidden("adoption requires admin")),
-        Some(wire::Scope::Deploy) => Ok(Some(record.labels)),
+        wire::Scope::Deploy => Ok(Some(record.labels)),
         _ => Err(Error::forbidden("deployment exceeds workload scope")),
     }
 }
@@ -85,11 +85,17 @@ pub(super) fn authorize(c: &Db, batch: &DeploymentBatch, now: Millis) -> Result<
     }
     let mut seen = BTreeSet::new();
     for (kind, d) in &batch.resources {
-        if *kind == DeclKind::Connection || !seen.insert((*kind, &d.id)) {
-            return Err(Error::invalid("unknown or duplicate deployment resource"));
+        if !seen.insert((*kind, &d.id)) {
+            return Err(Error::invalid("duplicate deployment resource"));
         }
         if let Some(labels) = &scope {
-            crate::v3::authorize_deploy(c, labels, public(*kind), &d.id, &d.declared)?;
+            crate::contract::declarations::authorize_deploy(
+                c,
+                labels,
+                public(*kind),
+                &d.id,
+                &d.declared,
+            )?;
         }
     }
     Ok(())
@@ -146,7 +152,7 @@ pub(crate) fn local_growths(
 /// between preview and commit must not turn a reviewed absence back into a match.
 fn version(c: &Db, kind: DeclKind, id: &str) -> Result<Value> {
     let last: Option<i64> = c.query_row(
-        "SELECT max(revision) FROM revision_v2 WHERE kind=?1 AND resource_id=?2",
+        "SELECT max(revision) FROM declaration_revision WHERE kind=?1 AND resource_id=?2",
         params![kind.as_str(), id],
         |r| r.get(0),
     )?;
@@ -187,7 +193,7 @@ pub(super) fn retained(c: &Db, app: &str, name: &str) -> Result<Vec<wire::Volume
     }) {
         return Ok(Vec::new());
     }
-    let mut rows = volumes_v2::status(c, app, name)?.unwrap_or_default();
+    let mut rows = volumes::status(c, app, name)?.unwrap_or_default();
     rows.sort_by(|a, b| a.volume_id.cmp(&b.volume_id));
     Ok(rows)
 }
@@ -211,7 +217,7 @@ fn adoption_changes(c: &Db, batch: &DeploymentBatch) -> Result<Vec<wire::Change>
             if rows.is_empty() {
                 continue;
             }
-            let matches = volumes_v2::entry(c, &d.id, &volume.name)?
+            let matches = volumes::entry(c, &d.id, &volume.name)?
                 .is_some_and(|e| e.volume.kind == volume.kind && e.volume.size == volume.size);
             let max_slots = d.declared["scale"]
                 .as_u64()
@@ -249,7 +255,7 @@ fn adoption_changes(c: &Db, batch: &DeploymentBatch) -> Result<Vec<wire::Change>
                     || row.slot.is_some_and(|s| u64::from(s) >= max_slots)
                     || !ids.insert(row.volume_id.clone())
                     || !db::allocs_with_prefix(c, &format!("{}/main/", d.id))?.is_empty()
-                    || volumes_v2::load(c, &row.volume_id)?.is_some_and(|v| {
+                    || volumes::load(c, &row.volume_id)?.is_some_and(|v| {
                         !v.removed
                             || !v.retained
                             || v.pending_op.is_some()
@@ -297,10 +303,13 @@ fn dependencies(c: &Db, batch: &DeploymentBatch) -> Result<BTreeMap<String, Valu
     for (kind, d) in &batch.resources {
         inputs.insert(name(*kind, &d.id), version(c, *kind, &d.id)?);
         for secret in validate::secret_names(&d.declared) {
-            let version: Option<(i64, Option<i64>)> = c.query_row(
-                "SELECT version, updated_at FROM secret LEFT JOIN secret_meta USING(name) WHERE name=?1",
-                [&secret], |r| Ok((r.get(0)?, r.get(1)?)),
-            ).optional()?;
+            let version: Option<(i64, i64)> = c
+                .query_row(
+                    "SELECT version, updated_at FROM secret WHERE name=?1",
+                    [&secret],
+                    |r| Ok((r.get(0)?, r.get(1)?)),
+                )
+                .optional()?;
             inputs.insert(format!("secret/{secret}"), json!(version));
         }
         for grant in grants(&d.declared) {
@@ -444,43 +453,30 @@ fn run(outer: &Ctx<'_>, batch: &DeploymentBatch) -> Result<wire::Deployment> {
         .resources
         .iter()
         .filter(|(k, _)| *k == DeclKind::App)
-        .map(|(_, d)| d.clone())
+        .map(|(_, d)| d)
         .collect();
     if !apps.is_empty() {
-        merge(
-            deploy::deploy_apps(&ctx, &apps, None, false, true).map_err(|mut e| {
-                if let Some((i, field)) = e
-                    .path
-                    .as_deref()
-                    .and_then(|p| p.strip_prefix("apps["))
-                    .and_then(|p| p.split_once("]."))
-                    .and_then(|(i, f)| Some((i.parse::<usize>().ok()?, f.to_owned())))
-                    && let Some(&pos) = batch.positions.get(i)
-                {
-                    if let Some(path) = &e.path {
-                        e.message = e.message.replacen(path, &field, 1);
-                    }
-                    e.path = Some(field);
-                    return at(pos, e);
+        merge(deploy::deploy_apps(&ctx, &apps).map_err(|mut e| {
+            if let Some((i, field)) = e
+                .path
+                .as_deref()
+                .and_then(|p| p.strip_prefix("apps["))
+                .and_then(|p| p.split_once("]."))
+                .and_then(|(i, f)| Some((i.parse::<usize>().ok()?, f.to_owned())))
+                && let Some(&pos) = batch.positions.get(i)
+            {
+                if let Some(path) = &e.path {
+                    e.message = e.message.replacen(path, &field, 1);
                 }
-                e
-            })?,
-        )?;
+                e.path = Some(field);
+                return at(pos, e);
+            }
+            e
+        })?)?;
     }
     for ((kind, d), &pos) in batch.resources.iter().zip(&batch.positions) {
         if *kind != DeclKind::App {
-            merge(
-                decl::deploy_decl(
-                    &ctx,
-                    *kind,
-                    &d.id,
-                    &d.declared,
-                    &d.normalized_hash,
-                    &d.images,
-                    None,
-                )
-                .map_err(|e| at(pos, e))?,
-            )?;
+            merge(decl::deploy_decl(&ctx, *kind, d).map_err(|e| at(pos, e))?)?;
         }
         if matches!(kind, DeclKind::App | DeclKind::Cron) {
             replace_grants(c, public(*kind), &d.id, &d.declared).map_err(|e| at(pos, e))?;
@@ -554,10 +550,10 @@ pub(super) fn public_changes(changes: &mut [wire::Change]) {
                 redact(&path, &mut diff.before);
                 redact(&path, &mut diff.after);
                 if path == "pod_spec.image" {
-                    crate::v3::public_image(&mut diff.before);
-                    crate::v3::public_image(&mut diff.after);
+                    crate::contract::declarations::public_image(&mut diff.before);
+                    crate::contract::declarations::public_image(&mut diff.after);
                 }
-                (crate::v3::field_path(&path), diff)
+                (crate::contract::declarations::field_path(&path), diff)
             })
             .collect();
     }

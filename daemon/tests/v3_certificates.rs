@@ -11,7 +11,7 @@
 
 #![cfg(feature = "integration-faults")]
 
-#[path = "support/v2_machines.rs"]
+#[path = "support/machines.rs"]
 mod mach;
 mod support;
 
@@ -23,7 +23,6 @@ use nabedra_container_apps::{
     ErrorCode,
     certificates::{parse::parse, select::select},
     machine::view::build_view,
-    proxy::{self, LoadedCertificate},
     state::{RaftApplyEntry, StateStore},
     types::*,
 };
@@ -33,8 +32,8 @@ use rcgen::{
 };
 use serde_json::{Value, json};
 use std::net::{IpAddr, Ipv4Addr};
-use support::v2::*;
-use support::v2_auth::{find_needles, scan_tree};
+use support::auth::{find_needles, scan_tree};
+use support::http_client::*;
 use support::v3::{credential_v3, invite_v3, scoped_credential_v3, start_cluster_v3};
 use support::{Admin, Cluster, LONG, SHORT, db, wait_until};
 
@@ -370,21 +369,19 @@ fn accepts_every_format() {
 
 // ───────────────────────────────────── cluster helpers ─────────────────────────────────────
 
-fn v3<'a>(api: &'a V2, method: &str, path: &str) -> Call<'a> {
+fn v3<'a>(api: &'a ApiClient, method: &str, path: &str) -> Call<'a> {
     api.call(method, path).version("3")
 }
 
-/// A cluster whose nodes are voters; `ingress[i]` marks node `i` as an ingress machine. It is
-/// started on the v3 API (`support::v3`): the daemon of this base refuses every `/v2` path, which
-/// the v2-era `Cluster::init`, `join` and `wait_serving` use.
-async fn cluster_of(test_id: u8, ingress: &[bool]) -> (Cluster, V2) {
+/// A cluster whose nodes are voters. `ingress[i]` marks node `i` as an ingress machine.
+async fn cluster_of(test_id: u8, ingress: &[bool]) -> (Cluster, ApiClient) {
     let cluster = start_cluster_v3(test_id, ingress).await;
     let key = admin_credential(&cluster);
-    let api = V2::node_tls(&cluster, 0, Some(&key));
+    let api = ApiClient::node_tls(&cluster, 0, Some(&key));
     (cluster, api)
 }
 
-async fn add(api: &V2, files: &[Vec<u8>], password: Option<&str>) -> Resp {
+async fn add(api: &ApiClient, files: &[Vec<u8>], password: Option<&str>) -> Resp {
     let mut body = json!({"files": files.iter().map(|f| B64.encode(f)).collect::<Vec<_>>()});
     if let Some(password) = password {
         body["password"] = json!(password);
@@ -392,7 +389,7 @@ async fn add(api: &V2, files: &[Vec<u8>], password: Option<&str>) -> Resp {
     v3(api, "POST", "/v3/certificates").json(body).send().await
 }
 
-async fn list(api: &V2) -> Vec<Value> {
+async fn list(api: &ApiClient) -> Vec<Value> {
     let mut items = Vec::new();
     let mut token: Option<String> = None;
     loop {
@@ -409,7 +406,7 @@ async fn list(api: &V2) -> Vec<Value> {
     }
 }
 
-async fn ids(api: &V2) -> Vec<String> {
+async fn ids(api: &ApiClient) -> Vec<String> {
     let mut ids: Vec<String> = list(api)
         .await
         .iter()
@@ -419,7 +416,7 @@ async fn ids(api: &V2) -> Vec<String> {
     ids
 }
 
-async fn certificate_events(api: &V2) -> Vec<Value> {
+async fn certificate_events(api: &ApiClient) -> Vec<Value> {
     let page = v3(api, "GET", "/v3/events")
         .queries(&[
             ("cursor", "0"),
@@ -432,7 +429,7 @@ async fn certificate_events(api: &V2) -> Vec<Value> {
     page["items"].as_array().cloned().unwrap_or_default()
 }
 
-async fn deploy_app(api: &V2, id: &str, routes: Value) -> Resp {
+async fn deploy_app(api: &ApiClient, id: &str, routes: Value) -> Resp {
     let spec = json!({
         "id": id, "image": "fixtures/web:1", "port": 8080,
         "reserved_cpu": 0.1, "reserved_memory": 32 * 1024 * 1024,
@@ -661,21 +658,6 @@ fn picked(domain: &str, stored: &[CertificateMeta]) -> Option<String> {
     select(domain, stored).map(|m| m.id.clone())
 }
 
-fn resolved(domain: &str, https: Https, certificate: Option<&str>) -> ResolvedRoute {
-    ResolvedRoute {
-        until: None,
-        app: "web".into(),
-        name: domain.replace('.', "-"),
-        domain: domain.into(),
-        path: "/".into(),
-        https,
-        port: 8080,
-        upstreams: vec!["10.0.0.2:8080".parse().unwrap()],
-        trial: None,
-        certificate: certificate.map(str::to_string),
-    }
-}
-
 async fn node_view(cluster: &Cluster, node: usize) -> Option<View> {
     let state = cluster.nodes[node].cluster().group_state()?;
     build_view(state, cluster.nodes[node].id()).ok()
@@ -691,7 +673,7 @@ async fn view_certificate_ids(cluster: &Cluster, node: usize) -> Vec<String> {
 }
 
 /// The rule of `select`, the `routes` of reads, the view and the proxy input of a real cluster,
-/// and the rendered Caddy configuration (VCERT-002).
+/// and the certificate material loaded by the native ingress (VCERT-002).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn selection_and_render() {
     // ── the one selection rule ──
@@ -848,9 +830,13 @@ async fn selection_and_render() {
             Some(Some(wildcard.id())),
             "{domain} must not use the wildcard"
         );
-        if let Some(certificate) = proxy_certificate(domain) {
-            assert_eq!(certificate, None, "{domain} uses no stored certificate");
-        }
+        let certificate = proxy_certificate(domain).expect("route loaded");
+        assert!(
+            certificate
+                .as_deref()
+                .is_none_or(|id| id.starts_with("auto-")),
+            "{domain} uses no uploaded certificate"
+        );
     }
     wait_until(
         SHORT,
@@ -919,125 +905,35 @@ async fn selection_and_render() {
         (proxy_certificate("portal.mapfre.es") == Some(Some(wildcard.id()))).then_some(())
     })
     .await;
+    // The automatic issuer excludes domains with an uploaded certificate. The
+    // ingress gets the selected key separately from the serializable route table.
+    let conn = db::open(&cluster.nodes[0].cfg.state_db()).unwrap();
+    let automatic = nabedra_container_apps::state::automatic::wanted(&conn).unwrap();
+    assert!(!automatic.contains_key("portal.mapfre.es"));
+    assert!(!automatic.contains_key("plain.mapfre.es"));
+    assert!(automatic.contains_key("other.example.net"));
+    assert!(automatic.contains_key("internal.mapfre.es"));
+    let proxy = &cluster.nodes[0].proxy;
+    wait_until(
+        LONG,
+        "ingress receives only the selected upload",
+        || async {
+            let loads = proxy.certificate_loads.lock().unwrap();
+            let certificates = loads.last()?;
+            let mut uploads = certificates.iter().filter(|c| !c.id.starts_with("auto-"));
+            let selected = uploads.next()?;
+            (uploads.next().is_none()
+                && selected.id == wildcard.id()
+                && selected.chain_pem == certificate_pem_chain(&wildcard, &pki)
+                && !selected.key_pem.is_empty())
+            .then_some(())
+        },
+    )
+    .await;
+    let routes = serde_json::to_string(&proxy.last_routes()).unwrap();
+    assert!(!routes.contains(&b64_body(EC_PKCS8, "PRIVATE KEY")));
+    drop(conn);
     cluster_shutdown(cluster).await;
-
-    // ── the rendered proxy configuration ──
-    let id = wildcard.id();
-    let loaded = LoadedCertificate {
-        id: id.clone(),
-        chain_pem: certificate_pem_chain(&wildcard, &pki),
-        key_pem: EC_PKCS8.into(),
-    };
-    let with = vec![
-        resolved("portal.mapfre.es", Https::Bool(true), Some(&id)),
-        resolved("acme.example.net", Https::Bool(true), None),
-        resolved(
-            "internal.mapfre.es",
-            Https::Named(HttpsNamed::Internal),
-            None,
-        ),
-        resolved("plain.mapfre.es", Https::Bool(false), None),
-    ];
-    let config = render(&with, std::slice::from_ref(&loaded));
-    assert_eq!(
-        config.pointer("/apps/tls/certificates/load_files"),
-        Some(&json!([{
-            "certificate": format!("/certs/{id}/fullchain.pem"),
-            "key": format!("/certs/{id}/key.pem"),
-            "tags": [format!("nca:{id}")],
-        }])),
-        "one load_files entry for the selected certificate"
-    );
-    let https_server = config
-        .pointer("/apps/http/servers/nca_https")
-        .expect("the https server");
-    assert_eq!(
-        https_server.pointer("/automatic_https/skip_certificates"),
-        Some(&json!(["portal.mapfre.es"])),
-        "Caddy must not obtain a certificate for a domain with a stored one"
-    );
-    let policies = https_server["tls_connection_policies"]
-        .as_array()
-        .expect("connection policies");
-    assert_eq!(
-        policies[0],
-        json!({"match": {"sni": ["portal.mapfre.es"]}, "certificate_selection": {"any_tag": [format!("nca:{id}")]}}),
-        "the SNI policy names the tag"
-    );
-    assert_eq!(
-        policies.last(),
-        Some(&json!({})),
-        "the catch-all policy stays last"
-    );
-    let acme_subjects = config
-        .pointer("/apps/tls/automation/policies")
-        .map(|p| p.to_string())
-        .unwrap_or_default();
-    assert!(
-        !acme_subjects.contains("portal.mapfre.es"),
-        "a domain with a stored certificate is out of the ACME policy: {acme_subjects}"
-    );
-    assert!(
-        acme_subjects.contains("acme.example.net"),
-        "an uncovered domain stays on ACME: {acme_subjects}"
-    );
-    let text = config.to_string();
-    assert!(
-        !text.contains(&b64_body(EC_PKCS8, "PRIVATE KEY")),
-        "the key never enters the Caddy config"
-    );
-    for domain in ["internal.mapfre.es", "plain.mapfre.es", "acme.example.net"] {
-        assert!(
-            !config
-                .pointer("/apps/tls/certificates/load_files")
-                .unwrap()
-                .to_string()
-                .contains(domain),
-            "{domain} never gets a stored certificate"
-        );
-        assert!(
-            !https_server["tls_connection_policies"]
-                .to_string()
-                .contains(domain),
-            "{domain} has no SNI policy"
-        );
-    }
-
-    // With no stored certificate in use the rendering is the 1.2.0 rendering.
-    let without = vec![
-        resolved("acme.example.net", Https::Bool(true), None),
-        resolved(
-            "internal.mapfre.es",
-            Https::Named(HttpsNamed::Internal),
-            None,
-        ),
-        resolved("plain.mapfre.es", Https::Bool(false), None),
-    ];
-    let plain = render(&without, &[]);
-    let unused = render(&without, std::slice::from_ref(&loaded));
-    assert_eq!(
-        plain,
-        proxy::render(&without),
-        "`render(routes)` is `render_with_certificates(routes, &[])`"
-    );
-    assert_eq!(
-        plain, unused,
-        "a stored certificate no route selects changes nothing"
-    );
-    let text = plain.to_string();
-    for forbidden in ["load_files", "skip_certificates", "nca:", "/certs/"] {
-        assert!(
-            !text.contains(forbidden),
-            "1.2.0 rendering has no {forbidden}: {text}"
-        );
-    }
-    assert!(plain.pointer("/apps/tls/certificates").is_none());
-}
-
-/// The full Caddy config for the routes and the loaded certificates; `proxy::render(routes)`
-/// equals this with no certificates.
-fn render(routes: &[ResolvedRoute], certificates: &[LoadedCertificate]) -> Value {
-    proxy::render_with_certificates(routes, certificates)
 }
 
 fn certificate_pem_chain(leaf: &Leaf, pki: &Pki) -> String {
@@ -1228,7 +1124,7 @@ async fn renewal_and_removal() {
 // report them, or the job has no capacity to run on. Since 1.2.2 a responder for
 // `capacity.needed` needs a `MachineScale`, and no event comes at its maximum: the batch declares
 // one with room for a worker.
-async fn responder_attempt_key(cluster: &Cluster, api: &V2) -> String {
+async fn responder_attempt_key(cluster: &Cluster, api: &ApiClient) -> String {
     for node in &cluster.nodes {
         let local = &node.node.as_ref().unwrap().local;
         wait_until(LONG, "local facts initialized", || async {
@@ -1304,7 +1200,7 @@ async fn authorization_and_secrecy() {
     let spare = leaf(&pki, &["unused.example.org"], &spare_key);
     let mut answers: Vec<u8> = Vec::new();
     let mut record = |resp: &Resp| {
-        answers.extend_from_slice(&support::v2_auth::answer_bytes(resp));
+        answers.extend_from_slice(&support::auth::answer_bytes(resp));
         answers.push(b'\n');
     };
 
@@ -1361,7 +1257,7 @@ async fn authorization_and_secrecy() {
         let infrastructure = scoped_credential_v3(&cluster, 0, "infrastructure").await;
         // CONTRACT (frozen record VCERT-004 names the role `certificates.read`; the orchestrator
         // reports that clause as not observable): `/v3` refuses custom-role tokens since 1.1.0
-        // (`api/v2/scope.rs`) and the plan says the certificate routes behave like another
+        // (`api/admin/scope.rs`) and the plan says the certificate routes behave like another
         // read-only collection. 1.2.2 removed the registries collection that this comparison
         // used, so it now uses `events` (read only, `GET /v3/events`). The observable requirement
         // is that a `certificates.read` token gets on the two read routes the SAME status an

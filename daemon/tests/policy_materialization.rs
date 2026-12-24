@@ -86,7 +86,7 @@ fn fixture() -> View {
         routes: Vec::new(),
         peers: Vec::new(),
         prepull: Vec::new(),
-        volumes_v2: Vec::new(),
+        provisioned_volumes: Vec::new(),
         certificates: Vec::new(),
         extra: Default::default(),
         endpoints_at: 9,

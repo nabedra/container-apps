@@ -6,9 +6,9 @@
 use super::apply::Ctx;
 use super::db;
 use super::deploy;
+use crate::contract::wire;
 use crate::error::{Error, Result};
 use crate::types::*;
-use crate::v2::wire;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -98,28 +98,17 @@ pub(crate) fn list(c: &Connection, after: &str, limit: u32) -> Result<Vec<CronDe
     Ok(out)
 }
 
-/// The v2 cron whose engine key is `key` (`None` for a 1.0.0 cron).
+/// The declared schedule matching this engine key.
 pub(crate) fn by_key(c: &Connection, key: &str) -> Result<Option<CronDecl>> {
     let Some((scope, id)) = key.split_once('/') else {
         return Ok(None);
     };
-    Ok(load(c, id)?.filter(|d| d.scope() == scope))
+    by_job(c, scope, id)
 }
 
-/// The v2 cron whose job row is `(job, scope, job)` (`None` for any other job).
+/// The cron whose job row is `(job, scope, job)` (`None` for any other job).
 pub(crate) fn by_job(c: &Connection, scope: &str, job: &str) -> Result<Option<CronDecl>> {
     Ok(load(c, job)?.filter(|d| d.scope() == scope))
-}
-
-/// The no-op hash (v2.md §8 step 7), as for apps: the canonical declaration plus the
-/// canonical image -> pinned reference map.
-fn effective_hash(declared: &Value, pins: &StoredPins) -> Vec<u8> {
-    let images = serde_json::to_value(deploy::plain_images(pins)).unwrap_or(Value::Null);
-    let mut ctx = aws_lc_rs::digest::Context::new(&aws_lc_rs::digest::SHA256);
-    ctx.update(&crate::v2::normalize::canonical_bytes(declared));
-    ctx.update(b"\n");
-    ctx.update(&crate::v2::normalize::canonical_bytes(&images));
-    ctx.finish().as_ref().to_vec()
 }
 
 /// Whether a run of the cron with key `key` is still pending or running.
@@ -127,19 +116,17 @@ fn active_run(c: &Connection, key: &str) -> Result<Option<String>> {
     Ok(super::jobs::busy_runs(c, key)?.into_iter().next())
 }
 
-// ───────────────────────────── DeployDecl ─────────────────────────────
+// ───────────────────────────── Batch deployment ─────────────────────────────
 
-/// `DeployDecl { kind: cron }` (v2.md §11.10, change-map 2.4): idempotent; one revision and
+/// A job in a batch deployment (change-map 2.4): idempotent; one revision and
 /// one `deployment` row per changed declaration, the `deployment` row only for a no-op.
 pub(crate) fn deploy(
     ctx: &Ctx<'_>,
     id: &str,
     declared: &Value,
-    _normalized_hash: &[u8],
     resolved_images: &BTreeMap<String, ImagePin>,
-    expected_revision: Option<u64>,
 ) -> Response {
-    let current = deploy::check_expected_revision(ctx.c, expected_revision)?;
+    let current = deploy::cluster_revision(ctx.c)?;
     let spec: wire::Cron = wire::from_value(declared)?;
     if spec.cron_id != id {
         return Err(Error::invalid_at(
@@ -182,7 +169,7 @@ pub(crate) fn deploy(
             "the image was not pinned",
         ));
     }
-    let hash = effective_hash(declared, &pins);
+    let hash = deploy::effective_hash(declared, &pins);
     if let Some(s) = stored.as_ref().filter(|s| s.hash == hash) {
         let dep = deploy::record_deployment(ctx, "cron", id, current, &[])?;
         return outcome(wire::Deployment {
@@ -207,7 +194,7 @@ pub(crate) fn deploy(
             ));
         }
     }
-    for (path, secret) in crate::v2::validate::secret_refs(declared) {
+    for (path, secret) in crate::contract::validate::secret_refs(declared) {
         if db::get_secret(ctx.c, &secret)?.is_none() {
             return Err(Error::invalid_at(
                 path,
@@ -261,17 +248,16 @@ pub(crate) fn deploy(
 
     let after_images = deploy::plain_images(&pins);
     let before_images = stored.as_ref().map(|s| deploy::plain_images(&s.pins));
-    let change = crate::v2::validate::decl_change(
+    let change = crate::contract::validate::decl_change(
         "cron",
         id,
-        stored
-            .as_ref()
-            .zip(before_images.as_ref())
-            .map(|(s, i)| crate::v2::validate::Pinned {
+        stored.as_ref().zip(before_images.as_ref()).map(|(s, i)| {
+            crate::contract::validate::Pinned {
                 declared: &s.declared,
                 resolved_images: i,
-            }),
-        Some(crate::v2::validate::Pinned {
+            }
+        }),
+        Some(crate::contract::validate::Pinned {
             declared,
             resolved_images: &after_images,
         }),
@@ -338,7 +324,7 @@ fn resources(spec: &wire::PodSpec) -> Resources {
     }
 }
 
-/// Writes one resource row with the 1.0.0 generation rule for non-pod rows (+1 on change).
+/// Writes one resource row with the generation rule for non-pod rows (+1 on change).
 fn upsert_row(ctx: &Ctx<'_>, kind: Kind, app: &str, name: &str, spec: &Value) -> Result<bool> {
     let (generation, changed) = match db::get_resource(ctx.c, kind, app, name)? {
         None => (1, true),
@@ -424,9 +410,7 @@ fn materialize(
         Some(schedule) => {
             let cron = Cron {
                 name: id.to_string(),
-                app: None,
                 schedule: schedule.to_string(),
-                job: id.to_string(),
                 timezone: spec.timezone.clone(),
                 concurrency: if spec.overlap == "allow" {
                     Concurrency::Allow
@@ -505,7 +489,7 @@ pub(crate) fn move_builtin(ctx: &Ctx<'_>, image: &str, reference: &str) -> Respo
              WHERE kind = 'cron' AND id = ?1",
             params![
                 id,
-                effective_hash(&decl.declared, &decl.pins),
+                deploy::effective_hash(&decl.declared, &decl.pins),
                 serde_json::to_string(&decl.pins)?
             ],
         )?;
@@ -539,8 +523,8 @@ pub(super) fn follow_builtin(c: &Connection, run: &mut super::RunSpec) -> Result
 
 /// `RemoveDecl { kind: cron }`: idempotent; `conflict` while a run is pending or running.
 /// Drops the schedule and runtime state. Completed runs retain their incarnation.
-pub(crate) fn remove(ctx: &Ctx<'_>, id: &str, expected_revision: Option<u64>) -> Response {
-    let current = deploy::check_expected_revision(ctx.c, expected_revision)?;
+pub(crate) fn remove(ctx: &Ctx<'_>, id: &str) -> Response {
+    let current = deploy::cluster_revision(ctx.c)?;
     let Some(stored) = load(ctx.c, id)? else {
         return Ok(Outcome::Removed {
             revision: current,
@@ -556,7 +540,7 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: &str, expected_revision: Option<u64>) ->
     let scope = stored.scope().to_string();
     for kind in [Kind::Cron, Kind::Job] {
         if db::get_resource(ctx.c, kind, &scope, id)?.is_some() {
-            super::blueprint::delete_key_with(ctx, &(kind, scope.clone(), id.to_string()), false)?;
+            super::workloads::delete_key(ctx, &(kind, scope.clone(), id.to_string()))?;
         }
     }
     ctx.c
@@ -606,8 +590,10 @@ pub fn occurrence_run_id(key: &str, scheduled_at: Millis) -> JobRunId {
 /// deployed afterwards.
 pub(crate) fn run_created(ctx: &Ctx<'_>, run: &JobRunId, decl: &CronDecl) -> Result<()> {
     ctx.c.execute(
-        "INSERT INTO run_trigger(id,job,incarnation) VALUES (?1,?2,COALESCE((SELECT incarnation FROM job_identity WHERE id=?2),?3))",
-        params![run.0,decl.id,db::i(decl.revision)])?;
+        "INSERT INTO run_trigger(id,job,incarnation)
+         VALUES (?1,?2,(SELECT incarnation FROM job_identity WHERE id=?2))",
+        params![run.0, decl.id],
+    )?;
     ctx.c.execute(
         "INSERT INTO cron_run (id, cron_id, revision, state, attempt, created_at)
          VALUES (?1, ?2, ?3, 'pending', 1, ?4)",
@@ -615,7 +601,7 @@ pub(crate) fn run_created(ctx: &Ctx<'_>, run: &JobRunId, decl: &CronDecl) -> Res
     )?;
     let spec = decl.spec()?;
     let mut secret_versions = BTreeMap::new();
-    for (path, name) in crate::v2::validate::secret_refs(&decl.declared) {
+    for (path, name) in crate::contract::validate::secret_refs(&decl.declared) {
         let secret = db::get_secret(ctx.c, &name)?
             .ok_or_else(|| Error::invalid_at(path, "secret no longer exists"))?;
         secret_versions.insert(name, secret.version);
@@ -671,15 +657,6 @@ pub(crate) fn trim_occurrences(ctx: &Ctx<'_>, key: &str) -> Result<()> {
     Ok(())
 }
 
-/// Whether `run` is a run of a v2 cron (it has a `cron_run` row).
-pub(crate) fn is_cron_run(c: &Connection, run: &JobRunId) -> Result<bool> {
-    Ok(
-        c.query_row("SELECT 1 FROM cron_run WHERE id = ?1", [&run.0], |_| Ok(()))
-            .optional()?
-            .is_some(),
-    )
-}
-
 /// The app whose `secrets` are a cron run's own secret env, as its run pinned it (handed to
 /// the secret pins of an attempt in place of the app's: an app's secrets never reach its
 /// crons, and the current versions of those secrets are taken when each attempt is placed).
@@ -714,41 +691,13 @@ pub(crate) fn image_architectures(c: &Connection, decl: &CronDecl) -> Result<Vec
     Ok(v)
 }
 
-/// The scope -> image (as declared and pinned) -> architectures of every v2 cron, merged into
-/// the snapshot the job pass places attempts with.
-pub(crate) fn image_platforms(
-    c: &Connection,
-) -> Result<BTreeMap<String, BTreeMap<String, Vec<String>>>> {
-    let mut out: BTreeMap<String, BTreeMap<String, Vec<String>>> = BTreeMap::new();
-    let mut after = String::new();
-    loop {
-        let page = list(c, &after, 500)?;
-        let Some(last) = page.last() else {
-            break;
-        };
-        after = last.id.clone();
-        for d in &page {
-            let archs = image_architectures(c, d)?;
-            if archs.is_empty() {
-                continue;
-            }
-            let entry = out.entry(d.scope().to_string()).or_default();
-            for (image, pin) in &d.pins {
-                entry.insert(image.clone(), archs.clone());
-                entry.insert(pin.reference.clone(), archs.clone());
-            }
-        }
-    }
-    Ok(out)
-}
-
 fn finished(state: &str) -> bool {
     matches!(state, "succeeded" | "failed" | "cancelled" | "skipped")
 }
 
-/// Brings the `cron_run` row of `run` (if it is a run of a v2 cron) up to date with its
+/// Brings the `cron_run` row of `run` (if it is a run of a cron) up to date with its
 /// attempts and emits `run.started` (an attempt starts running) and `run.succeeded`,
-/// `run.failed` or `run.cancelled` (the run ends) with the v2.md §12 data. `message`
+/// `run.failed` or `run.cancelled` (the run ends) with the data. `message`
 /// explains a failure and `exit_code` is the failed attempt's (a success is 0). A finished
 /// run never changes.
 pub(crate) fn sync_run(
@@ -839,8 +788,8 @@ pub(crate) fn sync_run(
             message
         ],
     )?;
-    // v2.md §12.1: the envelope names the cron's app (if any) and the machine of the attempt
-    // (once placed); neither is a §12.2 `data` key of `run.*`.
+    // the envelope names the cron's app (if any) and the machine of the attempt
+    // (once placed); neither is a `data` key of `run.*`.
     let app: Option<String> = ctx
         .c
         .query_row("SELECT app FROM run WHERE id = ?1", [&run.0], |r| r.get(0))

@@ -1,6 +1,6 @@
 //! (1.2.3) The cluster's `UsageWebhook` as a declaration: one `decl` row (kind and id
 //! `usage_webhook`, `{"url", "secret": {"secret"}, "every", "split_by"}`) with its history in
-//! `revision_v2`, and the `usage_webhook` row sealing and delivery read (`state::usage`).
+//! `declaration_revision`, and the `usage_webhook` row sealing and delivery read (`state::usage`).
 //! Deploying the same declaration again is `unchanged`; an edit keeps where metering started
 //! and the undelivered batches (a new URL or secret applies to the next attempt).
 //!
@@ -9,13 +9,11 @@
 
 use super::apply::Ctx;
 use super::db;
-use super::decl_connection::{change, decl_row, delete_decl_row, write_decl_row};
-use super::deploy::{
-    append_revision, bump_cluster_revision, check_expected_revision, record_deployment,
-};
+use super::decl::{change, decl_row, delete_decl_row, write_decl_row};
+use super::deploy::{append_revision, bump_cluster_revision, cluster_revision, record_deployment};
+use crate::contract::{normalize, wire};
 use crate::error::{Error, Result};
 use crate::types::*;
-use crate::v2::{normalize, wire};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Value, json};
 
@@ -23,19 +21,14 @@ const KIND: &str = "usage_webhook";
 /// The only id of the declaration.
 pub const ID: &str = "usage_webhook";
 
-/// `DeployDecl` of kind `usage_webhook`: compare-and-commit inside apply.
-pub(super) fn deploy(
-    ctx: &Ctx<'_>,
-    id: &str,
-    declared: &Value,
-    expected_revision: Option<u64>,
-) -> Response {
+/// `Batch deployment` of kind `usage_webhook`: compare-and-commit inside apply.
+pub(super) fn deploy(ctx: &Ctx<'_>, id: &str, declared: &Value) -> Response {
     if id != ID {
         return Err(Error::invalid(
             "the usage webhook's id is \"usage_webhook\"",
         ));
     }
-    let current = check_expected_revision(ctx.c, expected_revision)?;
+    let current = cluster_revision(ctx.c)?;
     let spec: wire::UsageWebhook = wire::from_value(declared)?;
     let n = normalize::usage_webhook(&spec)?;
     if db::get_secret(ctx.c, &spec.secret.secret)?.is_none() {
@@ -94,13 +87,13 @@ pub(super) fn deploy(
 
 /// `RemoveDecl` of kind `usage_webhook`: idempotent (`removed: false` when none is deployed).
 /// Undelivered batches are discarded.
-pub(super) fn remove(ctx: &Ctx<'_>, id: &str, expected_revision: Option<u64>) -> Response {
+pub(super) fn remove(ctx: &Ctx<'_>, id: &str) -> Response {
     if id != ID {
         return Err(Error::invalid(
             "the usage webhook's id is \"usage_webhook\"",
         ));
     }
-    let current = check_expected_revision(ctx.c, expected_revision)?;
+    let current = cluster_revision(ctx.c)?;
     if decl_row(ctx.c, KIND, ID)?.is_none() {
         return Ok(Outcome::Removed {
             revision: current,

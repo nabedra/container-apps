@@ -3,20 +3,9 @@
 //! not on live Docker machines.
 //!
 //! The cluster has three controllers (three Raft voters). Controllers 0 and 1 are ingress
-//! machines, controller 2 is not. Every ingress machine runs its real wake listener
-//! (`NodeConfig.wake_listen`, one loopback address per machine) and its real route-activity
-//! reporter, which reads the `caddy_http_requests_total` and `caddy_http_requests_in_flight`
-//! series from `NodeConfig.caddy_admin`. The proxy is the harness's `FakeProxy`, so what stands in
-//! for Caddy is a small HTTP server per ingress machine ([`FakeCaddy`]) that serves those two
-//! series from numbers the test sets: a request is a counter that moves, a request in progress
-//! is a gauge above zero. A machine whose metrics cannot be read reports nothing, and the test
-//! makes that happen by making its [`FakeCaddy`] answer `503`: that is how an activity sample is
-//! withheld, and it is the product's own condition ("Nothing is reported while Caddy's metrics
-//! cannot be read").
-//!
-//! A wake reaches the voters through the entry points an ingress machine uses: `GET
-//! /wake/{upstream}` on the wake listener, and `POST /peer/v1/wake` called with the machine
-//! certificate of an ingress machine (or of the non-ingress controller, for the refusal).
+//! machines, controller 2 is not. The fake proxy supplies activity samples by domain,
+//! including in-flight requests and unavailable samples. It uses the running machine's
+//! wake path. Direct peer calls also check rejection of a non-ingress machine.
 
 #![cfg(feature = "integration-faults")]
 
@@ -25,164 +14,29 @@ mod support;
 use nabedra_container_apps::{
     Error, ErrorCode,
     cluster::{InitOptions, init},
-    proxy::upstream_name,
     scaling::sleep::ACTIVITY_MAX_AGE_MS,
+    types::WakeResult,
 };
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
-use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use support::v3::{invite_v3, wait_serving_v3};
 use support::{Admin, Cluster, LONG, NodeOpts, wait_until};
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::net::{TcpListener, TcpStream};
 
 const MIB: u64 = 1 << 20;
 /// `scale_down_cooldown` of the apps below, in milliseconds.
 const COOLDOWN: u64 = 2_000;
 
-// ───────────────────────────────── a Caddy that serves metrics ─────────────────────────────────
-
-#[derive(Default)]
-struct CaddyState {
-    /// `false`: the metrics endpoint answers `503`, so the machine cannot read it.
-    unreadable: bool,
-    requests: BTreeMap<String, u64>,
-    in_flight: BTreeMap<String, u64>,
-}
-
-/// The `GET /metrics` of an ingress machine's Caddy admin address.
-struct FakeCaddy {
-    addr: SocketAddr,
-    state: Arc<Mutex<CaddyState>>,
-    task: tokio::task::JoinHandle<()>,
-}
-
-impl Drop for FakeCaddy {
-    fn drop(&mut self) {
-        self.task.abort();
-    }
-}
-
-impl FakeCaddy {
-    async fn start(ip: Ipv4Addr) -> FakeCaddy {
-        let listener = TcpListener::bind((ip, 0)).await.expect("bind fake caddy");
-        let addr = listener.local_addr().unwrap();
-        let state = Arc::new(Mutex::new(CaddyState::default()));
-        let served = state.clone();
-        let task = tokio::spawn(async move {
-            loop {
-                let Ok((mut stream, _)) = listener.accept().await else {
-                    continue;
-                };
-                let served = served.clone();
-                tokio::spawn(async move {
-                    let mut head = Vec::new();
-                    let mut chunk = [0u8; 1024];
-                    while !head.windows(4).any(|w| w == b"\r\n\r\n") {
-                        match stream.read(&mut chunk).await {
-                            Ok(0) | Err(_) => return,
-                            Ok(n) => head.extend_from_slice(&chunk[..n]),
-                        }
-                    }
-                    let (status, body) = {
-                        let s = served.lock().unwrap();
-                        if s.unreadable {
-                            ("503 Service Unavailable", String::new())
-                        } else {
-                            ("200 OK", render(&s))
-                        }
-                    };
-                    let reply = format!(
-                        "HTTP/1.1 {status}\r\nContent-Type: text/plain; version=0.0.4\r\n\
-                         Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
-                        body.len()
-                    );
-                    let _ = stream.write_all(reply.as_bytes()).await;
-                    let _ = stream.shutdown().await;
-                });
-            }
-        });
-        FakeCaddy { addr, state, task }
-    }
-
-    /// Caddy can (`true`) or cannot (`false`) be read by the daemon's reporter.
-    fn readable(&self, readable: bool) {
-        self.state.lock().unwrap().unreadable = !readable;
-    }
-
-    /// One finished request to `host` went through this machine's proxy.
-    fn request(&self, host: &str) {
-        *self
-            .state
-            .lock()
-            .unwrap()
-            .requests
-            .entry(host.into())
-            .or_default() += 1;
-    }
-
-    /// A request to `host` is in progress (the proxy's in-flight gauge is above zero).
-    fn begin(&self, host: &str) {
-        *self
-            .state
-            .lock()
-            .unwrap()
-            .in_flight
-            .entry(host.into())
-            .or_default() += 1;
-    }
-
-    fn end(&self, host: &str) {
-        let mut s = self.state.lock().unwrap();
-        let held = s.in_flight.entry(host.into()).or_default();
-        *held = held.saturating_sub(1);
-    }
-}
-
-fn render(s: &CaddyState) -> String {
-    let mut out = String::from("# TYPE caddy_http_requests_total counter\n");
-    for (host, n) in &s.requests {
-        out += &format!(
-            "caddy_http_requests_total{{server=\"srv0\",handler=\"reverse_proxy\",host=\"{host}\",code=\"200\"}} {n}\n"
-        );
-    }
-    out += "# TYPE caddy_http_requests_in_flight gauge\n";
-    for (host, n) in &s.in_flight {
-        out += &format!(
-            "caddy_http_requests_in_flight{{server=\"srv0\",handler=\"reverse_proxy\",host=\"{host}\"}} {n}\n"
-        );
-    }
-    out
-}
-
-// ───────────────────────────────────────── the cluster ─────────────────────────────────────────
-
 struct Fx {
     cluster: Cluster,
-    /// The fake Caddy of ingress machines 0 and 1.
-    caddy: Vec<FakeCaddy>,
-    /// The wake listener of ingress machines 0 and 1.
-    wake: Vec<SocketAddr>,
-}
-
-async fn free_port(ip: Ipv4Addr) -> u16 {
-    TcpListener::bind((ip, 0))
-        .await
-        .unwrap()
-        .local_addr()
-        .unwrap()
-        .port()
 }
 
 impl Fx {
     /// Three controllers, the first two ingress machines, on the v3 start-up path.
     async fn start(test_id: u8) -> Fx {
         let mut cluster = Cluster::new(test_id).await;
-        let mut caddy = Vec::new();
-        let mut wake = Vec::new();
         for idx in 0..3usize {
             let ingress = idx < 2;
             cluster
@@ -191,15 +45,6 @@ impl Fx {
                     ..Default::default()
                 })
                 .await;
-            if ingress {
-                let fake = FakeCaddy::start(Ipv4Addr::new(127, test_id, 3, idx as u8 + 1)).await;
-                let wake_ip = Ipv4Addr::new(127, test_id, 4, idx as u8 + 1);
-                let listen = SocketAddr::new(IpAddr::V4(wake_ip), free_port(wake_ip).await);
-                cluster.nodes[idx].cfg.caddy_admin = fake.addr;
-                cluster.nodes[idx].cfg.wake_listen = listen;
-                caddy.push(fake);
-                wake.push(listen);
-            }
         }
         cluster.start(0).await;
         let initialised = init(
@@ -241,11 +86,7 @@ impl Fx {
             (leader.membership().voters.len() == 3).then_some(())
         })
         .await;
-        Fx {
-            cluster,
-            caddy,
-            wake,
-        }
+        Fx { cluster }
     }
 
     fn leader_index(&self) -> Option<usize> {
@@ -359,7 +200,7 @@ impl Fx {
             .await
     }
 
-    /// The name the proxy gives the app's route, from the route set machine `node` loaded.
+    /// The app the ingress asks to wake for a loaded route.
     async fn upstream(&self, node: usize, app: &str) -> String {
         wait_until(
             LONG,
@@ -370,7 +211,7 @@ impl Fx {
                     .last_routes()
                     .iter()
                     .find(|r| r.app == app)
-                    .map(upstream_name)
+                    .map(|r| r.app.clone())
             },
         )
         .await
@@ -419,52 +260,6 @@ fn external_total() -> Value {
 /// Where a refused declaration says the problem is.
 fn at(e: &Error) -> String {
     format!("{} {}", e.path.clone().unwrap_or_default(), e.message)
-}
-
-// ───────────────────────────── the wake listener, over plain HTTP ─────────────────────────────
-
-struct Reply {
-    status: u16,
-    retry_after: Option<String>,
-    body: String,
-}
-
-async fn wake_get(listener: SocketAddr, upstream: &str) -> Reply {
-    tokio::time::timeout(Duration::from_secs(45), async {
-        let mut s = TcpStream::connect(listener)
-            .await
-            .expect("connect listener");
-        s.write_all(
-            format!(
-                "GET /wake/{upstream} HTTP/1.1\r\nHost: {listener}\r\nConnection: close\r\n\r\n"
-            )
-            .as_bytes(),
-        )
-        .await
-        .unwrap();
-        let mut raw = Vec::new();
-        s.read_to_end(&mut raw).await.unwrap();
-        let text = String::from_utf8_lossy(&raw).to_string();
-        let (head, body) = text.split_once("\r\n\r\n").unwrap_or((&text, ""));
-        let mut lines = head.lines();
-        let status = lines
-            .next()
-            .and_then(|l| l.split_whitespace().nth(1))
-            .and_then(|c| c.parse().ok())
-            .unwrap_or(0);
-        let retry_after = lines.find_map(|l| {
-            let (name, value) = l.split_once(':')?;
-            name.eq_ignore_ascii_case("retry-after")
-                .then(|| value.trim().to_string())
-        });
-        Reply {
-            status,
-            retry_after,
-            body: body.to_string(),
-        }
-    })
-    .await
-    .expect("the wake listener answered within 45 s")
 }
 
 /// The most pods `GET /v3/apps/{app}/pods` shows while the guard lives.
@@ -633,7 +428,7 @@ async fn validation_and_deploy() {
 
 // ═══════════════════════════════ VZERO-001: wake command semantics ═══════════════════════════════
 
-/// VZERO-001, through `POST /peer/v1/wake` and the wake listener: from zero pods one call starts
+/// VZERO-001, through `POST /peer/v1/wake` and the ingress: from zero pods one call starts
 /// exactly one pod; 20 calls at once never show more than one pod; a stopped app, an app expired
 /// by `max_runtime` and an app with fixed `scale=0` start nothing and the caller is told so; a
 /// caller that is not an ingress machine is refused.
@@ -684,25 +479,38 @@ async fn wake_commands() {
         "VZERO-001 wake: the refused caller started a pod"
     );
 
-    // From zero pods, 20 requests at once through the wake listeners of both ingress machines.
+    // From zero pods, 20 requests at once through both ingress machines.
     let sampler = PodSampler::start(fx.api().await, main);
     let domain = Fx::domain(main);
-    for caddy in &fx.caddy {
-        caddy.request(&domain);
+    for node in &fx.cluster.nodes[..2] {
+        node.proxy.request(&domain);
     }
     let mut calls = Vec::new();
     for i in 0..20 {
-        let (listener, name) = (fx.wake[i % 2], upstream_main.clone());
-        calls.push(tokio::spawn(async move { wake_get(listener, &name).await }));
+        let proxy = fx.cluster.nodes[i % 2].proxy.clone();
+        let name = upstream_main.clone();
+        calls.push(tokio::spawn(async move { proxy.wake(&name).await }));
     }
     for (i, call) in calls.into_iter().enumerate() {
         let reply = call.await.unwrap();
-        assert_eq!(
-            reply.status, 204,
-            "VZERO-001 wake: request {i} of 20 at once must be answered 204 (a ready pod is loaded): body {:?}",
-            reply.body
+        assert!(
+            matches!(reply, WakeResult::Started | WakeResult::Running),
+            "VZERO-001 wake: request {i} of 20 at once refused: {reply:?}"
         );
     }
+    fx.wait_awake(main).await;
+    wait_until(LONG, "both ingress machines loaded a ready pod", || async {
+        fx.cluster.nodes[..2]
+            .iter()
+            .all(|n| {
+                n.proxy
+                    .last_routes()
+                    .iter()
+                    .any(|r| r.app == main && !r.upstreams.is_empty())
+            })
+            .then_some(())
+    })
+    .await;
     let peak = sampler.finish().await;
     assert_eq!(
         fx.pods(main).await.len(),
@@ -794,22 +602,9 @@ async fn wake_commands() {
     }
     let unknown = fx.peer_wake(0, "no-such-app").await.unwrap();
     assert_eq!(unknown, json!("not_wakeable"), "an app that does not exist");
-    for (name, _, upstream) in &results {
-        let reply = wake_get(fx.wake[0], upstream).await;
-        println!(
-            "wake listener for {name}: {} retry-after {:?} body {:?}",
-            reply.status, reply.retry_after, reply.body
-        );
-        assert_eq!(
-            reply.status, 503,
-            "VZERO-001 wake: the listener answers {name} with 503, body {:?}",
-            reply.body
-        );
-        assert_eq!(
-            reply.retry_after.as_deref(),
-            Some("5"),
-            "VZERO-001 wake: the 503 for {name} carries Retry-After: 5"
-        );
+    for (name, want, upstream) in &results {
+        let reply = fx.cluster.nodes[0].proxy.wake(upstream).await;
+        assert_eq!(json!(reply), json!(want), "ingress wake refusal for {name}");
     }
     tokio::time::sleep(Duration::from_millis(COOLDOWN + 500)).await;
     for (name, _, _) in &results {
@@ -914,7 +709,7 @@ async fn sleep_rules() {
     // A request every second, alternately through each ingress machine, keeps one pod across
     // three cooldowns (the ingress reports a request each time its counter moves).
     let domain = Fx::domain("s-req");
-    fx.caddy[0].request(&domain);
+    fx.cluster.nodes[0].proxy.request(&domain);
     assert_eq!(
         fx.peer_wake(0, "s-req").await.unwrap(),
         json!("started"),
@@ -924,7 +719,7 @@ async fn sleep_rules() {
     let end = Instant::now() + cooldown * 3 + Duration::from_millis(500);
     let mut turn = 0usize;
     while Instant::now() < end {
-        fx.caddy[turn % 2].request(&domain);
+        fx.cluster.nodes[turn % 2].proxy.request(&domain);
         turn += 1;
         fx.hold_one_pod(
             "s-req",
@@ -943,17 +738,17 @@ async fn sleep_rules() {
 
     // A request in progress and no new request: the pod stays for four cooldowns, and only the
     // end of the request lets it sleep.
-    fx.caddy[1].request(&domain);
+    fx.cluster.nodes[1].proxy.request(&domain);
     assert_eq!(fx.peer_wake(1, "s-req").await.unwrap(), json!("started"));
     fx.wait_awake("s-req").await;
-    fx.caddy[1].begin(&domain);
+    fx.cluster.nodes[1].proxy.begin(&domain);
     fx.hold_one_pod(
         "s-req",
         cooldown * 4,
         "VZERO-002 sleep: with one request open and no new request",
     )
     .await;
-    fx.caddy[1].end(&domain);
+    fx.cluster.nodes[1].proxy.end(&domain);
     fx.wait_asleep("s-req").await;
 
     // The control kept its pod throughout.
@@ -973,7 +768,7 @@ async fn sleep_rules() {
 /// machines, one of which sends no activity sample for the app, the app keeps one pod for three
 /// cooldowns; when its samples resume with no request, the app reaches zero pods.
 ///
-/// The sample is withheld by making that machine's Caddy metrics unreadable: its reporter then
+/// The sample is withheld by making that machine's ingress counters unreadable: its reporter then
 /// sends nothing. In the first half the machine is silent from before the app exists, so no voter
 /// has a sample of it (missing). In the second half it sends samples, then goes silent again, and
 /// the app is woken only after `ACTIVITY_MAX_AGE_MS` really passed, so the last sample is stale.
@@ -983,9 +778,9 @@ async fn silent_ingress_machine() {
     let cooldown = Duration::from_millis(COOLDOWN);
     let app_id = "quiet";
     let domain = Fx::domain(app_id);
-    // Machine 1's Caddy metrics cannot be read before the app exists, so no voter ever receives
+    // Machine 1's ingress counters cannot be read before the app exists, so no voter ever receives
     // a sample of machine 1 for it. Machine 0 reports every autoscale interval, with no request.
-    fx.caddy[1].readable(false);
+    fx.cluster.nodes[1].proxy.readable(false);
     fx.deploy_ok(vec![app(
         app_id,
         autoscale(0, 1, COOLDOWN, json!([cpu_rule()])),
@@ -1005,7 +800,7 @@ async fn silent_ingress_machine() {
 
     // Machine 1's samples resume with no request: the app reaches zero pods.
     let resumed = Instant::now();
-    fx.caddy[1].readable(true);
+    fx.cluster.nodes[1].proxy.readable(true);
     fx.wait_asleep(app_id).await;
     println!(
         "samples of machine 1 resumed; zero pods {:?} later",
@@ -1015,7 +810,7 @@ async fn silent_ingress_machine() {
     // Stale, not only missing: machine 1 goes silent again. Its last sample is current for
     // ACTIVITY_MAX_AGE_MS; after that long the app is woken and must keep its pod although the
     // last sample says no request.
-    fx.caddy[1].readable(false);
+    fx.cluster.nodes[1].proxy.readable(false);
     let silent_since = Instant::now();
     let stale_after = Duration::from_millis(ACTIVITY_MAX_AGE_MS as u64) + Duration::from_secs(3);
     tokio::time::sleep(stale_after).await;
@@ -1024,7 +819,7 @@ async fn silent_ingress_machine() {
         fx.running(app_id).is_empty(),
         "the app stays at zero pods while nothing wakes it"
     );
-    fx.caddy[0].request(&domain);
+    fx.cluster.nodes[0].proxy.request(&domain);
     assert_eq!(fx.peer_wake(1, app_id).await.unwrap(), json!("started"));
     fx.wait_awake(app_id).await;
     fx.hold_one_pod(
@@ -1033,6 +828,6 @@ async fn silent_ingress_machine() {
         "VZERO-002 simulated: the last sample of machine 1 is older than 60 s",
     )
     .await;
-    fx.caddy[1].readable(true);
+    fx.cluster.nodes[1].proxy.readable(true);
     fx.wait_asleep(app_id).await;
 }

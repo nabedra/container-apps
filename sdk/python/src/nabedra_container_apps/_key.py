@@ -1,4 +1,4 @@
-"""The ``nca_v1`` API key (wire: ``docs/api/v3.md`` §3).
+"""The ``nca_v1`` API key (wire: ``docs/api/v3.md``).
 
 ``nca_v1.<base64url(metadata_json)>.<base64url(secret)>``: three parts, prefix exactly
 ``nca_v1``, base64url without padding (padding accepted). The metadata is a JSON object with

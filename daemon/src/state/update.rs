@@ -11,18 +11,15 @@
 //! change of leader changes nothing.
 
 use super::apply::Ctx;
-use super::decl_connection::{change, decl_row, write_decl_row};
-use super::deploy::{
-    append_revision, bump_cluster_revision, check_expected_revision, record_deployment,
-};
+use super::decl::{change, decl_row, write_decl_row};
+use super::deploy::{append_revision, bump_cluster_revision, cluster_revision, record_deployment};
 use super::{StateReader, db};
+use crate::contract::{normalize, wire};
 use crate::error::{Error, Result};
 use crate::types::*;
 use crate::update::{Go, SignedRelease, ViewUpdate};
-use crate::v2::{normalize, wire};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Value, json};
-use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
 
 const KIND: &str = "updates";
@@ -130,27 +127,6 @@ fn versions(c: &Connection) -> Result<BTreeSet<String>> {
     )?;
     let rows = st.query_map([], |r| r.get::<_, String>(0))?;
     Ok(rows.collect::<rusqlite::Result<_>>()?)
-}
-
-/// (1.2.5) Every version a daemon of this cluster may run now: what the joined machines
-/// reported and, while there is a target, the versions the update started from and the
-/// target's.
-fn daemon_versions(c: &Connection) -> Result<BTreeSet<String>> {
-    let mut all = versions(c)?;
-    all.extend(target(c)?.iter().flat_map(Target::versions));
-    Ok(all)
-}
-
-/// [`StateReader::older_daemon`]. It follows from the replicated state alone, so every daemon
-/// that asks it in `apply` gets the same answer for the same entry.
-pub(super) fn older_daemon(c: &Connection, since: &str) -> Result<Option<String>> {
-    Ok(daemon_versions(c)?.into_iter().find(|v| {
-        v != crate::VERSION
-            && !matches!(
-                crate::update::release::compare(v, since),
-                Some(Ordering::Equal | Ordering::Greater)
-            )
-    }))
 }
 
 /// `automatic` and `source` in force.
@@ -448,19 +424,14 @@ pub(crate) fn reset_for_restore(c: &Connection) -> Result<()> {
     Ok(())
 }
 
-/// `DeployDecl` of kind `updates`: compare-and-commit inside apply.
-pub(super) fn deploy(
-    ctx: &Ctx<'_>,
-    id: &str,
-    declared: &Value,
-    expected_revision: Option<u64>,
-) -> Response {
+/// `Batch deployment` of kind `updates`: compare-and-commit inside apply.
+pub(super) fn deploy(ctx: &Ctx<'_>, id: &str, declared: &Value) -> Response {
     if id != ID {
         return Err(Error::invalid(
             "the id of the updates declaration is \"updates\"",
         ));
     }
-    let current = check_expected_revision(ctx.c, expected_revision)?;
+    let current = cluster_revision(ctx.c)?;
     let spec: wire::Updates = wire::from_value(declared)?;
     let n = normalize::updates(&spec)?;
     let stored = decl_row(ctx.c, KIND, ID)?;
@@ -574,20 +545,6 @@ impl StateReader {
     /// The versions daemons of this cluster accept, or none without a target.
     pub fn update_versions(&self) -> Result<Vec<String>> {
         self.read(|c| Ok(target(c)?.map(|t| t.versions()).unwrap_or_default()))
-    }
-
-    /// (1.2.5) A version older than `since` that a daemon of this cluster may run now; `None`
-    /// when there is none, and so every daemon knows what came with `since`. The versions are
-    /// those of [`daemon_versions`]: a machine that moved may go back until the update is
-    /// over. Versions only go up, so a state read a moment ago can only refuse too much.
-    pub fn older_daemon(&self, since: &str) -> Result<Option<String>> {
-        self.read(|c| older_daemon(c, since))
-    }
-
-    /// (1.2.5) Whether every daemon knows `AllocateSurge` and `ReplaceSlot`. While one may not,
-    /// or that is not known, rollouts go as in 1.2.4.
-    pub(crate) fn knows_rollout_commands(&self) -> bool {
-        matches!(self.older_daemon(super::SURGE_SINCE), Ok(None))
     }
 
     /// (1.2.5) Whether an update is running: machines still move to its target.

@@ -9,7 +9,7 @@
 //!
 //! Every command is a thin call to `/v3`. Responses are handled as JSON values, so the CLI
 //! prints what the server sends; tables pick known fields and show `-` for the rest. Every
-//! write carries a fresh `Idempotency-Key` (32 lowercase hex characters, v2.md §6.1); a write
+//! write carries a fresh `Idempotency-Key` (32 lowercase hex characters); a write
 //! whose outcome is unknown is sent again with the same key, which the daemon deduplicates.
 //!
 //! Target of admin commands: `--context NAME`, else the current context, else the local Unix
@@ -101,7 +101,7 @@ async fn admin_client(g: &Global) -> Result<Client> {
     }
 }
 
-/// 32 lowercase hex characters (v2.md §6.1).
+/// 32 lowercase hex characters.
 fn idem_key() -> String {
     uuid::Uuid::new_v4().simple().to_string()
 }
@@ -355,7 +355,7 @@ fn str_of<'a>(v: &'a Value, pointers: &str) -> Option<&'a str> {
     field(v, pointers).and_then(Value::as_str)
 }
 
-/// Timestamps on the wire are integer Unix milliseconds (v2.md §1).
+/// Timestamps on the wire are integer Unix milliseconds.
 fn is_time_key(key: &str) -> bool {
     key.ends_with("_at")
         || matches!(
@@ -623,7 +623,7 @@ fn read_stdin(what: &str) -> Result<String> {
     Ok(s)
 }
 
-/// A `-f` file (`-`: stdin): exactly the spec's `to_dict()` JSON object (v2.md §7).
+/// A `-f` file (`-`: stdin): exactly the spec's `to_dict()` JSON object.
 fn read_spec(path: &Path) -> Result<Value> {
     let name = path.display().to_string();
     let mut bytes = Vec::new();
@@ -637,12 +637,13 @@ fn read_spec(path: &Path) -> Result<Value> {
         return Err(Error::invalid(format!("{name}: larger than 4 MiB")));
     }
     // A number out of range in well-formed JSON is refused at its field, as the daemon does.
-    let v: Value = serde_json::from_slice(&bytes).map_err(|e| {
-        match crate::v2::wire::parse::<Value>(&bytes) {
-            Err(at) if at.path.is_some() => at,
-            _ => Error::invalid(format!("{name}: {e}")),
-        }
-    })?;
+    let v: Value =
+        serde_json::from_slice(&bytes).map_err(|e| {
+            match crate::contract::wire::parse::<Value>(&bytes) {
+                Err(at) if at.path.is_some() => at,
+                _ => Error::invalid(format!("{name}: {e}")),
+            }
+        })?;
     if !v.is_object() {
         return Err(Error::invalid(format!("{name}: expected a JSON object")));
     }
@@ -693,7 +694,7 @@ fn parse_duration_ms(s: &str) -> Result<u64> {
 }
 
 /// `<number><unit>` with `Ki Mi Gi Ti Pi` (binary) or `K M G T P`/`k` (decimal), or plain
-/// bytes, to a whole number of bytes (v2.md §1).
+/// bytes, to a whole number of bytes.
 fn parse_size(s: &str) -> Result<u64> {
     let t = s.trim();
     let bad = || {
@@ -958,9 +959,9 @@ pub async fn version(g: &Global) -> Result<()> {
         format!(
             "nca {} (admin API v{})",
             crate::VERSION,
-            crate::v2::API_VERSION
+            crate::contract::API_VERSION
         ),
-        &json!({ "version": crate::VERSION, "api_version": crate::v2::API_VERSION }),
+        &json!({ "version": crate::VERSION, "api_version": crate::contract::API_VERSION }),
     );
     Ok(())
 }
@@ -990,7 +991,7 @@ pub async fn daemon(_g: &Global, config: Option<std::path::PathBuf>) -> Result<(
         tokio::spawn(async move { docker.provide_pod_runtime(&cfg).await });
     }
     let net: Arc<dyn crate::HostNet> = Arc::new(crate::net::LinuxNet::new(shared.clone()));
-    let proxy: Arc<dyn crate::Proxy> = Arc::new(crate::proxy::Edge::new(shared, rt.clone()));
+    let proxy: Arc<dyn crate::Proxy> = Arc::new(crate::proxy::Edge::new(shared));
     use tokio::signal::unix::{SignalKind, signal};
     let mut term = signal(SignalKind::terminate())?;
     let mut int = signal(SignalKind::interrupt())?;
@@ -1179,16 +1180,14 @@ pub async fn context(g: &Global, c: ContextCmd) -> Result<()> {
             let mut rows = vec![json!({
                 "name": LOCAL_CONTEXT, "endpoint": local_socket(),
                 "current": current == LOCAL_CONTEXT, "cluster_id": null, "token_id": null,
-                "legacy": false,
             })];
             for (n, c) in &all.contexts {
                 // Never the key itself.
-                let key = c.api_key.as_deref().and_then(|k| ApiKey::parse(k).ok());
+                let key = ApiKey::parse(&c.api_key).ok();
                 rows.push(json!({
                     "name": n, "endpoint": c.endpoint, "current": *n == current,
                     "cluster_id": key.as_ref().map(|k| k.cluster_id.clone()),
                     "token_id": key.as_ref().map(|k| k.token_id.clone()),
-                    "legacy": c.is_legacy(),
                 }));
             }
             show_list(
@@ -1200,14 +1199,10 @@ pub async fn context(g: &Global, c: ContextCmd) -> Result<()> {
                     ("ENDPOINT", "/endpoint"),
                     ("CLUSTER", "/cluster_id"),
                     ("KEY", "/token_id"),
-                    ("NOTE", "/note"),
                 ],
                 Some(|r| {
                     let mut r = r.clone();
                     r["current"] = json!(if r["current"] == json!(true) { "*" } else { "" });
-                    if r["legacy"] == json!(true) {
-                        r["note"] = json!("written by nca 1.0.0: add it again");
-                    }
                     r
                 }),
             );
@@ -1216,9 +1211,8 @@ pub async fn context(g: &Global, c: ContextCmd) -> Result<()> {
     Ok(())
 }
 
-/// The handshake of v2.md §2 against a new context: `GET /v3/info` must answer API version 3
-/// and the key's cluster ID. An endpoint that cannot answer now (unreachable, no quorum, a
-/// daemon still without the route) is accepted with a warning; a wrong cluster, a refused
+/// The handshake against a new context: `GET /v3/info` must answer API version 3
+/// and the key's cluster ID. An endpoint that cannot answer now (unreachable or no quorum) is accepted with a warning; a wrong cluster, a refused
 /// key or a daemon of another API version is an error and nothing is saved.
 async fn verify_endpoint(endpoint: &str, key: &ApiKey) -> Result<()> {
     let probe = async {
@@ -1227,10 +1221,13 @@ async fn verify_endpoint(endpoint: &str, key: &ApiKey) -> Result<()> {
     };
     match tokio::time::timeout(Duration::from_secs(15), probe).await {
         Ok(Ok(info)) => {
-            if info.get("api_version").and_then(Value::as_u64) != Some(3) {
+            if info.get("api_version").and_then(Value::as_u64)
+                != Some(u64::from(crate::contract::API_VERSION))
+            {
                 return Err(Error::incompatible_api(format!(
-                    "{endpoint} serves admin API version {}, this nca speaks 3",
-                    col(&info, "/api_version")
+                    "{endpoint} serves admin API version {}, this nca speaks {}",
+                    col(&info, "/api_version"),
+                    crate::contract::API_VERSION
                 )));
             }
             if str_of(&info, "/cluster_id") != Some(key.cluster_id.as_str()) {
@@ -1243,7 +1240,8 @@ async fn verify_endpoint(endpoint: &str, key: &ApiKey) -> Result<()> {
             Ok(())
         }
         Ok(Err(e)) if e.code == ErrorCode::NotFound => Err(Error::incompatible_api(format!(
-            "{endpoint}: the daemon does not serve admin API v3"
+            "{endpoint}: the daemon does not serve admin API v{}",
+            crate::contract::API_VERSION
         ))),
         Ok(Err(e)) if e.code == ErrorCode::Unavailable => {
             eprintln!("warning: could not verify {endpoint} now ({e}); saved anyway");
@@ -1413,7 +1411,7 @@ const EVENT_COLS: &[(&str, &str)] = &[
     ("DATA", "/data"),
 ];
 
-/// `GET /v3/events` (v2.md §13.1): one page set, or `--follow` as an NDJSON stream.
+/// `GET /v3/events`: one page set, or `--follow` as an NDJSON stream.
 pub async fn events(g: &Global, a: EventsArgs) -> Result<()> {
     let cl = if a.daemon {
         local_client()
@@ -1452,7 +1450,7 @@ pub async fn events(g: &Global, a: EventsArgs) -> Result<()> {
     Ok(())
 }
 
-/// v2.md §13: a stream with no data at all (the server sends an empty keepalive line after
+/// a stream with no data at all (the server sends an empty keepalive line after
 /// 5 s of silence) for this long is a broken connection.
 const EVENT_SILENCE: Duration = Duration::from_secs(45);
 /// DECISIONS 41 (the SDK watch's budget too): `nca events --follow` gives up after this many
@@ -1464,7 +1462,7 @@ const EVENT_ATTEMPTS: usize = 5;
 const EVENT_RETRY_DELAYS_MS: [u64; EVENT_ATTEMPTS] = [500, 1_000, 2_000, 4_000, 8_000];
 const EVENT_RETRY_WINDOW: Duration = Duration::from_secs(300);
 
-/// `nca events --follow` (v2.md §13.1): prints each event once, in order. Without `--cursor`
+/// `nca events --follow`: prints each event once, in order. Without `--cursor`
 /// it follows from now: the first stream is opened without a cursor and its
 /// `X-NCA-Event-Cursor` header names where it starts (one request). On a transport break, a
 /// `503`/`504`, a stream that ends, or [`EVENT_SILENCE`] without data, it reconnects with
@@ -1496,13 +1494,13 @@ async fn follow_events(
             Ok((headers, s)) => {
                 if last.is_none() {
                     let start = headers
-                        .get(crate::v2::EVENT_CURSOR_HEADER)
+                        .get(crate::contract::EVENT_CURSOR_HEADER)
                         .and_then(|v| v.to_str().ok())
                         .and_then(|v| v.trim().parse::<u64>().ok())
                         .ok_or_else(|| {
                             Error::unavailable(format!(
                                 "the event stream did not name its start cursor ({})",
-                                crate::v2::EVENT_CURSOR_HEADER
+                                crate::contract::EVENT_CURSOR_HEADER
                             ))
                         })?;
                     last = Some(start);
@@ -1657,7 +1655,7 @@ fn silence_limited(s: crate::types::LogStream) -> crate::types::LogStream {
     }))
 }
 
-/// A stream line `{"error": {...}}` ends the stream with that error (v2.md §13).
+/// A stream line `{"error": {...}}` ends the stream with that error.
 fn stream_error(line: &Value) -> Result<()> {
     let Some(err) = line.get("error") else {
         return Ok(());
@@ -1678,7 +1676,7 @@ fn stream_error(line: &Value) -> Result<()> {
     Err(Error::new(code, msg))
 }
 
-/// Log lines (v2.md §9 `Log`, NDJSON): `--json` prints each line unchanged; otherwise
+/// Log lines (`Log`, NDJSON): `--json` prints each line unchanged; otherwise
 /// `TIME POD [stderr] MESSAGE`. A daemon that stops ends its streams as it ends one whose pod
 /// is gone, so after the last line the daemon must still answer, else the stream was cut.
 async fn stream_logs(g: &Global, cl: &Client, path: &str) -> Result<()> {
@@ -1801,7 +1799,7 @@ pub async fn cluster_webhook(g: &Global, c: ClusterWebhookCmd) -> Result<()> {
 
 const LOCAL_WEBHOOKS: &str = "/v3/local/webhooks";
 
-/// Daemon-local webhooks (v2.md §11.13): 1.0.0 shapes over the local socket.
+/// Daemon-local webhooks: shapes over the local socket.
 pub async fn webhook(g: &Global, c: WebhookCmd) -> Result<()> {
     let cl = local_client();
     match c {
@@ -2150,7 +2148,7 @@ pub async fn machine(g: &Global, c: MachineCmd) -> Result<()> {
     Ok(())
 }
 
-/// The two-step issuance of v2.md §11.6: create (inactive), then `:confirm` right away
+/// Two-step token issuance: create (inactive), then `:confirm` right away
 /// (retried with the same key while the daemon cannot answer; an unconfirmed token is
 /// collected after 5 minutes and is never usable).
 async fn issue_token(cl: &Client, path: &str, body: &Value) -> Result<Value> {
@@ -2253,7 +2251,7 @@ fn app_row(a: &Value) -> Value {
     })
 }
 
-/// A `Deployment` (v2.md §10.1): the action, revision and the changes.
+/// A `Deployment`: the action, revision and the changes.
 fn print_deployment(d: &Value) {
     println!(
         "{} {}: {} (revision {}, deployment {})",
@@ -2308,7 +2306,7 @@ fn print_review(v: &Value) {
 }
 
 /// Polls `GET /v3/deployments/{id}` every second until `ready` (Ok), `failed`, `superseded`
-/// or `stopped` (errors), or `deadline_ms` passes (v2.md §10.2).
+/// or `stopped` (errors), or `deadline_ms` passes.
 async fn wait_deployment(cl: &Client, id: &str, deadline_ms: u64) -> Result<Value> {
     let path = format!("/v3/deployments/{}", encode(id));
     let deadline = tokio::time::Instant::now() + Duration::from_millis(deadline_ms);

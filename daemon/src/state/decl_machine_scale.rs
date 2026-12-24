@@ -1,5 +1,5 @@
 //! The cluster's bounds on its workers as a declaration (`MachineScale`): one `decl` row (kind
-//! and id `machine_scale`, `{"min", "max"}`) with its history in `revision_v2`, and the
+//! and id `machine_scale`, `{"min", "max"}`) with its history in `declaration_revision`, and the
 //! `machine_scale` row the leader's shortage and idle passes read (`state::shortage`).
 //! Deploying the same bounds again is `unchanged`.
 //!
@@ -8,15 +8,13 @@
 //! `MachineScale` while one exists is a `conflict`.
 
 use super::apply::Ctx;
-use super::decl_connection::{change, decl_row, delete_decl_row, write_decl_row};
-use super::deploy::{
-    append_revision, bump_cluster_revision, check_expected_revision, record_deployment,
-};
+use super::decl::{change, decl_row, delete_decl_row, write_decl_row};
+use super::deploy::{append_revision, bump_cluster_revision, cluster_revision, record_deployment};
 use super::shortage::MachineBounds;
 use super::{StateReader, db};
+use crate::contract::{normalize, wire};
 use crate::error::{Error, Result};
 use crate::types::*;
-use crate::v2::{normalize, wire};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Value, json};
 
@@ -38,19 +36,14 @@ pub(crate) fn bounds(c: &Connection) -> Result<Option<MachineBounds>> {
     )
 }
 
-/// `DeployDecl` of kind `machine_scale`: compare-and-commit inside apply.
-pub(super) fn deploy(
-    ctx: &Ctx<'_>,
-    id: &str,
-    declared: &Value,
-    expected_revision: Option<u64>,
-) -> Response {
+/// `Batch deployment` of kind `machine_scale`: compare-and-commit inside apply.
+pub(super) fn deploy(ctx: &Ctx<'_>, id: &str, declared: &Value) -> Response {
     if id != ID {
         return Err(Error::invalid(
             "the machine scale's id is \"machine_scale\"",
         ));
     }
-    let current = check_expected_revision(ctx.c, expected_revision)?;
+    let current = cluster_revision(ctx.c)?;
     let spec: wire::MachineScale = wire::from_value(declared)?;
     let n = normalize::machine_scale(&spec)?;
     let stored = decl_row(ctx.c, KIND, ID)?;
@@ -81,13 +74,13 @@ pub(super) fn deploy(
 
 /// `RemoveDecl` of kind `machine_scale`: idempotent (`removed: false` when none is deployed),
 /// refused while a responder for `capacity.needed` exists.
-pub(super) fn remove(ctx: &Ctx<'_>, id: &str, expected_revision: Option<u64>) -> Response {
+pub(super) fn remove(ctx: &Ctx<'_>, id: &str) -> Response {
     if id != ID {
         return Err(Error::invalid(
             "the machine scale's id is \"machine_scale\"",
         ));
     }
-    let current = check_expected_revision(ctx.c, expected_revision)?;
+    let current = cluster_revision(ctx.c)?;
     if decl_row(ctx.c, KIND, ID)?.is_none() {
         return Ok(Outcome::Removed {
             revision: current,

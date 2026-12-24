@@ -1,6 +1,6 @@
 """JSON helpers for run.sh. Reads the output of an `nca --json ...` command on stdin.
 
-Lists are `{"items": [...], "next_page_token": null}` (admin API v2); streams (`app logs`,
+Lists are `{"items": [...], "next_page_token": null}` (admin API v3); streams (`app logs`,
 `cron run logs`) are one JSON object per line.
 
   lj.py get KEY [KEY...]      print the first present top-level key (string or JSON)

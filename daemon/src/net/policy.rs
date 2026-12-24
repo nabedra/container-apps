@@ -38,9 +38,6 @@ pub(super) const OVERLAY_AUTH_TABLE: &str = "nca_overlay_auth";
 /// and does not replace it (DECISIONS 50: start-up reconciles by difference).
 pub(super) const FINGERPRINT_CHAIN: &str = "fingerprint";
 const FINGERPRINT_PREFIX: &str = "nca ";
-/// A set that only daemons up to 1.2.4 write into the policy table (`into` since then).
-pub(super) const SET_BEFORE_1_2_5: &str = "to";
-
 /// 64-bit FNV-1a of `text`, as 16 hex digits.
 pub(super) fn fingerprint_of(text: &str) -> String {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
@@ -131,7 +128,7 @@ pub(super) fn render_startup_guards(
 /// existing full policy remains installed until the feed replaces it.
 fn render_startup(block: Ipv4Net, pod_cidr: Option<Ipv4Net>, bridge: &str) -> String {
     let block = block.trunc();
-    // Caddy uses host networking and can outlive the daemon. A reply with a current view
+    // The ingress runs on the host and can outlive the daemon. A reply with a current view
     // is required before it can proxy to remote pod addresses again.
     let output = pod_cidr.map_or_else(String::new, |cidr| {
         format!(
@@ -512,7 +509,7 @@ fn link_local_rule(pods: &str, handlers: &[Ipv4Addr]) -> String {
     )
 }
 
-/// The ingress proxy (Caddy, on the host network) listens on 80/tcp, 443/tcp and 443/udp of
+/// The ingress listens on TCP ports 80 and 443. Reserve UDP port 443 as well on
 /// every address, the bridge gateway included. A pod calls a route at a machine's host
 /// address, as any client does; at the gateway, where pods reach only the resolver (53) and
 /// the API (7400), traffic arriving on `ifaces` to those ports is refused: a TCP reset, an

@@ -104,7 +104,7 @@ impl ClusterDelivery {
     }
 }
 
-/// 1.1.0 (v2.md §14): one event per request, in event order per webhook (stop-and-wait on the
+/// 1.1.0: one event per request, in event order per webhook (stop-and-wait on the
 /// committed cursor), at least once. Every attempt is granted by a committed `Claim`, which
 /// also counts it in the replicated delivery log, so a new leader continues the count and the
 /// backoff: at most [`MAX_ATTEMPTS`] attempts in all, then the delivery is `failed` (dead
@@ -241,10 +241,7 @@ async fn deliver_webhook(
 
         // This response authorizes exactly one ordinary HTTP request. A timed-out
         // proposal response authorizes none. We never load reusable grants from disk.
-        let secret = match &grant.encrypted_secret {
-            Some(ciphertext) => Some(local_data_key(&ctx.local)?.open(ciphertext)?),
-            None => None,
-        };
+        let secret = local_data_key(&ctx.local)?.open(&grant.encrypted_secret)?;
         let envelope = crate::events::envelope(&cluster_id, &grant.event);
         let policy = targets
             .as_ref()
@@ -253,7 +250,7 @@ async fn deliver_webhook(
             &ctx.cfg,
             policy,
             &grant.webhook.url,
-            secret.as_deref(),
+            &secret,
             &envelope,
             &delivery_id(name, grant.event.seq),
             &mut connection,

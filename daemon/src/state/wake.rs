@@ -9,9 +9,9 @@
 //! from zero: it is idempotent, so any number of concurrent requests start one pod. The leader's
 //! autoscaler (`scaling::sleep`) stops the last pod again after a quiet cooldown.
 
-use super::{StateReader, activation, apply::Ctx, blueprint, db, deploy};
+use super::{StateReader, activation, apply::Ctx, db, deploy, workloads};
+use crate::contract::wire;
 use crate::types::*;
-use crate::v2::wire;
 use crate::{Error, Result};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::Value;
@@ -80,7 +80,7 @@ pub(super) fn check_incoming(c: &Connection, id: &str, declared: &Value) -> Resu
 pub(super) fn wake(ctx: &Ctx<'_>, app: &str) -> Response {
     let result = decide(ctx.c, ctx.at, app)?;
     if result == WakeResult::Started {
-        blueprint::scale(ctx, app, deploy::MAIN_POD, 1, true, None)?;
+        workloads::scale(ctx, app, deploy::MAIN_POD, 1, None)?;
     }
     Ok(Outcome::Wake { result })
 }
@@ -112,7 +112,7 @@ fn decide(c: &Connection, now: Millis, app: &str) -> Result<WakeResult> {
     {
         return Ok(WakeResult::Expired);
     }
-    if a.stopped || pod.stopped {
+    if a.stopped {
         return Ok(WakeResult::Stopped);
     }
     if pod.replicas > 0 {

@@ -7,24 +7,16 @@
 //! /v3/tokens/{id}` does not know it (`state::tokens`). [`put`] writes both rows, [`remove`]
 //! deletes both. A backup holds neither (`cluster::strip_credentials`), so a restored cluster is
 //! under no website's control.
-//!
-//! **Older daemons.** A daemon before [`SINCE`] can decode none of the three commands: as a
-//! follower it refuses the entry and everything after it, and with the entry in its own log it
-//! does not start again. So the leader proposes none of them while such a daemon may be in the
-//! cluster ([`StateReader::older_daemon`], asked in `raft::write_entry_at`, which every
-//! proposal passes).
 
 use super::apply::Ctx;
 use super::{StateReader, db, tokens};
+use crate::contract::wire::Scope;
 use crate::error::{Error, Result};
 use crate::types::*;
-use crate::v2::wire::Scope;
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
 /// What the id of a link, and of its token row, starts with.
 pub const ID_PREFIX: &str = "link_";
-/// The first version whose daemons know the link commands.
-pub const SINCE: &str = "1.2.5";
 
 /// One link, its secrets sealed with the cluster data key.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -102,7 +94,7 @@ pub(crate) fn put(ctx: &Ctx<'_>, link: &NewLink<'_>) -> Response {
         .filter(|s| !matches!(s, Scope::JoinAsWorker | Scope::JoinAsController))
         .ok_or_else(|| Error::invalid(format!("a link cannot have scope {:?}", link.scope)))?;
     let labels = if scope == Scope::Deploy {
-        crate::v3::deployment_grants(ctx.c, link.workloads)?
+        crate::contract::declarations::deployment_grants(ctx.c, link.workloads)?
     } else {
         Labels::new()
     };
@@ -110,19 +102,9 @@ pub(crate) fn put(ctx: &Ctx<'_>, link: &NewLink<'_>) -> Response {
         ctx,
         &TokenId(link.id.to_string()),
         link.token_hash,
-        crate::auth::Role::of_scope(scope).as_str(),
         None,
         None,
-        None,
-        Some(&TokenV2 {
-            scope: scope.as_str().to_string(),
-            state: TokenState::Active,
-            labels,
-            created_by: None,
-            pending_until: None,
-            sealed_response: None,
-            run: None,
-        }),
+        &TokenGrant::active(scope, labels),
     )?;
     ctx.c.execute(
         "INSERT INTO link (id, url, name, code_hash, code, key, state, created_at)

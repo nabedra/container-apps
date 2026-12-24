@@ -1,6 +1,6 @@
 //! Owner: P8 (handlers). The leader's [`HandlerTask`]: for each app with handlers and no run
 //! in flight, the next matching event after its cursor becomes a `StartHandlerRun`
-//! (change-map 2.6, v2.md §15).
+//! (change-map 2.6).
 //!
 //! Everything the task decides comes from committed state (`state::handlers`): the app's
 //! cursor, its run in flight and that run's latest attempt. Per app, one pass does one of:
@@ -15,7 +15,7 @@
 //!   `StartHandlerRun`, which also replaces the key); else `AckHandler { gave_up }`;
 //! - it was preempted (its controller drained or left, COR-019): the next attempt at once,
 //!   with a new key (`StartHandlerRun`; the job pass never starts a handler run's attempt
-//!   with the key of the one before, v2.md §15);
+//!   with the key of the one before);
 //! - the app was stopped: `AckHandler { stopped }` (the event goes again after a start);
 //! - the handler was removed or the run cancelled: `AckHandler { gave_up }`.
 //!

@@ -1,7 +1,7 @@
 //! One replicated clock per app, independent of pod generations and replica counts.
 //! The Raft index of deployment or explicit resume fences receipts from earlier runs.
 
-use super::{alloc, apply::Ctx, blueprint, db, deploy};
+use super::{alloc, apply::Ctx, db, deploy, workloads};
 use crate::leader::{LeaderContext, LeaderTask};
 use crate::types::*;
 use crate::{Error, Result};
@@ -181,7 +181,7 @@ pub(super) fn expire(
     {
         return Ok(Outcome::Ignored);
     }
-    blueprint::set_stopped(ctx, app, None, true, None)?;
+    workloads::set_stopped(ctx, app, true, None)?;
     ctx.c.execute(
         "UPDATE app_activation SET reason = 'max_runtime' WHERE app = ?1",
         [app],

@@ -5,9 +5,7 @@
 //!   the image was missing: the machine reconciler's pulls and a controller's handler
 //!   pre-pulls, always `repo@sha256:..` (a pinned image is pulled by its digest), kept in
 //!   Docker's short form. An image already on the machine when the daemon wanted it is not
-//!   recorded, and neither is a pull by tag (the proxy's Caddy and CoreDNS images, a leader's
-//!   tag resolution): those are never removed. Images pulled before 1.2.2 are not listed and
-//!   stay.
+//!   recorded. Pulls by tag for leader tag resolution also stay outside this collection.
 //! - Shared with the operator. Right before a removal the image's names are read. A tag, or a
 //!   repository digest this machine did not record, means the operator has the image too (a
 //!   `docker tag` on it, a pull of it by tag before or after the daemon's): the machine forgets
@@ -585,7 +583,7 @@ mod tests {
             owned_reference(&format!("acme/web@{d}")),
             Some(format!("acme/web@{d}"))
         );
-        assert_eq!(owned_reference("caddy:2.10.2"), None);
+        assert_eq!(owned_reference("busybox:1.36"), None);
         let locks = ImageLocks::default();
         let image = ImageRef(format!("busybox:1.36@{d}"));
         let hold = locks.hold(&image).expect("no removal runs");

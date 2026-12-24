@@ -6,15 +6,10 @@
 //! [`HousekeepingTask`] proposes `WebhookCommand::Trim` (never past the lowest webhook cursor)
 //! and `ExpireIdempotency`.
 //!
-//! Cursor semantics (`WatchNoGap`): a cursor `c` means "every event up to `c` was seen".
-//! Reading from `c > 0` when event `c + 1` was trimmed is `not_found`, never a silent gap;
-//! `c = 0` reads from the oldest kept event. The persisted floor detects stale cursors
-//! even when housekeeping has trimmed every cluster event.
-//!
-//! (1.1.0, P5) `GET /v3/events` reads through the `*_v2` methods: a stale cursor is
-//! `cursor_expired` (410) instead, an explicit `cursor=0` is checked like any other, only the
-//! v2.md §12 catalog types are served, and [`envelope`] renders the §12.1 object that watch,
-//! webhooks and `NCA_EVENT` share. The dispatcher of daemon webhooks keeps the 1.0.0 behaviour above.
+//! A public cursor means every event through that id was seen. A stale cursor, including
+//! an explicit zero, returns `cursor_expired`. Omitting the cursor starts a page at the
+//! oldest retained event and a watch at the current head. Daemon webhook delivery uses
+//! zero as its initial position and handles retention gaps locally.
 
 use crate::Result;
 use crate::error::Error;
@@ -53,46 +48,34 @@ pub fn type_matches(types: &[String], t: &str) -> bool {
         })
 }
 
-/// Which contract a read follows.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Api {
-    /// The dispatcher of daemon webhooks (1.0.0): a stale cursor is `not_found`; cursor 0
-    /// reads from the oldest kept event; every stored type is returned.
-    V1,
-    /// v2.md §12-§13: a cursor below the retained floor is `410 cursor_expired`, cursor 0
-    /// included; only the 1.1.0 catalog (`event_type::CURRENT`) is returned, so a type §12
-    /// removed never reaches a v2 reader even if an engine path still commits it.
-    V2,
-    /// [`Api::V2`] for a page without a cursor: from the oldest retained event.
-    V2FromOldest,
+/// A local webhook dispatches stored daemon events. Admin reads serve only public types.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ReadMode {
+    LocalWebhook,
+    Public,
 }
 
-impl Api {
+impl ReadMode {
     fn stale(self, cursor: u64, oldest: i64) -> Error {
         let m = format!("cursor {cursor} is older than the oldest retained event {oldest}");
         match self {
-            Api::V1 => Error::not_found(m),
-            Api::V2 | Api::V2FromOldest => Error::cursor_expired(format!(
+            Self::LocalWebhook => Error::not_found(m),
+            Self::Public => Error::cursor_expired(format!(
                 "{m}; events were trimmed after the retention period: start a new watch \
                  without a cursor"
             )),
         }
     }
 
-    fn checks(self, cursor: u64) -> bool {
-        self == Api::V2 || cursor > 0
-    }
-
     fn matches(self, types: &[String], t: &str) -> bool {
-        (self == Api::V1 || crate::types::event_type::CURRENT.contains(&t))
-            && type_matches(types, t)
+        (self == Self::LocalWebhook || event_type::is_public(t)) && type_matches(types, t)
     }
 }
 
-/// v2.md §13.1 `types` query: a comma list of §12 types or `<prefix>.*` patterns (`*` = all),
+/// `types` query: a comma-separated list of event types or `<prefix>.*` patterns (`*` = all),
 /// at most 64, deduplicated and sorted. Anything else is `invalid` (a typo would otherwise
 /// watch nothing, silently).
-pub fn parse_v2_types(raw: Option<&str>) -> Result<Vec<String>> {
+pub fn parse_types(raw: Option<&str>) -> Result<Vec<String>> {
     let mut types: Vec<String> = raw
         .unwrap_or("")
         .split(',')
@@ -103,7 +86,7 @@ pub fn parse_v2_types(raw: Option<&str>) -> Result<Vec<String>> {
         return Err(Error::invalid("types: at most 64 event types or patterns"));
     }
     for t in &types {
-        if !valid_v2_filter(t) {
+        if !valid_filter(t) {
             return Err(Error::invalid_at(
                 "types",
                 format!("unknown event type or pattern {t:?}"),
@@ -115,26 +98,26 @@ pub fn parse_v2_types(raw: Option<&str>) -> Result<Vec<String>> {
     Ok(types)
 }
 
-/// A §12 type, `*`, or `<prefix>.*` where some §12 type starts with `<prefix>.`.
-pub fn valid_v2_filter(t: &str) -> bool {
-    use crate::types::event_type::CURRENT;
+/// A catalog type, `*`, or `<prefix>.*` where some catalog type starts with `<prefix>.`.
+pub fn valid_filter(t: &str) -> bool {
+    use crate::types::event_type::PUBLIC;
     t == "*"
-        || CURRENT.contains(&t)
+        || event_type::is_public(t)
         || t.strip_suffix(".*").is_some_and(|p| {
             !p.is_empty()
-                && CURRENT
+                && PUBLIC
                     .iter()
                     .any(|c| c.strip_prefix(p).is_some_and(|r| r.starts_with('.')))
         })
 }
 
-/// The committed key that carries an event's envelope subject when its §12.2 `data` does not
+/// The committed key that carries an event's envelope subject when its `data` does not
 /// name it (the `run.*` events: the cron's app and the attempt's machine are not `data`
 /// keys). [`envelope`] reads it and never shows it.
 const SUBJECT_KEY: &str = "_subject";
 
 /// `data` with the envelope subject attached under [`SUBJECT_KEY`], for an event type whose
-/// §12.2 `data` does not carry `app_id`/`machine_id` although the event is about an app or a
+/// `data` does not carry `app_id`/`machine_id` although the event is about an app or a
 /// machine. Every reader renders events through [`envelope`], which moves it out of `data`.
 pub fn with_subject(
     mut data: serde_json::Value,
@@ -150,9 +133,9 @@ pub fn with_subject(
     data
 }
 
-/// The `app_id` and `machine_id` an event is about (v2.md §12.1): the subject attached with
+/// The `app_id` and `machine_id` an event is about: the subject attached with
 /// [`with_subject`] when there is one, else the payload's `app_id` and `machine_id` (every
-/// §12.2 type whose subject is an app or a machine names it so).
+/// catalog type whose subject is an app or a machine names it so).
 pub fn subject(data: &serde_json::Value) -> (Option<String>, Option<String>) {
     let s = |from: &serde_json::Value, k: &str| {
         from.get(k)
@@ -164,16 +147,16 @@ pub fn subject(data: &serde_json::Value) -> (Option<String>, Option<String>) {
     (s(from, "app_id"), s(from, "machine_id"))
 }
 
-/// The v2.md §12.1 envelope of a committed event: one object, identical in `watch`,
+/// The envelope of a committed event: one object, identical in `watch`,
 /// webhook bodies and handler pods' `NCA_EVENT`. Webhook delivery and handler runs render
 /// events with this function.
-pub fn envelope(cluster_id: &str, e: &Event) -> crate::v2::wire::Event {
+pub fn envelope(cluster_id: &str, e: &Event) -> crate::contract::wire::Event {
     let (app_id, machine_id) = subject(&e.data);
     let mut data = e.data.clone();
     if let Some(map) = data.as_object_mut() {
         map.remove(SUBJECT_KEY);
     }
-    crate::v2::wire::Event {
+    crate::contract::wire::Event {
         id: e.seq,
         cursor: e.seq,
         event_type: e.event_type.clone(),
@@ -208,8 +191,8 @@ fn scan_after_cursor_check(
     let result = scan_snapshot(
         conn,
         table,
-        Api::V1,
-        cursor,
+        ReadMode::LocalWebhook,
+        (cursor > 0).then_some(cursor),
         types,
         limit,
         false,
@@ -221,21 +204,54 @@ fn scan_after_cursor_check(
 fn scan_api(
     conn: &std::sync::Mutex<rusqlite::Connection>,
     table: &str,
-    api: Api,
     cursor: u64,
     types: &[String],
     limit: u32,
 ) -> Result<(Vec<Event>, u64)> {
-    let result = scan_snapshot(conn, table, api, cursor, types, limit, false, || {})?;
+    let result = scan_snapshot(
+        conn,
+        table,
+        ReadMode::Public,
+        Some(cursor),
+        types,
+        limit,
+        false,
+        || {},
+    )?;
     Ok((result.items, result.frontier))
+}
+
+fn check_floor(
+    snapshot: &rusqlite::Connection,
+    table: &str,
+    mode: ReadMode,
+    cursor: u64,
+) -> Result<()> {
+    let oldest: Option<i64> = if table == "event" {
+        snapshot.query_row(
+            "SELECT MAX(
+                COALESCE((SELECT value FROM state_meta WHERE key = 'event_floor'), 0),
+                COALESCE((SELECT MIN(seq) FROM event), 0))",
+            [],
+            |r| r.get(0),
+        )?
+    } else {
+        snapshot.query_row("SELECT MIN(seq) FROM local_event", [], |r| r.get(0))?
+    };
+    if let Some(o) = oldest {
+        if cursor.saturating_add(1) < o as u64 {
+            return Err(mode.stale(cursor, o));
+        }
+    }
+    Ok(())
 }
 
 #[allow(clippy::too_many_arguments)]
 fn scan_snapshot(
     conn: &std::sync::Mutex<rusqlite::Connection>,
     table: &str,
-    api: Api,
-    cursor: u64,
+    mode: ReadMode,
+    cursor: Option<u64>,
     types: &[String],
     limit: u32,
     detect_continuation: bool,
@@ -247,24 +263,10 @@ fn scan_snapshot(
     // The writer uses a separate WAL connection. The reader mutex does not
     // stop it from committing a trim between the floor check and event reads.
     let snapshot = conn.unchecked_transaction()?;
-    if api.checks(cursor) {
-        let oldest: Option<i64> = if table == "event" {
-            snapshot.query_row(
-                "SELECT MAX(
-                    COALESCE((SELECT value FROM state_meta WHERE key = 'event_floor'), 0),
-                    COALESCE((SELECT MIN(seq) FROM event), 0))",
-                [],
-                |r| r.get(0),
-            )?
-        } else {
-            snapshot.query_row("SELECT MIN(seq) FROM local_event", [], |r| r.get(0))?
-        };
-        if let Some(o) = oldest {
-            if cursor.saturating_add(1) < o as u64 {
-                return Err(api.stale(cursor, o));
-            }
-        }
+    if let Some(cursor) = cursor {
+        check_floor(&snapshot, table, mode, cursor)?;
     }
+    let cursor = cursor.unwrap_or_default();
     after_cursor_check();
     if cursor > i64::MAX as u64 {
         return Ok(Scan {
@@ -294,7 +296,7 @@ fn scan_snapshot(
             let (seq, t, ts, data) = row?;
             n += 1;
             scanned = seq as u64;
-            if api.matches(types, &t) {
+            if mode.matches(types, &t) {
                 out.push(Event {
                     seq: seq as u64,
                     event_type: t,
@@ -337,8 +339,7 @@ fn scan_snapshot(
 fn page_api(
     conn: &std::sync::Mutex<rusqlite::Connection>,
     table: &str,
-    api: Api,
-    cursor: u64,
+    cursor: Option<u64>,
     types: &[String],
     limit: u32,
 ) -> Result<Page<Event>> {
@@ -350,7 +351,7 @@ fn page_api(
     } = scan_snapshot(
         conn,
         table,
-        api,
+        ReadMode::Public,
         cursor,
         types,
         limit.saturating_add(1),
@@ -395,20 +396,13 @@ mod wal_integration {
                 .unwrap();
             replies.pop().unwrap().unwrap()
         };
-        apply(
-            2,
-            1,
-            Command::WebhookProtocol {
-                action: WebhookCommand::Activate { membership_idx: 1 },
-            },
-        );
-        for idx in 3..=5 {
+        for idx in 2..=4 {
             apply(idx, 2, event("pod.ready", serde_json::Value::Null));
         }
 
         let (page, cursor) = scan_after_cursor_check(&reader.conn, "event", 1, &[], 10, || {
             apply(
-                6,
+                5,
                 4,
                 Command::WebhookProtocol {
                     action: WebhookCommand::Trim { cutoff: 3 },
@@ -488,8 +482,6 @@ impl EventLog {
         scan(&self.local.conn, "local_event", cursor, types, limit)
     }
 
-    // ───────────── v2 (P5, v2.md §12-§13.1) ─────────────
-
     /// The id of the newest committed event (0 before the first): where a watch without a
     /// cursor starts ("from now"). Ids are never reused, even after a trim.
     pub fn head(&self, daemon: bool) -> Result<u64> {
@@ -511,58 +503,56 @@ impl EventLog {
         Ok(head.max(0) as u64)
     }
 
-    /// One v2 page: events with `id > cursor` (no cursor: from the oldest retained event),
+    /// One page: events with `id > cursor` (no cursor: from the oldest retained event),
     /// catalog types only; `410 cursor_expired` for a cursor below the retained floor.
-    pub fn page_v2(
+    pub fn page(
         &self,
         cursor: Option<u64>,
         types: &[String],
         limit: u32,
         daemon: bool,
     ) -> Result<Page<Event>> {
-        let (api, from) = match cursor {
-            Some(c) => (Api::V2, c),
-            None => (Api::V2FromOldest, 0),
-        };
         if daemon {
-            page_api(&self.local.conn, "local_event", api, from, types, limit)
+            page_api(&self.local.conn, "local_event", cursor, types, limit)
         } else {
-            page_api(&self.state()?.conn, "event", api, from, types, limit)
+            page_api(&self.state()?.conn, "event", cursor, types, limit)
         }
     }
 
     /// `410 cursor_expired` if `cursor` is below the retained floor (checked before a
     /// stream starts, so an expired cursor never opens a stream).
-    pub fn check_cursor_v2(&self, cursor: u64, daemon: bool) -> Result<()> {
-        if daemon {
-            scan_api(&self.local.conn, "local_event", Api::V2, cursor, &[], 1)?;
+    pub fn check_cursor(&self, cursor: u64, daemon: bool) -> Result<()> {
+        let (conn, table) = if daemon {
+            (&self.local.conn, "local_event")
         } else {
-            scan_api(&self.state()?.conn, "event", Api::V2, cursor, &[], 1)?;
-        }
-        Ok(())
+            (&self.state()?.conn, "event")
+        };
+        let conn = conn
+            .lock()
+            .map_err(|_| Error::internal("database lock poisoned"))?;
+        check_floor(&conn, table, ReadMode::Public, cursor)
     }
 
-    /// v2 stream of committed events with `id > cursor`, catalog types matching `types`, in
+    /// A stream of committed events with `id > cursor`, catalog types matching `types`, in
     /// order, never skipping: trimming past the reader ends it with `cursor_expired`. Every
     /// controller in the Raft group serves the same stream from its own applied state (the
     /// event table, ids and trims are part of the replicated state machine), woken by each
     /// applied entry; a controller outside the group relays the request to a voter.
-    pub fn watch_v2(
+    pub fn watch(
         &self,
         cursor: u64,
         types: Vec<String>,
         daemon: bool,
     ) -> tokio::sync::mpsc::Receiver<Result<Event>> {
         if daemon {
-            self.watch_local_api(Api::V2, cursor, types)
+            self.watch_local(cursor, types)
         } else {
-            self.watch_api(Api::V2, cursor, types)
+            self.watch_cluster(cursor, types)
         }
     }
 
-    fn watch_api(
+    fn watch_cluster(
         &self,
-        api: Api,
         cursor: u64,
         types: Vec<String>,
     ) -> tokio::sync::mpsc::Receiver<Result<Event>> {
@@ -580,14 +570,7 @@ impl EventLog {
                 // Mark the current applied index seen before reading, so a commit that
                 // lands during the read wakes the next wait.
                 changes.borrow_and_update();
-                match scan_api(
-                    &state.conn,
-                    "event",
-                    api,
-                    cursor,
-                    &types,
-                    WATCH_BUFFER as u32,
-                ) {
+                match scan_api(&state.conn, "event", cursor, &types, WATCH_BUFFER as u32) {
                     Ok((events, scanned)) => {
                         for e in events {
                             if tx.send(Ok(e)).await.is_err() {
@@ -613,9 +596,8 @@ impl EventLog {
         rx
     }
 
-    fn watch_local_api(
+    fn watch_local(
         &self,
-        api: Api,
         cursor: u64,
         types: Vec<String>,
     ) -> tokio::sync::mpsc::Receiver<Result<Event>> {
@@ -627,7 +609,6 @@ impl EventLog {
                 match scan_api(
                     &local.conn,
                     "local_event",
-                    api,
                     cursor,
                     &types,
                     WATCH_BUFFER as u32,

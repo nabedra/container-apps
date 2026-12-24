@@ -1,4 +1,4 @@
-"""Units and shared type aliases (wire: ``docs/api/v3.md`` §1).
+"""Units and shared type aliases (wire: ``docs/api/v3.md``).
 
 The spec and result modules import exactly these names:
 
@@ -80,7 +80,7 @@ _EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 
 
 def invalid(path: str, reason: str) -> ValidationError:
-    """A ``ValidationError`` for ``path`` with the §5 message form ``"<path>: <reason>"``."""
+    """A ``ValidationError`` for ``path`` with the message form ``"<path>: <reason>"``."""
     return ValidationError(f"{path}: {reason}" if path else reason, path=path or None)
 
 

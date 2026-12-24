@@ -2,7 +2,7 @@
 //! the event-log commands (rule "Events and webhooks").
 
 use super::db;
-use super::{alloc, blueprint, jobs, machines};
+use super::{alloc, jobs, machines, workloads};
 use crate::error::{Error, ErrorCode, Result};
 use crate::types::*;
 use rusqlite::{Connection, OptionalExtension, params};
@@ -72,7 +72,7 @@ pub(crate) fn run(
             )
             .optional()?;
         if let Some((token, hash, response)) = stored {
-            super::volumes_v2::authorize(c, term, entry.at, &entry.command)?;
+            super::volumes::authorize(c, term, entry.at, &entry.command)?;
             if let Command::DeployResources { batch } = &entry.command {
                 super::batch::authorize(c, batch, entry.at)?;
             }
@@ -107,7 +107,6 @@ pub(crate) fn run(
         super::lifecycle::observe(&ctx, &entry.command, &outcome)?;
         // Decision 57: the pod addresses this entry released carry its time.
         alloc::stamp_released(&ctx)?;
-        super::rollout::forget_replaced(&ctx)?;
         Ok(outcome)
     });
     match &response {
@@ -120,24 +119,11 @@ pub(crate) fn run(
         let storable = !matches!(&response, Err(e) if e.code == ErrorCode::Unavailable);
         if storable {
             let retained = match (&entry.command, &response) {
-                (
-                    Command::PutToken {
-                        id,
-                        role,
-                        expires_at,
-                        uses_left,
-                        ..
-                    },
-                    Ok(Outcome::Done),
-                ) => serde_json::to_string(&Ok::<_, Error>(Outcome::Replayed {
-                    response: serde_json::json!({
-                        "type": "done",
-                        "id": id,
-                        "role": role,
-                        "expires_at": expires_at,
-                        "uses_left": uses_left,
-                    }),
-                }))?,
+                (Command::PutToken { id, .. }, Ok(Outcome::Done)) => {
+                    serde_json::to_string(&Ok::<_, Error>(Outcome::Replayed {
+                        response: serde_json::json!({"id": id}),
+                    }))?
+                }
                 (
                     Command::RecordJobAttempt {
                         job,
@@ -152,11 +138,6 @@ pub(crate) fn run(
                 ) => serde_json::to_string(&Ok::<_, Error>(Outcome::Replayed {
                     response: serde_json::json!({"type": "done", "run_id": run, "job": job}),
                 }))?,
-                // The committed version goes to the proposer only (CON-019): the retained
-                // answer, and so the wire `result` of a replay, stays the `done` it always was.
-                (Command::PutSecret { .. }, Ok(Outcome::SecretVersion { .. })) => {
-                    serde_json::to_string(&Ok::<_, Error>(Outcome::Done))?
-                }
                 _ => serde_json::to_string(&response)?,
             };
             c.execute(
@@ -170,22 +151,10 @@ pub(crate) fn run(
 }
 
 fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
-    super::volumes_v2::authorize(ctx.c, ctx.term, ctx.at, command)?;
+    super::volumes::authorize(ctx.c, ctx.term, ctx.at, command)?;
     match command {
         Command::InfrastructureAction { .. } => {
             Err(Error::invalid("unexpected nested infrastructure command"))
-        }
-        Command::ActivateLifecycleEvents { membership_idx } => {
-            super::lifecycle::activate(ctx, *membership_idx)
-        }
-        Command::ActivateMachineSuspicion { membership_idx } => {
-            super::suspicion::activate(ctx, *membership_idx)
-        }
-        Command::ActivateCellLifecycle { membership_idx } => {
-            super::cells::activate(ctx, *membership_idx)
-        }
-        Command::ActivateWorkerReceipts { membership_idx } => {
-            super::worker_receipts::activate(ctx, *membership_idx)
         }
         Command::RecordPodStart {
             machine,
@@ -205,26 +174,8 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
         Command::RecordPodRestart { machine, restart } => {
             super::restart_receipts::record(ctx, *machine, restart)
         }
-        Command::ActivateRouteReceipts { membership_idx } => {
-            super::route_receipts::activate(ctx, *membership_idx)
-        }
         Command::RecordRouteReady { machine, route } => {
             super::route_receipts::record_ready(ctx, *machine, route)
-        }
-        Command::ActivateVolumeReceipts { membership_idx } => {
-            super::volume_receipts::activate(ctx, *membership_idx)
-        }
-        Command::ActivateMachineIdle { membership_idx } => {
-            super::idle_episodes::activate(ctx, *membership_idx)
-        }
-        Command::ActivateJobVolumeReceipts { membership_idx } => {
-            super::job_mounts::activate(ctx, *membership_idx)
-        }
-        Command::ActivatePodRestarts { membership_idx } => {
-            super::restart_receipts::activate(ctx, *membership_idx)
-        }
-        Command::ActivateCellTransitions { membership_idx } => {
-            super::cells::activate_transitions(ctx, *membership_idx)
         }
         Command::RecordVolumeReceipt { machine, receipt } => {
             super::volume_receipts::record(ctx, *machine, receipt)
@@ -257,59 +208,20 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             machine_changed_at,
             term,
         } => super::suspicion::observe(ctx, *machine, *incarnation, *machine_changed_at, *term),
-        Command::ApplyBlueprint {
-            blueprint,
-            expected_revision,
-            prune,
-        } => blueprint::apply_blueprint(ctx, blueprint, *expected_revision, *prune),
-        Command::PutResource {
-            kind,
-            app,
-            name,
-            spec,
-            expected_version,
-            observed_at,
-        } => blueprint::put_resource(
-            ctx,
-            *kind,
-            app.as_deref(),
-            name,
-            spec,
-            *expected_version,
-            *observed_at,
-        ),
-        Command::DeleteResource { kind, app, name } => {
-            blueprint::delete_resource(ctx, *kind, app.as_deref(), name, None)
-        }
-        Command::DeleteResourceIfMatch {
-            kind,
-            app,
-            name,
-            expected_version,
-        } => blueprint::delete_resource(ctx, *kind, app.as_deref(), name, Some(*expected_version)),
-        Command::Rollback {
-            revision,
-            expected_revision,
-        } => blueprint::rollback(ctx, *revision, *expected_revision),
+        Command::InitializeCluster { settings } => super::cluster_config::initialize(ctx, settings),
         Command::ScalePod {
             app,
             pod,
             replicas,
             observed_at,
-        } => blueprint::scale(ctx, app, pod, *replicas, false, *observed_at),
-        Command::ScalePodBounded {
-            app,
-            pod,
-            replicas,
-            observed_at,
-        } => blueprint::scale(ctx, app, pod, *replicas, true, *observed_at),
+        } => workloads::scale(ctx, app, pod, *replicas, *observed_at),
         Command::WakeApp { app } => super::wake::wake(ctx, app),
         Command::RegisterMachine {
             install_id,
             token,
             info,
             recipient_key,
-        } => machines::register(ctx, *install_id, token, info, recipient_key.as_deref()),
+        } => machines::register(ctx, *install_id, token, info, recipient_key),
         Command::SetMachineState {
             id,
             state,
@@ -356,11 +268,6 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             generation,
             verdict,
         } => super::trial::judge(ctx, app, pod, *started, *generation, verdict),
-        Command::PromoteRolloutPod {
-            instance,
-            generation,
-            allocated_at,
-        } => super::rollout::promote_traffic(ctx, instance, *generation, *allocated_at),
         Command::ReleaseUnacknowledged {
             instance,
             generation,
@@ -391,56 +298,26 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             *machine,
             cron.as_ref(),
         ),
-        Command::RecordCronOccurrence {
-            cron,
-            scheduled_at,
-            skipped,
-        } => jobs::record_occurrence(ctx, cron, *scheduled_at, *skipped),
-        Command::ActivateCronReplay { membership_idx } => {
-            jobs::activate_cron_replay(ctx, *membership_idx)
+        Command::RecordCronOccurrence { cron, scheduled_at } => {
+            jobs::record_occurrence(ctx, cron, *scheduled_at)
         }
-        Command::RecordNextCronOccurrence {
-            cron,
-            scheduled_at,
-            fence,
-        } => jobs::record_next_occurrence(ctx, cron, *scheduled_at, *fence),
-        Command::RecoverCron {
-            cron,
-            cutoff,
-            fence,
-        } => jobs::recover_cron(ctx, cron, *cutoff, *fence),
-        Command::AdvanceCronSweep {
-            expected_after,
-            after,
-        } => jobs::advance_cron_sweep(ctx, expected_after.as_ref(), after.as_ref()),
         Command::SetCronPaused { cron, paused } => jobs::set_paused(ctx, cron, *paused),
         Command::PutToken {
             id,
             hash,
-            role,
             expires_at,
             uses_left,
-            scoped_role,
-            v2,
-        } => super::tokens::put_token(
-            ctx,
-            id,
-            hash,
-            role,
-            *expires_at,
-            *uses_left,
-            scoped_role.as_ref(),
-            v2.as_ref(),
-        ),
+            grant,
+        } => super::tokens::put_token(ctx, id, hash, *expires_at, *uses_left, grant),
         Command::RevokeToken { id } => super::tokens::revoke_token(ctx, id),
         Command::PutSecret {
             name,
             ciphertext,
-            v2,
-        } => blueprint::put_secret(ctx, name, ciphertext, v2.as_ref()),
-        Command::DeleteSecret { name } => blueprint::delete_secret(ctx, name),
+            digest,
+        } => workloads::put_secret(ctx, name, ciphertext, digest),
+        Command::DeleteSecret { name } => workloads::delete_secret(ctx, name),
         Command::AppendEvent { event_type, data } => {
-            if event_type == event_type::MACHINE_DRAINED && super::cells::active(ctx.c)? {
+            if event_type == event_type::MACHINE_DRAINED {
                 return Err(Error::forbidden(
                     "machine drain requires a committed drain episode",
                 ));
@@ -464,12 +341,6 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             let seq = ctx.event(event_type, data.clone())?;
             Ok(Outcome::Event { seq })
         }
-        Command::AckWebhook {
-            webhook,
-            cursor,
-            dead_letter,
-        } => ack_webhook(ctx, webhook, *cursor, dead_letter.as_ref()),
-        Command::TrimEvents { before } => trim_events(ctx, *before),
         Command::WebhookProtocol { action } => super::webhook::apply(ctx, action),
         Command::ExpireIdempotency => {
             ctx.c.execute(
@@ -480,48 +351,16 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
         }
         Command::SetStopped {
             app,
-            pod,
             stopped,
             observed_at,
-        } => blueprint::set_stopped(ctx, app, pod.as_deref(), *stopped, *observed_at),
-        Command::Restart {
-            app,
-            pod,
-            observed_at,
-            // (1.1.0, P2) A v2 app's restart also writes its `deployment` row; a 1.0.0 app's is
-            // `blueprint::restart` unchanged.
-        } => super::deploy::restart(ctx, app, pod.as_deref(), *observed_at),
-        // ── 1.1.0 commands: one arm each, calling the owning package's state file.
-        // extend here: P2
+        } => workloads::set_stopped(ctx, app, *stopped, *observed_at),
+        Command::Restart { app, observed_at } => super::deploy::restart(ctx, app, *observed_at),
         Command::DeployResources { batch } => super::batch::apply(ctx, batch),
-        Command::DeployApps {
-            apps,
-            expected_revision,
-            refresh,
-            batch,
-        } => super::deploy::deploy_apps(ctx, apps, *expected_revision, *refresh, *batch),
         Command::RollbackApp {
             app,
             revision,
             expected_revision,
         } => super::deploy::rollback_app(ctx, app, *revision, *expected_revision),
-        // extend here: P2/P4/P5/P10
-        Command::DeployDecl {
-            kind,
-            id,
-            declared,
-            normalized_hash,
-            resolved_images,
-            expected_revision,
-        } => super::decl::deploy_decl(
-            ctx,
-            *kind,
-            id,
-            declared,
-            normalized_hash,
-            resolved_images,
-            *expected_revision,
-        ),
         Command::DisconnectApp {
             id,
             expected_version,
@@ -562,7 +401,7 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             volume_id,
             op,
             payload,
-        } => super::volumes_v2::request(ctx, volume_id, *op, payload),
+        } => super::volumes::request(ctx, volume_id, *op, payload),
         Command::VolumeAnswer { .. } => {
             Err(Error::invalid("a volume callback requires a request ID"))
         }
@@ -570,15 +409,13 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             machine,
             request_id,
             external_id,
-        } => super::volumes_v2::claim_ebs(ctx, *machine, request_id, external_id),
+        } => super::volumes::claim_ebs(ctx, *machine, request_id, external_id),
         Command::AnswerVolumeRequest {
             request_id, answer, ..
-        } => super::volumes_v2::answer(ctx, request_id, answer),
-        Command::RemoveRetainedVolume { volume_id, .. } => {
-            super::volumes_v2::remove(ctx, volume_id)
-        }
+        } => super::volumes::answer(ctx, request_id, answer),
+        Command::RemoveRetainedVolume { volume_id, .. } => super::volumes::remove(ctx, volume_id),
         Command::LocalDiskDeleted { machine, volume_id } => {
-            super::volumes_v2::cleaned(ctx, *machine, volume_id)
+            super::volumes::cleaned(ctx, *machine, volume_id)
         }
         // extend here: P8
         Command::CancelRun { run } => jobs::cancel(ctx, run),
@@ -700,15 +537,9 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
         ),
         Command::RemoveLink { id } => super::links::remove(ctx, id),
         // 1.2.6
-        Command::IngressHandedOver { machine, caddy } => {
-            super::ingress::hand_over(ctx, *machine, *caddy)
+        Command::ReportIngress { machine, reason } => {
+            super::ingress::report(ctx, *machine, reason.as_deref())
         }
-        Command::IngressMove {
-            machine,
-            state,
-            attempt,
-            reason,
-        } => super::ingress::moved(ctx, *machine, *state, *attempt, reason.as_deref()),
         // 1.2.6 automatic certificates
         Command::PutAcmeAccount {
             directory,
@@ -719,13 +550,8 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
         Command::AutomaticCertificate { domain, change } => {
             super::automatic::change(ctx, domain, change)
         }
-        Command::AdoptCertificates {
-            machine,
-            certificates,
-            root,
-        } => super::automatic::adopt(ctx, *machine, certificates, root.as_ref()),
+        Command::SetInternalRoot { root } => super::automatic::set_internal_root(ctx, root),
         Command::CreatePairSecret { id, sealed } => super::pairs::create(ctx, id, sealed),
-        Command::HoldPairSecret { id, machines } => super::pairs::hold(ctx, id, machines),
         Command::Batch { commands } => batch(ctx, commands),
     }
 }
@@ -742,29 +568,11 @@ fn batch(ctx: &Ctx<'_>, commands: &[Command]) -> Response {
     if commands.iter().any(|c| matches!(c, Command::Batch { .. })) {
         return Err(Error::invalid("a batch cannot contain a batch"));
     }
-    if commands.iter().any(|command| {
-        matches!(
-            command,
-            Command::ActivateCronReplay { .. }
-                | Command::ActivateLifecycleEvents { .. }
-                | Command::ActivateMachineSuspicion { .. }
-                | Command::DrainCell { .. }
-                | Command::ActivateCellLifecycle { .. }
-                | Command::ActivateWorkerReceipts { .. }
-                | Command::ActivateRouteReceipts { .. }
-                | Command::ActivateVolumeReceipts { .. }
-                | Command::ActivateMachineIdle { .. }
-                | Command::ActivateJobVolumeReceipts { .. }
-                | Command::ActivatePodRestarts { .. }
-                | Command::ActivateCellTransitions { .. }
-                | Command::WebhookProtocol {
-                    action: WebhookCommand::Activate { .. }
-                }
-        )
-    }) {
-        return Err(Error::invalid(
-            "protocol activation must be a standalone command",
-        ));
+    if commands
+        .iter()
+        .any(|command| matches!(command, Command::DrainCell { .. }))
+    {
+        return Err(Error::invalid("a cell drain must stand alone"));
     }
     let mut results = Vec::with_capacity(commands.len());
     // A16: `allocated_at` (the entry's index) names an allocation, so one entry never
@@ -810,82 +618,6 @@ fn batch(ctx: &Ctx<'_>, commands: &[Command]) -> Response {
         results.push(response);
     }
     Ok(Outcome::Batch { results })
-}
-
-fn webhook_cursor(c: &Connection, webhook: &str) -> Result<u64> {
-    let v: Option<i64> = c
-        .query_row(
-            "SELECT seq FROM webhook_cursor WHERE webhook = ?1",
-            [webhook],
-            |r| r.get(0),
-        )
-        .optional()?;
-    Ok(v.map(db::u).unwrap_or(0))
-}
-
-/// Rule "Events and webhooks", with the Webhook spec's design fix: a dead letter commits in
-/// the same entry as the cursor that passes it.
-fn ack_webhook(
-    ctx: &Ctx<'_>,
-    webhook: &str,
-    cursor: u64,
-    dead_letter: Option<&DeadLetter>,
-) -> Response {
-    super::webhook::require_legacy(ctx.c)?;
-    if db::get_resource(ctx.c, Kind::Webhook, "", webhook)?.is_none() {
-        return Err(Error::not_found(format!("webhook {webhook:?}")));
-    }
-    let current = webhook_cursor(ctx.c, webhook)?;
-    // CursorMonotonic: a stale or repeated acknowledgement is a no-op.
-    if cursor <= current {
-        return Ok(Outcome::Ignored);
-    }
-    let last = db::u(db::meta_get(ctx.c, "event_seq")?);
-    if cursor > last {
-        return Err(Error::invalid(format!(
-            "cursor {cursor} is past the last event {last}"
-        )));
-    }
-    // CursorNeverSkips: the dead letter, if any, is an event this entry passes.
-    if let Some(dl) = dead_letter {
-        if dl.seq <= current || dl.seq > cursor {
-            return Err(Error::invalid(
-                "dead letter is not an event this acknowledgement passes",
-            ));
-        }
-        ctx.c.execute(
-            "INSERT OR IGNORE INTO webhook_dead_letter (webhook, seq, attempts, error, at)
-             VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![webhook, db::i(dl.seq), dl.attempts, dl.error, ctx.at],
-        )?;
-    }
-    ctx.c.execute(
-        "INSERT INTO webhook_cursor (webhook, seq) VALUES (?1, ?2)
-         ON CONFLICT(webhook) DO UPDATE SET seq = excluded.seq",
-        params![webhook, db::i(cursor)],
-    )?;
-    Ok(Outcome::Done)
-}
-
-/// Trims events with `seq < before`, never past the lowest cluster webhook cursor.
-fn trim_events(ctx: &Ctx<'_>, before: u64) -> Response {
-    super::webhook::require_legacy(ctx.c)?;
-    // Never past the end of the log either, so the floor stays a real event bound.
-    let last = db::u(db::meta_get(ctx.c, "event_seq")?);
-    let mut bound = before.min(last.saturating_add(1));
-    for row in db::list_kind(ctx.c, Kind::Webhook)? {
-        let cursor = webhook_cursor(ctx.c, &row.name)?;
-        // Events at or below the cursor are delivered; the next one must stay.
-        bound = bound.min(cursor.saturating_add(1));
-    }
-    let floor = db::u(db::meta_get(ctx.c, "event_floor")?);
-    if bound <= floor {
-        return Ok(Outcome::Done);
-    }
-    ctx.c
-        .execute("DELETE FROM event WHERE seq < ?1", [db::i(bound)])?;
-    db::meta_set(ctx.c, "event_floor", db::i(bound))?;
-    Ok(Outcome::Done)
 }
 
 /// Helper for handlers: `conflict` naming the property the check enforces.

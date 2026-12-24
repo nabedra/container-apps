@@ -1,6 +1,6 @@
 //! VPOD-001 placement through the v3 API and three real Raft voters.
 
-#[path = "support/v2_machines.rs"]
+#[path = "support/machines.rs"]
 mod mach;
 mod support;
 
@@ -862,7 +862,7 @@ impl Replay {
                         "commit {idx} placed {name} on wrong architecture"
                     );
                 }
-                let mut zones = db.prepare("SELECT zone FROM volume_v2 WHERE app=?1 AND slot=?2 AND removed=0 AND zone IS NOT NULL AND zone!=''").unwrap();
+                let mut zones = db.prepare("SELECT zone FROM provisioned_volume WHERE app=?1 AND slot=?2 AND removed=0 AND zone IS NOT NULL AND zone!=''").unwrap();
                 for zone in zones
                     .query_map(rusqlite::params![app, instance.ordinal], |r| {
                         r.get::<_, String>(0)
@@ -886,7 +886,7 @@ impl Replay {
             }
             allocations.push(json!({"instance":name,"machine":machine,"allocation":at,"generation":generation,"state":state,"status":status,"reserved":qty}));
         }
-        let mut retained = db.prepare("SELECT v.machine,v.size_bytes FROM volume_v2 v WHERE v.backing='local' AND v.machine IS NOT NULL
+        let mut retained = db.prepare("SELECT v.machine,v.size_bytes FROM provisioned_volume v WHERE v.backing='local' AND v.machine IS NOT NULL
             AND v.size_bytes IS NOT NULL AND v.slot IS NOT NULL AND NOT EXISTS
             (SELECT 1 FROM allocation a WHERE a.machine=v.machine AND a.instance=v.app || '/main/' || v.slot)").unwrap();
         for row in retained

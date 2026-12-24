@@ -13,7 +13,6 @@ A journey counts as walked only when one run goes through every step. No journey
 | Point my domain at the machine | HTTPS works, with nothing else to do | Which DNS record or port is wrong |
 
 Missing today
-- 1.2.3 isn't published. I have to build it from source.
 - When Let's Encrypt refuses a certificate, NCA reports nothing.
 
 ## 2. Grow and survive
@@ -27,9 +26,6 @@ Missing today
 | Nothing. A new version of NCA comes out | Every machine moves to it within a day or so. My apps and deploys never stop | Which machine couldn't update. It keeps working on the old version |
 | Restore a backup on a new machine | My apps start again and the old machines are locked out | Which pods wait for a lost disk |
 
-Missing today
-- If the release changes the stored format, as 1.2.3 did, I must start a new cluster.
-
 ## 3. Ship a change and undo it
 
 | I do | I see | If it fails, I'm told |
@@ -39,7 +35,7 @@ Missing today
 | Roll back | The earlier version is live again | Why it can't go back |
 
 Missing today
-- Rollback was last checked on 1.0.0, and only partly.
+- The full rollback journey still needs a check on the current build.
 
 ## 4. Host my customers' apps
 

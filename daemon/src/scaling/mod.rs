@@ -1,5 +1,5 @@
 //! Owner: P9 (app autoscaling and metrics). Plan: `plans/1.1.0/cluster/app/scaling.md`,
-//! `app.md` (metrics), `pod_spec.md` (`metrics_port`); wire: v2.md §7.1, §9, §11.
+//! `app.md` (metrics), `pod_spec.md` (`metrics_port`); wire: `docs/api/v3.md`.
 //!
 //! I/O-free core of the app autoscaler, the in-memory metrics store every voter keeps, and the
 //! leader task that runs the autoscaler ([`AutoscaleTask`]). The read and push routes are in
@@ -38,7 +38,7 @@
 //! - Cooldowns: a scale-up waits until `scale_up_cooldown` has passed since the last change
 //!   of the count (either direction), a scale-down until `scale_down_cooldown` has. The time
 //!   of every committed change is persisted (`pod_scale_clock`, written by the apply of
-//!   `ScalePodBounded`), so a leader change never shortens a cooldown.
+//!   `ScalePod`), so a leader change never shortens a cooldown.
 //! - Stopped apps are not scaled. The count is runtime state: `ScalePod` never bumps the
 //!   cluster revision, and the deploy core keeps it across deploys (`state::deploy`).
 //! - Scale-down removes the highest ordinals (the apply of the scale gives their pods their
@@ -67,22 +67,12 @@ const RETAIN_MS: Millis = 24 * 60 * 60 * 1000;
 /// How often the store looks for samples to drop.
 const PRUNE_EVERY_MS: Millis = 60_000;
 
-/// The internal pod set every v2 app materializes to (the deploy core's `MAIN_POD`); also the
+/// The internal pod set every app materializes to (the deploy core's `MAIN_POD`); also the
 /// store key of an app-wide pushed sample.
 pub const MAIN_POD: &str = "main";
 
-/// The opaque pod ID of an app pod (change-map 2.1: `<app>:<slot>:<allocated_at>`); a pod set
-/// other than `main` (1.0.0 apps) also names the set.
-pub fn pod_id_of(instance: &InstanceId, allocated_at: LogIndex) -> String {
-    if instance.pod == MAIN_POD {
-        format!("{}:{}:{allocated_at}", instance.app, instance.ordinal)
-    } else {
-        format!(
-            "{}:{}:{}:{allocated_at}",
-            instance.app, instance.pod, instance.ordinal
-        )
-    }
-}
+/// Use the same ID for metrics and deployment status.
+pub use crate::state::rollout::pod_id as pod_id_of;
 
 /// [`pod_id_of`] for an allocation.
 pub fn pod_id(a: &AllocationRecord) -> String {
@@ -222,7 +212,7 @@ impl Metrics {
 
     /// Records a pushed custom metric unless this map already holds a later push of it, so a
     /// push that reaches this voter twice, or after a newer one, changes nothing (COR-127). A
-    /// sample with the same timestamp replaces the previous one (v2.md §11.2).
+    /// sample with the same timestamp replaces the previous one.
     pub(crate) fn record_custom(&mut self, m: CustomMetric) {
         self.prune(now_ms());
         let key = (m.app, m.pod, m.name);
@@ -442,8 +432,7 @@ fn usage_cohort(snap: &ClusterSnapshot) -> BTreeMap<InstanceId, UsageOwner> {
         .pods
         .iter()
         .filter(|(app, pod, _)| {
-            !pod.stopped
-                && !stopped_apps.contains(app.as_str())
+            !stopped_apps.contains(app.as_str())
                 && pod.autoscaling.as_ref().is_some_and(|policy| {
                     !policy.paused
                         && policy.metrics.iter().any(|metric| {
@@ -738,7 +727,7 @@ fn evaluate_pods(
         let Some(policy) = &pod.autoscaling else {
             continue;
         };
-        if policy.paused || pod.stopped || stopped.contains(app.as_str()) {
+        if policy.paused || stopped.contains(app.as_str()) {
             continue;
         }
         let current = pod.replicas;

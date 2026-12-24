@@ -5,8 +5,8 @@
 //!   link exists.
 //! - [`LinkTask`] (here): the leader calls each link's website, takes the requests of its answers
 //!   and brings the results back. [`request`] carries out one request on this daemon's own API.
-//! - The link itself is replicated state (`state::links`), its routes are `api::v2::links`, and
-//!   what it may call is decided in `api::v2` (`LinkCaller`).
+//! - The link itself is replicated state (`state::links`), its routes are `api::admin::links`, and
+//!   what it may call is decided in `api::admin` (`LinkCaller`).
 //!
 //! What a leader knows of the requests is memory only. A new leader starts with none of it: the
 //! website gives every request without an answer again, and the receipt of the first try, kept

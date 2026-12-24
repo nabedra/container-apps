@@ -82,7 +82,7 @@ impl Pagination {
     fn seal(&self, cursor: &str) -> Result<String> {
         let mut payload = Vec::with_capacity(cursor.len() + 1);
         // Most internal cursors are hexadecimal database keys. Keep the public
-        // token within its bound even for a long legacy resource key.
+        // token within its bound even for a long resource key.
         if cursor.len() > 2
             && cursor
                 .bytes()

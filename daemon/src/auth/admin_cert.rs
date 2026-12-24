@@ -1,4 +1,4 @@
-//! Owner: P1 (credentials). The admin certificate of a controller (v2.md §3.4).
+//! Owner: P1 (credentials). The admin certificate of a controller.
 //!
 //! The admin API and the peer API share the TLS listener (port 7400). A controller holds the
 //! cluster CA key, so it issues its own admin certificate from the cluster CA, separate from

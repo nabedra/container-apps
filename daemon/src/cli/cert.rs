@@ -123,7 +123,7 @@ async fn conflict_with_routes(cl: &Client, id: &str, mut e: Error) -> Error {
     if let Ok(path) = cert_path(id) {
         if let Ok(v) = get(cl, &path).await {
             let routes = strings(&v, "routes");
-            let uploaded = matches!(str_at(&v, "kind").as_str(), "" | "uploaded");
+            let uploaded = v["kind"] == "uploaded";
             if uploaded && !routes.is_empty() {
                 e.message = format!(
                     "{}; routes: {}; pass --force to remove it anyway",
@@ -152,8 +152,8 @@ async fn add(g: &Global, cl: &Client, files: &[PathBuf]) -> Result<()> {
     // What each route was served with before, for the "(was ...)" notes and to tell a new
     // certificate from one already stored. A failure only loses the notes.
     let before = list(cl, "/v3/certificates").await.ok().map(|mut rows| {
-        // What an automatic certificate served counts as "was ACME", as before 1.2.6.
-        rows.retain(|row| matches!(str_at(row, "kind").as_str(), "" | "uploaded"));
+        // What an automatic certificate served counts as "was ACME".
+        rows.retain(|row| row["kind"] == "uploaded");
         rows
     });
 
@@ -232,7 +232,7 @@ fn print_block(v: &Value, was: &BTreeMap<String, String>, notes: bool) {
         .collect();
     println!("  routes    {}", or_dash(routes.join(", ")));
     let kind = str_at(v, "kind");
-    if !matches!(kind.as_str(), "" | "uploaded") {
+    if kind != "uploaded" {
         println!("  kind      {kind}");
         println!("  state     {}", or_dash(str_at(v, "state")));
         if v.get("renews_at").is_some_and(Value::is_i64) {

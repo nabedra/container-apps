@@ -12,17 +12,13 @@
 //! - The certificates are apart from the rows, and the issuer's part of a chain is stored once
 //!   for all: reading every domain must not read every chain.
 //! - Every private key is sealed with the cluster's data key by whoever proposes it.
-//!
-//! **Older daemons** can't read the commands, so none is proposed while one may be in the cluster
-//! ([`super::SINCE_126`], asked in `raft::write_entry_at`). That also keeps the tables empty as
-//! long as a snapshot may go to a daemon that would leave them out.
 
 use super::apply::Ctx;
 use super::{StateReader, db};
-use crate::acme::handover::Issuer;
+use crate::acme::Issuer;
+use crate::contract::wire::{CertificateKind, RouteCertificate};
 use crate::error::{Error, Result};
 use crate::types::*;
-use crate::v2::wire::{CertificateKind, RouteCertificate};
 use rusqlite::{Connection, OptionalExtension, Row, params};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -194,20 +190,11 @@ pub enum CertificateChange {
     Forget,
 }
 
-/// The root that signs the internal certificates, as `Command::AdoptCertificates` brings it.
+/// The root that signs the internal certificates, as `Command::SetInternalRoot` brings it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct NewRoot {
     pub certificate: String,
     pub key: Sealed,
-}
-
-/// One certificate that an ingress machine's Caddy had.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Adopted {
-    pub domain: String,
-    pub issuer: Issuer,
-    pub certificate: NewCertificate,
-    pub renewal: Renewal,
 }
 
 // ───────────────────────────── rows ─────────────────────────────
@@ -526,7 +513,6 @@ pub(crate) fn change(ctx: &Ctx<'_>, domain: &str, change: &CertificateChange) ->
                 params![domain, serde_json::to_string(&checks)?],
             )?;
             if order_url.is_none() {
-                c.execute("UPDATE internal_root SET used = 1", [])?;
                 if row.kept_until.is_some_and(|end| end <= ctx.at) {
                     let ended = kept(c, domain)?;
                     c.execute(
@@ -748,101 +734,18 @@ fn drop_unused(c: &Connection, id: Option<&str>) -> Result<()> {
     Ok(())
 }
 
-/// `AdoptCertificates`: what the Caddy of `machine` had, or (without a machine) the root that the
-/// leader made because no machine had one. For each domain the certificate that ends last is
-/// kept. The root of the lowest machine is the cluster's until something was signed with it; the
-/// leader's own stays for good. Answers [`Outcome::Applied`]: whether the root is now the cluster's.
-///
-/// Whatever a machine gives reaches every client of the cluster, so it is taken only while the
-/// machine moves from Caddy; `acme::handover::take` has looked at the certificates themselves.
-pub(crate) fn adopt(
-    ctx: &Ctx<'_>,
-    machine: Option<MachineId>,
-    certificates: &[Adopted],
-    root: Option<&NewRoot>,
-) -> Response {
-    let c = ctx.c;
-    if let Some(machine) = machine
-        && !super::ingress::still_moves(c, machine)?
-    {
-        return Ok(Outcome::Applied { applied: false });
+/// Only the first leader to commit a root can install it. A retry or a change of
+/// leader cannot replace the authority trusted by existing clients.
+pub(crate) fn set_internal_root(ctx: &Ctx<'_>, root: &NewRoot) -> Response {
+    if root.certificate.is_empty() || root.key.0.is_empty() {
+        return Err(Error::invalid("bad internal root"));
     }
-    let has: Option<(Option<String>, String, bool)> = c
-        .query_row(
-            "SELECT machine, certificate, used FROM internal_root",
-            [],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
-        )
-        .optional()?;
-    let mut ours = false;
-    if let Some(new) = root {
-        if new.certificate.is_empty() || new.key.0.is_empty() {
-            return Err(Error::invalid("bad internal root"));
-        }
-        let from = machine.map(|m| m.to_string());
-        ours = match &has {
-            None => true,
-            Some((_, certificate, _)) if *certificate == new.certificate => true,
-            Some((_, _, true)) => false,
-            // IDs are of one length, so the text's order is the number's.
-            Some((old, _, false)) => match (&from, old) {
-                (Some(from), Some(old)) => from < old,
-                (Some(_), None) | (None, _) => false,
-            },
-        };
-        let same = has.as_ref().is_some_and(|h| h.1 == new.certificate);
-        if ours && !same {
-            c.execute("DELETE FROM internal_root", [])?;
-            c.execute(
-                "INSERT INTO internal_root (id, machine, certificate, key, used)
-                 VALUES (1, ?1, ?2, ?3, 0)",
-                params![from, new.certificate, new.key.0],
-            )?;
-            // What another machine's root signed would be a second authority to trust.
-            let signed: Vec<String> = c
-                .prepare_cached(
-                    "SELECT id FROM automatic_certificate
-                     WHERE issuer = 'internal' AND id IS NOT NULL ORDER BY domain",
-                )?
-                .query_map([], |r| r.get(0))?
-                .collect::<rusqlite::Result<_>>()?;
-            c.execute(
-                "UPDATE automatic_certificate SET state = 'waiting', id = NULL, not_before = NULL,
-                     not_after = NULL, renew_at = NULL, next_try = ?1
-                 WHERE issuer = 'internal'",
-                [ctx.at],
-            )?;
-            for id in &signed {
-                drop_unused(c, Some(id))?;
-            }
-        }
-    }
-    for adopted in certificates {
-        valid_domain(&adopted.domain)?;
-        let new = &adopted.certificate;
-        if new.not_after <= ctx.at || (adopted.issuer == Issuer::Internal && !ours) {
-            continue;
-        }
-        let row = row(c, &adopted.domain)?;
-        let keep = row.as_ref().is_some_and(|r| {
-            r.issuer != adopted.issuer || r.not_after.is_some_and(|end| end >= new.not_after)
-        });
-        if keep {
-            continue;
-        }
-        if row.is_none() {
-            c.execute(
-                "INSERT INTO automatic_certificate (domain, issuer, state, tries, checks, since)
-                 VALUES (?1, ?2, 'ready', 0, '[]', ?3)",
-                params![adopted.domain, adopted.issuer.as_str(), ctx.at],
-            )?;
-        }
-        // Without a directory: the authority takes `replaces` only from the account that ordered
-        // the certificate, and that was the machine's.
-        put_certificate(c, &adopted.domain, new, &adopted.renewal, None)?;
-        drop_unused(c, row.and_then(|r| r.id).as_deref())?;
-    }
-    Ok(Outcome::Applied { applied: ours })
+    let applied = ctx.c.execute(
+        "INSERT INTO internal_root (id, certificate, key) VALUES (1, ?1, ?2)
+         ON CONFLICT (id) DO NOTHING",
+        params![root.certificate, root.key.0],
+    )? != 0;
+    Ok(Outcome::Applied { applied })
 }
 
 // ───────────────────────────── reads ─────────────────────────────
@@ -1230,11 +1133,7 @@ pub fn of_app(c: &Connection, app: &str, now: Millis) -> Result<Vec<RouteCertifi
 }
 
 impl StateReader {
-    /// [`of_app`]; nothing while an older daemon may be in the cluster: Caddy has them then.
     pub fn app_certificates(&self, app: &str) -> Result<Vec<RouteCertificate>> {
-        if !self.knows_126() {
-            return Ok(Vec::new());
-        }
         self.read(|c| of_app(c, app, now_ms()))
     }
     pub fn acme_account(&self, directory: &str) -> Result<Option<AccountRow>> {

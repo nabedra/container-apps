@@ -1,5 +1,5 @@
 """Committed cluster events: ``Event`` and the ``Watch`` stream (plan: ``cluster/webhooks.md``;
-wire: ``docs/api/v3.md`` §12.1, §13.1, §15).
+wire: ``docs/api/v3.md``).
 
 The same ``Event`` comes from ``cluster.watch()``, from ``webhook.verify()`` and, inside an event job
 pod, from ``Event.from_env()``.
@@ -49,7 +49,7 @@ _RECONNECT_RESET = 45.0
 
 @dataclass(frozen=True)
 class Event:
-    """A committed cluster event (§12.1). ``id`` equals ``cursor``; ``timestamp`` is aware UTC."""
+    """A committed cluster event. ``id`` equals ``cursor``; ``timestamp`` is aware UTC."""
 
     id: int
     cursor: int
@@ -80,7 +80,7 @@ class Event:
 
     @classmethod
     def _from_wire(cls, data: Any, *, path: str = "event") -> Event:
-        """An ``Event`` from its §12.1 JSON object; unknown fields are ignored. Raises
+        """An ``Event`` from its JSON object; unknown fields are ignored. Raises
         ``ValidationError`` when ``data`` is not an event object."""
         if not isinstance(data, dict):
             raise ValidationError(f"{path}: an event must be a JSON object", path=path)
@@ -123,13 +123,13 @@ class Event:
 
 
 class Watch:
-    """The committed event stream of ``cluster.watch()`` (§13.1).
+    """The committed event stream of ``cluster.watch()``.
 
     Iterate it with ``for`` or ``async for``. Events arrive in cursor order, at least once; an
     event whose cursor was already yielded is never yielded again. Opening the watch follows the
-    §6.2 retry budget of any read. When the stream breaks or ends, the watch reconnects to the
+    retry budget of any read. When the stream breaks or ends, the watch reconnects to the
     same endpoint with the cursor of the last event it yielded (or the cursor the server named
-    when the stream opened), within the §6.2 budget: at most 5 consecutive failed attempts, the
+    when the stream opened), within the retry budget: at most 5 consecutive failed attempts, the
     next one waiting 0.5, 1, 2, 4 s (plus 0-20 % jitter) after each failure, all within 5 minutes.
     An attempt fails when it gets no stream (no answer, ``503``, ``504``) or when its stream ends
     again before it delivers an event or has stayed open 45 s; a stream that delivers an event or
@@ -162,7 +162,7 @@ class Watch:
         try:
             self._open(retry=True)
         except ContainerAppsError as error:
-            # The opening already used the §6.2 budget of a read: its error ends the watch on the
+            # The opening already used the budget of a read: its error ends the watch on the
             # first ``next()``.
             self._deferred = error
 
@@ -258,7 +258,7 @@ class Watch:
                 self._open(retry=False, budget=remaining)
                 return
             except ContainerAppsError as error:
-                # Only a failure §6.2 retries (no answer, 503, 504) is worth another attempt; any
+                # Only a retryable failure (no answer, 503, 504) is worth another attempt; any
                 # other answer (cursor_expired, 401, 404, a redirect...), a failed certificate
                 # verification, an unusable or closed client ends the watch with its own error.
                 if error.code == "incompatible_api" or self._transport.closed or not retries_exhausted(error):

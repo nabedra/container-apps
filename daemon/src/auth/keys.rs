@@ -1,23 +1,21 @@
-//! Owner: P1 (credentials). The values the daemon issues as credentials (v2.md §3, §11.6, §15)
-//! and the admin API v2 bearer check.
+//! Cluster credentials and admin API authentication.
 //!
 //! - **API keys** `nca_v1.<base64url(metadata_json)>.<base64url(secret)>` for the scopes
 //!   `admin`, `read` and `infrastructure` ([`issue_key`], [`ApiKey::decode`]). The server keeps
 //!   `SHA-256(secret)` and the token metadata, never the key or the secret. The complete key
 //!   leaves the daemon once: in the answer of `nca setup`, of the issuing request, or (sealed) as
 //!   a handler run's `NCA_API_KEY`.
-//! - **Join tokens** for `join-as-worker` / `join-as-controller`: the 1.0.0 `ncaj_...` envelope
-//!   (v2.md §11.6, kept) around a bearer `nca_tok_<id>_<secret>`. A 1.1.0 join token's row id is
-//!   the 12 hex characters of the bearer (`<id>`), a 1.0.0 one keeps `tok_<id>`
-//!   ([`bearer_row_ids`]); the stored hash is SHA-256 of the whole bearer string (1.0.0).
-//! - **Per-run handler keys** (change-map 2.6, v2.md §15): [`issue_run_key`] on the leader
+//! - **Join tokens** wrap a bearer, the CA fingerprint and voter addresses in an
+//!   `ncaj_` envelope. Only a join may present the inner bearer.
+//! - **Per-run handler keys** (change-map 2.6): [`issue_run_key`] on the leader
 //!   seals the complete key with the cluster data key, so no plaintext enters the Raft log;
 //!   [`open_run_key`] unseals it on the controller that starts the attempt. The state side is
 //!   `state::tokens::{put_run_key, revoke_run_keys}` and `StateReader::run_key_sealed`.
 //!
 //! No value issued here reaches a log line, an event, an error message or a `Debug` output.
 
-use super::{Ca, DataKey, JoinToken, Principal, Role, ct_eq, random_bytes};
+use super::{Ca, DataKey, JoinToken, Principal, ct_eq, random_bytes};
+use crate::contract::wire::Scope;
 use crate::types::*;
 use crate::{Error, Result};
 use base64::Engine;
@@ -28,18 +26,16 @@ use base64::engine::general_purpose::{GeneralPurpose, GeneralPurposeConfig, URL_
 pub const KEY_PREFIX: &str = "nca_v1";
 /// `metadata.version` of the keys this daemon issues and accepts.
 pub const KEY_VERSION: u32 = 1;
-/// Bytes of the random secret of a key issued by 1.1.0.
+/// Bytes of the random secret in each key.
 pub const SECRET_LEN: usize = 32;
-/// The one answer to every failed credential check (v2.md §3.2: no oracle).
+/// The one answer to every failed credential check (no oracle).
 pub const INVALID_CREDENTIAL: &str = "invalid or expired credential";
 
 /// Bound on a presented key (the CA certificate dominates its size).
 const MAX_KEY_LEN: usize = 16 * 1024;
-/// Prefix of the 1.0.0 bearer inside a join token, and of the 1.0.0 token id.
-const LEGACY_BEARER_PREFIX: &str = "nca_tok_";
-const LEGACY_ID_PREFIX: &str = "tok_";
+const JOIN_BEARER_PREFIX: &str = "nca_tok_";
 
-/// base64url that accepts padding (decoders accept it, v2.md §3.1); issuers never pad.
+/// base64url that accepts padding (decoders accept it); issuers never pad.
 const URL_SAFE_LENIENT: GeneralPurpose = GeneralPurpose::new(
     &base64::alphabet::URL_SAFE,
     GeneralPurposeConfig::new().with_decode_padding_mode(DecodePaddingMode::Indifferent),
@@ -51,13 +47,13 @@ fn invalid() -> Error {
 
 // ───────────────────────────── API keys ─────────────────────────────
 
-/// The metadata part of an API key (v2.md §3.1). Issuers write the keys in this order.
+/// The metadata part of an API key. Issuers write the keys in this order.
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct KeyMetadata {
     pub version: u32,
     /// The cluster UUID, lowercase and hyphenated.
     pub cluster_id: String,
-    /// The token id (12 lowercase hex characters for keys issued by 1.1.0).
+    /// The token id (12 lowercase hex characters).
     pub token_id: String,
     /// The cluster CA certificate: PEM, or standard base64 of DER. A client trust anchor, not
     /// a claim: the server never checks it.
@@ -156,7 +152,7 @@ pub fn hash_secret(secret: &[u8]) -> Vec<u8> {
         .to_vec()
 }
 
-/// A fresh token id: 12 lowercase hex characters (v2.md §3.1).
+/// A fresh token id: 12 lowercase hex characters.
 pub fn new_token_id() -> TokenId {
     TokenId(hex::encode(random_bytes::<6>()))
 }
@@ -205,16 +201,6 @@ pub fn issue_key(cluster: uuid::Uuid, ca_pem: &str) -> IssuedKey {
     }
 }
 
-/// The 1.1.0 id of a 1.0.0 token id (`tok_<hex>` -> `<hex>`); any other id is unchanged.
-pub fn v2_row_id(old: &TokenId) -> TokenId {
-    TokenId(
-        old.0
-            .strip_prefix(LEGACY_ID_PREFIX)
-            .unwrap_or(&old.0)
-            .to_string(),
-    )
-}
-
 // ───────────────────────────── join tokens ─────────────────────────────
 
 /// A fresh join credential: the row id, the hash of the bearer, and the bearer itself.
@@ -245,30 +231,58 @@ impl IssuedJoin {
     }
 }
 
-/// A new join bearer `nca_tok_<hex>_<secret>` (the 1.0.0 shape every joiner understands) whose
-/// row id is `<hex>` (v2.md §1: token ids are `[A-Za-z0-9._:-]`).
+/// A join bearer with a random id and secret. Hash the entire bearer, including its id.
 pub fn issue_join_bearer() -> IssuedJoin {
     let id = new_token_id();
     let secret = URL_SAFE_NO_PAD.encode(random_bytes::<SECRET_LEN>());
-    let bearer = format!("{LEGACY_BEARER_PREFIX}{}_{secret}", id.0);
+    let bearer = format!("{JOIN_BEARER_PREFIX}{}_{secret}", id.0);
     IssuedJoin {
-        hash: super::hash_token(&bearer),
+        hash: hash_secret(bearer.as_bytes()),
         bearer,
         id,
     }
 }
 
-/// The row ids a bearer `nca_tok_<hex>_<secret>` may have: `tok_<hex>` (1.0.0) and `<hex>`
-/// (1.1.0), in that order.
-pub fn bearer_row_ids(bearer: &str) -> Result<[TokenId; 2]> {
-    let legacy = super::token_id(bearer)?;
-    let v2 = v2_row_id(&legacy);
-    Ok([legacy, v2])
+/// Split once because the base64url secret itself can contain underscores.
+pub(super) fn join_id(bearer: &str) -> Result<TokenId> {
+    let (id, secret) = bearer
+        .strip_prefix(JOIN_BEARER_PREFIX)
+        .and_then(|s| s.split_once('_'))
+        .ok_or_else(invalid)?;
+    if id.len() != 12
+        || !id
+            .bytes()
+            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+        || secret.len() != 43
+        || !secret
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
+    {
+        return Err(invalid());
+    }
+    Ok(TokenId(id.to_owned()))
+}
+
+/// Enrollment checks expiry and uses at registration, so a retry can recover a
+/// committed identity even after its last use. Revocation still takes effect.
+pub(crate) fn lookup_join(
+    state: &crate::state::StateReader,
+    bearer: &str,
+) -> Result<crate::state::tokens::TokenRecord> {
+    let id = join_id(bearer)?;
+    let record = state.token_record(&id)?.ok_or_else(invalid)?;
+    if record.state != TokenState::Active
+        || !matches!(record.scope, Scope::JoinAsWorker | Scope::JoinAsController)
+        || !ct_eq(&record.hash, &hash_secret(bearer.as_bytes()))
+    {
+        return Err(invalid());
+    }
+    Ok(record)
 }
 
 // ───────────────────────────── per-run handler keys ─────────────────────────────
 
-/// A per-run key for a handler run (v2.md §15), generated by the leader: the row id, the hash
+/// A per-run key for a handler run, generated by the leader: the row id, the hash
 /// of its secret and the complete key sealed with the cluster data key. Only `sealed` and
 /// `hash` enter the Raft log ([`HandlerRunKey`]'s `Debug` prints the id only).
 pub fn issue_run_key(
@@ -297,17 +311,9 @@ pub fn open_run_key(data_key: &DataKey, sealed: &[u8]) -> Result<String> {
     Ok(key)
 }
 
-// ───────────────────────────── the v2 bearer check ─────────────────────────────
-
-/// Admin API v2 authentication (v2.md §3.2). The order of checks: parse the three parts,
-/// decode the metadata, `version == 1`, `cluster_id` is this cluster's, the token row exists,
-/// is `active` and unexpired, then the constant-time compare of `SHA-256(secret)` with the
-/// stored hash. Every failure is `401` "invalid or expired credential".
-///
-/// A join token (`ncaj_...`) authenticates as its join principal (scopes `join-as-*`), which
-/// the route gate answers `403` on every route but `POST /v3/join`. A 1.0.0 bearer
-/// `nca_tok_...` is not accepted (v2.md §3.2).
-pub fn verify_v2_bearer(
+/// Verify the key against this cluster. A join envelope authenticates only as a
+/// join scope, so a valid invitation gets a forbidden response on admin routes.
+pub fn verify_bearer(
     state: &crate::state::StateReader,
     cluster: uuid::Uuid,
     ca: &Ca,
@@ -319,14 +325,19 @@ pub fn verify_v2_bearer(
     if bearer.starts_with(KEY_PREFIX) {
         return verify_key(state, cluster, bearer, now);
     }
-    if bearer.starts_with("ncaj_") {
-        // Join principals only; scope checks turn them away from the admin API.
-        return match super::verify_admin_bearer(state, ca, bearer, now) {
-            Ok(p) if matches!(&p, Principal::Token { role, .. } if role.is_join()) => Ok(p),
-            // A storage fault is not the caller's fault: keep it visible.
-            Err(e) if e.code == crate::ErrorCode::Unavailable => Err(e),
-            _ => Err(invalid()),
-        };
+    if bearer.starts_with(super::JOIN_PREFIX) {
+        let join = JoinToken::decode(bearer).map_err(|_| invalid())?;
+        if !join.ca_fingerprint.eq_ignore_ascii_case(&ca.fingerprint()) {
+            return Err(invalid());
+        }
+        let row = lookup_join(state, &join.bearer)?;
+        if row.expired(now) || row.uses_left.unwrap_or_default() == 0 {
+            return Err(invalid());
+        }
+        return Ok(Principal::Token {
+            id: row.id,
+            scope: row.scope,
+        });
     }
     Err(invalid())
 }
@@ -353,23 +364,6 @@ fn verify_key(
     }
     Ok(Principal::Token {
         id,
-        role: Role::parse(&record.role),
+        scope: record.scope,
     })
-}
-
-/// A 1.1.0 API key presented to `auth::lookup_bearer` (the bearer of `POST /v3/join` or of a
-/// join envelope): the row and the hash check of [`verify_v2_bearer`], without the cluster
-/// check that lookup has no cluster for (it reads the same state, so a foreign key finds no
-/// row with its hash).
-pub(crate) fn lookup_key(
-    state: &crate::state::StateReader,
-    bearer: &str,
-) -> Result<(TokenId, crate::state::TokenRow)> {
-    let key = ApiKey::decode(bearer)?;
-    let id = key.token_id();
-    let record = state.token_record(&id)?.ok_or_else(invalid)?;
-    if record.state != TokenState::Active || !ct_eq(&record.hash, &hash_secret(key.secret())) {
-        return Err(invalid());
-    }
-    Ok((id, record.row()))
 }

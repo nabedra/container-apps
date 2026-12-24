@@ -301,12 +301,8 @@ fn no_trailer(file: &mut std::fs::File, start: &[u8], total: u64) -> Error {
              no trailer (an interrupted copy or download); restore from a complete copy"
         )),
         Some(size) if size == total => refused(format!(
-            "this file is a database without the trailer of an nca {} backup: a backup of nca \
-             1.0.0 (state format 1) or a copied state database. nca {} restores only backups \
-             written by `nca cluster backup` of state format {STATE_FORMAT} and does not migrate \
-             1.0.0 state: {OTHER_VERSION}",
-            crate::VERSION,
-            crate::VERSION,
+            "this database lacks a backup trailer. Restore a complete backup of state format \
+             {STATE_FORMAT} written by `nca cluster backup`: {OTHER_VERSION}",
         )),
         _ => refused(
             "it is damaged: the file does not end with the backup trailer (a cut-short or \

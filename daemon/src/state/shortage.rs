@@ -1,5 +1,5 @@
 //! Owner: P6 (machines; P6b). The cluster's side of machine autoscaling (plan
-//! `cluster/machines/autoscaling.md`, v2.md §12.2): shortage episodes and `capacity.needed`,
+//! `cluster/machines/autoscaling.md`): shortage episodes and `capacity.needed`,
 //! idle episodes and `machine.idle`, and the leader tasks that propose them. The cluster
 //! never creates, drains or removes a machine itself: these two events are the interface.
 //!
@@ -71,7 +71,7 @@ use std::time::Duration;
 const SHORTAGE_SEQ: &str = "shortage_seq";
 
 /// ISO-8601 UTC with second precision and a `Z` (`2026-12-09T10:14:03Z`), the form of
-/// `pending_since` and `idle_since` in event payloads (v2.md §12.2).
+/// `pending_since` and `idle_since` in event payloads.
 pub fn iso8601(ms: Millis) -> String {
     chrono::DateTime::<chrono::Utc>::from_timestamp_millis(ms)
         .map(|t| t.format("%Y-%m-%dT%H:%M:%SZ").to_string())
@@ -88,7 +88,7 @@ fn cores(milli: u64) -> f64 {
 }
 
 fn size(bytes: u64) -> String {
-    crate::v2::units::canonical_size(bytes)
+    crate::contract::units::canonical_size(bytes)
 }
 
 // ───────────────────────────── timings ─────────────────────────────
@@ -406,7 +406,7 @@ fn idle_episode_of(c: &Connection, machine: MachineId) -> Result<Option<IdleEpis
     )
 }
 
-/// `machines` of both payloads: workers (not controllers) that are not `left` (v2.md §12.2).
+/// `machines` of both payloads: workers (not controllers) that are not `left`.
 fn worker_count<'a>(
     machines: impl Iterator<Item = &'a MachineRecord>,
     controllers: &BTreeSet<MachineId>,
@@ -587,7 +587,7 @@ impl StateReader {
         })
     }
 
-    /// Whether `event` still applies, for handler retries (v2.md §15): a `capacity.needed`
+    /// Whether `event` still applies, for handler retries: a `capacity.needed`
     /// while its `shortage_id` episode is open; a `machine.idle` while the machine's idle
     /// episode that emitted it (same `idle_since`) is open. `None` for other types.
     pub fn event_applies(&self, event_type: &str, data: &Value) -> Result<Option<bool>> {
@@ -692,11 +692,7 @@ pub(crate) fn apply(ctx: &Ctx<'_>, op: ShortageOp, id: Option<u64>, payload: &Va
                 if floor_below(ctx)? > 0 {
                     return Ok(Outcome::Ignored);
                 }
-                // An older daemon closes it here, so all do while there may be one.
-                if row.emitted
-                    && floor_missed(ctx.c)?
-                    && super::update::older_daemon(ctx.c, super::SINCE_126)?.is_none()
-                {
+                if row.emitted && floor_missed(ctx.c)? {
                     if row.covered {
                         return Ok(Outcome::Ignored);
                     }
@@ -800,7 +796,7 @@ pub(crate) fn apply(ctx: &Ctx<'_>, op: ShortageOp, id: Option<u64>, payload: &Va
 
 // ───────────────────────────── apply: idle episodes ─────────────────────────────
 
-/// `machine.idle` data (plan example, v2.md §12.2).
+/// `machine.idle` data (plan example).
 pub(super) fn idle_data(c: &Connection, m: &MachineRecord, since: Millis) -> Result<Value> {
     let pods: i64 = c.query_row(
         "SELECT COUNT(*) FROM allocation WHERE machine = ?1 AND state = 'active'",
@@ -956,11 +952,6 @@ pub fn pending_pods(
             requires: p.requires,
         })
         .collect();
-    let jobs: BTreeMap<(&str, &str), &Job> = snap
-        .jobs
-        .iter()
-        .map(|(app, j)| ((app.as_str(), j.name.as_str()), j))
-        .collect();
     let placements: BTreeMap<&str, &Placement> = snap
         .apps
         .iter()
@@ -984,12 +975,7 @@ pub fn pending_pods(
             continue;
         }
         // COR-217: a cron run waits with the spec it pinned at its creation.
-        let Some(job) = r
-            .spec
-            .as_ref()
-            .map(|s| &s.job)
-            .or_else(|| jobs.get(&(r.app.as_str(), r.job.as_str())).copied())
-        else {
+        let Some(job) = r.spec.as_ref().map(|s| &s.job) else {
             continue;
         };
         // 1.2.3: a run a label quota holds back is no shortage: no machine would place it.
@@ -1390,7 +1376,7 @@ pub struct CapacityTask {
 #[async_trait::async_trait]
 impl LeaderTask for CapacityTask {
     fn name(&self) -> &'static str {
-        "capacity_v2"
+        "capacity"
     }
     fn interval(&self, cfg: &crate::NodeConfig) -> Duration {
         period(
@@ -1462,7 +1448,7 @@ impl LeaderTask for CapacityTask {
         };
         let (commands, quiet) = crate::scheduler::placement_work(work).await??;
         self.quiet = quiet;
-        propose_logged(ctx, "capacity_v2", commands).await
+        propose_logged(ctx, "capacity", commands).await
     }
 }
 
@@ -1473,7 +1459,7 @@ pub struct IdleTask;
 #[async_trait::async_trait]
 impl LeaderTask for IdleTask {
     fn name(&self) -> &'static str {
-        "idle_v2"
+        "idle"
     }
     fn interval(&self, cfg: &crate::NodeConfig) -> Duration {
         period(cfg.idle_after, Duration::from_secs(5))
@@ -1517,6 +1503,6 @@ impl LeaderTask for IdleTask {
             ))
         })
         .await??;
-        propose_logged(ctx, "idle_v2", commands).await
+        propose_logged(ctx, "idle", commands).await
     }
 }

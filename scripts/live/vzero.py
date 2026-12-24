@@ -6,17 +6,17 @@
 NCA_BIN is the Linux `nca` binary installed on three Docker machines (scripts/live/vzero.sh, built on
 scripts/live/lib.sh): m1 (`nca setup`: controller and ingress), m2 (worker, ingress), m3 (worker, no
 ingress). The workload is scripts/live/vzero_server.py in python:3.11-alpine, loaded into every machine
-before any wake is timed. The real daemon and the real proxy (Caddy and CoreDNS) run on every machine.
+before any wake is timed. Every machine runs the daemon. The first two also run native ingress.
 
 OUTDIR gets `results.json` (one entry per observation: record, name, expected, observed, verdict),
 `transcript.txt` (every command, API answer, request and observation with its UTC time), the daemon's wake-call
-and warning lines of each machine, Caddy's rendered configuration and the pod samples. No API key or join
+and warning lines of each machine, the ingress service status and the pod samples. No API key or join
 token is written to OUTDIR. Exit status: 0 when no observation failed, 1 otherwise, 2 when the machines did not
 come up.
 
 --only-burst runs only the 20-request burst of VZERO-001 (one app, deployed and let to sleep first) and a short
 confirmation (one GET through each ingress machine from zero pods, then zero pods again), and keeps the full
-journal of both ingress machines, Caddy's log, the wake calls and the per-request answers of the burst.
+journal of both ingress machines, the ingress journal, the wake calls and the per-request answers of the burst.
 
 --bootstrap-only brings up the machines, deploys one request-woken app and sends one request through each
 ingress machine, then tears everything down.
@@ -78,7 +78,8 @@ class Out:
         for s in self.secrets:
             if s:
                 text = text.replace(s, "[redacted]")
-        return re.sub(r"ncaj_[A-Za-z0-9._~+/=-]+", "[token]", text)
+        text = re.sub(r"-----BEGIN [^-]*PRIVATE KEY-----[\s\S]*?-----END [^-]*PRIVATE KEY-----", "[private key]", text)
+        return re.sub(r"(?:ncaj_|nca_v\d+\.)[A-Za-z0-9._~+/=-]+", "[token]", text)
 
     def say(self, text):
         with self.lock:
@@ -620,14 +621,14 @@ class Check:
         o.obs(R, "50 requests with one ready pod: no wake call", "one ready pod before; 50 answered 200; no new wake call line in either ingress daemon's log",
               f"ready pod before: {ready} ({[(p['id'], p['state'], p['ready']) for p in pods]}); {ok200}/50 answered 200 between {utc(t0)} and {utc(t1)}; wake call lines before {before}, after {counts_after}",
               "pass" if ready and ok200 == 50 and counts_after == before else "fail")
-        # stop the ingress daemon on m2 (the daemon only; Caddy and CoreDNS keep running)
+        # stop the ingress daemon on m2 (the native ingress keeps running)
         m = "m2"
         ts = time.time()
         rc, so, se = cl.mx(m, "systemctl", "stop", "nca", timeout=120)
         o.say(f"systemctl stop nca on {m}: rc {rc} in {time.time() - ts:.1f} s {se.strip()[:200]}")
         _, active, _ = cl.mx(m, "systemctl", "is-active", "nca")
-        _, caddy, _ = cl.mx(m, "docker", "ps", "--format", "{{.Names}} {{.Image}} {{.Status}}")
-        o.say(f"daemon state on {m}: {active.strip()}; containers: {caddy.strip().replace(chr(10), ' | ')}")
+        _, ingress, _ = cl.mx(m, "systemctl", "show", "nca-ingress@*.service", "-p", "MainPID")
+        o.say(f"daemon state on {m}: {active.strip()}; ingress: {ingress.strip().replace(chr(10), ' | ')}")
         rs = []
         for i in range(6):
             rs.append(self.wake_request(m, "vzweb", "GET", f"/daemon-stopped/{i}", None, 30))
@@ -635,7 +636,7 @@ class Check:
         ok = sum(1 for r in rs if r.status == 200 and (r.json() or {}).get("path") == f"/daemon-stopped/{rs.index(r)}")
         rc2, so2, se2 = cl.mx(m, "systemctl", "start", "nca", timeout=120)
         o.say(f"systemctl start nca on {m}: rc {rc2}")
-        o.obs(R, "route served while the ingress daemon is stopped", "after systemctl stop nca on the ingress machine (Caddy and CoreDNS running), the route answers 200",
+        o.obs(R, "route served while the ingress daemon is stopped", "after systemctl stop nca on the ingress machine (native ingress running), the route answers 200",
               f"daemon {active.strip()} after stop (rc {rc}); 6 requests through {m} over 10 s: statuses {[r.status for r in rs]}, served by pods {sorted({str((r.json() or {}).get('pod')) for r in rs})}; restart rc {rc2}",
               "pass" if active.strip() != "active" and ok == 6 else "fail")
         up = wait_for(lambda: (cl.machines_active() or {}).get(IPS[m]) == "active", 120, 3)
@@ -844,22 +845,12 @@ def collect(out, cl, outdir, burst_window=None):
             with open(os.path.join(outdir, f"daemon-wake-and-warnings-{m}.log"), "w") as f:
                 f.write(out.redact(so))
             rc, so, _ = cl.mx(m, "docker", "ps", "-a", "--format", "{{.Names}} {{.Image}} {{.Status}}")
-            names = [l.split()[0] for l in so.splitlines() if l.strip()]
             with open(os.path.join(outdir, f"containers-{m}.txt"), "w") as f:
                 f.write(so)
             if m in INGRESS:
-                rc, cfg, _ = cl.mx(m, "curl", "-s", "127.0.0.1:2019/config/")
-                try:
-                    cfg = json.dumps(json.loads(cfg), indent=1)
-                except ValueError:
-                    pass
-                with open(os.path.join(outdir, f"caddy-config-{m}.json"), "w") as f:
-                    f.write(out.redact(cfg))
-                for n in names:
-                    if n == "nca-caddy":
-                        rc, lg, _ = cl.mx(m, "sh", "-c", f"docker logs --tail 400 {n} 2>&1 | tail -n 400", timeout=120)
-                        with open(os.path.join(outdir, f"caddy-log-{m}.txt"), "w") as f:
-                            f.write(out.redact(lg))
+                _, status, _ = cl.mx(m, "systemctl", "show", "nca-ingress@*.service", "-p", "MainPID", "-p", "ActiveState")
+                with open(os.path.join(outdir, f"ingress-status-{m}.txt"), "w") as f:
+                    f.write(status)
         except Exception:  # noqa: BLE001
             out.say(f"collect {m}: {traceback.format_exc()}")
     if burst_window:
@@ -867,7 +858,7 @@ def collect(out, cl, outdir, burst_window=None):
 
 
 def collect_burst(out, cl, outdir, window):
-    """The full daemon journal and Caddy's log of both ingress machines, and the part of each inside the burst window
+    """The full daemon journal and the ingress journal of both ingress machines, and the part of each inside the burst window
     (from 2 s before the first request to 2 s after the samples ended), with every `wake call` line of the window."""
     iso = lambda t: datetime.datetime.fromtimestamp(t, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")
     lo, hi = iso(window[0]), iso(window[1])
@@ -886,21 +877,14 @@ def collect_burst(out, cl, outdir, window):
                 for l in lines:
                     if "wake call" in l:
                         f.write(("BURST " if lo <= l[:26] <= hi else "      ") + l + "\n")
-            rc, lg, _ = cl.mx(m, "sh", "-c", "docker logs nca-caddy 2>&1", timeout=120)
+            _, lg, _ = cl.mx(m, "journalctl", "-u", "nca-ingress@*.service", "--no-pager", "-o", "short-iso-precise", timeout=120)
             lg = out.redact(lg)
-            with open(os.path.join(outdir, f"caddy-log-full-{m}.txt"), "w") as f:
+            with open(os.path.join(outdir, f"ingress-journal-full-{m}.log"), "w") as f:
                 f.write(lg)
-            keep = []
-            for l in lg.splitlines():
-                try:
-                    ts = json.loads(l).get("ts")
-                except (ValueError, AttributeError):
-                    ts = None
-                if isinstance(ts, (int, float)) and window[0] <= ts <= window[1]:
-                    keep.append(l)
-            with open(os.path.join(outdir, f"caddy-log-burst-window-{m}.txt"), "w") as f:
-                f.write(f"# docker logs nca-caddy on {m}, lines whose `ts` is in {lo} to {hi} UTC (epoch {window[0]:.3f} to {window[1]:.3f}): {len(keep)} of {len(lg.splitlines())} lines\n")
-                f.write("\n".join(keep) + "\n")
+            with open(os.path.join(outdir, f"ingress-journal-burst-window-{m}.log"), "w") as f:
+                for line in lg.splitlines():
+                    if lo <= line[:26] <= hi:
+                        f.write(line + "\n")
         except Exception:  # noqa: BLE001
             out.say(f"collect_burst {m}: {traceback.format_exc()}")
 

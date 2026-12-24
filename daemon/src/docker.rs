@@ -71,7 +71,7 @@ fn api_version(s: &str) -> Option<(u32, u32)> {
     Some((major.parse().ok()?, minor.parse().ok()?))
 }
 
-/// Processes and threads of every container `nca` creates, the proxy included: a fork bomb
+/// Processes and threads of every container `nca` creates: a fork bomb
 /// or a runaway process stops here and cannot exhaust the machine's process table.
 const PIDS_LIMIT: i64 = 4096;
 
@@ -1547,9 +1547,9 @@ impl ContainerRuntime for Docker {
             }
             tmpfs.insert(path.clone(), Value::String(format!("size={size}")));
         }
-        // Host networking (the Caddy proxy): Docker rejects a hostname, DNS servers or an
-        // endpoint config together with it.
-        let host_network = network == "host";
+        if network == "host" {
+            return Err(Error::invalid("workloads require an isolated network"));
+        }
         let mut host = json!({
             "RestartPolicy": {"Name": "no"},
             "LogConfig": log_config(),
@@ -1558,7 +1558,7 @@ impl ContainerRuntime for Docker {
             "Binds": binds,
             "Tmpfs": tmpfs,
         });
-        if !host_network && own_network.is_none() && !spec.dns.is_empty() {
+        if own_network.is_none() && !spec.dns.is_empty() {
             host["Dns"] = json!(spec.dns.iter().map(|d| d.to_string()).collect::<Vec<_>>());
         }
         // 0 means unlimited.
@@ -1594,14 +1594,14 @@ impl ContainerRuntime for Docker {
         });
         if let Some(own) = &own_network {
             pod_runtime::use_own_network(spec, own, &mut body);
-        } else if !host_network {
+        } else {
             let mut endpoint = json!({});
             if let Some(ip) = spec.ip {
                 endpoint["IPAMConfig"] = json!({"IPv4Address": ip.to_string()});
             }
             body["NetworkingConfig"] = json!({"EndpointsConfig": {network: endpoint}});
         }
-        if !host_network && !spec.hostname.is_empty() {
+        if !spec.hostname.is_empty() {
             body["Hostname"] = json!(spec.hostname);
         }
         if !spec.command.is_empty() {
@@ -1731,7 +1731,6 @@ impl ContainerRuntime for Docker {
 
     async fn list(&self) -> Result<Vec<ContainerStatus>> {
         // Docker ANDs label filters and has no prefix match: list all, keep `nca.*` below
-        // (workloads carry `nca.alloc`, the proxy only `nca.op=proxy`).
         let sweep = self.files.gate.try_write().ok();
         let v = self
             .call_json("GET", "/containers/json?all=true", None)

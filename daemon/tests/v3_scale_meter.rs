@@ -7,7 +7,7 @@
 //! step of the controlled clock shows in the records after the next settle of the worker and the
 //! next seal of the leader.
 
-#[path = "support/v2_connections_webhooks.rs"]
+#[path = "support/connections_webhooks.rs"]
 mod cw;
 mod support;
 #[path = "support/usage_receiver.rs"]
@@ -264,8 +264,7 @@ impl Fixture {
             let (index, term, bytes) = row.unwrap();
             let envelope: EntryOf<TypeConfig> = serde_json::from_slice(&bytes).unwrap();
             if let EntryPayload::Normal(entry) = envelope.payload
-                && let Command::ScalePod { app, replicas, .. }
-                | Command::ScalePodBounded { app, replicas, .. } = entry.command
+                && let Command::ScalePod { app, replicas, .. } = entry.command
             {
                 trace(
                     "applied scale",

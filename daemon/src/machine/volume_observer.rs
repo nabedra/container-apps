@@ -8,30 +8,12 @@ use rusqlite::{Connection, params};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) const LABEL: &str = "nca.volume_refs";
-pub(crate) const JOB_RECEIPTS_VIEW_KEY: &str = "job_volume_receipts_v1";
 const OUTBOX_LIMIT: usize = 16_384;
-
-fn enabled(view: &View) -> bool {
-    view.extra
-        .get(status::VOLUME_RECEIPTS_VIEW_KEY)
-        .and_then(serde_json::Value::as_bool)
-        == Some(true)
-}
 
 pub(super) fn bindings(
     view: &View,
     alloc: &ViewAllocation,
 ) -> BTreeMap<String, VolumeBindingReceipt> {
-    if !enabled(view)
-        || alloc.job.is_some()
-            && view
-                .extra
-                .get(JOB_RECEIPTS_VIEW_KEY)
-                .and_then(serde_json::Value::as_bool)
-                != Some(true)
-    {
-        return BTreeMap::new();
-    }
     let record = &alloc.record;
     let key =
         status::volume_allocation_key(&record.instance, record.generation, record.allocated_at);
@@ -196,15 +178,7 @@ impl Observer {
         Ok(())
     }
 
-    pub(super) async fn reconcile(
-        &mut self,
-        ctx: &MachineContext,
-        view: &View,
-        observed: &[ContainerStatus],
-    ) {
-        if !enabled(view) && self.closing.is_empty() {
-            return;
-        }
+    pub(super) async fn reconcile(&mut self, ctx: &MachineContext, observed: &[ContainerStatus]) {
         let live: BTreeSet<_> = observed
             .iter()
             .map(|container| container.id.0.as_str())

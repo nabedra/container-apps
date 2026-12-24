@@ -773,13 +773,6 @@ impl Trials {
                 count,
                 history: trial.replies.snapshot(now),
                 wave: tally.wave,
-                // Older readers understand elapsed time. Never give one
-                // credit for a partial or interrupted window.
-                elapsed: if tally.closed && kept.published {
-                    WINDOW
-                } else {
-                    0
-                },
                 recent: tally
                     .slots
                     .iter()

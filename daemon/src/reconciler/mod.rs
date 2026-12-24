@@ -3,8 +3,8 @@
 //!
 //! The cluster reconciler: I/O-free, from a [`ClusterSnapshot`] and a clock to the commands
 //! that move committed allocations toward the desired state. Scale down and rolling update
-//! (stateful pods update in place one at a time, others surge, gated by readiness and
-//! `depends_on`), drain (decision 24: a stateless copy on a draining or leaving machine goes
+//! (stateful pods update in place one at a time, others surge, gated by readiness),
+//! drain (decision 24: a stateless copy on a draining or leaving machine goes
 //! once its move copy elsewhere is ready and held, [`rollout::retire_moved`]; a stateful one
 //! stops first), release (stop intent first), reallocation of stateless instances on machines
 //! committed unreachable, `Unknown` for stateful ones.
@@ -39,14 +39,8 @@ fn release(r: &AllocationRecord, confirmed: bool) -> Command {
 /// Commands for one pass: `Release` (a stop intent, or the confirmed delete of a stateless
 /// instance on a machine committed unreachable). `inputs`: failed rollouts, and when new pods
 /// became ready; the release of outdated copies follows [`rollout::retire_outdated`] and
-/// [`rollout::plan_stateful_update`]. `replace_slot`: whether every daemon knows
-/// `Command::ReplaceSlot`; asked only when a slot with a persistent volume is outdated.
-pub fn reconcile_with(
-    snap: &ClusterSnapshot,
-    inputs: &RolloutInputs,
-    now: Millis,
-    replace_slot: &dyn Fn() -> bool,
-) -> Vec<Command> {
+/// [`rollout::plan_stateful_update`].
+pub fn reconcile_with(snap: &ClusterSnapshot, inputs: &RolloutInputs, now: Millis) -> Vec<Command> {
     let trials = crate::state::trial::on_trial(snap, &inputs.trials);
     let model = Model::build(snap).with_trials(trials);
     let ready_in_pod = rollout::ready_counts(&model);
@@ -61,7 +55,6 @@ pub fn reconcile_with(
             p.stateful && (0..p.replicas).any(|n| model.rows_of(&slot(n)).iter().any(outdated))
         })
         .collect();
-    let replace_slot = !updating.is_empty() && replace_slot();
     let in_place: BTreeSet<InstanceId> = updating
         .into_iter()
         .filter_map(|p| {
@@ -70,7 +63,7 @@ pub fn reconcile_with(
                     && crate::net::route_target(&r.target).is_some_and(|(pod, _)| pod == p.pod.name)
             };
             let routed = snap.routes.iter().any(to);
-            rollout::plan_stateful_update(&model, p, inputs, replace_slot, routed, now)
+            rollout::plan_stateful_update(&model, p, inputs, routed, now)
         })
         .collect();
     for (&instance, rows) in &model.rows {
@@ -142,7 +135,7 @@ pub fn reconcile_with(
                     || rollout::retire_duplicate(&model, rows, r)
             } else if outdated {
                 // In place, one at a time: no other ordinal of the pod is in transition.
-                if replace_slot && in_place.contains(instance) {
+                if in_place.contains(instance) {
                     out.push(Command::ReplaceSlot {
                         instance: instance.clone(),
                         generation: r.generation,
@@ -150,7 +143,7 @@ pub fn reconcile_with(
                     });
                     continue;
                 }
-                in_place.contains(instance)
+                false
             } else {
                 // Two kept copies of one generation (a drain that ended while it moved the
                 // slot; `drain::finish_drain` retires the extra one itself): one goes. Or what
@@ -360,10 +353,7 @@ impl LeaderTask for ReconcilerTask {
             }
             let inputs = state.rollout_inputs()?;
             let now = now_ms();
-            let (mut commands, promotion_due) = rollout::traffic_promotions(&snap, &inputs, now);
-            commands.extend(reconcile_with(&snap, &inputs, now, &|| {
-                state.knows_rollout_commands()
-            }));
+            let mut commands = reconcile_with(&snap, &inputs, now);
             // Decision 56: a pod its suspected machine never acknowledged is placed again now.
             let unacknowledged = unacknowledged_on_suspected(&snap);
             let started = state.started(&unacknowledged)?;
@@ -380,9 +370,6 @@ impl LeaderTask for ReconcilerTask {
                     ),
             );
             let hold_end = rollout::next_hold_end(&snap, &inputs, now)
-                .into_iter()
-                .chain(promotion_due)
-                .min()
                 .map(|end| Duration::from_millis(u64::try_from(end - now).unwrap_or(0)));
             let leaving = leavable(&snap);
             Ok::<_, crate::Error>(Some((snap, commands, leaving, hold_end)))

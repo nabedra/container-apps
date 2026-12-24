@@ -95,17 +95,11 @@ pub(crate) struct EntryCache {
     pods: BTreeMap<(String, String), Option<(std::rc::Rc<Pod>, u64)>>,
     machines: BTreeMap<MachineId, std::rc::Rc<MachineRecord>>,
     reservations: BTreeMap<MachineId, Reservations>,
-    trials: Option<bool>,
 }
 
 impl EntryCache {
     pub fn clear(&mut self) {
         *self = EntryCache::default();
-    }
-
-    /// [`super::trial::known`].
-    fn trials_known(&mut self, c: &Connection) -> bool {
-        *self.trials.get_or_insert_with(|| super::trial::known(c))
     }
 
     fn machine(&mut self, c: &Connection, id: MachineId) -> Result<std::rc::Rc<MachineRecord>> {
@@ -502,54 +496,6 @@ pub(crate) fn insert_alloc(
     Ok(ip)
 }
 
-/// The limits an app quota (`App.resources`) sets; `None` for a dimension it leaves open.
-pub(crate) fn quota_limits(app: &App) -> Option<(Option<u64>, Option<u64>, Option<u64>)> {
-    let q = app.resources.as_ref()?;
-    Some((
-        q.cpu.map(cpu_milli),
-        q.memory.as_deref().and_then(|s| parse_bytes(s).ok()),
-        q.disk.as_deref().and_then(|s| parse_bytes(s).ok()),
-    ))
-}
-
-/// RES-008: the requests of every committed allocation row of `app` (surge rows and job
-/// attempts included) plus `qty` stay within the app's quota. Checked against committed
-/// rows in `apply`, so a stale or racing placement is rejected, never committed.
-pub(crate) fn check_quota(
-    c: &Connection,
-    app: &App,
-    instance: &InstanceId,
-    qty: Quantity,
-) -> Result<()> {
-    let Some((cpu, memory, disk)) = quota_limits(app) else {
-        return Ok(());
-    };
-    let prefix = format!("{}/", app.name);
-    let end = format!("{}0", app.name);
-    let (held_cpu, held_memory, held_disk): (i64, i64, i64) = c.query_row(
-        "SELECT COALESCE(SUM(a.cpu_milli), 0), COALESCE(SUM(a.memory_bytes), 0),
-                COALESCE(SUM(COALESCE(e.disk_bytes, 0)), 0)
-         FROM allocation a LEFT JOIN allocation_extra e
-           ON e.instance = a.instance AND e.generation = a.generation
-         WHERE a.instance >= ?1 AND a.instance < ?2",
-        params![prefix, end],
-        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
-    )?;
-    let over = |limit: Option<u64>, held: i64, add: u64| {
-        limit.is_some_and(|l| db::u(held).saturating_add(add) > l)
-    };
-    if over(cpu, held_cpu, qty.cpu_milli)
-        || over(memory, held_memory, qty.memory_bytes)
-        || over(disk, held_disk, qty.disk_bytes)
-    {
-        return Err(violates(
-            "RES008_AppQuota",
-            format!("{instance} would exceed the quota of app {:?}", app.name),
-        ));
-    }
-    Ok(())
-}
-
 /// NoAllocationOnIneligibleMachine: only a joined, `Active`, reachable machine.
 pub(crate) fn eligible_machine(c: &Connection, id: MachineId) -> Result<MachineRecord> {
     let m = db::get_machine(c, id)?.ok_or_else(|| {
@@ -600,9 +546,6 @@ pub(crate) fn retiring(c: &Connection, a: &AllocationRecord) -> Result<bool> {
     Ok(a.state == AllocationState::Stopping || vacating(c, a.machine)?)
 }
 
-/// The first version whose daemons know `AllocateSurge` and `ReplaceSlot`.
-pub(crate) const SURGE_SINCE: &str = "1.2.5";
-
 /// `Allocate`, and with `beside_others` `AllocateSurge`: the same without the rule that no
 /// other instance of the pod is surging or moving.
 pub(crate) fn allocate(
@@ -639,7 +582,7 @@ pub(crate) fn allocate(
     let Some((pod, current)) = specs.1 else {
         return Err(not_desired("no such pod".into()));
     };
-    if app.stopped || pod.stopped {
+    if app.stopped {
         return Err(not_desired("stopped".into()));
     }
     let prefix = format!("{}/{}/", instance.app, instance.pod);
@@ -771,11 +714,11 @@ pub(crate) fn allocate(
 
     // A disk can acquire a zone after the scheduler takes its snapshot. Recheck
     // every physical disk for this slot before committing any replacement.
-    if instance.pod == super::volumes_v2::MAIN_POD && !pod.mounts.is_empty() {
+    if instance.pod == super::volumes::MAIN_POD && !pod.mounts.is_empty() {
         let incompatible: Option<(String, String)> = ctx
             .c
             .query_row(
-                "SELECT name, zone FROM volume_v2
+                "SELECT name, zone FROM provisioned_volume
              WHERE app=?1 AND slot=?2 AND removed=0 AND zone IS NOT NULL AND zone<>''
                AND zone IS NOT ?3 ORDER BY name LIMIT 1",
                 params![instance.app, instance.ordinal, m.info.facts.zone],
@@ -820,7 +763,6 @@ pub(crate) fn allocate(
         .clone()
         .unwrap_or_else(|| app.placement.clone());
     let mut qty = resources_quantity(pod.resources.as_ref())?;
-    check_quota(ctx.c, &app, instance, qty)?;
     // 1.2.3: the label quotas of the app (`state::quota`), which the scheduler checked too.
     super::quota::check(ctx.c, instance, &super::quota::need(pod.resources.as_ref()))?;
     // 1.1.0 (P6), rule 1: the declared size of the pod's local volumes is disk it holds on
@@ -828,11 +770,7 @@ pub(crate) fn allocate(
     let (volume_disk, _) = super::machines::pod_volume_disk(ctx.c, &instance.app, &pod)?;
     qty.disk_bytes = qty.disk_bytes.saturating_add(volume_disk);
     // A slot with a volume stored here has no other row (OneCopyPerStatefulOrdinal above), so
-    // that volume is in the machine's used disk; the slot's row takes it over below. A daemon
-    // before 1.2.5 counts it twice: while one may apply this entry too, so does this one.
-    if stored > 0 && !matches!(super::update::older_daemon(ctx.c, SURGE_SINCE), Ok(None)) {
-        stored = 0;
-    }
+    // that volume is in the machine's used disk. The slot takes it over below.
     let need = super::machines::slot_need(qty, stored);
     // 1.1.0 (P6), rule 2: the image must support the machine's architecture.
     let platforms = super::read::image_platforms_of(ctx.c, &instance.app)?;
@@ -861,14 +799,8 @@ pub(crate) fn allocate(
         check_fit_with(ctx.c, iso, held, &m, instance, &placement, need)?
     };
     let ip = insert_alloc(ctx, instance, machine, generation, &digest.0, qty, ip)?;
-    if generation > 1 {
-        if !ctx.allocations.borrow_mut().trials_known(ctx.c) {
-            if pod.replicas >= 2 {
-                super::rollout::hold_traffic(ctx, instance, generation)?;
-            }
-        } else if generation == current && !is_stateful(ctx.c, &instance.app, &pod)? {
-            super::trial::placed(ctx, instance, generation)?;
-        }
+    if generation > 1 && generation == current && !is_stateful(ctx.c, &instance.app, &pod)? {
+        super::trial::placed(ctx, instance, generation)?;
     }
     super::secrets::pin_assignment(
         ctx,
@@ -887,7 +819,7 @@ pub(crate) fn allocate(
             params![instance.to_string(), scope, volume, machine.to_string()],
         )?;
         if scope == &instance.app && instance.pod == super::deploy::MAIN_POD {
-            super::volumes_v2::bind_local(ctx, instance, volume, &m, fresh == 1)?;
+            super::volumes::bind_local(ctx, instance, volume, &m, fresh == 1)?;
         }
         // Usage: this commit creates the slot's volume on the machine; it is charged from here.
         if fresh == 1 {
@@ -993,7 +925,7 @@ fn release_copy(
     // row stays until the machine confirms or the machine is force-removed.
     let stateful = instance_stateful(ctx.c, a)?;
     let unreachable = machine.as_ref().map(|m| !m.reachable).unwrap_or(true);
-    // ReplaceStopsBeforeStart, ForbidNeverOverlaps: a job attempt's container may still run
+    // ForbidNeverOverlaps: a job attempt's container may still run
     // on a machine committed unreachable, and its run counts as running until that is
     // confirmed. Its row goes only with the machine's removal report or the machine's
     // removal (`machines::remove`), never by this shortcut.
@@ -1016,7 +948,6 @@ fn release_copy(
             db::get_typed::<Pod>(ctx.c, Kind::Pod, &instance.app, &instance.pod)?
         && a.generation < current
         && instance.ordinal < pod.replicas
-        && !pod.stopped
         && db::get_typed::<App>(ctx.c, Kind::App, "", &instance.app)?
             .is_some_and(|(app, _)| !app.stopped)
     {
@@ -1079,14 +1010,11 @@ pub(crate) fn replace_slot(
     {
         return Ok(Outcome::Ignored);
     }
-    // From 1.2.6 on a new pod gets requests as soon as it is ready. The next slot still waits
-    // until it has been ready for a while.
-    let paced =
-        super::trial::known(ctx.c) && super::trial::routed(ctx.c, &instance.app, &instance.pod)?;
+    // Routed pods take requests as soon as they are ready. Pace the next replacement.
+    let paced = super::trial::routed(ctx.c, &instance.app, &instance.pod)?;
     let settled = |a: &AllocationRecord| -> Result<bool> {
         let detail = super::rollout::detail_at(ctx.c, &a.instance, a.generation, a.allocated_at)?;
-        Ok(!super::rollout::traffic_held(ctx.c, a)?
-            && (!paced || super::rollout::PodDetail::held(detail.as_ref(), ctx.at)))
+        Ok(!paced || super::rollout::PodDetail::held(detail.as_ref(), ctx.at))
     };
     let mut up = BTreeSet::new();
     for a in db::allocs_with_prefix(ctx.c, &format!("{}/{}/", instance.app, instance.pod))? {
@@ -1099,7 +1027,6 @@ pub(crate) fn replace_slot(
     if !(0..pod.replicas).all(|n| up.contains(&n)) {
         return Ok(Outcome::Ignored);
     }
-    super::rollout::mark_replaced(ctx, instance)?;
     stop_intent(ctx, &old)
 }
 
@@ -1111,7 +1038,7 @@ fn can_retire_ready_generation(ctx: &Ctx<'_>, old: &AllocationRecord) -> Result<
     else {
         return Ok(true);
     };
-    if old.generation >= current || pod.stopped || instance.ordinal >= pod.replicas {
+    if old.generation >= current || instance.ordinal >= pod.replicas {
         return Ok(true);
     }
     let app = db::get_typed::<App>(ctx.c, Kind::App, "", &instance.app)?;
@@ -1144,10 +1071,7 @@ fn can_retire_ready_generation(ctx: &Ctx<'_>, old: &AllocationRecord) -> Result<
         }
         let detail =
             super::rollout::detail_at(ctx.c, instance, next.generation, next.allocated_at)?;
-        if !halted
-            && super::rollout::PodDetail::held(detail.as_ref(), ctx.at)
-            && !super::rollout::traffic_held(ctx.c, &next)?
-        {
+        if !halted && super::rollout::PodDetail::held(detail.as_ref(), ctx.at) {
             return Ok(true);
         }
     }
@@ -1194,7 +1118,6 @@ pub(crate) fn release_unacknowledged(
     if is_job_instance(instance)
         || a.state != AllocationState::Active
         || a.status != CommittedStatus::Scheduled
-        || !super::worker_receipts::active(ctx.c)?
         || instance_stateful(ctx.c, &a)?
         || !db::get_machine(ctx.c, a.machine)?.is_some_and(|m| m.reachable)
     {

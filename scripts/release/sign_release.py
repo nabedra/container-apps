@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes and signs `release.json` for a directory of `nca` binaries.
 
-    sign_release.py DIR --version 1.2.5 --key FILE [--updates-from 1.2.4 ...]
+    sign_release.py DIR --version 1.2.7 --key FILE [--updates-from 1.2.6 ...]
 
 DIR holds `nca-linux-amd64` and/or `nca-linux-arm64`. The script adds `release.json` and
 `release.json.sig` (an Ed25519 signature of its exact bytes, base64), which a cluster checks

@@ -24,11 +24,7 @@ const BATCH: usize = 500;
 /// How long a pod start waits for the pod's next report before it is sent alone.
 const START_PAIRING: Duration = Duration::from_millis(20);
 const MAX_PENDING_RECEIPTS: usize = 16_384;
-pub(crate) const WORKER_RECEIPTS_VIEW_KEY: &str = "worker_receipts_v1";
-pub(crate) const WORKER_RECEIPT_LEADER_KEY: &str = "worker_receipt_leader";
-pub(crate) const ROUTE_RECEIPTS_VIEW_KEY: &str = "route_receipts_v1";
 pub(crate) const ROUTE_VERSIONS_KEY: &str = "route_receipt_versions";
-pub(crate) const VOLUME_RECEIPTS_VIEW_KEY: &str = "volume_receipts_v1";
 pub(crate) const VOLUME_VERSIONS_KEY: &str = "volume_receipt_versions";
 
 pub(crate) fn volume_allocation_key(
@@ -37,13 +33,6 @@ pub(crate) fn volume_allocation_key(
     allocated_at: LogIndex,
 ) -> String {
     format!("{instance}#{generation}#{allocated_at}")
-}
-
-pub(crate) fn observes_starts(view: &View) -> bool {
-    view.extra
-        .get(WORKER_RECEIPTS_VIEW_KEY)
-        .and_then(serde_json::Value::as_bool)
-        == Some(true)
 }
 
 /// A machine's status report and, while a stop gate waits on it, the view it loaded.
@@ -56,10 +45,6 @@ pub struct MachineReport {
     /// withdrawn at or before it (decision 55).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub view_loaded: Option<LogIndex>,
-    /// (1.2.6) The secret whose keys this machine has stored (`state::pairs`), until its view
-    /// shows that the cluster knows.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pair_secret: Option<String>,
 }
 
 impl std::ops::Deref for MachineReport {
@@ -74,7 +59,6 @@ impl From<StatusReport> for MachineReport {
         MachineReport {
             status,
             view_loaded: None,
-            pair_secret: None,
         }
     }
 }
@@ -88,7 +72,7 @@ pub(crate) struct TimedStart {
     started_at: Option<Millis>,
 }
 
-/// Older peers consume the original report fields and acknowledge only status.
+/// Status and the receipts this worker is waiting for the leader to acknowledge.
 #[derive(serde::Serialize, serde::Deserialize)]
 pub(crate) struct WorkerStatus {
     #[serde(flatten)]
@@ -201,8 +185,7 @@ impl StatusSender {
                 })
                 .unwrap_or_default();
             for body in rows {
-                // A report from before `allocated_at` existed does not parse and is dropped:
-                // it could not name its allocation (A16).
+                // Only a report with its exact allocation identity can be replayed.
                 if let Ok(r) = serde_json::from_str::<InstanceReport>(&body) {
                     pending.latest.insert(key(&r), r.clone());
                     pending.queue.insert(key(&r), r);
@@ -304,11 +287,6 @@ impl StatusSender {
             if p.gate_at > p.gate_sent && loaded > p.gate_sent {
                 self.notify.notify_one();
             }
-        }
-        // (1.2.6) The first view with keys between the machines: every machine says at once that
-        // it has them, so that the cluster records most of them together.
-        if crate::state::pairs::PairView::of(view).is_some_and(|pairs| !pairs.held) {
-            self.notify.notify_one();
         }
     }
 
@@ -453,14 +431,6 @@ impl StatusSender {
 
     pub(crate) fn routes_loaded(&self, view: &View, routes: &[ResolvedRoute]) {
         self.view_loaded(view);
-        if view
-            .extra
-            .get(ROUTE_RECEIPTS_VIEW_KEY)
-            .and_then(serde_json::Value::as_bool)
-            != Some(true)
-        {
-            return;
-        }
         let Some(versions) = view
             .extra
             .get(ROUTE_VERSIONS_KEY)
@@ -733,8 +703,7 @@ async fn send_reports(
             })
             .unwrap_or(false);
         // 1.1.0 (P6): facts measured at start that the cluster does not have yet.
-        let has_pending =
-            has_pending || pending_facts(ctx).is_some() || pending_pair_secret(ctx).is_some();
+        let has_pending = has_pending || pending_facts(ctx).is_some();
         let wait = if has_pending {
             ctx.cfg.status_retry
         } else {
@@ -780,7 +749,6 @@ async fn send_reports(
         }
 
         let view = ctx.view.current();
-        let active = view.as_deref().is_some_and(observes_starts);
         let (batch, starts, restarts, routes, volumes, deleted_disks, resync, view_loaded) =
             match sender.inner.lock() {
                 Ok(p) => {
@@ -807,10 +775,7 @@ async fn send_reports(
                         .queue
                         .values()
                         .filter(|r| {
-                            if active
-                                && !p.start_inventory_complete
-                                && r.status == InstanceStatus::Ready
-                            {
+                            if !p.start_inventory_complete && r.status == InstanceStatus::Ready {
                                 return false;
                             }
                             if p.starts.is_empty()
@@ -876,7 +841,6 @@ async fn send_reports(
             }
         };
         let facts = pending_facts(ctx);
-        let pair_secret = pending_pair_secret(ctx);
         let nothing = batch.is_empty()
             && starts.is_empty()
             && restarts.is_empty()
@@ -884,7 +848,6 @@ async fn send_reports(
             && volumes.is_empty()
             && deleted_disks.is_empty()
             && facts.is_none()
-            && pair_secret.is_none()
             && view_loaded.is_none();
         // Route receipts likewise: after a restart the next proxy load reports the route.
         if let Err(e) = sender.persist_routes(&ctx.local, &routes, false) {
@@ -907,7 +870,8 @@ async fn send_reports(
             && next_voter == 0
         {
             view.as_ref()
-                .and_then(|view| view.extra.get(WORKER_RECEIPT_LEADER_KEY))
+                .and_then(|view| view.extra.get(super::view::LEADER_KEY))
+                .and_then(|leader| leader.get("addr"))
                 .and_then(serde_json::Value::as_str)
                 .and_then(|addr| addr.parse().ok())
                 .filter(|addr| voters.contains(addr))
@@ -929,7 +893,6 @@ async fn send_reports(
                     trials: Vec::new(),
                 },
                 view_loaded,
-                pair_secret,
             },
             starts: starts.clone(),
             restarts: restarts.clone(),
@@ -1251,13 +1214,6 @@ fn pending_facts(ctx: &super::MachineContext) -> Option<FactsReport> {
     (info.facts != report.facts || info.reserve != report.reserve).then_some(report)
 }
 
-/// (1.2.6) The secret of the keys in this machine's view, once they are in `local.db`: a restart
-/// without a controller must not lose a key the other machine uses.
-fn pending_pair_secret(ctx: &super::MachineContext) -> Option<String> {
-    let pairs = crate::state::pairs::PairView::of(&*ctx.view.current()?)?;
-    (!pairs.held && !ctx.view.unstored()).then_some(pairs.id)
-}
-
 /// Statuses that `apply` may commit (`scheduled`, `ready`, `failed`); the rest are
 /// machine-local and acknowledged without a proposal.
 fn committable(status: InstanceStatus) -> bool {
@@ -1300,11 +1256,7 @@ pub(crate) async fn ingest(
     let MachineReport {
         status: report,
         view_loaded,
-        pair_secret,
     } = report.into();
-    if let Some(id) = pair_secret {
-        raft.pair_holders().add(raft, report.machine, id);
-    }
     // Decision 55: first, so a stop gate waiting on this machine passes without delay. The
     // machine sends it again (with the whole report) until a request is acknowledged.
     if let Some(index) = view_loaded {
@@ -1378,16 +1330,11 @@ pub(crate) async fn ingest(
     for r in report.instances {
         let pair = (r.instance.clone(), r.generation);
         // The machine did not start an image of another platform than its own: the image's
-        // platform is recorded first, so the commands below already see it. While a daemon that
-        // cannot read that command may be in the cluster, the rest of the report goes without it.
+        // platform is recorded first, so the commands below already see it.
         if let Some(platform) = r
             .message
             .as_deref()
             .and_then(super::facts::PlatformMismatch::parse)
-            && matches!(
-                raft.older_daemon(crate::state::LABEL_AND_PLATFORM_SINCE),
-                Ok(None)
-            )
         {
             pending.push((
                 pair.clone(),
@@ -1446,7 +1393,7 @@ pub(crate) async fn ingest(
             .and_then(super::volumes::UnmountFailure::parse)
         {
             // The pod is gone but its disk is still mounted on the machine: the reason goes
-            // on the volume's status (`volumes_v2::request`, `unmount_failed`).
+            // on the volume's status (`volumes::request`, `unmount_failed`).
             Command::VolumeRequest {
                 volume_id: failure.volume_id,
                 op: VolumeOp::Detach,
@@ -1491,7 +1438,7 @@ pub(crate) async fn ingest(
         pending.push((pair, command));
     }
     if !starts.is_empty() {
-        starts_accepted(raft, starts)?;
+        starts_accepted(starts)?;
         let (pairs, statuses): (Vec<_>, Vec<_>) = std::mem::take(&mut pending).into_iter().unzip();
         let commands = starts
             .iter()
@@ -1564,7 +1511,7 @@ pub(crate) async fn ingest_starts(
     if starts.is_empty() {
         return Ok(Vec::new());
     }
-    starts_accepted(raft, starts)?;
+    starts_accepted(starts)?;
     submit_receipts(raft, starts, |start| record_start(machine, start)).await
 }
 
@@ -1579,12 +1526,9 @@ pub(crate) fn shares_entry(request: &WorkerStatus) -> bool {
         && request.starts.len() + 2 * request.report.instances.len() <= MAX_BATCH
 }
 
-fn starts_accepted(raft: &crate::raft::RaftHandle, starts: &[TimedStart]) -> Result<()> {
+fn starts_accepted(starts: &[TimedStart]) -> Result<()> {
     if starts.len() > BATCH {
         return Err(Error::invalid("too many worker receipts in one report"));
-    }
-    if !raft.worker_receipts_active() {
-        return Err(Error::unavailable("worker receipts are inactive here"));
     }
     Ok(())
 }
@@ -1610,9 +1554,6 @@ pub(crate) async fn ingest_restarts(
     if restarts.is_empty() {
         return Ok(Vec::new());
     }
-    if !raft.pod_restarts_active() {
-        return Err(Error::unavailable("pod restart receipts are inactive here"));
-    }
     submit_receipts(raft, restarts, |restart| Command::RecordPodRestart {
         machine,
         restart: restart.clone(),
@@ -1631,9 +1572,6 @@ pub(crate) async fn ingest_routes(
     if routes.is_empty() {
         return Ok(Vec::new());
     }
-    if !raft.route_receipts_active() {
-        return Err(Error::unavailable("route receipts are inactive here"));
-    }
     submit_receipts(raft, routes, |route| Command::RecordRouteReady {
         machine,
         route: route.clone(),
@@ -1651,9 +1589,6 @@ pub(crate) async fn ingest_volumes(
     }
     if volumes.is_empty() {
         return Ok(Vec::new());
-    }
-    if !raft.volume_receipts_active() {
-        return Err(Error::unavailable("volume receipts are inactive here"));
     }
     submit_receipts(raft, volumes, |receipt| Command::RecordVolumeReceipt {
         machine,

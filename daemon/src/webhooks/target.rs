@@ -1,18 +1,18 @@
-//! Where a cluster webhook may send (v2.md §7.4, §14; rubric SEC-040). The rule itself is
-//! `v2::validate::webhook::TargetPolicy`; this builds it from the daemon's configuration and
+//! Where a cluster webhook may send (rubric SEC-040). The rule itself is
+//! `contract::validate::webhook::TargetPolicy`; this builds it from the daemon's configuration and
 //! the cluster's machines, applies it to a declared URL on the API node, and to the address a
 //! host name resolves to at every delivery, so a name that points at a refused address (DNS
 //! rebinding included) is never sent to: the request goes to the very address checked.
 
 use crate::Result;
+use crate::contract::validate::webhook::TargetPolicy;
 use crate::error::Error;
 use crate::types::*;
-use crate::v2::validate::webhook::TargetPolicy;
 use std::collections::BTreeSet;
 use std::net::{IpAddr, SocketAddr};
 
-/// The policy of this daemon for the cluster in `state`: its own listen, advertise and proxy
-/// admin ports, every machine's advertised port and addresses, and
+/// The policy of this daemon for the cluster in `state`: its own listen and
+/// advertise ports, every machine's advertised port and addresses, and
 /// `NodeConfig::allow_loopback_webhooks`.
 pub(crate) fn policy(
     cfg: &crate::NodeConfig,
@@ -31,7 +31,7 @@ fn build(
     cfg: &crate::NodeConfig,
     state: Option<&crate::state::StateReader>,
 ) -> Result<TargetPolicy> {
-    let mut ports: BTreeSet<u16> = [cfg.listen.port(), cfg.caddy_admin.port()].into();
+    let mut ports: BTreeSet<u16> = [cfg.listen.port()].into();
     let mut machines: BTreeSet<IpAddr> = BTreeSet::new();
     if let Some(a) = cfg.advertise {
         ports.insert(a.port());
@@ -78,14 +78,14 @@ pub(crate) fn check_declared(
     policy(cfg, state)?.check_url("url", url)
 }
 
-/// Where a daemon-local webhook (v2.md §11.13, `nca webhook`) may send: the cluster rule
+/// Where a daemon-local webhook (`nca webhook`) may send: the cluster rule
 /// where it applies to a facility of this machine's own operator. Link-local and unspecified
 /// addresses, IPv4 hosts written in another notation than dotted decimal, and the daemon's
 /// own ports on loopback or on this machine's addresses stay refused. Loopback is allowed
 /// (the cluster rule refuses it so a remote key cannot reach this machine's local services;
-/// the local operator is already root here), and so is plain `http://` (v2.md §11.13).
+/// the local operator is already root here), and so is plain `http://`.
 pub(crate) fn local_policy(cfg: &crate::NodeConfig) -> TargetPolicy {
-    let mut ports: BTreeSet<u16> = [cfg.listen.port(), cfg.caddy_admin.port()].into();
+    let mut ports: BTreeSet<u16> = [cfg.listen.port()].into();
     let mut machines: BTreeSet<IpAddr> = BTreeSet::new();
     if let Some(a) = cfg.advertise {
         ports.insert(a.port());

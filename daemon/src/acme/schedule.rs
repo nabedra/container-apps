@@ -6,7 +6,7 @@
 //! ahead than this module would ever set it, and a certificate near its end is due whatever else is
 //! written about it.
 
-use crate::acme::handover::Issuer;
+use crate::acme::Issuer;
 use crate::state::automatic::{Cause, DomainRow};
 use crate::types::Millis;
 
